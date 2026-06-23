@@ -159,7 +159,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { computed, ref } from 'vue'
   import { useButtonPermission } from '@/hooks'
   import ArtDictTag from '@/components/core/dict/art-dict-tag/index.vue'

@@ -286,7 +286,9 @@
 
       const response = await fetchBusinessList(params)
       if (response && response.success) {
-        tableData.value = response.data.map(mapBusinessRow as any).map(item => item as AnalysisRow)
+        tableData.value = response.data
+          .map(mapBusinessRow as any)
+          .map((item) => item as AnalysisRow)
         if (!silent) ElMessage.success('数据刷新成功')
       }
     } catch (error) {

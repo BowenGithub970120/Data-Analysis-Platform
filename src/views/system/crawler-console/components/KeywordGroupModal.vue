@@ -14,11 +14,7 @@
           </div>
           <div class="form-group">
             <label class="form-label">描述</label>
-            <input
-              v-model="form.description"
-              class="input-field w-full"
-              placeholder="可选描述"
-            />
+            <input v-model="form.description" class="input-field w-full" placeholder="可选描述" />
           </div>
           <div class="form-row">
             <div class="form-group flex-1">
@@ -33,11 +29,7 @@
             </div>
             <div class="form-group flex items-end pb-1">
               <label class="flex items-center gap-2 cursor-pointer">
-                <input
-                  v-model="form.is_exclude"
-                  type="checkbox"
-                  class="w-4 h-4 accent-danger"
-                />
+                <input v-model="form.is_exclude" type="checkbox" class="w-4 h-4 accent-danger" />
                 <span class="text-sm text-text-secondary">排除词组</span>
               </label>
             </div>
@@ -46,7 +38,8 @@
             <div class="flex items-center justify-between mb-1.5">
               <label class="form-label !mb-0">关键词列表（每行一个）</label>
               <span class="text-xs text-text-muted"
-                >{{ form.keywordsText.split('\n').filter((l: string) => l.trim()).length }} 个</span>
+                >{{ form.keywordsText.split('\n').filter((l: string) => l.trim()).length }} 个</span
+              >
               >
             </div>
             <textarea
@@ -59,7 +52,11 @@
         </div>
         <div class="modal-footer">
           <button class="btn-ghost btn-sm" @click="cancel">取消</button>
-          <button :disabled="saving || !form.name.trim()" class="btn-primary btn-sm" @click="handleSave">
+          <button
+            :disabled="saving || !form.name.trim()"
+            class="btn-primary btn-sm"
+            @click="handleSave"
+          >
             {{ saving ? '保存中...' : '保存' }}
           </button>
         </div>
@@ -89,14 +86,17 @@
   const props = defineProps<Props>()
   const emit = defineEmits<{
     (e: 'update:modelValue', value: boolean): void
-    (e: 'save', payload: {
-      id: number | null
-      name: string
-      description: string
-      keywords: string[]
-      weight: number
-      is_exclude: boolean
-    }): void
+    (
+      e: 'save',
+      payload: {
+        id: number | null
+        name: string
+        description: string
+        keywords: string[]
+        weight: number
+        is_exclude: boolean
+      }
+    ): void
   }>()
 
   const form = ref({

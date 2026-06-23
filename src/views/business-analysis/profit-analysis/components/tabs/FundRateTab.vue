@@ -4,9 +4,7 @@
     <div class="chart-info">
       <div class="info-item">
         <span class="label">分析周期：</span>
-        <span class="value"
-          >{{ costStartDate }} 至 {{ costEndDate }} ({{ costTotalDays }}天)</span
-        >
+        <span class="value">{{ costStartDate }} 至 {{ costEndDate }} ({{ costTotalDays }}天)</span>
       </div>
       <div class="info-item">
         <span class="label">当前资金利润率：</span>
@@ -16,12 +14,8 @@
 
     <div v-if="loading" class="progress-info">
       <ElProgress
-        :percentage="
-          loadingTotal > 0 ? Math.round((loadingProgress / loadingTotal) * 100) : 0
-        "
-        :format="
-          () => (loadingTotal > 0 ? `${loadingProgress}/${loadingTotal}` : '初始化...')
-        "
+        :percentage="loadingTotal > 0 ? Math.round((loadingProgress / loadingTotal) * 100) : 0"
+        :format="() => (loadingTotal > 0 ? `${loadingProgress}/${loadingTotal}` : '初始化...')"
         :status="loadingTotal > 0 && loadingProgress >= loadingTotal ? 'success' : ''"
       />
       <div class="progress-text">正在计算资金利润率演变，请稍候...</div>

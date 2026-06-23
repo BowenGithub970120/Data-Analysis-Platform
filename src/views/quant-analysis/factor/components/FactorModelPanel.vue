@@ -87,7 +87,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { ref, nextTick } from 'vue'
   import { ElMessage } from '@/utils/element'
   import { useGlobalParams } from '../composables/core/useGlobalParams'

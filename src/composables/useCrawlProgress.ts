@@ -35,11 +35,18 @@ export function useCrawlProgress(
   // 计算属性：检查 RSS Spider 是否正在运行（用于显示特殊状态）
   const isRssSpiderRunning = computed(() => {
     const progress = (crawlProgress as Record<string, SpiderProgressInfo>).spider_progress || {}
-    return (progress as Record<string, SpiderProgressInfo>).rss_beef?.status === 'running' && !(crawlProgress as Record<string, unknown>).current_spider
+    return (
+      (progress as Record<string, SpiderProgressInfo>).rss_beef?.status === 'running' &&
+      !(crawlProgress as Record<string, unknown>).current_spider
+    )
   })
 
   const normalizedSpiderProgress = computed<Record<string, SpiderProgressInfo>>(
-    () => ((crawlProgress as Record<string, SpiderProgressInfo>).spider_progress as Record<string, SpiderProgressInfo>) || {}
+    () =>
+      ((crawlProgress as Record<string, SpiderProgressInfo>).spider_progress as Record<
+        string,
+        SpiderProgressInfo
+      >) || {}
   )
 
   const completedSpiderCount = computed(() => {
@@ -59,8 +66,13 @@ export function useCrawlProgress(
 
   // 计算属性：统计正在运行的爬虫数量
   const runningSpiderCount = computed(() => {
-    const progress = ((crawlProgress as Record<string, SpiderProgressInfo>).spider_progress as Record<string, SpiderProgressInfo>) || {}
-    return Object.values(progress).filter((p) => (p as { status?: string }).status === 'running').length
+    const progress =
+      ((crawlProgress as Record<string, SpiderProgressInfo>).spider_progress as Record<
+        string,
+        SpiderProgressInfo
+      >) || {}
+    return Object.values(progress).filter((p) => (p as { status?: string }).status === 'running')
+      .length
   })
 
   // 计算属性：是否有正在运行的爬虫
@@ -70,7 +82,11 @@ export function useCrawlProgress(
 
   // 计算属性：是否已有任一信息源进入运行/完成/失败（即已越过"纯初始化"阶段）
   const hasStartedAnySpider = computed(() => {
-    const progress = ((crawlProgress as Record<string, SpiderProgressInfo>).spider_progress as Record<string, SpiderProgressInfo>) || {}
+    const progress =
+      ((crawlProgress as Record<string, SpiderProgressInfo>).spider_progress as Record<
+        string,
+        SpiderProgressInfo
+      >) || {}
     return Object.values(progress).some((p) => {
       const status = (p as { status?: string }).status
       return status && status !== 'pending'
@@ -120,7 +136,9 @@ export function useCrawlProgress(
   })
 
   const progressSummary = computed(() => {
-    const total = ((crawlProgress as Record<string, unknown>).total_spiders as number) || visibleSpiderProgressList.value.length
+    const total =
+      ((crawlProgress as Record<string, unknown>).total_spiders as number) ||
+      visibleSpiderProgressList.value.length
     if (!crawlStatus.running) return '未运行'
     if (!total) return hasStartedAnySpider.value ? '已进入爬取' : '等待分配数据源'
     return `${completedSpiderCount.value + failedSpiderCount.value}/${total}`
@@ -129,7 +147,9 @@ export function useCrawlProgress(
   const progressBarWidth = computed(() => {
     if (!crawlStatus.running) return 0
 
-    const total = ((crawlProgress as Record<string, unknown>).total_spiders as number) || visibleSpiderProgressList.value.length
+    const total =
+      ((crawlProgress as Record<string, unknown>).total_spiders as number) ||
+      visibleSpiderProgressList.value.length
     const done = completedSpiderCount.value + failedSpiderCount.value
 
     if (total > 0 && done > 0) {
@@ -169,7 +189,8 @@ export function useCrawlProgress(
   })
 
   const activeSpiderKey = computed(() => {
-    if ((crawlProgress as Record<string, unknown>).current_spider) return (crawlProgress as Record<string, unknown>).current_spider
+    if ((crawlProgress as Record<string, unknown>).current_spider)
+      return (crawlProgress as Record<string, unknown>).current_spider
     const runningEntry = Object.entries(normalizedSpiderProgress.value).find(
       ([, info]) => info?.status === 'running'
     )

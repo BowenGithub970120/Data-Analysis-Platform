@@ -224,7 +224,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { nextTick } from 'vue'
   import { formatMenuTitle } from '@/utils/router'
   import ArtButtonTable from '@/components/core/forms/art-button-table/index.vue'

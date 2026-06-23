@@ -627,7 +627,11 @@ export function useBeefMarketAnalysis() {
           text: '巴西牛肉出口',
           left: 'center',
           top: 4,
-          textStyle: { fontSize: 14, fontWeight: 600, color: cssVar('--el-text-color-primary', '#303133') }
+          textStyle: {
+            fontSize: 14,
+            fontWeight: 600,
+            color: cssVar('--el-text-color-primary', '#303133')
+          }
         },
         xAxis: { type: 'category', data: [] },
         yAxis: [{ type: 'value' }, { type: 'value' }],
@@ -644,7 +648,11 @@ export function useBeefMarketAnalysis() {
         subtext: '更新频率：月度',
         left: 'center',
         top: 4,
-        textStyle: { fontSize: 14, fontWeight: 600, color: cssVar('--el-text-color-primary', '#303133') },
+        textStyle: {
+          fontSize: 14,
+          fontWeight: 600,
+          color: cssVar('--el-text-color-primary', '#303133')
+        },
         subtextStyle: { fontSize: 11, color: cssVar('--el-text-color-secondary', '#909399') }
       },
       tooltip: {
@@ -657,7 +665,9 @@ export function useBeefMarketAnalysis() {
           for (const p of params) {
             if (p.value == null || isNaN(Number(p.value))) continue
             const unit = p.seriesName === '出口数量' ? raw.unit_quantity : raw.unit_price
-            lines.push(`${p.marker} ${p.seriesName}: <strong>${Number(p.value).toFixed(2)}</strong> ${unit}`)
+            lines.push(
+              `${p.marker} ${p.seriesName}: <strong>${Number(p.value).toFixed(2)}</strong> ${unit}`
+            )
           }
           return lines.join('<br/>')
         }
@@ -790,7 +800,8 @@ export function useBeefMarketAnalysis() {
   function init() {
     if (_initialized) return
     _initialized = true
-    const start = cpiStore.displayDateStart || dayjs().subtract(1, 'year').startOf('month').format('YYYY-MM-DD')
+    const start =
+      cpiStore.displayDateStart || dayjs().subtract(1, 'year').startOf('month').format('YYYY-MM-DD')
     const end = cpiStore.displayDateEnd || dayjs().format('YYYY-MM-DD')
     fetchAllData(start, end)
     fetchBrazilExportData()

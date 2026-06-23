@@ -213,7 +213,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { computed } from 'vue'
   import { useFactorComposition } from '../composables/analysis/useFactorComposition'
 

@@ -340,7 +340,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { echarts } from '@/plugins/echarts'
   import { ref, watch, nextTick, onUnmounted, computed } from 'vue'
   import { ElMessage } from '@/utils/element'

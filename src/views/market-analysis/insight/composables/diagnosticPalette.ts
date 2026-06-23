@@ -29,7 +29,7 @@ export const PALETTE = [
 export function djb2Color(key: string): string {
   let h = 5381
   for (let i = 0; i < key.length; i++) {
-    h = ((h << 5) + h) + key.charCodeAt(i)
+    h = (h << 5) + h + key.charCodeAt(i)
     h = h & 0x7fffffff
   }
   return PALETTE[h % PALETTE.length]

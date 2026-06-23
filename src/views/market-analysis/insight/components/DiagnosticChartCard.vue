@@ -1,5 +1,9 @@
 <template>
-  <ElCard shadow="never" class="art-custom-card diagnostic-chart-card" :class="{ 'diagnostic-chart-card--full-width': fullWidth }">
+  <ElCard
+    shadow="never"
+    class="art-custom-card diagnostic-chart-card"
+    :class="{ 'diagnostic-chart-card--full-width': fullWidth }"
+  >
     <template #header>
       <div class="card-header">
         <div>
@@ -17,18 +21,18 @@
 </template>
 
 <script setup lang="ts">
-import { ElCard, ElEmpty } from 'element-plus'
+  import { ElCard, ElEmpty } from 'element-plus'
 
-defineProps<{
-  title: string
-  subtitle: string
-  badge: string
-  emptyDescription: string
-  isEmpty: boolean
-  fullWidth?: boolean
-}>()
+  defineProps<{
+    title: string
+    subtitle: string
+    badge: string
+    emptyDescription: string
+    isEmpty: boolean
+    fullWidth?: boolean
+  }>()
 </script>
 
 <style lang="scss" scoped>
-@use '@/views/market-analysis/insight/styles/diagnostic-charts' as *;
+  @use '@/views/market-analysis/insight/styles/diagnostic-charts' as *;
 </style>

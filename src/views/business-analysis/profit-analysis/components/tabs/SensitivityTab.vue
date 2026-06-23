@@ -4,9 +4,7 @@
     <div class="chart-info">
       <div class="info-item">
         <span class="label">分析周期：</span>
-        <span class="value"
-          >{{ costStartDate }} 至 {{ costEndDate }} ({{ costTotalDays }}天)</span
-        >
+        <span class="value">{{ costStartDate }} 至 {{ costEndDate }} ({{ costTotalDays }}天)</span>
       </div>
     </div>
 
@@ -27,9 +25,7 @@
           <span class="unit">（{{ (sensitivityConfig.delta * 100).toFixed(0) }}%）</span>
         </div>
         <div class="config-item">
-          <ElCheckbox v-model="sensitivityConfig.useCentralDifference">
-            使用中心差分法
-          </ElCheckbox>
+          <ElCheckbox v-model="sensitivityConfig.useCentralDifference"> 使用中心差分法 </ElCheckbox>
         </div>
         <div class="config-item">
           <span class="label">采样间隔：</span>
@@ -58,9 +54,7 @@
           </ElRadioGroup>
         </div>
         <div class="config-item">
-          <ElButton type="primary" size="small" @click="$emit('recalculate')">
-            重新计算
-          </ElButton>
+          <ElButton type="primary" size="small" @click="$emit('recalculate')"> 重新计算 </ElButton>
         </div>
       </div>
     </div>
@@ -94,12 +88,8 @@
 
     <div v-if="loading" class="progress-info">
       <ElProgress
-        :percentage="
-          loadingTotal > 0 ? Math.round((loadingProgress / loadingTotal) * 100) : 0
-        "
-        :format="
-          () => (loadingTotal > 0 ? `${loadingProgress}/${loadingTotal}` : '初始化...')
-        "
+        :percentage="loadingTotal > 0 ? Math.round((loadingProgress / loadingTotal) * 100) : 0"
+        :format="() => (loadingTotal > 0 ? `${loadingProgress}/${loadingTotal}` : '初始化...')"
         :status="loadingTotal > 0 && loadingProgress >= loadingTotal ? 'success' : ''"
       />
       <div class="progress-text"

@@ -17,7 +17,7 @@ export const BREAKPOINTS = {
   xs: 480,
   sm: 640,
   md: 768,
-  mobile_sidebar: 800,  // 移动端侧边栏 overlay 断点（与 SCSS $breakpoint-mobile-sidebar 同步）
+  mobile_sidebar: 800, // 移动端侧边栏 overlay 断点（与 SCSS $breakpoint-mobile-sidebar 同步）
   ml: 960,
   lg: 1024,
   sidebar_collapse: 1180,

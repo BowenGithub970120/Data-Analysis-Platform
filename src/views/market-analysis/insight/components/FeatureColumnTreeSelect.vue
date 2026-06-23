@@ -100,7 +100,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { computed, ref, watch, nextTick, onMounted } from 'vue'
   import { ArrowDown, Search } from '@element-plus/icons-vue'
 

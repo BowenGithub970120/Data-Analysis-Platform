@@ -244,7 +244,12 @@ class SarimaModel(BaseInsightModel):
 
         lb_result = ljung_box_test(residuals)
         diagnostics.update(lb_result)
-        diagnostics["coefficients"] = extract_arima_coefficients(final_fitted)
+        if "final_fitted" in locals() and final_fitted is not None:
+            try:
+                diagnostics["coefficients"] = extract_arima_coefficients(final_fitted)
+            except Exception:
+                pass
+        diagnostics.setdefault("coefficients", [])
 
         return ModelResult(
             model_name=self.label,

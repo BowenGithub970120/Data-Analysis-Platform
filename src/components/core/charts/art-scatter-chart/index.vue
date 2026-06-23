@@ -10,7 +10,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import type { EChartsCoreOption } from '@/plugins/echarts'
   import { getCssVar } from '@/utils/ui'
   import { useChartOps, useChartComponent } from '@/hooks'

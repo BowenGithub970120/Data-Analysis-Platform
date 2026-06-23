@@ -15,7 +15,7 @@
       </ElCol>
     </template>
 
-    <ElCol v-else v-for="card in cards" :key="card.label" :sm="12" :md="6" :lg="6">
+    <ElCol v-for="card in cards" v-else :key="card.label" :sm="12" :md="6" :lg="6">
       <div class="art-card relative flex flex-col justify-center h-35 px-5 mb-5 max-sm:mb-4">
         <span class="text-g-700 text-sm">{{ card.label }}</span>
         <ArtCountTo

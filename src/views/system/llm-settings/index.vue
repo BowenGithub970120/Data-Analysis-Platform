@@ -168,7 +168,11 @@
                       </template>
                     </ElInput>
                     <ElButton
-                      v-if="p.apiKeyMasked && (!apiKeyInputs[p.id] || apiKeyInputs[p.id] === '__FROM_DB__') && !p.apiKeyNeedsReset"
+                      v-if="
+                        p.apiKeyMasked &&
+                        (!apiKeyInputs[p.id] || apiKeyInputs[p.id] === '__FROM_DB__') &&
+                        !p.apiKeyNeedsReset
+                      "
                       size="small"
                       text
                       @click.stop="copyKey(p)"
@@ -414,9 +418,7 @@
       <div class="section-head">
         <div class="section-head-left">
           <h2 class="section-title">Prompt 模板</h2>
-          <span class="section-subtitle"
-            >预置 / 自定义 System Prompt，元澈对话时快速切换角色</span
-          >
+          <span class="section-subtitle">预置 / 自定义 System Prompt，元澈对话时快速切换角色</span>
         </div>
         <ElButton size="default" type="primary" @click="addPrompt">
           <i class="ri-add-line mr-1" />新增模板
@@ -629,8 +631,7 @@
   const toggleEdit = (p: ProviderConfig) => {
     editingId.value = editingId.value === p.id ? null : p.id
     if (!(p.id in apiKeyInputs)) {
-      apiKeyInputs[p.id] =
-        p.apiKeyMasked && !p.apiKeyNeedsReset ? '__FROM_DB__' : ''
+      apiKeyInputs[p.id] = p.apiKeyMasked && !p.apiKeyNeedsReset ? '__FROM_DB__' : ''
     }
   }
   const addProvider = () => {
@@ -681,9 +682,7 @@
     try {
       const inputKey = apiKeyInputs[p.id]
       const apiKeyForSave =
-        inputKey === '__FROM_DB__'
-          ? '__KEEP__'
-          : inputKey || (p.apiKeyMasked ? '__KEEP__' : '')
+        inputKey === '__FROM_DB__' ? '__KEEP__' : inputKey || (p.apiKeyMasked ? '__KEEP__' : '')
       const pl = {
         name: p.name,
         slug: p.slug,

@@ -63,10 +63,7 @@
                 >
                   <ElOption label="全品类总量指标（8位HS编码）" value="total" />
                   <ElOption label="分贸易方式进口数量（8位HS编码）" value="tradeMode" />
-                  <ElOption
-                    label="牛及细分牛肉大类月度进口金额（4/6位HS编码）"
-                    value="category"
-                  />
+                  <ElOption label="牛及细分牛肉大类月度进口金额（4/6位HS编码）" value="category" />
                   <ElOption label="分省份进口明细" value="province" />
                 </ElSelect>
               </ElFormItem>
@@ -80,12 +77,7 @@
                   placeholder="请选择指标"
                   @update:model-value="(v: any) => (customsTotalMetric = v)"
                 >
-                  <ElOption
-                    v-for="m in CUSTOMS_TOTAL_METRICS"
-                    :key="m"
-                    :label="m"
-                    :value="m"
-                  />
+                  <ElOption v-for="m in CUSTOMS_TOTAL_METRICS" :key="m" :label="m" :value="m" />
                 </ElSelect>
               </ElFormItem>
             </ElCol>
@@ -98,12 +90,7 @@
                   placeholder="请选择 8 位 HS 产品"
                   @update:model-value="(v: any) => (customsTradeModeProduct = v)"
                 >
-                  <ElOption
-                    v-for="p in CUSTOMS_HS8_PRODUCTS"
-                    :key="p"
-                    :label="p"
-                    :value="p"
-                  />
+                  <ElOption v-for="p in CUSTOMS_HS8_PRODUCTS" :key="p" :label="p" :value="p" />
                 </ElSelect>
               </ElFormItem>
             </ElCol>
@@ -139,12 +126,7 @@
                   placeholder="请选择指标"
                   @update:model-value="(v: any) => (customsProvinceMetric = v)"
                 >
-                  <ElOption
-                    v-for="m in customsProvinceMetrics"
-                    :key="m"
-                    :label="m"
-                    :value="m"
-                  />
+                  <ElOption v-for="m in customsProvinceMetrics" :key="m" :label="m" :value="m" />
                 </ElSelect>
               </ElFormItem>
             </ElCol>
@@ -346,7 +328,7 @@
   ]
 
   const customsTab = ref<'total' | 'tradeMode' | 'category' | 'province'>('total')
-  const customsTotalMetric = ref<typeof CUSTOMS_TOTAL_METRICS[number]>('进口数量')
+  const customsTotalMetric = ref<(typeof CUSTOMS_TOTAL_METRICS)[number]>('进口数量')
   const customsTradeModeProduct = ref<string>(CUSTOMS_HS8_PRODUCTS[0])
   const customsProvinceProduct = ref<string>('02012000')
   const customsProvinceMetric = ref<string>('进口数量')

@@ -345,7 +345,9 @@ describe('normalizeLibraryStrategyToResearchStrategy', () => {
   })
 
   it('should map options asset_scope to general', () => {
-    const result = normalizeLibraryStrategyToResearchStrategy(makeLib({ asset_scope: 'options' as any }))
+    const result = normalizeLibraryStrategyToResearchStrategy(
+      makeLib({ asset_scope: 'options' as any })
+    )
     expect(result.assetScope).toBe('general')
   })
 

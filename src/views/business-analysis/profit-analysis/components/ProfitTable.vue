@@ -214,9 +214,7 @@
           <el-tooltip placement="top">
             <template #content>
               <div style="max-width: 300px">
-                <div style="font-weight: bold; margin-bottom: 8px"
-                  >最低销售单价（保本价）</div
-                >
+                <div style="font-weight: bold; margin-bottom: 8px">最低销售单价（保本价）</div>
                 <div style="margin-bottom: 4px"
                   >公式：[总成本(含资金成本) × (1 + 增值税率)] / 合同重量</div
                 >
@@ -263,8 +261,8 @@
                 <div style="font-weight: bold; margin-bottom: 8px">净利润</div>
                 <div style="margin-bottom: 4px">
                   • 自营模式：营业收入 - 总成本（含资金成本）<br />
-                  • 代理模式：服务费收益 - 资金成本 + 汇率优惠收益 + 其他费用净收益 +
-                  仓储费用净收益 - 我司承担的印花税
+                  • 代理模式：服务费收益 - 资金成本 + 汇率优惠收益 + 其他费用净收益 + 仓储费用净收益
+                  - 我司承担的印花税
                 </div>
                 <div style="font-size: 12px; color: var(--art-gray-500); margin-top: 8px">
                   注：不含资金收益（收款资金占用收益）
@@ -335,8 +333,8 @@
                   >公式：(1 + 净利润 / 平均资金占用) ^ (365或366 / 加权平均占用天数) - 1</div
                 >
                 <div style="font-size: 12px; color: var(--art-gray-500); margin-top: 8px">
-                  • 净利润：自营 = 营业收入 - 总成本；代理 = 服务费收益 - 资金成本 +
-                  各项净收益 - 我司承担印花税<br />
+                  • 净利润：自营 = 营业收入 - 总成本；代理 = 服务费收益 - 资金成本 + 各项净收益 -
+                  我司承担印花税<br />
                   • 平均资金占用 = 总资金占用（元·天）/ 持有期天数<br />
                   • 资金占用不减去收款金额<br />
                   • 使用复利计算，更准确反映年化收益率

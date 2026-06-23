@@ -156,7 +156,12 @@
         <el-button @click="detailVisible = false">关闭</el-button>
         <el-button
           type="primary"
-          @click="() => { applyTemplate(detailTpl!); detailVisible = false }"
+          @click="
+            () => {
+              applyTemplate(detailTpl!)
+              detailVisible = false
+            }
+          "
           >一键应用</el-button
         >
       </template>
@@ -165,7 +170,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { ref, computed } from 'vue'
   import { useRouter } from 'vue-router'
   import { ElMessage } from '@/utils/element'

@@ -138,7 +138,8 @@
             <div class="info-card__body">
               <strong>滞后项系数说明</strong>
               <p
-                >滞后项系数仅 ARIMA / SARIMA / 自回归 等含自回归结构的模型会输出。若当前所选模型均不包含该结构，此图不展示。</p
+                >滞后项系数仅 ARIMA / SARIMA / 自回归
+                等含自回归结构的模型会输出。若当前所选模型均不包含该结构，此图不展示。</p
               >
             </div>
           </div>
@@ -173,7 +174,8 @@
             <div class="info-card__body">
               <strong>Bootstrap 说明</strong>
               <p
-                >对每个模型的残差做有放回抽样，加到点预测上模拟若干次未来路径，取 2.5% / 97.5% 分位数作为 95% 置信区间。区间越窄代表模型越稳定。</p
+                >对每个模型的残差做有放回抽样，加到点预测上模拟若干次未来路径，取 2.5% / 97.5%
+                分位数作为 95% 置信区间。区间越窄代表模型越稳定。</p
               >
             </div>
           </div>
@@ -265,6 +267,17 @@
     hasMultiQQ,
     hasMultiLagCoefficients,
     hasMultiBootstrap,
+
+    candidateHasResiduals,
+    candidateHasResidualDates,
+    candidateHasResidualAcf,
+    candidateHasRollingAe,
+    candidateHasSeriesAcf,
+    candidateHasPhaseSpace,
+    candidateHasQQ,
+    candidateHasLagCoefficients,
+    candidateHasBootstrap,
+
     hasAnyTimeSeriesDiagnostics
   } = useMultiModelChartRenderer(
     _map,
@@ -277,21 +290,22 @@
   )
 
   /** 各小节是否有可展示内容（用于按需隐藏整段） */
+  // 使用 candidate 系列变量，确保全不选时 DOM 结构保留（不导致图表消失），而是内部触发 isEmpty 占位
   const hasResidualSection = computed(
-    () => hasMultiResiduals.value || hasMultiResidualDates.value
+    () => candidateHasResiduals.value || candidateHasResidualDates.value
   )
   const hasAutocorrSection = computed(
-    () => hasMultiResidualAcf.value || hasMultiRollingAe.value
+    () => candidateHasResidualAcf.value || candidateHasRollingAe.value
   )
   const hasNormalitySection = computed(
     () =>
-      hasMultiSeriesAcf.value ||
-      hasMultiPhaseSpace.value ||
-      hasMultiQQ.value ||
-      hasMultiLagCoefficients.value
+      candidateHasSeriesAcf.value ||
+      candidateHasPhaseSpace.value ||
+      candidateHasQQ.value ||
+      candidateHasLagCoefficients.value
   )
   /** §4 预测置信区间：是否显示 */
-  const hasBootstrapSection = computed(() => hasMultiBootstrap.value)
+  const hasBootstrapSection = computed(() => candidateHasBootstrap.value)
 </script>
 
 <style lang="scss" scoped>
@@ -340,7 +354,11 @@
       width: 32px;
       height: 32px;
       border-radius: 6px;
-      background: linear-gradient(135deg, var(--el-color-primary-light-5) 0%, var(--el-color-primary) 100%);
+      background: linear-gradient(
+        135deg,
+        var(--el-color-primary-light-5) 0%,
+        var(--el-color-primary) 100%
+      );
       color: #fff;
       font-weight: 700;
       font-size: 13px;

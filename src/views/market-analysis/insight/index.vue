@@ -1,5 +1,5 @@
 <template>
-<!-- @ts-nocheck -->
+  <!-- @ts-nocheck -->
   <div class="market-insight-page bg-bg-secondary text-text-primary p-6">
     <section class="page-hero mb-4">
       <div class="page-hero__content">
@@ -149,8 +149,8 @@
         <div class="insight-empty-state__icon">📊</div>
         <div class="insight-empty-state__title">暂无训练结果</div>
         <div class="insight-empty-state__desc">
-          首次进入请点击「训练模型」按钮，后端会基于 SQLite 中的历史进口数据训练预测模型（耗时约 1-2 分钟）。
-          训练结果会自动保存，下次进入页面秒开。
+          首次进入请点击「训练模型」按钮，后端会基于 SQLite 中的历史进口数据训练预测模型（耗时约 1-2
+          分钟）。 训练结果会自动保存，下次进入页面秒开。
         </div>
         <button class="insight-empty-state__action" type="button" @click="runTraining">
           开始训练
@@ -169,7 +169,11 @@
           :charts-module="chartsModule"
           :actions-module="actionsModule"
         />
-        <InsightDiagnosticTab v-else :charts-module="chartsModule" :actions-module="actionsModule" />
+        <InsightDiagnosticTab
+          v-else
+          :charts-module="chartsModule"
+          :actions-module="actionsModule"
+        />
       </template>
 
       <!-- 版本管理 Drawer -->
@@ -276,7 +280,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { nextTick, onActivated, onMounted } from 'vue'
   import {
     getMarketInsightRuntimeConfig,
@@ -514,23 +518,6 @@
     store.loadingText = '正在训练模型…'
     console.warn('[Insight] trainingActive 设为 true')
 
-    // 阻止训练期间页面刷新/关闭（用户误操作保护）
-    let unloadGuard: ((e: BeforeUnloadEvent) => void) | null = null
-    unloadGuard = (e: BeforeUnloadEvent) => {
-      if (store.trainingActive) {
-        e.preventDefault()
-        e.returnValue = '训练进行中，确定离开？刷新后训练状态将丢失。'
-        return e.returnValue
-      }
-    }
-    window.addEventListener('beforeunload', unloadGuard)
-    const removeUnloadGuard = () => {
-      if (unloadGuard) {
-        window.removeEventListener('beforeunload', unloadGuard)
-        unloadGuard = null
-      }
-    }
-
     let maxId = 0
     try {
       // 1. 查询当前 DB 最大 ID（训练前基准）
@@ -554,7 +541,6 @@
     } catch (err) {
       console.error('[Insight] 保存设置失败:', err)
       ElMessage.error(err instanceof Error ? err.message : '保存设置失败，已取消本次训练')
-      removeUnloadGuard()
       store.trainingActive = false
       return
     }
@@ -572,8 +558,18 @@
       seasonal_period: String(store.seasonalPeriod),
       seasonal_model: store.seasonalModel
     })
-    if (store.enabledModels.length > 0) {
-      params.set('enabled_models', store.enabledModels.join(','))
+    // 确保用户手动选择的模型被包含在本次训练中
+    const effectiveEnabledModels = store.enabledModels.length > 0 ? [...store.enabledModels] : []
+    const manualModel =
+      store.modelMode && store.modelMode !== '自动优选' && store.modelMode !== '系统推荐'
+        ? store.modelMode
+        : null
+    if (manualModel && !effectiveEnabledModels.includes(manualModel)) {
+      effectiveEnabledModels.push(manualModel)
+    }
+
+    if (effectiveEnabledModels.length > 0) {
+      params.set('enabled_models', effectiveEnabledModels.join(','))
     }
     const baseUrl = import.meta.env.VITE_API_BASE || '/api/v1'
     const reportUrl = `${baseUrl}/market-insight/report?${params.toString()}`
@@ -686,7 +682,6 @@
       console.error('[Insight] 训练失败:', err)
       ElMessage.error(err instanceof Error ? err.message : '训练失败，请稍后重试')
     } finally {
-      removeUnloadGuard()
       clearInterval(heartbeat)
       store.trainingActive = false
       store.loadingText = '正在加载数据…'
@@ -821,7 +816,9 @@
       border: none;
       border-radius: var(--radius-sm, 6px);
       cursor: pointer;
-      transition: opacity 0.2s, transform 0.1s;
+      transition:
+        opacity 0.2s,
+        transform 0.1s;
 
       &:hover {
         opacity: 0.9;

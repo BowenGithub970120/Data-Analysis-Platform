@@ -185,7 +185,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { ref, computed } from 'vue'
   import { ElCheckbox } from 'element-plus'
   import { useMooketTab } from '../composables/useMooketTab'

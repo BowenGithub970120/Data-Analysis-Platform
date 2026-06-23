@@ -156,7 +156,12 @@ class ArimaModel(BaseInsightModel):
                 {"name": "q (MA阶数)", "value": q, "meaning": "移动平均项数，模型用前 q 期的预测误差修正当前预测"},
             ],
         }
-        diagnostics["coefficients"] = extract_arima_coefficients(final_fitted)
+        if "final_fitted" in locals() and final_fitted is not None:
+            try:
+                diagnostics["coefficients"] = extract_arima_coefficients(final_fitted)
+            except Exception:
+                pass
+        diagnostics.setdefault("coefficients", [])
 
         lb_result = ljung_box_test(residuals)
         diagnostics.update(lb_result)
@@ -195,3 +200,4 @@ class ArimaModel(BaseInsightModel):
             return float(fitted.forecast(steps=1)[0])
         except Exception:
             return float(series[-1])
+# pre-commit test

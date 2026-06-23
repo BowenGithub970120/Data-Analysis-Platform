@@ -9,7 +9,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { echarts, type EChartsCoreOption } from '@/plugins/echarts'
   import { useChart, useChartComponent } from '@/hooks'
   import type { MapChartProps } from '@/types/component/chart'

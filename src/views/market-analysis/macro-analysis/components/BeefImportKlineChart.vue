@@ -134,7 +134,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { ref, watch, onMounted, onBeforeUnmount, nextTick, computed } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { useBeefImportKline, type KlineItem } from '../composables/useBeefImportKline'

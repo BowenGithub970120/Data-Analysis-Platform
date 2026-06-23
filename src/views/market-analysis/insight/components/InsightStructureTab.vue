@@ -46,7 +46,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   /* eslint-disable vue/no-mutating-props */
   import { onMounted, ref } from 'vue'
   import FactorAnalysisPanel from '@/components/market-insight/FactorAnalysisPanel.vue'

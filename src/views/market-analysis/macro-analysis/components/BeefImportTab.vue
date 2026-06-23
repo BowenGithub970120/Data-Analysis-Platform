@@ -190,7 +190,9 @@
           >
             <ElRadioButton value="total">全品类总量指标（8位HS编码）</ElRadioButton>
             <ElRadioButton value="tradeMode">分贸易方式进口数量（8位HS编码）</ElRadioButton>
-            <ElRadioButton value="category">牛及细分牛肉大类月度进口金额（4/6位HS编码）</ElRadioButton>
+            <ElRadioButton value="category"
+              >牛及细分牛肉大类月度进口金额（4/6位HS编码）</ElRadioButton
+            >
             <ElRadioButton value="province">分省份进口明细</ElRadioButton>
           </ElRadioGroup>
         </div>
@@ -204,11 +206,7 @@
               size="small"
               @update:model-value="charts.customsTotalMetric.value = $event"
             >
-              <ElRadioButton
-                v-for="m in charts.CUSTOMS_TOTAL_METRICS"
-                :key="m"
-                :value="m"
-              >
+              <ElRadioButton v-for="m in charts.CUSTOMS_TOTAL_METRICS" :key="m" :value="m">
                 {{ m }}
               </ElRadioButton>
             </ElRadioGroup>
@@ -232,11 +230,7 @@
               @update:model-value="charts.customsTradeModeProduct.value = $event"
             >
               <ElRadioButton value="合计">合计</ElRadioButton>
-              <ElRadioButton
-                v-for="p in hs8Products"
-                :key="p"
-                :value="p"
-              >
+              <ElRadioButton v-for="p in hs8Products" :key="p" :value="p">
                 {{ p.split('（')[0] }}
               </ElRadioButton>
             </ElRadioGroup>
@@ -291,22 +285,21 @@
                 size="small"
                 @update:model-value="charts.customsProvinceMetric.value = $event"
               >
-                <ElRadioButton
-                  v-for="m in provinceAllowedMetrics"
-                  :key="m"
-                  :value="m"
-                >
+                <ElRadioButton v-for="m in provinceAllowedMetrics" :key="m" :value="m">
                   {{ m }}
                 </ElRadioButton>
               </ElRadioGroup>
             </div>
           </div>
-          <div class="filter-meta-tip">
-            （其他叶节点：17 个省份 作为系列名）
-          </div>
+          <div class="filter-meta-tip"> （其他叶节点：17 个省份 作为系列名） </div>
           <ChartTableCard
             :ref="setChartRef"
-            :key="'customs-province-' + charts.customsProvinceProduct.value + '-' + charts.customsProvinceMetric.value"
+            :key="
+              'customs-province-' +
+              charts.customsProvinceProduct.value +
+              '-' +
+              charts.customsProvinceMetric.value
+            "
             :option="charts.customsProvinceOption.value"
             :height="420"
           />

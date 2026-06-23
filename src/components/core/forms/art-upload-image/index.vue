@@ -62,7 +62,7 @@
 </template>
 
 <script setup lang="tsx">
-// @ts-nocheck
+  // @ts-nocheck
   import { ElMessage, type UploadUserFile, type UploadRequestOptions } from '@/utils/element'
   import { isArray } from 'lodash-es'
   import ArtResourcePicker from '@/components/core/forms/art-resource-picker/index.vue'

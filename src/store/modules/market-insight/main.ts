@@ -84,6 +84,26 @@ export const useMarketInsightStore = defineStore(
     //         及重型模型（XGBoost、混合集成等）一直不出现在缓存中。
     const enabledModels = ref<string[]>([])
 
+    // 自动发现新模型并补充到 enabledModels 缓存中
+    // 当用户的 enabledModels 不为空且非全选时，若 availableModels 出现了 enabledModels 中未包含的新模型，将其自动补全进去。
+    // 这样可避免新注册的 ARIMA 族等模型被旧的持久化缓存静默过滤掉。
+    watch(
+      () => availableModels.value,
+      (models) => {
+        if (enabledModels.value.length > 0 && Array.isArray(models)) {
+          const existingKeys = new Set(enabledModels.value)
+          const newKeys = models
+            .map((m: any) => (typeof m === 'string' ? m : m.value))
+            .filter((k: string) => k && !existingKeys.has(k))
+
+          if (newKeys.length > 0) {
+            enabledModels.value.push(...newKeys)
+          }
+        }
+      },
+      { immediate: true, deep: true }
+    )
+
     // ── 训练状态标识 ──────────────────────────────────────────────
     const trainingActive = ref(false)
     const loadingText = ref('正在加载数据…')
@@ -510,6 +530,22 @@ export const useMarketInsightStore = defineStore(
                 const current = store[key]
                 if (isCurrentEffectivelyEmpty(key, current)) {
                   store[key] = val
+                }
+              }
+
+              // 自动发现新模型并补充到 enabledModels 缓存中
+              if (
+                store.enabledModels &&
+                store.enabledModels.length > 0 &&
+                store.availableModels &&
+                Array.isArray(store.availableModels)
+              ) {
+                const existingKeys = new Set(store.enabledModels)
+                const newKeys = store.availableModels
+                  .map((m: any) => (typeof m === 'string' ? m : m.value))
+                  .filter((k: string) => k && !existingKeys.has(k))
+                if (newKeys.length > 0) {
+                  store.enabledModels.push(...newKeys)
                 }
               }
             }

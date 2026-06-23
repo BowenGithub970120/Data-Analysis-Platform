@@ -1,5 +1,5 @@
 <template>
-<!-- @ts-nocheck -->
+  <!-- @ts-nocheck -->
   <ElDrawer v-model="visible" title="统一设置面板" size="540px">
     <div class="drawer-settings-body">
       <div class="drawer-settings-scroll">
@@ -680,7 +680,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { ref, computed, watch, onMounted } from 'vue'
   import { ArrowDown, InfoFilled } from '@element-plus/icons-vue'
   import { useMarketInsightStore } from '@/store/modules/market-insight'
@@ -836,8 +836,8 @@
     }
   }
 
-  // ── 设置面板折叠组（默认展开前 3 组）────────────────────────
-  const activeGroups = ref<string[]>(['source', 'forecast', 'toggles'])
+  // ── 设置面板折叠组（默认展开 预测参数 组）────────────────────────
+  const activeGroups = ref<string[]>(['forecast'])
 
   // ── 衰减强度滑块刻度 ─────────────────────────────────────────
   const decayMarks: Record<number, string> = {

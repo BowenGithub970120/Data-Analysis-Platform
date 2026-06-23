@@ -38,8 +38,7 @@
             <div class="flex items-center gap-2 mb-1">
               <span class="text-lg">{{ result.keep ? '✅' : '❌' }}</span>
               <span class="font-medium">{{ result.keep ? '通过过滤' : '被过滤' }}</span>
-              <span class="text-text-muted text-xs ml-auto"
-                >得分: {{ result.score }}</span>
+              <span class="text-text-muted text-xs ml-auto">得分: {{ result.score }}</span>
               >
             </div>
             <div class="text-text-muted text-xs">{{ result.reason }}</div>
@@ -86,11 +85,14 @@
   })
 
   // 监听 modelValue 变化，打开时重置表单
-  watch(() => props.modelValue, (visible) => {
-    if (visible) {
-      form.value = { title: '', spiderName: '' }
+  watch(
+    () => props.modelValue,
+    (visible) => {
+      if (visible) {
+        form.value = { title: '', spiderName: '' }
+      }
     }
-  })
+  )
 
   function runTest() {
     if (!form.value.title) return

@@ -15,10 +15,7 @@
       </span>
     </div>
 
-    <div
-      v-if="sources.length === 0"
-      class="empty-shell text-text-muted h-full min-h-[200px]"
-    >
+    <div v-if="sources.length === 0" class="empty-shell text-text-muted h-full min-h-[200px]">
       <span class="text-4xl mb-3">📊</span>
       <span class="text-sm">暂无数据，请先触发爬取</span>
     </div>
@@ -47,38 +44,36 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import { SPIDER_COLORS } from '@/utils/crawler-registry'
+  import { computed } from 'vue'
+  import { SPIDER_COLORS } from '@/utils/crawler-registry'
 
-export interface SourceStatItem {
-  name: string
-  count: number
-}
+  export interface SourceStatItem {
+    name: string
+    count: number
+  }
 
-const props = defineProps<{
-  sources: SourceStatItem[]
-}>()
+  const props = defineProps<{
+    sources: SourceStatItem[]
+  }>()
 
-const sortedSources = computed(() =>
-  [...props.sources].sort((a, b) => b.count - a.count)
-)
+  const sortedSources = computed(() => [...props.sources].sort((a, b) => b.count - a.count))
 
-const maxCount = computed(() => Math.max(...props.sources.map(s => s.count), 1))
+  const maxCount = computed(() => Math.max(...props.sources.map((s) => s.count), 1))
 </script>
 
 <style scoped lang="scss">
-.empty-shell {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
+  .empty-shell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
 
-.source-list {
-  @apply space-y-3;
-}
+  .source-list {
+    @apply space-y-3;
+  }
 
-.source-item {
-  @apply pb-2 border-b border-white/5 last:border-0;
-}
+  .source-item {
+    @apply pb-2 border-b border-white/5 last:border-0;
+  }
 </style>

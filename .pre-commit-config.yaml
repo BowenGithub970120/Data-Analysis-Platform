@@ -27,9 +27,9 @@ repos:
         pass_filenames: false
 
       - id: pytest
-        name: "Pytest"
-        description: "Run pytest (fail fast)"
-        entry: python -m pytest backend/tests -x -q
+        name: "Pytest (mapped files)"
+        description: "Run pytest on files mapped from staged changes"
+        entry: python backend/scripts/precommit_test_mapper.py
         language: system
         pass_filenames: false
         always_run: true

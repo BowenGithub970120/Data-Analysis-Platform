@@ -88,6 +88,7 @@
           :progress-bar-width="progressBarWidth"
           :progress-stage-class="progressStageClass"
           :progress-dot-class="progressDotClass"
+          v-model:show-detail-progress="showDetailProgress"
           :progress-bar-class="progressBarClass"
           :progress-tone-class="progressToneClass"
           :active-spider-label="activeSpiderLabel"
@@ -98,7 +99,6 @@
           :initialization-label="initializationLabel"
           :progress-micro-status="progressMicroStatus"
           :visible-spider-progress-list="visibleSpiderProgressList"
-          v-model:show-detail-progress="showDetailProgress"
         />
 
         <div v-if="store.crawlStatus.last_result" class="mt-3">
@@ -259,12 +259,7 @@
     activeSpiderLabel,
     initializationLabel,
     visibleSpiderProgressList
-  } = useCrawlProgress(
-    store.crawlStatus,
-    crawlProgress,
-    spiderTimers,
-    initWaitSeconds
-  )
+  } = useCrawlProgress(store.crawlStatus, crawlProgress, spiderTimers, initWaitSeconds)
 
   // ========= 最近结果卡片（保留在主文件中） =========
   const lastResultStatusText = computed(() => {
@@ -561,7 +556,8 @@
   onUnmounted(() => {
     stopPolling()
   })
-</script><style scoped lang="scss">
+</script>
+<style scoped lang="scss">
   .crawler-panel {
     color: var(--el-text-color-primary, var(--art-gray-900));
   }

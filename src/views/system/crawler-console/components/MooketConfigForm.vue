@@ -6,9 +6,7 @@
     </div>
 
     <div>
-      <label class="text-xs text-text-muted mb-2 block"
-        >价格爬虫定时任务（每天执行时间）</label
-      >
+      <label class="text-xs text-text-muted mb-2 block">价格爬虫定时任务（每天执行时间）</label>
       <div class="flex flex-wrap gap-2 items-center">
         <el-tag
           v-for="t in form.schedule"
@@ -48,26 +46,15 @@
       <div class="grid grid-cols-2 gap-2">
         <div>
           <label class="text-xs text-text-muted mb-1 block">并发数（1-10）</label>
-          <el-input-number
-            v-model="form.currency"
-            :min="1"
-            :max="10"
-            class="w-full"
-          />
+          <el-input-number v-model="form.currency" :min="1" :max="10" class="w-full" />
         </div>
         <div>
           <label class="text-xs text-text-muted mb-1 block">操作超时（秒）</label>
-          <el-input-number
-            v-model="form.timeout"
-            :min="5"
-            :max="120"
-            class="w-full"
-          />
+          <el-input-number v-model="form.timeout" :min="5" :max="120" class="w-full" />
         </div>
       </div>
       <div class="text-xs text-text-muted mt-1"
-        >并发数当前仅预留（牧集为单浏览器操作）；超时控制 Playwright
-        页面操作的最大等待时间</div
+        >并发数当前仅预留（牧集为单浏览器操作）；超时控制 Playwright 页面操作的最大等待时间</div
       >
     </div>
 
@@ -78,9 +65,7 @@
       </div>
 
       <div>
-        <label class="text-xs text-text-muted mb-2 block"
-          >宏观数据同步时间（每天执行时间）</label
-        >
+        <label class="text-xs text-text-muted mb-2 block">宏观数据同步时间（每天执行时间）</label>
         <div class="flex flex-wrap gap-2 items-center">
           <el-tag
             v-for="t in form_macro.schedule"
@@ -105,28 +90,15 @@
       <div class="grid grid-cols-3 gap-2">
         <div>
           <label class="text-xs text-text-muted mb-1 block">关键词</label>
-          <el-input
-            v-model="form_macro.keyword"
-            placeholder="留空=全部"
-            size="small"
-          />
+          <el-input v-model="form_macro.keyword" placeholder="留空=全部" size="small" />
         </div>
         <div>
           <label class="text-xs text-text-muted mb-1 block">指标数量（0=全部）</label>
-          <el-input-number
-            v-model="form_macro.limit"
-            :min="0"
-            :max="200"
-            class="w-full"
-          />
+          <el-input-number v-model="form_macro.limit" :min="0" :max="200" class="w-full" />
         </div>
         <div>
           <label class="text-xs text-text-muted mb-1 block">单指标记录数</label>
-          <el-input-number
-            v-model="form_macro.page_size"
-            :min="1"
-            class="w-full"
-          />
+          <el-input-number v-model="form_macro.page_size" :min="1" class="w-full" />
         </div>
       </div>
     </div>
@@ -140,7 +112,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { ref, watch } from 'vue'
   import type { MooketConfig, MooketMacroConfig } from '@/api/system/crawler-manage'
 

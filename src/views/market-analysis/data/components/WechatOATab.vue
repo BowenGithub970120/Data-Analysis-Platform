@@ -219,7 +219,12 @@
     </ElForm>
     <template #footer>
       <ElButton @click="uploadDialogVisible = false">取消</ElButton>
-      <ElButton type="primary" :loading="uploadLoading" :disabled="!uploadFile" @click="submitUpload">
+      <ElButton
+        type="primary"
+        :loading="uploadLoading"
+        :disabled="!uploadFile"
+        @click="submitUpload"
+      >
         <ArtSvgIcon icon="ri:check-line" class="mr-1" />
         开始导入
       </ElButton>
@@ -228,7 +233,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { ref } from 'vue'
   import dayjs from 'dayjs'
   import { useDataTab, type ColumnConfig } from '../composables/useDataTab'
@@ -566,9 +571,7 @@
               .map((e: any) => `第 ${e.row} 行: ${e.error}`)
               .join('<br/>')}`
           : ''
-      const mappedHtml = mapped.length
-        ? `<br/><br/><b>已识别列：</b>${mapped.join('、')}`
-        : ''
+      const mappedHtml = mapped.length ? `<br/><br/><b>已识别列：</b>${mapped.join('、')}` : ''
 
       await ElMessageBox.alert(
         `<div style="line-height:1.8">

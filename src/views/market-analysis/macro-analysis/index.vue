@@ -111,7 +111,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { ref, onMounted, shallowRef, nextTick, defineAsyncComponent, watch } from 'vue'
   import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
   import { useMacroAnalysis } from './composables/useMacroAnalysis'

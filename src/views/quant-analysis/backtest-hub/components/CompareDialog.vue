@@ -1,90 +1,90 @@
 <script setup lang="ts">
-import { ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
-import type { BacktestResult } from '@/types/quant-analysis'
-import { formatPercent } from '../composables/useBacktestMetrics'
+  import { ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
+  import type { BacktestResult } from '@/types/quant-analysis'
+  import { formatPercent } from '../composables/useBacktestMetrics'
 
-const props = defineProps<{
-  modelValue: boolean
-  results: BacktestResult[]
-}>()
+  const props = defineProps<{
+    modelValue: boolean
+    results: BacktestResult[]
+  }>()
 
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: boolean): void
-  (e: 'export'): void
-}>()
+  const emit = defineEmits<{
+    (e: 'update:modelValue', value: boolean): void
+    (e: 'export'): void
+  }>()
 
-const chartRef = ref<HTMLElement>()
-let chartInstance: any = null
+  const chartRef = ref<HTMLElement>()
+  let chartInstance: any = null
 
-const handleResize = () => {
-  chartInstance?.resize()
-}
-
-const renderChart = async () => {
-  if (!chartRef.value || props.results.length === 0) return
-
-  if (!chartInstance) {
-    const echarts = await import('echarts')
-    chartInstance = echarts.init(chartRef.value)
+  const handleResize = () => {
+    chartInstance?.resize()
   }
 
-  const xData = props.results.map((r, i) => r.stockCode || `标的${i + 1}`)
-  const returnData = props.results.map((r) => r.totalReturn * 100)
-  const drawdownData = props.results.map((r) => r.maxDrawdown * 100)
+  const renderChart = async () => {
+    if (!chartRef.value || props.results.length === 0) return
 
-  chartInstance.setOption({
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-    legend: { data: ['收益率(%)', '最大回撤(%)'], bottom: 0 },
-    grid: { left: '3%', right: '4%', bottom: '15%', top: '10%', containLabel: true },
-    xAxis: { type: 'category', data: xData, axisLabel: { rotate: 30 } },
-    yAxis: [
-      { type: 'value', name: '收益率', axisLabel: { formatter: '{value}%' } },
-      { type: 'value', name: '回撤', axisLabel: { formatter: '{value}%' } }
-    ],
-    series: [
-      {
-        name: '收益率(%)',
-        type: 'bar',
-        data: returnData,
-        itemStyle: {
-          color: (params: any) => (params.value >= 0 ? '#67c23a' : '#f56c6c')
+    if (!chartInstance) {
+      const echarts = await import('echarts')
+      chartInstance = echarts.init(chartRef.value)
+    }
+
+    const xData = props.results.map((r, i) => r.stockCode || `标的${i + 1}`)
+    const returnData = props.results.map((r) => r.totalReturn * 100)
+    const drawdownData = props.results.map((r) => r.maxDrawdown * 100)
+
+    chartInstance.setOption({
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+      legend: { data: ['收益率(%)', '最大回撤(%)'], bottom: 0 },
+      grid: { left: '3%', right: '4%', bottom: '15%', top: '10%', containLabel: true },
+      xAxis: { type: 'category', data: xData, axisLabel: { rotate: 30 } },
+      yAxis: [
+        { type: 'value', name: '收益率', axisLabel: { formatter: '{value}%' } },
+        { type: 'value', name: '回撤', axisLabel: { formatter: '{value}%' } }
+      ],
+      series: [
+        {
+          name: '收益率(%)',
+          type: 'bar',
+          data: returnData,
+          itemStyle: {
+            color: (params: any) => (params.value >= 0 ? '#67c23a' : '#f56c6c')
+          }
+        },
+        {
+          name: '最大回撤(%)',
+          type: 'bar',
+          yAxisIndex: 1,
+          data: drawdownData.map((v) => Math.abs(v)),
+          itemStyle: { color: '#e6a23c' }
         }
-      },
-      {
-        name: '最大回撤(%)',
-        type: 'bar',
-        yAxisIndex: 1,
-        data: drawdownData.map((v) => Math.abs(v)),
-        itemStyle: { color: '#e6a23c' }
-      }
-    ]
+      ]
+    })
+  }
+
+  onMounted(() => {
+    window.addEventListener('resize', handleResize)
+    if (props.modelValue) {
+      nextTick(() => renderChart())
+    }
   })
-}
 
-onMounted(() => {
-  window.addEventListener('resize', handleResize)
-  if (props.modelValue) {
-    nextTick(() => renderChart())
-  }
-})
+  onBeforeUnmount(() => {
+    window.removeEventListener('resize', handleResize)
+    chartInstance?.dispose()
+  })
 
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', handleResize)
-  chartInstance?.dispose()
-})
+  watch(
+    () => props.modelValue,
+    (val) => {
+      if (val) nextTick(() => renderChart())
+    }
+  )
 
-watch(
-  () => props.modelValue,
-  (val) => {
-    if (val) nextTick(() => renderChart())
-  }
-)
-
-watch(
-  () => props.results,
-  () => nextTick(() => renderChart()),
-  { deep: true }
-)
+  watch(
+    () => props.results,
+    () => nextTick(() => renderChart()),
+    { deep: true }
+  )
 </script>
 
 <template>
@@ -103,15 +103,21 @@ watch(
         </div>
         <div class="compare-stat">
           <span class="stat-label">最高收益</span>
-          <span class="stat-value up">{{ formatPercent(Math.max(...results.map((r) => r.totalReturn))) }}</span>
+          <span class="stat-value up">{{
+            formatPercent(Math.max(...results.map((r) => r.totalReturn)))
+          }}</span>
         </div>
         <div class="compare-stat">
           <span class="stat-label">最低回撤</span>
-          <span class="stat-value">{{ formatPercent(Math.min(...results.map((r) => r.maxDrawdown))) }}</span>
+          <span class="stat-value">{{
+            formatPercent(Math.min(...results.map((r) => r.maxDrawdown)))
+          }}</span>
         </div>
         <div class="compare-stat">
           <span class="stat-label">最优夏普</span>
-          <span class="stat-value">{{ Math.max(...results.map((r) => r.sharpeRatio)).toFixed(2) }}</span>
+          <span class="stat-value">{{
+            Math.max(...results.map((r) => r.sharpeRatio)).toFixed(2)
+          }}</span>
         </div>
       </div>
 
@@ -122,12 +128,16 @@ watch(
         <el-table-column prop="strategyName" label="策略" width="150" />
         <el-table-column prop="totalReturn" label="总收益率" sortable>
           <template #default="{ row }">
-            <span :class="row.totalReturn >= 0 ? 'up' : 'down'">{{ formatPercent(row.totalReturn) }}</span>
+            <span :class="row.totalReturn >= 0 ? 'up' : 'down'">{{
+              formatPercent(row.totalReturn)
+            }}</span>
           </template>
         </el-table-column>
         <el-table-column prop="annualReturn" label="年化">
           <template #default="{ row }">
-            <span :class="row.annualReturn >= 0 ? 'up' : 'down'">{{ formatPercent(row.annualReturn) }}</span>
+            <span :class="row.annualReturn >= 0 ? 'up' : 'down'">{{
+              formatPercent(row.annualReturn)
+            }}</span>
           </template>
         </el-table-column>
         <el-table-column prop="maxDrawdown" label="最大回撤">

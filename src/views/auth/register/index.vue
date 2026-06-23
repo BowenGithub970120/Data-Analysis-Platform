@@ -6,80 +6,80 @@
     <AuthTopBar class="auth-topbar-dark" />
 
     <div class="auth-right-wrap">
-        <div class="form">
-          <h3 class="title">{{ $t('register.title') }}</h3>
-          <p class="sub-title">{{ $t('register.subTitle') }}</p>
-          <ElForm
-            ref="formRef"
-            :key="formKey"
-            class="mt-7.5"
-            :model="formData"
-            :rules="rules"
-            label-position="top"
-          >
-            <ElFormItem prop="email">
-              <ElInput
-                v-model.trim="formData.email"
-                class="custom-height"
-                :placeholder="$t('register.placeholder.email')"
-              />
-            </ElFormItem>
+      <div class="form">
+        <h3 class="title">{{ $t('register.title') }}</h3>
+        <p class="sub-title">{{ $t('register.subTitle') }}</p>
+        <ElForm
+          ref="formRef"
+          :key="formKey"
+          class="mt-7.5"
+          :model="formData"
+          :rules="rules"
+          label-position="top"
+        >
+          <ElFormItem prop="email">
+            <ElInput
+              v-model.trim="formData.email"
+              class="custom-height"
+              :placeholder="$t('register.placeholder.email')"
+            />
+          </ElFormItem>
 
-            <ElFormItem prop="password">
-              <ElInput
-                v-model.trim="formData.password"
-                class="custom-height"
-                :placeholder="$t('register.placeholder.password')"
-                type="password"
-                autocomplete="off"
-                show-password
-              />
-            </ElFormItem>
+          <ElFormItem prop="password">
+            <ElInput
+              v-model.trim="formData.password"
+              class="custom-height"
+              :placeholder="$t('register.placeholder.password')"
+              type="password"
+              autocomplete="off"
+              show-password
+            />
+          </ElFormItem>
 
-            <ElFormItem prop="confirmPassword">
-              <ElInput
-                v-model.trim="formData.confirmPassword"
-                class="custom-height"
-                :placeholder="$t('register.placeholder.confirmPassword')"
-                type="password"
-                autocomplete="off"
-                show-password
-                @keyup.enter="register"
-              />
-            </ElFormItem>
+          <ElFormItem prop="confirmPassword">
+            <ElInput
+              v-model.trim="formData.confirmPassword"
+              class="custom-height"
+              :placeholder="$t('register.placeholder.confirmPassword')"
+              type="password"
+              autocomplete="off"
+              show-password
+              @keyup.enter="register"
+            />
+          </ElFormItem>
 
-            <ElFormItem prop="agreement">
-              <ElCheckbox v-model="formData.agreement">
-                {{ $t('register.agreeText') }}
-                <RouterLink
-                  style="color: var(--theme-color); text-decoration: none"
-                  to="/privacy-policy"
-                  >{{ $t('register.privacyPolicy') }}</RouterLink
-                >
-              </ElCheckbox>
-            </ElFormItem>
-
-            <div style="margin-top: 15px">
-              <ElButton
-                v-ripple
-                class="w-full custom-height"
-                type="primary"
-                :loading="loading"
-                @click="handleRegister"
+          <ElFormItem prop="agreement">
+            <ElCheckbox v-model="formData.agreement">
+              {{ $t('register.agreeText') }}
+              <RouterLink
+                style="color: var(--theme-color); text-decoration: none"
+                to="/privacy-policy"
+                >{{ $t('register.privacyPolicy') }}</RouterLink
               >
-                {{ $t('register.submitBtnText') }}
-              </ElButton>
-            </div>
+            </ElCheckbox>
+          </ElFormItem>
 
-            <div class="mt-5 text-sm text-g-600">
-              <span>{{ $t('register.hasAccount') }}</span>
-              <RouterLink class="text-theme" :to="{ name: 'Login' }">{{
-                $t('register.toLogin')
-              }}</RouterLink>
-            </div>
-          </ElForm>
-        </div>
+          <div style="margin-top: 15px">
+            <ElButton
+              v-ripple
+              class="w-full custom-height"
+              type="primary"
+              :loading="loading"
+              @click="handleRegister"
+            >
+              {{ $t('register.submitBtnText') }}
+            </ElButton>
+          </div>
+
+          <div class="mt-5 text-sm text-g-600">
+            <span>{{ $t('register.hasAccount') }}</span>
+            <RouterLink class="text-theme" :to="{ name: 'Login' }">{{
+              $t('register.toLogin')
+            }}</RouterLink>
+          </div>
+        </ElForm>
       </div>
+    </div>
   </div>
 </template>
 

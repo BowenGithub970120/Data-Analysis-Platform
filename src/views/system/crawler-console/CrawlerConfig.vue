@@ -360,7 +360,7 @@
                       class="w-full"
                     />
                   </div>
-                  
+
                   <div>
                     <label class="text-xs text-text-muted mb-1 block">仅爬取该日期之后的文章</label>
                     <el-input
@@ -369,11 +369,15 @@
                       size="small"
                       class="w-full"
                     />
-                    <div class="text-xs text-text-muted mt-1">格式: YYYY-MM-DD，默认 2026-06-20</div>
+                    <div class="text-xs text-text-muted mt-1"
+                      >格式: YYYY-MM-DD，默认 2026-06-20</div
+                    >
                   </div>
-                  
+
                   <div>
-                    <label class="text-xs text-text-muted mb-1 block">输出目录（留空则输出到桌面）</label>
+                    <label class="text-xs text-text-muted mb-1 block"
+                      >输出目录（留空则输出到桌面）</label
+                    >
                     <el-input
                       v-model="form.wechat_price.output_dir"
                       placeholder="C:/Users/Scarcity/Desktop/公众号报价爬虫"
@@ -381,7 +385,7 @@
                       class="w-full"
                     />
                   </div>
-                  
+
                   <div class="flex items-center justify-between py-1">
                     <span class="text-sm text-text-secondary">增量模式</span>
                     <el-switch v-model="form.wechat_price.incremental" />
@@ -550,7 +554,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { ref, watch } from 'vue'
   import { ElMessage } from '@/utils/element'
   import {

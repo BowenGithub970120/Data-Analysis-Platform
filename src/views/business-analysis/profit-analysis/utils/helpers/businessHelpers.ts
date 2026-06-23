@@ -78,12 +78,8 @@ type MappedBusinessRow = BusinessRecord & {
  */
 export function mapBusinessRow(item: RawBusinessItem | BusinessRecord): MappedBusinessRow {
   const businessData = ((item as any).businessData ?? item) as Record<string, unknown>
-  const createTime = item.createTime
-    ? new Date(item.createTime).toLocaleDateString('zh-CN')
-    : ''
-  const updateTime = item.updateTime
-    ? new Date(item.updateTime).toLocaleDateString('zh-CN')
-    : ''
+  const createTime = item.createTime ? new Date(item.createTime).toLocaleDateString('zh-CN') : ''
+  const updateTime = item.updateTime ? new Date(item.updateTime).toLocaleDateString('zh-CN') : ''
 
   const mappedData = {
     id: Number(item.id ?? 0),

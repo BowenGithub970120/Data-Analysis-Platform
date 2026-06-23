@@ -67,7 +67,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { ref, onMounted } from 'vue'
   import { fetchDashboardData, type RecentEvent } from '@/api/dashboard'
 

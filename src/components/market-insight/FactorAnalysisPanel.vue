@@ -161,7 +161,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { ref, computed, onMounted, nextTick, watch, onBeforeUnmount } from 'vue'
   import { CircleCheck, Warning } from '@element-plus/icons-vue'
   import { echarts } from '@/plugins/echarts'

@@ -6,7 +6,12 @@
         <i class="ri-checkbox-blank-circle-fill"></i>
         <span>总成本：¥{{ totalCost }}（每吨 ¥{{ costPerTon }}，每公斤 ¥{{ costPerKg }}）</span>
       </div>
-      <div v-for="item in displayBreakdown" :key="item.name" class="legend-item" :data-type="item.type">
+      <div
+        v-for="item in displayBreakdown"
+        :key="item.name"
+        class="legend-item"
+        :data-type="item.type"
+      >
         <i class="ri-checkbox-blank-circle-fill" :style="{ color: item.color }"></i>
         <span>{{ item.name }}：¥{{ item.amount }}</span>
       </div>
@@ -30,7 +35,9 @@
               <i class="ri-checkbox-blank-circle-fill"></i>
               {{ item.name }}
             </span>
-            <span class="item-value">¥{{ (parseFloat(item.amount) / (costTotalDays || 1)).toFixed(2) }}/天</span>
+            <span class="item-value"
+              >¥{{ (parseFloat(item.amount) / (costTotalDays || 1)).toFixed(2) }}/天</span
+            >
           </div>
           <div class="item-bar">
             <div

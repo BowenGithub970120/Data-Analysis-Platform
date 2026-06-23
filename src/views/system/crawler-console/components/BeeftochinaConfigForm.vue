@@ -78,10 +78,7 @@
         placeholder="http://user:pass@host:port"
         size="small"
       />
-      <div
-        v-if="form.proxy.enabled"
-        class="flex items-center justify-between mt-2"
-      >
+      <div v-if="form.proxy.enabled" class="flex items-center justify-between mt-2">
         <span class="text-xs text-text-muted">爬取时使用代理（登录不用）</span>
         <el-switch v-model="form.use_proxy_for_crawling" size="small" />
       </div>
@@ -92,21 +89,11 @@
       <div class="grid grid-cols-2 gap-2">
         <div>
           <label class="text-xs text-text-muted mb-1 block">页面加载超时（秒）</label>
-          <el-input-number
-            v-model="form.page_timeout"
-            :min="10"
-            :max="120"
-            class="w-full"
-          />
+          <el-input-number v-model="form.page_timeout" :min="10" :max="120" class="w-full" />
         </div>
         <div>
           <label class="text-xs text-text-muted mb-1 block">隐式等待（秒）</label>
-          <el-input-number
-            v-model="form.implicit_wait"
-            :min="0"
-            :max="60"
-            class="w-full"
-          />
+          <el-input-number v-model="form.implicit_wait" :min="0" :max="60" class="w-full" />
         </div>
       </div>
       <div class="text-xs text-text-muted mt-1"
@@ -117,7 +104,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { ref, watch } from 'vue'
   import type { BeeftochinaConfig } from '@/api/system/crawler-manage'
 

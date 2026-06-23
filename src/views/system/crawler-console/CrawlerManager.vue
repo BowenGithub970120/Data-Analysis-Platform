@@ -24,7 +24,7 @@
         :logs="logs.roujiaosuo"
         @start="handleStart('roujiaosuo')"
         @stop="handleStop('roujiaosuo')"
-        @openConfig="openConfig"
+        @open-config="openConfig"
       />
 
       <CrawlerCard
@@ -37,7 +37,7 @@
         :logs="logs.beeftochina"
         @start="handleStart('beeftochina')"
         @stop="handleStop('beeftochina')"
-        @openConfig="openConfig"
+        @open-config="openConfig"
       />
 
       <!-- 牧集 -->
@@ -57,7 +57,6 @@
         @clear-auth="handleClearMooketAuth"
       />
 
-
       <CrawlerCard
         name="wechat_price"
         emoji="📱"
@@ -68,7 +67,7 @@
         :logs="logs.wechat_price"
         @start="handleStart('wechat_price')"
         @stop="handleStop('wechat_price')"
-        @openConfig="openConfig"
+        @open-config="openConfig"
       />
 
       <MooketLoginDialog
@@ -94,7 +93,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { ref, reactive, onMounted, onUnmounted, watch, nextTick, computed } from 'vue'
   import { ElMessage } from '@/utils/element'
   import { getAccessToken } from '@/services/auth/authService'
@@ -276,7 +275,6 @@
       clearingMooketAuth.value = false
     }
   }
-
 
   const wsMap: Record<CrawlerName, WebSocket | null> = {
     roujiaosuo: null,

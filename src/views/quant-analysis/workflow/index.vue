@@ -383,7 +383,9 @@
       @update:template-name="templateName = $event"
       @update:template-desc="templateDesc = $event"
       @save="doSaveTemplate"
-      @create-from-template="(tpl: Record<string, unknown>) => createFromTemplate(tpl as WorkflowTemplate)()"
+      @create-from-template="
+        (tpl: Record<string, unknown>) => createFromTemplate(tpl as WorkflowTemplate)()
+      "
     />
 
     <!-- 节点输出抽屉 -->
@@ -472,7 +474,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   // VueFlow CSS 必须在 <script setup> 顶部导入
   import '@vue-flow/core/dist/style.css'
   import '@vue-flow/core/dist/theme-default.css'

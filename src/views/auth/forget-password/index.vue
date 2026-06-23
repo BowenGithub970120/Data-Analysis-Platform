@@ -5,37 +5,37 @@
     <AuthTopBar class="auth-topbar-dark" />
 
     <div class="auth-right-wrap">
-        <div class="form">
-          <h3 class="title">{{ $t('forgetPassword.title') }}</h3>
-          <p class="sub-title">{{ $t('forgetPassword.subTitle') }}</p>
-          <div class="mt-5">
-            <span v-if="showInputLabel" class="input-label">账号</span>
-            <ElInput
-              v-model.trim="username"
-              class="custom-height"
-              :placeholder="$t('forgetPassword.placeholder')"
-            />
-          </div>
+      <div class="form">
+        <h3 class="title">{{ $t('forgetPassword.title') }}</h3>
+        <p class="sub-title">{{ $t('forgetPassword.subTitle') }}</p>
+        <div class="mt-5">
+          <span v-if="showInputLabel" class="input-label">账号</span>
+          <ElInput
+            v-model.trim="username"
+            class="custom-height"
+            :placeholder="$t('forgetPassword.placeholder')"
+          />
+        </div>
 
-          <div style="margin-top: 15px">
-            <ElButton
-              v-ripple
-              class="w-full custom-height"
-              type="primary"
-              :loading="loading"
-              @click="register"
-            >
-              {{ $t('forgetPassword.submitBtnText') }}
-            </ElButton>
-          </div>
+        <div style="margin-top: 15px">
+          <ElButton
+            v-ripple
+            class="w-full custom-height"
+            type="primary"
+            :loading="loading"
+            @click="register"
+          >
+            {{ $t('forgetPassword.submitBtnText') }}
+          </ElButton>
+        </div>
 
-          <div style="margin-top: 15px">
-            <ElButton class="w-full custom-height" plain @click="toLogin">
-              {{ $t('forgetPassword.backBtnText') }}
-            </ElButton>
-          </div>
+        <div style="margin-top: 15px">
+          <ElButton class="w-full custom-height" plain @click="toLogin">
+            {{ $t('forgetPassword.backBtnText') }}
+          </ElButton>
         </div>
       </div>
+    </div>
   </div>
 </template>
 

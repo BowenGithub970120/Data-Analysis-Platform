@@ -181,7 +181,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { computed, ref, onMounted, defineAsyncComponent } from 'vue'
   import { useQuantFactorStore } from '@/store/modules/quant-factor'
   import { useQuantDataSourceStore } from '@/store/modules/quant-datasource'
@@ -196,11 +196,15 @@
   import SingleFactorPanel from './components/SingleFactorPanel.vue' // 默认激活模式
 
   // ── 其他核心面板（首屏 v-else-if 不渲染，全部改为 defineAsyncComponent 懒加载）──
-  const FactorEditorDrawer = defineAsyncComponent(() => import('./components/FactorEditorDrawer.vue'))
+  const FactorEditorDrawer = defineAsyncComponent(
+    () => import('./components/FactorEditorDrawer.vue')
+  )
   const CrossSectionPanel = defineAsyncComponent(() => import('./components/CrossSectionPanel.vue'))
   const FactorModelPanel = defineAsyncComponent(() => import('./components/FactorModelPanel.vue'))
   const OrthogonalPanel = defineAsyncComponent(() => import('./components/OrthogonalPanel.vue'))
-  const FactorCompositionPanel = defineAsyncComponent(() => import('./components/FactorCompositionPanel.vue'))
+  const FactorCompositionPanel = defineAsyncComponent(
+    () => import('./components/FactorCompositionPanel.vue')
+  )
   const CostAnalysisPanel = defineAsyncComponent(() => import('./components/CostAnalysisPanel.vue'))
 
   // v2.0 扩展面板（按需加载，defineAsyncComponent）

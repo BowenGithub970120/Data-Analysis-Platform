@@ -195,7 +195,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
   import { ElMessage } from '@/utils/element'
   import { useFactorEditor } from '../composables/editor/useFactorEditor'

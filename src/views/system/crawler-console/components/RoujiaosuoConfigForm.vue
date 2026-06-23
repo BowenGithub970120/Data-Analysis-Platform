@@ -7,12 +7,7 @@
 
     <div>
       <label class="text-xs text-text-muted mb-1 block">爬取页数上限</label>
-      <el-input-number
-        v-model="form.max_pages"
-        :min="1"
-        :max="5000"
-        class="w-full"
-      />
+      <el-input-number v-model="form.max_pages" :min="1" :max="5000" class="w-full" />
     </div>
 
     <div>
@@ -87,30 +82,20 @@
       </div>
       <div v-if="form.concurrent" class="mt-3">
         <label class="text-xs text-text-muted mb-1 block">并发线程数（1-20）</label>
-        <el-input-number
-          v-model="form.workers"
-          :min="1"
-          :max="20"
-          class="w-full"
-        />
+        <el-input-number v-model="form.workers" :min="1" :max="20" class="w-full" />
       </div>
     </div>
 
     <div class="border-t border-white/8 pt-4">
       <label class="text-xs text-text-muted mb-1 block">请求超时（秒）</label>
-      <el-input-number
-        v-model="form.timeout"
-        :min="5"
-        :max="120"
-        class="w-full"
-      />
+      <el-input-number v-model="form.timeout" :min="5" :max="120" class="w-full" />
       <div class="text-xs text-text-muted mt-1">单次HTTP请求超时时间，超时后自动重试</div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { ref } from 'vue'
   import type { RoujiaosuoConfig } from '@/api/system/crawler-manage'
 

@@ -147,7 +147,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { ref, computed, watch, nextTick } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { ElMessage } from '@/utils/element'

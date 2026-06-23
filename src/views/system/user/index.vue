@@ -47,7 +47,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import ArtButtonTable from '@/components/core/forms/art-button-table/index.vue'
   import ArtDictTag from '@/components/core/dict/art-dict-tag/index.vue'
   import { DictType } from '@/enums/dictEnum'

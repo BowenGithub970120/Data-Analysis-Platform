@@ -91,49 +91,94 @@ export function useDiagnosticChartRenderer(
 
     // P0-1a: 残差直方图
     if (hasResiduals.value) {
-      safeRender(instances.histogramChartRef.value, instances.initHistogramChart, buildResidualHistogramOption(diag))
+      safeRender(
+        instances.histogramChartRef.value,
+        instances.initHistogramChart,
+        buildResidualHistogramOption(diag)
+      )
     }
     // P0-1b: 残差时序
     if (hasResidualDates.value) {
-      safeRender(instances.residualTimelineChartRef.value, instances.initResidualTimelineChart, buildResidualTimelineOption(diag))
+      safeRender(
+        instances.residualTimelineChartRef.value,
+        instances.initResidualTimelineChart,
+        buildResidualTimelineOption(diag)
+      )
     }
     // P0-2: 残差 ACF
     if (hasResidualAcf.value) {
-      safeRender(instances.residualAcfChartRef.value, instances.initResidualAcfChart,
-        buildACFBarOption(diag.residual_acf_lags ?? [], diag.residual_acf_values ?? [],
-          diag.residual_acf_ci_upper ?? [], diag.residual_acf_ci_lower ?? []))
+      safeRender(
+        instances.residualAcfChartRef.value,
+        instances.initResidualAcfChart,
+        buildACFBarOption(
+          diag.residual_acf_lags ?? [],
+          diag.residual_acf_values ?? [],
+          diag.residual_acf_ci_upper ?? [],
+          diag.residual_acf_ci_lower ?? []
+        )
+      )
     }
     // P0-3: 滚动 AE
     if (hasRollingAe.value) {
-      safeRender(instances.rollingAeChartRef.value, instances.initRollingAeChart,
-        buildRollingAELineOption(diag.rolling_ae_months ?? [], diag.rolling_ae_values ?? [], diag.rolling_ae_mae ?? 0))
+      safeRender(
+        instances.rollingAeChartRef.value,
+        instances.initRollingAeChart,
+        buildRollingAELineOption(
+          diag.rolling_ae_months ?? [],
+          diag.rolling_ae_values ?? [],
+          diag.rolling_ae_mae ?? 0
+        )
+      )
     }
     // P1-1: ACF/PACF
     if (hasSeriesAcf.value) {
-      safeRender(instances.acfpacfChartRef.value, instances.initAcfpacfChart,
-        buildACFPACFDualOption(diag.series_acf_lags ?? [], diag.series_acf_values ?? [],
-          diag.series_pacf_lags ?? [], diag.series_pacf_values ?? []))
+      safeRender(
+        instances.acfpacfChartRef.value,
+        instances.initAcfpacfChart,
+        buildACFPACFDualOption(
+          diag.series_acf_lags ?? [],
+          diag.series_acf_values ?? [],
+          diag.series_pacf_lags ?? [],
+          diag.series_pacf_values ?? []
+        )
+      )
     }
     // P1-2: 相空间
     if (hasPhaseSpace.value) {
-      safeRender(instances.phaseSpaceChartRef.value, instances.initPhaseSpaceChart,
-        buildPhaseSpaceScatterOption(diag.phase_space_x ?? [], diag.phase_space_y ?? [],
-          diag.phase_space_regression_slope ?? 0, diag.phase_space_regression_intercept ?? 0))
+      safeRender(
+        instances.phaseSpaceChartRef.value,
+        instances.initPhaseSpaceChart,
+        buildPhaseSpaceScatterOption(
+          diag.phase_space_x ?? [],
+          diag.phase_space_y ?? [],
+          diag.phase_space_regression_slope ?? 0,
+          diag.phase_space_regression_intercept ?? 0
+        )
+      )
     }
     // P1-3: Q-Q
     if (hasResidualsForQQ.value) {
-      safeRender(instances.qqChartRef.value, instances.initQQChart,
-        buildQQPlotOption(qqData.value.sample, qqData.value.theoretical))
+      safeRender(
+        instances.qqChartRef.value,
+        instances.initQQChart,
+        buildQQPlotOption(qqData.value.sample, qqData.value.theoretical)
+      )
     }
     // P2-1: Bootstrap
     if (bootstrap.value) {
-      safeRender(instances.bootstrapChartRef.value, instances.initBootstrapChart,
-        buildBootstrapBandOption(bootstrap.value))
+      safeRender(
+        instances.bootstrapChartRef.value,
+        instances.initBootstrapChart,
+        buildBootstrapBandOption(bootstrap.value)
+      )
     }
     // P2-2: 滞后项系数
     if (hasLagCoefficients.value) {
-      safeRender(instances.lagCoefChartRef.value, instances.initLagCoefChart,
-        buildLagCoefBarOption(diag.lag_coefficients ?? []))
+      safeRender(
+        instances.lagCoefChartRef.value,
+        instances.initLagCoefChart,
+        buildLagCoefBarOption(diag.lag_coefficients ?? [])
+      )
     }
 
     // 绑定联动事件
@@ -150,22 +195,37 @@ export function useDiagnosticChartRenderer(
   let renderTimer: ReturnType<typeof setTimeout> | null = null
 
   onMounted(() => {
-    renderTimer = setTimeout(() => { renderAllCharts() }, 100)
+    renderTimer = setTimeout(() => {
+      renderAllCharts()
+    }, 100)
   })
 
   onUnmounted(() => {
-    if (renderTimer) { clearTimeout(renderTimer); renderTimer = null }
+    if (renderTimer) {
+      clearTimeout(renderTimer)
+      renderTimer = null
+    }
   })
 
-  watch(() => diagnostics.value, () => {
-    if (renderTimer) clearTimeout(renderTimer)
-    renderTimer = setTimeout(() => { renderAllCharts() }, 50)
-  })
+  watch(
+    () => diagnostics.value,
+    () => {
+      if (renderTimer) clearTimeout(renderTimer)
+      renderTimer = setTimeout(() => {
+        renderAllCharts()
+      }, 50)
+    }
+  )
 
-  watch(() => bootstrap.value, () => {
-    if (renderTimer) clearTimeout(renderTimer)
-    renderTimer = setTimeout(() => { renderAllCharts() }, 50)
-  })
+  watch(
+    () => bootstrap.value,
+    () => {
+      if (renderTimer) clearTimeout(renderTimer)
+      renderTimer = setTimeout(() => {
+        renderAllCharts()
+      }, 50)
+    }
+  )
 
   return {
     ...instances,

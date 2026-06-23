@@ -158,7 +158,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { ref } from 'vue'
   import FactorEmptyState from '../shared/FactorEmptyState.vue'
 

@@ -101,7 +101,10 @@
         <p>未找到匹配因子</p>
         <el-button
           size="small"
-          @click="searchKeyword = ''; activeCategory = ''"
+          @click="
+            searchKeyword = ''
+            activeCategory = ''
+          "
           >清除筛选</el-button
         >
       </div>

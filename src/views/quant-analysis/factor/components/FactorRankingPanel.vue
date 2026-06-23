@@ -111,7 +111,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { ref, computed } from 'vue'
   import { ElMessage } from '@/utils/element'
   import { factorApi } from '@/api/quant/factor'

@@ -12,10 +12,7 @@
         class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full"
         :class="status?.running ? 'bg-primary/15 text-primary' : 'bg-white/8 text-text-muted'"
       >
-        <span
-          v-if="status?.running"
-          class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"
-        />
+        <span v-if="status?.running" class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
         {{ status?.running ? '运行中' : '空闲' }}
       </span>
     </div>
@@ -65,10 +62,7 @@
         <span class="text-xs text-text-muted">最近日志</span>
         <span class="text-xs text-text-muted">{{ logs.length }} 条</span>
       </div>
-      <div
-        ref="logBoxRef"
-        class="bg-bg-panel rounded-lg p-2 max-h-48 overflow-y-auto space-y-0.5"
-      >
+      <div ref="logBoxRef" class="bg-bg-panel rounded-lg p-2 max-h-48 overflow-y-auto space-y-0.5">
         <div
           v-for="(line, i) in logs.slice(-50)"
           :key="i"
@@ -102,48 +96,48 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, nextTick, type PropType } from 'vue'
+  import { ref, watch, nextTick, type PropType } from 'vue'
 
-const props = defineProps({
-  name: { type: String as PropType<string>, required: true },
-  emoji: { type: String, default: '📰' },
-  label: { type: String, required: true },
-  subtitle: { type: String, default: '' },
-  status: { type: Object as PropType<Record<string, any>>, default: () => ({}) },
-  stats: { type: Object as PropType<Record<string, any>>, default: () => ({}) },
-  logs: { type: Array as PropType<string[]>, default: () => [] },
-  mooketRunningCategory: { type: String, default: '牛' }
-})
+  const props = defineProps({
+    name: { type: String as PropType<string>, required: true },
+    emoji: { type: String, default: '📰' },
+    label: { type: String, required: true },
+    subtitle: { type: String, default: '' },
+    status: { type: Object as PropType<Record<string, any>>, default: () => ({}) },
+    stats: { type: Object as PropType<Record<string, any>>, default: () => ({}) },
+    logs: { type: Array as PropType<string[]>, default: () => [] },
+    mooketRunningCategory: { type: String, default: '牛' }
+  })
 
-const emit = defineEmits<{
-  (e: 'start', category?: string): void
-  (e: 'stop'): void
-  (e: 'openConfig', name: string): void
-  (e: 'mooketCategoryChange', category: string): void
-}>()
+  const emit = defineEmits<{
+    (e: 'start', category?: string): void
+    (e: 'stop'): void
+    (e: 'openConfig', name: string): void
+    (e: 'mooketCategoryChange', category: string): void
+  }>()
 
-const logBoxRef = ref<HTMLElement | null>(null)
+  const logBoxRef = ref<HTMLElement | null>(null)
 
-function handleToggle() {
-  if (props.status?.running) {
-    emit('stop')
-  } else {
-    if (props.name === 'mooket') {
-      emit('start', props.mooketRunningCategory)
+  function handleToggle() {
+    if (props.status?.running) {
+      emit('stop')
     } else {
-      emit('start')
+      if (props.name === 'mooket') {
+        emit('start', props.mooketRunningCategory)
+      } else {
+        emit('start')
+      }
     }
   }
-}
 
-// 日志更新时自动滚动到底部
-watch(
-  () => props.logs.length,
-  async () => {
-    await nextTick()
-    if (logBoxRef.value) {
-      logBoxRef.value.scrollTop = logBoxRef.value.scrollHeight
+  // 日志更新时自动滚动到底部
+  watch(
+    () => props.logs.length,
+    async () => {
+      await nextTick()
+      if (logBoxRef.value) {
+        logBoxRef.value.scrollTop = logBoxRef.value.scrollHeight
+      }
     }
-  }
-)
+  )
 </script>

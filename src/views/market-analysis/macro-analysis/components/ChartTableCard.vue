@@ -38,7 +38,12 @@
 
     <!-- 图表模式 -->
     <div v-show="viewMode === 'chart'" class="ctc-chart">
-      <LazyChart ref="chartRef" :option="option" :height="height" :table-data="{ rows: tableMeta.rows, cols: tableCols }" />
+      <LazyChart
+        ref="chartRef"
+        :option="option"
+        :height="height"
+        :table-data="{ rows: tableMeta.rows, cols: tableCols }"
+      />
     </div>
 
     <!-- 表格模式 -->
@@ -104,8 +109,7 @@
       </template>
     </ElDialog>
 
-  <!-- 图表放大弹窗由 LazyChart 内置处理，无需额外弹窗 -->
-
+    <!-- 图表放大弹窗由 LazyChart 内置处理，无需额外弹窗 -->
   </div>
 </template>
 

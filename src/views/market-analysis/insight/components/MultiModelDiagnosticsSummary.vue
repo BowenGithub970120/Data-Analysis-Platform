@@ -5,7 +5,8 @@
         <div>
           <span>多模型诊断概览</span>
           <span class="panel-subtitle"
-            >{{ candidateCount }} 个模型的回测指标对比，按 MAPE 升序排列；点击行可切换 chip 显隐</span
+            >{{ candidateCount }} 个模型的回测指标对比，按 MAPE 升序排列；点击行可切换 chip
+            显隐</span
           >
         </div>
         <div class="panel-header__actions">
@@ -117,7 +118,15 @@
     /** 当前是否全选 */
     isAllVisible: boolean
     /** modelKey → rmse 数值（来自 modelResults 缓存，避免从 diagnostics 反推） */
-    metricsLookup?: Record<string, { mape?: number | null; rmse?: number | null; mbe?: number | null; peak_deviation?: number | null }>
+    metricsLookup?: Record<
+      string,
+      {
+        mape?: number | null
+        rmse?: number | null
+        mbe?: number | null
+        peak_deviation?: number | null
+      }
+    >
   }>()
 
   const emit = defineEmits<{

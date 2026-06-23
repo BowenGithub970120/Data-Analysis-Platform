@@ -152,7 +152,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { computed, watch } from 'vue'
   import { useQuantSharedStore } from '@/store/modules/quant-shared'
   import { formatQuantTime } from '../quant-common'

@@ -33,7 +33,9 @@
       <div class="mb-3">
         <div class="flex-cb mb-1">
           <span class="text-sm text-g-700">CPU</span>
-          <span class="text-sm font-medium" :class="usageColor(resources.cpu)">{{ resources.cpu }}%</span>
+          <span class="text-sm font-medium" :class="usageColor(resources.cpu)"
+            >{{ resources.cpu }}%</span
+          >
         </div>
         <ElProgress
           :percentage="resources.cpu"
@@ -47,7 +49,9 @@
       <div class="mb-3">
         <div class="flex-cb mb-1">
           <span class="text-sm text-g-700">内存</span>
-          <span class="text-sm font-medium" :class="usageColor(resources.memory)">{{ resources.memory }}%</span>
+          <span class="text-sm font-medium" :class="usageColor(resources.memory)"
+            >{{ resources.memory }}%</span
+          >
         </div>
         <ElProgress
           :percentage="resources.memory"
@@ -61,7 +65,9 @@
       <div class="mb-3">
         <div class="flex-cb mb-1">
           <span class="text-sm text-g-700">磁盘</span>
-          <span class="text-sm font-medium" :class="usageColor(resources.disk)">{{ resources.disk }}%</span>
+          <span class="text-sm font-medium" :class="usageColor(resources.disk)"
+            >{{ resources.disk }}%</span
+          >
         </div>
         <ElProgress
           :percentage="resources.disk"

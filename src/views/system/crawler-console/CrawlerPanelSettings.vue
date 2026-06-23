@@ -139,7 +139,10 @@
                     <el-switch
                       :model-value="schedule.enabled"
                       size="small"
-                      @change="(val: boolean) => $emit('update-spider-schedule', { ...schedule, enabled: val })"
+                      @change="
+                        (val: boolean) =>
+                          $emit('update-spider-schedule', { ...schedule, enabled: val })
+                      "
                     />
                     <span class="text-sm text-text-secondary truncate">{{
                       schedule.spider_title
@@ -154,7 +157,10 @@
                       size="small"
                       style="width: 80px"
                       :controls="false"
-                      @change="(val: number) => $emit('update-spider-schedule', { ...schedule, interval_hours: val })"
+                      @change="
+                        (val: number) =>
+                          $emit('update-spider-schedule', { ...schedule, interval_hours: val })
+                      "
                     />
                     <span class="text-xs text-text-muted">小时</span>
                   </div>
@@ -301,7 +307,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { reactive, computed, watch, ref } from 'vue'
   import type { SchedulerConfig } from '@/store/modules/beef-crawler'
   import WechatPanel from './WechatPanel.vue'

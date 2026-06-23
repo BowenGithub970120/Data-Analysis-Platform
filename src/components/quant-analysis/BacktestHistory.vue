@@ -138,7 +138,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { computed, ref, onMounted, watch } from 'vue'
   import { ElMessage, ElMessageBox } from '@/utils/element'
   import { useQuantDataSourceStore } from '@/store/modules/quant-datasource'

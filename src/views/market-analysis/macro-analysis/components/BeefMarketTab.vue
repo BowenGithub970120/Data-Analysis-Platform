@@ -42,14 +42,8 @@
       <!-- 行1：活牛价格指数 + 对华出口均价 并列 -->
       <ChartSection>
         <div class="chart-pair">
-          <ChartTableCard
-            :option="analysis.liveCattlePriceOption.value"
-            :height="300"
-          />
-          <ChartTableCard
-            :option="analysis.chinaExportPriceOption.value"
-            :height="300"
-          />
+          <ChartTableCard :option="analysis.liveCattlePriceOption.value" :height="300" />
+          <ChartTableCard :option="analysis.chinaExportPriceOption.value" :height="300" />
         </div>
       </ChartSection>
 
@@ -65,28 +59,16 @@
       <!-- 行3：全球总出口量 + 对华出口量 并列 -->
       <ChartSection>
         <div class="chart-pair">
-          <ChartTableCard
-            :option="analysis.globalExportOption.value"
-            :height="300"
-          />
-          <ChartTableCard
-            :option="analysis.chinaExportOption.value"
-            :height="300"
-          />
+          <ChartTableCard :option="analysis.globalExportOption.value" :height="300" />
+          <ChartTableCard :option="analysis.chinaExportOption.value" :height="300" />
         </div>
       </ChartSection>
 
       <!-- 行4：海运指数 + 巴西牛肉出口 并列 -->
       <ChartSection>
         <div class="chart-pair">
-          <ChartTableCard
-            :option="analysis.shippingIndexOption.value"
-            :height="280"
-          />
-          <ChartTableCard
-            :option="analysis.brazilExportOption.value"
-            :height="280"
-          />
+          <ChartTableCard :option="analysis.shippingIndexOption.value" :height="280" />
+          <ChartTableCard :option="analysis.brazilExportOption.value" :height="280" />
         </div>
       </ChartSection>
     </template>
@@ -94,7 +76,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   defineOptions({ name: 'BeefMarketTab' })
 
   import { onMounted } from 'vue'

@@ -37,9 +37,7 @@
       </div>
       <div class="bg-bg-panel rounded-lg p-2 text-center">
         <div class="text-xs font-medium text-text-secondary truncate">
-          {{
-            stats.mooket?.last_update ? stats.mooket.last_update.slice(5, 16) : '—'
-          }}
+          {{ stats.mooket?.last_update ? stats.mooket.last_update.slice(5, 16) : '—' }}
         </div>
         <div class="text-xs text-text-muted">最近更新</div>
       </div>
@@ -56,7 +54,11 @@
             : 'bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25'
         "
         :disabled="mooketStopping && mooketRunningCategory !== '牛'"
-        @click="status.mooket?.running && mooketRunningCategory === '牛' ? $emit('stop', 'mooket') : $emit('start', 'mooket', '牛')"
+        @click="
+          status.mooket?.running && mooketRunningCategory === '牛'
+            ? $emit('stop', 'mooket')
+            : $emit('start', 'mooket', '牛')
+        "
       >
         <span v-if="mooketStopping && mooketRunningCategory === '牛'">⏳ 停止中...</span>
         <span v-else-if="status.mooket?.running && mooketRunningCategory === '牛'">⏹ 停止</span>
@@ -71,7 +73,11 @@
             : 'bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25'
         "
         :disabled="mooketStopping && mooketRunningCategory !== '猪'"
-        @click="status.mooket?.running && mooketRunningCategory === '猪' ? $emit('stop', 'mooket') : $emit('start', 'mooket', '猪')"
+        @click="
+          status.mooket?.running && mooketRunningCategory === '猪'
+            ? $emit('stop', 'mooket')
+            : $emit('start', 'mooket', '猪')
+        "
       >
         <span v-if="mooketStopping && mooketRunningCategory === '猪'">⏳ 停止中...</span>
         <span v-else-if="status.mooket?.running && mooketRunningCategory === '猪'">⏹ 停止</span>
@@ -111,10 +117,7 @@
           class="inline-block w-1.5 h-1.5 rounded-full"
           :class="mooketAuthStatus.has_auth ? 'bg-success' : 'bg-warning'"
         />
-        <span
-          class="text-xs"
-          :class="mooketAuthStatus.has_auth ? 'text-success' : 'text-warning'"
-        >
+        <span class="text-xs" :class="mooketAuthStatus.has_auth ? 'text-success' : 'text-warning'">
           {{ mooketAuthStatus.has_auth ? '已登录' : '未登录' }}
         </span>
         <span
@@ -181,44 +184,45 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
-import { ref, watch, nextTick } from 'vue'
-import type { CrawlerStatus, CrawlerStats, MooketAuthStatus } from '@/api/crawler'
+  // @ts-nocheck
+  import { ref, watch, nextTick } from 'vue'
+  import type { CrawlerStatus, CrawlerStats, MooketAuthStatus } from '@/api/crawler'
 
-interface Props {
-  status: Record<string, CrawlerStatus>
-  stats: Record<string, CrawlerStats>
-  logs: Record<string, string[]>
-  mooketRunningCategory: string
-  mooketStopping: boolean
-  mooketAuthStatus: MooketAuthStatus
-  clearingMooketAuth: boolean
-}
+  interface Props {
+    status: Record<string, CrawlerStatus>
+    stats: Record<string, CrawlerStats>
+    logs: Record<string, string[]>
+    mooketRunningCategory: string
+    mooketStopping: boolean
+    mooketAuthStatus: MooketAuthStatus
+    clearingMooketAuth: boolean
+  }
 
-const props = defineProps<Props>()
+  const props = defineProps<Props>()
 
-const emit = defineEmits<{
-  (e: 'start', name: string, category?: string): void
-  (e: 'stop', name: string): void
-  (e: 'toggleMacro'): void
-  (e: 'openLoginDialog'): void
-  (e: 'openConfig', name: string): void
-  (e: 'clearAuth'): void
-}>()
+  const emit = defineEmits<{
+    (e: 'start', name: string, category?: string): void
+    (e: 'stop', name: string): void
+    (e: 'toggleMacro'): void
+    (e: 'openLoginDialog'): void
+    (e: 'openConfig', name: string): void
+    (e: 'clearAuth'): void
+  }>()
 
-// 日志自动滚动
-const mkLogBoxRef = ref<HTMLElement | null>(null)
+  // 日志自动滚动
+  const mkLogBoxRef = ref<HTMLElement | null>(null)
 
-watch(
-  () => props.logs.mooket.length,
-  () => nextTick(() => {
-    if (mkLogBoxRef.value) {
-      mkLogBoxRef.value.scrollTop = mkLogBoxRef.value.scrollHeight
-    }
-  })
-)
+  watch(
+    () => props.logs.mooket.length,
+    () =>
+      nextTick(() => {
+        if (mkLogBoxRef.value) {
+          mkLogBoxRef.value.scrollTop = mkLogBoxRef.value.scrollHeight
+        }
+      })
+  )
 </script>
 
 <style scoped>
-/* 日志区样式复用父组件的 glass-card 风格 */
+  /* 日志区样式复用父组件的 glass-card 风格 */
 </style>

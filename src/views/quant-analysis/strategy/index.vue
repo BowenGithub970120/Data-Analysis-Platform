@@ -183,7 +183,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   defineOptions({ name: 'QuantStrategy' })
   import { computed, ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
   import { ElMessage } from '@/utils/element'

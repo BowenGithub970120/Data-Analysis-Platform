@@ -153,7 +153,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { ref, computed, onMounted, watch } from 'vue'
   import { ElMessage, ElMessageBox } from '@/utils/element'
   import {

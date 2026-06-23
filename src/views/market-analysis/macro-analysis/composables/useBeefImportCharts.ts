@@ -197,8 +197,22 @@ export const CUSTOMS_TRADE_MODES: string[] = [
 
 /** 17 个分省份（与 Excel 源数据一致） */
 export const CUSTOMS_PROVINCES: string[] = [
-  '北京市', '重庆市', '福建省', '广东省', '河北省', '江苏省', '辽宁省', '山东省',
-  '陕西省', '上海市', '天津市', '浙江省', '安徽省', '黑龙江省', '湖南省', '河南省',
+  '北京市',
+  '重庆市',
+  '福建省',
+  '广东省',
+  '河北省',
+  '江苏省',
+  '辽宁省',
+  '山东省',
+  '陕西省',
+  '上海市',
+  '天津市',
+  '浙江省',
+  '安徽省',
+  '黑龙江省',
+  '湖南省',
+  '河南省',
   '青海省'
 ]
 
@@ -238,7 +252,7 @@ export function useBeefImportCharts() {
 
   /** ① 全品类总量（8位）：metric 单选 */
   const CUSTOMS_TOTAL_METRICS = ['进口数量', '进口金额', '进口均价'] as const
-  const customsTotalMetric = ref<typeof CUSTOMS_TOTAL_METRICS[number]>('进口数量')
+  const customsTotalMetric = ref<(typeof CUSTOMS_TOTAL_METRICS)[number]>('进口数量')
 
   /** ② 分贸易方式（8位）：product 单选 */
   const customsTradeModeProduct = ref<string>(CUSTOMS_HS8_PRODUCTS[0])
@@ -248,7 +262,12 @@ export function useBeefImportCharts() {
 
   /** ④ 分省份：第三级 product 2 选 1，第四级 metric 受 product 约束 */
   /** 02012000 → 数量/金额；02013000 → 数量/金额 */
-  const PROVINCE_PRODUCT_OPTIONS: { value: string; label: string; fullName: string; metrics: string[] }[] = [
+  const PROVINCE_PRODUCT_OPTIONS: {
+    value: string
+    label: string
+    fullName: string
+    metrics: string[]
+  }[] = [
     {
       value: '02012000',
       label: '鲜或冷的带骨牛肉(02012000)',
@@ -375,9 +394,7 @@ export function useBeefImportCharts() {
     // ② 分贸易方式（8位）— 1 个 task
     const tmProduct = customsTradeModeProduct.value
     const tmProducts =
-      tmProduct === '合计'
-        ? [...CUSTOMS_HS8_PRODUCTS]
-        : [tmProduct || CUSTOMS_HS8_PRODUCTS[0]]
+      tmProduct === '合计' ? [...CUSTOMS_HS8_PRODUCTS] : [tmProduct || CUSTOMS_HS8_PRODUCTS[0]]
     tasks.push({
       key: 'customs-trade-mode',
       sheetName,
@@ -1254,8 +1271,14 @@ export function useBeefImportCharts() {
   // ==================== 海关 4 段子图（每段 1 个 chart，series 名 = 其他叶节点）====================
 
   /** metric → (单位, y 轴标签, 是否除以 10000 转万美元) */
-  function getMetricDecorations(metric: string): { yAxisName: string; convertToWanUsd: boolean; convertToTons?: boolean; stackSuffix?: string } {
-    if (metric === '进口数量') return { yAxisName: '吨', convertToWanUsd: false, convertToTons: true }
+  function getMetricDecorations(metric: string): {
+    yAxisName: string
+    convertToWanUsd: boolean
+    convertToTons?: boolean
+    stackSuffix?: string
+  } {
+    if (metric === '进口数量')
+      return { yAxisName: '吨', convertToWanUsd: false, convertToTons: true }
     if (metric === '进口金额') return { yAxisName: '万美元', convertToWanUsd: true }
     if (metric === '进口均价') return { yAxisName: '美元/吨', convertToWanUsd: false }
     return { yAxisName: '', convertToWanUsd: false }
@@ -1276,7 +1299,13 @@ export function useBeefImportCharts() {
       all.map((s, i) => ({
         name: s.name,
         data: alignToDates(s, dates).map((v) =>
-          v == null ? null : deco.convertToWanUsd ? Math.round((v / 10000) * 100) / 100 : deco.convertToTons ? Math.round((v / 1000) * 100) / 100 : v
+          v == null
+            ? null
+            : deco.convertToWanUsd
+              ? Math.round((v / 10000) * 100) / 100
+              : deco.convertToTons
+                ? Math.round((v / 1000) * 100) / 100
+                : v
         ),
         color: CHART_COLORS[i % CHART_COLORS.length]
       })),
@@ -1303,7 +1332,9 @@ export function useBeefImportCharts() {
       dates,
       all.map((s, i) => ({
         name: s.name,
-        data: alignToDates(s, dates).map((v) => v == null ? null : Math.round((v / 1000) * 100) / 100),
+        data: alignToDates(s, dates).map((v) =>
+          v == null ? null : Math.round((v / 1000) * 100) / 100
+        ),
         color: CHART_COLORS[i % CHART_COLORS.length],
         stack: 'total',
         areaStyle: true
@@ -1327,7 +1358,9 @@ export function useBeefImportCharts() {
       dates,
       all.map((s, i) => ({
         name: s.name,
-        data: alignToDates(s, dates).map((v) => (v == null ? null : Math.round((v / 10000) * 100) / 100)),
+        data: alignToDates(s, dates).map((v) =>
+          v == null ? null : Math.round((v / 10000) * 100) / 100
+        ),
         color: CHART_COLORS[i % CHART_COLORS.length]
       })),
       {
@@ -1358,7 +1391,13 @@ export function useBeefImportCharts() {
       all.map((s, i) => ({
         name: s.name,
         data: alignToDates(s, dates).map((v) =>
-          v == null ? null : deco.convertToWanUsd ? Math.round((v / 10000) * 100) / 100 : deco.convertToTons ? Math.round((v / 1000) * 100) / 100 : v
+          v == null
+            ? null
+            : deco.convertToWanUsd
+              ? Math.round((v / 10000) * 100) / 100
+              : deco.convertToTons
+                ? Math.round((v / 1000) * 100) / 100
+                : v
         ),
         color: CHART_COLORS[i % CHART_COLORS.length]
       })),

@@ -4,9 +4,7 @@
     <div class="chart-info profit-info">
       <div class="info-item">
         <span class="label">分析周期：</span>
-        <span class="value"
-          >{{ costStartDate }} 至 {{ costEndDate }} ({{ costTotalDays }}天)</span
-        >
+        <span class="value">{{ costStartDate }} 至 {{ costEndDate }} ({{ costTotalDays }}天)</span>
       </div>
       <div class="info-item">
         <span class="label">结算日：</span>
@@ -40,12 +38,8 @@
 
     <div v-if="loading" class="progress-info">
       <ElProgress
-        :percentage="
-          loadingTotal > 0 ? Math.round((loadingProgress / loadingTotal) * 100) : 0
-        "
-        :format="
-          () => (loadingTotal > 0 ? `${loadingProgress}/${loadingTotal}` : '初始化...')
-        "
+        :percentage="loadingTotal > 0 ? Math.round((loadingProgress / loadingTotal) * 100) : 0"
+        :format="() => (loadingTotal > 0 ? `${loadingProgress}/${loadingTotal}` : '初始化...')"
         :status="loadingTotal > 0 && loadingProgress >= loadingTotal ? 'success' : ''"
       />
       <div class="progress-text">正在计算利润构成演变，请稍候...</div>
@@ -65,9 +59,7 @@
               <i class="ri-checkbox-blank-circle-fill"></i>
               {{ item.name }}
             </span>
-            <span
-              class="item-amount"
-              :class="{ 'negative-amount': parseFloat(item.amount) < 0 }"
+            <span class="item-amount" :class="{ 'negative-amount': parseFloat(item.amount) < 0 }"
               >¥{{ item.amount }}</span
             >
           </div>
@@ -98,18 +90,14 @@
           ><strong>实际净利润</strong> = 净利润 +
           资金收益（代理模式包含服务费收益、汇率优惠收益、其他费用收益、仓储费用收益）</li
         >
-        <li
-          ><strong>堆叠面积图</strong>展示各项收益随时间的累积变化，总高度代表实际净利润</li
-        >
+        <li><strong>堆叠面积图</strong>展示各项收益随时间的累积变化，总高度代表实际净利润</li>
         <li><strong>资金收益</strong>随持有期增加而增加（收款资金占用收益）</li>
         <li><strong>代理模式</strong>的服务费收益也随时间累积（按资金占用计息）</li>
         <li
           ><strong>汇率优惠收益</strong
           >：不勾选"使用优惠汇率"时，按普通汇率向客户收费但实际享受优惠的差额</li
         >
-        <li
-          ><strong>其他费用收益</strong>：向客户收取的其他费用 - (银行费用 + 清关费用)</li
-        >
+        <li><strong>其他费用收益</strong>：向客户收取的其他费用 - (银行费用 + 清关费用)</li>
         <li><strong>仓储费用收益</strong>：向客户收取的仓储费 - 实际仓储成本</li>
       </ul>
     </div>

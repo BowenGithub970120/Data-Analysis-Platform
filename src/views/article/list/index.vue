@@ -138,7 +138,10 @@
                 v-if="filterForm.years.length > 0"
                 type="primary"
                 closable
-                @close="clearYears(); applyFilters()"
+                @close="
+                  clearYears()
+                  applyFilters()
+                "
               >
                 年份: {{ filterForm.years.join(', ') }}
               </ElTag>
@@ -146,7 +149,10 @@
                 v-if="filterForm.authors.length > 0"
                 type="success"
                 closable
-                @close="clearAuthors(); applyFilters()"
+                @close="
+                  clearAuthors()
+                  applyFilters()
+                "
               >
                 作者: {{ filterForm.authors.length }} 项
               </ElTag>
@@ -154,7 +160,10 @@
                 v-if="filterForm.sources.length > 0"
                 type="warning"
                 closable
-                @close="clearSources(); applyFilters()"
+                @close="
+                  clearSources()
+                  applyFilters()
+                "
               >
                 信息来源: {{ filterForm.sources.length }} 项
               </ElTag>
@@ -162,7 +171,10 @@
                 v-if="filterForm.categories.length > 0"
                 type="info"
                 closable
-                @close="clearCategories(); applyFilters()"
+                @close="
+                  clearCategories()
+                  applyFilters()
+                "
               >
                 分类: {{ filterForm.categories.length }} 项
               </ElTag>
@@ -325,7 +337,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { Search } from '@element-plus/icons-vue'
   import { useDateFormat } from '@vueuse/core'
   import EmojiText from '@/utils/ui/emojo'

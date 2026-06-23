@@ -183,8 +183,14 @@
           @focus-result="focusResult"
         />
         <!-- 参数优化 Tab -->
-        <div v-if="activeResultTab === 'optimization'" class="bh-tab-stack bh-tab-stack--optimization">
-          <OptimizationPanel :optimizer="optimizer" @rerun-optimization-result="rerunOptimizationResult" />
+        <div
+          v-if="activeResultTab === 'optimization'"
+          class="bh-tab-stack bh-tab-stack--optimization"
+        >
+          <OptimizationPanel
+            :optimizer="optimizer"
+            @rerun-optimization-result="rerunOptimizationResult"
+          />
         </div>
         <!-- 回测对比 Tab -->
         <div v-if="activeResultTab === 'comparison'" class="bh-tab-stack bh-tab-stack--comparison">
@@ -210,10 +216,7 @@
     />
 
     <!-- 参数模板保存对话框（P2-3 新增） -->
-    <ParamTemplateDialog
-      v-model="templateShowSaveDialog"
-      @confirm="templateManagerConfirmSave"
-    />
+    <ParamTemplateDialog v-model="templateShowSaveDialog" @confirm="templateManagerConfirmSave" />
 
     <BacktestHistory
       v-model="showHistory"
@@ -225,7 +228,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   defineOptions({ name: 'QuantBacktest' })
   import { computed, onMounted, ref, nextTick, watch, onBeforeUnmount } from 'vue'
   import { useRouter, useRoute } from 'vue-router'
@@ -248,7 +251,7 @@
   import ComparisonPanel from '@/components/quant-analysis/ComparisonPanel.vue'
   import ForwardTestPanel from './components/ForwardTestPanel.vue'
   import OptimizationPanel from './components/OptimizationPanel.vue'
-import BacktestResultActions from './components/BacktestResultActions.vue'
+  import BacktestResultActions from './components/BacktestResultActions.vue'
   import OverviewTab from './components/OverviewTab.vue'
   import EvaluationTab from './components/EvaluationTab.vue'
   import RiskTab from './components/RiskTab.vue'
@@ -584,16 +587,16 @@ import BacktestResultActions from './components/BacktestResultActions.vue'
   ])
 
   // 对比入口
-    const handleDeployToLive = () => {
-        router.push({
-            path: '/quant-analysis/live-trading',
-            query: { strategy_id: selectedStrategyId.value, deploy: '1' }
-        })
-    }
+  const handleDeployToLive = () => {
+    router.push({
+      path: '/quant-analysis/live-trading',
+      query: { strategy_id: selectedStrategyId.value, deploy: '1' }
+    })
+  }
 
-    const handleExportRemoteReport = (format: string) => {
-        exporter.exportRemoteReport({ latestResult: latestBacktestResult.value }, format)
-    }
+  const handleExportRemoteReport = (format: string) => {
+    exporter.exportRemoteReport({ latestResult: latestBacktestResult.value }, format)
+  }
 
   const handleShowCompare = (results?: unknown[]) => {
     const list = Array.isArray(results)

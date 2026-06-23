@@ -57,12 +57,10 @@
             ><strong>{{ form.purchase.contractWeight || '-' }} 吨</strong></div
           >
           <div class="info-row"
-            ><span>入库日期：</span
-            ><strong>{{ formatDate(form.goods.warehouseDate) }}</strong></div
+            ><span>入库日期：</span><strong>{{ formatDate(form.goods.warehouseDate) }}</strong></div
           >
           <div class="info-row"
-            ><span>结算日期：</span
-            ><strong>{{ formatDate(form.settlement.date) }}</strong></div
+            ><span>结算日期：</span><strong>{{ formatDate(form.settlement.date) }}</strong></div
           >
           <div class="info-row"
             ><span>资金考核费率：</span
@@ -78,12 +76,10 @@
         <div class="card-title">采购成本</div>
         <div class="card-content">
           <div class="info-row"
-            ><span>采购单价：</span
-            ><strong>{{ form.purchase.unitPrice || '-' }} 外币</strong></div
+            ><span>采购单价：</span><strong>{{ form.purchase.unitPrice || '-' }} 外币</strong></div
           >
           <div class="info-row"
-            ><span>合同金额：</span
-            ><strong>{{ calculateContractAmount() }} 外币</strong></div
+            ><span>合同金额：</span><strong>{{ calculateContractAmount() }} 外币</strong></div
           >
           <div class="info-row"
             ><span>付款环节：</span><strong>{{ form.payments.length }} 次</strong></div
@@ -137,24 +133,20 @@
         <div class="card-title">税款与仓储</div>
         <div class="card-content">
           <div class="info-row"
-            ><span>税款支付日期：</span
-            ><strong>{{ formatDate(form.tax.paymentDate) }}</strong></div
+            ><span>税款支付日期：</span><strong>{{ formatDate(form.tax.paymentDate) }}</strong></div
           >
           <div v-if="form.tax.stampPurchasePaid" class="info-row"
-            ><span>印花税(采购)：</span
-            ><strong class="text-success">将参与计算</strong></div
+            ><span>印花税(采购)：</span><strong class="text-success">将参与计算</strong></div
           >
           <div v-if="form.tax.stampSalesPaid" class="info-row"
-            ><span>印花税(销售)：</span
-            ><strong class="text-success">将参与计算</strong></div
+            ><span>印花税(销售)：</span><strong class="text-success">将参与计算</strong></div
           >
           <div class="info-row"
             ><span>仓储单价：</span
             ><strong>{{ form.warehouse.unitPrice || '-' }} 元/吨/天</strong></div
           >
           <div class="info-row"
-            ><span>出入库费：</span
-            ><strong>{{ form.warehouse.inOutFee || '-' }} 元/吨</strong></div
+            ><span>出入库费：</span><strong>{{ form.warehouse.inOutFee || '-' }} 元/吨</strong></div
           >
         </div>
       </div>
@@ -164,21 +156,17 @@
         <div class="card-content">
           <div class="info-row"
             ><span>业务模式：</span
-            ><strong>{{
-              form.sales.businessMode === 'self' ? '自营' : '代理'
-            }}</strong></div
+            ><strong>{{ form.sales.businessMode === 'self' ? '自营' : '代理' }}</strong></div
           >
           <div v-if="form.sales.businessMode === 'self'" class="info-row"
-            ><span>销售单价：</span
-            ><strong>{{ form.sales.unitPrice || '-' }} RMB/吨</strong></div
+            ><span>销售单价：</span><strong>{{ form.sales.unitPrice || '-' }} RMB/吨</strong></div
           >
           <div class="info-row"
             ><span>销售品类：</span
             ><strong>{{ form.sales.category || form.goods.category || '-' }}</strong></div
           >
           <div class="info-row"
-            ><span>收款环节：</span
-            ><strong>{{ form.sales.receipts.length }} 次</strong></div
+            ><span>收款环节：</span><strong>{{ form.sales.receipts.length }} 次</strong></div
           >
           <div class="info-row">
             <span>收款比例合计：</span>
@@ -196,22 +184,16 @@
       <div class="preview-card">
         <div class="card-title">收款明细</div>
         <div class="card-content">
-          <div
-            v-for="(receipt, index) in form.sales.receipts"
-            :key="index"
-            class="payment-item"
-          >
+          <div v-for="(receipt, index) in form.sales.receipts" :key="index" class="payment-item">
             <div class="payment-header">第 {{ index + 1 }} 次收款</div>
             <div class="info-row"
               ><span>比例：</span><strong>{{ receipt.depositRatio || '-' }}%</strong></div
             >
             <div class="info-row"
-              ><span>汇率：</span
-              ><strong>{{ receipt.depositExchangeRate || '-' }}</strong></div
+              ><span>汇率：</span><strong>{{ receipt.depositExchangeRate || '-' }}</strong></div
             >
             <div class="info-row"
-              ><span>日期：</span
-              ><strong>{{ formatDate(receipt.depositDate) }}</strong></div
+              ><span>日期：</span><strong>{{ formatDate(receipt.depositDate) }}</strong></div
             >
             <div v-if="receipt.depositBank" class="info-row"
               ><span>银行：</span><strong>{{ receipt.depositBank }}</strong></div
@@ -234,17 +216,13 @@
           <div class="info-row">
             <span>关税率：</span>
             <strong class="matched-value">{{
-              matchedData.tariffRate
-                ? (matchedData.tariffRate * 100).toFixed(2) + '%'
-                : '加载中...'
+              matchedData.tariffRate ? (matchedData.tariffRate * 100).toFixed(2) + '%' : '加载中...'
             }}</strong>
           </div>
           <div class="info-row">
             <span>增值税率：</span>
             <strong class="matched-value">{{
-              matchedData.vatRate
-                ? (matchedData.vatRate * 100).toFixed(2) + '%'
-                : '加载中...'
+              matchedData.vatRate ? (matchedData.vatRate * 100).toFixed(2) + '%' : '加载中...'
             }}</strong>
           </div>
           <div class="info-row">
@@ -269,9 +247,7 @@
           </div>
           <div class="info-row">
             <span>匹配依据：</span>
-            <span class="match-source">{{
-              form.sales.category || form.goods.category
-            }}</span>
+            <span class="match-source">{{ form.sales.category || form.goods.category }}</span>
           </div>
         </div>
       </div>
@@ -285,9 +261,7 @@
           </div>
           <div class="info-row">
             <span>资金考核费率（年化%）：</span>
-            <strong class="matched-value"
-              >{{ form.settlement.fundAssessmentRate || 0 }}%</strong
-            >
+            <strong class="matched-value">{{ form.settlement.fundAssessmentRate || 0 }}%</strong>
           </div>
           <div class="info-row">
             <span>手续费合计：</span>
@@ -316,9 +290,7 @@
         <div class="alert-title">⚠️ 匹配数据获取异常</div>
       </template>
       <div>{{ matchedDataError }}</div>
-      <div style="margin-top: 8px; font-size: 12px"
-        >将使用默认值进行计算，可能影响结果准确性。</div
-      >
+      <div style="margin-top: 8px; font-size: 12px">将使用默认值进行计算，可能影响结果准确性。</div>
     </ElAlert>
   </div>
 </template>

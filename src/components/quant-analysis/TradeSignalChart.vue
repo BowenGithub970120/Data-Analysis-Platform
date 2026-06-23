@@ -5,7 +5,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import ErrorBoundary from '@/components/core/feedback/ErrorBoundary.vue'

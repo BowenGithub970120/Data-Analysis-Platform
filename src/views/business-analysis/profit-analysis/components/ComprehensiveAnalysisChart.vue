@@ -217,11 +217,10 @@
     resizeSensitivityChart
   } = useSensitivityChart(businessData)
 
-  const {
-    initFreqChart,
-    disposeFreqChart,
-    resizeFreqChart
-  } = useTradingFrequencyChart(businessData, activeTab)
+  const { initFreqChart, disposeFreqChart, resizeFreqChart } = useTradingFrequencyChart(
+    businessData,
+    activeTab
+  )
 
   // ─── 模板包装函数 ───────────────────────────────────────────────
 

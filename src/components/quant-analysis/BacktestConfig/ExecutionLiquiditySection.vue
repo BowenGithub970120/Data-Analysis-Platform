@@ -86,7 +86,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { reactive, watch } from 'vue'
 
   const props = defineProps<{

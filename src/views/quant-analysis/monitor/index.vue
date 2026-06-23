@@ -692,7 +692,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
   import { ElMessage } from '@/utils/element'
   import { useMonitorRules } from './composables/useMonitorRules'

@@ -44,7 +44,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { formatMenuTitle } from '@/utils/router'
   import TreeUtils from '@utils/tree'
   import type { AppRouteRecord } from '@/types'

@@ -7,12 +7,22 @@
           <el-skeleton-item variant="text" style="width: 40%; height: 18px" />
         </div>
         <div class="grid grid-cols-2 gap-3 mt-3">
-          <el-skeleton-item v-for="n in 4" :key="n" variant="text" style="height: 60px; border-radius: 8px" />
+          <el-skeleton-item
+            v-for="n in 4"
+            :key="n"
+            variant="text"
+            style="height: 60px; border-radius: 8px"
+          />
         </div>
         <div class="mt-5 pt-4 border-t border-g-200">
           <el-skeleton-item variant="text" style="width: 30%; height: 14px; margin-bottom: 8px" />
           <div class="flex gap-2">
-            <el-skeleton-item v-for="n in 4" :key="n" variant="text" style="width: 60px; height: 24px; border-radius: 4px" />
+            <el-skeleton-item
+              v-for="n in 4"
+              :key="n"
+              variant="text"
+              style="width: 60px; height: 24px; border-radius: 4px"
+            />
           </div>
         </div>
       </template>
@@ -47,7 +57,10 @@
           <p class="text-xs text-g-500 mt-1">回测总数</p>
         </div>
         <div class="border border-g-300 rounded-lg p-3 text-center">
-          <p class="text-2xl font-bold" :class="stats.factorCount > 0 ? 'text-theme' : 'text-g-400'">
+          <p
+            class="text-2xl font-bold"
+            :class="stats.factorCount > 0 ? 'text-theme' : 'text-g-400'"
+          >
             {{ stats.factorCount }}
           </p>
           <p class="text-xs text-g-500 mt-1">因子总数</p>

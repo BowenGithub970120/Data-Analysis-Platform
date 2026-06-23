@@ -119,7 +119,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { ref, reactive, computed, onMounted } from 'vue'
   import { useButtonPermission } from '@/hooks'
   import { ElMessage, ElMessageBox } from '@/utils/element'

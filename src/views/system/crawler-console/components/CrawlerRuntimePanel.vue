@@ -42,9 +42,7 @@
       </div>
       <div class="runtime-kpi-card">
         <div class="runtime-kpi-label">执行概况</div>
-        <div class="runtime-kpi-value"
-          >{{ runningSpiderCount }} / {{ completedSpiderCount }}</div
-        >
+        <div class="runtime-kpi-value">{{ runningSpiderCount }} / {{ completedSpiderCount }}</div>
         <div class="runtime-kpi-sub">运行中 / 已完成</div>
       </div>
       <div class="runtime-kpi-card">
@@ -59,9 +57,7 @@
         <div class="flex items-center gap-2 min-w-0">
           <span class="runtime-focus-card__pulse" :class="progressDotClass"></span>
           <div class="min-w-0">
-            <div class="text-[11px] uppercase tracking-[0.18em] text-text-muted"
-              >实时摘要</div
-            >
+            <div class="text-[11px] uppercase tracking-[0.18em] text-text-muted">实时摘要</div>
             <div class="text-sm text-text-primary font-semibold truncate">{{
               progressDescription
             }}</div>
@@ -115,9 +111,7 @@
               >
                 {{ item.statusLabel }}
               </span>
-              <span class="text-sm font-medium text-text-primary">{{
-                item.counterText
-              }}</span>
+              <span class="text-sm font-medium text-text-primary">{{ item.counterText }}</span>
             </div>
           </div>
           <div class="h-1.5 bg-bg-panel rounded-full overflow-hidden">
@@ -127,15 +121,11 @@
               :style="{ width: `${item.progressWidth}%` }"
             ></div>
           </div>
-          <div
-            class="mt-1 flex items-center justify-between gap-3 text-[11px] text-text-muted"
-          >
+          <div class="mt-1 flex items-center justify-between gap-3 text-[11px] text-text-muted">
             <div class="truncate">{{ item.metaText }}</div>
             <div class="shrink-0 flex items-center gap-2">
               <span>{{ item.durationText }}</span>
-              <span v-if="item.newCountText" class="text-primary">{{
-                item.newCountText
-              }}</span>
+              <span v-if="item.newCountText" class="text-primary">{{ item.newCountText }}</span>
             </div>
           </div>
           <div v-if="item.error" class="mt-1 text-[11px] text-danger truncate">

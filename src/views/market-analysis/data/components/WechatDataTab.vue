@@ -170,7 +170,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { ref, computed } from 'vue'
   import dayjs from 'dayjs'
   import { useDataTab, type ColumnConfig } from '../composables/useDataTab'

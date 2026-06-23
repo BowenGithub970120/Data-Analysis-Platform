@@ -181,7 +181,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import type { PropType } from 'vue'
   import { ref, computed } from 'vue'
   import EvalMetricsPanel from '@/components/quant-analysis/EvalMetricsPanel.vue'

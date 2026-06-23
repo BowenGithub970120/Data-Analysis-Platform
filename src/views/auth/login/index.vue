@@ -11,18 +11,18 @@
 
     <!-- 模态卡片 -->
     <div class="auth-right-wrap">
-        <div class="form">
-          <h3 class="title">{{ $t('login.title') }}</h3>
-          <p class="sub-title">{{ $t('login.subTitle') }}</p>
-          <ElForm
-            ref="formRef"
-            :key="formKey"
-            :model="formData"
-            :rules="rules"
-            class="mt-[25px]"
-            @keyup.enter="handleSubmit"
-          >
-            <!--            <ElFormItem prop="account">
+      <div class="form">
+        <h3 class="title">{{ $t('login.title') }}</h3>
+        <p class="sub-title">{{ $t('login.subTitle') }}</p>
+        <ElForm
+          ref="formRef"
+          :key="formKey"
+          :model="formData"
+          :rules="rules"
+          class="mt-[25px]"
+          @keyup.enter="handleSubmit"
+        >
+          <!--            <ElFormItem prop="account">
               <ElSelect v-model="formData.account" @change="setupAccount">
                 <ElOption
                   v-for="account in accounts"
@@ -42,72 +42,74 @@
               />
             </ElFormItem>
             -->
-            <ElFormItem prop="email">
-              <ElInput
-                v-model.trim="formData.email"
-                class="custom-height"
-                :placeholder="$t('login.placeholder.email')"
-              />
-            </ElFormItem>
-            <ElFormItem prop="password">
-              <ElInput
-                v-model.trim="formData.password"
-                class="custom-height"
-                :placeholder="$t('login.placeholder.password')"
-                type="password"
-                autocomplete="off"
-                show-password
-              />
-            </ElFormItem>
+          <ElFormItem prop="email">
+            <ElInput
+              v-model.trim="formData.email"
+              class="custom-height"
+              :placeholder="$t('login.placeholder.email')"
+            />
+          </ElFormItem>
+          <ElFormItem prop="password">
+            <ElInput
+              v-model.trim="formData.password"
+              class="custom-height"
+              :placeholder="$t('login.placeholder.password')"
+              type="password"
+              autocomplete="off"
+              show-password
+            />
+          </ElFormItem>
 
-            <!-- 拖拽验证 -->
-            <div class="relative pb-5 mt-6">
-              <div
-                class="relative z-[2] overflow-hidden select-none rounded-lg tad-300"
-                :class="isPassing || !isClickPass
+          <!-- 拖拽验证 -->
+          <div class="relative pb-5 mt-6">
+            <div
+              class="relative z-[2] overflow-hidden select-none rounded-lg tad-300"
+              :class="
+                isPassing || !isClickPass
                   ? 'border border-white/[0.06]'
-                  : 'border !border-[var(--art-error)]'"
-              >
-                <ArtDragVerify
-                  ref="dragVerify"
-                  v-model:value="isPassing"
-                  :text="$t('login.sliderText')"
-                  text-color="rgba(255,255,255,0.5)"
-                  :success-text="$t('login.sliderSuccessText')"
-                  progress-bar-bg="var(--main-color)"
-                  background="rgba(255,255,255,0.07)"
-                  handler-bg="rgba(255,255,255,0.9)"
-                />
-              </div>
+                  : 'border !border-[var(--art-error)]'
+              "
+            >
+              <ArtDragVerify
+                ref="dragVerify"
+                v-model:value="isPassing"
+                :text="$t('login.sliderText')"
+                text-color="rgba(255,255,255,0.5)"
+                :success-text="$t('login.sliderSuccessText')"
+                progress-bar-bg="var(--main-color)"
+                background="rgba(255,255,255,0.07)"
+                handler-bg="rgba(255,255,255,0.9)"
+              />
             </div>
+          </div>
 
-            <div class="flex-cb mt-2 text-sm">
-              <RouterLink class="text-theme" :to="{ name: 'ForgetPassword' }">{{
-                $t('login.forgetPwd')
-              }}</RouterLink>
-            </div>
+          <div class="flex-cb mt-2 text-sm">
+            <RouterLink class="text-theme" :to="{ name: 'ForgetPassword' }">{{
+              $t('login.forgetPwd')
+            }}</RouterLink>
+          </div>
 
-            <div style="margin-top: 30px">
-              <ElButton
-                v-ripple
-                class="w-full custom-height"
-                type="primary"
-                :loading="loading"
-                @click="handleSubmit"
-              >
-                {{ $t('login.btnText') }}
-              </ElButton>
-            </div>
+          <div style="margin-top: 30px">
+            <ElButton
+              v-ripple
+              class="w-full custom-height"
+              type="primary"
+              :loading="loading"
+              @click="handleSubmit"
+            >
+              {{ $t('login.btnText') }}
+            </ElButton>
+          </div>
 
-            <div class="mt-5 text-sm text-gray-600">
-              <span>{{ $t('login.noAccount') }}</span>
-              <RouterLink class="text-theme" :to="{ name: 'Register' }">{{
-                $t('login.register')
-              }}</RouterLink>
-            </div>
-          </ElForm>
-        </div>
+          <div class="mt-5 text-sm text-gray-600">
+            <span>{{ $t('login.noAccount') }}</span>
+            <RouterLink class="text-theme" :to="{ name: 'Register' }">{{
+              $t('login.register')
+            }}</RouterLink>
+          </div>
+        </ElForm>
       </div>
+    </div>
   </div>
 </template>
 

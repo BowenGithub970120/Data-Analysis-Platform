@@ -33,7 +33,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { ref, computed, onMounted, defineAsyncComponent, h } from 'vue'
   import { ElMessage, ElInput, ElAlert } from 'element-plus'
   import { fetchDatabaseMetadata } from '@/api/other/data-center'

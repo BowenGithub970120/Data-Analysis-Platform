@@ -87,7 +87,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { ref } from 'vue'
   import type { WechatPriceConfig } from '@/api/system/crawler-manage'
 

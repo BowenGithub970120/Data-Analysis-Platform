@@ -123,19 +123,13 @@
     calculateForecastHorizon: props.actionsModule.calculateForecastHorizon
   })
 
-  const {
-    topCountryShareSummary,
-    emptyStateMessage,
-    hasCountrySeriesData
-  } = computedResults
+  const { topCountryShareSummary, emptyStateMessage, hasCountrySeriesData } = computedResults
 
   const { combinedChartRef, countryShareChartRef } = props.chartsModule
 
   // ── 多模型诊断概览：直接来自 store.modelDiagnosticsMap，候选包含全部 15 个训练模型 ──
   // 不再使用 useInsightComputed 派生的 rankedModelRecommendations（已删除系统推荐 card）。
-  const hasDiagnosticsMap = computed(
-    () => Object.keys(store.modelDiagnosticsMap ?? {}).length > 0
-  )
+  const hasDiagnosticsMap = computed(() => Object.keys(store.modelDiagnosticsMap ?? {}).length > 0)
 
   // 共享同一份 visibility 实例，确保总览表格的 chip 与诊断 tab 的 chip 状态同步
   const visibility = useMultiModelVisibility(
@@ -155,11 +149,28 @@
   // modelDetailMap 的 key 是 model_key（英文，如 "arima"）
   // 这里把 modelResults 重新按 model_key 索引，方便与 modelDiagnosticsMap 合并使用
   const metricsLookup = computed<
-    Record<string, { mape?: number | null; rmse?: number | null; mbe?: number | null; peak_deviation?: number | null }>
+    Record<
+      string,
+      {
+        mape?: number | null
+        rmse?: number | null
+        mbe?: number | null
+        peak_deviation?: number | null
+        lb_pvalue?: number | null
+        sample_size?: number | null
+      }
+    >
   >(() => {
     const out: Record<
       string,
-      { mape?: number | null; rmse?: number | null; mbe?: number | null; peak_deviation?: number | null }
+      {
+        mape?: number | null
+        rmse?: number | null
+        mbe?: number | null
+        peak_deviation?: number | null
+        lb_pvalue?: number | null
+        sample_size?: number | null
+      }
     > = {}
     const map = store.modelResults ?? {}
     const detailMap = store.modelDetailMap ?? {}
@@ -174,7 +185,9 @@
         mape: row.backtest_mape ?? null,
         rmse: row.backtest_rmse ?? null,
         mbe: row.backtest_mbe ?? null,
-        peak_deviation: row.backtest_peak_deviation ?? null
+        peak_deviation: row.backtest_peak_deviation ?? null,
+        lb_pvalue: typeof row.lb_pvalue === 'number' ? row.lb_pvalue : null,
+        sample_size: typeof row.sample_size === 'number' ? row.sample_size : null
       }
     }
     return out

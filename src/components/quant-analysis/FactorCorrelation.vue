@@ -95,7 +95,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
   import { ElMessage } from '@/utils/element'
   import { echarts } from '@/plugins/echarts'

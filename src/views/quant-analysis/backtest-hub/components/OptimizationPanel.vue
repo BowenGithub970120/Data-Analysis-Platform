@@ -7,9 +7,15 @@
           参数优化
         </span>
         <div class="bh-result-section__meta">
-          <span class="bh-result-meta-tag">{{ optimizer.optimizerEnabledCount.value }} 个启用参数</span>
-          <span class="bh-result-meta-tag">{{ optimizer.optimizerCombinationCount.value }} 组预估</span>
-          <span class="bh-result-meta-tag">目标：{{ optimizer.optimizationObjectiveLabel.value }}</span>
+          <span class="bh-result-meta-tag"
+            >{{ optimizer.optimizerEnabledCount.value }} 个启用参数</span
+          >
+          <span class="bh-result-meta-tag"
+            >{{ optimizer.optimizerCombinationCount.value }} 组预估</span
+          >
+          <span class="bh-result-meta-tag"
+            >目标：{{ optimizer.optimizationObjectiveLabel.value }}</span
+          >
         </div>
       </div>
 
@@ -35,7 +41,9 @@
               <el-option label="最大回撤" value="max_drawdown" />
               <el-option label="卡玛比率" value="calmar_ratio" />
             </el-select>
-            <span class="bh-opt-chip">结果 {{ optimizer.optimizationSortedRows.value.length }} 组</span>
+            <span class="bh-opt-chip"
+              >结果 {{ optimizer.optimizationSortedRows.value.length }} 组</span
+            >
           </div>
         </div>
 
@@ -70,17 +78,11 @@
               <div class="bh-optimizer-inline-fields">
                 <div class="bh-optimizer-field">
                   <label>起点</label>
-                  <el-input-number
-                    v-model="row.start"
-                    :step="row.type === 'integer' ? 1 : 0.1"
-                  />
+                  <el-input-number v-model="row.start" :step="row.type === 'integer' ? 1 : 0.1" />
                 </div>
                 <div class="bh-optimizer-field">
                   <label>终点</label>
-                  <el-input-number
-                    v-model="row.end"
-                    :step="row.type === 'integer' ? 1 : 0.1"
-                  />
+                  <el-input-number v-model="row.end" :step="row.type === 'integer' ? 1 : 0.1" />
                 </div>
                 <div class="bh-optimizer-field">
                   <label>步长</label>
@@ -96,12 +98,7 @@
             <div v-else-if="row.type === 'select'" class="bh-optimizer-card__body">
               <div class="bh-optimizer-field">
                 <label>候选值</label>
-                <el-select
-                  v-model="row.candidates"
-                  multiple
-                  collapse-tags
-                  collapse-tags-tooltip
-                >
+                <el-select v-model="row.candidates" multiple collapse-tags collapse-tags-tooltip>
                   <el-option
                     v-for="option in row.options || []"
                     :key="String(option.value)"
@@ -155,7 +152,9 @@
               >过滤后：<strong>{{ optimizer.optimizerStatsSummary.value.filtered }}</strong></span
             >
             <span v-if="optimizer.optimizerStatsSummary.value.filteredOut > 0"
-              >约束剔除：<strong>{{ optimizer.optimizerStatsSummary.value.filteredOut }}</strong></span
+              >约束剔除：<strong>{{
+                optimizer.optimizerStatsSummary.value.filteredOut
+              }}</strong></span
             >
             <span
               >预览展示：前 <strong>{{ optimizer.optimizerPreview.value.length }}</strong> 组</span
@@ -171,7 +170,9 @@
             >
             <span v-if="optimizer.optimizationRunning.value"
               >执行进度：<strong
-                >{{ optimizer.optimizerProgress.value.current }}/{{ optimizer.optimizerProgress.value.total }}</strong
+                >{{ optimizer.optimizerProgress.value.current }}/{{
+                  optimizer.optimizerProgress.value.total
+                }}</strong
               ></span
             >
             <span v-else-if="optimizer.optimizationResults.value.length"
@@ -184,13 +185,10 @@
               <el-option label="串行" value="serial" />
               <el-option label="并行" value="process_pool" />
             </el-select>
-            <el-input-number
-              v-model="localMaxWorkers"
-              :min="1"
-              :max="8"
-              size="small"
-            />
-            <el-button :disabled="optimizer.optimizationRunning.value" @click="optimizer.resetOptimizerRows()"
+            <el-input-number v-model="localMaxWorkers" :min="1" :max="8" size="small" />
+            <el-button
+              :disabled="optimizer.optimizationRunning.value"
+              @click="optimizer.resetOptimizerRows()"
               >重置优化</el-button
             >
             <el-button
@@ -200,7 +198,10 @@
               @click="optimizer.runOptimizationPreview()"
               >生成预览</el-button
             >
-            <el-button type="primary" :loading="optimizer.optimizationRunning.value" @click="optimizer.runOptimization()"
+            <el-button
+              type="primary"
+              :loading="optimizer.optimizationRunning.value"
+              @click="optimizer.runOptimization()"
               >执行优化</el-button
             >
           </div>
@@ -210,7 +211,9 @@
           <div class="bh-opt-progress__header">
             <span>优化执行中</span>
             <strong
-              >{{ optimizer.optimizerProgress.value.current }}/{{ optimizer.optimizerProgress.value.total }}</strong
+              >{{ optimizer.optimizerProgress.value.current }}/{{
+                optimizer.optimizerProgress.value.total
+              }}</strong
             >
           </div>
           <el-progress
@@ -255,7 +258,9 @@
           <div class="bh-result-section__header bh-result-section__header--inner">
             <span class="bh-result-section__title"><i class="ri-eye-line"></i> 组合预览</span>
             <div class="bh-result-section__meta">
-              <span class="bh-result-meta-tag">展示前 {{ optimizer.optimizerPreview.value.length }} 组</span>
+              <span class="bh-result-meta-tag"
+                >展示前 {{ optimizer.optimizerPreview.value.length }} 组</span
+              >
             </div>
           </div>
           <el-table :data="optimizer.optimizerPreview.value" size="small" stripe>
@@ -264,7 +269,10 @@
           </el-table>
         </div>
 
-        <div v-if="optimizer.optimizationSortedRows.value.length" class="bh-optimizer-visual glass-subcard">
+        <div
+          v-if="optimizer.optimizationSortedRows.value.length"
+          class="bh-optimizer-visual glass-subcard"
+        >
           <div class="bh-result-section__header bh-result-section__header--inner">
             <span class="bh-result-section__title"
               ><i class="ri-bar-chart-box-line"></i> 优化图形</span
@@ -281,11 +289,12 @@
           <div ref="optimizationChartRef" class="bh-optimization-chart"></div>
         </div>
 
-        <div v-if="optimizer.optimizationSortedRows.value.length" class="bh-optimizer-explain glass-subcard">
+        <div
+          v-if="optimizer.optimizationSortedRows.value.length"
+          class="bh-optimizer-explain glass-subcard"
+        >
           <div class="bh-result-section__header bh-result-section__header--inner">
-            <span class="bh-result-section__title"
-              ><i class="ri-mind-map"></i> 结果解释
-            </span>
+            <span class="bh-result-section__title"><i class="ri-mind-map"></i> 结果解释 </span>
             <div class="bh-result-section__meta">
               <span class="bh-result-meta-tag">最优组合解读</span>
               <span class="bh-result-meta-tag">参数敏感度</span>
@@ -317,7 +326,9 @@
                 </div>
                 <div class="bh-best-metric">
                   <span>夏普比率</span>
-                  <strong>{{ optimizer.bestOptimizationResult.value.sharpeRatio.toFixed(2) }}</strong>
+                  <strong>{{
+                    optimizer.bestOptimizationResult.value.sharpeRatio.toFixed(2)
+                  }}</strong>
                 </div>
               </div>
               <div class="bh-best-combo__params">
@@ -362,7 +373,10 @@
                   <p>观察各参数改变时，对收益、回撤与夏普的影响强度。</p>
                 </div>
               </div>
-              <div v-if="optimizer.optimizationSensitivity.value.length" class="bh-sensitivity-list">
+              <div
+                v-if="optimizer.optimizationSensitivity.value.length"
+                class="bh-sensitivity-list"
+              >
                 <div
                   v-for="item in optimizer.optimizationSensitivity.value"
                   :key="item.key"
@@ -419,9 +433,7 @@
 
         <div v-if="optimizer.optimizationSortedRows.value.length" class="bh-optimizer-preview">
           <div class="bh-result-section__header bh-result-section__header--inner">
-            <span class="bh-result-section__title"
-              ><i class="ri-trophy-line"></i> 优化结果</span
-            >
+            <span class="bh-result-section__title"><i class="ri-trophy-line"></i> 优化结果</span>
             <div class="bh-result-section__meta">
               <el-select v-model="localSortBy" size="small" style="width: 160px">
                 <el-option label="按总收益排序" value="totalReturn" />
@@ -466,7 +478,9 @@
             </el-table-column>
             <el-table-column prop="sharpeRatio" label="夏普" width="100" />
             <el-table-column prop="robustness" label="稳健性" width="100">
-              <template #default="{ row }">{{ optimizer.getOptimizationRowRobustness(row) }}</template>
+              <template #default="{ row }">{{
+                optimizer.getOptimizationRowRobustness(row)
+              }}</template>
             </el-table-column>
             <el-table-column label="操作" width="180">
               <template #default="{ row }">
@@ -496,52 +510,54 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
-import { computed, ref, toRef } from 'vue'
-import type { UseBacktestOptimizerReturn } from '../../composables/useBacktestOptimizer'
-import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
-import { formatPercent } from '../composables/useBacktestMetrics'
+  // @ts-nocheck
+  import { computed, ref, toRef } from 'vue'
+  import type { UseBacktestOptimizerReturn } from '../../composables/useBacktestOptimizer'
+  import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
+  import { formatPercent } from '../composables/useBacktestMetrics'
 
-const props = defineProps<{
-  optimizer: UseBacktestOptimizerReturn
-}>()
+  const props = defineProps<{
+    optimizer: UseBacktestOptimizerReturn
+  }>()
 
-/** 本地状态（Objective 和 ExecutionMode 需要 v-model 绑定） */
-const localOptimizationObjective = computed({
-  get: () => props.optimizer.optimizationObjective.value,
-  set: (val: string) => { props.optimizer.optimizationObjective.value = val }
-})
+  /** 本地状态（Objective 和 ExecutionMode 需要 v-model 绑定） */
+  const localOptimizationObjective = computed({
+    get: () => props.optimizer.optimizationObjective.value,
+    set: (val: string) => {
+      props.optimizer.optimizationObjective.value = val
+    }
+  })
 
-const localExecutionMode = ref<string>('auto')
-const localMaxWorkers = ref<number>(4)
-const localSortBy = ref<string>('totalReturn')
+  const localExecutionMode = ref<string>('auto')
+  const localMaxWorkers = ref<number>(4)
+  const localSortBy = ref<string>('totalReturn')
 
-// 同步本地执行模式到 optimizer
-watch(localExecutionMode, (val) => {
-  props.optimizer.optimizationExecutionMode.value = val
-})
-watch(localMaxWorkers, (val) => {
-  props.optimizer.optimizationMaxWorkers.value = val
-})
-watch(localSortBy, (val) => {
-  props.optimizer.optimizationSortBy.value = val
-})
+  // 同步本地执行模式到 optimizer
+  watch(localExecutionMode, (val) => {
+    props.optimizer.optimizationExecutionMode.value = val
+  })
+  watch(localMaxWorkers, (val) => {
+    props.optimizer.optimizationMaxWorkers.value = val
+  })
+  watch(localSortBy, (val) => {
+    props.optimizer.optimizationSortBy.value = val
+  })
 
-const optimizerTypeLabel = (type: string): string => {
-  const map: Record<string, string> = {
-    number: '数值',
-    integer: '整数',
-    select: '下拉选择',
-    boolean: '布尔'
+  const optimizerTypeLabel = (type: string): string => {
+    const map: Record<string, string> = {
+      number: '数值',
+      integer: '整数',
+      select: '下拉选择',
+      boolean: '布尔'
+    }
+    return map[type] || '其他'
   }
-  return map[type] || '其他'
-}
 
-const handleRerunOptimizationResult = (row: Record<string, unknown>) => {
-  emit('rerun-optimization-result', row)
-}
+  const handleRerunOptimizationResult = (row: Record<string, unknown>) => {
+    emit('rerun-optimization-result', row)
+  }
 
-const emit = defineEmits<{
-  'rerun-optimization-result': [row: Record<string, unknown>]
-}>()
+  const emit = defineEmits<{
+    'rerun-optimization-result': [row: Record<string, unknown>]
+  }>()
 </script>

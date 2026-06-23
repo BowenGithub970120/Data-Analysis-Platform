@@ -90,7 +90,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+  // @ts-nocheck
   import { ref, computed, nextTick, watchEffect, h, isVNode } from 'vue'
   import type { ElTable, TableProps } from 'element-plus'
   import { storeToRefs } from '@/store'
