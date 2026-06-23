@@ -43,6 +43,13 @@ exclude = [
 "backend/src/apps/ollama/api/controllers.py" = ["F821"]
 "backend/tests/test_comparison_layers.py" = ["F821"]
 "backend/tests/test_crawler_services_coverage.py" = ["F821"]
+# 一次性 utility 脚本：bare except 与未使用变量容忍
+"scripts/_move_non_price_v2.py" = ["E722"]
+"scripts/_find_other_accounts.py" = ["E722"]
+"scripts/fix-scss-breakpoints.py" = ["F841"]
+"scripts/four_accounts_crawler.py" = ["E722"]
+"scripts/other_accounts_crawler.py" = ["E722"]
+"scripts/qiaodongqiang_crawler.py" = ["E722"]
 
 [tool.ruff.lint]
 select = [

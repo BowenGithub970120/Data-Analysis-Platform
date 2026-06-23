@@ -1,6 +1,8 @@
 """识别并列出非价格类文章 —— 标题不含典型价格关键词的"""
-import pandas as pd
+
 from pathlib import Path
+
+import pandas as pd
 
 EXCEL_PATH = r"C:\Users\Scarcity\Desktop\Data-analysis\scripts\output\三公众号_关键词文章.xlsx"
 OUTPUT_ROOT = Path(r"C:\Users\Scarcity\Desktop\Data-analysis\scripts\output")
@@ -12,13 +14,13 @@ df = pd.read_excel(EXCEL_PATH)
 df = df[df["公众号"].isin(["国际冷链", "中仓国际"])].copy()
 df = df.sort_values(["公众号", "发布日期"], ascending=[True, False]).reset_index(drop=True)
 
+
 def is_price_article(title):
     return any(kw in str(title) for kw in price_keywords)
 
+
 # 分类
-df["类型"] = df["文章标题"].apply(
-    lambda t: "价格类" if is_price_article(t) else "非价格类"
-)
+df["类型"] = df["文章标题"].apply(lambda t: "价格类" if is_price_article(t) else "非价格类")
 
 for acc in ["国际冷链", "中仓国际"]:
     sub = df[df["公众号"] == acc]
@@ -28,7 +30,7 @@ for acc in ["国际冷链", "中仓国际"]:
     print(f"  价格类: {price_count} 篇")
     print(f"  非价格类: {non_price_count} 篇")
     if non_price_count > 0:
-        print(f"  非价格类文章标题:")
+        print("  非价格类文章标题:")
         for _, r in sub[sub["类型"] == "非价格类"].iterrows():
             print(f"    {r['发布日期']} | {r['文章标题']}")
 
@@ -39,7 +41,6 @@ non_price_df.to_excel(output_path, index=False)
 print(f"\n非价格类文章已保存: {output_path}")
 
 # 同时打印所有图片目录中，对应非价格类文章的图片
-from collections import defaultdict
 
 non_price_images = []
 for acc in ["国际冷链", "中仓国际"]:
@@ -48,7 +49,7 @@ for acc in ["国际冷链", "中仓国际"]:
         continue
     # 找出非价格类文章标题片段，用于匹配文件名
     non_price_titles = df[(df["公众号"] == acc) & (df["类型"] == "非价格类")]["文章标题"].tolist()
-    
+
     # 遍历所有图片，匹配文件名中的标题片段
     for img_path in acc_dir.rglob("*.png"):
         name = img_path.stem
@@ -78,7 +79,7 @@ for acc in ["国际冷链", "中仓国际"]:
     if not acc_dir.exists():
         continue
     sub = df[(df["公众号"] == acc) & (df["类型"] == "非价格类")]
-    
+
     for _, r in sub.iterrows():
         pub = str(r["发布日期"])[:10]
         title = str(r["文章标题"])
@@ -94,6 +95,6 @@ for acc in ["国际冷链", "中仓国际"]:
         # 输出信息方便用户验证
         print(f"  {pub} | {title[:50]} | 图片: {len(date_matches)} 张")
 
-print(f"\n=== 总计 ===")
+print("\n=== 总计 ===")
 print(f"非价格类文章: {len(df[df['类型'] == '非价格类'])} 篇")
 print(f"对应图片数: {len(non_price_images2)} 张")

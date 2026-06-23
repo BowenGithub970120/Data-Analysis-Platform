@@ -1,7 +1,9 @@
 """精确匹配：按公众号内序号+日期识别非价格文章图片，然后移动"""
+
 import shutil
-import pandas as pd
 from pathlib import Path
+
+import pandas as pd
 
 OUTPUT_ROOT = Path(r"C:\Users\Scarcity\Desktop\Data-analysis\scripts\output")
 EXCEL_PATH = OUTPUT_ROOT / "三公众号_关键词文章.xlsx"
@@ -14,8 +16,10 @@ df = df[df["公众号"].isin(["国际冷链", "中仓国际"])].copy()
 # 与下载脚本相同的排序：按公众号+日期降序
 df = df.sort_values(["公众号", "发布日期"], ascending=[True, False]).reset_index(drop=True)
 
+
 def is_price_article(title):
     return any(kw in str(title) for kw in price_keywords)
+
 
 df["类型"] = df["文章标题"].apply(lambda t: "价格类" if is_price_article(t) else "非价格类")
 
@@ -66,13 +70,13 @@ for acc, pub_date, acc_idx, title in non_price_image_keys:
     source_dir = OUTPUT_ROOT / acc / year
     if not source_dir.exists():
         continue
-    
+
     prefix = f"{pub_date}_{acc_idx:03d}_"
     matched = []
     for f in source_dir.iterdir():
         if f.is_file() and f.name.startswith(prefix):
             matched.append(f)
-    
+
     if matched:
         for img_file in matched:
             target = target_dir / f"{acc}_{img_file.name}"
@@ -83,11 +87,11 @@ for acc, pub_date, acc_idx, title in non_price_image_keys:
         print(f"  [{acc_idx:03d}] {pub_date} {title[:50]}: 未找到图片")
 
 # 统计剩余图片
-print(f"\n=== 完成 ===")
+print("\n=== 完成 ===")
 print(f"共移动: {moved_count} 张非价格类图片")
 print(f"目标目录: {target_dir}")
 
-print(f"\n=== 价格类图片分布（保留原位置） ===")
+print("\n=== 价格类图片分布（保留原位置） ===")
 for acc in ["国际冷链", "中仓国际"]:
     acc_dir = OUTPUT_ROOT / acc
     if not acc_dir.exists():
@@ -95,11 +99,11 @@ for acc in ["国际冷链", "中仓国际"]:
     total = 0
     for year_dir in sorted(acc_dir.iterdir()):
         if year_dir.is_dir():
-            count = len([f for f in year_dir.iterdir() if f.is_file() and f.suffix in ['.png', '.jpg', '.webp']])
+            count = len([f for f in year_dir.iterdir() if f.is_file() and f.suffix in [".png", ".jpg", ".webp"]])
             total += count
             print(f"  {acc}/{year_dir.name}/: {count} 张")
     print(f"  {acc} 小计: {total} 张")
 
 non_price_count = len([f for f in target_dir.iterdir() if f.is_file()])
-print(f"\n=== 非价格类图片（统一存放） ===")
+print("\n=== 非价格类图片（统一存放） ===")
 print(f"  非价格类图片/: {non_price_count} 张")

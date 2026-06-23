@@ -24,7 +24,7 @@ import re
 import sys
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 import click
 import yaml
@@ -49,8 +49,9 @@ logger = logging.getLogger("rename_tool")
 console = Console()
 
 
-def setup_logging(log_file: Optional[Path] = None, console_level: int = logging.WARNING,
-                  file_level: int = logging.DEBUG) -> None:
+def setup_logging(
+    log_file: Path | None = None, console_level: int = logging.WARNING, file_level: int = logging.DEBUG
+) -> None:
     """配置双通道日志：控制台 stderr（WARNING+）+ 文件（DEBUG+）。"""
     logger.setLevel(logging.DEBUG)
     logger.handlers.clear()
@@ -73,7 +74,8 @@ def setup_logging(log_file: Optional[Path] = None, console_level: int = logging.
 # 工具函数
 # ============================================================
 
-def natural_sort_key(name: str) -> Tuple[Any, ...]:
+
+def natural_sort_key(name: str) -> tuple[Any, ...]:
     """自然排序键：数字部分按整数比较，实现 file2 < file10。"""
     return tuple(int(p) if p.isdigit() else p.lower() for p in re.split(r"(\d+)", name))
 
@@ -87,10 +89,11 @@ def safe_filename(path: Path) -> bool:
 # 配置管理
 # ============================================================
 
+
 class ConfigManager:
     """YAML 配置管理。查找顺序: --config 指定 > ./rename_config.yaml > ~/.rename_tool.yaml > 内置默认。"""
 
-    _DEFAULTS: Dict[str, Any] = {
+    _DEFAULTS: dict[str, Any] = {
         "history_file": ".rename_history.json",
         "log_file": "rename_tool.log",
         "log_level": "INFO",
@@ -98,9 +101,9 @@ class ConfigManager:
         "defaults": {"date_format": "%Y%m%d", "seq_start": 1, "seq_pad": 3, "recursive": False},
     }
 
-    def __init__(self, config_path: Optional[Path] = None) -> None:
+    def __init__(self, config_path: Path | None = None) -> None:
         self._data = dict(self._DEFAULTS)
-        self._loaded_from: Optional[Path] = None
+        self._loaded_from: Path | None = None
         if config_path:
             if config_path.exists():
                 self._load(config_path)
@@ -122,26 +125,34 @@ class ConfigManager:
             logger.warning("配置加载失败 (%s): %s", path, e)
 
     @property
-    def loaded_from(self) -> Optional[Path]: return self._loaded_from
+    def loaded_from(self) -> Path | None:
+        return self._loaded_from
 
     @property
-    def history_file(self) -> str: return str(self._data.get("history_file", self._DEFAULTS["history_file"]))
+    def history_file(self) -> str:
+        return str(self._data.get("history_file", self._DEFAULTS["history_file"]))
 
     @property
-    def log_file(self) -> str: return str(self._data.get("log_file", self._DEFAULTS["log_file"]))
+    def log_file(self) -> str:
+        return str(self._data.get("log_file", self._DEFAULTS["log_file"]))
 
     @property
-    def log_level(self) -> str: return str(self._data.get("log_level", self._DEFAULTS["log_level"]))
+    def log_level(self) -> str:
+        return str(self._data.get("log_level", self._DEFAULTS["log_level"]))
 
     @property
-    def separator(self) -> str: return str(self._data.get("separator", self._DEFAULTS["separator"]))
+    def separator(self) -> str:
+        return str(self._data.get("separator", self._DEFAULTS["separator"]))
 
     @property
-    def defaults(self) -> Dict[str, Any]: return dict(self._data.get("defaults", self._DEFAULTS["defaults"]))
+    def defaults(self) -> dict[str, Any]:
+        return dict(self._data.get("defaults", self._DEFAULTS["defaults"]))
 
     @classmethod
     def create_default_config(cls, path: Path) -> None:
-        content = yaml.dump({"rename_tool": cls._DEFAULTS}, default_flow_style=False, allow_unicode=True, sort_keys=False)
+        content = yaml.dump(
+            {"rename_tool": cls._DEFAULTS}, default_flow_style=False, allow_unicode=True, sort_keys=False
+        )
         path.write_text(f"# 文件批量重命名工具配置文件\n\n{content}", encoding="utf-8")
 
 
@@ -149,12 +160,13 @@ class ConfigManager:
 # 操作历史管理
 # ============================================================
 
+
 class HistoryManager:
     """JSON 操作历史，支持记录和撤销。文件结构: {"version":1, "operations":[...]}"""
 
     def __init__(self, history_path: Path) -> None:
         self._path = history_path
-        self._data: Dict[str, Any] = {"version": 1, "operations": []}
+        self._data: dict[str, Any] = {"version": 1, "operations": []}
         self._load()
 
     def _load(self) -> None:
@@ -173,29 +185,31 @@ class HistoryManager:
         except OSError as e:
             logger.error("保存历史失败: %s", e)
 
-    def record(self, directory: Path, changes: List[Tuple[Path, Path]]) -> None:
+    def record(self, directory: Path, changes: list[tuple[Path, Path]]) -> None:
         if not changes:
             return
         entry = {
             "timestamp": datetime.now().isoformat(timespec="seconds"),
             "directory": str(directory.resolve()),
             "file_count": len(changes),
-            "changes": [{"from": str(o.relative_to(directory)), "to": str(n.relative_to(directory))} for o, n in changes],
+            "changes": [
+                {"from": str(o.relative_to(directory)), "to": str(n.relative_to(directory))} for o, n in changes
+            ],
         }
         self._data.setdefault("operations", []).append(entry)
         self._save()
         logger.info("已记录 %d 个文件的重命名操作", len(changes))
 
-    def get_last_operation(self, directory: Path) -> Optional[Dict[str, Any]]:
+    def get_last_operation(self, directory: Path) -> dict[str, Any] | None:
         target = str(directory.resolve())
         for op in reversed(self._data.get("operations", [])):
             if op.get("directory") == target:
                 return op
         return None
 
-    def remove_last_operation(self, directory: Path) -> Optional[Dict[str, Any]]:
+    def remove_last_operation(self, directory: Path) -> dict[str, Any] | None:
         target = str(directory.resolve())
-        ops: List[dict] = self._data.get("operations", [])
+        ops: list[dict] = self._data.get("operations", [])
         for i in range(len(ops) - 1, -1, -1):
             if ops[i].get("directory") == target:
                 removed = ops.pop(i)
@@ -212,15 +226,29 @@ class HistoryManager:
 # 重命名引擎
 # ============================================================
 
+
 class RenameEngine:
     """核心引擎：收集文件 → 应用转换 → 生成计划。转换顺序：正则 → 大小写 → 日期前缀 → 序号前缀。"""
 
-    def __init__(self, directory: Path, *, regex: Optional[str] = None, replace: Optional[str] = None,
-                 seq: bool = False, seq_start: int = 1, seq_pad: int = 3,
-                 date_prefix: bool = False, date_format: str = "%Y%m%d",
-                 upper: bool = False, lower: bool = False, title: bool = False,
-                 file_filter: Optional[str] = None, exclude_ext: bool = False,
-                 recursive: bool = False, separator: str = "_") -> None:
+    def __init__(
+        self,
+        directory: Path,
+        *,
+        regex: str | None = None,
+        replace: str | None = None,
+        seq: bool = False,
+        seq_start: int = 1,
+        seq_pad: int = 3,
+        date_prefix: bool = False,
+        date_format: str = "%Y%m%d",
+        upper: bool = False,
+        lower: bool = False,
+        title: bool = False,
+        file_filter: str | None = None,
+        exclude_ext: bool = False,
+        recursive: bool = False,
+        separator: str = "_",
+    ) -> None:
         self.directory = directory.resolve()
         self.regex = regex
         self.replace = replace or ""
@@ -237,7 +265,7 @@ class RenameEngine:
         self.recursive = recursive
         self.separator = separator
 
-        self._compiled_regex: Optional[re.Pattern] = None
+        self._compiled_regex: re.Pattern | None = None
         if regex:
             try:
                 self._compiled_regex = re.compile(regex)
@@ -247,7 +275,7 @@ class RenameEngine:
 
     # --- 文件收集 ---
 
-    def collect_files(self) -> List[Path]:
+    def collect_files(self) -> list[Path]:
         """收集目标目录下的文件，经安全过滤和 glob 筛选后自然排序返回。"""
         d = self.directory
         if not d.exists():
@@ -320,11 +348,11 @@ class RenameEngine:
 
     # --- 生成计划 ---
 
-    def generate_plan(self) -> List[Tuple[Path, Path]]:
+    def generate_plan(self) -> list[tuple[Path, Path]]:
         """生成重命名计划：(旧路径, 新路径) 列表，含冲突检测。"""
         files = self.collect_files()
-        plan: List[Tuple[Path, Path]] = []
-        seen_names: Dict[Path, Dict[str, int]] = {}  # parent_dir -> {name: counter}
+        plan: list[tuple[Path, Path]] = []
+        seen_names: dict[Path, dict[str, int]] = {}  # parent_dir -> {name: counter}
 
         for i, old_path in enumerate(files):
             new_name = self._transform_filename(old_path, i)
@@ -362,6 +390,7 @@ class RenameEngine:
 # 共享 CLI 选项
 # ============================================================
 
+
 # 重命名/预览共享的参数装饰器
 def shared_rename_options(f: Any) -> Any:
     """为 rename 和 preview 命令添加共享选项。"""
@@ -381,8 +410,7 @@ def shared_rename_options(f: Any) -> Any:
         click.option("--exclude-ext", is_flag=True, help="排除扩展名，只转换文件名主干"),
         click.option("-r", "--recursive", is_flag=True, help="递归处理子目录"),
         click.option("--separator", default="_", help="序号/日期与文件名之间的分隔符（默认: _）"),
-        click.option("--config", "config_path", type=click.Path(path_type=Path), default=None,
-                     help="指定配置文件路径"),
+        click.option("--config", "config_path", type=click.Path(path_type=Path), default=None, help="指定配置文件路径"),
     ]
     for dec in reversed(decorators):
         f = dec(f)
@@ -393,12 +421,12 @@ def shared_rename_options(f: Any) -> Any:
 # CLI 命令组
 # ============================================================
 
+
 @click.group(invoke_without_command=True)
-@click.option("--config", "config_path", type=click.Path(path_type=Path), default=None,
-              help="指定配置文件路径")
+@click.option("--config", "config_path", type=click.Path(path_type=Path), default=None, help="指定配置文件路径")
 @click.option("--init-config", is_flag=True, help="生成默认配置文件模板后退出")
 @click.pass_context
-def cli(ctx: click.Context, config_path: Optional[Path], init_config: bool) -> None:
+def cli(ctx: click.Context, config_path: Path | None, init_config: bool) -> None:
     """文件批量重命名工具 —— 支持正则替换、序号、日期前缀、大小写转换。"""
     if init_config:
         out = config_path or Path.cwd() / "rename_config.yaml"
@@ -431,40 +459,93 @@ def cli(ctx: click.Context, config_path: Optional[Path], init_config: bool) -> N
 @shared_rename_options
 @click.option("-y", "--yes", "auto_yes", is_flag=True, help="跳过确认提示，直接执行")
 @click.pass_context
-def rename_cmd(ctx: click.Context, directory: Path, regex: Optional[str], replace: str,
-               seq: bool, seq_start: int, seq_pad: int, date_prefix: bool, date_format: str,
-               upper: bool, lower: bool, title_case: bool, file_filter: Optional[str],
-               exclude_ext: bool, recursive: bool, separator: str,
-               config_path: Optional[Path], auto_yes: bool) -> None:
+def rename_cmd(
+    ctx: click.Context,
+    directory: Path,
+    regex: str | None,
+    replace: str,
+    seq: bool,
+    seq_start: int,
+    seq_pad: int,
+    date_prefix: bool,
+    date_format: str,
+    upper: bool,
+    lower: bool,
+    title_case: bool,
+    file_filter: str | None,
+    exclude_ext: bool,
+    recursive: bool,
+    separator: str,
+    config_path: Path | None,
+    auto_yes: bool,
+) -> None:
     """执行批量重命名。"""
     _do_rename_or_preview(
-        ctx=ctx, directory=directory, regex=regex, replace=replace,
-        seq=seq, seq_start=seq_start, seq_pad=seq_pad,
-        date_prefix=date_prefix, date_format=date_format,
-        upper=upper, lower=lower, title_case=title_case,
-        file_filter=file_filter, exclude_ext=exclude_ext,
-        recursive=recursive, separator=separator,
-        config_path=config_path, auto_yes=auto_yes, dry_run=False,
+        ctx=ctx,
+        directory=directory,
+        regex=regex,
+        replace=replace,
+        seq=seq,
+        seq_start=seq_start,
+        seq_pad=seq_pad,
+        date_prefix=date_prefix,
+        date_format=date_format,
+        upper=upper,
+        lower=lower,
+        title_case=title_case,
+        file_filter=file_filter,
+        exclude_ext=exclude_ext,
+        recursive=recursive,
+        separator=separator,
+        config_path=config_path,
+        auto_yes=auto_yes,
+        dry_run=False,
     )
 
 
 @cli.command("preview")
 @shared_rename_options
 @click.pass_context
-def preview_cmd(ctx: click.Context, directory: Path, regex: Optional[str], replace: str,
-                seq: bool, seq_start: int, seq_pad: int, date_prefix: bool, date_format: str,
-                upper: bool, lower: bool, title_case: bool, file_filter: Optional[str],
-                exclude_ext: bool, recursive: bool, separator: str,
-                config_path: Optional[Path]) -> None:
+def preview_cmd(
+    ctx: click.Context,
+    directory: Path,
+    regex: str | None,
+    replace: str,
+    seq: bool,
+    seq_start: int,
+    seq_pad: int,
+    date_prefix: bool,
+    date_format: str,
+    upper: bool,
+    lower: bool,
+    title_case: bool,
+    file_filter: str | None,
+    exclude_ext: bool,
+    recursive: bool,
+    separator: str,
+    config_path: Path | None,
+) -> None:
     """预览重命名结果（不实际修改文件）。"""
     _do_rename_or_preview(
-        ctx=ctx, directory=directory, regex=regex, replace=replace,
-        seq=seq, seq_start=seq_start, seq_pad=seq_pad,
-        date_prefix=date_prefix, date_format=date_format,
-        upper=upper, lower=lower, title_case=title_case,
-        file_filter=file_filter, exclude_ext=exclude_ext,
-        recursive=recursive, separator=separator,
-        config_path=config_path, auto_yes=True, dry_run=True,
+        ctx=ctx,
+        directory=directory,
+        regex=regex,
+        replace=replace,
+        seq=seq,
+        seq_start=seq_start,
+        seq_pad=seq_pad,
+        date_prefix=date_prefix,
+        date_format=date_format,
+        upper=upper,
+        lower=lower,
+        title_case=title_case,
+        file_filter=file_filter,
+        exclude_ext=exclude_ext,
+        recursive=recursive,
+        separator=separator,
+        config_path=config_path,
+        auto_yes=True,
+        dry_run=True,
     )
 
 
@@ -473,7 +554,7 @@ def preview_cmd(ctx: click.Context, directory: Path, regex: Optional[str], repla
 @click.option("--config", "config_path", type=click.Path(path_type=Path), default=None, help="指定配置文件路径")
 @click.option("-y", "--yes", "auto_yes", is_flag=True, help="跳过确认提示")
 @click.pass_context
-def undo_cmd(ctx: click.Context, directory: Optional[Path], config_path: Optional[Path], auto_yes: bool) -> None:
+def undo_cmd(ctx: click.Context, directory: Path | None, config_path: Path | None, auto_yes: bool) -> None:
     """撤销指定目录下最近一次重命名操作。"""
     cfg = ctx.obj.get("config") if "config" in (ctx.obj or {}) else ConfigManager(config_path)
     target = (directory or Path.cwd()).resolve()
@@ -490,13 +571,13 @@ def undo_cmd(ctx: click.Context, directory: Optional[Path], config_path: Optiona
         return
 
     # 显示操作信息
-    console.print(Panel.fit(
-        f"[bold]撤销操作[/bold]\n"
-        f"目录: {target}\n"
-        f"时间: {op['timestamp']}\n"
-        f"文件数: {op['file_count']}",
-        title="操作详情", border_style="cyan",
-    ))
+    console.print(
+        Panel.fit(
+            f"[bold]撤销操作[/bold]\n目录: {target}\n时间: {op['timestamp']}\n文件数: {op['file_count']}",
+            title="操作详情",
+            border_style="cyan",
+        )
+    )
 
     # 预览变更表
     table = Table(title="将恢复的文件名", show_header=True, header_style="bold magenta")
@@ -519,14 +600,14 @@ def undo_cmd(ctx: click.Context, directory: Optional[Path], config_path: Optiona
             would_overwrite.append(ch["from"])
 
     if missing:
-        console.print(f"[red][!] 以下文件已不存在，无法撤销:[/red]")
+        console.print("[red][!] 以下文件已不存在，无法撤销:[/red]")
         for m in missing:
             console.print(f"  - {m}")
         if not click.confirm("部分文件缺失，是否继续撤销其余文件？", default=False):
             return
 
     if would_overwrite:
-        console.print(f"[red][!] 以下原始文件名已存在，撤销会覆盖它们:[/red]")
+        console.print("[red][!] 以下原始文件名已存在，撤销会覆盖它们:[/red]")
         for w in would_overwrite:
             console.print(f"  - {w}")
         if not click.confirm("是否覆盖这些文件？", default=False):
@@ -543,7 +624,9 @@ def undo_cmd(ctx: click.Context, directory: Optional[Path], config_path: Optiona
     failed = 0
     with Progress(
         TextColumn("[progress.description]{task.description}"),
-        BarColumn(), MofNCompleteColumn(), TimeElapsedColumn(),
+        BarColumn(),
+        MofNCompleteColumn(),
+        TimeElapsedColumn(),
         console=console,
     ) as progress:
         task = progress.add_task("[bold]正在撤销...", total=len(op["changes"]))
@@ -572,12 +655,28 @@ def undo_cmd(ctx: click.Context, directory: Optional[Path], config_path: Optiona
 # 核心逻辑
 # ============================================================
 
+
 def _do_rename_or_preview(
-    ctx: click.Context, directory: Path, *, regex: Optional[str], replace: str,
-    seq: bool, seq_start: int, seq_pad: int, date_prefix: bool, date_format: str,
-    upper: bool, lower: bool, title_case: bool, file_filter: Optional[str],
-    exclude_ext: bool, recursive: bool, separator: str,
-    config_path: Optional[Path], auto_yes: bool, dry_run: bool,
+    ctx: click.Context,
+    directory: Path,
+    *,
+    regex: str | None,
+    replace: str,
+    seq: bool,
+    seq_start: int,
+    seq_pad: int,
+    date_prefix: bool,
+    date_format: str,
+    upper: bool,
+    lower: bool,
+    title_case: bool,
+    file_filter: str | None,
+    exclude_ext: bool,
+    recursive: bool,
+    separator: str,
+    config_path: Path | None,
+    auto_yes: bool,
+    dry_run: bool,
 ) -> None:
     """共享的 rename/preview 核心逻辑。"""
     directory = directory.resolve()  # 转为绝对路径，确保后续操作一致
@@ -595,12 +694,20 @@ def _do_rename_or_preview(
     # 构建引擎
     engine = RenameEngine(
         directory=directory,
-        regex=regex, replace=replace,
-        seq=seq, seq_start=seq_start, seq_pad=seq_pad,
-        date_prefix=date_prefix, date_format=date_format,
-        upper=upper, lower=lower, title=title_case,
-        file_filter=file_filter, exclude_ext=exclude_ext,
-        recursive=recursive, separator=separator or cfg.separator,
+        regex=regex,
+        replace=replace,
+        seq=seq,
+        seq_start=seq_start,
+        seq_pad=seq_pad,
+        date_prefix=date_prefix,
+        date_format=date_format,
+        upper=upper,
+        lower=lower,
+        title=title_case,
+        file_filter=file_filter,
+        exclude_ext=exclude_ext,
+        recursive=recursive,
+        separator=separator or cfg.separator,
     )
 
     try:
@@ -641,11 +748,13 @@ def _do_rename_or_preview(
     # --- 执行重命名 ---
     success = 0
     failed = 0
-    errors: List[Tuple[str, str]] = []
+    errors: list[tuple[str, str]] = []
 
     with Progress(
         TextColumn("[progress.description]{task.description}"),
-        BarColumn(), MofNCompleteColumn(), TimeElapsedColumn(),
+        BarColumn(),
+        MofNCompleteColumn(),
+        TimeElapsedColumn(),
         console=console,
     ) as progress:
         task = progress.add_task("[bold]正在重命名...", total=len(plan))
@@ -689,6 +798,7 @@ def _do_rename_or_preview(
 # ============================================================
 # 入口
 # ============================================================
+
 
 def main() -> None:
     """CLI 入口，顶层异常捕获。"""

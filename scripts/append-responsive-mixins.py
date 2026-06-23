@@ -1,5 +1,3 @@
-import sys
-
 FILE = r"C:\Users\Scarcity\Desktop\Data-analysis\src\assets\styles\core\mixin.scss"
 
 append = """
@@ -62,7 +60,7 @@ append = """
 @mixin respond-below-ml  { @include respond-below(ml)  { @content; } }
 """
 
-with open(FILE, 'a', encoding='utf-8') as f:
+with open(FILE, "a", encoding="utf-8") as f:
     f.write(append)
 
 print("✅ 已追加响应式 mixin 到 mixin.scss")

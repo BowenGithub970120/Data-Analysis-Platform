@@ -20,7 +20,6 @@ sys.path.insert(0, "c:/Users/Scarcity/Desktop/Data-analysis/backend")
 sys.path.insert(0, "c:/Users/Scarcity/Desktop/Data-analysis")
 
 from beef_crawler.db_modules.wechat_db import get_wechat_config
-
 from services.exchange_service import ExchangeService
 
 config = get_wechat_config()

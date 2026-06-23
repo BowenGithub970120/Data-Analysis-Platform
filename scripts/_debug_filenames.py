@@ -1,4 +1,5 @@
 """调试：检查某一天所有图片的文件名"""
+
 from pathlib import Path
 
 OUTPUT_ROOT = Path(r"C:\Users\Scarcity\Desktop\Data-analysis\scripts\output")
@@ -11,7 +12,7 @@ if acc_dir.exists():
     print(f"2026-05-29 开头的文件: {len(may29)}")
     for f in sorted(may29):
         print(f"  {f.name}")
-    
+
     # 再看 5月附近几天
     for d in range(15, 32):
         date = f"2026-05-{d:02d}"

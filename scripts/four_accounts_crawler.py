@@ -1,23 +1,26 @@
 """4个目标公众号价格文章爬虫"""
-import sys
-import os
-import time
-import random
-import requests
-from pathlib import Path
-from datetime import datetime
-import pandas as pd
 
-os.environ.setdefault('FERNET_KEY', 'nWwZX9nhWhx2nU0f3xpL0IpKVPVsFn2l8RBdkIooX5Q=')
+import os
+import random
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+import pandas as pd
+import requests
+
+os.environ.setdefault("FERNET_KEY", "nWwZX9nhWhx2nU0f3xpL0IpKVPVsFn2l8RBdkIooX5Q=")
 _project_root = Path(__file__).resolve().parent.parent
 _backend_dir = _project_root / "backend"
 for p in [str(_backend_dir), str(_project_root)]:
     if p not in sys.path:
         sys.path.insert(0, p)
 
+import base64
+
 from beef_crawler.db_modules.wechat_db import get_wechat_config
 from services.exchange_service import ExchangeService
-import base64
 
 config = get_wechat_config()
 svc = ExchangeService()
@@ -34,21 +37,39 @@ HEADERS = {
 
 TARGET_ACCOUNTS = ["冻师傅-查理", "蔡金素牧和牛羊肉", "食心食意刘舸ge", "乔东强-牧伦"]
 
-PRICE_KEYWORDS = ["报盘", "报价", "议价", "价格信息", "价格行情", "行情",
-                  "今日价格", "实时价格", "出厂价", "批发价",
-                  "进口价", "期货报价", "现货价", "到港价",
-                  "价格", "价"]
+PRICE_KEYWORDS = [
+    "报盘",
+    "报价",
+    "议价",
+    "价格信息",
+    "价格行情",
+    "行情",
+    "今日价格",
+    "实时价格",
+    "出厂价",
+    "批发价",
+    "进口价",
+    "期货报价",
+    "现货价",
+    "到港价",
+    "价格",
+    "价",
+]
 
 
 def search_biz(query, page=0, count=20):
     params = {
-        "action": "search_biz", "begin": str(page), "count": str(count),
-        "query": query, "token": token, "lang": "zh_CN",
-        "f": "json", "ajax": "1",
+        "action": "search_biz",
+        "begin": str(page),
+        "count": str(count),
+        "query": query,
+        "token": token,
+        "lang": "zh_CN",
+        "f": "json",
+        "ajax": "1",
     }
     try:
-        r = requests.get("https://mp.weixin.qq.com/cgi-bin/searchbiz",
-                       params=params, headers=HEADERS, timeout=20)
+        r = requests.get("https://mp.weixin.qq.com/cgi-bin/searchbiz", params=params, headers=HEADERS, timeout=20)
         return r.json().get("list", [])
     except:
         return []
@@ -60,13 +81,19 @@ def get_articles(fakeid, query="", max_pages=10):
     count = 20
     for page in range(max_pages):
         params = {
-            "action": "list_ex", "begin": str(begin), "count": str(count),
-            "fakeid": fakeid, "type": "9", "query": query,
-            "token": token, "lang": "zh_CN", "f": "json", "ajax": "1",
+            "action": "list_ex",
+            "begin": str(begin),
+            "count": str(count),
+            "fakeid": fakeid,
+            "type": "9",
+            "query": query,
+            "token": token,
+            "lang": "zh_CN",
+            "f": "json",
+            "ajax": "1",
         }
         try:
-            r = requests.get("https://mp.weixin.qq.com/cgi-bin/appmsg",
-                           params=params, headers=HEADERS, timeout=30)
+            r = requests.get("https://mp.weixin.qq.com/cgi-bin/appmsg", params=params, headers=HEADERS, timeout=30)
             data = r.json()
         except:
             break
@@ -143,19 +170,21 @@ for nickname in TARGET_ACCOUNTS:
     print(f"\n>>> 搜索: {nickname}")
     account = find_account(nickname)
     if not account:
-        print(f"  ✗ 未找到账号")
+        print("  ✗ 未找到账号")
         continue
 
     found_name = account.get("nickname", "")
     fakeid = account.get("fakeid", "")
     alias = account.get("alias", "")
     print(f"  ✓ 找到: {found_name} (fakeid={fakeid}, alias={alias})")
-    found_accounts.append({
-        "原始名称": nickname,
-        "匹配账号": found_name,
-        "alias": alias,
-        "fakeid": fakeid,
-    })
+    found_accounts.append(
+        {
+            "原始名称": nickname,
+            "匹配账号": found_name,
+            "alias": alias,
+            "fakeid": fakeid,
+        }
+    )
 
     # 多轮搜索文章
     search_queries = ["", "报盘", "报价", "价格", "议价", "价格行情", "进口"]
@@ -194,13 +223,15 @@ print(f"总计价格类文章: {len(all_price_articles)} 篇")
 # 保存
 rows = []
 for it in all_price_articles:
-    rows.append({
-        "公众号": it["account"],
-        "发布日期": it["pub"],
-        "文章标题": it["title"],
-        "摘要": it["digest"],
-        "文章链接": it["link"].replace("http://", "https://").rstrip("#rd"),
-    })
+    rows.append(
+        {
+            "公众号": it["account"],
+            "发布日期": it["pub"],
+            "文章标题": it["title"],
+            "摘要": it["digest"],
+            "文章链接": it["link"].replace("http://", "https://").rstrip("#rd"),
+        }
+    )
 
 if rows:
     df = pd.DataFrame(rows)
@@ -208,10 +239,10 @@ if rows:
     df.to_excel(out_path, index=False)
     print(f"已保存: {out_path}")
 
-    print(f"\n=== 公众号分布 ===")
+    print("\n=== 公众号分布 ===")
     print(df["公众号"].value_counts())
 
-    print(f"\n=== 标题示例（前50篇）===")
+    print("\n=== 标题示例（前50篇）===")
     for r in rows[:50]:
         print(f"  [{r['公众号']} {r['发布日期']} | {r['文章标题'][:60]}")
 else:

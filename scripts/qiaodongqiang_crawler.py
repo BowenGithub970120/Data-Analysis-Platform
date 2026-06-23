@@ -1,23 +1,26 @@
 """乔东强-牧伦食心食意 全量文章爬取"""
-import sys
-import os
-import time
-import random
-import requests
-from pathlib import Path
-from datetime import datetime
-import pandas as pd
 
-os.environ.setdefault('FERNET_KEY', 'nWwZX9nhWhx2nU0f3xpL0IpKVPVsFn2l8RBdkIooX5Q=')
+import os
+import random
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+import pandas as pd
+import requests
+
+os.environ.setdefault("FERNET_KEY", "nWwZX9nhWhx2nU0f3xpL0IpKVPVsFn2l8RBdkIooX5Q=")
 _project_root = Path(__file__).resolve().parent.parent
 _backend_dir = _project_root / "backend"
 for p in [str(_backend_dir), str(_project_root)]:
     if p not in sys.path:
         sys.path.insert(0, p)
 
+import base64
+
 from beef_crawler.db_modules.wechat_db import get_wechat_config
 from services.exchange_service import ExchangeService
-import base64
 
 config = get_wechat_config()
 svc = ExchangeService()
@@ -42,13 +45,19 @@ def get_articles(fakeid, query="", max_pages=20):
     count = 20
     for page in range(max_pages):
         params = {
-            "action": "list_ex", "begin": str(begin), "count": str(count),
-            "fakeid": fakeid, "type": "9", "query": query,
-            "token": token, "lang": "zh_CN", "f": "json", "ajax": "1",
+            "action": "list_ex",
+            "begin": str(begin),
+            "count": str(count),
+            "fakeid": fakeid,
+            "type": "9",
+            "query": query,
+            "token": token,
+            "lang": "zh_CN",
+            "f": "json",
+            "ajax": "1",
         }
         try:
-            r = requests.get("https://mp.weixin.qq.com/cgi-bin/appmsg",
-                           params=params, headers=HEADERS, timeout=30)
+            r = requests.get("https://mp.weixin.qq.com/cgi-bin/appmsg", params=params, headers=HEADERS, timeout=30)
             data = r.json()
         except:
             break
@@ -119,13 +128,15 @@ unique.sort(key=lambda x: x["pub"], reverse=True)
 # 输出
 rows = []
 for it in unique:
-    rows.append({
-        "公众号": ACCOUNT_NAME,
-        "发布日期": it["pub"],
-        "文章标题": it["title"],
-        "摘要": it["digest"],
-        "文章链接": it["link"].replace("http://", "https://").rstrip("#rd"),
-    })
+    rows.append(
+        {
+            "公众号": ACCOUNT_NAME,
+            "发布日期": it["pub"],
+            "文章标题": it["title"],
+            "摘要": it["digest"],
+            "文章链接": it["link"].replace("http://", "https://").rstrip("#rd"),
+        }
+    )
 
 df = pd.DataFrame(rows)
 out_path = OUTPUT_ROOT / "乔东强-牧伦食心食意_全量文章.xlsx"
@@ -134,6 +145,6 @@ df.to_excel(out_path, index=False)
 print(f"\n已保存: {out_path}")
 print(f"共 {len(rows)} 篇文章")
 
-print(f"\n=== 文章标题预览（全部）===")
+print("\n=== 文章标题预览（全部）===")
 for r in rows:
     print(f"  {r['发布日期']} | {r['文章标题'][:70]}")

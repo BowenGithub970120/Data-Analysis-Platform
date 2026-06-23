@@ -10,35 +10,36 @@ import re
 
 # 断点映射到 mixin 调用
 BREAKPOINT_MAP = {
-    '1180': 'sidebar_collapse',
-    '800': 'mobile_sidebar',
-    '640': 'sm',
-    '768': 'md',
-    '1024': 'lg',
-    '1280': 'xl',
+    "1180": "sidebar_collapse",
+    "800": "mobile_sidebar",
+    "640": "sm",
+    "768": "md",
+    "1024": "lg",
+    "1280": "xl",
 }
 
+
 def fix_scss_file(filepath):
-    with open(filepath, 'r', encoding='utf-8') as f:
+    with open(filepath, encoding="utf-8") as f:
         content = f.read()
 
     original = content
 
     # 1. 确保有 @use 引入 mixin
-    if "@styles/core/_responsive-mixins.scss" not in content and 'respond-below' in content:
+    if "@styles/core/_responsive-mixins.scss" not in content and "respond-below" in content:
         # 在文件开头添加 @use
         content = "@use '@styles/core/_responsive-mixins.scss' as *;\n" + content
 
     # 2. 替换硬编码 @media (width <= NNNNpx) 模式
     # 匹配：@media only screen and (width <= 800px) { 或 @media screen and (width <= 800px) { 或 @media (width <= 640px) {
-    pattern = r'@media\s+(?:only\s+)?(?:screen\s+and\s+)?\(width\s*<=?\s*(\d+)px\)\s*\{'
+    pattern = r"@media\s+(?:only\s+)?(?:screen\s+and\s+)?\(width\s*<=?\s*(\d+)px\)\s*\{"
 
     def replace_media(match):
         full = match.group(0)
         width = match.group(1)
         bp = BREAKPOINT_MAP.get(width)
         if bp:
-            indent = full[:match.start()].split('\n')[-1] if '\n' in full else ''
+            indent = full[: match.start()].split("\n")[-1] if "\n" in full else ""
             return f"@include respond-below({bp}) {{"
         return full
 
@@ -51,7 +52,7 @@ def fix_scss_file(filepath):
     # 只需要确保嵌套正确
 
     if content != original:
-        with open(filepath, 'w', encoding='utf-8') as f:
+        with open(filepath, "w", encoding="utf-8") as f:
             f.write(content)
         print(f"  ✅ 修复: {filepath}")
         return True
@@ -59,16 +60,18 @@ def fix_scss_file(filepath):
         print(f"  ⚪ 跳过: {filepath}（无需修改）")
         return False
 
+
 def main():
-    root = r'C:\Users\Scarcity\Desktop\Data-analysis\src'
+    root = r"C:\Users\Scarcity\Desktop\Data-analysis\src"
     count = 0
     for dirpath, dirnames, filenames in os.walk(root):
         for fn in filenames:
-            if fn.endswith('.scss'):
+            if fn.endswith(".scss"):
                 fp = os.path.join(dirpath, fn)
                 if fix_scss_file(fp):
                     count += 1
     print(f"\n共修复 {count} 个文件")
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     main()
