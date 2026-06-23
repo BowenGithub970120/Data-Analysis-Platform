@@ -1,0 +1,182 @@
+// ── factor-model-shared.scss ──────────────────────────────────────────────
+// FactorModelPanel 及其子组件共享样式
+// ==========================================================================
+
+.fmp-step-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.fmp-params-card {
+  padding: 16px;
+}
+
+.fmp-params-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.fmp-param-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+
+  &--symbols {
+    flex: 1;
+    min-width: 280px;
+  }
+}
+
+.fmp-param-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--art-gray-600);
+  white-space: nowrap;
+}
+
+.fmp-symbols-select {
+  flex: 1;
+}
+.fmp-symbol-input {
+  width: 150px;
+}
+.fmp-select--sm {
+  width: 90px;
+}
+.fmp-select--md {
+  width: 130px;
+}
+.fmp-select--lg {
+  width: 150px;
+}
+
+.fmp-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* KPI 行 */
+.fmp-kpi-row {
+  padding: 14px 16px;
+}
+
+.fmp-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.fmp-kpi-card {
+  border-radius: 10px;
+  padding: 14px 16px;
+  text-align: center;
+}
+
+.fmp-kpi-label {
+  font-size: 11px;
+  opacity: 0.7;
+}
+.fmp-kpi-value {
+  font-size: 18px;
+  font-weight: 700;
+  margin-top: 4px;
+}
+.fmp-kpi-hint {
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+.fmp-step1-done {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* 测试卡片 */
+.fmp-test-card {
+  padding: 14px 16px;
+}
+
+.fmp-section-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--art-gray-800);
+  margin: 0 0 12px;
+}
+
+.fmp-test-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.fmp-test-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--el-fill-color-extra-light);
+}
+
+.fmp-test-label {
+  font-size: 11px;
+  color: var(--art-gray-500);
+}
+.fmp-test-val {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--art-gray-800);
+}
+
+/* 图表 */
+.fmp-chart-card {
+  padding: 14px 16px;
+}
+.fmp-chart-area {
+  height: 240px;
+  &--sm {
+    height: 180px;
+  }
+}
+
+/* 评分表 */
+.fmp-score-table {
+  margin-top: 10px;
+}
+.fmp-export-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+/* 聚类/归因折叠区 */
+.fmp-collapse-loading,
+.fmp-collapse-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 50px;
+  color: var(--el-text-color-placeholder, var(--art-gray-600));
+  font-size: 12px;
+
+  i {
+    font-size: 16px;
+  }
+}
+
+.fmp-cluster-summary,
+.fmp-attribution-summary {
+  display: flex;
+  gap: 16px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--art-gray-500);
+}

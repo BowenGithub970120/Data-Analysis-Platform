@@ -1,0 +1,116 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Prometheus AlertManager 规则 + Webhook 告警配置
+#
+# 使用方式：
+#   1. 将 alert_rules.yml 放入 Prometheus rules 目录
+#   2. 配置 alertmanager.yml 中的 webhook 地址
+#   3. 启动 alertmanager 服务
+# ─────────────────────────────────────────────────────────────────────────────
+
+groups:
+  # ━━━ 服务可用性 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  - name: service_availability
+    rules:
+      - alert: ServiceDown
+        expr: up{job="art-backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "后端服务不可达"
+          description: "实例 {{ $labels.instance }} 已停止响应超过 1 分钟"
+
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_requests_total{status=~"5.."}[5m]))
+          /
+          sum(rate(http_requests_total[5m]))
+          > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "5xx 错误率超过 5%"
+          description: "最近 5 分钟 5xx 错误率 {{ $value | humanizePercentage }}"
+
+      - alert: HealthCheckDegraded
+        expr: health_check_status{status="warning"} == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "健康检查降级"
+          description: "服务健康状态为 warning，请检查 CPU/内存/磁盘"
+
+  # ━━━ 资源使用 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  - name: resource_usage
+    rules:
+      - alert: HighCPUUsage
+        expr: process_cpu_seconds_total{job="art-backend"} > 0.9
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CPU 使用率持续偏高"
+          description: "进程 CPU 使用率超过 90% 已持续 10 分钟"
+
+      - alert: HighMemoryUsage
+        expr: |
+          process_resident_memory_bytes{job="art-backend"}
+          /
+          (1024 * 1024 * 1024)
+          > 2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "内存使用超过 2GB"
+          description: "当前内存使用 {{ $value | humanize }}B"
+
+      - alert: DiskSpaceLow
+        expr: |
+          (node_filesystem_avail_bytes{mountpoint="/"}
+          /
+          node_filesystem_size_bytes{mountpoint="/"})
+          < 0.15
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "磁盘剩余空间不足 15%"
+          description: "根分区剩余 {{ $value | humanizePercentage }}"
+
+  # ━━━ 业务指标 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  - name: business_metrics
+    rules:
+      - alert: SlowAPIResponse
+        expr: |
+          histogram_quantile(0.95,
+            rate(http_request_duration_seconds_bucket{job="art-backend"}[5m])
+          ) > 5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API P95 延迟超过 5 秒"
+          description: "P95 延迟为 {{ $value }}s"
+
+      - alert: CircuitBreakerOpen
+        expr: circuit_breaker_state{state="open"} == 1
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "熔断器已打开"
+          description: "服务 {{ $labels.service }} 熔断器处于 open 状态"
+
+      - alert: TooManyFailedLogins
+        expr: |
+          sum(rate(login_attempts_total{success="false"}[10m]))
+          > 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "登录失败频率异常"
+          description: "最近 10 分钟登录失败速率 {{ $value }}/s，可能有暴力破解"

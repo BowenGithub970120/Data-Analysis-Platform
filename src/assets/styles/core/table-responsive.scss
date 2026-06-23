@@ -1,0 +1,437 @@
+@use './variables' as *;
+/**
+ * Art Table Responsive Extensions
+ * 响应式表格扩展样式
+ * @version 1.0.0
+ */
+
+/* ==================== 基础表格样式 ==================== */
+
+// 数据单元格 - 数字右对齐
+.data-cell {
+  text-align: right;
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  font-size: 0.875rem;
+}
+
+// 数据单元格 - 大字号
+.data-cell-lg {
+  text-align: right;
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+// 数据单元格 - 小字号
+.data-cell-sm {
+  text-align: right;
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  font-size: 0.75rem;
+}
+
+/* ==================== 涨跌单元格 ==================== */
+
+// 涨跌单元格
+.trend-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  font-size: 0.875rem;
+  font-weight: 500;
+
+  // 上涨状态
+  &.is-profit {
+    color: oklch(0.58 0.15 166.1);
+
+    .dark & {
+      color: oklch(0.78 0.17 166.1);
+    }
+  }
+
+  // 下跌状态
+  &.is-loss {
+    color: oklch(0.53 0.15 25.3);
+
+    .dark & {
+      color: oklch(0.73 0.15 25.3);
+    }
+  }
+
+  // 中性状态
+  &.is-neutral {
+    color: var(--art-gray-500, var(--art-gray-500));
+  }
+}
+
+/* ==================== 固定列样式 ==================== */
+
+// 固定列阴影
+.el-table {
+  // 左侧固定列
+  .el-table__body-wrapper {
+    .el-table__fixed {
+      box-shadow: 2px 0 8px 0 rgba(0, 0, 0, 0.08);
+    }
+
+    .el-table__fixed-right {
+      box-shadow: -2px 0 8px 0 rgba(0, 0, 0, 0.08);
+    }
+  }
+
+  // 右侧固定列
+  .el-table__fixed-right-patch {
+    background: var(--default-box-color, var(--art-color));
+    border-left: 1px solid var(--default-border, var(--default-border));
+  }
+}
+
+// 暗色模式固定列
+.dark .el-table {
+  .el-table__fixed {
+    box-shadow: 2px 0 8px 0 rgba(0, 0, 0, 0.2);
+  }
+
+  .el-table__fixed-right {
+    box-shadow: -2px 0 8px 0 rgba(0, 0, 0, 0.2);
+  }
+}
+
+/* ==================== 单元格省略样式 ==================== */
+
+// 单元格文本省略
+.cell-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// 单元格两行省略
+.cell-ellipsis-2 {
+  display: -webkit-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-all;
+}
+
+/* ==================== 单元格 Tooltip ==================== */
+
+// 单元格悬停显示完整内容
+.cell-tooltip {
+  position: relative;
+
+  &:hover::after {
+    content: attr(data-original);
+    position: absolute;
+    left: 0;
+    top: 100%;
+    z-index: 1000;
+    max-width: 300px;
+    padding: 8px 12px;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: white;
+    background: rgba(0, 0, 0, 0.85);
+    border-radius: 4px;
+    white-space: pre-wrap;
+    word-break: break-all;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  }
+}
+
+/* ==================== 行状态样式 ==================== */
+
+// 高亮行
+.el-table__row {
+  &.row-highlight {
+    background-color: oklch(0.7 0.23 260 / 0.05) !important;
+  }
+
+  // 今日行
+  &.row-today {
+    td {
+      background-color: oklch(0.78 0.14 75.5 / 0.08);
+      font-weight: 500;
+    }
+  }
+
+  // 周末行
+  &.row-weekend {
+    td {
+      background-color: var(--art-gray-100, var(--art-gray-100));
+    }
+  }
+
+  // 选中行
+  &.row-selected {
+    td {
+      background-color: oklch(0.7 0.23 260 / 0.1) !important;
+    }
+  }
+
+  // 悬停行
+  &:hover > td {
+    background-color: var(--art-hover-color, #edeff0) !important;
+  }
+}
+
+/* ==================== 响应式表格 ==================== */
+
+// 小屏幕横向滚动优化
+@media (max-width: ($breakpoint-md - 1px)) {
+  .art-table-responsive {
+    position: relative;
+
+    .el-table {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+
+      &::before {
+        display: none;
+      }
+
+      // 移动端滚动条样式优化
+      &::-webkit-scrollbar {
+        height: 4px;
+      }
+      &::-webkit-scrollbar-thumb {
+        background: var(--art-gray-300, var(--art-gray-400));
+        border-radius: 2px;
+      }
+      &::-webkit-scrollbar-track {
+        background: transparent;
+      }
+    }
+
+    // 滚动指示器 — 右侧渐变遮罩（40px 宽度，设计师建议值）
+    &::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: $scroll-indicator-width; // 40px
+      background: linear-gradient(to right, transparent, $scroll-indicator-color);
+      pointer-events: none;
+      z-index: 5;
+      opacity: 1;
+      transition: opacity $transition-fast;
+    }
+
+    // 滚动到底部时隐藏指示器
+    &.is-scrolled-end::after {
+      opacity: 0;
+    }
+
+    // 隐藏次要列
+    .hide-on-mobile {
+      display: none;
+    }
+
+    // 固定操作列
+    .action-column {
+      position: sticky;
+      right: 0;
+      z-index: 10;
+      background: inherit;
+
+      &::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 8px;
+        background: linear-gradient(to right, rgba(255, 255, 255, 0), rgba(0, 0, 0, 0.05));
+      }
+    }
+  }
+
+  // 暗色模式移动端
+  .dark .art-table-responsive {
+    &::after {
+      background: linear-gradient(to right, transparent, $scroll-indicator-color-dark);
+    }
+
+    .action-column::before {
+      background: linear-gradient(to right, rgba(0, 0, 0, 0), rgba(255, 255, 255, 0.05));
+    }
+
+    .el-table::-webkit-scrollbar-thumb {
+      background: var(--art-gray-600, #4d5875);
+    }
+  }
+}
+
+// 超小屏幕 - 卡片化展示
+@media (max-width: ($breakpoint-xs - 1px)) {
+  .art-table-cards {
+    .el-table__header-wrapper {
+      display: none;
+    }
+
+    .el-table__body-wrapper {
+      .el-table__body {
+        tbody {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+      }
+
+      .el-table__row {
+        display: flex;
+        flex-direction: column;
+        padding: 12px;
+        margin-bottom: 0;
+        border: 1px solid var(--default-border, var(--default-border));
+        border-radius: 8px;
+        background: var(--default-box-color, var(--art-color));
+
+        td {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 6px 0;
+          border: none;
+
+          &::before {
+            content: attr(data-label);
+            font-size: 0.75rem;
+            color: var(--art-gray-500, var(--art-gray-500));
+          }
+        }
+      }
+    }
+  }
+}
+
+/* ==================== 排序指示器 ==================== */
+
+// 自定义排序图标位置
+.el-table {
+  .caret-wrapper {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    width: 16px;
+    height: 20px;
+
+    .sort-caret {
+      position: absolute;
+      width: 0;
+      height: 0;
+      border: 4px solid transparent;
+
+      &.asc {
+        top: 0;
+        border-bottom-color: var(--art-gray-400, var(--art-gray-400));
+      }
+
+      &.desc {
+        bottom: 0;
+        border-top-color: var(--art-gray-400, var(--art-gray-400));
+      }
+    }
+
+    &.ascending .sort-caret.asc,
+    &.descending .sort-caret.desc {
+      border-bottom-color: var(--theme-color, oklch(0.7 0.23 260));
+      border-top-color: var(--theme-color, oklch(0.7 0.23 260));
+    }
+  }
+}
+
+/* ==================== 多选列样式 ==================== */
+
+// 复选框单元格
+.el-table {
+  .cell-checkbox {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+}
+
+/* ==================== 索引列样式 ==================== */
+
+// 索引列
+.el-table {
+  .cell-index {
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--art-gray-500, var(--art-gray-500));
+
+    &.is-first {
+      color: var(--theme-color, oklch(0.7 0.23 260));
+      font-weight: 600;
+    }
+  }
+}
+
+/* ==================== 斑马纹增强 ==================== */
+
+// 增强斑马纹
+.el-table--striped {
+  .el-table__body {
+    tr.el-table__row {
+      &:nth-child(even) {
+        td {
+          background-color: var(--art-gray-100, var(--art-gray-100));
+        }
+      }
+    }
+  }
+}
+
+.dark .el-table--striped {
+  .el-table__body {
+    tr.el-table__row {
+      &:nth-child(even) {
+        td {
+          background-color: var(--art-gray-100, #110f0f);
+        }
+      }
+    }
+  }
+}
+
+/* ==================== 表格边框增强 ==================== */
+
+// 网格边框
+.el-table--grid {
+  border: 1px solid var(--default-border, var(--default-border));
+
+  td {
+    border-right: 1px solid var(--default-border, var(--default-border));
+
+    &:last-child {
+      border-right: none;
+    }
+  }
+
+  th {
+    border-right: 1px solid var(--default-border, var(--default-border));
+    border-bottom: 1px solid var(--default-border, var(--default-border));
+
+    &:last-child {
+      border-right: none;
+    }
+  }
+}
+
+// 外边框
+.el-table--outer-border {
+  border: 1px solid var(--default-border, var(--default-border));
+  border-radius: 8px;
+  overflow: hidden;
+
+  &::before {
+    display: none;
+  }
+}

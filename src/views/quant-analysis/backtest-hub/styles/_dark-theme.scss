@@ -1,0 +1,373 @@
+/* ============================================================
+     暗黑主题适配 - 全局统一
+     ============================================================ */
+:global(html.dark) {
+  .glass-subcard {
+    border-color: color-mix(in srgb, var(--quant-accent) 20%, var(--art-card-border));
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--quant-accent) 8%, transparent),
+      color-mix(in srgb, var(--art-gray-900) 5%, transparent)
+    );
+  }
+
+  .bh-overview {
+    background: var(--default-box-color);
+    border-color: var(--art-card-border);
+  }
+
+  .bh-overview__title {
+    color: var(--art-gray-100);
+  }
+
+  .bh-overview__desc {
+    color: var(--art-gray-400);
+  }
+
+  .bh-overview__shortcuts {
+    color: var(--art-gray-500);
+
+    kbd {
+      background: var(--art-gray-800);
+      border-color: var(--art-card-border);
+    }
+  }
+
+  .bh-topbar {
+    background: var(--default-box-color);
+    border-color: var(--art-card-border);
+  }
+
+  .bh-topbar__title {
+    color: var(--art-gray-100);
+  }
+
+  .bh-history-btn {
+    background: var(--art-gray-800);
+    border-color: var(--art-card-border);
+    color: var(--art-gray-400);
+
+    &:hover {
+      background: color-mix(in srgb, var(--quant-accent) 20%, transparent);
+      border-color: color-mix(in srgb, var(--quant-accent) 40%, transparent);
+      color: var(--quant-accent);
+    }
+  }
+
+  .bh-asset-switcher,
+  .bh-datasource-pills {
+    background: var(--art-gray-800);
+    border-color: var(--art-card-border);
+  }
+
+  .bh-asset-btn,
+  .bh-ds-pill {
+    color: var(--art-gray-400);
+
+    &:hover {
+      color: var(--quant-accent);
+      background: color-mix(in srgb, var(--quant-accent) 15%, transparent);
+    }
+  }
+
+  .bh-asset-btn.is-active {
+    color: var(--quant-accent);
+    background: color-mix(in srgb, var(--quant-accent) 20%, transparent);
+    border-color: color-mix(in srgb, var(--quant-accent) 45%, transparent);
+  }
+
+  .bh-ds-pill.is-active {
+    color: var(--el-color-success);
+    background: color-mix(in srgb, var(--el-color-success) 18%, transparent);
+    border-color: color-mix(in srgb, var(--el-color-success) 35%, transparent);
+  }
+
+  .bh-asset-hint {
+    background: color-mix(in srgb, var(--quant-accent) 12%, transparent);
+    border-color: color-mix(in srgb, var(--quant-accent) 20%, transparent);
+    color: var(--art-gray-300);
+  }
+
+  .bh-hint-pill,
+  .bh-mini-tag {
+    background: var(--art-gray-800);
+  }
+
+  .bh-strategy-card {
+    background: var(--default-box-color);
+    border-color: var(--art-card-border);
+
+    &.is-active,
+    &:hover {
+      border-color: color-mix(in srgb, var(--quant-accent) 40%, var(--art-card-border));
+      background: color-mix(in srgb, var(--quant-accent) 12%, var(--default-box-color));
+    }
+  }
+
+  .bh-results--refined::before {
+    background:
+      radial-gradient(circle at 12% 24%, var(--qa-glow-blue), transparent 34%),
+      radial-gradient(circle at 86% 18%, var(--qa-glow-emerald), transparent 30%),
+      linear-gradient(180deg, color-mix(in srgb, var(--art-gray-900) 84%, transparent), transparent);
+  }
+
+  .bh-results__empty::before,
+  .bh-result-section::before,
+  .bh-task-overview::before {
+    background:
+      linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--art-gray-800) 40%, transparent),
+        transparent 38%
+      ),
+      radial-gradient(
+        circle at top right,
+        color-mix(in srgb, var(--quant-accent) 12%, transparent),
+        transparent 22%
+      );
+  }
+
+  .bh-decision-card {
+    background: var(--default-box-color);
+    border-color: var(--art-card-border);
+
+    &--score {
+      background: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--quant-accent) 20%, var(--default-box-color)),
+        var(--default-box-color)
+      );
+      border-color: color-mix(in srgb, var(--quant-accent) 35%, var(--art-card-border));
+    }
+  }
+
+  .bh-decision-card__label {
+    color: var(--art-gray-400);
+  }
+
+  .bh-extension-card {
+    background: var(--default-box-color);
+    border-color: var(--art-card-border);
+  }
+
+  .bh-kpi-card {
+    background: var(--default-box-color);
+    border-color: var(--art-card-border);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--art-gray-700) 20%, transparent),
+      0 10px 24px color-mix(in srgb, var(--art-gray-900) 15%, transparent);
+
+    &:hover {
+      border-color: color-mix(in srgb, var(--quant-accent) 45%, var(--art-card-border));
+      box-shadow:
+        inset 0 1px 0 color-mix(in srgb, var(--art-gray-700) 25%, transparent),
+        0 14px 28px color-mix(in srgb, var(--art-gray-900) 20%, transparent);
+    }
+
+    &::before {
+      background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--quant-accent) 60%, transparent),
+        transparent
+      );
+    }
+  }
+
+  .bh-kpi-card--primary {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--quant-accent) 25%, var(--default-box-color)),
+      var(--default-box-color)
+    );
+
+    .bh-kpi-card__label,
+    .bh-kpi-card__value,
+    .bh-kpi-card__hint {
+      color: var(--art-gray-100);
+    }
+  }
+
+  .bh-kpi-card__label {
+    color: var(--art-gray-400);
+  }
+
+  .bh-kpi-card__value.small {
+    color: var(--art-gray-300);
+  }
+
+  .bh-result-meta-tag {
+    background: color-mix(in srgb, var(--art-gray-100) 8%, transparent);
+    border-color: var(--art-card-border);
+  }
+
+  .bh-tab-stack::before {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--art-gray-700) 10%, transparent),
+      transparent
+    );
+  }
+
+  .bh-tab-stack--overview .bh-result-section,
+  .bh-tab-stack--overview .bh-task-overview,
+  .bh-tab-stack--overview .glass-subcard {
+    background:
+      linear-gradient(
+        180deg,
+        var(--default-box-color),
+        color-mix(in srgb, var(--el-color-info) 5%, var(--default-box-color))
+      ),
+      radial-gradient(
+        circle at top right,
+        color-mix(in srgb, var(--el-color-info) 12%, transparent),
+        transparent 26%
+      );
+  }
+
+  .bh-tab-stack--evaluation .bh-result-section,
+  .bh-tab-stack--evaluation .glass-subcard {
+    background:
+      linear-gradient(
+        180deg,
+        var(--default-box-color),
+        color-mix(in srgb, var(--el-color-success) 5%, var(--default-box-color))
+      ),
+      radial-gradient(
+        circle at top right,
+        color-mix(in srgb, var(--el-color-success) 12%, transparent),
+        transparent 26%
+      );
+  }
+
+  .bh-tab-stack--risk .bh-result-section,
+  .bh-tab-stack--risk .glass-subcard {
+    background:
+      linear-gradient(
+        180deg,
+        var(--default-box-color),
+        color-mix(in srgb, var(--el-color-warning) 5%, var(--default-box-color))
+      ),
+      radial-gradient(
+        circle at top right,
+        color-mix(in srgb, var(--el-color-warning) 12%, transparent),
+        transparent 26%
+      );
+  }
+
+  .bh-tab-stack--trade .bh-result-section,
+  .bh-tab-stack--trade .glass-subcard {
+    background:
+      linear-gradient(
+        180deg,
+        var(--default-box-color),
+        color-mix(in srgb, var(--el-color-primary) 5%, var(--default-box-color))
+      ),
+      radial-gradient(
+        circle at top right,
+        color-mix(in srgb, var(--el-color-primary) 12%, transparent),
+        transparent 26%
+      );
+  }
+
+  .bh-tab-stack--optimization .bh-result-section,
+  .bh-tab-stack--optimization .glass-subcard {
+    background:
+      linear-gradient(
+        180deg,
+        var(--default-box-color),
+        color-mix(in srgb, var(--el-color-danger) 5%, var(--default-box-color))
+      ),
+      radial-gradient(
+        circle at top right,
+        color-mix(in srgb, var(--el-color-danger) 12%, transparent),
+        transparent 26%
+      );
+  }
+
+  .bh-explain-card {
+    background: var(--default-box-color);
+    border-color: var(--art-card-border);
+
+    &--hero {
+      background: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--quant-accent) 18%, var(--default-box-color)),
+        color-mix(in srgb, var(--el-color-success) 12%, var(--default-box-color))
+      );
+    }
+  }
+
+  .bh-explain-badge {
+    background: color-mix(in srgb, var(--art-gray-100) 10%, transparent);
+  }
+
+  .bh-best-param-pill,
+  .bh-driver-tag {
+    background: var(--default-box-color);
+    border-color: var(--art-card-border);
+  }
+
+  .bh-driver-tag.is-positive {
+    border-color: color-mix(in srgb, var(--el-color-success) 35%, var(--art-card-border));
+    background: color-mix(in srgb, var(--el-color-success) 15%, var(--default-box-color));
+  }
+
+  .bh-driver-tag.is-neutral {
+    border-color: color-mix(in srgb, var(--quant-accent) 30%, var(--art-card-border));
+    background: color-mix(in srgb, var(--quant-accent) 15%, var(--default-box-color));
+  }
+
+  .bh-driver-tag.is-risk {
+    border-color: color-mix(in srgb, var(--el-color-warning) 35%, var(--art-card-border));
+    background: color-mix(in srgb, var(--el-color-warning) 18%, var(--default-box-color));
+  }
+
+  .bh-driver-tag.is-accent {
+    border-color: color-mix(in srgb, var(--el-color-primary) 35%, var(--art-card-border));
+    background: color-mix(in srgb, var(--el-color-primary) 15%, var(--default-box-color));
+  }
+
+  .bh-explain-copy {
+    background: color-mix(in srgb, var(--art-gray-100) 8%, transparent);
+  }
+
+  .bh-sensitivity-row {
+    background: var(--default-box-color);
+    border-color: var(--art-card-border);
+  }
+
+  .bh-sensitivity-score {
+    background: color-mix(in srgb, var(--art-gray-100) 12%, transparent);
+    color: var(--art-gray-100);
+  }
+
+  .bh-bar-track {
+    background: color-mix(in srgb, var(--art-gray-600) 25%, transparent);
+  }
+
+  /* Tear Sheet Dialog */
+  .bh-tearsheet-wrap {
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 4px;
+  }
+
+  .bh-tearsheet-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 80px 20px;
+    gap: 12px;
+    color: var(--text-muted);
+    i {
+      font-size: 48px;
+    }
+    p {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+  }
+}

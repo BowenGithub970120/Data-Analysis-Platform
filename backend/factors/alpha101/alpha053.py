@@ -1,0 +1,34 @@
+# name: alpha053
+# label: ALPHA053
+# category: 动量类
+# description: 基于价格动量的因子
+# formula: (-1 * delta((((close - low) - (high - close)) / (close - low)), 9))
+# code_type: Python
+# implemented: true
+
+"""ALPHA053: 基于价格动量的因子"""
+
+import pandas as pd
+
+from backend.modules.factor_engine.generate import FactorBase
+from backend.modules.factor_engine.generate.formula_engine import FormulaEngine
+
+
+class Alpha053Factor(FactorBase):
+    name = "alpha053"
+    description = "基于价格动量的因子"
+    category = "动量类"
+
+    _engine = None
+
+    @classmethod
+    def _get_engine(cls):
+        if cls._engine is None:
+            cls._engine = FormulaEngine()
+        return cls._engine
+
+    def compute(self, df: pd.DataFrame) -> pd.Series:
+        engine = self._get_engine()
+        return engine.eval(
+            df, "(-1 * delta((((close - low) - (high - close)) / (close - low)), 9))", factor_name="alpha053"
+        )

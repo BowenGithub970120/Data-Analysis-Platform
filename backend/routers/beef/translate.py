@@ -1,0 +1,97 @@
+"""
+翻译配置路由
+从 system_router 迁出，独立为 /api/v1/translate
+"""
+
+import logging
+
+from fastapi import APIRouter, Depends, Request
+
+from backend.core.auth import get_current_user
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/api/v1/translate", tags=["beef-translate"], dependencies=[Depends(get_current_user)])
+
+
+@router.get("/status")
+def translate_status():
+    """获取翻译引擎状态"""
+    from beef_crawler import translator
+
+    return {"code": 0, "data": translator.get_engine_status()}
+
+
+@router.get("/config")
+def get_translate_config():
+    """获取翻译配置（含密钥）"""
+    from backend.crawlers.config import load_config
+
+    cfg = load_config()
+    trans = cfg.get("translation", {})
+    return {
+        "code": 0,
+        "data": {
+            "engine": trans.get("engine", "baidu"),
+            "baidu_app_id": trans.get("baidu_app_id", ""),
+            "baidu_secret": trans.get("baidu_secret", ""),
+            "tencent_secret_id": trans.get("tencent_secret_id", ""),
+            "tencent_secret_key": trans.get("tencent_secret_key", ""),
+        },
+    }
+
+
+@router.post("/config")
+async def save_translate_config(request: Request):
+    """保存翻译配置（写入 config.json，并热加载到翻译模块）"""
+    import importlib
+
+    from backend.crawlers.config import load_config, save_config
+
+    try:
+        body = await request.json() or {}
+    except Exception as _exc:
+        logger.exception("Suppressed error in translate")
+        body = {}
+    cfg = load_config()
+    trans = cfg.setdefault("translation", {})
+    trans["engine"] = str(body.get("engine", "baidu")).lower()
+    trans["baidu_app_id"] = str(body.get("baidu_app_id", "")).strip()
+    trans["baidu_secret"] = str(body.get("baidu_secret", "")).strip()
+    trans["tencent_secret_id"] = str(body.get("tencent_secret_id", "")).strip()
+    trans["tencent_secret_key"] = str(body.get("tencent_secret_key", "")).strip()
+
+    if trans["engine"] not in ("baidu", "tencent"):
+        return {"code": -1, "msg": "engine 必须是 baidu 或 tencent"}
+    if trans["engine"] == "baidu" and (not trans["baidu_app_id"] or not trans["baidu_secret"]):
+        return {"code": -1, "msg": "选择百度翻译时必须填写 APP ID 和 Secret"}
+    if trans["engine"] == "tencent" and (not trans["tencent_secret_id"] or not trans["tencent_secret_key"]):
+        return {"code": -1, "msg": "选择腾讯翻译时必须填写 Secret ID 和 Secret Key"}
+
+    save_config(cfg)
+
+    try:
+        import beef_crawler.config as _bc_cfg
+
+        importlib.reload(_bc_cfg)
+    except Exception as _exc:
+        logger.exception("Suppressed error in translate")
+        pass
+
+    return {"code": 0, "data": {"msg": "翻译配置已保存", "engine": trans["engine"]}}
+
+
+@router.post("/test")
+async def translate_test(request: Request):
+    """测试翻译功能"""
+    from beef_crawler import translator
+
+    try:
+        body = await request.json() or {}
+    except Exception as _exc:
+        logger.exception("Suppressed error in translate")
+        body = {}
+    text = body.get("text", "Beef cattle production in Kazakhstan")
+    result = translator.translate_to_zh(text)
+    status = translator.get_engine_status()
+    return {"code": 0, "data": {"original": text, "translated": result, "engine": status}}

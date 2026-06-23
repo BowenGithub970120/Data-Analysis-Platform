@@ -1,0 +1,294 @@
+name: PR Review Checks
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+
+# 权限：读取 PR 信息，写入评论和标签
+permissions:
+  pull-requests: write
+  issues: write
+  contents: read
+
+jobs:
+  # ━━━ PR 描述检查 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  pr-description-check:
+    runs-on: ubuntu-latest
+    name: PR Description Check
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check PR description
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const body = context.payload.pull_request.body || '';
+            const title = context.payload.pull_request.title || '';
+
+            const errors = [];
+
+            // 1. 检查 PR 标题格式（如：feat: xxx / fix: xxx）
+            const titlePattern = /^(feat|fix|refactor|perf|test|docs|chore|style|ci|build|revert)(\([\w-]+\))?!?: .+/;
+            if (!titlePattern.test(title)) {
+              errors.push('PR 标题格式不符合规范，请使用 `type(scope): description` 格式，例如 `feat: 添加用户登录功能`');
+            }
+
+            // 2. 检查是否有变更说明
+            if (!body.includes('## 变更说明') && !body.includes('## 变更类型')) {
+              errors.push('PR 描述缺少 `## 变更说明` 或 `## 变更类型` 章节');
+            }
+
+            // 3. 检查是否有测试情况
+            if (!body.includes('## 测试情况') && !body.includes('## 测试')) {
+              errors.push('PR 描述缺少 `## 测试情况` 章节');
+            }
+
+            // 4. 检查是否 linked issue
+            const hasIssueLink = body.includes('Fixes #') || body.includes('Closes #') || body.includes('Relates to #');
+            if (!hasIssueLink) {
+              console.log('WARNING: PR 未关联 Issue（可选，但建议关联）');
+            }
+
+            // 输出结果
+            if (errors.length > 0) {
+              const errorMsg = '## 🚫 PR 描述检查未通过\n\n' + errors.map(e => `- [ ] ${e}`).join('\n') + '\n\n请更新 PR 描述后重新提交。';
+              github.rest.issues.createComment({
+                issue_number: context.issue.number,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body: errorMsg
+              });
+              core.setFailed('PR 描述不符合规范');
+            } else {
+              console.log('✅ PR 描述检查通过');
+            }
+
+  # ━━━ 自动分配审查者 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  auto-assign-reviewer:
+    runs-on: ubuntu-latest
+    name: Auto Assign Reviewer
+    if: github.event.action == 'opened'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Auto assign reviewers
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const prAuthor = context.payload.pull_request.user.login;
+            const prNumber = context.issue.number;
+
+            // 默认审查者列表（可配置）
+            const defaultReviewers = ['Scarcity'];  // 替换为实际用户名
+
+            // 排除 PR 作者自己
+            const reviewers = defaultReviewers.filter(r => r !== prAuthor);
+
+            if (reviewers.length > 0) {
+              await github.rest.pulls.requestReviewers({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pull_number: prNumber,
+                reviewers: reviewers
+              });
+              console.log(`✅ 已自动分配审查者: ${reviewers.join(', ')}`);
+            }
+
+  # ━━━ 标签管理 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  label-manager:
+    runs-on: ubuntu-latest
+    name: Label Manager
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply labels based on files changed
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const prNumber = context.issue.number;
+            const labels = [];
+
+            // 获取 PR 变更文件列表
+            const { data: files } = await github.rest.pulls.listFiles({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: prNumber
+            });
+
+            const filenames = files.map(f => f.filename);
+
+            // 根据文件路径自动打标签
+            if (filenames.some(f => f.startsWith('backend/'))) {
+              labels.push('backend');
+            }
+            if (filenames.some(f => f.startsWith('src/'))) {
+              labels.push('frontend');
+            }
+            if (filenames.some(f => f.includes('test'))) {
+              labels.push('test');
+            }
+            if (filenames.some(f => f.includes('docs/'))) {
+              labels.push('documentation');
+            }
+            if (filenames.some(f => f.includes('workflows/'))) {
+              labels.push('ci/cd');
+            }
+            if (filenames.some(f => f.includes('security') || f.includes('auth'))) {
+              labels.push('security');
+            }
+
+            // 应用标签
+            if (labels.length > 0) {
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: prNumber,
+                labels: labels
+              });
+              console.log(`✅ 已自动打标签: ${labels.join(', ')}`);
+            }
+
+  # ━━━ 覆盖率检查 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  coverage-check:
+    runs-on: ubuntu-latest
+    name: Coverage Check
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # 获取完整历史用于对比
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install dependencies
+        run: |
+          pip install -r backend/requirements.txt
+          pip install pytest pytest-asyncio httpx coverage
+
+      - name: Run tests with coverage (current)
+        run: |
+          cd backend
+          coverage run --source=backend/core,backend/services,backend/routers,backend/repositories,backend/models,backend/db -m pytest ../tests/ -v
+          coverage json
+          echo "CURRENT_COVERAGE=$(python -c "import json; d=json.load(open('coverage.json')); print(d['totals']['percent_covered'])")" >> $GITHUB_ENV
+
+      - name: Get base branch coverage
+        run: |
+          git checkout origin/${{ github.base_ref }} -- backend/ 2>/dev/null || echo "Base branch not available"
+          cd backend
+          coverage run --source=backend/core,backend/services,backend/routers,backend/repositories,backend/models,backend/db -m pytest ../tests/ -v || true
+          coverage json
+          echo "BASE_COVERAGE=$(python -c "import json; d=json.load(open('coverage.json')); print(d['totals']['percent_covered'])")" >> $GITHUB_ENV || echo "BASE_COVERAGE=0" >> $GITHUB_ENV
+          git checkout -  # 切回当前分支
+
+      - name: Comment coverage result
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const currentCoverage = parseFloat(process.env.CURRENT_COVERAGE) || 0;
+            const baseCoverage = parseFloat(process.env.BASE_COVERAGE) || 0;
+            const diff = currentCoverage - baseCoverage;
+
+            let emoji = '📉';
+            let status = '下降';
+            if (diff > 0) {
+              emoji = '📈';
+              status = '提升';
+            } else if (diff === 0) {
+              emoji = '📊';
+              status = '不变';
+            }
+
+            const comment = `## ${emoji} 代码覆盖率报告
+
+            | 指标 | 数值 |
+            |------|------|
+            | **当前覆盖率** | ${currentCoverage.toFixed(2)}% |
+            | **基准覆盖率** | ${baseCoverage.toFixed(2)}% |
+            | **变化** | ${status} ${Math.abs(diff).toFixed(2)}% |
+
+            ${diff < -5 ? '⚠️ **警告**：覆盖率下降超过 5%，请补充测试后再提交。' : diff < 0 ? '⚠️ 覆盖率略有下降，建议补充测试。' : '✅ 覆盖率正常。'}`;
+
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: comment
+            });
+
+            // 如果覆盖率下降超过 5%，标记失败
+            if (diff < -5) {
+              core.setFailed('覆盖率下降超过 5%');
+            }
+
+  # ━━━ 大型 PR 检查 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  large-pr-check:
+    runs-on: ubuntu-latest
+    name: Large PR Check
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check PR size
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const prNumber = context.issue.number;
+
+            // 获取 PR 变更统计
+            const { data: pr } = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: prNumber
+            });
+
+            const totalChanges = pr.additions + pr.deletions;
+            const filesChanged = pr.changed_files;
+
+            let label = '';
+            let comment = '';
+
+            if (totalChanges > 1000 || filesChanged > 20) {
+              label = 'size/XL';
+              comment = `## ⚠️ 大型 PR 警告
+
+            本 PR 变更量较大：
+            - 新增行数：${pr.additions}
+            - 删除行数：${pr.deletions}
+            - 变更文件数：${filesChanged}
+
+            **建议**：
+            - 考虑拆分为多个小 PR
+            - 确保每一步都有完整的测试和描述
+            - 审查时间可能需要 48 小时以上
+
+            请确认已更新 \`docs/CODE_REVIEW_STANDARDS.md\` 中的大型 PR 审查流程。` ;
+            } else if (totalChanges > 500) {
+              label = 'size/L';
+            } else if (totalChanges > 100) {
+              label = 'size/M';
+            } else {
+              label = 'size/S';
+            }
+
+            // 应用大小标签
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: prNumber,
+              labels: [label]
+            });
+
+            // 如果是 XL 尺寸，发表评论
+            if (comment) {
+              github.rest.issues.createComment({
+                issue_number: prNumber,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body: comment
+              });
+            }
+
+            console.log(`✅ PR 大小: ${label} (${totalChanges} 行变更)`);

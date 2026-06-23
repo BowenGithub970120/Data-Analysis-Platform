@@ -1,0 +1,299 @@
+@use '@styles/core/_responsive-mixins.scss' as *;
+/**
+ * Quant Analysis Common — Responsive Styles
+ * 量化分析通用响应式：strategy / experiment / factor / market-regime
+ *
+ * @version 1.0.0
+ */
+
+@use '@styles/core/variables' as *;
+@use '@styles/core/responsive-mixins' as *;
+
+// ============================================================
+// 页面容器 — 移动端间距
+// ============================================================
+
+@media (max-width: 767.98px) {
+  .strategy-research,
+  .experiment-page,
+  .factor-research,
+  .market-regime-page {
+    gap: 8px;
+  }
+}
+
+// ============================================================
+// 概览卡片 — 移动端堆叠
+// ============================================================
+
+@media (max-width: 767.98px) {
+  // 策略概览卡片内部堆叠
+  .strategy-overview-card,
+  .experiment-card {
+    .card-header {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .card-stats-row {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .card-actions {
+      flex-wrap: wrap;
+      gap: 6px;
+
+      .el-button {
+        font-size: 12px;
+        padding: 6px 10px;
+      }
+    }
+  }
+}
+
+@media (max-width: 639.98px) {
+  .strategy-overview-card,
+  .experiment-card {
+    .card-stats-row {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+}
+
+// ============================================================
+// 编辑器面板 — 移动端按钮组换行
+// ============================================================
+
+@media (max-width: 767.98px) {
+  .sr-panel__head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+
+    &--editor {
+      padding: 10px 12px;
+    }
+
+    .sr-panel__title {
+      font-size: 16px;
+    }
+  }
+
+  .sr-panel__actions {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+
+    .sr-action-btn {
+      font-size: 12px;
+      padding: 6px 10px;
+    }
+  }
+
+  // 3列表单网格 → 单列
+  .sr-form-grid {
+    grid-template-columns: 1fr !important;
+
+    .sr-field--span-2 {
+      grid-column: span 1;
+    }
+  }
+}
+
+// ============================================================
+// 编辑器 — 移动端高度缩小
+// ============================================================
+
+@media (max-width: 767.98px) {
+  .sr-editor-panel {
+    min-height: 320px;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .sr-editor-panel {
+    min-height: 260px;
+  }
+}
+
+// ============================================================
+// 面板网格 — 移动端单栏
+// ============================================================
+
+@media (max-width: 767.98px) {
+  .sr-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .sr-detail-panel {
+    width: 100%;
+  }
+}
+
+// ============================================================
+// 结果表格按钮 — 移动端
+// ============================================================
+
+@media (max-width: 767.98px) {
+  .sr-results-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+
+    &__actions {
+      flex-wrap: wrap;
+      gap: 6px;
+
+      .el-button {
+        flex: 1;
+        min-width: 0;
+      }
+    }
+  }
+}
+
+// ============================================================
+// 策略库抽屉 — 移动端全宽
+// ============================================================
+
+@media (max-width: 767.98px) {
+  .strategy-library-drawer .el-drawer,
+  .backtest-params-drawer .el-drawer {
+    width: 100% !important;
+  }
+}
+
+// ============================================================
+// 回测参数面板 — 移动端
+// ============================================================
+
+@media (max-width: 767.98px) {
+  .bt-params-panel {
+    .bt-param-row {
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .el-input,
+    .el-input-number,
+    .el-select {
+      width: 100% !important;
+    }
+  }
+}
+
+// ============================================================
+// 实验页面 — 运行结果
+// ============================================================
+
+@media (max-width: 767.98px) {
+  .experiment-run-form {
+    .el-form-item {
+      margin-bottom: 8px;
+    }
+  }
+
+  .experiment-results {
+    .results-toolbar {
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+  }
+}
+
+// ============================================================
+// 因子页面 — 表格横向滚动
+// ============================================================
+
+@media (max-width: 767.98px) {
+  .factor-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+
+    .el-table {
+      min-width: 700px;
+    }
+  }
+}
+
+// ============================================================
+// Market Regime — 图表网格
+// ============================================================
+
+@media (max-width: 767.98px) {
+  .regime-chart-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+
+    .regime-chart {
+      min-height: 280px;
+    }
+  }
+
+  .regime-metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .regime-metrics-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+// ============================================================
+// 版本历史时间线 — 移动端
+// ============================================================
+
+@media (max-width: 767.98px) {
+  .version-timeline-panel {
+    padding: 10px;
+
+    .version-item {
+      padding-left: 20px;
+    }
+  }
+}
+
+// ============================================================
+// 对话框 — 移动端
+// ============================================================
+
+@media (max-width: 767.98px) {
+  .sr-dialog,
+  .bt-dialog,
+  .experiment-dialog {
+    .el-dialog {
+      width: calc(100vw - 32px) !important;
+      max-width: 100vw !important;
+    }
+  }
+}
+
+// ============================================================
+// 触摸目标 — 按钮间距
+// ============================================================
+
+@media (max-width: 767.98px) {
+  .sr-panel__actions .sr-action-btn + .sr-action-btn {
+    margin-left: 0;
+  }
+
+  .sr-action-btn {
+    @include touch-target-safe(44px);
+  }
+}
+
+// ============================================================
+// 全局蒙纳哥编辑器 — 移动端
+// ============================================================
+
+@media (max-width: 639.98px) {
+  .monaco-editor-container {
+    min-height: 240px;
+  }
+}

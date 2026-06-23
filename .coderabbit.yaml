@@ -1,0 +1,110 @@
+# ============================================================
+# CodeRabbit AI Code Review Configuration
+# Project: 农产品量化分析平台 (art-supabase-pro)
+# Docs: https://docs.coderabbit.ai
+# ============================================================
+#
+# Setup:
+# 1. Install GitHub App: https://github.com/apps/coderabbitai
+# 2. Authorize this repository
+# 3. CodeRabbit will auto-review PRs on creation
+# ============================================================
+
+reviews:
+  request_changes_workflow: false
+  high_level_summary: true
+  high_level_summary_include_generated_by: false
+  poem: false
+  review_status: true
+  collapse_walkthrough: true
+
+  path_filters:
+    # 依赖锁文件和日志
+    - "!**/*.lock"
+    - "!**/*.log"
+    - "!pnpm-lock.yaml"
+    # 构建产物
+    - "!**/__pycache__/**"
+    - "!**/node_modules/**"
+    - "!**/.pnpm/**"
+    - "!**/dist/**"
+    - "!**/build/**"
+    - "!**/coverage/**"
+    # 压缩后的前端资源
+    - "!**/*.min.js"
+    - "!**/*.min.css"
+    # 静态资源
+    - "!**/*.svg"
+    - "!**/*.png"
+    - "!**/*.jpg"
+    - "!**/*.ico"
+    - "!**/*.ttf"
+    - "!**/*.woff*"
+    # Alembic 自动生成的迁移脚本
+    - "!alembic/versions/**"
+    # 环境文件
+    - "!.env*"
+    - "!**/.env.*"
+
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - main
+      - master
+      - develop
+      - "release/**"
+    ignore_title_keywords: []
+
+  path_instructions:
+    # 后端 Python FastAPI
+    - path: "backend/**/*.py"
+      instructions: |
+        FastAPI backend review checklist:
+        1. Layered architecture: Router -> Service -> Repository
+        2. Pydantic model validation completeness
+        3. Supabase Auth JWT authentication correctness
+        4. Database ops via Repository layer (no raw DB in Router)
+        5. Proper logging and error handling
+        6. Type hints completeness
+
+    # 前端 Vue/TypeScript
+    - path: "src/**/*.{vue,ts,tsx}"
+      instructions: |
+        Vue.js + TypeScript frontend review checklist:
+        1. Component composition (avoid single-file bloat)
+        2. Complete TypeScript type definitions
+        3. Pinia Store usage correctness
+        4. API calls via auth-fetch for authentication
+        5. Potential XSS or security risks
+        6. Performance: virtual scroll for large lists, limit chart render count
+
+    # 路由配置
+    - path: "src/router/**/*.ts"
+      instructions: |
+        Router config review:
+        1. Roles configuration correctness (R_SUPER, R_ADMIN, etc.)
+        2. Route names match store/permission references
+        3. Complete meta info (title, icon, keepAlive, pageWrapperClass)
+
+    # Docker 相关
+    - path: "**/Dockerfile*"
+      instructions: |
+        Dockerfile review:
+        1. Layer optimization best practices
+        2. No devDependencies in production images
+        3. No sensitive data in image layers
+
+    # 安全相关
+    - path: "backend/core/auth/**"
+      instructions: |
+        Security code review:
+        1. Authentication bypass risks
+        2. JWT validation completeness
+        3. Sensitive data handling
+
+knowledge_base:
+  learnings:
+    scope: "auto"
+  pull_requests:
+    scope: "auto"

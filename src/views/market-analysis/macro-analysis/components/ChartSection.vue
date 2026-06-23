@@ -1,0 +1,42 @@
+<template>
+  <div class="chart-section">
+    <div v-if="title" class="chart-section__header">
+      <h3 class="chart-section__title">{{ title }}</h3>
+    </div>
+    <div class="chart-section__body">
+      <slot />
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+  defineOptions({ name: 'ChartSection' })
+  defineProps<{ title?: string }>()
+</script>
+
+<style scoped lang="scss">
+  .chart-section {
+    background: var(--el-bg-color, #fff);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 16px;
+    border: 1px solid var(--el-border-color-lighter, var(--art-gray-300));
+
+    &__header {
+      margin-bottom: 8px;
+    }
+
+    &__title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--el-text-color-primary, var(--art-gray-900));
+      margin: 0;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--el-border-color-lighter, var(--art-gray-300));
+    }
+
+    &__body {
+      position: relative;
+    }
+  }
+</style>

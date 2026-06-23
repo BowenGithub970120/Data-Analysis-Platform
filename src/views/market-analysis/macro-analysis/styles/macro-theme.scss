@@ -1,0 +1,67 @@
+@use '../../../quant-analysis/factor/factor-common' as fa;
+
+$macro-card-padding: 16px;
+$macro-card-gap: 16px;
+
+// ── macro-analysis 页面容器 ──
+.macro-analysis-page {
+  padding: 0;
+  background: var(--bg-secondary, #f5f7fa);
+  min-height: 100vh;
+
+  .macro-page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: $macro-card-gap;
+
+    h2 {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--el-text-color-primary, #303133);
+    }
+
+    .macro-header-actions {
+      display: flex;
+      gap: 8px;
+    }
+  }
+
+  .macro-empty-state {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 400px;
+  }
+
+  .macro-data-area {
+    width: 100%;
+  }
+}
+
+// ── 共享卡片（统一 macro-analysis 内所有 section/tab 卡片） ──
+.macro-section {
+  background: var(--el-bg-color, #fff);
+  border-radius: 14px;
+  padding: $macro-card-padding;
+  margin-bottom: $macro-card-gap;
+  border: 1px solid var(--el-border-color-lighter, #ebeef5);
+}
+
+// ── 工具栏条（非卡片样式，更轻量） ──
+.macro-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px $macro-card-padding;
+  background: var(--el-bg-color, #fff);
+  border-radius: 10px;
+  margin-bottom: $macro-card-gap;
+  border: 1px solid var(--el-border-color-lighter, #ebeef5);
+
+  &__title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--el-text-color-primary, #303133);
+  }
+}

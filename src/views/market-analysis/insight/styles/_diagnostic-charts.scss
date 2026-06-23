@@ -1,0 +1,94 @@
+// ── 诊断图表卡片网格与卡片样式 ──────────────────────────────────────────
+
+.diagnostic-chart-section {
+  margin-bottom: 16px;
+}
+
+.diagnostic-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.diagnostic-chart-card {
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 12px 16px 8px;
+    flex-shrink: 0;
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--el-text-color-primary);
+    }
+
+    .card-subtitle {
+      font-size: 11px;
+      color: var(--el-text-color-secondary);
+      margin: 2px 0 0;
+      line-height: 1.4;
+    }
+
+    .card-badge {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--insight-accent, var(--el-color-primary)) 12%, transparent);
+      color: var(--insight-accent, var(--el-color-primary));
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+  }
+
+  .echarts-container {
+    flex: 1;
+    width: 100%;
+    min-height: calc(320px - 60px);
+  }
+
+  .empty-placeholder {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 200px;
+    padding: 16px;
+  }
+
+  // Bootstrap 独占整行
+  &.diagnostic-chart-card--full-width {
+    grid-column: 1 / -1;
+
+    .echarts-container {
+      min-height: 360px;
+    }
+  }
+}
+
+// ── 非时间序列族空白提示 ──────────────────────────────────────────────
+.diagnostic-not-applicable {
+  margin-bottom: 16px;
+}
+
+// ── 联动下钻提示条 ────────────────────────────────────────────────────
+.diagnostic-drilldown-hint {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 12px;
+}

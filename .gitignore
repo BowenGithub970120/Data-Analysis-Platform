@@ -1,0 +1,149 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# RAG index (auto-generated, large)
+database/rag_index.json
+
+# Temporary debug scripts
+tmp_*
+check_*.py
+analyze_*.py
+test_parse.*
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+
+# OCR dependencies
+scripts/ocr_libs/
+# Output files
+scripts/output/
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info/
+build/
+docs/
+
+# SQLite database files
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Local data and generated model artifacts
+backend/database/data/**
+database/data/market_insight_uploads/**
+*.pkl
+*.joblib
+*.model
+*.onnx
+
+# Local spreadsheet/report uploads
+*.xlsx.tmp
+*.xls.tmp
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+.env.staging
+.env.production.local
+
+# Certificates and key files
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.cer
+*.der
+
+# Crawler runtime config
+backend/crawlers/config.json
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+logs/
+app.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Operating system files
+.DS_Store
+Thumbs.db
+nul
+
+# Build output
+dist/
+.cache/
+
+# Tests and coverage
+coverage/
+htmlcov/
+.coverage
+coverage.json
+backend/coverage.json
+.nyc_output/
+.pytest_cache/
+.ruff_cache/
+
+# Temporary files
+*.tmp
+*.temp
+.temp/
+
+# ESLint reports
+eslint-report.json
+eslint-current.json
+
+# Root-level development scratch files
+check_db.py
+test-api.html
+/check_*.py
+/fix*.py
+/validate_*.py
+/cleanup_*.py
+/make_*.py
+/final_*.py
+/bifu_*.py
+
+# Archived / deprecated code
+backend/_archived/
+
+# Stray image files in backend root
+backend/*.png
+/*.png
+
+# Nested project directories (accidental copies)
+backend/backend/
+
+# Empty/deprecated configs
+config/realtime_config.json
+
+# Intermediate development reports
+CRITICAL_PERFORMANCE_FIX.md
+DIAGNOSTIC_AND_MULTI_SOLUTION_FEATURE.md
+FILTER_OPTIONS_FIX.md
+FINAL_VERIFICATION_REPORT.md
+OPTIMIZATION_V4_COMPLETE.md
+PERFECT_SOLUTION_DISTINCT_API.md
+README_OPTIMIZATION.md
+
+# 敏感配置文件（API Key / 密钥等）
+.env
+.env.local
+.env.*.local

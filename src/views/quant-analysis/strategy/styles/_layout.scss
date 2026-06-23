@@ -1,0 +1,151 @@
+@use '@styles/core/variables.scss' as *;
+// _layout.scss - 响应式布局样式
+
+// ─── 响应式断点 ────────────────────────────────────────────────
+@media (max-width: ($breakpoint-md - 1px)) {
+  .sr-library-entry {
+    &__meta {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    &__pill {
+      font-size: 12px;
+      padding: 4px 10px;
+    }
+
+    &__score {
+      font-size: 12px;
+    }
+  }
+
+  .sr-workspace-toolbar {
+    &__main {
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    &__badges {
+      flex-wrap: wrap;
+    }
+  }
+
+  .sr-panel__head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .sr-panel__actions {
+    flex-wrap: wrap;
+    gap: 8px;
+
+    .sr-version-trigger {
+      order: -1;
+      width: 100%;
+      justify-content: center;
+    }
+  }
+
+  .sr-form-row--2col {
+    grid-template-columns: 1fr;
+  }
+
+  // 3列表单网格 → 单列
+  .sr-form-grid {
+    grid-template-columns: 1fr !important;
+
+    .sr-field--span-2 {
+      grid-column: span 1;
+    }
+  }
+
+  .sr-form-group-card {
+    padding: 12px;
+  }
+
+  .sr-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: ($breakpoint-sm - 1px)) {
+  .sr-library-entry {
+    padding: 16px;
+
+    &__eyebrow {
+      font-size: 11px;
+    }
+
+    &__title {
+      font-size: 20px;
+    }
+
+    &__hint {
+      font-size: 13px;
+    }
+
+    &__meta {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .sr-action-btn {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+
+  .sr-workspace-toolbar {
+    padding: 12px;
+
+    &__title h2 {
+      font-size: 16px;
+    }
+
+    &__title p {
+      font-size: 12px;
+    }
+  }
+
+  .sr-insight-strip--embedded {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .sr-panel__actions {
+    .sr-action-btn span {
+      display: none;
+    }
+
+    .sr-action-btn i {
+      margin: 0;
+    }
+  }
+
+  .sr-advanced-grid {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+}
+
+// ─── 滚动条样式 ────────────────────────────────────────────────
+.strategy-research {
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.15);
+    border-radius: 3px;
+
+    &:hover {
+      background: rgba(0, 0, 0, 0.25);
+    }
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}

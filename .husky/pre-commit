@@ -1,0 +1,28 @@
+#!/bin/sh
+# Pre-commit hook: 本地快速检查，与 CI 门禁保持一致
+# 失败则阻止提交
+
+echo "🔍 Running pre-commit checks..."
+
+# ---- 前端 lint-staged（ESLint + Prettier + Stylelint） ----
+if [ -f "package.json" ]; then
+  echo "  → lint-staged..."
+  pnpm lint-staged || { echo "❌ lint-staged failed"; exit 1; }
+fi
+
+# ---- 后端检查 ----
+if [ -d "backend" ]; then
+  # 自动检测 ruff 路径（优先 venv，回退全局）
+  RUFF=$(command -v ruff 2>/dev/null || echo "C:/ML/.venv/Scripts/ruff.exe")
+  if [ ! -x "$RUFF" ]; then
+    echo "⚠️  ruff not found, skipping Python checks"
+  else
+    echo "  → ruff check..."
+    "$RUFF" check backend/ --statistics || { echo "❌ ruff check failed"; exit 1; }
+
+    echo "  → ruff format check..."
+    "$RUFF" format --check backend/ || { echo "❌ ruff format failed. Run: ruff format backend/"; exit 1; }
+  fi
+fi
+
+echo "✅ All pre-commit checks passed!"

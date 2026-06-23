@@ -1,0 +1,35 @@
+# See https://pre-commit.com for more information
+# Install: pip install pre-commit && pre-commit install
+
+repos:
+  - repo: local
+    hooks:
+      - id: architecture-check
+        name: "Architecture Compliance Check"
+        description: "Check DDD architecture compliance"
+        entry: python scripts/architecture_check.py --all
+        language: system
+        pass_filenames: false
+        always_run: true
+        
+      - id: ruff-check
+        name: "Ruff Linter"
+        description: "Run ruff linter"
+        entry: ruff check .
+        language: system
+        pass_filenames: false
+        
+      - id: ruff-format
+        name: "Ruff Formatter"
+        description: "Check code formatting"
+        entry: ruff format --check .
+        language: system
+        pass_filenames: false
+        
+      - id: pytest
+        name: "Pytest"
+        description: "Run pytest"
+        entry: python -m pytest tests/ -v
+        language: system
+        pass_filenames: false
+        always_run: true

@@ -1,0 +1,416 @@
+/**
+ * Art Data Platform - Design System Variables
+ * 统一设计令牌 - 单一真相来源（Single Source of Truth）
+ *
+ * ## 颜色体系统一规则
+ * - CSS 变量（--art-*）是唯一真相来源，定义在 tailwind.css :root 中
+ * - SCSS 变量（$art-*）全部桥接 CSS 变量，SCSS 不再独立存值
+ * - Tailwind @theme 引用 CSS 变量（--color-*），无独立硬编码
+ * - Element Plus 通过 el-light.scss 覆盖 --el-color-primary 等
+ *
+ * @version 2.0.0 — 颜色令牌统一
+ */
+
+// ============================================================
+// 1. 颜色系统 — 桥接 CSS 变量（真值在 tailwind.css :root）
+// ============================================================
+
+// 主色 Primary
+$art-primary: var(--art-primary);
+$art-primary-light: var(--art-secondary);
+
+// 语义色 Semantic Colors
+$art-success: var(--art-success); // 上涨/盈利 - 绿色
+$art-warning: var(--art-warning); // 警告/注意 - 橙色
+$art-error: var(--art-error); // 下跌/亏损/错误 - 红色
+$art-info: var(--art-info); // 信息/提示 - 蓝色
+$art-danger: var(--art-danger); // 危险 - 深红色
+
+// ============================================================
+// 2. 灰阶系统 — 桥接 CSS 变量（自动适应亮/暗模式）
+// ============================================================
+
+// 注意：灰阶在暗色模式下会自动反转，使用 CSS 变量即可自动适配
+$art-gray-50: var(--art-gray-100); // ≈ gray-50（CSS变量从100起）
+$art-gray-100: var(--art-gray-100);
+$art-gray-200: var(--art-gray-200);
+$art-gray-300: var(--art-gray-300);
+$art-gray-400: var(--art-gray-400);
+$art-gray-500: var(--art-gray-500);
+$art-gray-600: var(--art-gray-600);
+$art-gray-700: var(--art-gray-700);
+$art-gray-800: var(--art-gray-800);
+$art-gray-900: var(--art-gray-900);
+
+// ============================================================
+// 3. 灰阶系统 (Dark Mode) — 保留静态值用于 SCSS 计算场景
+// ============================================================
+
+// 注意：直接使用时请用 $art-gray-* CSS变量版（自动亮/暗切换）
+// 以下静态值仅用于 SCSS 函数/mixin 内需要纯静态值的情况
+$art-dark-gray-50: #e3e3e8;
+$art-dark-gray-100: #c7c7d1;
+$art-dark-gray-200: #ababba;
+$art-dark-gray-300: #8f8fa3;
+$art-dark-gray-400: #73738c;
+$art-dark-gray-500: #505062;
+$art-dark-gray-600: #393946;
+$art-dark-gray-700: #17171c;
+$art-dark-gray-800: #110f0f;
+$art-dark-gray-900: #0a0a0f;
+
+// ============================================================
+// 4. 边框与背景 — 桥接 CSS 变量
+// ============================================================
+
+// 边框颜色（CSS变量在亮/暗模式下自动切换）
+$art-card-border: var(--art-card-border);
+$default-border: var(--default-border);
+$default-border-dashed: var(--default-border-dashed);
+
+// 背景颜色
+$default-bg-color: var(--default-bg-color);
+$default-box-color: var(--default-box-color);
+
+// 交互状态颜色
+$art-hover-color: var(--art-hover-color);
+$art-active-color: var(--art-active-color);
+$art-el-active-color: var(--art-el-active-color);
+
+// ============================================================
+// 5. 字体系统
+// ============================================================
+
+// 字体家族
+$font-sans:
+  'Inter',
+  -apple-system,
+  BlinkMacSystemFont,
+  'Segoe UI',
+  sans-serif;
+$font-mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+$font-chinese: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+
+// 字号层级
+$font-size-xs: 0.75rem; // 12px - 辅助说明
+$font-size-sm: 0.875rem; // 14px - 次级文字
+$font-size-base: 1rem; // 16px - 正文
+$font-size-lg: 1.125rem; // 18px - 小标题
+$font-size-xl: 1.25rem; // 20px - 区块标题
+$font-size-2xl: 1.5rem; // 24px - 页面标题
+$font-size-3xl: 1.875rem; // 30px - 大标题
+
+// 数据专用字号（等宽数字）
+$data-font-size-xs: 0.625rem; // 10px
+$data-font-size-sm: 0.75rem; // 12px
+$data-font-size-base: 0.875rem; // 14px
+$data-font-size-lg: 1rem; // 16px
+$data-font-size-xl: 1.25rem; // 20px
+$data-font-size-2xl: 1.5rem; // 24px
+
+// 字重
+$font-weight-normal: 400;
+$font-weight-medium: 500;
+$font-weight-semibold: 600;
+$font-weight-bold: 700;
+
+// 行高
+$line-height-tight: 1.25;
+$line-height-normal: 1.5;
+$line-height-relaxed: 1.75;
+
+// ============================================================
+// 6. 间距系统 (4px 基准)
+// ============================================================
+
+$space-0: 0;
+$space-1: 0.25rem; // 4px
+$space-2: 0.5rem; // 8px
+$space-3: 0.75rem; // 12px
+$space-4: 1rem; // 16px
+$space-5: 1.25rem; // 20px
+$space-6: 1.5rem; // 24px
+$space-8: 2rem; // 32px
+$space-10: 2.5rem; // 40px
+$space-12: 3rem; // 48px
+$space-16: 4rem; // 64px
+
+// 组件专用间距
+$card-padding-sm: $space-3; // 12px
+$card-padding-base: $space-4; // 16px
+$card-padding-lg: $space-6; // 24px
+
+$element-gap-xs: $space-1; // 4px
+$element-gap-sm: $space-2; // 8px
+$element-gap-base: $space-3; // 12px
+$element-gap-lg: $space-4; // 16px
+
+$section-gap: $space-6; // 24px
+$section-gap-lg: $space-8; // 32px
+
+// ============================================================
+// 7. 圆角系统（固定阶梯，与 tailwind.css :root 同步）
+// ============================================================
+
+$radius-none: 0;
+$radius-xs: 0.25rem; // 4px - 小按钮、标签
+$radius-sm: 0.375rem; // 6px - 输入框、小卡片
+$radius-md: 0.5rem; // 8px - 按钮、面板
+$radius-lg: 0.75rem; // 12px - 卡片、模态框
+$radius-xl: 1rem; // 16px - 特殊容器
+$radius-full: 9999px; // 圆形
+
+// CSS变量桥接（与 tailwind.css :root 同步）
+$radius-css-xs: var(--radius-xs);
+$radius-css-sm: var(--radius-sm);
+$radius-css-md: var(--radius-md);
+$radius-css-lg: var(--radius-lg);
+$radius-css-xl: var(--radius-xl);
+
+// ============================================================
+// 8. 阴影系统（6 级，与 tailwind.css :root 同步）
+// ============================================================
+
+// Light Mode
+$shadow-xs: var(--shadow-xs); // 0 1px 2px 0 rgba(0,0,0,0.04)
+$shadow-sm: var(--shadow-sm); // 卡片基础阴影
+$shadow-md: var(--shadow-md); // 悬浮卡片
+$shadow-lg: var(--shadow-lg); // 模态框、弹出层
+$shadow-xl: var(--shadow-xl); // 抽屉、全屏模态
+
+// 静态 fallback（供 SCSS mixin/函数内需要纯静态值的情况）
+$shadow-xs-static: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+$shadow-sm-static:
+  0 1px 3px 0 rgba(0, 0, 0, 0.06),
+  0 1px 2px -1px rgba(0, 0, 0, 0.06);
+$shadow-md-static:
+  0 4px 12px -2px rgba(0, 0, 0, 0.08),
+  0 2px 4px -2px rgba(0, 0, 0, 0.06);
+$shadow-lg-static:
+  0 12px 24px -4px rgba(0, 0, 0, 0.1),
+  0 4px 8px -4px rgba(0, 0, 0, 0.08);
+$shadow-xl-static:
+  0 20px 32px -6px rgba(0, 0, 0, 0.12),
+  0 8px 16px -6px rgba(0, 0, 0, 0.08);
+
+// Dark Mode 阴影
+$shadow-xs-dark: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+$shadow-sm-dark: 0 1px 3px 0 rgba(0, 0, 0, 0.4);
+$shadow-md-dark:
+  0 4px 12px -2px rgba(0, 0, 0, 0.45),
+  0 2px 4px -2px rgba(0, 0, 0, 0.35);
+$shadow-lg-dark:
+  0 12px 24px -4px rgba(0, 0, 0, 0.5),
+  0 4px 8px -4px rgba(0, 0, 0, 0.4);
+
+// ============================================================
+// 9. 过渡动画
+// ============================================================
+
+$transition-fast: 150ms ease;
+$transition-normal: 300ms ease;
+$transition-slow: 500ms ease;
+
+// ============================================================
+// 10. 响应式断点
+// ============================================================
+
+$breakpoint-xs: 480px; // 超小屏幕（卡片化表格）
+$breakpoint-sm: 640px;
+$breakpoint-md: 768px;
+$breakpoint-ml: 960px; // 中大屏（量化组件高频使用）
+$breakpoint-lg: 1024px;
+$breakpoint-xl: 1280px;
+$breakpoint-2xl: 1536px;
+$breakpoint-3xl: 1920px; // 超大屏
+
+// 侧边栏折叠断点（侧边栏 + 内容区最小宽度的临界值）
+$breakpoint-sidebar-collapse: 1180px;
+
+// 宽屏断点（非标准扩展断点）
+$breakpoint-wide: 1400px;
+
+// --- 断点 Map（供 respond-above/below/between mixin 使用）---
+$breakpoints: (
+  'xs': $breakpoint-xs,
+  'sm': $breakpoint-sm,
+  'md': $breakpoint-md,
+  'ml': $breakpoint-ml,
+  'lg': $breakpoint-lg,
+  'xl': $breakpoint-xl,
+  '2xl': $breakpoint-2xl,
+  '3xl': $breakpoint-3xl
+) !default;
+
+// ============================================================
+// 11. Z-Index 层级
+// ============================================================
+
+$z-dropdown: 1000;
+$z-sticky: 1020;
+$z-fixed: 1030;
+$z-modal-backdrop: 1040;
+$z-modal: 1050;
+$z-popover: 1060;
+$z-tooltip: 1070;
+
+// ============================================================
+// 12. 图表配色 (Chart Palette)
+// ============================================================
+
+$chart-1: #378add; // 蓝
+$chart-2: #1d9e75; // 绿
+$chart-3: var(--art-warning); // 橙
+$chart-4: #8b5cf6; // 紫
+$chart-5: #ef4444; // 红
+$chart-6: #06b6d4; // 青
+$chart-7: #ec4899; // 粉
+$chart-8: #6366f1; // 靛
+
+// ============================================================
+// 13. 语义化别名 (便于使用)
+// ============================================================
+
+// 涨跌颜色
+$profit-color: $art-success; // 上涨/盈利 - 绿色
+$loss-color: $art-error; // 下跌/亏损 - 红色
+
+// 文字颜色
+$text-primary: $art-gray-900;
+$text-secondary: $art-gray-700;
+$text-muted: $art-gray-500;
+
+// ============================================================
+// 14. SCSS Mixins 快捷方式
+// ============================================================
+
+// 涨跌文字颜色混入
+@mixin trend-color($value) {
+  @if $value > 0 {
+    color: $profit-color;
+  } @else if $value < 0 {
+    color: $loss-color;
+  } @else {
+    color: $text-muted;
+  }
+}
+
+// 卡片基础样式混入
+@mixin card-base($bg: $default-box-color, $border: $art-card-border, $radius: $radius-lg) {
+  background: $bg;
+  border: 1px solid $border;
+  border-radius: $radius;
+}
+
+// 交互状态混入
+@mixin hover-lift {
+  transition: all $transition-normal;
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: $shadow-md;
+  }
+}
+
+// ============================================================
+// 14b. 响应式扩展令牌
+// ============================================================
+
+// --- 触摸目标 ---
+$touch-target-min: 44px; // WCAG 2.5.8 最低标准
+$touch-target-comfortable: 48px; // Material Design 推荐值
+$touch-target-spacing: 8px; // 触摸目标之间最小间距
+
+// --- Fluid Typography 基准 ---
+$fluid-min-viewport: 320px; // 最小视口宽度
+$fluid-max-viewport: 1280px; // 最大视口宽度（超过此宽度字号不再增长）
+
+// --- 页面容器 ---
+$page-max-width: none; // 页面内容最大宽度（none = 不限宽，占满可用空间）
+$page-padding-xs: 8px; // <480px 内边距
+$page-padding-sm: 12px; // <640px 内边距
+$page-padding-md: 16px; // 640-1024px 内边距
+$page-padding-lg: 24px; // 1024-1280px 内边距
+$page-padding-xl: 32px; // >1280px 内边距
+
+// --- 滚动指示器 ---
+$scroll-indicator-width: 40px; // 渐变遮罩宽度
+$scroll-indicator-color: rgba(0, 0, 0, 0.08); // 亮色模式渐变色
+$scroll-indicator-color-dark: rgba(255, 255, 255, 0.06); // 暗色模式渐变色
+
+// --- 焦点样式 ---
+$focus-ring-color: oklch(0.7 0.23 260 / 0.5); // 焦点环颜色（主色50%透明）
+$focus-ring-width: 2px; // 焦点环宽度
+$focus-ring-offset: 2px; // 焦点环偏移
+
+// 触控区域混入
+@mixin touch-target($size: 44px) {
+  min-width: $size;
+  min-height: $size;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+// ============================================================
+// 15. CSS 变量导出 (供 JavaScript 使用)
+// ============================================================
+//
+// 注意：:export 需要静态值，无法使用 var(--...)，
+// 因此此处使用与 tailwind.css :root 相同的静态值。
+// 如需在 JS 中动态读取当前主题色，请用 getComputedStyle(document.body).getPropertyValue('--art-primary')
+
+:export {
+  // 颜色（静态初始值，与 tailwind.css :root 保持同步）
+  primary: oklch(0.7 0.23 260);
+  success: oklch(0.78 0.17 166.1);
+  error: oklch(0.73 0.15 25.3);
+  warning: oklch(0.78 0.14 75.5);
+  info: oklch(0.58 0.03 254.1);
+
+  // 灰阶（Light Mode 静态值，与 tailwind.css :root 保持同步）
+  gray50: var(--art-gray-100);
+  gray100: #f2f4f5;
+  gray200: #e6eaeb;
+  gray300: var(--art-gray-400);
+  gray400: var(--art-gray-500);
+  gray500: var(--art-gray-600);
+  gray600: #4d5875;
+  gray700: #383853;
+  gray800: #323251;
+  gray900: #323251;
+
+  // 涨跌（静态）
+  profitColor: oklch(0.78 0.17 166.1);
+  lossColor: oklch(0.73 0.15 25.3);
+
+  // 字号
+  fontSizeXs: $font-size-xs;
+  fontSizeSm: $font-size-sm;
+  fontSizeBase: $font-size-base;
+  fontSizeLg: $font-size-lg;
+  fontSizeXl: $font-size-xl;
+  fontSize2xl: $font-size-2xl;
+  fontSize3xl: $font-size-3xl;
+
+  // 间距
+  space1: $space-1;
+  space2: $space-2;
+  space3: $space-3;
+  space4: $space-4;
+  space6: $space-6;
+  space8: $space-8;
+
+  // 圆角
+  radiusXs: $radius-xs;
+  radiusSm: $radius-sm;
+  radiusMd: $radius-md;
+  radiusLg: $radius-lg;
+  radiusXl: $radius-xl;
+
+  // 阴影
+  shadowXs: $shadow-xs-static;
+  shadowSm: $shadow-sm-static;
+  shadowMd: $shadow-md-static;
+  shadowLg: $shadow-lg-static;
+  shadowXl: $shadow-xl-static;
+}

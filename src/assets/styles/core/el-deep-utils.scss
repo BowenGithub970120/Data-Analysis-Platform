@@ -1,0 +1,133 @@
+/**
+ * Element Plus :deep() 通用覆盖工具类
+ *
+ * ## 目标
+ * 将高频 :deep() 模式提取为全局工具类，
+ * 组件只需在容器上加 class，无需再写 scoped :deep() 代码。
+ *
+ * ## 使用方法
+ * ```html
+ * <!-- 旧写法（scoped :deep 方式） -->
+ * <el-form class="my-form" />
+ * <style scoped>
+ *   .my-form :deep(.el-input), .my-form :deep(.el-select) { width: 100%; }
+ * </style>
+ *
+ * <!-- 新写法（全局工具类） -->
+ * <el-form class="el-form--full-width" />
+ * ```
+ *
+ * ## 全局覆盖规则
+ * 本文件中的规则均为 **非 scoped**，会影响全局 Element Plus 组件。
+ * 命名遵循 BEM 修饰符风格 `.el-{component}--{variant}`，
+ * 保证选择器精准、不产生意外污染。
+ *
+ * @version 1.0.0
+ */
+
+// ============================================================
+// 表单控件宽度工具类
+// ============================================================
+
+/**
+ * .el-form--full-width
+ * 表单内所有输入控件拉伸至 100% 宽度
+ * 适用场景：搜索栏、配置表单
+ */
+.el-form--full-width {
+  .el-input,
+  .el-select,
+  .el-input-number,
+  .el-date-editor {
+    width: 100%;
+  }
+}
+
+/**
+ * .el-form--compact-label
+ * 表单 label 紧凑样式（高度与控件对齐）
+ */
+.el-form--compact-label {
+  .el-form-item__label {
+    height: var(--el-component-custom-height, 36px);
+    line-height: var(--el-component-custom-height, 36px);
+  }
+}
+
+// ============================================================
+// el-tabs 工具类
+// ============================================================
+
+/**
+ * .el-tabs--no-header-margin
+ * 去除 tabs header 的下边距（常见于紧凑布局）
+ */
+.el-tabs--no-header-margin {
+  .el-tabs__header {
+    margin-bottom: 0;
+  }
+}
+
+/**
+ * .el-tabs--header-mb-20
+ * tabs header 下边距 20px（最常见的复用值）
+ */
+.el-tabs--header-mb-20 {
+  .el-tabs__header {
+    margin-bottom: 20px;
+  }
+}
+
+// ============================================================
+// el-card 工具类
+// ============================================================
+
+/**
+ * .el-card--no-padding
+ * 卡片内容区无内边距
+ */
+.el-card--no-padding {
+  .el-card__body {
+    padding: 0;
+  }
+}
+
+/**
+ * .el-card--flex-body
+ * 卡片内容区 flex 布局（用于图表/列表容器）
+ */
+.el-card--flex-body {
+  .el-card__body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+// ============================================================
+// el-table 工具类
+// ============================================================
+
+/**
+ * .el-table--borderless-header
+ * 去除表格头部边框线
+ */
+.el-table--borderless-header {
+  .el-table__header-wrapper {
+    border-bottom: none;
+  }
+}
+
+// ============================================================
+// art-table 通用包裹
+// ============================================================
+
+/**
+ * .art-table--compact
+ * 紧凑表格样式（行高降低，适合数据密集展示）
+ */
+.art-table--compact {
+  .el-table__row td {
+    padding: 6px 0;
+  }
+}

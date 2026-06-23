@@ -1,0 +1,55 @@
+#!/bin/bash
+"""
+Pre-commit hook for architecture compliance checking
+Runs architecture_check.py before each commit
+
+Installation:
+    cp scripts/pre-commit .git/hooks/pre-commit
+    chmod +x .git/hooks/pre-commit
+"""
+
+echo "🔍 Running architecture compliance check..."
+echo ""
+
+# 获取要提交的模块（通过git diff检查修改了哪些模块）
+CHANGED_FILES=$(git diff --cached --name-only)
+
+if [ -z "$CHANGED_FILES" ]; then
+    echo "✅ No files to commit."
+    exit 0
+fi
+
+# 提取涉及的模块
+MODULES=$(echo "$CHANGED_FILES" | grep "^backend/src/apps/" | cut -d'/' -f4 | sort -u)
+
+if [ -z "$MODULES" ]; then
+    echo "✅ No DDD modules modified."
+    exit 0
+fi
+
+echo "📦 Modules to check: $MODULES"
+echo ""
+
+# 检查每个模块
+FAILED=0
+for MODULE in $MODULES; do
+    python scripts/architecture_check.py "$MODULE"
+    if [ $? -ne 0 ]; then
+        FAILED=1
+    fi
+done
+
+# 检查结果
+if [ $FAILED -ne 0 ]; then
+    echo ""
+    echo "❌ Architecture check failed!"
+    echo "Please fix the architecture issues before committing."
+    echo ""
+    echo "To skip this check (NOT recommended):"
+    echo "  git commit --no-verify"
+    exit 1
+fi
+
+echo ""
+echo "✅ Architecture check passed!"
+exit 0

@@ -1,0 +1,60 @@
+/**
+ * Fluid Typography - 全局响应式排版
+ *
+ * 在视口宽度 320px~1280px 之间使用 CSS clamp() 线性插值字号，
+ * 小于 320px 使用最小值，大于 1280px 使用最大值。
+ *
+ * ⚠️ 重要：
+ * - 仅在 .art-fluid-type 容器内生效，避免影响 Element Plus 等第三方组件
+ * - 数据字号（表格数字）不使用 fluid，保持固定字号确保列对齐
+ *
+ * @version 2.0.0 — 改用 clamp() + 设计师审查参数
+ */
+
+@use './variables' as *;
+@use './responsive-mixins' as *;
+
+// 仅在显式启用 fluid typography 的容器内生效
+.art-fluid-type {
+  // 页面主标题
+  h1,
+  .text-3xl {
+    @include fluid-heading-1; // 24px → 30px (320~1280)
+  }
+
+  // 区块标题
+  h2,
+  .text-2xl {
+    @include fluid-heading-2; // 20px → 24px
+  }
+
+  // 小标题
+  h3,
+  .text-xl {
+    @include fluid-heading-3; // 18px → 20px
+  }
+
+  // 子标题
+  h4,
+  .text-lg {
+    @include fluid-lg; // 16px → 18px
+  }
+
+  // 正文
+  h5,
+  .text-base,
+  p {
+    @include fluid-body; // 14px → 16px
+  }
+
+  // 说明文字
+  h6,
+  .text-sm {
+    @include fluid-caption; // 12px → 14px
+  }
+
+  // 超小文字
+  .text-xs {
+    @include fluid-xs; // 11px → 12px
+  }
+}

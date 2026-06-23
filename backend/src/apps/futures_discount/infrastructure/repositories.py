@@ -1,0 +1,232 @@
+"""期货折价现货模型 - 数据仓库实现"""
+
+from __future__ import annotations
+
+import logging
+
+from backend.core.helpers import get_sqlite_connection
+from backend.utils.db_path import get_db_path
+
+from ..domain.entities import CalculationParams
+from ..domain.interfaces import IFuturesDiscountRepository
+
+logger = logging.getLogger(__name__)
+
+# 市场数据 SQLite 数据库路径
+BEEFO_DB = get_db_path("beeftochina_prices.db")
+MOOKET_DB = get_db_path("mooket_products.db")
+
+
+def _calc_percentile(values: list[float], pct: float) -> float:
+    """计算百分位数（线性插值）
+
+    Args:
+        values: 排序后的数值列表
+        pct: 百分位值，如 50 表示中位数
+    """
+    if not values:
+        return 0.0
+    n = len(values)
+    if n == 1:
+        return values[0]
+    k = (pct / 100.0) * (n - 1)
+    f = int(k)
+    c = k - f
+    if f + 1 < n:
+        return values[f] + c * (values[f + 1] - values[f])
+    return values[f]
+
+
+class FuturesDiscountRepository(IFuturesDiscountRepository):
+    """数据仓库实现：从必孚/牧集 SQLite 和系统数据库读取数据"""
+
+    # ── 产地 / 部位查询 ──
+
+    def get_origins(self, supply_type: str) -> list[str]:
+        """获取必孚数据中指定供货类型的产地列表"""
+        try:
+            conn = get_sqlite_connection(BEEFO_DB, "必孚数据")
+            cursor = conn.cursor()
+            cursor.execute(
+                "SELECT DISTINCT 产地 FROM prices WHERE 供货类型 = ? AND 产地 IS NOT NULL AND 产地 != '' ORDER BY 产地",
+                (supply_type,),
+            )
+            rows = cursor.fetchall()
+            conn.close()
+            return [r[0] for r in rows]
+        except Exception as _exc:
+            logger.exception("获取产地列表失败")
+            return []
+
+    def get_parts(self, supply_type: str, origin: str) -> list[str]:
+        """获取必孚数据中指定产地+供货类型的部位列表"""
+        try:
+            conn = get_sqlite_connection(BEEFO_DB, "必孚数据")
+            cursor = conn.cursor()
+            cursor.execute(
+                "SELECT DISTINCT 部位 FROM prices WHERE 供货类型 = ? AND 产地 = ? AND 部位 IS NOT NULL AND 部位 != '' ORDER BY 部位",
+                (supply_type, origin),
+            )
+            rows = cursor.fetchall()
+            conn.close()
+            return [r[0] for r in rows]
+        except Exception as _exc:
+            logger.exception("获取部位列表失败")
+            return []
+
+    # ── 市场数据查询（百分位取价） ──
+
+    def get_futures_prices(
+        self, origin: str, part: str, percentile: float, start_date: str, end_date: str
+    ) -> dict[str, float]:
+        """从必孚数据获取期货价格（按日期分组后取指定百分位）"""
+        try:
+            conn = get_sqlite_connection(BEEFO_DB, "必孚数据")
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                SELECT DATE(更新时间) as dt, CAST(价格 as REAL)
+                FROM prices
+                WHERE 产地 = ? AND 部位 = ? AND 供货类型 = '期货'
+                  AND DATE(更新时间) BETWEEN ? AND ?
+                ORDER BY dt
+                """,
+                (origin, part, start_date, end_date),
+            )
+            rows = cursor.fetchall()
+            conn.close()
+
+            # 按日期分组
+            groups: dict[str, list[float]] = {}
+            for row in rows:
+                dt = str(row[0])
+                val = row[1]
+                if val is not None:
+                    groups.setdefault(dt, []).append(float(val))
+
+            # 每组排序后取百分位
+            return {dt: round(_calc_percentile(sorted(vals), percentile), 2) for dt, vals in groups.items()}
+        except Exception as _exc:
+            logger.exception("获取期货价格失败")
+            return {}
+
+    def get_spot_prices(
+        self, origin: str, part: str, percentile: float, start_date: str, end_date: str
+    ) -> dict[str, float]:
+        """从必孚数据和牧集数据获取现货价格（按日期分组后取指定百分位，两源取并集）"""
+        all_groups: dict[str, list[float]] = {}
+
+        # ── 必孚数据 ──
+        try:
+            conn = get_sqlite_connection(BEEFO_DB, "必孚数据")
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                SELECT DATE(更新时间) as dt, CAST(价格 as REAL)
+                FROM prices
+                WHERE 产地 = ? AND 部位 = ? AND 供货类型 = '现货'
+                  AND DATE(更新时间) BETWEEN ? AND ?
+                ORDER BY dt
+                """,
+                (origin, part, start_date, end_date),
+            )
+            for row in cursor.fetchall():
+                dt = str(row[0])
+                val = row[1]
+                if val is not None:
+                    all_groups.setdefault(dt, []).append(float(val))
+            conn.close()
+        except Exception as _exc:
+            logger.exception("获取必孚现货价格失败")
+
+        # ── 牧集数据 ──
+        try:
+            conn = get_sqlite_connection(MOOKET_DB, "牧集数据")
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                SELECT p.date, CAST(p.spot_price as REAL)
+                FROM prices p
+                INNER JOIN products prod ON p.sku_code = prod.sku_code
+                WHERE prod.origin = ? AND prod.product_name = ?
+                  AND p.date BETWEEN ? AND ?
+                ORDER BY p.date
+                """,
+                (origin, part, start_date, end_date),
+            )
+            for row in cursor.fetchall():
+                dt = str(row[0])
+                val = row[1]
+                if val is not None:
+                    all_groups.setdefault(dt, []).append(float(val))
+            conn.close()
+        except Exception as _exc:
+            logger.exception("获取牧集现货价格失败")
+
+        # 每组排序后取百分位
+        return {dt: round(_calc_percentile(sorted(vals), percentile), 2) for dt, vals in all_groups.items()}
+
+    # ── 汇率：从牧集宏观数据表读取 "美元兑中国人民币汇率" ──
+
+    def get_exchange_rates(self, start_date: str, end_date: str) -> dict[str, float]:
+        """按日期范围获取美元兑人民币汇率，从牧集宏观数据"""
+        try:
+            conn = get_sqlite_connection(MOOKET_DB, "牧集宏观数据")
+            cursor = conn.cursor()
+            # 匹配因子名称 "美元兑中国人民币汇率"
+            cursor.execute(
+                """
+                SELECT date, metric_value
+                FROM mooket_macro_data
+                WHERE (factor_name LIKE '%美元%人民币%汇率%' OR factor_name LIKE '%USDCNY%')
+                   AND date BETWEEN ? AND ?
+                ORDER BY date
+                """,
+                (start_date, end_date),
+            )
+            rows = cursor.fetchall()
+            conn.close()
+            result: dict[str, float] = {}
+            for row in rows:
+                dt = str(row[0])
+                val = row[1]
+                if val is not None and val > 0:
+                    result[dt] = float(val)
+            return result
+        except Exception as _exc:
+            logger.exception("从牧集宏观数据获取汇率失败")
+            return {}
+
+    # ── 简化：不再需要手动上传管理汇率，全部取自牧集 ──
+
+    def upload_exchange_rates(self, records: list[dict]) -> int:
+        """不再需要手动上传"""
+        return 0
+
+    def get_latest_exchange_rates(self, limit: int = 10) -> list[dict]:
+        """不再需要手动管理"""
+        return []
+
+    def get_all_exchange_rates(self, page: int, page_size: int) -> tuple[list[dict], int]:
+        """不再需要手动管理"""
+        return [], 0
+
+    def add_exchange_rate(self, record: dict) -> dict:
+        """不再需要手动管理"""
+        return {}
+
+    def update_exchange_rate(self, record_id: int, rate: float) -> dict:
+        """不再需要手动管理"""
+        return {}
+
+    def delete_exchange_rate(self, record_id: int) -> bool:
+        """不再需要手动管理"""
+        return False
+
+    def save_user_config(self, user_id: str, config: CalculationParams) -> None:
+        """保存用户参数配置 — 由前端 localStorage 实现"""
+        pass
+
+    def load_user_config(self, user_id: str) -> CalculationParams | None:
+        """加载用户参数配置 — 由前端 localStorage 实现"""
+        return None

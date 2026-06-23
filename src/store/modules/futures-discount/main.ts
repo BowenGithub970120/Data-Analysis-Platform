@@ -1,0 +1,146 @@
+import { defineStore } from 'pinia'
+import { ref, computed } from 'vue'
+import type { SpotConvertedPoint, CalculationParams } from '@/api/market/futures-discount'
+import { DEFAULT_PARAMS } from '@/views/market-analysis/macro-analysis/futures-discount/composables/useFuturesDiscountState'
+
+export const useFuturesDiscountStore = defineStore(
+  'futuresDiscount',
+  () => {
+    const loading = ref(false)
+    const settingsPanelVisible = ref(false)
+
+    // 数据筛选 — 期货
+    const futuresOrigin = ref('')
+    const futuresPart = ref('')
+    const futuresPercentile = ref(DEFAULT_PARAMS.futuresPercentile)
+
+    // 数据筛选 — 现货
+    const spotOrigin = ref('')
+    const spotPart = ref('')
+    const spotPercentile = ref(DEFAULT_PARAMS.spotPercentile)
+
+    // 时间范围（默认365天，覆盖更宽的数据区间）
+    const timeRange = ref(365)
+    const customStartDate = ref('')
+    const customEndDate = ref('')
+
+    // 计算参数
+    const tariffRate = ref(DEFAULT_PARAMS.tariffRate)
+    const vatRate = ref(DEFAULT_PARAMS.vatRate)
+    const annualFundingCostRate = ref(DEFAULT_PARAMS.annualFundingCostRate)
+    const firstPaymentRatio = ref(DEFAULT_PARAMS.firstPaymentRatio)
+    const firstPaymentDays = ref(DEFAULT_PARAMS.firstPaymentDays)
+    const secondPaymentRatio = ref(DEFAULT_PARAMS.secondPaymentRatio)
+    const secondPaymentDays = ref(DEFAULT_PARAMS.secondPaymentDays)
+    const finalPaymentRatio = ref(DEFAULT_PARAMS.finalPaymentRatio)
+    const finalPaymentDays = ref(DEFAULT_PARAMS.finalPaymentDays)
+    const miscFees = ref(DEFAULT_PARAMS.miscFees)
+
+    // 计算结果
+    const result = ref<SpotConvertedPoint[]>([])
+    const avgSpread = ref(0)
+    const avgSpreadRate = ref(0)
+
+    const latestSpread = computed(() => {
+      const pts = result.value
+      return pts.length ? pts[pts.length - 1].spread : 0
+    })
+
+    const paymentRatioSum = computed(
+      () => firstPaymentRatio.value + secondPaymentRatio.value + finalPaymentRatio.value
+    )
+
+    const isPaymentRatioValid = computed(() => Math.abs(paymentRatioSum.value - 100) < 0.001)
+
+    function buildCalculationParams(): CalculationParams {
+      return {
+        futuresOrigin: futuresOrigin.value,
+        futuresPart: futuresPart.value,
+        futuresPercentile: futuresPercentile.value,
+        spotOrigin: spotOrigin.value,
+        spotPart: spotPart.value,
+        spotPercentile: spotPercentile.value,
+        tariffRate: tariffRate.value,
+        vatRate: vatRate.value,
+        annualFundingCostRate: annualFundingCostRate.value,
+        firstPaymentRatio: firstPaymentRatio.value,
+        firstPaymentDays: firstPaymentDays.value,
+        secondPaymentRatio: secondPaymentRatio.value,
+        secondPaymentDays: secondPaymentDays.value,
+        finalPaymentRatio: finalPaymentRatio.value,
+        finalPaymentDays: finalPaymentDays.value,
+        miscFees: miscFees.value
+      }
+    }
+
+    function resetToDefault() {
+      tariffRate.value = DEFAULT_PARAMS.tariffRate
+      vatRate.value = DEFAULT_PARAMS.vatRate
+      annualFundingCostRate.value = DEFAULT_PARAMS.annualFundingCostRate
+      firstPaymentRatio.value = DEFAULT_PARAMS.firstPaymentRatio
+      firstPaymentDays.value = DEFAULT_PARAMS.firstPaymentDays
+      secondPaymentRatio.value = DEFAULT_PARAMS.secondPaymentRatio
+      secondPaymentDays.value = DEFAULT_PARAMS.secondPaymentDays
+      finalPaymentRatio.value = DEFAULT_PARAMS.finalPaymentRatio
+      finalPaymentDays.value = DEFAULT_PARAMS.finalPaymentDays
+      miscFees.value = DEFAULT_PARAMS.miscFees
+      futuresPercentile.value = DEFAULT_PARAMS.futuresPercentile
+      spotPercentile.value = DEFAULT_PARAMS.spotPercentile
+    }
+
+    return {
+      loading,
+      settingsPanelVisible,
+      futuresOrigin,
+      futuresPart,
+      futuresPercentile,
+      spotOrigin,
+      spotPart,
+      spotPercentile,
+      timeRange,
+      customStartDate,
+      customEndDate,
+      tariffRate,
+      vatRate,
+      annualFundingCostRate,
+      firstPaymentRatio,
+      firstPaymentDays,
+      secondPaymentRatio,
+      secondPaymentDays,
+      finalPaymentRatio,
+      finalPaymentDays,
+      miscFees,
+      result,
+      avgSpread,
+      avgSpreadRate,
+      latestSpread,
+      paymentRatioSum,
+      isPaymentRatioValid,
+      buildCalculationParams,
+      resetToDefault
+    }
+  },
+  {
+    persist: {
+      pick: [
+        'futuresOrigin',
+        'futuresPart',
+        'futuresPercentile',
+        'spotOrigin',
+        'spotPart',
+        'spotPercentile',
+        'timeRange',
+        'tariffRate',
+        'vatRate',
+        'annualFundingCostRate',
+        'firstPaymentRatio',
+        'firstPaymentDays',
+        'secondPaymentRatio',
+        'secondPaymentDays',
+        'finalPaymentRatio',
+        'finalPaymentDays',
+        'miscFees'
+      ]
+    }
+  }
+)

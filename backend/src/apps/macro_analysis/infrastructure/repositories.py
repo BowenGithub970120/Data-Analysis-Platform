@@ -1,0 +1,468 @@
+"""宏观分析数据访问层
+支持两种 Excel 格式:
+  1. iFinD 同花顺导出格式: 前4行为元数据(指标名称/频率/单位), 第5行起为数据, 混合日度/月度
+  2. 标准格式: 日期索引在第一列, 直接为月度数据
+"""
+
+from __future__ import annotations
+
+import io
+import logging
+from pathlib import Path
+
+import pandas as pd
+
+from ..domain.interfaces import IMacroSourceRepository
+
+logger = logging.getLogger(__name__)
+
+# 上传文件持久化路径
+_UPLOAD_DIR = Path(__file__).resolve().parents[5] / "data"
+_UPLOAD_FILE = "uploaded_macro_source.xlsx"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# iFinD 列名 → 模型内部列名 映射表
+# ═══════════════════════════════════════════════════════════════════════════════
+
+IFIND_COLUMN_MAP = {
+    # CPI 系列
+    "CPI:环比": "cpi_ring",
+    "CPI:食品:环比": "food_ring",
+    "CPI:非食品:环比": "non_food_ring",
+    # 权重（可选列）
+    "CPI:权重:食品": "food_weight",
+    "CPI:权重:食品:畜肉类:猪肉": "pork_weight",
+    # 食品相关
+    "批发价格指数:蔬菜": "veg",
+    "市场价:猪肉:全国": "pork",
+    "全国:能繁母猪存栏": "sow",
+    "猪粮比价": "pig_grain",
+    # 宏观价格
+    "RJ/CRB商品价格指数": "crb",
+    "期货结算价(连续):布伦特原油:NYMEX": "crude",
+    # PMI
+    "制造业PMI": "pmi",
+    # PPI
+    "PPI:生活资料:当月同比": "ppi_consumer",
+    # 货币政策
+    "M1:同比": "m1",
+    # 国债
+    "中债国债到期收益率:10年": "bond10y",
+    # 天气
+    "南方涛动指数": "soi",
+    # 能源
+    "期货结算价(连续):焦煤": "coal",
+    "期货结算价:焦煤指数": "coal",
+    # 农业生产资料
+    "农业生产资料价格指数": "agri_input",
+}
+
+# 聚合规则: 不同列的月度聚合方式
+AGGREGATION_RULES = {
+    "cpi_ring": "last",
+    "food_ring": "last",
+    "non_food_ring": "last",
+    "food_weight": "last",
+    "pork_weight": "last",
+    "veg": "mean",
+    "pork": "last",
+    "sow": "last",
+    "crb": "mean",
+    "crude": "mean",
+    "pmi": "last",
+    # 新增
+    "ppi_consumer": "last",  # PPI生活资料 → 月度值
+    "m1": "last",  # M1 → 月度值
+    "bond10y": "last",  # 国债收益率 → 月度值
+    "soi": "last",  # SOI → 月度值
+    "coal": "mean",  # 焦煤 → 月度均值
+    "pig_grain": "last",  # 猪粮比 → 月度值
+    "agri_input": "last",  # 农业生产资料 → 月度值
+}
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# 核心数据列名（模型内部使用）
+# ═══════════════════════════════════════════════════════════════════════════════
+
+REQUIRED_COLUMNS = ["cpi_ring", "food_ring", "non_food_ring", "veg", "pork", "sow", "crb", "crude", "pmi"]
+
+# 可选列（上传时允许存在，不会被丢弃）
+OPTIONAL_COLUMNS = [
+    "food_weight",
+    "pork_weight",
+    "ppi_consumer",
+    "m1",
+    "bond10y",
+    "soi",
+    "coal",
+    "pig_grain",
+    "agri_input",
+]
+
+
+class MacroSourceRepository(IMacroSourceRepository):
+    """数据源仓库：支持 iFinD 导出文件 & 标准格式 Excel，自动月度聚合"""
+
+    def __init__(self):
+        self._uploaded_df: pd.DataFrame | None = None
+        self._uploaded_filename: str | None = None
+        self._conversion_info: dict | None = None
+
+    # ── 入口方法 ─────────────────────────────────────────────────────────────
+
+    def load_excel(self, file_path: str | Path) -> pd.DataFrame:
+        """从文件路径加载 Excel"""
+        with open(file_path, "rb") as f:
+            content = f.read()
+        return self.load_excel_from_bytes(content, str(file_path))
+
+    def load_excel_from_bytes(self, content: bytes, filename: str) -> pd.DataFrame:
+        """
+        从字节流加载 Excel 数据。
+        自动识别:
+          - iFinD 同花顺导出格式: 前4行为元数据(指标名称/频率/单位/说明), 第5行起为数据
+          - 标准格式: 第一行为列名, 首列为日期
+        """
+        raw = pd.read_excel(io.BytesIO(content), header=None)
+        df = self._parse_and_clean(raw)
+        self._uploaded_df = df
+        self._uploaded_filename = filename
+        logger.info("数据加载完成: %s, 月度数据形状: %s", filename, df.shape)
+        if self._conversion_info:
+            logger.info("转换详情: %s", self._conversion_info)
+        return df
+
+    # ── 格式识别与解析 ────────────────────────────────────────────────────────
+
+    def _parse_and_clean(self, raw: pd.DataFrame) -> pd.DataFrame:
+        """核心解析逻辑：识别格式 → 提取数据 → 标准化列名 → 月度聚合"""
+        if raw.empty:
+            return raw
+
+        format_type = self._detect_format(raw)
+        logger.info("检测到 Excel 格式: %s", format_type)
+
+        if format_type == "ifind":
+            df = self._parse_ifind(raw)
+        else:
+            df = self._parse_standard(raw)
+
+        # 确保索引为日期
+        df = self._ensure_datetime_index(df)
+        if df.empty:
+            return df
+
+        # 统一转为月度数据（根据每列聚合规则）
+        df_monthly = self._resample_to_monthly(df)
+        self._conversion_info = {
+            "source_format": format_type,
+            "original_rows": len(df),
+            "monthly_rows": len(df_monthly),
+            "columns": list(df_monthly.columns),
+        }
+        return df_monthly
+
+    @staticmethod
+    def _detect_format(raw: pd.DataFrame) -> str:
+        """
+        根据内容判断文件格式。
+        iFinD 特征: 第2行(index=1)含"CPI"、"PMI"等中文指标名前缀
+        """
+        if raw.shape[0] < 5:
+            return "standard"
+
+        # 检查第2行（index=1，iFinD中为指标名称行）
+        row2 = [str(x).strip() if pd.notna(x) else "" for x in raw.iloc[1].tolist()]
+        row1 = [str(x).strip() if pd.notna(x) else "" for x in raw.iloc[0].tolist()]
+
+        # iFinD 特征词
+        ifind_keywords = ["CPI", "PMI", "猪肉", "蔬菜", "能繁母猪", "CRB", "布伦特", "批发价格指数"]
+        cell_text = " ".join(row1 + row2)
+        for kw in ifind_keywords:
+            if kw in cell_text:
+                return "ifind"
+        return "standard"
+
+    def _parse_ifind(self, raw: pd.DataFrame) -> pd.DataFrame:
+        """
+        解析 iFinD 同花顺导出格式。
+        自适应查找列名行：
+          - 搜索前5行中包含"CPI"、"PMI"等关键词的行作为列名行
+          - 前一行为描述行，后一行通常为频率/单位
+          - 数据从频率/单位行之后开始
+        """
+        ifind_keywords = [
+            "CPI",
+            "PMI",
+            "猪肉",
+            "蔬菜",
+            "能繁母猪",
+            "CRB",
+            "布伦特",
+            "批发价格指数",
+            "期货结算价",
+            "市场价",
+        ]
+
+        # 找到列名行（包含最多关键词的行）
+        name_row_idx = 0
+        max_hits = 0
+        for i in range(min(5, len(raw))):
+            row_text = " ".join([str(x).strip() if pd.notna(x) else "" for x in raw.iloc[i].tolist()])
+            hits = sum(1 for kw in ifind_keywords if kw in row_text)
+            if hits > max_hits:
+                max_hits = hits
+                name_row_idx = i
+
+        logger.info("iFinD 列名行: 第 %d 行 (%d 个关键词命中)", name_row_idx, max_hits)
+
+        # 提取列名
+        col_names = []
+        for val in raw.iloc[name_row_idx].tolist():
+            name = str(val).strip() if pd.notna(val) else ""
+            col_names.append(IFIND_COLUMN_MAP.get(name, name))
+
+        # 列名行之后的所有行：先跳过频率/单位等元数据行
+        # 查找第一个日期行（包含 datetime 或其他可识别日期的行）
+        data_start = name_row_idx + 1
+        best_data_start = data_start + 2  # 跳过频率行+单位行（默认）
+        idx_ts = pd.Timestamp("2000-01-01")  # 用于类型比较  # noqa: F841
+        for i in range(data_start, min(data_start + 5, len(raw))):
+            val = raw.iloc[i, 0]
+            if pd.notna(val):
+                try:
+                    dt = pd.Timestamp(val)
+                    if dt > pd.Timestamp("1980-01-01") and dt < pd.Timestamp("2100-01-01"):
+                        best_data_start = i
+                        break
+                except Exception as _exc:
+                    logger.exception("Suppressed error in repositories")
+                    pass
+
+        df = raw.iloc[best_data_start:].copy()
+        df.columns = col_names
+
+        # 第一列是日期，设为索引
+        date_col = df.columns[0]
+        df[date_col] = pd.to_datetime(df[date_col], errors="coerce")
+        df = df.dropna(subset=[date_col])
+        df = df.set_index(date_col)
+        df.index.name = "date"
+
+        # 其他列转数值
+        for col in df.columns:
+            df[col] = pd.to_numeric(df[col], errors="coerce")
+
+        # 只保留我们关心的列（必选 + 可选，避免垃圾数据干扰）
+        keep_cols = [c for c in REQUIRED_COLUMNS + OPTIONAL_COLUMNS if c in df.columns]
+        df = df[keep_cols]
+
+        df = df.sort_index()
+        return df
+
+    def _parse_standard(self, raw: pd.DataFrame) -> pd.DataFrame:
+        """解析标准格式：第一行作为列名，第一列作为日期索引"""
+        # 自动寻找包含日期列的位置
+        df = raw.copy()
+        # 尝试第一行作为header
+        new_header = df.iloc[0].astype(str).tolist()
+        df = df.iloc[1:]
+        df.columns = new_header
+
+        # 第一列作为日期
+        date_col = df.columns[0]
+        df[date_col] = pd.to_datetime(df[date_col], errors="coerce")
+        df = df.dropna(subset=[date_col])
+        df = df.set_index(date_col)
+        df.index.name = "date"
+
+        for col in df.columns:
+            df[col] = pd.to_numeric(df[col], errors="coerce")
+
+        # 列名映射（也处理一下中文列名兼容）
+        rename_map = {}
+        for col in df.columns:
+            if col in IFIND_COLUMN_MAP:
+                rename_map[col] = IFIND_COLUMN_MAP[col]
+        if rename_map:
+            df = df.rename(columns=rename_map)
+
+        df = df.sort_index()
+        return df
+
+    @staticmethod
+    def _ensure_datetime_index(df: pd.DataFrame) -> pd.DataFrame:
+        """确保 DataFrame 索引是 DatetimeIndex"""
+        if not isinstance(df.index, pd.DatetimeIndex):
+            try:
+                df.index = pd.to_datetime(df.index)
+            except Exception as _exc:
+                logger.warning("索引无法转换为日期，返回空 DataFrame")
+                return df.iloc[0:0]
+        return df
+
+    # ── 月度聚合（按列定制规则） ─────────────────────────────────────────────
+
+    def _resample_to_monthly(self, df: pd.DataFrame) -> pd.DataFrame:
+        """
+        按列定制规则聚合为月度:
+          - 月度指标(cpi_ring, food_ring, non_food_ring, pork, sow, pmi): 取月末值(last)
+          - 日度价格/指数(veg, crb, crude): 取月度均值(mean)
+        """
+        result_dict = {}
+
+        for col in df.columns:
+            rule = AGGREGATION_RULES.get(col, "mean")
+            series = df[col].copy()
+
+            if rule == "last":
+                resampled = series.resample("M").last()
+            elif rule == "mean":
+                resampled = series.resample("M").mean()
+            else:
+                resampled = series.resample("M").mean()
+
+            # 对数值保留2位小数（避免浮点误差）
+            resampled = resampled.round(2)
+            result_dict[col] = resampled
+
+        result = pd.DataFrame(result_dict)
+        result.index.name = "date"
+        # 去除全行空值
+        result = result.dropna(how="all")
+        return result
+
+    # ── 可用列查询 ─────────────────────────────────────────────────────────────
+
+    def get_available_columns(self) -> list[dict]:
+        if self._uploaded_df is None:
+            return []
+        columns = []
+        for col in self._uploaded_df.columns:
+            columns.append(
+                {
+                    "col_key": col,
+                    "col_label": col,
+                    "dtype": str(self._uploaded_df[col].dtype),
+                }
+            )
+        return columns
+
+    @property
+    def dataframe(self) -> pd.DataFrame | None:
+        return self._uploaded_df
+
+    @property
+    def filename(self) -> str | None:
+        return self._uploaded_filename
+
+    @property
+    def conversion_info(self) -> dict | None:
+        return self._conversion_info
+
+    # ── 磁盘持久化 ────────────────────────────────────────────────────────
+
+    @property
+    def disk_path(self) -> Path:
+        return _UPLOAD_DIR / _UPLOAD_FILE
+
+    @property
+    def has_disk_copy(self) -> bool:
+        return self.disk_path.exists()
+
+    def save_to_disk(self, content: bytes) -> Path:
+        """将上传的原始字节保存到磁盘，供重启后自动加载"""
+        _UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+        self.disk_path.write_bytes(content)
+        logger.info("数据源已持久化到磁盘: %s", self.disk_path)
+        return self.disk_path
+
+    def auto_load_from_disk(self) -> bool:
+        """启动时检查磁盘缓存，若存在则自动加载"""
+        if not self.has_disk_copy:
+            return False
+        try:
+            self.load_excel(self.disk_path)
+            logger.warning("已从磁盘恢复数据源: %s (%d 个月)", self._uploaded_filename, len(self._uploaded_df))
+            return True
+        except Exception as e:
+            logger.error("从磁盘恢复数据源失败: %s", e)
+            return False
+
+    # ── 数据库持久化 ────────────────────────────────────────────────────────
+
+    def save_to_db(self):
+        """将当前 DataFrame 写入 SQLite（upsert 模式），作为主存储"""
+        if self._uploaded_df is None or self._uploaded_df.empty:
+            logger.warning("无数据可写入数据库")
+            return
+
+        from backend.db.engine import get_sync_session
+        from backend.db.models.macro_source import MacroSourceData
+
+        df = self._uploaded_df.copy()
+        # 确保索引是日期字符串列表（用于按位置取值，避免 label-based indexing 问题）
+        if isinstance(df.index, pd.DatetimeIndex):
+            date_list = df.index.strftime("%Y-%m-%d").tolist()
+        else:
+            date_list = df.index.astype(str).tolist()
+
+        with get_sync_session() as session:
+            for i, (_, row) in enumerate(df.iterrows()):
+                date_str = date_list[i]
+                # 查找已有记录
+                existing = session.query(MacroSourceData).filter_by(date=date_str).first()
+                if existing:
+                    # 更新
+                    for col in df.columns:
+                        val = row[col]
+                        if pd.notna(val):
+                            setattr(existing, col, float(val))
+                else:
+                    # 插入
+                    kwargs = {"date": date_str}
+                    for col in df.columns:
+                        val = row[col]
+                        if pd.notna(val):
+                            kwargs[col] = float(val)
+                    session.add(MacroSourceData(**kwargs))
+            session.commit()
+
+        logger.info("数据源已写入数据库: %d 行, %d 列", len(df), len(df.columns))
+
+    def load_from_db(self) -> bool:
+        """从 SQLite 加载数据源，成功返回 True"""
+        from backend.db.engine import get_sync_session
+        from backend.db.models.macro_source import MacroSourceData
+
+        with get_sync_session() as session:
+            rows = session.query(MacroSourceData).order_by(MacroSourceData.date).all()
+            if not rows:
+                logger.info("数据库中无宏观数据源记录")
+                return False
+
+            records = []
+            for r in rows:
+                record = {"date": r.date}
+                for col in MacroSourceData.__table__.columns:
+                    if col.name in ("id", "date"):
+                        continue
+                    record[col.name] = getattr(r, col.name, None)
+                records.append(record)
+
+        df = pd.DataFrame(records)
+        df["date"] = pd.to_datetime(df["date"])
+        df = df.set_index("date")
+        df.index.name = "date"
+        # 只保留非全空列
+        df = df.dropna(axis=1, how="all")
+
+        self._uploaded_df = df
+        self._uploaded_filename = "(数据库)"
+        self._conversion_info = {
+            "source_format": "database",
+            "monthly_rows": len(df),
+            "columns": list(df.columns),
+        }
+        logger.info("已从数据库加载数据源: %d 个月, %d 列", len(df), len(df.columns))
+        return True

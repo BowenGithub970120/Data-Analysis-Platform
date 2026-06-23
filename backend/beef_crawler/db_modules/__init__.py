@@ -1,0 +1,223 @@
+"""
+数据库模块工厂 - 统一入口
+提供基础的数据库连接和通用工具函数
+各业务模块：article_db, wechat_db, monitor_db, system_db
+
+⚠️ ADR-001: get_conn() 已标记为 deprecated，新代码使用 beef_crawler.session.get_session()
+"""
+
+import hashlib
+import logging
+from contextlib import contextmanager
+
+from sqlalchemy import text
+from sqlalchemy.engine import CursorResult
+
+from beef_crawler.session import get_session as _get_session
+
+logger = logging.getLogger(__name__)
+
+# ─────────────────────────────────────────────
+# 兼容层：ConnCompat 提供 sqlite3.Connection 风格的接口
+# 底层使用 SQLAlchemy Session，实现零破坏性迁移
+# ─────────────────────────────────────────────
+
+
+class _FakeCursor:
+    """模拟 sqlite3.Cursor 接口"""
+
+    def __init__(self, session, result: CursorResult = None):
+        self._session = session
+        self._result = result
+        self.rowcount = result.rowcount if result else 0
+        self.lastrowid = None
+        self._rows = None
+
+    def execute(self, sql: str, params=None):
+        """执行 SQL，兼容 sqlite3.Cursor.execute() 的 ? 占位符"""
+        if params is None:
+            params = ()
+        elif not isinstance(params, (tuple, list)):
+            params = (params,)
+
+        # ? 占位符 → :param_N 命名占位符
+        param_dict = {}
+        sql_converted = sql
+        for i, _ in enumerate(params):
+            pname = f"__p{i}"
+            param_dict[pname] = params[i]
+            sql_converted = sql_converted.replace("?", f":{pname}", 1)
+
+        self._result = self._session.execute(text(sql_converted), param_dict)
+        self.rowcount = self._result.rowcount
+        self.lastrowid = self._result.lastrowid
+        return self
+
+    def executemany(self, sql: str, seq_of_params):
+        """批量执行，兼容 sqlite3.Cursor.executemany()"""
+        for params in seq_of_params:
+            self.execute(sql, params)
+        self.rowcount = len(seq_of_params)
+        return self
+
+    def executescript(self, _sql: str):
+        """批量脚本执行（stmt by stmt）"""
+        for stmt in _sql.split(";"):
+            stmt = stmt.strip()
+            if stmt:
+                self.execute(stmt)
+        self._session.commit()
+
+    def fetchone(self):
+        row = self._result.fetchone() if self._result else None
+        return dict(row._mapping) if row else None
+
+    def fetchall(self):
+        rows = self._result.fetchall() if self._result else []
+        return [dict(r._mapping) for r in rows]
+
+    def close(self):
+        pass
+
+
+class ConnCompat:
+    """提供 sqlite3.Connection 风格的接口，底层使用 SQLAlchemy Session"""
+
+    def __init__(self, session):
+        self._session = session
+
+    def cursor(self):
+        return _FakeCursor(self._session)
+
+    def execute(self, sql: str, params=None):
+        c = self.cursor()
+        c.execute(sql, params)
+        return c
+
+    def commit(self):
+        self._session.commit()
+
+    def rollback(self):
+        self._session.rollback()
+
+    def close(self):
+        self._session.close()
+
+
+# ─────────────────────────────────────────────
+# 缓存（各模块共享）
+# ─────────────────────────────────────────────
+_stats_cache: dict = {}
+_stats_cache_time: float = 0.0
+_STATS_CACHE_TTL = 60  # 秒
+
+
+# ─────────────────────────────────────────────
+# 基础工具函数
+# ─────────────────────────────────────────────
+
+
+def get_url_hash(url: str) -> str:
+    """计算 URL 的 MD5 哈希，用于去重"""
+    return hashlib.md5(url.encode("utf-8")).hexdigest()
+
+
+@contextmanager
+def get_conn(max_retries: int = 5, base_delay: float = 0.5):
+    """
+    数据库连接上下文管理器 ⚠️ ADR-001: 底层已迁移到 SQLAlchemy Session
+
+    返回 ConnCompat 对象，提供 sqlite3.Connection 兼容接口。
+    所有现有 db_modules 代码无需修改即可运行。
+
+    新代码应直接使用：
+        from beef_crawler.session import get_session
+    """
+    import time
+
+    last_error = None
+
+    for attempt in range(max_retries):
+        try:
+            with _get_session() as session:
+                yield ConnCompat(session)
+            return
+        except Exception as e:
+            last_error = e
+            if attempt < max_retries - 1:
+                delay = base_delay * (2**attempt)
+                logger.debug(f"[get_conn] 连接重试中（{attempt + 1}/{max_retries}）...")
+                time.sleep(delay)
+            else:
+                logger.error(f"[get_conn] 数据库连接失败（已重试 {max_retries} 次）: {last_error}")
+
+    raise ConnectionError(f"无法连接数据库: {last_error}")
+
+
+def invalidate_stats_cache():
+    """使统计缓存失效"""
+    global _stats_cache_time
+    _stats_cache_time = 0.0
+
+
+def is_chinese(text: str, threshold: float = 0.15) -> bool:
+    """
+    判断字符串中中文字符占比是否超过阈值。
+    统一工具函数，消除 article_db / translator / pipelines 中的四处重复实现。
+
+    Args:
+        text: 待检测字符串
+        threshold: 中文字符比例阈值，默认 0.15（即 >15% 视为含中文）
+    Returns:
+        True 表示中文比例超过阈值
+    """
+    if not text:
+        return False
+    ratio = sum(1 for c in text if "\u4e00" <= c <= "\u9fff") / max(len(text), 1)
+    return ratio > threshold
+
+
+# ─────────────────────────────────────────────
+# 主数据库初始化（调用各模块的 init 函数）
+# ─────────────────────────────────────────────
+
+
+def init_db():
+    """
+    初始化数据库，创建所有表结构。
+
+    ADR-001: 现在使用 beef_crawler.session.init_all_tables()
+    替代各模块的 init_*_db() 单独建表。
+    """
+    from beef_crawler.session import init_all_tables
+
+    init_all_tables()
+
+    # 运行各模块的 init 进行数据迁移/填充（仅保留数据操作，不创建表）
+    from beef_crawler.db_modules.article_db import init_article_db
+    from beef_crawler.db_modules.filter_db import init_filter_db
+    from beef_crawler.db_modules.monitor_db import init_monitor_db
+    from beef_crawler.db_modules.system_db import init_system_db
+    from beef_crawler.db_modules.wechat_db import init_wechat_db
+
+    # 这些 init 函数现在只执行迁移和种子数据（表创建由 ORM 完成）
+    init_article_db()
+    init_wechat_db()
+    init_monitor_db()
+    init_system_db()
+    init_filter_db()
+
+
+# ─────────────────────────────────────────────
+# 导出缓存相关
+# ─────────────────────────────────────────────
+__all__ = [
+    "get_conn",
+    "get_url_hash",
+    "init_db",
+    "invalidate_stats_cache",
+    "is_chinese",
+    "_stats_cache",
+    "_stats_cache_time",
+    "_STATS_CACHE_TTL",
+]

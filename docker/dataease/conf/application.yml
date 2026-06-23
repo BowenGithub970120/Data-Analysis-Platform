@@ -1,0 +1,32 @@
+# Dataease Spring Boot config override (mounted at /opt/apps/config/)
+# Only properties that differ from the JAR's defaults are listed here.
+
+server:
+  tomcat:
+    connection-timeout: 70000
+
+spring:
+  servlet:
+    multipart:
+      max-file-size: 500MB
+      max-request-size: 500MB
+  datasource:
+    url: jdbc:mysql://dataease-mysql:3306/dataease?autoReconnect=false&useUnicode=true&characterEncoding=UTF-8&characterSetResults=UTF-8&zeroDateTimeBehavior=convertToNull&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: Password123@mysql
+
+dataease:
+  export:
+    views:
+      limit: 100000
+    dataset:
+      limit: 100000
+  origin-list: http://localhost:5173,http://localhost:8000
+  login_timeout: 960
+  dataease-servers: dataease
+
+task:
+  executor:
+    address:
+  log:
+    path: /opt/dataease2.0/logs/sync-task/task-handler-log

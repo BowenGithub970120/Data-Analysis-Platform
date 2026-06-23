@@ -1,0 +1,666 @@
+"""
+统一爬虫调度器
+管理肉交所和必孚爬虫的运行状态、定时任务、日志缓冲
+"""
+
+import logging
+import threading
+import time
+from collections import deque
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Optional
+
+import schedule
+
+from backend.crawlers.beeftochina.crawler import BeefToChinaCrawler
+from backend.crawlers.config import BEEFTOCHINA_DB, ROUJIAOSUO_DB, load_config
+from backend.crawlers.mooket_crawler import MooketCrawler, MooketReloginRequired
+from backend.crawlers.mooket_macro_data import MooketMacroAuthError, MooketMacroSyncService
+from backend.crawlers.roujiaosuo.crawler import RoujiaosuoCrawler
+
+logger = logging.getLogger(__name__)
+
+MAX_LOG_LINES = 500  # 每个爬虫最多保留的日志行数
+
+
+class CrawlerScheduler:
+    """爬虫调度器（单例）"""
+
+    _instance: Optional["CrawlerScheduler"] = None
+    _lock = threading.Lock()
+
+    def __new__(cls):
+        with cls._lock:
+            if cls._instance is None:
+                cls._instance = super().__new__(cls)
+                cls._instance._initialized = False
+            return cls._instance
+
+    def __init__(self):
+        if self._initialized:
+            return
+        self._initialized = True
+
+        # 运行状态
+        self._status: dict[str, Any] = {
+            "roujiaosuo": {"running": False, "last_run": None, "last_result": None},
+            "beeftochina": {"running": False, "last_run": None, "last_result": None},
+            "mooket": {"running": False, "last_run": None, "last_result": None, "current_category": ""},
+            "mooket_macro": {"running": False, "last_run": None, "last_result": None},
+            "wechat_price": {"running": False, "last_run": None, "last_result": None},
+        }
+        # 日志缓冲（deque 自动限长）
+        self._logs: dict[str, deque] = {
+            "roujiaosuo": deque(maxlen=MAX_LOG_LINES),
+            "beeftochina": deque(maxlen=MAX_LOG_LINES),
+            "mooket": deque(maxlen=MAX_LOG_LINES),
+            "mooket_macro": deque(maxlen=MAX_LOG_LINES),
+            "wechat_price": deque(maxlen=MAX_LOG_LINES),
+        }
+        # 当前爬虫实例（用于停止）
+        self._crawlers: dict[str, Any] = {
+            "roujiaosuo": None,
+            "beeftochina": None,
+            "mooket": None,
+            "mooket_macro": None,
+            "wechat_price": None,
+        }
+        # schedule 线程
+        self._schedule_thread: threading.Thread | None = None
+        self._schedule_running = False
+        self._status_lock = threading.Lock()
+
+    # ── 日志 ─────────────────────────────────────────────────
+    def _append_log(self, name: str, msg: str):
+        ts = datetime.now().strftime("%H:%M:%S")
+        line = f"[{ts}] {msg}"
+        self._logs[name].append(line)
+
+    def get_logs(self, name: str, limit: int = 200) -> list:
+        logs = list(self._logs.get(name, []))
+        return logs[-limit:]
+
+    def clear_logs(self, name: str):
+        self._logs[name].clear()
+
+    # ── 状态 ─────────────────────────────────────────────────
+    def _miniapp_key(self, miniapp_id: str) -> str:
+        return f"wechat_miniapp:{miniapp_id}"
+
+    def _ensure_miniapp(self, miniapp_id: str) -> str:
+        """确保 miniapp 的状态/日志/爬虫槽位存在，返回 key"""
+        key = self._miniapp_key(miniapp_id)
+        if key not in self._status:
+            self._status[key] = {"running": False, "last_run": None, "last_result": None}
+        if key not in self._logs:
+            self._logs[key] = deque(maxlen=MAX_LOG_LINES)
+        if key not in self._crawlers:
+            self._crawlers[key] = None
+        return key
+
+    # ── 状态 ─────────────────────────────────────────────────
+    def get_status(self, name: str) -> dict:
+        with self._status_lock:
+            return dict(self._status.get(name, {}))
+
+    def get_all_status(self) -> dict:
+        with self._status_lock:
+            result = {
+                "roujiaosuo": dict(self._status["roujiaosuo"]),
+                "beeftochina": dict(self._status["beeftochina"]),
+                "mooket": dict(self._status["mooket"]),
+                "mooket_macro": dict(self._status["mooket_macro"]),
+                "wechat_price": dict(self._status["wechat_price"]),
+            }
+            # 动态包含所有 miniapp 子状态
+            for key, val in self._status.items():
+                if key.startswith("wechat_miniapp:"):
+                    result[key] = dict(val)
+            return result
+
+    # ── 肉交所爬虫 ───────────────────────────────────────────
+    def start_roujiaosuo(self, catids: list[int] = None) -> bool:
+        with self._status_lock:
+            if self._status["roujiaosuo"]["running"]:
+                return False
+            self._status["roujiaosuo"]["running"] = True
+
+        def _run():
+            cfg = load_config()["roujiaosuo"]
+            proxy_cfg = cfg.get("proxy", {})
+            crawler = RoujiaosuoCrawler(
+                db_path=ROUJIAOSUO_DB,
+                use_proxy=proxy_cfg.get("enabled", False),
+                proxy_address=proxy_cfg.get("address", ""),
+                max_pages=cfg.get("max_pages", 50),
+                concurrent=cfg.get("concurrent", False),
+                workers=cfg.get("workers", 5),
+                timeout=cfg.get("timeout", 30),
+                log_callback=lambda msg: self._append_log("roujiaosuo", msg),
+            )
+            with self._status_lock:
+                self._crawlers["roujiaosuo"] = crawler
+            try:
+                # catids 为空 → run() 内部循环所有分类
+                # catids 非空 → 逐个调用 run(catid=cid) 爬指定分类
+                if not catids:
+                    result = crawler.run()
+                    with self._status_lock:
+                        self._status["roujiaosuo"]["last_result"] = result
+                        self._status["roujiaosuo"]["last_run"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                else:
+                    all_results = []
+                    for cid in catids:
+                        if crawler.stop_flag:
+                            break
+                        result = crawler.run(catid=cid)
+                        all_results.append(result)
+                    final = all_results[-1] if all_results else {}
+                    with self._status_lock:
+                        self._status["roujiaosuo"]["last_result"] = final
+                        self._status["roujiaosuo"]["last_run"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            except Exception as e:
+                logger.error(f"肉交所爬虫异常: {e}")
+                self._append_log("roujiaosuo", f"爬虫异常: {e}")
+            finally:
+                with self._status_lock:
+                    self._status["roujiaosuo"]["running"] = False
+                    self._crawlers["roujiaosuo"] = None
+
+        thread = threading.Thread(target=_run, daemon=True, name="roujiaosuo-crawler")
+        thread.start()
+        return True
+
+    def stop_roujiaosuo(self):
+        crawler = self._crawlers.get("roujiaosuo")
+        if crawler:
+            crawler.stop()
+
+    # ── 必孚爬虫 ─────────────────────────────────────────────
+    def start_beeftochina(self, start_date: str = None, end_date: str = None) -> bool:
+        with self._status_lock:
+            if self._status["beeftochina"]["running"]:
+                return False
+            self._status["beeftochina"]["running"] = True
+
+        def _run():
+            cfg = load_config()["beeftochina"]
+            cfg_start_date = (cfg.get("start_date") or "").strip() or None
+            cfg_end_date = (cfg.get("end_date") or "").strip() or None
+            effective_start_date = start_date or cfg_start_date
+            effective_end_date = end_date or cfg_end_date
+            proxy_cfg = cfg.get("proxy", {})
+            username = (cfg.get("username") or "").strip()
+            password = (cfg.get("password") or "").strip()
+            if not username or not password:
+                self._append_log("beeftochina", "缺少必孚账号或密码，请先在爬虫配置中填写后再启动")
+                with self._status_lock:
+                    self._status["beeftochina"]["last_result"] = {"success": False, "error": "missing_credentials"}
+                    self._status["beeftochina"]["last_run"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                    self._status["beeftochina"]["running"] = False
+                return
+
+            crawler = BeefToChinaCrawler(
+                db_path=BEEFTOCHINA_DB,
+                username=username,
+                password=password,
+                use_proxy=proxy_cfg.get("enabled", False),
+                proxy_address=proxy_cfg.get("address", ""),
+                page_timeout=cfg.get("page_timeout", 30),
+                implicit_wait=cfg.get("implicit_wait", 10),
+                log_callback=lambda msg: self._append_log("beeftochina", msg),
+            )
+            with self._status_lock:
+                self._crawlers["beeftochina"] = crawler
+            try:
+                result = crawler.run(start_date=effective_start_date, end_date=effective_end_date)
+                with self._status_lock:
+                    self._status["beeftochina"]["last_result"] = result
+                    self._status["beeftochina"]["last_run"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            except Exception as e:
+                logger.exception("必孚爬虫异常")
+                self._append_log("beeftochina", f"爬虫异常: {type(e).__name__}: {e}")
+            finally:
+                with self._status_lock:
+                    self._status["beeftochina"]["running"] = False
+                    self._crawlers["beeftochina"] = None
+
+        thread = threading.Thread(target=_run, daemon=True, name="beeftochina-crawler")
+        thread.start()
+        return True
+
+    def stop_beeftochina(self):
+        crawler = self._crawlers.get("beeftochina")
+        if crawler:
+            crawler.stop()
+
+    # ── 牧集爬虫 ─────────────────────────────────────────────
+    def start_mooket(
+        self, phone: str = None, sms_code: str = None, request_sms: bool = False, product_category: str = ""
+    ) -> bool:
+        with self._status_lock:
+            if self._status["mooket"]["running"]:
+                return False
+            self._status["mooket"]["running"] = True
+            self._status["mooket"]["last_result"] = None  # 清除残留的 relogin_required 状态
+            self._status["mooket"]["current_category"] = product_category or ""  # 记录当前分类
+
+        def _run():
+            cfg = load_config().get("mooket", {})
+            proxy_cfg = cfg.get("proxy", {})
+            crawler = MooketCrawler(
+                log_callback=lambda msg: self._append_log("mooket", msg),
+                use_proxy=proxy_cfg.get("enabled", False),
+                proxy_address=proxy_cfg.get("address", ""),
+                phone=(phone or "").strip(),
+                sms_code=(sms_code or "").strip(),
+                request_sms=bool(request_sms),
+                product_category=(product_category or "").strip(),
+                concurrency=cfg.get("concurrency", 1),
+                timeout=cfg.get("timeout", 30),
+            )
+            with self._status_lock:
+                self._crawlers["mooket"] = crawler
+            try:
+                result = crawler.run()
+                with self._status_lock:
+                    self._status["mooket"]["last_result"] = result
+                    self._status["mooket"]["last_run"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            except MooketReloginRequired:
+                self._append_log("mooket", "牧集站点需要重新登录（请在前端输入手机号与验证码后重试）")
+                with self._status_lock:
+                    self._status["mooket"]["last_result"] = {"relogin_required": True}
+                    self._status["mooket"]["last_run"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            except Exception as e:
+                import traceback as _tb
+
+                _tb_str = _tb.format_exc()
+                logger.exception("牧集爬虫异常")
+                self._append_log("mooket", f"爬虫异常: {type(e).__name__}: {e}")
+                # 输出完整 traceback 到前端日志，方便定位
+                for _line in _tb_str.strip().split("\n")[-8:]:
+                    self._append_log("mooket", f"  TRACE: {_line}")
+            finally:
+                with self._status_lock:
+                    self._status["mooket"]["running"] = False
+                    self._crawlers["mooket"] = None
+
+        thread = threading.Thread(target=_run, daemon=True, name="mooket-crawler")
+        thread.start()
+        return True
+
+    def request_mooket_sms(self, phone: str) -> bool:
+        if not (phone or "").strip():
+            return False
+
+        def _run():
+            cfg = load_config().get("mooket", {})
+            proxy_cfg = cfg.get("proxy", {})
+            crawler = MooketCrawler(
+                log_callback=lambda msg: self._append_log("mooket", msg),
+                use_proxy=proxy_cfg.get("enabled", False),
+                proxy_address=proxy_cfg.get("address", ""),
+                phone=phone.strip(),
+                request_sms=True,
+            )
+            try:
+                crawler.run()
+            except MooketReloginRequired:
+                # 发送验证码流程结束后会回到登录态检查，这里视为正常
+                pass
+            except Exception as e:
+                logger.exception("牧集验证码请求异常")
+                self._append_log("mooket", f"验证码请求异常: {type(e).__name__}: {e}")
+
+        thread = threading.Thread(target=_run, daemon=True, name="mooket-sms-request")
+        thread.start()
+        return True
+
+    def stop_mooket(self):
+        crawler = self._crawlers.get("mooket")
+        if crawler:
+            crawler.stop()
+
+    def stop_mooket_macro(self):
+        service = self._crawlers.get("mooket_macro")
+        if service:
+            service.stop()
+            self._append_log("mooket_macro", "已发送停止信号，等待当前指标处理结束")
+
+    def update_mooket_category(self, category: str):
+        """更新牧集爬虫当前分类（供爬虫内部调用）"""
+        with self._status_lock:
+            self._status["mooket"]["current_category"] = category
+
+    # ── 公众号价格爬虫 ────────────────────────────────────────
+    def start_wechat_price(self, accounts: list[str] | None = None, keywords: list[str] | None = None) -> bool:
+        """启动公众号价格爬虫（子进程运行 wechat_price_crawler 模块）"""
+        import subprocess
+
+        with self._status_lock:
+            if self._status["wechat_price"]["running"]:
+                return False
+            self._status["wechat_price"]["running"] = True
+            self._status["wechat_price"]["last_result"] = None
+
+        def _run():
+            self._append_log("wechat_price", "公众号价格爬虫启动中…")
+            try:
+                cfg = load_config().get("wechat_price", {})
+                # 计算 backend 目录路径（当前文件在 backend/crawlers/）
+                backend_dir = Path(__file__).resolve().parent.parent
+                # 使用 python -m 方式运行模块
+                cmd = ["python", "-m", "src.apps.crawler.infrastructure.wechat_price_crawler"]
+                
+                # 优先用前端传参，其次用 config.json 配置
+                _accts = accounts if accounts else cfg.get("accounts", [])
+                _kws = keywords if keywords else cfg.get("keywords", [])
+                if _accts:
+                    cmd.extend(["--accounts", ",".join(_accts)])
+                if _kws:
+                    cmd.extend(["--keywords", ",".join(_kws)])
+                max_articles = cfg.get("max_articles", 5000)
+                cmd.extend(["--max", str(max_articles)])
+                
+                # 默认只爬取 2026-06-20 之后的文章
+                after_date = cfg.get("after_date", "2026-06-20")
+                cmd.extend(["--after", after_date])
+                
+                # 默认输出到桌面
+                output_dir = cfg.get("output_dir", str(Path.home() / "Desktop" / "公众号报价爬虫"))
+                cmd.extend(["--output", output_dir])
+                
+                # 增量模式
+                if cfg.get("incremental", False):
+                    cmd.append("--incremental")
+
+                self._append_log("wechat_price", f"执行: {' '.join(cmd)}")
+                self._append_log("wechat_price", f"工作目录: {backend_dir}")
+                
+                proc = subprocess.Popen(
+                    cmd,
+                    cwd=str(backend_dir),
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    bufsize=1,
+                )
+                with self._status_lock:
+                    self._crawlers["wechat_price"] = proc
+
+                for line in proc.stdout:
+                    line = line.rstrip()
+                    if line:
+                        self._append_log("wechat_price", line)
+
+                proc.wait()
+                rc = proc.returncode
+                with self._status_lock:
+                    self._status["wechat_price"]["last_result"] = {"exit_code": rc}
+                    self._status["wechat_price"]["last_run"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                if rc == 0:
+                    self._append_log("wechat_price", "公众号价格爬虫执行完成 ✓")
+                else:
+                    self._append_log("wechat_price", f"公众号价格爬虫异常退出 (code={rc})")
+            except FileNotFoundError:
+                self._append_log("wechat_price", "错误: 找不到 Python 解释器")
+                with self._status_lock:
+                    self._status["wechat_price"]["last_result"] = {"error": "python_not_found"}
+            except Exception as e:
+                self._append_log("wechat_price", f"爬虫异常: {type(e).__name__}: {e}")
+                with self._status_lock:
+                    self._status["wechat_price"]["last_result"] = {"error": str(e)}
+            finally:
+                with self._status_lock:
+                    self._status["wechat_price"]["running"] = False
+                    self._crawlers["wechat_price"] = None
+
+        thread = threading.Thread(target=_run, daemon=True, name="wechat-price-crawler")
+        thread.start()
+        return True
+
+    def stop_wechat_price(self):
+        """停止公众号价格爬虫子进程"""
+        proc = self._crawlers.get("wechat_price")
+        if proc and hasattr(proc, "terminate"):
+            self._append_log("wechat_price", "发送终止信号…")
+            proc.terminate()
+            try:
+                proc.wait(timeout=10)
+            except Exception:
+                proc.kill()
+            self._append_log("wechat_price", "公众号价格爬虫已停止")
+
+    # ── 牧集宏观数据同步 ─────────────────────────────────────
+    def start_mooket_macro_sync(
+        self, keyword: str = "", limit: int = 0, page_size: int = 500, category: list[int] | None = None
+    ) -> bool:
+        # ── 前置校验：没有 token 直接拒绝，不启动线程 ──
+        try:
+            from backend.crawlers.mooket_macro_data import MooketMacroClient
+
+            MooketMacroClient()  # 抛 MooketMacroAuthError 就拒绝
+        except MooketMacroAuthError as e:
+            logger.warning(f"牧集宏观同步被拒绝: {e}")
+            raise MooketMacroAuthError(str(e)) from e
+        with self._status_lock:
+            if self._status["mooket_macro"]["running"]:
+                return False
+            self._status["mooket_macro"]["running"] = True
+            self._status["mooket_macro"]["last_result"] = None
+
+        def _run():
+            self._append_log("mooket_macro", "开始同步牧集宏观数据")
+            try:
+                service = MooketMacroSyncService()
+                with self._status_lock:
+                    self._crawlers["mooket_macro"] = service
+                result = service.sync_macro_data(keyword=keyword, limit=limit, page_size=page_size, category=category)
+                self._append_log(
+                    "mooket_macro",
+                    f"{'同步已停止' if result.get('stopped') else '同步完成'}：处理 {result.get('processed_factors', 0)} 个指标，新增 {result.get('inserted', 0)} 条，更新 {result.get('updated', 0)} 条",
+                )
+                with self._status_lock:
+                    self._status["mooket_macro"]["last_result"] = result
+                    self._status["mooket_macro"]["last_run"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            except MooketMacroAuthError as e:
+                self._append_log("mooket_macro", f"同步失败：{e}")
+                with self._status_lock:
+                    self._status["mooket_macro"]["last_result"] = {
+                        "success": False,
+                        "relogin_required": True,
+                        "message": str(e),
+                    }
+                    self._status["mooket_macro"]["last_run"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            except Exception as e:
+                logger.exception("牧集宏观数据同步异常")
+                self._append_log("mooket_macro", f"同步异常: {type(e).__name__}: {e}")
+                with self._status_lock:
+                    self._status["mooket_macro"]["last_result"] = {"success": False, "message": str(e)}
+                    self._status["mooket_macro"]["last_run"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            finally:
+                with self._status_lock:
+                    self._status["mooket_macro"]["running"] = False
+                    self._crawlers["mooket_macro"] = None
+
+        thread = threading.Thread(target=_run, daemon=True, name="mooket-macro-sync")
+        thread.start()
+        return True
+
+    # ── 定时任务 ─────────────────────────────────────────────
+    def setup_schedules(self):
+        """根据配置文件注册定时任务"""
+        schedule.clear()
+        cfg = load_config()
+
+        rj_cfg = cfg.get("roujiaosuo", {})
+        if rj_cfg.get("enabled", True):
+            catids = rj_cfg.get("catid") or None
+            for t in rj_cfg.get("schedule", ["09:00", "12:00", "15:00", "18:00"]):
+                schedule.every().day.at(t).do(self.start_roujiaosuo, catids=catids)
+                logger.info(f"肉交所定时任务: {t}")
+
+        btc_cfg = cfg.get("beeftochina", {})
+        if btc_cfg.get("enabled", True):
+            schedule_start_date = (btc_cfg.get("start_date") or "").strip() or None
+            schedule_end_date = (btc_cfg.get("end_date") or "").strip() or None
+            for t in btc_cfg.get("schedule", ["09:00", "12:00", "15:00", "18:00"]):
+                schedule.every().day.at(t).do(
+                    self.start_beeftochina,
+                    start_date=schedule_start_date,
+                    end_date=schedule_end_date,
+                )
+                logger.info(f"必孚定时任务: {t}")
+
+        m_cfg = cfg.get("mooket", {})
+        if m_cfg.get("enabled", True):
+            for t in m_cfg.get("schedule", ["09:00", "12:00", "15:00", "18:00"]):
+                schedule.every().day.at(t).do(self.start_mooket)
+                logger.info(f"牧集定时任务: {t}")
+
+        mm_cfg = cfg.get("mooket_macro", {})
+        if mm_cfg.get("enabled", False):
+            macro_keyword = (mm_cfg.get("keyword") or "").strip()
+            macro_limit = int(mm_cfg.get("limit", 0) or 0)
+            macro_page_size = int(mm_cfg.get("page_size", 500) or 500)
+            macro_category = mm_cfg.get("category") or [1, 2, 3, 4, 5, 6, 7, 8]
+            for t in mm_cfg.get("schedule", ["09:30", "12:30", "15:30", "18:30"]):
+                schedule.every().day.at(t).do(
+                    self.start_mooket_macro_sync,
+                    keyword=macro_keyword,
+                    limit=macro_limit,
+                    page_size=macro_page_size,
+                    category=macro_category,
+                )
+                logger.info(f"牧集宏观数据定时任务: {t}")
+
+    def start_schedule_thread(self):
+        """启动定时任务后台线程"""
+        if self._schedule_running:
+            return
+        self.setup_schedules()
+        self._schedule_running = True
+
+        def _loop():
+            while self._schedule_running:
+                schedule.run_pending()
+                time.sleep(30)
+
+        self._schedule_thread = threading.Thread(target=_loop, daemon=True, name="crawler-scheduler")
+        self._schedule_thread.start()
+        logger.info("爬虫定时调度线程已启动")
+
+    def stop_schedule_thread(self):
+        self._schedule_running = False
+        schedule.clear()
+
+    def reload_schedules(self):
+        """配置更新后重新加载定时任务"""
+        schedule.clear()
+        self.setup_schedules()
+
+    # ── 小程序爬虫 ─────────────────────────────────────
+    def start_wechat_miniapp(
+        self,
+        miniapp_id: str = "cokuai",
+        category: str | None = None,
+        max_pages: int | None = None,
+        page_size: int | None = None,
+        incremental: bool | None = None,
+    ) -> bool:
+        """启动小程序价格爬虫（线程内运行）"""
+        key = self._ensure_miniapp(miniapp_id)
+        with self._status_lock:
+            if self._status[key]["running"]:
+                return False
+            self._status[key]["running"] = True
+            self._status[key]["last_result"] = None
+
+        def _run():
+            # 显式导入所有爬虫子类以触发 __init_subclass__ 注册
+            import backend.crawlers.miniapp.abagui_crawler  # noqa: F401
+            import backend.crawlers.miniapp.cokuai_crawler  # noqa: F401
+            from backend.crawlers.config import WECHAT_MINIAPP_DB, load_config
+            from backend.crawlers.miniapp.base_crawler import CRAWLER_REGISTRY
+
+            cfg = load_config().get("wechat_miniapp", {})
+            miniapp_cfg = cfg.get("miniapps", {}).get(miniapp_id, {})
+
+            crawler_cls = CRAWLER_REGISTRY.get(miniapp_id)
+            if not crawler_cls:
+                self._append_log(key, f"未知小程序: {miniapp_id}")
+                with self._status_lock:
+                    self._status[key]["running"] = False
+                return
+
+            crawler = crawler_cls(
+                db_path=WECHAT_MINIAPP_DB,
+                config={
+                    "api_url": miniapp_cfg.get("api_url", ""),
+                    "auth_config": miniapp_cfg.get("auth_config", {}),
+                    "headers": miniapp_cfg.get("headers", {}),
+                    "max_pages": miniapp_cfg.get("max_pages", 5),
+                    "incremental": miniapp_cfg.get("incremental", True),
+                },
+            )
+
+            # Hook: 将 crawler 的日志写入 scheduler 日志系统
+            orig_write_log = crawler._write_log
+
+            def hooked_write_log(line: str, level: str = "INFO"):
+                self._append_log(key, line)
+                orig_write_log(line, level)
+
+            crawler._write_log = hooked_write_log  # type: ignore[assignment]
+
+            with self._status_lock:
+                self._crawlers[key] = crawler
+
+            crawler.start(
+                category=category,
+                max_pages=max_pages or cfg.get("max_pages", 10),
+                page_size=page_size or cfg.get("page_size", 50),
+                incremental=(
+                    incremental
+                    if incremental is not None
+                    else cfg.get("miniapps", {}).get(miniapp_id, {}).get("incremental", True)
+                ),
+            )
+
+            # 等待爬虫线程完成
+            import time as _time
+
+            while crawler.running:
+                _time.sleep(1)
+
+        def _cleanup(err: str | None = None):
+            if err:
+                self._append_log(key, f"爬虫异常: {err}")
+            with self._status_lock:
+                self._status[key]["running"] = False
+                self._status[key]["last_run"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+        def _run_wrapper():
+            try:
+                _run()
+            except Exception as e:
+                _cleanup(str(e))
+            else:
+                _cleanup()
+
+        t = threading.Thread(target=_run_wrapper, daemon=True)
+        t.start()
+        return True
+
+    def stop_wechat_miniapp(self, miniapp_id: str = "cokuai"):
+        """停止小程序爬虫"""
+        key = self._miniapp_key(miniapp_id)
+        crawler = self._crawlers.get(key)
+        if crawler and hasattr(crawler, "stop"):
+            self._append_log(key, "发送停止信号…")
+            crawler.stop()
+
+
+# 全局单例
+crawler_scheduler = CrawlerScheduler()

@@ -1,0 +1,50 @@
+// Insight 主题 — 标签切换
+@mixin insight-tabs {
+  .insight-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .insight-tab {
+    padding: 14px 16px;
+    border-radius: 18px;
+    border: 1px solid color-mix(in srgb, var(--el-border-color) 72%, transparent);
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--el-bg-color-overlay) 96%, transparent),
+      color-mix(in srgb, var(--el-fill-color-light) 24%, transparent)
+    );
+    color: var(--insight-text-main);
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    &:hover:not(.is-active) {
+      transform: translateY(-1px);
+      border-color: color-mix(in srgb, var(--insight-accent) 22%, var(--el-border-color));
+      box-shadow: 0 6px 16px color-mix(in srgb, var(--insight-accent) 8%, transparent);
+    }
+  }
+
+  .insight-tab span {
+    display: block;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .insight-tab small {
+    display: block;
+    color: var(--insight-text-soft);
+    line-height: 1.6;
+  }
+
+  .insight-tab.is-active {
+    border-color: color-mix(in srgb, var(--insight-accent) 32%, var(--el-border-color));
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--insight-accent) 16%, transparent),
+      color-mix(in srgb, var(--insight-accent-warm) 8%, transparent)
+    );
+    box-shadow: 0 12px 30px color-mix(in srgb, var(--insight-accent) 12%, transparent);
+  }
+}

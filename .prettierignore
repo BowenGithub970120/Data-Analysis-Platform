@@ -1,0 +1,5 @@
+/node_modules/*
+/dist/*
+/src/main.ts
+src/views/quant-analysis/live-trading/index.vue
+src/views/system/gen-codes/**

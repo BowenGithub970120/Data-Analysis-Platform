@@ -1,0 +1,75 @@
+.backtest-hub {
+  --qa-bg:
+    radial-gradient(circle at top left, rgba(37, 99, 235, 0.14), transparent 30%),
+    linear-gradient(180deg, rgba(248, 250, 252, 0.96) 0%, rgba(241, 245, 249, 0.94) 100%);
+  --qa-panel: rgba(255, 255, 255, 0.84);
+  --qa-border: rgba(148, 163, 184, 0.22);
+  --qa-text: #0f172a;
+  --qa-text-sub: var(--art-gray-700);
+  min-height: 100%;
+  background: var(--qa-bg);
+}
+
+html.dark .backtest-hub {
+  --qa-bg:
+    radial-gradient(circle at top left, rgba(34, 211, 238, 0.12), transparent 28%),
+    linear-gradient(180deg, rgba(2, 6, 23, 0.96) 0%, rgba(15, 23, 42, 0.98) 100%);
+  --qa-panel: rgba(15, 23, 42, 0.82);
+  --qa-border: rgba(71, 85, 105, 0.42);
+  --qa-text: var(--art-gray-300);
+  --qa-text-sub: var(--art-gray-600);
+}
+
+.backtest-hub :deep(.glass-card),
+.backtest-hub :deep(.bh-topbar),
+.backtest-hub :deep(.bh-result-section),
+.backtest-hub :deep(.bh-ops-card),
+.backtest-hub :deep(.bh-results__empty) {
+  background: var(--qa-panel);
+  border: 1px solid var(--qa-border);
+  backdrop-filter: blur(16px);
+}
+
+.backtest-hub :deep(.bh-overview__title),
+.backtest-hub :deep(.bh-topbar__title),
+.backtest-hub :deep(.bh-results__title),
+.backtest-hub :deep(.bh-kpi-card__value),
+.backtest-hub :deep(.el-tabs__item),
+.backtest-hub :deep(.el-table),
+.backtest-hub :deep(.el-form-item__label) {
+  color: var(--qa-text);
+}
+
+.backtest-hub :deep(.bh-overview__desc),
+.backtest-hub :deep(.bh-results__source),
+.backtest-hub :deep(.bh-kpi-card__label),
+.backtest-hub :deep(.bh-task-overview__caption),
+.backtest-hub :deep(.bh-topbar__compact-meta),
+.backtest-hub :deep(.bh-datasource-label),
+.backtest-hub :deep(.bh-xtquant-label) {
+  color: var(--qa-text-sub);
+}
+
+.backtest-hub :deep(.el-input__wrapper),
+.backtest-hub :deep(.el-select__wrapper),
+.backtest-hub :deep(.el-textarea__inner),
+.backtest-hub :deep(.el-input-number),
+.backtest-hub :deep(.el-date-editor.el-input__wrapper) {
+  background: color-mix(in srgb, var(--qa-panel) 92%, transparent);
+}
+
+.backtest-hub {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.glass-subcard {
+  border: 1px solid color-mix(in srgb, var(--quant-accent) 12%, transparent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--quant-accent) 8%, transparent),
+    color-mix(in srgb, var(--art-gray-900) 2%, transparent)
+  );
+  border-radius: calc(var(--custom-radius) + 4px);
+}

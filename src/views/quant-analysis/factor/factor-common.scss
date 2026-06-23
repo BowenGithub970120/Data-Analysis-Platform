@@ -1,0 +1,284 @@
+// ============================================================
+// 因子模块共享样式（由 index.vue 抽取，供所有子组件复用）
+// ============================================================
+// 注意：此文件不得包含 scoped 标记，需在各组件中显式 @use
+
+// ── 布局 ────────────────────────────────────────────────────────
+.fa-module {
+  padding: 0;
+}
+
+.fa-section-subtitle {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--el-text-color-secondary, var(--art-gray-700));
+  line-height: 1.6;
+}
+
+// ── 玻璃卡片 ──────────────────────────────────────────────────
+$fa-card-padding: 16px;
+$fa-card-gap: 16px;
+
+.glass-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  backdrop-filter: blur(4px);
+}
+
+// ── 章节卡片（统一 padding/gap）─────────────────────────────
+.fa-section-card {
+  border-radius: 18px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.985), rgba(244, 247, 251, 0.96));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.62),
+    0 12px 24px rgba(15, 23, 42, 0.05);
+  padding: $fa-card-padding;
+}
+
+// ── 通用面板标题 ──────────────────────────────────────────────
+.fa-panel-title {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--el-text-color-primary, #0f172a);
+  line-height: 1.4;
+}
+
+// ── KPI 指标卡 ────────────────────────────────────────────────
+.fa-single-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.fa-single-kpi-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 90px;
+  padding: 14px 16px 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.985), rgba(244, 247, 251, 0.96)),
+    radial-gradient(circle at top right, rgba(59, 130, 246, 0.05), transparent 38%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.68),
+    0 8px 16px rgba(15, 23, 42, 0.05);
+
+  &__icon {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.1), rgba(59, 130, 246, 0.14));
+    color: var(--el-color-primary, var(--art-primary));
+    i {
+      font-size: 16px;
+      line-height: 1;
+    }
+  }
+
+  &__label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--el-text-color-secondary, var(--art-gray-700));
+  }
+
+  &__value {
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.2;
+    color: var(--el-text-color-primary, #0f172a);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__hint {
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--el-text-color-placeholder, #a1a9bb);
+  }
+}
+
+// ── 图表容器 ──────────────────────────────────────────────────
+.fa-chart-shell {
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.985), rgba(244, 247, 251, 0.96));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.68),
+    0 10px 24px rgba(15, 23, 42, 0.06);
+  padding: $fa-card-padding;
+
+  .echarts {
+    width: 100%;
+  }
+}
+
+// ── 模块提示条 ────────────────────────────────────────────────
+.fa-module-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid rgba(16, 185, 129, 0.16);
+  background: linear-gradient(180deg, rgba(236, 253, 245, 0.92), rgba(248, 250, 252, 0.95));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.62);
+
+  h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--el-color-success, #047857);
+  }
+
+  p {
+    margin: 6px 0 0;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--el-text-color-regular, var(--art-gray-700));
+  }
+
+  &--tear {
+    border-color: rgba(79, 70, 229, 0.16);
+    background: linear-gradient(180deg, rgba(238, 242, 255, 0.92), rgba(248, 250, 252, 0.95));
+    h3 {
+      color: var(--el-color-primary, #4338ca);
+    }
+  }
+}
+
+// ── Alphalens 摘要卡 ──────────────────────────────────────────
+.fa-alpha-summary-card {
+  border-radius: 18px;
+  border: 1px solid rgba(59, 130, 246, 0.14);
+  background: linear-gradient(180deg, rgba(239, 246, 255, 0.92), rgba(248, 250, 252, 0.95));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.68);
+  padding: $fa-card-padding;
+}
+
+// ── 旋转动画 ──────────────────────────────────────────────────
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fa-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// ── 等待态 ────────────────────────────────────────────────────
+.fa-coming {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 48px;
+  text-align: center;
+
+  &__icon {
+    font-size: 44px;
+    color: var(--art-gray-600);
+  }
+
+  &__title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--art-gray-800);
+    margin: 0;
+  }
+
+  &__desc {
+    font-size: 12px;
+    color: var(--art-gray-700);
+    max-width: 360px;
+    margin: 0;
+    line-height: 1.7;
+  }
+}
+
+// ── 通用文本色 ───────────────────────────────────────────────
+.text-success {
+  color: var(--el-color-success, #22c55e);
+}
+.text-danger {
+  color: var(--el-color-danger, #f56c6c);
+}
+.text-muted {
+  color: var(--el-text-color-placeholder, #a1a9bb);
+}
+
+// ── 涨跌色（A股：红涨绿跌）─────────────────────────────────────
+.up {
+  color: var(--el-color-danger, #f56c6c);
+}
+.down {
+  color: var(--el-color-success, #67c23a);
+}
+
+// ── 暗黑模式 ──────────────────────────────────────────────────
+html.dark {
+  .fa-panel-title {
+    color: var(--art-gray-100, var(--art-gray-300));
+  }
+  .fa-single-kpi-card {
+    background: linear-gradient(180deg, rgba(30, 41, 59, 0.85), rgba(30, 41, 59, 0.75));
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    &__value {
+      color: var(--art-gray-100, var(--art-gray-300));
+    }
+    &__hint {
+      color: var(--art-gray-500, var(--art-gray-700));
+    }
+    &__icon {
+      background: rgba(var(--quant-accent-rgb, 64, 158, 255), 0.15);
+    }
+  }
+  .fa-chart-shell {
+    background: linear-gradient(180deg, rgba(30, 41, 59, 0.85), rgba(30, 41, 59, 0.75));
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+  .fa-section-card,
+  .fa-alpha-summary-card {
+    background: linear-gradient(180deg, rgba(30, 41, 59, 0.85), rgba(30, 41, 59, 0.75));
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+  .fa-module-note {
+    background: linear-gradient(180deg, rgba(30, 41, 59, 0.85), rgba(30, 41, 59, 0.75));
+    border-color: rgba(255, 255, 255, 0.1);
+    p {
+      color: var(--art-gray-400, var(--art-gray-600));
+    }
+    &--tear {
+      border-color: rgba(99, 102, 241, 0.3);
+    }
+  }
+  .glass-card {
+    background: rgba(30, 41, 59, 0.5);
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+  .fa-section-subtitle {
+    color: var(--art-gray-500, var(--art-gray-700));
+  }
+}

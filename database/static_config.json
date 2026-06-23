@@ -1,0 +1,57 @@
+{
+  "age_ranges": [
+    { "name": "≤360天", "min_days": null, "max_days": 360 },
+    { "name": "360-540天", "min_days": 360, "max_days": 540 },
+    { "name": "540-720天", "min_days": 540, "max_days": 720 },
+    { "name": ">720天", "min_days": 720, "max_days": null }
+  ],
+  "field_mapping": {
+    "customer": "客户名称",
+    "origin": "产地",
+    "factory_no": "厂号",
+    "production_date": "生产日期",
+    "total_foreign_value": "总货值（外币）",
+    "item_foreign_value": "该品外币货值",
+    "total_rmb_value": "人民币总货值（不含增值税）",
+    "item_stock_value_excl_tax": "该品在库货值（不含增值税）",
+    "item_stock_value_incl_tax": "该品在库货值（含增值税）",
+    "order_no": "订单号",
+    "bill_no": "提单号",
+    "box_no": "箱号",
+    "product_name": "品名",
+    "remarks": "备注",
+    "inbound_quantity": "入库件数",
+    "inbound_weight": "入库重量（吨）",
+    "arrival_date": "靠港日期",
+    "port": "港口",
+    "warehouse": "仓库",
+    "inbound_date": "入库日期",
+    "outbound_date": "出库日期",
+    "outbound_quantity": "出库件数",
+    "outbound_weight": "出库重量（吨）",
+    "stock_quantity": "在库件数",
+    "unit_weight": "单件重量",
+    "billing_unit_weight": "水产计费单件重量",
+    "billing_weight": "计费重量（吨）",
+    "category": "品类",
+    "balance_810": "810尾款",
+    "billing_category": "计费品类",
+    "type_of_Business": "业务类型",
+    "container_vat": "该柜增值税",
+    "container_deposit": "该柜定金",
+    "item_stock_deposit": "该品在库定金"
+  },
+  "field_correspondence": {
+    "quantity": { "inbound": "inbound_quantity", "outbound": "outbound_quantity" },
+    "total_rmb_value": { "inbound": "total_rmb_value", "outbound": "total_rmb_value" },
+    "weight": { "inbound": "inbound_weight", "outbound": "outbound_weight" }
+  },
+  "date_columns": [
+    "inbound_date",
+    "outbound_date",
+    "日期",
+    "operation_date",
+    "arrival_date",
+    "production_date"
+  ]
+}

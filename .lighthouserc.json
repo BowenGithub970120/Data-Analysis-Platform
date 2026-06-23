@@ -1,0 +1,51 @@
+# Lighthouse CI 性能预算配置
+# 用于 CI 中自动检测前端性能退化
+# 文档：https://github.com/GoogleChrome/lighthouse-ci
+
+ci:
+  collect:
+    # 构建产物目录
+    staticDistDir: ./dist
+    # 起始 URL
+    url:
+      - http://localhost:4173/
+      - http://localhost:4173/login
+    # 预览服务器配置
+    startServerCommand: npx vite preview --port 4173
+    startServerReadyPattern: "Local"
+
+  assert:
+    # 性能预算 — 任何指标超标则 CI 失败
+    assertions:
+      # Core Web Vitals
+      largest-contentful-paint:
+        - error
+        - maxNumericValue: 2500  # LCP ≤ 2.5s
+      cumulative-layout-shift:
+        - error
+        - maxNumericValue: 0.1   # CLS ≤ 0.1
+      total-blocking-time:
+        - error
+        - maxNumericValue: 300   # TBT ≤ 300ms
+
+      # 加载性能
+      first-contentful-paint:
+        - warn
+        - maxNumericValue: 1800  # FCP ≤ 1.8s
+      interactive:
+        - warn
+        - maxNumericValue: 5000  # TTI ≤ 5s
+      speed-index:
+        - warn
+        - maxNumericValue: 3000  # SI ≤ 3s
+
+      # 资源预算
+      resource-summary:resourceSize:
+        - warn
+        - maxNumericValue: 3000000  # 总资源 ≤ 3MB
+      script-treemap-data:unusedBytes:
+        - warn
+        - maxNumericValue: 200000   # 未使用 JS ≤ 200KB
+
+  upload:
+    target: temporary-public-storage

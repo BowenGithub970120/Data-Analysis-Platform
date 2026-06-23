@@ -1,0 +1,409 @@
+<template>
+  <ElDrawer
+    v-model="localVisible"
+    title="参数配置"
+    size="520px"
+    direction="rtl"
+    :before-close="handleClose"
+  >
+    <div class="fd-settings-wrapper">
+      <div class="fd-settings-body">
+        <ElCollapse v-model="activeCollapse">
+          <!-- 期货数据选择 -->
+          <ElCollapseItem name="futures" title="期货数据选择 (必孚)">
+            <div class="fd-filter-block">
+              <div class="fd-select-row">
+                <div class="fd-form-item flex-1">
+                  <label>产地</label>
+                  <ElSelect
+                    v-model="store.futuresOrigin"
+                    placeholder="请选择产地"
+                    size="small"
+                    filterable
+                    clearable
+                    @change="onFuturesOriginChange"
+                  >
+                    <ElOption v-for="o in futuresOrigins" :key="o" :label="o" :value="o" />
+                  </ElSelect>
+                </div>
+                <div class="fd-form-item flex-1">
+                  <label>部位</label>
+                  <ElSelect
+                    v-model="store.futuresPart"
+                    placeholder="请先选产地"
+                    size="small"
+                    filterable
+                    clearable
+                    :disabled="!store.futuresOrigin"
+                  >
+                    <ElOption v-for="p in futuresParts" :key="p" :label="p" :value="p" />
+                  </ElSelect>
+                </div>
+              </div>
+              <div class="fd-form-item">
+                <label>取价百分位</label>
+                <ElSelect v-model="store.futuresPercentile" size="small">
+                  <ElOption
+                    v-for="opt in PERCENTILE_OPTIONS"
+                    :key="opt.value"
+                    :label="opt.label"
+                    :value="opt.value"
+                  />
+                </ElSelect>
+              </div>
+            </div>
+          </ElCollapseItem>
+
+          <!-- 现货数据选择 -->
+          <ElCollapseItem name="spot" title="现货数据选择 (必孚 + 牧集)">
+            <div class="fd-filter-block">
+              <div class="fd-select-row">
+                <div class="fd-form-item flex-1">
+                  <label>产地</label>
+                  <ElSelect
+                    v-model="store.spotOrigin"
+                    placeholder="请选择产地"
+                    size="small"
+                    filterable
+                    clearable
+                    @change="onSpotOriginChange"
+                  >
+                    <ElOption v-for="o in spotOrigins" :key="o" :label="o" :value="o" />
+                  </ElSelect>
+                </div>
+                <div class="fd-form-item flex-1">
+                  <label>部位 / 品名</label>
+                  <ElSelect
+                    v-model="store.spotPart"
+                    placeholder="请先选产地"
+                    size="small"
+                    filterable
+                    clearable
+                    :disabled="!store.spotOrigin"
+                  >
+                    <ElOption v-for="p in spotParts" :key="p" :label="p" :value="p" />
+                  </ElSelect>
+                </div>
+              </div>
+              <div class="fd-form-item">
+                <label>取价百分位</label>
+                <ElSelect v-model="store.spotPercentile" size="small">
+                  <ElOption
+                    v-for="opt in PERCENTILE_OPTIONS"
+                    :key="opt.value"
+                    :label="opt.label"
+                    :value="opt.value"
+                  />
+                </ElSelect>
+              </div>
+            </div>
+          </ElCollapseItem>
+
+          <!-- 基础参数 -->
+          <ElCollapseItem name="basic" title="基础参数">
+            <div class="fd-form-grid">
+              <div class="fd-form-item">
+                <label>关税税率 (%)</label>
+                <ElInputNumber
+                  v-model="store.tariffRate"
+                  :min="0"
+                  :max="100"
+                  :precision="1"
+                  size="small"
+                />
+              </div>
+              <div class="fd-form-item">
+                <label>增值税税率 (%)</label>
+                <ElInputNumber
+                  v-model="store.vatRate"
+                  :min="0"
+                  :max="100"
+                  :precision="1"
+                  size="small"
+                />
+              </div>
+              <div class="fd-form-item">
+                <label>年化资金成本率 (%)</label>
+                <ElInputNumber
+                  v-model="store.annualFundingCostRate"
+                  :min="0"
+                  :max="50"
+                  :precision="1"
+                  size="small"
+                />
+              </div>
+              <div class="fd-form-item">
+                <label>各项费用（元/吨）</label>
+                <ElInputNumber
+                  v-model="store.miscFees"
+                  :min="0"
+                  :max="99999"
+                  :precision="1"
+                  size="small"
+                />
+              </div>
+            </div>
+          </ElCollapseItem>
+
+          <!-- 付款节点参数 -->
+          <ElCollapseItem name="payment" title="付款节点参数">
+            <div class="fd-form-grid">
+              <div class="fd-form-item">
+                <label>第一次付款比例 (%)</label>
+                <ElInputNumber
+                  v-model="store.firstPaymentRatio"
+                  :min="0"
+                  :max="100"
+                  :precision="1"
+                  size="small"
+                />
+              </div>
+              <div class="fd-form-item">
+                <label>第一次占用天数 (天)</label>
+                <ElInputNumber v-model="store.firstPaymentDays" :min="1" :max="365" size="small" />
+              </div>
+              <div class="fd-form-item">
+                <label>第二次付款比例 (%)</label>
+                <ElInputNumber
+                  v-model="store.secondPaymentRatio"
+                  :min="0"
+                  :max="100"
+                  :precision="1"
+                  size="small"
+                />
+              </div>
+              <div class="fd-form-item">
+                <label>第二次占用天数 (天)</label>
+                <ElInputNumber v-model="store.secondPaymentDays" :min="1" :max="365" size="small" />
+              </div>
+              <div class="fd-form-item">
+                <label>尾款付款比例 (%)</label>
+                <ElInputNumber
+                  v-model="store.finalPaymentRatio"
+                  :min="0"
+                  :max="100"
+                  :precision="1"
+                  size="small"
+                />
+              </div>
+              <div class="fd-form-item">
+                <label>尾款占用天数 (天)</label>
+                <ElInputNumber v-model="store.finalPaymentDays" :min="1" :max="365" size="small" />
+              </div>
+            </div>
+            <div class="fd-ratio-sum" :class="{ 'is-error': !store.isPaymentRatioValid }">
+              付款比例总和: {{ store.paymentRatioSum.toFixed(2) }}%
+              <span v-if="!store.isPaymentRatioValid" class="fd-error-tip"> (必须等于100%) </span>
+            </div>
+          </ElCollapseItem>
+
+          <!-- 时间范围 -->
+          <ElCollapseItem name="time" title="时间范围">
+            <ElRadioGroup v-model="store.timeRange" class="fd-time-group">
+              <ElRadio v-for="opt in TIME_RANGE_OPTIONS" :key="opt.value" :value="opt.value">
+                {{ opt.label }}
+              </ElRadio>
+            </ElRadioGroup>
+            <div v-if="store.timeRange === -1" class="fd-time-custom">
+              <ElDatePicker
+                v-model="store.customStartDate"
+                type="date"
+                placeholder="开始日期"
+                size="small"
+                value-format="YYYY-MM-DD"
+              />
+              <ElDatePicker
+                v-model="store.customEndDate"
+                type="date"
+                placeholder="结束日期"
+                size="small"
+                value-format="YYYY-MM-DD"
+              />
+            </div>
+          </ElCollapseItem>
+        </ElCollapse>
+      </div>
+
+      <div class="fd-settings-footer">
+        <ElButton @click="handleReset">恢复默认值</ElButton>
+        <ElButton @click="handleClose">取消</ElButton>
+        <ElButton type="primary" :loading="store.loading" @click="handleCalculate"> 计算 </ElButton>
+      </div>
+    </div>
+  </ElDrawer>
+</template>
+
+<script setup lang="ts">
+  import { ref, computed, watch } from 'vue'
+  import { useFuturesDiscountStore } from '@/store/modules/futures-discount/main'
+  import { useFuturesDiscount } from '../composables/useFuturesDiscount'
+  import { TIME_RANGE_OPTIONS, PERCENTILE_OPTIONS } from '../composables/useFuturesDiscountState'
+  import { getOrigins, getParts } from '@/api/market/futures-discount'
+  import { ElMessage } from '@/utils/element'
+
+  defineOptions({ name: 'FuturesDiscountSettingsPanel' })
+
+  const props = defineProps<{ visible: boolean }>()
+  const emit = defineEmits<{ 'update:visible': [value: boolean] }>()
+
+  const store = useFuturesDiscountStore()
+  const { handleCalculate } = useFuturesDiscount()
+
+  const localVisible = computed({
+    get: () => props.visible,
+    set: (val: boolean) => emit('update:visible', val)
+  })
+
+  const activeCollapse = ref(['futures', 'spot', 'basic', 'payment'])
+
+  // ── 产地/部位 动态加载 ──
+
+  const futuresOrigins = ref<string[]>([])
+  const futuresParts = ref<string[]>([])
+  const spotOrigins = ref<string[]>([])
+  const spotParts = ref<string[]>([])
+
+  async function loadFuturesOrigins() {
+    const res = await getOrigins('期货')
+    futuresOrigins.value = res.data?.origins ?? []
+  }
+
+  async function loadSpotOrigins() {
+    const res = await getOrigins('现货')
+    spotOrigins.value = res.data?.origins ?? []
+  }
+
+  async function onFuturesOriginChange(origin: string) {
+    store.futuresPart = ''
+    futuresParts.value = []
+    if (origin) {
+      const res = await getParts('期货', origin)
+      futuresParts.value = res.data?.parts ?? []
+    }
+  }
+
+  async function onSpotOriginChange(origin: string) {
+    store.spotPart = ''
+    spotParts.value = []
+    if (origin) {
+      const res = await getParts('现货', origin)
+      spotParts.value = res.data?.parts ?? []
+    }
+  }
+
+  // 恢复已选值时联动加载部位
+  async function restoreFuturesParts() {
+    if (store.futuresOrigin) {
+      const res = await getParts('期货', store.futuresOrigin)
+      futuresParts.value = res.data?.parts ?? []
+    }
+  }
+
+  async function restoreSpotParts() {
+    if (store.spotOrigin) {
+      const res = await getParts('现货', store.spotOrigin)
+      spotParts.value = res.data?.parts ?? []
+    }
+  }
+
+  // 打开面板时加载
+  watch(localVisible, async (val) => {
+    if (val) {
+      loadFuturesOrigins()
+      loadSpotOrigins()
+      restoreFuturesParts()
+      restoreSpotParts()
+    }
+  })
+
+  function handleReset() {
+    store.resetToDefault()
+    ElMessage.success('已恢复默认值')
+  }
+
+  function handleClose() {
+    emit('update:visible', false)
+  }
+</script>
+
+<style scoped lang="scss">
+  .fd-settings-wrapper {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .fd-settings-body {
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .fd-filter-block {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .fd-select-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .fd-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .fd-form-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    &.flex-1 {
+      flex: 1;
+    }
+    label {
+      font-size: 12px;
+      color: #909399;
+    }
+  }
+
+  .fd-ratio-sum {
+    margin-top: 12px;
+    padding: 8px 12px;
+    background: #f0f9eb;
+    border-radius: 4px;
+    font-size: 13px;
+    color: #67c23a;
+    &.is-error {
+      background: #fef0f0;
+      color: #f56c6c;
+    }
+  }
+
+  .fd-error-tip {
+    font-weight: 600;
+  }
+
+  .fd-time-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .fd-time-custom {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .fd-settings-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 0;
+    background: #fff;
+    border-top: 1px solid #ebeef5;
+    flex-shrink: 0;
+  }
+</style>

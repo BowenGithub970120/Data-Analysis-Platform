@@ -1,0 +1,56 @@
+# ============================================================
+# 量化引擎独立依赖
+# 与 backend/requirements.txt 完全隔离，避免 matplotlib/seaborn
+# 与主后端 ASGI 产生 GUI 后端冲突。
+#
+# 使用方式（推荐独立 venv）：
+#   python -m venv .venv-quant
+#   .venv-quant\Scripts\activate      # Windows
+#   pip install -r requirements_quant.txt
+#
+# Docker 方式参见 backend/Dockerfile.quant
+# ============================================================
+
+# ── 回测引擎 ─────────────────────────────────────────────────
+backtrader==1.9.78.123
+
+# ── 行情数据源 ────────────────────────────────────────────────
+akshare>=1.9.0
+
+# ── Pyfolio 绩效分析（含完整依赖链）──────────────────────────
+# pyfolio-alpha 是 pyfolio 社区维护版，支持 Python 3.10+
+pyfolio-alpha==0.0.5
+empyrical==0.5.1
+alphalens-reloaded>=0.4.6  # 社区维护版 alphalens，兼容现代 pandas
+
+# ── 科学计算基础栈 ─────────────────────────────────────────────
+numpy==1.26.3
+pandas==2.1.4
+scipy==1.12.0
+
+# ── 图表（仅后端离屏渲染，必须设置 MPLBACKEND=Agg）──────────────
+matplotlib==3.8.2
+seaborn==0.13.1
+
+# ── Web 框架（与主后端版本对齐）──────────────────────────────────
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+pydantic>=2.0.0
+python-dotenv>=1.0.0
+
+# ── Supabase 客户端（持久化回测结果）──────────────────────────────
+supabase>=2.0.0
+
+# ── ORM 与数据库迁移（P0 基础设施）──────────────────────────────
+sqlalchemy>=2.0.0
+alembic>=1.13.0
+
+# ── 并发与任务调度 ─────────────────────────────────────────────
+apscheduler>=3.10.0
+
+# ── 工具 ──────────────────────────────────────────────────────
+python-multipart>=0.0.9
+
+# ── 融合模块依赖（Phase 0 新增）──────────────────────────────────
+cryptography>=43.0.0
+pyarrow>=14.0.0

@@ -1,0 +1,57 @@
+{
+  "last_updated": "2026-04-03",
+  "frontend": {
+    "port": 5173,
+    "env_var": "VITE_PORT",
+    "description": "前端开发服务器 (Vite)，5173 不在 Windows 端口排除范围内"
+  },
+  "backend": {
+    "python": {
+      "port": 8002,
+      "env_var": "VITE_PYTHON_API_URL",
+      "description": "Python 统一后端 API (FastAPI) - 日志、在线用户、字典、利润、市场数据、必孚数据、库存分析、基础数据",
+      "start_cmd": "python backend/start_simple.py 8002",
+      "proxy_paths": [
+        "/api/online-users",
+        "/api/operation-logs",
+        "/api/system-logs",
+        "/api/login-logs",
+        "/api/dict-types",
+        "/api/dict-items",
+        "/api/profit",
+        "/api/market-data",
+        "/api/beefo-data",
+        "/api/python",
+        "/api/base-data"
+      ]
+    },
+    "beef_crawler": {
+      "port": null,
+      "env_var": "BEEF_PORT",
+      "description": "牛源爬虫服务 (Python Flask, 端口 5000) - 通过独立 /api/* 路由代理",
+      "start_cmd": "python backend/beef_crawler_server.py",
+      "proxy_paths": [
+        "/api/crawl",
+        "/api/stats",
+        "/api/scheduler",
+        "/api/spiders",
+        "/api/filter",
+        "/api/translate",
+        "/api/wechat"
+      ]
+    }
+  },
+  "portRanges": {
+    "frontend": "5173（Vite Dev Server，端口不在 Windows 排除范围内）",
+    "backend_fastapi": "8000-8999（当前用 8002）",
+    "backend_flask": "5000（牛肉爬虫 Flask，通过 BEEF_PORT 环境变量可覆盖）",
+    "microservices": "3001-3999（已弃用，原 Node.js 微服务已合并到 Python 8002）"
+  },
+  "notes": [
+    "端口统一通过 .env.local 中的环境变量管理，修改端口只需改 .env.local，无需动代码",
+    "VITE_PYTHON_API_URL 控制所有 Python 后端代理目标（统一通过 /api/python 前缀）",
+    "牛源爬虫服务（/api/crawl, /api/stats 等）通过独立路由代理到 BEEF_PORT（默认 5000）",
+    "必须使用 127.0.0.1 而非 localhost，避免 Windows 下 IPv6(::1) 解析导致连接失败",
+    "端口冲突时先运行: pnpm kill-ports"
+  ]
+}

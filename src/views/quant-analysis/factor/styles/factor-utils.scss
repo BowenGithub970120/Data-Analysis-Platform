@@ -1,0 +1,37 @@
+// 因子分析菜单 — transition / animation 统一变量
+// 用法: @use '../styles/factor-utils' as *; → transition: $fa-transition-fast color;
+
+// ── Transition 时长 ──────────────────────────────────────────────────────────
+$fa-transition-fast: 0.15s ease;
+$fa-transition-normal: 0.2s ease;
+$fa-transition-slow: 0.3s ease;
+
+// ── Animation ────────────────────────────────────────────────────────────────
+@keyframes fa-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fa-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// ── 动画类 ──────────────────────────────────────────────────────────────────
+.fa-anim-fade-in {
+  animation: fa-fade-in $fa-transition-normal both;
+}
+
+.fa-anim-spin {
+  animation: fa-spin 1s linear infinite;
+}

@@ -1,0 +1,49 @@
+"""宏观分析数据源 ORM 模型 — 持久化上传的 Excel 数据到 SQLite"""
+
+from __future__ import annotations
+
+from sqlalchemy import Column, Float, Integer, String, UniqueConstraint
+
+from backend.db.base import Base
+
+
+class MacroSourceData(Base):
+    """宏观分析数据源表（宽表，一行 = 一个月，一列 = 一个指标）"""
+
+    __tablename__ = "macro_source_data"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    date = Column(String(10), nullable=False, index=True, comment="月份，格式 YYYY-MM-DD")
+
+    # ── CPI 核心指标 ──
+    cpi_ring = Column(Float, nullable=True, comment="CPI环比")
+    food_ring = Column(Float, nullable=True, comment="食品CPI环比")
+    non_food_ring = Column(Float, nullable=True, comment="非食品CPI环比")
+
+    # ── 权重 ──
+    food_weight = Column(Float, nullable=True, comment="食品权重")
+    pork_weight = Column(Float, nullable=True, comment="猪肉权重")
+
+    # ── 食品相关外生变量 ──
+    veg = Column(Float, nullable=True, comment="蔬菜批发价格指数")
+    pork = Column(Float, nullable=True, comment="猪肉市场价")
+    sow = Column(Float, nullable=True, comment="能繁母猪存栏")
+    pig_grain = Column(Float, nullable=True, comment="猪粮比价")
+
+    # ── 宏观价格 ──
+    crb = Column(Float, nullable=True, comment="CRB商品价格指数")
+    crude = Column(Float, nullable=True, comment="布伦特原油期货结算价")
+    pmi = Column(Float, nullable=True, comment="制造业PMI")
+
+    # ── 其他外生变量 ──
+    ppi_consumer = Column(Float, nullable=True, comment="PPI生活资料当月同比")
+    agri_input = Column(Float, nullable=True, comment="农业生产资料价格指数")
+    m1 = Column(Float, nullable=True, comment="M1同比")
+    soi = Column(Float, nullable=True, comment="南方涛动指数")
+    coal = Column(Float, nullable=True, comment="焦煤期货结算价")
+    bond10y = Column(Float, nullable=True, comment="10年国债到期收益率")
+
+    __table_args__ = (
+        UniqueConstraint("date", name="uq_macro_source_date"),
+        {"comment": "宏观分析数据源表"},
+    )

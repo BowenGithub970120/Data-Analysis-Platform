@@ -1,0 +1,457 @@
+// Insight 主题 — Hero 区域
+@mixin insight-hero {
+  .page-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 20px 20px 12px;
+  }
+
+  // ── 一句话自然语言摘要（P3）────────────────────────────────
+  .hero-one-liner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 15px;
+    line-height: 1.8;
+    color: var(--insight-text-main);
+    padding: 10px 16px;
+    margin-bottom: 12px;
+    border-radius: 14px;
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--insight-accent) 12%, transparent),
+      color-mix(in srgb, var(--insight-accent-warm) 8%, transparent)
+    );
+    border: 1px solid color-mix(in srgb, var(--insight-accent) 20%, var(--el-border-color));
+  }
+
+  .page-hero__content {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  // ── 简化后的 Hero grid ─────────────────────────────────────
+  .hero-brief-grid--compact {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+
+  .hero-brief-grid__right {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    gap: 16px;
+  }
+
+  // ── 核心指标快览 chips（P1 简化）────────────────────────────
+  .hero-metric-chips {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--el-fill-color-light) 72%, transparent);
+    border: 1px solid color-mix(in srgb, var(--el-border-color) 56%, transparent);
+  }
+
+  .hero-metric-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--el-fill-color-light) 70%, transparent);
+    border: 1px solid color-mix(in srgb, var(--el-border-color) 48%, transparent);
+  }
+
+  .hero-metric-chip__label {
+    color: var(--insight-text-soft);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .hero-metric-chip strong {
+    color: var(--insight-text-main);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  // ── 操作入口 chips ─────────────────────────────────────────
+  .hero-action-chips {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .page-hero__meta,
+  .panel-header,
+  .headline-card__delta,
+  .seasonal-header-actions,
+  .chart-caption-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .chart-caption-row {
+    margin: 0 0 14px;
+  }
+
+  .page-hero__eyebrow {
+    margin: 0;
+    color: var(--insight-accent);
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .hero-status-badge,
+  .panel-badge,
+  .chart-caption-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--el-fill-color-light) 86%, transparent);
+    color: var(--insight-text-main);
+    border: 1px solid color-mix(in srgb, var(--el-border-color) 70%, transparent);
+    font-size: 12px;
+  }
+
+  .hero-status-badge__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--insight-accent);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--insight-accent) 60%, transparent);
+  }
+
+  .hero-status-badge--inline {
+    flex-shrink: 0;
+  }
+
+  .hero-brief-card__narrative-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .hero-brief-card__inline-status-text {
+    color: var(--insight-text-soft);
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  .page-hero__title {
+    margin: 0;
+    font-size: 38px;
+    line-height: 1.08;
+    font-weight: 800;
+    color: var(--insight-text-main);
+  }
+
+  .page-hero__desc,
+  .panel-subtitle,
+  .headline-card__label,
+  .headline-card__desc,
+  .decision-card__eyebrow,
+  .hero-brief-card__label,
+  .hero-brief-card__meta,
+  .hero-aside__label,
+  .hero-aside__family,
+  .drawer-guide {
+    color: var(--insight-text-soft);
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  .panel-subtitle {
+    display: block;
+    max-width: 56ch;
+    margin-top: 2px;
+  }
+
+  .hero-brief-grid,
+  .headline-grid,
+  .decision-strip,
+  .analysis-grid--2col-equal {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .hero-brief-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hero-brief-grid--two-plus-one {
+    align-items: stretch;
+  }
+
+  .hero-brief-card,
+  .decision-card,
+  .headline-card,
+  .interpretation-card,
+  .metric-explain-card,
+  .insight-panel-card,
+  .chart-card {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-brief-card {
+    padding: 16px;
+    border-radius: 20px;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--el-bg-color-overlay) 94%, transparent),
+      color-mix(in srgb, var(--el-fill-color-light) 30%, transparent)
+    );
+    border: 1px solid color-mix(in srgb, var(--el-border-color) 70%, transparent);
+  }
+
+  .hero-brief-card--briefing {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .hero-brief-card--trust {
+    min-height: 100%;
+  }
+
+  .hero-brief-card--full-width {
+    grid-column: 1 / -1;
+  }
+
+  .hero-brief-card--spotlight,
+  .decision-card--primary,
+  .headline-card--accent,
+  .chart-card--primary {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--insight-accent) 18%, transparent),
+      color-mix(in srgb, var(--insight-accent-warm) 12%, transparent)
+    );
+    border-color: color-mix(in srgb, var(--insight-accent) 24%, var(--el-border-color));
+  }
+
+  .hero-brief-card__value,
+  .headline-card__value {
+    margin: 10px 0 8px;
+    font-size: 34px;
+    font-weight: 800;
+    line-height: 1.08;
+    color: var(--insight-text-main);
+  }
+
+  .hero-brief-card__value--compact,
+  .headline-card__mini,
+  .decision-card__title {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--insight-text-main);
+  }
+
+  .hero-brief-card__narrative,
+  .decision-card__desc {
+    color: var(--insight-text-main);
+    line-height: 1.8;
+  }
+
+  .briefing-points {
+    margin: 0;
+    padding-left: 18px;
+    color: var(--insight-text-soft);
+    display: grid;
+    gap: 6px;
+    line-height: 1.7;
+    font-size: 13px;
+  }
+
+  .hero-brief-card__foot,
+  .headline-card__delta {
+    color: var(--insight-text-main);
+    font-size: 13px;
+  }
+
+  .hero-brief-card__interpretation {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid color-mix(in srgb, var(--el-border-color) 40%, transparent);
+  }
+
+  // ── 带侧栏布局 (spotlight + 国别贡献) ──────────────────────────
+  .hero-brief-card--with-sidebar {
+    display: flex;
+    gap: 24px;
+  }
+
+  .hero-brief-card__main {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .hero-brief-card__aside {
+    flex: 0 0 320px;
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid color-mix(in srgb, var(--el-border-color) 50%, transparent);
+    padding-left: 24px;
+
+    .country-contribution-list {
+      margin-top: 0;
+    }
+
+    .country-contribution-list--compact {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+    }
+  }
+
+  .hero-interpret-item {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    font-size: 12px;
+  }
+
+  .hero-interpret-item__label {
+    color: var(--insight-text-soft);
+    white-space: nowrap;
+  }
+
+  .hero-interpret-item strong {
+    color: var(--insight-text-main);
+    font-weight: 600;
+    font-size: 12px;
+  }
+
+  .hero-brief-card__sep {
+    color: var(--el-border-color);
+    margin: 0 6px;
+    font-size: 12px;
+  }
+
+  .hero-brief-card__exec-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .exec-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--el-fill-color-light) 60%, transparent);
+    border: 1px solid color-mix(in srgb, var(--el-border-color) 50%, transparent);
+    font-size: 11px;
+    color: var(--insight-text-main);
+    white-space: nowrap;
+    max-width: 280px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .headline-card__mini.is-up,
+  .hero-brief-card__foot.is-up,
+  .headline-card__delta.is-up {
+    color: var(--el-color-success);
+  }
+
+  .headline-card__mini.is-down,
+  .hero-brief-card__foot.is-down,
+  .headline-card__delta.is-down {
+    color: var(--el-color-danger);
+  }
+
+  .page-hero__aside {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: var(--insight-surface-strong);
+  }
+
+  .hero-aside__metrics {
+    display: grid;
+    gap: 12px;
+  }
+
+  .metric-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--el-fill-color-light) 86%, transparent);
+    color: var(--insight-text-soft);
+    border: 1px solid color-mix(in srgb, var(--el-border-color) 65%, transparent);
+  }
+
+  .metric-chip strong {
+    color: var(--insight-text-main);
+  }
+
+  // ── Hover 状态 ─────────────────────────────────────────────────
+  .hero-brief-card {
+    transition:
+      transform 0.18s ease,
+      box-shadow 0.18s ease,
+      border-color 0.18s ease;
+    cursor: default;
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px color-mix(in srgb, var(--el-color-primary) 8%, transparent);
+      border-color: color-mix(in srgb, var(--insight-accent) 28%, var(--el-border-color));
+    }
+  }
+
+  .exec-pill {
+    transition:
+      background 0.15s ease,
+      border-color 0.15s ease;
+    &:hover {
+      background: color-mix(in srgb, var(--insight-accent) 18%, transparent);
+      border-color: color-mix(in srgb, var(--insight-accent) 40%, transparent);
+    }
+  }
+
+  // ── 1280px 响应式：compact grid 变为单列 ───────────────────
+  @media (max-width: 1280px) {
+    .hero-brief-grid--compact {
+      grid-template-columns: 1fr;
+    }
+
+    .hero-brief-grid__right {
+      align-self: auto;
+    }
+
+    .hero-metric-chips {
+      flex-direction: row;
+      flex-wrap: wrap;
+    }
+
+    .hero-metric-chip {
+      flex: 1 1 auto;
+      min-width: 120px;
+    }
+  }
+}

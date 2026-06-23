@@ -1,0 +1,274 @@
+"""
+API 访问日志中间件
+自动记录所有 API 请求和响应
+"""
+
+import json
+import time
+from datetime import datetime
+
+from fastapi import Request
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.types import ASGIApp
+
+from backend.core.structured_logging import get_logger
+
+logger = get_logger(__name__)
+
+# 导入日志管理器
+try:
+    from backend.core.logs import save_api_access_log, save_error_log, save_operation_log
+
+    LOGS_ENABLED = True
+except ImportError:
+    LOGS_ENABLED = False
+    logger.warning("日志管理器未加载，API 访问日志不会保存")
+
+
+class LoggingMiddleware(BaseHTTPMiddleware):
+    """API 访问日志中间件"""
+
+    def __init__(self, app: ASGIApp, enable_logging: bool = True):
+        super().__init__(app)
+        self.enable_logging = enable_logging and LOGS_ENABLED
+
+        # 不记录日志的路径（避免循环记录）
+        self.exclude_paths = ["/api/logs/", "/health", "/docs", "/openapi.json", "/favicon.ico"]
+
+        # 不记录操作审计的路径（系统内部操作、敏感操作）
+        self.exclude_operation_paths = [
+            "/api/v1/logs",  # 日志查询本身
+            "/api/v1/operation-logs",  # 操作日志查询
+            "/api/v1/system-logs",  # 系统日志查询
+            "/api/v1/login-logs",  # 登录日志查询
+            "/api/v1/online-users",  # 在线用户
+            "/api/v1/health",
+            "/api/v1/cache",  # 缓存操作
+        ]
+
+        # HTTP 方法到操作类型的映射
+        self.method_to_operation = {
+            "POST": "创建",
+            "PUT": "更新",
+            "PATCH": "部分更新",
+            "DELETE": "删除",
+        }
+
+        # 路径到模块名称的映射
+        self.path_to_module = {
+            "strategy": "策略管理",
+            "backtest": "回测管理",
+            "factor": "因子分析",
+            "paper": "模拟交易",
+            "gateway": "Gateway管理",
+            "alert": "告警管理",
+            "performance": "绩效分析",
+            "comparison": "对比分析",
+            "market": "市场数据",
+            "system": "系统管理",
+            "monitor": "系统监控",
+            "user": "用户管理",
+            "department": "部门管理",
+            "role": "角色管理",
+            "dict": "字典管理",
+            "inventory": "资产管理",
+            "profit": "收益分析",
+            "break-even": " BreakEven分析",
+            "report": "报表管理",
+            "crawler": "爬虫管理",
+            "articles": "文章管理",
+            "beef": "牛肉数据",
+        }
+
+    def should_log(self, path: str) -> bool:
+        """判断是否应该记录日志"""
+        if not self.enable_logging:
+            return False
+
+        # 检查是否在排除列表中
+        return all(not path.startswith(exclude_path) for exclude_path in self.exclude_paths)
+
+    def should_log_operation(self, path: str, method: str) -> bool:
+        """判断是否应该记录操作审计日志"""
+        if not self.enable_logging:
+            return False
+        if method not in ("POST", "PUT", "PATCH", "DELETE"):
+            return False
+        return all(not path.startswith(exclude_path) for exclude_path in self.exclude_operation_paths)
+
+    def _infer_operation_info(self, path: str, method: str) -> tuple[str, str]:
+        """从路径和 HTTP 方法推断操作模块和描述"""
+        # 提取路径中的第一段作为模块
+        parts = path.strip("/").split("/")
+        module = "未知模块"
+        desc = ""
+
+        for i, part in enumerate(parts):
+            if part in self.path_to_module:
+                module = self.path_to_module[part]
+                # 尝试提取资源 ID
+                if i + 1 < len(parts):
+                    resource = parts[i + 1]
+                    # 跳过常见路径片段
+                    if resource not in ("list", "detail", "create", "update", "delete", "search", "query"):
+                        desc = f"ID: {resource}"
+                break
+
+        # 添加 HTTP 方法描述
+        operation_type = self.method_to_operation.get(method, method)
+        desc = f"{operation_type} {module}" + (f" ({desc})" if desc else "")
+
+        return module, desc
+
+    async def dispatch(self, request: Request, call_next):
+        """处理请求并记录日志"""
+        # 记录开始时间
+        start_time = time.time()
+
+        # 获取请求信息
+        method = request.method
+        path = request.url.path
+
+        # 判断是否需要记录日志
+        should_log = self.should_log(path)
+
+        # 获取请求体（仅对 POST/PUT/PATCH 请求）
+        # 注意：Starlette 的 BaseHTTPMiddleware 内部已对 body 做了缓存，
+        # 调用 request.body() 不会消费底层 receive，下游路由可正常读取。
+        request_body = None
+        if should_log and method in ["POST", "PUT", "PATCH"]:
+            try:
+                body_bytes = await request.body()
+                if body_bytes:
+                    raw_body = json.loads(body_bytes.decode("utf-8", errors="replace"))
+                    _SENSITIVE_KEYS = {
+                        "password",
+                        "passwd",
+                        "token",
+                        "access_token",
+                        "refresh_token",
+                        "secret",
+                        "api_key",
+                        "apikey",
+                        "authorization",
+                        "cookie",
+                        "encryption_key",
+                        "private_key",
+                        "credential",
+                    }
+
+                    def _mask_sensitive(obj):
+                        if isinstance(obj, dict):
+                            return {
+                                k: "***" if k.lower() in _SENSITIVE_KEYS else _mask_sensitive(v) for k, v in obj.items()
+                            }
+                        if isinstance(obj, list):
+                            return [_mask_sensitive(i) for i in obj]
+                        return obj
+
+                    request_body = _mask_sensitive(raw_body)
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                pass  # 非 JSON 请求体（如文件上传），跳过记录
+            except Exception as e:
+                logger.debug(f"无法解析请求体: {e}")
+
+        # 执行请求
+        response = None
+        error_message = None
+        status_code = 500
+
+        try:
+            response = await call_next(request)
+            status_code = response.status_code
+        except Exception as e:
+            from fastapi import HTTPException as FastAPIHTTPException
+            from starlette.responses import JSONResponse
+
+            # HTTPException：直接构建响应返回，不要 re-raise！
+            # re-raise 会让 Starlette 把它当未处理异常转成 500
+            if isinstance(e, FastAPIHTTPException):
+                logger.debug(f"[认证] {method} {path} - {e.status_code}: {e.detail}")
+                return JSONResponse(
+                    status_code=e.status_code, content={"detail": e.detail}, headers=getattr(e, "headers", None) or {}
+                )
+
+            # 非 HTTPException 的真实错误才记录
+            error_message = str(e)
+            logger.error(f"请求处理失败: {method} {path} - {e}")
+
+            # 记录错误日志
+            if LOGS_ENABLED:
+                try:
+                    save_error_log(
+                        {
+                            "timestamp": datetime.now().isoformat(),
+                            "level": "ERROR",
+                            "module": "api",
+                            "error_type": type(e).__name__,
+                            "error_message": str(e),
+                            "request_path": path,
+                            "user_id": request.headers.get("X-User-ID"),
+                        }
+                    )
+                except Exception as log_error:
+                    logger.error(f"保存错误日志失败: {log_error}")
+
+            raise
+
+        # 计算响应时间
+        response_time = (time.time() - start_time) * 1000  # 转换为毫秒
+
+        # 记录 API 访问日志
+        if should_log:
+            try:
+                # 获取用户信息（从请求头）
+                user_id = request.headers.get("X-User-ID")
+                ip_address = request.client.host if request.client else None
+                user_agent = request.headers.get("User-Agent")
+
+                # 保存日志
+                save_api_access_log(
+                    {
+                        "timestamp": datetime.now().isoformat(),
+                        "method": method,
+                        "path": path,
+                        "status_code": status_code,
+                        "response_time": round(response_time, 2),
+                        "user_id": user_id,
+                        "ip_address": ip_address,
+                        "user_agent": user_agent,
+                        "request_body": request_body,
+                        "error_message": error_message,
+                    }
+                )
+
+                # 控制台输出（简化版）
+                status_emoji = "✅" if status_code < 400 else "❌"
+                logger.info(f"{status_emoji} {method} {path} - {status_code} - {response_time:.0f}ms")
+            except Exception as e:
+                logger.error(f"保存 API 访问日志失败: {e}")
+
+        # 记录操作审计日志（仅对写操作）
+        should_log_op = self.should_log_operation(path, method)
+        if should_log_op and status_code < 400:  # 只记录成功的写操作
+            try:
+                operation_module, operation_desc = self._infer_operation_info(path, method)
+                user_id = request.headers.get("X-User-ID")
+                ip_address = request.client.host if request.client else None
+
+                save_operation_log(
+                    {
+                        "timestamp": datetime.now().isoformat(),
+                        "user_id": user_id,
+                        "operation_type": self.method_to_operation.get(method, method),
+                        "operation_module": operation_module,
+                        "operation_desc": operation_desc,
+                        "target_type": path.split("/")[-1] if path else None,
+                        "ip_address": ip_address,
+                        "status": "success" if status_code < 400 else "failed",
+                    }
+                )
+            except Exception as e:
+                logger.debug(f"保存操作审计日志失败: {e}")
+
+        return response

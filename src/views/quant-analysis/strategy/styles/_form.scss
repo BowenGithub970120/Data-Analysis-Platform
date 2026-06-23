@@ -1,0 +1,70 @@
+// _form.scss - 表单样式
+// 设计风格: 与 backtest-hub 一致
+
+.quant-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+
+  &--prominent {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+}
+
+.label-required {
+  color: var(--art-error);
+  margin-left: 2px;
+}
+
+.sr-form-row {
+  display: grid;
+  gap: 16px;
+
+  &--2col {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+.sr-section-helper {
+  font-size: 12px;
+  color: var(--text-faint);
+  margin: 4px 0 0 0;
+}
+
+.sr-params-empty-hint {
+  padding: 12px 14px;
+
+  .quant-label {
+    margin-bottom: 10px;
+  }
+}
+
+.sr-param-toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--text-faint) 30%, transparent);
+  border-radius: 8px;
+  background: var(--text-inverse);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover {
+    border-color: var(--art-primary);
+    color: var(--art-primary);
+    background: color-mix(in srgb, var(--art-primary) 4%, transparent);
+  }
+
+  i {
+    font-size: 16px;
+  }
+}

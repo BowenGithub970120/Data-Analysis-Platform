@@ -1,0 +1,27 @@
+// 响应式断点变量（与 _responsive-mixins.scss $breakpoints map 保持同步）
+$breakpoint-xs: 480px;
+$breakpoint-sm: 640px;
+$breakpoint-md: 768px;
+$breakpoint-mobile-sidebar: 800px;  // 移动端侧边栏 overlay 断点
+$breakpoint-ml: 960px;
+$breakpoint-lg: 1024px;
+$breakpoint-sidebar-collapse: 1180px;
+$breakpoint-xl: 1280px;
+$breakpoint-wide: 1400px;
+$breakpoint-xxl: 1536px;
+$breakpoint-xxxl: 1920px;
+
+// 断点 map（供 _responsive-mixins.scss respond-above/below 使用）
+$breakpoints: (
+  'xs': $breakpoint-xs,
+  'sm': $breakpoint-sm,
+  'md': $breakpoint-md,
+  'mobile_sidebar': $breakpoint-mobile-sidebar,
+  'ml': $breakpoint-ml,
+  'lg': $breakpoint-lg,
+  'sidebar_collapse': $breakpoint-sidebar-collapse,
+  'xl': $breakpoint-xl,
+  'wide': $breakpoint-wide,
+  'xxl': $breakpoint-xxl,
+  'xxxl': $breakpoint-xxxl,
+);

@@ -1,0 +1,28 @@
+﻿# Bandit 安全扫描配置
+# https://bandit.readthedocs.io/
+
+[bandit]
+# 扫描目录
+targets = backend
+
+# 排除目录
+exclude_dirs = [
+    "backend/__pycache__",
+    "backend/.pytest_cache",
+    "backend/beef_crawler/scrapy_spiders",
+    "tests"
+]
+
+# 跳过的检查项（根据项目实际情况调整）
+skips = [
+    "B101",  # assert 语句（测试中常用）
+    "B311"   # random 模块（非密码学场景可接受）
+]
+
+# 严重级别阈值
+# 可选: all, low, medium, high
+severity = low
+
+# 置信度阈值
+# 可选: all, low, medium, high
+confidence = low

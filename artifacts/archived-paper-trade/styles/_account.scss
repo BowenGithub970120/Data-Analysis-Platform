@@ -1,0 +1,190 @@
+// ── 账户选择条 / 回测带入 ─────────────────────
+.paper-trade-page {
+  .pt-account-bar {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 20px;
+    min-width: 0;
+
+    &__label {
+      font-size: 13px;
+      color: var(--qa-text-sub);
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding-top: 8px;
+    }
+
+    &__list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+      max-height: 152px;
+      overflow-y: auto;
+      padding-right: 4px;
+      align-content: flex-start;
+    }
+  }
+
+  .pt-account-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    max-width: 100%;
+    padding: 8px 10px 8px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--qa-border);
+    background: color-mix(in srgb, var(--qa-panel) 90%, transparent);
+    color: var(--qa-text);
+    cursor: pointer;
+    transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+
+    &:hover {
+      transform: translateY(-1px);
+      border-color: rgba(37, 99, 235, 0.35);
+    }
+
+    &.is-active {
+      border-color: rgba(37, 99, 235, 0.45);
+      background: rgba(37, 99, 235, 0.1);
+      box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.08);
+    }
+
+    &__main {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    &__name {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    &__equity {
+      color: var(--el-color-primary);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    &__delete {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      color: var(--el-color-danger, #f56c6c);
+      background: rgba(245, 108, 108, 0.08);
+      transition: background 0.2s ease, transform 0.2s ease;
+
+      &:hover {
+        background: rgba(245, 108, 108, 0.16);
+        transform: scale(1.06);
+      }
+    }
+  }
+
+  .pt-link-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 18px;
+    padding: 16px 20px;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+
+    &:hover {
+      transform: translateY(-1px);
+      border-color: rgba(37, 99, 235, 0.28);
+    }
+
+    &.is-empty {
+      border-style: dashed;
+      border-color: color-mix(in srgb, var(--qa-border) 72%, rgba(37, 99, 235, 0.28));
+    }
+
+    &__eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--el-color-primary, #2563eb);
+      font-weight: 700;
+    }
+
+    &__content {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    &__label {
+      font-size: 12px;
+      color: var(--qa-text-sub);
+    }
+
+    &__title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--qa-text);
+    }
+
+    &__desc {
+      font-size: 13px;
+      color: var(--qa-text-sub);
+      line-height: 1.6;
+
+      &.is-empty {
+        color: color-mix(in srgb, var(--qa-text-sub) 88%, transparent);
+      }
+    }
+
+    &__metrics {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    &__arrow {
+      font-size: 22px;
+      color: var(--qa-text-sub);
+    }
+  }
+
+  .pt-link-metric {
+    min-width: 108px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    border: 1px solid color-mix(in srgb, var(--qa-border) 86%, transparent);
+    background: color-mix(in srgb, var(--qa-panel) 96%, transparent);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    &.is-empty {
+      border-style: dashed;
+      background: color-mix(in srgb, var(--qa-panel) 88%, transparent);
+    }
+
+    span {
+      font-size: 11px;
+      color: var(--qa-text-sub);
+    }
+
+    strong {
+      font-size: 15px;
+      color: var(--qa-text);
+    }
+
+    &.is-empty strong {
+      color: color-mix(in srgb, var(--qa-text-sub) 82%, transparent);
+    }
+  }
+}

@@ -1,0 +1,136 @@
+"""
+Strategy 业务域 - Model 层
+================================
+
+Pydantic 请求和响应模型定义。
+"""
+
+from __future__ import annotations
+
+from pydantic import BaseModel, Field, field_validator
+
+# ── 请求模型 ─────────────────────────────────────────────
+
+
+class StrategyCreateRequest(BaseModel):
+    """创建策略请求"""
+
+    name: str = Field(..., min_length=1, max_length=100, description="策略名称")
+    description: str = Field("", max_length=500, description="策略描述")
+    code: str = Field("", description="策略 Python 代码")
+    params: dict = Field(default_factory=dict, description="策略参数")
+    asset_class: str = Field("stock", description="资产类别: stock/future/option")
+    tags: list[str] = Field(default_factory=list, description="标签列表")
+    template_id: str | None = Field(None, description="来源模板 ID")
+
+    @field_validator("asset_class")
+    @classmethod
+    def validate_asset_class(cls, v: str) -> str:
+        allowed = {"stock", "future", "option"}
+        if v not in allowed:
+            raise ValueError(f"asset_class must be one of {allowed}, got '{v}'")
+        return v
+
+
+class StrategyUpdateRequest(BaseModel):
+    """更新策略请求"""
+
+    name: str | None = Field(None, min_length=1, max_length=100)
+    description: str | None = None
+    code: str | None = None
+    params: dict | None = None
+    asset_class: str | None = Field(None, description="资产类别: stock/future/option")
+    status: str | None = None
+    tags: list[str] | None = None
+    latest_evaluation: str | None = None
+    score: float | None = None
+
+    @field_validator("asset_class")
+    @classmethod
+    def validate_asset_class(cls, v: str | None) -> str | None:
+        if v is None:
+            return v
+        allowed = {"stock", "future", "option"}
+        if v not in allowed:
+            raise ValueError(f"asset_class must be one of {allowed}, got '{v}'")
+        return v
+
+
+class VersionSaveRequest(BaseModel):
+    """保存版本请求"""
+
+    version_name: str = Field(..., min_length=1, max_length=80, description="版本名称")
+    code: str = Field(..., description="版本代码快照")
+    params: dict = Field(default_factory=dict, description="版本参数")
+    summary: str = Field("", max_length=300, description="本版本变更说明")
+    set_as_default: bool = Field(False, description="是否设为默认版本")
+
+
+class VersionRollbackRequest(BaseModel):
+    """版本回滚请求"""
+
+    version_id: str = Field(..., description="目标版本 UUID")
+
+
+class VersionCompareRequest(BaseModel):
+    """版本比较请求"""
+
+    from_version_id: str = Field(..., description="源版本 ID")
+    to_version_id: str = Field(..., description="目标版本 ID")
+
+
+# ── 响应模型 ─────────────────────────────────────────────
+
+
+class StrategyResponse(BaseModel):
+    """策略响应"""
+
+    id: str
+    user_id: str
+    name: str
+    description: str
+    code: str
+    params: dict
+    asset_class: str
+    status: str
+    tags: list[str]
+    template_id: str | None
+    latest_evaluation: str | None
+    score: float | None
+    created_at: str
+    updated_at: str
+
+
+class StrategyVersionResponse(BaseModel):
+    """策略版本响应"""
+
+    id: str
+    strategy_id: str
+    version_name: str
+    code: str
+    params: dict
+    summary: str
+    is_default: bool
+    created_at: str
+
+
+class VersionCompareResponse(BaseModel):
+    """版本比较响应"""
+
+    comparison_id: str
+    from_version: dict
+    to_version: dict
+    code_diff: str
+    params_diff: list[dict]
+    changed_lines: int
+
+
+class StrategyRegistryItem(BaseModel):
+    """策略注册表项"""
+
+    id: str
+    name: str
+    description: str | None = None
+    category: str
+    source: str
+    params: list

@@ -1,0 +1,39 @@
+.monitor-page {
+  .mon-channel-settings {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .mon-channel-block {
+    padding: 16px 20px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--qa-panel) 60%, transparent);
+    border: 1px solid var(--qa-border);
+
+    &__header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--qa-border);
+      i {
+        font-size: 18px;
+        color: var(--el-color-primary, #409eff);
+      }
+      strong {
+        font-size: 14px;
+      }
+    }
+  }
+
+  .mon-channel-note {
+    font-size: 11px;
+    color: var(--qa-text-sub);
+    background: rgba(255, 255, 255, 0.06);
+    padding: 1px 8px;
+    border-radius: 4px;
+    margin-left: 8px;
+  }
+}

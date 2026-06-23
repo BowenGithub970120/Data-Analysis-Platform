@@ -1,0 +1,534 @@
+/**
+ * Art Data Platform - Responsive Design Mixins
+ * 响应式设计 mixin 库 — 统一断点、触摸目标、滚动指示、安全区域、Fluid Typography
+ *
+ * 依赖: variables.scss（断点、间距、字号变量）
+ * 使用: vite.config.ts additionalData 全局注入，所有组件可直接 @include
+ *
+ * ⚠️ 重要：Fluid Typography 仅用于上下文文本（标题/正文/说明），
+ *    不应用于数据字号（表格数字需固定字号确保列对齐）
+ *
+ * @version 2.1.0 — 修复 Sass 模块系统兼容性（sass:map + sass:math）
+ */
+
+// 本文件通过 @use 被 Sass 独立处理，需显式导入 variables
+@use './variables' as *;
+@use 'sass:map';
+@use 'sass:math';
+
+// ============================================================
+// 1. 断点 Mixin — 统一使用 variables.scss $breakpoints map
+// ============================================================
+
+/// 移动优先：≥ 指定断点
+/// @param {String} $bp - 断点名称：xs | sm | md | ml | lg | xl | 2xl | 3xl
+/// @example @include respond-above(md) { ... }
+@mixin respond-above($bp) {
+  $value: map.get($breakpoints, $bp);
+  @if $value {
+    @media (min-width: $value) {
+      @content;
+    }
+  } @else {
+    @warn "断点 `#{$bp}` 未在 $breakpoints map 中定义";
+  }
+}
+
+/// 桌面优先：≤ 指定断点
+/// @param {String} $bp - 断点名称
+/// @example @include respond-below(md) { ... }
+@mixin respond-below($bp) {
+  $value: map.get($breakpoints, $bp);
+  @if $value {
+    @media (max-width: ($value - 0.02px)) {
+      @content;
+    }
+  } @else {
+    @warn "断点 `#{$bp}` 未在 $breakpoints map 中定义";
+  }
+}
+
+/// 断点范围
+/// @param {String} $lower - 下界断点名称
+/// @param {String} $upper - 上界断点名称
+/// @example @include respond-between(sm, lg) { ... }
+@mixin respond-between($lower, $upper) {
+  $lower-val: map.get($breakpoints, $lower);
+  $upper-val: map.get($breakpoints, $upper);
+  @media (min-width: $lower-val) and (max-width: ($upper-val - 0.02px)) {
+    @content;
+  }
+}
+
+// --- 便捷快捷方式（向后兼容，内部使用 respond-above/below）---
+
+/// 移动优先：≥ xs (480px)
+@mixin respond-xs {
+  @include respond-above(xs) {
+    @content;
+  }
+}
+/// 移动优先：≥ sm (640px)
+@mixin respond-sm {
+  @include respond-above(sm) {
+    @content;
+  }
+}
+/// 移动优先：≥ md (768px)
+@mixin respond-md {
+  @include respond-above(md) {
+    @content;
+  }
+}
+/// 移动优先：≥ ml (960px)
+@mixin respond-ml {
+  @include respond-above(ml) {
+    @content;
+  }
+}
+/// 移动优先：≥ lg (1024px)
+@mixin respond-lg {
+  @include respond-above(lg) {
+    @content;
+  }
+}
+/// 移动优先：≥ xl (1280px)
+@mixin respond-xl {
+  @include respond-above(xl) {
+    @content;
+  }
+}
+/// 移动优先：≥ 2xl (1536px)
+@mixin respond-2xl {
+  @include respond-above(2xl) {
+    @content;
+  }
+}
+
+/// 桌面优先：≤ xs (480px) — 仅超小屏
+@mixin respond-below-xs {
+  @include respond-below(xs) {
+    @content;
+  }
+}
+/// 桌面优先：≤ sm (640px) — 仅移动端
+@mixin respond-below-sm {
+  @include respond-below(sm) {
+    @content;
+  }
+}
+/// 桌面优先：≤ md (768px) — 平板及以下
+@mixin respond-below-md {
+  @include respond-below(md) {
+    @content;
+  }
+}
+/// 桌面优先：≤ ml (960px) — 中大屏及以下
+@mixin respond-below-ml {
+  @include respond-below(ml) {
+    @content;
+  }
+}
+/// 桌面优先：≤ lg (1024px) — 小桌面及以下
+@mixin respond-below-lg {
+  @include respond-below(lg) {
+    @content;
+  }
+}
+/// 桌面优先：≤ xl (1280px) — 标准桌面及以下
+@mixin respond-below-xl {
+  @include respond-below(xl) {
+    @content;
+  }
+}
+
+/// 平板范围 (640px ~ 1023px)
+@mixin respond-tablet {
+  @include respond-between(sm, lg) {
+    @content;
+  }
+}
+
+// ============================================================
+// 2. 触摸目标 Mixin — WCAG 2.5.8 + Material Design
+// ============================================================
+
+/// 确保交互元素满足最小触摸目标
+/// @param {Number} $size - 最小尺寸，默认 44px
+/// @param {Boolean} $expand-only - 仅扩展不收缩（保留更大元素的原尺寸）
+@mixin touch-target($size: $touch-target-min, $expand-only: true) {
+  @if $expand-only {
+    min-width: $size;
+    min-height: $size;
+  } @else {
+    width: $size;
+    height: $size;
+  }
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/// 增强版触摸目标 — 带间距和触摸反馈
+/// @param {Number} $size - 最小尺寸
+@mixin touch-target-safe($size: $touch-target-min) {
+  min-width: $size;
+  min-height: $size;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  // 确保相邻触摸目标有足够间距
+  &:not(:last-child) {
+    margin-right: $touch-target-spacing;
+  }
+
+  // 触摸反馈（移动端）
+  @media (hover: none) {
+    -webkit-tap-highlight-color: transparent;
+
+    &:active {
+      opacity: 0.7;
+      transform: scale(0.96);
+      transition:
+        transform 100ms ease,
+        opacity 100ms ease;
+    }
+  }
+}
+
+/// 为较小视觉元素添加透明触摸扩展区
+/// @param {Number} $visual - 视觉尺寸
+/// @param {Number} $touch - 触摸区域尺寸（默认 44px）
+@mixin touch-expand($visual, $touch: $touch-target-min) {
+  $offset: calc(($touch - $visual) / 2);
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: -$offset;
+    right: -$offset;
+    bottom: -$offset;
+    left: -$offset;
+  }
+}
+
+// ============================================================
+// 3. 滚动指示器 Mixin — 提示用户可以横向滚动
+// ============================================================
+
+/// 右侧渐变遮罩 — 表示内容可横向滚动
+/// @param {Length} $width - 渐变宽度
+@mixin scroll-indicator-right($width: $scroll-indicator-width) {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: $width;
+    background: linear-gradient(to right, transparent, $scroll-indicator-color);
+    pointer-events: none;
+    opacity: 1;
+    transition: opacity $transition-fast;
+  }
+
+  // 滚动到底部时隐藏指示器
+  &.is-scrolled-end::after {
+    opacity: 0;
+  }
+
+  .dark &::after {
+    background: linear-gradient(to right, transparent, $scroll-indicator-color-dark);
+  }
+}
+
+/// 左侧渐变遮罩
+/// @param {Length} $width - 渐变宽度
+@mixin scroll-indicator-left($width: $scroll-indicator-width) {
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: $width;
+    background: linear-gradient(to left, transparent, $scroll-indicator-color);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity $transition-fast;
+  }
+
+  &.is-scrolled-start::before {
+    opacity: 1;
+  }
+
+  .dark &::before {
+    background: linear-gradient(to left, transparent, $scroll-indicator-color-dark);
+  }
+}
+
+/// 双向滚动指示器
+/// @param {Length} $width - 渐变宽度
+@mixin scroll-indicator-both($width: $scroll-indicator-width) {
+  @include scroll-indicator-right($width);
+  @include scroll-indicator-left($width);
+}
+
+/// 为横向滚动容器添加渐变滚动提示（兼容旧版 API）
+/// @param {String} $direction - 渐变方向：'right' | 'left' | 'both'
+/// @param {Length} $size - 渐变区域宽度
+/// @param {Color} $bg - 背景色（已弃用，改用设计令牌）
+@mixin scroll-hint($direction: 'right', $size: $scroll-indicator-width, $bg: null) {
+  position: relative;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+
+  @if $direction == 'right' or $direction == 'both' {
+    @include scroll-indicator-right($size);
+  }
+
+  @if $direction == 'left' or $direction == 'both' {
+    @include scroll-indicator-left($size);
+  }
+}
+
+/// 滚动指示条（底部渐变条，表示还有更多内容）
+/// @param {Color} $color - 指示条颜色
+@mixin scroll-indicator-bar($color: var(--art-primary)) {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(to right, $color 0%, transparent 100%);
+    opacity: 0;
+    transition: opacity $transition-fast;
+  }
+
+  &.is-scrollable::after {
+    opacity: 0.4;
+  }
+}
+
+// ============================================================
+// 4. 安全区域 Mixin — 适配刘海屏/底部安全区
+// ============================================================
+
+/// 为容器添加安全区域内边距
+/// @param {String} $edges - 边缘：'all' | 'top' | 'bottom' | 'left' | 'right' | 'horizontal' | 'vertical'
+/// @param {Length} $fallback - 不支持 env() 时的回退值
+@mixin safe-area-padding($edges: 'all', $fallback: 0px) {
+  @if $edges == 'all' {
+    padding-top: $fallback;
+    padding-top: env(safe-area-inset-top, $fallback);
+    padding-right: $fallback;
+    padding-right: env(safe-area-inset-right, $fallback);
+    padding-bottom: $fallback;
+    padding-bottom: env(safe-area-inset-bottom, $fallback);
+    padding-left: $fallback;
+    padding-left: env(safe-area-inset-left, $fallback);
+  } @else if $edges == 'top' {
+    padding-top: $fallback;
+    padding-top: env(safe-area-inset-top, $fallback);
+  } @else if $edges == 'bottom' {
+    padding-bottom: $fallback;
+    padding-bottom: env(safe-area-inset-bottom, $fallback);
+  } @else if $edges == 'left' {
+    padding-left: $fallback;
+    padding-left: env(safe-area-inset-left, $fallback);
+  } @else if $edges == 'right' {
+    padding-right: $fallback;
+    padding-right: env(safe-area-inset-right, $fallback);
+  } @else if $edges == 'horizontal' {
+    padding-left: $fallback;
+    padding-left: env(safe-area-inset-left, $fallback);
+    padding-right: $fallback;
+    padding-right: env(safe-area-inset-right, $fallback);
+  } @else if $edges == 'vertical' {
+    padding-top: $fallback;
+    padding-top: env(safe-area-inset-top, $fallback);
+    padding-bottom: $fallback;
+    padding-bottom: env(safe-area-inset-bottom, $fallback);
+  }
+}
+
+/// 安全区域 margin 变体
+@mixin safe-area-margin($edges: 'bottom', $fallback: 0px) {
+  @if $edges == 'bottom' {
+    margin-bottom: $fallback;
+    margin-bottom: env(safe-area-inset-bottom, $fallback);
+  } @else if $edges == 'top' {
+    margin-top: $fallback;
+    margin-top: env(safe-area-inset-top, $fallback);
+  }
+}
+
+/// 头部固定安全区域
+@mixin safe-area-top-bar {
+  @supports (padding: env(safe-area-inset-top)) {
+    padding-top: env(safe-area-inset-top);
+    height: calc(60px + env(safe-area-inset-top));
+  }
+}
+
+// ============================================================
+// 5. Fluid Typography — 视口自适应字号
+// ⚠️ 仅用于上下文文本（标题/正文/说明），不用于数据字号！
+// ============================================================
+
+/// 去除单位工具函数
+@function strip-unit($value) {
+  @return math.div($value, $value * 0 + 1);
+}
+
+/// 流体字号：在最小和最大视口之间线性插值字号
+/// @param {Length} $min-size - 最小字号
+/// @param {Length} $max-size - 最大字号
+/// @param {Length} $min-vp - 最小视口宽度（默认 $fluid-min-viewport = 320px）
+/// @param {Length} $max-vp - 最大视口宽度（默认 $fluid-max-viewport = 1280px）
+@mixin fluid-type(
+  $min-size,
+  $max-size,
+  $min-vp: $fluid-min-viewport,
+  $max-vp: $fluid-max-viewport
+) {
+  $min-rem: math.div($min-size, 16px);
+  $max-rem: math.div($max-size, 16px);
+  $slope: math.div($max-rem - $min-rem, strip-unit($max-vp) - strip-unit($min-vp)) * 100;
+  $intercept: $min-rem - math.div($slope * strip-unit($min-vp), 100);
+
+  font-size: clamp(#{$min-rem}rem, #{$intercept}rem + #{$slope}vw, #{$max-rem}rem);
+}
+
+/// 预设 Fluid Typography 层级
+@mixin fluid-heading-1 {
+  @include fluid-type(24px, 30px); // 1.5rem → 1.875rem
+}
+@mixin fluid-heading-2 {
+  @include fluid-type(20px, 24px); // 1.25rem → 1.5rem
+}
+@mixin fluid-heading-3 {
+  @include fluid-type(18px, 20px); // 1.125rem → 1.25rem
+}
+@mixin fluid-body {
+  @include fluid-type(14px, 16px); // 0.875rem → 1rem
+}
+@mixin fluid-caption {
+  @include fluid-type(12px, 14px); // 0.75rem → 0.875rem
+}
+
+/// 旧版预设（向后兼容）
+@mixin fluid-xs {
+  @include fluid-type(11px, 12px);
+}
+@mixin fluid-sm {
+  @include fluid-type(13px, 14px);
+}
+@mixin fluid-base {
+  @include fluid-type(15px, 16px);
+}
+@mixin fluid-lg {
+  @include fluid-type(16px, 18px);
+}
+@mixin fluid-xl {
+  @include fluid-type(18px, 20px);
+}
+@mixin fluid-2xl {
+  @include fluid-type(20px, 24px);
+}
+@mixin fluid-3xl {
+  @include fluid-type(24px, 30px);
+}
+
+// ============================================================
+// 6. 焦点管理 Mixin — 键盘导航与无障碍
+// ============================================================
+
+/// 增强焦点环样式
+/// @param {Color} $color - 焦点环颜色
+/// @param {Length} $offset - 焦点环偏移量
+@mixin focus-ring($color: $focus-ring-color, $offset: $focus-ring-offset) {
+  &:focus-visible {
+    outline: $focus-ring-width solid $color;
+    outline-offset: $offset;
+    border-radius: $radius-sm;
+  }
+}
+
+/// 跳过导航链接
+@mixin skip-nav {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 9999;
+  padding: $space-2 $space-4;
+  background: var(--default-box-color);
+  color: var(--art-primary);
+  font-weight: $font-weight-semibold;
+  text-decoration: none;
+  border: 2px solid var(--art-primary);
+  border-radius: $radius-sm;
+
+  &:focus {
+    left: $space-4;
+    top: $space-4;
+  }
+}
+
+// ============================================================
+// 7. 响应式容器 Mixin — 智能响应式页面容器
+// ============================================================
+
+/// 响应式页面容器
+/// 自动适配：内边距、安全区域、最大宽度
+@mixin responsive-container {
+  width: 100%;
+  min-width: 0;
+  max-width: $page-max-width;
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding: $page-padding-sm;
+
+  @include safe-area-padding('horizontal', 0px);
+
+  @include respond-above(sm) {
+    padding: $page-padding-md;
+  }
+
+  @include respond-above(lg) {
+    padding: $page-padding-lg;
+  }
+
+  @include respond-above(xl) {
+    padding: $page-padding-xl;
+  }
+}
+
+/// 响应式侧边栏宽度
+@mixin responsive-sidebar($default-width: 220px, $collapsed-width: 64px) {
+  width: $default-width;
+  transition: width $transition-normal;
+
+  @include respond-below-lg {
+    position: fixed;
+    z-index: $z-fixed;
+    transform: translateX(-100%);
+    transition: transform $transition-normal;
+
+    &.is-open {
+      transform: translateX(0);
+    }
+  }
+
+  &.is-collapsed {
+    width: $collapsed-width;
+  }
+}

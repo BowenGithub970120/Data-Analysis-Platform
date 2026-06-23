@@ -1,0 +1,94 @@
+@use '@styles/core/variables.scss' as *;
+.spin {
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.mon-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+.mon-chart-box {
+  height: 280px;
+  min-width: 0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+@media (max-width: ($breakpoint-lg - 1px)) {
+  .mon-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: ($breakpoint-md - 1px)) {
+  .mon-header {
+    padding: 16px;
+
+    &__title {
+      font-size: 18px;
+    }
+  }
+
+  .mon-tabs {
+    overflow-x: auto;
+
+    .mon-tab {
+      white-space: nowrap;
+    }
+  }
+
+  .mon-filter-bar {
+    flex-direction: column;
+    gap: 10px;
+
+    &__left,
+    &__right {
+      width: 100%;
+    }
+  }
+
+  .mon-rule-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .mon-channel-settings {
+    padding: 12px;
+  }
+}
+
+@media (max-width: ($breakpoint-sm - 1px)) {
+  .mon-header {
+    padding: 12px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+
+    &__actions {
+      width: 100%;
+      justify-content: flex-start;
+    }
+  }
+
+  .mon-alert-card {
+    &__message {
+      font-size: 13px;
+    }
+  }
+
+  .mon-history-card {
+    padding: 10px 12px;
+  }
+}

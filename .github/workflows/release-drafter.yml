@@ -1,0 +1,30 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Release Drafter — 自动生成 / 更新 Release Notes
+#
+# 触发:
+#   - push main → 更新 draft release
+#   - push tag v* → 发布 release
+# ─────────────────────────────────────────────────────────────────────────────
+
+name: Release Drafter
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, reopened, synchronize]
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  update-draft:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: release-drafter/release-drafter@v6
+        with:
+          config-name: release-drafter.yml
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,63 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# .dockerignore — 排除不参与 Docker 构建的文件
+# 注意：此文件作用于 Docker build context 根目录（项目根目录）
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+*.egg
+
+# 前端依赖（由 Dockerfile 重新安装）
+node_modules/
+
+# 测试（不参与生产构建）
+tests/
+coverage/
+htmlcov/
+.pytest_cache/
+vitest.config.ts
+*.test.ts
+*.spec.ts
+
+# 文档与配置文件（开发用）
+*.md
+!README.md
+.env
+.env.development
+.env.production
+.env.local
+*.log
+*.tmp
+
+# Docker 文件本身
+docker-compose*.yml
+Dockerfile*
+.dockerignore
+
+# 本地数据库（非持久化）
+database/data/*.db
+database/data/*.db-journal
+
+# 临时/杂项
+nul
+backend.logs.uvicorn.log
+backendlogsuvicorn.log
+eslint.config.mjs
+commitlint.config.cjs

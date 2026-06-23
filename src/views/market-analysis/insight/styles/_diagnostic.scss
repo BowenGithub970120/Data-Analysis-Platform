@@ -1,0 +1,736 @@
+// Insight 主题 — 诊断、解读、特征、决策、推荐
+
+// ── 诊断图表卡片共享变量 ────────────────────────────────────────
+$chart-card-min-height: 320px;
+$chart-card-gap: 16px;
+
+@mixin insight-diagnostic {
+  .decision-strip {
+    grid-template-columns: 1.12fr 0.78fr 1fr;
+    align-items: stretch;
+  }
+
+  .decision-strip--compact {
+    gap: 14px;
+  }
+
+  .decision-strip .el-card__body {
+    height: 100%;
+  }
+
+  .decision-card--contribution {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .decision-card--stacked {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .decision-card__summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .decision-card__summary-grid--confidence {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 0;
+  }
+
+  .decision-card__summary-grid--single-row {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 10px;
+    margin-bottom: 0;
+  }
+
+  .decision-summary-chip {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 92px;
+    padding: 10px 12px;
+    background: color-mix(in srgb, var(--el-fill-color-light) 78%, transparent);
+    border: 1px solid color-mix(in srgb, var(--el-border-color) 60%, transparent);
+    border-radius: 14px;
+  }
+
+  .decision-summary-chip--highlight {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--insight-accent) 14%, transparent),
+      color-mix(in srgb, var(--insight-accent-warm) 10%, transparent)
+    );
+    border-color: color-mix(in srgb, var(--insight-accent) 26%, var(--el-border-color));
+  }
+
+  .decision-summary-chip--wide {
+    min-height: 0;
+  }
+
+  .decision-summary-chip span {
+    font-size: 12px;
+    color: var(--insight-text-soft);
+  }
+
+  .decision-summary-chip strong {
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--insight-text-main);
+  }
+
+  .decision-summary-chip small {
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--insight-text-soft);
+  }
+
+  .decision-card__desc--structured {
+    display: grid;
+    gap: 6px;
+  }
+
+  .decision-card__paragraph {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--insight-text-main);
+  }
+
+  // ── 国别贡献 ──────────────────────────────────────────────────
+  .country-contribution-list {
+    display: grid;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .country-contribution-list--compact {
+    gap: 8px;
+  }
+
+  .country-contribution-item {
+    padding: 10px 12px;
+    background: color-mix(in srgb, var(--el-fill-color-light) 80%, transparent);
+    border: 1px solid color-mix(in srgb, var(--el-border-color) 62%, transparent);
+    border-radius: 16px;
+  }
+
+  .country-contribution-item__head {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    color: var(--insight-text-main);
+  }
+
+  .country-contribution-item__bar {
+    width: 100%;
+    height: 8px;
+    margin-bottom: 6px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--el-fill-color) 76%, transparent);
+    border-radius: 999px;
+  }
+
+  .country-contribution-item__bar span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--insight-accent), var(--insight-accent-warm));
+    border-radius: inherit;
+  }
+
+  .country-contribution-item small {
+    color: var(--insight-text-soft);
+  }
+
+  // ── 解读列表 ──────────────────────────────────────────────────
+  .interpretation-list {
+    display: grid;
+    gap: 12px;
+  }
+
+  .interpretation-list--two-by-two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .interpretation-list--three-cols {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .interpretation-list--four-cols {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .interpretation-list--draft-compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .interpretation-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 16px;
+    background: color-mix(in srgb, var(--el-fill-color-light) 80%, transparent);
+    border: 1px solid color-mix(in srgb, var(--el-border-color) 62%, transparent);
+    border-radius: 16px;
+  }
+
+  .interpretation-item__label {
+    font-size: 12px;
+    color: var(--insight-text-soft);
+  }
+
+  .interpretation-item strong {
+    line-height: 1.7;
+    color: var(--insight-text-main);
+  }
+
+  // ── 特征配置 ──────────────────────────────────────────────────
+  .feature-config-strip {
+    padding: 14px 16px;
+    margin: 0 0 16px;
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--insight-accent) 14%, transparent),
+      color-mix(in srgb, var(--insight-accent-warm) 8%, transparent)
+    );
+    border: 1px solid color-mix(in srgb, var(--insight-accent) 24%, var(--el-border-color));
+    border-radius: 18px;
+  }
+
+  .feature-config-strip__label {
+    margin-bottom: 6px;
+    font-size: 12px;
+    color: var(--insight-text-soft);
+  }
+
+  .feature-config-strip p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--insight-text-main);
+  }
+
+  .feature-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+  }
+
+  .feature-preview-grid--compact {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+
+  .feature-preview-chip {
+    display: grid;
+    gap: 6px;
+    padding: 14px 16px;
+    background: color-mix(in srgb, var(--insight-surface) 78%, transparent);
+    border: 1px solid color-mix(in srgb, var(--insight-border) 78%, transparent);
+    border-radius: 16px;
+  }
+
+  .feature-preview-chip span {
+    font-size: 12px;
+    color: var(--insight-text-soft);
+  }
+
+  .feature-preview-chip strong {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--insight-text-main);
+  }
+
+  .feature-preview-chip small {
+    line-height: 1.6;
+    color: var(--insight-text-soft);
+  }
+
+  .feature-tag-wall {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .feature-bars {
+    display: grid;
+    gap: 12px;
+  }
+
+  .feature-bars__row {
+    display: grid;
+    gap: 8px;
+  }
+
+  .feature-bars__head {
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--insight-text-main);
+  }
+
+  .feature-bars__track,
+  .feature-preview-progress {
+    width: 100%;
+    height: 10px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--el-fill-color-light) 92%, transparent);
+    border-radius: 999px;
+  }
+
+  .feature-bars__fill,
+  .feature-preview-progress__fill {
+    height: 100%;
+    background: linear-gradient(
+      90deg,
+      var(--insight-accent),
+      color-mix(in srgb, var(--insight-accent-warm) 62%, var(--insight-accent))
+    );
+    border-radius: inherit;
+  }
+
+  .feature-bars__fill.is-medium {
+    opacity: 0.82;
+  }
+
+  .feature-bars__fill.is-soft {
+    opacity: 0.64;
+  }
+
+  .feature-tag {
+    padding: 8px 12px;
+    font-size: 12px;
+    color: var(--insight-text-main);
+    background: color-mix(in srgb, var(--insight-accent) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--insight-accent) 24%, transparent);
+    border-radius: 999px;
+  }
+
+  // ── 指标解释 ──────────────────────────────────────────────────
+  .metric-explain-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .metric-explain-card {
+    padding: 14px 16px;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--el-bg-color-overlay) 94%, transparent),
+      color-mix(in srgb, var(--el-fill-color-light) 36%, transparent)
+    );
+    border: 1px solid color-mix(in srgb, var(--el-border-color) 64%, transparent);
+    border-radius: 18px;
+  }
+
+  .metric-explain-card span {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: var(--insight-text-soft);
+  }
+
+  .metric-explain-card strong {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 18px;
+    color: var(--insight-text-main);
+  }
+
+  .metric-explain-card p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--insight-text-soft);
+  }
+
+  // ── 共享卡片样式 ──────────────────────────────────────────────
+  .decision-card,
+  .headline-card,
+  .insight-panel-card,
+  .chart-card {
+    padding: 0;
+  }
+
+  .decision-card__title {
+    margin: 6px 0 10px;
+    line-height: 1.45;
+  }
+
+  .headline-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  // ── 推荐 ──────────────────────────────────────────────────────
+  .recommendation-hero__badge-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-end;
+  }
+
+  .recommendation-hero__badge--warning {
+    color: var(--insight-text-main);
+    background: color-mix(in srgb, var(--insight-accent-warm) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--insight-accent-warm) 28%, transparent);
+  }
+
+  .recommendation-alert-card {
+    display: grid;
+    gap: 8px;
+    padding: 14px 16px;
+    margin-top: 0;
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--insight-accent-warm) 16%, transparent),
+      color-mix(in srgb, var(--insight-accent) 10%, transparent)
+    );
+    border: 1px solid color-mix(in srgb, var(--insight-accent-warm) 30%, var(--el-border-color));
+    border-radius: 18px;
+  }
+
+  .recommendation-alert-card__eyebrow {
+    font-size: 12px;
+    color: var(--insight-text-soft);
+  }
+
+  .recommendation-alert-card__title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--insight-text-main);
+  }
+
+  .recommendation-alert-card__desc {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--insight-text-main);
+  }
+
+  .recommendation-alert-card__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--insight-text-soft);
+  }
+
+  .recommendation-card .el-card__body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 14px 18px;
+  }
+
+  .recommendation-hero {
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--insight-accent) 16%, transparent),
+      color-mix(in srgb, var(--insight-accent-warm) 8%, transparent)
+    );
+    border: 1px solid color-mix(in srgb, var(--insight-accent) 22%, var(--el-border-color));
+    border-radius: 14px;
+  }
+
+  .recommendation-hero__label,
+  .drawer-help-text,
+  .dual-chart-panel__head p {
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--insight-text-soft);
+  }
+
+  .recommendation-hero__title,
+  .dual-chart-panel__head strong {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--insight-text-main);
+  }
+
+  .recommendation-hero__desc,
+  .recommendation-rank-item p {
+    margin: 4px 0 0;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--insight-text-main);
+  }
+
+  .recommendation-hero__badge {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    padding: 5px 10px;
+    font-size: 11px;
+    color: var(--insight-text-main);
+    white-space: nowrap;
+    background: color-mix(in srgb, var(--el-fill-color-light) 76%, transparent);
+    border: 1px solid color-mix(in srgb, var(--el-border-color) 64%, transparent);
+    border-radius: 999px;
+  }
+
+  .recommendation-hero__badge.is-active {
+    color: var(--el-color-success);
+    background: color-mix(in srgb, var(--el-color-success) 14%, transparent);
+    border-color: color-mix(in srgb, var(--el-color-success) 28%, var(--el-border-color));
+  }
+
+  .recommendation-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  // ── 顶部行：hero（推荐优先项）与 alert-card（采用差异）并列在一行，等宽 ──
+  .recommendation-top-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+    align-items: stretch;
+
+    @media (width <= 900px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  // ── rank 列表用 table 形式展示 ──
+  .recommendation-rank-table {
+    width: 100%;
+    font-size: 12px;
+    color: var(--insight-text-main);
+    border-spacing: 0;
+    border-collapse: separate;
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      padding: 8px 10px;
+      font-weight: 600;
+      color: var(--insight-text-soft);
+      text-align: left;
+      white-space: nowrap;
+      background: color-mix(in srgb, var(--el-fill-color-light) 88%, transparent);
+      border-bottom: 1px solid color-mix(in srgb, var(--el-border-color) 80%, transparent);
+    }
+
+    tbody tr {
+      transition: background 0.15s ease;
+
+      &:hover {
+        background: color-mix(in srgb, var(--insight-accent) 6%, transparent);
+      }
+
+      &.is-top td {
+        font-weight: 600;
+        background: color-mix(in srgb, var(--insight-accent) 10%, transparent);
+      }
+
+      &.is-selected td {
+        background: linear-gradient(
+          180deg,
+          color-mix(in srgb, var(--insight-accent) 14%, transparent),
+          color-mix(in srgb, var(--el-fill-color-light) 80%, transparent)
+        );
+      }
+    }
+
+    td {
+      padding: 8px 10px;
+      vertical-align: middle;
+      border-bottom: 1px solid color-mix(in srgb, var(--el-border-color) 55%, transparent);
+    }
+  }
+
+  .recommendation-rank-table__col-rank {
+    width: 44px;
+    text-align: center;
+  }
+
+  .recommendation-rank-table__col-model {
+    min-width: 110px;
+    white-space: nowrap;
+
+    strong {
+      font-size: 13px;
+      color: var(--insight-text-main);
+    }
+  }
+
+  .recommendation-rank-table__col-metric {
+    width: 92px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .recommendation-rank-table__col-priority {
+    width: 56px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--insight-text-soft);
+    text-align: center;
+  }
+
+  .recommendation-rank-table__col-reason {
+    min-width: 200px;
+    line-height: 1.5;
+    color: var(--insight-text-soft);
+  }
+
+  .recommendation-rank-row__order {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-inverse);
+    background: color-mix(in srgb, var(--insight-accent) 88%, var(--el-color-primary-dark-2));
+    border-radius: 50%;
+  }
+
+  // 行 1 / 2 / 3 的排名徽章用金银铜渐变
+  .recommendation-rank-table__col-rank:nth-child(1) .recommendation-rank-row__order,
+  .recommendation-rank-row.is-top .recommendation-rank-row__order {
+    background: linear-gradient(135deg, var(--art-warning), #d97706);
+  }
+
+  .recommendation-metric__placeholder {
+    color: var(--insight-text-soft);
+    opacity: 0.55;
+  }
+
+  // 兼容老结构（如果有外部引用，保留旧 class 不报错）
+  .recommendation-rank-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .recommendation-rank-item {
+    display: flex;
+    flex: 1 1 auto;
+    gap: 10px;
+    align-items: center;
+    min-width: 220px;
+    max-width: calc(50% - 4px);
+    padding: 8px 12px;
+    background: color-mix(in srgb, var(--el-fill-color-light) 82%, transparent);
+    border: 1px solid color-mix(in srgb, var(--el-border-color) 62%, transparent);
+    border-radius: 14px;
+  }
+
+  .recommendation-rank-item.is-top {
+    border-color: color-mix(in srgb, var(--insight-accent) 26%, var(--el-border-color));
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--insight-accent) 10%, transparent);
+  }
+
+  .recommendation-rank-item.is-selected {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--insight-accent) 12%, transparent),
+      color-mix(in srgb, var(--el-fill-color-light) 82%, transparent)
+    );
+  }
+
+  .recommendation-rank-item__order {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-inverse);
+    background: color-mix(in srgb, var(--insight-accent) 88%, var(--el-color-primary-dark-2));
+    border-radius: 50%;
+  }
+
+  .recommendation-rank-item:nth-child(1) .recommendation-rank-item__order {
+    background: linear-gradient(135deg, var(--art-warning), #d97706);
+  }
+
+  .recommendation-rank-item:nth-child(2) .recommendation-rank-item__order {
+    background: linear-gradient(135deg, var(--art-gray-600), var(--art-gray-700));
+  }
+
+  .recommendation-rank-item:nth-child(3) .recommendation-rank-item__order {
+    background: linear-gradient(135deg, #b45309, #92400e);
+  }
+
+  .recommendation-rank-item__body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .recommendation-rank-item__head {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .recommendation-rank-item__head strong {
+    font-size: 14px;
+    color: var(--insight-text-main);
+  }
+
+  .recommendation-rank-item__head span {
+    font-size: 12px;
+    color: var(--insight-text-soft);
+  }
+
+  .recommendation-rank-item__metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    margin-top: 8px;
+  }
+
+  .recommendation-metric {
+    display: inline-flex;
+    gap: 4px;
+    align-items: baseline;
+    padding: 2px 8px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--insight-text-soft);
+    background: color-mix(in srgb, var(--el-fill-color-blank) 88%, transparent);
+    border: 1px solid color-mix(in srgb, var(--el-border-color) 60%, transparent);
+    border-radius: 999px;
+
+    em {
+      font-style: normal;
+      font-weight: 500;
+      color: var(--insight-text-soft);
+    }
+
+    strong {
+      font-weight: 600;
+      color: var(--insight-text-main);
+    }
+  }
+
+  .recommendation-metric__value--warm {
+    color: var(--el-color-warning) !important;
+  }
+
+  .recommendation-metric__value--cool {
+    color: var(--el-color-info) !important;
+  }
+}

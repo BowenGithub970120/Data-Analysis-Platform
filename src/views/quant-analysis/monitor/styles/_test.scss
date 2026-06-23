@@ -1,0 +1,40 @@
+.monitor-page {
+  .mon-condition-row {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .mon-test-panel {
+    p {
+      margin: 0 0 8px;
+      font-size: 13px;
+    }
+    code {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+  }
+  .mon-test-result {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    margin-top: 12px;
+    i {
+      font-size: 20px;
+    }
+    &.is-triggered {
+      background: rgba(245, 108, 108, 0.12);
+      color: var(--el-color-danger, #f56c6c);
+    }
+    &.is-normal {
+      background: rgba(103, 194, 58, 0.12);
+      color: var(--el-color-success, #67c23a);
+    }
+  }
+}

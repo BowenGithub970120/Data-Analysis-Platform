@@ -1,0 +1,519 @@
+// SKTime 页面重构 - 共享样式
+// 五步线性流程 + 侧边栏布局
+
+$sktime-sidebar-width: 280px;
+$sktime-header-height: 56px;
+$sktime-step-height: 72px;
+$sktime-drawer-height: 60vh;
+
+// 步骤条 - 等分布局，优化进度感与视觉层次
+.sktime-step-bar {
+  display: flex;
+  align-items: stretch;
+  padding: 0;
+  list-style: none;
+  margin: 0;
+
+  &__item {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+
+    // 连接线：只出现在非最后一项的前面
+    &:not(:last-child)::after {
+      content: '';
+      flex: 1;
+      height: 2px;
+      background: var(--el-fill-color-light);
+      margin: 0 6px;
+      border-radius: 2px;
+      transition: background 0.4s ease;
+    }
+
+    &.is-done:not(:last-child)::after {
+      background: var(--el-color-primary-light-7);
+    }
+    &.is-active:not(:last-child)::after {
+      background: var(--el-color-primary-light-5);
+    }
+
+    &:hover .sktime-step-bar__label {
+      color: var(--el-color-primary);
+    }
+
+    &.is-done {
+      .sktime-step-bar__dot {
+        background: var(--el-color-primary);
+        border-color: var(--el-color-primary);
+        color: var(--text-inverse);
+      }
+    }
+
+    &.is-active {
+      .sktime-step-bar__dot {
+        background: var(--el-color-primary);
+        border-color: var(--el-color-primary);
+        color: var(--text-inverse);
+        box-shadow: 0 0 0 5px color-mix(in srgb, var(--el-color-primary) 18%, transparent);
+        animation: step-dot-pulse 2s ease-in-out infinite;
+      }
+      .sktime-step-bar__label {
+        color: var(--el-color-primary);
+        font-weight: 700;
+      }
+    }
+
+    &.is-pending {
+      .sktime-step-bar__dot {
+        background: var(--el-fill-color-lighter);
+        border-color: var(--el-border-color-light);
+        color: var(--el-text-color-placeholder);
+      }
+      .sktime-step-bar__label {
+        color: var(--el-text-color-secondary);
+      }
+    }
+  }
+
+  &__dot {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 2px solid var(--el-border-color-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+    transition: all 0.3s ease;
+    background: var(--el-fill-color-light);
+    color: var(--el-text-color-placeholder);
+    z-index: 1;
+    position: relative;
+
+    // 顶部小三角指示器（仅激活态）
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 5px solid var(--el-color-primary);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+  }
+
+  &.is-active &__dot::after {
+    opacity: 1;
+  }
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+    margin-left: 10px;
+    margin-right: 4px;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  &__label {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--el-text-color-primary);
+    transition: color 0.2s;
+  }
+
+  &__desc {
+    font-size: 11px;
+    color: var(--el-text-color-placeholder);
+    transition:
+      color 0.2s,
+      opacity 0.2s;
+    margin-top: 2px;
+    opacity: 0.7;
+  }
+
+  &__chevron {
+    display: none;
+  }
+}
+
+@keyframes step-dot-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--el-color-primary) 18%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--el-color-primary) 10%, transparent);
+  }
+}
+
+// 侧边栏
+.sktime-sidebar {
+  width: $sktime-sidebar-width;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: calc(100vh - #{$sktime-header-height} - 48px);
+  overflow-y: auto;
+  padding-right: 4px;
+
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: var(--el-border-color);
+    border-radius: 2px;
+  }
+
+  &__section {
+    background: var(--el-bg-color-overlay);
+    border: 1px solid var(--el-border-color-light);
+    border-radius: 16px;
+    padding: 14px;
+  }
+
+  &__title {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--el-text-color-placeholder);
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+}
+
+// 模型卡片
+.sktime-model-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  border: 1px solid transparent;
+
+  &:hover {
+    background: var(--el-fill-color-light);
+    border-color: var(--el-border-color-light);
+  }
+
+  &.is-selected {
+    background: color-mix(in srgb, var(--el-color-primary) 8%, transparent);
+    border-color: var(--el-color-primary-light-5);
+  }
+
+  &.is-recommended::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--el-color-warning);
+    flex-shrink: 0;
+  }
+
+  &__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  &__info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--el-text-color-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__meta {
+    font-size: 11px;
+    color: var(--el-text-color-placeholder);
+    margin-top: 2px;
+  }
+
+  &__score {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--el-color-primary);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// 步骤内容区
+.sktime-step-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  padding-right: 4px;
+
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: var(--el-border-color);
+    border-radius: 2px;
+  }
+}
+
+// 数据预览
+.sktime-data-preview {
+  &__stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  &__stat {
+    background: var(--el-fill-color-light);
+    border-radius: 8px;
+    padding: 10px 12px;
+
+    span {
+      font-size: 11px;
+      color: var(--el-text-color-placeholder);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    strong {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--el-text-color-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    &.is-good strong {
+      color: var(--el-color-success);
+    }
+    &.is-warn strong {
+      color: var(--el-color-warning);
+    }
+    &.is-bad strong {
+      color: var(--el-color-danger);
+    }
+  }
+
+  &__table {
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--el-border-color-light);
+    max-height: 240px;
+    overflow-y: auto;
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+
+      th {
+        background: var(--el-fill-color-light);
+        color: var(--el-text-color-secondary);
+        font-weight: 600;
+        text-align: left;
+        padding: 8px 12px;
+        position: sticky;
+        top: 0;
+        border-bottom: 1px solid var(--el-border-color-light);
+      }
+
+      td {
+        padding: 6px 12px;
+        color: var(--el-text-color-primary);
+        border-bottom: 1px solid var(--el-fill-color-lighter);
+        font-variant-numeric: tabular-nums;
+      }
+
+      tr:last-child td {
+        border-bottom: none;
+      }
+    }
+  }
+}
+
+// 执行流水线
+.sktime-pipeline {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  background: var(--el-fill-color-light);
+  border-radius: 16px;
+  padding: 20px;
+  overflow-x: auto;
+
+  &__stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 0 16px;
+    position: relative;
+
+    &:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      right: -16px;
+      top: 24px;
+      width: 32px;
+      height: 2px;
+      background: var(--el-border-color);
+    }
+  }
+
+  &__icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    background: var(--el-bg-color-overlay);
+    border: 2px solid var(--el-border-color);
+    transition: all 0.3s ease;
+    cursor: pointer;
+
+    &.is-pending {
+      opacity: 0.4;
+    }
+    &.is-running {
+      border-color: var(--el-color-primary);
+      color: var(--el-color-primary);
+      animation: sktime-pulse 1.5s infinite;
+    }
+    &.is-done {
+      border-color: var(--el-color-success);
+      background: color-mix(in srgb, var(--el-color-success) 10%, transparent);
+      color: var(--el-color-success);
+    }
+    &.is-error {
+      border-color: var(--el-color-danger);
+      background: color-mix(in srgb, var(--el-color-danger) 10%, transparent);
+      color: var(--el-color-danger);
+    }
+  }
+
+  &__label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--el-text-color-secondary);
+    text-align: center;
+  }
+
+  &__sub {
+    font-size: 11px;
+    color: var(--el-text-color-placeholder);
+    text-align: center;
+  }
+
+  &__action {
+    margin-top: 4px;
+  }
+}
+
+@keyframes sktime-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--el-color-primary) 30%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--el-color-primary) 0%, transparent);
+  }
+}
+
+// 结果指标卡
+.sktime-metric-card {
+  background: var(--el-bg-color-overlay);
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 12px;
+  padding: 16px;
+
+  &__label {
+    font-size: 11px;
+    color: var(--el-text-color-placeholder);
+    letter-spacing: 0.06em;
+    margin-bottom: 6px;
+  }
+
+  &__value {
+    font-size: 24px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--el-text-color-primary);
+    line-height: 1;
+
+    &.is-primary {
+      color: var(--el-color-primary);
+    }
+    &.is-good {
+      color: var(--el-color-success);
+    }
+    &.is-warn {
+      color: var(--el-color-warning);
+    }
+    &.is-bad {
+      color: var(--el-color-danger);
+    }
+  }
+
+  &__delta {
+    font-size: 11px;
+    margin-top: 4px;
+    font-variant-numeric: tabular-nums;
+
+    &.is-better {
+      color: var(--el-color-success);
+    }
+    &.is-worse {
+      color: var(--el-color-danger);
+    }
+    &.is-neutral {
+      color: var(--el-text-color-placeholder);
+    }
+  }
+}
+
+// 卡片头部
+.sktime-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+
+  h3 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+  }
+
+  .art-custom-card {
+    border: 1px solid var(--el-border-color-light);
+    border-radius: 20px;
+    background: var(--el-bg-color-overlay);
+    padding: 18px;
+  }
+}

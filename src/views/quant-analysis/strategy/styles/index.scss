@@ -1,0 +1,20 @@
+// strategy/index.scss - 策略研究页样式入口
+@use '../../quant-common' as *;
+@use '../../quant-common-responsive' as *;
+@use './hero';
+@use './toolbar';
+@use './panel';
+@use './form';
+@use './version-trigger';
+@use './drawer';
+@use './layout';
+@use './overview-card';
+
+// 基础布局 - 使用统一 qa-shell mixin，与 backtest 一致
+.strategy-research {
+  @include qa-shell(rgba(37, 99, 235));
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+}

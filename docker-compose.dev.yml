@@ -1,0 +1,96 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# docker-compose.dev.yml — 开发模式
+#
+# 特点：
+#   - 后端：源代码卷挂载 + uvicorn --reload（修改即生效）
+#   - 前端：Vite dev server 带热重载
+#   - Redis：本地或容器
+#
+# 用法:
+#   docker compose -f docker-compose.dev.yml up
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: art-redis-dev
+    restart: unless-stopped
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis_data_dev:/data
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-art_dev_redis_2025}
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile.dev
+    container_name: art-backend-dev
+    restart: unless-stopped
+    ports:
+      - '8002:8002'
+    environment:
+      - APP_ENV=development
+      - BACKEND_PORT=8002
+      - PYTHONUNBUFFERED=1
+      - REDIS_URL=redis://redis:6379/0
+      - CACHE_ENABLE=true
+      - CACHE_TTL=300
+    # Security: isolate backend on internal Docker network in production.
+    # In dev mode, binding to 0.0.0.0 is intentional for local access.
+    networks:
+      - default
+    volumes:
+      # 源代码卷挂载（开发热重载）
+      - ./backend:/app/backend
+      - ./database:/app/database
+      - ./library:/app/library
+      - ./supabase:/app/supabase
+      # 数据库文件持久化
+      - ./database/data:/app/database/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: python -m uvicorn backend.main:app --reload --host 0.0.0.0 --port 8002
+
+  frontend:
+    image: node:20-slim
+    container_name: art-frontend-dev
+    working_dir: /app
+    restart: unless-stopped
+    ports:
+      - '5173:5173'
+    environment:
+      - VITE_SUPABASE_URL=${SUPABASE_URL:-}
+      - VITE_SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY:-}
+    volumes:
+      - ./package.json:/app/package.json
+      - ./pnpm-lock.yaml:/app/pnpm-lock.yaml
+      - ./pnpm-workspace.yaml:/app/pnpm-workspace.yaml
+      - ./supabase:/app/supabase
+      - ./src:/app/src
+      - ./index.html:/app/index.html
+      - ./vite.config.ts:/app/vite.config.ts
+      - ./vitest.config.ts:/app/vitest.config.ts
+      - ./tsconfig.json:/app/tsconfig.json
+      - ./eslint.config.mjs:/app/eslint.config.mjs
+      # node_modules 保留在容器内
+      # 注意：Windows 路径需使用 POSIX 风格
+    command: >
+      sh -c "npm install -g pnpm@8 &&
+             pnpm install --frozen-lockfile &&
+             pnpm run dev:frontend"
+
+
+networks:
+  default:
+    name: art-network-dev
+
+volumes:
+  redis_data_dev:
+    name: art-redis-data-dev

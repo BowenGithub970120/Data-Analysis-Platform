@@ -1,0 +1,47 @@
+# ==================================================
+# Dataease Docker Compose - Dev Environment
+# Usage: docker compose -f docker/dataease/docker-compose.yml up -d
+# ==================================================
+
+services:
+  dataease-mysql:
+    image: registry.cn-qingdao.aliyuncs.com/dataease/mysql:8.4.5
+    container_name: dataease-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: Password123@mysql
+      MYSQL_DATABASE: dataease
+    volumes:
+      - dataease-mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-pPassword123@mysql", "--protocol", "tcp"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - dataease-network
+
+  dataease:
+    image: registry.cn-qingdao.aliyuncs.com/dataease/dataease:v2.10.23
+    container_name: dataease
+    ports:
+      - "8100:8100"
+    depends_on:
+      dataease-mysql:
+        condition: service_healthy
+    volumes:
+      - ./conf:/opt/apps/config
+      - dataease-logs:/opt/dataease2.0/logs
+      - dataease-data:/opt/dataease2.0/data
+      - dataease-cache:/opt/dataease2.0/cache
+    networks:
+      - dataease-network
+
+volumes:
+  dataease-mysql-data:
+  dataease-logs:
+  dataease-data:
+  dataease-cache:
+
+networks:
+  dataease-network:
+    driver: bridge

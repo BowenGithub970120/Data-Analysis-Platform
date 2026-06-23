@@ -1,0 +1,356 @@
+// _panel.scss - 策略编辑器面板样式 (v2 优化版)
+// 设计原则: 8px 间距体系、清晰的视觉分层、紧凑但可读
+
+// ─── 布局容器 ────────────────────────────────────────────────
+.sr-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  flex: 1;
+}
+
+.sr-editor-panel {
+  flex: 1;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.sr-panel-surface {
+  padding: 20px;
+
+  &--editor {
+    display: flex;
+    flex-direction: column;
+    gap: 0; // 由子元素自己控制间距
+    flex: 1;
+    min-height: 0;
+
+    // 最后一个子元素（CodeEditorPanel）撑满剩余空间
+    > :last-child {
+      flex: 1;
+      min-height: 420px;
+    }
+  }
+}
+
+// ─── 面板头部 (v2: 紧凑三区布局) ────────────────────────────
+.sr-panel__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 14px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  flex-wrap: wrap;
+
+  &--editor {
+    // 继承基础样式
+  }
+}
+
+// 标题区: 标题 + 状态指示
+.sr-panel__title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.sr-panel__title {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+  color: var(--text-color-primary, var(--text-primary));
+  white-space: nowrap;
+}
+
+// 草稿变更指示点
+.sr-panel__draft-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--art-gray-400);
+  flex-shrink: 0;
+  transition: background 0.2s;
+
+  &.is-dirty {
+    background: var(--art-warning, #f59e0b);
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+  }
+
+  &.is-saved {
+    background: var(--art-success, #10b981);
+  }
+}
+
+// 快捷键提示 (仅在大屏显示)
+.sr-panel__kbd-hints {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-faint);
+  white-space: nowrap;
+
+  kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 18px;
+    padding: 0 4px;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    border-radius: 3px;
+    background: rgba(148, 163, 184, 0.08);
+    font-family: inherit;
+    font-size: 10px;
+    color: var(--text-faint);
+    line-height: 1;
+  }
+
+  @media (max-width: 1023px) {
+    display: none;
+  }
+}
+
+.sr-panel__sub {
+  font-size: 12px;
+  color: var(--text-color-secondary, var(--text-faint));
+  margin: 2px 0 0 0;
+  line-height: 1.4;
+}
+
+// 操作按钮区
+.sr-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+// ─── 操作按钮 ────────────────────────────────────────────────
+.sr-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 14px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 8px;
+  background: var(--text-inverse);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    border-color: var(--art-primary);
+    color: var(--art-primary);
+    background: rgba(37, 99, 235, 0.04);
+    transform: translateY(-1px);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &--primary {
+    background: var(--art-primary);
+    border-color: var(--art-primary);
+    color: var(--text-inverse);
+
+    &:hover:not(:disabled) {
+      background: var(--art-primary);
+      border-color: var(--art-primary);
+      color: var(--text-inverse);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+      transform: translateY(-1px);
+    }
+  }
+
+  &--ghost {
+    background: transparent;
+    border-style: dashed;
+    color: var(--text-faint);
+
+    &:hover:not(:disabled) {
+      border-color: var(--art-primary);
+      color: var(--art-primary);
+      background: rgba(37, 99, 235, 0.04);
+      border-style: solid;
+    }
+  }
+}
+
+// ─── 内容分区 (v2 新增) ─────────────────────────────────────
+.sr-section-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 0 6px 0;
+  margin: 0;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(148, 163, 184, 0.14);
+  }
+
+  &__label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-faint);
+    white-space: nowrap;
+  }
+}
+
+// ─── 表单分组卡片 (v2: 表单+标签统一容器) ────────────────────
+.sr-form-group-card {
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 10px;
+  padding: 16px;
+  background: rgba(248, 250, 252, 0.4);
+}
+
+// ─── 可折叠区块 ──────────────────────────────────────────────
+.sr-section-collapsible {
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(248, 250, 252, 0.6);
+}
+
+.sr-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  cursor: pointer;
+  background: rgba(37, 99, 235, 0.04);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  transition: background 0.2s;
+  user-select: none;
+
+  &:hover {
+    background: rgba(37, 99, 235, 0.08);
+  }
+}
+
+.sr-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.sr-section-toggle {
+  font-size: 18px;
+  color: var(--text-faint);
+  transition: transform 0.2s;
+
+  &.is-collapsed {
+    transform: rotate(0deg);
+  }
+
+  &:not(.is-collapsed) {
+    transform: rotate(90deg);
+  }
+}
+
+.sr-section-hint {
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.sr-section-body {
+  padding: 14px;
+}
+
+// ─── 高级模式 (v2: 卡片风格) ─────────────────────────────────
+.sr-advanced-grid {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 14px;
+  background: rgba(248, 250, 252, 0.6);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 10px;
+}
+
+// ─── 代码编辑器 ──────────────────────────────────────────────
+.sr-code-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.sr-code-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sr-code-hint {
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+// ─── 版本对比 ────────────────────────────────────────────────
+.sr-compare-loading,
+.sr-compare-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 240px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.sr-compare-error {
+  color: var(--art-error);
+}
+
+.sr-compare-editor {
+  height: 70vh;
+  min-height: 480px;
+  border: 1px solid var(--art-border-color, rgba(148, 163, 184, 0.22));
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.sr-compare-footer-info {
+  font-size: 12px;
+  color: var(--text-faint);
+  margin-right: auto;
+}
+
+// ─── Spin 动画 ───────────────────────────────────────────────
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

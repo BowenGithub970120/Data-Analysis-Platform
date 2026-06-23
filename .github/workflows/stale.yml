@@ -1,0 +1,66 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Stale Issue/PR 自动清理
+#
+# Issue:  60 天无活动 → 标记 stale → 7 天后无更新 → 自动关闭
+# PR:     45 天无活动 → 标记 stale → 7 天后无更新 → 自动关闭
+# 带 label: "pinned" / "security" / "blocked" 的不会被关闭
+# ─────────────────────────────────────────────────────────────────────────────
+
+name: Stale Management
+
+on:
+  schedule:
+    - cron: '0 8 * * 1'  # 每周一 08:00 UTC
+  workflow_dispatch:      # 允许手动触发
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+
+    steps:
+      - uses: actions/stale@v9
+        with:
+          # ── Issue 配置 ──
+          days-before-issue-stale: 60
+          days-before-issue-close: 7
+          stale-issue-label: 'stale'
+          stale-issue-message: |
+            ## ⏰ 此 Issue 已 60 天无更新，标记为待关闭
+
+            若此问题仍存在，请在 **7 天内** 回复并提供最新信息。届时未更新将被自动关闭。
+
+            如需保留，请添加 `pinned` 标签。
+
+          close-issue-message: |
+            ## 🔒 已自动关闭
+
+            此 Issue 因超过 67 天无活动被自动关闭。
+            若问题仍存在，请重新打开并提供最新信息。
+
+          # 永不关闭的 Issue 标签
+          exempt-issue-labels: 'pinned,security,blocked,enhancement,help-wanted'
+
+          # ── PR 配置 ──
+          days-before-pr-stale: 45
+          days-before-pr-close: 7
+          stale-pr-label: 'stale'
+          stale-pr-message: |
+            ## ⏰ 此 PR 已 45 天无更新，标记为待关闭
+
+            若仍在开发中，请在 **7 天内** 提交新 commit 或回复说明状态。
+
+          close-pr-message: |
+            ## 🔒 已自动关闭
+
+            此 PR 因超过 52 天无活动被自动关闭。
+            若仍需合并，请重新打开并解决冲突。
+
+          exempt-pr-labels: 'pinned,blocked,do-not-merge'
+
+          # ── 通用 ──
+          operations-per-run: 30   # 每次最多处理 30 个
+          remove-stale-when-updated: true
+          enable-statistics: true

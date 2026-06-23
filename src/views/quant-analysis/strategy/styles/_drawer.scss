@@ -1,0 +1,61 @@
+// _drawer.scss - 抽屉样式
+// 设计风格: 与 backtest-hub 一致 (玻璃态, 蓝调强调色)
+
+.sr-params-drawer-modal {
+  .el-drawer {
+    background: color-mix(in srgb, var(--text-inverse) 92%, transparent) !important;
+    backdrop-filter: blur(16px);
+    border-left: 1px solid color-mix(in srgb, var(--text-faint) 20%, transparent);
+  }
+
+  .el-drawer__header {
+    border-bottom: 1px solid color-mix(in srgb, var(--text-faint) 18%, transparent);
+    padding: 16px 20px;
+    margin-bottom: 0;
+
+    .el-drawer__title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .el-drawer__close-btn {
+      color: var(--text-faint);
+
+      &:hover {
+        color: var(--art-primary);
+      }
+    }
+  }
+
+  .el-drawer__body {
+    padding: 20px;
+    // 注：rgba(#f8fafc, 0.7) 无直接映射的设计令牌，保留原值
+    background: rgba(248, 250, 252, 0.7);
+  }
+}
+
+// ─── 深色模式 (与 backtest-hub 一致的暗色玻璃态) ───
+// 仅保留背景/边框/特殊悬停色覆盖（文字色已由 CSS 变量自动适配）
+:global(html.dark) {
+  .sr-params-drawer-modal {
+    .el-drawer {
+      background: rgba(15, 23, 42, 0.85) !important;
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+
+    .el-drawer__header {
+      border-bottom-color: rgba(255, 255, 255, 0.08);
+
+      .el-drawer__close-btn {
+        &:hover {
+          color: var(--art-secondary);
+        }
+      }
+    }
+
+    .el-drawer__body {
+      background: rgba(30, 41, 59, 0.6);
+    }
+  }
+}

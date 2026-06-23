@@ -1,0 +1,324 @@
+<template>
+  <div class="dual-chart-row">
+    <!-- 左图：牛肉批发价格 -->
+    <div class="dual-chart-cell">
+      <ChartTableCard ref="leftChartRef" :option="leftOption" :height="280" />
+    </div>
+
+    <!-- 右图：Minerva指数 -->
+    <div class="dual-chart-cell">
+      <div class="dual-chart-card">
+        <ChartTableCard ref="rightChartRef" :option="minervaOption ?? {}" :height="280" />
+        <div class="dual-chart-card__actions">
+          <ElButton size="small" text type="primary" @click="settingsVisible = true">
+            <ElIcon :size="14"><Setting /></ElIcon>
+          </ElButton>
+        </div>
+      </div>
+    </div>
+
+    <!-- 设置弹窗 -->
+    <ElDialog
+      v-model="settingsVisible"
+      title="Minerva数据源配置"
+      width="500px"
+      align-center
+      top="8vh"
+      :close-on-click-modal="false"
+    >
+      <div class="minerva-dialog-body">
+        <div class="minerva-dialog-info">
+          <span
+            >数据版本: <strong>{{ minervaConfig.data_version }}</strong></span
+          >
+          <span
+            >已入库: <strong>{{ minervaConfig.row_count }}</strong> 条</span
+          >
+        </div>
+        <div class="minerva-dialog-field">
+          <span class="minerva-dialog-label">Excel 路径</span>
+          <ElInput
+            v-model="localPath"
+            placeholder="例: C:\Users\...\美丽华_南美牛肉现货价格指数_周度数据.xlsx"
+            size="small"
+            clearable
+          />
+        </div>
+        <div class="minerva-dialog-field minerva-dialog-field--btn">
+          <ElButton size="small" type="primary" :loading="saving" @click="onSave"
+            >保存路径</ElButton
+          >
+          <span class="minerva-dialog-hint">保存后点击"刷新"从路径读取</span>
+        </div>
+        <ElDivider />
+        <div class="minerva-dialog-actions">
+          <ElButton size="small" type="success" :loading="refreshLoading" @click="onRefresh"
+            >一键刷新数据</ElButton
+          >
+          <ElUpload
+            :auto-upload="false"
+            :show-file-list="false"
+            accept=".xlsx,.xls"
+            :on-change="onFileChange"
+          >
+            <ElButton size="small" :loading="importLoading">上传Excel导入</ElButton>
+          </ElUpload>
+        </div>
+        <div v-if="message" class="minerva-dialog-msg" :class="messageType">{{ message }}</div>
+
+        <ElDivider />
+        <div class="minerva-dialog-notes">
+          <div class="minerva-dialog-notes__toggle" @click="notesExpanded = !notesExpanded">
+            <span>附注</span>
+            <ElIcon :size="14"><component :is="notesExpanded ? ArrowUp : ArrowDown" /></ElIcon>
+          </div>
+          <div v-show="notesExpanded" class="minerva-dialog-notes__body">
+            <p class="notes-hint">以2026年第4周加权现货价格为基准（53.83元/千克）</p>
+            <div class="notes-section">
+              <div class="notes-title">一、指数定位</div>
+              <div class="notes-text">本指数旨在客观反映中国市场南美进口牛肉的现货价格波动。</div>
+            </div>
+            <div class="notes-section">
+              <div class="notes-title">二、指数样本</div>
+              <div class="notes-text">
+                样本选取基于每周最后一个工作日美利华现货市场的实际成交价，涵盖牛腱（Shank）、牛腩（Flank
+                80VL）、牛前/后（RFQ/RHQ
+                90VL）及牛霖（Knuckle）四个核心部位，原产地聚焦于巴西、阿根廷、乌拉圭及哥伦比亚。
+              </div>
+            </div>
+            <div class="notes-section">
+              <div class="notes-title">三、权重分配与调整</div>
+              <div class="notes-text">
+                部位权重：等权重（各占25%）；<br />
+                产地权重：巴西59%、阿根廷26%、乌拉圭12%、哥伦比亚3%（基于2026年度预估进口量动态分配）。<br />
+                若核心影响因子发生显著变动，可能调整编制口径或发布安排，届时按新权重重新计算历史数据，以保证连贯性与可追溯性。
+              </div>
+            </div>
+            <div class="notes-section">
+              <div class="notes-title">四、计算方法</div>
+              <div class="notes-text">
+                1.
+                每周最后一个工作日，将不同产地、部位的现货价格按权重计算当周加权平均人民币现货价格；<br />
+                2. 以2026年第4周加权现货价格（53.83元/千克）为基准，当周加权平均价格÷基准价格 =
+                当周美利华现货指数。
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ElDialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+  import { ref, watch } from 'vue'
+  import { ArrowDown, ArrowUp, Setting } from '@element-plus/icons-vue'
+  import type { UploadFile } from '@/utils/element'
+  import type { EChartsCoreOption } from 'echarts'
+  import type { MinervaConfig } from '@/api/market/minerva-price'
+  import LazyChart from './LazyChart.vue'
+  import ChartTableCard from './ChartTableCard.vue'
+
+  const props = defineProps<{
+    leftOption: EChartsCoreOption
+    minervaOption: EChartsCoreOption | null
+    minervaConfig: MinervaConfig
+    refreshLoading: boolean
+    importLoading: boolean
+  }>()
+
+  const leftChartRef = ref<InstanceType<typeof ChartTableCard> | null>(null)
+  const rightChartRef = ref<InstanceType<typeof ChartTableCard> | null>(null)
+
+  const emit = defineEmits<{
+    (e: 'save-config', path: string): void
+    (e: 'refresh'): void
+    (e: 'import', file: File): void
+  }>()
+
+  const settingsVisible = ref(false)
+  const localPath = ref(props.minervaConfig.source_path)
+  const saving = ref(false)
+  const message = ref('')
+  const messageType = ref<'success' | 'error'>('success')
+  const notesExpanded = ref(false)
+
+  watch(
+    () => props.minervaConfig.source_path,
+    (v) => {
+      localPath.value = v
+    }
+  )
+
+  function onSave() {
+    saving.value = true
+    emit('save-config', localPath.value)
+    setTimeout(() => {
+      saving.value = false
+    }, 300)
+  }
+  function onRefresh() {
+    emit('refresh')
+  }
+  function onFileChange(file: UploadFile) {
+    if (file.raw) emit('import', file.raw)
+  }
+
+  function showMessage(text: string, type: 'success' | 'error') {
+    message.value = text
+    messageType.value = type
+    setTimeout(() => {
+      message.value = ''
+    }, 4000)
+  }
+
+  defineExpose({ showMessage, getDataURL, getBothDataURLs, getAllDataURLs })
+
+  async function getDataURL(): Promise<string | null> {
+    return leftChartRef.value?.getDataURL() ?? null
+  }
+
+  async function getBothDataURLs(): Promise<(string | null)[]> {
+    const left = (await leftChartRef.value?.getDataURL()) ?? null
+    const right = (await rightChartRef.value?.getDataURL()) ?? null
+    return [left, right]
+  }
+
+  async function getAllDataURLs(): Promise<string[]> {
+    const [left, right] = await getBothDataURLs()
+    return [left, right].filter((u): u is string => u !== null)
+  }
+</script>
+
+<style scoped lang="scss">
+  .dual-chart-row {
+    display: flex;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .dual-chart-cell {
+    flex: 1;
+    min-width: 0;
+  }
+
+  // ── 右图卡片（设置按钮层叠） ──
+  .dual-chart-card {
+    position: relative;
+
+    &__actions {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+  }
+
+  // ── 弹窗内样式 ──
+  .minerva-dialog-body {
+    .minerva-dialog-info {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      color: #909399;
+      strong {
+        color: #303133;
+        margin-left: 3px;
+      }
+    }
+    .minerva-dialog-field {
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      &--btn {
+        padding-left: 72px;
+      }
+    }
+    .minerva-dialog-label {
+      font-size: 13px;
+      color: #606266;
+      white-space: nowrap;
+      width: 72px;
+      text-align: right;
+    }
+    .minerva-dialog-hint {
+      font-size: 11px;
+      color: #c0c4cc;
+      margin-left: 4px;
+    }
+    .minerva-dialog-actions {
+      display: flex;
+      gap: 10px;
+    }
+    .minerva-dialog-msg {
+      margin-top: 10px;
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 4px;
+      &.success {
+        color: #67c23a;
+        background: #f0f9eb;
+      }
+      &.error {
+        color: #f56c6c;
+        background: #fef0f0;
+      }
+    }
+
+    // 附注
+    .minerva-dialog-notes {
+      .minerva-dialog-notes__toggle {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 4px;
+        font-size: 12px;
+        color: #909399;
+        cursor: pointer;
+        user-select: none;
+        padding: 2px 0;
+        &:hover {
+          color: #409eff;
+        }
+      }
+      &__body {
+        margin-top: 6px;
+        border: 1px solid #ebeef5;
+        border-radius: 4px;
+        background: #fafafa;
+        padding: 8px 10px;
+        font-size: 11px;
+        color: #606266;
+        line-height: 1.8;
+      }
+
+      .notes-hint {
+        margin: 0 0 6px;
+        font-size: 11px;
+        color: #409eff;
+        font-style: italic;
+        border-bottom: 1px dashed #d9ecff;
+        padding-bottom: 4px;
+      }
+      .notes-section {
+        margin-bottom: 6px;
+        &:last-child {
+          margin-bottom: 0;
+        }
+      }
+      .notes-title {
+        font-weight: 600;
+        color: #303133;
+        margin-bottom: 2px;
+      }
+      .notes-text {
+        color: #606266;
+      }
+    }
+  }
+</style>

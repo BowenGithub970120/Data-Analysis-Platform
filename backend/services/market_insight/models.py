@@ -1,0 +1,233 @@
+"""
+预测模型：已完全迁移为注册器驱动。
+
+所有模型实现位于 insight_models/ 目录下，通过 InsightRegistry 自动发现。
+本文件仅保留：
+  1. 公共工具函数（_safe_linear_fit / _build_feature_design 等）
+  2. 向后兼容桥接函数（choose_candidate_models / build_model_recommendations 等）
+
+新增模型只需在 insight_models/ 目录下创建文件，无需修改本文件。
+"""
+
+# ruff: noqa: I001
+from __future__ import annotations
+
+import logging
+import math
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from .constants import ModelResult  # noqa: F401
+from .registry import insight_registry
+
+# 从共享层 re-export，供 insight_models/ 子模块通过 `from ..models import` 使用
+from backend.services.analysis_engine.features import (  # noqa: F401
+    build_feature_design as _build_feature_design,
+    make_next_feature_row as _make_next_feature_row,
+    predict_with_coeffs as _predict_with_coeffs,
+    safe_linear_fit as _safe_linear_fit,
+)
+
+logger = logging.getLogger(__name__)
+
+
+# ── 向后兼容桥接层 ─────────────────────────────────────────────────────────
+
+
+def choose_candidate_models(
+    monthly_df: pd.DataFrame, runtime_config: dict[str, Any], enabled_models: list[str] | None = None
+) -> dict[str, ModelResult]:
+    """通过注册器自动发现并并发执行所有可用模型的回测。"""
+    target_col = runtime_config.get("target_col", "total_import")
+    eligible_keys = insight_registry.get_eligible_models(monthly_df, target_col, runtime_config)
+    if enabled_models is not None:
+        eligible_keys = [k for k in eligible_keys if k in enabled_models]
+    models: dict[str, ModelResult] = {}
+
+    # 并发执行所有模型回测（模型间完全独立，无状态共享）
+    with ThreadPoolExecutor(max_workers=min(4, max(1, len(eligible_keys)))) as executor:
+        futures: dict[Any, str] = {}
+        for key in eligible_keys:
+            instance = insight_registry.build(key)
+            futures[executor.submit(instance.backtest, monthly_df, target_col, runtime_config)] = key
+        for future in as_completed(futures):
+            key = futures[future]
+            try:
+                models[key] = future.result()
+            except Exception:
+                logger.warning("Insight model %s backtest failed, skipping", key, exc_info=True)
+    return models
+
+
+def build_model_recommendations(
+    monthly_df: pd.DataFrame, candidates_map: dict[str, ModelResult], target_col: str = "total_import"
+) -> list[dict[str, Any]]:
+    total_series = monthly_df[target_col].dropna()
+    recommendations: list[dict[str, Any]] = []
+    if total_series.empty:
+        return recommendations
+    seasonal_period = 12 if len(total_series) >= 24 else max(3, min(6, len(total_series) // 2 or 1))
+    seasonal_strength = (
+        float(abs(total_series.autocorr(seasonal_period))) if len(total_series) > seasonal_period else 0.0
+    )
+    trend_strength = float(abs(total_series.diff().dropna().autocorr(1))) if len(total_series.dropna()) > 6 else 0.0
+    arrive_coverage = 0.0
+    if "arrive_actual" in monthly_df.columns:
+        arrive_coverage = float(monthly_df["arrive_actual"].notna().mean())
+    scored_rows: list[dict[str, Any]] = []
+    for key, model in candidates_map.items():
+        score = 0.0
+        reasons: list[str] = []
+        if not np.isnan(model.backtest_mape):
+            score += max(0.0, 100.0 - float(model.backtest_mape) * 5.0)
+            reasons.append(f"回测 MAPE {model.backtest_mape:.2f}%")
+        if not np.isnan(model.backtest_rmse):
+            score += max(0.0, 30.0 - math.log1p(float(model.backtest_rmse)))
+        if model.diagnostics.get("white_noise_pass") == 1:
+            score += 8.0
+            reasons.append("残差更接近白噪声")
+        if key == "seasonal_naive" and seasonal_strength >= 0.45:
+            score += 10.0
+            reasons.append("历史月度季节性较强")
+        if key == "rolling_mean" and seasonal_strength < 0.35:
+            score += 6.0
+            reasons.append("近期波动更适合平滑估计")
+        if key == "autoregressive" and trend_strength >= 0.2:
+            score += 7.0
+            reasons.append("自身节奏延续性较明显")
+        if key == "seasonal_trend" and seasonal_strength >= 0.3:
+            score += 11.0
+            reasons.append("趋势与季节性可同时建模")
+        if key == "feature_regression":
+            score += 13.0
+            reasons.append("已引入滞后、滚动和日历特征，适合复杂月度节奏")
+        if key == "residual_corrected_regression":
+            score += 14.0
+            reasons.append("在特征工程回归基础上继续修正系统性偏差")
+        if key == "arrive_regression" and arrive_coverage >= 0.7:
+            score += 9.0
+            reasons.append("到港链路覆盖较完整")
+        if key == "hybrid_ensemble":
+            score += 12.0
+            reasons.append("融合多模型结果以降低单模型偏差")
+        if key == "arima" and trend_strength >= 0.15:
+            score += 10.0
+            reasons.append("ARIMA 自动定阶适合捕捉趋势与自相关结构")
+        if key == "sarima" and seasonal_strength >= 0.3:
+            score += 13.0
+            reasons.append("SARIMA 季节建模适合月度周期性较强的序列")
+        if key == "arimax":
+            # 仅在存在可用外生变量时加分，避免推荐无法运行的模型
+            exog_available = any(
+                col != target_col
+                and not any(str(col).lower().startswith(p) for p in ("date", "month", "year"))
+                and pd.api.types.is_numeric_dtype(monthly_df[col])
+                for col in monthly_df.columns
+            )
+            if exog_available:
+                score += 11.0
+                reasons.append("ARIMAX 利用外生变量增强短期预测精度")
+        if key == "sarimax" and seasonal_strength >= 0.25:
+            score += 14.0
+            reasons.append("SARIMAX 同时捕捉季节性结构与外生变量影响")
+        scored_rows.append(
+            {
+                "value": key,
+                "label": insight_registry.get_name_map().get(key, key),
+                "reason": "；".join(reasons[:2]) or "适合作为当前数据条件下的候选模型",
+                "priority": int(round(score)),
+            }
+        )
+    scored_rows.sort(key=lambda item: item["priority"], reverse=True)
+    return scored_rows
+
+
+def choose_total_model(
+    monthly_df: pd.DataFrame,
+    model_mode: str,
+    runtime_config: dict[str, Any],
+    model_params: dict[str, Any] | None = None,
+    enabled_models: list[str] | None = None,
+) -> tuple[ModelResult, list[ModelResult], list[dict[str, Any]], str | None]:
+    target_col = runtime_config.get("target_col", "total_import")
+    # 将 model_params 合并到 runtime_config 中，供模型实例使用
+    if model_params:
+        augmented_config = {**runtime_config, "model_params": model_params}
+    else:
+        augmented_config = runtime_config
+    candidates_map = choose_candidate_models(monthly_df, augmented_config, enabled_models)
+    # 如果启用模型过滤后没有候选，回退到运行所有模型（避免空集崩溃）
+    if not candidates_map and enabled_models is not None:
+        logger.warning("enabled_models=%s 过滤后无候选模型，已自动回退到全量模型", enabled_models)
+        candidates_map = choose_candidate_models(monthly_df, augmented_config, enabled_models=None)
+    candidates = list(candidates_map.values())
+    if not candidates:
+        raise ValueError("当前数据条件下没有可用的预测模型，请检查数据完整性")
+    recommendations = build_model_recommendations(monthly_df, candidates_map, target_col)
+    recommended_model_mode = recommendations[0]["value"] if recommendations else None
+    name_map = insight_registry.get_name_map()  # noqa: F841
+
+    def _auto_pick() -> ModelResult:
+        """从候选模型中自动选 MAPE 最优者。"""
+        valid = [m for m in candidates if not np.isnan(m.backtest_mape)]
+        return (
+            sorted(valid, key=lambda x: (x.backtest_mape, x.backtest_mae, x.backtest_rmse))[0]
+            if valid
+            else candidates[0]
+        )
+
+    if model_mode == "auto":
+        selected = _auto_pick()
+    elif model_mode == "recommended":
+        if recommended_model_mode and recommended_model_mode in candidates_map:
+            selected = candidates_map[recommended_model_mode]
+        else:
+            logger.warning("推荐模型 %s 不可用，降级为 auto", recommended_model_mode)
+            selected = _auto_pick()
+    else:
+        # 用户手动指定了具体模型
+        if model_mode in candidates_map:
+            selected = candidates_map[model_mode]
+        else:
+            # 检查 model_mode 是否是已知的注册模型：未知模型名应直接报错
+            known_model_keys = set(insight_registry.get_name_map().keys())
+            if model_mode not in known_model_keys:
+                raise ValueError(
+                    f"未知的模型标识：{model_mode!r}，可用模型：{sorted(known_model_keys)}"
+                )
+            logger.warning("手动模型 %s 不可用，降级为 auto", model_mode)
+            selected = _auto_pick()
+    return selected, candidates, recommendations, recommended_model_mode
+
+
+def iterative_forecast(
+    monthly_df: pd.DataFrame, model: ModelResult, horizon: int, runtime_config: dict[str, Any]
+) -> list[float]:
+    """通过注册器的 forecast_step 逐步预测，替代原来的 if/elif 分发。"""
+    target_col = runtime_config.get("target_col", "total_import")
+    values = monthly_df[target_col].dropna().tolist()
+    outputs: list[float] = []
+
+    name_map = insight_registry.get_name_map()
+    reverse_map = {v: k for k, v in name_map.items()}
+    model_key = reverse_map.get(model.model_name)
+
+    if model_key:
+        try:
+            instance = insight_registry.build(model_key)
+            for _ in range(horizon):
+                forecast = instance.forecast_step(values, model, runtime_config, monthly_df)
+                outputs.append(float(forecast))
+                values.append(float(forecast))
+            return outputs
+        except Exception as e:
+            logging.getLogger(__name__).warning(f"注册器模型 {model_key} 迭代预测失败，回退到简单递推：{e}")
+
+    # Fallback: 简单递推（不依赖注册器）
+    for _ in range(horizon):
+        outputs.append(values[-1])
+        values.append(values[-1])
+    return outputs

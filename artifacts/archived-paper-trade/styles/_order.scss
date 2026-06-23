@@ -1,0 +1,50 @@
+// ── 下单 / 订单记录 ────────────────────────────
+.paper-trade-page {
+  .pt-positions,
+  .pt-order-panel,
+  .pt-orders {
+    min-width: 0;
+    overflow: hidden;
+    padding: 20px;
+
+    h3 {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 12px;
+    }
+  }
+
+  .pt-order-form {
+    min-width: 0;
+
+    :deep(.el-form-item__content),
+    :deep(.el-radio-group),
+    :deep(.el-input),
+    :deep(.el-input-number),
+    :deep(.el-select) {
+      min-width: 0;
+      width: 100%;
+    }
+
+    .el-form-item {
+      margin-bottom: 14px;
+    }
+  }
+
+  :deep(.el-table) {
+    width: 100%;
+    table-layout: fixed;
+  }
+
+  :deep(.el-table .cell) {
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  .pt-estimate {
+    font-family: var(--quant-font-mono);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--el-color-primary);
+  }
+}

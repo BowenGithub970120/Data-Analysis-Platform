@@ -1,0 +1,41 @@
+// 重置默认样式
+@use './core/reset.scss';
+
+// 应用全局样式
+@use './core/app.scss';
+
+// Element Plus 样式优化
+@use './core/el-ui.scss';
+
+// Element Plus :deep() 通用工具类（减少组件内 scoped deep 使用）
+@use './core/el-deep-utils.scss';
+
+// Element Plus 暗黑主题
+@use './core/el-dark.scss';
+
+// 暗黑主题样式优化
+@use './core/dark.scss';
+
+// 路由切换动画
+@use './core/router-transition';
+
+// 主题切换过渡优化
+@use './core/theme-change.scss';
+
+// 主题切换圆形扩散动画
+@use './core/theme-animation.scss';
+
+// 响应式表格
+@use './core/table-responsive.scss';
+
+// Fluid Typography 全局应用
+@use './core/fluid-typography.scss';
+
+// 响应式工具类（间距/布局/显示控制）
+@use './core/responsive-utilities.scss';
+
+// 系统管理页面响应式（搜索栏/表格/对话框）
+@use './core/system-responsive.scss';
+
+// 数据中心 & 市场数据页面响应式
+@use './core/data-center-responsive.scss';

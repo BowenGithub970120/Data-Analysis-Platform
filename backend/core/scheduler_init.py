@@ -1,0 +1,114 @@
+"""
+遗留调度器管理模块
+统一管理 beef_crawler 等外部爬虫的启动和停止。
+
+注意：量化告警调度器（AlertScheduler）已于 2026-05-21 完成迁移，
+      现由 APScheduler（APSchedulerEngine）统一管理。
+      本模块仅保留暂无法纳入 APScheduler 的外部爬虫任务。
+"""
+
+import logging
+
+logger = logging.getLogger(__name__)
+
+
+def start_legacy_schedulers() -> None:
+    """
+    启动遗留调度线程（beef_crawler 等外部爬虫）。
+
+    说明：
+    - 爬虫定时调度线程
+    - 牛肉文章爬虫调度器
+    - 牛肉海关监听调度器
+    """
+    _start_crawler_scheduler()
+    _start_article_scheduler()
+    _start_monitor_scheduler()
+
+
+def stop_legacy_schedulers() -> None:
+    """停止遗留调度线程"""
+    # 爬虫调度线程
+    try:
+        from backend.crawlers.scheduler import crawler_scheduler
+
+        crawler_scheduler.stop_schedule_thread()
+    except Exception as _exc:
+        logger.exception("Suppressed error in scheduler_init")
+        pass
+
+    # 牛肉文章爬虫调度器
+    try:
+        from beef_crawler.schedulers.article_scheduler import article_scheduler
+
+        article_scheduler.shutdown_scheduler()
+    except Exception as _exc:
+        logger.exception("Suppressed error in scheduler_init")
+        pass
+
+    # 牛肉海关监听调度器
+    try:
+        from beef_crawler.schedulers.monitor_scheduler import monitor_scheduler
+
+        monitor_scheduler.shutdown_scheduler()
+    except Exception as _exc:
+        logger.exception("Suppressed error in scheduler_init")
+        pass
+
+
+def _start_crawler_scheduler() -> None:
+    """启动爬虫定时调度线程"""
+    try:
+        from backend.crawlers.scheduler import crawler_scheduler
+
+        crawler_scheduler.start_schedule_thread()
+        logger.warning("✅ 爬虫定时调度线程已启动")
+    except Exception as e:
+        logger.warning(f"爬虫调度线程启动失败（可跳过）: {e}")
+
+
+def _start_article_scheduler() -> None:
+    """启动牛肉文章爬虫调度器"""
+    import contextlib
+
+    try:
+        from beef_crawler.database import get_scheduler_config
+        from beef_crawler.schedulers import article_scheduler
+
+        sched_cfg = {}
+        with contextlib.suppress(Exception):
+            sched_cfg = get_scheduler_config() or {}
+
+        article_scheduler.start_scheduler(
+            bool(sched_cfg.get("enabled", True)),
+            int(sched_cfg.get("interval_hours", 6)),
+        )
+        logger.warning("✅ 牛肉文章爬虫调度器已启动")
+    except Exception as e:
+        logger.warning(f"牛肉文章爬虫调度器启动失败（可跳过）: {e}")
+
+
+def _start_monitor_scheduler() -> None:
+    """启动牛肉海关监听调度器"""
+    import contextlib
+
+    try:
+        from beef_crawler.database import get_monitor_schedule_config
+        from beef_crawler.schedulers import monitor_scheduler
+
+        # 启动前清理残留的 running 状态（后端重启后旧进程已死，但 DB 里 running 仍为 1）
+        with contextlib.suppress(Exception):
+            from beef_crawler.db_modules.monitor_db import reset_monitor_progress
+
+            for _key in ("cifer", "meat", "suspended"):
+                reset_monitor_progress(_key)
+            logger.info("已清理残留的 monitor running 状态")
+
+        mon_cfg = {}
+        with contextlib.suppress(Exception):
+            mon_cfg = get_monitor_schedule_config() or {}
+
+        monitor_scheduler.start_scheduler(mon_cfg)
+        logger.warning("✅ 牛肉海关监听调度器已启动")
+    except Exception as e:
+        logger.warning(f"牛肉海关监听调度器启动失败（可跳过）: {e}")

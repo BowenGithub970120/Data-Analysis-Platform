@@ -1,0 +1,48 @@
+// 利润分析模块公共样式
+
+// 表单区块样式
+.form-section {
+  margin-bottom: 24px;
+  padding: 20px;
+  background: var(--el-fill-color-light);
+  border-radius: 8px;
+  border-left: 4px solid var(--el-color-primary);
+}
+
+// 区块标题样式
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--el-border-color);
+
+  i {
+    font-size: 20px;
+    color: var(--el-color-primary);
+  }
+}
+
+// 字段帮助文本样式
+.field-help {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  margin-top: 4px;
+
+  i {
+    font-size: 14px;
+    color: var(--el-color-info);
+  }
+}
+
+// 全宽工具类
+.w-full {
+  width: 100%;
+}

@@ -1,0 +1,85 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# docker-compose.prod.yml — 生产部署覆盖
+#
+# 用法:
+#   export IMAGE_TAG=v1.2.3
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml pull
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# 特点:
+#   - 覆盖 image tag 为指定版本
+#   - 资源限制 + 日志轮转
+#   - DB 自动备份 cron（每天 03:00）
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+  # ━━━ 后端（生产资源限制 + 日志轮转）━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  backend:
+    image: ghcr.io/${GITHUB_REPOSITORY:-scarcity/art-platform}/backend:${IMAGE_TAG:?IMAGE_TAG required}
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    logging:
+      driver: json-file
+      options:
+        max-size: '50m'
+        max-file: '5'
+    environment:
+      - APP_ENV=production
+      - DEBUG=false
+
+  # ━━━ 前端（生产资源限制 + 日志轮转）━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  frontend:
+    image: ghcr.io/${GITHUB_REPOSITORY:-scarcity/art-platform}/frontend:${IMAGE_TAG:?IMAGE_TAG required}
+    restart: always
+    logging:
+      driver: json-file
+      options:
+        max-size: '20m'
+        max-file: '3'
+
+  # ━━━ Redis ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  redis:
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+    logging:
+      driver: json-file
+      options:
+        max-size: '20m'
+        max-file: '3'
+
+  # ━━━ DB 自动备份（每天 03:00 UTC = 北京时间 11:00）━━━━━━━━━━━━━━━━━━━━
+  db-backup:
+    image: ghcr.io/${GITHUB_REPOSITORY:-scarcity/art-platform}/backend:${IMAGE_TAG:?IMAGE_TAG required}
+    container_name: art-db-backup
+    restart: unless-stopped
+    user: appuser
+    entrypoint: |
+      sh -c '
+      echo "0 3 * * * cd /app && python scripts/backup_sqlite.py --all >> /var/log/backup.log 2>&1" > /tmp/crontab
+      crontab /tmp/crontab
+      echo "DB backup cron scheduled (daily 03:00 UTC)"
+      crond -f -l 2
+      '
+    volumes:
+      - ./database:/app/database:rw
+      - backup_logs:/var/log
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+volumes:
+  backup_logs:
+    name: art-backup-logs

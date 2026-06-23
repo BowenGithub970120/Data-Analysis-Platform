@@ -1,0 +1,292 @@
+- generic [ref=e2]:
+  - generic [ref=e4]:
+    - img [ref=e6] [cursor=pointer]
+    - generic [ref=e8] [cursor=pointer]:
+      - generic [ref=e9]: INVITATION
+      - generic [ref=e10]: PandaAI · 第三届因子大赛
+      - generic [ref=e11]:
+        - text: 颁奖典礼
+        - text: 邀请函
+      - generic [ref=e12]: 2026.07.18 · 上海 1933 老场坊
+      - generic [ref=e14]:
+        - generic [ref=e16]: 🏆 第三届因子大赛颁奖典礼开启报名｜见证 Alpha 的诞生
+        - generic [ref=e18]: 🚀 500+量化精英齐聚上海，立即锁定席位
+      - generic [ref=e19]:
+        - generic [ref=e20]: 立即查看
+        - generic [ref=e21]: →
+  - generic [ref=e24]:
+    - generic [ref=e25] [cursor=pointer]:
+      - img [ref=e26]
+      - generic [ref=e30]: PandaAI
+    - generic [ref=e31]:
+      - generic [ref=e33]:
+        - generic [ref=e34] [cursor=pointer]: 因子大赛
+        - img [ref=e35]
+      - generic [ref=e38]:
+        - generic [ref=e39] [cursor=pointer]: 课程
+        - img [ref=e40]
+      - generic [ref=e44] [cursor=pointer]: 超级图表
+      - generic [ref=e47] [cursor=pointer]: AI工作流
+      - generic [ref=e50] [cursor=pointer]: 商城
+      - generic [ref=e53] [cursor=pointer]: 社区
+      - generic [ref=e56] [cursor=pointer]: 客户端下载
+      - generic [ref=e59] [cursor=pointer]: 知识库
+      - generic [ref=e61]:
+        - generic [ref=e62] [cursor=pointer]: 数据服务
+        - img [ref=e63]
+    - generic [ref=e65]:
+      - generic [ref=e67] [cursor=pointer]: 邀请好友
+      - img "notice" [ref=e69] [cursor=pointer]
+      - generic [ref=e70] [cursor=pointer]: 登录 登录
+  - generic [ref=e72]:
+    - img [ref=e74]
+    - generic [ref=e76]:
+      - generic:
+        - img "zhuli"
+      - generic [ref=e77]:
+        - button "问题反馈" [ref=e78] [cursor=pointer]:
+          - generic [ref=e79]: 问题反馈
+        - button "打开助手" [ref=e80] [cursor=pointer]:
+          - generic [ref=e81]: 联系客服
+    - generic:
+      - generic: AI量化研究新时代已开启
+      - generic: 一站式智能投研平台：从数据处理、策略开发到回测验证
+      - generic [ref=e84] [cursor=pointer]: 探索平台
+    - generic [ref=e86]:
+      - generic [ref=e87]:
+        - generic [ref=e97] [cursor=pointer]:
+          - img
+        - generic [ref=e98] [cursor=pointer]:
+          - img
+      - generic: 仅作信息展示，平台不提供经纪服务
+    - generic [ref=e103]:
+      - generic [ref=e104] [cursor=pointer]:
+        - generic [ref=e105]: 超级图表
+        - generic [ref=e106]: 集成全球市场数据，支持上百种技术指标与自定义因子可视化，助力您进行深度的量化研究与逻辑验证。
+        - generic [ref=e107]:
+          - generic [ref=e110]: 立即使用
+          - generic [ref=e111]:
+            - generic [ref=e112]: 了解详情
+            - img [ref=e113]
+      - generic [ref=e116] [cursor=pointer]:
+        - generic [ref=e117]: AI工作流
+        - generic [ref=e118]: 通过可视化的节点拖拽与代码编辑，高效构建量化研究模型，无缝衔接数据回测与绩效分析，让策略开发像搭积木一样简单
+        - generic [ref=e119]:
+          - generic [ref=e122]: 立即使用
+          - generic [ref=e123]:
+            - generic [ref=e124]: 了解详情
+            - img [ref=e125]
+      - generic [ref=e128] [cursor=pointer]:
+        - generic [ref=e129]: 工作流商城
+        - generic [ref=e130]: 汇聚优质量化研究成果，提供从数据清洗到模型构建的全流程示例代码，助您快速上手量化研究与回测分析。
+        - generic [ref=e131]:
+          - generic [ref=e134]: 立即使用
+          - generic [ref=e135]:
+            - generic [ref=e136]: 了解详情
+            - img [ref=e137]
+    - generic [ref=e144]:
+      - generic [ref=e145]: 工作流案例分享
+      - generic [ref=e146]: CASE SHARING
+      - generic [ref=e147]:
+        - generic [ref=e148] [cursor=pointer]:
+          - generic [ref=e149]:
+            - img "Avatar" [ref=e150]
+            - generic [ref=e151]: 安雅
+          - generic [ref=e152]:
+            - generic [ref=e153]: 研究中长周期CTA策略，需优化“双均线趋势策略”的参数（MA短周期/长周期），目标是在控制回撤的前提下提升收益表现，需对比不同参数组合的历史回测结果。
+            - img [ref=e154]
+            - generic [ref=e156]: 使用该案例
+        - generic [ref=e157] [cursor=pointer]:
+          - generic [ref=e158]:
+            - img "Avatar" [ref=e159]
+            - generic [ref=e160]: 量化白展堂
+          - generic [ref=e161]:
+            - generic [ref=e162]: 关注螺纹钢期货日内波动，想回测“15分钟级别均线金叉+成交量突破前30日均值”策略的历史表现，需快速获取历史回测图表及信号标注。
+            - img [ref=e163]
+            - generic [ref=e165]: 使用该案例
+        - generic [ref=e166] [cursor=pointer]:
+          - generic [ref=e167]:
+            - img "Avatar" [ref=e168]
+            - generic [ref=e169]: Atom
+          - generic [ref=e170]:
+            - generic [ref=e171]: 计划构建一个多因子选股模型，结合动量因子、估值因子与波动率因子进行回测，想查看不同权重组合下的收益分布与稳定性表现。
+            - img [ref=e172]
+            - generic [ref=e174]: 使用该案例
+        - generic [ref=e175] [cursor=pointer]:
+          - generic [ref=e176]:
+            - img "Avatar" [ref=e177]
+            - generic [ref=e178]: 橘子味的汽水
+          - generic [ref=e179]:
+            - generic [ref=e180]: 想回测“德雷曼的净利润大增策略”在A股中的历史表现，通过筛选净利润增长、营收增长、估值指标等条件构建组合，观察盈利意外带来的超额收益表现（历史回测），需快速完成多期回测验证策略稳定性。
+            - img [ref=e181]
+            - generic [ref=e183]: 使用该案例
+        - generic [ref=e184] [cursor=pointer]:
+          - generic [ref=e185]:
+            - img "Avatar" [ref=e186]
+            - generic [ref=e187]: 阿迪力
+          - generic [ref=e188]:
+            - generic [ref=e189]: 最近在学习Alphagen相关论文，已复现第一批核心因子，计划基于这些因子引入树模型（如XGBoost或LightGBM）做结构拓展，探索非线性特征交互对收益提升的贡献（基于历史数据），并生成特征重要性分析结果。
+            - img [ref=e190]
+            - generic [ref=e192]: 使用该案例
+        - generic [ref=e193] [cursor=pointer]:
+          - generic [ref=e194]:
+            - img "Avatar" [ref=e195]
+            - generic [ref=e196]: Kane
+          - generic [ref=e197]:
+            - generic [ref=e198]: 当前在使用机器学习模型进行量化回测，想系统地优化模型参数，重点在于超参数搜索范围设定与自动化调参流程，评估不同参数下的稳定性与泛化能力，寻找兼顾收益与回撤的最优组合（基于历史回测数据）。
+            - img [ref=e199]
+            - generic [ref=e201]: 使用该案例
+        - generic [ref=e202] [cursor=pointer]:
+          - generic [ref=e203]:
+            - img "Avatar" [ref=e204]
+            - generic [ref=e205]: 安雅
+          - generic [ref=e206]:
+            - generic [ref=e207]: 研究中长周期CTA策略，需优化“双均线趋势策略”的参数（MA短周期/长周期），目标是在控制回撤的前提下提升收益表现，需对比不同参数组合的历史回测结果。
+            - img [ref=e208]
+            - generic [ref=e210]: 使用该案例
+        - generic [ref=e211] [cursor=pointer]:
+          - generic [ref=e212]:
+            - img "Avatar" [ref=e213]
+            - generic [ref=e214]: 量化白展堂
+          - generic [ref=e215]:
+            - generic [ref=e216]: 关注螺纹钢期货日内波动，想回测“15分钟级别均线金叉+成交量突破前30日均值”策略的历史表现，需快速获取历史回测图表及信号标注。
+            - img [ref=e217]
+            - generic [ref=e219]: 使用该案例
+        - generic [ref=e220] [cursor=pointer]:
+          - generic [ref=e221]:
+            - img "Avatar" [ref=e222]
+            - generic [ref=e223]: Atom
+          - generic [ref=e224]:
+            - generic [ref=e225]: 计划构建一个多因子选股模型，结合动量因子、估值因子与波动率因子进行回测，想查看不同权重组合下的收益分布与稳定性表现。
+            - img [ref=e226]
+            - generic [ref=e228]: 使用该案例
+        - generic [ref=e229] [cursor=pointer]:
+          - generic [ref=e230]:
+            - img "Avatar" [ref=e231]
+            - generic [ref=e232]: 橘子味的汽水
+          - generic [ref=e233]:
+            - generic [ref=e234]: 想回测“德雷曼的净利润大增策略”在A股中的历史表现，通过筛选净利润增长、营收增长、估值指标等条件构建组合，观察盈利意外带来的超额收益表现（历史回测），需快速完成多期回测验证策略稳定性。
+            - img [ref=e235]
+            - generic [ref=e237]: 使用该案例
+        - generic [ref=e238] [cursor=pointer]:
+          - generic [ref=e239]:
+            - img "Avatar" [ref=e240]
+            - generic [ref=e241]: 阿迪力
+          - generic [ref=e242]:
+            - generic [ref=e243]: 最近在学习Alphagen相关论文，已复现第一批核心因子，计划基于这些因子引入树模型（如XGBoost或LightGBM）做结构拓展，探索非线性特征交互对收益提升的贡献（基于历史数据），并生成特征重要性分析结果。
+            - img [ref=e244]
+            - generic [ref=e246]: 使用该案例
+        - generic [ref=e247] [cursor=pointer]:
+          - generic [ref=e248]:
+            - img "Avatar" [ref=e249]
+            - generic [ref=e250]: Kane
+          - generic [ref=e251]:
+            - generic [ref=e252]: 当前在使用机器学习模型进行量化回测，想系统地优化模型参数，重点在于超参数搜索范围设定与自动化调参流程，评估不同参数下的稳定性与泛化能力，寻找兼顾收益与回撤的最优组合（基于历史回测数据）。
+            - img [ref=e253]
+            - generic [ref=e255]: 使用该案例
+    - generic [ref=e257]:
+      - generic [ref=e258]: 合作伙伴
+      - generic [ref=e259]: PARTNERS
+      - generic [ref=e261]:
+        - generic [ref=e262]:
+          - img "p1" [ref=e263]
+          - img "p2" [ref=e264]
+          - img "p3" [ref=e265]
+          - img "p4" [ref=e266]
+          - img "p5" [ref=e267]
+          - img "p6" [ref=e268]
+          - img "p7" [ref=e269]
+          - img "p8" [ref=e270]
+          - img "p9" [ref=e271]
+        - generic [ref=e272]:
+          - img "p1" [ref=e273]
+          - img "p2" [ref=e274]
+          - img "p3" [ref=e275]
+          - img "p4" [ref=e276]
+          - img "p5" [ref=e277]
+          - img "p6" [ref=e278]
+          - img "p7" [ref=e279]
+          - img "p8" [ref=e280]
+          - img "p9" [ref=e281]
+      - generic [ref=e283]:
+        - generic [ref=e284]:
+          - img "p10" [ref=e285]
+          - img "p11" [ref=e286]
+          - img "p12" [ref=e287]
+          - img "p13" [ref=e288]
+          - img "p14" [ref=e289]
+          - img "p15" [ref=e290]
+          - img "p16" [ref=e291]
+          - img "p17" [ref=e292]
+          - img "p18" [ref=e293]
+        - generic [ref=e294]:
+          - img "p10" [ref=e295]
+          - img "p11" [ref=e296]
+          - img "p12" [ref=e297]
+          - img "p13" [ref=e298]
+          - img "p14" [ref=e299]
+          - img "p15" [ref=e300]
+          - img "p16" [ref=e301]
+          - img "p17" [ref=e302]
+          - img "p18" [ref=e303]
+      - generic [ref=e305]:
+        - generic [ref=e306]:
+          - img "p19" [ref=e307]
+          - img "p20" [ref=e308]
+          - img "p21" [ref=e309]
+          - img "p22" [ref=e310]
+          - img "p23" [ref=e311]
+          - img "p24" [ref=e312]
+          - img "p25" [ref=e313]
+          - img "p26" [ref=e314]
+          - img "p27" [ref=e315]
+          - img "p28" [ref=e316]
+        - generic [ref=e317]:
+          - img "p19" [ref=e318]
+          - img "p20" [ref=e319]
+          - img "p21" [ref=e320]
+          - img "p22" [ref=e321]
+          - img "p23" [ref=e322]
+          - img "p24" [ref=e323]
+          - img "p25" [ref=e324]
+          - img "p26" [ref=e325]
+          - img "p27" [ref=e326]
+          - img "p28" [ref=e327]
+      - generic [ref=e328]:
+        - generic [ref=e329]: 登录即可使用以上全部功能
+        - generic [ref=e330]: UNLOCK ALL FEATURES WHEN YOU LOG IN.
+        - button "立即登录" [ref=e331] [cursor=pointer]
+    - generic [ref=e335]:
+      - generic [ref=e337]:
+        - generic [ref=e338]:
+          - generic [ref=e339] [cursor=pointer]:
+            - img [ref=e340]
+            - generic [ref=e344]: PandaAI
+          - generic [ref=e345] [cursor=pointer]:
+            - generic [ref=e346]:
+              - img [ref=e348]
+              - generic [ref=e350]: 抖音
+            - generic [ref=e351]:
+              - img [ref=e353]
+              - generic [ref=e356]: 小红书
+            - generic [ref=e357]:
+              - img [ref=e359]
+              - generic [ref=e361]: B站
+            - generic [ref=e362]:
+              - img [ref=e364]
+              - generic [ref=e366]: GitHub
+        - generic [ref=e367]:
+          - generic [ref=e368]: 产品
+          - generic [ref=e369] [cursor=pointer]: 超级图表
+          - generic [ref=e370] [cursor=pointer]: AI工作流
+          - generic [ref=e371] [cursor=pointer]: 客户端
+        - generic [ref=e372]:
+          - generic [ref=e373]: 支持
+          - generic [ref=e374] [cursor=pointer]: 帮助中心
+          - generic [ref=e375] [cursor=pointer]: 常见问题
+          - generic [ref=e376] [cursor=pointer]: 联系我们
+      - generic [ref=e377]: 特别声明：本网站仅提供赛事成绩展示、排名统计以及投资者教育交流等相关服务，不涉及任何证券交易活动，也不提供证券经纪、代理或证券投资咨询类服务。
+      - generic [ref=e379]:
+        - generic [ref=e380]: 版权所有©重庆量云之境信息科技有限公司
+        - link "( 渝ICP备2024046064号 )" [ref=e381] [cursor=pointer]:
+          - /url: https://beian.miit.gov.cn/

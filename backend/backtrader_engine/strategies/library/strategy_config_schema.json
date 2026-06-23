@@ -1,0 +1,123 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "strategy-config-schema.json",
+  "title": "Backtrader Strategy Config",
+  "description": "JSON Schema for library/*/config.yaml validation",
+
+  "type": "object",
+  "required": ["strategy", "backtest"],
+  "additionalProperties": true,
+
+  "properties": {
+    "strategy": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": true,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Strategy display name"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Strategy description"
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Author or source attribution"
+        }
+      }
+    },
+    "params": {
+      "type": ["object", "null"],
+      "description": "Strategy tunable parameters (key-value pairs). Null for multi-strategy configs.",
+      "additionalProperties": {
+        "oneOf": [
+          { "type": "integer" },
+          { "type": "number" },
+          { "type": "boolean" },
+          { "type": "string" }
+        ]
+      }
+    },
+    "data": {
+      "type": ["object", "null"],
+      "description": "Data source configuration. Null if strategy has no single data config.",
+      "additionalProperties": true,
+      "properties": {
+        "symbol": {
+          "type": ["string", "integer"],
+          "description": "Single asset symbol (string or numeric code)"
+        },
+        "symbols": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Multiple asset symbols (alternative to symbol)"
+        },
+        "data_type": {
+          "type": "string",
+          "enum": ["bond", "stock", "etf", "crypto", "future", "index"],
+          "description": "Asset data type"
+        },
+        "timeframe": {
+          "type": "string",
+          "description": "Original data timeframe (for replay strategies)"
+        },
+        "replay_timeframe": {
+          "type": "string",
+          "description": "Target replay timeframe"
+        }
+      }
+    },
+    "backtest": {
+      "type": "object",
+      "required": ["initial_cash"],
+      "additionalProperties": true,
+      "properties": {
+        "initial_cash": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Starting cash for backtest"
+        },
+        "commission": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Commission rate"
+        },
+        "stake": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Fixed shares per trade"
+        }
+      }
+    },
+    "ctp": {
+      "type": "object",
+      "description": "[DEPRECATED] CTP connection config — moved to defaults",
+      "additionalProperties": true
+    },
+    "live": {
+      "type": "object",
+      "description": "[DEPRECATED] Live trading session config — moved to defaults",
+      "additionalProperties": true
+    },
+    "commission": {
+      "type": "object",
+      "description": "Custom commission scheme (alternative to backtest.commission)",
+      "properties": {
+        "type": { "type": "string", "enum": ["percentage", "fixed"] },
+        "rate": { "type": "number", "minimum": 0 }
+      }
+    },
+    "rotation": {
+      "type": "object",
+      "description": "Rotation strategy config (e.g. ETF rotation)",
+      "properties": {
+        "position_ratio": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    }
+  }
+}

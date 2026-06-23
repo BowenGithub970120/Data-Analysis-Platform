@@ -1,0 +1,77 @@
+// _hero.scss - 策略库入口 Hero 区样式
+@use '../../quant-common' as *;
+
+.sr-library-entry {
+  @include qa-hero;
+  padding: 18px 22px;
+
+  &__eyebrow {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--art-primary);
+    margin: 0 0 4px;
+  }
+
+  &__title {
+    font-size: 30px;
+    font-weight: 800;
+    margin: 0 0 8px;
+    line-height: 1.1;
+    color: var(--text-primary);
+  }
+
+  &__hint {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin: 0 0 10px;
+  }
+
+  &__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  &__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    white-space: nowrap;
+
+    i {
+      color: var(--art-primary);
+      font-size: 14px;
+    }
+  }
+
+  &__score {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--art-primary) 8%, transparent) 0%,
+      rgba(99, 102, 241, 0.04) 100%
+    );
+  }
+}
+
+.sr-stat {
+  &__label {
+    font-size: 11px;
+    color: var(--text-faint);
+    margin-right: 4px;
+  }
+
+  &__value {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--art-primary);
+  }
+}

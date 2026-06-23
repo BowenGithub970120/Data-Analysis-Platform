@@ -1,0 +1,308 @@
+/**
+ * Art Data Platform - Chart & K-Line Styles
+ * 图表与 K线图专用样式
+ * @version 1.0.0
+ */
+
+// ============================================================
+// 1. K线图配色 (Candlestick Chart)
+// ============================================================
+
+// 阳线（上涨）- 绿色
+.kline-up {
+  fill: oklch(0.78 0.17 166.1);
+  stroke: oklch(0.78 0.17 166.1);
+}
+
+// 阴线（下跌）- 红色
+.kline-down {
+  fill: oklch(0.73 0.15 25.3);
+  stroke: oklch(0.73 0.15 25.3);
+}
+
+// 阳线（空心）
+.kline-up-hollow {
+  fill: var(--default-box-color, var(--art-color));
+  stroke: oklch(0.78 0.17 166.1);
+}
+
+// 十字星
+.kline-cross {
+  fill: var(--art-gray-400, var(--art-gray-500));
+}
+
+// ============================================================
+// 2. 折线图配色
+// ============================================================
+
+// 主数据线 - 蓝色
+.line-primary {
+  stroke: oklch(0.7 0.23 260);
+}
+
+// 对比数据线 - 绿色
+.line-secondary {
+  stroke: oklch(0.78 0.17 166.1);
+}
+
+// 辅助数据线 - 橙色
+.line-tertiary {
+  stroke: oklch(0.78 0.14 75.5);
+}
+
+// 额外数据线
+.line-4 {
+  stroke: var(--chart-4); // 紫色
+}
+
+.line-5 {
+  stroke: var(--chart-5); // 红色
+}
+
+// 面积图填充
+.area-primary {
+  fill: oklch(0.7 0.23 260 / 0.1);
+}
+
+.area-secondary {
+  fill: oklch(0.78 0.17 166.1 / 0.1);
+}
+
+// ============================================================
+// 3. 柱状图配色
+// ============================================================
+
+.bar-profit {
+  fill: oklch(0.78 0.17 166.1);
+}
+
+.bar-loss {
+  fill: oklch(0.73 0.15 25.3);
+}
+
+.bar-neutral {
+  fill: oklch(0.7 0.23 260);
+}
+
+// ============================================================
+// 4. 仪表盘/进度条配色
+// ============================================================
+
+.gauge-low {
+  color: oklch(0.73 0.15 25.3); // 红色 - 低于预期
+}
+
+.gauge-medium {
+  color: oklch(0.78 0.14 75.5); // 橙色 - 中等
+}
+
+.gauge-high {
+  color: oklch(0.78 0.17 166.1); // 绿色 - 高于预期
+}
+
+// ============================================================
+// 5. 涨跌颜色辅助类
+// ============================================================
+
+// 涨跌文字颜色
+.text-profit {
+  color: oklch(0.58 0.15 166.1);
+
+  .dark & {
+    color: oklch(0.78 0.17 166.1);
+  }
+}
+
+.text-loss {
+  color: oklch(0.53 0.15 25.3);
+
+  .dark & {
+    color: oklch(0.73 0.15 25.3);
+  }
+}
+
+// 涨跌背景颜色
+.bg-profit {
+  background-color: oklch(0.78 0.17 166.1 / 0.12);
+
+  .dark & {
+    background-color: oklch(0.78 0.17 166.1 / 0.2);
+  }
+}
+
+.bg-loss {
+  background-color: oklch(0.73 0.15 25.3 / 0.12);
+
+  .dark & {
+    background-color: oklch(0.73 0.15 25.3 / 0.2);
+  }
+}
+
+// 涨跌边框颜色
+.border-profit {
+  border-color: oklch(0.78 0.17 166.1);
+}
+
+.border-loss {
+  border-color: oklch(0.73 0.15 25.3);
+}
+
+// ============================================================
+// 6. 图表容器样式
+// ============================================================
+
+// 图表卡片
+.chart-card {
+  background: var(--default-box-color, var(--art-color));
+  border: 1px solid var(--art-card-border, rgba(0, 0, 0, 0.08));
+  border-radius: calc(var(--custom-radius, 12px) + 4px);
+  padding: 16px;
+  transition: box-shadow 0.2s ease;
+
+  &:hover {
+    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+  }
+
+  .dark & {
+    background: var(--default-box-color, #161618);
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+}
+
+// 图表标题
+.chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+
+  .chart-title {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--art-gray-900, #1a1a2e);
+  }
+
+  .chart-subtitle {
+    font-size: 0.875rem;
+    color: var(--art-gray-600, var(--art-gray-600));
+  }
+}
+
+// 图表图例
+.chart-legend {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    color: var(--art-gray-600, var(--art-gray-600));
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+  }
+}
+
+// ============================================================
+// 7. 数据表格涨跌单元格
+// ============================================================
+
+// 表格涨跌单元格
+.cell-profit {
+  color: oklch(0.58 0.15 166.1);
+  font-family: 'JetBrains Mono', monospace;
+
+  .dark & {
+    color: oklch(0.78 0.17 166.1);
+  }
+}
+
+.cell-loss {
+  color: oklch(0.53 0.15 25.3);
+  font-family: 'JetBrains Mono', monospace;
+
+  .dark & {
+    color: oklch(0.73 0.15 25.3);
+  }
+}
+
+.cell-neutral {
+  color: var(--art-gray-600, var(--art-gray-600));
+  font-family: 'JetBrains Mono', monospace;
+}
+
+// ============================================================
+// 8. 数据展示工具类
+// ============================================================
+
+// 数字右对齐
+.numeric {
+  text-align: right;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+// 数字强调
+.numeric-lg {
+  text-align: right;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+// ============================================================
+// 9. Dark Mode 图表优化
+// ============================================================
+
+.dark {
+  // K线图暗色优化
+  .kline-up {
+    fill: oklch(0.78 0.17 166.1);
+    stroke: oklch(0.78 0.17 166.1);
+  }
+
+  .kline-down {
+    fill: oklch(0.73 0.15 25.3);
+    stroke: oklch(0.73 0.15 25.3);
+  }
+
+  .kline-up-hollow {
+    fill: var(--art-gray-800, #323251);
+    stroke: oklch(0.78 0.17 166.1);
+  }
+
+  // 面积图暗色优化
+  .area-primary {
+    fill: oklch(0.7 0.23 260 / 0.2);
+  }
+
+  .area-secondary {
+    fill: oklch(0.78 0.17 166.1 / 0.2);
+  }
+
+  // 图表标题
+  .chart-title {
+    color: var(--art-gray-100, #c7c7d1);
+  }
+}
+
+// ============================================================
+// 10. 响应式图表
+// ============================================================
+
+// 小屏幕下隐藏次要元素
+@media (max-width: ($breakpoint-md - 1px)) {
+  .chart-legend {
+    gap: 12px;
+  }
+
+  .chart-card {
+    padding: 12px;
+  }
+}

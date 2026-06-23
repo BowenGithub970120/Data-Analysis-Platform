@@ -1,0 +1,399 @@
+"""宏观分析领域服务 — 封装 CPI 预测引擎（DIP 依赖倒置，通过端口注入基础设施）"""
+
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+
+import pandas as pd
+
+from .entities import (
+    CandidateRanking,
+    CoefficientRow,
+    ForecastPoint,
+    ForecastReport,
+    MacroForecastConfig,
+    ModelMetrics,
+    YoYPoint,
+)
+from .interfaces import IMacroForecastEngine, IResultCache
+
+logger = logging.getLogger(__name__)
+
+
+class MacroAnalysisService:
+    """CPI 预测领域服务（DIP：通过构造函数注入所有基础设施依赖）"""
+
+    def __init__(self, engine: IMacroForecastEngine | None = None, result_cache: IResultCache | None = None):
+        self._engine = engine  # 引擎由 composition root 注入
+        self._data_loaded = False
+        self._result_cache = result_cache
+
+    def load_data(self, df: pd.DataFrame, weight_df: pd.DataFrame | None = None):
+        """加载数据到预测引擎（自动处理 spring 缺失和 food_weight/pork_weight 提取）"""
+        df = df.copy()
+
+        # 1. 自动生成春节三因子（如果全为空或不存在）
+        has_spring = all(
+            c in df.columns and not df[c].isna().all() for c in ["spring_pre", "spring_dur", "spring_post"]
+        )
+        if not has_spring:
+            spring_df = self._auto_spring(df)
+            df["spring_pre"] = spring_df["spring_pre"]
+            df["spring_dur"] = spring_df["spring_dur"]
+            df["spring_post"] = spring_df["spring_post"]
+
+        # 2. 自动提取 food_weight（如果有该列且含有效值）
+        if "food_weight" in df.columns and not df["food_weight"].isna().all():
+            weight_df = pd.DataFrame({"food_weight": df["food_weight"]}, index=df.index)
+            df = df.drop(columns=["food_weight"])
+            logger.info("已从数据中提取 food_weight 列")
+
+        # 3. 自动提取 pork_weight（如果有该列且含有效值，暂存备用）
+        if "pork_weight" in df.columns:
+            if weight_df is not None:
+                weight_df["pork_weight"] = df["pork_weight"]
+            else:
+                weight_df = pd.DataFrame({"pork_weight": df["pork_weight"]}, index=df.index)
+            df = df.drop(columns=["pork_weight"])
+            logger.info("已从数据中提取 pork_weight 列")
+
+        self._engine.load_data(df, weight_df)
+        self._data_loaded = True
+
+    def _auto_spring(self, df: pd.DataFrame) -> pd.DataFrame:
+        """根据日期索引自动生成春节三因子（节前/节中/节后连续变量）"""
+        spring_dates = self._engine._SPRING_TABLE
+        spring_pre = pd.Series(0.0, index=df.index, dtype=float)
+        spring_dur = pd.Series(0.0, index=df.index, dtype=float)
+        spring_post = pd.Series(0.0, index=df.index, dtype=float)
+        for idx in df.index:
+            year = idx.year if hasattr(idx, "year") else pd.Timestamp(idx).year
+            spring_str = spring_dates.get(year)
+            if not spring_str:
+                continue
+            spring_day = pd.Timestamp(spring_str)
+            pre_start = spring_day - pd.DateOffset(days=14)
+            pre_end = spring_day - pd.DateOffset(days=1)
+            dur_start = spring_day
+            dur_end = spring_day + pd.DateOffset(days=6)
+            post_start = spring_day + pd.DateOffset(days=7)
+            post_end = spring_day + pd.DateOffset(days=25)
+            idx_ts = pd.Timestamp(idx)
+
+            # 计算该月落在各阶段的天数
+            def overlap_days(start, end, days_in_phase):
+                s = max(idx_ts, start)
+                e = min(idx_ts + pd.DateOffset(months=1) - pd.DateOffset(days=1), end)
+                if s > e:
+                    return 0.0
+                return min((e - s).days + 1, days_in_phase) / days_in_phase
+
+            spring_pre.at[idx] = overlap_days(pre_start, pre_end, 14)
+            spring_dur.at[idx] = overlap_days(dur_start, dur_end, 7)
+            spring_post.at[idx] = overlap_days(post_start, post_end, 19)
+        result = pd.DataFrame(
+            {
+                "spring_pre": spring_pre,
+                "spring_dur": spring_dur,
+                "spring_post": spring_post,
+            },
+            index=df.index,
+        )
+        logger.info("已自动生成 spring_pre/spring_dur/spring_post 三因子（连续变量）")
+        return result
+
+    @property
+    def is_data_loaded(self) -> bool:
+        return self._data_loaded
+
+    def clear_model_cache(self):
+        """清除旧模型缓存，避免磁盘堆积 — 通过 IResultCache 端口"""
+        if self._result_cache:
+            self._result_cache.clear_model_cache()
+
+    def load_cached_result(self):
+        """从缓存加载上一次的预测结果"""
+        if self._result_cache:
+            return self._result_cache.load()
+        return None
+
+    def _extract_coefficients(self, model) -> list[CoefficientRow]:
+        """从训练的 SARIMAX 模型提取系数字典"""
+        if model is None:
+            return []
+        coefs = []
+        for param_name in model.params.index:
+            sig = ""
+            pv = model.pvalues.get(param_name, 1.0)
+            if pv < 0.001:
+                sig = "***"
+            elif pv < 0.01:
+                sig = "**"
+            elif pv < 0.05:
+                sig = "*"
+            coefs.append(
+                CoefficientRow(
+                    parameter=str(param_name),
+                    value=float(model.params[param_name]),
+                    std_error=float(model.bse[param_name]) if param_name in model.bse else 0.0,
+                    p_value=float(pv),
+                    significance=sig,
+                )
+            )
+        return coefs
+
+    def run_forecast(self, config: MacroForecastConfig) -> ForecastReport:
+        """执行预测流程"""
+        if not self._data_loaded:
+            raise ValueError("请先加载数据")
+
+        engine = self._engine
+
+        # 模型缓存目录（引擎自身需要，在 run_forecast 内按需计算）
+        _cache_dir = str(Path(__file__).resolve().parents[4] / "data" / "cache")
+
+        # 训练窗口：必须在 eval_all_candidate 之前设置，否则候选评估永远用全量数据
+        engine.train_window_months = config.train_window_months
+        engine.adf_alpha = config.adf_alpha
+        engine.granger_alpha = config.granger_alpha
+        if engine.train_window_months:
+            logger.info("训练窗口: 最近 %d 个月", engine.train_window_months)
+        else:
+            logger.info("训练窗口: 全部历史数据")
+
+        # 自动模式：先评估候选模型
+        candidate_rankings = None
+        best_long_exog = None
+        best_short_exog = None
+
+        if config.mode == "auto":
+            # 注入用户自定义参数
+            engine.long_params = {
+                "food": {
+                    "order": config.long_food_order.to_order(),
+                    "seasonal_order": config.long_food_seasonal.to_seasonal_order(),
+                },
+                "nonfood": {
+                    "order": config.long_nonfood_order.to_order(),
+                    "seasonal_order": config.long_nonfood_seasonal.to_seasonal_order(),
+                },
+            }
+            engine.short_params = {
+                "food": {
+                    "order": config.short_food_order.to_order(),
+                    "seasonal_order": config.short_food_seasonal.to_seasonal_order(),
+                },
+                "nonfood": {
+                    "order": config.short_nonfood_order.to_order(),
+                    "seasonal_order": config.short_nonfood_seasonal.to_seasonal_order(),
+                },
+            }
+
+            ranking_df = engine.eval_all_candidate(is_long=True)
+            candidate_rankings = []
+            if not ranking_df.empty:
+                for _, row in ranking_df.iterrows():
+                    candidate_rankings.append(
+                        CandidateRanking(
+                            rank=int(row["综合排名"]),
+                            food_exog=row["食品变量"],
+                            nonfood_exog=row["非食品变量"],
+                            rmse_mean=float(row["RMSE均值"]),
+                            rmse_std=float(row["RMSE标准差"]),
+                            direction_accuracy=float(row["方向胜率"]),
+                        )
+                    )
+                best_row = ranking_df.iloc[0]
+                best_long_exog = eval(best_row["食品变量"])
+                engine.best_long_exog["food"] = best_long_exog
+                engine.best_long_exog["nonfood"] = eval(best_row["非食品变量"])
+            else:
+                # 候选评估失败，回退到默认外生变量
+                logger.warning("候选模型评估无结果，使用默认外生变量")
+        else:
+            # 手动模式：直接用用户指定的外生变量
+            engine.best_long_exog["food"] = config.long_food_exog
+            engine.best_long_exog["nonfood"] = config.long_nonfood_exog
+            engine.best_short_exog["food"] = config.short_food_exog
+            engine.best_short_exog["nonfood"] = config.short_nonfood_exog
+
+        # ════════════════════════════════════════════════════════════
+        # food_weight 处理：优先使用上传数据中的 food_weight，
+        # 其次使用前端设置的值（默认 30）
+        # ════════════════════════════════════════════════════════════
+        if engine.food_weight is None or (
+            isinstance(engine.food_weight, pd.Series) and (engine.food_weight == 30.0).all()
+        ):
+            engine.food_weight = pd.Series(float(config.food_weight), index=engine.data.index, name="food_weight")
+            logger.info("使用前端配置的食品权重: %.1f%%", config.food_weight)
+
+        # 注入 SARIMAX 参数
+        engine.long_params["food"]["order"] = config.long_food_order.to_order()
+        engine.long_params["food"]["seasonal_order"] = config.long_food_seasonal.to_seasonal_order()
+        engine.long_params["nonfood"]["order"] = config.long_nonfood_order.to_order()
+        engine.long_params["nonfood"]["seasonal_order"] = config.long_nonfood_seasonal.to_seasonal_order()
+
+        # ════════════════════════════════════════════════════════════
+        #  训练长期模型（优先命中缓存）
+        # ════════════════════════════════════════════════════════════
+        cache_key = engine.compute_cache_key({})
+        cache_hit = engine.load_model_cache(_cache_dir, cache_key)
+
+        if cache_hit:
+            logger.info("模型缓存命中，跳过训练 (key=%s...)", cache_key[:8])
+        else:
+            logger.info("模型缓存未命中，开始训练 (key=%s...)", cache_key[:8])
+            engine.train_long_model(end_date=None)
+            engine.save_model_cache(_cache_dir, cache_key)
+
+        # 预测外生变量
+        exog_fut = engine.predict_exog_future(steps=config.forecast_steps)
+
+        # 执行预测
+        pred_df = engine.forecast_long_cpi(steps=config.forecast_steps, exog_fut=exog_fut)
+
+        # 获取训练期拟合值（用于图表中的绿线）
+        fitted_df = engine.get_prediction()
+
+        # 构建 ForecastPoint 列表
+        hist_data = engine.data
+        # 列名归一化：引擎内部用 non_food_ring，API 层统一输出 nonfood_ring
+        if "non_food_ring" in hist_data.columns and "nonfood_ring" not in hist_data.columns:
+            hist_data = hist_data.rename(columns={"non_food_ring": "nonfood_ring"})
+        if "non_food_ring" in pred_df.columns and "nonfood_ring" not in pred_df.columns:
+            pred_df = pred_df.rename(columns={"non_food_ring": "nonfood_ring"})
+        forecast_points = []
+
+        # 历史部分（预测起点之前的日期）
+        pred_start = pred_df.index.min()
+
+        # 训练窗口截断：当设置了 train_window_months 时，
+        # 历史数据只展示训练窗口内的日期（仅影响图表显示，不影响训练逻辑）
+        window_cutoff = None
+        if config.train_window_months:
+            window_cutoff = pred_start - pd.DateOffset(months=config.train_window_months)
+
+        for dt_idx in hist_data.index:
+            if dt_idx >= pred_start:
+                continue
+            if window_cutoff is not None and dt_idx < window_cutoff:
+                continue
+            actual = None
+            if "cpi_ring" in hist_data.columns:
+                val = hist_data.loc[dt_idx, "cpi_ring"]
+                if pd.notna(val):
+                    actual = float(val)
+            fitted = float(fitted_df.loc[dt_idx, "cpi_ring"]) if dt_idx in fitted_df.index else None
+            # 历史期食品/非食品CPI
+            food_val = (
+                float(hist_data.loc[dt_idx, "food_ring"])
+                if ("food_ring" in hist_data.columns and pd.notna(hist_data.loc[dt_idx, "food_ring"]))
+                else None
+            )
+            nf_val = (
+                float(hist_data.loc[dt_idx, "nonfood_ring"])
+                if ("nonfood_ring" in hist_data.columns and pd.notna(hist_data.loc[dt_idx, "nonfood_ring"]))
+                else None
+            )
+            # 跳过完全空白的日期（避免图表出现无意义的断点）
+            if actual is None and fitted is None and food_val is None and nf_val is None:
+                continue
+            fp = ForecastPoint(
+                date=dt_idx.strftime("%Y-%m-%d"),
+                actual=actual,
+                fitted=fitted,
+                food_ring=food_val,
+                nonfood_ring=nf_val,
+            )
+            forecast_points.append(fp)
+
+        # 桥接：让最后拟合点也带上 forecast，绿线/橙线在边界处衔接
+        for fp in reversed(forecast_points):
+            if fp.fitted is not None:
+                fp.forecast = fp.fitted
+                break
+
+        # 预测部分（含已公布实际值对比 + 食品/非食品分项 + 置信区间）
+        for dt_idx in pred_df.index:
+            actual = None
+            if "cpi_ring" in hist_data.columns and dt_idx in hist_data.index:
+                val = hist_data.loc[dt_idx, "cpi_ring"]
+                if pd.notna(val):
+                    actual = float(val)
+            fp = ForecastPoint(
+                date=dt_idx.strftime("%Y-%m-%d"),
+                actual=actual,
+                forecast=float(pred_df.loc[dt_idx, "cpi_ring"]),
+                food_ring=float(pred_df.loc[dt_idx, "food_ring"]),
+                nonfood_ring=float(pred_df.loc[dt_idx, "nonfood_ring"]),
+                lower=float(pred_df.loc[dt_idx, "lower"]),
+                upper=float(pred_df.loc[dt_idx, "upper"]),
+            )
+            forecast_points.append(fp)
+
+        # 同比数据
+        cpi_yoy = []
+        for dt_idx in pred_df.index:
+            cpi_yoy.append(
+                YoYPoint(
+                    date=dt_idx.strftime("%Y-%m-%d"),
+                    yoy=float(pred_df.loc[dt_idx, "cpi_yoy"]),
+                )
+            )
+
+        # ════════════════════════════════════════════════════════════
+        #  方向判断：逐月比较 actual vs forecast 的涨跌方向
+        # ════════════════════════════════════════════════════════════
+        forecast_points = _compute_direction(forecast_points)
+
+        # 模型系数
+        food_coefficients = self._extract_coefficients(engine.model_food_long)
+        nonfood_coefficients = self._extract_coefficients(engine.model_nonfood_long)
+
+        # 计算评估指标
+        metrics = ModelMetrics()
+
+        report = ForecastReport(
+            forecast=forecast_points,
+            cpi_yoy=cpi_yoy,
+            metrics=metrics,
+            candidate_rankings=candidate_rankings,
+            best_long_exog=best_long_exog or config.long_food_exog,
+            best_short_exog=best_short_exog or config.short_food_exog,
+            food_model_coefficients=food_coefficients,
+            nonfood_model_coefficients=nonfood_coefficients,
+        )
+
+        # 预测结果持久化 — 通过 IResultCache 端口
+        if self._result_cache:
+            self._result_cache.save(report)
+        return report
+
+
+# ── 方向判断工具函数 ──────────────────────────────────────────────────────────
+
+
+def _dir_tag(val: float | None) -> str | None:
+    """将环比数值映射为方向标签"""
+    if val is None:
+        return None
+    if val > 0:
+        return "up"
+    if val < 0:
+        return "down"
+    return "flat"
+
+
+def _compute_direction(points: list[ForecastPoint]) -> list[ForecastPoint]:
+    """为同时有 actual 和预测值（forecast优先，否则fitted）的 ForecastPoint 计算方向判断"""
+    for fp in points:
+        if fp.actual is None:
+            continue
+        pred = fp.forecast if fp.forecast is not None else fp.fitted
+        if pred is None:
+            continue
+        fp.actual_direction = _dir_tag(fp.actual)
+        fp.pred_direction = _dir_tag(pred)
+        fp.direction_correct = fp.actual_direction == fp.pred_direction
+    return points

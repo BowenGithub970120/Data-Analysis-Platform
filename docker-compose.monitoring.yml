@@ -1,0 +1,127 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# docker-compose.monitoring.yml — Prometheus + Grafana + AlertManager 监控栈
+#
+# 用法:
+#   docker compose -f docker-compose.monitoring.yml up -d
+#
+# 访问:
+#   Prometheus:    http://localhost:9090
+#   Grafana:       http://localhost:3000 (admin/admin)
+#   AlertManager:  http://localhost:9093
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+  # ━━━ Prometheus ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: art-prometheus
+    restart: unless-stopped
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./deploy/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/monitoring/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=30d'
+      - '--web.enable-lifecycle'
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/-/healthy"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - monitoring
+
+  # ━━━ AlertManager ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    container_name: art-alertmanager
+    restart: unless-stopped
+    ports:
+      - "${ALERTMANAGER_PORT:-9093}:9093"
+    volumes:
+      - ./deploy/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
+      - '--storage.path=/alertmanager'
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9093/-/healthy"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - monitoring
+
+  # ━━━ Grafana ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: art-grafana
+    restart: unless-stopped
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+      - GF_INSTALL_PLUGINS=grafana-clock-panel,grafana-simple-json-datasource
+      - GF_SERVER_ROOT_URL=%(protocol)s://%(domain)s:%(http_port)d/
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./deploy/monitoring/grafana-datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+      - ./deploy/monitoring/grafana-dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml:ro
+      - ./deploy/monitoring/dashboards:/etc/grafana/provisioning/dashboards/json:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - monitoring
+
+  # ━━━ Node Exporter (宿主机指标) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    container_name: art-node-exporter
+    restart: unless-stopped
+    ports:
+      - "9100:9100"
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+      - '--path.rootfs=/rootfs'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+    networks:
+      - monitoring
+
+  # ━━━ Alert Webhook Adapter (飞书/企微转发) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  alert-webhook:
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile.dev
+    container_name: art-alert-webhook
+    restart: unless-stopped
+    ports:
+      - "${WEBHOOK_PORT:-9099}:9099"
+    environment:
+      - FEISHU_WEBHOOK_URL=${FEISHU_WEBHOOK_URL:-}
+      - WECOM_WEBHOOK_URL=${WECOM_WEBHOOK_URL:-}
+    command: python deploy/monitoring/alert_webhook_adapter.py --port 9099
+    networks:
+      - monitoring
+
+networks:
+  monitoring:
+    name: art-monitoring
+    driver: bridge
+
+volumes:
+  prometheus_data:
+    name: art-prometheus-data
+  grafana_data:
+    name: art-grafana-data

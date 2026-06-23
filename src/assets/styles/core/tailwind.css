@@ -1,0 +1,377 @@
+@import 'tailwindcss';
+@custom-variant dark (&:where(.dark, .dark *));
+
+/**
+ * ========================================================
+ * Art Data Platform - CSS 变量唯一真相来源
+ *
+ * 颜色令牌规范（单一真相原则）：
+ * - 所有颜色值 **只在此文件 :root 中定义**
+ * - SCSS 变量（$art-*）桥接这里的 CSS 变量，不独立存值
+ * - Tailwind @theme 引用这里的 CSS 变量（--color-* = var(--art-*)）
+ * - Element Plus 通过 el-light.scss 覆盖 --el-color-primary 等
+ *
+ * 样式分工规范（详见 docs/style-convention.md）：
+ * - Tailwind utility class → 布局/间距/排版/颜色/尺寸
+ * - SCSS → 动画/主题切换/Element Plus 覆盖/复杂选择器
+ *
+ * 修改颜色令牌时，只改此文件，全局自动同步。
+ * ========================================================
+ */
+
+/* ==================== Light Mode Variables ==================== */
+:root {
+  /* Base Colors */
+  --art-color: #ffffff;
+  --theme-color: var(--main-color);
+
+  /* Theme Colors - OKLCH Format */
+  --art-primary: oklch(0.7 0.23 260);
+  --art-secondary: oklch(0.72 0.19 231.6);
+  --art-error: oklch(0.73 0.15 25.3);
+  --art-info: oklch(0.58 0.03 254.1);
+  --art-success: oklch(0.78 0.17 166.1);
+  --art-warning: oklch(0.78 0.14 75.5);
+  --art-danger: oklch(0.68 0.22 25.3);
+
+  /* Gray Scale - Light Mode */
+  --art-gray-100: #f9fafb;
+  --art-gray-200: #f2f4f5;
+  --art-gray-300: #e6eaeb;
+  --art-gray-400: #dbdfe1;
+  --art-gray-500: #949eb7;
+  --art-gray-600: #7987a1;
+  --art-gray-700: #4d5875;
+  --art-gray-800: #383853;
+  --art-gray-900: #323251;
+
+  /* Border Colors */
+  --art-card-border: rgba(0, 0, 0, 0.08);
+
+  --default-border: #e2e8ee;
+  --default-border-dashed: #dbdfe9;
+
+  /* Background Colors */
+  --default-bg-color: #fafbfc;
+  --default-box-color: #ffffff;
+
+  /* Hover Color */
+  --art-hover-color: #edeff0;
+
+  /* Active Color */
+  --art-active-color: #f2f4f5;
+
+  /* Element Component Active Color */
+  --art-el-active-color: #f2f4f5;
+}
+
+/* ==================== Dark Mode Variables ==================== */
+.dark {
+  /* Base Colors */
+  --art-color: #000000;
+
+  /* Gray Scale - Dark Mode */
+  --art-gray-100: #110f0f;
+  --art-gray-200: #17171c;
+  --art-gray-300: #393946;
+  --art-gray-400: #505062;
+  --art-gray-500: #73738c;
+  --art-gray-600: #8f8fa3;
+  --art-gray-700: #ababba;
+  --art-gray-800: #c7c7d1;
+  --art-gray-900: #e3e3e8;
+
+  /* Border Colors */
+  --art-card-border: rgba(255, 255, 255, 0.08);
+
+  --default-border: rgba(255, 255, 255, 0.1);
+  --default-border-dashed: #363843;
+
+  /* Background Colors */
+  --default-bg-color: #070707;
+  --default-box-color: #161618;
+
+  /* Hover Color */
+  --art-hover-color: #252530;
+
+  /* Active Color */
+  --art-active-color: #202226;
+
+  /* Element Component Active Color */
+  --art-el-active-color: #2e2e38;
+}
+
+/* ==================== Tailwind Theme Configuration ==================== */
+@theme {
+  /* Box Color (Light: white / Dark: black) */
+  --color-box: var(--default-box-color);
+
+  /* System Theme Color */
+  --color-theme: var(--theme-color);
+
+  /* Hover Color */
+  --color-hover-color: var(--art-hover-color);
+
+  /* Active Color */
+  --color-active-color: var(--art-active-color);
+
+  /* Active Color */
+  --color-el-active-color: var(--art-active-color);
+
+  /* ElementPlus Theme Colors */
+  --color-primary: var(--art-primary);
+  --color-secondary: var(--art-secondary);
+  --color-error: var(--art-error);
+  --color-info: var(--art-info);
+  --color-success: var(--art-success);
+  --color-warning: var(--art-warning);
+  --color-danger: var(--art-danger);
+
+  /* Gray Scale Colors (Auto-adapts to dark mode) */
+  --color-g-100: var(--art-gray-100);
+  --color-g-200: var(--art-gray-200);
+  --color-g-300: var(--art-gray-300);
+  --color-g-400: var(--art-gray-400);
+  --color-g-500: var(--art-gray-500);
+  --color-g-600: var(--art-gray-600);
+  --color-g-700: var(--art-gray-700);
+  --color-g-800: var(--art-gray-800);
+  --color-g-900: var(--art-gray-900);
+
+  /* Code Editor Colors */
+  --color-code-bg: var(--code-bg-color);
+}
+
+/* ==================== Custom Border Radius Utilities ==================== */
+@utility rounded-custom-xs {
+  border-radius: var(--radius-sm); /* 4px */
+}
+
+@utility rounded-custom-sm {
+  border-radius: var(--radius-md); /* 8px */
+}
+
+/* ==================== Custom Utility Classes ==================== */
+@layer utilities {
+  /* Flexbox Layout Utilities */
+  .flex-c {
+    @apply flex items-center;
+  }
+
+  .flex-b {
+    @apply flex justify-between;
+  }
+
+  .flex-cc {
+    @apply flex items-center justify-center;
+  }
+
+  .flex-cb {
+    @apply flex items-center justify-between;
+  }
+
+  /* Transition Utilities */
+  .tad-200 {
+    @apply transition-all duration-200;
+  }
+
+  .tad-300 {
+    @apply transition-all duration-300;
+  }
+
+  /* Border Utilities */
+  .border-full-d {
+    @apply border border-[var(--default-border)];
+  }
+
+  .border-b-d {
+    @apply border-b border-[var(--default-border)];
+  }
+
+  .border-t-d {
+    @apply border-t border-[var(--default-border)];
+  }
+
+  .border-l-d {
+    @apply border-l border-[var(--default-border)];
+  }
+
+  .border-r-d {
+    @apply border-r border-[var(--default-border)];
+  }
+
+  /* Cursor Utilities */
+  .c-p {
+    @apply cursor-pointer;
+  }
+}
+
+/* ==================== Custom Component Classes ==================== */
+@layer components {
+  /* Art Card Header Component */
+  .art-card-header {
+    @apply flex justify-between pr-6 pb-1;
+
+    .title {
+      h4 {
+        @apply text-lg font-medium text-g-900;
+      }
+
+      p {
+        @apply mt-1 text-sm text-g-600;
+
+        span {
+          @apply ml-2 font-medium;
+        }
+      }
+    }
+  }
+}
+
+/* ==================== Beef Console - 与主题系统挂钩的补充类 ==================== */
+
+/* 圆角令牌 */
+:root {
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  /* 阴影系统 — 6 级 */
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 12px 24px -4px rgba(0, 0, 0, 0.1), 0 4px 8px -4px rgba(0, 0, 0, 0.08);
+  --shadow-xl: 0 20px 32px -6px rgba(0, 0, 0, 0.12), 0 8px 16px -6px rgba(0, 0, 0, 0.08);
+
+  /* 语义文字色 */
+  --text-primary: var(--art-gray-900);
+  --text-secondary: var(--art-gray-700);
+  --text-muted: var(--art-gray-600);
+  --text-faint: var(--art-gray-500);
+  --text-inverse: #ffffff;
+
+  /* 面板背景色 */
+  --bg-panel: var(--art-gray-200);
+  --bg-base: var(--default-bg-color);
+
+  /* 扩展主题色 */
+  --primary-green: oklch(0.78 0.17 166.1); /* 等同 --art-success */
+  --primary-dark: oklch(0.58 0.23 260); /* primary 加深版 */
+
+  /* Code Editor */
+  --code-bg-color: #1e1e1e;
+  --code-font-color: #d4d4d4;
+}
+
+/* 文字色 - 暗色模式下自动反转 */
+.dark {
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.45), 0 2px 4px -2px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 12px 24px -4px rgba(0, 0, 0, 0.5), 0 4px 8px -4px rgba(0, 0, 0, 0.4);
+  --shadow-xl: 0 20px 32px -6px rgba(0, 0, 0, 0.55), 0 8px 16px -6px rgba(0, 0, 0, 0.45);
+
+  --text-primary: var(--art-gray-900); /* 暗色下 gray-900 = #e3e3e8（浅色文字） */
+  --text-secondary: var(--art-gray-700); /* 暗色下 gray-700 = #ababba */
+  --text-muted: var(--art-gray-600); /* 暗色下 gray-600 = #8f8fa3 */
+  --text-faint: var(--art-gray-500); /* 暗色下 gray-500 = #73738c */
+  --text-inverse: #0a0a0f;
+
+  /* 面板背景色 - 暗色下用更深的背景 */
+  --bg-panel: var(--art-gray-200); /* 暗色下 gray-200 = #17171c */
+  --bg-base: var(--default-bg-color); /* 暗色下 = #070707 */
+}
+
+/* glass-card：半透明卡片，亮色下为白色卡片，暗色下为深色毛玻璃 */
+@layer components {
+  .glass-card {
+    background: var(--default-box-color);
+    border: 1px solid var(--art-card-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .dark .glass-card {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  /* 发光效果 - 亮色下不显眼，暗色下有光晕 */
+  .glow-blue {
+    box-shadow: var(--shadow-sm);
+  }
+  .dark .glow-blue {
+    box-shadow: 0 0 20px -5px oklch(0.7 0.23 260 / 0.3);
+  }
+
+  .glow-green {
+    box-shadow: var(--shadow-sm);
+  }
+  .dark .glow-green {
+    box-shadow: 0 0 20px -5px oklch(0.78 0.17 166.1 / 0.3);
+  }
+
+  /* 页面入场动画 */
+  .animate-slide-up {
+    animation: beef-slide-up 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  @keyframes beef-slide-up {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+/* 文字色工具类 - 挂钩到项目灰阶，支持亮/暗主题切换 */
+@layer utilities {
+  .text-text-primary {
+    color: var(--text-primary);
+  }
+  .text-text-secondary {
+    color: var(--text-secondary);
+  }
+  .text-text-muted {
+    color: var(--text-muted);
+  }
+
+  /* 背景色工具类 */
+  .bg-bg-panel {
+    background-color: var(--bg-panel);
+  }
+  .bg-bg-base {
+    background-color: var(--bg-base);
+  }
+
+  /* 扩展主题色工具类 */
+  .text-primary-green {
+    color: var(--primary-green);
+  }
+  .bg-primary-green {
+    background-color: var(--primary-green);
+  }
+  .border-primary-green {
+    border-color: var(--primary-green);
+  }
+
+  .bg-primary-dark {
+    background-color: var(--primary-dark);
+  }
+  .text-primary-dark {
+    color: var(--primary-dark);
+  }
+
+  /* active:scale-98 工具类 */
+  .active\:scale-98:active {
+    transform: scale(0.98);
+  }
+}

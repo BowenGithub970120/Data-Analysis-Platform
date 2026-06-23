@@ -1,0 +1,546 @@
+// ============================================================
+// 量化分析模块公共样式
+// ============================================================
+@use '@styles/core/variables.scss' as *;
+
+// ── qa-shell 全局外壳 mixin ──────────────────────────────
+// 用法：@include qa-shell(rgba(R,G,B));
+// 生成径向渐变 + 线性渐变背景，自动适配暗黑主题
+// ─────────────────────────────────────────────────────────
+@mixin qa-shell($accent) {
+  background:
+    radial-gradient(circle at top left, rgba($accent, 0.14), transparent 30%),
+    linear-gradient(180deg, rgba(248, 250, 252, 0.96) 0%, rgba(241, 245, 249, 0.94) 100%);
+
+  html.dark & {
+    background:
+      radial-gradient(circle at top left, rgba($accent, 0.12), transparent 28%),
+      linear-gradient(180deg, rgba(2, 6, 23, 0.96) 0%, rgba(15, 23, 42, 0.98) 100%);
+  }
+}
+
+// ── qa-hero 英雄区域 mixin ─────────────────────────────
+// 用法：@include qa-hero;
+// 输出与 .qa-hero 类一致的 Hero 区域样式
+// ─────────────────────────────────────────────────────────
+@mixin qa-hero {
+  padding: 22px 26px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+
+  &__copy {
+    flex: 1;
+    min-width: 220px;
+  }
+
+  &__eyebrow {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--art-primary);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin: 0 0 4px;
+  }
+
+  &__title {
+    font-size: 28px;
+    font-weight: 800;
+    margin: 0 0 8px;
+    line-height: 1.1;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    i {
+      color: var(--art-primary);
+    }
+  }
+
+  &__desc {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin: 0;
+    line-height: 1.7;
+  }
+
+  &__right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 8px;
+    align-self: center;
+    flex-wrap: wrap;
+  }
+
+  // 暗色模式：auto-adapted via --text-* tokens, no extra block needed
+  // 仅需调整 accent 色微调（如有必要）
+}
+
+// ── qa-tab Tab 切换 mixin ────────────────────────────
+@mixin qa-tab {
+  padding: 10px 14px;
+  border: none;
+  outline: none;
+  background: transparent;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+  font-size: 13px;
+  font-weight: 600;
+
+  &:hover {
+    color: var(--text-primary);
+    background: rgba(59, 130, 246, 0.08);
+  }
+
+  &:focus-visible {
+    box-shadow:
+      inset 0 0 0 1px rgba(59, 130, 246, 0.3),
+      0 0 0 3px rgba(59, 130, 246, 0.14);
+  }
+
+  // 暗色模式：auto-adapted via --text-* tokens
+  html.dark & {
+    &:hover {
+      background: rgba(59, 130, 246, 0.12);
+    }
+  }
+}
+
+@mixin qa-tab-active {
+  color: var(--art-primary);
+  background: rgba(59, 130, 246, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.24);
+
+  html.dark & {
+    background: rgba(59, 130, 246, 0.18);
+  }
+}
+
+// ── qa-tab-bar 工具栏 Tab 条 mixin ──────────────────
+@mixin qa-tab-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--quant-border-soft);
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--quant-surface-1), var(--quant-surface-2));
+  flex-wrap: wrap;
+
+  html.dark & {
+    border-color: var(--quant-border-soft);
+    background: linear-gradient(180deg, var(--quant-surface-1), var(--quant-surface-2));
+  }
+}
+
+.quant-page {
+  --quant-accent-rgb: 64, 158, 255;
+  --quant-accent: rgb(var(--quant-accent-rgb));
+  --quant-success-rgb: 103, 194, 58;
+  --quant-danger-rgb: 245, 108, 108;
+  --quant-font-mono: 'Fira Code', 'Consolas', monospace;
+  --quant-font-display: 'Bahnschrift', 'Segoe UI Variable Display', 'Aptos Display', sans-serif;
+  --quant-surface-1: rgba(255, 255, 255, 0.045);
+  --quant-surface-2: rgba(255, 255, 255, 0.02);
+  --quant-surface-3: rgba(15, 23, 42, 0.04);
+  --quant-surface-4: rgba(15, 23, 42, 0.08);
+  --quant-border-soft: rgba(255, 255, 255, 0.08);
+  --quant-border-strong: rgba(255, 255, 255, 0.14);
+  --quant-text-main: var(--art-gray-900);
+  --quant-text-strong: var(--art-gray-800);
+  --quant-text-muted: var(--art-gray-700);
+  --quant-text-subtle: var(--art-gray-600);
+  --quant-text-faint: var(--art-gray-500);
+
+  --quant-section-gap: 16px;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--quant-section-gap);
+  min-height: 0;
+  padding: 20px;
+  overflow-x: hidden;
+  color: var(--quant-text-main);
+  background: linear-gradient(180deg, rgba(var(--quant-accent-rgb), 0.02), transparent 220px);
+}
+
+.quant-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--quant-border-soft);
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--quant-surface-1), var(--quant-surface-2));
+}
+
+.quant-toolbar__meta {
+  min-width: 0;
+}
+
+.quant-toolbar__label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--art-gray-600);
+}
+
+.quant-toolbar__desc {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--art-gray-700);
+}
+
+.quant-source-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 14px;
+  border: 1px solid var(--quant-border-soft);
+  background: var(--quant-surface-4);
+}
+
+.quant-source-switcher__item {
+  min-width: 88px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--art-gray-700);
+  font-size: 12px;
+  font-weight: 700;
+  transition: all 0.2s ease;
+}
+
+.quant-source-switcher__item:hover {
+  color: var(--art-gray-900);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.quant-source-switcher__item.is-active {
+  color: var(--quant-accent);
+  background: rgba(var(--quant-accent-rgb), 0.14);
+  border-color: rgba(var(--quant-accent-rgb), 0.35);
+  box-shadow: 0 0 0 1px rgba(var(--quant-accent-rgb), 0.12);
+}
+
+// 表单标签
+.quant-label {
+  display: block;
+  font-size: 11px;
+  color: var(--art-gray-700);
+  margin-bottom: 5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+// 文本输入框
+.quant-input {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--quant-border-soft);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 13px;
+  color: var(--art-gray-900);
+  outline: none;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+  width: 100%;
+
+  &:focus {
+    border-color: var(--quant-accent, var(--art-primary));
+    background: rgba(255, 255, 255, 0.07);
+  }
+
+  &::placeholder {
+    color: var(--art-gray-500);
+  }
+
+  &[type='date']::-webkit-calendar-picker-indicator {
+    filter: invert(0.6);
+  }
+}
+
+// 下拉选择框
+.quant-select {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--quant-border-soft);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 13px;
+  color: var(--art-gray-900);
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.2s;
+
+  &:focus {
+    border-color: var(--quant-accent, #409eff);
+  }
+
+  option {
+    background: var(--quant-surface-1);
+    color: var(--art-gray-900);
+  }
+}
+
+// 主色按钮（蓝色）
+.quant-btn-primary {
+  background: rgba(var(--quant-accent-rgb), 0.15);
+  border: 1px solid rgba(var(--quant-accent-rgb), 0.4);
+  color: var(--art-primary);
+  border-radius: 8px;
+  padding: 7px 18px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+
+  &:hover {
+    background: rgba(var(--quant-accent-rgb), 0.28);
+    border-color: rgba(var(--quant-accent-rgb), 0.6);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+// 次要按钮（灰色）
+.quant-btn-secondary {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--quant-border-soft);
+  color: var(--art-gray-800);
+  border-radius: 8px;
+  padding: 7px 18px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: var(--art-gray-500);
+  }
+}
+
+// 绿色按钮
+.quant-btn-green {
+  background: rgba(var(--quant-success-rgb), 0.15);
+  border: 1px solid rgba(var(--quant-success-rgb), 0.4);
+  color: var(--art-success);
+  border-radius: 8px;
+  padding: 7px 18px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover {
+    background: rgba(var(--quant-success-rgb), 0.28);
+  }
+}
+
+// 危险按钮（红色）
+.quant-btn-danger {
+  background: rgba(var(--quant-danger-rgb), 0.15);
+  border: 1px solid rgba(var(--quant-danger-rgb), 0.4);
+  color: var(--art-error);
+  border-radius: 8px;
+  padding: 7px 18px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover {
+    background: rgba(var(--quant-danger-rgb), 0.28);
+  }
+}
+
+// 信息按钮（绿色别名）
+.quant-btn-info {
+  @extend .quant-btn-green;
+}
+
+// 数据表格
+.quant-table {
+  border-collapse: collapse;
+  font-size: 12px;
+  width: 100%;
+
+  th {
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--quant-border-soft);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--art-gray-700);
+    white-space: nowrap;
+    letter-spacing: 0.03em;
+  }
+
+  td {
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    color: var(--art-gray-800);
+    font-size: 12px;
+  }
+
+  tbody tr:hover {
+    background: var(--art-hover-color);
+  }
+}
+
+// 涨跌色（A股：红涨绿跌）
+.up {
+  color: var(--art-error);
+}
+.down {
+  color: var(--art-success);
+}
+
+// ============================================================
+// 暗黑模式变量覆盖
+// ============================================================
+html.dark {
+  .quant-page {
+    --quant-surface-1: rgba(30, 41, 59, 0.5);
+    --quant-surface-2: rgba(30, 41, 59, 0.3);
+    --quant-surface-3: rgba(255, 255, 255, 0.04);
+    --quant-surface-4: rgba(255, 255, 255, 0.08);
+    --quant-border-soft: rgba(255, 255, 255, 0.1);
+    --quant-border-strong: rgba(255, 255, 255, 0.18);
+    --quant-text-main: var(--art-gray-100);
+    --quant-text-strong: var(--art-gray-200);
+    --quant-text-muted: var(--art-gray-300);
+    --quant-text-subtle: var(--art-gray-400);
+    --quant-text-faint: var(--art-gray-500);
+    background: linear-gradient(180deg, rgba(var(--quant-accent-rgb), 0.04), transparent 220px);
+  }
+
+  .quant-toolbar {
+    background: linear-gradient(180deg, var(--quant-surface-1), var(--quant-surface-2));
+  }
+
+  .quant-input,
+  .quant-select {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--art-gray-100);
+    option {
+      background: var(--el-bg-color-overlay, #1d1e1f);
+      color: var(--art-gray-100);
+    }
+  }
+
+  .quant-table {
+    th {
+      color: var(--art-gray-400);
+      border-bottom-color: var(--quant-border-soft);
+    }
+    td {
+      color: var(--art-gray-300);
+      border-bottom-color: rgba(255, 255, 255, 0.06);
+    }
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+  }
+
+  .quant-btn-primary {
+    background: rgba(var(--quant-accent-rgb), 0.2);
+    border-color: rgba(var(--quant-accent-rgb), 0.5);
+  }
+
+  .quant-btn-secondary {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: var(--quant-border-soft);
+    color: var(--art-gray-300);
+  }
+
+  .quant-btn-green {
+    background: rgba(var(--quant-success-rgb), 0.2);
+    border-color: rgba(var(--quant-success-rgb), 0.5);
+  }
+
+  .quant-btn-danger {
+    background: rgba(var(--quant-danger-rgb), 0.2);
+    border-color: rgba(var(--quant-danger-rgb), 0.5);
+  }
+}
+
+.quant-page > .glass-card,
+.quant-page > [class*='glass-card'] {
+  margin-block: 0;
+}
+
+.quant-page > .glass-card + .glass-card,
+.quant-page > [class*='glass-card'] + .glass-card,
+.quant-page > .glass-card + [class*='glass-card'],
+.quant-page > [class*='glass-card'] + [class*='glass-card'] {
+  margin-top: 0;
+}
+
+.quant-page > .sr-library-entry,
+.quant-page > .sr-workspace-toolbar,
+.quant-page > .bh-overview,
+.quant-page > .bh-results,
+.quant-page > .mon-section,
+.quant-page > .fa-tab-bar,
+.quant-page > .fa-module,
+.quant-page > .fa-bridge-strip,
+.quant-page > .exp-section,
+.quant-page > .exp-result,
+.quant-page > .wf-main,
+.quant-page > .wf-toolbar,
+.quant-page > .lt-accounts,
+.quant-page > .lt-positions,
+.quant-page > .lt-signals,
+.quant-page > .rg-controls,
+.quant-page > .rg-status,
+.quant-page > .rg-history,
+.quant-page > .rg-radar {
+  margin-block: 0;
+}
+
+@media (max-width: ($breakpoint-md - 1px)) {
+  .quant-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .quant-source-switcher {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .quant-source-switcher__item {
+    flex: 1;
+    min-width: 0;
+  }
+}

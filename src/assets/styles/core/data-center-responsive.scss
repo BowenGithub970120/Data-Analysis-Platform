@@ -1,0 +1,167 @@
+/**
+ * Data Center + Market Data Pages — Responsive Styles
+ * 数据中心 + 市场数据页面响应式
+ *
+ * @version 1.0.0
+ */
+
+@use '@styles/core/variables' as *;
+@use '@styles/core/responsive-mixins' as *;
+
+// ============================================================
+// 整体 — 移动端间距
+// ============================================================
+
+@include respond-below(md) {
+  .data-center-page,
+  .market-data-page,
+  .beef-articles-page {
+    padding: 8px;
+    gap: 8px;
+  }
+}
+
+// ============================================================
+// 搜索栏/过滤栏 — 移动端堆叠
+// ============================================================
+
+@include respond-below(md) {
+  .data-filter-bar,
+  .market-data-toolbar,
+  .article-search-bar {
+    flex-wrap: wrap;
+    gap: 6px;
+
+    .el-input,
+    .el-select,
+    .el-date-picker {
+      width: 100% !important;
+    }
+
+    .el-button {
+      font-size: 12px;
+      padding: 6px 10px;
+    }
+  }
+}
+
+// ============================================================
+// 表格 — 移动端横向滚动
+// ============================================================
+
+@include respond-below(md) {
+  .data-table-card,
+  .market-data-table,
+  .article-table {
+    .el-card__body {
+      padding: 8px;
+    }
+
+    .el-table {
+      font-size: 12px;
+    }
+  }
+}
+
+// ============================================================
+// SQL 控制台 — 移动端
+// ============================================================
+
+@include respond-below(md) {
+  .sql-console-page {
+    .sql-editor-wrap {
+      min-height: 200px;
+    }
+
+    .sql-toolbar {
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .sql-result-table {
+      overflow-x: auto;
+    }
+  }
+}
+
+// ============================================================
+// 附件管理 — 移动端
+// ============================================================
+
+@include respond-below(md) {
+  .attachment-page {
+    .upload-area {
+      padding: 12px;
+    }
+  }
+}
+
+// ============================================================
+// 基础数据 — 移动端表单
+// ============================================================
+
+@include respond-below(md) {
+  .base-data-form {
+    .el-form-item {
+      display: block;
+
+      .el-form-item__label {
+        width: auto !important;
+        margin-bottom: 4px;
+      }
+
+      .el-form-item__content {
+        margin-left: 0 !important;
+      }
+    }
+  }
+}
+
+// ============================================================
+// 字典管理 — 移动端
+// ============================================================
+
+@include respond-below(sm) {
+  .dict-type-tree {
+    width: 100%;
+    margin-bottom: 8px;
+  }
+
+  .dict-data-area {
+    width: 100%;
+  }
+}
+
+// ============================================================
+// 文章页面 — 移动端
+// ============================================================
+
+@include respond-below(md) {
+  .article-editor-wrap {
+    min-height: 300px;
+  }
+}
+
+// ============================================================
+// 分页 — 移动端简化
+// ============================================================
+
+@include respond-below(sm) {
+  .el-pagination {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+
+    .el-pagination__sizes,
+    .el-pagination__jump {
+      display: none;
+    }
+
+    .el-pager li {
+      min-width: 32px;
+      height: 32px;
+      line-height: 32px;
+      font-size: 12px;
+    }
+  }
+}

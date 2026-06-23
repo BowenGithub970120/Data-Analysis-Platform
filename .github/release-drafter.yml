@@ -1,0 +1,79 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Release Drafter — 自动生成 Release Notes
+#
+# 根据 PR 标签自动分类并生成 changelog:
+#   - 打 tag 或 push main → 自动更新 draft release
+#   - PR 合并到 main → 自动添加到对应分类
+# ─────────────────────────────────────────────────────────────────────────────
+template: |
+  ## 🚀 $RESOLVED_VERSION — $TITLE
+
+  $CHANGES
+
+  **Full Changelog**: https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...$RESOLVED_VERSION
+
+categories:
+  - title: '🚀 新功能'
+    labels:
+      - 'feature'
+      - 'enhancement'
+  - title: '🐛 Bug 修复'
+    labels:
+      - 'bug'
+      - 'bugfix'
+      - 'fix'
+  - title: '🔧 性能优化'
+    labels:
+      - 'performance'
+      - 'optimization'
+  - title: '📚 文档'
+    labels:
+      - 'documentation'
+      - 'docs'
+  - title: '⚙️ DevOps / CI'
+    labels:
+      - 'devops'
+      - 'ci'
+      - 'deployment'
+  - title: '🔒 安全'
+    labels:
+      - 'security'
+  - title: '🧹 重构 / 清理'
+    labels:
+      - 'refactor'
+      - 'cleanup'
+  - title: '📦 依赖更新'
+    labels:
+      - 'dependencies'
+      - 'dependabot'
+
+change-template: '- $TITLE (#$NUMBER) @$AUTHOR'
+
+# 版本推断: 从 tag 自动提取
+version-resolver:
+  major:
+    labels: ['breaking']
+  minor:
+    labels: ['feature', 'enhancement']
+  patch:
+    labels: ['bug', 'bugfix', 'fix', 'performance', 'security', 'refactor', 'docs', 'ci', 'devops']
+  default: patch
+
+# 自动标注: PR 不带标签时默认归入杂项
+autolabeler:
+  - label: 'feature'
+    title: ['^feat', '^add', '^新增', '^添加']
+  - label: 'bug'
+    title: ['^fix', '^修复']
+  - label: 'performance'
+    title: ['^perf', '^优化']
+  - label: 'refactor'
+    title: ['^refactor', '^重构']
+  - label: 'docs'
+    title: ['^docs', '^文档']
+  - label: 'security'
+    title: ['^security', '^安全']
+
+exclude-labels:
+  - 'skip-changelog'
+  - 'wip'
