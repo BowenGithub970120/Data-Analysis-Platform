@@ -294,6 +294,15 @@ export interface MarketInsightModelResultRow {
   [key: string]: unknown
 }
 
+// ── 多模型诊断：按 modelKey 索引的全量诊断数据 ─────────────────────
+/**
+ * modelKey → 该模型的完整诊断数据
+ * 来源：后端 result_builder.py 在构建 modelDetailMap 时，对每个 modelKey
+ * 都调用 build_model_diagnostics() 并存入 modelDetailMap[modelKey].model_diagnostics。
+ * 本类型仅是前端派生视图，不参与序列化。
+ */
+export type ModelDiagnosticsMap = Record<string, ModelDiagnosticsData>
+
 /** 每模型详细结果（预测值 + 指标 + 国别分配），供前端免训练切换展示 */
 export interface MarketInsightModelDetail {
   model_key: string

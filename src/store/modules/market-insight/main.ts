@@ -6,7 +6,7 @@
  * 提供全局单例、持久化、跨组件共享能力。
  */
 import { defineStore } from 'pinia'
-import { ref, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
 import type {
   ForecastBiasReviewPreviewRow,
   ForecastIntervalPayload,
@@ -22,6 +22,7 @@ import type {
   MarketInsightSeriesDecomposition,
   MarketInsightSummary,
   ModelDiagnosticsData,
+  ModelDiagnosticsMap,
   BootstrapBandData
 } from '@/api/market/market-insight'
 import {
@@ -115,6 +116,20 @@ export const useMarketInsightStore = defineStore(
     const modelDiagnostics = ref<ModelDiagnosticsData | null>(null)
     const diagnosticsBootstrap = ref<BootstrapBandData | null>(null)
     const diagnosticsBootstrapLoading = ref(false)
+
+    // ── 多模型诊断视图：modelKey → 该模型完整诊断数据 ─────────────
+    // 后端 result_builder.py 已经为每个 enabled 模型都算了 model_diagnostics
+    // 并塞进 modelDetailMap[modelKey].model_diagnostics。这里派生一个 map
+    // 供诊断 tab 同时展示所有模型的训练结果（不受「选择模型」限制）。
+    const modelDiagnosticsMap = computed<ModelDiagnosticsMap>(() => {
+      const result: ModelDiagnosticsMap = {}
+      for (const [key, detail] of Object.entries(modelDetailMap.value)) {
+        if (detail?.model_diagnostics) {
+          result[key] = detail.model_diagnostics
+        }
+      }
+      return result
+    })
 
     // ── 从缓存切换展示模型（不触发训练）────────────────────
     // 后端 result_builder.py 现在对每个 enabled 模型都缓存了完整数据：
@@ -368,6 +383,7 @@ export const useMarketInsightStore = defineStore(
       modelDetailMap,
       // 诊断图表
       modelDiagnostics,
+      modelDiagnosticsMap,
       diagnosticsBootstrap,
       diagnosticsBootstrapLoading,
       loadBootstrap,

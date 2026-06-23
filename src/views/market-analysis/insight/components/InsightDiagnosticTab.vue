@@ -183,10 +183,9 @@
       </div>
     </ElCard>
 
-    <!-- P0: 时间序列模型诊断图表（仅时间序列族模型展示） -->
+    <!-- P0: 时间序列模型诊断图表（多模型叠加：所有训练结果同图对比，不受选择模型限制） -->
     <InsightDiagnosticCharts
-      :diagnostics="store.modelDiagnostics"
-      :bootstrap="store.diagnosticsBootstrap"
+      :diagnostics-map="store.modelDiagnosticsMap"
       @drilldown="handleDiagnosticDrilldown"
     />
 

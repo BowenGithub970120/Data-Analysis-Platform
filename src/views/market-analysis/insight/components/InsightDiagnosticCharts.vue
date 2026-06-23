@@ -1,132 +1,126 @@
 <template>
-  <div class="diagnostic-chart-section" v-if="isTimeSeries">
+  <div v-if="hasAnyTimeSeriesDiagnostics" class="diagnostic-chart-section">
+    <!-- 模型可见性 chips：默认全选，用户可按需关掉 -->
+    <ModelVisibilityChips
+      :candidate-model-keys="candidateModelKeys"
+      :visible-model-keys="visibleModelKeys"
+      :color-of="colorOf"
+      :label-of="labelOf"
+      :is-all-visible="isAllVisible"
+      @toggle-model="visibility.toggleModel"
+      @toggle-all="visibility.setAllVisible"
+      @reset="visibility.resetToDefault"
+    />
+
     <!-- P0-1: 残差诊断（直方图 + 时序图 并列） -->
     <div class="diagnostic-chart-grid">
       <DiagnosticChartCard
-        title="残差分布直方图"
-        subtitle="残差频数分布与KDE密度曲线"
-        badge="Histogram"
-        empty-description="暂无可用的残差数据"
-        :is-empty="!hasResiduals"
+        title="残差分布对比"
+        subtitle="各模型残差 KDE 密度曲线叠加"
+        badge="KDE"
+        empty-description="所选模型暂无可用的残差 KDE 数据"
+        :is-empty="!hasMultiResiduals"
       >
-        <div class="echarts-container" ref="histogramChartRef"></div>
+        <div ref="histogramChartRef" class="echarts-container"></div>
       </DiagnosticChartCard>
 
       <DiagnosticChartCard
-        title="残差时序图"
-        subtitle="逐期残差，零线参考"
+        title="残差时序对比"
+        subtitle="各模型逐期残差叠加，零线参考"
         badge="Residual Timeline"
-        empty-description="暂无可用的残差时序数据"
-        :is-empty="!hasResidualDates"
+        empty-description="所选模型暂无可用的残差时序数据"
+        :is-empty="!hasMultiResidualDates"
       >
-        <div class="echarts-container" ref="residualTimelineChartRef"></div>
+        <div ref="residualTimelineChartRef" class="echarts-container"></div>
       </DiagnosticChartCard>
     </div>
 
     <!-- P0-2: 残差 ACF -->
     <div class="diagnostic-chart-grid">
       <DiagnosticChartCard
-        title="残差自相关 (ACF)"
-        subtitle="检验残差白噪声，虚线为95%置信带"
+        title="残差自相关对比 (ACF)"
+        subtitle="各模型残差 ACF 柱状图分组"
         badge="ACF"
-        empty-description="暂无可用的ACF数据"
-        :is-empty="!hasResidualAcf"
+        empty-description="所选模型暂无可用的残差 ACF 数据"
+        :is-empty="!hasMultiResidualAcf"
       >
-        <div class="echarts-container" ref="residualAcfChartRef"></div>
+        <div ref="residualAcfChartRef" class="echarts-container"></div>
       </DiagnosticChartCard>
 
       <DiagnosticChartCard
-        title="滚动预测绝对误差"
-        :subtitle="'逐期 |预测−实际|，虚线为MAE'"
-        :badge="'MAE: ' + (diagnostics.rolling_ae_mae?.toFixed(0) ?? '—')"
-        empty-description="暂无可用的滚动误差数据"
-        :is-empty="!hasRollingAe"
+        title="滚动预测绝对误差对比"
+        subtitle="各模型逐期 |预测−实际| 折线叠加"
+        badge="MAE Compare"
+        empty-description="所选模型暂无可用的滚动误差数据"
+        :is-empty="!hasMultiRollingAe"
       >
-        <div class="echarts-container" ref="rollingAeChartRef"></div>
+        <div ref="rollingAeChartRef" class="echarts-container"></div>
       </DiagnosticChartCard>
     </div>
 
-    <!-- P1-1: ACF + PACF 原始序列 -->
+    <!-- P1-1 / P1-2: 原始序列 ACF/PACF + 相空间 -->
     <div class="diagnostic-chart-grid">
       <DiagnosticChartCard
-        title="原始序列 ACF & PACF"
-        subtitle="识别序列自回归与偏自相关结构"
+        title="原始序列 ACF & PACF 对比"
+        subtitle="各模型序列自相关与偏自相关分组"
         badge="ACF/PACF"
-        empty-description="暂无可用的序列ACF/PACF数据"
-        :is-empty="!hasSeriesAcf"
+        empty-description="所选模型暂无可用的序列 ACF/PACF 数据"
+        :is-empty="!hasMultiSeriesAcf"
       >
-        <div class="echarts-container" ref="acfpacfChartRef"></div>
+        <div ref="acfpacfChartRef" class="echarts-container"></div>
       </DiagnosticChartCard>
 
       <DiagnosticChartCard
-        title="相空间图"
-        subtitle="y_t vs y_{t-1}，虚线为线性回归"
+        title="相空间对比"
+        subtitle="各模型 y_t vs y_{t-1} 散点"
         badge="Phase Space"
-        empty-description="暂无可用的相空间数据"
-        :is-empty="!hasPhaseSpace"
+        empty-description="所选模型暂无可用的相空间数据"
+        :is-empty="!hasMultiPhaseSpace"
       >
-        <div class="echarts-container" ref="phaseSpaceChartRef"></div>
+        <div ref="phaseSpaceChartRef" class="echarts-container"></div>
       </DiagnosticChartCard>
     </div>
 
-    <!-- P1-3: Q-Q 图 (前端计算) -->
+    <!-- P1-3 / P2-2: Q-Q + 滞后项系数 -->
     <div class="diagnostic-chart-grid">
       <DiagnosticChartCard
-        title="Q-Q 正态检验图"
-        subtitle="样本分位数 vs 理论正态分位数，检测残差正态性"
+        title="Q-Q 正态检验对比"
+        subtitle="各模型样本分位数 vs 理论正态分位数"
         badge="Q-Q Plot"
-        empty-description="样本量不足（需≥3），无法生成Q-Q图"
-        :is-empty="!hasResidualsForQQ"
+        empty-description="所选模型样本量不足（需≥3），无法生成 Q-Q 图"
+        :is-empty="!hasMultiQQ"
       >
-        <div class="echarts-container" ref="qqChartRef"></div>
+        <div ref="qqChartRef" class="echarts-container"></div>
       </DiagnosticChartCard>
 
-      <!-- P2-2: 滞后项系数 -->
       <DiagnosticChartCard
-        v-if="hasLagCoefficients"
-        title="滞后项系数"
-        subtitle="各滞后阶数的系数估计及置信区间"
+        v-if="hasMultiLagCoefficients"
+        title="滞后项系数对比"
+        subtitle="各模型滞后项系数分组柱状图"
         badge="Lag Coeff"
         empty-description=""
         :is-empty="false"
       >
-        <div class="echarts-container" ref="lagCoefChartRef"></div>
+        <div ref="lagCoefChartRef" class="echarts-container"></div>
       </DiagnosticChartCard>
     </div>
 
-    <!-- P2-1: Bootstrap 置信区间（独占整行） -->
-    <div class="diagnostic-chart-grid" v-if="bootstrap">
-      <DiagnosticChartCard
-        title="Bootstrap 预测置信区间"
-        :subtitle="'基于残差重采样 (N=' + bootstrap.n_iterations + ') 的 ' + (bootstrap.confidence_level * 100).toFixed(0) + '% 置信带'"
-        badge="Bootstrap"
-        empty-description=""
-        :is-empty="false"
-        :full-width="true"
-      >
-        <div class="echarts-container" ref="bootstrapChartRef"></div>
-      </DiagnosticChartCard>
-    </div>
-
-    <!-- P2-3: 联动下钻提示 -->
-    <div class="diagnostic-drilldown-hint" v-if="showDrilldownHint">
-      <ElTag size="small" type="info" @close="showDrilldownHint = false" closable>
+    <!-- 联动下钻提示 -->
+    <div v-if="showDrilldownHint" class="diagnostic-drilldown-hint">
+      <ElTag size="small" type="info" closable @close="showDrilldownHint = false">
         点击图表数据点可联动偏差复盘表
       </ElTag>
     </div>
   </div>
 
-  <!-- 非时间序列族：不渲染图表区 -->
-  <div v-else-if="diagnostics && !diagnostics.is_time_series" class="diagnostic-not-applicable">
+  <!-- 至少有一个时间序列族模型无诊断数据 -->
+  <div v-else-if="candidateModelKeys.length > 0" class="diagnostic-not-applicable">
     <ElCard shadow="never" class="art-custom-card">
-      <ElEmpty
-        :description="'当前模型「' + diagnostics.model_family + '」不属于时间序列族，不提供诊断图表。'"
-        :image-size="60"
-      />
+      <ElEmpty description="当前所选模型中暂无时间序列族诊断数据。" :image-size="60" />
     </ElCard>
   </div>
 
-  <!-- 无诊断数据 -->
+  <!-- 无任何候选模型 -->
   <div v-else class="diagnostic-not-applicable">
     <ElCard shadow="never" class="art-custom-card">
       <ElEmpty description="暂无模型诊断数据，请先完成模型训练。" :image-size="60" />
@@ -135,48 +129,76 @@
 </template>
 
 <script setup lang="ts">
-import { toRef } from 'vue'
-import { ElCard, ElEmpty, ElTag } from 'element-plus'
-import type { ModelDiagnosticsData, BootstrapBandData } from '@/api/market/market-insight'
-import { useDiagnosticChartRenderer } from '../composables/useDiagnosticChartRenderer'
-import DiagnosticChartCard from './DiagnosticChartCard.vue'
+  import { ref, computed } from 'vue'
+  import { ElCard, ElEmpty, ElTag } from 'element-plus'
+  import type { ModelDiagnosticsMap } from '@/api/market/market-insight'
+  import { useMarketInsightStore } from '@/store/modules/market-insight'
+  import { useMultiModelVisibility } from '../composables/useMultiModelVisibility'
+  import { useMultiModelChartRenderer } from '../composables/useMultiModelChartRenderer'
+  import DiagnosticChartCard from './DiagnosticChartCard.vue'
+  import ModelVisibilityChips from './ModelVisibilityChips.vue'
 
-const props = defineProps<{
-  diagnostics: ModelDiagnosticsData | null | undefined
-  bootstrap?: BootstrapBandData | null
-}>()
+  const props = defineProps<{
+    /** 多模型诊断数据：modelKey → 该模型完整诊断 */
+    diagnosticsMap: ModelDiagnosticsMap | null | undefined
+    /** 可选：用于在 chips 显示人类可读名（默认从 store.modelDetailMap 取 model_name） */
+    labelResolver?: (key: string) => string
+  }>()
 
-const emit = defineEmits<{
-  (e: 'drilldown', payload: { chartType: string; dataPoint: Record<string, unknown> }): void
-}>()
+  const emit = defineEmits<{
+    (e: 'drilldown', payload: { chartType: string; dataPoint: Record<string, unknown> }): void
+  }>()
 
-const {
-  histogramChartRef,
-  residualTimelineChartRef,
-  residualAcfChartRef,
-  rollingAeChartRef,
-  acfpacfChartRef,
-  phaseSpaceChartRef,
-  qqChartRef,
-  bootstrapChartRef,
-  lagCoefChartRef,
-  isTimeSeries,
-  hasResiduals,
-  hasResidualDates,
-  hasResidualAcf,
-  hasRollingAe,
-  hasSeriesAcf,
-  hasPhaseSpace,
-  hasResidualsForQQ,
-  hasLagCoefficients,
-  showDrilldownHint
-} = useDiagnosticChartRenderer(
-  toRef(props, 'diagnostics'),
-  toRef(props, 'bootstrap'),
-  emit
-)
+  const store = useMarketInsightStore()
+
+  // ── 透传 prop 为 ComputedRef，喂给 composable ───────────────
+  const _map = computed<ModelDiagnosticsMap>(() => props.diagnosticsMap ?? {})
+
+  /** 默认 label 解析：store.modelDetailMap[modelKey].model_name → fallback 到 modelKey */
+  const labelFromStore = (key: string): string => {
+    const detail = store.modelDetailMap?.[key]
+    return detail?.model_name || key
+  }
+
+  const visibility = useMultiModelVisibility(_map, {
+    labelResolver: props.labelResolver ?? labelFromStore
+  })
+
+  // 暴露给模板使用
+  const { candidateModelKeys, visibleModelKeys, colorOf, labelOf, isAllVisible } = visibility
+
+  const showDrilldownHint = ref(true)
+
+  // ── 多模型图渲染（共享同一组 chart instances）────────────
+  const {
+    histogramChartRef,
+    residualTimelineChartRef,
+    residualAcfChartRef,
+    rollingAeChartRef,
+    acfpacfChartRef,
+    phaseSpaceChartRef,
+    qqChartRef,
+    lagCoefChartRef,
+    hasMultiResiduals,
+    hasMultiResidualDates,
+    hasMultiResidualAcf,
+    hasMultiRollingAe,
+    hasMultiSeriesAcf,
+    hasMultiPhaseSpace,
+    hasMultiQQ,
+    hasMultiLagCoefficients,
+    hasAnyTimeSeriesDiagnostics
+  } = useMultiModelChartRenderer(
+    _map,
+    {
+      visibleModelKeys: visibility.visibleModelKeys,
+      colorOf: visibility.colorOf,
+      labelOf: visibility.labelOf
+    },
+    (payload) => emit('drilldown', payload)
+  )
 </script>
 
 <style lang="scss" scoped>
-@use '@/views/market-analysis/insight/styles/diagnostic-charts' as *;
+  @use '@/views/market-analysis/insight/styles/diagnostic-charts' as *;
 </style>
