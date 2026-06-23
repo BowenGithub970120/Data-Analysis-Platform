@@ -12,8 +12,8 @@ from typing import Any
 if sys.version_info >= (3, 11):
     from enum import StrEnum
 
-    class _StrEnumBase(str, StrEnum):
-        """Python 3.11+ 使用原生 StrEnum"""
+    class _StrEnumBase(StrEnum):
+        """Python 3.11+ 使用原生 StrEnum（StrEnum 已继承 str，无需重复继承）"""
 
         pass
 else:

@@ -32,7 +32,7 @@ from .excel_parser import (
     rank_unused_columns,
     summarize_data_quality,
 )
-from .models import choose_total_model, iterative_forecast
+from .models import choose_total_model, get_last_failed_models, iterative_forecast
 from .performance_logger import log_model_performance
 from .stats import calc_mbe, calc_peak_deviation, calc_series_diagnostics
 
@@ -780,22 +780,64 @@ def _build_market_insight_result(
     # 训练阶段就能拿到 candidates_map，但 choose_total_model 没回传，
     # 这里用 all_models + name_map 反查 key，给 model_recommendations 注入指标，
     # 前端系统推荐卡可直接渲染。
+    #
+    # 关键修复：之前单一通过 `_rec_label_to_key.get(_m.model_name)` 反查，
+    #           若 ModelResult.model_name 与 registry.get_name_map() 的 label 不一致
+    #           （如手动构造的 model_name 含前后空格、注册表中 label 改了/有重复），
+    #           就匹配不到，metrics 永远是 None。 现在做多路兜底：
+    #             1) 主路：label→key
+    #             2) 兜底 1：原 model_name 当 key 用
+    #             3) 兜底 2：若 _rec.get("value")（key）能直接命中 candidates 也算
+    # 此外在 metrics 注入失败时降级为 None 而不是抛异常，避免整个 report 失败。
     try:
         from .registry import insight_registry as _rec_registry
 
         _rec_label_to_key = {v: k for k, v in _rec_registry.get_name_map().items()}
         _candidates_map_for_metrics: dict[str, ModelResult] = {}
         for _m in all_models:
+            # 兜底 1：label 反查
             _k = _rec_label_to_key.get(_m.model_name, _m.model_name)
-            _candidates_map_for_metrics[_k] = _m
+            # 兜底 2：model_name 自身作为 key
+            if _k not in _candidates_map_for_metrics:
+                _candidates_map_for_metrics[_k] = _m
+            # 兜底 3：normalize 后的 model_name（去空白、匹配已注册 key）
+            _k_norm = _m.model_name.strip() if isinstance(_m.model_name, str) else _m.model_name
+            if _k_norm not in _candidates_map_for_metrics:
+                _candidates_map_for_metrics[_k_norm] = _m
         _metric_summary = _build_model_recommendation_metrics(_candidates_map_for_metrics, actual_series)
         for _rec in model_recommendations:
-            _metrics = _metric_summary.get(_rec.get("value")) or {}
+            _val = _rec.get("value")
+            # 多路查找：优先 value（key）→ 兜底用 label
+            _metrics = (
+                _metric_summary.get(_val)
+                or _metric_summary.get(_rec.get("label"))
+                or {}
+            )
+            # 进一步：若 metrics 全是 None，尝试从 candidates_map 直接用 model_name 拿
+            if not any(_metrics.get(k) is not None for k in ("mape", "mbe", "peak_deviation")):
+                _fallback_model = next(
+                    (
+                        _cm
+                        for _cm in all_models
+                        if _cm.model_name == _rec.get("label") or _cm.model_name == _val
+                    ),
+                    None,
+                )
+                if _fallback_model is not None:
+                    _metrics = {
+                        "mape": (
+                            float(_fallback_model.backtest_mape)
+                            if not np.isnan(_fallback_model.backtest_mape)
+                            else None
+                        ),
+                        "mbe": _safe_mbe(_fallback_model, actual_series),
+                        "peak_deviation": _safe_peak_deviation(_fallback_model, actual_series),
+                    }
             _rec["mape"] = _metrics.get("mape")
             _rec["mbe"] = _metrics.get("mbe")
             _rec["peak_deviation"] = _metrics.get("peak_deviation")
     except Exception:
-        logger.warning("为 model_recommendations 注入 MBE/峰值偏差 失败，忽略", exc_info=True)
+        logger.exception("为 model_recommendations 注入 MBE/峰值偏差 失败，忽略")
     # ── MAPE 衰减指标补算 ────────────────────────────────────────────────────
     from backend.services.analysis_engine.metrics import score_series
 
@@ -1092,6 +1134,9 @@ def _build_market_insight_result(
     result = {
         "sourceConfig": source_config,
         "runtimeConfig": runtime_config,
+        # ── 本次训练 backtest 失败的模型 key 列表（前端可展示给用户）──
+        # 例如 ARIMA 族在某些边界数据下会失败；这里给用户透明的"为什么没结果"
+        "failed_models": get_last_failed_models(),
         "controls": {
             "horizon": horizon,
             "model_mode": model_mode,

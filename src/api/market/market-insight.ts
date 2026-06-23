@@ -316,6 +316,16 @@ export interface MarketInsightModelDetail {
     peak_deviation?: number | null
   }
   country_forecast: Record<string, number>
+  /** 预测区间上下界（仅主模型用） */
+  forecast_interval?: unknown
+  /** 预测时间序列（分月度） */
+  forecast_timeline_rows?: Array<{ month: string; value: number }>
+  /** 总进口分月度时序 */
+  total_line_rows?: Array<{ month: string; value: number }>
+  /** 国别分月度时序 */
+  country_line_rows?: Array<{ month: string; country: string; value: number }>
+  /** 模型诊断图表数据（P0：多模型诊断 tab 使用） */
+  model_diagnostics?: ModelDiagnosticsData
 }
 
 export interface MarketInsightBacktestRow {

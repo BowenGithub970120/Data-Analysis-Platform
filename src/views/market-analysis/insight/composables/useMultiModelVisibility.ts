@@ -15,21 +15,10 @@
  */
 import { computed, ref, watch, type ComputedRef } from 'vue'
 import type { ModelDiagnosticsMap } from '@/api/market/market-insight'
+import { djb2Color, PALETTE } from './diagnosticPalette'
 
-// ── 调色板（与 ECharts 默认 palette 协调，但更鲜明以便在折线/柱状图区分）──
-const PALETTE = [
-  '#5470c6', // 蓝
-  '#ee6666', // 红
-  '#91cc75', // 绿
-  '#fac858', // 黄
-  '#73c0de', // 浅蓝
-  '#9a60b4', // 紫
-  '#3ba272', // 深绿
-  '#f5994e', // 橙
-  '#c23531', // 暗红
-  '#6e7074', // 灰
-  '#44546a' // 深蓝灰
-] as const
+// 颜色工具 re-export，供其他模块使用
+export { djb2Color, PALETTE }
 
 const STORAGE_KEY = 'market-insight:diagnostic:visible-models'
 const STORAGE_COLORS_KEY = 'market-insight:diagnostic:model-color-overrides'
@@ -133,11 +122,7 @@ export function useMultiModelVisibility(
   function colorOf(modelKey: string): string {
     const override = _colorOverrides.value[modelKey]
     if (override) return override
-    let hash = 5381
-    for (let i = 0; i < modelKey.length; i++) {
-      hash = ((hash << 5) + hash + modelKey.charCodeAt(i)) >>> 0
-    }
-    return PALETTE[hash % PALETTE.length]
+    return djb2Color(modelKey)
   }
 
   /** 为 modelKey 取人类可读名称（来自 labelResolver 或 fallback 到 modelKey） */

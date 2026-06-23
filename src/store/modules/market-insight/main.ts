@@ -75,16 +75,14 @@ export const useMarketInsightStore = defineStore(
     >([])
     const availableModels = ref<Array<{ label: string; value: string }>>([])
 
-    // ── 模型开关：仅启用的模型参与 backtest，默认只跑轻量模型 ────────
-    // ARIMA 族模型计算较重，需在设置面板手动开启
-    const enabledModels = ref<string[]>([
-      'seasonal_trend',
-      'autoregressive',
-      'seasonal_naive',
-      'rolling_mean',
-      'feature_regression',
-      'arrive_regression'
-    ])
+    // ── 模型开关：仅启用的模型参与 backtest ────────────────────
+    // 关键设计：默认空数组代表「运行全部注册模型」。
+    //   - 后端 choose_candidate_models 在 enabled_models=None 时会跑所有 eligible 模型
+    //   - 用户在设置面板勾选部分模型 → store.enabledModels 会被同步成勾选子集
+    //   - 这样新用户首次训练即可看到 15 个模型的完整结果（ARIMA 族不再被默认排除）
+    // 历史回退：旧版本默认只跑 6 个轻量模型，导致 ARIMA/SARIMA/ARIMAX/SARIMAX
+    //         及重型模型（XGBoost、混合集成等）一直不出现在缓存中。
+    const enabledModels = ref<string[]>([])
 
     // ── 训练状态标识 ──────────────────────────────────────────────
     const trainingActive = ref(false)

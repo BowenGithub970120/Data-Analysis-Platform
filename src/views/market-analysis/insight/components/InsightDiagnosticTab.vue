@@ -33,6 +33,31 @@
   </template>
 
   <template v-else>
+    <!-- P0-ARIMA-cache fix: 显示本次训练失败的模型（如果后端传 failed_models 字段） -->
+    <ElAlert
+      v-if="failedModelEntries.length"
+      :title="`${failedModelEntries.length} 个模型本次训练未成功，结果不完整`"
+      type="warning"
+      :closable="false"
+      show-icon
+      class="mb-4"
+    >
+      <template #default>
+        <div class="failed-models-row">
+          <span>失败模型：</span>
+          <ElTag
+            v-for="m in failedModelEntries"
+            :key="m.key"
+            size="small"
+            type="warning"
+            effect="plain"
+          >
+            {{ m.label }}
+          </ElTag>
+        </div>
+      </template>
+    </ElAlert>
+
     <section class="analysis-grid mb-4 analysis-grid--2col-equal">
       <ElCard shadow="never" class="art-custom-card interpretation-card">
         <template #header>
@@ -183,6 +208,19 @@
       </div>
     </ElCard>
 
+    <!-- P0: 多模型诊断概览（关键指标对比表） -->
+    <MultiModelDiagnosticsSummary
+      v-if="hasDiagnosticsMap"
+      :diagnostics-map="store.modelDiagnosticsMap"
+      :label-of="labelOf"
+      :color-of="colorOf"
+      :visible-model-keys="visibleModelKeys"
+      :is-all-visible="isAllVisible"
+      :metrics-lookup="metricsLookup"
+      @toggle-model="onToggleModel"
+      @toggle-all="onToggleAll"
+    />
+
     <!-- P0: 时间序列模型诊断图表（多模型叠加：所有训练结果同图对比，不受选择模型限制） -->
     <InsightDiagnosticCharts
       :diagnostics-map="store.modelDiagnosticsMap"
@@ -332,8 +370,10 @@
   import { useMarketInsightStore } from '@/store/modules/market-insight'
   import { useInsightFormatters } from '../composables/useInsightFormatters'
   import { useInsightComputed } from '../composables/useInsightComputed'
+  import { useMultiModelVisibility } from '../composables/useMultiModelVisibility'
   import type { useInsightCharts } from '../composables/useInsightCharts'
   import InsightDiagnosticCharts from './InsightDiagnosticCharts.vue'
+  import MultiModelDiagnosticsSummary from './MultiModelDiagnosticsSummary.vue'
 
   const props = defineProps<{
     chartsModule: ReturnType<typeof useInsightCharts>
@@ -426,6 +466,66 @@
         return '稳定 →'
     }
   }
+
+  // ── P0-ARIMA-cache fix: 本次训练失败的模型列表 ──────────────────
+  // 后端 result_builder.py 在 result 顶层会注入 failed_models（key 列表）
+  // 这里与 modelDetailMap 里的中文 label 组合，前端 Alert 用更友好的名称展示。
+  const failedModelEntries = computed<Array<{ key: string; label: string }>>(() => {
+    const list = (store.summary as unknown as { failed_models?: string[] } | null)?.failed_models
+    if (!Array.isArray(list) || list.length === 0) return []
+    return list.map((key) => {
+      const detail = store.modelDetailMap?.[key]
+      return { key, label: detail?.model_name ?? key }
+    })
+  })
+
+  // ── P0: 多模型诊断概览所需的 props / handlers ─────────────────
+  const hasDiagnosticsMap = computed(
+    () => Object.keys(store.modelDiagnosticsMap ?? {}).length > 0
+  )
+
+  // 复用同一个 multi-model visibility 实例，使 summary 表格与图表 chip 状态同步
+  const visibility = useMultiModelVisibility(
+    computed(() => store.modelDiagnosticsMap ?? {}),
+    {
+      labelResolver: (key) => store.modelDetailMap?.[key]?.model_name ?? key
+    }
+  )
+  const { visibleModelKeys, isAllVisible, toggleModel, setAllVisible } = visibility
+  const colorOf = visibility.colorOf
+  const labelOf = visibility.labelOf
+  const onToggleModel = (key: string) => toggleModel(key)
+  const onToggleAll = (visible: boolean) => setAllVisible(visible)
+
+  /** 指标对照表（用于表格的 MAPE / RMSE / MBE / 峰值偏差 列） */
+  // modelResults 的 key 来自后端 router：model_name（中文/英文名，如 "ARIMA"）
+  // modelDetailMap 的 key 是 model_key（英文，如 "arima"）
+  // 这里把 modelResults 重新按 model_key 索引，方便与 modelDiagnosticsMap 合并使用
+  const metricsLookup = computed<
+    Record<string, { mape?: number | null; rmse?: number | null; mbe?: number | null; peak_deviation?: number | null }>
+  >(() => {
+    const out: Record<
+      string,
+      { mape?: number | null; rmse?: number | null; mbe?: number | null; peak_deviation?: number | null }
+    > = {}
+    const map = store.modelResults ?? {}
+    const detailMap = store.modelDetailMap ?? {}
+    // 建立 model_name → model_key 反向索引（一个 model_name 在当前系统里只对应一个 model_key）
+    const nameToKey: Record<string, string> = {}
+    for (const [modelKey, detail] of Object.entries(detailMap)) {
+      if (detail?.model_name) nameToKey[detail.model_name] = modelKey
+    }
+    for (const [name, row] of Object.entries(map)) {
+      const modelKey = nameToKey[name] ?? name
+      out[modelKey] = {
+        mape: row.backtest_mape ?? null,
+        rmse: row.backtest_rmse ?? null,
+        mbe: row.backtest_mbe ?? null,
+        peak_deviation: row.backtest_peak_deviation ?? null
+      }
+    }
+    return out
+  })
 </script>
 
 <style lang="scss" scoped>
@@ -441,5 +541,15 @@
   :deep(.bias-review-row--highlighted) {
     background-color: color-mix(in srgb, var(--el-color-primary) 18%, transparent) !important;
     transition: background-color 0.3s ease;
+  }
+
+  /* ── 失败模型行 ─────────────────────────────────────────── */
+  .failed-models-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    font-size: 12px;
+    color: var(--el-text-color-regular);
   }
 </style>

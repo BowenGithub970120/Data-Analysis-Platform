@@ -36,11 +36,29 @@ logger = logging.getLogger(__name__)
 
 # ── 向后兼容桥接层 ─────────────────────────────────────────────────────────
 
+# 跨调用记录最近一次失败过的模型 key，用于上层注入 failed_models 字段
+_LAST_FAILED_MODELS: set[str] = set()
+
+
+def get_last_failed_models() -> list[str]:
+    """返回本次训练中 backtest 失败的模型 key 列表（线程不安全，调用方需在主流程中立即读取）。"""
+    return sorted(_LAST_FAILED_MODELS)
+
 
 def choose_candidate_models(
     monthly_df: pd.DataFrame, runtime_config: dict[str, Any], enabled_models: list[str] | None = None
 ) -> dict[str, ModelResult]:
-    """通过注册器自动发现并并发执行所有可用模型的回测。"""
+    """通过注册器自动发现并并发执行所有可用模型的回测。
+
+    重要行为变更（修复 #P0-ARIMA-cache）：
+    - 之前 catch 后只 logger.warning(exc_info=True)，导致 ARIMA 族偶发异常被静默吞掉，
+      用户看到「模型没训练、缓存里没结果」却找不到原因。
+    - 现在改为 logger.exception（ERROR 级别 + 自动附带完整堆栈），让异常可观测。
+    - 同时把"模型失败"状态记录到一个全局可见的失败集合（_LAST_FAILED_MODELS），
+      上层可以在 result 里追加 failed_models 字段，前端 UI 可以直接展示。
+    """
+    global _LAST_FAILED_MODELS
+    _LAST_FAILED_MODELS = set()
     target_col = runtime_config.get("target_col", "total_import")
     eligible_keys = insight_registry.get_eligible_models(monthly_df, target_col, runtime_config)
     if enabled_models is not None:
@@ -57,8 +75,21 @@ def choose_candidate_models(
             key = futures[future]
             try:
                 models[key] = future.result()
-            except Exception:
-                logger.warning("Insight model %s backtest failed, skipping", key, exc_info=True)
+            except Exception as exc:
+                # 升级为 ERROR 级别，便于排障；同时记录到全局失败集合
+                _LAST_FAILED_MODELS.add(key)
+                logger.exception(
+                    "Insight model %s backtest failed (will be excluded from candidates): %s",
+                    key,
+                    exc,
+                )
+    if _LAST_FAILED_MODELS:
+        logger.warning(
+            "Total %d/%d models failed during backtest: %s",
+            len(_LAST_FAILED_MODELS),
+            len(eligible_keys),
+            sorted(_LAST_FAILED_MODELS),
+        )
     return models
 
 
