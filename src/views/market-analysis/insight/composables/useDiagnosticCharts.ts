@@ -905,6 +905,91 @@ export function buildMultiLagCoefOption(
   } as EChartsCoreOption
 }
 
+/**
+ * Multi-9: 多模型 Bootstrap 预测置信区间
+ * 不同模型月份可能不同 → 用并集月份作为 x 轴，每个模型只画自己有的点。
+ * 95% 区间以 area band 方式叠加（带透明度，多模型同色域不互相遮蔽）。
+ */
+export function buildMultiBootstrapBandOption(
+  map: ModelDiagnosticsMap,
+  visible: Set<string>,
+  colorOf: (k: string) => string,
+  labelOf: (k: string) => string
+): EChartsCoreOption {
+  const series: any[] = []
+  const xSet = new Set<string>()
+  for (const [key, data] of Object.entries(map)) {
+    if (!visible.has(key) || !data) continue
+    const months = data.bootstrap_months ?? []
+    const point = data.bootstrap_point_forecast ?? []
+    if (months.length === 0 || months.length !== point.length) continue
+    months.forEach((m) => xSet.add(m))
+  }
+  const xAxisData = Array.from(xSet).sort()
+  const idxMap = new Map<string, number>()
+  xAxisData.forEach((m, i) => idxMap.set(m, i))
+
+  for (const [key, data] of Object.entries(map)) {
+    if (!visible.has(key) || !data) continue
+    const months = data.bootstrap_months ?? []
+    const point = data.bootstrap_point_forecast ?? []
+    const lower = data.bootstrap_lower_band ?? []
+    const upper = data.bootstrap_upper_band ?? []
+    if (months.length === 0 || months.length !== point.length) continue
+    const color = colorOf(key)
+    // 置信区间 band（upper + 颜色 + lower + 白色覆盖反向填充）
+    if (lower.length === months.length && upper.length === months.length) {
+      series.push({
+        name: `${labelOf(key)} · 95% CI`,
+        type: 'line',
+        data: months.map((m, i) => [idxMap.get(m) ?? 0, upper[i]]),
+        showSymbol: false,
+        lineStyle: { opacity: 0 },
+        areaStyle: { color, opacity: 0.12 },
+        stack: `band-${key}`,
+        silent: true
+      })
+      series.push({
+        name: `${labelOf(key)} · CI lower`,
+        type: 'line',
+        data: months.map((m, i) => [idxMap.get(m) ?? 0, lower[i]]),
+        showSymbol: false,
+        lineStyle: { opacity: 0 },
+        areaStyle: { color: '#fff', opacity: 1 },
+        stack: `band-${key}`,
+        silent: true
+      })
+    }
+    // 点预测线
+    series.push({
+      name: `${labelOf(key)} · 点预测`,
+      type: 'line',
+      data: months.map((m, i) => [idxMap.get(m) ?? 0, point[i]]),
+      showSymbol: true,
+      symbolSize: 4,
+      smooth: true,
+      lineStyle: { color, width: 1.6 },
+      itemStyle: { color }
+    })
+  }
+  return {
+    grid: { ...SHARED_GRID, bottom: 36 },
+    tooltip: sharedTooltip('axis'),
+    legend: buildLegend(Math.ceil(series.length / 2), 28),
+    xAxis: {
+      type: 'category',
+      data: xAxisData,
+      axisLabel: { fontSize: 10, rotate: 45 }
+    },
+    yAxis: {
+      type: 'value',
+      name: '预测值',
+      axisLabel: { fontSize: 10 }
+    },
+    series
+  } as EChartsCoreOption
+}
+
 // ── Multi 内部辅助 ───────────────────────────────────────────────────
 
 function buildLegend(count: number, extraHeight = 0) {

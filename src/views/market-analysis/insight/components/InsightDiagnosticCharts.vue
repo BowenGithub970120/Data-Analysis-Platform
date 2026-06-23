@@ -146,6 +146,41 @@
       </div>
     </section>
 
+    <!-- §4 预测置信区间（Bootstrap 重采样 → 全部 15 模型同图对比） -->
+    <section v-if="hasBootstrapSection" class="diagnostic-section">
+      <header class="diagnostic-section__header">
+        <span class="diagnostic-section__index">04</span>
+        <div class="diagnostic-section__title-group">
+          <h3 class="diagnostic-section__title">预测置信区间</h3>
+          <p class="diagnostic-section__desc"
+            >基于残差 Bootstrap 重采样（100 轮）得到 95% 置信区间，颜色对应模型主色</p
+          >
+        </div>
+      </header>
+      <div class="diagnostic-chart-grid">
+        <DiagnosticChartCard
+          title="Bootstrap 预测置信区间"
+          subtitle="各模型未来若干期点预测 + 95% 置信带叠加；同色域不同模型用透明度区分"
+          badge="Bootstrap"
+          empty-description="所选模型预测值数据不足（需≥2 期），无法生成 Bootstrap 置信区间"
+          :is-empty="!hasMultiBootstrap"
+        >
+          <div ref="bootstrapChartRef" class="echarts-container"></div>
+        </DiagnosticChartCard>
+        <div class="diagnostic-section__info-card">
+          <div class="info-card">
+            <div class="info-card__icon">i</div>
+            <div class="info-card__body">
+              <strong>Bootstrap 说明</strong>
+              <p
+                >对每个模型的残差做有放回抽样，加到点预测上模拟若干次未来路径，取 2.5% / 97.5% 分位数作为 95% 置信区间。区间越窄代表模型越稳定。</p
+              >
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- 联动下钻提示 -->
     <div v-if="showDrilldownHint" class="diagnostic-drilldown-hint">
       <ElTag size="small" type="info" closable @close="showDrilldownHint = false">
@@ -220,6 +255,7 @@
     phaseSpaceChartRef,
     qqChartRef,
     lagCoefChartRef,
+    bootstrapChartRef,
     hasMultiResiduals,
     hasMultiResidualDates,
     hasMultiResidualAcf,
@@ -228,6 +264,7 @@
     hasMultiPhaseSpace,
     hasMultiQQ,
     hasMultiLagCoefficients,
+    hasMultiBootstrap,
     hasAnyTimeSeriesDiagnostics
   } = useMultiModelChartRenderer(
     _map,
@@ -253,6 +290,8 @@
       hasMultiQQ.value ||
       hasMultiLagCoefficients.value
   )
+  /** §4 预测置信区间：是否显示 */
+  const hasBootstrapSection = computed(() => hasMultiBootstrap.value)
 </script>
 
 <style lang="scss" scoped>

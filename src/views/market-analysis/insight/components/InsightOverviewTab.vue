@@ -77,127 +77,30 @@
       </div>
     </ElCard>
 
-    <!-- 系统推荐模型 -->
-    <ElCard shadow="never" class="art-custom-card briefing-card recommendation-card">
-      <template #header>
-        <div class="panel-header panel-header--stack">
-          <div>
-            <span>系统推荐模型</span>
-            <span class="panel-subtitle"
-              >行情叙事视角 · 结合业务场景输出推荐排序与采用差异提示（纯数理精度排名见
-              Sktime）</span
-            >
-          </div>
-          <span class="panel-badge">Model Rank · Insight</span>
-        </div>
-      </template>
-      <div v-if="rankedModelRecommendations.length" class="recommendation-inner">
-        <!-- hero 与 alert-card 并列显示在一行 -->
-        <div class="recommendation-top-row">
-          <div class="recommendation-hero">
-            <div>
-              <div class="recommendation-hero__label">推荐优先项</div>
-              <div class="recommendation-hero__title">{{ recommendedModelLabel }}</div>
-              <p class="recommendation-hero__desc">{{
-                currentControls?.recommended_model_reason || '等待系统生成推荐依据'
-              }}</p>
-            </div>
-            <div class="recommendation-hero__badge-group">
-              <div
-                class="recommendation-hero__badge"
-                :class="{ 'is-active': store.modelMode === '系统推荐' }"
-              >
-                {{ store.modelMode === '系统推荐' ? '当前按推荐策略运行' : '当前未按推荐策略运行' }}
-              </div>
-            </div>
-          </div>
-          <div v-if="selectedVsRecommendedAlert" class="recommendation-alert-card">
-            <div class="recommendation-alert-card__eyebrow">采用差异提示</div>
-            <div class="recommendation-alert-card__title">{{
-              selectedVsRecommendedAlert.title
-            }}</div>
-            <p class="recommendation-alert-card__desc">{{ selectedVsRecommendedAlert.desc }}</p>
-            <div class="recommendation-alert-card__meta">
-              <span>当前采用：{{ store.summary?.selected_model || '—' }}</span>
-              <span>系统推荐：{{ recommendedModelLabel }}</span>
-            </div>
-          </div>
-        </div>
-        <!-- rank list 用 table 形式展示 -->
-        <table class="recommendation-rank-table">
-          <thead>
-            <tr>
-              <th class="recommendation-rank-table__col-rank">#</th>
-              <th class="recommendation-rank-table__col-model">模型</th>
-              <th class="recommendation-rank-table__col-metric">MAPE</th>
-              <th class="recommendation-rank-table__col-metric">MBE</th>
-              <th class="recommendation-rank-table__col-metric">峰值偏差</th>
-              <th class="recommendation-rank-table__col-metric">RMSE</th>
-              <th class="recommendation-rank-table__col-priority">优先级</th>
-              <th class="recommendation-rank-table__col-reason">推荐理由</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="(item, index) in decoratedRecommendations"
-              :key="item.value"
-              class="recommendation-rank-row"
-              :class="{
-                'is-top': index === 0,
-                'is-selected': currentControls?.recommended_model_mode === item.value
-              }"
-            >
-              <td class="recommendation-rank-table__col-rank">
-                <span class="recommendation-rank-row__order">{{ index + 1 }}</span>
-              </td>
-              <td class="recommendation-rank-table__col-model">
-                <strong>{{ item.label }}</strong>
-              </td>
-              <td class="recommendation-rank-table__col-metric">
-                <template v-if="hasRecommendationMetrics(item)">
-                  {{ formatMetricNumber(item.mape, '%', 2) }}
-                </template>
-                <span v-else class="recommendation-metric__placeholder">—</span>
-              </td>
-              <td class="recommendation-rank-table__col-metric" :class="mbeTone(item.mbe)">
-                <template v-if="hasRecommendationMetrics(item)">
-                  {{ formatMetricNumber(item.mbe, '', 2) }}
-                </template>
-                <span v-else class="recommendation-metric__placeholder">—</span>
-              </td>
-              <td class="recommendation-rank-table__col-metric">
-                <template v-if="hasRecommendationMetrics(item)">
-                  {{ formatMetricNumber(item.peak_deviation, '', 2) }}
-                </template>
-                <span v-else class="recommendation-metric__placeholder">—</span>
-              </td>
-              <td class="recommendation-rank-table__col-metric">
-                <template v-if="hasRecommendationMetrics(item)">
-                  {{ formatMetricNumber(item.rmse, '', 2) }}
-                </template>
-                <span v-else class="recommendation-metric__placeholder">—</span>
-              </td>
-              <td class="recommendation-rank-table__col-priority">{{ item.priority }}</td>
-              <td class="recommendation-rank-table__col-reason">{{ item.reason }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <ElEmpty
-        v-else
-        description="模型推荐数据暂未生成，请检查数据源配置后重新加载"
-        :image-size="60"
-      />
-    </ElCard>
+    <!-- 多模型诊断概览（替换原"系统推荐模型 card"，含全部 15 个模型） -->
+    <MultiModelDiagnosticsSummary
+      v-if="hasDiagnosticsMap"
+      :diagnostics-map="store.modelDiagnosticsMap"
+      :label-of="labelOf"
+      :color-of="colorOf"
+      :visible-model-keys="visibleModelKeys"
+      :is-all-visible="isAllVisible"
+      :metrics-lookup="metricsLookup"
+      @toggle-model="onToggleModel"
+      @toggle-all="onToggleAll"
+    />
   </template>
 </template>
 
 <script setup lang="ts">
+  import { computed } from 'vue'
   import { useMarketInsightStore } from '@/store/modules/market-insight'
   import { COUNTRY_KEYS } from '../composables/useInsightState'
   import { useInsightFormatters } from '../composables/useInsightFormatters'
   import { useInsightComputed } from '../composables/useInsightComputed'
+  import { useMultiModelVisibility } from '../composables/useMultiModelVisibility'
   import ChartErrorBoundary from './ChartErrorBoundary.vue'
+  import MultiModelDiagnosticsSummary from './MultiModelDiagnosticsSummary.vue'
   import type { useInsightCharts } from '../composables/useInsightCharts'
 
   const props = defineProps<{
@@ -221,81 +124,59 @@
   })
 
   const {
-    recommendedModelLabel,
-    currentControls,
-    selectedVsRecommendedAlert,
-    rankedModelRecommendations,
     topCountryShareSummary,
     emptyStateMessage,
-    parameterSourceShortLabel,
     hasCountrySeriesData
   } = computedResults
 
   const { combinedChartRef, countryShareChartRef } = props.chartsModule
 
-  // ── 推荐卡指标渲染辅助 ─────────────────────────────────────────
-  // modelResults 是后端训练结果（key = model_name），含 mape/mae/rmse/mbe/peak_deviation。
-  // 用 model_name 索引，方便推荐项直接拉到 RMSE。
-  const modelRowMap = computed(() => {
-    const map = new Map<string, Record<string, unknown>>()
-    const results = (store.modelResults as unknown as Record<string, Record<string, unknown>>) || {}
-    for (const [key, row] of Object.entries(results || {})) {
-      if (!row) continue
-      const modelName = String((row as { model_name?: string }).model_name || key)
-      map.set(modelName, row as Record<string, unknown>)
-    }
-    return map
-  })
-
-  const decoratedRecommendations = computed(() =>
-    rankedModelRecommendations.value.map((item) => {
-      // 优先按 label 取（modelName），其次按 value（key）
-      const row = modelRowMap.value.get(item.label) || modelRowMap.value.get(item.value)
-      return {
-        ...item,
-        // 给 RMSE 兜底（已存在的指标优先用 item 自带）
-        rmse:
-          (item as Record<string, unknown>).rmse ??
-          (row?.backtest_rmse as number | null | undefined) ??
-          null
-      }
-    })
+  // ── 多模型诊断概览：直接来自 store.modelDiagnosticsMap，候选包含全部 15 个训练模型 ──
+  // 不再使用 useInsightComputed 派生的 rankedModelRecommendations（已删除系统推荐 card）。
+  const hasDiagnosticsMap = computed(
+    () => Object.keys(store.modelDiagnosticsMap ?? {}).length > 0
   )
 
-  /** 任意一项指标有效（mape/mbe/peak_deviation/rmse）就显示指标行 */
-  const hasRecommendationMetrics = (item: Record<string, unknown>) => {
-    return ['mape', 'mbe', 'peak_deviation', 'rmse'].some((k) => {
-      const v = item?.[k]
-      return v !== undefined && v !== null && !Number.isNaN(v)
-    })
-  }
-
-  /**
-   * 数字格式化：null / NaN 显示 —，否则按「值域」自适应精度并附加单位。
-   * ARIMA/SARIMA 族 MAPE 普遍在 0.0001~0.001 量级，硬编码 2 位会显示成 "0.00%"，
-   * 视觉上等同于"没结果"；按量级自动切位能保证不论大数小数都看得见。
-   */
-  const formatMetricNumber = (value: unknown, suffix = '', digits = 2): string => {
-    if (value === null || value === undefined) return '—'
-    const num = Number(value)
-    if (Number.isNaN(num)) return '—'
-    const abs = Math.abs(num)
-    let effectiveDigits = digits
-    if (abs !== 0) {
-      if (abs < 0.01) effectiveDigits = 4
-      else if (abs < 1) effectiveDigits = 3
-      else if (abs < 100) effectiveDigits = 2
-      else effectiveDigits = 0
+  // 共享同一份 visibility 实例，确保总览表格的 chip 与诊断 tab 的 chip 状态同步
+  const visibility = useMultiModelVisibility(
+    computed(() => store.modelDiagnosticsMap ?? {}),
+    {
+      labelResolver: (key) => store.modelDetailMap?.[key]?.model_name ?? key
     }
-    return num.toFixed(effectiveDigits) + suffix
-  }
+  )
+  const { visibleModelKeys, isAllVisible, toggleModel, setAllVisible } = visibility
+  const colorOf = visibility.colorOf
+  const labelOf = visibility.labelOf
+  const onToggleModel = (key: string) => toggleModel(key)
+  const onToggleAll = (visible: boolean) => setAllVisible(visible)
 
-  /** MBE 方向：正（低估）显示暖色，负（高估）显示冷色 */
-  const mbeTone = (value: unknown): string => {
-    const num = Number(value)
-    if (!Number.isFinite(num)) return ''
-    if (num > 0) return 'recommendation-metric__value--warm'
-    if (num < 0) return 'recommendation-metric__value--cool'
-    return ''
-  }
+  /** 指标对照表（用于表格的 MAPE / RMSE / MBE / 峰值偏差 列） */
+  // modelResults 来自后端 router：key = model_name（中文/英文名，如 "ARIMA"）
+  // modelDetailMap 的 key 是 model_key（英文，如 "arima"）
+  // 这里把 modelResults 重新按 model_key 索引，方便与 modelDiagnosticsMap 合并使用
+  const metricsLookup = computed<
+    Record<string, { mape?: number | null; rmse?: number | null; mbe?: number | null; peak_deviation?: number | null }>
+  >(() => {
+    const out: Record<
+      string,
+      { mape?: number | null; rmse?: number | null; mbe?: number | null; peak_deviation?: number | null }
+    > = {}
+    const map = store.modelResults ?? {}
+    const detailMap = store.modelDetailMap ?? {}
+    // 建立 model_name → model_key 反向索引
+    const nameToKey: Record<string, string> = {}
+    for (const [modelKey, detail] of Object.entries(detailMap)) {
+      if (detail?.model_name) nameToKey[detail.model_name] = modelKey
+    }
+    for (const [name, row] of Object.entries(map)) {
+      const modelKey = nameToKey[name] ?? name
+      out[modelKey] = {
+        mape: row.backtest_mape ?? null,
+        rmse: row.backtest_rmse ?? null,
+        mbe: row.backtest_mbe ?? null,
+        peak_deviation: row.backtest_peak_deviation ?? null
+      }
+    }
+    return out
+  })
 </script>

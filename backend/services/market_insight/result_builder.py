@@ -808,19 +808,11 @@ def _build_market_insight_result(
         for _rec in model_recommendations:
             _val = _rec.get("value")
             # 多路查找：优先 value（key）→ 兜底用 label
-            _metrics = (
-                _metric_summary.get(_val)
-                or _metric_summary.get(_rec.get("label"))
-                or {}
-            )
+            _metrics = _metric_summary.get(_val) or _metric_summary.get(_rec.get("label")) or {}
             # 进一步：若 metrics 全是 None，尝试从 candidates_map 直接用 model_name 拿
             if not any(_metrics.get(k) is not None for k in ("mape", "mbe", "peak_deviation")):
                 _fallback_model = next(
-                    (
-                        _cm
-                        for _cm in all_models
-                        if _cm.model_name == _rec.get("label") or _cm.model_name == _val
-                    ),
+                    (_cm for _cm in all_models if _cm.model_name == _rec.get("label") or _cm.model_name == _val),
                     None,
                 )
                 if _fallback_model is not None:
@@ -1462,6 +1454,38 @@ def build_model_diagnostics(
             prediction_dates.append(idx.strftime("%Y-%m") if isinstance(idx, pd.Timestamp) else str(idx))
         prediction_values = [float(v) if not np.isnan(v) else 0.0 for v in predictions.values]
 
+    # ── Bootstrap 预测置信区间（§4 图表数据；全部 15 个模型都算）─────────────
+    # 之前需要前端单独调 /diagnostics-bootstrap；现在在训练阶段直接算出来，
+    # 缓存到 model_diagnostics.bootstrap_*，多模型叠加图同图对比。
+    # n_iterations 降到 100（而非 200），因为 15 模型 × 100 轮 ≈ 1500 轮采样，
+    # 单模型耗时 < 1s；总耗时仍可接受。
+    bootstrap_months: list[str] = []
+    bootstrap_point: list[float] = []
+    bootstrap_lower: list[float] = []
+    bootstrap_upper: list[float] = []
+    bootstrap_confidence: float = 0.95
+    bootstrap_n_iterations: int = 0
+    try:
+        from backend.services.analysis_engine.diagnostics import (
+            bootstrap_residuals as _bootstrap_residuals,
+        )
+
+        if len(residuals) >= 2 and len(predictions) >= 2:
+            _bs = _bootstrap_residuals(
+                residuals=residuals,
+                predictions=predictions,
+                n_iterations=100,
+            )
+            bootstrap_months = [str(v) for v in (_bs.get("months") or [])]
+            bootstrap_point = [float(v) for v in (_bs.get("point_forecast") or [])]
+            bootstrap_lower = [float(v) for v in (_bs.get("lower_band") or [])]
+            bootstrap_upper = [float(v) for v in (_bs.get("upper_band") or [])]
+            bootstrap_confidence = float(_bs.get("confidence_level") or 0.95)
+            bootstrap_n_iterations = int(_bs.get("n_iterations") or 100)
+    except Exception:
+        # Bootstrap 失败不阻塞整体诊断；返回空数组，图表层 isEmpty 检测后显示占位
+        logger.exception("build_model_diagnostics: bootstrap 失败 model=%s", total_model.model_name)
+
     result: dict[str, Any] = {
         "model_family": model_family,
         "is_time_series": is_time_series,
@@ -1490,6 +1514,13 @@ def build_model_diagnostics(
         # 供 /diagnostics-bootstrap 端点消费
         "prediction_dates": prediction_dates,
         "prediction_values": prediction_values,
+        # §4 Bootstrap 预测置信区间（多模型叠加图）
+        "bootstrap_months": bootstrap_months,
+        "bootstrap_point_forecast": bootstrap_point,
+        "bootstrap_lower_band": bootstrap_lower,
+        "bootstrap_upper_band": bootstrap_upper,
+        "bootstrap_confidence_level": bootstrap_confidence,
+        "bootstrap_n_iterations": bootstrap_n_iterations,
     }
 
     return _json_safe(result)

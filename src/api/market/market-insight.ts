@@ -561,6 +561,14 @@ export interface ModelDiagnosticsData {
 
   // P2-2: 滞后项系数
   lag_coefficients: LagCoefficient[]
+
+  // §4 Bootstrap 预测置信区间（训练阶段已算好，无需单独端点）
+  bootstrap_months: string[]
+  bootstrap_point_forecast: number[]
+  bootstrap_lower_band: number[]
+  bootstrap_upper_band: number[]
+  bootstrap_confidence_level: number
+  bootstrap_n_iterations: number
 }
 
 export interface MarketInsightReport {

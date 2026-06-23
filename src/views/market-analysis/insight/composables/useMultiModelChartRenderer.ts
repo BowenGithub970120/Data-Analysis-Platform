@@ -15,7 +15,8 @@ import {
   buildMultiACFPACFOption,
   buildMultiPhaseSpaceOption,
   buildMultiQQOption,
-  buildMultiLagCoefOption
+  buildMultiLagCoefOption,
+  buildMultiBootstrapBandOption
 } from './useDiagnosticCharts'
 import { useDiagnosticChartInstances } from './useDiagnosticChartInstances'
 
@@ -88,6 +89,14 @@ export function useMultiModelChartRenderer(
     if (!m) return false
     return Object.entries(m).some(
       ([k, d]) => visibility.visibleModelKeys.value.has(k) && (d?.lag_coefficients?.length ?? 0) > 0
+    )
+  })
+  const hasMultiBootstrap = computed(() => {
+    const m = diagnosticsMap.value
+    if (!m) return false
+    return Object.entries(m).some(
+      ([k, d]) =>
+        visibility.visibleModelKeys.value.has(k) && (d?.bootstrap_point_forecast?.length ?? 0) >= 1
     )
   })
 
@@ -173,6 +182,13 @@ export function useMultiModelChartRenderer(
         instances.lagCoefChartRef.value,
         instances.initLagCoefChart,
         buildMultiLagCoefOption(map, visible, visibility.colorOf, visibility.labelOf)
+      )
+    }
+    if (hasMultiBootstrap.value) {
+      safeRender(
+        instances.bootstrapChartRef.value,
+        instances.initBootstrapChart,
+        buildMultiBootstrapBandOption(map, visible, visibility.colorOf, visibility.labelOf)
       )
     }
   }
@@ -273,6 +289,7 @@ export function useMultiModelChartRenderer(
     hasMultiPhaseSpace,
     hasMultiQQ,
     hasMultiLagCoefficients,
+    hasMultiBootstrap,
     hasAnyTimeSeriesDiagnostics,
     renderAllCharts
   }
