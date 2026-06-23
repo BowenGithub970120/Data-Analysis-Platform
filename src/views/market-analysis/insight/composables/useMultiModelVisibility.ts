@@ -74,24 +74,28 @@ export function useMultiModelVisibility(
   // ── 候选列表变化时自动同步 ──────────────────────────────
   //   规则：候选新增 → 自动勾选；候选消失 → 自动从 _internal 移除
   //   这样新训练的模型无需用户操作即可看到；下线的模型不会留下脏数据
-  watch(candidateModelKeys, (newKeys, oldKeys) => {
-    const oldSet = new Set(oldKeys ?? [])
-    const newSet = new Set(newKeys)
-    // 移除已消失的
-    const filtered = _internal.value.filter((k) => newSet.has(k))
-    let changed = filtered.length !== _internal.value.length
-    // 新增的默认勾选
-    for (const k of newKeys) {
-      if (!oldSet.has(k) && !filtered.includes(k)) {
-        filtered.push(k)
-        changed = true
+  watch(
+    candidateModelKeys,
+    (newKeys, oldKeys) => {
+      const oldSet = new Set(oldKeys ?? [])
+      const newSet = new Set(newKeys)
+      // 移除已消失的
+      const filtered = _internal.value.filter((k) => newSet.has(k))
+      let changed = filtered.length !== _internal.value.length
+      // 新增的默认勾选
+      for (const k of newKeys) {
+        if (!oldSet.has(k) && !filtered.includes(k)) {
+          filtered.push(k)
+          changed = true
+        }
       }
-    }
-    if (changed) {
-      _internal.value = filtered
-      persistVisibleToStorage(filtered)
-    }
-  })
+      if (changed) {
+        _internal.value = filtered
+        persistVisibleToStorage(filtered)
+      }
+    },
+    { immediate: true }
+  )
 
   /** 切换单个 model 的可见性 */
   function toggleModel(modelKey: string): void {

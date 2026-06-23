@@ -17,7 +17,7 @@ import type {
 const SHARED_GRID = {
   left: 48,
   right: 16,
-  top: 24,
+  top: 36,
   bottom: 32,
   containLabel: false
 } as const

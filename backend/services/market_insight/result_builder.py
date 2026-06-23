@@ -1120,7 +1120,18 @@ def _build_market_insight_result(
         try:
             _m_diagnostics = build_model_diagnostics(_model, actual_series, nlags=20)
         except Exception:
-            _m_diagnostics = {}
+            logger.exception("calculate_market_insight: build_model_diagnostics 失败 model=%s key=%s",
+                             _model.model_name, _en_key)
+            # 即使诊断构建失败，也要为已知的时间序列族模型保留 is_time_series=True
+            # 否则前端 hasAnyTimeSeriesDiagnostics（useMultiModelChartRenderer.ts:151）
+            # 会因缺少该字段而隐藏整个多模型诊断区域
+            _model_family = str(
+                _registry.get_meta_map().get(_model.model_name, {}).get("family", "unknown")
+            )
+            _m_diagnostics = {
+                "is_time_series": _model_family in _TIME_SERIES_FAMILIES,
+                "model_family": _model_family,
+            }
         # 序列化安全（pd.Timestamp / numpy 等转 python 原生）
         model_detail_map[_en_key]["forecast_timeline_rows"] = _json_safe(_m_timeline_rows)
         model_detail_map[_en_key]["total_line_rows"] = _json_safe(_m_total_line_rows)

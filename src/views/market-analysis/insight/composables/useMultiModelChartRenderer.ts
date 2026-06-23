@@ -157,13 +157,33 @@ export function useMultiModelChartRenderer(
   function safeRender(
     refEl: HTMLElement | undefined,
     initFn: (option: EChartsCoreOption) => void,
+    updateFn: (option: EChartsCoreOption) => void,
+    isInitialized: () => boolean,
     option: EChartsCoreOption
   ) {
     if (!refEl) return
     try {
-      initFn(option)
+      if (isInitialized()) {
+        updateFn(option)
+      } else {
+        initFn(option)
+      }
     } catch (err) {
-      console.warn('[MultiModelCharts] 图表初始化失败:', err)
+      console.warn('[MultiModelCharts] 图表初始化/更新失败:', err)
+    }
+  }
+
+  /** 安全清除已初始化但无数据的图表（避免旧数据残留） */
+  function safeClear(
+    refEl: HTMLElement | undefined,
+    updateFn: (option: EChartsCoreOption) => void,
+    isInitialized: () => boolean
+  ) {
+    if (!refEl || !isInitialized()) return
+    try {
+      updateFn({ series: [] } as EChartsCoreOption)
+    } catch (err) {
+      console.warn('[MultiModelCharts] 图表清空失败:', err)
     }
   }
 
@@ -177,63 +197,135 @@ export function useMultiModelChartRenderer(
       safeRender(
         instances.histogramChartRef.value,
         instances.initHistogramChart,
+        instances.updateHistogramChart,
+        instances.isHistogramChartInitialized,
         buildMultiResidualHistogramOption(map, visible, visibility.colorOf, visibility.labelOf)
+      )
+    } else {
+      safeClear(
+        instances.histogramChartRef.value,
+        instances.updateHistogramChart,
+        instances.isHistogramChartInitialized
       )
     }
     if (hasMultiResidualDates.value) {
       safeRender(
         instances.residualTimelineChartRef.value,
         instances.initResidualTimelineChart,
+        instances.updateResidualTimelineChart,
+        instances.isResidualTimelineChartInitialized,
         buildMultiResidualTimelineOption(map, visible, visibility.colorOf, visibility.labelOf)
+      )
+    } else {
+      safeClear(
+        instances.residualTimelineChartRef.value,
+        instances.updateResidualTimelineChart,
+        instances.isResidualTimelineChartInitialized
       )
     }
     if (hasMultiResidualAcf.value) {
       safeRender(
         instances.residualAcfChartRef.value,
         instances.initResidualAcfChart,
+        instances.updateResidualAcfChart,
+        instances.isResidualAcfChartInitialized,
         buildMultiACFOption(map, visible, visibility.colorOf, visibility.labelOf)
+      )
+    } else {
+      safeClear(
+        instances.residualAcfChartRef.value,
+        instances.updateResidualAcfChart,
+        instances.isResidualAcfChartInitialized
       )
     }
     if (hasMultiRollingAe.value) {
       safeRender(
         instances.rollingAeChartRef.value,
         instances.initRollingAeChart,
+        instances.updateRollingAeChart,
+        instances.isRollingAeChartInitialized,
         buildMultiRollingAEOption(map, visible, visibility.colorOf, visibility.labelOf)
+      )
+    } else {
+      safeClear(
+        instances.rollingAeChartRef.value,
+        instances.updateRollingAeChart,
+        instances.isRollingAeChartInitialized
       )
     }
     if (hasMultiSeriesAcf.value) {
       safeRender(
         instances.acfpacfChartRef.value,
         instances.initAcfpacfChart,
+        instances.updateAcfpacfChart,
+        instances.isAcfpacfChartInitialized,
         buildMultiACFPACFOption(map, visible, visibility.colorOf, visibility.labelOf)
+      )
+    } else {
+      safeClear(
+        instances.acfpacfChartRef.value,
+        instances.updateAcfpacfChart,
+        instances.isAcfpacfChartInitialized
       )
     }
     if (hasMultiPhaseSpace.value) {
       safeRender(
         instances.phaseSpaceChartRef.value,
         instances.initPhaseSpaceChart,
+        instances.updatePhaseSpaceChart,
+        instances.isPhaseSpaceChartInitialized,
         buildMultiPhaseSpaceOption(map, visible, visibility.colorOf, visibility.labelOf)
+      )
+    } else {
+      safeClear(
+        instances.phaseSpaceChartRef.value,
+        instances.updatePhaseSpaceChart,
+        instances.isPhaseSpaceChartInitialized
       )
     }
     if (hasMultiQQ.value) {
       safeRender(
         instances.qqChartRef.value,
         instances.initQQChart,
+        instances.updateQQChart,
+        instances.isQQChartInitialized,
         buildMultiQQOption(map, visible, visibility.colorOf, visibility.labelOf)
+      )
+    } else {
+      safeClear(
+        instances.qqChartRef.value,
+        instances.updateQQChart,
+        instances.isQQChartInitialized
       )
     }
     if (hasMultiLagCoefficients.value) {
       safeRender(
         instances.lagCoefChartRef.value,
         instances.initLagCoefChart,
+        instances.updateLagCoefChart,
+        instances.isLagCoefChartInitialized,
         buildMultiLagCoefOption(map, visible, visibility.colorOf, visibility.labelOf)
+      )
+    } else {
+      safeClear(
+        instances.lagCoefChartRef.value,
+        instances.updateLagCoefChart,
+        instances.isLagCoefChartInitialized
       )
     }
     if (hasMultiBootstrap.value) {
       safeRender(
         instances.bootstrapChartRef.value,
         instances.initBootstrapChart,
+        instances.updateBootstrapChart,
+        instances.isBootstrapChartInitialized,
         buildMultiBootstrapBandOption(map, visible, visibility.colorOf, visibility.labelOf)
+      )
+    } else {
+      safeClear(
+        instances.bootstrapChartRef.value,
+        instances.updateBootstrapChart,
+        instances.isBootstrapChartInitialized
       )
     }
   }

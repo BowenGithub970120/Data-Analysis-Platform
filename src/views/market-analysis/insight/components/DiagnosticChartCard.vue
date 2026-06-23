@@ -13,7 +13,9 @@
         <span class="card-badge">{{ badge }}</span>
       </div>
     </template>
-    <slot />
+    <div v-show="!isEmpty" class="echarts-wrapper">
+      <slot />
+    </div>
     <div v-if="isEmpty" class="empty-placeholder">
       <ElEmpty :description="emptyDescription" :image-size="60" />
     </div>
