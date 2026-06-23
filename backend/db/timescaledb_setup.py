@@ -125,7 +125,7 @@ def init_timescaledb(pg_url: str, dry_run: bool = False) -> dict:
         else:
             try:
                 cur.execute(sql)
-                logger.info("✅ TimescaleDB 扩展已启用")
+                logger.info("[OK] TimescaleDB 扩展已启用")
             except Exception as e:
                 if "not found" in str(e).lower() or "could not open" in str(e).lower():
                     results["errors"].append(
@@ -175,10 +175,10 @@ def init_timescaledb(pg_url: str, dry_run: bool = False) -> dict:
                 """
                 try:
                     cur.execute(hypertable_sql)
-                    logger.info("✅ Hypertable %s 已创建", table_name)
+                    logger.info("[OK] Hypertable %s 已创建", table_name)
                 except Exception as e:
                     if "already a hypertable" in str(e).lower():
-                        logger.info("⏭️ %s 已经是 hypertable", table_name)
+                        logger.info("[SKIP] %s 已经是 hypertable", table_name)
                     else:
                         raise
 
@@ -323,19 +323,19 @@ def main():
     pg_url = args.pg_url or os.environ.get("PG_DATABASE_URL")
 
     if not pg_url:
-        print("❌ 请设置 PG_DATABASE_URL 环境变量或使用 --pg-url 参数")
+        print("[FAIL] 请设置 PG_DATABASE_URL 环境变量或使用 --pg-url 参数")
         sys.exit(1)
 
     if args.init:
         results = init_timescaledb(pg_url, dry_run=args.dry_run)
         if results["hypertables"]:
-            print("\n✅ TimescaleDB 初始化完成：")
+            print("\n[OK] TimescaleDB 初始化完成：")
             for ht in results["hypertables"]:
                 print(
                     f"  - {ht['name']}: chunk={ht['chunk_interval']}, compress={ht['compression_after']}, retain={ht['retention_days']}d"
                 )
         for e in results["errors"]:
-            print(f"❌ {e}")
+            print(f"[FAIL] {e}")
 
     elif args.status:
         results = get_status(pg_url)
@@ -344,9 +344,9 @@ def main():
             for ht in results["hypertables"]:
                 print(f"  - {ht['name']}: chunks={ht['num_chunks']}, compressed={ht['compression_enabled']}")
         elif not results["errors"]:
-            print("⚠️  未发现 hypertable")
+            print("[WARN]  未发现 hypertable")
         for e in results["errors"]:
-            print(f"❌ {e}")
+            print(f"[FAIL] {e}")
 
     else:
         parser.print_help()

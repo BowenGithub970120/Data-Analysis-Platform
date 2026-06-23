@@ -24,7 +24,7 @@ async def get_paper_trading_status():
     """
     获取模拟交易状态（兼容接口）
 
-    ⚠️ 此接口为 EasyXT 兼容层，功能有限。
+    [WARN] 此接口为 EasyXT 兼容层，功能有限。
     推荐使用 /api/paper/* 系列接口，支持 SQLite 持久化、多账户等完整功能。
     """
     try:
@@ -42,7 +42,7 @@ async def place_paper_order(request: PaperOrderRequest):
     """
     模拟下单（兼容接口）
 
-    ⚠️ 此接口为 EasyXT 兼容层，功能有限。
+    [WARN] 此接口为 EasyXT 兼容层，功能有限。
     推荐使用 /api/paper/* 系列接口，支持 SQLite 持久化、多账户等完整功能。
     """
     try:
@@ -61,7 +61,7 @@ async def start_paper_trading():
     """
     启动模拟交易（兼容接口）
 
-    ⚠️ 此接口为 EasyXT 兼容层。
+    [WARN] 此接口为 EasyXT 兼容层。
     推荐使用 /api/paper/* 系列接口，支持 SQLite 持久化、多账户等完整功能。
     """
     try:
@@ -80,7 +80,7 @@ async def stop_paper_trading():
     """
     停止模拟交易（兼容接口）
 
-    ⚠️ 此接口为 EasyXT 兼容层。
+    [WARN] 此接口为 EasyXT 兼容层。
     推荐使用 /api/paper/* 系列接口，支持 SQLite 持久化、多账户等完整功能。
     """
     try:
@@ -99,7 +99,7 @@ async def reset_paper_trading():
     """
     重置模拟账户（兼容接口）
 
-    ⚠️ 此接口为 EasyXT 兼容层。
+    [WARN] 此接口为 EasyXT 兼容层。
     推荐使用 /api/paper/* 系列接口，支持 SQLite 持久化、多账户等完整功能。
     """
     try:

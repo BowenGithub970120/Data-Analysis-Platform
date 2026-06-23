@@ -3,7 +3,7 @@
 提供基础的数据库连接和通用工具函数
 各业务模块：article_db, wechat_db, monitor_db, system_db
 
-⚠️ ADR-001: get_conn() 已标记为 deprecated，新代码使用 beef_crawler.session.get_session()
+[WARN] ADR-001: get_conn() 已标记为 deprecated，新代码使用 beef_crawler.session.get_session()
 """
 
 import hashlib
@@ -125,7 +125,7 @@ def get_url_hash(url: str) -> str:
 @contextmanager
 def get_conn(max_retries: int = 5, base_delay: float = 0.5):
     """
-    数据库连接上下文管理器 ⚠️ ADR-001: 底层已迁移到 SQLAlchemy Session
+    数据库连接上下文管理器 [WARN] ADR-001: 底层已迁移到 SQLAlchemy Session
 
     返回 ConnCompat 对象，提供 sqlite3.Connection 兼容接口。
     所有现有 db_modules 代码无需修改即可运行。

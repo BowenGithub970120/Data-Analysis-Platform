@@ -1295,7 +1295,7 @@ def parse_dongshifu_text(text, source_name, article_title, pub_date):
       价格（纯数字）
       库存地点
       备注
-    中间穿插分类头：🐑 羊肉系列、🍖 羊排/羊腿、产品名称、价格(元/kg) 等
+    中间穿插分类头：[SHEEP] 羊肉系列、[MEAT] 羊排/羊腿、产品名称、价格(元/kg) 等
     """
     results = []
     lines = [l.strip() for l in text.split("\n") if l.strip()]
@@ -1339,7 +1339,7 @@ def parse_dongshifu_text(text, source_name, article_title, pub_date):
     for line in lines:
         if any(kw in line for kw in skip_keywords):
             continue
-        if re.match(r"^[🐑🐂🦴🥩🍖🥓🐏🦐⭐💥📞]+", line) and len(line) < 12:
+        if re.match(r"^[[SHEEP][COW]🦴[MEAT][MEAT]🥓🐏🦐⭐💥📞]+", line) and len(line) < 12:
             continue
         if re.match(r"^\d{4}\s*年", line):
             continue
@@ -1400,7 +1400,7 @@ def parse_dongshifu_text(text, source_name, article_title, pub_date):
         if len(l0) < 3:
             i += 1
             continue
-        if re.match(r"^[🐑🐂🦴🥩🍖🥓🐏🦐⭐💥📞]", l0):
+        if re.match(r"^[[SHEEP][COW]🦴[MEAT][MEAT]🥓🐏🦐⭐💥📞]", l0):
             i += 1
             continue
 
@@ -1735,7 +1735,7 @@ def parse_generic_text(text, source_name, article_title, pub_date):
             if factory:
                 remaining = remaining.replace(factory, "")
             # 清理分隔符
-            remaining = re.sub(r"[【】《》\[\]\(\)\s·•●○\-_=—｜|🔥🥩🍖🐑🐂✅💰]", "", remaining)
+            remaining = re.sub(r"[【】《》\[\]\(\)\s·•●○\-_=—｜|[CRITICAL][MEAT][MEAT][SHEEP][COW][OK][MONEY]]", "", remaining)
             remaining = remaining.strip()
             if remaining and len(remaining) >= 2:
                 cut_name = remaining

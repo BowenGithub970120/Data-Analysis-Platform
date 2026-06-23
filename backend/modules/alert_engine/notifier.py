@@ -69,7 +69,7 @@ class Notifier:
         <html><body>
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             <div style="background: #1a1a2e; color: #e0e0e0; padding: 20px; border-radius: 8px;">
-                <h2 style="color: #64b4ff; margin-top: 0;">⚠️ 量化告警通知</h2>
+                <h2 style="color: #64b4ff; margin-top: 0;">[WARN] 量化告警通知</h2>
                 <pre style="background: #16213e; padding: 16px; border-radius: 6px; color: #a8d8a8; white-space: pre-wrap;">{body}</pre>
                 <p style="color: #888; font-size: 12px; margin-bottom: 0;">
                     此邮件由量化交易系统自动发送，请勿回复。

@@ -1,7 +1,7 @@
 """
 Supabase Storage 上传工具（使用 service_role key 绕过 RLS）
 
-⚠️ 安全提示：
+[WARN] 安全提示：
   service_role key 绕过 RLS，因此文件归属校验必须在调用方完成。
   调用方应确保：
   1. 上传路径包含用户标识前缀（如 avatars/{user_id}/xxx.jpg）

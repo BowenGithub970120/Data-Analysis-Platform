@@ -248,7 +248,7 @@ for line in reversed(stdout_text.splitlines()):
     if line.startswith("["):
         try:
             results = json.loads(line)
-            print(f"\n✅ 找到结果: {len(results)} 个 spider")
+            print(f"\n[OK] 找到结果: {len(results)} 个 spider")
             for r in results:
                 print(f"  {r.get('spider')}: status={r.get('status')}, items={r.get('items')}")
         except json.JSONDecodeError:

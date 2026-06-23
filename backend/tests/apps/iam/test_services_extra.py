@@ -194,11 +194,11 @@ def _build_script() -> str:
     A("    global passed, failed")
     A("    if cond:")
     A("        passed += 1")
-    A("        print('  ✅  ' + desc)")
+    A("        print('  [OK]  ' + desc)")
     A("    else:")
     A("        failed += 1")
     A("        errors.append(desc)")
-    A("        print('  ❌  ' + desc)")
+    A("        print('  [FAIL]  ' + desc)")
     A("")
 
     # FieldPermDomainService

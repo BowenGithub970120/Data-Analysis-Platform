@@ -45,7 +45,7 @@ if sys.stderr.encoding and sys.stderr.encoding.lower() not in ("utf-8", "utf8"):
 try:
     import yaml
 except ImportError:
-    print("❌  缺少 PyYAML，请执行: pip install pyyaml")
+    print("[FAIL]  缺少 PyYAML，请执行: pip install pyyaml")
     sys.exit(1)
 
 try:

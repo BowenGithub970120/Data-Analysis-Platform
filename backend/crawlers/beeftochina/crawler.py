@@ -313,13 +313,13 @@ class BeefToChinaCrawler:
     def _load_cookies(self, driver) -> bool:
         self._log(f"_load_cookies 开始执行，Cookie文件: {self.cookie_file}")
         if not os.path.exists(self.cookie_file):
-            self._log("❌ Cookie文件不存在")
+            self._log("[FAIL] Cookie文件不存在")
             return False
         try:
             self._log("读取Cookie文件...")
             with open(self.cookie_file, encoding="utf-8") as f:
                 auth_data = json.load(f)
-            self._log(f"✅ Cookie文件读取成功，数据类型: {type(auth_data).__name__}")
+            self._log(f"[OK] Cookie文件读取成功，数据类型: {type(auth_data).__name__}")
 
             # 新格式：支持 cookies + localStorage（update_cookies.py 生成的格式）
             if isinstance(auth_data, dict):
@@ -375,10 +375,10 @@ class BeefToChinaCrawler:
 
                 # 第五步：验证是否成功进入数据页
                 if "login" not in current_url.lower():
-                    self._log(f"✅ 认证有效，当前页: {current_url}")
+                    self._log(f"[OK] 认证有效，当前页: {current_url}")
                     return True
                 else:
-                    self._log(f"❌ 认证无效，被重定向至登录页: {current_url}")
+                    self._log(f"[FAIL] 认证无效，被重定向至登录页: {current_url}")
                     return False
             else:
                 # 旧格式：直接是 Cookie 数组
@@ -407,7 +407,7 @@ class BeefToChinaCrawler:
             # 检查URL是否包含登录页关键字
             current_url = driver.current_url.lower()
             if "login" in current_url:
-                self._log("⚠️ 检测到登录页，当前未登录")
+                self._log("[WARN] 检测到登录页，当前未登录")
                 return False
 
             # 检查页面是否有登录表单元素
@@ -416,7 +416,7 @@ class BeefToChinaCrawler:
                     By.CSS_SELECTOR, 'input[placeholder*="用户名"], input[placeholder*="密码"]'
                 )
                 if login_inputs and len(login_inputs) > 0:
-                    self._log("⚠️ 检测到登录表单，当前未登录")
+                    self._log("[WARN] 检测到登录表单，当前未登录")
                     return False
             except Exception as _exc:
                 logger.exception("Suppressed error in crawler")
@@ -426,7 +426,7 @@ class BeefToChinaCrawler:
             try:
                 token = driver.execute_script("return localStorage.getItem('btcfrontendlocaltoken');")
                 if not token:
-                    self._log("⚠️ localStorage中无token，可能已退出登录")
+                    self._log("[WARN] localStorage中无token，可能已退出登录")
                     return False
             except Exception as _exc:
                 logger.exception("Suppressed error in crawler")
@@ -450,15 +450,15 @@ class BeefToChinaCrawler:
             u = self._wait(driver, 15).until(
                 EC.presence_of_element_located((By.CSS_SELECTOR, 'input[placeholder="输入您的用户名"]'))
             )
-            self._log("✅ 找到用户名输入框")
+            self._log("[OK] 找到用户名输入框")
 
             p = self._wait(driver, 10).until(
                 EC.presence_of_element_located((By.CSS_SELECTOR, 'input[placeholder="输入您的密码"]'))
             )
-            self._log("✅ 找到密码输入框")
+            self._log("[OK] 找到密码输入框")
 
             btn = self._wait(driver, 10).until(EC.element_to_be_clickable((By.CSS_SELECTOR, "div.login-five div.hand")))
-            self._log("✅ 找到登录按钮")
+            self._log("[OK] 找到登录按钮")
 
             # 输入账号密码
             u.clear()
@@ -475,14 +475,14 @@ class BeefToChinaCrawler:
             time.sleep(5)
 
             if "login" not in driver.current_url.lower():
-                self._log("✅ 登录成功")
+                self._log("[OK] 登录成功")
                 return True
 
-            self._log("❌ 登录失败：页面未跳转")
+            self._log("[FAIL] 登录失败：页面未跳转")
             self._log(f"当前URL: {driver.current_url}")
             return False
         except Exception as e:
-            self._log(f"❌ 登录过程出错: {e}")
+            self._log(f"[FAIL] 登录过程出错: {e}")
             import traceback
 
             self._log(f"异常堆栈: {traceback.format_exc()}")
@@ -624,7 +624,7 @@ class BeefToChinaCrawler:
                 if current_y:
                     self._log(f"[SET-DATE] 日历当前视图: {current_y}-{current_m:02d}, 目标: {target_y}-{target_m:02d}")
                 else:
-                    self._log("[SET-DATE] ⚠️ 无法读取日历当前视图月份，将尝试双向搜索")
+                    self._log("[SET-DATE] [WARN] 无法读取日历当前视图月份，将尝试双向搜索")
 
                 # ── 确定翻页方向 ──
                 go_forward = True
@@ -669,7 +669,7 @@ class BeefToChinaCrawler:
                                 break
 
                     if not clicked:
-                        self._log("[SET-DATE] ⚠️ Phase 1: 找不到年导航按钮")
+                        self._log("[SET-DATE] [WARN] Phase 1: 找不到年导航按钮")
                         break
 
                     time.sleep(0.5)
@@ -722,7 +722,7 @@ class BeefToChinaCrawler:
                                 break
 
                     if not clicked:
-                        self._log("[SET-DATE] ⚠️ Phase 2: 找不到月导航按钮")
+                        self._log("[SET-DATE] [WARN] Phase 2: 找不到月导航按钮")
                         break
 
                     time.sleep(0.5)
@@ -751,7 +751,7 @@ class BeefToChinaCrawler:
                     # 检查是否disabled
                     span = target_cell.find_element(By.TAG_NAME, "span")
                     if "disabled" in (span.get_attribute("class") or "").lower():
-                        self._log("[SET-DATE] ⚠️ 目标日期不可选（disabled），可能是周末或非交易日")
+                        self._log("[SET-DATE] [WARN] 目标日期不可选（disabled），可能是周末或非交易日")
                         driver.execute_script("document.body.click();")
                         return False
                     # 使用JavaScript点击，阻止事件冒泡
@@ -1026,9 +1026,9 @@ class BeefToChinaCrawler:
                             plant_no_container = WebDriverWait(driver, 10).until(
                                 EC.presence_of_element_located((By.CSS_SELECTOR, "div.plant-no"))
                             )
-                            self._log(f"    [DEBUG-LOOP-{idx}] ✅ WebDriverWait: div.plant-no 已出现")
+                            self._log(f"    [DEBUG-LOOP-{idx}] [OK] WebDriverWait: div.plant-no 已出现")
                         except Exception as e:
-                            self._log(f"    [DEBUG-LOOP-{idx}] ⚠️ WebDriverWait超时(10s): div.plant-no 未出现 - {e}")
+                            self._log(f"    [DEBUG-LOOP-{idx}] [WARN] WebDriverWait超时(10s): div.plant-no 未出现 - {e}")
 
                         if not plant_no_container:
                             # 兜底：直接查找所有可见的plant-no
@@ -1044,9 +1044,9 @@ class BeefToChinaCrawler:
                                 self._log(f"    [DEBUG-LOOP-{idx}] 兜底查找也失败: {e2}")
 
                         if plant_no_container:
-                            self._log(f"    [DEBUG-LOOP-{idx}] ✅ 找到plant-no容器")
+                            self._log(f"    [DEBUG-LOOP-{idx}] [OK] 找到plant-no容器")
                         else:
-                            self._log(f"    [DEBUG-LOOP-{idx}] ⚠️ 未找到plant-no容器，将使用直出价格")
+                            self._log(f"    [DEBUG-LOOP-{idx}] [WARN] 未找到plant-no容器，将使用直出价格")
 
                         if plant_no_container:
                             dropdown_records = self._extract_default_detail_records(
@@ -1054,7 +1054,7 @@ class BeefToChinaCrawler:
                             )
                             if dropdown_records:
                                 chosen_records = dropdown_records
-                                self._log(f"    [DEBUG-LOOP-{idx}] ✅ 提取下拉明细: {len(dropdown_records)}条 (有厂号)")
+                                self._log(f"    [DEBUG-LOOP-{idx}] [OK] 提取下拉明细: {len(dropdown_records)}条 (有厂号)")
                                 # 记录厂号列表
                                 plant_nos = [r["厂号"] for r in dropdown_records]
                                 self._log(
@@ -1064,10 +1064,10 @@ class BeefToChinaCrawler:
                                 )
                             else:
                                 chosen_records = direct_records
-                                self._log(f"    [DEBUG-LOOP-{idx}] ⚠️ 下拉明细为空，使用直出价格")
+                                self._log(f"    [DEBUG-LOOP-{idx}] [WARN] 下拉明细为空，使用直出价格")
                         else:
                             chosen_records = direct_records
-                            self._log(f"    [DEBUG-LOOP-{idx}] ⚠️ 未找到plant-no容器，使用直出价格")
+                            self._log(f"    [DEBUG-LOOP-{idx}] [WARN] 未找到plant-no容器，使用直出价格")
                     except Exception as e:
                         self._log(f"    [DEBUG-LOOP-{idx}] 点击展开失败: {e}，使用直出价格")
                         chosen_records = direct_records
@@ -1200,7 +1200,7 @@ class BeefToChinaCrawler:
         try:
             self._log("正在创建ChromeDriver...")
             driver = self._create_driver()
-            self._log("✅ ChromeDriver创建成功")
+            self._log("[OK] ChromeDriver创建成功")
             self._driver = driver
 
             # 尝试用已保存的认证数据登录（_load_cookies 内部已导航并验证）
@@ -1211,12 +1211,12 @@ class BeefToChinaCrawler:
                 # Cookie 无效，执行完整登录流程
                 self._log("保存的认证数据无效，开始重新登录...")
                 if not self._login(driver):
-                    self._log("❌ 登录失败，终止爬虫")
+                    self._log("[FAIL] 登录失败，终止爬虫")
                     return self.get_stats()
                 # 登录成功后保存认证数据
                 self._log("保存认证数据...")
                 self._save_cookies(driver)
-                self._log("✅ 认证数据已保存")
+                self._log("[OK] 认证数据已保存")
                 # 导航到数据页
                 self._log("导航到数据页...")
                 driver.get(self.DATA_URL)
@@ -1224,7 +1224,7 @@ class BeefToChinaCrawler:
                 time.sleep(3)
             else:
                 # 认证有效，等待页面完全加载
-                self._log("✅ 认证有效，等待数据页加载...")
+                self._log("[OK] 认证有效，等待数据页加载...")
                 time.sleep(2)
 
             all_records: list[dict] = []

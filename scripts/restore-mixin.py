@@ -9,5 +9,5 @@ original = lines[:157]
 with open(FILE, "w", encoding="utf-8") as f:
     f.writelines(original)
 
-print("✅ 已恢复 mixin.scss 到原始状态（删除了 158 行及以后的追加内容）")
+print("[OK] 已恢复 mixin.scss 到原始状态（删除了 158 行及以后的追加内容）")
 print(f"文件现在共 {len(original)} 行")

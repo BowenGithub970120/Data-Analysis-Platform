@@ -48,7 +48,7 @@ class TestCrmServicesExtra:
             f"ns_s=dict(ns_e); ns_s.update({{'__name__':'s','__file__':'s'}}); exec(compile(base64.b64decode({repr(_b64(svc_src))}).decode(),'s','exec'),ns_s,ns_s)"
         )
         A("p=f=0; e=[]")
-        A("def c(d,v): global p,f; (p:=p+1,print('  ✅',d)) if v else (f:=f+1,e.append(d),print('  ❌',d))")
+        A("def c(d,v): global p,f; (p:=p+1,print('  [OK]',d)) if v else (f:=f+1,e.append(d),print('  [FAIL]',d))")
         A("Cust=ns_e['Customer']; Cont=ns_e['Contact']; Cat=ns_e['CustomerCategory']")
         A("CVS=ns_s['CustomerValidationService']; CDS=ns_s['CustomerDomainService']")
         A("")

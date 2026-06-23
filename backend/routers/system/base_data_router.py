@@ -175,7 +175,7 @@ async def get_bank_fee_info_endpoint(bank_name: str):
     try:
         return get_bank_fee_info(bank_name)
     except Exception as e:
-        logger.error(f"❌ 获取银行费率失败: {e}")
+        logger.error(f"[FAIL] 获取银行费率失败: {e}")
         raise HTTPException(status_code=500, detail="获取银行费率失败")  # noqa: B904
 
 
@@ -185,7 +185,7 @@ async def get_customer_penalty_rate_endpoint(customer_name: str):
     try:
         return get_customer_penalty_rate(customer_name)
     except Exception as e:
-        logger.error(f"❌ 获取客户违约费率失败: {e}")
+        logger.error(f"[FAIL] 获取客户违约费率失败: {e}")
         raise HTTPException(status_code=500, detail="获取客户违约费率失败")  # noqa: B904
 
 

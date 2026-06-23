@@ -1763,7 +1763,7 @@ def get_factor_info(factor_name: str) -> dict:
             "趋势类": "📉",
             "均值回归类": "🔄",
             "波动率类": "🌊",
-            "成交量类": "📦",
+            "成交量类": "[PKG]",
             "未分类": "📊",
         }
         info["icon"] = category_icons.get(info.get("category", "未分类"), "📊")

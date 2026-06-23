@@ -198,7 +198,7 @@ SILICONFLOW_API_KEY = _cfg("SILICONFLOW_API_KEY")
 # 加密配置
 # ─────────────────────────────────────────────
 # 加密密钥（用于敏感数据加密存储，如微信 Cookie）
-# ⚠️ 重要：在 .env 文件中配置 ENCRYPTION_KEY（32字符随机字符串）
+# [WARN] 重要：在 .env 文件中配置 ENCRYPTION_KEY（32字符随机字符串）
 # 示例：ENCRYPTION_KEY=your-32-char-encryption-key-here
-# ⚠️ ENCRYPTION_KEY 应在 .env 中配置，此处兼容旧代码
+# [WARN] ENCRYPTION_KEY 应在 .env 中配置，此处兼容旧代码
 ENCRYPTION_KEY = _cfg("ENCRYPTION_KEY")

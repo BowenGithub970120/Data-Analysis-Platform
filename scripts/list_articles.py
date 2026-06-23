@@ -95,7 +95,7 @@ def search_fakeid(gh_id: str, token: str, headers: dict) -> str | None:
         data = resp.json()
         base_resp = data.get("base_resp", {})
         if base_resp.get("ret") != 0:
-            print(f"  ⚠️ searchbiz 失败 ret={base_resp.get('ret')}: {base_resp.get('err_msg', '')}")
+            print(f"  [WARN] searchbiz 失败 ret={base_resp.get('ret')}: {base_resp.get('err_msg', '')}")
             return None
         biz_list = data.get("list", [])
         if not biz_list:
@@ -140,7 +140,7 @@ def fetch_articles(fakeid: str, token: str, headers: dict, max_articles: int = M
 
         base_resp = data.get("base_resp", {})
         if base_resp.get("ret") != 0:
-            print(f"  ⚠️ appmsg 返回 ret={base_resp.get('ret')}: {base_resp.get('err_msg', '')}")
+            print(f"  [WARN] appmsg 返回 ret={base_resp.get('ret')}: {base_resp.get('err_msg', '')}")
             break
 
         app_msg_list = data.get("app_msg_list", [])
@@ -182,7 +182,7 @@ if __name__ == "__main__":
 
     # 1. 获取 Token
     token, headers = get_token_and_headers()
-    print("\n[1/3] Token 加载完成 ✅")
+    print("\n[1/3] Token 加载完成 [OK]")
 
     # 2. 获取所有启用的公众号（排除独立脚本管理的账号）
     accounts = [a for a in get_wechat_accounts() if a["enabled"] and a["gh_id"] not in EXCLUDED_GH_IDS]
@@ -205,7 +205,7 @@ if __name__ == "__main__":
         # a) 搜 fakeid
         fakeid = search_fakeid(gh_id, token, headers)
         if not fakeid:
-            print("  ❌ 未找到 fakeid，跳过")
+            print("  [FAIL] 未找到 fakeid，跳过")
             account_stats.append({"公众号": name, "gh_id": gh_id, "检索文章数": 0, "命中数": 0, "状态": "fakeid未找到"})
             continue
         time.sleep(0.8)
@@ -224,7 +224,7 @@ if __name__ == "__main__":
 
         # c) 关键词筛选
         matched = [a for a in articles if keywords_match(a["title"], a["digest"])]
-        print(f"  ✅ 关键词命中: {len(matched)} 篇")
+        print(f"  [OK] 关键词命中: {len(matched)} 篇")
 
         for art in matched:
             all_matched.append(
@@ -290,7 +290,7 @@ if __name__ == "__main__":
         pass
 
     print("\n" + "=" * 70)
-    print(f"✅ 完成！共检索 {len(accounts)} 个公众号，命中 {len(all_matched)} 篇文章")
+    print(f"[OK] 完成！共检索 {len(accounts)} 个公众号，命中 {len(all_matched)} 篇文章")
     print(f"📄 已保存至: {output_path}")
 
     # 终端显示命中文章速览

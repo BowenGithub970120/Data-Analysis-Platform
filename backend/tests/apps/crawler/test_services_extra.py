@@ -58,7 +58,7 @@ class TestCrawlerServicesExtra:
             f"ns_s=dict(ns_vo); ns_s.update({{'__name__':'s','__file__':'s'}}); exec(compile(base64.b64decode({repr(_b64(svc_src))}).decode(),'s','exec'),ns_s,ns_s)"
         )
         A("p=f=0; e=[]")
-        A("def c(d,v): global p,f; (p:=p+1,print('  ✅',d)) if v else (f:=f+1,e.append(d),print('  ❌',d))")
+        A("def c(d,v): global p,f; (p:=p+1,print('  [OK]',d)) if v else (f:=f+1,e.append(d),print('  [FAIL]',d))")
         A("Art=ns_e['Article']; Task=ns_e['CrawlTask']; DS=ns_e['DataSource']; FC=ns_vo['FilterCriteria']")
         A("AFS=ns_s['ArticleFilterService']; CTS=ns_s['CrawlTaskService']; DSS=ns_s['DataSourceService']")
         A("")

@@ -394,4 +394,4 @@ if __name__ == "__main__":
     print(f"中性化后均值: {neutralized.mean():.6f}")
     print(f"中性化后标准差: {neutralized.std():.6f}")
     print(f"中性化后 min: {neutralized.min():.4f}, max: {neutralized.max():.4f}")
-    print("✅ 中性化演示完成")
+    print("[OK] 中性化演示完成")

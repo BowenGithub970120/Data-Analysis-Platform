@@ -20,7 +20,7 @@ class AbaguiCrawler(BaseMiniProgramCrawler):
 
     miniapp_id = "abagui"
     miniapp_name = "阿巴圭"
-    miniapp_emoji = "📦"
+    miniapp_emoji = "[PKG]"
 
     default_headers: dict[str, str] = {
         "host": "api.abagui.com",

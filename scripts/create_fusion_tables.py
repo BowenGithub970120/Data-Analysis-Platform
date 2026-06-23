@@ -45,5 +45,5 @@ need = [
 ]
 existing = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()]
 for t in need:
-    print(f"{'✅' if t in existing else '🔴'} {t}")
+    print(f"{'[OK]' if t in existing else '[BLOCKER]'} {t}")
 db.close()

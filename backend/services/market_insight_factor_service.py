@@ -173,7 +173,7 @@ def run_pca_analysis(
     )
     pca = pca.fit(X)
 
-    # ✅ 使用实际存在的 API（已验证）
+    # [OK] 使用实际存在的 API（已验证）
     eigenvalues = pca.eigenvalues_
     variance_pct = pca.percentage_of_variance_
     cumulative_pct = pca.cumulative_percentage_of_variance_
@@ -311,7 +311,7 @@ def run_famd_analysis(
     famd = prince.FAMD(n_components=n_components)
     famd = famd.fit(X)
 
-    # ✅ 使用实际存在的 API
+    # [OK] 使用实际存在的 API
     eigenvalues = famd.eigenvalues_
     variance_pct = famd.percentage_of_variance_
     cumulative_pct = famd.cumulative_percentage_of_variance_

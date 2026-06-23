@@ -132,20 +132,20 @@ def main():
     uncovered = []
     for prefix in all_prefixes:
         covered, reason = is_covered(prefix, proxy_rules)
-        status = "✅" if covered else "❌"
+        status = "[OK]" if covered else "[FAIL]"
         print(f"   {status} {prefix} — {reason}")
         if not covered:
             uncovered.append(prefix)
 
     print(f"\n{'=' * 60}")
     if uncovered:
-        print(f"❌ {len(uncovered)} 条路由未被 Vite Proxy 覆盖：")
+        print(f"[FAIL] {len(uncovered)} 条路由未被 Vite Proxy 覆盖：")
         for p in uncovered:
             print(f"   - {p}")
         print("\n请在 vite.config.ts 中添加对应的 proxy 规则。")
         sys.exit(1)
     else:
-        print("✅ 所有后端路由前缀均已被 Vite Proxy 覆盖！")
+        print("[OK] 所有后端路由前缀均已被 Vite Proxy 覆盖！")
         print("新增 /api/v1/* 路由无需修改 vite.config.ts。")
         sys.exit(0)
 

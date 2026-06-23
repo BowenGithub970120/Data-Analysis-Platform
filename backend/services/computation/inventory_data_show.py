@@ -39,7 +39,7 @@ def get_combined_df() -> pd.DataFrame:
         logger.info("🔄 首次加载库存数据...")
         raw_data = InventoryDataLoader().load_data()
         _combined_df_cache = TransactionDataTransformer().combine_transaction_data(raw_data)
-        logger.info(f"✅ 库存数据加载完成：{len(_combined_df_cache)} 条记录")
+        logger.info(f"[OK] 库存数据加载完成：{len(_combined_df_cache)} 条记录")
     return _combined_df_cache
 
 
@@ -337,7 +337,7 @@ def _get_or_initialize_card_data():
     if _card_data_cache is None or _daily_metrics_cache is None:
         logger.info("🔄 首次计算卡片数据...")
         _card_data_cache, _daily_metrics_cache = _initialize_module_data()
-        logger.info("✅ 卡片数据计算完成")
+        logger.info("[OK] 卡片数据计算完成")
 
     return _card_data_cache, _daily_metrics_cache
 

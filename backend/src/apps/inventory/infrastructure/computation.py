@@ -50,9 +50,9 @@ def get_combined_df():
                 raw_df = loader.load_data()
                 transformer = TransactionDataTransformer()
                 _combined_df = transformer.combine_transaction_data(raw_df)
-                logger.warning(f"✅ 成功加载库存数据: {len(_combined_df)} 条记录")
+                logger.warning(f"[OK] 成功加载库存数据: {len(_combined_df)} 条记录")
             except Exception as e:
-                logger.error(f"❌ 加载库存数据失败: {e}")
+                logger.error(f"[FAIL] 加载库存数据失败: {e}")
                 _combined_df = pd.DataFrame()
     return _combined_df
 
@@ -358,5 +358,5 @@ def compute_inventory_location(start_date, end_date, data_type="weight", filter_
         chart_data.sort(key=lambda x: x["date"], reverse=True)
         return {"chartData": chart_data}
     except Exception as e:
-        logger.error(f"❌ 计算库存区位数据失败: {e}", exc_info=True)
+        logger.error(f"[FAIL] 计算库存区位数据失败: {e}", exc_info=True)
         return {"chartData": []}

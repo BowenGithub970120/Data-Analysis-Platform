@@ -174,7 +174,7 @@ async def _poll_and_capture(uuid: str):
                 last_status = status
 
             if status == 2:
-                print("[INFO] ✅ 扫码已确认，开始捕获认证数据...")
+                print("[INFO] [OK] 扫码已确认，开始捕获认证数据...")
 
                 # ── Step 1: 调用 confirm API ──────────────────────────
                 confirm_result = {}
@@ -198,7 +198,7 @@ async def _poll_and_capture(uuid: str):
                         v = result_data.get(k) if isinstance(result_data, dict) else None
                         if v and len(str(v)) > 10:
                             direct_token = str(v)
-                            print(f"[TOKEN] ✅ confirm API 直接返回 token ({k}): {direct_token[:40]}...")
+                            print(f"[TOKEN] [OK] confirm API 直接返回 token ({k}): {direct_token[:40]}...")
                             break
 
                 # ── Step 2: 用 Playwright 访问牧集详情页捕获 localStorage ──
@@ -309,7 +309,7 @@ async def _poll_and_capture(uuid: str):
                                 encoding="utf-8",
                             )
                             print(
-                                f"[INFO] ✅ 认证数据已保存: localStorage={list(final_ls.keys())}, cookies={len(cookies)}"
+                                f"[INFO] [OK] 认证数据已保存: localStorage={list(final_ls.keys())}, cookies={len(cookies)}"
                             )
                             _update_qrcode_status("completed", "登录成功！认证已保存", uuid)
                             return
@@ -341,7 +341,7 @@ async def _poll_and_capture(uuid: str):
                         json.dumps(final_auth, ensure_ascii=False, indent=2),
                         encoding="utf-8",
                     )
-                    print("[INFO] ✅ 兜底：已用 confirm token 保存认证数据")
+                    print("[INFO] [OK] 兜底：已用 confirm token 保存认证数据")
                     _update_qrcode_status("completed", "登录成功！认证已保存", uuid)
                     return
 

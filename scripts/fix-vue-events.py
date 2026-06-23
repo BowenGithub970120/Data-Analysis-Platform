@@ -100,7 +100,7 @@ def fix_file(file_path):
 
         return False
     except Exception as e:
-        print(f"❌ 错误 {file_path}: {e}", file=sys.stderr)
+        print(f"[FAIL] 错误 {file_path}: {e}", file=sys.stderr)
         return False
 
 
@@ -120,10 +120,10 @@ def main():
                 file_path = os.path.join(root, file)
                 if fix_file(file_path):
                     rel_path = os.path.relpath(file_path, os.path.join(os.path.dirname(__file__), ".."))
-                    print(f"✅ {rel_path}")
+                    print(f"[OK] {rel_path}")
                     fixed_count += 1
 
-    print(f"\n✅ 完成！共修复 {fixed_count} 个文件")
+    print(f"\n[OK] 完成！共修复 {fixed_count} 个文件")
 
 
 if __name__ == "__main__":

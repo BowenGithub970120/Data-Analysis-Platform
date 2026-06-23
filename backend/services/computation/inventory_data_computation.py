@@ -895,7 +895,7 @@ def get_inventory_summary(
     return selected_stats[final_columns].reset_index(drop=True)
 
 
-"""⚠️注意：若未选择完整时段，则“当日库存”的统计时段将与其他指标不一致。"""
+"""[WARN]注意：若未选择完整时段，则“当日库存”的统计时段将与其他指标不一致。"""
 
 
 class TurnoverCalculator(BaseCalculator[pd.DataFrame]):

@@ -94,7 +94,7 @@ class _PlaywrightManager:
     def _ensure_loop(self) -> asyncio.AbstractEventLoop:
         """确保当前线程有 ProactorEventLoop（Windows）/ 通用事件循环。"""
         if self._thread_id is not None and self._thread_id != threading.current_thread().ident:
-            self._log(f"⚠️ 跨线程调用！创建者线程={self._thread_id}，当前线程={threading.current_thread().ident}")
+            self._log(f"[WARN] 跨线程调用！创建者线程={self._thread_id}，当前线程={threading.current_thread().ident}")
         if self._loop is None or self._loop.is_closed():
             if sys.platform == "win32":
                 self._loop = asyncio.ProactorEventLoop()

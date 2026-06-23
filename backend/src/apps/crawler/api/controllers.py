@@ -89,7 +89,7 @@ router = APIRouter(prefix="/api/v1/crawler", tags=["爬虫管理"])
 
 
 # ==================== 文章路由 /api/crawler/articles/* ====================
-# ⚠️ @deprecated: 已迁至 routers/beef/articles.py → /api/v1/beef/articles/*
+# [WARN] @deprecated: 已迁至 routers/beef/articles.py → /api/v1/beef/articles/*
 # 保留此路由仅向后兼容，新代码请使用 /api/v1/beef/articles/*
 
 

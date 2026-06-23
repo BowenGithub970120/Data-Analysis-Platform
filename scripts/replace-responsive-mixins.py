@@ -78,7 +78,7 @@ for root, dirs, files in os.walk(src_dir):
             except Exception as e:
                 print(f"ERROR {fpath}: {e}")
 
-print(f"\n✅ 已修复 {len(fixed)} 个文件：")
+print(f"\n[OK] 已修复 {len(fixed)} 个文件：")
 for f in fixed[:20]:
     print(f"  {f}")
 if len(fixed) > 20:

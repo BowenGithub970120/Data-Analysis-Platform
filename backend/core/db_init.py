@@ -36,7 +36,7 @@ def init_all_databases() -> None:
     # 牛肉爬虫数据库
     _init_beef_database()
 
-    logger.warning("✅ 数据库表初始化完成")
+    logger.warning("[OK] 数据库表初始化完成")
 
 
 def _init_beef_database() -> None:
@@ -47,6 +47,6 @@ def _init_beef_database() -> None:
         beef_db.init_db()
         beef_db.init_spider_schedules()
         beef_db.finish_crawl_progress()
-        logger.warning("✅ 牛肉爬虫数据库初始化完成")
+        logger.warning("[OK] 牛肉爬虫数据库初始化完成")
     except Exception as e:
         logger.warning(f"牛肉爬虫数据库初始化失败（可跳过）: {e}")

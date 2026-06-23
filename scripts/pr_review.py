@@ -23,7 +23,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 BACKEND_ROOT = PROJECT_ROOT / "backend"
 FRONTEND_ROOT = PROJECT_ROOT / "src"
 
-SEVERITY = {"BLOCKER": "🔴", "SUGGESTION": "🟡", "NIT": "💭", "PASS": "✅", "INFO": "ℹ️"}
+SEVERITY = {"BLOCKER": "[BLOCKER]", "SUGGESTION": "[SUGGESTION]", "NIT": "[NIT]", "PASS": "[OK]", "INFO": "[INFO]"}
 
 
 @dataclass
@@ -541,9 +541,9 @@ def print_results(result: ReviewResult, ci_mode: bool = False) -> None:
 
     # 摘要
     print("\n  📊 摘要:")
-    print(f"    🔴 Blocker:    {result.blocker_count}")
-    print(f"    🟡 Suggestion: {result.suggestion_count}")
-    print(f"    💭 Nit:        {result.nit_count}")
+    print(f"    [BLOCKER] Blocker:    {result.blocker_count}")
+    print(f"    [SUGGESTION] Suggestion: {result.suggestion_count}")
+    print(f"    [NIT] Nit:        {result.nit_count}")
     if result.stats:
         print(
             f"    📏 PR 规模:    {result.stats.get('total_lines', '?')}行 / {result.stats.get('changed_files', '?')}文件 ({result.stats.get('size_label', '?')})"
@@ -551,9 +551,9 @@ def print_results(result: ReviewResult, ci_mode: bool = False) -> None:
 
     # 分级输出
     severities = [
-        ("BLOCKER", "🔴 BLOCKER — 必须修复"),
-        ("SUGGESTION", "🟡 SUGGESTION — 建议修复"),
-        ("NIT", "💭 NIT — 可选修复"),
+        ("BLOCKER", "[BLOCKER] BLOCKER — 必须修复"),
+        ("SUGGESTION", "[SUGGESTION] SUGGESTION — 建议修复"),
+        ("NIT", "[NIT] NIT — 可选修复"),
     ]
     for sev, header in severities:
         items = [f for f in result.findings if f.severity == sev]
@@ -570,9 +570,9 @@ def print_results(result: ReviewResult, ci_mode: bool = False) -> None:
     # 结论
     print()
     if result.passed:
-        print("  ✅ 安全检查通过 — 无 Blocker 问题")
+        print("  [OK] 安全检查通过 — 无 Blocker 问题")
     else:
-        print(f"  ❌ 发现 {result.blocker_count} 个 Blocker 问题，合并前必须修复")
+        print(f"  [FAIL] 发现 {result.blocker_count} 个 Blocker 问题，合并前必须修复")
     print("=" * 72)
     print()
 
@@ -612,7 +612,7 @@ def main():
         files = get_changed_files(args.base)
 
     if not files:
-        print("ℹ️  未检测到变更文件 (或不在 git 仓库中)")
+        print("[INFO]  未检测到变更文件 (或不在 git 仓库中)")
         if args.ci:
             print(json.dumps({"passed": True, "stats": {}, "findings": []}))
         return

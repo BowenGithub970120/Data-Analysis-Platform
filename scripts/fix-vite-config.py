@@ -36,5 +36,5 @@ lines[start : end + 1] = new_section
 with open(FILE, "w", encoding="utf-8") as f:
     f.writelines(lines)
 
-print("✅ 已修复 vite.config.ts additionalData 段落")
+print("[OK] 已修复 vite.config.ts additionalData 段落")
 print("现在 additionalData 只包含 @use 语句，没有内联 @mixin 定义")

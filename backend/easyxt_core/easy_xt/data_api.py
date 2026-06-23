@@ -2,7 +2,7 @@
 数据API封装模块
 简化xtquant数据接口的调用
 
-⚠️ 线程安全说明：
+[WARN] 线程安全说明：
 xtdata.download_history_data2() 和 download_history_data() 方法在并发调用时可能导致卡死。
 为了解决这个问题，我们在 DataAPI 类中添加了类级别的线程锁 (_download_lock)，
 确保同一时间只有一个线程执行下载操作。
@@ -2064,11 +2064,11 @@ class DataAPI:
             check_interval: 检查连接状态的间隔时间（秒）
         """
         if not self.xt:
-            print("❌ xtquant未正确导入")
+            print("[FAIL] xtquant未正确导入")
             return
 
         if not self._connected:
-            print("❌ 数据服务未连接")
+            print("[FAIL] 数据服务未连接")
             return
 
         print("✓ 开始接收行情推送，按 Ctrl+C 退出...")
@@ -2089,6 +2089,6 @@ class DataAPI:
         except Exception as e:
             # 连接断开会抛出异常
             if '连接断开' in str(e) or 'is_connected' in str(e):
-                print(f"\n❌ 行情服务连接断开")
+                print(f"\n[FAIL] 行情服务连接断开")
             else:
-                print(f"\n❌ 运行出错: {e}")
+                print(f"\n[FAIL] 运行出错: {e}")

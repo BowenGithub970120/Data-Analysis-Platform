@@ -40,7 +40,7 @@ class TestArticleServicesExtra:
             f"ns_s=dict(ns_e); ns_s.update({{'__name__':'s','__file__':'s'}}); exec(compile(base64.b64decode({repr(_b64(svc_src))}).decode(),'s','exec'),ns_s,ns_s)"
         )
         A("p=f=0; e=[]")
-        A("def c(d,v): global p,f; (p:=p+1,print('  ✅',d)) if v else (f:=f+1,e.append(d),print('  ❌',d))")
+        A("def c(d,v): global p,f; (p:=p+1,print('  [OK]',d)) if v else (f:=f+1,e.append(d),print('  [FAIL]',d))")
         A("A=ns_e['Article']; AV=ns_e['ArticleVersion']; AC=ns_e['ArticleCategory']")
         A("AS=ns_s['ArticleService']; AVS=ns_s['ArticleVersionService']; ACS=ns_s['ArticleCategoryService']")
         A("")

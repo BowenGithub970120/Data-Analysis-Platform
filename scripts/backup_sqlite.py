@@ -53,10 +53,10 @@ def backup_database(db_path: Path, backup_dir: Path) -> bool:
         source.backup(dest)
         dest.close()
         source.close()
-        log.info(f"✅ 备份成功: {db_path.name} → {backup_path.name}")
+        log.info(f"[OK] 备份成功: {db_path.name} → {backup_path.name}")
         return True
     except Exception as e:
-        log.error(f"❌ 备份失败: {db_path.name} — {e}")
+        log.error(f"[FAIL] 备份失败: {db_path.name} — {e}")
         # 清理失败的备份文件
         if backup_path.exists():
             backup_path.unlink()

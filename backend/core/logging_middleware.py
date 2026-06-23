@@ -243,7 +243,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
                 )
 
                 # 控制台输出（简化版）
-                status_emoji = "✅" if status_code < 400 else "❌"
+                status_emoji = "[OK]" if status_code < 400 else "[FAIL]"
                 logger.info(f"{status_emoji} {method} {path} - {status_code} - {response_time:.0f}ms")
             except Exception as e:
                 logger.error(f"保存 API 访问日志失败: {e}")

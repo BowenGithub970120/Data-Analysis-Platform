@@ -54,7 +54,7 @@ def fix_scss_file(filepath):
     if content != original:
         with open(filepath, "w", encoding="utf-8") as f:
             f.write(content)
-        print(f"  ✅ 修复: {filepath}")
+        print(f"  [OK] 修复: {filepath}")
         return True
     else:
         print(f"  ⚪ 跳过: {filepath}（无需修改）")

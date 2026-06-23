@@ -33,12 +33,12 @@
 
 本系统采用双轨制路由架构：
 
-  Legacy 路由（backend/routers/）—— ⚠️ 已冻结（ADR-002）
+  Legacy 路由（backend/routers/）—— [WARN] 已冻结（ADR-002）
     - 禁止新增端点或模块，仅允许 Bug 修复
     - backtrader / performance / sktime / beef 等域
     - 薄路由 + Service 层
 
-  DDD 路由（backend/src/apps/）—— ✅ 活跃开发
+  DDD 路由（backend/src/apps/）—— [OK] 活跃开发
     - 12 个域全部激活并注册
     - 四层架构 + CQRS 模式
     - 所有新功能必须在此实现

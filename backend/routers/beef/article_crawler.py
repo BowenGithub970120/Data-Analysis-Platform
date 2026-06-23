@@ -2,10 +2,10 @@
 文章爬虫控制路由
 合并自 system_router (crawl/schedule) + crawl.py (DDD桥接/进度/日志)
 
-✅ 爬虫控制：触发 17 个文章 spider + 停止 + 状态
-✅ 调度配置：文章爬虫定时任务配置
-✅ DDD 桥接：手动触发价格爬虫 (roujiaosuo/beeftochina/mooket)
-✅ 运行监控：进度 + 日志
+[OK] 爬虫控制：触发 17 个文章 spider + 停止 + 状态
+[OK] 调度配置：文章爬虫定时任务配置
+[OK] DDD 桥接：手动触发价格爬虫 (roujiaosuo/beeftochina/mooket)
+[OK] 运行监控：进度 + 日志
 
 重构：所有 SQLite 操作委托给 BeefService
 重构：CrawlerProcessService 调用委托给 BeefService Facade，Router 不再直接访问 DDD 内部层

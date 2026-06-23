@@ -42,8 +42,8 @@ def format_feishu_card(alerts: list[dict]) -> dict:
         description = annotations.get("description", "")
 
         # 状态图标
-        icon = "🔴" if status == "firing" else "🟢"
-        sev_icon = {"critical": "🔥", "warning": "⚠️"}.get(severity, "ℹ️")
+        icon = "[BLOCKER]" if status == "firing" else "🟢"
+        sev_icon = {"critical": "[CRITICAL]", "warning": "[WARN]"}.get(severity, "[INFO]")
 
         elements.append(
             {
@@ -82,7 +82,7 @@ def format_wecom_markdown(alerts: list[dict]) -> dict:
         alert_name = labels.get("alertname", "Unknown")
         summary = annotations.get("summary", "无摘要")
 
-        icon = "🔴" if status == "firing" else "🟢"
+        icon = "[BLOCKER]" if status == "firing" else "🟢"
         lines.append(f"{icon} **{alert_name}** [{severity}]")
         lines.append(f"> {summary}\n")
 

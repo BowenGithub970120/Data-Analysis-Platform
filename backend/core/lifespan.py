@@ -40,7 +40,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """
     global _scheduler_engine
 
-    logger.info("🚀 启动统一后端 API...")
+    logger.info("[START] 启动统一后端 API...")
 
     # 数据库初始化
     from backend.core.db_init import init_all_databases
@@ -85,7 +85,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     # 启动调度器
     _scheduler_engine.start()
-    logger.info("✅ APScheduler 调度器已启动")
+    logger.info("[OK] APScheduler 调度器已启动")
 
     # 同步数据库中的任务到调度器
     try:
@@ -94,7 +94,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         service = SchedulerService(task_repo, log_repo)
         service.set_engine(_scheduler_engine)
         synced = service.sync_tasks_to_scheduler()
-        logger.info(f"✅ 已同步 {synced} 个任务到 APScheduler")
+        logger.info(f"[OK] 已同步 {synced} 个任务到 APScheduler")
     except Exception as e:
         logger.warning(f"任务同步失败（可跳过）: {e}")
 
@@ -110,7 +110,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # start_legacy_schedulers()  # ← 已禁用，避免后端启动时自动拉起 Chrome 浏览器自动化
     _legacy_schedulers_started = False
 
-    logger.info("✅ 统一后端 API 启动完成（端口 8002）")
+    logger.info("[OK] 统一后端 API 启动完成（端口 8002）")
 
     yield
 
@@ -136,7 +136,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     from backend.db.db_init import registry as db_registry
 
     db_registry.dispose_all()
-    logger.warning("✅ 已关闭")
+    logger.warning("[OK] 已关闭")
 
 
 def _register_legacy_tasks(engine: "APSchedulerEngine") -> None:

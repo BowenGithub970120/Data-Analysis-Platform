@@ -62,7 +62,7 @@ def _start_crawler_scheduler() -> None:
         from backend.crawlers.scheduler import crawler_scheduler
 
         crawler_scheduler.start_schedule_thread()
-        logger.warning("✅ 爬虫定时调度线程已启动")
+        logger.warning("[OK] 爬虫定时调度线程已启动")
     except Exception as e:
         logger.warning(f"爬虫调度线程启动失败（可跳过）: {e}")
 
@@ -83,7 +83,7 @@ def _start_article_scheduler() -> None:
             bool(sched_cfg.get("enabled", True)),
             int(sched_cfg.get("interval_hours", 6)),
         )
-        logger.warning("✅ 牛肉文章爬虫调度器已启动")
+        logger.warning("[OK] 牛肉文章爬虫调度器已启动")
     except Exception as e:
         logger.warning(f"牛肉文章爬虫调度器启动失败（可跳过）: {e}")
 
@@ -109,6 +109,6 @@ def _start_monitor_scheduler() -> None:
             mon_cfg = get_monitor_schedule_config() or {}
 
         monitor_scheduler.start_scheduler(mon_cfg)
-        logger.warning("✅ 牛肉海关监听调度器已启动")
+        logger.warning("[OK] 牛肉海关监听调度器已启动")
     except Exception as e:
         logger.warning(f"牛肉海关监听调度器启动失败（可跳过）: {e}")

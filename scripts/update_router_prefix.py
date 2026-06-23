@@ -52,9 +52,9 @@ def main():
     for filepath in sorted(files):
         if update_router_prefix(filepath):
             modified.append(filepath)
-            print(f"✅ {filepath}")
+            print(f"[OK] {filepath}")
 
-    print(f"\n✅ 共修改了 {len(modified)} 个文件")
+    print(f"\n[OK] 共修改了 {len(modified)} 个文件")
 
 
 if __name__ == "__main__":

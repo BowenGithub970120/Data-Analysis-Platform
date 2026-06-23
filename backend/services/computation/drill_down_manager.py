@@ -133,16 +133,16 @@ class DrillDownManager:
                     with open(cache_config_path, encoding="utf-8") as f:
                         config = json.load(f)
                     self.cache_manager = CacheManager(config)
-                    logger.info("✅ Valkey 缓存管理器初始化成功")
+                    logger.info("[OK] Valkey 缓存管理器初始化成功")
             except Exception as e:
-                logger.warning(f"⚠️ Valkey 缓存管理器初始化失败: {e}")
+                logger.warning(f"[WARN] Valkey 缓存管理器初始化失败: {e}")
 
         # 数据库文件监控
         self._db_path = CONFIG.db_path
         self._last_db_mtime = self._get_db_mtime()
 
         self._initialized = True
-        logger.info("✅ DrillDownManager 初始化完成（单例模式 + Valkey 缓存）")
+        logger.info("[OK] DrillDownManager 初始化完成（单例模式 + Valkey 缓存）")
 
     def _get_db_mtime(self) -> float:
         """获取数据库文件修改时间"""
@@ -173,7 +173,7 @@ class DrillDownManager:
         if self._raw_data is None:
             logger.info("🔄 加载原始数据...")
             self._raw_data = self.loader.load_data()
-            logger.info(f"✅ 原始数据加载完成：{len(self._raw_data)} 条记录")
+            logger.info(f"[OK] 原始数据加载完成：{len(self._raw_data)} 条记录")
         return self._raw_data
 
     @property
@@ -182,7 +182,7 @@ class DrillDownManager:
         if self._combined_data is None:
             logger.info("🔄 转换事务数据...")
             self._combined_data = self.transformer.combine_transaction_data(self.raw_data)
-            logger.info(f"✅ 事务数据转换完成：{len(self._combined_data)} 条记录")
+            logger.info(f"[OK] 事务数据转换完成：{len(self._combined_data)} 条记录")
         return self._combined_data
 
     @property
@@ -191,7 +191,7 @@ class DrillDownManager:
         if self._combined_data_with_time is None:
             logger.info("🔄 添加时间维度...")
             self._combined_data_with_time = self._add_time_dimensions(self.combined_data.copy())
-            logger.info("✅ 时间维度添加完成")
+            logger.info("[OK] 时间维度添加完成")
         return self._combined_data_with_time
 
     def _add_time_dimensions(self, df: pd.DataFrame) -> pd.DataFrame:
@@ -205,7 +205,7 @@ class DrillDownManager:
             添加时间维度后的数据框
         """
         if df.empty or "operation_date" not in df.columns:
-            logger.warning("⚠️ 数据为空或缺少 operation_date 列，无法添加时间维度")
+            logger.warning("[WARN] 数据为空或缺少 operation_date 列，无法添加时间维度")
             return df
 
         try:
@@ -219,10 +219,10 @@ class DrillDownManager:
             df["week"] = df["operation_date"].dt.strftime("%Y-W%W")  # 修复：使用%W（周一为第一天）
             df["day"] = df["operation_date"].dt.strftime("%Y-%m-%d")
 
-            logger.debug("✅ 时间维度字段添加成功")
+            logger.debug("[OK] 时间维度字段添加成功")
             return df
         except Exception as e:
-            logger.error(f"❌ 添加时间维度失败: {e}")
+            logger.error(f"[FAIL] 添加时间维度失败: {e}")
             return df
 
     def refresh_data(self):
@@ -241,9 +241,9 @@ class DrillDownManager:
         # 清空 Valkey 缓存
         if self.cache_manager:
             self.cache_manager.delete_pattern("inventory:drill_down:*")
-            logger.info("✅ Valkey 缓存已清空")
+            logger.info("[OK] Valkey 缓存已清空")
 
-        logger.info("✅ 数据缓存已刷新")
+        logger.info("[OK] 数据缓存已刷新")
 
     def get_data_for_hierarchy(self, hierarchy_type: str) -> pd.DataFrame:
         """
@@ -363,7 +363,7 @@ class DrillDownManager:
         try:
             filtered_data = self.get_data_for_hierarchy(hierarchy_type).copy()
         except Exception as e:
-            logger.error(f"❌ 获取数据失败: {e}")
+            logger.error(f"[FAIL] 获取数据失败: {e}")
             return {"status": "error", "message": f"获取数据失败: {str(e)}", "data": []}
 
         # 5. 应用筛选条件
@@ -399,7 +399,7 @@ class DrillDownManager:
                 group_by_columns=[next_level],
             )
         except Exception as e:
-            logger.error(f"❌ 库存汇总失败: {e}")
+            logger.error(f"[FAIL] 库存汇总失败: {e}")
             return {"status": "error", "message": f"库存汇总失败: {str(e)}", "data": []}
 
         if summary_df.empty:
@@ -681,7 +681,7 @@ def get_top_level_summary(
     try:
         filtered_data = manager.get_data_for_hierarchy(hierarchy_type).copy()
     except Exception as e:
-        logger.error(f"❌ 获取数据失败: {e}")
+        logger.error(f"[FAIL] 获取数据失败: {e}")
         return {"status": "error", "message": f"获取数据失败: {str(e)}"}
 
     if filtered_data.empty:
@@ -698,7 +698,7 @@ def get_top_level_summary(
             group_by_columns=[top_level],
         )
     except Exception as e:
-        logger.error(f"❌ 库存汇总失败: {e}")
+        logger.error(f"[FAIL] 库存汇总失败: {e}")
         return {"status": "error", "message": f"库存汇总失败: {str(e)}"}
 
     if summary_df.empty:

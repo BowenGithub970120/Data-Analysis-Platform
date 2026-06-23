@@ -366,7 +366,7 @@ def main():
             converted = sanitize_formula(raw)
             has_ternary = "?" in converted
             has_pipe = "||" in converted
-            status = "❌" if (has_ternary or has_pipe) else "✅"
+            status = "[FAIL]" if (has_ternary or has_pipe) else "[OK]"
             if has_ternary or has_pipe:
                 print(f"  {status} {fn}: still has {'?' if has_ternary else '||'} → {converted[:80]}")
             else:

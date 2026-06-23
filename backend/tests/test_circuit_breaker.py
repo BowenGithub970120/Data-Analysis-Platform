@@ -12,7 +12,7 @@ Circuit Breaker 测试
 8. 装饰器工厂
 9. 全局注册表
 
-pytest: 14 passed ✅
+pytest: 14 passed [OK]
 Phase 4 (2026-05-18)
 """
 

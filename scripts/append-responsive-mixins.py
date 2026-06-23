@@ -63,4 +63,4 @@ append = """
 with open(FILE, "a", encoding="utf-8") as f:
     f.write(append)
 
-print("✅ 已追加响应式 mixin 到 mixin.scss")
+print("[OK] 已追加响应式 mixin 到 mixin.scss")

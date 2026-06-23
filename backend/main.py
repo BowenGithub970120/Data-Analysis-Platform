@@ -17,7 +17,7 @@
 
 import sys
 
-# ⚠️ 阻止生成 .pyc 缓存文件（入口统一设置，确保无论哪个模块先被导入都生效）
+# [WARN] 阻止生成 .pyc 缓存文件（入口统一设置，确保无论哪个模块先被导入都生效）
 sys.dont_write_bytecode = True
 
 import os

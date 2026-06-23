@@ -85,12 +85,12 @@ def check_monolith() -> bool:
     print(f"{'=' * 60}")
     print(f"  总路由数: {len(all_routes)}")
     if errors:
-        print(f"\n  ❌ 发现 {len(errors)} 个问题:")
+        print(f"\n  [FAIL] 发现 {len(errors)} 个问题:")
         for e in errors:
             print(e)
         return False
     else:
-        print("\n  ✅ 所有路由正确注册")
+        print("\n  [OK] 所有路由正确注册")
         return True
 
 
@@ -112,7 +112,7 @@ def check_microservice(service_name: str, port: int) -> bool:
         app = factory()
     except Exception as e:
         print(f"\n{'=' * 60}")
-        print(f"  ❌ {service_name} 服务启动失败: {e}")
+        print(f"  [FAIL] {service_name} 服务启动失败: {e}")
         return False
 
     all_routes = _get_routes_from_app(app)
@@ -134,17 +134,17 @@ def check_microservice(service_name: str, port: int) -> bool:
         base = expected.rsplit("/", 1)[0]
         found = [p for m, p in all_routes if p.startswith(base)]
         if not found:
-            errors.append(f"  ❌ 关键路由缺失: {expected} (匹配 {base})")
+            errors.append(f"  [FAIL] 关键路由缺失: {expected} (匹配 {base})")
         else:
-            print(f"  ✅ {expected} -> 找到 {found[:2]}")
+            print(f"  [OK] {expected} -> 找到 {found[:2]}")
 
     if errors:
-        print(f"\n  ❌ 发现 {len(errors)} 个问题:")
+        print(f"\n  [FAIL] 发现 {len(errors)} 个问题:")
         for e in errors:
             print(e)
         return False
     else:
-        print("\n  ✅ 所有关键路由正确")
+        print("\n  [OK] 所有关键路由正确")
         return True
 
 
@@ -178,7 +178,7 @@ def main():
         print(f"  🎉 全部通过 ({passed}/{total})")
         sys.exit(0)
     else:
-        print(f"  ❌ 失败 ({passed}/{total})")
+        print(f"  [FAIL] 失败 ({passed}/{total})")
         sys.exit(1)
 
 

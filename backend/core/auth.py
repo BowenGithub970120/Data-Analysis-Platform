@@ -91,7 +91,7 @@ try:
     from cryptography.hazmat.primitives import serialization  # noqa: E402, F401
     from cryptography.hazmat.primitives.asymmetric import ec  # noqa: E402
 except ImportError:
-    logger.critical("❌ 致命错误：缺少必要依赖。\n请执行：pip install PyJWT cryptography")
+    logger.critical("[FAIL] 致命错误：缺少必要依赖。\n请执行：pip install PyJWT cryptography")
     sys.exit(1)
 
 _bearer_scheme = HTTPBearer(auto_error=False)
@@ -103,7 +103,7 @@ from backend.core.config import settings  # noqa: E402
 _APP_ENV: str = settings.APP_ENV
 _IS_PRODUCTION: bool = settings.IS_PRODUCTION
 # 开发环境是否跳过 JWKS 签名校验（仅校验 exp）；生产环境始终严格校验
-# ⚠️ 默认关闭（"0"），开发时需手动设置 AUTH_SKIP_JWKS_VERIFY_IN_DEV=1 开启
+# [WARN] 默认关闭（"0"），开发时需手动设置 AUTH_SKIP_JWKS_VERIFY_IN_DEV=1 开启
 # 注：AUTH_SKIP_JWKS_VERIFY_IN_DEV 和 AUTH_SKIP_AUTH_IN_DEV 是开发调试开关，
 # config.py 不纳入正式配置项，通过 os.environ 直接读取以避免无意中在生产环境遗留。
 _DEV_BOOL_ENV = lambda key, default="0": (
@@ -114,7 +114,7 @@ _SKIP_AUTH_IN_DEV: bool = _DEV_BOOL_ENV("AUTH_SKIP_AUTH_IN_DEV")
 
 if _SKIP_AUTH_IN_DEV:
     logger.warning(
-        "⚠️  ⚠️  ⚠️  本地开发模式：localhost/127.0.0.1 请求跳过鉴权（AUTH_SKIP_AUTH_IN_DEV=1）⚠️  ⚠️  ⚠️"
+        "[WARN]  [WARN]  [WARN]  本地开发模式：localhost/127.0.0.1 请求跳过鉴权（AUTH_SKIP_AUTH_IN_DEV=1）[WARN]  [WARN]  [WARN]"
         "\n   仅限来自本机的请求（pnpm dev → Vite 代理），局域网/公网 IP 请求仍需完整鉴权。"
         "\n   本地请求注入 r_super 超级管理员角色（拥有全部权限）。"
         "\n   生产环境（APP_ENV=production）下此配置无效。"
@@ -125,12 +125,12 @@ if _SKIP_AUTH_IN_DEV:
 if _IS_PRODUCTION:
     if _DEV_BOOL_ENV("AUTH_SKIP_AUTH_IN_DEV"):
         logger.critical(
-            "❌ 致命错误：APP_ENV=production 但 AUTH_SKIP_AUTH_IN_DEV=1，生产环境禁止跳过鉴权。请移除此环境变量。"
+            "[FAIL] 致命错误：APP_ENV=production 但 AUTH_SKIP_AUTH_IN_DEV=1，生产环境禁止跳过鉴权。请移除此环境变量。"
         )
         sys.exit(1)
     if _DEV_BOOL_ENV("AUTH_SKIP_JWKS_VERIFY_IN_DEV"):
         logger.critical(
-            "❌ 致命错误：APP_ENV=production 但 AUTH_SKIP_JWKS_VERIFY_IN_DEV=1，"
+            "[FAIL] 致命错误：APP_ENV=production 但 AUTH_SKIP_JWKS_VERIFY_IN_DEV=1，"
             "生产环境禁止跳过签名校验。请移除此环境变量。"
         )
         sys.exit(1)
@@ -144,13 +144,13 @@ SUPABASE_JWT_SECRET: str | None = settings.JWT_SECRET or None
 if not SUPABASE_URL and not SUPABASE_JWT_SECRET:
     if _IS_PRODUCTION:
         logger.critical(
-            "❌ 致命错误：未配置 SUPABASE_URL 或 SUPABASE_JWT_SECRET，应用拒绝启动。\n"
+            "[FAIL] 致命错误：未配置 SUPABASE_URL 或 SUPABASE_JWT_SECRET，应用拒绝启动。\n"
             "解决方案（二选一）：\n"
             "  1) 配置 SUPABASE_URL=https://<project>.supabase.co（推荐，使用 JWKS 公钥验证 ES256）\n"
             "  2) 在 Supabase Dashboard → Settings → API → JWT Secret 获取真正的 base64 密钥"
         )
         sys.exit(1)
-    logger.warning("⚠️  开发环境未配置 SUPABASE_URL / SUPABASE_JWT_SECRET，鉴权将按开发模式降级处理。")
+    logger.warning("[WARN]  开发环境未配置 SUPABASE_URL / SUPABASE_JWT_SECRET，鉴权将按开发模式降级处理。")
 
 # 智能检测：SUPABASE_JWT_SECRET 可能是 JWT kid（UUID格式）或明显无效值，而非真正的 HS256 密钥
 # 真正的 Supabase JWT Secret 通常是较长的 base64/base64url 字符串
@@ -161,7 +161,7 @@ _is_fake_hs256_secret: bool = SUPABASE_JWT_SECRET is not None and (
 )
 if _is_fake_hs256_secret:
     logger.warning(
-        f"⚠️  [警告] SUPABASE_JWT_SECRET 格式异常（可能是误将 JWT kid 当作密钥，或仍为占位假值）: "
+        f"[WARN]  [警告] SUPABASE_JWT_SECRET 格式异常（可能是误将 JWT kid 当作密钥，或仍为占位假值）: "
         f"{SUPABASE_JWT_SECRET[:8]}...\n"
         "   当前值不能安全用于 HS256 验证，将优先尝试 Supabase JWKS 公钥验证 ES256 JWT。\n"
         "   如需 HS256 验证，请在 Supabase Dashboard → Settings → API → JWT Secret "
@@ -428,7 +428,7 @@ def _decode_jwt_payload(token: str) -> dict[str, Any] | None:
 if _IS_PRODUCTION and not SUPABASE_URL and (not SUPABASE_JWT_SECRET or _is_fake_hs256_secret):
     if _is_fake_hs256_secret:
         logger.critical(
-            "❌ 致命错误：APP_ENV=production 但 SUPABASE_JWT_SECRET 配置为 JWT kid，"
+            "[FAIL] 致命错误：APP_ENV=production 但 SUPABASE_JWT_SECRET 配置为 JWT kid，"
             "且未配置 SUPABASE_URL。\n"
             "   JWKS 验证不可用，应用拒绝启动。\n"
             "   解决方案（二选一）：\n"
@@ -438,7 +438,7 @@ if _IS_PRODUCTION and not SUPABASE_URL and (not SUPABASE_JWT_SECRET or _is_fake_
         )
     else:
         logger.critical(
-            "❌ 致命错误：APP_ENV=production 但 JWT 验证配置不完整。\n"
+            "[FAIL] 致命错误：APP_ENV=production 但 JWT 验证配置不完整。\n"
             "请配置 SUPABASE_URL（用于 JWKS ES256 验证）或 SUPABASE_JWT_SECRET（用于 HS256 验证）。"
         )
     sys.exit(1)
@@ -457,11 +457,11 @@ if _IS_PRODUCTION and not SUPABASE_URL and (not SUPABASE_JWT_SECRET or _is_fake_
 #   审计日期：2026-05-15
 #
 #   安全审计结论（2026-06-20 GStack 全检）:
-#   - 基础设施类（/health, /docs, /metrics）安全，保持公开 ✅
+#   - 基础设施类（/health, /docs, /metrics）安全，保持公开 [OK]
 #   - 行情分析类（/market-insight/*, /factor/*）：标注"纯读"但可能暴露分析数据
 #   - 模拟交易类（/paper/orders, /paper/positions）：按 account_id 查询，
-#     需确认有用户隔离校验，否则存在越权风险 ⚠️
-#   - sktime 结果类（/results/）：模型输出可能含敏感数据 ⚠️
+#     需确认有用户隔离校验，否则存在越权风险 [WARN]
+#   - sktime 结果类（/results/）：模型输出可能含敏感数据 [WARN]
 #   - 建议：生产收缩至仅基础设施 + 字典 + 引擎状态路径，其余走认证
 # ---------------------------------------------------------------------------
 DEFAULT_PUBLIC_PATH_PREFIXES: tuple[str, ...] = (
@@ -476,7 +476,7 @@ DEFAULT_PUBLIC_PATH_PREFIXES: tuple[str, ...] = (
     # --- 行情分析（纯读，除 /report 需认证）---
     "/api/market-insight/source-config",  # GET 行情数据源配置
     "/api/market-insight/history-table",  # GET 历史表
-    # "/api/market-insight/report",  # ❌ 移除：ML 计算端点，必须认证
+    # "/api/market-insight/report",  # [FAIL] 移除：ML 计算端点，必须认证
     "/api/market-insight/factor-indicators",  # GET 因子指标列表
     "/api/market-insight/factor-analysis",  # GET 因子分析
     "/api/market-insight/factor-data-quality",  # GET 数据质量诊断
@@ -598,7 +598,7 @@ def extract_ws_bearer_token(websocket: WebSocket) -> str | None:
     1. Authorization 请求头（推荐，不会泄露到日志/浏览器历史）
     2. Sec-WebSocket-Protocol 子协议（兼容场景，格式: bearer.<token>）
 
-    ⚠️ 不再支持 query parameter 传递 token（避免 token 泄露到日志和浏览器历史）
+    [WARN] 不再支持 query parameter 传递 token（避免 token 泄露到日志和浏览器历史）
     """
     authorization = websocket.headers.get("authorization", "")
     token = _extract_token_from_header(authorization)

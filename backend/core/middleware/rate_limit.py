@@ -119,7 +119,7 @@ class TokenBucketRateLimiter:
         logger.info(f"[RateLimiter] 内存后端: rate={rate}/s, burst={burst}, ttl={ttl}s")
         if max_entries >= 10000:
             logger.info(
-                "[RateLimiter] ⚠️ 内存令牌桶：进程重启后状态丢失，"
+                "[RateLimiter] [WARN] 内存令牌桶：进程重启后状态丢失，"
                 "多 Worker 部署时各进程独立限流（总容量=单进程×Worker数）。"
                 "如需跨进程共享，请配置 REDIS_URL 启用 Redis 后端。"
             )

@@ -18,4 +18,4 @@ del lines[problem_start:problem_end]
 with open(r"C:\Users\Scarcity\Desktop\Data-analysis\vite.config.ts", "w", encoding="utf-8") as f:
     f.writelines(lines)
 
-print("✅ 已删除残留行，vite.config.ts 应该恢复正常")
+print("[OK] 已删除残留行，vite.config.ts 应该恢复正常")

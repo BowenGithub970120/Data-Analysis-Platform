@@ -2,7 +2,7 @@
 文章数据模块
 负责 articles 表的 CRUD 操作，包括全文搜索、归档等
 
-⚠️ ADR-001: 表结构由 beef_crawler.orm.Article 管理，
+[WARN] ADR-001: 表结构由 beef_crawler.orm.Article 管理，
 本模块只处理数据迁移和种子数据。
 """
 

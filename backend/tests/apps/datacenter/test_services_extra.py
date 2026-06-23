@@ -52,7 +52,7 @@ class TestDatacenterServicesExtra:
             f"ns_s=dict(ns_vo); ns_s.update({{'__name__':'s','__file__':'s'}}); exec(compile(base64.b64decode({repr(_b64(svc_src))}).decode(),'s','exec'),ns_s,ns_s)"
         )
         A("p=f=0; e=[]")
-        A("def c(d,v): global p,f; (p:=p+1,print('  ✅',d)) if v else (f:=f+1,e.append(d),print('  ❌',d))")
+        A("def c(d,v): global p,f; (p:=p+1,print('  [OK]',d)) if v else (f:=f+1,e.append(d),print('  [FAIL]',d))")
         A("DS=ns_e['DataSource']; DSType=ns_e['DataSourceType']; DSTable=ns_e['DataTable']")
         A("DSTask=ns_e['DataSyncTask']; SyncStatus=ns_e['SyncStatus']")
         A("DSVS=ns_s['DataSourceValidationService']; DSS=ns_s['DataSourceService']")

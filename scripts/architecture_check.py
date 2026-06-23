@@ -103,11 +103,11 @@ class ArchitectureChecker:
         for layer in REQUIRED_LAYERS:
             layer_path = self.module_path / layer
             if not layer_path.exists():
-                self.issues.append(f"❌ 缺少层级目录: {layer}/")
+                self.issues.append(f"[FAIL] 缺少层级目录: {layer}/")
             elif not any(layer_path.iterdir()):
-                self.warnings.append(f"⚠️  层级目录为空: {layer}/")
+                self.warnings.append(f"[WARN]  层级目录为空: {layer}/")
             else:
-                print(f"  ✅ {layer}/")
+                print(f"  [OK] {layer}/")
 
     def _check_layer_files(self):
         """检查各层必需的文件（按模块声明的模式选择文件清单）"""
@@ -124,9 +124,9 @@ class ArchitectureChecker:
             for req_file in required_files:
                 file_path = layer_path / req_file
                 if not file_path.exists():
-                    self.warnings.append(f"⚠️  {layer}/{req_file} 不存在")
+                    self.warnings.append(f"[WARN]  {layer}/{req_file} 不存在")
                 else:
-                    print(f"  ✅ {layer}/{req_file}")
+                    print(f"  [OK] {layer}/{req_file}")
 
     def _check_cqrs_pattern(self):
         """检查CQRS模式实现（仅 standard 模式检查）"""
@@ -144,7 +144,7 @@ class ArchitectureChecker:
             file_path = app_path / filename
 
             if not file_path.exists():
-                self.warnings.append(f"⚠️  {filename} 不存在，CQRS模式未实现")
+                self.warnings.append(f"[WARN]  {filename} 不存在，CQRS模式未实现")
                 continue
 
             # 检查文件内容是否包含必需的模式
@@ -154,12 +154,12 @@ class ArchitectureChecker:
 
                 for pattern in patterns:
                     if pattern not in content:
-                        self.issues.append(f"❌ {filename} 缺少CQRS模式: 未找到 '{pattern}'")
+                        self.issues.append(f"[FAIL] {filename} 缺少CQRS模式: 未找到 '{pattern}'")
                     else:
-                        print(f"  ✅ {filename} 包含 {pattern}")
+                        print(f"  [OK] {filename} 包含 {pattern}")
 
             except Exception as e:
-                self.issues.append(f"❌ 读取 {filename} 失败: {e}")
+                self.issues.append(f"[FAIL] 读取 {filename} 失败: {e}")
 
     def _check_dependency_direction(self):
         """检查依赖方向（上层可以依赖下层，下层不能依赖上层）"""
@@ -191,7 +191,7 @@ class ArchitectureChecker:
                     import_pattern = f"from .{upper_layer}" if current_layer != "infrastructure" else None
 
                     if import_pattern and import_pattern in content:
-                        self.issues.append(f"❌ 依赖方向错误: {py_file.name} 导入了上层模块 {upper_layer}")
+                        self.issues.append(f"[FAIL] 依赖方向错误: {py_file.name} 导入了上层模块 {upper_layer}")
 
             except Exception:
                 pass
@@ -225,7 +225,7 @@ class ArchitectureChecker:
             for pattern in test_file_patterns:
                 for test_file in tests_root.glob(pattern):
                     if test_file.is_file():
-                        print(f"  ✅ 找到测试文件: {test_file.name}")
+                        print(f"  [OK] 找到测试文件: {test_file.name}")
                         found_tests = True
 
             # {tests_root}/{module}/ 子目录
@@ -233,7 +233,7 @@ class ArchitectureChecker:
             if module_test_dir.exists():
                 for test_file in sorted(module_test_dir.glob("test_*.py")):
                     if test_file.is_file():
-                        print(f"  ✅ 找到测试文件: {module_test_dir.name}/{test_file.name}")
+                        print(f"  [OK] 找到测试文件: {module_test_dir.name}/{test_file.name}")
                         found_tests = True
 
             # {tests_root}/apps/{module}/ 子目录（backend/tests/apps/ 风格）
@@ -241,11 +241,11 @@ class ArchitectureChecker:
             if apps_test_dir.exists():
                 for test_file in sorted(apps_test_dir.glob("test_*.py")):
                     if test_file.is_file():
-                        print(f"  ✅ 找到测试文件: apps/{self.module_name}/{test_file.name}")
+                        print(f"  [OK] 找到测试文件: apps/{self.module_name}/{test_file.name}")
                         found_tests = True
 
         if not found_tests:
-            self.warnings.append(f"⚠️  未找到 {self.module_name} 模块的测试文件")
+            self.warnings.append(f"[WARN]  未找到 {self.module_name} 模块的测试文件")
 
 
 def main():
@@ -259,7 +259,7 @@ def main():
     args = parser.parse_args()
 
     if not BACKEND_SRC.exists():
-        print(f"❌ 错误: 找不到后端源码目录: {BACKEND_SRC}")
+        print(f"[FAIL] 错误: 找不到后端源码目录: {BACKEND_SRC}")
         sys.exit(1)
 
     # 确定要检查的模块
@@ -268,7 +268,7 @@ def main():
     elif args.module:
         module_path = BACKEND_SRC / args.module
         if not module_path.exists():
-            print(f"❌ 错误: 找不到模块: {args.module}")
+            print(f"[FAIL] 错误: 找不到模块: {args.module}")
             sys.exit(1)
         modules = [module_path]
     else:
@@ -290,23 +290,23 @@ def main():
 
         # 打印问题
         if issues:
-            print(f"\n❌ 发现 {len(issues)} 个错误:")
+            print(f"\n[FAIL] 发现 {len(issues)} 个错误:")
             for issue in issues:
                 print(f"  {issue}")
 
         if warnings:
-            print(f"\n⚠️  发现 {len(warnings)} 个警告:")
+            print(f"\n[WARN]  发现 {len(warnings)} 个警告:")
             for warning in warnings:
                 print(f"  {warning}")
 
         if not issues and not warnings:
-            print("\n✅ 架构检查通过!")
+            print("\n[OK] 架构检查通过!")
 
     # 总结
     print(f"\n{'=' * 60}")
     print(f"检查完成: {len(modules)} 个模块")
-    print(f"  ❌ 错误: {total_issues}")
-    print(f"  ⚠️  警告: {total_warnings}")
+    print(f"  [FAIL] 错误: {total_issues}")
+    print(f"  [WARN]  警告: {total_warnings}")
     print(f"{'=' * 60}")
 
     # 返回退出码

@@ -42,4 +42,4 @@ while i < len(lines):
 with open(FILE, "w", encoding="utf-8") as f:
     f.write("\n".join(new_lines))
 
-print("✅ 已修复 vite.config.ts additionalData（只保留 @use）")
+print("[OK] 已修复 vite.config.ts additionalData（只保留 @use）")

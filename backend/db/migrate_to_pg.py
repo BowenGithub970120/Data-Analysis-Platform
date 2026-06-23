@@ -313,19 +313,19 @@ def main():
     if args.check:
         results = check_prerequisites(pg_url)
         if results["ready"]:
-            print("✅ 迁移前置条件检查通过")
+            print("[OK] 迁移前置条件检查通过")
         else:
-            print("❌ 迁移前置条件检查失败：")
+            print("[FAIL] 迁移前置条件检查失败：")
             for e in results["errors"]:
                 print(f"  - {e}")
         for w in results.get("warnings", []):
-            print(f"⚠️  {w}")
+            print(f"[WARN]  {w}")
         if "sqlite_files" in results:
-            print(f"📦 发现 {len(results['sqlite_files'])} 个 SQLite 文件")
+            print(f"[PKG] 发现 {len(results['sqlite_files'])} 个 SQLite 文件")
         return
 
     if not pg_url:
-        print("❌ 请设置 PG_DATABASE_URL 环境变量或使用 --pg-url 参数")
+        print("[FAIL] 请设置 PG_DATABASE_URL 环境变量或使用 --pg-url 参数")
         sys.exit(1)
 
     from backend.core.config import settings
@@ -349,7 +349,7 @@ def main():
             print(f"  表: {stats['tables']}, 行: {stats['rows']}")
             if stats["errors"]:
                 for e in stats["errors"]:
-                    print(f"  ❌ {e}")
+                    print(f"  [FAIL] {e}")
 
         print(f"\n{'[DRY-RUN] ' if dry_run else ''}迁移统计:")
         print(f"  数据库: {total_stats['databases']}")
@@ -366,16 +366,16 @@ def main():
             results = verify_migration(db_file, pg_url, schema)
             for table_name, table_result in results["tables"].items():
                 if "error" in table_result:
-                    print(f"  ❌ {table_name}: {table_result['error']}")
+                    print(f"  [FAIL] {table_name}: {table_result['error']}")
                 elif table_result["match"]:
-                    print(f"  ✅ {table_name}: {table_result['sqlite_rows']} 行")
+                    print(f"  [OK] {table_name}: {table_result['sqlite_rows']} 行")
                 else:
-                    print(f"  ❌ {table_name}: SQLite {table_result['sqlite_rows']} ≠ PG {table_result['pg_rows']}")
+                    print(f"  [FAIL] {table_name}: SQLite {table_result['sqlite_rows']} ≠ PG {table_result['pg_rows']}")
 
             if results["verified"]:
-                print("  ✅ 数据验证通过")
+                print("  [OK] 数据验证通过")
             else:
-                print("  ❌ 数据验证失败")
+                print("  [FAIL] 数据验证失败")
 
     else:
         parser.print_help()

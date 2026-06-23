@@ -213,7 +213,7 @@ def get_bank_fee_info(bank_name: str) -> dict:
             "discount_spread": row[4] or 0,
         }
     else:
-        logger.warning(f"⚠️ 未找到银行: {bank_name}，返回默认值")
+        logger.warning(f"[WARN] 未找到银行: {bank_name}，返回默认值")
         return {"rate": 0.001, "min_fee": 0, "max_fee": 0, "telegram_fee": 0, "discount_spread": 0}
 
 
@@ -237,5 +237,5 @@ def get_customer_penalty_rate(customer_name: str) -> dict:
     if row:
         return {"default_penalty_rate": row[0] or 0}
     else:
-        logger.warning(f"⚠️ 未找到客户: {customer_name}，返回默认值")
+        logger.warning(f"[WARN] 未找到客户: {customer_name}，返回默认值")
         return {"default_penalty_rate": 0}
