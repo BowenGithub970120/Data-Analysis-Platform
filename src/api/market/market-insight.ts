@@ -290,6 +290,8 @@ export interface MarketInsightModelResultRow {
   backtest_mbe?: number | null
   backtest_peak_deviation?: number | null
   backtest_r2?: number
+  error_message?: string | null
+  status?: string
   /** 后端有时只塞 name 不塞 mape/mae/rmse */
   [key: string]: unknown
 }
@@ -316,6 +318,8 @@ export interface MarketInsightModelDetail {
     peak_deviation?: number | null
   }
   country_forecast: Record<string, number>
+  error_message?: string | null
+  status?: string
   /** 预测区间上下界（仅主模型用） */
   forecast_interval?: unknown
   /** 预测时间序列（分月度） */

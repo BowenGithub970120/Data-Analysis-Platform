@@ -106,6 +106,8 @@ class ModelResult:
     backtest_decay_mape: float | None = None
     backtest_segment_mape: dict[str, float | None] | None = None  # {"recent_3": ..., "recent_6": ...}
     backtest_trend_signal: str | None = None  # "improving" / "stable" / "degrading"
+    error_message: str | None = None
+    status: str = "success"
 
 
 @dataclass

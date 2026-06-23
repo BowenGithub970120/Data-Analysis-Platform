@@ -221,8 +221,9 @@ export function useInsightCharts(externals: InsightChartsExternals) {
           // 正确逻辑：
           //   - 有 actual 的行（真实历史）：仅保留 month <= latestActualMonth
           //   - 只有 forecast 的行（预测/回测）：保留 month <= currentTargetMonth + horizon
+          // 修复 historyWindow：后端已经根据 historyWindow 截取了数据，这里不需要再根据 latestActualMonth 过滤历史数据，
+          // 否则会导致 historyWindow 设置失效。
           if (row.actual !== null && row.actual !== undefined) {
-            if (latestActualMonth && row.month > latestActualMonth) return false
             return true
           }
           if (row.forecast !== null && row.forecast !== undefined) {
@@ -273,7 +274,7 @@ export function useInsightCharts(externals: InsightChartsExternals) {
 
     const historyMap = new Map<string, number | null>()
     store.countryStructureRows.forEach((row) => {
-      if (latestActualMonth && row.month > latestActualMonth) return
+      // 修复 historyWindow：后端已经根据 historyWindow 截取了数据，这里不需要再根据 latestActualMonth 过滤历史数据
       const value = row[seriesKey as keyof MarketInsightChartRow]
       if (typeof value === 'number' || value === null) {
         historyMap.set(row.month, value as number | null)

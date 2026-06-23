@@ -83,6 +83,19 @@ def choose_candidate_models(
                     key,
                     exc,
                 )
+                # Add a failed ModelResult placeholder
+                models[key] = ModelResult(
+                    model_name=key,
+                    forecast=0.0,
+                    backtest_mape=np.nan,
+                    backtest_mae=np.nan,
+                    backtest_rmse=np.nan,
+                    predictions=pd.Series(dtype=float),
+                    residuals=pd.Series(dtype=float),
+                    diagnostics={},
+                    error_message=str(exc),
+                    status="failed"
+                )
     if _LAST_FAILED_MODELS:
         logger.warning(
             "Total %d/%d models failed during backtest: %s",

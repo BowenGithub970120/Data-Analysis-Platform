@@ -892,6 +892,8 @@ def _build_market_insight_result(
                 "peak_deviation": _safe_peak_deviation(model, actual_series),
             },
             "country_forecast": m_country,
+            "error_message": getattr(model, "error_message", None),
+            "status": getattr(model, "status", "success"),
         }
     latest_date = monthly_df["date"].dropna().max()
     latest_actual_month = latest_date.strftime("%Y-%m")
@@ -1053,6 +1055,8 @@ def _build_market_insight_result(
                 "backtest_rmse": model.backtest_rmse,
                 "backtest_mbe": _safe_mbe(model, actual_series),
                 "backtest_peak_deviation": _safe_peak_deviation(model, actual_series),
+                "error_message": getattr(model, "error_message", None),
+                "status": getattr(model, "status", "success"),
                 **model.diagnostics,
             }
         )

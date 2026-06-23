@@ -36,6 +36,7 @@
             <th class="col-vis">显隐</th>
             <th class="col-name">模型</th>
             <th class="col-cat">类别</th>
+            <th class="col-status">状态</th>
             <th class="col-metric">MAPE</th>
             <th class="col-metric">RMSE</th>
             <th class="col-metric">MBE</th>
@@ -74,6 +75,16 @@
             <td class="col-cat">
               <ElTag size="small" :type="categoryTone(row.category)">{{ row.category }}</ElTag>
             </td>
+            <td class="col-status">
+              <ElTooltip
+                v-if="row.status === 'failed'"
+                :content="row.errorMessage || '训练失败'"
+                placement="top"
+              >
+                <ElTag size="small" type="danger">失败</ElTag>
+              </ElTooltip>
+              <ElTag v-else size="small" type="success">成功</ElTag>
+            </td>
             <td class="col-metric" :class="mapeTone(row.mape)">
               {{ formatPercentSafe(row.mape) }}
             </td>
@@ -104,6 +115,8 @@
     peakDeviation: number | null
     lbPvalue: number | null
     sampleSize: number | null
+    status?: string
+    errorMessage?: string | null
   }
 
   const props = defineProps<{
@@ -125,6 +138,8 @@
         rmse?: number | null
         mbe?: number | null
         peak_deviation?: number | null
+        status?: string
+        error_message?: string | null
       }
     >
   }>()
@@ -156,7 +171,9 @@
         mbe: metric.mbe ?? null,
         peakDeviation: metric.peak_deviation ?? null,
         lbPvalue: typeof diag?.lb_pvalue === 'number' ? diag.lb_pvalue : null,
-        sampleSize: typeof diag?.sample_size === 'number' ? diag.sample_size : null
+        sampleSize: typeof diag?.sample_size === 'number' ? diag.sample_size : null,
+        status: metric.status ?? 'success',
+        errorMessage: metric.error_message ?? null
       }
     })
   })

@@ -158,6 +158,8 @@
         peak_deviation?: number | null
         lb_pvalue?: number | null
         sample_size?: number | null
+        status?: string
+        error_message?: string | null
       }
     >
   >(() => {
@@ -170,6 +172,8 @@
         peak_deviation?: number | null
         lb_pvalue?: number | null
         sample_size?: number | null
+        status?: string
+        error_message?: string | null
       }
     > = {}
     const map = store.modelResults ?? {}
@@ -187,7 +191,9 @@
         mbe: row.backtest_mbe ?? null,
         peak_deviation: row.backtest_peak_deviation ?? null,
         lb_pvalue: typeof row.lb_pvalue === 'number' ? row.lb_pvalue : null,
-        sample_size: typeof row.sample_size === 'number' ? row.sample_size : null
+        sample_size: typeof row.sample_size === 'number' ? row.sample_size : null,
+        status: row.status ?? 'success',
+        error_message: row.error_message ?? null
       }
     }
     // 补充 detailMap 中存在但 map 中不存在的指标
@@ -199,7 +205,9 @@
           mbe: detail.metrics.mbe ?? null,
           peak_deviation: detail.metrics.peak_deviation ?? null,
           lb_pvalue: null,
-          sample_size: null
+          sample_size: null,
+          status: detail.status ?? 'success',
+          error_message: detail.error_message ?? null
         }
       }
     }
