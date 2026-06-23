@@ -45,7 +45,7 @@
                     :target-col="store.targetCol"
                   />
                 </ElFormItem>
-                <ElFormItem label="列标签">
+                <ElFormItem label="目标列">
                   <ElInput
                     v-model="store.targetLabel"
                     placeholder="如：到港数量（当期合计）"
@@ -122,7 +122,7 @@
                   />
                   <div v-else class="drawer-help-text">上传 Excel 后自动识别所有特征列</div>
                 </ElFormItem>
-                <ElFormItem label="列标签">
+                <ElFormItem label="目标列">
                   <ElInput v-model="store.targetLabel" placeholder="如：总进口量" class="w-full" />
                   <div class="drawer-help-text">用于图表和报告展示，不影响计算逻辑</div>
                 </ElFormItem>
