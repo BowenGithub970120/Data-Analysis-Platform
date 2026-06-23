@@ -21,13 +21,18 @@ class TestApiUrl:
         assert _api_url("https://api.example.com/v2", "models") == "https://api.example.com/v2/models"
 
     def test_base_with_v3(self):
-        assert _api_url("https://api.example.com/v3", "chat/completions") == "https://api.example.com/v3/chat/completions"
+        assert (
+            _api_url("https://api.example.com/v3", "chat/completions") == "https://api.example.com/v3/chat/completions"
+        )
 
     def test_base_with_api_prefix_v1(self):
         assert _api_url("https://api.example.com/api/v1", "models") == "https://api.example.com/api/v1/models"
 
     def test_base_with_api_prefix_v3(self):
-        assert _api_url("https://open.bigmodel.cn/api/paas/v3", "chat/completions") == "https://open.bigmodel.cn/api/paas/v3/chat/completions"
+        assert (
+            _api_url("https://open.bigmodel.cn/api/paas/v3", "chat/completions")
+            == "https://open.bigmodel.cn/api/paas/v3/chat/completions"
+        )
 
     # ── v1beta 支持（修复核心） ──
     def test_base_with_v1beta(self):
@@ -53,7 +58,10 @@ class TestApiUrl:
 
     # ── 边界情况 ──
     def test_path_with_params(self):
-        assert _api_url("https://api.example.com/v1", "chat/completions?foo=bar") == "https://api.example.com/v1/chat/completions?foo=bar"
+        assert (
+            _api_url("https://api.example.com/v1", "chat/completions?foo=bar")
+            == "https://api.example.com/v1/chat/completions?foo=bar"
+        )
 
     def test_base_with_extra_trailing_slashes(self):
         assert _api_url("https://api.example.com/v1///", "models") == "https://api.example.com/v1/models"

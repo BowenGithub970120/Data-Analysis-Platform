@@ -484,11 +484,14 @@ def get_market_insight_report(
         "enabled_models": enabled_models,
     }
     if user_id:
-        _write_training_lock(user_id, {
-            "started_at": _time.time(),
-            "params": params_snapshot,
-            "phase": "starting",
-        })
+        _write_training_lock(
+            user_id,
+            {
+                "started_at": _time.time(),
+                "params": params_snapshot,
+                "phase": "starting",
+            },
+        )
     try:
         raw = "" if backcast_targets is None else str(backcast_targets)
         parsed_targets = None if raw == "" else [item.strip() for item in raw.split(",") if item.strip()]
@@ -837,7 +840,9 @@ def get_diagnostics_bootstrap(
     model_key: str = Query(...),
     horizon: int = Query(default=12, ge=1, le=36),
     n_iterations: int = Query(default=200, ge=50, le=1000),
-    recursive: bool = Query(default=False, description="True=AR(1)递归Bootstrap（噪声跨步传播），False=i.i.d.一次性加噪"),
+    recursive: bool = Query(
+        default=False, description="True=AR(1)递归Bootstrap（噪声跨步传播），False=i.i.d.一次性加噪"
+    ),
     current_user=Depends(_get_current_user),
 ):
     """
@@ -883,7 +888,7 @@ def get_diagnostics_bootstrap(
         # 有显式预测值：取最近 horizon 个点
         pred_values_trimmed = pred_values[-horizon:] if len(pred_values) > horizon else pred_values
         if pred_dates and len(pred_dates) >= len(pred_values_trimmed):
-            idx_vals = pred_dates[-len(pred_values_trimmed):]
+            idx_vals = pred_dates[-len(pred_values_trimmed) :]
         else:
             idx_vals = list(range(len(pred_values_trimmed)))
         predictions = pd.Series(pred_values_trimmed, index=idx_vals, dtype=float)
@@ -895,7 +900,7 @@ def get_diagnostics_bootstrap(
             return {"data": None, "error": "预测值数据不足，请先完成模型训练"}
         ae_trimmed = rolling_ae[-horizon:] if len(rolling_ae) > horizon else rolling_ae
         if rolling_months and len(rolling_months) >= len(ae_trimmed):
-            idx_vals = rolling_months[-len(ae_trimmed):]
+            idx_vals = rolling_months[-len(ae_trimmed) :]
         else:
             idx_vals = list(range(len(ae_trimmed)))
         predictions = pd.Series(ae_trimmed, index=idx_vals, dtype=float)
@@ -904,6 +909,7 @@ def get_diagnostics_bootstrap(
     try:
         if recursive:
             from backend.services.analysis_engine.diagnostics import bootstrap_residuals_ar1 as _bootstrap_ar1
+
             result = _bootstrap_ar1(
                 residuals=residuals,
                 predictions=predictions,

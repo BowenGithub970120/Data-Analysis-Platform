@@ -846,7 +846,7 @@ _HEADER_ALIASES: dict[str, str] = {
     "厂家": "part",
     "price": "price",
     "价格": "price",
-    "价格（元/吨）": "price",   # 用户确认：Excel 价格（元/吨）列 = price
+    "价格（元/吨）": "price",  # 用户确认：Excel 价格（元/吨）列 = price
     "价格(元/吨)": "price",
     "价格（元/kg）": "price",
     "价格(元/kg)": "price",
@@ -880,7 +880,7 @@ _HEADER_ALIASES: dict[str, str] = {
     "release_time": "published_date",
     "releaseTime": "published_date",
     "published": "published_date",
-    "发布时间": "published_date",   # 用户确认：Excel 发布时间 = published_date
+    "发布时间": "published_date",  # 用户确认：Excel 发布时间 = published_date
     "日期": "published_date",
     "article_url": "article_url",
     "url": "article_url",
@@ -991,9 +991,9 @@ def _coerce_value(col: str, val: Any) -> Any:
 
 def _import_wechat_prices_sync(file_bytes: bytes, default_source: str, sheet_name: str | int = 0) -> dict:
     """解析 Excel 并写入 wechat_miniapp_prices（同步函数，放到线程池执行）"""
-    from openpyxl import load_workbook
-
     import io
+
+    from openpyxl import load_workbook
 
     wb = load_workbook(io.BytesIO(file_bytes), data_only=True, read_only=True)
     ws = wb[sheet_name] if isinstance(sheet_name, str) else wb.worksheets[sheet_name]
@@ -1002,7 +1002,15 @@ def _import_wechat_prices_sync(file_bytes: bytes, default_source: str, sheet_nam
     try:
         header_row = next(rows_iter)
     except StopIteration:
-        return {"success": False, "message": "Excel 为空", "total": 0, "inserted": 0, "skipped": 0, "failed": 0, "errors": []}
+        return {
+            "success": False,
+            "message": "Excel 为空",
+            "total": 0,
+            "inserted": 0,
+            "skipped": 0,
+            "failed": 0,
+            "errors": [],
+        }
 
     # 表头归一化：strip、映射到 DB 列名
     raw_headers = [str(h).strip() if h is not None else "" for h in header_row]
@@ -1040,9 +1048,9 @@ def _import_wechat_prices_sync(file_bytes: bytes, default_source: str, sheet_nam
             "errors": [],
         }
 
-    from backend.crawlers.config import WECHAT_MINIAPP_DB
-
     import os as _os
+
+    from backend.crawlers.config import WECHAT_MINIAPP_DB
 
     _os.makedirs(_os.path.dirname(WECHAT_MINIAPP_DB), exist_ok=True)
 
@@ -1157,9 +1165,7 @@ async def import_wechat_prices(
     # 4. 放线程池执行（pandas/openpyxl 同步阻塞）
     loop = asyncio.get_running_loop()
     try:
-        result = await loop.run_in_executor(
-            None, _import_wechat_prices_sync, content, source, resolved_sheet
-        )
+        result = await loop.run_in_executor(None, _import_wechat_prices_sync, content, source, resolved_sheet)
     except Exception as exc:  # noqa: BLE001
         logger.exception(f"导入 Excel 失败: {exc}")
         raise HTTPException(500, f"导入失败: {exc}") from exc
@@ -1375,9 +1381,9 @@ def _import_wechat_oa_prices_sync(file_bytes: bytes, default_source: str, sheet_
     与 wechat_miniapp_prices 共用同一份 _HEADER_ALIASES / _coerce_value：
     因为字段语义相同（部位/产品类别/价格（元/吨）→ product_name/product_category/price）。
     """
-    from openpyxl import load_workbook
-
     import io
+
+    from openpyxl import load_workbook
 
     from backend.crawlers.config import WECHAT_OA_DB
 
@@ -1388,7 +1394,15 @@ def _import_wechat_oa_prices_sync(file_bytes: bytes, default_source: str, sheet_
     try:
         header_row = next(rows_iter)
     except StopIteration:
-        return {"success": False, "message": "Excel 为空", "total": 0, "inserted": 0, "skipped": 0, "failed": 0, "errors": []}
+        return {
+            "success": False,
+            "message": "Excel 为空",
+            "total": 0,
+            "inserted": 0,
+            "skipped": 0,
+            "failed": 0,
+            "errors": [],
+        }
 
     raw_headers = [str(h).strip() if h is not None else "" for h in header_row]
     column_map: list[str | None] = [_HEADER_ALIASES.get(h) for h in raw_headers]
@@ -1525,9 +1539,7 @@ async def import_wechat_oa_prices(
 
     loop = asyncio.get_running_loop()
     try:
-        result = await loop.run_in_executor(
-            None, _import_wechat_oa_prices_sync, content, source, resolved_sheet
-        )
+        result = await loop.run_in_executor(None, _import_wechat_oa_prices_sync, content, source, resolved_sheet)
     except Exception as exc:  # noqa: BLE001
         logger.exception(f"导入微信公众号 Excel 失败: {exc}")
         raise HTTPException(500, f"导入失败: {exc}") from exc

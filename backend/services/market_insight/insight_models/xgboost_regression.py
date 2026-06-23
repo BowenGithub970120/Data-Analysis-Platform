@@ -108,8 +108,6 @@ class XGBoostRegressionModel(BaseInsightModel):
         learning_rate = float(runtime_config.get("learning_rate") or 0.1)
 
         min_train_size = max(int(runtime_config.get("min_train_size") or DEFAULT_RUNTIME_CONFIG["min_train_size"]), 18)
-        backtest_horizon = int(runtime_config.get("backtest_horizon") or DEFAULT_RUNTIME_CONFIG["backtest_horizon"])
-        feature_lag_options = runtime_config.get("feature_lag_options") or DEFAULT_RUNTIME_CONFIG["feature_lag_options"]
         # 拟合起点：从 0 开始，让拟合线覆盖整个训练集
         # 早期特征不足时由 fallback（persistence / 首值）兜底
         start_idx = 0

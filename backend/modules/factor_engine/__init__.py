@@ -22,7 +22,7 @@ factor_engine — 因子引擎模块
 """
 
 # ── 核心便捷导入（纯计算，无外部依赖）──────────────────────────
-from backend.modules.factor_engine.analysis import FactorAnalyzer, OrthogonalAnalyzer
+from backend.modules.factor_engine.analysis import FactorAnalyzer
 from backend.modules.factor_engine.generate import (
     ASTSandboxError,
     FactorBase,

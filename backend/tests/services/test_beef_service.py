@@ -392,7 +392,13 @@ class TestCiferMonitor:
 
     def test_get_cifer_enterprises_with_change_records(self, seeded_svc):
         changes = [
-            {"source": "海关总署CIFER查询", "enterprise_name": "企业A", "register_no": "REG001", "product_category": "牛肉", "status": "旧状态"}
+            {
+                "source": "海关总署CIFER查询",
+                "enterprise_name": "企业A",
+                "register_no": "REG001",
+                "product_category": "牛肉",
+                "status": "旧状态",
+            }
         ]
         result = seeded_svc.get_cifer_enterprises(change_records=changes)
         assert result[0]["old_status"] == "旧状态"

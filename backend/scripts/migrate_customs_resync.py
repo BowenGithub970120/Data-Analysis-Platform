@@ -11,6 +11,7 @@
        按 product/trade_mode/province 3 类维度重新写入。
     3. 打印每类维度的样本行数与前 5 条示例。
 """
+
 from __future__ import annotations
 
 import sqlite3
@@ -20,12 +21,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from backend.services.market_insight.constants import MARKET_INSIGHT_DB_FILE  # noqa: E402
 from backend.services.market_insight.history_table import (  # noqa: E402
     _LONG_TABLE_DDL,
     _get_market_insight_db_path,
-    sync_market_insight_excel_to_sqlite,
     get_market_insight_source_config_public,
+    sync_market_insight_excel_to_sqlite,
 )
 
 
@@ -137,6 +137,7 @@ def main() -> int:
 
     # 4. 导出每类样本行供后续对照
     import csv
+
     # ROOT 指向 backend/，sample 写到 project root 的 database/data/market_insight_samples/
     project_root = ROOT.parent
     samples_dir = project_root / "database" / "data" / "market_insight_samples"

@@ -43,6 +43,7 @@ def _invalidate_count_cache() -> None:
     _count_cache = None
     _count_cache_time = 0.0
 
+
 # ── 配置文件路径 ──────────────────────────────────────────────────────────────
 _CONFIG_PATH = Path(__file__).resolve().parents[3] / "database" / "minerva_config.json"
 
@@ -214,12 +215,7 @@ def get_data():
         from backend.db.models.minerva_price_index import MinervaPriceIndex
 
         with SessionLocal() as db:
-            rows = (
-                db.query(MinervaPriceIndex)
-                .order_by(MinervaPriceIndex.date.asc())
-                .limit(1000)
-                .all()
-            )
+            rows = db.query(MinervaPriceIndex).order_by(MinervaPriceIndex.date.asc()).limit(1000).all()
             data = [{"date": r.date, "index_value": r.index_value, "spot_price": r.spot_price} for r in rows]
             return {"data": data, "error": None}
     except Exception as e:

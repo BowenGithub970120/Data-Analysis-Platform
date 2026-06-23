@@ -1,17 +1,15 @@
 """
 测试 LLM Settings API Schemas
 """
+
 import pytest
 from pydantic import ValidationError
 
 from backend.src.apps.llm_settings.api.schemas import (
+    BUILTIN_PROVIDER_TYPES,
     LLMProviderCreate,
     LLMProviderUpdate,
-    LLMProviderResponse,
     TestConnectionRequest,
-    TestConnectionResponse,
-    ProviderTypeInfo,
-    BUILTIN_PROVIDER_TYPES,
 )
 
 

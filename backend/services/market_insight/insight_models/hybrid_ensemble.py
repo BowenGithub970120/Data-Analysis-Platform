@@ -103,10 +103,7 @@ class HybridEnsembleModel(BaseInsightModel):
             }
         )
         diagnostics["coefficients"] = extract_ensemble_weights(
-            {
-                model.model_name: float(weight)
-                for model, weight in zip(valid_models, weights, strict=False)
-            }
+            {model.model_name: float(weight) for model, weight in zip(valid_models, weights, strict=False)}
         )
         return ModelResult(
             self.label,

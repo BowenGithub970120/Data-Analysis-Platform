@@ -56,7 +56,7 @@ def load_crawled_urls(state_file: Path) -> set:
     """从状态文件加载已爬取的文章链接"""
     if state_file.exists():
         try:
-            with open(state_file, "r", encoding="utf-8") as f:
+            with open(state_file, encoding="utf-8") as f:
                 data = json.load(f)
                 return set(data.get("crawled_urls", []))
         except Exception:
@@ -121,7 +121,6 @@ def load_token_and_headers():
     import base64
 
     from beef_crawler.db_modules.wechat_db import get_wechat_config
-
     from services.exchange_service import ExchangeService
 
     config = get_wechat_config()
@@ -198,7 +197,7 @@ def fetch_articles(fakeid, token, headers, max_articles=DEFAULT_MAX_ARTICLES, af
     url = "https://mp.weixin.qq.com/cgi-bin/appmsg"
     retries = 0
     max_retries = 5
-    
+
     while len(articles) < max_articles:
         params = {
             "action": "list_ex",
@@ -224,17 +223,17 @@ def fetch_articles(fakeid, token, headers, max_articles=DEFAULT_MAX_ARTICLES, af
                 continue
             print(f"    超过最大重试次数，停止本公众号 ({e})")
             break
-        
+
         if data.get("base_resp", {}).get("ret") != 0:
             break
-        
+
         app_msg_list = data.get("app_msg_list", [])
         if not app_msg_list:
             break
-        
+
         # 检查是否有文章早于 after_date，如果有则停止翻页
         early_article_found = False
-        
+
         for msg in app_msg_list:
             title = (msg.get("title") or "").strip()
             link = (msg.get("link") or "").strip()
@@ -246,23 +245,23 @@ def fetch_articles(fakeid, token, headers, max_articles=DEFAULT_MAX_ARTICLES, af
             except Exception:
                 pub_date = ""
                 pub_datetime = None
-            
+
             # 日期过滤：如果文章早于 after_date，标记并跳过
             if after_date and pub_datetime and pub_datetime < after_date:
                 early_article_found = True
                 continue
-            
+
             articles.append({"title": title, "url": link, "digest": digest, "pub_date": pub_date})
             if len(articles) >= max_articles:
                 return articles
-        
+
         # 如果本页有文章早于 after_date，停止翻页
         if early_article_found:
             break
-        
+
         begin += count
         time.sleep(random.uniform(0.5, 1.2))
-    
+
     return articles
 
 
@@ -276,7 +275,9 @@ if __name__ == "__main__":
     parser.add_argument("--accounts", type=str, default="", help="逗号分隔公众号名称，覆盖内置名单")
     parser.add_argument("--keywords", type=str, default="", help="逗号分隔关键词，覆盖默认关键词")
     parser.add_argument("--max", type=int, default=DEFAULT_MAX_ARTICLES, help="每账号最大检索文章数")
-    parser.add_argument("--after", type=str, default="2026-06-20", help="仅爬取该日期之后的文章 (YYYY-MM-DD)，默认2026-06-20")
+    parser.add_argument(
+        "--after", type=str, default="2026-06-20", help="仅爬取该日期之后的文章 (YYYY-MM-DD)，默认2026-06-20"
+    )
     parser.add_argument("--output", type=str, default="", help="输出目录（默认桌面）")
     parser.add_argument("--incremental", action="store_true", help="增量模式：跳过已爬取的文章")
     args = parser.parse_args()
@@ -289,24 +290,24 @@ if __name__ == "__main__":
             print(f"日期过滤: 仅爬取 {args.after} 之后的文章")
         except ValueError:
             print(f"警告: 日期格式错误 ({args.after})，将爬取所有文章")
-    
+
     # 解析输出目录
     if args.output:
         output_dir = Path(args.output)
     else:
         # 默认输出到桌面
         output_dir = Path.home() / "Desktop" / "公众号报价爬虫"
-    
+
     output_dir.mkdir(parents=True, exist_ok=True)
     print(f"输出目录: {output_dir}")
-    
+
     # 增量模式：加载已爬取的文章链接
     state_file = output_dir / STATE_FILENAME
     crawled_urls = set()
     if args.incremental:
         crawled_urls = load_crawled_urls(state_file)
         print(f"增量模式: 已爬取 {len(crawled_urls)} 篇文章，将跳过")
-    
+
     # CLI 参数处理
     _max_articles = args.max
 
@@ -364,14 +365,11 @@ if __name__ == "__main__":
         time.sleep(0.8)
 
         articles = fetch_articles(fakeid, token, headers, _max_articles, after_date)
-        
+
         # 日期过滤：移除早于 after_date 的文章
         if after_date:
-            articles = [
-                a for a in articles
-                if a.get("pub_date") and a["pub_date"] >= args.after
-            ]
-        
+            articles = [a for a in articles if a.get("pub_date") and a["pub_date"] >= args.after]
+
         # 增量模式：跳过已爬取的文章
         if args.incremental and crawled_urls:
             before_filter = len(articles)
@@ -379,7 +377,7 @@ if __name__ == "__main__":
             skipped = before_filter - len(articles)
             if skipped > 0:
                 print(f"  增量过滤: 跳过 {skipped} 篇已爬取文章")
-        
+
         seen_urls = set()
         dedup = []
         for art in articles:
@@ -417,7 +415,7 @@ if __name__ == "__main__":
 
     # 保存 Excel
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    
+
     # 如果增量模式且已存在文件，追加到最新文件
     if args.incremental:
         existing_files = sorted(output_dir.glob("公众号报价爬虫_*.xlsx"), reverse=True)
@@ -443,7 +441,7 @@ if __name__ == "__main__":
             existing_df = pd.read_excel(output_path, sheet_name="命中文章")
             df_matched = pd.concat([existing_df, df_matched], ignore_index=True)
             df_matched = df_matched.drop_duplicates(subset=["文章链接"], keep="last")
-            
+
             existing_stats = pd.read_excel(output_path, sheet_name="账号统计")
             df_stats = pd.concat([existing_stats, df_stats], ignore_index=True)
         except Exception as e:

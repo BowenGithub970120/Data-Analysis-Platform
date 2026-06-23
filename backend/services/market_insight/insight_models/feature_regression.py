@@ -63,7 +63,6 @@ class FeatureRegressionModel(BaseInsightModel):
 
         design_df, feature_cols = _build_feature_design(monthly_df, target_col, runtime_config)
         min_train_size = max(int(runtime_config.get("min_train_size") or DEFAULT_RUNTIME_CONFIG["min_train_size"]), 18)
-        feature_lag_options = runtime_config.get("feature_lag_options") or DEFAULT_RUNTIME_CONFIG["feature_lag_options"]
         preds = []
         # 拟合起点：从 0 开始，让拟合线覆盖整个训练集
         # 早期特征不足时由 fallback（persistence / 首值）兜底

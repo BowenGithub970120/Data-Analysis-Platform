@@ -14,7 +14,7 @@ from statsmodels.tsa.arima.model import ARIMA
 
 from backend.services.analysis_engine.cv_order import cv_select_arima_order
 
-from ..constants import DEFAULT_RUNTIME_CONFIG, ModelResult
+from ..constants import ModelResult
 from ..registry import BaseInsightModel
 from ..stats import calc_mae, calc_mape, calc_rmse, ljung_box_test
 from .diagnostics_coefficients import extract_arima_coefficients
@@ -112,8 +112,6 @@ class ArimaModel(BaseInsightModel):
         order = self._auto_order(series, max_p, max_d, max_q)
         p, d, q = order
 
-        min_train = int(runtime_config.get("min_train_size") or DEFAULT_RUNTIME_CONFIG["min_train_size"])
-        seasonal_period = int(runtime_config.get("seasonal_period") or DEFAULT_RUNTIME_CONFIG["seasonal_period"])
         # 拟合起点：从 0 开始，覆盖整个训练集（用 history_window 控制）
         # 早期样本不足时由 try/except fallback 兜底（用 series[0] 占位）
         start_idx = 0
@@ -141,10 +139,8 @@ class ArimaModel(BaseInsightModel):
                 final_model = ARIMA(series, order=order)
                 final_fitted = final_model.fit(method_kwargs={"maxiter": 500})
             forecast = float(final_fitted.forecast(steps=1)[0])
-            final_params = dict(final_fitted.params)
         except Exception:
             forecast = float(series[-1])
-            final_params = {}
 
         diagnostics = {
             "order_p": p,

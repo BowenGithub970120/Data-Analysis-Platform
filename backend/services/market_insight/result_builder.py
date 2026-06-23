@@ -39,15 +39,17 @@ from .stats import calc_mbe, calc_peak_deviation, calc_series_diagnostics
 logger = logging.getLogger(__name__)
 
 # ── 时间序列模型族判断 ──────────────────────────────────────────────────────
-_TIME_SERIES_FAMILIES = frozenset({
-    "arima",
-    "autoregressive",
-    "seasonal_regression",
-    "seasonal_baseline",
-    "moving_average",
-    "bridge",
-    "residual_regression",
-})
+_TIME_SERIES_FAMILIES = frozenset(
+    {
+        "arima",
+        "autoregressive",
+        "seasonal_regression",
+        "seasonal_baseline",
+        "moving_average",
+        "bridge",
+        "residual_regression",
+    }
+)
 
 
 # ── 模型列表构建 ─────────────────────────────────────────────────────────────
@@ -786,9 +788,7 @@ def _build_market_insight_result(
         for _m in all_models:
             _k = _rec_label_to_key.get(_m.model_name, _m.model_name)
             _candidates_map_for_metrics[_k] = _m
-        _metric_summary = _build_model_recommendation_metrics(
-            _candidates_map_for_metrics, actual_series
-        )
+        _metric_summary = _build_model_recommendation_metrics(_candidates_map_for_metrics, actual_series)
         for _rec in model_recommendations:
             _metrics = _metric_summary.get(_rec.get("value")) or {}
             _rec["mape"] = _metrics.get("mape")
@@ -1043,14 +1043,20 @@ def _build_market_insight_result(
         _m_vals = _model_forecast_vals_cache.get(_en_key) or [_model.forecast]
         try:
             _m_timeline_rows = build_forecast_timeline(
-                forecast_start_month, _m_vals, shares,
-                target_col=target_col, target_label=target_label,
+                forecast_start_month,
+                _m_vals,
+                shares,
+                target_col=target_col,
+                target_label=target_label,
             )
         except Exception:
             _m_timeline_rows = []
         try:
             _m_total_line_rows = build_total_line_rows(
-                train_df, history_window, _m_timeline_rows, target_col,
+                train_df,
+                history_window,
+                _m_timeline_rows,
+                target_col,
                 backtest_predictions=_model.predictions,
             )
         except Exception:
@@ -1062,9 +1068,7 @@ def _build_market_insight_result(
         except Exception:
             _m_country_line_rows = []
         try:
-            _m_interval = build_forecast_interval(
-                _model.forecast, _model, confidence_level, runtime_config
-            )
+            _m_interval = build_forecast_interval(_model.forecast, _model, confidence_level, runtime_config)
         except Exception:
             _m_interval = {
                 "point_forecast": float(_model.forecast),
@@ -1249,9 +1253,7 @@ def _build_market_insight_result(
         "seasonalDecompositionMap": seasonal_decomposition_map,
         "backcastRows": backcast_rows,
         "modelDetailMap": _json_safe(model_detail_map),
-        "modelDiagnostics": build_model_diagnostics(
-            total_model, actual_series, nlags=20
-        ),
+        "modelDiagnostics": build_model_diagnostics(total_model, actual_series, nlags=20),
     }
     return _json_safe(result)
 
@@ -1278,10 +1280,10 @@ def build_model_diagnostics(
         dict 可直接序列化为前端 ModelDiagnosticsData
     """
     from backend.services.analysis_engine.diagnostics import (
-        bootstrap_residuals as _bootstrap_residuals,
         compute_phase_space as _compute_phase_space,
     )
     from backend.services.analysis_engine.trend import calc_acf_pacf as _calc_acf_pacf
+
     from .registry import insight_registry
 
     # ── 模型族判断 ──────────────────────────────────────────────────────────
@@ -1290,8 +1292,14 @@ def build_model_diagnostics(
     model_family = str(model_meta.get("family", "unknown"))
     is_time_series = model_family in _TIME_SERIES_FAMILIES
 
-    residuals = total_model.residuals.dropna().astype(float) if hasattr(total_model, "residuals") else pd.Series(dtype=float)
-    predictions = total_model.predictions.dropna().astype(float) if hasattr(total_model, "predictions") else pd.Series(dtype=float)
+    residuals = (
+        total_model.residuals.dropna().astype(float) if hasattr(total_model, "residuals") else pd.Series(dtype=float)
+    )
+    predictions = (
+        total_model.predictions.dropna().astype(float)
+        if hasattr(total_model, "predictions")
+        else pd.Series(dtype=float)
+    )
 
     # 样本量不足时仍设置为时间序列族但返回空数组
     n = len(residuals)
@@ -1385,14 +1393,16 @@ def build_model_diagnostics(
     for i, c in enumerate(coefficients):
         se = float(c.get("std_err", 0.0))
         val = float(c.get("value", 0.0))
-        lag_coefficients.append({
-            "lag": c.get("lag", i + 1),
-            "name": c.get("name", f"Lag {i + 1}"),
-            "coef": val,
-            "ci_lower": round(val - 2 * se, 6),
-            "ci_upper": round(val + 2 * se, 6),
-            "category": c.get("category", "feature"),
-        })
+        lag_coefficients.append(
+            {
+                "lag": c.get("lag", i + 1),
+                "name": c.get("name", f"Lag {i + 1}"),
+                "coef": val,
+                "ci_lower": round(val - 2 * se, 6),
+                "ci_upper": round(val + 2 * se, 6),
+                "category": c.get("category", "feature"),
+            }
+        )
 
     # ── 残差序列 ────────────────────────────────────────────────────────────
     residual_values: list[float] = []
@@ -1404,12 +1414,8 @@ def build_model_diagnostics(
     prediction_values: list[float] = []
     if len(predictions) > 0:
         for idx in predictions.index:
-            prediction_dates.append(
-                idx.strftime("%Y-%m") if isinstance(idx, pd.Timestamp) else str(idx)
-            )
-        prediction_values = [
-            float(v) if not np.isnan(v) else 0.0 for v in predictions.values
-        ]
+            prediction_dates.append(idx.strftime("%Y-%m") if isinstance(idx, pd.Timestamp) else str(idx))
+        prediction_values = [float(v) if not np.isnan(v) else 0.0 for v in predictions.values]
 
     result: dict[str, Any] = {
         "model_family": model_family,
@@ -1455,7 +1461,11 @@ def calculate_market_insight(
     model_params: dict[str, Any] | None = None,
     enabled_models: list[str] | None = None,
 ) -> dict[str, Any]:
-    from .history_table import _calculate_market_insight_from_sqlite, _get_available_history_sheets
+    from .history_table import (
+        _calculate_market_insight_from_sqlite,
+        _get_available_history_sheets,
+        _get_market_insight_db_path,
+    )
 
     config = get_market_insight_source_config()
     data_source_mode = config.get("data_source_mode", "preset")
@@ -1495,9 +1505,7 @@ def calculate_market_insight(
             import sqlite3 as _sqlite
 
             with _sqlite.connect(db_path, timeout=10) as _c:
-                detail_count = _c.execute(
-                    "SELECT COUNT(*) FROM market_import_monthly"
-                ).fetchone()[0]
+                detail_count = _c.execute("SELECT COUNT(*) FROM market_import_monthly").fetchone()[0]
         except Exception as _exc:  # noqa: BLE001
             detail_count = None
         raise FileNotFoundError(

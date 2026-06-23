@@ -175,9 +175,7 @@ class SarimaxModel(BaseInsightModel):
         if not candidate_orders:
             return ((1, 0, 0), (0, 0, 0, s))
 
-        return cv_select_sarima_order(
-            endog, candidate_orders, fallback_order=((1, 0, 0), (0, 0, 0, s))
-        )
+        return cv_select_sarima_order(endog, candidate_orders, fallback_order=((1, 0, 0), (0, 0, 0, s)))
 
     def is_eligible(self, monthly_df: pd.DataFrame, target_col: str, runtime_config: dict[str, Any]) -> bool:
         # SARIMAX 在有足够历史数据时即可用，外生变量无则跳过

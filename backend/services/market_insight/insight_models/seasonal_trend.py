@@ -67,7 +67,6 @@ class SeasonalTrendModel(BaseInsightModel):
         min_train_size = max(
             int(runtime_config.get("min_train_size") or DEFAULT_RUNTIME_CONFIG["min_train_size"]), seasonal_period
         )
-        backtest_horizon = int(runtime_config.get("backtest_horizon") or DEFAULT_RUNTIME_CONFIG["backtest_horizon"])
 
         def _build_design(source_df: pd.DataFrame) -> pd.DataFrame:
             design = source_df[["date", target_col]].copy()

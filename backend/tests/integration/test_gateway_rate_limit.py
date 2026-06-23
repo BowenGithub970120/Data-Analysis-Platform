@@ -236,8 +236,8 @@ class TestKeyFunctions:
         from unittest.mock import MagicMock
 
         req = MagicMock()
-        req.headers.get.side_effect = (
-            lambda k: "10.0.0.5" if k == "X-Real-IP" else (None if k != "X-Forwarded-For" else None)
+        req.headers.get.side_effect = lambda k: (
+            "10.0.0.5" if k == "X-Real-IP" else (None if k != "X-Forwarded-For" else None)
         )
         req.client = MagicMock()
         req.client.host = "192.168.1.1"

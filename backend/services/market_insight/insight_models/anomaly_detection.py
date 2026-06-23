@@ -147,7 +147,6 @@ class AnomalyDetectionModel(BaseInsightModel):
         forecast = float(cleaned.rolling(window=window, min_periods=1).mean().iloc[-1])
 
         # 回测：逐点使用历史滚动均值
-        min_train_size = max(int(runtime_config.get("min_train_size") or DEFAULT_RUNTIME_CONFIG["min_train_size"]), 12)
         # 拟合起点：从 0 开始，让拟合线覆盖整个训练集
         # rolling 已经在内部用 min_periods=1 兜底
         start_idx = 0

@@ -5,12 +5,12 @@
 结果统一为 list[{"name", "value", "std_err", "category"}]。
 前端 useDiagnosticCharts.ts 读取时按 category 配色。
 """
+
 from __future__ import annotations
 
 from typing import Any
 
 import numpy as np
-import pandas as pd
 
 Coefficient = dict[str, Any]
 
@@ -24,7 +24,9 @@ def _coef(
     return {
         "name": name,
         "value": float(value) if value is not None and not (isinstance(value, float) and np.isnan(value)) else 0.0,
-        "std_err": float(std_err) if std_err is not None and not (isinstance(std_err, float) and np.isnan(std_err)) else 0.0,
+        "std_err": float(std_err)
+        if std_err is not None and not (isinstance(std_err, float) and np.isnan(std_err))
+        else 0.0,
         "category": category,
     }
 
@@ -73,14 +75,12 @@ def extract_arima_coefficients(
             return 0.0
 
     # 兼容 pandas Series / numpy ndarray / dict 三种返回
-    if hasattr(params, "items") and not isinstance(params, np.ndarray):
-        items_iter = list(params.items())
-    elif isinstance(params, dict):
+    if hasattr(params, "items") and not isinstance(params, np.ndarray) or isinstance(params, dict):
         items_iter = list(params.items())
     else:
         # numpy ndarray: 配对 param_names
         names = param_names or list(range(len(params)))
-        items_iter = list(zip(names, params))
+        items_iter = list(zip(names, params, strict=True))
 
     for raw_name, val in items_iter:
         se = _se(raw_name)
@@ -93,10 +93,14 @@ def extract_arima_coefficients(
         raw_name = str(raw_name)
         if raw_name in ("const", "intercept"):
             coefs.append(_coef("截距", val, se, "intercept"))
-        elif raw_name.startswith("ar.S.L") or raw_name.startswith("ar.SeasonalAr.L") or raw_name.startswith("ar.cycle.L"):
+        elif (
+            raw_name.startswith("ar.S.L") or raw_name.startswith("ar.SeasonalAr.L") or raw_name.startswith("ar.cycle.L")
+        ):
             lag = raw_name.split(".L")[-1]
             coefs.append(_coef(f"季节AR L{lag}", val, se, "sar"))
-        elif raw_name.startswith("ma.S.L") or raw_name.startswith("ma.SeasonalMa.L") or raw_name.startswith("ma.cycle.L"):
+        elif (
+            raw_name.startswith("ma.S.L") or raw_name.startswith("ma.SeasonalMa.L") or raw_name.startswith("ma.cycle.L")
+        ):
             lag = raw_name.split(".L")[-1]
             coefs.append(_coef(f"季节MA L{lag}", val, se, "sma"))
         elif raw_name.startswith("ar.L"):
@@ -175,7 +179,6 @@ def extract_ridge_multivariate_coefficients(
     y_arr = np.asarray(y, dtype=float)
     n = len(y_arr)
     names = (["截距 (α)"] if include_intercept else []) + list(feature_names)
-    n_coef = len(names)
     n_x = X_arr.shape[1] + (1 if include_intercept else 0)
 
     if include_intercept:
@@ -207,7 +210,7 @@ def extract_ridge_multivariate_coefficients(
             pass
 
     out: list[Coefficient] = []
-    for i, (name, c) in enumerate(zip(names, coefs_arr)):
+    for i, (name, c) in enumerate(zip(names, coefs_arr, strict=True)):
         cat = "intercept" if (include_intercept and i == 0) else "feature"
         se = se_values[i] if i < len(se_values) else 0.0
         out.append(_coef(name, c, se, cat))
@@ -239,10 +242,10 @@ def extract_lstsq_coefficients(
     out: list[Coefficient] = []
     if include_intercept:
         out.append(_coef("截距", coefs_arr[0], 0.0, "intercept"))
-        feat_coefs = coeffs_arr[1:]
+        feat_coefs = coefs_arr[1:]
     else:
-        feat_coefs = coeffs_arr
-    for name, c in zip(feature_names, feat_coefs):
+        feat_coefs = coefs_arr
+    for name, c in zip(feature_names, feat_coefs, strict=True):
         out.append(_coef(name, float(c), 0.0, "feature"))
     return out
 
@@ -259,19 +262,13 @@ def extract_xgboost_importances(
         return []
     if len(importances) != len(feature_names):
         return []
-    return [
-        _coef(name, float(imp), 0.0, "importance")
-        for name, imp in zip(feature_names, importances)
-    ]
+    return [_coef(name, float(imp), 0.0, "importance") for name, imp in zip(feature_names, importances, strict=True)]
 
 
 # ── 集成权重 ─────────────────────────────────────────────────────────────
 def extract_ensemble_weights(weights: dict[str, float]) -> list[Coefficient]:
     """hybrid_ensemble 等使用"""
-    return [
-        _coef(f"集成权重-{name}", float(w), 0.0, "weight")
-        for name, w in weights.items()
-    ]
+    return [_coef(f"集成权重-{name}", float(w), 0.0, "weight") for name, w in weights.items()]
 
 
 # ── 链式组合：base_model coefficients + 修正项 ─────────────────────────

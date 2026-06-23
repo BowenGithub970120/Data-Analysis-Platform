@@ -68,8 +68,6 @@ class ArriveRegressionModel(BaseInsightModel):
         df["feature_lag1"] = df[feature_col].shift(self.lag)
         df = df.dropna(subset=[target_col, "feature_lag1"]).copy()
         preds = []
-        min_train_size = int(runtime_config.get("min_train_size") or DEFAULT_RUNTIME_CONFIG["min_train_size"])
-        min_train = max(min_train_size, 18)
         # 拟合起点：从 0 开始，让拟合线覆盖整个训练集
         # 早期样本不足时由 fallback（持久化）兜底
         start_idx = 0

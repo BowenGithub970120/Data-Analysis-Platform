@@ -26,12 +26,13 @@ def safe_linear_fit(x: np.ndarray, y: np.ndarray) -> np.ndarray:
     - Ridge 回归请直接调用 ridge_fit()（insight_models 中的 4 个 OLS 模型已直接使用）
     """
     n_samples, n_features = x.shape if x.ndim > 1 else (len(x), 1)
-    if n_samples < 2 or (hasattr(x, 'shape') and x.ndim > 1 and n_features == 0):
+    if n_samples < 2 or (hasattr(x, "shape") and x.ndim > 1 and n_features == 0):
         n_feat = 1 if x.ndim == 1 else (x.shape[1] if x.ndim > 1 else 1)
         return np.zeros(1 + (x.shape[1] if x.ndim > 1 else 1), dtype=float)
 
     try:
         from numpy.linalg import lstsq
+
         x_aug = np.column_stack([np.ones(n_samples, dtype=float), x])
         coef, _residuals, rank, _s = lstsq(x_aug, y, rcond=None)
         if rank < x_aug.shape[1]:

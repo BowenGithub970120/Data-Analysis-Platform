@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import logging
-import sqlite3
 from typing import Any, Literal
 
 import pandas as pd
@@ -15,12 +14,9 @@ import prince
 logger = logging.getLogger(__name__)
 
 from backend.services.market_insight import (
-    MARKET_INSIGHT_DB_FILE,
     METRIC_KEYWORDS,
     SOURCE_TABLES,
     _parse_history_field_name,
-    _parse_huiyi_field,
-    _parse_mofcom_field,
     _read_history_table_from_sqlite,
     get_col_key_to_field_map,
 )

@@ -90,7 +90,6 @@ class TestMarketSktimeRouter:
         ):
             # 先 import 子模块再 reload，让 patch 后的 check_sktime_permission 生效
             from backend.routers.sktime import market_sktime_router as router_mod
-            from backend.routers.sktime.market_sktime_router import router
 
             importlib.reload(router_mod)
             from backend.routers.sktime.market_sktime_router import router as reloaded_router
@@ -1154,8 +1153,8 @@ class TestMetricsRouter:
     @pytest.fixture
     def client_app(self):
         from backend.core.app_state import get_cache_manager
-        from backend.routers.system.metrics_router import router
         from backend.core.auth import get_current_user
+        from backend.routers.system.metrics_router import router
 
         mock_cache = MagicMock()
         mock_cache.enabled = False

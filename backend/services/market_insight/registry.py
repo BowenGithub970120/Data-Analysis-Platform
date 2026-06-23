@@ -195,7 +195,9 @@ class InsightRegistry:
                 except TypeError as exc:
                     logger.warning(
                         "Skip non-class object %s.%s in autodiscover: %s",
-                        file.stem, attr_name, exc,
+                        file.stem,
+                        attr_name,
+                        exc,
                     )
                     continue
                 if getattr(attr, "auto_register", False):

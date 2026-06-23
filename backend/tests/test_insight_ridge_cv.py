@@ -217,10 +217,12 @@ class TestRidgePredict:
 
         rng = np.random.default_rng(77)
         n = 40
-        x = np.column_stack([
-            np.linspace(0, 10, n),
-            np.cos(np.linspace(0, 2 * np.pi, n)),
-        ])
+        x = np.column_stack(
+            [
+                np.linspace(0, 10, n),
+                np.cos(np.linspace(0, 2 * np.pi, n)),
+            ]
+        )
         y = 1.0 + 2.0 * x[:, 0] + 0.5 * x[:, 1] + rng.normal(0, 0.2, n)
         coeffs, _, _ = ridge_fit(x, y)
 
@@ -291,9 +293,7 @@ class TestCVSelectSarimaOrder:
             ((2, 0, 0), (1, 0, 0, 12)),
             ((1, 1, 0), (0, 1, 1, 12)),
         ]
-        order, seasonal_order = cv_select_sarima_order(
-            seasonal, candidates, fallback_order=((1, 0, 0), (0, 1, 1, 12))
-        )
+        order, seasonal_order = cv_select_sarima_order(seasonal, candidates, fallback_order=((1, 0, 0), (0, 1, 1, 12)))
 
         p, d, q = order
         P, D, Q, s = seasonal_order
@@ -446,9 +446,7 @@ class TestRegressionDiagnostics:
 
         # 应能接受 model_fit_method 和 effective_df 关键字
         try:
-            result = regression_diagnostics(
-                x, y, residuals, model_fit_method="ridge", effective_df=25.0
-            )
+            result = regression_diagnostics(x, y, residuals, model_fit_method="ridge", effective_df=25.0)
             # 即使这些参数未在内部使用，也不应报 TypeError
             assert "sample_size" in result
         except TypeError as e:

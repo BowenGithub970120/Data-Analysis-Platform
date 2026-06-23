@@ -195,9 +195,7 @@ def choose_total_model(
             # 检查 model_mode 是否是已知的注册模型：未知模型名应直接报错
             known_model_keys = set(insight_registry.get_name_map().keys())
             if model_mode not in known_model_keys:
-                raise ValueError(
-                    f"未知的模型标识：{model_mode!r}，可用模型：{sorted(known_model_keys)}"
-                )
+                raise ValueError(f"未知的模型标识：{model_mode!r}，可用模型：{sorted(known_model_keys)}")
             logger.warning("手动模型 %s 不可用，降级为 auto", model_mode)
             selected = _auto_pick()
     return selected, candidates, recommendations, recommended_model_mode

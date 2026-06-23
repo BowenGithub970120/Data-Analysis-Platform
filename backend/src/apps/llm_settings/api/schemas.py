@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 from pydantic import BaseModel, Field
 
 
@@ -75,7 +73,7 @@ class TestConnectionRequest(BaseModel):
     provider_type: str = Field(..., alias="providerType")
     base_url: str = Field(..., alias="baseUrl")
     api_key: str = Field(default="", alias="apiKey", description="明文 Key 用于临时测试")
-    provider_id: Optional[str] = Field(
+    provider_id: str | None = Field(
         default=None, alias="providerId", description="Provider ID，apiKey 为空时从 DB 解密获取 Key 作为 fallback"
     )
 

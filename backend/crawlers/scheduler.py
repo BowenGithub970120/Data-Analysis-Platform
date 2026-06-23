@@ -352,7 +352,7 @@ class CrawlerScheduler:
                 backend_dir = Path(__file__).resolve().parent.parent
                 # 使用 python -m 方式运行模块
                 cmd = ["python", "-m", "src.apps.crawler.infrastructure.wechat_price_crawler"]
-                
+
                 # 优先用前端传参，其次用 config.json 配置
                 _accts = accounts if accounts else cfg.get("accounts", [])
                 _kws = keywords if keywords else cfg.get("keywords", [])
@@ -362,22 +362,22 @@ class CrawlerScheduler:
                     cmd.extend(["--keywords", ",".join(_kws)])
                 max_articles = cfg.get("max_articles", 5000)
                 cmd.extend(["--max", str(max_articles)])
-                
+
                 # 默认只爬取 2026-06-20 之后的文章
                 after_date = cfg.get("after_date", "2026-06-20")
                 cmd.extend(["--after", after_date])
-                
+
                 # 默认输出到桌面
                 output_dir = cfg.get("output_dir", str(Path.home() / "Desktop" / "公众号报价爬虫"))
                 cmd.extend(["--output", output_dir])
-                
+
                 # 增量模式
                 if cfg.get("incremental", False):
                     cmd.append("--incremental")
 
                 self._append_log("wechat_price", f"执行: {' '.join(cmd)}")
                 self._append_log("wechat_price", f"工作目录: {backend_dir}")
-                
+
                 proc = subprocess.Popen(
                     cmd,
                     cwd=str(backend_dir),

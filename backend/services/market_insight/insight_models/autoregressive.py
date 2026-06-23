@@ -10,7 +10,7 @@ import pandas as pd
 
 from backend.services.analysis_engine.ridge_utils import ridge_fit
 
-from ..constants import DEFAULT_RUNTIME_CONFIG, ModelResult
+from ..constants import ModelResult
 from ..registry import BaseInsightModel
 from ..stats import calc_mae, calc_mape, calc_rmse, ljung_box_test, regression_diagnostics
 from .diagnostics_coefficients import extract_ridge_univariate_coefficients
@@ -115,7 +115,11 @@ class AutoregressiveModel(BaseInsightModel):
                     {"name": "lag_order", "value": lag, "meaning": "自回归阶数，表示使用前多少期的历史值参与预测"},
                     {"name": "alpha", "value": float(alpha), "meaning": "自回归模型截距"},
                     {"name": "beta", "value": float(beta), "meaning": "前一期历史值对当前预测值的线性影响系数"},
-                    {"name": "ridge_alpha", "value": float(best_alpha_full), "meaning": "Ridge 正则化强度 (TimeSeriesSplit CV 选优)"},
+                    {
+                        "name": "ridge_alpha",
+                        "value": float(best_alpha_full),
+                        "meaning": "Ridge 正则化强度 (TimeSeriesSplit CV 选优)",
+                    },
                 ],
             }
         )

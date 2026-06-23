@@ -81,8 +81,9 @@ async def get_industry_classification():
     返回 {股票代码: 行业名称} 字典，用于行业中性化。
     数据来源：akshare → 东方财富行业板块。
     """
-    from backend.easyxt_core.sector_data import SectorData
     from functools import lru_cache
+
+    from backend.easyxt_core.sector_data import SectorData
 
     @lru_cache(maxsize=1)
     def _load_sectors():
@@ -885,8 +886,9 @@ async def batch_scan_factors(
         else:
             targets = [f for f in items if f.get("implemented")]
 
-        from backend.services.factor_service import _compute_quality_score, _score_to_grade
         import asyncio
+
+        from backend.services.factor_service import _compute_quality_score, _score_to_grade
 
         results = []
 

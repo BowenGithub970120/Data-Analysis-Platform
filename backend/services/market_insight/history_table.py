@@ -649,7 +649,7 @@ def _sync_sheet_to_long_table(conn: sqlite3.Connection, excel_path: Path, sheet_
         # 旧 UNIQUE 约束不含 trade_mode 时，先按 (date, source, product_category, metric_name,
         # caliber, region_name) 删掉目标行，再插入新行
         uniq_keys = {(r[0], r[1], r[2], r[3], r[4], r[6]) for r in rows_to_insert}
-        for (d, src, pc, mn, cal, rn) in uniq_keys:
+        for d, src, pc, mn, cal, rn in uniq_keys:
             conn.execute(
                 """DELETE FROM market_import_monthly
                    WHERE date = ? AND source = ? AND product_category = ?
@@ -912,9 +912,7 @@ def _get_available_history_sheets() -> list[str]:
                 )
                 return []
             count = conn.execute("SELECT COUNT(*) FROM market_import_monthly").fetchone()[0]
-            rows = conn.execute(
-                "SELECT DISTINCT source FROM market_import_monthly ORDER BY source"
-            ).fetchall()
+            rows = conn.execute("SELECT DISTINCT source FROM market_import_monthly ORDER BY source").fetchall()
             sources = [row[0] for row in rows]
         if count == 0 or not sources:
             logger.warning(
@@ -950,8 +948,7 @@ def _get_available_history_sheets() -> list[str]:
             available.append(sheet_name)
     if not available:
         logger.warning(
-            "[insight] _get_available_history_sheets: 存在数据但无法映射到 sheet_name "
-            "sources=%s source_to_sheet=%s",
+            "[insight] _get_available_history_sheets: 存在数据但无法映射到 sheet_name sources=%s source_to_sheet=%s",
             sources,
             source_to_sheet,
         )
@@ -1009,9 +1006,7 @@ def _pick_exact_history_column(
 
 
 # ── 透视构建 ──────────────────────────────────────────────────────────────────
-def _get_pivot_dimension(
-    sheet_name: str, filters: dict[str, list[str]] | None = None
-) -> tuple[str, str]:
+def _get_pivot_dimension(sheet_name: str, filters: dict[str, list[str]] | None = None) -> tuple[str, str]:
     """
     根据数据源和筛选条件动态决定 pivot 维度。
 
@@ -1266,7 +1261,11 @@ def _build_history_sheet_payload(
         filter_options = _build_history_filter_options_long(conn, source, filters)
 
         # ── 计算 footer_meta ──
-        note_value = parsed_meta[0]["caliber"] if parsed_meta else ("当月值" if source in {"huiyi", "customs", "brazil_customs"} else "")
+        note_value = (
+            parsed_meta[0]["caliber"]
+            if parsed_meta
+            else ("当月值" if source in {"huiyi", "customs", "brazil_customs"} else "")
+        )
         footer_meta = {
             "unit": _infer_unit_from_meta(parsed_meta, source),
             "frequency": "月度",
@@ -1598,8 +1597,8 @@ def get_brazil_export_timeseries() -> dict[str, Any]:
     # 取两个序列日期的并集
     all_dates = sorted(set(quantity_map.keys()) | set(price_map.keys()))
     dates_fmt = [d[:7] if len(d) >= 7 else d for d in all_dates]  # YYYY-MM
-    quantity = [quantity_map.get(d, None) for d in all_dates]
-    price = [price_map.get(d, None) for d in all_dates]
+    quantity = [quantity_map.get(d) for d in all_dates]
+    price = [price_map.get(d) for d in all_dates]
 
     return {
         "dates": dates_fmt,
