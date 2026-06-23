@@ -27,10 +27,9 @@ repos:
         pass_filenames: false
 
       - id: pytest
-        name: "Pytest (changed files)"
-        description: "Run pytest on changed Python files"
-        entry: python -m pytest backend/tests -v -x -q
+        name: "Pytest"
+        description: "Run pytest (fail fast)"
+        entry: python -m pytest backend/tests -x -q
         language: system
         pass_filenames: false
-        files: \\.py$
-        exclude: test_
+        always_run: true
