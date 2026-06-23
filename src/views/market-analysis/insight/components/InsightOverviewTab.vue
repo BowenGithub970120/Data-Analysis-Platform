@@ -190,6 +190,19 @@
         sample_size: typeof row.sample_size === 'number' ? row.sample_size : null
       }
     }
+    // 补充 detailMap 中存在但 map 中不存在的指标
+    for (const [modelKey, detail] of Object.entries(detailMap)) {
+      if (!out[modelKey] && detail?.metrics) {
+        out[modelKey] = {
+          mape: detail.metrics.mape ?? null,
+          rmse: detail.metrics.rmse ?? null,
+          mbe: detail.metrics.mbe ?? null,
+          peak_deviation: detail.metrics.peak_deviation ?? null,
+          lb_pvalue: null,
+          sample_size: null
+        }
+      }
+    }
     return out
   })
 </script>
