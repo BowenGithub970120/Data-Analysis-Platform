@@ -13,11 +13,36 @@ from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Any
 
-from selenium import webdriver
-from selenium.webdriver.chrome.options import Options
-from selenium.webdriver.common.by import By
-from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.support.ui import WebDriverWait
+try:
+    from selenium import webdriver
+    from selenium.webdriver.chrome.options import Options
+    from selenium.webdriver.common.by import By
+    from selenium.webdriver.support import expected_conditions as EC
+    from selenium.webdriver.support.ui import WebDriverWait
+
+    _HAS_SELENIUM = True
+except ImportError:  # pragma: no cover — selenium 为可选依赖
+    _HAS_SELENIUM = False
+
+    # 提供占位类型，避免运行时 NameError
+    class webdriver:  # type: ignore[no-redef]
+        class Chrome:
+            pass
+
+    class Options:  # type: ignore[no-redef]
+        pass
+
+    class By:  # type: ignore[no-redef]
+        CSS_SELECTOR = "css selector"
+
+    class EC:  # type: ignore[no-redef]
+        @staticmethod
+        def presence_of_element_located(*args, **kwargs):
+            pass
+
+    class WebDriverWait:  # type: ignore[no-redef]
+        pass
+
 
 logger = logging.getLogger(__name__)
 

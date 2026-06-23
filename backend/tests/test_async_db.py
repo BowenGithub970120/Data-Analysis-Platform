@@ -137,10 +137,12 @@ class TestAsyncEngine:
             # SQLite 不应该有 pool_size
             assert engine.pool is not None
         finally:
-            # 清理
+            # 清理（用独立 loop 避免 pytest-asyncio event loop 冲突）
             import asyncio
 
-            asyncio.get_event_loop().run_until_complete(engine.dispose())
+            loop = asyncio.new_event_loop()
+            loop.run_until_complete(engine.dispose())
+            loop.close()
 
     def test_async_engine_singleton(self, tmp_path: Path, monkeypatch):
         """测试引擎单例模式"""
@@ -176,7 +178,9 @@ class TestAsyncEngine:
             if async_engine._async_engine:
                 import asyncio
 
-                asyncio.get_event_loop().run_until_complete(async_engine._async_engine.dispose())
+                loop = asyncio.new_event_loop()
+                loop.run_until_complete(async_engine._async_engine.dispose())
+                loop.close()
 
 
 # ━━━ 测试：异步会话 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

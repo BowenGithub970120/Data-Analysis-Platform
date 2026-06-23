@@ -1536,8 +1536,8 @@ class TestMarketInsightRouter:
     def test_get_factor_analysis_empty_variables(self, client):
         c, svc = client
         resp = c.get("/api/v1/market-insight/factor-analysis?method=pca&variables=")
-        # HTTPException(400) is caught by the broad except Exception -> 500
-        assert resp.status_code == 500
+        # HTTPException(400) 直接返回 400（不再被 broad except 吞掉）
+        assert resp.status_code == 400
 
     def test_get_factor_analysis_value_error(self, client):
         c, svc = client
@@ -1554,8 +1554,8 @@ class TestMarketInsightRouter:
     def test_get_factor_data_quality_empty_variables(self, client):
         c, svc = client
         resp = c.get("/api/v1/market-insight/factor-data-quality?variables=")
-        # HTTPException(400) is caught by the broad except Exception -> 500
-        assert resp.status_code == 500
+        # HTTPException(400) 直接返回 400（不再被 broad except 吞掉）
+        assert resp.status_code == 400
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
