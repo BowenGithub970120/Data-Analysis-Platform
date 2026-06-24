@@ -130,7 +130,7 @@
     visibleModelKeys: Set<string>
     /** 当前是否全选 */
     isAllVisible: boolean
-    /** modelKey → rmse 数值（来自 modelResults 缓存，避免从 diagnostics 反推） */
+    /** modelKey → 指标数据（来自 modelDetailMap + modelResults 双源合并） */
     metricsLookup?: Record<
       string,
       {
@@ -138,6 +138,8 @@
         rmse?: number | null
         mbe?: number | null
         peak_deviation?: number | null
+        lb_pvalue?: number | null
+        sample_size?: number | null
         status?: string
         error_message?: string | null
       }

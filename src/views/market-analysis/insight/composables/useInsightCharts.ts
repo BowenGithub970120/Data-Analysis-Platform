@@ -435,7 +435,7 @@ export function useInsightCharts(externals: InsightChartsExternals) {
   // ── 三大图表配置函数 ─────────────────────────────────────────
 
   const buildCombinedChartOption = (): EChartsCoreOption => {
-    const months = dualChartMonths.value
+    const allMonths = dualChartMonths.value
     const latestActualMonth =
       store.summary?.quality?.month_end_end?.slice(0, 7) ||
       store.summary?.quality?.raw_end?.slice(0, 7) ||
@@ -443,6 +443,12 @@ export function useInsightCharts(externals: InsightChartsExternals) {
     const currentTargetMonth = (store.targetMonth || store.summary?.target_month || '') as string
 
     const totalTimeline = buildSeriesTimeline('total_import')
+    // ── 关键修复：months 必须与 buildSeriesTimeline 的 filterByHistoryWindow 结果对齐 ──
+    // 之前 months 取 dualChartMonths（全量月份），但 timeline 已被 filterByHistoryWindow 截断，
+    // 导致 x 轴显示全量月份但数据为 null，dataZoom startValue/endValue 索引也基于全量计算，
+    // historyWindow 设置形同虚设。
+    const timelineMonthSet = new Set(totalTimeline.map((p) => p.month))
+    const months = allMonths.filter((m) => timelineMonthSet.has(m))
     const visibleCountryKeys = COUNTRY_KEYS.filter((key) => hasCountrySeriesData(key))
 
     const totalTriplet = buildLineTriplet('total_import', months, totalTimeline, {
@@ -647,7 +653,7 @@ export function useInsightCharts(externals: InsightChartsExternals) {
   }
 
   const buildCountryShareChartOption = (): EChartsCoreOption => {
-    const months = dualChartMonths.value
+    const allMonths = dualChartMonths.value
     const latestActualMonth =
       store.summary?.quality?.month_end_end?.slice(0, 7) ||
       store.summary?.quality?.raw_end?.slice(0, 7) ||
@@ -655,6 +661,9 @@ export function useInsightCharts(externals: InsightChartsExternals) {
     const currentTargetMonth = (store.targetMonth || store.summary?.target_month || '') as string
     const visibleCountryKeys = COUNTRY_KEYS.filter((key) => hasCountrySeriesData(key))
     const totalTimeline = buildSeriesTimeline('total_import')
+    // ── 与进口量走势图一致：months 必须与 filterByHistoryWindow 结果对齐 ──
+    const timelineMonthSet = new Set(totalTimeline.map((p) => p.month))
+    const months = allMonths.filter((m) => timelineMonthSet.has(m))
     const totalPointMap = new Map(totalTimeline.map((point) => [point.month, point]))
 
     const totalTriplet = buildLineTriplet('total_import', months, totalTimeline, {})
