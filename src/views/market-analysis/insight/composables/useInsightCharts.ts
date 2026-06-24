@@ -462,7 +462,11 @@ export function useInsightCharts(externals: InsightChartsExternals) {
       latestActualMonth && months.includes(latestActualMonth)
         ? months.indexOf(latestActualMonth)
         : 0
-    const forecastWindowStart = showDataZoom ? Math.max(latestActualIndex - 59, 0) : 0
+    // 根据用户设置的 historyWindow 调整初始数据窗口，固定显示最近 N 个月（N = historyWindow + 预测期）
+    const historyWindow = Math.max(3, store.historyWindow || 18)
+    const forecastHorizon = Math.max(1, store.forecastHorizon || 1)
+    const totalWindow = historyWindow + forecastHorizon
+    const forecastWindowStart = showDataZoom ? Math.max(latestActualIndex - (totalWindow - 1), 0) : 0
     const targetMonthIndex =
       currentTargetMonth && months.includes(currentTargetMonth)
         ? months.indexOf(currentTargetMonth)
@@ -694,11 +698,12 @@ export function useInsightCharts(externals: InsightChartsExternals) {
       return acc
     }, {})
     const showDataZoom = months.length > 12
+    // 根据用户设置的 historyWindow 调整初始数据窗口，与进口量走势图一致
+    const historyWindow = Math.max(3, store.historyWindow || 18)
+    const forecastHorizon = Math.max(1, store.forecastHorizon || 1)
+    const totalWindow = historyWindow + forecastHorizon
     const forecastWindowStart = showDataZoom
-      ? Math.max(
-          months.length - Math.min(Math.max(months.length > 24 ? 16 : 12, 10), months.length),
-          0
-        )
+      ? Math.max(months.length - totalWindow, 0)
       : 0
 
     return {
