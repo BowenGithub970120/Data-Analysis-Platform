@@ -1102,7 +1102,8 @@ export async function getDiagnosticsBootstrap(params: {
     })
     return { data: result ?? null, error: null }
   } catch (error: unknown) {
-    logger.error('获取 Bootstrap 置信区间失败:', error)
+    // Bootstrap 在数据量少时可能残差不足，这是预期边缘情况，降级为 warn
+    logger.warn('获取 Bootstrap 置信区间失败（非致命）:', error)
     return { data: null, error: getErrorMessage(error) }
   }
 }
