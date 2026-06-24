@@ -525,13 +525,38 @@ export const useMarketInsightStore = defineStore(
                 }
                 return false
               }
-              for (const [key, val] of Object.entries(remote)) {
-                if (val === undefined || val === null) continue
-                const current = store[key]
-                if (isCurrentEffectivelyEmpty(key, current)) {
-                  store[key] = val
-                }
+              // ── 训练结果类字段：后端 user-state 始终是权威数据源，不受 smart merge 保护 ──
+            // 否则用户更改 historyWindow 重新训练后，后端返回 48 期数据，但 localStorage
+            // 仍保留旧训练的 24 期数据，afterRestore 的 smart merge 会拒绝覆盖，导致图表
+            // 始终显示旧数据，训练结果看起来"没有生效"。
+            const TRAINING_RESULT_KEYS = new Set([
+              'totalSeriesRows',
+              'forecastTimelineRows',
+              'countryStructureRows',
+              'modelDetailMap',
+              'modelResults',
+              'summary',
+              'forecastInterval',
+              'forecastVersion',
+              'forecastVersionList',
+              'biasReviewPreview',
+              'backcastRows',
+              'seasonalDecompositionMap',
+              'insightControls',
+              'availableHistoryWindows',
+              'availableSeasonalPeriods',
+              'availableSeasonalModels',
+              'availableModels',
+              'last_trained_at',
+              'last_trained_params',
+            ])
+            for (const [key, val] of Object.entries(remote)) {
+              if (val === undefined || val === null) continue
+              const current = store[key]
+              if (TRAINING_RESULT_KEYS.has(key) || isCurrentEffectivelyEmpty(key, current)) {
+                store[key] = val
               }
+            }
 
               // 自动发现新模型并补充到 enabledModels 缓存中
               if (
