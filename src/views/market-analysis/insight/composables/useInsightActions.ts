@@ -329,6 +329,13 @@ export function useInsightActions(chartsModule: ReturnType<typeof useInsightChar
       const controls = result.data.controls
 
       store.availableHistoryWindows = controls?.available_history_windows || [12, 18, 24, 36]
+      // 确保当前 historyWindow 值在可选项中（用户可能在配置文件中设了 48 等非默认值）
+      const currentHw = controls?.history_window
+      if (currentHw && !store.availableHistoryWindows.includes(currentHw)) {
+        store.availableHistoryWindows = [...store.availableHistoryWindows, currentHw].sort(
+          (a, b) => a - b
+        )
+      }
       const responseTargetMonths = (controls?.available_target_months || []).filter(Boolean)
       store.availableBackcastMonths = (controls?.available_backcast_months || []).filter(Boolean)
       if (!store.selectedBackcastTargets.length) {
@@ -372,6 +379,15 @@ export function useInsightActions(chartsModule: ReturnType<typeof useInsightChar
       }
       store.seasonalPeriod = controls?.seasonal_period || store.seasonalPeriod
       store.seasonalModel = controls?.seasonal_model || store.seasonalModel
+      // ── 同步 historyWindow：后端 insightControls / runtimeConfig 是权威值 ──
+      // store.historyWindow 默认 18，若不同步，即使用户设了 48 并重新训练，
+      // 图表 dataZoom 仍按 18 计算窗口，导致"近2年"问题。
+      const remoteHistoryWindow =
+        controls?.history_window ||
+        (result.data.runtimeConfig as Record<string, unknown>)?.history_window as number | undefined
+      if (remoteHistoryWindow && remoteHistoryWindow > 0) {
+        store.historyWindow = remoteHistoryWindow
+      }
       store.chartShowForecastBand =
         controls?.chart_show_forecast_band ?? store.chartShowForecastBand
       store.chartShowCountryShare =

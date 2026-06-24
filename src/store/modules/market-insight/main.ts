@@ -558,6 +558,16 @@ export const useMarketInsightStore = defineStore(
               }
             }
 
+              // ── 同步 historyWindow：从 insightControls / last_trained_params 恢复 ──
+              // store.historyWindow 默认 18，若不从后端同步，刷新后图表 dataZoom
+              // 仍按 18 计算窗口，即使用户设了 48 并重新训练。
+              const remoteHw =
+                (store.insightControls as any)?.history_window ||
+                (store.last_trained_params as any)?.history_window
+              if (remoteHw && remoteHw > 0) {
+                store.historyWindow = remoteHw
+              }
+
               // 自动发现新模型并补充到 enabledModels 缓存中
               if (
                 store.enabledModels &&
