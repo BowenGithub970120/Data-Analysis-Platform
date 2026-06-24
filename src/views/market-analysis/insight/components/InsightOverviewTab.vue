@@ -144,10 +144,10 @@
   const onToggleModel = (key: string) => toggleModel(key)
   const onToggleAll = (visible: boolean) => setAllVisible(visible)
 
-  /** 指标对照表（用于表格的 MAPE / RMSE / MBE / 峰值偏差 列） */
-  // modelResults 来自后端 router：key = model_name（中文/英文名，如 "ARIMA"）
-  // modelDetailMap 的 key 是 model_key（英文，如 "arima"）
-  // 这里把 modelResults 重新按 model_key 索引，方便与 modelDiagnosticsMap 合并使用
+  /** 指标对照表（用于表格的 MAPE / RMSE / MBE / 峰值偏差 / Ljung-Box p / 样本量 列） */
+  // modelDetailMap 始终包含所有模型的 metrics（mape/rmse/mbe/peak_deviation），
+  // 而 modelResults 可能缺失部分模型（仅来自 getModelResultsHistory 或旧缓存）。
+  // 这里先从 modelDetailMap 提取基础指标，再从 modelResults 补充 lb_pvalue/sample_size/status。
   const metricsLookup = computed<
     Record<
       string,
@@ -176,40 +176,47 @@
         error_message?: string | null
       }
     > = {}
-    const map = store.modelResults ?? {}
     const detailMap = store.modelDetailMap ?? {}
-    // 建立 model_name → model_key 反向索引
+    const resultMap = store.modelResults ?? {}
+
+    // 第 1 步：从 modelDetailMap 提取所有模型的基础指标（始终有效）
+    for (const [modelKey, detail] of Object.entries(detailMap)) {
+      const m = detail?.metrics
+      out[modelKey] = {
+        mape: m?.mape ?? null,
+        rmse: m?.rmse ?? null,
+        mbe: m?.mbe ?? null,
+        peak_deviation: m?.peak_deviation ?? null,
+        status: detail?.status ?? 'success',
+        error_message: detail?.error_message ?? null
+      }
+    }
+
+    // 第 2 步：从 modelResults 补充 lb_pvalue / sample_size / status（覆盖第 1 步的 status）
+    // modelResults 的 key 是 model_name（如 "ARIMA"），需要映射到 model_key
     const nameToKey: Record<string, string> = {}
     for (const [modelKey, detail] of Object.entries(detailMap)) {
       if (detail?.model_name) nameToKey[detail.model_name] = modelKey
     }
-    for (const [name, row] of Object.entries(map)) {
+    for (const [name, row] of Object.entries(resultMap)) {
       const modelKey = nameToKey[name] ?? name
-      out[modelKey] = {
-        mape: row.backtest_mape ?? null,
-        rmse: row.backtest_rmse ?? null,
-        mbe: row.backtest_mbe ?? null,
-        peak_deviation: row.backtest_peak_deviation ?? null,
-        lb_pvalue: typeof row.lb_pvalue === 'number' ? row.lb_pvalue : null,
-        sample_size: typeof row.sample_size === 'number' ? row.sample_size : null,
-        status: row.status ?? 'success',
-        error_message: row.error_message ?? null
-      }
-    }
-    // 补充 detailMap 中存在但 map 中不存在的指标
-    for (const [modelKey, detail] of Object.entries(detailMap)) {
-      if (!out[modelKey] && detail?.metrics) {
+      if (!out[modelKey]) {
+        // 兜底：modelDetailMap 中不存在该模型，从 modelResults 补全全部字段
         out[modelKey] = {
-          mape: detail.metrics.mape ?? null,
-          rmse: detail.metrics.rmse ?? null,
-          mbe: detail.metrics.mbe ?? null,
-          peak_deviation: detail.metrics.peak_deviation ?? null,
-          lb_pvalue: null,
-          sample_size: null,
-          status: detail.status ?? 'success',
-          error_message: detail.error_message ?? null
+          mape: row.backtest_mape ?? null,
+          rmse: row.backtest_rmse ?? null,
+          mbe: row.backtest_mbe ?? null,
+          peak_deviation: row.backtest_peak_deviation ?? null,
+          status: row.status ?? 'success',
+          error_message: row.error_message ?? null
         }
       }
+      // 补充/覆盖 lb_pvalue 和 sample_size（modelResults 中有，modelDetailMap 中没有）
+      out[modelKey].lb_pvalue = typeof row.lb_pvalue === 'number' ? row.lb_pvalue : null
+      out[modelKey].sample_size = typeof row.sample_size === 'number' ? row.sample_size : null
+      // 覆盖 status（modelResults 中的 status 更准确，如 "failed"）
+      if (row.status) out[modelKey].status = row.status
+      if (row.error_message != null) out[modelKey].error_message = row.error_message
     }
     return out
   })

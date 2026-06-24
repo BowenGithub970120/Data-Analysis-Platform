@@ -300,18 +300,7 @@ export function useInsightActions(chartsModule: ReturnType<typeof useInsightChar
     }
     // trainingActive 由 runTraining 的轮询机制管理，此处不再干预
     try {
-      // 用户手动指定了具体模型 → 确保该模型在本次训练中被启用
-      const effectiveEnabledModels = store.enabledModels.length > 0 ? [...store.enabledModels] : []
-      const manualModel =
-        store.modelMode && store.modelMode !== '自动优选' && store.modelMode !== '系统推荐'
-          ? store.modelMode
-          : null
-      if (manualModel && !effectiveEnabledModels.includes(manualModel)) {
-        effectiveEnabledModels.push(manualModel)
-      }
-      const enabledModelsParam =
-        effectiveEnabledModels.length > 0 ? effectiveEnabledModels.join(',') : undefined
-
+      // 训练始终运行全部模型（enabledModels 仅影响前端结果展示，不参与训练过滤）
       // 内部中文 modelMode → 后端英文值
       const _backendModelMode =
         store.modelMode === '自动优选'
@@ -331,8 +320,7 @@ export function useInsightActions(chartsModule: ReturnType<typeof useInsightChar
         model_params:
           Object.keys(modelStore.formValues).length > 0
             ? JSON.stringify(modelStore.formValues)
-            : undefined,
-        enabled_models: enabledModelsParam
+            : undefined
       })
       if (thisRequestId !== loadPageRequestId.value) return
       if (result.error) throw new Error(result.error)
@@ -553,7 +541,7 @@ export function useInsightActions(chartsModule: ReturnType<typeof useInsightChar
     if (!store.runtimeConfig) return
     store.savingRuntimeConfig = true
     try {
-      const payload = buildRuntimePayload(false)
+      const payload = buildRuntimePayload(true) // 包含 history_window/model_mode 用于 onSettingsSaved 变更检测
       const result = await saveMarketInsightRuntimeConfig(payload)
       if (result.error) throw new Error(result.error)
       store.runtimeConfig = payload

@@ -310,7 +310,7 @@
                 label="全选 / 全不选"
                 @change="(val: any) => toggleAllModels(Boolean(val))"
               />
-              <span class="model-toggle-toolbar__hint">仅勾选的模型参与计算</span>
+              <span class="model-toggle-toolbar__hint">仅勾选的模型在结果中显示（训练始终运行全部模型）</span>
             </div>
             <div
               v-for="catEntry in modelCategoryEntries2"

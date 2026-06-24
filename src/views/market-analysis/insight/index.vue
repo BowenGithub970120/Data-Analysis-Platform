@@ -30,6 +30,12 @@
               <span v-if="store.trainingActive" class="training-dot"></span>
               {{ store.trainingActive ? '训练中…' : '训练模型' }}
             </button>
+            <span
+              v-if="!store.trainingActive && store.enabledModels.length > 0 && store.availableModels.length > 0 && store.enabledModels.length < store.availableModels.length"
+              class="train-model-hint"
+            >
+              模型开关仅影响结果展示，训练始终运行全部 {{ store.availableModels.length }} 个模型
+            </span>
           </div>
         </div>
 
@@ -432,6 +438,19 @@
   })
 
   onActivated(async () => {
+    // ── 方案 B：keep-alive 持久化 store ──
+    // 场景 1：训练仍在进行中（组件未被销毁，trainingActive 仍为 true）→ 等待完成即可
+    if (store.trainingActive) {
+      console.warn('[Insight] onActivated → 训练进行中，保持当前状态')
+      return
+    }
+    // 场景 2：训练已在后台完成（summary 已填充）→ 刷新图表即可，无需重读缓存
+    if (store.summary) {
+      console.warn('[Insight] onActivated → 训练已完成，刷新图表')
+      await actionsModule.refreshCharts()
+      return
+    }
+    // 场景 3：正常激活（首次加载或缓存恢复）→ 原有逻辑
     // 确保 availableColumns 在 loadPageData 前已加载
     if (!store.availableColumns.length) {
       const columnsResult = await getMarketInsightAvailableColumns()
@@ -485,6 +504,14 @@
     if (runtimeMode && newModeKey && runtimeMode !== newModeKey) {
       ElMessage.warning(
         `检测到模型模式变更（${runtimeMode} → ${newModeKey}），请点击「训练模型」重新训练以应用新参数`
+      )
+    }
+    // 检测 historyWindow 变更：图表已通过前端 filterByHistoryWindow 即时调整显示范围，
+    // 但模型训练参数（拟合区间、训练集）仍需重新训练才能同步
+    const runtimeHistoryWindow = (store.runtimeConfig as Record<string, unknown>)?.history_window as number | undefined
+    if (runtimeHistoryWindow && runtimeHistoryWindow !== store.historyWindow) {
+      ElMessage.warning(
+        `检测到历史窗口变更（${runtimeHistoryWindow} → ${store.historyWindow} 期），图表已即时调整，建议点击「训练模型」重新训练以同步模型拟合区间`
       )
     }
   }
@@ -558,22 +585,17 @@
       seasonal_period: String(store.seasonalPeriod),
       seasonal_model: store.seasonalModel
     })
-    // 确保用户手动选择的模型被包含在本次训练中
-    const effectiveEnabledModels = store.enabledModels.length > 0 ? [...store.enabledModels] : []
-    const manualModel =
-      store.modelMode && store.modelMode !== '自动优选' && store.modelMode !== '系统推荐'
-        ? store.modelMode
-        : null
-    if (manualModel && !effectiveEnabledModels.includes(manualModel)) {
-      effectiveEnabledModels.push(manualModel)
-    }
-
-    if (effectiveEnabledModels.length > 0) {
-      params.set('enabled_models', effectiveEnabledModels.join(','))
-    }
+    // 训练始终运行全部模型（enabledModels 仅影响前端结果展示，不参与训练过滤）
     const baseUrl = import.meta.env.VITE_API_BASE || '/api/v1'
     const reportUrl = `${baseUrl}/market-insight/report?${params.toString()}`
     console.warn('[Insight] 触发训练:', reportUrl.substring(0, 120))
+
+    // ── beforeunload 守卫：防止训练中误刷新/关闭标签页导致训练状态丢失 ──
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', handleBeforeUnload)
 
     // ── 心跳轮询：仅用于"训练中"文案展示（让用户知道后端还在跑），不参与完成判定 ──
     let pollCount = 0
@@ -664,7 +686,13 @@
         store.insightControls = ctrls
       }
       // 触发图表重绘（refreshCharts 来自 useInsightCharts，由 useInsightActions 包装暴露）
-      await actionsModule.refreshCharts()
+      // 方案 B：图表刷新可能因组件未激活（keep-alive deactivated）而失败，
+      // 此时 store 已更新，onActivated 重入时会自动重试 refreshCharts
+      try {
+        await actionsModule.refreshCharts()
+      } catch (chartErr) {
+        console.warn('[Insight] refreshCharts 失败（可能组件未激活），onActivated 会重试:', chartErr)
+      }
       ElMessage.success(
         `训练完成！最优模型：${reportData.summary?.selected_model || '未知'}，已写入 ${reportData.modelRows?.length ?? 0} 条结果`
       )
@@ -683,6 +711,7 @@
       ElMessage.error(err instanceof Error ? err.message : '训练失败，请稍后重试')
     } finally {
       clearInterval(heartbeat)
+      window.removeEventListener('beforeunload', handleBeforeUnload)
       store.trainingActive = false
       store.loadingText = '正在加载数据…'
       console.warn('[Insight] trainingActive 设为 false (runTraining 结束)')
@@ -716,6 +745,17 @@
       border-radius: 50%;
       animation: train-pulse 1.2s ease-in-out infinite;
     }
+  }
+
+  .train-model-hint {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 2px 8px;
+    font-size: 12px;
+    color: var(--color-text-secondary, #909399);
+    background: var(--color-bg-secondary, #f5f7fa);
+    border-radius: 4px;
+    vertical-align: middle;
   }
 
   @keyframes train-pulse {

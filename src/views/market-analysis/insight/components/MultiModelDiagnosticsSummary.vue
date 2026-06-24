@@ -170,8 +170,8 @@
         rmse: metric.rmse ?? null,
         mbe: metric.mbe ?? null,
         peakDeviation: metric.peak_deviation ?? null,
-        lbPvalue: typeof diag?.lb_pvalue === 'number' ? diag.lb_pvalue : null,
-        sampleSize: typeof diag?.sample_size === 'number' ? diag.sample_size : null,
+        lbPvalue: metric.lb_pvalue ?? null,
+        sampleSize: metric.sample_size ?? null,
         status: metric.status ?? 'success',
         errorMessage: metric.error_message ?? null
       }

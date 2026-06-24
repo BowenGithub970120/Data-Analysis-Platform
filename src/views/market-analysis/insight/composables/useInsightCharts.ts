@@ -194,6 +194,36 @@ export function useInsightCharts(externals: InsightChartsExternals) {
     return `${newYear}-${String(newMonth).padStart(2, '0')}`
   }
 
+  /**
+   * 前端 historyWindow 过滤：确保图表显示的历史数据范围与设置一致。
+   *
+   * 后端虽已根据 history_window 截取数据，但缓存数据可能是旧窗口下训练的，
+   * 前端二次过滤确保切换历史窗口后图表立即反映新范围，无需重新训练。
+   *
+   * 规则：
+   *   - 有 actual 的行：仅保留最近 historyWindow 个月的
+   *   - 只有 forecast 的行（预测/回测）：保留 month >= 截止月的（避免历史回测点被误删）
+   */
+  const filterByHistoryWindow = <T extends { month: string; actual?: number | null; forecast?: number | null }>(
+    rows: T[],
+    historyWindow: number
+  ): T[] => {
+    const window = Math.max(1, historyWindow || 18)
+    const actualMonths = rows
+      .filter((r) => r.actual !== null && r.actual !== undefined)
+      .map((r) => r.month)
+      .sort()
+    if (actualMonths.length <= window) return rows
+    const cutoffMonth = actualMonths[actualMonths.length - window]
+    return rows.filter((r) => {
+      if (r.actual !== null && r.actual !== undefined) {
+        return r.month >= cutoffMonth
+      }
+      // 纯预测行：保留截止月及之后的（避免把历史回测点也砍掉）
+      return r.month >= cutoffMonth
+    })
+  }
+
   const buildSeriesTimeline = (seriesKey: string) => {
     const latestActualMonth =
       store.summary?.quality?.month_end_end?.slice(0, 7) ||
@@ -269,7 +299,10 @@ export function useInsightCharts(externals: InsightChartsExternals) {
           }
         }
       }
-      return rows
+      // ── 前端 historyWindow 过滤：切换历史窗口后无需重新训练即可立即看到效果 ──
+      // 后端虽已根据 history_window 截取数据，但缓存数据可能是旧窗口下训练的，
+      // 前端二次过滤确保图表始终与当前 historyWindow 设置一致。
+      return filterByHistoryWindow(rows, store.historyWindow || 18)
     }
 
     const historyMap = new Map<string, number | null>()
@@ -297,11 +330,12 @@ export function useInsightCharts(externals: InsightChartsExternals) {
     const months = buildMonthRangeFromList(
       Array.from(new Set([...historyMap.keys(), ...forecastMap.keys()]))
     )
-    return months.map((month) => ({
+    const allRows = months.map((month) => ({
       month,
       actual: historyMap.has(month) ? (historyMap.get(month) ?? null) : null,
       forecast: forecastMap.has(month) ? (forecastMap.get(month) ?? null) : null
     }))
+    return filterByHistoryWindow(allRows, store.historyWindow || 18)
   }
 
   /**
