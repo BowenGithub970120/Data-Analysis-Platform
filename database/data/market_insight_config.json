@@ -379,7 +379,7 @@
     "chart_metric_mode": "level",
     "chart_show_forecast_band": 0,
     "chart_show_country_share": 0,
-    "model_mode": "系统推荐",
+    "model_mode": "arima",
     "history_window": 48,
     "mape_decay_enabled": 1,
     "mape_decay_rate": 0.85,
