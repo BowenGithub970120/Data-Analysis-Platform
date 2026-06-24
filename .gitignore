@@ -8,6 +8,12 @@ database/rag_index.json
 # Temporary debug scripts
 tmp_*
 check_*.py
+
+# IDE / Workbuddy
+.workbuddy/
+
+# Runtime training locks
+data/training_locks/
 analyze_*.py
 test_parse.*
 __pycache__/
