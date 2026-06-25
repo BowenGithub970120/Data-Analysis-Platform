@@ -30,7 +30,8 @@ interface InsightChartsExternals {
 export function useInsightCharts(externals: InsightChartsExternals) {
   const store = useMarketInsightStore()
   const { dualChartMonths, topCountryShareSummary, selectedSeasonalKeys } = externals
-  const { formatDecimal, formatMonthAxis, buildMonthRangeFromList } = useInsightFormatters()
+  const { formatDecimal, formatMonthAxis, buildMonthRangeFromList, normalizeMonthText } =
+    useInsightFormatters()
 
   // ── ECharts 通用类型 ─────────────────────────────────────────
   interface TooltipParam {
@@ -204,18 +205,24 @@ export function useInsightCharts(externals: InsightChartsExternals) {
    *   - 有 actual 的行：仅保留最近 historyWindow 个月的
    *   - 只有 forecast 的行（预测/回测）：保留 month >= 截止月的（避免历史回测点被误删）
    */
-  const filterByHistoryWindow = <T extends { month: string; actual?: number | null; forecast?: number | null }>(
+  const filterByHistoryWindow = <
+    T extends { month: string; actual?: number | null; forecast?: number | null }
+  >(
     rows: T[],
     historyWindow: number
   ): T[] => {
+    const normalizedRows = rows.map((row) => ({
+      ...row,
+      month: normalizeMonthText(row.month) || row.month
+    }))
     const window = Math.max(1, historyWindow || 18)
-    const actualMonths = rows
+    const actualMonths = normalizedRows
       .filter((r) => r.actual !== null && r.actual !== undefined)
       .map((r) => r.month)
       .sort()
-    if (actualMonths.length <= window) return rows
+    if (actualMonths.length <= window) return normalizedRows
     const cutoffMonth = actualMonths[actualMonths.length - window]
-    return rows.filter((r) => {
+    return normalizedRows.filter((r) => {
       if (r.actual !== null && r.actual !== undefined) {
         return r.month >= cutoffMonth
       }
@@ -240,7 +247,7 @@ export function useInsightCharts(externals: InsightChartsExternals) {
       const horizon = Math.max(1, store.forecastHorizon || 1)
       const rows = store.totalSeriesRows
         .map((row) => ({
-          month: row.month,
+          month: normalizeMonthText(row.month) || row.month,
           actual: row.actual ?? null,
           forecast: row.forecast ?? null
         }))
@@ -267,18 +274,19 @@ export function useInsightCharts(externals: InsightChartsExternals) {
         })
 
       store.forecastTimelineRows.forEach((row) => {
+        const month = normalizeMonthText(row.month) || row.month
         if (row.country === 'total_import') {
           // 修复：不再因 month > currentTargetMonth 直接 return；
           //      未来的 forecast 行需要被合并进 rows，否则 horizon>1 看不到对应虚线点。
           if (currentTargetMonth) {
             const horizonCap = computeMaxForecastMonth(currentTargetMonth, horizon)
-            if (row.month > horizonCap) return
+            if (month > horizonCap) return
           }
-          const existing = rows.find((r) => r.month === row.month)
+          const existing = rows.find((r) => r.month === month)
           if (existing) {
             existing.forecast = row.forecast_value ?? null
           } else if (row.forecast_value !== null) {
-            rows.push({ month: row.month, actual: null, forecast: row.forecast_value })
+            rows.push({ month, actual: null, forecast: row.forecast_value })
           }
         }
       })
@@ -309,8 +317,9 @@ export function useInsightCharts(externals: InsightChartsExternals) {
     store.countryStructureRows.forEach((row) => {
       // 修复 historyWindow：后端已经根据 historyWindow 截取了数据，这里不需要再根据 latestActualMonth 过滤历史数据
       const value = row[seriesKey as keyof MarketInsightChartRow]
+      const month = normalizeMonthText(row.month) || row.month
       if (typeof value === 'number' || value === null) {
-        historyMap.set(row.month, value as number | null)
+        historyMap.set(month, value as number | null)
       }
     })
 
@@ -320,10 +329,11 @@ export function useInsightCharts(externals: InsightChartsExternals) {
       Math.max(1, store.forecastHorizon || 1)
     )
     store.forecastTimelineRows.forEach((row) => {
+      const month = normalizeMonthText(row.month) || row.month
       if (row.country === seriesKey) {
         // 修复：不再以 currentTargetMonth 为硬上限，否则 horizon>1 时后续月份的虚线点全被吞。
-        if (currentTargetMonth && row.month > countryHorizonCap) return
-        forecastMap.set(row.month, row.forecast_value ?? null)
+        if (currentTargetMonth && month > countryHorizonCap) return
+        forecastMap.set(month, row.forecast_value ?? null)
       }
     })
 
@@ -373,8 +383,8 @@ export function useInsightCharts(externals: InsightChartsExternals) {
     months.forEach((m, i) => {
       const p = pointMap.get(m)
       if (!p) return
-      // 包含历史拟合值（actual + forecast 同时存在）和未来预测值（仅 forecast）
-      if (p.forecast !== null && p.forecast !== undefined) {
+      // 仅保留未来的预测值，避免历史拟合值导致预测线与实际线错位
+      if (i > lastActualIdx && p.forecast !== null && p.forecast !== undefined) {
         forecastData[i] = p.forecast
       }
     })
@@ -472,7 +482,9 @@ export function useInsightCharts(externals: InsightChartsExternals) {
     const historyWindow = Math.max(3, store.historyWindow || 18)
     const forecastHorizon = Math.max(1, store.forecastHorizon || 1)
     const totalWindow = historyWindow + forecastHorizon
-    const forecastWindowStart = showDataZoom ? Math.max(latestActualIndex - (totalWindow - 1), 0) : 0
+    const forecastWindowStart = showDataZoom
+      ? Math.max(latestActualIndex - (totalWindow - 1), 0)
+      : 0
     const targetMonthIndex =
       currentTargetMonth && months.includes(currentTargetMonth)
         ? months.indexOf(currentTargetMonth)
@@ -665,16 +677,27 @@ export function useInsightCharts(externals: InsightChartsExternals) {
     const timelineMonthSet = new Set(totalTimeline.map((p) => p.month))
     const months = allMonths.filter((m) => timelineMonthSet.has(m))
     const totalPointMap = new Map(totalTimeline.map((point) => [point.month, point]))
-
-    const totalTriplet = buildLineTriplet('total_import', months, totalTimeline, {})
-    const forecastData0 = totalTriplet[1]?.data as (number | null)[] | undefined
-    const firstForecastMonth =
-      forecastData0 && Array.isArray(forecastData0)
-        ? (months.find((m, i) => forecastData0[i] !== null) ?? null)
-        : null
+    const historyCountryMap = new Map<string, Record<string, number | null>>()
+    store.countryStructureRows.forEach((row) => {
+      const month = normalizeMonthText(row.month) || row.month
+      const normalizedRow = Object.fromEntries(
+        Object.entries(row as Record<string, unknown>).map(([key, value]) => [
+          key,
+          typeof value === 'number' || value === null ? (value as number | null) : null
+        ])
+      ) as Record<string, number | null>
+      historyCountryMap.set(month, normalizedRow)
+    })
+    const forecastCountryMap = new Map<string, Record<string, number | null>>()
+    store.forecastTimelineRows.forEach((row) => {
+      const month = normalizeMonthText(row.month) || row.month
+      if (!COUNTRY_KEYS.includes(row.country)) return
+      const existing = forecastCountryMap.get(month) || {}
+      existing[row.country] = row.forecast_value ?? null
+      forecastCountryMap.set(month, existing)
+    })
 
     const series = visibleCountryKeys.map((seriesKey) => {
-      const pointMap = new Map(buildSeriesTimeline(seriesKey).map((point) => [point.month, point]))
       return {
         name: SERIES_LABELS[seriesKey],
         type: 'bar' as const,
@@ -683,10 +706,14 @@ export function useInsightCharts(externals: InsightChartsExternals) {
         itemStyle: { color: SERIES_COLORS[seriesKey], opacity: 0.92 },
         emphasis: { focus: 'series' as const },
         data: months.map((month) => {
-          const point = pointMap.get(month)
-          const rawValue = point?.actual ?? point?.forecast ?? null
-          const totalValue =
-            totalPointMap.get(month)?.actual ?? totalPointMap.get(month)?.forecast ?? null
+          const totalPoint = totalPointMap.get(month)
+          const isForecastMonth = totalPoint?.actual == null && totalPoint?.forecast != null
+          const rawValue = isForecastMonth
+            ? (forecastCountryMap.get(month)?.[seriesKey] ?? null)
+            : (historyCountryMap.get(month)?.[seriesKey] ?? null)
+          const totalValue = isForecastMonth
+            ? (totalPoint?.forecast ?? null)
+            : (totalPoint?.actual ?? null)
           if (
             rawValue === null ||
             rawValue === undefined ||
@@ -711,9 +738,7 @@ export function useInsightCharts(externals: InsightChartsExternals) {
     const historyWindow = Math.max(3, store.historyWindow || 18)
     const forecastHorizon = Math.max(1, store.forecastHorizon || 1)
     const totalWindow = historyWindow + forecastHorizon
-    const forecastWindowStart = showDataZoom
-      ? Math.max(months.length - totalWindow, 0)
-      : 0
+    const forecastWindowStart = showDataZoom ? Math.max(months.length - totalWindow, 0) : 0
 
     return {
       tooltip: {
@@ -732,7 +757,7 @@ export function useInsightCharts(externals: InsightChartsExternals) {
           if (!Array.isArray(params) || params.length === 0) return ''
           const label = params[0].axisValue || params[0].name || ''
           const stage =
-            firstForecastMonth && String(label) >= formatMonthAxis(firstForecastMonth)
+            latestActualMonth && String(label) > formatMonthAxis(latestActualMonth)
               ? '预测区'
               : '历史区'
           const lines = params
