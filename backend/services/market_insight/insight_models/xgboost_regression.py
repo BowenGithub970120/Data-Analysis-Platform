@@ -168,8 +168,13 @@ class XGBoostRegressionModel(BaseInsightModel):
         final_model.fit(train_full[feature_cols].values, train_full[target_col].values)
 
         # 使用全量模型计算拟合值，消除滞后错觉
-        fitted_values = final_model.predict(train_full[feature_cols].values)
-        pred_series = pd.Series(fitted_values, index=train_full["date"], name="pred", dtype=float)
+        # 注意：为了让拟合线覆盖所有历史月份，我们使用 design_df 的全量数据
+        full_design = design_df.dropna(subset=[target_col]).copy()
+
+        # 填充缺失特征（用均值或 0）以便 XGBoost 预测
+        filled_features = full_design[feature_cols].fillna(0).values
+        fitted_values = final_model.predict(filled_features)
+        pred_series = pd.Series(fitted_values, index=full_design["date"], name="pred", dtype=float)
 
         actual = (
             design_df[["date", target_col]]

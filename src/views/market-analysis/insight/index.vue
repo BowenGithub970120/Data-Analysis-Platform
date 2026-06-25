@@ -91,7 +91,7 @@
             <!-- 核心指标快览：可信度 + 模型 + 误差 + 样本 + 特征，6个chips -->
             <div class="hero-metric-chips">
               <div class="hero-metric-chip">
-                <span class="hero-metric-chip__label">可信度</span>
+                <span class="hero-metric-chip__label">预测置信度</span>
                 <div class="hero-status-badge hero-status-badge--inline">
                   <span class="hero-status-badge__dot"></span>
                   {{ store.summary?.confidence_level || '待评估' }}
@@ -102,11 +102,11 @@
                 <strong>{{ store.summary?.selected_model || '—' }}</strong>
               </div>
               <div class="hero-metric-chip">
-                <span class="hero-metric-chip__label">MAPE</span>
+                <span class="hero-metric-chip__label">历史误差率</span>
                 <strong>{{ formatPercent(store.summary?.selected_model_metrics.mape) }}</strong>
               </div>
               <div class="hero-metric-chip">
-                <span class="hero-metric-chip__label">RMSE</span>
+                <span class="hero-metric-chip__label">绝对误差</span>
                 <strong>{{ formatTon(store.summary?.selected_model_metrics.rmse) }}</strong>
               </div>
               <div class="hero-metric-chip">

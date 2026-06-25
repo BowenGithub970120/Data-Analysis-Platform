@@ -53,6 +53,7 @@ export const useMarketInsightStore = defineStore(
     // ── 参数控制 ────────────────────────────────────────────────────
     const modelMode = ref('自动优选')
     const chartShowForecastBand = ref(true)
+    const chartShowFittedLines = ref(false)
     const chartShowCountryShare = ref(false)
     const chartFocus = ref<'total' | 'structure'>('total')
     const chartMetricMode = ref<'level' | 'share'>('level')

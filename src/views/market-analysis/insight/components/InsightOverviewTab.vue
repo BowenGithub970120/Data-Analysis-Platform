@@ -26,7 +26,14 @@
               <strong>进口量走势</strong>
               <p>保留预测起点与预测带，专门服务于总量判断</p>
             </div>
-            <span class="panel-badge panel-badge--forecast">Total Line</span>
+            <div style="display: flex; align-items: center; gap: 12px">
+              <ElSwitch
+                v-model="store.chartShowFittedLines"
+                size="small"
+                active-text="显示历史拟合线"
+              />
+              <span class="panel-badge panel-badge--forecast">Total Line</span>
+            </div>
           </div>
           <ChartErrorBoundary chart-name="进口量走势">
             <div ref="combinedChartRef" class="chart-shell chart-shell--main-top"></div>

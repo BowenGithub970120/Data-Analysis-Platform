@@ -148,11 +148,11 @@
           </div>
         </div>
 
-        <!-- 第 2 组：预测参数 -->
+        <!-- 第 2 组：预测参数（基础设置） -->
         <div class="settings-section" :class="{ 'is-open': activeGroups.includes('forecast') }">
           <div class="settings-section__header" @click="toggleGroup('forecast')">
-            <span class="settings-section__title">预测参数</span>
-            <span class="settings-section__badge">3 项</span>
+            <span class="settings-section__title">基础设置</span>
+            <span class="settings-section__badge">2 项</span>
             <ElIcon :class="{ 'is-rotate': activeGroups.includes('forecast') }"
               ><ArrowDown
             /></ElIcon>
@@ -177,7 +177,27 @@
                   controls-position="right"
                   class="w-full"
                 />
+                <div class="drawer-help-text">图表展示的历史月份数量</div>
               </ElFormItem>
+            </ElForm>
+          </div>
+        </div>
+
+        <!-- 第 3 组：高级设置（算法调优） -->
+        <div class="settings-section" :class="{ 'is-open': activeGroups.includes('advanced') }">
+          <div class="settings-section__header" @click="toggleGroup('advanced')">
+            <span class="settings-section__title">高级设置（算法调优）</span>
+            <span class="settings-section__badge">专业</span>
+            <ElIcon :class="{ 'is-rotate': activeGroups.includes('advanced') }"
+              ><ArrowDown
+            /></ElIcon>
+          </div>
+          <div v-show="activeGroups.includes('advanced')" class="settings-section__body">
+            <div class="drawer-guide" style="color: var(--el-color-warning)">
+              <i class="ri:alert-line" style="margin-right: 4px"></i>
+              非专业人员请保持默认设置，随意更改可能导致预测结果失真。
+            </div>
+            <ElForm label-position="top" @submit.prevent>
               <ElFormItem label="模型策略">
                 <div class="model-strategy-picker">
                   <div class="model-strategy-quick">
@@ -488,11 +508,13 @@
                 "
                 class="drawer-help-text"
               >
-                当前为 Excel 自定义模式，已保留全部已识别特征列；样本估算会在训练时按上传数据重新计算。
+                当前为 Excel
+                自定义模式，已保留全部已识别特征列；样本估算会在训练时按上传数据重新计算。
               </div>
               <div
                 v-else-if="
-                  !trainingFeatureAutoDroppedRows.length && !trainingFeatureManualExcludedRows.length
+                  !trainingFeatureAutoDroppedRows.length &&
+                  !trainingFeatureManualExcludedRows.length
                 "
                 class="drawer-help-text"
               >
@@ -931,7 +953,7 @@
   }
 
   // ── 设置面板折叠组（默认展开 预测参数 组）────────────────────────
-  const activeGroups = ref<string[]>(['forecast'])
+  const activeGroups = ref<string[]>(['source', 'forecast'])
 
   // ── 衰减强度滑块刻度 ─────────────────────────────────────────
   const decayMarks: Record<number, string> = {
@@ -996,13 +1018,17 @@
     return store.selectedFeatureColumns.filter((key) => key && key !== store.targetCol).length
   })
 
-  const trainingFeatureAutoDroppedCount = computed(() => trainingFeatureAutoDroppedRows.value.length)
+  const trainingFeatureAutoDroppedCount = computed(
+    () => trainingFeatureAutoDroppedRows.value.length
+  )
   const trainingFeatureManualExcludedCount = computed(
     () => trainingFeatureManualExcludedRows.value.length
   )
   const trainingFeatureSampleMonthsLabel = computed(() => {
     const sampleMonths = store.trainingFeaturePlan?.sample_months
-    return typeof sampleMonths === 'number' && sampleMonths > 0 ? `${sampleMonths} 期` : '待训练时计算'
+    return typeof sampleMonths === 'number' && sampleMonths > 0
+      ? `${sampleMonths} 期`
+      : '待训练时计算'
   })
   const trainingFeatureSampleHint = computed(() => {
     const sampleMonths = store.trainingFeaturePlan?.sample_months

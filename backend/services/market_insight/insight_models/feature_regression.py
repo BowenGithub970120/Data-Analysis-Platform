@@ -112,8 +112,14 @@ class FeatureRegressionModel(BaseInsightModel):
         )
 
         # 使用全量系数计算拟合值，消除滞后错觉
-        fitted_values = np.column_stack([np.ones(len(train_full)), train_full[feature_cols].values]) @ coeffs_full
-        pred_series = pd.Series(fitted_values, index=train_full["date"], name="pred", dtype=float)
+        # 注意：为了让拟合线覆盖所有历史月份，我们使用 design_df 的全量数据（即使某些特征为空）
+        # 对于特征为空的早期月份，我们使用持久化（首值或均值）兜底，或者仅使用截距项
+        full_design = design_df.dropna(subset=[target_col]).copy()
+
+        # 填充缺失特征（用均值或 0）以便计算拟合值
+        filled_features = full_design[feature_cols].fillna(0).values
+        fitted_values = np.column_stack([np.ones(len(full_design)), filled_features]) @ coeffs_full
+        pred_series = pd.Series(fitted_values, index=full_design["date"], name="pred", dtype=float)
 
         actual = (
             design_df[["date", target_col]]

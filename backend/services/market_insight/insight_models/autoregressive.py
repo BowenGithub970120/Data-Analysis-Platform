@@ -88,8 +88,11 @@ class AutoregressiveModel(BaseInsightModel):
         beta = float(coeffs_full[1]) if len(coeffs_full) > 1 else 0.0
 
         # 使用全量系数和当期真实值计算拟合线，消除滞后错觉
-        fitted_values = alpha + beta * df[target_col]
-        pred_series = pd.Series(fitted_values.values, index=df["date"], name="pred")
+        # 注意：为了让拟合线覆盖所有历史月份，我们使用 monthly_df 的全量数据进行计算
+        # 即使某些早期月份没有 lag_value，我们也可以用当期真实值计算拟合值
+        full_actual = monthly_df[["date", target_col]].dropna().copy()
+        fitted_values = alpha + beta * full_actual[target_col]
+        pred_series = pd.Series(fitted_values.values, index=full_actual["date"], name="pred")
 
         actual = df.set_index("date")[target_col]
         residuals = actual - pred_series

@@ -537,7 +537,7 @@ export function useInsightCharts(externals: InsightChartsExternals) {
 
     const legendSelected: Record<string, boolean> = {
       [SERIES_LABELS.total_import]: true,
-      [`${SERIES_LABELS.total_import}（拟合）`]: true,
+      [`${SERIES_LABELS.total_import}（拟合）`]: store.chartShowFittedLines,
       [`${SERIES_LABELS.total_import}（预测）`]: true
     }
     visibleCountryKeys.forEach((key) => {

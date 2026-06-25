@@ -97,8 +97,19 @@ class ArriveRegressionModel(BaseInsightModel):
         beta = float(coeffs_full[1]) if len(coeffs_full) > 1 else 0.0
 
         # 使用全量系数计算拟合值，消除滞后错觉
-        fitted_values = alpha + beta * df["feature_lag1"]
-        pred_series = pd.Series(fitted_values.values, index=df["date"], name="pred")
+        # 注意：为了让拟合线覆盖所有历史月份，我们使用 monthly_df 的全量数据
+        full_actual = monthly_df[["date", target_col]].dropna().copy()
+
+        # 尝试获取特征列，如果缺失则用 0 填充
+        if "feature_lag1" in df.columns:
+            # 将 df 中的 feature_lag1 映射到 full_actual
+            feature_map = dict(zip(df["date"], df["feature_lag1"], strict=False))
+            full_features = full_actual["date"].map(feature_map).fillna(0)
+        else:
+            full_features = pd.Series(0, index=full_actual.index)
+
+        fitted_values = alpha + beta * full_features
+        pred_series = pd.Series(fitted_values.values, index=full_actual["date"], name="pred")
 
         actual = df.set_index("date")[target_col]
         residuals = actual - pred_series

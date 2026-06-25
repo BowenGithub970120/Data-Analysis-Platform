@@ -292,12 +292,12 @@ export function useInsightComputed(externals: InsightComputedExternals) {
   // ── 管理层叙述 ────────────────────────────────────────────────
   const executiveBulletPoints = computed(() => [
     `主模型为${store.summary?.selected_model || '—'}，${selectedModelBusinessLabel.value}`,
-    `回测误差 ${formatPercent(store.summary?.selected_model_metrics.mape)}，${accuracyNarrative.value}`,
+    `历史平均误差率 ${formatPercent(store.summary?.selected_model_metrics.mape)}，${accuracyNarrative.value}`,
     `当前稳定性判断：${modelTrustSignal.value}`
   ])
   const managementStatement = computed(() => {
     const month = store.summary?.target_month || '目标月份'
-    return `${month} 预测总进口量为 ${formatTon(store.summary?.total_forecast)}，当前可信度为 ${store.summary?.confidence_level || '待评估'}，建议将其作为下阶段采购与跟单节奏的主参考。`
+    return `${month} 预测总进口量为 ${formatTon(store.summary?.total_forecast)}，预测置信度为 ${store.summary?.confidence_level || '待评估'}，建议将其作为下阶段采购与跟单节奏的主参考。`
   })
   const managementActions = computed(() => [
     `${forecastDirectionLabel.value === '上行' ? '准备承接增量需求' : '控制节奏避免高估需求'}`,
