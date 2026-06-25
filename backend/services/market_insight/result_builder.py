@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import logging
+import math
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
@@ -755,18 +756,22 @@ def _build_market_insight_result(
         train_df = monthly_df.tail(history_window).copy().reset_index(drop=True)
     else:
         train_df = monthly_df.copy()
-    # ── backtest_horizon 必须覆盖训练集的全部历史行数 ─────────────────
-    # build_total_line_rows 内部：display_periods = history_periods（不再强制60）
-    # 这里保持一致，让拟合值覆盖整个训练集区间
+    # ── min_train_size 依据历史窗口动态调整，而非固定值 ───────────────
+    # 核心逻辑：min_train_size = ceil(history_window / 2)，最小 6
+    # 这样窗口 12→要求 6，18→要求 9，24→要求 12，36→要求 18，48→要求 24
     backtest_n = len(train_df)
+    dynamic_min_train_size = max(6, math.ceil(history_window / 2))
     runtime_config = {
         **runtime_config,
         "backtest_horizon": backtest_n,
+        "min_train_size": dynamic_min_train_size,
     }
-    if train_df[target_col].notna().sum() < int(
-        runtime_config.get("min_train_size") or DEFAULT_RUNTIME_CONFIG["min_train_size"]
-    ):
-        raise ValueError("月末正式总进口样本不足，无法稳定建模。")
+    if train_df[target_col].notna().sum() < dynamic_min_train_size:
+        raise ValueError(
+            f"月末正式总进口样本不足，当前历史窗口 {history_window} 期中有效样本 "
+            f"{int(train_df[target_col].notna().sum())} 个，至少需要 {dynamic_min_train_size} 个。"
+            f"请增大历史窗口或补充数据。"
+        )
 
     series_diags = [
         calc_series_diagnostics(train_df[target_col], target_series_label),

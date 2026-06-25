@@ -92,7 +92,14 @@ def _load_long_df(conn: sqlite3.Connection) -> pd.DataFrame:
 def _build_base_dates(long_df: pd.DataFrame) -> pd.DatetimeIndex:
     if long_df.empty:
         return pd.DatetimeIndex([])
-    return pd.DatetimeIndex(sorted(pd.to_datetime(long_df["date"]).dropna().unique()))
+    dates = pd.to_datetime(long_df["date"], errors="coerce").dropna()
+    if dates.empty:
+        return pd.DatetimeIndex([])
+    # 训练入口按月建模，若同月存在 1 日 / 15 日 / 月末等多条记录，统一折叠到该月
+    # 的月初时间戳，避免 history_window=48 被误解释为“最近 48 行日期”而不是
+    # “最近 48 个自然月”，从而把有效 total_import 样本数稀释掉。
+    monthly = dates.dt.to_period("M").drop_duplicates().sort_values()
+    return pd.DatetimeIndex(monthly.dt.to_timestamp())
 
 
 def _empty_series(date_index: pd.DatetimeIndex, name: str) -> pd.Series:
@@ -303,7 +310,6 @@ def _build_training_artifacts() -> tuple[pd.DatetimeIndex, dict[str, pd.Series],
             caliber = str(col.get("caliber") or "")
             region_name = str(col.get("region_name") or "合计")
             field_name = str(col.get("col_key") or "")
-            display_label = str(col.get("display_label") or region_name or "合计")
 
             if not field_name:
                 continue
@@ -437,7 +443,6 @@ def _build_training_artifacts() -> tuple[pd.DatetimeIndex, dict[str, pd.Series],
                 seen_countries.add(country)
                 selected_countries.append(country)
 
-        quantity_total_rows = huiyi_df[(huiyi_df["metric_name"] == "进口数量") & (huiyi_df["region_name"] == "合计")]
         total_import_series = series_map.get("total_import", _empty_series(date_index, "total_import"))
         selected_country_total = _empty_series(date_index, "selected_country_total")
         for country in selected_countries:

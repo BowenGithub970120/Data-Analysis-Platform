@@ -70,7 +70,7 @@ export const useMarketInsightStore = defineStore(
     const mapeShowTrendSignal = ref(true)
 
     // ── 可选列表 ────────────────────────────────────────────────────
-    const availableHistoryWindows = ref<number[]>([12, 18, 24, 36])
+    const availableHistoryWindows = ref<number[]>([12, 18, 24, 36, 48])
     const availableTargetMonths = ref<string[]>([])
     const availableBackcastMonths = ref<string[]>([])
     const availableSeasonalPeriods = ref<number[]>([3, 6, 12])

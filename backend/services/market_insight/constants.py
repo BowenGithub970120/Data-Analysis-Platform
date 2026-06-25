@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 
 # ── 超参默认值 ───────────────────────────────────────────────────────────────
-MIN_TRAIN_SIZE = 24
+MIN_TRAIN_SIZE = 12  # 默认最小训练样本数，实际运行时由 history_window 动态计算（ceil(hw/2), min 6）
 BACKTEST_HORIZON = 18
 ROLLING_MEAN_WINDOW = 6
 
@@ -52,7 +52,7 @@ FORECAST_VERSION_FILE = (
 DEFAULT_EXCEL_PATH = os.getenv("MARKET_INSIGHT_EXCEL_PATH", "")
 
 DEFAULT_RUNTIME_CONFIG: dict[str, Any] = {
-    "min_train_size": 24,
+    "min_train_size": 12,  # 后备默认值，运行时由 history_window 动态覆盖
     "backtest_horizon": 18,
     "rolling_mean_window": 6,
     "country_share_window": 12,
