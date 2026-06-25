@@ -308,7 +308,6 @@ def _build_training_artifacts() -> tuple[pd.DatetimeIndex, dict[str, pd.Series],
             product = str(col.get("product_category") or "")
             metric = str(col.get("metric_name") or "")
             caliber = str(col.get("caliber") or "")
-            region_name = str(col.get("region_name") or "合计")
             field_name = str(col.get("col_key") or "")
 
             if not field_name:

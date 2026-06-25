@@ -218,13 +218,41 @@ export function useInsightActions(chartsModule: ReturnType<typeof useInsightChar
           }
           return false
         }
+        // ── 训练结果字段始终以后端 user-state 为权威源（与 store init TRAINING_RESULT_KEYS 一致）──
+        // smart merge 会导致 localStorage 中的旧 totalSeriesRows（如 24 条）拒绝后端新数据（48 条）覆盖，
+        // 造成图表始终显示旧窗口数据。训练结果必须强制同步。
+        const TRAINING_RESULT_KEYS_IN_CACHE = new Set([
+          'totalSeriesRows',
+          'countryStructureRows',
+          'forecastTimelineRows',
+          'modelDetailMap',
+          'modelResults',
+          'summary',
+          'forecastInterval',
+          'forecastVersion',
+          'forecastVersionList',
+          'biasReviewPreview',
+          'backcastRows',
+          'seasonalDecompositionMap',
+          'insightControls',
+          'modelDiagnostics'
+        ])
         for (const key of RESULT_FIELDS) {
           const val = remote[key]
           if (val === undefined || val === null) continue
           const current = storeAny[key]
-          if (isCurrentEffectivelyEmpty(key, current)) {
+          if (TRAINING_RESULT_KEYS_IN_CACHE.has(key) || isCurrentEffectivelyEmpty(key, current)) {
             storeAny[key] = val
           }
+        }
+        // ── 同步 historyWindow：从后端 insightControls / last_trained_params 恢复 ──
+        // smart merge 不会覆盖 historyWindow（默认 18 非空），需显式同步，
+        // 否则 dataZoom 仍按旧窗口计算可视范围。
+        const remoteHw =
+          (storeAny.insightControls as any)?.history_window ||
+          (remote as any)?.last_trained_params?.history_window
+        if (remoteHw && remoteHw > 0) {
+          storeAny.historyWindow = remoteHw
         }
         // 补全 availableXxx 列表（缓存里通常没有这些下拉选项，需要从 runtime-config 拿）
         if (!store.availableHistoryWindows.length || !store.availableSeasonalPeriods.length) {
