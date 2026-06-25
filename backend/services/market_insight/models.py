@@ -94,7 +94,7 @@ def choose_candidate_models(
                     residuals=pd.Series(dtype=float),
                     diagnostics={},
                     error_message=str(exc),
-                    status="failed"
+                    status="failed",
                 )
     if _LAST_FAILED_MODELS:
         logger.warning(

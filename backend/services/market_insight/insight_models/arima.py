@@ -200,4 +200,6 @@ class ArimaModel(BaseInsightModel):
             return float(fitted.forecast(steps=1)[0])
         except Exception:
             return float(series[-1])
+
+
 # pre-commit test

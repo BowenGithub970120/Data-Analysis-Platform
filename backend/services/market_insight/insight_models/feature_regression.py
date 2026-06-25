@@ -103,7 +103,11 @@ class FeatureRegressionModel(BaseInsightModel):
                 backtest_rmse=np.nan,
                 predictions=pred_series,
                 residuals=residuals,
-                diagnostics={"model_family": "feature_regression", "skipped": True, "reason": "train_full_empty_after_dropna"},
+                diagnostics={
+                    "model_family": "feature_regression",
+                    "skipped": True,
+                    "reason": "train_full_empty_after_dropna",
+                },
                 error_message="样本量不足或特征为空，模型跳过训练",
                 status="failed",
             )

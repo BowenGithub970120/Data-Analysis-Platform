@@ -53,6 +53,7 @@ def _normalize_sheet_name(sheet_name: str | None) -> str:
     text = str(sheet_name or "").strip()
     return SHEET_NAME_ALIASES.get(text, text)
 
+
 HISTORY_FILTER_LABELS = {
     "sheet_name": "数据源",
     "product_category": "产品分类",

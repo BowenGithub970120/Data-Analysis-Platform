@@ -233,7 +233,9 @@ def _build_target_series(long_df: pd.DataFrame, date_index: pd.DatetimeIndex) ->
     return result
 
 
-def _build_training_artifacts() -> tuple[pd.DatetimeIndex, dict[str, pd.Series], list[dict[str, Any]], list[dict[str, Any]]]:
+def _build_training_artifacts() -> tuple[
+    pd.DatetimeIndex, dict[str, pd.Series], list[dict[str, Any]], list[dict[str, Any]]
+]:
     from .constants import MARKET_INSIGHT_DB_FILE
 
     if not MARKET_INSIGHT_DB_FILE.exists():
@@ -250,7 +252,9 @@ def _build_training_artifacts() -> tuple[pd.DatetimeIndex, dict[str, pd.Series],
         feature_columns: list[dict[str, Any]] = []
         dropped_columns: list[dict[str, Any]] = []
 
-        def register_column(meta: dict[str, Any], series: pd.Series, *, drop_if_coverage_below: float | None = None) -> None:
+        def register_column(
+            meta: dict[str, Any], series: pd.Series, *, drop_if_coverage_below: float | None = None
+        ) -> None:
             coverage = _coverage_ratio(series)
             if drop_if_coverage_below is not None and coverage <= drop_if_coverage_below:
                 dropped_columns.append(
@@ -271,18 +275,138 @@ def _build_training_artifacts() -> tuple[pd.DatetimeIndex, dict[str, pd.Series],
 
         # 先把可作为目标列的预置别名也加入特征计划，便于在目标列变化时继续参与特征选择。
         target_meta = [
-            ("total_import", "汇易网", "进口数量", "当月值", "冻牛肉", "合计", "all", "合计", "汇易网总进口量（训练合计）"),
-            ("arrive_actual", "商务部", "到港数量", "当期值", "牛肉", "合计", "all", "合计", "商务部牛肉到港数量（当期合计）"),
-            ("arrive_forecast_current", "商务部", "到港数量", "当月值(当月预报)", "牛肉", "合计", "all", "合计", "商务部牛肉到港数量（当月预报合计）"),
-            ("arrive_forecast_next", "商务部", "到港数量", "下月预报", "牛肉", "合计", "all", "合计", "商务部牛肉到港数量（下月预报合计）"),
-            ("arrive_forecast_phase_next", "商务部", "到港数量", "下期预报", "牛肉", "合计", "all", "合计", "商务部牛肉到港数量（下期预报合计）"),
-            ("import_yoy", "汇易网", "进口数量", "去年同比", "冻牛肉", "合计", "all", "合计", "汇易网进口数量同比（训练派生）"),
-            ("frozen_import_total", "汇易网", "进口数量", "当月值", "冻牛肉", "合计", "all", "合计", "冻牛肉进口量（训练合计）"),
-            ("frozen_import_amount", "汇易网", "进口金额", "当月值", "冻牛肉", "合计", "all", "合计", "冻牛肉进口金额（训练合计）"),
-            ("frozen_import_price", "汇易网", "进口均价", "当月值", "冻牛肉", "合计", "all", "合计", "冻牛肉进口均价（金额/数量重算）"),
-            ("shipment_actual_total", "商务部", "装船数量", "当期值", "牛肉", "合计", "all", "合计", "商务部牛肉装船数量（当期合计）"),
-            ("shipment_forecast_current_total", "商务部", "装船数量", "当月值(当月预报)", "牛肉", "合计", "all", "合计", "商务部牛肉装船数量（当月预报合计）"),
-            ("shipment_forecast_next_total", "商务部", "装船数量", "下月预报", "牛肉", "合计", "all", "合计", "商务部牛肉装船数量（下月预报合计）"),
+            (
+                "total_import",
+                "汇易网",
+                "进口数量",
+                "当月值",
+                "冻牛肉",
+                "合计",
+                "all",
+                "合计",
+                "汇易网总进口量（训练合计）",
+            ),
+            (
+                "arrive_actual",
+                "商务部",
+                "到港数量",
+                "当期值",
+                "牛肉",
+                "合计",
+                "all",
+                "合计",
+                "商务部牛肉到港数量（当期合计）",
+            ),
+            (
+                "arrive_forecast_current",
+                "商务部",
+                "到港数量",
+                "当月值(当月预报)",
+                "牛肉",
+                "合计",
+                "all",
+                "合计",
+                "商务部牛肉到港数量（当月预报合计）",
+            ),
+            (
+                "arrive_forecast_next",
+                "商务部",
+                "到港数量",
+                "下月预报",
+                "牛肉",
+                "合计",
+                "all",
+                "合计",
+                "商务部牛肉到港数量（下月预报合计）",
+            ),
+            (
+                "arrive_forecast_phase_next",
+                "商务部",
+                "到港数量",
+                "下期预报",
+                "牛肉",
+                "合计",
+                "all",
+                "合计",
+                "商务部牛肉到港数量（下期预报合计）",
+            ),
+            (
+                "import_yoy",
+                "汇易网",
+                "进口数量",
+                "去年同比",
+                "冻牛肉",
+                "合计",
+                "all",
+                "合计",
+                "汇易网进口数量同比（训练派生）",
+            ),
+            (
+                "frozen_import_total",
+                "汇易网",
+                "进口数量",
+                "当月值",
+                "冻牛肉",
+                "合计",
+                "all",
+                "合计",
+                "冻牛肉进口量（训练合计）",
+            ),
+            (
+                "frozen_import_amount",
+                "汇易网",
+                "进口金额",
+                "当月值",
+                "冻牛肉",
+                "合计",
+                "all",
+                "合计",
+                "冻牛肉进口金额（训练合计）",
+            ),
+            (
+                "frozen_import_price",
+                "汇易网",
+                "进口均价",
+                "当月值",
+                "冻牛肉",
+                "合计",
+                "all",
+                "合计",
+                "冻牛肉进口均价（金额/数量重算）",
+            ),
+            (
+                "shipment_actual_total",
+                "商务部",
+                "装船数量",
+                "当期值",
+                "牛肉",
+                "合计",
+                "all",
+                "合计",
+                "商务部牛肉装船数量（当期合计）",
+            ),
+            (
+                "shipment_forecast_current_total",
+                "商务部",
+                "装船数量",
+                "当月值(当月预报)",
+                "牛肉",
+                "合计",
+                "all",
+                "合计",
+                "商务部牛肉装船数量（当月预报合计）",
+            ),
+            (
+                "shipment_forecast_next_total",
+                "商务部",
+                "装船数量",
+                "下月预报",
+                "牛肉",
+                "合计",
+                "all",
+                "合计",
+                "商务部牛肉装船数量（下月预报合计）",
+            ),
         ]
         for key, source, metric, caliber, product, region, scope, display, rule in target_meta:
             if key not in series_map:
@@ -372,8 +496,7 @@ def _build_training_artifacts() -> tuple[pd.DatetimeIndex, dict[str, pd.Series],
             )
 
         byproduct_rows = mofcom_df[
-            (mofcom_df["product_category"] == "牛副产品")
-            & (mofcom_df["metric_name"].isin(["到港数量", "装船数量"]))
+            (mofcom_df["product_category"] == "牛副产品") & (mofcom_df["metric_name"].isin(["到港数量", "装船数量"]))
         ]
         for (metric, caliber), rows in byproduct_rows.groupby(["metric_name", "caliber"]):
             key = f"训练:商务部:牛副产品:{metric}:{caliber}:合计"
@@ -396,10 +519,7 @@ def _build_training_artifacts() -> tuple[pd.DatetimeIndex, dict[str, pd.Series],
             )
 
         # 海关总署进口数量统一合计
-        customs_df = long_df[
-            (long_df["source"] == "customs")
-            & (long_df["metric_name"] == "进口数量")
-        ].copy()
+        customs_df = long_df[(long_df["source"] == "customs") & (long_df["metric_name"] == "进口数量")].copy()
         if not customs_df.empty:
             customs_df["hs_digits"] = customs_df["product_category"].map(_extract_hs_digits)
             for caliber, rows in customs_df.groupby("caliber"):

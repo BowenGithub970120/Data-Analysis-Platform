@@ -1028,7 +1028,9 @@ class BeefToChinaCrawler:
                             )
                             self._log(f"    [DEBUG-LOOP-{idx}] [OK] WebDriverWait: div.plant-no 已出现")
                         except Exception as e:
-                            self._log(f"    [DEBUG-LOOP-{idx}] [WARN] WebDriverWait超时(10s): div.plant-no 未出现 - {e}")
+                            self._log(
+                                f"    [DEBUG-LOOP-{idx}] [WARN] WebDriverWait超时(10s): div.plant-no 未出现 - {e}"
+                            )
 
                         if not plant_no_container:
                             # 兜底：直接查找所有可见的plant-no
@@ -1054,7 +1056,9 @@ class BeefToChinaCrawler:
                             )
                             if dropdown_records:
                                 chosen_records = dropdown_records
-                                self._log(f"    [DEBUG-LOOP-{idx}] [OK] 提取下拉明细: {len(dropdown_records)}条 (有厂号)")
+                                self._log(
+                                    f"    [DEBUG-LOOP-{idx}] [OK] 提取下拉明细: {len(dropdown_records)}条 (有厂号)"
+                                )
                                 # 记录厂号列表
                                 plant_nos = [r["厂号"] for r in dropdown_records]
                                 self._log(

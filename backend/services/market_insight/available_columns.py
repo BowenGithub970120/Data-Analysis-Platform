@@ -334,9 +334,7 @@ def _build_customs_blocks(cols: list[dict[str, Any]]) -> list[dict[str, Any]]:
             "key": "total",
             "label": _CUSTOMS_BLOCK_LABELS["total"],
             "base_filters": {
-                "product_category": _sort_values(
-                    [str(col.get("product_category") or "") for col in hs8_product_cols]
-                )
+                "product_category": _sort_values([str(col.get("product_category") or "") for col in hs8_product_cols])
             },
             "fields": [
                 {
@@ -428,9 +426,7 @@ def _build_customs_feature_tree(cols: list[dict[str, Any]]) -> list[dict[str, An
             "value": "__customs_trade_mode",
             "label": _CUSTOMS_BLOCK_LABELS["tradeMode"],
             "isGroup": True,
-            "children": _build_group_tree(
-                trade_mode_cols, ["product_category", "trade_mode"], "customs_trade_mode"
-            ),
+            "children": _build_group_tree(trade_mode_cols, ["product_category", "trade_mode"], "customs_trade_mode"),
         },
         {
             "value": "__customs_category",
@@ -480,9 +476,7 @@ def get_feature_column_schema() -> dict[str, Any]:
                 "feature_tree": source_feature_tree,
             }
         else:
-            source_feature_tree = _build_group_tree(
-                source_cols, _ORDERED_FIELDS_MAP.get(source_code, []), source_code
-            )
+            source_feature_tree = _build_group_tree(source_cols, _ORDERED_FIELDS_MAP.get(source_code, []), source_code)
             source_schema = {
                 "sheet_name": source_name,
                 "source_code": source_code,

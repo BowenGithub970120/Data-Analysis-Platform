@@ -1735,7 +1735,9 @@ def parse_generic_text(text, source_name, article_title, pub_date):
             if factory:
                 remaining = remaining.replace(factory, "")
             # 清理分隔符
-            remaining = re.sub(r"[【】《》\[\]\(\)\s·•●○\-_=—｜|[CRITICAL][MEAT][MEAT][SHEEP][COW][OK][MONEY]]", "", remaining)
+            remaining = re.sub(
+                r"[【】《》\[\]\(\)\s·•●○\-_=—｜|[CRITICAL][MEAT][MEAT][SHEEP][COW][OK][MONEY]]", "", remaining
+            )
             remaining = remaining.strip()
             if remaining and len(remaining) >= 2:
                 cut_name = remaining

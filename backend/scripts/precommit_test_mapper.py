@@ -7,10 +7,9 @@ staged .py 文件 → 对应测试文件 → 只跑那些测试
  pre-commit hook 中配置: entry: python scripts/precommit_test_mapper.py
 """
 
+import pathlib
 import subprocess
 import sys
-import pathlib
-import os
 
 # 始终从 backend/ 运行
 BACKEND_DIR = pathlib.Path(__file__).resolve().parent.parent
@@ -21,13 +20,11 @@ def get_staged_py_files():
     """获取当前 staged 的 .py 文件列表（相对于 backend/）"""
     result = subprocess.run(
         ["git", "diff", "--cached", "--name-only", "--diff-filter=ACM"],
-        capture_output=True, text=True, cwd=BACKEND_DIR,
+        capture_output=True,
+        text=True,
+        cwd=BACKEND_DIR,
     )
-    files = [
-        line.strip()
-        for line in result.stdout.splitlines()
-        if line.strip().endswith(".py")
-    ]
+    files = [line.strip() for line in result.stdout.splitlines() if line.strip().endswith(".py")]
     return files
 
 
@@ -117,14 +114,10 @@ def main():
         sys.exit(0)
 
     # core 文件变更时，警告并跑全量测试（影响面广）
-    has_core_change = any(
-        f.startswith("core/") or f.startswith("db/")
-        for f in staged
-    )
+    has_core_change = any(f.startswith("core/") or f.startswith("db/") for f in staged)
     if has_core_change:
         print("[pre-commit-test] 检测到 core/ 变更，跑全量测试（影响面广）")
-        test_files = [str(TESTS_DIR / "test_infrastructure.py"),
-                      str(TESTS_DIR / "test_async_db.py")]
+        test_files = [str(TESTS_DIR / "test_infrastructure.py"), str(TESTS_DIR / "test_async_db.py")]
 
     print(f"\n[pre-commit-test] 将运行 {len(test_files)} 个测试文件:")
     for tf in sorted(test_files):
@@ -132,9 +125,13 @@ def main():
 
     # 运行 pytest
     cmd = [
-        sys.executable, "-m", "pytest",
+        sys.executable,
+        "-m",
+        "pytest",
         *sorted(test_files),
-        "-v", "--tb=short", "-q",
+        "-v",
+        "--tb=short",
+        "-q",
     ]
     print(f"\n[pre-commit-test] 运行: {' '.join(cmd)}\n")
     result = subprocess.run(cmd, cwd=BACKEND_DIR)

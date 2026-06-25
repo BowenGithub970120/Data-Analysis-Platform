@@ -1125,14 +1125,13 @@ def _build_market_insight_result(
         try:
             _m_diagnostics = build_model_diagnostics(_model, actual_series, nlags=20)
         except Exception:
-            logger.exception("calculate_market_insight: build_model_diagnostics 失败 model=%s key=%s",
-                             _model.model_name, _en_key)
+            logger.exception(
+                "calculate_market_insight: build_model_diagnostics 失败 model=%s key=%s", _model.model_name, _en_key
+            )
             # 即使诊断构建失败，也要为已知的时间序列族模型保留 is_time_series=True
             # 否则前端 hasAnyTimeSeriesDiagnostics（useMultiModelChartRenderer.ts:151）
             # 会因缺少该字段而隐藏整个多模型诊断区域
-            _model_family = str(
-                _registry.get_meta_map().get(_model.model_name, {}).get("family", "unknown")
-            )
+            _model_family = str(_registry.get_meta_map().get(_model.model_name, {}).get("family", "unknown"))
             _m_diagnostics = {
                 "is_time_series": _model_family in _TIME_SERIES_FAMILIES,
                 "model_family": _model_family,

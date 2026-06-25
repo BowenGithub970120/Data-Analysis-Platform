@@ -27,8 +27,7 @@ from .market_insight import (  # noqa: F401
     set_market_insight_runtime_config,
     sync_market_insight_excel_to_sqlite,
 )
-from .market_insight.available_columns import get_available_target_columns
-from .market_insight.available_columns import get_feature_column_schema
+from .market_insight.available_columns import get_available_target_columns, get_feature_column_schema
 from .market_insight.config import update_market_insight_target_config
 from .market_insight.training_feature_plan import get_training_feature_plan
 
