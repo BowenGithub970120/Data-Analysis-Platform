@@ -959,7 +959,9 @@ def _ensure_wechat_price_table(conn: sqlite3.Connection) -> None:
         """
     )
     # 创建日期字段索引以优化查询性能
-    conn.execute("CREATE INDEX IF NOT EXISTS idx_wechat_miniapp_prices_published_date ON wechat_miniapp_prices(published_date)")
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_wechat_miniapp_prices_published_date ON wechat_miniapp_prices(published_date)"
+    )
     conn.execute("CREATE INDEX IF NOT EXISTS idx_wechat_miniapp_prices_created_at ON wechat_miniapp_prices(created_at)")
     conn.commit()
 

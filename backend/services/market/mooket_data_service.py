@@ -514,7 +514,7 @@ def query_macro_data(
 
         w = ("WHERE " + " AND ".join(conditions)) if conditions else ""
         validate_where_clause(w)
-        
+
         # 优化：如果没有任何筛选条件，直接从 sqlite_stat1 或通过 MAX(rowid) 估算总数，避免全表扫描 COUNT(*)
         if not conditions:
             # 尝试快速获取总数
