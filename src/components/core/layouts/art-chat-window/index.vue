@@ -119,6 +119,17 @@
               </ElOptionGroup>
             </ElSelect>
             <ElDivider direction="vertical" class="toolbar-divider" />
+            <ElSelect
+              v-model="selectedPromptId"
+              class="!w-[140px]"
+              size="small"
+              placeholder="选择角色模板"
+              clearable
+              :disabled="messages.length > 0"
+            >
+              <ElOption v-for="p in promptTemplates" :key="p.id" :label="p.name" :value="p.id" />
+            </ElSelect>
+            <ElDivider direction="vertical" class="toolbar-divider" />
             <button
               class="toggle-pill"
               :class="{ active: enableRag }"
@@ -262,6 +273,7 @@
     type UnifiedModel,
     type UnifiedProviderModels
   } from '@/api/other/ai-chat'
+  import { fetchPromptTemplates, type PromptTemplateItem } from '@/api/system/llm-settings'
   import aiAvatar from '@/assets/images/avatar/yuanche.jpg'
   import defaultAvatar from '@imgs/user/avatar.webp'
 
@@ -321,6 +333,10 @@
   const enableSearch = ref(false)
   const enableThinking = ref(true)
   const enableRag = ref(false)
+
+  // ─── Prompt 模板 ─────────────────────────────────────────────────
+  const promptTemplates = ref<PromptTemplateItem[]>([])
+  const selectedPromptId = ref<number | null>(null)
 
   // ─── 消息状态 ────────────────────────────────────────────────────
   const messageText = ref('')
@@ -587,7 +603,8 @@
         messages: messages.value,
         chatHistory: chatHistory.value,
         messageId: messageId.value,
-        activeModel: activeModel.value
+        activeModel: activeModel.value,
+        selectedPromptId: selectedPromptId.value
       }
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data))
     } catch (error: unknown) {
@@ -605,6 +622,7 @@
         messages.value = data.messages
         messageId.value = data.messageId ?? 10
         activeModel.value = data.activeModel ?? 'auto'
+        selectedPromptId.value = data.selectedPromptId ?? null
       }
       if (data.chatHistory?.length) {
         chatHistory.value = data.chatHistory
@@ -616,7 +634,7 @@
   }
 
   // 消息变更自动存盘
-  watch([messages, chatHistory], saveToStorage, { deep: true })
+  watch([messages, chatHistory, selectedPromptId], saveToStorage, { deep: true })
 
   // ─── 消息发送 ────────────────────────────────────────────────────
   const sendMessage = async (e?: KeyboardEvent): Promise<void> => {
@@ -655,6 +673,14 @@
       avatar: userAvatar.value || ''
     }
     if (text || files.length) {
+      // 如果是新对话且选择了 Prompt 模板，注入 System Prompt
+      if (chatHistory.value.length === 0 && selectedPromptId.value) {
+        const prompt = promptTemplates.value.find((p) => p.id === selectedPromptId.value)
+        if (prompt) {
+          chatHistory.value.push({ role: 'system', content: prompt.content })
+        }
+      }
+
       messages.value.push(userMsg)
       chatHistory.value.push({ role: 'user', content: userMsg.content })
     }
@@ -684,6 +710,7 @@
           model: currentModel.value,
           enableSearch: true,
           think: enableThinking.value,
+          enableRag: enableRag.value,
           providerSlug: currentProviderSlug.value
         })
         botMsg.content = resp.content
@@ -803,10 +830,19 @@
   }
 
   // ─── 生命周期 ────────────────────────────────────────────────────
+  const loadPrompts = async () => {
+    try {
+      promptTemplates.value = await fetchPromptTemplates()
+    } catch (error) {
+      console.error('Failed to load prompt templates:', error)
+    }
+  }
+
   onMounted(() => {
     mittBus.on('openChat', openChat)
     loadFromStorage()
     loadModels()
+    loadPrompts()
   })
 
   onUnmounted(() => {
