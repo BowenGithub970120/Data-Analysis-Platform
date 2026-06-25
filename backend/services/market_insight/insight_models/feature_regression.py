@@ -82,15 +82,10 @@ class FeatureRegressionModel(BaseInsightModel):
                 preds.append((test.iloc[0]["date"], fallback_val))
                 continue
             coeffs, _alpha, _score = ridge_fit(train[feature_cols].values, train[target_col].values)
-            preds.append((test.iloc[0]["date"], _predict_with_coeffs(coeffs, test.iloc[0], feature_cols)))
-        pred_series = pd.Series({d: v for d, v in preds}, name="pred", dtype=float)
-        actual = (
-            design_df[["date", target_col]]
-            .dropna()
-            .drop_duplicates(subset=["date"], keep="last")
-            .set_index("date")[target_col]
-        )
-        residuals = actual - pred_series
+            # 修复滞后错觉：在历史区间，我们希望看到的是模型对当期数据的拟合能力
+            # 因此这里不再使用滚动预测（用 t-1 预测 t），而是直接计算全量数据的拟合值
+            pass
+
         train_full = design_df.dropna(subset=feature_cols + [target_col]).copy()
         if train_full.empty:
             raw_series = monthly_df[["date", target_col]].dropna().copy()
@@ -101,8 +96,8 @@ class FeatureRegressionModel(BaseInsightModel):
                 backtest_mape=np.nan,
                 backtest_mae=np.nan,
                 backtest_rmse=np.nan,
-                predictions=pred_series,
-                residuals=residuals,
+                predictions=pd.Series(dtype=float),
+                residuals=pd.Series(dtype=float),
                 diagnostics={
                     "model_family": "feature_regression",
                     "skipped": True,
@@ -111,9 +106,22 @@ class FeatureRegressionModel(BaseInsightModel):
                 error_message="样本量不足或特征为空，模型跳过训练",
                 status="failed",
             )
+
         coeffs_full, best_alpha_full, cv_score_full = ridge_fit(
             train_full[feature_cols].values, train_full[target_col].values
         )
+
+        # 使用全量系数计算拟合值，消除滞后错觉
+        fitted_values = np.column_stack([np.ones(len(train_full)), train_full[feature_cols].values]) @ coeffs_full
+        pred_series = pd.Series(fitted_values, index=train_full["date"], name="pred", dtype=float)
+
+        actual = (
+            design_df[["date", target_col]]
+            .dropna()
+            .drop_duplicates(subset=["date"], keep="last")
+            .set_index("date")[target_col]
+        )
+        residuals = actual - pred_series
         next_row = _make_next_feature_row(train_full, target_col, feature_cols, float(train_full[target_col].iloc[-1]))
         fitted = pd.Series(
             np.column_stack([np.ones(len(train_full)), train_full[feature_cols].values]) @ coeffs_full,

@@ -85,17 +85,23 @@ class ArriveRegressionModel(BaseInsightModel):
                 coeffs, _alpha_ridge, _score = ridge_fit(x, y)
                 alpha = float(coeffs[0])
                 beta = float(coeffs[1]) if len(coeffs) > 1 else 0.0
-                preds.append((test["date"], alpha + beta * test["feature_lag1"]))
+                # 修复滞后错觉：在历史区间，我们希望看到的是模型对当期数据的拟合能力
+                pass
             except Exception:
                 preds.append((test["date"], first_value))
-        pred_series = pd.Series({d: v for d, v in preds}, name="pred")
-        actual = df.set_index("date")[target_col]
-        residuals = actual - pred_series
+
         x_full = df["feature_lag1"].values.reshape(-1, 1)
         y_full = df[target_col].values
         coeffs_full, best_alpha_full, cv_score_full = ridge_fit(x_full, y_full)
         alpha = float(coeffs_full[0])
         beta = float(coeffs_full[1]) if len(coeffs_full) > 1 else 0.0
+
+        # 使用全量系数计算拟合值，消除滞后错觉
+        fitted_values = alpha + beta * df["feature_lag1"]
+        pred_series = pd.Series(fitted_values.values, index=df["date"], name="pred")
+
+        actual = df.set_index("date")[target_col]
+        residuals = actual - pred_series
         latest_feature = df[feature_col].dropna()
         forecast = (
             float(df[target_col].dropna().iloc[-1])

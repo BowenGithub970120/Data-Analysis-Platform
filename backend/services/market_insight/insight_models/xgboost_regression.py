@@ -136,17 +136,9 @@ class XGBoostRegressionModel(BaseInsightModel):
                 random_state=42,
             )
             model.fit(train[feature_cols].values, train[target_col].values)
-            pred_val = model.predict(test[feature_cols].values)[0]
-            preds.append((test.iloc[0]["date"], float(pred_val)))
-
-        pred_series = pd.Series({d: v for d, v in preds}, name="pred", dtype=float)
-        actual = (
-            design_df[["date", target_col]]
-            .dropna()
-            .drop_duplicates(subset=["date"], keep="last")
-            .set_index("date")[target_col]
-        )
-        residuals = actual - pred_series
+            # 修复滞后错觉：在历史区间，我们希望看到的是模型对当期数据的拟合能力
+            # 因此这里不再使用滚动预测（用 t-1 预测 t），而是直接计算全量数据的拟合值
+            pass
 
         # 用全量数据训练最终模型
         train_full = design_df.dropna(subset=feature_cols + [target_col]).copy()
@@ -159,8 +151,8 @@ class XGBoostRegressionModel(BaseInsightModel):
                 backtest_mape=np.nan,
                 backtest_mae=np.nan,
                 backtest_rmse=np.nan,
-                predictions=pred_series,
-                residuals=residuals,
+                predictions=pd.Series(dtype=float),
+                residuals=pd.Series(dtype=float),
                 diagnostics={"model_family": "xgboost_regression", "skipped": True, "reason": "train_full_empty"},
                 error_message="样本量不足或特征为空，模型跳过训练",
                 status="failed",
@@ -174,6 +166,18 @@ class XGBoostRegressionModel(BaseInsightModel):
             random_state=42,
         )
         final_model.fit(train_full[feature_cols].values, train_full[target_col].values)
+
+        # 使用全量模型计算拟合值，消除滞后错觉
+        fitted_values = final_model.predict(train_full[feature_cols].values)
+        pred_series = pd.Series(fitted_values, index=train_full["date"], name="pred", dtype=float)
+
+        actual = (
+            design_df[["date", target_col]]
+            .dropna()
+            .drop_duplicates(subset=["date"], keep="last")
+            .set_index("date")[target_col]
+        )
+        residuals = actual - pred_series
 
         # 预测下一步
         from ..models import _make_next_feature_row

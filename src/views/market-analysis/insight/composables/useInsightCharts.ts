@@ -350,7 +350,8 @@ export function useInsightCharts(externals: InsightChartsExternals) {
 
   /**
    * 为单个 series 生成 ECharts line series：
-   *   实际线（实线） + 预测线（虚线），桥接连续
+   *   实际值（实线） + 拟合值（实线，不同颜色） + 预测值（虚线）
+   *   参考 CPI 图表样式，实现三线分离与桥接
    */
   const buildLineTriplet = (
     seriesKey: string,
@@ -362,55 +363,64 @@ export function useInsightCharts(externals: InsightChartsExternals) {
     const label = SERIES_LABELS[seriesKey] || seriesKey
     const { lineWidth = 2.5, showArea = false } = opts
 
+    // 拟合线颜色：如果是总计线，使用绿色（类似 CPI 拟合值），否则使用原色降低透明度
+    const fittedColor =
+      seriesKey === 'total_import' ? '#52c41a' : `color-mix(in srgb, ${color} 60%, transparent)`
+
     const pointMap = new Map(timeline.map((p) => [p.month, p]))
 
-    const actualData = months.map((m) => {
-      const p = pointMap.get(m)
-      return p && p.actual !== null && p.actual !== undefined ? p.actual : null
-    })
-
-    const forecastData: (number | null)[] = months.map(() => null)
-
-    let lastActualIdx = -1
-    for (let i = months.length - 1; i >= 0; i--) {
-      const p = pointMap.get(months[i])
-      if (p && p.actual !== null && p.actual !== undefined) {
-        lastActualIdx = i
-        break
-      }
-    }
-
-    months.forEach((m, i) => {
-      const p = pointMap.get(m)
-      if (!p) return
-      // 恢复：包含历史拟合值（actual + forecast 同时存在）和未来预测值（仅 forecast）
-      if (p.forecast !== null && p.forecast !== undefined) {
-        forecastData[i] = p.forecast
-      }
-    })
-
-    let firstForecastIdx = -1
+    // 1. 找到预测起始点（第一个 actual 为 null 且 forecast 不为 null 的点）
+    let forecastStartIdx = -1
     for (let i = 0; i < months.length; i++) {
-      if (forecastData[i] !== null) {
-        firstForecastIdx = i
+      const p = pointMap.get(months[i])
+      if (
+        p &&
+        (p.actual === null || p.actual === undefined) &&
+        p.forecast !== null &&
+        p.forecast !== undefined
+      ) {
+        forecastStartIdx = i
         break
       }
     }
 
-    if (lastActualIdx >= 0 && firstForecastIdx >= 0) {
-      // 强制将预测线在“最后一个实际值”处的点，锚定为实际值，以消除交接处的视觉错位/断层
-      const point = pointMap.get(months[lastActualIdx])
-      if (point && point.actual !== null && point.actual !== undefined) {
-        forecastData[lastActualIdx] = point.actual
-      }
+    // 桥接点：预测起始点的前一个点
+    const bridgeIdx = forecastStartIdx > 0 ? forecastStartIdx - 1 : -1
 
-      for (let i = lastActualIdx + 1; i < firstForecastIdx; i++) {
-        if (forecastData[i] === null) {
-          forecastData[i] = point?.actual ?? null
-        }
+    // 2. 拆分数据
+    // 实际值：历史期（含桥接点）显示
+    const actualData = months.map((m, i) => {
+      const p = pointMap.get(m)
+      if (!p || p.actual === null || p.actual === undefined) return null
+      return bridgeIdx < 0 ? p.actual : i <= bridgeIdx ? p.actual : null
+    })
+
+    // 拟合值：历史期（含桥接点）显示
+    const fittedData = months.map((m, i) => {
+      const p = pointMap.get(m)
+      if (!p || p.forecast === null || p.forecast === undefined) return null
+      // 仅在历史区间（含桥接点）显示拟合值
+      return bridgeIdx < 0 ? p.forecast : i <= bridgeIdx ? p.forecast : null
+    })
+
+    // 预测值：预测期（含桥接点）显示
+    const forecastData = months.map((m, i) => {
+      const p = pointMap.get(m)
+      if (!p || p.forecast === null || p.forecast === undefined) return null
+      // 仅在预测区间（含桥接点）显示预测值
+      return bridgeIdx < 0 ? null : i >= bridgeIdx ? p.forecast : null
+    })
+
+    // 3. 强制桥接点对齐：为了消除视觉断层，将桥接点的拟合值和预测值都强制对齐到实际值
+    if (bridgeIdx >= 0) {
+      const bridgePoint = pointMap.get(months[bridgeIdx])
+      if (bridgePoint && bridgePoint.actual !== null && bridgePoint.actual !== undefined) {
+        fittedData[bridgeIdx] = bridgePoint.actual
+        forecastData[bridgeIdx] = bridgePoint.actual
       }
     }
 
+    // 4. 构建 Series
     const actualSeries: SeriesItem = {
       name: label,
       type: 'line',
@@ -424,6 +434,19 @@ export function useInsightCharts(externals: InsightChartsExternals) {
       ...(showArea ? { areaStyle: { color: `color-mix(in srgb, ${color} 12%, transparent)` } } : {})
     }
 
+    const fittedLabel = `${label}（拟合）`
+    const fittedSeries: SeriesItem = {
+      name: fittedLabel,
+      type: 'line',
+      smooth: true,
+      showSymbol: false,
+      connectNulls: true,
+      lineStyle: { width: lineWidth, color: fittedColor },
+      itemStyle: { color: fittedColor },
+      emphasis: { focus: 'series' },
+      data: fittedData
+    }
+
     const forecastLabel = `${label}（预测）`
     const forecastSeries: SeriesItem = {
       name: forecastLabel,
@@ -431,7 +454,7 @@ export function useInsightCharts(externals: InsightChartsExternals) {
       smooth: true,
       showSymbol: true,
       symbolSize: 5,
-      connectNulls: false,
+      connectNulls: true,
       legendHoverLink: false,
       tooltip: { show: true },
       lineStyle: { width: lineWidth, color, type: 'dashed' },
@@ -440,7 +463,7 @@ export function useInsightCharts(externals: InsightChartsExternals) {
       data: forecastData
     }
 
-    return [actualSeries, forecastSeries]
+    return [actualSeries, fittedSeries, forecastSeries]
   }
 
   // ── 三大图表配置函数 ─────────────────────────────────────────
@@ -467,7 +490,7 @@ export function useInsightCharts(externals: InsightChartsExternals) {
       showArea: true
     })
 
-    const forecastData0 = totalTriplet[1]?.data as (number | null)[] | undefined
+    const forecastData0 = totalTriplet[2]?.data as (number | null)[] | undefined
     const firstForecastMonth =
       forecastData0 && Array.isArray(forecastData0)
         ? (months.find((m, i) => forecastData0[i] !== null) ?? null)
@@ -504,16 +527,22 @@ export function useInsightCharts(externals: InsightChartsExternals) {
       : months.length - 1
     const zoomEndValue = Math.max(targetMonthIndex, forecastEndIndex)
 
-    const countryTriplets = visibleCountryKeys.flatMap((key) =>
-      buildLineTriplet(key, months, buildSeriesTimeline(key), { lineWidth: 2 })
-    )
+    const countryTriplets = visibleCountryKeys.flatMap((key) => {
+      const timeline = buildSeriesTimeline(key)
+      // 确保国别线的 timeline 也被 filterByHistoryWindow 截断，并与 x 轴 months 对齐
+      const timelineMonthSet = new Set(timeline.map((p) => p.month))
+      const alignedMonths = months.filter((m) => timelineMonthSet.has(m))
+      return buildLineTriplet(key, alignedMonths, timeline, { lineWidth: 2 })
+    })
 
     const legendSelected: Record<string, boolean> = {
       [SERIES_LABELS.total_import]: true,
+      [`${SERIES_LABELS.total_import}（拟合）`]: true,
       [`${SERIES_LABELS.total_import}（预测）`]: true
     }
     visibleCountryKeys.forEach((key) => {
       legendSelected[SERIES_LABELS[key]] = false
+      legendSelected[`${SERIES_LABELS[key]}（拟合）`] = false
       legendSelected[`${SERIES_LABELS[key]}（预测）`] = false
     })
 
@@ -560,8 +589,13 @@ export function useInsightCharts(externals: InsightChartsExternals) {
         ...getLegendStyle('top', { top: 2 }),
         data: [
           SERIES_LABELS.total_import,
+          `${SERIES_LABELS.total_import}（拟合）`,
           `${SERIES_LABELS.total_import}（预测）`,
-          ...visibleCountryKeys.flatMap((k) => [SERIES_LABELS[k], `${SERIES_LABELS[k]}（预测）`])
+          ...visibleCountryKeys.flatMap((k) => [
+            SERIES_LABELS[k],
+            `${SERIES_LABELS[k]}（拟合）`,
+            `${SERIES_LABELS[k]}（预测）`
+          ])
         ],
         selected: legendSelected
       },

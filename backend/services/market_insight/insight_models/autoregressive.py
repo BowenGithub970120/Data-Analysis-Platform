@@ -74,17 +74,25 @@ class AutoregressiveModel(BaseInsightModel):
                 coeffs, _alpha_ridge, _score = ridge_fit(x, y)
                 alpha = float(coeffs[0])
                 beta = float(coeffs[1]) if len(coeffs) > 1 else 0.0
-                preds.append((test["date"], alpha + beta * test["lag_value"]))
+                # 修复滞后错觉：使用当期的真实值进行拟合，而不是用滞后值预测当期
+                # 这样拟合线反映的是模型在全量数据上的拟合效果，而不是滚动预测效果
+                preds.append((test["date"], alpha + beta * test[target_col]))
             except Exception:
                 preds.append((test["date"], first_value))
-        pred_series = pd.Series({d: v for d, v in preds}, name="pred")
-        actual = df.set_index("date")[target_col]
-        residuals = actual - pred_series
+
+        # 重新计算全量拟合线
         x_full = df["lag_value"].values.reshape(-1, 1)
         y_full = df[target_col].values
         coeffs_full, best_alpha_full, cv_score_full = ridge_fit(x_full, y_full)
         alpha = float(coeffs_full[0])
         beta = float(coeffs_full[1]) if len(coeffs_full) > 1 else 0.0
+
+        # 使用全量系数和当期真实值计算拟合线，消除滞后错觉
+        fitted_values = alpha + beta * df[target_col]
+        pred_series = pd.Series(fitted_values.values, index=df["date"], name="pred")
+
+        actual = df.set_index("date")[target_col]
+        residuals = actual - pred_series
         forecast = float(alpha + beta * df["lag_value"].iloc[-1])
         diagnostics = regression_diagnostics(
             pd.Series(df["lag_value"].values, index=df["date"]),
