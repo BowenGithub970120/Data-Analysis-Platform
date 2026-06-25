@@ -135,6 +135,8 @@ export function useMooketTab() {
     priceType: joinValues(filterForm.value.priceTypes),
     supplyType: joinValues(filterForm.value.supplyTypes),
     currencyType: joinValues(filterForm.value.currencyTypes),
+    startDate: filterForm.value.updateDateRange?.[0],
+    endDate: filterForm.value.updateDateRange?.[1],
     sortBy: normalizeSortField(sortConfig.value.prop),
     sortOrder:
       sortConfig.value.order === 'ascending'
@@ -154,6 +156,8 @@ export function useMooketTab() {
     unit: joinValues(filterForm.value.macroUnits),
     priceType: joinValues(filterForm.value.macroPriceTypes),
     date: joinValues(filterForm.value.macroDates),
+    startDate: filterForm.value.updateDateRange?.[0],
+    endDate: filterForm.value.updateDateRange?.[1],
     sortBy: normalizeSortField(sortConfig.value.prop),
     sortOrder:
       sortConfig.value.order === 'ascending'

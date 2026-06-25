@@ -21,6 +21,7 @@ export const createInitialFilterState = (): FilterState => ({
   currencyTypes: [],
   priceTypes: [],
   feedingModes: [],
+  updateDateRange: null,
   macroFactorNames: [],
   macroCategoryPaths: [],
   macroUnits: [],

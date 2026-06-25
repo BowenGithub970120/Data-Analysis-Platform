@@ -23,6 +23,7 @@ export interface BeefoChinaProductQueryParams {
   pageSize?: number
   keyword?: string
   supplyType?: string
+  productCategory?: string
   location?: string
   part?: string
   grade?: string
@@ -57,6 +58,7 @@ export async function getBeefoChinaProducts(params?: BeefoChinaProductQueryParam
       if (params.pageSize) queryParams.append('pageSize', String(params.pageSize))
       if (params.keyword) queryParams.append('keyword', params.keyword)
       if (params.supplyType) queryParams.append('supplyType', params.supplyType)
+      if (params.productCategory) queryParams.append('productCategory', params.productCategory)
       if (params.location) queryParams.append('location', params.location)
       if (params.part) queryParams.append('part', params.part)
       if (params.grade) queryParams.append('grade', params.grade)
@@ -125,6 +127,7 @@ export async function getBeefoChinaProductsCount(
     if (params) {
       if (params.keyword) queryParams.append('keyword', params.keyword)
       if (params.supplyType) queryParams.append('supplyType', params.supplyType)
+      if (params.productCategory) queryParams.append('productCategory', params.productCategory)
       if (params.location) queryParams.append('location', params.location)
       if (params.part) queryParams.append('part', params.part)
       if (params.grade) queryParams.append('grade', params.grade)

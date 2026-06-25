@@ -326,6 +326,7 @@
       pageSize,
       keyword: searchKeyword || undefined,
       supplyType: pf(filterForm.supplyTypes),
+      productCategory: pf(filterForm.productCategories),
       location: pf(filterForm.locations),
       part: pf(filterForm.parts),
       grade: pf(filterForm.grades),

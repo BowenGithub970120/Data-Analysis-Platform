@@ -85,6 +85,16 @@
               {{ field.label }}:
               {{ (filterForm[field.key as keyof typeof filterForm] as string[]).length }} 项
             </ElTag>
+            <ElTag
+              v-if="(filterForm as any).updateDateRange"
+              type="info"
+              size="small"
+              closable
+              @close="(filterForm as any).updateDateRange = null"
+            >
+              更新时间: {{ (filterForm as any).updateDateRange[0] }} ~
+              {{ (filterForm as any).updateDateRange[1] }}
+            </ElTag>
           </div>
           <div class="filter-actions">
             <ElButton v-ripple size="small" @click="resetFilters">

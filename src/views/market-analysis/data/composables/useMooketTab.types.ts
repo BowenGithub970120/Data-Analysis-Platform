@@ -102,6 +102,7 @@ export interface FilterState {
   currencyTypes: string[]
   priceTypes: string[]
   feedingModes: string[]
+  updateDateRange: [string, string] | null
   macroFactorNames: string[]
   macroCategoryPaths: string[]
   macroUnits: string[]

@@ -383,6 +383,12 @@
     page,
     page_size: pageSize,
     keyword: keyword || undefined,
+    sources: form.sources.length > 0 ? form.sources.join(',') : undefined,
+    categories: form.categories.length > 0 ? form.categories.join(',') : undefined,
+    origins: form.origins.length > 0 ? form.origins.join(',') : undefined,
+    factories: form.factories.length > 0 ? form.factories.join(',') : undefined,
+    date_from: form.updateDateRange?.[0],
+    date_to: form.updateDateRange?.[1],
     sort_by: sort.prop ? (sortFieldMap[sort.prop] ?? sort.prop) : undefined,
     sort_order:
       sort.order === 'ascending' ? 'asc' : sort.order === 'descending' ? 'desc' : undefined
