@@ -41,9 +41,15 @@
                   <FeatureColumnTreeSelect
                     v-model="store.selectedFeatureColumns"
                     mode="preset"
-                    :available-columns="store.availableColumns"
+                    :available-columns="
+                      store.trainingFeaturePlan?.columns || store.availableColumns
+                    "
+                    :schema-tree="store.trainingFeaturePlan?.feature_tree || []"
                     :target-col="store.targetCol"
                   />
+                  <div class="drawer-help-text">
+                    这里展示的是训练口径特征计划，不会改动 `data` 菜单牛肉进口 Tab 的筛选项。
+                  </div>
                 </ElFormItem>
                 <ElFormItem label="目标列">
                   <ElInput
@@ -118,6 +124,7 @@
                     v-model="store.selectedFeatureColumns"
                     mode="custom"
                     :available-columns="store.availableColumns"
+                    :schema-tree="store.featureColumnSchema?.feature_tree || []"
                     :target-col="store.targetCol"
                   />
                   <div v-else class="drawer-help-text">上传 Excel 后自动识别所有特征列</div>
@@ -310,7 +317,9 @@
                 label="全选 / 全不选"
                 @change="(val: any) => toggleAllModels(Boolean(val))"
               />
-              <span class="model-toggle-toolbar__hint">仅勾选的模型在结果中显示（训练始终运行全部模型）</span>
+              <span class="model-toggle-toolbar__hint"
+                >仅勾选的模型在结果中显示（训练始终运行全部模型）</span
+              >
             </div>
             <div
               v-for="catEntry in modelCategoryEntries2"
@@ -404,6 +413,91 @@
             <div class="feature-config-strip">
               <div class="feature-config-strip__label">特征配置摘要</div>
               <p>{{ featureConfigSummary }}</p>
+            </div>
+            <div class="training-plan-preview">
+              <div class="training-plan-preview__header">
+                <div>
+                  <div class="training-plan-preview__title">训练特征计划预览</div>
+                  <p class="training-plan-preview__desc">
+                    直接预览当前设置下会保留哪些训练列、哪些列会被剔除，以及预计还能保住多少训练样本。
+                  </p>
+                </div>
+              </div>
+              <div class="training-plan-preview__stats">
+                <div class="training-plan-preview__stat">
+                  <span class="training-plan-preview__stat-label">保留特征</span>
+                  <strong>{{ trainingFeatureRetainedCount }}</strong>
+                </div>
+                <div class="training-plan-preview__stat">
+                  <span class="training-plan-preview__stat-label">自动剔除</span>
+                  <strong>{{ trainingFeatureAutoDroppedCount }}</strong>
+                </div>
+                <div class="training-plan-preview__stat">
+                  <span class="training-plan-preview__stat-label">当前未纳入</span>
+                  <strong>{{ trainingFeatureManualExcludedCount }}</strong>
+                </div>
+              </div>
+              <div class="training-plan-preview__sample">
+                <span>预计保住训练样本</span>
+                <strong>{{ trainingFeatureSampleMonthsLabel }}</strong>
+                <span v-if="trainingFeatureSampleHint">{{ trainingFeatureSampleHint }}</span>
+              </div>
+              <div
+                v-if="store.dataSourceMode === 'preset' && trainingFeatureAutoDroppedRows.length"
+                class="training-plan-preview__group"
+              >
+                <div class="training-plan-preview__group-title">系统自动剔除列</div>
+                <div class="training-plan-preview__drop-list">
+                  <div
+                    v-for="item in trainingFeatureAutoDroppedRows"
+                    :key="`auto-${item.key}`"
+                    class="training-plan-preview__drop-item"
+                  >
+                    <div class="training-plan-preview__drop-head">
+                      <span class="training-plan-preview__drop-label">{{ item.label }}</span>
+                      <span class="training-plan-preview__drop-key">{{ item.key }}</span>
+                    </div>
+                    <div class="training-plan-preview__drop-reason">{{ item.reason }}</div>
+                  </div>
+                </div>
+              </div>
+              <div
+                v-if="trainingFeatureManualExcludedRows.length"
+                class="training-plan-preview__group"
+              >
+                <div class="training-plan-preview__group-title">当前设置未纳入训练的列</div>
+                <div class="training-plan-preview__drop-list">
+                  <div
+                    v-for="item in trainingFeatureManualExcludedRows"
+                    :key="`manual-${item.key}`"
+                    class="training-plan-preview__drop-item"
+                  >
+                    <div class="training-plan-preview__drop-head">
+                      <span class="training-plan-preview__drop-label">{{ item.label }}</span>
+                      <span class="training-plan-preview__drop-key">{{ item.key }}</span>
+                    </div>
+                    <div class="training-plan-preview__drop-reason">{{ item.reason }}</div>
+                  </div>
+                </div>
+              </div>
+              <div
+                v-if="
+                  store.dataSourceMode !== 'preset' &&
+                  !trainingFeatureAutoDroppedRows.length &&
+                  !trainingFeatureManualExcludedRows.length
+                "
+                class="drawer-help-text"
+              >
+                当前为 Excel 自定义模式，已保留全部已识别特征列；样本估算会在训练时按上传数据重新计算。
+              </div>
+              <div
+                v-else-if="
+                  !trainingFeatureAutoDroppedRows.length && !trainingFeatureManualExcludedRows.length
+                "
+                class="drawer-help-text"
+              >
+                当前训练计划没有额外剔除列。
+              </div>
             </div>
             <ElForm v-if="store.runtimeConfig" label-position="top" @submit.prevent>
               <div class="form-row--2">
@@ -708,7 +802,7 @@
   // ── 面板打开时加载预设特征列 ─────────────────────────────
   watch(visible, (val) => {
     if (val && store.dataSourceMode === 'preset') {
-      store.loadAvailableColumns()
+      store.loadTrainingFeaturePlan(true)
     }
   })
 
@@ -866,6 +960,64 @@
   const { currentControls, featureConfigSummary, featureLagOptions, featureRollingWindowOptions } =
     computedResults
 
+  const trainingFeatureAutoDroppedRows = computed(() => {
+    return (store.trainingFeaturePlan?.dropped_columns || []).map((col) => {
+      const reasonParts = [
+        col.drop_reason,
+        col.training_rule,
+        typeof col.coverage_ratio === 'number'
+          ? `覆盖率 ${(col.coverage_ratio * 100).toFixed(1)}%`
+          : ''
+      ].filter(Boolean)
+      return {
+        key: col.col_key,
+        label: col.col_label,
+        reason: reasonParts.join('；') || '未通过训练特征筛选规则'
+      }
+    })
+  })
+
+  const trainingFeatureManualExcludedRows = computed(() => {
+    const availableFeatureColumns =
+      store.dataSourceMode === 'preset'
+        ? store.trainingFeaturePlan?.columns || []
+        : store.availableColumns || []
+    const selectedKeys = new Set(store.selectedFeatureColumns)
+    return availableFeatureColumns
+      .filter((col) => col.col_key !== store.targetCol && !selectedKeys.has(col.col_key))
+      .map((col) => ({
+        key: col.col_key,
+        label: col.col_label,
+        reason: '当前设置未勾选，不参与训练'
+      }))
+  })
+
+  const trainingFeatureRetainedCount = computed(() => {
+    return store.selectedFeatureColumns.filter((key) => key && key !== store.targetCol).length
+  })
+
+  const trainingFeatureAutoDroppedCount = computed(() => trainingFeatureAutoDroppedRows.value.length)
+  const trainingFeatureManualExcludedCount = computed(
+    () => trainingFeatureManualExcludedRows.value.length
+  )
+  const trainingFeatureSampleMonthsLabel = computed(() => {
+    const sampleMonths = store.trainingFeaturePlan?.sample_months
+    return typeof sampleMonths === 'number' && sampleMonths > 0 ? `${sampleMonths} 期` : '待训练时计算'
+  })
+  const trainingFeatureSampleHint = computed(() => {
+    const sampleMonths = store.trainingFeaturePlan?.sample_months
+    const minTrainSize = store.runtimeConfig?.min_train_size
+    if (typeof minTrainSize === 'number' && minTrainSize > 0) {
+      if (typeof sampleMonths === 'number' && sampleMonths > 0) {
+        return sampleMonths >= minTrainSize
+          ? `高于最小训练样本 ${minTrainSize} 期`
+          : `低于最小训练样本 ${minTrainSize} 期`
+      }
+      return `当前最小训练样本要求 ${minTrainSize} 期`
+    }
+    return ''
+  })
+
   // ── 数据源配置 ────────────────────────────────────────────────
   const uploadingSource = ref(false)
   const uploadedFilename = ref('')
@@ -897,6 +1049,21 @@
   }
 
   const loadAvailableColumns = async () => {
+    if (store.dataSourceMode === 'preset') {
+      await store.loadTrainingFeaturePlan(true)
+      const trainingColumns = store.trainingFeaturePlan?.columns || []
+      store.availableColumns = trainingColumns
+      const validKeys = new Set(trainingColumns.map((c) => c.col_key))
+      store.selectedFeatureColumns = store.selectedFeatureColumns.filter(
+        (key) => validKeys.has(key) && key !== store.targetCol
+      )
+      if (store.selectedFeatureColumns.length === 0) {
+        store.selectedFeatureColumns = trainingColumns
+          .map((c) => c.col_key)
+          .filter((k) => k !== store.targetCol)
+      }
+      return
+    }
     const res = await getMarketInsightAvailableColumns()
     if (!res.data || res.data.length === 0) {
       // 无可用列：清空（自定义模式未上传时走到这里）
@@ -907,29 +1074,36 @@
       return
     }
     store.availableColumns = res.data
-    // 预置模式：自动选中所有非目标列为特征列
-    if (store.dataSourceMode === 'preset') {
-      if (store.selectedFeatureColumns.length === 0) {
-        store.selectedFeatureColumns = res.data
-          .map((c) => c.col_key)
-          .filter((k) => k !== store.targetCol)
-      }
-      return
-    }
+    const validKeys = new Set(res.data.map((c) => c.col_key))
+    store.selectedFeatureColumns = store.selectedFeatureColumns.filter(
+      (key) => validKeys.has(key) && key !== store.targetCol
+    )
     // 自定义模式：有数据时才同步
     store.selectedFeatureColumns = res.data
       .map((c) => c.col_key)
       .filter((k) => k !== store.targetCol)
+    await store.loadFeatureColumnSchema(true)
   }
 
   onMounted(async () => {
-    await Promise.all([loadSourceConfig(), loadAvailableColumns(), modelStore.loadModels()])
+    await Promise.all([
+      loadSourceConfig(),
+      loadAvailableColumns(),
+      store.loadFeatureColumnSchema(true),
+      store.loadTrainingFeaturePlan(true),
+      modelStore.loadModels()
+    ])
   })
 
   // 每次抽屉打开时重新从后端同步最新配置，避免保存后重新打开时显示旧值
   watch(visible, async (isOpen) => {
     if (isOpen) {
-      await Promise.all([loadSourceConfig(), loadAvailableColumns()])
+      await Promise.all([
+        loadSourceConfig(),
+        loadAvailableColumns(),
+        store.loadFeatureColumnSchema(true),
+        store.loadTrainingFeaturePlan(true)
+      ])
     }
   })
 
@@ -947,17 +1121,16 @@
         store.targetLabel = '总进口量（当月值）'
         // 预置模式：清空自定义残留，加载预置列
         store.availableColumns = []
+        store.featureColumnSchema = null
         store.selectedFeatureColumns = []
-        const res = await getMarketInsightAvailableColumns()
-        if (res.data?.length) {
-          store.availableColumns = res.data
-          store.selectedFeatureColumns = res.data
-            .map((c) => c.col_key)
-            .filter((k) => k !== 'total_import')
-        }
+        store.trainingFeaturePlan = null
+        await loadAvailableColumns()
+        await store.loadFeatureColumnSchema(true)
       } else {
         // 自定义模式：清空预置模式的残留列和目标列
         store.availableColumns = []
+        store.trainingFeaturePlan = null
+        store.featureColumnSchema = null
         store.selectedFeatureColumns = []
         store.targetCol = ''
         store.targetLabel = ''
@@ -974,6 +1147,7 @@
       uploadedFilename.value = file.name
       ElMessage.success('Excel 上传成功，正在加载可选列…')
       await loadAvailableColumns()
+      await store.loadFeatureColumnSchema(true)
     } catch (e) {
       ElMessage.error(e instanceof Error ? e.message : '上传失败')
     } finally {
@@ -984,7 +1158,13 @@
 
   const onTargetColChange = (colKey: string) => {
     const found = store.availableColumns.find((c) => c.col_key === colKey)
-    if (found) store.targetLabel = found.col_label
+    if (found) {
+      store.targetLabel = found.col_label
+    } else {
+      const preset = presetTargetOptions.find((item) => item.value === colKey)
+      if (preset) store.targetLabel = preset.label
+    }
+    store.selectedFeatureColumns = store.selectedFeatureColumns.filter((key) => key !== colKey)
   }
 
   const saveTargetConfig = async () => {
@@ -1350,6 +1530,126 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
+  }
+
+  .training-plan-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+    margin-bottom: 4px;
+    background: var(--el-fill-color-lighter); /* Fallback */
+    background: color-mix(in srgb, var(--el-fill-color-lighter) 70%, transparent);
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: 10px;
+
+    &__title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--el-text-color-primary);
+    }
+
+    &__desc {
+      margin: 4px 0 0;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--el-text-color-secondary);
+    }
+
+    &__stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    &__stat {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 10px;
+      background: var(--el-bg-color);
+      border-radius: 8px;
+
+      strong {
+        font-size: 18px;
+        line-height: 1.1;
+        color: var(--el-text-color-primary);
+      }
+    }
+
+    &__stat-label {
+      font-size: 11px;
+      color: var(--el-text-color-secondary);
+    }
+
+    &__sample {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      font-size: 12px;
+      color: var(--el-text-color-regular);
+
+      strong {
+        font-size: 16px;
+        color: var(--el-color-primary);
+      }
+    }
+
+    &__group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    &__group-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--el-text-color-primary);
+    }
+
+    &__drop-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 240px;
+      overflow: auto;
+    }
+
+    &__drop-item {
+      padding: 10px;
+      background: var(--el-bg-color);
+      border: 1px solid var(--el-border-color-lighter);
+      border-radius: 8px;
+    }
+
+    &__drop-head {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    &__drop-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--el-text-color-primary);
+    }
+
+    &__drop-key {
+      max-width: 50%;
+      font-size: 11px;
+      color: var(--el-text-color-secondary);
+      text-align: right;
+      word-break: break-all;
+    }
+
+    &__drop-reason {
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--el-text-color-regular);
+    }
   }
 
   /* ── 模型开关：紧凑 chips 布局 ──────────────────────────────── */
