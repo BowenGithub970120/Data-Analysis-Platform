@@ -383,8 +383,8 @@ export function useInsightCharts(externals: InsightChartsExternals) {
     months.forEach((m, i) => {
       const p = pointMap.get(m)
       if (!p) return
-      // 仅保留未来的预测值，避免历史拟合值导致预测线与实际线错位
-      if (i > lastActualIdx && p.forecast !== null && p.forecast !== undefined) {
+      // 恢复：包含历史拟合值（actual + forecast 同时存在）和未来预测值（仅 forecast）
+      if (p.forecast !== null && p.forecast !== undefined) {
         forecastData[i] = p.forecast
       }
     })
@@ -398,15 +398,16 @@ export function useInsightCharts(externals: InsightChartsExternals) {
     }
 
     if (lastActualIdx >= 0 && firstForecastIdx >= 0) {
+      // 强制将预测线在“最后一个实际值”处的点，锚定为实际值，以消除交接处的视觉错位/断层
+      const point = pointMap.get(months[lastActualIdx])
+      if (point && point.actual !== null && point.actual !== undefined) {
+        forecastData[lastActualIdx] = point.actual
+      }
+
       for (let i = lastActualIdx + 1; i < firstForecastIdx; i++) {
         if (forecastData[i] === null) {
-          const point = pointMap.get(months[lastActualIdx])
           forecastData[i] = point?.actual ?? null
         }
-      }
-      if (forecastData[lastActualIdx] === null) {
-        const point = pointMap.get(months[lastActualIdx])
-        forecastData[lastActualIdx] = point?.actual ?? null
       }
     }
 
