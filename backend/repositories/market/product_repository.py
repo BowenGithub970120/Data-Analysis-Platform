@@ -277,7 +277,10 @@ class ProductRepository:
             params.append(filter.start_date)
         if filter.end_date:
             conditions.append("更新时间 <= ?")
-            params.append(filter.end_date)
+            end_date = filter.end_date
+            if len(end_date) == 10:  # YYYY-MM-DD
+                end_date += " 23:59:59"
+            params.append(end_date)
 
         # 价格范围
         if filter.price_min is not None:

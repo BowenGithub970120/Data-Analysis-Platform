@@ -263,11 +263,14 @@ def query_prices(
             params.extend(p)
 
         if start_date:
-            conditions.append("p.date >= ?")
+            conditions.append("p.created_at >= ?")
             params.append(start_date)
         if end_date:
-            conditions.append("p.date <= ?")
-            params.append(end_date)
+            conditions.append("p.created_at <= ?")
+            end_date_val = end_date
+            if len(end_date_val) == 10:  # YYYY-MM-DD
+                end_date_val += " 23:59:59"
+            params.append(end_date_val)
 
         w = ("WHERE " + " AND ".join(conditions)) if conditions else ""
         validate_where_clause(w)
@@ -500,15 +503,27 @@ def query_macro_data(
                 params.extend(p)
 
         if start_date:
-            conditions.append("date >= ?")
+            conditions.append("updated_at >= ?")
             params.append(start_date)
         if end_date:
-            conditions.append("date <= ?")
-            params.append(end_date)
+            conditions.append("updated_at <= ?")
+            end_date_val = end_date
+            if len(end_date_val) == 10:  # YYYY-MM-DD
+                end_date_val += " 23:59:59"
+            params.append(end_date_val)
 
         w = ("WHERE " + " AND ".join(conditions)) if conditions else ""
         validate_where_clause(w)
-        total = conn.execute(f"SELECT COUNT(*) FROM mooket_macro_data {w}", params).fetchone()[0]
+        
+        # 优化：如果没有任何筛选条件，直接从 sqlite_stat1 或通过 MAX(rowid) 估算总数，避免全表扫描 COUNT(*)
+        if not conditions:
+            # 尝试快速获取总数
+            try:
+                total = conn.execute("SELECT MAX(rowid) FROM mooket_macro_data").fetchone()[0] or 0
+            except Exception:
+                total = conn.execute(f"SELECT COUNT(*) FROM mooket_macro_data {w}", params).fetchone()[0]
+        else:
+            total = conn.execute(f"SELECT COUNT(*) FROM mooket_macro_data {w}", params).fetchone()[0]
 
         order = "ORDER BY updated_at DESC, id DESC"
         if sort_by and sort_by in VALID_MACRO_SORT_COLS:

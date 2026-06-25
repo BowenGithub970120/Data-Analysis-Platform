@@ -89,7 +89,10 @@ class BeefService:
             params.append(date_from)
         if date_to:
             conditions.append("publish_time <= ?")
-            params.append(date_to + " 23:59:59")
+            date_to_val = date_to
+            if len(date_to_val) == 10:  # YYYY-MM-DD
+                date_to_val += " 23:59:59"
+            params.append(date_to_val)
 
         where_sql = "WHERE " + " AND ".join(conditions) if conditions else ""
         count_sql = f"SELECT COUNT(*) AS cnt FROM articles {where_sql}"

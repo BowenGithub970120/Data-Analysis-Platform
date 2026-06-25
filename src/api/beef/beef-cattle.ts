@@ -393,6 +393,8 @@ export async function fetchBeefArticles(params?: {
   keyword?: string
   source?: string
   category?: string
+  date_from?: string
+  date_to?: string
 }): Promise<{ list: BeefArticle[]; total: number }> {
   const p = params ?? {}
   const qs = new URLSearchParams()
@@ -401,6 +403,8 @@ export async function fetchBeefArticles(params?: {
   if (p.keyword) qs.set('keyword', p.keyword)
   if (p.source) qs.set('source', p.source)
   if (p.category) qs.set('category', p.category)
+  if (p.date_from) qs.set('date_from', p.date_from)
+  if (p.date_to) qs.set('date_to', p.date_to)
   const query = qs.toString() ? `?${qs.toString()}` : ''
   const res = await get<BeefResponse<{ items: BeefArticle[]; total: number }>>(
     `/v1/beef/articles${query}`

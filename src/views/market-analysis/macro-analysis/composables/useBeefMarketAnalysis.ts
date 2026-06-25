@@ -254,7 +254,7 @@ export function useBeefMarketAnalysis() {
         // 只有一页数据，直接完成
       } else {
         // 第二步：剩余页并发拉取（最多 49 页）
-        const totalPages = Math.min(Math.ceil(totalCount / pageSize), 50)
+        const totalPages = Math.ceil(totalCount / pageSize)
         if (totalPages > 1) {
           const remainingPages = Array.from({ length: totalPages - 1 }, (_, i) => i + 2)
           const results = await Promise.all(

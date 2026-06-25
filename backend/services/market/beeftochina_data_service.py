@@ -49,6 +49,8 @@ def query_products(
     feeding_method: str | None = None,
     currency_type: str | None = None,
     updated_at: str | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
     price_min: float | None = None,
     price_max: float | None = None,
     sort_by: str | None = None,
@@ -76,6 +78,15 @@ def query_products(
             if cond:
                 conditions.append(cond)
                 params.extend(p)
+        if date_from:
+            conditions.append("更新时间 >= ?")
+            params.append(date_from)
+        if date_to:
+            conditions.append("更新时间 <= ?")
+            date_to_val = date_to
+            if len(date_to_val) == 10:
+                date_to_val += " 23:59:59"
+            params.append(date_to_val)
         if price_min is not None:
             conditions.append("价格 >= ?")
             params.append(price_min)

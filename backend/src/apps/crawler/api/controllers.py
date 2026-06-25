@@ -724,6 +724,16 @@ def get_wechat_prices(
                 where.append(f"part IN ({placeholders})")
                 params.extend(fac_list)
 
+        if date_from:
+            where.append("created_at >= ?")
+            params.append(date_from)
+        if date_to:
+            where.append("created_at <= ?")
+            date_to_val = date_to
+            if len(date_to_val) == 10:
+                date_to_val += " 23:59:59"
+            params.append(date_to_val)
+
         where_clause = " AND ".join(where)
 
         # Sort (whitelist only)
@@ -948,6 +958,9 @@ def _ensure_wechat_price_table(conn: sqlite3.Connection) -> None:
         )
         """
     )
+    # 创建日期字段索引以优化查询性能
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_wechat_miniapp_prices_published_date ON wechat_miniapp_prices(published_date)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_wechat_miniapp_prices_created_at ON wechat_miniapp_prices(created_at)")
     conn.commit()
 
 
@@ -1247,6 +1260,9 @@ def _ensure_wechat_oa_price_table(conn: sqlite3.Connection) -> None:
         )
         """
     )
+    # 创建日期字段索引以优化查询性能
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_wechat_oa_prices_published_date ON wechat_oa_prices(published_date)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_wechat_oa_prices_created_at ON wechat_oa_prices(created_at)")
     conn.commit()
 
 
@@ -1306,6 +1322,16 @@ def get_wechat_oa_prices(
                 placeholders = ",".join(["?" for _ in fac_list])
                 where.append(f"part IN ({placeholders})")
                 params.extend(fac_list)
+
+        if date_from:
+            where.append("created_at >= ?")
+            params.append(date_from)
+        if date_to:
+            where.append("created_at <= ?")
+            date_to_val = date_to
+            if len(date_to_val) == 10:
+                date_to_val += " 23:59:59"
+            params.append(date_to_val)
 
         where_clause = " AND ".join(where)
 

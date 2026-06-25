@@ -57,6 +57,13 @@ def init_article_db():
         except Exception:
             logger.error("Failed to sync FTS5 index for articles", exc_info=True)
 
+        # 创建日期字段索引以优化查询性能
+        try:
+            c.execute("CREATE INDEX IF NOT EXISTS idx_articles_publish_time ON articles(publish_time)")
+            c.execute("CREATE INDEX IF NOT EXISTS idx_articles_crawl_time ON articles(crawl_time)")
+        except Exception:
+            logger.error("Failed to create indexes for articles table", exc_info=True)
+
 
 def _build_fts_query(keyword: str) -> str:
     """构建 FTS5 查询语句"""
@@ -187,7 +194,10 @@ def query_articles(
         params.append(date_from)
     if date_to:
         conditions.append("publish_time <= ?")
-        params.append(date_to + " 23:59:59")
+        date_to_val = date_to
+        if len(date_to_val) == 10:  # YYYY-MM-DD
+            date_to_val += " 23:59:59"
+        params.append(date_to_val)
 
     where_sql = "WHERE " + " AND ".join(conditions) if conditions else ""
     count_sql = f"SELECT COUNT(*) FROM articles {where_sql}"

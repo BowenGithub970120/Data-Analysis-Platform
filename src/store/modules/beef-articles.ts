@@ -61,7 +61,9 @@ export const useArticlesStore = defineStore('beef-articles', () => {
         pageSize: filters.page_size,
         keyword: filters.keyword || undefined,
         source: filters.source || undefined,
-        category: filters.category || undefined
+        category: filters.category || undefined,
+        date_from: filters.date_from || undefined,
+        date_to: filters.date_to || undefined
       })
       articles.value = res.list
       total.value = res.total

@@ -331,6 +331,7 @@ def ensure_macro_table() -> None:
         conn.execute("CREATE INDEX IF NOT EXISTS idx_mooket_macro_factor_id ON mooket_macro_data(factor_id)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_mooket_macro_date ON mooket_macro_data(date)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_mooket_macro_name ON mooket_macro_data(factor_name)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_mooket_macro_updated_at ON mooket_macro_data(updated_at)")
         # 兼容旧版数据库：追加可能缺失的列（ADD COLUMN 若列已存在会报错，捕获忽略）
         for _col_ddl in [
             "ALTER TABLE mooket_macro_data ADD COLUMN sku_code TEXT",

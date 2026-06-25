@@ -13,6 +13,8 @@ export interface ArticleFetchParams {
   keyword?: string
   source?: string
   category?: string
+  date_from?: string
+  date_to?: string
 }
 
 export class BeefArticlesRepository {

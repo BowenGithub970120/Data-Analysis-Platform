@@ -273,6 +273,7 @@ class MooketCrawler:
         prices_conn.execute("CREATE INDEX IF NOT EXISTS idx_mooket_prices_sku_code ON prices(sku_code)")
         prices_conn.execute("CREATE INDEX IF NOT EXISTS idx_mooket_prices_factory_code ON prices(factory_code)")
         prices_conn.execute("CREATE INDEX IF NOT EXISTS idx_mooket_prices_date ON prices(date)")
+        prices_conn.execute("CREATE INDEX IF NOT EXISTS idx_mooket_prices_created_at ON prices(created_at)")
         prices_conn.commit()
         prices_conn.close()
 
