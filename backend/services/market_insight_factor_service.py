@@ -35,7 +35,7 @@ INDICATOR_DISPLAY_NAMES = {
 def get_available_indicators() -> list[dict[str, str]]:
     """
     动态发现可分析的指标列表
-    自动遍历数据库中所有数据源（汇易网、商务部、海关等），返回可分析的数值型指标
+    自动遍历数据库中所有数据源（汇易网、商务部、海关总署等），返回可分析的数值型指标
     """
     indicators = []
     seen = set()
@@ -67,7 +67,7 @@ def get_available_indicators() -> list[dict[str, str]]:
                 continue
 
             # 排除同比等派生指标（用于分析意义不大）
-            # 同比可能出现在 caliber（汇易网）或 region_name（商务部、海关）任一字段
+            # 同比可能出现在 caliber（汇易网）或 region_name（商务部、海关总署）任一字段
             caliber = parsed.get("caliber", "")
             region_name = parsed.get("region_name", "")
             if "同比" in caliber or "同比" in region_name:

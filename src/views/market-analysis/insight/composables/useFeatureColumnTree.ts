@@ -31,17 +31,17 @@ export const REGION_SCOPE_LABELS: Record<string, string> = {
 
 export const SOURCE_KEY_MAP: Record<string, string> = {
   商务部: 'mofcom',
-  海关: 'customs',
+  海关总署: 'customs',
   汇易网: 'huiyi'
 }
 
 export const SOURCE_LABELS: Record<string, string> = {
   商务部: '商务部',
-  海关: '海关',
+  海关总署: '海关总署',
   汇易网: '汇易网'
 }
 
-export const SOURCE_ORDER = ['商务部', '海关', '汇易网']
+export const SOURCE_ORDER = ['商务部', '海关总署', '汇易网']
 
 // ── 工具函数 ───────────────────────────────────────────────────────────
 function groupBy<T>(arr: T[], keyFn: (item: T) => string): Map<string, T[]> {
@@ -151,7 +151,7 @@ function buildDynamicTree(
       // 当前分组标签作为下级叶子层的 parentLabel
       const children = buildLevel(groupCols, depth + 1, label)
 
-      // 若到达叶子层后所有子节点均为近似重复 → 父节点自身成为叶子（如海关数据中产品分类即终点）
+      // 若到达叶子层后所有子节点均为近似重复 → 父节点自身成为叶子（如海关总署数据中产品分类即终点）
       if (depth + 1 >= fields.length && children.length === 0 && groupCols.length > 0) {
         return {
           value: groupCols[0].col_key,
@@ -280,7 +280,7 @@ export const DECOMP_KEY_FIELDS: Record<
 // source 代码 → 中文显示名称
 export const SOURCE_CODE_TO_LABEL: Record<string, string> = {
   mofcom: '商务部',
-  customs: '海关',
+  customs: '海关总署',
   huiyi: '汇易网'
 }
 

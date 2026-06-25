@@ -180,7 +180,7 @@
         />
       </div>
 
-      <!-- 海关 4 段区块：第一级 tab 互斥切换 -->
+      <!-- 海关总署 4 段区块：第一级 tab 互斥切换 -->
       <div class="chart-card chart-card--wide customs-block">
         <div class="customs-tabs-bar">
           <ElRadioGroup
@@ -335,10 +335,10 @@
   const charts = useBeefImportCharts()
   const { handleCalculate } = useFuturesDiscount()
 
-  /** 海关 4 段互斥 tab：全品类总量 / 分贸易方式 / 大类进口金额 / 分省份 */
+  /** 海关总署 4 段互斥 tab：全品类总量 / 分贸易方式 / 大类进口金额 / 分省份 */
   const customsTab = ref<'total' | 'tradeMode' | 'category' | 'province'>('total')
 
-  // 暴露 4 组海关筛选可选项给模板（composable 内部也引用了同名常量，这里再暴露一次方便模板多选）
+  // 暴露 4 组海关总署筛选可选项给模板（composable 内部也引用了同名常量，这里再暴露一次方便模板多选）
   const hs8Products = CUSTOMS_HS8_PRODUCTS
   const hs46Categories = CUSTOMS_HS46_CATEGORIES
   const tradeModes = CUSTOMS_TRADE_MODES
@@ -610,7 +610,7 @@
       }
     }
 
-    // 海关 4 段互斥 tab 区块
+    // 海关总署 4 段互斥 tab 区块
     .customs-block {
       .customs-tabs-bar {
         display: flex;

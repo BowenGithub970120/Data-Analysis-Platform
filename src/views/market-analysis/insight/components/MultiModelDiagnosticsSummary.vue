@@ -92,7 +92,7 @@
             <td class="col-metric" :class="mbeTone(row.mbe)">{{ formatNumberSafe(row.mbe) }}</td>
             <td class="col-metric">{{ formatNumberSafe(row.peakDeviation) }}</td>
             <td class="col-meta">{{ formatPValue(row.lbPvalue) }}</td>
-            <td class="col-meta">{{ row.sampleSize ?? '—' }}</td>
+            <td class="col-meta">{{ row.sampleSize ?? '样本量不足' }}</td>
           </tr>
         </tbody>
       </table>
@@ -240,16 +240,16 @@
     return v > 0 ? 'metric--warm' : 'metric--cool'
   }
 
-  function formatPercentSafe(v: number | null | undefined): string {
-    if (v === null || v === undefined || Number.isNaN(v)) return '—'
+  function formatPercentSafe(v: number | null | undefined, fallback = '样本量不足'): string {
+    if (v === null || v === undefined || Number.isNaN(v)) return fallback
     const n = Number(v)
     if (Math.abs(n) < 0.01) return n.toFixed(4) + '%'
     if (Math.abs(n) < 1) return n.toFixed(3) + '%'
     if (Math.abs(n) < 100) return n.toFixed(2) + '%'
     return n.toFixed(0) + '%'
   }
-  function formatNumberSafe(v: number | null | undefined): string {
-    if (v === null || v === undefined || Number.isNaN(v)) return '—'
+  function formatNumberSafe(v: number | null | undefined, fallback = '样本量不足'): string {
+    if (v === null || v === undefined || Number.isNaN(v)) return fallback
     const n = Number(v)
     const abs = Math.abs(n)
     if (abs === 0) return '0'
@@ -258,8 +258,8 @@
     if (abs < 10000) return n.toFixed(1)
     return n.toFixed(0)
   }
-  function formatPValue(v: number | null | undefined): string {
-    if (v === null || v === undefined || Number.isNaN(v)) return '—'
+  function formatPValue(v: number | null | undefined, fallback = '样本量不足'): string {
+    if (v === null || v === undefined || Number.isNaN(v)) return fallback
     const n = Number(v)
     if (n < 0.001) return '< 0.001'
     return n.toFixed(3)

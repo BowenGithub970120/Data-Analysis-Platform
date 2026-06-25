@@ -103,6 +103,7 @@
   // @ts-nocheck
   import { computed, ref, watch, nextTick, onMounted } from 'vue'
   import { ArrowDown, Search } from '@element-plus/icons-vue'
+  import type { MarketInsightFeatureTreeNode } from '@/api/market/market-insight'
 
   export interface FeatureTreeNode {
     value: string
@@ -130,11 +131,13 @@
     defineProps<{
       mode: 'preset' | 'custom'
       availableColumns?: ColItem[]
+      schemaTree?: MarketInsightFeatureTreeNode[]
       targetCol?: string
       modelValue?: string[]
     }>(),
     {
       availableColumns: () => [],
+      schemaTree: () => [],
       targetCol: '',
       modelValue: () => []
     }
@@ -243,9 +246,12 @@
   // ── 构建树数据 ────────────────────────────────────────────────────
   const treeData = computed<FeatureTreeNode[]>(() => {
     if (props.mode === 'preset') {
+      const schemaTree = (props.schemaTree || []) as FeatureTreeNode[]
+      if (schemaTree.length) {
+        return filterOutTarget(schemaTree, props.targetCol)
+      }
       const cols = props.availableColumns || []
       if (!cols.length) return []
-
       const filteredCols = cols.filter((c) => c.col_key !== props.targetCol)
       return buildInsightFeatureColumnTree(filteredCols)
     }
@@ -278,6 +284,21 @@
     }
     return tree
   })
+
+  function filterOutTarget(nodes: FeatureTreeNode[], targetCol?: string): FeatureTreeNode[] {
+    return nodes
+      .map((node) => {
+        const next: FeatureTreeNode = { ...node }
+        if (next.children?.length) {
+          next.children = filterOutTarget(next.children, targetCol)
+        }
+        return next
+      })
+      .filter((node) => {
+        if (!node.children?.length) return node.value !== targetCol
+        return node.children.length > 0
+      })
+  }
 
   function getCustomGroupPrefix(colKey: string, _colLabel: string): string {
     if (colKey.includes('_')) {

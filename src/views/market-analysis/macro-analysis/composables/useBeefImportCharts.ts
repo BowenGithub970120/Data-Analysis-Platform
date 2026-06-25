@@ -4,7 +4,7 @@
  *
  * 数据获取流程：
  * 1. 调用 analyzeMarketInsightExcel() 获取数据库中所有已上传的 sheet 列表
- * 2. 按关键词（商务 / 汇易 / 海关）模糊匹配出目标 sheet 的真实名称
+ * 2. 按关键词（商务 / 汇易 / 海关总署）模糊匹配出目标 sheet 的真实名称
  * 3. 对每个匹配到的 sheet + 图表所需的 filters 调用 getMarketInsightHistoryTable 拉取 pivot 数据
  * 4. 各图表按自身维度独立获取数据（到港/装船分开、数量/金额/均价分开等）
  * 5. 商务部口径数据一次性拉取所有口径（当期值/当月值/下月预报/下期预报），切换口径不重新请求
@@ -132,42 +132,42 @@ const HUIYI_PROVINCE_FILTERS: Record<string, string[]> = {
   region_scope: ['province']
 }
 
-/** 海关 → 进口数量（8位 product 维度） */
+/** 海关总署 → 进口数量（8位 product 维度） */
 const CUSTOMS_QTY_FILTERS: Record<string, string[]> = {
   metric_name: ['进口数量'],
   region_scope: ['product']
 }
 
-/** 海关 → 进口金额（8位 product 维度） */
+/** 海关总署 → 进口金额（8位 product 维度） */
 const CUSTOMS_AMT_FILTERS: Record<string, string[]> = {
   metric_name: ['进口金额'],
   region_scope: ['product']
 }
 
-/** 海关 → 进口均价（8位 product 维度） */
+/** 海关总署 → 进口均价（8位 product 维度） */
 const CUSTOMS_PRICE_FILTERS: Record<string, string[]> = {
   metric_name: ['进口均价'],
   region_scope: ['product']
 }
 
-/** 海关 → 分贸易方式（8位 product + trade_mode pivot） */
+/** 海关总署 → 分贸易方式（8位 product + trade_mode pivot） */
 const CUSTOMS_TRADE_MODE_FILTERS: Record<string, string[]> = {
   metric_name: ['进口数量'],
   region_scope: ['product']
 }
 
-/** 海关 → 牛及细分牛肉大类进口金额（4/6位 product 维度） */
+/** 海关总署 → 牛及细分牛肉大类进口金额（4/6位 product 维度） */
 const CUSTOMS_CATEGORY_AMOUNT_FILTERS: Record<string, string[]> = {
   metric_name: ['进口金额'],
   region_scope: ['product']
 }
 
-/** 海关 → 分省份（3 个指标共用，region_scope='province'） */
+/** 海关总署 → 分省份（3 个指标共用，region_scope='province'） */
 const CUSTOMS_PROVINCE_FILTERS: Record<string, string[]> = {
   region_scope: ['province']
 }
 
-// ==================== 海关 4 类维度可选值（前端 selector 用）====================
+// ==================== 海关总署 4 类维度可选值（前端 selector 用）====================
 
 /** 5 个 8 位 HS 编码产品 */
 export const CUSTOMS_HS8_PRODUCTS: string[] = [
@@ -246,7 +246,7 @@ export function useBeefImportCharts() {
   const multiShipmentRegion = ref<string>('合计')
 
   /**
-   * ── 海关 4 类区块用户筛选项（单选 + 动态依赖） ──
+   * ── 海关总署 4 类区块用户筛选项（单选 + 动态依赖） ──
    * 筛选项变化后自动通过 watch 触发 refetchCustoms。
    */
 
@@ -308,7 +308,7 @@ export function useBeefImportCharts() {
   async function discoverSheetNames(): Promise<{ mofcom: string; huiyi: string; customs: string }> {
     const analyzeResult = await analyzeMarketInsightExcel()
     if (analyzeResult.error || !analyzeResult.data) {
-      return { mofcom: '商务部', huiyi: '汇易网', customs: '海关' }
+      return { mofcom: '商务部', huiyi: '汇易网', customs: '海关总署' }
     }
 
     const sheets = analyzeResult.data.sheets || []
@@ -325,7 +325,7 @@ export function useBeefImportCharts() {
 
     const mofcom = findSheet(['商务', '部'])
     const huiyi = findSheet(['汇易', '网'])
-    const customs = findSheet(['海关'])
+    const customs = findSheet(['海关总署'])
 
     return { mofcom, huiyi, customs }
   }
@@ -370,7 +370,7 @@ export function useBeefImportCharts() {
   }
 
   /**
-   * 构建海关 4 类子图的 fetch tasks（每个 customs tab 一个 task）。
+   * 构建海关总署 4 类子图的 fetch tasks（每个 customs tab 一个 task）。
    * 筛选项 → 后端 filter 的映射：
    *   ① customs-total       metric=customsTotalMetric  + 5 个 8 位 product
    *   ② customs-trade-mode   product=customsTradeModeProduct + 5 个 trade_mode
@@ -561,7 +561,7 @@ export function useBeefImportCharts() {
       }
       chartDataSheets.value = next
     } catch (e: unknown) {
-      error.value = e?.message || '海关数据重拉失败'
+      error.value = e?.message || '海关总署数据重拉失败'
     } finally {
       loading.value = false
     }
@@ -1268,7 +1268,7 @@ export function useBeefImportCharts() {
     huiyiDimension.value = dim
   }
 
-  // ==================== 海关 4 段子图（每段 1 个 chart，series 名 = 其他叶节点）====================
+  // ==================== 海关总署 4 段子图（每段 1 个 chart，series 名 = 其他叶节点）====================
 
   /** metric → (单位, y 轴标签, 是否除以 10000 转万美元) */
   function getMetricDecorations(metric: string): {
@@ -1503,7 +1503,7 @@ export function useBeefImportCharts() {
     huiyiOtherNames,
     switchHuiyiDimension,
     getHuiyiOtherBreakdown,
-    // ── 海关 4 类筛选项（单选 + 动态依赖） ──
+    // ── 海关总署 4 类筛选项（单选 + 动态依赖） ──
     CUSTOMS_TOTAL_METRICS,
     customsTotalMetric,
     customsTradeModeProduct,

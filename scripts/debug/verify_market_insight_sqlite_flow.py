@@ -13,7 +13,7 @@ from backend.services.market_insight_service import (  # noqa: E402
 
 excel_path = get_market_insight_source_config()["excel_path"]
 print("SYNC", sync_market_insight_excel_to_sqlite(excel_path))
-for sheet in ["商务部", "汇易网", "海关"]:
+for sheet in ["商务部", "汇易网", "海关总署"]:
     data = get_market_insight_history_table(sheet_name=sheet)
     print("\nSHEET", sheet)
     print(

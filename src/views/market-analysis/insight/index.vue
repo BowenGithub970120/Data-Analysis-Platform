@@ -31,7 +31,12 @@
               {{ store.trainingActive ? '训练中…' : '训练模型' }}
             </button>
             <span
-              v-if="!store.trainingActive && store.enabledModels.length > 0 && store.availableModels.length > 0 && store.enabledModels.length < store.availableModels.length"
+              v-if="
+                !store.trainingActive &&
+                store.enabledModels.length > 0 &&
+                store.availableModels.length > 0 &&
+                store.enabledModels.length < store.availableModels.length
+              "
               class="train-model-hint"
             >
               模型开关仅影响结果展示，训练始终运行全部 {{ store.availableModels.length }} 个模型
@@ -401,6 +406,9 @@
         store.availableColumns = columnsResult.data
       }
     }
+    if (!store.featureColumnSchema?.feature_tree?.length) {
+      await store.loadFeatureColumnSchema(true)
+    }
 
     // 关键修复：之前依赖 store.summary 判定"是否有缓存"，但 persist 的 afterRestore
     //          钩子里 loadUserState 是 fire-and-forget，可能还没完成。
@@ -458,6 +466,9 @@
         store.availableColumns = columnsResult.data
       }
     }
+    if (!store.featureColumnSchema?.feature_tree?.length) {
+      await store.loadFeatureColumnSchema(true)
+    }
     // 同 onMounted：先检查后端是否有未完成的训练（刷新恢复场景）
     const trainingActive = await actionsModule.checkTrainingOnMount()
     if (trainingActive) {
@@ -508,7 +519,8 @@
     }
     // 检测 historyWindow 变更：图表已通过前端 filterByHistoryWindow 即时调整显示范围，
     // 但模型训练参数（拟合区间、训练集）仍需重新训练才能同步
-    const runtimeHistoryWindow = (store.runtimeConfig as Record<string, unknown>)?.history_window as number | undefined
+    const runtimeHistoryWindow = (store.runtimeConfig as Record<string, unknown>)
+      ?.history_window as number | undefined
     if (runtimeHistoryWindow && runtimeHistoryWindow !== store.historyWindow) {
       ElMessage.warning(
         `检测到历史窗口变更（${runtimeHistoryWindow} → ${store.historyWindow} 期），图表已即时调整，建议点击「训练模型」重新训练以同步模型拟合区间`
@@ -691,7 +703,10 @@
       try {
         await actionsModule.refreshCharts()
       } catch (chartErr) {
-        console.warn('[Insight] refreshCharts 失败（可能组件未激活），onActivated 会重试:', chartErr)
+        console.warn(
+          '[Insight] refreshCharts 失败（可能组件未激活），onActivated 会重试:',
+          chartErr
+        )
       }
       ElMessage.success(
         `训练完成！最优模型：${reportData.summary?.selected_model || '未知'}，已写入 ${reportData.modelRows?.length ?? 0} 条结果`

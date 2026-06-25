@@ -135,13 +135,14 @@ def _transform_sheet_analysis(
 
     try:
         source_path = str(excel_path or "").strip()
+        raw_sheet_name = transformed.get("raw_sheet_name") or transformed.get("sheet_name")
         if not source_path:
             config = service.get_source_config()
             source_path = str(config.get("excel_path") or "").strip()
         if not source_path or not Path(source_path).exists():
             return transformed
 
-        df = pd.read_excel(source_path, sheet_name=transformed["sheet_name"], header=None)
+        df = pd.read_excel(source_path, sheet_name=raw_sheet_name, header=None)
         if df.empty or not isinstance(header_row_index, int) or df.shape[1] == 0:
             return transformed
 
@@ -245,7 +246,14 @@ async def analyze_market_insight_excel(
                 results.append(_transform_sheet_analysis(analysis, service, temp_path))
             except Exception as e:
                 results.append(
-                    {"sheet_name": sheet, "error": str(e), "segments": [], "data_row_count": 0, "date_range": ""}
+                    {
+                        "sheet_name": "海关总署" if sheet == "海关" else sheet,
+                        "raw_sheet_name": sheet,
+                        "error": str(e),
+                        "segments": [],
+                        "data_row_count": 0,
+                        "date_range": "",
+                    }
                 )
         return {"data": {"filename": file.filename, "sheets": results}}
     except Exception as e:
@@ -271,7 +279,14 @@ def analyze_market_insight_configured(
                 results.append(_transform_sheet_analysis(analysis, service, excel_path))
             except Exception as e:
                 results.append(
-                    {"sheet_name": sheet, "error": str(e), "segments": [], "data_row_count": 0, "date_range": ""}
+                    {
+                        "sheet_name": "海关总署" if sheet == "海关" else sheet,
+                        "raw_sheet_name": sheet,
+                        "error": str(e),
+                        "segments": [],
+                        "data_row_count": 0,
+                        "date_range": "",
+                    }
                 )
         return {"data": {"filename": Path(excel_path).name, "sheets": results}}
     except HTTPException:
@@ -337,6 +352,32 @@ def get_available_columns_api(
     except Exception as e:
         logger.error("操作异常: %s", e, exc_info=True)
         raise HTTPException(status_code=500, detail="读取可用列失败")  # noqa: B904
+
+
+@router.get("/feature-column-schema")
+def get_feature_column_schema_api(
+    service: MarketInsightService = Depends(get_market_insight_service),
+):
+    """获取统一特征列/筛选层级 schema。"""
+    try:
+        schema = service.get_feature_column_schema()
+        return {"data": schema}
+    except Exception as e:
+        logger.error("操作异常: %s", e, exc_info=True)
+        raise HTTPException(status_code=500, detail="读取特征列 schema 失败")  # noqa: B904
+
+
+@router.get("/training-feature-plan")
+def get_training_feature_plan_api(
+    service: MarketInsightService = Depends(get_market_insight_service),
+):
+    """获取仅供训练使用的特征计划，不影响 data 菜单筛选项。"""
+    try:
+        plan = service.get_training_feature_plan()
+        return {"data": plan}
+    except Exception as e:
+        logger.error("操作异常: %s", e, exc_info=True)
+        raise HTTPException(status_code=500, detail="读取训练特征计划失败")  # noqa: B904
 
 
 # ── 历史数据表 ──────────────────────────────────────────────────────

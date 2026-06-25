@@ -18,8 +18,10 @@ import type {
   MarketInsightForecastBreakdownRow,
   MarketInsightModelDetail,
   MarketInsightModelResultRow,
+  MarketInsightTrainingFeaturePlanResponse,
   MarketInsightRuntimeConfig,
   MarketInsightSeriesDecomposition,
+  MarketInsightFeatureSchemaResponse,
   MarketInsightSummary,
   ModelDiagnosticsData,
   ModelDiagnosticsMap,
@@ -27,6 +29,8 @@ import type {
 } from '@/api/market/market-insight'
 import {
   getMarketInsightAvailableColumns,
+  getMarketInsightFeatureColumnSchema,
+  getMarketInsightTrainingFeaturePlan,
   getDiagnosticsBootstrap
 } from '@/api/market/market-insight'
 import { getModelResultsHistory } from '@/api/market/market-insight'
@@ -255,6 +259,8 @@ export const useMarketInsightStore = defineStore(
     const targetCol = ref('total_import')
     const targetLabel = ref('总进口量（当月值）')
     const availableColumns = ref<MarketInsightAvailableColumn[]>([])
+    const featureColumnSchema = ref<MarketInsightFeatureSchemaResponse | null>(null)
+    const trainingFeaturePlan = ref<MarketInsightTrainingFeaturePlanResponse | null>(null)
     const selectedFeatureColumns = ref<string[]>([])
     const savingTargetConfig = ref(false)
 
@@ -274,6 +280,26 @@ export const useMarketInsightStore = defineStore(
         return
       }
       availableColumns.value = data ?? []
+    }
+
+    const loadFeatureColumnSchema = async (forceRefresh = false) => {
+      if (!forceRefresh && featureColumnSchema.value?.feature_tree?.length) return
+      const { data, error } = await getMarketInsightFeatureColumnSchema()
+      if (error) {
+        console.error('[market-insight] 加载特征列 schema 失败:', error)
+        return
+      }
+      featureColumnSchema.value = data
+    }
+
+    const loadTrainingFeaturePlan = async (forceRefresh = false) => {
+      if (!forceRefresh && trainingFeaturePlan.value?.feature_tree?.length) return
+      const { data, error } = await getMarketInsightTrainingFeaturePlan()
+      if (error) {
+        console.error('[market-insight] 加载训练特征计划失败:', error)
+        return
+      }
+      trainingFeaturePlan.value = data
     }
 
     // ── 一次性迁移：从后端 DB 拉取历史训练结果到 localStorage ──
@@ -410,9 +436,13 @@ export const useMarketInsightStore = defineStore(
       targetCol,
       targetLabel,
       availableColumns,
+      featureColumnSchema,
+      trainingFeaturePlan,
       selectedFeatureColumns,
       savingTargetConfig,
       loadAvailableColumns,
+      loadFeatureColumnSchema,
+      loadTrainingFeaturePlan,
       seedModelResults,
       switchDisplayedModel,
       // 标志位辅助
@@ -526,37 +556,37 @@ export const useMarketInsightStore = defineStore(
                 return false
               }
               // ── 训练结果类字段：后端 user-state 始终是权威数据源，不受 smart merge 保护 ──
-            // 否则用户更改 historyWindow 重新训练后，后端返回 48 期数据，但 localStorage
-            // 仍保留旧训练的 24 期数据，afterRestore 的 smart merge 会拒绝覆盖，导致图表
-            // 始终显示旧数据，训练结果看起来"没有生效"。
-            const TRAINING_RESULT_KEYS = new Set([
-              'totalSeriesRows',
-              'forecastTimelineRows',
-              'countryStructureRows',
-              'modelDetailMap',
-              'modelResults',
-              'summary',
-              'forecastInterval',
-              'forecastVersion',
-              'forecastVersionList',
-              'biasReviewPreview',
-              'backcastRows',
-              'seasonalDecompositionMap',
-              'insightControls',
-              'availableHistoryWindows',
-              'availableSeasonalPeriods',
-              'availableSeasonalModels',
-              'availableModels',
-              'last_trained_at',
-              'last_trained_params',
-            ])
-            for (const [key, val] of Object.entries(remote)) {
-              if (val === undefined || val === null) continue
-              const current = store[key]
-              if (TRAINING_RESULT_KEYS.has(key) || isCurrentEffectivelyEmpty(key, current)) {
-                store[key] = val
+              // 否则用户更改 historyWindow 重新训练后，后端返回 48 期数据，但 localStorage
+              // 仍保留旧训练的 24 期数据，afterRestore 的 smart merge 会拒绝覆盖，导致图表
+              // 始终显示旧数据，训练结果看起来"没有生效"。
+              const TRAINING_RESULT_KEYS = new Set([
+                'totalSeriesRows',
+                'forecastTimelineRows',
+                'countryStructureRows',
+                'modelDetailMap',
+                'modelResults',
+                'summary',
+                'forecastInterval',
+                'forecastVersion',
+                'forecastVersionList',
+                'biasReviewPreview',
+                'backcastRows',
+                'seasonalDecompositionMap',
+                'insightControls',
+                'availableHistoryWindows',
+                'availableSeasonalPeriods',
+                'availableSeasonalModels',
+                'availableModels',
+                'last_trained_at',
+                'last_trained_params'
+              ])
+              for (const [key, val] of Object.entries(remote)) {
+                if (val === undefined || val === null) continue
+                const current = store[key]
+                if (TRAINING_RESULT_KEYS.has(key) || isCurrentEffectivelyEmpty(key, current)) {
+                  store[key] = val
+                }
               }
-            }
 
               // ── 同步 historyWindow：从 insightControls / last_trained_params 恢复 ──
               // store.historyWindow 默认 18，若不从后端同步，刷新后图表 dataZoom

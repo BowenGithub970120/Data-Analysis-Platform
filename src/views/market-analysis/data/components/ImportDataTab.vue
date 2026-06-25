@@ -15,10 +15,10 @@
                 <ElOption
                   v-for="sheet in sheetAnalysisList"
                   :key="sheet.sheet_name"
-                  :label="displaySheetName(sheet.sheet_name)"
+                  :label="sheet.sheet_name"
                   :value="sheet.sheet_name"
                 >
-                  <span>{{ displaySheetName(sheet.sheet_name) }}</span>
+                  <span>{{ sheet.sheet_name }}</span>
                   <span class="sheet-meta"
                     >{{ sheet.data_row_count }}行 · {{ sheet.date_range }}</span
                   >
@@ -52,82 +52,40 @@
             </ElFormItem>
           </ElCol>
 
-          <!-- 海关 4 段 customs（仅数据源=海关时显示，跟原 6 字段 ElFormItem+ElSelect 设计统一） -->
-          <template v-if="currentSheetName === '海关'">
+          <!-- 海关总署 4 段 customs：统一走后端 schema -->
+          <template v-if="currentSourceSchema?.selector_mode === 'customs_blocks'">
             <ElCol :span="6">
               <ElFormItem label="维度">
                 <ElSelect
-                  :model-value="customsTab"
+                  :model-value="customsBlockKey"
                   placeholder="请选择维度"
-                  @update:model-value="(v: any) => (customsTab = v)"
-                >
-                  <ElOption label="全品类总量指标（8位HS编码）" value="total" />
-                  <ElOption label="分贸易方式进口数量（8位HS编码）" value="tradeMode" />
-                  <ElOption label="牛及细分牛肉大类月度进口金额（4/6位HS编码）" value="category" />
-                  <ElOption label="分省份进口明细" value="province" />
-                </ElSelect>
-              </ElFormItem>
-            </ElCol>
-
-            <!-- ① 全品类总量：第三级 = 指标（进口数量/进口金额/进口均价） -->
-            <ElCol v-if="customsTab === 'total'" :span="6">
-              <ElFormItem label="指标">
-                <ElSelect
-                  :model-value="customsTotalMetric"
-                  placeholder="请选择指标"
-                  @update:model-value="(v: any) => (customsTotalMetric = v)"
-                >
-                  <ElOption v-for="m in CUSTOMS_TOTAL_METRICS" :key="m" :label="m" :value="m" />
-                </ElSelect>
-              </ElFormItem>
-            </ElCol>
-
-            <!-- ② 分贸易方式：第三级 = 8 位 HS 产品（5 选 1） -->
-            <ElCol v-else-if="customsTab === 'tradeMode'" :span="6">
-              <ElFormItem label="8位HS产品">
-                <ElSelect
-                  :model-value="customsTradeModeProduct"
-                  placeholder="请选择 8 位 HS 产品"
-                  @update:model-value="(v: any) => (customsTradeModeProduct = v)"
-                >
-                  <ElOption v-for="p in CUSTOMS_HS8_PRODUCTS" :key="p" :label="p" :value="p" />
-                </ElSelect>
-              </ElFormItem>
-            </ElCol>
-
-            <!-- ③ 牛及细分牛肉大类：无第三级，固定进口金额 -->
-            <ElCol v-else-if="customsTab === 'category'" :span="6">
-              <ElFormItem label="指标">
-                <span class="customs-static-meta">进口金额（固定）</span>
-              </ElFormItem>
-            </ElCol>
-
-            <!-- ④ 分省份：第三级 = 8 位 HS 产品（2 选 1）→ 第四级 = 指标（数量/金额） -->
-            <ElCol v-else-if="customsTab === 'province'" :span="6">
-              <ElFormItem label="8位HS产品">
-                <ElSelect
-                  :model-value="customsProvinceProduct"
-                  placeholder="请选择 8 位 HS 产品"
-                  @update:model-value="(v: any) => (customsProvinceProduct = v)"
+                  @update:model-value="handleCustomsBlockChange"
                 >
                   <ElOption
-                    v-for="o in PROVINCE_PRODUCT_OPTIONS"
-                    :key="o.value"
-                    :label="o.label"
-                    :value="o.value"
+                    v-for="block in customsBlocks"
+                    :key="block.key"
+                    :label="block.label"
+                    :value="block.key"
                   />
                 </ElSelect>
               </ElFormItem>
             </ElCol>
-            <ElCol v-if="customsTab === 'province'" :span="6">
-              <ElFormItem label="指标">
+            <ElCol v-for="field in currentCustomsFields" :key="field.field" :span="6">
+              <ElFormItem :label="field.label">
                 <ElSelect
-                  :model-value="customsProvinceMetric"
-                  placeholder="请选择指标"
-                  @update:model-value="(v: any) => (customsProvinceMetric = v)"
+                  v-if="field.control !== 'static'"
+                  :model-value="customsFieldSelections[field.field]"
+                  :placeholder="`请选择${field.label}`"
+                  @update:model-value="(v: any) => handleCustomsFieldChange(field, v)"
                 >
-                  <ElOption v-for="m in customsProvinceMetrics" :key="m" :label="m" :value="m" />
+                  <ElOption
+                    v-for="opt in resolveCustomsFieldOptions(field)"
+                    :key="opt.value"
+                    :label="opt.label"
+                    :value="opt.value"
+                  />
                 </ElSelect>
+                <span v-else class="customs-static-meta">{{ field.static_text }}</span>
               </ElFormItem>
             </ElCol>
           </template>
@@ -231,13 +189,19 @@
   import { useSettingStore } from '@/store/modules/setting'
   import {
     analyzeMarketInsightExcel,
+    getMarketInsightFeatureColumnSchema,
     getMarketInsightHistoryTable,
     uploadMarketInsightSource,
+    type MarketInsightCustomsBlockSchema,
+    type MarketInsightFeatureSchemaResponse,
+    type MarketInsightFeatureSourceSchema,
     type MarketInsightSheetAnalysis,
     type MarketInsightHistoryFilterOption,
     type MarketInsightHistoryTableResponse,
     type MarketInsightPivotConfig,
-    type MarketInsightPivotRow
+    type MarketInsightPivotRow,
+    type MarketInsightSelectorFieldSchema,
+    type MarketInsightSelectorOption
   } from '@/api/market/market-insight'
 
   defineOptions({ name: 'ImportDataTab' })
@@ -277,120 +241,115 @@
     sheetAnalysisList.value.find((s) => s.sheet_name === currentSheetName.value)
   )
 
-  /** 数据源下拉显示名映射（value 不变，仅 label 展示） */
-  const SHEET_DISPLAY_MAP: Record<string, string> = { 海关: '海关总署' }
-  const displaySheetName = (name: string) => SHEET_DISPLAY_MAP[name] || name
+  const featureSchema = ref<MarketInsightFeatureSchemaResponse | null>(null)
+  const customsBlockKey = ref('')
+  const customsFieldSelections = ref<Record<string, string>>({})
 
-  // ── 海关 4 段 customs（仅 currentSheetName==='海关' 时生效）──
-  // 第一级：数据源（currentSheetName）
-  // 第二级：4 个 customs tab（customsTab）
-  // 第三级：按 customsTab 动态（metric / product / 无）
-  // 第四级：仅 province tab 下 metric
-  const CUSTOMS_HS8_PRODUCTS: string[] = [
-    '鲜或冷的带骨牛肉（02012000）',
-    '鲜或冷的去骨牛肉（02013000）',
-    '冻整头及半头牛肉（02021000）',
-    '冻带骨牛肉（02022000）',
-    '冻去骨牛肉（02023000）'
-  ]
-  const CUSTOMS_HS46_CATEGORIES: string[] = [
-    '牛（0102）',
-    '鲜、冷牛肉（0201）',
-    '冻牛肉（0202）',
-    '鲜、冷带骨牛肉（020120）'
-  ]
-  const CUSTOMS_TRADE_MODES: string[] = [
-    '一般贸易',
-    '保税监管场所进出境货物',
-    '海关特殊监管区域物流货物',
-    '进料加工贸易',
-    '来料加工装配贸易'
-  ]
-  const CUSTOMS_TOTAL_METRICS = ['进口数量', '进口金额', '进口均价'] as const
-  const PROVINCE_PRODUCT_OPTIONS: {
-    value: string
-    label: string
-    fullName: string
-    metrics: string[]
-  }[] = [
-    {
-      value: '鲜或冷的带骨牛肉（02012000）',
-      label: '鲜或冷的带骨牛肉(02012000)',
-      fullName: '鲜或冷的带骨牛肉（02012000）',
-      metrics: ['进口数量', '进口金额']
-    },
-    {
-      value: '鲜或冷的去骨牛肉（02013000）',
-      label: '鲜或冷的去骨牛肉(02013000)',
-      fullName: '鲜或冷的去骨牛肉（02013000）',
-      metrics: ['进口数量', '进口金额']
-    }
-  ]
-
-  const customsTab = ref<'total' | 'tradeMode' | 'category' | 'province'>('total')
-  const customsTotalMetric = ref<(typeof CUSTOMS_TOTAL_METRICS)[number]>('进口数量')
-  const customsTradeModeProduct = ref<string>(CUSTOMS_HS8_PRODUCTS[0])
-  const customsProvinceProduct = ref<string>('02012000')
-  const customsProvinceMetric = ref<string>('进口数量')
-
-  /** 当前分省份选中的产品对应的可允许 metric 列表 */
-  const customsProvinceMetrics = computed(
+  const currentSourceSchema = computed<MarketInsightFeatureSourceSchema | null>(
     () =>
-      PROVINCE_PRODUCT_OPTIONS.find((o) => o.value === customsProvinceProduct.value)?.metrics || []
+      featureSchema.value?.sources.find((item) => item.sheet_name === currentSheetName.value) ||
+      null
+  )
+  const customsBlocks = computed<MarketInsightCustomsBlockSchema[]>(() =>
+    currentSourceSchema.value?.selector_mode === 'customs_blocks'
+      ? currentSourceSchema.value.customs_blocks || []
+      : []
+  )
+  const currentCustomsBlock = computed<MarketInsightCustomsBlockSchema | null>(
+    () => customsBlocks.value.find((block) => block.key === customsBlockKey.value) || null
+  )
+  const currentCustomsFields = computed<MarketInsightSelectorFieldSchema[]>(
+    () => currentCustomsBlock.value?.fields || []
   )
 
-  /** 把 customs 4 段 ref 同步成后端 filterForm（product_category / metric_name / region_scope / trade_mode） */
-  const syncCustomsFilters = () => {
-    const form: FilterForm = {}
-    if (customsTab.value === 'total') {
-      form.product_category = [...CUSTOMS_HS8_PRODUCTS]
-      form.metric_name = [customsTotalMetric.value]
-    } else if (customsTab.value === 'tradeMode') {
-      form.product_category = [customsTradeModeProduct.value]
-      form.metric_name = ['进口数量']
-      form.trade_mode = [...CUSTOMS_TRADE_MODES]
-    } else if (customsTab.value === 'category') {
-      form.product_category = [...CUSTOMS_HS46_CATEGORIES]
-      form.metric_name = ['进口金额']
-    } else if (customsTab.value === 'province') {
-      form.product_category = [customsProvinceProduct.value]
-      form.metric_name = [customsProvinceMetric.value]
-      form.region_scope = ['province']
+  const resolveCustomsFieldOptions = (
+    field: MarketInsightSelectorFieldSchema,
+    selections: Record<string, string> = customsFieldSelections.value
+  ): MarketInsightSelectorOption[] => {
+    if (field.control === 'static') return []
+    if (field.depends_on) {
+      const parentValue = selections[field.depends_on] || ''
+      return field.option_map?.[parentValue] || []
     }
+    return field.options || []
+  }
+
+  const initializeCustomsState = (preferredBlockKey?: string) => {
+    const blocks = customsBlocks.value
+    if (!blocks.length) {
+      customsBlockKey.value = ''
+      customsFieldSelections.value = {}
+      return
+    }
+    const nextBlockKey =
+      (preferredBlockKey &&
+        blocks.some((item) => item.key === preferredBlockKey) &&
+        preferredBlockKey) ||
+      (blocks.some((item) => item.key === customsBlockKey.value)
+        ? customsBlockKey.value
+        : blocks[0].key)
+    customsBlockKey.value = nextBlockKey
+    const block = blocks.find((item) => item.key === nextBlockKey) || blocks[0]
+    const previousSelections = { ...customsFieldSelections.value }
+    const nextSelections: Record<string, string> = {}
+    block.fields.forEach((field) => {
+      if (field.control === 'static') return
+      const options = resolveCustomsFieldOptions(field, nextSelections)
+      const optionValues = options.map((item) => item.value)
+      let nextValue = previousSelections[field.field] || ''
+      if (!nextValue || !optionValues.includes(nextValue)) {
+        nextValue =
+          (field.default_value &&
+            optionValues.includes(field.default_value) &&
+            field.default_value) ||
+          optionValues[0] ||
+          ''
+      }
+      if (nextValue) nextSelections[field.field] = nextValue
+    })
+    customsFieldSelections.value = nextSelections
+  }
+
+  const syncCustomsFilters = () => {
+    const block = currentCustomsBlock.value
+    if (!block) {
+      filterForm.value = {}
+      return
+    }
+    const form: FilterForm = { ...(block.base_filters || {}) }
+    block.fields.forEach((field) => {
+      if (field.control === 'static') return
+      const selectedValue = customsFieldSelections.value[field.field]
+      if (selectedValue) {
+        form[field.field] = [selectedValue]
+      }
+    })
     filterForm.value = form
   }
 
-  /** 海关模式：监听 5 个 customs ref，自动重算 filterForm 并重新查询 */
-  watch(
-    [
-      customsTab,
-      customsTotalMetric,
-      customsTradeModeProduct,
-      customsProvinceProduct,
-      customsProvinceMetric
-    ],
-    () => {
-      if (currentSheetName.value !== '海关') return
-      syncCustomsFilters()
-      handleFilterChange()
-    }
+  const activeFilterOptions = computed(() =>
+    currentSourceSchema.value?.selector_mode === 'customs_blocks' ? [] : filterOptions.value
   )
 
-  /** 切换分省份产品时，若当前 metric 不在新产品的允许列表中，重置到第一个 */
-  watch(customsProvinceProduct, (newProduct) => {
-    const option = PROVINCE_PRODUCT_OPTIONS.find((o) => o.value === newProduct)
-    if (option && !option.metrics.includes(customsProvinceMetric.value)) {
-      customsProvinceMetric.value = option.metrics[0]
-    }
-  })
-
-  /** 海关数据源下，禁用原 6 字段筛选器（customs 4 段替代） */
-  const activeFilterOptions = computed(() => {
-    if (currentSheetName.value === '海关') return []
-    return filterOptions.value
-  })
-
   const selectedSummaryText = computed(() => {
+    if (currentSourceSchema.value?.selector_mode === 'customs_blocks') {
+      const block = currentCustomsBlock.value
+      if (!block) return ''
+      const parts = [`维度：${block.label}`]
+      block.fields.forEach((field) => {
+        if (field.control === 'static') {
+          if (field.static_text) parts.push(`${field.label}：${field.static_text}`)
+          return
+        }
+        const selectedValue = customsFieldSelections.value[field.field]
+        if (!selectedValue) return
+        const option = resolveCustomsFieldOptions(field).find(
+          (item) => item.value === selectedValue
+        )
+        parts.push(`${field.label}：${option?.label || selectedValue}`)
+      })
+      return parts.join(' ｜ ')
+    }
     const parts = activeFilterOptions.value
       .map((filter) => {
         const values = filterForm.value[filter.field] || []
@@ -456,7 +415,7 @@
     resetSelections = false
   ) => {
     filterOptions.value = data?.filter_options || []
-    if (resetSelections) {
+    if (resetSelections && currentSourceSchema.value?.selector_mode !== 'customs_blocks') {
       buildDefaultFilterForm(filterOptions.value)
     }
     noteValue.value = data?.note_value || ''
@@ -469,6 +428,15 @@
     syncColumnConfigs()
   }
 
+  const loadFeatureSchema = async () => {
+    const result = await getMarketInsightFeatureColumnSchema()
+    if (result.error) return
+    featureSchema.value = result.data
+    if (currentSourceSchema.value?.selector_mode === 'customs_blocks') {
+      initializeCustomsState()
+      syncCustomsFilters()
+    }
+  }
   const loadData = async (resetPage = false, resetSelections = false) => {
     loading.value = true
     try {
@@ -492,14 +460,33 @@
 
   const handleSheetChange = async () => {
     filterForm.value = {}
-    if (currentSheetName.value === '海关') {
-      // 海关模式：走 customs 4 段同步逻辑
+    if (currentSourceSchema.value?.selector_mode === 'customs_blocks') {
+      initializeCustomsState()
       syncCustomsFilters()
-      await loadData(true, true)
+      await loadData(true, false)
     } else {
-      // 其他数据源：走原 6 字段 buildDefaultFilterForm
       await loadData(true, true)
     }
+  }
+
+  const handleCustomsBlockChange = async (value: string) => {
+    customsBlockKey.value = value
+    initializeCustomsState(value)
+    syncCustomsFilters()
+    await handleFilterChange()
+  }
+
+  const handleCustomsFieldChange = async (
+    field: MarketInsightSelectorFieldSchema,
+    value: string
+  ) => {
+    customsFieldSelections.value = {
+      ...customsFieldSelections.value,
+      [field.field]: String(value || '')
+    }
+    initializeCustomsState(customsBlockKey.value)
+    syncCustomsFilters()
+    await handleFilterChange()
   }
 
   const handleFilterChange = async () => {
@@ -540,7 +527,13 @@
       const firstSheet = sheetAnalysisList.value.find((s) => !s.error) || sheetAnalysisList.value[0]
       if (firstSheet) {
         currentSheetName.value = firstSheet.sheet_name
-        await loadData(true, true)
+        if (currentSourceSchema.value?.selector_mode === 'customs_blocks') {
+          initializeCustomsState()
+          syncCustomsFilters()
+          await loadData(true, false)
+        } else {
+          await loadData(true, true)
+        }
       }
       ElMessage.success('结构解析完成，共 ' + sheetAnalysisList.value.length + ' 个 Sheet')
     } catch (error) {
@@ -563,6 +556,7 @@
 
       const analyzeResult = await analyzeMarketInsightExcel(sourceFile.value)
       sheetAnalysisList.value = getAnalyzeSheets(analyzeResult)
+      await loadFeatureSchema()
       uploadDialogVisible.value = false
       sourceFile.value = null
 
@@ -570,7 +564,13 @@
       if (firstSheet) {
         currentSheetName.value = firstSheet.sheet_name
       }
-      await loadData(true, true)
+      if (currentSourceSchema.value?.selector_mode === 'customs_blocks') {
+        initializeCustomsState()
+        syncCustomsFilters()
+        await loadData(true, false)
+      } else {
+        await loadData(true, true)
+      }
       ElMessage.success('上传并同步成功')
     } catch (error) {
       const message = error instanceof Error ? error.message : '文件上传失败'
@@ -613,11 +613,18 @@
       ElMessage.warning('请先上传 Excel 文件以初始化数据')
       return
     }
+    await loadFeatureSchema()
     sheetAnalysisList.value = getAnalyzeSheets(result)
     const firstSheet = sheetAnalysisList.value.find((s) => !s.error) || sheetAnalysisList.value[0]
     if (firstSheet) {
       currentSheetName.value = firstSheet.sheet_name
-      await loadData(true, true)
+      if (currentSourceSchema.value?.selector_mode === 'customs_blocks') {
+        initializeCustomsState()
+        syncCustomsFilters()
+        await loadData(true, false)
+      } else {
+        await loadData(true, true)
+      }
     }
   })
 </script>
@@ -669,7 +676,7 @@
     }
   }
 
-  // 海关 4 段 customs：跟原 6 字段共用 ElFormItem 排版，仅一个静态 label 提示
+  // 海关总署 4 段 customs：跟原 6 字段共用 ElFormItem 排版，仅一个静态 label 提示
   .customs-static-meta {
     display: inline-flex;
     align-items: center;
@@ -753,7 +760,7 @@
   :deep(.el-select) {
     width: 100%;
 
-    // 长文本选项截断（海关 HS 产品名等）
+    // 长文本选项截断（海关总署 HS 产品名等）
     .el-select__selected-item {
       overflow: hidden;
       text-overflow: ellipsis;

@@ -1149,7 +1149,7 @@ class TestFieldParsers:
         from backend.services.market_insight.history_table import _parse_customs_field
 
         result = _parse_customs_field("冻牛肉(0202):进口数量:当月值")
-        assert result["sheet_name"] == "海关"
+        assert result["sheet_name"] == "海关总署"
         assert result["unit"] == "千克"
 
     def test_parse_customs_field_price(self):
@@ -1161,7 +1161,7 @@ class TestFieldParsers:
     def test_parse_customs_field_too_few_parts(self):
         from backend.services.market_insight.history_table import _parse_customs_field
 
-        with pytest.raises(ValueError, match="海关字段结构不足"):
+        with pytest.raises(ValueError, match="海关总署字段结构不足"):
             _parse_customs_field("a:b")
 
     def test_parse_history_field_name_dispatcher(self):
@@ -1267,7 +1267,7 @@ class TestInferUnit:
         from backend.services.market_insight.history_table import _infer_unit
 
         meta = [{"metric_name": "进口数量"}]
-        assert _infer_unit(meta, "海关") == "千克"
+        assert _infer_unit(meta, "海关总署") == "千克"
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -1392,7 +1392,7 @@ class TestGetAvailableTargetColumns:
             assert result == []
 
     def test_preset_mode_queries_all_sources(self, tmp_path):
-        """预置模式应从所有数据源返回指标（商务部/海关/汇易网）。"""
+        """预置模式应从所有数据源返回指标（商务部/海关总署/汇易网）。"""
         from backend.services.market_insight import config as cfg_module
 
         # 创建临时 SQLite 数据库
@@ -1419,7 +1419,7 @@ class TestGetAvailableTargetColumns:
             "INSERT INTO market_import_monthly (date, source, metric_name, caliber, region_name, value, field_name) "
             "VALUES ('2024-01', 'mofcom', '进口数量', '当月值', '合计', 100.0, '冻牛肉:进口数量:当月值:合计')"
         )
-        # 插入海关数据
+        # 插入海关总署数据
         conn.execute(
             "INSERT INTO market_import_monthly (date, source, metric_name, caliber, region_name, value, field_name) "
             "VALUES ('2024-01', 'customs', '进口数量', '当月值', '合计', 200.0, '0202:进口数量:当月值')"
@@ -1447,7 +1447,7 @@ class TestGetAvailableTargetColumns:
             sources = {col["source"] for col in result}
             # 应包含所有 3 个数据源
             assert "商务部" in sources
-            assert "海关" in sources
+            assert "海关总署" in sources
             assert "汇易网" in sources
             # 每个指标应包含 col_key, col_label, source, product_category, metric_name, caliber
             for col in result:

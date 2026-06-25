@@ -78,14 +78,16 @@ class ResidualCorrectedModel(BaseInsightModel):
                 }
             )
             return ModelResult(
-                self.label,
-                base_model.forecast,
-                base_model.backtest_mape,
-                base_model.backtest_mae,
-                base_model.backtest_rmse,
-                base_model.predictions,
-                base_model.residuals,
-                diagnostics,
+                model_name=self.label,
+                forecast=base_model.forecast,
+                backtest_mape=base_model.backtest_mape,
+                backtest_mae=base_model.backtest_mae,
+                backtest_rmse=base_model.backtest_rmse,
+                predictions=base_model.predictions,
+                residuals=base_model.residuals,
+                diagnostics=diagnostics,
+                error_message=getattr(base_model, "error_message", None),
+                status=getattr(base_model, "status", "success"),
             )
         residual_lag = residual_series.shift(1).dropna()
         residual_target = residual_series.reindex(residual_lag.index)

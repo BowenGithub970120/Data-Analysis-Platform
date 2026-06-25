@@ -96,14 +96,16 @@ class FeatureRegressionModel(BaseInsightModel):
             raw_series = monthly_df[["date", target_col]].dropna().copy()
             last_value = float(raw_series[target_col].iloc[-1]) if not raw_series.empty else 0.0
             return ModelResult(
-                self.label,
-                last_value,
-                np.nan,
-                np.nan,
-                np.nan,
-                pred_series,
-                residuals,
-                {"model_family": "feature_regression", "skipped": True, "reason": "train_full_empty_after_dropna"},
+                model_name=self.label,
+                forecast=last_value,
+                backtest_mape=np.nan,
+                backtest_mae=np.nan,
+                backtest_rmse=np.nan,
+                predictions=pred_series,
+                residuals=residuals,
+                diagnostics={"model_family": "feature_regression", "skipped": True, "reason": "train_full_empty_after_dropna"},
+                error_message="样本量不足或特征为空，模型跳过训练",
+                status="failed",
             )
         coeffs_full, best_alpha_full, cv_score_full = ridge_fit(
             train_full[feature_cols].values, train_full[target_col].values

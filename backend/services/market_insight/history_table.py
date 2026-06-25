@@ -40,11 +40,18 @@ logger = logging.getLogger(__name__)
 SOURCE_TABLES = {
     "商务部": "mofcom",
     "汇易网": "huiyi",
-    "海关": "customs",
+    "海关总署": "customs",
     "巴西海关": "brazil_customs",
-    # 兼容模式：单个 Sheet1 视为商务部格式
-    "Sheet1": "mofcom",
 }
+
+SHEET_NAME_ALIASES = {
+    "海关": "海关总署",
+}
+
+
+def _normalize_sheet_name(sheet_name: str | None) -> str:
+    text = str(sheet_name or "").strip()
+    return SHEET_NAME_ALIASES.get(text, text)
 
 HISTORY_FILTER_LABELS = {
     "sheet_name": "数据源",
@@ -160,10 +167,10 @@ REGION_SCOPE_PROVINCES = {
 }
 
 # ── 长表 Schema ──────────────────────────────────────────────────────────────
-# trade_mode: 海关专用，存放贸易方式（一般贸易/保税监管/海关特殊监管/进料加工/其他/空）。
+# trade_mode: 海关总署专用，存放贸易方式（一般贸易/保税监管/海关特殊监管/进料加工/其他/空）。
 # region_scope 枚举扩展: 'all' | 'product' | 'country' | 'province' | 'trade_mode' | 'category'
 #   - product/category: 总量类（按 8 位/4-6 位产品）
-#   - trade_mode: 海关分贸易方式（数据已展开在 product 维度的 trade_mode 列）
+#   - trade_mode: 海关总署分贸易方式（数据已展开在 product 维度的 trade_mode 列）
 #   - province: 分省份
 #   - country: 汇易网分国家
 #   - all: 合计
@@ -266,8 +273,16 @@ def _infer_segment_role(position: int, values: list[str]) -> str:
 
 def analyze_excel_structure(excel_path: str | Path, sheet_name: str) -> dict[str, Any]:
     raw = _read_sheet_raw(excel_path, sheet_name)
+    normalized_sheet_name = _normalize_sheet_name(sheet_name)
     if raw.empty:
-        return {"sheet_name": sheet_name, "header_row_index": 0, "row_count": 0, "column_count": 0, "segments": []}
+        return {
+            "sheet_name": normalized_sheet_name,
+            "raw_sheet_name": sheet_name,
+            "header_row_index": 0,
+            "row_count": 0,
+            "column_count": 0,
+            "segments": [],
+        }
     header_row_index = _get_header_row_index(raw)
     headers = _build_raw_headers(raw, header_row_index)
     data_rows = raw.iloc[header_row_index + 1 :].copy()
@@ -296,7 +311,8 @@ def analyze_excel_structure(excel_path: str | Path, sheet_name: str) -> dict[str
     if not date_series.empty:
         date_range = f"{date_series.iloc[0].strftime('%Y-%m')} ~ {date_series.iloc[-1].strftime('%Y-%m')}"
     return {
-        "sheet_name": sheet_name,
+        "sheet_name": normalized_sheet_name,
+        "raw_sheet_name": sheet_name,
         "header_row_index": header_row_index,
         "row_count": int(len(raw)),
         "column_count": max(len(headers) - 1, 0),
@@ -426,7 +442,7 @@ def _parse_brazil_customs_field(field_name: str) -> dict[str, str]:
     }
 
 
-# 海关字段名支持 3 段或 4 段结构：
+# 海关总署字段名支持 3 段或 4 段结构：
 #   3 段：{产品(可带HS码)}:{指标}:{口径}
 #        → region_scope='product'，trade_mode=''，region_name=产品(去码)
 #   4 段 A：{产品}:{指标}:{贸易方式}:{口径}
@@ -447,7 +463,7 @@ _CUSTOMS_TRADE_MODES = {
 
 def _parse_customs_field(field_name: str) -> dict[str, str]:
     """
-    解析海关字段名。
+    解析海关总署字段名。
 
     Returns:
         dict 包含 source/product_category/product_display/metric_name/
@@ -455,7 +471,7 @@ def _parse_customs_field(field_name: str) -> dict[str, str]:
     """
     parts = [item.strip() for item in _normalize_label_text(field_name).split(":") if item.strip()]
     if len(parts) < 3:
-        raise ValueError("海关字段结构不足 3 段")
+        raise ValueError("海关总署字段结构不足 3 段")
     product_category = _format_customs_product_display(parts[0])
     metric_name = parts[1]
     product_display = _strip_customs_product_code(product_category)
@@ -472,7 +488,7 @@ def _parse_customs_field(field_name: str) -> dict[str, str]:
             caliber = last if last in CALIBER_KEYWORDS else "当月值"
             return {
                 "source": "customs",
-                "sheet_name": "海关",
+                "sheet_name": "海关总署",
                 "field_name": field_name,
                 "product_category": product_category,
                 "product_display": product_display,
@@ -489,7 +505,7 @@ def _parse_customs_field(field_name: str) -> dict[str, str]:
             caliber = last if last in CALIBER_KEYWORDS else "当月值"
             return {
                 "source": "customs",
-                "sheet_name": "海关",
+                "sheet_name": "海关总署",
                 "field_name": field_name,
                 "product_category": product_category,
                 "product_display": product_display,
@@ -505,7 +521,7 @@ def _parse_customs_field(field_name: str) -> dict[str, str]:
         if third in CALIBER_KEYWORDS:
             return {
                 "source": "customs",
-                "sheet_name": "海关",
+                "sheet_name": "海关总署",
                 "field_name": field_name,
                 "product_category": product_category,
                 "product_display": product_display,
@@ -521,7 +537,7 @@ def _parse_customs_field(field_name: str) -> dict[str, str]:
         caliber = last if last in CALIBER_KEYWORDS else "当月值"
         return {
             "source": "customs",
-            "sheet_name": "海关",
+            "sheet_name": "海关总署",
             "field_name": field_name,
             "product_category": product_category,
             "product_display": product_display,
@@ -538,7 +554,7 @@ def _parse_customs_field(field_name: str) -> dict[str, str]:
     caliber = parts[2] if parts[2] in CALIBER_KEYWORDS else "当月值"
     return {
         "source": "customs",
-        "sheet_name": "海关",
+        "sheet_name": "海关总署",
         "field_name": field_name,
         "product_category": product_category,
         "product_display": product_display,
@@ -553,11 +569,12 @@ def _parse_customs_field(field_name: str) -> dict[str, str]:
 
 
 def _parse_history_field_name(sheet_name: str, field_name: str) -> dict[str, str]:
+    sheet_name = _normalize_sheet_name(sheet_name)
     if sheet_name == "商务部":
         return _parse_mofcom_field(field_name)
     if sheet_name == "汇易网":
         return _parse_huiyi_field(field_name)
-    if sheet_name == "海关":
+    if sheet_name == "海关总署":
         return _parse_customs_field(field_name)
     if sheet_name == "巴西海关":
         return _parse_brazil_customs_field(field_name)
@@ -581,6 +598,7 @@ def _sync_sheet_to_long_table(conn: sqlite3.Connection, excel_path: Path, sheet_
     raw = _read_sheet_raw(excel_path, sheet_name)
     if raw.empty:
         return 0
+    normalized_sheet_name = _normalize_sheet_name(sheet_name)
 
     header_row_index = _get_header_row_index(raw)
     headers = _build_raw_headers(raw, header_row_index)
@@ -589,7 +607,7 @@ def _sync_sheet_to_long_table(conn: sqlite3.Connection, excel_path: Path, sheet_
     first_col = df.columns[0]
     df = df.rename(columns={first_col: "date"})
     df = df.loc[:, ~pd.Index(df.columns).duplicated()].copy()
-    source_code = SOURCE_TABLES.get(sheet_name, "unknown")
+    source_code = SOURCE_TABLES.get(normalized_sheet_name, "unknown")
     # 频率归一化策略：
     #   - customs / huiyi: 月度数据 → 归一化为每月 1 号 (YYYY-MM-01)
     #   - mofcom: 日度数据 → 保留日度 (YYYY-MM-DD)，避免月度归一化产生 UNIQUE 冲突
@@ -605,7 +623,7 @@ def _sync_sheet_to_long_table(conn: sqlite3.Connection, excel_path: Path, sheet_
 
     for col in value_columns:
         try:
-            parsed = _parse_history_field_name(sheet_name, col)
+            parsed = _parse_history_field_name(normalized_sheet_name, col)
         except ValueError:
             continue  # 跳过无法解析的列
 
@@ -613,8 +631,8 @@ def _sync_sheet_to_long_table(conn: sqlite3.Connection, excel_path: Path, sheet_
         metric_name = parsed.get("metric_name", "")
         caliber = parsed.get("caliber", "")
         trade_mode = parsed.get("trade_mode", "") or ""
-        # region_name：海关/汇易网 已由 parser 给出；商务部走 region_name 推断
-        if sheet_name == "海关":
+        # region_name：海关总署/汇易网 已由 parser 给出；商务部走 region_name 推断
+        if normalized_sheet_name == "海关总署":
             region_name = parsed.get("region_name", "") or parsed.get("product_display", "")
             region_scope = parsed.get("region_scope", "product") or "product"
         else:
@@ -677,7 +695,7 @@ def _sync_sheet_to_long_table(conn: sqlite3.Connection, excel_path: Path, sheet_
                     )
                 except sqlite3.IntegrityError as inner_exc:
                     raise RuntimeError(
-                        f"海关/商务部同步冲突: field_name={r[10]!r}, "
+                        f"海关总署/商务部同步冲突: field_name={r[10]!r}, "
                         f"date={r[0]}, source={r[1]}, product={r[2]}, metric={r[3]}, "
                         f"caliber={r[4]}, trade_mode={r[5]!r}, region_name={r[6]!r}, "
                         f"value={r[8]}; original error: {inner_exc}"
@@ -865,17 +883,17 @@ def sync_market_insight_excel_to_sqlite(excel_path: str | Path) -> dict[str, Any
         # 新数据插入，已有 (date,source,product_category,metric_name,caliber,region_name) 更新
         # 逐 sheet 解析并写入长表
         for sheet_name in workbook.sheet_names:
-            if sheet_name not in SOURCE_TABLES:
+            if _normalize_sheet_name(sheet_name) not in SOURCE_TABLES:
                 continue
             count = _sync_sheet_to_long_table(conn, stored_path, sheet_name)
-            synced_rows[sheet_name] = count
+            synced_rows[_normalize_sheet_name(sheet_name)] = count
         # ★ 阿根廷自动计算（所有 sheet 同步完成后、commit 前）
         argentina_result = _calculate_argentina_mofcom_beef_shipment(conn)
         conn.commit()
     config = set_market_insight_source_config(str(stored_path))
     return {
         "excel_path": config["excel_path"],
-        "sheet_names": workbook.sheet_names,
+        "sheet_names": [_normalize_sheet_name(name) for name in workbook.sheet_names],
         "sheet_count": len(workbook.sheet_names),
         "sqlite_path": str(db_path),
         "synced_rows": synced_rows,
@@ -935,11 +953,10 @@ def _get_available_history_sheets() -> list[str]:
             exc,
         )
         return []
-    # 反向映射：source → sheet_name，优先选择非 Sheet1 的正式名称
+    # 反向映射：source → sheet_name
     source_to_sheet: dict[str, str] = {}
     for k, v in SOURCE_TABLES.items():
-        if v not in source_to_sheet or k != "Sheet1":
-            source_to_sheet[v] = k
+        source_to_sheet[v] = k
     available: list[str] = []
     # 优先返回真正的 Sheet 名称
     for source_code in sources:
@@ -961,7 +978,7 @@ def _get_default_filter_selection(sheet_name: str, field: str, options: list[str
     preferred_map = {
         "商务部": {"product_category": "牛肉", "metric_name": "到港数量", "caliber": "当期值"},
         "汇易网": {"metric_name": "进口数量", "region_scope": "country"},
-        "海关": {"metric_name": "进口数量"},
+        "海关总署": {"metric_name": "进口数量"},
         "巴西海关": {"metric_name": "出口数量"},
     }
     preferred = preferred_map.get(sheet_name, {}).get(field)
@@ -1010,14 +1027,14 @@ def _get_pivot_dimension(sheet_name: str, filters: dict[str, list[str]] | None =
     """
     根据数据源和筛选条件动态决定 pivot 维度。
 
-    海关:
+    海关总署:
       - region_scope='province' → pivot=region_name(省份)
       - trade_mode 非空         → pivot=trade_mode
       - 默认（8位/4-6位总量）    → pivot=region_name(产品)
     其他数据源：按 region_name 分组
     """
     filters = filters or {}
-    if sheet_name == "海关":
+    if sheet_name == "海关总署":
         scope_values = [str(v).strip() for v in filters.get("region_scope", []) if str(v).strip()]
         if "province" in scope_values:
             return "region_name", PIVOT_DIMENSION_LABELS.get("region_name", "区域")
@@ -1036,9 +1053,9 @@ def _sort_pivot_columns(columns: list[dict[str, str]]) -> list[dict[str, str]]:
     return normal_columns + total_columns
 
 
-# 海关 region_scope 取值
+# 海关总署 region_scope 取值
 _CUSTOMS_REGION_SCOPES = ["product", "province"]
-# 海关筛选项级联顺序：产品 → 指标 → region_scope（决定 pivot 维度） → trade_mode（在 product 维度下做次级切分） → region_name（仅分省份用）
+# 海关总署筛选项级联顺序：产品 → 指标 → region_scope（决定 pivot 维度） → trade_mode（在 product 维度下做次级切分） → region_name（仅分省份用）
 _CUSTOMS_ORDERED_FIELDS = ["product_category", "metric_name", "region_scope", "trade_mode", "region_name"]
 
 
@@ -1060,7 +1077,7 @@ def _build_history_filter_options_long(
     for target_field in ordered_fields:
         if target_field == "region_scope":
             if source == "customs":
-                # 海关：固定 3 档（product/province/country 不适用）
+                # 海关总署：固定 3 档（product/province/country 不适用）
                 results.append(
                     {
                         "field": target_field,
@@ -1128,6 +1145,7 @@ def _build_history_sheet_payload(
     dict[str, Any],
 ]:
     """长表版历史数据查询。"""
+    sheet_name = _normalize_sheet_name(sheet_name)
     filters = filters or {}
     available_sheets = _get_available_history_sheets()
     target_sheet = sheet_name if sheet_name in available_sheets else (available_sheets[0] if available_sheets else None)
@@ -1296,6 +1314,7 @@ def get_market_insight_history_table(
     sort_by: str | None = None,
     sort_order: str = "desc",
 ) -> dict[str, Any]:
+    sheet_name = _normalize_sheet_name(sheet_name)
     available_sheets = _get_available_history_sheets()
     if not available_sheets:
         raise FileNotFoundError("数据不存在，请先上传 Excel 文件进行同步")
@@ -1352,105 +1371,17 @@ def _calculate_market_insight_from_sqlite(
         count = conn.execute("SELECT COUNT(*) FROM market_import_monthly").fetchone()[0]
         if count == 0:
             raise ValueError("SQLite 数据不足，无法生成行情分析结果")
+    target_col = get_market_insight_runtime_config().get("target_col", "total_import")
+    from .training_feature_plan import build_preset_training_dataset
 
-        # 构建月度 DataFrame
-        # 1. 汇易网 - 总进口量（合计）
-        total_import_rows = conn.execute(
-            """SELECT date, value FROM market_import_monthly
-            WHERE source = 'huiyi' AND metric_name = '进口数量'
-            AND region_name = '合计' AND caliber = '当月值'
-            ORDER BY date"""
-        ).fetchall()
-        # 如果没找到当月值，尝试不限 caliber
-        if not total_import_rows:
-            total_import_rows = conn.execute(
-                """SELECT date, value FROM market_import_monthly
-                WHERE source = 'huiyi' AND metric_name = '进口数量'
-                AND region_name = '合计'
-                ORDER BY date"""
-            ).fetchall()
-
-        # 2. 商务部 - 到港数量（合计，当期值）
-        arrive_rows = conn.execute(
-            """SELECT date, value FROM market_import_monthly
-            WHERE source = 'mofcom' AND metric_name = '到港数量'
-            AND region_name = '合计' AND caliber = '当期值'
-            ORDER BY date"""
-        ).fetchall()
-        if not arrive_rows:
-            arrive_rows = conn.execute(
-                """SELECT date, value FROM market_import_monthly
-                WHERE source = 'mofcom' AND metric_name = '到港数量'
-                AND caliber = '当期值'
-                ORDER BY date"""
-            ).fetchall()
-
-        if not total_import_rows:
-            raise ValueError("SQLite 数据中缺少行情分析所需字段映射（汇易网总进口量）")
-
-        # 构建 monthly_df
-        monthly_df = pd.DataFrame(total_import_rows, columns=["date", "total_import"])
-        monthly_df["date"] = pd.to_datetime(monthly_df["date"], errors="coerce")
-
-        # 合并到港数据
-        if arrive_rows:
-            arrive_df = pd.DataFrame(arrive_rows, columns=["date", "arrive_actual"])
-            arrive_df["date"] = pd.to_datetime(arrive_df["date"], errors="coerce")
-            monthly_df = monthly_df.merge(arrive_df, on="date", how="left")
-        else:
-            monthly_df["arrive_actual"] = np.nan
-
-        # 3. 各国进口量（动态从数据库获取所有非合计地区）
-        country_rows_raw = conn.execute(
-            """SELECT DISTINCT region_name FROM market_import_monthly
-            WHERE source = 'huiyi' AND metric_name = '进口数量'
-            AND region_name IS NOT NULL AND region_name != '合计'
-            ORDER BY region_name"""
-        ).fetchall()
-        # 优先使用 COUNTRY_LABELS 映射，未知国家用拼音/原名作为 key
-        from .constants import COUNTRY_LABELS
-
-        _reverse_country = {v: k for k, v in COUNTRY_LABELS.items() if k != "total_import"}
-        country_map: dict[str, str] = {}
-        for (region_name,) in country_rows_raw:
-            key = _reverse_country.get(region_name, region_name.lower().replace(" ", "_"))
-            country_map[key] = region_name
-        for country_key, country_name in country_map.items():
-            country_rows = conn.execute(
-                """SELECT date, value FROM market_import_monthly
-                WHERE source = 'huiyi' AND metric_name = '进口数量'
-                AND region_name = ? AND caliber = '当月值'
-                ORDER BY date""",
-                [country_name],
-            ).fetchall()
-            if not country_rows:
-                country_rows = conn.execute(
-                    """SELECT date, value FROM market_import_monthly
-                    WHERE source = 'huiyi' AND metric_name = '进口数量'
-                    AND region_name = ?
-                    ORDER BY date""",
-                    [country_name],
-                ).fetchall()
-            if country_rows:
-                cdf = pd.DataFrame(country_rows, columns=["date", country_key])
-                cdf["date"] = pd.to_datetime(cdf["date"], errors="coerce")
-                monthly_df = monthly_df.merge(cdf, on="date", how="left")
-            else:
-                monthly_df[country_key] = np.nan
-
+    monthly_df, resolved_feature_columns, training_plan = build_preset_training_dataset(
+        selected_feature_columns=selected_feature_columns,
+        target_col=target_col,
+    )
     monthly_df = monthly_df.dropna(subset=["date"]).sort_values("date").reset_index(drop=True)
 
-    # ── 特征列过滤：只保留目标列 + 用户选中的特征列 ──────────────────
-    target_col = get_market_insight_runtime_config().get("target_col", "total_import")
-    if selected_feature_columns:
-        keep_cols = ["date", target_col] + [c for c in selected_feature_columns if c in monthly_df.columns]
-        # 保留必要的计算列
-        for extra in ("year_month", "country_sum", "other_countries", "shipment_gap", "arrive_gap", "month_num"):
-            if extra in monthly_df.columns:
-                keep_cols.append(extra)
-        monthly_df = monthly_df[[c for c in keep_cols if c in monthly_df.columns]]
-
     runtime_config = get_market_insight_runtime_config()
+    runtime_config["selected_feature_columns"] = list(resolved_feature_columns)
     available_target_months = monthly_df["date"].dropna().dt.strftime("%Y-%m").tolist()
     next_target_month = (
         (monthly_df["date"].dropna().max() + pd.offsets.MonthEnd(1)).strftime("%Y-%m")
@@ -1475,11 +1406,26 @@ def _calculate_market_insight_from_sqlite(
     if target_month and not _is_valid_target_month(target_month):
         raise ValueError(f"目标月份不在可选范围内：{target_month}")
     monthly_df["year_month"] = monthly_df["date"].dt.to_period("M")
-    monthly_df["country_sum"] = monthly_df[["brazil", "argentina", "uruguay", "usa", "australia", "new_zealand"]].sum(
-        axis=1, min_count=1
+    country_cols = [
+        col
+        for col in (
+            "brazil",
+            "argentina",
+            "uruguay",
+            "usa",
+            "australia",
+            "new_zealand",
+            "huiyi_country_玻利维亚",
+            "huiyi_country_智利",
+        )
+        if col in monthly_df.columns
+    ]
+    monthly_df["country_sum"] = (
+        monthly_df[country_cols].sum(axis=1, min_count=1) if country_cols else pd.Series(np.nan, index=monthly_df.index)
     )
-    monthly_df["other_countries"] = monthly_df["total_import"] - monthly_df["country_sum"]
-    monthly_df.loc[monthly_df["other_countries"] < 0, "other_countries"] = 0
+    if "other_countries" not in monthly_df.columns:
+        monthly_df["other_countries"] = monthly_df["total_import"] - monthly_df["country_sum"]
+        monthly_df.loc[monthly_df["other_countries"] < 0, "other_countries"] = 0
     monthly_df["shipment_gap"] = np.nan
     monthly_df["arrive_gap"] = np.nan
     monthly_df["month_num"] = monthly_df["date"].dt.month
@@ -1495,6 +1441,7 @@ def _calculate_market_insight_from_sqlite(
     ranked_unused = pd.DataFrame(columns=["field_name", "relevance_score", "data_quality"])
     quality = summarize_data_quality(monthly_df.assign(is_month_end=True), monthly_df)
     source_config = get_market_insight_source_config()
+    source_config["training_feature_plan"] = training_plan
     runtime_config["seasonal_period"] = seasonal_period
     runtime_config["seasonal_model"] = seasonal_model
     return _build_market_insight_result(
@@ -1523,6 +1470,7 @@ def _read_history_table_from_sqlite(sheet_name: str) -> pd.DataFrame:
     兼容旧接口：返回 DataFrame，列为 field_name（原始列名），行为日期。
     供 market_insight_factor_service.py 的因子分析使用。
     """
+    sheet_name = _normalize_sheet_name(sheet_name)
     source = SOURCE_TABLES.get(sheet_name)
     if not source:
         raise ValueError(f"不支持的数据源：{sheet_name}")

@@ -28,7 +28,9 @@ from .market_insight import (  # noqa: F401
     sync_market_insight_excel_to_sqlite,
 )
 from .market_insight.available_columns import get_available_target_columns
+from .market_insight.available_columns import get_feature_column_schema
 from .market_insight.config import update_market_insight_target_config
+from .market_insight.training_feature_plan import get_training_feature_plan
 
 # ── Service 层（FastAPI Depends 注入）────────────────────────────────────
 from .market_insight_factor_service import (
@@ -109,6 +111,12 @@ class MarketInsightService:
 
     def get_available_columns(self) -> list[dict]:
         return get_available_target_columns()
+
+    def get_feature_column_schema(self) -> dict:
+        return get_feature_column_schema()
+
+    def get_training_feature_plan(self) -> dict:
+        return get_training_feature_plan()
 
     # ── 行情计算 ──────────────────────────────────────────────────────
 

@@ -122,14 +122,16 @@ class AnomalyDetectionModel(BaseInsightModel):
         if len(raw) < 12:
             last_value = float(raw[target_col].iloc[-1]) if not raw.empty else 0.0
             return ModelResult(
-                self.label,
-                last_value,
-                np.nan,
-                np.nan,
-                np.nan,
-                pd.Series(dtype=float),
-                pd.Series(dtype=float),
-                {"model_family": "anomaly_detection", "skipped": True, "reason": "insufficient_data"},
+                model_name=self.label,
+                forecast=last_value,
+                backtest_mape=np.nan,
+                backtest_mae=np.nan,
+                backtest_rmse=np.nan,
+                predictions=pd.Series(dtype=float),
+                residuals=pd.Series(dtype=float),
+                diagnostics={"model_family": "anomaly_detection", "skipped": True, "reason": "insufficient_data"},
+                error_message="样本量不足，模型跳过训练",
+                status="failed",
             )
 
         series = raw.set_index("date")[target_col].astype(float)

@@ -2,7 +2,7 @@
 # 子模块依赖顺序：constants → config → excel_parser/stats → models → result_builder → history_table
 # noqa: F401,F403
 
-from .available_columns import get_col_key_to_field_map  # noqa: F401
+from .available_columns import get_col_key_to_field_map, get_feature_column_schema  # noqa: F401
 from .config import (  # noqa: F401
     delete_market_insight_forecast_version,
     ensure_config_file,
@@ -97,3 +97,4 @@ from .stats import (  # noqa: F401
     ljung_box_test,
     regression_diagnostics,
 )
+from .training_feature_plan import build_preset_training_dataset, get_training_feature_plan  # noqa: F401

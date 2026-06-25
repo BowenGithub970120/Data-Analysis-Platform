@@ -28,6 +28,72 @@ export interface MarketInsightAvailableColumn {
   caliber?: string
   region_name?: string
   region_scope?: string
+  trade_mode?: string
+  display_label?: string
+}
+
+export interface MarketInsightFeatureTreeNode {
+  value: string
+  label: string
+  children?: MarketInsightFeatureTreeNode[]
+  isDataSource?: boolean
+  isGroup?: boolean
+  disabled?: boolean
+}
+
+export interface MarketInsightSelectorOption {
+  value: string
+  label: string
+}
+
+export interface MarketInsightSelectorFieldSchema {
+  field: string
+  label: string
+  control?: 'select' | 'static'
+  options?: MarketInsightSelectorOption[]
+  default_value?: string
+  depends_on?: string
+  option_map?: Record<string, MarketInsightSelectorOption[]>
+  static_text?: string
+}
+
+export interface MarketInsightCustomsBlockSchema {
+  key: string
+  label: string
+  base_filters?: Record<string, string[]>
+  fields: MarketInsightSelectorFieldSchema[]
+}
+
+export interface MarketInsightFeatureSourceSchema {
+  sheet_name: string
+  source_code: string
+  selector_mode: 'ordered_fields' | 'customs_blocks'
+  selector_fields?: MarketInsightHistoryFilterOption[]
+  customs_blocks?: MarketInsightCustomsBlockSchema[]
+  feature_tree: MarketInsightFeatureTreeNode[]
+}
+
+export interface MarketInsightFeatureSchemaResponse {
+  data_source_mode?: string
+  sources: MarketInsightFeatureSourceSchema[]
+  feature_tree: MarketInsightFeatureTreeNode[]
+}
+
+export interface MarketInsightTrainingFeatureColumn extends MarketInsightAvailableColumn {
+  coverage_ratio?: number
+  training_rule?: string
+}
+
+export interface MarketInsightTrainingFeaturePlanResponse {
+  data_source_mode?: string
+  columns: MarketInsightTrainingFeatureColumn[]
+  feature_tree: MarketInsightFeatureTreeNode[]
+  dropped_columns?: Array<
+    MarketInsightTrainingFeatureColumn & {
+      drop_reason?: string
+    }
+  >
+  sample_months?: number
 }
 
 export interface MarketInsightRuntimeConfig {
@@ -664,6 +730,27 @@ export async function getMarketInsightAvailableColumns() {
   } catch (error: unknown) {
     logger.error('获取可用目标列失败:', error)
     return { data: [] as MarketInsightAvailableColumn[], error: getErrorMessage(error) }
+  }
+}
+
+export async function getMarketInsightFeatureColumnSchema() {
+  try {
+    const result = await _api.get<MarketInsightFeatureSchemaResponse>('/feature-column-schema')
+    return { data: result ?? null, error: null }
+  } catch (error: unknown) {
+    logger.error('获取特征列 schema 失败:', error)
+    return { data: null, error: getErrorMessage(error) }
+  }
+}
+
+export async function getMarketInsightTrainingFeaturePlan() {
+  try {
+    const result =
+      await _api.get<MarketInsightTrainingFeaturePlanResponse>('/training-feature-plan')
+    return { data: result ?? null, error: null }
+  } catch (error: unknown) {
+    logger.error('获取训练特征计划失败:', error)
+    return { data: null, error: getErrorMessage(error) }
   }
 }
 

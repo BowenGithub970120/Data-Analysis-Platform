@@ -11,9 +11,9 @@ cases = [
     {},
     {"sheet_name": "商务部"},
     {"sheet_name": "汇易网"},
-    {"sheet_name": "海关"},
+    {"sheet_name": "海关总署"},
     {"sheet_name": "汇易网", "filters": {"region_scope": ["country"]}},
-    {"sheet_name": "海关", "filters": {"metric_name": ["进口数量"]}},
+    {"sheet_name": "海关总署", "filters": {"metric_name": ["进口数量"]}},
     {
         "sheet_name": "商务部",
         "filters": {"product_category": ["牛肉"], "metric_name": ["到港数量"], "caliber": ["当期值"]},

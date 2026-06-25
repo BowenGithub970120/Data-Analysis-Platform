@@ -153,7 +153,7 @@ class TestParseCustomsField(unittest.TestCase):
         from backend.services.market_insight.history_table import _parse_customs_field
 
         result = _parse_customs_field("冻牛肉(02023000):进口数量:当月值")
-        self.assertEqual(result["sheet_name"], "海关")
+        self.assertEqual(result["sheet_name"], "海关总署")
         self.assertEqual(result["metric_name"], "进口数量")
         self.assertEqual(result["caliber"], "当月值")
         self.assertEqual(result["unit"], "千克")
@@ -187,8 +187,8 @@ class TestParseHistoryFieldName(unittest.TestCase):
     def test_customs(self):
         from backend.services.market_insight.history_table import _parse_history_field_name
 
-        result = _parse_history_field_name("海关", "冻牛肉(02023000):进口数量:当月值")
-        self.assertEqual(result["sheet_name"], "海关")
+        result = _parse_history_field_name("海关总署", "冻牛肉(02023000):进口数量:当月值")
+        self.assertEqual(result["sheet_name"], "海关总署")
 
     def test_unsupported(self):
         from backend.services.market_insight.history_table import _parse_history_field_name
@@ -412,8 +412,8 @@ class TestGetPivotDimension(unittest.TestCase):
     def test_customs(self):
         from backend.services.market_insight.history_table import _get_pivot_dimension
 
-        dim, label = _get_pivot_dimension("海关")
-        # 长表架构下海关的 pivot 维度是 region_name（内容为 product_display 值）
+        dim, label = _get_pivot_dimension("海关总署")
+        # 长表架构下海关总署的 pivot 维度是 region_name（内容为 product_display 值）
         self.assertEqual(dim, "region_name")
         self.assertEqual(label, "产品")
 

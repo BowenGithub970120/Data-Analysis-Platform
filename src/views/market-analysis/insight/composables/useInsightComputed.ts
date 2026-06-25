@@ -372,6 +372,9 @@ export function useInsightComputed(externals: InsightComputedExternals) {
   // ── 特征列树（供 FactorAnalysisPanel ElTreeSelect 使用） ─────────
   /** 从 availableColumns 扁平列表构建动态 3~4 级树（共享构建器） */
   const featureColumnTree = computed<FeatureTreeNode[]>(() => {
+    if (store.featureColumnSchema?.feature_tree?.length) {
+      return store.featureColumnSchema.feature_tree as FeatureTreeNode[]
+    }
     return buildInsightFeatureColumnTree(store.availableColumns)
   })
 
