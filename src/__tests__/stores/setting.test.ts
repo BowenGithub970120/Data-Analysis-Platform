@@ -278,13 +278,13 @@ describe('useSettingStore', () => {
   describe('核心 actions 代理', () => {
     it('switchMenuLayouts 应代理到 mock', () => {
       const store = useSettingStore()
-      store.switchMenuLayouts('top')
+      store.switchMenuLayouts('top' as any)
       expect(mockSwitchMenuLayouts).toHaveBeenCalledWith('top')
     })
 
     it('setGlopTheme 应代理到 mock', () => {
       const store = useSettingStore()
-      store.setGlopTheme('dark', 'dark')
+      store.setGlopTheme('dark' as any, 'dark' as any)
       expect(mockSetGlopTheme).toHaveBeenCalledWith('dark', 'dark')
     })
 
@@ -374,13 +374,13 @@ describe('useSettingStore', () => {
 
     it('switchMenuStyles 应代理到 mock', () => {
       const store = useSettingStore()
-      store.switchMenuStyles('dark')
+      store.switchMenuStyles('dark' as any)
       expect(mockSwitchMenuStyles).toHaveBeenCalledWith('dark')
     })
 
     it('setContainerWidth 应代理到 mock', () => {
       const store = useSettingStore()
-      store.setContainerWidth('1200px')
+      store.setContainerWidth('1200px' as any)
       expect(mockSetContainerWidth).toHaveBeenCalledWith('1200px')
     })
 

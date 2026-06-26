@@ -57,7 +57,7 @@ describe('composables/useMenuBadge', () => {
   })
 
   function mountComposable() {
-    const result: ReturnType<typeof useMenuBadge> | Record<string, never> = {}
+    const result: any = {}
     const TestComponent = defineComponent({
       setup() {
         Object.assign(result, useMenuBadge())

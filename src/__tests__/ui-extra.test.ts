@@ -169,7 +169,7 @@ describe('utils/ui/loading', () => {
 
     it('应传入包含 svg 和 customClass 的配置', () => {
       loadingService.showLoading()
-      const config = mockElLoadingService.mock.calls[0][0]
+      const config = (mockElLoadingService.mock.calls[0] as any)[0]
       expect(config.svg).toBe('<svg>mock</svg>')
       expect(config.svgViewBox).toBe('0 0 40 40')
       expect(config.customClass).toBe('art-loading-fix')
@@ -180,14 +180,14 @@ describe('utils/ui/loading', () => {
       // mock dark class
       vi.spyOn(document.documentElement.classList, 'contains').mockReturnValue(true)
       loadingService.showLoading()
-      const config = mockElLoadingService.mock.calls[0][0]
+      const config = (mockElLoadingService.mock.calls[0] as any)[0]
       expect(config.background).toBe('rgba(7, 7, 7, 0.85)')
     })
 
     it('应根据亮色主题设置背景色', () => {
       vi.spyOn(document.documentElement.classList, 'contains').mockReturnValue(false)
       loadingService.showLoading()
-      const config = mockElLoadingService.mock.calls[0][0]
+      const config = (mockElLoadingService.mock.calls[0] as any)[0]
       expect(config.background).toBe('#fff')
     })
   })

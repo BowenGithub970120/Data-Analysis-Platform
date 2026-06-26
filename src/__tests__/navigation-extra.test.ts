@@ -5,7 +5,7 @@
  *
  * 重点测试 barrel 导出完整性 + route 模块的边界用例
  */
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 // ── mock 跳转依赖 ──────────────────────────────────────────
 vi.mock('@/router', () => ({

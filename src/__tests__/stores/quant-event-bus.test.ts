@@ -30,7 +30,7 @@ vi.mock('@/router', () => ({
 }))
 
 describe('quantEventBus', () => {
-  let quantEventBus: ReturnType<typeof mitt>
+  let quantEventBus: any
   let disposeQuantEventBus: () => void
 
   beforeEach(async () => {

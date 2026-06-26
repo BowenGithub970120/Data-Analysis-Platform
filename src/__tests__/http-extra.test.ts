@@ -47,7 +47,7 @@ describe('createApi', () => {
       expect(mockedAuthFetch).toHaveBeenCalledTimes(1)
       const [url, options] = mockedAuthFetch.mock.calls[0]
       expect(url).toBe('/api/test/items')
-      expect(options.method).toBe('POST')
+      expect(options?.method).toBe('POST')
     })
 
     it('sets Content-Type header when body is provided', async () => {
@@ -55,8 +55,10 @@ describe('createApi', () => {
       const api = createApi('/api/test')
       await api.post('/items', { name: 'foo' })
       const [, options] = mockedAuthFetch.mock.calls[0]
-      expect(options.headers['Content-Type']).toBe('application/json')
-      expect(options.body).toBe(JSON.stringify({ name: 'foo' }))
+      expect((options?.headers as Record<string, string> | undefined)?.['Content-Type']).toBe(
+        'application/json'
+      )
+      expect(options?.body).toBe(JSON.stringify({ name: 'foo' }))
     })
 
     it('does not set Content-Type when no body', async () => {
@@ -64,8 +66,8 @@ describe('createApi', () => {
       const api = createApi('/api/test')
       await api.post('/items')
       const [, options] = mockedAuthFetch.mock.calls[0]
-      expect(options.headers).toBeUndefined()
-      expect(options.body).toBeUndefined()
+      expect(options?.headers).toBeUndefined()
+      expect(options?.body).toBeUndefined()
     })
 
     it('extracts result.data from response', async () => {
@@ -136,8 +138,10 @@ describe('createApi', () => {
       await api.put('/items/1', { name: 'updated' })
       const [url, options] = mockedAuthFetch.mock.calls[0]
       expect(url).toBe('/api/test/items/1')
-      expect(options.method).toBe('PUT')
-      expect(options.headers['Content-Type']).toBe('application/json')
+      expect(options?.method).toBe('PUT')
+      expect((options?.headers as Record<string, string> | undefined)?.['Content-Type']).toBe(
+        'application/json'
+      )
     })
   })
 
@@ -148,7 +152,7 @@ describe('createApi', () => {
       await api.del('/items/1')
       const [url, options] = mockedAuthFetch.mock.calls[0]
       expect(url).toBe('/api/test/items/1')
-      expect(options.method).toBe('DELETE')
+      expect(options?.method).toBe('DELETE')
     })
   })
 
@@ -159,8 +163,10 @@ describe('createApi', () => {
       await api.req('/items', { method: 'PATCH', body: { status: 1 } })
       const [url, options] = mockedAuthFetch.mock.calls[0]
       expect(url).toBe('/api/test/items')
-      expect(options.method).toBe('PATCH')
-      expect(options.headers['Content-Type']).toBe('application/json')
+      expect(options?.method).toBe('PATCH')
+      expect((options?.headers as Record<string, string> | undefined)?.['Content-Type']).toBe(
+        'application/json'
+      )
     })
 
     it('defaults to GET when no method specified', async () => {
@@ -168,7 +174,7 @@ describe('createApi', () => {
       const api = createApi('/api/test')
       await api.req('/items')
       const [, options] = mockedAuthFetch.mock.calls[0]
-      expect(options.method).toBe('GET')
+      expect(options?.method).toBe('GET')
     })
   })
 
@@ -227,8 +233,10 @@ describe('createRawApi', () => {
     const raw = createRawApi('/api/raw')
     await raw.post('/save', { data: 1 })
     const [, options] = mockedAuthFetch.mock.calls[0]
-    expect(options.method).toBe('POST')
-    expect(options.headers['Content-Type']).toBe('application/json')
+    expect(options?.method).toBe('POST')
+    expect((options?.headers as Record<string, string> | undefined)?.['Content-Type']).toBe(
+      'application/json'
+    )
   })
 
   it('throws on non-2xx for raw API', async () => {
@@ -247,11 +255,11 @@ describe('createRawApi', () => {
     mockedAuthFetch.mockResolvedValue(mockJsonResponse({ ok: true }))
     const raw = createRawApi('/api/raw')
     await raw.put('/item/1', { name: 'x' })
-    expect(mockedAuthFetch.mock.calls[0][1].method).toBe('PUT')
+    expect(mockedAuthFetch.mock.calls[0][1]?.method).toBe('PUT')
 
     mockedAuthFetch.mockResolvedValue(mockJsonResponse({ ok: true }))
     await raw.del('/item/1')
-    expect(mockedAuthFetch.mock.calls[1][1].method).toBe('DELETE')
+    expect(mockedAuthFetch.mock.calls[1][1]?.method).toBe('DELETE')
   })
 
   it('supports req with custom options', async () => {
@@ -260,7 +268,9 @@ describe('createRawApi', () => {
     await raw.req('/custom', { method: 'POST', body: { a: 1 } })
     const [url, options] = mockedAuthFetch.mock.calls[0]
     expect(url).toBe('/api/raw/custom')
-    expect(options.method).toBe('POST')
-    expect(options.headers['Content-Type']).toBe('application/json')
+    expect(options?.method).toBe('POST')
+    expect((options?.headers as Record<string, string> | undefined)?.['Content-Type']).toBe(
+      'application/json'
+    )
   })
 })

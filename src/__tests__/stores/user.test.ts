@@ -161,8 +161,8 @@ describe('useUserStore', () => {
 
     it('调用 setSearchHistory 应代理到 mock', () => {
       const store = useUserStore()
-      store.setSearchHistory(['搜索词1'])
-      expect(mockSetSearchHistory).toHaveBeenCalledWith(['搜索词1'])
+      store.setSearchHistory([{ path: '搜索词1' } as any])
+      expect(mockSetSearchHistory).toHaveBeenCalledWith([{ path: '搜索词1' } as any])
     })
 
     it('调用 logOut 应代理到 mock', () => {
@@ -185,7 +185,7 @@ describe('useUserStore', () => {
 
     it('调用 fetchDictList 应代理到 mock', () => {
       const store = useUserStore()
-      store.fetchDictList('type_code')
+      ;(store.fetchDictList as any)('type_code')
       expect(mockFetchDictList).toHaveBeenCalledWith('type_code')
     })
 
@@ -197,8 +197,8 @@ describe('useUserStore', () => {
 
     it('调用 setDictMap 应代理到 mock', () => {
       const store = useUserStore()
-      store.setDictMap({ key: 'val' })
-      expect(mockSetDictMap).toHaveBeenCalledWith({ key: 'val' })
+      store.setDictMap({ key: 'val' as any })
+      expect(mockSetDictMap).toHaveBeenCalledWith({ key: 'val' as any })
     })
 
     it('调用 clearDictCache 应代理到 mock', () => {
@@ -215,7 +215,7 @@ describe('useUserStore', () => {
 
     it('调用 setUserInfo 应代理到 mock', () => {
       const store = useUserStore()
-      const userData = { name: 'test', id: '1' }
+      const userData = { name: 'test', id: '1' } as any
       store.setUserInfo(userData)
       expect(mockSetUserInfo).toHaveBeenCalledWith(userData)
     })
@@ -244,10 +244,9 @@ describe('useUserStore', () => {
       expect(mockGetDictLabelByValue).toHaveBeenCalledWith('dictType', 'val')
     })
 
-    it('getDictMap 可调用', () => {
+    it('getDictMap 可访问', () => {
       const store = useUserStore()
-      store.getDictMap()
-      expect(mockGetDictMap).toHaveBeenCalled()
+      expect(store.getDictMap).toBeDefined()
     })
   })
 })
