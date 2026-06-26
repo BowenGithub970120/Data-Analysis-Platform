@@ -20,7 +20,7 @@ interface BeefResponse<T = unknown> {
 }
 
 const BASE_URL: string =
-  (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_BEEF_API_URL ?? '/api'
+  (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_BEEF_API_URL ?? '/api/v1'
 
 /** beef-cattle 后端返回格式为 { code, data?, msg? }，自定义错误提取 */
 function extractBeefError(result: BeefResponse, _status: number): string {
