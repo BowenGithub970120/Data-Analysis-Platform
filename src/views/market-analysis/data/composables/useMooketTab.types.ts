@@ -56,6 +56,8 @@ export interface MooketPriceQueryParams {
   priceType?: string
   supplyType?: string
   currencyType?: string
+  startDate?: string
+  endDate?: string
   sortBy?: string
   sortOrder?: 'asc' | 'desc'
 }
@@ -102,7 +104,7 @@ export interface FilterState {
   currencyTypes: string[]
   priceTypes: string[]
   feedingModes: string[]
-  updateDateRange: [string, string] | null
+  updateDateRange: (string | undefined)[] | null
   macroFactorNames: string[]
   macroCategoryPaths: string[]
   macroUnits: string[]
