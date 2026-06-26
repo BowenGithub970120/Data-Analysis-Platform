@@ -781,6 +781,20 @@
             </ElForm>
           </div>
         </div>
+
+        <!-- 第 8 组：分国预测 -->
+        <div class="settings-section" :class="{ 'is-open': activeGroups.includes('country') }">
+          <div class="settings-section__header" @click="toggleGroup('country')">
+            <span class="settings-section__title">分国预测</span>
+            <span class="settings-section__badge">可选</span>
+            <ElIcon :class="{ 'is-rotate': activeGroups.includes('country') }"
+              ><ArrowDown
+            /></ElIcon>
+          </div>
+          <div v-show="activeGroups.includes('country')" class="settings-section__body">
+            <CountryModelSelector />
+          </div>
+        </div>
       </div>
 
       <!-- 底部操作栏 -->
@@ -802,6 +816,7 @@
   import type { InsightModelInfo } from '@/api/market/market-insight'
   import { useInsightFormatters } from '../composables/useInsightFormatters'
   import { useInsightComputed } from '../composables/useInsightComputed'
+  import CountryModelSelector from './CountryModelSelector.vue'
   import FeatureColumnTreeSelect from './FeatureColumnTreeSelect.vue'
   import {
     saveMarketInsightRuntimeConfig,
@@ -811,10 +826,17 @@
     uploadMarketInsightSource
   } from '@/api/market/market-insight'
   import { ElMessage } from '@/utils/element'
-  import { buildRuntimePayload } from '../composables/useInsightActions'
+  import { useInsightActions, buildRuntimePayload } from '../composables/useInsightActions'
+  import { useInsightCharts } from '../composables/useInsightCharts'
 
   const store = useMarketInsightStore()
   const modelStore = useMarketInsightModelStore()
+  const computedModule = useInsightComputed({
+    buildMonthRangeFromList: () => [],
+    calculateForecastHorizon: () => 1
+  })
+  const chartsModule = useInsightCharts(computedModule as any)
+  const actionsModule = useInsightActions(chartsModule as any)
 
   const visible = defineModel<boolean>('visible', { required: true })
 

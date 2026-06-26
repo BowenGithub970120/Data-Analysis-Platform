@@ -25,7 +25,7 @@ _FORCED_HUIYI_COUNTRIES = (
     "乌拉圭",
     "澳大利亚",
     "新西兰",
-    "玻利维亚",
+    "多民族玻利维亚国",
     "智利",
 )
 _MFOCOM_BEEF_ARRIVE_ALIAS_MAP = {
@@ -53,6 +53,7 @@ _COUNTRY_ALIAS = {
     "澳大利亚": "australia",
     "新西兰": "new_zealand",
     "玻利维亚": "huiyi_country_玻利维亚",
+    "多民族玻利维亚国": "huiyi_country_玻利维亚",
     "智利": "huiyi_country_智利",
 }
 
@@ -630,6 +631,33 @@ def _build_training_artifacts() -> tuple[
             ),
             series_map.get("frozen_import_price", _empty_series(date_index, "frozen_import_price")),
         )
+
+        # ── 自下而上分国预测特征注入 ──────────────────────────────────
+        # 牧集宏观数据（日频→月频）+ 装船 caliber 合并 + 巴西海关
+        from .mooket_feature_bridge import load_bottom_up_features, get_bottom_up_feature_columns
+
+        bottom_up_features = load_bottom_up_features(long_df, date_index)
+        bottom_up_meta = {m["col_key"]: m for m in get_bottom_up_feature_columns()}
+        for col_key, series in bottom_up_features.items():
+            if col_key in series_map:
+                continue  # 避免重复
+            meta = bottom_up_meta.get(col_key, {})
+            register_column(
+                {
+                    "col_key": col_key,
+                    "col_label": meta.get("col_label", col_key),
+                    "source": meta.get("source", "自下而上"),
+                    "product_category": "",
+                    "metric_name": "",
+                    "caliber": "",
+                    "region_name": meta.get("country_key", ""),
+                    "region_scope": "country",
+                    "display_label": meta.get("country_key", ""),
+                    "coverage_ratio": round(float(_coverage_ratio(series)), 4),
+                    "training_rule": meta.get("training_rule", "自下而上特征"),
+                },
+                series,
+            )
 
         # 去重：同 key 保留最后一个定义（通常是规则列覆盖原始预置别名）
         deduped_columns: list[dict[str, Any]] = []

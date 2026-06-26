@@ -89,6 +89,9 @@ export const useMarketInsightStore = defineStore(
     //         及重型模型（XGBoost、混合集成等）一直不出现在缓存中。
     const enabledModels = ref<string[]>([])
 
+    // ── 分国模型配置：country_key → {model_mode, enabled_models} ────
+    const countryModels = ref<Record<string, { model_mode: string; enabled_models?: string[] }>>({})
+
     // 自动发现新模型并补充到 enabledModels 缓存中
     // 当用户的 enabledModels 不为空且非全选时，若 availableModels 出现了 enabledModels 中未包含的新模型，将其自动补全进去。
     // 这样可避免新注册的 ARIMA 族等模型被旧的持久化缓存静默过滤掉。
@@ -137,6 +140,15 @@ export const useMarketInsightStore = defineStore(
 
     // ── 模型诊断图表数据 ──────────────────────────────────────────
     const modelDiagnostics = ref<ModelDiagnosticsData | null>(null)
+
+    // ── 分国预测结果 ─────────────────────────────────────────────
+    const countryModelDetailMap = ref<Record<string, import('@/api/market/market-insight').CountryModelDetail>>({})
+    const bottomUpTotalForecast = ref<number | null>(null)
+    const bottomUpTotalTimeline = ref<number[]>([])
+
+    // 分国预测进度（训练中实时更新）
+    const countryProgress = ref<{ finished: number; total: number; current: string } | null>(null)
+
     const diagnosticsBootstrap = ref<BootstrapBandData | null>(null)
     const diagnosticsBootstrapLoading = ref(false)
 
@@ -431,6 +443,12 @@ export const useMarketInsightStore = defineStore(
       // 诊断图表
       modelDiagnostics,
       modelDiagnosticsMap,
+      // 分国预测
+      countryModels,
+      countryModelDetailMap,
+      bottomUpTotalForecast,
+      bottomUpTotalTimeline,
+      countryProgress,
       diagnosticsBootstrap,
       diagnosticsBootstrapLoading,
       loadBootstrap,
@@ -466,7 +484,10 @@ export const useMarketInsightStore = defineStore(
           'modelDetailMap',
           'modelDiagnostics',
           'insightControls',
-          'availableModels'
+          'availableModels',
+          'countryModelDetailMap',
+          'bottomUpTotalForecast',
+          'bottomUpTotalTimeline'
         ]
         for (const key of RESULT_FIELDS) {
           payload[key] = (this as any)[key]
@@ -501,6 +522,7 @@ export const useMarketInsightStore = defineStore(
         'mapeSegmentWindows',
         'mapeShowTrendSignal',
         'enabledModels',
+        'countryModels',
         // ── 训练结果持久化（刷新页面不丢失）──────────────
         'summary',
         'backcastRows',
@@ -514,7 +536,10 @@ export const useMarketInsightStore = defineStore(
         'modelDetailMap',
         'modelDiagnostics',
         'insightControls',
-        'availableModels'
+        'availableModels',
+        'countryModelDetailMap',
+        'bottomUpTotalForecast',
+        'bottomUpTotalTimeline'
       ],
       afterHydrate(ctx: any) {
         // 一次性迁移：旧用户 localStorage 可能缓存了 mapeDecayEnabled=false（旧默认值）
@@ -580,6 +605,9 @@ export const useMarketInsightStore = defineStore(
                 'availableSeasonalPeriods',
                 'availableSeasonalModels',
                 'availableModels',
+                'countryModelDetailMap',
+                'bottomUpTotalForecast',
+                'bottomUpTotalTimeline',
                 'last_trained_at',
                 'last_trained_params'
               ])

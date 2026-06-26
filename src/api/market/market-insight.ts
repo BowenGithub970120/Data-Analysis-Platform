@@ -118,6 +118,7 @@ export interface MarketInsightRuntimeConfig {
   available_horizons: number[]
   available_history_windows: number[]
   available_target_months?: string[]
+  available_backcast_months?: string[]
   available_models?: Array<{ label: string; value: string }>
   available_seasonal_models?: Array<{ label: string; value: 'additive' | 'multiplicative' }>
   available_seasonal_periods: number[]
@@ -401,6 +402,22 @@ export interface MarketInsightModelDetail {
   model_diagnostics?: ModelDiagnosticsData
 }
 
+/** 分国预测结果详情 */
+export interface CountryModelDetail {
+  country_key: string
+  country_label: string
+  col_key: string
+  model_name: string
+  model_key: string
+  forecast_value: number
+  forecast_values_timeline: number[]
+  backtest_mape: number | null
+  backtest_mae: number | null
+  backtest_rmse: number | null
+  status: string
+  error_message?: string | null
+}
+
 export interface MarketInsightBacktestRow {
   month: string
   actual: number | null
@@ -677,6 +694,12 @@ export interface MarketInsightReport {
   modelDetailMap?: Record<string, MarketInsightModelDetail>
   /** 模型诊断图表数据（P0，新增） */
   modelDiagnostics?: ModelDiagnosticsData
+  /** 分国预测结果：country_key → 预测结果详情 */
+  countryModelDetailMap?: Record<string, CountryModelDetail>
+  /** 分国预测加总预测值 */
+  bottomUpTotalForecast?: number | null
+  /** 分国预测时间轴 */
+  bottomUpTotalTimeline?: number[]
   quality: {
     backtest_count: number
     backtest_mae: number
@@ -872,6 +895,8 @@ export interface MarketInsightReportParams {
   model_params?: string
   /** 逗号分隔字符串 或 字符串数组，启用模型列表，不传则运行所有 */
   enabled_models?: string | string[]
+  /** JSON 字符串，分国模型配置 {country_key: {model_mode, enabled_models}} */
+  country_models?: string
 }
 
 export async function getMarketInsightReport(params?: MarketInsightReportParams) {

@@ -1,5 +1,8 @@
 <template>
   <template v-if="true">
+    <!-- 训练进度条（分国预测时展示） -->
+    <TrainingProgressBar />
+
     <ElCard v-if="emptyStateMessage" shadow="never" class="art-custom-card mb-4">
       <ElEmpty :description="emptyStateMessage" />
     </ElCard>
@@ -84,6 +87,9 @@
       </div>
     </ElCard>
 
+    <!-- 分国预测摘要 -->
+    <CountryForecastSummary v-if="hasCountryModelData" />
+
     <!-- 多模型诊断概览（替换原"系统推荐模型 card"，含全部 15 个模型） -->
     <MultiModelDiagnosticsSummary
       v-if="hasDiagnosticsMap"
@@ -107,6 +113,8 @@
   import { useInsightComputed } from '../composables/useInsightComputed'
   import { useMultiModelVisibility } from '../composables/useMultiModelVisibility'
   import ChartErrorBoundary from './ChartErrorBoundary.vue'
+  import CountryForecastSummary from './CountryForecastSummary.vue'
+  import TrainingProgressBar from './TrainingProgressBar.vue'
   import MultiModelDiagnosticsSummary from './MultiModelDiagnosticsSummary.vue'
   import type { useInsightCharts } from '../composables/useInsightCharts'
 
@@ -137,6 +145,9 @@
   // ── 多模型诊断概览：直接来自 store.modelDiagnosticsMap，候选包含全部 15 个训练模型 ──
   // 不再使用 useInsightComputed 派生的 rankedModelRecommendations（已删除系统推荐 card）。
   const hasDiagnosticsMap = computed(() => Object.keys(store.modelDiagnosticsMap ?? {}).length > 0)
+
+  // 分国预测数据是否存在
+  const hasCountryModelData = computed(() => Object.keys(store.countryModelDetailMap ?? {}).length > 0)
 
   // 共享同一份 visibility 实例，确保总览表格的 chip 与诊断 tab 的 chip 状态同步
   const visibility = useMultiModelVisibility(

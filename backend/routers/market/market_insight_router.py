@@ -500,6 +500,7 @@ def get_market_insight_report(
     backcast_targets: str | None = Query(default=""),
     model_params: str | None = Query(default=None, description="JSON 字符串，模型级自定义参数"),
     enabled_models: str | None = Query(default=None, description="逗号分隔的启用模型列表，不传则运行所有模型"),
+    country_models: str | None = Query(default=None, description="JSON 字符串，各国模型配置"),
     service: MarketInsightService = Depends(get_market_insight_service),
     current_user=Depends(_get_current_user),
 ):
@@ -523,6 +524,7 @@ def get_market_insight_report(
         "backcast_targets": backcast_targets,
         "model_params": model_params,
         "enabled_models": enabled_models,
+        "country_models": country_models,
     }
     if user_id:
         _write_training_lock(
@@ -546,12 +548,37 @@ def get_market_insight_report(
             except json.JSONDecodeError:
                 logger.warning("model_params JSON 解析失败，已忽略: %s", model_params)
 
+        parsed_country_models = None
+        if country_models and country_models.strip():
+            try:
+                parsed_country_models = json.loads(country_models)
+            except json.JSONDecodeError:
+                logger.warning("country_models JSON 解析失败，已忽略: %s", country_models)
+
         # 更新 phase=running（让前端能区分"刚启动"vs"正在跑"）
         if user_id:
             current_lock = _read_training_lock(user_id) or {}
             current_lock["phase"] = "running"
             current_lock["started_at"] = current_lock.get("started_at", _time.time())
+            current_lock["country_progress"] = {"finished": 0, "total": 0, "current": "", "countries": {}}
             _write_training_lock(user_id, current_lock)
+
+        # 分国预测进度回调：写入 training_lock 的 country_progress 字段
+        def _country_progress_cb(finished: int, total: int, current: str):
+            if not user_id:
+                return
+            lock = _read_training_lock(user_id)
+            if not lock:
+                return
+            cp = lock.get("country_progress", {})
+            cp["finished"] = finished
+            cp["total"] = total
+            cp["current"] = current
+            countries = cp.get("countries", {})
+            # finished/total 可推断哪些已完成
+            cp["countries"] = countries
+            lock["country_progress"] = cp
+            _write_training_lock(user_id, lock)
 
         result = service.calculate(
             horizon=horizon,
@@ -563,6 +590,8 @@ def get_market_insight_report(
             seasonal_model=seasonal_model,
             model_params=parsed_model_params,
             enabled_models=parsed_enabled_models,
+            country_models=parsed_country_models,
+            progress_callback=_country_progress_cb if (user_id and parsed_country_models) else None,
         )
 
         # 关键：训练成功后直接写 user-state，前端刷新就能秒读。
@@ -591,6 +620,9 @@ def get_market_insight_report(
                 user_state["seasonalDecompositionMap"] = result.get("seasonalDecompositionMap", {})
                 user_state["modelResults"] = model_results_dict
                 user_state["modelDetailMap"] = result.get("modelDetailMap", {})
+                user_state["countryModelDetailMap"] = result.get("countryModelDetailMap", {})
+                user_state["bottomUpTotalForecast"] = result.get("bottomUpTotalForecast")
+                user_state["bottomUpTotalTimeline"] = result.get("bottomUpTotalTimeline", [])
                 user_state["insightControls"] = controls
                 user_state["availableHistoryWindows"] = controls.get("available_history_windows", [])
                 user_state["availableSeasonalPeriods"] = controls.get("available_seasonal_periods", [])
@@ -800,10 +832,10 @@ def get_training_status(current_user=Depends(_get_current_user)):
     """
     user_id = current_user.get("sub") or current_user.get("user_id") or current_user.get("id")
     if not user_id:
-        return {"data": {"active": False, "stale": False, "started_at": 0, "params": {}, "elapsed_sec": 0}}
+        return {"data": {"active": False, "stale": False, "started_at": 0, "params": {}, "elapsed_sec": 0, "country_progress": None}}
     lock = _read_training_lock(user_id)
     if not lock:
-        return {"data": {"active": False, "stale": False, "started_at": 0, "params": {}, "elapsed_sec": 0}}
+        return {"data": {"active": False, "stale": False, "started_at": 0, "params": {}, "elapsed_sec": 0, "country_progress": None}}
     started_at = float(lock.get("started_at") or 0)
     elapsed = max(0, int(_time.time() - started_at)) if started_at else 0
     return {
@@ -813,6 +845,7 @@ def get_training_status(current_user=Depends(_get_current_user)):
             "started_at": started_at,
             "params": lock.get("params", {}),
             "elapsed_sec": elapsed,
+            "country_progress": lock.get("country_progress", None),
         }
     }
 

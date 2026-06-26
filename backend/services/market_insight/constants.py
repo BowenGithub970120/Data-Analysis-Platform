@@ -19,6 +19,30 @@ BACKTEST_HORIZON = 18
 ROLLING_MEAN_WINDOW = 6
 
 COUNTRY_ORDER = ["brazil", "argentina", "uruguay", "new_zealand", "australia", "usa", "other_countries"]
+
+# ── 自下而上分国预测的9国列表 ──
+BOTTOM_UP_COUNTRIES = [
+    "brazil",
+    "argentina",
+    "uruguay",
+    "australia",
+    "new_zealand",
+    "usa",
+    "chile",
+    "bolivia",
+    "other_countries",
+]
+BOTTOM_UP_COUNTRY_LABELS = {
+    "brazil": "巴西",
+    "argentina": "阿根廷",
+    "uruguay": "乌拉圭",
+    "australia": "澳大利亚",
+    "new_zealand": "新西兰",
+    "usa": "美国",
+    "chile": "智利",
+    "bolivia": "玻利维亚",
+    "other_countries": "其他国家",
+}
 COUNTRY_LABELS = {
     "brazil": "巴西",
     "argentina": "阿根廷",

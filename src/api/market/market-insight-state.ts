@@ -31,6 +31,12 @@ export interface TrainingStatus {
   started_at: number
   params: Record<string, unknown>
   elapsed_sec: number
+  country_progress?: {
+    finished: number
+    total: number
+    current: string
+    countries: Record<string, unknown>
+  } | null
 }
 
 /**

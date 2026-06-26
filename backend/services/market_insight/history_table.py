@@ -1262,7 +1262,9 @@ def _build_history_sheet_payload(
             # 按日期分组
             date_pivot: dict[str, dict[str, float | None]] = {}
             for d in dates:
-                date_pivot[d] = {"sheet_name": target_sheet, "month": d[:7]}  # YYYY-MM
+                # 商务部数据源显示到年月日，其他显示到月份
+                month_val = d[:10] if target_sheet == "商务部" else d[:7]
+                date_pivot[d] = {"sheet_name": target_sheet, "month": month_val}
                 for pk in pivot_keys:
                     date_pivot[d][pk] = None
 
@@ -1361,6 +1363,7 @@ def _calculate_market_insight_from_sqlite(
     seasonal_model: str,
     selected_feature_columns: list[str] | None = None,
     enabled_models: list[str] | None = None,
+    country_models: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """从长表读取数据构建预测模型。"""
     db_path = _get_market_insight_db_path()
@@ -1460,6 +1463,7 @@ def _calculate_market_insight_from_sqlite(
         source_config=source_config,
         quality=quality,
         enabled_models=enabled_models,
+        country_models=country_models,
     )
 
 

@@ -130,6 +130,8 @@ class MarketInsightService:
         seasonal_model: str = "additive",
         model_params: dict[str, Any] | None = None,
         enabled_models: list[str] | None = None,
+        country_models: dict[str, Any] | None = None,
+        progress_callback=None,
     ) -> dict:
         return calculate_market_insight(
             horizon=horizon,
@@ -141,6 +143,8 @@ class MarketInsightService:
             seasonal_model=seasonal_model,
             model_params=model_params,
             enabled_models=enabled_models,
+            country_models=country_models,
+            progress_callback=progress_callback,
         )
 
     # ── 因子分析（delegates to market_insight_factor_service）───

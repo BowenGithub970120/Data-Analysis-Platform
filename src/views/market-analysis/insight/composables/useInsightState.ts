@@ -14,7 +14,9 @@ export const SERIES_LABELS: Record<string, string> = {
   new_zealand: '新西兰',
   australia: '澳大利亚',
   usa: '美国',
-  other_countries: '其他国家'
+  other_countries: '其他国家',
+  chile: '智利',
+  bolivia: '玻利维亚'
 }
 
 export const SERIES_COLORS: Record<string, string> = {
@@ -25,18 +27,22 @@ export const SERIES_COLORS: Record<string, string> = {
   new_zealand: '#60a5fa',
   australia: '#c084fc',
   usa: '#fb7185',
-  other_countries: '#e5e7eb'
+  other_countries: '#e5e7eb',
+  chile: '#fbbf24',
+  bolivia: '#34d399'
 }
 
-export const COUNTRY_KEYS = [
+export const COUNTRY_KEYS: string[] = [
   'brazil',
   'usa',
   'uruguay',
   'argentina',
   'australia',
   'new_zealand',
-  'other_countries'
-] as const
+  'other_countries',
+  'chile',
+  'bolivia'
+]
 
 export const COUNTRY_SUMMARY_ORDER = [
   'total_import',

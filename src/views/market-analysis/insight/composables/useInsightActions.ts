@@ -348,6 +348,10 @@ export function useInsightActions(chartsModule: ReturnType<typeof useInsightChar
         model_params:
           Object.keys(modelStore.formValues).length > 0
             ? JSON.stringify(modelStore.formValues)
+            : undefined,
+        country_models:
+          Object.keys(store.countryModels).length > 0
+            ? JSON.stringify(store.countryModels)
             : undefined
       })
       if (thisRequestId !== loadPageRequestId.value) return
@@ -412,7 +416,7 @@ export function useInsightActions(chartsModule: ReturnType<typeof useInsightChar
       // 图表 dataZoom 仍按 18 计算窗口，导致"近2年"问题。
       const remoteHistoryWindow =
         controls?.history_window ||
-        (result.data.runtimeConfig as Record<string, unknown>)?.history_window as number | undefined
+        result.data.runtimeConfig?.history_window
       if (remoteHistoryWindow && remoteHistoryWindow > 0) {
         store.historyWindow = remoteHistoryWindow
       }
@@ -447,6 +451,9 @@ export function useInsightActions(chartsModule: ReturnType<typeof useInsightChar
       store.forecastVersionList = result.data.forecastVersionList || []
       store.biasReviewPreview = result.data.biasReviewPreview || []
       store.modelDiagnostics = result.data.modelDiagnostics || null
+      store.countryModelDetailMap = result.data.countryModelDetailMap || {}
+      store.bottomUpTotalForecast = result.data.bottomUpTotalForecast ?? null
+      store.bottomUpTotalTimeline = result.data.bottomUpTotalTimeline || []
       store.backcastRows = result.data.backcastRows || []
       store.forecastTimelineRows = result.data.forecastTimelineRows || []
       store.totalSeriesRows = result.data.totalSeriesRows || []
@@ -675,9 +682,20 @@ export function useInsightActions(chartsModule: ReturnType<typeof useInsightChar
           store.trainingActive = false
           store.loading = false
           store.loadingText = '正在加载数据…'
+          store.countryProgress = null
           return
         }
         store.loadingText = `训练进行中…（已等待 ${Math.round(pollElapsed)}s）`
+        // 分国预测进度
+        if (s.country_progress && s.country_progress.total > 0) {
+          store.countryProgress = {
+            finished: s.country_progress.finished,
+            total: s.country_progress.total,
+            current: s.country_progress.current
+          }
+        } else {
+          store.countryProgress = null
+        }
       } catch (e) {
         console.warn('[Insight] pollTrainingCompletion: 轮询失败', e)
       }
@@ -695,6 +713,7 @@ export function useInsightActions(chartsModule: ReturnType<typeof useInsightChar
     store.trainingActive = false
     store.loading = false
     store.loadingText = '正在加载数据…'
+    store.countryProgress = null
     await clearTrainingStatus()
   }
 
