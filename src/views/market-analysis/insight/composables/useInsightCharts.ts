@@ -912,7 +912,7 @@ export function useInsightCharts(externals: InsightChartsExternals) {
 
     const allMonthValues = activeKeys
       .flatMap((key) => {
-        const d = decompMap[key]!
+        const d: _MarketInsightSeriesDecomposition = decompMap[key]!
         return [
           ...d.trend.map((p) => p.date),
           ...d.seasonal.map((p) => p.date),
@@ -955,7 +955,7 @@ export function useInsightCharts(externals: InsightChartsExternals) {
     const legendData: string[] = []
 
     activeKeys.forEach((countryKey) => {
-      const decomp = decompMap[countryKey]!
+      const decomp: _MarketInsightSeriesDecomposition = decompMap[countryKey]!
       const color = SERIES_COLORS[countryKey] || '#999'
       const label = SERIES_LABELS[countryKey] || decomp.source_label || countryKey
 
