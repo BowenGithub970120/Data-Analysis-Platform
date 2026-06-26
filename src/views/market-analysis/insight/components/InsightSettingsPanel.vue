@@ -285,7 +285,7 @@
                     />
                     <ElSelect
                       v-else-if="field.component === 'select' && field.options"
-                      :model-value="modelStore.formValues[field.key]"
+                      :model-value="modelStore.formValues[field.key] as any"
                       class="w-full"
                       @update:model-value="modelStore.updateField(field.key, $event)"
                     >
