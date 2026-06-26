@@ -49,7 +49,7 @@
   // @ts-nocheck
   /* eslint-disable vue/no-mutating-props */
   import { onMounted, ref } from 'vue'
-  import FactorAnalysisPanel from '@/components/market-insight/FactorAnalysisPanel.vue'
+  import FactorAnalysisPanel from './FactorAnalysisPanel.vue'
   import ChartErrorBoundary from './ChartErrorBoundary.vue'
   import { useMarketInsightStore } from '@/store/modules/market-insight'
   import { useInsightFormatters } from '../composables/useInsightFormatters'

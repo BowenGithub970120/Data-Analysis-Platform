@@ -363,7 +363,19 @@
   const visibleColumns = computed(() =>
     columnConfigs.value.map((col) => {
       if (col.prop === 'month') {
-        return { prop: 'month', label: '日期', width: 96, fixed: 'left' as const }
+        return {
+          prop: 'month',
+          label: '日期',
+          width: 110,
+          fixed: 'left' as const,
+          formatter: (row: Record<string, string | number | null>) => {
+            const val = row[col.prop]
+            if (!val) return '—'
+            // 如果是商务部数据，后端返回的是 YYYY-MM-DD，直接显示
+            // 如果是其他数据，后端返回的是 YYYY-MM，直接显示
+            return String(val)
+          }
+        }
       }
       return {
         prop: col.prop,

@@ -43,9 +43,9 @@ import type {
 } from './useMooketTab.types'
 import type { Ref } from 'vue'
 
-export function useMooketTab() {
+export function useMooketTab(mode: 'price' | 'macro' = 'price') {
   // ==================== 基础状态 ====================
-  const isMacroMode = ref(false)
+  const isMacroMode = ref(mode === 'macro')
   const searchKeyword = ref('')
   const filterForm = ref<FilterState>(createInitialFilterState())
   const loading = ref(false)
@@ -67,7 +67,9 @@ export function useMooketTab() {
   const macroTableData = ref<MooketTableRow[]>([])
 
   // 列配置
-  const columnConfigs = ref<ColumnConfig[]>([...priceColumnConfigs])
+  const columnConfigs = ref<ColumnConfig[]>(
+    mode === 'macro' ? [...macroColumnConfigs] : [...priceColumnConfigs]
+  )
 
   // ==================== 选项数据 ====================
   const allFactoryCodes = ref<string[]>([])
@@ -322,19 +324,6 @@ export function useMooketTab() {
   const handleViewDetail = (row: MooketTableRow) => {
     currentRow.value = row
     detailVisible.value = true
-  }
-
-  const handleModeChange = () => {
-    columnConfigs.value = isMacroMode.value ? [...macroColumnConfigs] : [...priceColumnConfigs]
-    searchKeyword.value = ''
-    filterForm.value = createInitialFilterState()
-    resetSelectState()
-    selectedRows.value = []
-    detailVisible.value = false
-    currentRow.value = null
-    pagination.value.current = 1
-    sortConfig.value = { prop: '', order: null }
-    loadData()
   }
 
   // ==================== 筛选面板配置（拆分为独立 computed 利用 Vue 缓存） ====================
@@ -735,7 +724,6 @@ export function useMooketTab() {
     handleViewDetail,
     handleExport,
     handleBatchDelete,
-    handleModeChange,
     clearField,
 
     // 暴露给外部模板使用的格式化函数

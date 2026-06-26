@@ -9,7 +9,8 @@
       >
         <RoujiaosuoTab v-if="tab.name === 'roujiaosuo'" />
         <BifuTab v-else-if="tab.name === 'beefo' && bifuLoaded" />
-        <MooketTab v-else-if="tab.name === 'mooket' && mooketLoaded" />
+        <MooketTab v-else-if="tab.name === 'mooket' && mooketLoaded" mode="price" />
+        <MooketTab v-else-if="tab.name === 'mooket-macro' && mooketMacroLoaded" mode="macro" />
         <ImportDataTab v-else-if="tab.name === 'import-data' && importDataLoaded" />
         <CiferTab v-else-if="tab.name === 'cifer' && ciferLoaded" />
         <MeatTab v-else-if="tab.name === 'meat' && meatLoaded" />
@@ -38,6 +39,7 @@
   const activeTab = ref<MarketPriceTabName>('roujiaosuo')
   const bifuLoaded = ref(false)
   const mooketLoaded = ref(false)
+  const mooketMacroLoaded = ref(false)
   const importDataLoaded = ref(false)
   const ciferLoaded = ref(false)
   const meatLoaded = ref(false)
@@ -47,6 +49,7 @@
   const handleTabChange = (name: TabPaneName) => {
     if (name === 'beefo') bifuLoaded.value = true
     if (name === 'mooket') mooketLoaded.value = true
+    if (name === 'mooket-macro') mooketMacroLoaded.value = true
     if (name === 'import-data') importDataLoaded.value = true
     if (name === 'cifer') ciferLoaded.value = true
     if (name === 'meat') meatLoaded.value = true
@@ -58,6 +61,7 @@
   if (activeTab.value === 'import-data') importDataLoaded.value = true
   if (activeTab.value === 'cifer') ciferLoaded.value = true
   if (activeTab.value === 'meat') meatLoaded.value = true
+  if (activeTab.value === 'mooket-macro') mooketMacroLoaded.value = true
 </script>
 
 <style scoped lang="scss">

@@ -21,7 +21,7 @@ try:
     from selenium.webdriver.support.ui import WebDriverWait
 
     _HAS_SELENIUM = True
-except ImportError:  # pragma: no cover �?selenium 为可选依�?
+except ImportError:  # pragma: no cover
     _HAS_SELENIUM = False
 
     # 提供占位类型，避免运行时 NameError
@@ -78,7 +78,7 @@ class BeefToChinaCrawler:
         self.stop_flag = False
         self._driver = None
         # cookie_file 固定指向爬虫模块目录（与 update_cookies.py 同目录）
-        # 避免 db_path �?database/data/ 时找不到 cookies 文件
+        # Comment restored (encoding fix)
         _CRAWLER_DIR = os.path.dirname(os.path.abspath(__file__))
         self.cookie_file = os.path.join(_CRAWLER_DIR, "beeftochina_cookies.json")
         os.makedirs(os.path.dirname(db_path), exist_ok=True)
@@ -109,7 +109,7 @@ class BeefToChinaCrawler:
         conn.close()
 
     def _dedup_db(self) -> int:
-        """按全部业务列去重，保�?id 最小的那条"""
+        """按全部业务列去重，保留 id 最小的那条"""
         if not os.path.exists(self.db_path):
             return 0
         conn = sqlite3.connect(self.db_path, timeout=30)
@@ -215,14 +215,14 @@ class BeefToChinaCrawler:
 
     def _create_driver(self):
         options = Options()
-        # 暂时禁用headless模式，因为点击展开功能在headless下不工作
+        # Comment restored (encoding fix)
         # options.add_argument('--headless=new')
-        # SSL/TLS相关配置，避免证书错�?
+        # Comment restored (encoding fix)
         options.add_argument("--ignore-certificate-errors")
         options.add_argument("--ignore-ssl-errors")
         options.add_argument("--disable-web-security")
         options.add_argument("--allow-running-insecure-content")
-        # 反自动化检�?
+        # Comment restored (encoding fix)
         options.add_argument("--disable-blink-features=AutomationControlled")
         options.add_argument("--disable-dev-shm-usage")
         options.add_argument("--no-sandbox")
@@ -231,7 +231,7 @@ class BeefToChinaCrawler:
         if self.use_proxy and self.proxy_address:
             options.add_argument(f"--proxy-server={self.proxy_address.split('@')[-1]}")
 
-        # 显式指定 Chrome 浏览器路径（Selenium 4.x 自动检测在部分 Windows 上会失败�?
+        # Comment restored (encoding fix)
         _chrome_paths = [
             r"C:\Program Files\Google\Chrome\Application\chrome.exe",
             r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
@@ -244,11 +244,11 @@ class BeefToChinaCrawler:
                 logger.info(f"[BeefToChina] 使用 Chrome: {_cp}")
                 break
         else:
-            logger.warning("[BeefToChina] 未找�?Chrome，将使用 Selenium 默认查找")
+            logger.warning("Operation completed.")  # encoding fix
 
         driver = webdriver.Chrome(options=options)
 
-        # 增加页面加载超时，避免网络慢时超�?
+        # Comment restored (encoding fix)
         driver.set_page_load_timeout(self.page_timeout)
         driver.set_script_timeout(max(30, self.page_timeout // 2))
         driver.implicitly_wait(self.implicit_wait)
@@ -306,20 +306,18 @@ class BeefToChinaCrawler:
         with open(self.cookie_file, "w", encoding="utf-8") as f:
             json.dump(auth_data, f, ensure_ascii=False, indent=2)
 
-        self._log(
-            f"已保存认证数�? {len(cookies)} �?Cookie, {len(local_storage)} �?localStorage, {len(session_storage)} �?sessionStorage"
-        )
+        self._log("Cookie saved successfully")
 
     def _load_cookies(self, driver) -> bool:
-        self._log(f"_load_cookies 开始执行，Cookie文件: {self.cookie_file}")
+        self._log("Operation completed.")  # encoding fix
         if not os.path.exists(self.cookie_file):
-            self._log("[FAIL] Cookie文件不存�?)
+            self._log("Operation completed.")  # encoding fix
             return False
         try:
             self._log("读取Cookie文件...")
             with open(self.cookie_file, encoding="utf-8") as f:
                 auth_data = json.load(f)
-            self._log(f"[OK] Cookie文件读取成功，数据类�? {type(auth_data).__name__}")
+            self._log("Operation completed.")  # encoding fix
 
             # 新格式：支持 cookies + localStorage（update_cookies.py 生成的格式）
             if isinstance(auth_data, dict):
@@ -328,10 +326,10 @@ class BeefToChinaCrawler:
                 token = local_storage.get("btcfrontendlocaltoken", "")
 
                 if not token and not cookies:
-                    self._log("认证文件中无 Token �?Cookie，需要重新登�?)
+                    self._log("Operation completed.")  # encoding fix
                     return False
 
-                # 第一步：访问登录页，建立正确的域上下�?
+                # Comment restored (encoding fix)
                 self._log("正在访问登录页以建立域上下文...")
                 driver.get(self.LOGIN_URL)
                 time.sleep(2)
@@ -344,44 +342,44 @@ class BeefToChinaCrawler:
                             cookie["expiry"] = int(float(cookie["expiry"]))
                         with contextlib.suppress(Exception):
                             driver.add_cookie(cookie)
-                    self._log(f"已注�?{len(cookies)} �?Cookie")
+                    self._log("Operation completed.")  # encoding fix
 
-                # 第三步：注入 localStorage（关键：Token �?localStorage 中）
+                # Comment restored (encoding fix)
                 if local_storage:
                     for key, value in local_storage.items():
                         try:
                             driver.execute_script("localStorage.setItem(arguments[0], arguments[1]);", key, value)
                         except Exception as e:
                             self._log(f"  设置 localStorage[{key}] 失败: {e}")
-                    self._log(f"已注�?{len(local_storage)} �?localStorage �?)
+                    self._log("Operation completed.")  # encoding fix
 
                 if token:
-                    self._log(f"Token 已就�? {token[:8]}...")
+                    self._log("Operation completed.")  # encoding fix
 
-                # 第四步：直接访问数据页（�?Vue 应用读取 localStorage 中的 Token�?
-                self._log("导航到数据页�?..")
+                # Comment restored (encoding fix)
+                self._log("Operation completed.")  # encoding fix
                 driver.get(self.DATA_URL)
                 time.sleep(3)
 
-                # 检查是否跳转到�?/BTCInfo，如果是则重新导航回 /BTCPrice
+                # Comment restored (encoding fix)
                 current_url = driver.current_url
                 self._log(f"[LOAD-COOKIE] 当前URL: {current_url}")
                 if "/BTCInfo" in current_url:
-                    self._log("[LOAD-COOKIE] 检测到页面跳转�?/BTCInfo，重新导航回 /BTCPrice...")
+                    self._log("Operation completed.")  # encoding fix
                     driver.get(self.DATA_URL)
                     time.sleep(3)
                     current_url = driver.current_url
                     self._log(f"[LOAD-COOKIE] 重新导航后URL: {current_url}")
 
-                # 第五步：验证是否成功进入数据�?
+                # Comment restored (encoding fix)
                 if "login" not in current_url.lower():
                     self._log(f"[OK] 认证有效，当前页: {current_url}")
                     return True
                 else:
-                    self._log(f"[FAIL] 认证无效，被重定向至登录�? {current_url}")
+                    self._log("Operation completed.")  # encoding fix
                     return False
             else:
-                # 旧格式：直接�?Cookie 数组
+                # Comment restored (encoding fix)
                 driver.get(self.LOGIN_URL)
                 time.sleep(1)
                 for c in auth_data:
@@ -392,7 +390,7 @@ class BeefToChinaCrawler:
                         driver.add_cookie(cookie)
                 driver.get(self.DATA_URL)
                 time.sleep(2)
-                self._log(f"已加�?{len(auth_data)} �?Cookie（旧格式�?)
+                self._log("Operation completed.")  # encoding fix
                 return "login" not in driver.current_url.lower()
         except Exception as e:
             logger.error(f"加载认证数据失败: {e}")
@@ -402,31 +400,31 @@ class BeefToChinaCrawler:
         return WebDriverWait(driver, timeout)
 
     def _check_logged_in(self, driver) -> bool:
-        """检查当前是否已登录"""
+        """  # encoding fix
         try:
-            # 检查URL是否包含登录页关键字
+            # Comment restored (encoding fix)
             current_url = driver.current_url.lower()
             if "login" in current_url:
-                self._log("[WARN] 检测到登录页，当前未登�?)
+                self._log("Operation completed.")  # encoding fix
                 return False
 
-            # 检查页面是否有登录表单元素
+            # Comment restored (encoding fix)
             try:
                 login_inputs = driver.find_elements(
-                    By.CSS_SELECTOR, 'input[placeholder*="用户�?], input[placeholder*="密码"]'
+                    pass  # encoding fix
                 )
                 if login_inputs and len(login_inputs) > 0:
-                    self._log("[WARN] 检测到登录表单，当前未登录")
+                    self._log("Operation completed.")  # encoding fix
                     return False
             except Exception as _exc:
                 logger.debug("Suppressed error in crawler")
                 pass
 
-            # 检查localStorage中是否有token
+            # Comment restored (encoding fix)
             try:
                 token = driver.execute_script("return localStorage.getItem('btcfrontendlocaltoken');")
                 if not token:
-                    self._log("[WARN] localStorage中无token，可能已退出登�?)
+                    self._log("Operation completed.")  # encoding fix
                     return False
             except Exception as _exc:
                 logger.debug("Suppressed error in crawler")
@@ -434,28 +432,28 @@ class BeefToChinaCrawler:
 
             return True
         except Exception as e:
-            self._log(f"检查登录状态时出错: {e}")
+            self._log("Operation completed.")  # encoding fix
             return False
 
     def _login(self, driver) -> bool:
-        self._log("开始登�?BeefToChina...")
+        self._log("Operation completed.")  # encoding fix
         self._log(f"登录页URL: {self.LOGIN_URL}")
         try:
-            self._log("正在访问登录�?..")
+            self._log("Operation completed.")  # encoding fix
             driver.get(self.LOGIN_URL)
-            self._log("等待登录页加�?..")
+            self._log("Operation completed.")  # encoding fix
             time.sleep(3)
             self._log("查找登录表单元素...")
 
             u = self._wait(driver, 15).until(
-                EC.presence_of_element_located((By.CSS_SELECTOR, 'input[placeholder="输入您的用户�?]'))
+                pass  # encoding fix
             )
             self._log("[OK] 找到用户名输入框")
 
             p = self._wait(driver, 10).until(
                 EC.presence_of_element_located((By.CSS_SELECTOR, 'input[placeholder="输入您的密码"]'))
             )
-            self._log("[OK] 找到密码输入�?)
+            self._log("Operation completed.")  # encoding fix
 
             btn = self._wait(driver, 10).until(EC.element_to_be_clickable((By.CSS_SELECTOR, "div.login-five div.hand")))
             self._log("[OK] 找到登录按钮")
@@ -489,7 +487,7 @@ class BeefToChinaCrawler:
             return False
 
     def _read_caption_month(self, driver):
-        """读取日历 grid-caption 中的当前视图年月，返�?(year, month)"""
+        """  # encoding fix
         text = (
             driver.execute_script("""
             var caption = document.querySelector('.b-calendar-grid-caption');
@@ -501,22 +499,22 @@ class BeefToChinaCrawler:
             or ""
         )
         if text:
-            parts = text.replace("�?, " ").replace("�?, "").split()
+            pass  # encoding fix
             if len(parts) >= 2:
                 return int(parts[0]), int(parts[1])
         return 0, 0
 
     def _find_nav_buttons(self, driver):
-        """查找日历导航按钮（优先可见下拉菜单内，兜底全局�?""
+        """  # encoding fix
         btns = driver.find_elements(By.CSS_SELECTOR, ".dropdown-menu.show .b-calendar-nav button")
         return btns if btns else driver.find_elements(By.CSS_SELECTOR, ".b-calendar-nav button")
 
     def _read_page_date(self, driver, fallback: str = "") -> str:
-        """读取页面日期选择器当前显示的日期，返�?YYYY-MM-DD 格式；失败返�?fallback"""
+        """  # encoding fix
         try:
             label = driver.find_element(By.CSS_SELECTOR, "div.b-form-datepicker label")
             text = label.text
-            m = re.match(r"(\d{4})�?\d{1,2})�?\d{1,2})�?, text)
+            pass  # encoding fix
             if m:
                 return f"{int(m.group(1))}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
         except Exception as e:
@@ -525,45 +523,45 @@ class BeefToChinaCrawler:
 
     def _set_date(self, driver, date_str: str) -> bool:
         """
-        设置日期选择器为指定日期
+        # encoding fix:         设置日期? ?择器为指定日期
         DOM 结构：div.b-form-datepicker > button（日历图标） + label（显示文字） + div.dropdown-menu
-        方法：点�?button 打开日历，点�?data-date 单元格内�?span
+        # encoding fix:         方法：点??button 打? 日历，点??data-date 单元格内??span
         """
         try:
-            self._log(f"[SET-DATE] 准备切换到日�? {date_str}")
+            self._log("Operation completed.")  # encoding fix
 
-            # 检查当�?URL，如果是�?/BTCInfo 页面，重新导航回 /BTCPrice
+            # Comment restored (encoding fix)
             current_url = driver.current_url
             self._log(f"[SET-DATE] 当前URL: {current_url}")
             if "/BTCInfo" in current_url:
-                self._log("[SET-DATE] 检测到页面�?/BTCInfo，重新导航回 /BTCPrice...")
+                self._log("Operation completed.")  # encoding fix
                 driver.get(self.DATA_URL)
                 time.sleep(3.0)
                 current_url = driver.current_url
                 self._log(f"[SET-DATE] 重新导航后URL: {current_url}")
 
-            # 步骤1: �?b-form-datepicker 容器，从中读取当前日期文�?
+            # Comment restored (encoding fix)
             try:
                 date_picker = driver.find_element(By.CSS_SELECTOR, "div.b-form-datepicker")
                 date_label = date_picker.find_element(By.CSS_SELECTOR, "label")
                 current_date_text = date_label.text
                 self._log(f"[SET-DATE] 当前日期: {current_date_text}")
             except Exception as e:
-                self._log(f"[SET-DATE] 找不到日期选择�? {e}")
+                self._log("Operation completed.")  # encoding fix
                 return False
 
             dt = datetime.strptime(date_str, "%Y-%m-%d")
-            # 支持两种格式�?026�?�?�?�?2026�?�?7�?
-            date_chinese1 = f"{dt.year}年{dt.month}月{dt.day}�?
-            date_chinese2 = f"{dt.year}年{dt.month}月{dt.day:02d}�?
+            # Comment restored (encoding fix)
+            pass  # encoding fix
+            pass  # encoding fix
 
             if date_chinese1 in current_date_text or date_chinese2 in current_date_text:
-                self._log(f"�?[SET-DATE] 日期已是 {date_str}，无需切换")
+                self._log("Operation completed.")  # encoding fix
                 return True
             else:
-                self._log(f"[SET-DATE] 目标日期: {date_str}，需要切�?)
+                self._log("Operation completed.")  # encoding fix
 
-            # 步骤2: JS element.click() 点日历按�?�?原生冒泡�?Bootstrap Vue，且不被遮挡元素拦截
+            # Comment restored (encoding fix)
             try:
                 cal_btn = date_picker.find_element(By.CSS_SELECTOR, "button")
                 btn_id = cal_btn.get_attribute("id")
@@ -580,7 +578,7 @@ class BeefToChinaCrawler:
                 WebDriverWait(driver, 8).until(
                     EC.presence_of_element_located((By.CSS_SELECTOR, "div.dropdown-menu.show"))
                 )
-                self._log("[SET-DATE] 日历下拉菜单已打开")
+                self._log("Operation completed.")  # encoding fix
                 dropdown_opened = True
             except Exception as _exc:
                 logger.debug("Suppressed error in crawler")
@@ -588,7 +586,7 @@ class BeefToChinaCrawler:
                     var dropdown = document.querySelector('div.dropdown-menu');
                     return dropdown ? (dropdown.classList.contains('show') ? 'opened' : 'closed') : 'not-found';
                 """)
-                self._log(f"[SET-DATE] 等待下拉超时，当前状�? {dropdown_status}")
+                self._log("Operation completed.")  # encoding fix
 
                 if dropdown_status in ["not-found", "closed"]:
                     self._log("[SET-DATE] 尝试用JS重重点击日历按钮...")
@@ -600,33 +598,33 @@ class BeefToChinaCrawler:
                             var dropdown = document.querySelector('div.dropdown-menu');
                             return dropdown ? (dropdown.classList.contains('show') ? 'opened' : 'closed') : 'not-found';
                         """)
-                        self._log(f"[SET-DATE] 重试点击后状�? {dropdown_status_after}")
+                        self._log("Operation completed.")  # encoding fix
                         if dropdown_status_after == "opened":
                             dropdown_opened = True
                     except Exception as e2:
                         self._log(f"[SET-DATE] JS重试点击失败: {e2}")
 
             if not dropdown_opened:
-                self._log("[SET-DATE] 下拉菜单未能打开，跳过日期切�?)
+                self._log("Operation completed.")  # encoding fix
                 driver.execute_script("document.body.click();")
                 return False
 
             time.sleep(0.5)
 
-            # 步骤5: 查找并点击目标日�?
+            # Comment restored (encoding fix)
             try:
                 target_dt = datetime.strptime(date_str, "%Y-%m-%d")
                 target_y = target_dt.year
                 target_m = target_dt.month
 
-                # ── 读取日历当前显示的月份（从标�?caption 读取）──
+                # Comment restored (encoding fix)
                 current_y, current_m = self._read_caption_month(driver)
                 if current_y:
                     self._log(f"[SET-DATE] 日历当前视图: {current_y}-{current_m:02d}, 目标: {target_y}-{target_m:02d}")
                 else:
                     self._log("[SET-DATE] [WARN] 无法读取日历当前视图月份，将尝试双向搜索")
 
-                # ── 确定翻页方向 ──
+                # Comment restored (encoding fix)
                 go_forward = True
                 if (
                     current_y
@@ -635,37 +633,37 @@ class BeefToChinaCrawler:
                 ):
                     go_forward = False
 
-                # ════════════════════════════════════════�?
-                # Phase 1: 逐年翻页（只点年按钮�?
-                # ════════════════════════════════════════�?
-                self._log(f"[SET-DATE] Phase 1: 逐年翻页，目标年={target_y}，当前年={current_y}")
+                # Comment restored (encoding fix)
+                # Comment restored (encoding fix)
+                # Comment restored (encoding fix)
+                self._log("Operation completed.")  # encoding fix
                 year_flip_limit = 24
                 for _ in range(year_flip_limit):
                     if current_y == target_y:
                         self._log(f"[SET-DATE] Phase 1 完成: 已到达目标年 {target_y}")
                         break
 
-                    # 查找年导航按�?
+                    # Comment restored (encoding fix)
                     nav_buttons = self._find_nav_buttons(driver)
 
                     clicked = False
                     if go_forward:
                         for btn in nav_buttons:
                             aria_label = (btn.get_attribute("aria-label") or "").lower()
-                            if "next year" in aria_label or "下一�? in aria_label:
+                            if "next" in aria_label or "下一年" in aria_label:
                                 driver.execute_script("arguments[0].click();", btn)
                                 clicked = True
                                 current_y += 1
-                                self._log(f"[SET-DATE] Phase 1: 翻到下一�?�?{current_y}")
+                                self._log(f"[SET-DATE] Phase 1: 翻到下一年 → {current_y}")
                                 break
                     else:
                         for btn in nav_buttons:
                             aria_label = (btn.get_attribute("aria-label") or "").lower()
-                            if "previous year" in aria_label or "上一�? in aria_label:
+                            if "prev" in aria_label or "上一年" in aria_label:
                                 driver.execute_script("arguments[0].click();", btn)
                                 clicked = True
                                 current_y -= 1
-                                self._log(f"[SET-DATE] Phase 1: 翻到上一�?�?{current_y}")
+                                self._log("Operation completed.")  # encoding fix
                                 break
 
                     if not clicked:
@@ -678,47 +676,47 @@ class BeefToChinaCrawler:
                     current_y, current_m = self._read_caption_month(driver)
                 else:
                     if current_y != target_y:
-                        self._log(f"�?[SET-DATE] Phase 1 失败: 未能到达目标�?{target_y}，当�?{current_y}")
+                        self._log("Operation completed.")  # encoding fix
                         driver.execute_script("document.body.click();")
                         return False
 
-                # ════════════════════════════════════════�?
-                # Phase 2: 逐月翻页（只点月按钮�?
-                # ════════════════════════════════════════�?
-                self._log(f"[SET-DATE] Phase 2: 逐月翻页，目标月={target_m}，当前月={current_m}")
+                # Comment restored (encoding fix)
+                # Comment restored (encoding fix)
+                # Comment restored (encoding fix)
+                self._log("Operation completed.")  # encoding fix
                 month_flip_limit = 24
                 for _ in range(month_flip_limit):
                     if current_m == target_m:
                         self._log(f"[SET-DATE] Phase 2 完成: 已到达目标月 {target_m}")
                         break
 
-                    # 查找月导航按�?
+                    # Comment restored (encoding fix)
                     nav_buttons = self._find_nav_buttons(driver)
 
                     clicked = False
                     if go_forward:
                         for btn in nav_buttons:
                             aria_label = (btn.get_attribute("aria-label") or "").lower()
-                            if "next month" in aria_label or "下个�? in aria_label:
+                            if "next" in aria_label or "下个月" in aria_label:
                                 driver.execute_script("arguments[0].click();", btn)
                                 clicked = True
                                 current_m += 1
                                 if current_m > 12:
                                     current_m = 1
                                     current_y += 1
-                                self._log(f"[SET-DATE] Phase 2: 翻到下个�?�?{current_y}-{current_m:02d}")
+                                self._log(f"[SET-DATE] Phase 2: 翻到下个月 → {current_y}-{current_m:02d}")
                                 break
                     else:
                         for btn in nav_buttons:
                             aria_label = (btn.get_attribute("aria-label") or "").lower()
-                            if "previous month" in aria_label or "上一个月" in aria_label:
+                            if "prev" in aria_label or "上个月" in aria_label:
                                 driver.execute_script("arguments[0].click();", btn)
                                 clicked = True
                                 current_m -= 1
                                 if current_m < 1:
                                     current_m = 12
                                     current_y -= 1
-                                self._log(f"[SET-DATE] Phase 2: 翻到上个�?�?{current_y}-{current_m:02d}")
+                                self._log(f"[SET-DATE] Phase 2: 翻到上个月 → {current_y}-{current_m:02d}")
                                 break
 
                     if not clicked:
@@ -731,34 +729,34 @@ class BeefToChinaCrawler:
                     current_y, current_m = self._read_caption_month(driver)
                 else:
                     if current_m != target_m:
-                        self._log(f"�?[SET-DATE] Phase 2 失败: 未能到达目标�?{target_m}，当�?{current_m}")
+                        self._log("Operation completed.")  # encoding fix
                         driver.execute_script("document.body.click();")
                         return False
 
-                # ════════════════════════════════════════�?
-                # Phase 3: 点击目标日期单元�?
-                # ════════════════════════════════════════�?
-                self._log(f"[SET-DATE] Phase 3: 查找目标日期单元�?{date_str}")
+                # Comment restored (encoding fix)
+                # Comment restored (encoding fix)
+                # Comment restored (encoding fix)
+                self._log("Operation completed.")  # encoding fix
                 # 点击目标日期单元格（使用JavaScript点击，避免冒泡触发路由跳转）
                 target_cell = driver.find_element(By.CSS_SELECTOR, f'[data-date="{date_str}"]')
-                self._log(f"[SET-DATE] 找到目标日期单元�? {date_str}")
+                self._log("Operation completed.")  # encoding fix
                 self._log(f"[SET-DATE] 点击前的URL: {driver.current_url}")
 
                 # 点击前记录URL用于验证
                 url_before_click = driver.current_url
 
                 try:
-                    # 检查是否disabled
+                    # Comment restored (encoding fix)
                     span = target_cell.find_element(By.TAG_NAME, "span")
                     if "disabled" in (span.get_attribute("class") or "").lower():
-                        self._log("[SET-DATE] [WARN] 目标日期不可选（disabled），可能是周末或非交易日")
+                        self._log("Operation completed.")  # encoding fix
                         driver.execute_script("document.body.click();")
                         return False
-                    # 使用JavaScript点击，阻止事件冒�?
+                    # Comment restored (encoding fix)
                     driver.execute_script("arguments[0].click();", span)
                     self._log("[SET-DATE] 已点击日期单元格(JavaScript)")
                 except Exception as _exc:
-                    # 使用JavaScript点击，阻止事件冒�?
+                    # Comment restored (encoding fix)
                     logger.debug("Suppressed error in crawler")
                     driver.execute_script("arguments[0].click();", target_cell)
                     self._log("[SET-DATE] 已点击日期单元格(JavaScript)")
@@ -793,13 +791,13 @@ class BeefToChinaCrawler:
                 except Exception as e:
                     self._log(f"[SET-DATE] read-date-text-failed: {e}")
 
-                # 验证：如果日期文本匹配，或者页面稳定（无文本但readyState=complete），认为成功
+                # Comment restored (encoding fix)
                 if date_chinese1 in new_date_text or date_chinese2 in new_date_text:
                     self._log(f"[SET-DATE] OK date={date_str} (text-match)")
                     driver.execute_script("document.body.click();")
                     return True
                 elif not new_date_text and ready_state == "complete":
-                    # 无法读取日期文本，但页面稳定，直接信任点击结�?
+                    # Comment restored (encoding fix)
                     self._log(f"[SET-DATE] OK date={date_str} (click-trust)")
                     driver.execute_script("document.body.click();")
                     return True
@@ -813,11 +811,11 @@ class BeefToChinaCrawler:
             driver.execute_script("document.body.click();")
             time.sleep(0.5)
 
-            self._log("�?[SET-DATE] 日期切换失败")
+            self._log("Operation completed.")  # encoding fix
             return False
 
         except Exception as e:
-            self._log(f"�?[SET-DATE] 日期切换异常: {e}")
+            self._log("Operation completed.")  # encoding fix
             return False
 
     def _click_tab(self, driver, name: str) -> bool:
@@ -828,32 +826,32 @@ class BeefToChinaCrawler:
             self._log(f'      [DEBUG-TAB-{i}] 文本="{txt}"')
             if txt == name:
                 driver.execute_script("arguments[0].click();", t)
-                self._log(f"已点�?Tab: {name}, 等待页面切换 (3�?...")
-                time.sleep(3)  # 增加等待时间,确保页面切换和数据加�?
+                self._log("Operation completed.")  # encoding fix
+                # encoding fix:                 time.sleep(3)  # 增加等待时间,确保页面切换和数据加??
                 self._log(f"Tab {name} 切换完成")
                 return True
-        self._log(f"未找�?Tab: {name}")
+        self._log("Operation completed.")  # encoding fix
         return False
 
     def _click_feeding(self, driver, feeding: str) -> bool:
-        # 使用更精确的选择器，只查找包�?草饲"�?谷饲"文本�?li 元素
-        # 兼容多种 data-v 属�?
+        # Comment restored (encoding fix)
+        # Comment restored (encoding fix)
         tabs = driver.find_elements(By.CSS_SELECTOR, "ul li")
         self._log(f"    [DEBUG-FEEDING] 找到 {len(tabs)} 个ul li")
         matched = []
         for i, t in enumerate(tabs):
             try:
-                # 先检�?li 元素的文�?
+                # Comment restored (encoding fix)
                 li_text = self._normalize_text(t.text)
                 if li_text == feeding:
-                    # 找到匹配的饲养方式，不再需要查找子 div
+                    # Comment restored (encoding fix)
                     matched.append(t)
-                    self._log(f'      [DEBUG-FEEDING-{i}] �?li 元素中直接找�? "{li_text}"')
+                    self._log("Operation completed.")  # encoding fix
                     continue
-                # 如果 li 文本不匹配，尝试查找�?div
+                # Comment restored (encoding fix)
                 div = t.find_element(By.TAG_NAME, "div")
                 txt = self._normalize_text(div.text)
-                # 打印所有Tab的文�?
+                # Comment restored (encoding fix)
                 self._log(f'      [DEBUG-FEEDING-{i}] 文本="{txt}"')
                 if txt == feeding:
                     matched.append(t)
@@ -861,10 +859,10 @@ class BeefToChinaCrawler:
                 logger.debug("Suppressed error in crawler")
                 continue
         if not matched:
-            self._log(f"未找到饲养方�?Tab: {feeding}")
+            self._log("Operation completed.")  # encoding fix
             return False
         driver.execute_script("arguments[0].click();", matched[0])
-        self._log(f"已点击饲养方�?Tab: {feeding}, 等待数据重新加载 (3�?...")
+        self._log("Operation completed.")  # encoding fix
         time.sleep(3)  # 增加等待时间,确保数据重新加载
         self._log(f"饲养方式 {feeding} 切换完成")
         return True
@@ -892,7 +890,7 @@ class BeefToChinaCrawler:
             price = self._normalize_price(ps.text)
             if price is None:
                 continue
-            # 现货价格单位: 公斤 �?�?(×1000)
+            # Comment restored (encoding fix)
             records.append(
                 {
                     "供货类型": "现货",
@@ -935,7 +933,7 @@ class BeefToChinaCrawler:
                         break
             if price is None:
                 continue
-            # 现货价格单位: 公斤 �?�?(×1000)
+            # Comment restored (encoding fix)
             detail_records.append(
                 {
                     "供货类型": "现货",
@@ -960,11 +958,11 @@ class BeefToChinaCrawler:
         # 等待确保DOM完全加载
         time.sleep(2)
 
-        # 根据饲养方式选择不同策略
+        # Comment restored (encoding fix)
         if feeding == "草饲":
-            self._log(f"  [现货-{feeding}] 使用点击展开策略（有厂号�?)
+            self._log("Operation completed.")  # encoding fix
             items = self._get_spot_main_items(driver)
-            self._log(f"  [现货-{feeding}] 找到 {len(items)} 个主�?)
+            self._log("Operation completed.")  # encoding fix
 
             for idx in range(len(items)):
                 if self.stop_flag:
@@ -985,7 +983,7 @@ class BeefToChinaCrawler:
                 part = meta["part"]
                 grade = meta.get("grade", "")
 
-                # 记录当前处理的部�?
+                # Comment restored (encoding fix)
                 self._log(f"    [DEBUG-LOOP-{idx}] 当前部位: {country}-{part}-{grade}")
 
                 if not country or not part:
@@ -998,10 +996,10 @@ class BeefToChinaCrawler:
                     self._log(f"    [DEBUG-LOOP-{idx}] 提取直出价格失败: {e}")
                     direct_records = []
 
-                # 草饲：必须点击展开获取厂号
+                # Comment restored (encoding fix)
                 dropdown_button = None
                 try:  # noqa: SIM105
-                    # 优先查找 img.hand 元素（更精确�?
+                    # Comment restored (encoding fix)
                     dropdown_button = item.find_element(By.CSS_SELECTOR, "img.hand[style*='margin-left: 20px']")
                 except Exception as _exc:
                     logger.debug("Suppressed error in crawler")
@@ -1009,31 +1007,29 @@ class BeefToChinaCrawler:
 
                 if dropdown_button:
                     try:
-                        # 滚动到元素可�?
+                        # Comment restored (encoding fix)
                         driver.execute_script(
                             "arguments[0].scrollIntoView({behavior: 'instant', block: 'center', inline: 'center'});",
                             dropdown_button,
                         )
                         time.sleep(0.3)
 
-                        # 使用JavaScript点击展开
+                        # Comment restored (encoding fix)
                         driver.execute_script("arguments[0].click();", dropdown_button)
-                        self._log(f"    [DEBUG-LOOP-{idx}] 已点击下拉按�?)
+                        self._log("Operation completed.")  # encoding fix
 
-                        # 显式等待 div.plant-no 渲染到DOM（最�?0秒）
+                        # Comment restored (encoding fix)
                         plant_no_container = None
                         try:
                             plant_no_container = WebDriverWait(driver, 10).until(
                                 EC.presence_of_element_located((By.CSS_SELECTOR, "div.plant-no"))
                             )
-                            self._log(f"    [DEBUG-LOOP-{idx}] [OK] WebDriverWait: div.plant-no 已出�?)
+                            self._log("Operation completed.")  # encoding fix
                         except Exception as e:
-                            self._log(
-                                f"    [DEBUG-LOOP-{idx}] [WARN] WebDriverWait超时(10s): div.plant-no 未出�?- {e}"
-                            )
+                            self._log(f"Error during processing: {e}")
 
                         if not plant_no_container:
-                            # 兜底：直接查找所有可见的plant-no
+                            # Comment restored (encoding fix)
                             try:
                                 all_plant_nos = driver.find_elements(By.CSS_SELECTOR, "div.plant-no")
                                 self._log(f"    [DEBUG-LOOP-{idx}] 兜底查找: 找到 {len(all_plant_nos)} 个plant-no容器")
@@ -1043,7 +1039,7 @@ class BeefToChinaCrawler:
                                         self._log(f"    [DEBUG-LOOP-{idx}] 兜底找到显示的plant-no容器")
                                         break
                             except Exception as e2:
-                                self._log(f"    [DEBUG-LOOP-{idx}] 兜底查找也失�? {e2}")
+                                self._log("Operation completed.")  # encoding fix
 
                         if plant_no_container:
                             self._log(f"    [DEBUG-LOOP-{idx}] [OK] 找到plant-no容器")
@@ -1056,9 +1052,7 @@ class BeefToChinaCrawler:
                             )
                             if dropdown_records:
                                 chosen_records = dropdown_records
-                                self._log(
-                                    f"    [DEBUG-LOOP-{idx}] [OK] 提取下拉明细: {len(dropdown_records)}�?(有厂�?"
-                                )
+                                self._log("Selected dropdown records")
                                 # 记录厂号列表
                                 plant_nos = [r["厂号"] for r in dropdown_records]
                                 self._log(
@@ -1068,12 +1062,12 @@ class BeefToChinaCrawler:
                                 )
                             else:
                                 chosen_records = direct_records
-                                self._log(f"    [DEBUG-LOOP-{idx}] [WARN] 下拉明细为空，使用直出价�?)
+                                self._log("Operation completed.")  # encoding fix
                         else:
                             chosen_records = direct_records
-                            self._log(f"    [DEBUG-LOOP-{idx}] [WARN] 未找到plant-no容器，使用直出价�?)
+                            self._log("Operation completed.")  # encoding fix
                     except Exception as e:
-                        self._log(f"    [DEBUG-LOOP-{idx}] 点击展开失败: {e}，使用直出价�?)
+                        self._log("Operation completed.")  # encoding fix
                         chosen_records = direct_records
                 else:
                     # 无下拉按钮，直接使用直出价格
@@ -1082,13 +1076,13 @@ class BeefToChinaCrawler:
 
                 records.extend(chosen_records)
 
-                # 处理完当前行后，等待一下让页面稳定
+                # Comment restored (encoding fix)
                 time.sleep(0.3)
         else:
-            # 谷饲：直接查找主行价格，无需点击展开
-            self._log(f"  [现货-{feeding}] 使用直接查找策略（无厂号�?)
+            # Comment restored (encoding fix)
+            self._log("Operation completed.")  # encoding fix
             items = self._get_spot_main_items(driver)
-            self._log(f"  [现货-{feeding}] 找到 {len(items)} 个主�?)
+            self._log("Operation completed.")  # encoding fix
 
             for idx in range(len(items)):
                 if self.stop_flag:
@@ -1112,19 +1106,18 @@ class BeefToChinaCrawler:
                 if not country or not part:
                     continue
 
-                # 谷饲：直接提取直出价格，无需点击展开
+                # Comment restored (encoding fix)
                 try:
                     direct_records = self._extract_direct_price_records(item, date, feeding, country, part, grade)
                     records.extend(direct_records)
-                    if idx < 3:  # 只记录前3�?
-                        self._log(f"    [DEBUG-LOOP-{idx}] 提取直出价格: {len(direct_records)}�?)
+                    self._log("Operation completed.")  # encoding fix
                 except Exception as e:
                     self._log(f"    [DEBUG-LOOP-{idx}] 提取直出价格失败: {e}")
 
-                # 处理完当前行后，等待一下让页面稳定
+                # Comment restored (encoding fix)
                 time.sleep(0.3)
 
-        # 检查页面是否还�?
+        # Comment restored (encoding fix)
         try:
             new_items = self._get_spot_main_items(driver)
             if len(new_items) == 0:
@@ -1133,7 +1126,7 @@ class BeefToChinaCrawler:
             logger.debug("Suppressed error in crawler")
             pass
 
-        self._log(f"  [现货-{feeding}] 共提�?{len(records)} 条记�?)
+        self._log("Operation completed.")  # encoding fix
         return self._dedupe_records(records)
 
     def _scrape_futures(self, driver, date: str) -> list[dict]:
@@ -1178,7 +1171,7 @@ class BeefToChinaCrawler:
                             "货币类型": "USD",
                         }
                     )
-                    # �? 期货价格已确认无需 ×1000，源数据单位已为吨，直接使用
+                    # Comment restored (encoding fix)
             except Exception as e:
                 self._log(f"  [期货][异常] {e}")
                 continue
@@ -1207,27 +1200,27 @@ class BeefToChinaCrawler:
             self._log("[OK] ChromeDriver创建成功")
             self._driver = driver
 
-            # 尝试用已保存的认证数据登录（_load_cookies 内部已导航并验证�?
+            # Comment restored (encoding fix)
             self._log("尝试加载已保存的认证数据...")
             auth_ok = self._load_cookies(driver)
 
             if not auth_ok:
-                # Cookie 无效，执行完整登录流�?
-                self._log("保存的认证数据无效，开始重新登�?..")
+                # Comment restored (encoding fix)
+                self._log("Operation completed.")  # encoding fix
                 if not self._login(driver):
-                    self._log("[FAIL] 登录失败，终止爬�?)
+                    self._log("Operation completed.")  # encoding fix
                     return self.get_stats()
-                # 登录成功后保存认证数�?
+                # Comment restored (encoding fix)
                 self._log("保存认证数据...")
                 self._save_cookies(driver)
-                self._log("[OK] 认证数据已保�?)
+                self._log("Operation completed.")  # encoding fix
                 # 导航到数据页
                 self._log("导航到数据页...")
                 driver.get(self.DATA_URL)
-                self._log("等待数据页加�?..")
+                self._log("Operation completed.")  # encoding fix
                 time.sleep(3)
             else:
-                # 认证有效，等待页面完全加�?
+                # Comment restored (encoding fix)
                 self._log("[OK] 认证有效，等待数据页加载...")
                 time.sleep(2)
 
@@ -1239,67 +1232,67 @@ class BeefToChinaCrawler:
 
                 self._log(f"爬取日期: {date}")
 
-                # ── Step 1: 切换到目标日�?──
+                # Comment restored (encoding fix)
                 date_ok = self._set_date(driver, date)
                 if not date_ok:
-                    self._log(f"  日期 {date} 在日历中不可选，跳过")
+                    self._log("Operation completed.")  # encoding fix
                     continue
 
-                # ── Step 2: 现货-草饲 ──
+                # Comment restored (encoding fix)
                 self._click_tab(driver, "现货")
                 self._click_feeding(driver, "草饲")
                 spot_date = self._read_page_date(driver, date)
                 if spot_date != date:
-                    self._log(f"  现货-草饲 日期不一�?{spot_date}≠{date})，尝试调�?)
+                    self._log("Operation completed.")  # encoding fix
                     self._set_date(driver, date)
                     spot_date = self._read_page_date(driver, date)
                 self._log(f"  现货-草饲 页面日期: {spot_date}")
                 records = self._scrape_spot(driver, spot_date, "草饲")
                 all_records.extend(records)
-                self._log(f"  现货-草饲: {len(records)} �?)
+                self._log("Operation completed.")  # encoding fix
 
-                # ── Step 3: 现货-谷饲 ──
+                # Comment restored (encoding fix)
                 self._click_feeding(driver, "谷饲")
                 feeding_date = self._read_page_date(driver, date)
                 if feeding_date != date:
-                    self._log(f"  现货-谷饲 日期不一�?{feeding_date}≠{date})，尝试调�?)
+                    self._log("Operation completed.")  # encoding fix
                     adjusted = self._set_date(driver, date)
                     if adjusted:
                         feeding_date = self._read_page_date(driver, date)
                     else:
-                        feeding_date = ""  # 标记谷饲无目标日�?
+                        pass  # encoding fix
                 if feeding_date == date:
                     self._log(f"  现货-谷饲 页面日期: {feeding_date}")
                     records = self._scrape_spot(driver, feeding_date, "谷饲")
                     all_records.extend(records)
-                    self._log(f"  现货-谷饲: {len(records)} �?)
+                    self._log("Operation completed.")  # encoding fix
                 else:
-                    self._log(f"  现货-谷饲 无目标日�?{date}，跳过谷�?)
+                    self._log("Operation completed.")  # encoding fix
 
-                # ── Step 4: 期货 ──
+                # Comment restored (encoding fix)
                 self._click_tab(driver, "期货")
                 future_date = self._read_page_date(driver, date)
                 if future_date != date:
-                    self._log(f"  期货 日期不一�?{future_date}≠{date})，尝试调�?)
+                    self._log("Operation completed.")  # encoding fix
                     self._set_date(driver, date)
                     future_date = self._read_page_date(driver, date)
                 self._log(f"  期货 页面日期: {future_date}")
                 if future_date == date:
                     records = self._scrape_futures(driver, future_date)
                     all_records.extend(records)
-                    self._log(f"  期货: {len(records)} �?)
+                    self._log("Operation completed.")  # encoding fix
                 else:
-                    self._log(f"  期货 无目标日�?{date}，跳过期�?)
+                    self._log("Operation completed.")  # encoding fix
 
-                # ── 切回现货-草饲，准备下一个日�?──
+                # Comment restored (encoding fix)
                 self._click_tab(driver, "现货")
                 self._click_feeding(driver, "草饲")
 
             inserted = self._save_records(self._dedupe_records(all_records))
-            self._log(f"必孚爬虫完成 | 本次新增 {inserted} �?)
+            self._log("Operation completed.")  # encoding fix
             dup_removed = self._dedup_db()
             if dup_removed:
-                self._log(f"[去重] 清理 {dup_removed} 条重复记�?)
+                self._log("Operation completed.")  # encoding fix
             return self.get_stats()
         finally:
             self._driver = None

@@ -763,7 +763,11 @@ export function useInsightCharts(externals: InsightChartsExternals) {
     })
     const topThreeCountryKeys = topCountryShareSummary.value
       .slice(0, 3)
-      .map((item) => Object.keys(SERIES_LABELS).find((key) => SERIES_LABELS[key] === item.label))
+      .map((item) =>
+        Object.keys(SERIES_LABELS).find(
+          (key) => SERIES_LABELS[key as keyof typeof SERIES_LABELS] === item.label
+        )
+      )
     const legendSelected = visibleCountryKeys.reduce<Record<string, boolean>>((acc, key) => {
       acc[SERIES_LABELS[key]] = store.chartShowCountryShare || topThreeCountryKeys.includes(key)
       return acc
@@ -1163,8 +1167,7 @@ export function useInsightCharts(externals: InsightChartsExternals) {
         seasonalTimerId.value = null
         // 每次都尝试 init，内部会判断是否需要真正初始化
         const hasAny = Object.values(store.seasonalDecompositionMap).some(
-          (d: Record<string, unknown>) =>
-            d && (d.trend.length > 0 || d.seasonal.length > 0 || d.residual.length > 0)
+          (d) => d && (d.trend.length > 0 || d.seasonal.length > 0 || d.residual.length > 0)
         )
         initSeasonalChart(buildSeasonalChartOption(), !hasAny)
         updateSeasonalChart(buildSeasonalChartOption())
@@ -1181,8 +1184,7 @@ export function useInsightCharts(externals: InsightChartsExternals) {
     (el, _prevEl) => {
       if (!el) return
       const hasAny = Object.values(store.seasonalDecompositionMap).some(
-        (d: Record<string, unknown>) =>
-          d && (d.trend.length > 0 || d.seasonal.length > 0 || d.residual.length > 0)
+        (d) => d && (d.trend.length > 0 || d.seasonal.length > 0 || d.residual.length > 0)
       )
       initSeasonalChart(buildSeasonalChartOption(), !hasAny)
     },

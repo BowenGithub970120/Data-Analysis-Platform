@@ -112,12 +112,6 @@
     <ArtTableHeader v-model:columns="columnConfigs" :loading="loading" @refresh="handleSearch">
       <template #left>
         <ElSpace wrap>
-          <!-- 模式切换 -->
-          <ElRadioGroup v-model="isMacroMode" @change="handleModeChange">
-            <ElRadioButton :value="false">价格数据</ElRadioButton>
-            <ElRadioButton :value="true">宏观数据</ElRadioButton>
-          </ElRadioGroup>
-
           <!-- 筛选切换 -->
           <ElButton
             v-ripple
@@ -208,6 +202,10 @@
 
   defineOptions({ name: 'MooketTab' })
 
+  const props = defineProps<{
+    mode: 'price' | 'macro'
+  }>()
+
   // ==================== 主题 ====================
   const settingStore = useSettingStore()
   const { isDark } = storeToRefs(settingStore)
@@ -239,14 +237,13 @@
     handleSelectionChange,
     handleExport,
     handleBatchDelete,
-    handleModeChange,
     clearField,
     formatProductCategory,
     formatPrice,
     formatDate,
     formatNumber,
     formatRatio
-  } = useMooketTab()
+  } = useMooketTab(props.mode)
 
   // ==================== 详情弹窗列配置 ====================
   // 价格数据字段
