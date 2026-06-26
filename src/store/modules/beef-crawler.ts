@@ -15,7 +15,7 @@ import { defineStore } from 'pinia'
 import { ref, reactive } from 'vue'
 import { authFetch } from '@/utils/http/auth-fetch'
 
-const BASE_URL = '/api'
+const BASE_URL = '/api/v1'
 
 async function apiFetch<T = any>(path: string): Promise<T> {
   const res = await authFetch(`${BASE_URL}${path}`)
