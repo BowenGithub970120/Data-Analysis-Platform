@@ -117,6 +117,9 @@ export interface MarketInsightRuntimeConfig {
   default_backcast_count: number
   available_horizons: number[]
   available_history_windows: number[]
+  available_target_months?: string[]
+  available_models?: Array<{ label: string; value: string }>
+  available_seasonal_models?: Array<{ label: string; value: 'additive' | 'multiplicative' }>
   available_seasonal_periods: number[]
   feature_lag_options?: number[]
   selected_feature_lags?: number[]
