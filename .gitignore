@@ -1,9 +1,129 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+build/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+backend/.env
+backend/.env.local
+backend/crawlers/config.json
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+nul
+Thumbs.db
+.DS_Store
+
+# Logs
+*.log
+logs/
+backend/pytest_final.log
+backend/pytest_results.log
+build-final.log
+build-output.log
+build-p1.log
+build.log
+commit.log
+rename_tool.log
+tsc_errors.log
+tsc_errors2.log
+tsc_errors3.log
+typecheck.log
+typecheck2.log
+
+# Coverage
+.coverage
+*.coverage
+backend/.coverage
+coverage/
+coverage.json
+backend/coverage.json
+
+# Databases (runtime data, not source)
+*.db
+*.db-shm
+*.db-wal
+backend/database/
+backend/db/
+backend/market_insight.db
+backend/services/库存管理.db
+database/data/
+database/unified.db
+database/rag_index.json
+data/market_insight.db
+
+# Playwright
+.playwright-cli/
+
+# Temp scripts
+split_ts.py
+fix_broken_final.py
+fix_broken_v1.py
+fix_crawler_final.py
+fix_encoding.py
+fix_encoding_v2.py
+fix_encoding_v3.py
+fix_encoding_v4.py
+fix_encoding_v5.py
+check_caliber.py
+backend/check_data.py
+
+# Temp files
 *.bak
 *.utf8
 _debug_bak.txt
-split_ts.py
 deliverables/broken_lines.txt
 deliverables/_load_cookies_gbk.txt
 deliverables/_load_cookies_raw.txt
 insight_bottom_up_plan_review.md
+insight_bottom_up_plan_v2.md
+
+# Python
 __pycache__/
+*.pyc
+
+# Supabase temp
+supabase/.temp/
+
+# Misc
+pandaai-full.png
+pandaai-login.png
+pandaai-login2.png
+backend/cifer_category_18.png
+nul
+src/views/monitor/nul
+src/views/system/menu/nul
+
+# Workbuddy
+.workbuddy/
+
+# Scripts output
+scripts/output/
+scripts/analysis/
+
+# OCR libs (binary)
+scripts/ocr_libs/
+
+# Docs (generated)
+docs/
+backend/docs/
+
+# Backend cache
+backend/src/data/
+
+# Temp debug scripts
+scripts/analyze_text_format.py
+scripts/check_db.py
+scripts/check_decrypted_config.py
+scripts/check_wechat_config.py
