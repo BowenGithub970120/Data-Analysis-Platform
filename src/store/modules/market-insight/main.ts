@@ -203,16 +203,17 @@ export const useMarketInsightStore = defineStore(
       // ── 关键：把后端为该模型缓存的全套展示数据灌进 store ──
       // 这几个字段原来只在「主模型」上算一份，切模型时不动 → 图表/区间会停留在旧模型上
       if (detail.forecast_interval) {
-        forecastInterval.value = detail.forecast_interval
+        forecastInterval.value = detail.forecast_interval as ForecastIntervalPayload
       }
       if (Array.isArray(detail.forecast_timeline_rows) && detail.forecast_timeline_rows.length) {
-        forecastTimelineRows.value = detail.forecast_timeline_rows
+        forecastTimelineRows.value =
+          detail.forecast_timeline_rows as unknown as MarketInsightForecastBreakdownRow[]
       }
       if (Array.isArray(detail.total_line_rows) && detail.total_line_rows.length) {
-        totalSeriesRows.value = detail.total_line_rows
+        totalSeriesRows.value = detail.total_line_rows as unknown as MarketInsightChartRow[]
       }
       if (Array.isArray(detail.country_line_rows) && detail.country_line_rows.length) {
-        countryStructureRows.value = detail.country_line_rows
+        countryStructureRows.value = detail.country_line_rows as unknown as MarketInsightChartRow[]
       }
       if (detail.model_diagnostics) {
         modelDiagnostics.value = detail.model_diagnostics
@@ -387,6 +388,7 @@ export const useMarketInsightStore = defineStore(
       // 参数
       modelMode,
       chartShowForecastBand,
+      chartShowFittedLines,
       chartShowCountryShare,
       chartFocus,
       chartMetricMode,
@@ -514,7 +516,7 @@ export const useMarketInsightStore = defineStore(
         'insightControls',
         'availableModels'
       ],
-      afterRestore(ctx) {
+      afterHydrate(ctx: any) {
         // 一次性迁移：旧用户 localStorage 可能缓存了 mapeDecayEnabled=false（旧默认值）
         // 新默认值为 true，与 DB 配置 market_insight_config.json 一致
         if ((ctx.store as any).mapeDecayEnabled === false) {

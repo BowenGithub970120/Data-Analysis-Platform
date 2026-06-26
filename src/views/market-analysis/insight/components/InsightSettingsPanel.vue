@@ -1,5 +1,4 @@
 <template>
-  <!-- @ts-nocheck -->
   <ElDrawer v-model="visible" title="统一设置面板" size="540px">
     <div class="drawer-settings-body">
       <div class="drawer-settings-scroll">
@@ -796,9 +795,8 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck
   import { ref, computed, watch, onMounted } from 'vue'
-  import { ArrowDown, InfoFilled } from '@element-plus/icons-vue'
+  import { ArrowDown } from '@element-plus/icons-vue'
   import { useMarketInsightStore } from '@/store/modules/market-insight'
   import { useMarketInsightModelStore } from '@/store/modules/market-insight'
   import type { InsightModelInfo } from '@/api/market/market-insight'
@@ -812,7 +810,6 @@
     getMarketInsightSourceConfig,
     uploadMarketInsightSource
   } from '@/api/market/market-insight'
-  import type { MarketInsightRuntimeConfig } from '@/api/market/market-insight'
   import { ElMessage } from '@/utils/element'
   import { buildRuntimePayload } from '../composables/useInsightActions'
 

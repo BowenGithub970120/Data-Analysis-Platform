@@ -72,6 +72,13 @@ export function useInsightFormatters() {
     return buildMonthRange(sorted[0], sorted[sorted.length - 1])
   }
 
+  const normalizeMonthText = (value?: string | null) => {
+    if (!value) return null
+    const match = String(value).match(/^(\d{4})-(\d{2})/)
+    if (!match) return null
+    return `${match[1]}-${match[2]}`
+  }
+
   return {
     formatDecimal,
     formatTon,
@@ -81,6 +88,7 @@ export function useInsightFormatters() {
     formatMonthAxis,
     parseMonthText,
     buildMonthRange,
-    buildMonthRangeFromList
+    buildMonthRangeFromList,
+    normalizeMonthText
   }
 }

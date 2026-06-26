@@ -572,7 +572,7 @@
     dragCounter = 0
     const files = e.dataTransfer?.files
     if (!files?.length) return
-    for (const file of files) {
+    for (const file of Array.from(files)) {
       addFile(file)
     }
   }
@@ -581,7 +581,7 @@
     const items = e.clipboardData?.items
     if (!items) return
 
-    for (const item of items) {
+    for (const item of Array.from(items)) {
       if (item.kind === 'file') {
         const file = item.getAsFile()
         if (file) {
@@ -637,14 +637,14 @@
   watch([messages, chatHistory, selectedPromptId], saveToStorage, { deep: true })
 
   // ─── 消息发送 ────────────────────────────────────────────────────
-  const sendMessage = async (e?: KeyboardEvent): Promise<void> => {
+  const sendMessage = async (e?: Event): Promise<void> => {
     if (e) {
-      if (e.shiftKey) return
+      if (e instanceof KeyboardEvent && e.shiftKey) return
       e.preventDefault()
     }
 
     const text = messageText.value.trim()
-    const files = [...pendingFiles.value]
+    const files = Array.from(pendingFiles.value)
     if (!text && !files.length) return
     if (isLoading.value) return
 
