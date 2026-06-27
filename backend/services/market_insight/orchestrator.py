@@ -122,6 +122,22 @@ def _build_market_insight_result(
         calc_series_diagnostics(train_df[target_col], target_series_label),
         calc_series_diagnostics(train_df["arrive_actual"], "到港当期值合计"),
     ]
+
+    # ── Batch 5: 因子分析反哺预测 ─────────────────────────────────────
+    # 当 use_factor_scores 开启且数据充足时，对 exogenous 特征做 PCA 降维，
+    # 将因子得分列注入 train_df，作为新特征供 feature_regression 等模型使用。
+    factor_info: dict[str, Any] = {}
+    factor_cols: list[str] = []
+    try:
+        from .factor_bridge import compute_factor_scores, should_use_factor_scores
+
+        if should_use_factor_scores(train_df, target_col, runtime_config):
+            train_df, factor_cols, factor_info = compute_factor_scores(train_df)
+            if factor_cols:
+                logger.info("[factor_bridge] 注入 %d 个因子列: %s", len(factor_cols), factor_cols)
+    except Exception:
+        logger.exception("[factor_bridge] 因子得分计算失败，跳过（不影响主流程）")
+
     total_model, all_models, model_recommendations, recommended_model_mode = choose_total_model(
         train_df, model_mode, runtime_config, model_params=model_params, enabled_models=enabled_models
     )
@@ -655,6 +671,7 @@ def _build_market_insight_result(
         "backcastRows": backcast_rows,
         "modelDetailMap": _json_safe(model_detail_map),
         "modelDiagnostics": build_model_diagnostics(total_model, actual_series, nlags=20),
+        "factorInfo": _json_safe(factor_info) if factor_info else None,
     }
 
     # ── 自下而上分国预测（附加增强，不影响合计层结果）──────────────────
