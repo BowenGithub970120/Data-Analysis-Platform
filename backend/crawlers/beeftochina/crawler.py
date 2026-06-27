@@ -590,7 +590,7 @@ class BeefToChinaCrawler:
                 date_label = date_picker.find_element(By.CSS_SELECTOR, "label")
                 current_date_text = date_label.text
                 self._log(f"[SET-DATE] 当前日期: {current_date_text}")
-            except Exception as e:
+            except Exception:
                 self._log("Operation completed.")  # encoding fix
                 return False
 
@@ -858,7 +858,7 @@ class BeefToChinaCrawler:
             self._log("Operation completed.")  # encoding fix
             return False
 
-        except Exception as e:
+        except Exception:
             self._log("Operation completed.")  # encoding fix
             return False
 
@@ -1082,7 +1082,7 @@ class BeefToChinaCrawler:
                                         plant_no_container = pn
                                         self._log(f"    [DEBUG-LOOP-{idx}] 兜底找到显示的plant-no容器")
                                         break
-                            except Exception as e2:
+                            except Exception:
                                 self._log("Operation completed.")  # encoding fix
 
                         if plant_no_container:
@@ -1110,7 +1110,7 @@ class BeefToChinaCrawler:
                         else:
                             chosen_records = direct_records
                             self._log("Operation completed.")  # encoding fix
-                    except Exception as e:
+                    except Exception:
                         self._log("Operation completed.")  # encoding fix
                         chosen_records = direct_records
                 else:

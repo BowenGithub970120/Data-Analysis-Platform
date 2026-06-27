@@ -9,7 +9,7 @@ Example:
     >>> service = MarketDataService(repo, repo)
 """
 
-from .api import market_data_router, market_price_router, macro_data_router
+from .api import macro_data_router, market_data_router, market_price_router
 from .application import (
     BatchSaveMarketDataCommand,
     GetLatestPriceQuery,

@@ -634,7 +634,7 @@ def _build_training_artifacts() -> tuple[
 
         # ── 自下而上分国预测特征注入 ──────────────────────────────────
         # 牧集宏观数据（日频→月频）+ 装船 caliber 合并 + 巴西海关
-        from .mooket_feature_bridge import load_bottom_up_features, get_bottom_up_feature_columns
+        from .mooket_feature_bridge import get_bottom_up_feature_columns, load_bottom_up_features
 
         bottom_up_features = load_bottom_up_features(long_df, date_index)
         bottom_up_meta = {m["col_key"]: m for m in get_bottom_up_feature_columns()}

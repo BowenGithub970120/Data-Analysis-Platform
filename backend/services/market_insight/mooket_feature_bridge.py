@@ -19,10 +19,9 @@ import math
 import sqlite3
 from typing import Any
 
-import numpy as np
 import pandas as pd
 
-from .constants import BOTTOM_UP_COUNTRIES, BOTTOM_UP_COUNTRY_LABELS, MARKET_INSIGHT_DB_FILE
+from .constants import BOTTOM_UP_COUNTRY_LABELS, MARKET_INSIGHT_DB_FILE
 
 logger = logging.getLogger(__name__)
 

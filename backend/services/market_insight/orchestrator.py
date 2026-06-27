@@ -2,30 +2,38 @@ from __future__ import annotations
 
 import logging
 import math
+from collections.abc import Callable
 from dataclasses import asdict
-from typing import Any, Callable
+from typing import Any
 
 import numpy as np
 import pandas as pd
 
+from .config import *
 from .constants import *
 from .constants import _json_safe  # noqa: F401
-from .stats import *
-from .models import *
-from .config import *
 from .excel_parser import *
+from .models import *
 from .performance_logger import *
+from .stats import *
 
 logger = logging.getLogger(__name__)
 
 
-from .builders.table_builder import *
-from .builders.table_builder import _safe_mbe, _safe_peak_deviation, _build_model_recommendation_metrics, _build_safe_dynamic_mapping  # noqa: F401
 from .builders.chart_builder import *
-from .builders.scenario_builder import *
 from .builders.diagnostic_builder import *
 from .builders.diagnostic_builder import _TIME_SERIES_FAMILIES  # noqa: F401
+from .builders.scenario_builder import *
+from .builders.table_builder import *
+from .builders.table_builder import (  # noqa: F401
+    _build_model_recommendation_metrics,
+    _build_safe_dynamic_mapping,
+    _safe_mbe,
+    _safe_peak_deviation,
+)
 from .builders.version_builder import *
+
+
 def _get_insight_name_map() -> dict[str, str]:
     """从注册器获取 key→label 映射（含 auto/recommended 外的所有注册模型）。"""
     from .registry import insight_registry

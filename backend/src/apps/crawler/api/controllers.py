@@ -1074,8 +1074,8 @@ def _import_wechat_prices_sync(file_bytes: bytes, default_source: str, sheet_nam
             "errors": [],
         }
 
-    import os as _os
     import hashlib
+    import os as _os
     from datetime import datetime
 
     from backend.crawlers.config import MARKET_PRICES_DB

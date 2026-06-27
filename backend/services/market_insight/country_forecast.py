@@ -14,15 +14,15 @@ from __future__ import annotations
 
 import logging
 import math
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any
 
 import numpy as np
 import pandas as pd
 
 from .constants import BOTTOM_UP_COUNTRIES, BOTTOM_UP_COUNTRY_LABELS, ModelResult  # noqa: F401
-
 from .models import choose_total_model, iterative_forecast
 from .registry import insight_registry
 
@@ -106,6 +106,7 @@ def _auto_tune_params(
     超时 30s 返回当前最优。
     """
     import time
+
     from statsmodels.tsa.statespace.sarimax import SARIMAX
 
     series = monthly_df[col_key].dropna().astype(float)

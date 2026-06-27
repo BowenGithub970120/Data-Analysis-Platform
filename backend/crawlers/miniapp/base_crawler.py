@@ -5,7 +5,6 @@ BaseMiniProgramCrawler — 微信小程序爬虫抽象基类
 插件化注册：CRAWLER_REGISTRY 为全局注册表，子类在模块加载时自动注册。
 """
 
-import json
 import logging
 import sqlite3
 import threading
