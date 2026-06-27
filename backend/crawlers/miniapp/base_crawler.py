@@ -128,11 +128,11 @@ class BaseMiniProgramCrawler(ABC):
             conn.execute('''
                 INSERT INTO prices (
                     sku_code, factory_code, date, supply_type, price_type, price, currency_type, 
-                    grade, spec, warehouse, quantity
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    grade, spec, warehouse, quantity, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ''', (
                 sku_code, factory_code, date, '现货', price_type, price, currency_type,
-                '', spec, warehouse, quantity
+                '', spec, warehouse, quantity, created_at
             ))
             
             conn.commit()

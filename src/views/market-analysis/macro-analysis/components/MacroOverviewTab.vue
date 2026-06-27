@@ -102,10 +102,6 @@
 
   const cpiChartRef = ref<InstanceType<typeof ChartTableCard> | null>(null)
 
-  async function getDataURL(): Promise<string | null> {
-    return cpiChartRef.value?.getDataURL() ?? null
-  }
-
   const store = useMacroAnalysisStore()
   const detailsDialogVisible = ref(false)
 
@@ -224,8 +220,6 @@
   function fmtPct(_row: Record<string, unknown>, _col: unknown, val: unknown) {
     return typeof val === 'number' ? `${(val * 100).toFixed(2)}%` : String(val)
   }
-
-  defineExpose({ getDataURL })
 </script>
 
 <style scoped lang="scss">

@@ -160,6 +160,19 @@ export function useBeefImportKline() {
         if (r.factoryCode) factoryCodeSet.add(r.factoryCode)
       }
 
+      // 如果当前数据中没有包含所有可能的数据源，尝试从 distinct 接口获取
+      try {
+        const { getMarketPriceDistinct } = await import('@/api/market/market-price')
+        const distinctRes = await getMarketPriceDistinct()
+        if (distinctRes && distinctRes.data_source) {
+          distinctRes.data_source.forEach(ds => {
+            if (ds) dataSourceSet.add(ds)
+          })
+        }
+      } catch (err) {
+        console.warn('Failed to fetch distinct data sources:', err)
+      }
+
       allDataSources.value = Array.from(dataSourceSet).sort()
       allSupplyTypes.value = Array.from(supplySet).sort()
       allOrigins.value = Array.from(originSet).sort()
