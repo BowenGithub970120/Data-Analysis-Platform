@@ -16,6 +16,7 @@ import logging
 import sqlite3
 from pathlib import Path
 from typing import Any
+from collections.abc import Callable
 
 import numpy as np
 import pandas as pd
@@ -1364,6 +1365,8 @@ def _calculate_market_insight_from_sqlite(
     selected_feature_columns: list[str] | None = None,
     enabled_models: list[str] | None = None,
     country_models: dict[str, Any] | None = None,
+    model_params: dict[str, Any] | None = None,
+    progress_callback: Callable[[int, int, str], None] | None = None,
 ) -> dict[str, Any]:
     """从长表读取数据构建预测模型。"""
     db_path = _get_market_insight_db_path()
@@ -1464,6 +1467,8 @@ def _calculate_market_insight_from_sqlite(
         quality=quality,
         enabled_models=enabled_models,
         country_models=country_models,
+        model_params=model_params,
+        progress_callback=progress_callback,
     )
 
 

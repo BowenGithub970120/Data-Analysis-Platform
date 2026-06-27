@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import logging
 import math
+from collections.abc import Callable
 from dataclasses import asdict
-from typing import Any, Callable
+from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -15,9 +17,7 @@ from .models import *
 from .config import *
 from .excel_parser import *
 from .performance_logger import *
-
 logger = logging.getLogger(__name__)
-
 
 from .builders.table_builder import *
 from .builders.table_builder import _safe_mbe, _safe_peak_deviation, _build_model_recommendation_metrics, _build_safe_dynamic_mapping  # noqa: F401
@@ -26,6 +26,8 @@ from .builders.scenario_builder import *
 from .builders.diagnostic_builder import *
 from .builders.diagnostic_builder import _TIME_SERIES_FAMILIES  # noqa: F401
 from .builders.version_builder import *
+
+
 def _get_insight_name_map() -> dict[str, str]:
     """从注册器获取 key→label 映射（含 auto/recommended 外的所有注册模型）。"""
     from .registry import insight_registry
@@ -87,6 +89,8 @@ def _build_market_insight_result(
     fallback_backcast_targets: list[str] | None = None,
     enabled_models: list[str] | None = None,
     country_models: dict[str, Any] | None = None,
+    model_params: dict[str, Any] | None = None,
+    progress_callback: Callable[[int, int, str], None] | None = None,
 ) -> dict[str, Any]:
     runtime_config = get_market_insight_runtime_config()
     target_col = runtime_config.get("target_col", "total_import")
@@ -119,7 +123,7 @@ def _build_market_insight_result(
         calc_series_diagnostics(train_df["arrive_actual"], "到港当期值合计"),
     ]
     total_model, all_models, model_recommendations, recommended_model_mode = choose_total_model(
-        train_df, model_mode, runtime_config, enabled_models=enabled_models
+        train_df, model_mode, runtime_config, model_params=model_params, enabled_models=enabled_models
     )
     actual_series = train_df.set_index("date")[target_col].dropna()
     # ── 给每条推荐项补 MAPE / MBE / 峰值偏差 ───────────────────────────────
@@ -732,6 +736,8 @@ def calculate_market_insight(
                 selected_feature_columns=selected_feature_columns or None,
                 enabled_models=enabled_models,
                 country_models=country_models,
+                model_params=model_params,
+                progress_callback=progress_callback,
             )
         # 增强诊断：在错误信息里附带 data_source_mode / DB 路径 / DB 行数 / 数据源列表，
         # 方便用户/运维在日志中直接定位根因。
@@ -804,6 +810,8 @@ def calculate_market_insight(
         quality=quality,
         enabled_models=enabled_models,
         country_models=country_models,
+        model_params=model_params,
+        progress_callback=progress_callback,
     )
 
 
