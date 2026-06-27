@@ -57,82 +57,83 @@ class FeatureRegressionModel(BaseInsightModel):
         return monthly_df[target_col].notna().sum() >= max(min_train_size, 18)
 
     def backtest(self, monthly_df: pd.DataFrame, target_col: str, runtime_config: dict[str, Any]) -> ModelResult:
+        """
+        滚动预测回测（消除信息泄漏）。
+
+        逐月 refit：用 [0..t-1] 数据拟合 Ridge，预测 t。
+        MAPE 基于滚动预测值计算，与 arimax.py 口径完全一致。
+        """
         from backend.services.analysis_engine.ridge_utils import ridge_fit
 
         from ..models import _build_feature_design, _make_next_feature_row, _predict_with_coeffs
 
         design_df, feature_cols = _build_feature_design(monthly_df, target_col, runtime_config)
         min_train_size = max(int(runtime_config.get("min_train_size") or DEFAULT_RUNTIME_CONFIG["min_train_size"]), 18)
-        preds = []
-        # 拟合起点：从 0 开始，让拟合线覆盖整个训练集
-        # 早期特征不足时由 fallback（persistence / 首值）兜底
-        start_idx = 0
-        for i in range(start_idx, len(design_df)):
-            train = design_df.iloc[:i].dropna(subset=feature_cols + [target_col]).copy()
-            test = design_df.iloc[[i]].dropna(subset=feature_cols).copy()
-            if test.empty:
-                continue
-            if train.empty or len(train) < min_train_size:
-                # 样本不足：使用持久化预测
-                hist_vals = design_df[target_col].tolist()
-                fb_idx = i - 1
-                while fb_idx >= 0 and pd.isna(hist_vals[fb_idx]):
-                    fb_idx -= 1
-                fallback_val = float(hist_vals[fb_idx]) if fb_idx >= 0 else 0.0
-                preds.append((test.iloc[0]["date"], fallback_val))
-                continue
-            coeffs, _alpha, _score = ridge_fit(train[feature_cols].values, train[target_col].values)
-            # 修复滞后错觉：在历史区间，我们希望看到的是模型对当期数据的拟合能力
-            # 因此这里不再使用滚动预测（用 t-1 预测 t），而是直接计算全量数据的拟合值
-            pass
 
-        train_full = design_df.dropna(subset=feature_cols + [target_col]).copy()
-        if train_full.empty:
-            raw_series = monthly_df[["date", target_col]].dropna().copy()
-            last_value = float(raw_series[target_col].iloc[-1]) if not raw_series.empty else 0.0
+        # ── 滚动预测回测（逐月 refit） ─────────────────────────────────
+        preds: dict[Any, float] = {}
+        for i in range(min_train_size, len(design_df)):
+            train = design_df.iloc[:i].dropna(subset=feature_cols + [target_col]).copy()
+            test_row = design_df.iloc[[i]].dropna(subset=feature_cols).copy()
+            if test_row.empty or train.empty or len(train) < min_train_size:
+                hist = design_df[target_col].dropna().tolist()
+                preds[design_df.iloc[i]["date"]] = float(hist[-1]) if hist else 0.0
+                continue
+            coeffs, _, _ = ridge_fit(train[feature_cols].values, train[target_col].values)
+            next_row = _make_next_feature_row(train, target_col, feature_cols, float(train[target_col].iloc[-1]))
+            preds[test_row.iloc[0]["date"]] = _predict_with_coeffs(coeffs, next_row, feature_cols)
+
+        if not preds:
+            raw = monthly_df[["date", target_col]].dropna()
             return ModelResult(
                 model_name=self.label,
-                forecast=last_value,
+                forecast=float(raw[target_col].iloc[-1]) if not raw.empty else 0.0,
                 backtest_mape=np.nan,
                 backtest_mae=np.nan,
                 backtest_rmse=np.nan,
                 predictions=pd.Series(dtype=float),
                 residuals=pd.Series(dtype=float),
-                diagnostics={
-                    "model_family": "feature_regression",
-                    "skipped": True,
-                    "reason": "train_full_empty_after_dropna",
-                },
-                error_message="样本量不足或特征为空，模型跳过训练",
+                diagnostics={"model_family": "feature_regression", "skipped": True, "reason": "no_rolling_preds"},
+                error_message="样本量不足，模型跳过训练",
                 status="failed",
             )
 
-        coeffs_full, best_alpha_full, cv_score_full = ridge_fit(
-            train_full[feature_cols].values, train_full[target_col].values
-        )
-
-        # 使用全量系数计算拟合值，消除滞后错觉
-        # 注意：为了让拟合线覆盖所有历史月份，我们使用 design_df 的全量数据（即使某些特征为空）
-        # 对于特征为空的早期月份，我们使用持久化（首值或均值）兜底，或者仅使用截距项
-        full_design = design_df.dropna(subset=[target_col]).copy()
-
-        # 填充缺失特征（用均值或 0）以便计算拟合值
-        filled_features = full_design[feature_cols].fillna(0).values
-        fitted_values = np.column_stack([np.ones(len(full_design)), filled_features]) @ coeffs_full
-        pred_series = pd.Series(fitted_values, index=full_design["date"], name="pred", dtype=float)
-
+        pred_series = pd.Series(preds, name="pred", dtype=float)
         actual = (
             design_df[["date", target_col]]
             .dropna()
             .drop_duplicates(subset=["date"], keep="last")
             .set_index("date")[target_col]
         )
-        residuals = actual - pred_series
+        common_idx = pred_series.index.intersection(actual.index)
+        residuals = actual.loc[common_idx] - pred_series.loc[common_idx]
+
+        # ── 全量拟合（用于诊断系数和 forecast_step） ───────────────────
+        train_full = design_df.dropna(subset=feature_cols + [target_col]).copy()
+        if train_full.empty:
+            return ModelResult(
+                model_name=self.label,
+                forecast=float(monthly_df[target_col].dropna().iloc[-1]),
+                backtest_mape=calc_mape(actual.loc[common_idx], pred_series.loc[common_idx]),
+                backtest_mae=calc_mae(actual.loc[common_idx], pred_series.loc[common_idx]),
+                backtest_rmse=calc_rmse(actual.loc[common_idx], pred_series.loc[common_idx]),
+                predictions=pred_series,
+                residuals=residuals,
+                diagnostics={"model_family": "feature_regression", "skipped": True, "reason": "train_full_empty"},
+                error_message="全量拟合数据不足",
+                status="failed",
+            )
+
+        coeffs_full, best_alpha_full, cv_score_full = ridge_fit(
+            train_full[feature_cols].values, train_full[target_col].values
+        )
         next_row = _make_next_feature_row(train_full, target_col, feature_cols, float(train_full[target_col].iloc[-1]))
+        forecast = _predict_with_coeffs(coeffs_full, next_row, feature_cols)
         fitted = pd.Series(
             np.column_stack([np.ones(len(train_full)), train_full[feature_cols].values]) @ coeffs_full,
             index=train_full["date"],
         )
+
         diagnostics = regression_diagnostics(
             pd.Series(train_full["lag_1"].values, index=train_full["date"])
             if "lag_1" in train_full.columns
@@ -141,40 +142,23 @@ class FeatureRegressionModel(BaseInsightModel):
             pd.Series(train_full[target_col].values, index=train_full["date"]) - fitted,
         )
         diagnostics.update(ljung_box_test(residuals))
-        diagnostics.update(
-            {
-                "model_family": "feature_regression",
-                "uses_autoregression": True,
-                "feature_name": f"{target_col}_feature_regression",
-                "feature_count": len(feature_cols),
-                "top_features": feature_cols[:8],
-                "ridge_alpha": float(best_alpha_full),
-                "ridge_cv_score": float(cv_score_full),
-                "parameter_explanations": [
-                    {"name": "lag_features", "value": "1/2/3/6/12", "meaning": "使用多阶滞后特征捕捉短期与季节性惯性"},
-                    {
-                        "name": "rolling_features",
-                        "value": "mean/std",
-                        "meaning": "使用滚动均值与波动率刻画局部趋势和扰动",
-                    },
-                    {
-                        "name": "calendar_features",
-                        "value": "month/quarter",
-                        "meaning": "引入月份和季度特征识别经营季节节奏",
-                    },
-                    {
-                        "name": "exogenous_features",
-                        "value": "arrive/shipment/price",
-                        "meaning": "尽可能吸收到港、装船、价格等外部线索",
-                    },
-                    {
-                        "name": "ridge_alpha",
-                        "value": float(best_alpha_full),
-                        "meaning": "Ridge 正则化强度 (TimeSeriesSplit CV 选优)",
-                    },
-                ],
-            }
-        )
+        diagnostics.update({
+            "model_family": "feature_regression",
+            "uses_autoregression": True,
+            "feature_name": f"{target_col}_feature_regression",
+            "feature_count": len(feature_cols),
+            "top_features": feature_cols[:8],
+            "ridge_alpha": float(best_alpha_full),
+            "ridge_cv_score": float(cv_score_full),
+            "backtest_method": "rolling",
+            "parameter_explanations": [
+                {"name": "lag_features", "value": "1/2/3/6/12", "meaning": "使用多阶滞后特征捕捉短期与季节性惯性"},
+                {"name": "rolling_features", "value": "mean/std", "meaning": "使用滚动均值与波动率刻画局部趋势和扰动"},
+                {"name": "calendar_features", "value": "month/quarter", "meaning": "引入月份和季度特征识别经营季节节奏"},
+                {"name": "exogenous_features", "value": "arrive/shipment/price", "meaning": "尽可能吸收到港、装船、价格等外部线索"},
+                {"name": "ridge_alpha", "value": float(best_alpha_full), "meaning": "Ridge 正则化强度 (TimeSeriesSplit CV 选优)"},
+            ],
+        })
         diagnostics["coefficients"] = extract_ridge_multivariate_coefficients(
             coeffs=coeffs_full,
             X=train_full[feature_cols].values,
@@ -183,13 +167,12 @@ class FeatureRegressionModel(BaseInsightModel):
             ridge_alpha=float(best_alpha_full),
             include_intercept=True,
         )
-        forecast = _predict_with_coeffs(coeffs_full, next_row, feature_cols)
         return ModelResult(
             self.label,
             forecast,
-            calc_mape(actual, pred_series),
-            calc_mae(actual, pred_series),
-            calc_rmse(actual, pred_series),
+            calc_mape(actual.loc[common_idx], pred_series.loc[common_idx]),
+            calc_mae(actual.loc[common_idx], pred_series.loc[common_idx]),
+            calc_rmse(actual.loc[common_idx], pred_series.loc[common_idx]),
             pred_series,
             residuals,
             diagnostics,
