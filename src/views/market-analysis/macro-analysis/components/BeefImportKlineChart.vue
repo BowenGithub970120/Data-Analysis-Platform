@@ -716,8 +716,11 @@
   watch(
     () => [kline.klineData.value, indicatorHook.indicators.value] as const,
     () => {
-      if (!chartInstance) return
       if (!chartRef.value) return
+      if (!chartInstance) {
+        initChart()
+        return
+      }
       // 副图数量变化时需要重新 resize + 重建
       chartInstance.dispose()
       chartInstance = echarts.init(chartRef.value)
@@ -741,7 +744,7 @@
   watch(
     () => kline.loading.value,
     (val) => {
-      if (!val && kline.isFilterReady.value && chartRef.value) {
+      if (!val && kline.isFilterReady.value) {
         nextTick(() => initChart())
       }
     }
