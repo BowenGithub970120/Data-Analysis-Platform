@@ -111,7 +111,6 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck
   import { ref, onMounted, shallowRef, nextTick, defineAsyncComponent, watch } from 'vue'
   import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
   import { useMacroAnalysis } from './composables/useMacroAnalysis'
@@ -145,12 +144,8 @@
   const cpiTabMounted = ref(false)
 
   // 批发价格走势 / Minerva — 懒初始化的 composable 引用
-  const beefMarket = shallowRef<ReturnType<
-    typeof import('./composables/useBeefMarketAnalysis').useBeefMarketAnalysis
-  > | null>(null)
-  const minerva = shallowRef<ReturnType<
-    typeof import('./composables/useMinervaPriceIndex').useMinervaPriceIndex
-  > | null>(null)
+  const beefMarket = shallowRef<any>(null)
+  const minervaIndex = shallowRef<any>(null)
   const syncedRowRef = ref<any>(null)
   const macroOverviewRef = ref<any>(null)
   const klineChartRef = ref<any>(null)
@@ -170,8 +165,8 @@
 
   // ── Minerva 事件处理 ──
   async function onMinervaSaveConfig(path: string) {
-    if (!minerva.value) return
-    const res = await minerva.value.saveConfig(path)
+    if (!minervaIndex.value) return
+    const res = await minervaIndex.value.saveConfig(path)
     if (syncedRowRef.value) {
       syncedRowRef.value.showMessage(
         res.success ? '路径已保存' : `保存失败: ${res.error}`,
@@ -181,8 +176,8 @@
   }
 
   async function onMinervaRefresh() {
-    if (!minerva.value) return
-    const res = await minerva.value.doRefresh()
+    if (!minervaIndex.value) return
+    const res = await minervaIndex.value.doRefresh()
     if (syncedRowRef.value) {
       syncedRowRef.value.showMessage(
         res.success ? `刷新成功，已导入 ${res.rowCount} 条数据` : `刷新失败: ${res.error}`,
@@ -192,8 +187,8 @@
   }
 
   async function onMinervaImport(file: File) {
-    if (!minerva.value) return
-    const res = await minerva.value.doImport(file)
+    if (!minervaIndex.value) return
+    const res = await minervaIndex.value.doImport(file)
     if (syncedRowRef.value) {
       syncedRowRef.value.showMessage(
         res.success ? `导入成功，共 ${res.rowCount} 条数据` : `导入失败: ${res.error}`,
@@ -254,7 +249,7 @@
       const mv = useMinervaPriceIndex()
 
       beefMarket.value = bm
-      minerva.value = mv
+      minervaIndex.value = mv
 
       // 桥接模板绑定
       watch(
