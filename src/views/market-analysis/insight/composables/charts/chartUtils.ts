@@ -1,0 +1,319 @@
+// @ts-nocheck
+/**
+ * chartUtils.ts
+ * 图表共享工具函数 + 类型定义
+ * 被 useInsightCharts.ts 和 3 个图表模块共用
+ */
+import type { EChartsCoreOption } from '@/plugins/echarts'
+import type {
+  MarketInsightChartRow,
+  MarketInsightForecastBreakdownRow as _MarketInsightForecastBreakdownRow,
+  MarketInsightSeriesDecomposition as _MarketInsightSeriesDecomposition,
+  MarketInsightSummary as _MarketInsightSummary
+} from '@/api/market/market-insight'
+import type { MarketInsightBackcastRow as _MarketInsightBackcastRow } from '@/api/market/market-insight'
+import { SERIES_LABELS, SERIES_COLORS, COUNTRY_KEYS } from '../useInsightState'
+
+// ── ECharts 通用类型 ─────────────────────────────────────────
+export interface TooltipParam {
+  axisValue?: string
+  name?: string
+  seriesName?: string
+  seriesIndex?: number
+  marker?: string
+  value: number | null | undefined
+}
+
+export interface SeriesItem {
+  name: string
+  type: string
+  smooth?: boolean
+  showSymbol?: boolean
+  symbolSize?: number
+  connectNulls?: boolean
+  legendHoverLink?: boolean
+  tooltip?: { show: boolean }
+  lineStyle?: { width?: number; color?: string; type?: string; opacity?: number }
+  itemStyle?: { color: string }
+  emphasis?: { focus: string }
+  areaStyle?: { color: string; opacity?: number }
+  data: (number | null)[]
+  stack?: string
+  barWidth?: number | string
+  barGap?: string
+  xAxisIndex?: number
+  yAxisIndex?: number
+}
+
+export { SERIES_LABELS, SERIES_COLORS, COUNTRY_KEYS }
+export type { EChartsCoreOption }
+
+// ── 数据辅助函数 ──────────────────────────────────────────────
+
+/**
+ * 计算"targetMonth + horizon"对应的 YYYY-MM（最远预测月份）。
+ * 例：target=2026-05, horizon=3 → 2026-08（3 期预测：06/07/08）
+ */
+export function computeMaxForecastMonth(targetMonth: string, horizon: number): string {
+  if (!/^\d{4}-\d{2}$/.test(targetMonth)) return targetMonth
+  const [yStr, mStr] = targetMonth.split('-')
+  const year = parseInt(yStr, 10)
+  const month = parseInt(mStr, 10) - 1 // 0-based
+  const totalMonths = year * 12 + month + horizon
+  const newYear = Math.floor(totalMonths / 12)
+  const newMonth = (totalMonths % 12) + 1
+  return `${newYear}-${String(newMonth).padStart(2, '0')}`
+}
+
+/**
+ * 前端 historyWindow 过滤：确保图表显示的历史数据范围与设置一致。
+ */
+export function filterByHistoryWindow<
+  T extends { month: string; actual?: number | null; forecast?: number | null }
+>(rows: T[], historyWindow: number, normalizeMonthText: (m: string) => string): T[] {
+  const normalizedRows = rows.map((row) => ({
+    ...row,
+    month: normalizeMonthText(row.month) || row.month
+  }))
+  const window = Math.max(1, historyWindow || 18)
+  const actualMonths = normalizedRows
+    .filter((r) => r.actual !== null && r.actual !== undefined)
+    .map((r) => r.month)
+    .sort()
+  if (actualMonths.length <= window) return normalizedRows
+  const cutoffMonth = actualMonths[actualMonths.length - window]
+  return normalizedRows.filter((r) => {
+    if (r.actual !== null && r.actual !== undefined) {
+      return r.month >= cutoffMonth
+    }
+    return r.month >= cutoffMonth
+  })
+}
+
+/**
+ * 为单个 series 生成 ECharts line series：
+ *   实际值（实线） + 拟合值（实线，不同颜色） + 预测值（虚线）
+ */
+export function buildLineTriplet(
+  seriesKey: string,
+  months: string[],
+  timeline: { month: string; actual: number | null; forecast: number | null }[],
+  opts: { lineWidth?: number; showArea?: boolean } = {}
+): SeriesItem[] {
+  const color = SERIES_COLORS[seriesKey] || '#999'
+  const label = SERIES_LABELS[seriesKey] || seriesKey
+  const { lineWidth = 2.5, showArea = false } = opts
+
+  const fittedColor =
+    seriesKey === 'total_import' ? '#52c41a' : `color-mix(in srgb, ${color} 60%, transparent)`
+
+  const pointMap = new Map(timeline.map((p) => [p.month, p]))
+
+  // 找到预测起始点
+  let forecastStartIdx = -1
+  for (let i = 0; i < months.length; i++) {
+    const p = pointMap.get(months[i])
+    if (
+      p &&
+      (p.actual === null || p.actual === undefined) &&
+      p.forecast !== null &&
+      p.forecast !== undefined
+    ) {
+      forecastStartIdx = i
+      break
+    }
+  }
+
+  const bridgeIdx = forecastStartIdx > 0 ? forecastStartIdx - 1 : -1
+
+  const actualData = months.map((m, i) => {
+    const p = pointMap.get(m)
+    if (!p || p.actual === null || p.actual === undefined) return null
+    return bridgeIdx < 0 ? p.actual : i <= bridgeIdx ? p.actual : null
+  })
+
+  const fittedData = months.map((m, i) => {
+    const p = pointMap.get(m)
+    if (!p || p.forecast === null || p.forecast === undefined) return null
+    return bridgeIdx < 0 ? p.forecast : i <= bridgeIdx ? p.forecast : null
+  })
+
+  const forecastData = months.map((m, i) => {
+    const p = pointMap.get(m)
+    if (!p || p.forecast === null || p.forecast === undefined) return null
+    return bridgeIdx < 0 ? null : i >= bridgeIdx ? p.forecast : null
+  })
+
+  // 强制桥接点对齐
+  if (bridgeIdx >= 0) {
+    const bridgePoint = pointMap.get(months[bridgeIdx])
+    if (bridgePoint && bridgePoint.actual !== null && bridgePoint.actual !== undefined) {
+      fittedData[bridgeIdx] = bridgePoint.actual
+      forecastData[bridgeIdx] = bridgePoint.actual
+    }
+  }
+
+  const actualSeries: SeriesItem = {
+    name: label,
+    type: 'line',
+    smooth: true,
+    showSymbol: false,
+    connectNulls: false,
+    lineStyle: { width: lineWidth, color },
+    itemStyle: { color },
+    emphasis: { focus: 'series' },
+    data: actualData,
+    ...(showArea ? { areaStyle: { color: `color-mix(in srgb, ${color} 12%, transparent)` } } : {})
+  }
+
+  const fittedLabel = `${label}（拟合）`
+  const fittedSeries: SeriesItem = {
+    name: fittedLabel,
+    type: 'line',
+    smooth: true,
+    showSymbol: false,
+    connectNulls: true,
+    lineStyle: { width: lineWidth, color: fittedColor },
+    itemStyle: { color: fittedColor },
+    emphasis: { focus: 'series' },
+    data: fittedData
+  }
+
+  const forecastLabel = `${label}（预测）`
+  const forecastSeries: SeriesItem = {
+    name: forecastLabel,
+    type: 'line',
+    smooth: true,
+    showSymbol: true,
+    symbolSize: 5,
+    connectNulls: true,
+    legendHoverLink: false,
+    tooltip: { show: true },
+    lineStyle: { width: lineWidth, color, type: 'dashed' },
+    itemStyle: { color },
+    emphasis: { focus: 'series' },
+    data: forecastData
+  }
+
+  return [actualSeries, fittedSeries, forecastSeries]
+}
+
+/**
+ * buildSeriesTimeline: 从 store 数据构建某个 series 的时间线
+ * 提取为独立函数，接收 store + formatters 作为参数
+ */
+export function buildSeriesTimeline(
+  seriesKey: string,
+  store: any,
+  formatters: {
+    normalizeMonthText: (m: string) => string
+    buildMonthRangeFromList: (months: string[]) => string[]
+  }
+): { month: string; actual: number | null; forecast: number | null }[] {
+  const { normalizeMonthText, buildMonthRangeFromList } = formatters
+  const latestActualMonth =
+    store.summary?.quality?.month_end_end?.slice(0, 7) ||
+    store.summary?.quality?.raw_end?.slice(0, 7) ||
+    ''
+  const currentTargetMonth = (store.targetMonth || store.summary?.target_month || '') as string
+  const isHistoryTarget = !!(
+    latestActualMonth &&
+    currentTargetMonth &&
+    currentTargetMonth <= latestActualMonth
+  )
+
+  if (seriesKey === 'total_import') {
+    const horizon = Math.max(1, store.forecastHorizon || 1)
+    const rows = store.totalSeriesRows
+      .map((row) => ({
+        month: normalizeMonthText(row.month) || row.month,
+        actual: row.actual ?? null,
+        forecast: row.forecast ?? null
+      }))
+      .filter((row) => {
+        if (row.actual !== null && row.actual !== undefined) {
+          return true
+        }
+        if (row.forecast !== null && row.forecast !== undefined) {
+          if (currentTargetMonth) {
+            const horizonCap = computeMaxForecastMonth(currentTargetMonth, horizon)
+            if (row.month > horizonCap) return false
+          }
+          return true
+        }
+        return false
+      })
+
+    store.forecastTimelineRows.forEach((row) => {
+      const month = normalizeMonthText(row.month) || row.month
+      if (row.country === 'total_import') {
+        if (currentTargetMonth) {
+          const horizonCap = computeMaxForecastMonth(currentTargetMonth, horizon)
+          if (month > horizonCap) return
+        }
+        const existing = rows.find((r) => r.month === month)
+        if (existing) {
+          existing.forecast = row.forecast_value ?? null
+        } else if (row.forecast_value !== null) {
+          rows.push({ month, actual: null, forecast: row.forecast_value })
+        }
+      }
+    })
+
+    if (isHistoryTarget && currentTargetMonth) {
+      const backcastHit = store.backcastRows.find((r) => r.target_month === currentTargetMonth)
+      if (backcastHit?.forecast_value != null) {
+        const existing = rows.find((r) => r.month === currentTargetMonth)
+        if (existing) {
+          existing.forecast = backcastHit.forecast_value
+        } else {
+          rows.push({
+            month: currentTargetMonth,
+            actual: null,
+            forecast: backcastHit.forecast_value
+          })
+          rows.sort((a, b) => a.month.localeCompare(b.month))
+        }
+      }
+    }
+    return filterByHistoryWindow(rows, store.historyWindow || 18, normalizeMonthText)
+  }
+
+  const historyMap = new Map<string, number | null>()
+  store.countryStructureRows.forEach((row) => {
+    const value = row[seriesKey as keyof MarketInsightChartRow]
+    const month = normalizeMonthText(row.month) || row.month
+    if (typeof value === 'number' || value === null) {
+      historyMap.set(month, value as number | null)
+    }
+  })
+
+  const forecastMap = new Map<string, number | null>()
+  const countryHorizonCap = computeMaxForecastMonth(
+    currentTargetMonth,
+    Math.max(1, store.forecastHorizon || 1)
+  )
+  store.forecastTimelineRows.forEach((row) => {
+    const month = normalizeMonthText(row.month) || row.month
+    if (row.country === seriesKey) {
+      if (currentTargetMonth && month > countryHorizonCap) return
+      forecastMap.set(month, row.forecast_value ?? null)
+    }
+  })
+
+  const months = buildMonthRangeFromList(
+    Array.from(new Set([...historyMap.keys(), ...forecastMap.keys()]))
+  )
+  const allRows = months.map((month) => ({
+    month,
+    actual: historyMap.has(month) ? (historyMap.get(month) ?? null) : null,
+    forecast: forecastMap.has(month) ? (forecastMap.get(month) ?? null) : null
+  }))
+  return filterByHistoryWindow(allRows, store.historyWindow || 18, normalizeMonthText)
+}
+
+export function hasCountrySeriesData(store: any, key: string): boolean {
+  return store.countryStructureRows.some(
+    (row: any) => row[key as keyof MarketInsightChartRow] !== undefined
+  )
+}
