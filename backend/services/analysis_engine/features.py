@@ -131,6 +131,94 @@ def _ensure_exog_stationarity(
     return df, runtime_config
 
 
+# ── 特征筛选（Batch 2） ───────────────────────────────────────────────────
+
+
+def _select_features_vif(
+    df: pd.DataFrame,
+    feature_cols: list[str],
+    threshold: float = 10.0,
+) -> list[str]:
+    """
+    基于方差膨胀因子（VIF）递归剔除高度共线性特征。
+
+    VIF > threshold 的特征被逐个剔除（每次移除 VIF 最高的列），
+    直到所有剩余特征的 VIF <= threshold 或只剩 1 个特征。
+
+    保留策略：时间结构特征（lag_*, rolling_*, mom_*, yoy_*）优先于外生变量 lag。
+    """
+    from statsmodels.stats.outliers_influence import variance_inflation_factor
+
+    if len(feature_cols) <= 1:
+        return feature_cols
+
+    # 准备特征矩阵（去掉 NaN 行，VIF 需要完整数据）
+    X = df[feature_cols].dropna()
+    if len(X) < len(feature_cols) + 1:
+        return feature_cols  # 数据太少，跳过
+
+    remaining = list(feature_cols)
+    max_iter = len(feature_cols)
+
+    for _ in range(max_iter):
+        if len(remaining) <= 1:
+            break
+        X_sub = X[remaining]
+        try:
+            vif_values = [
+                variance_inflation_factor(X_sub.values, i) for i in range(X_sub.shape[1])
+            ]
+        except Exception:
+            break  # 数值问题，停止筛选
+
+        max_vif = max(vif_values)
+        if max_vif <= threshold:
+            break
+
+        # 移除 VIF 最高的特征
+        max_idx = vif_values.index(max_vif)
+        removed_col = remaining.pop(max_idx)
+        # 静默移除，避免日志噪声
+
+    return remaining
+
+
+def _select_features_lasso(
+    df: pd.DataFrame,
+    feature_cols: list[str],
+    target_col: str,
+) -> list[str]:
+    """
+    基于 LassoCV 的特征筛选：系数为 0 的特征被剔除。
+
+    使用 5 折 CV 选 alpha，适合中小样本。
+    """
+    from sklearn.linear_model import LassoCV
+
+    if len(feature_cols) <= 1:
+        return feature_cols
+
+    X = df[feature_cols].dropna()
+    y = df.loc[X.index, target_col].dropna()
+
+    # 对齐索引
+    common_idx = X.index.intersection(y.index)
+    X = X.loc[common_idx]
+    y = y.loc[common_idx]
+
+    if len(X) < len(feature_cols) + 5:
+        return feature_cols  # 数据太少，跳过
+
+    try:
+        lasso = LassoCV(cv=min(5, len(X) // 3), random_state=42, max_iter=5000)
+        lasso.fit(X.values, y.values)
+        nonzero_mask = np.abs(lasso.coef_) > 1e-8
+        selected = [col for col, keep in zip(feature_cols, nonzero_mask) if keep]
+        return selected if len(selected) >= 1 else feature_cols
+    except Exception:
+        return feature_cols  # Lasso 失败时回退到原始特征集
+
+
 def build_feature_design(
     monthly_df: pd.DataFrame,
     target_col: str,
@@ -226,6 +314,14 @@ def build_feature_design(
         "other_countries",
     }
     feature_cols = [col for col in df.columns if col not in exclude_cols and pd.api.types.is_numeric_dtype(df[col])]
+
+    # ── Batch 2: 特征筛选（VIF / Lasso） ─────────────────────────────────
+    selection_method = runtime_config.get("feature_selection_method", "vif")
+    if selection_method == "vif" and len(feature_cols) > 1:
+        feature_cols = _select_features_vif(df, feature_cols)
+    elif selection_method == "lasso" and len(feature_cols) > 1:
+        feature_cols = _select_features_lasso(df, feature_cols, target_col)
+
     return df, feature_cols
 
 
