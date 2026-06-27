@@ -214,14 +214,79 @@ def choose_total_model(
     recommended_model_mode = recommendations[0]["value"] if recommendations else None
     name_map = insight_registry.get_name_map()  # noqa: F841
 
+    def _rolling_cv_evaluate(
+        model_key: str,
+        n_splits: int = 3,
+    ) -> float:
+        """
+        对单个模型做 expanding window 滚动 CV，返回加权 MAPE。
+
+        权重：最近 3 期 [0.5, 0.3, 0.2]，越近期权重越高。
+        CV 失败时回退到该模型的 hold-out backtest_mape。
+        """
+        try:
+            instance = insight_registry.build(model_key)
+        except Exception:
+            return float(candidates_map[model_key].backtest_mape)
+
+        target_col = augmented_config.get("target_col", "total_import")
+        min_train = max(int(augmented_config.get("min_train_size") or 18), 18)
+        total_len = len(monthly_df)
+        step = max(3, (total_len - min_train) // n_splits)
+
+        cv_mapes: list[float] = []
+        for split_i in range(n_splits):
+            train_end = min_train + split_i * step
+            test_end = min(train_end + step, total_len)
+            if train_end >= total_len or test_end <= train_end:
+                continue
+            train_df = monthly_df.iloc[:train_end].copy()
+            test_actual = monthly_df[target_col].iloc[train_end:test_end].dropna()
+            if test_actual.empty:
+                continue
+            try:
+                result = instance.backtest(train_df, target_col, augmented_config)
+                # 用最后一步预测值与实际值比较
+                pred_val = result.forecast
+                actual_val = float(test_actual.iloc[0])
+                if actual_val != 0:
+                    cv_mapes.append(abs(actual_val - pred_val) / abs(actual_val) * 100)
+            except Exception:
+                continue
+
+        if not cv_mapes:
+            return float(candidates_map[model_key].backtest_mape)
+
+        # 加权平均：近期权重高
+        weights = [0.5, 0.3, 0.2][: len(cv_mapes)]
+        total_w = sum(weights)
+        return sum(w * m for w, m in zip(weights, cv_mapes)) / total_w
+
     def _auto_pick() -> ModelResult:
-        """从候选模型中自动选 MAPE 最优者。"""
+        """从候选模型中自动选 MAPE 最优者（top-3 做滚动 CV）。"""
         valid = [m for m in candidates if not np.isnan(m.backtest_mape)]
-        return (
-            sorted(valid, key=lambda x: (x.backtest_mape, x.backtest_mae, x.backtest_rmse))[0]
-            if valid
-            else candidates[0]
-        )
+        if not valid:
+            return candidates[0]
+        # 按 hold-out MAPE 排序，取 top-3
+        ranked = sorted(valid, key=lambda x: (x.backtest_mape, x.backtest_mae, x.backtest_rmse))
+        top_k = ranked[: min(3, len(ranked))]
+
+        # 对 top-3 做滚动 CV，选 CV MAPE 最低者
+        reverse_map = {v: k for k, v in insight_registry.get_name_map().items()}
+        best_model = top_k[0]
+        best_cv_mape = float("inf")
+        for m in top_k:
+            key = reverse_map.get(m.model_name)
+            if not key:
+                continue
+            cv_mape = _rolling_cv_evaluate(key)
+            if cv_mape < best_cv_mape:
+                best_cv_mape = cv_mape
+                best_model = m
+        # 在 diagnostics 中记录 CV MAPE
+        if not np.isnan(best_model.backtest_mape):
+            best_model.diagnostics["cv_mape"] = best_cv_mape
+        return best_model
 
     if model_mode == "auto":
         selected = _auto_pick()
