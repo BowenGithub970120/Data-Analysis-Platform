@@ -213,9 +213,11 @@
   if (cpiStore.displayDateStart && cpiStore.displayDateEnd) {
     dateRange.value = [cpiStore.displayDateStart, cpiStore.displayDateEnd]
   } else {
-    dateRange.value = [DEFAULT_START, DEFAULT_END]
-    cpiStore.displayDateStart = DEFAULT_START
-    cpiStore.displayDateEnd = DEFAULT_END
+    const start = dayjs(DEFAULT_START).startOf('month').format('YYYY-MM-DD')
+    const end = dayjs(DEFAULT_END).endOf('month').format('YYYY-MM-DD')
+    dateRange.value = [start, end]
+    cpiStore.displayDateStart = start
+    cpiStore.displayDateEnd = end
   }
 
   function disabledDate(date: Date): boolean {
@@ -224,8 +226,10 @@
 
   function onDateRangeChange(val: [string, string] | null) {
     if (val && val.length === 2) {
-      cpiStore.displayDateStart = val[0]
-      cpiStore.displayDateEnd = val[1]
+      // 确保起始日期是当月1日
+      cpiStore.displayDateStart = dayjs(val[0]).startOf('month').format('YYYY-MM-DD')
+      // 确保结束日期是当月最后一天
+      cpiStore.displayDateEnd = dayjs(val[1]).endOf('month').format('YYYY-MM-DD')
     } else {
       cpiStore.displayDateStart = null
       cpiStore.displayDateEnd = null
