@@ -215,7 +215,7 @@
    * 输出选中的权限数据到控制台
    * 用于调试和查看当前选中的权限配置
    */
-  const outputSelectedData = () => {
+  const _outputSelectedData = () => {
     const tree = treeRef.value
     if (!tree) return
 
