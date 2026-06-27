@@ -66,7 +66,7 @@ def choose_candidate_models(
     models: dict[str, ModelResult] = {}
 
     # 并发执行所有模型回测（模型间完全独立，无状态共享）
-    with ThreadPoolExecutor(max_workers=min(4, max(1, len(eligible_keys)))) as executor:
+    with ProcessPoolExecutor(max_workers=min(4, max(1, len(eligible_keys)))) as executor:
         futures: dict[Any, str] = {}
         for key in eligible_keys:
             instance = insight_registry.build(key)
@@ -262,7 +262,7 @@ def choose_total_model(
         # 加权平均：近期权重高
         weights = [0.5, 0.3, 0.2][: len(cv_mapes)]
         total_w = sum(weights)
-        return sum(w * m for w, m in zip(weights, cv_mapes)) / total_w
+        return sum(w * m for w, m in zip(weights, cv_mapes, strict=False)) / total_w
 
     def _auto_pick() -> ModelResult:
         """从候选模型中自动选 MAPE 最优者（top-3 做滚动 CV）。"""

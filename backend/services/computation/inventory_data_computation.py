@@ -1517,58 +1517,27 @@ class InventoryAgeCalculator:
         start_date_dt = pd.to_datetime(start_date)
         end_date_dt = pd.to_datetime(end_date)
 
-        records = []
-        skipped_count = 0
+        # ── Batch 6: 优化 Pandas 向量化计算 (消除 iterrows 和 while 循环) ──
+        # 1. 计算每个箱子的在库起始和结束日期
+        box_info["in_stock_start"] = box_info["inbound_date"].clip(lower=start_date_dt)
+        if "outbound_date" in box_info.columns:
+            box_info["in_stock_end"] = box_info["outbound_date"].fillna(end_date_dt).clip(upper=end_date_dt)
+        else:
+            box_info["in_stock_end"] = end_date_dt
 
-        for _, row in box_info.iterrows():
-            # 箱号在库日期范围
-            in_stock_start = max(row["inbound_date"], start_date_dt)
-            # 检查是否有出库日期列且不为空
-            if "outbound_date" in box_info.columns and pd.notna(row.get("outbound_date")):
-                in_stock_end = min(row["outbound_date"], end_date_dt)
-            else:
-                in_stock_end = end_date_dt
+        # 过滤掉无效记录（起始日期 > 结束日期）
+        valid_boxes = box_info[box_info["in_stock_start"] <= box_info["in_stock_end"]].copy()
+        skipped_count = len(box_info) - len(valid_boxes)
 
-            if in_stock_start > in_stock_end:
-                skipped_count += 1
-                continue
-
-            # 生成每日记录
-            current_date = in_stock_start
-            while current_date <= in_stock_end:
-                age_days = (current_date - row["inbound_date"]).days
-                if self.include_same_day and age_days == 0:
-                    age_days = 1
-
-                record = {
-                    "operation_date": current_date,
-                    "box_no": row["box_no"],
-                    "age_days": age_days,
-                    "inbound_weight": row[self.target_field],
-                    "inbound_date": row["inbound_date"],
-                }
-
-                # 添加分组列
-                if self.group_by_columns:
-                    for col in self.group_by_columns:
-                        record[col] = row[col]
-
-                records.append(record)
-                current_date += pd.Timedelta(days=1)
-
-        if not records:
+        if valid_boxes.empty:
             logger.warning(
                 f"get_box_age_details: 日期范围 {start_date} 到 {end_date} 内没有箱号在库记录。"
                 f"总入库记录数: {len(box_info)}, 跳过记录数: {skipped_count}, "
                 f"入库日期范围: {inbound_df['inbound_date'].min()} 到 {inbound_df['inbound_date'].max()}"
             )
-
+            # ... (保留原有的空数据返回逻辑)
             all_dates = pd.date_range(start=start_date, end=end_date, freq="D")
-            empty_df = pd.DataFrame(
-                {
-                    "operation_date": all_dates.strftime(CONFIG.date_format)  # 转为字符串
-                }
-            )
+            empty_df = pd.DataFrame({"operation_date": all_dates.strftime(CONFIG.date_format)})
             if self.group_by_columns:
                 unique_groups = self.combined_df[self.group_by_columns].drop_duplicates()
                 if unique_groups.empty:
@@ -1582,7 +1551,34 @@ class InventoryAgeCalculator:
             empty_df["inbound_date"] = pd.NaT
             return empty_df
 
-        box_age_df = pd.DataFrame(records)
+        # 2. 向量化展开日期 (使用 Index.repeat)
+        # 计算每个箱子需要展开的天数
+        valid_boxes["days_in_stock"] = (valid_boxes["in_stock_end"] - valid_boxes["in_stock_start"]).dt.days + 1
+
+        # 重复行
+        expanded_boxes = valid_boxes.loc[valid_boxes.index.repeat(valid_boxes["days_in_stock"])].reset_index(drop=True)
+
+        # 3. 计算每一行的 operation_date
+        # 使用 groupby.cumcount() 生成每天的偏移量
+        expanded_boxes["day_offset"] = expanded_boxes.groupby(level=0).cumcount()
+        expanded_boxes["operation_date"] = expanded_boxes["in_stock_start"] + pd.to_timedelta(
+            expanded_boxes["day_offset"], unit="D"
+        )
+
+        # 4. 计算库龄
+        expanded_boxes["age_days"] = (expanded_boxes["operation_date"] - expanded_boxes["inbound_date"]).dt.days
+        if self.include_same_day:
+            expanded_boxes.loc[expanded_boxes["age_days"] == 0, "age_days"] = 1
+
+        # 5. 整理输出列
+        rename_dict = {self.target_field: "inbound_weight"}
+        expanded_boxes = expanded_boxes.rename(columns=rename_dict)
+
+        keep_cols = ["operation_date", "box_no", "age_days", "inbound_weight", "inbound_date"]
+        if self.group_by_columns:
+            keep_cols.extend(self.group_by_columns)
+
+        box_age_df = expanded_boxes[keep_cols].copy()
 
         # ========== 仅新增这几行：补全缺失日期 ==========
         box_age_df = self._fill_missing_dates(
@@ -1658,36 +1654,43 @@ class InventoryAgeCalculator:
         start_date_dt = pd.to_datetime(start_date)
         end_date_dt = pd.to_datetime(end_date)
 
-        records = []
-        for _, row in box_inventory.iterrows():
-            # 箱号在查询日期范围内的每一天
-            current_date = max(row["inbound_date"], start_date_dt)
+        # ── Batch 6: 优化 Pandas 向量化计算 (消除 iterrows 和 while 循环) ──
+        # 1. 计算每个箱子的在库起始日期
+        box_inventory["in_stock_start"] = box_inventory["inbound_date"].clip(lower=start_date_dt)
 
-            while current_date <= end_date_dt:
-                age_days = (current_date - row["inbound_date"]).days
-                if self.include_same_day and age_days == 0:
-                    age_days = 1
+        # 过滤掉无效记录（起始日期 > 结束日期）
+        valid_boxes = box_inventory[box_inventory["in_stock_start"] <= end_date_dt].copy()
 
-                record = {
-                    "operation_date": current_date,
-                    "box_no": row["box_no"],
-                    "age_days": age_days,
-                    "box_weight": row["remaining_weight"],  # 使用实际剩余库存
-                }
-
-                # 添加分组列
-                if self.group_by_columns:
-                    for col in self.group_by_columns:
-                        record[col] = row[col]
-
-                records.append(record)
-                current_date += pd.Timedelta(days=1)
-
-        if not records:
+        if valid_boxes.empty:
             logger.warning("没有生成库龄明细记录")
             return self._create_empty_result(start_date, end_date)
 
-        box_age_df = pd.DataFrame(records)
+        # 2. 向量化展开日期 (使用 Index.repeat)
+        # 计算每个箱子需要展开的天数
+        valid_boxes["days_in_stock"] = (end_date_dt - valid_boxes["in_stock_start"]).dt.days + 1
+
+        # 重复行
+        expanded_boxes = valid_boxes.loc[valid_boxes.index.repeat(valid_boxes["days_in_stock"])].reset_index(drop=True)
+
+        # 3. 计算每一行的 operation_date
+        expanded_boxes["day_offset"] = expanded_boxes.groupby(level=0).cumcount()
+        expanded_boxes["operation_date"] = expanded_boxes["in_stock_start"] + pd.to_timedelta(
+            expanded_boxes["day_offset"], unit="D"
+        )
+
+        # 4. 计算库龄
+        expanded_boxes["age_days"] = (expanded_boxes["operation_date"] - expanded_boxes["inbound_date"]).dt.days
+        if self.include_same_day:
+            expanded_boxes.loc[expanded_boxes["age_days"] == 0, "age_days"] = 1
+
+        # 5. 整理输出列
+        expanded_boxes = expanded_boxes.rename(columns={"remaining_weight": "box_weight"})
+
+        keep_cols = ["operation_date", "box_no", "age_days", "box_weight"]
+        if self.group_by_columns:
+            keep_cols.extend(self.group_by_columns)
+
+        box_age_df = expanded_boxes[keep_cols].copy()
 
         # 4. 计算加权平均库龄
         group_keys = ["operation_date"] + self.group_by_columns if self.group_by_columns else ["operation_date"]

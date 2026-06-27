@@ -9,20 +9,21 @@
   --insight-accent-soft: color-mix(in srgb, var(--el-color-primary) 18%, transparent);
   --insight-accent-warm: var(--el-color-warning);
   --insight-accent-warm-soft: color-mix(in srgb, var(--el-color-warning) 18%, transparent);
+
   /* 预测区专用色（与实际区区分，可单独调整） */
   --insight-forecast-zone: var(--el-color-primary);
   --insight-danger: var(--el-color-danger);
   --insight-danger-soft: color-mix(in srgb, var(--el-color-danger) 18%, transparent);
   --insight-loading-overlay: color-mix(in srgb, var(--el-bg-color-page) 72%, transparent);
+
   background: var(--el-bg-color-page, #f5f7fa);
 
   .art-custom-card,
   .page-hero,
   .page-hero__aside {
+    background: var(--el-bg-color, #fff);
     border: 1px solid var(--el-border-color-lighter, #ebeef5);
     border-radius: 14px;
-    background: var(--el-bg-color, #fff);
     box-shadow: none;
   }
-}
 }

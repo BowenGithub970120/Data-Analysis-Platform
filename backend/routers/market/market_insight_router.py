@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import json
 import logging
-import threading as _threading
 import time as _time
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -604,37 +603,37 @@ def get_market_insight_report(
                 name = row.get("model_name")
                 if name:
                     model_results_dict[name] = row
-            with _STATE_LOCK:
-                states = _read_all_states()
-                user_state = states.get(user_id, {})
-                controls = result.get("controls", {}) or {}
-                user_state["summary"] = result.get("summary")
-                user_state["forecastInterval"] = result.get("forecastInterval")
-                user_state["forecastVersion"] = result.get("forecastVersion")
-                user_state["forecastVersionList"] = result.get("forecastVersionList", [])
-                user_state["biasReviewPreview"] = result.get("biasReviewPreview", [])
-                user_state["backcastRows"] = result.get("backcastRows", [])
-                user_state["forecastTimelineRows"] = result.get("forecastTimelineRows", [])
-                user_state["totalSeriesRows"] = result.get("totalSeriesRows", [])
-                user_state["countryStructureRows"] = result.get("countryStructureRows", [])
-                user_state["seasonalDecompositionMap"] = result.get("seasonalDecompositionMap", {})
-                user_state["modelResults"] = model_results_dict
-                user_state["modelDetailMap"] = result.get("modelDetailMap", {})
-                user_state["countryModelDetailMap"] = result.get("countryModelDetailMap", {})
-                user_state["bottomUpTotalForecast"] = result.get("bottomUpTotalForecast")
-                user_state["bottomUpTotalTimeline"] = result.get("bottomUpTotalTimeline", [])
-                user_state["insightControls"] = controls
-                user_state["availableHistoryWindows"] = controls.get("available_history_windows", [])
-                user_state["availableSeasonalPeriods"] = controls.get("available_seasonal_periods", [])
-                user_state["availableSeasonalModels"] = controls.get("available_seasonal_models", [])
-                # availableModels 在 controls 里没单独存，但前端会用上，
-                # 这里把模型 detailMap 的 key 当作"可训练模型"列表回填
-                user_state["availableModels"] = list((result.get("modelDetailMap") or {}).keys())
-                user_state["last_trained_at"] = _time.time()
-                # 同时保存训练时使用的参数，方便刷新后比对"参数是否变更"
-                user_state["last_trained_params"] = params_snapshot
-                states[user_id] = user_state
-                _write_all_states(states)
+
+            # ── Batch 6: 将训练结果直接写入 Redis 缓存 ──
+            user_state = _state_cache.get(str(user_id)) or {}
+            controls = result.get("controls", {}) or {}
+            user_state["summary"] = result.get("summary")
+            user_state["forecastInterval"] = result.get("forecastInterval")
+            user_state["forecastVersion"] = result.get("forecastVersion")
+            user_state["forecastVersionList"] = result.get("forecastVersionList", [])
+            user_state["biasReviewPreview"] = result.get("biasReviewPreview", [])
+            user_state["backcastRows"] = result.get("backcastRows", [])
+            user_state["forecastTimelineRows"] = result.get("forecastTimelineRows", [])
+            user_state["totalSeriesRows"] = result.get("totalSeriesRows", [])
+            user_state["countryStructureRows"] = result.get("countryStructureRows", [])
+            user_state["seasonalDecompositionMap"] = result.get("seasonalDecompositionMap", {})
+            user_state["modelResults"] = model_results_dict
+            user_state["modelDetailMap"] = result.get("modelDetailMap", {})
+            user_state["countryModelDetailMap"] = result.get("countryModelDetailMap", {})
+            user_state["bottomUpTotalForecast"] = result.get("bottomUpTotalForecast")
+            user_state["bottomUpTotalTimeline"] = result.get("bottomUpTotalTimeline", [])
+            user_state["insightControls"] = controls
+            user_state["availableHistoryWindows"] = controls.get("available_history_windows", [])
+            user_state["availableSeasonalPeriods"] = controls.get("available_seasonal_periods", [])
+            user_state["availableSeasonalModels"] = controls.get("available_seasonal_models", [])
+            # availableModels 在 controls 里没单独存，但前端会用上，
+            # 这里把模型 detailMap 的 key 当作"可训练模型"列表回填
+            user_state["availableModels"] = list((result.get("modelDetailMap") or {}).keys())
+            user_state["last_trained_at"] = _time.time()
+            # 同时保存训练时使用的参数，方便刷新后比对"参数是否变更"
+            user_state["last_trained_params"] = params_snapshot
+
+            _state_cache.set(str(user_id), user_state)
             _clear_training_lock(user_id)
 
         return {"data": result}
@@ -747,12 +746,16 @@ def get_training_progress(
         raise HTTPException(status_code=500, detail="查询训练进度失败")  # noqa: B904
 
 
-# ── 用户状态持久化（替代 localStorage，解决训练结果泄露风险）──────
+# ── 用户状态持久化（迁移至 Redis 缓存）──────
 
-_STATE_FILE = Path(__file__).resolve().parent.parent.parent.parent / "data" / "market_insight_user_states.json"
+from backend.core.cache import CacheManager
+
 _TRAINING_LOCK_DIR = Path(__file__).resolve().parent.parent.parent.parent / "data" / "training_locks"
-_STATE_LOCK = _threading.Lock()
 _TRAINING_LOCK_TTL_SEC = 600  # 10 分钟无心跳即视为僵尸锁，自动清理
+
+# 初始化专门用于用户状态的 CacheManager 实例
+# 默认 TTL 设为 7 天 (604800 秒)，可根据需要调整
+_state_cache = CacheManager(config={"cache": {"enable_cache": True, "ttl": 604800, "key_prefix": "insight_state:"}})
 
 
 class UserStateRequest(BaseModel):
@@ -762,17 +765,13 @@ class UserStateRequest(BaseModel):
 
 
 def _read_all_states() -> dict:
-    if not _STATE_FILE.exists():
-        return {}
-    try:
-        return json.loads(_STATE_FILE.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, OSError):
-        return {}
+    """兼容旧接口，但实际不再读取所有状态，仅在需要时按需获取"""
+    return {}
 
 
 def _write_all_states(states: dict) -> None:
-    _STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    _STATE_FILE.write_text(json.dumps(states, ensure_ascii=False, default=str), encoding="utf-8")
+    """兼容旧接口，不再使用"""
+    pass
 
 
 def _training_lock_path(user_id: str) -> Path:
@@ -832,10 +831,28 @@ def get_training_status(current_user=Depends(_get_current_user)):
     """
     user_id = current_user.get("sub") or current_user.get("user_id") or current_user.get("id")
     if not user_id:
-        return {"data": {"active": False, "stale": False, "started_at": 0, "params": {}, "elapsed_sec": 0, "country_progress": None}}
+        return {
+            "data": {
+                "active": False,
+                "stale": False,
+                "started_at": 0,
+                "params": {},
+                "elapsed_sec": 0,
+                "country_progress": None,
+            }
+        }
     lock = _read_training_lock(user_id)
     if not lock:
-        return {"data": {"active": False, "stale": False, "started_at": 0, "params": {}, "elapsed_sec": 0, "country_progress": None}}
+        return {
+            "data": {
+                "active": False,
+                "stale": False,
+                "started_at": 0,
+                "params": {},
+                "elapsed_sec": 0,
+                "country_progress": None,
+            }
+        }
     started_at = float(lock.get("started_at") or 0)
     elapsed = max(0, int(_time.time() - started_at)) if started_at else 0
     return {
@@ -862,13 +879,15 @@ def clear_training_status(current_user=Depends(_get_current_user)):
 @router.get("/user-state")
 def get_user_state(current_user=Depends(_get_current_user)):
     """获取当前用户的 Insight 页面持久化状态"""
-    with _STATE_LOCK:
-        states = _read_all_states()
     # 修复：current_user 是 dict（来自 get_current_user），不是 ORM 对象。
     #      之前用 current_user.id → AttributeError → 500。
     #      实际鉴权在 token payload 里用 "sub" 作为用户 id。
     user_id = current_user.get("sub") or current_user.get("user_id") or current_user.get("id")
-    user_state = states.get(user_id, {}) if user_id else {}
+    if not user_id:
+        return {"data": {}}
+
+    # ── Batch 6: 从 Redis 缓存读取用户状态 ──
+    user_state = _state_cache.get(str(user_id)) or {}
     return {"data": user_state}
 
 
@@ -882,14 +901,14 @@ def save_user_state(
 
     替代原有 localStorage persist，将训练结果/配置存储到服务端。
     """
-    with _STATE_LOCK:
-        states = _read_all_states()
-        # 修复：同 get_user_state，current_user 是 dict，需要从 sub/user_id 拿 id
-        user_id = current_user.get("sub") or current_user.get("user_id") or current_user.get("id")
-        if not user_id:
-            return {"data": {"saved": False, "error": "无法识别用户身份"}}
-        states[user_id] = payload.state
-        _write_all_states(states)
+    # 修复：同 get_user_state，current_user 是 dict，需要从 sub/user_id 拿 id
+    user_id = current_user.get("sub") or current_user.get("user_id") or current_user.get("id")
+    if not user_id:
+        return {"data": {"saved": False, "error": "无法识别用户身份"}}
+
+    # ── Batch 6: 将用户状态写入 Redis 缓存 ──
+    _state_cache.set(str(user_id), payload.state)
+    return {"data": {"saved": True}}
 
 
 @router.get("/brazil-export-chart")
@@ -933,10 +952,8 @@ def get_diagnostics_bootstrap(
     if not user_id:
         return {"data": None, "error": "无法识别用户身份"}
 
-    with _STATE_LOCK:
-        states = _read_all_states()
-
-    user_state = (states or {}).get(user_id, {})
+    # ── Batch 6: 从 Redis 缓存读取用户状态 ──
+    user_state = _state_cache.get(str(user_id)) or {}
     if not user_state:
         return {"data": None, "error": "暂无诊断数据，请先完成模型训练"}
 

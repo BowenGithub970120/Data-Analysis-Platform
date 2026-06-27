@@ -1,8 +1,8 @@
 {
-  "data_source_mode": "custom",
+  "data_source_mode": "preset",
   "excel_path": "C:\\Users\\Scarcity\\Desktop\\Data-analysis\\database\\data\\market_insight_uploads\\market_insight_source.xlsx",
   "target_col": "total_import",
-  "target_label": "总计",
+  "target_label": "总进口量（当月值）",
   "selected_feature_columns": [],
   "runtime_config": {
     "min_train_size": 24,
@@ -89,6 +89,7 @@
       "max_D": 1,
       "max_Q": 1,
       "seasonal_period": 12,
+      "trend_window": 6,
       "lag": 2,
       "n_estimators": 100,
       "max_depth": 3,

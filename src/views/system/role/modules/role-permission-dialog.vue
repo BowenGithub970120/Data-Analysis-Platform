@@ -113,10 +113,7 @@
    */
   const defaultProps = {
     children: 'children',
-    label: (data: AppRouteRecord) =>
-      formatMenuTitle(data.meta?.title) ||
-      ((data as unknown as Record<string, unknown>).label as string) ||
-      ''
+    label: (data: any) => formatMenuTitle(data.meta?.title) || (data.label as string) || ''
   }
 
   /**
@@ -172,7 +169,7 @@
 
     const nodes = tree.store.nodesMap
     // 这里保留 any，因为 Element Plus 的内部节点类型较复杂
-    Object.values(nodes).forEach((node: Record<string, unknown>) => {
+    Object.values(nodes).forEach((node: any) => {
       node.expanded = !isExpandAll.value
     })
 
@@ -189,7 +186,7 @@
     if (!isSelectAll.value) {
       const allKeys = treeUtils
         .treeToList(menuList.value, { includeDepth: true, includeParentChain: true })
-        ?.map((item: AppRouteRecord) => item.id)
+        ?.map((item: any) => item.id)
       tree.setCheckedKeys(allKeys)
     } else {
       tree.setCheckedKeys([])
@@ -206,7 +203,7 @@
     const checkedKeys = getCheckedKeys.value
     const allKeys = treeUtils
       .treeToList(menuList.value, { includeDepth: true, includeParentChain: true })
-      ?.map((item: AppRouteRecord) => item.id)
+      ?.map((item: any) => item.id)
 
     isSelectAll.value = checkedKeys.length === allKeys.length && allKeys.length > 0
   }

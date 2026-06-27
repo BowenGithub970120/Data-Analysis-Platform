@@ -14,9 +14,9 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
-from collections.abc import Callable
 
 import numpy as np
 import pandas as pd
@@ -666,19 +666,11 @@ def _sync_sheet_to_long_table(conn: sqlite3.Connection, excel_path: Path, sheet_
             )
 
     if rows_to_insert:
-        # 旧 UNIQUE 约束不含 trade_mode 时，先按 (date, source, product_category, metric_name,
-        # caliber, region_name) 删掉目标行，再插入新行
-        uniq_keys = {(r[0], r[1], r[2], r[3], r[4], r[6]) for r in rows_to_insert}
-        for d, src, pc, mn, cal, rn in uniq_keys:
-            conn.execute(
-                """DELETE FROM market_import_monthly
-                   WHERE date = ? AND source = ? AND product_category = ?
-                     AND metric_name = ? AND caliber = ? AND region_name = ?""",
-                (d, src, pc, mn, cal, rn),
-            )
+        # ── Batch 6: 优化 SQLite 批量写入 (Upsert) ──
+        # 使用 INSERT OR REPLACE INTO 替代循环 DELETE + INSERT，大幅提升写入性能
         try:
             conn.executemany(
-                """INSERT INTO market_import_monthly
+                """INSERT OR REPLACE INTO market_import_monthly
                 (date, source, product_category, metric_name, caliber, trade_mode,
                  region_name, region_scope, value, unit, field_name)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
@@ -748,92 +740,59 @@ def _calculate_argentina_mofcom_beef_shipment(
     calculated = 0
     skipped: list[dict[str, str]] = []
 
-    # Step 1: 找到所有需要处理的 (date, caliber) 组合
-    combos = conn.execute(
-        """SELECT DISTINCT date, caliber
-           FROM market_import_monthly
-           WHERE source = ?
-             AND product_category = ?
-             AND metric_name = ?
-           ORDER BY date, caliber""",
-        (source, product_category, metric_name),
-    ).fetchall()
+    # ── Batch 6: 优化 SQLite 批量查询与写入 (内存计算后落盘) ──
+    # 1. 一次性查出所有相关数据到 Pandas DataFrame
+    query = """
+        SELECT date, caliber, region_name, value
+        FROM market_import_monthly
+        WHERE source = ?
+          AND product_category = ?
+          AND metric_name = ?
+          AND region_scope IN ('all', 'country')
+    """
+    df = pd.read_sql_query(query, conn, params=(source, product_category, metric_name))
 
-    for date_val, caliber in combos:
-        # Step 0: 检查阿根廷行是否已存在，存在则跳过
-        argentina_exists = conn.execute(
-            """SELECT 1 FROM market_import_monthly
-               WHERE source = ? AND product_category = ?
-                 AND metric_name = ? AND caliber = ? AND date = ?
-                 AND region_name = '阿根廷'""",
-            (source, product_category, metric_name, caliber, date_val),
-        ).fetchone()
+    if df.empty:
+        return {"argentina_calculated_rows": 0, "skipped": [{"reason": "无相关数据"}]}
 
-        if argentina_exists is not None:
-            skipped.append({"date": date_val, "caliber": caliber, "reason": "阿根廷数据已存在"})
-            logger.info("阿根廷自动计算跳过: date=%s caliber=%s 原因=阿根廷数据已存在", date_val, caliber)
-            continue
+    # 2. 找出已存在阿根廷数据的 (date, caliber) 组合
+    argentina_exists_mask = df["region_name"] == "阿根廷"
+    existing_combos = set(
+        zip(df.loc[argentina_exists_mask, "date"], df.loc[argentina_exists_mask, "caliber"], strict=False)
+    )
 
-        # Step 2a: 获取合计值
-        total_row = conn.execute(
-            """SELECT value FROM market_import_monthly
-               WHERE source = ?
-                 AND product_category = ?
-                 AND metric_name = ?
-                 AND caliber = ?
-                 AND date = ?
-                 AND region_name = '合计'""",
-            (source, product_category, metric_name, caliber, date_val),
-        ).fetchone()
+    for date_val, caliber in existing_combos:
+        skipped.append({"date": date_val, "caliber": caliber, "reason": "阿根廷数据已存在"})
+        logger.info("阿根廷自动计算跳过: date=%s caliber=%s 原因=阿根廷数据已存在", date_val, caliber)
 
-        if total_row is None or total_row[0] is None:
+    # 3. 过滤掉已存在的组合
+    df_filtered = df[~df.apply(lambda row: (row["date"], row["caliber"]) in existing_combos, axis=1)]
+
+    if df_filtered.empty:
+        return {"argentina_calculated_rows": 0, "skipped": skipped}
+
+    # 4. 分组计算
+    grouped = df_filtered.groupby(["date", "caliber"])
+    rows_to_insert = []
+
+    for (date_val, caliber), group in grouped:
+        total_row = group[group["region_name"] == "合计"]
+        if total_row.empty or pd.isna(total_row["value"].iloc[0]):
             skipped.append({"date": date_val, "caliber": caliber, "reason": "合计值不存在"})
             logger.warning("阿根廷自动计算跳过: date=%s caliber=%s 原因=合计值不存在", date_val, caliber)
             continue
 
-        total_value = float(total_row[0])
+        total_value = float(total_row["value"].iloc[0])
 
-        # Step 2b: 计算非合计、非阿根廷国家的 value 之和
-        others_row = conn.execute(
-            """SELECT COALESCE(SUM(value), 0) AS others_sum
-               FROM market_import_monthly
-               WHERE source = ?
-                 AND product_category = ?
-                 AND metric_name = ?
-                 AND caliber = ?
-                 AND date = ?
-                 AND region_scope = 'country'
-                 AND region_name != '合计'
-                 AND region_name != '阿根廷'
-                 AND value IS NOT NULL""",
-            (source, product_category, metric_name, caliber, date_val),
-        ).fetchone()
-
-        if (
-            others_row is None
-            or others_row[0] is None
-            or (
-                isinstance(others_row[0], (int, float))
-                and others_row[0] == 0
-                and not _has_other_countries(
-                    conn,
-                    date_val,
-                    caliber,
-                    source=source,
-                    product_category=product_category,
-                    metric_name=metric_name,
-                )
-            )
-        ):
+        others_df = group[(group["region_name"] != "合计") & (group["region_name"] != "阿根廷")]
+        if others_df.empty or others_df["value"].isna().all():
             skipped.append({"date": date_val, "caliber": caliber, "reason": "其他国家数据全为空"})
             logger.warning("阿根廷自动计算跳过: date=%s caliber=%s 原因=其他国家数据全为空", date_val, caliber)
             continue
 
-        # 如果 SUM 为 0 但实际上有数据（值为0），也算有数据
-        others_sum = float(others_row[0])
-
-        # Step 2c: 计算阿根廷值
+        others_sum = float(others_df["value"].sum())
         argentina_value = total_value - others_sum
+
         if argentina_value < 0:
             logger.warning(
                 "阿根廷自动计算: date=%s caliber=%s 计算结果为负(%.2f), 已设为 0",
@@ -843,14 +802,7 @@ def _calculate_argentina_mofcom_beef_shipment(
             )
             argentina_value = 0.0
 
-        # Step 2d: 写入阿根廷行（已确认不存在，用普通 INSERT）
-        conn.execute(
-            """INSERT INTO market_import_monthly
-               (date, source, product_category, metric_name, caliber,
-                region_name, region_scope, value, unit, field_name)
-               VALUES (?, ?, ?, ?, ?, '阿根廷', 'country', ?, '吨', '阿根廷(自动计算)')""",
-            (date_val, source, product_category, metric_name, caliber, argentina_value),
-        )
+        rows_to_insert.append((date_val, source, product_category, metric_name, caliber, argentina_value))
         calculated += 1
         logger.info(
             "阿根廷自动计算成功: date=%s caliber=%s 合计=%.2f 其他国家合计=%.2f 阿根廷=%.2f",
@@ -859,6 +811,16 @@ def _calculate_argentina_mofcom_beef_shipment(
             total_value,
             others_sum,
             argentina_value,
+        )
+
+    # 5. 批量写入
+    if rows_to_insert:
+        conn.executemany(
+            """INSERT INTO market_import_monthly
+               (date, source, product_category, metric_name, caliber,
+                region_name, region_scope, value, unit, field_name)
+               VALUES (?, ?, ?, ?, ?, '阿根廷', 'country', ?, '吨', '阿根廷(自动计算)')""",
+            rows_to_insert,
         )
 
     return {"argentina_calculated_rows": calculated, "skipped": skipped}

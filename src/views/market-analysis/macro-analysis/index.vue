@@ -120,6 +120,8 @@
   import { ElMessage } from '@/utils/element'
   import { ArrowDown } from '@element-plus/icons-vue'
 
+  import type { TabPaneName } from 'element-plus'
+
   // ═══ 异步组件：首次渲染才加载 JS chunk ═══
   const MacroOverviewTab = defineAsyncComponent(() => import('./components/MacroOverviewTab.vue'))
   const MacroSettingsPanel = defineAsyncComponent(
@@ -417,7 +419,7 @@
     }
   }
 
-  function onTabChange(name: string) {
+  function onTabChange(name: TabPaneName) {
     if (name === 'cpi') initCpiTab()
     else if (name === 'beef-market') initBeefMarketTab()
     else if (name === 'beef-import') initBeefImportTab()

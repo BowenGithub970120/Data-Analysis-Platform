@@ -371,7 +371,7 @@
   /**
    * 处理表格行选择变化
    */
-  const handleSelectionChange = (selection: UserListItem[]): void => {
+  const handleSelectionChange = (selection: any[]): void => {
     selectedRows.value = selection
   }
 
