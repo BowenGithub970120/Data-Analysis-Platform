@@ -13,8 +13,7 @@ from ..domain.interfaces import IFuturesDiscountRepository
 logger = logging.getLogger(__name__)
 
 # 市场数据 SQLite 数据库路径
-BEEFO_DB = get_db_path("beeftochina_prices.db")
-MOOKET_DB = get_db_path("mooket_products.db")
+MARKET_PRICES_DB = get_db_path("market_prices.db")
 
 
 def _calc_percentile(values: list[float], pct: float) -> float:
@@ -42,15 +41,50 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
 
     # ── 产地 / 部位查询 ──
 
-    def get_origins(self, supply_type: str) -> list[str]:
-        """获取必孚数据中指定供货类型的产地列表"""
+    def get_data_sources(self, supply_type: str) -> list[str]:
+        """获取指定供货类型的数据来源列表"""
         try:
-            conn = get_sqlite_connection(BEEFO_DB, "必孚数据")
+            conn = get_sqlite_connection(MARKET_PRICES_DB, "综合价格数据")
             cursor = conn.cursor()
             cursor.execute(
-                "SELECT DISTINCT 产地 FROM prices WHERE 供货类型 = ? AND 产地 IS NOT NULL AND 产地 != '' ORDER BY 产地",
+                """
+                SELECT DISTINCT pr.data_source 
+                FROM prices p 
+                JOIN products pr ON p.sku_code = pr.sku_code 
+                WHERE p.supply_type = ? AND pr.data_source IS NOT NULL AND pr.data_source != '' 
+                ORDER BY pr.data_source
+                """,
                 (supply_type,),
             )
+            rows = cursor.fetchall()
+            conn.close()
+            return [r[0] for r in rows]
+        except Exception as _exc:
+            logger.exception("获取数据来源列表失败")
+            return []
+
+    def get_origins(self, supply_type: str, data_sources: list[str] = None) -> list[str]:
+        """获取指定供货类型的产地列表"""
+        try:
+            conn = get_sqlite_connection(MARKET_PRICES_DB, "综合价格数据")
+            cursor = conn.cursor()
+            
+            query = """
+                SELECT DISTINCT pr.origin 
+                FROM prices p 
+                JOIN products pr ON p.sku_code = pr.sku_code 
+                WHERE p.supply_type = ? AND pr.origin IS NOT NULL AND pr.origin != '' 
+            """
+            params = [supply_type]
+            
+            if data_sources:
+                placeholders = ",".join(["?"] * len(data_sources))
+                query += f" AND pr.data_source IN ({placeholders})"
+                params.extend(data_sources)
+                
+            query += " ORDER BY pr.origin"
+            
+            cursor.execute(query, params)
             rows = cursor.fetchall()
             conn.close()
             return [r[0] for r in rows]
@@ -58,15 +92,28 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
             logger.exception("获取产地列表失败")
             return []
 
-    def get_parts(self, supply_type: str, origin: str) -> list[str]:
-        """获取必孚数据中指定产地+供货类型的部位列表"""
+    def get_parts(self, supply_type: str, origin: str, data_sources: list[str] = None) -> list[str]:
+        """获取指定产地+供货类型的部位列表"""
         try:
-            conn = get_sqlite_connection(BEEFO_DB, "必孚数据")
+            conn = get_sqlite_connection(MARKET_PRICES_DB, "综合价格数据")
             cursor = conn.cursor()
-            cursor.execute(
-                "SELECT DISTINCT 部位 FROM prices WHERE 供货类型 = ? AND 产地 = ? AND 部位 IS NOT NULL AND 部位 != '' ORDER BY 部位",
-                (supply_type, origin),
-            )
+            
+            query = """
+                SELECT DISTINCT pr.product_name 
+                FROM prices p 
+                JOIN products pr ON p.sku_code = pr.sku_code 
+                WHERE p.supply_type = ? AND pr.origin = ? AND pr.product_name IS NOT NULL AND pr.product_name != '' 
+            """
+            params = [supply_type, origin]
+            
+            if data_sources:
+                placeholders = ",".join(["?"] * len(data_sources))
+                query += f" AND pr.data_source IN ({placeholders})"
+                params.extend(data_sources)
+                
+            query += " ORDER BY pr.product_name"
+            
+            cursor.execute(query, params)
             rows = cursor.fetchall()
             conn.close()
             return [r[0] for r in rows]
@@ -77,22 +124,30 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
     # ── 市场数据查询（百分位取价） ──
 
     def get_futures_prices(
-        self, origin: str, part: str, percentile: float, start_date: str, end_date: str
+        self, origin: str, part: str, percentile: float, start_date: str, end_date: str, data_sources: list[str] = None
     ) -> dict[str, float]:
-        """从必孚数据获取期货价格（按日期分组后取指定百分位）"""
+        """获取期货价格（按日期分组后取指定百分位）"""
         try:
-            conn = get_sqlite_connection(BEEFO_DB, "必孚数据")
+            conn = get_sqlite_connection(MARKET_PRICES_DB, "综合价格数据")
             cursor = conn.cursor()
-            cursor.execute(
-                """
-                SELECT DATE(更新时间) as dt, CAST(价格 as REAL)
-                FROM prices
-                WHERE 产地 = ? AND 部位 = ? AND 供货类型 = '期货'
-                  AND DATE(更新时间) BETWEEN ? AND ?
-                ORDER BY dt
-                """,
-                (origin, part, start_date, end_date),
-            )
+            
+            query = """
+                SELECT DATE(p.date) as dt, CAST(p.price as REAL)
+                FROM prices p
+                JOIN products pr ON p.sku_code = pr.sku_code
+                WHERE pr.origin = ? AND pr.product_name = ? AND p.supply_type = '期货'
+                  AND DATE(p.date) BETWEEN ? AND ?
+            """
+            params = [origin, part, start_date, end_date]
+            
+            if data_sources:
+                placeholders = ",".join(["?"] * len(data_sources))
+                query += f" AND pr.data_source IN ({placeholders})"
+                params.extend(data_sources)
+                
+            query += " ORDER BY dt"
+            
+            cursor.execute(query, params)
             rows = cursor.fetchall()
             conn.close()
 
@@ -111,67 +166,52 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
             return {}
 
     def get_spot_prices(
-        self, origin: str, part: str, percentile: float, start_date: str, end_date: str
+        self, origin: str, part: str, percentile: float, start_date: str, end_date: str, data_sources: list[str] = None
     ) -> dict[str, float]:
-        """从必孚数据和牧集数据获取现货价格（按日期分组后取指定百分位，两源取并集）"""
-        all_groups: dict[str, list[float]] = {}
-
-        # ── 必孚数据 ──
+        """获取现货价格（按日期分组后取指定百分位，两源取并集）"""
         try:
-            conn = get_sqlite_connection(BEEFO_DB, "必孚数据")
+            conn = get_sqlite_connection(MARKET_PRICES_DB, "综合价格数据")
             cursor = conn.cursor()
-            cursor.execute(
-                """
-                SELECT DATE(更新时间) as dt, CAST(价格 as REAL)
-                FROM prices
-                WHERE 产地 = ? AND 部位 = ? AND 供货类型 = '现货'
-                  AND DATE(更新时间) BETWEEN ? AND ?
-                ORDER BY dt
-                """,
-                (origin, part, start_date, end_date),
-            )
-            for row in cursor.fetchall():
-                dt = str(row[0])
-                val = row[1]
-                if val is not None:
-                    all_groups.setdefault(dt, []).append(float(val))
-            conn.close()
-        except Exception as _exc:
-            logger.exception("获取必孚现货价格失败")
-
-        # ── 牧集数据 ──
-        try:
-            conn = get_sqlite_connection(MOOKET_DB, "牧集数据")
-            cursor = conn.cursor()
-            cursor.execute(
-                """
-                SELECT p.date, CAST(p.spot_price as REAL)
+            
+            query = """
+                SELECT DATE(p.date) as dt, CAST(p.price as REAL)
                 FROM prices p
-                INNER JOIN products prod ON p.sku_code = prod.sku_code
-                WHERE prod.origin = ? AND prod.product_name = ?
-                  AND p.date BETWEEN ? AND ?
-                ORDER BY p.date
-                """,
-                (origin, part, start_date, end_date),
-            )
-            for row in cursor.fetchall():
+                JOIN products pr ON p.sku_code = pr.sku_code
+                WHERE pr.origin = ? AND pr.product_name = ? AND p.supply_type = '现货'
+                  AND DATE(p.date) BETWEEN ? AND ?
+            """
+            params = [origin, part, start_date, end_date]
+            
+            if data_sources:
+                placeholders = ",".join(["?"] * len(data_sources))
+                query += f" AND pr.data_source IN ({placeholders})"
+                params.extend(data_sources)
+                
+            query += " ORDER BY dt"
+            
+            cursor.execute(query, params)
+            rows = cursor.fetchall()
+            conn.close()
+            
+            all_groups: dict[str, list[float]] = {}
+            for row in rows:
                 dt = str(row[0])
                 val = row[1]
                 if val is not None:
                     all_groups.setdefault(dt, []).append(float(val))
-            conn.close()
+                    
+            # 每组排序后取百分位
+            return {dt: round(_calc_percentile(sorted(vals), percentile), 2) for dt, vals in all_groups.items()}
         except Exception as _exc:
-            logger.exception("获取牧集现货价格失败")
-
-        # 每组排序后取百分位
-        return {dt: round(_calc_percentile(sorted(vals), percentile), 2) for dt, vals in all_groups.items()}
+            logger.exception("获取现货价格失败")
+            return {}
 
     # ── 汇率：从牧集宏观数据表读取 "美元兑中国人民币汇率" ──
 
     def get_exchange_rates(self, start_date: str, end_date: str) -> dict[str, float]:
         """按日期范围获取美元兑人民币汇率，从牧集宏观数据"""
         try:
-            conn = get_sqlite_connection(MOOKET_DB, "牧集宏观数据")
+            conn = get_sqlite_connection(MARKET_PRICES_DB, "牧集宏观数据")
             cursor = conn.cursor()
             # 匹配因子名称 "美元兑中国人民币汇率"
             cursor.execute(

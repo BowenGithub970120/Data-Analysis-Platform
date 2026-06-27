@@ -22,7 +22,7 @@ from .schemas import (
 )
 
 market_data_router = APIRouter(
-    prefix="/api/v1/market-data", tags=["市场数据"], dependencies=[Depends(get_current_user)]
+    prefix="/api/v1/market-data/data", tags=["市场数据"], dependencies=[Depends(get_current_user)]
 )
 
 
@@ -31,7 +31,7 @@ def get_repos():
     return InMemoryMarketDataRepository(), InMemorySymbolRepository()
 
 
-@market_data_router.post("/data", response_model=MarketDataResponse)
+@market_data_router.post("", response_model=MarketDataResponse)
 async def create_market_data(request: MarketDataCreate):
     """创建市场数据"""
     data_repo, symbol_repo = get_repos()
@@ -73,7 +73,7 @@ async def create_market_data(request: MarketDataCreate):
     )
 
 
-@market_data_router.get("/data/{symbol}", response_model=list[MarketDataResponse])
+@market_data_router.get("/{symbol}", response_model=list[MarketDataResponse])
 async def get_market_data_list(
     symbol: str,
     start_date: date,

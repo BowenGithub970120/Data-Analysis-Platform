@@ -121,7 +121,7 @@ interface ArticleCrawlerStatsResponse {
 }
 
 // BASE: DDD crawler process_router（迁移自旧版 /api/python/crawler）
-const BASE = '/api/v1/crawler/process'
+const BASE = '/api/v1/article-crawler'
 const ARTICLE_BASE = '/api/v1'
 
 async function fetchJSON<T>(path: string, options?: RequestInit): Promise<T> {

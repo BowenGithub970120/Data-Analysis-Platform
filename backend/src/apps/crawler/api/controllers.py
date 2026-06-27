@@ -683,52 +683,54 @@ def get_wechat_prices(
     """查询小程序价格数据"""
     import sqlite3
 
-    from backend.crawlers.config import WECHAT_MINIAPP_DB
+    from backend.crawlers.config import MARKET_PRICES_DB
 
     try:
-        conn = sqlite3.connect(WECHAT_MINIAPP_DB)
+        conn = sqlite3.connect(MARKET_PRICES_DB)
         conn.row_factory = sqlite3.Row
 
-        where = ["1=1"]
+        where = ["pr.data_source IN ('酷快', '阿巴圭')"]
         params = []
 
         if keyword:
-            where.append("(product_name LIKE ? OR origin LIKE ? OR part LIKE ?)")
+            where.append("(pr.product_name LIKE ? OR pr.origin LIKE ? OR p.factory_code LIKE ?)")
             params.extend([f"%{keyword}%", f"%{keyword}%", f"%{keyword}%"])
 
         if sources:
             src_list = [s.strip() for s in sources.split(",") if s.strip()]
             if src_list:
-                placeholders = ",".join(["?" for _ in src_list])
-                where.append(f"source_miniapp IN ({placeholders})")
-                params.extend(src_list)
+                # Map source_miniapp to data_source
+                mapped_src_list = ['酷快' if s == 'cokuai' else '阿巴圭' if s == 'abagui' else s for s in src_list]
+                placeholders = ",".join(["?" for _ in mapped_src_list])
+                where.append(f"pr.data_source IN ({placeholders})")
+                params.extend(mapped_src_list)
 
         if categories:
             cat_list = [c.strip() for c in categories.split(",") if c.strip()]
             if cat_list:
                 placeholders = ",".join(["?" for _ in cat_list])
-                where.append(f"product_category IN ({placeholders})")
+                where.append(f"pr.product_category IN ({placeholders})")
                 params.extend(cat_list)
 
         if origins:
             org_list = [o.strip() for o in origins.split(",") if o.strip()]
             if org_list:
                 placeholders = ",".join(["?" for _ in org_list])
-                where.append(f"origin IN ({placeholders})")
+                where.append(f"pr.origin IN ({placeholders})")
                 params.extend(org_list)
 
         if factories:
             fac_list = [f.strip() for f in factories.split(",") if f.strip()]
             if fac_list:
                 placeholders = ",".join(["?" for _ in fac_list])
-                where.append(f"part IN ({placeholders})")
+                where.append(f"p.factory_code IN ({placeholders})")
                 params.extend(fac_list)
 
         if date_from:
-            where.append("created_at >= ?")
+            where.append("p.created_at >= ?")
             params.append(date_from)
         if date_to:
-            where.append("created_at <= ?")
+            where.append("p.created_at <= ?")
             date_to_val = date_to
             if len(date_to_val) == 10:
                 date_to_val += " 23:59:59"
@@ -737,22 +739,33 @@ def get_wechat_prices(
         where_clause = " AND ".join(where)
 
         # Sort (whitelist only)
-        allowed_sort = {"source_miniapp", "product_name", "product_category", "origin", "price", "published_date"}
-        sort_col = sort_by if sort_by in allowed_sort else "published_date"
+        allowed_sort = {"source_miniapp": "pr.data_source", "product_name": "pr.product_name", "product_category": "pr.product_category", "origin": "pr.origin", "price": "p.price", "published_date": "p.date"}
+        sort_col = allowed_sort.get(sort_by, "p.date")
         sort_dir = "DESC" if sort_order.lower() == "desc" else "ASC"
 
         # Count
-        count_sql = f"SELECT COUNT(*) FROM wechat_miniapp_prices WHERE {where_clause}"
+        count_sql = f"SELECT COUNT(*) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE {where_clause}"
         total = conn.execute(count_sql, params).fetchone()[0]
 
         # Data
-        offset = (page - 1) * page_size
         data_sql = (
-            f"SELECT * FROM wechat_miniapp_prices WHERE {where_clause} ORDER BY {sort_col} {sort_dir} LIMIT ? OFFSET ?"
+            f"SELECT p.*, pr.data_source as source_miniapp, pr.product_name, pr.product_category, pr.origin, p.factory_code as part, p.date as published_date "
+            f"FROM prices p JOIN products pr ON p.sku_code = pr.sku_code "
+            f"WHERE {where_clause} ORDER BY {sort_col} {sort_dir} LIMIT ? OFFSET ?"
         )
+        offset = (page - 1) * page_size
         rows = conn.execute(data_sql, params + [page_size, offset]).fetchall()
 
-        items = [dict(row) for row in rows]
+        items = []
+        for row in rows:
+            item = dict(row)
+            # Map data_source back to source_miniapp for frontend compatibility
+            if item.get('source_miniapp') == '酷快':
+                item['source_miniapp'] = 'cokuai'
+            elif item.get('source_miniapp') == '阿巴圭':
+                item['source_miniapp'] = 'abagui'
+            items.append(item)
+            
         conn.close()
 
         return {"data": {"list": items, "total": total}}
@@ -766,28 +779,28 @@ def get_wechat_prices_distinct(_: dict = Depends(get_current_user)):
     """获取筛选选项的唯一值"""
     import sqlite3
 
-    from backend.crawlers.config import WECHAT_MINIAPP_DB
+    from backend.crawlers.config import MARKET_PRICES_DB
 
     try:
-        conn = sqlite3.connect(WECHAT_MINIAPP_DB)
+        conn = sqlite3.connect(MARKET_PRICES_DB)
         conn.row_factory = sqlite3.Row
 
         categories = [
             r[0]
             for r in conn.execute(
-                "SELECT DISTINCT product_category FROM wechat_miniapp_prices WHERE product_category != '' ORDER BY product_category"
+                "SELECT DISTINCT product_category FROM products WHERE data_source IN ('酷快', '阿巴圭') AND product_category != '' ORDER BY product_category"
             ).fetchall()
         ]
         origins = [
             r[0]
             for r in conn.execute(
-                "SELECT DISTINCT origin FROM wechat_miniapp_prices WHERE origin != '' ORDER BY origin"
+                "SELECT DISTINCT origin FROM products WHERE data_source IN ('酷快', '阿巴圭') AND origin != '' ORDER BY origin"
             ).fetchall()
         ]
         factories = [
             r[0]
             for r in conn.execute(
-                "SELECT DISTINCT part FROM wechat_miniapp_prices WHERE part != '' ORDER BY part"
+                "SELECT DISTINCT factory_code FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source IN ('酷快', '阿巴圭') AND factory_code != '' ORDER BY factory_code"
             ).fetchall()
         ]
 
@@ -918,51 +931,49 @@ _HEADER_ALIASES: dict[str, str] = {
 
 
 def _ensure_wechat_price_table(conn: sqlite3.Connection) -> None:
-    """确保 wechat_miniapp_prices 表存在（幂等）"""
+    """确保 prices 和 products 表存在（幂等）"""
+    # products 表
     conn.execute(
         """
-        CREATE TABLE IF NOT EXISTS wechat_miniapp_prices (
-            id              INTEGER PRIMARY KEY AUTOINCREMENT,
-            source_miniapp  TEXT DEFAULT '',
-            product_name    TEXT DEFAULT '',
-            product_category TEXT DEFAULT '',
-            origin          TEXT DEFAULT '',
-            part            TEXT DEFAULT '',
-            price           REAL,
-            price_min       REAL,
-            price_max       REAL,
-            price_unit      TEXT DEFAULT '',
-            price_type      TEXT DEFAULT '',
-            quantity        TEXT DEFAULT '',
-            quantity_unit   TEXT DEFAULT '',
-            published_date  TEXT DEFAULT '',
-            article_url     TEXT DEFAULT '',
-            article_title   TEXT DEFAULT '',
-            raw_data        TEXT DEFAULT '',
-            feeding_mode    TEXT DEFAULT '',
-            spec            TEXT DEFAULT '',
-            warehouse       TEXT DEFAULT '',
-            brand           TEXT DEFAULT '',
-            remark          TEXT DEFAULT '',
-            created_at      TEXT DEFAULT (datetime('now','localtime'))
+        CREATE TABLE IF NOT EXISTS products (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sku_code TEXT NOT NULL UNIQUE,
+            data_source TEXT NOT NULL,
+            product_category TEXT,
+            origin TEXT,
+            feeding_mode TEXT,
+            product_name TEXT,
+            created_at TEXT,
+            updated_at TEXT
         )
         """
     )
-    # 唯一索引：去重幂等键
+    # prices 表
     conn.execute(
         """
-        CREATE UNIQUE INDEX IF NOT EXISTS idx_wechat_miniapp_prices_uniq
-        ON wechat_miniapp_prices (
-            source_miniapp, product_name, product_category, origin, part,
-            price, price_type, published_date
+        CREATE TABLE IF NOT EXISTS prices (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sku_code TEXT NOT NULL,
+            factory_code TEXT,
+            date TEXT,
+            supply_type TEXT,
+            price_type TEXT,
+            price REAL,
+            currency_type TEXT,
+            grade TEXT,
+            spec TEXT,
+            warehouse TEXT,
+            quantity TEXT,
+            FOREIGN KEY (sku_code) REFERENCES products(sku_code)
         )
         """
     )
-    # 创建日期字段索引以优化查询性能
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_wechat_miniapp_prices_published_date ON wechat_miniapp_prices(published_date)"
-    )
-    conn.execute("CREATE INDEX IF NOT EXISTS idx_wechat_miniapp_prices_created_at ON wechat_miniapp_prices(created_at)")
+    # 索引
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_products_data_source ON products(data_source)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_products_category ON products(product_category)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_products_origin ON products(origin)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_prices_sku_code ON prices(sku_code)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_prices_date ON prices(date)")
     conn.commit()
 
 
@@ -1064,12 +1075,14 @@ def _import_wechat_prices_sync(file_bytes: bytes, default_source: str, sheet_nam
         }
 
     import os as _os
+    import hashlib
+    from datetime import datetime
 
-    from backend.crawlers.config import WECHAT_MINIAPP_DB
+    from backend.crawlers.config import MARKET_PRICES_DB
 
-    _os.makedirs(_os.path.dirname(WECHAT_MINIAPP_DB), exist_ok=True)
+    _os.makedirs(_os.path.dirname(MARKET_PRICES_DB), exist_ok=True)
 
-    conn = sqlite3.connect(WECHAT_MINIAPP_DB, timeout=30)
+    conn = sqlite3.connect(MARKET_PRICES_DB, timeout=30)
     conn.row_factory = sqlite3.Row
     _ensure_wechat_price_table(conn)
 
@@ -1078,11 +1091,6 @@ def _import_wechat_prices_sync(file_bytes: bytes, default_source: str, sheet_nam
     skipped = 0
     failed = 0
     errors: list[dict] = []
-
-    insert_sql = (
-        f"INSERT OR IGNORE INTO wechat_miniapp_prices ({','.join(_WECHAT_PRICE_COLUMNS)}) "
-        f"VALUES ({','.join(['?'] * len(_WECHAT_PRICE_COLUMNS))})"
-    )
 
     for row_idx, row in enumerate(rows_iter, start=2):  # 行号从 2 开始（第1行是表头）
         if row is None:
@@ -1114,13 +1122,83 @@ def _import_wechat_prices_sync(file_bytes: bytes, default_source: str, sheet_nam
             }
             record["raw_data"] = json.dumps(raw_payload, ensure_ascii=False)
 
-        values = [record.get(c) for c in _WECHAT_PRICE_COLUMNS]
         try:
-            cur = conn.execute(insert_sql, values)
+            source_miniapp = record.get("source_miniapp", "")
+            data_source = '酷快' if source_miniapp == 'cokuai' else '阿巴圭' if source_miniapp == 'abagui' else source_miniapp
+            
+            date = record.get("published_date", "")
+            
+            product_category = ""
+            product_name = ""
+            
+            if source_miniapp == 'abagui':
+                article_title = record.get("article_title", "")
+                if article_title and " - " in article_title:
+                    product_category = article_title.split(" - ")[0]
+                else:
+                    pos = record.get("product_category", "")
+                    if pos and "羊" in pos:
+                        product_category = "羊产品"
+                    elif pos and "猪" in pos:
+                        product_category = "猪产品"
+                    else:
+                        product_category = "牛产品"
+                product_name = record.get("product_category", "")
+            else:
+                product_category = "牛产品"
+                product_name = record.get("product_name", "")
+                
+            factory_code = record.get("part", "")
+            origin = record.get("origin", "")
+            
+            raw_price = record.get("price")
+            price = None
+            if raw_price is not None:
+                if source_miniapp == 'cokuai':
+                    price = float(raw_price) * 1000
+                else:
+                    price = float(raw_price)
+                    
+            currency_type = "RMB"
+            feeding_mode = record.get("feeding_mode", "")
+            price_type = record.get("price_type", "")
+            
+            spec = record.get("spec", "")
+            warehouse = record.get("warehouse", "")
+            
+            quantity_val = record.get("quantity", "")
+            quantity_unit = record.get("quantity_unit", "")
+            quantity = f"{quantity_val} {quantity_unit}".strip() if quantity_val else ""
+            
+            created_at = datetime.now().isoformat()
+            
+            # Generate sku_code
+            raw_str = f"{data_source}|{origin}|{product_name}|{feeding_mode}"
+            sku_code = "WX_" + hashlib.md5(raw_str.encode('utf-8')).hexdigest()[:12].upper()
+            
+            # Insert into products
+            conn.execute('''
+                INSERT OR IGNORE INTO products (
+                    sku_code, data_source, product_category, origin, feeding_mode, product_name, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ''', (
+                sku_code, data_source, product_category, origin, feeding_mode, product_name, created_at, created_at
+            ))
+            
+            # Insert into prices
+            cur = conn.execute('''
+                INSERT INTO prices (
+                    sku_code, factory_code, date, supply_type, price_type, price, currency_type, 
+                    grade, spec, warehouse, quantity
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ''', (
+                sku_code, factory_code, date, '', price_type, price, currency_type,
+                '', spec, warehouse, quantity
+            ))
+            
             if cur.rowcount > 0:
                 inserted += 1
             else:
-                # INSERT OR IGNORE 触发唯一约束 → 重复
                 skipped += 1
         except Exception as exc:  # noqa: BLE001
             failed += 1

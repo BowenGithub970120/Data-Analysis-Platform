@@ -92,19 +92,41 @@ class BeefToChinaCrawler:
     def _init_db(self):
         conn = sqlite3.connect(self.db_path, timeout=30)
         conn.execute("PRAGMA journal_mode=WAL")
+        
+        # 兼容统一数据库结构
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS products (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                sku_code TEXT NOT NULL UNIQUE,
+                data_source TEXT NOT NULL,
+                product_category TEXT,
+                origin TEXT NOT NULL,
+                feeding_mode TEXT,
+                product_name TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+        """)
         conn.execute("""
             CREATE TABLE IF NOT EXISTS prices (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                供货类型 TEXT NOT NULL, 产地 TEXT NOT NULL,
-                部位 TEXT NOT NULL, 厂号 TEXT, 价格 REAL,
-                等级 TEXT, 更新时间 TEXT NOT NULL,
-                饲养方式 TEXT, 货币类型 TEXT NOT NULL,
-                UNIQUE(供货类型, 更新时间, 产地, 厂号, 部位, 价格, 饲养方式)
+                sku_code TEXT NOT NULL,
+                factory_code TEXT,
+                date TEXT NOT NULL,
+                supply_type TEXT,
+                price_type TEXT,
+                price REAL,
+                change_value REAL,
+                change_ratio REAL,
+                compare_date TEXT,
+                currency_type TEXT DEFAULT 'CNY',
+                grade TEXT,
+                created_at TEXT NOT NULL
             )
         """)
-        conn.execute("CREATE INDEX IF NOT EXISTS idx_supply ON prices(供货类型)")
-        conn.execute("CREATE INDEX IF NOT EXISTS idx_utime  ON prices(更新时间)")
-        conn.execute("CREATE INDEX IF NOT EXISTS idx_origin ON prices(产地)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_prices_sku_code ON prices(sku_code)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_prices_date ON prices(date)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_prices_supply_type ON prices(supply_type)")
         conn.commit()
         conn.close()
 
@@ -119,8 +141,7 @@ class BeefToChinaCrawler:
             cur.execute("""
                 DELETE FROM prices WHERE rowid NOT IN (
                     SELECT MIN(rowid) FROM prices
-                    GROUP BY 供货类型, 产地, 部位, 厂号, 价格,
-                             等级, 更新时间, 饲养方式, 货币类型
+                    GROUP BY sku_code, factory_code, date, supply_type, price, grade, currency_type
                 )
             """)
             removed = cur.rowcount
@@ -137,24 +158,47 @@ class BeefToChinaCrawler:
         conn.execute("PRAGMA busy_timeout=30000")
         cur = conn.cursor()
         inserted = 0
+        
+        import hashlib
+        
         for d in records:
             try:
+                supply_type = d.get("供货类型", "-")
+                origin = d.get("产地", "-")
+                part = d.get("部位", "-")
+                factory_code = d.get("厂号", "-")
+                price = d.get("价格", 0)
+                grade = d.get("等级", "-")
+                updated_at = d.get("更新时间", "-")
+                feeding_mode = d.get("饲养方式", "-")
+                currency_type = d.get("货币类型", "CNY")
+                
+                # 生成虚拟 SKU
+                raw_str = f"必孚数据|{origin}|{part}|{feeding_mode}"
+                sku_code = "BTC_" + hashlib.md5(raw_str.encode('utf-8')).hexdigest()[:12].upper()
+                
+                # 插入 products
+                cur.execute("""
+                    INSERT OR IGNORE INTO products (sku_code, data_source, product_category, origin, feeding_mode, product_name, created_at, updated_at)
+                    VALUES (?, '必孚数据', '牛产品', ?, ?, ?, ?, ?)
+                """, (sku_code, origin, feeding_mode, part, datetime.now().isoformat(), datetime.now().isoformat()))
+                
+                # 插入 prices
                 cur.execute(
                     """
-                    INSERT OR IGNORE INTO prices
-                    (供货类型,产地,部位,厂号,价格,等级,更新时间,饲养方式,货币类型)
-                    VALUES (?,?,?,?,?,?,?,?,?)
+                    INSERT INTO prices
+                    (sku_code, factory_code, date, supply_type, price, grade, currency_type, created_at)
+                    VALUES (?,?,?,?,?,?,?,?)
                 """,
                     (
-                        d.get("供货类型", "-"),
-                        d.get("产地", "-"),
-                        d.get("部位", "-"),
-                        d.get("厂号", "-"),
-                        d.get("价格", 0),
-                        d.get("等级", "-"),
-                        d.get("更新时间", "-"),
-                        d.get("饲养方式", "-"),
-                        d.get("货币类型", "CNY"),
+                        sku_code,
+                        factory_code,
+                        updated_at,
+                        supply_type,
+                        price,
+                        grade,
+                        currency_type,
+                        datetime.now().isoformat(),
                     ),
                 )
                 if cur.rowcount > 0:
@@ -170,10 +214,10 @@ class BeefToChinaCrawler:
             return {"total": 0, "today": 0, "last_update": None}
         try:
             conn = sqlite3.connect(self.db_path, timeout=30)
-            total = conn.execute("SELECT COUNT(*) FROM prices").fetchone()[0]
+            total = conn.execute("SELECT COUNT(*) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '必孚数据'").fetchone()[0]
             today = datetime.now().strftime("%Y-%m-%d")
-            today_c = conn.execute("SELECT COUNT(*) FROM prices WHERE 更新时间=?", (today,)).fetchone()[0]
-            last = conn.execute("SELECT MAX(更新时间) FROM prices").fetchone()[0]
+            today_c = conn.execute("SELECT COUNT(*) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '必孚数据' AND p.date=?", (today,)).fetchone()[0]
+            last = conn.execute("SELECT MAX(date) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '必孚数据'").fetchone()[0]
             conn.close()
             return {"total": total, "today": today_c, "last_update": last}
         except Exception as e:

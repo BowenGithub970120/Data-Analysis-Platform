@@ -1,7 +1,7 @@
 """
 牧集宏观数据融合模块（基于现有登录态与数据库，不修改原有牧集爬虫）
 - 复用 database/data/mooket_auth.json 认证文件
-- 复用 mooket_products.db 数据库文件
+- 复用 market_prices.db 数据库文件
 - 通过牧集 factorData API 同步“宏观数据”到新表 mooket_macro_data
 """
 
@@ -22,7 +22,7 @@ from backend.utils.db_path import get_db_path
 logger = logging.getLogger(__name__)
 
 _AUTH_FILE = Path(get_db_path("mooket_auth.json"))
-_DB_PATH = get_db_path("mooket_products.db")
+_DB_PATH = get_db_path("market_prices.db")
 _BASE_URL = "https://gateway.mujidigital.com"
 _WEB_URL = "https://web.mooket.com/factorData/index"
 

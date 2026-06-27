@@ -164,11 +164,11 @@ class CrawlerProcessService:
     def get_all_stats() -> dict:
         """获取所有爬虫统计"""
         from backend.crawlers.beeftochina.crawler import BeefToChinaCrawler
-        from backend.crawlers.config import BEEFTOCHINA_DB, ROUJIAOSUO_DB
+        from backend.crawlers.config import MARKET_PRICES_DB, ROUJIAOSUO_DB
         from backend.crawlers.roujiaosuo.crawler import RoujiaosuoCrawler
 
         rj = RoujiaosuoCrawler(db_path=ROUJIAOSUO_DB).get_stats()
-        btc = BeefToChinaCrawler(db_path=BEEFTOCHINA_DB).get_stats()
+        btc = BeefToChinaCrawler(db_path=MARKET_PRICES_DB).get_stats()
         mooket = CrawlerProcessService._get_mooket_stats()
         mooket_macro = CrawlerProcessService._get_mooket_macro_stats()
         wechat_price = CrawlerProcessService._get_wechat_price_stats()
@@ -186,13 +186,13 @@ class CrawlerProcessService:
     def get_stats(name: str) -> dict:
         """获取指定爬虫统计"""
         from backend.crawlers.beeftochina.crawler import BeefToChinaCrawler
-        from backend.crawlers.config import BEEFTOCHINA_DB, ROUJIAOSUO_DB
+        from backend.crawlers.config import MARKET_PRICES_DB, ROUJIAOSUO_DB
         from backend.crawlers.roujiaosuo.crawler import RoujiaosuoCrawler
 
         if name == "roujiaosuo":
             return RoujiaosuoCrawler(db_path=ROUJIAOSUO_DB).get_stats()
         elif name == "beeftochina":
-            return BeefToChinaCrawler(db_path=BEEFTOCHINA_DB).get_stats()
+            return BeefToChinaCrawler(db_path=MARKET_PRICES_DB).get_stats()
         elif name == "mooket":
             return CrawlerProcessService._get_mooket_stats()
         elif name == "mooket_macro":
@@ -311,14 +311,14 @@ class CrawlerProcessService:
     @staticmethod
     def _get_mooket_stats() -> dict:
         """获取牧集爬虫统计"""
-        from backend.crawlers.config import MOOKET_DB
+        from backend.crawlers.config import MARKET_PRICES_DB
 
         try:
-            conn = sqlite3.connect(MOOKET_DB, timeout=30)
-            total = conn.execute("SELECT COUNT(*) FROM prices").fetchone()[0]
+            conn = sqlite3.connect(MARKET_PRICES_DB, timeout=30)
+            total = conn.execute("SELECT COUNT(*) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '牧集数据'").fetchone()[0]
             today = datetime.now().strftime("%Y-%m-%d")
-            today_count = conn.execute("SELECT COUNT(*) FROM prices WHERE date=?", (today,)).fetchone()[0]
-            last = conn.execute("SELECT MAX(date) FROM prices").fetchone()[0]
+            today_count = conn.execute("SELECT COUNT(*) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '牧集数据' AND p.date=?", (today,)).fetchone()[0]
+            last = conn.execute("SELECT MAX(date) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '牧集数据'").fetchone()[0]
             conn.close()
             return {"total": total, "today": today_count, "last_update": last}
         except Exception as _exc:
@@ -328,10 +328,10 @@ class CrawlerProcessService:
     @staticmethod
     def _get_mooket_macro_stats() -> dict:
         """获取牧集宏观数据爬虫统计"""
-        from backend.crawlers.config import MOOKET_DB
+        from backend.crawlers.config import MARKET_PRICES_DB
 
         try:
-            conn = sqlite3.connect(MOOKET_DB, timeout=30)
+            conn = sqlite3.connect(MARKET_PRICES_DB, timeout=30)
             total = conn.execute("SELECT COUNT(*) FROM mooket_macro_data").fetchone()[0]
             today = datetime.now().strftime("%Y-%m-%d")
             today_count = conn.execute("SELECT COUNT(*) FROM mooket_macro_data WHERE date=?", (today,)).fetchone()[0]
@@ -365,13 +365,13 @@ class CrawlerProcessService:
 
             # 显式导入所有爬虫子类以触发 __init_subclass__ 注册
             import backend.crawlers.miniapp.cokuai_crawler  # noqa: F401
-            from backend.crawlers.config import WECHAT_MINIAPP_DB
+            from backend.crawlers.config import MARKET_PRICES_DB
             from backend.crawlers.miniapp.base_crawler import CRAWLER_REGISTRY
 
             total = 0
             today = 0
             for crawler_cls in CRAWLER_REGISTRY.values():
-                instance = crawler_cls(db_path=WECHAT_MINIAPP_DB)
+                instance = crawler_cls(db_path=MARKET_PRICES_DB)
                 stats = instance.get_stats()
                 total += stats.get("total", 0)
                 today += stats.get("today", 0)

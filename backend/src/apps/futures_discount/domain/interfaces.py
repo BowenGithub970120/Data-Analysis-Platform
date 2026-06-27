@@ -11,25 +11,30 @@ class IFuturesDiscountRepository(ABC):
     """数据仓库接口"""
 
     @abstractmethod
-    def get_origins(self, supply_type: str) -> list[str]:
-        """获取必孚数据中指定供货类型的产地列表"""
+    def get_data_sources(self, supply_type: str) -> list[str]:
+        """获取指定供货类型的数据来源列表"""
         ...
 
     @abstractmethod
-    def get_parts(self, supply_type: str, origin: str) -> list[str]:
+    def get_origins(self, supply_type: str, data_sources: list[str] = None) -> list[str]:
+        """获取指定供货类型的产地列表"""
+        ...
+
+    @abstractmethod
+    def get_parts(self, supply_type: str, origin: str, data_sources: list[str] = None) -> list[str]:
         """获取指定产地+供货类型的部位列表"""
         ...
 
     @abstractmethod
     def get_futures_prices(
-        self, origin: str, part: str, percentile: float, start_date: str, end_date: str
+        self, origin: str, part: str, percentile: float, start_date: str, end_date: str, data_sources: list[str] = None
     ) -> dict[str, float]:
         """获取期货价格（指定百分位），返回 {date_str: price}"""
         ...
 
     @abstractmethod
     def get_spot_prices(
-        self, origin: str, part: str, percentile: float, start_date: str, end_date: str
+        self, origin: str, part: str, percentile: float, start_date: str, end_date: str, data_sources: list[str] = None
     ) -> dict[str, float]:
         """获取现货价格（指定百分位，必孚+牧集取并集），返回 {date_str: price}"""
         ...

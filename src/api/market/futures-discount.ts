@@ -7,9 +7,11 @@ const _api = createApi(API_PREFIX.FUTURES_DISCOUNT)
 // ── Type Definitions ──
 
 export interface CalculationParams {
+  futuresDataSources: string[]
   futuresOrigin: string
   futuresPart: string
   futuresPercentile: number
+  spotDataSources: string[]
   spotOrigin: string
   spotPart: string
   spotPercentile: number
@@ -50,24 +52,42 @@ export interface CalculateResult {
 export interface FilterOptions {
   origins: string[]
   parts: string[]
+  dataSources?: string[]
 }
 
 // ── Filter Options ──
 
-export async function getOrigins(supplyType: string) {
+export async function getDataSources(supplyType: string) {
   try {
-    const result = await _api.get<FilterOptions>(`/filter-options?supply_type=${supplyType}`)
+    const result = await _api.get<FilterOptions>(
+      `/filter-options/data-sources?supply_type=${supplyType}`
+    )
     return { data: result, error: null }
   } catch (error: unknown) {
     return { data: null, error: getErrorMessage(error) }
   }
 }
 
-export async function getParts(supplyType: string, origin: string) {
+export async function getOrigins(supplyType: string, dataSources?: string) {
   try {
-    const result = await _api.get<FilterOptions>(
-      `/filter-options/parts?supply_type=${supplyType}&origin=${encodeURIComponent(origin)}`
-    )
+    let url = `/filter-options?supply_type=${supplyType}`
+    if (dataSources) {
+      url += `&data_sources=${encodeURIComponent(dataSources)}`
+    }
+    const result = await _api.get<FilterOptions>(url)
+    return { data: result, error: null }
+  } catch (error: unknown) {
+    return { data: null, error: getErrorMessage(error) }
+  }
+}
+
+export async function getParts(supplyType: string, origin: string, dataSources?: string) {
+  try {
+    let url = `/filter-options/parts?supply_type=${supplyType}&origin=${encodeURIComponent(origin)}`
+    if (dataSources) {
+      url += `&data_sources=${encodeURIComponent(dataSources)}`
+    }
+    const result = await _api.get<FilterOptions>(url)
     return { data: result, error: null }
   } catch (error: unknown) {
     return { data: null, error: getErrorMessage(error) }

@@ -10,11 +10,13 @@ export const useFuturesDiscountStore = defineStore(
     const settingsPanelVisible = ref(false)
 
     // 数据筛选 — 期货
+    const futuresDataSources = ref<string[]>([])
     const futuresOrigin = ref('')
     const futuresPart = ref('')
     const futuresPercentile = ref(DEFAULT_PARAMS.futuresPercentile)
 
     // 数据筛选 — 现货
+    const spotDataSources = ref<string[]>([])
     const spotOrigin = ref('')
     const spotPart = ref('')
     const spotPercentile = ref(DEFAULT_PARAMS.spotPercentile)
@@ -54,9 +56,11 @@ export const useFuturesDiscountStore = defineStore(
 
     function buildCalculationParams(): CalculationParams {
       return {
+        futuresDataSources: futuresDataSources.value,
         futuresOrigin: futuresOrigin.value,
         futuresPart: futuresPart.value,
         futuresPercentile: futuresPercentile.value,
+        spotDataSources: spotDataSources.value,
         spotOrigin: spotOrigin.value,
         spotPart: spotPart.value,
         spotPercentile: spotPercentile.value,
@@ -91,9 +95,11 @@ export const useFuturesDiscountStore = defineStore(
     return {
       loading,
       settingsPanelVisible,
+      futuresDataSources,
       futuresOrigin,
       futuresPart,
       futuresPercentile,
+      spotDataSources,
       spotOrigin,
       spotPart,
       spotPercentile,
@@ -123,9 +129,11 @@ export const useFuturesDiscountStore = defineStore(
   {
     persist: {
       pick: [
+        'futuresDataSources',
         'futuresOrigin',
         'futuresPart',
         'futuresPercentile',
+        'spotDataSources',
         'spotOrigin',
         'spotPart',
         'spotPercentile',

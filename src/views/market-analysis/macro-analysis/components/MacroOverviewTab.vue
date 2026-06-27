@@ -11,6 +11,14 @@
           </span>
         </div>
         <ElButton
+          v-if="store.report"
+          class="panel-config-btn"
+          size="small"
+          @click="detailsDialogVisible = true"
+        >
+          <i class="ri:bar-chart-box-line" style="margin-right: 4px" />评估详情
+        </ElButton>
+        <ElButton
           class="panel-config-btn"
           size="small"
           type="primary"
@@ -26,56 +34,60 @@
       </div>
     </div>
 
-    <div
-      v-if="store.mode === 'auto' && store.report?.candidate_rankings?.length"
-      class="macro-ranking mt-4"
-      data-export-ignore
-    >
-      <h4 class="macro-section-title">候选模型评估排名</h4>
-      <ElTable :data="store.report.candidate_rankings" stripe size="small" max-height="300">
-        <ElTableColumn prop="rank" label="排名" width="60" />
-        <ElTableColumn prop="food_exog" label="食品变量" :formatter="formatExog" />
-        <ElTableColumn prop="nonfood_exog" label="非食品变量" :formatter="formatExog" />
-        <ElTableColumn prop="rmse_mean" label="RMSE均值" :formatter="fmtNum" />
-        <ElTableColumn prop="rmse_std" label="RMSE标准差" :formatter="fmtNum" />
-        <ElTableColumn prop="direction_accuracy" label="方向胜率" :formatter="fmtPct" />
-      </ElTable>
-    </div>
+    <!-- 模型评估详情弹窗 -->
+    <ElDialog v-model="detailsDialogVisible" title="模型评估详情" width="800px" destroy-on-close>
+      <div class="evaluation-details-container">
+        <div
+          v-if="store.mode === 'auto' && store.report?.candidate_rankings?.length"
+          class="macro-ranking"
+        >
+          <h4 class="macro-section-title">候选模型评估排名</h4>
+          <ElTable :data="store.report.candidate_rankings" stripe size="small" max-height="300">
+            <ElTableColumn prop="rank" label="排名" width="60" />
+            <ElTableColumn prop="food_exog" label="食品变量" :formatter="formatExog" />
+            <ElTableColumn prop="nonfood_exog" label="非食品变量" :formatter="formatExog" />
+            <ElTableColumn prop="rmse_mean" label="RMSE均值" :formatter="fmtNum" />
+            <ElTableColumn prop="rmse_std" label="RMSE标准差" :formatter="fmtNum" />
+            <ElTableColumn prop="direction_accuracy" label="方向胜率" :formatter="fmtPct" />
+          </ElTable>
+        </div>
 
-    <!-- 方向预测详情表 -->
-    <div v-if="directionRows.length" class="macro-direction mt-4" data-export-ignore>
-      <h4 class="macro-section-title">
-        方向预测详情
-        <span class="macro-section-subtitle">（比较实际与预测的CPI环比涨跌方向）</span>
-      </h4>
-      <ElTable
-        :data="directionRows"
-        stripe
-        size="small"
-        :row-class-name="directionRowClass"
-        max-height="400"
-      >
-        <ElTableColumn prop="date" label="日期" width="110" sortable />
-        <ElTableColumn prop="actualFmt" label="实际环比" width="100" align="right" />
-        <ElTableColumn prop="forecastFmt" label="预测环比" width="100" align="right" />
-        <ElTableColumn prop="actualDirLabel" label="实际方向" width="90" align="center" />
-        <ElTableColumn prop="predDirLabel" label="预测方向" width="90" align="center" />
-        <ElTableColumn prop="correctLabel" label="结果" width="90" align="center" />
-      </ElTable>
-      <!-- 汇总行 -->
-      <div class="direction-summary">
-        <span class="direction-summary__item">
-          方向胜率: <strong>{{ directionAccuracy }}</strong>
-        </span>
-        <span class="direction-summary__item">
-          正确: <span class="text-success">{{ directionCorrectCount }}</span>
-        </span>
-        <span class="direction-summary__item">
-          错误: <span class="text-danger">{{ directionWrongCount }}</span>
-        </span>
-        <span class="direction-summary__item"> 总计: {{ directionTotalCount }} 个月 </span>
+        <!-- 方向预测详情表 -->
+        <div v-if="directionRows.length" class="macro-direction mt-4">
+          <h4 class="macro-section-title">
+            方向预测详情
+            <span class="macro-section-subtitle">（比较实际与预测的CPI环比涨跌方向）</span>
+          </h4>
+          <ElTable
+            :data="directionRows"
+            stripe
+            size="small"
+            :row-class-name="directionRowClass"
+            max-height="400"
+          >
+            <ElTableColumn prop="date" label="日期" width="110" sortable />
+            <ElTableColumn prop="actualFmt" label="实际环比" width="100" align="right" />
+            <ElTableColumn prop="forecastFmt" label="预测环比" width="100" align="right" />
+            <ElTableColumn prop="actualDirLabel" label="实际方向" width="90" align="center" />
+            <ElTableColumn prop="predDirLabel" label="预测方向" width="90" align="center" />
+            <ElTableColumn prop="correctLabel" label="结果" width="90" align="center" />
+          </ElTable>
+          <!-- 汇总行 -->
+          <div class="direction-summary">
+            <span class="direction-summary__item">
+              方向胜率: <strong>{{ directionAccuracy }}</strong>
+            </span>
+            <span class="direction-summary__item">
+              正确: <span class="text-success">{{ directionCorrectCount }}</span>
+            </span>
+            <span class="direction-summary__item">
+              错误: <span class="text-danger">{{ directionWrongCount }}</span>
+            </span>
+            <span class="direction-summary__item"> 总计: {{ directionTotalCount }} 个月 </span>
+          </div>
+        </div>
       </div>
-    </div>
+    </ElDialog>
   </div>
 </template>
 
@@ -94,9 +106,8 @@
     return cpiChartRef.value?.getDataURL() ?? null
   }
 
-  defineExpose({ getDataURL })
-
   const store = useMacroAnalysisStore()
+  const detailsDialogVisible = ref(false)
 
   const forecastPoints = computed<ForecastPoint[]>(() => store.report?.forecast ?? [])
 
@@ -195,6 +206,7 @@
 
   function formatExog(_row: Record<string, unknown>, _col: unknown, val: unknown): string {
     if (typeof val !== 'string' || !val) return String(val)
+    if (val === 'no_exog') return '无外生变量'
     try {
       // 解析 Python 列表字符串: "['a', 'b']" → ["a", "b"]
       const items: string[] = JSON.parse(val.replace(/'/g, '"'))
@@ -212,6 +224,8 @@
   function fmtPct(_row: Record<string, unknown>, _col: unknown, val: unknown) {
     return typeof val === 'number' ? `${(val * 100).toFixed(2)}%` : String(val)
   }
+
+  defineExpose({ getDataURL })
 </script>
 
 <style scoped lang="scss">
@@ -284,6 +298,12 @@
       width: 100%;
     }
 
+    .evaluation-details-container {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
     .macro-chart-placeholder {
       position: absolute;
       top: 50%;
@@ -302,18 +322,18 @@
     }
 
     .macro-ranking {
-      padding: 16px;
-      margin-bottom: 16px;
-      background: var(--el-bg-color, #fff);
-      border: 1px solid var(--el-border-color-lighter, var(--art-gray-300));
-      border-radius: 14px;
+      padding: 0;
+      margin-bottom: 0;
+      background: transparent;
+      border: none;
+      border-radius: 0;
     }
 
     .macro-direction {
-      padding: 16px;
-      background: var(--el-bg-color, #fff);
-      border: 1px solid var(--el-border-color-lighter, var(--art-gray-300));
-      border-radius: 14px;
+      padding: 0;
+      background: transparent;
+      border: none;
+      border-radius: 0;
     }
 
     .macro-section-subtitle {

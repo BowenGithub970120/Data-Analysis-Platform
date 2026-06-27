@@ -14,7 +14,7 @@ from typing import Any, Optional
 import schedule
 
 from backend.crawlers.beeftochina.crawler import BeefToChinaCrawler
-from backend.crawlers.config import BEEFTOCHINA_DB, ROUJIAOSUO_DB, load_config
+from backend.crawlers.config import MARKET_PRICES_DB, ROUJIAOSUO_DB, load_config
 from backend.crawlers.mooket_crawler import MooketCrawler, MooketReloginRequired
 from backend.crawlers.mooket_macro_data import MooketMacroAuthError, MooketMacroSyncService
 from backend.crawlers.roujiaosuo.crawler import RoujiaosuoCrawler
@@ -202,7 +202,7 @@ class CrawlerScheduler:
                 return
 
             crawler = BeefToChinaCrawler(
-                db_path=BEEFTOCHINA_DB,
+                db_path=MARKET_PRICES_DB,
                 username=username,
                 password=password,
                 use_proxy=proxy_cfg.get("enabled", False),
@@ -581,7 +581,7 @@ class CrawlerScheduler:
             # 显式导入所有爬虫子类以触发 __init_subclass__ 注册
             import backend.crawlers.miniapp.abagui_crawler  # noqa: F401
             import backend.crawlers.miniapp.cokuai_crawler  # noqa: F401
-            from backend.crawlers.config import WECHAT_MINIAPP_DB, load_config
+            from backend.crawlers.config import MARKET_PRICES_DB, load_config
             from backend.crawlers.miniapp.base_crawler import CRAWLER_REGISTRY
 
             cfg = load_config().get("wechat_miniapp", {})
@@ -595,7 +595,7 @@ class CrawlerScheduler:
                 return
 
             crawler = crawler_cls(
-                db_path=WECHAT_MINIAPP_DB,
+                db_path=MARKET_PRICES_DB,
                 config={
                     "api_url": miniapp_cfg.get("api_url", ""),
                     "auth_config": miniapp_cfg.get("auth_config", {}),

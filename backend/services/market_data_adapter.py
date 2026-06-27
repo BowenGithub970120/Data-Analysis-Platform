@@ -73,8 +73,7 @@ _IMPORT_DATA_FIELD_ALIASES = {
 
 
 ROUJIAOSUO_DB_PATH = get_db_path("roujiaosuo_products.db")
-BEEFO_DB_PATH = get_db_path("beeftochina_prices.db")
-MOOKET_DB_PATH = get_db_path("mooket_products.db")
+MARKET_PRICES_DB_PATH = get_db_path("market_prices.db")
 
 
 def _map_frequency_to_period(frequency: str) -> str:
@@ -620,8 +619,8 @@ def _load_roujiaosuo_series(field: str, start_date: str | None, end_date: str | 
 def _load_beefo_series(field: str, start_date: str | None, end_date: str | None) -> list[dict[str, Any]]:
     if field != "price":
         raise ValueError("必孚当前仅支持价格字段映射为 sktime 主序列")
-    query = "SELECT 更新时间 as timestamp, 价格 as value FROM prices WHERE 更新时间 IS NOT NULL AND 价格 IS NOT NULL"
-    frame = pd.read_sql_query(query, f"sqlite:///{BEEFO_DB_PATH}")
+    query = "SELECT p.date as timestamp, p.price as value FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '必孚数据' AND p.date IS NOT NULL AND p.price IS NOT NULL"
+    frame = pd.read_sql_query(query, f"sqlite:///{MARKET_PRICES_DB_PATH}")
     points = _normalize_project_points(frame.to_dict(orient="records"), "value")
     if start_date:
         points = [item for item in points if item["timestamp"] >= start_date]
@@ -631,13 +630,13 @@ def _load_beefo_series(field: str, start_date: str | None, end_date: str | None)
 
 
 def _load_mooket_series(field: str, start_date: str | None, end_date: str | None) -> list[dict[str, Any]]:
-    """Mooket 数据加载：从 mooket_products.db 的 prices 表读取价格时序数据。"""
+    """Mooket 数据加载：从 market_prices.db 的 prices 表读取价格时序数据。"""
     if field != "price":
         raise ValueError("Mooket 当前仅支持价格字段映射为 sktime 主序列")
     query = (
-        "SELECT date as timestamp, spot_price as value FROM prices WHERE date IS NOT NULL AND spot_price IS NOT NULL"
+        "SELECT p.date as timestamp, p.price as value FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '牧集数据' AND p.date IS NOT NULL AND p.price IS NOT NULL"
     )
-    frame = pd.read_sql_query(query, f"sqlite:///{MOOKET_DB_PATH}")
+    frame = pd.read_sql_query(query, f"sqlite:///{MARKET_PRICES_DB_PATH}")
     points = _normalize_project_points(frame.to_dict(orient="records"), "value")
     if start_date:
         points = [item for item in points if item["timestamp"] >= start_date]

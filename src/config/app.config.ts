@@ -118,10 +118,10 @@ export const API_PREFIX = {
   BASE_DATA: '/api/v1/base-data',
   /** 牛肉文章管理（beef 域） */
   BEEF_ARTICLES: '/api/v1/beef/articles',
-  /** 必孚数据（beeftochina） */
-  BEEFO_DATA: '/api/v1/beeftochina-data',
-  /** 牧集数据（DDD: market_data/mooket） */
-  MOOKET_DATA: '/api/v1/market-data/mooket',
+  /** 综合价格数据 */
+  MARKET_PRICES: '/api/v1/market-data/prices',
+  /** 宏观数据 */
+  MACRO_DATA: '/api/v1/market-data/macro',
   /** 宏观分析 */
   MACRO_ANALYSIS: '/api/v1/macro-analysis',
   /** 期货折价现货模型 */

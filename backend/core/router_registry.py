@@ -126,11 +126,9 @@ _LEGACY_ROUTER_MODULES: list[str] = [
     "backend.routers.gateway.gateway_router",
     "backend.routers.gateway.gateway_ws",
     # Market 域
-    "backend.routers.market.beeftochina_data_router",
     "backend.routers.market.market_data_v2_router",
     "backend.routers.market.market_insight_router",
     "backend.routers.market.minerva_router",
-    "backend.routers.market.mooket_data_router",
     # Monitoring 域
     "backend.routers.monitoring.alert_router",
     # Performance 域
@@ -179,7 +177,8 @@ _DDD_ROUTER_MODULES: list[str] = [
     "backend.src.apps.iam.api.controllers",
     "backend.src.apps.inventory.api.controllers",
     "backend.src.apps.market_data.api.controllers",
-    "backend.src.apps.market_data.api.mooket_controller",
+    "backend.src.apps.market_data.api.market_price_controller",
+    "backend.src.apps.market_data.api.macro_data_controller",
     "backend.src.apps.monitor.api.controllers",
     "backend.src.apps.scheduler.api.controllers",
     "backend.src.apps.strategies.api.controllers",
@@ -287,7 +286,10 @@ _ROUTER_OVERRIDES: dict[tuple[str, str], dict[str, str]] = {
     ("backend.src.apps.market_data.api.controllers", "market_data_router"): {
         "domain": "MarketData",
     },
-    ("backend.src.apps.market_data.api.mooket_controller", "mooket_router"): {
+    ("backend.src.apps.market_data.api.market_price_controller", "market_price_router"): {
+        "domain": "MarketData",
+    },
+    ("backend.src.apps.market_data.api.macro_data_controller", "macro_data_router"): {
         "domain": "MarketData",
     },
     # ADR-007: business break_even_router 已移除（与 performance.break_even_router 完全重叠）

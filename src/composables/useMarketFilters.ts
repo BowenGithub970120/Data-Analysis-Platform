@@ -10,7 +10,7 @@
 import { ref, computed } from 'vue'
 import { getAllDistinctValues } from '@/api/market/market-data'
 import { getBeefoChinaAllDistinctValues } from '@/api/beef/beefo-data'
-import { getMooketAllDistinctValues } from '@/api/other/mooket-data'
+import { getMarketPriceDistinct } from '@/api/market/market-price'
 import {
   analyzeMarketInsightExcel,
   getMarketInsightHistoryTable,
@@ -188,7 +188,7 @@ export function useMarketFilters() {
         throw new Error('无法获取样本数据')
       }
 
-      const data = result.data as Record<string, unknown>[]
+      const data = result.data as any[]
 
       // 统一处理厂号：将 "/" 和 "-" 视为空白
       const normalizeFactoryNumber = (value: unknown): string | null => {
@@ -327,7 +327,7 @@ export function useMarketFilters() {
         throw new Error('无法获取样本数据')
       }
 
-      const data = result.data as Record<string, unknown>[]
+      const data = result.data as any[]
 
       // 统一处理厂号：将 "/" 和 "-" 视为空白
       const normalizeFactoryNumber = (value: unknown): string | null => {
@@ -396,20 +396,15 @@ export function useMarketFilters() {
     error.value = null
 
     try {
-      const result = await getMooketAllDistinctValues()
-
-      if (result.error) {
-        logger.warn('⚠️ 牧集去重接口不可用，使用降级方案')
-        return await loadMooketOptionsFromSample()
-      }
+      const result = await getMarketPriceDistinct()
 
       const hasValidData =
-        result.data &&
-        (result.data.factoryCodes?.length > 0 ||
-          result.data.productNames?.length > 0 ||
-          result.data.supplyTypes?.length > 0 ||
-          result.data.origins?.length > 0 ||
-          result.data.priceTypes?.length > 0)
+        result &&
+        (result.factory_code?.length > 0 ||
+          result.product_name?.length > 0 ||
+          result.supply_type?.length > 0 ||
+          result.origin?.length > 0 ||
+          result.price_type?.length > 0)
 
       if (!hasValidData) {
         logger.warn('⚠️ 牧集去重接口返回空数据，使用降级方案（从样本数据提取）')
@@ -427,18 +422,18 @@ export function useMarketFilters() {
       }
 
       const options: FilterOptions = {
-        factoryNumbers: processValues(result.data.factoryCodes || []),
-        productNames: processValues(result.data.productNames || []),
-        supplyTypes: processValues(result.data.supplyTypes || []),
-        locations: processValues(result.data.origins || []),
-        warehouses: processValues(result.data.priceTypes || []),
+        factoryNumbers: processValues(result.factory_code || []),
+        productNames: processValues(result.product_name || []),
+        supplyTypes: processValues(result.supply_type || []),
+        locations: processValues(result.origin || []),
+        warehouses: processValues(result.price_type || []),
         parts: [],
-        productCategories: processValues(result.data.productCategories || []),
+        productCategories: processValues(result.product_category || []),
         // 牧集宏观数据筛选项
-        macroFactorNames: processValues(result.data.macroFactorNames || []),
-        macroCategoryPaths: processValues(result.data.macroCategoryPaths || []),
-        macroUnits: processValues(result.data.macroUnits || []),
-        macroDates: processValues(result.data.macroDates || [])
+        macroFactorNames: [],
+        macroCategoryPaths: [],
+        macroUnits: [],
+        macroDates: []
       }
 
       mooketCache.value = options
@@ -459,16 +454,16 @@ export function useMarketFilters() {
    */
   const loadMooketOptionsFromSample = async () => {
     try {
-      const { getMooketPrices } = await import('@/api/other/mooket-data')
-      const result = await getMooketPrices({ page: 1, pageSize: 5000 })
+      const { getMarketPrices } = await import('@/api/market/market-price')
+      const result = await getMarketPrices({ page: 1, pageSize: 5000, dataSource: '牧集数据' })
 
       if (!result.data || result.data.length === 0) {
         throw new Error('无法获取牧集样本数据')
       }
 
-      const data = result.data as Record<string, unknown>[]
+      const data = result.data as any[]
 
-      const extractDistinct = (getter: (item: Record<string, unknown>) => unknown): string[] => {
+      const extractDistinct = (getter: (item: any) => unknown): string[] => {
         const values = new Set<string>()
         let hasEmpty = false
 

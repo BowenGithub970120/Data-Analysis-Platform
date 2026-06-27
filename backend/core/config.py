@@ -218,12 +218,8 @@ class _Settings(BaseSettings):
         return self.DB_DIR / "profit_analysis.db"
 
     @property
-    def DB_PATH_BEEFTOCHINA(self) -> Path:
-        return self.DB_DIR / "beeftochina_prices.db"
-
-    @property
-    def DB_PATH_MOOKET(self) -> Path:
-        return self.DB_DIR / "mooket_products.db"
+    def DB_PATH_MARKET_PRICES(self) -> Path:
+        return self.DB_DIR / "market_prices.db"
 
     @property
     def DB_PATH_ROUJIAOSUO(self) -> Path:

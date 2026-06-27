@@ -2,13 +2,13 @@
 /**
  * useBeefMarketAnalysis — 牛肉市场宏观分析 composable
  *
- * 统一调用 /mooket-data/macro-data 接口，获取"牧集数据-宏观数据"分类下的所有字段，
+ * 统一调用 /market-data/macro 接口，获取"牧集数据-宏观数据"分类下的所有字段，
  * 按 factor_name 分组构建时间序列，为各组图表生成 ECharts 配置。
  *
  * 图表完全继承 CPI 折线图的样式基准：配色体系、坐标轴格式、图例样式、tooltip 交互。
  */
 import { ref, computed, watch } from 'vue'
-import { getMooketMacroData } from '@/api/other/mooket-data'
+import { getMacroData } from '@/api/market/macro-data'
 import { getBrazilExportChartData } from '@/api/market/market-insight'
 import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
 import type { EChartsCoreOption } from 'echarts'
@@ -240,9 +240,9 @@ export function useBeefMarketAnalysis() {
       }
 
       // 第一步：请求第 1 页，获取 total 和首页数据
-      const firstResult = await getMooketMacroData(buildParams(1))
-      if (firstResult.error) {
-        error.value = firstResult.error
+      const firstResult = await getMacroData(buildParams(1))
+      if (!firstResult || !firstResult.data) {
+        error.value = '数据加载失败'
         loading.value = false
         return
       }
@@ -258,12 +258,12 @@ export function useBeefMarketAnalysis() {
         if (totalPages > 1) {
           const remainingPages = Array.from({ length: totalPages - 1 }, (_, i) => i + 2)
           const results = await Promise.all(
-            remainingPages.map((page) => getMooketMacroData(buildParams(page)))
+            remainingPages.map((page) => getMacroData(buildParams(page)))
           )
           for (const result of results) {
-            if (result.error) {
+            if (!result || !result.data) {
               // 单页失败不阻断，记录日志后继续
-              console.warn(`[MacroAnalysis] 第 ${result.page || '?'} 页加载失败: ${result.error}`)
+              console.warn(`[MacroAnalysis] 第 ${result.page || '?'} 页加载失败`)
               continue
             }
             processPage(result.data || [])

@@ -10,8 +10,23 @@
       <div class="fd-settings-body">
         <ElCollapse v-model="activeCollapse">
           <!-- 期货数据选择 -->
-          <ElCollapseItem name="futures" title="期货数据选择 (必孚)">
+          <ElCollapseItem name="futures" title="期货数据选择">
             <div class="fd-filter-block">
+              <div class="fd-form-item">
+                <label>数据来源</label>
+                <ElSelect
+                  v-model="store.futuresDataSources"
+                  placeholder="全部"
+                  size="small"
+                  multiple
+                  collapse-tags
+                  collapse-tags-tooltip
+                  clearable
+                  @change="onFuturesDataSourceChange"
+                >
+                  <ElOption v-for="s in futuresDataSources" :key="s" :label="s" :value="s" />
+                </ElSelect>
+              </div>
               <div class="fd-select-row">
                 <div class="fd-form-item flex-1">
                   <label>产地</label>
@@ -55,8 +70,23 @@
           </ElCollapseItem>
 
           <!-- 现货数据选择 -->
-          <ElCollapseItem name="spot" title="现货数据选择 (必孚 + 牧集)">
+          <ElCollapseItem name="spot" title="现货数据选择">
             <div class="fd-filter-block">
+              <div class="fd-form-item">
+                <label>数据来源</label>
+                <ElSelect
+                  v-model="store.spotDataSources"
+                  placeholder="全部"
+                  size="small"
+                  multiple
+                  collapse-tags
+                  collapse-tags-tooltip
+                  clearable
+                  @change="onSpotDataSourceChange"
+                >
+                  <ElOption v-for="s in spotDataSources" :key="s" :label="s" :value="s" />
+                </ElSelect>
+              </div>
               <div class="fd-select-row">
                 <div class="fd-form-item flex-1">
                   <label>产地</label>
@@ -238,7 +268,7 @@
   import { useFuturesDiscountStore } from '@/store/modules/futures-discount/main'
   import { useFuturesDiscount } from '../composables/useFuturesDiscount'
   import { TIME_RANGE_OPTIONS, PERCENTILE_OPTIONS } from '../composables/useFuturesDiscountState'
-  import { getOrigins, getParts } from '@/api/market/futures-discount'
+  import { getOrigins, getParts, getDataSources } from '@/api/market/futures-discount'
   import { ElMessage } from '@/utils/element'
 
   defineOptions({ name: 'FuturesDiscountSettingsPanel' })
@@ -258,26 +288,57 @@
 
   // ── 产地/部位 动态加载 ──
 
+  const futuresDataSources = ref<string[]>([])
+  const spotDataSources = ref<string[]>([])
   const futuresOrigins = ref<string[]>([])
   const futuresParts = ref<string[]>([])
   const spotOrigins = ref<string[]>([])
   const spotParts = ref<string[]>([])
 
+  async function loadFuturesDataSources() {
+    const res = await getDataSources('期货')
+    futuresDataSources.value = res.data?.dataSources ?? []
+  }
+
+  async function loadSpotDataSources() {
+    const res = await getDataSources('现货')
+    spotDataSources.value = res.data?.dataSources ?? []
+  }
+
   async function loadFuturesOrigins() {
-    const res = await getOrigins('期货')
+    const ds = store.futuresDataSources.join(',')
+    const res = await getOrigins('期货', ds)
     futuresOrigins.value = res.data?.origins ?? []
   }
 
   async function loadSpotOrigins() {
-    const res = await getOrigins('现货')
+    const ds = store.spotDataSources.join(',')
+    const res = await getOrigins('现货', ds)
     spotOrigins.value = res.data?.origins ?? []
+  }
+
+  async function onFuturesDataSourceChange() {
+    store.futuresOrigin = ''
+    store.futuresPart = ''
+    futuresOrigins.value = []
+    futuresParts.value = []
+    await loadFuturesOrigins()
+  }
+
+  async function onSpotDataSourceChange() {
+    store.spotOrigin = ''
+    store.spotPart = ''
+    spotOrigins.value = []
+    spotParts.value = []
+    await loadSpotOrigins()
   }
 
   async function onFuturesOriginChange(origin: string) {
     store.futuresPart = ''
     futuresParts.value = []
     if (origin) {
-      const res = await getParts('期货', origin)
+      const ds = store.futuresDataSources.join(',')
+      const res = await getParts('期货', origin, ds)
       futuresParts.value = res.data?.parts ?? []
     }
   }
@@ -286,7 +347,8 @@
     store.spotPart = ''
     spotParts.value = []
     if (origin) {
-      const res = await getParts('现货', origin)
+      const ds = store.spotDataSources.join(',')
+      const res = await getParts('现货', origin, ds)
       spotParts.value = res.data?.parts ?? []
     }
   }
@@ -294,14 +356,16 @@
   // 恢复已选值时联动加载部位
   async function restoreFuturesParts() {
     if (store.futuresOrigin) {
-      const res = await getParts('期货', store.futuresOrigin)
+      const ds = store.futuresDataSources.join(',')
+      const res = await getParts('期货', store.futuresOrigin, ds)
       futuresParts.value = res.data?.parts ?? []
     }
   }
 
   async function restoreSpotParts() {
     if (store.spotOrigin) {
-      const res = await getParts('现货', store.spotOrigin)
+      const ds = store.spotDataSources.join(',')
+      const res = await getParts('现货', store.spotOrigin, ds)
       spotParts.value = res.data?.parts ?? []
     }
   }
@@ -309,6 +373,8 @@
   // 打开面板时加载
   watch(localVisible, async (val) => {
     if (val) {
+      loadFuturesDataSources()
+      loadSpotDataSources()
       loadFuturesOrigins()
       loadSpotOrigins()
       restoreFuturesParts()

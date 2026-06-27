@@ -57,6 +57,22 @@ class CokuaiCrawler(BaseMiniProgramCrawler):
         if auth_config.get("tenant_id"):
             self.headers["X-Tenant-Id"] = auth_config["tenant_id"]
 
+    # ---- 增量爬取支持 ----
+
+    def _get_max_published_date(self) -> str | None:
+        """获取 DB 中酷快已爬取的最大发布时间，用于增量模式"""
+        try:
+            conn = self._get_conn()
+            row = conn.execute(
+                "SELECT MAX(p.date) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source='酷快'"
+            ).fetchone()
+            conn.close()
+            if row and row[0]:
+                return str(row[0])
+            return None
+        except Exception:
+            return None
+
     def fetch_prices(self, **kwargs):
         """从酷快 API 拉取价格数据"""
         api_url = kwargs.get("api_url", self.api_url)
@@ -68,6 +84,15 @@ class CokuaiCrawler(BaseMiniProgramCrawler):
         page_size = kwargs.get("page_size", 50)
         max_pages = kwargs.get("max_pages", 10)
         category = kwargs.get("category")  # 可选：按分类过滤
+        incremental = kwargs.get("incremental", True)
+
+        since_date: str | None = None
+        if incremental:
+            since_date = self._get_max_published_date()
+            if since_date:
+                self._write_log(f"增量模式: 只爬取 > {since_date} 的数据")
+            else:
+                self._write_log("增量模式: DB 无历史数据，全量爬取")
 
         while page <= max_pages and not self.stop_flag:
             params = {"page": page, "page_size": page_size}
@@ -95,11 +120,19 @@ class CokuaiCrawler(BaseMiniProgramCrawler):
                 break
 
             self._write_log(f"第 {page} 页获取 {len(items)} 条数据")
+            has_new_data = False
             for item in items:
                 if self.stop_flag:
                     break
                 for row in self._normalize_item(item, resp.url if hasattr(resp, "url") else api_url):
+                    if since_date and row.get("published_date") and row["published_date"] <= since_date:
+                        continue
+                    has_new_data = True
                     yield row
+                    
+            if incremental and since_date and not has_new_data:
+                self._write_log(f"第 {page} 页无新数据 (<= {since_date})，停止翻页")
+                break
 
             page += 1
 
@@ -135,12 +168,18 @@ class CokuaiCrawler(BaseMiniProgramCrawler):
         release_time = raw.get("releaseTime", "")  # "06-19"
         published = self._normalize_release_time(release_time)
 
+        product_name = raw.get("fullSpec") or raw.get("identifier") or raw.get("category", "")
+        part = raw.get("factoryNumber", "")
+        
+        if part and product_name.startswith(part):
+            product_name = product_name[len(part):].strip()
+
         base = {
             "source_miniapp": self.miniapp_id,
-            "product_name": raw.get("fullSpec") or raw.get("identifier") or raw.get("category", ""),
+            "product_name": product_name,
             "product_category": raw.get("category", ""),
             "origin": raw.get("country", ""),
-            "part": raw.get("factoryNumber", ""),
+            "part": part,
             "price_unit": raw.get("unit", "元/公斤"),
             "quantity": str(raw.get("quantity") or raw.get("qty", "")),
             "quantity_unit": raw.get("quantity_unit") or raw.get("unit", ""),
@@ -168,10 +207,6 @@ class CokuaiCrawler(BaseMiniProgramCrawler):
         # 均价行
         if avg is not None:
             row = {**base, "price": avg, "price_type": price_type_base}
-            if yesterday is not None:
-                row["price_type"] = f"{price_type_base} | 昨收 {yesterday}"
-            if ratio is not None and ratio != 0:
-                row["price_type"] += f" | 涨跌 {ratio}%"
             rows.append(row)
 
         # 最低价行

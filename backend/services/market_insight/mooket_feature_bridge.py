@@ -27,7 +27,7 @@ from .constants import BOTTOM_UP_COUNTRIES, BOTTOM_UP_COUNTRY_LABELS, MARKET_INS
 logger = logging.getLogger(__name__)
 
 # ── 牧集 DB 路径 ─────────────────────────────────────────────────────────────
-MOOKET_DB_FILE = MARKET_INSIGHT_DB_FILE.parent / "mooket_products.db"
+MOOKET_DB_FILE = MARKET_INSIGHT_DB_FILE.parent / "market_prices.db"
 
 # ── 牧集 factor_name → col_key 映射 ──────────────────────────────────────────
 # 每项: (factor_name, col_key, agg_rule, country_key)

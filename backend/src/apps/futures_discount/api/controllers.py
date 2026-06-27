@@ -34,9 +34,11 @@ _query_handler = create_query_handler(_repository)
 
 def _params_from_request(req) -> CalculationParams:
     return CalculationParams(
+        futures_data_sources=req.futures_data_sources,
         futures_origin=req.futures_origin,
         futures_part=req.futures_part,
         futures_percentile=req.futures_percentile,
+        spot_data_sources=req.spot_data_sources,
         spot_origin=req.spot_origin,
         spot_part=req.spot_part,
         spot_percentile=req.spot_percentile,
@@ -77,10 +79,14 @@ def _result_to_response(result) -> CalculateResponse:
 
 
 @router.get("/filter-options")
-async def get_filter_options(supply_type: str = Query(..., description="供货类型: 期货 | 现货")):
+async def get_filter_options(
+    supply_type: str = Query(..., description="供货类型: 期货 | 现货"),
+    data_sources: str = Query(None, description="数据来源，逗号分隔")
+):
     """获取产地列表（选择产地后前端再请求部位）"""
     try:
-        origins = _repository.get_origins(supply_type)
+        ds_list = data_sources.split(",") if data_sources else None
+        origins = _repository.get_origins(supply_type, ds_list)
         return {"data": FilterOptionsResponse(origins=origins), "error": None}
     except Exception as e:
         return {"data": FilterOptionsResponse(), "error": str(e)}
@@ -88,14 +94,26 @@ async def get_filter_options(supply_type: str = Query(..., description="供货�
 
 @router.get("/filter-options/parts")
 async def get_parts(
-    supply_type: str = Query(..., description="供货类型"), origin: str = Query(..., description="产地")
+    supply_type: str = Query(..., description="供货类型"), 
+    origin: str = Query(..., description="产地"),
+    data_sources: str = Query(None, description="数据来源，逗号分隔")
 ):
     """获取指定产地下的部位列表"""
     try:
-        parts = _repository.get_parts(supply_type, origin)
+        ds_list = data_sources.split(",") if data_sources else None
+        parts = _repository.get_parts(supply_type, origin, ds_list)
         return {"data": FilterOptionsResponse(parts=parts), "error": None}
     except Exception as e:
         return {"data": FilterOptionsResponse(), "error": str(e)}
+
+@router.get("/filter-options/data-sources")
+async def get_data_sources(supply_type: str = Query(..., description="供货类型: 期货 | 现货")):
+    """获取数据来源列表"""
+    try:
+        sources = _repository.get_data_sources(supply_type)
+        return {"data": {"dataSources": sources}, "error": None}
+    except Exception as e:
+        return {"data": {"dataSources": []}, "error": str(e)}
 
 
 # ── 计算端点 ──

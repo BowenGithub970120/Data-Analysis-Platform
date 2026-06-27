@@ -20,16 +20,37 @@
       </div>
     </div>
 
-    <!-- 三级筛选 -->
-    <div class="kline-filters">
+    <!-- 筛选区 -->
+    <div class="kline-filters" style="flex-wrap: wrap; gap: 12px">
+      <div class="kline-filter-item">
+        <span class="kline-filter-label">数据来源</span>
+        <ElSelect
+          :model-value="kline.dataSources.value"
+          placeholder="全部"
+          size="small"
+          multiple
+          collapse-tags
+          collapse-tags-tooltip
+          clearable
+          style="width: 160px"
+          @update:model-value="kline.setDataSources($event)"
+        >
+          <ElOption v-for="s in kline.allDataSources.value" :key="s" :label="s" :value="s" />
+        </ElSelect>
+      </div>
+
       <div class="kline-filter-item">
         <span class="kline-filter-label">供货类型</span>
         <ElSelect
-          :model-value="kline.supplyType.value"
-          placeholder="请选择"
+          :model-value="kline.supplyTypes.value"
+          placeholder="全部"
           size="small"
-          style="width: 150px"
-          @update:model-value="kline.setSupplyType($event)"
+          multiple
+          collapse-tags
+          collapse-tags-tooltip
+          clearable
+          style="width: 160px"
+          @update:model-value="kline.setSupplyTypes($event)"
         >
           <ElOption v-for="s in kline.allSupplyTypes.value" :key="s" :label="s" :value="s" />
         </ElSelect>
@@ -38,11 +59,15 @@
       <div class="kline-filter-item">
         <span class="kline-filter-label">产地</span>
         <ElSelect
-          :model-value="kline.origin.value"
-          placeholder="请选择"
+          :model-value="kline.origins.value"
+          placeholder="全部"
           size="small"
-          style="width: 150px"
-          @update:model-value="kline.setOrigin($event)"
+          multiple
+          collapse-tags
+          collapse-tags-tooltip
+          clearable
+          style="width: 160px"
+          @update:model-value="kline.setOrigins($event)"
         >
           <ElOption v-for="o in kline.availableOrigins.value" :key="o" :label="o" :value="o" />
         </ElSelect>
@@ -52,12 +77,33 @@
         <span class="kline-filter-label">部位</span>
         <ElSelect
           :model-value="kline.parts.value"
-          placeholder="请选择"
+          placeholder="全部"
           size="small"
-          style="width: 150px"
+          multiple
+          collapse-tags
+          collapse-tags-tooltip
+          clearable
+          style="width: 160px"
           @update:model-value="kline.setParts($event)"
         >
           <ElOption v-for="p in kline.availableParts.value" :key="p" :label="p" :value="p" />
+        </ElSelect>
+      </div>
+
+      <div class="kline-filter-item">
+        <span class="kline-filter-label">厂号</span>
+        <ElSelect
+          :model-value="kline.factoryCodes.value"
+          placeholder="全部"
+          size="small"
+          multiple
+          collapse-tags
+          collapse-tags-tooltip
+          clearable
+          style="width: 160px"
+          @update:model-value="kline.setFactoryCodes($event)"
+        >
+          <ElOption v-for="f in kline.allFactoryCodes.value" :key="f" :label="f" :value="f" />
         </ElSelect>
       </div>
 

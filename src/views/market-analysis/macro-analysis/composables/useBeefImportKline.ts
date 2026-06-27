@@ -3,17 +3,17 @@
  * useBeefImportKline — 牛肉部位价格 K 线图 composable
  *
  * 数据流：
- * 1. 并行拉取必孚数据 + 牧集数据全量
- * 2. 前端合并去重（同一 (供货类型, 产地, 部位, 日期) 保留最新时间戳）
- * 3. 按日期分组计算 OHLC + 中位数
- * 4. 支持 日/周/月 粒度聚合
+ * 1. 拉取综合价格数据全量 (market_prices.db)
+ * 2. 过滤出牛产品相关数据
+ * 3. 前端合并去重（同一 (供货类型, 产地, 部位, 日期) 保留最新时间戳）
+ * 4. 按日期分组计算 OHLC + 中位数
+ * 5. 支持 日/周/月 粒度聚合
  */
 
 import { ref, computed, onMounted, watch } from 'vue'
 import dayjs from 'dayjs'
 import isoWeek from 'dayjs/plugin/isoWeek'
-import { getBeefoChinaProducts, type BeefoChinaProductData } from '@/api/beef/beefo-data'
-import { getMooketPrices, type MooketPriceData } from '@/api/other/mooket-data'
+import { getMarketPrices, type MarketPriceRecord } from '@/api/market/market-price'
 import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
 
 dayjs.extend(isoWeek)
@@ -21,18 +21,20 @@ dayjs.extend(isoWeek)
 // ==================== 类型 ====================
 
 export interface MergedRecord {
+  /** 数据来源 */
+  dataSource: string
   /** 供货类型 */
   supplyType: string
   /** 产地 */
   origin: string
   /** 部位 */
   part: string
+  /** 厂号 */
+  factoryCode: string
   /** 价格 */
   price: number
   /** 日期 (YYYY-MM-DD) */
   date: string
-  /** 数据来源 */
-  source: 'beefo' | 'mooket'
   /** 更新时间 */
   updatedAt: string
 }
@@ -86,18 +88,22 @@ export function useBeefImportKline() {
   const error = ref<string | null>(null)
   const allRecords = ref<MergedRecord[]>([])
 
-  // 三级筛选（默认：现货 + 巴西 + 牛八件套）
-  const supplyType = ref<string>('')
-  const origin = ref<string>('')
-  const parts = ref<string>('')
+  // 筛选状态（多选）
+  const dataSources = ref<string[]>([])
+  const supplyTypes = ref<string[]>([])
+  const origins = ref<string[]>([])
+  const parts = ref<string[]>([])
+  const factoryCodes = ref<string[]>([])
 
   // 粒度
   const granularity = ref<Granularity>('day')
 
   // 所有可选值
+  const allDataSources = ref<string[]>([])
   const allSupplyTypes = ref<string[]>([])
   const allOrigins = ref<string[]>([])
   const allParts = ref<string[]>([])
+  const allFactoryCodes = ref<string[]>([])
 
   // ==================== 数据拉取 ====================
 
@@ -106,73 +112,76 @@ export function useBeefImportKline() {
     error.value = null
 
     try {
-      const mooketParams: Record<string, unknown> = { page: 1, pageSize: 50000 }
-      if (startDate) mooketParams.startDate = startDate
-      if (endDate) mooketParams.endDate = endDate
+      const params: Record<string, unknown> = { page: 1, pageSize: 50000 }
+      if (startDate) params.startDate = startDate
+      if (endDate) params.endDate = endDate
 
-      const [beefoResult, mooketResult] = await Promise.all([
-        getBeefoChinaProducts({ page: 1, pageSize: 50000 }),
-        getMooketPrices(mooketParams)
-      ])
+      // 明确指定只拉取牛产品数据，避免拉取过多无关数据
+      params.productCategory = '牛产品'
 
-      if (beefoResult.error) {
-        /* 必孚数据拉取失败 */
-      }
-      if (mooketResult.error) {
-        /* 牧集数据拉取失败 */
+      const res = await getMarketPrices(params)
+
+      if (!res || !res.data) {
+        throw new Error('获取综合价格数据失败')
       }
 
-      const beefoRecords = (beefoResult.data || []).map((r: BeefoChinaProductData) => ({
-        supplyType: String(r.供货类型 ?? ''),
-        origin: String(r.产地 ?? ''),
-        part: normalizePart(String(r.部位 ?? '')),
-        price: Number(r.价格 ?? 0),
-        date: extractDate(String(r.更新时间 ?? '')),
-        source: 'beefo' as const,
-        updatedAt: String(r.更新时间 ?? '')
-      }))
-
-      // 牧集数据：product_name 就是部位，origin 就是产地，排除猪产品
-      const mooketRecords = (mooketResult.data || [])
-        .filter((r: MooketPriceData) => String(r.product_category ?? '') !== '猪产品')
-        .map((r: MooketPriceData) => ({
+      // 过滤掉猪产品、羊产品等，只保留牛产品相关
+      const records = (res.data || [])
+        .filter((r: MarketPriceRecord) => {
+          const cat = String(r.product_category ?? '')
+          return cat === '牛产品' || !cat || cat.includes('牛')
+        })
+        .map((r: MarketPriceRecord) => ({
+          dataSource: String(r.data_source ?? ''),
           supplyType: String(r.supply_type ?? ''),
           origin: String(r.origin ?? ''),
           part: normalizePart(String(r.product_name ?? '')),
-          price: Number(r.spot_price ?? 0),
+          factoryCode: String(r.factory_code ?? ''),
+          price: Number(r.price ?? 0),
           date: extractDate(String(r.date ?? '')),
-          source: 'mooket' as const,
-          updatedAt: String(r.updated_at ?? r.date ?? '')
+          updatedAt: String(r.created_at ?? r.date ?? '')
         }))
 
-      const merged = mergeRecords(beefoRecords.concat(mooketRecords))
+      const merged = mergeRecords(records)
       allRecords.value = merged
 
       // 提取可选项
+      const dataSourceSet = new Set<string>()
       const supplySet = new Set<string>()
       const originSet = new Set<string>()
       const partSet = new Set<string>()
+      const factoryCodeSet = new Set<string>()
 
       for (const r of merged) {
+        if (r.dataSource) dataSourceSet.add(r.dataSource)
         if (r.supplyType) supplySet.add(r.supplyType)
         if (r.origin) originSet.add(r.origin)
         if (r.part) partSet.add(r.part)
+        if (r.factoryCode) factoryCodeSet.add(r.factoryCode)
       }
 
+      allDataSources.value = Array.from(dataSourceSet).sort()
       allSupplyTypes.value = Array.from(supplySet).sort()
       allOrigins.value = Array.from(originSet).sort()
       allParts.value = Array.from(partSet).sort()
+      allFactoryCodes.value = Array.from(factoryCodeSet).sort()
 
       // 设置默认筛选值：部位默认选中第一个匹配归一化规则的部位
       const defaultPart =
         allParts.value.find((p) => PART_NORMALIZE_MAP.some(([re]) => re.test(p))) ??
         allParts.value[0] ??
         ''
-      parts.value = defaultPart
+      parts.value = defaultPart ? [defaultPart] : []
+
       const defaultSupply = allSupplyTypes.value.find((s) => s.includes('现货'))
+      if (defaultSupply) supplyTypes.value = [defaultSupply]
+
       const defaultOrigin = allOrigins.value.find((o) => o.includes('巴西'))
-      if (defaultSupply) supplyType.value = defaultSupply
-      if (defaultOrigin) origin.value = defaultOrigin
+      if (defaultOrigin) origins.value = [defaultOrigin]
+
+      // 数据来源和厂号默认全选（空数组代表全选）
+      dataSources.value = []
+      factoryCodes.value = []
     } catch (e: unknown) {
       error.value = e?.message || '数据加载失败'
     } finally {
@@ -202,55 +211,38 @@ export function useBeefImportKline() {
   // ==================== 筛选 ====================
 
   const filteredRecords = computed<MergedRecord[]>(() => {
-    let records = allRecords.value
-
-    if (supplyType.value) {
-      records = records.filter((r) => r.supplyType === supplyType.value)
-    }
-    if (origin.value) {
-      records = records.filter((r) => r.origin === origin.value)
-    }
-    if (parts.value) {
-      records = records.filter((r) => r.part === parts.value)
-    }
-
-    return records
+    return allRecords.value.filter((r) => {
+      if (dataSources.value.length && !dataSources.value.includes(r.dataSource)) return false
+      if (supplyTypes.value.length && !supplyTypes.value.includes(r.supplyType)) return false
+      if (origins.value.length && !origins.value.includes(r.origin)) return false
+      if (parts.value.length && !parts.value.includes(r.part)) return false
+      if (factoryCodes.value.length && !factoryCodes.value.includes(r.factoryCode)) return false
+      return true
+    })
   })
 
-  // 根据当前筛选联动更新可选选项
-  const availableOrigins = computed(() => {
-    let records = allRecords.value
-    if (supplyType.value) {
-      records = records.filter((r) => r.supplyType === supplyType.value)
-    }
-    return Array.from(new Set(records.map((r) => r.origin).filter(Boolean))).sort()
-  })
+  // 筛选联动重置 (多选模式下，为了避免选项为空，直接返回所有选项，不进行级联过滤)
+  const availableOrigins = computed(() => allOrigins.value)
+  const availableParts = computed(() => allParts.value)
 
-  const availableParts = computed(() => {
-    let records = allRecords.value
-    if (supplyType.value) {
-      records = records.filter((r) => r.supplyType === supplyType.value)
-    }
-    if (origin.value) {
-      records = records.filter((r) => r.origin === origin.value)
-    }
-    return Array.from(new Set(records.map((r) => r.part).filter(Boolean))).sort()
-  })
-
-  // 筛选联动重置
-  function setSupplyType(val: string) {
-    supplyType.value = val
-    origin.value = ''
-    parts.value = ''
+  function setSupplyTypes(val: string[]) {
+    supplyTypes.value = val
   }
 
-  function setOrigin(val: string) {
-    origin.value = val
-    parts.value = ''
+  function setOrigins(val: string[]) {
+    origins.value = val
   }
 
-  function setParts(val: string) {
+  function setParts(val: string[]) {
     parts.value = val
+  }
+
+  function setDataSources(val: string[]) {
+    dataSources.value = val
+  }
+
+  function setFactoryCodes(val: string[]) {
+    factoryCodes.value = val
   }
 
   // ==================== OHLC 计算 ====================
@@ -313,9 +305,9 @@ export function useBeefImportKline() {
     return result
   })
 
-  // 三个筛选条件是否都已选择
+  // 三个筛选条件是否都已选择 (多选模式下，只要有数据即可，或者要求至少选一个部位等。这里放宽限制)
   const isFilterReady = computed(() => {
-    return !!supplyType.value && !!origin.value && !!parts.value
+    return true // 允许不选，不选代表全选
   })
 
   // 数据更新时间
@@ -350,17 +342,23 @@ export function useBeefImportKline() {
     loading,
     error,
     isFilterReady,
+    allDataSources,
     allSupplyTypes,
     allOrigins,
     allParts,
+    allFactoryCodes,
     availableOrigins,
     availableParts,
-    supplyType,
-    origin,
+    dataSources,
+    supplyTypes,
+    origins,
     parts,
-    setSupplyType,
-    setOrigin,
+    factoryCodes,
+    setDataSources,
+    setSupplyTypes,
+    setOrigins,
     setParts,
+    setFactoryCodes,
     granularity,
     setGranularity: (g: Granularity) => {
       granularity.value = g

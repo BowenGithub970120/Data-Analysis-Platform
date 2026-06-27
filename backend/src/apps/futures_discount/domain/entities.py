@@ -10,9 +10,11 @@ class CalculationParams:
     """计算参数"""
 
     # 数据筛选
+    futures_data_sources: list[str] = field(default_factory=list)  # 期货数据来源
     futures_origin: str = ""  # 期货产地
     futures_part: str = ""  # 期货部位
     futures_percentile: float = 50.0  # 期货取价百分位 (默认中位数)
+    spot_data_sources: list[str] = field(default_factory=list)  # 现货数据来源
     spot_origin: str = ""  # 现货产地
     spot_part: str = ""  # 现货部位
     spot_percentile: float = 50.0  # 现货取价百分位 (默认中位数)

@@ -67,8 +67,7 @@ class AbaguiCrawler(BaseMiniProgramCrawler):
         try:
             conn = self._get_conn()
             row = conn.execute(
-                "SELECT MAX(published_date) FROM wechat_miniapp_prices WHERE source_miniapp=?",
-                (self.miniapp_id,),
+                "SELECT MAX(p.date) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source='阿巴圭'"
             ).fetchone()
             conn.close()
             if row and row[0]:

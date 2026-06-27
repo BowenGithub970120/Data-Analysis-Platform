@@ -15,11 +15,13 @@ class CalculationParamsRequest(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=_to_camel)
 
     # 数据筛选
+    futures_data_sources: list[str] = Field(default_factory=list, alias="futuresDataSources", description="期货数据来源")
     futures_origin: str = Field(default="", alias="futuresOrigin", description="期货产地")
     futures_part: str = Field(default="", alias="futuresPart", description="期货部位")
     futures_percentile: float = Field(
         default=50.0, ge=0.0, le=100.0, alias="futuresPercentile", description="期货取价百分位"
     )
+    spot_data_sources: list[str] = Field(default_factory=list, alias="spotDataSources", description="现货数据来源")
     spot_origin: str = Field(default="", alias="spotOrigin", description="现货产地")
     spot_part: str = Field(default="", alias="spotPart", description="现货部位")
     spot_percentile: float = Field(default=50.0, ge=0.0, le=100.0, alias="spotPercentile", description="现货取价百分位")

@@ -113,10 +113,8 @@ export function generateCombinations(
 
 import { getProducts as apiGetProducts } from '@/api/market/market-data'
 import { getBeefoChinaProducts as apiGetBeefoChinaProducts } from '@/api/beef/beefo-data'
-import {
-  getMooketPrices as apiGetMooketPrices,
-  getMooketMacroData as apiGetMooketMacroData
-} from '@/api/other/mooket-data'
+import { getMarketPrices as apiGetMarketPrices } from '@/api/market/market-price'
+import { getMacroData as apiGetMacroData } from '@/api/market/macro-data'
 import { getMarketInsightHistoryTable as apiGetMarketInsightHistoryTable } from '@/api/market/market-insight'
 
 // ─── P1-6 修复：ISO 货币代码 → 可读中文单位映射 ──────────────────────────
@@ -152,9 +150,10 @@ export function getAdapter(filterForm: {
 const mooketPriceAdapter: DataSourceAdapter = {
   key: 'mooket',
   label: '牧集-价格',
-  loadData: (params) => apiGetMooketPrices(params) as Promise<{ data: DataItem[] }>,
+  loadData: (params) =>
+    apiGetMarketPrices({ ...params, dataSource: '牧集数据' }) as Promise<{ data: DataItem[] }>,
   getDate: (item) => (item.date || item.更新时间 || '') as string,
-  getPrice: (item) => (item.spot_price ?? item.价格 ?? 0) as number,
+  getPrice: (item) => (item.price ?? item.价格 ?? 0) as number,
   // P1-6 修复：将 ISO 货币代码映射为可读中文单位
   getUnit: (data) => {
     const firstItem = data[0]
@@ -178,7 +177,7 @@ const mooketPriceAdapter: DataSourceAdapter = {
 const mooketMacroAdapter: DataSourceAdapter = {
   key: 'mooket',
   label: '牧集-宏观',
-  loadData: (params) => apiGetMooketMacroData(params) as Promise<{ data: DataItem[] }>,
+  loadData: (params) => apiGetMacroData(params) as Promise<{ data: DataItem[] }>,
   getDate: (item) => (item.date || item.更新时间 || '') as string,
   getPrice: (item) => (item.metric_value ?? item.数值 ?? 0) as number,
   // 牧集宏观数据使用 unit 字段

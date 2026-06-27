@@ -60,6 +60,7 @@ class FuturesDiscountCommandHandler:
             p.futures_percentile,
             cmd.start_date,
             cmd.end_date,
+            p.futures_data_sources,
         )
         spot_raw = self._repo.get_spot_prices(
             p.spot_origin,
@@ -67,6 +68,7 @@ class FuturesDiscountCommandHandler:
             p.spot_percentile,
             cmd.start_date,
             cmd.end_date,
+            p.spot_data_sources,
         )
         exchange_raw = self._repo.get_exchange_rates(cmd.start_date, cmd.end_date)
 

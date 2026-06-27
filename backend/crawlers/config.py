@@ -29,8 +29,7 @@ _ROOT = os.path.dirname(os.path.dirname(_DIR))
 DB_DIR = os.getenv("DATABASE_DIR", os.path.join(_ROOT, "database", "data"))
 
 ROUJIAOSUO_DB = os.path.join(DB_DIR, "roujiaosuo_products.db")
-BEEFTOCHINA_DB = os.path.join(DB_DIR, "beeftochina_prices.db")
-MOOKET_DB = os.path.join(DB_DIR, "mooket_products.db")
+MARKET_PRICES_DB = os.path.join(DB_DIR, "market_prices.db")
 WECHAT_MINIAPP_DB = os.path.join(DB_DIR, "wechat_miniapp.db")
 WECHAT_OA_DB = os.path.join(DB_DIR, "wechat_oa.db")
 

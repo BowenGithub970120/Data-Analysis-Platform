@@ -195,9 +195,9 @@ class MooketCrawler:
         concurrency: int = 1,
         timeout: int = 30,
     ):
-        # 合并后的单一数据库：products 和 prices 都在 mooket_products.db
-        self.products_db_path = get_db_path("mooket_products.db")
-        self.prices_db_path = get_db_path("mooket_products.db")
+        # 合并后的单一数据库：products 和 prices 都在 market_prices.db
+        self.products_db_path = get_db_path("market_prices.db")
+        self.prices_db_path = get_db_path("market_prices.db")
         self.stop_flag = False
         self.log_callback = log_callback
         self.use_proxy = use_proxy
@@ -229,6 +229,7 @@ class MooketCrawler:
             CREATE TABLE IF NOT EXISTS products (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 sku_code TEXT NOT NULL UNIQUE,
+                data_source TEXT NOT NULL,
                 product_category TEXT,
                 origin TEXT NOT NULL,
                 feeding_mode TEXT,
@@ -238,10 +239,12 @@ class MooketCrawler:
             )
             """
         )
-        # 兼容已存在数据库：补充新字段 product_category
+        # 兼容已存在数据库：补充新字段 product_category, data_source
         cols = [row[1] for row in products_conn.execute("PRAGMA table_info(products)").fetchall()]
         if "product_category" not in cols:
             products_conn.execute("ALTER TABLE products ADD COLUMN product_category TEXT")
+        if "data_source" not in cols:
+            products_conn.execute("ALTER TABLE products ADD COLUMN data_source TEXT DEFAULT '牧集数据'")
 
         products_conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_mooket_products_product_category ON products(product_category)"
@@ -249,6 +252,7 @@ class MooketCrawler:
         products_conn.execute("CREATE INDEX IF NOT EXISTS idx_mooket_products_origin ON products(origin)")
         products_conn.execute("CREATE INDEX IF NOT EXISTS idx_mooket_products_feeding_mode ON products(feeding_mode)")
         products_conn.execute("CREATE INDEX IF NOT EXISTS idx_mooket_products_updated_at ON products(updated_at)")
+        products_conn.execute("CREATE INDEX IF NOT EXISTS idx_mooket_products_data_source ON products(data_source)")
         products_conn.commit()
         products_conn.close()
 
@@ -259,21 +263,23 @@ class MooketCrawler:
             CREATE TABLE IF NOT EXISTS prices (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 sku_code TEXT NOT NULL,
-                factory_code TEXT NOT NULL,
+                factory_code TEXT,
                 date TEXT NOT NULL,
+                supply_type TEXT,
                 price_type TEXT,
-                spot_price REAL,
+                price REAL,
                 change_value REAL,
                 change_ratio REAL,
                 compare_date TEXT,
+                currency_type TEXT DEFAULT 'CNY',
+                grade TEXT,
                 created_at TEXT NOT NULL
             )
             """
         )
         prices_conn.execute("CREATE INDEX IF NOT EXISTS idx_mooket_prices_sku_code ON prices(sku_code)")
-        prices_conn.execute("CREATE INDEX IF NOT EXISTS idx_mooket_prices_factory_code ON prices(factory_code)")
         prices_conn.execute("CREATE INDEX IF NOT EXISTS idx_mooket_prices_date ON prices(date)")
-        prices_conn.execute("CREATE INDEX IF NOT EXISTS idx_mooket_prices_created_at ON prices(created_at)")
+        prices_conn.execute("CREATE INDEX IF NOT EXISTS idx_mooket_prices_supply_type ON prices(supply_type)")
         prices_conn.commit()
         prices_conn.close()
 
@@ -297,7 +303,7 @@ class MooketCrawler:
             conn.close()
 
     def _dedup_prices(self) -> int:
-        """价格表去重：按 sku_code + factory_code + date + price_type + spot_price 分组"""
+        """价格表去重：按 sku_code + factory_code + date + price_type + price 分组"""
         conn = sqlite3.connect(self.prices_db_path, timeout=30)
         conn.execute("PRAGMA journal_mode=WAL")
         try:
@@ -306,7 +312,7 @@ class MooketCrawler:
                 DELETE FROM prices WHERE rowid NOT IN (
                     SELECT MIN(rowid) FROM prices
                     GROUP BY sku_code, factory_code, date,
-                             COALESCE(price_type,''), COALESCE(spot_price,0)
+                             COALESCE(price_type,''), COALESCE(price,0)
                 )
             """)
             removed = cur.rowcount
@@ -315,8 +321,8 @@ class MooketCrawler:
         finally:
             conn.close()
 
-    def _price_exists(self, conn: sqlite3.Connection, item: dict, spot_price: float | None) -> bool:
-        """基于 prices 表自身字段去重：sku_code + factory_code + date + price_type + spot_price"""
+    def _price_exists(self, conn: sqlite3.Connection, item: dict, price: float | None) -> bool:
+        """基于 prices 表自身字段去重：sku_code + factory_code + date + price_type + price"""
         row = conn.execute(
             """
             SELECT 1 FROM prices
@@ -324,7 +330,7 @@ class MooketCrawler:
               AND COALESCE(factory_code, '') = ?
               AND COALESCE(date, '') = ?
               AND COALESCE(price_type, '') = ?
-              AND COALESCE(spot_price, 0) = COALESCE(?, 0)
+              AND COALESCE(price, 0) = COALESCE(?, 0)
             LIMIT 1
             """,
             (
@@ -332,7 +338,7 @@ class MooketCrawler:
                 item.get("factory_code", ""),
                 item.get("date", ""),
                 item.get("price_type", ""),
-                spot_price,
+                price,
             ),
         ).fetchone()
         return row is not None
@@ -423,9 +429,10 @@ class MooketCrawler:
                 cur.execute(
                     """
                     INSERT INTO products
-                    (sku_code, product_category, origin, feeding_mode, product_name, created_at, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    (sku_code, data_source, product_category, origin, feeding_mode, product_name, created_at, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(sku_code) DO UPDATE SET
+                      data_source=excluded.data_source,
                       product_category=excluded.product_category,
                       origin=excluded.origin,
                       feeding_mode=excluded.feeding_mode,
@@ -434,6 +441,7 @@ class MooketCrawler:
                     """,
                     (
                         item.get("sku_code", ""),
+                        item.get("data_source", "牧集数据"),
                         item.get("product_category", ""),
                         item.get("origin", ""),
                         item.get("feeding_mode", ""),
@@ -459,31 +467,33 @@ class MooketCrawler:
             cur = conn.cursor()
             inserted = 0
             for item in items:
-                spot_price = item.get("spot_price")
+                price = item.get("price")
                 change_value = item.get("change_value")
-                if spot_price is not None:
-                    spot_price = float(spot_price) * 1000
+                if price is not None:
+                    price = float(price) * 1000
                 if change_value is not None:
                     change_value = float(change_value) * 1000
 
-                if crawler_ref._price_exists(conn, item, spot_price):
+                if crawler_ref._price_exists(conn, item, price):
                     continue
 
                 cur.execute(
                     """
                     INSERT INTO prices
-                    (sku_code, factory_code, date, price_type, spot_price, change_value, change_ratio, compare_date, created_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    (sku_code, factory_code, date, supply_type, price_type, price, change_value, change_ratio, compare_date, currency_type, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         item.get("sku_code", ""),
                         item.get("factory_code", ""),
                         item.get("date", ""),
+                        item.get("supply_type", "现货"),
                         item.get("price_type", ""),
-                        spot_price,
+                        price,
                         change_value,
                         item.get("change_ratio"),
                         item.get("compare_date", ""),
+                        item.get("currency_type", "CNY"),
                         now,
                     ),
                 )
@@ -803,6 +813,7 @@ class MooketCrawler:
                         all_products.append(
                             {
                                 "sku_code": node["sku"],
+                                "data_source": "牧集数据",
                                 "product_category": self.CATEGORY_FULL_MAP.get(current_category, current_category)
                                 or "",
                                 "origin": origin_name,
@@ -964,6 +975,7 @@ class MooketCrawler:
                 products.append(
                     {
                         "sku_code": sku,
+                        "data_source": "牧集数据",
                         "product_category": self.CATEGORY_FULL_MAP.get(current_category, current_category) or "",
                         "origin": current_origin or "",
                         "feeding_mode": feeding_mode,
@@ -1032,11 +1044,13 @@ class MooketCrawler:
                     "sku_code": sku_code,
                     "factory_code": row.get("factory_code", "").strip(),
                     "date": self._normalize_mmdd(row.get("date_text", "")),
+                    "supply_type": "现货",
                     "price_type": row.get("price_type", "").strip(),
-                    "spot_price": self._to_float(row.get("spot_price_text", "")),
+                    "price": self._to_float(row.get("spot_price_text", "")),
                     "change_value": self._to_float(row.get("change_value_text", "")),
                     "change_ratio": self._to_float(row.get("change_ratio_text", "")),
                     "compare_date": self._normalize_mmdd(row.get("compare_date_text", "")),
+                    "currency_type": "CNY",
                 }
             )
 
