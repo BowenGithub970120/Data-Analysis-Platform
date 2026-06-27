@@ -4,9 +4,7 @@
  * 国别份额堆叠柱图配置构建器
  */
 import type { EChartsCoreOption } from '@/plugins/echarts'
-import type {
-  MarketInsightChartRow as _MarketInsightChartRow
-} from '@/api/market/market-insight'
+import type { MarketInsightChartRow as _MarketInsightChartRow } from '@/api/market/market-insight'
 import {
   SERIES_LABELS,
   SERIES_COLORS,
@@ -46,7 +44,9 @@ export function buildCountryShareChartOption(
     ''
   const currentTargetMonth = (store.targetMonth || store.summary?.target_month || '') as string
   const visibleCountryKeys = COUNTRY_KEYS.filter((key) =>
-    store.countryStructureRows.some((row: any) => row[key as keyof _MarketInsightChartRow] !== undefined)
+    store.countryStructureRows.some(
+      (row: any) => row[key as keyof _MarketInsightChartRow] !== undefined
+    )
   )
   const totalTimeline = buildSeriesTimeline('total_import', store, {
     normalizeMonthText,
@@ -191,9 +191,7 @@ export function buildCountryShareChartOption(
           currentTargetMonth,
           Math.max(1, store.forecastHorizon || 1)
         )
-        const maxIdx = months.includes(horizonCap)
-          ? months.indexOf(horizonCap)
-          : months.length - 1
+        const maxIdx = months.includes(horizonCap) ? months.indexOf(horizonCap) : months.length - 1
         return { max: maxIdx }
       })(),
       axisLine: getAxisLineStyle(),

@@ -4,15 +4,8 @@
  * 季节分解图配置构建器（3 grid: 趋势/季节/残差）
  */
 import type { EChartsCoreOption } from '@/plugins/echarts'
-import type {
-  MarketInsightSeriesDecomposition as _MarketInsightSeriesDecomposition
-} from '@/api/market/market-insight'
-import {
-  SERIES_LABELS,
-  SERIES_COLORS,
-  type TooltipParam,
-  type SeriesItem
-} from './chartUtils'
+import type { MarketInsightSeriesDecomposition as _MarketInsightSeriesDecomposition } from '@/api/market/market-insight'
+import { SERIES_LABELS, SERIES_COLORS, type TooltipParam, type SeriesItem } from './chartUtils'
 
 export function buildSeasonalChartOption(
   store: any,
@@ -43,8 +36,7 @@ export function buildSeasonalChartOption(
     return { year: Number(match[1]), month: Number(match[2]) }
   }
 
-  const monthToText = (year: number, month: number) =>
-    `${year}-${String(month).padStart(2, '0')}`
+  const monthToText = (year: number, month: number) => `${year}-${String(month).padStart(2, '0')}`
 
   const allMonthValues = activeKeys
     .flatMap((key: string) => {

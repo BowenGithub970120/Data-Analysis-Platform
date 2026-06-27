@@ -418,8 +418,7 @@ export function useInsightActions(chartsModule: ReturnType<typeof useInsightChar
       // store.historyWindow 默认 18，若不同步，即使用户设了 48 并重新训练，
       // 图表 dataZoom 仍按 18 计算窗口，导致"近2年"问题。
       const remoteHistoryWindow =
-        controls?.history_window ||
-        result.data.runtimeConfig?.history_window
+        controls?.history_window || result.data.runtimeConfig?.history_window
       if (remoteHistoryWindow && remoteHistoryWindow > 0) {
         store.historyWindow = remoteHistoryWindow
       }

@@ -13,9 +13,7 @@
 
     <!-- 预置模式 -->
     <div v-if="store.dataSourceMode === 'preset'" class="preset-panel">
-      <div class="drawer-guide"
-        >使用内置牛肉进口 SQLite 数据，目标列与特征列从以下指标中选择。</div
-      >
+      <div class="drawer-guide">使用内置牛肉进口 SQLite 数据，目标列与特征列从以下指标中选择。</div>
       <ElForm label-position="top" @submit.prevent>
         <ElFormItem label="目标列">
           <ElSelect v-model="store.targetCol" class="w-full" placeholder="请选择目标指标">
@@ -34,9 +32,7 @@
           <FeatureColumnTreeSelect
             v-model="store.selectedFeatureColumns"
             mode="preset"
-            :available-columns="
-              store.trainingFeaturePlan?.columns || store.availableColumns
-            "
+            :available-columns="store.trainingFeaturePlan?.columns || store.availableColumns"
             :schema-tree="store.trainingFeaturePlan?.feature_tree || []"
             :target-col="store.targetCol"
           />

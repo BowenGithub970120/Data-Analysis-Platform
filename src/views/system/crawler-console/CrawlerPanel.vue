@@ -81,6 +81,7 @@
 
         <CrawlerRuntimePanel
           v-if="store.crawlStatus.running"
+          v-model:show-detail-progress="showDetailProgress"
           :progress-stage="progressStage"
           :progress-headline="progressHeadline"
           :progress-description="progressDescription"
@@ -88,7 +89,6 @@
           :progress-bar-width="progressBarWidth"
           :progress-stage-class="progressStageClass"
           :progress-dot-class="progressDotClass"
-          v-model:show-detail-progress="showDetailProgress"
           :progress-bar-class="progressBarClass"
           :progress-tone-class="progressToneClass"
           :active-spider-label="activeSpiderLabel"

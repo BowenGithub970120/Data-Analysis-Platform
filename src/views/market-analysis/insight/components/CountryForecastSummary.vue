@@ -1,35 +1,33 @@
 <script setup lang="ts">
-/**
- * CountryForecastSummary — 分国预测摘要
- *
- * 在总览Tab中展示9国独立预测结果表格。
- * 数据来自 store.countryModelDetailMap。
- */
-import { computed } from 'vue'
-import { useMarketInsightStore } from '@/store/modules/market-insight/main'
+  /**
+   * CountryForecastSummary — 分国预测摘要
+   *
+   * 在总览Tab中展示9国独立预测结果表格。
+   * 数据来自 store.countryModelDetailMap。
+   */
+  import { computed } from 'vue'
+  import { useMarketInsightStore } from '@/store/modules/market-insight/main'
 
-const store = useMarketInsightStore()
+  const store = useMarketInsightStore()
 
-const hasData = computed(() => Object.keys(store.countryModelDetailMap).length > 0)
+  const hasData = computed(() => Object.keys(store.countryModelDetailMap).length > 0)
 
-// 9国展示顺序（与后端 BOTTOM_UP_COUNTRIES 对齐）
-const COUNTRY_ORDER = [
-  'brazil',
-  'argentina',
-  'uruguay',
-  'australia',
-  'new_zealand',
-  'usa',
-  'chile',
-  'bolivia',
-  'other_countries'
-]
+  // 9国展示顺序（与后端 BOTTOM_UP_COUNTRIES 对齐）
+  const COUNTRY_ORDER = [
+    'brazil',
+    'argentina',
+    'uruguay',
+    'australia',
+    'new_zealand',
+    'usa',
+    'chile',
+    'bolivia',
+    'other_countries'
+  ]
 
-const tableData = computed(() => {
-  const map = store.countryModelDetailMap
-  return COUNTRY_ORDER
-    .filter((key) => map[key])
-    .map((key) => {
+  const tableData = computed(() => {
+    const map = store.countryModelDetailMap
+    return COUNTRY_ORDER.filter((key) => map[key]).map((key) => {
       const d = map[key]
       return {
         country: d.country_label,
@@ -39,33 +37,33 @@ const tableData = computed(() => {
         status: d.status
       }
     })
-})
+  })
 
-function formatNumber(val: number | null | undefined): string {
-  if (val == null || isNaN(val)) return '—'
-  return val.toLocaleString('zh-CN', { maximumFractionDigits: 0 })
-}
+  function formatNumber(val: number | null | undefined): string {
+    if (val == null || isNaN(val)) return '—'
+    return val.toLocaleString('zh-CN', { maximumFractionDigits: 0 })
+  }
 
-function formatMape(val: number | null | undefined): string {
-  if (val == null || isNaN(val)) return '—'
-  return val.toFixed(2) + '%'
-}
+  function formatMape(val: number | null | undefined): string {
+    if (val == null || isNaN(val)) return '—'
+    return val.toFixed(2) + '%'
+  }
 
-function statusType(status: string): 'success' | 'warning' | 'danger' {
-  if (status === 'success') return 'success'
-  if (status === 'failed') return 'danger'
-  return 'warning'
-}
+  function statusType(status: string): 'success' | 'warning' | 'danger' {
+    if (status === 'success') return 'success'
+    if (status === 'failed') return 'danger'
+    return 'warning'
+  }
 
-// 加总预测 vs 合计层预测 对比
-const comparison = computed(() => {
-  const bu = store.bottomUpTotalForecast
-  const total = store.summary?.total_forecast
-  if (bu == null || total == null) return null
-  const diff = bu - total
-  const pct = total !== 0 ? (diff / total) * 100 : 0
-  return { bu, total, diff, pct }
-})
+  // 加总预测 vs 合计层预测 对比
+  const comparison = computed(() => {
+    const bu = store.bottomUpTotalForecast
+    const total = store.summary?.total_forecast
+    if (bu == null || total == null) return null
+    const diff = bu - total
+    const pct = total !== 0 ? (diff / total) * 100 : 0
+    return { bu, total, diff, pct }
+  })
 </script>
 
 <template>
@@ -105,7 +103,7 @@ const comparison = computed(() => {
 </template>
 
 <style scoped>
-.country-forecast-summary {
-  margin-top: 12px;
-}
+  .country-forecast-summary {
+    margin-top: 12px;
+  }
 </style>

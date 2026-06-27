@@ -17,11 +17,7 @@
         >仅勾选的模型在结果中显示（训练始终运行全部模型）</span
       >
     </div>
-    <div
-      v-for="catEntry in modelCategoryEntries"
-      :key="catEntry[0]"
-      class="model-toggle-category"
-    >
+    <div v-for="catEntry in modelCategoryEntries" :key="catEntry[0]" class="model-toggle-category">
       <div class="model-toggle-category__head">
         <span class="model-toggle-category__label">{{
           categoryLabels[catEntry[0]] || catEntry[0]

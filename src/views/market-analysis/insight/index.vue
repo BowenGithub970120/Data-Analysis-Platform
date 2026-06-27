@@ -310,12 +310,8 @@
   const store = useMarketInsightStore()
 
   // ── Formatters（纯函数）───────────────────────────────────────
-  const {
-    formatTon,
-    formatPercent,
-    formatDecimalWithUnit,
-    buildMonthRangeFromList
-  } = useInsightFormatters()
+  const { formatTon, formatPercent, formatDecimalWithUnit, buildMonthRangeFromList } =
+    useInsightFormatters()
 
   // ── Computed ──────────────────────────────────────────────────
   const computedResults = useInsightComputed({

@@ -52,10 +52,7 @@
           </div>
         </div>
       </div>
-      <div
-        v-if="trainingFeatureManualExcludedRows.length"
-        class="training-plan-preview__group"
-      >
+      <div v-if="trainingFeatureManualExcludedRows.length" class="training-plan-preview__group">
         <div class="training-plan-preview__group-title">当前设置未纳入训练的列</div>
         <div class="training-plan-preview__drop-list">
           <div
@@ -79,13 +76,11 @@
         "
         class="drawer-help-text"
       >
-        当前为 Excel
-        自定义模式，已保留全部已识别特征列；样本估算会在训练时按上传数据重新计算。
+        当前为 Excel 自定义模式，已保留全部已识别特征列；样本估算会在训练时按上传数据重新计算。
       </div>
       <div
         v-else-if="
-          !trainingFeatureAutoDroppedRows.length &&
-          !trainingFeatureManualExcludedRows.length
+          !trainingFeatureAutoDroppedRows.length && !trainingFeatureManualExcludedRows.length
         "
         class="drawer-help-text"
       >
@@ -123,11 +118,7 @@
       </ElFormItem>
       <ElFormItem label="滚动窗口">
         <ElCheckboxGroup v-model="store.runtimeConfig.feature_rolling_windows">
-          <ElCheckbox
-            v-for="window in featureRollingWindowOptions"
-            :key="window"
-            :label="window"
-          >
+          <ElCheckbox v-for="window in featureRollingWindowOptions" :key="window" :label="window">
             {{ window }} 期
           </ElCheckbox>
         </ElCheckboxGroup>
@@ -156,10 +147,11 @@
   defineEmits<{ toggle: [] }>()
 
   const { buildMonthRangeFromList } = useInsightFormatters()
-  const { featureConfigSummary, featureLagOptions, featureRollingWindowOptions } = useInsightComputed({
-    buildMonthRangeFromList,
-    calculateForecastHorizon: () => 1
-  })
+  const { featureConfigSummary, featureLagOptions, featureRollingWindowOptions } =
+    useInsightComputed({
+      buildMonthRangeFromList,
+      calculateForecastHorizon: () => 1
+    })
 
   const trainingFeatureAutoDroppedRows = computed(() => {
     return (store.trainingFeaturePlan?.dropped_columns || []).map((col) => {

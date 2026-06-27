@@ -1,6 +1,11 @@
 @ts-nocheck
 <template>
-  <SectionShell title="高级设置（算法调优）" badge="专业" :active="active" @toggle="$emit('toggle')">
+  <SectionShell
+    title="高级设置（算法调优）"
+    badge="专业"
+    :active="active"
+    @toggle="$emit('toggle')"
+  >
     <div class="drawer-guide" style="color: var(--el-color-warning)">
       <i class="ri:alert-line" style="margin-right: 4px"></i>
       非专业人员请保持默认设置，随意更改可能导致预测结果失真。
@@ -77,10 +82,7 @@
         模型参数
       </div>
       <ElForm label-position="top" size="small" @submit.prevent>
-        <template
-          v-for="group in modelStore.currentSchema?.schema.groups"
-          :key="group.name"
-        >
+        <template v-for="group in modelStore.currentSchema?.schema.groups" :key="group.name">
           <ElFormItem v-for="field in group.fields" :key="field.key" :label="field.label">
             <ElInputNumber
               v-if="field.component === 'input-number' || !field.component"
@@ -116,9 +118,7 @@
               class="w-full"
               @update:model-value="modelStore.updateField(field.key, $event)"
             />
-            <div v-if="field.description" class="drawer-help-text">{{
-              field.description
-            }}</div>
+            <div v-if="field.description" class="drawer-help-text">{{ field.description }}</div>
           </ElFormItem>
         </template>
       </ElForm>

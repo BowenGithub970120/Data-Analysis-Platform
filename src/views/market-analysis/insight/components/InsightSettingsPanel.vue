@@ -24,18 +24,12 @@
           :active="activeGroups.includes('display')"
           @toggle="toggleGroup('display')"
         />
-        <MlFeatureSection
-          :active="activeGroups.includes('ml')"
-          @toggle="toggleGroup('ml')"
-        />
+        <MlFeatureSection :active="activeGroups.includes('ml')" @toggle="toggleGroup('ml')" />
         <SeasonalSection
           :active="activeGroups.includes('seasonal')"
           @toggle="toggleGroup('seasonal')"
         />
-        <MapeSection
-          :active="activeGroups.includes('mape')"
-          @toggle="toggleGroup('mape')"
-        />
+        <MapeSection :active="activeGroups.includes('mape')" @toggle="toggleGroup('mape')" />
         <CountrySection
           :active="activeGroups.includes('country')"
           @toggle="toggleGroup('country')"

@@ -163,12 +163,7 @@ export function useInsightCharts(externals: InsightChartsExternals) {
     )
 
   const buildSeasonal = (): EChartsCoreOption =>
-    buildSeasonalChartOption(
-      store,
-      { selectedSeasonalKeys },
-      { formatDecimal },
-      useChartHelpers
-    )
+    buildSeasonalChartOption(store, { selectedSeasonalKeys }, { formatDecimal }, useChartHelpers)
 
   // ── refreshCharts ──────────────────────────────────────────────
   const refreshCharts = async () => {

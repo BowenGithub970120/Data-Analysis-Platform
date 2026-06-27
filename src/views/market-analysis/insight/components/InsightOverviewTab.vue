@@ -147,7 +147,9 @@
   const hasDiagnosticsMap = computed(() => Object.keys(store.modelDiagnosticsMap ?? {}).length > 0)
 
   // 分国预测数据是否存在
-  const hasCountryModelData = computed(() => Object.keys(store.countryModelDetailMap ?? {}).length > 0)
+  const hasCountryModelData = computed(
+    () => Object.keys(store.countryModelDetailMap ?? {}).length > 0
+  )
 
   // 共享同一份 visibility 实例，确保总览表格的 chip 与诊断 tab 的 chip 状态同步
   const visibility = useMultiModelVisibility(

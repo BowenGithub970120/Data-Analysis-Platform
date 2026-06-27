@@ -1,6 +1,11 @@
 @ts-nocheck
 <template>
-  <SectionShell title="季节分解 & 运行参数" badge="13 项" :active="active" @toggle="$emit('toggle')">
+  <SectionShell
+    title="季节分解 & 运行参数"
+    badge="13 项"
+    :active="active"
+    @toggle="$emit('toggle')"
+  >
     <ElForm v-if="store.runtimeConfig" label-position="top" @submit.prevent>
       <!-- 子组 A：季节分解 -->
       <div class="settings-subgroup">

@@ -90,12 +90,17 @@ export const useMarketInsightStore = defineStore(
     const enabledModels = ref<string[]>([])
 
     // ── 分国模型配置：country_key → {model_mode, enabled_models, model_params, optimize} ────
-    const countryModels = ref<Record<string, {
-      model_mode: string;
-      enabled_models?: string[];
-      model_params?: Record<string, any>;
-      optimize?: boolean;
-    }>>({})
+    const countryModels = ref<
+      Record<
+        string,
+        {
+          model_mode: string
+          enabled_models?: string[]
+          model_params?: Record<string, any>
+          optimize?: boolean
+        }
+      >
+    >({})
 
     // 自动发现新模型并补充到 enabledModels 缓存中
     // 当用户的 enabledModels 不为空且非全选时，若 availableModels 出现了 enabledModels 中未包含的新模型，将其自动补全进去。
@@ -147,7 +152,9 @@ export const useMarketInsightStore = defineStore(
     const modelDiagnostics = ref<ModelDiagnosticsData | null>(null)
 
     // ── 分国预测结果 ─────────────────────────────────────────────
-    const countryModelDetailMap = ref<Record<string, import('@/api/market/market-insight').CountryModelDetail>>({})
+    const countryModelDetailMap = ref<
+      Record<string, import('@/api/market/market-insight').CountryModelDetail>
+    >({})
     const bottomUpTotalForecast = ref<number | null>(null)
     const bottomUpTotalTimeline = ref<number[]>([])
 

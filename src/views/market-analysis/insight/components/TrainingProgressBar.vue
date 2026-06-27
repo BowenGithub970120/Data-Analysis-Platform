@@ -1,42 +1,42 @@
 <script setup lang="ts">
-/**
- * TrainingProgressBar — 训练进度条（分国预测）
- *
- * 展示9国预测的实时进度：完成数/总数、当前国家、已完成国家列表。
- * 仅在训练进行中（store.trainingActive && store.countryProgress）时渲染。
- */
-import { computed } from 'vue'
-import { useMarketInsightStore } from '@/store/modules/market-insight/main'
+  /**
+   * TrainingProgressBar — 训练进度条（分国预测）
+   *
+   * 展示9国预测的实时进度：完成数/总数、当前国家、已完成国家列表。
+   * 仅在训练进行中（store.trainingActive && store.countryProgress）时渲染。
+   */
+  import { computed } from 'vue'
+  import { useMarketInsightStore } from '@/store/modules/market-insight/main'
 
-const store = useMarketInsightStore()
+  const store = useMarketInsightStore()
 
-const COUNTRY_LABELS: Record<string, string> = {
-  brazil: '巴西',
-  argentina: '阿根廷',
-  uruguay: '乌拉圭',
-  australia: '澳大利亚',
-  new_zealand: '新西兰',
-  usa: '美国',
-  chile: '智利',
-  bolivia: '玻利维亚',
-  other_countries: '其他国家'
-}
-
-const totalCountries = 9
-
-const progress = computed(() => {
-  const cp = store.countryProgress
-  if (!cp) return null
-  return {
-    finished: cp.finished,
-    total: cp.total || totalCountries,
-    current: COUNTRY_LABELS[cp.current] || cp.current,
-    currentKey: cp.current,
-    pct: Math.round(((cp.finished) / (cp.total || totalCountries)) * 100)
+  const COUNTRY_LABELS: Record<string, string> = {
+    brazil: '巴西',
+    argentina: '阿根廷',
+    uruguay: '乌拉圭',
+    australia: '澳大利亚',
+    new_zealand: '新西兰',
+    usa: '美国',
+    chile: '智利',
+    bolivia: '玻利维亚',
+    other_countries: '其他国家'
   }
-})
 
-const isTraining = computed(() => store.trainingActive && progress.value !== null)
+  const totalCountries = 9
+
+  const progress = computed(() => {
+    const cp = store.countryProgress
+    if (!cp) return null
+    return {
+      finished: cp.finished,
+      total: cp.total || totalCountries,
+      current: COUNTRY_LABELS[cp.current] || cp.current,
+      currentKey: cp.current,
+      pct: Math.round((cp.finished / (cp.total || totalCountries)) * 100)
+    }
+  })
+
+  const isTraining = computed(() => store.trainingActive && progress.value !== null)
 </script>
 
 <template>
@@ -65,44 +65,44 @@ const isTraining = computed(() => store.trainingActive && progress.value !== nul
 </template>
 
 <style scoped>
-.training-progress-bar {
-  background: #f0f9ff;
-  border: 1px solid #bae6fd;
-  border-radius: 8px;
-  padding: 12px 16px;
-  margin: 12px 0;
-}
+  .training-progress-bar {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin: 12px 0;
+  }
 
-.progress-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 8px;
-}
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
 
-.progress-title {
-  font-size: 13px;
-  font-weight: 500;
-  color: #0369a1;
-}
+  .progress-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: #0369a1;
+  }
 
-.progress-count {
-  font-size: 12px;
-  color: #0891b2;
-  font-variant-numeric: tabular-nums;
-}
+  .progress-count {
+    font-size: 12px;
+    color: #0891b2;
+    font-variant-numeric: tabular-nums;
+  }
 
-.progress-detail {
-  margin-top: 6px;
-}
+  .progress-detail {
+    margin-top: 6px;
+  }
 
-.current-country {
-  font-size: 12px;
-  color: #64748b;
-}
+  .current-country {
+    font-size: 12px;
+    color: #64748b;
+  }
 
-.current-country strong {
-  color: #0369a1;
-  font-weight: 600;
-}
+  .current-country strong {
+    color: #0369a1;
+    font-weight: 600;
+  }
 </style>

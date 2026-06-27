@@ -292,11 +292,7 @@ export function useMultiModelChartRenderer(
         buildMultiQQOption(map, visible, visibility.colorOf, visibility.labelOf)
       )
     } else {
-      safeClear(
-        instances.qqChartRef.value,
-        instances.updateQQChart,
-        instances.isQQChartInitialized
-      )
+      safeClear(instances.qqChartRef.value, instances.updateQQChart, instances.isQQChartInitialized)
     }
     if (hasMultiLagCoefficients.value) {
       safeRender(

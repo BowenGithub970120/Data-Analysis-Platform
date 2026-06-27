@@ -67,15 +67,11 @@ export function buildCombinedChartOption(
 
   const showDataZoom = months.length > 12
   const latestActualIndex =
-    latestActualMonth && months.includes(latestActualMonth)
-      ? months.indexOf(latestActualMonth)
-      : 0
+    latestActualMonth && months.includes(latestActualMonth) ? months.indexOf(latestActualMonth) : 0
   const historyWindow = Math.max(3, store.historyWindow || 18)
   const forecastHorizon = Math.max(1, store.forecastHorizon || 1)
   const totalWindow = historyWindow + forecastHorizon
-  const forecastWindowStart = showDataZoom
-    ? Math.max(latestActualIndex - (totalWindow - 1), 0)
-    : 0
+  const forecastWindowStart = showDataZoom ? Math.max(latestActualIndex - (totalWindow - 1), 0) : 0
   const targetMonthIndex =
     currentTargetMonth && months.includes(currentTargetMonth)
       ? months.indexOf(currentTargetMonth)
@@ -113,8 +109,7 @@ export function buildCombinedChartOption(
   const tooltipFormatter = (params: TooltipParam[]) => {
     if (!Array.isArray(params) || params.length === 0) return ''
     const label = params[0].axisValue || params[0].name || ''
-    const isForecasting =
-      firstForecastMonth && String(label) >= formatMonthAxis(firstForecastMonth)
+    const isForecasting = firstForecastMonth && String(label) >= formatMonthAxis(firstForecastMonth)
     const lines: string[] = []
     const seen = new Set<string>()
     params.forEach((item: TooltipParam) => {
@@ -181,9 +176,7 @@ export function buildCombinedChartOption(
           currentTargetMonth,
           Math.max(1, store.forecastHorizon || 1)
         )
-        const maxIdx = months.includes(horizonCap)
-          ? months.indexOf(horizonCap)
-          : months.length - 1
+        const maxIdx = months.includes(horizonCap) ? months.indexOf(horizonCap) : months.length - 1
         return { max: maxIdx }
       })(),
       axisLine: getAxisLineStyle(),
