@@ -1,4 +1,6 @@
 import { defineConfig, loadEnv } from 'vite'
+import type { ProxyOptions } from 'vite'
+import type { IncomingMessage } from 'http'
 import vue from '@vitejs/plugin-vue'
 import vueJsx from '@vitejs/plugin-vue-jsx'
 import path from 'path'
@@ -94,11 +96,13 @@ export default ({ mode }: { mode: string }) => {
       target: pythonApiTarget,
       changeOrigin: true,
       rewrite: (p: string) => p.replace(/^\/api\//, '/api/v1/'),
-      configure: (proxy: any) => {
-        proxy.on('proxyRes', (proxyRes: any, req: any) => {
+      configure: (proxy: ProxyOptions) => {
+        proxy.on?.('proxyRes', (proxyRes: IncomingMessage, req: IncomingMessage) => {
           if ((req.headers['accept'] || '').includes('text/event-stream')) {
-            proxyRes.headers['cache-control'] = 'no-cache'
-            proxyRes.headers['x-accel-buffering'] = 'no'
+            if (proxyRes.headers) {
+              proxyRes.headers['cache-control'] = 'no-cache'
+              proxyRes.headers['x-accel-buffering'] = 'no'
+            }
           }
         })
       }

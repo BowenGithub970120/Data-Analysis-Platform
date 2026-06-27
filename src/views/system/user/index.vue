@@ -125,10 +125,10 @@
           prop: 'userInfo',
           label: '用户名',
           width: 280,
-          formatter: (row: UserListItem) => {
+          formatter: (row: UserListItem & { __avatarFailed?: boolean }) => {
             // per-row error flag for avatar load failure
-            if (!(row as any).__avatarFailed) (row as any).__avatarFailed = false
-            const src = (row as any).__avatarFailed ? defaultAvatar : row.avatar || defaultAvatar
+            if (!row.__avatarFailed) row.__avatarFailed = false
+            const src = row.__avatarFailed ? defaultAvatar : row.avatar || defaultAvatar
             return h('div', { class: 'user flex-c' }, [
               h(ElImage, {
                 class: 'size-9.5 rounded-md',
@@ -137,7 +137,7 @@
                 previewTeleported: true,
                 fit: 'cover',
                 onError: () => {
-                  ;(row as any).__avatarFailed = true
+                  row.__avatarFailed = true
                 }
               }),
               h('div', { class: 'ml-2' }, [
@@ -279,7 +279,7 @@
    * 搜索处理
    * @param params 参数
    */
-  const handleSearch = (params: Record<string, any>) => {
+  const handleSearch = (params: Record<string, unknown>) => {
     // 搜索参数赋值
     Object.assign(searchParams, params)
     getData()
