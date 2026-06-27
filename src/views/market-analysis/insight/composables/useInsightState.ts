@@ -52,7 +52,9 @@ export const COUNTRY_SUMMARY_ORDER = [
   'uruguay',
   'other_countries',
   'new_zealand',
-  'usa'
+  'usa',
+  'chile',
+  'bolivia'
 ]
 
 export const COUNTRY_SUMMARY_LABELS: Record<string, string> = {
@@ -63,7 +65,9 @@ export const COUNTRY_SUMMARY_LABELS: Record<string, string> = {
   uruguay: '乌拉圭',
   other_countries: '其他国家',
   new_zealand: '新西兰',
-  usa: '美国'
+  usa: '美国',
+  chile: '智利',
+  bolivia: '玻利维亚'
 }
 
 export const sectionTabs = [

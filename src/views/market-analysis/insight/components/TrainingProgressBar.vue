@@ -13,7 +13,7 @@ const store = useMarketInsightStore()
 const COUNTRY_LABELS: Record<string, string> = {
   brazil: '巴西',
   argentina: '阿根廷',
-  Uruguay: '乌拉圭',
+  uruguay: '乌拉圭',
   australia: '澳大利亚',
   new_zealand: '新西兰',
   usa: '美国',

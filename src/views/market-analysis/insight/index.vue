@@ -297,9 +297,10 @@
     getMarketInsightRuntimeConfig,
     getMarketInsightAvailableColumns,
     saveMarketInsightRuntimeConfig,
-    setMarketInsightTargetConfig
+    setMarketInsightTargetConfig,
+    getMarketInsightReport
   } from '@/api/market/market-insight'
-  import { useMarketInsightStore } from '@/store/modules/market-insight'
+  import { useMarketInsightStore, useMarketInsightModelStore } from '@/store/modules/market-insight'
   import { sectionTabs } from './composables/useInsightState'
   import { useInsightFormatters } from './composables/useInsightFormatters'
   import { useInsightComputed } from './composables/useInsightComputed'
@@ -585,22 +586,34 @@
     }
 
     // 3. 触发训练（直接 await；/report 是同步端点，返回即代表训练完成）
-    const params = new URLSearchParams({
-      model_mode:
-        store.modelMode === '自动优选'
-          ? 'auto'
-          : store.modelMode === '系统推荐'
-            ? 'recommended'
-            : store.modelMode,
-      history_window: String(store.historyWindow),
-      horizon: String(store.forecastHorizon),
-      seasonal_period: String(store.seasonalPeriod),
-      seasonal_model: store.seasonalModel
-    })
+    const _backendModelMode =
+      store.modelMode === '自动优选'
+        ? 'auto'
+        : store.modelMode === '系统推荐'
+          ? 'recommended'
+          : store.modelMode
+    const modelStore = useMarketInsightModelStore()
+    const reportParams = {
+      model_mode: _backendModelMode,
+      history_window: store.historyWindow,
+      horizon: store.forecastHorizon,
+      target_month: store.targetMonth || undefined,
+      seasonal_period: store.seasonalPeriod,
+      seasonal_model: store.seasonalModel,
+      backcast_targets: store.selectedBackcastTargets?.length
+        ? store.selectedBackcastTargets
+        : undefined,
+      model_params:
+        Object.keys(modelStore.formValues).length > 0
+          ? JSON.stringify(modelStore.formValues)
+          : undefined,
+      country_models:
+        Object.keys(store.countryModels).length > 0
+          ? JSON.stringify(store.countryModels)
+          : undefined
+    }
     // 训练始终运行全部模型（enabledModels 仅影响前端结果展示，不参与训练过滤）
-    const baseUrl = import.meta.env.VITE_API_BASE || '/api/v1'
-    const reportUrl = `${baseUrl}/market-insight/report?${params.toString()}`
-    console.warn('[Insight] 触发训练:', reportUrl.substring(0, 120))
+    console.warn('[Insight] 触发训练, params=', Object.keys(reportParams).join(','))
 
     // ── beforeunload 守卫：防止训练中误刷新/关闭标签页导致训练状态丢失 ──
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -631,17 +644,10 @@
     }, 4000)
 
     try {
-      const resp = await fetch(reportUrl)
+      const { data: reportData, error: reportError } = await getMarketInsightReport(reportParams)
       clearInterval(heartbeat)
-      if (!resp.ok) {
-        const errText = await resp.text().catch(() => '')
-        throw new Error(`训练请求失败 HTTP ${resp.status}: ${errText.slice(0, 200)}`)
-      }
-      const json = await resp.json()
-      const reportData = json?.data
-      if (!reportData) {
-        throw new Error('训练响应为空')
-      }
+      if (reportError) throw new Error(reportError)
+      if (!reportData) throw new Error('训练响应为空')
       // 4. 直接用 response 更新 store（与 loadPageData 末尾的赋值同源）
       //    关键：避免调用 loadPageData，否则它会再次跑 /report 触发第二次训练
       store.summary = reportData.summary
@@ -711,16 +717,8 @@
       ElMessage.success(
         `训练完成！最优模型：${reportData.summary?.selected_model || '未知'}，已写入 ${reportData.modelRows?.length ?? 0} 条结果`
       )
-      // 关键：训练结果已经写回 store（上方赋值），watch + debounce 2s 异步写缓存。
-      //      这里再等 2.5s 强同步一次 loadInsightCache，确保下次进入页面时
-      //      loadInsightCache 一定能命中刚写好的缓存，而不是读到上一次的旧数据。
-      await new Promise((resolve) => setTimeout(resolve, 2500))
-      const reloaded = await actionsModule.loadInsightCache({ force: true })
-      if (reloaded) {
-        console.warn('[Insight] 训练后从缓存重读成功, summary=', !!store.summary)
-      } else {
-        console.warn('[Insight] 训练后从缓存重读为空（可能 debounce 还没完成）')
-      }
+      // 注意：训练结果已通过上方 store 赋值更新，无需再调 loadInsightCache。
+      // 此前 wait 2.5s + loadInsightCache 是冗余的，且 smart merge 可能拒绝覆盖。
     } catch (err) {
       console.error('[Insight] 训练失败:', err)
       ElMessage.error(err instanceof Error ? err.message : '训练失败，请稍后重试')
