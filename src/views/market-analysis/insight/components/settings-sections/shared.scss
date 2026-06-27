@@ -1,0 +1,546 @@
+/* ── 分区折叠面板共享样式 ────────────────────────────────────── */
+.settings-section {
+  margin-bottom: 12px;
+  overflow: hidden;
+  border: 1px solid var(--el-border-color);
+  border: 1px solid color-mix(in srgb, var(--el-border-color) 48%, transparent);
+  border-radius: 14px;
+
+  &__header {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    height: 40px;
+    padding: 0 16px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--insight-text-main);
+    cursor: pointer;
+    user-select: none;
+    background: var(--el-fill-color-light);
+    background: color-mix(in srgb, var(--el-fill-color-light) 60%, transparent);
+    transition: background 0.15s ease;
+
+    &:hover {
+      background: var(--el-fill-color);
+      background: color-mix(in srgb, var(--el-fill-color-light) 80%, transparent);
+    }
+  }
+
+  &__title {
+    flex: 1;
+    padding-left: 8px;
+  }
+
+  &__badge {
+    flex-shrink: 0;
+    padding: 1px 8px;
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.6;
+    color: var(--el-text-color-secondary);
+    background: var(--el-fill-color);
+    background: color-mix(in srgb, var(--el-fill-color) 80%, transparent);
+    border-radius: 10px;
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 16px 16px;
+
+    :deep(.el-form) {
+      margin-bottom: 0;
+    }
+
+    :deep(.el-form-item) {
+      margin-bottom: 12px;
+    }
+
+    :deep(.el-form-item:last-child),
+    :deep(.el-form .el-form-item:last-of-type) {
+      margin-bottom: 0;
+    }
+  }
+
+  .el-icon {
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+
+    &.is-rotate {
+      transform: rotate(180deg);
+    }
+  }
+}
+
+/* ── 子分组 ──────────────────────────────────── */
+.settings-subgroup {
+  padding-top: 12px;
+  margin-top: 8px;
+  border-top: 1px dashed var(--el-border-color);
+  border-top: 1px dashed color-mix(in srgb, var(--el-border-color) 50%, transparent);
+
+  &:first-child {
+    padding-top: 0;
+    margin-top: 0;
+    border-top: none;
+  }
+
+  &__title {
+    padding-left: 8px;
+    margin-bottom: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--el-text-color-primary);
+    border-left: 3px solid var(--el-color-primary-light-5);
+  }
+}
+
+/* ── 两列并排布局 ────────────────────────────── */
+.form-row--2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+
+  :deep(.el-form-item) {
+    display: flex;
+    flex-direction: row !important;
+    align-items: center;
+    margin-bottom: 0;
+
+    .el-form-item__label {
+      float: none !important;
+      width: auto !important;
+      padding-right: 8px;
+      line-height: 32px;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .el-form-item__content {
+      flex: 1;
+      min-width: 0;
+      margin-left: auto !important;
+    }
+  }
+}
+
+/* ── Switch 表单项右对齐 ────────────────────── */
+.form-item--switch :deep(.el-form-item__content) {
+  justify-content: flex-end;
+}
+
+/* ── 共享工具样式 ────────────────────────────── */
+.drawer-guide {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--el-text-color-secondary);
+}
+
+.drawer-help-text {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--el-text-color-secondary);
+}
+
+.source-save-row {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 12px;
+  margin-top: 4px;
+  border-top: 1px solid var(--el-border-color);
+  border-top: 1px solid color-mix(in srgb, var(--el-border-color) 30%, transparent);
+}
+
+.col-sample {
+  margin-left: 8px;
+  font-size: 11px;
+  color: var(--el-text-color-secondary);
+  opacity: 0.8;
+}
+
+.datasource-switch {
+  margin-bottom: 12px;
+}
+
+.form-item--with-desc {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* ── 模型策略选择器 ──────────────────────────── */
+.model-strategy-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.model-strategy-quick {
+  display: flex;
+  gap: 8px;
+}
+
+.strategy-chip {
+  flex: 1;
+  padding: 6px 12px;
+  font-size: 13px;
+  color: var(--el-text-color-regular);
+  text-align: center;
+  cursor: pointer;
+  background: var(--el-fill-color-light);
+  border: 1px solid var(--el-border-color);
+  border-radius: 8px;
+  transition: all 0.15s ease;
+
+  &:hover {
+    color: var(--el-color-primary);
+    border-color: var(--el-color-primary-light-3);
+  }
+
+  &.active {
+    font-weight: 500;
+    color: var(--el-color-primary);
+    background: var(--el-color-primary-light-9);
+    border-color: var(--el-color-primary);
+  }
+}
+
+.model-tag-hint {
+  margin-left: 6px;
+  font-size: 11px;
+  color: var(--el-text-color-secondary);
+  opacity: 0.7;
+}
+
+/* ── 模型信息卡片 ────────────────────────────── */
+.model-info-card {
+  padding: 10px 12px;
+  background: var(--el-fill-color-lighter);
+  background: color-mix(in srgb, var(--el-fill-color-lighter) 60%, transparent);
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 10px;
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+
+  &__name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--el-text-color-primary);
+  }
+
+  &__category {
+    padding: 1px 8px;
+    font-size: 11px;
+    color: var(--el-text-color-secondary);
+    background: var(--el-fill-color);
+    border-radius: 4px;
+  }
+
+  &__desc {
+    margin: 4px 0 8px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--el-text-color-regular);
+  }
+
+  &__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+}
+
+.model-tag {
+  padding: 1px 6px;
+  font-size: 11px;
+  color: var(--el-color-primary);
+  background: var(--el-color-primary-light-9);
+  border-radius: 4px;
+}
+
+/* ── 模型参数面板 ────────────────────────────── */
+.model-params-panel {
+  padding: 12px;
+  margin-top: 8px;
+  background: var(--el-fill-color-blank, #0000);
+  background: color-mix(in srgb, var(--el-fill-color-blank) 60%, var(--el-fill-color-lighter));
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 10px;
+
+  &__title {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--el-text-color-primary);
+  }
+
+  &__accent {
+    flex-shrink: 0;
+    width: 3px;
+    height: 14px;
+    background: var(--el-color-primary);
+    border-radius: 2px;
+  }
+}
+
+/* ── 训练特征计划预览 ────────────────────────── */
+.training-plan-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  margin-bottom: 4px;
+  background: var(--el-fill-color-lighter);
+  background: color-mix(in srgb, var(--el-fill-color-lighter) 70%, transparent);
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 10px;
+
+  &__title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+  }
+
+  &__desc {
+    margin: 4px 0 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--el-text-color-secondary);
+  }
+
+  &__stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  &__stat {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px;
+    background: var(--el-bg-color);
+    border-radius: 8px;
+
+    strong {
+      font-size: 18px;
+      line-height: 1.1;
+      color: var(--el-text-color-primary);
+    }
+  }
+
+  &__stat-label {
+    font-size: 11px;
+    color: var(--el-text-color-secondary);
+  }
+
+  &__sample {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    font-size: 12px;
+    color: var(--el-text-color-regular);
+
+    strong {
+      font-size: 16px;
+      color: var(--el-color-primary);
+    }
+  }
+
+  &__group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  &__group-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+  }
+
+  &__drop-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 240px;
+    overflow: auto;
+  }
+
+  &__drop-item {
+    padding: 10px;
+    background: var(--el-bg-color);
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: 8px;
+  }
+
+  &__drop-head {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+
+  &__drop-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--el-text-color-primary);
+  }
+
+  &__drop-key {
+    max-width: 50%;
+    font-size: 11px;
+    color: var(--el-text-color-secondary);
+    text-align: right;
+    word-break: break-all;
+  }
+
+  &__drop-reason {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--el-text-color-regular);
+  }
+}
+
+.feature-config-strip {
+  &__label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--el-text-color-primary);
+  }
+
+  p {
+    margin: 4px 0 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--el-text-color-secondary);
+  }
+}
+
+/* ── 模型开关 chips ──────────────────────────── */
+.model-toggle-toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+
+  &__hint {
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+  }
+}
+
+.model-toggle-category {
+  margin-bottom: 14px;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+
+  &__head {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  &__label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  &__count {
+    font-size: 11px;
+    color: var(--el-text-color-placeholder);
+  }
+
+  &__grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
+
+.model-toggle-chip {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 4px 10px;
+  cursor: pointer;
+  background: var(--el-fill-color-blank);
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+
+  &:hover {
+    border-color: var(--el-color-primary-light-3);
+  }
+
+  &.is-on {
+    background: var(--el-color-primary-light-9);
+    border-color: var(--el-color-primary);
+  }
+
+  :deep(.el-checkbox) {
+    height: auto;
+    margin-right: 0;
+  }
+
+  :deep(.el-checkbox__label) {
+    display: none;
+  }
+
+  :deep(.el-checkbox__inner) {
+    width: 14px;
+    height: 14px;
+  }
+
+  &__label {
+    font-size: 12px;
+    color: var(--el-text-color-regular);
+    white-space: nowrap;
+  }
+}
+
+/* ── 底部操作栏 ──────────────────────────────── */
+.drawer-footer-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  padding: 12px 16px;
+  border-top: 1px solid var(--el-border-color-lighter);
+}
+
+.drawer-settings-body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.drawer-settings-scroll {
+  flex: 1;
+  padding: 16px;
+  overflow-y: auto;
+}
