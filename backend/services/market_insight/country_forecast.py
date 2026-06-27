@@ -90,7 +90,7 @@ def _get_available_models_for_country(
     return [{"value": k, "label": name_map.get(k, k)} for k in eligible_keys]
 
 
-# ── 参数最优化：网格搜索 ──
+# ── 参数最优化：Rolling CV 定阶（Batch 6）──
 def _auto_tune_params(
     monthly_df: pd.DataFrame,
     col_key: str,
@@ -98,16 +98,13 @@ def _auto_tune_params(
     runtime_config: dict[str, Any],
     existing_params: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """对该国数据做网格搜索，返回最优 ARIMA/SARIMA 参数。
+    """对该国数据用 Rolling TS CV 选择最优 SARIMA 参数。
 
-    评分标准：AIC（理论依据）；网格范围：
-      p: [0,3], d: [0,2], q: [0,3], P: [0,2], D: [0,1], Q: [0,2]
-    如果已有 existing_params，用它缩小搜索范围（±2 邻域）。
-    超时 30s 返回当前最优。
+    Batch 6 改进：用 cv_order.cv_select_sarima_order 替代 AIC 网格搜索。
+    候选阶数生成逻辑不变（网格范围 + existing_params 缩小），
+    评分标准从 AIC 改为 Rolling CV RMSE。
     """
-    import time
-
-    from statsmodels.tsa.statespace.sarimax import SARIMAX
+    from backend.services.analysis_engine.cv_order import cv_select_sarima_order
 
     series = monthly_df[col_key].dropna().astype(float)
     if len(series) < 12:
@@ -115,6 +112,7 @@ def _auto_tune_params(
         return existing_params or {}
 
     seasonal_period = runtime_config.get("seasonal_period", 12)
+    series_arr = series.values
 
     # 根据已有参数缩小搜索空间
     if existing_params and existing_params.get("p") is not None:
@@ -148,56 +146,53 @@ def _auto_tune_params(
     else:
         Q_range = range(0, 3)
 
-    best_aic = float("inf")
-    best_params: dict[str, Any] = {}
-    start_time = time.monotonic()
-    timeout_s = 30.0
-    searched = 0
-
+    # 生成候选阶数列表（最多 50 组，防止 CV 爆炸）
+    candidates: list[tuple[tuple[int, int, int], tuple[int, int, int, int]]] = []
     for p in p_range:
         for d in d_range:
             for q in q_range:
                 for P in P_range:
                     for D in D_range:
                         for Q in Q_range:
-                            if time.monotonic() - start_time > timeout_s:
-                                logger.warning(
-                                    "国家 %s 自动调参超时 (%d 组已搜索)，返回当前最优 AIC=%.2f",
-                                    col_key, searched, best_aic,
-                                )
-                                return {**best_params, "_tuned": True, "_searched": searched}
-                            try:
-                                order = (p, d, q)
-                                seasonal_order = (P, D, Q, seasonal_period)
-                                model = SARIMAX(
-                                    series,
-                                    order=order,
-                                    seasonal_order=seasonal_order,
-                                    enforce_stationarity=False,
-                                    enforce_invertibility=False,
-                                )
-                                fitted = model.fit(disp=False)
-                                searched += 1
-                                if fitted.aic < best_aic:
-                                    best_aic = fitted.aic
-                                    best_params = {
-                                        "p": p, "d": d, "q": q,
-                                        "P": P, "D": D, "Q": Q,
-                                    }
-                            except Exception:
-                                continue
+                            candidates.append(((p, d, q), (P, D, Q, seasonal_period)))
+                            if len(candidates) >= 50:
+                                break
+                        if len(candidates) >= 50:
+                            break
+                    if len(candidates) >= 50:
+                        break
+                if len(candidates) >= 50:
+                    break
+            if len(candidates) >= 50:
+                break
+        if len(candidates) >= 50:
+            break
 
-    if best_params:
-        best_params["_tuned"] = True
-        best_params["_searched"] = searched
-        best_params["_best_aic"] = round(best_aic, 2)
-        logger.info(
-            "国家 %s 自动调参完成: %s (AIC=%.2f, 搜索 %d 组)",
-            col_key, best_params, best_aic, searched,
-        )
-        return best_params
+    if not candidates:
+        return existing_params or {}
 
-    return existing_params or {}
+    # Rolling CV 选择最优阶数
+    best_order, best_seasonal = cv_select_sarima_order(
+        series=series_arr,
+        candidate_orders=candidates,
+        n_splits=3,
+        fallback_order=((1, 0, 0), (0, 0, 0, seasonal_period)),
+    )
+
+    p, d, q = best_order
+    P, D, Q, _ = best_seasonal
+    best_params = {
+        "p": p, "d": d, "q": q,
+        "P": P, "D": D, "Q": Q,
+        "_tuned": True,
+        "_method": "rolling_cv",
+        "_n_candidates": len(candidates),
+    }
+    logger.info(
+        "国家 %s 自动调参完成 (CV): order=%s, seasonal=%s, 候选 %d 组",
+        col_key, best_order, best_seasonal, len(candidates),
+    )
+    return best_params
 
 
 def _predict_single_country(
