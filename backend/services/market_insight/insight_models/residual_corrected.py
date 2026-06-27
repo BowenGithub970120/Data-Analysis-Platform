@@ -96,18 +96,18 @@ class ResidualCorrectedModel(BaseInsightModel):
         )
         alpha = float(resid_coeffs[0])
         beta = float(resid_coeffs[1]) if len(resid_coeffs) > 1 else 0.0
-        corrected_predictions = aligned_predictions.copy()
-        ordered_dates = list(aligned_predictions.dropna().index)
-        prev_actual_residual = None
-        for date in ordered_dates:
-            if date not in residual_series.index:
-                continue
-            if prev_actual_residual is None:
-                prev_actual_residual = float(residual_series.loc[date])
-                continue
-            corrected_residual = float(alpha + beta * prev_actual_residual)
-            corrected_predictions.loc[date] = float(aligned_predictions.loc[date] + corrected_residual)
-            prev_actual_residual = float(residual_series.loc[date])
+        # ── Batch 7: 偏差感知残差修正（连续 N 期检测 + 指数平滑）──
+        from .bias_correction import apply_bias_aware_correction
+
+        corrected_predictions, bias_info = apply_bias_aware_correction(
+            aligned_predictions=aligned_predictions,
+            actual=actual,
+            residual_series=residual_series,
+            alpha=alpha,
+            beta=beta,
+            min_streak=3,
+            smoothing_factor=0.3,
+        )
         corrected_residual_series = actual - corrected_predictions
         next_residual_seed = float(residual_series.iloc[-1])
         forecast = float(base_model.forecast + alpha + beta * next_residual_seed)
@@ -122,6 +122,10 @@ class ResidualCorrectedModel(BaseInsightModel):
                 "residual_beta": float(beta),
                 "residual_ridge_alpha": float(resid_alpha_ridge),
                 "residual_ridge_cv_score": float(resid_cv_score),
+                "bias_streak_detected": bias_info.get("bias_streak_detected", False),
+                "bias_streak_length": bias_info.get("streak_length", 0),
+                "bias_streak_direction": bias_info.get("streak_direction"),
+                "bias_smoothing_factor": bias_info.get("smoothing_factor"),
                 "parameter_explanations": [
                     *base_model.diagnostics.get("parameter_explanations", []),
                     {
