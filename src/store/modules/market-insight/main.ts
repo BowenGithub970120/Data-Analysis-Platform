@@ -89,8 +89,13 @@ export const useMarketInsightStore = defineStore(
     //         及重型模型（XGBoost、混合集成等）一直不出现在缓存中。
     const enabledModels = ref<string[]>([])
 
-    // ── 分国模型配置：country_key → {model_mode, enabled_models} ────
-    const countryModels = ref<Record<string, { model_mode: string; enabled_models?: string[] }>>({})
+    // ── 分国模型配置：country_key → {model_mode, enabled_models, model_params, optimize} ────
+    const countryModels = ref<Record<string, {
+      model_mode: string;
+      enabled_models?: string[];
+      model_params?: Record<string, any>;
+      optimize?: boolean;
+    }>>({})
 
     // 自动发现新模型并补充到 enabledModels 缓存中
     // 当用户的 enabledModels 不为空且非全选时，若 availableModels 出现了 enabledModels 中未包含的新模型，将其自动补全进去。

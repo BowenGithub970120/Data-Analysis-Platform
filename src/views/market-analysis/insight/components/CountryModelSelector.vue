@@ -2,12 +2,13 @@
 /**
  * CountryModelSelector — 分国模型选择器
  *
- * 在设置面板中展示9国各自的模型模式选择。
+ * 在设置面板中展示9国各自的模型模式选择 + 高级配置入口。
  * 不修改现有设置面板逻辑，作为独立组件插入。
  */
 import { computed } from 'vue'
 import { QuestionFilled } from '@element-plus/icons-vue'
 import { useMarketInsightStore } from '@/store/modules/market-insight/main'
+import CountryModelConfigPopover from './CountryModelConfigPopover.vue'
 
 const store = useMarketInsightStore()
 
@@ -83,19 +84,25 @@ function setCountryMode(key: string, mode: string) {
           class="country-item"
         >
           <span class="country-label">{{ country.label }}</span>
-          <el-select
-            :model-value="getCountryMode(country.key)"
-            size="small"
-            style="width: 90px"
-            @update:model-value="(v: string) => setCountryMode(country.key, v)"
-          >
-            <el-option
-              v-for="mode in MODEL_MODES"
-              :key="mode.value"
-              :label="mode.label"
-              :value="mode.value"
+          <div class="country-controls">
+            <el-select
+              :model-value="getCountryMode(country.key)"
+              size="small"
+              style="width: 72px"
+              @update:model-value="(v: string) => setCountryMode(country.key, v)"
+            >
+              <el-option
+                v-for="mode in MODEL_MODES"
+                :key="mode.value"
+                :label="mode.label"
+                :value="mode.value"
+              />
+            </el-select>
+            <CountryModelConfigPopover
+              :country-key="country.key"
+              :country-label="country.label"
             />
-          </el-select>
+          </div>
         </div>
       </div>
     </Transition>
@@ -117,7 +124,13 @@ function setCountryMode(key: string, mode: string) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
+  gap: 2px;
+}
+
+.country-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
 }
 
 .country-label {
