@@ -256,6 +256,7 @@
       top="4vh"
       :close-on-click-modal="true"
       destroy-on-close
+      @opened="onModalOpened"
     >
       <div ref="modalChartRef" class="lazy-chart__modal-body" />
       <template #footer>
@@ -301,12 +302,13 @@
 
   function openExpandModal() {
     expandVisible.value = true
-    nextTick(() => {
-      if (!modalChartRef.value || modalChartInstance) return
-      modalChartInstance = echarts.init(modalChartRef.value)
-      const opt = buildOption(klineData.value)
-      if (opt) modalChartInstance.setOption(opt)
-    })
+  }
+
+  function onModalOpened() {
+    if (!modalChartRef.value || modalChartInstance) return
+    modalChartInstance = echarts.init(modalChartRef.value)
+    const opt = buildOption(klineData.value)
+    if (opt) modalChartInstance.setOption(opt)
   }
 
   function closeModalChart() {
@@ -1065,6 +1067,19 @@
 
     .kline-stage__chart-container:hover .lazy-chart__expand {
       opacity: 1;
+    }
+
+    .lazy-chart__modal-body {
+      width: 100%;
+      height: 70vh;
+      min-height: 400px;
+    }
+
+    .lazy-chart__modal-footer {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      align-items: center;
     }
   }
 </style>
