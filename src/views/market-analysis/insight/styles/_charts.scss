@@ -7,13 +7,9 @@
     gap: 12px;
     padding: 12px 14px;
     margin-bottom: 12px;
-    border-radius: 16px;
-    background: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--insight-accent) 12%, transparent),
-      color-mix(in srgb, var(--insight-accent-warm) 10%, transparent)
-    );
-    border: 1px solid color-mix(in srgb, var(--insight-accent) 24%, var(--el-border-color));
+    border-radius: 10px;
+    background: var(--el-color-primary-light-9, #ecf5ff);
+    border: 1px solid var(--el-color-primary-light-7, #b3d8ff);
   }
 
   .dual-chart-headline strong {
@@ -43,9 +39,9 @@
   }
 
   .dual-chart-panel {
-    border-radius: 18px;
-    border: 1px solid color-mix(in srgb, var(--el-border-color) 68%, transparent);
-    background: color-mix(in srgb, var(--el-bg-color-overlay) 72%, transparent);
+    border-radius: 14px;
+    border: 1px solid var(--el-border-color-lighter, #ebeef5);
+    background: var(--el-bg-color, #fff);
     padding: 14px;
   }
 
@@ -90,18 +86,13 @@
     min-width: 180px;
     max-width: calc(100% / 3 - 8px);
     padding: 10px 14px;
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--el-fill-color-light) 82%, transparent);
-    border: 1px solid color-mix(in srgb, var(--el-border-color) 58%, transparent);
-    transition:
-      transform 0.16s ease,
-      box-shadow 0.16s ease,
-      border-color 0.16s ease;
+    border-radius: 10px;
+    background: var(--el-fill-color-light, #f5f7fa);
+    border: 1px solid var(--el-border-color-lighter, #ebeef5);
+    transition: border-color 0.16s ease;
     cursor: default;
     &:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 6px 16px color-mix(in srgb, var(--el-color-primary) 6%, transparent);
-      border-color: color-mix(in srgb, var(--insight-accent) 24%, var(--el-border-color));
+      border-color: var(--el-color-primary-light-7, #b3d8ff);
     }
   }
 
@@ -205,10 +196,10 @@
   .chart-runtime-empty {
     margin-top: 14px;
     padding: 14px 16px;
-    border-radius: 16px;
-    color: var(--insight-text-soft);
-    border: 1px dashed color-mix(in srgb, var(--el-border-color) 72%, transparent);
-    background: color-mix(in srgb, var(--el-fill-color-light) 66%, transparent);
+    border-radius: 10px;
+    color: var(--el-text-color-secondary, #909399);
+    border: 1px dashed var(--el-border-color, #dcdfe6);
+    background: var(--el-fill-color-light, #f5f7fa);
   }
 
   .chart-shell {
@@ -257,19 +248,18 @@
 
   .settings-trigger {
     padding: 10px 14px;
-    border-radius: 12px;
+    border-radius: 8px;
     font-size: 12px;
-    color: var(--insight-text-main);
-    border: 1px solid color-mix(in srgb, var(--insight-accent) 28%, var(--el-border-color));
-    background: color-mix(in srgb, var(--insight-accent) 12%, transparent);
-    transition: all 0.2s ease;
+    color: var(--el-text-color-primary, #303133);
+    border: 1px solid var(--el-border-color-lighter, #ebeef5);
+    background: var(--el-bg-color, #fff);
+    transition: border-color 0.2s ease;
     cursor: pointer;
   }
 
   .settings-trigger:hover {
-    transform: translateY(-1px);
-    background: color-mix(in srgb, var(--insight-accent) 18%, transparent);
-    border-color: color-mix(in srgb, var(--insight-accent) 40%, var(--el-border-color));
+    border-color: var(--el-color-primary-light-5, #66b1ff);
+    color: var(--el-color-primary, #409eff);
   }
 
   // 图表面板 — 二次定义覆盖（原 CSS 重复区域）
@@ -280,27 +270,18 @@
 
   .dual-chart-panel {
     padding: 16px;
-    border-radius: 20px;
-    background: color-mix(in srgb, var(--el-bg-color-overlay) 92%, transparent);
-    border: 1px solid color-mix(in srgb, var(--el-border-color) 62%, transparent);
-    transition:
-      transform 0.18s ease,
-      box-shadow 0.18s ease,
-      border-color 0.18s ease;
+    border-radius: 14px;
+    background: var(--el-bg-color, #fff);
+    border: 1px solid var(--el-border-color-lighter, #ebeef5);
+    transition: border-color 0.18s ease;
     cursor: default;
     &:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 22px color-mix(in srgb, var(--el-color-primary) 8%, transparent);
-      border-color: color-mix(in srgb, var(--insight-accent) 28%, var(--el-border-color));
+      border-color: var(--el-color-primary-light-7, #b3d8ff);
     }
   }
 
   .dual-chart-panel--primary {
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--insight-accent) 10%, transparent),
-      color-mix(in srgb, var(--el-bg-color-overlay) 92%, transparent)
-    );
+    background: var(--el-color-primary-light-9, #ecf5ff);
   }
 
   .dual-chart-panel__head {

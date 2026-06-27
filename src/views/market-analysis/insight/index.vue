@@ -414,15 +414,15 @@
     padding: 8px 16px;
     margin-bottom: 12px;
     font-size: 13px;
-    color: var(--text-secondary, #555);
-    background: color-mix(in srgb, var(--color-warning, #f59e0b) 10%, transparent);
-    border: 1px solid color-mix(in srgb, var(--color-warning, #f59e0b) 25%, transparent);
-    border-radius: var(--radius-sm, 6px);
+    color: var(--el-text-color-secondary, #909399);
+    background: var(--el-color-warning-light-9, #fdf6ec);
+    border: 1px solid var(--el-color-warning-light-7, #f5dab1);
+    border-radius: 6px;
 
     &__dot {
       width: 6px;
       height: 6px;
-      background: var(--color-warning, #f59e0b);
+      background: var(--el-color-warning, #e6a23c);
       border-radius: 50%;
       animation: train-pulse 1.2s ease-in-out infinite;
     }
@@ -434,16 +434,16 @@
     &__action {
       padding: 2px 10px;
       font-size: 12px;
-      color: var(--text-secondary, #555);
+      color: var(--el-text-color-secondary, #909399);
       background: transparent;
-      border: 1px solid currentColor;
+      border: 1px solid var(--el-border-color, #dcdfe6);
       border-radius: 4px;
       cursor: pointer;
-      opacity: 0.7;
-      transition: opacity 0.2s;
+      transition: border-color 0.2s;
 
       &:hover {
-        opacity: 1;
+        border-color: var(--el-color-primary, #409eff);
+        color: var(--el-color-primary, #409eff);
       }
     }
   }

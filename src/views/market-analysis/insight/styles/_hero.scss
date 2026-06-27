@@ -19,12 +19,8 @@
     padding: 10px 16px;
     margin-bottom: 12px;
     border-radius: 14px;
-    background: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--insight-accent) 12%, transparent),
-      color-mix(in srgb, var(--insight-accent-warm) 8%, transparent)
-    );
-    border: 1px solid color-mix(in srgb, var(--insight-accent) 20%, var(--el-border-color));
+    background: var(--el-color-primary-light-9, #ecf5ff);
+    border: 1px solid var(--el-color-primary-light-7, #b3d8ff);
   }
 
   .page-hero__content {
@@ -51,9 +47,9 @@
     flex-direction: column;
     gap: 8px;
     padding: 12px 14px;
-    border-radius: 16px;
-    background: color-mix(in srgb, var(--el-fill-color-light) 72%, transparent);
-    border: 1px solid color-mix(in srgb, var(--el-border-color) 56%, transparent);
+    border-radius: 10px;
+    background: var(--el-bg-color, #fff);
+    border: 1px solid var(--el-border-color-lighter, #ebeef5);
   }
 
   .hero-metric-chip {
@@ -62,9 +58,9 @@
     justify-content: space-between;
     gap: 8px;
     padding: 6px 10px;
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--el-fill-color-light) 70%, transparent);
-    border: 1px solid color-mix(in srgb, var(--el-border-color) 48%, transparent);
+    border-radius: 8px;
+    background: var(--el-fill-color-light, #f5f7fa);
+    border: 1px solid var(--el-border-color-lighter, #ebeef5);
   }
 
   .hero-metric-chip__label {
@@ -116,11 +112,11 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 8px 12px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--el-fill-color-light) 86%, transparent);
-    color: var(--insight-text-main);
-    border: 1px solid color-mix(in srgb, var(--el-border-color) 70%, transparent);
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: var(--el-fill-color-light, #f5f7fa);
+    color: var(--el-text-color-primary, #303133);
+    border: 1px solid var(--el-border-color-lighter, #ebeef5);
     font-size: 12px;
   }
 
@@ -128,8 +124,7 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: var(--insight-accent);
-    box-shadow: 0 0 12px color-mix(in srgb, var(--insight-accent) 60%, transparent);
+    background: var(--el-color-primary, #409eff);
   }
 
   .hero-status-badge--inline {
@@ -208,13 +203,9 @@
 
   .hero-brief-card {
     padding: 16px;
-    border-radius: 20px;
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--el-bg-color-overlay) 94%, transparent),
-      color-mix(in srgb, var(--el-fill-color-light) 30%, transparent)
-    );
-    border: 1px solid color-mix(in srgb, var(--el-border-color) 70%, transparent);
+    border-radius: 14px;
+    background: var(--el-bg-color, #fff);
+    border: 1px solid var(--el-border-color-lighter, #ebeef5);
   }
 
   .hero-brief-card--briefing {
@@ -235,12 +226,8 @@
   .decision-card--primary,
   .headline-card--accent,
   .chart-card--primary {
-    background: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--insight-accent) 18%, transparent),
-      color-mix(in srgb, var(--insight-accent-warm) 12%, transparent)
-    );
-    border-color: color-mix(in srgb, var(--insight-accent) 24%, var(--el-border-color));
+    background: var(--el-color-primary-light-9, #ecf5ff);
+    border-color: var(--el-color-primary-light-7, #b3d8ff);
   }
 
   .hero-brief-card__value,
@@ -358,11 +345,11 @@
     align-items: center;
     height: 20px;
     padding: 0 8px;
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--el-fill-color-light) 60%, transparent);
-    border: 1px solid color-mix(in srgb, var(--el-border-color) 50%, transparent);
+    border-radius: 6px;
+    background: var(--el-fill-color-light, #f5f7fa);
+    border: 1px solid var(--el-border-color-lighter, #ebeef5);
     font-size: 11px;
-    color: var(--insight-text-main);
+    color: var(--el-text-color-primary, #303133);
     white-space: nowrap;
     max-width: 280px;
     overflow: hidden;
@@ -400,10 +387,10 @@
     justify-content: space-between;
     gap: 12px;
     padding: 10px 12px;
-    border-radius: 16px;
-    background: color-mix(in srgb, var(--el-fill-color-light) 86%, transparent);
-    color: var(--insight-text-soft);
-    border: 1px solid color-mix(in srgb, var(--el-border-color) 65%, transparent);
+    border-radius: 10px;
+    background: var(--el-fill-color-light, #f5f7fa);
+    color: var(--el-text-color-secondary, #909399);
+    border: 1px solid var(--el-border-color-lighter, #ebeef5);
   }
 
   .metric-chip strong {
@@ -412,25 +399,17 @@
 
   // ── Hover 状态 ─────────────────────────────────────────────────
   .hero-brief-card {
-    transition:
-      transform 0.18s ease,
-      box-shadow 0.18s ease,
-      border-color 0.18s ease;
+    transition: border-color 0.18s ease;
     cursor: default;
     &:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 12px 24px color-mix(in srgb, var(--el-color-primary) 8%, transparent);
-      border-color: color-mix(in srgb, var(--insight-accent) 28%, var(--el-border-color));
+      border-color: var(--el-color-primary-light-7, #b3d8ff);
     }
   }
 
   .exec-pill {
-    transition:
-      background 0.15s ease,
-      border-color 0.15s ease;
+    transition: border-color 0.15s ease;
     &:hover {
-      background: color-mix(in srgb, var(--insight-accent) 18%, transparent);
-      border-color: color-mix(in srgb, var(--insight-accent) 40%, transparent);
+      border-color: var(--el-color-primary-light-5, #66b1ff);
     }
   }
 
