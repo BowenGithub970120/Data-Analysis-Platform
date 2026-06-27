@@ -97,7 +97,7 @@
                 :label="item.roleName"
               >
                 <span>{{ item.roleName }}</span>
-                <span style="float: right; color: var(--el-text-color-secondary); font-size: 13px">
+                <span style="float: right; font-size: 13px; color: var(--el-text-color-secondary)">
                   {{ item.roleCode }}
                 </span>
               </ElOption>
@@ -352,7 +352,8 @@
   const resetFields = async () => {
     // 遍历初始值，重置每个属性，确保无残留
     Object.keys(DEFAULT_FORM_DATA).forEach((key) => {
-      ;(formData as any)[key] = (cloneDeep(DEFAULT_FORM_DATA) as any)[key]
+      const k = key as keyof typeof DEFAULT_FORM_DATA
+      ;(formData as Record<string, unknown>)[k] = cloneDeep(DEFAULT_FORM_DATA)[k]
     })
     await nextTick()
     formRef.value?.resetFields()
