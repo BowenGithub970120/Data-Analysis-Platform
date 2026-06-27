@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import logging
 import math
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from typing import Any
 
 import numpy as np
@@ -245,7 +245,9 @@ def choose_total_model(
             if test_actual.empty:
                 continue
             try:
-                result = instance.backtest(train_df, target_col, augmented_config)
+                # CV 内部不裁剪 history_window（train_df 已是子集）
+                cv_config = {k: v for k, v in augmented_config.items() if k != "history_window"}
+                result = instance.backtest(train_df, target_col, cv_config)
                 # 用最后一步预测值与实际值比较
                 pred_val = result.forecast
                 actual_val = float(test_actual.iloc[0])
