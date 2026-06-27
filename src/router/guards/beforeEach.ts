@@ -62,7 +62,7 @@ import { authEventBus } from '@/logic/authEventManager'
 let routeRegistry: RouteRegistry | null = null
 
 // 菜单处理器实例
-const menuProcessor = new MenuProcessor()
+let menuProcessor: MenuProcessor | null = null
 
 /**
  * 路由守卫状态（模块级变量，在 setupBeforeEachGuard 调用时重置，清除 HMR 热更新残留旧状态）
@@ -126,6 +126,11 @@ export function setupBeforeEachGuard(router: Router): void {
   // 如果没有预加载，创建新实例
   if (!routeRegistry) {
     routeRegistry = new RouteRegistry(router)
+  }
+
+  // 确保 menuProcessor 已初始化
+  if (!menuProcessor) {
+    menuProcessor = new MenuProcessor()
   }
 
   // 监听 auth:logout 事件，清理路由和菜单状态
@@ -342,6 +347,9 @@ async function handleDynamicRoutes(
     }
 
     // 2. 获取菜单数据
+    if (!menuProcessor) {
+      menuProcessor = new MenuProcessor()
+    }
     const menuList = await menuProcessor.getMenuList()
 
     // 3. 验证菜单数据
