@@ -10,10 +10,11 @@ from backend.core.auth import get_current_user
 
 from ..application.commands import CalculateCommand
 from ..application.dependencies import create_command_handler, create_query_handler, get_repository, get_service
-from ..domain.entities import CalculationParams
+from ..domain.entities import CalculationParams, FuturesDiscountResult
 from .schemas import (
     CalculateRequest,
     CalculateResponse,
+    CalculationParamsRequest,
     FilterOptionsResponse,
     SpotConvertedPointResponse,
 )
@@ -32,7 +33,7 @@ _command_handler = create_command_handler(_service, _repository)
 _query_handler = create_query_handler(_repository)
 
 
-def _params_from_request(req) -> CalculationParams:
+def _params_from_request(req: CalculationParamsRequest) -> CalculationParams:
     return CalculationParams(
         futures_data_sources=req.futures_data_sources,
         futures_origin=req.futures_origin,
@@ -55,7 +56,7 @@ def _params_from_request(req) -> CalculationParams:
     )
 
 
-def _result_to_response(result) -> CalculateResponse:
+def _result_to_response(result: FuturesDiscountResult) -> CalculateResponse:
     points = [
         SpotConvertedPointResponse(
             date=p.date,

@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 
 from ..domain.entities import FuturesDiscountResult
-from ..domain.interfaces import IFuturesDiscountRepository
+from ..domain.interfaces import IFuturesDiscountRepository, IFuturesDiscountService
 from .commands import CalculateCommand
 
 logger = logging.getLogger(__name__)
@@ -35,7 +35,7 @@ def _forward_fill(data: dict[str, float], date_range: list[str]) -> dict[str, fl
 
 
 class FuturesDiscountCommandHandler:
-    def __init__(self, service, repository: IFuturesDiscountRepository):
+    def __init__(self, service: IFuturesDiscountService, repository: IFuturesDiscountRepository):
         self._service = service
         self._repo = repository
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from typing import Any
 
 from backend.core.helpers import get_sqlite_connection
 from backend.utils.db_path import get_db_path
@@ -63,7 +64,7 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
             logger.exception("获取数据来源列表失败")
             return []
 
-    def get_origins(self, supply_type: str, data_sources: list[str] = None) -> list[str]:
+    def get_origins(self, supply_type: str, data_sources: list[str] | None = None) -> list[str]:
         """获取指定供货类型的产地列表"""
         try:
             conn = get_sqlite_connection(MARKET_PRICES_DB, "综合价格数据")
@@ -75,7 +76,7 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
                 JOIN products pr ON p.sku_code = pr.sku_code 
                 WHERE p.supply_type = ? AND pr.origin IS NOT NULL AND pr.origin != '' 
             """
-            params = [supply_type]
+            params: list[Any] = [supply_type]
             
             if data_sources:
                 placeholders = ",".join(["?"] * len(data_sources))
@@ -92,7 +93,7 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
             logger.exception("获取产地列表失败")
             return []
 
-    def get_parts(self, supply_type: str, origin: str, data_sources: list[str] = None) -> list[str]:
+    def get_parts(self, supply_type: str, origin: str, data_sources: list[str] | None = None) -> list[str]:
         """获取指定产地+供货类型的部位列表"""
         try:
             conn = get_sqlite_connection(MARKET_PRICES_DB, "综合价格数据")
@@ -104,7 +105,7 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
                 JOIN products pr ON p.sku_code = pr.sku_code 
                 WHERE p.supply_type = ? AND pr.origin = ? AND pr.product_name IS NOT NULL AND pr.product_name != '' 
             """
-            params = [supply_type, origin]
+            params: list[Any] = [supply_type, origin]
             
             if data_sources:
                 placeholders = ",".join(["?"] * len(data_sources))
@@ -124,7 +125,7 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
     # ── 市场数据查询（百分位取价） ──
 
     def get_futures_prices(
-        self, origin: str, part: str, percentile: float, start_date: str, end_date: str, data_sources: list[str] = None
+        self, origin: str, part: str, percentile: float, start_date: str, end_date: str, data_sources: list[str] | None = None
     ) -> dict[str, float]:
         """获取期货价格（按日期分组后取指定百分位）"""
         try:
@@ -138,7 +139,7 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
                 WHERE pr.origin = ? AND pr.product_name = ? AND p.supply_type = '期货'
                   AND DATE(p.date) BETWEEN ? AND ?
             """
-            params = [origin, part, start_date, end_date]
+            params: list[Any] = [origin, part, start_date, end_date]
             
             if data_sources:
                 placeholders = ",".join(["?"] * len(data_sources))
@@ -166,7 +167,7 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
             return {}
 
     def get_spot_prices(
-        self, origin: str, part: str, percentile: float, start_date: str, end_date: str, data_sources: list[str] = None
+        self, origin: str, part: str, percentile: float, start_date: str, end_date: str, data_sources: list[str] | None = None
     ) -> dict[str, float]:
         """获取现货价格（按日期分组后取指定百分位，两源取并集）"""
         try:
@@ -180,7 +181,7 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
                 WHERE pr.origin = ? AND pr.product_name = ? AND p.supply_type = '现货'
                   AND DATE(p.date) BETWEEN ? AND ?
             """
-            params = [origin, part, start_date, end_date]
+            params: list[Any] = [origin, part, start_date, end_date]
             
             if data_sources:
                 placeholders = ",".join(["?"] * len(data_sources))
@@ -239,23 +240,23 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
 
     # ── 简化：不再需要手动上传管理汇率，全部取自牧集 ──
 
-    def upload_exchange_rates(self, records: list[dict]) -> int:
+    def upload_exchange_rates(self, records: list[dict[str, Any]]) -> int:
         """不再需要手动上传"""
         return 0
 
-    def get_latest_exchange_rates(self, limit: int = 10) -> list[dict]:
+    def get_latest_exchange_rates(self, limit: int = 10) -> list[dict[str, Any]]:
         """不再需要手动管理"""
         return []
 
-    def get_all_exchange_rates(self, page: int, page_size: int) -> tuple[list[dict], int]:
+    def get_all_exchange_rates(self, page: int, page_size: int) -> tuple[list[dict[str, Any]], int]:
         """不再需要手动管理"""
         return [], 0
 
-    def add_exchange_rate(self, record: dict) -> dict:
+    def add_exchange_rate(self, record: dict[str, Any]) -> dict[str, Any]:
         """不再需要手动管理"""
         return {}
 
-    def update_exchange_rate(self, record_id: int, rate: float) -> dict:
+    def update_exchange_rate(self, record_id: int, rate: float) -> dict[str, Any]:
         """不再需要手动管理"""
         return {}
 
