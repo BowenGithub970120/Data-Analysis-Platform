@@ -9,9 +9,11 @@ import { ElMessage, ElMessageBox } from '@/utils/element'
 import {
   getMarketInsightReport,
   getMarketInsightRuntimeConfig,
+  getMarketInsightAvailableColumns,
   getDiagnosticsBootstrap,
   saveMarketInsightForecastVersion,
   saveMarketInsightRuntimeConfig,
+  setMarketInsightTargetConfig,
   deleteMarketInsightForecastVersion
 } from '@/api/market/market-insight'
 import {
@@ -717,6 +719,210 @@ export function useInsightActions(chartsModule: ReturnType<typeof useInsightChar
     await clearTrainingStatus()
   }
 
+  // ── 页面「训练模型」按钮 ──────────────────────────────────────
+  const runTraining = async (): Promise<void> => {
+    console.warn(
+      '[Insight] runTraining 触发, trainingActive=',
+      store.trainingActive,
+      'enabledModels=',
+      store.enabledModels,
+      'modelMode=',
+      store.modelMode
+    )
+    if (store.trainingActive) {
+      console.warn('[Insight] runTraining 跳过(已在训练中)')
+      return
+    }
+    store.trainingActive = true
+    store.loadingText = '正在训练模型…'
+    console.warn('[Insight] trainingActive 设为 true')
+
+    let maxId = 0
+    try {
+      // 1. 查询当前 DB 最大 ID（训练前基准）
+      const baseUrl = import.meta.env.VITE_API_BASE || '/api/v1'
+      const progReq = await fetch(`${baseUrl}/market-insight/training-progress?since_id=0`)
+      const progJson = await progReq.json()
+      maxId = progJson?.data?.max_id ?? 0
+
+      // 2. 保存当前全部设置
+      const payload = buildRuntimePayload(true)
+      await saveMarketInsightRuntimeConfig(payload)
+      store.runtimeConfig = payload
+      if (store.targetCol) {
+        await setMarketInsightTargetConfig(
+          store.targetCol,
+          store.targetLabel,
+          store.dataSourceMode,
+          store.selectedFeatureColumns
+        )
+      }
+    } catch (err) {
+      console.error('[Insight] 保存设置失败:', err)
+      ElMessage.error(err instanceof Error ? err.message : '保存设置失败，已取消本次训练')
+      store.trainingActive = false
+      return
+    }
+
+    // 3. 触发训练（直接 await；/report 是同步端点，返回即代表训练完成）
+    const _backendModelMode =
+      store.modelMode === '自动优选'
+        ? 'auto'
+        : store.modelMode === '系统推荐'
+          ? 'recommended'
+          : store.modelMode
+    const reportParams = {
+      model_mode: _backendModelMode,
+      history_window: store.historyWindow,
+      horizon: store.forecastHorizon,
+      target_month: store.targetMonth || undefined,
+      seasonal_period: store.seasonalPeriod,
+      seasonal_model: store.seasonalModel,
+      backcast_targets: store.selectedBackcastTargets?.length
+        ? store.selectedBackcastTargets
+        : undefined,
+      model_params:
+        Object.keys(modelStore.formValues).length > 0
+          ? JSON.stringify(modelStore.formValues)
+          : undefined,
+      country_models:
+        Object.keys(store.countryModels).length > 0
+          ? JSON.stringify(store.countryModels)
+          : undefined
+    }
+    console.warn('[Insight] 触发训练, params=', Object.keys(reportParams).join(','))
+
+    // ── beforeunload 守卫 ──
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', handleBeforeUnload)
+
+    // ── 心跳轮询 ──
+    const baseUrl = import.meta.env.VITE_API_BASE || '/api/v1'
+    let pollCount = 0
+    const heartbeat = setInterval(async () => {
+      pollCount++
+      try {
+        const req = await fetch(`${baseUrl}/market-insight/training-progress?since_id=${maxId}`)
+        const json = await req.json()
+        const data = json?.data ?? {}
+        const newRecords = data.new_records ?? 0
+        if (newRecords > 0) {
+          maxId = data.max_id ?? maxId
+          store.loadingText = `已完成 ${data.recent_models?.length ?? 0} 个模型…`
+        } else {
+          store.loadingText = `正在训练（已等待 ${pollCount * 4}s）…`
+        }
+      } catch (e) {
+        console.warn('[Insight] 心跳轮询失败:', e)
+      }
+    }, 4000)
+
+    try {
+      const { data: reportData, error: reportError } = await getMarketInsightReport(reportParams)
+      clearInterval(heartbeat)
+      if (reportError) throw new Error(reportError)
+      if (!reportData) throw new Error('训练响应为空')
+      // 4. 直接用 response 更新 store
+      store.summary = reportData.summary
+      store.forecastInterval = reportData.forecastInterval || null
+      store.forecastVersion = reportData.forecastVersion || null
+      store.forecastVersionList = reportData.forecastVersionList || []
+      store.biasReviewPreview = reportData.biasReviewPreview || []
+      store.backcastRows = reportData.backcastRows || []
+      store.forecastTimelineRows = reportData.forecastTimelineRows || []
+      store.totalSeriesRows = reportData.totalSeriesRows || []
+      store.countryStructureRows = reportData.countryStructureRows || []
+      store.seasonalDecompositionMap = reportData.seasonalDecompositionMap || {
+        total_import: reportData.seasonalDecomposition
+      }
+      // 按模型合并训练结果
+      const prevModelResults: Record<string, unknown> = { ...(store.modelResults as object) }
+      if (Array.isArray(reportData.modelRows)) {
+        for (const row of reportData.modelRows) {
+          if (row?.model_name) {
+            prevModelResults[row.model_name] = row
+          }
+        }
+        store.modelResults = prevModelResults as typeof store.modelResults
+      }
+      const prevDetailMap: Record<string, unknown> = { ...(store.modelDetailMap as object) }
+      if (reportData.modelDetailMap) {
+        Object.assign(prevDetailMap, reportData.modelDetailMap)
+        store.modelDetailMap = prevDetailMap as typeof store.modelDetailMap
+      }
+      const ctrls = reportData.controls
+      if (ctrls) {
+        if (!store.selectedBackcastTargets.length) {
+          store.selectedBackcastTargets = ctrls.default_backcast_targets || []
+        }
+        if (!store.targetMonth && (ctrls.target_month || reportData.summary?.target_month)) {
+          store.targetMonth = ctrls.target_month || reportData.summary.target_month
+        }
+        if (ctrls.available_history_windows?.length && !store.availableHistoryWindows.length) {
+          store.availableHistoryWindows = ctrls.available_history_windows
+        }
+        if (ctrls.available_seasonal_periods?.length && !store.availableSeasonalPeriods.length) {
+          store.availableSeasonalPeriods = ctrls.available_seasonal_periods
+        }
+        if (ctrls.available_seasonal_models?.length && !store.availableSeasonalModels.length) {
+          store.availableSeasonalModels = ctrls.available_seasonal_models
+        }
+        if (ctrls.available_models?.length && !store.availableModels.length) {
+          store.availableModels = ctrls.available_models
+        }
+        store.insightControls = ctrls
+      }
+      try {
+        await refreshCharts()
+      } catch (chartErr) {
+        console.warn(
+          '[Insight] refreshCharts 失败（可能组件未激活），onActivated 会重试:',
+          chartErr
+        )
+      }
+      ElMessage.success(
+        `训练完成！最优模型：${reportData.summary?.selected_model || '未知'}，已写入 ${reportData.modelRows?.length ?? 0} 条结果`
+      )
+    } catch (err) {
+      console.error('[Insight] 训练失败:', err)
+      ElMessage.error(err instanceof Error ? err.message : '训练失败，请稍后重试')
+    } finally {
+      clearInterval(heartbeat)
+      window.removeEventListener('beforeunload', handleBeforeUnload)
+      store.trainingActive = false
+      store.loadingText = '正在加载数据…'
+      console.warn('[Insight] trainingActive 设为 false (runTraining 结束)')
+    }
+  }
+
+  // ── 设置面板保存后：轻量重载 ──────────────────────────────────
+  const onSettingsSaved = async (): Promise<void> => {
+    if (!store.summary) {
+      console.warn('[Insight] onSettingsSaved → 缓存空, 不自动训练, 等用户点「训练模型」')
+      ElMessage.info('暂无训练结果，请点击「训练模型」开始首次训练')
+      return
+    }
+    const runtimeMode = store.runtimeConfig?.model_mode
+    const newMode = store.modelMode
+    const newModeKey =
+      newMode === '自动优选' ? 'auto' : newMode === '系统推荐' ? 'recommended' : newMode
+    if (runtimeMode && newModeKey && runtimeMode !== newModeKey) {
+      ElMessage.warning(
+        `检测到模型模式变更（${runtimeMode} → ${newModeKey}），请点击「训练模型」重新训练以应用新参数`
+      )
+    }
+    const runtimeHistoryWindow = (store.runtimeConfig as Record<string, unknown>)
+      ?.history_window as number | undefined
+    if (runtimeHistoryWindow && runtimeHistoryWindow !== store.historyWindow) {
+      ElMessage.warning(
+        `检测到历史窗口变更（${runtimeHistoryWindow} → ${store.historyWindow} 期），图表已即时调整，建议点击「训练模型」重新训练以同步模型拟合区间`
+      )
+    }
+  }
+
   return {
     loadPageData,
     loadInsightCache,
@@ -730,6 +936,8 @@ export function useInsightActions(chartsModule: ReturnType<typeof useInsightChar
     checkTrainingOnMount,
     pollTrainingCompletion,
     resetTrainingLock,
+    runTraining,
+    onSettingsSaved,
     // 供 onMounted 加载运行时配置
     getMarketInsightRuntimeConfig
   }
