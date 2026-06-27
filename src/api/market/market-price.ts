@@ -18,6 +18,8 @@ export interface MarketPriceRecord {
   spec?: string
   warehouse?: string
   quantity?: string
+  created_at?: string
+  updated_at?: string
 }
 
 export interface MarketPriceResponse {

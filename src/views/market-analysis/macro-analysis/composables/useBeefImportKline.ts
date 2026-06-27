@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * useBeefImportKline — 牛肉部位价格 K 线图 composable
  *
@@ -165,7 +164,7 @@ export function useBeefImportKline() {
         const { getMarketPriceDistinct } = await import('@/api/market/market-price')
         const distinctRes = await getMarketPriceDistinct()
         if (distinctRes && distinctRes.data_source) {
-          distinctRes.data_source.forEach(ds => {
+          distinctRes.data_source.forEach((ds) => {
             if (ds) dataSourceSet.add(ds)
           })
         }
@@ -196,7 +195,7 @@ export function useBeefImportKline() {
       dataSources.value = []
       factoryCodes.value = []
     } catch (e: unknown) {
-      error.value = e?.message || '数据加载失败'
+      error.value = e instanceof Error ? e.message : '数据加载失败'
     } finally {
       loading.value = false
     }
