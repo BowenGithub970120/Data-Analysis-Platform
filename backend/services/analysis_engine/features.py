@@ -19,7 +19,7 @@ _DEFAULT_ROLLING_WINDOWS = [3, 6]
 
 def safe_linear_fit(x: np.ndarray, y: np.ndarray) -> np.ndarray:
     """
-    OLS 线性拟合（数值安全），返回系数向量 [intercept, coef_1, ...]。
+    OLS 线性拟合（数值安全），返回系数向量 [intercept, coef_1, ...].
 
     与 Ridge 版 ridge_fit 分开维护：
     - 本函数保持 OLS（无正则化），供通用特征工程使用
@@ -50,6 +50,87 @@ def predict_with_coeffs(coeffs: np.ndarray, row: pd.Series, feature_cols: list[s
     return float(vector @ coeffs)
 
 
+# ── 外生变量平稳性 ─────────────────────────────────────────────────────────
+
+# 原始外生变量列名 → 翻译后 lag 列名前缀
+_EXOG_RAW_COLS = {
+    "arrive_actual": "arrive",
+    "frozen_import_price": "price",
+    "shipment_actual_total": "shipment",
+    "import_yoy": "import_yoy",
+}
+
+
+def _adf_test(series: pd.Series) -> tuple[float, float]:
+    """
+    执行 ADF 平稳性检验。
+
+    Returns:
+        (statistic, p_value)
+
+    数据不足 12 期时返回 (0.0, 1.0)，表示无法拒绝非平稳假设。
+    """
+    import warnings
+
+    clean = series.dropna()
+    if len(clean) < 12:
+        return (0.0, 1.0)  # 数据太少，不折腾，直接认为非平稳
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            from statsmodels.tsa.stattools import adfuller
+
+            result = adfuller(clean, maxlag=min(4, len(clean) // 4), autolag="AIC")
+            return (float(result[0]), float(result[1]))  # statistic, p_value
+    except Exception:
+        return (0.0, 1.0)
+
+
+def _ensure_exog_stationarity(
+    df: pd.DataFrame,
+    runtime_config: dict[str, Any],
+) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """
+    对原始外生变量列做 ADF 检验，非平稳则一阶差分。
+
+    差分列命名规则：{raw_col}_diff（保留原始列不变，供 lag/rolling 等下游派生特征使用）。
+
+    Returns:
+        (transformed_df, transforms) — transforms 形如 {raw_col: {"method": "diff1", "last_value": ...}}
+        当没有任何列需要差分时，transforms 为空 dict。
+    """
+    transforms: dict[str, Any] = {}
+    df = df.copy()
+
+    for raw_col in _EXOG_RAW_COLS:
+        if raw_col not in df.columns:
+            continue
+        # 只对数值列检验
+        if not pd.api.types.is_numeric_dtype(df[raw_col]):
+            continue
+
+        raw_series = df[raw_col].dropna()
+        if len(raw_series) < 12:
+            continue  # 数据太少，跳过 ADF
+
+        _stat, p_value = _adf_test(raw_series)
+        # p_value > 0.05 → 无法拒绝"非平稳"原假设 → 需要差分
+        if p_value > 0.05:
+            diff_col = f"{raw_col}_diff"
+            # 一阶差分：x_diff[t] = x[t] - x[t-1]
+            df[diff_col] = df[raw_col].diff()
+            # 记录变换信息（含最后一期原始值，供 make_next_feature_row 反变换用）
+            transforms[raw_col] = {
+                "method": "diff1",
+                "diff_col": diff_col,
+                "last_value": float(raw_series.iloc[-1]) if len(raw_series) > 0 else 0.0,
+            }
+
+    if transforms:
+        runtime_config["feature_transforms"] = transforms
+    return df, runtime_config
+
+
 def build_feature_design(
     monthly_df: pd.DataFrame,
     target_col: str,
@@ -59,10 +140,18 @@ def build_feature_design(
     """
     构建特征矩阵（适用于 Insight 月度回归模型）。
 
+    ADF 平稳性处理：
+    - 对 arrive_actual / frozen_import_price / shipment_actual_total / import_yoy 做 ADF 检验
+    - 非平稳列自动一阶差分，差分列命名为 {raw_col}_diff，原始列保留
+    - 变换信息写入 runtime_config["feature_transforms"]，供 make_next_feature_row 使用
+
     Returns:
         (df_with_features, feature_cols) — 含特征的 DataFrame 和特征列名列表。
     """
     df = monthly_df.copy().sort_values("date").reset_index(drop=True)
+
+    # ── Batch 1: 外生变量平稳性处理 ────────────────────────────────────────
+    df, runtime_config = _ensure_exog_stationarity(df, runtime_config)
 
     seasonal_period = int(runtime_config.get("seasonal_period") or default_seasonal_period)
     selected_feature_lags = [
@@ -92,15 +181,31 @@ def build_feature_design(
         df[f"rolling_mean_{window}"] = df[target_col].shift(1).rolling(window).mean()
         df[f"rolling_std_{window}"] = df[target_col].shift(1).rolling(window).std(ddof=0)
 
+    # ── 外生变量特征（含差分列） ─────────────────────────────────────────
+    transforms: dict[str, Any] = runtime_config.get("feature_transforms", {})
+
     if feature_include_arrive and "arrive_actual" in df.columns:
         df["arrive_lag_1"] = df["arrive_actual"].shift(1)
         df["arrive_rolling_mean_3"] = df["arrive_actual"].shift(1).rolling(3).mean()
+        # 差分列也有 lag_1，供回归模型选择使用
+        if "arrive_actual_diff" in df.columns:
+            df["arrive_diff_lag_1"] = df["arrive_actual_diff"].shift(1)
+
     if feature_include_shipment and "shipment_actual_total" in df.columns:
         df["shipment_lag_1"] = df["shipment_actual_total"].shift(1)
+        if "shipment_actual_total_diff" in df.columns:
+            df["shipment_diff_lag_1"] = df["shipment_actual_total_diff"].shift(1)
+
     if "import_yoy" in df.columns:
         df["import_yoy_lag_1"] = df["import_yoy"].shift(1)
+        if "import_yoy_diff" in df.columns:
+            df["import_yoy_diff_lag_1"] = df["import_yoy_diff"].shift(1)
+
     if feature_include_price and "frozen_import_price" in df.columns:
         df["price_lag_1"] = df["frozen_import_price"].shift(1)
+        if "frozen_import_price_diff" in df.columns:
+            df["price_diff_lag_1"] = df["frozen_import_price_diff"].shift(1)
+
     if feature_include_shipment and "shipment_gap" in df.columns:
         df["shipment_gap_lag_1"] = df["shipment_gap"].shift(1)
     if feature_include_arrive and "arrive_gap" in df.columns:
@@ -133,8 +238,10 @@ def make_next_feature_row(
     """
     为迭代预测生成下一步的特征行。
 
-    将最新观测值填入 lag 特征，rolling 均值等用历史数据计算。
+    差分外生变量（如 arrive_actual_diff, price_diff_lag_1 等）作为独立特征列直接使用，
+    不需要反变换——回归模型学习的是差分值与目标变量之间的关系。
     """
+
     next_row: dict[str, Any] = {col: 0.0 for col in design_df.columns if col != "date"}
     next_date = (pd.to_datetime(design_df["date"].iloc[-1]) + pd.offsets.MonthEnd(1)).normalize()
     next_row["date"] = next_date
@@ -196,5 +303,12 @@ def make_next_feature_row(
             series = design_df[col].dropna().astype(float)
             if col not in next_row:
                 next_row[col] = float(series.iloc[-1]) if len(series) else 0.0
+
+    # ── 差分外生变量的特征补全 ───────────────────────────────────────────
+    # 差分 lag 列（如 arrive_diff_lag_1）取 design_df 中最后一个非 NaN 值
+    for col in design_df.columns:
+        if col.endswith("_diff_lag_1") and col not in next_row:
+            series = design_df[col].dropna()
+            next_row[col] = float(series.iloc[-1]) if len(series) else 0.0
 
     return pd.Series(next_row)
