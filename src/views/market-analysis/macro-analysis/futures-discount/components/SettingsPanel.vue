@@ -11,7 +11,7 @@
         <ElCollapse v-model="activeCollapse">
           <!-- 期货数据选择 -->
           <ElCollapseItem name="futures" title="期货数据选择">
-            <div class="fd-filter-block">
+            <div class="fd-form-grid">
               <div class="fd-form-item">
                 <label>数据来源</label>
                 <ElSelect
@@ -27,33 +27,31 @@
                   <ElOption v-for="s in futuresDataSources" :key="s" :label="s" :value="s" />
                 </ElSelect>
               </div>
-              <div class="fd-select-row">
-                <div class="fd-form-item flex-1">
-                  <label>产地</label>
-                  <ElSelect
-                    v-model="store.futuresOrigin"
-                    placeholder="请选择产地"
-                    size="small"
-                    filterable
-                    clearable
-                    @change="onFuturesOriginChange"
-                  >
-                    <ElOption v-for="o in futuresOrigins" :key="o" :label="o" :value="o" />
-                  </ElSelect>
-                </div>
-                <div class="fd-form-item flex-1">
-                  <label>部位</label>
-                  <ElSelect
-                    v-model="store.futuresPart"
-                    placeholder="请先选产地"
-                    size="small"
-                    filterable
-                    clearable
-                    :disabled="!store.futuresOrigin"
-                  >
-                    <ElOption v-for="p in futuresParts" :key="p" :label="p" :value="p" />
-                  </ElSelect>
-                </div>
+              <div class="fd-form-item">
+                <label>产地</label>
+                <ElSelect
+                  v-model="store.futuresOrigin"
+                  placeholder="请选择产地"
+                  size="small"
+                  filterable
+                  clearable
+                  @change="onFuturesOriginChange"
+                >
+                  <ElOption v-for="o in futuresOrigins" :key="o" :label="o" :value="o" />
+                </ElSelect>
+              </div>
+              <div class="fd-form-item">
+                <label>部位</label>
+                <ElSelect
+                  v-model="store.futuresPart"
+                  placeholder="请先选产地"
+                  size="small"
+                  filterable
+                  clearable
+                  :disabled="!store.futuresOrigin"
+                >
+                  <ElOption v-for="p in futuresParts" :key="p" :label="p" :value="p" />
+                </ElSelect>
               </div>
               <div class="fd-form-item">
                 <label>取价百分位</label>
@@ -71,7 +69,7 @@
 
           <!-- 现货数据选择 -->
           <ElCollapseItem name="spot" title="现货数据选择">
-            <div class="fd-filter-block">
+            <div class="fd-form-grid">
               <div class="fd-form-item">
                 <label>数据来源</label>
                 <ElSelect
@@ -87,33 +85,31 @@
                   <ElOption v-for="s in spotDataSources" :key="s" :label="s" :value="s" />
                 </ElSelect>
               </div>
-              <div class="fd-select-row">
-                <div class="fd-form-item flex-1">
-                  <label>产地</label>
-                  <ElSelect
-                    v-model="store.spotOrigin"
-                    placeholder="请选择产地"
-                    size="small"
-                    filterable
-                    clearable
-                    @change="onSpotOriginChange"
-                  >
-                    <ElOption v-for="o in spotOrigins" :key="o" :label="o" :value="o" />
-                  </ElSelect>
-                </div>
-                <div class="fd-form-item flex-1">
-                  <label>部位 / 品名</label>
-                  <ElSelect
-                    v-model="store.spotPart"
-                    placeholder="请先选产地"
-                    size="small"
-                    filterable
-                    clearable
-                    :disabled="!store.spotOrigin"
-                  >
-                    <ElOption v-for="p in spotParts" :key="p" :label="p" :value="p" />
-                  </ElSelect>
-                </div>
+              <div class="fd-form-item">
+                <label>产地</label>
+                <ElSelect
+                  v-model="store.spotOrigin"
+                  placeholder="请选择产地"
+                  size="small"
+                  filterable
+                  clearable
+                  @change="onSpotOriginChange"
+                >
+                  <ElOption v-for="o in spotOrigins" :key="o" :label="o" :value="o" />
+                </ElSelect>
+              </div>
+              <div class="fd-form-item">
+                <label>部位 / 品名</label>
+                <ElSelect
+                  v-model="store.spotPart"
+                  placeholder="请先选产地"
+                  size="small"
+                  filterable
+                  clearable
+                  :disabled="!store.spotOrigin"
+                >
+                  <ElOption v-for="p in spotParts" :key="p" :label="p" :value="p" />
+                </ElSelect>
               </div>
               <div class="fd-form-item">
                 <label>取价百分位</label>

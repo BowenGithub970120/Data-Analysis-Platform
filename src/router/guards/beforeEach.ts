@@ -340,10 +340,11 @@ async function handleDynamicRoutes(
   loadingService.showLoading()
 
   try {
-    // 1. 获取用户信息和按钮权限（优化：并行请求）
+    // 1. 获取用户信息和按钮权限（改为串行请求，避免 Supabase auth token lock 竞争）
     const userStore = useUserStore()
     if (!userStore.getUserInfo?.userId) {
-      await Promise.all([userStore.fetchUserInfo(), userStore.fetchButtonPermissions()])
+      await userStore.fetchUserInfo()
+      await userStore.fetchButtonPermissions()
     }
 
     // 2. 获取菜单数据
