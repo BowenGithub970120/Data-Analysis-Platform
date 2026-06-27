@@ -132,7 +132,7 @@ def _build_market_insight_result(
         from .factor_bridge import compute_factor_scores, should_use_factor_scores
 
         if should_use_factor_scores(train_df, target_col, runtime_config):
-            train_df, factor_cols, factor_info = compute_factor_scores(train_df)
+            train_df, factor_cols, factor_info = compute_factor_scores(train_df, target_col=target_col)
             if factor_cols:
                 logger.info("[factor_bridge] 注入 %d 个因子列: %s", len(factor_cols), factor_cols)
     except Exception:

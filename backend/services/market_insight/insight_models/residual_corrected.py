@@ -110,7 +110,21 @@ class ResidualCorrectedModel(BaseInsightModel):
         )
         corrected_residual_series = actual - corrected_predictions
         next_residual_seed = float(residual_series.iloc[-1])
-        forecast = float(base_model.forecast + alpha + beta * next_residual_seed)
+        # ── Batch 7: forecast 也应用 bias_correction 的指数平滑 ──
+        base_forecast_correction = float(alpha + beta * next_residual_seed)
+        if bias_info.get("bias_streak_detected"):
+            from .bias_correction import exponential_smooth_correction
+
+            forecast = float(
+                base_model.forecast
+                + exponential_smooth_correction(
+                    base_correction=base_forecast_correction,
+                    streak_residuals=bias_info.get("streak_residuals", []) or [next_residual_seed],
+                    smoothing_factor=float(bias_info.get("smoothing_factor", 0.3)),
+                )
+            )
+        else:
+            forecast = float(base_model.forecast + base_forecast_correction)
         diagnostics = dict(base_model.diagnostics)
         diagnostics.update(ljung_box_test(corrected_residual_series))
         diagnostics.update(
@@ -176,5 +190,22 @@ class ResidualCorrectedModel(BaseInsightModel):
             last_residual = (
                 float(model_result.residuals.dropna().iloc[-1]) if len(model_result.residuals.dropna()) else 0.0
             )
-            return base_forecast + residual_alpha + residual_beta * last_residual
+            base_correction = residual_alpha + residual_beta * last_residual
+
+            # Batch 7: 如果 backtest 检测到 bias streak，forecast 也用指数平滑
+            if model_result.diagnostics.get("bias_streak_detected"):
+                from .bias_correction import exponential_smooth_correction
+
+                # 用残差序列末尾的值构造 streak_residuals
+                residual_tail = (
+                    model_result.residuals.dropna().tail(
+                        model_result.diagnostics.get("bias_streak_length", 3)
+                    ).tolist()
+                )
+                return base_forecast + exponential_smooth_correction(
+                    base_correction=base_correction,
+                    streak_residuals=residual_tail,
+                    smoothing_factor=float(model_result.diagnostics.get("bias_smoothing_factor", 0.3)),
+                )
+            return base_forecast + base_correction
         return base_forecast

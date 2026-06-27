@@ -25,6 +25,7 @@ def compute_factor_scores(
     n_components: int | None = None,
     variance_threshold: float = 0.85,
     max_components: int = 5,
+    target_col: str | None = None,
 ) -> tuple[pd.DataFrame, list[str], dict[str, Any]]:
     """
     对 exogenous 特征做 PCA 降维，返回注入因子得分的 DataFrame。
@@ -36,6 +37,7 @@ def compute_factor_scores(
         n_components: 固定因子个数。为 None 时按 variance_threshold 自动选择
         variance_threshold: 累计解释方差阈值（默认 0.85）
         max_components: 最多保留因子数（防止过度降维）
+        target_col: 目标列名，用于自动选特征时排除。为 None 时从 runtime_config 获取
 
     Returns:
         (df_with_factors, factor_cols, pca_info)
@@ -53,10 +55,9 @@ def compute_factor_scores(
         exclude = {
             "date", "year_month", "month_num", "quarter_num",
             "country_sum", "other_countries",
+            "total_import", "beef_arrive",
         }
-        # 从 runtime_config 获取 target_col（如果传入）
-        target_col = df.columns[1] if len(df.columns) > 1 else None
-        if target_col:
+        if target_col and target_col in df.columns:
             exclude.add(target_col)
         feature_cols = [
             col for col in df.columns

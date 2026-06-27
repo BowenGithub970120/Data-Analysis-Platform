@@ -177,6 +177,7 @@ def apply_bias_aware_correction(
         "bias_streak_detected": streak_info["has_streak"],
         "streak_length": streak_info["streak_length"],
         "streak_direction": streak_info["streak_direction"],
+        "streak_residuals": streak_info["streak_residuals"],
         "smoothing_factor": smoothing_factor,
         "streak_corrections_applied": len(streak_corrections),
     }
