@@ -336,6 +336,8 @@ export default ({ mode }: { mode: string }) => {
       preprocessorOptions: {
         // sass variable and mixin
         scss: {
+          api: 'modern-compiler',
+          silenceDeprecations: ['if-function', 'legacy-js-api'],
           additionalData: `
             @use "@styles/core/variables.scss" as *;
           `
