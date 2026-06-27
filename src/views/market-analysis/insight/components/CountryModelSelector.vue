@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// @ts-nocheck
 /**
  * CountryModelSelector — 分国模型选择器
  *

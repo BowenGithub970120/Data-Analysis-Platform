@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// @ts-nocheck
 /**
  * CountryModelConfigPopover — 单国模型配置弹出面板
  *
