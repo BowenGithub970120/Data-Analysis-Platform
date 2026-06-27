@@ -3,54 +3,6 @@
     <!-- 标题栏 -->
     <div class="kline-header">
       <span class="kline-title">牛肉各部位价格走势（多指标综合）</span>
-      <div class="kline-header-right">
-        <button
-          class="ctc-toggle"
-          :title="viewMode === 'chart' ? '切换为表格' : '切换为图表'"
-          @click="viewMode = viewMode === 'chart' ? 'table' : 'chart'"
-        >
-          <!-- 表格图标 -->
-          <svg
-            v-if="viewMode === 'chart'"
-            viewBox="0 0 24 24"
-            width="16"
-            height="16"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <rect x="3" y="3" width="18" height="18" rx="2" />
-            <line x1="3" y1="9" x2="21" y2="9" />
-            <line x1="3" y1="15" x2="21" y2="15" />
-            <line x1="9" y1="3" x2="9" y2="21" />
-          </svg>
-          <!-- 折线图图标 -->
-          <svg
-            v-else
-            viewBox="0 0 24 24"
-            width="16"
-            height="16"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <polyline points="3 17 9 11 13 15 21 5" />
-            <polyline points="17 5 21 5 21 9" />
-          </svg>
-        </button>
-        <button class="lazy-chart__expand" title="放大查看" @click="openExpandModal">
-          <svg
-            viewBox="0 0 24 24"
-            width="16"
-            height="16"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
-          </svg>
-        </button>
-      </div>
     </div>
 
     <!-- 筛选区 -->
@@ -163,6 +115,42 @@
 
     <!-- 图表区域 -->
     <div v-show="viewMode === 'chart'" class="kline-stage">
+      <!-- 左上角切换按钮 -->
+      <button
+        class="ctc-toggle"
+        :title="viewMode === 'chart' ? '切换为表格' : '切换为图表'"
+        @click="viewMode = viewMode === 'chart' ? 'table' : 'chart'"
+      >
+        <!-- 表格图标 -->
+        <svg
+          v-if="viewMode === 'chart'"
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <line x1="3" y1="9" x2="21" y2="9" />
+          <line x1="3" y1="15" x2="21" y2="15" />
+          <line x1="9" y1="3" x2="9" y2="21" />
+        </svg>
+        <!-- 折线图图标 -->
+        <svg
+          v-else
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <polyline points="3 17 9 11 13 15 21 5" />
+          <polyline points="17 5 21 5 21 9" />
+        </svg>
+      </button>
+
       <div v-if="kline.loading.value" class="kline-stage__center">
         <ElSkeleton :rows="6" animated style="width: 100%" />
       </div>
@@ -172,11 +160,61 @@
       <div v-else-if="!kline.klineData.value.length" class="kline-stage__center">
         <span class="kline-stage__hint">暂无匹配数据，请调整筛选条件</span>
       </div>
-      <div v-else ref="chartRef" class="kline-stage__chart" />
+      <div v-else class="kline-stage__chart-container">
+        <div ref="chartRef" class="kline-stage__chart" />
+        <!-- 放大按钮 -->
+        <button class="lazy-chart__expand" title="放大查看" @click="openExpandModal">
+          <svg
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+          </svg>
+        </button>
+      </div>
     </div>
 
     <!-- 表格区域 -->
     <div v-show="viewMode === 'table'" class="kline-table-wrap">
+      <!-- 左上角切换按钮 -->
+      <button
+        class="ctc-toggle"
+        :title="viewMode === 'chart' ? '切换为表格' : '切换为图表'"
+        @click="viewMode = viewMode === 'chart' ? 'table' : 'chart'"
+      >
+        <!-- 表格图标 -->
+        <svg
+          v-if="viewMode === 'chart'"
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <line x1="3" y1="9" x2="21" y2="9" />
+          <line x1="3" y1="15" x2="21" y2="15" />
+          <line x1="9" y1="3" x2="9" y2="21" />
+        </svg>
+        <!-- 折线图图标 -->
+        <svg
+          v-else
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <polyline points="3 17 9 11 13 15 21 5" />
+          <polyline points="17 5 21 5 21 9" />
+        </svg>
+      </button>
       <ElTable
         v-if="kline.klineData.value.length"
         :data="kline.klineData.value"
@@ -948,6 +986,11 @@
         color: var(--el-text-color-placeholder, #c0c4cc);
       }
 
+      &__chart-container {
+        position: relative;
+        width: 100%;
+      }
+
       &__chart {
         width: 100%;
         height: v-bind('chartStageHeight');
@@ -955,7 +998,73 @@
     }
 
     .kline-table-wrap {
+      position: relative;
       min-height: 200px;
+    }
+
+    .ctc-toggle {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      color: #606266;
+      cursor: pointer;
+      background: rgb(255 255 255 / 90%);
+      border: 1px solid #dcdfe6;
+      border-radius: 6px;
+      opacity: 0.5;
+      transition: opacity 0.2s;
+
+      svg {
+        display: block;
+      }
+
+      &:hover {
+        opacity: 1;
+      }
+    }
+
+    .kline-stage:hover .ctc-toggle,
+    .kline-table-wrap:hover .ctc-toggle {
+      opacity: 0.85;
+    }
+
+    .lazy-chart__expand {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      z-index: 10;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #dcdfe6;
+      border-radius: 4px;
+      background: #fff;
+      color: #909399;
+      cursor: pointer;
+      opacity: 0;
+      transition:
+        opacity 0.2s,
+        color 0.2s,
+        border-color 0.2s;
+      padding: 0;
+
+      &:hover {
+        color: #1890ff;
+        border-color: #1890ff;
+      }
+    }
+
+    .kline-stage__chart-container:hover .lazy-chart__expand {
+      opacity: 1;
     }
   }
 </style>
