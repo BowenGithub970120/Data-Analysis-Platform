@@ -173,7 +173,7 @@ def cv_select_sarima_order(
                         enforce_stationarity=False,
                         enforce_invertibility=False,
                     )
-                    fitted = model.fit(disp=False, maxiter=500)
+                    fitted = model.fit(disp=False, maxiter=200)
                 forecast = fitted.forecast(steps=len(test_series))
                 rmse = float(np.sqrt(np.mean((test_series - forecast) ** 2)))
                 if not np.isnan(rmse) and not np.isinf(rmse):
@@ -258,7 +258,7 @@ def cv_select_sarimax_order(
                         enforce_stationarity=False,
                         enforce_invertibility=False,
                     )
-                    fitted = model.fit(disp=False, maxiter=500)
+                    fitted = model.fit(disp=False, maxiter=200)
                 forecast = fitted.forecast(steps=len(test_series), exog=test_exog)
                 rmse = float(np.sqrt(np.mean((test_series - forecast) ** 2)))
                 if not np.isnan(rmse) and not np.isinf(rmse):

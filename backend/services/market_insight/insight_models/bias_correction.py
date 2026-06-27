@@ -144,7 +144,7 @@ def apply_bias_aware_correction(
     prev_actual_residual = None
     streak_corrections: list[float] = []
 
-    for date in ordered_dates:
+    for date_idx, date in enumerate(ordered_dates):
         if date not in residual_series.index:
             continue
         if prev_actual_residual is None:
@@ -155,7 +155,6 @@ def apply_bias_aware_correction(
 
         # 检测当前位置是否有连续偏差 streak
         # 只对最后 min_streak 期应用指数平滑
-        date_idx = ordered_dates.index(date)
         if streak_info["has_streak"] and date_idx >= len(ordered_dates) - streak_info["streak_length"]:
             # 在 streak 期间，用指数平滑
             if streak_info["streak_residuals"]:
