@@ -43,7 +43,7 @@ export function useInsightComputed(externals: InsightComputedExternals) {
   const { formatTon, formatPercent, formatDecimal, formatInteger } = useInsightFormatters()
 
   // ── 预测基础 ──────────────────────────────────────────────────
-  const selectedBackcastTarget = computed(() => store.targetMonth || '' || '')
+  const selectedBackcastTarget = computed(() => store.targetMonth || '')
   const forecastDelta = computed(() => store.summary?.forecast_compare.forecast_change || 0)
   const absoluteForecastChangeRatio = computed(() => {
     const prev = store.summary?.forecast_compare.previous_total_forecast || 0

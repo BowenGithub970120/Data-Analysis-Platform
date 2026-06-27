@@ -6,6 +6,7 @@
  */
 import { nextTick, ref } from 'vue'
 import { ElMessage, ElMessageBox } from '@/utils/element'
+import { authFetch } from '@/utils/http/auth-fetch'
 import {
   getMarketInsightReport,
   getMarketInsightRuntimeConfig,
@@ -741,7 +742,7 @@ export function useInsightActions(chartsModule: ReturnType<typeof useInsightChar
     try {
       // 1. 查询当前 DB 最大 ID（训练前基准）
       const baseUrl = import.meta.env.VITE_API_BASE || '/api/v1'
-      const progReq = await fetch(`${baseUrl}/market-insight/training-progress?since_id=0`)
+      const progReq = await authFetch(`${baseUrl}/market-insight/training-progress?since_id=0`)
       const progJson = await progReq.json()
       maxId = progJson?.data?.max_id ?? 0
 
@@ -805,7 +806,7 @@ export function useInsightActions(chartsModule: ReturnType<typeof useInsightChar
     const heartbeat = setInterval(async () => {
       pollCount++
       try {
-        const req = await fetch(`${baseUrl}/market-insight/training-progress?since_id=${maxId}`)
+        const req = await authFetch(`${baseUrl}/market-insight/training-progress?since_id=${maxId}`)
         const json = await req.json()
         const data = json?.data ?? {}
         const newRecords = data.new_records ?? 0
