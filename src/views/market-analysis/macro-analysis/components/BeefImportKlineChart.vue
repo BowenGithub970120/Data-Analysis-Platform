@@ -4,19 +4,52 @@
     <div class="kline-header">
       <span class="kline-title">牛肉各部位价格走势（多指标综合）</span>
       <div class="kline-header-right">
-        <ElButton size="small" @click="viewMode = viewMode === 'chart' ? 'table' : 'chart'">
-          <i
-            :class="viewMode === 'chart' ? 'ri:table-line' : 'ri:line-chart-line'"
-            style="margin-right: 4px"
-          />
-          {{ viewMode === 'chart' ? '表格' : '图表' }}
-        </ElButton>
-        <ElButton size="small" @click="resetView">
-          <i class="ri:refresh-line" style="margin-right: 4px" />重置视图
-        </ElButton>
-        <ElButton size="small" @click="exportImage">
-          <i class="ri:image-line" style="margin-right: 4px" />导出图片
-        </ElButton>
+        <button
+          class="ctc-toggle"
+          :title="viewMode === 'chart' ? '切换为表格' : '切换为图表'"
+          @click="viewMode = viewMode === 'chart' ? 'table' : 'chart'"
+        >
+          <!-- 表格图标 -->
+          <svg
+            v-if="viewMode === 'chart'"
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <line x1="3" y1="9" x2="21" y2="9" />
+            <line x1="3" y1="15" x2="21" y2="15" />
+            <line x1="9" y1="3" x2="9" y2="21" />
+          </svg>
+          <!-- 折线图图标 -->
+          <svg
+            v-else
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <polyline points="3 17 9 11 13 15 21 5" />
+            <polyline points="17 5 21 5 21 9" />
+          </svg>
+        </button>
+        <button class="lazy-chart__expand" title="放大查看" @click="openExpandModal">
+          <svg
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+          </svg>
+        </button>
       </div>
     </div>
 
@@ -176,6 +209,29 @@
       :summary="indicatorHook.summary.value"
       @update:visible="insightDialogVisible = $event"
     />
+
+    <!-- 放大弹窗 -->
+    <ElDialog
+      v-model="expandVisible"
+      title="牛肉各部位价格走势（多指标综合）"
+      width="85%"
+      top="4vh"
+      :close-on-click-modal="true"
+      destroy-on-close
+    >
+      <div ref="modalChartRef" class="lazy-chart__modal-body" />
+      <template #footer>
+        <div class="lazy-chart__modal-footer">
+          <ElButton size="small" @click="exportImage(true)">
+            <i class="ri:image-line" style="margin-right: 4px" />下载图片
+          </ElButton>
+          <ElButton v-if="kline.klineData.value.length" size="small" @click="exportCsv">
+            <i class="ri:file-excel-2-line" style="margin-right: 4px" />下载数据(CSV)
+          </ElButton>
+          <ElButton type="primary" size="small" @click="expandVisible = false">关闭</ElButton>
+        </div>
+      </template>
+    </ElDialog>
   </div>
 </template>
 
@@ -199,6 +255,34 @@
   const viewMode = ref<'chart' | 'table'>('chart')
   let chartInstance: echarts.ECharts | null = null
   const insightDialogVisible = ref(false)
+
+  // ---- 放大弹窗 ----
+  const expandVisible = ref(false)
+  const modalChartRef = ref<HTMLDivElement | null>(null)
+  let modalChartInstance: echarts.ECharts | null = null
+
+  function openExpandModal() {
+    expandVisible.value = true
+    nextTick(() => {
+      if (!modalChartRef.value || modalChartInstance) return
+      modalChartInstance = echarts.init(modalChartRef.value)
+      const opt = buildOption(klineData.value)
+      if (opt) modalChartInstance.setOption(opt)
+    })
+  }
+
+  function closeModalChart() {
+    if (modalChartInstance) {
+      modalChartInstance.dispose()
+      modalChartInstance = null
+    }
+  }
+
+  watch(expandVisible, (val) => {
+    if (!val) {
+      closeModalChart()
+    }
+  })
 
   function fmtNum(_row: unknown, _col: unknown, val: number) {
     return val?.toFixed(2) ?? ''
@@ -687,16 +771,39 @@
     chartInstance.dispatchAction({ type: 'dataZoom', start: 0, end: 100 })
   }
 
-  function exportImage() {
-    if (!chartInstance) {
+  function exportImage(fromModal = false) {
+    const targetInstance = fromModal ? modalChartInstance : chartInstance
+    if (!targetInstance) {
       ElMessage.warning('图表尚未初始化')
       return
     }
-    const url = chartInstance.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#fff' })
+    const url = targetInstance.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#fff' })
     const link = document.createElement('a')
     link.href = url
     link.download = `牛肉价格走势_${dayjs().format('YYYYMMDD_HHmmss')}.png`
     link.click()
+  }
+
+  function exportCsv() {
+    const data = kline.klineData.value
+    if (!data || !data.length) return
+    try {
+      const header = '日期,最高价,最低价,中位数,平均数'
+      const body = data
+        .map((r) => `${r.date},${r.high},${r.low},${r.median},${r.average}`)
+        .join('\n')
+      const blob = new Blob(['\uFEFF' + header + '\n' + body], {
+        type: 'text/csv;charset=utf-8'
+      })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `牛肉价格走势数据_${dayjs().format('YYYYMMDD_HHmmss')}.csv`
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch (e) {
+      console.error('Export CSV failed:', e)
+    }
   }
 
   async function getDataURL(): Promise<string | null> {
@@ -716,16 +823,28 @@
   watch(
     () => [kline.klineData.value, indicatorHook.indicators.value] as const,
     () => {
-      if (!chartRef.value) return
-      if (!chartInstance) {
-        initChart()
-        return
+      if (chartRef.value) {
+        if (!chartInstance) {
+          initChart()
+        } else {
+          // 副图数量变化时需要重新 resize + 重建
+          chartInstance.dispose()
+          chartInstance = echarts.init(chartRef.value)
+          const opt = buildOption(kline.klineData.value)
+          if (opt) chartInstance.setOption(opt)
+        }
       }
-      // 副图数量变化时需要重新 resize + 重建
-      chartInstance.dispose()
-      chartInstance = echarts.init(chartRef.value)
-      const opt = buildOption(kline.klineData.value)
-      if (opt) chartInstance.setOption(opt)
+
+      if (expandVisible.value && modalChartRef.value) {
+        if (!modalChartInstance) {
+          modalChartInstance = echarts.init(modalChartRef.value)
+        } else {
+          modalChartInstance.dispose()
+          modalChartInstance = echarts.init(modalChartRef.value)
+        }
+        const opt = buildOption(kline.klineData.value)
+        if (opt) modalChartInstance.setOption(opt)
+      }
     },
     { deep: true }
   )

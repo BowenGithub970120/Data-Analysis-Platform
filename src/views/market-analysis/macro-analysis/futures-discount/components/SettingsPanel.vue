@@ -421,9 +421,11 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
+
     &.flex-1 {
       flex: 1;
     }
+
     label {
       font-size: 12px;
       color: #909399;
@@ -431,15 +433,16 @@
   }
 
   .fd-ratio-sum {
-    margin-top: 12px;
     padding: 8px 12px;
-    background: #f0f9eb;
-    border-radius: 4px;
+    margin-top: 12px;
     font-size: 13px;
     color: #67c23a;
+    background: #f0f9eb;
+    border-radius: 4px;
+
     &.is-error {
-      background: #fef0f0;
       color: #f56c6c;
+      background: #fef0f0;
     }
   }
 
@@ -461,11 +464,11 @@
 
   .fd-settings-footer {
     display: flex;
-    justify-content: flex-end;
+    flex-shrink: 0;
     gap: 8px;
+    justify-content: flex-end;
     padding: 12px 0;
     background: #fff;
     border-top: 1px solid #ebeef5;
-    flex-shrink: 0;
   }
 </style>
