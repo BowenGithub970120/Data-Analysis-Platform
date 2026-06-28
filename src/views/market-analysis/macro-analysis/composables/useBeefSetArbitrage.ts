@@ -264,8 +264,9 @@ export function useBeefSetArbitrage() {
   // 依据共用筛选后剩余的结果，提取厂号和部位（相互依赖）
   const availableSetFactoryCodes = computed(() => {
     const set = new Set<string>()
+    const spCodes = setParts.value.length > 0 ? new Set(setParts.value) : null
     for (const r of sharedFilteredRecords.value) {
-      if (setParts.value.length > 0 && !setParts.value.includes(r.part)) continue
+      if (spCodes && !spCodes.has(r.part)) continue
       if (r.factoryCode) set.add(r.factoryCode)
     }
     return Array.from(set).sort()
@@ -273,9 +274,9 @@ export function useBeefSetArbitrage() {
 
   const availableSetParts = computed(() => {
     const set = new Set<string>()
+    const sfCodes = setFactoryCodes.value.length > 0 ? new Set(setFactoryCodes.value) : null
     for (const r of sharedFilteredRecords.value) {
-      if (setFactoryCodes.value.length > 0 && !setFactoryCodes.value.includes(r.factoryCode))
-        continue
+      if (sfCodes && !sfCodes.has(r.factoryCode)) continue
       if (r.part) set.add(r.part)
     }
     return Array.from(set).sort()
@@ -408,17 +409,20 @@ export function useBeefSetArbitrage() {
   // 计算统计数据
   const latestSpread = computed(() => {
     if (!chartData.value.length) return 0
-    const last = chartData.value[chartData.value.length - 1]
-    if (last.setPrice !== null && last.synthPrice !== null) {
-      return last.setPrice - last.synthPrice
+    // 从后往前找，直到找到一个 spread 不为 null 的数据点
+    for (let i = chartData.value.length - 1; i >= 0; i--) {
+      const item = chartData.value[i]
+      if (item.spread !== null) {
+        return item.spread
+      }
     }
     return 0
   })
 
   const avgSpread = computed(() => {
-    const validData = chartData.value.filter((d) => d.setPrice !== null && d.synthPrice !== null)
+    const validData = chartData.value.filter((d) => d.spread !== null)
     if (!validData.length) return 0
-    const sum = validData.reduce((acc, d) => acc + (d.setPrice! - d.synthPrice!), 0)
+    const sum = validData.reduce((acc, d) => acc + d.spread!, 0)
     return sum / validData.length
   })
 
