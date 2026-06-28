@@ -171,8 +171,8 @@
     user-select: none;
 
     &:disabled {
-      opacity: 0.5;
       cursor: not-allowed;
+      opacity: 0.5;
     }
   }
 

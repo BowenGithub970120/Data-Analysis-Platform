@@ -107,41 +107,41 @@
 
   .bh-datasource-group {
     display: flex;
-    align-items: center;
-    gap: 10px;
     flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
   }
 
   .bh-datasource-label {
     font-size: 12px;
     font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     color: var(--art-gray-500);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
   }
 
   .bh-datasource-pills {
     display: inline-flex;
-    align-items: center;
     gap: 3px;
+    align-items: center;
     padding: 3px;
-    border-radius: calc(var(--custom-radius) + 2px);
-    border: 1px solid var(--art-card-border);
     background: var(--art-gray-100);
+    border: 1px solid var(--art-card-border);
+    border-radius: calc(var(--custom-radius) + 2px);
   }
 
   .bh-ds-pill {
     display: inline-flex;
-    align-items: center;
     gap: 6px;
+    align-items: center;
     padding: 7px 14px;
-    border-radius: calc(var(--custom-radius) - 1px);
-    border: 1px solid transparent;
-    background: transparent;
     font-size: 13px;
     font-weight: 600;
     color: var(--art-gray-600);
     cursor: pointer;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: calc(var(--custom-radius) - 1px);
     transition: all 0.2s ease;
 
     &:hover {
@@ -156,21 +156,21 @@
     }
 
     &.is-disabled {
-      opacity: 0.4;
       cursor: not-allowed;
+      opacity: 0.4;
     }
   }
 
   .bh-ds-dot {
+    display: inline-block;
     width: 7px;
     height: 7px;
-    border-radius: 999px;
     margin-left: 2px;
-    display: inline-block;
+    border-radius: 999px;
 
     &.is-available {
       background: #22c55e;
-      box-shadow: 0 0 4px rgba(34, 197, 94, 0.5);
+      box-shadow: 0 0 4px rgb(34 197 94 / 50%);
     }
 
     &.is-unavailable {
@@ -188,11 +188,11 @@
     justify-content: center;
     width: 32px;
     height: 32px;
-    border: 1px solid var(--art-card-border);
-    border-radius: calc(var(--custom-radius) + 2px);
-    background: color-mix(in srgb, var(--art-gray-0) 88%, transparent);
     color: var(--art-gray-600);
     cursor: pointer;
+    background: color-mix(in srgb, var(--art-gray-0) 88%, transparent);
+    border: 1px solid var(--art-card-border);
+    border-radius: calc(var(--custom-radius) + 2px);
     transition: all 0.2s ease;
 
     &:hover {
@@ -207,22 +207,22 @@
 
   .bh-ds-csv-area {
     display: inline-flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     margin-left: 4px;
   }
 
   .bh-ds-csv-meta {
     display: inline-flex;
-    align-items: center;
     gap: 6px;
+    align-items: center;
     font-size: 12px;
     color: var(--art-gray-500);
 
     span + span::before {
-      content: '·';
       margin-right: 6px;
       color: var(--art-gray-400);
+      content: '·';
     }
   }
 </style>

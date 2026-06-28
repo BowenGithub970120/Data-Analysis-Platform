@@ -150,18 +150,18 @@
   }
 
   .fa-panel-title {
+    margin: 0 0 6px;
     font-size: 13px;
     font-weight: 700;
     color: var(--art-gray-800);
-    margin: 0 0 6px;
   }
 
   .quant-label {
     display: block;
+    margin-bottom: 4px;
     font-size: 12px;
     font-weight: 600;
     color: var(--art-gray-600);
-    margin-bottom: 4px;
   }
 
   .space-y-4 > * + * {
@@ -169,33 +169,33 @@
   }
 
   .fa-param-summary {
-    background: rgba(99, 102, 241, 0.04);
-    border: 1px solid rgba(99, 102, 241, 0.12);
-    border-radius: 12px;
-    padding: 12px 14px;
     display: flex;
     flex-direction: column;
     gap: 6px;
+    padding: 12px 14px;
+    background: rgb(99 102 241 / 4%);
+    border: 1px solid rgb(99 102 241 / 12%);
+    border-radius: 12px;
   }
 
   .fa-param-summary__row {
     display: flex;
-    justify-content: space-between;
     align-items: baseline;
+    justify-content: space-between;
     font-size: 12px;
     line-height: 1.5;
   }
 
   .fa-param-summary__label {
-    color: var(--el-text-color-secondary, var(--art-gray-700));
     font-weight: 600;
+    color: var(--el-text-color-secondary, var(--art-gray-700));
   }
 
   .fa-param-summary__val {
-    color: var(--el-text-color-primary, var(--art-gray-900));
-    font-weight: 700;
     font-family: 'JetBrains Mono', monospace;
     font-size: 11px;
+    font-weight: 700;
+    color: var(--el-text-color-primary, var(--art-gray-900));
   }
 
   .fa-sticky-card {
@@ -210,17 +210,17 @@
     gap: 8px;
 
     .el-button {
-      width: 100%;
       justify-content: center;
-      padding-left: 14px;
+      width: 100%;
       padding-right: 14px;
+      padding-left: 14px;
     }
 
     .el-button :deep(i) {
       display: inline-block;
       width: 1.25em;
-      text-align: center;
       margin-right: 4px;
+      text-align: center;
     }
   }
 </style>

@@ -8,9 +8,11 @@
   .auth-topbar-dark {
     .text-g-800 { color: rgb(255 255 255 / 70%) !important; }
     h1.text-xl  { color: rgb(255 255 255 / 80%) !important; }
+
     .el-button--default {
       color: rgb(255 255 255 / 60%);
       border-color: rgb(255 255 255 / 12%);
+
       &:hover {
         color: rgb(255 255 255 / 90%);
         border-color: rgb(255 255 255 / 25%);
@@ -20,37 +22,37 @@
 
   /* ── 表单链接 ── */
   .auth-right-wrap a {
-    color: rgba(140, 170, 230, 0.9) !important;
-    &:hover { color: rgba(170, 200, 255, 1) !important; }
+    color: rgb(140 170 230 / 90%) !important;
+    &:hover { color: rgb(170 200 255 / 100%) !important; }
   }
 
   /* ── ElInput 暗色覆盖 ── */
   .auth-right-wrap .el-input__wrapper {
-    background: rgba(255, 255, 255, 0.06) !important;
-    border: 1px solid rgba(255, 255, 255, 0.1) !important;
-    box-shadow: none !important;
+    background: rgb(255 255 255 / 6%) !important;
+    border: 1px solid rgb(255 255 255 / 10%) !important;
     border-radius: 8px !important;
+    box-shadow: none !important;
     transition: all 0.25s ease;
 
     &:hover {
-      border-color: rgba(255, 255, 255, 0.2) !important;
-      background: rgba(255, 255, 255, 0.09) !important;
+      background: rgb(255 255 255 / 9%) !important;
+      border-color: rgb(255 255 255 / 20%) !important;
     }
 
     &.is-focus {
-      border-color: rgba(100, 150, 240, 0.5) !important;
-      background: rgba(255, 255, 255, 0.08) !important;
-      box-shadow: 0 0 0 3px rgba(80, 130, 230, 0.12) !important;
+      background: rgb(255 255 255 / 8%) !important;
+      border-color: rgb(100 150 240 / 50%) !important;
+      box-shadow: 0 0 0 3px rgb(80 130 230 / 12%) !important;
     }
   }
 
   .auth-right-wrap .el-input__inner {
-    color: rgba(255, 255, 255, 0.85) !important;
-    &::placeholder { color: rgba(255, 255, 255, 0.25) !important; }
+    color: rgb(255 255 255 / 85%) !important;
+    &::placeholder { color: rgb(255 255 255 / 25%) !important; }
   }
 
   .auth-right-wrap .el-input__suffix .el-icon {
-    color: rgba(255, 255, 255, 0.3) !important;
+    color: rgb(255 255 255 / 30%) !important;
   }
 
   /* ── ElButton Primary 微透明 — 保留主题色 ── */
@@ -62,40 +64,41 @@
   }
 
   /* ── 拖拽验证 slider 深空主题重设计 ── */
+
   /* 轨道：凹陷暗槽 + 极弱玻璃边框 */
   .auth-right-wrap .drag_verify {
-    border: 1px solid rgba(255, 255, 255, 0.06) !important;
+    background: rgb(255 255 255 / 4%) !important;
+    border: 1px solid rgb(255 255 255 / 6%) !important;
     border-radius: 8px !important;
-    background: rgba(255, 255, 255, 0.04) !important;
     box-shadow:
-      inset 0 2px 6px rgba(0, 0, 0, 0.5),
-      inset 0 0 1px rgba(255, 255, 255, 0.03);
+      inset 0 2px 6px rgb(0 0 0 / 50%),
+      inset 0 0 1px rgb(255 255 255 / 3%);
   }
 
   /* 进度条：主题色 + 微弱内阴影增加深度 */
   .auth-right-wrap .dv_progress_bar {
     border-radius: 8px 0 0 8px !important;
-    box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.15);
+    box-shadow: inset 0 0 16px rgb(0 0 0 / 15%);
   }
 
   /* 滑块把手：星光感 — 白色 + 蓝紫外发光 */
   .auth-right-wrap .dv_handler {
+    background: rgb(255 255 255 / 95%) !important;
     border-radius: 6px !important;
-    background: rgba(255, 255, 255, 0.95) !important;
     box-shadow:
-      0 0 20px rgba(100, 150, 240, 0.3),
-      0 0 4px rgba(140, 180, 255, 0.5),
-      0 2px 8px rgba(0, 0, 0, 0.4);
+      0 0 20px rgb(100 150 240 / 30%),
+      0 0 4px rgb(140 180 255 / 50%),
+      0 2px 8px rgb(0 0 0 / 40%);
     transition: box-shadow 0.2s ease;
   }
 
   /* 滑块内双箭头图标：蓝灰调 */
   .auth-right-wrap .dv_handler .art-svg-icon {
-    color: rgba(100, 130, 200, 0.8) !important;
+    color: rgb(100 130 200 / 80%) !important;
   }
 
   /* ── 文字颜色 ── */
   .auth-right-wrap .text-gray-600 {
-    color: rgba(255, 255, 255, 0.35) !important;
+    color: rgb(255 255 255 / 35%) !important;
   }
 }

@@ -36,9 +36,9 @@
                   <div
                     style="
                       display: flex;
-                      justify-content: space-between;
                       gap: 12px;
                       align-items: center;
+                      justify-content: space-between;
                     "
                   >
                     <span>{{ f.label }}</span>
@@ -321,15 +321,15 @@
 
   .fa-alpha-switch-item {
     display: flex;
+    gap: 12px;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
     padding: 10px 12px;
-    border-radius: 12px;
-    border: 1px solid rgba(59, 130, 246, 0.12);
-    background: rgba(248, 250, 252, 0.72);
-    color: var(--art-gray-700);
     font-size: 12px;
+    color: var(--art-gray-700);
+    background: rgb(248 250 252 / 72%);
+    border: 1px solid rgb(59 130 246 / 12%);
+    border-radius: 12px;
   }
 
   .fa-alpha-action-col {
@@ -339,9 +339,9 @@
   }
 
   .fa-alpha-action-btn {
+    justify-content: center;
     width: 100%;
     margin: 0 !important;
-    justify-content: center;
   }
 
   .text-text-muted {

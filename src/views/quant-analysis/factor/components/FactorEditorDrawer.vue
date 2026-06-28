@@ -45,8 +45,8 @@
 
   .fed-drawer-title {
     display: inline-flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     font-size: 16px;
     font-weight: 700;
     color: var(--art-gray-900);
@@ -58,9 +58,9 @@
   }
 
   .fed-drawer-subtitle {
+    padding-left: 26px;
     font-size: 12px;
     color: var(--art-gray-500);
-    padding-left: 26px;
   }
 
   .fed-panel {

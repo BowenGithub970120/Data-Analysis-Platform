@@ -338,20 +338,23 @@
 
 <style scoped lang="scss">
   .inventory-scale-page {
+    min-height: 100%;
     padding: 20px;
     background-color: var(--el-bg-color-page);
-    min-height: 100%;
   }
 
   .date-range-picker {
     width: min(250px, 100%);
   }
+
   .page-inner {
     max-width: 100%;
   }
+
   .top-bar {
     margin-bottom: 20px;
   }
+
   .card-row {
     margin-bottom: 20px;
   }
@@ -366,8 +369,8 @@
     }
 
     .top-bar :deep(.el-space) {
-      width: 100%;
       flex-wrap: wrap;
+      width: 100%;
     }
 
     .top-bar :deep(.el-space__item) {
@@ -382,22 +385,22 @@
   // 指标卡片样式 - 参考工作台风格
   .metric-card {
     position: relative;
-    padding: 20px;
-    height: 100%;
-    min-height: 200px;
     display: flex;
     flex-direction: column;
+    height: 100%;
+    min-height: 200px;
+    padding: 20px;
     transition: all 0.3s ease;
 
     &:hover {
+      box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
       transform: translateY(-4px);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
     }
 
     .metric-header {
       display: flex;
-      justify-content: space-between;
       align-items: flex-start;
+      justify-content: space-between;
       margin-bottom: 12px;
 
       .metric-info {
@@ -405,30 +408,30 @@
 
         .metric-title {
           font-size: 14px;
-          color: var(--el-text-color-secondary);
           font-weight: 500;
+          color: var(--el-text-color-secondary);
         }
 
         .metric-time {
+          margin-top: 4px;
           font-size: 12px;
           color: var(--el-text-color-placeholder);
-          margin-top: 4px;
         }
       }
 
       .metric-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
         width: 48px;
         height: 48px;
-        border-radius: 12px;
+        color: var(--el-color-primary);
         background: linear-gradient(
           135deg,
           var(--el-color-primary-light-9) 0%,
           var(--el-color-primary-light-8) 100%
         );
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: var(--el-color-primary);
+        border-radius: 12px;
       }
     }
 
@@ -440,33 +443,33 @@
       .metric-value {
         font-size: 32px;
         font-weight: 700;
-        color: var(--el-text-color-primary);
         line-height: 1;
+        color: var(--el-text-color-primary);
       }
 
       .metric-unit {
+        margin-left: 6px;
         font-size: 14px;
         color: var(--el-text-color-secondary);
-        margin-left: 6px;
       }
     }
 
     .mini-chart-wrap {
-      margin: 12px -20px;
       height: 60px;
+      margin: 12px -20px;
     }
 
     .metric-footer {
       display: flex;
       gap: 20px;
-      margin-top: auto;
       padding-top: 12px;
+      margin-top: auto;
       border-top: 1px solid var(--el-border-color-lighter);
 
       .metric-change {
         display: flex;
-        align-items: center;
         gap: 4px;
+        align-items: center;
         font-size: 13px;
 
         .label {
@@ -483,6 +486,7 @@
   .text-success {
     color: #67c23a;
   }
+
   .text-danger {
     color: #f56c6c;
   }
@@ -495,8 +499,8 @@
       transition: all 0.3s ease;
 
       &:hover {
+        box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
         transform: translateY(-2px);
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
       }
     }
   }
@@ -506,8 +510,8 @@
     transition: all 0.3s ease;
 
     &:hover {
+      box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
       transform: translateY(-2px);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
     }
 
     .gauge-wrap {
@@ -529,30 +533,30 @@
       text-align: center;
 
       .gauge-label {
-        color: var(--el-text-color-secondary);
-        font-size: 14px;
         display: block;
         margin-bottom: 8px;
+        font-size: 14px;
+        color: var(--el-text-color-secondary);
       }
 
       .gauge-value {
-        font-weight: 700;
-        font-size: 28px;
-        color: var(--el-color-primary);
         display: block;
+        font-size: 28px;
+        font-weight: 700;
+        color: var(--el-color-primary);
       }
     }
 
     .gauge-warning {
-      margin-top: 20px;
-      font-size: 13px;
-      color: var(--el-text-color-secondary);
-      padding: 10px 20px;
-      background: var(--el-fill-color-light);
-      border-radius: 8px;
       display: flex;
       align-items: center;
       justify-content: center;
+      padding: 10px 20px;
+      margin-top: 20px;
+      font-size: 13px;
+      color: var(--el-text-color-secondary);
+      background: var(--el-fill-color-light);
+      border-radius: 8px;
     }
   }
 
@@ -560,21 +564,24 @@
     width: 100%;
     height: 350px;
   }
+
   .in-out-chart {
     width: 100%;
     height: 350px;
   }
+
   .card-header-row {
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
     width: 100%;
   }
+
   .card-title {
-    font-weight: 600;
-    font-size: 16px;
     display: flex;
     align-items: center;
+    font-size: 16px;
+    font-weight: 600;
     color: var(--el-text-color-primary);
   }
 </style>

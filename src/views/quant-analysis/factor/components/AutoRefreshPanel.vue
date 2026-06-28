@@ -141,17 +141,17 @@
 
   .fa-ar-controls {
     display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    flex-wrap: wrap;
     margin: 12px 0;
   }
 
   .fa-ar-status {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     font-size: 13px;
     font-weight: 600;
     color: var(--qa-text-sub);
@@ -164,8 +164,8 @@
   .fa-ar-status-dot {
     width: 8px;
     height: 8px;
-    border-radius: 50%;
     background: #94a3b8;
+    border-radius: 50%;
 
     &--on {
       background: #22c55e;
@@ -178,30 +178,31 @@
     100% {
       opacity: 1;
     }
+
     50% {
       opacity: 0.4;
     }
   }
 
   .fa-ar-countdown {
-    font-size: 11px;
-    font-family: 'JetBrains Mono', monospace;
-    color: var(--qa-text-sub);
-    background: rgba(148, 163, 184, 0.1);
     padding: 2px 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--qa-text-sub);
+    background: rgb(148 163 184 / 10%);
     border-radius: 4px;
   }
 
   .fa-ar-config {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
   }
 
   .fa-ar-last-time {
+    margin: 4px 0 12px;
     font-size: 11px;
     color: var(--qa-text-sub);
-    margin: 4px 0 12px;
   }
 
   .fa-ar-history {
@@ -209,9 +210,9 @@
   }
 
   .fa-ar-history-title {
+    margin-bottom: 8px;
     font-size: 13px;
     font-weight: 700;
     color: var(--qa-text);
-    margin-bottom: 8px;
   }
 </style>

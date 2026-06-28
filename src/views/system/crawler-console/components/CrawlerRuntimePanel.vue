@@ -504,7 +504,7 @@
     background: linear-gradient(180deg, rgb(161 150 176 / 12%), rgb(255 255 255 / 3%));
   }
 
-  @media (max-width: 768px) {
+  @media (width <= 768px) {
     .runtime-kpi-grid,
     .runtime-stat-grid {
       grid-template-columns: 1fr;

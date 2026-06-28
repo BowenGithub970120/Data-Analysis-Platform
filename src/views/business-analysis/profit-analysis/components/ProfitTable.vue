@@ -187,7 +187,7 @@
           <el-tooltip placement="top">
             <template #content>
               <div style="max-width: 300px">
-                <div style="font-weight: bold; margin-bottom: 8px">营业收入</div>
+                <div style="margin-bottom: 8px; font-weight: bold">营业收入</div>
                 <div style="margin-bottom: 4px">
                   • 自营模式：销售单价(含税) / (1 + 增值税率) × 合同重量<br />
                   • 代理模式：客户实际付出的全额费用（不含税）<br />
@@ -214,11 +214,11 @@
           <el-tooltip placement="top">
             <template #content>
               <div style="max-width: 300px">
-                <div style="font-weight: bold; margin-bottom: 8px">最低销售单价（保本价）</div>
+                <div style="margin-bottom: 8px; font-weight: bold">最低销售单价（保本价）</div>
                 <div style="margin-bottom: 4px"
                   >公式：[总成本(含资金成本) × (1 + 增值税率)] / 合同重量</div
                 >
-                <div style="font-size: 12px; color: var(--art-gray-500); margin-top: 8px">
+                <div style="margin-top: 8px; font-size: 12px; color: var(--art-gray-500)">
                   • 销售单价至少要达到此价格才能覆盖所有成本（含资金成本）<br />
                   • 含税价格（RMB/吨）<br />
                   • 不包含收款资金收益<br />
@@ -258,13 +258,13 @@
           <el-tooltip placement="top">
             <template #content>
               <div style="max-width: 350px">
-                <div style="font-weight: bold; margin-bottom: 8px">净利润</div>
+                <div style="margin-bottom: 8px; font-weight: bold">净利润</div>
                 <div style="margin-bottom: 4px">
                   • 自营模式：营业收入 - 总成本（含资金成本）<br />
                   • 代理模式：服务费收益 - 资金成本 + 汇率优惠收益 + 其他费用净收益 + 仓储费用净收益
                   - 我司承担的印花税
                 </div>
-                <div style="font-size: 12px; color: var(--art-gray-500); margin-top: 8px">
+                <div style="margin-top: 8px; font-size: 12px; color: var(--art-gray-500)">
                   注：不含资金收益（收款资金占用收益）
                 </div>
               </div>
@@ -293,9 +293,9 @@
           <el-tooltip placement="top">
             <template #content>
               <div style="max-width: 300px">
-                <div style="font-weight: bold; margin-bottom: 8px">净利率</div>
+                <div style="margin-bottom: 8px; font-weight: bold">净利率</div>
                 <div>净利润 / 营业收入 × 100%</div>
-                <div style="font-size: 12px; color: var(--art-gray-500); margin-top: 8px">
+                <div style="margin-top: 8px; font-size: 12px; color: var(--art-gray-500)">
                   • 自营：净利润 / 不含税销售收入<br />
                   • 代理：净利润 / (总成本 - 资金成本 + 服务费收益 + 汇率优惠<br />
                   &nbsp;&nbsp;+ 客户其他费用全额 + 客户仓储费全额 - 转嫁印花税)
@@ -326,13 +326,13 @@
           <el-tooltip placement="top">
             <template #content>
               <div style="max-width: 400px">
-                <div style="font-weight: bold; margin-bottom: 8px"
+                <div style="margin-bottom: 8px; font-weight: bold"
                   >资金利润率（复利年化收益率）</div
                 >
                 <div style="margin-bottom: 4px"
                   >公式：(1 + 净利润 / 平均资金占用) ^ (365或366 / 加权平均占用天数) - 1</div
                 >
-                <div style="font-size: 12px; color: var(--art-gray-500); margin-top: 8px">
+                <div style="margin-top: 8px; font-size: 12px; color: var(--art-gray-500)">
                   • 净利润：自营 = 营业收入 - 总成本；代理 = 服务费收益 - 资金成本 + 各项净收益 -
                   我司承担印花税<br />
                   • 平均资金占用 = 总资金占用（元·天）/ 持有期天数<br />
@@ -416,18 +416,18 @@
 
 <style scoped lang="scss">
   .text-success {
-    color: var(--art-success);
     font-weight: 600;
+    color: var(--art-success);
   }
 
   .text-warning {
-    color: var(--art-warning);
     font-weight: 600;
+    color: var(--art-warning);
   }
 
   .text-danger {
-    color: var(--art-error);
     font-weight: 600;
+    color: var(--art-error);
   }
 
   // 确保表头背景样式正确应用

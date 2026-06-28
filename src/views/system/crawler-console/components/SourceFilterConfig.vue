@@ -107,8 +107,8 @@
 <style scoped>
   .filter-card {
     padding: 16px;
-    background: var(--bg-panel, rgba(255, 255, 255, 0.03));
-    border: 1px solid rgba(255, 255, 255, 0.07);
+    background: var(--bg-panel, rgb(255 255 255 / 3%));
+    border: 1px solid rgb(255 255 255 / 7%);
     border-radius: 14px;
   }
 
@@ -148,8 +148,8 @@
 
   .spider-row {
     padding: 12px;
-    background: rgba(255, 255, 255, 0.02);
-    border: 1px solid rgba(255, 255, 255, 0.06);
+    background: rgb(255 255 255 / 2%);
+    border: 1px solid rgb(255 255 255 / 6%);
     border-radius: 10px;
     transition: all 0.15s ease;
   }
@@ -160,15 +160,15 @@
 
   .spider-row__top {
     display: flex;
+    gap: 12px;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
   }
 
   .spider-row__info {
     display: flex;
-    align-items: center;
     gap: 10px;
+    align-items: center;
     min-width: 0;
   }
 
@@ -185,16 +185,16 @@
 
   .spider-row__threshold {
     display: flex;
-    align-items: center;
     gap: 6px;
+    align-items: center;
   }
 
   .select-sm {
     padding: 4px 8px;
     font-size: 0.8125rem;
     color: var(--text-primary);
-    background: var(--bg-panel, rgba(255, 255, 255, 0.05));
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: var(--bg-panel, rgb(255 255 255 / 5%));
+    border: 1px solid rgb(255 255 255 / 15%);
     border-radius: 6px;
   }
 
@@ -202,46 +202,46 @@
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    margin-top: 10px;
     padding-top: 10px;
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    margin-top: 10px;
+    border-top: 1px solid rgb(255 255 255 / 5%);
   }
 
   .spider-group-chip {
     display: inline-flex;
-    align-items: center;
     gap: 5px;
+    align-items: center;
     padding: 3px 10px;
     font-size: 0.75rem;
     color: var(--text-muted);
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 9999px;
     cursor: pointer;
+    background: rgb(255 255 255 / 4%);
+    border: 1px solid rgb(255 255 255 / 10%);
+    border-radius: 9999px;
     transition: all 0.15s ease;
   }
 
   .spider-group-chip:hover {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.2);
+    background: rgb(255 255 255 / 8%);
+    border-color: rgb(255 255 255 / 20%);
   }
 
   .spider-group-chip.is-active {
     color: var(--text-primary);
-    background: rgba(64, 158, 255, 0.08);
-    border-color: rgba(64, 158, 255, 0.3);
+    background: rgb(64 158 255 / 8%);
+    border-color: rgb(64 158 255 / 30%);
   }
 
   .spider-group-chip.is-exclude {
     color: var(--danger, #f56c6c);
-    background: rgba(245, 108, 108, 0.08);
-    border-color: rgba(245, 108, 108, 0.3);
+    background: rgb(245 108 108 / 8%);
+    border-color: rgb(245 108 108 / 30%);
   }
 
   .spider-group-chip.is-include {
     color: var(--success, #67c23a);
-    background: rgba(103, 194, 58, 0.08);
-    border-color: rgba(103, 194, 58, 0.3);
+    background: rgb(103 194 58 / 8%);
+    border-color: rgb(103 194 58 / 30%);
   }
 
   .spider-group-chip__dot {
@@ -262,22 +262,26 @@
   .text-xs {
     font-size: 0.75rem;
   }
+
   .text-text-muted {
     color: var(--text-muted);
   }
+
   .btn-ghost {
     padding: 4px 10px;
     font-size: 0.75rem;
     color: var(--text-muted);
-    background: none;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 6px;
     cursor: pointer;
+    background: none;
+    border: 1px solid rgb(255 255 255 / 15%);
+    border-radius: 6px;
   }
+
   .btn-ghost:hover {
     color: var(--text-primary);
-    border-color: rgba(255, 255, 255, 0.3);
+    border-color: rgb(255 255 255 / 30%);
   }
+
   .btn-xs {
     padding: 4px 10px;
     font-size: 0.75rem;

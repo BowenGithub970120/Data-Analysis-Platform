@@ -741,7 +741,7 @@
     grid-template-columns: repeat(2, 1fr);
     gap: 16px;
 
-    @media (max-width: 1280px) {
+    @media (width <= 1280px) {
       grid-template-columns: 1fr;
     }
   }
@@ -766,7 +766,7 @@
     }
   }
 
-  @media (max-width: 1280px) {
+  @media (width <= 1280px) {
     .metrics-grid {
       grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)) !important;
     }

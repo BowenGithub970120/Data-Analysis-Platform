@@ -234,21 +234,22 @@
 
   .csp-params__row {
     display: flex;
-    align-items: center;
-    gap: 14px;
     flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
   }
 
   .csp-param-field {
     display: flex;
-    align-items: center;
-    gap: 6px;
     flex-shrink: 0;
+    gap: 6px;
+    align-items: center;
 
     &--symbols {
       flex: 1;
       min-width: 240px;
     }
+
     &--switches {
       gap: 10px;
     }
@@ -271,19 +272,19 @@
 
   .csp-switch-item {
     display: inline-flex;
-    align-items: center;
     gap: 4px;
+    align-items: center;
     font-size: 11px;
     color: var(--art-gray-600);
-    cursor: pointer;
     white-space: nowrap;
+    cursor: pointer;
   }
 
   .csp-actions {
     display: flex;
+    flex-shrink: 0;
     gap: 8px;
     margin-left: auto;
-    flex-shrink: 0;
   }
 
   /* KPI 行 */
@@ -298,22 +299,24 @@
   }
 
   .csp-kpi-card {
-    border-radius: 10px;
     padding: 14px 16px;
     text-align: center;
+    border-radius: 10px;
 
     &__label {
       font-size: 11px;
       opacity: 0.7;
     }
+
     &__value {
+      margin-top: 4px;
       font-size: 18px;
       font-weight: 700;
-      margin-top: 4px;
     }
+
     &__hint {
-      font-size: 11px;
       margin-top: 2px;
+      font-size: 11px;
     }
   }
 
@@ -330,14 +333,15 @@
   }
 
   .csp-chart-title {
+    margin: 0;
     font-size: 13px;
     font-weight: 700;
     color: var(--art-gray-800);
-    margin: 0;
   }
 
   .csp-chart-area {
     height: 240px;
+
     &--sm {
       height: 180px;
     }
@@ -347,10 +351,10 @@
   .csp-empty {
     display: flex;
     flex-direction: column;
+    gap: 8px;
     align-items: center;
     justify-content: center;
     padding: 60px 0;
-    gap: 8px;
 
     &__icon {
       font-size: 48px;
@@ -358,16 +362,16 @@
     }
 
     &__title {
+      margin: 0;
       font-size: 15px;
       font-weight: 600;
       color: var(--art-gray-600);
-      margin: 0;
     }
 
     &__desc {
+      margin: 0;
       font-size: 12px;
       color: var(--art-gray-400);
-      margin: 0;
     }
   }
 </style>

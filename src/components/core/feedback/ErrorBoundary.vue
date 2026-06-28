@@ -68,8 +68,8 @@
   .error-boundary-content {
     display: flex;
     flex-direction: column;
-    align-items: center;
     gap: 12px;
+    align-items: center;
     text-align: center;
   }
 
@@ -80,10 +80,10 @@
   }
 
   .error-message {
+    max-width: 400px;
     margin: 0;
     font-size: 14px;
     color: var(--el-text-color-secondary);
-    max-width: 400px;
     word-break: break-word;
   }
 </style>

@@ -5,14 +5,14 @@ $macro-card-gap: 16px;
 
 // ── macro-analysis 页面容器 ──
 .macro-analysis-page {
+  min-height: 100vh;
   padding: 0;
   background: var(--bg-secondary, #f5f7fa);
-  min-height: 100vh;
 
   .macro-page-header {
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
     margin-bottom: $macro-card-gap;
 
     h2 {
@@ -29,8 +29,8 @@ $macro-card-gap: 16px;
 
   .macro-empty-state {
     display: flex;
-    justify-content: center;
     align-items: center;
+    justify-content: center;
     min-height: 400px;
   }
 
@@ -41,23 +41,23 @@ $macro-card-gap: 16px;
 
 // ── 共享卡片（统一 macro-analysis 内所有 section/tab 卡片） ──
 .macro-section {
-  background: var(--el-bg-color, #fff);
-  border-radius: 14px;
   padding: $macro-card-padding;
   margin-bottom: $macro-card-gap;
+  background: var(--el-bg-color, #fff);
   border: 1px solid var(--el-border-color-lighter, #ebeef5);
+  border-radius: 14px;
 }
 
 // ── 工具栏条（非卡片样式，更轻量） ──
 .macro-toolbar {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
   padding: 12px $macro-card-padding;
-  background: var(--el-bg-color, #fff);
-  border-radius: 10px;
   margin-bottom: $macro-card-gap;
+  background: var(--el-bg-color, #fff);
   border: 1px solid var(--el-border-color-lighter, #ebeef5);
+  border-radius: 10px;
 
   &__title {
     font-size: 15px;

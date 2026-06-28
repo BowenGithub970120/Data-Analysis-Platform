@@ -109,9 +109,9 @@
 
   .hero-header {
     display: flex;
+    gap: 16px;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
   }
 
   .hero-header h2 {
@@ -134,13 +134,13 @@
     flex-direction: column;
     gap: 8px;
     padding: 18px;
+    background: linear-gradient(135deg, rgb(64 158 255 / 12%), rgb(64 158 255 / 2%));
     border-radius: 14px;
-    background: linear-gradient(135deg, rgba(64, 158, 255, 0.12), rgba(64, 158, 255, 0.02));
   }
 
   .stat-label {
-    color: var(--el-text-color-secondary);
     font-size: 13px;
+    color: var(--el-text-color-secondary);
   }
 
   .stat-value {

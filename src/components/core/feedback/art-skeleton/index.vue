@@ -228,9 +228,9 @@
   .animate-shimmer {
     background: linear-gradient(
       90deg,
-      oklch(0 0 0 / 0.06) 0%,
-      oklch(0 0 0 / 0.1) 50%,
-      oklch(0 0 0 / 0.06) 100%
+      oklch(0% 0 0deg / 6%) 0%,
+      oklch(0% 0 0deg / 10%) 50%,
+      oklch(0% 0 0deg / 6%) 100%
     );
     background-size: 200% 100%;
     animation: shimmer 1.5s infinite;
@@ -239,9 +239,9 @@
   .animate-shimmer-rtl {
     background: linear-gradient(
       -90deg,
-      oklch(0 0 0 / 0.06) 0%,
-      oklch(0 0 0 / 0.1) 50%,
-      oklch(0 0 0 / 0.06) 100%
+      oklch(0% 0 0deg / 6%) 0%,
+      oklch(0% 0 0deg / 10%) 50%,
+      oklch(0% 0 0deg / 6%) 100%
     );
     background-size: 200% 100%;
     animation: shimmer-rtl 1.5s infinite;
@@ -252,9 +252,9 @@
     .animate-shimmer-rtl {
       background: linear-gradient(
         90deg,
-        oklch(0 0 0 / 0.1) 0%,
-        oklch(0 0 0 / 0.15) 50%,
-        oklch(0 0 0 / 0.1) 100%
+        oklch(0% 0 0deg / 10%) 0%,
+        oklch(0% 0 0deg / 15%) 50%,
+        oklch(0% 0 0deg / 10%) 100%
       );
       background-size: 200% 100%;
     }
@@ -264,6 +264,7 @@
     0% {
       background-position: 200% 0;
     }
+
     100% {
       background-position: -200% 0;
     }
@@ -273,6 +274,7 @@
     0% {
       background-position: -200% 0;
     }
+
     100% {
       background-position: 200% 0;
     }
@@ -283,10 +285,15 @@
     overflow: hidden;
 
     &::after {
-      content: '';
       position: absolute;
       inset: 0;
-      background: linear-gradient(90deg, transparent 0%, oklch(0 0 0 / 0.04) 50%, transparent 100%);
+      content: '';
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        oklch(0% 0 0deg / 4%) 50%,
+        transparent 100%
+      );
       animation: highlight 2s infinite;
     }
   }
@@ -295,6 +302,7 @@
     0% {
       transform: translateX(-100%);
     }
+
     100% {
       transform: translateX(100%);
     }

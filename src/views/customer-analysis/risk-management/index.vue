@@ -91,8 +91,8 @@
 
   .risk-card__title {
     display: block;
-    color: var(--el-text-color-secondary);
     font-size: 13px;
+    color: var(--el-text-color-secondary);
   }
 
   .risk-card__value {
@@ -105,7 +105,7 @@
 
   .risk-card p {
     margin: 0;
-    color: var(--el-text-color-secondary);
     line-height: 1.7;
+    color: var(--el-text-color-secondary);
   }
 </style>

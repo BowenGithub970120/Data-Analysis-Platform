@@ -23,7 +23,7 @@
         style="margin-bottom: 12px"
       />
       <div v-if="validateResult.errors.length">
-        <h4 style="color: var(--el-color-danger); margin-bottom: 8px">错误</h4>
+        <h4 style="margin-bottom: 8px; color: var(--el-color-danger)">错误</h4>
         <div
           v-for="(err, i) in validateResult.errors"
           :key="i"
@@ -33,7 +33,7 @@
         </div>
       </div>
       <div v-if="validateResult.warnings.length" style="margin-top: 12px">
-        <h4 style="color: var(--el-color-warning); margin-bottom: 8px">警告</h4>
+        <h4 style="margin-bottom: 8px; color: var(--el-color-warning)">警告</h4>
         <div
           v-for="(warn, i) in validateResult.warnings"
           :key="i"
@@ -61,22 +61,22 @@
 
 <style lang="scss" scoped>
   .wf-validate-item {
+    display: flex;
+    gap: 6px;
+    align-items: center;
     padding: 6px 10px;
     margin-bottom: 4px;
-    border-radius: 4px;
     font-size: 13px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
+    border-radius: 4px;
 
     &--error {
-      background: rgba(245, 108, 108, 0.08);
       color: var(--el-color-danger);
+      background: rgb(245 108 108 / 8%);
     }
 
     &--warn {
-      background: rgba(230, 162, 60, 0.08);
       color: var(--el-color-warning);
+      background: rgb(230 162 60 / 8%);
     }
   }
 </style>

@@ -308,10 +308,10 @@
     padding: 0 20px 20px;
 
     .form-tip {
-      font-size: 12px;
-      color: var(--el-text-color-secondary);
       margin-top: 4px;
+      font-size: 12px;
       line-height: 1.5;
+      color: var(--el-text-color-secondary);
     }
 
     :deep(.el-divider) {
@@ -339,8 +339,8 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
-      margin-top: 32px;
       padding-top: 20px;
+      margin-top: 32px;
       border-top: 1px solid var(--el-border-color-light);
 
       .el-button {
@@ -349,15 +349,15 @@
     }
 
     .settings-stats {
-      margin-top: 24px;
       padding: 16px;
+      margin-top: 24px;
       background: var(--el-fill-color-light);
       border-radius: 8px;
 
       .stat-item {
         display: flex;
-        justify-content: space-between;
         align-items: center;
+        justify-content: space-between;
         padding: 8px 0;
 
         &:not(:last-child) {
@@ -371,8 +371,8 @@
 
         .stat-value {
           font-size: 14px;
-          color: var(--el-text-color-primary);
           font-weight: 500;
+          color: var(--el-text-color-primary);
         }
       }
     }

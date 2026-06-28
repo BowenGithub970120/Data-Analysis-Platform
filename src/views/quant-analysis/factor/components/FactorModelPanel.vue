@@ -248,58 +248,60 @@
 
   .fmp-step-tabs {
     display: flex;
-    align-items: center;
     gap: 4px;
+    align-items: center;
   }
 
   .fmp-step-tab {
     display: inline-flex;
-    align-items: center;
     gap: 6px;
+    align-items: center;
     padding: 6px 14px;
-    border-radius: 10px;
-    border: 1px solid var(--el-border-color);
-    background: transparent;
     font-size: 13px;
     font-weight: 600;
     color: var(--art-gray-600);
     cursor: pointer;
+    background: transparent;
+    border: 1px solid var(--el-border-color);
+    border-radius: 10px;
     transition: all 0.18s ease;
 
     &.is-active {
       color: var(--el-color-primary);
+      background: rgb(59 130 246 / 8%);
       border-color: var(--el-color-primary);
-      background: rgba(59, 130, 246, 0.08);
     }
 
     &.is-done {
       color: #22c55e;
-      border-color: rgba(34, 197, 94, 0.4);
-      background: rgba(34, 197, 94, 0.06);
+      background: rgb(34 197 94 / 6%);
+      border-color: rgb(34 197 94 / 40%);
     }
 
     &.is-disabled {
-      opacity: 0.5;
       cursor: not-allowed;
+      opacity: 0.5;
     }
   }
 
   .fmp-step-num {
     font-size: 15px;
   }
+
   .fmp-step-check {
     color: #22c55e;
   }
+
   .fmp-step-hint {
     margin-left: 4px;
   }
 
   .fmp-step-arrow {
-    color: var(--art-gray-400);
-    font-size: 16px;
     display: flex;
     align-items: center;
     margin: 0 4px;
+    font-size: 16px;
+    color: var(--art-gray-400);
   }
 
   /* 步骤切换动画 */
@@ -309,10 +311,12 @@
       opacity 0.2s ease,
       transform 0.2s ease;
   }
+
   .fmp-slide-enter-from {
     opacity: 0;
     transform: translateX(8px);
   }
+
   .fmp-slide-leave-to {
     opacity: 0;
     transform: translateX(-8px);

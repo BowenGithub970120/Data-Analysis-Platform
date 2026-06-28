@@ -61,10 +61,6 @@ export function loadInsightCache(
           'mapeSegmentWindows',
           'mapeShowTrendSignal',
           'enabledModels',
-          'dataSourceMode',
-          'targetCol',
-          'targetLabel',
-          'selectedFeatureColumns',
           'selectedSeasonalSeries'
         ]
         const isFieldShallowEmpty = (v: unknown) =>

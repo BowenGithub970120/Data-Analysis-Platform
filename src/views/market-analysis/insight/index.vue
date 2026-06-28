@@ -115,8 +115,8 @@
                 <strong>{{ bottomUpSuccessCount }}/{{ bottomUpTotalCountries }}</strong>
               </div>
               <div class="hero-metric-chip">
-                <span class="hero-metric-chip__label">特征数</span>
-                <strong>{{ store.selectedFeatureColumns.length || '—' }}</strong>
+                <span class="hero-metric-chip__label">训练月数</span>
+                <strong>{{ store.summary?.quality?.data_points || store.availableColumns.length || '—' }}</strong>
               </div>
             </div>
           </div>
@@ -307,7 +307,7 @@
   const computedResults = useInsightComputed({
     buildMonthRangeFromList,
     calculateForecastHorizon: (selectedTargetMonth?: string | string[]) => {
-      const configHorizon = store.runtimeConfig?.forecast_horizon
+      const configHorizon = (store.runtimeConfig as any)?.forecast_horizon
       if (configHorizon) return configHorizon
       if (Array.isArray(selectedTargetMonth)) {
         return Math.max(selectedTargetMonth.length, 12)
@@ -343,7 +343,11 @@
   } = computedResults
 
   // ── Lifecycle（onMounted / onActivated）───────────────────────
-  useInsightLifecycle({ actionsModule, computedResults, formatters: { buildMonthRangeFromList } })
+  useInsightLifecycle({
+    actionsModule,
+    computedResults,
+    formatters: { buildMonthRangeFromList } as any
+  })
 
   // ── 设置面板保存后 ────────────────────────────────────────────
   const onSettingsSaved = () => actionsModule.onSettingsSaved()

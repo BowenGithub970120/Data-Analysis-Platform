@@ -7,21 +7,23 @@
 
   .mon-channel-block {
     padding: 16px 20px;
-    border-radius: 10px;
     background: color-mix(in srgb, var(--qa-panel) 60%, transparent);
     border: 1px solid var(--qa-border);
+    border-radius: 10px;
 
     &__header {
       display: flex;
-      align-items: center;
       gap: 8px;
-      margin-bottom: 14px;
+      align-items: center;
       padding-bottom: 10px;
+      margin-bottom: 14px;
       border-bottom: 1px solid var(--qa-border);
+
       i {
         font-size: 18px;
         color: var(--el-color-primary, #409eff);
       }
+
       strong {
         font-size: 14px;
       }
@@ -29,11 +31,11 @@
   }
 
   .mon-channel-note {
+    padding: 1px 8px;
+    margin-left: 8px;
     font-size: 11px;
     color: var(--qa-text-sub);
-    background: rgba(255, 255, 255, 0.06);
-    padding: 1px 8px;
+    background: rgb(255 255 255 / 6%);
     border-radius: 4px;
-    margin-left: 8px;
   }
 }

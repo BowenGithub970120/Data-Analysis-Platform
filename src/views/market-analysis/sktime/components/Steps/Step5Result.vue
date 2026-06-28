@@ -358,8 +358,8 @@
   .step5-chart {
     width: 100%;
     height: 320px;
-    border-radius: 10px;
     overflow: hidden;
+    border-radius: 10px;
   }
 
   .recommendation-card {
@@ -383,8 +383,8 @@
 
   .recommendation-model {
     display: flex;
-    align-items: center;
     gap: 12px;
+    align-items: center;
 
     &__label {
       font-size: 11px;
@@ -393,27 +393,27 @@
     }
 
     &__name {
+      flex: 1;
       font-size: 18px;
       font-weight: 800;
       color: var(--el-text-color-primary);
-      flex: 1;
     }
 
     &__score {
       font-size: 20px;
       font-weight: 800;
-      color: var(--el-color-primary);
       font-variant-numeric: tabular-nums;
+      color: var(--el-color-primary);
     }
   }
 
   .recommendation-reason {
-    background: var(--el-fill-color-light);
-    border-radius: 8px;
     padding: 10px 14px;
     font-size: 13px;
-    color: var(--el-text-color-secondary);
     line-height: 1.6;
+    color: var(--el-text-color-secondary);
+    background: var(--el-fill-color-light);
+    border-radius: 8px;
 
     p {
       margin: 0;
@@ -452,58 +452,58 @@
 
   .insight-link-compare {
     display: flex;
-    align-items: stretch;
     gap: 12px;
+    align-items: stretch;
     padding: 14px;
-    border-radius: 10px;
     background: color-mix(in srgb, var(--el-fill-color-light) 60%, transparent);
+    border-radius: 10px;
 
     &__col {
-      flex: 1;
       display: flex;
+      flex: 1;
       flex-direction: column;
       gap: 4px;
     }
 
     &__col--highlight {
+      padding: 8px 10px;
       background: color-mix(in srgb, var(--el-color-primary-light-9) 70%, transparent);
       border: 1px solid color-mix(in srgb, var(--el-color-primary) 18%, transparent);
       border-radius: 8px;
-      padding: 8px 10px;
     }
 
     &__label {
       font-size: 11px;
       font-weight: 700;
       color: var(--el-text-color-secondary);
-      letter-spacing: 0.05em;
       text-transform: uppercase;
+      letter-spacing: 0.05em;
     }
 
     p {
       margin: 0;
       font-size: 12px;
-      color: var(--el-text-color-regular);
       line-height: 1.5;
+      color: var(--el-text-color-regular);
     }
 
     &__divider {
       display: flex;
       align-items: center;
+      padding: 0 4px;
       font-size: 18px;
       color: var(--el-color-primary);
       opacity: 0.6;
-      padding: 0 4px;
     }
   }
 
   .insight-link-tip {
+    padding: 8px 12px;
     margin: 0;
     font-size: 12px;
-    color: var(--el-text-color-secondary);
     line-height: 1.6;
-    padding: 8px 12px;
-    border-radius: 8px;
+    color: var(--el-text-color-secondary);
     background: color-mix(in srgb, var(--el-fill-color-lighter) 80%, transparent);
+    border-radius: 8px;
   }
 </style>

@@ -375,15 +375,15 @@
   .button-permission-container {
     .permission-toolbar {
       display: flex;
-      justify-content: flex-end;
       gap: 8px;
+      justify-content: flex-end;
       margin-bottom: 12px;
     }
 
     .permission-list {
       .permission-module {
-        margin-bottom: 24px;
         padding: 16px;
+        margin-bottom: 24px;
         background: var(--el-fill-color-lighter);
         border-radius: 8px;
 
@@ -393,11 +393,11 @@
 
         .module-header {
           display: flex;
+          gap: 12px;
           align-items: center;
           justify-content: space-between;
-          gap: 12px;
-          margin-bottom: 16px;
           padding-bottom: 12px;
+          margin-bottom: 16px;
           border-bottom: 2px solid var(--el-border-color);
 
           .module-title {
@@ -411,16 +411,16 @@
 
             :deep(span) {
               display: inline-flex;
-              align-items: center;
               gap: 4px;
+              align-items: center;
             }
           }
         }
 
         .sub-modules {
           .sub-module {
-            margin-bottom: 16px;
             padding: 12px;
+            margin-bottom: 16px;
             background: var(--el-bg-color);
             border-radius: 6px;
 
@@ -429,8 +429,8 @@
             }
 
             .sub-module-header {
-              margin-bottom: 10px;
               padding-bottom: 8px;
+              margin-bottom: 10px;
               border-bottom: 1px solid var(--el-border-color-lighter);
 
               .sub-module-title {
@@ -450,8 +450,8 @@
 
                 .button-item {
                   display: flex;
-                  align-items: center;
                   gap: 6px;
+                  align-items: center;
 
                   .button-icon {
                     font-size: 16px;

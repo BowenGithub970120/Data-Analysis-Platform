@@ -458,46 +458,46 @@
 
     .loading-text {
       margin-top: 20px;
-      color: var(--el-text-color-secondary);
       font-size: 14px;
+      color: var(--el-text-color-secondary);
     }
   }
 
   .progress-indicator {
-    margin-bottom: 30px;
     padding: 20px;
+    margin-bottom: 30px;
     background: linear-gradient(135deg, var(--art-primary) 0%, var(--chart-4) 100%);
     border-radius: 12px;
-    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    box-shadow: 0 4px 12px rgb(102 126 234 / 30%);
   }
 
   .progress-steps {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
     position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
 
     &::before {
-      content: '';
       position: absolute;
       top: 20px;
-      left: 40px;
       right: 40px;
-      height: 2px;
-      background: rgba(255, 255, 255, 0.3);
+      left: 40px;
       z-index: 0;
+      height: 2px;
+      content: '';
+      background: rgb(255 255 255 / 30%);
     }
   }
 
   .step-item {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
     position: relative;
     z-index: 1;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+    cursor: pointer;
     transition: all 0.3s ease;
 
     &:hover {
@@ -505,44 +505,44 @@
     }
 
     .step-number {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.2);
-      color: white;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-weight: 600;
+      width: 40px;
+      height: 40px;
       font-size: 16px;
+      font-weight: 600;
+      color: white;
+      background: rgb(255 255 255 / 20%);
+      border-radius: 50%;
       transition: all 0.3s ease;
     }
 
     .step-label {
-      color: rgba(255, 255, 255, 0.7);
       font-size: 13px;
       font-weight: 500;
+      color: rgb(255 255 255 / 70%);
       transition: all 0.3s ease;
     }
 
     &.active {
       .step-number {
-        background: white;
         color: var(--art-primary);
-        box-shadow: 0 4px 12px rgba(255, 255, 255, 0.4);
+        background: white;
+        box-shadow: 0 4px 12px rgb(255 255 255 / 40%);
         transform: scale(1.1);
       }
 
       .step-label {
-        color: white;
         font-weight: 600;
+        color: white;
       }
     }
 
     &.completed {
       .step-number {
-        background: rgba(76, 217, 100, 0.9);
         color: white;
+        background: rgb(76 217 100 / 90%);
 
         &::after {
           content: '✓';
@@ -564,6 +564,7 @@
       opacity: 0;
       transform: translateY(10px);
     }
+
     to {
       opacity: 1;
       transform: translateY(0);
@@ -572,44 +573,44 @@
 
   .step-actions {
     display: flex;
-    justify-content: center;
     gap: 16px;
-    margin-top: 32px;
+    justify-content: center;
     padding-top: 24px;
+    margin-top: 32px;
     border-top: 2px dashed var(--el-border-color);
   }
 
   .dialog-footer-info {
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
     width: 100%;
 
     .footer-tips {
       display: flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--el-text-color-secondary);
-      font-size: 13px;
       flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      font-size: 13px;
+      color: var(--el-text-color-secondary);
 
       i {
         color: var(--el-color-info);
       }
 
       .required-mark {
-        color: var(--el-color-danger);
         font-weight: bold;
+        color: var(--el-color-danger);
       }
 
       .separator {
-        color: var(--el-border-color);
         margin: 0 4px;
+        color: var(--el-border-color);
       }
 
       .shortcut-tip {
-        color: var(--el-text-color-placeholder);
         font-size: 12px;
+        color: var(--el-text-color-placeholder);
       }
     }
 
@@ -621,21 +622,21 @@
 
   .calculation-date-selector {
     display: flex;
-    align-items: center;
     gap: 12px;
+    align-items: center;
     padding: 16px;
+    margin-bottom: 20px;
     background: linear-gradient(135deg, var(--art-primary) 0%, var(--chart-4) 100%);
     border-radius: 8px;
-    margin-bottom: 20px;
-    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    box-shadow: 0 4px 12px rgb(102 126 234 / 30%);
 
     .selector-label {
       display: flex;
-      align-items: center;
       gap: 6px;
-      color: white;
-      font-weight: 600;
+      align-items: center;
       font-size: 15px;
+      font-weight: 600;
+      color: white;
 
       i {
         font-size: 18px;
@@ -645,17 +646,17 @@
     :deep(.el-date-editor) {
       .el-input__wrapper {
         background: white;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        box-shadow: 0 2px 8px rgb(0 0 0 / 10%);
       }
     }
 
     .date-tip {
       display: flex;
-      align-items: center;
       gap: 6px;
-      color: rgba(255, 255, 255, 0.9);
-      font-size: 13px;
+      align-items: center;
       margin-left: auto;
+      font-size: 13px;
+      color: rgb(255 255 255 / 90%);
 
       i {
         font-size: 16px;

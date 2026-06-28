@@ -126,7 +126,7 @@
                   <div class="turnover-label">库存周转天数</div>
                   <div class="turnover-value">{{ structureData.turnoverDaysValue }}</div>
                   <div class="turnover-unit">天</div>
-                  <ElDivider style="border-color: rgba(255, 255, 255, 0.3); margin: 16px 0" />
+                  <ElDivider style="margin: 16px 0; border-color: rgb(255 255 255 / 30%)" />
                   <div class="turnover-ref">行业平均: 52天</div>
                   <div class="turnover-ref">目标: 40天</div>
                   <div class="turnover-ref">去年同期: 48天</div>
@@ -480,9 +480,9 @@
 
 <style scoped lang="scss">
   .inventory-structure-page {
+    min-height: 100%;
     padding: 20px;
     background-color: var(--el-bg-color-page);
-    min-height: 100%;
   }
 
   .date-range-picker {
@@ -492,9 +492,11 @@
   .compact-select {
     width: min(140px, 100%);
   }
+
   .top-bar {
     margin-bottom: 20px;
   }
+
   .chart-row {
     margin-bottom: 20px;
   }
@@ -516,8 +518,8 @@
     }
 
     .top-bar :deep(.el-space) {
-      width: 100%;
       flex-wrap: wrap;
+      width: 100%;
     }
 
     .top-bar :deep(.el-space__item) {
@@ -541,70 +543,70 @@
     transition: all 0.3s ease;
 
     &:hover {
+      box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
       transform: translateY(-2px);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
     }
 
     .card-title-inner {
-      font-weight: 600;
-      font-size: 16px;
-      margin-bottom: 16px;
       display: flex;
       align-items: center;
+      margin-bottom: 16px;
+      font-size: 16px;
+      font-weight: 600;
       color: var(--el-text-color-primary);
     }
   }
 
   .card-desc {
+    margin-bottom: 16px;
     font-size: 13px;
     color: var(--el-text-color-secondary);
-    margin-bottom: 16px;
   }
 
   // 周转天数卡片
   .turnover-card {
+    display: flex;
+    flex-direction: column;
     height: 350px;
+    padding: 24px;
+    color: #fff;
     background: linear-gradient(
       135deg,
       var(--el-color-primary-light-3) 0%,
       var(--el-color-primary) 100%
     );
-    color: #fff;
     border-radius: var(--custom-radius, 12px);
-    padding: 24px;
-    display: flex;
-    flex-direction: column;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 10%);
 
     .turnover-label {
       font-size: 15px;
-      opacity: 0.95;
       font-weight: 500;
+      opacity: 0.95;
     }
 
     .turnover-value {
+      margin: 12px 0;
       font-size: 48px;
       font-weight: 700;
-      margin: 12px 0;
-      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      text-shadow: 0 2px 8px rgb(0 0 0 / 10%);
     }
 
     .turnover-unit {
-      color: rgba(255, 255, 255, 0.9);
       font-size: 16px;
+      color: rgb(255 255 255 / 90%);
     }
 
     .turnover-ref {
-      color: rgba(255, 255, 255, 0.95);
-      font-size: 14px;
-      padding: 6px 0;
       display: flex;
       align-items: center;
+      padding: 6px 0;
+      font-size: 14px;
+      color: rgb(255 255 255 / 95%);
 
       &::before {
-        content: '•';
         margin-right: 8px;
         font-size: 18px;
+        content: '•';
       }
     }
   }
@@ -613,10 +615,12 @@
     width: 100%;
     height: 350px;
   }
+
   .tab-chart {
     height: 300px;
     margin-top: 12px;
   }
+
   .slow-chart {
     height: 450px;
   }

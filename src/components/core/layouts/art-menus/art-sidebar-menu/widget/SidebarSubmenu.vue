@@ -236,14 +236,14 @@
   // ── 分组标题样式 ──────────────────────────
   .menu-group-header {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     padding: 16px 20px 6px;
     font-size: 11px;
     font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     color: var(--el-text-color-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
     user-select: none;
 
     &__line {
@@ -253,8 +253,8 @@
     }
 
     &__text {
-      white-space: nowrap;
       flex-shrink: 0;
+      white-space: nowrap;
     }
 
     // 折叠态：只显示一条横线
@@ -275,17 +275,17 @@
 
   :deep(.is-quant-menu > .el-sub-menu__title::after),
   :deep(.is-quant-menu.el-menu-item::after) {
-    content: '';
     position: absolute;
     inset: 7px 8px;
-    border-radius: 10px;
+    pointer-events: none;
+    content: '';
     background: var(
       --quant-menu-gradient,
-      linear-gradient(135deg, rgba(37, 99, 235, 0.1), rgba(16, 185, 129, 0.08))
+      linear-gradient(135deg, rgb(37 99 235 / 10%), rgb(16 185 129 / 8%))
     );
+    border-radius: 10px;
     opacity: 0;
     transition: opacity 0.2s ease;
-    pointer-events: none;
   }
 
   :deep(.is-quant-menu:hover > .el-sub-menu__title::after),

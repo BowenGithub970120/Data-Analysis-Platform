@@ -271,8 +271,8 @@
   } = useMultiModelChartRenderer(
     _map,
     {
-      visibleModelKeys: allModelKeys,
-      colorOf: colorFn,
+      visibleModelKeys: allModelKeys as unknown as Ref<Set<string>>,
+      colorOf: colorFn as unknown as (k: string) => string,
       labelOf: labelFn
     },
     (payload) => emit('drilldown', payload)

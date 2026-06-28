@@ -587,8 +587,8 @@
 
 <style scoped lang="scss">
   .break-even-analysis {
-    padding: 20px;
     height: 100%;
+    padding: 20px;
     overflow: auto;
   }
 
@@ -596,16 +596,16 @@
     margin-bottom: 20px;
 
     .page-title {
+      margin: 0 0 8px;
       font-size: 24px;
       font-weight: 600;
-      margin: 0 0 8px 0;
       color: var(--el-text-color-primary);
     }
 
     .page-desc {
+      margin: 0;
       font-size: 14px;
       color: var(--el-text-color-secondary);
-      margin: 0;
     }
   }
 
@@ -616,20 +616,20 @@
   }
 
   .sidebar {
-    width: 260px;
-    flex-shrink: 0;
-    background: var(--el-bg-color);
-    border-radius: 8px;
-    border: 1px solid var(--el-border-color-light);
     display: flex;
     flex-direction: column;
+    flex-shrink: 0;
+    width: 260px;
+    background: var(--el-bg-color);
+    border: 1px solid var(--el-border-color-light);
+    border-radius: 8px;
 
     .sidebar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       padding: 16px;
       border-bottom: 1px solid var(--el-border-color-light);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
 
       h3 {
         margin: 0;
@@ -640,16 +640,16 @@
 
     .scenario-list {
       flex: 1;
-      overflow-y: auto;
       padding: 8px;
+      overflow-y: auto;
 
       .scenario-item {
-        padding: 12px;
-        border-radius: 6px;
-        cursor: pointer;
-        transition: all 0.2s;
-        margin-bottom: 8px;
         position: relative;
+        padding: 12px;
+        margin-bottom: 8px;
+        cursor: pointer;
+        border-radius: 6px;
+        transition: all 0.2s;
 
         &:hover {
           background: var(--el-fill-color-light);
@@ -665,8 +665,8 @@
         }
 
         .scenario-name {
-          font-weight: 500;
           margin-bottom: 4px;
+          font-weight: 500;
           color: var(--el-text-color-primary);
         }
 
@@ -677,30 +677,30 @@
 
         .delete-btn {
           position: absolute;
-          right: 8px;
           top: 50%;
-          transform: translateY(-50%);
+          right: 8px;
           opacity: 0;
           transition: opacity 0.2s;
+          transform: translateY(-50%);
         }
       }
     }
   }
 
   .content-area {
-    flex: 1;
-    overflow-y: auto;
     display: flex;
+    flex: 1;
     flex-direction: column;
     gap: 20px;
+    overflow-y: auto;
   }
 
   .param-card,
   .result-card {
     .card-header {
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
 
       .header-actions {
         display: flex;
@@ -721,9 +721,9 @@
 
     .result-item {
       padding: 20px;
+      text-align: center;
       background: var(--el-fill-color-light);
       border-radius: 8px;
-      text-align: center;
 
       &.highlight {
         background: var(--el-color-primary-light-9);
@@ -731,9 +731,9 @@
       }
 
       .result-label {
+        margin-bottom: 8px;
         font-size: 14px;
         color: var(--el-text-color-secondary);
-        margin-bottom: 8px;
       }
 
       .result-value {
@@ -754,7 +754,7 @@
 
   .detail-section {
     h4 {
-      margin: 0 0 16px 0;
+      margin: 0 0 16px;
       font-size: 16px;
       font-weight: 600;
       color: var(--el-text-color-primary);

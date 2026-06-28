@@ -244,15 +244,15 @@
   :deep(.el-upload-list) {
     // @apply flex gap-1.5 flex-wrap;
     display: flex;
-    gap: 0.375rem;
     flex-wrap: wrap;
+    gap: 0.375rem;
 
     .el-upload-list__item {
       // @apply w-auto outline-none b-0;
       width: auto;
+      border: 0;
       outline: 2px solid transparent;
       outline-offset: 2px;
-      border: 0px;
     }
 
     .el-upload-list__item:hover {
@@ -267,24 +267,24 @@
   }
 
   .upload-container {
+    position: relative;
     // @apply flex items-center justify-center bg-gray-50 b-1 b-dashed rounded-md b-gray-3 dark-b-dark-50
     // transition-all duration-300 text-gray-5 dark-bg-dark-5 relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    background-color: var(--color-box);
-    border-width: 1px;
-    border-style: dashed;
-    border-radius: 0.375rem;
-    border-color: var(--color-g-300); /* b-gray-3 默认值 */
-    transition: all 300ms ease;
     color: #6b7280; /* text-gray-5 默认值 */
-    position: relative;
+    background-color: var(--color-box);
+    border-color: var(--color-g-300); /* b-gray-3 默认值 */
+    border-style: dashed;
+    border-width: 1px;
+    border-radius: 0.375rem;
+    transition: all 300ms ease;
 
     // dark 模式样式（保留原自定义变量）
     @media (prefers-color-scheme: dark) {
-      border-color: var(--dark-50); /* dark-b-dark-50 */
       background-color: var(--dark-5); /* dark-bg-dark-5 */
+      border-color: var(--dark-50); /* dark-b-dark-50 */
     }
 
     .resource-btn {
@@ -292,52 +292,53 @@
       // w-[calc(100%)] mx-auto b-t-0 b-l-0 b-r-0 text-gray-5 dark-bg-dark-8 bg-gray-1 h-[calc(100%-80%)]
       // flex items-center justify-center;
       position: absolute;
-      top: 0px;
-      border-width: 1px;
-      border-style: dashed;
-      border-color: var(--default-border-dashed); /* b-gray-3 默认值 */
-      transition: all 300ms ease;
-      border-top-left-radius: 0.375rem;
-      border-top-right-radius: 0.375rem;
-      width: calc(100%);
-      margin-left: auto;
-      margin-right: auto;
-      border-top-width: 0px;
-      border-left-width: 0px;
-      border-right-width: 0px;
-      color: var(--color-g-500); /* text-gray-5 默认值 */
-      background-color: var(--art-gray-200); /* bg-gray-1 默认值 */
-      height: calc(100% - 80%);
+      top: 0;
       display: flex;
       align-items: center;
       justify-content: center;
+      width: calc(100%);
+      height: calc(100% - 80%);
+      margin-right: auto;
+      margin-left: auto;
+      color: var(--color-g-500); /* text-gray-5 默认值 */
+      background-color: var(--art-gray-200); /* bg-gray-1 默认值 */
+      border-color: var(--default-border-dashed); /* b-gray-3 默认值 */
+      border-style: dashed;
+      border-width: 1px;
+      border-top-width: 0;
+      border-right-width: 0;
+      border-left-width: 0;
+      border-top-left-radius: 0.375rem;
+      border-top-right-radius: 0.375rem;
+      transition: all 300ms ease;
     }
 
     .preview-mask {
       // @apply absolute z-8 w-full h-full rounded-md transition-all duration-300 flex items-center justify-center gap-x-3;
       position: absolute;
       z-index: 8;
+      display: flex;
+      column-gap: 0.75rem;
+      align-items: center;
+      justify-content: center;
       width: 100%;
       height: 100%;
       border-radius: 0.375rem;
       transition: all 300ms ease;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      column-gap: 0.75rem;
 
       .icon {
         // @apply hidden text-white cursor-pointer;
         display: none;
-        color: #ffffff;
-        cursor: pointer;
         font-size: 20px;
+        color: #fff;
+        cursor: pointer;
       }
     }
 
     .preview-mask:hover {
       // @apply bg-dark-5/50%;
       background-color: var(--color-g-500);
+
       .icon {
         // @apply inline;
         display: inline;

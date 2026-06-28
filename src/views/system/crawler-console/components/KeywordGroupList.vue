@@ -92,8 +92,8 @@
 <style scoped>
   .filter-card {
     padding: 16px;
-    background: var(--bg-panel, rgba(255, 255, 255, 0.03));
-    border: 1px solid rgba(255, 255, 255, 0.07);
+    background: var(--bg-panel, rgb(255 255 255 / 3%));
+    border: 1px solid rgb(255 255 255 / 7%);
     border-radius: 14px;
   }
 
@@ -138,8 +138,8 @@
   }
 
   .keyword-group-item.is-selected {
-    background: rgba(255, 255, 255, 0.02);
-    border-color: rgba(255, 255, 255, 0.08);
+    background: rgb(255 255 255 / 2%);
+    border-color: rgb(255 255 255 / 8%);
   }
 
   .keyword-group-item__bar {
@@ -185,20 +185,20 @@
 
   .keyword-group-item__weight.badge-primary {
     color: var(--primary, #409eff);
-    background: rgba(64, 158, 255, 0.1);
+    background: rgb(64 158 255 / 10%);
   }
 
   .keyword-group-item__weight.badge-danger {
     color: var(--danger, #f56c6c);
-    background: rgba(245, 108, 108, 0.1);
+    background: rgb(245 108 108 / 10%);
   }
 
   .keyword-group-item__name {
+    overflow: hidden;
     font-size: 0.8125rem;
     color: var(--text-primary);
-    white-space: nowrap;
-    overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .keyword-group-item__count {
@@ -209,34 +209,34 @@
 
   .keyword-group-item__actions {
     display: flex;
-    gap: 4px;
     flex-shrink: 0;
+    gap: 4px;
   }
 
   .action-btn {
-    width: 24px;
-    height: 24px;
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 24px;
+    height: 24px;
     font-size: 0.75rem;
     color: var(--text-muted);
-    background: none;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 4px;
     cursor: pointer;
+    background: none;
+    border: 1px solid rgb(255 255 255 / 10%);
+    border-radius: 4px;
     transition: all 0.15s ease;
   }
 
   .action-btn:hover {
     color: var(--text-primary);
-    border-color: rgba(255, 255, 255, 0.25);
+    border-color: rgb(255 255 255 / 25%);
   }
 
   .action-btn--danger:hover {
     color: var(--danger, #f56c6c);
-    border-color: rgba(245, 108, 108, 0.4);
-    background: rgba(245, 108, 108, 0.08);
+    background: rgb(245 108 108 / 8%);
+    border-color: rgb(245 108 108 / 40%);
   }
 
   /* 展开的关键词 */
@@ -251,26 +251,27 @@
     display: inline-flex;
     padding: 2px 8px;
     font-size: 0.6875rem;
-    border-radius: 4px;
     border: 1px solid;
+    border-radius: 4px;
   }
 
   .kw-tag--include {
     color: var(--success, #67c23a);
-    background: rgba(103, 194, 58, 0.06);
-    border-color: rgba(103, 194, 58, 0.2);
+    background: rgb(103 194 58 / 6%);
+    border-color: rgb(103 194 58 / 20%);
   }
 
   .kw-tag--exclude {
     color: var(--danger, #f56c6c);
-    background: rgba(245, 108, 108, 0.06);
-    border-color: rgba(245, 108, 108, 0.2);
+    background: rgb(245 108 108 / 6%);
+    border-color: rgb(245 108 108 / 20%);
   }
 
   /* 通用工具类 */
   .text-xs {
     font-size: 0.75rem;
   }
+
   .text-text-muted {
     color: var(--text-muted);
   }
@@ -279,10 +280,10 @@
     padding: 6px 16px;
     font-size: 0.8125rem;
     color: #fff;
+    cursor: pointer;
     background: var(--primary, #409eff);
     border: none;
     border-radius: 6px;
-    cursor: pointer;
   }
 
   .btn-primary:hover {

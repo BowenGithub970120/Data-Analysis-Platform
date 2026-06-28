@@ -352,9 +352,9 @@
   }
 
   .import-upload-tip {
+    margin-top: 4px;
     font-size: 11px;
     color: var(--el-text-color-placeholder);
-    margin-top: 4px;
   }
 
   .import-preview {
@@ -370,33 +370,33 @@
     }
 
     &__table {
-      border-radius: 8px;
-      overflow: hidden;
-      border: 1px solid var(--el-border-color-light);
       max-height: 220px;
+      overflow: hidden;
       overflow-y: auto;
+      border: 1px solid var(--el-border-color-light);
+      border-radius: 8px;
 
       table {
         width: 100%;
-        border-collapse: collapse;
         font-size: 12px;
+        border-collapse: collapse;
 
         th {
-          background: var(--el-fill-color-light);
-          color: var(--el-text-color-secondary);
-          font-weight: 600;
-          text-align: left;
-          padding: 6px 12px;
           position: sticky;
           top: 0;
+          padding: 6px 12px;
+          font-weight: 600;
+          color: var(--el-text-color-secondary);
+          text-align: left;
+          background: var(--el-fill-color-light);
           border-bottom: 1px solid var(--el-border-color-light);
         }
 
         td {
           padding: 5px 12px;
+          font-variant-numeric: tabular-nums;
           color: var(--el-text-color-primary);
           border-bottom: 1px solid var(--el-fill-color-lighter);
-          font-variant-numeric: tabular-nums;
         }
 
         tr:last-child td {
@@ -407,10 +407,10 @@
   }
 
   .source-meta-hint {
-    font-size: 12px;
-    color: var(--el-text-color-placeholder);
-    line-height: 1.5;
     padding: 8px 12px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--el-text-color-placeholder);
     background: var(--el-fill-color-light);
     border-radius: 8px;
   }

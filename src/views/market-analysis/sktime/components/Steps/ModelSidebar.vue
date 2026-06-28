@@ -122,17 +122,20 @@
       span {
         color: var(--el-text-color-placeholder);
       }
+
       strong {
-        color: var(--el-text-color-primary);
         font-weight: 600;
+        color: var(--el-text-color-primary);
       }
 
       .is-good {
         color: var(--el-color-success);
       }
+
       .is-bad {
         color: var(--el-color-danger);
       }
+
       .is-warn {
         color: var(--el-color-warning);
       }
@@ -141,49 +144,49 @@
 
   .sidebar-model-summary {
     &__name {
+      margin-bottom: 4px;
       font-size: 15px;
       font-weight: 700;
       color: var(--el-text-color-primary);
-      margin-bottom: 4px;
     }
 
     &__category {
+      display: inline-block;
+      padding: 2px 8px;
+      margin-bottom: 8px;
       font-size: 11px;
       color: var(--el-color-primary);
       background: color-mix(in srgb, var(--el-color-primary) 8%, transparent);
-      display: inline-block;
-      padding: 2px 8px;
       border-radius: 6px;
-      margin-bottom: 8px;
     }
 
     &__desc {
-      font-size: 12px;
-      color: var(--el-text-color-secondary);
-      line-height: 1.5;
       margin-bottom: 8px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--el-text-color-secondary);
     }
 
     &__tags {
       display: flex;
-      gap: 4px;
       flex-wrap: wrap;
+      gap: 4px;
       margin-bottom: 8px;
     }
 
     &__params {
-      border-top: 1px solid var(--el-border-color-lighter);
       padding-top: 8px;
       margin-top: 4px;
+      border-top: 1px solid var(--el-border-color-lighter);
     }
 
     &__params-label {
-      font-size: 10px;
-      color: var(--el-text-color-placeholder);
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
       display: block;
       margin-bottom: 4px;
+      font-size: 10px;
+      color: var(--el-text-color-placeholder);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
     }
 
     &__param-list {
@@ -199,18 +202,18 @@
     }
 
     &__param-item {
+      padding: 2px 6px;
       font-size: 11px;
       color: var(--el-text-color-secondary);
       background: var(--el-fill-color-light);
-      padding: 2px 6px;
       border-radius: 4px;
     }
   }
 
   .sidebar-empty {
+    padding: 16px 0;
     font-size: 12px;
     color: var(--el-text-color-placeholder);
     text-align: center;
-    padding: 16px 0;
   }
 </style>

@@ -44,9 +44,9 @@
                   <div
                     style="
                       display: flex;
-                      justify-content: space-between;
                       gap: 12px;
                       align-items: center;
+                      justify-content: space-between;
                     "
                   >
                     <span>{{ f.label }}</span>
@@ -56,7 +56,7 @@
                   </div>
                 </el-option>
               </el-select>
-              <p style="font-size: 11px; color: var(--el-text-color-placeholder); margin-top: 4px">
+              <p style="margin-top: 4px; font-size: 11px; color: var(--el-text-color-placeholder)">
                 需要检验增量贡献的因子
               </p>
             </div>
@@ -81,9 +81,9 @@
                   <div
                     style="
                       display: flex;
-                      justify-content: space-between;
                       gap: 12px;
                       align-items: center;
+                      justify-content: space-between;
                     "
                   >
                     <span>{{ f.label }}</span>
@@ -93,7 +93,7 @@
                   </div>
                 </el-option>
               </el-select>
-              <p style="font-size: 11px; color: var(--el-text-color-placeholder); margin-top: 4px">
+              <p style="margin-top: 4px; font-size: 11px; color: var(--el-text-color-placeholder)">
                 用于正交化的控制变量，至少 1 个
               </p>
             </div>
@@ -114,7 +114,7 @@
                 <el-option label="600519.SH" value="600519.SH" />
                 <el-option label="000858.SZ" value="000858.SZ" />
               </el-select>
-              <p style="font-size: 11px; color: var(--el-text-color-placeholder); margin-top: 4px">
+              <p style="margin-top: 4px; font-size: 11px; color: var(--el-text-color-placeholder)">
                 至少 2 个标的代码，支持手动输入
               </p>
             </div>
@@ -379,33 +379,33 @@
 
   // 全局参数摘要展示区（复用 SingleFactorPanel 同款样式）
   .fa-param-summary {
-    background: rgba(99, 102, 241, 0.04);
-    border: 1px solid rgba(99, 102, 241, 0.12);
-    border-radius: 12px;
-    padding: 10px 14px;
     display: flex;
     flex-direction: column;
     gap: 6px;
+    padding: 10px 14px;
+    background: rgb(99 102 241 / 4%);
+    border: 1px solid rgb(99 102 241 / 12%);
+    border-radius: 12px;
   }
 
   .fa-param-summary__row {
     display: flex;
-    justify-content: space-between;
     align-items: baseline;
+    justify-content: space-between;
     font-size: 12px;
     line-height: 1.5;
   }
 
   .fa-param-summary__label {
-    color: var(--el-text-color-secondary, #64748b);
     font-weight: 600;
+    color: var(--el-text-color-secondary, #64748b);
   }
 
   .fa-param-summary__val {
-    color: var(--el-text-color-primary, #0f172a);
-    font-weight: 700;
     font-family: 'JetBrains Mono', monospace;
     font-size: 11px;
+    font-weight: 700;
+    color: var(--el-text-color-primary, #0f172a);
   }
 
   .fa-orth-kpi-grid {
@@ -414,7 +414,7 @@
     gap: 12px;
   }
 
-  @media (max-width: 1024px) {
+  @media (width <= 1024px) {
     .fa-orth-kpi-grid {
       grid-template-columns: repeat(2, 1fr);
     }
@@ -425,20 +425,21 @@
     flex-direction: column;
     gap: 6px;
     padding: 16px;
-    border-radius: 16px;
     text-align: center;
+    border-radius: 16px;
   }
 
   .fa-orth-kpi-card__icon {
-    width: 36px;
-    height: 36px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 10px;
-    background: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(139, 92, 246, 0.18));
-    color: #6366f1;
+    width: 36px;
+    height: 36px;
     margin: 0 auto;
+    color: #6366f1;
+    background: linear-gradient(135deg, rgb(99 102 241 / 12%), rgb(139 92 246 / 18%));
+    border-radius: 10px;
+
     i {
       font-size: 17px;
       line-height: 1;
@@ -447,8 +448,8 @@
 
   .fa-orth-kpi-card__label {
     font-size: 12px;
-    color: var(--el-text-color-secondary, #64748b);
     font-weight: 600;
+    color: var(--el-text-color-secondary, #64748b);
   }
 
   .fa-orth-kpi-card__value {
@@ -464,38 +465,41 @@
 
   .fa-orth-verdict-row {
     display: flex;
-    gap: 16px;
     flex-wrap: wrap;
+    gap: 16px;
   }
 
   .fa-orth-verdict-card {
     display: inline-flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     padding: 10px 16px;
-    border-radius: 12px;
     font-size: 13px;
     font-weight: 600;
+    border-radius: 12px;
 
     &.tone-success {
-      background: rgba(34, 197, 94, 0.1);
       color: #22c55e;
-      border: 1px solid rgba(34, 197, 94, 0.2);
+      background: rgb(34 197 94 / 10%);
+      border: 1px solid rgb(34 197 94 / 20%);
     }
+
     &.tone-warning {
-      background: rgba(250, 204, 21, 0.1);
       color: #ca8a04;
-      border: 1px solid rgba(250, 204, 21, 0.2);
+      background: rgb(250 204 21 / 10%);
+      border: 1px solid rgb(250 204 21 / 20%);
     }
+
     &.tone-danger {
-      background: rgba(239, 68, 68, 0.1);
       color: #ef4444;
-      border: 1px solid rgba(239, 68, 68, 0.2);
+      background: rgb(239 68 68 / 10%);
+      border: 1px solid rgb(239 68 68 / 20%);
     }
+
     &.tone-info {
-      background: rgba(59, 130, 246, 0.1);
       color: #3b82f6;
-      border: 1px solid rgba(59, 130, 246, 0.2);
+      background: rgb(59 130 246 / 10%);
+      border: 1px solid rgb(59 130 246 / 20%);
     }
   }
 

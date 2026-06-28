@@ -135,8 +135,8 @@
   .summary-card p,
   .insight-item p {
     margin: 0;
-    color: var(--el-text-color-secondary);
     line-height: 1.7;
+    color: var(--el-text-color-secondary);
   }
 
   .insight-list {
@@ -147,7 +147,7 @@
 
   .insight-item {
     padding: 14px 16px;
-    border-radius: 14px;
     background: var(--el-fill-color-light);
+    border-radius: 14px;
   }
 </style>

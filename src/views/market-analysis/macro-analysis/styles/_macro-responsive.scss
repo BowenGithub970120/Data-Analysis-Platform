@@ -1,4 +1,5 @@
-@use '@styles/core/_responsive-mixins.scss' as *;
+@use '@styles/core/responsive-mixins.scss' as *;
+
 /**
  * Macro Analysis — Responsive Styles
  * 宏观分析页响应式：3Tab + 日期选择器 + 导出工具栏
@@ -13,7 +14,7 @@
 // Tabs Header — 移动端日期选择器换行
 // ============================================================
 
-@media (max-width: 767.98px) {
+@media (width <= 767.98px) {
   .macro-tabs-header {
     flex-direction: column;
     gap: 8px;
@@ -21,8 +22,8 @@
 
     // 日期选择器在右侧 → 移动端下方全宽
     .macro-date-range {
-      width: 100%;
       justify-content: space-between;
+      width: 100%;
       padding: 0 4px;
 
       .el-date-editor {
@@ -32,18 +33,18 @@
     }
 
     .macro-date-range__label {
-      white-space: nowrap;
       font-size: 12px;
+      white-space: nowrap;
     }
   }
 }
 
-@media (max-width: 639.98px) {
+@media (width <= 639.98px) {
   .macro-tabs-header {
     .macro-date-range {
       flex-direction: column;
-      align-items: stretch;
       gap: 4px;
+      align-items: stretch;
 
       .macro-date-range__label {
         margin-bottom: 2px;
@@ -56,7 +57,7 @@
 // Tab 溢出 — 移动端横向滚动
 // ============================================================
 
-@media (max-width: 639.98px) {
+@media (width <= 639.98px) {
   .macro-main-tabs {
     .el-tabs__nav-wrap {
       overflow-x: auto;
@@ -68,8 +69,8 @@
     }
 
     .el-tabs__item {
-      font-size: 12px;
       padding: 0 12px;
+      font-size: 12px;
       white-space: nowrap;
     }
   }
@@ -79,7 +80,7 @@
 // 数据区 — 移动端间距压缩
 // ============================================================
 
-@media (max-width: 767.98px) {
+@media (width <= 767.98px) {
   .macro-data-area {
     padding: 8px 0;
   }
@@ -93,7 +94,7 @@
 // 工具栏 — 移动端标题+按钮换行
 // ============================================================
 
-@media (max-width: 767.98px) {
+@media (width <= 767.98px) {
   .beef-import-toolbar {
     flex-wrap: wrap;
     gap: 8px;
@@ -108,11 +109,11 @@
 // 国内市场 — 图表区域
 // ============================================================
 
-@media (max-width: 767.98px) {
+@media (width <= 767.98px) {
   .domestic-kline-section,
   .domestic-chart-section {
-    margin-top: 8px;
     padding: 0 2px;
+    margin-top: 8px;
   }
 }
 
@@ -120,7 +121,7 @@
 // 页面容器 — 间距
 // ============================================================
 
-@media (max-width: 639.98px) {
+@media (width <= 639.98px) {
   .macro-analysis-page {
     padding: 4px;
   }
@@ -130,7 +131,7 @@
 // SyncedChartRow — 移动端单栏
 // ============================================================
 
-@media (max-width: 767.98px) {
+@media (width <= 767.98px) {
   .sync-chart-row {
     flex-direction: column;
     gap: 10px;
@@ -146,7 +147,7 @@
 // 日期选择器 — 移动端面板适配
 // ============================================================
 
-@media (max-width: 767.98px) {
+@media (width <= 767.98px) {
   .macro-date-range .el-date-editor {
     width: 100% !important;
   }

@@ -171,34 +171,34 @@
 
   // 上涨/盈利 - 红色（A股红涨）
   .art-trend-tag--profit {
-    background-color: oklch(0.73 0.15 25.3 / 0.12);
     color: var(--art-error);
+    background-color: oklch(73% 0.15 25.3deg / 12%);
 
     .dark & {
-      background-color: oklch(0.73 0.15 25.3 / 0.2);
-      color: oklch(0.73 0.15 25.3);
+      color: oklch(73% 0.15 25.3deg);
+      background-color: oklch(73% 0.15 25.3deg / 20%);
     }
   }
 
   // 下跌/亏损 - 绿色（A股绿跌）
   .art-trend-tag--loss {
-    background-color: oklch(0.78 0.17 166.1 / 0.12);
     color: var(--art-success);
+    background-color: oklch(78% 0.17 166.1deg / 12%);
 
     .dark & {
-      background-color: oklch(0.78 0.17 166.1 / 0.2);
-      color: oklch(0.78 0.17 166.1);
+      color: oklch(78% 0.17 166.1deg);
+      background-color: oklch(78% 0.17 166.1deg / 20%);
     }
   }
 
   // 中性 - 灰色
   .art-trend-tag--neutral {
-    background-color: oklch(0.6 0 / 0 / 0.08);
     color: var(--art-gray-600, var(--art-gray-600));
+    background-color: oklch(60% 0 / 0% / 0.08);
 
     .dark & {
-      background-color: oklch(0 0 / 0 / 0.2);
       color: var(--art-gray-400, var(--art-gray-500));
+      background-color: oklch(0% 0 / 0% / 0.2);
     }
   }
 

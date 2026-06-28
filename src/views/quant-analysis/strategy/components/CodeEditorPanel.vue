@@ -153,16 +153,16 @@
 
   .sr-code-header {
     display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
     gap: 16px;
+    align-items: flex-start;
+    justify-content: space-between;
   }
 
   .sr-code-actions {
     display: flex;
-    align-items: center;
-    gap: 12px;
     flex-shrink: 0;
+    gap: 12px;
+    align-items: center;
   }
 
   .sr-code-hint {
@@ -172,20 +172,20 @@
 
   .sr-param-toolbar-btn {
     display: inline-flex;
-    align-items: center;
     gap: 6px;
+    align-items: center;
     padding: 6px 12px;
+    font-size: 13px;
+    color: var(--sr-text-main, var(--art-gray-800));
+    cursor: pointer;
+    background: var(--sr-panel, #fff);
     border: 1px solid var(--sr-border, var(--art-gray-300));
     border-radius: 6px;
-    background: var(--sr-panel, #fff);
-    color: var(--sr-text-main, var(--art-gray-800));
-    font-size: 13px;
-    cursor: pointer;
     transition: all 0.2s;
 
     &:hover {
-      border-color: var(--sr-accent, var(--art-primary));
       color: var(--sr-accent, var(--art-primary));
+      border-color: var(--sr-accent, var(--art-primary));
     }
 
     i {
@@ -196,9 +196,9 @@
   .sr-code-editor {
     flex: 1;
     min-height: 520px;
+    overflow: hidden;
     border: 1px solid var(--sr-border, var(--art-gray-300));
     border-radius: 8px;
-    overflow: hidden;
   }
 
   .sr-code-fallback {

@@ -1,21 +1,22 @@
 .backtest-hub {
   --qa-bg:
-    radial-gradient(circle at top left, rgba(37, 99, 235, 0.14), transparent 30%),
-    linear-gradient(180deg, rgba(248, 250, 252, 0.96) 0%, rgba(241, 245, 249, 0.94) 100%);
-  --qa-panel: rgba(255, 255, 255, 0.84);
-  --qa-border: rgba(148, 163, 184, 0.22);
+    radial-gradient(circle at top left, rgb(37 99 235 / 14%), transparent 30%),
+    linear-gradient(180deg, rgb(248 250 252 / 96%) 0%, rgb(241 245 249 / 94%) 100%);
+  --qa-panel: rgb(255 255 255 / 84%);
+  --qa-border: rgb(148 163 184 / 22%);
   --qa-text: #0f172a;
   --qa-text-sub: var(--art-gray-700);
+
   min-height: 100%;
   background: var(--qa-bg);
 }
 
 html.dark .backtest-hub {
   --qa-bg:
-    radial-gradient(circle at top left, rgba(34, 211, 238, 0.12), transparent 28%),
-    linear-gradient(180deg, rgba(2, 6, 23, 0.96) 0%, rgba(15, 23, 42, 0.98) 100%);
-  --qa-panel: rgba(15, 23, 42, 0.82);
-  --qa-border: rgba(71, 85, 105, 0.42);
+    radial-gradient(circle at top left, rgb(34 211 238 / 12%), transparent 28%),
+    linear-gradient(180deg, rgb(2 6 23 / 96%) 0%, rgb(15 23 42 / 98%) 100%);
+  --qa-panel: rgb(15 23 42 / 82%);
+  --qa-border: rgb(71 85 105 / 42%);
   --qa-text: var(--art-gray-300);
   --qa-text-sub: var(--art-gray-600);
 }
@@ -26,8 +27,8 @@ html.dark .backtest-hub {
 .backtest-hub :deep(.bh-ops-card),
 .backtest-hub :deep(.bh-results__empty) {
   background: var(--qa-panel);
-  border: 1px solid var(--qa-border);
   backdrop-filter: blur(16px);
+  border: 1px solid var(--qa-border);
 }
 
 .backtest-hub :deep(.bh-overview__title),
@@ -58,18 +59,12 @@ html.dark .backtest-hub {
   background: color-mix(in srgb, var(--qa-panel) 92%, transparent);
 }
 
-.backtest-hub {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
 .glass-subcard {
-  border: 1px solid color-mix(in srgb, var(--quant-accent) 12%, transparent);
   background: linear-gradient(
     135deg,
     color-mix(in srgb, var(--quant-accent) 8%, transparent),
     color-mix(in srgb, var(--art-gray-900) 2%, transparent)
   );
+  border: 1px solid color-mix(in srgb, var(--quant-accent) 12%, transparent);
   border-radius: calc(var(--custom-radius) + 4px);
 }

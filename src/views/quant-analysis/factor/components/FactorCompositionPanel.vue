@@ -256,17 +256,19 @@
 
   .fcp-intro {
     padding: 16px;
+
     h3 {
       margin: 0 0 6px;
       font-size: 18px;
       font-weight: 800;
       color: var(--qa-text, var(--art-gray-900));
     }
+
     p {
       margin: 0;
       font-size: 13px;
-      color: var(--qa-text-sub, var(--art-gray-700));
       line-height: 1.5;
+      color: var(--qa-text-sub, var(--art-gray-700));
     }
   }
 
@@ -284,9 +286,9 @@
 
   .fcp-factor-opt {
     display: flex;
-    justify-content: space-between;
     gap: 12px;
     align-items: center;
+    justify-content: space-between;
   }
 
   .fcp-factor-cat {
@@ -302,23 +304,23 @@
 
   .fcp-weight-item {
     padding: 10px 12px;
+    background: rgb(255 255 255 / 50%);
+    border: 1px solid var(--qa-border, rgb(148 163 184 / 16%));
     border-radius: 10px;
-    border: 1px solid var(--qa-border, rgba(148, 163, 184, 0.16));
-    background: rgba(255, 255, 255, 0.5);
   }
 
   .fcp-weight-header {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     margin-bottom: 8px;
   }
 
   .fcp-weight-name {
+    flex: 1;
     font-size: 13px;
     font-weight: 700;
     color: var(--qa-text, var(--art-gray-900));
-    flex: 1;
   }
 
   .fcp-weight-remove {
@@ -327,24 +329,24 @@
     justify-content: center;
     width: 20px;
     height: 20px;
-    border-radius: 50%;
-    border: none;
-    background: transparent;
+    font-size: 14px;
     color: var(--art-gray-400);
     cursor: pointer;
-    font-size: 14px;
+    background: transparent;
+    border: none;
+    border-radius: 50%;
     transition: all 0.15s;
 
     &:hover {
       color: var(--el-color-danger);
-      background: rgba(245, 108, 108, 0.08);
+      background: rgb(245 108 108 / 8%);
     }
   }
 
   .fcp-weight-slider-row {
     display: flex;
-    align-items: center;
     gap: 10px;
+    align-items: center;
   }
 
   .fcp-slider {
@@ -358,11 +360,12 @@
   .fcp-empty-hint {
     display: flex;
     flex-direction: column;
-    align-items: center;
     gap: 6px;
+    align-items: center;
     padding: 24px;
-    color: var(--qa-text-sub, var(--art-gray-700));
     font-size: 13px;
+    color: var(--qa-text-sub, var(--art-gray-700));
+
     i {
       font-size: 28px;
       opacity: 0.3;
@@ -371,40 +374,40 @@
 
   .fcp-norm-hint {
     display: flex;
-    align-items: center;
     gap: 4px;
-    margin-top: 10px;
+    align-items: center;
     padding: 8px 12px;
-    border-radius: 8px;
-    background: rgba(59, 130, 246, 0.04);
-    border: 1px solid rgba(59, 130, 246, 0.1);
+    margin-top: 10px;
     font-size: 11px;
     color: var(--qa-text-sub, var(--art-gray-700));
+    background: rgb(59 130 246 / 4%);
+    border: 1px solid rgb(59 130 246 / 10%);
+    border-radius: 8px;
   }
 
   .fcp-norm-warn {
-    color: var(--art-warning);
     font-weight: 600;
+    color: var(--art-warning);
   }
 
   .fcp-actions {
-    margin-top: 14px;
     display: flex;
     gap: 8px;
+    margin-top: 14px;
   }
 
   // ── 预览 ──────────────────────────────────────────────────────────────────
 
   .fcp-preview-name {
     display: flex;
-    align-items: center;
     gap: 6px;
+    align-items: center;
+    padding: 8px 12px;
+    margin-bottom: 12px;
     font-size: 14px;
     font-weight: 700;
     color: var(--el-color-primary);
-    margin-bottom: 12px;
-    padding: 8px 12px;
-    background: rgba(59, 130, 246, 0.06);
+    background: rgb(59 130 246 / 6%);
     border-radius: 8px;
   }
 
@@ -415,24 +418,24 @@
   }
 
   .fcp-preview-stat {
-    text-align: center;
     padding: 10px;
+    text-align: center;
+    border: 1px solid var(--qa-border, rgb(148 163 184 / 16%));
     border-radius: 8px;
-    border: 1px solid var(--qa-border, rgba(148, 163, 184, 0.16));
   }
 
   .fcp-preview-label {
     display: block;
+    margin-bottom: 4px;
     font-size: 11px;
     color: var(--qa-text-sub, var(--art-gray-700));
-    margin-bottom: 4px;
   }
 
   .fcp-preview-value {
     font-size: 18px;
     font-weight: 800;
-    color: var(--qa-text, var(--art-gray-900));
     font-variant-numeric: tabular-nums;
+    color: var(--qa-text, var(--art-gray-900));
   }
 
   // ── 方案管理 ──────────────────────────────────────────────────────────────
@@ -454,14 +457,14 @@
     align-items: center;
     justify-content: space-between;
     padding: 8px 12px;
-    border-radius: 8px;
-    border: 1px solid var(--qa-border, rgba(148, 163, 184, 0.16));
     cursor: pointer;
+    border: 1px solid var(--qa-border, rgb(148 163 184 / 16%));
+    border-radius: 8px;
     transition: all 0.15s;
 
     &:hover {
+      background: rgb(59 130 246 / 4%);
       border-color: var(--el-color-primary);
-      background: rgba(59, 130, 246, 0.04);
     }
   }
 
@@ -486,32 +489,32 @@
 
   .fcp-bar-row {
     display: flex;
-    align-items: center;
     gap: 10px;
+    align-items: center;
   }
 
   .fcp-bar-label {
     width: 120px;
+    overflow: hidden;
     font-size: 12px;
     font-weight: 600;
     color: var(--qa-text, var(--art-gray-900));
-    white-space: nowrap;
-    overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .fcp-bar-track {
     flex: 1;
     height: 20px;
-    border-radius: 4px;
-    background: rgba(148, 163, 184, 0.1);
     overflow: hidden;
+    background: rgb(148 163 184 / 10%);
+    border-radius: 4px;
   }
 
   .fcp-bar-fill {
     height: 100%;
-    border-radius: 4px;
     background: linear-gradient(90deg, var(--art-primary), var(--chart-8));
+    border-radius: 4px;
     transition: width 0.3s ease;
   }
 
@@ -519,18 +522,18 @@
     width: 60px;
     font-size: 12px;
     font-weight: 700;
+    font-variant-numeric: tabular-nums;
     color: var(--qa-text, var(--art-gray-900));
     text-align: right;
-    font-variant-numeric: tabular-nums;
   }
 
   .fcp-empty-viz {
     display: flex;
     flex-direction: column;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     padding: 60px;
-    color: var(--qa-text-sub, var(--art-gray-700));
     font-size: 13px;
+    color: var(--qa-text-sub, var(--art-gray-700));
   }
 </style>

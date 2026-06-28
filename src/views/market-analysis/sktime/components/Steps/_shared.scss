@@ -11,24 +11,24 @@ $sktime-drawer-height: 60vh;
   display: flex;
   align-items: stretch;
   padding: 0;
-  list-style: none;
   margin: 0;
+  list-style: none;
 
   &__item {
+    position: relative;
     display: flex;
-    align-items: center;
     flex: 1;
+    align-items: center;
     cursor: pointer;
     user-select: none;
-    position: relative;
 
     // 连接线：只出现在非最后一项的前面
     &:not(:last-child)::after {
-      content: '';
       flex: 1;
       height: 2px;
-      background: var(--el-fill-color-light);
       margin: 0 6px;
+      content: '';
+      background: var(--el-fill-color-light);
       border-radius: 2px;
       transition: background 0.4s ease;
     }
@@ -36,6 +36,7 @@ $sktime-drawer-height: 60vh;
     &.is-done:not(:last-child)::after {
       background: var(--el-color-primary-light-7);
     }
+
     &.is-active:not(:last-child)::after {
       background: var(--el-color-primary-light-5);
     }
@@ -46,32 +47,34 @@ $sktime-drawer-height: 60vh;
 
     &.is-done {
       .sktime-step-bar__dot {
+        color: var(--text-inverse);
         background: var(--el-color-primary);
         border-color: var(--el-color-primary);
-        color: var(--text-inverse);
       }
     }
 
     &.is-active {
       .sktime-step-bar__dot {
+        color: var(--text-inverse);
         background: var(--el-color-primary);
         border-color: var(--el-color-primary);
-        color: var(--text-inverse);
         box-shadow: 0 0 0 5px color-mix(in srgb, var(--el-color-primary) 18%, transparent);
         animation: step-dot-pulse 2s ease-in-out infinite;
       }
+
       .sktime-step-bar__label {
-        color: var(--el-color-primary);
         font-weight: 700;
+        color: var(--el-color-primary);
       }
     }
 
     &.is-pending {
       .sktime-step-bar__dot {
+        color: var(--el-text-color-placeholder);
         background: var(--el-fill-color-lighter);
         border-color: var(--el-border-color-light);
-        color: var(--el-text-color-placeholder);
       }
+
       .sktime-step-bar__label {
         color: var(--el-text-color-secondary);
       }
@@ -79,36 +82,36 @@ $sktime-drawer-height: 60vh;
   }
 
   &__dot {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    border: 2px solid var(--el-border-color-light);
+    position: relative;
+    z-index: 1;
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     justify-content: center;
+    width: 32px;
+    height: 32px;
     font-size: 13px;
     font-weight: 700;
-    flex-shrink: 0;
-    transition: all 0.3s ease;
-    background: var(--el-fill-color-light);
     color: var(--el-text-color-placeholder);
-    z-index: 1;
-    position: relative;
+    background: var(--el-fill-color-light);
+    border: 2px solid var(--el-border-color-light);
+    border-radius: 50%;
+    transition: all 0.3s ease;
 
     // 顶部小三角指示器（仅激活态）
     &::after {
-      content: '';
       position: absolute;
       bottom: -8px;
       left: 50%;
-      transform: translateX(-50%);
       width: 0;
       height: 0;
-      border-left: 5px solid transparent;
-      border-right: 5px solid transparent;
+      content: '';
       border-top: 5px solid var(--el-color-primary);
+      border-right: 5px solid transparent;
+      border-left: 5px solid transparent;
       opacity: 0;
       transition: opacity 0.3s;
+      transform: translateX(-50%);
     }
   }
 
@@ -119,10 +122,10 @@ $sktime-drawer-height: 60vh;
   &__content {
     display: flex;
     flex-direction: column;
-    margin-left: 10px;
-    margin-right: 4px;
-    white-space: nowrap;
     min-width: 0;
+    margin-right: 4px;
+    margin-left: 10px;
+    white-space: nowrap;
   }
 
   &__label {
@@ -134,13 +137,13 @@ $sktime-drawer-height: 60vh;
   }
 
   &__desc {
+    margin-top: 2px;
     font-size: 11px;
     color: var(--el-text-color-placeholder);
+    opacity: 0.7;
     transition:
       color 0.2s,
       opacity 0.2s;
-    margin-top: 2px;
-    opacity: 0.7;
   }
 
   &__chevron {
@@ -153,6 +156,7 @@ $sktime-drawer-height: 60vh;
   100% {
     box-shadow: 0 0 0 5px color-mix(in srgb, var(--el-color-primary) 18%, transparent);
   }
+
   50% {
     box-shadow: 0 0 0 8px color-mix(in srgb, var(--el-color-primary) 10%, transparent);
   }
@@ -160,50 +164,51 @@ $sktime-drawer-height: 60vh;
 
 // 侧边栏
 .sktime-sidebar {
-  width: $sktime-sidebar-width;
-  flex-shrink: 0;
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
   gap: 12px;
+  width: $sktime-sidebar-width;
   height: calc(100vh - #{$sktime-header-height} - 48px);
-  overflow-y: auto;
   padding-right: 4px;
+  overflow-y: auto;
 
   &::-webkit-scrollbar {
     width: 4px;
   }
+
   &::-webkit-scrollbar-thumb {
     background: var(--el-border-color);
     border-radius: 2px;
   }
 
   &__section {
+    padding: 14px;
     background: var(--el-bg-color-overlay);
     border: 1px solid var(--el-border-color-light);
     border-radius: 16px;
-    padding: 14px;
   }
 
   &__title {
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--el-text-color-placeholder);
     margin-bottom: 10px;
+    font-size: 11px;
     font-weight: 600;
+    color: var(--el-text-color-placeholder);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
   }
 }
 
 // 模型卡片
 .sktime-model-card {
   display: flex;
-  align-items: center;
   gap: 10px;
+  align-items: center;
   padding: 8px 10px;
-  border-radius: 10px;
   cursor: pointer;
-  transition: all 0.15s ease;
   border: 1px solid transparent;
+  border-radius: 10px;
+  transition: all 0.15s ease;
 
   &:hover {
     background: var(--el-fill-color-light);
@@ -216,19 +221,19 @@ $sktime-drawer-height: 60vh;
   }
 
   &.is-recommended::before {
-    content: '';
+    flex-shrink: 0;
     width: 6px;
     height: 6px;
-    border-radius: 50%;
+    content: '';
     background: var(--el-color-warning);
-    flex-shrink: 0;
+    border-radius: 50%;
   }
 
   &__dot {
+    flex-shrink: 0;
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    flex-shrink: 0;
   }
 
   &__info {
@@ -237,41 +242,42 @@ $sktime-drawer-height: 60vh;
   }
 
   &__name {
+    overflow: hidden;
     font-size: 13px;
     font-weight: 500;
     color: var(--el-text-color-primary);
-    white-space: nowrap;
-    overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   &__meta {
+    margin-top: 2px;
     font-size: 11px;
     color: var(--el-text-color-placeholder);
-    margin-top: 2px;
   }
 
   &__score {
     font-size: 13px;
     font-weight: 700;
-    color: var(--el-color-primary);
     font-variant-numeric: tabular-nums;
+    color: var(--el-color-primary);
   }
 }
 
 // 步骤内容区
 .sktime-step-content {
-  flex: 1;
-  min-width: 0;
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 16px;
-  overflow-y: auto;
+  min-width: 0;
   padding-right: 4px;
+  overflow-y: auto;
 
   &::-webkit-scrollbar {
     width: 4px;
   }
+
   &::-webkit-scrollbar-thumb {
     background: var(--el-border-color);
     border-radius: 2px;
@@ -288,63 +294,65 @@ $sktime-drawer-height: 60vh;
   }
 
   &__stat {
+    padding: 10px 12px;
     background: var(--el-fill-color-light);
     border-radius: 8px;
-    padding: 10px 12px;
 
     span {
-      font-size: 11px;
-      color: var(--el-text-color-placeholder);
       display: block;
       margin-bottom: 2px;
+      font-size: 11px;
+      color: var(--el-text-color-placeholder);
     }
 
     strong {
       font-size: 16px;
       font-weight: 700;
-      color: var(--el-text-color-primary);
       font-variant-numeric: tabular-nums;
+      color: var(--el-text-color-primary);
     }
 
     &.is-good strong {
       color: var(--el-color-success);
     }
+
     &.is-warn strong {
       color: var(--el-color-warning);
     }
+
     &.is-bad strong {
       color: var(--el-color-danger);
     }
   }
 
   &__table {
-    border-radius: 8px;
-    overflow: hidden;
-    border: 1px solid var(--el-border-color-light);
     max-height: 240px;
+    overflow: hidden;
     overflow-y: auto;
+    border: 1px solid var(--el-border-color-light);
+    border-radius: 8px;
 
     table {
       width: 100%;
-      border-collapse: collapse;
       font-size: 12px;
+      border-collapse: collapse;
 
       th {
-        background: var(--el-fill-color-light);
-        color: var(--el-text-color-secondary);
-        font-weight: 600;
-        text-align: left;
-        padding: 8px 12px;
         position: sticky;
         top: 0;
+        padding: 8px 12px;
+        font-weight: 600;
+        color: var(--el-text-color-secondary);
+        text-align: left;
+        background: var(--el-fill-color-light);
         border-bottom: 1px solid var(--el-border-color-light);
       }
 
       td {
         padding: 6px 12px;
+        font-variant-numeric: tabular-nums;
         color: var(--el-text-color-primary);
         border-bottom: 1px solid var(--el-fill-color-lighter);
-        font-variant-numeric: tabular-nums;
       }
 
       tr:last-child td {
@@ -357,63 +365,66 @@ $sktime-drawer-height: 60vh;
 // 执行流水线
 .sktime-pipeline {
   display: flex;
-  align-items: stretch;
   gap: 0;
-  background: var(--el-fill-color-light);
-  border-radius: 16px;
+  align-items: stretch;
   padding: 20px;
   overflow-x: auto;
+  background: var(--el-fill-color-light);
+  border-radius: 16px;
 
   &__stage {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    padding: 0 16px;
     position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+    padding: 0 16px;
 
     &:not(:last-child)::after {
-      content: '';
       position: absolute;
-      right: -16px;
       top: 24px;
+      right: -16px;
       width: 32px;
       height: 2px;
+      content: '';
       background: var(--el-border-color);
     }
   }
 
   &__icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 48px;
+    height: 48px;
     font-size: 20px;
+    cursor: pointer;
     background: var(--el-bg-color-overlay);
     border: 2px solid var(--el-border-color);
+    border-radius: 50%;
     transition: all 0.3s ease;
-    cursor: pointer;
 
     &.is-pending {
       opacity: 0.4;
     }
+
     &.is-running {
-      border-color: var(--el-color-primary);
       color: var(--el-color-primary);
+      border-color: var(--el-color-primary);
       animation: sktime-pulse 1.5s infinite;
     }
+
     &.is-done {
-      border-color: var(--el-color-success);
-      background: color-mix(in srgb, var(--el-color-success) 10%, transparent);
       color: var(--el-color-success);
+      background: color-mix(in srgb, var(--el-color-success) 10%, transparent);
+      border-color: var(--el-color-success);
     }
+
     &.is-error {
-      border-color: var(--el-color-danger);
-      background: color-mix(in srgb, var(--el-color-danger) 10%, transparent);
       color: var(--el-color-danger);
+      background: color-mix(in srgb, var(--el-color-danger) 10%, transparent);
+      border-color: var(--el-color-danger);
     }
   }
 
@@ -440,6 +451,7 @@ $sktime-drawer-height: 60vh;
   100% {
     box-shadow: 0 0 0 0 color-mix(in srgb, var(--el-color-primary) 30%, transparent);
   }
+
   50% {
     box-shadow: 0 0 0 8px color-mix(in srgb, var(--el-color-primary) 0%, transparent);
   }
@@ -447,50 +459,55 @@ $sktime-drawer-height: 60vh;
 
 // 结果指标卡
 .sktime-metric-card {
+  padding: 16px;
   background: var(--el-bg-color-overlay);
   border: 1px solid var(--el-border-color-light);
   border-radius: 12px;
-  padding: 16px;
 
   &__label {
+    margin-bottom: 6px;
     font-size: 11px;
     color: var(--el-text-color-placeholder);
     letter-spacing: 0.06em;
-    margin-bottom: 6px;
   }
 
   &__value {
     font-size: 24px;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
-    color: var(--el-text-color-primary);
     line-height: 1;
+    color: var(--el-text-color-primary);
 
     &.is-primary {
       color: var(--el-color-primary);
     }
+
     &.is-good {
       color: var(--el-color-success);
     }
+
     &.is-warn {
       color: var(--el-color-warning);
     }
+
     &.is-bad {
       color: var(--el-color-danger);
     }
   }
 
   &__delta {
-    font-size: 11px;
     margin-top: 4px;
+    font-size: 11px;
     font-variant-numeric: tabular-nums;
 
     &.is-better {
       color: var(--el-color-success);
     }
+
     &.is-worse {
       color: var(--el-color-danger);
     }
+
     &.is-neutral {
       color: var(--el-text-color-placeholder);
     }
@@ -511,9 +528,9 @@ $sktime-drawer-height: 60vh;
   }
 
   .art-custom-card {
+    padding: 18px;
+    background: var(--el-bg-color-overlay);
     border: 1px solid var(--el-border-color-light);
     border-radius: 20px;
-    background: var(--el-bg-color-overlay);
-    padding: 18px;
   }
 }

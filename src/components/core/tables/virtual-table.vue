@@ -141,17 +141,17 @@
 
     .virtual-table-phantom {
       position: absolute;
-      left: 0;
       top: 0;
       right: 0;
+      left: 0;
       z-index: -1;
     }
 
     .virtual-table-content {
       position: absolute;
-      left: 0;
-      right: 0;
       top: 0;
+      right: 0;
+      left: 0;
     }
 
     .virtual-table-inner {
@@ -166,10 +166,10 @@
 
         th {
           padding: 12px;
-          text-align: left;
           font-weight: 600;
-          border-bottom: 1px solid var(--el-border-color);
+          text-align: left;
           background: var(--el-fill-color-light);
+          border-bottom: 1px solid var(--el-border-color);
         }
       }
 

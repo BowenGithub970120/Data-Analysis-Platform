@@ -354,8 +354,8 @@
 
   .fa-mp-config-row {
     display: flex;
-    align-items: center;
     gap: 10px;
+    align-items: center;
   }
 
   .fa-mp-results {
@@ -363,16 +363,16 @@
   }
 
   .fa-mp-chart-title {
+    margin-bottom: 4px;
     font-size: 13px;
     font-weight: 700;
     color: var(--qa-text);
-    margin-bottom: 4px;
   }
 
   .fa-mp-conclusion {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     font-size: 13px;
     color: var(--qa-text);
 

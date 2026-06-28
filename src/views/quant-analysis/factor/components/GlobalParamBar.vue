@@ -214,39 +214,39 @@
 
 <style lang="scss" scoped>
   .gpb-wrap {
-    padding: 12px 18px;
-    margin-bottom: 14px;
     display: flex;
     flex-direction: column;
     gap: 10px;
+    padding: 12px 18px;
+    margin-bottom: 14px;
     border-radius: 16px;
   }
 
   .gpb-row {
     display: flex;
-    align-items: center;
-    gap: 12px;
     flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
 
     &--guide {
-      gap: 8px;
       flex-wrap: wrap;
+      gap: 8px;
     }
 
     &--guide > .gpb-guide-actions {
       display: flex;
-      align-items: center;
-      gap: 6px;
       flex-shrink: 0;
+      gap: 6px;
+      align-items: center;
       margin-left: auto;
     }
   }
 
   .gpb-field {
     display: flex;
-    align-items: center;
-    gap: 6px;
     flex-shrink: 0;
+    gap: 6px;
+    align-items: center;
 
     &--factor {
       flex: 1;
@@ -266,9 +266,9 @@
     white-space: nowrap;
 
     b {
+      margin-left: 2px;
       font-variant-numeric: tabular-nums;
       color: var(--el-color-primary);
-      margin-left: 2px;
     }
   }
 
@@ -276,12 +276,15 @@
     &--symbol {
       width: 140px;
     }
+
     &--period {
       width: 90px;
     }
+
     &--factor {
       flex: 1;
     }
+
     &--neutral {
       width: 120px;
     }
@@ -301,9 +304,9 @@
 
   .gpb-factor-opt {
     display: flex;
-    justify-content: space-between;
     gap: 12px;
     align-items: center;
+    justify-content: space-between;
   }
 
   .gpb-factor-cat {
@@ -313,40 +316,40 @@
 
   .gpb-icon-btn {
     display: inline-flex;
+    flex-shrink: 0;
     align-items: center;
     justify-content: center;
     width: 28px;
     height: 28px;
-    border-radius: 8px;
-    border: 1px solid var(--el-border-color);
-    background: transparent;
+    font-size: 14px;
     color: var(--art-gray-600);
     cursor: pointer;
-    font-size: 14px;
+    background: transparent;
+    border: 1px solid var(--el-border-color);
+    border-radius: 8px;
     transition: all 0.15s ease;
-    flex-shrink: 0;
 
     &:hover {
       color: var(--el-color-primary);
+      background: rgb(59 130 246 / 6%);
       border-color: var(--el-color-primary);
-      background: rgba(59, 130, 246, 0.06);
     }
   }
 
   .gpb-editor-btn {
     display: inline-flex;
-    align-items: center;
+    flex-shrink: 0;
     gap: 5px;
+    align-items: center;
     padding: 5px 12px;
-    border-radius: 8px;
-    border: 1px solid var(--el-border-color);
-    background: transparent;
-    color: var(--art-gray-600);
     font-size: 12px;
     font-weight: 600;
+    color: var(--art-gray-600);
     cursor: pointer;
+    background: transparent;
+    border: 1px solid var(--el-border-color);
+    border-radius: 8px;
     transition: all 0.15s ease;
-    flex-shrink: 0;
 
     i {
       font-size: 14px;
@@ -354,31 +357,31 @@
 
     &:hover {
       color: var(--el-color-primary);
+      background: rgb(59 130 246 / 6%);
       border-color: var(--el-color-primary);
-      background: rgba(59, 130, 246, 0.06);
     }
   }
 
   /* 预处理按钮 */
   .gpb-preprocess-btn {
     display: inline-flex;
-    align-items: center;
+    flex-shrink: 0;
     gap: 4px;
+    align-items: center;
     padding: 4px 10px;
-    border-radius: 8px;
-    border: 1px solid var(--el-border-color);
-    background: transparent;
-    color: var(--art-gray-600);
     font-size: 12px;
     font-weight: 600;
+    color: var(--art-gray-600);
     cursor: pointer;
+    background: transparent;
+    border: 1px solid var(--el-border-color);
+    border-radius: 8px;
     transition: all 0.15s ease;
-    flex-shrink: 0;
 
     &--active {
       color: var(--el-color-primary);
+      background: rgb(59 130 246 / 6%);
       border-color: var(--el-color-primary);
-      background: rgba(59, 130, 246, 0.06);
     }
 
     &:hover {
@@ -393,9 +396,9 @@
 
   .gpb-row--preprocess {
     padding: 8px 12px;
-    background: rgba(99, 102, 241, 0.03);
+    background: rgb(99 102 241 / 3%);
+    border: 1px solid rgb(99 102 241 / 8%);
     border-radius: 10px;
-    border: 1px solid rgba(99, 102, 241, 0.08);
   }
 
   .gpb-select--preprocess {
@@ -405,7 +408,7 @@
   /* 定时刷新按钮 */
   .gpb-refresh-btn--active {
     color: #22c55e;
+    background: rgb(34 197 94 / 6%);
     border-color: #22c55e;
-    background: rgba(34, 197, 94, 0.06);
   }
 </style>

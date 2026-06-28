@@ -254,11 +254,11 @@
   }
 
   .status-number {
-    font-size: 8rem;
     font-family: 'JetBrains Mono', monospace;
+    font-size: 8rem;
     letter-spacing: -0.05em;
 
-    @media (min-width: 768px) {
+    @media (width >= 768px) {
       font-size: 12rem;
     }
   }
@@ -269,15 +269,15 @@
     right: -2rem;
     font-size: 3rem;
 
-    @media (min-width: 768px) {
-      font-size: 4rem;
+    @media (width >= 768px) {
       right: -4rem;
+      font-size: 4rem;
     }
   }
 
   .error-title {
-    color: var(--art-gray-800, #383853);
     font-weight: 600;
+    color: var(--art-gray-800, #383853);
 
     .dark & {
       color: var(--art-gray-200, #c7c7d1);
@@ -285,8 +285,8 @@
   }
 
   .error-description {
-    color: var(--art-gray-500, var(--art-gray-600));
     max-width: 400px;
+    color: var(--art-gray-500, var(--art-gray-600));
 
     .dark & {
       color: var(--art-gray-500, var(--art-gray-500));
@@ -299,32 +299,33 @@
     padding: var(--space-2) var(--space-4);
     font-size: 0.875rem;
     font-weight: 500;
+    cursor: pointer;
     border-radius: 0.375rem;
     transition: all 150ms ease;
-    cursor: pointer;
 
     &--primary {
-      background-color: oklch(0.7 0.23 260);
       color: white;
+      background-color: oklch(70% 0.23 260deg);
 
       &:hover {
-        background-color: oklch(0.65 0.2 260);
+        background-color: oklch(65% 0.2 260deg);
         transform: translateY(-1px);
       }
     }
 
     &--default {
-      background-color: transparent;
       color: var(--art-gray-700, var(--art-gray-700));
+      background-color: transparent;
       border: 1px solid var(--default-border, var(--default-border));
 
       .dark & {
         color: var(--art-gray-300, #ababba);
-        border-color: rgba(255, 255, 255, 0.1);
+        border-color: rgb(255 255 255 / 10%);
       }
 
       &:hover {
         background-color: var(--art-hover-color, var(--art-gray-200));
+
         .dark & {
           background-color: var(--art-hover-color, #252530);
         }

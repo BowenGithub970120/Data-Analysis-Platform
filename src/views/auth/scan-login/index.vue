@@ -83,21 +83,21 @@
 
 <style scoped>
   .scan-login-page {
-    min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
+    min-height: 100vh;
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   }
 
   .scan-login-card {
-    background: white;
-    border-radius: 16px;
+    width: 90%;
+    max-width: 420px;
     padding: 48px 40px;
     text-align: center;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-    max-width: 420px;
-    width: 90%;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgb(0 0 0 / 30%);
   }
 
   .status-icon {
@@ -117,51 +117,51 @@
   }
 
   .title {
+    margin: 0 0 12px;
     font-size: 24px;
     font-weight: 600;
     color: #303133;
-    margin: 0 0 12px;
   }
 
   .subtitle {
+    margin: 0 0 24px;
     font-size: 14px;
     color: #909399;
-    margin: 0 0 24px;
   }
 
   .uuid-info,
   .token-info {
-    background: #f5f7fa;
-    border-radius: 8px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
     padding: 10px 16px;
     margin-bottom: 12px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
     font-size: 13px;
+    background: #f5f7fa;
+    border-radius: 8px;
   }
 
   .label {
-    color: #909399;
-    font-weight: 500;
     flex-shrink: 0;
+    font-weight: 500;
+    color: #909399;
   }
 
   .value {
-    color: #409eff;
-    font-family: monospace;
-    word-break: break-all;
     overflow: hidden;
+    font-family: monospace;
+    color: #409eff;
     text-overflow: ellipsis;
+    word-break: break-all;
   }
 
   .error-msg {
     display: flex;
+    gap: 8px;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    color: #f56c6c;
-    font-size: 14px;
     margin-top: 16px;
+    font-size: 14px;
+    color: #f56c6c;
   }
 </style>

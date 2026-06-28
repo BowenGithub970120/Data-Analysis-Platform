@@ -216,13 +216,13 @@
 
     .beef-toolbar {
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
       padding: 12px 16px;
-      background: var(--el-bg-color, #fff);
-      border-radius: 10px;
       margin-bottom: 16px;
+      background: var(--el-bg-color, #fff);
       border: 1px solid var(--el-border-color-lighter, var(--art-gray-300));
+      border-radius: 10px;
 
       &-title {
         font-size: 15px;
@@ -232,11 +232,11 @@
     }
 
     .beef-loading-area {
-      background: var(--el-bg-color, #fff);
-      border-radius: 14px;
       padding: 16px;
       margin-bottom: 16px;
+      background: var(--el-bg-color, #fff);
       border: 1px solid var(--el-border-color-lighter, var(--art-gray-300));
+      border-radius: 14px;
     }
 
     .beef-error {
@@ -248,7 +248,7 @@
       grid-template-columns: 1fr 1fr;
       gap: 16px;
 
-      @media (max-width: 900px) {
+      @media (width <= 900px) {
         grid-template-columns: 1fr;
       }
     }

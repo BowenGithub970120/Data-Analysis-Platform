@@ -107,10 +107,10 @@
 
 <style scoped lang="scss">
   .color-preview {
-    margin-left: 12px;
     padding: 4px 12px;
-    border-radius: 4px;
-    color: white;
+    margin-left: 12px;
     font-size: 14px;
+    color: white;
+    border-radius: 4px;
   }
 </style>

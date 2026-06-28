@@ -215,8 +215,8 @@
 <style scoped>
   .filter-card {
     padding: 16px;
-    background: var(--bg-panel, rgba(255, 255, 255, 0.03));
-    border: 1px solid rgba(255, 255, 255, 0.07);
+    background: var(--bg-panel, rgb(255 255 255 / 3%));
+    border: 1px solid rgb(255 255 255 / 7%);
     border-radius: 14px;
   }
 
@@ -245,7 +245,7 @@
     justify-content: flex-end;
     padding-top: 14px;
     margin-top: 14px;
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    border-top: 1px solid rgb(255 255 255 / 5%);
   }
 
   /* AI 过滤相关样式 */
@@ -259,14 +259,14 @@
 
   .ai-status-pill--on {
     color: var(--primary, #409eff);
-    background: rgba(64, 158, 255, 0.1);
-    border: 1px solid rgba(64, 158, 255, 0.25);
+    background: rgb(64 158 255 / 10%);
+    border: 1px solid rgb(64 158 255 / 25%);
   }
 
   .ai-status-pill--off {
     color: var(--text-muted);
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgb(255 255 255 / 5%);
+    border: 1px solid rgb(255 255 255 / 10%);
   }
 
   .ai-row {
@@ -275,7 +275,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 10px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    border-bottom: 1px solid rgb(255 255 255 / 4%);
   }
 
   .ai-row__left {
@@ -337,14 +337,14 @@
 
   .ai-test-result--pass {
     color: var(--success, #67c23a);
-    background: rgba(103, 194, 58, 0.08);
-    border: 1px solid rgba(103, 194, 58, 0.2);
+    background: rgb(103 194 58 / 8%);
+    border: 1px solid rgb(103 194 58 / 20%);
   }
 
   .ai-test-result--reject {
     color: var(--danger, #f56c6c);
-    background: rgba(245, 108, 108, 0.08);
-    border: 1px solid rgba(245, 108, 108, 0.2);
+    background: rgb(245 108 108 / 8%);
+    border: 1px solid rgb(245 108 108 / 20%);
   }
 
   .ai-test-result__verdict {
@@ -362,8 +362,8 @@
     padding: 4px 8px;
     font-size: 0.8125rem;
     color: var(--text-primary);
-    background: var(--bg-panel, rgba(255, 255, 255, 0.05));
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: var(--bg-panel, rgb(255 255 255 / 5%));
+    border: 1px solid rgb(255 255 255 / 15%);
     border-radius: 6px;
   }
 
@@ -371,8 +371,8 @@
     padding: 6px 10px;
     font-size: 0.8125rem;
     color: var(--text-primary);
-    background: var(--bg-panel, rgba(255, 255, 255, 0.05));
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: var(--bg-panel, rgb(255 255 255 / 5%));
+    border: 1px solid rgb(255 255 255 / 15%);
     border-radius: 6px;
   }
 
@@ -389,15 +389,15 @@
     padding: 6px 16px;
     font-size: 0.8125rem;
     color: #fff;
+    cursor: pointer;
     background: var(--primary, #409eff);
     border: none;
     border-radius: 6px;
-    cursor: pointer;
   }
 
   .btn-primary:disabled {
-    opacity: 0.5;
     cursor: not-allowed;
+    opacity: 0.5;
   }
 
   .btn-primary.btn-xs {
@@ -413,9 +413,11 @@
   .text-xs {
     font-size: 0.75rem;
   }
+
   .text-danger {
     color: var(--danger, #f56c6c);
   }
+
   .mt-2 {
     margin-top: 8px;
   }

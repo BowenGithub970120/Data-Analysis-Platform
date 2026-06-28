@@ -277,8 +277,9 @@
     100% {
       background-color: transparent;
     }
+
     50% {
-      background-color: oklch(0.78 0.17 166.1 / 0.15);
+      background-color: oklch(78% 0.17 166.1deg / 15%);
     }
   }
 
@@ -287,8 +288,9 @@
     100% {
       background-color: transparent;
     }
+
     50% {
-      background-color: oklch(0.73 0.15 25.3 / 0.15);
+      background-color: oklch(73% 0.15 25.3deg / 15%);
     }
   }
 
@@ -322,18 +324,18 @@
   }
 
   .text-profit {
-    color: oklch(0.58 0.15 166.1);
+    color: oklch(58% 0.15 166.1deg);
 
     .dark & {
-      color: oklch(0.78 0.17 166.1);
+      color: oklch(78% 0.17 166.1deg);
     }
   }
 
   .text-loss {
-    color: oklch(0.53 0.15 25.3);
+    color: oklch(53% 0.15 25.3deg);
 
     .dark & {
-      color: oklch(0.73 0.15 25.3);
+      color: oklch(73% 0.15 25.3deg);
     }
   }
 </style>

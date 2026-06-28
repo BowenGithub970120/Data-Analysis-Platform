@@ -168,31 +168,33 @@
     margin: 0;
     border: 1px solid var(--el-border-color);
     border-radius: var(--el-border-radius-base);
+
     .sql-editor-section {
-      width: 100%;
-      height: 100%;
       display: flex;
       flex-direction: column;
+      width: 100%;
+      height: 100%;
       min-height: 0;
     }
   }
 
   .result-section {
+    position: relative;
+    display: flex;
+    flex-direction: column;
     width: 100%;
     height: 100%;
     background: var(--el-bg-color);
-    display: flex;
-    flex-direction: column;
-    position: relative;
 
     > .tabs-header {
-      flex-shrink: 0;
       display: flex;
+      flex-shrink: 0;
       align-items: center;
       justify-content: space-between;
+      height: 40px;
       padding-right: 16px;
       border-bottom: 1px solid var(--el-border-color);
-      height: 40px;
+
       .result-tabs {
         flex: 1;
 
@@ -215,8 +217,8 @@
 
       .tabs-actions {
         display: flex;
-        align-items: center;
         gap: 8px;
+        align-items: center;
 
         .execution-info {
           margin-right: 12px;
@@ -227,19 +229,22 @@
     }
 
     > .tabs-content {
-      flex: 1;
-      overflow: auto;
       position: relative;
+      flex: 1;
       min-height: 0;
+      overflow: auto;
+
       .empty-state {
         display: flex;
         align-items: center;
         justify-content: center;
         height: 100%;
         padding: 40px;
+
         :deep(.el-empty) {
-          padding: 0;
           height: 100%;
+          padding: 0;
+
           .el-empty__image {
             height: 80%;
           }
@@ -250,30 +255,36 @@
         padding: 16px;
 
         pre {
-          white-space: pre-wrap;
-          word-break: break-word;
-          color: var(--el-color-error);
           margin: 0;
+          color: var(--el-color-error);
+          word-break: break-word;
+          white-space: pre-wrap;
         }
       }
 
       .result-table {
         height: 100%;
+
         :deep(.art-table) {
           height: 100% !important;
         }
+
         :deep(.el-table) {
           margin: 0;
+
           &::before {
             width: 0;
           }
+
           .el-table__inner-wrapper {
             &::before {
               background-color: transparent;
             }
+
             &::after {
               background-color: transparent;
             }
+
             .el-table__border-left-patch {
               background-color: transparent;
             }

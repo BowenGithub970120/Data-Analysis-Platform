@@ -18,7 +18,6 @@ import type {
   MarketInsightForecastBreakdownRow,
   MarketInsightModelDetail,
   MarketInsightModelResultRow,
-  MarketInsightTrainingFeaturePlanResponse,
   MarketInsightRuntimeConfig,
   MarketInsightSeriesDecomposition,
   MarketInsightFeatureSchemaResponse,
@@ -30,7 +29,6 @@ import type {
 import {
   getMarketInsightAvailableColumns,
   getMarketInsightFeatureColumnSchema,
-  getMarketInsightTrainingFeaturePlan,
   getDiagnosticsBootstrap
 } from '@/api/market/market-insight'
 import { getModelResultsHistory } from '@/api/market/market-insight'
@@ -292,14 +290,8 @@ export const useMarketInsightStore = defineStore(
     }
 
     // ── 数据源配置 ────────────────────────────────────────────────────
-    const dataSourceMode = ref<'preset' | 'custom'>('preset')
-    const targetCol = ref('total_import')
-    const targetLabel = ref('总进口量（当月值）')
     const availableColumns = ref<MarketInsightAvailableColumn[]>([])
     const featureColumnSchema = ref<MarketInsightFeatureSchemaResponse | null>(null)
-    const trainingFeaturePlan = ref<MarketInsightTrainingFeaturePlanResponse | null>(null)
-    const selectedFeatureColumns = ref<string[]>([])
-    const savingTargetConfig = ref(false)
 
     // ── 标志位辅助 ──────────────────────────────────────────────────
     let _suppressTargetMonthWatch = false
@@ -329,16 +321,6 @@ export const useMarketInsightStore = defineStore(
       featureColumnSchema.value = data
     }
 
-    const loadTrainingFeaturePlan = async (forceRefresh = false) => {
-      if (!forceRefresh && trainingFeaturePlan.value?.feature_tree?.length) return
-      const { data, error } = await getMarketInsightTrainingFeaturePlan()
-      if (error) {
-        console.error('[market-insight] 加载训练特征计划失败:', error)
-        return
-      }
-      trainingFeaturePlan.value = data
-    }
-
     // ── 一次性迁移：从后端 DB 拉取历史训练结果到 localStorage ──
     let _modelResultsSeeded = false
     const seedModelResults = async () => {
@@ -353,18 +335,6 @@ export const useMarketInsightStore = defineStore(
         // 静默失败，不影响页面
       }
     }
-
-    // ── 初始化修正：确保 targetCol 与 targetLabel 一致 ─────────
-    // 处理 localStorage 中可能存在的旧值（如 targetLabel='总计'）
-    watch(
-      () => targetCol.value,
-      (col) => {
-        if (col === 'total_import' && targetLabel.value !== '总进口量（当月值）') {
-          targetLabel.value = '总进口量（当月值）'
-        }
-      },
-      { immediate: true }
-    )
 
     // ── 后端同步：训练结果变更时自动保存（替代 localStorage 持久化）────
     let _syncTimer: ReturnType<typeof setTimeout> | null = null
@@ -483,17 +453,10 @@ export const useMarketInsightStore = defineStore(
       diagnosticsBootstrapLoading,
       loadBootstrap,
       // 数据源配置
-      dataSourceMode,
-      targetCol,
-      targetLabel,
       availableColumns,
       featureColumnSchema,
-      trainingFeaturePlan,
-      selectedFeatureColumns,
-      savingTargetConfig,
       loadAvailableColumns,
       loadFeatureColumnSchema,
-      loadTrainingFeaturePlan,
       seedModelResults,
       switchDisplayedModel,
       // 标志位辅助
@@ -543,10 +506,6 @@ export const useMarketInsightStore = defineStore(
         'seasonalModel',
         'chartShowForecastBand',
         'chartShowCountryShare',
-        'dataSourceMode',
-        'targetCol',
-        'targetLabel',
-        'selectedFeatureColumns',
         'selectedSeasonalSeries',
         'mapeDecayEnabled',
         'mapeDecayRate',

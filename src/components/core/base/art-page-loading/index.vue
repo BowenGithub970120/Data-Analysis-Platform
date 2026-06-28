@@ -44,7 +44,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(255, 255, 255, 0.85);
+    background: rgb(255 255 255 / 85%);
     backdrop-filter: blur(4px);
     border-radius: 8px;
   }
@@ -52,8 +52,8 @@
   .art-page-loading-content {
     display: flex;
     flex-direction: column;
-    align-items: center;
     gap: 16px;
+    align-items: center;
   }
 
   .art-page-loading-spinner {
@@ -65,20 +65,20 @@
   .art-page-loading-ring {
     position: absolute;
     inset: 0;
-    border-radius: 50%;
     border: 3px solid transparent;
+    border-radius: 50%;
   }
 
   .art-page-loading-ring-outer {
     border-top-color: var(--el-color-primary);
-    border-right-color: rgba(64, 158, 255, 0.25);
+    border-right-color: rgb(64 158 255 / 25%);
     animation: art-loading-spin 0.9s cubic-bezier(0.5, 0, 0.5, 1) infinite;
   }
 
   .art-page-loading-ring-inner {
     inset: 6px;
     border-bottom-color: var(--el-color-primary);
-    border-left-color: rgba(64, 158, 255, 0.25);
+    border-left-color: rgb(64 158 255 / 25%);
     animation: art-loading-spin 0.9s cubic-bezier(0.5, 0, 0.5, 1) infinite reverse;
   }
 
@@ -105,6 +105,7 @@
     0% {
       transform: rotate(0deg);
     }
+
     100% {
       transform: rotate(360deg);
     }
@@ -116,6 +117,7 @@
       opacity: 1;
       transform: scale(1);
     }
+
     50% {
       opacity: 0.5;
       transform: scale(0.85);

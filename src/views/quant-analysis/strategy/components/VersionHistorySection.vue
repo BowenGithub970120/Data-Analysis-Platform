@@ -132,9 +132,10 @@
     transition: box-shadow 0.25s ease;
 
     &:hover {
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+      box-shadow: 0 4px 16px rgb(0 0 0 / 6%);
+
       html.dark & {
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+        box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
       }
     }
   }
@@ -145,19 +146,21 @@
     align-items: center;
     justify-content: space-between;
     padding: 12px 16px;
-    border-bottom: 1px solid rgba(226, 232, 240, 0.5);
+    border-bottom: 1px solid rgb(226 232 240 / 50%);
+
     html.dark & {
-      border-color: rgba(71, 85, 105, 0.3);
+      border-color: rgb(71 85 105 / 30%);
     }
   }
 
   .sr-version-strip__title {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     font-size: 13px;
     font-weight: 600;
     color: var(--art-gray-900);
+
     html.dark & {
       color: var(--art-gray-800);
     }
@@ -165,6 +168,7 @@
     i {
       font-size: 15px;
       color: var(--art-gray-700);
+
       html.dark & {
         color: var(--art-gray-700);
       }
@@ -172,30 +176,31 @@
   }
 
   .sr-version-strip__count {
+    padding: 2px 8px;
     font-size: 11px;
     font-weight: 500;
     color: var(--art-gray-600);
-    background: rgba(148, 163, 184, 0.12);
-    padding: 2px 8px;
+    background: rgb(148 163 184 / 12%);
     border-radius: 10px;
+
     html.dark & {
       color: var(--art-gray-600);
-      background: rgba(71, 85, 105, 0.3);
+      background: rgb(71 85 105 / 30%);
     }
   }
 
   .sr-version-strip__save-btn {
     display: inline-flex;
-    align-items: center;
     gap: 5px;
+    align-items: center;
     padding: 5px 12px;
-    background: rgba(37, 99, 235, 0.08);
-    border: 1px solid rgba(37, 99, 235, 0.15);
-    border-radius: 8px;
     font-size: 12px;
     font-weight: 500;
     color: var(--art-primary);
     cursor: pointer;
+    background: rgb(37 99 235 / 8%);
+    border: 1px solid rgb(37 99 235 / 15%);
+    border-radius: 8px;
     transition: all 0.2s ease;
 
     i {
@@ -203,22 +208,24 @@
     }
 
     &:hover {
-      background: rgba(37, 99, 235, 0.14);
-      border-color: rgba(37, 99, 235, 0.25);
+      background: rgb(37 99 235 / 14%);
+      border-color: rgb(37 99 235 / 25%);
+      box-shadow: 0 2px 6px rgb(37 99 235 / 12%);
       transform: translateY(-1px);
-      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.12);
     }
+
     &:active {
       transform: translateY(0);
     }
 
     html.dark & {
-      background: rgba(59, 130, 246, 0.1);
-      border-color: rgba(59, 130, 246, 0.2);
       color: var(--art-primary);
+      background: rgb(59 130 246 / 10%);
+      border-color: rgb(59 130 246 / 20%);
+
       &:hover {
-        background: rgba(59, 130, 246, 0.16);
-        border-color: rgba(59, 130, 246, 0.3);
+        background: rgb(59 130 246 / 16%);
+        border-color: rgb(59 130 246 / 30%);
       }
     }
   }
@@ -226,35 +233,38 @@
   // ─── 时间线 ───
   .sr-version-strip__timeline {
     display: flex;
-    align-items: flex-start;
     gap: 0;
+    align-items: flex-start;
     padding: 16px;
     overflow-x: auto;
     scroll-behavior: smooth;
 
     // 隐藏滚动条但保持功能
     scrollbar-width: thin;
-    scrollbar-color: rgba(148, 163, 184, 0.3) transparent;
+    scrollbar-color: rgb(148 163 184 / 30%) transparent;
+
     &::-webkit-scrollbar {
       height: 4px;
     }
+
     &::-webkit-scrollbar-track {
       background: transparent;
     }
+
     &::-webkit-scrollbar-thumb {
-      background: rgba(148, 163, 184, 0.3);
+      background: rgb(148 163 184 / 30%);
       border-radius: 2px;
     }
   }
 
   // ─── 版本节点 ───
   .sr-version-node {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     min-width: 160px;
     max-width: 200px;
-    position: relative;
 
     &:first-child {
       .sr-version-node__connector {
@@ -269,9 +279,10 @@
       right: 100%;
       width: 20px;
       height: 2px;
-      background: linear-gradient(to right, rgba(203, 213, 225, 0.5), rgba(203, 213, 225, 0.2));
+      background: linear-gradient(to right, rgb(203 213 225 / 50%), rgb(203 213 225 / 20%));
+
       html.dark & {
-        background: linear-gradient(to right, rgba(71, 85, 105, 0.5), rgba(71, 85, 105, 0.2));
+        background: linear-gradient(to right, rgb(71 85 105 / 50%), rgb(71 85 105 / 20%));
       }
     }
 
@@ -282,15 +293,16 @@
     }
 
     &__dot-inner {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: var(--art-gray-100);
-      border: 2px solid var(--default-border);
       display: flex;
       align-items: center;
       justify-content: center;
+      width: 28px;
+      height: 28px;
+      background: var(--art-gray-100);
+      border: 2px solid var(--default-border);
+      border-radius: 50%;
       transition: all 0.2s ease;
+
       html.dark & {
         background: var(--art-gray-200);
         border-color: var(--art-gray-900);
@@ -305,14 +317,16 @@
     // 当前版本高亮
     &.is-current {
       .sr-version-node__dot-inner {
-        background: rgba(59, 130, 246, 0.1);
+        background: rgb(59 130 246 / 10%);
         border-color: var(--art-primary);
-        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.12);
+        box-shadow: 0 0 0 4px rgb(59 130 246 / 12%);
+
         html.dark & {
-          background: rgba(59, 130, 246, 0.15);
+          background: rgb(59 130 246 / 15%);
           border-color: var(--art-primary);
-          box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+          box-shadow: 0 0 0 4px rgb(59 130 246 / 15%);
         }
+
         i {
           color: var(--art-primary);
         }
@@ -322,14 +336,17 @@
     // 通过状态
     &.is-passed {
       .sr-version-node__dot-inner {
-        background: rgba(103, 194, 58, 0.1);
+        background: rgb(103 194 58 / 10%);
         border-color: var(--art-success);
+
         i {
           color: var(--art-success);
         }
+
         html.dark & {
-          background: rgba(103, 194, 58, 0.12);
+          background: rgb(103 194 58 / 12%);
           border-color: var(--art-success);
+
           i {
             color: var(--art-success);
           }
@@ -340,14 +357,17 @@
     // 失败状态
     &.is-failed {
       .sr-version-node__dot-inner {
-        background: rgba(245, 108, 108, 0.1);
+        background: rgb(245 108 108 / 10%);
         border-color: var(--art-error);
+
         i {
           color: var(--art-error);
         }
+
         html.dark & {
-          background: rgba(245, 108, 108, 0.12);
+          background: rgb(245 108 108 / 12%);
           border-color: var(--art-error);
+
           i {
             color: var(--art-error);
           }
@@ -357,89 +377,99 @@
 
     // 版本卡片
     &__card {
-      margin-top: 10px;
-      padding: 10px 12px;
-      background: var(--art-gray-100);
-      border: 1px solid rgba(226, 232, 240, 0.6);
-      border-radius: 10px;
       width: 100%;
+      padding: 10px 12px;
+      margin-top: 10px;
       text-align: center;
+      background: var(--art-gray-100);
+      border: 1px solid rgb(226 232 240 / 60%);
+      border-radius: 10px;
       transition: all 0.2s ease;
+
       html.dark & {
-        background: rgba(30, 41, 59, 0.5);
-        border-color: rgba(71, 85, 105, 0.3);
+        background: rgb(30 41 59 / 50%);
+        border-color: rgb(71 85 105 / 30%);
       }
 
       &:hover {
-        border-color: rgba(59, 130, 246, 0.3);
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        border-color: rgb(59 130 246 / 30%);
+        box-shadow: 0 2px 8px rgb(0 0 0 / 4%);
+
         html.dark & {
-          border-color: rgba(59, 130, 246, 0.3);
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+          border-color: rgb(59 130 246 / 30%);
+          box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
         }
       }
     }
 
     &.is-current &__card {
-      background: rgba(59, 130, 246, 0.04);
-      border-color: rgba(59, 130, 246, 0.2);
+      background: rgb(59 130 246 / 4%);
+      border-color: rgb(59 130 246 / 20%);
+
       html.dark & {
-        background: rgba(59, 130, 246, 0.08);
-        border-color: rgba(59, 130, 246, 0.3);
+        background: rgb(59 130 246 / 8%);
+        border-color: rgb(59 130 246 / 30%);
       }
     }
 
     // 元信息
     &__meta {
       display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      flex-wrap: wrap;
     }
 
     &__tag {
+      padding: 2px 8px;
       font-size: 11px;
       font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 6px;
-      background: var(--default-border);
       color: var(--art-gray-700);
+      background: var(--default-border);
+      border-radius: 6px;
+
       html.dark & {
-        background: var(--art-gray-900);
         color: var(--art-gray-600);
+        background: var(--art-gray-900);
       }
 
       &.is-current {
-        background: rgba(59, 130, 246, 0.12);
         color: var(--art-primary);
+        background: rgb(59 130 246 / 12%);
+
         html.dark & {
-          background: rgba(59, 130, 246, 0.2);
           color: var(--art-primary);
+          background: rgb(59 130 246 / 20%);
         }
       }
+
       &.is-pass {
-        background: rgba(103, 194, 58, 0.12);
         color: var(--art-success);
+        background: rgb(103 194 58 / 12%);
+
         html.dark & {
-          background: rgba(103, 194, 58, 0.2);
           color: var(--art-success);
+          background: rgb(103 194 58 / 20%);
         }
       }
+
       &.is-fail {
-        background: rgba(245, 108, 108, 0.12);
         color: var(--art-error);
+        background: rgb(245 108 108 / 12%);
+
         html.dark & {
-          background: rgba(245, 108, 108, 0.2);
           color: var(--art-error);
+          background: rgb(245 108 108 / 20%);
         }
       }
     }
 
     &__date {
+      font-family: var(--quant-font-mono, 'JetBrains Mono', monospace);
       font-size: 11px;
       color: var(--art-gray-600);
-      font-family: var(--quant-font-mono, 'JetBrains Mono', monospace);
+
       html.dark & {
         color: var(--art-gray-700);
       }
@@ -454,18 +484,22 @@
       font-size: 12px;
       font-weight: 600;
       color: var(--art-gray-600);
+
       html.dark & {
         color: var(--art-gray-700);
       }
 
       &.is-pass {
         color: var(--art-success);
+
         html.dark & {
           color: var(--art-success);
         }
       }
+
       &.is-fail {
         color: var(--art-error);
+
         html.dark & {
           color: var(--art-error);
         }
@@ -474,14 +508,15 @@
 
     // 摘要
     &__summary {
-      margin-top: 4px;
-      font-size: 11px;
-      color: var(--art-gray-600);
-      line-height: 1.4;
       display: -webkit-box;
+      margin-top: 4px;
+      overflow: hidden;
+      font-size: 11px;
+      line-height: 1.4;
+      color: var(--art-gray-600);
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
-      overflow: hidden;
+
       html.dark & {
         color: var(--art-gray-700);
       }
@@ -490,22 +525,24 @@
     // 操作
     &__actions {
       display: flex;
-      justify-content: center;
       gap: 2px;
+      justify-content: center;
       margin-top: 6px;
     }
 
     &__status {
       display: inline-flex;
+      gap: 3px;
       align-items: center;
       justify-content: center;
-      gap: 3px;
       margin-top: 6px;
       font-size: 10px;
       color: var(--art-gray-600);
+
       i {
         font-size: 11px;
       }
+
       html.dark & {
         color: var(--art-gray-700);
       }
@@ -515,17 +552,18 @@
   // ─── 提示 ───
   .sr-version-strip__hint {
     display: flex;
-    align-items: center;
     gap: 6px;
+    align-items: center;
     padding: 8px 16px;
     font-size: 11px;
     color: var(--art-gray-600);
-    background: rgba(148, 163, 184, 0.05);
-    border-top: 1px solid rgba(226, 232, 240, 0.3);
+    background: rgb(148 163 184 / 5%);
+    border-top: 1px solid rgb(226 232 240 / 30%);
+
     html.dark & {
       color: var(--art-gray-700);
-      background: rgba(30, 41, 59, 0.3);
-      border-color: rgba(71, 85, 105, 0.2);
+      background: rgb(30 41 59 / 30%);
+      border-color: rgb(71 85 105 / 20%);
     }
 
     i {

@@ -243,18 +243,18 @@
   // Hero CTA — 导航栏内紧凑版
   .step-hero-btn {
     display: inline-flex;
-    align-items: center;
     gap: 6px;
+    align-items: center;
     padding: 8px 18px;
-    border-radius: 8px;
-    border: 1.5px solid color-mix(in srgb, var(--el-color-primary) 40%, transparent);
-    background: color-mix(in srgb, var(--el-color-primary) 10%, transparent);
-    color: var(--el-color-primary);
     font-size: 13px;
     font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s;
+    color: var(--el-color-primary);
     white-space: nowrap;
+    cursor: pointer;
+    background: color-mix(in srgb, var(--el-color-primary) 10%, transparent);
+    border: 1.5px solid color-mix(in srgb, var(--el-color-primary) 40%, transparent);
+    border-radius: 8px;
+    transition: all 0.2s;
 
     &:hover {
       background: color-mix(in srgb, var(--el-color-primary) 18%, transparent);
@@ -269,20 +269,20 @@
 
   .step1-source-summary {
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
     margin-bottom: 16px;
-    flex-wrap: wrap;
   }
 
   .source-pill {
-    background: var(--el-fill-color-light);
-    border-radius: 8px;
-    padding: 8px 14px;
     display: flex;
+    flex: 1;
     flex-direction: column;
     gap: 2px;
-    flex: 1;
     min-width: 100px;
+    padding: 8px 14px;
+    background: var(--el-fill-color-light);
+    border-radius: 8px;
 
     &__label {
       font-size: 10px;
@@ -313,39 +313,39 @@
       background 0.2s;
 
     &:hover {
-      border-color: var(--el-color-primary-light-5);
       background: color-mix(in srgb, var(--el-color-primary) 3%, var(--el-fill-color-lighter));
+      border-color: var(--el-color-primary-light-5);
     }
 
     &__illustration {
-      color: var(--el-text-color-placeholder);
       margin-bottom: 16px;
+      color: var(--el-text-color-placeholder);
       opacity: 0.7;
     }
 
     &__title {
+      margin: 0 0 6px;
       font-size: 16px;
       font-weight: 600;
       color: var(--el-text-color-primary);
-      margin: 0 0 6px;
     }
 
     &__desc {
+      margin: 0 0 12px;
       font-size: 13px;
       color: var(--el-text-color-secondary);
-      margin: 0 0 12px;
     }
 
     &__hint {
+      margin-bottom: 16px;
       font-size: 11px;
       color: var(--el-text-color-placeholder);
-      margin-bottom: 16px;
     }
 
     &__actions {
       display: flex;
-      gap: 10px;
       flex-wrap: wrap;
+      gap: 10px;
       justify-content: center;
       width: 100%;
       max-width: 480px;
@@ -354,31 +354,31 @@
 
   .step-action-btn {
     display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 10px 16px;
-    border-radius: 10px;
-    border: 1px solid var(--el-border-color-light);
-    background: var(--el-fill-color-light);
-    color: var(--el-text-color-secondary);
-    font-size: 13px;
-    cursor: pointer;
-    transition: all 0.15s;
     flex: 1;
+    gap: 6px;
+    align-items: center;
     justify-content: center;
     min-width: 120px;
+    padding: 10px 16px;
+    font-size: 13px;
+    color: var(--el-text-color-secondary);
+    cursor: pointer;
+    background: var(--el-fill-color-light);
+    border: 1px solid var(--el-border-color-light);
+    border-radius: 10px;
+    transition: all 0.15s;
 
     &:hover {
-      border-color: var(--el-color-primary-light-5);
       color: var(--el-color-primary);
       background: color-mix(in srgb, var(--el-color-primary) 6%, transparent);
+      border-color: var(--el-color-primary-light-5);
     }
 
     &--accent {
-      border-color: var(--el-color-primary-light-5);
-      background: color-mix(in srgb, var(--el-color-primary) 8%, transparent);
-      color: var(--el-color-primary);
       font-weight: 500;
+      color: var(--el-color-primary);
+      background: color-mix(in srgb, var(--el-color-primary) 8%, transparent);
+      border-color: var(--el-color-primary-light-5);
 
       &:hover {
         background: color-mix(in srgb, var(--el-color-primary) 15%, transparent);

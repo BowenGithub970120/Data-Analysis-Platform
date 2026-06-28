@@ -67,21 +67,21 @@
 
   .chart-info {
     display: flex;
+    flex-wrap: wrap;
     gap: 40px;
-    margin-bottom: 20px;
     padding: 16px;
+    margin-bottom: 20px;
     background: var(--el-fill-color-light);
     border-radius: 8px;
-    flex-wrap: wrap;
 
     .info-item {
       display: flex;
-      align-items: center;
       gap: 8px;
+      align-items: center;
 
       .label {
-        color: var(--el-text-color-secondary);
         font-size: 14px;
+        color: var(--el-text-color-secondary);
       }
 
       .value {
@@ -113,17 +113,17 @@
   .chart-description {
     padding: 16px;
     background: var(--el-fill-color-light);
-    border-radius: 8px;
     border-left: 4px solid var(--el-color-primary);
+    border-radius: 8px;
 
     .desc-title {
       display: flex;
-      align-items: center;
       gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
       font-size: 15px;
       font-weight: 600;
       color: var(--el-text-color-primary);
-      margin-bottom: 12px;
 
       i {
         font-size: 18px;
@@ -132,11 +132,11 @@
     }
 
     .desc-list {
-      margin: 0;
       padding-left: 24px;
-      color: var(--el-text-color-secondary);
+      margin: 0;
       font-size: 14px;
       line-height: 1.8;
+      color: var(--el-text-color-secondary);
 
       li {
         margin-bottom: 4px;
@@ -145,54 +145,54 @@
   }
 
   .progress-info {
-    margin: 12px 0 20px;
     padding: 16px 20px;
+    margin: 12px 0 20px;
     background: var(--el-fill-color-light);
-    border-radius: 10px;
     border: 1px solid var(--el-border-color-light);
+    border-radius: 10px;
 
     .el-progress {
       margin-bottom: 10px;
 
       :deep(.el-progress-bar__outer) {
-        border-radius: 8px;
         background: var(--el-fill-color);
+        border-radius: 8px;
       }
 
       :deep(.el-progress-bar__inner) {
-        border-radius: 8px;
         background: linear-gradient(
           90deg,
           var(--el-color-primary-light-3),
           var(--el-color-primary)
         );
+        border-radius: 8px;
         transition: width 0.3s ease;
       }
 
       :deep(.el-progress__text) {
+        min-width: 60px;
         font-size: 13px !important;
         font-weight: 600;
         color: var(--el-color-primary);
-        min-width: 60px;
       }
     }
 
     .progress-text {
+      display: flex;
+      gap: 8px;
+      align-items: center;
       font-size: 13px;
       color: var(--el-text-color-secondary);
-      display: flex;
-      align-items: center;
-      gap: 8px;
 
       &::before {
-        content: '';
         display: inline-block;
+        flex-shrink: 0;
         width: 8px;
         height: 8px;
-        border-radius: 50%;
+        content: '';
         background: var(--el-color-primary);
+        border-radius: 50%;
         animation: pulse 1.2s ease-in-out infinite;
-        flex-shrink: 0;
       }
     }
   }
@@ -203,6 +203,7 @@
       opacity: 1;
       transform: scale(1);
     }
+
     50% {
       opacity: 0.4;
       transform: scale(0.7);

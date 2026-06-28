@@ -396,12 +396,12 @@
     // 样式已由 art-full-height 和 art-table-card 提供
 
     .hover-card {
-      transition: all 0.3s ease;
       cursor: pointer;
+      transition: all 0.3s ease;
 
       &:hover {
-        transform: translateY(-4px);
         box-shadow: var(--el-box-shadow-light);
+        transform: translateY(-4px);
       }
     }
   }

@@ -57,21 +57,21 @@
   @use '@styles/core/responsive-mixins' as *;
 
   .responsive-page-shell {
-    flex: 1;
-    min-height: 0;
+    box-sizing: border-box;
     display: flex;
+    flex: 1;
     flex-direction: column;
     width: 100%;
     min-width: 0;
     max-width: $page-max-width; // 1440px
-    margin: 0 auto;
-    box-sizing: border-box;
+    min-height: 0;
 
     // 4 级 fluid padding（移动优先）
     padding: $page-padding-sm; // 12px
+    margin: 0 auto;
 
     // 安全区域水平适配（刘海屏/药丸屏）
-    @include safe-area-padding('horizontal', 0px);
+    @include safe-area-padding('horizontal', 0);
 
     // ≥ 640px: 16px
     @include respond-above(sm) {

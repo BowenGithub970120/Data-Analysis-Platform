@@ -59,7 +59,7 @@ export function useCountryLineChart(
     getSplitLineStyle,
     getLegendStyle,
     getGridWithLegend
-  } = useChart()
+  } = useChart() as any
 
   // ── 构建图表配置 ──────────────────────────────────────────────
   function buildOption(): EChartsCoreOption {
@@ -248,19 +248,19 @@ export function useCountryLineChart(
     await nextTick()
     if (isDisposed || !countryLineChartRef.value) return
 
-    const chart = getChartInstance(countryLineChartRef.value)
+    const chart = getChartInstance(countryLineChartRef.value as any)
     if (chart && !chart.isDisposed()) {
       refreshCountryLineChart()
       return
     }
 
-    initChart(countryLineChartRef.value, {})
+    initChart(countryLineChartRef.value as any, {})
     refreshCountryLineChart()
   }
 
   function refreshCountryLineChart() {
     if (isDisposed || !countryLineChartRef.value) return
-    const chart = getChartInstance(countryLineChartRef.value)
+    const chart = getChartInstance(countryLineChartRef.value as any)
     if (!chart || chart.isDisposed()) return
 
     const option = buildOption()
@@ -273,7 +273,7 @@ export function useCountryLineChart(
   // ── 清理 ──────────────────────────────────────────────────────
   onUnmounted(() => {
     isDisposed = true
-    dispose()
+    dispose(countryLineChartRef.value as any)
   })
 
   return {

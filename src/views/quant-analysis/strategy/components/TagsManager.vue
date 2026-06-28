@@ -107,8 +107,8 @@
   .sr-tags-input {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     min-height: 32px;
   }
 
@@ -122,20 +122,20 @@
 
   .sr-tag-add-btn {
     display: inline-flex;
-    align-items: center;
     gap: 4px;
+    align-items: center;
     padding: 4px 10px;
+    font-size: 12px;
+    color: var(--sr-text-sub, var(--art-gray-600));
+    cursor: pointer;
+    background: transparent;
     border: 1px dashed var(--sr-border, var(--art-gray-400));
     border-radius: 4px;
-    background: transparent;
-    color: var(--sr-text-sub, var(--art-gray-600));
-    font-size: 12px;
-    cursor: pointer;
     transition: all 0.2s;
 
     &:hover {
-      border-color: var(--sr-accent, var(--art-primary));
       color: var(--sr-accent, var(--art-primary));
+      border-color: var(--sr-accent, var(--art-primary));
     }
 
     i {

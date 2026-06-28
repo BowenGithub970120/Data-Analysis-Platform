@@ -157,9 +157,7 @@
       <!-- P10: Alpha/Beta 基准对比解读 -->
       <div
         class="glass-card risk-advice-card"
-        style="
-          background: linear-gradient(135deg, rgba(139, 92, 246, 0.06), rgba(30, 41, 59, 0.02));
-        "
+        style="background: linear-gradient(135deg, rgb(139 92 246 / 6%), rgb(30 41 59 / 2%))"
       >
         <div class="advice-header">
           <i class="ri-links-line"></i>
@@ -566,6 +564,7 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
+
     /* 使用项目全局主题变量 */
     --risk-ink: var(--art-gray-900);
     --risk-soft: var(--art-gray-600);
@@ -576,44 +575,51 @@
 
   .risk-config-panel {
     padding: 18px;
-    border-radius: calc(var(--custom-radius) + 6px);
     background: var(--default-box-color);
     border: 1px solid var(--art-card-border);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    border-radius: calc(var(--custom-radius) + 6px);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 4%);
+
     .config-title {
+      margin: 0 0 14px;
       font-size: 13px;
       font-weight: 700;
       color: var(--art-gray-900);
-      margin: 0 0 14px 0;
       letter-spacing: 0.03em;
     }
+
     .config-fields {
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
+
     .field-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
+
       label {
         font-size: 12px;
         color: var(--art-gray-600);
       }
     }
+
     .risk-legend {
       display: flex;
+      flex-wrap: wrap;
       gap: 14px;
       margin-top: 14px;
-      flex-wrap: wrap;
     }
+
     .legend-item {
       display: flex;
-      align-items: center;
       gap: 6px;
+      align-items: center;
       font-size: 12px;
       color: var(--art-gray-600);
     }
+
     .legend-dot {
       width: 8px;
       height: 8px;
@@ -629,22 +635,22 @@
 
   .risk-kpi-card {
     position: relative;
-    overflow: hidden;
     min-height: 122px;
     padding: 16px;
-    background: var(--risk-surface);
-    border-radius: calc(var(--custom-radius) + 6px);
-    border: 1px solid var(--risk-line);
+    overflow: hidden;
     text-align: left;
+    background: var(--risk-surface);
+    border: 1px solid var(--risk-line);
+    border-radius: calc(var(--custom-radius) + 6px);
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--art-gray-0) 76%, transparent),
       0 14px 28px color-mix(in srgb, var(--art-gray-900) 5%, transparent);
 
     &::before {
-      content: '';
       position: absolute;
       inset: 0 auto 0 0;
       width: 4px;
+      content: '';
       background: linear-gradient(
         180deg,
         color-mix(in srgb, var(--el-color-warning) 80%, transparent),
@@ -653,32 +659,36 @@
     }
 
     .kpi-label {
+      margin-bottom: 8px;
       font-size: 11px;
       font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
       color: var(--art-gray-500);
-      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
     }
+
     .kpi-value {
+      font-family: var(--risk-display-font);
       font-size: 24px;
       font-weight: 800;
-      font-family: var(--risk-display-font);
-      color: var(--risk-ink);
       line-height: 1.08;
+      color: var(--risk-ink);
       letter-spacing: -0.03em;
+
       &.up {
         color: var(--el-color-success);
       }
+
       &.down {
         color: var(--el-color-danger);
       }
     }
+
     .kpi-hint {
-      font-size: 11px;
-      color: var(--risk-soft);
       margin-top: 6px;
+      font-size: 11px;
       line-height: 1.5;
+      color: var(--risk-soft);
     }
 
     &--var {
@@ -699,6 +709,7 @@
         );
       border-color: color-mix(in srgb, var(--el-color-danger) 16%, var(--risk-line));
     }
+
     &--cvar {
       background:
         linear-gradient(
@@ -717,6 +728,7 @@
         );
       border-color: color-mix(in srgb, var(--el-color-warning) 16%, var(--risk-line));
     }
+
     &--rating {
       grid-column: span 1;
     }
@@ -724,15 +736,19 @@
 
   .risk-grade {
     font-size: 20px;
+
     &.grade-critical {
       color: var(--el-color-danger);
     }
+
     &.grade-high {
       color: var(--el-color-warning);
     }
+
     &.grade-medium {
       color: color-mix(in srgb, var(--el-color-warning) 85%, var(--art-gray-600));
     }
+
     &.grade-low {
       color: var(--el-color-success);
     }
@@ -740,85 +756,98 @@
 
   .risk-advice-card {
     padding: 18px;
-    border-radius: calc(var(--custom-radius) + 8px);
     background: var(--risk-surface);
     border: 1px solid color-mix(in srgb, var(--art-gray-0) 72%, transparent);
+    border-radius: calc(var(--custom-radius) + 8px);
     box-shadow: 0 14px 28px color-mix(in srgb, var(--art-gray-900) 5%, transparent);
   }
+
   .advice-header {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     margin-bottom: 14px;
-    color: var(--risk-ink);
     font-size: 13px;
     font-weight: 800;
+    color: var(--risk-ink);
+
     i {
-      color: var(--el-color-warning);
       font-size: 16px;
+      color: var(--el-color-warning);
     }
   }
+
   .advice-content {
     display: flex;
-    gap: 16px;
     flex-wrap: wrap;
+    gap: 16px;
   }
+
   .advice-item {
-    flex: 1;
-    min-width: 140px;
-    padding: 14px;
-    border-radius: calc(var(--custom-radius) + 4px);
-    background: color-mix(in srgb, var(--art-gray-0) 72%, transparent);
-    border: 1px solid color-mix(in srgb, var(--art-gray-400) 12%, transparent);
-    text-align: left;
     display: flex;
+    flex: 1;
     flex-direction: column;
     gap: 4px;
+    min-width: 140px;
+    padding: 14px;
+    text-align: left;
+    background: color-mix(in srgb, var(--art-gray-0) 72%, transparent);
+    border: 1px solid color-mix(in srgb, var(--art-gray-400) 12%, transparent);
+    border-radius: calc(var(--custom-radius) + 4px);
+
     .advice-label {
       font-size: 11px;
       font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
       color: var(--art-gray-500);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
     }
+
     .advice-value {
+      font-family: var(--risk-display-font);
       font-size: 20px;
       font-weight: 800;
-      font-family: var(--risk-display-font);
+
       &.danger {
         color: var(--el-color-danger);
       }
+
       &.warning {
         color: var(--el-color-warning);
       }
+
       &.info {
         color: var(--theme-color);
       }
+
       &.success {
         color: var(--el-color-success);
       }
     }
+
     .advice-hint {
       font-size: 11px;
-      color: var(--risk-soft);
       line-height: 1.5;
+      color: var(--risk-soft);
     }
   }
 
   .chart-card {
     padding: 20px;
-    border-radius: calc(var(--custom-radius) + 8px);
     background: var(--risk-surface);
     border: 1px solid color-mix(in srgb, var(--art-gray-0) 72%, transparent);
+    border-radius: calc(var(--custom-radius) + 8px);
     box-shadow: 0 16px 34px color-mix(in srgb, var(--art-gray-900) 5%, transparent);
   }
+
   .chart-title {
+    margin: 0 0 16px;
     font-size: 15px;
     font-weight: 800;
     color: var(--risk-ink);
-    margin: 0 0 16px 0;
     letter-spacing: 0.02em;
   }
+
   .chart-container {
     height: 240px;
     overflow: visible;
@@ -829,26 +858,31 @@
     flex-direction: column;
     gap: 14px;
   }
+
   .factor-item {
     display: grid;
     grid-template-columns: 140px 1fr 80px;
-    align-items: center;
     gap: 12px;
+    align-items: center;
+
     .factor-name {
       font-size: 12px;
       color: var(--risk-soft);
     }
+
     .factor-bar {
       height: 8px;
+      overflow: hidden;
       background: color-mix(in srgb, var(--art-gray-400) 18%, transparent);
       border-radius: 999px;
-      overflow: hidden;
     }
+
     .factor-fill {
       height: 100%;
       border-radius: 999px;
       transition: width 0.4s;
     }
+
     .factor-value {
       font-size: 13px;
       font-weight: 700;
@@ -860,6 +894,7 @@
   .up {
     color: var(--el-color-success);
   }
+
   .down {
     color: var(--el-color-danger);
   }
@@ -869,7 +904,7 @@
     .risk-kpi-card {
       box-shadow:
         inset 0 1px 0 color-mix(in srgb, var(--art-gray-700) 30%, transparent),
-        0 14px 28px color-mix(in srgb, #000000 20%, transparent);
+        0 14px 28px color-mix(in srgb, #000 20%, transparent);
 
       &::before {
         background: linear-gradient(
@@ -916,7 +951,7 @@
 
     .risk-advice-card {
       border-color: color-mix(in srgb, var(--art-gray-700) 50%, transparent);
-      box-shadow: 0 14px 28px color-mix(in srgb, #000000 20%, transparent);
+      box-shadow: 0 14px 28px color-mix(in srgb, #000 20%, transparent);
     }
 
     .advice-item {
@@ -930,7 +965,7 @@
 
     .chart-card {
       border-color: color-mix(in srgb, var(--art-gray-700) 50%, transparent);
-      box-shadow: 0 16px 34px color-mix(in srgb, #000000 20%, transparent);
+      box-shadow: 0 16px 34px color-mix(in srgb, #000 20%, transparent);
     }
 
     .factor-bar {
@@ -938,7 +973,7 @@
     }
   }
 
-  @media (max-width: 1800px) {
+  @media (width <= 1800px) {
     .risk-kpi-grid {
       grid-template-columns: repeat(5, 1fr);
     }
@@ -954,14 +989,17 @@
     .risk-kpi-grid {
       grid-template-columns: repeat(2, 1fr);
     }
+
     .advice-content {
       flex-direction: column;
     }
+
     .factor-item {
       grid-template-columns: 1fr;
       gap: 4px;
     }
   }
+
   @media (max-width: ($breakpoint-sm - 1px)) {
     .risk-kpi-grid {
       grid-template-columns: 1fr;
@@ -972,9 +1010,11 @@
   .resp-select-sm {
     width: 100px;
   }
+
   .resp-select-md {
     width: 120px;
   }
+
   @media (max-width: ($breakpoint-sm - 1px)) {
     .resp-select-sm,
     .resp-select-md {

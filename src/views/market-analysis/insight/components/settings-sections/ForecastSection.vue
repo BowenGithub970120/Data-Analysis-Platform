@@ -36,5 +36,5 @@
 </script>
 
 <style lang="scss" scoped>
-  @use './shared.scss';
+  @use './shared';
 </style>

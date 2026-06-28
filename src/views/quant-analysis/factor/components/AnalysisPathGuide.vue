@@ -80,80 +80,80 @@
   // ── 一行横向布局 ────────────────────────
   .apg-row {
     display: inline-flex;
-    align-items: center;
-    gap: 0;
     flex-wrap: wrap;
+    gap: 0;
+    align-items: center;
   }
 
   // ── 主线步骤：pill 容器 ──
   .apg-stage-group {
     display: inline-flex;
-    align-items: center;
     gap: 2px;
+    align-items: center;
     padding: 3px;
+    background: rgb(248 250 252 / 90%);
+    border: 1px solid rgb(148 163 184 / 16%);
     border-radius: 12px;
-    border: 1px solid rgba(148, 163, 184, 0.16);
-    background: rgba(248, 250, 252, 0.9);
   }
 
   .apg-stage-sep {
+    flex-shrink: 0;
     width: 1px;
     height: 14px;
-    background: rgba(148, 163, 184, 0.22);
-    flex-shrink: 0;
     pointer-events: none;
+    background: rgb(148 163 184 / 22%);
   }
 
   .apg-stage-btn {
     position: relative;
     display: inline-flex;
-    align-items: center;
     gap: 5px;
+    align-items: center;
     padding: 5px 13px;
-    border-radius: 9px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--art-gray-500);
     font-size: 13px;
     font-weight: 600;
-    cursor: pointer;
-    transition: all 0.18s ease;
+    color: var(--art-gray-500);
     white-space: nowrap;
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    transition: all 0.18s ease;
 
     &__num {
       display: inline-flex;
+      flex-shrink: 0;
       align-items: center;
       justify-content: center;
       width: 18px;
       height: 18px;
-      border-radius: 50%;
       font-size: 10px;
       font-weight: 700;
-      background: rgba(148, 163, 184, 0.15);
       color: var(--art-gray-500);
+      background: rgb(148 163 184 / 15%);
+      border-radius: 50%;
       transition: all 0.18s ease;
-      flex-shrink: 0;
     }
 
     &:hover:not(.is-active) {
       color: var(--el-color-primary);
-      background: rgba(59, 130, 246, 0.06);
+      background: rgb(59 130 246 / 6%);
 
       .apg-stage-btn__num {
-        background: rgba(59, 130, 246, 0.14);
         color: var(--el-color-primary);
+        background: rgb(59 130 246 / 14%);
       }
     }
 
     &.is-active {
       color: #fff;
       background: linear-gradient(135deg, #2563eb, #3b82f6);
-      border-color: rgba(37, 99, 235, 0.2);
-      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
+      border-color: rgb(37 99 235 / 20%);
+      box-shadow: 0 2px 8px rgb(37 99 235 / 20%);
 
       .apg-stage-btn__num {
-        background: rgba(255, 255, 255, 0.25);
         color: #fff;
+        background: rgb(255 255 255 / 25%);
       }
     }
 
@@ -161,8 +161,8 @@
       color: #059669;
 
       .apg-stage-btn__num {
-        background: rgba(16, 185, 129, 0.14);
         color: #059669;
+        background: rgb(16 185 129 / 14%);
       }
     }
   }
@@ -170,35 +170,35 @@
   // ── 扩展子项分隔竖线 ─────────────────────────────
   .apg-ext-sep {
     display: inline-block;
+    flex-shrink: 0;
     width: 1px;
     height: 20px;
     margin: 0 10px;
-    background: rgba(148, 163, 184, 0.25);
-    flex-shrink: 0;
+    background: rgb(148 163 184 / 25%);
   }
 
   // ── 扩展子项列表（常驻，不折叠）────────────────────
   .apg-ext-list {
     display: inline-flex;
-    align-items: center;
-    gap: 3px;
     flex-wrap: wrap;
+    gap: 3px;
+    align-items: center;
   }
 
   .apg-ext-btn {
     display: inline-flex;
-    align-items: center;
     gap: 4px;
+    align-items: center;
     padding: 4px 10px;
-    border-radius: 8px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--art-gray-500);
     font-size: 12px;
     font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s ease;
+    color: var(--art-gray-500);
     white-space: nowrap;
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    transition: all 0.15s ease;
 
     i {
       font-size: 13px;
@@ -206,44 +206,44 @@
 
     &:hover {
       color: var(--el-color-primary);
-      background: rgba(59, 130, 246, 0.06);
+      background: rgb(59 130 246 / 6%);
     }
 
     &.is-active {
       color: var(--el-color-primary);
-      border-color: rgba(59, 130, 246, 0.3);
-      background: rgba(59, 130, 246, 0.08);
+      background: rgb(59 130 246 / 8%);
+      border-color: rgb(59 130 246 / 30%);
     }
   }
 
   // ── 暗色模式适配 ─────────────────────────────────────
   html.dark & {
     .apg-stage-group {
-      background: rgba(30, 41, 59, 0.7);
-      border-color: rgba(255, 255, 255, 0.08);
+      background: rgb(30 41 59 / 70%);
+      border-color: rgb(255 255 255 / 8%);
     }
 
     .apg-stage-sep {
-      background: rgba(255, 255, 255, 0.1);
+      background: rgb(255 255 255 / 10%);
     }
 
     .apg-ext-sep {
-      background: rgba(255, 255, 255, 0.12);
+      background: rgb(255 255 255 / 12%);
     }
 
     .apg-stage-btn {
       color: var(--art-gray-400);
 
       &__num {
-        background: rgba(255, 255, 255, 0.08);
         color: var(--art-gray-400);
+        background: rgb(255 255 255 / 8%);
       }
 
       &:hover:not(.is-active) {
-        background: rgba(59, 130, 246, 0.1);
+        background: rgb(59 130 246 / 10%);
 
         .apg-stage-btn__num {
-          background: rgba(59, 130, 246, 0.18);
+          background: rgb(59 130 246 / 18%);
         }
       }
 
@@ -251,8 +251,8 @@
         color: #34d399;
 
         .apg-stage-btn__num {
-          background: rgba(52, 211, 153, 0.15);
           color: #34d399;
+          background: rgb(52 211 153 / 15%);
         }
       }
     }
@@ -261,12 +261,12 @@
       color: var(--art-gray-400);
 
       &:hover {
-        background: rgba(59, 130, 246, 0.1);
+        background: rgb(59 130 246 / 10%);
       }
 
       &.is-active {
-        border-color: rgba(59, 130, 246, 0.35);
-        background: rgba(59, 130, 246, 0.12);
+        background: rgb(59 130 246 / 12%);
+        border-color: rgb(59 130 246 / 35%);
       }
     }
   }

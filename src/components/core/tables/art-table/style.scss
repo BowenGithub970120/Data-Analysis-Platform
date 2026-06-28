@@ -1,10 +1,10 @@
-@use '@styles/core/_responsive-mixins.scss' as *;
+@use '@styles/core/responsive-mixins.scss' as *;
 
 .art-table {
   position: relative;
-  height: 100%;
   display: flex;
   flex-direction: column;
+  height: 100%;
 
   .art-table__body-wrapper {
     flex: 1;
@@ -97,7 +97,7 @@
   }
 }
 
-@media (max-width: 639.98px) {
+@media (width <= 639.98px) {
   :deep(.el-pagination) {
     display: flex;
     flex-wrap: wrap;

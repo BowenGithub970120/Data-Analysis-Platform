@@ -10,41 +10,41 @@
   }
 
   .version-draft-card {
-    padding: 18px 20px;
-    border-radius: 14px;
-    background: var(--el-color-primary-light-9, #ecf5ff);
-    border: 1px solid var(--el-color-primary-light-7, #b3d8ff);
     display: flex;
     flex-direction: column;
     gap: 12px;
+    padding: 18px 20px;
+    background: var(--el-color-primary-light-9, #ecf5ff);
+    border: 1px solid var(--el-color-primary-light-7, #b3d8ff);
+    border-radius: 14px;
   }
 
   .version-draft-card__header {
     display: flex;
+    gap: 12px;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
   }
 
   .version-draft-card__title {
     margin: 0;
     font-size: 20px;
     font-weight: 700;
-    color: var(--insight-text-main);
     line-height: 1.3;
+    color: var(--insight-text-main);
   }
 
   .version-draft-card__actions {
     display: flex;
-    align-items: center;
-    gap: 12px;
     flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
   }
 
   .version-draft-card__hint {
-    color: var(--insight-text-soft);
     font-size: 12px;
     line-height: 1.6;
+    color: var(--insight-text-soft);
   }
 
   .version-list-section {
@@ -55,53 +55,53 @@
 
   .version-list-section__head {
     display: flex;
+    gap: 12px;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
   }
 
   // ── 版本管理 ──────────────────────────────────────────────────
   .version-actions-row {
     display: flex;
-    align-items: flex-start;
-    gap: 14px;
-    margin-top: 18px;
     flex-wrap: wrap;
+    gap: 14px;
+    align-items: flex-start;
+    margin-top: 18px;
   }
 
   .version-actions-row__hint {
-    color: var(--insight-text-soft);
     font-size: 12px;
+    color: var(--insight-text-soft);
   }
 
   .version-entry-card {
     display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
     align-items: center;
     justify-content: space-between;
-    gap: 18px;
-    flex-wrap: wrap;
   }
 
   .version-dialog-list__head h3,
   .version-dialog-summary__head h3 {
     margin: 4px 0 0;
-    color: var(--insight-text-main);
     font-size: 22px;
     line-height: 1.35;
+    color: var(--insight-text-main);
   }
 
   .version-entry-card__desc {
     margin: 8px 0 0;
-    color: var(--insight-text-soft);
-    line-height: 1.7;
     font-size: 13px;
+    line-height: 1.7;
+    color: var(--insight-text-soft);
   }
 
   .version-entry-card__actions {
     display: flex;
-    align-items: center;
-    gap: 10px;
     flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
   }
 
   .version-actions-row--dialog {
@@ -127,17 +127,17 @@
   .version-dialog-summary__head,
   .version-dialog-list__head {
     display: flex;
+    gap: 12px;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 12px;
   }
 
   .version-timeline {
     display: grid;
     gap: 14px;
     max-height: 520px;
-    overflow: auto;
     padding-right: 6px;
+    overflow: auto;
   }
 
   .version-timeline-item {
@@ -147,9 +147,9 @@
 
   .version-timeline-item__rail {
     position: absolute;
-    left: 8px;
     top: 18px;
     bottom: -20px;
+    left: 8px;
     width: 1px;
     background: color-mix(in srgb, var(--el-border-color) 78%, transparent);
   }
@@ -160,20 +160,20 @@
 
   .version-timeline-item__dot {
     position: absolute;
-    left: 2px;
     top: 14px;
+    left: 2px;
     width: 12px;
     height: 12px;
-    border-radius: 50%;
     background: var(--el-color-primary, #409eff);
+    border-radius: 50%;
   }
 
   .version-timeline-item__content {
     position: relative;
     padding: 14px 16px;
-    border-radius: 10px;
     background: var(--el-bg-color, #fff);
     border: 1px solid var(--el-border-color-lighter, #ebeef5);
+    border-radius: 10px;
     transition: border-color 0.2s ease;
   }
 
@@ -183,53 +183,53 @@
 
   .version-timeline-item__top {
     display: flex;
+    gap: 12px;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 12px;
     padding-right: 72px;
   }
 
   .version-timeline-item__top strong {
     display: block;
-    color: var(--insight-text-main);
     line-height: 1.5;
+    color: var(--insight-text-main);
   }
 
   .version-timeline-item__top p {
     margin: 4px 0 0;
-    color: var(--insight-text-soft);
     font-size: 12px;
     line-height: 1.6;
+    color: var(--insight-text-soft);
   }
 
   .version-timeline-item__meta {
-    margin-top: 10px;
     display: flex;
     flex-wrap: wrap;
     gap: 8px 14px;
-    color: var(--insight-text-soft);
+    margin-top: 10px;
     font-size: 12px;
     line-height: 1.6;
+    color: var(--insight-text-soft);
   }
 
   .version-timeline-item__delete {
     position: absolute;
     top: 12px;
     right: 12px;
-    border: none;
-    background: color-mix(in srgb, var(--el-color-danger) 12%, transparent);
-    color: var(--el-color-danger);
-    border-radius: 999px;
     padding: 6px 10px;
     font-size: 12px;
     line-height: 1;
+    color: var(--el-color-danger);
     cursor: pointer;
+    background: color-mix(in srgb, var(--el-color-danger) 12%, transparent);
+    border: none;
+    border-radius: 999px;
     opacity: 0;
-    transform: translateY(-4px);
     transition:
       opacity 0.18s ease,
       transform 0.18s ease,
       background 0.18s ease;
+    transform: translateY(-4px);
   }
 
   .version-timeline-item__content:hover .version-timeline-item__delete,
@@ -260,13 +260,13 @@
 
   .briefing-quote {
     padding: 16px 18px;
-    border-radius: 10px;
-    background: var(--el-color-primary-light-9, #ecf5ff);
-    border: 1px solid var(--el-color-primary-light-7, #b3d8ff);
-    color: var(--el-text-color-primary, #303133);
+    margin: 2px 0 0;
     font-size: 16px;
     line-height: 1.9;
-    margin: 2px 0 0;
+    color: var(--el-text-color-primary, #303133);
+    background: var(--el-color-primary-light-9, #ecf5ff);
+    border: 1px solid var(--el-color-primary-light-7, #b3d8ff);
+    border-radius: 10px;
   }
 
   .briefing-points--panel {
@@ -283,58 +283,57 @@
 
   .action-card {
     padding: 14px 16px;
-    border-radius: 10px;
     background: var(--el-bg-color, #fff);
     border: 1px solid var(--el-border-color-lighter, #ebeef5);
+    border-radius: 10px;
   }
 
   .action-card span {
     display: block;
-    color: var(--insight-text-soft);
-    font-size: 12px;
     margin-bottom: 6px;
+    font-size: 12px;
+    color: var(--insight-text-soft);
   }
 
   .action-card strong {
     display: block;
-    color: var(--insight-text-main);
     margin-bottom: 6px;
     font-size: 18px;
+    color: var(--insight-text-main);
   }
 
   .action-card p {
     margin: 0;
-    color: var(--insight-text-soft);
-    line-height: 1.7;
     font-size: 13px;
+    line-height: 1.7;
+    color: var(--insight-text-soft);
   }
 
   // ── 抽屉 & 表格 ──────────────────────────────────────────────
   .drawer-settings-body {
     display: flex;
-    flex-direction: column;
     flex: 1;
-    min-height: 0;
-    overflow: hidden;
+    flex-direction: column;
     gap: 16px;
+    min-height: 0;
     padding: 4px 0 16px;
+    overflow: hidden;
   }
 
   // 抽屉内容区（允许内部滚动）
   .drawer-settings-scroll {
     flex: 1;
     min-height: 0;
-    overflow-y: auto;
-    overflow-x: hidden;
+    overflow: hidden auto;
   }
 
   .drawer-footer-actions {
-    flex-shrink: 0;
     display: flex;
-    justify-content: flex-end;
+    flex-shrink: 0;
     gap: 12px;
-    margin-top: auto;
+    justify-content: flex-end;
     padding-top: 8px;
+    margin-top: auto;
     border-top: 1px solid color-mix(in srgb, var(--el-border-color) 40%, transparent);
   }
 
@@ -349,26 +348,25 @@
 
   .table-scroll-shell {
     width: 100%;
-    overflow-x: auto;
-    overflow-y: hidden;
     padding-bottom: 4px;
+    overflow: auto hidden;
   }
 
   // ── drawer 通用辅助文本 ──────────────────────────────────────
   .drawer-help-text {
-    font-size: 11px;
-    color: var(--el-text-color-secondary);
     margin-top: 4px;
+    font-size: 11px;
     line-height: 1.5;
+    color: var(--el-text-color-secondary);
     word-break: break-all;
     overflow-wrap: break-word;
   }
 
   // ── :deep() 覆盖 ──────────────────────────────────────────────
   :deep(.el-card) {
+    color: var(--insight-text-main);
     background: transparent;
     border: none;
-    color: var(--insight-text-main);
   }
 
   :deep(.el-card__header) {
@@ -390,17 +388,17 @@
   }
 
   :deep(.el-drawer) {
-    background: var(--el-bg-color-overlay);
     color: var(--insight-text-main);
+    background: var(--el-bg-color-overlay);
   }
 
   :deep(.el-drawer__header) {
-    color: var(--insight-text-main);
     margin-bottom: 0;
+    color: var(--insight-text-main);
   }
 
   // ── 响应式 ────────────────────────────────────────────────────
-  @media (max-width: 1200px) {
+  @media (width <= 1200px) {
     .interpretation-list--four-up {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -425,7 +423,7 @@
     }
   }
 
-  @media (max-width: 1280px) {
+  @media (width <= 1280px) {
     .hero-brief-grid,
     .decision-strip,
     .headline-grid,

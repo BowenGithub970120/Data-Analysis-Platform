@@ -181,15 +181,15 @@
 
   .step3-model-info {
     display: flex;
-    align-items: center;
     gap: 12px;
+    align-items: center;
     margin-top: 4px;
   }
 
   .model-badge {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
 
     &__dot {
       width: 10px;
@@ -204,10 +204,10 @@
     }
 
     &__key {
+      padding: 2px 8px;
       font-size: 11px;
       color: var(--el-text-color-placeholder);
       background: var(--el-fill-color-light);
-      padding: 2px 8px;
       border-radius: 6px;
     }
   }
@@ -231,8 +231,8 @@
 
     small {
       font-size: 10px;
-      color: var(--el-text-color-placeholder);
       line-height: 1.4;
+      color: var(--el-text-color-placeholder);
     }
   }
 
@@ -244,22 +244,22 @@
 
   .strategy-card {
     display: flex;
-    align-items: center;
     gap: 12px;
+    align-items: center;
     padding: 12px 14px;
+    background: var(--el-fill-color-lighter);
     border: 1px solid var(--el-border-color-light);
     border-radius: 12px;
-    background: var(--el-fill-color-lighter);
     transition: all 0.15s;
 
     &.is-active {
-      border-color: color-mix(in srgb, var(--el-color-primary) 30%, var(--el-border-color-light));
       background: color-mix(in srgb, var(--el-color-primary) 4%, transparent);
+      border-color: color-mix(in srgb, var(--el-color-primary) 30%, var(--el-border-color-light));
     }
 
     &__icon {
-      font-size: 20px;
       flex-shrink: 0;
+      font-size: 20px;
     }
 
     div {
@@ -270,10 +270,11 @@
         font-weight: 600;
         color: var(--el-text-color-primary);
       }
+
       p {
+        margin: 2px 0 0;
         font-size: 11px;
         color: var(--el-text-color-placeholder);
-        margin: 2px 0 0;
       }
     }
   }

@@ -14,23 +14,23 @@
     margin-bottom: 0;
   }
 
-  @media (max-width: 768px) {
+  @media (width <= 768px) {
     grid-template-columns: 1fr;
   }
 }
 
 .diagnostic-chart-card {
-  min-height: 320px;
   display: flex;
   flex-direction: column;
+  min-height: 320px;
 
   .card-header {
     display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 8px;
-    padding: 12px 16px 8px;
     flex-shrink: 0;
+    gap: 8px;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 12px 16px 8px;
 
     .card-title {
       font-size: 13px;
@@ -39,26 +39,26 @@
     }
 
     .card-subtitle {
-      font-size: 11px;
-      color: var(--el-text-color-secondary);
       margin: 2px 0 0;
+      font-size: 11px;
       line-height: 1.4;
+      color: var(--el-text-color-secondary);
     }
 
     .card-badge {
-      font-size: 10px;
+      flex-shrink: 0;
       padding: 2px 8px;
-      border-radius: 999px;
-      background: color-mix(in srgb, var(--insight-accent, var(--el-color-primary)) 12%, transparent);
+      font-size: 10px;
       color: var(--insight-accent, var(--el-color-primary));
       white-space: nowrap;
-      flex-shrink: 0;
+      background: color-mix(in srgb, var(--insight-accent, var(--el-color-primary)) 12%, transparent);
+      border-radius: 999px;
     }
   }
 
   .echarts-wrapper {
-    flex: 1;
     display: flex;
+    flex: 1;
     flex-direction: column;
     width: 100%;
   }
@@ -70,8 +70,8 @@
   }
 
   .empty-placeholder {
-    flex: 1;
     display: flex;
+    flex: 1;
     align-items: center;
     justify-content: center;
     min-height: 200px;

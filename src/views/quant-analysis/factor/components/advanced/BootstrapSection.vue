@@ -187,78 +187,90 @@
 
   .ap-section-header {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
     flex-wrap: wrap;
     gap: 8px;
+    align-items: center;
+    justify-content: space-between;
     margin-bottom: 10px;
   }
+
   .sp-section-title {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin: 0;
     font-size: 13px;
     font-weight: 700;
     color: var(--art-gray-800);
-    margin: 0;
-    display: flex;
-    align-items: center;
-    gap: 6px;
+
     i {
       color: var(--el-color-primary);
     }
   }
+
   .ap-phase-badge {
+    padding: 2px 10px;
     font-size: 12px;
     font-weight: 700;
-    padding: 2px 10px;
     border-radius: 6px;
+
     &--stable {
-      background: rgba(34, 197, 94, 0.1);
       color: #22c55e;
-      border: 1px solid rgba(34, 197, 94, 0.3);
+      background: rgb(34 197 94 / 10%);
+      border: 1px solid rgb(34 197 94 / 30%);
     }
+
     &--unknown {
-      background: rgba(148, 163, 184, 0.1);
       color: #94a3b8;
-      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgb(148 163 184 / 10%);
+      border: 1px solid rgb(148 163 184 / 30%);
     }
   }
+
   .ap-bootstrap-stats {
     margin-bottom: 8px;
   }
+
   .ap-kpi-row {
     display: flex;
-    gap: 14px;
     flex-wrap: wrap;
+    gap: 14px;
   }
+
   .ap-kpi-item {
     display: flex;
     flex-direction: column;
     gap: 2px;
     padding: 6px 12px;
-    background: rgba(99, 102, 241, 0.04);
+    background: rgb(99 102 241 / 4%);
+    border: 1px solid rgb(99 102 241 / 8%);
     border-radius: 8px;
-    border: 1px solid rgba(99, 102, 241, 0.08);
   }
+
   .ap-kpi-label {
     font-size: 11px;
     color: var(--art-gray-500);
   }
+
   .ap-kpi-value {
+    font-family: 'JetBrains Mono', monospace;
     font-size: 14px;
     font-weight: 700;
-    font-family: 'JetBrains Mono', monospace;
     color: var(--art-gray-800);
   }
+
   .sp-chart {
-    height: 280px;
     width: 100%;
+    height: 280px;
   }
 
   :deep(.ic-positive) {
+    font-weight: 600;
     color: #ef4444;
-    font-weight: 600;
   }
+
   :deep(.ic-negative) {
-    color: #22c55e;
     font-weight: 600;
+    color: #22c55e;
   }
 </style>

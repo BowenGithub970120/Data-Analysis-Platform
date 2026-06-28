@@ -305,6 +305,6 @@
   }
 
   .chart-dot {
-    filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.2));
+    filter: drop-shadow(0 0 2px rgb(0 0 0 / 20%));
   }
 </style>

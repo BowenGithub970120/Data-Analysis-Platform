@@ -180,7 +180,7 @@
     color: var(--art-error);
 
     .dark & {
-      color: oklch(0.73 0.15 25.3);
+      color: oklch(73% 0.15 25.3deg);
     }
   }
 
@@ -188,7 +188,7 @@
     color: var(--art-success);
 
     .dark & {
-      color: oklch(0.78 0.17 166.1);
+      color: oklch(78% 0.17 166.1deg);
     }
   }
 
@@ -207,8 +207,8 @@
 
   // 单位样式
   .art-profit-loss__unit {
-    opacity: 0.7;
     font-weight: normal;
+    opacity: 0.7;
   }
 
   // 变化量样式

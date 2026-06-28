@@ -507,6 +507,7 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
+
     /* 使用项目全局主题变量 */
     --eval-ink: var(--art-gray-900);
     --eval-soft: var(--art-gray-600);
@@ -524,21 +525,21 @@
 
   .eval-kpi-card {
     position: relative;
-    overflow: hidden;
     min-height: 116px;
     padding: 16px;
-    background: var(--default-box-color);
-    border-radius: calc(var(--custom-radius) + 4px);
-    border: 1px solid var(--art-card-border);
+    overflow: hidden;
     text-align: left;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    background: var(--default-box-color);
+    border: 1px solid var(--art-card-border);
+    border-radius: calc(var(--custom-radius) + 4px);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 4%);
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 
     &::before {
-      content: '';
       position: absolute;
       inset: 0 auto 0 0;
       width: 4px;
+      content: '';
       background: linear-gradient(
         180deg,
         var(--theme-color),
@@ -547,32 +548,33 @@
     }
 
     &:hover {
-      transform: translateY(-2px);
       border-color: color-mix(in srgb, var(--theme-color) 30%, transparent);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      box-shadow: 0 4px 12px rgb(0 0 0 / 8%);
+      transform: translateY(-2px);
     }
 
     .kpi-label {
+      margin-bottom: 10px;
       font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--art-gray-500);
-      margin-bottom: 10px;
       line-height: 1.45;
+      color: var(--art-gray-500);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
     }
 
     .kpi-value {
+      font-family: var(--eval-display-font);
       font-size: 24px;
       font-weight: 800;
-      font-family: var(--eval-display-font);
-      color: var(--art-gray-900);
       line-height: 1.06;
+      color: var(--art-gray-900);
       letter-spacing: -0.03em;
 
       &.up {
         color: var(--el-color-success);
       }
+
       &.down {
         color: var(--el-color-danger);
       }
@@ -581,19 +583,19 @@
 
   .chart-card {
     padding: 20px;
-    border-radius: calc(var(--custom-radius) + 6px);
     background: var(--default-box-color);
     border: 1px solid var(--art-card-border);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    border-radius: calc(var(--custom-radius) + 6px);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 4%);
   }
 
   .chart-title {
+    margin: 0 0 16px;
+    font-family: var(--eval-body-font);
     font-size: 15px;
     font-weight: 700;
     color: var(--art-gray-900);
     letter-spacing: 0.02em;
-    margin: 0 0 16px 0;
-    font-family: var(--eval-body-font);
   }
 
   .chart-container {
@@ -601,7 +603,7 @@
     overflow: visible;
   }
 
-  @media (max-width: 1800px) {
+  @media (width <= 1800px) {
     .eval-kpi-grid {
       grid-template-columns: repeat(5, 1fr);
     }
@@ -634,7 +636,7 @@
   :global(html.dark) .eval-kpi-card {
     background: var(--default-box-color);
     border-color: var(--art-card-border);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
   }
 
   :global(html.dark) .eval-kpi-card:hover {
@@ -652,7 +654,7 @@
   :global(html.dark) .chart-card {
     background: var(--default-box-color);
     border-color: var(--art-card-border);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
   }
 
   :global(html.dark) .chart-title {

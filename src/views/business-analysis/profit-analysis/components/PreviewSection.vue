@@ -385,14 +385,14 @@
     border-radius: 12px;
 
     .loading-text {
-      margin-top: 20px;
-      color: var(--el-color-primary);
-      font-size: 15px;
-      font-weight: 500;
       display: flex;
+      gap: 8px;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      margin-top: 20px;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--el-color-primary);
 
       i {
         font-size: 20px;
@@ -408,6 +408,7 @@
     from {
       transform: rotate(0deg);
     }
+
     to {
       transform: rotate(360deg);
     }
@@ -421,12 +422,12 @@
 
   .preview-title {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
+    margin-bottom: 20px;
     font-size: 18px;
     font-weight: 600;
     color: var(--el-text-color-primary);
-    margin-bottom: 20px;
 
     i {
       font-size: 24px;
@@ -436,13 +437,13 @@
 
   .preview-section-title {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
+    padding-bottom: 8px;
+    margin: 24px 0 16px;
     font-size: 16px;
     font-weight: 600;
     color: var(--el-text-color-primary);
-    margin: 24px 0 16px 0;
-    padding-bottom: 8px;
     border-bottom: 2px solid var(--el-border-color);
 
     i {
@@ -461,13 +462,13 @@
     margin-bottom: 20px;
 
     .alert-title {
-      font-weight: 600;
       margin-bottom: 8px;
+      font-weight: 600;
     }
 
     .error-list {
-      margin: 0;
       padding-left: 20px;
+      margin: 0;
 
       li {
         margin: 4px 0;
@@ -482,28 +483,28 @@
   }
 
   .preview-card {
+    padding: 20px;
     background: white;
     border-radius: 8px;
-    padding: 20px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 6%);
     transition: all 0.3s ease;
 
     &:hover {
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+      box-shadow: 0 4px 16px rgb(0 0 0 / 12%);
       transform: translateY(-2px);
     }
 
     &.matched-card {
-      border-left: 4px solid var(--el-color-success);
       background: linear-gradient(135deg, var(--art-color) 0%, var(--art-gray-100) 100%);
+      border-left: 4px solid var(--el-color-success);
     }
 
     .card-title {
+      padding-bottom: 12px;
+      margin-bottom: 16px;
       font-size: 16px;
       font-weight: 600;
       color: var(--el-color-primary);
-      margin-bottom: 16px;
-      padding-bottom: 12px;
       border-bottom: 2px solid var(--el-border-color);
     }
 
@@ -515,8 +516,8 @@
 
     .info-row {
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
       font-size: 14px;
 
       span {
@@ -524,35 +525,35 @@
       }
 
       strong {
-        color: var(--el-text-color-primary);
         font-weight: 600;
+        color: var(--el-text-color-primary);
 
         &.matched-value {
-          color: var(--el-color-success);
           font-weight: 700;
+          color: var(--el-color-success);
         }
 
         &.calculated-value {
-          color: var(--el-color-warning);
           font-weight: 700;
+          color: var(--el-color-warning);
         }
       }
 
       .match-source {
-        color: var(--el-color-info);
         font-size: 12px;
         font-style: italic;
+        color: var(--el-color-info);
       }
 
       &.total-row {
-        margin-top: 8px;
         padding-top: 8px;
-        border-top: 1px dashed var(--el-border-color);
+        margin-top: 8px;
         font-weight: 600;
+        border-top: 1px dashed var(--el-border-color);
 
         span {
-          color: var(--el-text-color-primary);
           font-weight: 600;
+          color: var(--el-text-color-primary);
         }
 
         strong {
@@ -564,19 +565,19 @@
 
     .payment-item {
       padding: 12px;
+      margin-bottom: 8px;
       background: var(--el-fill-color-lighter);
       border-radius: 6px;
-      margin-bottom: 8px;
 
       &:last-child {
         margin-bottom: 0;
       }
 
       .payment-header {
+        padding-bottom: 6px;
+        margin-bottom: 8px;
         font-weight: 600;
         color: var(--el-color-primary);
-        margin-bottom: 8px;
-        padding-bottom: 6px;
         border-bottom: 1px dashed var(--el-border-color);
       }
     }
@@ -591,13 +592,13 @@
   }
 
   .text-info {
-    color: var(--el-color-info) !important;
     font-size: 13px;
+    color: var(--el-color-info) !important;
   }
 
   .text-success {
-    color: var(--el-color-success) !important;
     font-weight: 600;
+    color: var(--el-color-success) !important;
   }
 
   @media (max-width: ($breakpoint-md - 1px)) {

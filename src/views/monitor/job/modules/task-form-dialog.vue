@@ -201,11 +201,12 @@
 
 <style scoped>
   .cron-helper {
-    border: 1px solid var(--el-border-color-lighter);
-    border-radius: 6px;
     padding: 8px;
     background: var(--el-fill-color-lighter);
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: 6px;
   }
+
   .cron-preset:hover {
     opacity: 0.8;
   }

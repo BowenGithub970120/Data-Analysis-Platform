@@ -7,8 +7,7 @@ import { ElMessage } from '@/utils/element'
 import {
   getMarketInsightReport,
   getTrainingProgress,
-  saveMarketInsightRuntimeConfig,
-  setMarketInsightTargetConfig
+  saveMarketInsightRuntimeConfig
 } from '@/api/market/market-insight'
 import { getTrainingStatus, clearTrainingStatus } from '@/api/market/market-insight-state'
 import { useMarketInsightStore } from '@/store/modules/market-insight'
@@ -136,14 +135,6 @@ export function runTraining(refreshCharts: () => Promise<void>): () => Promise<v
       const payload = buildRuntimePayload(true)
       await saveMarketInsightRuntimeConfig(payload)
       store.runtimeConfig = payload
-      if (store.targetCol) {
-        await setMarketInsightTargetConfig(
-          store.targetCol,
-          store.targetLabel,
-          store.dataSourceMode,
-          store.selectedFeatureColumns
-        )
-      }
     } catch (err) {
       console.error('[Insight] 保存设置失败:', err)
       ElMessage.error(err instanceof Error ? err.message : '保存设置失败，已取消本次训练')

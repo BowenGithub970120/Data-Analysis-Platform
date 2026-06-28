@@ -11,8 +11,8 @@
 .fa-section-subtitle {
   margin: 4px 0 0;
   font-size: 12px;
-  color: var(--el-text-color-secondary, var(--art-gray-700));
   line-height: 1.6;
+  color: var(--el-text-color-secondary, var(--art-gray-700));
 }
 
 // ── 玻璃卡片 ──────────────────────────────────────────────────
@@ -20,21 +20,21 @@ $fa-card-padding: 16px;
 $fa-card-gap: 16px;
 
 .glass-card {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.02));
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 4.5%), rgb(255 255 255 / 2%));
   backdrop-filter: blur(4px);
+  border: 1px solid rgb(255 255 255 / 8%);
+  border-radius: 14px;
 }
 
 // ── 章节卡片（统一 padding/gap）─────────────────────────────
 .fa-section-card {
-  border-radius: 18px;
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.985), rgba(244, 247, 251, 0.96));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.62),
-    0 12px 24px rgba(15, 23, 42, 0.05);
   padding: $fa-card-padding;
+  background: linear-gradient(180deg, rgb(255 255 255 / 98.5%), rgb(244 247 251 / 96%));
+  border: 1px solid rgb(148 163 184 / 16%);
+  border-radius: 18px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 62%),
+    0 12px 24px rgb(15 23 42 / 5%);
 }
 
 // ── 通用面板标题 ──────────────────────────────────────────────
@@ -42,8 +42,8 @@ $fa-card-gap: 16px;
   margin: 0 0 12px;
   font-size: 14px;
   font-weight: 700;
-  color: var(--el-text-color-primary, #0f172a);
   line-height: 1.4;
+  color: var(--el-text-color-primary, #0f172a);
 }
 
 // ── KPI 指标卡 ────────────────────────────────────────────────
@@ -55,33 +55,34 @@ $fa-card-gap: 16px;
 
 .fa-single-kpi-card {
   position: relative;
-  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 4px;
   min-height: 90px;
   padding: 14px 16px 12px;
-  border-radius: 16px;
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  overflow: hidden;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.985), rgba(244, 247, 251, 0.96)),
-    radial-gradient(circle at top right, rgba(59, 130, 246, 0.05), transparent 38%);
+    linear-gradient(180deg, rgb(255 255 255 / 98.5%), rgb(244 247 251 / 96%)),
+    radial-gradient(circle at top right, rgb(59 130 246 / 5%), transparent 38%);
+  border: 1px solid rgb(148 163 184 / 16%);
+  border-radius: 16px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.68),
-    0 8px 16px rgba(15, 23, 42, 0.05);
+    inset 0 1px 0 rgb(255 255 255 / 68%),
+    0 8px 16px rgb(15 23 42 / 5%);
 
   &__icon {
     position: absolute;
     top: 12px;
     right: 12px;
-    width: 32px;
-    height: 32px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 10px;
-    background: linear-gradient(135deg, rgba(37, 99, 235, 0.1), rgba(59, 130, 246, 0.14));
+    width: 32px;
+    height: 32px;
     color: var(--el-color-primary, var(--art-primary));
+    background: linear-gradient(135deg, rgb(37 99 235 / 10%), rgb(59 130 246 / 14%));
+    border-radius: 10px;
+
     i {
       font-size: 16px;
       line-height: 1;
@@ -91,17 +92,17 @@ $fa-card-gap: 16px;
   &__label {
     font-size: 11px;
     font-weight: 700;
+    color: var(--el-text-color-secondary, var(--art-gray-700));
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: var(--el-text-color-secondary, var(--art-gray-700));
   }
 
   &__value {
     font-size: 22px;
     font-weight: 800;
+    font-variant-numeric: tabular-nums;
     line-height: 1.2;
     color: var(--el-text-color-primary, #0f172a);
-    font-variant-numeric: tabular-nums;
   }
 
   &__hint {
@@ -113,12 +114,12 @@ $fa-card-gap: 16px;
 
 // ── 图表容器 ──────────────────────────────────────────────────
 .fa-chart-shell {
-  border-radius: 18px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.985), rgba(244, 247, 251, 0.96));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.68),
-    0 10px 24px rgba(15, 23, 42, 0.06);
   padding: $fa-card-padding;
+  background: linear-gradient(180deg, rgb(255 255 255 / 98.5%), rgb(244 247 251 / 96%));
+  border-radius: 18px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 68%),
+    0 10px 24px rgb(15 23 42 / 6%);
 
   .echarts {
     width: 100%;
@@ -128,14 +129,14 @@ $fa-card-gap: 16px;
 // ── 模块提示条 ────────────────────────────────────────────────
 .fa-module-note {
   display: flex;
+  gap: 12px;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
   padding: 16px 18px;
+  background: linear-gradient(180deg, rgb(236 253 245 / 92%), rgb(248 250 252 / 95%));
+  border: 1px solid rgb(16 185 129 / 16%);
   border-radius: 16px;
-  border: 1px solid rgba(16, 185, 129, 0.16);
-  background: linear-gradient(180deg, rgba(236, 253, 245, 0.92), rgba(248, 250, 252, 0.95));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.62);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 62%);
 
   h3 {
     margin: 0;
@@ -152,8 +153,9 @@ $fa-card-gap: 16px;
   }
 
   &--tear {
-    border-color: rgba(79, 70, 229, 0.16);
-    background: linear-gradient(180deg, rgba(238, 242, 255, 0.92), rgba(248, 250, 252, 0.95));
+    background: linear-gradient(180deg, rgb(238 242 255 / 92%), rgb(248 250 252 / 95%));
+    border-color: rgb(79 70 229 / 16%);
+
     h3 {
       color: var(--el-color-primary, #4338ca);
     }
@@ -162,11 +164,11 @@ $fa-card-gap: 16px;
 
 // ── Alphalens 摘要卡 ──────────────────────────────────────────
 .fa-alpha-summary-card {
-  border-radius: 18px;
-  border: 1px solid rgba(59, 130, 246, 0.14);
-  background: linear-gradient(180deg, rgba(239, 246, 255, 0.92), rgba(248, 250, 252, 0.95));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.68);
   padding: $fa-card-padding;
+  background: linear-gradient(180deg, rgb(239 246 255 / 92%), rgb(248 250 252 / 95%));
+  border: 1px solid rgb(59 130 246 / 14%);
+  border-radius: 18px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 68%);
 }
 
 // ── 旋转动画 ──────────────────────────────────────────────────
@@ -190,9 +192,9 @@ $fa-card-gap: 16px;
 .fa-coming {
   display: flex;
   flex-direction: column;
+  gap: 12px;
   align-items: center;
   justify-content: center;
-  gap: 12px;
   padding: 48px;
   text-align: center;
 
@@ -202,18 +204,18 @@ $fa-card-gap: 16px;
   }
 
   &__title {
+    margin: 0;
     font-size: 16px;
     font-weight: 600;
     color: var(--art-gray-800);
-    margin: 0;
   }
 
   &__desc {
-    font-size: 12px;
-    color: var(--art-gray-700);
     max-width: 360px;
     margin: 0;
+    font-size: 12px;
     line-height: 1.7;
+    color: var(--art-gray-700);
   }
 }
 
@@ -221,9 +223,11 @@ $fa-card-gap: 16px;
 .text-success {
   color: var(--el-color-success, #22c55e);
 }
+
 .text-danger {
   color: var(--el-color-danger, #f56c6c);
 }
+
 .text-muted {
   color: var(--el-text-color-placeholder, #a1a9bb);
 }
@@ -232,6 +236,7 @@ $fa-card-gap: 16px;
 .up {
   color: var(--el-color-danger, #f56c6c);
 }
+
 .down {
   color: var(--el-color-success, #67c23a);
 }
@@ -241,43 +246,54 @@ html.dark {
   .fa-panel-title {
     color: var(--art-gray-100, var(--art-gray-300));
   }
+
   .fa-single-kpi-card {
-    background: linear-gradient(180deg, rgba(30, 41, 59, 0.85), rgba(30, 41, 59, 0.75));
-    border-color: rgba(255, 255, 255, 0.1);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    background: linear-gradient(180deg, rgb(30 41 59 / 85%), rgb(30 41 59 / 75%));
+    border-color: rgb(255 255 255 / 10%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
+
     &__value {
       color: var(--art-gray-100, var(--art-gray-300));
     }
+
     &__hint {
       color: var(--art-gray-500, var(--art-gray-700));
     }
+
     &__icon {
       background: rgba(var(--quant-accent-rgb, 64, 158, 255), 0.15);
     }
   }
+
   .fa-chart-shell {
-    background: linear-gradient(180deg, rgba(30, 41, 59, 0.85), rgba(30, 41, 59, 0.75));
-    border-color: rgba(255, 255, 255, 0.1);
+    background: linear-gradient(180deg, rgb(30 41 59 / 85%), rgb(30 41 59 / 75%));
+    border-color: rgb(255 255 255 / 10%);
   }
+
   .fa-section-card,
   .fa-alpha-summary-card {
-    background: linear-gradient(180deg, rgba(30, 41, 59, 0.85), rgba(30, 41, 59, 0.75));
-    border-color: rgba(255, 255, 255, 0.1);
+    background: linear-gradient(180deg, rgb(30 41 59 / 85%), rgb(30 41 59 / 75%));
+    border-color: rgb(255 255 255 / 10%);
   }
+
   .fa-module-note {
-    background: linear-gradient(180deg, rgba(30, 41, 59, 0.85), rgba(30, 41, 59, 0.75));
-    border-color: rgba(255, 255, 255, 0.1);
+    background: linear-gradient(180deg, rgb(30 41 59 / 85%), rgb(30 41 59 / 75%));
+    border-color: rgb(255 255 255 / 10%);
+
     p {
       color: var(--art-gray-400, var(--art-gray-600));
     }
+
     &--tear {
-      border-color: rgba(99, 102, 241, 0.3);
+      border-color: rgb(99 102 241 / 30%);
     }
   }
+
   .glass-card {
-    background: rgba(30, 41, 59, 0.5);
-    border-color: rgba(255, 255, 255, 0.1);
+    background: rgb(30 41 59 / 50%);
+    border-color: rgb(255 255 255 / 10%);
   }
+
   .fa-section-subtitle {
     color: var(--art-gray-500, var(--art-gray-700));
   }

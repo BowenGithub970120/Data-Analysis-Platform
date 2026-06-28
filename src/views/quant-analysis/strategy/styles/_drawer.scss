@@ -9,9 +9,9 @@
   }
 
   .el-drawer__header {
-    border-bottom: 1px solid color-mix(in srgb, var(--text-faint) 18%, transparent);
     padding: 16px 20px;
     margin-bottom: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--text-faint) 18%, transparent);
 
     .el-drawer__title {
       font-size: 16px;
@@ -31,7 +31,7 @@
   .el-drawer__body {
     padding: 20px;
     // 注：rgba(#f8fafc, 0.7) 无直接映射的设计令牌，保留原值
-    background: rgba(248, 250, 252, 0.7);
+    background: rgb(248 250 252 / 70%);
   }
 }
 
@@ -40,12 +40,12 @@
 :global(html.dark) {
   .sr-params-drawer-modal {
     .el-drawer {
-      background: rgba(15, 23, 42, 0.85) !important;
-      border-color: rgba(255, 255, 255, 0.08);
+      background: rgb(15 23 42 / 85%) !important;
+      border-color: rgb(255 255 255 / 8%);
     }
 
     .el-drawer__header {
-      border-bottom-color: rgba(255, 255, 255, 0.08);
+      border-bottom-color: rgb(255 255 255 / 8%);
 
       .el-drawer__close-btn {
         &:hover {
@@ -55,7 +55,7 @@
     }
 
     .el-drawer__body {
-      background: rgba(30, 41, 59, 0.6);
+      background: rgb(30 41 59 / 60%);
     }
   }
 }

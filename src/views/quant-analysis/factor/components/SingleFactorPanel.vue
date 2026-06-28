@@ -432,54 +432,54 @@
   }
 
   .fa-single-action-btn {
+    justify-content: center;
     width: 100%;
     margin: 0 !important;
-    justify-content: center;
   }
 
   // 全局参数摘要展示区
   .fa-param-summary {
-    background: rgba(99, 102, 241, 0.04);
-    border: 1px solid rgba(99, 102, 241, 0.12);
-    border-radius: 12px;
-    padding: 12px 14px;
     display: flex;
     flex-direction: column;
     gap: 6px;
+    padding: 12px 14px;
+    background: rgb(99 102 241 / 4%);
+    border: 1px solid rgb(99 102 241 / 12%);
+    border-radius: 12px;
   }
 
   .fa-param-summary__row {
     display: flex;
-    justify-content: space-between;
     align-items: baseline;
+    justify-content: space-between;
     font-size: 12px;
     line-height: 1.5;
   }
 
   .fa-param-summary__label {
-    color: var(--el-text-color-secondary, var(--art-gray-700));
     font-weight: 600;
+    color: var(--el-text-color-secondary, var(--art-gray-700));
   }
 
   .fa-param-summary__val {
-    color: var(--el-text-color-primary, var(--art-gray-900));
-    font-weight: 700;
     font-family: 'JetBrains Mono', monospace;
     font-size: 11px;
+    font-weight: 700;
+    color: var(--el-text-color-primary, var(--art-gray-900));
   }
 
   .fa-param-summary__val-group {
     display: inline-flex;
-    align-items: center;
     gap: 4px;
+    align-items: center;
   }
 
   :deep(.fa-single-chart-shell) {
+    background: linear-gradient(180deg, rgb(255 255 255 / 98.5%), rgb(244 247 251 / 0.95%));
     border-radius: 20px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.985), rgba(244, 247, 251, 0.95%));
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.7),
-      0 12px 28px rgba(15, 23, 42, 0.06);
+      inset 0 1px 0 rgb(255 255 255 / 70%),
+      0 12px 28px rgb(15 23 42 / 6%);
   }
 
   :deep(.factor-tabs .el-tabs__header) {
@@ -487,12 +487,12 @@
   }
 
   :deep(.factor-tabs .el-tabs__nav-wrap::after) {
-    background: rgba(148, 163, 184, 0.16);
+    background: rgb(148 163 184 / 16%);
   }
 
   :deep(.factor-tabs .el-tabs__item) {
-    color: var(--el-text-color-secondary, var(--art-gray-700));
     font-weight: 600;
+    color: var(--el-text-color-secondary, var(--art-gray-700));
   }
 
   :deep(.factor-tabs .el-tabs__item.is-active) {
@@ -508,8 +508,8 @@
     align-items: center;
     justify-content: center;
     min-height: 200px;
-    color: var(--el-text-color-placeholder, var(--art-gray-600));
     font-size: 14px;
+    color: var(--el-text-color-placeholder, var(--art-gray-600));
   }
 
   /* 因子评分卡片增强 */
@@ -523,29 +523,32 @@
     justify-content: center;
     width: 22px;
     height: 22px;
-    border-radius: 6px;
+    margin-left: 6px;
     font-size: 12px;
     font-weight: 800;
-    margin-left: 6px;
-    background: rgba(139, 92, 246, 0.1);
-    border: 1px solid rgba(139, 92, 246, 0.2);
     vertical-align: middle;
+    background: rgb(139 92 246 / 10%);
+    border: 1px solid rgb(139 92 246 / 20%);
+    border-radius: 6px;
   }
 
   .fa-grade-badge.text-green-500 {
-    background: rgba(34, 197, 94, 0.1);
-    border-color: rgba(34, 197, 94, 0.2);
+    background: rgb(34 197 94 / 10%);
+    border-color: rgb(34 197 94 / 20%);
   }
+
   .fa-grade-badge.text-blue-500 {
-    background: rgba(59, 130, 246, 0.1);
-    border-color: rgba(59, 130, 246, 0.2);
+    background: rgb(59 130 246 / 10%);
+    border-color: rgb(59 130 246 / 20%);
   }
+
   .fa-grade-badge.text-yellow-500 {
-    background: rgba(234, 179, 8, 0.1);
-    border-color: rgba(234, 179, 8, 0.2);
+    background: rgb(234 179 8 / 10%);
+    border-color: rgb(234 179 8 / 20%);
   }
+
   .fa-grade-badge.text-red-500 {
-    background: rgba(239, 68, 68, 0.1);
-    border-color: rgba(239, 68, 68, 0.2);
+    background: rgb(239 68 68 / 10%);
+    border-color: rgb(239 68 68 / 20%);
   }
 </style>

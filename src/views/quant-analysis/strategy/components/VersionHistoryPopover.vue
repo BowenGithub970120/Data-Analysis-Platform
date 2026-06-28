@@ -79,22 +79,22 @@
     position: absolute;
     top: calc(100% + 8px);
     right: 0;
+    z-index: 100;
     width: 480px;
     max-width: calc(100vw - 48px);
-    background: var(--quant-surface-1, rgba(255, 255, 255, 0.95));
+    overflow: hidden;
+    background: var(--quant-surface-1, rgb(255 255 255 / 95%));
+    backdrop-filter: blur(20px);
     border: 1px solid rgba(var(--quant-accent-rgb, 64, 158, 255), 0.2);
     border-radius: 14px;
-    backdrop-filter: blur(20px);
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
-    z-index: 100;
-    overflow: hidden;
+    box-shadow: 0 12px 40px rgb(0 0 0 / 15%);
 
     &__head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 14px 16px 10px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      border-bottom: 1px solid rgb(148 163 184 / 12%);
 
       strong {
         font-size: 14px;
@@ -111,22 +111,23 @@
     &__hint {
       padding: 10px 16px;
       font-size: 12px;
-      color: var(--art-gray-500, var(--art-gray-700));
-      background: rgba(148, 163, 184, 0.05);
-      border-bottom: 1px solid rgba(148, 163, 184, 0.08);
       line-height: 1.5;
+      color: var(--art-gray-500, var(--art-gray-700));
+      background: rgb(148 163 184 / 5%);
+      border-bottom: 1px solid rgb(148 163 184 / 8%);
     }
 
     &__list {
       max-height: 320px;
-      overflow-y: auto;
       padding: 8px 0;
+      overflow-y: auto;
 
       &::-webkit-scrollbar {
         width: 4px;
       }
+
       &::-webkit-scrollbar-thumb {
-        background: rgba(148, 163, 184, 0.2);
+        background: rgb(148 163 184 / 20%);
         border-radius: 2px;
       }
     }
@@ -134,19 +135,19 @@
 
   .sr-version-row {
     display: flex;
-    align-items: flex-start;
     gap: 12px;
+    align-items: flex-start;
     padding: 12px 16px;
     transition: background 0.15s ease;
 
     &:hover {
-      background: rgba(148, 163, 184, 0.06);
+      background: rgb(148 163 184 / 6%);
     }
 
     &.is-current {
+      padding-left: 13px;
       background: rgba(var(--quant-accent-rgb, 64, 158, 255), 0.05);
       border-left: 3px solid var(--quant-accent, var(--el-color-primary, var(--art-primary)));
-      padding-left: 13px;
     }
 
     &__badge {
@@ -166,14 +167,14 @@
 
     &__meta {
       display: flex;
-      align-items: center;
-      gap: 8px;
       flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
     }
 
     &__date {
-      font-size: 12px;
       font-family: var(--quant-font-mono, 'Fira Code', monospace);
+      font-size: 12px;
       color: var(--art-gray-500, var(--art-gray-700));
     }
 
@@ -193,16 +194,16 @@
     &__summary {
       margin-top: 4px;
       font-size: 12px;
-      color: var(--art-gray-500, var(--art-gray-700));
       line-height: 1.5;
+      color: var(--art-gray-500, var(--art-gray-700));
       transition: color 0.15s;
     }
 
     &__actions {
-      flex-shrink: 0;
       display: flex;
-      align-items: center;
+      flex-shrink: 0;
       gap: 4px;
+      align-items: center;
     }
 
     &__state {
@@ -215,12 +216,12 @@
   // 暗黑模式
   :global(html.dark) {
     .sr-version-popover {
-      background: rgba(15, 23, 42, 0.98);
-      border-color: rgba(148, 163, 184, 0.12);
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+      background: rgb(15 23 42 / 98%);
+      border-color: rgb(148 163 184 / 12%);
+      box-shadow: 0 12px 40px rgb(0 0 0 / 40%);
 
       &__head {
-        border-color: rgba(148, 163, 184, 0.1);
+        border-color: rgb(148 163 184 / 10%);
 
         strong {
           color: var(--art-gray-100, var(--art-gray-100));
@@ -228,19 +229,19 @@
       }
 
       &__hint {
-        background: rgba(15, 23, 42, 0.4);
-        border-color: rgba(148, 163, 184, 0.08);
         color: var(--art-gray-400, var(--art-gray-600));
+        background: rgb(15 23 42 / 40%);
+        border-color: rgb(148 163 184 / 8%);
       }
     }
 
     .sr-version-row {
       &:hover {
-        background: rgba(148, 163, 184, 0.06);
+        background: rgb(148 163 184 / 6%);
       }
 
       &.is-current {
-        background: rgba(59, 130, 246, 0.08);
+        background: rgb(59 130 246 / 8%);
       }
 
       &__date {

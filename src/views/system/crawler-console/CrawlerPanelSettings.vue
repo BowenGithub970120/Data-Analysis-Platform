@@ -5,13 +5,13 @@
         position: fixed;
         top: 0;
         left: 0;
-        width: 100vw;
-        height: 100vh;
         z-index: 9999;
         display: flex;
         align-items: center;
         justify-content: center;
-        background: rgba(0, 0, 0, 0.5);
+        width: 100vw;
+        height: 100vh;
+        background: rgb(0 0 0 / 50%);
         backdrop-filter: blur(4px);
       "
       @click.self="$emit('close')"

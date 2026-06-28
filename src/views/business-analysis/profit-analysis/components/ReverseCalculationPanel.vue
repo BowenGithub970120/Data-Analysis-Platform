@@ -131,7 +131,7 @@
                 <el-tooltip placement="top" effect="light">
                   <template #content>
                     <div style="max-width: 300px; line-height: 1.6">
-                      <div style="font-weight: 600; margin-bottom: 8px">包含以下费用：</div>
+                      <div style="margin-bottom: 8px; font-weight: 600">包含以下费用：</div>
                       <div>• 银行费用（电汇费、手续费等）</div>
                       <div>• 清关费用（报关费、商检费等）</div>
                       <div>• 滞纳金（如有）</div>
@@ -142,7 +142,7 @@
                   </template>
                   <i
                     class="ri-question-line"
-                    style="margin-left: 4px; cursor: help; color: var(--el-color-info)"
+                    style="margin-left: 4px; color: var(--el-color-info); cursor: help"
                   ></i>
                 </el-tooltip>
               </div>
@@ -279,13 +279,13 @@
                 <el-tooltip placement="top" effect="light">
                   <template #content>
                     <div style="max-width: 300px; line-height: 1.6">
-                      <div style="font-weight: 600; margin-bottom: 8px">包含以下费用：</div>
+                      <div style="margin-bottom: 8px; font-weight: 600">包含以下费用：</div>
                       <div>• 银行费用：电汇费、手续费等</div>
                       <div>• 清关费用：报关费、商检费等</div>
                       <div>• 滞纳金：如有延期产生的费用</div>
-                      <div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid #eee">
+                      <div style="padding-top: 8px; margin-top: 8px; border-top: 1px solid #eee">
                         <div style="color: #67c23a">收益计算：</div>
-                        <div style="color: #909399; font-size: 12px">
+                        <div style="font-size: 12px; color: #909399">
                           客户其他费用 - (银行费用成本 + 清关费用成本)
                         </div>
                       </div>
@@ -293,7 +293,7 @@
                   </template>
                   <i
                     class="ri-question-line"
-                    style="margin-left: 4px; cursor: help; color: var(--el-color-info)"
+                    style="margin-left: 4px; color: var(--el-color-info); cursor: help"
                   ></i>
                 </el-tooltip>
               </template>
@@ -435,16 +435,16 @@
     padding: 24px;
     background: #fff;
     border-radius: 12px;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 2px 12px rgb(0 0 0 / 8%);
   }
 
   .panel-header {
     display: flex;
-    align-items: center;
     gap: 12px;
+    align-items: center;
+    margin-bottom: 24px;
     font-size: 20px;
     font-weight: 600;
-    margin-bottom: 24px;
     color: var(--el-text-color-primary);
 
     i {
@@ -457,8 +457,8 @@
     margin-bottom: 24px;
 
     :deep(.el-radio-group) {
-      width: 100%;
       display: flex;
+      width: 100%;
 
       .el-radio-button {
         flex: 1;
@@ -478,9 +478,9 @@
       width: 100%;
 
       .el-input__inner {
-        text-align: left;
         font-size: 16px;
         font-weight: 500;
+        text-align: left;
       }
 
       .el-input__prefix {
@@ -492,19 +492,19 @@
 
   // 变量选择器
   .variable-selector {
-    margin-bottom: 24px;
     padding: 20px;
+    margin-bottom: 24px;
     background: linear-gradient(135deg, #f5f7fa 0%, #e8eef5 100%);
-    border-radius: 12px;
     border: 2px solid var(--el-border-color-light);
+    border-radius: 12px;
 
     .selector-header {
       display: flex;
-      align-items: center;
       gap: 8px;
+      align-items: center;
+      margin-bottom: 16px;
       font-size: 16px;
       font-weight: 600;
-      margin-bottom: 16px;
       color: var(--el-text-color-primary);
 
       i {
@@ -526,22 +526,22 @@
 
     .variable-options {
       :deep(.el-checkbox-group) {
-        width: 100%;
         display: flex;
         flex-direction: column;
         gap: 12px;
+        width: 100%;
       }
 
       .variable-item {
         padding: 16px;
         background: white;
-        border-radius: 8px;
         border: 2px solid var(--el-border-color);
+        border-radius: 8px;
         transition: all 0.3s;
 
         &:hover {
           border-color: var(--el-color-primary-light-5);
-          box-shadow: 0 2px 8px rgba(64, 158, 255, 0.1);
+          box-shadow: 0 2px 8px rgb(64 158 255 / 10%);
         }
 
         :deep(.el-checkbox) {
@@ -555,16 +555,16 @@
 
           &.is-checked {
             .variable-item {
-              border-color: var(--el-color-primary);
               background: var(--el-color-primary-light-9);
+              border-color: var(--el-color-primary);
             }
           }
         }
 
         .variable-label {
           display: flex;
-          align-items: center;
           gap: 8px;
+          align-items: center;
           margin-bottom: 4px;
 
           .label-text {
@@ -576,8 +576,8 @@
 
         .variable-desc {
           font-size: 13px;
-          color: var(--el-text-color-secondary);
           line-height: 1.5;
+          color: var(--el-text-color-secondary);
         }
       }
     }
@@ -594,8 +594,8 @@
     border-radius: 8px;
 
     :deep(.el-collapse-item__header) {
-      padding: 0 16px;
       height: 48px;
+      padding: 0 16px;
       font-weight: 500;
     }
 
@@ -605,8 +605,8 @@
 
     .collapse-title {
       display: flex;
-      align-items: center;
       gap: 8px;
+      align-items: center;
       font-weight: 500;
 
       i {
@@ -625,24 +625,24 @@
 
     .range-input {
       display: flex;
-      align-items: center;
       gap: 12px;
+      align-items: center;
 
       .el-input-number {
         flex: 1;
       }
 
       span {
-        color: var(--el-text-color-secondary);
         font-weight: 500;
+        color: var(--el-text-color-secondary);
       }
     }
   }
 
   // 操作按钮
   .action-buttons {
-    text-align: center;
     margin-bottom: 24px;
+    text-align: center;
 
     .calculate-btn {
       min-width: 200px;
@@ -650,12 +650,12 @@
       font-size: 16px;
       font-weight: 600;
       border-radius: 26px;
-      box-shadow: 0 4px 12px rgba(64, 158, 255, 0.3);
+      box-shadow: 0 4px 12px rgb(64 158 255 / 30%);
       transition: all 0.3s;
 
       &:hover:not(:disabled) {
+        box-shadow: 0 6px 16px rgb(64 158 255 / 40%);
         transform: translateY(-2px);
-        box-shadow: 0 6px 16px rgba(64, 158, 255, 0.4);
       }
 
       &:active:not(:disabled) {

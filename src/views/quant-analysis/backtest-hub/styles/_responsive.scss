@@ -1,4 +1,5 @@
-@use '@styles/core/_responsive-mixins.scss' as *;
+@use '@styles/core/responsive-mixins.scss' as *;
+
 /**
  * Backtest Hub - Responsive Styles
  * 回测中心响应式样式 — 覆盖移动端/平板/桌面三种形态
@@ -28,14 +29,14 @@
 @include resp.respond-below(md) {
   .bh-topbar {
     flex-direction: column;
-    align-items: stretch;
     gap: 8px;
+    align-items: stretch;
     padding: 10px 12px;
 
     &__left,
     &__right {
-      width: 100%;
       justify-content: space-between;
+      width: 100%;
     }
 
     &__right {
@@ -44,9 +45,9 @@
     }
 
     &__task-indicator {
+      flex: 1;
       min-width: 0;
       max-width: none;
-      flex: 1;
     }
 
     // 资产类型选择器 — 移动端全宽
@@ -66,8 +67,8 @@
     }
 
     .el-button {
-      font-size: 12px;
       padding: 5px 8px;
+      font-size: 12px;
     }
   }
 }
@@ -123,8 +124,8 @@
 @include resp.respond-below(md) {
   .bh-results__header {
     flex-direction: column;
-    align-items: stretch;
     gap: 12px;
+    align-items: stretch;
   }
 
   .bh-results__badges {
@@ -132,8 +133,8 @@
     gap: 6px;
 
     .el-button {
-      font-size: 12px;
       padding: 5px 10px;
+      font-size: 12px;
     }
   }
 
@@ -152,11 +153,10 @@
 
 @include resp.respond-below(md) {
   .bh-results-tabs {
-    overflow-x: auto;
-    overflow-y: hidden;
     flex-wrap: nowrap;
-    -webkit-overflow-scrolling: touch;
     padding: 8px;
+    overflow: auto hidden;
+    -webkit-overflow-scrolling: touch;
 
     &::-webkit-scrollbar {
       height: 0;
@@ -186,8 +186,8 @@
 
     &__actions {
       flex-direction: row;
-      align-items: center;
       gap: 8px;
+      align-items: center;
     }
   }
 
@@ -198,8 +198,8 @@
 
 @include resp.respond-below(sm) {
   .bh-overview {
-    padding: 12px;
     gap: 12px;
+    padding: 12px;
 
     &__eyebrow {
       font-size: 10px;
@@ -292,8 +292,8 @@
 
 @include resp.respond-below(md) {
   .bh-opt-panel {
-    padding: 10px;
     gap: 10px;
+    padding: 10px;
 
     &__header {
       flex-direction: column;
@@ -301,8 +301,8 @@
     }
 
     &__meta {
-      width: 100%;
       justify-content: flex-start;
+      width: 100%;
     }
 
     &__grid {
@@ -428,6 +428,7 @@
     &::-webkit-scrollbar {
       height: 4px;
     }
+
     &::-webkit-scrollbar-thumb {
       background: var(--art-gray-300);
       border-radius: 2px;
@@ -452,9 +453,9 @@
 
 @include resp.respond-below(sm) {
   .bh-tearsheet-empty {
+    gap: 6px;
     min-height: 160px;
     padding: 16px;
-    gap: 6px;
 
     i {
       font-size: 22px;

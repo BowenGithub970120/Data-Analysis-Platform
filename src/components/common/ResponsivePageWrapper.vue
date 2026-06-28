@@ -39,27 +39,29 @@
   @use '@styles/core/responsive-mixins' as *;
 
   .responsive-page-wrapper {
-    flex: 1;
-    min-height: 0;
+    box-sizing: border-box;
     display: flex;
+    flex: 1;
     flex-direction: column;
     width: 100%;
     min-width: 0;
     max-width: $page-max-width;
-    margin: 0 auto;
-    box-sizing: border-box;
+    min-height: 0;
 
     // 4 级内边距
     padding: $page-padding-sm;
+    margin: 0 auto;
 
-    @include safe-area-padding('horizontal', 0px);
+    @include safe-area-padding('horizontal', 0);
 
     @include respond-above(sm) {
       padding: $page-padding-md;
     }
+
     @include respond-above(lg) {
       padding: $page-padding-lg;
     }
+
     @include respond-above(xl) {
       padding: $page-padding-xl;
     }

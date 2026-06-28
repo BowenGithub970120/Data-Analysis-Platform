@@ -16,22 +16,22 @@
 
 <style scoped lang="scss">
   .chart-section {
-    background: var(--el-bg-color, #fff);
-    border-radius: 14px;
     padding: 16px;
     margin-bottom: 16px;
+    background: var(--el-bg-color, #fff);
     border: 1px solid var(--el-border-color-lighter, var(--art-gray-300));
+    border-radius: 14px;
 
     &__header {
       margin-bottom: 8px;
     }
 
     &__title {
+      padding-bottom: 8px;
+      margin: 0;
       font-size: 13px;
       font-weight: 600;
       color: var(--el-text-color-primary, var(--art-gray-900));
-      margin: 0;
-      padding-bottom: 8px;
       border-bottom: 1px solid var(--el-border-color-lighter, var(--art-gray-300));
     }
 

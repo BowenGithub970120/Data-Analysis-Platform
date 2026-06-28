@@ -328,30 +328,30 @@
   /* 移动端菜单样式 */
   .mixed-menu-mobile__trigger {
     display: flex;
-    align-items: center;
     gap: 4px;
+    align-items: center;
     padding: 6px 14px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 8px;
+    font-size: 13px;
     color: var(--art-gray-700);
     cursor: pointer;
-    font-size: 13px;
+    background: rgb(255 255 255 / 5%);
+    border: 1px solid rgb(255 255 255 / 12%);
+    border-radius: 8px;
     transition: all 0.2s;
 
     &:hover {
-      background: rgba(255, 255, 255, 0.1);
+      background: rgb(255 255 255 / 10%);
     }
   }
 
   :global(html.dark) {
     .mixed-menu-mobile__trigger {
-      background: rgba(255, 255, 255, 0.05);
-      border-color: rgba(255, 255, 255, 0.1);
       color: var(--art-gray-200);
+      background: rgb(255 255 255 / 5%);
+      border-color: rgb(255 255 255 / 10%);
 
       &:hover {
-        background: rgba(255, 255, 255, 0.1);
+        background: rgb(255 255 255 / 10%);
       }
     }
   }

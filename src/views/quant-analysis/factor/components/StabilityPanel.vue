@@ -410,38 +410,40 @@
   .sp-empty {
     display: flex;
     flex-direction: column;
+    gap: 8px;
     align-items: center;
     justify-content: center;
     padding: 80px 0;
-    gap: 8px;
 
     &__icon {
       font-size: 48px;
       color: var(--el-border-color);
     }
+
     &__title {
+      margin: 0;
       font-size: 16px;
       font-weight: 600;
       color: var(--art-gray-600);
-      margin: 0;
     }
+
     &__desc {
+      max-width: 360px;
+      margin: 0;
       font-size: 12px;
       color: var(--art-gray-400);
-      margin: 0;
-      max-width: 360px;
       text-align: center;
     }
   }
 
   .sp-section-title {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin: 0 0 10px;
     font-size: 13px;
     font-weight: 700;
     color: var(--art-gray-800);
-    margin: 0 0 10px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
 
     i {
       color: var(--el-color-primary);
@@ -449,18 +451,18 @@
   }
 
   .fa-panel-title {
+    margin: 0 0 6px;
     font-size: 13px;
     font-weight: 700;
     color: var(--art-gray-800);
-    margin: 0 0 6px;
   }
 
   .quant-label {
     display: block;
+    margin-bottom: 4px;
     font-size: 12px;
     font-weight: 600;
     color: var(--art-gray-600);
-    margin-bottom: 4px;
   }
 
   .space-y-4 > * + * {
@@ -468,33 +470,33 @@
   }
 
   .fa-param-summary {
-    background: rgba(99, 102, 241, 0.04);
-    border: 1px solid rgba(99, 102, 241, 0.12);
-    border-radius: 12px;
-    padding: 12px 14px;
     display: flex;
     flex-direction: column;
     gap: 6px;
+    padding: 12px 14px;
+    background: rgb(99 102 241 / 4%);
+    border: 1px solid rgb(99 102 241 / 12%);
+    border-radius: 12px;
   }
 
   .fa-param-summary__row {
     display: flex;
-    justify-content: space-between;
     align-items: baseline;
+    justify-content: space-between;
     font-size: 12px;
     line-height: 1.5;
   }
 
   .fa-param-summary__label {
-    color: var(--el-text-color-secondary, #64748b);
     font-weight: 600;
+    color: var(--el-text-color-secondary, #64748b);
   }
 
   .fa-param-summary__val {
-    color: var(--el-text-color-primary, #0f172a);
-    font-weight: 700;
     font-family: 'JetBrains Mono', monospace;
     font-size: 11px;
+    font-weight: 700;
+    color: var(--el-text-color-primary, #0f172a);
   }
 
   /* 左侧参数卡片 sticky 固定 */
@@ -513,50 +515,53 @@
   /* 汇总表 */
   .sp-table {
     width: 100%;
-    border-collapse: collapse;
     font-size: 12px;
+    border-collapse: collapse;
 
     th,
     td {
       padding: 7px 12px;
       text-align: center;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+      border-bottom: 1px solid rgb(148 163 184 / 15%);
     }
 
     th {
       font-weight: 700;
       color: var(--el-text-color-secondary, #64748b);
-      background: rgba(99, 102, 241, 0.04);
+      background: rgb(99 102 241 / 4%);
     }
   }
 
   .sp-td-window {
-    font-weight: 700;
     font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
     color: #6366f1;
   }
 
   /* 图表 */
   .sp-chart {
-    height: 280px;
     width: 100%;
+    height: 280px;
   }
 
   /* IC 数值颜色 */
   :deep(.ic-positive) {
-    color: #ef4444;
     font-weight: 600;
+    color: #ef4444;
   }
+
   :deep(.ic-negative) {
-    color: #22c55e;
     font-weight: 600;
+    color: #22c55e;
   }
+
   :deep(.icir-good) {
+    font-weight: 600;
     color: #22c55e;
-    font-weight: 600;
   }
+
   :deep(.icir-warn) {
-    color: #ef4444;
     font-weight: 600;
+    color: #ef4444;
   }
 </style>

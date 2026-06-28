@@ -1065,3 +1065,4 @@ def get_diagnostics_bootstrap(
     except Exception as exc:
         logger.exception("Bootstrap 重采样失败 model_key=%s", model_key)
         return {"data": None, "error": f"Bootstrap 重采样失败: {exc}"}
+

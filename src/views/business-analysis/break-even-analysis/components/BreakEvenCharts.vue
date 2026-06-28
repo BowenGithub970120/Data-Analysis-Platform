@@ -395,8 +395,8 @@
 
     .chart-card {
       .chart-header {
-        font-weight: 600;
         font-size: 16px;
+        font-weight: 600;
       }
 
       .chart-container {

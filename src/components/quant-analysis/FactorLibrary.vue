@@ -196,8 +196,8 @@
   // ── 抽屉 header ──────────────────────────────────────────────────────
   .fl-drawer-header {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     font-size: 16px;
     font-weight: 700;
     color: var(--art-gray-900, var(--art-gray-900));
@@ -208,20 +208,20 @@
     }
 
     .fl-drawer-subtitle {
+      margin-left: 8px;
       font-size: 12px;
       font-weight: 400;
       color: var(--art-gray-500, var(--art-gray-700));
-      margin-left: 8px;
     }
   }
 
   // ── 工具栏 ───────────────────────────────────────────────────────────
   .fl-toolbar {
     display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 14px;
     flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 14px;
 
     .el-input {
       flex: 1;
@@ -238,9 +238,11 @@
     .fl-toolbar-select {
       width: 120px;
     }
+
     .fl-toolbar-select + .fl-toolbar-select {
       width: 100px;
     }
+
     @media (max-width: ($breakpoint-sm - 1px)) {
       .fl-toolbar-select,
       .fl-toolbar-select + .fl-toolbar-select {
@@ -255,14 +257,15 @@
     grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
     gap: 12px;
     max-height: calc(100vh - 180px);
-    overflow-y: auto;
     padding-right: 4px;
+    overflow-y: auto;
 
     &::-webkit-scrollbar {
       width: 4px;
     }
+
     &::-webkit-scrollbar-thumb {
-      background: rgba(148, 163, 184, 0.3);
+      background: rgb(148 163 184 / 30%);
       border-radius: 4px;
     }
   }
@@ -271,26 +274,26 @@
   .fl-factor-item {
     position: relative;
     display: flex;
-    border: 1px solid rgba(148, 163, 184, 0.2);
-    border-radius: 16px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 250, 252, 0.98));
-    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
     overflow: hidden;
     cursor: pointer;
+    background: linear-gradient(180deg, rgb(255 255 255 / 96%), rgb(248 250 252 / 98%));
+    border: 1px solid rgb(148 163 184 / 20%);
+    border-radius: 16px;
+    box-shadow: 0 4px 16px rgb(15 23 42 / 5%);
     transition:
       transform 0.18s ease,
       box-shadow 0.18s ease,
       border-color 0.18s ease;
 
     &:hover {
+      box-shadow: 0 12px 28px rgb(37 99 235 / 12%);
       transform: translateY(-2px);
-      box-shadow: 0 12px 28px rgba(37, 99, 235, 0.12);
     }
 
     &.is-active {
-      border-color: rgba(37, 99, 235, 0.45);
-      background: linear-gradient(180deg, rgba(239, 246, 255, 0.98), rgba(219, 234, 254, 0.95));
-      box-shadow: 0 12px 28px rgba(37, 99, 235, 0.16);
+      background: linear-gradient(180deg, rgb(239 246 255 / 98%), rgb(219 234 254 / 95%));
+      border-color: rgb(37 99 235 / 45%);
+      box-shadow: 0 12px 28px rgb(37 99 235 / 16%);
     }
   }
 
@@ -303,15 +306,19 @@
     &.stripe--blue {
       background: linear-gradient(180deg, var(--art-primary), var(--art-primary));
     }
+
     &.stripe--purple {
       background: linear-gradient(180deg, var(--chart-4), var(--chart-4));
     }
+
     &.stripe--green {
       background: linear-gradient(180deg, var(--art-success), var(--art-success));
     }
+
     &.stripe--orange {
       background: linear-gradient(180deg, var(--art-warning), var(--art-warning));
     }
+
     &.stripe--gray {
       background: linear-gradient(180deg, var(--art-gray-600), var(--art-gray-800));
     }
@@ -319,12 +326,12 @@
 
   // 卡片主体
   .fl-factor-item__body {
-    flex: 1;
-    padding: 14px 16px 12px;
     display: flex;
+    flex: 1;
     flex-direction: column;
     gap: 8px;
     min-width: 0;
+    padding: 14px 16px 12px;
   }
 
   // 徽章行
@@ -336,94 +343,96 @@
 
   .fl-badge {
     display: inline-flex;
-    align-items: center;
     gap: 4px;
-    padding: 0 8px;
+    align-items: center;
     min-height: 22px;
-    border-radius: 999px;
+    padding: 0 8px;
     font-size: 11px;
     font-weight: 700;
     border: 1px solid transparent;
+    border-radius: 999px;
 
     &--alpha {
-      background: rgba(37, 99, 235, 0.08);
       color: var(--el-color-primary, var(--art-primary));
-      border-color: rgba(37, 99, 235, 0.16);
+      background: rgb(37 99 235 / 8%);
+      border-color: rgb(37 99 235 / 16%);
     }
+
     &--cat {
-      background: rgba(124, 58, 237, 0.08);
       color: var(--chart-4);
-      border-color: rgba(124, 58, 237, 0.16);
+      background: rgb(124 58 237 / 8%);
+      border-color: rgb(124 58 237 / 16%);
     }
+
     &--ready {
-      background: rgba(34, 197, 94, 0.08);
       color: var(--el-color-success, var(--art-success));
-      border-color: rgba(34, 197, 94, 0.18);
+      background: rgb(34 197 94 / 8%);
+      border-color: rgb(34 197 94 / 18%);
     }
   }
 
   // 名称行
   .fl-factor-item__name {
     display: flex;
-    align-items: center;
-    gap: 10px;
     flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
 
     strong {
       font-size: 14px;
-      color: var(--art-gray-900, var(--art-gray-900));
       line-height: 1.4;
+      color: var(--art-gray-900, var(--art-gray-900));
     }
 
     .fl-factor-item__code {
-      font-size: 11px;
-      font-family: 'JetBrains Mono', 'Fira Code', monospace;
-      color: var(--el-color-primary, var(--art-primary));
-      background: rgba(37, 99, 235, 0.06);
       padding: 1px 6px;
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      font-size: 11px;
+      color: var(--el-color-primary, var(--art-primary));
+      background: rgb(37 99 235 / 6%);
+      border: 1px solid rgb(37 99 235 / 12%);
       border-radius: 6px;
-      border: 1px solid rgba(37, 99, 235, 0.12);
     }
   }
 
   // 描述
   .fl-factor-item__desc {
+    display: -webkit-box;
     margin: 0;
+    overflow: hidden;
     font-size: 12px;
     line-height: 1.6;
     color: var(--art-gray-600, var(--art-gray-700));
-    display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
-    overflow: hidden;
   }
 
   // 公式
   .fl-factor-item__formula {
     display: flex;
-    align-items: flex-start;
     gap: 6px;
+    align-items: flex-start;
     padding: 6px 8px;
+    background: rgb(248 250 252 / 95%);
+    border: 1px solid rgb(148 163 184 / 14%);
     border-radius: 8px;
-    background: rgba(248, 250, 252, 0.95);
-    border: 1px solid rgba(148, 163, 184, 0.14);
 
     i {
-      font-size: 13px;
-      color: var(--art-gray-500, var(--art-gray-700));
       flex-shrink: 0;
       margin-top: 2px;
+      font-size: 13px;
+      color: var(--art-gray-500, var(--art-gray-700));
     }
 
     .fl-formula-text {
-      font-size: 10px;
+      display: -webkit-box;
+      overflow: hidden;
       font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      font-size: 10px;
       color: var(--art-gray-500, var(--art-gray-700));
       word-break: break-all;
-      display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
-      overflow: hidden;
     }
   }
 
@@ -433,28 +442,29 @@
     align-items: center;
     justify-content: flex-end;
     padding-top: 6px;
-    border-top: 1px solid rgba(148, 163, 184, 0.1);
+    border-top: 1px solid rgb(148 163 184 / 10%);
   }
 
   // ── 空状态 ───────────────────────────────────────────────────────────
   .fl-empty {
-    grid-column: 1 / -1;
-    min-height: 220px;
     display: flex;
     flex-direction: column;
+    grid-column: 1 / -1;
+    gap: 12px;
     align-items: center;
     justify-content: center;
-    gap: 12px;
-    border: 1px dashed rgba(148, 163, 184, 0.3);
-    border-radius: 18px;
+    min-height: 220px;
     color: var(--art-gray-400, var(--art-gray-600));
+    border: 1px dashed rgb(148 163 184 / 30%);
+    border-radius: 18px;
 
     i {
       font-size: 40px;
     }
+
     p {
-      font-size: 14px;
       margin: 0;
+      font-size: 14px;
     }
   }
 
@@ -462,6 +472,7 @@
   :global(html.dark) & {
     .fl-drawer-header {
       color: var(--art-gray-100, var(--art-gray-100));
+
       .fl-drawer-subtitle {
         color: var(--art-gray-400, var(--art-gray-600));
       }
@@ -472,70 +483,74 @@
     }
 
     .fl-factor-item {
-      border-color: rgba(148, 163, 184, 0.15);
-      background: linear-gradient(180deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.98));
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+      background: linear-gradient(180deg, rgb(30 41 59 / 95%), rgb(15 23 42 / 98%));
+      border-color: rgb(148 163 184 / 15%);
+      box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
 
       &:hover {
-        box-shadow: 0 12px 28px rgba(59, 130, 246, 0.15);
+        box-shadow: 0 12px 28px rgb(59 130 246 / 15%);
       }
 
       &.is-active {
-        border-color: rgba(59, 130, 246, 0.5);
-        background: linear-gradient(180deg, rgba(30, 58, 138, 0.5), rgba(30, 41, 59, 0.95));
+        background: linear-gradient(180deg, rgb(30 58 138 / 50%), rgb(30 41 59 / 95%));
+        border-color: rgb(59 130 246 / 50%);
       }
     }
 
     .fl-factor-item__name strong {
       color: var(--art-gray-100, var(--art-gray-100));
     }
+
     .fl-factor-item__desc {
       color: var(--art-gray-300, var(--art-gray-800));
     }
 
     .fl-factor-item__code {
       color: var(--art-primary);
-      background: rgba(59, 130, 246, 0.1);
-      border-color: rgba(59, 130, 246, 0.2);
+      background: rgb(59 130 246 / 10%);
+      border-color: rgb(59 130 246 / 20%);
     }
 
     .fl-factor-item__formula {
-      background: rgba(15, 23, 42, 0.6);
-      border-color: rgba(71, 85, 105, 0.3);
+      background: rgb(15 23 42 / 60%);
+      border-color: rgb(71 85 105 / 30%);
+
       .fl-formula-text {
         color: var(--art-gray-400, var(--art-gray-600));
       }
     }
 
     .fl-factor-item__footer {
-      border-top-color: rgba(148, 163, 184, 0.08);
+      border-top-color: rgb(148 163 184 / 8%);
     }
 
     .fl-badge {
       &--alpha {
-        background: rgba(59, 130, 246, 0.12);
         color: var(--art-primary);
-        border-color: rgba(59, 130, 246, 0.22);
+        background: rgb(59 130 246 / 12%);
+        border-color: rgb(59 130 246 / 22%);
       }
+
       &--cat {
-        background: rgba(167, 139, 250, 0.12);
         color: var(--chart-4);
-        border-color: rgba(167, 139, 250, 0.22);
+        background: rgb(167 139 250 / 12%);
+        border-color: rgb(167 139 250 / 22%);
       }
+
       &--ready {
-        background: rgba(34, 197, 94, 0.12);
         color: var(--art-success);
-        border-color: rgba(34, 197, 94, 0.2);
+        background: rgb(34 197 94 / 12%);
+        border-color: rgb(34 197 94 / 20%);
       }
     }
 
     .fl-empty {
-      border-color: rgba(148, 163, 184, 0.18);
       color: var(--art-gray-400, var(--art-gray-600));
+      border-color: rgb(148 163 184 / 18%);
     }
 
     .fl-factor-list::-webkit-scrollbar-thumb {
-      background: rgba(148, 163, 184, 0.18);
+      background: rgb(148 163 184 / 18%);
     }
   }
 </style>

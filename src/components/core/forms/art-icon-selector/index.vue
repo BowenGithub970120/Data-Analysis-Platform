@@ -322,6 +322,7 @@
     from {
       transform: rotate(0deg);
     }
+
     to {
       transform: rotate(360deg);
     }
@@ -366,8 +367,8 @@
 
   .selector-header {
     padding: 20px 20px 16px;
-    border-bottom: 1px solid var(--el-border-color-lighter);
     background: var(--el-fill-color-lightest);
+    border-bottom: 1px solid var(--el-border-color-lighter);
 
     .input-group {
       display: flex;
@@ -396,8 +397,8 @@
 
       .icon-stats {
         display: flex;
-        align-items: center;
         gap: 12px;
+        align-items: center;
       }
 
       .icon-count {
@@ -430,12 +431,12 @@
   .loading-state {
     display: flex;
     flex-direction: column;
+    gap: 16px;
     align-items: center;
     justify-content: center;
     height: 300px;
-    gap: 16px;
-    color: var(--el-text-color-secondary);
     font-size: 14px;
+    color: var(--el-text-color-secondary);
   }
 
   .load-more {
@@ -475,40 +476,40 @@
     align-items: center;
     justify-content: center;
     padding: 16px 8px;
+    cursor: pointer;
+    background: var(--el-fill-color-lightest);
     border: 1px solid var(--el-border-color-lighter);
     border-radius: 8px;
-    cursor: pointer;
     transition: all 0.2s;
-    background: var(--el-fill-color-lightest);
 
     &:hover {
-      border-color: var(--el-color-primary-light-5);
       background: var(--el-color-primary-light-9);
+      border-color: var(--el-color-primary-light-5);
+      box-shadow: 0 4px 8px rgb(0 0 0 / 8%);
       transform: translateY(-2px);
-      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
     }
 
     &.active {
-      border-color: var(--el-color-primary);
       background: var(--el-color-primary-light-9);
+      border-color: var(--el-color-primary);
 
       .icon-name {
-        color: var(--el-color-primary);
         font-weight: 600;
+        color: var(--el-color-primary);
       }
     }
 
     .icon-name {
+      display: -webkit-box;
+      max-width: 100%;
       margin-top: 8px;
+      overflow: hidden;
       font-size: 11px;
+      line-height: 1.2;
       color: var(--el-text-color-secondary);
       text-align: center;
-      line-height: 1.2;
-      word-break: break-all;
-      max-width: 100%;
-      overflow: hidden;
       text-overflow: ellipsis;
-      display: -webkit-box;
+      word-break: break-all;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
     }
@@ -519,10 +520,10 @@
     text-align: center;
 
     .preview-title {
+      margin-bottom: 24px;
       font-size: 14px;
       font-weight: 600;
       color: var(--el-text-color-primary);
-      margin-bottom: 24px;
     }
 
     .preview-box {
@@ -530,17 +531,17 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      min-height: 200px;
       padding: 40px;
+      margin-bottom: 32px;
       background: var(--el-fill-color-lightest);
       border: 2px dashed var(--el-border-color);
       border-radius: 12px;
-      margin-bottom: 32px;
-      min-height: 200px;
     }
 
     .preview-icon-large {
-      color: var(--el-color-primary);
       margin-bottom: 16px;
+      color: var(--el-color-primary);
     }
 
     .preview-placeholder {
@@ -549,24 +550,24 @@
     }
 
     .preview-icon-name {
+      padding: 4px 12px;
+      font-family: monospace;
       font-size: 13px;
       color: var(--el-text-color-secondary);
-      font-family: monospace;
       background: var(--el-fill-color-lighter);
-      padding: 4px 12px;
       border-radius: 4px;
     }
 
     .preview-sizes {
       display: flex;
-      justify-content: center;
       gap: 48px;
+      justify-content: center;
 
       .size-item {
         display: flex;
         flex-direction: column;
-        align-items: center;
         gap: 12px;
+        align-items: center;
 
         .size-label {
           font-size: 12px;
@@ -578,16 +579,16 @@
 
   .dialog-footer {
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
 
     .selected-info {
       font-size: 14px;
       color: var(--el-text-color-secondary);
 
       strong {
-        color: var(--el-color-primary);
         margin-left: 4px;
+        color: var(--el-color-primary);
       }
     }
   }

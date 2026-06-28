@@ -175,8 +175,8 @@
 
 <style scoped lang="scss">
   .inventory-location-page {
-    background-color: var(--el-bg-color-page);
     min-height: 100%;
+    background-color: var(--el-bg-color-page);
   }
 
   .top-bar {
@@ -214,25 +214,25 @@
     transition: all 0.3s ease;
 
     &:hover {
+      box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
       transform: translateY(-2px);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
     }
   }
 
   .card-title {
-    font-weight: 600;
-    font-size: 16px;
-    margin-bottom: 8px;
     display: flex;
     align-items: center;
+    margin-bottom: 8px;
+    font-size: 16px;
+    font-weight: 600;
     color: var(--el-text-color-primary);
   }
 
   .card-desc {
+    padding-left: 28px;
+    margin-bottom: 16px;
     font-size: 13px;
     color: var(--el-text-color-secondary);
-    margin-bottom: 16px;
-    padding-left: 28px;
   }
 
   .location-chart {

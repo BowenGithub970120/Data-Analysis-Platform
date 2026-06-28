@@ -117,44 +117,50 @@
     display: grid;
     gap: 12px;
   }
+
   .form-grid--quad {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+
   .field-block {
     display: flex;
     flex-direction: column;
     gap: 4px;
   }
+
   .field-block--switch {
     display: flex;
     flex-direction: row;
+    gap: 8px;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
     padding: 8px 12px;
+    background: rgb(15 23 42 / 3%);
+    border: 1px solid rgb(148 163 184 / 14%);
     border-radius: 10px;
-    background: rgba(15, 23, 42, 0.03);
-    border: 1px solid rgba(148, 163, 184, 0.14);
 
     label {
+      flex: 1 1 0;
+      min-width: 0;
       margin: 0;
       font-size: 12px;
       line-height: 1.4;
-      flex: 1 1 0;
-      min-width: 0;
     }
   }
-  @media (max-width: 1280px) {
+
+  @media (width <= 1280px) {
     .form-grid--quad {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
-  @media (max-width: 960px) {
+
+  @media (width <= 960px) {
     .form-grid--quad {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
-  @media (max-width: 640px) {
+
+  @media (width <= 640px) {
     .form-grid--quad {
       grid-template-columns: repeat(1, minmax(0, 1fr));
     }

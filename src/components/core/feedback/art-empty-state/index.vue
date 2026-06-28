@@ -191,8 +191,8 @@
 
 <style lang="scss" scoped>
   .empty-title {
-    color: var(--art-gray-700, var(--art-gray-700));
     font-weight: 500;
+    color: var(--art-gray-700, var(--art-gray-700));
 
     .dark & {
       color: var(--art-gray-300, #393946);
@@ -200,8 +200,8 @@
   }
 
   .empty-description {
-    color: var(--art-gray-500, var(--art-gray-500));
     max-width: 280px;
+    color: var(--art-gray-500, var(--art-gray-500));
 
     .dark & {
       color: var(--art-gray-500, var(--art-gray-500));
@@ -219,22 +219,22 @@
 
     &.primary,
     &[class*='primary'] {
-      background-color: oklch(0.7 0.23 260);
       color: white;
+      background-color: oklch(70% 0.23 260deg);
 
       &:hover {
-        background-color: oklch(0.65 0.2 260);
+        background-color: oklch(65% 0.2 260deg);
       }
     }
 
     &:not([class*='primary']) {
-      background-color: transparent;
       color: var(--art-gray-700, var(--art-gray-700));
+      background-color: transparent;
       border: 1px solid var(--default-border, var(--default-border));
 
       .dark & {
         color: var(--art-gray-300, #393946);
-        border-color: rgba(255, 255, 255, 0.1);
+        border-color: rgb(255 255 255 / 10%);
       }
 
       &:hover {

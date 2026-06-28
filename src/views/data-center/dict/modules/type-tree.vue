@@ -126,37 +126,41 @@
 <style scoped lang="scss">
   .el-card {
     :deep(.el-card__header) {
-      border-bottom: 0;
       padding: 12px;
+      border-bottom: 0;
     }
+
     :deep(.el-card__body) {
       flex: 1;
-      padding: 0 12px;
       min-height: 0;
+      padding: 0 12px;
     }
+
     .el-tree {
       height: 100%;
+
       :deep(.el-tree-node__content) {
-        margin-top: 0.125rem;
         height: 35px;
+        margin-top: 0.125rem;
         border-radius: 0.25rem;
       }
 
       .tree-node {
         position: relative;
-        height: 100%;
-        width: 100%;
         display: flex;
         align-items: center;
         justify-content: space-between;
+        width: 100%;
+        height: 100%;
         padding-right: 0.5rem;
 
         .label {
-          height: 100%;
           display: flex;
-          align-items: center;
           column-gap: 0.375rem;
+          align-items: center;
+          height: 100%;
         }
+
         .do {
           position: absolute;
           right: 0.75rem;

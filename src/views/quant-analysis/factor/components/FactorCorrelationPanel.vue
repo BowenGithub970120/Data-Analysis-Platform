@@ -295,8 +295,8 @@
 
   .fa-corr-factor-select {
     display: flex;
-    align-items: center;
     gap: 10px;
+    align-items: center;
     margin: 12px 0;
   }
 
@@ -307,9 +307,9 @@
 
   .fa-corr-chart-wrap {
     margin: 16px 0;
-    border-radius: 12px;
     overflow: hidden;
-    border: 1px solid rgba(148, 163, 184, 0.15);
+    border: 1px solid rgb(148 163 184 / 15%);
+    border-radius: 12px;
   }
 
   .fa-corr-summary {
@@ -317,16 +317,16 @@
   }
 
   .fa-corr-summary-title {
+    margin-bottom: 8px;
     font-size: 13px;
     font-weight: 700;
     color: var(--qa-text);
-    margin-bottom: 8px;
   }
 
   .fa-corr-no-redundancy {
     display: flex;
-    align-items: center;
     gap: 6px;
+    align-items: center;
     padding: 12px;
     font-size: 13px;
     color: var(--qa-text-sub);

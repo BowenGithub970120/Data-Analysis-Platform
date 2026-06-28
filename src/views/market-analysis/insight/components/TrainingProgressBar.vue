@@ -66,17 +66,17 @@
 
 <style scoped>
   .training-progress-bar {
+    padding: 12px 16px;
+    margin: 12px 0;
     background: #f0f9ff;
     border: 1px solid #bae6fd;
     border-radius: 8px;
-    padding: 12px 16px;
-    margin: 12px 0;
   }
 
   .progress-header {
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
     margin-bottom: 8px;
   }
 
@@ -88,8 +88,8 @@
 
   .progress-count {
     font-size: 12px;
-    color: #0891b2;
     font-variant-numeric: tabular-nums;
+    color: #0891b2;
   }
 
   .progress-detail {
@@ -102,7 +102,7 @@
   }
 
   .current-country strong {
-    color: #0369a1;
     font-weight: 600;
+    color: #0369a1;
   }
 </style>

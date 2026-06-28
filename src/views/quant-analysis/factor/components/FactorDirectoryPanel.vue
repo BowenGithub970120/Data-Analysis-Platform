@@ -333,9 +333,9 @@
   .fd-directory-panel {
     display: flex;
     flex-direction: column;
-    padding: 16px;
     gap: 16px;
     height: 100%;
+    padding: 16px;
   }
 
   // ── Header ──────────────────────────────────────────────────
@@ -349,12 +349,12 @@
 
     &__title {
       display: flex;
-      align-items: center;
       gap: 8px;
+      align-items: center;
+      margin: 0;
       font-size: 16px;
       font-weight: 700;
       color: var(--art-gray-900, #0f172a);
-      margin: 0;
 
       i {
         color: var(--el-color-primary);
@@ -365,59 +365,67 @@
   // ── Stats Row ───────────────────────────────────────────────
   .fd-stats-row {
     display: flex;
-    gap: 10px;
     flex-wrap: wrap;
+    gap: 10px;
   }
 
   .fd-stat-card {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 8px 16px;
-    border-radius: 10px;
-    background: rgba(148, 163, 184, 0.08);
     min-width: 80px;
+    padding: 8px 16px;
+    background: rgb(148 163 184 / 8%);
+    border-radius: 10px;
 
     &__value {
       font-size: 20px;
       font-weight: 700;
-      color: var(--art-gray-800, #1e293b);
       line-height: 1.2;
+      color: var(--art-gray-800, #1e293b);
     }
 
     &__label {
+      margin-top: 2px;
       font-size: 11px;
       color: var(--art-gray-500, #64748b);
-      margin-top: 2px;
     }
 
     &--implemented {
-      background: rgba(34, 197, 94, 0.1);
+      background: rgb(34 197 94 / 10%);
+
       .fd-stat-card__value {
         color: #16a34a;
       }
     }
 
     &--blue {
-      background: rgba(59, 130, 246, 0.1);
+      background: rgb(59 130 246 / 10%);
+
       .fd-stat-card__value {
         color: #3b82f6;
       }
     }
+
     &--green {
-      background: rgba(34, 197, 94, 0.1);
+      background: rgb(34 197 94 / 10%);
+
       .fd-stat-card__value {
         color: #16a34a;
       }
     }
+
     &--orange {
-      background: rgba(249, 115, 22, 0.1);
+      background: rgb(249 115 22 / 10%);
+
       .fd-stat-card__value {
         color: #f97316;
       }
     }
+
     &--purple {
-      background: rgba(168, 85, 247, 0.1);
+      background: rgb(168 85 247 / 10%);
+
       .fd-stat-card__value {
         color: #a855f7;
       }
@@ -427,9 +435,9 @@
   // ── Toolbar ─────────────────────────────────────────────────
   .fd-toolbar {
     display: flex;
-    align-items: center;
-    gap: 10px;
     flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
 
     .fd-toolbar-count {
       margin-left: auto;
@@ -441,59 +449,66 @@
 
   // ── Table ──────────────────────────────────────────────────
   .fd-table-wrap {
-    flex: 1;
-    min-height: 0;
     display: flex;
+    flex: 1;
     flex-direction: column;
+    min-height: 0;
   }
 
   .fd-factor-id {
+    padding: 2px 6px;
     font-family: 'JetBrains Mono', monospace;
     font-size: 12px;
-    background: rgba(59, 130, 246, 0.08);
-    padding: 2px 6px;
-    border-radius: 4px;
     color: var(--el-color-primary);
+    background: rgb(59 130 246 / 8%);
+    border-radius: 4px;
   }
 
   .fd-category-badge {
     display: inline-block;
     padding: 1px 8px;
-    border-radius: 10px;
     font-size: 11px;
     font-weight: 500;
+    border-radius: 10px;
 
     &.fd-cat--blue {
-      background: rgba(59, 130, 246, 0.1);
       color: #3b82f6;
+      background: rgb(59 130 246 / 10%);
     }
+
     &.fd-cat--green {
-      background: rgba(34, 197, 94, 0.1);
       color: #16a34a;
+      background: rgb(34 197 94 / 10%);
     }
+
     &.fd-cat--purple {
-      background: rgba(168, 85, 247, 0.1);
       color: #a855f7;
+      background: rgb(168 85 247 / 10%);
     }
+
     &.fd-cat--orange {
-      background: rgba(249, 115, 22, 0.1);
       color: #f97316;
+      background: rgb(249 115 22 / 10%);
     }
+
     &.fd-cat--red {
-      background: rgba(239, 68, 68, 0.1);
       color: #ef4444;
+      background: rgb(239 68 68 / 10%);
     }
+
     &.fd-cat--cyan {
-      background: rgba(6, 182, 212, 0.1);
       color: #06b6d4;
+      background: rgb(6 182 212 / 10%);
     }
+
     &.fd-cat--teal {
-      background: rgba(20, 184, 166, 0.1);
       color: #14b8a6;
+      background: rgb(20 184 166 / 10%);
     }
+
     &.fd-cat--gray {
-      background: rgba(148, 163, 184, 0.1);
       color: #64748b;
+      background: rgb(148 163 184 / 10%);
     }
   }
 
@@ -504,23 +519,23 @@
 
   .fd-formula-cell {
     display: flex;
-    align-items: center;
     gap: 4px;
+    align-items: center;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 
     i {
-      color: var(--el-color-primary);
-      font-size: 12px;
       flex-shrink: 0;
+      font-size: 12px;
+      color: var(--el-color-primary);
     }
 
     code {
+      overflow: hidden;
       font-family: 'JetBrains Mono', monospace;
       font-size: 11px;
       color: var(--art-gray-600, #475569);
-      overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
@@ -531,8 +546,8 @@
   }
 
   .fd-pagination {
-    margin-top: 12px;
     display: flex;
     justify-content: flex-end;
+    margin-top: 12px;
   }
 </style>

@@ -266,7 +266,7 @@
             >
               <div class="wf-history-item__header">
                 <strong>{{ (wf.name as string) || '未命名工作流' }}</strong>
-                <div style="display: flex; align-items: center; gap: 4px">
+                <div style="display: flex; gap: 4px; align-items: center">
                   <el-tag
                     v-if="wf.status"
                     :type="runStatusTagType(wf.status as WorkflowRunStatus) as any"
@@ -410,7 +410,7 @@
         <div v-for="(item, index) in nodeOutputItems" :key="index" class="wf-node-output-card">
           <div class="wf-node-output-card__header">
             <strong>{{ item.name }}</strong>
-            <div style="display: flex; align-items: center; gap: 6px">
+            <div style="display: flex; gap: 6px; align-items: center">
               <el-tag v-if="item.nodeType" size="small" type="info">{{ item.nodeType }}</el-tag>
               <el-tag
                 :type="
@@ -713,9 +713,9 @@
 
   .wf-main {
     display: grid;
+    flex: 1;
     grid-template-columns: 220px 1fr 280px;
     gap: 12px;
-    flex: 1;
     min-height: 0;
   }
 
@@ -724,31 +724,31 @@
     overflow-y: auto;
 
     &__title {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 8px;
       font-size: 14px;
       font-weight: 600;
-      margin-bottom: 8px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
     }
   }
 
   .wf-node-item {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     padding: 8px 10px;
     margin-bottom: 4px;
-    border-radius: 8px;
-    border: 1px solid var(--quant-border-soft);
-    background: var(--quant-surface-1);
-    cursor: grab;
     font-size: 13px;
+    cursor: grab;
+    background: var(--quant-surface-1);
+    border: 1px solid var(--quant-border-soft);
+    border-radius: 8px;
     transition: all 0.2s;
 
     &:hover {
-      border-color: var(--el-color-primary, var(--art-primary));
       background: rgba(var(--quant-accent-rgb), 0.08);
+      border-color: var(--el-color-primary, var(--art-primary));
     }
 
     &:active {
@@ -762,40 +762,44 @@
 
   /* VueFlow 画布容器 */
   .wf-canvas {
-    border-radius: 12px;
-    overflow: hidden;
     min-height: 400px;
-    border: 1px solid var(--quant-border-soft);
+    overflow: hidden;
     background: var(--quant-surface-1);
+    border: 1px solid var(--quant-border-soft);
+    border-radius: 12px;
   }
 
   /* ── 节点运行状态可视化 ── */
   :deep(.vue-flow__node.running) {
     .vue-flow__node-content,
     & > div:first-child {
-      box-shadow: 0 0 8px 2px rgba(64, 158, 255, 0.6);
+      box-shadow: 0 0 8px 2px rgb(64 158 255 / 60%);
       animation: wf-pulse 1.5s infinite;
     }
   }
+
   :deep(.vue-flow__node.completed) {
     .vue-flow__node-content,
     & > div:first-child {
-      box-shadow: 0 0 6px 1px rgba(103, 194, 58, 0.6);
       border-color: var(--el-color-success) !important;
+      box-shadow: 0 0 6px 1px rgb(103 194 58 / 60%);
     }
   }
+
   :deep(.vue-flow__node.error) {
     .vue-flow__node-content,
     & > div:first-child {
-      box-shadow: 0 0 6px 1px rgba(245, 108, 108, 0.6);
       border-color: var(--el-color-danger) !important;
+      box-shadow: 0 0 6px 1px rgb(245 108 108 / 60%);
     }
   }
+
   @keyframes wf-pulse {
     0%,
     100% {
       opacity: 1;
     }
+
     50% {
       opacity: 0.7;
     }
@@ -806,12 +810,12 @@
     overflow-y: auto;
 
     &__title {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 12px;
       font-size: 14px;
       font-weight: 600;
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
     }
 
     &__empty {
@@ -823,10 +827,11 @@
       color: var(--quant-text-muted, var(--art-gray-700));
 
       i {
-        font-size: 32px;
         margin-bottom: 8px;
+        font-size: 32px;
         opacity: 0.4;
       }
+
       p {
         font-size: 13px;
       }
@@ -837,24 +842,24 @@
     }
 
     &__ports-title {
+      margin-bottom: 6px;
       font-size: 12px;
       font-weight: 600;
-      margin-bottom: 6px;
       color: var(--quant-text-muted, var(--art-gray-700));
     }
 
     &__port-group {
       display: flex;
-      align-items: center;
       flex-wrap: wrap;
       gap: 2px;
+      align-items: center;
       margin-bottom: 4px;
     }
 
     &__port-label {
+      min-width: 40px;
       font-size: 11px;
       color: var(--quant-text-muted, var(--art-gray-700));
-      min-width: 40px;
     }
   }
 
@@ -867,16 +872,16 @@
     &__info {
       display: flex;
       gap: 16px;
+      align-items: center;
       font-size: 12px;
       color: var(--quant-text-muted, var(--art-gray-700));
-      align-items: center;
     }
 
     &__running {
-      color: var(--el-color-warning, var(--art-warning));
       display: flex;
-      align-items: center;
       gap: 4px;
+      align-items: center;
+      color: var(--el-color-warning, var(--art-warning));
     }
 
     &__progress {
@@ -886,25 +891,26 @@
 
     &__run-result {
       display: flex;
-      align-items: center;
       gap: 4px;
+      align-items: center;
 
       &.is-ok {
         color: var(--el-color-success, var(--art-success));
       }
+
       &.is-fail {
         color: var(--el-color-danger, var(--art-error));
       }
     }
 
     &__error-msg {
-      font-size: 12px;
-      color: var(--el-color-danger, var(--art-error));
       display: flex;
-      align-items: center;
       gap: 4px;
+      align-items: center;
       max-width: 400px;
       overflow: hidden;
+      font-size: 12px;
+      color: var(--el-color-danger, var(--art-error));
       text-overflow: ellipsis;
       white-space: nowrap;
     }
@@ -916,16 +922,17 @@
   }
 
   .wf-empty-history {
-    text-align: center;
     padding: 40px 0;
     color: var(--quant-text-muted, var(--art-gray-700));
+    text-align: center;
 
     i {
-      font-size: 36px;
       display: block;
       margin-bottom: 8px;
+      font-size: 36px;
       opacity: 0.4;
     }
+
     p {
       font-size: 13px;
     }
@@ -939,10 +946,10 @@
 
   .wf-history-item {
     padding: 12px;
-    border-radius: 10px;
-    border: 1px solid var(--quant-border-soft);
-    background: var(--quant-surface-1);
     cursor: pointer;
+    background: var(--quant-surface-1);
+    border: 1px solid var(--quant-border-soft);
+    border-radius: 10px;
     transition: all 0.2s;
 
     &:hover {
@@ -956,18 +963,18 @@
 
     &__header {
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
       margin-bottom: 6px;
       font-size: 13px;
     }
 
     &__meta {
-      font-size: 12px;
-      color: var(--quant-text-muted, var(--art-gray-700));
       display: flex;
       gap: 12px;
       align-items: center;
+      font-size: 12px;
+      color: var(--quant-text-muted, var(--art-gray-700));
     }
   }
 
@@ -978,15 +985,15 @@
   }
 
   .wf-node-output-card {
-    border: 1px solid var(--quant-border-soft);
-    border-radius: 10px;
     padding: 14px;
     background: var(--quant-surface-1);
+    border: 1px solid var(--quant-border-soft);
+    border-radius: 10px;
 
     &__header {
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
       margin-bottom: 10px;
       font-size: 14px;
     }
@@ -994,8 +1001,8 @@
 
   .wf-metrics-bar {
     display: flex;
-    gap: 10px;
     flex-wrap: wrap;
+    gap: 10px;
     margin-bottom: 10px;
   }
 
@@ -1003,24 +1010,25 @@
     display: inline-flex;
     flex-direction: column;
     align-items: center;
-    padding: 6px 14px;
-    border-radius: 8px;
-    border: 1px solid var(--quant-border-soft);
-    background: var(--quant-surface-2);
     min-width: 90px;
+    padding: 6px 14px;
+    background: var(--quant-surface-2);
+    border: 1px solid var(--quant-border-soft);
+    border-radius: 8px;
 
     &.is-profit .wf-metric-value {
       color: var(--el-color-danger, var(--art-error));
     }
+
     &.is-loss .wf-metric-value {
       color: var(--el-color-success, var(--art-success));
     }
   }
 
   .wf-metric-label {
+    margin-bottom: 2px;
     font-size: 11px;
     color: var(--quant-text-muted, var(--art-gray-700));
-    margin-bottom: 2px;
   }
 
   .wf-metric-value {
@@ -1031,22 +1039,21 @@
   .wf-node-output-chart {
     width: 100%;
     height: 280px;
-    border-radius: 6px;
     background: var(--quant-surface-1);
+    border-radius: 6px;
   }
 
   .wf-node-output-pre {
-    background: rgba(0, 0, 0, 0.04);
-    border-radius: 6px;
+    max-height: 240px;
     padding: 10px;
+    margin: 0;
+    overflow: auto;
     font-size: 12px;
     line-height: 1.5;
-    overflow-x: auto;
-    white-space: pre-wrap;
     word-break: break-all;
-    max-height: 240px;
-    overflow-y: auto;
-    margin: 0;
+    white-space: pre-wrap;
+    background: rgb(0 0 0 / 4%);
+    border-radius: 6px;
   }
 
   /* ── 运行记录列表 ── */
@@ -1058,11 +1065,11 @@
 
   .wf-history__run-item {
     display: flex;
-    align-items: flex-start;
     gap: 8px;
+    align-items: flex-start;
     padding: 8px 12px;
-    border-radius: 4px;
     cursor: pointer;
+    border-radius: 4px;
     transition: background 0.2s;
 
     &:hover {
@@ -1085,9 +1092,9 @@
   }
 
   .wf-history__run-error {
+    overflow: hidden;
     font-size: 12px;
     color: var(--el-color-danger);
-    overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -1096,28 +1103,28 @@
   .wf-history__logs {
     display: flex;
     flex-direction: column;
-    font-family: 'Consolas', 'Monaco', monospace;
-    font-size: 12px;
-    background: rgba(0, 0, 0, 0.04);
-    border-radius: 6px;
-    padding: 8px;
     max-height: 500px;
+    padding: 8px;
     overflow-y: auto;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 12px;
+    background: rgb(0 0 0 / 4%);
+    border-radius: 6px;
   }
 
   .wf-history__log-item {
     display: flex;
-    align-items: flex-start;
     gap: 8px;
+    align-items: flex-start;
     padding: 3px 0;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+    border-bottom: 1px solid rgb(0 0 0 / 4%);
   }
 
   .wf-history__log-time {
-    color: var(--quant-text-muted, var(--art-gray-700));
-    font-size: 11px;
-    white-space: nowrap;
     flex-shrink: 0;
+    font-size: 11px;
+    color: var(--quant-text-muted, var(--art-gray-700));
+    white-space: nowrap;
   }
 
   .wf-history__log-msg {
@@ -1128,8 +1135,8 @@
   /* ── 执行队列状态 ── */
   .wf-toolbar__queue {
     display: flex;
-    align-items: center;
     gap: 4px;
+    align-items: center;
     color: var(--quant-text-muted, var(--art-gray-700));
 
     i {
@@ -1145,8 +1152,8 @@
 
   @media (max-width: ($breakpoint-md - 1px)) {
     .wf-main {
-      grid-template-columns: 1fr;
       grid-template-rows: auto 1fr auto;
+      grid-template-columns: 1fr;
     }
   }
 </style>

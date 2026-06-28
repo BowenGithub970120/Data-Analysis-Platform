@@ -306,10 +306,10 @@
     display: inline-flex;
     gap: 4px;
     align-items: center;
-    cursor: pointer;
     color: #409eff;
     text-decoration: underline dotted;
     text-underline-offset: 2px;
+    cursor: pointer;
 
     &:hover {
       color: #66b1ff;
@@ -335,28 +335,28 @@
     gap: 12px;
     align-items: center;
     padding: 6px 8px;
+    font-size: 13px;
     background: #fafbfc;
     border-radius: 6px;
-    font-size: 13px;
   }
 
   .ctc-expand-rank {
-    color: #909399;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+    color: #909399;
   }
 
   .ctc-expand-name {
-    color: #303133;
     overflow: hidden;
+    color: #303133;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .ctc-expand-value {
-    color: #303133;
     font-weight: 600;
-    text-align: right;
     font-variant-numeric: tabular-nums;
+    color: #303133;
+    text-align: right;
   }
 </style>

@@ -133,9 +133,9 @@
   }
 
   .art-custom-card {
+    background: var(--el-bg-color-overlay);
     border: 1px solid var(--el-border-color-light);
     border-radius: 24px;
-    background: var(--el-bg-color-overlay);
   }
 
   .sktime-command-deck {
@@ -143,8 +143,6 @@
     grid-template-columns: minmax(0, 1.6fr) 320px;
     gap: 18px;
     padding: 22px;
-    border: 1px solid color-mix(in srgb, var(--el-color-primary) 14%, var(--el-border-color-light));
-    border-radius: 28px;
     background:
       radial-gradient(
         circle at top left,
@@ -156,7 +154,9 @@
         color-mix(in srgb, var(--el-bg-color-overlay) 88%, transparent),
         color-mix(in srgb, var(--el-fill-color-light) 90%, transparent)
       );
-    box-shadow: 0 18px 50px rgba(15, 23, 42, 0.08);
+    border: 1px solid color-mix(in srgb, var(--el-color-primary) 14%, var(--el-border-color-light));
+    border-radius: 28px;
+    box-shadow: 0 18px 50px rgb(15 23 42 / 8%);
   }
 
   .sktime-command-deck__main {
@@ -175,16 +175,16 @@
   .result-brief-panel span,
   .settings-summary-pill span {
     font-size: 12px;
-    letter-spacing: 0.08em;
     color: var(--el-text-color-secondary);
     text-transform: uppercase;
+    letter-spacing: 0.08em;
   }
 
   .sktime-command-deck__title-row {
     display: flex;
-    justify-content: space-between;
     gap: 18px;
     align-items: flex-start;
+    justify-content: space-between;
   }
 
   .sktime-command-deck__title {
@@ -195,10 +195,10 @@
   }
 
   .sktime-command-deck__desc {
-    margin: 0;
     max-width: 760px;
-    color: var(--el-text-color-regular);
+    margin: 0;
     line-height: 1.7;
+    color: var(--el-text-color-regular);
   }
 
   .sktime-command-deck__status-cluster {
@@ -209,13 +209,13 @@
   }
 
   .command-pill {
-    padding: 14px 16px;
-    border-radius: 18px;
-    background: color-mix(in srgb, var(--el-fill-color-light) 70%, transparent);
-    border: 1px solid color-mix(in srgb, var(--el-border-color-light) 75%, transparent);
     display: flex;
     flex-direction: column;
     gap: 8px;
+    padding: 14px 16px;
+    background: color-mix(in srgb, var(--el-fill-color-light) 70%, transparent);
+    border: 1px solid color-mix(in srgb, var(--el-border-color-light) 75%, transparent);
+    border-radius: 18px;
   }
 
   .command-pill--primary {
@@ -243,17 +243,17 @@
   }
 
   .command-highlight {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
     padding: 18px;
-    border-radius: 20px;
     background: linear-gradient(
       160deg,
       color-mix(in srgb, var(--el-fill-color-light) 72%, transparent),
       color-mix(in srgb, var(--el-bg-color-overlay) 92%, transparent)
     );
     border: 1px solid color-mix(in srgb, var(--el-border-color-light) 82%, transparent);
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    border-radius: 20px;
   }
 
   .command-highlight--spotlight {
@@ -273,8 +273,8 @@
   .recommendation-card__best p,
   .settings-card__help {
     margin: 0;
-    color: var(--el-text-color-regular);
     line-height: 1.7;
+    color: var(--el-text-color-regular);
     text-transform: none;
   }
 
@@ -283,18 +283,18 @@
   }
 
   .aside-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
     width: 100%;
     padding: 18px;
-    border-radius: 22px;
     background: linear-gradient(
       180deg,
       color-mix(in srgb, var(--el-bg-color-overlay) 92%, transparent),
       color-mix(in srgb, var(--el-fill-color-light) 92%, transparent)
     );
     border: 1px solid color-mix(in srgb, var(--el-border-color-light) 82%, transparent);
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
+    border-radius: 22px;
   }
 
   .aside-actions {
@@ -304,12 +304,12 @@
   }
 
   .aside-action-button {
-    border: 1px solid color-mix(in srgb, var(--el-border-color) 72%, transparent);
-    border-radius: 16px;
-    background: var(--el-bg-color-overlay);
     padding: 14px 16px;
     font-weight: 700;
     text-align: left;
+    background: var(--el-bg-color-overlay);
+    border: 1px solid color-mix(in srgb, var(--el-border-color) 72%, transparent);
+    border-radius: 16px;
     transition:
       transform 0.2s ease,
       border-color 0.2s ease,
@@ -320,17 +320,17 @@
   .workspace-section:hover,
   .wizard-result-card__item:hover,
   .insight-tab:hover {
+    box-shadow: 0 12px 24px rgb(15 23 42 / 8%);
     transform: translateY(-2px);
-    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08);
   }
 
   .aside-action-button--primary {
+    color: #fff;
     background: linear-gradient(
       135deg,
       var(--el-color-primary),
       color-mix(in srgb, var(--el-color-primary) 72%, white)
     );
-    color: #fff;
     border-color: transparent;
   }
 
@@ -341,14 +341,14 @@
   }
 
   .insight-tab {
-    border: 1px solid var(--el-border-color-light);
-    border-radius: 18px;
-    background: var(--el-bg-color-overlay);
-    padding: 16px 18px;
     display: flex;
     flex-direction: column;
     gap: 6px;
+    padding: 16px 18px;
     text-align: left;
+    background: var(--el-bg-color-overlay);
+    border: 1px solid var(--el-border-color-light);
+    border-radius: 18px;
     transition: all 0.2s ease;
   }
 
@@ -359,18 +359,18 @@
   }
 
   .insight-tab small {
-    color: var(--el-text-color-secondary);
     line-height: 1.5;
+    color: var(--el-text-color-secondary);
   }
 
   .insight-tab.is-active {
-    border-color: color-mix(in srgb, var(--el-color-primary) 55%, var(--el-border-color-light));
     background: linear-gradient(
       135deg,
       color-mix(in srgb, var(--el-color-primary-light-9) 88%, transparent),
       var(--el-bg-color-overlay)
     );
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+    border-color: color-mix(in srgb, var(--el-color-primary) 55%, var(--el-border-color-light));
+    box-shadow: 0 10px 24px rgb(0 0 0 / 8%);
   }
 
   .workspace-grid {
@@ -388,8 +388,8 @@
   .compare-card__toolbar,
   .wizard-result-card__meta {
     display: flex;
-    gap: 12px;
     flex-wrap: wrap;
+    gap: 12px;
     align-items: center;
     justify-content: space-between;
   }
@@ -408,13 +408,13 @@
 
   .workspace-card__badge {
     padding: 8px 12px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--el-color-primary-light-8) 65%, transparent);
-    color: var(--el-color-primary);
     font-size: 12px;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    color: var(--el-color-primary);
     text-transform: uppercase;
+    letter-spacing: 0.08em;
+    background: color-mix(in srgb, var(--el-color-primary-light-8) 65%, transparent);
+    border-radius: 999px;
   }
 
   .workspace-section-list,
@@ -425,20 +425,20 @@
   }
 
   .workspace-section {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    justify-content: space-between;
     width: 100%;
-    border: 1px solid color-mix(in srgb, var(--el-border-color-light) 80%, transparent);
-    border-radius: 20px;
+    padding: 18px;
+    text-align: left;
     background: linear-gradient(
       150deg,
       color-mix(in srgb, var(--el-fill-color-lighter) 92%, transparent),
       color-mix(in srgb, var(--el-bg-color-overlay) 92%, transparent)
     );
-    padding: 18px;
-    display: flex;
-    justify-content: space-between;
-    gap: 16px;
-    align-items: flex-start;
-    text-align: left;
+    border: 1px solid color-mix(in srgb, var(--el-border-color-light) 80%, transparent);
+    border-radius: 20px;
     transition: all 0.2s ease;
   }
 
@@ -451,13 +451,13 @@
 
   .result-brief-panel {
     padding: 18px;
-    border-radius: 20px;
     background: linear-gradient(
       160deg,
       color-mix(in srgb, var(--el-bg-color-overlay) 90%, transparent),
       color-mix(in srgb, var(--el-fill-color-light) 92%, transparent)
     );
     border: 1px solid color-mix(in srgb, var(--el-border-color-light) 82%, transparent);
+    border-radius: 20px;
   }
 
   .result-brief-panel--primary {
@@ -496,8 +496,6 @@
 
   .decision-panel {
     padding: 18px;
-    border-radius: 20px;
-    border: 1px solid color-mix(in srgb, var(--el-color-primary) 12%, transparent);
     background:
       linear-gradient(
         135deg,
@@ -505,28 +503,30 @@
         color-mix(in srgb, var(--el-color-primary-light-9) 24%, transparent)
       ),
       var(--el-fill-color-lighter);
+    border: 1px solid color-mix(in srgb, var(--el-color-primary) 12%, transparent);
+    border-radius: 20px;
   }
 
   .decision-panel__eyebrow {
+    margin-bottom: 8px;
     font-size: 12px;
     color: var(--el-text-color-secondary);
-    margin-bottom: 8px;
     text-transform: uppercase;
     letter-spacing: 0.08em;
   }
 
   .decision-panel__title {
+    margin-bottom: 10px;
     font-size: 20px;
     font-weight: 700;
-    margin-bottom: 10px;
   }
 
   .decision-panel__meta {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    color: var(--el-text-color-regular);
     line-height: 1.6;
+    color: var(--el-text-color-regular);
   }
 
   .overview-secondary-grid {
@@ -549,15 +549,14 @@
   .wizard-result-card__item {
     padding: 14px;
     text-align: left;
-    border-radius: 16px;
-    border: 1px solid var(--el-border-color-light);
     background: var(--el-fill-color-lighter);
+    border: 1px solid var(--el-border-color-light);
+    border-radius: 16px;
     transition: all 0.2s ease;
   }
 
   .recommendation-card {
     overflow: hidden;
-    border: 1px solid color-mix(in srgb, var(--el-color-primary) 16%, transparent);
     background:
       radial-gradient(
         circle at top right,
@@ -569,6 +568,7 @@
         color-mix(in srgb, var(--el-bg-color-overlay) 78%, transparent),
         color-mix(in srgb, var(--el-color-success-light-9) 22%, transparent)
       );
+    border: 1px solid color-mix(in srgb, var(--el-color-primary) 16%, transparent);
   }
 
   .recommendation-card__grid {
@@ -580,9 +580,9 @@
   .recommendation-card__summary,
   .recommendation-card__best {
     padding: 18px;
-    border-radius: 16px;
     background: color-mix(in srgb, var(--el-bg-color-overlay) 86%, transparent);
     border: 1px solid var(--el-border-color-lighter);
+    border-radius: 16px;
   }
 
   .recommendation-card__summary h3,
@@ -594,11 +594,11 @@
   .recommendation-card__badge {
     display: inline-flex;
     padding: 5px 10px;
-    border-radius: 999px;
     font-size: 12px;
     font-weight: 700;
     color: var(--el-color-primary);
     background: color-mix(in srgb, var(--el-color-primary-light-8) 70%, transparent);
+    border-radius: 999px;
   }
 
   .recommendation-card__badge--accent {
@@ -626,8 +626,8 @@
   }
 
   .compare-card__title {
-    font-weight: 700;
     margin-bottom: 4px;
+    font-weight: 700;
   }
 
   .compare-summary-row {
@@ -637,14 +637,14 @@
   }
 
   .compare-summary-pill {
-    min-width: 160px;
-    padding: 14px 16px;
-    border-radius: 16px;
-    background: var(--el-fill-color-lighter);
-    border: 1px solid var(--el-border-color-light);
     display: flex;
     flex-direction: column;
     gap: 8px;
+    min-width: 160px;
+    padding: 14px 16px;
+    background: var(--el-fill-color-lighter);
+    border: 1px solid var(--el-border-color-light);
+    border-radius: 16px;
   }
 
   .compare-card__group {
@@ -660,26 +660,26 @@
   .settings-card__summary {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: 12px;
+    align-items: center;
   }
 
   .settings-summary-pill {
-    min-width: 160px;
-    padding: 14px 16px;
-    border-radius: 14px;
-    background: var(--el-fill-color-lighter);
-    border: 1px solid var(--el-border-color-light);
     display: flex;
     flex-direction: column;
     gap: 8px;
+    min-width: 160px;
+    padding: 14px 16px;
+    background: var(--el-fill-color-lighter);
+    border: 1px solid var(--el-border-color-light);
+    border-radius: 14px;
   }
 
   .settings-card__section {
     padding: 16px;
-    border-radius: 16px;
-    border: 1px solid var(--el-border-color-light);
     background: var(--el-fill-color-lighter);
+    border: 1px solid var(--el-border-color-light);
+    border-radius: 16px;
   }
 
   .settings-card__section--accent {
@@ -708,24 +708,24 @@
 
   .benchmark-model-cell {
     display: flex;
-    align-items: center;
-    gap: 8px;
     flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
   }
 
   .json-preview {
     min-height: 126px;
-    margin: 0;
     padding: 12px;
+    margin: 0;
     overflow: auto;
-    border-radius: 12px;
-    background: color-mix(in srgb, var(--el-text-color-primary) 90%, transparent);
-    color: var(--el-color-primary-light-9);
     font-size: 12px;
     line-height: 1.6;
+    color: var(--el-color-primary-light-9);
+    background: color-mix(in srgb, var(--el-text-color-primary) 90%, transparent);
+    border-radius: 12px;
   }
 
-  @media (max-width: 1280px) {
+  @media (width <= 1280px) {
     .sktime-command-deck,
     .workspace-grid,
     .overview-secondary-grid,
@@ -743,7 +743,7 @@
     }
   }
 
-  @media (max-width: 900px) {
+  @media (width <= 900px) {
     .insight-tabs {
       grid-template-columns: 1fr;
     }
@@ -760,14 +760,6 @@
     }
   }
 
-  // ── 新版布局样式 ───────────────────────────────────────────────────────
-  .market-sktime-page {
-    display: flex;
-    flex-direction: column;
-    min-height: 100%;
-    padding: 0;
-  }
-
   .sktime-page-header {
     display: flex;
     align-items: center;
@@ -777,31 +769,32 @@
 
     &__title {
       h1 {
+        margin: 0 0 2px;
         font-size: 18px;
         font-weight: 700;
         color: var(--el-text-color-primary);
-        margin: 0 0 2px;
       }
+
       p {
+        margin: 0;
         font-size: 12px;
         color: var(--el-text-color-placeholder);
-        margin: 0;
       }
     }
   }
 
   .sktime-page-step-bar {
-    background: var(--el-bg-color);
     padding: 0 24px 16px;
+    background: var(--el-bg-color);
     border-bottom: 1px solid var(--el-border-color-lighter);
   }
 
   .sktime-page-body {
     display: flex;
     flex: 1;
-    overflow: hidden;
     gap: 16px;
     padding: 16px 24px;
+    overflow: hidden;
 
     &.is-full-width {
       .sktime-page-main {
@@ -813,12 +806,13 @@
   .sktime-page-main {
     flex: 1;
     min-width: 0;
-    overflow-y: auto;
     padding-right: 4px;
+    overflow-y: auto;
 
     &::-webkit-scrollbar {
       width: 4px;
     }
+
     &::-webkit-scrollbar-thumb {
       background: var(--el-border-color);
       border-radius: 2px;

@@ -164,19 +164,19 @@
 
     &__trigger {
       display: flex;
-      align-items: center;
       gap: 4px;
+      align-items: center;
       padding: 8px 16px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 8px;
+      font-size: 14px;
       color: var(--art-gray-700);
       cursor: pointer;
-      font-size: 14px;
+      background: rgb(255 255 255 / 5%);
+      border: 1px solid rgb(255 255 255 / 15%);
+      border-radius: 8px;
       transition: all 0.2s;
 
       &:hover {
-        background: rgba(255, 255, 255, 0.1);
+        background: rgb(255 255 255 / 10%);
       }
 
       i {
@@ -187,12 +187,12 @@
 
   :global(html.dark) {
     .horizontal-menu-mobile__trigger {
-      background: rgba(255, 255, 255, 0.05);
-      border-color: rgba(255, 255, 255, 0.1);
       color: var(--art-gray-200);
+      background: rgb(255 255 255 / 5%);
+      border-color: rgb(255 255 255 / 10%);
 
       &:hover {
-        background: rgba(255, 255, 255, 0.1);
+        background: rgb(255 255 255 / 10%);
       }
     }
   }

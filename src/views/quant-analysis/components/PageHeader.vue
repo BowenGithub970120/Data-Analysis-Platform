@@ -125,12 +125,12 @@
 
   // ── Hero 区域 ──────────────────────────────────────────────────────────────
   .qa-hero {
-    padding: 22px 26px;
     display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 24px;
-    flex-wrap: wrap;
+    padding: 22px 26px;
 
     &__copy {
       flex: 1;
@@ -138,23 +138,23 @@
     }
 
     &__eyebrow {
+      margin: 0 0 4px;
       font-size: 12px;
       font-weight: 700;
       color: var(--art-primary);
-      letter-spacing: 0.12em;
       text-transform: uppercase;
-      margin: 0 0 4px;
+      letter-spacing: 0.12em;
     }
 
     &__title {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin: 0 0 8px;
       font-size: 28px;
       font-weight: 800;
-      margin: 0 0 8px;
       line-height: 1.1;
       color: var(--art-gray-900);
-      display: flex;
-      align-items: center;
-      gap: 10px;
 
       i {
         color: var(--art-primary);
@@ -162,24 +162,24 @@
     }
 
     &__desc {
-      font-size: 14px;
-      color: var(--art-gray-600);
       margin: 0;
+      font-size: 14px;
       line-height: 1.7;
+      color: var(--art-gray-600);
     }
 
     &__right {
       display: flex;
       flex-direction: column;
-      align-items: flex-end;
       gap: 12px;
+      align-items: flex-end;
     }
 
     &__actions {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
       align-self: center;
-      flex-wrap: wrap;
     }
   }
 
@@ -193,8 +193,8 @@
   .qa-stat {
     display: flex;
     flex-direction: column;
-    align-items: center;
     gap: 2px;
+    align-items: center;
     min-width: 80px;
 
     &__label {
@@ -232,11 +232,11 @@
     display: flex;
     gap: 8px;
     padding: 8px;
+    overflow-x: auto;
     background: var(--default-box-color);
     border: 1px solid var(--default-border);
     border-radius: 18px;
-    box-shadow: var(--shadow-sm, 0 1px 3px 0 rgba(0, 0, 0, 0.04));
-    overflow-x: auto;
+    box-shadow: var(--shadow-sm, 0 1px 3px 0 rgb(0 0 0 / 4%));
     scrollbar-width: none;
 
     &::-webkit-scrollbar {
@@ -246,17 +246,17 @@
 
   .qa-tab {
     display: inline-flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     padding: 10px 16px;
-    border-radius: 12px;
-    border: 1px solid transparent;
-    background: transparent;
     font-size: 13px;
     font-weight: 600;
     color: var(--art-gray-600);
-    cursor: pointer;
     white-space: nowrap;
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 12px;
     transition: all 0.2s ease;
 
     i {

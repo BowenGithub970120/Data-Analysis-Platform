@@ -132,9 +132,9 @@
       justify-content: center;
       width: 80px;
       height: 80px;
+      background: rgb(255 255 255 / 5%);
+      border: 2px dashed rgb(255 255 255 / 15%);
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.05);
-      border: 2px dashed rgba(255, 255, 255, 0.15);
 
       i {
         font-size: 36px;
@@ -165,23 +165,23 @@
     .empty-description {
       margin: 0;
       font-size: 14px;
-      color: var(--art-gray-500);
       line-height: 1.6;
+      color: var(--art-gray-500);
     }
   }
 
   .empty-actions {
     display: flex;
     gap: 12px;
-    margin-top: 20px;
     justify-content: center;
+    margin-top: 20px;
   }
 
   .empty-extra {
-    margin-top: 24px;
-    padding-top: 24px;
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
     width: 100%;
+    padding-top: 24px;
+    margin-top: 24px;
+    border-top: 1px solid rgb(255 255 255 / 5%);
   }
 
   @keyframes fadeIn {
@@ -189,6 +189,7 @@
       opacity: 0;
       transform: translateY(10px);
     }
+
     to {
       opacity: 1;
       transform: translateY(0);
@@ -199,6 +200,7 @@
     from {
       transform: rotate(0deg);
     }
+
     to {
       transform: rotate(360deg);
     }

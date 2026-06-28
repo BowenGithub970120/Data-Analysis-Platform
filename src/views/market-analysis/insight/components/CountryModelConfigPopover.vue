@@ -248,31 +248,35 @@
 
 <style scoped>
   .country-config-trigger {
-    cursor: pointer;
     display: inline-flex;
     align-items: center;
     padding: 2px;
+    cursor: pointer;
   }
+
   .config-badge {
-    font-size: 10px;
-    padding: 1px 6px;
-    border-radius: 8px;
-    background: var(--el-color-primary-light-9);
-    color: var(--el-color-primary);
-    white-space: nowrap;
     max-width: 80px;
+    padding: 1px 6px;
     overflow: hidden;
+    font-size: 10px;
+    color: var(--el-color-primary);
     text-overflow: ellipsis;
+    white-space: nowrap;
+    background: var(--el-color-primary-light-9);
+    border-radius: 8px;
   }
+
   .config-hint {
-    opacity: 0.3;
-    transition: opacity 0.15s;
     display: flex;
     align-items: center;
+    opacity: 0.3;
+    transition: opacity 0.15s;
   }
+
   .country-config-trigger:hover .config-hint {
     opacity: 0.7;
   }
+
   .country-config-overlay {
     position: fixed;
     inset: 0;
@@ -280,112 +284,130 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(0, 0, 0, 0.25);
+    background: rgb(0 0 0 / 25%);
   }
+
   .country-config-panel {
-    background: var(--el-bg-color);
-    border-radius: 10px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
     width: 420px;
     max-width: calc(100vw - 32px);
     max-height: calc(100vh - 80px);
-    overflow-y: auto;
     padding: 0;
+    overflow-y: auto;
+    background: var(--el-bg-color);
+    border-radius: 10px;
+    box-shadow: 0 8px 32px rgb(0 0 0 / 15%);
   }
+
   .panel-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 14px 18px 10px;
-    border-bottom: 1px solid var(--el-border-color-lighter);
-    position: sticky;
-    top: 0;
     background: var(--el-bg-color);
-    z-index: 1;
+    border-bottom: 1px solid var(--el-border-color-lighter);
   }
+
   .panel-title {
     font-size: 14px;
     font-weight: 600;
   }
+
   .panel-close {
-    background: none;
-    border: none;
-    cursor: pointer;
+    display: flex;
     padding: 4px;
     color: var(--el-text-color-secondary);
-    display: flex;
+    cursor: pointer;
+    background: none;
+    border: none;
   }
+
   .panel-close:hover {
     color: var(--el-text-color-primary);
   }
+
   .config-section {
     padding: 10px 18px;
     border-bottom: 1px solid var(--el-border-color-extra-light);
   }
+
   .section-label {
     display: block;
+    margin-bottom: 6px;
     font-size: 12px;
     font-weight: 500;
     color: var(--el-text-color-secondary);
-    margin-bottom: 6px;
   }
+
   .section-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
   }
+
   .section-row .section-label {
     margin-bottom: 0;
   }
+
   .section-desc {
+    margin: 4px 0 0;
     font-size: 11px;
     color: var(--el-text-color-placeholder);
-    margin: 4px 0 0;
   }
+
   .section-desc.muted {
     font-style: italic;
   }
+
   .tag-ignored {
-    font-size: 10px;
     padding: 0 4px;
-    border-radius: 3px;
-    background: var(--el-color-warning-light-9);
-    color: var(--el-color-warning);
     margin-left: 4px;
+    font-size: 10px;
+    color: var(--el-color-warning);
+    background: var(--el-color-warning-light-9);
+    border-radius: 3px;
   }
+
   .model-chips {
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
     align-items: center;
   }
+
   .chip-more {
     font-size: 11px;
     color: var(--el-text-color-placeholder);
   }
+
   .params-form {
     display: flex;
     flex-wrap: wrap;
     gap: 6px 12px;
   }
+
   .param-row {
     display: flex;
-    align-items: center;
     gap: 6px;
+    align-items: center;
   }
+
   .param-label {
+    min-width: 60px;
     font-size: 11px;
     color: var(--el-text-color-regular);
     white-space: nowrap;
-    min-width: 60px;
   }
+
   .panel-footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    padding: 12px 18px;
     position: sticky;
     bottom: 0;
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    padding: 12px 18px;
     background: var(--el-bg-color);
     border-top: 1px solid var(--el-border-color-lighter);
   }

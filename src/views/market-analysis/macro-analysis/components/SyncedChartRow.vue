@@ -212,8 +212,8 @@
       right: 8px;
       z-index: 10;
       display: flex;
-      align-items: center;
       gap: 4px;
+      align-items: center;
     }
   }
 
@@ -225,45 +225,54 @@
       margin-bottom: 14px;
       font-size: 13px;
       color: #909399;
+
       strong {
-        color: #303133;
         margin-left: 3px;
+        color: #303133;
       }
     }
+
     .minerva-dialog-field {
-      margin-bottom: 10px;
       display: flex;
-      align-items: center;
       gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+
       &--btn {
         padding-left: 72px;
       }
     }
+
     .minerva-dialog-label {
+      width: 72px;
       font-size: 13px;
       color: #606266;
-      white-space: nowrap;
-      width: 72px;
       text-align: right;
+      white-space: nowrap;
     }
+
     .minerva-dialog-hint {
+      margin-left: 4px;
       font-size: 11px;
       color: #c0c4cc;
-      margin-left: 4px;
     }
+
     .minerva-dialog-actions {
       display: flex;
       gap: 10px;
     }
+
     .minerva-dialog-msg {
+      padding: 5px 12px;
       margin-top: 10px;
       font-size: 12px;
-      padding: 5px 12px;
       border-radius: 4px;
+
       &.success {
         color: #67c23a;
         background: #f0f9eb;
       }
+
       &.error {
         color: #f56c6c;
         background: #fef0f0;
@@ -274,48 +283,54 @@
     .minerva-dialog-notes {
       .minerva-dialog-notes__toggle {
         display: flex;
+        gap: 4px;
         align-items: center;
         justify-content: flex-end;
-        gap: 4px;
+        padding: 2px 0;
         font-size: 12px;
         color: #909399;
         cursor: pointer;
         user-select: none;
-        padding: 2px 0;
+
         &:hover {
           color: #409eff;
         }
       }
+
       &__body {
+        padding: 8px 10px;
         margin-top: 6px;
+        font-size: 11px;
+        line-height: 1.8;
+        color: #606266;
+        background: #fafafa;
         border: 1px solid #ebeef5;
         border-radius: 4px;
-        background: #fafafa;
-        padding: 8px 10px;
-        font-size: 11px;
-        color: #606266;
-        line-height: 1.8;
       }
 
       .notes-hint {
+        padding-bottom: 4px;
         margin: 0 0 6px;
         font-size: 11px;
-        color: #409eff;
         font-style: italic;
+        color: #409eff;
         border-bottom: 1px dashed #d9ecff;
-        padding-bottom: 4px;
       }
+
       .notes-section {
         margin-bottom: 6px;
+
         &:last-child {
           margin-bottom: 0;
         }
       }
+
       .notes-title {
+        margin-bottom: 2px;
         font-weight: 600;
         color: #303133;
-        margin-bottom: 2px;
       }
+
       .notes-text {
         color: #606266;
       }

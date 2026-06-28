@@ -142,7 +142,12 @@
   // ── 多国走势图 composable ────────────────────────────────────────
   const { countryLineChartRef, initCountryLineChart } = useCountryLineChart(
     store,
-    { formatDecimal, formatMonthAxis, normalizeMonthText, buildMonthRangeFromList },
+    {
+      formatDecimal,
+      formatMonthAxis,
+      normalizeMonthText: normalizeMonthText as unknown as (m: string) => string,
+      buildMonthRangeFromList
+    },
     dualChartMonths
   )
 

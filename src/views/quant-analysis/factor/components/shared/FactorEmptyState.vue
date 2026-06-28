@@ -24,10 +24,10 @@
   .fa-empty {
     display: flex;
     flex-direction: column;
+    gap: 8px;
     align-items: center;
     justify-content: center;
     padding: 60px 0;
-    gap: 8px;
   }
 
   .fa-empty__icon {
@@ -36,17 +36,17 @@
   }
 
   .fa-empty__title {
+    margin: 0;
     font-size: 16px;
     font-weight: 600;
     color: var(--art-gray-600);
-    margin: 0;
   }
 
   .fa-empty__desc {
+    max-width: 420px;
+    margin: 0;
     font-size: 12px;
     color: var(--art-gray-400);
-    margin: 0;
-    max-width: 420px;
     text-align: center;
   }
 </style>

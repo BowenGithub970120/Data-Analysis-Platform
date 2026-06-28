@@ -2,14 +2,14 @@
 @mixin insight-charts {
   .dual-chart-headline {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
     gap: 12px;
+    align-items: center;
+    justify-content: space-between;
     padding: 12px 14px;
     margin-bottom: 12px;
-    border-radius: 10px;
     background: var(--el-color-primary-light-9, #ecf5ff);
     border: 1px solid var(--el-color-primary-light-7, #b3d8ff);
+    border-radius: 10px;
   }
 
   .dual-chart-headline strong {
@@ -17,8 +17,8 @@
   }
 
   .dual-chart-headline span {
-    color: var(--insight-text-soft);
     font-size: 12px;
+    color: var(--insight-text-soft);
   }
 
   .panel-badge--forecast {
@@ -28,9 +28,9 @@
 
   .dual-chart-panel__actions {
     display: flex;
-    align-items: center;
-    gap: 10px;
     flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
   }
 
   .dual-chart-layout {
@@ -39,17 +39,17 @@
   }
 
   .dual-chart-panel {
-    border-radius: 14px;
-    border: 1px solid var(--el-border-color-lighter, #ebeef5);
-    background: var(--el-bg-color, #fff);
     padding: 14px;
+    background: var(--el-bg-color, #fff);
+    border: 1px solid var(--el-border-color-lighter, #ebeef5);
+    border-radius: 14px;
   }
 
   .dual-chart-panel__head {
     display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
     gap: 12px;
+    align-items: flex-start;
+    justify-content: space-between;
     margin-bottom: 12px;
   }
 
@@ -59,9 +59,9 @@
 
   .dual-chart-panel__head p {
     margin: 4px 0 0;
-    color: var(--insight-text-soft);
     font-size: 12px;
     line-height: 1.6;
+    color: var(--insight-text-soft);
   }
 
   .chart-shell--main-top {
@@ -80,34 +80,35 @@
 
   .chart-share-summary__item {
     display: flex;
-    align-items: center;
-    gap: 10px;
     flex: 1 1 auto;
+    gap: 10px;
+    align-items: center;
     min-width: 180px;
     max-width: calc(100% / 3 - 8px);
     padding: 10px 14px;
-    border-radius: 10px;
+    cursor: default;
     background: var(--el-fill-color-light, #f5f7fa);
     border: 1px solid var(--el-border-color-lighter, #ebeef5);
+    border-radius: 10px;
     transition: border-color 0.16s ease;
-    cursor: default;
+
     &:hover {
       border-color: var(--el-color-primary-light-7, #b3d8ff);
     }
   }
 
   .chart-share-summary__rank {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     justify-content: center;
+    width: 28px;
+    height: 28px;
     font-size: 12px;
     font-weight: 700;
     color: var(--text-inverse);
     background: color-mix(in srgb, var(--insight-accent) 88%, var(--el-color-primary-dark-2));
-    flex-shrink: 0;
+    border-radius: 50%;
   }
 
   .chart-share-summary__item:nth-child(1) .chart-share-summary__rank {
@@ -129,9 +130,9 @@
 
   .chart-share-summary__head {
     display: flex;
-    justify-content: space-between;
-    align-items: baseline;
     gap: 6px;
+    align-items: baseline;
+    justify-content: space-between;
   }
 
   .chart-share-summary__label {
@@ -148,16 +149,16 @@
 
   .chart-share-summary__metrics {
     display: flex;
-    align-items: baseline;
     gap: 6px;
+    align-items: baseline;
     margin: 3px 0;
   }
 
   .chart-share-summary__metrics strong {
     font-size: 20px;
     font-weight: 800;
-    color: var(--insight-text-main);
     line-height: 1.2;
+    color: var(--insight-text-main);
   }
 
   .chart-share-summary__metrics small {
@@ -167,17 +168,17 @@
 
   .chart-share-summary__bar {
     height: 4px;
-    border-radius: 2px;
-    background: color-mix(in srgb, var(--el-border-color) 48%, transparent);
-    overflow: hidden;
     margin-top: 3px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--el-border-color) 48%, transparent);
+    border-radius: 2px;
   }
 
   .chart-share-summary__bar-fill {
     display: block;
     height: 100%;
-    border-radius: 2px;
     background: color-mix(in srgb, var(--insight-accent) 76%, var(--el-color-primary));
+    border-radius: 2px;
     transition: width 0.4s ease;
   }
 
@@ -194,12 +195,12 @@
   }
 
   .chart-runtime-empty {
-    margin-top: 14px;
     padding: 14px 16px;
-    border-radius: 10px;
+    margin-top: 14px;
     color: var(--el-text-color-secondary, #909399);
-    border: 1px dashed var(--el-border-color, #dcdfe6);
     background: var(--el-fill-color-light, #f5f7fa);
+    border: 1px dashed var(--el-border-color, #dcdfe6);
+    border-radius: 10px;
   }
 
   .chart-shell {
@@ -208,14 +209,6 @@
 
   .chart-shell--tall {
     height: 460px;
-  }
-
-  .chart-shell--main-top {
-    height: 320px;
-  }
-
-  .chart-shell--main-bottom {
-    height: 280px;
   }
 
   .chart-shell--seasonal-wrap {
@@ -248,52 +241,18 @@
 
   .settings-trigger {
     padding: 10px 14px;
-    border-radius: 8px;
     font-size: 12px;
     color: var(--el-text-color-primary, #303133);
-    border: 1px solid var(--el-border-color-lighter, #ebeef5);
-    background: var(--el-bg-color, #fff);
-    transition: border-color 0.2s ease;
     cursor: pointer;
+    background: var(--el-bg-color, #fff);
+    border: 1px solid var(--el-border-color-lighter, #ebeef5);
+    border-radius: 8px;
+    transition: border-color 0.2s ease;
   }
 
   .settings-trigger:hover {
-    border-color: var(--el-color-primary-light-5, #66b1ff);
     color: var(--el-color-primary, #409eff);
-  }
-
-  // 图表面板 — 二次定义覆盖（原 CSS 重复区域）
-  .dual-chart-layout {
-    display: grid;
-    gap: 16px;
-  }
-
-  .dual-chart-panel {
-    padding: 16px;
-    border-radius: 14px;
-    background: var(--el-bg-color, #fff);
-    border: 1px solid var(--el-border-color-lighter, #ebeef5);
-    transition: border-color 0.18s ease;
-    cursor: default;
-    &:hover {
-      border-color: var(--el-color-primary-light-7, #b3d8ff);
-    }
-  }
-
-  .dual-chart-panel--primary {
-    background: var(--el-color-primary-light-9, #ecf5ff);
-  }
-
-  .dual-chart-panel__head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 12px;
-  }
-
-  .dual-chart-panel__head p {
-    margin: 4px 0 0;
+    border-color: var(--el-color-primary-light-5, #66b1ff);
   }
 
   .panel-header {
@@ -312,28 +271,28 @@
   // ── 重叠功能归属标识 ─────────────────────────────────────────────
   // "Insight 层" badge — 区分 Insight 行情叙事视角 vs Sktime 纯数理输出
   .panel-badge--insight-layer {
-    background: color-mix(in srgb, var(--el-color-warning-light-7) 60%, transparent);
-    color: color-mix(in srgb, var(--el-color-warning) 80%, var(--el-text-color-primary));
-    border-color: color-mix(in srgb, var(--el-color-warning) 22%, transparent);
     font-size: 11px;
+    color: color-mix(in srgb, var(--el-color-warning) 80%, var(--el-text-color-primary));
     letter-spacing: 0.06em;
+    background: color-mix(in srgb, var(--el-color-warning-light-7) 60%, transparent);
+    border-color: color-mix(in srgb, var(--el-color-warning) 22%, transparent);
   }
 
   // 淡色提示 pill — 用于"仅展示行情解读叙事·纯数理输出见 Sktime"
   .chart-caption-pill--dim {
-    background: transparent;
-    color: var(--el-text-color-placeholder);
-    border-style: dashed;
     font-style: italic;
+    color: var(--el-text-color-placeholder);
+    background: transparent;
+    border-style: dashed;
     opacity: 0.82;
   }
 
   // seasonal header 排列修正（badge + select + btn 横排，左对齐）
   .seasonal-header-actions {
     display: flex;
-    align-items: center;
-    gap: 8px;
     flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
     justify-content: flex-end;
   }
 }

@@ -106,7 +106,7 @@ $popup-menu-radius: 6px;
 
 // 量化菜单渐变（浅色模式默认值）
 :root {
-  --quant-menu-gradient: linear-gradient(135deg, rgba(37, 99, 235, 0.1), rgba(16, 185, 129, 0.08));
+  --quant-menu-gradient: linear-gradient(135deg, rgb(37 99 235 / 10%), rgb(16 185 129 / 8%));
 }
 
 .layout-sidebar {
@@ -214,7 +214,7 @@ $popup-menu-radius: 6px;
   }
 }
 
-@media (max-width: 639.98px) {
+@media (width <= 639.98px) {
   .layout-sidebar {
     .el-menu-design {
       > .el-sub-menu {
@@ -237,7 +237,7 @@ $popup-menu-radius: 6px;
 // 暗黑模式菜单样式
 .dark {
   // 暗黑模式下的量化菜单渐变
-  --quant-menu-gradient: linear-gradient(135deg, rgba(34, 211, 238, 0.12), rgba(59, 130, 246, 0.1));
+  --quant-menu-gradient: linear-gradient(135deg, rgb(34 211 238 / 12%), rgb(59 130 246 / 10%));
 
   .el-menu--vertical,
   .el-menu--popup-container {

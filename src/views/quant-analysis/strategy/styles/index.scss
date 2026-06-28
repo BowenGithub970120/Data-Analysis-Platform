@@ -13,8 +13,8 @@
 // 基础布局 - 使用统一 qa-shell mixin，与 backtest 一致
 .strategy-research {
   @include qa-shell(rgba(37, 99, 235));
-  min-height: 0;
+
   flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
+  min-height: 0;
+  overflow: hidden auto;
 }

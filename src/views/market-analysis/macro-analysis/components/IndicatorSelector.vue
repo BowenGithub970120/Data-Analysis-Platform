@@ -185,12 +185,12 @@
 <style scoped lang="scss">
   .indicator-selector {
     display: flex;
-    align-items: center;
     gap: 12px;
+    align-items: center;
     padding: 8px 12px;
+    margin-bottom: 12px;
     background: #fafafa;
     border-radius: 4px;
-    margin-bottom: 12px;
 
     &__title {
       font-size: 13px;
@@ -201,9 +201,9 @@
 
     &__list {
       display: flex;
-      align-items: center;
-      gap: 6px;
       flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
     }
 
     &__tag {
@@ -212,7 +212,7 @@
       transition: all 0.2s;
 
       &.is-active {
-        box-shadow: 0 1px 3px rgba(64, 158, 255, 0.3);
+        box-shadow: 0 1px 3px rgb(64 158 255 / 30%);
       }
 
       &:hover {
@@ -221,18 +221,18 @@
     }
 
     &__caret {
+      margin-left: 2px;
       font-weight: 600;
       color: inherit;
       opacity: 0.5;
-      margin-left: 2px;
     }
   }
 
   .indicator-params {
     .param-row {
       display: flex;
-      align-items: center;
       gap: 12px;
+      align-items: center;
       padding: 8px 0;
       border-bottom: 1px solid #f0f0f0;
 
@@ -240,16 +240,18 @@
         border-bottom: none;
       }
     }
+
     .param-label {
       width: 80px;
-      color: #606266;
       font-size: 13px;
+      color: #606266;
       white-space: nowrap;
     }
+
     .param-hint {
+      margin-left: 8px;
       font-size: 12px;
       color: #909399;
-      margin-left: 8px;
     }
   }
 </style>

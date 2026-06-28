@@ -271,7 +271,7 @@
     grid-template-columns: 1fr;
   }
 
-  @media (max-width: 1024px) {
+  @media (width <= 1024px) {
     .filter-layout {
       grid-template-columns: 1fr;
     }

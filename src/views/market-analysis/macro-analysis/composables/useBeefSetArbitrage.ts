@@ -22,14 +22,14 @@ export const DEFAULT_SET_CONFIGS: SetConfig[] = [
     name: '八件套',
     matchKeywords: ['八件套', '8件套'],
     parts: [
-      { part: '保乐肩', factoryCodes: [], weight: 12.5 },
-      { part: '上脑心', factoryCodes: [], weight: 12.5 },
-      { part: '脖肉', factoryCodes: [], weight: 12.5 },
-      { part: '嫩肩肉', factoryCodes: [], weight: 12.5 },
-      { part: '胸部肋条', factoryCodes: [], weight: 12.5 },
-      { part: '前腱', factoryCodes: [], weight: 12.5 },
-      { part: '板腱', factoryCodes: [], weight: 12.5 },
-      { part: '胸肉', factoryCodes: [], weight: 12.5 }
+      { part: '保乐肩', factoryCodes: ['SIF42'], weight: 5.94 },
+      { part: '上脑心', factoryCodes: ['SIF42'], weight: 10.96 },
+      { part: '脖肉', factoryCodes: ['SIF42'], weight: 19.56 },
+      { part: '嫩肩肉', factoryCodes: ['SIF42'], weight: 16.13 },
+      { part: '胸部肋条', factoryCodes: ['SIF42'], weight: 24.88 },
+      { part: '前腱', factoryCodes: ['SIF42'], weight: 7.63 },
+      { part: '板腱', factoryCodes: ['SIF42'], weight: 11.08 },
+      { part: '胸肉', factoryCodes: ['SIF42'], weight: 3.82 }
     ]
   },
   {
@@ -37,13 +37,13 @@ export const DEFAULT_SET_CONFIGS: SetConfig[] = [
     name: '七件套',
     matchKeywords: ['七件套', '7件套'],
     parts: [
-      { part: '嫩肩肉', factoryCodes: [], weight: 14.28 },
-      { part: '板腱', factoryCodes: [], weight: 14.28 },
-      { part: '肩胛', factoryCodes: [], weight: 14.28 },
-      { part: '胸肉', factoryCodes: [], weight: 14.28 },
-      { part: '保乐肩', factoryCodes: [], weight: 14.28 },
-      { part: '前腱', factoryCodes: [], weight: 14.28 },
-      { part: '脖肉', factoryCodes: [], weight: 14.32 }
+      { part: '嫩肩肉', factoryCodes: ['SIF42'], weight: 4.16 },
+      { part: '板腱', factoryCodes: ['SIF42'], weight: 18.66 },
+      { part: '肩胛', factoryCodes: ['SIF42'], weight: 21.29 },
+      { part: '胸肉', factoryCodes: ['SIF42'], weight: 31.55 },
+      { part: '保乐肩', factoryCodes: ['SIF42'], weight: 3.32 },
+      { part: '前腱', factoryCodes: ['SIF42'], weight: 11.89 },
+      { part: '脖肉', factoryCodes: ['SIF42'], weight: 9.13 }
     ]
   },
   {
@@ -51,12 +51,12 @@ export const DEFAULT_SET_CONFIGS: SetConfig[] = [
     name: '六件套',
     matchKeywords: ['六件套', '6件套'],
     parts: [
-      { part: '肩胛', factoryCodes: [], weight: 16.66 },
-      { part: '胸肉', factoryCodes: [], weight: 16.66 },
-      { part: '保乐肩', factoryCodes: [], weight: 16.66 },
-      { part: '前腱', factoryCodes: [], weight: 16.66 },
-      { part: '脖肉', factoryCodes: [], weight: 16.66 },
-      { part: '嫩肩肉', factoryCodes: [], weight: 16.7 }
+      { part: '肩胛', factoryCodes: ['SIF42'], weight: 8.15 },
+      { part: '胸肉', factoryCodes: ['SIF42'], weight: 16.01 },
+      { part: '保乐肩', factoryCodes: ['SIF42'], weight: 21.36 },
+      { part: '前腱', factoryCodes: ['SIF42'], weight: 34.71 },
+      { part: '脖肉', factoryCodes: ['SIF42'], weight: 10.7 },
+      { part: '嫩肩肉', factoryCodes: ['SIF42'], weight: 9.07 }
     ]
   },
   {
@@ -64,11 +64,11 @@ export const DEFAULT_SET_CONFIGS: SetConfig[] = [
     name: '五件套',
     matchKeywords: ['五件套', '5件套'],
     parts: [
-      { part: '肩胛', factoryCodes: [], weight: 20 },
-      { part: '胸肉', factoryCodes: [], weight: 20 },
-      { part: '保乐肩', factoryCodes: [], weight: 20 },
-      { part: '前腱', factoryCodes: [], weight: 20 },
-      { part: '脖肉', factoryCodes: [], weight: 20 }
+      { part: '肩胛', factoryCodes: ['SIF42'], weight: 31.19 },
+      { part: '胸肉', factoryCodes: ['SIF42'], weight: 10.39 },
+      { part: '保乐肩', factoryCodes: ['SIF42'], weight: 18.37 },
+      { part: '前腱', factoryCodes: ['SIF42'], weight: 25.93 },
+      { part: '脖肉', factoryCodes: ['SIF42'], weight: 14.12 }
     ]
   }
 ]
@@ -235,6 +235,19 @@ export function useBeefSetArbitrage() {
       if (!origins.value.length || !origins.value.every((o) => allOrigins.value.includes(o))) {
         const defaultOrigin = allOrigins.value.find((o) => o.includes('巴西'))
         if (defaultOrigin) origins.value = [defaultOrigin]
+      }
+
+      if (
+        !setFactoryCodes.value.length ||
+        !setFactoryCodes.value.every((f) => allFactoryCodes.value.includes(f))
+      ) {
+        const defaultFactory = allFactoryCodes.value.find((f) => f === 'SIF42')
+        if (defaultFactory) setFactoryCodes.value = [defaultFactory]
+      }
+
+      if (!setParts.value.length || !setParts.value.every((p) => allParts.value.includes(p))) {
+        const defaultPart = allParts.value.find((p) => p.includes('牛前八件套'))
+        if (defaultPart) setParts.value = [defaultPart]
       }
 
       if (!dataSources.value.every((d) => allDataSources.value.includes(d))) {

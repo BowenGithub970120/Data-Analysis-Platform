@@ -23,37 +23,37 @@
 
 <style lang="scss" scoped>
   .fa-kpi-card {
-    border-radius: 10px;
-    padding: 14px 16px;
     display: flex;
     flex-direction: column;
     gap: 4px;
     min-width: 0;
+    padding: 14px 16px;
+    border-radius: 10px;
   }
 
   .fa-kpi-card__icon {
+    margin-bottom: 2px;
     font-size: 16px;
     color: var(--art-gray-400);
-    margin-bottom: 2px;
   }
 
   .fa-kpi-card__label {
     font-size: 12px;
-    color: var(--art-gray-500);
     font-weight: 500;
+    color: var(--art-gray-500);
   }
 
   .fa-kpi-card__value {
     font-size: 20px;
     font-weight: 700;
-    color: var(--art-gray-800);
     line-height: 1.2;
+    color: var(--art-gray-800);
     word-break: break-all;
   }
 
   .fa-kpi-card__hint {
+    margin-top: 2px;
     font-size: 11px;
     color: var(--art-gray-400);
-    margin-top: 2px;
   }
 </style>

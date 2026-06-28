@@ -5,10 +5,10 @@
       <table
         style="
           width: 100%;
-          border-collapse: collapse;
-          font-size: 0.84rem;
-          border-radius: 8px;
           overflow: hidden;
+          font-size: 0.84rem;
+          border-collapse: collapse;
+          border-radius: 8px;
         "
       >
         <thead>
@@ -16,9 +16,9 @@
             <th
               style="
                 padding: 10px 14px;
-                text-align: left;
-                color: var(--el-color-primary);
                 font-weight: 700;
+                color: var(--el-color-primary);
+                text-align: left;
                 border-bottom: 2px solid var(--el-border-color-light);
               "
             >
@@ -27,9 +27,9 @@
             <th
               style="
                 padding: 10px 14px;
-                text-align: right;
-                color: var(--el-color-primary);
                 font-weight: 700;
+                color: var(--el-color-primary);
+                text-align: right;
                 border-bottom: 2px solid var(--el-border-color-light);
               "
             >
@@ -38,9 +38,9 @@
             <th
               style="
                 padding: 10px 14px;
-                text-align: right;
-                color: var(--el-color-primary);
                 font-weight: 700;
+                color: var(--el-color-primary);
+                text-align: right;
                 border-bottom: 2px solid var(--el-border-color-light);
               "
             >
@@ -49,9 +49,9 @@
             <th
               style="
                 padding: 10px 14px;
-                text-align: right;
-                color: var(--el-color-primary);
                 font-weight: 700;
+                color: var(--el-color-primary);
+                text-align: right;
                 border-bottom: 2px solid var(--el-border-color-light);
               "
             >
@@ -60,9 +60,9 @@
             <th
               style="
                 padding: 10px 14px;
-                text-align: right;
-                color: var(--el-color-primary);
                 font-weight: 700;
+                color: var(--el-color-primary);
+                text-align: right;
                 border-bottom: 2px solid var(--el-border-color-light);
               "
             >
@@ -71,9 +71,9 @@
             <th
               style="
                 padding: 10px 14px;
-                text-align: right;
-                color: var(--el-color-primary);
                 font-weight: 700;
+                color: var(--el-color-primary);
+                text-align: right;
                 border-bottom: 2px solid var(--el-border-color-light);
               "
             >
@@ -82,9 +82,9 @@
             <th
               style="
                 padding: 10px 14px;
-                text-align: right;
-                color: var(--el-color-primary);
                 font-weight: 700;
+                color: var(--el-color-primary);
+                text-align: right;
                 border-bottom: 2px solid var(--el-border-color-light);
               "
             >

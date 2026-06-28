@@ -14,16 +14,16 @@
 
 .fmp-params-row {
   display: flex;
-  align-items: center;
-  gap: 12px;
   flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
 }
 
 .fmp-param-field {
   display: flex;
-  align-items: center;
-  gap: 6px;
   flex-shrink: 0;
+  gap: 6px;
+  align-items: center;
 
   &--symbols {
     flex: 1;
@@ -41,24 +41,28 @@
 .fmp-symbols-select {
   flex: 1;
 }
+
 .fmp-symbol-input {
   width: 150px;
 }
+
 .fmp-select--sm {
   width: 90px;
 }
+
 .fmp-select--md {
   width: 130px;
 }
+
 .fmp-select--lg {
   width: 150px;
 }
 
 .fmp-actions {
   display: flex;
+  flex-shrink: 0;
   gap: 8px;
   margin-left: auto;
-  flex-shrink: 0;
 }
 
 /* KPI 行 */
@@ -74,23 +78,25 @@
 }
 
 .fmp-kpi-card {
-  border-radius: 10px;
   padding: 14px 16px;
   text-align: center;
+  border-radius: 10px;
 }
 
 .fmp-kpi-label {
   font-size: 11px;
   opacity: 0.7;
 }
+
 .fmp-kpi-value {
+  margin-top: 4px;
   font-size: 18px;
   font-weight: 700;
-  margin-top: 4px;
 }
+
 .fmp-kpi-hint {
-  font-size: 11px;
   margin-top: 2px;
+  font-size: 11px;
 }
 
 .fmp-step1-done {
@@ -104,10 +110,10 @@
 }
 
 .fmp-section-title {
+  margin: 0 0 12px;
   font-size: 13px;
   font-weight: 700;
   color: var(--art-gray-800);
-  margin: 0 0 12px;
 }
 
 .fmp-test-grid {
@@ -121,14 +127,15 @@
   flex-direction: column;
   gap: 3px;
   padding: 8px 12px;
-  border-radius: 8px;
   background: var(--el-fill-color-extra-light);
+  border-radius: 8px;
 }
 
 .fmp-test-label {
   font-size: 11px;
   color: var(--art-gray-500);
 }
+
 .fmp-test-val {
   font-size: 15px;
   font-weight: 700;
@@ -139,8 +146,10 @@
 .fmp-chart-card {
   padding: 14px 16px;
 }
+
 .fmp-chart-area {
   height: 240px;
+
   &--sm {
     height: 180px;
   }
@@ -150,6 +159,7 @@
 .fmp-score-table {
   margin-top: 10px;
 }
+
 .fmp-export-row {
   display: flex;
   justify-content: flex-end;
@@ -160,12 +170,12 @@
 .fmp-collapse-loading,
 .fmp-collapse-empty {
   display: flex;
+  gap: 6px;
   align-items: center;
   justify-content: center;
-  gap: 6px;
   min-height: 50px;
-  color: var(--el-text-color-placeholder, var(--art-gray-600));
   font-size: 12px;
+  color: var(--el-text-color-placeholder, var(--art-gray-600));
 
   i {
     font-size: 16px;

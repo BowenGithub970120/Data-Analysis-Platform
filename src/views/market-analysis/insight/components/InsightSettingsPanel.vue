@@ -2,11 +2,6 @@
   <ElDrawer v-model="visible" title="统一设置面板" size="540px">
     <div class="drawer-settings-body">
       <div class="drawer-settings-scroll">
-        <SourceSection
-          :active="activeGroups.includes('source')"
-          @toggle="toggleGroup('source')"
-          @saved="onSourceSaved"
-        />
         <ForecastSection
           :active="activeGroups.includes('forecast')"
           @toggle="toggleGroup('forecast')"
@@ -42,15 +37,11 @@
   import { ref, onMounted, watch } from 'vue'
   import { useMarketInsightStore, useMarketInsightModelStore } from '@/store/modules/market-insight'
   import {
-    saveMarketInsightRuntimeConfig,
-    setMarketInsightTargetConfig,
-    getMarketInsightSourceConfig,
-    getMarketInsightAvailableColumns
+    saveMarketInsightRuntimeConfig
   } from '@/api/market/market-insight'
   import { ElMessage } from '@/utils/element'
   import { buildRuntimePayload } from '../composables/useInsightActions'
 
-  import SourceSection from './settings-sections/SourceSection.vue'
   import ForecastSection from './settings-sections/ForecastSection.vue'
   import DisplaySection from './settings-sections/DisplaySection.vue'
   import SeasonalSection from './settings-sections/SeasonalSection.vue'
@@ -65,7 +56,7 @@
   const emit = defineEmits<{ saved: [] }>()
 
   // ── 折叠组状态 ─────────────────────────────────
-  const activeGroups = ref<string[]>(['source', 'forecast', 'country', 'factor'])
+  const activeGroups = ref<string[]>(['forecast', 'country', 'factor'])
 
   const toggleGroup = (name: string) => {
     const idx = activeGroups.value.indexOf(name)
@@ -76,21 +67,12 @@
     }
   }
 
-  // ── 面板打开时加载模型列表 + 预置特征列 ─────────────────────
+  // ── 面板打开时加载模型列表 ─────────────────────
   watch(visible, (val) => {
     if (val) {
-      if (store.dataSourceMode === 'preset') {
-        store.loadTrainingFeaturePlan(true)
-      }
       modelStore.loadModels()
     }
   })
-
-  // ── SourceSection 保存后触发父组件刷新 ──────────────────────
-  const onSourceSaved = () => {
-    visible.value = false
-    setTimeout(() => emit('saved'), 320)
-  }
 
   // ── 保存设置（不触发训练）─────────────────────────────────────
   const savingSettings = ref(false)
@@ -104,17 +86,7 @@
       if (result.error) throw new Error(result.error)
       store.runtimeConfig = payload
 
-      // 2. 保存数据源/目标列配置
-      if (store.targetCol) {
-        await setMarketInsightTargetConfig(
-          store.targetCol,
-          store.targetLabel,
-          store.dataSourceMode,
-          store.selectedFeatureColumns
-        )
-      }
-
-      // 3. 手动指定模型 → 从缓存切换展示
+      // 2. 手动指定模型 → 从缓存切换展示
       const manualModel =
         store.modelMode && store.modelMode !== '自动优选' && store.modelMode !== '系统推荐'
           ? store.modelMode

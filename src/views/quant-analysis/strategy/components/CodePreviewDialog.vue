@@ -63,20 +63,20 @@
 
 <style lang="scss" scoped>
   .sr-code-preview-content {
+    max-height: 60vh;
+    padding: 16px;
+    overflow: auto;
     background: #1e1e1e;
     border-radius: 8px;
-    padding: 16px;
-    max-height: 60vh;
-    overflow: auto;
   }
 
   .sr-code-preview-loading {
     display: flex;
+    gap: 8px;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    color: var(--el-text-color-placeholder, #888);
     padding: 40px;
+    color: var(--el-text-color-placeholder, #888);
   }
 
   .sr-code-preview-pre {
@@ -85,8 +85,8 @@
     font-size: 13px;
     line-height: 1.6;
     color: #d4d4d4;
-    white-space: pre-wrap;
     word-break: break-all;
+    white-space: pre-wrap;
 
     code {
       display: block;
@@ -95,15 +95,15 @@
 
   .sr-code-preview-footer {
     display: flex;
-    justify-content: flex-end;
     gap: 12px;
+    justify-content: flex-end;
   }
 </style>
 
 <style>
   .sr-code-preview-dialog .el-dialog__header {
-    border-bottom: 1px solid var(--el-border-color);
     padding-bottom: 12px;
+    border-bottom: 1px solid var(--el-border-color);
   }
 
   .sr-code-preview-dialog .el-dialog__body {

@@ -83,32 +83,33 @@
 <style scoped lang="scss">
   .fd-chart-container {
     position: relative;
+    min-height: 480px;
+    padding: 16px;
     background: #fff;
     border-radius: 8px;
-    padding: 16px;
-    min-height: 480px;
   }
 
   .chart-floating-panel {
     position: absolute;
-    top: 0px;
+    top: 0;
     right: 16px;
     z-index: 10;
     display: flex;
-    align-items: center;
     gap: 10px;
+    align-items: center;
     padding: 6px 12px;
-    background: rgba(255, 255, 255, 0.95);
-    border: 1px solid #e4e7ed;
-    border-radius: 6px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
     font-size: 13px;
     color: #606266;
+    background: rgb(255 255 255 / 95%);
+    border: 1px solid #e4e7ed;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
 
     .panel-stat {
       .text-green {
         color: #67c23a;
       }
+
       .text-red {
         color: #f56c6c;
       }
@@ -119,9 +120,9 @@
         display: inline-block;
         width: 7px;
         height: 7px;
-        border-radius: 50%;
-        background: #8b5cf6;
         margin-right: 4px;
+        background: #8b5cf6;
+        border-radius: 50%;
       }
     }
   }
@@ -135,9 +136,9 @@
     position: absolute;
     top: 50%;
     left: 50%;
-    transform: translate(-50%, -50%);
-    color: #c0c4cc;
     font-size: 14px;
+    color: #c0c4cc;
     pointer-events: none;
+    transform: translate(-50%, -50%);
   }
 </style>

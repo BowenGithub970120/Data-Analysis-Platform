@@ -244,13 +244,13 @@
   }
 
   .ai-rec-title {
+    display: flex;
+    gap: 8px;
+    align-items: center;
     margin: 0 0 6px;
     font-size: 18px;
     font-weight: 800;
     color: var(--qa-text, var(--art-gray-900));
-    display: flex;
-    align-items: center;
-    gap: 8px;
   }
 
   .ai-rec-subtitle {
@@ -261,18 +261,18 @@
 
   .ai-rec-current {
     display: flex;
-    align-items: center;
     gap: 10px;
+    align-items: center;
     padding: 12px 16px;
-    background: rgba(59, 130, 246, 0.06);
+    background: rgb(59 130 246 / 6%);
+    border: 1px solid rgb(59 130 246 / 12%);
     border-radius: 10px;
-    border: 1px solid rgba(59, 130, 246, 0.12);
   }
 
   .ai-rec-current-label {
     font-size: 12px;
-    color: var(--qa-text-sub, var(--art-gray-700));
     font-weight: 600;
+    color: var(--qa-text-sub, var(--art-gray-700));
   }
 
   .ai-rec-current-cat {
@@ -282,12 +282,12 @@
 
   .ai-rec-empty {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     padding: 18px;
-    color: var(--qa-text-sub, var(--art-gray-700));
     font-size: 13px;
-    background: rgba(148, 163, 184, 0.06);
+    color: var(--qa-text-sub, var(--art-gray-700));
+    background: rgb(148 163 184 / 6%);
     border-radius: 10px;
   }
 
@@ -298,13 +298,13 @@
   }
 
   .ai-rec-section-title {
+    display: flex;
+    gap: 6px;
+    align-items: center;
     margin: 0 0 4px;
     font-size: 15px;
     font-weight: 700;
     color: var(--qa-text, var(--art-gray-900));
-    display: flex;
-    align-items: center;
-    gap: 6px;
   }
 
   .ai-rec-section-desc {
@@ -320,11 +320,11 @@
     min-width: 20px;
     height: 20px;
     padding: 0 6px;
-    border-radius: 10px;
     font-size: 11px;
     font-weight: 700;
     color: #fff;
     background: var(--chart-8);
+    border-radius: 10px;
   }
 
   // ── 因子卡片 ─────────────────────────────────────────────────────────────────
@@ -337,35 +337,35 @@
 
   .ai-rec-factor-card {
     padding: 12px;
-    border-radius: 10px;
-    border: 1px solid var(--qa-border, rgba(148, 163, 184, 0.16));
-    background: rgba(255, 255, 255, 0.6);
     cursor: pointer;
+    background: rgb(255 255 255 / 60%);
+    border: 1px solid var(--qa-border, rgb(148 163 184 / 16%));
+    border-radius: 10px;
     transition: all 0.2s ease;
 
     &:hover {
-      border-color: rgba(59, 130, 246, 0.36);
-      background: rgba(59, 130, 246, 0.04);
+      background: rgb(59 130 246 / 4%);
+      border-color: rgb(59 130 246 / 36%);
       transform: translateY(-1px);
     }
   }
 
   .ai-rec-factor-name {
+    margin-bottom: 4px;
     font-size: 13px;
     font-weight: 700;
     color: var(--qa-text, var(--art-gray-900));
-    margin-bottom: 4px;
   }
 
   .ai-rec-factor-desc {
-    font-size: 11px;
-    color: var(--qa-text-sub, var(--art-gray-700));
-    margin-bottom: 8px;
-    line-height: 1.4;
     display: -webkit-box;
+    margin-bottom: 8px;
+    overflow: hidden;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--qa-text-sub, var(--art-gray-700));
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
-    overflow: hidden;
   }
 
   // ── 策略模板卡片 ──────────────────────────────────────────────────────────────
@@ -378,15 +378,15 @@
 
   .ai-rec-tpl-card {
     padding: 16px;
-    border-radius: 10px;
-    border: 1px solid var(--qa-border, rgba(148, 163, 184, 0.16));
-    background: rgba(255, 255, 255, 0.6);
     cursor: pointer;
+    background: rgb(255 255 255 / 60%);
+    border: 1px solid var(--qa-border, rgb(148 163 184 / 16%));
+    border-radius: 10px;
     transition: all 0.2s ease;
 
     &:hover {
-      border-color: rgba(99, 102, 241, 0.36);
-      background: rgba(99, 102, 241, 0.04);
+      background: rgb(99 102 241 / 4%);
+      border-color: rgb(99 102 241 / 36%);
     }
   }
 
@@ -404,10 +404,10 @@
   }
 
   .ai-rec-tpl-desc {
-    font-size: 12px;
-    color: var(--qa-text-sub, var(--art-gray-700));
     margin-bottom: 10px;
+    font-size: 12px;
     line-height: 1.4;
+    color: var(--qa-text-sub, var(--art-gray-700));
   }
 
   .ai-rec-tpl-factors {
@@ -417,18 +417,18 @@
   }
 
   .ai-rec-dir-tag {
+    margin-left: 2px;
     font-size: 10px;
     opacity: 0.7;
-    margin-left: 2px;
   }
 
   // ── 一键组合 ─────────────────────────────────────────────────────────────────
 
   .ai-rec-action {
-    padding: 16px;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
     gap: 12px;
+    align-items: flex-start;
+    padding: 16px;
   }
 </style>

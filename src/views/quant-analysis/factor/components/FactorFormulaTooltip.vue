@@ -86,10 +86,10 @@
     justify-content: center;
     width: 18px;
     height: 18px;
-    border-radius: 50%;
+    font-size: 13px;
     color: var(--art-gray-400);
     cursor: pointer;
-    font-size: 13px;
+    border-radius: 50%;
     transition: color 0.15s;
 
     &:hover {
@@ -109,24 +109,24 @@
   }
 
   .fft-name {
-    font-weight: 700;
     font-size: 14px;
+    font-weight: 700;
   }
 
   .fft-desc {
-    color: var(--art-gray-600);
     margin: 0 0 10px;
     font-size: 12px;
+    color: var(--art-gray-600);
   }
 
   .fft-section-label {
     display: block;
+    margin-bottom: 4px;
     font-size: 11px;
     font-weight: 600;
     color: var(--art-gray-500);
     text-transform: uppercase;
     letter-spacing: 0.5px;
-    margin-bottom: 4px;
   }
 
   .fft-formula {
@@ -136,14 +136,14 @@
   .fft-code {
     display: block;
     padding: 8px 10px;
-    background: var(--el-fill-color-light);
-    border-radius: 6px;
     font-family: 'JetBrains Mono', 'Fira Code', monospace;
     font-size: 11px;
     line-height: 1.5;
+    color: var(--art-gray-700);
     word-break: break-all;
     white-space: pre-wrap;
-    color: var(--art-gray-700);
+    background: var(--el-fill-color-light);
+    border-radius: 6px;
   }
 
   .fft-status {

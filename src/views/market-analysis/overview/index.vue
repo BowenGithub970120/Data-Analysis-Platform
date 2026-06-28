@@ -117,7 +117,7 @@
 
   .overview-stat-card p {
     margin: 0;
-    color: var(--el-text-color-secondary);
     line-height: 1.7;
+    color: var(--el-text-color-secondary);
   }
 </style>

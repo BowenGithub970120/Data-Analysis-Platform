@@ -282,8 +282,8 @@
 
 <style scoped lang="scss">
   .lazy-chart {
-    width: 100%;
     position: relative;
+    width: 100%;
 
     &__inner {
       width: 100%;
@@ -292,15 +292,12 @@
 
     &__placeholder {
       position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
+      inset: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #c0c4cc;
       font-size: 14px;
+      color: #c0c4cc;
       background: #fafafa;
       border-radius: 4px;
     }
@@ -310,22 +307,22 @@
       top: 6px;
       right: 6px;
       z-index: 10;
-      width: 28px;
-      height: 28px;
       display: flex;
       align-items: center;
       justify-content: center;
-      border: 1px solid #dcdfe6;
-      border-radius: 4px;
-      background: #fff;
+      width: 28px;
+      height: 28px;
+      padding: 0;
       color: #909399;
       cursor: pointer;
+      background: #fff;
+      border: 1px solid #dcdfe6;
+      border-radius: 4px;
       opacity: 0;
       transition:
         opacity 0.2s,
         color 0.2s,
         border-color 0.2s;
-      padding: 0;
 
       &:hover {
         color: #1890ff;
@@ -346,8 +343,8 @@
     &__modal-footer {
       display: flex;
       gap: 8px;
-      justify-content: flex-end;
       align-items: center;
+      justify-content: flex-end;
     }
   }
 </style>

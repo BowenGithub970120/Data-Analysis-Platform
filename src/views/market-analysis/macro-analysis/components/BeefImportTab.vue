@@ -589,9 +589,9 @@
 
     .huiyi-dimension-bar {
       display: flex;
+      flex-wrap: wrap;
       gap: 10px;
       align-items: center;
-      flex-wrap: wrap;
       padding: 6px 0;
       margin-bottom: 8px;
 
@@ -614,9 +614,9 @@
     .customs-block {
       .customs-tabs-bar {
         display: flex;
+        flex-wrap: wrap;
         gap: 12px;
         align-items: center;
-        flex-wrap: wrap;
         padding: 6px 0 12px;
 
         .customs-tabs-title {
@@ -634,9 +634,9 @@
 
       .customs-filter-bar {
         display: flex;
+        flex-wrap: wrap;
         gap: 10px;
         align-items: center;
-        flex-wrap: wrap;
         padding: 8px 12px;
         background: var(--el-bg-color-page, #fafbfc);
         border: 1px solid var(--el-border-color-lighter, var(--art-gray-300));
@@ -689,8 +689,8 @@
 
         .filter-group {
           display: flex;
-          align-items: center;
           gap: 8px;
+          align-items: center;
         }
 
         @media (width <= 1024px) {

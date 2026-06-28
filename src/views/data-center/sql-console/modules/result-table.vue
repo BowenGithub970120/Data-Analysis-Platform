@@ -206,9 +206,9 @@
       }
 
       .selected-cell {
-        box-shadow: inset 0 0 0 2px var(--el-color-primary);
-        z-index: 1;
         position: relative;
+        z-index: 1;
+        box-shadow: inset 0 0 0 2px var(--el-color-primary);
       }
     }
   }

@@ -1,4 +1,5 @@
 @use '@styles/core/variables.scss' as *;
+
 /* ============================================================
      结果分析 Tab 组件 - 全局主题统一配色
      完全对齐项目 design system，支持主题切换     ============================================================ */
@@ -8,27 +9,27 @@
   flex-wrap: wrap;
   gap: 8px;
   padding: 10px 12px;
-  border-radius: calc(var(--custom-radius) * 1.4);
   background: var(--default-box-color);
   border: 1px solid var(--art-card-border);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  border-radius: calc(var(--custom-radius) * 1.4);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 4%);
   transition: all 0.3s ease;
 }
 
 .bh-results-tab {
   display: inline-flex;
-  align-items: center;
   gap: 6px;
+  align-items: center;
   min-height: 36px;
   padding: 0 14px;
-  border-radius: calc(var(--custom-radius) * 0.9);
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--art-gray-600);
   font-size: 13px;
   font-weight: 600;
+  color: var(--art-gray-600);
   letter-spacing: 0.01em;
   cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: calc(var(--custom-radius) * 0.9);
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 
   i {
@@ -44,9 +45,9 @@
   }
 
   &:focus-visible {
-    outline: none;
     color: var(--quant-accent);
     border-color: var(--quant-accent);
+    outline: none;
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--quant-accent) 20%, transparent);
   }
 }
@@ -56,24 +57,24 @@
   background: color-mix(in srgb, var(--quant-accent) 12%, transparent);
   border-color: color-mix(in srgb, var(--quant-accent) 35%, transparent);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 1px 0 rgb(255 255 255 / 50%),
     0 2px 6px color-mix(in srgb, var(--quant-accent) 15%, transparent);
 }
 
 .bh-results-tab em {
   padding: 2px 7px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--art-gray-400) 15%, transparent);
-  color: var(--art-gray-700);
-  font-style: normal;
   font-size: 11px;
+  font-style: normal;
   font-weight: 700;
+  color: var(--art-gray-700);
+  background: color-mix(in srgb, var(--art-gray-400) 15%, transparent);
+  border-radius: 999px;
   transition: all 0.2s ease;
 }
 
 .bh-results-tab.is-active em {
-  background: var(--quant-accent);
   color: var(--text-inverse);
+  background: var(--quant-accent);
 }
 
 /* 暗黑主题适配 */
@@ -81,7 +82,7 @@ html.dark .bh-results-tabs,
 :global(html.dark) .bh-results-tabs {
   background: var(--default-box-color);
   border-color: var(--art-card-border);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
 }
 
 html.dark .bh-results-tab,
@@ -102,20 +103,20 @@ html.dark .bh-results-tab.is-active,
   background: color-mix(in srgb, var(--quant-accent) 20%, transparent);
   border-color: color-mix(in srgb, var(--quant-accent) 45%, transparent);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    inset 0 1px 0 rgb(255 255 255 / 5%),
     0 2px 6px color-mix(in srgb, var(--quant-accent) 20%, transparent);
 }
 
 html.dark .bh-results-tab em,
 :global(html.dark) .bh-results-tab em {
-  background: color-mix(in srgb, var(--art-gray-600) 25%, transparent);
   color: var(--art-gray-300);
+  background: color-mix(in srgb, var(--art-gray-600) 25%, transparent);
 }
 
 html.dark .bh-results-tab.is-active em,
 :global(html.dark) .bh-results-tab.is-active em {
-  background: var(--quant-accent);
   color: var(--text-inverse);
+  background: var(--quant-accent);
 }
 
 html.dark .bh-results-tab:focus-visible,
@@ -125,21 +126,21 @@ html.dark .bh-results-tab:focus-visible,
 
 .bh-result-section__header {
   display: flex;
+  gap: 12px;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
   margin-bottom: 12px;
 
   &--inner {
-    margin-bottom: 10px;
     padding: 0;
+    margin-bottom: 10px;
   }
 }
 
 .bh-result-section__title {
   display: flex;
-  align-items: center;
   gap: 6px;
+  align-items: center;
   font-size: 14px;
   font-weight: 600;
   color: var(--art-gray-900);
@@ -153,11 +154,11 @@ html.dark .bh-results-tab:focus-visible,
   display: inline-flex;
   align-items: center;
   padding: 5px 10px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--art-gray-900) 6%, transparent);
-  border: 1px solid color-mix(in srgb, var(--art-gray-900) 8%, transparent);
   font-size: 12px;
   color: var(--qa-ink-soft);
+  background: color-mix(in srgb, var(--art-gray-900) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--art-gray-900) 8%, transparent);
+  border-radius: 999px;
 }
 
 .compare-chart {
@@ -169,7 +170,7 @@ html.dark .bh-results-tab:focus-visible,
 .bh-optimization-chart {
   width: 100%;
   height: 360px;
-  border-radius: calc(var(--custom-radius) + 8px);
+  padding: 12px;
   background:
     radial-gradient(
       circle at top right,
@@ -182,7 +183,7 @@ html.dark .bh-results-tab:focus-visible,
       color-mix(in srgb, var(--art-gray-0) 36%, transparent)
     );
   border: 1px solid color-mix(in srgb, var(--el-color-danger) 14%, var(--art-card-border));
-  padding: 12px;
+  border-radius: calc(var(--custom-radius) + 8px);
 }
 
 .bh-optimizer-panel {
@@ -193,12 +194,10 @@ html.dark .bh-results-tab:focus-visible,
 
 .bh-optimizer-panel__intro {
   display: flex;
+  gap: 12px;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
   padding: 16px 18px;
-  border-radius: calc(var(--custom-radius) + 8px);
-  border: 1px solid color-mix(in srgb, var(--el-color-danger) 16%, var(--art-card-border));
   background:
     linear-gradient(
       135deg,
@@ -210,6 +209,8 @@ html.dark .bh-results-tab:focus-visible,
       color-mix(in srgb, var(--default-box-color) 96%, transparent),
       color-mix(in srgb, var(--art-gray-0) 30%, transparent)
     );
+  border: 1px solid color-mix(in srgb, var(--el-color-danger) 16%, var(--art-card-border));
+  border-radius: calc(var(--custom-radius) + 8px);
 }
 
 .bh-optimizer-panel__intro strong {
@@ -226,10 +227,8 @@ html.dark .bh-results-tab:focus-visible,
 
 .bh-optimizer-card {
   position: relative;
-  overflow: hidden;
   padding: 16px;
-  border-radius: calc(var(--custom-radius) + 8px);
-  border: 1px solid color-mix(in srgb, var(--el-color-danger) 12%, var(--art-card-border));
+  overflow: hidden;
   background:
     linear-gradient(
       180deg,
@@ -241,14 +240,16 @@ html.dark .bh-results-tab:focus-visible,
       color-mix(in srgb, var(--el-color-danger) 8%, transparent),
       transparent 42%
     );
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
+  border: 1px solid color-mix(in srgb, var(--el-color-danger) 12%, var(--art-card-border));
+  border-radius: calc(var(--custom-radius) + 8px);
+  box-shadow: 0 10px 24px rgb(15 23 42 / 6%);
 }
 
 .bh-optimizer-card__head {
   display: flex;
+  gap: 12px;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
   margin-bottom: 14px;
 }
 
@@ -262,8 +263,8 @@ html.dark .bh-results-tab:focus-visible,
   margin: 6px 0 0;
   font-size: 12px;
   color: var(--art-gray-500);
-  letter-spacing: 0.04em;
   text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .bh-optimizer-card__body {
@@ -313,73 +314,70 @@ html.dark .bh-results-tab:focus-visible,
 
 .bh-optimizer-card__foot {
   display: flex;
+  gap: 8px;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px dashed color-mix(in srgb, var(--el-color-danger) 14%, var(--art-card-border));
+  margin-top: 14px;
   font-size: 12px;
   color: var(--art-gray-500);
+  border-top: 1px dashed color-mix(in srgb, var(--el-color-danger) 14%, var(--art-card-border));
 }
 
 .bh-optimizer-actions {
   display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
   padding: 14px 16px;
-  border-radius: calc(var(--custom-radius) + 6px);
   background: color-mix(in srgb, var(--art-gray-0) 42%, var(--default-box-color));
   border: 1px solid var(--art-card-border);
-  flex-wrap: wrap;
+  border-radius: calc(var(--custom-radius) + 6px);
 }
 
 .bh-optimizer-stats {
   display: flex;
-  align-items: center;
-  gap: 14px;
   flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
   font-size: 12px;
   color: var(--art-gray-600);
 }
 
 .bh-optimizer-actions__buttons {
   display: inline-flex;
-  align-items: center;
-  gap: 10px;
   flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
 }
 
 .bh-optimizer-empty {
-  min-height: 140px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: calc(var(--custom-radius) + 8px);
-  border: 1px dashed color-mix(in srgb, var(--el-color-danger) 18%, var(--art-card-border));
-  background: color-mix(in srgb, var(--el-color-danger) 4%, transparent);
-  color: var(--art-gray-500);
+  min-height: 140px;
   font-size: 13px;
+  color: var(--art-gray-500);
+  background: color-mix(in srgb, var(--el-color-danger) 4%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--el-color-danger) 18%, var(--art-card-border));
+  border-radius: calc(var(--custom-radius) + 8px);
 }
 
 .bh-inline-actions {
   display: inline-flex;
-  align-items: center;
   gap: 6px;
-}
-
-.bh-task-failure-list {
+  align-items: center;
 }
 
 .bh-task-failure-items {
-  margin: 0;
-  padding-left: 18px;
   display: grid;
   gap: 8px;
-  color: var(--art-gray-700);
+  padding-left: 18px;
+  margin: 0;
   font-size: 13px;
   line-height: 1.6;
+  color: var(--art-gray-700);
 }
 
 .bh-task-failure-hint {
@@ -402,9 +400,9 @@ html.dark .bh-results-tab:focus-visible,
 
 .bh-explain-card {
   padding: 16px;
-  border-radius: calc(var(--custom-radius) + 4px);
-  border: 1px solid var(--art-card-border);
   background: var(--default-box-color);
+  border: 1px solid var(--art-card-border);
+  border-radius: calc(var(--custom-radius) + 4px);
 }
 
 .bh-explain-card--hero {
@@ -421,9 +419,9 @@ html.dark .bh-results-tab:focus-visible,
 
 .bh-explain-card__head {
   display: flex;
+  gap: 12px;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
   margin-bottom: 14px;
 }
 
@@ -441,11 +439,11 @@ html.dark .bh-results-tab:focus-visible,
 
 .bh-explain-badge {
   padding: 6px 10px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--art-gray-900) 8%, transparent);
   font-size: 12px;
   font-weight: 700;
   color: var(--el-text-color-primary, var(--text-primary));
+  background: color-mix(in srgb, var(--art-gray-900) 8%, transparent);
+  border-radius: 999px;
 }
 
 .bh-best-combo__metrics {
@@ -456,9 +454,9 @@ html.dark .bh-results-tab:focus-visible,
 
 .bh-best-metric {
   padding: 12px 14px;
+  background: rgb(255 255 255 / 72%);
+  border: 1px solid rgb(255 255 255 / 58%);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.58);
 }
 
 .bh-best-metric span {
@@ -485,12 +483,12 @@ html.dark .bh-results-tab:focus-visible,
 .bh-best-param-pill,
 .bh-driver-tag {
   display: inline-flex;
-  align-items: center;
   gap: 8px;
+  align-items: center;
   padding: 10px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--art-card-border);
   background: var(--default-box-color);
+  border: 1px solid var(--art-card-border);
+  border-radius: 999px;
 }
 
 .bh-best-param-pill span,
@@ -505,33 +503,33 @@ html.dark .bh-results-tab:focus-visible,
 
 .bh-driver-tag.is-positive {
   color: var(--el-color-success);
-  border-color: color-mix(in srgb, var(--el-color-success) 22%, var(--art-card-border));
   background: color-mix(in srgb, var(--el-color-success) 10%, var(--default-box-color));
+  border-color: color-mix(in srgb, var(--el-color-success) 22%, var(--art-card-border));
 }
 
 .bh-driver-tag.is-neutral {
   color: var(--quant-accent);
-  border-color: color-mix(in srgb, var(--quant-accent) 20%, var(--art-card-border));
   background: color-mix(in srgb, var(--quant-accent) 10%, var(--default-box-color));
+  border-color: color-mix(in srgb, var(--quant-accent) 20%, var(--art-card-border));
 }
 
 .bh-driver-tag.is-risk {
   color: var(--el-color-warning);
-  border-color: color-mix(in srgb, var(--el-color-warning) 24%, var(--art-card-border));
   background: color-mix(in srgb, var(--el-color-warning) 12%, var(--default-box-color));
+  border-color: color-mix(in srgb, var(--el-color-warning) 24%, var(--art-card-border));
 }
 
 .bh-driver-tag.is-accent {
   color: var(--el-color-primary);
-  border-color: color-mix(in srgb, var(--el-color-primary) 22%, var(--art-card-border));
   background: color-mix(in srgb, var(--el-color-primary) 10%, var(--default-box-color));
+  border-color: color-mix(in srgb, var(--el-color-primary) 22%, var(--art-card-border));
 }
 
 .bh-explain-copy {
-  margin-top: 14px;
   padding: 14px;
-  border-radius: calc(var(--custom-radius) + 2px);
+  margin-top: 14px;
   background: color-mix(in srgb, var(--art-gray-900) 5%, transparent);
+  border-radius: calc(var(--custom-radius) + 2px);
 }
 
 .bh-explain-copy p {
@@ -548,16 +546,16 @@ html.dark .bh-results-tab:focus-visible,
 
 .bh-sensitivity-row {
   padding: 14px;
-  border-radius: calc(var(--custom-radius) + 2px);
   background: var(--default-box-color);
   border: 1px solid var(--art-card-border);
+  border-radius: calc(var(--custom-radius) + 2px);
 }
 
 .bh-sensitivity-row__meta {
   display: flex;
+  gap: 12px;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
   margin-bottom: 12px;
 }
 
@@ -569,13 +567,13 @@ html.dark .bh-results-tab:focus-visible,
 
 .bh-sensitivity-score {
   min-width: 52px;
-  text-align: center;
   padding: 6px 10px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--art-gray-900) 8%, transparent);
   font-size: 12px;
   font-weight: 700;
   color: var(--art-gray-900);
+  text-align: center;
+  background: color-mix(in srgb, var(--art-gray-900) 8%, transparent);
+  border-radius: 999px;
 }
 
 .bh-sensitivity-bars {
@@ -585,32 +583,32 @@ html.dark .bh-results-tab:focus-visible,
 }
 
 .bh-task-overview__error {
-  margin-top: 10px;
-  border-radius: 14px;
-  border: 1px solid rgba(239, 68, 68, 0.22);
-  background: rgba(254, 242, 242, 0.9);
-  color: var(--el-color-danger, var(--art-error));
   padding: 12px 14px;
+  margin-top: 10px;
+  color: var(--el-color-danger, var(--art-error));
+  background: rgb(254 242 242 / 90%);
+  border: 1px solid rgb(239 68 68 / 22%);
+  border-radius: 14px;
 }
 
 .bh-task-overview__error-title {
   display: flex;
-  align-items: center;
   gap: 8px;
-  font-weight: 700;
+  align-items: center;
   margin-bottom: 8px;
+  font-weight: 700;
 }
 
 .bh-task-overview__error-list {
-  margin: 0;
-  padding-left: 18px;
   display: grid;
   gap: 6px;
+  padding-left: 18px;
+  margin: 0;
 }
 
 .bh-results__empty--warning {
-  border-color: rgba(245, 158, 11, 0.2);
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.08), rgba(15, 23, 42, 0.03));
+  background: linear-gradient(135deg, rgb(245 158 11 / 8%), rgb(15 23 42 / 3%));
+  border-color: rgb(245 158 11 / 20%);
 }
 
 .bh-sensitivity-bar {
@@ -627,9 +625,9 @@ html.dark .bh-results-tab:focus-visible,
 
 .bh-bar-track {
   height: 8px;
-  border-radius: 999px;
   overflow: hidden;
   background: color-mix(in srgb, var(--art-gray-400) 18%, transparent);
+  border-radius: 999px;
 }
 
 .bh-bar-fill {
@@ -684,7 +682,7 @@ html.dark .bh-results-tab:focus-visible,
   }
 }
 
-@media (max-width: 1200px) {
+@media (width <= 1200px) {
   .bh-shared-toolbar__fields {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -701,7 +699,7 @@ html.dark .bh-results-tab:focus-visible,
   }
 }
 
-@media (max-width: 900px) {
+@media (width <= 900px) {
   .bh-overview,
   .bh-current-strategy,
   .bh-ops-card__header,

@@ -481,7 +481,7 @@
 
 <style scoped>
   .wechat-panel-embedded {
-    padding: 0;
     min-height: 0;
+    padding: 0;
   }
 </style>

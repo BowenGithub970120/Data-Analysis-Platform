@@ -94,28 +94,28 @@
     <div class="profit-breakdown" style="margin-top: 20px">
       <div class="breakdown-title">分段明细</div>
       <div style="overflow-x: auto">
-        <table style="width: 100%; border-collapse: collapse; font-size: 0.84rem">
+        <table style="width: 100%; font-size: 0.84rem; border-collapse: collapse">
           <thead>
             <tr style="background: var(--art-hover-color)">
-              <th style="padding: 8px 12px; text-align: left; color: var(--art-primary)"
+              <th style="padding: 8px 12px; color: var(--art-primary); text-align: left"
                 >交易次数</th
               >
-              <th style="padding: 8px 12px; text-align: right; color: var(--art-primary)"
+              <th style="padding: 8px 12px; color: var(--art-primary); text-align: right"
                 >总交易成本</th
               >
-              <th style="padding: 8px 12px; text-align: right; color: var(--art-primary)"
+              <th style="padding: 8px 12px; color: var(--art-primary); text-align: right"
                 >净利润</th
               >
-              <th style="padding: 8px 12px; text-align: right; color: var(--art-primary)"
+              <th style="padding: 8px 12px; color: var(--art-primary); text-align: right"
                 >净利润率</th
               >
-              <th style="padding: 8px 12px; text-align: right; color: var(--art-primary)"
+              <th style="padding: 8px 12px; color: var(--art-primary); text-align: right"
                 >资金利润率</th
               >
-              <th style="padding: 8px 12px; text-align: right; color: var(--art-primary)"
+              <th style="padding: 8px 12px; color: var(--art-primary); text-align: right"
                 >毛利率</th
               >
-              <th style="padding: 8px 12px; text-align: right; color: var(--art-primary)"
+              <th style="padding: 8px 12px; color: var(--art-primary); text-align: right"
                 >营业收入</th
               >
             </tr>

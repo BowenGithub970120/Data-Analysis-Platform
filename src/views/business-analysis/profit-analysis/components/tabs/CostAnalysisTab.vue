@@ -107,15 +107,15 @@
     display: flex;
     flex-wrap: wrap;
     gap: 16px;
-    margin-bottom: 20px;
     padding: 16px;
+    margin-bottom: 20px;
     background: var(--el-fill-color-light);
     border-radius: 8px;
 
     .legend-item {
       display: flex;
-      align-items: center;
       gap: 6px;
+      align-items: center;
       font-size: 14px;
       color: var(--el-text-color-secondary);
 
@@ -133,21 +133,21 @@
 
   .chart-info {
     display: flex;
+    flex-wrap: wrap;
     gap: 40px;
-    margin-bottom: 20px;
     padding: 16px;
+    margin-bottom: 20px;
     background: var(--el-fill-color-light);
     border-radius: 8px;
-    flex-wrap: wrap;
 
     .info-item {
       display: flex;
-      align-items: center;
       gap: 8px;
+      align-items: center;
 
       .label {
-        color: var(--el-text-color-secondary);
         font-size: 14px;
+        color: var(--el-text-color-secondary);
       }
 
       .value {
@@ -168,11 +168,11 @@
     margin-bottom: 24px;
 
     .breakdown-title {
+      padding-left: 12px;
+      margin-bottom: 16px;
       font-size: 16px;
       font-weight: 600;
       color: var(--el-text-color-primary);
-      margin-bottom: 16px;
-      padding-left: 12px;
       border-left: 4px solid var(--el-color-primary);
     }
 
@@ -189,14 +189,14 @@
 
       .item-header {
         display: flex;
-        justify-content: space-between;
         align-items: center;
+        justify-content: space-between;
         margin-bottom: 8px;
 
         .item-name {
           display: flex;
-          align-items: center;
           gap: 6px;
+          align-items: center;
           font-size: 14px;
           font-weight: 500;
 
@@ -214,9 +214,9 @@
 
       .item-bar {
         height: 6px;
+        overflow: hidden;
         background: var(--el-fill-color);
         border-radius: 3px;
-        overflow: hidden;
 
         .bar-fill {
           height: 100%;
@@ -230,17 +230,17 @@
   .chart-description {
     padding: 16px;
     background: var(--el-fill-color-light);
-    border-radius: 8px;
     border-left: 4px solid var(--el-color-primary);
+    border-radius: 8px;
 
     .desc-title {
       display: flex;
-      align-items: center;
       gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
       font-size: 15px;
       font-weight: 600;
       color: var(--el-text-color-primary);
-      margin-bottom: 12px;
 
       i {
         font-size: 18px;
@@ -249,11 +249,11 @@
     }
 
     .desc-list {
-      margin: 0;
       padding-left: 24px;
-      color: var(--el-text-color-secondary);
+      margin: 0;
       font-size: 14px;
       line-height: 1.8;
+      color: var(--el-text-color-secondary);
 
       li {
         margin-bottom: 4px;

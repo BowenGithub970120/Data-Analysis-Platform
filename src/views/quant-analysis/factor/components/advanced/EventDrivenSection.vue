@@ -217,106 +217,124 @@
 
   .ap-section-header {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
     flex-wrap: wrap;
     gap: 8px;
+    align-items: center;
+    justify-content: space-between;
     margin-bottom: 10px;
   }
+
   .sp-section-title {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin: 0;
     font-size: 13px;
     font-weight: 700;
     color: var(--art-gray-800);
-    margin: 0;
-    display: flex;
-    align-items: center;
-    gap: 6px;
+
     i {
       color: var(--el-color-primary);
     }
   }
+
   .ap-event-summary {
     font-size: 12px;
-    color: var(--art-gray-500);
     font-weight: 600;
+    color: var(--art-gray-500);
   }
+
   .ap-event-stats {
     margin: 8px 0;
   }
+
   .ap-kpi-row {
     display: flex;
-    gap: 14px;
     flex-wrap: wrap;
+    gap: 14px;
   }
+
   .ap-kpi-item {
     display: flex;
     flex-direction: column;
     gap: 2px;
     padding: 6px 12px;
-    background: rgba(99, 102, 241, 0.04);
+    background: rgb(99 102 241 / 4%);
+    border: 1px solid rgb(99 102 241 / 8%);
     border-radius: 8px;
-    border: 1px solid rgba(99, 102, 241, 0.08);
   }
+
   .ap-kpi-label {
     font-size: 11px;
     color: var(--art-gray-500);
   }
+
   .ap-kpi-value {
+    font-family: 'JetBrains Mono', monospace;
     font-size: 14px;
     font-weight: 700;
-    font-family: 'JetBrains Mono', monospace;
     color: var(--art-gray-800);
   }
+
   .ap-event-table-wrap {
-    margin-top: 10px;
     max-height: 200px;
+    margin-top: 10px;
     overflow-y: auto;
   }
+
   .sp-table {
     width: 100%;
-    border-collapse: collapse;
     font-size: 12px;
+    border-collapse: collapse;
+
     th,
     td {
       padding: 7px 12px;
       text-align: center;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+      border-bottom: 1px solid rgb(148 163 184 / 15%);
     }
+
     th {
       font-weight: 700;
       color: var(--el-text-color-secondary, #64748b);
-      background: rgba(99, 102, 241, 0.04);
+      background: rgb(99 102 241 / 4%);
     }
   }
+
   .ap-event-dir {
+    padding: 1px 8px;
     font-size: 11px;
     font-weight: 600;
-    padding: 1px 8px;
     border-radius: 4px;
+
     &--positive {
-      background: rgba(239, 68, 68, 0.1);
       color: #ef4444;
+      background: rgb(239 68 68 / 10%);
     }
+
     &--negative {
-      background: rgba(34, 197, 94, 0.1);
       color: #22c55e;
+      background: rgb(34 197 94 / 10%);
     }
+
     &--neutral {
-      background: rgba(148, 163, 184, 0.1);
       color: #94a3b8;
+      background: rgb(148 163 184 / 10%);
     }
   }
+
   .sp-chart {
-    height: 280px;
     width: 100%;
+    height: 280px;
   }
 
   :deep(.ic-positive) {
+    font-weight: 600;
     color: #ef4444;
-    font-weight: 600;
   }
+
   :deep(.ic-negative) {
-    color: #22c55e;
     font-weight: 600;
+    color: #22c55e;
   }
 </style>

@@ -34,7 +34,7 @@
           </div>
           <div
             class="absolute top-0 bottom-0 right-5 m-auto size-12.5 rounded-xl flex-cc"
-            style="background: rgba(245, 108, 108, 0.1)"
+            style="background: rgb(245 108 108 / 10%)"
           >
             <ArtSvgIcon
               icon="ri:alarm-warning-line"
@@ -57,7 +57,7 @@
           </div>
           <div
             class="absolute top-0 bottom-0 right-5 m-auto size-12.5 rounded-xl flex-cc"
-            style="background: rgba(230, 162, 60, 0.1)"
+            style="background: rgb(230 162 60 / 10%)"
           >
             <ArtSvgIcon
               icon="ri:calendar-line"
@@ -76,7 +76,7 @@
           </div>
           <div
             class="absolute top-0 bottom-0 right-5 m-auto size-12.5 rounded-xl flex-cc"
-            style="background: rgba(103, 194, 58, 0.1)"
+            style="background: rgb(103 194 58 / 10%)"
           >
             <ArtSvgIcon
               icon="ri:time-line"
@@ -372,8 +372,8 @@
   .recycle-bin-page {
     .title-cell {
       display: flex;
-      align-items: center;
       gap: 10px;
+      align-items: center;
 
       span {
         flex: 1;
@@ -385,9 +385,9 @@
 
     .tags-cell {
       display: flex;
-      align-items: center;
-      gap: 6px;
       flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
 
       .more-tags {
         font-size: 12px;

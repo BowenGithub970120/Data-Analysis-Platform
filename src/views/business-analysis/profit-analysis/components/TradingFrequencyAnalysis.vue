@@ -127,11 +127,11 @@
         v-if="params.annualSpreadIncome <= 0 && isAgentMode"
         style="
           padding: 16px;
+          margin-bottom: 16px;
+          color: var(--el-color-warning-dark-2);
           background: var(--el-color-warning-light-9);
           border: 1px solid var(--el-color-warning-light-5);
           border-radius: 8px;
-          margin-bottom: 16px;
-          color: var(--el-color-warning-dark-2);
         "
       >
         <i class="ri-alert-line"></i>
@@ -142,11 +142,11 @@
         v-else-if="!isAgentMode"
         style="
           padding: 16px;
+          margin-bottom: 16px;
+          color: var(--el-color-info);
           background: var(--el-color-info-light-9);
           border: 1px solid var(--el-color-info-light-5);
           border-radius: 8px;
-          margin-bottom: 16px;
-          color: var(--el-color-info);
         "
       >
         <i class="ri-information-line"></i>
@@ -643,32 +643,32 @@
     border-radius: 8px;
 
     .config-title {
+      margin-bottom: 10px;
       font-size: 14px;
       font-weight: 600;
       color: var(--el-text-color-primary);
-      margin-bottom: 10px;
     }
 
     .config-items {
       display: flex;
+      flex-wrap: wrap;
       gap: 24px;
       align-items: center;
-      flex-wrap: wrap;
 
       .config-item {
         display: flex;
-        align-items: center;
         gap: 8px;
+        align-items: center;
 
         .label {
-          color: var(--el-text-color-secondary);
           font-size: 14px;
+          color: var(--el-text-color-secondary);
           white-space: nowrap;
         }
 
         .unit {
-          color: var(--el-text-color-secondary);
           font-size: 13px;
+          color: var(--el-text-color-secondary);
           white-space: nowrap;
         }
       }
@@ -678,20 +678,20 @@
   /* 参数卡片信息区 */
   .chart-info {
     display: flex;
+    flex-wrap: wrap;
     gap: 32px;
     padding: 14px 16px;
     background: var(--el-fill-color-light);
     border-radius: 8px;
-    flex-wrap: wrap;
 
     .info-item {
       display: flex;
-      align-items: center;
       gap: 6px;
+      align-items: center;
 
       .label {
-        color: var(--el-text-color-secondary);
         font-size: 13px;
+        color: var(--el-text-color-secondary);
         white-space: nowrap;
       }
 
@@ -718,11 +718,11 @@
   /* 分段明细标题 */
   .profit-breakdown {
     .breakdown-title {
+      padding-left: 10px;
+      margin-bottom: 12px;
       font-size: 15px;
       font-weight: 600;
       color: var(--el-text-color-primary);
-      margin-bottom: 12px;
-      padding-left: 10px;
       border-left: 3px solid var(--el-color-primary);
     }
   }
@@ -734,21 +734,21 @@
     border-radius: 8px;
 
     .desc-title {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 8px;
       font-size: 14px;
       font-weight: 600;
       color: var(--el-text-color-primary);
-      margin-bottom: 8px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
     }
 
     .desc-list {
-      margin: 0;
       padding-left: 18px;
-      color: var(--el-text-color-secondary);
+      margin: 0;
       font-size: 13px;
       line-height: 1.9;
+      color: var(--el-text-color-secondary);
 
       li strong {
         color: var(--el-text-color-primary);

@@ -1,5 +1,5 @@
 @use '@styles/core/mixin.scss' as *;
-@use '@styles/core/_responsive-mixins.scss' as *;
+@use '@styles/core/responsive-mixins.scss' as *;
 
 .setting-modal {
   background: transparent !important;
@@ -84,7 +84,7 @@
   scrollbar-width: none;
 }
 
-@media (max-width: 799.98px) {
+@media (width <= 799.98px) {
   .mobile-hide {
     display: none !important;
   }

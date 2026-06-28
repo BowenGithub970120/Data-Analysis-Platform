@@ -353,28 +353,28 @@
   $param-type-colors: (
     'integer': (
       accent: #3b82f6,
-      bg: rgba(59, 130, 246, 0.08),
-      border: rgba(59, 130, 246, 0.3)
+      bg: rgb(59 130 246 / 8%),
+      border: rgb(59 130 246 / 30%)
     ),
     'number': (
       accent: #8b5cf6,
-      bg: rgba(139, 92, 246, 0.08),
-      border: rgba(139, 92, 246, 0.3)
+      bg: rgb(139 92 246 / 8%),
+      border: rgb(139 92 246 / 30%)
     ),
     'boolean': (
       accent: #10b981,
-      bg: rgba(16, 185, 129, 0.08),
-      border: rgba(16, 185, 129, 0.3)
+      bg: rgb(16 185 129 / 8%),
+      border: rgb(16 185 129 / 30%)
     ),
     'select': (
       accent: #f59e0b,
-      bg: rgba(245, 158, 11, 0.08),
-      border: rgba(245, 158, 11, 0.3)
+      bg: rgb(245 158 11 / 8%),
+      border: rgb(245 158 11 / 30%)
     ),
     'text': (
       accent: #64748b,
-      bg: rgba(100, 116, 139, 0.08),
-      border: rgba(100, 116, 139, 0.3)
+      bg: rgb(100 116 139 / 8%),
+      border: rgb(100 116 139 / 30%)
     )
   );
 
@@ -400,15 +400,15 @@
 
   // ── 参数卡片基础 ────────────────────────────────
   .sr-param-card {
+    position: relative;
     flex: 1;
     min-width: 0;
-    background: var(--quant-surface-2, rgba(255, 255, 255, 0.6));
-    border: 1px solid var(--art-card-border, rgba(148, 163, 184, 0.22));
-    border-radius: 12px;
     padding: 0;
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    position: relative;
     overflow: hidden;
+    background: var(--quant-surface-2, rgb(255 255 255 / 60%));
+    border: 1px solid var(--art-card-border, rgb(148 163 184 / 22%));
+    border-radius: 12px;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 
     // 类型左色条
     @each $type, $colors in $param-type-colors {
@@ -416,25 +416,25 @@
         border-left: 3px solid map.get($colors, accent);
 
         &::before {
-          content: '';
           position: absolute;
           top: 0;
-          left: 0;
           right: 0;
+          left: 0;
           height: 60px;
-          background: linear-gradient(180deg, map.get($colors, bg), transparent);
           pointer-events: none;
+          content: '';
+          background: linear-gradient(180deg, map.get($colors, bg), transparent);
         }
 
         .sr-param-card__badge {
-          background: map.get($colors, accent);
           color: #fff;
+          background: map.get($colors, accent);
           box-shadow: 0 2px 8px map.get($colors, accent);
         }
 
         .sr-param-card__actions .sr-icon-btn:hover {
-          background: map.get($colors, bg);
           color: map.get($colors, accent);
+          background: map.get($colors, bg);
         }
       }
     }
@@ -445,12 +445,12 @@
         position: relative;
 
         &::after {
-          content: '';
           position: absolute;
+          right: 0;
           bottom: 2px;
           left: 0;
-          right: 0;
           height: 2px;
+          content: '';
           background: var(--el-color-danger, #f56c6c);
           border-radius: 1px;
           opacity: 0.6;
@@ -459,14 +459,14 @@
     }
 
     &:hover {
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+      border-color: rgb(148 163 184 / 35%);
+      box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
       transform: translateY(-1px);
-      border-color: rgba(148, 163, 184, 0.35);
     }
 
     &.is-collapsed {
-      background: var(--quant-surface-3, rgba(241, 245, 249, 0.5));
       padding: 12px;
+      background: var(--quant-surface-3, rgb(241 245 249 / 50%));
 
       &::before {
         display: none;
@@ -477,34 +477,34 @@
   // ── 卡片头部 ────────────────────────────────────
   .sr-param-card__head {
     display: flex;
+    gap: 10px;
     align-items: flex-start;
     justify-content: space-between;
     padding: 14px 14px 10px;
-    gap: 10px;
   }
 
   .sr-param-card__identity {
     display: flex;
-    align-items: center;
     gap: 10px;
+    align-items: center;
     min-width: 0;
   }
 
   .sr-param-card__badge {
     display: inline-flex;
+    flex-shrink: 0;
     align-items: center;
     justify-content: center;
     min-width: 36px;
     height: 22px;
     padding: 0 8px;
-    border-radius: 6px;
+    font-family: var(--quant-font-mono, 'Fira Code', monospace);
     font-size: 11px;
     font-weight: 700;
-    font-family: var(--quant-font-mono, 'Fira Code', monospace);
+    color: #fff;
     letter-spacing: 0.5px;
     background: var(--el-color-primary, #409eff);
-    color: #fff;
-    flex-shrink: 0;
+    border-radius: 6px;
   }
 
   .sr-param-card__title {
@@ -513,42 +513,42 @@
 
   .sr-param-card__title-main {
     display: flex;
-    align-items: center;
-    gap: 8px;
     flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
 
     strong {
       font-size: 14px;
       font-weight: 600;
-      color: var(--art-gray-800, #1e293b);
       line-height: 1.4;
+      color: var(--art-gray-800, #1e293b);
     }
   }
 
   .sr-param-card__chips {
     display: flex;
-    gap: 4px;
     flex-wrap: wrap;
+    gap: 4px;
   }
 
   .sr-param-chip {
     display: inline-flex;
     align-items: center;
     padding: 2px 7px;
-    border-radius: 999px;
     font-size: 11px;
     font-weight: 500;
-    background: rgba(148, 163, 184, 0.12);
     color: var(--art-gray-500, #64748b);
-    border: 1px solid rgba(148, 163, 184, 0.15);
+    background: rgb(148 163 184 / 12%);
+    border: 1px solid rgb(148 163 184 / 15%);
+    border-radius: 999px;
   }
 
   .sr-param-card > .sr-param-card__head > .sr-param-card__identity > .sr-param-card__title > span {
     display: block;
     margin-top: 2px;
+    font-family: var(--quant-font-mono, 'Fira Code', monospace);
     font-size: 12px;
     color: var(--art-gray-400, #94a3b8);
-    font-family: var(--quant-font-mono, 'Fira Code', monospace);
   }
 
   .sr-param-card__head-side {
@@ -566,21 +566,21 @@
     justify-content: center;
     width: 28px;
     height: 28px;
-    border: none;
-    border-radius: 6px;
-    background: transparent;
     color: var(--art-gray-400, #94a3b8);
     cursor: pointer;
+    background: transparent;
+    border: none;
+    border-radius: 6px;
     transition: all 0.15s ease;
 
     &:hover {
-      background: rgba(148, 163, 184, 0.12);
       color: var(--art-gray-700, #334155);
+      background: rgb(148 163 184 / 12%);
     }
 
     &--danger:hover {
-      background: rgba(245, 108, 108, 0.1);
       color: var(--el-color-danger, #f56c6c);
+      background: rgb(245 108 108 / 10%);
     }
   }
 
@@ -594,14 +594,14 @@
 
   .sr-param-summary-pill {
     display: inline-flex;
-    align-items: center;
     gap: 4px;
+    align-items: center;
     padding: 4px 10px;
-    border-radius: 6px;
     font-size: 12px;
-    background: rgba(148, 163, 184, 0.08);
     color: var(--art-gray-600, #475569);
-    border: 1px solid rgba(148, 163, 184, 0.12);
+    background: rgb(148 163 184 / 8%);
+    border: 1px solid rgb(148 163 184 / 12%);
+    border-radius: 6px;
 
     i {
       font-size: 13px;
@@ -609,11 +609,11 @@
     }
 
     &--primary {
-      background: rgba(64, 158, 255, 0.1);
-      color: var(--el-color-primary, #409eff);
-      border-color: rgba(64, 158, 255, 0.2);
       font-family: var(--quant-font-mono, 'Fira Code', monospace);
       font-weight: 600;
+      color: var(--el-color-primary, #409eff);
+      background: rgb(64 158 255 / 10%);
+      border-color: rgb(64 158 255 / 20%);
     }
 
     &--wide {
@@ -630,8 +630,8 @@
     padding: 0 14px 14px;
 
     &--main {
-      border-top: 1px solid rgba(148, 163, 184, 0.1);
       padding-top: 12px;
+      border-top: 1px solid rgb(148 163 184 / 10%);
     }
   }
 
@@ -672,7 +672,7 @@
     grid-template-columns: 1fr 1fr;
     gap: 10px;
     padding: 0 14px 14px;
-    border-top: 1px dashed rgba(148, 163, 184, 0.1);
+    border-top: 1px dashed rgb(148 163 184 / 10%);
 
     &--select,
     &--text {
@@ -687,12 +687,12 @@
   // ── 空状态 ──────────────────────────────────────
   .sr-params-empty {
     display: flex;
-    align-items: center;
     gap: 14px;
+    align-items: center;
     padding: 24px;
-    border: 2px dashed var(--art-card-border, rgba(148, 163, 184, 0.22));
+    background: rgb(148 163 184 / 4%);
+    border: 2px dashed var(--art-card-border, rgb(148 163 184 / 22%));
     border-radius: 12px;
-    background: rgba(148, 163, 184, 0.04);
 
     i {
       font-size: 32px;
@@ -701,32 +701,32 @@
 
     strong {
       display: block;
-      color: var(--art-gray-600, #475569);
       margin-bottom: 4px;
+      color: var(--art-gray-600, #475569);
     }
 
     p {
+      margin: 0;
       font-size: 13px;
       color: var(--art-gray-400, #94a3b8);
-      margin: 0;
     }
   }
 
   // ── 占位卡片 ────────────────────────────────────
   .sr-param-card--placeholder {
-    visibility: hidden;
     pointer-events: none;
+    visibility: hidden;
   }
 
   // ── 暗黑模式 ────────────────────────────────────
   :global(html.dark) {
     .sr-param-card {
-      background: rgba(30, 41, 59, 0.6);
-      border-color: rgba(148, 163, 184, 0.12);
+      background: rgb(30 41 59 / 60%);
+      border-color: rgb(148 163 184 / 12%);
 
       @each $type, $colors in $param-type-colors {
         &.is-#{$type} {
-          background: rgba(30, 41, 59, 0.6);
+          background: rgb(30 41 59 / 60%);
 
           .sr-param-card__title-main strong {
             color: var(--art-gray-100, #f1f5f9);
@@ -735,27 +735,27 @@
       }
 
       &:hover {
-        background: rgba(30, 41, 59, 0.8);
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+        background: rgb(30 41 59 / 80%);
+        box-shadow: 0 8px 24px rgb(0 0 0 / 30%);
       }
 
       &.is-collapsed {
-        background: rgba(15, 23, 42, 0.6);
+        background: rgb(15 23 42 / 60%);
       }
     }
 
     .sr-param-chip {
-      background: rgba(148, 163, 184, 0.08);
       color: var(--art-gray-300, #cbd5e1);
-      border-color: rgba(148, 163, 184, 0.1);
+      background: rgb(148 163 184 / 8%);
+      border-color: rgb(148 163 184 / 10%);
     }
 
     .sr-param-summary-pill {
-      background: rgba(148, 163, 184, 0.08);
       color: var(--art-gray-300, #cbd5e1);
+      background: rgb(148 163 184 / 8%);
 
       &--primary {
-        background: rgba(59, 130, 246, 0.15);
+        background: rgb(59 130 246 / 15%);
       }
     }
 
@@ -768,8 +768,8 @@
     }
 
     .sr-params-empty {
-      background: rgba(15, 23, 42, 0.4);
-      border-color: rgba(148, 163, 184, 0.1);
+      background: rgb(15 23 42 / 40%);
+      border-color: rgb(148 163 184 / 10%);
 
       i {
         color: var(--art-gray-600, #475569);
@@ -780,13 +780,13 @@
       color: var(--art-gray-400, #94a3b8);
 
       &:hover {
-        background: rgba(148, 163, 184, 0.1);
         color: var(--art-gray-200, #e2e8f0);
+        background: rgb(148 163 184 / 10%);
       }
 
       &--danger:hover {
-        background: rgba(245, 108, 108, 0.15);
         color: var(--el-color-danger, #f56c6c);
+        background: rgb(245 108 108 / 15%);
       }
     }
   }

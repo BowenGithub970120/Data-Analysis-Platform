@@ -42,8 +42,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 320px;
     width: 100%;
+    min-height: 320px;
     background: var(--el-fill-color-blank, var(--art-gray-100));
     border-radius: 8px;
   }

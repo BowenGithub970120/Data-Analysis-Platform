@@ -444,19 +444,14 @@ class BeefToChinaCrawler:
         return WebDriverWait(driver, timeout)
 
     def _check_logged_in(self, driver) -> bool:
-        """  # encoding fix
         try:
-            # Comment restored (encoding fix)
             current_url = driver.current_url.lower()
             if "login" in current_url:
                 self._log("Operation completed.")  # encoding fix
                 return False
 
-            # Comment restored (encoding fix)
             try:
-                login_inputs = driver.find_elements(
-                    pass  # encoding fix
-                )
+                login_inputs = driver.find_elements(By.CSS_SELECTOR, 'input[placeholder="输入您的账号"]')
                 if login_inputs and len(login_inputs) > 0:
                     self._log("Operation completed.")  # encoding fix
                     return False
@@ -475,7 +470,7 @@ class BeefToChinaCrawler:
                 pass
 
             return True
-        except Exception as e:
+        except Exception:
             self._log("Operation completed.")  # encoding fix
             return False
 
@@ -490,7 +485,7 @@ class BeefToChinaCrawler:
             self._log("查找登录表单元素...")
 
             u = self._wait(driver, 15).until(
-                pass  # encoding fix
+                EC.presence_of_element_located((By.CSS_SELECTOR, 'input[placeholder="输入您的账号"]'))
             )
             self._log("[OK] 找到用户名输入框")
 
@@ -531,7 +526,6 @@ class BeefToChinaCrawler:
             return False
 
     def _read_caption_month(self, driver):
-        """  # encoding fix
         text = (
             driver.execute_script("""
             var caption = document.querySelector('.b-calendar-grid-caption');
@@ -543,21 +537,20 @@ class BeefToChinaCrawler:
             or ""
         )
         if text:
-            pass  # encoding fix
+            parts = text.replace("年", "-").replace("月", "").split("-")
             if len(parts) >= 2:
                 return int(parts[0]), int(parts[1])
         return 0, 0
 
     def _find_nav_buttons(self, driver):
-        """  # encoding fix
         btns = driver.find_elements(By.CSS_SELECTOR, ".dropdown-menu.show .b-calendar-nav button")
         return btns if btns else driver.find_elements(By.CSS_SELECTOR, ".b-calendar-nav button")
 
     def _read_page_date(self, driver, fallback: str = "") -> str:
-        """  # encoding fix
+        """读取页面日期"""
         try:
-            driver.find_element(By.CSS_SELECTOR, "div.b-form-datepicker label")
-            pass  # encoding fix
+            label = driver.find_element(By.CSS_SELECTOR, "div.b-form-datepicker label")
+            m = re.search(r"(\d{4})[^\d]+(\d{1,2})[^\d]+(\d{1,2})", label.text)
             if m:
                 return f"{int(m.group(1))}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
         except Exception as e:
@@ -593,10 +586,9 @@ class BeefToChinaCrawler:
                 self._log("Operation completed.")  # encoding fix
                 return False
 
-            datetime.strptime(date_str, "%Y-%m-%d")
-            # Comment restored (encoding fix)
-            pass  # encoding fix
-            pass  # encoding fix
+            dt = datetime.strptime(date_str, "%Y-%m-%d")
+            date_chinese1 = f"{dt.year}年{dt.month}月{dt.day}日"
+            date_chinese2 = f"{dt.year}年{dt.month:02d}月{dt.day:02d}日"
 
             if date_chinese1 in current_date_text or date_chinese2 in current_date_text:
                 self._log("Operation completed.")  # encoding fix
