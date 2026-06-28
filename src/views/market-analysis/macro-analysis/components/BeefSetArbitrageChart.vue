@@ -422,7 +422,7 @@
   }
 
   onMounted(() => {
-    window.addEventListener('resize', handleResize)
+    window.addEventListener('resize', handleResize, { passive: true })
   })
 
   onBeforeUnmount(() => {
@@ -443,8 +443,19 @@
     (val) => {
       if (val) {
         // 深拷贝当前配置用于编辑
-        editingConfigs.value = JSON.parse(JSON.stringify(arbitrage.setConfigs))
-        editingSetId.value = arbitrage.activeSetId
+        // 避免直接 stringify 响应式对象导致循环引用
+        const rawConfigs = arbitrage.setConfigs.value.map((config) => ({
+          id: config.id,
+          name: config.name,
+          matchKeywords: [...config.matchKeywords],
+          parts: config.parts.map((p) => ({
+            part: p.part,
+            factoryCodes: [...p.factoryCodes],
+            weight: p.weight
+          }))
+        }))
+        editingConfigs.value = rawConfigs
+        editingSetId.value = arbitrage.activeSetId.value
       }
     },
     { immediate: true }
@@ -497,10 +508,22 @@
       }
     }
 
-    arbitrage.setConfigs = JSON.parse(JSON.stringify(editingConfigs.value))
+    // 避免直接 stringify 响应式对象导致循环引用
+    const rawConfigs = editingConfigs.value.map((config) => ({
+      id: config.id,
+      name: config.name,
+      matchKeywords: [...config.matchKeywords],
+      parts: config.parts.map((p) => ({
+        part: p.part,
+        factoryCodes: [...p.factoryCodes],
+        weight: p.weight
+      }))
+    }))
+
+    arbitrage.setConfigs.value = rawConfigs
 
     // 持久化保存配置
-    localStorage.setItem('beefSetArbitrageConfigs', JSON.stringify(arbitrage.setConfigs))
+    localStorage.setItem('beefSetArbitrageConfigs', JSON.stringify(rawConfigs))
 
     configDialogVisible.value = false
     ElMessage.success('配置已保存')
