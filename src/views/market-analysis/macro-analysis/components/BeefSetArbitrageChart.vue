@@ -463,7 +463,9 @@
 
   function getAvailableFactoryCodesForPart(part: string) {
     const set = new Set<string>()
-    for (const r of arbitrage.sharedFilteredRecords) {
+    // 确保 sharedFilteredRecords.value 是可迭代的
+    const records = arbitrage.sharedFilteredRecords.value || []
+    for (const r of records) {
       if (!part || r.part === part) {
         if (r.factoryCode) set.add(r.factoryCode)
       }
