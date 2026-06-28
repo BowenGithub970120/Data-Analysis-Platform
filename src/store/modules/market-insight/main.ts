@@ -90,6 +90,18 @@ export const useMarketInsightStore = defineStore(
     const enabledModels = ref<string[]>([])
 
     // ── 分国模型配置：country_key → {model_mode, enabled_models, model_params, optimize} ────
+    // Bottom-Up 模式：始终初始化为 9 国默认 auto 配置
+    const _BOTTOM_UP_COUNTRIES = [
+      'brazil',
+      'argentina',
+      'uruguay',
+      'australia',
+      'new_zealand',
+      'usa',
+      'chile',
+      'bolivia',
+      'other_countries'
+    ]
     const countryModels = ref<
       Record<
         string,
@@ -100,7 +112,21 @@ export const useMarketInsightStore = defineStore(
           optimize?: boolean
         }
       >
-    >({})
+    >(
+      {} as Record<
+        string,
+        {
+          model_mode: string
+          enabled_models?: string[]
+          model_params?: Record<string, any>
+          optimize?: boolean
+        }
+      >
+    )
+    // 初始化 9 国默认配置
+    for (const _ck of _BOTTOM_UP_COUNTRIES) {
+      countryModels.value[_ck] = { model_mode: 'auto' }
+    }
 
     // 自动发现新模型并补充到 enabledModels 缓存中
     // 当用户的 enabledModels 不为空且非全选时，若 availableModels 出现了 enabledModels 中未包含的新模型，将其自动补全进去。

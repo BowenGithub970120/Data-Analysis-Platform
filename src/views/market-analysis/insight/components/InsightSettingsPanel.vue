@@ -16,10 +16,6 @@
           :active="activeGroups.includes('advanced')"
           @toggle="toggleGroup('advanced')"
         />
-        <ModelToggleSection
-          :active="activeGroups.includes('toggles')"
-          @toggle="toggleGroup('toggles')"
-        />
         <DisplaySection
           :active="activeGroups.includes('display')"
           @toggle="toggleGroup('display')"
@@ -29,7 +25,6 @@
           :active="activeGroups.includes('seasonal')"
           @toggle="toggleGroup('seasonal')"
         />
-        <MapeSection :active="activeGroups.includes('mape')" @toggle="toggleGroup('mape')" />
         <CountrySection
           :active="activeGroups.includes('country')"
           @toggle="toggleGroup('country')"
@@ -48,13 +43,11 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, onMounted, watch } from 'vue'
+  import { ref, watch } from 'vue'
   import { useMarketInsightStore, useMarketInsightModelStore } from '@/store/modules/market-insight'
   import {
     saveMarketInsightRuntimeConfig,
-    setMarketInsightTargetConfig,
-    getMarketInsightSourceConfig,
-    getMarketInsightAvailableColumns
+    setMarketInsightTargetConfig
   } from '@/api/market/market-insight'
   import { ElMessage } from '@/utils/element'
   import { buildRuntimePayload } from '../composables/useInsightActions'
@@ -62,11 +55,9 @@
   import SourceSection from './settings-sections/SourceSection.vue'
   import ForecastSection from './settings-sections/ForecastSection.vue'
   import AdvancedSection from './settings-sections/AdvancedSection.vue'
-  import ModelToggleSection from './settings-sections/ModelToggleSection.vue'
   import DisplaySection from './settings-sections/DisplaySection.vue'
   import MlFeatureSection from './settings-sections/MlFeatureSection.vue'
   import SeasonalSection from './settings-sections/SeasonalSection.vue'
-  import MapeSection from './settings-sections/MapeSection.vue'
   import CountrySection from './settings-sections/CountrySection.vue'
 
   const store = useMarketInsightStore()
@@ -123,19 +114,6 @@
           store.dataSourceMode,
           store.selectedFeatureColumns
         )
-      }
-
-      // 3. 手动指定模型 → 从缓存切换展示
-      const manualModel =
-        store.modelMode && store.modelMode !== '自动优选' && store.modelMode !== '系统推荐'
-          ? store.modelMode
-          : null
-      if (manualModel) {
-        if (store.modelDetailMap[manualModel]) {
-          store.switchDisplayedModel(manualModel)
-        } else {
-          ElMessage.warning('该模型暂无缓存结果，请先点击「训练模型」')
-        }
       }
 
       ElMessage.success('设置已保存（下次打开页面仍生效）')

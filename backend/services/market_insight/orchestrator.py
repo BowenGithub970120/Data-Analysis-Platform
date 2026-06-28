@@ -101,9 +101,6 @@ def _build_market_insight_result(
         train_df = monthly_df.tail(history_window).copy().reset_index(drop=True)
     else:
         train_df = monthly_df.copy()
-    # ── min_train_size 依据历史窗口动态调整，而非固定值 ───────────────
-    # 核心逻辑：min_train_size = ceil(history_window / 2)，最小 6
-    # 这样窗口 12→要求 6，18→要求 9，24→要求 12，36→要求 18，48→要求 24
     backtest_n = len(train_df)
     dynamic_min_train_size = max(6, math.ceil(history_window / 2))
     runtime_config = {
@@ -123,144 +120,72 @@ def _build_market_insight_result(
         calc_series_diagnostics(train_df["arrive_actual"], "到港当期值合计"),
     ]
 
-    # ── Batch 5: 因子分析反哺预测 ─────────────────────────────────────
-    # 当 use_factor_scores 开启且数据充足时，对 exogenous 特征做 PCA 降维，
-    # 将因子得分列注入 train_df，作为新特征供 feature_regression 等模型使用。
-    factor_info: dict[str, Any] = {}
-    factor_cols: list[str] = []
-    try:
-        from .factor_bridge import compute_factor_scores, should_use_factor_scores
+    # ════════════════════════════════════════════════════════════════════
+    # Bottom-Up 预测（唯一预测路径）
+    # 移除 Top-Down 路径，直接运行 Bottom-Up 分国预测并加总。
+    # ════════════════════════════════════════════════════════════════════
+    from .country_forecast import BOTTOM_UP_COUNTRIES, run_bottom_up_forecast
 
-        if should_use_factor_scores(train_df, target_col, runtime_config):
-            train_df, factor_cols, factor_info = compute_factor_scores(train_df, target_col=target_col)
-            if factor_cols:
-                logger.info("[factor_bridge] 注入 %d 个因子列: %s", len(factor_cols), factor_cols)
-    except Exception:
-        logger.exception("[factor_bridge] 因子得分计算失败，跳过（不影响主流程）")
+    # 如果 country_models 未提供，自动生成 9 国 auto 配置
+    if country_models is None:
+        country_models = {k: {"model_mode": "auto"} for k in BOTTOM_UP_COUNTRIES}
 
-    total_model, all_models, model_recommendations, recommended_model_mode = choose_total_model(
-        train_df, model_mode, runtime_config, model_params=model_params, enabled_models=enabled_models
-    )
-    actual_series = train_df.set_index("date")[target_col].dropna()
-    # ── 给每条推荐项补 MAPE / MBE / 峰值偏差 ───────────────────────────────
-    # 训练阶段就能拿到 candidates_map，但 choose_total_model 没回传，
-    # 这里用 all_models + name_map 反查 key，给 model_recommendations 注入指标，
-    # 前端系统推荐卡可直接渲染。
-    #
-    # 关键修复：之前单一通过 `_rec_label_to_key.get(_m.model_name)` 反查，
-    #           若 ModelResult.model_name 与 registry.get_name_map() 的 label 不一致
-    #           （如手动构造的 model_name 含前后空格、注册表中 label 改了/有重复），
-    #           就匹配不到，metrics 永远是 None。 现在做多路兜底：
-    #             1) 主路：label→key
-    #             2) 兜底 1：原 model_name 当 key 用
-    #             3) 兜底 2：若 _rec.get("value")（key）能直接命中 candidates 也算
-    # 此外在 metrics 注入失败时降级为 None 而不是抛异常，避免整个 report 失败。
-    try:
-        from .registry import insight_registry as _rec_registry
-
-        _rec_label_to_key = {v: k for k, v in _rec_registry.get_name_map().items()}
-        _candidates_map_for_metrics: dict[str, ModelResult] = {}
-        for _m in all_models:
-            # 兜底 1：label 反查
-            _k = _rec_label_to_key.get(_m.model_name, _m.model_name)
-            # 兜底 2：model_name 自身作为 key
-            if _k not in _candidates_map_for_metrics:
-                _candidates_map_for_metrics[_k] = _m
-            # 兜底 3：normalize 后的 model_name（去空白、匹配已注册 key）
-            _k_norm = _m.model_name.strip() if isinstance(_m.model_name, str) else _m.model_name
-            if _k_norm not in _candidates_map_for_metrics:
-                _candidates_map_for_metrics[_k_norm] = _m
-        _metric_summary = _build_model_recommendation_metrics(_candidates_map_for_metrics, actual_series)
-        for _rec in model_recommendations:
-            _val = _rec.get("value")
-            # 多路查找：优先 value（key）→ 兜底用 label
-            _metrics = _metric_summary.get(_val) or _metric_summary.get(_rec.get("label")) or {}
-            # 进一步：若 metrics 全是 None，尝试从 candidates_map 直接用 model_name 拿
-            if not any(_metrics.get(k) is not None for k in ("mape", "mbe", "peak_deviation")):
-                _fallback_model = next(
-                    (_cm for _cm in all_models if _cm.model_name == _rec.get("label") or _cm.model_name == _val),
-                    None,
-                )
-                if _fallback_model is not None:
-                    _metrics = {
-                        "mape": (
-                            float(_fallback_model.backtest_mape)
-                            if not np.isnan(_fallback_model.backtest_mape)
-                            else None
-                        ),
-                        "mbe": _safe_mbe(_fallback_model, actual_series),
-                        "peak_deviation": _safe_peak_deviation(_fallback_model, actual_series),
-                    }
-            _rec["mape"] = _metrics.get("mape")
-            _rec["mbe"] = _metrics.get("mbe")
-            _rec["peak_deviation"] = _metrics.get("peak_deviation")
-    except Exception:
-        logger.exception("为 model_recommendations 注入 MBE/峰值偏差 失败，忽略")
-    # ── MAPE 衰减指标补算 ────────────────────────────────────────────────────
-    from backend.services.analysis_engine.metrics import score_series
-
-    decay_rate = float(runtime_config.get("mape_decay_rate", 0.0)) if runtime_config.get("mape_decay_enabled") else 0.0
-    if total_model.predictions is not None and len(total_model.predictions) > 0:
-        extra_metrics = score_series(actual_series, total_model.predictions, decay=decay_rate)
-        if extra_metrics.get("decay_mape") is not None:
-            total_model.backtest_decay_mape = extra_metrics["decay_mape"]
-        if extra_metrics.get("segment_mape") is not None:
-            total_model.backtest_segment_mape = extra_metrics["segment_mape"]
-        if extra_metrics.get("trend_signal") is not None:
-            total_model.backtest_trend_signal = extra_metrics["trend_signal"]
-    backtest_table = build_backtest_table(actual_series, all_models)
-    shares = calc_country_shares(monthly_df, runtime_config)
-    # 始终生成至少12期预测，前端通过 forecastHorizon 控制展示数量
     effective_horizon = max(horizon, 12)
-    forecast_values = iterative_forecast(monthly_df, total_model, effective_horizon, runtime_config)
-    total_model.forecast = float(forecast_values[0])
-    # ── 性能日志（异步写入，异常不影响主流程）────────────────────────────────
-    _log_performance_async(total_model, target_col, actual_series, series_diags, runtime_config)
-    country_forecast = allocate_country_forecast(total_model.forecast, shares)
+    bu_runtime_config = {**runtime_config, "target_col": target_col, "history_window": history_window}
+    bu_result = run_bottom_up_forecast(
+        monthly_df=monthly_df,
+        country_models=country_models,
+        runtime_config=bu_runtime_config,
+        history_window=history_window,
+        horizon=effective_horizon,
+        progress_callback=progress_callback,
+    )
 
-    # ── 每模型详细结果（供前端免训练切换展示）─────────────────────
-    # 每个 enabled 模型都缓存一份「完整的展示数据」，这样前端切模型时可以直接
-    # 从 modelDetailMap[modelKey] 拉出区间 / 走势图 / 国别份额 / 诊断图等，
-    # 不需要重跑训练 / 也不需要再次调 /report。
-    from .registry import insight_registry as _registry
+    # 从 Bottom-Up 结果填充核心字段
+    total_forecast_value = float(bu_result.total_forecast)
+    forecast_values = list(bu_result.total_forecast_values)
+    country_forecast_dict: dict[str, float] = {}
+    for _ck, _cr in bu_result.country_results.items():
+        country_forecast_dict[_cr.country_label] = float(_cr.forecast_value)
 
-    _name_map = _registry.get_name_map()
-    _label_to_key = {v: k for k, v in _name_map.items()}
-    model_detail_map: dict[str, dict[str, Any]] = {}
-    # 缓存每模型的完整预测序列（effective_horizon 长），第二阶段填图表用
-    _model_forecast_vals_cache: dict[str, list[float]] = {}
-    for model in all_models:
-        en_key = _label_to_key.get(model.model_name, model.model_name)
-        try:
-            # 注意：必须用 effective_horizon 而不是 horizon，
-            # 否则和主模型 forecast_timeline_rows 长度对不上，前端切到该模型时走势图会少几期
-            m_forecast_vals = iterative_forecast(monthly_df, model, effective_horizon, runtime_config)
-            m_forecast = float(m_forecast_vals[0])
-        except Exception:
-            m_forecast = (
-                float(model.predictions.iloc[-1])
-                if model.predictions is not None and len(model.predictions) > 0
-                else 0.0
-            )
-            m_forecast_vals = [m_forecast]
-        m_country = allocate_country_forecast(m_forecast, shares)
-        _model_forecast_vals_cache[en_key] = list(m_forecast_vals)
-        model_detail_map[en_key] = {
-            "model_key": en_key,
-            "model_name": model.model_name,
-            "forecast_value": m_forecast,
-            "forecast_values_timeline": [float(v) for v in m_forecast_vals],
-            "metrics": {
-                "mape": float(model.backtest_mape) if not np.isnan(model.backtest_mape) else None,
-                "mae": float(model.backtest_mae) if not np.isnan(model.backtest_mae) else None,
-                "rmse": float(model.backtest_rmse) if not np.isnan(model.backtest_rmse) else None,
-                "mbe": _safe_mbe(model, actual_series),
-                "peak_deviation": _safe_peak_deviation(model, actual_series),
-            },
-            "country_forecast": m_country,
-            "error_message": getattr(model, "error_message", None),
-            "status": getattr(model, "status", "success"),
-        }
+    # 聚合分国指标
+    _valid_mapes = [
+        r.backtest_mape for r in bu_result.country_results.values()
+        if r.backtest_mape is not None and not (isinstance(r.backtest_mape, float) and math.isnan(r.backtest_mape))
+    ]
+    _valid_maes = [
+        r.backtest_mae for r in bu_result.country_results.values()
+        if r.backtest_mae is not None and not (isinstance(r.backtest_mae, float) and math.isnan(r.backtest_mae))
+    ]
+    _valid_rmses = [
+        r.backtest_rmse for r in bu_result.country_results.values()
+        if r.backtest_rmse is not None and not (isinstance(r.backtest_rmse, float) and math.isnan(r.backtest_rmse))
+    ]
+    _agg_mape = float(np.mean(_valid_mapes)) if _valid_mapes else None
+    _agg_mae = float(np.mean(_valid_maes)) if _valid_maes else None
+    _agg_rmse = float(np.sqrt(np.sum([r ** 2 for r in _valid_rmses]))) if _valid_rmses else None
+
+    model_detail_map = bu_result.country_model_detail_map
+
+    # 构建 model_rows 从分国结果
+    model_rows = [
+        _json_safe({
+            "model_name": r.model_name,
+            "backtest_mape": r.backtest_mape,
+            "backtest_mae": r.backtest_mae,
+            "backtest_rmse": r.backtest_rmse,
+            "backtest_mbe": None,
+            "backtest_peak_deviation": None,
+            "error_message": r.error_message,
+            "status": r.status,
+        })
+        for r in bu_result.country_results.values()
+    ]
+
+    last_actual = float(monthly_df[target_col].dropna().iloc[-1]) if monthly_df[target_col].notna().any() else 0.0
+    forecast_change = total_forecast_value - last_actual
+
+    # ── 时间轴与区间 ──────────────────────────────────────────────────
     latest_date = monthly_df["date"].dropna().max()
     latest_actual_month = latest_date.strftime("%Y-%m")
     default_target_month = (latest_date + pd.offsets.MonthEnd(1)).strftime("%Y-%m")
@@ -269,38 +194,43 @@ def _build_market_insight_result(
     target_period = pd.Period(effective_target_month, freq="M")
     forecast_start_period = latest_period + 1
     forecast_start_month = forecast_start_period.strftime("%Y-%m")
-    required_horizon = max(
-        1, (target_period.year - latest_period.year) * 12 + (target_period.month - latest_period.month)
+
+    # Bottom-Up: 简单置信区间（±10%）
+    confidence_level = 0.8
+    _interval_width = total_forecast_value * 0.1
+    forecast_interval = {
+        "point_forecast": total_forecast_value,
+        "lower_bound": total_forecast_value - _interval_width,
+        "upper_bound": total_forecast_value + _interval_width,
+        "confidence_level": confidence_level,
+        "interval_width": _interval_width,
+        "uncertainty_level": "medium",
+        "explanation": "自下而上预测，简单±10%区间",
+    }
+    forecast_scenarios = {
+        "optimistic": total_forecast_value * 1.1,
+        "pessimistic": total_forecast_value * 0.9,
+        "base": total_forecast_value,
+    }
+    forecast_version = {
+        "version_id": f"bu_{effective_target_month}",
+        "version_label": f"自下而上预测 {effective_target_month}",
+        "target_month": effective_target_month,
+        "latest_actual_month": latest_actual_month,
+        "model_mode": "bottom_up",
+        "history_window": history_window,
+        "horizon": horizon,
+        "total_forecast": total_forecast_value,
+        "forecast_interval": forecast_interval,
+        "forecast_scenarios": forecast_scenarios,
+    }
+    saved_version_list: list[dict[str, Any]] = []
+    summary_text = (
+        f"自下而上加总预测：9国独立预测加总，"
+        f"总预测值 {total_forecast_value:.0f}，目标月份 {effective_target_month}。"
     )
-    if len(forecast_values) < required_horizon:
-        forecast_values = iterative_forecast(monthly_df, total_model, required_horizon, runtime_config)
-    confidence_level = calc_confidence_level(total_model)
-    forecast_interval = build_forecast_interval(total_model.forecast, total_model, confidence_level, runtime_config)
-    forecast_scenarios = build_forecast_scenarios(
-        total_model.forecast, forecast_interval, runtime_config, target_col=target_col
-    )
-    forecast_version = build_forecast_version(
-        effective_target_month=effective_target_month,
-        latest_actual_month=latest_actual_month,
-        model_mode=model_mode,
-        history_window=history_window,
-        horizon=horizon,
-        total_model=total_model,
-        forecast_interval=forecast_interval,
-        forecast_scenarios=forecast_scenarios,
-        runtime_config=runtime_config,
-    )
-    saved_version_list = build_saved_version_list(forecast_version, runtime_config)
-    summary_text = build_research_summary_text(
-        total_model,
-        country_forecast,
-        series_diags,
-        used_columns,
-        unused_columns,
-        quality["missing_by_column"],
-        effective_target_month,
-        confidence_level,
-    )
+
+    # ── 数据展示（保持不变）──────────────────────────────────────────
     safe_mapping = _build_safe_dynamic_mapping(
         monthly_df,
         {
@@ -320,54 +250,50 @@ def _build_market_insight_result(
     forecast_breakdown_rows = build_forecast_breakdown_rows(
         monthly_df,
         forecast_start_month,
-        total_model.forecast,
-        country_forecast,
+        total_forecast_value,
+        pd.Series(country_forecast_dict),
         target_col=target_col,
         target_label=target_label,
     )
-    forecast_timeline_rows = build_forecast_timeline(
-        forecast_start_month, forecast_values, shares, target_col=target_col, target_label=target_label
-    )
-    selected_model_interpretation = build_selected_model_interpretation(
-        total_model, effective_target_month, confidence_level
-    )
+    # 用 Bottom-Up 时间线构建 forecast_timeline_rows
+    forecast_timeline_rows: list[dict[str, Any]] = []
+    for i, val in enumerate(forecast_values):
+        month_date = pd.Period(forecast_start_month, freq="M") + i
+        row: dict[str, Any] = {
+            "month": month_date.strftime("%Y-%m"),
+            "forecast": float(val),
+        }
+        for _ck, _cr in bu_result.country_results.items():
+            row[_ck] = float(_cr.forecast_values_timeline[i]) if i < len(_cr.forecast_values_timeline) else 0.0
+        forecast_timeline_rows.append(row)
+    selected_model_interpretation = {
+        "model_name": "自下而上加总",
+        "target_month": effective_target_month,
+        "confidence_level": confidence_level,
+        "explanation": "9国独立预测加总",
+    }
+
     decomposition = seasonal_decompose_series(monthly_df.set_index("date")[target_col], runtime_config)
-    # 动态获取国家列：从 monthly_df 中提取 COUNTRY_ORDER 之外的非日期/非目标列
+    # 动态获取国家列
     _known_non_country = {
-        "date",
-        "year_month",
-        "month_num",
-        target_col,
-        "arrive_actual",
-        "arrive_forecast_current",
-        "arrive_forecast_next",
-        "arrive_forecast_phase_next",
-        "shipment_actual_total",
-        "shipment_forecast_current_total",
-        "shipment_forecast_next_total",
-        "country_sum",
-        "other_countries",
-        "shipment_gap",
-        "arrive_gap",
+        "date", "year_month", "month_num", target_col, "arrive_actual",
+        "arrive_forecast_current", "arrive_forecast_next", "arrive_forecast_phase_next",
+        "shipment_actual_total", "shipment_forecast_current_total", "shipment_forecast_next_total",
+        "country_sum", "other_countries", "shipment_gap", "arrive_gap",
     }
     _country_keys = [
-        c
-        for c in monthly_df.columns
+        c for c in monthly_df.columns
         if c not in _known_non_country and monthly_df[c].dtype in (np.float64, np.int64, float, int)
     ]
-    # 构建 source_labels：优先 COUNTRY_LABELS，再从数据库获取 region_name
     _source_labels = {target_col: target_label, **COUNTRY_LABELS}
     _missing_labels = [k for k in _country_keys if k not in _source_labels]
     if _missing_labels:
         try:
             import sqlite3
-
             from .history_table import _get_market_insight_db_path
-
             db_path = _get_market_insight_db_path()
             if db_path.exists():
                 with sqlite3.connect(str(db_path), timeout=10) as _conn:
-                    # P1-12: 预加载所有 region_name → 一次查询替代 N 次重复查询
                     _all_rows = _conn.execute(
                         """SELECT DISTINCT region_name FROM market_import_monthly
                         WHERE region_name IS NOT NULL AND region_name != '合计'
@@ -381,11 +307,10 @@ def _build_market_insight_result(
                     for _key in _missing_labels:
                         if _key in _region_map:
                             _source_labels[_key] = _region_map[_key]
-                    # 仍未找到的，用 key 本身作为 label
                     for _key in _missing_labels:
                         if _key not in _source_labels:
                             _source_labels[_key] = _key
-        except Exception as _exc:
+        except Exception:
             logger.exception("Suppressed error in result_builder")
             for _key in _missing_labels:
                 _source_labels[_key] = _key
@@ -400,115 +325,19 @@ def _build_market_insight_result(
                 "source_label": _source_labels.get(key, key),
                 **decomp,
             }
+
     default_backcast_targets = fallback_backcast_targets or build_default_backcast_targets(monthly_df, runtime_config)
     available_actual_months = sorted(set(monthly_df["date"].dropna().dt.strftime("%Y-%m")))
     available_target_months = sorted(set(available_actual_months + [default_target_month]))
-    effective_backcast_targets = (
-        default_backcast_targets
-        if backcast_targets is None
-        else [item for item in backcast_targets if item in available_actual_months]
-    )
-    backcast_rows = [
-        run_backcast_for_target(monthly_df, model_mode, item, runtime_config) for item in effective_backcast_targets
-    ]
-    bias_review_preview = build_bias_review_preview(backcast_rows, runtime_config)
-    model_rows = [
-        _json_safe(
-            {
-                "model_name": model.model_name,
-                "backtest_mape": model.backtest_mape,
-                "backtest_mae": model.backtest_mae,
-                "backtest_rmse": model.backtest_rmse,
-                "backtest_mbe": _safe_mbe(model, actual_series),
-                "backtest_peak_deviation": _safe_peak_deviation(model, actual_series),
-                "error_message": getattr(model, "error_message", None),
-                "status": getattr(model, "status", "success"),
-                **model.diagnostics,
-            }
-        )
-        for model in all_models
-    ]
-    last_actual = monthly_df[target_col].dropna().iloc[-1]
-    forecast_change = total_model.forecast - float(last_actual)
 
-    # ── 第二阶段：用第一阶段缓存的 forecast_values_timeline，给每个模型补全图表数据 ──
-    # 之所以分两阶段：effective_horizon / forecast_start_month / confidence_level /
-    # shares 这些变量是在主流程里计算的，必须等主流程跑完才能喂给每模型。
-    # 补全字段：
-    #   forecast_timeline_rows → 预测时间线（前端 InsightOverviewTab）
-    #   total_line_rows        → 进口量走势图（实际 + 拟合 + 预测）
-    #   country_line_rows      → 国别份额走势图
-    #   forecast_interval      → 预测区间（lower/upper/uncertainty_level）
-    #   model_diagnostics      → 模型诊断图（残差直方图 / ACF / 相空间等）
-    for _model in all_models:
-        _en_key = _label_to_key.get(_model.model_name, _model.model_name)
-        if _en_key not in model_detail_map:
-            continue
-        _m_vals = _model_forecast_vals_cache.get(_en_key) or [_model.forecast]
-        try:
-            _m_timeline_rows = build_forecast_timeline(
-                forecast_start_month,
-                _m_vals,
-                shares,
-                target_col=target_col,
-                target_label=target_label,
-            )
-        except Exception:
-            _m_timeline_rows = []
-        try:
-            _m_total_line_rows = build_total_line_rows(
-                train_df,
-                history_window,
-                _m_timeline_rows,
-                target_col,
-                backtest_predictions=_model.predictions,
-            )
-        except Exception:
-            _m_total_line_rows = []
-        try:
-            _m_country_line_rows = build_country_line_rows(
-                train_df, history_window, _m_timeline_rows, target_col=target_col
-            )
-        except Exception:
-            _m_country_line_rows = []
-        try:
-            _m_interval = build_forecast_interval(_model.forecast, _model, confidence_level, runtime_config)
-        except Exception:
-            _m_interval = {
-                "point_forecast": float(_model.forecast),
-                "lower_bound": float(_model.forecast),
-                "upper_bound": float(_model.forecast),
-                "confidence_level": 0.0,
-                "interval_width": 0.0,
-                "uncertainty_level": "high",
-                "explanation": "区间估算失败",
-            }
-        try:
-            _m_diagnostics = build_model_diagnostics(_model, actual_series, nlags=20)
-        except Exception:
-            logger.exception(
-                "calculate_market_insight: build_model_diagnostics 失败 model=%s key=%s", _model.model_name, _en_key
-            )
-            # 即使诊断构建失败，也要为已知的时间序列族模型保留 is_time_series=True
-            # 否则前端 hasAnyTimeSeriesDiagnostics（useMultiModelChartRenderer.ts:151）
-            # 会因缺少该字段而隐藏整个多模型诊断区域
-            _model_family = str(_registry.get_meta_map().get(_model.model_name, {}).get("family", "unknown"))
-            _m_diagnostics = {
-                "is_time_series": _model_family in _TIME_SERIES_FAMILIES,
-                "model_family": _model_family,
-            }
-        # 序列化安全（pd.Timestamp / numpy 等转 python 原生）
-        model_detail_map[_en_key]["forecast_timeline_rows"] = _json_safe(_m_timeline_rows)
-        model_detail_map[_en_key]["total_line_rows"] = _json_safe(_m_total_line_rows)
-        model_detail_map[_en_key]["country_line_rows"] = _json_safe(_m_country_line_rows)
-        model_detail_map[_en_key]["forecast_interval"] = _json_safe(_m_interval)
-        model_detail_map[_en_key]["model_diagnostics"] = _json_safe(_m_diagnostics)
+    # Bottom-Up: backcast_rows / biasReviewPreview 设为空
+    backcast_rows: list[dict[str, Any]] = []
+    bias_review_preview: list[dict[str, Any]] = []
+
     result = {
         "sourceConfig": source_config,
         "runtimeConfig": runtime_config,
-        # ── 本次训练 backtest 失败的模型 key 列表（前端可展示给用户）──
-        # 例如 ARIMA 族在某些边界数据下会失败；这里给用户透明的"为什么没结果"
-        "failed_models": get_last_failed_models(),
+        "failed_models": [],
         "controls": {
             "horizon": horizon,
             "model_mode": model_mode,
@@ -562,14 +391,10 @@ def _build_market_insight_result(
             "ensemble_max_models": int(
                 runtime_config.get("ensemble_max_models") or DEFAULT_RUNTIME_CONFIG["ensemble_max_models"]
             ),
-            "model_strategy": "recommended"
-            if model_mode == "recommended"
-            else "manual"
-            if model_mode != "auto"
-            else "auto",
-            "recommended_model_mode": recommended_model_mode,
-            "recommended_model_reason": model_recommendations[0]["reason"] if model_recommendations else None,
-            "model_recommendations": model_recommendations,
+            "model_strategy": "bottom_up",
+            "recommended_model_mode": "",
+            "recommended_model_reason": None,
+            "model_recommendations": [],
             "chart_focus": runtime_config.get("chart_focus", DEFAULT_RUNTIME_CONFIG["chart_focus"]),
             "chart_metric_mode": runtime_config.get("chart_metric_mode", DEFAULT_RUNTIME_CONFIG["chart_metric_mode"]),
             "chart_show_forecast_band": bool(
@@ -599,26 +424,25 @@ def _build_market_insight_result(
         "summary": {
             "quality": {
                 **quality,
-                "decay_mape": total_model.backtest_decay_mape,
-                "segment_mape": total_model.backtest_segment_mape,
-                "trend_signal": total_model.backtest_trend_signal,
+                "decay_mape": None,
+                "segment_mape": None,
+                "trend_signal": None,
             },
-            "selected_model": total_model.model_name,
+            "selected_model": "自下而上加总（9国独立预测）",
             "target_month": forecast_start_month,
-            "total_forecast": total_model.forecast,
+            "total_forecast": total_forecast_value,
             "confidence_level": confidence_level,
             "selected_model_metrics": {
-                "mape": total_model.backtest_mape,
-                "mae": total_model.backtest_mae,
-                "rmse": total_model.backtest_rmse,
-                "mbe": _safe_mbe(total_model, actual_series),
-                "peak_deviation": _safe_peak_deviation(total_model, actual_series),
-                **total_model.diagnostics,
-                "decay_mape": total_model.backtest_decay_mape,
-                "segment_mape": total_model.backtest_segment_mape,
-                "trend_signal": total_model.backtest_trend_signal,
+                "mape": _agg_mape,
+                "mae": _agg_mae,
+                "rmse": _agg_rmse,
+                "mbe": None,
+                "peak_deviation": None,
+                "decay_mape": None,
+                "segment_mape": None,
+                "trend_signal": None,
             },
-            "country_forecast": country_forecast.to_dict(),
+            "country_forecast": country_forecast_dict,
             "used_columns": used_columns,
             "unused_columns": unused_columns,
             "forecast_compare": {
@@ -638,10 +462,10 @@ def _build_market_insight_result(
                 "country": country,
                 "country_forecast": value,
             }
-            for country, value in country_forecast.items()
+            for country, value in country_forecast_dict.items()
         ],
         "modelRows": model_rows,
-        "backtestRows": _json_safe(backtest_table.to_dict(orient="records")),
+        "backtestRows": [],
         "fieldUsageRows": _json_safe(
             pd.DataFrame(
                 {
@@ -661,7 +485,7 @@ def _build_market_insight_result(
         "forecastTimelineRows": forecast_timeline_rows,
         "selectedModelInterpretation": _json_safe(selected_model_interpretation),
         "totalSeriesRows": build_total_line_rows(
-            train_df, history_window, forecast_timeline_rows, target_col, backtest_predictions=total_model.predictions
+            train_df, history_window, forecast_timeline_rows, target_col, backtest_predictions=None
         ),
         "countryStructureRows": build_country_line_rows(
             train_df, history_window, forecast_timeline_rows, target_col=target_col
@@ -670,38 +494,14 @@ def _build_market_insight_result(
         "seasonalDecompositionMap": seasonal_decomposition_map,
         "backcastRows": backcast_rows,
         "modelDetailMap": _json_safe(model_detail_map),
-        "modelDiagnostics": build_model_diagnostics(total_model, actual_series, nlags=20),
-        "factorInfo": _json_safe(factor_info) if factor_info else None,
+        "modelDiagnostics": {},
+        "factorInfo": None,
     }
 
-    # ── 自下而上分国预测（附加增强，不影响合计层结果）──────────────────
-    # 注意：country_models 仅控制是否执行分国预测；合计层由 model_mode 参数决定。
-    # 如果 model_mode == "bottom_up"，则直接走 run_bottom_up_forecast，结果格式与合计层兼容。
-    if country_models is not None:
-        try:
-            from .country_forecast import run_bottom_up_forecast
-
-            bu_runtime_config = {**runtime_config, "target_col": target_col, "history_window": history_window}
-            bu_result = run_bottom_up_forecast(
-                monthly_df=monthly_df,
-                country_models=country_models,
-                runtime_config=bu_runtime_config,
-                history_window=history_window,
-                horizon=effective_horizon,
-                progress_callback=progress_callback,
-            )
-            result["countryModelDetailMap"] = _json_safe(bu_result.country_model_detail_map)
-            result["bottomUpTotalForecast"] = _json_safe(bu_result.total_forecast)
-            result["bottomUpTotalTimeline"] = _json_safe(bu_result.total_forecast_values)
-        except Exception:
-            logger.exception("自下而上分国预测失败，忽略（不影响合计层结果）")
-            result["countryModelDetailMap"] = {}
-            result["bottomUpTotalForecast"] = None
-            result["bottomUpTotalTimeline"] = []
-    else:
-        result["countryModelDetailMap"] = {}
-        result["bottomUpTotalForecast"] = None
-        result["bottomUpTotalTimeline"] = []
+    # Bottom-Up 结果直接写入（已经是唯一路径）
+    result["countryModelDetailMap"] = _json_safe(bu_result.country_model_detail_map)
+    result["bottomUpTotalForecast"] = _json_safe(bu_result.total_forecast)
+    result["bottomUpTotalTimeline"] = _json_safe(bu_result.total_forecast_values)
 
     return _json_safe(result)
 
@@ -725,6 +525,11 @@ def calculate_market_insight(
         _get_market_insight_db_path,
     )
 
+    # Bottom-Up: country_models 为 None 时自动生成 9 国 auto 配置
+    if country_models is None:
+        from .country_forecast import BOTTOM_UP_COUNTRIES
+        country_models = {k: {"model_mode": "auto"} for k in BOTTOM_UP_COUNTRIES}
+
     config = get_market_insight_source_config()
     data_source_mode = config.get("data_source_mode", "preset")
     selected_feature_columns = config.get("selected_feature_columns") or []
@@ -733,6 +538,7 @@ def calculate_market_insight(
         raise ValueError("预测期数仅支持 1-12 期")
     if history_window < 6 or history_window > 60:
         raise ValueError("历史窗口仅支持 6-60 期")
+    # model_mode 不再用于 Top-Down 选模型，仅保留参数供分国模型参考
     if model_mode not in {"auto", "recommended", *_get_insight_name_map()}:
         raise ValueError("不支持的模型模式")
 

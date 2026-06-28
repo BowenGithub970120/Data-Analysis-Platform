@@ -352,10 +352,7 @@ export function useInsightActions(chartsModule: ReturnType<typeof useInsightChar
           Object.keys(modelStore.formValues).length > 0
             ? JSON.stringify(modelStore.formValues)
             : undefined,
-        country_models:
-          Object.keys(store.countryModels).length > 0
-            ? JSON.stringify(store.countryModels)
-            : undefined
+        country_models: JSON.stringify(store.countryModels)
       })
       if (thisRequestId !== loadPageRequestId.value) return
       if (result.error) throw new Error(result.error)
@@ -785,10 +782,7 @@ export function useInsightActions(chartsModule: ReturnType<typeof useInsightChar
         Object.keys(modelStore.formValues).length > 0
           ? JSON.stringify(modelStore.formValues)
           : undefined,
-      country_models:
-        Object.keys(store.countryModels).length > 0
-          ? JSON.stringify(store.countryModels)
-          : undefined
+      country_models: JSON.stringify(store.countryModels)
     }
     console.warn('[Insight] 触发训练, params=', Object.keys(reportParams).join(','))
 
