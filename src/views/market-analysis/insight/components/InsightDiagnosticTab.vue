@@ -33,7 +33,7 @@
   </template>
 
   <template v-else>
-    <!-- 失败模型提示：本次训练 backtest 失败的模型 key 列表 -->
+    <!-- 失败模型提示 -->
     <ElAlert
       v-if="failedModelEntries.length"
       :title="`${failedModelEntries.length} 个模型本次训练未成功，结果不完整`"
@@ -58,10 +58,9 @@
       </template>
     </ElAlert>
 
-    <!-- 多模型诊断图表（全部 9 类图 × 全部 15 个模型叠加） -->
-    <!-- 注：多模型诊断概览已迁到总览 tab（替换原"系统推荐模型 card"） -->
-    <InsightDiagnosticCharts
-      :diagnostics-map="store.modelDiagnosticsMap"
+    <!-- 国别诊断视图（容器组件，含选择器+图表+汇总） -->
+    <CountryDiagnosticView
+      @open-settings="store.settingsPanelVisible = true"
       @drilldown="handleDiagnosticDrilldown"
     />
   </template>
@@ -73,7 +72,7 @@
   import { useMarketInsightStore } from '@/store/modules/market-insight'
   import { useInsightFormatters } from '../composables/useInsightFormatters'
   import { useInsightComputed } from '../composables/useInsightComputed'
-  import InsightDiagnosticCharts from './InsightDiagnosticCharts.vue'
+  import CountryDiagnosticView from './CountryDiagnosticView.vue'
 
   const props = defineProps<{
     actionsModule?: {
@@ -90,7 +89,7 @@
   })
   const { emptyStateMessage } = computedResults
 
-  /** 本次训练失败的模型列表（key + 中文 label） */
+  /** 本次训练失败的模型列表 */
   const failedModelEntries = computed<Array<{ key: string; label: string }>>(() => {
     const list = (store.summary as unknown as { failed_models?: string[] } | null)?.failed_models
     if (!Array.isArray(list) || list.length === 0) return []
@@ -100,7 +99,7 @@
     })
   })
 
-  /** 诊断图表联动下钻（保留入口，未来扩展用） */
+  /** 诊断图表联动下钻 */
   const handleDiagnosticDrilldown = (payload: {
     chartType: string
     dataPoint: Record<string, unknown>
@@ -110,7 +109,6 @@
 </script>
 
 <style lang="scss" scoped>
-  /* 失败模型行 */
   .failed-models-row {
     display: flex;
     flex-wrap: wrap;

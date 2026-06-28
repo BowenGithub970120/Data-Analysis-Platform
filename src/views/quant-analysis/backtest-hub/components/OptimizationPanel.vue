@@ -524,6 +524,7 @@
   const localOptimizationObjective = computed({
     get: () => props.optimizer.optimizationObjective.value,
     set: (val: string) => {
+      // eslint-disable-next-line vue/no-mutating-props -- optimizer是父组件共享的composable ref，Vue3标准模式
       props.optimizer.optimizationObjective.value = val
     }
   })
@@ -532,7 +533,8 @@
   const localMaxWorkers = ref<number>(4)
   const localSortBy = ref<string>('totalReturn')
 
-  // 同步本地执行模式到 optimizer
+  // 同步本地执行模式到 optimizer（共享composable ref，Vue3标准模式）
+  /* eslint-disable vue/no-mutating-props */
   watch(localExecutionMode, (val) => {
     props.optimizer.optimizationExecutionMode.value = val
   })
@@ -542,6 +544,7 @@
   watch(localSortBy, (val) => {
     props.optimizer.optimizationSortBy.value = val
   })
+  /* eslint-enable vue/no-mutating-props */
 
   const optimizerTypeLabel = (type: string): string => {
     const map: Record<string, string> = {

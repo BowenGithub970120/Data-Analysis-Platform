@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * useInsightLifecycle
  * 行情分析页：onMounted / onActivated 生命周期编排

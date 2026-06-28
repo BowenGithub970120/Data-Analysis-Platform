@@ -8,13 +8,13 @@ Batch 5 测试：因子分析反哺预测（factor_bridge）
 4. should_use_factor_scores 正确判断
 """
 
-import sys
 import os
+import sys
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 
 import numpy as np
 import pandas as pd
-import pytest
 
 from backend.services.market_insight.factor_bridge import (
     compute_factor_scores,
@@ -52,7 +52,7 @@ class TestComputeFactorScores:
         df_out, factor_cols, info = compute_factor_scores(df, n_components=3)
         assert len(factor_cols) == 3
         assert all(c.startswith("factor_") for c in factor_cols)
-        assert f"factor_1" in factor_cols
+        assert "factor_1" in factor_cols
 
     def test_factors_added_to_df(self):
         """因子列被正确注入 DataFrame"""

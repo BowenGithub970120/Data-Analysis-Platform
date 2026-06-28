@@ -1,6 +1,6 @@
-import sqlite3
-import os
 import hashlib
+import os
+import sqlite3
 from datetime import datetime
 
 MARKET_DB_PATH = os.path.join('database', 'data', 'market_prices.db')
@@ -26,7 +26,7 @@ def migrate_data():
     error_count = 0
     
     for row in rows:
-        row_dict = dict(zip(wechat_columns, row))
+        row_dict = dict(zip(wechat_columns, row, strict=False))
         
         source_miniapp = row_dict.get('source_miniapp', '')
         data_source = '酷快' if source_miniapp == 'cokuai' else '阿巴圭' if source_miniapp == 'abagui' else source_miniapp

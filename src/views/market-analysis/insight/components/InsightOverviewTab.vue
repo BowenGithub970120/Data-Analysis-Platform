@@ -7,14 +7,14 @@
       <ElEmpty :description="emptyStateMessage" />
     </ElCard>
 
-    <!-- P0: 图表上移 — "结论→证据→理由" 认知流 -->
+    <!-- 进口量主视图：多国走势 + 国别份额 -->
     <ElCard shadow="never" class="art-custom-card mb-4 chart-card chart-card--primary">
       <template #header>
         <div class="panel-header panel-header--stack">
           <div>
             <span>进口数量主视图</span>
             <span class="panel-subtitle"
-              >拆成上层总计趋势 + 下层国别份额，时间轴联动，便于同时看总量与结构</span
+              >分国走势对比 + 国别份额，时间轴联动，Bottom-Up 预测视图</span
             >
           </div>
           <button class="settings-trigger" type="button" @click="store.settingsPanelVisible = true"
@@ -23,25 +23,28 @@
         </div>
       </template>
       <div class="dual-chart-layout">
+        <!-- 左侧：多国走势图 -->
         <section class="dual-chart-panel dual-chart-panel--primary">
           <div class="dual-chart-panel__head">
             <div>
-              <strong>进口量走势</strong>
-              <p>保留预测起点与预测带，专门服务于总量判断</p>
+              <strong>进口量走势图（9 国 + 总计）</strong>
+              <p>底部显示各国历史 + 预测线，总计线加粗显示，支持 Legend 切换</p>
             </div>
-            <div style="display: flex; align-items: center; gap: 12px">
+            <div style="display: flex; gap: 12px; align-items: center">
               <ElSwitch
                 v-model="store.chartShowFittedLines"
                 size="small"
                 active-text="显示历史拟合线"
               />
-              <span class="panel-badge panel-badge--forecast">Total Line</span>
+              <span class="panel-badge panel-badge--forecast">Bottom-Up</span>
             </div>
           </div>
-          <ChartErrorBoundary chart-name="进口量走势">
-            <div ref="combinedChartRef" class="chart-shell chart-shell--main-top"></div>
+          <ChartErrorBoundary chart-name="多国进口量走势">
+            <div ref="countryLineChartRef" class="chart-shell chart-shell--main-top"></div>
           </ChartErrorBoundary>
         </section>
+
+        <!-- 右侧：国别份额 -->
         <section class="dual-chart-panel dual-chart-panel--secondary">
           <div class="dual-chart-panel__head">
             <div>
@@ -87,21 +90,8 @@
       </div>
     </ElCard>
 
-    <!-- 分国预测摘要 -->
+    <!-- 分国预测摘要表 -->
     <CountryForecastSummary v-if="hasCountryModelData" />
-
-    <!-- 多模型诊断概览（替换原"系统推荐模型 card"，含全部 15 个模型） -->
-    <MultiModelDiagnosticsSummary
-      v-if="hasDiagnosticsMap"
-      :diagnostics-map="store.modelDiagnosticsMap"
-      :label-of="labelOf"
-      :color-of="colorOf"
-      :visible-model-keys="visibleModelKeys"
-      :is-all-visible="isAllVisible"
-      :metrics-lookup="metricsLookup"
-      @toggle-model="onToggleModel"
-      @toggle-all="onToggleAll"
-    />
   </template>
 </template>
 
@@ -111,11 +101,10 @@
   import { COUNTRY_KEYS } from '../composables/useInsightState'
   import { useInsightFormatters } from '../composables/useInsightFormatters'
   import { useInsightComputed } from '../composables/useInsightComputed'
-  import { useMultiModelVisibility } from '../composables/useMultiModelVisibility'
+  import { useCountryLineChart } from '../composables/charts/useCountryLineChart'
   import ChartErrorBoundary from './ChartErrorBoundary.vue'
   import CountryForecastSummary from './CountryForecastSummary.vue'
   import TrainingProgressBar from './TrainingProgressBar.vue'
-  import MultiModelDiagnosticsSummary from './MultiModelDiagnosticsSummary.vue'
   import type { useInsightCharts } from '../composables/useInsightCharts'
 
   const props = defineProps<{
@@ -130,114 +119,38 @@
   }>()
 
   const store = useMarketInsightStore()
-  const { formatTon, formatPercent, formatDecimalWithUnit, buildMonthRangeFromList } =
-    useInsightFormatters()
+  const {
+    formatTon,
+    formatPercent,
+    formatDecimalWithUnit,
+    buildMonthRangeFromList,
+    formatDecimal,
+    formatMonthAxis,
+    normalizeMonthText
+  } = useInsightFormatters()
 
   const computedResults = useInsightComputed({
     buildMonthRangeFromList,
     calculateForecastHorizon: props.actionsModule.calculateForecastHorizon
   })
 
-  const { topCountryShareSummary, emptyStateMessage, hasCountrySeriesData } = computedResults
+  const { topCountryShareSummary, emptyStateMessage, hasCountrySeriesData, dualChartMonths } =
+    computedResults
 
-  const { combinedChartRef, countryShareChartRef } = props.chartsModule
+  const { countryShareChartRef } = props.chartsModule
 
-  // ── 多模型诊断概览：直接来自 store.modelDiagnosticsMap，候选包含全部 15 个训练模型 ──
-  // 不再使用 useInsightComputed 派生的 rankedModelRecommendations（已删除系统推荐 card）。
-  const hasDiagnosticsMap = computed(() => Object.keys(store.modelDiagnosticsMap ?? {}).length > 0)
+  // ── 多国走势图 composable ────────────────────────────────────────
+  const { countryLineChartRef, initCountryLineChart } = useCountryLineChart(
+    store,
+    { formatDecimal, formatMonthAxis, normalizeMonthText, buildMonthRangeFromList },
+    dualChartMonths
+  )
+
+  // ── 生命周期：onMounted 中初始化（由父组件 index.vue 统一管理，此处通过 expose 暴露） ──
+  defineExpose({ initCountryLineChart })
 
   // 分国预测数据是否存在
   const hasCountryModelData = computed(
     () => Object.keys(store.countryModelDetailMap ?? {}).length > 0
   )
-
-  // 共享同一份 visibility 实例，确保总览表格的 chip 与诊断 tab 的 chip 状态同步
-  const visibility = useMultiModelVisibility(
-    computed(() => store.modelDiagnosticsMap ?? {}),
-    {
-      labelResolver: (key) => store.modelDetailMap?.[key]?.model_name ?? key
-    }
-  )
-  const { visibleModelKeys, isAllVisible, toggleModel, setAllVisible } = visibility
-  const colorOf = visibility.colorOf
-  const labelOf = visibility.labelOf
-  const onToggleModel = (key: string) => toggleModel(key)
-  const onToggleAll = (visible: boolean) => setAllVisible(visible)
-
-  /** 指标对照表（用于表格的 MAPE / RMSE / MBE / 峰值偏差 / Ljung-Box p / 样本量 列） */
-  // modelDetailMap 始终包含所有模型的 metrics（mape/rmse/mbe/peak_deviation），
-  // 而 modelResults 可能缺失部分模型（仅来自 getModelResultsHistory 或旧缓存）。
-  // 这里先从 modelDetailMap 提取基础指标，再从 modelResults 补充 lb_pvalue/sample_size/status。
-  const metricsLookup = computed<
-    Record<
-      string,
-      {
-        mape?: number | null
-        rmse?: number | null
-        mbe?: number | null
-        peak_deviation?: number | null
-        lb_pvalue?: number | null
-        sample_size?: number | null
-        status?: string
-        error_message?: string | null
-      }
-    >
-  >(() => {
-    const out: Record<
-      string,
-      {
-        mape?: number | null
-        rmse?: number | null
-        mbe?: number | null
-        peak_deviation?: number | null
-        lb_pvalue?: number | null
-        sample_size?: number | null
-        status?: string
-        error_message?: string | null
-      }
-    > = {}
-    const detailMap = store.modelDetailMap ?? {}
-    const resultMap = store.modelResults ?? {}
-
-    // 第 1 步：从 modelDetailMap 提取所有模型的基础指标（始终有效）
-    for (const [modelKey, detail] of Object.entries(detailMap)) {
-      const m = detail?.metrics
-      out[modelKey] = {
-        mape: m?.mape ?? null,
-        rmse: m?.rmse ?? null,
-        mbe: m?.mbe ?? null,
-        peak_deviation: m?.peak_deviation ?? null,
-        status: detail?.status ?? 'success',
-        error_message: detail?.error_message ?? null
-      }
-    }
-
-    // 第 2 步：从 modelResults 补充 lb_pvalue / sample_size / status（覆盖第 1 步的 status）
-    // modelResults 的 key 是 model_name（如 "ARIMA"），需要映射到 model_key
-    const nameToKey: Record<string, string> = {}
-    for (const [modelKey, detail] of Object.entries(detailMap)) {
-      if (detail?.model_name) nameToKey[detail.model_name] = modelKey
-    }
-    for (const [name, row] of Object.entries(resultMap)) {
-      const modelKey = nameToKey[name] ?? name
-      if (!out[modelKey]) {
-        // 兜底：modelDetailMap 中不存在该模型，从 modelResults 补全全部字段
-        out[modelKey] = {
-          mape: row.backtest_mape ?? null,
-          rmse: row.backtest_rmse ?? null,
-          mbe: row.backtest_mbe ?? null,
-          peak_deviation: row.backtest_peak_deviation ?? null,
-          status: row.status ?? 'success',
-          error_message: row.error_message ?? null
-        }
-      }
-      // 补充/覆盖 lb_pvalue 和 sample_size（modelResults 中有，modelDetailMap 中没有）
-      out[modelKey].lb_pvalue = typeof row.lb_pvalue === 'number' ? row.lb_pvalue : null
-      out[modelKey].sample_size = typeof row.sample_size === 'number' ? row.sample_size : null
-      // 覆盖 status（modelResults 中的 status 更准确，如 "failed"）
-      if (row.status) out[modelKey].status = row.status
-      if (row.error_message != null) out[modelKey].error_message = row.error_message
-    }
-    return out
-  })
 </script>

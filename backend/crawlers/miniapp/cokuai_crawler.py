@@ -199,8 +199,8 @@ class CokuaiCrawler(BaseMiniProgramCrawler):
         avg = self._safe_float(raw.get("average"))
         lo = self._safe_float(raw.get("lowest"))
         hi = self._safe_float(raw.get("highest"))
-        yesterday = self._safe_float(raw.get("yesterday"))
-        ratio = raw.get("ratio")  # 涨跌幅
+        self._safe_float(raw.get("yesterday"))
+        raw.get("ratio")  # 涨跌幅
 
         price_type_base = raw.get("status") == "1" and "现货" or "报价"
 

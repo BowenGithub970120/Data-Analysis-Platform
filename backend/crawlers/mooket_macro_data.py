@@ -448,6 +448,16 @@ class MooketMacroSyncService:
                 feeding_mode = self._pick(detail, "feedingMode")
                 # 数据周期：updateFrequencyDesc（如"日"/"周"/"月"）
                 price_type = self._pick(detail, "updateFrequencyDesc", "updateFrequency") or "宏观指标"
+                # 数据来源
+                source = self._pick(detail, "source", "resource", "dataSource")
+                if not source:
+                    # 尝试从 remark 或 description 中解析 HTML 标签
+                    import re
+                    text_to_search = str(detail.get("remark", "")) + str(detail.get("description", "")) + str(detail.get("content", ""))
+                    match = re.search(r'数据来源：.*?<span[^>]*>(.*?)</span>', text_to_search)
+                    if match:
+                        source = match.group(1).strip()
+                source = source or "牧集"
                 # ─────────────────────────────────────────────────────────
 
                 # 将有效记录按日期排序，便于计算涨跌
@@ -499,11 +509,12 @@ class MooketMacroSyncService:
                             feeding_mode, product_name, date, metric_value, unit, price_type,
                             compare_date, change_value, change_ratio, source, raw_json,
                             created_at, updated_at
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'macro_api', ?, ?, ?)
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         ON CONFLICT(factor_id, date) DO UPDATE SET
                             metric_value = excluded.metric_value,
                             change_value = excluded.change_value,
                             change_ratio = excluded.change_ratio,
+                            source = excluded.source,
                             raw_json = excluded.raw_json,
                             updated_at = excluded.updated_at
                         """,
@@ -522,6 +533,7 @@ class MooketMacroSyncService:
                             compare_date,
                             change_value,
                             change_ratio,
+                            source,
                             raw_json,
                             now,
                             now,

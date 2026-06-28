@@ -18,9 +18,11 @@
               <ElSelect
                 v-model="filterForm.dataSource"
                 multiple
+                filterable
+                :max-collapse-tags="2"
                 collapse-tags
                 collapse-tags-tooltip
-                placeholder="全部"
+                placeholder="请选择数据来源"
                 clearable
                 style="width: 100%"
               >
@@ -38,9 +40,11 @@
               <ElSelect
                 v-model="filterForm.productCategory"
                 multiple
+                filterable
+                :max-collapse-tags="2"
                 collapse-tags
                 collapse-tags-tooltip
-                placeholder="全部"
+                placeholder="请选择产品分类"
                 clearable
                 style="width: 100%"
               >
@@ -54,13 +58,37 @@
             </ElFormItem>
           </ElCol>
           <ElCol :span="6">
+            <ElFormItem label="产品名称">
+              <ElSelect
+                v-model="filterForm.productName"
+                multiple
+                filterable
+                :max-collapse-tags="2"
+                collapse-tags
+                collapse-tags-tooltip
+                placeholder="请选择产品名称"
+                clearable
+                style="width: 100%"
+              >
+                <ElOption
+                  v-for="item in distinctOptions?.product_name || []"
+                  :key="item"
+                  :label="item || '-'"
+                  :value="item"
+                />
+              </ElSelect>
+            </ElFormItem>
+          </ElCol>
+          <ElCol :span="6">
             <ElFormItem label="产地">
               <ElSelect
                 v-model="filterForm.origin"
                 multiple
+                filterable
+                :max-collapse-tags="2"
                 collapse-tags
                 collapse-tags-tooltip
-                placeholder="全部"
+                placeholder="请选择产地"
                 clearable
                 style="width: 100%"
               >
@@ -78,9 +106,11 @@
               <ElSelect
                 v-model="filterForm.supplyType"
                 multiple
+                filterable
+                :max-collapse-tags="2"
                 collapse-tags
                 collapse-tags-tooltip
-                placeholder="全部"
+                placeholder="请选择供货类型"
                 clearable
                 style="width: 100%"
               >
@@ -98,9 +128,11 @@
               <ElSelect
                 v-model="filterForm.priceType"
                 multiple
+                filterable
+                :max-collapse-tags="2"
                 collapse-tags
                 collapse-tags-tooltip
-                placeholder="全部"
+                placeholder="请选择价格类型"
                 clearable
                 style="width: 100%"
               >
@@ -118,9 +150,11 @@
               <ElSelect
                 v-model="filterForm.factoryCode"
                 multiple
+                filterable
+                :max-collapse-tags="2"
                 collapse-tags
                 collapse-tags-tooltip
-                placeholder="全部"
+                placeholder="请选择厂号"
                 clearable
                 style="width: 100%"
               >
@@ -138,9 +172,11 @@
               <ElSelect
                 v-model="filterForm.grade"
                 multiple
+                filterable
+                :max-collapse-tags="2"
                 collapse-tags
                 collapse-tags-tooltip
-                placeholder="全部"
+                placeholder="请选择等级"
                 clearable
                 style="width: 100%"
               >
@@ -158,9 +194,11 @@
               <ElSelect
                 v-model="filterForm.spec"
                 multiple
+                filterable
+                :max-collapse-tags="2"
                 collapse-tags
                 collapse-tags-tooltip
-                placeholder="全部"
+                placeholder="请选择规格"
                 clearable
                 style="width: 100%"
               >
@@ -178,9 +216,11 @@
               <ElSelect
                 v-model="filterForm.warehouse"
                 multiple
+                filterable
+                :max-collapse-tags="2"
                 collapse-tags
                 collapse-tags-tooltip
-                placeholder="全部"
+                placeholder="请选择仓库"
                 clearable
                 style="width: 100%"
               >
@@ -199,18 +239,15 @@
                 v-model="filterForm.dateRange"
                 type="daterange"
                 range-separator="至"
-                start-placeholder="开始日期"
-                end-placeholder="结束日期"
+                start-placeholder="开始"
+                end-placeholder="结束"
                 value-format="YYYY-MM-DD"
                 style="width: 100%"
               />
             </ElFormItem>
           </ElCol>
         </ElRow>
-        <div
-          class="filter-actions-bar"
-          style="display: flex; justify-content: space-between; align-items: center"
-        >
+        <div class="filter-actions-bar">
           <div class="filter-tags">
             <ElTag
               v-if="filterForm.dataSource.length > 0"
@@ -285,7 +322,7 @@
               日期范围: {{ filterForm.dateRange[0] }} ~ {{ filterForm.dateRange[1] }}
             </ElTag>
           </div>
-          <div class="filter-actions" style="margin-left: auto">
+          <div class="filter-actions">
             <ElButton v-ripple size="small" @click="resetFilters">
               <ArtSvgIcon icon="ri:refresh-line" class="mr-1" />重置
             </ElButton>
@@ -309,9 +346,13 @@
             <ArtSvgIcon icon="ri:filter-3-line" class="mr-1" />
             {{ showFilters ? '隐藏筛选' : '高级筛选' }}
           </ElButton>
-          <ElButton type="danger" plain :disabled="!selectedIds.length" @click="onBatchDelete">
+          <ElButton v-if="hasExportPermission" v-ripple type="success" @click="handleExport">
+            <ArtSvgIcon icon="ri:download-line" class="mr-1" />
+            导出数据
+          </ElButton>
+          <ElButton v-if="selectedIds.length > 0" v-ripple type="danger" @click="onBatchDelete">
             <ArtSvgIcon icon="ri:delete-bin-line" class="mr-1" />
-            批量删除
+            删除选中 ({{ selectedIds.length }})
           </ElButton>
         </ElSpace>
       </template>
@@ -377,10 +418,13 @@
     ElSelect,
     ElOption,
     ElDatePicker,
-    ElInput
+    ElInput,
+    ElMessage
   } from 'element-plus'
   import { Filter } from '@element-plus/icons-vue'
   import { useDark } from '@vueuse/core'
+  import dayjs from 'dayjs'
+  import { useButtonPermission } from '@/hooks'
   import ArtTable from '@/components/core/tables/art-table/index.vue'
   import ArtTableHeader from '@/components/core/tables/art-table-header/index.vue'
   import { useMarketPriceTab } from '../composables/useMarketPriceTab'
@@ -389,6 +433,9 @@
   const isDark = useDark()
   const showFilters = ref(true)
   const selectedIds = ref<number[]>([])
+
+  const { hasPermission } = useButtonPermission()
+  const hasExportPermission = computed(() => hasPermission('market-data:export'))
 
   const {
     loading,
@@ -423,6 +470,53 @@
 
   const onBatchDelete = () => {
     handleBatchDelete(selectedIds.value)
+  }
+
+  // ---- 导出功能 ----
+  const exportMapper = (row: MarketPriceRecord) => ({
+    数据来源: row.data_source || '-',
+    日期: row.date || '-',
+    产品分类: row.product_category || '-',
+    产地: row.origin || '-',
+    产品名称: row.product_name || '-',
+    厂号: row.factory_code || '-',
+    供货类型: row.supply_type || '-',
+    价格类型: row.price_type || '-',
+    价格: row.price != null ? row.price.toFixed(2) : '-',
+    货币: row.currency_type || '-',
+    等级: row.grade || '-',
+    饲养方式: row.feeding_mode || '-',
+    规格: row.spec || '-',
+    仓库: row.warehouse || '-',
+    数量: row.quantity || '-',
+    SKU: row.sku_code || '-'
+  })
+
+  const handleExport = () => {
+    if (!data.value.length) {
+      ElMessage.warning('没有可导出的数据')
+      return
+    }
+    const exportData = data.value.map(exportMapper)
+    const headers = Object.keys(exportData[0])
+    const csvContent = [
+      headers.join(','),
+      ...exportData.map((row) =>
+        headers
+          .map((h) => `"${String((row as Record<string, unknown>)[h] ?? '').replace(/"/g, '""')}"`)
+          .join(',')
+      )
+    ].join('\n')
+    const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `综合价格数据_${dayjs().format('YYYYMMDD_HHmmss')}.csv`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+    ElMessage.success(`导出成功，共 ${exportData.length} 条`)
   }
 
   const columnConfigs = ref<any[]>([
@@ -540,76 +634,130 @@
   const visibleColumns = computed(() => columnConfigs.value.filter((c: any) => c.visible !== false))
 </script>
 
-<style scoped>
+<style scoped lang="scss">
   .art-table-card {
-    height: 100%;
     display: flex;
     flex-direction: column;
-    border: none;
-  }
+    height: 100%;
 
-  :deep(.el-card__body) {
-    padding: 16px;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
+    :deep(.el-card__body) {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
   }
 
   .filter-section {
-    background-color: var(--el-fill-color-light);
-    padding: 16px;
-    border-radius: 8px;
+    margin-bottom: 20px;
+    overflow: hidden;
+    background: linear-gradient(135deg, #f5f7fa 0%, #e8eef5 100%);
+    border: 1px solid #e4e7ed;
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgb(0 0 0 / 6%);
+  }
+
+  .filter-section__header {
     display: flex;
-    flex-direction: column;
-    gap: 16px;
+    gap: 12px;
+    align-items: center;
+    padding: 14px 24px;
+    background: linear-gradient(135deg, rgb(64 158 255 / 6%) 0%, rgb(64 158 255 / 2%) 100%);
+    border-bottom: 1px solid rgb(64 158 255 / 10%);
   }
 
-  .dark-filter-theme .filter-section {
-    background-color: var(--el-bg-color-overlay);
+  .filter-section__title {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 14px;
+    font-weight: 600;
+    color: #303133;
+    letter-spacing: 0.02em;
   }
 
-  .filter-row {
+  .filter-section__icon {
+    font-size: 16px;
+    color: var(--el-color-primary);
+  }
+
+  .filter-form {
+    padding: 20px 24px 16px;
+
+    :deep(.el-form-item) {
+      margin-bottom: 18px;
+    }
+
+    :deep(.el-form-item__label) {
+      font-weight: 500;
+      color: #303133;
+    }
+
+    :deep(.el-select .el-input__wrapper) {
+      border: 1px solid #dcdfe6;
+      border-radius: 6px;
+      box-shadow: 0 1px 4px rgb(0 0 0 / 4%);
+      transition: all 0.25s ease;
+    }
+
+    :deep(.el-select .el-input__wrapper:hover) {
+      border-color: #a0cfff;
+      box-shadow: 0 2px 8px rgb(64 158 255 / 8%);
+    }
+
+    :deep(.el-select.is-focus .el-input__wrapper) {
+      border-color: #409eff;
+      box-shadow: 0 0 0 3px rgb(64 158 255 / 10%);
+    }
+
+    :deep(.el-date-editor) {
+      width: 100%;
+    }
+  }
+
+  .filter-actions-bar {
     display: flex;
     flex-wrap: wrap;
-    gap: 16px;
-    align-items: flex-end;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 4px;
+    border-top: 1px dashed rgb(0 0 0 / 6%);
   }
 
-  .filter-item {
+  .filter-tags {
     display: flex;
-    flex-direction: column;
+    flex: 1;
+    flex-wrap: wrap;
     gap: 6px;
-  }
-
-  .filter-label {
-    font-size: 13px;
-    color: var(--el-text-color-secondary);
-    font-weight: 500;
-  }
-
-  .filter-input {
-    width: 200px;
-  }
-
-  .filter-select {
-    width: 160px;
-  }
-
-  .filter-date {
-    width: 260px !important;
   }
 
   .filter-actions {
     display: flex;
+    flex-shrink: 0;
+    gap: 8px;
+  }
+
+  .search-container {
+    display: flex;
     gap: 12px;
-    margin-left: auto;
+    align-items: center;
+  }
+
+  .search-input {
+    min-width: 280px;
+    max-width: 100%;
   }
 
   .table-container {
     flex: 1;
     min-height: 0;
     overflow: hidden;
+
+    :deep(.art-table) {
+      height: 100%;
+    }
   }
 
   .pagination-container {
@@ -619,16 +767,35 @@
     border-top: 1px solid var(--el-border-color-lighter);
   }
 
-  .text-primary {
-    color: var(--el-color-primary);
-  }
-  .text-danger {
-    color: var(--el-color-danger);
-  }
-  .text-success {
-    color: var(--el-color-success);
-  }
-  .text-info {
-    color: var(--el-text-color-secondary);
+  .dark-filter-theme {
+    .filter-section {
+      background: linear-gradient(135deg, #1f2937 0%, #111827 100%);
+      border-color: var(--default-border);
+      box-shadow: 0 2px 16px rgb(0 0 0 / 35%);
+    }
+
+    .filter-section__header {
+      background: linear-gradient(135deg, rgb(96 165 250 / 8%) 0%, rgb(96 165 250 / 2%) 100%);
+      border-bottom-color: rgb(148 163 184 / 12%);
+    }
+
+    .filter-section__title {
+      color: #e5e7eb;
+    }
+
+    .filter-form {
+      :deep(.el-form-item__label) {
+        color: #e5e7eb;
+      }
+
+      :deep(.el-select .el-input__wrapper) {
+        background: rgb(15 23 42 / 75%);
+        border-color: rgb(148 163 184 / 18%);
+      }
+    }
+
+    .filter-actions-bar {
+      border-top-color: rgb(255 255 255 / 6%);
+    }
   }
 </style>

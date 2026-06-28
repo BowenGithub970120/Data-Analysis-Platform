@@ -19,6 +19,7 @@ import base64
 
 import requests
 from beef_crawler.db_modules.wechat_db import get_wechat_config
+
 from services.exchange_service import ExchangeService
 
 config = get_wechat_config()

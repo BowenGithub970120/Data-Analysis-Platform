@@ -1,4 +1,3 @@
-@ts-nocheck
 <template>
   <ElDrawer v-model="visible" title="统一设置面板" size="540px">
     <div class="drawer-settings-body">
@@ -12,15 +11,10 @@
           :active="activeGroups.includes('forecast')"
           @toggle="toggleGroup('forecast')"
         />
-        <AdvancedSection
-          :active="activeGroups.includes('advanced')"
-          @toggle="toggleGroup('advanced')"
-        />
         <DisplaySection
           :active="activeGroups.includes('display')"
           @toggle="toggleGroup('display')"
         />
-        <MlFeatureSection :active="activeGroups.includes('ml')" @toggle="toggleGroup('ml')" />
         <SeasonalSection
           :active="activeGroups.includes('seasonal')"
           @toggle="toggleGroup('seasonal')"
@@ -30,6 +24,7 @@
           :active="activeGroups.includes('country')"
           @toggle="toggleGroup('country')"
         />
+        <FactorSection :active="activeGroups.includes('factor')" @toggle="toggleGroup('factor')" />
       </div>
 
       <!-- 底部操作栏 -->
@@ -57,12 +52,11 @@
 
   import SourceSection from './settings-sections/SourceSection.vue'
   import ForecastSection from './settings-sections/ForecastSection.vue'
-  import AdvancedSection from './settings-sections/AdvancedSection.vue'
   import DisplaySection from './settings-sections/DisplaySection.vue'
-  import MlFeatureSection from './settings-sections/MlFeatureSection.vue'
   import SeasonalSection from './settings-sections/SeasonalSection.vue'
   import MapeSection from './settings-sections/MapeSection.vue'
   import CountrySection from './settings-sections/CountrySection.vue'
+  import FactorSection from './settings-sections/FactorSection.vue'
 
   const store = useMarketInsightStore()
   const modelStore = useMarketInsightModelStore()
@@ -71,7 +65,7 @@
   const emit = defineEmits<{ saved: [] }>()
 
   // ── 折叠组状态 ─────────────────────────────────
-  const activeGroups = ref<string[]>(['source', 'forecast'])
+  const activeGroups = ref<string[]>(['source', 'forecast', 'country', 'factor'])
 
   const toggleGroup = (name: string) => {
     const idx = activeGroups.value.indexOf(name)

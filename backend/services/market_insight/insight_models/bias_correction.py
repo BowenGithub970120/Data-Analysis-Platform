@@ -7,7 +7,6 @@ Batch 7: 残差修正改进 — 连续 N 期同方向检测 + 指数平滑
 
 from __future__ import annotations
 
-import numpy as np
 import pandas as pd
 
 
@@ -100,7 +99,7 @@ def exponential_smooth_correction(
     if total_weight == 0:
         return base_correction
 
-    weighted_residual = sum(w * r for w, r in zip(weights, streak_residuals)) / total_weight
+    weighted_residual = sum(w * r for w, r in zip(weights, streak_residuals, strict=False)) / total_weight
 
     # 混合：50% 基础修正 + 50% 指数加权残差
     # 这样既保留线性修正的趋势信息，又加入指数平滑的稳定性

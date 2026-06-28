@@ -1,3 +1,5 @@
+# ruff: noqa: F405
+
 from __future__ import annotations
 
 import logging
@@ -10,22 +12,28 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from .constants import *
+from .config import *  # noqa: F403
+from .constants import *  # noqa: F403
 from .constants import _json_safe  # noqa: F401
-from .stats import *
-from .models import *
-from .config import *
-from .excel_parser import *
-from .performance_logger import *
+from .excel_parser import *  # noqa: F403
+from .models import *  # noqa: F403
+from .performance_logger import *  # noqa: F403
+from .stats import *  # noqa: F403
+
 logger = logging.getLogger(__name__)
 
-from .builders.table_builder import *
-from .builders.table_builder import _safe_mbe, _safe_peak_deviation, _build_model_recommendation_metrics, _build_safe_dynamic_mapping  # noqa: F401
-from .builders.chart_builder import *
-from .builders.scenario_builder import *
-from .builders.diagnostic_builder import *
+from .builders.chart_builder import *  # noqa: F403
+from .builders.diagnostic_builder import *  # noqa: F403
 from .builders.diagnostic_builder import _TIME_SERIES_FAMILIES  # noqa: F401
-from .builders.version_builder import *
+from .builders.scenario_builder import *  # noqa: F403
+from .builders.table_builder import *  # noqa: F403
+from .builders.table_builder import (  # noqa: F401
+    _build_model_recommendation_metrics,
+    _build_safe_dynamic_mapping,
+    _safe_mbe,
+    _safe_peak_deviation,
+)
+from .builders.version_builder import *  # noqa: F403
 
 
 def _get_insight_name_map() -> dict[str, str]:
@@ -185,31 +193,138 @@ def _build_market_insight_result(
     last_actual = float(monthly_df[target_col].dropna().iloc[-1]) if monthly_df[target_col].notna().any() else 0.0
     forecast_change = total_forecast_value - last_actual
 
-    # ── 时间轴与区间 ──────────────────────────────────────────────────
+    # ── Fix #7: 从分国结果填充 model_recommendations / backcast_rows / modelDiagnostics / bias_review_preview ──
+    model_recommendations: list[dict[str, Any]] = []
+    backcast_rows: list[dict[str, Any]] = []
+    bias_review_preview: list[dict[str, Any]] = []
+    model_diagnostics: dict[str, Any] = {}
+    for _ck, _cr in bu_result.country_results.items():
+        # model_recommendations：每国最佳模型推荐
+        if _cr.status == "success":
+            model_recommendations.append({
+                "country": _cr.country_label,
+                "country_key": _cr.country_key,
+                "model_name": _cr.model_name,
+                "model_key": _cr.model_key,
+                "backtest_mape": _cr.backtest_mape,
+                "backtest_mae": _cr.backtest_mae,
+                "backtest_rmse": _cr.backtest_rmse,
+                "status": _cr.status,
+            })
+        # backcast_rows：分国回测偏差行
+        backcast_rows.append({
+            "target_month": target_month or "最新",
+            "country": _cr.country_label,
+            "model_name": _cr.model_name,
+            "forecast_value": _cr.forecast_value,
+            "backtest_mape": _cr.backtest_mape,
+            "backtest_mae": _cr.backtest_mae,
+            "backtest_rmse": _cr.backtest_rmse,
+            "status": _cr.status,
+            "error_message": _cr.error_message,
+        })
+        # bias_review_preview：偏差概览
+        bias_review_preview.append({
+            "country": _cr.country_label,
+            "model": _cr.model_name,
+            "error_pct": _cr.backtest_mape,
+            "error_abs": _cr.backtest_mae,
+            "direction": "over" if (_cr.backtest_mape or 0) > 0 else "under",
+            "status": _cr.status,
+        })
+        # modelDiagnostics：按国诊断指标
+        _detail = bu_result.country_model_detail_map.get(_ck, {})
+        model_diagnostics[_cr.country_label] = {
+            "model_name": _cr.model_name,
+            "backtest_mape": _cr.backtest_mape,
+            "backtest_mae": _cr.backtest_mae,
+            "backtest_rmse": _cr.backtest_rmse,
+            "status": _cr.status,
+            "error_message": _cr.error_message,
+            "optimized_params": _cr.optimized_params,
+            "model_detail": _detail,
+        }
+
+    # ── 分国深度诊断：为每国构建诊断图表数据（直方图/ACF/PACF/相空间）──
+    country_diagnostics_map: dict[str, Any] = {}
+    for _ck, _cr in bu_result.country_results.items():
+        if _cr.status == "success" and _cr.residuals and _cr.predictions and len(_cr.residuals) >= 4:
+            try:
+                _actual = monthly_df.set_index("date")[_cr.col_key].dropna().astype(float)
+                _synthetic_model = ModelResult(
+                    model_name=_cr.model_name,
+                    forecast=_cr.forecast_value,
+                    backtest_mape=_cr.backtest_mape or 0.0,
+                    backtest_mae=_cr.backtest_mae or 0.0,
+                    backtest_rmse=_cr.backtest_rmse or 0.0,
+                    predictions=pd.Series(_cr.predictions),
+                    residuals=pd.Series(_cr.residuals),
+                    diagnostics={},
+                )
+                country_diagnostics_map[_cr.country_label] = build_model_diagnostics(
+                    total_model=_synthetic_model,
+                    actual_series=_actual,
+                )
+            except Exception:
+                logger.exception("国家 %s 深度诊断构建失败", _cr.country_label)
+
+    # ── Fix #9: 时间轴与置信区间（Bootstrap 替代简单±10%）──────────────────
     latest_date = monthly_df["date"].dropna().max()
     latest_actual_month = latest_date.strftime("%Y-%m")
     default_target_month = (latest_date + pd.offsets.MonthEnd(1)).strftime("%Y-%m")
     effective_target_month = target_month or default_target_month
     latest_period = latest_date.to_period("M")
-    target_period = pd.Period(effective_target_month, freq="M")
+    pd.Period(effective_target_month, freq="M")
     forecast_start_period = latest_period + 1
     forecast_start_month = forecast_start_period.strftime("%Y-%m")
 
-    # Bottom-Up: 简单置信区间（±10%）
+    # Bootstrap 置信区间：聚合分国残差进行 Bootstrap 重采样
     confidence_level = 0.8
-    _interval_width = total_forecast_value * 0.1
-    forecast_interval = {
-        "point_forecast": total_forecast_value,
-        "lower_bound": total_forecast_value - _interval_width,
-        "upper_bound": total_forecast_value + _interval_width,
-        "confidence_level": confidence_level,
-        "interval_width": _interval_width,
-        "uncertainty_level": "medium",
-        "explanation": "自下而上预测，简单±10%区间",
-    }
+    _bootstrap_done = False
+    forecast_interval = {"point_forecast": total_forecast_value, "lower_bound": total_forecast_value, "upper_bound": total_forecast_value, "confidence_level": confidence_level}
+    try:
+        from backend.services.analysis_engine.diagnostics import bootstrap_residuals as _bs_residuals
+        _residuals_list: list[float] = []
+        for _cr in bu_result.country_results.values():
+            if _cr.status == "success" and _cr.backtest_mae is not None:
+                _residuals_list.append(_cr.backtest_mae)
+        if len(_residuals_list) >= 2 and len(forecast_values) >= 2:
+            _res_pd = pd.Series(_residuals_list)
+            _pred_pd = pd.Series(forecast_values[:len(forecast_values)])
+            _bs = _bs_residuals(residuals=_res_pd, predictions=_pred_pd, n_iterations=200)
+            _bs_lower = _bs.get("lower_band", []) or []
+            _bs_upper = _bs.get("upper_band", []) or []
+            if _bs_lower and _bs_upper:
+                forecast_interval = {
+                    "point_forecast": total_forecast_value,
+                    "lower_bound": float(sum(_bs_lower)) / len(_bs_lower),
+                    "upper_bound": float(sum(_bs_upper)) / len(_bs_upper),
+                    "confidence_level": float(_bs.get("confidence_level", 0.95)),
+                    "interval_width": float(sum(_bs_upper)) / len(_bs_upper) - float(sum(_bs_lower)) / len(_bs_lower),
+                    "uncertainty_level": "bootstrap",
+                    "explanation": f"自下而上 Bootstrap 置信区间（{_bs.get('n_iterations', 200)} 次重采样）",
+                    "bootstrap_n_iterations": int(_bs.get("n_iterations", 200)),
+                }
+                _bootstrap_done = True
+    except Exception:
+        logger.exception("Bootstrap CI 计算失败，回退至简单±10%")
+
+    if not _bootstrap_done:
+        _bootstrap_done = False
+        _interval_width = total_forecast_value * 0.1
+        forecast_interval = {
+            "point_forecast": total_forecast_value,
+            "lower_bound": total_forecast_value - _interval_width,
+            "upper_bound": total_forecast_value + _interval_width,
+            "confidence_level": 0.8,
+            "interval_width": _interval_width,
+            "uncertainty_level": "simple_10pct",
+            "explanation": "自下而上预测，简单±10%区间（Bootstrap 不可用时的回退）",
+        }
+
     forecast_scenarios = {
-        "optimistic": total_forecast_value * 1.1,
-        "pessimistic": total_forecast_value * 0.9,
+        "optimistic": forecast_interval["upper_bound"],
+        "pessimistic": forecast_interval["lower_bound"],
         "base": total_forecast_value,
     }
     forecast_version = {
@@ -290,6 +405,7 @@ def _build_market_insight_result(
     if _missing_labels:
         try:
             import sqlite3
+
             from .history_table import _get_market_insight_db_path
             db_path = _get_market_insight_db_path()
             if db_path.exists():
@@ -329,10 +445,6 @@ def _build_market_insight_result(
     default_backcast_targets = fallback_backcast_targets or build_default_backcast_targets(monthly_df, runtime_config)
     available_actual_months = sorted(set(monthly_df["date"].dropna().dt.strftime("%Y-%m")))
     available_target_months = sorted(set(available_actual_months + [default_target_month]))
-
-    # Bottom-Up: backcast_rows / biasReviewPreview 设为空
-    backcast_rows: list[dict[str, Any]] = []
-    bias_review_preview: list[dict[str, Any]] = []
 
     result = {
         "sourceConfig": source_config,
@@ -394,7 +506,7 @@ def _build_market_insight_result(
             "model_strategy": "bottom_up",
             "recommended_model_mode": "",
             "recommended_model_reason": None,
-            "model_recommendations": [],
+            "model_recommendations": model_recommendations,
             "chart_focus": runtime_config.get("chart_focus", DEFAULT_RUNTIME_CONFIG["chart_focus"]),
             "chart_metric_mode": runtime_config.get("chart_metric_mode", DEFAULT_RUNTIME_CONFIG["chart_metric_mode"]),
             "chart_show_forecast_band": bool(
@@ -494,7 +606,8 @@ def _build_market_insight_result(
         "seasonalDecompositionMap": seasonal_decomposition_map,
         "backcastRows": backcast_rows,
         "modelDetailMap": _json_safe(model_detail_map),
-        "modelDiagnostics": {},
+        "modelDiagnostics": _json_safe(model_diagnostics),
+        "countryDiagnosticsMap": _json_safe(country_diagnostics_map),
         "factorInfo": None,
     }
 

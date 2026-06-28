@@ -1,20 +1,6 @@
 <template>
-  <!-- 时间序列族多模型诊断（按"残差基础分析 → 自相关与误差 → 序列与正态性"分组） -->
+  <!-- 时间序列族诊断图表网格 -->
   <div v-if="hasAnyTimeSeriesDiagnostics" class="diagnostic-chart-section">
-    <!-- §0 模型可见性 chips：默认全选，用户可按需关掉 -->
-    <div class="diagnostic-chart-section__toolbar">
-      <ModelVisibilityChips
-        :candidate-model-keys="candidateModelKeys"
-        :visible-model-keys="visibleModelKeys"
-        :color-of="colorOf"
-        :label-of="labelOf"
-        :is-all-visible="isAllVisible"
-        @toggle-model="visibility.toggleModel"
-        @toggle-all="visibility.setAllVisible"
-        @reset="visibility.resetToDefault"
-      />
-    </div>
-
     <!-- §1 残差基础分析 -->
     <section v-if="hasResidualSection" class="diagnostic-section">
       <header class="diagnostic-section__header">
@@ -192,7 +178,7 @@
   </div>
 
   <!-- 至少有一个时间序列族模型无诊断数据 -->
-  <div v-else-if="candidateModelKeys.length > 0" class="diagnostic-not-applicable">
+  <div v-else-if="Object.keys(_map).length > 0" class="diagnostic-not-applicable">
     <ElCard shadow="never" class="art-custom-card">
       <ElEmpty description="当前所选模型中暂无时间序列族诊断数据。" :image-size="60" />
     </ElCard>
@@ -211,10 +197,8 @@
   import { ElCard, ElEmpty, ElTag } from 'element-plus'
   import type { ModelDiagnosticsMap } from '@/api/market/market-insight'
   import { useMarketInsightStore } from '@/store/modules/market-insight'
-  import { useMultiModelVisibility } from '../composables/useMultiModelVisibility'
   import { useMultiModelChartRenderer } from '../composables/useMultiModelChartRenderer'
   import DiagnosticChartCard from './DiagnosticChartCard.vue'
-  import ModelVisibilityChips from './ModelVisibilityChips.vue'
 
   const props = defineProps<{
     /** 多模型诊断数据：modelKey → 该模型完整诊断 */
@@ -229,21 +213,26 @@
 
   const store = useMarketInsightStore()
 
-  // ── 透传 prop 为 ComputedRef，喂给 composable ───────────────
+  // ── 透传 prop 为 ComputedRef ───────────────
   const _map = computed<ModelDiagnosticsMap>(() => props.diagnosticsMap ?? {})
 
-  /** 默认 label 解析：store.modelDetailMap[modelKey].model_name → fallback 到 modelKey */
-  const labelFromStore = (key: string): string => {
-    const detail = store.modelDetailMap?.[key]
-    return detail?.model_name || key
+  // 所有模型 key 可见（Bottom-Up 简化：移除模型可见性切换）
+  const allModelKeys = computed(() => Object.keys(_map.value))
+  const colorFn = (_key: string, idx: number) => {
+    const colors = [
+      '#5470c6',
+      '#91cc75',
+      '#fac858',
+      '#ee6666',
+      '#73c0de',
+      '#3ba272',
+      '#fc8452',
+      '#9a60b4',
+      '#ea7ccc'
+    ]
+    return colors[idx % colors.length]
   }
-
-  const visibility = useMultiModelVisibility(_map, {
-    labelResolver: props.labelResolver ?? labelFromStore
-  })
-
-  // 暴露给模板使用
-  const { candidateModelKeys, visibleModelKeys, colorOf, labelOf, isAllVisible } = visibility
+  const labelFn = (key: string) => key
 
   const showDrilldownHint = ref(true)
 
@@ -282,9 +271,9 @@
   } = useMultiModelChartRenderer(
     _map,
     {
-      visibleModelKeys: visibility.visibleModelKeys,
-      colorOf: visibility.colorOf,
-      labelOf: visibility.labelOf
+      visibleModelKeys: allModelKeys,
+      colorOf: colorFn,
+      labelOf: labelFn
     },
     (payload) => emit('drilldown', payload)
   )
@@ -319,8 +308,8 @@
       position: sticky;
       top: 0;
       z-index: 5;
-      background: var(--el-bg-color-page);
       padding: 4px 0;
+      background: var(--el-bg-color-page);
     }
   }
 
@@ -329,7 +318,7 @@
     grid-template-columns: repeat(2, 1fr);
     gap: 16px;
 
-    @media (max-width: 1024px) {
+    @media (width <= 1024px) {
       grid-template-columns: 1fr;
     }
   }
@@ -341,29 +330,29 @@
 
     &__header {
       display: flex;
-      align-items: center;
       gap: 12px;
+      align-items: center;
       padding-bottom: 8px;
       border-bottom: 1px dashed var(--el-border-color-lighter);
     }
 
     &__index {
       display: inline-flex;
+      flex-shrink: 0;
       align-items: center;
       justify-content: center;
       width: 32px;
       height: 32px;
-      border-radius: 6px;
+      font-family: var(--el-font-family-monospace, monospace);
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
       background: linear-gradient(
         135deg,
         var(--el-color-primary-light-5) 0%,
         var(--el-color-primary) 100%
       );
-      color: #fff;
-      font-weight: 700;
-      font-size: 13px;
-      font-family: var(--el-font-family-monospace, monospace);
-      flex-shrink: 0;
+      border-radius: 6px;
     }
 
     &__title-group {
@@ -376,15 +365,15 @@
       margin: 0;
       font-size: 15px;
       font-weight: 600;
-      color: var(--el-text-color-primary);
       line-height: 1.4;
+      color: var(--el-text-color-primary);
     }
 
     &__desc {
       margin: 0;
       font-size: 12px;
-      color: var(--el-text-color-secondary);
       line-height: 1.5;
+      color: var(--el-text-color-secondary);
     }
 
     &__info-card {
@@ -395,26 +384,26 @@
   .info-card {
     display: flex;
     gap: 12px;
-    padding: 16px 20px;
+    align-items: flex-start;
     height: 100%;
     min-height: 320px;
-    align-items: flex-start;
+    padding: 16px 20px;
     background: var(--el-fill-color-blank);
     border: 1px solid var(--el-border-color-lighter);
     border-radius: 6px;
 
     &__icon {
       display: inline-flex;
+      flex-shrink: 0;
       align-items: center;
       justify-content: center;
       width: 28px;
       height: 28px;
-      border-radius: 50%;
-      background: var(--el-color-info-light-9);
-      color: var(--el-color-info);
-      font-weight: 700;
       font-style: italic;
-      flex-shrink: 0;
+      font-weight: 700;
+      color: var(--el-color-info);
+      background: var(--el-color-info-light-9);
+      border-radius: 50%;
     }
 
     &__body {

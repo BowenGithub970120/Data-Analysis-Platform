@@ -130,6 +130,10 @@
             <ArtSvgIcon icon="ri:filter-3-line" class="mr-1" />
             {{ showFilters ? '隐藏筛选' : '高级筛选' }}
           </ElButton>
+          <ElButton v-if="hasExportPermission" v-ripple type="success" @click="handleExport">
+            <ArtSvgIcon icon="ri:download-line" class="mr-1" />
+            导出数据
+          </ElButton>
           <ElButton v-ripple type="success" @click="openUploadDialog">
             <ArtSvgIcon icon="ri:upload-2-line" class="mr-1" />
             上传数据
@@ -234,11 +238,15 @@
 
 <script setup lang="ts">
   // @ts-nocheck
-  import { ref } from 'vue'
+  import { ref, computed } from 'vue'
   import dayjs from 'dayjs'
+  import { useButtonPermission } from '@/hooks'
   import { useDataTab, type ColumnConfig } from '../composables/useDataTab'
 
   defineOptions({ name: 'WechatOATab' })
+
+  const { hasPermission } = useButtonPermission()
+  const hasExportPermission = computed(() => hasPermission('market-data:export'))
 
   // ---- 数据接口 ----
   interface WechatPriceData {
@@ -436,6 +444,7 @@
     handlePageChange,
     handleSizeChange,
     handleSortChange,
+    handleExport,
     onMountedHook
   } = useDataTab<WechatPriceData, ReturnType<typeof filterFormDefaults>, QueryParams>({
     apiGetList: getWechatProducts as any,
@@ -458,7 +467,7 @@
     customFormatters,
     sortFieldMap,
     useSelectAll: false,
-    hasExportPermission: ref(false),
+    hasExportPermission: hasExportPermission as any,
     hasEditPermission: ref(false),
     exportMapper: (row: WechatPriceData, index: number) => ({
       序号: index + 1,

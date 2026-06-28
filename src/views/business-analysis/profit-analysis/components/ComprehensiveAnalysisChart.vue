@@ -104,13 +104,13 @@
               v-model:sensitivity-target="sensitivityTarget"
               v-model:display-metric="displayMetric"
               v-model:chart-ref="sensitivityChartRef"
+              v-model:sensitivity-config="sensitivityConfig"
               :loading="loading"
               :loading-progress="loadingProgress"
               :loading-total="loadingTotal"
               :cost-start-date="costStartDate"
               :cost-end-date="costEndDate"
               :cost-total-days="costTotalDays"
-              :sensitivity-config="sensitivityConfig"
               @recalculate="loadSensitivityData"
             />
           </ElTabPane>
@@ -290,15 +290,15 @@
 
 <style scoped lang="scss">
   .comprehensive-analysis-chart {
-    margin-top: 16px;
     padding: 20px;
+    margin-top: 16px;
     background: linear-gradient(
       135deg,
       var(--el-color-primary) 0%,
       var(--el-color-primary-dark-2) 100%
     );
     border-radius: calc(var(--custom-radius) * 1rem + 4px);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 8px 32px rgb(0 0 0 / 10%);
     animation: slideDown 0.3s ease-out;
   }
 
@@ -307,6 +307,7 @@
       opacity: 0;
       transform: translateY(-20px);
     }
+
     to {
       opacity: 1;
       transform: translateY(0);
@@ -315,16 +316,16 @@
 
   .chart-header {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    margin-bottom: 20px;
+    justify-content: space-between;
     padding-bottom: 16px;
-    border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+    margin-bottom: 20px;
+    border-bottom: 2px solid rgb(255 255 255 / 20%);
 
     .header-left {
       display: flex;
-      align-items: center;
       gap: 12px;
+      align-items: center;
       color: white;
 
       i {
@@ -339,20 +340,20 @@
 
     .header-right {
       :deep(.el-button) {
-        color: white;
         font-size: 16px;
+        color: white;
 
         &:hover {
-          color: rgba(255, 255, 255, 0.8);
+          color: rgb(255 255 255 / 80%);
         }
       }
     }
   }
 
   .chart-content {
+    padding: 20px;
     background: var(--default-box-color, white);
     border-radius: calc(var(--custom-radius) * 1rem);
-    padding: 20px;
 
     :deep(.el-tabs__header) {
       margin-bottom: 20px;
@@ -370,8 +371,8 @@
 
   // 应用确认区域
   .apply-confirmation {
-    margin-top: 32px;
     padding: 24px;
+    margin-top: 32px;
     background: linear-gradient(
       135deg,
       var(--el-color-success-light-9) 0%,
@@ -383,8 +384,8 @@
 
     .confirmation-header {
       display: flex;
-      align-items: center;
       gap: 12px;
+      align-items: center;
       margin-bottom: 20px;
       font-size: 16px;
       font-weight: 600;
@@ -397,8 +398,8 @@
 
     .confirmation-actions {
       display: flex;
-      justify-content: center;
       gap: 16px;
+      justify-content: center;
 
       .el-button {
         min-width: 160px;
@@ -420,6 +421,7 @@
       opacity: 0;
       transform: translateY(-10px);
     }
+
     to {
       opacity: 1;
       transform: translateY(0);

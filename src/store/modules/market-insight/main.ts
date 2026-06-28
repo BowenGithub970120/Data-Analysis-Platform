@@ -44,7 +44,7 @@ export const useMarketInsightStore = defineStore(
     const savingVersion = ref(false)
     const deletingVersionId = ref('')
     const savingRuntimeConfig = ref(false)
-    const activeSection = ref<'overview' | 'structure' | 'diagnostic'>('overview')
+    const activeSection = ref<'overview' | 'diagnostic'>('overview')
     const forecastDrawerVisible = ref(false)
     const seasonalDrawerVisible = ref(false)
     const settingsPanelVisible = ref(false)
@@ -69,6 +69,14 @@ export const useMarketInsightStore = defineStore(
     const mapeDecayRate = ref(0.85)
     const mapeSegmentWindows = ref<number[]>([3, 6])
     const mapeShowTrendSignal = ref(true)
+
+    // ── 因子分析参数 ──────────────────────────────────────────────
+    const factorMethod = ref<'pca' | 'famd'>('pca')
+    const factorNComponents = ref(3)
+    const factorRotation = ref<'none' | 'varimax'>('varimax')
+
+    // ── Bottom-Up 汇总策略 ───────────────────────────────────────
+    const bottomUpAggregation = ref<'sum' | 'weighted_avg'>('sum')
 
     // ── 可选列表 ────────────────────────────────────────────────────
     const availableHistoryWindows = ref<number[]>([12, 18, 24, 36, 48])
@@ -150,6 +158,9 @@ export const useMarketInsightStore = defineStore(
 
     // ── 模型诊断图表数据 ──────────────────────────────────────────
     const modelDiagnostics = ref<ModelDiagnosticsData | null>(null)
+
+    // ── 分国深度诊断：country_label → 诊断图表数据（直方图/ACF/PACF/相空间）──
+    const countryDiagnosticsMap = ref<Record<string, ModelDiagnosticsData>>({})
 
     // ── 分国预测结果 ─────────────────────────────────────────────
     const countryModelDetailMap = ref<
@@ -427,6 +438,12 @@ export const useMarketInsightStore = defineStore(
       mapeDecayRate,
       mapeSegmentWindows,
       mapeShowTrendSignal,
+      // 因子分析参数
+      factorMethod,
+      factorNComponents,
+      factorRotation,
+      // Bottom-Up
+      bottomUpAggregation,
       // 可选列表
       availableHistoryWindows,
       availableTargetMonths,
@@ -455,6 +472,7 @@ export const useMarketInsightStore = defineStore(
       // 诊断图表
       modelDiagnostics,
       modelDiagnosticsMap,
+      countryDiagnosticsMap,
       // 分国预测
       countryModels,
       countryModelDetailMap,
@@ -498,6 +516,7 @@ export const useMarketInsightStore = defineStore(
           'insightControls',
           'availableModels',
           'countryModelDetailMap',
+          'countryDiagnosticsMap',
           'bottomUpTotalForecast',
           'bottomUpTotalTimeline'
         ]
@@ -533,6 +552,10 @@ export const useMarketInsightStore = defineStore(
         'mapeDecayRate',
         'mapeSegmentWindows',
         'mapeShowTrendSignal',
+        'factorMethod',
+        'factorNComponents',
+        'factorRotation',
+        'bottomUpAggregation',
         'enabledModels',
         'countryModels',
         // ── 训练结果持久化（刷新页面不丢失）──────────────
@@ -550,6 +573,7 @@ export const useMarketInsightStore = defineStore(
         'insightControls',
         'availableModels',
         'countryModelDetailMap',
+        'countryDiagnosticsMap',
         'bottomUpTotalForecast',
         'bottomUpTotalTimeline'
       ],
@@ -558,6 +582,10 @@ export const useMarketInsightStore = defineStore(
         // 新默认值为 true，与 DB 配置 market_insight_config.json 一致
         if ((ctx.store as any).mapeDecayEnabled === false) {
           ;(ctx.store as any).mapeDecayEnabled = true
+        }
+        // 迁移：旧用户可能缓存了废弃的 'structure' Tab
+        if ((ctx.store as any).activeSection === 'structure') {
+          ;(ctx.store as any).activeSection = 'overview'
         }
         // 从后端加载训练结果（user-state）
         // ── 关键：smart merge，不要无脑覆盖 localStorage 中已有的「用户最新选择」 ──
@@ -618,6 +646,7 @@ export const useMarketInsightStore = defineStore(
                 'availableSeasonalModels',
                 'availableModels',
                 'countryModelDetailMap',
+                'countryDiagnosticsMap',
                 'bottomUpTotalForecast',
                 'bottomUpTotalTimeline',
                 'last_trained_at',

@@ -116,15 +116,15 @@
 
   .country-item {
     display: flex;
+    gap: 2px;
     align-items: center;
     justify-content: space-between;
-    gap: 2px;
   }
 
   .country-controls {
     display: flex;
-    align-items: center;
     gap: 2px;
+    align-items: center;
   }
 
   .country-label {

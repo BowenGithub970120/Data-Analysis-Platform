@@ -18,6 +18,7 @@ export const marketAnalysisRoutes: AppRouteRecord = {
       meta: {
         title: 'menus.marketAnalysis.overview',
         icon: 'ri:eye-line',
+        order: 1,
         keepAlive: true,
         isHide: true,
         roles: ['R_SUPER', 'R_ADMIN'],
@@ -31,6 +32,7 @@ export const marketAnalysisRoutes: AppRouteRecord = {
       meta: {
         title: 'menus.marketAnalysis.data',
         icon: 'ri:database-line',
+        order: 2,
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
         pageWrapperClass: 'is-full-width'
@@ -43,6 +45,7 @@ export const marketAnalysisRoutes: AppRouteRecord = {
       meta: {
         title: 'menus.marketAnalysis.macroAnalysis',
         icon: 'ri:bar-chart-box-line',
+        order: 3,
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
         pageWrapperClass: 'is-full-width'
@@ -55,6 +58,7 @@ export const marketAnalysisRoutes: AppRouteRecord = {
       meta: {
         title: 'menus.marketAnalysis.insight',
         icon: 'ri:search-eye-line',
+        order: 4,
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
         pageWrapperClass: 'is-full-width'
@@ -67,6 +71,7 @@ export const marketAnalysisRoutes: AppRouteRecord = {
       meta: {
         title: 'menus.marketAnalysis.sktime',
         icon: 'ri:timeline-view',
+        order: 5,
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
         pageWrapperClass: 'is-full-width'
@@ -79,6 +84,7 @@ export const marketAnalysisRoutes: AppRouteRecord = {
       meta: {
         title: 'menus.marketAnalysis.beefArticleList',
         icon: 'ri:file-list-3-line',
+        order: 6,
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
         pageWrapperClass: 'is-full-width'
@@ -91,6 +97,7 @@ export const marketAnalysisRoutes: AppRouteRecord = {
       meta: {
         title: 'menus.marketAnalysis.biVisualization',
         icon: 'ri:dashboard-3-line',
+        order: 7,
         isIframe: true,
         // 生产环境必须在 .env.production 中设置 VITE_DATAEASE_URL
         // fallback 改为空字符串，避免生产环境回落到 localhost:8100

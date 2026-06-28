@@ -416,6 +416,10 @@ export interface CountryModelDetail {
   backtest_rmse: number | null
   status: string
   error_message?: string | null
+  /** 模型残差（供诊断Tab深度图表） */
+  residuals?: number[] | null
+  /** 模型预测值（供诊断Tab深度图表） */
+  predictions?: number[] | null
 }
 
 export interface MarketInsightBacktestRow {
@@ -694,6 +698,8 @@ export interface MarketInsightReport {
   modelDetailMap?: Record<string, MarketInsightModelDetail>
   /** 模型诊断图表数据（P0，新增） */
   modelDiagnostics?: ModelDiagnosticsData
+  /** 分国深度诊断图表数据：country_label → 诊断数据（直方图/ACF/PACF/相空间） */
+  countryDiagnosticsMap?: Record<string, ModelDiagnosticsData>
   /** 分国预测结果：country_key → 预测结果详情 */
   countryModelDetailMap?: Record<string, CountryModelDetail>
   /** 分国预测加总预测值 */
@@ -1219,6 +1225,31 @@ export async function getDiagnosticsBootstrap(params: {
   } catch (error: unknown) {
     // Bootstrap 在数据量少时可能残差不足，这是预期边缘情况，降级为 warn
     logger.warn('获取 Bootstrap 置信区间失败（非致命）:', error)
+    return { data: null, error: getErrorMessage(error) }
+  }
+}
+
+// ── 训练进度 ────────────────────────────────────────────────────
+
+export interface TrainingProgressData {
+  new_records: number
+  max_id: number
+  recent_models: string[]
+  result_ids?: string[]
+  total_seconds?: number
+}
+
+export async function getTrainingProgress(sinceId: number = 0): Promise<{
+  data: TrainingProgressData | null
+  error: string | null
+}> {
+  try {
+    const result = await _api.get<TrainingProgressData>('/training-progress', {
+      since_id: String(sinceId)
+    })
+    return { data: result ?? null, error: null }
+  } catch (error: unknown) {
+    logger.warn('获取训练进度失败:', error)
     return { data: null, error: getErrorMessage(error) }
   }
 }

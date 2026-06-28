@@ -8,13 +8,13 @@ Batch 6 测试：_auto_tune_params 使用 Rolling CV 定阶
 4. 返回结构包含 _method=rolling_cv
 """
 
-import sys
 import os
+import sys
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 
 import numpy as np
 import pandas as pd
-import pytest
 
 from backend.services.market_insight.country_forecast import _auto_tune_params
 

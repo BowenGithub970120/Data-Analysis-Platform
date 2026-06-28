@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * useCountryShareChart.ts
  * 国别份额堆叠柱图配置构建器
@@ -53,7 +52,7 @@ export function buildCountryShareChartOption(
     buildMonthRangeFromList
   })
   const timelineMonthSet = new Set(totalTimeline.map((p) => p.month))
-  const months = allMonths.filter((m) => timelineMonthSet.has(m))
+  const months = allMonths.filter((m: string) => timelineMonthSet.has(m))
   const totalPointMap = new Map(totalTimeline.map((point) => [point.month, point]))
   const historyCountryMap = new Map<string, Record<string, number | null>>()
   store.countryStructureRows.forEach((row: any) => {
@@ -146,7 +145,7 @@ export function buildCountryShareChartOption(
           .sort((a: TooltipParam, b: TooltipParam) => Number(b.value) - Number(a.value))
           .map(
             (item: TooltipParam) =>
-              `${item.marker}${item.seriesName}: ${formatDecimal(item.value)} %`
+              `${item.marker}${item.seriesName}: ${formatDecimal(item.value as number)} %`
           )
         return [label, `阶段：${stage}`, ...lines].join('<br/>')
       }

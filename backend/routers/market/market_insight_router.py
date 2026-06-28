@@ -19,12 +19,12 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 import pandas as pd
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 
-from backend.core.auth import get_current_user
+from backend.core.auth import extract_ws_bearer_token, get_current_user
 from backend.core.auth import (
     get_current_user as _get_current_user,  # noqa: E402,F401  # 用于 /report 等需要"原样 dict"传递的端点
 )
@@ -744,6 +744,55 @@ def get_training_progress(
     except Exception as e:
         logger.error("操作异常: %s", e, exc_info=True)
         raise HTTPException(status_code=500, detail="查询训练进度失败")  # noqa: B904
+
+
+@router.websocket("/ws/training-progress")
+async def ws_training_progress(websocket: WebSocket):
+    """WebSocket 端点：实时推送训练进度，替代 HTTP 轮询。
+
+    连接后每 2 秒推送一次进度，客户端断开时自动清理。
+    认证通过 WebSocket subprotocol 中的 Bearer token。
+    """
+    user_id = None
+    try:
+        token = extract_ws_bearer_token(websocket)
+        if not token:
+            await websocket.close(code=4001, reason="Missing bearer token")
+            return
+
+        await websocket.accept()
+
+        import asyncio
+
+        from backend.services.market_insight_service import get_market_insight_service
+
+        service = get_market_insight_service()
+        since_id = 0
+
+        while True:
+            try:
+                progress = service.get_training_progress(since_id)
+                await websocket.send_json({
+                    "type": "progress",
+                    "data": progress,
+                })
+                if progress.get("new_records", 0) > 0:
+                    since_id = progress.get("max_id", since_id)
+                await asyncio.sleep(2)
+            except WebSocketDisconnect:
+                logger.info("WS training-progress: 客户端断开 since_id=%d", since_id)
+                break
+            except Exception:
+                logger.exception("WS training-progress 推送异常")
+                try:
+                    await websocket.send_json({"type": "error", "data": {"message": "进度查询异常"}})
+                except Exception:
+                    break
+                await asyncio.sleep(5)
+    except WebSocketDisconnect:
+        logger.info("WS training-progress: 连接阶段断开")
+    except Exception:
+        logger.exception("WS training-progress: 未预期的异常 user=%s", user_id)
 
 
 # ── 用户状态持久化（迁移至 Redis 缓存）──────

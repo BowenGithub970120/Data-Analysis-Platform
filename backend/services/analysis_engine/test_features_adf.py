@@ -9,20 +9,20 @@ Batch 1 测试：外生变量 ADF 平稳性检验
 5. make_next_feature_row 正确处理差分列
 """
 
+import os
+import sys
+
 import numpy as np
 import pandas as pd
-import pytest
 
-import sys
-import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 
 from backend.services.analysis_engine.features import (
-    build_feature_design,
-    make_next_feature_row,
+    _EXOG_RAW_COLS,
     _adf_test,
     _ensure_exog_stationarity,
-    _EXOG_RAW_COLS,
+    build_feature_design,
+    make_next_feature_row,
 )
 
 

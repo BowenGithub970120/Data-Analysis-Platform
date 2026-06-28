@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * useSeasonalChart.ts
  * 季节分解图配置构建器（3 grid: 趋势/季节/残差）
@@ -123,7 +122,7 @@ export function buildSeasonalChartOption(
           .filter((p: TooltipParam) => p.value !== null && p.value !== undefined)
           .map(
             (p: TooltipParam) =>
-              `${p.seriesName}${p.seriesIndex !== undefined ? `（${PART_NAMES[p.seriesIndex % 3]}）` : ''}: ${formatDecimal(p.value)}`
+              `${p.seriesName}${p.seriesIndex !== undefined ? `（${PART_NAMES[p.seriesIndex % 3]}）` : ''}: ${formatDecimal(p.value as number)}`
           )
         return lines.length ? `${label}<br/>${lines.join('<br/>')}` : label
       }

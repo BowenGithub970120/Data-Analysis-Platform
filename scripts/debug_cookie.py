@@ -7,6 +7,7 @@ os.environ.setdefault("FERNET_KEY", "nWwZX9nhWhx2nU0f3xpL0IpKVPVsFn2l8RBdkIooX5Q
 import base64
 
 from beef_crawler.db_modules.wechat_db import get_wechat_config
+
 from services.exchange_service import ExchangeService
 
 config = get_wechat_config()

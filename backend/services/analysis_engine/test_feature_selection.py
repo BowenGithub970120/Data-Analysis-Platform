@@ -9,18 +9,18 @@ Batch 2 测试：特征 VIF / Lasso 筛选
 5. 数据不足 → 跳过筛选
 """
 
-import sys
 import os
+import sys
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 
 import numpy as np
 import pandas as pd
-import pytest
 
 from backend.services.analysis_engine.features import (
-    build_feature_design,
-    _select_features_vif,
     _select_features_lasso,
+    _select_features_vif,
+    build_feature_design,
 )
 
 
@@ -83,7 +83,7 @@ class TestSelectFeaturesVIF:
             X = df[selected].dropna()
             vifs = [variance_inflation_factor(X.values, i) for i in range(X.shape[1])]
             assert max(vifs) <= 10.0 or len(selected) == 1, \
-                f"剩余特征 VIF 仍过高: {dict(zip(selected, [round(v, 1) for v in vifs]))}"
+                f"剩余特征 VIF 仍过高: {dict(zip(selected, [round(v, 1) for v in vifs], strict=False))}"
 
     def test_keeps_independent(self):
         """独立特征应全部保留"""

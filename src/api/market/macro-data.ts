@@ -11,6 +11,7 @@ export interface MacroDataRecord {
   price_type: string
   change_value: number
   change_ratio: number
+  source?: string
   created_at: string
   updated_at: string
 }

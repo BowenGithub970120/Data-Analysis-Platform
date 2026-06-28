@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * useCombinedChart.ts
  * 进口量走势图（combined chart）配置构建器
@@ -51,7 +50,7 @@ export function buildCombinedChartOption(
     buildMonthRangeFromList
   })
   const timelineMonthSet = new Set(totalTimeline.map((p) => p.month))
-  const months = allMonths.filter((m) => timelineMonthSet.has(m))
+  const months = allMonths.filter((m: string) => timelineMonthSet.has(m))
   const visibleCountryKeys = COUNTRY_KEYS.filter((key) => hasCountrySeriesData(store, key))
 
   const totalTriplet = buildLineTriplet('total_import', months, totalTimeline, {
@@ -62,7 +61,7 @@ export function buildCombinedChartOption(
   const forecastData0 = totalTriplet[2]?.data as (number | null)[] | undefined
   const firstForecastMonth =
     forecastData0 && Array.isArray(forecastData0)
-      ? (months.find((m, i) => forecastData0[i] !== null) ?? null)
+      ? (months.find((m: string, i: number) => forecastData0[i] !== null) ?? null)
       : null
 
   const showDataZoom = months.length > 12
@@ -91,7 +90,7 @@ export function buildCombinedChartOption(
       buildMonthRangeFromList
     })
     const timelineMonthSet = new Set(timeline.map((p) => p.month))
-    const alignedMonths = months.filter((m) => timelineMonthSet.has(m))
+    const alignedMonths = months.filter((m: string) => timelineMonthSet.has(m))
     return buildLineTriplet(key, alignedMonths, timeline, { lineWidth: 2 })
   })
 
@@ -101,9 +100,10 @@ export function buildCombinedChartOption(
     [`${SERIES_LABELS.total_import}（预测）`]: true
   }
   visibleCountryKeys.forEach((key) => {
-    legendSelected[SERIES_LABELS[key]] = false
+    // Bottom-Up 模式：分国预测线默认可见（各国独立建模后均已产出预测值）
+    legendSelected[SERIES_LABELS[key]] = true
     legendSelected[`${SERIES_LABELS[key]}（拟合）`] = false
-    legendSelected[`${SERIES_LABELS[key]}（预测）`] = false
+    legendSelected[`${SERIES_LABELS[key]}（预测）`] = true
   })
 
   const tooltipFormatter = (params: TooltipParam[]) => {
@@ -169,7 +169,7 @@ export function buildCombinedChartOption(
       : [],
     xAxis: {
       type: 'category',
-      data: months.map((month) => formatMonthAxis(month)),
+      data: months.map((month: string) => formatMonthAxis(month)),
       ...(() => {
         if (!currentTargetMonth || !months.includes(currentTargetMonth)) return {}
         const horizonCap = computeMaxForecastMonth(

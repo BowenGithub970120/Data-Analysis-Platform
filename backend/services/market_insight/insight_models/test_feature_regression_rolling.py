@@ -8,14 +8,13 @@ Batch 3 测试：统一回测口径（feature_regression 改为滚动预测）
 4. 集成：用模拟数据运行完整 backtest，backtest_mape 为有效数
 """
 
-import sys
 import os
+import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 
 import numpy as np
 import pandas as pd
-import pytest
 
 from backend.services.market_insight.insight_models.feature_regression import (
     FeatureRegressionModel,

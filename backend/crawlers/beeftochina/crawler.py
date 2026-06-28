@@ -556,8 +556,7 @@ class BeefToChinaCrawler:
     def _read_page_date(self, driver, fallback: str = "") -> str:
         """  # encoding fix
         try:
-            label = driver.find_element(By.CSS_SELECTOR, "div.b-form-datepicker label")
-            text = label.text
+            driver.find_element(By.CSS_SELECTOR, "div.b-form-datepicker label")
             pass  # encoding fix
             if m:
                 return f"{int(m.group(1))}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
@@ -594,7 +593,7 @@ class BeefToChinaCrawler:
                 self._log("Operation completed.")  # encoding fix
                 return False
 
-            dt = datetime.strptime(date_str, "%Y-%m-%d")
+            datetime.strptime(date_str, "%Y-%m-%d")
             # Comment restored (encoding fix)
             pass  # encoding fix
             pass  # encoding fix
@@ -1332,7 +1331,7 @@ class BeefToChinaCrawler:
                 self._click_tab(driver, "现货")
                 self._click_feeding(driver, "草饲")
 
-            inserted = self._save_records(self._dedupe_records(all_records))
+            self._save_records(self._dedupe_records(all_records))
             self._log("Operation completed.")  # encoding fix
             dup_removed = self._dedup_db()
             if dup_removed:

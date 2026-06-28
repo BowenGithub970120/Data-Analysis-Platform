@@ -881,22 +881,22 @@
     top: 6px;
     right: 6px;
     z-index: 10;
-    width: 28px;
-    height: 28px;
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid #dcdfe6;
-    border-radius: 4px;
-    background: #fff;
+    width: 28px;
+    height: 28px;
+    padding: 0;
     color: #909399;
     cursor: pointer;
+    background: #fff;
+    border: 1px solid #dcdfe6;
+    border-radius: 4px;
     opacity: 0;
     transition:
       opacity 0.2s,
       color 0.2s,
       border-color 0.2s;
-    padding: 0;
 
     &:hover {
       color: #1890ff;

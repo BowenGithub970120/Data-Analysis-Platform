@@ -70,6 +70,7 @@ export default [
         'warn',
         { prefer: 'type-imports', fixStyle: 'inline-type-imports' }
       ],
+      '@typescript-eslint/ban-ts-comment': 'warn', // @ts-nocheck 存量文件逐步移除，暂不阻断
       'vue/no-mutating-props': 'error', // 禁止直接修改 Props，请使用 v-model 或 emit
       'vue/multi-word-component-names': 'off', // 禁用对 Vue 组件名称的多词要求检查
       'vue/no-unused-vars': ['warn', { ignorePattern: '^_' }],

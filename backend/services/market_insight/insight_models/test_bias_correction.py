@@ -7,18 +7,18 @@ Batch 7 测试：偏差感知残差修正（连续 N 期检测 + 指数平滑）
 3. apply_bias_aware_correction 返回 corrected + info
 """
 
-import sys
 import os
+import sys
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 
 import numpy as np
 import pandas as pd
-import pytest
 
 from backend.services.market_insight.insight_models.bias_correction import (
+    apply_bias_aware_correction,
     detect_bias_streak,
     exponential_smooth_correction,
-    apply_bias_aware_correction,
 )
 
 

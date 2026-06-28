@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * chartUtils.ts
  * 图表共享工具函数 + 类型定义
@@ -225,12 +224,12 @@ export function buildSeriesTimeline(
   if (seriesKey === 'total_import') {
     const horizon = Math.max(1, store.forecastHorizon || 1)
     const rows = store.totalSeriesRows
-      .map((row) => ({
+      .map((row: any) => ({
         month: normalizeMonthText(row.month) || row.month,
         actual: row.actual ?? null,
         forecast: row.forecast ?? null
       }))
-      .filter((row) => {
+      .filter((row: { month: string; actual: number | null; forecast: number | null }) => {
         if (row.actual !== null && row.actual !== undefined) {
           return true
         }
@@ -244,14 +243,14 @@ export function buildSeriesTimeline(
         return false
       })
 
-    store.forecastTimelineRows.forEach((row) => {
+    store.forecastTimelineRows.forEach((row: any) => {
       const month = normalizeMonthText(row.month) || row.month
       if (row.country === 'total_import') {
         if (currentTargetMonth) {
           const horizonCap = computeMaxForecastMonth(currentTargetMonth, horizon)
           if (month > horizonCap) return
         }
-        const existing = rows.find((r) => r.month === month)
+        const existing = rows.find((r: { month: string }) => r.month === month)
         if (existing) {
           existing.forecast = row.forecast_value ?? null
         } else if (row.forecast_value !== null) {
@@ -261,9 +260,9 @@ export function buildSeriesTimeline(
     })
 
     if (isHistoryTarget && currentTargetMonth) {
-      const backcastHit = store.backcastRows.find((r) => r.target_month === currentTargetMonth)
+      const backcastHit = store.backcastRows.find((r: any) => r.target_month === currentTargetMonth)
       if (backcastHit?.forecast_value != null) {
-        const existing = rows.find((r) => r.month === currentTargetMonth)
+        const existing = rows.find((r: { month: string }) => r.month === currentTargetMonth)
         if (existing) {
           existing.forecast = backcastHit.forecast_value
         } else {
@@ -272,7 +271,7 @@ export function buildSeriesTimeline(
             actual: null,
             forecast: backcastHit.forecast_value
           })
-          rows.sort((a, b) => a.month.localeCompare(b.month))
+          rows.sort((a: { month: string }, b: { month: string }) => a.month.localeCompare(b.month))
         }
       }
     }
@@ -280,7 +279,7 @@ export function buildSeriesTimeline(
   }
 
   const historyMap = new Map<string, number | null>()
-  store.countryStructureRows.forEach((row) => {
+  store.countryStructureRows.forEach((row: any) => {
     const value = row[seriesKey as keyof MarketInsightChartRow]
     const month = normalizeMonthText(row.month) || row.month
     if (typeof value === 'number' || value === null) {
@@ -293,7 +292,7 @@ export function buildSeriesTimeline(
     currentTargetMonth,
     Math.max(1, store.forecastHorizon || 1)
   )
-  store.forecastTimelineRows.forEach((row) => {
+  store.forecastTimelineRows.forEach((row: any) => {
     const month = normalizeMonthText(row.month) || row.month
     if (row.country === seriesKey) {
       if (currentTargetMonth && month > countryHorizonCap) return

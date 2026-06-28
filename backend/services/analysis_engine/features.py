@@ -177,7 +177,7 @@ def _select_features_vif(
 
         # 移除 VIF 最高的特征
         max_idx = vif_values.index(max_vif)
-        removed_col = remaining.pop(max_idx)
+        remaining.pop(max_idx)
         # 静默移除，避免日志噪声
 
     return remaining
@@ -213,7 +213,7 @@ def _select_features_lasso(
         lasso = LassoCV(cv=min(5, len(X) // 3), random_state=42, max_iter=5000)
         lasso.fit(X.values, y.values)
         nonzero_mask = np.abs(lasso.coef_) > 1e-8
-        selected = [col for col, keep in zip(feature_cols, nonzero_mask) if keep]
+        selected = [col for col, keep in zip(feature_cols, nonzero_mask, strict=False) if keep]
         return selected if len(selected) >= 1 else feature_cols
     except Exception:
         return feature_cols  # Lasso 失败时回退到原始特征集
@@ -270,7 +270,7 @@ def build_feature_design(
         df[f"rolling_std_{window}"] = df[target_col].shift(1).rolling(window).std(ddof=0)
 
     # ── 外生变量特征（含差分列） ─────────────────────────────────────────
-    transforms: dict[str, Any] = runtime_config.get("feature_transforms", {})
+    runtime_config.get("feature_transforms", {})
 
     if feature_include_arrive and "arrive_actual" in df.columns:
         df["arrive_lag_1"] = df["arrive_actual"].shift(1)

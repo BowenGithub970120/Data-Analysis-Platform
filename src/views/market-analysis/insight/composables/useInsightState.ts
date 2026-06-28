@@ -71,9 +71,12 @@ export const COUNTRY_SUMMARY_LABELS: Record<string, string> = {
 }
 
 export const sectionTabs = [
-  { value: 'overview', label: '总览', desc: '预测结论 · 情景对比 · 国别贡献 · 置信区间' },
-  { value: 'structure', label: '结构', desc: '国别结构 · 季节分解（含行情叙事）' },
-  { value: 'diagnostic', label: '诊断', desc: '模型解读 · 因子分析 · 预测复盘' }
+  { value: 'overview', label: '总览', desc: '预测结论 · 国别贡献 · Bottom-Up 加权 · 置信区间' },
+  { value: 'diagnostic', label: '诊断', desc: '分国模型诊断 · 残差分析 · 因子分析' }
 ] as const
+
+// 默认激活 Tab（如果 localStorage 存的是废弃的 'structure'，回退到 overview）
+export const DEFAULT_ACTIVE_SECTION = 'overview' as const
+export const VALID_SECTIONS = sectionTabs.map((t) => t.value)
 
 // ── 常量导出完毕，useInsightState() 已迁移至 Pinia Store（useMarketInsightStore）──

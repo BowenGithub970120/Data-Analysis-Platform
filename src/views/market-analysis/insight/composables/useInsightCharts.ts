@@ -5,8 +5,7 @@
  * 壳组件：管理 useChart 实例、watch、双图联动、refreshCharts
  * 图表配置构建器拆分到 charts/ 子目录
  */
-// @ts-nocheck
-import { nextTick, ref, watch, computed, onUnmounted, getCurrentInstance } from 'vue'
+import { nextTick, ref, watch, computed } from 'vue'
 import { useChart } from '@/hooks'
 import type { EChartsCoreOption } from '@/plugins/echarts'
 import { useMarketInsightStore } from '@/store/modules/market-insight'
@@ -76,10 +75,6 @@ export function useInsightCharts(externals: InsightChartsExternals) {
     normalizeMonthText,
     buildMonthRangeFromList
   }
-
-  // ── 定时器清理（P1-10）────────────────────────────
-  const structureTimerId = ref<number | null>(null)
-  const seasonalTimerId = ref<number | null>(null)
 
   // ── 图表更新摘要（替代 deep:true 8 源监听）────────
   const chartUpdateDigest = computed(() => {
@@ -152,13 +147,13 @@ export function useInsightCharts(externals: InsightChartsExternals) {
 
   // ── 图表配置构建（委托给子模块）──────────────────────────────
   const buildCombined = (): EChartsCoreOption =>
-    buildCombinedChartOption(store, { dualChartMonths }, formatters, useChartHelpers)
+    buildCombinedChartOption(store, { dualChartMonths }, formatters as any, useChartHelpers)
 
   const buildCountryShare = (): EChartsCoreOption =>
     buildCountryShareChartOption(
       store,
       { dualChartMonths, topCountryShareSummary },
-      formatters,
+      formatters as any,
       useChartHelpers
     )
 
@@ -212,45 +207,8 @@ export function useInsightCharts(externals: InsightChartsExternals) {
         updateCountryShareChart(buildCountryShare())
         await bindDualChartSync()
       }
-      if (section === 'structure') {
-        await nextTick()
-        await nextTick()
-        if (structureTimerId.value !== null) clearTimeout(structureTimerId.value)
-        structureTimerId.value = window.setTimeout(() => {
-          structureTimerId.value = null
-          const hasAny = Object.values(store.seasonalDecompositionMap).some(
-            (d) => d && (d.trend.length > 0 || d.seasonal.length > 0 || d.residual.length > 0)
-          )
-          initSeasonalChart(buildSeasonal(), !hasAny)
-          updateSeasonalChart(buildSeasonal())
-        }, 80)
-      }
     },
     { flush: 'post' }
-  )
-
-  watch(
-    [
-      () => store.selectedSeasonalSeries,
-      () => store.seasonalDecompositionMap,
-      () => store.availableColumns,
-      () => store.activeSection
-    ],
-    async () => {
-      if (store.activeSection !== 'structure') return
-      await nextTick()
-      await nextTick()
-      if (seasonalTimerId.value !== null) clearTimeout(seasonalTimerId.value)
-      seasonalTimerId.value = window.setTimeout(() => {
-        seasonalTimerId.value = null
-        const hasAny = Object.values(store.seasonalDecompositionMap).some(
-          (d) => d && (d.trend.length > 0 || d.seasonal.length > 0 || d.residual.length > 0)
-        )
-        initSeasonalChart(buildSeasonal(), !hasAny)
-        updateSeasonalChart(buildSeasonal())
-      }, 60)
-    },
-    { immediate: false }
   )
 
   // ── 专门等 DOM 就绪后再初始化季节分解图 ────────────────────
@@ -265,20 +223,6 @@ export function useInsightCharts(externals: InsightChartsExternals) {
     },
     { immediate: true }
   )
-
-  // ── 组件卸载时清理 timers ──────────────────────────────
-  if (getCurrentInstance()) {
-    onUnmounted(() => {
-      if (structureTimerId.value !== null) {
-        clearTimeout(structureTimerId.value)
-        structureTimerId.value = null
-      }
-      if (seasonalTimerId.value !== null) {
-        clearTimeout(seasonalTimerId.value)
-        seasonalTimerId.value = null
-      }
-    })
-  }
 
   return {
     // chart refs（template 绑 ref）

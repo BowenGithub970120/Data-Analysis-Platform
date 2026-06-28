@@ -1,5 +1,4 @@
 <template>
-  <!-- @ts-nocheck -->
   <div class="market-insight-page bg-bg-secondary text-text-primary p-6">
     <section class="page-hero mb-4">
       <div class="page-hero__content">
@@ -88,7 +87,7 @@
 
           <!-- 右侧列：核心指标 + 操作入口 -->
           <div class="hero-brief-grid__right">
-            <!-- 核心指标快览：可信度 + 模型 + 误差 + 样本 + 特征，6个chips -->
+            <!-- 核心指标快览：Bottom-Up 加权指标（6 chips） -->
             <div class="hero-metric-chips">
               <div class="hero-metric-chip">
                 <span class="hero-metric-chip__label">预测置信度</span>
@@ -98,20 +97,22 @@
                 </div>
               </div>
               <div class="hero-metric-chip">
-                <span class="hero-metric-chip__label">主模型</span>
-                <strong>{{ store.summary?.selected_model || '—' }}</strong>
+                <span class="hero-metric-chip__label">预测方式</span>
+                <strong
+                  >Bottom-Up ({{ bottomUpSuccessCount }}/{{ bottomUpTotalCountries }}国)</strong
+                >
               </div>
               <div class="hero-metric-chip">
-                <span class="hero-metric-chip__label">历史误差率</span>
-                <strong>{{ formatPercent(store.summary?.selected_model_metrics.mape) }}</strong>
+                <span class="hero-metric-chip__label">加权MAPE</span>
+                <strong>{{ formatPercent(bottomUpWeightedMape) }}</strong>
               </div>
               <div class="hero-metric-chip">
-                <span class="hero-metric-chip__label">绝对误差</span>
-                <strong>{{ formatTon(store.summary?.selected_model_metrics.rmse) }}</strong>
+                <span class="hero-metric-chip__label">合计RMSE</span>
+                <strong>{{ formatTon(bottomUpTotalRmse) }}</strong>
               </div>
               <div class="hero-metric-chip">
-                <span class="hero-metric-chip__label">样本量</span>
-                <strong>{{ store.summary?.selected_model_metrics.sample_size || '—' }}</strong>
+                <span class="hero-metric-chip__label">训练国家</span>
+                <strong>{{ bottomUpSuccessCount }}/{{ bottomUpTotalCountries }}</strong>
               </div>
               <div class="hero-metric-chip">
                 <span class="hero-metric-chip__label">特征数</span>
@@ -175,16 +176,7 @@
           :actions-module="actionsModule"
           @save-version="actionsModule.saveCurrentVersion"
         />
-        <InsightStructureTab
-          v-else-if="store.activeSection === 'structure'"
-          :charts-module="chartsModule"
-          :actions-module="actionsModule"
-        />
-        <InsightDiagnosticTab
-          v-else
-          :charts-module="chartsModule"
-          :actions-module="actionsModule"
-        />
+        <InsightDiagnosticTab v-else :actions-module="actionsModule" />
       </template>
 
       <!-- 版本管理 Drawer -->
@@ -291,7 +283,6 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck
   import { useMarketInsightStore } from '@/store/modules/market-insight'
   import { sectionTabs } from './composables/useInsightState'
   import { useInsightFormatters } from './composables/useInsightFormatters'
@@ -300,7 +291,6 @@
   import { useInsightActions } from './composables/useInsightActions'
   import { useInsightLifecycle } from './composables/useInsightLifecycle'
   import InsightOverviewTab from './components/InsightOverviewTab.vue'
-  import InsightStructureTab from './components/InsightStructureTab.vue'
   import InsightDiagnosticTab from './components/InsightDiagnosticTab.vue'
   import InsightSettingsPanel from './components/InsightSettingsPanel.vue'
 
@@ -341,8 +331,16 @@
   const actionsModule = useInsightActions(chartsModule)
 
   // ── Template 暴露（来自 computedResults）──────────────────────
-  const { forecastDelta, absoluteForecastChangeRatio, executiveSummary, topCountryForecasts } =
-    computedResults
+  const {
+    forecastDelta,
+    absoluteForecastChangeRatio,
+    executiveSummary,
+    topCountryForecasts,
+    bottomUpWeightedMape,
+    bottomUpTotalRmse,
+    bottomUpSuccessCount,
+    bottomUpTotalCountries
+  } = computedResults
 
   // ── Lifecycle（onMounted / onActivated）───────────────────────
   useInsightLifecycle({ actionsModule, computedResults, formatters: { buildMonthRangeFromList } })
@@ -384,13 +382,13 @@
 
   .train-model-hint {
     display: inline-block;
-    margin-left: 8px;
     padding: 2px 8px;
+    margin-left: 8px;
     font-size: 12px;
     color: var(--color-text-secondary, #909399);
+    vertical-align: middle;
     background: var(--color-bg-secondary, #f5f7fa);
     border-radius: 4px;
-    vertical-align: middle;
   }
 
   @keyframes train-pulse {
@@ -435,15 +433,15 @@
       padding: 2px 10px;
       font-size: 12px;
       color: var(--el-text-color-secondary, #909399);
+      cursor: pointer;
       background: transparent;
       border: 1px solid var(--el-border-color, #dcdfe6);
       border-radius: 4px;
-      cursor: pointer;
       transition: border-color 0.2s;
 
       &:hover {
-        border-color: var(--el-color-primary, #409eff);
         color: var(--el-color-primary, #409eff);
+        border-color: var(--el-color-primary, #409eff);
       }
     }
   }
@@ -462,24 +460,24 @@
     border-radius: var(--radius-md, 12px);
 
     &__icon {
-      font-size: 48px;
       margin-bottom: 16px;
+      font-size: 48px;
       opacity: 0.6;
     }
 
     &__title {
+      margin-bottom: 8px;
       font-size: 18px;
       font-weight: 600;
       color: var(--text-primary, #111);
-      margin-bottom: 8px;
     }
 
     &__desc {
       max-width: 480px;
+      margin-bottom: 24px;
       font-size: 14px;
       line-height: 1.6;
       color: var(--text-secondary, #6b7280);
-      margin-bottom: 24px;
     }
 
     &__action {
@@ -487,10 +485,10 @@
       font-size: 14px;
       font-weight: 500;
       color: #fff;
+      cursor: pointer;
       background: var(--color-primary, #2563eb);
       border: none;
       border-radius: var(--radius-sm, 6px);
-      cursor: pointer;
       transition:
         opacity 0.2s,
         transform 0.1s;
@@ -504,8 +502,8 @@
       }
 
       &:disabled {
-        opacity: 0.5;
         cursor: not-allowed;
+        opacity: 0.5;
       }
     }
   }

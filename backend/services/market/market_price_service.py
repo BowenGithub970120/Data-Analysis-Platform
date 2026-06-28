@@ -47,6 +47,7 @@ _ALLOWED_FIELDS = {
     "metric_value",
     "unit",
     "id",
+    "source",
 }
 
 # 排序白名单
@@ -85,6 +86,7 @@ VALID_MACRO_SORT_COLS = {
     "change_value",
     "change_ratio",
     "updated_at",
+    "source",
 }
 
 

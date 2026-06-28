@@ -67,6 +67,8 @@ class CountryForecastResult:
     model_mode: str = "auto"
     enabled_models: list[str] | None = None
     model_params: dict[str, Any] | None = None
+    residuals: list[float] | None = None  # 模型残差（供诊断Tab深度图表）
+    predictions: list[float] | None = None  # 模型预测值（供诊断Tab深度图表）
 
 
 @dataclass
@@ -321,6 +323,19 @@ def _predict_single_country(
         reverse_map = {v: k for k, v in name_map.items()}
         model_key = reverse_map.get(model.model_name, model.model_name)
 
+        # 捕获模型残差与预测值（供诊断Tab深度图表：直方图/ACF/PACF/相空间）
+        residuals_list: list[float] | None = None
+        predictions_list: list[float] | None = None
+        try:
+            if hasattr(model, "residuals") and model.residuals is not None:
+                _res = model.residuals.dropna().astype(float)
+                residuals_list = [float(v) for v in _res.values.tolist()]
+            if hasattr(model, "predictions") and model.predictions is not None:
+                _pred = model.predictions.dropna().astype(float)
+                predictions_list = [float(v) for v in _pred.values.tolist()]
+        except Exception:
+            pass  # 非致命：residuals/predictions 缺失不影响预测值
+
         return CountryForecastResult(
             country_key=country_key,
             country_label=country_label,
@@ -339,6 +354,8 @@ def _predict_single_country(
             enabled_models=enabled_models,
             model_params=model_params,
             optimized_params=optimized_params,
+            residuals=residuals_list,
+            predictions=predictions_list,
         )
 
     except Exception as exc:
@@ -403,11 +420,10 @@ def run_bottom_up_forecast(
             )
             futures[future] = country_key
 
-        finished = 0
-        for future in as_completed(futures):
+        for finished, future in enumerate(as_completed(futures), start=1):
             country_key = futures[future]
             if progress_callback:
-                progress_callback(finished, total_countries, country_key)
+                progress_callback(finished - 1, total_countries, country_key)
             try:
                 result = future.result()
                 results[country_key] = result
@@ -430,7 +446,6 @@ def run_bottom_up_forecast(
                     enabled_models=(country_config or {}).get("enabled_models") if country_config else None,
                     model_params=(country_config or {}).get("model_params") if country_config else None,
                 )
-            finished += 1
             if progress_callback:
                 progress_callback(finished, total_countries, country_key)
 
@@ -471,6 +486,8 @@ def run_bottom_up_forecast(
             "enabled_models": result.enabled_models,
             "model_params": result.model_params,
             "optimized_params": result.optimized_params,
+            "residuals": result.residuals,
+            "predictions": result.predictions,
         }
 
     return BottomUpResult(
