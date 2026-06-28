@@ -10,16 +10,16 @@
         <span class="macro-date-range__label">数据周期：</span>
         <ElDatePicker
           v-model="dateRange"
-          type="monthrange"
+          type="daterange"
           range-separator="至"
-          start-placeholder="起始月"
-          end-placeholder="结束月"
-          format="YYYY-MM"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+          format="YYYY-MM-DD"
           value-format="YYYY-MM-DD"
           :clearable="true"
           :disabled-date="disabledDate"
           size="small"
-          style="width: 200px"
+          style="width: 240px"
           @change="onDateRangeChange"
         />
       </div>
@@ -54,6 +54,9 @@
           <MacroOverviewTab v-if="cpiTabMounted" ref="macroOverviewRef" />
           <div class="domestic-kline-section">
             <BeefImportKlineChart v-if="cpiTabMounted" ref="klineChartRef" />
+          </div>
+          <div class="domestic-arbitrage-section" style="margin-top: 16px">
+            <BeefSetArbitrageChart v-if="cpiTabMounted" />
           </div>
           <div class="domestic-chart-section">
             <SyncedChartRow
@@ -130,6 +133,9 @@
   const BeefImportKlineChart = defineAsyncComponent(
     () => import('./components/BeefImportKlineChart.vue')
   )
+  const BeefSetArbitrageChart = defineAsyncComponent(
+    () => import('./components/BeefSetArbitrageChart.vue')
+  )
   const SyncedChartRow = defineAsyncComponent(() => import('./components/SyncedChartRow.vue'))
 
   // 以下两个 tab 及其 composable 在首次激活时才加载
@@ -202,7 +208,7 @@
   const activeTab = ref('cpi')
 
   // ── 全局日期范围控制 ──
-  const DEFAULT_START = dayjs().subtract(1, 'year').startOf('month').format('YYYY-MM-DD')
+  const DEFAULT_START = dayjs().subtract(1, 'year').format('YYYY-MM-DD')
   const DEFAULT_END = dayjs().format('YYYY-MM-DD')
   const dateRange = ref<[string, string] | null>(null)
 
@@ -210,8 +216,8 @@
   if (cpiStore.displayDateStart && cpiStore.displayDateEnd) {
     dateRange.value = [cpiStore.displayDateStart, cpiStore.displayDateEnd]
   } else {
-    const start = dayjs(DEFAULT_START).startOf('month').format('YYYY-MM-DD')
-    const end = dayjs(DEFAULT_END).endOf('month').format('YYYY-MM-DD')
+    const start = dayjs(DEFAULT_START).format('YYYY-MM-DD')
+    const end = dayjs(DEFAULT_END).format('YYYY-MM-DD')
     dateRange.value = [start, end]
     cpiStore.displayDateStart = start
     cpiStore.displayDateEnd = end
@@ -223,10 +229,8 @@
 
   function onDateRangeChange(val: [string, string] | null) {
     if (val && val.length === 2) {
-      // 确保起始日期是当月1日
-      cpiStore.displayDateStart = dayjs(val[0]).startOf('month').format('YYYY-MM-DD')
-      // 确保结束日期是当月最后一天
-      cpiStore.displayDateEnd = dayjs(val[1]).endOf('month').format('YYYY-MM-DD')
+      cpiStore.displayDateStart = val[0]
+      cpiStore.displayDateEnd = val[1]
     } else {
       cpiStore.displayDateStart = null
       cpiStore.displayDateEnd = null

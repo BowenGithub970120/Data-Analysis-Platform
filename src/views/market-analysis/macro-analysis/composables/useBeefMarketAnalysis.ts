@@ -801,7 +801,7 @@ export function useBeefMarketAnalysis() {
     if (_initialized) return
     _initialized = true
     const start =
-      cpiStore.displayDateStart || dayjs().subtract(1, 'year').startOf('month').format('YYYY-MM-DD')
+      cpiStore.displayDateStart || dayjs().subtract(1, 'year').format('YYYY-MM-DD')
     const end = cpiStore.displayDateEnd || dayjs().format('YYYY-MM-DD')
     fetchAllData(start, end)
     fetchBrazilExportData()

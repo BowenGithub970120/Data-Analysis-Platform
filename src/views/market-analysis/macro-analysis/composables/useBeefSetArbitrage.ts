@@ -1,0 +1,367 @@
+import { ref, computed, onMounted, watch } from 'vue'
+import dayjs from 'dayjs'
+import { getMarketPrices, type MarketPriceRecord } from '@/api/market/market-price'
+import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
+
+export interface SetPartConfig {
+  part: string
+  weight: number // 0-100
+}
+
+export interface SetConfig {
+  id: string
+  name: string
+  matchKeywords: string[]
+  parts: SetPartConfig[]
+}
+
+export const DEFAULT_SET_CONFIGS: SetConfig[] = [
+  {
+    id: '8',
+    name: '八件套',
+    matchKeywords: ['八件套', '8件套'],
+    parts: [
+      { part: '保乐肩', weight: 12.5 },
+      { part: '上脑心', weight: 12.5 },
+      { part: '脖肉', weight: 12.5 },
+      { part: '嫩肩肉', weight: 12.5 },
+      { part: '胸部肋条', weight: 12.5 },
+      { part: '前腱', weight: 12.5 },
+      { part: '板腱', weight: 12.5 },
+      { part: '胸肉', weight: 12.5 }
+    ]
+  },
+  {
+    id: '7',
+    name: '七件套',
+    matchKeywords: ['七件套', '7件套'],
+    parts: [
+      { part: '嫩肩肉', weight: 14.28 },
+      { part: '板腱', weight: 14.28 },
+      { part: '肩胛', weight: 14.28 },
+      { part: '胸肉', weight: 14.28 },
+      { part: '保乐肩', weight: 14.28 },
+      { part: '前腱', weight: 14.28 },
+      { part: '脖肉', weight: 14.32 }
+    ]
+  },
+  {
+    id: '6',
+    name: '六件套',
+    matchKeywords: ['六件套', '6件套'],
+    parts: [
+      { part: '肩胛', weight: 16.66 },
+      { part: '胸肉', weight: 16.66 },
+      { part: '保乐肩', weight: 16.66 },
+      { part: '前腱', weight: 16.66 },
+      { part: '脖肉', weight: 16.66 },
+      { part: '嫩肩肉', weight: 16.7 }
+    ]
+  },
+  {
+    id: '5',
+    name: '五件套',
+    matchKeywords: ['五件套', '5件套'],
+    parts: [
+      { part: '肩胛', weight: 20 },
+      { part: '胸肉', weight: 20 },
+      { part: '保乐肩', weight: 20 },
+      { part: '前腱', weight: 20 },
+      { part: '脖肉', weight: 20 }
+    ]
+  }
+]
+
+export interface ArbitrageChartData {
+  date: string
+  setPrice: number | null
+  synthPrice: number | null
+}
+
+export function useBeefSetArbitrage() {
+  const loading = ref(false)
+  const error = ref<string | null>(null)
+  const allRecords = ref<any[]>([])
+
+  // 筛选状态
+  const setDataSources = ref<string[]>([])
+  const partDataSources = ref<string[]>([])
+  const supplyTypes = ref<string[]>([])
+  const origins = ref<string[]>([])
+  const factoryCodes = ref<string[]>([])
+
+  // 件套配置状态
+  const setConfigs = ref<SetConfig[]>(JSON.parse(JSON.stringify(DEFAULT_SET_CONFIGS)))
+  const activeSetId = ref<string>('8')
+
+  // 所有可选值
+  const allDataSources = ref<string[]>([])
+  const allSupplyTypes = ref<string[]>([])
+  const allOrigins = ref<string[]>([])
+  const allFactoryCodes = ref<string[]>([])
+  const allParts = ref<string[]>([]) // 用于配置弹窗中选择部位
+
+  const cpiStore = useMacroAnalysisStore()
+
+  function extractDate(raw: string): string {
+    if (!raw) return ''
+    const d = dayjs(raw)
+    if (d.isValid()) return d.format('YYYY-MM-DD')
+    const m = raw.match(/(\d{4})-?(\d{2})-?(\d{2})/)
+    if (m) return `${m[1]}-${m[2]}-${m[3]}`
+    return ''
+  }
+
+  async function fetchAllRecords(startDate?: string, endDate?: string) {
+    loading.value = true
+    error.value = null
+
+    try {
+      const pageSize = 50000
+      const params: Record<string, unknown> = { page: 1, pageSize }
+      if (startDate) params.startDate = startDate
+      if (endDate) params.endDate = endDate
+      params.productCategory = '牛产品'
+
+      const res = await getMarketPrices(params)
+      if (!res || !res.data) throw new Error('获取综合价格数据失败')
+
+      let allData = res.data || []
+      const totalCount = res.total || 0
+      const totalPages = Math.ceil(totalCount / pageSize)
+
+      if (totalPages > 1) {
+        const remainingPages = Array.from({ length: totalPages - 1 }, (_, i) => i + 2)
+        const results = await Promise.all(
+          remainingPages.map((page) => getMarketPrices({ ...params, page }))
+        )
+        for (const result of results) {
+          if (result && result.data) {
+            allData = allData.concat(result.data)
+          }
+        }
+      }
+
+      const records = allData
+        .filter((r: MarketPriceRecord) => {
+          const cat = String(r.product_category ?? '')
+          return cat === '牛产品' || !cat || cat.includes('牛')
+        })
+        .map((r: MarketPriceRecord) => ({
+          dataSource: String(r.data_source ?? ''),
+          supplyType: String(r.supply_type ?? ''),
+          origin: String(r.origin ?? ''),
+          part: String(r.product_name ?? '').trim(), // 不做归一化，保留原始名称用于匹配件套和散件
+          factoryCode: String(r.factory_code ?? ''),
+          price: Number(r.price ?? 0),
+          date: extractDate(String(r.date ?? ''))
+        }))
+        .filter((r) => r.date && r.price && r.price > 0)
+
+      allRecords.value = records
+
+      // 提取可选项
+      const dataSourceSet = new Set<string>()
+      const supplySet = new Set<string>()
+      const originSet = new Set<string>()
+      const factoryCodeSet = new Set<string>()
+      const partSet = new Set<string>()
+
+      for (const r of records) {
+        if (r.dataSource) dataSourceSet.add(r.dataSource)
+        if (r.supplyType) supplySet.add(r.supplyType)
+        if (r.origin) originSet.add(r.origin)
+        if (r.factoryCode) factoryCodeSet.add(r.factoryCode)
+        if (r.part) partSet.add(r.part)
+      }
+
+      allDataSources.value = Array.from(dataSourceSet).sort()
+      allSupplyTypes.value = Array.from(supplySet).sort()
+      allOrigins.value = Array.from(originSet).sort()
+      allFactoryCodes.value = Array.from(factoryCodeSet).sort()
+      allParts.value = Array.from(partSet).sort()
+
+      // 尝试从 distinct 接口获取更全的选项
+      try {
+        const { getMarketPriceDistinct } = await import('@/api/market/market-price')
+        const distinctRes = await getMarketPriceDistinct()
+        if (distinctRes) {
+          if (distinctRes.data_source) {
+            distinctRes.data_source.forEach((ds) => {
+              if (ds) dataSourceSet.add(ds)
+            })
+            allDataSources.value = Array.from(dataSourceSet).sort()
+          }
+          if (distinctRes.product_name) {
+            distinctRes.product_name.forEach((pn) => {
+              if (pn) partSet.add(pn.trim())
+            })
+            allParts.value = Array.from(partSet).sort()
+          }
+        }
+      } catch (err) {
+        console.warn('Failed to fetch distinct data sources:', err)
+      }
+
+      // 设置默认筛选值
+      if (
+        !supplyTypes.value.length ||
+        !supplyTypes.value.every((s) => allSupplyTypes.value.includes(s))
+      ) {
+        const defaultSupply = allSupplyTypes.value.find((s) => s.includes('现货'))
+        if (defaultSupply) supplyTypes.value = [defaultSupply]
+      }
+
+      if (!origins.value.length || !origins.value.every((o) => allOrigins.value.includes(o))) {
+        const defaultOrigin = allOrigins.value.find((o) => o.includes('巴西'))
+        if (defaultOrigin) origins.value = [defaultOrigin]
+      }
+
+      if (!setDataSources.value.every((d) => allDataSources.value.includes(d))) {
+        setDataSources.value = []
+      }
+      if (!partDataSources.value.every((d) => allDataSources.value.includes(d))) {
+        partDataSources.value = []
+      }
+      if (!factoryCodes.value.every((f) => allFactoryCodes.value.includes(f))) {
+        factoryCodes.value = []
+      }
+    } catch (e: unknown) {
+      error.value = e instanceof Error ? e.message : '数据加载失败'
+    } finally {
+      loading.value = false
+    }
+  }
+
+  const filteredRecords = computed(() => {
+    return allRecords.value.filter((r) => {
+      if (supplyTypes.value.length && !supplyTypes.value.includes(r.supplyType)) return false
+      if (origins.value.length && !origins.value.includes(r.origin)) return false
+      if (factoryCodes.value.length && !factoryCodes.value.includes(r.factoryCode)) return false
+      return true
+    })
+  })
+
+  const chartData = computed<ArbitrageChartData[]>(() => {
+    const records = filteredRecords.value
+    if (!records.length) return []
+
+    const activeConfig = setConfigs.value.find((c) => c.id === activeSetId.value)
+    if (!activeConfig) return []
+
+    // 按日期分组
+    const dateMap = new Map<string, { setPrices: number[]; partPrices: Record<string, number[]> }>()
+
+    for (const r of records) {
+      if (!dateMap.has(r.date)) {
+        dateMap.set(r.date, { setPrices: [], partPrices: {} })
+      }
+      const dayData = dateMap.get(r.date)!
+
+      // 检查是否是件套成品
+      const isSet = activeConfig.matchKeywords.some((kw) => r.part.includes(kw))
+      if (isSet) {
+        if (!setDataSources.value.length || setDataSources.value.includes(r.dataSource)) {
+          dayData.setPrices.push(r.price)
+        }
+      }
+
+      // 检查是否是散件
+      for (const pConfig of activeConfig.parts) {
+        if (r.part.includes(pConfig.part)) {
+          if (!partDataSources.value.length || partDataSources.value.includes(r.dataSource)) {
+            if (!dayData.partPrices[pConfig.part]) {
+              dayData.partPrices[pConfig.part] = []
+            }
+            dayData.partPrices[pConfig.part].push(r.price)
+          }
+        }
+      }
+    }
+
+    const sortedDates = Array.from(dateMap.keys()).sort()
+    const result: ArbitrageChartData[] = []
+
+    // 用于前向填充散件价格
+    const lastKnownPartPrices: Record<string, number> = {}
+
+    for (const date of sortedDates) {
+      const dayData = dateMap.get(date)!
+
+      // 计算件套成品均价
+      let setPrice: number | null = null
+      if (dayData.setPrices.length > 0) {
+        const sum = dayData.setPrices.reduce((a, b) => a + b, 0)
+        setPrice = Number((sum / dayData.setPrices.length / 1000).toFixed(2)) // 转换为元/公斤
+      }
+
+      // 计算散件合成价格
+      let synthPrice: number | null = null
+      let allPartsAvailable = true
+      let currentSynthSum = 0
+
+      for (const pConfig of activeConfig.parts) {
+        const prices = dayData.partPrices[pConfig.part]
+        let partAvgPrice: number | null = null
+
+        if (prices && prices.length > 0) {
+          const sum = prices.reduce((a, b) => a + b, 0)
+          partAvgPrice = sum / prices.length
+          lastKnownPartPrices[pConfig.part] = partAvgPrice // 更新最新已知价格
+        } else if (lastKnownPartPrices[pConfig.part] !== undefined) {
+          partAvgPrice = lastKnownPartPrices[pConfig.part] // 使用前向填充
+        } else {
+          allPartsAvailable = false // 缺失某个部位且没有历史数据
+          break
+        }
+
+        if (partAvgPrice !== null) {
+          currentSynthSum += partAvgPrice * (pConfig.weight / 100)
+        }
+      }
+
+      if (allPartsAvailable && activeConfig.parts.length > 0) {
+        synthPrice = Number((currentSynthSum / 1000).toFixed(2)) // 转换为元/公斤
+      }
+
+      // 只有当至少有一个价格存在时才加入图表
+      if (setPrice !== null || synthPrice !== null) {
+        result.push({ date, setPrice, synthPrice })
+      }
+    }
+
+    return result
+  })
+
+  onMounted(() => {
+    const start = cpiStore.displayDateStart || dayjs().subtract(1, 'year').format('YYYY-MM-DD')
+    const end = cpiStore.displayDateEnd || dayjs().format('YYYY-MM-DD')
+    fetchAllRecords(start, end)
+  })
+
+  watch(
+    () => [cpiStore.displayDateStart, cpiStore.displayDateEnd] as const,
+    ([start, end]) => {
+      if (start && end) fetchAllRecords(start, end)
+    }
+  )
+
+  return {
+    loading,
+    error,
+    allDataSources,
+    allSupplyTypes,
+    allOrigins,
+    allFactoryCodes,
+    allParts,
+    setDataSources,
+    partDataSources,
+    supplyTypes,
+    origins,
+    factoryCodes,
+    setConfigs,
+    activeSetId,
+    chartData,
+    fetchAllRecords
+  }
+}

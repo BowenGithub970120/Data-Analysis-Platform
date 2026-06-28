@@ -337,8 +337,7 @@ export function useBeefImportKline() {
   const cpiStore = useMacroAnalysisStore()
 
   onMounted(() => {
-    const start =
-      cpiStore.displayDateStart || dayjs().subtract(1, 'year').startOf('month').format('YYYY-MM-DD')
+    const start = cpiStore.displayDateStart || dayjs().subtract(1, 'year').format('YYYY-MM-DD')
     const end = cpiStore.displayDateEnd || dayjs().format('YYYY-MM-DD')
     fetchAllRecords(start, end)
   })
