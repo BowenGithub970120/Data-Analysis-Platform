@@ -1,4 +1,4 @@
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, shallowRef, computed, onMounted, watch } from 'vue'
 import dayjs from 'dayjs'
 import { getMarketPrices, type MarketPriceRecord } from '@/api/market/market-price'
 import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
@@ -85,7 +85,8 @@ export interface ArbitrageChartData {
 export function useBeefSetArbitrage() {
   const loading = ref(false)
   const error = ref<string | null>(null)
-  const allRecords = ref<any[]>([])
+  // 使用 shallowRef 避免 Vue 对大量数据进行深度代理，极大提升性能
+  const allRecords = shallowRef<any[]>([])
 
   // 共用筛选状态
   const savedDataSources = localStorage.getItem('beefSetArbitrageDataSources')
@@ -248,10 +249,14 @@ export function useBeefSetArbitrage() {
 
   // 共用筛选后的数据
   const sharedFilteredRecords = computed(() => {
+    const dsSet = new Set(dataSources.value)
+    const stSet = new Set(supplyTypes.value)
+    const orSet = new Set(origins.value)
+
     return allRecords.value.filter((r) => {
-      if (dataSources.value.length && !dataSources.value.includes(r.dataSource)) return false
-      if (supplyTypes.value.length && !supplyTypes.value.includes(r.supplyType)) return false
-      if (origins.value.length && !origins.value.includes(r.origin)) return false
+      if (dsSet.size > 0 && !dsSet.has(r.dataSource)) return false
+      if (stSet.size > 0 && !stSet.has(r.supplyType)) return false
+      if (orSet.size > 0 && !orSet.has(r.origin)) return false
       return true
     })
   })
@@ -283,6 +288,15 @@ export function useBeefSetArbitrage() {
     const activeConfig = setConfigs.value.find((c) => c.id === activeSetId.value)
     if (!activeConfig) return []
 
+    // 预处理配置，避免在循环中重复读取响应式数据和执行低效操作
+    const matchKeywords = activeConfig.matchKeywords
+    const partsConfig = activeConfig.parts.map((p) => ({
+      part: p.part,
+      factoryCodes: p.factoryCodes && p.factoryCodes.length > 0 ? new Set(p.factoryCodes) : null
+    }))
+    const sfCodes = setFactoryCodes.value.length > 0 ? new Set(setFactoryCodes.value) : null
+    const spCodes = setParts.value.length > 0 ? new Set(setParts.value) : null
+
     // 按日期分组
     const dateMap = new Map<string, { setPrices: number[]; partPrices: Record<string, number[]> }>()
 
@@ -293,23 +307,27 @@ export function useBeefSetArbitrage() {
       const dayData = dateMap.get(r.date)!
 
       // 检查是否是件套成品
-      const isSet = activeConfig.matchKeywords.some((kw) => r.part.includes(kw))
+      let isSet = false
+      for (let i = 0; i < matchKeywords.length; i++) {
+        if (r.part.includes(matchKeywords[i])) {
+          isSet = true
+          break
+        }
+      }
+
       if (isSet) {
-        const matchFactory =
-          !setFactoryCodes.value.length || setFactoryCodes.value.includes(r.factoryCode)
-        const matchPart = !setParts.value.length || setParts.value.includes(r.part)
+        const matchFactory = !sfCodes || sfCodes.has(r.factoryCode)
+        const matchPart = !spCodes || spCodes.has(r.part)
         if (matchFactory && matchPart) {
           dayData.setPrices.push(r.price)
         }
       }
 
       // 检查是否是散件
-      for (const pConfig of activeConfig.parts) {
+      for (let i = 0; i < partsConfig.length; i++) {
+        const pConfig = partsConfig[i]
         if (r.part.includes(pConfig.part)) {
-          const matchFactory =
-            !pConfig.factoryCodes ||
-            pConfig.factoryCodes.length === 0 ||
-            pConfig.factoryCodes.includes(r.factoryCode)
+          const matchFactory = !pConfig.factoryCodes || pConfig.factoryCodes.has(r.factoryCode)
           if (matchFactory) {
             if (!dayData.partPrices[pConfig.part]) {
               dayData.partPrices[pConfig.part] = []
