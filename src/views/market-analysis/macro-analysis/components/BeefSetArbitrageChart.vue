@@ -1,5 +1,5 @@
 <template>
-  <div class="fd-chart-container">
+  <ChartTableCard class="fd-chart-container" :data="chartData" :columns="tableColumns">
     <!-- 顶部件套规格选择 (类似进口数据分析tab) -->
     <div class="caliber-dimension-bar">
       <span class="caliber-dimension-label">件套规格：</span>
@@ -275,7 +275,7 @@
         </span>
       </template>
     </ElDialog>
-  </div>
+  </ChartTableCard>
 </template>
 
 <script setup lang="ts">
@@ -283,9 +283,23 @@
   import { echarts } from '@/plugins/echarts'
   import { useBeefSetArbitrage, type SetConfig } from '../composables/useBeefSetArbitrage'
   import { ElMessage } from '@/utils/element'
+  import ChartTableCard from './ChartTableCard.vue'
 
   const arbitrage = useBeefSetArbitrage()
   const chartData = computed(() => arbitrage.chartData.value)
+
+  const activeConfigName = computed(() => {
+    const config = arbitrage.setConfigs.value.find((c) => c.id === arbitrage.activeSetId.value)
+    return config ? config.name : '件套'
+  })
+
+  // ---- 表格列配置 ----
+  const tableColumns = computed(() => [
+    { prop: 'date', label: '日期', minWidth: 120 },
+    { prop: 'setPrice', label: `${activeConfigName.value}成品价格(元/公斤)`, minWidth: 150 },
+    { prop: 'synthPrice', label: '散件合成价格(元/公斤)', minWidth: 150 },
+    { prop: 'spread', label: '价差(合成-成品)', minWidth: 150 }
+  ])
 
   // ---- ECharts ----
   const chartRef = ref<HTMLDivElement | null>(null)
@@ -308,6 +322,15 @@
     const spreads = chartData.value.map((d) => d.spread)
 
     const option = {
+      title: {
+        text: `${activeConfigName.value}套利模型对比`,
+        left: 'center',
+        top: 0,
+        textStyle: {
+          fontSize: 16,
+          fontWeight: 'normal'
+        }
+      },
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'cross' },
@@ -320,7 +343,7 @@
           params.forEach((p: any) => {
             let val = p.value !== null && p.value !== undefined ? Number(p.value).toFixed(2) : '-'
             let suffix = ''
-            if (p.seriesName === '件套成品价格' && dataItem.isSetFilled) {
+            if (p.seriesName === `${activeConfigName.value}成品价格` && dataItem.isSetFilled) {
               suffix = ' <span style="color:#e6a23c;font-size:12px">(前向填充)</span>'
             }
             if (p.seriesName === '散件合成价格' && dataItem.isSynthFilled) {
@@ -335,9 +358,16 @@
         }
       },
       legend: {
-        data: ['件套成品价格', '散件合成价格', '价差(合成-成品)'],
-        top: 10,
+        data: [`${activeConfigName.value}成品价格`, '散件合成价格', '价差(合成-成品)'],
+        top: 30,
         left: 20
+      },
+      toolbox: {
+        feature: {
+          dataView: { show: true, readOnly: false, title: '数据视图' },
+          saveAsImage: { show: true, title: '保存为图片' }
+        },
+        right: 20
       },
       grid: {
         left: '3%',
@@ -382,7 +412,7 @@
           }
         },
         {
-          name: '件套成品价格',
+          name: `${activeConfigName.value}成品价格`,
           type: 'line',
           data: setPrices,
           smooth: true,
