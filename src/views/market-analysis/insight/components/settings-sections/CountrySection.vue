@@ -1,9 +1,6 @@
 @ts-nocheck
 <template>
   <SectionShell title="分国预测" badge="主预测方法" :active="active" @toggle="$emit('toggle')">
-    <div class="drawer-guide" style="color: var(--el-color-info)">
-      系统对9国分别独立预测并加总，作为唯一预测方法。
-    </div>
     <CountryModelSelector />
   </SectionShell>
 </template>
@@ -17,5 +14,5 @@
 </script>
 
 <style lang="scss" scoped>
-  @use './shared';
+  @use './shared.scss';
 </style>

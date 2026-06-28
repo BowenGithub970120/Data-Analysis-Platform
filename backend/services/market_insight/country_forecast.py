@@ -276,6 +276,20 @@ def _predict_single_country(
         if pd.api.types.is_numeric_dtype(df[col]):
             df[col] = df[col].ffill()
 
+    # ── 因子桥接：PCA 降维注入因子得分列 ──────────────────────────────
+    factor_info: dict[str, Any] | None = None
+    factor_cols: list[str] = []
+    try:
+        from .factor_bridge import compute_factor_scores, should_use_factor_scores
+
+        if should_use_factor_scores(df, col_key, runtime_config):
+            df, factor_cols, factor_info = compute_factor_scores(
+                df, target_col=col_key,
+            )
+            logger.debug("国家 %s 注入 %d 个因子得分列", country_key, len(factor_cols))
+    except Exception:
+        logger.debug("国家 %s 因子桥接跳过（数据不足或异常）", country_key, exc_info=True)
+
     optimized_params: dict[str, Any] | None = None
 
     # ── 参数最优化：网格搜索最优 (p,d,q)(P,D,Q) ──

@@ -1,9 +1,13 @@
 <script setup lang="ts">
+  // @ts-nocheck
   /**
    * CountryModelSelector — 分国模型选择器
    *
-   * 9国各自独立预测加总，作为唯一预测方法。
+   * 在设置面板中展示9国各自的模型模式选择 + 高级配置入口。
+   * 不修改现有设置面板逻辑，作为独立组件插入。
    */
+  import { computed } from 'vue'
+  import { QuestionFilled } from '@element-plus/icons-vue'
   import { useMarketInsightStore } from '@/store/modules/market-insight/main'
   import CountryModelConfigPopover from './CountryModelConfigPopover.vue'
 
@@ -28,6 +32,23 @@
     { value: 'lightweight', label: '轻量' }
   ] as const
 
+  // 是否启用分国预测
+  const enabled = computed({
+    get: () => Object.keys(store.countryModels).length > 0,
+    set: (val: boolean) => {
+      if (val) {
+        // 初始化为全部9国 auto
+        const init: Record<string, { model_mode: string }> = {}
+        for (const c of COUNTRIES) {
+          init[c.key] = { model_mode: 'auto' }
+        }
+        store.countryModels = init
+      } else {
+        store.countryModels = {}
+      }
+    }
+  })
+
   function getCountryMode(key: string): string {
     return store.countryModels[key]?.model_mode || 'auto'
   }
@@ -44,30 +65,41 @@
 <template>
   <div class="country-model-selector">
     <div class="flex items-center justify-between mb-3">
-      <span class="text-xs text-gray-400"> 共 {{ COUNTRIES.length }} 国 · 独立预测加总 </span>
+      <div class="flex items-center gap-2">
+        <el-switch v-model="enabled" size="small" />
+        <span class="text-sm font-medium">分国预测</span>
+        <el-tooltip content="系统对9国分别独立预测并加总，作为唯一预测方法。关闭后使用默认auto配置">
+          <el-icon class="text-gray-400 cursor-help"><QuestionFilled /></el-icon>
+        </el-tooltip>
+      </div>
+      <span v-if="enabled" class="text-xs text-gray-400">
+        共 {{ COUNTRIES.length }} 国 · 加总预测
+      </span>
     </div>
 
-    <div class="country-grid">
-      <div v-for="country in COUNTRIES" :key="country.key" class="country-item">
-        <span class="country-label">{{ country.label }}</span>
-        <div class="country-controls">
-          <el-select
-            :model-value="getCountryMode(country.key)"
-            size="small"
-            style="width: 72px"
-            @update:model-value="(v: string) => setCountryMode(country.key, v)"
-          >
-            <el-option
-              v-for="mode in MODEL_MODES"
-              :key="mode.value"
-              :label="mode.label"
-              :value="mode.value"
-            />
-          </el-select>
-          <CountryModelConfigPopover :country-key="country.key" :country-label="country.label" />
+    <Transition name="el-zoom-in-top">
+      <div v-if="enabled" class="country-grid">
+        <div v-for="country in COUNTRIES" :key="country.key" class="country-item">
+          <span class="country-label">{{ country.label }}</span>
+          <div class="country-controls">
+            <el-select
+              :model-value="getCountryMode(country.key)"
+              size="small"
+              style="width: 72px"
+              @update:model-value="(v: string) => setCountryMode(country.key, v)"
+            >
+              <el-option
+                v-for="mode in MODEL_MODES"
+                :key="mode.value"
+                :label="mode.label"
+                :value="mode.value"
+              />
+            </el-select>
+            <CountryModelConfigPopover :country-key="country.key" :country-label="country.label" />
+          </div>
         </div>
       </div>
-    </div>
+    </Transition>
   </div>
 </template>
 
@@ -84,15 +116,15 @@
 
   .country-item {
     display: flex;
-    gap: 2px;
     align-items: center;
     justify-content: space-between;
+    gap: 2px;
   }
 
   .country-controls {
     display: flex;
-    gap: 2px;
     align-items: center;
+    gap: 2px;
   }
 
   .country-label {

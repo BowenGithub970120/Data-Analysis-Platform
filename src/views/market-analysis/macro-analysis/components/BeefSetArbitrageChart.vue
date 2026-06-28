@@ -4,7 +4,11 @@
     <div class="caliber-dimension-bar">
       <span class="caliber-dimension-label">件套规格：</span>
       <ElRadioGroup v-model="arbitrage.activeSetId.value" size="small">
-        <ElRadioButton v-for="config in arbitrage.setConfigs.value" :key="config.id" :value="config.id">
+        <ElRadioButton
+          v-for="config in arbitrage.setConfigs.value"
+          :key="config.id"
+          :value="config.id"
+        >
           {{ config.name }}
         </ElRadioButton>
       </ElRadioGroup>
@@ -16,19 +20,22 @@
         <span class="panel-stat panel-stat--latest">
           <i class="panel-dot" />最新价差:
           <strong :class="arbitrage.latestSpread.value >= 0 ? 'text-green' : 'text-red'">
-            {{ arbitrage.latestSpread.value > 0 ? '+' : '' }}{{ arbitrage.latestSpread.value.toFixed(2) }} 元/公斤
+            {{ arbitrage.latestSpread.value > 0 ? '+' : ''
+            }}{{ arbitrage.latestSpread.value.toFixed(2) }} 元/公斤
           </strong>
         </span>
         <span class="panel-stat">
           平均价差:
           <strong :class="arbitrage.avgSpread.value >= 0 ? 'text-green' : 'text-red'">
-            {{ arbitrage.avgSpread.value > 0 ? '+' : '' }}{{ arbitrage.avgSpread.value.toFixed(2) }} 元/公斤
+            {{ arbitrage.avgSpread.value > 0 ? '+' : ''
+            }}{{ arbitrage.avgSpread.value.toFixed(2) }} 元/公斤
           </strong>
         </span>
         <span class="panel-stat">
           平均价差率:
           <strong :class="arbitrage.avgSpreadRate.value >= 0 ? 'text-green' : 'text-red'">
-            {{ arbitrage.avgSpreadRate.value > 0 ? '+' : '' }}{{ arbitrage.avgSpreadRate.value.toFixed(2) }}%
+            {{ arbitrage.avgSpreadRate.value > 0 ? '+' : ''
+            }}{{ arbitrage.avgSpreadRate.value.toFixed(2) }}%
           </strong>
         </span>
       </div>
@@ -51,17 +58,12 @@
         <span class="kline-stage__hint">暂无匹配数据，请调整筛选条件</span>
       </div>
       <div v-else class="kline-stage__chart-container">
-        <div ref="chartRef" class="fd-chart" style="height: 450px;" />
+        <div ref="chartRef" class="fd-chart" style="height: 450px" />
       </div>
     </div>
 
     <!-- 配置弹窗 -->
-    <ElDialog
-      v-model="configDialogVisible"
-      title="参数配置"
-      width="700px"
-      destroy-on-close
-    >
+    <ElDialog v-model="configDialogVisible" title="参数配置" width="700px" destroy-on-close>
       <div class="arbitrage-config-dialog">
         <div class="config-section">
           <div class="config-section-title">共用筛选 (数据源/供货类型/产地)</div>
@@ -78,7 +80,12 @@
                 clearable
                 style="width: 160px"
               >
-                <ElOption v-for="s in arbitrage.allDataSources.value" :key="s" :label="s" :value="s" />
+                <ElOption
+                  v-for="s in arbitrage.allDataSources.value"
+                  :key="s"
+                  :label="s"
+                  :value="s"
+                />
               </ElSelect>
             </div>
             <div class="kline-filter-item">
@@ -93,7 +100,12 @@
                 clearable
                 style="width: 160px"
               >
-                <ElOption v-for="s in arbitrage.allSupplyTypes.value" :key="s" :label="s" :value="s" />
+                <ElOption
+                  v-for="s in arbitrage.allSupplyTypes.value"
+                  :key="s"
+                  :label="s"
+                  :value="s"
+                />
               </ElSelect>
             </div>
             <div class="kline-filter-item">
@@ -129,7 +141,12 @@
                 clearable
                 style="width: 160px"
               >
-                <ElOption v-for="f in arbitrage.availableFactoryCodes.value" :key="f" :label="f" :value="f" />
+                <ElOption
+                  v-for="f in arbitrage.availableFactoryCodes.value"
+                  :key="f"
+                  :label="f"
+                  :value="f"
+                />
               </ElSelect>
             </div>
             <div class="kline-filter-item">
@@ -144,7 +161,12 @@
                 clearable
                 style="width: 160px"
               >
-                <ElOption v-for="p in arbitrage.availableParts.value" :key="p" :label="p" :value="p" />
+                <ElOption
+                  v-for="p in arbitrage.availableParts.value"
+                  :key="p"
+                  :label="p"
+                  :value="p"
+                />
               </ElSelect>
             </div>
           </div>
@@ -165,7 +187,12 @@
                 clearable
                 style="width: 160px"
               >
-                <ElOption v-for="f in arbitrage.availableFactoryCodes.value" :key="f" :label="f" :value="f" />
+                <ElOption
+                  v-for="f in arbitrage.availableFactoryCodes.value"
+                  :key="f"
+                  :label="f"
+                  :value="f"
+                />
               </ElSelect>
             </div>
             <div class="kline-filter-item">
@@ -180,7 +207,12 @@
                 clearable
                 style="width: 160px"
               >
-                <ElOption v-for="p in arbitrage.availableParts.value" :key="p" :label="p" :value="p" />
+                <ElOption
+                  v-for="p in arbitrage.availableParts.value"
+                  :key="p"
+                  :label="p"
+                  :value="p"
+                />
               </ElSelect>
             </div>
           </div>
@@ -202,7 +234,7 @@
                     <i class="ri:add-line" /> 添加部位
                   </ElButton>
                 </div>
-                
+
                 <ElTable :data="config.parts" size="small" border>
                   <ElTableColumn label="部位名称">
                     <template #default="{ row }">
@@ -226,18 +258,30 @@
                   </ElTableColumn>
                   <ElTableColumn label="权重占比 (%)" width="150">
                     <template #default="{ row }">
-                      <ElInputNumber v-model="row.weight" :min="0" :max="100" :step="1" size="small" style="width: 100%" />
+                      <ElInputNumber
+                        v-model="row.weight"
+                        :min="0"
+                        :max="100"
+                        :step="1"
+                        size="small"
+                        style="width: 100%"
+                      />
                     </template>
                   </ElTableColumn>
                   <ElTableColumn label="操作" width="80" align="center">
                     <template #default="{ $index }">
-                      <ElButton type="danger" link size="small" @click="removePart(config.id, $index)">
+                      <ElButton
+                        type="danger"
+                        link
+                        size="small"
+                        @click="removePart(config.id, $index)"
+                      >
                         删除
                       </ElButton>
                     </template>
                   </ElTableColumn>
                 </ElTable>
-                
+
                 <div v-if="getWeightSum(config.id) !== 100" class="config-warning">
                   <i class="ri:error-warning-line" /> 权重合计必须为 100%
                 </div>
@@ -257,295 +301,301 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted, onBeforeUnmount, computed } from 'vue'
-import { echarts } from '@/plugins/echarts'
-import { useBeefSetArbitrage, type SetConfig } from '../composables/useBeefSetArbitrage'
-import { ElMessage } from '@/utils/element'
+  import { ref, watch, onMounted, onBeforeUnmount, computed } from 'vue'
+  import { echarts } from '@/plugins/echarts'
+  import { useBeefSetArbitrage, type SetConfig } from '../composables/useBeefSetArbitrage'
+  import { ElMessage } from '@/utils/element'
 
-const arbitrage = useBeefSetArbitrage()
-const chartData = computed(() => arbitrage.chartData.value)
+  const arbitrage = useBeefSetArbitrage()
+  const chartData = computed(() => arbitrage.chartData.value)
 
-// ---- ECharts ----
-const chartRef = ref<HTMLDivElement | null>(null)
-let chartInstance: echarts.ECharts | null = null
+  // ---- ECharts ----
+  const chartRef = ref<HTMLDivElement | null>(null)
+  let chartInstance: echarts.ECharts | null = null
 
-function initChart() {
-  if (!chartRef.value) return
-  if (!chartInstance) {
-    chartInstance = echarts.init(chartRef.value)
+  function initChart() {
+    if (!chartRef.value) return
+    if (!chartInstance) {
+      chartInstance = echarts.init(chartRef.value)
+    }
+    updateChart()
   }
-  updateChart()
-}
 
-function updateChart() {
-  if (!chartInstance || !chartData.value.length) return
+  function updateChart() {
+    if (!chartInstance || !chartData.value.length) return
 
-  const dates = chartData.value.map(d => d.date)
-  const setPrices = chartData.value.map(d => d.setPrice)
-  const synthPrices = chartData.value.map(d => d.synthPrice)
+    const dates = chartData.value.map((d) => d.date)
+    const setPrices = chartData.value.map((d) => d.setPrice)
+    const synthPrices = chartData.value.map((d) => d.synthPrice)
 
-  const option = {
-    tooltip: {
-      trigger: 'axis',
-      axisPointer: { type: 'cross' }
-    },
-    legend: {
-      data: ['件套成品价格', '散件合成价格'],
-      top: 10,
-      left: 20
-    },
-    grid: {
-      left: '3%',
-      right: '4%',
-      bottom: '15%',
-      containLabel: true
-    },
-    dataZoom: [
-      { type: 'slider', start: 0, end: 100, bottom: 10, height: 20 },
-      { type: 'inside', start: 0, end: 100 }
-    ],
-    xAxis: {
-      type: 'category',
-      boundaryGap: false,
-      data: dates,
-      axisLine: { lineStyle: { color: '#dcdfe6' } }
-    },
-    yAxis: {
-      type: 'value',
-      name: '元/公斤',
-      scale: true,
-      splitLine: { lineStyle: { type: 'dashed', color: '#ebeef5' } }
-    },
-    series: [
-      {
-        name: '件套成品价格',
-        type: 'line',
-        data: setPrices,
-        smooth: true,
-        symbol: 'none',
-        lineStyle: { width: 2, color: '#3b82f6' },
-        itemStyle: { color: '#3b82f6' },
-        connectNulls: true
+    const option = {
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'cross' }
       },
-      {
-        name: '散件合成价格',
-        type: 'line',
-        data: synthPrices,
-        smooth: true,
-        symbol: 'none',
-        lineStyle: { width: 2, color: '#f59e0b' },
-        itemStyle: { color: '#f59e0b' },
-        connectNulls: true
+      legend: {
+        data: ['件套成品价格', '散件合成价格'],
+        top: 10,
+        left: 20
+      },
+      grid: {
+        left: '3%',
+        right: '4%',
+        bottom: '15%',
+        containLabel: true
+      },
+      dataZoom: [
+        { type: 'slider', start: 0, end: 100, bottom: 10, height: 20 },
+        { type: 'inside', start: 0, end: 100 }
+      ],
+      xAxis: {
+        type: 'category',
+        boundaryGap: false,
+        data: dates,
+        axisLine: { lineStyle: { color: '#dcdfe6' } }
+      },
+      yAxis: {
+        type: 'value',
+        name: '元/公斤',
+        scale: true,
+        splitLine: { lineStyle: { type: 'dashed', color: '#ebeef5' } }
+      },
+      series: [
+        {
+          name: '件套成品价格',
+          type: 'line',
+          data: setPrices,
+          smooth: true,
+          symbol: 'none',
+          lineStyle: { width: 2, color: '#3b82f6' },
+          itemStyle: { color: '#3b82f6' },
+          connectNulls: true
+        },
+        {
+          name: '散件合成价格',
+          type: 'line',
+          data: synthPrices,
+          smooth: true,
+          symbol: 'none',
+          lineStyle: { width: 2, color: '#f59e0b' },
+          itemStyle: { color: '#f59e0b' },
+          connectNulls: true
+        }
+      ]
+    }
+
+    chartInstance.setOption(option, true)
+  }
+
+  watch(
+    chartData,
+    () => {
+      if (chartData.value.length > 0) {
+        setTimeout(initChart, 100)
       }
-    ]
+    },
+    { deep: true }
+  )
+
+  const handleResize = () => {
+    chartInstance?.resize()
   }
 
-  chartInstance.setOption(option, true)
-}
+  onMounted(() => {
+    window.addEventListener('resize', handleResize)
+  })
 
-watch(chartData, () => {
-  if (chartData.value.length > 0) {
-    setTimeout(initChart, 100)
-  }
-}, { deep: true })
-
-const handleResize = () => {
-  chartInstance?.resize()
-}
-
-onMounted(() => {
-  window.addEventListener('resize', handleResize)
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', handleResize)
-  if (chartInstance) {
-    chartInstance.dispose()
-    chartInstance = null
-  }
-})
-
-// ---- 配置弹窗 ----
-const configDialogVisible = ref(false)
-const editingConfigs = ref<SetConfig[]>([])
-const editingSetId = ref('8')
-
-watch(configDialogVisible, (val) => {
-  if (val) {
-    // 深拷贝当前配置用于编辑
-    editingConfigs.value = JSON.parse(JSON.stringify(arbitrage.setConfigs.value))
-    editingSetId.value = arbitrage.activeSetId.value
-  }
-})
-
-function getWeightSum(setId: string) {
-  const config = editingConfigs.value.find(c => c.id === setId)
-  if (!config) return 0
-  const sum = config.parts.reduce((acc, p) => acc + (p.weight || 0), 0)
-  return Number(sum.toFixed(2))
-}
-
-function addPart(setId: string) {
-  const config = editingConfigs.value.find(c => c.id === setId)
-  if (config) {
-    config.parts.push({ part: '', weight: 0 })
-  }
-}
-
-function removePart(setId: string, index: number) {
-  const config = editingConfigs.value.find(c => c.id === setId)
-  if (config) {
-    config.parts.splice(index, 1)
-  }
-}
-
-function saveConfig() {
-  // 校验权重
-  for (const config of editingConfigs.value) {
-    if (getWeightSum(config.id) !== 100) {
-      ElMessage.error(`【${config.name}】的权重合计必须为 100%`)
-      editingSetId.value = config.id
-      return
+  onBeforeUnmount(() => {
+    window.removeEventListener('resize', handleResize)
+    if (chartInstance) {
+      chartInstance.dispose()
+      chartInstance = null
     }
-    // 校验部位名称是否为空
-    if (config.parts.some(p => !p.part.trim())) {
-      ElMessage.error(`【${config.name}】存在空的部位名称`)
-      editingSetId.value = config.id
-      return
+  })
+
+  // ---- 配置弹窗 ----
+  const configDialogVisible = ref(false)
+  const editingConfigs = ref<SetConfig[]>([])
+  const editingSetId = ref('8')
+
+  watch(configDialogVisible, (val) => {
+    if (val) {
+      // 深拷贝当前配置用于编辑
+      editingConfigs.value = JSON.parse(JSON.stringify(arbitrage.setConfigs.value))
+      editingSetId.value = arbitrage.activeSetId.value
+    }
+  })
+
+  function getWeightSum(setId: string) {
+    const config = editingConfigs.value.find((c) => c.id === setId)
+    if (!config) return 0
+    const sum = config.parts.reduce((acc, p) => acc + (p.weight || 0), 0)
+    return Number(sum.toFixed(2))
+  }
+
+  function addPart(setId: string) {
+    const config = editingConfigs.value.find((c) => c.id === setId)
+    if (config) {
+      config.parts.push({ part: '', weight: 0 })
     }
   }
 
-  arbitrage.setConfigs.value = JSON.parse(JSON.stringify(editingConfigs.value))
-  configDialogVisible.value = false
-  ElMessage.success('配置已保存')
-}
+  function removePart(setId: string, index: number) {
+    const config = editingConfigs.value.find((c) => c.id === setId)
+    if (config) {
+      config.parts.splice(index, 1)
+    }
+  }
+
+  function saveConfig() {
+    // 校验权重
+    for (const config of editingConfigs.value) {
+      if (getWeightSum(config.id) !== 100) {
+        ElMessage.error(`【${config.name}】的权重合计必须为 100%`)
+        editingSetId.value = config.id
+        return
+      }
+      // 校验部位名称是否为空
+      if (config.parts.some((p) => !p.part.trim())) {
+        ElMessage.error(`【${config.name}】存在空的部位名称`)
+        editingSetId.value = config.id
+        return
+      }
+    }
+
+    arbitrage.setConfigs.value = JSON.parse(JSON.stringify(editingConfigs.value))
+    configDialogVisible.value = false
+    ElMessage.success('配置已保存')
+  }
 </script>
 
 <style scoped lang="scss">
-.fd-chart-container {
-  position: relative;
-  background: #fff;
-  border-radius: 8px;
-  padding: 16px;
-  min-height: 480px;
-  border: 1px solid var(--el-border-color-lighter);
-}
-
-.caliber-dimension-bar {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  padding: 6px 0;
-  margin-bottom: 16px;
-
-  .caliber-dimension-label {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--el-text-color-primary);
-  }
-}
-
-.chart-floating-panel {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 12px;
-  background: rgba(255, 255, 255, 0.95);
-  border: 1px solid #e4e7ed;
-  border-radius: 6px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  font-size: 13px;
-  color: #606266;
-
-  .panel-stat {
-    margin-right: 12px;
-    .text-green {
-      color: #67c23a;
-    }
-    .text-red {
-      color: #f56c6c;
-    }
+  .fd-chart-container {
+    position: relative;
+    min-height: 480px;
+    padding: 16px;
+    background: #fff;
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: 8px;
   }
 
-  .panel-stat--latest {
-    .panel-dot {
-      display: inline-block;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #8b5cf6;
-      margin-right: 4px;
-    }
-  }
-}
-
-.kline-stage {
-  position: relative;
-  min-height: 450px;
-
-  &__center {
+  .caliber-dimension-bar {
     display: flex;
-    justify-content: center;
+    gap: 10px;
     align-items: center;
-    height: 450px;
-  }
+    padding: 6px 0;
+    margin-bottom: 16px;
 
-  &__hint {
-    color: var(--el-text-color-secondary);
-    font-size: 14px;
-  }
-}
-
-.arbitrage-config-dialog {
-  .config-section {
-    margin-bottom: 24px;
-    
-    &-title {
+    .caliber-dimension-label {
       font-size: 14px;
       font-weight: 600;
-      margin-bottom: 12px;
       color: var(--el-text-color-primary);
-      border-left: 3px solid var(--el-color-primary);
-      padding-left: 8px;
     }
   }
 
-  .kline-filters {
+  .chart-floating-panel {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 10;
     display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-
-  .kline-filter-item {
-    display: flex;
+    gap: 10px;
     align-items: center;
-    gap: 8px;
-
-    .kline-filter-label {
-      font-size: 13px;
-      color: var(--el-text-color-regular);
-    }
-  }
-
-  .config-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 12px;
-    font-weight: 500;
-  }
-
-  .config-warning {
-    margin-top: 12px;
-    color: var(--el-color-danger);
+    padding: 6px 12px;
     font-size: 13px;
-    display: flex;
-    align-items: center;
-    gap: 4px;
+    color: #606266;
+    background: rgb(255 255 255 / 95%);
+    border: 1px solid #e4e7ed;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
+
+    .panel-stat {
+      margin-right: 12px;
+
+      .text-green {
+        color: #67c23a;
+      }
+
+      .text-red {
+        color: #f56c6c;
+      }
+    }
+
+    .panel-stat--latest {
+      .panel-dot {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        margin-right: 4px;
+        background: #8b5cf6;
+        border-radius: 50%;
+      }
+    }
   }
-}
+
+  .kline-stage {
+    position: relative;
+    min-height: 450px;
+
+    &__center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 450px;
+    }
+
+    &__hint {
+      font-size: 14px;
+      color: var(--el-text-color-secondary);
+    }
+  }
+
+  .arbitrage-config-dialog {
+    .config-section {
+      margin-bottom: 24px;
+
+      &-title {
+        padding-left: 8px;
+        margin-bottom: 12px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--el-text-color-primary);
+        border-left: 3px solid var(--el-color-primary);
+      }
+    }
+
+    .kline-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .kline-filter-item {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+
+      .kline-filter-label {
+        font-size: 13px;
+        color: var(--el-text-color-regular);
+      }
+    }
+
+    .config-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      font-weight: 500;
+    }
+
+    .config-warning {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--el-color-danger);
+    }
+  }
 </style>
