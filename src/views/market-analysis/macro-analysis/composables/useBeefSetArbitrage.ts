@@ -85,8 +85,7 @@ export function useBeefSetArbitrage() {
   const allRecords = ref<any[]>([])
 
   // 共用筛选状态
-  const setDataSources = ref<string[]>([])
-  const partDataSources = ref<string[]>([])
+  const dataSources = ref<string[]>([])
   const supplyTypes = ref<string[]>([])
   const origins = ref<string[]>([])
 
@@ -221,11 +220,8 @@ export function useBeefSetArbitrage() {
         if (defaultOrigin) origins.value = [defaultOrigin]
       }
 
-      if (!setDataSources.value.every((d) => allDataSources.value.includes(d))) {
-        setDataSources.value = []
-      }
-      if (!partDataSources.value.every((d) => allDataSources.value.includes(d))) {
-        partDataSources.value = []
+      if (!dataSources.value.every((d) => allDataSources.value.includes(d))) {
+        dataSources.value = []
       }
     } catch (e: unknown) {
       error.value = e instanceof Error ? e.message : '数据加载失败'
@@ -237,6 +233,7 @@ export function useBeefSetArbitrage() {
   // 共用筛选后的数据
   const sharedFilteredRecords = computed(() => {
     return allRecords.value.filter((r) => {
+      if (dataSources.value.length && !dataSources.value.includes(r.dataSource)) return false
       if (supplyTypes.value.length && !supplyTypes.value.includes(r.supplyType)) return false
       if (origins.value.length && !origins.value.includes(r.origin)) return false
       return true
@@ -282,30 +279,26 @@ export function useBeefSetArbitrage() {
       // 检查是否是件套成品
       const isSet = activeConfig.matchKeywords.some((kw) => r.part.includes(kw))
       if (isSet) {
-        if (!setDataSources.value.length || setDataSources.value.includes(r.dataSource)) {
-          const matchFactory =
-            !setFactoryCodes.value.length || setFactoryCodes.value.includes(r.factoryCode)
-          const matchPart = !setParts.value.length || setParts.value.includes(r.part)
-          if (matchFactory && matchPart) {
-            dayData.setPrices.push(r.price)
-          }
+        const matchFactory =
+          !setFactoryCodes.value.length || setFactoryCodes.value.includes(r.factoryCode)
+        const matchPart = !setParts.value.length || setParts.value.includes(r.part)
+        if (matchFactory && matchPart) {
+          dayData.setPrices.push(r.price)
         }
       }
 
       // 检查是否是散件
       for (const pConfig of activeConfig.parts) {
         if (r.part.includes(pConfig.part)) {
-          if (!partDataSources.value.length || partDataSources.value.includes(r.dataSource)) {
-            const matchFactory =
-              !pConfig.factoryCodes ||
-              pConfig.factoryCodes.length === 0 ||
-              pConfig.factoryCodes.includes(r.factoryCode)
-            if (matchFactory) {
-              if (!dayData.partPrices[pConfig.part]) {
-                dayData.partPrices[pConfig.part] = []
-              }
-              dayData.partPrices[pConfig.part].push(r.price)
+          const matchFactory =
+            !pConfig.factoryCodes ||
+            pConfig.factoryCodes.length === 0 ||
+            pConfig.factoryCodes.includes(r.factoryCode)
+          if (matchFactory) {
+            if (!dayData.partPrices[pConfig.part]) {
+              dayData.partPrices[pConfig.part] = []
             }
+            dayData.partPrices[pConfig.part].push(r.price)
           }
         }
       }
@@ -412,8 +405,7 @@ export function useBeefSetArbitrage() {
     allOrigins,
     allFactoryCodes,
     allParts,
-    setDataSources,
-    partDataSources,
+    dataSources,
     supplyTypes,
     origins,
     setFactoryCodes,
