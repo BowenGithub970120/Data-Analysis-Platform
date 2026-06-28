@@ -409,11 +409,19 @@ export function useBeefSetArbitrage() {
 
   const avgSpreadRate = computed(() => {
     const validData = chartData.value.filter(
-      (d) => d.setPrice !== null && d.synthPrice !== null && d.synthPrice > 0
+      (d) => d.setPrice !== null && d.synthPrice !== null && d.setPrice > 0
     )
     if (!validData.length) return 0
-    const sum = validData.reduce((acc, d) => acc + (d.setPrice! - d.synthPrice!) / d.synthPrice!, 0)
+    const sum = validData.reduce((acc, d) => acc + (d.synthPrice! - d.setPrice!) / d.setPrice!, 0)
     return (sum / validData.length) * 100
+  })
+
+  const spreadQuantile = computed(() => {
+    const validSpreads = chartData.value.map((d) => d.spread).filter((s) => s !== null) as number[]
+    if (validSpreads.length === 0) return 0
+    const latest = latestSpread.value
+    const lowerCount = validSpreads.filter((s) => s < latest).length
+    return (lowerCount / validSpreads.length) * 100
   })
 
   onMounted(() => {

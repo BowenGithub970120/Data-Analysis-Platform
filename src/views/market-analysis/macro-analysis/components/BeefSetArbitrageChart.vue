@@ -18,11 +18,15 @@
     <div class="chart-floating-panel">
       <div class="panel-left">
         <span class="panel-stat panel-stat--latest">
-          <i class="panel-dot" />最新价差:
+          <i class="panel-dot" />最新价差(合成-成品):
           <strong :class="arbitrage.latestSpread.value >= 0 ? 'text-green' : 'text-red'">
             {{ arbitrage.latestSpread.value > 0 ? '+' : ''
             }}{{ arbitrage.latestSpread.value.toFixed(2) }} 元/公斤
           </strong>
+        </span>
+        <span class="panel-stat">
+          历史分位数:
+          <strong class="text-blue"> {{ arbitrage.spreadQuantile.value.toFixed(1) }}% </strong>
         </span>
         <span class="panel-stat">
           平均价差:
@@ -312,7 +316,7 @@
           const dataIndex = params[0].dataIndex
           const dataItem = chartData.value[dataIndex]
           let html = `<div style="margin-bottom:4px;font-weight:bold;">${params[0].axisValue}</div>`
-          
+
           params.forEach((p: any) => {
             let val = p.value !== null && p.value !== undefined ? Number(p.value).toFixed(2) : '-'
             let suffix = ''
@@ -439,8 +443,8 @@
     (val) => {
       if (val) {
         // 深拷贝当前配置用于编辑
-        editingConfigs.value = JSON.parse(JSON.stringify(arbitrage.setConfigs.value))
-        editingSetId.value = arbitrage.activeSetId.value
+        editingConfigs.value = JSON.parse(JSON.stringify(arbitrage.setConfigs))
+        editingSetId.value = arbitrage.activeSetId
       }
     },
     { immediate: true }
@@ -448,7 +452,7 @@
 
   function getAvailableFactoryCodesForPart(part: string) {
     const set = new Set<string>()
-    for (const r of arbitrage.sharedFilteredRecords.value) {
+    for (const r of arbitrage.sharedFilteredRecords) {
       if (!part || r.part === part) {
         if (r.factoryCode) set.add(r.factoryCode)
       }
@@ -493,10 +497,10 @@
       }
     }
 
-    arbitrage.setConfigs.value = JSON.parse(JSON.stringify(editingConfigs.value))
+    arbitrage.setConfigs = JSON.parse(JSON.stringify(editingConfigs.value))
 
     // 持久化保存配置
-    localStorage.setItem('beefSetArbitrageConfigs', JSON.stringify(arbitrage.setConfigs.value))
+    localStorage.setItem('beefSetArbitrageConfigs', JSON.stringify(arbitrage.setConfigs))
 
     configDialogVisible.value = false
     ElMessage.success('配置已保存')
