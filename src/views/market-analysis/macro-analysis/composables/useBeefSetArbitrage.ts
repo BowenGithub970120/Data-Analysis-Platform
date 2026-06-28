@@ -167,7 +167,7 @@ export function useBeefSetArbitrage() {
       const records = allData
         .filter((r: MarketPriceRecord) => {
           const cat = String(r.product_category ?? '')
-          return cat === '牛产品' || !cat || cat.includes('牛')
+          return cat === '牛产品'
         })
         .map((r: MarketPriceRecord) => ({
           dataSource: String(r.data_source ?? ''),
