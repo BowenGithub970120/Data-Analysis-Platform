@@ -84,12 +84,15 @@ export function useBeefSetArbitrage() {
   const error = ref<string | null>(null)
   const allRecords = ref<MarketPriceRecord[]>([])
 
-  // 筛选状态
+  // 共用筛选状态
   const setDataSources = ref<string[]>([])
   const partDataSources = ref<string[]>([])
   const supplyTypes = ref<string[]>([])
   const origins = ref<string[]>([])
-  const factoryCodes = ref<string[]>([])
+
+  // 单独筛选状态
+  const setFactoryCodes = ref<string[]>([])
+  const setParts = ref<string[]>([])
 
   // 件套配置状态
   const setConfigs = ref<SetConfig[]>(JSON.parse(JSON.stringify(DEFAULT_SET_CONFIGS)))
@@ -224,9 +227,6 @@ export function useBeefSetArbitrage() {
       if (!partDataSources.value.every((d) => allDataSources.value.includes(d))) {
         partDataSources.value = []
       }
-      if (!factoryCodes.value.every((f) => allFactoryCodes.value.includes(f))) {
-        factoryCodes.value = []
-      }
     } catch (e: unknown) {
       error.value = e instanceof Error ? e.message : '数据加载失败'
     } finally {
@@ -234,17 +234,37 @@ export function useBeefSetArbitrage() {
     }
   }
 
-  const filteredRecords = computed(() => {
+  // 共用筛选后的数据
+  const sharedFilteredRecords = computed(() => {
     return allRecords.value.filter((r) => {
       if (supplyTypes.value.length && !supplyTypes.value.includes(r.supplyType)) return false
       if (origins.value.length && !origins.value.includes(r.origin)) return false
-      if (factoryCodes.value.length && !factoryCodes.value.includes(r.factoryCode)) return false
       return true
     })
   })
 
+  // 依据共用筛选后剩余的结果，提取厂号和部位（相互依赖）
+  const availableSetFactoryCodes = computed(() => {
+    const set = new Set<string>()
+    for (const r of sharedFilteredRecords.value) {
+      if (setParts.value.length > 0 && !setParts.value.includes(r.part)) continue
+      if (r.factoryCode) set.add(r.factoryCode)
+    }
+    return Array.from(set).sort()
+  })
+
+  const availableSetParts = computed(() => {
+    const set = new Set<string>()
+    for (const r of sharedFilteredRecords.value) {
+      if (setFactoryCodes.value.length > 0 && !setFactoryCodes.value.includes(r.factoryCode))
+        continue
+      if (r.part) set.add(r.part)
+    }
+    return Array.from(set).sort()
+  })
+
   const chartData = computed<ArbitrageChartData[]>(() => {
-    const records = filteredRecords.value
+    const records = sharedFilteredRecords.value
     if (!records.length) return []
 
     const activeConfig = setConfigs.value.find((c) => c.id === activeSetId.value)
@@ -263,7 +283,12 @@ export function useBeefSetArbitrage() {
       const isSet = activeConfig.matchKeywords.some((kw) => r.part.includes(kw))
       if (isSet) {
         if (!setDataSources.value.length || setDataSources.value.includes(r.dataSource)) {
-          dayData.setPrices.push(r.price)
+          const matchFactory =
+            !setFactoryCodes.value.length || setFactoryCodes.value.includes(r.factoryCode)
+          const matchPart = !setParts.value.length || setParts.value.includes(r.part)
+          if (matchFactory && matchPart) {
+            dayData.setPrices.push(r.price)
+          }
         }
       }
 
@@ -271,10 +296,16 @@ export function useBeefSetArbitrage() {
       for (const pConfig of activeConfig.parts) {
         if (r.part.includes(pConfig.part)) {
           if (!partDataSources.value.length || partDataSources.value.includes(r.dataSource)) {
-            if (!dayData.partPrices[pConfig.part]) {
-              dayData.partPrices[pConfig.part] = []
+            const matchFactory =
+              !pConfig.factoryCodes ||
+              pConfig.factoryCodes.length === 0 ||
+              pConfig.factoryCodes.includes(r.factoryCode)
+            if (matchFactory) {
+              if (!dayData.partPrices[pConfig.part]) {
+                dayData.partPrices[pConfig.part] = []
+              }
+              dayData.partPrices[pConfig.part].push(r.price)
             }
-            dayData.partPrices[pConfig.part].push(r.price)
           }
         }
       }
@@ -334,6 +365,32 @@ export function useBeefSetArbitrage() {
     return result
   })
 
+  // 计算统计数据
+  const latestSpread = computed(() => {
+    if (!chartData.value.length) return 0
+    const last = chartData.value[chartData.value.length - 1]
+    if (last.setPrice !== null && last.synthPrice !== null) {
+      return last.setPrice - last.synthPrice
+    }
+    return 0
+  })
+
+  const avgSpread = computed(() => {
+    const validData = chartData.value.filter((d) => d.setPrice !== null && d.synthPrice !== null)
+    if (!validData.length) return 0
+    const sum = validData.reduce((acc, d) => acc + (d.setPrice! - d.synthPrice!), 0)
+    return sum / validData.length
+  })
+
+  const avgSpreadRate = computed(() => {
+    const validData = chartData.value.filter(
+      (d) => d.setPrice !== null && d.synthPrice !== null && d.synthPrice > 0
+    )
+    if (!validData.length) return 0
+    const sum = validData.reduce((acc, d) => acc + (d.setPrice! - d.synthPrice!) / d.synthPrice!, 0)
+    return (sum / validData.length) * 100
+  })
+
   onMounted(() => {
     const start = cpiStore.displayDateStart || dayjs().subtract(1, 'year').format('YYYY-MM-DD')
     const end = cpiStore.displayDateEnd || dayjs().format('YYYY-MM-DD')
@@ -359,10 +416,17 @@ export function useBeefSetArbitrage() {
     partDataSources,
     supplyTypes,
     origins,
-    factoryCodes,
+    setFactoryCodes,
+    setParts,
+    availableSetFactoryCodes,
+    availableSetParts,
+    sharedFilteredRecords,
     setConfigs,
     activeSetId,
     chartData,
+    latestSpread,
+    avgSpread,
+    avgSpreadRate,
     fetchAllRecords
   }
 }
