@@ -301,14 +301,37 @@
     const dates = chartData.value.map((d) => d.date)
     const setPrices = chartData.value.map((d) => d.setPrice)
     const synthPrices = chartData.value.map((d) => d.synthPrice)
+    const spreads = chartData.value.map((d) => d.spread)
 
     const option = {
       tooltip: {
         trigger: 'axis',
-        axisPointer: { type: 'cross' }
+        axisPointer: { type: 'cross' },
+        formatter: function (params: any) {
+          if (!params || !params.length) return ''
+          const dataIndex = params[0].dataIndex
+          const dataItem = chartData.value[dataIndex]
+          let html = `<div style="margin-bottom:4px;font-weight:bold;">${params[0].axisValue}</div>`
+          
+          params.forEach((p: any) => {
+            let val = p.value !== null && p.value !== undefined ? Number(p.value).toFixed(2) : '-'
+            let suffix = ''
+            if (p.seriesName === '件套成品价格' && dataItem.isSetFilled) {
+              suffix = ' <span style="color:#e6a23c;font-size:12px">(前向填充)</span>'
+            }
+            if (p.seriesName === '散件合成价格' && dataItem.isSynthFilled) {
+              suffix = ' <span style="color:#e6a23c;font-size:12px">(前向填充)</span>'
+            }
+            html += `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+              <span>${p.marker} ${p.seriesName}:</span>
+              <span><b>${val}</b>${suffix}</span>
+            </div>`
+          })
+          return html
+        }
       },
       legend: {
-        data: ['件套成品价格', '散件合成价格'],
+        data: ['件套成品价格', '散件合成价格', '价差(合成-成品)'],
         top: 10,
         left: 20
       },
@@ -324,17 +347,36 @@
       ],
       xAxis: {
         type: 'category',
-        boundaryGap: false,
+        boundaryGap: true,
         data: dates,
         axisLine: { lineStyle: { color: '#dcdfe6' } }
       },
-      yAxis: {
-        type: 'value',
-        name: '元/公斤',
-        scale: true,
-        splitLine: { lineStyle: { type: 'dashed', color: '#ebeef5' } }
-      },
+      yAxis: [
+        {
+          type: 'value',
+          name: '价格(元/公斤)',
+          scale: true,
+          splitLine: { lineStyle: { type: 'dashed', color: '#ebeef5' } }
+        },
+        {
+          type: 'value',
+          name: '价差',
+          splitLine: { show: false },
+          axisLabel: { formatter: '{value}' }
+        }
+      ],
       series: [
+        {
+          name: '价差(合成-成品)',
+          type: 'bar',
+          yAxisIndex: 1,
+          data: spreads,
+          barMaxWidth: 20,
+          itemStyle: {
+            color: (params: any) => (params.value >= 0 ? '#67c23a' : '#f56c6c'),
+            opacity: 0.6
+          }
+        },
         {
           name: '件套成品价格',
           type: 'line',
@@ -511,6 +553,10 @@
       .text-red {
         color: #f56c6c;
       }
+    }
+
+    .text-blue {
+      color: #409eff;
     }
 
     .panel-stat--latest {

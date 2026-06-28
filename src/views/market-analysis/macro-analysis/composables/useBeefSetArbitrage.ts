@@ -77,6 +77,9 @@ export interface ArbitrageChartData {
   date: string
   setPrice: number | null
   synthPrice: number | null
+  spread: number | null
+  isSetFilled: boolean
+  isSynthFilled: boolean
 }
 
 export function useBeefSetArbitrage() {
@@ -325,21 +328,28 @@ export function useBeefSetArbitrage() {
 
     // 用于前向填充散件价格
     const lastKnownPartPrices: Record<string, number> = {}
+    let lastKnownSetPrice: number | null = null
 
     for (const date of sortedDates) {
       const dayData = dateMap.get(date)!
 
       // 计算件套成品均价
       let setPrice: number | null = null
+      let isSetFilled = false
       if (dayData.setPrices.length > 0) {
         const sum = dayData.setPrices.reduce((a, b) => a + b, 0)
         setPrice = Number((sum / dayData.setPrices.length / 1000).toFixed(2)) // 转换为元/公斤
+        lastKnownSetPrice = setPrice
+      } else if (lastKnownSetPrice !== null) {
+        setPrice = lastKnownSetPrice
+        isSetFilled = true
       }
 
       // 计算散件合成价格
       let synthPrice: number | null = null
       let allPartsAvailable = true
       let currentSynthSum = 0
+      let isSynthFilled = false
 
       for (const pConfig of activeConfig.parts) {
         const prices = dayData.partPrices[pConfig.part]
@@ -351,6 +361,7 @@ export function useBeefSetArbitrage() {
           lastKnownPartPrices[pConfig.part] = partAvgPrice // 更新最新已知价格
         } else if (lastKnownPartPrices[pConfig.part] !== undefined) {
           partAvgPrice = lastKnownPartPrices[pConfig.part] // 使用前向填充
+          isSynthFilled = true
         } else {
           allPartsAvailable = false // 缺失某个部位且没有历史数据
           break
@@ -365,9 +376,14 @@ export function useBeefSetArbitrage() {
         synthPrice = Number((currentSynthSum / 1000).toFixed(2)) // 转换为元/公斤
       }
 
+      let spread: number | null = null
+      if (setPrice !== null && synthPrice !== null) {
+        spread = Number((synthPrice - setPrice).toFixed(2))
+      }
+
       // 只有当至少有一个价格存在时才加入图表
       if (setPrice !== null || synthPrice !== null) {
-        result.push({ date, setPrice, synthPrice })
+        result.push({ date, setPrice, synthPrice, spread, isSetFilled, isSynthFilled })
       }
     }
 
@@ -459,6 +475,7 @@ export function useBeefSetArbitrage() {
     latestSpread,
     avgSpread,
     avgSpreadRate,
+    spreadQuantile,
     fetchAllRecords
   }
 }
