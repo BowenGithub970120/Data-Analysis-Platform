@@ -145,13 +145,13 @@ def load_mooket_monthly_features(
 
         # 日频 → 月频聚合
         if agg_rule == "mean":
-            monthly = sub.resample("ME").mean()
+            monthly = sub.resample("M").mean()
         elif agg_rule == "sum":
-            monthly = sub.resample("ME").sum(min_count=1)
+            monthly = sub.resample("M").sum(min_count=1)
         elif agg_rule == "ffill":
-            monthly = sub.resample("ME").last().ffill()
+            monthly = sub.resample("M").last().ffill()
         else:
-            monthly = sub.resample("ME").mean()
+            monthly = sub.resample("M").mean()
 
         # 对齐到 date_index（月初时间戳，需要从月末转换）
         monthly.index = monthly.index.to_period("M").to_timestamp()

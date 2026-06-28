@@ -85,8 +85,8 @@ def compute_turnover(
             "tooltip": {"trigger": "axis"},
         }
 
-        # 月度换手率
-        monthly_to = daily_to.resample("ME").sum()
+        # 聚合为月度换手率
+        monthly_to = daily_to.resample("M").sum()
         result["monthly_turnover"] = {
             "xAxis": {"type": "category", "data": [d.strftime("%Y-%m") for d in monthly_to.index]},
             "yAxis": {"type": "value", "name": "月换手率"},
