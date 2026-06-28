@@ -1,17 +1,13 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import logging
 from typing import Any
 
 import pandas as pd
 
-from ..config import *
-from ..constants import *
-from ..constants import _json_safe  # noqa: F401
-from ..excel_parser import *
-from ..models import *
-from ..performance_logger import *
-from ..stats import *
+from ..config import DEFAULT_RUNTIME_CONFIG
+from ..constants import COUNTRY_LABELS, COUNTRY_ORDER, _json_safe
+from ..models import choose_total_model, iterative_forecast
 
 logger = logging.getLogger(__name__)
 
@@ -79,15 +75,17 @@ def build_total_line_rows(
                 existing["forecast"] = float(fitted_val)
 
     for item in forecast_timeline_rows:
-        if item["country"] != target_col:
-            continue
         month = item["month"]
+        # 新格式: item["forecast"] 是总预测值; 老格式: item["country"]==target_col 时取 forecast_value
+        forecast_val = item.get("forecast", item.get("forecast_value")) if item.get("country", target_col) == target_col else item.get("forecast_value")
+        if forecast_val is None:
+            continue
         existing = row_map.get(month)
         if existing:
-            existing["forecast"] = item["forecast_value"]
+            existing["forecast"] = float(forecast_val)
             existing["forecast_style"] = "solid" if existing.get("actual") is not None else "dashed"
         else:
-            row = {"month": month, "actual": None, "forecast": item["forecast_value"], "forecast_style": "dashed"}
+            row = {"month": month, "actual": None, "forecast": float(forecast_val), "forecast_style": "dashed"}
             rows.append(row)
             row_map[month] = row
     rows.sort(key=lambda item: item["month"])
@@ -115,9 +113,16 @@ def build_country_line_rows(
         rows.append(item)
     forecast_map: dict[str, dict[str, Any]] = {}
     for row in forecast_timeline_rows:
-        forecast_map.setdefault(row["month"], {"month": row["month"]})
-        if row["country"] != target_col:
-            forecast_map[row["month"]][row["country"]] = row["forecast_value"]
+        month = row["month"]
+        forecast_map.setdefault(month, {"month": month})
+        # 新格式: 每行包含所有国家的列; 老格式: 每行一个 country/forecast_value
+        if "country" in row:
+            if row["country"] != target_col:
+                forecast_map[month][row["country"]] = row["forecast_value"]
+        else:
+            for ck in COUNTRY_ORDER:
+                if ck in row and row[ck] is not None:
+                    forecast_map[month][ck] = float(row[ck])
     rows.extend(forecast_map.values())
     return _json_safe(rows)
 

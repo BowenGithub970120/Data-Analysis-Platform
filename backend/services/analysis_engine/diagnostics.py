@@ -262,7 +262,17 @@ def compute_phase_space(series: pd.Series) -> tuple[list[float], list[float], fl
     if len(x_vals) < 2:
         return list(x_vals), list(y_vals), float("nan"), float("nan")
 
-    slope, intercept = np.polyfit(x_vals, y_vals, 1)
+    # 过滤 inf 值（会导致 SVD 不收敛）
+    finite_mask = np.isfinite(x_vals) & np.isfinite(y_vals)
+    x_vals = x_vals[finite_mask]
+    y_vals = y_vals[finite_mask]
+    if len(x_vals) < 2:
+        return list(x_vals), list(y_vals), float("nan"), float("nan")
+
+    try:
+        slope, intercept = np.polyfit(x_vals, y_vals, 1)
+    except (np.linalg.LinAlgError, ValueError):
+        return list(x_vals), list(y_vals), float("nan"), float("nan")
     return [float(v) for v in x_vals], [float(v) for v in y_vals], float(slope), float(intercept)
 
 
