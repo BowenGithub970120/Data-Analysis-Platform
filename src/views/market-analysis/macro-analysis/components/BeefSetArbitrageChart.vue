@@ -1,5 +1,5 @@
 <template>
-  <ChartTableCard class="fd-chart-container" :data="chartData" :columns="tableColumns">
+  <div class="fd-chart-container">
     <!-- 顶部件套规格选择 (类似进口数据分析tab) -->
     <div class="caliber-dimension-bar">
       <span class="caliber-dimension-label">件套规格：</span>
@@ -53,18 +53,123 @@
       </ElButton>
     </div>
 
-    <!-- 图表区域 -->
+    <!-- 图表/表格区域 -->
     <div class="kline-stage">
+      <!-- 左上角切换按钮 -->
+      <button
+        class="ctc-toggle"
+        :title="viewMode === 'chart' ? '切换为表格' : '切换为图表'"
+        @click="viewMode = viewMode === 'chart' ? 'table' : 'chart'"
+      >
+        <!-- 表格图标 -->
+        <svg
+          v-if="viewMode === 'chart'"
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <line x1="3" y1="9" x2="21" y2="9" />
+          <line x1="3" y1="15" x2="21" y2="15" />
+          <line x1="9" y1="3" x2="9" y2="21" />
+        </svg>
+        <!-- 折线图图标 -->
+        <svg
+          v-else
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <polyline points="3 17 9 11 13 15 21 5" />
+          <polyline points="17 5 21 5 21 9" />
+        </svg>
+      </button>
+
       <div v-if="arbitrage.loading.value" class="kline-stage__center">
         <ElSkeleton :rows="6" animated style="width: 100%" />
       </div>
       <div v-else-if="!arbitrage.chartData.value.length" class="kline-stage__center">
         <span class="kline-stage__hint">暂无匹配数据，请调整筛选条件</span>
       </div>
-      <div v-else class="kline-stage__chart-container">
-        <div ref="chartRef" class="fd-chart" style="height: 450px" />
-      </div>
+      <template v-else>
+        <!-- 图表视图 -->
+        <div v-show="viewMode === 'chart'" class="kline-stage__chart-container">
+          <div ref="chartRef" class="fd-chart" style="height: 450px" />
+          <!-- 放大按钮 -->
+          <button class="lazy-chart__expand" title="放大查看" @click="openExpandModal">
+            <svg
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- 表格视图 -->
+        <div
+          v-show="viewMode === 'table'"
+          class="kline-table-wrap"
+          style="height: 450px; overflow: auto"
+        >
+          <ElTable :data="tableData" size="small" border stripe height="100%">
+            <ElTableColumn prop="date" label="日期" width="120" fixed="left" />
+            <ElTableColumn prop="setPrice" label="件套成品价格" min-width="120">
+              <template #default="{ row }">
+                {{ row.setPrice !== null ? row.setPrice.toFixed(2) : '-' }}
+              </template>
+            </ElTableColumn>
+            <ElTableColumn prop="synthPrice" label="散件合成价格" min-width="120">
+              <template #default="{ row }">
+                {{ row.synthPrice !== null ? row.synthPrice.toFixed(2) : '-' }}
+              </template>
+            </ElTableColumn>
+            <ElTableColumn prop="spread" label="价差(合成-成品)" min-width="120">
+              <template #default="{ row }">
+                <span :class="row.spread >= 0 ? 'text-green' : 'text-red'">
+                  {{
+                    row.spread !== null ? (row.spread > 0 ? '+' : '') + row.spread.toFixed(2) : '-'
+                  }}
+                </span>
+              </template>
+            </ElTableColumn>
+          </ElTable>
+        </div>
+      </template>
     </div>
+
+    <!-- 放大弹窗 -->
+    <ElDialog
+      v-model="showModal"
+      :title="`${activeSetName}套利模型对比图`"
+      width="85%"
+      top="4vh"
+      :close-on-click-modal="true"
+      destroy-on-close
+    >
+      <div ref="modalContainerRef" class="lazy-chart__modal-body" style="height: 60vh" />
+      <template #footer>
+        <div class="lazy-chart__modal-footer">
+          <ElButton size="small" @click="downloadModalImage">
+            <i class="ri:image-line" style="margin-right: 4px" />下载图片
+          </ElButton>
+          <ElButton size="small" @click="downloadModalCSV">
+            <i class="ri:file-excel-2-line" style="margin-right: 4px" />下载数据(CSV)
+          </ElButton>
+          <ElButton type="primary" size="small" @click="showModal = false">关闭</ElButton>
+        </div>
+      </template>
+    </ElDialog>
 
     <!-- 配置弹窗 -->
     <ElDialog v-model="configDialogVisible" title="参数配置" width="700px" destroy-on-close>
@@ -275,31 +380,28 @@
         </span>
       </template>
     </ElDialog>
-  </ChartTableCard>
+  </div>
 </template>
 
 <script setup lang="ts">
-  import { ref, watch, onMounted, onBeforeUnmount, computed } from 'vue'
+  import { ref, watch, onMounted, onBeforeUnmount, computed, nextTick } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { useBeefSetArbitrage, type SetConfig } from '../composables/useBeefSetArbitrage'
   import { ElMessage } from '@/utils/element'
-  import ChartTableCard from './ChartTableCard.vue'
 
   const arbitrage = useBeefSetArbitrage()
   const chartData = computed(() => arbitrage.chartData.value)
 
-  const activeConfigName = computed(() => {
+  const activeSetName = computed(() => {
     const config = arbitrage.setConfigs.value.find((c) => c.id === arbitrage.activeSetId.value)
-    return config ? config.name : '件套'
+    return config ? config.name : ''
   })
 
-  // ---- 表格列配置 ----
-  const tableColumns = computed(() => [
-    { prop: 'date', label: '日期', minWidth: 120 },
-    { prop: 'setPrice', label: `${activeConfigName.value}成品价格(元/公斤)`, minWidth: 150 },
-    { prop: 'synthPrice', label: '散件合成价格(元/公斤)', minWidth: 150 },
-    { prop: 'spread', label: '价差(合成-成品)', minWidth: 150 }
-  ])
+  const viewMode = ref<'chart' | 'table'>('chart')
+  const tableData = computed(() => {
+    // 倒序排列，最新的在前面
+    return [...chartData.value].reverse()
+  })
 
   // ---- ECharts ----
   const chartRef = ref<HTMLDivElement | null>(null)
@@ -313,23 +415,18 @@
     updateChart()
   }
 
-  function updateChart() {
-    if (!chartInstance || !chartData.value.length) return
-
+  function getChartOption() {
     const dates = chartData.value.map((d) => d.date)
     const setPrices = chartData.value.map((d) => d.setPrice)
     const synthPrices = chartData.value.map((d) => d.synthPrice)
     const spreads = chartData.value.map((d) => d.spread)
 
-    const option = {
+    return {
       title: {
-        text: `${activeConfigName.value}套利模型对比`,
+        text: `${activeSetName.value}套利模型对比图`,
         left: 'center',
         top: 0,
-        textStyle: {
-          fontSize: 16,
-          fontWeight: 'normal'
-        }
+        textStyle: { fontSize: 16, fontWeight: 'normal', color: '#333' }
       },
       tooltip: {
         trigger: 'axis',
@@ -343,7 +440,7 @@
           params.forEach((p: any) => {
             let val = p.value !== null && p.value !== undefined ? Number(p.value).toFixed(2) : '-'
             let suffix = ''
-            if (p.seriesName === `${activeConfigName.value}成品价格` && dataItem.isSetFilled) {
+            if (p.seriesName === '件套成品价格' && dataItem.isSetFilled) {
               suffix = ' <span style="color:#e6a23c;font-size:12px">(前向填充)</span>'
             }
             if (p.seriesName === '散件合成价格' && dataItem.isSynthFilled) {
@@ -358,18 +455,12 @@
         }
       },
       legend: {
-        data: [`${activeConfigName.value}成品价格`, '散件合成价格', '价差(合成-成品)'],
+        data: ['件套成品价格', '散件合成价格', '价差(合成-成品)'],
         top: 30,
-        left: 20
-      },
-      toolbox: {
-        feature: {
-          dataView: { show: true, readOnly: false, title: '数据视图' },
-          saveAsImage: { show: true, title: '保存为图片' }
-        },
-        right: 20
+        left: 'center'
       },
       grid: {
+        top: 80,
         left: '3%',
         right: '4%',
         bottom: '15%',
@@ -412,7 +503,7 @@
           }
         },
         {
-          name: `${activeConfigName.value}成品价格`,
+          name: '件套成品价格',
           type: 'line',
           data: setPrices,
           smooth: true,
@@ -433,7 +524,11 @@
         }
       ]
     }
+  }
 
+  function updateChart() {
+    if (!chartInstance || !chartData.value.length) return
+    const option = getChartOption()
     chartInstance.setOption(option, true)
   }
 
@@ -449,6 +544,7 @@
 
   const handleResize = () => {
     chartInstance?.resize()
+    modalChart?.resize()
   }
 
   onMounted(() => {
@@ -461,7 +557,61 @@
       chartInstance.dispose()
       chartInstance = null
     }
+    if (modalChart) {
+      modalChart.dispose()
+      modalChart = null
+    }
   })
+
+  // ---- 放大弹窗 ----
+  const showModal = ref(false)
+  const modalContainerRef = ref<HTMLDivElement | null>(null)
+  let modalChart: echarts.ECharts | null = null
+
+  function openExpandModal() {
+    showModal.value = true
+    nextTick(() => {
+      if (modalContainerRef.value) {
+        if (!modalChart) {
+          modalChart = echarts.init(modalContainerRef.value)
+        }
+        const option = getChartOption()
+        modalChart.setOption(option, true)
+        modalChart.resize()
+      }
+    })
+  }
+
+  function downloadModalImage() {
+    if (!modalChart) return
+    const url = modalChart.getDataURL({
+      type: 'png',
+      pixelRatio: 2,
+      backgroundColor: '#fff'
+    })
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${activeSetName.value}套利模型对比图.png`
+    a.click()
+  }
+
+  function downloadModalCSV() {
+    if (!tableData.value.length) return
+    let csv = '日期,件套成品价格,散件合成价格,价差(合成-成品)\n'
+    tableData.value.forEach((row) => {
+      const setPrice = row.setPrice !== null ? row.setPrice : ''
+      const synthPrice = row.synthPrice !== null ? row.synthPrice : ''
+      const spread = row.spread !== null ? row.spread : ''
+      csv += `${row.date},${setPrice},${synthPrice},${spread}\n`
+    })
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${activeSetName.value}套利模型对比图.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
 
   // ---- 配置弹窗 ----
   const configDialogVisible = ref(false)
