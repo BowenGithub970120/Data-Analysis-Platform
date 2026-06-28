@@ -82,7 +82,7 @@ export interface ArbitrageChartData {
 export function useBeefSetArbitrage() {
   const loading = ref(false)
   const error = ref<string | null>(null)
-  const allRecords = ref<MarketPriceRecord[]>([])
+  const allRecords = ref<any[]>([])
 
   // 共用筛选状态
   const setDataSources = ref<string[]>([])
