@@ -85,17 +85,33 @@ export function useBeefSetArbitrage() {
   const allRecords = ref<any[]>([])
 
   // 共用筛选状态
-  const dataSources = ref<string[]>([])
-  const supplyTypes = ref<string[]>([])
-  const origins = ref<string[]>([])
+  const savedDataSources = localStorage.getItem('beefSetArbitrageDataSources')
+  const dataSources = ref<string[]>(savedDataSources ? JSON.parse(savedDataSources) : [])
+
+  const savedSupplyTypes = localStorage.getItem('beefSetArbitrageSupplyTypes')
+  const supplyTypes = ref<string[]>(savedSupplyTypes ? JSON.parse(savedSupplyTypes) : [])
+
+  const savedOrigins = localStorage.getItem('beefSetArbitrageOrigins')
+  const origins = ref<string[]>(savedOrigins ? JSON.parse(savedOrigins) : [])
 
   // 单独筛选状态
-  const setFactoryCodes = ref<string[]>([])
-  const setParts = ref<string[]>([])
+  const savedSetFactoryCodes = localStorage.getItem('beefSetArbitrageSetFactoryCodes')
+  const setFactoryCodes = ref<string[]>(
+    savedSetFactoryCodes ? JSON.parse(savedSetFactoryCodes) : []
+  )
+
+  const savedSetParts = localStorage.getItem('beefSetArbitrageSetParts')
+  const setParts = ref<string[]>(savedSetParts ? JSON.parse(savedSetParts) : [])
 
   // 件套配置状态
-  const setConfigs = ref<SetConfig[]>(JSON.parse(JSON.stringify(DEFAULT_SET_CONFIGS)))
-  const activeSetId = ref<string>('8')
+  const savedConfigs = localStorage.getItem('beefSetArbitrageConfigs')
+  const initialConfigs = savedConfigs
+    ? JSON.parse(savedConfigs)
+    : JSON.parse(JSON.stringify(DEFAULT_SET_CONFIGS))
+  const setConfigs = ref<SetConfig[]>(initialConfigs)
+
+  const savedActiveSetId = localStorage.getItem('beefSetArbitrageActiveSetId')
+  const activeSetId = ref<string>(savedActiveSetId || '8')
 
   // 所有可选值
   const allDataSources = ref<string[]>([])
@@ -396,6 +412,30 @@ export function useBeefSetArbitrage() {
       if (start && end) fetchAllRecords(start, end)
     }
   )
+
+  // 监听筛选条件变化并持久化
+  watch(
+    dataSources,
+    (val) => localStorage.setItem('beefSetArbitrageDataSources', JSON.stringify(val)),
+    { deep: true }
+  )
+  watch(
+    supplyTypes,
+    (val) => localStorage.setItem('beefSetArbitrageSupplyTypes', JSON.stringify(val)),
+    { deep: true }
+  )
+  watch(origins, (val) => localStorage.setItem('beefSetArbitrageOrigins', JSON.stringify(val)), {
+    deep: true
+  })
+  watch(
+    setFactoryCodes,
+    (val) => localStorage.setItem('beefSetArbitrageSetFactoryCodes', JSON.stringify(val)),
+    { deep: true }
+  )
+  watch(setParts, (val) => localStorage.setItem('beefSetArbitrageSetParts', JSON.stringify(val)), {
+    deep: true
+  })
+  watch(activeSetId, (val) => localStorage.setItem('beefSetArbitrageActiveSetId', val))
 
   return {
     loading,

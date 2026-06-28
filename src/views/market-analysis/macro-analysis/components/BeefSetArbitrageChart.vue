@@ -392,26 +392,29 @@
   const editingConfigs = ref<SetConfig[]>([])
   const editingSetId = ref('8')
 
-  watch(configDialogVisible, (val) => {
-    if (val) {
-      // 深拷贝当前配置用于编辑
-      editingConfigs.value = JSON.parse(JSON.stringify(arbitrage.setConfigs.value))
-      editingSetId.value = arbitrage.activeSetId.value
-    }
-  })
+  watch(
+    configDialogVisible,
+    (val) => {
+      if (val) {
+        // 深拷贝当前配置用于编辑
+        editingConfigs.value = JSON.parse(JSON.stringify(arbitrage.setConfigs.value))
+        editingSetId.value = arbitrage.activeSetId.value
+      }
+    },
+    { immediate: true }
+  )
 
-  
-function getAvailableFactoryCodesForPart(part: string) {
-  const set = new Set<string>()
-  for (const r of arbitrage.sharedFilteredRecords.value) {
-    if (!part || r.part === part) {
-      if (r.factoryCode) set.add(r.factoryCode)
+  function getAvailableFactoryCodesForPart(part: string) {
+    const set = new Set<string>()
+    for (const r of arbitrage.sharedFilteredRecords.value) {
+      if (!part || r.part === part) {
+        if (r.factoryCode) set.add(r.factoryCode)
+      }
     }
+    return Array.from(set).sort()
   }
-  return Array.from(set).sort()
-}
 
-function getWeightSum(setId: string) {
+  function getWeightSum(setId: string) {
     const config = editingConfigs.value.find((c) => c.id === setId)
     if (!config) return 0
     const sum = config.parts.reduce((acc, p) => acc + (p.weight || 0), 0)
@@ -449,6 +452,10 @@ function getWeightSum(setId: string) {
     }
 
     arbitrage.setConfigs.value = JSON.parse(JSON.stringify(editingConfigs.value))
+
+    // 持久化保存配置
+    localStorage.setItem('beefSetArbitrageConfigs', JSON.stringify(arbitrage.setConfigs.value))
+
     configDialogVisible.value = false
     ElMessage.success('配置已保存')
   }
