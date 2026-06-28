@@ -206,7 +206,11 @@ def run_pca_analysis(
     # 行坐标（因子得分）
     row_coords = pca.row_coordinates(X)
     row_rows = []
-    dates = df["date"].dt.strftime("%Y-%m").tolist()
+    # 修复：确保 date 列是 datetime 类型后再使用 .dt 访问器
+    if not pd.api.types.is_datetime64_any_dtype(df["date"]):
+        dates = pd.to_datetime(df["date"]).dt.strftime("%Y-%m").tolist()
+    else:
+        dates = df["date"].dt.strftime("%Y-%m").tolist()
     for idx, date_str in enumerate(dates):
         if idx < len(row_coords):
             for comp in row_coords.columns:
