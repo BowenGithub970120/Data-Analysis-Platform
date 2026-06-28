@@ -142,7 +142,7 @@
                 style="width: 160px"
               >
                 <ElOption
-                  v-for="f in arbitrage.availableFactoryCodes.value"
+                  v-for="f in arbitrage.availableSetFactoryCodes.value"
                   :key="f"
                   :label="f"
                   :value="f"
@@ -162,53 +162,7 @@
                 style="width: 160px"
               >
                 <ElOption
-                  v-for="p in arbitrage.availableParts.value"
-                  :key="p"
-                  :label="p"
-                  :value="p"
-                />
-              </ElSelect>
-            </div>
-          </div>
-        </div>
-
-        <div class="config-section">
-          <div class="config-section-title">散件单独筛选 (依据共用筛选结果)</div>
-          <div class="kline-filters">
-            <div class="kline-filter-item">
-              <span class="kline-filter-label">厂号</span>
-              <ElSelect
-                v-model="arbitrage.partFactoryCodes.value"
-                placeholder="全部"
-                size="small"
-                multiple
-                collapse-tags
-                collapse-tags-tooltip
-                clearable
-                style="width: 160px"
-              >
-                <ElOption
-                  v-for="f in arbitrage.availableFactoryCodes.value"
-                  :key="f"
-                  :label="f"
-                  :value="f"
-                />
-              </ElSelect>
-            </div>
-            <div class="kline-filter-item">
-              <span class="kline-filter-label">部位</span>
-              <ElSelect
-                v-model="arbitrage.partParts.value"
-                placeholder="全部"
-                size="small"
-                multiple
-                collapse-tags
-                collapse-tags-tooltip
-                clearable
-                style="width: 160px"
-              >
-                <ElOption
-                  v-for="p in arbitrage.availableParts.value"
+                  v-for="p in arbitrage.availableSetParts.value"
                   :key="p"
                   :label="p"
                   :value="p"
@@ -252,6 +206,26 @@
                           :key="p"
                           :label="p"
                           :value="p"
+                        />
+                      </ElSelect>
+                    </template>
+                  </ElTableColumn>
+                  <ElTableColumn label="厂号">
+                    <template #default="{ row }">
+                      <ElSelect
+                        v-model="row.factoryCodes"
+                        size="small"
+                        multiple
+                        collapse-tags
+                        collapse-tags-tooltip
+                        placeholder="全部"
+                        style="width: 100%"
+                      >
+                        <ElOption
+                          v-for="f in getAvailableFactoryCodesForPart(row.part)"
+                          :key="f"
+                          :label="f"
+                          :value="f"
                         />
                       </ElSelect>
                     </template>
@@ -426,7 +400,18 @@
     }
   })
 
-  function getWeightSum(setId: string) {
+  
+function getAvailableFactoryCodesForPart(part: string) {
+  const set = new Set<string>()
+  for (const r of arbitrage.sharedFilteredRecords.value) {
+    if (!part || r.part === part) {
+      if (r.factoryCode) set.add(r.factoryCode)
+    }
+  }
+  return Array.from(set).sort()
+}
+
+function getWeightSum(setId: string) {
     const config = editingConfigs.value.find((c) => c.id === setId)
     if (!config) return 0
     const sum = config.parts.reduce((acc, p) => acc + (p.weight || 0), 0)
@@ -436,7 +421,7 @@
   function addPart(setId: string) {
     const config = editingConfigs.value.find((c) => c.id === setId)
     if (config) {
-      config.parts.push({ part: '', weight: 0 })
+      config.parts.push({ part: '', factoryCodes: [], weight: 0 })
     }
   }
 
