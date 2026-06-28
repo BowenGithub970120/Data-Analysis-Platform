@@ -214,12 +214,9 @@ export function useBeefSetArbitrage() {
             })
             allDataSources.value = Array.from(dataSourceSet).sort()
           }
-          if (distinctRes.product_name) {
-            distinctRes.product_name.forEach((pn) => {
-              if (pn) partSet.add(pn.trim())
-            })
-            allParts.value = Array.from(partSet).sort()
-          }
+          // 注意：distinct 接口返回的是所有产品的部位，这里不再合并，
+          // 而是完全依赖前面从过滤后的 records 中提取的 partSet，
+          // 这样就能保证 allParts 里只有牛产品的部位。
         }
       } catch (err) {
         console.warn('Failed to fetch distinct data sources:', err)
