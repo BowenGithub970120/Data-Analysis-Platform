@@ -1,21 +1,11 @@
 <template>
   <div class="cme-chart-card">
-    <div class="chart-actions">
+    <ChartTableCard :option="chartOption ?? {}" :height="300" />
+
+    <div class="cme-chart-actions">
       <ElButton size="small" text type="primary" title="设置" @click="settingsVisible = true">
         <ElIcon :size="14"><Setting /></ElIcon>
       </ElButton>
-    </div>
-
-    <div class="chart-stage">
-      <div v-if="loading && !records.length" class="chart-stage__center">
-        <ElSkeleton :rows="6" animated style="width: 100%" />
-      </div>
-      <div v-else-if="!records.length" class="chart-stage__center">
-        <span class="chart-stage__hint">暂无数据，请上传 CME Excel 文件</span>
-      </div>
-      <div v-else class="chart-stage__chart-container">
-        <ChartTableCard :option="chartOption" :height="300" />
-      </div>
     </div>
 
     <!-- 设置弹窗 -->
@@ -98,41 +88,23 @@
 <style scoped lang="scss">
   .cme-chart-card {
     position: relative;
-    padding: 0;
-    background: transparent;
-    border: none;
 
-    .chart-actions {
+    .cme-chart-actions {
       position: absolute;
       top: 6px;
-      right: 36px; /* 避开 ChartTableCard 的放大按钮 */
+      right: 8px;
       z-index: 10;
       display: flex;
       gap: 4px;
       align-items: center;
     }
 
-    .chart-stage {
-      position: relative;
-      width: 100%;
+    .cme-loading-area {
+      display: flex;
+      align-items: center;
+      justify-content: center;
       min-height: 300px;
-
-      &__center {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 300px;
-      }
-
-      &__hint {
-        font-size: 14px;
-        color: var(--el-text-color-placeholder, #c0c4cc);
-      }
-
-      &__chart-container {
-        position: relative;
-        width: 100%;
-      }
+      padding: 16px;
     }
   }
 
