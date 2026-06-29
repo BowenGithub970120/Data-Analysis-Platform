@@ -122,10 +122,14 @@ class SarimaxModel(BaseInsightModel):
             return [c for c in selected if c in monthly_df.columns and c != target_col]
         exog = []
         skip_prefixes = ("date", "month", "year")
+        # P1: 排除前瞻性预报列（含有未来月份信息，导致评估泄露）
+        skip_suffixes = ("_forecast_next", "_forecast_phase_next")
         for col in monthly_df.columns:
             if col == target_col:
                 continue
             if any(str(col).lower().startswith(p) for p in skip_prefixes):
+                continue
+            if any(str(col).lower().endswith(s) for s in skip_suffixes):
                 continue
             if pd.api.types.is_numeric_dtype(monthly_df[col]):
                 coverage = monthly_df[col].notna().mean()
@@ -152,12 +156,12 @@ class SarimaxModel(BaseInsightModel):
         """
         n = len(endog)
 
-        p_candidates = sorted({0, max(1, min(max_p, 2))})
-        q_candidates = sorted({0, max(1, min(max_q, 2))})
-        d_candidates = sorted({min(1, max_d)})
+        p_candidates = sorted({0, 1, min(2, max_p)})
+        q_candidates = sorted({0, 1, min(2, max_q)})
+        d_candidates = sorted({0, min(1, max_d)})
         P_candidates = sorted({0, min(1, max_P)})
         Q_candidates = sorted({0, min(1, max_Q)})
-        D_candidates = sorted({min(1, max_D)})
+        D_candidates = sorted({0, min(1, max_D)})
 
         candidate_orders: list[tuple[tuple[int, int, int], tuple[int, int, int, int]]] = []
         for p in p_candidates:
@@ -171,6 +175,18 @@ class SarimaxModel(BaseInsightModel):
                                 if (p + q + P + Q + d + D) > n // 3:
                                     continue
                                 candidate_orders.append(((p, d, q), (P, D, Q, s)))
+                                if len(candidate_orders) >= 50:
+                                    break
+                            if len(candidate_orders) >= 50:
+                                break
+                        if len(candidate_orders) >= 50:
+                            break
+                    if len(candidate_orders) >= 50:
+                        break
+                if len(candidate_orders) >= 50:
+                    break
+            if len(candidate_orders) >= 50:
+                break
 
         if not candidate_orders:
             return ((1, 0, 0), (0, 0, 0, s))

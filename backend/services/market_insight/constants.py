@@ -13,12 +13,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-# ── 超参默认值 ───────────────────────────────────────────────────────────────
-MIN_TRAIN_SIZE = 12  # 默认最小训练样本数，实际运行时由 history_window 动态计算（ceil(hw/2), min 6）
-BACKTEST_HORIZON = 18
-ROLLING_MEAN_WINDOW = 6
-
-COUNTRY_ORDER = ["brazil", "argentina", "uruguay", "new_zealand", "australia", "usa", "other_countries"]
+# ── 国家展示顺序 ──
+COUNTRY_ORDER = ["brazil", "argentina", "uruguay", "new_zealand", "australia", "usa", "chile", "bolivia", "other_countries"]
 
 # ── 自下而上分国预测的9国列表 ──
 BOTTOM_UP_COUNTRIES = [
@@ -50,21 +46,11 @@ COUNTRY_LABELS = {
     "new_zealand": "新西兰",
     "australia": "澳大利亚",
     "usa": "美国",
+    "chile": "智利",
+    "bolivia": "玻利维亚",
     "other_countries": "其他国家",
     "total_import": "总计",
 }
-MODEL_NAME_MAP = {
-    "auto": "自动优选",
-    "recommended": "系统推荐",
-    # 其余模型条目已迁移到 registry.py + insight_models/ 插件自动发现
-    # 通过 insight_registry.get_name_map() 获取完整映射
-}
-
-MODEL_META = {
-    # 模型元数据已迁移到 registry.py + insight_models/ 插件自动发现
-    # 通过 insight_registry.get_meta_map() 获取完整映射
-}
-
 warnings.filterwarnings("ignore", category=UserWarning)
 
 # ── 文件路径 ─────────────────────────────────────────────────────────────────
@@ -76,20 +62,12 @@ FORECAST_VERSION_FILE = (
 DEFAULT_EXCEL_PATH = os.getenv("MARKET_INSIGHT_EXCEL_PATH", "")
 
 DEFAULT_RUNTIME_CONFIG: dict[str, Any] = {
-    "min_train_size": 12,  # 后备默认值，运行时由 history_window 动态覆盖
-    "backtest_horizon": 18,
+    "min_train_size": 12,
     "rolling_mean_window": 6,
-    "country_share_window": 12,
     "seasonal_period": 12,
-    "seasonal_model": "additive",
-    "interval_min_ratio": 0.03,
-    "interval_confidence_map": {
-        "high": 0.9,
-        "medium": 0.8,
-        "low": 0.95,
-    },
-    "scenario_optimistic_pct": 0.05,
-    "scenario_pessimistic_pct": -0.05,
+    "residual_correction_enabled": True,
+    "ensemble_max_models": 4,
+    # ── 以下仅用于 UI 展示 / 下拉选项，不影响预测值 ──
     "version_retention_limit": 50,
     "version_list_limit": 10,
     "bias_preview_limit": 6,
@@ -97,18 +75,6 @@ DEFAULT_RUNTIME_CONFIG: dict[str, Any] = {
     "available_horizons": [1, 2, 3, 6, 12, 18, 24],
     "available_history_windows": [12, 18, 24, 36],
     "available_seasonal_periods": [3, 6, 12],
-    "feature_lag_options": [1, 2, 3, 6, 12],
-    "selected_feature_lags": [1, 2, 3, 6, 12],
-    "feature_rolling_windows": [3, 6],
-    "feature_calendar_enabled": True,
-    "feature_include_arrive": True,
-    "feature_include_shipment": True,
-    "feature_include_price": True,
-    "residual_correction_enabled": True,
-    "ensemble_max_models": 4,
-    "target_col": "total_import",
-    "target_label": "总进口量（当月值）",
-    "target_series_label": "总进口量",
     "chart_focus": "total",
     "chart_metric_mode": "level",
     "chart_show_forecast_band": True,
@@ -132,6 +98,9 @@ class ModelResult:
     backtest_trend_signal: str | None = None  # "improving" / "stable" / "degrading"
     error_message: str | None = None
     status: str = "success"
+    degraded: bool = False  # auto 选出后 MAPE > 25% 标记为退化
+    close_runner_up: str | None = None  # CV MAPE 次优模型 label（gap < 2% 时记录）
+    cv_mape_gap: float | None = None  # 最优与次优的 CV MAPE 差值
 
 
 @dataclass

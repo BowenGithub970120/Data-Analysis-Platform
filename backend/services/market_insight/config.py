@@ -37,10 +37,7 @@ def _merge_runtime_config(raw: dict[str, Any] | None = None) -> dict[str, Any]:
     payload = dict(DEFAULT_RUNTIME_CONFIG)
     if isinstance(raw, dict):
         for key, value in raw.items():
-            if key == "interval_confidence_map" and isinstance(value, dict):
-                payload[key] = {**payload[key], **value}
-            else:
-                payload[key] = value
+            payload[key] = value
     return payload
 
 
@@ -87,32 +84,6 @@ def _sanitize_runtime_config(runtime_config: dict[str, Any]) -> dict[str, Any]:
         deduped = sorted(set(normalized))
         return deduped or list(default)
 
-    merged["feature_lag_options"] = _normalize_int_list(
-        merged.get("feature_lag_options"), DEFAULT_RUNTIME_CONFIG["feature_lag_options"]
-    )
-    selected_feature_lags = _normalize_int_list(
-        merged.get("selected_feature_lags"), DEFAULT_RUNTIME_CONFIG["selected_feature_lags"]
-    )
-    merged["selected_feature_lags"] = [
-        item for item in selected_feature_lags if item in merged["feature_lag_options"]
-    ] or list(DEFAULT_RUNTIME_CONFIG["selected_feature_lags"])
-    merged["feature_rolling_windows"] = _normalize_int_list(
-        merged.get("feature_rolling_windows"),
-        DEFAULT_RUNTIME_CONFIG["feature_rolling_windows"],
-        min_value=2,
-    )
-    merged["feature_calendar_enabled"] = _to_bool(
-        merged.get("feature_calendar_enabled"), DEFAULT_RUNTIME_CONFIG["feature_calendar_enabled"]
-    )
-    merged["feature_include_arrive"] = _to_bool(
-        merged.get("feature_include_arrive"), DEFAULT_RUNTIME_CONFIG["feature_include_arrive"]
-    )
-    merged["feature_include_shipment"] = _to_bool(
-        merged.get("feature_include_shipment"), DEFAULT_RUNTIME_CONFIG["feature_include_shipment"]
-    )
-    merged["feature_include_price"] = _to_bool(
-        merged.get("feature_include_price"), DEFAULT_RUNTIME_CONFIG["feature_include_price"]
-    )
     merged["residual_correction_enabled"] = _to_bool(
         merged.get("residual_correction_enabled"), DEFAULT_RUNTIME_CONFIG["residual_correction_enabled"]
     )
@@ -506,17 +477,15 @@ def set_market_insight_source_config(
 def update_market_insight_target_config(
     target_col: str,
     target_label: str,
-    data_source_mode: str = "preset",
-    selected_feature_columns: list[str] | None = None,
 ) -> dict[str, str | list]:
-    """仅更新 target_col / target_label / selected_feature_columns，保留其他配置。"""
+    """仅更新 target_col / target_label，保留其他配置。"""
     config = get_market_insight_config()
     persisted = {
-        "data_source_mode": data_source_mode or config.get("data_source_mode", "preset"),
+        "data_source_mode": config.get("data_source_mode", "preset"),
         "excel_path": config["excel_path"],
         "target_col": target_col,
         "target_label": target_label,
-        "selected_feature_columns": selected_feature_columns or [],
+        "selected_feature_columns": config.get("selected_feature_columns", []),
         "runtime_config": config["runtime_config"],
     }
     CONFIG_FILE.write_text(
@@ -528,7 +497,7 @@ def update_market_insight_target_config(
         "excel_path": persisted["excel_path"],
         "target_col": target_col,
         "target_label": target_label,
-        "selected_feature_columns": selected_feature_columns or [],
+        "selected_feature_columns": config.get("selected_feature_columns", []),
     }
 
 

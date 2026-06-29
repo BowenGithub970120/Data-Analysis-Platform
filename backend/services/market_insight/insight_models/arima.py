@@ -76,10 +76,11 @@ class ArimaModel(BaseInsightModel):
         """Rolling TS CV 选阶：生成候选阶数，用 cv_select_arima_order 选最优。"""
         n = len(series)
 
-        # 生成候选阶数（与旧版 AIC 搜索候选逻辑一致）
-        p_candidates = sorted({0, min(2, max_p)})
-        d_candidates = sorted({min(1, max_d)})
-        q_candidates = sorted({0, min(2, max_q)})
+        # 生成候选阶数（覆盖 p/d/q 全范围，确保 ARIMA(1,0,0) 等简单模型也参与 CV 比较）
+        # 修复: p/q 添加中间值 1，d 添加 0
+        p_candidates = sorted({0, 1, min(2, max_p)})
+        d_candidates = sorted({0, min(1, max_d)})
+        q_candidates = sorted({0, 1, min(2, max_q)})
 
         candidate_orders: list[tuple[int, int, int]] = []
         for p in p_candidates:

@@ -76,8 +76,10 @@ def build_total_line_rows(
 
     for item in forecast_timeline_rows:
         month = item["month"]
-        # 新格式: item["forecast"] 是总预测值; 老格式: item["country"]==target_col 时取 forecast_value
-        forecast_val = item.get("forecast", item.get("forecast_value")) if item.get("country", target_col) == target_col else item.get("forecast_value")
+        # 归一化格式：country="total_import" 才进入总序列
+        if item.get("country", target_col) != target_col:
+            continue
+        forecast_val = item.get("forecast", item.get("forecast_value"))
         if forecast_val is None:
             continue
         existing = row_map.get(month)

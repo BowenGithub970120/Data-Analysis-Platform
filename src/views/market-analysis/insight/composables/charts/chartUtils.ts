@@ -207,9 +207,11 @@ export function buildSeriesTimeline(
   formatters: {
     normalizeMonthText: (m: string) => string
     buildMonthRangeFromList: (months: string[]) => string[]
-  }
+  },
+  opts?: { historyWindowOverride?: number }
 ): { month: string; actual: number | null; forecast: number | null }[] {
   const { normalizeMonthText, buildMonthRangeFromList } = formatters
+  const effectiveHistoryWindow = opts?.historyWindowOverride ?? (store.historyWindow || 18)
   const latestActualMonth =
     store.summary?.quality?.month_end_end?.slice(0, 7) ||
     store.summary?.quality?.raw_end?.slice(0, 7) ||
@@ -275,7 +277,7 @@ export function buildSeriesTimeline(
         }
       }
     }
-    return filterByHistoryWindow(rows, store.historyWindow || 18, normalizeMonthText)
+    return filterByHistoryWindow(rows, effectiveHistoryWindow, normalizeMonthText)
   }
 
   const historyMap = new Map<string, number | null>()
@@ -308,7 +310,7 @@ export function buildSeriesTimeline(
     actual: historyMap.has(month) ? (historyMap.get(month) ?? null) : null,
     forecast: forecastMap.has(month) ? (forecastMap.get(month) ?? null) : null
   }))
-  return filterByHistoryWindow(allRows, store.historyWindow || 18, normalizeMonthText)
+  return filterByHistoryWindow(allRows, effectiveHistoryWindow, normalizeMonthText)
 }
 
 export function hasCountrySeriesData(store: any, key: string): boolean {

@@ -7,9 +7,8 @@ import numpy as np
 import pandas as pd
 
 from ..config import DEFAULT_RUNTIME_CONFIG
-from ..constants import COUNTRY_LABELS, _json_safe
+from ..constants import COUNTRY_LABELS, SeriesDiagnostics, _json_safe
 from ..models import ModelResult
-from ..constants import SeriesDiagnostics
 
 logger = logging.getLogger(__name__)
 

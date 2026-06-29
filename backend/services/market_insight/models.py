@@ -265,29 +265,51 @@ def choose_total_model(
         return sum(w * m for w, m in zip(weights, cv_mapes, strict=False)) / total_w
 
     def _auto_pick() -> ModelResult:
-        """从候选模型中自动选 MAPE 最优者（top-3 做滚动 CV）。"""
+        """对所有 eligible 模型做滚动 CV，选 CV MAPE 最低者。
+
+        P0: MAPE > 25% → 标记 degraded=True
+        P2: 最优 vs 次优 gap < 2% → 标记 close_runner_up（多模型接近）
+        """
         valid = [m for m in candidates if not np.isnan(m.backtest_mape)]
         if not valid:
             return candidates[0]
-        # 按 hold-out MAPE 排序，取 top-3
-        ranked = sorted(valid, key=lambda x: (x.backtest_mape, x.backtest_mae, x.backtest_rmse))
-        top_k = ranked[: min(3, len(ranked))]
 
-        # 对 top-3 做滚动 CV，选 CV MAPE 最低者
         reverse_map = {v: k for k, v in insight_registry.get_name_map().items()}
-        best_model = top_k[0]
-        best_cv_mape = float("inf")
-        for m in top_k:
+
+        # 对所有 valid 候选跑滚动 CV（最多 ~12 个，可接受）
+        cv_results: list[tuple[ModelResult, float]] = []
+        for m in valid:
             key = reverse_map.get(m.model_name)
             if not key:
                 continue
             cv_mape = _rolling_cv_evaluate(key)
-            if cv_mape < best_cv_mape:
-                best_cv_mape = cv_mape
-                best_model = m
-        # 在 diagnostics 中记录 CV MAPE
+            cv_results.append((m, cv_mape))
+
+        if not cv_results:
+            return valid[0]
+
+        # 按 CV MAPE 排序
+        cv_results.sort(key=lambda x: x[1])
+        best_model, best_cv_mape = cv_results[0]
+
+        # 记录 CV MAPE 到 diagnostics
         if not np.isnan(best_model.backtest_mape):
             best_model.diagnostics["cv_mape"] = best_cv_mape
+
+        # ── P3: MAPE > 25% 标记退化（使用 CV MAPE 而非全量回测 MAPE）──
+        MAPE_DEGRADED_THRESHOLD = 25.0
+        if not np.isnan(best_cv_mape) and best_cv_mape > MAPE_DEGRADED_THRESHOLD:
+            best_model.degraded = True
+
+        # ── P2: 多模型接近标记 ──
+        MAPE_GAP_THRESHOLD = 2.0  # 百分点
+        if len(cv_results) >= 2:
+            runner_up_mape = cv_results[1][1]
+            gap = runner_up_mape - best_cv_mape
+            if gap < MAPE_GAP_THRESHOLD:
+                best_model.close_runner_up = cv_results[1][0].model_name
+                best_model.cv_mape_gap = round(gap, 2)
+
         return best_model
 
     if model_mode == "auto":

@@ -1,11 +1,5 @@
-@ts-nocheck
 <template>
-  <SectionShell
-    title="季节分解 & 运行参数"
-    badge="13 项"
-    :active="active"
-    @toggle="$emit('toggle')"
-  >
+  <SectionShell title="季节分解 & 运行参数" badge="8 项" :active="active" @toggle="$emit('toggle')">
     <ElForm v-if="store.runtimeConfig" label-position="top" @submit.prevent>
       <!-- 子组 A：季节分解 -->
       <div class="settings-subgroup">
@@ -46,66 +40,11 @@
               class="w-full"
             />
           </ElFormItem>
-          <ElFormItem label="回测窗口">
-            <ElInputNumber
-              v-model="store.runtimeConfig.backtest_horizon"
-              :min="3"
-              :max="36"
-              class="w-full"
-            />
-          </ElFormItem>
-        </div>
-        <div class="form-row--2">
           <ElFormItem label="均值窗口">
             <ElInputNumber
               v-model="store.runtimeConfig.rolling_mean_window"
               :min="2"
               :max="24"
-              class="w-full"
-            />
-          </ElFormItem>
-          <ElFormItem label="国别窗口">
-            <ElInputNumber
-              v-model="store.runtimeConfig.country_share_window"
-              :min="3"
-              :max="24"
-              class="w-full"
-            />
-          </ElFormItem>
-        </div>
-      </div>
-
-      <!-- 子组 C：情景参数 -->
-      <div class="settings-subgroup">
-        <div class="settings-subgroup__title">情景参数</div>
-        <div class="drawer-guide">控制预测区间的乐观/悲观幅度</div>
-        <div class="form-row--2">
-          <ElFormItem label="区间比例">
-            <ElInputNumber
-              v-model="store.runtimeConfig.interval_min_ratio"
-              :min="0.01"
-              :max="0.5"
-              :step="0.01"
-              class="w-full"
-            />
-          </ElFormItem>
-          <ElFormItem label="乐观变动">
-            <ElInputNumber
-              v-model="store.runtimeConfig.scenario_optimistic_pct"
-              :min="0"
-              :max="1"
-              :step="0.01"
-              class="w-full"
-            />
-          </ElFormItem>
-        </div>
-        <div class="form-row--2">
-          <ElFormItem label="悲观变动">
-            <ElInputNumber
-              v-model="store.runtimeConfig.scenario_pessimistic_pct"
-              :min="-1"
-              :max="0"
-              :step="0.01"
               class="w-full"
             />
           </ElFormItem>

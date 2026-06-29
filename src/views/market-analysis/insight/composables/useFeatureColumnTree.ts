@@ -2,8 +2,7 @@
  * useFeatureColumnTree — 共享特征列树构建器
  *
  * 完全照抄后端 history_table.py 的 ordered_fields_map，
- * 供 FeatureColumnTreeSelect.vue（设置面板）和
- * useInsightComputed.ts（因子分析 / 季节分解）共同使用。
+ * 供 useInsightDiagnosticComputed.ts（因子分析 / 季节分解）使用。
  */
 import type { MarketInsightAvailableColumn } from '@/api/market/market-insight'
 

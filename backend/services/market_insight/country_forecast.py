@@ -69,6 +69,18 @@ class CountryForecastResult:
     model_params: dict[str, Any] | None = None
     residuals: list[float] | None = None  # 模型残差（供诊断Tab深度图表）
     predictions: list[float] | None = None  # 模型预测值（供诊断Tab深度图表）
+    degraded: bool = False  # auto 选出后 MAPE > 25% 标记退化
+    close_runner_up: str | None = None  # CV MAPE 次优模型 label
+    cv_mape_gap: float | None = None  # 最优与次优 CV MAPE 差值
+    all_models_results: list[dict[str, Any]] | None = None  # 所有模型评估结果（用于诊断Tab对比）
+    # ── 数据泄露修复：训练/测试集独立评估 ──
+    train_mape: float | None = None   # 训练集回测 MAPE
+    train_mae: float | None = None    # 训练集回测 MAE
+    train_rmse: float | None = None   # 训练集回测 RMSE
+    test_mape: float | None = None    # 留出测试集 MAPE（样本外）
+    test_mae: float | None = None     # 留出测试集 MAE（样本外）
+    test_rmse: float | None = None    # 留出测试集 RMSE（样本外）
+    test_size: int = 0                # 测试集月数
 
 
 @dataclass
@@ -197,6 +209,70 @@ def _auto_tune_params(
     return best_params
 
 
+def _compute_test_metrics(
+    df: pd.DataFrame,
+    split_idx: int,
+    best_model_name: str,
+    target_col: str,
+    runtime_config: dict[str, Any],
+) -> tuple[float | None, float | None, float | None, int]:
+    """对最佳模型在完整 df 上做回测，仅取测试集部分 (idx >= split_idx) 计算 MAPE/MAE/RMSE。
+
+    这样做的正确性：模型回测是 expanding window，从 [start_idx, n] 每一期都用截至该期的
+    数据训练并预测一期。测试集上的预测从未见过测试期的"未来"，因此是真正的样本外评估。
+    """
+    if split_idx >= len(df):
+        return None, None, None, 0
+
+    try:
+        instance = insight_registry.build(best_model_name)
+    except Exception:
+        return None, None, None, 0
+
+    actual_series = df[target_col].dropna().astype(float)
+    if len(actual_series) <= split_idx:
+        return None, None, None, 0
+
+    try:
+        result = instance.backtest(df, target_col, runtime_config)
+    except Exception:
+        return None, None, None, 0
+
+    if result.predictions.empty or result.residuals.empty:
+        return None, None, None, 0
+
+    # 对齐索引：predictions 和 residuals 的 index 与训练数据集对齐
+    pred_vals = result.predictions.dropna().astype(float)
+    actual_vals = actual_series.reindex(pred_vals.index).dropna()
+    common_idx = pred_vals.index.intersection(actual_vals.index)
+
+    # 取测试集部分（位置 >= split_idx）
+    test_indices = [i for i, idx in enumerate(common_idx) if i >= split_idx]
+    if not test_indices:
+        return None, None, None, 0
+    test_preds = pred_vals.iloc[test_indices]
+    test_actuals = actual_vals.iloc[test_indices]
+
+    test_size = len(test_preds)
+    # MAPE
+    mape_vals = []
+    for a, p in zip(test_actuals, test_preds, strict=False):
+        if a != 0 and not np.isnan(a) and not np.isnan(p):
+            mape_vals.append(abs(a - p) / abs(a) * 100)
+    test_mape = float(np.mean(mape_vals)) if mape_vals else None
+
+    # MAE
+    errors = abs(test_preds - test_actuals).dropna()
+    test_mae = float(errors.mean()) if not errors.empty else None
+
+    # RMSE
+    sq_errors = (test_preds - test_actuals) ** 2
+    sq_errors = sq_errors.dropna()
+    test_rmse = float(np.sqrt(sq_errors.mean())) if not sq_errors.empty else None
+
+    return test_mape, test_mae, test_rmse, test_size
+
+
 def _predict_single_country(
     monthly_df: pd.DataFrame,
     country_key: str,
@@ -278,7 +354,15 @@ def _predict_single_country(
         if pd.api.types.is_numeric_dtype(df[col]):
             df[col] = df[col].ffill()
 
+    # ── P0 前置：预计算训练/测试分割点 ──────────────────────────────
+    # 在因子桥接前计算，以便 PCA 仅在训练集上拟合。
+    min_test_for_split = max(2, int(len(df) * 0.15))
+    train_size_for_factors = len(df) - min_test_for_split
+    if train_size_for_factors < min_train:
+        train_size_for_factors = 0  # 0 表示退回到全量（向后兼容）
+
     # ── 因子桥接：PCA 降维注入因子得分列 ──────────────────────────────
+    # P2: 仅在训练集部分拟合 StandardScaler/PCA，避免测试集泄露
     factor_info: dict[str, Any] | None = None
     factor_cols: list[str] = []
     try:
@@ -287,6 +371,7 @@ def _predict_single_country(
         if should_use_factor_scores(df, col_key, runtime_config):
             df, factor_cols, factor_info = compute_factor_scores(
                 df, target_col=col_key,
+                fit_end_idx=train_size_for_factors if train_size_for_factors > 0 else None,
             )
             logger.debug("国家 %s 注入 %d 个因子得分列", country_key, len(factor_cols))
     except Exception:
@@ -303,17 +388,48 @@ def _predict_single_country(
     # 传递给 choose_total_model：optimized_params 优先，否则用 country_config 的手动参数
     used_params = optimized_params or model_params
 
+    # ── 数据泄露修复 P0：使用预计算的训练/测试分割 ──────────────────
+    # 模型仅在训练集上选择和评估，独立测试集用于样本外指标计算。
+    split_idx_for_test = train_size_for_factors  # 已在因子桥接前预计算
+    if split_idx_for_test <= 0:
+        # 数据太少无法分割，退回到全量训练（向后兼容旧行为）
+        train_df_full = df.copy()
+        test_df = None
+        split_idx_for_test = len(df)
+    else:
+        train_df_full = df.iloc[:split_idx_for_test].copy()
+        test_df = df.iloc[split_idx_for_test:].copy()
+        # split_idx_for_test already set from train_size_for_factors above
+
     try:
         model, all_models, _, _ = choose_total_model(
-            df,
+            train_df_full,
             model_mode=model_mode,
-            runtime_config=runtime_config,
+            runtime_config={**runtime_config, "train_mode": True},
             enabled_models=enabled_models,
             model_params=used_params,
         )
 
         effective_horizon = max(horizon, 12)
+        # 生产预测：使用完整 df（含测试期数据），在真实环境中无测试期数据则用训练集
         forecast_values = iterative_forecast(df, model, effective_horizon, runtime_config)
+
+        # ── 独立测试集评估 ──────────────────────────────────────
+        test_mape: float | None = None
+        test_mae: float | None = None
+        test_rmse: float | None = None
+        test_size: int = 0
+        name_map_tmp = insight_registry.get_name_map()
+        reverse_map_tmp = {v: k for k, v in name_map_tmp.items()}
+        best_key = reverse_map_tmp.get(model.model_name, model.model_name)
+        if test_df is not None and len(test_df) >= 2 and best_key:
+            test_mape, test_mae, test_rmse, test_size = _compute_test_metrics(
+                df, split_idx_for_test, best_key, col_key, runtime_config,
+            )
+        # ── 训练集指标取自模型本身的回测结果 ──
+        train_mape = float(model.backtest_mape) if not np.isnan(model.backtest_mape) else None
+        train_mae = float(model.backtest_mae) if not np.isnan(model.backtest_mae) else None
+        train_rmse = float(model.backtest_rmse) if not np.isnan(model.backtest_rmse) else None
 
         # 获取可用模型列表（供前端下拉）
         available_models = _get_available_models_for_country(df, col_key, runtime_config)
@@ -336,6 +452,20 @@ def _predict_single_country(
         except Exception:
             pass  # 非致命：residuals/predictions 缺失不影响预测值
 
+        # 构建所有模型评估结果（用于诊断Tab展示所有模型对比）
+        all_models_results: list[dict[str, Any]] | None = None
+        if all_models:
+            all_models_results = []
+            for m in all_models:
+                all_models_results.append({
+                    "model_name": m.model_name,
+                    "backtest_mape": float(m.backtest_mape) if not np.isnan(m.backtest_mape) else None,
+                    "backtest_mae": float(m.backtest_mae) if not np.isnan(m.backtest_mae) else None,
+                    "backtest_rmse": float(m.backtest_rmse) if not np.isnan(m.backtest_rmse) else None,
+                    "status": getattr(m, "status", "success"),
+                    "is_optimal": (m.model_name == model.model_name)
+                })
+
         return CountryForecastResult(
             country_key=country_key,
             country_label=country_label,
@@ -344,9 +474,9 @@ def _predict_single_country(
             model_key=model_key,
             forecast_value=float(forecast_values[0]),
             forecast_values_timeline=[float(v) for v in forecast_values],
-            backtest_mape=float(model.backtest_mape) if not np.isnan(model.backtest_mape) else None,
-            backtest_mae=float(model.backtest_mae) if not np.isnan(model.backtest_mae) else None,
-            backtest_rmse=float(model.backtest_rmse) if not np.isnan(model.backtest_rmse) else None,
+            backtest_mape=train_mape,
+            backtest_mae=train_mae,
+            backtest_rmse=train_rmse,
             status=getattr(model, "status", "success"),
             error_message=getattr(model, "error_message", None),
             available_models=available_models,
@@ -356,6 +486,17 @@ def _predict_single_country(
             optimized_params=optimized_params,
             residuals=residuals_list,
             predictions=predictions_list,
+            degraded=getattr(model, "degraded", False),
+            close_runner_up=getattr(model, "close_runner_up", None),
+            cv_mape_gap=getattr(model, "cv_mape_gap", None),
+            all_models_results=all_models_results,
+            train_mape=train_mape,
+            train_mae=train_mae,
+            train_rmse=train_rmse,
+            test_mape=test_mape,
+            test_mae=test_mae,
+            test_rmse=test_rmse,
+            test_size=test_size,
         )
 
     except Exception as exc:
@@ -479,6 +620,13 @@ def run_bottom_up_forecast(
             "backtest_mape": result.backtest_mape,
             "backtest_mae": result.backtest_mae,
             "backtest_rmse": result.backtest_rmse,
+            "train_mape": result.train_mape,
+            "train_mae": result.train_mae,
+            "train_rmse": result.train_rmse,
+            "test_mape": result.test_mape,
+            "test_mae": result.test_mae,
+            "test_rmse": result.test_rmse,
+            "test_size": result.test_size,
             "status": result.status,
             "error_message": result.error_message,
             "available_models": result.available_models,
@@ -488,6 +636,9 @@ def run_bottom_up_forecast(
             "optimized_params": result.optimized_params,
             "residuals": result.residuals,
             "predictions": result.predictions,
+            "degraded": result.degraded,
+            "close_runner_up": result.close_runner_up,
+            "cv_mape_gap": result.cv_mape_gap,
         }
 
     return BottomUpResult(

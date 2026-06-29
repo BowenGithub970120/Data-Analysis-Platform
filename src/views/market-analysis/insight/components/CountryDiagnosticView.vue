@@ -53,6 +53,59 @@
           </ElTag>
         </div>
 
+        <!-- 所有模型对比表格 -->
+        <ElCard
+          v-if="currentCountryAllModels.length > 0"
+          shadow="never"
+          class="art-custom-card mb-4"
+        >
+          <template #header>
+            <div class="panel-header">
+              <span>所有模型对比（{{ currentCountryAllModels.length }} 个模型）</span>
+            </div>
+          </template>
+          <table class="country-mape-table">
+            <thead>
+              <tr>
+                <th>模型</th>
+                <th>MAPE</th>
+                <th>MAE</th>
+                <th>RMSE</th>
+                <th>状态</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="(m, idx) in currentCountryAllModels"
+                :key="m.model_name"
+                :class="{ 'country-mape-row--active': m.is_optimal }"
+              >
+                <td>
+                  <code>{{ m.model_name }}</code>
+                  <ElTag v-if="m.is_optimal" size="small" type="success" effect="plain">最优</ElTag>
+                </td>
+                <td>
+                  <span v-if="m.backtest_mape !== null" class="mape-value">
+                    {{ (m.backtest_mape * 100).toFixed(1) }}%
+                  </span>
+                  <span v-else class="mape-value--na">—</span>
+                </td>
+                <td>{{ m.backtest_mae !== null ? formatTon(m.backtest_mae) : '—' }}</td>
+                <td>{{ m.backtest_rmse !== null ? formatTon(m.backtest_rmse) : '—' }}</td>
+                <td>
+                  <ElTag
+                    :type="m.status === 'success' ? 'success' : 'warning'"
+                    size="small"
+                    effect="plain"
+                  >
+                    {{ m.status === 'success' ? '成功' : m.status }}
+                  </ElTag>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </ElCard>
+
         <InsightDiagnosticCharts
           v-if="singleCountryMap && Object.keys(singleCountryMap).length > 0"
           :diagnostics-map="singleCountryMap"
@@ -154,6 +207,11 @@
   // ── 是否有诊断数据 ────────────────────────────────────────────────
   const hasAnyDiagnostics = diag.hasAnyDiagnostics
 
+  // ── 所有模型对比数据 ────────────────────────────────────────────
+  const allModelsMap = computed<Record<string, any[]>>(() => {
+    return store.countryAllModelsMap ?? {}
+  })
+
   // ── 快速切换标签（前 5 国 + 汇总） ──────────────────────────────────
   const quickChips = computed(() => {
     const chips = COUNTRY_KEYS.slice(0, 5).map((key) => ({
@@ -185,6 +243,12 @@
   const singleCountryMap = computed<ModelDiagnosticsMap>(() => {
     const data = diag.currentDiagnostics.value
     return data ? { [diag.selectedCountry.value]: data } : {}
+  })
+
+  // ── 单国所有模型对比数据 ──────────────────────────────────────────
+  const currentCountryAllModels = computed(() => {
+    if (diag.selectedCountry.value === 'summary') return []
+    return allModelsMap.value[diag.selectedCountry.value] ?? []
   })
 
   // ── 全量诊断数据（汇总视图用） ────────────────────────────────────

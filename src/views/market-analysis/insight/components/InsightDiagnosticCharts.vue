@@ -217,7 +217,7 @@
   const _map = computed<ModelDiagnosticsMap>(() => props.diagnosticsMap ?? {})
 
   // 所有模型 key 可见（Bottom-Up 简化：移除模型可见性切换）
-  const allModelKeys = computed(() => Object.keys(_map.value))
+  const allModelKeys = computed(() => new Set(Object.keys(_map.value)))
   const colorFn = (_key: string, idx: number) => {
     const colors = [
       '#5470c6',
@@ -271,7 +271,7 @@
   } = useMultiModelChartRenderer(
     _map,
     {
-      visibleModelKeys: allModelKeys as unknown as Ref<Set<string>>,
+      visibleModelKeys: allModelKeys,
       colorOf: colorFn as unknown as (k: string) => string,
       labelOf: labelFn
     },

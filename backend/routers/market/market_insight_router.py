@@ -59,8 +59,6 @@ class SaveRuntimeConfigPayload(BaseModel):
 class UpdateTargetConfigPayload(BaseModel):
     target_col: str
     target_label: str
-    data_source_mode: str = "preset"
-    selected_feature_columns: list[str] = []
 
 
 # ── 模型发现 API ─────────────────────────────────────────────────────
@@ -299,9 +297,9 @@ def analyze_market_insight_configured(
 def get_market_insight_source(
     service: MarketInsightService = Depends(get_market_insight_service),
 ):
-    """获取数据源配置（含 target_col / target_label）。"""
+    """获取数据源配置。"""
     try:
-        full = service.get_source_config()
+        _full = service.get_source_config()
         public = service.get_source_config_public()
         return {
             "data": {
@@ -309,9 +307,6 @@ def get_market_insight_source(
                 "last_synced_at": public.get("last_synced_at"),
                 "uploaded_filename": public.get("uploaded_filename"),
                 "tables": public.get("tables"),
-                "target_col": full.get("target_col", "total_import"),
-                "target_label": full.get("target_label", "总计"),
-                "selected_feature_columns": full.get("selected_feature_columns", []),
             }
         }
     except Exception as e:
@@ -329,8 +324,6 @@ def update_market_insight_target_config_api(
         result = service.update_target_config(
             target_col=payload.target_col,
             target_label=payload.target_label,
-            data_source_mode=payload.data_source_mode,
-            selected_feature_columns=payload.selected_feature_columns,
         )
         return {"data": result}
     except ValueError as exc:
@@ -622,6 +615,7 @@ def get_market_insight_report(
             user_state["countryModelDetailMap"] = result.get("countryModelDetailMap", {})
             user_state["bottomUpTotalForecast"] = result.get("bottomUpTotalForecast")
             user_state["bottomUpTotalTimeline"] = result.get("bottomUpTotalTimeline", [])
+            user_state["countryDiagnosticsMap"] = result.get("countryDiagnosticsMap", {})
             user_state["insightControls"] = controls
             user_state["availableHistoryWindows"] = controls.get("available_history_windows", [])
             user_state["availableSeasonalPeriods"] = controls.get("available_seasonal_periods", [])
@@ -756,11 +750,10 @@ async def ws_training_progress(websocket: WebSocket):
     user_id = None
     try:
         token = extract_ws_bearer_token(websocket)
+        await websocket.accept()
         if not token:
             await websocket.close(code=4001, reason="Missing bearer token")
             return
-
-        await websocket.accept()
 
         import asyncio
 

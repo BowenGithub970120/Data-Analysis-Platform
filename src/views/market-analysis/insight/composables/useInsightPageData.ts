@@ -149,6 +149,8 @@ export function loadPageData(
       store.forecastTimelineRows = result.data.forecastTimelineRows || []
       store.totalSeriesRows = result.data.totalSeriesRows || []
       store.countryStructureRows = result.data.countryStructureRows || []
+      store.countryDiagnosticsMap = result.data.countryDiagnosticsMap || {}
+      store.countryAllModelsMap = result.data.countryAllModelsMap || {}
       store.seasonalDecompositionMap = result.data.seasonalDecompositionMap || {
         total_import: result.data.seasonalDecomposition
       }

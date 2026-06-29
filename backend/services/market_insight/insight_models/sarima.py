@@ -127,13 +127,14 @@ class SarimaModel(BaseInsightModel):
         """Rolling TS CV 选阶：生成候选阶数，用 cv_select_sarima_order 选最优。"""
         n = len(series)
 
-        # 生成候选阶数（与旧版 AIC 搜索候选逻辑一致）
-        p_candidates = sorted({0, min(2, max_p)})
-        q_candidates = sorted({0, min(2, max_q)})
-        d_candidates = sorted({min(1, max_d)})
+        # 生成候选阶数（覆盖 p/d/q/P/D/Q 全范围，确保简单模型也能参与 CV 比较）
+        # 修复: p/q 添加中间值 1，d/D 添加 0，上限 50 组防止组合爆炸
+        p_candidates = sorted({0, 1, min(2, max_p)})
+        q_candidates = sorted({0, 1, min(2, max_q)})
+        d_candidates = sorted({0, min(1, max_d)})
         P_candidates = sorted({0, min(1, max_P)})
         Q_candidates = sorted({0, min(1, max_Q)})
-        D_candidates = sorted({min(1, max_D)})
+        D_candidates = sorted({0, min(1, max_D)})
 
         candidate_orders: list[tuple[tuple[int, int, int], tuple[int, int, int, int]]] = []
         for p in p_candidates:
@@ -148,6 +149,18 @@ class SarimaModel(BaseInsightModel):
                                 if total_params > n // 3:
                                     continue
                                 candidate_orders.append(((p, d, q), (P, D, Q, s)))
+                                if len(candidate_orders) >= 50:
+                                    break
+                            if len(candidate_orders) >= 50:
+                                break
+                        if len(candidate_orders) >= 50:
+                            break
+                    if len(candidate_orders) >= 50:
+                        break
+                if len(candidate_orders) >= 50:
+                    break
+            if len(candidate_orders) >= 50:
+                break
 
         if not candidate_orders:
             return ((1, 0, 0), (0, 0, 0, s))

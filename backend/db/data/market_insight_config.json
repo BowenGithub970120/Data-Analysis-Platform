@@ -1,5 +1,5 @@
 {
-  "excel_path": "C:/Users/Scarcity/Desktop/进口数据预测/牛肉进口数量当月值等.xlsx",
+  "excel_path": "C:/Users/Scarcity/Desktop/Data-analysis/backend/database/data/market_insight_uploads/beef_import_source.xlsx",
   "runtime_config": {
     "min_train_size": 24,
     "backtest_horizon": 18,

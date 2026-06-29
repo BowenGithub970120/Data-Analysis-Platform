@@ -12,9 +12,6 @@ export interface MarketInsightSourceConfig {
   last_synced_at?: string | null
   tables?: Record<string, number>
   uploaded_filename?: string
-  target_col?: string
-  target_label?: string
-  selected_feature_columns?: string[]
 }
 
 export interface MarketInsightAvailableColumn {
@@ -79,38 +76,10 @@ export interface MarketInsightFeatureSchemaResponse {
   feature_tree: MarketInsightFeatureTreeNode[]
 }
 
-export interface MarketInsightTrainingFeatureColumn extends MarketInsightAvailableColumn {
-  coverage_ratio?: number
-  training_rule?: string
-}
-
-export interface MarketInsightTrainingFeaturePlanResponse {
-  data_source_mode?: string
-  columns: MarketInsightTrainingFeatureColumn[]
-  feature_tree: MarketInsightFeatureTreeNode[]
-  dropped_columns?: Array<
-    MarketInsightTrainingFeatureColumn & {
-      drop_reason?: string
-    }
-  >
-  sample_months?: number
-}
-
 export interface MarketInsightRuntimeConfig {
   min_train_size: number
-  backtest_horizon: number
   rolling_mean_window: number
-  country_share_window: number
   seasonal_period: number
-  seasonal_model: 'additive' | 'multiplicative'
-  interval_min_ratio: number
-  interval_confidence_map: {
-    high: number
-    medium: number
-    low: number
-  }
-  scenario_optimistic_pct: number
-  scenario_pessimistic_pct: number
   version_retention_limit: number
   version_list_limit: number
   bias_preview_limit: number
@@ -122,13 +91,6 @@ export interface MarketInsightRuntimeConfig {
   available_models?: Array<{ label: string; value: string }>
   available_seasonal_models?: Array<{ label: string; value: 'additive' | 'multiplicative' }>
   available_seasonal_periods: number[]
-  feature_lag_options?: number[]
-  selected_feature_lags?: number[]
-  feature_rolling_windows?: number[]
-  feature_calendar_enabled?: boolean
-  feature_include_arrive?: boolean
-  feature_include_shipment?: boolean
-  feature_include_price?: boolean
   residual_correction_enabled?: boolean
   ensemble_max_models?: number
   chart_focus?: 'total' | 'structure'
@@ -161,21 +123,9 @@ export interface MarketInsightControls {
   backcast_targets?: string
   seasonal_period: number
   seasonal_model: 'additive' | 'multiplicative'
-  // 运行时调参
+  // 运行时调参（仅影响预测值的参数）
   min_train_size?: number
-  backtest_horizon?: number
   rolling_mean_window?: number
-  country_share_window?: number
-  interval_min_ratio?: number
-  scenario_optimistic_pct?: number
-  scenario_pessimistic_pct?: number
-  feature_lag_options?: number[]
-  selected_feature_lags?: number[]
-  feature_rolling_windows?: number[]
-  feature_calendar_enabled?: boolean
-  feature_include_arrive?: boolean
-  feature_include_shipment?: boolean
-  feature_include_price?: boolean
   residual_correction_enabled?: boolean
   ensemble_max_models?: number
   // 图表控制
@@ -700,6 +650,8 @@ export interface MarketInsightReport {
   modelDiagnostics?: ModelDiagnosticsData
   /** 分国深度诊断图表数据：country_label → 诊断数据（直方图/ACF/PACF/相空间） */
   countryDiagnosticsMap?: Record<string, ModelDiagnosticsData>
+  /** 所有模型评估结果（诊断Tab对比用）：country_key → 所有模型评估结果列表 */
+  countryAllModelsMap?: Record<string, any[]>
   /** 分国预测结果：country_key → 预测结果详情 */
   countryModelDetailMap?: Record<string, CountryModelDetail>
   /** 分国预测加总预测值 */
@@ -725,36 +677,6 @@ export interface MarketInsightReport {
   }
 }
 
-export async function getMarketInsightSourceConfig() {
-  try {
-    const result = await _api.get<MarketInsightSourceConfig>('/source-config')
-    return { data: result, error: null }
-  } catch (error: unknown) {
-    logger.error('获取行情分析数据源配置失败:', error)
-    return { data: null, error: getErrorMessage(error) }
-  }
-}
-
-export async function setMarketInsightTargetConfig(
-  target_col: string,
-  target_label: string,
-  data_source_mode: string = 'preset',
-  selected_feature_columns?: string[]
-) {
-  try {
-    const result = await _api.post<MarketInsightSourceConfig>('/source-config', {
-      target_col,
-      target_label,
-      data_source_mode,
-      selected_feature_columns: selected_feature_columns || []
-    })
-    return { data: result, error: null }
-  } catch (error: unknown) {
-    logger.error('保存目标列配置失败:', error)
-    return { data: null, error: getErrorMessage(error) }
-  }
-}
-
 export async function getMarketInsightAvailableColumns() {
   try {
     const result = await _api.get<MarketInsightAvailableColumn[]>('/available-columns')
@@ -771,17 +693,6 @@ export async function getMarketInsightFeatureColumnSchema() {
     return { data: result ?? null, error: null }
   } catch (error: unknown) {
     logger.error('获取特征列 schema 失败:', error)
-    return { data: null, error: getErrorMessage(error) }
-  }
-}
-
-export async function getMarketInsightTrainingFeaturePlan() {
-  try {
-    const result =
-      await _api.get<MarketInsightTrainingFeaturePlanResponse>('/training-feature-plan')
-    return { data: result ?? null, error: null }
-  } catch (error: unknown) {
-    logger.error('获取训练特征计划失败:', error)
     return { data: null, error: getErrorMessage(error) }
   }
 }

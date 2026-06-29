@@ -60,6 +60,8 @@ export function loadInsightCache(
           'mapeDecayRate',
           'mapeSegmentWindows',
           'mapeShowTrendSignal',
+          'residualCorrectionEnabled',
+          'ensembleMaxModels',
           'enabledModels',
           'selectedSeasonalSeries'
         ]

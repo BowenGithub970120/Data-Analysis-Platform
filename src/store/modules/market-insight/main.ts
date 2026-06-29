@@ -68,6 +68,10 @@ export const useMarketInsightStore = defineStore(
     const mapeSegmentWindows = ref<number[]>([3, 6])
     const mapeShowTrendSignal = ref(true)
 
+    // ── 模型核心参数（影响预测值）────────────────────────────────────
+    const residualCorrectionEnabled = ref(true)
+    const ensembleMaxModels = ref(4)
+
     // ── 因子分析参数 ──────────────────────────────────────────────
     const factorMethod = ref<'pca' | 'famd'>('pca')
     const factorNComponents = ref(3)
@@ -159,6 +163,8 @@ export const useMarketInsightStore = defineStore(
 
     // ── 分国深度诊断：country_label → 诊断图表数据（直方图/ACF/PACF/相空间）──
     const countryDiagnosticsMap = ref<Record<string, ModelDiagnosticsData>>({})
+    // ── 所有模型评估结果（诊断Tab对比用）────────────────────────────
+    const countryAllModelsMap = ref<Record<string, any[]>>({})
 
     // ── 分国预测结果 ─────────────────────────────────────────────
     const countryModelDetailMap = ref<
@@ -408,6 +414,9 @@ export const useMarketInsightStore = defineStore(
       mapeDecayRate,
       mapeSegmentWindows,
       mapeShowTrendSignal,
+      // 模型核心参数
+      residualCorrectionEnabled,
+      ensembleMaxModels,
       // 因子分析参数
       factorMethod,
       factorNComponents,
@@ -443,6 +452,7 @@ export const useMarketInsightStore = defineStore(
       modelDiagnostics,
       modelDiagnosticsMap,
       countryDiagnosticsMap,
+      countryAllModelsMap,
       // 分国预测
       countryModels,
       countryModelDetailMap,
@@ -511,6 +521,8 @@ export const useMarketInsightStore = defineStore(
         'mapeDecayRate',
         'mapeSegmentWindows',
         'mapeShowTrendSignal',
+        'residualCorrectionEnabled',
+        'ensembleMaxModels',
         'factorMethod',
         'factorNComponents',
         'factorRotation',

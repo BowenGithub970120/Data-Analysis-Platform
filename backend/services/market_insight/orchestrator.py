@@ -25,7 +25,6 @@ logger = logging.getLogger(__name__)
 from .builders.chart_builder import *  # noqa: F403
 from .builders.diagnostic_builder import *  # noqa: F403
 from .builders.diagnostic_builder import _TIME_SERIES_FAMILIES  # noqa: F401
-from .builders.scenario_builder import *  # noqa: F403
 from .builders.table_builder import *  # noqa: F403
 from .builders.table_builder import (  # noqa: F401
     _build_model_recommendation_metrics,
@@ -53,21 +52,6 @@ def _build_available_models() -> list[dict[str, str]]:
         {"label": "系统推荐", "value": "recommended"},
         *[{"label": m.label, "value": m.key} for m in model_entries],
     ]
-
-
-def calc_country_shares(monthly_df: pd.DataFrame, runtime_config: dict[str, Any]) -> pd.Series:
-    window = int(runtime_config.get("country_share_window") or DEFAULT_RUNTIME_CONFIG["country_share_window"])
-    country_cols = [c for c in COUNTRY_ORDER if c in monthly_df.columns]
-    share_df = monthly_df[country_cols].tail(window).copy().dropna(how="all")
-    if share_df.empty:
-        return pd.Series(dtype=float)
-    totals = share_df.sum(axis=1, min_count=1)
-    share_df = share_df[totals > 0]
-    totals = totals[totals > 0]
-    if share_df.empty:
-        return pd.Series(dtype=float)
-    avg_share = share_df.div(totals, axis=0).mean(axis=0).clip(lower=0)
-    return avg_share / avg_share.sum() if avg_share.sum() > 0 else pd.Series(dtype=float)
 
 
 def allocate_country_forecast(total_forecast: float, shares: pd.Series) -> pd.Series:
@@ -154,7 +138,7 @@ def _build_market_insight_result(
     forecast_values = list(bu_result.total_forecast_values)
     country_forecast_dict: dict[str, float] = {}
     for _ck, _cr in bu_result.country_results.items():
-        country_forecast_dict[_cr.country_label] = float(_cr.forecast_value)
+        country_forecast_dict[_ck] = float(_cr.forecast_value)
 
     # 聚合分国指标
     _valid_mapes = [
@@ -173,6 +157,23 @@ def _build_market_insight_result(
     _agg_mae = float(np.mean(_valid_maes)) if _valid_maes else None
     _agg_rmse = float(np.sqrt(np.sum([r ** 2 for r in _valid_rmses]))) if _valid_rmses else None
 
+    # ── P0: 独立测试集指标聚合 ──
+    _valid_test_mapes = [
+        r.test_mape for r in bu_result.country_results.values()
+        if r.test_mape is not None and not (isinstance(r.test_mape, float) and math.isnan(r.test_mape))
+    ]
+    _valid_test_maes = [
+        r.test_mae for r in bu_result.country_results.values()
+        if r.test_mae is not None and not (isinstance(r.test_mae, float) and math.isnan(r.test_mae))
+    ]
+    _valid_test_rmses = [
+        r.test_rmse for r in bu_result.country_results.values()
+        if r.test_rmse is not None and not (isinstance(r.test_rmse, float) and math.isnan(r.test_rmse))
+    ]
+    _agg_test_mape = float(np.mean(_valid_test_mapes)) if _valid_test_mapes else None
+    _agg_test_mae = float(np.mean(_valid_test_maes)) if _valid_test_maes else None
+    _agg_test_rmse = float(np.sqrt(np.sum([r ** 2 for r in _valid_test_rmses]))) if _valid_test_rmses else None
+
     model_detail_map = bu_result.country_model_detail_map
 
     # 构建 model_rows 从分国结果
@@ -184,6 +185,13 @@ def _build_market_insight_result(
             "backtest_rmse": r.backtest_rmse,
             "backtest_mbe": None,
             "backtest_peak_deviation": None,
+            "train_mape": r.train_mape,
+            "train_mae": r.train_mae,
+            "train_rmse": r.train_rmse,
+            "test_mape": r.test_mape,
+            "test_mae": r.test_mae,
+            "test_rmse": r.test_rmse,
+            "test_size": r.test_size,
             "error_message": r.error_message,
             "status": r.status,
         })
@@ -209,6 +217,13 @@ def _build_market_insight_result(
                 "backtest_mape": _cr.backtest_mape,
                 "backtest_mae": _cr.backtest_mae,
                 "backtest_rmse": _cr.backtest_rmse,
+                "train_mape": _cr.train_mape,
+                "train_mae": _cr.train_mae,
+                "train_rmse": _cr.train_rmse,
+                "test_mape": _cr.test_mape,
+                "test_mae": _cr.test_mae,
+                "test_rmse": _cr.test_rmse,
+                "test_size": _cr.test_size,
                 "status": _cr.status,
             })
         # backcast_rows：分国回测偏差行
@@ -247,7 +262,23 @@ def _build_market_insight_result(
 
     # ── 分国深度诊断：为每国构建诊断图表数据（直方图/ACF/PACF/相空间）──
     country_diagnostics_map: dict[str, Any] = {}
+    # ── 分国所有模型评估结果（用于诊断Tab展示所有模型对比）─────────────────
+    country_all_models_map: dict[str, list[dict[str, Any]]] = {}
     for _ck, _cr in bu_result.country_results.items():
+        # 构建所有模型评估结果（从 all_models 获取）
+        if hasattr(_cr, 'all_models_results') and _cr.all_models_results:
+            country_all_models_map[_ck] = _cr.all_models_results
+        # 如果没有 all_models_results，至少保存最优模型的结果
+        elif _cr.status == "success":
+            country_all_models_map[_ck] = [{
+                "model_name": _cr.model_name,
+                "model_key": _cr.model_key,
+                "backtest_mape": _cr.backtest_mape,
+                "backtest_mae": _cr.backtest_mae,
+                "backtest_rmse": _cr.backtest_rmse,
+                "status": _cr.status,
+                "is_optimal": True
+            }]
         if _cr.status == "success" and _cr.residuals and _cr.predictions and len(_cr.residuals) >= 4:
             try:
                 _actual = monthly_df.set_index("date")[_cr.col_key].dropna().astype(float)
@@ -261,7 +292,7 @@ def _build_market_insight_result(
                     residuals=pd.Series(_cr.residuals),
                     diagnostics={},
                 )
-                country_diagnostics_map[_cr.country_label] = build_model_diagnostics(
+                country_diagnostics_map[_ck] = build_model_diagnostics(
                     total_model=_synthetic_model,
                     actual_series=_actual,
                 )
@@ -370,17 +401,27 @@ def _build_market_insight_result(
         target_col=target_col,
         target_label=target_label,
     )
-    # 用 Bottom-Up 时间线构建 forecast_timeline_rows
+    # 用 Bottom-Up 时间线构建 forecast_timeline_rows（归一化格式：每行 country + forecast_value）
     forecast_timeline_rows: list[dict[str, Any]] = []
     for i, val in enumerate(forecast_values):
         month_date = pd.Period(forecast_start_month, freq="M") + i
-        row: dict[str, Any] = {
-            "month": month_date.strftime("%Y-%m"),
-            "forecast": float(val),
-        }
+        month_str = month_date.strftime("%Y-%m")
+        # 总进口
+        forecast_timeline_rows.append({
+            "month": month_str,
+            "country": "total_import",
+            "country_label": COUNTRY_LABELS.get("total_import", "总计"),
+            "forecast_value": float(val),
+        })
+        # 分国
         for _ck, _cr in bu_result.country_results.items():
-            row[_ck] = float(_cr.forecast_values_timeline[i]) if i < len(_cr.forecast_values_timeline) else 0.0
-        forecast_timeline_rows.append(row)
+            cv = float(_cr.forecast_values_timeline[i]) if i < len(_cr.forecast_values_timeline) else 0.0
+            forecast_timeline_rows.append({
+                "month": month_str,
+                "country": _ck,
+                "country_label": BOTTOM_UP_COUNTRY_LABELS.get(_ck, _ck),
+                "forecast_value": cv,
+            })
     selected_model_interpretation = {
         "model_name": "自下而上加总",
         "target_month": effective_target_month,
@@ -456,46 +497,9 @@ def _build_market_insight_result(
             "history_window": history_window,
             "target_month": forecast_start_month,
             "seasonal_period": seasonal_period,
-            "seasonal_model": seasonal_model,
             "min_train_size": int(runtime_config.get("min_train_size") or DEFAULT_RUNTIME_CONFIG["min_train_size"]),
-            "backtest_horizon": int(
-                runtime_config.get("backtest_horizon") or DEFAULT_RUNTIME_CONFIG["backtest_horizon"]
-            ),
             "rolling_mean_window": int(
                 runtime_config.get("rolling_mean_window") or DEFAULT_RUNTIME_CONFIG["rolling_mean_window"]
-            ),
-            "country_share_window": int(
-                runtime_config.get("country_share_window") or DEFAULT_RUNTIME_CONFIG["country_share_window"]
-            ),
-            "interval_min_ratio": float(
-                runtime_config.get("interval_min_ratio") or DEFAULT_RUNTIME_CONFIG["interval_min_ratio"]
-            ),
-            "scenario_optimistic_pct": float(
-                runtime_config.get("scenario_optimistic_pct") or DEFAULT_RUNTIME_CONFIG["scenario_optimistic_pct"]
-            ),
-            "scenario_pessimistic_pct": float(
-                runtime_config.get("scenario_pessimistic_pct") or DEFAULT_RUNTIME_CONFIG["scenario_pessimistic_pct"]
-            ),
-            "feature_lag_options": runtime_config.get(
-                "feature_lag_options", DEFAULT_RUNTIME_CONFIG["feature_lag_options"]
-            ),
-            "selected_feature_lags": runtime_config.get(
-                "selected_feature_lags", DEFAULT_RUNTIME_CONFIG["selected_feature_lags"]
-            ),
-            "feature_rolling_windows": runtime_config.get(
-                "feature_rolling_windows", DEFAULT_RUNTIME_CONFIG["feature_rolling_windows"]
-            ),
-            "feature_calendar_enabled": bool(
-                runtime_config.get("feature_calendar_enabled", DEFAULT_RUNTIME_CONFIG["feature_calendar_enabled"])
-            ),
-            "feature_include_arrive": bool(
-                runtime_config.get("feature_include_arrive", DEFAULT_RUNTIME_CONFIG["feature_include_arrive"])
-            ),
-            "feature_include_shipment": bool(
-                runtime_config.get("feature_include_shipment", DEFAULT_RUNTIME_CONFIG["feature_include_shipment"])
-            ),
-            "feature_include_price": bool(
-                runtime_config.get("feature_include_price", DEFAULT_RUNTIME_CONFIG["feature_include_price"])
             ),
             "residual_correction_enabled": bool(
                 runtime_config.get("residual_correction_enabled", DEFAULT_RUNTIME_CONFIG["residual_correction_enabled"])
@@ -553,6 +557,12 @@ def _build_market_insight_result(
                 "decay_mape": None,
                 "segment_mape": None,
                 "trend_signal": None,
+                "train_mape": _agg_mape,
+                "train_mae": _agg_mae,
+                "train_rmse": _agg_rmse,
+                "test_mape": _agg_test_mape,
+                "test_mae": _agg_test_mae,
+                "test_rmse": _agg_test_rmse,
             },
             "country_forecast": country_forecast_dict,
             "used_columns": used_columns,
@@ -608,6 +618,7 @@ def _build_market_insight_result(
         "modelDetailMap": _json_safe(model_detail_map),
         "modelDiagnostics": _json_safe(model_diagnostics),
         "countryDiagnosticsMap": _json_safe(country_diagnostics_map),
+        "countryAllModelsMap": _json_safe(country_all_models_map),  # 所有模型评估结果（诊断Tab对比用）
         "factorInfo": None,
     }
 

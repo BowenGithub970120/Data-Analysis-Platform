@@ -180,8 +180,9 @@ export function runTraining(refreshCharts: () => Promise<void>): () => Promise<v
     let wsFallbackTimer: ReturnType<typeof setInterval> | null = null
 
     const buildWsUrl = () => {
-      const base = import.meta.env.VITE_API_BASE_URL || window.location.origin
-      const wsBase = base.replace(
+      // WebSocket 直连后端，绕过 Vite 代理（避免与 Vite HMR WS 冲突）
+      const apiBase = import.meta.env.VITE_PYTHON_API_URL || 'http://127.0.0.1:8002'
+      const wsBase = apiBase.replace(
         /^https?:/,
         window.location.protocol === 'https:' ? 'wss:' : 'ws:'
       )
@@ -300,6 +301,8 @@ export function runTraining(refreshCharts: () => Promise<void>): () => Promise<v
       store.forecastTimelineRows = reportData.forecastTimelineRows || []
       store.totalSeriesRows = reportData.totalSeriesRows || []
       store.countryStructureRows = reportData.countryStructureRows || []
+      store.countryDiagnosticsMap = reportData.countryDiagnosticsMap || {}
+      store.countryAllModelsMap = reportData.countryAllModelsMap || {}
       store.seasonalDecompositionMap = reportData.seasonalDecompositionMap || {
         total_import: reportData.seasonalDecomposition
       }

@@ -98,14 +98,10 @@ class MarketInsightService:
         self,
         target_col: str,
         target_label: str,
-        data_source_mode: str = "preset",
-        selected_feature_columns: list[str] | None = None,
     ) -> dict:
         return update_market_insight_target_config(
             target_col=target_col,
             target_label=target_label,
-            data_source_mode=data_source_mode,
-            selected_feature_columns=selected_feature_columns,
         )
 
     def get_available_columns(self) -> list[dict]:

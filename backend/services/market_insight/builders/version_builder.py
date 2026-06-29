@@ -5,9 +5,8 @@ from typing import Any
 
 import pandas as pd
 
-from ..config import DEFAULT_RUNTIME_CONFIG
+from ..config import DEFAULT_RUNTIME_CONFIG, load_forecast_versions
 from ..constants import _json_safe
-from ..config import load_forecast_versions
 from ..models import ModelResult
 
 logger = logging.getLogger(__name__)

@@ -111,14 +111,6 @@ export function useInsightDiagnosticComputed(externals: DiagnosticExternals) {
   const isEnsembleModel = computed(() => currentModelFamily.value === 'ensemble')
 
   // ── 诊断 / 特征 ───────────────────────────────────────────────
-  const featureLagOptions = computed(
-    () => currentControls.value?.feature_lag_options || [1, 2, 3, 6, 12]
-  )
-  const featureRollingWindowOptions = computed(
-    () =>
-      store.runtimeConfig?.feature_rolling_windows ||
-      currentControls.value?.feature_rolling_windows || [3, 6]
-  )
   const modelDiagnosticCards = computed(() => {
     const metrics = store.summary?.selected_model_metrics
     if (!metrics) return [] as Array<{ label: string; value: string; desc: string }>
@@ -166,27 +158,16 @@ export function useInsightDiagnosticComputed(externals: DiagnosticExternals) {
   const featureConfigSummary = computed(() => {
     const controls = currentControls.value
     if (!controls) return '特征配置待返回'
-    const lags = (controls.selected_feature_lags || []).join(' / ') || '默认滞后'
-    const rolling = (controls.feature_rolling_windows || []).join(' / ') || '默认滚动'
-    const exogenous = [
-      controls.feature_include_arrive ? '到港' : null,
-      controls.feature_include_shipment ? '装船' : null,
-      controls.feature_include_price ? '价格' : null
-    ]
-      .filter(Boolean)
-      .join('、')
-    return `滞后 ${lags}；滚动 ${rolling}；${controls.feature_calendar_enabled ? '启用日历特征' : '关闭日历特征'}${exogenous ? `；外部特征 ${exogenous}` : ''}`
+    const parts: string[] = []
+    if (controls.residual_correction_enabled) parts.push('残差修正已启用')
+    if (controls.ensemble_max_models && controls.ensemble_max_models > 1)
+      parts.push(`集成上限 ${controls.ensemble_max_models} 个模型`)
+    return parts.length ? parts.join('；') : '默认配置'
   })
   const featureConfigPreviewRows = computed(() => {
     const controls = currentControls.value
     if (!controls) return [] as Array<{ label: string; value: string }>
     return [
-      { label: '滞后阶数', value: (controls.selected_feature_lags || []).join(', ') || '—' },
-      { label: '滚动窗口', value: (controls.feature_rolling_windows || []).join(', ') || '—' },
-      { label: '日历特征', value: controls.feature_calendar_enabled ? '启用' : '关闭' },
-      { label: '到港特征', value: controls.feature_include_arrive ? '启用' : '关闭' },
-      { label: '装船特征', value: controls.feature_include_shipment ? '启用' : '关闭' },
-      { label: '价格特征', value: controls.feature_include_price ? '启用' : '关闭' },
       { label: '残差修正', value: controls.residual_correction_enabled ? '启用' : '关闭' },
       {
         label: '集成上限',
@@ -206,8 +187,6 @@ export function useInsightDiagnosticComputed(externals: DiagnosticExternals) {
     currentModelFamily,
     isFeatureModel,
     isEnsembleModel,
-    featureLagOptions,
-    featureRollingWindowOptions,
     modelDiagnosticCards,
     selectedTopFeatures,
     featureImportanceRows,

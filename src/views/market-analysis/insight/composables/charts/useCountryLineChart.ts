@@ -9,10 +9,10 @@
  *
  * 接入点：Phase 3 → InsightOverviewTab.vue 替换旧 combined chart
  */
-import { nextTick, ref, watch, computed, onUnmounted, type Ref } from 'vue'
+import { nextTick, watch, onUnmounted, type Ref } from 'vue'
 import type { EChartsCoreOption } from '@/plugins/echarts'
 import { useChart } from '@/hooks'
-import { SERIES_LABELS, SERIES_COLORS, COUNTRY_KEYS, type TooltipParam } from './chartUtils'
+import { SERIES_LABELS, COUNTRY_KEYS, type TooltipParam } from './chartUtils'
 import {
   buildSeriesTimeline,
   buildLineTriplet,
@@ -27,19 +27,6 @@ export interface CountryLineChartFormatters {
   buildMonthRangeFromList: (months: string[]) => string[]
 }
 
-export interface CountryLineChartHelpers {
-  getAxisLineStyle: () => Record<string, unknown>
-  getAxisLabelStyle: () => Record<string, unknown>
-  getAxisTickStyle: () => Record<string, unknown>
-  getSplitLineStyle: () => Record<string, unknown>
-  getLegendStyle: (orient?: string, extra?: Record<string, unknown>) => Record<string, unknown>
-  getGridWithLegend: (
-    hasLegend: boolean,
-    legendOrient?: string,
-    extra?: Record<string, unknown>
-  ) => Record<string, unknown>
-}
-
 export function useCountryLineChart(
   store: any,
   formatters: CountryLineChartFormatters,
@@ -47,19 +34,19 @@ export function useCountryLineChart(
 ) {
   const { formatDecimal, formatMonthAxis, normalizeMonthText, buildMonthRangeFromList } = formatters
 
-  const countryLineChartRef = ref<HTMLDivElement | null>(null)
   const {
+    chartRef,
     initChart,
-    resizeChart,
+    updateChart,
+    destroyChart,
     getChartInstance,
-    dispose,
     getAxisLineStyle,
     getAxisLabelStyle,
     getAxisTickStyle,
     getSplitLineStyle,
     getLegendStyle,
     getGridWithLegend
-  } = useChart() as any
+  } = useChart()
 
   // ── 构建图表配置 ──────────────────────────────────────────────
   function buildOption(): EChartsCoreOption {
@@ -73,10 +60,15 @@ export function useCountryLineChart(
     const forecastHorizon = Math.max(1, store.forecastHorizon || 1)
 
     // ── 总计系列 ────────────────────────────────────────────────
-    const totalTimeline = buildSeriesTimeline('total_import', store, {
-      normalizeMonthText,
-      buildMonthRangeFromList
-    })
+    const totalTimeline = buildSeriesTimeline(
+      'total_import',
+      store,
+      {
+        normalizeMonthText,
+        buildMonthRangeFromList
+      },
+      { historyWindowOverride: 999 }
+    )
     const timelineMonthSet = new Set(totalTimeline.map((p) => p.month))
     const months = allMonths.filter((m) => timelineMonthSet.has(m))
 
@@ -95,10 +87,15 @@ export function useCountryLineChart(
     const visibleCountryKeys = COUNTRY_KEYS.filter((key) => hasCountrySeriesData(store, key))
 
     const countryTriplets = visibleCountryKeys.flatMap((key) => {
-      const timeline = buildSeriesTimeline(key, store, {
-        normalizeMonthText,
-        buildMonthRangeFromList
-      })
+      const timeline = buildSeriesTimeline(
+        key,
+        store,
+        {
+          normalizeMonthText,
+          buildMonthRangeFromList
+        },
+        { historyWindowOverride: 999 }
+      )
       const timelineSet = new Set(timeline.map((p) => p.month))
       const alignedMonths = months.filter((m) => timelineSet.has(m))
       return buildLineTriplet(key, alignedMonths, timeline, { lineWidth: 2 })
@@ -106,19 +103,6 @@ export function useCountryLineChart(
 
     // ── DataZoom ────────────────────────────────────────────────
     const showDataZoom = months.length > 12
-    const latestActualIndex =
-      latestActualMonth && months.includes(latestActualMonth)
-        ? months.indexOf(latestActualMonth)
-        : 0
-    const totalWindow = historyWindow + forecastHorizon
-    const forecastWindowStart = showDataZoom
-      ? Math.max(0, latestActualIndex - (totalWindow - 1))
-      : 0
-
-    const targetMonthIndex =
-      currentTargetMonth && months.includes(currentTargetMonth)
-        ? months.indexOf(currentTargetMonth)
-        : months.length - 1
     const forecastEndMonth = computeMaxForecastMonth(currentTargetMonth, forecastHorizon)
     const forecastEndIndex = months.includes(forecastEndMonth)
       ? months.indexOf(forecastEndMonth)
@@ -129,7 +113,9 @@ export function useCountryLineChart(
     if (store.diagnosticsBootstrap?.lower && store.diagnosticsBootstrap?.upper) {
       const lowerData = store.diagnosticsBootstrap.lower as number[]
       const upperData = store.diagnosticsBootstrap.upper as number[]
-      const forecastMonths = months.slice(forecastWindowStart)
+      const dataStartIndex = months.findIndex((m) => m === firstForecastMonth)
+      const forecastStart = dataStartIndex >= 0 ? dataStartIndex : months.length - forecastHorizon
+      const forecastMonths = months.slice(forecastStart)
       const bandData = forecastMonths.map((_, i) => {
         if (i < lowerData.length && i < upperData.length) {
           return [lowerData[i], upperData[i]]
@@ -208,12 +194,14 @@ export function useCountryLineChart(
         ? [
             {
               type: 'slider',
-              startValue: months[forecastWindowStart],
-              endValue: months[Math.min(forecastEndIndex + 3, months.length - 1)],
+              xAxisIndex: 0,
+              filterMode: 'none',
+              startValue: months[0],
+              endValue: months[months.length - 1],
               height: 20,
               bottom: 12
             },
-            { type: 'inside' }
+            { type: 'inside', filterMode: 'none' }
           ]
         : undefined,
       xAxis: {
@@ -235,10 +223,75 @@ export function useCountryLineChart(
         axisLabel: getAxisLabelStyle(),
         splitLine: getSplitLineStyle()
       },
-      series: [...totalTriplet, ...countryTriplets, ...bootstrapSeries],
+      series: [
+        ...totalTriplet,
+        ...countryTriplets,
+        ...bootstrapSeries,
+        // 预测区分界线（markLine）
+        ...(latestActualMonth
+          ? [
+              {
+                name: '__forecast_divider__',
+                type: 'line' as const,
+                data: [],
+                silent: true,
+                legendHoverLink: false,
+                tooltip: { show: false },
+                markLine: {
+                  silent: true,
+                  symbol: 'none',
+                  label: {
+                    show: true,
+                    formatter: '分界线',
+                    color: '#ffffff',
+                    backgroundColor: 'rgba(64, 158, 255, 0.85)',
+                    borderColor: 'rgba(64, 158, 255, 1)',
+                    borderWidth: 1,
+                    padding: [4, 10],
+                    borderRadius: 4,
+                    fontWeight: 600 as const
+                  },
+                  lineStyle: {
+                    type: 'dashed' as const,
+                    color: 'var(--el-color-primary)',
+                    width: 2,
+                    opacity: 0.9
+                  },
+                  data: [{ xAxis: formatMonthAxis(latestActualMonth) }]
+                }
+              }
+            ]
+          : [])
+      ],
       animation: true,
       animationDuration: 600
     } as EChartsCoreOption
+  }
+
+  // ── 图例同步：拟合 ↔ 预测共享开关 ──────────────────────────
+  /**
+   * 当用户点击"拟合"或"预测"图例时，自动同步另一条线的显隐状态。
+   * 点击任意一条 → 两条同时切换。
+   */
+  function handleLegendSelectChanged(...args: any[]) {
+    const name = args[0]?.name as string | undefined
+    if (!name) return
+    const match = name.match(/^(.+)(拟合|预测)$/)
+    if (!match) return
+
+    const chart = getChartInstance()
+    if (!chart || chart.isDisposed()) return
+
+    const baseName = match[1]
+    const clickedType = match[2]
+    const twinType = clickedType === '拟合' ? '预测' : '拟合'
+    const twinName = `${baseName}${twinType}`
+
+    // 使用 ECharts dispatchAction 同步切换对端系列
+    chart.dispatchAction({
+      type: 'legendToggleSelect',
+      name: twinName
+    })
   }
 
   // ── 初始化图表 ────────────────────────────────────────────────
@@ -246,25 +299,32 @@ export function useCountryLineChart(
 
   async function initCountryLineChart() {
     await nextTick()
-    if (isDisposed || !countryLineChartRef.value) return
+    if (isDisposed) return
 
-    const chart = getChartInstance(countryLineChartRef.value as any)
+    const option = buildOption()
+    const hasNoData = monthsRef.value.length === 0
+    initChart(option, hasNoData)
+
+    // 绑定图例同步事件
+    const chart = getChartInstance()
     if (chart && !chart.isDisposed()) {
-      refreshCountryLineChart()
-      return
+      chart.off('legendselectchanged')
+      chart.on('legendselectchanged', handleLegendSelectChanged as any)
     }
-
-    initChart(countryLineChartRef.value as any, {})
-    refreshCountryLineChart()
   }
 
   function refreshCountryLineChart() {
-    if (isDisposed || !countryLineChartRef.value) return
-    const chart = getChartInstance(countryLineChartRef.value as any)
-    if (!chart || chart.isDisposed()) return
+    if (isDisposed) return
 
     const option = buildOption()
-    chart.setOption(option, { notMerge: true })
+    updateChart(option)
+
+    // 确保 legend 事件在 setOption 后仍然绑定
+    const chart = getChartInstance()
+    if (chart && !chart.isDisposed()) {
+      chart.off('legendselectchanged')
+      chart.on('legendselectchanged', handleLegendSelectChanged as any)
+    }
   }
 
   // ── 响应式刷新 ────────────────────────────────────────────────
@@ -273,14 +333,17 @@ export function useCountryLineChart(
   // ── 清理 ──────────────────────────────────────────────────────
   onUnmounted(() => {
     isDisposed = true
-    dispose(countryLineChartRef.value as any)
+    const chart = getChartInstance()
+    if (chart && !chart.isDisposed()) {
+      chart.off('legendselectchanged')
+    }
+    destroyChart()
   })
 
   return {
-    countryLineChartRef,
+    countryLineChartRef: chartRef as Ref<HTMLDivElement | null>,
     initCountryLineChart,
     refreshCountryLineChart,
-    buildOption,
-    dispose
+    buildOption
   }
 }

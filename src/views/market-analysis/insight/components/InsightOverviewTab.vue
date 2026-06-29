@@ -96,7 +96,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed } from 'vue'
+  import { computed, nextTick, onMounted, watch } from 'vue'
   import { useMarketInsightStore } from '@/store/modules/market-insight'
   import { COUNTRY_KEYS } from '../composables/useInsightState'
   import { useInsightFormatters } from '../composables/useInsightFormatters'
@@ -151,7 +151,27 @@
     dualChartMonths
   )
 
-  // ── 生命周期：onMounted 中初始化（由父组件 index.vue 统一管理，此处通过 expose 暴露） ──
+  // ── 生命周期：onMounted 中主动初始化图表（修复：之前仅 expose 给父组件但父组件未调用）───
+  onMounted(async () => {
+    await nextTick()
+    // 如果数据已到，直接初始化；否则等 watch 触发
+    if (store.forecastTimelineRows?.length > 0) {
+      await initCountryLineChart()
+    }
+  })
+
+  // ── 数据到达后初始化图表（修复：onMounted 时数据可能还没到）────────────────────────────────
+  watch(
+    () => (store.forecastTimelineRows?.length ?? 0) > 0,
+    async (hasData) => {
+      if (hasData && countryLineChartRef.value) {
+        await nextTick()
+        await initCountryLineChart()
+      }
+    },
+    { immediate: true }
+  )
+
   defineExpose({ initCountryLineChart })
 
   // 分国预测数据是否存在

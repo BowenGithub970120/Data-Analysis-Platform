@@ -26,6 +26,7 @@ def compute_factor_scores(
     variance_threshold: float = 0.85,
     max_components: int = 5,
     target_col: str | None = None,
+    fit_end_idx: int | None = None,
 ) -> tuple[pd.DataFrame, list[str], dict[str, Any]]:
     """
     对 exogenous 特征做 PCA 降维，返回注入因子得分的 DataFrame。
@@ -38,6 +39,8 @@ def compute_factor_scores(
         variance_threshold: 累计解释方差阈值（默认 0.85）
         max_components: 最多保留因子数（防止过度降维）
         target_col: 目标列名，用于自动选特征时排除。为 None 时从 runtime_config 获取
+        fit_end_idx: 数据泄露修复：指定 StandardScaler/PCA 仅在 [:fit_end_idx] 上拟合，
+                     而后 transform 整个数据集。None 时使用全部数据（向后兼容）。
 
     Returns:
         (df_with_factors, factor_cols, pca_info)
@@ -74,20 +77,33 @@ def compute_factor_scores(
     X_filled = X.fillna(X.mean())
     # 标准化（PCA 对尺度敏感）
     scaler = StandardScaler()
-    X_scaled = scaler.fit_transform(X_filled)
+    # P2: 仅在训练集部分拟合 scaler，避免测试集信息泄露到标准化参数
+    if fit_end_idx is not None and 1 <= fit_end_idx < len(X_filled):
+        scaler.fit(X_filled.iloc[:fit_end_idx])
+    else:
+        scaler.fit(X_filled)
+    X_scaled = scaler.transform(X_filled)
 
     # ── 确定因子个数 ─────────────────────────────────────────────
     if n_components is None:
-        # 先拟合全量 PCA 看解释方差
+        # 先拟合全量 PCA 看解释方差（仅在训练集上确定主成分数）
         pca_full = PCA(n_components=min(len(feature_cols), max_components))
-        pca_full.fit(X_scaled)
+        if fit_end_idx is not None and 1 <= fit_end_idx < len(X_scaled):
+            pca_full.fit(X_scaled[:fit_end_idx])
+        else:
+            pca_full.fit(X_scaled)
         cumvar = np.cumsum(pca_full.explained_variance_ratio_)
         n_components = int(np.argmax(cumvar >= variance_threshold) + 1)
         n_components = max(1, min(n_components, max_components, len(feature_cols)))
 
     # ── 拟合 PCA 并计算因子得分 ─────────────────────────────────
     pca = PCA(n_components=n_components)
-    factor_scores = pca.fit_transform(X_scaled)  # shape: (n_samples, n_components)
+    # P2: 仅在训练集上拟合 PCA，transform 全部数据
+    if fit_end_idx is not None and 1 <= fit_end_idx < len(X_scaled):
+        pca.fit(X_scaled[:fit_end_idx])
+    else:
+        pca.fit(X_scaled)
+    factor_scores = pca.transform(X_scaled)  # shape: (n_samples, n_components)
 
     # ── 注入 DataFrame ──────────────────────────────────────────
     factor_cols = [f"factor_{i+1}" for i in range(n_components)]

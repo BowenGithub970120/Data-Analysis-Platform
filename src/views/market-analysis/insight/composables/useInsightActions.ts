@@ -46,7 +46,9 @@ export function buildRuntimePayload(includeUIParams: boolean = false): MarketIns
     mape_decay_enabled: store.mapeDecayEnabled,
     mape_decay_rate: store.mapeDecayRate,
     mape_segment_windows: store.mapeSegmentWindows,
-    mape_show_trend_signal: store.mapeShowTrendSignal
+    mape_show_trend_signal: store.mapeShowTrendSignal,
+    residual_correction_enabled: store.residualCorrectionEnabled,
+    ensemble_max_models: store.ensembleMaxModels
   }
   if (includeUIParams) {
     Object.assign(base, {
