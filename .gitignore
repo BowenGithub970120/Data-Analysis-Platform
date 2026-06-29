@@ -2,6 +2,13 @@
 node_modules/
 .pnpm-store/
 
+# Lint error dumps
+eslint_errors.txt
+ruff_errors.json
+ruff_errors.txt
+stylelint_errors.txt
+stylelint_errors2.txt
+
 # Build output
 dist/
 build/
