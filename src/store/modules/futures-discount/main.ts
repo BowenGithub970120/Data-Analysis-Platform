@@ -21,8 +21,8 @@ export const useFuturesDiscountStore = defineStore(
     const spotPart = ref('')
     const spotPercentile = ref(DEFAULT_PARAMS.spotPercentile)
 
-    // 时间范围（默认365天，覆盖更宽的数据区间）
-    const timeRange = ref(365)
+    // 时间范围（默认跟随全局日期）
+    const timeRange = ref(-2)
     const customStartDate = ref('')
     const customEndDate = ref('')
 

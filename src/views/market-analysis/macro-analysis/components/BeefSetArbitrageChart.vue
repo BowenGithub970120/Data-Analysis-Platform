@@ -212,7 +212,7 @@
     <ElDialog v-model="configDialogVisible" title="参数配置" width="700px" destroy-on-close>
       <div class="arbitrage-config-dialog">
         <div class="config-section">
-          <div class="config-section-title">共用筛选 (数据源/供货类型/产地)</div>
+          <div class="config-section-title">共用筛选 (数据源/产地)</div>
           <div class="kline-filters">
             <div class="kline-filter-item">
               <span class="kline-filter-label">数据来源</span>
@@ -228,26 +228,6 @@
               >
                 <ElOption
                   v-for="s in arbitrage.allDataSources.value"
-                  :key="s"
-                  :label="s"
-                  :value="s"
-                />
-              </ElSelect>
-            </div>
-            <div class="kline-filter-item">
-              <span class="kline-filter-label">供货类型</span>
-              <ElSelect
-                v-model="arbitrage.supplyTypes.value"
-                placeholder="全部"
-                size="small"
-                multiple
-                collapse-tags
-                collapse-tags-tooltip
-                clearable
-                style="width: 160px"
-              >
-                <ElOption
-                  v-for="s in arbitrage.allSupplyTypes.value"
                   :key="s"
                   :label="s"
                   :value="s"
@@ -319,8 +299,16 @@
         </div>
 
         <div class="config-section">
-          <div class="config-section-title">件套部位与权重配置</div>
-          <ElTabs v-model="editingSetId">
+          <div
+            class="config-section-title"
+            style="display: flex; align-items: center; justify-content: space-between"
+          >
+            <span>件套部位与权重配置</span>
+            <ElButton type="primary" link size="small" @click="addSetType">
+              <i class="ri:add-line" /> 添加件套类型
+            </ElButton>
+          </div>
+          <ElTabs v-model="editingSetId" closable @tab-remove="removeSetType">
             <ElTabPane
               v-for="config in editingConfigs"
               :key="config.id"
@@ -328,6 +316,29 @@
               :name="config.id"
             >
               <div class="config-pane-content">
+                <div style="display: flex; gap: 16px; align-items: center; margin-bottom: 16px">
+                  <ElInput
+                    v-model="config.name"
+                    size="small"
+                    placeholder="件套名称"
+                    style="width: 200px"
+                  >
+                    <template #prepend>名称</template>
+                  </ElInput>
+                  <ElSelect
+                    v-model="config.matchKeywords"
+                    multiple
+                    filterable
+                    allow-create
+                    default-first-option
+                    size="small"
+                    placeholder="输入匹配关键词并回车"
+                    style="flex: 1"
+                  >
+                    <template #prefix>匹配关键词</template>
+                  </ElSelect>
+                </div>
+
                 <div class="config-header">
                   <span>部位构成 (权重合计: {{ getWeightSum(config.id) }}%)</span>
                   <ElButton type="primary" link size="small" @click="addPart(config.id)">
@@ -424,7 +435,7 @@
   import { ref, watch, onMounted, onBeforeUnmount, computed, nextTick } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { useBeefSetArbitrage, type SetConfig } from '../composables/useBeefSetArbitrage'
-  import { ElMessage } from '@/utils/element'
+  import { ElMessage, ElMessageBox } from '@/utils/element'
 
   const arbitrage = useBeefSetArbitrage()
   const chartData = computed(() => arbitrage.chartData.value)
@@ -711,6 +722,45 @@
     }
   }
 
+  function addSetType() {
+    const newId = Date.now().toString()
+    editingConfigs.value.push({
+      id: newId,
+      name: '新建套',
+      matchKeywords: [],
+      parts: []
+    })
+    editingSetId.value = newId
+  }
+
+  async function removeSetType(targetName: string) {
+    if (editingConfigs.value.length <= 1) {
+      ElMessage.warning('至少保留一个件套类型')
+      return
+    }
+
+    const config = editingConfigs.value.find((c) => c.id === targetName)
+    const name = config ? config.name : '该件套'
+
+    try {
+      await ElMessageBox.confirm(`确定要删除【${name}】吗？删除后不可恢复。`, '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      })
+
+      const index = editingConfigs.value.findIndex((c) => c.id === targetName)
+      if (index !== -1) {
+        editingConfigs.value.splice(index, 1)
+        if (editingSetId.value === targetName) {
+          editingSetId.value = editingConfigs.value[0].id
+        }
+      }
+    } catch (e) {
+      // 取消删除
+    }
+  }
+
   function saveConfig() {
     // 校验权重
     for (const config of editingConfigs.value) {
@@ -740,6 +790,11 @@
     }))
 
     arbitrage.setConfigs.value = rawConfigs
+
+    // 如果当前选中的件套被删除了，重置为第一个
+    if (!rawConfigs.find((c) => c.id === arbitrage.activeSetId.value)) {
+      arbitrage.activeSetId.value = rawConfigs[0].id
+    }
 
     // 持久化保存配置
     localStorage.setItem('beefSetArbitrageConfigs', JSON.stringify(rawConfigs))
@@ -966,6 +1021,18 @@
       margin-top: 12px;
       font-size: 13px;
       color: var(--el-color-danger);
+    }
+
+    :deep(.el-tabs__item .is-icon-close) {
+      visibility: hidden;
+      opacity: 0;
+      transition: all 0.2s;
+    }
+
+    :deep(.el-tabs__item:hover .is-icon-close),
+    :deep(.el-tabs__item.is-active .is-icon-close) {
+      visibility: visible;
+      opacity: 1;
     }
   }
 </style>

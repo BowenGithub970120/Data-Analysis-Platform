@@ -24,6 +24,7 @@ export const PERCENTILE_OPTIONS = [
 
 /** 时间范围选项 */
 export const TIME_RANGE_OPTIONS = [
+  { label: '跟随全局日期', value: -2 },
   { label: '最近30天', value: 30 },
   { label: '最近90天', value: 90 },
   { label: '最近180天', value: 180 },

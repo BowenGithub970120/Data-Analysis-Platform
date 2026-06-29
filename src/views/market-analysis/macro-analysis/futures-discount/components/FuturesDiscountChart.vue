@@ -43,11 +43,15 @@
   import { computed, watch, onMounted, nextTick } from 'vue'
   import { useChart } from '@/hooks'
   import { useFuturesDiscountStore } from '@/store/modules/futures-discount/main'
+  import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
+  import { useFuturesDiscount } from '../composables/useFuturesDiscount'
   import { useFuturesDiscountChartOptions } from '../composables/useFuturesDiscountChartOptions'
 
   defineOptions({ name: 'FuturesDiscountChart' })
 
   const store = useFuturesDiscountStore()
+  const macroStore = useMacroAnalysisStore()
+  const { handleCalculate } = useFuturesDiscount()
   const points = computed(() => store.result)
   const futuresPart = computed(() => store.futuresPart)
   const spotPart = computed(() => store.spotPart)
@@ -72,6 +76,19 @@
     },
     { deep: true }
   )
+
+  // 监听全局日期变化，如果时间范围设置为跟随全局日期，则重新计算
+  watch([() => macroStore.displayDateStart, () => macroStore.displayDateEnd], () => {
+    if (
+      store.timeRange === -2 &&
+      store.futuresOrigin &&
+      store.futuresPart &&
+      store.spotOrigin &&
+      store.spotPart
+    ) {
+      handleCalculate()
+    }
+  })
 
   onMounted(() => {
     nextTick(() => {

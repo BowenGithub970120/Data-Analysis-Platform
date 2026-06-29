@@ -1,12 +1,10 @@
 // 避免导出冲突，使用命名导出
 export { ProductData, ProductQueryParams, ProductListResponse, getProducts } from './market-data'
 export {
-  type MarketInsightSourceConfig,
   type MarketInsightRuntimeConfig,
   type MarketInsightControls,
   type ForecastIntervalPayload as InsightForecastIntervalPayload,
   type ForecastScenarioPayload as InsightForecastScenarioPayload,
-  getMarketInsightSourceConfig,
   saveMarketInsightRuntimeConfig
 } from './market-insight'
 export {

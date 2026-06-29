@@ -71,6 +71,16 @@
           <ChartTableCard :option="analysis.brazilExportOption.value" :height="280" />
         </div>
       </ChartSection>
+
+      <!-- 行5：巴西活牛价格指数 (CEPEA) -->
+      <ChartSection>
+        <CepeaPriceIndexChart />
+      </ChartSection>
+
+      <!-- 行6：美国芝加哥交易所活牛期货价 (CME) -->
+      <ChartSection>
+        <CmePriceIndexChart />
+      </ChartSection>
     </template>
   </div>
 </template>
@@ -83,6 +93,8 @@
   import { useBeefMarketAnalysis } from '../composables/useBeefMarketAnalysis'
   import ChartSection from './ChartSection.vue'
   import ChartTableCard from './ChartTableCard.vue'
+  import CepeaPriceIndexChart from './CepeaPriceIndexChart.vue'
+  import CmePriceIndexChart from './CmePriceIndexChart.vue'
   import dayjs from 'dayjs'
   import html2canvas from 'html2canvas'
   import { ElMessage } from '@/utils/element'

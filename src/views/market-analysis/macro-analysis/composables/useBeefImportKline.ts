@@ -9,7 +9,7 @@
  * 5. 支持 日/周/月 粒度聚合
  */
 
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, shallowRef, computed, onMounted, watch } from 'vue'
 import dayjs from 'dayjs'
 import isoWeek from 'dayjs/plugin/isoWeek'
 import { getMarketPrices, type MarketPriceRecord } from '@/api/market/market-price'
@@ -85,7 +85,7 @@ export function useBeefImportKline() {
   // 状态
   const loading = ref(false)
   const error = ref<string | null>(null)
-  const allRecords = ref<MergedRecord[]>([])
+  const allRecords = shallowRef<MergedRecord[]>([])
 
   // 筛选状态（多选）
   const dataSources = ref<string[]>([])
@@ -111,7 +111,8 @@ export function useBeefImportKline() {
     error.value = null
 
     try {
-      const params: Record<string, unknown> = { page: 1, pageSize: 50000 }
+      const pageSize = 10000
+      const params: Record<string, unknown> = { page: 1, pageSize }
       if (startDate) params.startDate = startDate
       if (endDate) params.endDate = endDate
 
@@ -124,8 +125,29 @@ export function useBeefImportKline() {
         throw new Error('获取综合价格数据失败')
       }
 
+      const allData = res.data || []
+      const totalCount = res.total || 0
+      const totalPages = Math.ceil(totalCount / pageSize)
+
+      if (totalPages > 1) {
+        // 改为顺序请求，避免并发请求过多导致后端超时或数据库锁定
+        for (let page = 2; page <= totalPages; page++) {
+          try {
+            const result = await getMarketPrices({ ...params, page })
+            if (result && result.data) {
+              for (const item of result.data) {
+                allData.push(item)
+              }
+            }
+          } catch (err) {
+            console.warn(`Failed to fetch page ${page}:`, err)
+            // 继续加载其他页，尽量展示已有数据
+          }
+        }
+      }
+
       // 过滤掉猪产品、羊产品等，只保留牛产品相关
-      const records = (res.data || [])
+      const records = allData
         .filter((r: MarketPriceRecord) => {
           const cat = String(r.product_category ?? '')
           return cat === '牛产品' || !cat || cat.includes('牛')
@@ -151,25 +173,42 @@ export function useBeefImportKline() {
       const partSet = new Set<string>()
       const factoryCodeSet = new Set<string>()
 
+      // 如果当前数据中没有包含所有可能的数据源，尝试从 distinct 接口获取
+      try {
+        const { getMarketPriceDistinct } = await import('@/api/market/market-price')
+        const distinctRes = await getMarketPriceDistinct()
+        if (distinctRes) {
+          if (distinctRes.data_source) {
+            distinctRes.data_source.forEach((ds) => {
+              if (ds) dataSourceSet.add(ds)
+            })
+          }
+          if (distinctRes.supply_type) {
+            distinctRes.supply_type.forEach((st) => {
+              if (st) supplySet.add(st)
+            })
+          }
+          if (distinctRes.origin) {
+            distinctRes.origin.forEach((o) => {
+              if (o) originSet.add(o)
+            })
+          }
+          if (distinctRes.factory_code) {
+            distinctRes.factory_code.forEach((fc) => {
+              if (fc) factoryCodeSet.add(fc)
+            })
+          }
+        }
+      } catch (err) {
+        console.warn('Failed to fetch distinct data sources:', err)
+      }
+
       for (const r of merged) {
         if (r.dataSource) dataSourceSet.add(r.dataSource)
         if (r.supplyType) supplySet.add(r.supplyType)
         if (r.origin) originSet.add(r.origin)
         if (r.part) partSet.add(r.part)
         if (r.factoryCode) factoryCodeSet.add(r.factoryCode)
-      }
-
-      // 如果当前数据中没有包含所有可能的数据源，尝试从 distinct 接口获取
-      try {
-        const { getMarketPriceDistinct } = await import('@/api/market/market-price')
-        const distinctRes = await getMarketPriceDistinct()
-        if (distinctRes && distinctRes.data_source) {
-          distinctRes.data_source.forEach((ds) => {
-            if (ds) dataSourceSet.add(ds)
-          })
-        }
-      } catch (err) {
-        console.warn('Failed to fetch distinct data sources:', err)
       }
 
       allDataSources.value = Array.from(dataSourceSet).sort()
@@ -179,20 +218,43 @@ export function useBeefImportKline() {
       allFactoryCodes.value = Array.from(factoryCodeSet).sort()
 
       // 设置默认筛选值：部位默认选中第一个匹配归一化规则的部位
-      const defaultPart =
-        allParts.value.find((p) => PART_NORMALIZE_MAP.some(([re]) => re.test(p))) ??
-        allParts.value[0] ??
-        ''
-      parts.value = defaultPart ? [defaultPart] : []
+      if (!parts.value.length || !parts.value.every((p) => allParts.value.includes(p))) {
+        const defaultPart =
+          allParts.value.find((p) => PART_NORMALIZE_MAP.some(([re]) => re.test(p))) ??
+          allParts.value[0] ??
+          ''
+        parts.value = defaultPart ? [defaultPart] : []
+      }
 
-      const defaultSupply = allSupplyTypes.value.find((s) => s.includes('现货'))
-      if (defaultSupply) supplyTypes.value = [defaultSupply]
+      if (
+        !supplyTypes.value.length ||
+        !supplyTypes.value.every((s) => allSupplyTypes.value.includes(s))
+      ) {
+        const defaultSupply = allSupplyTypes.value.find((s) => s.includes('现货'))
+        if (defaultSupply) supplyTypes.value = [defaultSupply]
+      }
 
-      const defaultOrigin = allOrigins.value.find((o) => o.includes('巴西'))
-      if (defaultOrigin) origins.value = [defaultOrigin]
+      if (!origins.value.length || !origins.value.every((o) => allOrigins.value.includes(o))) {
+        const defaultOrigin = allOrigins.value.find((o) => o.includes('巴西'))
+        if (defaultOrigin) origins.value = [defaultOrigin]
+      }
 
-      // 数据来源和厂号默认全选（空数组代表全选）
-      dataSources.value = []
+      // 数据来源默认选中牧集数据和必孚数据
+      if (
+        !dataSources.value.length ||
+        !dataSources.value.every((d) => allDataSources.value.includes(d))
+      ) {
+        const defaultSources = allDataSources.value.filter(
+          (s) => s === '牧集数据' || s === '必孚数据'
+        )
+        if (defaultSources.length > 0) {
+          dataSources.value = defaultSources
+        } else {
+          dataSources.value = []
+        }
+      }
+
+      // 厂号默认全选（空数组代表全选）
       factoryCodes.value = []
     } catch (e: unknown) {
       error.value = e instanceof Error ? e.message : '数据加载失败'

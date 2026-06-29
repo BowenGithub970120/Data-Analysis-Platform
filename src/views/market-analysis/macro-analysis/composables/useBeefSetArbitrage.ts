@@ -92,9 +92,6 @@ export function useBeefSetArbitrage() {
   const savedDataSources = localStorage.getItem('beefSetArbitrageDataSources')
   const dataSources = ref<string[]>(savedDataSources ? JSON.parse(savedDataSources) : [])
 
-  const savedSupplyTypes = localStorage.getItem('beefSetArbitrageSupplyTypes')
-  const supplyTypes = ref<string[]>(savedSupplyTypes ? JSON.parse(savedSupplyTypes) : [])
-
   const savedOrigins = localStorage.getItem('beefSetArbitrageOrigins')
   const origins = ref<string[]>(savedOrigins ? JSON.parse(savedOrigins) : [])
 
@@ -119,7 +116,6 @@ export function useBeefSetArbitrage() {
 
   // 所有可选值
   const allDataSources = ref<string[]>([])
-  const allSupplyTypes = ref<string[]>([])
   const allOrigins = ref<string[]>([])
   const allFactoryCodes = ref<string[]>([])
   const allParts = ref<string[]>([]) // 用于配置弹窗中选择部位
@@ -140,7 +136,7 @@ export function useBeefSetArbitrage() {
     error.value = null
 
     try {
-      const pageSize = 50000
+      const pageSize = 10000
       const params: Record<string, unknown> = { page: 1, pageSize }
       if (startDate) params.startDate = startDate
       if (endDate) params.endDate = endDate
@@ -149,18 +145,22 @@ export function useBeefSetArbitrage() {
       const res = await getMarketPrices(params)
       if (!res || !res.data) throw new Error('获取综合价格数据失败')
 
-      let allData = res.data || []
+      const allData = res.data || []
       const totalCount = res.total || 0
       const totalPages = Math.ceil(totalCount / pageSize)
 
       if (totalPages > 1) {
-        const remainingPages = Array.from({ length: totalPages - 1 }, (_, i) => i + 2)
-        const results = await Promise.all(
-          remainingPages.map((page) => getMarketPrices({ ...params, page }))
-        )
-        for (const result of results) {
-          if (result && result.data) {
-            allData = allData.concat(result.data)
+        // 改为顺序请求，避免并发请求过多导致后端超时或数据库锁定
+        for (let page = 2; page <= totalPages; page++) {
+          try {
+            const result = await getMarketPrices({ ...params, page })
+            if (result && result.data) {
+              for (const item of result.data) {
+                allData.push(item)
+              }
+            }
+          } catch (err) {
+            console.warn(`Failed to fetch page ${page}:`, err)
           }
         }
       }
@@ -168,11 +168,11 @@ export function useBeefSetArbitrage() {
       const records = allData
         .filter((r: MarketPriceRecord) => {
           const cat = String(r.product_category ?? '')
-          return cat === '牛产品'
+          const supply = String(r.supply_type ?? '')
+          return cat === '牛产品' && supply === '现货'
         })
         .map((r: MarketPriceRecord) => ({
           dataSource: String(r.data_source ?? ''),
-          supplyType: String(r.supply_type ?? ''),
           origin: String(r.origin ?? ''),
           part: String(r.product_name ?? '').trim(), // 不做归一化，保留原始名称用于匹配件套和散件
           factoryCode: String(r.factory_code ?? ''),
@@ -185,21 +185,18 @@ export function useBeefSetArbitrage() {
 
       // 提取可选项
       const dataSourceSet = new Set<string>()
-      const supplySet = new Set<string>()
       const originSet = new Set<string>()
       const factoryCodeSet = new Set<string>()
       const partSet = new Set<string>()
 
       for (const r of records) {
         if (r.dataSource) dataSourceSet.add(r.dataSource)
-        if (r.supplyType) supplySet.add(r.supplyType)
         if (r.origin) originSet.add(r.origin)
         if (r.factoryCode) factoryCodeSet.add(r.factoryCode)
         if (r.part) partSet.add(r.part)
       }
 
       allDataSources.value = Array.from(dataSourceSet).sort()
-      allSupplyTypes.value = Array.from(supplySet).sort()
       allOrigins.value = Array.from(originSet).sort()
       allFactoryCodes.value = Array.from(factoryCodeSet).sort()
       allParts.value = Array.from(partSet).sort()
@@ -224,14 +221,6 @@ export function useBeefSetArbitrage() {
       }
 
       // 设置默认筛选值
-      if (
-        !supplyTypes.value.length ||
-        !supplyTypes.value.every((s) => allSupplyTypes.value.includes(s))
-      ) {
-        const defaultSupply = allSupplyTypes.value.find((s) => s.includes('现货'))
-        if (defaultSupply) supplyTypes.value = [defaultSupply]
-      }
-
       if (!origins.value.length || !origins.value.every((o) => allOrigins.value.includes(o))) {
         const defaultOrigin = allOrigins.value.find((o) => o.includes('巴西'))
         if (defaultOrigin) origins.value = [defaultOrigin]
@@ -250,8 +239,19 @@ export function useBeefSetArbitrage() {
         if (defaultPart) setParts.value = [defaultPart]
       }
 
-      if (!dataSources.value.every((d) => allDataSources.value.includes(d))) {
-        dataSources.value = []
+      // 数据来源默认选中牧集数据和必孚数据
+      if (
+        !dataSources.value.length ||
+        !dataSources.value.every((d) => allDataSources.value.includes(d))
+      ) {
+        const defaultSources = allDataSources.value.filter(
+          (s) => s === '牧集数据' || s === '必孚数据'
+        )
+        if (defaultSources.length > 0) {
+          dataSources.value = defaultSources
+        } else {
+          dataSources.value = []
+        }
       }
     } catch (e: unknown) {
       error.value = e instanceof Error ? e.message : '数据加载失败'
@@ -263,12 +263,10 @@ export function useBeefSetArbitrage() {
   // 共用筛选后的数据
   const sharedFilteredRecords = computed(() => {
     const dsSet = new Set(dataSources.value)
-    const stSet = new Set(supplyTypes.value)
     const orSet = new Set(origins.value)
 
     return allRecords.value.filter((r) => {
       if (dsSet.size > 0 && !dsSet.has(r.dataSource)) return false
-      if (stSet.size > 0 && !stSet.has(r.supplyType)) return false
       if (orSet.size > 0 && !orSet.has(r.origin)) return false
       return true
     })
@@ -475,11 +473,6 @@ export function useBeefSetArbitrage() {
     (val) => localStorage.setItem('beefSetArbitrageDataSources', JSON.stringify(val)),
     { deep: true }
   )
-  watch(
-    supplyTypes,
-    (val) => localStorage.setItem('beefSetArbitrageSupplyTypes', JSON.stringify(val)),
-    { deep: true }
-  )
   watch(origins, (val) => localStorage.setItem('beefSetArbitrageOrigins', JSON.stringify(val)), {
     deep: true
   })
@@ -497,12 +490,10 @@ export function useBeefSetArbitrage() {
     loading,
     error,
     allDataSources,
-    allSupplyTypes,
     allOrigins,
     allFactoryCodes,
     allParts,
     dataSources,
-    supplyTypes,
     origins,
     setFactoryCodes,
     setParts,

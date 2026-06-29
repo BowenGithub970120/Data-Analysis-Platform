@@ -5,17 +5,18 @@
         <ElTabPane label="国内市场分析" name="cpi" />
         <ElTabPane label="海外市场分析" name="beef-market" />
         <ElTabPane label="进口数据分析" name="beef-import" />
+        <ElTabPane label="进口牛肉分析" name="imported-beef" />
       </ElTabs>
       <div class="macro-date-range">
         <span class="macro-date-range__label">数据周期：</span>
         <ElDatePicker
           v-model="dateRange"
-          type="daterange"
+          type="monthrange"
           range-separator="至"
-          start-placeholder="开始日期"
-          end-placeholder="结束日期"
-          format="YYYY-MM-DD"
-          value-format="YYYY-MM-DD"
+          start-placeholder="开始月份"
+          end-placeholder="结束月份"
+          format="YYYY-MM"
+          value-format="YYYY-MM"
           :clearable="true"
           :disabled-date="disabledDate"
           size="small"
@@ -54,9 +55,6 @@
           <MacroOverviewTab v-if="cpiTabMounted" ref="macroOverviewRef" />
           <div class="domestic-kline-section">
             <BeefImportKlineChart v-if="cpiTabMounted" ref="klineChartRef" />
-          </div>
-          <div class="domestic-arbitrage-section" style="margin-top: 16px">
-            <BeefSetArbitrageChart v-if="cpiTabMounted" />
           </div>
           <div class="domestic-chart-section">
             <SyncedChartRow
@@ -104,6 +102,16 @@
       </div>
     </div>
 
+    <!-- 进口牛肉分析 Tab — 首次激活后才加载 -->
+    <div v-show="activeTab === 'imported-beef'" class="macro-data-area">
+      <template v-if="importedBeefTabReady">
+        <ImportedBeefTab v-if="importedBeefTabMounted" />
+      </template>
+      <div v-else class="macro-skeleton">
+        <ElSkeleton :rows="8" animated />
+      </div>
+    </div>
+
     <!-- CPI 设置面板 -->
     <MacroSettingsPanel
       v-if="cpiTabMounted"
@@ -141,6 +149,7 @@
   // 以下两个 tab 及其 composable 在首次激活时才加载
   const BeefMarketTab = defineAsyncComponent(() => import('./components/BeefMarketTab.vue'))
   const BeefImportTab = defineAsyncComponent(() => import('./components/BeefImportTab.vue'))
+  const ImportedBeefTab = defineAsyncComponent(() => import('./components/ImportedBeefTab.vue'))
 
   defineOptions({ name: 'MacroAnalysis' })
 
@@ -170,6 +179,8 @@
   const beefMarketTabMounted = ref(false)
   const beefImportTabReady = ref(false)
   const beefImportTabMounted = ref(false)
+  const importedBeefTabReady = ref(false)
+  const importedBeefTabMounted = ref(false)
 
   // ── Minerva 事件处理 ──
   async function onMinervaSaveConfig(path: string) {
@@ -208,19 +219,23 @@
   const activeTab = ref('cpi')
 
   // ── 全局日期范围控制 ──
-  const DEFAULT_START = dayjs().subtract(1, 'year').format('YYYY-MM-DD')
-  const DEFAULT_END = dayjs().format('YYYY-MM-DD')
+  const DEFAULT_START = dayjs().subtract(1, 'year').startOf('month').format('YYYY-MM-DD')
+  const DEFAULT_END = dayjs().endOf('month').format('YYYY-MM-DD')
   const dateRange = ref<[string, string] | null>(null)
 
   // 初始化日期
   if (cpiStore.displayDateStart && cpiStore.displayDateEnd) {
-    dateRange.value = [cpiStore.displayDateStart, cpiStore.displayDateEnd]
+    // 兼容旧的 YYYY-MM-DD 格式，转换为 YYYY-MM 用于 monthrange 显示
+    dateRange.value = [
+      dayjs(cpiStore.displayDateStart).format('YYYY-MM'),
+      dayjs(cpiStore.displayDateEnd).format('YYYY-MM')
+    ]
   } else {
-    const start = dayjs(DEFAULT_START).format('YYYY-MM-DD')
-    const end = dayjs(DEFAULT_END).format('YYYY-MM-DD')
+    const start = dayjs(DEFAULT_START).format('YYYY-MM')
+    const end = dayjs(DEFAULT_END).format('YYYY-MM')
     dateRange.value = [start, end]
-    cpiStore.displayDateStart = start
-    cpiStore.displayDateEnd = end
+    cpiStore.displayDateStart = DEFAULT_START
+    cpiStore.displayDateEnd = DEFAULT_END
   }
 
   function disabledDate(date: Date): boolean {
@@ -229,8 +244,8 @@
 
   function onDateRangeChange(val: [string, string] | null) {
     if (val && val.length === 2) {
-      cpiStore.displayDateStart = val[0]
-      cpiStore.displayDateEnd = val[1]
+      cpiStore.displayDateStart = dayjs(val[0]).startOf('month').format('YYYY-MM-DD')
+      cpiStore.displayDateEnd = dayjs(val[1]).endOf('month').format('YYYY-MM-DD')
     } else {
       cpiStore.displayDateStart = null
       cpiStore.displayDateEnd = null
@@ -321,6 +336,14 @@
     beefImportTabReady.value = true
     await nextTick()
     beefImportTabMounted.value = true
+  }
+
+  async function initImportedBeefTab() {
+    if (loadedTabs.has('imported-beef')) return
+    loadedTabs.add('imported-beef')
+    importedBeefTabReady.value = true
+    await nextTick()
+    importedBeefTabMounted.value = true
   }
 
   async function handleCpiExport(command: string) {
@@ -427,6 +450,7 @@
     if (name === 'cpi') initCpiTab()
     else if (name === 'beef-market') initBeefMarketTab()
     else if (name === 'beef-import') initBeefImportTab()
+    else if (name === 'imported-beef') initImportedBeefTab()
   }
 
   // ═══ 页面挂载：仅检查状态（不拉数据），首 Tab 由 tab-change 触发 ═══
