@@ -61,10 +61,11 @@ class MooketMacroClient:
         text = value.strip()
         if not text:
             return text
+        if text and text[0] not in "{[":
+            return text
         try:
             return json.loads(text)
-        except Exception as _exc:
-            logger.exception("Suppressed error in mooket_macro_data")
+        except Exception:
             return text
 
     @staticmethod
@@ -109,10 +110,12 @@ class MooketMacroClient:
                     "refresh_token": refresh_token,
                 }
             if isinstance(item, str) and len(item) > 20:
+                stripped = item.strip()
+                if not stripped or stripped[0] not in "{[":
+                    continue
                 try:
                     parsed = json.loads(item)
-                except Exception as _exc:
-                    logger.exception("Suppressed error in mooket_macro_data")
+                except Exception:
                     continue
                 if isinstance(parsed, dict) and any(
                     k in parsed
@@ -349,10 +352,11 @@ def ensure_macro_table() -> None:
 
 
 class MooketMacroSyncService:
-    def __init__(self):
+    def __init__(self, log_callback=None):
         ensure_macro_table()
         self.client = MooketMacroClient()
         self.stop_flag = False
+        self._log = log_callback or (lambda msg: logger.info(msg))
 
     def stop(self) -> None:
         self.stop_flag = True
@@ -421,7 +425,7 @@ class MooketMacroSyncService:
         try:
             for leaf in leaves:
                 if self.stop_flag:
-                    logger.info("Mooket macro sync stop requested before processing next factor")
+                    self._log("同步已停止（用户请求）")
                     break
                 factor_id = leaf["factor_id"]
                 factor_name = leaf["factor_name"]
@@ -431,7 +435,7 @@ class MooketMacroSyncService:
                     records = self.client.get_all_records(factor_id, page_size=page_size)
                 except Exception as exc:
                     errors += 1
-                    logger.warning("获取指标 %s (%s) 数据失败，跳过: %s", factor_id, factor_name, exc)
+                    self._log(f"获取指标 {factor_id}({factor_name}) 失败，跳过: {exc}")
                     continue
 
                 # ── 正确字段映射（基于实际 API 返回）──────────────────────
@@ -550,16 +554,11 @@ class MooketMacroSyncService:
                         updated += 1
                 processed += 1
                 if processed % 10 == 0 or processed == len(leaves):
-                    logger.info(
-                        "宏观数据同步进度: %d/%d 指标, 新增 %d, 更新 %d, 失败 %d",
-                        processed,
-                        len(leaves),
-                        inserted,
-                        updated,
-                        errors,
+                    self._log(
+                        f"宏观数据同步: {processed}/{len(leaves)} 指标, 新增{inserted}, 更新{updated}, 失败{errors}"
                     )
                 if self.stop_flag:
-                    logger.info("Mooket macro sync stop requested after factor %s", factor_id)
+                    self._log(f"收到停止信号，已处理 {factor_id}")
                     break
             conn.commit()
             return {

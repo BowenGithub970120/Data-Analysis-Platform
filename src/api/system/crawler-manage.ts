@@ -13,6 +13,7 @@ export type CrawlerName =
   | 'mooket_macro'
   | 'wechat_price'
   | 'wechat_miniapp'
+  | 'niuxiaohao'
 
 export interface CrawlerConfig {
   roujiaosuo: {
@@ -60,6 +61,13 @@ export interface CrawlerConfig {
     after_date?: string
     output_dir?: string
     incremental?: boolean
+  }
+  niuxiaohao: {
+    enabled: boolean
+    schedule: string[]
+    max_pages: number
+    start_date: string
+    end_date: string
   }
 }
 
@@ -375,6 +383,7 @@ export async function getAllCrawlerStats(): Promise<{
   mooket_macro: CrawlerStats
   wechat_price: CrawlerStats
   wechat_miniapp: CrawlerStats
+  niuxiaohao: CrawlerStats
 }> {
   const res = await fetchJSON<{
     data: {
@@ -384,6 +393,7 @@ export async function getAllCrawlerStats(): Promise<{
       mooket_macro: CrawlerStats
       wechat_price: CrawlerStats
       wechat_miniapp: CrawlerStats
+      niuxiaohao: CrawlerStats
     }
   }>('/stats')
   return res.data
@@ -412,14 +422,16 @@ export async function getAggregateCrawlerStats(): Promise<AggregateCrawlerStats>
     'beeftochina',
     'mooket',
     'wechat_price',
-    'wechat_miniapp'
+    'wechat_miniapp',
+    'niuxiaohao'
   ]
   const sourceNameMap: Record<string, string> = {
     roujiaosuo: '肉交所',
     beeftochina: '必孚',
     mooket: '牧集',
     wechat_price: '公众号价格',
-    wechat_miniapp: '小程序'
+    wechat_miniapp: '小程序',
+    niuxiaohao: '牛小号'
   }
 
   const sources = [

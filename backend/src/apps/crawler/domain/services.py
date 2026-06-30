@@ -173,6 +173,7 @@ class CrawlerProcessService:
         mooket_macro = CrawlerProcessService._get_mooket_macro_stats()
         wechat_price = CrawlerProcessService._get_wechat_price_stats()
         wechat_miniapp = CrawlerProcessService._get_wechat_miniapp_stats()
+        niuxiaohao = CrawlerProcessService._get_niuxiaohao_stats()
         return {
             "roujiaosuo": rj,
             "beeftochina": btc,
@@ -180,6 +181,7 @@ class CrawlerProcessService:
             "mooket_macro": mooket_macro,
             "wechat_price": wechat_price,
             "wechat_miniapp": wechat_miniapp,
+            "niuxiaohao": niuxiaohao,
         }
 
     @staticmethod
@@ -199,6 +201,8 @@ class CrawlerProcessService:
             return CrawlerProcessService._get_mooket_macro_stats()
         elif name == "wechat_miniapp":
             return CrawlerProcessService._get_wechat_miniapp_stats()
+        elif name == "niuxiaohao":
+            return CrawlerProcessService._get_niuxiaohao_stats()
         else:
             return CrawlerProcessService._get_wechat_price_stats()
 
@@ -283,6 +287,12 @@ class CrawlerProcessService:
                 page_size=kwargs.get("page_size"),
                 incremental=kwargs.get("incremental"),
             )
+        elif name == "niuxiaohao":
+            ok = crawler_scheduler.start_niuxiaohao(
+                max_pages=kwargs.get("max_pages", 200),
+                start_date=kwargs.get("start_date", ""),
+                end_date=kwargs.get("end_date", ""),
+            )
         else:
             return False, f"未知爬虫名称: {name}"
 
@@ -305,6 +315,8 @@ class CrawlerProcessService:
             crawler_scheduler.stop_mooket_macro()
         elif name == "wechat_miniapp":
             crawler_scheduler.stop_wechat_miniapp(miniapp_id=miniapp_id or "cokuai")
+        elif name == "niuxiaohao":
+            crawler_scheduler.stop_niuxiaohao()
         elif name == "wechat_price":
             crawler_scheduler.stop_wechat_price()
 
@@ -369,9 +381,6 @@ class CrawlerProcessService:
         """获取小程序价格爬虫统计"""
         try:
             import backend.crawlers.miniapp.abagui_crawler  # noqa: F401
-
-            # 显式导入所有爬虫子类以触发 __init_subclass__ 注册
-            import backend.crawlers.miniapp.cokuai_crawler  # noqa: F401
             from backend.crawlers.config import MARKET_PRICES_DB
             from backend.crawlers.miniapp.base_crawler import CRAWLER_REGISTRY
 
@@ -389,6 +398,13 @@ class CrawlerProcessService:
             }
         except Exception:
             return {"total": 0, "today": 0, "last_update": None}
+
+    @staticmethod
+    def _get_niuxiaohao_stats() -> dict:
+        """获取 牛小号 爬虫统计"""
+        from backend.crawlers.scheduler import crawler_scheduler
+
+        return crawler_scheduler.get_niuxiaohao_stats()
 
     @staticmethod
     def get_mooket_auth_status() -> dict:

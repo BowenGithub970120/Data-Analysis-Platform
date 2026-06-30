@@ -7,7 +7,10 @@ import json
 import logging
 import sqlite3
 
-from backend.utils.sql_helpers import safe_identifier
+try:
+    from backend.utils.sql_helpers import safe_identifier
+except ModuleNotFoundError:
+    from utils.sql_helpers import safe_identifier  # Scrapy 子进程 fallback (PYTHONPATH=backend/)
 from beef_crawler.db_modules import get_conn
 
 logger = logging.getLogger(__name__)

@@ -4,7 +4,7 @@
     <div class="dashboard-header">
       <div>
         <h1 class="text-2xl font-semibold text-text-primary">爬虫控制台</h1>
-        <p class="text-sm text-text-muted mt-1">实时监控全网牛肉行业资讯</p>
+        <p class="text-sm text-text-muted mt-1">实时监控全网牛肉行业资讯 · 牛小号报盘 · 价格采集</p>
       </div>
     </div>
 

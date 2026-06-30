@@ -3,7 +3,9 @@
     <div class="flex items-center justify-between mb-5">
       <div>
         <h3 class="text-sm font-semibold text-text-primary">市场价格爬虫管理</h3>
-        <p class="text-xs text-text-muted mt-0.5">肉交所 · 必孚 · 牧集 · 公众号价格数据</p>
+        <p class="text-xs text-text-muted mt-0.5"
+          >肉交所 · 必孚 · 牧集 · 公众号 · 牛小号 价格数据</p
+        >
       </div>
       <button
         class="text-xs text-text-muted hover:text-primary transition-colors px-2 py-1 rounded"
@@ -67,6 +69,19 @@
         :logs="logs.wechat_price"
         @start="handleStart('wechat_price')"
         @stop="handleStop('wechat_price')"
+        @open-config="openConfig"
+      />
+
+      <CrawlerCard
+        name="niuxiaohao"
+        emoji="🐂"
+        label="牛小号爬虫"
+        subtitle="mini.cokuai.com · 牛肉报盘"
+        :status="status.niuxiaohao"
+        :stats="stats.niuxiaohao"
+        :logs="logs.niuxiaohao"
+        @start="handleStart('niuxiaohao')"
+        @stop="handleStop('niuxiaohao')"
         @open-config="openConfig"
       />
 
@@ -157,7 +172,8 @@
     'beeftochina',
     'mooket',
     'mooket_macro',
-    'wechat_price'
+    'wechat_price',
+    'niuxiaohao'
   ] as const
 
   // 爬虫名称映射
@@ -165,7 +181,8 @@
     roujiaosuo: '肉交所',
     beeftochina: '必孚',
     mooket: '牧集',
-    wechat_price: '公众号价格'
+    wechat_price: '公众号价格',
+    niuxiaohao: '牛小号'
   }
 
   const status = reactive<Record<string, CrawlerStatus>>({
@@ -173,7 +190,8 @@
     beeftochina: { running: false, last_run: null, last_result: null },
     mooket: { running: false, last_run: null, last_result: null },
     mooket_macro: { running: false, last_run: null, last_result: null },
-    wechat_price: { running: false, last_run: null, last_result: null }
+    wechat_price: { running: false, last_run: null, last_result: null },
+    niuxiaohao: { running: false, last_run: null, last_result: null }
   })
 
   const stats = reactive<Record<string, CrawlerStats>>({
@@ -181,7 +199,8 @@
     beeftochina: { total: 0, today: 0, last_update: null },
     mooket: { total: 0, today: 0, last_update: null },
     mooket_macro: { total: 0, today: 0, last_update: null },
-    wechat_price: { total: 0, today: 0, last_update: null }
+    wechat_price: { total: 0, today: 0, last_update: null },
+    niuxiaohao: { total: 0, today: 0, last_update: null }
   })
 
   const logs = reactive<Record<string, string[]>>({
@@ -189,7 +208,8 @@
     beeftochina: [],
     mooket: [],
     mooket_macro: [],
-    wechat_price: []
+    wechat_price: [],
+    niuxiaohao: []
   })
 
   const configVisible = ref(false)
@@ -281,14 +301,16 @@
     beeftochina: null,
     mooket: null,
     mooket_macro: null,
-    wechat_price: null
+    wechat_price: null,
+    niuxiaohao: null
   }
   const wsClosingMap: Record<CrawlerName, boolean> = {
     roujiaosuo: false,
     beeftochina: false,
     mooket: false,
     mooket_macro: false,
-    wechat_price: false
+    wechat_price: false,
+    niuxiaohao: false
   }
 
   const mooketCurrentCategory = computed(() => {
@@ -578,6 +600,12 @@
         const wc = localConfig.value?.wechat_price
         if (wc?.accounts?.length) params.accounts = wc.accounts
         if (wc?.keywords?.length) params.keywords = wc.keywords
+      }
+      if (name === 'niuxiaohao') {
+        const nxh = localConfig.value?.niuxiaohao
+        if (nxh?.max_pages) params.max_pages = nxh.max_pages
+        if (nxh?.start_date) params.start_date = nxh.start_date
+        if (nxh?.end_date) params.end_date = nxh.end_date
       }
       // 前端互斥锁：记录当前实际启动的牧集分类，保证牛肉/猪肉按钮状态彼此独立
       if (name === 'mooket') {

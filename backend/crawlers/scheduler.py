@@ -4,6 +4,7 @@
 """
 
 import logging
+import sqlite3
 import threading
 import time
 from collections import deque
@@ -22,6 +23,45 @@ from backend.crawlers.roujiaosuo.crawler import RoujiaosuoCrawler
 logger = logging.getLogger(__name__)
 
 MAX_LOG_LINES = 500  # 每个爬虫最多保留的日志行数
+
+# ── 公众号价格爬虫默认账号 / 关键词（兜底用）─────────────────────────
+_DEFAULT_WECHAT_ACCOUNTS = [
+    "国际冷链",
+    "临鋆国际",
+    "鑫雪进出口",
+    "中仓国际",
+    "天津宝润德",
+    "上海一骥",
+    "牛小号",
+    "食心食意刘舸ge",
+    "福瑞牛供应链",
+    "冻师傅牧和-徐帅",
+    "冻师傅-查理",
+    "蔡金素牧和牛羊肉",
+    "乔东强-牧伦食心食意18538070277",
+]
+_DEFAULT_WECHAT_KEYWORDS = [
+    "期货",
+    "现货",
+    "报盘",
+    "报价",
+    "价格表",
+    "价格单",
+    "报价单",
+    "成交价",
+    "参考价",
+    "指导价",
+    "市场价",
+    "出厂价",
+    "批发价",
+    "调价",
+    "涨价",
+    "跌价",
+    "降价",
+    "今日价",
+    "最新价",
+    "行情价",
+]
 
 
 class CrawlerScheduler:
@@ -49,6 +89,7 @@ class CrawlerScheduler:
             "mooket": {"running": False, "last_run": None, "last_result": None, "current_category": ""},
             "mooket_macro": {"running": False, "last_run": None, "last_result": None},
             "wechat_price": {"running": False, "last_run": None, "last_result": None},
+            "niuxiaohao": {"running": False, "last_run": None, "last_result": None},
         }
         # 日志缓冲（deque 自动限长）
         self._logs: dict[str, deque] = {
@@ -57,6 +98,7 @@ class CrawlerScheduler:
             "mooket": deque(maxlen=MAX_LOG_LINES),
             "mooket_macro": deque(maxlen=MAX_LOG_LINES),
             "wechat_price": deque(maxlen=MAX_LOG_LINES),
+            "niuxiaohao": deque(maxlen=MAX_LOG_LINES),
         }
         # 当前爬虫实例（用于停止）
         self._crawlers: dict[str, Any] = {
@@ -65,6 +107,7 @@ class CrawlerScheduler:
             "mooket": None,
             "mooket_macro": None,
             "wechat_price": None,
+            "niuxiaohao": None,
         }
         # schedule 线程
         self._schedule_thread: threading.Thread | None = None
@@ -353,9 +396,14 @@ class CrawlerScheduler:
                 # 使用 python -m 方式运行模块
                 cmd = ["python", "-m", "src.apps.crawler.infrastructure.wechat_price_crawler"]
 
-                # 优先用前端传参，其次用 config.json 配置
+                # 优先用前端传参，其次用 config.json 配置，都为空则用内置默认名单
                 _accts = accounts if accounts else cfg.get("accounts", [])
                 _kws = keywords if keywords else cfg.get("keywords", [])
+                if not _accts:
+                    _accts = _DEFAULT_WECHAT_ACCOUNTS
+                    self._append_log("wechat_price", f"使用内置默认公众号名单（共 {len(_accts)} 个）")
+                if not _kws:
+                    _kws = _DEFAULT_WECHAT_KEYWORDS
                 if _accts:
                     cmd.extend(["--accounts", ",".join(_accts)])
                 if _kws:
@@ -453,7 +501,7 @@ class CrawlerScheduler:
         def _run():
             self._append_log("mooket_macro", "开始同步牧集宏观数据")
             try:
-                service = MooketMacroSyncService()
+                service = MooketMacroSyncService(log_callback=lambda msg: self._append_log("mooket_macro", msg))
                 with self._status_lock:
                     self._crawlers["mooket_macro"] = service
                 result = service.sync_macro_data(keyword=keyword, limit=limit, page_size=page_size, category=category)
@@ -660,6 +708,77 @@ class CrawlerScheduler:
         if crawler and hasattr(crawler, "stop"):
             self._append_log(key, "发送停止信号…")
             crawler.stop()
+
+    # ── 牛小号 爬虫（独立，直写 market_prices.db，不与微信小程序爬虫共用）───
+    def start_niuxiaohao(
+        self,
+        max_pages: int = 200,
+        start_date: str = "",
+        end_date: str = "",
+    ) -> bool:
+        """启动 牛小号 报盘爬虫（线程内运行）"""
+        name = "niuxiaohao"
+        with self._status_lock:
+            if self._status[name]["running"]:
+                return False
+            self._status[name]["running"] = True
+            self._status[name]["last_result"] = None
+
+        def _run():
+            from backend.crawlers.niuxiaohao import NiuxiaohaoCrawler
+
+            crawler = NiuxiaohaoCrawler(
+                max_pages=max_pages,
+                start_date=start_date,
+                end_date=end_date,
+            )
+            self._crawlers[name] = crawler
+
+            try:
+                result = crawler.run()
+                with self._status_lock:
+                    self._status[name]["last_result"] = result
+            except Exception as e:
+                self._append_log(name, f"爬虫异常: {e}")
+            finally:
+                with self._status_lock:
+                    self._status[name]["running"] = False
+                    self._status[name]["last_run"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+        t = threading.Thread(target=_run, daemon=True)
+        t.start()
+        return True
+
+    def stop_niuxiaohao(self):
+        """停止 牛小号 爬虫"""
+        name = "niuxiaohao"
+        crawler = self._crawlers.get(name)
+        if crawler:
+            crawler.stop_flag = True
+            self._append_log(name, "发送停止信号…")
+
+    def get_niuxiaohao_stats(self) -> dict:
+        """获取 牛小号 爬虫统计"""
+        from backend.crawlers.config import MARKET_PRICES_DB
+
+        try:
+            conn = sqlite3.connect(MARKET_PRICES_DB, timeout=30)
+            total_products = conn.execute("SELECT COUNT(*) FROM products WHERE data_source='niuxiaohao'").fetchone()[0]
+            total_prices = conn.execute(
+                "SELECT COUNT(*) FROM prices p JOIN products pr ON p.sku_code=pr.sku_code WHERE pr.data_source='niuxiaohao'"
+            ).fetchone()[0]
+            today = datetime.now().strftime("%m月%d日")
+            today_count = conn.execute(
+                "SELECT COUNT(*) FROM prices p JOIN products pr ON p.sku_code=pr.sku_code WHERE pr.data_source='niuxiaohao' AND p.date=?",
+                (today,),
+            ).fetchone()[0]
+            last = conn.execute(
+                "SELECT MAX(p.date) FROM prices p JOIN products pr ON p.sku_code=pr.sku_code WHERE pr.data_source='niuxiaohao'"
+            ).fetchone()[0]
+            conn.close()
+            return {"total": total_prices, "products": total_products, "today": today_count, "last_update": last}
+        except Exception:
+            return {"total": 0, "products": 0, "today": 0, "last_update": None}
 
 
 # 全局单例

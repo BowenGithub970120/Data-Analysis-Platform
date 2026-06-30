@@ -27,7 +27,9 @@
                     ? '🐄 必孚爬虫配置'
                     : name === 'wechat_price'
                       ? '📱 公众号价格爬虫配置'
-                      : '🐂 牧集爬虫配置'
+                      : name === 'niuxiaohao'
+                        ? '🐂 牛小号爬虫配置'
+                        : '🐂 牧集爬虫配置'
               }}
             </h3>
             <p class="text-xs text-text-muted mt-0.5">修改后点击保存生效</p>
@@ -398,6 +400,79 @@
             </div>
           </template>
 
+          <template v-else-if="name === 'niuxiaohao'">
+            <div class="space-y-4">
+              <div class="flex items-center justify-between py-1">
+                <span class="text-sm text-text-secondary">启用爬虫</span>
+                <el-switch v-model="form.niuxiaohao.enabled" />
+              </div>
+
+              <div>
+                <label class="text-xs text-text-muted mb-1 block">爬取页数上限</label>
+                <el-input-number
+                  v-model="form.niuxiaohao.max_pages"
+                  :min="1"
+                  :max="5000"
+                  class="w-full"
+                />
+                <div class="text-xs text-text-muted mt-1"
+                  >每页 20 条，默认 200 页（约 4000 条）</div
+                >
+              </div>
+
+              <div>
+                <label class="text-xs text-text-muted mb-2 block">定时任务（每天执行时间）</label>
+                <div class="flex flex-wrap gap-2 items-center">
+                  <el-tag
+                    v-for="t in form.niuxiaohao.schedule"
+                    :key="t"
+                    closable
+                    size="small"
+                    @close="removeSchedule('niuxiaohao', t)"
+                    >{{ t }}</el-tag
+                  >
+                  <el-input
+                    v-model="newNiuxiaohaoTime"
+                    placeholder="09:00"
+                    style="width: 80px"
+                    size="small"
+                    @keyup.enter="addSchedule('niuxiaohao')"
+                  />
+                  <el-button size="small" @click="addSchedule('niuxiaohao')">+</el-button>
+                </div>
+              </div>
+
+              <div class="border-t border-white/8 pt-4">
+                <label class="text-xs text-text-muted mb-2 block">日期范围限制</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <el-date-picker
+                    v-model="form.niuxiaohao.start_date"
+                    type="date"
+                    format="YYYY-MM-DD"
+                    value-format="YYYY-MM-DD"
+                    placeholder="开始日期"
+                    size="small"
+                    class="w-full"
+                    :teleported="false"
+                  />
+                  <el-date-picker
+                    v-model="form.niuxiaohao.end_date"
+                    type="date"
+                    format="YYYY-MM-DD"
+                    value-format="YYYY-MM-DD"
+                    placeholder="结束日期"
+                    size="small"
+                    class="w-full"
+                    :teleported="false"
+                  />
+                </div>
+                <div class="text-xs text-text-muted mt-2"
+                  >仅爬取指定日期范围内发布的报盘，留空则不限制（格式：YYYY-MM-DD）</div
+                >
+              </div>
+            </div>
+          </template>
+
           <template v-else>
             <div class="space-y-4">
               <div class="flex items-center justify-between py-1">
@@ -621,6 +696,7 @@
   const newMooketTime = ref('')
   const newMacroTime = ref('')
   const newWechatPriceTime = ref('')
+  const newNiuxiaohaoTime = ref('')
   const newAccount = ref('')
   const newKeyword = ref('')
 
@@ -669,6 +745,16 @@
             incremental: false
           }
         }
+        // 兼容旧 config.json 缺失 niuxiaohao key
+        if (!cloned.niuxiaohao) {
+          cloned.niuxiaohao = {
+            enabled: false,
+            schedule: ['09:00', '12:00', '15:00', '18:00'],
+            max_pages: 200,
+            start_date: '',
+            end_date: ''
+          }
+        }
         form.value = cloned
       }
     },
@@ -693,7 +779,9 @@
             ? newMooketTime.value.trim()
             : name === 'wechat_price'
               ? newWechatPriceTime.value.trim()
-              : newMacroTime.value.trim()
+              : name === 'niuxiaohao'
+                ? newNiuxiaohaoTime.value.trim()
+                : newMacroTime.value.trim()
 
     if (!raw.match(/^\d{2}:\d{2}$/)) {
       ElMessage.warning('时间格式应为 HH:MM，例如 09:00')
@@ -709,6 +797,7 @@
     else if (name === 'beeftochina') newBtcTime.value = ''
     else if (name === 'mooket') newMooketTime.value = ''
     else if (name === 'wechat_price') newWechatPriceTime.value = ''
+    else if (name === 'niuxiaohao') newNiuxiaohaoTime.value = ''
     else newMacroTime.value = ''
   }
 

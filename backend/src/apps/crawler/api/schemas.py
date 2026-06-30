@@ -178,7 +178,15 @@ class StatsResponse(BaseModel):
 
 # ==================== 爬虫进程管理 schemas ====================
 
-VALID_CRAWLER_NAMES = {"roujiaosuo", "beeftochina", "mooket", "mooket_macro", "wechat_price", "wechat_miniapp"}
+VALID_CRAWLER_NAMES = {
+    "roujiaosuo",
+    "beeftochina",
+    "mooket",
+    "mooket_macro",
+    "niuxiaohao",
+    "wechat_price",
+    "wechat_miniapp",
+}
 
 
 class ConfigUpdateRequest(BaseModel):

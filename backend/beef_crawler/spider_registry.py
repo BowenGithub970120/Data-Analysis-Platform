@@ -48,7 +48,7 @@ SPIDER_CLASS_PATHS = {
     "nahs_cattle": "beef_crawler.scrapy_spiders.beef_project.spiders.nahs_cattle.NahsCattleScrapySpider",
     "mofcom_meat": "beef_crawler.scrapy_spiders.beef_project.spiders.mofcom_meat.MofcomMeatScrapySpider",
     "mofcom_trade_remedy": "beef_crawler.scrapy_spiders.beef_project.spiders.mofcom_trade_remedy.MofcomTradeRemedySpider",
-    "moa_data": "beef_crawler.scrapy_spiders.beef_project.spiders.moa_gov.MoaGovScrapySpider",
+    "moa_data": "beef_crawler.scrapy_spiders.beef_project.spiders.moa_gov.MoaDataScrapySpider",
     "wechat_mp": "beef_crawler.scrapy_spiders.beef_project.spiders.wechat_mp.WechatMpScrapySpider",
     "yuhu_baiying": "beef_crawler.scrapy_spiders.beef_project.spiders.yuhu_baiying.YuhuBaiyingScrapySpider",
     "la_nacion": "beef_crawler.scrapy_spiders.beef_project.spiders.la_nacion.LaNacionScrapySpider",

@@ -50,8 +50,16 @@ class BeefBaseMixin:
     # ── _get_max_articles ─────────────────────────────────────────
 
     def _get_max_articles(self) -> int:
-        """获取最大文章数限制（优先使用调度器注入的限制）"""
-        return getattr(self, "_per_spider_limit", self.MAX_ARTICLES)
+        """获取最大文章数限制（优先使用调度器注入的限制）
+
+        注意：不能用 getattr(self, "_per_spider_limit", self.MAX_ARTICLES)
+        因为 Python 会急切求值默认参数 self.MAX_ARTICLES，
+        如果子类 MAX_ARTICLES 是模块级常量而非类属性就会报 AttributeError。
+        """
+        if hasattr(self, "_per_spider_limit"):
+            return self._per_spider_limit
+        # 安全保底：子类未定义 MAX_ARTICLES 时也避免崩溃
+        return getattr(self, "MAX_ARTICLES", 100)
 
     # ── _get_default_headers ─────────────────────────────────────
 
