@@ -181,17 +181,8 @@ class MooketMacroClient:
                 with request.urlopen(req, timeout=20) as resp:
                     payload = json.loads(resp.read())
                 break
-            except (urllib_error.URLError, OSError) as exc:
-                last_exc = exc
-                if attempt < _retries - 1:
-                    wait = 2**attempt
-                    logger.warning("牧集 API 请求失败 (尝试 %d/%d): %s，%ds 后重试", attempt + 1, _retries, exc, wait)
-                    time.sleep(wait)
-                    # 重建 request（旧连接已关闭）
-                    req = request.Request(url, data=body, headers=self._headers(headers))
-                    continue
-                raise RuntimeError(f"牧集接口请求失败(重试 {_retries} 次后): {exc}") from exc
             except request.HTTPError as exc:
+                # HTTPError 是 URLError 的子类，必须在前捕获
                 detail = ""
                 try:
                     detail = exc.read().decode("utf-8", errors="ignore")
@@ -208,6 +199,16 @@ class MooketMacroClient:
                         raise MooketMacroAuthError("牧集登录态已失效，请重新登录后再同步宏观数据") from exc
                 else:
                     raise RuntimeError(f"牧集接口请求失败({exc.code}): {detail or exc.reason or url}") from exc
+            except (urllib_error.URLError, OSError) as exc:
+                last_exc = exc
+                if attempt < _retries - 1:
+                    wait = 2**attempt
+                    logger.warning("牧集 API 请求失败 (尝试 %d/%d): %s，%ds 后重试", attempt + 1, _retries, exc, wait)
+                    time.sleep(wait)
+                    # 重建 request（旧连接已关闭）
+                    req = request.Request(url, data=body, headers=self._headers(headers))
+                    continue
+                raise RuntimeError(f"牧集接口请求失败(重试 {_retries} 次后): {exc}") from exc
         else:
             raise RuntimeError(f"牧集接口请求失败(重试 {_retries} 次后): {last_exc}") from last_exc
         if payload.get("code") not in (None, 200):
