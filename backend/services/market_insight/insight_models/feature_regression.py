@@ -142,23 +142,41 @@ class FeatureRegressionModel(BaseInsightModel):
             pd.Series(train_full[target_col].values, index=train_full["date"]) - fitted,
         )
         diagnostics.update(ljung_box_test(residuals))
-        diagnostics.update({
-            "model_family": "feature_regression",
-            "uses_autoregression": True,
-            "feature_name": f"{target_col}_feature_regression",
-            "feature_count": len(feature_cols),
-            "top_features": feature_cols[:8],
-            "ridge_alpha": float(best_alpha_full),
-            "ridge_cv_score": float(cv_score_full),
-            "backtest_method": "rolling",
-            "parameter_explanations": [
-                {"name": "lag_features", "value": "1/2/3/6/12", "meaning": "使用多阶滞后特征捕捉短期与季节性惯性"},
-                {"name": "rolling_features", "value": "mean/std", "meaning": "使用滚动均值与波动率刻画局部趋势和扰动"},
-                {"name": "calendar_features", "value": "month/quarter", "meaning": "引入月份和季度特征识别经营季节节奏"},
-                {"name": "exogenous_features", "value": "arrive/shipment/price", "meaning": "尽可能吸收到港、装船、价格等外部线索"},
-                {"name": "ridge_alpha", "value": float(best_alpha_full), "meaning": "Ridge 正则化强度 (TimeSeriesSplit CV 选优)"},
-            ],
-        })
+        diagnostics.update(
+            {
+                "model_family": "feature_regression",
+                "uses_autoregression": True,
+                "feature_name": f"{target_col}_feature_regression",
+                "feature_count": len(feature_cols),
+                "top_features": feature_cols[:8],
+                "ridge_alpha": float(best_alpha_full),
+                "ridge_cv_score": float(cv_score_full),
+                "backtest_method": "rolling",
+                "parameter_explanations": [
+                    {"name": "lag_features", "value": "1/2/3/6/12", "meaning": "使用多阶滞后特征捕捉短期与季节性惯性"},
+                    {
+                        "name": "rolling_features",
+                        "value": "mean/std",
+                        "meaning": "使用滚动均值与波动率刻画局部趋势和扰动",
+                    },
+                    {
+                        "name": "calendar_features",
+                        "value": "month/quarter",
+                        "meaning": "引入月份和季度特征识别经营季节节奏",
+                    },
+                    {
+                        "name": "exogenous_features",
+                        "value": "arrive/shipment/price",
+                        "meaning": "尽可能吸收到港、装船、价格等外部线索",
+                    },
+                    {
+                        "name": "ridge_alpha",
+                        "value": float(best_alpha_full),
+                        "meaning": "Ridge 正则化强度 (TimeSeriesSplit CV 选优)",
+                    },
+                ],
+            }
+        )
         diagnostics["coefficients"] = extract_ridge_multivariate_coefficients(
             coeffs=coeffs_full,
             X=train_full[feature_cols].values,

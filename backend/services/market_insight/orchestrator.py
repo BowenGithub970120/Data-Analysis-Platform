@@ -122,14 +122,14 @@ def _build_market_insight_result(
     if country_models is None:
         country_models = {k: {"model_mode": "auto"} for k in BOTTOM_UP_COUNTRIES}
 
-    effective_horizon = max(horizon, 12)
+    # 直接使用传入的 horizon，不做强制覆盖（之前 max(horizon,12) 导致前后端行为不一致）
     bu_runtime_config = {**runtime_config, "target_col": target_col, "history_window": history_window}
     bu_result = run_bottom_up_forecast(
         monthly_df=monthly_df,
         country_models=country_models,
         runtime_config=bu_runtime_config,
         history_window=history_window,
-        horizon=effective_horizon,
+        horizon=horizon,
         progress_callback=progress_callback,
     )
 
@@ -142,59 +142,67 @@ def _build_market_insight_result(
 
     # 聚合分国指标
     _valid_mapes = [
-        r.backtest_mape for r in bu_result.country_results.values()
+        r.backtest_mape
+        for r in bu_result.country_results.values()
         if r.backtest_mape is not None and not (isinstance(r.backtest_mape, float) and math.isnan(r.backtest_mape))
     ]
     _valid_maes = [
-        r.backtest_mae for r in bu_result.country_results.values()
+        r.backtest_mae
+        for r in bu_result.country_results.values()
         if r.backtest_mae is not None and not (isinstance(r.backtest_mae, float) and math.isnan(r.backtest_mae))
     ]
     _valid_rmses = [
-        r.backtest_rmse for r in bu_result.country_results.values()
+        r.backtest_rmse
+        for r in bu_result.country_results.values()
         if r.backtest_rmse is not None and not (isinstance(r.backtest_rmse, float) and math.isnan(r.backtest_rmse))
     ]
     _agg_mape = float(np.mean(_valid_mapes)) if _valid_mapes else None
     _agg_mae = float(np.mean(_valid_maes)) if _valid_maes else None
-    _agg_rmse = float(np.sqrt(np.sum([r ** 2 for r in _valid_rmses]))) if _valid_rmses else None
+    _agg_rmse = float(np.sqrt(np.sum([r**2 for r in _valid_rmses]))) if _valid_rmses else None
 
     # ── P0: 独立测试集指标聚合 ──
     _valid_test_mapes = [
-        r.test_mape for r in bu_result.country_results.values()
+        r.test_mape
+        for r in bu_result.country_results.values()
         if r.test_mape is not None and not (isinstance(r.test_mape, float) and math.isnan(r.test_mape))
     ]
     _valid_test_maes = [
-        r.test_mae for r in bu_result.country_results.values()
+        r.test_mae
+        for r in bu_result.country_results.values()
         if r.test_mae is not None and not (isinstance(r.test_mae, float) and math.isnan(r.test_mae))
     ]
     _valid_test_rmses = [
-        r.test_rmse for r in bu_result.country_results.values()
+        r.test_rmse
+        for r in bu_result.country_results.values()
         if r.test_rmse is not None and not (isinstance(r.test_rmse, float) and math.isnan(r.test_rmse))
     ]
     _agg_test_mape = float(np.mean(_valid_test_mapes)) if _valid_test_mapes else None
     _agg_test_mae = float(np.mean(_valid_test_maes)) if _valid_test_maes else None
-    _agg_test_rmse = float(np.sqrt(np.sum([r ** 2 for r in _valid_test_rmses]))) if _valid_test_rmses else None
+    _agg_test_rmse = float(np.sqrt(np.sum([r**2 for r in _valid_test_rmses]))) if _valid_test_rmses else None
 
     model_detail_map = bu_result.country_model_detail_map
 
     # 构建 model_rows 从分国结果
     model_rows = [
-        _json_safe({
-            "model_name": r.model_name,
-            "backtest_mape": r.backtest_mape,
-            "backtest_mae": r.backtest_mae,
-            "backtest_rmse": r.backtest_rmse,
-            "backtest_mbe": None,
-            "backtest_peak_deviation": None,
-            "train_mape": r.train_mape,
-            "train_mae": r.train_mae,
-            "train_rmse": r.train_rmse,
-            "test_mape": r.test_mape,
-            "test_mae": r.test_mae,
-            "test_rmse": r.test_rmse,
-            "test_size": r.test_size,
-            "error_message": r.error_message,
-            "status": r.status,
-        })
+        _json_safe(
+            {
+                "model_name": r.model_name,
+                "backtest_mape": r.backtest_mape,
+                "backtest_mae": r.backtest_mae,
+                "backtest_rmse": r.backtest_rmse,
+                "backtest_mbe": None,
+                "backtest_peak_deviation": None,
+                "train_mape": r.train_mape,
+                "train_mae": r.train_mae,
+                "train_rmse": r.train_rmse,
+                "test_mape": r.test_mape,
+                "test_mae": r.test_mae,
+                "test_rmse": r.test_rmse,
+                "test_size": r.test_size,
+                "error_message": r.error_message,
+                "status": r.status,
+            }
+        )
         for r in bu_result.country_results.values()
     ]
 
@@ -209,44 +217,50 @@ def _build_market_insight_result(
     for _ck, _cr in bu_result.country_results.items():
         # model_recommendations：每国最佳模型推荐
         if _cr.status == "success":
-            model_recommendations.append({
+            model_recommendations.append(
+                {
+                    "country": _cr.country_label,
+                    "country_key": _cr.country_key,
+                    "model_name": _cr.model_name,
+                    "model_key": _cr.model_key,
+                    "backtest_mape": _cr.backtest_mape,
+                    "backtest_mae": _cr.backtest_mae,
+                    "backtest_rmse": _cr.backtest_rmse,
+                    "train_mape": _cr.train_mape,
+                    "train_mae": _cr.train_mae,
+                    "train_rmse": _cr.train_rmse,
+                    "test_mape": _cr.test_mape,
+                    "test_mae": _cr.test_mae,
+                    "test_rmse": _cr.test_rmse,
+                    "test_size": _cr.test_size,
+                    "status": _cr.status,
+                }
+            )
+        # backcast_rows：分国回测偏差行
+        backcast_rows.append(
+            {
+                "target_month": target_month or "最新",
                 "country": _cr.country_label,
-                "country_key": _cr.country_key,
                 "model_name": _cr.model_name,
-                "model_key": _cr.model_key,
+                "forecast_value": _cr.forecast_value,
                 "backtest_mape": _cr.backtest_mape,
                 "backtest_mae": _cr.backtest_mae,
                 "backtest_rmse": _cr.backtest_rmse,
-                "train_mape": _cr.train_mape,
-                "train_mae": _cr.train_mae,
-                "train_rmse": _cr.train_rmse,
-                "test_mape": _cr.test_mape,
-                "test_mae": _cr.test_mae,
-                "test_rmse": _cr.test_rmse,
-                "test_size": _cr.test_size,
                 "status": _cr.status,
-            })
-        # backcast_rows：分国回测偏差行
-        backcast_rows.append({
-            "target_month": target_month or "最新",
-            "country": _cr.country_label,
-            "model_name": _cr.model_name,
-            "forecast_value": _cr.forecast_value,
-            "backtest_mape": _cr.backtest_mape,
-            "backtest_mae": _cr.backtest_mae,
-            "backtest_rmse": _cr.backtest_rmse,
-            "status": _cr.status,
-            "error_message": _cr.error_message,
-        })
+                "error_message": _cr.error_message,
+            }
+        )
         # bias_review_preview：偏差概览
-        bias_review_preview.append({
-            "country": _cr.country_label,
-            "model": _cr.model_name,
-            "error_pct": _cr.backtest_mape,
-            "error_abs": _cr.backtest_mae,
-            "direction": "over" if (_cr.backtest_mape or 0) > 0 else "under",
-            "status": _cr.status,
-        })
+        bias_review_preview.append(
+            {
+                "country": _cr.country_label,
+                "model": _cr.model_name,
+                "error_pct": _cr.backtest_mape,
+                "error_abs": _cr.backtest_mae,
+                "direction": "over" if (_cr.backtest_mape or 0) > 0 else "under",
+                "status": _cr.status,
+            }
+        )
         # modelDiagnostics：按国诊断指标
         _detail = bu_result.country_model_detail_map.get(_ck, {})
         model_diagnostics[_cr.country_label] = {
@@ -266,19 +280,21 @@ def _build_market_insight_result(
     country_all_models_map: dict[str, list[dict[str, Any]]] = {}
     for _ck, _cr in bu_result.country_results.items():
         # 构建所有模型评估结果（从 all_models 获取）
-        if hasattr(_cr, 'all_models_results') and _cr.all_models_results:
+        if hasattr(_cr, "all_models_results") and _cr.all_models_results:
             country_all_models_map[_ck] = _cr.all_models_results
         # 如果没有 all_models_results，至少保存最优模型的结果
         elif _cr.status == "success":
-            country_all_models_map[_ck] = [{
-                "model_name": _cr.model_name,
-                "model_key": _cr.model_key,
-                "backtest_mape": _cr.backtest_mape,
-                "backtest_mae": _cr.backtest_mae,
-                "backtest_rmse": _cr.backtest_rmse,
-                "status": _cr.status,
-                "is_optimal": True
-            }]
+            country_all_models_map[_ck] = [
+                {
+                    "model_name": _cr.model_name,
+                    "model_key": _cr.model_key,
+                    "backtest_mape": _cr.backtest_mape,
+                    "backtest_mae": _cr.backtest_mae,
+                    "backtest_rmse": _cr.backtest_rmse,
+                    "status": _cr.status,
+                    "is_optimal": True,
+                }
+            ]
         if _cr.status == "success" and _cr.residuals and _cr.predictions and len(_cr.residuals) >= 4:
             try:
                 _actual = monthly_df.set_index("date")[_cr.col_key].dropna().astype(float)
@@ -309,19 +325,25 @@ def _build_market_insight_result(
     forecast_start_period = latest_period + 1
     forecast_start_month = forecast_start_period.strftime("%Y-%m")
 
-    # Bootstrap 置信区间：聚合分国残差进行 Bootstrap 重采样
+    # Bootstrap 置信区间：按国收集残差时间序列作为采样池，避免 MAE 标量池化导致 CI 偏窄
     confidence_level = 0.8
     _bootstrap_done = False
-    forecast_interval = {"point_forecast": total_forecast_value, "lower_bound": total_forecast_value, "upper_bound": total_forecast_value, "confidence_level": confidence_level}
+    forecast_interval = {
+        "point_forecast": total_forecast_value,
+        "lower_bound": total_forecast_value,
+        "upper_bound": total_forecast_value,
+        "confidence_level": confidence_level,
+    }
     try:
         from backend.services.analysis_engine.diagnostics import bootstrap_residuals as _bs_residuals
+
         _residuals_list: list[float] = []
         for _cr in bu_result.country_results.values():
-            if _cr.status == "success" and _cr.backtest_mae is not None:
-                _residuals_list.append(_cr.backtest_mae)
+            if _cr.status == "success" and _cr.residuals is not None:
+                _residuals_list.extend(_cr.residuals)  # 残差时间序列池化，非 MAE 标量
         if len(_residuals_list) >= 2 and len(forecast_values) >= 2:
             _res_pd = pd.Series(_residuals_list)
-            _pred_pd = pd.Series(forecast_values[:len(forecast_values)])
+            _pred_pd = pd.Series(forecast_values[: len(forecast_values)])
             _bs = _bs_residuals(residuals=_res_pd, predictions=_pred_pd, n_iterations=200)
             _bs_lower = _bs.get("lower_band", []) or []
             _bs_upper = _bs.get("upper_band", []) or []
@@ -372,8 +394,7 @@ def _build_market_insight_result(
     }
     saved_version_list: list[dict[str, Any]] = []
     summary_text = (
-        f"自下而上加总预测：9国独立预测加总，"
-        f"总预测值 {total_forecast_value:.0f}，目标月份 {effective_target_month}。"
+        f"自下而上加总预测：9国独立预测加总，总预测值 {total_forecast_value:.0f}，目标月份 {effective_target_month}。"
     )
 
     # ── 数据展示（保持不变）──────────────────────────────────────────
@@ -407,21 +428,25 @@ def _build_market_insight_result(
         month_date = pd.Period(forecast_start_month, freq="M") + i
         month_str = month_date.strftime("%Y-%m")
         # 总进口
-        forecast_timeline_rows.append({
-            "month": month_str,
-            "country": "total_import",
-            "country_label": COUNTRY_LABELS.get("total_import", "总计"),
-            "forecast_value": float(val),
-        })
+        forecast_timeline_rows.append(
+            {
+                "month": month_str,
+                "country": "total_import",
+                "country_label": COUNTRY_LABELS.get("total_import", "总计"),
+                "forecast_value": float(val),
+            }
+        )
         # 分国
         for _ck, _cr in bu_result.country_results.items():
             cv = float(_cr.forecast_values_timeline[i]) if i < len(_cr.forecast_values_timeline) else 0.0
-            forecast_timeline_rows.append({
-                "month": month_str,
-                "country": _ck,
-                "country_label": BOTTOM_UP_COUNTRY_LABELS.get(_ck, _ck),
-                "forecast_value": cv,
-            })
+            forecast_timeline_rows.append(
+                {
+                    "month": month_str,
+                    "country": _ck,
+                    "country_label": BOTTOM_UP_COUNTRY_LABELS.get(_ck, _ck),
+                    "forecast_value": cv,
+                }
+            )
     selected_model_interpretation = {
         "model_name": "自下而上加总",
         "target_month": effective_target_month,
@@ -432,13 +457,25 @@ def _build_market_insight_result(
     decomposition = seasonal_decompose_series(monthly_df.set_index("date")[target_col], runtime_config)
     # 动态获取国家列
     _known_non_country = {
-        "date", "year_month", "month_num", target_col, "arrive_actual",
-        "arrive_forecast_current", "arrive_forecast_next", "arrive_forecast_phase_next",
-        "shipment_actual_total", "shipment_forecast_current_total", "shipment_forecast_next_total",
-        "country_sum", "other_countries", "shipment_gap", "arrive_gap",
+        "date",
+        "year_month",
+        "month_num",
+        target_col,
+        "arrive_actual",
+        "arrive_forecast_current",
+        "arrive_forecast_next",
+        "arrive_forecast_phase_next",
+        "shipment_actual_total",
+        "shipment_forecast_current_total",
+        "shipment_forecast_next_total",
+        "country_sum",
+        "other_countries",
+        "shipment_gap",
+        "arrive_gap",
     }
     _country_keys = [
-        c for c in monthly_df.columns
+        c
+        for c in monthly_df.columns
         if c not in _known_non_country and monthly_df[c].dtype in (np.float64, np.int64, float, int)
     ]
     _source_labels = {target_col: target_label, **COUNTRY_LABELS}
@@ -448,6 +485,7 @@ def _build_market_insight_result(
             import sqlite3
 
             from .history_table import _get_market_insight_db_path
+
             db_path = _get_market_insight_db_path()
             if db_path.exists():
                 with sqlite3.connect(str(db_path), timeout=10) as _conn:
@@ -652,6 +690,7 @@ def calculate_market_insight(
     # Bottom-Up: country_models 为 None 时自动生成 9 国 auto 配置
     if country_models is None:
         from .country_forecast import BOTTOM_UP_COUNTRIES
+
         country_models = {k: {"model_mode": "auto"} for k in BOTTOM_UP_COUNTRIES}
 
     config = get_market_insight_source_config()
@@ -804,5 +843,3 @@ def _log_performance_async(
     except Exception as _exc:
         logger.exception("Suppressed error in result_builder")
         pass
-
-

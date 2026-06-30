@@ -14,7 +14,17 @@ import numpy as np
 import pandas as pd
 
 # ── 国家展示顺序 ──
-COUNTRY_ORDER = ["brazil", "argentina", "uruguay", "new_zealand", "australia", "usa", "chile", "bolivia", "other_countries"]
+COUNTRY_ORDER = [
+    "brazil",
+    "argentina",
+    "uruguay",
+    "new_zealand",
+    "australia",
+    "usa",
+    "chile",
+    "bolivia",
+    "other_countries",
+]
 
 # ── 自下而上分国预测的9国列表 ──
 BOTTOM_UP_COUNTRIES = [

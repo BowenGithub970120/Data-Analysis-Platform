@@ -5,6 +5,12 @@
       <div class="chart-floating-panel">
         <div class="panel-left">
           <span class="panel-mode">{{ store.mode === 'auto' ? '自动优化' : '手动配置' }}</span>
+          <span
+            class="panel-mode"
+            style="color: var(--el-color-warning); background: var(--el-color-warning-light-9)"
+          >
+            {{ store.forecastType === 'short' ? '短期预测' : '长期预测' }}
+          </span>
           <span class="panel-steps">预测步长: {{ store.forecastSteps }} 月</span>
           <span v-if="annualGrowth !== null" class="panel-annual">
             全年累计: {{ annualGrowth?.toFixed(2) }}%
@@ -28,7 +34,12 @@
         </ElButton>
       </div>
 
-      <ChartTableCard ref="cpiChartRef" :option="chartOption" :height="450" />
+      <ChartTableCard
+        ref="cpiChartRef"
+        :option="chartOption"
+        :height="450"
+        :chart-events="chartEvents"
+      />
       <div v-if="!store.report" class="macro-chart-placeholder">
         <span>暂无预测数据，请通过右侧「参数配置」上传数据并执行预测</span>
       </div>
@@ -67,10 +78,13 @@
           >
             <ElTableColumn prop="date" label="日期" width="110" sortable />
             <ElTableColumn prop="actualFmt" label="实际环比" width="100" align="right" />
+            <ElTableColumn prop="fittedFmt" label="拟合环比" width="100" align="right" />
             <ElTableColumn prop="forecastFmt" label="预测环比" width="100" align="right" />
+            <ElTableColumn prop="foodRingFmt" label="食品CPI" width="90" align="right" />
+            <ElTableColumn prop="nonfoodRingFmt" label="非食品CPI" width="90" align="right" />
             <ElTableColumn prop="actualDirLabel" label="实际方向" width="90" align="center" />
             <ElTableColumn prop="predDirLabel" label="预测方向" width="90" align="center" />
-            <ElTableColumn prop="correctLabel" label="结果" width="90" align="center" />
+            <ElTableColumn prop="correctLabel" label="结果" width="80" align="center" />
           </ElTable>
           <!-- 汇总行 -->
           <div class="direction-summary">
@@ -86,6 +100,24 @@
             <span class="direction-summary__item"> 总计: {{ directionTotalCount }} 个月 </span>
           </div>
         </div>
+
+        <!-- 全部预测点详情（含拟合值、食品/非食品分项） -->
+        <div v-if="allPoints.length" class="macro-direction mt-4">
+          <h4 class="macro-section-title">
+            全部预测点详情
+            <span class="macro-section-subtitle">（含历史拟合值与未来预测值）</span>
+          </h4>
+          <ElTable :data="allPoints" stripe size="small" max-height="500">
+            <ElTableColumn prop="date" label="日期" width="110" sortable fixed />
+            <ElTableColumn prop="actualFmt" label="CPI实际值" width="100" align="right" />
+            <ElTableColumn prop="fittedFmt" label="CPI拟合值" width="100" align="right" />
+            <ElTableColumn prop="forecastFmt" label="CPI预测值" width="100" align="right" />
+            <ElTableColumn prop="foodRingFmt" label="食品CPI" width="90" align="right" />
+            <ElTableColumn prop="nonfoodRingFmt" label="非食品CPI" width="90" align="right" />
+            <ElTableColumn prop="lowerFmt" label="置信下限" width="90" align="right" />
+            <ElTableColumn prop="upperFmt" label="置信上限" width="90" align="right" />
+          </ElTable>
+        </div>
       </div>
     </ElDialog>
   </div>
@@ -95,7 +127,7 @@
   import { ref, computed } from 'vue'
   import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
   import { useMacroChartOptions } from '../composables/useMacroChartOptions'
-  import type { ForecastPoint } from '@/api/market/macro-analysis'
+  import type { ForecastPoint, SubItemForecastPoint } from '@/api/market/macro-analysis'
   import ChartTableCard from './ChartTableCard.vue'
 
   defineOptions({ name: 'MacroOverviewTab' })
@@ -106,8 +138,13 @@
   const detailsDialogVisible = ref(false)
 
   const forecastPoints = computed<ForecastPoint[]>(() => store.report?.forecast ?? [])
+  const subItemForecasts = computed<SubItemForecastPoint[]>(
+    () => store.report?.sub_item_forecasts ?? []
+  )
 
-  const { chartOption } = useMacroChartOptions(forecastPoints)
+  const { chartOption, subItemLegendLink } = useMacroChartOptions(forecastPoints, subItemForecasts)
+
+  const chartEvents = { legendselectchanged: subItemLegendLink }
 
   function formatPct(val: number | null): string {
     if (val === null || val === undefined) return '—'
@@ -123,7 +160,10 @@
   interface DirectionRow {
     date: string
     actualFmt: string
+    fittedFmt: string
     forecastFmt: string
+    foodRingFmt: string
+    nonfoodRingFmt: string
     actualDirLabel: string
     predDirLabel: string
     correctLabel: string
@@ -139,11 +179,42 @@
         .map((p) => ({
           date: p.date.substring(0, 7),
           actualFmt: formatRingVal(p.actual),
+          fittedFmt: formatRingVal(p.fitted),
           forecastFmt: formatRingVal(p.forecast),
+          foodRingFmt: formatRingVal(p.food_ring),
+          nonfoodRingFmt: formatRingVal(p.nonfood_ring),
           actualDirLabel: DIR_LABELS[p.actual_direction!] || '—',
           predDirLabel: DIR_LABELS[p.pred_direction!] || '—',
           correctLabel: p.direction_correct ? '✓ 正确' : '✗ 错误',
           correct: p.direction_correct!
+        })) ?? []
+  )
+
+  // ── 全部预测点详情（含历史拟合值与未来预测值） ──
+  interface AllPointRow {
+    date: string
+    actualFmt: string
+    fittedFmt: string
+    forecastFmt: string
+    foodRingFmt: string
+    nonfoodRingFmt: string
+    lowerFmt: string
+    upperFmt: string
+  }
+
+  const allPoints = computed<AllPointRow[]>(
+    () =>
+      store.report?.forecast
+        .filter((p) => p.actual !== null || p.fitted !== null || p.forecast !== null)
+        .map((p) => ({
+          date: p.date.substring(0, 7),
+          actualFmt: formatRingVal(p.actual),
+          fittedFmt: formatRingVal(p.fitted),
+          forecastFmt: formatRingVal(p.forecast),
+          foodRingFmt: formatRingVal(p.food_ring),
+          nonfoodRingFmt: formatRingVal(p.nonfood_ring),
+          lowerFmt: formatRingVal(p.lower),
+          upperFmt: formatRingVal(p.upper)
         })) ?? []
   )
 

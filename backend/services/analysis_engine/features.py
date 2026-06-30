@@ -165,9 +165,7 @@ def _select_features_vif(
             break
         X_sub = X[remaining]
         try:
-            vif_values = [
-                variance_inflation_factor(X_sub.values, i) for i in range(X_sub.shape[1])
-            ]
+            vif_values = [variance_inflation_factor(X_sub.values, i) for i in range(X_sub.shape[1])]
         except Exception:
             break  # 数值问题，停止筛选
 

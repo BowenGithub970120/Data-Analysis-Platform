@@ -11,7 +11,7 @@ Batch 5 测试：因子分析反哺预测（factor_bridge）
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', '..'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 
 import numpy as np
 import pandas as pd
@@ -31,16 +31,18 @@ def _make_multivariate_df(n: int = 60, seed: int = 42) -> pd.DataFrame:
     f2 = rng.normal(0, 1, n)
     f3 = rng.normal(0, 1, n)
     # 6 个观测特征（是 3 个因子的线性组合 + 噪声）
-    return pd.DataFrame({
-        "date": dates,
-        "total_import": 100000 + f1 * 5000 + f2 * 2000,
-        "feat_1": f1 * 1.0 + f2 * 0.3 + rng.normal(0, 0.1, n),
-        "feat_2": f1 * 0.8 + f3 * 0.5 + rng.normal(0, 0.1, n),
-        "feat_3": f2 * 1.2 + f3 * 0.2 + rng.normal(0, 0.1, n),
-        "feat_4": f1 * 0.5 + f2 * 0.7 + f3 * 0.3 + rng.normal(0, 0.1, n),
-        "feat_5": f1 * 0.3 + f3 * 1.0 + rng.normal(0, 0.1, n),
-        "feat_6": f2 * 0.9 + f1 * 0.2 + rng.normal(0, 0.1, n),
-    })
+    return pd.DataFrame(
+        {
+            "date": dates,
+            "total_import": 100000 + f1 * 5000 + f2 * 2000,
+            "feat_1": f1 * 1.0 + f2 * 0.3 + rng.normal(0, 0.1, n),
+            "feat_2": f1 * 0.8 + f3 * 0.5 + rng.normal(0, 0.1, n),
+            "feat_3": f2 * 1.2 + f3 * 0.2 + rng.normal(0, 0.1, n),
+            "feat_4": f1 * 0.5 + f2 * 0.7 + f3 * 0.3 + rng.normal(0, 0.1, n),
+            "feat_5": f1 * 0.3 + f3 * 1.0 + rng.normal(0, 0.1, n),
+            "feat_6": f2 * 0.9 + f1 * 0.2 + rng.normal(0, 0.1, n),
+        }
+    )
 
 
 class TestComputeFactorScores:
@@ -76,11 +78,13 @@ class TestComputeFactorScores:
 
     def test_too_few_features_skipped(self):
         """特征太少时跳过"""
-        df = pd.DataFrame({
-            "date": pd.date_range("2024-01-31", periods=12, freq="M"),
-            "total_import": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-            "feat_1": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-        })
+        df = pd.DataFrame(
+            {
+                "date": pd.date_range("2024-01-31", periods=12, freq="M"),
+                "total_import": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+                "feat_1": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+            }
+        )
         df_out, factor_cols, info = compute_factor_scores(df)
         assert info["skipped"] is True
         assert factor_cols == []
@@ -88,9 +92,7 @@ class TestComputeFactorScores:
     def test_with_feature_cols_argument(self):
         """指定 feature_cols 参数"""
         df = _make_multivariate_df(60)
-        _, factor_cols, _ = compute_factor_scores(
-            df, feature_cols=["feat_1", "feat_2", "feat_3"], n_components=2
-        )
+        _, factor_cols, _ = compute_factor_scores(df, feature_cols=["feat_1", "feat_2", "feat_3"], n_components=2)
         assert len(factor_cols) == 2
 
     def test_factor_values_not_nan(self):
@@ -133,9 +135,11 @@ class TestShouldUseFactorScores:
 
     def test_fewer_than_2_features(self):
         """特征太少时返回 False"""
-        df = pd.DataFrame({
-            "date": pd.date_range("2024-01-31", periods=24, freq="M"),
-            "total_import": range(24),
-        })
+        df = pd.DataFrame(
+            {
+                "date": pd.date_range("2024-01-31", periods=24, freq="M"),
+                "total_import": range(24),
+            }
+        )
         rc = {"use_factor_scores": True}
         assert should_use_factor_scores(df, "total_import", rc) is False

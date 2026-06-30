@@ -151,8 +151,13 @@ class SarimaxModel(BaseInsightModel):
         """
         Rolling TS CV 选阶：生成候选阶数，用 cv_select_sarima_order 选最优。
 
-        注意：cv_select_sarima_order 内部使用 SARIMAX 不含 exog 拟合。
-        外生变量在 backtest 阶段启用。
+        注意：
+        - cv_select_sarima_order 内部使用 SARIMAX 不含 exog 拟合。外生变量在 backtest 阶段启用。
+        - 候选阶数已做三重截断保护：
+          1. 候选值上限收紧至 {0,1,2}/{0,1}（非完整 p:0-3/d:0-2/q:0-3 笛卡尔积）
+          2. (p+q+P+Q+d+D) > n//3 跳过
+          3. 最多 50 组候选项
+          理论上限 864 种组合，实际最多评估 ≤50 组，避免小样本 (history_window=18) 下 CV 不稳定。
         """
         n = len(endog)
 

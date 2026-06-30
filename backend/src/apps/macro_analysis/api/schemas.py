@@ -17,6 +17,7 @@ class SarimaxParamsSchema(BaseModel):
 
 class MacroRuntimeConfigRequest(BaseModel):
     mode: str = Field("auto", pattern="^(auto|manual)$")
+    forecast_type: str = Field("long", pattern="^(long|short)$")
     data_source_mode: str = Field("upload", pattern="^(upload|database)$")
     database_table: str | None = None
 
@@ -51,6 +52,8 @@ class MacroRuntimeConfigRequest(BaseModel):
     food_weight: float = Field(30.0, ge=0.0, le=100.0)
     # 训练窗口（单位：月）；0 或 null 表示使用全部历史数据；否则仅用最近 N 个月
     train_window_months: int | None = Field(None, ge=0, le=360)
+    # 食品子项建模模式："sub_synthesis"=方案A（子项加权合成），"sub_exog"=方案B（子项预测值作为外生变量）
+    food_sub_mode: str = Field("sub_synthesis", pattern="^(sub_synthesis|sub_exog)$")
 
 
 class ForecastPointSchema(BaseModel):
@@ -106,6 +109,27 @@ class ForecastReportResponse(BaseModel):
     food_model_coefficients: list[CoefficientRowSchema] = []
     nonfood_model_coefficients: list[CoefficientRowSchema] = []
     annual_growth: float | None = None
+    sub_item_forecasts: list[SubItemForecastPointSchema] = []
+    sub_item_metrics: list[SubItemMetricsSchema] | None = None
+
+
+class SubItemForecastPointSchema(BaseModel):
+    """单个食品子项某月的预测点"""
+
+    date: str
+    sub_item: str
+    actual: float | None = None
+    fitted: float | None = None
+    forecast: float | None = None
+
+
+class SubItemMetricsSchema(BaseModel):
+    """子项评估指标"""
+
+    sub_item: str
+    rmse: float | None = None
+    direction_accuracy: float | None = None
+    valid_count: int = 0
 
 
 class SourceConfigResponse(BaseModel):

@@ -700,7 +700,7 @@ def get_wechat_prices(
             src_list = [s.strip() for s in sources.split(",") if s.strip()]
             if src_list:
                 # Map source_miniapp to data_source
-                mapped_src_list = ['酷快' if s == 'cokuai' else '阿巴圭' if s == 'abagui' else s for s in src_list]
+                mapped_src_list = ["酷快" if s == "cokuai" else "阿巴圭" if s == "abagui" else s for s in src_list]
                 placeholders = ",".join(["?" for _ in mapped_src_list])
                 where.append(f"pr.data_source IN ({placeholders})")
                 params.extend(mapped_src_list)
@@ -739,7 +739,14 @@ def get_wechat_prices(
         where_clause = " AND ".join(where)
 
         # Sort (whitelist only)
-        allowed_sort = {"source_miniapp": "pr.data_source", "product_name": "pr.product_name", "product_category": "pr.product_category", "origin": "pr.origin", "price": "p.price", "published_date": "p.date"}
+        allowed_sort = {
+            "source_miniapp": "pr.data_source",
+            "product_name": "pr.product_name",
+            "product_category": "pr.product_category",
+            "origin": "pr.origin",
+            "price": "p.price",
+            "published_date": "p.date",
+        }
         sort_col = allowed_sort.get(sort_by, "p.date")
         sort_dir = "DESC" if sort_order.lower() == "desc" else "ASC"
 
@@ -760,12 +767,12 @@ def get_wechat_prices(
         for row in rows:
             item = dict(row)
             # Map data_source back to source_miniapp for frontend compatibility
-            if item.get('source_miniapp') == '酷快':
-                item['source_miniapp'] = 'cokuai'
-            elif item.get('source_miniapp') == '阿巴圭':
-                item['source_miniapp'] = 'abagui'
+            if item.get("source_miniapp") == "酷快":
+                item["source_miniapp"] = "cokuai"
+            elif item.get("source_miniapp") == "阿巴圭":
+                item["source_miniapp"] = "abagui"
             items.append(item)
-            
+
         conn.close()
 
         return {"data": {"list": items, "total": total}}
@@ -1124,14 +1131,16 @@ def _import_wechat_prices_sync(file_bytes: bytes, default_source: str, sheet_nam
 
         try:
             source_miniapp = record.get("source_miniapp", "")
-            data_source = '酷快' if source_miniapp == 'cokuai' else '阿巴圭' if source_miniapp == 'abagui' else source_miniapp
-            
+            data_source = (
+                "酷快" if source_miniapp == "cokuai" else "阿巴圭" if source_miniapp == "abagui" else source_miniapp
+            )
+
             date = record.get("published_date", "")
-            
+
             product_category = ""
             product_name = ""
-            
-            if source_miniapp == 'abagui':
+
+            if source_miniapp == "abagui":
                 article_title = record.get("article_title", "")
                 if article_title and " - " in article_title:
                     product_category = article_title.split(" - ")[0]
@@ -1147,55 +1156,56 @@ def _import_wechat_prices_sync(file_bytes: bytes, default_source: str, sheet_nam
             else:
                 product_category = "牛产品"
                 product_name = record.get("product_name", "")
-                
+
             factory_code = record.get("part", "")
             origin = record.get("origin", "")
-            
+
             raw_price = record.get("price")
             price = None
             if raw_price is not None:
-                if source_miniapp == 'cokuai':
+                if source_miniapp == "cokuai":
                     price = float(raw_price) * 1000
                 else:
                     price = float(raw_price)
-                    
+
             currency_type = "RMB"
             feeding_mode = record.get("feeding_mode", "")
             price_type = record.get("price_type", "")
-            
+
             spec = record.get("spec", "")
             warehouse = record.get("warehouse", "")
-            
+
             quantity_val = record.get("quantity", "")
             quantity_unit = record.get("quantity_unit", "")
             quantity = f"{quantity_val} {quantity_unit}".strip() if quantity_val else ""
-            
+
             created_at = datetime.now().isoformat()
-            
+
             # Generate sku_code
             raw_str = f"{data_source}|{origin}|{product_name}|{feeding_mode}"
-            sku_code = "WX_" + hashlib.md5(raw_str.encode('utf-8')).hexdigest()[:12].upper()
-            
+            sku_code = "WX_" + hashlib.md5(raw_str.encode("utf-8")).hexdigest()[:12].upper()
+
             # Insert into products
-            conn.execute('''
+            conn.execute(
+                """
                 INSERT OR IGNORE INTO products (
                     sku_code, data_source, product_category, origin, feeding_mode, product_name, created_at, updated_at
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            ''', (
-                sku_code, data_source, product_category, origin, feeding_mode, product_name, created_at, created_at
-            ))
-            
+            """,
+                (sku_code, data_source, product_category, origin, feeding_mode, product_name, created_at, created_at),
+            )
+
             # Insert into prices
-            cur = conn.execute('''
+            cur = conn.execute(
+                """
                 INSERT INTO prices (
                     sku_code, factory_code, date, supply_type, price_type, price, currency_type, 
                     grade, spec, warehouse, quantity
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ''', (
-                sku_code, factory_code, date, '', price_type, price, currency_type,
-                '', spec, warehouse, quantity
-            ))
-            
+            """,
+                (sku_code, factory_code, date, "", price_type, price, currency_type, "", spec, warehouse, quantity),
+            )
+
             if cur.rowcount > 0:
                 inserted += 1
             else:

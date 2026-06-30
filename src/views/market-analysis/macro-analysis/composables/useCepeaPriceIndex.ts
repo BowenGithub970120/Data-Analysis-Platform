@@ -9,6 +9,7 @@ import {
   uploadCepeaData,
   type CepeaPriceRecord
 } from '@/api/market/overseas-live-cattle'
+import { useOverseasLiveCattleSync } from './useOverseasLiveCattleSync'
 
 function cssVar(n: string, fb: string): string {
   if (typeof document === 'undefined') return fb
@@ -22,6 +23,7 @@ export function useCepeaPriceIndex() {
   const records = ref<CepeaPriceRecord[]>([])
 
   const cpiStore = useMacroAnalysisStore()
+  const { uploadTick, notifyUploadComplete } = useOverseasLiveCattleSync()
 
   async function fetchRecords() {
     loading.value = true
@@ -49,7 +51,7 @@ export function useCepeaPriceIndex() {
       if (res.error) throw new Error(res.error)
 
       ElMessage.success(`上传成功，共导入/更新 ${res.data?.rowCount || 0} 条数据`)
-      await fetchRecords() // 重新拉取数据
+      notifyUploadComplete() // 通知 CME 也刷新
     } catch (e: any) {
       ElMessage.error(e.message || '上传失败')
     } finally {
@@ -68,7 +70,7 @@ export function useCepeaPriceIndex() {
     return {
       title: {
         text: '巴西活牛价格指数 (CEPEA)',
-        subtext: '注：结算现金价，单位为每 arroba (15kg)',
+        subtext: '结算现金价，单位：每 arroba (15kg)',
         left: 'center',
         top: 4,
         textStyle: {
@@ -181,6 +183,11 @@ export function useCepeaPriceIndex() {
       if (start && end) fetchRecords()
     }
   )
+
+  // 共享同步 — 任一图表上传完成后自动刷新本图表
+  watch(uploadTick, () => {
+    fetchRecords()
+  })
 
   return {
     loading,

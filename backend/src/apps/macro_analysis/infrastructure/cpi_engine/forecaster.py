@@ -198,3 +198,108 @@ def forecast_short_single(
 
     w = food_weight.loc[:train_end].iloc[-12:].mean() / 100
     return f_p * w + nf_p * (1 - w)
+
+
+def forecast_sub_items(
+    sub_models: dict,
+    sub_orders: dict,
+    steps: int,
+    exog_fut: pd.DataFrame,
+    sub_endog_map: dict = None,
+) -> pd.DataFrame:
+    """对 6 个食品子项进行未来多步预测。
+
+    Parameters
+    ----------
+    sub_models : dict
+        {endog_col: SARIMAXResultsWrapper}
+    sub_orders : dict
+        {endog_col: {order, seasonal_order, ...}}
+    steps : int
+        预测步数
+    exog_fut : pd.DataFrame
+        未来外生变量（index 为预测日期）
+    sub_endog_map : dict, optional
+        {endog_col: exog_col}，默认使用 config.SUB_ENDOG_MAP
+
+    Returns
+    -------
+    pd.DataFrame
+        index 为预测日期，列为各子项环比列名
+    """
+    from .config import SUB_ENDOG_MAP as _MAP
+
+    if sub_endog_map is None:
+        sub_endog_map = _MAP
+
+    spring_cols = ["spring_pre", "spring_dur", "spring_post"]
+    fut_idx = exog_fut.index[:steps]
+    result = pd.DataFrame(index=fut_idx)
+
+    for endog_col, exog_col in sub_endog_map.items():
+        model = sub_models.get(endog_col)
+        if model is None:
+            result[endog_col] = np.nan
+            continue
+
+        # 构建外生变量子集
+        exog_cols = [c for c in spring_cols + [exog_col] if c in exog_fut.columns]
+        if not exog_cols:
+            result[endog_col] = np.nan
+            continue
+
+        try:
+            pred = model.get_forecast(steps, exog=exog_fut[exog_cols]).predicted_mean
+            result[endog_col] = pred.values
+        except Exception:
+            result[endog_col] = np.nan
+
+    return result
+
+
+def sub_synthesis_forecast(
+    sub_pred: pd.DataFrame,
+    sub_weights: dict,
+    food_weight_total: float = 17.65,
+    nonfood_pred: pd.Series = None,
+) -> pd.DataFrame:
+    """方案A：子项预测值加权合成 food_ring，再与 nonfood_ring 合成 cpi_ring。
+
+    合成公式：
+        food_ring   = Σ (sub_pred_i × w_i / W_food)
+        cpi_ring    = food_ring × food_weight_total/100 + nonfood_ring × (1 - food_weight_total/100)
+
+    Parameters
+    ----------
+    sub_pred : pd.DataFrame
+        子项预测值，index 为预测日期，列为 endog_col
+    sub_weights : dict
+        {endog_col: 权重值（float）}
+    food_weight_total : float
+        食品在 CPI 中的总权重（%），默认 17.65
+    nonfood_pred : pd.Series, optional
+        非食品环比预测值，不传时使用 0
+
+    Returns
+    -------
+    pd.DataFrame
+        含 food_ring, cpi_ring 列，index 与 sub_pred 一致
+    """
+    result = pd.DataFrame(index=sub_pred.index)
+    result["food_ring"] = 0.0
+
+    # 计算子项权重的总和，用于归一化
+    weight_sum = sum(sub_weights.values())
+
+    for col, w in sub_weights.items():
+        if col in sub_pred.columns and weight_sum > 0:
+            result["food_ring"] += sub_pred[col] * (w / weight_sum)
+
+    # 合成 CPI 环比
+    fw = food_weight_total / 100.0
+    if nonfood_pred is not None:
+        result["cpi_ring"] = result["food_ring"] * fw + nonfood_pred * (1 - fw)
+    else:
+        result["cpi_ring"] = result["food_ring"] * fw
+
+    return result

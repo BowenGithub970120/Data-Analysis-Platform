@@ -198,9 +198,7 @@ class ResidualCorrectedModel(BaseInsightModel):
 
                 # 用残差序列末尾的值构造 streak_residuals
                 residual_tail = (
-                    model_result.residuals.dropna().tail(
-                        model_result.diagnostics.get("bias_streak_length", 3)
-                    ).tolist()
+                    model_result.residuals.dropna().tail(model_result.diagnostics.get("bias_streak_length", 3)).tolist()
                 )
                 return base_forecast + exponential_smooth_correction(
                     base_correction=base_correction,

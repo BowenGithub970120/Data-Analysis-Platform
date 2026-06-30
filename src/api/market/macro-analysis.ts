@@ -20,6 +20,7 @@ export interface SarimaxParams {
 
 export interface MacroRuntimeConfig {
   mode: 'auto' | 'manual'
+  forecast_type: 'long' | 'short'
   data_source_mode: 'upload' | 'database'
   database_table?: string | null
 
@@ -43,6 +44,7 @@ export interface MacroRuntimeConfig {
   granger_alpha: number
   food_weight: number
   train_window_months?: number | null
+  food_sub_mode?: 'sub_synthesis' | 'sub_exog'
 }
 
 export interface ForecastPoint {
@@ -88,6 +90,21 @@ export interface CoefficientRow {
   significance: string
 }
 
+export interface SubItemForecastPoint {
+  date: string
+  sub_item: string
+  actual: number | null
+  fitted: number | null
+  forecast: number | null
+}
+
+export interface SubItemMetrics {
+  sub_item: string
+  rmse: number
+  direction_accuracy: number
+  valid_count: number
+}
+
 export interface ForecastReport {
   forecast: ForecastPoint[]
   cpi_yoy: YoYPoint[]
@@ -98,6 +115,8 @@ export interface ForecastReport {
   food_model_coefficients: CoefficientRow[]
   nonfood_model_coefficients: CoefficientRow[]
   annual_growth: number | null
+  sub_item_forecasts?: SubItemForecastPoint[]
+  sub_item_metrics?: SubItemMetrics[]
 }
 
 export interface SourceConfig {

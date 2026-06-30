@@ -19,6 +19,7 @@ export const useMacroAnalysisStore = defineStore(
     const settingsPanelVisible = ref(false)
 
     const mode = ref<'auto' | 'manual'>('auto')
+    const forecastType = ref<'long' | 'short'>('long')
     const dataSourceMode = ref<'upload' | 'database'>('upload')
 
     const longFoodOrder = ref<SarimaxParams>({ p: 2, d: 1, q: 0, P: 1, D: 0, Q: 1, s: 12 })
@@ -65,6 +66,7 @@ export const useMacroAnalysisStore = defineStore(
     const grangerAlpha = ref(0.1)
     const foodWeight = ref(30.0)
     const trainWindowMonths = ref<number | null>(null)
+    const foodSubMode = ref<'sub_synthesis' | 'sub_exog'>('sub_synthesis')
 
     const report = ref<ForecastReport | null>(null)
     const availableColumns = ref<AvailableColumn[]>([])
@@ -78,6 +80,7 @@ export const useMacroAnalysisStore = defineStore(
     function buildRuntimeConfig(): MacroRuntimeConfig {
       return {
         mode: mode.value,
+        forecast_type: forecastType.value,
         data_source_mode: dataSourceMode.value,
         database_table: null,
         long_food_order: { ...longFoodOrder.value },
@@ -97,7 +100,8 @@ export const useMacroAnalysisStore = defineStore(
         granger_maxlag: grangerMaxlag.value,
         granger_alpha: grangerAlpha.value,
         food_weight: foodWeight.value,
-        train_window_months: trainWindowMonths.value
+        train_window_months: trainWindowMonths.value,
+        food_sub_mode: foodSubMode.value
       }
     }
 
@@ -106,6 +110,7 @@ export const useMacroAnalysisStore = defineStore(
       savingConfig,
       settingsPanelVisible,
       mode,
+      forecastType,
       dataSourceMode,
       longFoodOrder,
       longFoodSeasonal,
@@ -125,6 +130,7 @@ export const useMacroAnalysisStore = defineStore(
       grangerAlpha,
       foodWeight,
       trainWindowMonths,
+      foodSubMode,
       report,
       availableColumns,
       dataSourceReady,
@@ -138,6 +144,7 @@ export const useMacroAnalysisStore = defineStore(
     persist: {
       pick: [
         'mode',
+        'forecastType',
         'dataSourceMode',
         'dataSourceReady',
         'uploadedFilename',
@@ -160,6 +167,7 @@ export const useMacroAnalysisStore = defineStore(
         'grangerAlpha',
         'foodWeight',
         'trainWindowMonths',
+        'foodSubMode',
         'displayDateStart',
         'displayDateEnd'
       ]

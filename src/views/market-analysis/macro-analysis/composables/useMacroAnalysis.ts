@@ -93,8 +93,11 @@ export function useMacroAnalysis() {
       }
       store.report = result.data
       store.settingsPanelVisible = false
+      const typeLabel = store.forecastType === 'short' ? '短期' : '长期'
       ElMessage.success(
-        store.mode === 'auto' ? '自动优化完成，预测结果已生成' : '模型训练完成，预测结果已生成'
+        store.mode === 'auto'
+          ? `自动优化完成，${typeLabel}预测结果已生成`
+          : `手动配置完成，${typeLabel}预测结果已生成`
       )
     } finally {
       store.loading = false

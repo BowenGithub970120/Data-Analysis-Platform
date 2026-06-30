@@ -82,7 +82,7 @@ def _result_to_response(result: FuturesDiscountResult) -> CalculateResponse:
 @router.get("/filter-options")
 async def get_filter_options(
     supply_type: str = Query(..., description="供货类型: 期货 | 现货"),
-    data_sources: str = Query(None, description="数据来源，逗号分隔")
+    data_sources: str = Query(None, description="数据来源，逗号分隔"),
 ):
     """获取产地列表（选择产地后前端再请求部位）"""
     try:
@@ -95,9 +95,9 @@ async def get_filter_options(
 
 @router.get("/filter-options/parts")
 async def get_parts(
-    supply_type: str = Query(..., description="供货类型"), 
+    supply_type: str = Query(..., description="供货类型"),
     origin: str = Query(..., description="产地"),
-    data_sources: str = Query(None, description="数据来源，逗号分隔")
+    data_sources: str = Query(None, description="数据来源，逗号分隔"),
 ):
     """获取指定产地下的部位列表"""
     try:
@@ -106,6 +106,7 @@ async def get_parts(
         return {"data": FilterOptionsResponse(parts=parts), "error": None}
     except Exception as e:
         return {"data": FilterOptionsResponse(), "error": str(e)}
+
 
 @router.get("/filter-options/data-sources")
 async def get_data_sources(supply_type: str = Query(..., description="供货类型: 期货 | 现货")):

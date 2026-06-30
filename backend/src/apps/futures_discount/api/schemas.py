@@ -15,7 +15,9 @@ class CalculationParamsRequest(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=_to_camel)
 
     # 数据筛选
-    futures_data_sources: list[str] = Field(default_factory=list, alias="futuresDataSources", description="期货数据来源")
+    futures_data_sources: list[str] = Field(
+        default_factory=list, alias="futuresDataSources", description="期货数据来源"
+    )
     futures_origin: str = Field(default="", alias="futuresOrigin", description="期货产地")
     futures_part: str = Field(default="", alias="futuresPart", description="期货部位")
     futures_percentile: float = Field(

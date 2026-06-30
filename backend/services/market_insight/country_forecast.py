@@ -74,13 +74,13 @@ class CountryForecastResult:
     cv_mape_gap: float | None = None  # 最优与次优 CV MAPE 差值
     all_models_results: list[dict[str, Any]] | None = None  # 所有模型评估结果（用于诊断Tab对比）
     # ── 数据泄露修复：训练/测试集独立评估 ──
-    train_mape: float | None = None   # 训练集回测 MAPE
-    train_mae: float | None = None    # 训练集回测 MAE
-    train_rmse: float | None = None   # 训练集回测 RMSE
-    test_mape: float | None = None    # 留出测试集 MAPE（样本外）
-    test_mae: float | None = None     # 留出测试集 MAE（样本外）
-    test_rmse: float | None = None    # 留出测试集 RMSE（样本外）
-    test_size: int = 0                # 测试集月数
+    train_mape: float | None = None  # 训练集回测 MAPE
+    train_mae: float | None = None  # 训练集回测 MAE
+    train_rmse: float | None = None  # 训练集回测 RMSE
+    test_mape: float | None = None  # 留出测试集 MAPE（样本外）
+    test_mae: float | None = None  # 留出测试集 MAE（样本外）
+    test_rmse: float | None = None  # 留出测试集 RMSE（样本外）
+    test_size: int = 0  # 测试集月数
 
 
 @dataclass
@@ -196,15 +196,22 @@ def _auto_tune_params(
     p, d, q = best_order
     P, D, Q, _ = best_seasonal
     best_params = {
-        "p": p, "d": d, "q": q,
-        "P": P, "D": D, "Q": Q,
+        "p": p,
+        "d": d,
+        "q": q,
+        "P": P,
+        "D": D,
+        "Q": Q,
         "_tuned": True,
         "_method": "rolling_cv",
         "_n_candidates": len(candidates),
     }
     logger.info(
         "国家 %s 自动调参完成 (CV): order=%s, seasonal=%s, 候选 %d 组",
-        col_key, best_order, best_seasonal, len(candidates),
+        col_key,
+        best_order,
+        best_seasonal,
+        len(candidates),
     )
     return best_params
 
@@ -299,9 +306,28 @@ def _predict_single_country(
     model_params = (country_config or {}).get("model_params")
     optimize = (country_config or {}).get("optimize", False)
 
-    # 稀疏数据国家裁剪模型
+    # 稀疏数据国家裁剪模型（仅当实际数据量不足24期时才限制）
+    _SPARSE_MIN_DATA = 24
     if country_key in _LIGHTWEAVE_COUNTRIES and enabled_models is None:
-        enabled_models = list(_LIGHTWEAVE_MODELS)
+        _country_data_count = 0
+        if col_key in monthly_df.columns:
+            _country_data_count = monthly_df[col_key].dropna().shape[0]
+        if _country_data_count < _SPARSE_MIN_DATA:
+            enabled_models = list(_LIGHTWEAVE_MODELS)
+            logger.info(
+                "稀疏国家 %s 数据仅 %d 期 < %d，限制为轻量模型：%s",
+                country_key,
+                _country_data_count,
+                _SPARSE_MIN_DATA,
+                _LIGHTWEAVE_MODELS,
+            )
+        else:
+            logger.info(
+                "稀疏国家 %s 数据充足 %d 期 >= %d，不限制模型",
+                country_key,
+                _country_data_count,
+                _SPARSE_MIN_DATA,
+            )
 
     # 检查目标列是否存在且有足够非空值
     if col_key not in monthly_df.columns:
@@ -370,7 +396,8 @@ def _predict_single_country(
 
         if should_use_factor_scores(df, col_key, runtime_config):
             df, factor_cols, factor_info = compute_factor_scores(
-                df, target_col=col_key,
+                df,
+                target_col=col_key,
                 fit_end_idx=train_size_for_factors if train_size_for_factors > 0 else None,
             )
             logger.debug("国家 %s 注入 %d 个因子得分列", country_key, len(factor_cols))
@@ -381,9 +408,7 @@ def _predict_single_country(
 
     # ── 参数最优化：网格搜索最优 (p,d,q)(P,D,Q) ──
     if optimize and model_mode in ("auto", "recommended"):
-        optimized_params = _auto_tune_params(
-            df, col_key, model_mode, runtime_config, model_params
-        )
+        optimized_params = _auto_tune_params(df, col_key, model_mode, runtime_config, model_params)
 
     # 传递给 choose_total_model：optimized_params 优先，否则用 country_config 的手动参数
     used_params = optimized_params or model_params
@@ -410,9 +435,8 @@ def _predict_single_country(
             model_params=used_params,
         )
 
-        effective_horizon = max(horizon, 12)
-        # 生产预测：使用完整 df（含测试期数据），在真实环境中无测试期数据则用训练集
-        forecast_values = iterative_forecast(df, model, effective_horizon, runtime_config)
+        # 直接使用传入的 horizon，不做强制覆盖（之前 max(horizon,12) 导致前后端行为不一致）
+        forecast_values = iterative_forecast(df, model, horizon, runtime_config)
 
         # ── 独立测试集评估 ──────────────────────────────────────
         test_mape: float | None = None
@@ -424,7 +448,11 @@ def _predict_single_country(
         best_key = reverse_map_tmp.get(model.model_name, model.model_name)
         if test_df is not None and len(test_df) >= 2 and best_key:
             test_mape, test_mae, test_rmse, test_size = _compute_test_metrics(
-                df, split_idx_for_test, best_key, col_key, runtime_config,
+                df,
+                split_idx_for_test,
+                best_key,
+                col_key,
+                runtime_config,
             )
         # ── 训练集指标取自模型本身的回测结果 ──
         train_mape = float(model.backtest_mape) if not np.isnan(model.backtest_mape) else None
@@ -457,14 +485,16 @@ def _predict_single_country(
         if all_models:
             all_models_results = []
             for m in all_models:
-                all_models_results.append({
-                    "model_name": m.model_name,
-                    "backtest_mape": float(m.backtest_mape) if not np.isnan(m.backtest_mape) else None,
-                    "backtest_mae": float(m.backtest_mae) if not np.isnan(m.backtest_mae) else None,
-                    "backtest_rmse": float(m.backtest_rmse) if not np.isnan(m.backtest_rmse) else None,
-                    "status": getattr(m, "status", "success"),
-                    "is_optimal": (m.model_name == model.model_name)
-                })
+                all_models_results.append(
+                    {
+                        "model_name": m.model_name,
+                        "backtest_mape": float(m.backtest_mape) if not np.isnan(m.backtest_mape) else None,
+                        "backtest_mae": float(m.backtest_mae) if not np.isnan(m.backtest_mae) else None,
+                        "backtest_rmse": float(m.backtest_rmse) if not np.isnan(m.backtest_rmse) else None,
+                        "status": getattr(m, "status", "success"),
+                        "is_optimal": (m.model_name == model.model_name),
+                    }
+                )
 
         return CountryForecastResult(
             country_key=country_key,
@@ -601,8 +631,7 @@ def run_bottom_up_forecast(
     total_timeline: list[float] = []
     for i in range(max_timeline):
         step_sum = sum(
-            r.forecast_values_timeline[i] if i < len(r.forecast_values_timeline) else 0.0
-            for r in results.values()
+            r.forecast_values_timeline[i] if i < len(r.forecast_values_timeline) else 0.0 for r in results.values()
         )
         total_timeline.append(step_sum)
 

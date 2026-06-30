@@ -92,7 +92,7 @@ class BeefToChinaCrawler:
     def _init_db(self):
         conn = sqlite3.connect(self.db_path, timeout=30)
         conn.execute("PRAGMA journal_mode=WAL")
-        
+
         # 兼容统一数据库结构
         conn.execute("""
             CREATE TABLE IF NOT EXISTS products (
@@ -158,9 +158,9 @@ class BeefToChinaCrawler:
         conn.execute("PRAGMA busy_timeout=30000")
         cur = conn.cursor()
         inserted = 0
-        
+
         import hashlib
-        
+
         for d in records:
             try:
                 supply_type = d.get("供货类型", "-")
@@ -172,17 +172,20 @@ class BeefToChinaCrawler:
                 updated_at = d.get("更新时间", "-")
                 feeding_mode = d.get("饲养方式", "-")
                 currency_type = d.get("货币类型", "CNY")
-                
+
                 # 生成虚拟 SKU
                 raw_str = f"必孚数据|{origin}|{part}|{feeding_mode}"
-                sku_code = "BTC_" + hashlib.md5(raw_str.encode('utf-8')).hexdigest()[:12].upper()
-                
+                sku_code = "BTC_" + hashlib.md5(raw_str.encode("utf-8")).hexdigest()[:12].upper()
+
                 # 插入 products
-                cur.execute("""
+                cur.execute(
+                    """
                     INSERT OR IGNORE INTO products (sku_code, data_source, product_category, origin, feeding_mode, product_name, created_at, updated_at)
                     VALUES (?, '必孚数据', '牛产品', ?, ?, ?, ?, ?)
-                """, (sku_code, origin, feeding_mode, part, datetime.now().isoformat(), datetime.now().isoformat()))
-                
+                """,
+                    (sku_code, origin, feeding_mode, part, datetime.now().isoformat(), datetime.now().isoformat()),
+                )
+
                 # 插入 prices
                 cur.execute(
                     """
@@ -214,10 +217,17 @@ class BeefToChinaCrawler:
             return {"total": 0, "today": 0, "last_update": None}
         try:
             conn = sqlite3.connect(self.db_path, timeout=30)
-            total = conn.execute("SELECT COUNT(*) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '必孚数据'").fetchone()[0]
+            total = conn.execute(
+                "SELECT COUNT(*) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '必孚数据'"
+            ).fetchone()[0]
             today = datetime.now().strftime("%Y-%m-%d")
-            today_c = conn.execute("SELECT COUNT(*) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '必孚数据' AND p.date=?", (today,)).fetchone()[0]
-            last = conn.execute("SELECT MAX(date) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '必孚数据'").fetchone()[0]
+            today_c = conn.execute(
+                "SELECT COUNT(*) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '必孚数据' AND p.date=?",
+                (today,),
+            ).fetchone()[0]
+            last = conn.execute(
+                "SELECT MAX(date) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '必孚数据'"
+            ).fetchone()[0]
             conn.close()
             return {"total": total, "today": today_c, "last_update": last}
         except Exception as e:

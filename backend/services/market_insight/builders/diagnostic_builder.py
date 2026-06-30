@@ -22,6 +22,7 @@ _TIME_SERIES_FAMILIES = {
     "ensemble",
 }
 
+
 def build_bias_review_preview(
     backcast_rows: list[dict[str, Any]], runtime_config: dict[str, Any]
 ) -> list[dict[str, Any]]:
@@ -337,5 +338,3 @@ def build_model_diagnostics(
     }
 
     return _json_safe(result)
-
-

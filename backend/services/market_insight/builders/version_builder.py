@@ -11,6 +11,7 @@ from ..models import ModelResult
 
 logger = logging.getLogger(__name__)
 
+
 def build_forecast_version(
     effective_target_month: str,
     latest_actual_month: str,
@@ -65,5 +66,3 @@ def build_saved_version_list(current_version: dict[str, Any], runtime_config: di
     version_list_limit = int(runtime_config.get("version_list_limit") or DEFAULT_RUNTIME_CONFIG["version_list_limit"])
     persisted = [item for item in load_forecast_versions() if item.get("version_id") != current_id]
     return _json_safe([current_version, *persisted][:version_list_limit])
-
-

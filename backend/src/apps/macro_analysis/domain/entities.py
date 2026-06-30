@@ -27,6 +27,7 @@ class MacroForecastConfig:
     """CPI预测运行配置"""
 
     mode: str = "auto"  # "auto" | "manual"
+    forecast_type: str = "long"  # "long" | "short" — 长期/短期预测逻辑
     data_source_mode: str = "upload"  # "upload" | "database"
     database_table: str | None = None
 
@@ -59,6 +60,8 @@ class MacroForecastConfig:
     food_weight: float = 30.0
     # 训练窗口：None/0 表示使用全部历史数据；否则用最近 N 个月
     train_window_months: int | None = None
+    # 食品子项建模模式："sub_synthesis"（方案A） / "sub_exog"（方案B）
+    food_sub_mode: str = "sub_synthesis"
 
 
 @dataclass
@@ -113,6 +116,27 @@ class CoefficientRow:
 
 
 @dataclass
+class SubItemForecastPoint:
+    """单个食品子项某月的预测点"""
+
+    date: str
+    sub_item: str
+    actual: float | None = None
+    fitted: float | None = None
+    forecast: float | None = None
+
+
+@dataclass
+class SubItemMetrics:
+    """子项评估指标"""
+
+    sub_item: str
+    rmse: float | None = None
+    direction_accuracy: float | None = None
+    valid_count: int = 0
+
+
+@dataclass
 class ForecastReport:
     forecast: list[ForecastPoint] = field(default_factory=list)
     cpi_yoy: list[YoYPoint] = field(default_factory=list)
@@ -123,3 +147,5 @@ class ForecastReport:
     food_model_coefficients: list[CoefficientRow] = field(default_factory=list)
     nonfood_model_coefficients: list[CoefficientRow] = field(default_factory=list)
     annual_growth: float | None = None
+    sub_item_forecasts: list[SubItemForecastPoint] = field(default_factory=list)
+    sub_item_metrics: list[SubItemMetrics] | None = None

@@ -79,6 +79,8 @@
     height?: number
     /** 表格数据，用于在放大弹窗中导出 CSV */
     tableData?: { rows: TableRow[]; cols: TableColumn[] }
+    /** ECharts 事件监听器，键为事件名，值为处理函数 */
+    chartEvents?: Record<string, (params: any) => void>
   }>()
 
   const containerRef = ref<HTMLElement>()
@@ -128,6 +130,9 @@
       resizeHandler = handleResize
       window.addEventListener('resize', resizeHandler)
 
+      // 绑定自定义事件
+      bindEvents()
+
       // 设置初始配置
       if (props.option && Object.keys(props.option).length > 0) {
         chart.setOption(props.option)
@@ -137,11 +142,21 @@
     }
   }
 
+  function bindEvents() {
+    if (!chart || !props.chartEvents) return
+    for (const [eventName, handler] of Object.entries(props.chartEvents)) {
+      chart.off(eventName)
+      chart.on(eventName, (params: any) => handler(params, chart))
+    }
+  }
+
   function updateChart(opt: EChartsCoreOption) {
     if (!chart) return
     try {
       chart.clear()
       chart.setOption(opt, true)
+      // 每次 setOption 后重新绑定事件（chart.clear 不会解绑，但安全起见刷新）
+      bindEvents()
     } catch (e) {
       // ignore
     }

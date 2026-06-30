@@ -69,7 +69,7 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
         try:
             conn = get_sqlite_connection(MARKET_PRICES_DB, "综合价格数据")
             cursor = conn.cursor()
-            
+
             query = """
                 SELECT DISTINCT pr.origin 
                 FROM prices p 
@@ -77,14 +77,14 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
                 WHERE p.supply_type = ? AND pr.origin IS NOT NULL AND pr.origin != '' 
             """
             params: list[Any] = [supply_type]
-            
+
             if data_sources:
                 placeholders = ",".join(["?"] * len(data_sources))
                 query += f" AND pr.data_source IN ({placeholders})"
                 params.extend(data_sources)
-                
+
             query += " ORDER BY pr.origin"
-            
+
             cursor.execute(query, params)
             rows = cursor.fetchall()
             conn.close()
@@ -98,7 +98,7 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
         try:
             conn = get_sqlite_connection(MARKET_PRICES_DB, "综合价格数据")
             cursor = conn.cursor()
-            
+
             query = """
                 SELECT DISTINCT pr.product_name 
                 FROM prices p 
@@ -106,14 +106,14 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
                 WHERE p.supply_type = ? AND pr.origin = ? AND pr.product_name IS NOT NULL AND pr.product_name != '' 
             """
             params: list[Any] = [supply_type, origin]
-            
+
             if data_sources:
                 placeholders = ",".join(["?"] * len(data_sources))
                 query += f" AND pr.data_source IN ({placeholders})"
                 params.extend(data_sources)
-                
+
             query += " ORDER BY pr.product_name"
-            
+
             cursor.execute(query, params)
             rows = cursor.fetchall()
             conn.close()
@@ -125,13 +125,19 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
     # ── 市场数据查询（百分位取价） ──
 
     def get_futures_prices(
-        self, origin: str, part: str, percentile: float, start_date: str, end_date: str, data_sources: list[str] | None = None
+        self,
+        origin: str,
+        part: str,
+        percentile: float,
+        start_date: str,
+        end_date: str,
+        data_sources: list[str] | None = None,
     ) -> dict[str, float]:
         """获取期货价格（按日期分组后取指定百分位）"""
         try:
             conn = get_sqlite_connection(MARKET_PRICES_DB, "综合价格数据")
             cursor = conn.cursor()
-            
+
             query = """
                 SELECT DATE(p.date) as dt, CAST(p.price as REAL)
                 FROM prices p
@@ -140,14 +146,14 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
                   AND DATE(p.date) BETWEEN ? AND ?
             """
             params: list[Any] = [origin, part, start_date, end_date]
-            
+
             if data_sources:
                 placeholders = ",".join(["?"] * len(data_sources))
                 query += f" AND pr.data_source IN ({placeholders})"
                 params.extend(data_sources)
-                
+
             query += " ORDER BY dt"
-            
+
             cursor.execute(query, params)
             rows = cursor.fetchall()
             conn.close()
@@ -167,13 +173,19 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
             return {}
 
     def get_spot_prices(
-        self, origin: str, part: str, percentile: float, start_date: str, end_date: str, data_sources: list[str] | None = None
+        self,
+        origin: str,
+        part: str,
+        percentile: float,
+        start_date: str,
+        end_date: str,
+        data_sources: list[str] | None = None,
     ) -> dict[str, float]:
         """获取现货价格（按日期分组后取指定百分位，两源取并集）"""
         try:
             conn = get_sqlite_connection(MARKET_PRICES_DB, "综合价格数据")
             cursor = conn.cursor()
-            
+
             query = """
                 SELECT DATE(p.date) as dt, CAST(p.price as REAL)
                 FROM prices p
@@ -182,25 +194,25 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
                   AND DATE(p.date) BETWEEN ? AND ?
             """
             params: list[Any] = [origin, part, start_date, end_date]
-            
+
             if data_sources:
                 placeholders = ",".join(["?"] * len(data_sources))
                 query += f" AND pr.data_source IN ({placeholders})"
                 params.extend(data_sources)
-                
+
             query += " ORDER BY dt"
-            
+
             cursor.execute(query, params)
             rows = cursor.fetchall()
             conn.close()
-            
+
             all_groups: dict[str, list[float]] = {}
             for row in rows:
                 dt = str(row[0])
                 val = row[1]
                 if val is not None:
                     all_groups.setdefault(dt, []).append(float(val))
-                    
+
             # 每组排序后取百分位
             return {dt: round(_calc_percentile(sorted(vals), percentile), 2) for dt, vals in all_groups.items()}
         except Exception as _exc:

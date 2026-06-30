@@ -33,8 +33,8 @@ EXOG_META = {
     "spring_pre": {"lags": [], "category": "spring"},
     "spring_dur": {"lags": [], "category": "spring"},
     "spring_post": {"lags": [], "category": "spring"},
-    "veg": {"lags": [1, 3], "category": "food"},   # 28种重点监测蔬菜批发价
-    "pork": {"lags": [1, 3], "category": "food"},   # 猪肉批发价
+    "veg": {"lags": [1, 3], "category": "food"},  # 28种重点监测蔬菜批发价
+    "pork": {"lags": [1, 3], "category": "food"},  # 猪肉批发价
     "sow": {"lags": [6], "category": "food"},
     "crb": {"lags": [1], "category": "nonfood"},
     "crude": {"lags": [1], "category": "nonfood"},
@@ -46,6 +46,13 @@ EXOG_META = {
     "coal": {"lags": [1], "category": "nonfood"},
     "pig_grain": {"lags": [3], "category": "food"},
     "bond10y": {"lags": [1], "category": "nonfood"},
+    # 食品子项外生变量
+    "peanut_oil": {"lags": [1, 3], "category": "food"},
+    "egg_wholesale": {"lags": [1, 3], "category": "food"},
+    "beef_wholesale": {"lags": [1, 3], "category": "food"},
+    "veg28": {"lags": [1, 3], "category": "food"},
+    "fruit6": {"lags": [1, 3], "category": "food"},
+    "aquatic4": {"lags": [1, 3], "category": "food"},
 }
 
 # ═══════════════════════════════════════════════════════════════
@@ -110,6 +117,39 @@ BEST_SHORT_EXOG = {
     "nonfood": ["spring_pre", "spring_dur", "spring_post", "crude_l1", "pmi_l1"],
 }
 
+# ═══════════════════════════════════════════════════════════════
+#  食品子项 endog → 外生变量映射
+# ═══════════════════════════════════════════════════════════════
+
+SUB_ENDOG_MAP = {
+    "food_oil_ring": "peanut_oil",
+    "food_meat_ring": "pork",
+    "food_egg_ring": "egg_wholesale",
+    "food_veg_ring": "veg28",
+    "food_fruit_ring": "fruit6",
+    "food_aquatic_ring": "aquatic4",
+}
+
+# 外生变量列名回退：当 SUB_ENDOG_MAP 指定的列不在数据中时，尝试使用回退列名。
+# 典型场景：iFinD 将 28 种蔬菜映射为 "veg"，但子项模型期望 "veg28"。
+SUB_EXOG_FALLBACK = {
+    "veg28": "veg",
+}
+
+# ═══════════════════════════════════════════════════════════════
+#  子项 SARIMAX order 网格搜索范围
+#  p∈[1,2] d∈[0,1] q∈[0,1,2] P∈[0,1] D∈[0,1] Q∈[0,1] s=12
+# ═══════════════════════════════════════════════════════════════
+
+SUB_ORDER_GRID = {
+    "p_range": (1, 2),
+    "d_range": (0, 1),
+    "q_range": (0, 2),
+    "P_range": (0, 1),
+    "D_range": (0, 1),
+    "Q_range": (0, 1),
+    "s": 12,
+}
 # ═══════════════════════════════════════════════════════════════
 #  辅助函数
 # ═══════════════════════════════════════════════════════════════

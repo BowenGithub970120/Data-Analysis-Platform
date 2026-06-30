@@ -11,6 +11,7 @@ from ..models import choose_total_model, iterative_forecast
 
 logger = logging.getLogger(__name__)
 
+
 def build_forecast_timeline(
     target_month: str,
     forecast_values: list[float],
@@ -197,5 +198,3 @@ def run_backcast_for_target(
             "ape": float(abs((forecast_value - actual_value) / actual_value) * 100) if actual_value else None,
         }
     )
-
-

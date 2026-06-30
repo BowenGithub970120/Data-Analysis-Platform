@@ -453,8 +453,13 @@ class MooketMacroSyncService:
                 if not source:
                     # 尝试从 remark 或 description 中解析 HTML 标签
                     import re
-                    text_to_search = str(detail.get("remark", "")) + str(detail.get("description", "")) + str(detail.get("content", ""))
-                    match = re.search(r'数据来源：.*?<span[^>]*>(.*?)</span>', text_to_search)
+
+                    text_to_search = (
+                        str(detail.get("remark", ""))
+                        + str(detail.get("description", ""))
+                        + str(detail.get("content", ""))
+                    )
+                    match = re.search(r"数据来源：.*?<span[^>]*>(.*?)</span>", text_to_search)
                     if match:
                         source = match.group(1).strip()
                 source = source or "牧集"

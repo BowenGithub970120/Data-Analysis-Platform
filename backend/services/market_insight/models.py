@@ -24,12 +24,14 @@ from .constants import ModelResult  # noqa: F401
 from .registry import insight_registry
 
 # 从共享层 re-export，供 insight_models/ 子模块通过 `from ..models import` 使用
+from backend.services.analysis_engine.diagnostics import ljung_box_test as _ljung_box_test
 from backend.services.analysis_engine.features import (  # noqa: F401
     build_feature_design as _build_feature_design,
     make_next_feature_row as _make_next_feature_row,
     predict_with_coeffs as _predict_with_coeffs,
     safe_linear_fit as _safe_linear_fit,
 )
+from backend.services.analysis_engine.metrics import calc_smape as _calc_smape
 
 logger = logging.getLogger(__name__)
 
@@ -267,8 +269,11 @@ def choose_total_model(
     def _auto_pick() -> ModelResult:
         """对所有 eligible 模型做滚动 CV，选 CV MAPE 最低者。
 
+        质量关卡：
         P0: MAPE > 25% → 标记 degraded=True
-        P2: 最优 vs 次优 gap < 2% → 标记 close_runner_up（多模型接近）
+        P1: Bonferroni 校正 → 模型数 N≥5 时放大 gap 阈值，避免多重比较假阳性
+        P2: SMAPE > 25% → MAPE 在近零值爆炸时的辅助验证
+        P3: Ljung-Box p < 0.05 → 残差有结构，CI 可能不可靠
         """
         valid = [m for m in candidates if not np.isnan(m.backtest_mape)]
         if not valid:
@@ -288,6 +293,8 @@ def choose_total_model(
         if not cv_results:
             return valid[0]
 
+        n_models = len(cv_results)
+
         # 按 CV MAPE 排序
         cv_results.sort(key=lambda x: x[1])
         best_model, best_cv_mape = cv_results[0]
@@ -296,19 +303,73 @@ def choose_total_model(
         if not np.isnan(best_model.backtest_mape):
             best_model.diagnostics["cv_mape"] = best_cv_mape
 
-        # ── P3: MAPE > 25% 标记退化（使用 CV MAPE 而非全量回测 MAPE）──
+        # ── P0: MAPE > 25% 标记退化（使用 CV MAPE 而非全量回测 MAPE）──
         MAPE_DEGRADED_THRESHOLD = 25.0
         if not np.isnan(best_cv_mape) and best_cv_mape > MAPE_DEGRADED_THRESHOLD:
             best_model.degraded = True
 
-        # ── P2: 多模型接近标记 ──
-        MAPE_GAP_THRESHOLD = 2.0  # 百分点
+        # ── P2: SMAPE 辅助验证（MAPE 在近零值上会爆炸，SMAPE 范围 [0,200] 更稳健）──
+        SMAPE_DEGRADED_THRESHOLD = 25.0
+        try:
+            if (
+                hasattr(best_model, "residuals")
+                and best_model.residuals is not None
+                and hasattr(best_model, "predictions")
+                and best_model.predictions is not None
+            ):
+                _res = best_model.residuals.dropna().astype(float)
+                _pred = best_model.predictions.dropna().astype(float)
+                if len(_res) >= 2 and len(_pred) >= 2:
+                    _common_idx = _res.index.intersection(_pred.index)
+                    if len(_common_idx) >= 2:
+                        _actual = _pred.loc[_common_idx] + _res.loc[_common_idx]
+                        best_smape = _calc_smape(_actual, _pred.loc[_common_idx])
+                        best_model.diagnostics["cv_smape"] = float(best_smape)
+                        if best_smape > SMAPE_DEGRADED_THRESHOLD:
+                            best_model.degraded = True
+                            best_model.diagnostics["_smape_warn"] = (
+                                f"SMAPE={best_smape:.1f}% > {SMAPE_DEGRADED_THRESHOLD}%，MAPE可能因近零值被低估"
+                            )
+        except Exception:
+            pass  # SMAPE 非致命
+
+        # ── P3: Ljung-Box 残差检验（p<0.05 → 残差有结构，预测区间不可靠）──
+        try:
+            if hasattr(best_model, "residuals") and best_model.residuals is not None:
+                _res = best_model.residuals.dropna().astype(float)
+                if len(_res) >= 6:
+                    _lb = _ljung_box_test(_res, lags=min(4, len(_res) // 4))
+                    _lb_pvalue = _lb.get("lb_pvalue", 1.0) if isinstance(_lb, dict) else 1.0
+                    best_model.diagnostics["ljung_box_pvalue"] = (
+                        float(_lb_pvalue) if not np.isnan(float(_lb_pvalue)) else None
+                    )
+                    if _lb_pvalue < 0.05:
+                        best_model.degraded = True
+                        best_model.diagnostics["_lb_warn"] = (
+                            f"Ljung-Box p={_lb_pvalue:.4f} < 0.05，残差存在自相关结构，预测置信区间可能偏窄"
+                        )
+        except Exception:
+            pass  # Ljung-Box 非致命
+
+        # ── P1: Bonferroni 多重比较校正 ──
+        # 基础 gap 阈值 1.0%（MAPE 百分点），按参与比较的模型数 N 做 log10(N) 缩放
+        BASE_GAP_THRESHOLD = 1.0
+        _bonferroni_factor = max(1.0, math.log10(max(n_models, 1)))
+        MAPE_GAP_THRESHOLD = BASE_GAP_THRESHOLD * _bonferroni_factor
+        best_model.diagnostics["bonferroni_n_models"] = n_models
+        best_model.diagnostics["bonferroni_gap_threshold"] = round(MAPE_GAP_THRESHOLD, 2)
         if len(cv_results) >= 2:
             runner_up_mape = cv_results[1][1]
             gap = runner_up_mape - best_cv_mape
             if gap < MAPE_GAP_THRESHOLD:
                 best_model.close_runner_up = cv_results[1][0].model_name
                 best_model.cv_mape_gap = round(gap, 2)
+                if n_models >= 5:
+                    best_model.diagnostics["_bonferroni_warn"] = (
+                        f"最优MAPE={best_cv_mape:.2f}% vs 次优={runner_up_mape:.2f}%，"
+                        f"gap={gap:.2f}% < Bonferroni阈值={MAPE_GAP_THRESHOLD:.2f}% "
+                        f"(N={n_models})，无法排除随机优势"
+                    )
 
         return best_model
 

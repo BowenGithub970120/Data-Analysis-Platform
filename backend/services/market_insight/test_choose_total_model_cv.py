@@ -24,11 +24,13 @@ def _make_test_df(n: int = 48, seed: int = 42) -> pd.DataFrame:
     rng = np.random.RandomState(seed)
     dates = pd.date_range("2022-01-31", periods=n, freq="M")
     base = 200000 + np.cumsum(rng.normal(0, 5000, n))
-    return pd.DataFrame({
-        "date": dates,
-        "total_import": base,
-        "arrive_actual": base * 0.8 + rng.normal(0, 5000, n),
-    })
+    return pd.DataFrame(
+        {
+            "date": dates,
+            "total_import": base,
+            "arrive_actual": base * 0.8 + rng.normal(0, 5000, n),
+        }
+    )
 
 
 class TestChooseTotalModelCV:
@@ -38,7 +40,10 @@ class TestChooseTotalModelCV:
         """auto 模式应返回有效模型"""
         df = _make_test_df(48)
         selected, candidates, recommendations, _ = choose_total_model(
-            df, "auto", {"target_col": "total_import"}, enabled_models=["seasonal_naive", "rolling_mean", "feature_regression"]
+            df,
+            "auto",
+            {"target_col": "total_import"},
+            enabled_models=["seasonal_naive", "rolling_mean", "feature_regression"],
         )
         assert selected is not None
         assert not np.isnan(selected.backtest_mape), "auto 模式应返回 MAPE 有效的模型"
@@ -47,7 +52,10 @@ class TestChooseTotalModelCV:
         """auto 模式下，选中模型的 diagnostics 应包含 cv_mape"""
         df = _make_test_df(48)
         selected, _, _, _ = choose_total_model(
-            df, "auto", {"target_col": "total_import"}, enabled_models=["seasonal_naive", "rolling_mean", "feature_regression"]
+            df,
+            "auto",
+            {"target_col": "total_import"},
+            enabled_models=["seasonal_naive", "rolling_mean", "feature_regression"],
         )
         # cv_mape 只在 top-3 CV 成功时写入
         if "cv_mape" in selected.diagnostics:
@@ -67,7 +75,10 @@ class TestChooseTotalModelCV:
         """推荐列表不应为空"""
         df = _make_test_df(48)
         _, _, recommendations, _ = choose_total_model(
-            df, "auto", {"target_col": "total_import"}, enabled_models=["seasonal_naive", "rolling_mean", "feature_regression"]
+            df,
+            "auto",
+            {"target_col": "total_import"},
+            enabled_models=["seasonal_naive", "rolling_mean", "feature_regression"],
         )
         assert len(recommendations) > 0, "应有推荐模型"
 
@@ -75,7 +86,10 @@ class TestChooseTotalModelCV:
         """候选模型数量应 > 1"""
         df = _make_test_df(48)
         _, candidates, _, _ = choose_total_model(
-            df, "auto", {"target_col": "total_import"}, enabled_models=["seasonal_naive", "rolling_mean", "feature_regression"]
+            df,
+            "auto",
+            {"target_col": "total_import"},
+            enabled_models=["seasonal_naive", "rolling_mean", "feature_regression"],
         )
         assert len(candidates) > 1, f"应有多于 1 个候选模型，实际: {len(candidates)}"
 
@@ -83,4 +97,6 @@ class TestChooseTotalModelCV:
         """未知模型名应报错"""
         df = _make_test_df(48)
         with pytest.raises(ValueError, match="未知"):
-            choose_total_model(df, "nonexistent_model", {"target_col": "total_import"}, enabled_models=["seasonal_naive"])
+            choose_total_model(
+                df, "nonexistent_model", {"target_col": "total_import"}, enabled_models=["seasonal_naive"]
+            )

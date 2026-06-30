@@ -765,10 +765,12 @@ async def ws_training_progress(websocket: WebSocket):
         while True:
             try:
                 progress = service.get_training_progress(since_id)
-                await websocket.send_json({
-                    "type": "progress",
-                    "data": progress,
-                })
+                await websocket.send_json(
+                    {
+                        "type": "progress",
+                        "data": progress,
+                    }
+                )
                 if progress.get("new_records", 0) > 0:
                     since_id = progress.get("max_id", since_id)
                 await asyncio.sleep(2)
@@ -1058,4 +1060,3 @@ def get_diagnostics_bootstrap(
     except Exception as exc:
         logger.exception("Bootstrap 重采样失败 model_key=%s", model_key)
         return {"data": None, "error": f"Bootstrap 重采样失败: {exc}"}
-

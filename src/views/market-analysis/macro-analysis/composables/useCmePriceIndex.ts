@@ -5,6 +5,7 @@ import { ElMessage } from '@/utils/element'
 import dayjs from 'dayjs'
 import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
 import { getCmePrices, uploadCmeData, type CmePriceRecord } from '@/api/market/overseas-live-cattle'
+import { useOverseasLiveCattleSync } from './useOverseasLiveCattleSync'
 
 function cssVar(n: string, fb: string): string {
   if (typeof document === 'undefined') return fb
@@ -18,6 +19,7 @@ export function useCmePriceIndex() {
   const records = ref<CmePriceRecord[]>([])
 
   const cpiStore = useMacroAnalysisStore()
+  const { uploadTick, notifyUploadComplete } = useOverseasLiveCattleSync()
 
   async function fetchRecords() {
     loading.value = true
@@ -45,7 +47,7 @@ export function useCmePriceIndex() {
       if (res.error) throw new Error(res.error)
 
       ElMessage.success(`上传成功，共导入/更新 ${res.data?.rowCount || 0} 条数据`)
-      await fetchRecords() // 重新拉取数据
+      notifyUploadComplete() // 通知 CEPEA 也刷新
     } catch (e: any) {
       ElMessage.error(e.message || '上传失败')
     } finally {
@@ -64,7 +66,7 @@ export function useCmePriceIndex() {
     return {
       title: {
         text: '美国芝加哥交易所活牛期货价 (CME)',
-        subtext: '注：结算价，1 手 = 40,000 磅（lbs）活牛',
+        subtext: '结算价，1 手 = 40,000 磅（lbs）活牛',
         left: 'center',
         top: 4,
         textStyle: {
@@ -172,6 +174,11 @@ export function useCmePriceIndex() {
       if (start && end) fetchRecords()
     }
   )
+
+  // 共享同步 — 任一图表上传完成后自动刷新本图表
+  watch(uploadTick, () => {
+    fetchRecords()
+  })
 
   return {
     loading,

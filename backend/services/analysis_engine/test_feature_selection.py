@@ -12,7 +12,7 @@ Batch 2 测试：特征 VIF / Lasso 筛选
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', '..'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 
 import numpy as np
 import pandas as pd
@@ -30,16 +30,18 @@ def _make_collinear_df(n: int = 36) -> pd.DataFrame:
     dates = pd.date_range("2022-01-31", periods=n, freq="M")
     base = rng.randint(150000, 250000, n).astype(float)
 
-    return pd.DataFrame({
-        "date": dates,
-        "total_import": base,
-        # lag_1 和 rolling_mean_3 高度相关（都基于 t-1 数据）
-        "lag_1": np.roll(base, 1),
-        "lag_2": np.roll(base, 2),
-        "lag_3": np.roll(base, 3),
-        # 构造一个几乎与 lag_1 相同的列 → VIF 极高
-        "redundant_col": np.roll(base, 1) + rng.normal(0, 0.01, n),
-    })
+    return pd.DataFrame(
+        {
+            "date": dates,
+            "total_import": base,
+            # lag_1 和 rolling_mean_3 高度相关（都基于 t-1 数据）
+            "lag_1": np.roll(base, 1),
+            "lag_2": np.roll(base, 2),
+            "lag_3": np.roll(base, 3),
+            # 构造一个几乎与 lag_1 相同的列 → VIF 极高
+            "redundant_col": np.roll(base, 1) + rng.normal(0, 0.01, n),
+        }
+    )
 
 
 def _make_sparse_true_model(n: int = 60) -> tuple[pd.DataFrame, list[str]]:
@@ -54,14 +56,16 @@ def _make_sparse_true_model(n: int = 60) -> tuple[pd.DataFrame, list[str]]:
 
     y = 100 + 5 * signal_1 + 3 * signal_2 + rng.normal(0, 1, n)
 
-    df = pd.DataFrame({
-        "date": dates,
-        "total_import": y,
-        "useful_1": signal_1,
-        "useful_2": signal_2,
-        "useless_1": noise_1,
-        "useless_2": noise_2,
-    })
+    df = pd.DataFrame(
+        {
+            "date": dates,
+            "total_import": y,
+            "useful_1": signal_1,
+            "useful_2": signal_2,
+            "useless_1": noise_1,
+            "useless_2": noise_2,
+        }
+    )
     return df, ["useful_1", "useful_2", "useless_1", "useless_2"]
 
 
@@ -75,24 +79,27 @@ class TestSelectFeaturesVIF:
         selected = _select_features_vif(df, feature_cols, threshold=10.0)
 
         # 4 个特征中有 2 个 VIF 天文数字，至少移除 1 个
-        assert len(selected) < len(feature_cols), \
-            f"应至少移除 1 个共线性特征，剩余: {selected}"
+        assert len(selected) < len(feature_cols), f"应至少移除 1 个共线性特征，剩余: {selected}"
         # 移除后剩余特征的 VIF 应可接受（或只剩 1 个）
         if len(selected) > 1:
             from statsmodels.stats.outliers_influence import variance_inflation_factor
+
             X = df[selected].dropna()
             vifs = [variance_inflation_factor(X.values, i) for i in range(X.shape[1])]
-            assert max(vifs) <= 10.0 or len(selected) == 1, \
+            assert max(vifs) <= 10.0 or len(selected) == 1, (
                 f"剩余特征 VIF 仍过高: {dict(zip(selected, [round(v, 1) for v in vifs], strict=False))}"
+            )
 
     def test_keeps_independent(self):
         """独立特征应全部保留"""
         rng = np.random.RandomState(42)
-        df = pd.DataFrame({
-            "a": rng.normal(0, 1, 50),
-            "b": rng.normal(0, 1, 50),
-            "c": rng.normal(0, 1, 50),
-        })
+        df = pd.DataFrame(
+            {
+                "a": rng.normal(0, 1, 50),
+                "b": rng.normal(0, 1, 50),
+                "c": rng.normal(0, 1, 50),
+            }
+        )
         result = _select_features_vif(df, ["a", "b", "c"], threshold=10.0)
         assert set(result) == {"a", "b", "c"}, f"独立特征应全部保留: {result}"
 
@@ -109,11 +116,13 @@ class TestSelectFeaturesVIF:
 
     def test_insufficient_data(self):
         """数据行数不足时跳过筛选"""
-        df = pd.DataFrame({
-            "a": [1.0, 2.0],
-            "b": [3.0, 4.0],
-            "c": [5.0, 6.0],
-        })
+        df = pd.DataFrame(
+            {
+                "a": [1.0, 2.0],
+                "b": [3.0, 4.0],
+                "c": [5.0, 6.0],
+            }
+        )
         result = _select_features_vif(df, ["a", "b", "c"])
         # 数据太少（2行3列），应该直接返回原始列表
         assert set(result) == {"a", "b", "c"}
@@ -138,20 +147,24 @@ class TestSelectFeaturesLasso:
     def test_single_feature(self):
         """只有 1 个特征时直接返回"""
         rng = np.random.RandomState(42)
-        df = pd.DataFrame({
-            "total_import": rng.normal(0, 1, 30),
-            "a": rng.normal(0, 1, 30),
-        })
+        df = pd.DataFrame(
+            {
+                "total_import": rng.normal(0, 1, 30),
+                "a": rng.normal(0, 1, 30),
+            }
+        )
         result = _select_features_lasso(df, ["a"], "total_import")
         assert result == ["a"]
 
     def test_insufficient_data(self):
         """数据不足时跳过"""
-        df = pd.DataFrame({
-            "total_import": [1.0, 2.0, 3.0],
-            "a": [4.0, 5.0, 6.0],
-            "b": [7.0, 8.0, 9.0],
-        })
+        df = pd.DataFrame(
+            {
+                "total_import": [1.0, 2.0, 3.0],
+                "a": [4.0, 5.0, 6.0],
+                "b": [7.0, 8.0, 9.0],
+            }
+        )
         result = _select_features_lasso(df, ["a", "b"], "total_import")
         # 数据太少，返回原始特征
         assert set(result) == {"a", "b"}
@@ -166,10 +179,12 @@ class TestBuildFeatureDesignWithSelection:
         dates = pd.date_range("2022-01-31", periods=36, freq="M")
         base = rng.randint(150000, 250000, 36).astype(float)
 
-        df = pd.DataFrame({
-            "date": dates,
-            "total_import": base,
-        })
+        df = pd.DataFrame(
+            {
+                "date": dates,
+                "total_import": base,
+            }
+        )
         rc = {}
         design_df, feature_cols = build_feature_design(df, "total_import", rc)
         # VIF 筛选后不应有完全冗余的特征
@@ -184,10 +199,12 @@ class TestBuildFeatureDesignWithSelection:
         dates = pd.date_range("2022-01-31", periods=36, freq="M")
         base = rng.randint(150000, 250000, 36).astype(float)
 
-        df = pd.DataFrame({
-            "date": dates,
-            "total_import": base,
-        })
+        df = pd.DataFrame(
+            {
+                "date": dates,
+                "total_import": base,
+            }
+        )
         rc = {"feature_selection_method": "none"}
         design_df, feature_cols_none = build_feature_design(df, "total_import", rc)
 
@@ -195,18 +212,21 @@ class TestBuildFeatureDesignWithSelection:
         design_df2, feature_cols_vif = build_feature_design(df, "total_import", rc2)
 
         # none 模式应保留更多特征
-        assert len(feature_cols_none) >= len(feature_cols_vif), \
+        assert len(feature_cols_none) >= len(feature_cols_vif), (
             f"none({len(feature_cols_none)}) 应 >= vif({len(feature_cols_vif)})"
+        )
 
     def test_selection_lasso(self):
         """feature_selection_method='lasso' 正常工作"""
         rng = np.random.RandomState(42)
         dates = pd.date_range("2022-01-31", periods=48, freq="M")
-        df = pd.DataFrame({
-            "date": dates,
-            "total_import": rng.randint(150000, 250000, 48).astype(float),
-            "arrive_actual": rng.randint(100000, 200000, 48).astype(float),
-        })
+        df = pd.DataFrame(
+            {
+                "date": dates,
+                "total_import": rng.randint(150000, 250000, 48).astype(float),
+                "arrive_actual": rng.randint(100000, 200000, 48).astype(float),
+            }
+        )
         rc = {"feature_selection_method": "lasso"}
         design_df, feature_cols = build_feature_design(df, "total_import", rc)
         assert len(feature_cols) > 0

@@ -42,6 +42,7 @@
         ref="chartRef"
         :option="option"
         :height="height"
+        :chart-events="chartEvents"
         :table-data="{ rows: tableMeta.rows, cols: tableCols }"
       />
     </div>
@@ -127,6 +128,7 @@
     defineProps<{
       option: Record<string, unknown>
       height?: number
+      chartEvents?: Record<string, (params: any, chart: any) => void>
       /** 需要支持「二次展开」的列名（如 "其他"）；留空则禁用展开 */
       expandableKey?: string
       /** 给定日期，返回该日期下「其他」分组包含的明细项（按值降序） */

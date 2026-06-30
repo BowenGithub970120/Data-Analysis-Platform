@@ -27,14 +27,26 @@ class IFuturesDiscountRepository(ABC):
 
     @abstractmethod
     def get_futures_prices(
-        self, origin: str, part: str, percentile: float, start_date: str, end_date: str, data_sources: list[str] | None = None
+        self,
+        origin: str,
+        part: str,
+        percentile: float,
+        start_date: str,
+        end_date: str,
+        data_sources: list[str] | None = None,
     ) -> dict[str, float]:
         """获取期货价格（指定百分位），返回 {date_str: price}"""
         ...
 
     @abstractmethod
     def get_spot_prices(
-        self, origin: str, part: str, percentile: float, start_date: str, end_date: str, data_sources: list[str] | None = None
+        self,
+        origin: str,
+        part: str,
+        percentile: float,
+        start_date: str,
+        end_date: str,
+        data_sources: list[str] | None = None,
     ) -> dict[str, float]:
         """获取现货价格（指定百分位，必孚+牧集取并集），返回 {date_str: price}"""
         ...

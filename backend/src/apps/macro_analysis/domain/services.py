@@ -14,6 +14,8 @@ from .entities import (
     ForecastReport,
     MacroForecastConfig,
     ModelMetrics,
+    SubItemForecastPoint,
+    SubItemMetrics,
     YoYPoint,
 )
 from .interfaces import IMacroForecastEngine, IResultCache
@@ -157,6 +159,7 @@ class MacroAnalysisService:
         engine.train_window_months = config.train_window_months
         engine.adf_alpha = config.adf_alpha
         engine.granger_alpha = config.granger_alpha
+        engine.food_sub_mode = config.food_sub_mode
         if engine.train_window_months:
             logger.info("训练窗口: 最近 %d 个月", engine.train_window_months)
         else:
@@ -166,6 +169,7 @@ class MacroAnalysisService:
         candidate_rankings = None
         best_long_exog = None
         best_short_exog = None
+        is_long = config.forecast_type == "long"
 
         if config.mode == "auto":
             # 注入用户自定义参数
@@ -190,7 +194,7 @@ class MacroAnalysisService:
                 },
             }
 
-            ranking_df = engine.eval_all_candidate(is_long=True)
+            ranking_df = engine.eval_all_candidate(is_long=is_long)
             candidate_rankings = []
             if not ranking_df.empty:
                 for _, row in ranking_df.iterrows():
@@ -205,16 +209,21 @@ class MacroAnalysisService:
                         )
                     )
                 best_row = ranking_df.iloc[0]
-                best_long_exog = eval(best_row["食品变量"])
-                engine.best_long_exog["food"] = best_long_exog
+                best_selected = eval(best_row["食品变量"])
+                engine.best_long_exog["food"] = best_selected
                 engine.best_long_exog["nonfood"] = eval(best_row["非食品变量"])
+                best_long_exog = best_selected
             else:
                 # 候选评估失败，回退到默认外生变量
                 logger.warning("候选模型评估无结果，使用默认外生变量")
         else:
             # 手动模式：直接用用户指定的外生变量
-            engine.best_long_exog["food"] = config.long_food_exog
-            engine.best_long_exog["nonfood"] = config.long_nonfood_exog
+            if is_long:
+                engine.best_long_exog["food"] = config.long_food_exog
+                engine.best_long_exog["nonfood"] = config.long_nonfood_exog
+            else:
+                engine.best_long_exog["food"] = config.short_food_exog
+                engine.best_long_exog["nonfood"] = config.short_nonfood_exog
             engine.best_short_exog["food"] = config.short_food_exog
             engine.best_short_exog["nonfood"] = config.short_nonfood_exog
 
@@ -228,14 +237,23 @@ class MacroAnalysisService:
             engine.food_weight = pd.Series(float(config.food_weight), index=engine.data.index, name="food_weight")
             logger.info("使用前端配置的食品权重: %.1f%%", config.food_weight)
 
-        # 注入 SARIMAX 参数
-        engine.long_params["food"]["order"] = config.long_food_order.to_order()
-        engine.long_params["food"]["seasonal_order"] = config.long_food_seasonal.to_seasonal_order()
-        engine.long_params["nonfood"]["order"] = config.long_nonfood_order.to_order()
-        engine.long_params["nonfood"]["seasonal_order"] = config.long_nonfood_seasonal.to_seasonal_order()
+        # 注入 SARIMAX 参数（根据预测逻辑选择长期或短期参数集）
+        if is_long:
+            engine.long_params["food"]["order"] = config.long_food_order.to_order()
+            engine.long_params["food"]["seasonal_order"] = config.long_food_seasonal.to_seasonal_order()
+            engine.long_params["nonfood"]["order"] = config.long_nonfood_order.to_order()
+            engine.long_params["nonfood"]["seasonal_order"] = config.long_nonfood_seasonal.to_seasonal_order()
+        else:
+            # 短期模型：将 short_params 注入 long_params（引擎只读 long_params 做训练/预测）
+            engine.long_params["food"]["order"] = config.short_food_order.to_order()
+            engine.long_params["food"]["seasonal_order"] = config.short_food_seasonal.to_seasonal_order()
+            engine.long_params["nonfood"]["order"] = config.short_nonfood_order.to_order()
+            engine.long_params["nonfood"]["seasonal_order"] = config.short_nonfood_seasonal.to_seasonal_order()
+
+        logger.info("预测逻辑: %s", "长期" if is_long else "短期")
 
         # ════════════════════════════════════════════════════════════
-        #  训练长期模型（优先命中缓存）
+        #  训练模型（优先命中缓存）
         # ════════════════════════════════════════════════════════════
         cache_key = engine.compute_cache_key({})
         cache_hit = engine.load_model_cache(_cache_dir, cache_key)
@@ -321,10 +339,17 @@ class MacroAnalysisService:
                 val = hist_data.loc[dt_idx, "cpi_ring"]
                 if pd.notna(val):
                     actual = float(val)
+            # 预测期内有实际值的月份：将 forecast 同时写入 fitted，
+            # 让CPI拟合值（绿线）与实际值（蓝线）对齐到同一日期范围
+            forecast_val = float(pred_df.loc[dt_idx, "cpi_ring"])
+            fitted_val = None
+            if dt_idx in fitted_df.index:
+                fitted_val = float(fitted_df.loc[dt_idx, "cpi_ring"])
             fp = ForecastPoint(
                 date=dt_idx.strftime("%Y-%m-%d"),
                 actual=actual,
-                forecast=float(pred_df.loc[dt_idx, "cpi_ring"]),
+                fitted=fitted_val,
+                forecast=forecast_val,
                 food_ring=float(pred_df.loc[dt_idx, "food_ring"]),
                 nonfood_ring=float(pred_df.loc[dt_idx, "nonfood_ring"]),
                 lower=float(pred_df.loc[dt_idx, "lower"]),
@@ -351,6 +376,77 @@ class MacroAnalysisService:
         food_coefficients = self._extract_coefficients(engine.model_food_long)
         nonfood_coefficients = self._extract_coefficients(engine.model_nonfood_long)
 
+        # ════════════════════════════════════════════════════════════
+        #  子项预测与评估（方案B需要子项模型，方案A用于独立图表展示）
+        # ════════════════════════════════════════════════════════════
+        SUB_ENDOG_LABELS = {
+            "food_oil_ring": "食用油",
+            "food_meat_ring": "畜肉",
+            "food_egg_ring": "蛋类",
+            "food_veg_ring": "鲜菜",
+            "food_fruit_ring": "鲜果",
+            "food_aquatic_ring": "水产品",
+        }
+        sub_item_forecasts = []
+        sub_item_metrics_list = []
+
+        try:
+            engine.grid_search_sub_orders()
+            engine.train_sub_models()
+
+            # 子项回溯评估
+            eval_df = engine.eval_sub_items()
+            if not eval_df.empty:
+                for _, row in eval_df.iterrows():
+                    sub_item_metrics_list.append(
+                        SubItemMetrics(
+                            sub_item=SUB_ENDOG_LABELS.get(row["子项"], row["子项"]),
+                            rmse=row["RMSE"],
+                            direction_accuracy=row["方向胜率"],
+                            valid_count=row["有效预测数"],
+                        )
+                    )
+
+            # 子项预测
+            sub_pred_df = engine.forecast_with_sub_items(steps=config.forecast_steps, exog_fut=exog_fut)
+
+            # 历史拟合值
+            for endog_col, label in SUB_ENDOG_LABELS.items():
+                model = engine.sub_models.get(endog_col)
+                if model is None:
+                    continue
+                fv = model.fittedvalues
+                for dt_idx in fv.index:
+                    if dt_idx not in hist_data.index:
+                        continue
+                    actual_val = hist_data.loc[dt_idx, endog_col] if endog_col in hist_data.columns else None
+                    if actual_val is not None and pd.isna(actual_val):
+                        actual_val = None
+                    sub_item_forecasts.append(
+                        SubItemForecastPoint(
+                            date=dt_idx.strftime("%Y-%m-%d"),
+                            sub_item=label,
+                            actual=float(actual_val) if actual_val is not None and pd.notna(actual_val) else None,
+                            fitted=float(fv.loc[dt_idx]) if dt_idx in fv.index else None,
+                        )
+                    )
+
+            # 未来预测
+            for dt_idx in sub_pred_df.index:
+                for endog_col, label in SUB_ENDOG_LABELS.items():
+                    if endog_col in sub_pred_df.columns:
+                        val = sub_pred_df.loc[dt_idx, endog_col]
+                        if pd.notna(val):
+                            sub_item_forecasts.append(
+                                SubItemForecastPoint(
+                                    date=dt_idx.strftime("%Y-%m-%d"),
+                                    sub_item=label,
+                                    forecast=float(val),
+                                )
+                            )
+        except Exception as e:
+            logger.warning("子项预测失败: %s", e)
+
         # 计算评估指标
         metrics = ModelMetrics()
 
@@ -363,6 +459,8 @@ class MacroAnalysisService:
             best_short_exog=best_short_exog or config.short_food_exog,
             food_model_coefficients=food_coefficients,
             nonfood_model_coefficients=nonfood_coefficients,
+            sub_item_forecasts=sub_item_forecasts,
+            sub_item_metrics=sub_item_metrics_list if sub_item_metrics_list else None,
         )
 
         # 预测结果持久化 — 通过 IResultCache 端口

@@ -55,6 +55,19 @@ IFIND_COLUMN_MAP = {
     "期货结算价:焦煤指数": "coal",
     # 农业生产资料
     "农业生产资料价格指数": "agri_input",
+    # 子项 CPI（食品子项建模用）
+    "CPI:食品烟酒:食用油:环比": "food_oil_ring",
+    "CPI:食品烟酒:畜肉类:环比": "food_meat_ring",
+    "CPI:食品烟酒:蛋:环比": "food_egg_ring",
+    "CPI:食品烟酒:鲜菜:环比": "food_veg_ring",
+    "CPI:食品烟酒:鲜果:环比": "food_fruit_ring",
+    "CPI:食品烟酒:水产品:环比": "food_aquatic_ring",
+    # 子项外生变量（市场价格）
+    "36个城市平均零售价:桶装花生油": "peanut_oil",
+    "平均批发价:鸡蛋": "egg_wholesale",
+    "平均批发价:牛肉": "beef_wholesale",
+    "平均批发价:4种水产品": "aquatic4",
+    "平均批发价:6种重点监测水果": "fruit6",
 }
 
 # 聚合规则: 不同列的月度聚合方式
@@ -97,6 +110,20 @@ OPTIONAL_COLUMNS = [
     "coal",
     "pig_grain",
     "agri_input",
+    # 食品子项 CPI（方案A/B 预测用）
+    "food_oil_ring",
+    "food_meat_ring",
+    "food_egg_ring",
+    "food_veg_ring",
+    "food_fruit_ring",
+    "food_aquatic_ring",
+    # 食品子项外生变量
+    "peanut_oil",
+    "egg_wholesale",
+    "beef_wholesale",
+    "veg28",
+    "fruit6",
+    "aquatic4",
 ]
 
 
@@ -150,10 +177,25 @@ class MacroSourceRepository(IMacroSourceRepository):
         # 确保索引为日期
         df = self._ensure_datetime_index(df)
         if df.empty:
-            return df
+            raise ValueError(
+                "Excel 解析后无有效数据。请确认: 1) 日期列格式正确 (YYYY-MM-DD) "
+                "2) 至少有一行数据 3) 模板第1行注释行已删除或保留均可"
+            )
 
         # 统一转为月度数据（根据每列聚合规则）
         df_monthly = self._resample_to_monthly(df)
+
+        # 校验：解析后必须包含至少一个必选列，否则报清晰错误给前端
+        matched_required = [c for c in REQUIRED_COLUMNS if c in df_monthly.columns]
+        if not matched_required:
+            available = list(df_monthly.columns) if not df_monthly.empty else []
+            detected_format = "iFinD" if format_type == "ifind" else "标准格式"
+            raise ValueError(
+                f"Excel 解析失败：检测为{detected_format}，但未找到任何必选列（{', '.join(REQUIRED_COLUMNS[:5])}...）。"
+                f"当前列名: {available[:10] if available else '(无列)'}。"
+                f"请确认: 1) 已删除模板第1行的'提示'注释行 2) 列名与模板一致 3) 不是 iFinD 特殊格式"
+            )
+
         self._conversion_info = {
             "source_format": format_type,
             "original_rows": len(df),
@@ -166,16 +208,47 @@ class MacroSourceRepository(IMacroSourceRepository):
     def _detect_format(raw: pd.DataFrame) -> str:
         """
         根据内容判断文件格式。
-        iFinD 特征: 第2行(index=1)含"CPI"、"PMI"等中文指标名前缀
+
+        策略（防误判）：
+          1. 先检查是否为标准模板（英文列名 cpi_ring / food_ring）→ 直接返回 standard
+          2. 再检查 iFinD 特征（前2行含中文指标名）→ 返回 ifind
+          3. 兜底返回 standard
+
+        原因：模板表头行含 "cpi_ring"，其子串 "CPI" 会被 iFinD 关键词误命中，
+        导致 _parse_ifind 处理标准模板时抛 "arg must be a list, tuple..."。
         """
         if raw.shape[0] < 5:
             return "standard"
 
-        # 检查第2行（index=1，iFinD中为指标名称行）
-        row2 = [str(x).strip() if pd.notna(x) else "" for x in raw.iloc[1].tolist()]
-        row1 = [str(x).strip() if pd.notna(x) else "" for x in raw.iloc[0].tolist()]
+        # 步骤1: 检测模板注释行（含"提示"），跳过注释找到真实表头
+        header_row_idx = 0
+        for i in range(min(3, len(raw))):
+            first_cell = str(raw.iloc[i, 0]).strip() if pd.notna(raw.iloc[i, 0]) else ""
+            if first_cell and "提示" in first_cell:
+                header_row_idx = i + 1
+                break
 
-        # iFinD 特征词
+        # 提取真实表头行文本（小写）
+        header_text = (
+            " ".join(
+                [
+                    str(raw.iloc[header_row_idx, c]).strip().lower() if pd.notna(raw.iloc[header_row_idx, c]) else ""
+                    for c in range(raw.shape[1])
+                ]
+            )
+            if header_row_idx < len(raw)
+            else ""
+        )
+
+        # 步骤2: 标准模板特征 — 英文列名（cpi_ring / food_ring 等），优先判定
+        standard_indicators = ["cpi_ring", "food_ring", "non_food_ring"]
+        if any(indicator in header_text for indicator in standard_indicators):
+            return "standard"
+
+        # 步骤3: iFinD 特征词检测（仅在不匹配标准模板时运行）
+        row1 = [str(x).strip() if pd.notna(x) else "" for x in raw.iloc[0].tolist()]
+        row2 = [str(x).strip() if pd.notna(x) else "" for x in raw.iloc[1].tolist()]
+
         ifind_keywords = ["CPI", "PMI", "猪肉", "蔬菜", "能繁母猪", "CRB", "布伦特", "批发价格指数"]
         cell_text = " ".join(row1 + row2)
         for kw in ifind_keywords:
@@ -216,11 +289,16 @@ class MacroSourceRepository(IMacroSourceRepository):
 
         logger.info("iFinD 列名行: 第 %d 行 (%d 个关键词命中)", name_row_idx, max_hits)
 
-        # 提取列名
+        # 提取列名（去重：iFinD 导出可能有重复指标列，如"CPI:…牛肉:环比"出现两次）
         col_names = []
+        seen = set()
         for val in raw.iloc[name_row_idx].tolist():
             name = str(val).strip() if pd.notna(val) else ""
-            col_names.append(IFIND_COLUMN_MAP.get(name, name))
+            mapped = IFIND_COLUMN_MAP.get(name, name)
+            if mapped in seen:
+                mapped = f"{mapped}_dup"  # 避免 df[col] 返回 DataFrame 而非 Series
+            seen.add(mapped)
+            col_names.append(mapped)
 
         # 列名行之后的所有行：先跳过频率/单位等元数据行
         # 查找第一个日期行（包含 datetime 或其他可识别日期的行）
@@ -235,8 +313,8 @@ class MacroSourceRepository(IMacroSourceRepository):
                     if dt > pd.Timestamp("1980-01-01") and dt < pd.Timestamp("2100-01-01"):
                         best_data_start = i
                         break
-                except Exception as _exc:
-                    logger.exception("Suppressed error in repositories")
+                except Exception:
+                    # 正常：频率/单位等元数据行不是日期，跳过
                     pass
 
         df = raw.iloc[best_data_start:].copy()
@@ -261,12 +339,31 @@ class MacroSourceRepository(IMacroSourceRepository):
         return df
 
     def _parse_standard(self, raw: pd.DataFrame) -> pd.DataFrame:
-        """解析标准格式：第一行作为列名，第一列作为日期索引"""
-        # 自动寻找包含日期列的位置
+        """解析标准格式：第一行作为列名，第一列作为日期索引
+        自动跳过模板注释行（如"提示：..."）"""
         df = raw.copy()
-        # 尝试第一行作为header
-        new_header = df.iloc[0].astype(str).tolist()
-        df = df.iloc[1:]
+
+        # 查找真正的表头行：跳过顶部的注释行（模板第一行 "提示：..."）
+        header_idx = 0
+        for i in range(min(5, len(df))):
+            first_cell = str(df.iloc[i, 0]).strip() if pd.notna(df.iloc[i, 0]) else ""
+            # 模板注释行特征：包含中文提示词 且 不含数据列关键词
+            if first_cell and "提示" in first_cell:
+                header_idx = i + 1
+                break
+
+        # 如果前几行看起来都像数据行而不是表头（找包含日期/英文字段名的行）
+        if header_idx == 0:
+            for i in range(min(5, len(df))):
+                first_cell = str(df.iloc[i, 0]).strip() if pd.notna(df.iloc[i, 0]) else ""
+                if first_cell.lower() in ("date", "日期") or any(
+                    kw in first_cell for kw in ("cpi", "food", "veg", "pork", "crb", "pmi")
+                ):
+                    header_idx = i
+                    break
+
+        new_header = df.iloc[header_idx].astype(str).tolist()
+        df = df.iloc[header_idx + 1 :].reset_index(drop=True)
         df.columns = new_header
 
         # 第一列作为日期

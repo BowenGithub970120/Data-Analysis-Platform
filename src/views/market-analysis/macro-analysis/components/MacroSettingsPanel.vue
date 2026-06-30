@@ -59,6 +59,41 @@
           <div v-if="store.mode === 'auto'" class="macro-hint">
             自动遍历 24 组外生变量组合，通过滚动窗口回测选出最优模型
           </div>
+          <!-- 预测逻辑切换：长期 vs 短期 -->
+          <div class="macro-param-group" style="margin-top: 16px">
+            <h5 style="margin-bottom: 4px; border-left-color: #e6a23c">预测逻辑</h5>
+            <ElRadioGroup v-model="store.forecastType" class="mb-3">
+              <ElRadio value="long">长期预测</ElRadio>
+              <ElRadio value="short">短期预测</ElRadio>
+            </ElRadioGroup>
+            <div class="macro-hint" style="background: #fdf6ec">
+              <template v-if="store.forecastType === 'long'">
+                长期预测使用 SARIMAX 多步前瞻，适合年度 CPI 同比预测和趋势判断。d=1, D=0
+                参数确保远期收敛。
+              </template>
+              <template v-else>
+                短期预测使用 SARIMAX 滚动单步预测，适合月度 CPI 拐点判断。d=0, D=0
+                参数保持短期敏感性。
+              </template>
+            </div>
+          </div>
+
+          <!-- 食品子项建模方式 -->
+          <div class="macro-param-group" style="margin-top: 16px">
+            <h5 style="margin-bottom: 4px; border-left-color: #e6a23c">食品子项建模方式</h5>
+            <ElRadioGroup v-model="store.foodSubMode" size="small" class="mb-3">
+              <ElRadio value="sub_synthesis">方案A：子项加权合成</ElRadio>
+              <ElRadio value="sub_exog">方案B：子项作为外生变量</ElRadio>
+            </ElRadioGroup>
+            <div class="macro-hint" style="background: #fdf6ec">
+              <template v-if="store.foodSubMode === 'sub_synthesis'">
+                方案A：食品CPI由子项（猪肉、蔬菜、鸡蛋等）按权重加权合成，各子项分别用SARIMAX建模预测后汇总，适合子项数据完整且权重稳定的场景。
+              </template>
+              <template v-else>
+                方案B：将子项月度环比预测值作为食品模型的外生变量，替代市场价格变量（如veg_l3、pork_l3），模型能更直接地捕捉食品价格的微观驱动因素。
+              </template>
+            </div>
+          </div>
         </ElCollapseItem>
 
         <ElCollapseItem v-if="store.mode === 'manual'" title="SARIMAX 模型参数" name="params">
@@ -182,7 +217,9 @@
           </div>
         </ElCollapseItem>
       </ElCollapse>
+    </div>
 
+    <template #footer>
       <div class="macro-settings-footer">
         <ElButton @click="handleClose">取消</ElButton>
         <ElButton
@@ -193,7 +230,7 @@
           训练模型并预测
         </ElButton>
       </div>
-    </div>
+    </template>
   </ElDrawer>
 </template>
 
@@ -264,9 +301,6 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-    height: calc(100vh - 120px);
-    padding-bottom: 60px;
-    overflow-y: auto;
   }
 
   .macro-source-actions {
@@ -338,14 +372,9 @@
   }
 
   .macro-settings-footer {
-    position: sticky;
-    bottom: 0;
     display: flex;
-    gap: 8px;
+    gap: 12px;
     justify-content: flex-end;
-    padding: 12px 0;
-    background: #fff;
-    border-top: 1px solid #ebeef5;
   }
 
   .mb-3 {

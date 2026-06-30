@@ -58,18 +58,21 @@ class BaseMiniProgramCrawler(ABC):
         """插入价格数据，ON CONFLICT 忽略重复"""
         import hashlib
         from datetime import datetime
+
         try:
             conn = self._get_conn()
-            
+
             source_miniapp = data.get("source_miniapp", self.miniapp_id)
-            data_source = '酷快' if source_miniapp == 'cokuai' else '阿巴圭' if source_miniapp == 'abagui' else source_miniapp
-            
+            data_source = (
+                "酷快" if source_miniapp == "cokuai" else "阿巴圭" if source_miniapp == "abagui" else source_miniapp
+            )
+
             date = data.get("published_date", "")
-            
+
             product_category = ""
             product_name = ""
-            
-            if source_miniapp == 'abagui':
+
+            if source_miniapp == "abagui":
                 article_title = data.get("article_title", "")
                 if article_title and " - " in article_title:
                     product_category = article_title.split(" - ")[0]
@@ -85,55 +88,69 @@ class BaseMiniProgramCrawler(ABC):
             else:
                 product_category = "牛产品"
                 product_name = data.get("product_name", "")
-                
+
             factory_code = data.get("part", "")
             origin = data.get("origin", "")
-            
+
             raw_price = data.get("price")
             price = None
             if raw_price is not None:
-                if source_miniapp == 'cokuai':
+                if source_miniapp == "cokuai":
                     price = float(raw_price) * 1000
                 else:
                     price = float(raw_price)
-                    
+
             currency_type = "RMB"
             feeding_mode = data.get("feeding_mode", "")
             price_type = data.get("price_type", "")
-            
+
             spec = data.get("spec", "")
             warehouse = data.get("warehouse", "")
-            
+
             quantity_val = data.get("quantity", "")
             quantity_unit = data.get("quantity_unit", "")
             quantity = f"{quantity_val} {quantity_unit}".strip() if quantity_val else ""
-            
+
             created_at = datetime.now().isoformat()
-            
+
             # Generate sku_code
             raw_str = f"{data_source}|{origin}|{product_name}|{feeding_mode}"
-            sku_code = "WX_" + hashlib.md5(raw_str.encode('utf-8')).hexdigest()[:12].upper()
-            
+            sku_code = "WX_" + hashlib.md5(raw_str.encode("utf-8")).hexdigest()[:12].upper()
+
             # Insert into products
-            conn.execute('''
+            conn.execute(
+                """
                 INSERT OR IGNORE INTO products (
                     sku_code, data_source, product_category, origin, feeding_mode, product_name, created_at, updated_at
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            ''', (
-                sku_code, data_source, product_category, origin, feeding_mode, product_name, created_at, created_at
-            ))
-            
+            """,
+                (sku_code, data_source, product_category, origin, feeding_mode, product_name, created_at, created_at),
+            )
+
             # Insert into prices
-            conn.execute('''
+            conn.execute(
+                """
                 INSERT INTO prices (
                     sku_code, factory_code, date, supply_type, price_type, price, currency_type, 
                     grade, spec, warehouse, quantity, created_at
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ''', (
-                sku_code, factory_code, date, '现货', price_type, price, currency_type,
-                '', spec, warehouse, quantity, created_at
-            ))
-            
+            """,
+                (
+                    sku_code,
+                    factory_code,
+                    date,
+                    "现货",
+                    price_type,
+                    price,
+                    currency_type,
+                    "",
+                    spec,
+                    warehouse,
+                    quantity,
+                    created_at,
+                ),
+            )
+
             conn.commit()
             conn.close()
             return True
@@ -163,7 +180,9 @@ class BaseMiniProgramCrawler(ABC):
     def get_stats(self) -> dict[str, Any]:
         try:
             conn = self._get_conn()
-            data_source = '酷快' if self.miniapp_id == 'cokuai' else '阿巴圭' if self.miniapp_id == 'abagui' else self.miniapp_id
+            data_source = (
+                "酷快" if self.miniapp_id == "cokuai" else "阿巴圭" if self.miniapp_id == "abagui" else self.miniapp_id
+            )
             total = conn.execute(
                 "SELECT COUNT(*) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source=?",
                 (data_source,),

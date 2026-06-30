@@ -44,8 +44,9 @@ class TestBacktestRolling:
         model = FeatureRegressionModel()
         result = model.backtest(df, "total_import", {})
         assert result.status != "failed", f"backtest 失败: {result.error_message}"
-        assert result.diagnostics.get("backtest_method") == "rolling", \
+        assert result.diagnostics.get("backtest_method") == "rolling", (
             f"backtest_method 应为 'rolling'，实际: {result.diagnostics.get('backtest_method')}"
+        )
 
     def test_rolling_mape_is_valid(self):
         """backtest_mape 应为有效浮点数（非 nan）"""
@@ -62,9 +63,7 @@ class TestBacktestRolling:
         result = model.backtest(df, "total_import", {})
         assert not result.predictions.empty, "predictions 不应为空"
         # predictions 索引应为日期（datetime）
-        assert pd.api.types.is_datetime64_any_dtype(
-            result.predictions.index
-        ), "predictions 索引应为 datetime"
+        assert pd.api.types.is_datetime64_any_dtype(result.predictions.index), "predictions 索引应为 datetime"
 
     def test_rolling_mape_higher_than_full_fit(self):
         """

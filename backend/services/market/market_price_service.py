@@ -244,7 +244,11 @@ def query_prices(
 
         order = "ORDER BY p.date DESC, p.id DESC"
         if sort_by and sort_by in VALID_PRICE_SORT_COLS:
-            prefix = "pr." if sort_by in ("product_category", "origin", "feeding_mode", "product_name", "data_source") else "p."
+            prefix = (
+                "pr."
+                if sort_by in ("product_category", "origin", "feeding_mode", "product_name", "data_source")
+                else "p."
+            )
             order = f"ORDER BY {prefix}{sort_by} {'ASC' if sort_order.lower() == 'asc' else 'DESC'}"
 
         offset = (page - 1) * page_size
@@ -402,22 +406,26 @@ def get_distinct_all() -> dict:
     conn = _get_conn()
     try:
         res = {}
-        
+
         # Products
         for col in ["data_source", "product_category", "origin", "feeding_mode", "product_name"]:
-            rows = conn.execute(f"SELECT DISTINCT {col} FROM products WHERE {col} IS NOT NULL AND {col} != ''").fetchall()
+            rows = conn.execute(
+                f"SELECT DISTINCT {col} FROM products WHERE {col} IS NOT NULL AND {col} != ''"
+            ).fetchall()
             res[col] = [r[0] for r in rows]
-            
+
         # Prices
         for col in ["factory_code", "supply_type", "price_type", "currency_type", "grade"]:
             rows = conn.execute(f"SELECT DISTINCT {col} FROM prices WHERE {col} IS NOT NULL AND {col} != ''").fetchall()
             res[col] = [r[0] for r in rows]
-            
+
         # Macro
         for col in ["factor_name", "category_path", "product_category", "unit", "price_type"]:
-            rows = conn.execute(f"SELECT DISTINCT {col} FROM mooket_macro_data WHERE {col} IS NOT NULL AND {col} != ''").fetchall()
+            rows = conn.execute(
+                f"SELECT DISTINCT {col} FROM mooket_macro_data WHERE {col} IS NOT NULL AND {col} != ''"
+            ).fetchall()
             res[f"macro{col.replace('_', ' ').title().replace(' ', '')}"] = [r[0] for r in rows]
-            
+
         return res
     finally:
         conn.close()

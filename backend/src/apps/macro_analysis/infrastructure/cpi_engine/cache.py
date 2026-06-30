@@ -23,6 +23,7 @@ def compute_cache_key(
     nonfood_exog: list,
     long_params: dict,
     train_window_months: int | None = None,
+    food_sub_mode: str = "sub_synthesis",
 ) -> str:
     """基于数据+配置生成缓存指纹，变更任一即失效（含外生变量组合）。
 
@@ -56,6 +57,7 @@ def compute_cache_key(
         "best_long_food_exog": food_exog,
         "best_long_nonfood_exog": nonfood_exog,
         "train_window_months": train_window_months,
+        "food_sub_mode": food_sub_mode,
     }
     raw = json.dumps(payload, sort_keys=True, default=str)
     return hashlib.md5(raw.encode()).hexdigest()

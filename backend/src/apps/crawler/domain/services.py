@@ -315,10 +315,17 @@ class CrawlerProcessService:
 
         try:
             conn = sqlite3.connect(MARKET_PRICES_DB, timeout=30)
-            total = conn.execute("SELECT COUNT(*) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '牧集数据'").fetchone()[0]
+            total = conn.execute(
+                "SELECT COUNT(*) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '牧集数据'"
+            ).fetchone()[0]
             today = datetime.now().strftime("%Y-%m-%d")
-            today_count = conn.execute("SELECT COUNT(*) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '牧集数据' AND p.date=?", (today,)).fetchone()[0]
-            last = conn.execute("SELECT MAX(date) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '牧集数据'").fetchone()[0]
+            today_count = conn.execute(
+                "SELECT COUNT(*) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '牧集数据' AND p.date=?",
+                (today,),
+            ).fetchone()[0]
+            last = conn.execute(
+                "SELECT MAX(date) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '牧集数据'"
+            ).fetchone()[0]
             conn.close()
             return {"total": total, "today": today_count, "last_update": last}
         except Exception as _exc:

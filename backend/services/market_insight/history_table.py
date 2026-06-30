@@ -32,7 +32,7 @@ from .constants import (
     _json_safe,
 )
 from .excel_parser import summarize_data_quality
-from .result_builder import _build_market_insight_result
+from .orchestrator import _build_market_insight_result
 
 logger = logging.getLogger(__name__)
 

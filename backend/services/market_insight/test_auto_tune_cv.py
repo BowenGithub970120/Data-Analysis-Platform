@@ -11,7 +11,7 @@ Batch 6 测试：_auto_tune_params 使用 Rolling CV 定阶
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', '..'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 
 import numpy as np
 import pandas as pd
@@ -29,10 +29,12 @@ def _make_monthly_df(n: int = 48, seed: int = 42) -> pd.DataFrame:
     trend = 50000 + 200 * t
     noise = rng.normal(0, 2000, n)
     values = trend + seasonal + noise
-    return pd.DataFrame({
-        "date": dates,
-        "brazil": values,
-    })
+    return pd.DataFrame(
+        {
+            "date": dates,
+            "brazil": values,
+        }
+    )
 
 
 class TestAutoTuneParams:

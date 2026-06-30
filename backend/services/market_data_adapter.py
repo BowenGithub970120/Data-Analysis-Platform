@@ -633,9 +633,7 @@ def _load_mooket_series(field: str, start_date: str | None, end_date: str | None
     """Mooket 数据加载：从 market_prices.db 的 prices 表读取价格时序数据。"""
     if field != "price":
         raise ValueError("Mooket 当前仅支持价格字段映射为 sktime 主序列")
-    query = (
-        "SELECT p.date as timestamp, p.price as value FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '牧集数据' AND p.date IS NOT NULL AND p.price IS NOT NULL"
-    )
+    query = "SELECT p.date as timestamp, p.price as value FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '牧集数据' AND p.date IS NOT NULL AND p.price IS NOT NULL"
     frame = pd.read_sql_query(query, f"sqlite:///{MARKET_PRICES_DB_PATH}")
     points = _normalize_project_points(frame.to_dict(orient="records"), "value")
     if start_date:

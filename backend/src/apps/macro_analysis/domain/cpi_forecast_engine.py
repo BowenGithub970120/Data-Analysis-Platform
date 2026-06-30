@@ -58,8 +58,8 @@ class CPICpiForecast:
         "spring_pre": {"lags": [], "category": "spring"},
         "spring_dur": {"lags": [], "category": "spring"},
         "spring_post": {"lags": [], "category": "spring"},
-        "veg": {"lags": [1, 3], "category": "food"},   # 28种重点监测蔬菜批发价
-        "pork": {"lags": [1, 3], "category": "food"},   # 猪肉批发价
+        "veg": {"lags": [1, 3], "category": "food"},  # 28种重点监测蔬菜批发价
+        "pork": {"lags": [1, 3], "category": "food"},  # 猪肉批发价
         "sow": {"lags": [6], "category": "food"},
         "crb": {"lags": [1], "category": "nonfood"},
         "crude": {"lags": [1], "category": "nonfood"},

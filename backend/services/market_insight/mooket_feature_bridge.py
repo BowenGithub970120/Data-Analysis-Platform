@@ -266,9 +266,7 @@ def build_all_shipment_features(
     """
     result: dict[str, pd.Series] = {}
     for country_name, country_key in _SHIPMENT_COUNTRY_MAP.items():
-        actual, forecast_next = build_country_shipment_series(
-            long_df, date_index, country_name, country_key
-        )
+        actual, forecast_next = build_country_shipment_series(long_df, date_index, country_name, country_key)
         result[actual.name] = actual
         result[forecast_next.name] = forecast_next
     logger.info("装船特征加载完成: %d 列（%d 国）", len(result), len(_SHIPMENT_COUNTRY_MAP))
@@ -310,9 +308,7 @@ def build_brazil_customs_features(
         sub = bc_df[bc_df["metric_name"] == metric_name].copy()
         if sub.empty:
             continue
-        sub = sub[["date", "value"]].dropna(subset=["date"]).drop_duplicates(
-            subset=["date"], keep="last"
-        )
+        sub = sub[["date", "value"]].dropna(subset=["date"]).drop_duplicates(subset=["date"], keep="last")
         series = sub.set_index("date")["value"].sort_index()
         # 月频对齐
         series.index = series.index.to_period("M").to_timestamp()

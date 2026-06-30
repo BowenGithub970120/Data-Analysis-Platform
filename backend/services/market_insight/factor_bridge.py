@@ -56,16 +56,18 @@ def compute_factor_scores(
     # ── 自动选择特征列 ─────────────────────────────────────────────
     if feature_cols is None:
         exclude = {
-            "date", "year_month", "month_num", "quarter_num",
-            "country_sum", "other_countries",
-            "total_import", "beef_arrive",
+            "date",
+            "year_month",
+            "month_num",
+            "quarter_num",
+            "country_sum",
+            "other_countries",
+            "total_import",
+            "beef_arrive",
         }
         if target_col and target_col in df.columns:
             exclude.add(target_col)
-        feature_cols = [
-            col for col in df.columns
-            if col not in exclude and pd.api.types.is_numeric_dtype(df[col])
-        ]
+        feature_cols = [col for col in df.columns if col not in exclude and pd.api.types.is_numeric_dtype(df[col])]
 
     if len(feature_cols) < 2:
         # 特征太少，不做 PCA
@@ -106,7 +108,7 @@ def compute_factor_scores(
     factor_scores = pca.transform(X_scaled)  # shape: (n_samples, n_components)
 
     # ── 注入 DataFrame ──────────────────────────────────────────
-    factor_cols = [f"factor_{i+1}" for i in range(n_components)]
+    factor_cols = [f"factor_{i + 1}" for i in range(n_components)]
     for i, col in enumerate(factor_cols):
         df[col] = factor_scores[:, i]
 
@@ -136,8 +138,7 @@ def should_use_factor_scores(
     if not runtime_config.get("use_factor_scores", False):
         return False
     numeric_cols = [
-        col for col in monthly_df.columns
-        if col != target_col and pd.api.types.is_numeric_dtype(monthly_df[col])
+        col for col in monthly_df.columns if col != target_col and pd.api.types.is_numeric_dtype(monthly_df[col])
     ]
     if len(numeric_cols) < 2:
         return False

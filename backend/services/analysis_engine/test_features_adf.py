@@ -15,7 +15,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', '..'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 
 from backend.services.analysis_engine.features import (
     _EXOG_RAW_COLS,
@@ -118,7 +118,9 @@ class TestEnsureStationarity:
 
     def test_missing_columns_skipped(self):
         """不存在的列应被跳过"""
-        df = pd.DataFrame({"date": pd.date_range("2022-01-31", periods=24, freq="M"), "total_import": np.random.rand(24) * 100000})
+        df = pd.DataFrame(
+            {"date": pd.date_range("2022-01-31", periods=24, freq="M"), "total_import": np.random.rand(24) * 100000}
+        )
         rc = {}
         df_out, rc_out = _ensure_exog_stationarity(df, rc)
         assert rc_out.get("feature_transforms", {}) == {}, "无外生变量时 transforms 应为空"

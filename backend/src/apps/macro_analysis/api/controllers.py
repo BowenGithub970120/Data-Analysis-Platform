@@ -19,6 +19,8 @@ from ..domain.entities import (
     ForecastPoint,
     MacroForecastConfig,
     SarimaxParams,
+    SubItemForecastPoint,
+    SubItemMetrics,
     YoYPoint,
 )
 from .schemas import (
@@ -28,6 +30,8 @@ from .schemas import (
     ForecastReportResponse,
     MacroRuntimeConfigRequest,
     ModelMetricsSchema,
+    SubItemForecastPointSchema,
+    SubItemMetricsSchema,
     YoYPointSchema,
 )
 
@@ -61,6 +65,7 @@ def _sarimax_from_schema(schema) -> SarimaxParams:
 def _config_from_request(req: MacroRuntimeConfigRequest) -> MacroForecastConfig:
     return MacroForecastConfig(
         mode=req.mode,
+        forecast_type=req.forecast_type,
         data_source_mode=req.data_source_mode,
         database_table=req.database_table,
         long_food_order=_sarimax_from_schema(req.long_food_order),
@@ -81,6 +86,7 @@ def _config_from_request(req: MacroRuntimeConfigRequest) -> MacroForecastConfig:
         granger_alpha=req.granger_alpha,
         food_weight=req.food_weight,
         train_window_months=req.train_window_months,
+        food_sub_mode=req.food_sub_mode,
     )
 
 
@@ -118,6 +124,16 @@ def _report_to_response(report) -> ForecastReportResponse:
             parameter=c.parameter, value=c.value, std_error=c.std_error, p_value=c.p_value, significance=c.significance
         )
 
+    def _sfp(p: SubItemForecastPoint) -> SubItemForecastPointSchema:
+        return SubItemForecastPointSchema(
+            date=p.date, sub_item=p.sub_item, actual=p.actual, fitted=p.fitted, forecast=p.forecast
+        )
+
+    def _sm(m: SubItemMetrics) -> SubItemMetricsSchema:
+        return SubItemMetricsSchema(
+            sub_item=m.sub_item, rmse=m.rmse, direction_accuracy=m.direction_accuracy, valid_count=m.valid_count
+        )
+
     metric_schema = None
     if report.metrics:
         metric_schema = ModelMetricsSchema(
@@ -137,6 +153,8 @@ def _report_to_response(report) -> ForecastReportResponse:
         food_model_coefficients=[_coef(c) for c in report.food_model_coefficients],
         nonfood_model_coefficients=[_coef(c) for c in report.nonfood_model_coefficients],
         annual_growth=report.annual_growth,
+        sub_item_forecasts=[_sfp(p) for p in (report.sub_item_forecasts or [])],
+        sub_item_metrics=[_sm(m) for m in (report.sub_item_metrics or [])] if report.sub_item_metrics else None,
     )
 
 
@@ -155,9 +173,13 @@ async def upload_source(file: UploadFile = File(...)):
         # 持久化到数据库（主存储）
         _repository.save_to_db()
         return {"data": {"uploaded_filename": file.filename, "status": "ok"}, "error": None}
+    except ValueError as e:
+        # 格式/校验错误，直接返回友好消息
+        logger.warning("上传数据源校验失败: %s", e)
+        return {"data": None, "error": str(e)}
     except Exception as e:
         logger.exception("上传数据源失败")
-        return {"data": None, "error": str(e)}
+        return {"data": None, "error": f"上传失败: {e}. 请确认Excel格式符合模板（第一行列名+数据，无额外注释行）"}
 
 
 @router.get("/data-status")

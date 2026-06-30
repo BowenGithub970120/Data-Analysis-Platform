@@ -124,7 +124,14 @@ class SarimaModel(BaseInsightModel):
         max_Q: int,
         s: int,
     ) -> tuple:
-        """Rolling TS CV 选阶：生成候选阶数，用 cv_select_sarima_order 选最优。"""
+        """Rolling TS CV 选阶：生成候选阶数，用 cv_select_sarima_order 选最优。
+
+        候选阶数已做三重截断保护：
+        1. 候选值上限收紧至 {0,1,2}/{0,1}（非完整 p:0-3/d:0-2/q:0-3 笛卡尔积）
+        2. (p+q+P+Q+d+D) > n//3 跳过
+        3. 最多 50 组候选项
+        理论上限 864 种组合，实际最多评估 ≤50 组。
+        """
         n = len(series)
 
         # 生成候选阶数（覆盖 p/d/q/P/D/Q 全范围，确保简单模型也能参与 CV 比较）

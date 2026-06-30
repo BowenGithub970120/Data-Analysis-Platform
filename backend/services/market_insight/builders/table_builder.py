@@ -12,6 +12,7 @@ from ..stats import calc_mbe, calc_peak_deviation
 
 logger = logging.getLogger(__name__)
 
+
 def build_backtest_table(actual: pd.Series, candidates: list[ModelResult]) -> pd.DataFrame:
     table = pd.DataFrame(index=actual.index)
     table["actual"] = actual
@@ -209,5 +210,3 @@ def build_forecast_breakdown_rows(
             }
         )
     return _json_safe(rows)
-
-

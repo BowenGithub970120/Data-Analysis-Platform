@@ -129,7 +129,7 @@ class CokuaiCrawler(BaseMiniProgramCrawler):
                         continue
                     has_new_data = True
                     yield row
-                    
+
             if incremental and since_date and not has_new_data:
                 self._write_log(f"第 {page} 页无新数据 (<= {since_date})，停止翻页")
                 break
@@ -170,9 +170,9 @@ class CokuaiCrawler(BaseMiniProgramCrawler):
 
         product_name = raw.get("fullSpec") or raw.get("identifier") or raw.get("category", "")
         part = raw.get("factoryNumber", "")
-        
+
         if part and product_name.startswith(part):
-            product_name = product_name[len(part):].strip()
+            product_name = product_name[len(part) :].strip()
 
         base = {
             "source_miniapp": self.miniapp_id,

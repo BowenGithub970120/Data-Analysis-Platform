@@ -308,3 +308,123 @@ def evaluate_all_candidates(
         df[["综合排名", "食品变量", "非食品变量", "RMSE均值", "RMSE标准差", "方向胜率"]].round(4).to_string(index=False)
     )
     return df
+
+
+def evaluate_sub_items(
+    data: pd.DataFrame,
+    sub_orders: dict,
+    sub_endog_map: dict = None,
+    start: str = "2023-01-01",
+    end: str = "2025-12-31",
+) -> pd.DataFrame:
+    """对 6 个食品子项进行滚动 1 步前瞻回溯评估。
+
+    每月训练一次模型 → 预测下月 → 对比实际值，汇总 RMSE 和方向胜率。
+
+    Parameters
+    ----------
+    data : pd.DataFrame
+        预处理后的数据（已含差分和 lag 列）
+    sub_orders : dict
+        {endog_col: {order, seasonal_order, ...}, ...}
+    sub_endog_map : dict, optional
+        子项 endog → 外生变量映射，默认使用 config.SUB_ENDOG_MAP
+    start : str
+        评估起始日期
+    end : str
+        评估结束日期
+
+    Returns
+    -------
+    pd.DataFrame
+        [子项, RMSE, 方向胜率, 有效预测数]
+    """
+    from .config import SUB_ENDOG_MAP as _MAP
+    from .config import SUB_EXOG_FALLBACK
+    from .sarimax import train_single_sarimax
+
+    if sub_endog_map is None:
+        sub_endog_map = _MAP
+
+    spring_cols = ["spring_pre", "spring_dur", "spring_post"]
+    test_idx = data.loc[start:end].index
+    results = []
+
+    print("\n食品子项回溯评估：")
+    print("-" * 60)
+
+    for endog_col, exog_col in sub_endog_map.items():
+        if endog_col not in data.columns:
+            print(f"  跳过 {endog_col}: 数据列缺失")
+            continue
+        # 外生变量列名回退（如 veg28 → veg）
+        resolved_exog = exog_col
+        if exog_col not in data.columns:
+            fallback = SUB_EXOG_FALLBACK.get(exog_col)
+            if fallback and fallback in data.columns:
+                print(f"  外生变量 {exog_col} 不存在，回退至 {fallback}")
+                resolved_exog = fallback
+            else:
+                print(f"  跳过 {endog_col}: 外生变量 {exog_col} 不存在")
+                continue
+
+        order_info = sub_orders.get(endog_col, {})
+        order = order_info.get("order")
+        seasonal_order = order_info.get("seasonal_order")
+        if not order or not seasonal_order:
+            print(f"  跳过 {endog_col}: 无有效 order 参数")
+            continue
+
+        exog_cols = [c for c in spring_cols + [resolved_exog] if c in data.columns]
+        pred_list, act_list = [], []
+
+        for dt in test_idx:
+            train_end = dt - pd.DateOffset(months=1)
+            train_dt = data.loc[:train_end].iloc[-132:]
+            if len(train_dt) < 24:
+                continue
+
+            m = train_single_sarimax(
+                train_dt,
+                exog_cols=exog_cols,
+                params={"order": order, "seasonal_order": seasonal_order},
+                endog_col=endog_col,
+            )
+            if m is None:
+                continue
+
+            if dt in data.index:
+                exog_vec = data.loc[[dt], exog_cols]
+                if exog_vec.isna().any().any():
+                    continue
+                try:
+                    pred = m.get_forecast(1, exog=exog_vec).predicted_mean.iloc[0]
+                except Exception:
+                    continue
+                actual = data.loc[dt, endog_col]
+                if pd.notna(pred) and pd.notna(actual):
+                    pred_list.append(pred)
+                    act_list.append(actual)
+
+        if not pred_list:
+            print(f"  {endog_col:20s} | 无有效预测")
+            continue
+
+        rmse = np.sqrt(np.mean((np.array(pred_list) - np.array(act_list)) ** 2))
+        dir_acc = np.mean((np.array(pred_list) > 0) == (np.array(act_list) > 0))
+        results.append(
+            {
+                "子项": endog_col,
+                "RMSE": round(rmse, 4),
+                "方向胜率": round(dir_acc, 4),
+                "有效预测数": len(pred_list),
+            }
+        )
+        print(f"  {endog_col:20s} | RMSE={rmse:.4f} | 方向胜率={dir_acc:.2%} | N={len(pred_list)}")
+
+    df = pd.DataFrame(results)
+    if not df.empty:
+        print("\n子项评估汇总：")
+        print(df.to_string(index=False))
+
+    return df

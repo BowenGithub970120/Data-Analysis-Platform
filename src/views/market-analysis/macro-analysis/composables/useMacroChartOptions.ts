@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { computed, type Ref } from 'vue'
-import type { ForecastPoint } from '@/api/market/macro-analysis'
+import type { ForecastPoint, SubItemForecastPoint } from '@/api/market/macro-analysis'
 import type { EChartsOption } from 'echarts'
 
 function cssVar(n: string, fb: string): string {
@@ -8,15 +8,47 @@ function cssVar(n: string, fb: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(n).trim() || fb
 }
 
-export function useMacroChartOptions(forecastPoints: Ref<ForecastPoint[]>) {
+const SUB_ITEM_COLORS: Record<string, string> = {
+  食用油: '#f5222d',
+  畜肉: '#fa541c',
+  蛋类: '#faad14',
+  鲜菜: '#52c41a',
+  鲜果: '#2f54eb',
+  水产品: '#13c2c2'
+}
+
+export function useMacroChartOptions(
+  forecastPoints: Ref<ForecastPoint[]>,
+  subItemForecasts: Ref<SubItemForecastPoint[]>
+) {
   const chartOption = computed<EChartsOption>(() => {
     const points = forecastPoints.value
     if (!points.length) return {}
 
     const dates = points.map((p) => p.date)
     const actuals = points.map((p) => p.actual)
-    const fitteds = points.map((p) => p.fitted)
-    const forecasts = points.map((p) => p.forecast)
+
+    // ── 预测起始点 = 第一个 lower != null 的点（有置信区间 = 预测期） ──
+    const forecastStartIdx = points.findIndex((p) => p.lower != null)
+    const bridgeIdx = forecastStartIdx > 0 ? forecastStartIdx - 1 : -1
+
+    // CPI 拟合值（绿线）：截断到桥接点（与食品/非食品子项逻辑一致）
+    const fitteds = points.map((p, i) =>
+      bridgeIdx < 0 ? p.fitted : i <= bridgeIdx ? p.fitted : null
+    )
+    // 桥接点可能缺 fitted（SARIMAX d=1 损失），前向填充
+    if (bridgeIdx >= 0 && (fitteds[bridgeIdx] == null || isNaN(fitteds[bridgeIdx]!))) {
+      for (let i = bridgeIdx - 1; i >= 0; i--) {
+        if (fitteds[i] != null && !isNaN(fitteds[i]!)) {
+          fitteds[bridgeIdx] = fitteds[i]
+          break
+        }
+      }
+    }
+    // CPI 预测值（橙线虚线）：从桥接点开始，与拟合值在桥接点衔接
+    const forecasts = points.map((p, i) =>
+      bridgeIdx < 0 ? p.forecast : i >= bridgeIdx ? p.forecast : null
+    )
     const lowers = points.map((p) => p.lower ?? p.forecast)
     // ECharts stack 模式下，上界 series 的值会叠加到下界上，
     // 所以必须存差值 (upper - lower)，这样堆叠后实际显示 = lower + (upper - lower) = upper
@@ -25,11 +57,6 @@ export function useMacroChartOptions(forecastPoints: Ref<ForecastPoint[]>) {
       const u = p.upper ?? p.forecast
       return l != null && u != null ? u - l : null
     })
-
-    // ── 食品/非食品 CPI：拆分实际值（实线）与预测值（虚线） ──
-    // 预测起始点 = 第一个 lower != null 的点（有置信区间 = 预测期）
-    const forecastStartIdx = points.findIndex((p) => p.lower != null)
-    const bridgeIdx = forecastStartIdx > 0 ? forecastStartIdx - 1 : -1
 
     // 历史期（含桥接点）显示实际值，预测期（含桥接点）显示预测值
     // 桥接点同时在两条线中出现，确保视觉衔接
@@ -45,6 +72,42 @@ export function useMacroChartOptions(forecastPoints: Ref<ForecastPoint[]>) {
     const nonfoodForecasts = points.map((p, i) =>
       bridgeIdx < 0 ? null : i >= bridgeIdx ? p.nonfood_ring : null
     )
+
+    // ── 食品子项：分实际（实线）、拟合（细虚线）、预测（虚线），三个系列共用一个图例名控制 ──
+    const subItemLabels = Object.keys(SUB_ITEM_COLORS)
+    const subItemActDataMap: Record<string, (number | null)[]> = {}
+    const subItemFitDataMap: Record<string, (number | null)[]> = {}
+    const subItemFcstDataMap: Record<string, (number | null)[]> = {}
+    for (const label of subItemLabels) {
+      subItemActDataMap[label] = dates.map(() => null)
+      subItemFitDataMap[label] = dates.map(() => null)
+      subItemFcstDataMap[label] = dates.map(() => null)
+    }
+    for (const si of subItemForecasts.value) {
+      const idx = dates.indexOf(si.date)
+      if (idx < 0) continue
+      const actArr = subItemActDataMap[si.sub_item]
+      const fitArr = subItemFitDataMap[si.sub_item]
+      const fcstArr = subItemFcstDataMap[si.sub_item]
+      if (!actArr || !fitArr || !fcstArr) continue
+      // 历史期（含桥接点）：实际值
+      if (bridgeIdx < 0 || idx <= bridgeIdx) {
+        if (si.actual != null) actArr[idx] = si.actual
+      }
+      // 全历史期：拟合值
+      if (bridgeIdx < 0 || idx <= bridgeIdx) {
+        if (si.fitted != null) fitArr[idx] = si.fitted
+      }
+      // 预测期（桥接点之后）：forecast
+      if (bridgeIdx < 0 || idx > bridgeIdx) {
+        if (si.forecast != null) fcstArr[idx] = si.forecast
+      }
+      // 桥接点：用 actual 作为桥梁，同时放入预测线，确保两条线在此连接
+      if (bridgeIdx >= 0 && idx === bridgeIdx) {
+        const bridgeVal = si.actual ?? si.fitted
+        if (bridgeVal != null) fcstArr[idx] = bridgeVal
+      }
+    }
 
     // 预测起始日期（markLine 用）
     const forecastStartDate = forecastStartIdx >= 0 ? dates[forecastStartIdx] : null
@@ -78,6 +141,7 @@ export function useMacroChartOptions(forecastPoints: Ref<ForecastPoint[]>) {
         }
       },
       legend: {
+        type: 'scroll',
         data: [
           'CPI实际值',
           'CPI拟合值',
@@ -87,14 +151,22 @@ export function useMacroChartOptions(forecastPoints: Ref<ForecastPoint[]>) {
           '食品CPI',
           '食品CPI预测',
           '非食品CPI',
-          '非食品CPI预测'
+          '非食品CPI预测',
+          ...subItemLabels
         ],
+        selected: Object.fromEntries(
+          subItemLabels.flatMap((label) => [
+            [label, false],
+            [label + '拟合', false],
+            [label + '预测', false]
+          ])
+        ),
         bottom: 0
       },
       grid: {
         left: '3%',
         right: '4%',
-        bottom: 80,
+        bottom: 90,
         top: 48,
         containLabel: true
       },
@@ -125,13 +197,12 @@ export function useMacroChartOptions(forecastPoints: Ref<ForecastPoint[]>) {
           itemStyle: { color: '#1890ff' },
           symbol: 'none'
         },
-        // CPI 拟合值（绿线）— connectNulls 跨越 SARIMAX 差分导致的头部 NaN
+        // CPI 拟合值（绿线）— 截断到桥接点，与预测值在桥接点衔接
         {
           name: 'CPI拟合值',
           type: 'line',
           data: fitteds,
           smooth: true,
-          connectNulls: true,
           lineStyle: { color: '#52c41a', width: 2 },
           itemStyle: { color: '#52c41a' },
           symbol: 'none'
@@ -229,12 +300,67 @@ export function useMacroChartOptions(forecastPoints: Ref<ForecastPoint[]>) {
           lineStyle: { color: '#13c2c2', width: 1.5, type: 'dashed' },
           itemStyle: { color: '#13c2c2' },
           symbol: 'none'
-        }
+        },
+        // ── 食品子项：实线（实际） + 细虚线（拟合） + 虚线（预测） ──
+        ...subItemLabels.flatMap((label) => [
+          {
+            name: label,
+            type: 'line' as const,
+            data: subItemActDataMap[label],
+            smooth: true,
+            connectNulls: true,
+            lineStyle: { color: SUB_ITEM_COLORS[label], width: 1.5 },
+            itemStyle: { color: SUB_ITEM_COLORS[label] },
+            symbol: 'none'
+          },
+          {
+            name: `${label}拟合`,
+            type: 'line' as const,
+            data: subItemFitDataMap[label],
+            smooth: true,
+            connectNulls: true,
+            lineStyle: {
+              color: SUB_ITEM_COLORS[label],
+              width: 0.8,
+              type: 'dotted' as const,
+              opacity: 0.45
+            },
+            itemStyle: { color: SUB_ITEM_COLORS[label], opacity: 0.45 },
+            symbol: 'none'
+          },
+          {
+            name: `${label}预测`,
+            type: 'line' as const,
+            data: subItemFcstDataMap[label],
+            smooth: true,
+            connectNulls: true,
+            lineStyle: { color: SUB_ITEM_COLORS[label], width: 1.2, type: 'dashed' as const },
+            itemStyle: { color: SUB_ITEM_COLORS[label] },
+            symbol: 'none'
+          }
+        ])
       ]
     }
 
     return option
   })
 
-  return { chartOption }
+  /** 子项图例联动：点击基名同步切换拟合和预测系列 */
+  function subItemLegendLink(params: any, chart: any) {
+    const baseNames = Object.keys(SUB_ITEM_COLORS)
+    const name: string = params.name
+    if (baseNames.includes(name)) {
+      // 用户切换基名 → 同步切换拟合和预测变体
+      chart.setOption({
+        legend: {
+          selected: {
+            [name + '拟合']: params.selected[name],
+            [name + '预测']: params.selected[name]
+          }
+        }
+      })
+    }
+  }
+
+  return { chartOption, subItemLegendLink }
 }
