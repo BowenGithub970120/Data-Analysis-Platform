@@ -40,7 +40,7 @@ def get_wechat_config(user: dict = Depends(get_current_user)):
     from beef_crawler.db_modules.wechat_db import get_wechat_config as _get_config
 
     config = _get_config()
-    raw_cookie = _decrypt_value(config.get("cookie", ""))
+    raw_cookie = config.get("cookie", "")
     cookie_preview = ""
     if raw_cookie:
         cookie_preview = raw_cookie[:50] + ("..." if len(raw_cookie) > 50 else "")
@@ -48,7 +48,7 @@ def get_wechat_config(user: dict = Depends(get_current_user)):
         "code": 0,
         "data": {
             "configured": config["configured"],
-            "token": _decrypt_value(config.get("token", "")),
+            "token": config.get("token", ""),
             "cookie_preview": cookie_preview,
             "updated_at": config.get("updated_at", ""),
             "note": config.get("note", ""),
@@ -58,7 +58,7 @@ def get_wechat_config(user: dict = Depends(get_current_user)):
 
 @router.post("/config")
 async def save_wechat_config(request: Request, user: dict = Depends(get_current_user)):
-    """保存微信公众平台 Cookie/Token 配置"""
+    """保存微信公众平台 Cookie/Token 配置（明文存储，爬虫需要直接使用）"""
     from beef_crawler.db_modules.wechat_db import save_wechat_config as _save_config
 
     try:
@@ -70,9 +70,8 @@ async def save_wechat_config(request: Request, user: dict = Depends(get_current_
     token = body.get("token", "").strip()
     if not cookie or not token:
         return {"code": -1, "msg": "cookie 和 token 均不能为空"}
-    encrypted_cookie = _encrypt_value(cookie)
-    encrypted_token = _encrypt_value(token)
-    _save_config(encrypted_cookie, encrypted_token)
+    # 明文存储：爬虫子进程无法直接解密 Fernet 密文，需要原始值
+    _save_config(cookie, token)
     return {"code": 0, "data": {"saved": True, "msg": "微信配置已保存"}}
 
 
@@ -90,8 +89,8 @@ async def test_wechat_config(request: Request, user: dict = Depends(get_current_
     token = (body.get("token") or "").strip()
     if not cookie or not token:
         config = _get_config()
-        cookie = _decrypt_value(config.get("cookie", ""))
-        token = _decrypt_value(config.get("token", ""))
+        cookie = config.get("cookie", "")
+        token = config.get("token", "")
     if not cookie or not token:
         return {"code": -1, "msg": "Cookie 或 Token 未配置"}
 

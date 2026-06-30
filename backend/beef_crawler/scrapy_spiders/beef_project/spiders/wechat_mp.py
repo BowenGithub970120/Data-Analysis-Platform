@@ -75,16 +75,15 @@ class WechatMpScrapySpider(scrapy.Spider):
             token = config.get("token", "").strip()
 
             if not cookie or not token:
-                logger.warning(
-                    "[wechat_mp] 配置检查失败：Cookie 或 Token 未配置。请在前端「微信配置」面板中填写登录凭据。"
+                logger.error(
+                    "[wechat_mp] Cookie 或 Token 未配置，无法爬取微信文章。"
+                    "请在前端「系统管理 → 爬虫控制台 → 微信公众号」面板中填写登录凭据。"
                 )
-                # 不报错，只是跳过
                 return
 
             accounts = get_enabled_wechat_accounts()
             if not accounts:
-                logger.warning("[wechat_mp] 没有已启用的公众号账号，跳过爬取。")
-                # 不报错，只是跳过
+                logger.warning("[wechat_mp] 没有已启用的公众号账号，跳过爬取。请在微信公众号面板中添加公众号。")
                 return
 
             for acct in accounts:
