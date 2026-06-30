@@ -97,8 +97,8 @@
           <el-input-number v-model="form_macro.limit" :min="0" :max="200" class="w-full" />
         </div>
         <div>
-          <label class="text-xs text-text-muted mb-1 block">单指标记录数</label>
-          <el-input-number v-model="form_macro.page_size" :min="1" class="w-full" />
+          <label class="text-xs text-text-muted mb-1 block">单指标最大条数（0=不限制）</label>
+          <el-input-number v-model="form_macro.page_size" :min="0" class="w-full" />
         </div>
       </div>
     </div>

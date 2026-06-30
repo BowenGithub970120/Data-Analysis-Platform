@@ -669,8 +669,18 @@
       })
       ElMessage.success('牧集宏观数据同步任务已启动')
       status.mooket_macro.running = true
-      setTimeout(refreshAll, 1200)
+      // 与 handleStart 一致：建立 WebSocket 实时日志推送
+      void connectWs('mooket_macro')
+      setTimeout(refreshAll, 1500)
     } catch (e) {
+      // 401 表示牧集未登录，弹出登录对话框
+      if (errResponse(e)?.status === 401) {
+        if (!mooketAuthStatus.value.has_auth) {
+          mooketLoginDismissed.value = false
+          mooketLoginDialogVisible.value = true
+        }
+        return
+      }
       ElMessage.error(errMsg(e, '启动宏观同步失败'))
     }
   }

@@ -484,14 +484,6 @@ class CrawlerScheduler:
     def start_mooket_macro_sync(
         self, keyword: str = "", limit: int = 0, page_size: int = 500, category: list[int] | None = None
     ) -> bool:
-        # ── 前置校验：没有 token 直接拒绝，不启动线程 ──
-        try:
-            from backend.crawlers.mooket_macro_data import MooketMacroClient
-
-            MooketMacroClient()  # 抛 MooketMacroAuthError 就拒绝
-        except MooketMacroAuthError as e:
-            logger.warning(f"牧集宏观同步被拒绝: {e}")
-            raise MooketMacroAuthError(str(e)) from e
         with self._status_lock:
             if self._status["mooket_macro"]["running"]:
                 return False
@@ -505,9 +497,11 @@ class CrawlerScheduler:
                 with self._status_lock:
                     self._crawlers["mooket_macro"] = service
                 result = service.sync_macro_data(keyword=keyword, limit=limit, page_size=page_size, category=category)
+                stop_prefix = "同步已停止" if result.get("stopped") else "同步完成"
                 self._append_log(
                     "mooket_macro",
-                    f"{'同步已停止' if result.get('stopped') else '同步完成'}：处理 {result.get('processed_factors', 0)} 个指标，新增 {result.get('inserted', 0)} 条，更新 {result.get('updated', 0)} 条",
+                    f"{stop_prefix}：处理 {result.get('processed_factors', 0)} 个指标，"
+                    f"新增 {result.get('inserted', 0)} 条，跳过 {result.get('skipped', 0)} 条",
                 )
                 with self._status_lock:
                     self._status["mooket_macro"]["last_result"] = result

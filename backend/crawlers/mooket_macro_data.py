@@ -40,8 +40,10 @@ class MooketMacroClient:
             or self.token_payload.get("accessToken")
             or self.token_payload.get("token")
             or ""
-        )
-        self.refresh_token = self.token_payload.get("refresh_token") or self.token_payload.get("refreshToken") or ""
+        ).strip('"')
+        self.refresh_token = (
+            self.token_payload.get("refresh_token") or self.token_payload.get("refreshToken") or ""
+        ).strip('"')
         if not self.access_token:
             raise MooketMacroAuthError("未找到可用的 access token，请先完成牧集登录")
 
@@ -286,16 +288,29 @@ class MooketMacroClient:
             or {}
         )
 
-    def get_all_records(self, factor_id: str, page_size: int = 500) -> list[dict]:
-        """获取指标的所有历史记录（自动翻页）"""
+    def get_all_records(self, factor_id: str, page_size: int = 500, max_records: int = 0) -> list[dict]:
+        """获取指标的历史记录（自动翻页，可按条数限制）
+
+        Args:
+            factor_id: 指标ID
+            page_size: API 每页请求数量
+            max_records: 最多获取条数，0=不限制
+        """
         all_records: list[dict[str, Any]] = []
         page_num = 1
         while True:
             result = self.get_record_list(factor_id, page_num=page_num, page_size=page_size)
             records = result.get("list") or result.get("records") or []
+            # 应用条数上限
+            if max_records > 0:
+                remaining = max_records - len(all_records)
+                if remaining <= 0:
+                    break
+                if len(records) > remaining:
+                    records = records[:remaining]
             all_records.extend(records)
             total_pages = int(result.get("pages", 1) or 1)
-            if page_num >= total_pages:
+            if page_num >= total_pages or (max_records > 0 and len(all_records) >= max_records):
                 break
             page_num += 1
         return all_records
@@ -331,6 +346,10 @@ def ensure_macro_table() -> None:
                 UNIQUE(factor_id, date)
             )
             """
+        )
+        # 兼容旧版数据库：添加 UNIQUE 约束（CREATE TABLE IF NOT EXISTS 不会重建已有表）
+        conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_mooket_macro_factor_date ON mooket_macro_data(factor_id, date)"
         )
         conn.execute("CREATE INDEX IF NOT EXISTS idx_mooket_macro_factor_id ON mooket_macro_data(factor_id)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_mooket_macro_date ON mooket_macro_data(date)")
@@ -407,19 +426,34 @@ class MooketMacroSyncService:
         return "宏观数据"
 
     def sync_macro_data(
-        self, *, keyword: str = "", limit: int = 0, page_size: int = 500, category: list[int] | None = None
+        self,
+        *,
+        keyword: str = "",
+        limit: int = 0,
+        page_size: int = 0,
+        category: list[int] | None = None,
     ) -> dict[str, Any]:
+        """同步牧集宏观数据。
+
+        Args:
+            keyword: 关键词过滤
+            limit: 最多处理因子数量，0=全部
+            page_size: 每个因子最多获取条数，0=不限制
+            category: 分类ID列表
+        """
+        self._log("正在获取牧集宏观指标树...")
         tree = self.client.get_tree(keyword=keyword, category=category)
         leaves = self._flatten_tree(tree)
         if limit > 0:
             leaves = leaves[:limit]
+        self._log(f"获取到 {len(leaves)} 个指标，开始同步数据...")
 
         conn = sqlite3.connect(_DB_PATH, timeout=30)
         conn.execute("PRAGMA journal_mode=WAL")
         conn.execute("PRAGMA busy_timeout=30000")
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         inserted = 0
-        updated = 0
+        skipped = 0
         processed = 0
         errors = 0
 
@@ -433,7 +467,7 @@ class MooketMacroSyncService:
                 category_path = leaf.get("category_path") or ""  # noqa: F841
                 try:
                     detail = self.client.get_factor_detail(factor_id)
-                    records = self.client.get_all_records(factor_id, page_size=page_size)
+                    records = self.client.get_all_records(factor_id, page_size=500, max_records=page_size)
                 except Exception as exc:
                     errors += 1
                     self._log(f"获取指标 {factor_id}({factor_name}) 失败，跳过: {exc}")
@@ -520,13 +554,7 @@ class MooketMacroSyncService:
                             compare_date, change_value, change_ratio, source, raw_json,
                             created_at, updated_at
                         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                        ON CONFLICT(factor_id, date) DO UPDATE SET
-                            metric_value = excluded.metric_value,
-                            change_value = excluded.change_value,
-                            change_ratio = excluded.change_ratio,
-                            source = excluded.source,
-                            raw_json = excluded.raw_json,
-                            updated_at = excluded.updated_at
+                        ON CONFLICT(factor_id, date) DO NOTHING
                         """,
                         (
                             factor_id,
@@ -552,11 +580,11 @@ class MooketMacroSyncService:
                     if conn.execute("SELECT changes()").fetchone()[0] > 0:
                         inserted += 1
                     else:
-                        updated += 1
+                        skipped += 1
                 processed += 1
-                if processed % 10 == 0 or processed == len(leaves):
+                if processed % 5 == 0 or processed == len(leaves):
                     self._log(
-                        f"宏观数据同步: {processed}/{len(leaves)} 指标, 新增{inserted}, 更新{updated}, 失败{errors}"
+                        f"宏观数据同步: {processed}/{len(leaves)} 指标, 新增{inserted}, 跳过{skipped}, 失败{errors}"
                     )
                 if self.stop_flag:
                     self._log(f"收到停止信号，已处理 {factor_id}")
@@ -566,7 +594,7 @@ class MooketMacroSyncService:
                 "success": True,
                 "processed_factors": processed,
                 "inserted": inserted,
-                "updated": updated,
+                "skipped": skipped,
                 "errors": errors,
                 "total_factors": len(leaves),
                 "stopped": self.stop_flag,

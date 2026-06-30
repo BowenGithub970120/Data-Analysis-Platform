@@ -150,7 +150,7 @@
       <div class="flex items-center justify-between mb-1">
         <span class="text-xs text-text-muted">最近日志</span>
         <span class="text-xs text-text-muted">
-          {{ Math.max(logs.mooket.length, logs.mooket_macro.length) }} 条
+          {{ (status.mooket_macro?.running ? logs.mooket_macro : logs.mooket).length }} 条
         </span>
       </div>
       <div
@@ -209,11 +209,11 @@
     (e: 'clearAuth'): void
   }>()
 
-  // 日志自动滚动
+  // 日志自动滚动（同时监听 mooket 和 mooket_macro 日志变化）
   const mkLogBoxRef = ref<HTMLElement | null>(null)
 
   watch(
-    () => props.logs.mooket.length,
+    () => [props.logs.mooket.length, props.logs.mooket_macro.length],
     () =>
       nextTick(() => {
         if (mkLogBoxRef.value) {
