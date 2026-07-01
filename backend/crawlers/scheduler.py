@@ -760,7 +760,17 @@ class CrawlerScheduler:
                 with self._status_lock:
                     self._status[name]["last_result"] = result
             except Exception as e:
+                import traceback as _tb
+
+                _tb_lines = _tb.format_exc()
                 self._append_log(name, f"爬虫异常: {e}")
+                for _ln in _tb_lines.splitlines():
+                    self._append_log(name, _ln)
+                with self._status_lock:
+                    self._status[name]["last_result"] = {
+                        "success": False,
+                        "error": str(e),
+                    }
             finally:
                 sys.stdout = old_stdout
                 with self._status_lock:

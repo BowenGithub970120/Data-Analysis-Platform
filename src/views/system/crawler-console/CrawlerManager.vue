@@ -618,9 +618,9 @@
       if (name === 'mooket') {
         mooketLoginDismissed.value = false
       }
-      ElMessage.success(`${nameMap[name]}爬虫已启动`)
-      status[name].running = true
+      ElMessage.success(`${nameMap[name]}爬虫已启动，等待状态确认…`)
       void connectWs(name)
+      // 不乐观设置 running=true，等待 WebSocket/refreshAll 确认状态
       setTimeout(refreshAll, 1500)
     } catch (e) {
       if (name === 'mooket') {
