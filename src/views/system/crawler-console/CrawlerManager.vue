@@ -603,7 +603,7 @@
       }
       if (name === 'niuxiaohao') {
         const nxh = localConfig.value?.niuxiaohao
-        if (nxh?.max_pages) params.max_pages = nxh.max_pages
+        if (nxh?.max_records) params.max_records = nxh.max_records
         if (nxh?.start_date) params.start_date = nxh.start_date
         if (nxh?.end_date) params.end_date = nxh.end_date
       }

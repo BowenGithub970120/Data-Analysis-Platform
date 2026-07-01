@@ -439,6 +439,7 @@ def start_crawler(name: str, body: StartCrawlerRequest, _: dict = Depends(get_cu
             category=body.category,
             miniapp_id=body.miniapp_id,
             max_pages=body.max_pages,
+            max_records=body.max_records,
             incremental=body.incremental,
             accounts=body.accounts,
             keywords=body.keywords,

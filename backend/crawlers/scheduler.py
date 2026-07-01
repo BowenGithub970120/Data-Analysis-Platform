@@ -706,7 +706,7 @@ class CrawlerScheduler:
     # ── 牛小号 爬虫（独立，直写 market_prices.db，不与微信小程序爬虫共用）───
     def start_niuxiaohao(
         self,
-        max_pages: int = 200,
+        max_records: int = 0,
         start_date: str = "",
         end_date: str = "",
     ) -> bool:
@@ -724,7 +724,7 @@ class CrawlerScheduler:
             from backend.crawlers.niuxiaohao import NiuxiaohaoCrawler
 
             crawler = NiuxiaohaoCrawler(
-                max_pages=max_pages,
+                max_records=max_records,
                 start_date=start_date,
                 end_date=end_date,
             )

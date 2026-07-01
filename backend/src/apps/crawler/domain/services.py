@@ -289,7 +289,7 @@ class CrawlerProcessService:
             )
         elif name == "niuxiaohao":
             ok = crawler_scheduler.start_niuxiaohao(
-                max_pages=kwargs.get("max_pages", 200),
+                max_records=kwargs.get("max_records", 0),
                 start_date=kwargs.get("start_date", ""),
                 end_date=kwargs.get("end_date", ""),
             )

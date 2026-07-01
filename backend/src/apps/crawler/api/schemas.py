@@ -259,6 +259,7 @@ class StartCrawlerRequest(BaseModel):
     category: list[int] | None = None  # 牧集宏观数据指标分类ID列表
     miniapp_id: str | None = None  # 小程序爬虫：小程序ID，如 'cokuai'
     max_pages: int | None = None  # 小程序爬虫：最大翻页数
+    max_records: int | None = None  # 牛小号爬虫：最大记录数（0=不限制）
     incremental: bool | None = None  # 小程序爬虫：是否增量爬取
     accounts: list[str] | None = None  # 公众号价格爬虫：公众号 gh_id 列表
     keywords: list[str] | None = None  # 公众号价格爬虫：关键词列表

@@ -256,14 +256,14 @@ def parse_factory_and_brand(raw: str, country: str) -> tuple[list[str], str]:
 # 爬虫核心
 # ============================================================
 class NiuxiaohaoCrawler:
-    def __init__(self, log_callback=None, max_pages: int = 200, start_date: str = "", end_date: str = ""):
+    def __init__(self, log_callback=None, max_records: int = 0, start_date: str = "", end_date: str = ""):
         self.session = requests.Session()
         self._rotate_ua()
         self.token = None
         self.categories = {}
         self.log_callback = log_callback
         self.stop_flag = False
-        self.max_pages = max_pages
+        self.max_records = max_records
         self.start_date = start_date
         self.end_date = end_date
         LOG_DIR.mkdir(parents=True, exist_ok=True)
@@ -364,13 +364,13 @@ class NiuxiaohaoCrawler:
             payload["fullSpec"] = full_spec
         return self._api_request("POST", "/app/bussiness/offer/page", json=payload)
 
-    def fetch_all_offers(self, max_pages: int = 200) -> list[dict]:
+    def fetch_all_offers(self, max_records: int = 0) -> list[dict]:
         all_subcats = []
         for primary, subcats in self.categories.items():
             for sub in subcats:
                 all_subcats.append(sub)
         if not all_subcats:
-            return self._fetch_offers_paginated(category="", max_pages=max_pages)
+            return self._fetch_offers_paginated(category="", max_records=max_records)
         print(f"  共 {len(self.categories)} 个一级分类，{len(all_subcats)} 个子分类")
 
         checkpoint_file = CHECKPOINT_DIR / "checkpoint.json"
@@ -391,8 +391,12 @@ class NiuxiaohaoCrawler:
             if self.stop_flag:
                 print("[INFO] 收到停止信号，中断爬取...")
                 break
+            if max_records > 0 and len(all_items) >= max_records:
+                print(f"  [INFO] 已达到最大记录数 {max_records}，停止遍历子分类")
+                all_items = all_items[:max_records]
+                break
             subcat = all_subcats[i]
-            cat_items = self._fetch_offers_paginated(category=subcat, max_pages=max_pages, quiet=True)
+            cat_items = self._fetch_offers_paginated(category=subcat, max_records=max_records, quiet=True)
             new_count = 0
             for item in cat_items:
                 item_id = item.get("id")
@@ -418,9 +422,10 @@ class NiuxiaohaoCrawler:
         print(f"[OK] 遍历 {len(all_subcats)} 个子分类，共获取 {len(all_items)} 条（去重后）")
         return all_items
 
-    def _fetch_offers_paginated(self, category: str = "", max_pages: int = 200, quiet: bool = False) -> list[dict]:
+    def _fetch_offers_paginated(self, category: str = "", max_records: int = 0, quiet: bool = False) -> list[dict]:
         items = []
-        for page in range(1, max_pages + 1):
+        page = 1
+        while True:
             data = self.fetch_offers(page=page, size=PAGE_SIZE, category=category)
             if data is None:
                 break
@@ -435,6 +440,10 @@ class NiuxiaohaoCrawler:
             if not page_items:
                 break
             items.extend(page_items)
+            # 条数限制（0 = 不限制）
+            if max_records > 0 and len(items) >= max_records:
+                items = items[:max_records]
+                break
             total = pagination.get("total", 0)
             ps = pagination.get("size", PAGE_SIZE)
             total_pages = (total + ps - 1) // ps if total else 0
@@ -442,6 +451,7 @@ class NiuxiaohaoCrawler:
                 break
             if page < total_pages:
                 self._random_delay()
+            page += 1
         return items
 
     # ---- 数据解析 ----
@@ -784,8 +794,8 @@ class NiuxiaohaoCrawler:
         print("\n[2/4] 获取分类...")
         self.fetch_categories()
         print(f"  分类数: {len(self.categories)}")
-        print(f"\n[3/4] 获取报盘 (max_pages={self.max_pages})...")
-        offers = self.fetch_all_offers(max_pages=self.max_pages)
+        print(f"\n[3/4] 获取报盘 (max_records={self.max_records or '不限制'})...")
+        offers = self.fetch_all_offers(max_records=self.max_records)
         if not offers:
             msg = "[WARN] 无数据"
             print(msg)

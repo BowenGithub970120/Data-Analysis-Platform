@@ -408,15 +408,10 @@
               </div>
 
               <div>
-                <label class="text-xs text-text-muted mb-1 block">爬取页数上限</label>
-                <el-input-number
-                  v-model="form.niuxiaohao.max_pages"
-                  :min="1"
-                  :max="5000"
-                  class="w-full"
-                />
+                <label class="text-xs text-text-muted mb-1 block">最大记录数（0 = 不限制）</label>
+                <el-input-number v-model="form.niuxiaohao.max_records" :min="0" class="w-full" />
                 <div class="text-xs text-text-muted mt-1"
-                  >每页 20 条，默认 200 页（约 4000 条）</div
+                  >控制每次爬取最多保存多少条记录，设为 0 则爬取全量</div
                 >
               </div>
 
@@ -750,10 +745,19 @@
           cloned.niuxiaohao = {
             enabled: false,
             schedule: ['09:00', '12:00', '15:00', '18:00'],
-            max_pages: 200,
+            max_records: 0,
             start_date: '',
             end_date: ''
           }
+        }
+        // 兼容旧字段 max_pages → max_records
+        if (
+          cloned.niuxiaohao &&
+          cloned.niuxiaohao.max_pages !== undefined &&
+          cloned.niuxiaohao.max_records === undefined
+        ) {
+          cloned.niuxiaohao.max_records = cloned.niuxiaohao.max_pages * 20
+          delete cloned.niuxiaohao.max_pages
         }
         form.value = cloned
       }

@@ -65,7 +65,7 @@ export interface CrawlerConfig {
   niuxiaohao: {
     enabled: boolean
     schedule: string[]
-    max_pages: number
+    max_records: number
     start_date: string
     end_date: string
   }
@@ -211,6 +211,7 @@ export async function startCrawler(
     keywords?: string[]
     miniapp_id?: string
     max_pages?: number
+    max_records?: number
     incremental?: boolean
   }
 ): Promise<{ success: boolean; message: string }> {
