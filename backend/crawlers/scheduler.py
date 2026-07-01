@@ -719,6 +719,8 @@ class CrawlerScheduler:
             self._status[name]["last_result"] = None
 
         def _run():
+            import sys
+
             from backend.crawlers.niuxiaohao import NiuxiaohaoCrawler
 
             crawler = NiuxiaohaoCrawler(
@@ -728,6 +730,31 @@ class CrawlerScheduler:
             )
             self._crawlers[name] = crawler
 
+            # 重定向 stdout，把 print() 输出转发到 _append_log()
+            class _LogWriter:
+                def __init__(self, scheduler, crawler_name):
+                    self._scheduler = scheduler
+                    self._name = crawler_name
+                    self._buffer = ""
+
+                def write(self, text):
+                    if text and text != "\n":
+                        self._buffer += text
+                        if "\n" in self._buffer:
+                            lines = self._buffer.split("\n")
+                            for line in lines[:-1]:
+                                if line.strip():
+                                    self._scheduler._append_log(self._name, line.strip())
+                            self._buffer = lines[-1]
+
+                def flush(self):
+                    if self._buffer.strip():
+                        self._scheduler._append_log(self._name, self._buffer.strip())
+                        self._buffer = ""
+
+            old_stdout = sys.stdout
+            sys.stdout = _LogWriter(self, name)
+
             try:
                 result = crawler.run()
                 with self._status_lock:
@@ -735,6 +762,7 @@ class CrawlerScheduler:
             except Exception as e:
                 self._append_log(name, f"爬虫异常: {e}")
             finally:
+                sys.stdout = old_stdout
                 with self._status_lock:
                     self._status[name]["running"] = False
                     self._status[name]["last_run"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")

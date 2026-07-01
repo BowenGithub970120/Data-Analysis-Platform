@@ -388,6 +388,9 @@ class NiuxiaohaoCrawler:
                 print(f"  断点加载失败: {e}")
 
         for i in range(start_idx, len(all_subcats)):
+            if self.stop_flag:
+                print("[INFO] 收到停止信号，中断爬取...")
+                break
             subcat = all_subcats[i]
             cat_items = self._fetch_offers_paginated(category=subcat, max_pages=max_pages, quiet=True)
             new_count = 0
@@ -556,6 +559,9 @@ class NiuxiaohaoCrawler:
         sk_fn = 0
         sk_country = 0
         for item in offers:
+            if self.stop_flag:
+                print("[INFO] 收到停止信号，中断解析...")
+                break
             try:
                 rows = self.parse_offer(item)
                 for row in rows:
@@ -767,6 +773,9 @@ class NiuxiaohaoCrawler:
         print(f"启动: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
         print(f"目标库: {DB_PATH}")
         print("=" * 60)
+        if self.stop_flag:
+            print("[INFO] 启动前收到停止信号，取消运行")
+            return {"success": True, "total": 0, "stopped": True}
         print("\n[1/4] 游客登录...")
         if not self.login_as_guest():
             msg = "[FATAL] 无法登录"
