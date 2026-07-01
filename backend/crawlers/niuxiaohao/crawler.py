@@ -677,13 +677,12 @@ class NiuxiaohaoCrawler:
 
         conn.execute(
             """
-            INSERT INTO products (sku_code, data_source, product_category, origin, feeding_mode, product_name, created_at, updated_at)
+            INSERT INTO products (
+                sku_code, data_source, product_category, origin,
+                feeding_mode, product_name, created_at, updated_at
+            )
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(sku_code) DO UPDATE SET
-                updated_at = excluded.updated_at,
-                product_category = excluded.product_category,
-                product_name = excluded.product_name,
-                feeding_mode = excluded.feeding_mode
+            ON CONFLICT(sku_code) DO NOTHING
         """,
             (sku_code, DATA_SOURCE, product_category, origin, feeding_mode, product_name, now, now),
         )
@@ -708,17 +707,23 @@ class NiuxiaohaoCrawler:
         if price_val is None:
             return False
 
-        # 去重检查
+        # 去重检查（sku + 厂号 + 日期 + 价格类型 + 仓库 + 等级 + 价格，完全一致才跳过）
         existing = conn.execute(
-            "SELECT id FROM prices WHERE sku_code=? AND factory_code=? AND date=? AND price_type=? AND ABS(price - ?) < 0.01",
-            (sku_code, factory_code, date_str, "报盘价", price_val),
+            """SELECT id FROM prices
+               WHERE sku_code=? AND factory_code=? AND date=?
+                 AND price_type=? AND warehouse=? AND grade=?
+                 AND ABS(price - ?) < 0.01""",
+            (sku_code, factory_code, date_str, "报盘价", warehouse, grade, price_val),
         ).fetchone()
         if existing:
             return False
 
         conn.execute(
             """
-            INSERT INTO prices (sku_code, factory_code, date, supply_type, price_type, price, currency_type, grade, warehouse, created_at)
+            INSERT INTO prices (
+                sku_code, factory_code, date, supply_type,
+                price_type, price, currency_type, grade, warehouse, created_at
+            )
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
             (sku_code, factory_code, date_str, supply_type, "报盘价", price_val, "CNY", grade, warehouse, now),
@@ -740,11 +745,15 @@ class NiuxiaohaoCrawler:
                     price_count += 1
                 product_count += 1  # 每个 row 都对应一个产品（即使价格去重）
             conn.commit()
-            # 去重：删除完全重复的价格
+            # 去重：删除完全重复的价格（同 sku+厂号+日期+价格类型+仓库+等级+价格 保留第一条）
             removed = conn.execute("""
                 DELETE FROM prices WHERE rowid NOT IN (
                     SELECT MIN(rowid) FROM prices
-                    GROUP BY sku_code, factory_code, date, COALESCE(price_type,''), COALESCE(ABS(price),0)
+                    GROUP BY sku_code, factory_code, date,
+                             COALESCE(price_type,''),
+                             COALESCE(warehouse,''),
+                             COALESCE(grade,''),
+                             COALESCE(ABS(price),0)
                 )
             """).rowcount
         finally:
