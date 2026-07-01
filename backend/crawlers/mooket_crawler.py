@@ -428,16 +428,12 @@ class MooketCrawler:
             for item in items:
                 cur.execute(
                     """
-                    INSERT INTO products
-                    (sku_code, data_source, product_category, origin, feeding_mode, product_name, created_at, updated_at)
+                    INSERT INTO products (
+                        sku_code, data_source, product_category, origin,
+                        feeding_mode, product_name, created_at, updated_at
+                    )
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                    ON CONFLICT(sku_code) DO UPDATE SET
-                      data_source=excluded.data_source,
-                      product_category=excluded.product_category,
-                      origin=excluded.origin,
-                      feeding_mode=excluded.feeding_mode,
-                      product_name=excluded.product_name,
-                      updated_at=excluded.updated_at
+                    ON CONFLICT(sku_code) DO NOTHING
                     """,
                     (
                         item.get("sku_code", ""),
@@ -479,8 +475,11 @@ class MooketCrawler:
 
                 cur.execute(
                     """
-                    INSERT INTO prices
-                    (sku_code, factory_code, date, supply_type, price_type, price, change_value, change_ratio, compare_date, currency_type, created_at)
+                    INSERT INTO prices (
+                        sku_code, factory_code, date, supply_type, price_type,
+                        price, change_value, change_ratio, compare_date,
+                        currency_type, created_at
+                    )
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
