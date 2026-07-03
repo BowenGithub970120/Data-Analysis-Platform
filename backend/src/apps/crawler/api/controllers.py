@@ -900,6 +900,7 @@ _HEADER_ALIASES: dict[str, str] = {
     "type": "price_type",
     "价格类型": "price_type",
     "状态": "price_type",
+    "供货类型": "price_type",
     "quantity": "quantity",
     "qty": "quantity",
     "num": "quantity",
@@ -935,6 +936,10 @@ _HEADER_ALIASES: dict[str, str] = {
     "备注": "remark",
     "raw_data": "raw_data",
     "原始数据": "raw_data",
+    "currency": "currency",
+    "币种": "currency",
+    "货币": "currency",
+    "currency_type": "currency",
 }
 
 
@@ -1307,6 +1312,7 @@ _WECHAT_OA_PRICE_COLUMNS: list[str] = [
     "warehouse",
     "brand",
     "remark",
+    "currency",
 ]
 
 
@@ -1337,6 +1343,7 @@ def _ensure_wechat_oa_price_table(conn: sqlite3.Connection) -> None:
             warehouse       TEXT DEFAULT '',
             brand           TEXT DEFAULT '',
             remark          TEXT DEFAULT '',
+            currency        TEXT DEFAULT 'RMB',
             created_at      TEXT DEFAULT (datetime('now','localtime'))
         )
         """

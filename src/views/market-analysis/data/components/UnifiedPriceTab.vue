@@ -397,8 +397,8 @@
         :total="total"
         :page-sizes="[20, 50, 100, 200]"
         layout="total, sizes, prev, pager, next, jumper"
-        @size-change="loadData"
-        @current-change="loadData"
+        @size-change="handleSizeChange"
+        @current-change="handleCurrentChange"
       />
     </div>
   </ElCard>
@@ -427,8 +427,8 @@
   import { useButtonPermission } from '@/hooks'
   import ArtTable from '@/components/core/tables/art-table/index.vue'
   import ArtTableHeader from '@/components/core/tables/art-table-header/index.vue'
-  import { useMarketPriceTab } from '../composables/useMarketPriceTab'
-  import type { MarketPriceRecord } from '@/api/market/market-price'
+import { useMarketPriceTab } from '../composables/useMarketPriceTab'
+import { getMarketPrices, type MarketPriceRecord } from '@/api/market/market-price'
 
   const isDark = useDark()
   const showFilters = ref(true)
@@ -443,6 +443,7 @@
     total,
     filterForm,
     pagination,
+    sortState,
     distinctOptions,
     loadData,
     handleSortChange,
@@ -466,6 +467,17 @@
 
   const handleSelectionChange = (selection: any[]) => {
     selectedIds.value = selection.map((item) => item.id)
+  }
+
+  const handleSizeChange = (size: number) => {
+    pagination.pageSize = size
+    pagination.page = 1
+    loadData()
+  }
+
+  const handleCurrentChange = (page: number) => {
+    pagination.page = page
+    loadData()
   }
 
   const onBatchDelete = () => {
@@ -492,12 +504,73 @@
     SKU: row.sku_code || '-'
   })
 
-  const handleExport = () => {
-    if (!data.value.length) {
+  const handleExport = async () => {
+    // 有选中行 → 导出所选数据
+    if (selectedIds.value.length > 0) {
+      const selectedData = data.value.filter((row) => selectedIds.value.includes(row.id))
+      if (!selectedData.length) {
+        ElMessage.warning('没有可导出的选中数据')
+        return
+      }
+      exportToCsv(selectedData, selectedData.length)
+      return
+    }
+
+    // 无选中 → 导出高级筛选后的所有数据（全量获取）
+    if (total.value === 0) {
       ElMessage.warning('没有可导出的数据')
       return
     }
-    const exportData = data.value.map(exportMapper)
+
+    try {
+      // 构建与 loadData 相同的查询参数（仅 pageSize 设为 total）
+      const params: Record<string, any> = {
+        page: 1,
+        pageSize: total.value,
+        sortBy: sortState.sortBy,
+        sortOrder: sortState.sortOrder
+      }
+
+      if (filterForm.keyword) params.keyword = filterForm.keyword
+
+      const arrayFields: [string, string[]][] = [
+        ['dataSource', filterForm.dataSource],
+        ['productCategory', filterForm.productCategory],
+        ['origin', filterForm.origin],
+        ['feedingMode', filterForm.feedingMode],
+        ['productName', filterForm.productName],
+        ['factoryCode', filterForm.factoryCode],
+        ['supplyType', filterForm.supplyType],
+        ['priceType', filterForm.priceType],
+        ['currencyType', filterForm.currencyType],
+        ['grade', filterForm.grade],
+        ['spec', filterForm.spec],
+        ['warehouse', filterForm.warehouse]
+      ]
+
+      for (const [key, arr] of arrayFields) {
+        if (arr.length > 0) params[key] = arr.join(',')
+      }
+
+      if (filterForm.dateRange && filterForm.dateRange.length === 2) {
+        params.startDate = filterForm.dateRange[0]
+        params.endDate = filterForm.dateRange[1]
+      }
+
+      const res = await getMarketPrices(params)
+      const allData = res.data
+      if (!allData.length) {
+        ElMessage.warning('当前筛选条件下没有可导出的数据')
+        return
+      }
+      exportToCsv(allData, allData.length)
+    } catch (error: any) {
+      ElMessage.error(error.message || '获取全量数据失败')
+    }
+  }
+
+  const exportToCsv = (rows: MarketPriceRecord[], count: number) => {
+    const exportData = rows.map(exportMapper)
     const headers = Object.keys(exportData[0])
     const csvContent = [
       headers.join(','),
@@ -516,7 +589,7 @@
     link.click()
     document.body.removeChild(link)
     URL.revokeObjectURL(url)
-    ElMessage.success(`导出成功，共 ${exportData.length} 条`)
+    ElMessage.success(`导出成功，共 ${count} 条`)
   }
 
   const columnConfigs = ref<any[]>([
@@ -540,7 +613,7 @@
     },
     {
       prop: 'product_category',
-      label: '分类',
+      label: '产品分类',
       sortable: 'custom',
       render: ({ row }: { row: MarketPriceRecord }) => row.product_category || '-'
     },

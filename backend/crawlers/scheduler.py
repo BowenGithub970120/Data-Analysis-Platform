@@ -15,7 +15,7 @@ from typing import Any, Optional
 import schedule
 
 from backend.crawlers.beeftochina.crawler import BeefToChinaCrawler
-from backend.crawlers.config import MARKET_PRICES_DB, ROUJIAOSUO_DB, load_config
+from backend.crawlers.config import MARKET_PRICES_DB, ROUJIAOSUO_DB, WECHAT_OA_DB, load_config
 from backend.crawlers.mooket_crawler import MooketCrawler, MooketReloginRequired
 from backend.crawlers.mooket_macro_data import MooketMacroAuthError, MooketMacroSyncService
 from backend.crawlers.roujiaosuo.crawler import RoujiaosuoCrawler
@@ -623,8 +623,13 @@ class CrawlerScheduler:
             # 显式导入所有爬虫子类以触发 __init_subclass__ 注册
             import backend.crawlers.miniapp.abagui_crawler  # noqa: F401
             import backend.crawlers.miniapp.cokuai_crawler  # noqa: F401
+            from backend.crawlers.anti_crawl import RequestBudget
             from backend.crawlers.config import MARKET_PRICES_DB, load_config
             from backend.crawlers.miniapp.base_crawler import CRAWLER_REGISTRY
+
+            # 任务级预算 — 150 次硬上限（与牛小号共享）
+            RequestBudget.reset()
+            RequestBudget.configure(total_budget=140)
 
             cfg = load_config().get("wechat_miniapp", {})
             miniapp_cfg = cfg.get("miniapps", {}).get(miniapp_id, {})
@@ -661,7 +666,7 @@ class CrawlerScheduler:
 
             crawler.start(
                 category=category,
-                max_pages=max_pages or cfg.get("max_pages", 10),
+                max_pages=max_pages or cfg.get("max_pages", 3),  # 默认 3 页（防风控）
                 page_size=page_size or cfg.get("page_size", 50),
                 incremental=(
                     incremental
@@ -721,7 +726,12 @@ class CrawlerScheduler:
         def _run():
             import sys
 
+            from backend.crawlers.anti_crawl import RequestBudget
             from backend.crawlers.niuxiaohao import NiuxiaohaoCrawler
+
+            # 任务级预算 — 150 次硬上限（含酷快）
+            RequestBudget.reset()
+            RequestBudget.configure(total_budget=140)
 
             crawler = NiuxiaohaoCrawler(
                 max_records=max_records,
@@ -790,9 +800,9 @@ class CrawlerScheduler:
             self._append_log(name, "发送停止信号…")
 
     def get_niuxiaohao_stats(self) -> dict:
-        """获取 牛小号 爬虫统计"""
-        from backend.crawlers.config import MARKET_PRICES_DB
+        """获取 牛小号 爬虫统计（含 market_prices + wechat_oa）"""
 
+        stats = {"total": 0, "products": 0, "today": 0, "last_update": None, "wechat_oa": 0}
         try:
             conn = sqlite3.connect(MARKET_PRICES_DB, timeout=30)
             total_products = conn.execute("SELECT COUNT(*) FROM products WHERE data_source='niuxiaohao'").fetchone()[0]
@@ -808,9 +818,22 @@ class CrawlerScheduler:
                 "SELECT MAX(p.date) FROM prices p JOIN products pr ON p.sku_code=pr.sku_code WHERE pr.data_source='niuxiaohao'"
             ).fetchone()[0]
             conn.close()
-            return {"total": total_prices, "products": total_products, "today": today_count, "last_update": last}
+            stats = {"total": total_prices, "products": total_products, "today": today_count, "last_update": last, "wechat_oa": 0}
         except Exception:
-            return {"total": 0, "products": 0, "today": 0, "last_update": None}
+            pass
+
+        # wechat_oa DB 统计
+        try:
+            oa_conn = sqlite3.connect(str(WECHAT_OA_DB), timeout=30)
+            oa_count = oa_conn.execute(
+                "SELECT COUNT(*) FROM wechat_oa_prices WHERE source_miniapp='niuxiaohao'"
+            ).fetchone()[0]
+            oa_conn.close()
+            stats["wechat_oa"] = oa_count
+        except Exception:
+            pass
+
+        return stats
 
 
 # 全局单例

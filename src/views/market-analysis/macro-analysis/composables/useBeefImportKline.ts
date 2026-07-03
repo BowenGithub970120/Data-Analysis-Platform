@@ -14,6 +14,10 @@ import dayjs from 'dayjs'
 import isoWeek from 'dayjs/plugin/isoWeek'
 import { getMarketPrices, type MarketPriceRecord } from '@/api/market/market-price'
 import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
+import {
+  normalizePartName as normalizePart,
+  extractOptions
+} from './usePartNameMap'
 
 dayjs.extend(isoWeek)
 
@@ -22,8 +26,6 @@ dayjs.extend(isoWeek)
 export interface MergedRecord {
   /** 数据来源 */
   dataSource: string
-  /** 供货类型 */
-  supplyType: string
   /** 产地 */
   origin: string
   /** 部位 */
@@ -50,34 +52,8 @@ export interface KlineItem {
 export type Granularity = 'day' | 'week' | 'month'
 
 // ==================== 部位名称归一化 ====================
-
-/**
- * 同产地、同供货类型下，以下变体视为同一部位，统一为标准名
- * 映射表：原始名包含关键词 → 统一标准名
- */
-const PART_NORMALIZE_MAP: [RegExp, string][] = [
-  [/牛脖肉|脖肉/, '脖肉'],
-  [/牛霖|牛霖\s*97vl/i, '牛霖'],
-  [/后腱/, '后腱'],
-  [/上脑/, '上脑'],
-  [/精修小米龙|小米龙\s*97vl|小米龙/i, '小米龙'],
-  [/嫩肩肉|嫩肩/, '嫩肩'],
-  [/精修大米龙|大米龙\s*97vl|大米龙/i, '大米龙'],
-  [/西冷/, '西冷'],
-  [/肩胛肉|肩肉\/背肩|背肩|肩胛/, '肩胛肉'],
-  [/眼肉芯|眼肉\/眼肉心|眼肉/, '眼肉'],
-  [/牛前后\s*90vl|牛前\/牛后\s*90vl|牛前后/i, '牛前后'],
-  [/去盖针扒|去盖臀肉/, '去盖针扒']
-]
-
-function normalizePart(raw: string): string {
-  if (!raw) return raw
-  const trimmed = raw.trim()
-  for (const [regex, standard] of PART_NORMALIZE_MAP) {
-    if (regex.test(trimmed)) return standard
-  }
-  return trimmed
-}
+// 统一从 usePartNameMap 引入：见 ./usePartNameMap.ts
+// 旧的内联 PART_NORMALIZE_MAP 与 normalizePart 函数已移除，避免多份不一致。
 
 // ==================== Composable ====================
 
@@ -88,8 +64,9 @@ export function useBeefImportKline() {
   const allRecords = shallowRef<MergedRecord[]>([])
 
   // 筛选状态（多选）
+  // 注意：按用户最新要求，此图不显示"供货类型"下拉，固定只看现货
+  // —— 移除 supplyTypes 筛选状态
   const dataSources = ref<string[]>([])
-  const supplyTypes = ref<string[]>([])
   const origins = ref<string[]>([])
   const parts = ref<string[]>([])
   const factoryCodes = ref<string[]>([])
@@ -97,9 +74,8 @@ export function useBeefImportKline() {
   // 粒度
   const granularity = ref<Granularity>('day')
 
-  // 所有可选值
+  // 所有可选值（按已过滤的牛产品 records 提取，详见 fetchAllRecords）
   const allDataSources = ref<string[]>([])
-  const allSupplyTypes = ref<string[]>([])
   const allOrigins = ref<string[]>([])
   const allParts = ref<string[]>([])
   const allFactoryCodes = ref<string[]>([])
@@ -147,14 +123,15 @@ export function useBeefImportKline() {
       }
 
       // 过滤掉猪产品、羊产品等，只保留牛产品相关
+      // —— 按用户 2026-07-03 进一步要求：本图固定只看"现货"
       const records = allData
         .filter((r: MarketPriceRecord) => {
           const cat = String(r.product_category ?? '')
-          return cat === '牛产品' || !cat || cat.includes('牛')
+          const supply = String(r.supply_type ?? '')
+          return (cat === '牛产品' || !cat || cat.includes('牛')) && supply === '现货'
         })
         .map((r: MarketPriceRecord) => ({
           dataSource: String(r.data_source ?? ''),
-          supplyType: String(r.supply_type ?? ''),
           origin: String(r.origin ?? ''),
           part: normalizePart(String(r.product_name ?? '')),
           factoryCode: String(r.factory_code ?? ''),
@@ -166,78 +143,12 @@ export function useBeefImportKline() {
       const merged = mergeRecords(records)
       allRecords.value = merged
 
-      // 提取可选项
-      const dataSourceSet = new Set<string>()
-      const supplySet = new Set<string>()
-      const originSet = new Set<string>()
-      const partSet = new Set<string>()
-      const factoryCodeSet = new Set<string>()
-
-      // 如果当前数据中没有包含所有可能的数据源，尝试从 distinct 接口获取
-      try {
-        const { getMarketPriceDistinct } = await import('@/api/market/market-price')
-        const distinctRes = await getMarketPriceDistinct()
-        if (distinctRes) {
-          if (distinctRes.data_source) {
-            distinctRes.data_source.forEach((ds) => {
-              if (ds) dataSourceSet.add(ds)
-            })
-          }
-          if (distinctRes.supply_type) {
-            distinctRes.supply_type.forEach((st) => {
-              if (st) supplySet.add(st)
-            })
-          }
-          if (distinctRes.origin) {
-            distinctRes.origin.forEach((o) => {
-              if (o) originSet.add(o)
-            })
-          }
-          if (distinctRes.factory_code) {
-            distinctRes.factory_code.forEach((fc) => {
-              if (fc) factoryCodeSet.add(fc)
-            })
-          }
-        }
-      } catch (err) {
-        console.warn('Failed to fetch distinct data sources:', err)
-      }
-
-      for (const r of merged) {
-        if (r.dataSource) dataSourceSet.add(r.dataSource)
-        if (r.supplyType) supplySet.add(r.supplyType)
-        if (r.origin) originSet.add(r.origin)
-        if (r.part) partSet.add(r.part)
-        if (r.factoryCode) factoryCodeSet.add(r.factoryCode)
-      }
-
-      allDataSources.value = Array.from(dataSourceSet).sort()
-      allSupplyTypes.value = Array.from(supplySet).sort()
-      allOrigins.value = Array.from(originSet).sort()
-      allParts.value = Array.from(partSet).sort()
-      allFactoryCodes.value = Array.from(factoryCodeSet).sort()
-
-      // 设置默认筛选值：部位默认选中第一个匹配归一化规则的部位
-      if (!parts.value.length || !parts.value.every((p) => allParts.value.includes(p))) {
-        const defaultPart =
-          allParts.value.find((p) => PART_NORMALIZE_MAP.some(([re]) => re.test(p))) ??
-          allParts.value[0] ??
-          ''
-        parts.value = defaultPart ? [defaultPart] : []
-      }
-
-      if (
-        !supplyTypes.value.length ||
-        !supplyTypes.value.every((s) => allSupplyTypes.value.includes(s))
-      ) {
-        const defaultSupply = allSupplyTypes.value.find((s) => s.includes('现货'))
-        if (defaultSupply) supplyTypes.value = [defaultSupply]
-      }
-
-      if (!origins.value.length || !origins.value.every((o) => allOrigins.value.includes(o))) {
-        const defaultOrigin = allOrigins.value.find((o) => o.includes('巴西'))
-        if (defaultOrigin) origins.value = [defaultOrigin]
-      }
+      // 提取可选项 — 仅基于已过滤的牛产品 records，不再调用 getMarketPriceDistinct
+      // （后者的 distinct-all 会混入猪/羊产品的 data_source / origin 等）
+      allDataSources.value = extractOptions(merged, 'dataSource')
+      allOrigins.value = extractOptions(merged, 'origin')
+      allParts.value = extractOptions(merged, 'part')
+      allFactoryCodes.value = extractOptions(merged, 'factoryCode')
 
       // 数据来源默认选中牧集数据和必孚数据
       if (
@@ -254,8 +165,19 @@ export function useBeefImportKline() {
         }
       }
 
-      // 厂号默认全选（空数组代表全选）
-      factoryCodes.value = []
+      // 产地默认选中巴西
+      if (!origins.value.length || !origins.value.every((o) => allOrigins.value.includes(o))) {
+        const defaultOrigin = allOrigins.value.find((o) => o.includes('巴西'))
+        if (defaultOrigin) origins.value = [defaultOrigin]
+      }
+
+      // 部位和厂号暂不预选（让用户从级联后的下拉里挑，避免选到全量里独有的值）
+      if (!parts.value.every((p) => allParts.value.includes(p))) {
+        parts.value = []
+      }
+      if (!factoryCodes.value.every((f) => allFactoryCodes.value.includes(f))) {
+        factoryCodes.value = []
+      }
     } catch (e: unknown) {
       error.value = e instanceof Error ? e.message : '数据加载失败'
     } finally {
@@ -284,24 +206,65 @@ export function useBeefImportKline() {
 
   // ==================== 筛选 ====================
 
-  const filteredRecords = computed<MergedRecord[]>(() => {
-    return allRecords.value.filter((r) => {
-      if (dataSources.value.length && !dataSources.value.includes(r.dataSource)) return false
-      if (supplyTypes.value.length && !supplyTypes.value.includes(r.supplyType)) return false
-      if (origins.value.length && !origins.value.includes(r.origin)) return false
-      if (parts.value.length && !parts.value.includes(r.part)) return false
-      if (factoryCodes.value.length && !factoryCodes.value.includes(r.factoryCode)) return false
-      return true
-    })
+  /**
+   * 按当前"数据来源"过滤后的记录
+   * —— 是产地 / 部位 / 厂号 三个下拉的级联源头
+   */
+  const recordsByDataSource = computed<MergedRecord[]>(() => {
+    if (!dataSources.value.length) return allRecords.value
+    return allRecords.value.filter((r) => dataSources.value.includes(r.dataSource))
   })
 
-  // 筛选联动重置 (多选模式下，为了避免选项为空，直接返回所有选项，不进行级联过滤)
-  const availableOrigins = computed(() => allOrigins.value)
-  const availableParts = computed(() => allParts.value)
+  /**
+   * 产地下拉：按"数据来源"过滤
+   * —— 产地是中间级，影响部位/厂号
+   */
+  const availableOrigins = computed(() => extractOptions(recordsByDataSource.value, 'origin'))
 
-  function setSupplyTypes(val: string[]) {
-    supplyTypes.value = val
-  }
+  /**
+   * 按"数据来源 + 产地"过滤后的记录
+   * —— 是部位下拉的源头
+   */
+  const recordsByDataSourceAndOrigin = computed<MergedRecord[]>(() => {
+    const ds = recordsByDataSource.value
+    if (!origins.value.length) return ds
+    return ds.filter((r) => origins.value.includes(r.origin))
+  })
+
+  /**
+   * 部位下拉：按"数据来源 + 产地"过滤
+   * —— 部位影响厂号
+   */
+  const availableParts = computed(() =>
+    extractOptions(recordsByDataSourceAndOrigin.value, 'part')
+  )
+
+  /**
+   * 按"数据来源 + 产地 + 部位"过滤后的记录
+   * —— 是厂号下拉的源头
+   */
+  const recordsByAllPartLevel = computed<MergedRecord[]>(() => {
+    const dso = recordsByDataSourceAndOrigin.value
+    if (!parts.value.length) return dso
+    return dso.filter((r) => parts.value.includes(r.part))
+  })
+
+  /**
+   * 厂号下拉：按"数据来源 + 产地 + 部位"过滤
+   * —— 厂号是最后一级
+   */
+  const availableFactoryCodes = computed(() =>
+    extractOptions(recordsByAllPartLevel.value, 'factoryCode')
+  )
+
+  /**
+   * 最终筛选记录：还要在 recordsByAllPartLevel 基础上应用厂号
+   */
+  const filteredRecords = computed<MergedRecord[]>(() => {
+    const base = recordsByAllPartLevel.value
+    if (!factoryCodes.value.length) return base
+    return base.filter((r) => factoryCodes.value.includes(r.factoryCode))
+  })
 
   function setOrigins(val: string[]) {
     origins.value = val
@@ -416,19 +379,17 @@ export function useBeefImportKline() {
     error,
     isFilterReady,
     allDataSources,
-    allSupplyTypes,
     allOrigins,
     allParts,
     allFactoryCodes,
     availableOrigins,
     availableParts,
+    availableFactoryCodes,
     dataSources,
-    supplyTypes,
     origins,
     parts,
     factoryCodes,
     setDataSources,
-    setSupplyTypes,
     setOrigins,
     setParts,
     setFactoryCodes,

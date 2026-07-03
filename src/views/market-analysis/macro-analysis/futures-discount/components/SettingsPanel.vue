@@ -50,7 +50,12 @@
                   clearable
                   :disabled="!store.futuresOrigin"
                 >
-                  <ElOption v-for="p in futuresParts" :key="p" :label="p" :value="p" />
+                  <ElOption
+                    v-for="g in futuresPartGroups"
+                    :key="g.standard"
+                    :label="g.standard"
+                    :value="g.standard"
+                  />
                 </ElSelect>
               </div>
               <div class="fd-form-item">
@@ -95,7 +100,13 @@
                   clearable
                   @change="onSpotOriginChange"
                 >
-                  <ElOption v-for="o in spotOrigins" :key="o" :label="o" :value="o" />
+                  <ElOption
+                    v-for="o in spotOrigins"
+                    :key="o"
+                    :label="o"
+                    :value="o"
+                    :disabled="!spotOriginEnabled(o)"
+                  />
                 </ElSelect>
               </div>
               <div class="fd-form-item">
@@ -107,8 +118,32 @@
                   filterable
                   clearable
                   :disabled="!store.spotOrigin"
+                  @change="onSpotPartChange"
                 >
-                  <ElOption v-for="p in spotParts" :key="p" :label="p" :value="p" />
+                  <ElOption
+                    v-for="g in spotPartGroups"
+                    :key="g.standard"
+                    :label="g.standard"
+                    :value="g.standard"
+                  />
+                </ElSelect>
+              </div>
+              <div class="fd-form-item">
+                <label>厂号</label>
+                <ElSelect
+                  v-model="store.spotFactoryCode"
+                  placeholder="请先选部位"
+                  size="small"
+                  filterable
+                  clearable
+                  :disabled="!store.spotPart"
+                >
+                  <ElOption
+                    v-for="fc in spotFactoryCodes"
+                    :key="fc"
+                    :label="fc"
+                    :value="fc"
+                  />
                 </ElSelect>
               </div>
               <div class="fd-form-item">
@@ -264,7 +299,8 @@
   import { useFuturesDiscountStore } from '@/store/modules/futures-discount/main'
   import { useFuturesDiscount } from '../composables/useFuturesDiscount'
   import { TIME_RANGE_OPTIONS, PERCENTILE_OPTIONS } from '../composables/useFuturesDiscountState'
-  import { getOrigins, getParts, getDataSources } from '@/api/market/futures-discount'
+  import { getOrigins, getParts, getDataSources, getFactoryCodes } from '@/api/market/futures-discount'
+  import { normalizePartName } from '../../composables/usePartNameMap'
   import { ElMessage } from '@/utils/element'
 
   defineOptions({ name: 'FuturesDiscountSettingsPanel' })
@@ -288,8 +324,16 @@
   const spotDataSources = ref<string[]>([])
   const futuresOrigins = ref<string[]>([])
   const futuresParts = ref<string[]>([])
+  const futuresFactoryCodes = ref<string[]>([])
   const spotOrigins = ref<string[]>([])
   const spotParts = ref<string[]>([])
+  const spotFactoryCodes = ref<string[]>([])
+
+  // 现货产地是否启用：当 store.spotDataSources 全量未指定时，所有产地可用；
+  // 当 dataSources 有值时，限定只在 spotOrigins 已选范围内的产地启用
+  function spotOriginEnabled(_origin: string): boolean {
+    return true // 数据已在后端按 product_category='牛产品' 过滤
+  }
 
   async function loadFuturesDataSources() {
     const res = await getDataSources('期货')
@@ -316,22 +360,28 @@
   async function onFuturesDataSourceChange() {
     store.futuresOrigin = ''
     store.futuresPart = ''
+    store.spotFactoryCode = ''
     futuresOrigins.value = []
     futuresParts.value = []
+    futuresFactoryCodes.value = []
     await loadFuturesOrigins()
   }
 
   async function onSpotDataSourceChange() {
     store.spotOrigin = ''
     store.spotPart = ''
+    store.spotFactoryCode = ''
     spotOrigins.value = []
     spotParts.value = []
+    spotFactoryCodes.value = []
     await loadSpotOrigins()
   }
 
   async function onFuturesOriginChange(origin: string) {
     store.futuresPart = ''
+    store.spotFactoryCode = ''
     futuresParts.value = []
+    futuresFactoryCodes.value = []
     if (origin) {
       const ds = store.futuresDataSources.join(',')
       const res = await getParts('期货', origin, ds)
@@ -339,9 +389,55 @@
     }
   }
 
+  // 期货折现货：部位下拉显示用标准名，value 用原始名（保证后端按原始名匹配）
+  interface PartGroupOption {
+    standard: string
+    rawList: string[]
+  }
+
+  function groupPartsByStandard(rawParts: string[]): PartGroupOption[] {
+    const map = new Map<string, string[]>()
+    for (const raw of rawParts) {
+      const std = normalizePartName(raw)
+      if (!map.has(std)) map.set(std, [])
+      map.get(std)!.push(raw)
+    }
+    return Array.from(map.entries())
+      .map(([standard, rawList]) => ({ standard, rawList }))
+      .sort((a, b) => a.standard.localeCompare(b.standard))
+  }
+
+  const futuresPartGroups = computed<PartGroupOption[]>(() =>
+    groupPartsByStandard(futuresParts.value)
+  )
+  const spotPartGroups = computed<PartGroupOption[]>(() =>
+    groupPartsByStandard(spotParts.value)
+  )
+
+  /**
+   * 标准名 -> 当前选中的原始品名（同一标准名下若存在多个原始名，
+   * 选第一个 raw 作为向后端传值的代表）
+   */
+  const futuresPartToRaw = computed<Record<string, string>>(() => {
+    const map: Record<string, string> = {}
+    for (const g of futuresPartGroups.value) {
+      map[g.standard] = g.rawList[0]
+    }
+    return map
+  })
+  const spotPartToRaw = computed<Record<string, string>>(() => {
+    const map: Record<string, string> = {}
+    for (const g of spotPartGroups.value) {
+      map[g.standard] = g.rawList[0]
+    }
+    return map
+  })
+
   async function onSpotOriginChange(origin: string) {
     store.spotPart = ''
+    store.spotFactoryCode = ''
     spotParts.value = []
+    spotFactoryCodes.value = []
     if (origin) {
       const ds = store.spotDataSources.join(',')
       const res = await getParts('现货', origin, ds)
@@ -349,7 +445,17 @@
     }
   }
 
-  // 恢复已选值时联动加载部位
+  async function onSpotPartChange(part: string) {
+    store.spotFactoryCode = ''
+    spotFactoryCodes.value = []
+    if (part && store.spotOrigin) {
+      const ds = store.spotDataSources.join(',')
+      const res = await getFactoryCodes('现货', store.spotOrigin, part, ds)
+      spotFactoryCodes.value = res.data?.factoryCodes ?? []
+    }
+  }
+
+  // 恢复已选值时联动加载部位 / 厂号
   async function restoreFuturesParts() {
     if (store.futuresOrigin) {
       const ds = store.futuresDataSources.join(',')
@@ -363,6 +469,12 @@
       const ds = store.spotDataSources.join(',')
       const res = await getParts('现货', store.spotOrigin, ds)
       spotParts.value = res.data?.parts ?? []
+    }
+    // 恢复部位后再恢复厂号
+    if (store.spotPart) {
+      const ds = store.spotDataSources.join(',')
+      const res = await getFactoryCodes('现货', store.spotOrigin, store.spotPart, ds)
+      spotFactoryCodes.value = res.data?.factoryCodes ?? []
     }
   }
 

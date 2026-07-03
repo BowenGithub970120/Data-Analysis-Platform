@@ -15,6 +15,7 @@ from typing import Any
 
 try:
     from selenium import webdriver
+    from selenium.common.exceptions import TimeoutException
     from selenium.webdriver.chrome.options import Options
     from selenium.webdriver.common.by import By
     from selenium.webdriver.support import expected_conditions as EC
@@ -41,6 +42,9 @@ except ImportError:  # pragma: no cover
             pass
 
     class WebDriverWait:  # type: ignore[no-redef]
+        pass
+
+    class TimeoutException(Exception):  # type: ignore[no-redef]
         pass
 
 
@@ -599,8 +603,9 @@ class BeefToChinaCrawler:
             dt = datetime.strptime(date_str, "%Y-%m-%d")
             date_chinese1 = f"{dt.year}年{dt.month}月{dt.day}日"
             date_chinese2 = f"{dt.year}年{dt.month:02d}月{dt.day:02d}日"
+            date_chinese3 = f"{dt.year}年{dt.month}月{dt.day:02d}日"
 
-            if date_chinese1 in current_date_text or date_chinese2 in current_date_text:
+            if date_chinese1 in current_date_text or date_chinese2 in current_date_text or date_chinese3 in current_date_text:
                 self._log("Operation completed.")  # encoding fix
                 return True
             else:
@@ -790,23 +795,56 @@ class BeefToChinaCrawler:
                 # 点击前记录URL用于验证
                 url_before_click = driver.current_url
 
+                # 临时缩短page_load_timeout，防止点击触发的页面导航永久卡死WebDriver
+                _saved_page_timeout = self.page_timeout
+                driver.set_page_load_timeout(5)
+                self._log("[SET-DATE] page_load_timeout临时缩短为5s")
+
+                _click_ok = False
                 try:
-                    # Comment restored (encoding fix)
                     span = target_cell.find_element(By.TAG_NAME, "span")
                     if "disabled" in (span.get_attribute("class") or "").lower():
                         self._log("Operation completed.")  # encoding fix
                         driver.execute_script("document.body.click();")
                         return False
-                    # Comment restored (encoding fix)
                     driver.execute_script("arguments[0].click();", span)
+                    _click_ok = True
                     self._log("[SET-DATE] 已点击日期单元格(JavaScript)")
+                except TimeoutException:
+                    self._log("[SET-DATE] 点击触发了页面导航超时(5s)，页面可能已切换")
+                    _click_ok = True  # 点击本身可能已生效，只是页面加载慢
                 except Exception as _exc:
-                    # Comment restored (encoding fix)
                     logger.debug("Suppressed error in crawler")
-                    driver.execute_script("arguments[0].click();", target_cell)
-                    self._log("[SET-DATE] 已点击日期单元格(JavaScript)")
+                    try:
+                        driver.execute_script("arguments[0].click();", target_cell)
+                        _click_ok = True
+                    except TimeoutException:
+                        self._log("[SET-DATE] target_cell直接点击也触发页面导航超时")
+                        _click_ok = True
+                    except Exception:
+                        pass
+                    self._log(f"[SET-DATE] 已点击日期单元格(JavaScript), click_ok={_click_ok}")
+
+                # 恢复原始page_load_timeout
+                try:
+                    driver.set_page_load_timeout(_saved_page_timeout)
+                    self._log(f"[SET-DATE] page_load_timeout恢复为{_saved_page_timeout}s")
+                except Exception:
+                    pass
 
                 time.sleep(1.5)
+
+                # 如果页面URL变了(点击触发了导航)，重新导航回数据页
+                try:
+                    current_url_after = driver.current_url
+                    if current_url_after != url_before_click and "/BTCPrice" not in current_url_after:
+                        self._log(f"[SET-DATE] 页面已跳转至 {current_url_after}，重新导航回数据页...")
+                        driver.get(self.DATA_URL)
+                        time.sleep(3.0)
+                        self._log(f"[SET-DATE] 已重新导航回 {self.DATA_URL}")
+                        return False  # 日期设置可能未生效，返回False让外层重试
+                except Exception as e:
+                    self._log(f"[SET-DATE] 检查URL失败: {e}")
 
                 # 点击后验证URL是否变化
                 self._log("[SET-DEBUG] step-1: getting url_after...")
@@ -836,24 +874,25 @@ class BeefToChinaCrawler:
                 except Exception as e:
                     self._log(f"[SET-DATE] read-date-text-failed: {e}")
 
-                # Comment restored (encoding fix)
-                if date_chinese1 in new_date_text or date_chinese2 in new_date_text:
+                if date_chinese1 in new_date_text or date_chinese2 in new_date_text or date_chinese3 in new_date_text:
                     self._log(f"[SET-DATE] OK date={date_str} (text-match)")
                     driver.execute_script("document.body.click();")
                     return True
                 elif not new_date_text and ready_state == "complete":
-                    # Comment restored (encoding fix)
                     self._log(f"[SET-DATE] OK date={date_str} (click-trust)")
                     driver.execute_script("document.body.click();")
                     return True
                 else:
-                    self._log(f"[SET-DATE] date-unmatched: expect {date_chinese1}/{date_chinese2}, got {new_date_text}")
+                    self._log(f"[SET-DATE] date-unmatched: expect {date_chinese1}/{date_chinese2}/{date_chinese3}, got {new_date_text}")
 
             except Exception as e:
                 self._log(f"[SET-DATE] click-date-error: {e}")
 
             # 点击页面其他地方关闭下拉菜单
-            driver.execute_script("document.body.click();")
+            try:
+                driver.execute_script("document.body.click();")
+            except Exception:
+                pass
             time.sleep(0.5)
 
             self._log("Operation completed.")  # encoding fix

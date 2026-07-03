@@ -169,6 +169,7 @@
         :show-table-header="false"
         table-layout="auto"
         :pagination="pagination"
+        @selection-change="handleSelectionChange"
         @pagination:current-change="handlePageChange"
         @pagination:size-change="handleSizeChange"
         @sort-change="handleSortChange"
@@ -259,6 +260,7 @@
     price: number | null
     price_unit: string
     price_type: string
+    currency: string
     quantity: string
     quantity_unit: string
     published_date: string
@@ -325,32 +327,24 @@
   const factoryOptions = ref<{ label: string; value: string }[]>([])
 
   // ---- 列配置（按 Excel 实际列对应） ----
-  // Excel: 数据来源 → source_miniapp
-  // Excel: 发布时间 → published_date
-  // Excel: 产品类别 → product_category（产品分类）
-  // Excel: 产地 → origin
-  // Excel: 厂号 → part
-  // Excel: 部位 → product_name
-  // Excel: 饲养方式 → feeding_mode
-  // Excel: 规格 → spec
-  // Excel: 价格类型 → price_type
-  // Excel: 价格（元/吨） → price (+ price_unit="元/吨")
-  // Excel: 仓库 → warehouse
+  // 日期放在数据来源后面
   const initialColumnConfigs: ColumnConfig[] = [
+    { prop: 'selection', label: '', visible: true },
     { prop: 'index', label: '序号', visible: true },
     { prop: 'source_miniapp', label: '数据来源', visible: true },
+    { prop: 'published_date', label: '日期', visible: true },
     { prop: 'product_category', label: '产品分类', visible: true },
-    { prop: 'product_name', label: '部位', visible: true },
+    { prop: 'product_name', label: '产品名称', visible: true },
     { prop: 'origin', label: '产地', visible: true },
     { prop: 'part', label: '厂号', visible: true },
     { prop: 'feeding_mode', label: '饲养方式', visible: true },
     { prop: 'spec', label: '规格', visible: true },
-    { prop: 'price_type', label: '价格类型', visible: true },
+    { prop: 'price_type', label: '供货类型', visible: true },
     { prop: 'price', label: '价格(元/吨)', visible: true },
+    { prop: 'currency', label: '货币', visible: true },
     { prop: 'warehouse', label: '仓库', visible: true },
-    { prop: 'brand', label: '品牌', visible: false },
+    { prop: 'brand', label: '等级', visible: true },
     { prop: 'remark', label: '备注', visible: false },
-    { prop: 'published_date', label: '发布时间', visible: true }
   ]
 
   const sourceNameMap: Record<string, string> = {
@@ -376,6 +370,7 @@
     price_type: 'price_type',
     warehouse: 'warehouse',
     brand: 'brand',
+    currency: 'currency',
     remark: 'remark',
     published_date: 'published_date'
   }
@@ -417,6 +412,7 @@
       return row.price.toLocaleString()
     },
     warehouse: (row: WechatPriceData) => row.warehouse || '-',
+    currency: (row: WechatPriceData) => row.currency || 'RMB',
     brand: (row: WechatPriceData) => row.brand || '-',
     remark: (row: WechatPriceData) => row.remark || '-',
     published_date: (row: WechatPriceData) => {
@@ -444,6 +440,7 @@
     handlePageChange,
     handleSizeChange,
     handleSortChange,
+    handleSelectionChange,
     handleExport,
     onMountedHook
   } = useDataTab<WechatPriceData, ReturnType<typeof filterFormDefaults>, QueryParams>({
@@ -473,17 +470,18 @@
       序号: index + 1,
       数据来源: row.source_miniapp || '-',
       产品分类: row.product_category || '-',
-      部位: row.product_name || '-',
+      产品名称: row.product_name || '-',
       产地: row.origin || '-',
       厂号: row.part || '-',
       饲养方式: row.feeding_mode || '-',
       规格: row.spec || '-',
-      价格类型: row.price_type || '-',
+      供货类型: row.price_type || '-',
       '价格(元/吨)': row.price ? Math.round(row.price) : '-',
+      货币: row.currency || 'RMB',
       仓库: row.warehouse || '-',
-      品牌: row.brand || '-',
+      等级: row.brand || '-',
       备注: row.remark || '-',
-      发布时间: row.published_date ? dayjs(row.published_date).format('YYYY-MM-DD') : '-'
+      日期: row.published_date ? dayjs(row.published_date).format('YYYY-MM-DD') : '-'
     })
   })
 

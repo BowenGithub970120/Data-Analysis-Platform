@@ -25,23 +25,6 @@
       </div>
 
       <div class="kline-filter-item">
-        <span class="kline-filter-label">供货类型</span>
-        <ElSelect
-          :model-value="kline.supplyTypes.value"
-          placeholder="全部"
-          size="small"
-          multiple
-          collapse-tags
-          collapse-tags-tooltip
-          clearable
-          style="width: 160px"
-          @update:model-value="kline.setSupplyTypes($event)"
-        >
-          <ElOption v-for="s in kline.allSupplyTypes.value" :key="s" :label="s" :value="s" />
-        </ElSelect>
-      </div>
-
-      <div class="kline-filter-item">
         <span class="kline-filter-label">产地</span>
         <ElSelect
           :model-value="kline.origins.value"
@@ -88,7 +71,7 @@
           style="width: 160px"
           @update:model-value="kline.setFactoryCodes($event)"
         >
-          <ElOption v-for="f in kline.allFactoryCodes.value" :key="f" :label="f" :value="f" />
+          <ElOption v-for="f in kline.availableFactoryCodes.value" :key="f" :label="f" :value="f" />
         </ElSelect>
       </div>
 
@@ -155,7 +138,7 @@
         <ElSkeleton :rows="6" animated style="width: 100%" />
       </div>
       <div v-else-if="!kline.isFilterReady.value" class="kline-stage__center">
-        <span class="kline-stage__hint">请选择供货类型、产地和部位后再查看图表</span>
+        <span class="kline-stage__hint">请选择数据来源、产地和部位后再查看图表</span>
       </div>
       <div v-else-if="!kline.klineData.value.length" class="kline-stage__center">
         <span class="kline-stage__hint">暂无匹配数据，请调整筛选条件</span>

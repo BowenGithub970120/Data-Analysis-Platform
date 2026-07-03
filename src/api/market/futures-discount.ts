@@ -14,6 +14,7 @@ export interface CalculationParams {
   spotDataSources: string[]
   spotOrigin: string
   spotPart: string
+  spotFactoryCode?: string
   spotPercentile: number
   tariffRate: number
   vatRate: number
@@ -88,6 +89,26 @@ export async function getParts(supplyType: string, origin: string, dataSources?:
       url += `&data_sources=${encodeURIComponent(dataSources)}`
     }
     const result = await _api.get<FilterOptions>(url)
+    return { data: result, error: null }
+  } catch (error: unknown) {
+    return { data: null, error: getErrorMessage(error) }
+  }
+}
+
+export async function getFactoryCodes(
+  supplyType: string,
+  origin: string,
+  part: string,
+  dataSources?: string
+) {
+  try {
+    let url = `/filter-options/factory-codes?supply_type=${supplyType}&origin=${encodeURIComponent(
+      origin
+    )}&part=${encodeURIComponent(part)}`
+    if (dataSources) {
+      url += `&data_sources=${encodeURIComponent(dataSources)}`
+    }
+    const result = await _api.get<{ factoryCodes: string[] }>(url)
     return { data: result, error: null }
   } catch (error: unknown) {
     return { data: null, error: getErrorMessage(error) }

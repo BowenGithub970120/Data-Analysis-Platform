@@ -56,23 +56,38 @@ export function useMarketPriceTab() {
       const params: Record<string, any> = {
         page: pagination.page,
         pageSize: pagination.pageSize,
-        keyword: filterForm.keyword,
-        dataSource: filterForm.dataSource,
-        productCategory: filterForm.productCategory,
-        origin: filterForm.origin,
-        feedingMode: filterForm.feedingMode,
-        productName: filterForm.productName,
-        factoryCode: filterForm.factoryCode,
-        supplyType: filterForm.supplyType,
-        priceType: filterForm.priceType,
-        currencyType: filterForm.currencyType,
-        grade: filterForm.grade,
-        spec: filterForm.spec,
-        warehouse: filterForm.warehouse,
         sortBy: sortState.sortBy,
         sortOrder: sortState.sortOrder
       }
 
+      // 关键字（空字符串不传）
+      if (filterForm.keyword) {
+        params.keyword = filterForm.keyword
+      }
+
+      // 多选字段：数组转逗号字符串（后端期望 comma-separated）
+      const arrayFields: [string, string[]][] = [
+        ['dataSource', filterForm.dataSource],
+        ['productCategory', filterForm.productCategory],
+        ['origin', filterForm.origin],
+        ['feedingMode', filterForm.feedingMode],
+        ['productName', filterForm.productName],
+        ['factoryCode', filterForm.factoryCode],
+        ['supplyType', filterForm.supplyType],
+        ['priceType', filterForm.priceType],
+        ['currencyType', filterForm.currencyType],
+        ['grade', filterForm.grade],
+        ['spec', filterForm.spec],
+        ['warehouse', filterForm.warehouse]
+      ]
+
+      for (const [key, arr] of arrayFields) {
+        if (arr.length > 0) {
+          params[key] = arr.join(',')
+        }
+      }
+
+      // 日期范围
       if (filterForm.dateRange && filterForm.dateRange.length === 2) {
         params.startDate = filterForm.dateRange[0]
         params.endDate = filterForm.dateRange[1]
@@ -168,6 +183,7 @@ export function useMarketPriceTab() {
     total,
     filterForm,
     pagination,
+    sortState,
     distinctOptions,
     loadData,
     handleSortChange,

@@ -2,10 +2,13 @@ import { ref, shallowRef, computed, onMounted, watch } from 'vue'
 import dayjs from 'dayjs'
 import { getMarketPrices, type MarketPriceRecord } from '@/api/market/market-price'
 import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
+import {
+  normalizePartName as normalizePart,
+  extractOptions
+} from './usePartNameMap'
 
 export interface MergedRecord {
   dataSource: string
-  supplyType: string
   origin: string
   part: string
   factoryCode: string
@@ -18,30 +21,7 @@ export interface PartSpreadItem {
   [factoryCode: string]: number | string // price or date
 }
 
-// 部位名称归一化 (复用)
-const PART_NORMALIZE_MAP: [RegExp, string][] = [
-  [/牛脖肉|脖肉/, '脖肉'],
-  [/牛霖|牛霖\s*97vl/i, '牛霖'],
-  [/后腱/, '后腱'],
-  [/上脑/, '上脑'],
-  [/精修小米龙|小米龙\s*97vl|小米龙/i, '小米龙'],
-  [/嫩肩肉|嫩肩/, '嫩肩'],
-  [/精修大米龙|大米龙\s*97vl|大米龙/i, '大米龙'],
-  [/西冷/, '西冷'],
-  [/肩胛肉|肩肉\/背肩|背肩|肩胛/, '肩胛肉'],
-  [/眼肉芯|眼肉\/眼肉心|眼肉/, '眼肉'],
-  [/牛前后\s*90vl|牛前\/牛后\s*90vl|牛前后/i, '牛前后'],
-  [/去盖针扒|去盖臀肉/, '去盖针扒']
-]
-
-function normalizePart(raw: string): string {
-  if (!raw) return raw
-  const trimmed = raw.trim()
-  for (const [regex, standard] of PART_NORMALIZE_MAP) {
-    if (regex.test(trimmed)) return standard
-  }
-  return trimmed
-}
+// 部位名称归一化已统一从 usePartNameMap 引入（见 ./usePartNameMap.ts）
 
 function extractDate(raw: string): string {
   if (!raw) return ''
@@ -57,7 +37,9 @@ export function usePartSpreadArbitrage() {
   const error = ref<string | null>(null)
   const allRecords = shallowRef<MergedRecord[]>([])
 
-  // 筛选状态
+  // 筛选状态 —— 按用户 2026-07-03 最新要求
+  //   - 移除 供货类型（此图固定只看"现货"）
+  //   - 部位仍单选（图的本质是看一个部位的厂号价差）
   const dataSources = ref<string[]>([])
   const origins = ref<string[]>([])
   const part = ref<string>('') // 单选
@@ -102,7 +84,7 @@ export function usePartSpreadArbitrage() {
         }
       }
 
-      const records = allData
+      const records: MergedRecord[] = (allData as MarketPriceRecord[])
         .filter((r: MarketPriceRecord) => {
           const cat = String(r.product_category ?? '')
           const supply = String(r.supply_type ?? '')
@@ -120,49 +102,13 @@ export function usePartSpreadArbitrage() {
 
       allRecords.value = records
 
-      // 提取可选项
-      const dataSourceSet = new Set<string>()
-      const originSet = new Set<string>()
-      const partSet = new Set<string>()
-
-      try {
-        const { getMarketPriceDistinct } = await import('@/api/market/market-price')
-        const distinctRes = await getMarketPriceDistinct()
-        if (distinctRes) {
-          if (distinctRes.data_source)
-            distinctRes.data_source.forEach((ds) => {
-              if (ds) dataSourceSet.add(ds)
-            })
-          if (distinctRes.origin)
-            distinctRes.origin.forEach((o) => {
-              if (o) originSet.add(o)
-            })
-        }
-      } catch (err) {
-        console.warn('Failed to fetch distinct data sources:', err)
-      }
-
-      for (const r of records) {
-        if (r.dataSource) dataSourceSet.add(r.dataSource)
-        if (r.origin) originSet.add(r.origin)
-        if (r.part) partSet.add(r.part)
-      }
-
-      allDataSources.value = Array.from(dataSourceSet).sort()
-      allOrigins.value = Array.from(originSet).sort()
-      allParts.value = Array.from(partSet).sort()
+      // 提取可选项 — 仅基于已过滤的牛产品 records，不再调用 getMarketPriceDistinct
+      // （后者的 distinct-all 会混入猪/羊产品的 data_source / origin 等）
+      allDataSources.value = extractOptions(records, 'dataSource')
+      allOrigins.value = extractOptions(records, 'origin')
+      allParts.value = extractOptions(records, 'part')
 
       // 设置默认值
-      if (!part.value || !allParts.value.includes(part.value)) {
-        part.value =
-          allParts.value.find((p) => PART_NORMALIZE_MAP.some(([re]) => re.test(p))) ??
-          allParts.value[0] ??
-          ''
-      }
-      if (!origins.value.length || !origins.value.every((o) => allOrigins.value.includes(o))) {
-        const defaultOrigin = allOrigins.value.find((o) => o.includes('巴西'))
-        if (defaultOrigin) origins.value = [defaultOrigin]
-      }
       if (
         !dataSources.value.length ||
         !dataSources.value.every((d) => allDataSources.value.includes(d))
@@ -172,6 +118,14 @@ export function usePartSpreadArbitrage() {
         )
         dataSources.value = defaultSources.length > 0 ? defaultSources : []
       }
+      if (!origins.value.length || !origins.value.every((o) => allOrigins.value.includes(o))) {
+        const defaultOrigin = allOrigins.value.find((o) => o.includes('巴西'))
+        if (defaultOrigin) origins.value = [defaultOrigin]
+      }
+      // 部位：让用户从级联后的下拉里挑，初始不预选
+      if (part.value && !allParts.value.includes(part.value)) {
+        part.value = ''
+      }
     } catch (e: unknown) {
       error.value = e instanceof Error ? e.message : '数据加载失败'
     } finally {
@@ -179,13 +133,47 @@ export function usePartSpreadArbitrage() {
     }
   }
 
+  // ==================== 筛选（级联） ====================
+
+  /**
+   * 按当前"数据来源"过滤后的记录
+   * —— 产地 / 部位 三个下拉的级联源头
+   */
+  const recordsByDataSource = computed<MergedRecord[]>(() => {
+    if (!dataSources.value.length) return allRecords.value
+    return allRecords.value.filter((r) => dataSources.value.includes(r.dataSource))
+  })
+
+  /**
+   * 产地下拉：按"数据来源"过滤
+   */
+  const availableOrigins = computed(() => extractOptions(recordsByDataSource.value, 'origin'))
+
+  /**
+   * 按"数据来源 + 产地"过滤后的记录
+   * —— 部位下拉的源头
+   */
+  const recordsByDataSourceAndOrigin = computed<MergedRecord[]>(() => {
+    const ds = recordsByDataSource.value
+    if (!origins.value.length) return ds
+    return ds.filter((r) => origins.value.includes(r.origin))
+  })
+
+  /**
+   * 部位下拉：按"数据来源 + 产地"过滤
+   * —— 部位是最后一级（图的维度是 部位 × 日期 × 厂号）
+   */
+  const availableParts = computed(() =>
+    extractOptions(recordsByDataSourceAndOrigin.value, 'part')
+  )
+
+  /**
+   * 最终筛选记录：recordsByDataSourceAndOrigin 再按部位过滤
+   */
   const filteredRecords = computed<MergedRecord[]>(() => {
-    return allRecords.value.filter((r) => {
-      if (dataSources.value.length && !dataSources.value.includes(r.dataSource)) return false
-      if (origins.value.length && !origins.value.includes(r.origin)) return false
-      if (part.value && r.part !== part.value) return false
-      return true
-    })
+    const base = recordsByDataSourceAndOrigin.value
+    if (!part.value) return []
+    return base.filter((r) => r.part === part.value)
   })
 
   const chartData = computed<PartSpreadItem[]>(() => {
@@ -276,9 +264,14 @@ export function usePartSpreadArbitrage() {
     allDataSources,
     allOrigins,
     allParts,
+    availableOrigins,
+    availableParts,
     dataSources,
     origins,
     part,
+    setPart: (p: string) => {
+      part.value = p
+    },
     activeFactoryCodes,
     chartData,
     fetchAllRecords

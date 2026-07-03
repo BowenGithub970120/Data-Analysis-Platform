@@ -19,6 +19,7 @@ export const useFuturesDiscountStore = defineStore(
     const spotDataSources = ref<string[]>([])
     const spotOrigin = ref('')
     const spotPart = ref('')
+    const spotFactoryCode = ref('') // 按 2026-07-03 用户要求新增：现货数据按 数据来源+产地+部位 过滤后的厂号
     const spotPercentile = ref(DEFAULT_PARAMS.spotPercentile)
 
     // 时间范围（默认跟随全局日期）
@@ -102,6 +103,7 @@ export const useFuturesDiscountStore = defineStore(
       spotDataSources,
       spotOrigin,
       spotPart,
+      spotFactoryCode,
       spotPercentile,
       timeRange,
       customStartDate,
@@ -136,6 +138,7 @@ export const useFuturesDiscountStore = defineStore(
         'spotDataSources',
         'spotOrigin',
         'spotPart',
+        'spotFactoryCode',
         'spotPercentile',
         'timeRange',
         'tariffRate',

@@ -1,5 +1,10 @@
 <template>
   <div class="fd-chart-container">
+    <!-- 标题栏 -->
+    <div class="chart-header">
+      <span class="chart-title">件套套利图 - {{ activeSetName }}</span>
+    </div>
+
     <!-- 顶部件套规格选择 (类似进口数据分析tab) -->
     <div class="caliber-dimension-bar">
       <span class="caliber-dimension-label">件套规格：</span>
@@ -188,7 +193,7 @@
     <!-- 放大弹窗 -->
     <ElDialog
       v-model="showModal"
-      :title="`${activeSetName}套利模型对比图`"
+      :title="`件套套利图 - ${activeSetName}`"
       width="85%"
       top="4vh"
       :close-on-click-modal="true"
@@ -246,7 +251,12 @@
                 clearable
                 style="width: 160px"
               >
-                <ElOption v-for="o in arbitrage.allOrigins.value" :key="o" :label="o" :value="o" />
+                <ElOption
+                  v-for="o in arbitrage.availableOrigins.value"
+                  :key="o"
+                  :label="o"
+                  :value="o"
+                />
               </ElSelect>
             </div>
           </div>
@@ -359,7 +369,7 @@
                         style="width: 100%"
                       >
                         <ElOption
-                          v-for="p in arbitrage.allParts.value"
+                          v-for="p in arbitrage.availableSetParts.value"
                           :key="p"
                           :label="p"
                           :value="p"
@@ -435,6 +445,7 @@
   import { ref, watch, onMounted, onBeforeUnmount, computed, nextTick } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { useBeefSetArbitrage, type SetConfig } from '../composables/useBeefSetArbitrage'
+  import { normalizePartName } from '../composables/usePartNameMap'
   import { ElMessage, ElMessageBox } from '@/utils/element'
 
   const arbitrage = useBeefSetArbitrage()
@@ -471,7 +482,7 @@
 
     return {
       title: {
-        text: `${activeSetName.value}套利模型对比图`,
+        text: `件套套利图 - ${activeSetName.value}`,
         left: 'center',
         top: 0,
         textStyle: { fontSize: 16, fontWeight: 'normal', color: '#333' }
@@ -639,7 +650,7 @@
     })
     const a = document.createElement('a')
     a.href = url
-    a.download = `${activeSetName.value}套利模型对比图.png`
+    a.download = `件套套利图_${activeSetName.value}.png`
     a.click()
   }
 
@@ -656,7 +667,7 @@
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `${activeSetName.value}套利模型对比图.csv`
+    a.download = `件套套利图_${activeSetName.value}.csv`
     a.click()
     URL.revokeObjectURL(url)
   }
@@ -677,7 +688,8 @@
           name: config.name,
           matchKeywords: [...config.matchKeywords],
           parts: config.parts.map((p) => ({
-            part: p.part,
+            // 展示时归一化，避免历史数据里的原始名
+            part: normalizePartName(p.part),
             factoryCodes: [...p.factoryCodes],
             weight: p.weight
           }))
@@ -691,8 +703,8 @@
 
   function getAvailableFactoryCodesForPart(part: string) {
     const set = new Set<string>()
-    // 确保 sharedFilteredRecords.value 是可迭代的
-    const records = arbitrage.sharedFilteredRecords.value || []
+    // 使用仅"数据来源+产地"筛选后的记录（不含部位/厂号筛选，避免循环）
+    const records = arbitrage.recordsByDataSourceAndOrigin.value || []
     for (const r of records) {
       if (!part || r.part === part) {
         if (r.factoryCode) set.add(r.factoryCode)
@@ -783,7 +795,8 @@
       name: config.name,
       matchKeywords: [...config.matchKeywords],
       parts: config.parts.map((p) => ({
-        part: p.part,
+        // 持久化前归一化，保证 localStorage 中的 part 始终是标准名
+        part: normalizePartName(p.part),
         factoryCodes: [...p.factoryCodes],
         weight: p.weight
       }))
@@ -812,6 +825,19 @@
     background: #fff;
     border: 1px solid var(--el-border-color-lighter);
     border-radius: 8px;
+  }
+
+  .chart-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+
+    .chart-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--el-text-color-primary, #303133);
+    }
   }
 
   .caliber-dimension-bar {

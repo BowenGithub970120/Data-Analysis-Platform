@@ -5,10 +5,13 @@
 
 import json
 import logging
+import time
 from typing import Any
 
 import requests
 import urllib3
+
+from backend.crawlers.anti_crawl import AntiCrawlSession, DelayScheduler
 
 from .base_crawler import BaseMiniProgramCrawler
 
@@ -59,6 +62,12 @@ class AbaguiCrawler(BaseMiniProgramCrawler):
         self.headers = {**self.default_headers}
         custom_headers = self.config.get("headers", {})
         self.headers.update(custom_headers)
+
+        # 反爬: 持久化 Session + 智能延迟
+        self._anti_sess = AntiCrawlSession(wechat_app_id="wx484bc7e4fc14d0a7")
+        self._anti_sess.set_host("api.abagui.com")
+        self._anti_sess.set_extra_headers(self.headers)
+        self._delay_sched = DelayScheduler()
 
     # ---- 增量爬取支持 ----
 
@@ -131,6 +140,10 @@ class AbaguiCrawler(BaseMiniProgramCrawler):
                 self._write_log(f"产品类型 {product_label} 达到最大页数 {max_pages}，停止翻页")
                 break
 
+            # 翻页延迟（第1页不停，从第2页开始）
+            if page > 1:
+                self._delay_sched.wait_page(page)
+
             items, total = self._fetch_page(page, product_type, product_label)
             if not items:
                 self._write_log(f"产品类型 {product_label} 第{page}页无数据，停止翻页")
@@ -170,8 +183,13 @@ class AbaguiCrawler(BaseMiniProgramCrawler):
         data = json.dumps(payload, separators=(",", ":"))
 
         try:
-            resp = requests.post(self.api_url, headers=self.headers, data=data, verify=False, timeout=30)
-            resp.raise_for_status()
+            resp = self._anti_sess.post(self.api_url, data=data, timeout=30)
+            if resp is None:
+                self._write_log(f"第{page}页请求失败（重试耗尽）", "ERROR")
+                return [], 0
+            if resp.status_code != 200:
+                self._write_log(f"第{page}页 HTTP {resp.status_code}，停止翻页", "ERROR")
+                return [], 0
             result = resp.json()
         except requests.RequestException as e:
             self._write_log(f"第{page}页请求失败: {e}", "ERROR")

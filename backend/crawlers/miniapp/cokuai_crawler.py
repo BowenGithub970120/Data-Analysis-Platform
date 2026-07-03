@@ -4,13 +4,21 @@
 """
 
 import logging
+import time
 from typing import Any
 
 import requests
 
+from backend.crawlers.anti_crawl import AntiCrawlSession, DelayScheduler, RequestBudget
+
 from .base_crawler import BaseMiniProgramCrawler
 
 logger = logging.getLogger(__name__)
+
+# 酷快单次任务最大页数（按 50 条/页 = 150 条，约 1-2 周数据量）
+COKUAI_MAX_PAGES = 3
+# 酷快单次任务默认请求预算（max_pages + 1 接口 = 4）— 留余量给登录 + 重试
+COKUAI_DEFAULT_BUDGET = 8
 
 
 class CokuaiCrawler(BaseMiniProgramCrawler):
@@ -57,6 +65,16 @@ class CokuaiCrawler(BaseMiniProgramCrawler):
         if auth_config.get("tenant_id"):
             self.headers["X-Tenant-Id"] = auth_config["tenant_id"]
 
+        # 反爬: 持久化 Session + 智能延迟
+        self._anti_sess = AntiCrawlSession(wechat_app_id="wx0000000000000000", name="cokuai")
+        self._anti_sess.set_host("admin.cokuai.com")
+        self._anti_sess.set_extra_headers(self.headers)
+        self._delay_sched = DelayScheduler()
+
+        # 单独跑时设置默认预算（若调用方已设置则不覆盖）
+        if RequestBudget.total() == 0:
+            RequestBudget.configure(total_budget=COKUAI_DEFAULT_BUDGET)
+
     # ---- 增量爬取支持 ----
 
     def _get_max_published_date(self) -> str | None:
@@ -80,9 +98,12 @@ class CokuaiCrawler(BaseMiniProgramCrawler):
             self._write_log("未配置 API URL，无法启动爬取", "ERROR")
             return
 
+        if RequestBudget.total() > 0:
+            self._write_log(f"任务总预算: {RequestBudget.total()} 次请求")
+
         page = kwargs.get("page", 1)
         page_size = kwargs.get("page_size", 50)
-        max_pages = kwargs.get("max_pages", 10)
+        max_pages = kwargs.get("max_pages", COKUAI_MAX_PAGES)  # 默认 3 页（防风控）
         category = kwargs.get("category")  # 可选：按分类过滤
         incremental = kwargs.get("incremental", True)
 
@@ -95,19 +116,31 @@ class CokuaiCrawler(BaseMiniProgramCrawler):
                 self._write_log("增量模式: DB 无历史数据，全量爬取")
 
         while page <= max_pages and not self.stop_flag:
+            # === 任务级预算检查 ===
+            if RequestBudget.total() > 0 and RequestBudget.remaining() <= 0:
+                self._write_log(
+                    f"请求预算已耗尽 ({RequestBudget.used()}/{RequestBudget.total()})，停止翻页",
+                    "WARN",
+                )
+                break
             params = {"page": page, "page_size": page_size}
             if category:
                 params["category"] = category
 
             self._write_log(f"请求: {api_url} page={page} page_size={page_size}")
+
+            # 翻页前延迟（第1页不停，从第2页开始）
+            if page > 1:
+                self._delay_sched.wait_page(page)
+
             try:
-                resp = requests.get(
-                    api_url,
-                    headers=self.headers,
-                    params=params,
-                    timeout=30,
-                )
-                resp.raise_for_status()
+                resp = self._anti_sess.get(api_url, params=params, timeout=30)
+                if resp is None:
+                    self._write_log(f"第 {page} 页请求失败（重试耗尽），停止翻页", "ERROR")
+                    break
+                if resp.status_code != 200:
+                    self._write_log(f"第 {page} 页 HTTP {resp.status_code}，停止翻页", "ERROR")
+                    break
                 data = resp.json()
             except Exception as e:
                 self._write_log(f"HTTP 请求失败: {e}", "ERROR")

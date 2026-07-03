@@ -42,6 +42,7 @@ def _params_from_request(req: CalculationParamsRequest) -> CalculationParams:
         spot_data_sources=req.spot_data_sources,
         spot_origin=req.spot_origin,
         spot_part=req.spot_part,
+        spot_factory_code=getattr(req, 'spot_factory_code', '') or '',
         spot_percentile=req.spot_percentile,
         tariff_rate=req.tariff_rate,
         vat_rate=req.vat_rate,
@@ -106,6 +107,22 @@ async def get_parts(
         return {"data": FilterOptionsResponse(parts=parts), "error": None}
     except Exception as e:
         return {"data": FilterOptionsResponse(), "error": str(e)}
+
+
+@router.get("/filter-options/factory-codes")
+async def get_factory_codes(
+    supply_type: str = Query(..., description="供货类型"),
+    origin: str = Query(..., description="产地"),
+    part: str = Query(..., description="部位/品名"),
+    data_sources: str = Query(None, description="数据来源，逗号分隔"),
+):
+    """获取指定产地+部位下的厂号列表"""
+    try:
+        ds_list = data_sources.split(",") if data_sources else None
+        factory_codes = _repository.get_factory_codes(supply_type, origin, part, ds_list)
+        return {"data": {"factoryCodes": factory_codes}, "error": None}
+    except Exception as e:
+        return {"data": {"factoryCodes": []}, "error": str(e)}
 
 
 @router.get("/filter-options/data-sources")

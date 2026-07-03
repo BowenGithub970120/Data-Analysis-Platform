@@ -2,7 +2,7 @@
   <div class="part-spread-chart">
     <!-- 标题栏 -->
     <div class="chart-header">
-      <span class="chart-title">部位价差套利图</span>
+      <span class="chart-title">部位价差套利图{{ part ? ' - ' + part : '' }}</span>
     </div>
 
     <!-- 筛选区 -->
@@ -35,7 +35,7 @@
           clearable
           style="width: 160px"
         >
-          <ElOption v-for="o in allOrigins" :key="o" :label="o" :value="o" />
+          <ElOption v-for="o in availableOrigins" :key="o" :label="o" :value="o" />
         </ElSelect>
       </div>
 
@@ -48,7 +48,7 @@
           filterable
           style="width: 160px"
         >
-          <ElOption v-for="p in allParts" :key="p" :label="p" :value="p" />
+          <ElOption v-for="p in availableParts" :key="p" :label="p" :value="p" />
         </ElSelect>
       </div>
     </div>
@@ -182,7 +182,7 @@
     <!-- 放大弹窗 -->
     <ElDialog
       v-model="expandVisible"
-      title="部位价差套利图"
+      :title="'部位价差套利图' + (part ? ' - ' + part : '')"
       width="85%"
       top="4vh"
       :close-on-click-modal="true"
@@ -206,7 +206,7 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+  import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { usePartSpreadArbitrage } from '../composables/usePartSpreadArbitrage'
   import { usePartSpreadArbitrageChartOptions } from '../composables/usePartSpreadArbitrageChartOptions'
@@ -219,8 +219,8 @@
     loading,
     isFilterReady,
     allDataSources,
-    allOrigins,
-    allParts,
+    availableOrigins,
+    availableParts,
     dataSources,
     origins,
     part,
@@ -228,7 +228,11 @@
     chartData
   } = usePartSpreadArbitrage()
 
-  const { chartOption } = usePartSpreadArbitrageChartOptions(chartData, activeFactoryCodes)
+  const { chartOption } = usePartSpreadArbitrageChartOptions(
+    chartData,
+    activeFactoryCodes,
+    computed(() => '部位价差套利图' + (part.value ? ' - ' + part.value : ''))
+  )
 
   // ---- ECharts ----
   const chartRef = ref<HTMLDivElement | null>(null)

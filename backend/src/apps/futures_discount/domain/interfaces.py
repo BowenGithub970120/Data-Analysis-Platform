@@ -26,6 +26,17 @@ class IFuturesDiscountRepository(ABC):
         ...
 
     @abstractmethod
+    def get_factory_codes(
+        self,
+        supply_type: str,
+        origin: str,
+        part: str,
+        data_sources: list[str] | None = None,
+    ) -> list[str]:
+        """获取指定产地+部位+供货类型的厂号列表"""
+        ...
+
+    @abstractmethod
     def get_futures_prices(
         self,
         origin: str,
@@ -47,6 +58,7 @@ class IFuturesDiscountRepository(ABC):
         start_date: str,
         end_date: str,
         data_sources: list[str] | None = None,
+        factory_code: str | None = None,
     ) -> dict[str, float]:
         """获取现货价格（指定百分位，必孚+牧集取并集），返回 {date_str: price}"""
         ...

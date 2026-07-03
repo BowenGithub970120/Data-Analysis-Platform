@@ -43,16 +43,17 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
     # ── 产地 / 部位查询 ──
 
     def get_data_sources(self, supply_type: str) -> list[str]:
-        """获取指定供货类型的数据来源列表"""
+        """获取指定供货类型的数据来源列表（仅牛产品）"""
         try:
             conn = get_sqlite_connection(MARKET_PRICES_DB, "综合价格数据")
             cursor = conn.cursor()
             cursor.execute(
                 """
-                SELECT DISTINCT pr.data_source 
-                FROM prices p 
-                JOIN products pr ON p.sku_code = pr.sku_code 
-                WHERE p.supply_type = ? AND pr.data_source IS NOT NULL AND pr.data_source != '' 
+                SELECT DISTINCT pr.data_source
+                FROM prices p
+                JOIN products pr ON p.sku_code = pr.sku_code
+                WHERE p.supply_type = ? AND pr.product_category = '牛产品'
+                  AND pr.data_source IS NOT NULL AND pr.data_source != ''
                 ORDER BY pr.data_source
                 """,
                 (supply_type,),
@@ -65,16 +66,17 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
             return []
 
     def get_origins(self, supply_type: str, data_sources: list[str] | None = None) -> list[str]:
-        """获取指定供货类型的产地列表"""
+        """获取指定供货类型的产地列表（仅牛产品）"""
         try:
             conn = get_sqlite_connection(MARKET_PRICES_DB, "综合价格数据")
             cursor = conn.cursor()
 
             query = """
-                SELECT DISTINCT pr.origin 
-                FROM prices p 
-                JOIN products pr ON p.sku_code = pr.sku_code 
-                WHERE p.supply_type = ? AND pr.origin IS NOT NULL AND pr.origin != '' 
+                SELECT DISTINCT pr.origin
+                FROM prices p
+                JOIN products pr ON p.sku_code = pr.sku_code
+                WHERE p.supply_type = ? AND pr.product_category = '牛产品'
+                  AND pr.origin IS NOT NULL AND pr.origin != ''
             """
             params: list[Any] = [supply_type]
 
@@ -94,16 +96,17 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
             return []
 
     def get_parts(self, supply_type: str, origin: str, data_sources: list[str] | None = None) -> list[str]:
-        """获取指定产地+供货类型的部位列表"""
+        """获取指定产地+供货类型的部位列表（仅牛产品）"""
         try:
             conn = get_sqlite_connection(MARKET_PRICES_DB, "综合价格数据")
             cursor = conn.cursor()
 
             query = """
-                SELECT DISTINCT pr.product_name 
-                FROM prices p 
-                JOIN products pr ON p.sku_code = pr.sku_code 
-                WHERE p.supply_type = ? AND pr.origin = ? AND pr.product_name IS NOT NULL AND pr.product_name != '' 
+                SELECT DISTINCT pr.product_name
+                FROM prices p
+                JOIN products pr ON p.sku_code = pr.sku_code
+                WHERE p.supply_type = ? AND pr.origin = ? AND pr.product_category = '牛产品'
+                  AND pr.product_name IS NOT NULL AND pr.product_name != ''
             """
             params: list[Any] = [supply_type, origin]
 
@@ -120,6 +123,43 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
             return [r[0] for r in rows]
         except Exception as _exc:
             logger.exception("获取部位列表失败")
+            return []
+
+    def get_factory_codes(
+        self,
+        supply_type: str,
+        origin: str,
+        part: str,
+        data_sources: list[str] | None = None,
+    ) -> list[str]:
+        """获取指定产地+部位+供货类型的厂号列表（仅牛产品）"""
+        try:
+            conn = get_sqlite_connection(MARKET_PRICES_DB, "综合价格数据")
+            cursor = conn.cursor()
+
+            query = """
+                SELECT DISTINCT p.factory_code
+                FROM prices p
+                JOIN products pr ON p.sku_code = pr.sku_code
+                WHERE p.supply_type = ? AND pr.origin = ? AND pr.product_name = ?
+                  AND pr.product_category = '牛产品'
+                  AND p.factory_code IS NOT NULL AND p.factory_code != ''
+            """
+            params: list[Any] = [supply_type, origin, part]
+
+            if data_sources:
+                placeholders = ",".join(["?"] * len(data_sources))
+                query += f" AND pr.data_source IN ({placeholders})"
+                params.extend(data_sources)
+
+            query += " ORDER BY p.factory_code"
+
+            cursor.execute(query, params)
+            rows = cursor.fetchall()
+            conn.close()
+            return [r[0] for r in rows]
+        except Exception as _exc:
+            logger.exception("获取厂号列表失败")
             return []
 
     # ── 市场数据查询（百分位取价） ──
@@ -180,6 +220,7 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
         start_date: str,
         end_date: str,
         data_sources: list[str] | None = None,
+        factory_code: str | None = None,
     ) -> dict[str, float]:
         """获取现货价格（按日期分组后取指定百分位，两源取并集）"""
         try:
@@ -191,6 +232,7 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
                 FROM prices p
                 JOIN products pr ON p.sku_code = pr.sku_code
                 WHERE pr.origin = ? AND pr.product_name = ? AND p.supply_type = '现货'
+                  AND pr.product_category = '牛产品'
                   AND DATE(p.date) BETWEEN ? AND ?
             """
             params: list[Any] = [origin, part, start_date, end_date]
@@ -199,6 +241,10 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
                 placeholders = ",".join(["?"] * len(data_sources))
                 query += f" AND pr.data_source IN ({placeholders})"
                 params.extend(data_sources)
+
+            if factory_code:
+                query += " AND p.factory_code = ?"
+                params.append(factory_code)
 
             query += " ORDER BY dt"
 

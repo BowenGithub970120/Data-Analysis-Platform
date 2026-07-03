@@ -17,6 +17,7 @@ class CalculationParams:
     spot_data_sources: list[str] = field(default_factory=list)  # 现货数据来源
     spot_origin: str = ""  # 现货产地
     spot_part: str = ""  # 现货部位
+    spot_factory_code: str = ""  # 现货厂号（按 2026-07-03 用户要求新增；空表示全部）
     spot_percentile: float = 50.0  # 现货取价百分位 (默认中位数)
 
     # 税率参数

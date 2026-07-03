@@ -1,12 +1,33 @@
 import { ElMessage } from '@/utils/element'
 import { useFuturesDiscountStore } from '@/store/modules/futures-discount/main'
 import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
-import { calculateFuturesDiscount } from '@/api/market/futures-discount'
+import { calculateFuturesDiscount, getParts } from '@/api/market/futures-discount'
 import dayjs from 'dayjs'
 
 export function useFuturesDiscount() {
   const store = useFuturesDiscountStore()
   const macroStore = useMacroAnalysisStore()
+
+  /**
+   * 将用户选择的"标准部位名"翻译成后端认识的"原始品名"。
+   * 期货折现货的下拉展示的是标准名，但后端 filter / calculate 仍按
+   * market_prices.product_name 原始值匹配，所以必须把标准名映射回 raw。
+   */
+  async function resolveRawPart(
+    supplyType: '期货' | '现货',
+    origin: string,
+    dataSources: string[],
+    standardName: string
+  ): Promise<string> {
+    if (!standardName) return standardName
+    const ds = dataSources.join(',')
+    const res = await getParts(supplyType, origin, ds)
+    const rawParts = res.data?.parts ?? []
+    // 在原始品名列表里挑出"标准化后等于用户选择"的那一个；
+    // 如果没有命中（说明列表里全是同一标准名），则回退到用户原值。
+    const matched = rawParts.find((raw) => normalizePartName(raw) === standardName)
+    return matched ?? standardName
+  }
 
   function getDateRange(): { startDate: string; endDate: string } {
     if (store.timeRange === -1) {
@@ -45,10 +66,20 @@ export function useFuturesDiscount() {
     store.loading = true
     try {
       const { startDate, endDate } = getDateRange()
+      // 将标准部位名解析为后端识别的原始品名
+      const [rawFuturesPart, rawSpotPart] = await Promise.all([
+        resolveRawPart('期货', store.futuresOrigin, store.futuresDataSources, store.futuresPart),
+        resolveRawPart('现货', store.spotOrigin, store.spotDataSources, store.spotPart)
+      ])
       const result = await calculateFuturesDiscount({
         startDate,
         endDate,
-        params: store.buildCalculationParams()
+        params: {
+          ...store.buildCalculationParams(),
+          futuresPart: rawFuturesPart,
+          spotPart: rawSpotPart,
+          spotFactoryCode: store.spotFactoryCode
+        }
       })
       if (result.error) {
         ElMessage.error(`计算失败: ${result.error}`)
@@ -64,3 +95,6 @@ export function useFuturesDiscount() {
 
   return { handleCalculate }
 }
+
+// 局部 import：避免循环依赖
+import { normalizePartName } from '../../composables/usePartNameMap'

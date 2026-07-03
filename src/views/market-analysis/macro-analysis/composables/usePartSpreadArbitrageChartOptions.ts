@@ -4,11 +4,13 @@ import type { PartSpreadItem } from './usePartSpreadArbitrage'
 
 export function usePartSpreadArbitrageChartOptions(
   chartData: Ref<PartSpreadItem[]>,
-  activeFactoryCodes: Ref<string[]>
+  activeFactoryCodes: Ref<string[]>,
+  chartTitle: Ref<string> | string = '部位价差套利图'
 ) {
   const chartOption = computed<EChartsCoreOption>(() => {
     const data = chartData.value
     const factories = activeFactoryCodes.value
+    const title = typeof chartTitle === 'string' ? chartTitle : chartTitle.value
 
     if (!data.length || !factories.length) {
       return {}
@@ -29,6 +31,12 @@ export function usePartSpreadArbitrageChartOptions(
     })
 
     return {
+      title: {
+        text: title,
+        left: 'center',
+        top: 4,
+        textStyle: { fontSize: 15, fontWeight: 'normal', color: '#333' }
+      },
       tooltip: {
         trigger: 'axis',
         formatter: (params: any[]) => {
@@ -59,7 +67,7 @@ export function usePartSpreadArbitrageChartOptions(
         textStyle: { fontSize: 12 }
       },
       grid: {
-        top: '5%',
+        top: '10%',
         left: '3%',
         right: '4%',
         bottom: '18%', // 留出空间给 legend 和 dataZoom

@@ -69,6 +69,7 @@ class FuturesDiscountCommandHandler:
             cmd.start_date,
             cmd.end_date,
             p.spot_data_sources,
+            p.spot_factory_code or None,
         )
         exchange_raw = self._repo.get_exchange_rates(cmd.start_date, cmd.end_date)
 
