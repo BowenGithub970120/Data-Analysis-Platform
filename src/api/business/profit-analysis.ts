@@ -3,10 +3,10 @@
  * 草稿的保存、读取、删除；业务记录 CRUD
  */
 
-import { authFetch } from '@/utils/http/auth-fetch'
+import { createRawApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
 
-const BASE = API_PREFIX.PROFIT
+const _raw = createRawApi(API_PREFIX.PROFIT)
 
 export interface DraftData {
   id?: string
@@ -37,14 +37,8 @@ export async function saveDraft(
     draft_data: data.draftData ?? data.formData,
     current_step: data.currentStep ?? 0
   }
-  const res = await authFetch(`${BASE}/draft`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  })
-  if (!res.ok) throw new Error(`saveDraft HTTP ${res.status}`)
-  const json = await res.json()
-  return json.data ?? json
+  const json: Record<string, unknown> = await _raw.post('/draft', payload)
+  return (json.data ?? json) as DraftData
 }
 
 /**
@@ -52,12 +46,9 @@ export async function saveDraft(
  * 后端路由：GET /api/v1/business/profit/draft
  */
 export async function fetchDraft(userId?: string): Promise<DraftData | null> {
-  const query = userId ? `?user_id=${encodeURIComponent(userId)}` : ''
-  const res = await authFetch(`${BASE}/draft${query}`)
-  if (!res.ok) throw new Error(`fetchDraft HTTP ${res.status}`)
-  const json = await res.json()
-  // 修复：只返回 data 字段，如果 data 为 null 则返回 null
-  return json.data ?? null
+  const params = userId ? { user_id: userId } : undefined
+  const json: Record<string, unknown> = await _raw.get('/draft', params)
+  return (json.data ?? null) as DraftData | null
 }
 
 /**
@@ -66,8 +57,7 @@ export async function fetchDraft(userId?: string): Promise<DraftData | null> {
  */
 export async function deleteDraft(userId?: string): Promise<void> {
   const query = userId ? `?user_id=${encodeURIComponent(userId)}` : ''
-  const res = await authFetch(`${BASE}/draft${query}`, { method: 'DELETE' })
-  if (!res.ok) throw new Error(`deleteDraft HTTP ${res.status}`)
+  await _raw.del(`/draft${query}`)
 }
 
 // ─── 业务记录 CRUD ────────────────────────────────────────────────────────────
@@ -110,19 +100,15 @@ function pickBusinessData(data: Partial<BusinessRecord>): Record<string, unknown
 export async function fetchBusinessList(
   params: BusinessListParams = {}
 ): Promise<{ success: boolean; data: BusinessRecord[] }> {
-  const query = new URLSearchParams()
-  if (params.page) query.set('page', String(params.page))
-  if (params.pageSize) query.set('pageSize', String(params.pageSize))
-  if (params.keyword) query.set('keyword', params.keyword)
-  if (params.userId) query.set('user_id', params.userId)
-  if (params.roleCode) query.set('role_code', params.roleCode)
+  const query: Record<string, string> = {}
+  if (params.page) query.page = String(params.page)
+  if (params.pageSize) query.pageSize = String(params.pageSize)
+  if (params.keyword) query.keyword = params.keyword
+  if (params.userId) query.user_id = params.userId
+  if (params.roleCode) query.role_code = params.roleCode
 
-  const qs = query.toString()
-  const url = qs ? `${BASE}/records?${qs}` : `${BASE}/records`
-  const res = await authFetch(url)
-  if (!res.ok) throw new Error(`fetchBusinessList HTTP ${res.status}`)
-  const json = await res.json()
-  return { success: true, data: json.records ?? json.data ?? json.list ?? [] }
+  const json: Record<string, unknown> = await _raw.get('/records', query)
+  return { success: true, data: (json.records ?? json.data ?? json.list ?? []) as BusinessRecord[] }
 }
 
 export async function createBusiness(
@@ -134,15 +120,8 @@ export async function createBusiness(
     user_name: data.userName,
     business_data: pickBusinessData(data)
   }
-
-  const res = await authFetch(`${BASE}/records`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  })
-  if (!res.ok) throw new Error(`createBusiness HTTP ${res.status}`)
-  const json = await res.json()
-  return { success: true, data: json.data ?? json }
+  const json: Record<string, unknown> = await _raw.post('/records', payload)
+  return { success: true, data: (json.data ?? json) as BusinessRecord }
 }
 
 export async function updateBusiness(
@@ -155,15 +134,8 @@ export async function updateBusiness(
     user_id: data.userId ?? context.userId,
     role_code: data.roleCode ?? context.roleCode
   }
-
-  const res = await authFetch(`${BASE}/records/${id}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  })
-  if (!res.ok) throw new Error(`updateBusiness HTTP ${res.status}`)
-  const json = await res.json()
-  return { success: true, data: json.data ?? json }
+  const json: Record<string, unknown> = await _raw.put(`/records/${id}`, payload)
+  return { success: true, data: (json.data ?? json) as BusinessRecord }
 }
 
 export async function deleteBusiness(
@@ -171,8 +143,5 @@ export async function deleteBusiness(
   context: BusinessOpContext = {}
 ): Promise<void> {
   const query = context.userId ? `?user_id=${encodeURIComponent(context.userId)}` : ''
-  const res = await authFetch(`${BASE}/records/${id}${query}`, {
-    method: 'DELETE'
-  })
-  if (!res.ok) throw new Error(`deleteBusiness HTTP ${res.status}`)
+  await _raw.del(`/records/${id}${query}`)
 }

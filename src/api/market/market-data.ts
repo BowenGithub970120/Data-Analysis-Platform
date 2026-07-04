@@ -5,7 +5,10 @@ const SQLITE_API_URL = import.meta.env.VITE_MARKET_DATA_API_URL || '/api/v1'
 import { logger } from '@/utils/logger'
 import { getErrorMessage } from '@/utils/error'
 import { authFetch } from '@/utils/http/auth-fetch'
+import { createRawApi } from '@/utils/http/api-base'
 import dayjs from 'dayjs'
+
+const _raw = createRawApi(`${SQLITE_API_URL}/market-data`)
 
 export interface ProductData {
   id?: number
@@ -59,68 +62,45 @@ export interface ProductListResponse {
  */
 export async function getProducts(params?: ProductQueryParams) {
   try {
-    // 构建查询参数
-    const queryParams = new URLSearchParams()
-
+    const queryParams: Record<string, string> = {}
     if (params) {
-      if (params.page) queryParams.append('page', String(params.page))
-      if (params.pageSize) queryParams.append('pageSize', String(params.pageSize))
-      if (params.keyword) queryParams.append('keyword', params.keyword)
-      if (params.productName) queryParams.append('productName', params.productName)
-      if (params.factoryNumber) queryParams.append('factoryNumber', params.factoryNumber)
-      if (params.category) queryParams.append('category', params.category)
-      if (params.supplyType) queryParams.append('supplyType', params.supplyType)
-      if (params.location) queryParams.append('location', params.location)
-      if (params.warehouse) queryParams.append('warehouse', params.warehouse)
-      if (params.priceMin !== undefined) queryParams.append('priceMin', String(params.priceMin))
-      if (params.priceMax !== undefined) queryParams.append('priceMax', String(params.priceMax))
-      if (params.quantityMin !== undefined)
-        queryParams.append('quantityMin', String(params.quantityMin))
-      if (params.quantityMax !== undefined)
-        queryParams.append('quantityMax', String(params.quantityMax))
-      if (params.startDate) queryParams.append('startDate', params.startDate)
-      if (params.endDate) queryParams.append('endDate', params.endDate)
-      if (params.sortBy) queryParams.append('sortBy', params.sortBy)
-      if (params.sortOrder) queryParams.append('sortOrder', params.sortOrder)
+      if (params.page) queryParams.page = String(params.page)
+      if (params.pageSize) queryParams.pageSize = String(params.pageSize)
+      if (params.keyword) queryParams.keyword = params.keyword
+      if (params.productName) queryParams.productName = params.productName
+      if (params.factoryNumber) queryParams.factoryNumber = params.factoryNumber
+      if (params.category) queryParams.category = params.category
+      if (params.supplyType) queryParams.supplyType = params.supplyType
+      if (params.location) queryParams.location = params.location
+      if (params.warehouse) queryParams.warehouse = params.warehouse
+      if (params.priceMin !== undefined) queryParams.priceMin = String(params.priceMin)
+      if (params.priceMax !== undefined) queryParams.priceMax = String(params.priceMax)
+      if (params.quantityMin !== undefined) queryParams.quantityMin = String(params.quantityMin)
+      if (params.quantityMax !== undefined) queryParams.quantityMax = String(params.quantityMax)
+      if (params.startDate) queryParams.startDate = params.startDate
+      if (params.endDate) queryParams.endDate = params.endDate
+      if (params.sortBy) queryParams.sortBy = params.sortBy
+      if (params.sortOrder) queryParams.sortOrder = params.sortOrder
     }
 
-    const url = `${SQLITE_API_URL}/market-data/products${queryParams.toString() ? '?' + queryParams.toString() : ''}`
+    const result: Record<string, unknown> = await _raw.get('/products', queryParams)
 
-    const response = await authFetch(url)
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
-    }
-
-    const result = await response.json()
-
-    // 兼容不同的返回格式
-    let data = []
+    let data: unknown[] = []
     let total = 0
     let page = params?.page || 1
     let pageSize = params?.pageSize || 20
 
     if (result.data && Array.isArray(result.data)) {
-      data = result.data
-      if (result.total !== undefined && result.total !== null) {
-        total = result.total
-      } else {
-        total = data.length
-      }
-      page = result.page || page
-      pageSize = result.pageSize || pageSize
+      data = result.data as unknown[]
+      total = (result.total as number) ?? data.length
+      page = (result.page as number) || page
+      pageSize = (result.pageSize as number) || pageSize
     } else if (Array.isArray(result)) {
-      data = result
+      data = result as unknown[]
       total = data.length
     }
 
-    return {
-      data,
-      total,
-      page,
-      pageSize,
-      error: null
-    }
+    return { data, total, page, pageSize, error: null }
   } catch (error: unknown) {
     logger.error('❌ 获取产品列表失败:', error)
     return { data: [], total: 0, page: 1, pageSize: 20, error: getErrorMessage(error) }
@@ -134,51 +114,28 @@ export async function getProductsCount(
   params?: Omit<ProductQueryParams, 'page' | 'pageSize' | 'sortBy' | 'sortOrder'>
 ) {
   try {
-    const queryParams = new URLSearchParams()
-
+    const queryParams: Record<string, string> = { page: '1', pageSize: '1' }
     if (params) {
-      if (params.keyword) queryParams.append('keyword', params.keyword)
-      if (params.productName) queryParams.append('productName', params.productName)
-      if (params.factoryNumber) queryParams.append('factoryNumber', params.factoryNumber)
-      if (params.category) queryParams.append('category', params.category)
-      if (params.supplyType) queryParams.append('supplyType', params.supplyType)
-      if (params.location) queryParams.append('location', params.location)
-      if (params.warehouse) queryParams.append('warehouse', params.warehouse)
-      if (params.priceMin !== undefined) queryParams.append('priceMin', String(params.priceMin))
-      if (params.priceMax !== undefined) queryParams.append('priceMax', String(params.priceMax))
-      if (params.quantityMin !== undefined)
-        queryParams.append('quantityMin', String(params.quantityMin))
-      if (params.quantityMax !== undefined)
-        queryParams.append('quantityMax', String(params.quantityMax))
-      if (params.startDate) queryParams.append('startDate', params.startDate)
-      if (params.endDate) queryParams.append('endDate', params.endDate)
+      if (params.keyword) queryParams.keyword = params.keyword
+      if (params.productName) queryParams.productName = params.productName
+      if (params.factoryNumber) queryParams.factoryNumber = params.factoryNumber
+      if (params.category) queryParams.category = params.category
+      if (params.supplyType) queryParams.supplyType = params.supplyType
+      if (params.location) queryParams.location = params.location
+      if (params.warehouse) queryParams.warehouse = params.warehouse
+      if (params.priceMin !== undefined) queryParams.priceMin = String(params.priceMin)
+      if (params.priceMax !== undefined) queryParams.priceMax = String(params.priceMax)
+      if (params.quantityMin !== undefined) queryParams.quantityMin = String(params.quantityMin)
+      if (params.quantityMax !== undefined) queryParams.quantityMax = String(params.quantityMax)
+      if (params.startDate) queryParams.startDate = params.startDate
+      if (params.endDate) queryParams.endDate = params.endDate
     }
 
-    // 复用 products 接口拿 total，避免依赖不存在的 /count 路由
-    queryParams.append('page', '1')
-    queryParams.append('pageSize', '1')
+    const result: Record<string, unknown> = await _raw.get('/products', queryParams)
 
-    const url = `${SQLITE_API_URL}/market-data/products?${queryParams.toString()}`
-    const response = await authFetch(url)
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
-    }
-
-    const result = await response.json()
-
-    if (typeof result?.total === 'number') {
-      return { data: result.total, error: null }
-    }
-
-    if (Array.isArray(result?.data)) {
-      return { data: result.data.length, error: null }
-    }
-
-    if (Array.isArray(result)) {
-      return { data: result.length, error: null }
-    }
-
+    if (typeof result?.total === 'number') return { data: result.total, error: null }
+    if (Array.isArray(result?.data)) return { data: (result.data as unknown[]).length, error: null }
+    if (Array.isArray(result)) return { data: (result as unknown[]).length, error: null }
     return { data: 0, error: null }
   } catch (error: unknown) {
     logger.error('获取产品总数失败:', error)
@@ -191,11 +148,7 @@ export async function getProductsCount(
  */
 export async function getProductById(id: number) {
   try {
-    const response = await authFetch(`${SQLITE_API_URL}/market-data/products/${id}`)
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
-    }
-    const result = await response.json()
+    const result = await _raw.get(`/products/${id}`)
     return { data: result, error: null }
   } catch (error: unknown) {
     logger.error('获取产品失败:', error)
@@ -208,17 +161,7 @@ export async function getProductById(id: number) {
  */
 export async function createProduct(data: Partial<ProductData>) {
   try {
-    const response = await authFetch(`${SQLITE_API_URL}/market-data/products`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(data)
-    })
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
-    }
-    const result = await response.json()
+    const result = await _raw.post('/products', data)
     return { data: result, error: null }
   } catch (error: unknown) {
     logger.error('创建产品失败:', error)
@@ -231,17 +174,7 @@ export async function createProduct(data: Partial<ProductData>) {
  */
 export async function updateProduct(id: number, data: Partial<ProductData>) {
   try {
-    const response = await authFetch(`${SQLITE_API_URL}/market-data/products/${id}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(data)
-    })
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
-    }
-    const result = await response.json()
+    const result = await _raw.put(`/products/${id}`, data)
     return { data: result, error: null }
   } catch (error: unknown) {
     logger.error('更新产品失败:', error)
@@ -254,13 +187,7 @@ export async function updateProduct(id: number, data: Partial<ProductData>) {
  */
 export async function deleteProduct(id: number) {
   try {
-    const response = await authFetch(`${SQLITE_API_URL}/market-data/products/${id}`, {
-      method: 'DELETE'
-    })
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
-    }
-    const result = await response.json()
+    const result = await _raw.del(`/products/${id}`)
     return { data: result, error: null }
   } catch (error: unknown) {
     logger.error('删除产品失败:', error)
@@ -273,19 +200,7 @@ export async function deleteProduct(id: number) {
  */
 export async function batchDeleteProducts(ids: number[]) {
   try {
-    const response = await authFetch(`${SQLITE_API_URL}/market-data/products/batch-delete`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ ids })
-    })
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
-    }
-
-    const result = await response.json()
+    const result = await _raw.post('/products/batch-delete', { ids })
     return { data: result, error: null }
   } catch (error: unknown) {
     logger.error('批量删除产品失败:', error)
@@ -299,12 +214,8 @@ export async function batchDeleteProducts(ids: number[]) {
  */
 export async function getDistinctValues(field: string) {
   try {
-    const response = await authFetch(`${SQLITE_API_URL}/market-data/distinct/${field}`)
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
-    }
-    const result = await response.json()
-    return { data: result.values || [], error: null }
+    const result: Record<string, unknown> = await _raw.get(`/distinct/${field}`)
+    return { data: (result.values as unknown[]) || [], error: null }
   } catch (error: unknown) {
     logger.error(`获取${field}去重值失败:`, error)
     return { data: [], error: getErrorMessage(error) }
@@ -316,19 +227,15 @@ export async function getDistinctValues(field: string) {
  */
 export async function getAllDistinctValues() {
   try {
-    const response = await authFetch(`${SQLITE_API_URL}/market-data/distinct-all`)
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
-    }
-    const result = await response.json()
+    const result: Record<string, unknown> = await _raw.get('/distinct-all')
     return {
       data: {
-        factoryNumbers: result.厂号 || [],
-        productNames: result.产品名称 || [],
-        categories: result.产品分类 || [],
-        supplyTypes: result.供货类型 || [],
-        locations: result.产地 || [],
-        warehouses: result.仓库 || []
+        factoryNumbers: (result.厂号 as string[]) || [],
+        productNames: (result.产品名称 as string[]) || [],
+        categories: (result.产品分类 as string[]) || [],
+        supplyTypes: (result.供货类型 as string[]) || [],
+        locations: (result.产地 as string[]) || [],
+        warehouses: (result.仓库 as string[]) || []
       },
       error: null
     }
@@ -393,30 +300,21 @@ export interface AggregatedQueryParams {
  */
 export async function getAggregatedData(params?: AggregatedQueryParams) {
   try {
-    const queryParams = new URLSearchParams()
-
+    const queryParams: Record<string, string> = {}
     if (params) {
-      if (params.startDate) queryParams.append('startDate', params.startDate)
-      if (params.endDate) queryParams.append('endDate', params.endDate)
-      if (params.factoryNumber) queryParams.append('factoryNumber', params.factoryNumber)
-      if (params.productName) queryParams.append('productName', params.productName)
-      if (params.category) queryParams.append('category', params.category)
-      if (params.supplyType) queryParams.append('supplyType', params.supplyType)
-      if (params.location) queryParams.append('location', params.location)
-      if (params.warehouse) queryParams.append('warehouse', params.warehouse)
-      if (params.groupBy) queryParams.append('groupBy', params.groupBy)
+      if (params.startDate) queryParams.startDate = params.startDate
+      if (params.endDate) queryParams.endDate = params.endDate
+      if (params.factoryNumber) queryParams.factoryNumber = params.factoryNumber
+      if (params.productName) queryParams.productName = params.productName
+      if (params.category) queryParams.category = params.category
+      if (params.supplyType) queryParams.supplyType = params.supplyType
+      if (params.location) queryParams.location = params.location
+      if (params.warehouse) queryParams.warehouse = params.warehouse
+      if (params.groupBy) queryParams.groupBy = params.groupBy
     }
 
-    const url = `${SQLITE_API_URL}/market-data/aggregated${queryParams.toString() ? '?' + queryParams.toString() : ''}`
-    const response = await authFetch(url)
+    const result: AggregatedDataResponse = await _raw.get('/aggregated', queryParams)
 
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
-    }
-
-    const result: AggregatedDataResponse = await response.json()
-
-    // 转换为前端需要的格式
     const series: AggregatedSeries[] = Object.entries(result.data).map(([label, points]) => ({
       label,
       points: points.map((p) => ({

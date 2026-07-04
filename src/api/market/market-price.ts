@@ -1,4 +1,6 @@
-import { authFetch } from '@/utils/http/auth-fetch'
+import { createRawApi } from '@/utils/http/api-base'
+
+const _raw = createRawApi('/api/v1/market-data/prices')
 
 export interface MarketPriceRecord {
   id: number
@@ -51,38 +53,17 @@ export interface MarketPriceDistinctResponse {
 }
 
 export async function getMarketPrices(params: Record<string, any>) {
-  const query = new URLSearchParams()
-  Object.entries(params).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && value !== '') {
-      if (Array.isArray(value)) {
-        if (value.length > 0) {
-          query.append(key, value.join(','))
-        }
-      } else {
-        query.append(key, String(value))
-      }
-    }
-  })
-  const res = await authFetch(`/api/v1/market-data/prices?${query.toString()}`)
-  return res.json() as Promise<MarketPriceResponse>
+  return _raw.get<MarketPriceResponse>('', params)
 }
 
 export async function getMarketPriceDistinct() {
-  const res = await authFetch('/api/v1/market-data/prices/distinct-all')
-  return res.json() as Promise<MarketPriceDistinctResponse>
+  return _raw.get<MarketPriceDistinctResponse>('/distinct-all')
 }
 
 export async function deleteMarketPrice(id: number) {
-  const res = await authFetch(`/api/v1/market-data/prices/${id}`, {
-    method: 'DELETE'
-  })
-  return res.json() as Promise<{ message: string }>
+  await _raw.del(`/${id}`)
 }
 
 export async function batchDeleteMarketPrices(ids: number[]) {
-  const res = await authFetch('/api/v1/market-data/prices/batch-delete', {
-    method: 'POST',
-    body: JSON.stringify({ ids })
-  })
-  return res.json() as Promise<{ message: string }>
+  return _raw.post<{ message: string }>('/batch-delete', { ids })
 }

@@ -1,8 +1,11 @@
 import { getErrorMessage } from '@/utils/error'
 import { authFetch } from '@/utils/http/auth-fetch'
+import { createRawApi } from '@/utils/http/api-base'
 import { logger } from '@/utils/logger'
 
-const API_PREFIX = '/api/v1'
+const _raw = createRawApi('/api/v1/minerva-price')
+
+// FormData 上传暂保留 authFetch（createRawApi 不支持 multipart/form-data）
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -24,7 +27,7 @@ export async function importMinervaExcel(file: File) {
   try {
     const formData = new FormData()
     formData.append('file', file)
-    const res = await authFetch(`${API_PREFIX}/minerva-price/import`, {
+    const res = await authFetch('/api/v1/minerva-price/import', {
       method: 'POST',
       body: formData
     })
@@ -40,11 +43,7 @@ export async function importMinervaExcel(file: File) {
 
 export async function refreshMinervaData() {
   try {
-    const res = await authFetch(`${API_PREFIX}/minerva-price/refresh`, {
-      method: 'POST'
-    })
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const payload = await res.json()
+    const payload: any = await _raw.post('/refresh', {})
     if (payload?.error) return { data: null, error: String(payload.error) }
     return { data: payload?.data, error: null }
   } catch (error: unknown) {
@@ -58,9 +57,7 @@ export async function getMinervaData(): Promise<{
   error: string | null
 }> {
   try {
-    const res = await authFetch(`${API_PREFIX}/minerva-price/data`)
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const payload = await res.json()
+    const payload = await _raw.get<{ data?: MinervaDataPoint[]; error?: string }>('/data')
     if (payload?.error) return { data: [], error: String(payload.error) }
     return { data: payload?.data ?? [], error: null }
   } catch (error: unknown) {
@@ -74,11 +71,9 @@ export async function getMinervaConfig(): Promise<{
   error: string | null
 }> {
   try {
-    const res = await authFetch(`${API_PREFIX}/minerva-price/config`)
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const payload = await res.json()
+    const payload = await _raw.get<{ data?: MinervaConfig; error?: string }>('/config')
     if (payload?.error) return { data: null, error: String(payload.error) }
-    return { data: payload?.data, error: null }
+    return { data: payload?.data ?? null, error: null }
   } catch (error: unknown) {
     logger.error('获取Minerva配置失败:', error)
     return { data: null, error: getErrorMessage(error) }
@@ -87,13 +82,7 @@ export async function getMinervaConfig(): Promise<{
 
 export async function updateMinervaConfig(sourcePath: string) {
   try {
-    const res = await authFetch(`${API_PREFIX}/minerva-price/config`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ source_path: sourcePath })
-    })
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const payload = await res.json()
+    const payload: any = await _raw.post('/config', { source_path: sourcePath })
     if (payload?.error) return { data: null, error: String(payload.error) }
     return { data: payload?.data, error: null }
   } catch (error: unknown) {

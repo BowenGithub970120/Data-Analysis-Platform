@@ -1,4 +1,6 @@
-import { authFetch } from '@/utils/http/auth-fetch'
+import { createRawApi } from '@/utils/http/api-base'
+
+const _raw = createRawApi('/api/v1/market-data/macro')
 
 export interface MacroDataRecord {
   id: number
@@ -25,20 +27,7 @@ export interface MacroDataResponse {
 }
 
 export async function getMacroData(params: Record<string, any>) {
-  const query = new URLSearchParams()
-  Object.entries(params).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && value !== '') {
-      if (Array.isArray(value)) {
-        if (value.length > 0) {
-          query.append(key, value.join(','))
-        }
-      } else {
-        query.append(key, String(value))
-      }
-    }
-  })
-  const res = await authFetch(`/api/v1/market-data/macro?${query.toString()}`)
-  return res.json() as Promise<MacroDataResponse>
+  return _raw.get<MacroDataResponse>('', params)
 }
 
 export async function syncMacroData(params: {
@@ -47,36 +36,23 @@ export async function syncMacroData(params: {
   pageSize?: number
   category?: string
 }) {
-  const query = new URLSearchParams()
-  if (params.keyword) query.append('keyword', params.keyword)
-  if (params.limit !== undefined) query.append('limit', String(params.limit))
-  if (params.pageSize !== undefined) query.append('pageSize', String(params.pageSize))
-  if (params.category) query.append('category', params.category)
-
-  const res = await authFetch(`/api/v1/market-data/macro/sync?${query.toString()}`, {
-    method: 'POST'
-  })
-  return res.json() as Promise<{ message: string }>
+  const search = new URLSearchParams()
+  if (params.keyword) search.append('keyword', params.keyword)
+  if (params.limit !== undefined) search.append('limit', String(params.limit))
+  if (params.pageSize !== undefined) search.append('pageSize', String(params.pageSize))
+  if (params.category) search.append('category', params.category)
+  const qs = search.toString()
+  return _raw.post<{ message: string }>(`/sync${qs ? `?${qs}` : ''}`)
 }
 
 export async function deleteMacroData(id: number) {
-  const res = await authFetch(`/api/v1/market-data/macro/${id}`, {
-    method: 'DELETE'
-  })
-  return res.json() as Promise<{ message: string }>
+  await _raw.del(`/${id}`)
 }
 
 export async function batchDeleteMacroData(ids: number[]) {
-  const res = await authFetch('/api/v1/market-data/macro/batch-delete', {
-    method: 'POST',
-    body: JSON.stringify({ ids })
-  })
-  return res.json() as Promise<{ message: string }>
+  return _raw.post<{ message: string }>('/batch-delete', { ids })
 }
 
 export async function deleteAllMacroData() {
-  const res = await authFetch('/api/v1/market-data/macro?confirm=YES', {
-    method: 'DELETE'
-  })
-  return res.json() as Promise<{ message: string }>
+  await _raw.del('?confirm=YES')
 }

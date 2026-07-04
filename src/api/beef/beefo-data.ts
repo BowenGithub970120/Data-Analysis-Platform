@@ -3,7 +3,9 @@ const SQLITE_API_URL = import.meta.env.VITE_BEEFO_DATA_API_URL || '/api/v1/beeft
 
 import { logger } from '@/utils/logger'
 import { getErrorMessage } from '@/utils/error'
-import { authFetch } from '@/utils/http/auth-fetch'
+import { createRawApi } from '@/utils/http/api-base'
+
+const _raw = createRawApi(`${SQLITE_API_URL}`)
 
 export interface BeefoChinaProductData {
   id?: number
@@ -50,65 +52,44 @@ export interface BeefoChinaProductListResponse {
  */
 export async function getBeefoChinaProducts(params?: BeefoChinaProductQueryParams) {
   try {
-    // 构建查询参数
-    const queryParams = new URLSearchParams()
-
+    const queryParams: Record<string, string> = {}
     if (params) {
-      if (params.page) queryParams.append('page', String(params.page))
-      if (params.pageSize) queryParams.append('pageSize', String(params.pageSize))
-      if (params.keyword) queryParams.append('keyword', params.keyword)
-      if (params.supplyType) queryParams.append('supplyType', params.supplyType)
-      if (params.productCategory) queryParams.append('productCategory', params.productCategory)
-      if (params.location) queryParams.append('location', params.location)
-      if (params.part) queryParams.append('part', params.part)
-      if (params.grade) queryParams.append('grade', params.grade)
-      if (params.factoryNumber) queryParams.append('factoryNumber', params.factoryNumber)
-      if (params.feedingMethod) queryParams.append('feedingMethod', params.feedingMethod)
-      if (params.currencyType) queryParams.append('currencyType', params.currencyType)
-      if (params.updatedAt) queryParams.append('updatedAt', params.updatedAt)
-      if (params.dateFrom) queryParams.append('dateFrom', params.dateFrom)
-      if (params.dateTo) queryParams.append('dateTo', params.dateTo)
-      if (params.sortBy) queryParams.append('sortBy', params.sortBy)
-      if (params.sortOrder) queryParams.append('sortOrder', params.sortOrder)
+      if (params.page) queryParams.page = String(params.page)
+      if (params.pageSize) queryParams.pageSize = String(params.pageSize)
+      if (params.keyword) queryParams.keyword = params.keyword
+      if (params.supplyType) queryParams.supplyType = params.supplyType
+      if (params.productCategory) queryParams.productCategory = params.productCategory
+      if (params.location) queryParams.location = params.location
+      if (params.part) queryParams.part = params.part
+      if (params.grade) queryParams.grade = params.grade
+      if (params.factoryNumber) queryParams.factoryNumber = params.factoryNumber
+      if (params.feedingMethod) queryParams.feedingMethod = params.feedingMethod
+      if (params.currencyType) queryParams.currencyType = params.currencyType
+      if (params.updatedAt) queryParams.updatedAt = params.updatedAt
+      if (params.dateFrom) queryParams.dateFrom = params.dateFrom
+      if (params.dateTo) queryParams.dateTo = params.dateTo
+      if (params.sortBy) queryParams.sortBy = params.sortBy
+      if (params.sortOrder) queryParams.sortOrder = params.sortOrder
     }
 
-    const url = `${SQLITE_API_URL}/products${queryParams.toString() ? '?' + queryParams.toString() : ''}`
+    const result: Record<string, unknown> = await _raw.get('/products', queryParams)
 
-    const response = await authFetch(url)
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
-    }
-
-    const result = await response.json()
-
-    // 兼容不同的返回格式
-    let data = []
+    let data: unknown[] = []
     let total = 0
     let page = params?.page || 1
     let pageSize = params?.pageSize || 20
 
     if (result.data && Array.isArray(result.data)) {
-      data = result.data
-      if (result.total !== undefined && result.total !== null) {
-        total = result.total
-      } else {
-        total = data.length
-      }
-      page = result.page || page
-      pageSize = result.pageSize || pageSize
+      data = result.data as unknown[]
+      total = (result.total as number) ?? data.length
+      page = (result.page as number) || page
+      pageSize = (result.pageSize as number) || pageSize
     } else if (Array.isArray(result)) {
-      data = result
+      data = result as unknown[]
       total = data.length
     }
 
-    return {
-      data,
-      total,
-      page,
-      pageSize,
-      error: null
-    }
+    return { data, total, page, pageSize, error: null }
   } catch (error: unknown) {
     logger.error('❌ 获取必孚产品列表失败:', error)
     return { data: [], total: 0, page: 1, pageSize: 20, error: getErrorMessage(error) }
@@ -122,46 +103,25 @@ export async function getBeefoChinaProductsCount(
   params?: Omit<BeefoChinaProductQueryParams, 'page' | 'pageSize' | 'sortBy' | 'sortOrder'>
 ) {
   try {
-    const queryParams = new URLSearchParams()
-
+    const queryParams: Record<string, string> = { page: '1', pageSize: '1' }
     if (params) {
-      if (params.keyword) queryParams.append('keyword', params.keyword)
-      if (params.supplyType) queryParams.append('supplyType', params.supplyType)
-      if (params.productCategory) queryParams.append('productCategory', params.productCategory)
-      if (params.location) queryParams.append('location', params.location)
-      if (params.part) queryParams.append('part', params.part)
-      if (params.grade) queryParams.append('grade', params.grade)
-      if (params.factoryNumber) queryParams.append('factoryNumber', params.factoryNumber)
-      if (params.feedingMethod) queryParams.append('feedingMethod', params.feedingMethod)
-      if (params.currencyType) queryParams.append('currencyType', params.currencyType)
-      if (params.updatedAt) queryParams.append('updatedAt', params.updatedAt)
+      if (params.keyword) queryParams.keyword = params.keyword
+      if (params.supplyType) queryParams.supplyType = params.supplyType
+      if (params.productCategory) queryParams.productCategory = params.productCategory
+      if (params.location) queryParams.location = params.location
+      if (params.part) queryParams.part = params.part
+      if (params.grade) queryParams.grade = params.grade
+      if (params.factoryNumber) queryParams.factoryNumber = params.factoryNumber
+      if (params.feedingMethod) queryParams.feedingMethod = params.feedingMethod
+      if (params.currencyType) queryParams.currencyType = params.currencyType
+      if (params.updatedAt) queryParams.updatedAt = params.updatedAt
     }
 
-    // 复用 products 接口拿 total，避免依赖不存在的 /count 路由
-    queryParams.append('page', '1')
-    queryParams.append('pageSize', '1')
+    const result: Record<string, unknown> = await _raw.get('/products', queryParams)
 
-    const url = `${SQLITE_API_URL}/products?${queryParams.toString()}`
-    const response = await authFetch(url)
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
-    }
-
-    const result = await response.json()
-
-    if (typeof result?.total === 'number') {
-      return { data: result.total, error: null }
-    }
-
-    if (Array.isArray(result?.data)) {
-      return { data: result.data.length, error: null }
-    }
-
-    if (Array.isArray(result)) {
-      return { data: result.length, error: null }
-    }
-
+    if (typeof result?.total === 'number') return { data: result.total, error: null }
+    if (Array.isArray(result?.data)) return { data: (result.data as unknown[]).length, error: null }
+    if (Array.isArray(result)) return { data: (result as unknown[]).length, error: null }
     return { data: 0, error: null }
   } catch (error: unknown) {
     logger.error('获取必孚产品总数失败:', error)
@@ -174,11 +134,7 @@ export async function getBeefoChinaProductsCount(
  */
 export async function getBeefoChinaProductById(id: number) {
   try {
-    const response = await authFetch(`${SQLITE_API_URL}/products/${id}`)
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
-    }
-    const result = await response.json()
+    const result = await _raw.get(`/products/${id}`)
     return { data: result, error: null }
   } catch (error: unknown) {
     logger.error('获取必孚产品失败:', error)
@@ -191,17 +147,7 @@ export async function getBeefoChinaProductById(id: number) {
  */
 export async function createBeefoChinaProduct(data: Partial<BeefoChinaProductData>) {
   try {
-    const response = await authFetch(`${SQLITE_API_URL}/products`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(data)
-    })
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
-    }
-    const result = await response.json()
+    const result = await _raw.post('/products', data)
     return { data: result, error: null }
   } catch (error: unknown) {
     logger.error('创建必孚产品失败:', error)
@@ -214,17 +160,7 @@ export async function createBeefoChinaProduct(data: Partial<BeefoChinaProductDat
  */
 export async function updateBeefoChinaProduct(id: number, data: Partial<BeefoChinaProductData>) {
   try {
-    const response = await authFetch(`${SQLITE_API_URL}/products/${id}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(data)
-    })
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
-    }
-    const result = await response.json()
+    const result = await _raw.put(`/products/${id}`, data)
     return { data: result, error: null }
   } catch (error: unknown) {
     logger.error('更新必孚产品失败:', error)
@@ -237,13 +173,7 @@ export async function updateBeefoChinaProduct(id: number, data: Partial<BeefoChi
  */
 export async function deleteBeefoChinaProduct(id: number) {
   try {
-    const response = await authFetch(`${SQLITE_API_URL}/products/${id}`, {
-      method: 'DELETE'
-    })
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
-    }
-    const result = await response.json()
+    const result = await _raw.del(`/products/${id}`)
     return { data: result, error: null }
   } catch (error: unknown) {
     logger.error('删除必孚产品失败:', error)
@@ -253,19 +183,7 @@ export async function deleteBeefoChinaProduct(id: number) {
 
 export async function batchDeleteBeefoChinaProducts(ids: number[]) {
   try {
-    const response = await authFetch(`${SQLITE_API_URL}/products/batch-delete`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ ids })
-    })
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
-    }
-
-    const result = await response.json()
+    const result = await _raw.post('/products/batch-delete', { ids })
     return { data: result, error: null }
   } catch (error: unknown) {
     logger.error('批量删除必孚产品失败:', error)
@@ -293,21 +211,17 @@ export async function getBeefoChinaDistinctValues(field: string) {
  */
 export async function getBeefoChinaAllDistinctValues() {
   try {
-    const response = await authFetch(`${SQLITE_API_URL}/distinct-all`)
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
-    }
-    const result = await response.json()
+    const result: Record<string, unknown> = await _raw.get('/distinct-all')
     return {
       data: {
-        supplyTypes: result.供货类型 || [],
-        locations: result.产地 || [],
-        parts: result.部位 || [],
-        grades: result.等级 || [],
-        factoryNumbers: result.厂号 || [],
-        feedingMethods: result.饲养方式 || [],
-        currencyTypes: result.货币类型 || [],
-        updatedAtValues: result.更新时间 || []
+        supplyTypes: (result.供货类型 as string[]) || [],
+        locations: (result.产地 as string[]) || [],
+        parts: (result.部位 as string[]) || [],
+        grades: (result.等级 as string[]) || [],
+        factoryNumbers: (result.厂号 as string[]) || [],
+        feedingMethods: (result.饲养方式 as string[]) || [],
+        currencyTypes: (result.货币类型 as string[]) || [],
+        updatedAtValues: (result.更新时间 as string[]) || []
       },
       error: null
     }

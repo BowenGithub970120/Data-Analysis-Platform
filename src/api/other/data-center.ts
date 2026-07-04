@@ -4,7 +4,7 @@
  */
 import { useSupabase } from '@/hooks'
 import { SUPABASE_CONFIG } from '@/config/supabase.config'
-import { authFetch } from '@/utils/http/auth-fetch'
+import { createRawApi } from '@/utils/http/api-base'
 import { getAccessToken } from '@/services/auth/authService'
 import { API_PREFIX } from '@/config/app.config'
 
@@ -14,6 +14,11 @@ type DictListItem = Api.DataCenter.DictListItem
 type SqlExecuteRequest = Api.DataCenter.SqlConsole.SqlExecuteRequest
 type SqlExecuteResponse = Api.DataCenter.SqlConsole.SqlExecuteResponse
 type DatabaseMetadata = Api.DataCenter.SqlConsole.DatabaseMetadata
+
+// ─── 标准化 API 客户端 ────────────────────────────────────────────────────────
+
+const _dict = createRawApi(API_PREFIX.DICT)
+const _baseData = createRawApi(API_PREFIX.BASE_DATA)
 
 // ─── 字典类型 ────────────────────────────────────────────────────────────────
 
@@ -28,92 +33,52 @@ export interface DictTypeItem {
 }
 
 export async function fetchGetDictTypeList(params?: Partial<DictTypeItem>) {
-  const query = new URLSearchParams()
-  if (params?.name) query.set('name', params.name)
-  if (params?.code) query.set('code', params.code)
-  if (params?.status) query.set('status', params.status)
-  const res = await authFetch(`${API_PREFIX.DICT}/types?${query.toString()}`)
-  if (!res.ok) throw new Error(`fetchGetDictTypeList HTTP ${res.status}`)
-  return res.json()
+  const query: Record<string, string> = {}
+  if (params?.name) query.name = params.name
+  if (params?.code) query.code = params.code
+  if (params?.status) query.status = params.status
+  return _dict.get('/types', query)
 }
 
 export async function addDictType(data: Omit<DictTypeItem, 'id'>) {
-  const res = await authFetch(`${API_PREFIX.DICT}/types`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data)
-  })
-  if (!res.ok) throw new Error(`addDictType HTTP ${res.status}`)
-  return res.json()
+  return _dict.post('/types', data)
 }
 
 export async function editDictType(id: string, data: Partial<DictTypeItem>) {
-  const res = await authFetch(`${API_PREFIX.DICT}/types/${id}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data)
-  })
-  if (!res.ok) throw new Error(`editDictType HTTP ${res.status}`)
-  return res.json()
+  return _dict.put(`/types/${id}`, data)
 }
 
 export async function deleteDictType(id: string) {
-  const res = await authFetch(`${API_PREFIX.DICT}/types/${id}`, { method: 'DELETE' })
-  if (!res.ok) throw new Error(`deleteDictType HTTP ${res.status}`)
-  return res.json()
+  return _dict.del(`/types/${id}`)
 }
 
 // ─── 字典项 ──────────────────────────────────────────────────────────────────
 
 export async function fetchGetDictList(params?: Partial<DictListItem>) {
-  const query = new URLSearchParams()
-  if (params?.typeId) query.set('type_id', params.typeId)
-  if (params?.status) query.set('status', params.status)
-  const res = await authFetch(`${API_PREFIX.DICT}/items?${query.toString()}`)
-  if (!res.ok) throw new Error(`fetchGetDictList HTTP ${res.status}`)
-  return res.json()
+  const query: Record<string, string> = {}
+  if (params?.typeId) query.type_id = params.typeId
+  if (params?.status) query.status = params.status
+  return _dict.get('/items', query)
 }
 
 export async function fetchGetDictListByTypeId(typeId: string) {
-  const res = await authFetch(`${API_PREFIX.DICT}/items?type_id=${encodeURIComponent(typeId)}`)
-  if (!res.ok) throw new Error(`fetchGetDictListByTypeId HTTP ${res.status}`)
-  return res.json()
+  return _dict.get('/items', { type_id: typeId })
 }
 
 export async function addDict(data: Omit<DictListItem, 'id'>) {
-  const res = await authFetch(`${API_PREFIX.DICT}/items`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data)
-  })
-  if (!res.ok) throw new Error(`addDict HTTP ${res.status}`)
-  return res.json()
+  return _dict.post('/items', data)
 }
 
 export async function editDict(id: string, data: Partial<DictListItem>) {
-  const res = await authFetch(`${API_PREFIX.DICT}/items/${id}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data)
-  })
-  if (!res.ok) throw new Error(`editDict HTTP ${res.status}`)
-  return res.json()
+  return _dict.put(`/items/${id}`, data)
 }
 
 export async function deleteDict(id: string) {
-  const res = await authFetch(`${API_PREFIX.DICT}/items/${id}`, { method: 'DELETE' })
-  if (!res.ok) throw new Error(`deleteDict HTTP ${res.status}`)
-  return res.json()
+  return _dict.del(`/items/${id}`)
 }
 
 export async function deleteDictBatch(ids: string[]) {
-  const res = await authFetch(`${API_PREFIX.DICT}/items/batch`, {
-    method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ids })
-  })
-  if (!res.ok) throw new Error(`deleteDictBatch HTTP ${res.status}`)
-  return res.json()
+  return _dict.req('/items/batch', { method: 'DELETE', body: { ids } })
 }
 
 // ─── SQL 控制台 ──────────────────────────────────────────────────────────────
@@ -163,8 +128,6 @@ export async function fetchDatabaseMetadata(): Promise<DatabaseMetadata | null> 
 
 // ─── 基础数据 ────────────────────────────────────────────────────────────────
 
-const BASE_DATA = API_PREFIX.BASE_DATA
-
 const BASE_DATA_KEY_ALIASES: Record<string, string> = {
   payment_banks: 'payment-banks'
 }
@@ -194,29 +157,18 @@ export async function fetchBaseData(params?: {
 }) {
   const dataKey = params?.dataKey
   if (!dataKey) throw new Error('fetchBaseData: dataKey is required')
-  const query = new URLSearchParams()
-  if (params?.current) query.set('current', String(params.current))
-  if (params?.size) query.set('size', String(params.size))
-  if (params?.search) query.set('search', params.search)
-  const qs = query.toString()
   const normalizedDataKey = normalizeBaseDataKey(dataKey)
-  const res = await authFetch(
-    `${BASE_DATA}/${encodeURIComponent(normalizedDataKey)}${qs ? '?' + qs : ''}`
-  )
-  if (!res.ok) throw new Error(`fetchBaseData HTTP ${res.status}`)
-  return res.json()
+  const query: Record<string, string> = {}
+  if (params?.current) query.current = String(params.current)
+  if (params?.size) query.size = String(params.size)
+  if (params?.search) query.search = params.search
+  return _baseData.get(`/${encodeURIComponent(normalizedDataKey)}`, query)
 }
 
 export async function saveBaseData(
   data: Partial<BaseDataItem> & { key?: string | number; value?: unknown }
 ) {
-  const res = await authFetch(`${BASE_DATA}/save-item`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data)
-  })
-  if (!res.ok) throw new Error(`saveBaseData HTTP ${res.status}`)
-  return res.json()
+  return _baseData.post('/save-item', data)
 }
 
 // ─── 附件管理 ────────────────────────────────────────────────────────────────

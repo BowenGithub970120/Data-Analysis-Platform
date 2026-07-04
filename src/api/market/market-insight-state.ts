@@ -4,24 +4,18 @@
  * 替代 localStorage persist，将训练结果/配置存储到服务端。
  * 避免敏感分析数据泄露到客户端磁盘。
  */
-import { authFetch } from '@/utils/http/auth-fetch'
+import { createRawApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
 
-const BASE = `${API_PREFIX.MARKET_INSIGHT}/user-state`
-const TRAINING_STATUS_BASE = `${API_PREFIX.MARKET_INSIGHT}/training-status`
+const _raw = createRawApi(API_PREFIX.MARKET_INSIGHT)
 
 export async function loadUserState(): Promise<Record<string, unknown>> {
-  const res = await authFetch(BASE)
-  const data = await res.json()
+  const data = await _raw.get<{ data: Record<string, unknown> }>('/user-state')
   return data?.data || {}
 }
 
 export async function saveUserState(state: Record<string, unknown>): Promise<void> {
-  await authFetch(BASE, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ state })
-  })
+  await _raw.post('/user-state', { state })
 }
 
 /** 训练状态结构（与后端 /training-status 对齐） */
@@ -47,10 +41,9 @@ export interface TrainingStatus {
  */
 export async function getTrainingStatus(): Promise<TrainingStatus> {
   try {
-    const res = await authFetch(TRAINING_STATUS_BASE)
-    const data = await res.json()
+    const data = await _raw.get<{ data: TrainingStatus }>('/training-status')
     return (
-      (data?.data as TrainingStatus) ?? {
+      data?.data ?? {
         active: false,
         stale: false,
         started_at: 0,
@@ -68,12 +61,7 @@ export async function getTrainingStatus(): Promise<TrainingStatus> {
  */
 export async function clearTrainingStatus(): Promise<boolean> {
   try {
-    const res = await authFetch(TRAINING_STATUS_BASE + '/clear', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({})
-    })
-    const data = await res.json()
+    const data = await _raw.post<{ data?: { cleared?: boolean } }>('/training-status/clear', {})
     return Boolean(data?.data?.cleared)
   } catch {
     return false

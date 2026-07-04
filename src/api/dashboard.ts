@@ -19,8 +19,7 @@ import {
   type SystemResourceData,
   type CircuitBreakerState
 } from '@/api/monitor/prometheus'
-import { createApi } from '@/utils/http/api-base'
-import { authFetch } from '@/utils/http/auth-fetch'
+import { createApi, createRawApi } from '@/utils/http/api-base'
 
 // ─── 类型定义 ───────────────────────────────────────────────────────────────
 
@@ -79,6 +78,8 @@ const schedulerApi = createApi('/api/v1/scheduler')
 const strategyApi = createApi('/api/v1/strategies')
 const backtestApi = createApi('/api/v1/backtest')
 const datacenterApi = createApi('/api/v1/datacenter')
+const factorRaw = createRawApi('/api/v1/factor')
+const alertsRaw = createRawApi('/api/v1/alerts')
 
 /** 调度器状态 */
 interface SchedulerStatus {
@@ -143,10 +144,10 @@ async function getBacktestCount(): Promise<number> {
  */
 async function getFactorCount(): Promise<number> {
   try {
-    const res = await authFetch('/api/v1/factor/registry-stats')
-    if (!res.ok) return 0
-    const json = await res.json()
     // 后端返回格式: { data: { total_count, source_breakdown: {...} }, ... }
+    const json = await factorRaw.get<{ data?: { total_count?: number }; total_count?: number }>(
+      '/registry-stats'
+    )
     return json?.data?.total_count ?? json?.total_count ?? 0
   } catch (error) {
     console.error('[dashboard->json] request failed:', error)
@@ -171,9 +172,10 @@ async function getDataSourceStats(): Promise<{ total: number; active: number }> 
 /** 最近告警 */
 async function getRecentAlerts(): Promise<RecentEvent[]> {
   try {
-    const res = await authFetch('/api/v1/alerts/history?page=1&size=8')
-    if (!res.ok) return []
-    const json = await res.json()
+    const json = await alertsRaw.get<{
+      data?: { records?: Array<Record<string, unknown>> }
+      records?: Array<Record<string, unknown>>
+    }>('/history?page=1&size=8')
     const records = json?.data?.records ?? json?.records ?? []
     return records.map((item: Record<string, unknown>) => ({
       id: String(item.id ?? ''),

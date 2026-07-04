@@ -1,5 +1,6 @@
 import { getErrorMessage } from '@/utils/error'
 import { authFetch } from '@/utils/http/auth-fetch'
+import { createRawApi } from '@/utils/http/api-base'
 import { logger } from '@/utils/logger'
 
 export interface CepeaPriceRecord {
@@ -13,6 +14,9 @@ export interface CmePriceRecord {
   price: number | null
   volume: number | null
 }
+
+const _cepea = createRawApi('/api/v1/market-data/overseas/cepea')
+const _cme = createRawApi('/api/v1/market-data/overseas/cepea/cme')
 
 export interface UploadResponse {
   rowCount: number
@@ -44,15 +48,15 @@ export async function uploadCepeaData(file: File) {
  */
 export async function getCepeaPrices(params?: { startDate?: string; endDate?: string }) {
   try {
-    const query = new URLSearchParams()
-    if (params?.startDate) query.append('start_date', params.startDate)
-    if (params?.endDate) query.append('end_date', params.endDate)
-    const url = `/api/v1/market-data/overseas/cepea/prices${query.toString() ? '?' + query.toString() : ''}`
-    const res = await authFetch(url)
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const payload = await res.json()
+    const query: Record<string, string> = {}
+    if (params?.startDate) query.start_date = params.startDate
+    if (params?.endDate) query.end_date = params.endDate
+    const payload = await _cepea.get<{ data?: CepeaPriceRecord[]; error?: string }>(
+      '/prices',
+      query
+    )
     if (payload?.error) return { data: [], error: String(payload.error) }
-    return { data: (payload?.data ?? []) as CepeaPriceRecord[], error: null }
+    return { data: payload?.data ?? [], error: null }
   } catch (error: unknown) {
     logger.error('获取CEPEA数据失败:', error)
     return { data: [], error: getErrorMessage(error) }
@@ -85,15 +89,12 @@ export async function uploadCmeData(file: File) {
  */
 export async function getCmePrices(params?: { startDate?: string; endDate?: string }) {
   try {
-    const query = new URLSearchParams()
-    if (params?.startDate) query.append('start_date', params.startDate)
-    if (params?.endDate) query.append('end_date', params.endDate)
-    const url = `/api/v1/market-data/overseas/cepea/cme/prices${query.toString() ? '?' + query.toString() : ''}`
-    const res = await authFetch(url)
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const payload = await res.json()
+    const query: Record<string, string> = {}
+    if (params?.startDate) query.start_date = params.startDate
+    if (params?.endDate) query.end_date = params.endDate
+    const payload = await _cme.get<{ data?: CmePriceRecord[]; error?: string }>('/prices', query)
     if (payload?.error) return { data: [], error: String(payload.error) }
-    return { data: (payload?.data ?? []) as CmePriceRecord[], error: null }
+    return { data: payload?.data ?? [], error: null }
   } catch (error: unknown) {
     logger.error('获取CME数据失败:', error)
     return { data: [], error: getErrorMessage(error) }
