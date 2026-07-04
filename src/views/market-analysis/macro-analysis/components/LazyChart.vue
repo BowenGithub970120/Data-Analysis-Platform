@@ -80,7 +80,7 @@
     /** 表格数据，用于在放大弹窗中导出 CSV */
     tableData?: { rows: TableRow[]; cols: TableColumn[] }
     /** ECharts 事件监听器，键为事件名，值为处理函数 */
-    chartEvents?: Record<string, (params: any) => void>
+    chartEvents?: Record<string, (params: any, chart?: any) => void>
   }>()
 
   const containerRef = ref<HTMLElement>()

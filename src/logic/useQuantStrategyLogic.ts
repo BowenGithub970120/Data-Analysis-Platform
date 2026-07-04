@@ -80,6 +80,39 @@ export const updateStrategyLifecycle = (
 }
 
 /**
+ * 将因子挂载到策略的 factorResearchLinks（供因子 Store 通过 EventBus 触发）
+ */
+export const linkFactorToStrategy = (payload: {
+  factorId: string
+  factorName: string
+  strategyId: string
+  researchNote?: string
+  createdAt: string
+}) => {
+  const normalizedList = sanitizeResearchStrategies(researchStrategies.value)
+  const index = normalizedList.findIndex((item) => item.id === payload.strategyId)
+  if (index === -1) return
+
+  const strategy = normalizedList[index]
+  const links = Array.isArray(strategy.factorResearchLinks)
+    ? [...(strategy.factorResearchLinks ?? [])]
+    : []
+  links.unshift({
+    factorId: payload.factorId,
+    factorName: payload.factorName,
+    note: payload.researchNote,
+    createdAt: payload.createdAt
+  })
+
+  normalizedList[index] = {
+    ...strategy,
+    factorResearchLinks: links,
+    updatedAt: new Date().toISOString().slice(0, 10)
+  }
+  researchStrategies.value = normalizedList
+}
+
+/**
  * 归档策略
  */
 export const archiveStrategy = (strategyId: string, reason?: string) => {

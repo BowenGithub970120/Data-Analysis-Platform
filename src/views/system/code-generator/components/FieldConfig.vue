@@ -3,7 +3,7 @@
     <!-- 配置头部 -->
     <div class="mb-4 pb-4 border-b border-white/10">
       <h3 class="text-lg font-medium mb-3">
-        <Database class="w-5 h-5 inline mr-2 text-primary" />
+        <Coin class="w-5 h-5 inline mr-2 text-primary" />
         {{ tableName }}
       </h3>
       <div class="flex gap-4">
@@ -13,7 +13,7 @@
           <el-option label="Vue" value="vue" />
         </el-select>
         <el-button @click="handleSync">
-          <RefreshCw class="w-4 h-4 mr-1" />
+          <Refresh class="w-4 h-4 mr-1" />
           同步字段
         </el-button>
       </div>
@@ -89,7 +89,7 @@
 
 <script setup lang="ts">
   import { ref, watch, onMounted } from 'vue'
-  import { Database, RefreshCw, ArrowRight } from 'lucide-vue-next'
+  import { Coin, Refresh, ArrowRight } from '@element-plus/icons-vue'
   import { getColumnList, syncFields } from '@/api/system/code-generator'
   import type { ColumnInfo } from '@/api/system/code-generator'
 

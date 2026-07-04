@@ -2,10 +2,7 @@ import { ref, shallowRef, computed, onMounted, watch } from 'vue'
 import dayjs from 'dayjs'
 import { getMarketPrices, type MarketPriceRecord } from '@/api/market/market-price'
 import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
-import {
-  normalizePartName as normalizePart,
-  extractOptions
-} from './usePartNameMap'
+import { normalizePartName as normalizePart, extractOptions } from './usePartNameMap'
 
 export interface MergedRecord {
   dataSource: string
@@ -163,9 +160,7 @@ export function usePartSpreadArbitrage() {
    * 部位下拉：按"数据来源 + 产地"过滤
    * —— 部位是最后一级（图的维度是 部位 × 日期 × 厂号）
    */
-  const availableParts = computed(() =>
-    extractOptions(recordsByDataSourceAndOrigin.value, 'part')
-  )
+  const availableParts = computed(() => extractOptions(recordsByDataSourceAndOrigin.value, 'part'))
 
   /**
    * 最终筛选记录：recordsByDataSourceAndOrigin 再按部位过滤

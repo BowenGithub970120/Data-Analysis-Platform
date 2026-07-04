@@ -116,7 +116,9 @@
               </div>
               <div class="hero-metric-chip">
                 <span class="hero-metric-chip__label">训练月数</span>
-                <strong>{{ store.summary?.quality?.data_points || store.availableColumns.length || '—' }}</strong>
+                <strong>{{
+                  store.summary?.quality?.data_points || store.availableColumns.length || '—'
+                }}</strong>
               </div>
             </div>
           </div>

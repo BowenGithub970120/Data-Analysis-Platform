@@ -427,8 +427,8 @@
   import { useButtonPermission } from '@/hooks'
   import ArtTable from '@/components/core/tables/art-table/index.vue'
   import ArtTableHeader from '@/components/core/tables/art-table-header/index.vue'
-import { useMarketPriceTab } from '../composables/useMarketPriceTab'
-import { getMarketPrices, type MarketPriceRecord } from '@/api/market/market-price'
+  import { useMarketPriceTab } from '../composables/useMarketPriceTab'
+  import { getMarketPrices, type MarketPriceRecord } from '@/api/market/market-price'
 
   const isDark = useDark()
   const showFilters = ref(true)

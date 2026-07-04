@@ -344,7 +344,7 @@
     { prop: 'currency', label: '货币', visible: true },
     { prop: 'warehouse', label: '仓库', visible: true },
     { prop: 'brand', label: '等级', visible: true },
-    { prop: 'remark', label: '备注', visible: false },
+    { prop: 'remark', label: '备注', visible: false }
   ]
 
   const sourceNameMap: Record<string, string> = {

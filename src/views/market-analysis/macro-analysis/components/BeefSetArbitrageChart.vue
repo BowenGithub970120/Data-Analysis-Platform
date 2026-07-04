@@ -446,7 +446,7 @@
   import { echarts } from '@/plugins/echarts'
   import { useBeefSetArbitrage, type SetConfig } from '../composables/useBeefSetArbitrage'
   import { normalizePartName } from '../composables/usePartNameMap'
-  import { ElMessage, ElMessageBox } from '@/utils/element'
+  import { ElMessage, ElMessageBox, type TabPaneName } from '@/utils/element'
 
   const arbitrage = useBeefSetArbitrage()
   const chartData = computed(() => arbitrage.chartData.value)
@@ -745,7 +745,7 @@
     editingSetId.value = newId
   }
 
-  async function removeSetType(targetName: string) {
+  async function removeSetType(targetName: TabPaneName) {
     if (editingConfigs.value.length <= 1) {
       ElMessage.warning('至少保留一个件套类型')
       return

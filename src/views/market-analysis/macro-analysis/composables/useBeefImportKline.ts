@@ -14,10 +14,7 @@ import dayjs from 'dayjs'
 import isoWeek from 'dayjs/plugin/isoWeek'
 import { getMarketPrices, type MarketPriceRecord } from '@/api/market/market-price'
 import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
-import {
-  normalizePartName as normalizePart,
-  extractOptions
-} from './usePartNameMap'
+import { normalizePartName as normalizePart, extractOptions } from './usePartNameMap'
 
 dayjs.extend(isoWeek)
 
@@ -235,9 +232,7 @@ export function useBeefImportKline() {
    * 部位下拉：按"数据来源 + 产地"过滤
    * —— 部位影响厂号
    */
-  const availableParts = computed(() =>
-    extractOptions(recordsByDataSourceAndOrigin.value, 'part')
-  )
+  const availableParts = computed(() => extractOptions(recordsByDataSourceAndOrigin.value, 'part'))
 
   /**
    * 按"数据来源 + 产地 + 部位"过滤后的记录

@@ -138,12 +138,7 @@
                   clearable
                   :disabled="!store.spotPart"
                 >
-                  <ElOption
-                    v-for="fc in spotFactoryCodes"
-                    :key="fc"
-                    :label="fc"
-                    :value="fc"
-                  />
+                  <ElOption v-for="fc in spotFactoryCodes" :key="fc" :label="fc" :value="fc" />
                 </ElSelect>
               </div>
               <div class="fd-form-item">
@@ -299,7 +294,12 @@
   import { useFuturesDiscountStore } from '@/store/modules/futures-discount/main'
   import { useFuturesDiscount } from '../composables/useFuturesDiscount'
   import { TIME_RANGE_OPTIONS, PERCENTILE_OPTIONS } from '../composables/useFuturesDiscountState'
-  import { getOrigins, getParts, getDataSources, getFactoryCodes } from '@/api/market/futures-discount'
+  import {
+    getOrigins,
+    getParts,
+    getDataSources,
+    getFactoryCodes
+  } from '@/api/market/futures-discount'
   import { normalizePartName } from '../../composables/usePartNameMap'
   import { ElMessage } from '@/utils/element'
 
@@ -410,9 +410,7 @@
   const futuresPartGroups = computed<PartGroupOption[]>(() =>
     groupPartsByStandard(futuresParts.value)
   )
-  const spotPartGroups = computed<PartGroupOption[]>(() =>
-    groupPartsByStandard(spotParts.value)
-  )
+  const spotPartGroups = computed<PartGroupOption[]>(() => groupPartsByStandard(spotParts.value))
 
   /**
    * 标准名 -> 当前选中的原始品名（同一标准名下若存在多个原始名，

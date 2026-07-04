@@ -1,6 +1,6 @@
 import { ref, nextTick } from 'vue'
-import * as echarts from 'echarts'
-import type { ECharts } from 'echarts'
+import { echarts } from '@/plugins/echarts'
+import type { EChartsType } from '@/plugins/echarts'
 import { quantMonitorApi } from '@/api/quant/quant-monitor'
 
 interface MetricPoint {
@@ -13,9 +13,9 @@ export function useMonitorRealtime() {
   const memChartRef = ref<HTMLElement | null>(null)
   const diskChartRef = ref<HTMLElement | null>(null)
   const autoRefresh = ref(true)
-  const cpuChartInstance = ref<ECharts | null>(null)
-  const memChartInstance = ref<ECharts | null>(null)
-  const diskChartInstance = ref<ECharts | null>(null)
+  const cpuChartInstance = ref<EChartsType | null>(null)
+  const memChartInstance = ref<EChartsType | null>(null)
+  const diskChartInstance = ref<EChartsType | null>(null)
   const refreshTimer = ref<number | null>(null)
 
   function buildChartOption(title: string, data: MetricPoint[], color: string) {
@@ -48,7 +48,7 @@ export function useMonitorRealtime() {
   }
 
   /** 安全初始化 ECharts 实例：确保 DOM 元素已渲染且有非零宽高 */
-  function safeInitChart(el: HTMLElement): ECharts | null {
+  function safeInitChart(el: HTMLElement): EChartsType | null {
     if (el.clientWidth === 0 || el.clientHeight === 0) {
       return null
     }

@@ -29,7 +29,7 @@
       <el-table-column prop="table_name" label="表名" min-width="180">
         <template #default="{ row }">
           <div class="flex items-center gap-2">
-            <Database class="w-4 h-4 text-primary" />
+            <Coin class="w-4 h-4 text-primary" />
             <span class="font-mono">{{ row.table_name }}</span>
           </div>
         </template>
@@ -59,7 +59,7 @@
 
 <script setup lang="ts">
   import { ref, onMounted } from 'vue'
-  import { Search, RefreshCw, Database } from 'lucide-vue-next'
+  import { Search, Refresh, Coin } from '@element-plus/icons-vue'
   import { getTableSelect } from '@/api/system/code-generator'
   import type { TableInfo } from '@/api/system/code-generator'
 

@@ -3,7 +3,7 @@
     <!-- 工具栏 -->
     <div class="mb-4 flex justify-between items-center">
       <h3 class="text-lg font-medium">
-        <FileCode class="w-5 h-5 inline mr-2 text-primary" />
+        <Document class="w-5 h-5 inline mr-2 text-primary" />
         代码预览
         <el-tag class="ml-2" size="small">{{ templateType }}</el-tag>
       </h3>
@@ -25,7 +25,7 @@
           <div class="bg-code-bg px-4 py-2 text-xs text-gray-400 flex justify-between">
             <span>{{ filename }}</span>
             <button class="hover:text-white" @click="copyCode(content)">
-              <Copy class="w-4 h-4" />
+              <CopyDocument class="w-4 h-4" />
             </button>
           </div>
           <pre
@@ -69,7 +69,7 @@
 <script setup lang="ts">
   import { ref, onMounted } from 'vue'
   import { ElMessage } from '@/utils/element'
-  import { FileCode, Download, Copy, Check } from 'lucide-vue-next'
+  import { Document, Download, CopyDocument, Check } from '@element-plus/icons-vue'
   import { previewCode, buildCode } from '@/api/system/code-generator'
 
   defineOptions({ name: 'CodePreview' })

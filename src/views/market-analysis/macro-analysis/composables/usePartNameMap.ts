@@ -734,12 +734,7 @@ export const normalizePart = normalizePartName
  * 已知字段名白名单（仅允许从记录中提取这些字段），
  * 避免在调用方写错字段名时把 `undefined` 静默当成空选项。
  */
-export type ExtractableFilterField =
-  | 'dataSource'
-  | 'supplyType'
-  | 'origin'
-  | 'part'
-  | 'factoryCode'
+export type ExtractableFilterField = 'dataSource' | 'supplyType' | 'origin' | 'part' | 'factoryCode'
 
 /**
  * 从一组记录里提取指定字段的去重值（已按字符串排序）。
