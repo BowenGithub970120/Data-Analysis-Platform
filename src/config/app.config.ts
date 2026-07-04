@@ -118,6 +118,8 @@ export const API_PREFIX = {
   BASE_DATA: '/api/v1/base-data',
   /** 牛肉文章管理（beef 域） */
   BEEF_ARTICLES: '/api/v1/beef/articles',
+  /** 资讯爬虫（beef 域） */
+  ARTICLE_CRAWLER: '/api/v1/article-crawler',
   /** 综合价格数据 */
   MARKET_PRICES: '/api/v1/market-data/prices',
   /** 宏观数据 */

@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * beef-crawler store
  * 管理资讯爬虫（article spider）的运行状态、统计数据、日志、调度配置
@@ -13,29 +12,7 @@
  */
 import { defineStore } from 'pinia'
 import { ref, reactive } from 'vue'
-import { authFetch } from '@/utils/http/auth-fetch'
-
-const BASE_URL = '/api/v1'
-
-async function apiFetch<T = any>(path: string): Promise<T> {
-  const res = await authFetch(`${BASE_URL}${path}`)
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
-  const json = await res.json()
-  return (json.data ?? json) as T
-}
-
-async function apiPost<T = any>(
-  path: string,
-  body?: unknown
-): Promise<{ code: number; data: T; msg: string }> {
-  const res = await authFetch(`${BASE_URL}${path}`, {
-    method: 'POST',
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
-    body: body ? JSON.stringify(body) : undefined
-  })
-  const json = await res.json()
-  return { code: json.code ?? 0, data: (json.data ?? json) as T, msg: json.msg ?? '' }
-}
+import { useBeefCrawlerRepository } from '@/repositories/beef-crawler'
 
 export interface CrawlerStats {
   total: number
@@ -94,6 +71,8 @@ export interface SchedulerConfig {
 }
 
 export const useCrawlerStore = defineStore('beef-crawler', () => {
+  const repo = useBeefCrawlerRepository()
+
   // ─── 统计数据 ───────────────────────────────────────────────────────────────
   const stats = reactive<CrawlerStats>({
     total: 0,
@@ -156,7 +135,7 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
   /** 获取统计数据 */
   async function fetchStats() {
     try {
-      const data = await apiFetch<any>('/beef/articles/stats')
+      const data: any = await repo.getStats()
       stats.total = data.total ?? 0
       stats.today_new = data.today_new ?? 0
       stats.source_count = data.source_count ?? 0
@@ -165,14 +144,13 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
       stats.sources = data.sources ?? []
     } catch (error: unknown) {
       console.error('[beef-crawler->data] error:', error)
-      // 后端不可达时静默失败，保持默认值
     }
   }
 
   /** 获取资讯爬虫运行状态 */
   async function fetchStatus() {
     try {
-      const data = await apiFetch<any>('/article-crawler/status')
+      const data: any = await repo.getStatus()
       Object.assign(crawlStatus, {
         running: data.running ?? false,
         state: data.state ?? (data.running ? 'running' : 'idle'),
@@ -187,14 +165,13 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
       })
     } catch (error: unknown) {
       console.error('[beef-crawler->data] error:', error)
-      // 静默失败
     }
   }
 
   /** 获取爬取进度详情 */
   async function fetchCrawlProgress() {
     try {
-      const data = await apiFetch<any>('/article-crawler/progress')
+      const data: any = await repo.getProgress()
       Object.assign(crawlProgress, {
         running: data.running ?? false,
         total_spiders: data.total_spiders ?? 0,
@@ -205,14 +182,13 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
       })
     } catch (error: unknown) {
       console.error('[beef-crawler->data] error:', error)
-      // 静默失败
     }
   }
 
   /** 获取爬取日志 */
   async function fetchLogs(limit = 50) {
     try {
-      const data = await apiFetch<any>(`/article-crawler/logs?limit=${limit}`)
+      const data: any = await repo.getLogs(limit)
       const rawLogs: unknown[] = Array.isArray(data) ? data : (data.logs ?? data.items ?? [])
       logs.value = rawLogs.map((l: Record<string, unknown>) =>
         typeof l === 'string'
@@ -222,26 +198,26 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
       if (logs.value.length > 500) logs.value = logs.value.slice(-500)
     } catch (error: unknown) {
       console.error('[beef-crawler->data] error:', error)
-      // 静默失败
     }
   }
 
   /** 获取调度配置 */
   async function fetchSchedulerConfig() {
     try {
-      const data = await apiFetch<SchedulerConfig>('/article-crawler/schedule/config')
+      const data: any = await repo.getScheduleConfig()
       Object.assign(schedulerConfig, data)
       scheduleEnabled.value = data.enabled ?? false
     } catch (error: unknown) {
       console.error('[beef-crawler->data] error:', error)
-      // 静默失败
     }
   }
 
   /** 保存调度配置 */
   async function saveSchedulerConfig() {
     try {
-      const result = await apiPost('/article-crawler/schedule/config', schedulerConfig)
+      const result: any = await repo.updateScheduleConfig(
+        schedulerConfig as unknown as Record<string, unknown>
+      )
       if (result.data) {
         Object.assign(schedulerConfig, result.data)
         scheduleEnabled.value = result.data.enabled ?? false
@@ -256,7 +232,7 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
   /** 触发资讯爬虫 */
   async function triggerCrawl(params?: Record<string, unknown>) {
     try {
-      return await apiPost('/article-crawler/crawl', params)
+      return await repo.startCrawl(params)
     } catch (error: unknown) {
       console.error('[beef-crawler->triggerCrawl] error:', error)
       return { code: -1, data: null, msg: '启动失败' }
@@ -266,7 +242,7 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
   /** 停止资讯爬虫 */
   async function stopCrawl() {
     try {
-      return await apiPost('/article-crawler/stop')
+      return await repo.abortCrawl()
     } catch (error: unknown) {
       console.error('[beef-crawler->stopCrawl] error:', error)
       return { code: -1, data: null, msg: '停止失败' }
