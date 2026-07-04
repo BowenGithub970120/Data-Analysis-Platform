@@ -111,7 +111,6 @@
   import { Lock, Unlock } from '@element-plus/icons-vue'
   import type { FormInstance, FormRules } from '@/utils/element'
   import { useI18n } from 'vue-i18n'
-  import CryptoJS from 'crypto-js'
   import { useUserStore } from '@/store/modules/user'
   import { mittBus } from '@/utils/sys'
   import defaultAvatar from '@imgs/user/avatar.webp'
@@ -119,9 +118,25 @@
   // 国际化
   const { t } = useI18n()
 
+  // 动态加载 crypto-js（~150KB），避免打入主 chunk
+  let _cryptoModule: (typeof import('crypto-js'))['default'] | null = null
+  async function getCrypto() {
+    if (!_cryptoModule) {
+      _cryptoModule = (await import('crypto-js')).default
+    }
+    return _cryptoModule
+  }
+
   // 安全密钥：SHA-256 + salt 派生，替代不安全的 djb2 32-bit 哈希
   // salt 存储在 localStorage，不同部署环境自动不同，且不在构建产物中暴露。
-  const ENCRYPT_KEY = (() => {
+  const ENCRYPT_KEY = ref('')
+  // CRYPTO_FIX: CBC mode config (replaces unsafe ECB default)
+  let CRYPTO_OPTS: { mode: unknown; padding: unknown } = { mode: null, padding: null }
+  let cryptoReady = false
+
+  async function initCrypto() {
+    if (cryptoReady) return
+    const CryptoJS = await getCrypto()
     const storageKey = 'art-lock-salt'
     let salt = localStorage.getItem(storageKey)
     if (!salt) {
@@ -133,12 +148,12 @@
     }
     const origin = typeof window !== 'undefined' ? window.location.origin : 'art-platform'
     const input = `art-lock:v4:${origin}:${salt}`
-    return CryptoJS.SHA256(input).toString()
-  })()
-  // CRYPTO_FIX: CBC mode config (replaces unsafe ECB default)
-  const CRYPTO_OPTS = {
-    mode: CryptoJS.mode.CBC,
-    padding: CryptoJS.pad.Pkcs7
+    ENCRYPT_KEY.value = CryptoJS.SHA256(input).toString()
+    CRYPTO_OPTS = {
+      mode: CryptoJS.mode.CBC,
+      padding: CryptoJS.pad.Pkcs7
+    }
+    cryptoReady = true
   }
 
   // Store
@@ -348,11 +363,15 @@
   }
 
   // 工具函数
-  const verifyPassword = (inputPassword: string, storedPassword: string): boolean => {
+  const verifyPassword = async (
+    inputPassword: string,
+    storedPassword: string
+  ): Promise<boolean> => {
     try {
+      const CryptoJS = await getCrypto()
       const decryptedPassword = CryptoJS.AES.decrypt(
         storedPassword,
-        ENCRYPT_KEY,
+        ENCRYPT_KEY.value,
         CRYPTO_OPTS
       ).toString(CryptoJS.enc.Utf8)
       return inputPassword === decryptedPassword
@@ -379,56 +398,59 @@
   const handleLock = async () => {
     if (!formRef.value) return
 
-    await formRef.value.validate((valid, fields) => {
-      if (valid) {
-        const encryptedPassword = CryptoJS.AES.encrypt(
-          formData.password,
-          ENCRYPT_KEY,
-          CRYPTO_OPTS
-        ).toString()
-        userStore.setLockStatus(true)
-        userStore.setLockPassword(encryptedPassword)
-        visible.value = false
-        formData.password = ''
-      } else {
-        console.error('表单验证失败:', fields)
-      }
-    })
+    try {
+      await formRef.value.validate()
+    } catch (fields) {
+      console.error('表单验证失败:', fields)
+      return
+    }
+
+    const CryptoJS = await getCrypto()
+    const encryptedPassword = CryptoJS.AES.encrypt(
+      formData.password,
+      ENCRYPT_KEY.value,
+      CRYPTO_OPTS
+    ).toString()
+    userStore.setLockStatus(true)
+    userStore.setLockPassword(encryptedPassword)
+    visible.value = false
+    formData.password = ''
   }
 
   const handleUnlock = async () => {
     if (!unlockFormRef.value) return
 
-    await unlockFormRef.value.validate((valid, fields) => {
-      if (valid) {
-        const isValid = verifyPassword(unlockForm.password, lockPassword.value)
+    try {
+      await unlockFormRef.value.validate()
+    } catch (fields) {
+      console.error('表单验证失败:', fields)
+      return
+    }
 
-        if (isValid) {
-          try {
-            userStore.setLockStatus(false)
-            userStore.setLockPassword('')
-            unlockForm.password = ''
-            visible.value = false
-            showDevToolsWarning.value = false
-          } catch (error) {
-            console.error('更新store失败:', error)
-          }
-        } else {
-          // 触发抖动动画
-          const inputElement = unlockInputRef.value?.$el
-          if (inputElement) {
-            inputElement.classList.add('shake-animation')
-            setTimeout(() => {
-              inputElement.classList.remove('shake-animation')
-            }, 300)
-          }
-          ElMessage.error(t('lockScreen.pwdError'))
-          unlockForm.password = ''
-        }
-      } else {
-        console.error('表单验证失败:', fields)
+    const isValid = await verifyPassword(unlockForm.password, lockPassword.value)
+
+    if (isValid) {
+      try {
+        userStore.setLockStatus(false)
+        userStore.setLockPassword('')
+        unlockForm.password = ''
+        visible.value = false
+        showDevToolsWarning.value = false
+      } catch (error) {
+        console.error('更新store失败:', error)
       }
-    })
+    } else {
+      // 触发抖动动画
+      const inputElement = unlockInputRef.value?.$el
+      if (inputElement) {
+        inputElement.classList.add('shake-animation')
+        setTimeout(() => {
+          inputElement.classList.remove('shake-animation')
+        }, 300)
+      }
+      ElMessage.error(t('lockScreen.pwdError'))
+      unlockForm.password = ''
+    }
   }
 
   const toLogin = () => {
@@ -457,6 +479,9 @@
 
   // 生命周期钩子
   onMounted(() => {
+    // 异步初始化加密模块（不阻塞渲染）
+    initCrypto()
+
     mittBus.on('openLockScreen', openLockScreen)
     document.addEventListener('keydown', handleKeydown)
 

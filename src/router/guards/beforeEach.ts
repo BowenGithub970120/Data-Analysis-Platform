@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * 路由全局前置守卫模块
  *
@@ -16,26 +15,12 @@
  * - 静态路由识别和处理
  * - 错误处理和异常跳转
  *
- * ## 使用场景
- *
- * - 路由跳转前的权限验证
- * - 动态菜单加载和路由注册
- * - 用户登录状态管理
- * - 页面访问控制
- * - 路由级别的加载状态管理
- *
- * ## 工作流程
- *
- * 1. 检查登录状态，未登录跳转到登录页
- * 2. 首次访问时获取用户信息和菜单数据
- * 3. 根据权限动态注册路由
- * 4. 设置页面标题和工作标签页
- * 5. 处理根路径重定向到首页
- * 6. 未匹配路由跳转到 404 页面
- *
  * @module router/guards/beforeEach
  */
 import type { Router, RouteLocationNormalized, NavigationGuardNext } from 'vue-router'
+import type { RouteRegistry, MenuProcessor } from '../core'
+import type { AppRouteRecord } from '@/types'
+
 import { nextTick } from 'vue'
 import NProgress from 'nprogress'
 import { getSession as getAuthSession } from '@/services/auth/authService'
@@ -47,16 +32,9 @@ import { setPageTitle } from '@/utils/router'
 import { RoutesAlias } from '../routesAlias'
 import { staticRoutes } from '../routes/staticRoutes'
 import { loadingService } from '@/utils/ui'
-import { useCommon } from '@/hooks'
-import { useWorktabStore } from '@/store/modules/worktab'
-import { ApiStatus } from '@/utils/http/status'
-import { isHttpError } from '@/utils/http/error'
-import { RouteRegistry, MenuProcessor, IframeRouteManager, RoutePermissionValidator } from '../core'
-import TreeUtils from '@utils/tree'
-import { type AppRouteRecord } from '@/types'
+import { useCommon } from '@/hooks/core/useCommon'
 import { getRouteRegistry } from '@/utils/navigation/preload'
 import { logger } from '@/utils/logger'
-import { authEventBus } from '@/logic/authEventManager'
 
 // 路由注册器实例（优先使用预加载的实例）
 let routeRegistry: RouteRegistry | null = null
@@ -74,13 +52,6 @@ let pendingLoading = false
 let routeInitFailed = false
 // 路由初始化进行中标记，防止并发请求
 let routeInitInProgress = false
-
-const treeUtils = new TreeUtils({
-  idKey: 'id',
-  parentKey: 'parentId',
-  childrenKey: 'children',
-  deepClone: true
-})
 
 /**
  * 获取 pendingLoading 状态
@@ -123,22 +94,14 @@ export function setupBeforeEachGuard(router: Router): void {
   // 优先使用预加载的路由注册器实例
   routeRegistry = getRouteRegistry()
 
-  // 如果没有预加载，创建新实例
-  if (!routeRegistry) {
-    routeRegistry = new RouteRegistry(router)
-  }
-
-  // 确保 menuProcessor 已初始化
-  if (!menuProcessor) {
-    menuProcessor = new MenuProcessor()
-  }
-
-  // 监听 auth:logout 事件，清理路由和菜单状态
-  authEventBus.on('auth:logout', () => {
-    const menuStore = useMenuStore()
-    menuStore.setHomePath('')
-    MenuProcessor.clearCache()
-    resetRouterState(500)
+  // 监听 auth:logout 事件，清理路由和菜单状态（动态导入避免打入主 chunk）
+  void import('@/logic/authEventManager').then(({ authEventBus }) => {
+    authEventBus.on('auth:logout', () => {
+      const menuStore = useMenuStore()
+      menuStore.setHomePath('')
+      void import('../core').then(({ MenuProcessor: MP }) => MP.clearCache())
+      resetRouterState(500)
+    })
   })
 
   router.beforeEach(
@@ -307,21 +270,22 @@ function isStaticRoute(path: string): boolean {
   const checkRoute = (routes: Record<string, unknown>[], targetPath: string): boolean => {
     return routes.some((route) => {
       // 处理动态路由参数匹配
-      const routePath = route.path
+      const routePath = String(route.path ?? '')
       const pattern = routePath.replace(/:[^/]+/g, '[^/]+').replace(/\*/g, '.*')
       const regex = new RegExp(`^${pattern}$`)
 
       if (regex.test(targetPath)) {
         return true
       }
-      if (route.children && route.children.length > 0) {
-        return checkRoute(route.children, targetPath)
+      const children = route.children as Record<string, unknown>[] | undefined
+      if (children && children.length > 0) {
+        return checkRoute(children, targetPath)
       }
       return false
     })
   }
 
-  return checkRoute(staticRoutes, path)
+  return checkRoute(staticRoutes as unknown as Record<string, unknown>[], path)
 }
 
 /**
@@ -340,6 +304,16 @@ async function handleDynamicRoutes(
   loadingService.showLoading()
 
   try {
+    // 动态导入路由核心类，避免打入主 chunk
+    const {
+      RouteRegistry: RR,
+      MenuProcessor: MP,
+      IframeRouteManager,
+      RoutePermissionValidator
+    } = await import('../core')
+    const { default: TreeUtils } = await import('@utils/tree')
+    const { useWorktabStore } = await import('@/store/modules/worktab')
+
     // 1. 获取用户信息和按钮权限（改为串行请求，避免 Supabase auth token lock 竞争）
     const userStore = useUserStore()
     if (!userStore.getUserInfo?.userId) {
@@ -349,7 +323,7 @@ async function handleDynamicRoutes(
 
     // 2. 获取菜单数据
     if (!menuProcessor) {
-      menuProcessor = new MenuProcessor()
+      menuProcessor = new MP()
     }
     const menuList = await menuProcessor.getMenuList()
 
@@ -359,9 +333,18 @@ async function handleDynamicRoutes(
     }
 
     // 4. 注册动态路由
-    routeRegistry?.register(menuList)
+    if (!routeRegistry) {
+      routeRegistry = getRouteRegistry() || new RR(router)
+    }
+    routeRegistry.register(menuList)
 
     // 5. 装配路由
+    const treeUtils = new TreeUtils({
+      idKey: 'id',
+      parentKey: 'parentId',
+      childrenKey: 'children',
+      deepClone: true
+    })
     const menuStore = useMenuStore()
     menuStore.setMenuList(treeUtils.sortTreeByField(menuList, 'sort') as AppRouteRecord[])
     menuStore.addRemoveRouteFns(routeRegistry?.getRemoveRouteFns() || [])
@@ -411,8 +394,12 @@ async function handleDynamicRoutes(
     // 关闭 loading
     closeLoading()
 
+    // 动态导入错误处理工具
+    const { ApiStatus } = await import('@/utils/http/status')
+    const { isHttpError } = await import('@/utils/http/error')
+
     // 401 错误：axios 拦截器已处理退出登录，取消当前导航
-    if (isUnauthorizedError(error)) {
+    if (isUnauthorizedError(error, isHttpError, ApiStatus)) {
       // 重置状态，允许重新登录后再次初始化
       routeInitInProgress = false
       next(false)
@@ -439,7 +426,11 @@ async function handleDynamicRoutes(
 export function resetRouterState(delay: number): void {
   setTimeout(() => {
     routeRegistry?.unregister()
-    IframeRouteManager.getInstance().clear()
+
+    // 动态导入 IframeRouteManager
+    void import('../core').then(({ IframeRouteManager }) => {
+      IframeRouteManager.getInstance().clear()
+    })
 
     const menuStore = useMenuStore()
     menuStore.removeAllDynamicRoutes()
@@ -471,6 +462,10 @@ function handleRootPathRedirect(to: RouteLocationNormalized, next: NavigationGua
 /**
  * 判断是否为未授权错误（401）
  */
-function isUnauthorizedError(error: unknown): boolean {
+function isUnauthorizedError(
+  error: unknown,
+  isHttpError: (e: unknown) => e is { code: number; message: string },
+  ApiStatus: { unauthorized: number }
+): boolean {
   return isHttpError(error) && error.code === ApiStatus.unauthorized
 }

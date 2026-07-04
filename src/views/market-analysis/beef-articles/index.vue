@@ -18,7 +18,7 @@
             v-if="batchDeleting"
             class="w-3.5 h-3.5 border-2 border-danger/40 border-t-danger rounded-full animate-spin"
           ></span>
-          <Trash2 v-else :size="14" />
+          <Delete v-else :size="14" />
           删除选中（{{ selectedIds.length }}）
         </button>
         <!-- 爬取控制已移至数据概览页面 -->
@@ -98,7 +98,7 @@
           class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-bg-panel border border-white/8 text-text-secondary text-xs hover:text-text-primary hover:border-primary/40 transition-all cursor-pointer"
           @click="toggleOrder"
         >
-          <ArrowUpDown :size="13" />
+          <Sort :size="13" />
           {{ store.filters.order === 'desc' ? '降序' : '升序' }}
         </button>
       </div>
@@ -279,7 +279,7 @@
 <script setup lang="ts">
   import { ref, reactive, computed, onMounted } from 'vue'
   import { ElMessage, ElMessageBox } from '@/utils/element'
-  import { Search, ArrowUpDown, Calendar, Trash2 } from 'lucide-vue-next'
+  import { Search, Sort, Calendar, Delete } from '@element-plus/icons-vue'
   import { useArticlesStore } from '@/store/modules/beef-articles'
   import api from '@/api/beef/beef-cattle'
 

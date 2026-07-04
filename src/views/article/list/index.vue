@@ -139,8 +139,10 @@
                 type="primary"
                 closable
                 @close="
-                  clearYears()
-                  applyFilters()
+                  () => {
+                    clearYears()
+                    applyFilters()
+                  }
                 "
               >
                 年份: {{ filterForm.years.join(', ') }}
@@ -150,8 +152,10 @@
                 type="success"
                 closable
                 @close="
-                  clearAuthors()
-                  applyFilters()
+                  () => {
+                    clearAuthors()
+                    applyFilters()
+                  }
                 "
               >
                 作者: {{ filterForm.authors.length }} 项
@@ -161,8 +165,10 @@
                 type="warning"
                 closable
                 @close="
-                  clearSources()
-                  applyFilters()
+                  () => {
+                    clearSources()
+                    applyFilters()
+                  }
                 "
               >
                 信息来源: {{ filterForm.sources.length }} 项
@@ -172,8 +178,10 @@
                 type="info"
                 closable
                 @close="
-                  clearCategories()
-                  applyFilters()
+                  () => {
+                    clearCategories()
+                    applyFilters()
+                  }
                 "
               >
                 分类: {{ filterForm.categories.length }} 项

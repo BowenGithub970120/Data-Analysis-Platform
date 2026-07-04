@@ -9,7 +9,8 @@
 
 import { ref, onUnmounted } from 'vue'
 import { useSettingStore } from '@/store/modules/setting'
-import * as echarts from 'echarts'
+import { echarts } from '@/plugins/echarts'
+import type { EChartsType } from '@/plugins/echarts'
 
 export function useRegimeRadar() {
   const settingStore = useSettingStore()
@@ -17,7 +18,7 @@ export function useRegimeRadar() {
   const radarChartRef = ref<HTMLElement | null>(null)
   const radarData = ref<Record<string, number> | null>(null)
   const radarIsFallback = ref(false)
-  let radarChart: echarts.ECharts | null = null
+  let radarChart: EChartsType | null = null
 
   /** 从 regime 数据中提取多维度评分 */
   function buildRadarFromRegime(regime: Record<string, unknown>): Record<string, number> {

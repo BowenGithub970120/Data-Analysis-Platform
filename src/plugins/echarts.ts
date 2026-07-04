@@ -79,6 +79,7 @@ echarts.use([
 
 // 导出 echarts 实例和类型
 export { echarts }
+export type { EChartsType } from 'echarts/core'
 export type {
   ECharts,
   EChartsCoreOption,

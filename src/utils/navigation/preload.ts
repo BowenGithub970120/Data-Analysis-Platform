@@ -8,17 +8,8 @@
 
 import { router } from '@/router'
 import { useMenuStore } from '@/store/modules/menu'
-import { useWorktabStore } from '@/store/modules/worktab'
-import { RouteRegistry, MenuProcessor, IframeRouteManager } from '@/router/core'
-import TreeUtils from '@utils/tree'
+import type { RouteRegistry } from '@/router/core'
 import type { AppRouteRecord } from '@/types'
-
-const treeUtils = new TreeUtils({
-  idKey: 'id',
-  parentKey: 'parentId',
-  childrenKey: 'children',
-  deepClone: true
-})
 
 // 路由注册器实例（与 beforeEach 守卫共享）
 let routeRegistry: RouteRegistry | null = null
@@ -29,9 +20,18 @@ let routeRegistry: RouteRegistry | null = null
  */
 export async function preloadRoutes(): Promise<void> {
   try {
+    // 动态导入路由核心类，避免打入主 chunk
+    const {
+      RouteRegistry: RR,
+      MenuProcessor: MP,
+      IframeRouteManager
+    } = await import('@/router/core')
+    const { default: TreeUtils } = await import('@utils/tree')
+    const { useWorktabStore } = await import('@/store/modules/worktab')
+
     // 1. 创建路由注册器
     if (!routeRegistry) {
-      routeRegistry = new RouteRegistry(router)
+      routeRegistry = new RR(router)
     }
 
     // 2. 检查是否已注册
@@ -40,7 +40,7 @@ export async function preloadRoutes(): Promise<void> {
     }
 
     // 3. 获取菜单数据
-    const menuProcessor = new MenuProcessor()
+    const menuProcessor = new MP()
     const menuList = await menuProcessor.getMenuList()
 
     // 4. 验证菜单数据
@@ -52,6 +52,12 @@ export async function preloadRoutes(): Promise<void> {
     routeRegistry.register(menuList)
 
     // 6. 装配路由到 store
+    const treeUtils = new TreeUtils({
+      idKey: 'id',
+      parentKey: 'parentId',
+      childrenKey: 'children',
+      deepClone: true
+    })
     const menuStore = useMenuStore()
     menuStore.setMenuList(treeUtils.sortTreeByField(menuList, 'sort') as AppRouteRecord[])
     menuStore.addRemoveRouteFns(routeRegistry.getRemoveRouteFns() || [])

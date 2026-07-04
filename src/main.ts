@@ -12,11 +12,7 @@ import { setupGlobDirectives } from './directives'
 import { setupErrorHandle } from './utils/sys/error-handle'
 import { initLogService } from './services/logs/init' // 本地日志服务
 
-document.addEventListener(
-  'touchstart',
-  function () {},
-  { passive: false }
-)
+// 移动端 touchstart 优化：passive: true 允许浏览器并行滚动，不阻塞主线程
 
 // 初始化本地日志服务
 initLogService()

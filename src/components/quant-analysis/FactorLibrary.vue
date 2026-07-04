@@ -102,8 +102,10 @@
         <el-button
           size="small"
           @click="
-            searchKeyword = ''
-            activeCategory = ''
+            () => {
+              searchKeyword = ''
+              activeCategory = ''
+            }
           "
           >清除筛选</el-button
         >
