@@ -26,7 +26,9 @@ class CalculationParamsRequest(BaseModel):
     spot_data_sources: list[str] = Field(default_factory=list, alias="spotDataSources", description="现货数据来源")
     spot_origin: str = Field(default="", alias="spotOrigin", description="现货产地")
     spot_part: str = Field(default="", alias="spotPart", description="现货部位")
-    spot_factory_code: str = Field(default="", alias="spotFactoryCode", description="现货厂号（按 2026-07-03 用户要求新增）")
+    spot_factory_code: str = Field(
+        default="", alias="spotFactoryCode", description="现货厂号（按 2026-07-03 用户要求新增）"
+    )
     spot_percentile: float = Field(default=50.0, ge=0.0, le=100.0, alias="spotPercentile", description="现货取价百分位")
 
     # 税率参数

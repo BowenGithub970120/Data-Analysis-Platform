@@ -6,6 +6,11 @@
 
 from __future__ import annotations
 
+# ── router 注册元信息（声明式配置，被 router_registry 消费）──
+__router_meta__ = {
+    "macro_data_router": {"domain": "MarketData"},
+}
+
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Query

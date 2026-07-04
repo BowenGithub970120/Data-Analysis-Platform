@@ -42,7 +42,7 @@ def _params_from_request(req: CalculationParamsRequest) -> CalculationParams:
         spot_data_sources=req.spot_data_sources,
         spot_origin=req.spot_origin,
         spot_part=req.spot_part,
-        spot_factory_code=getattr(req, 'spot_factory_code', '') or '',
+        spot_factory_code=getattr(req, "spot_factory_code", "") or "",
         spot_percentile=req.spot_percentile,
         tariff_rate=req.tariff_rate,
         vat_rate=req.vat_rate,

@@ -4,10 +4,7 @@
 """
 
 import logging
-import time
 from typing import Any
-
-import requests
 
 from backend.crawlers.anti_crawl import AntiCrawlSession, DelayScheduler, RequestBudget
 

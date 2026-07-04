@@ -605,7 +605,11 @@ class BeefToChinaCrawler:
             date_chinese2 = f"{dt.year}年{dt.month:02d}月{dt.day:02d}日"
             date_chinese3 = f"{dt.year}年{dt.month}月{dt.day:02d}日"
 
-            if date_chinese1 in current_date_text or date_chinese2 in current_date_text or date_chinese3 in current_date_text:
+            if (
+                date_chinese1 in current_date_text
+                or date_chinese2 in current_date_text
+                or date_chinese3 in current_date_text
+            ):
                 self._log("Operation completed.")  # encoding fix
                 return True
             else:
@@ -883,7 +887,9 @@ class BeefToChinaCrawler:
                     driver.execute_script("document.body.click();")
                     return True
                 else:
-                    self._log(f"[SET-DATE] date-unmatched: expect {date_chinese1}/{date_chinese2}/{date_chinese3}, got {new_date_text}")
+                    self._log(
+                        f"[SET-DATE] date-unmatched: expect {date_chinese1}/{date_chinese2}/{date_chinese3}, got {new_date_text}"
+                    )
 
             except Exception as e:
                 self._log(f"[SET-DATE] click-date-error: {e}")

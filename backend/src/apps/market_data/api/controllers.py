@@ -5,6 +5,11 @@
   - 与 market_product_router（/api/v1/market-data/products/*）共享 prefix，路径不冲突
 """
 
+# ── router 注册元信息（声明式配置，被 router_registry 消费）──
+__router_meta__ = {
+    "market_data_router": {"domain": "MarketData"},
+}
+
 from datetime import date
 
 from fastapi import APIRouter, Depends

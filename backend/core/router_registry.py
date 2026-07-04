@@ -256,45 +256,9 @@ _ROUTER_OVERRIDES: dict[tuple[str, str], dict[str, str]] = {
     ("backend.routers.quant.strategy_version_router", "strategy_version_protected_router"): {
         "domain": "Quant",
     },
-    # article controllers
-    ("backend.src.apps.article.api.controllers", "article_crud_router"): {
-        "domain": "Article",
-    },
-    ("backend.src.apps.article.api.controllers", "category_router"): {
-        "domain": "Article",
-    },
-    # code_generator
-    ("backend.src.apps.code_generator.api.controllers", "code_gen_router"): {
-        "domain": "CodeGen",
-    },
-    # IAM
-    ("backend.src.apps.iam.api.controllers", "auth_router"): {
-        "domain": "IAM",
-    },
-    ("backend.src.apps.iam.api.controllers", "user_router"): {
-        "domain": "IAM",
-    },
-    ("backend.src.apps.iam.api.controllers", "role_router"): {
-        "domain": "IAM",
-    },
-    ("backend.src.apps.iam.api.controllers", "permission_router"): {
-        "domain": "IAM",
-    },
-    ("backend.src.apps.iam.api.controllers", "field_perm_router"): {
-        "domain": "IAM",
-    },
-    # market_data
-    ("backend.src.apps.market_data.api.controllers", "market_data_router"): {
-        "domain": "MarketData",
-    },
-    ("backend.src.apps.market_data.api.market_price_controller", "market_price_router"): {
-        "domain": "MarketData",
-    },
-    ("backend.src.apps.market_data.api.macro_data_controller", "macro_data_router"): {
-        "domain": "MarketData",
-    },
-    # ADR-007: business break_even_router 已移除（与 performance.break_even_router 完全重叠）
-    # 原 _SKIP_ROUTERS 补丁已随 DDD 路由定义移除而清理
+    # ── DDD 应用的 domain 声明已全部迁移到各控制器的 __router_meta__ ──
+    # (article, code_generator, iam, market_data 等 4 个域共 12 个 router)
+    # ADR-007: business break_even_router 已移除
 }
 
 # 不注册的 (module, var_name) 组合（已通过其他路由注册，避免重复）
@@ -364,11 +328,16 @@ def _infer_domain(module_name: str) -> str:
 # ── 自动发现路由 ─────────────────────────────────────────────────────────────
 
 
-def _discover_routers_in_module(module_name: str) -> list[tuple[str, APIRouter, str | None]]:
+def _discover_routers_in_module(module_name: str) -> list[tuple[str, APIRouter, dict | None]]:
     """从模块中发现所有 APIRouter 实例。
 
+    优先级：
+      1. 模块级 __router_meta__ dict（声明式配置，推荐）
+      2. _ROUTER_OVERRIDES（硬编码回退，逐步淘汰）
+
     Returns:
-        list of (router_var_name, router_instance, override_prefix_or_None)
+        list of (router_var_name, router_instance, meta_or_None)
+        meta dict 格式: {"domain": str, "prefix": str | None, "tags": list[str] | None}
     """
     try:
         module = importlib.import_module(module_name)
@@ -376,7 +345,10 @@ def _discover_routers_in_module(module_name: str) -> list[tuple[str, APIRouter, 
         logger.error("[RouterRegistry] Failed to import %s: %s", module_name, exc, exc_info=True)
         return []
 
-    routers: list[tuple[str, APIRouter, str | None]] = []
+    # 读取模块级 __router_meta__（优先级最高）
+    _meta: dict[str, dict] = getattr(module, "__router_meta__", None) or {}
+
+    routers: list[tuple[str, APIRouter, dict | None]] = []
     for attr_name in dir(module):
         if attr_name.startswith("_"):
             continue
@@ -388,10 +360,9 @@ def _discover_routers_in_module(module_name: str) -> list[tuple[str, APIRouter, 
         if (module_name, attr_name) in _SKIP_ROUTERS:
             continue
 
-        # 确定外部注入 prefix
-        override = _ROUTER_OVERRIDES.get((module_name, attr_name))
-        override_prefix = override.get("prefix") if override else None
-        routers.append((attr_name, obj, override_prefix))
+        # 元信息优先级: __router_meta__ > _ROUTER_OVERRIDES
+        meta = _meta.get(attr_name) or _ROUTER_OVERRIDES.get((module_name, attr_name))
+        routers.append((attr_name, obj, meta))
 
     return routers
 
@@ -419,17 +390,17 @@ def register_routers(app: FastAPI) -> None:
 
     for module_name in all_modules:
         discovered = _discover_routers_in_module(module_name)
-        for var_name, router_obj, override_prefix in discovered:
-            # 确定 domain
-            override = _ROUTER_OVERRIDES.get((module_name, var_name))
-            domain = override.get("domain") if override else None
+        for var_name, router_obj, meta in discovered:
+            # 确定 domain（__router_meta__ 或 _ROUTER_OVERRIDES 中的声明 > 路径推断）
+            domain = meta.get("domain") if meta else None
             if not domain:
                 domain = _infer_domain(module_name)
 
             # 注册路由
+            external_prefix = meta.get("prefix") if meta else None
             router_has_prefix = bool(getattr(router_obj, "prefix", "") or "")
-            if not router_has_prefix and override_prefix:
-                app.include_router(router_obj, prefix=override_prefix)
+            if not router_has_prefix and external_prefix:
+                app.include_router(router_obj, prefix=external_prefix)
             else:
                 app.include_router(router_obj)
 
@@ -437,13 +408,14 @@ def register_routers(app: FastAPI) -> None:
             domain_groups.setdefault(domain, []).append((var_name, router_obj))
             registered_count += 1
 
-            actual_prefix = getattr(router_obj, "prefix", "") or override_prefix or ""
+            actual_prefix = getattr(router_obj, "prefix", "") or external_prefix or ""
             logger.debug(
-                "[RouterRegistry] Registered %s.%s → %s (prefix=%s)",
+                "[RouterRegistry] Registered %s.%s → %s (prefix=%s, meta=%s)",
                 module_name.split(".")[-1],
                 var_name,
                 domain,
                 actual_prefix,
+                "declarative" if meta and meta.get("domain") else "inferred",
             )
 
     # 注册可选的 Realtime 路由

@@ -1,5 +1,14 @@
 """IAM 身份认证上下文 - API 控制器"""
 
+# ── router 注册元信息（声明式配置，被 router_registry 消费）──
+__router_meta__ = {
+    "auth_router": {"domain": "IAM"},
+    "user_router": {"domain": "IAM"},
+    "role_router": {"domain": "IAM"},
+    "permission_router": {"domain": "IAM"},
+    "field_perm_router": {"domain": "IAM"},
+}
+
 import logging
 from typing import Any
 

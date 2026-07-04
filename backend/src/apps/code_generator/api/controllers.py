@@ -3,6 +3,11 @@
 12 个端点，统一前缀 /api/v1/code-gen/
 """
 
+# ── router 注册元信息（声明式配置，被 router_registry 消费）──
+__router_meta__ = {
+    "code_gen_router": {"domain": "CodeGen"},
+}
+
 from fastapi import APIRouter, Depends, Query
 
 from backend.core.auth import get_current_user

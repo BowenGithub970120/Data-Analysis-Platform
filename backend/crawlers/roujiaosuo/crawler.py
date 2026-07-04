@@ -299,9 +299,7 @@ class RoujiaosuoCrawler:
                     break
                 # === 任务级预算检查 ===
                 if RequestBudget.total() > 0 and RequestBudget.remaining() <= 0:
-                    self._log(
-                        f"[BUDGET] 请求预算已耗尽 ({RequestBudget.used()}/{RequestBudget.total()})，停止遍历分类"
-                    )
+                    self._log(f"[BUDGET] 请求预算已耗尽 ({RequestBudget.used()}/{RequestBudget.total()})，停止遍历分类")
                     break
                 self._log(
                     f"  → 爬取分类: {self.CATEGORIES[cid]} (catid={cid}) | 预算 {RequestBudget.used()}/{RequestBudget.total()}"
@@ -342,9 +340,7 @@ class RoujiaosuoCrawler:
             while pending_pages and not self.stop_flag:
                 # === 任务级预算检查（批次前） ===
                 if RequestBudget.total() > 0 and RequestBudget.remaining() <= 0:
-                    self._log(
-                        f"[BUDGET] 请求预算已耗尽 ({RequestBudget.used()}/{RequestBudget.total()})，停止翻页"
-                    )
+                    self._log(f"[BUDGET] 请求预算已耗尽 ({RequestBudget.used()}/{RequestBudget.total()})，停止翻页")
                     break
                 # 取一批页面
                 chunk = pending_pages[: self.workers]
@@ -397,9 +393,7 @@ class RoujiaosuoCrawler:
 
                 # === 任务级预算检查（每页前） ===
                 if RequestBudget.total() > 0 and RequestBudget.remaining() <= 0:
-                    self._log(
-                        f"[BUDGET] 请求预算已耗尽 ({RequestBudget.used()}/{RequestBudget.total()})，停止翻页"
-                    )
+                    self._log(f"[BUDGET] 请求预算已耗尽 ({RequestBudget.used()}/{RequestBudget.total()})，停止翻页")
                     break
 
                 self._log(f"爬取第 {page}/{max_pages} 页... | 预算 {RequestBudget.used()}/{RequestBudget.total()}")

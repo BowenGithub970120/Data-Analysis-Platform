@@ -10,25 +10,19 @@
 import hashlib
 import json
 import logging
-import random
 import re
 import sqlite3
 import sys
-import time
 from datetime import datetime
 from pathlib import Path
 
-import requests
-
 # 共享反爬模块
 from backend.crawlers.anti_crawl import (
+    _BUDGET_EXHAUSTED,
     AccountPool,
     AntiCrawlSession,
     DelayScheduler,
     RequestBudget,
-    _BUDGET_EXHAUSTED,
-    random_ua,
-    random_device_id,
 )
 
 # 牛小号: 单次任务对每个子分类最多翻 2 页（40 条）— 远低于"全量"，符合风控预期
@@ -55,10 +49,12 @@ DB_PATH = DATA_DIR / "market_prices.db"
 WECHAT_OA_DB = DATA_DIR / "wechat_oa.db"
 
 # 账号池（游客账号列表 — 按需添加/禁用）
-_ACCOUNT_POOL = AccountPool([
-    {"phone": "18800000000", "password": "123456"},  # 主号（当前被封禁）
-    # 新增账号格式: {"phone": "139XXXXXXXX", "password": "123456"}
-])
+_ACCOUNT_POOL = AccountPool(
+    [
+        {"phone": "18800000000", "password": "123456"},  # 主号（当前被封禁）
+        # 新增账号格式: {"phone": "139XXXXXXXX", "password": "123456"}
+    ]
+)
 
 PAGE_SIZE = 20
 
@@ -330,7 +326,7 @@ class NiuxiaohaoCrawler:
             return None
         # 预算耗尽哨兵
         if resp is _BUDGET_EXHAUSTED:
-            print(f"  [BUDGET] 请求预算已耗尽，提前返回")
+            print("  [BUDGET] 请求预算已耗尽，提前返回")
             return None
         if resp.status_code in (401, 403, 423):
             code_or_status = resp.status_code
@@ -505,7 +501,7 @@ class NiuxiaohaoCrawler:
     @staticmethod
     def parse_offer(item: dict) -> list[dict]:
         """解析单条API记录，多厂号时拆分为多行。
-        
+
         小程序API字段映射:
           createTime(毫秒戳) → 日期 | category → 产品名称 | factoryNumber → 厂号
           country → 产地 | price(元/公斤) → 价格(元/吨, ×1000)
@@ -652,7 +648,7 @@ class NiuxiaohaoCrawler:
 
     def _filter_by_date_range(self, offers: list[dict]) -> list[dict]:
         """按日期范围过滤报盘（基于 createTime 毫秒时间戳字段）。
-        
+
         当 start_date/end_date 配置时：
         - createTime 无法解析 → 丢弃（无法确定是否在范围内）
         - createTime 超出范围 → 丢弃
@@ -693,7 +689,7 @@ class NiuxiaohaoCrawler:
         market_rows = []
         wechat_rows = []
         sk_drop = 0  # 丢弃（price==0）
-        sk_fn = 0    # 厂号为空/0（仅 market_price 检查）
+        sk_fn = 0  # 厂号为空/0（仅 market_price 检查）
         sk_country = 0  # 产地为空（仅 market_price 检查）
 
         for item in offers:
@@ -923,7 +919,19 @@ class NiuxiaohaoCrawler:
             )
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
-            (sku_code, factory_code, date_str, supply_type, "报盘价", price_val, "CNY", grade, warehouse, row.get("数量", "-"), now),
+            (
+                sku_code,
+                factory_code,
+                date_str,
+                supply_type,
+                "报盘价",
+                price_val,
+                "CNY",
+                grade,
+                warehouse,
+                row.get("数量", "-"),
+                now,
+            ),
         )
         return True
 
@@ -1009,29 +1017,29 @@ class NiuxiaohaoCrawler:
                         raw_data, feeding_mode, spec, warehouse, brand, remark, created_at, currency
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                     (
-                        DATA_SOURCE,       # source_miniapp
+                        DATA_SOURCE,  # source_miniapp
                         product_name,
                         product_category,
                         origin,
-                        fn,                # part
-                        price_val,         # price
-                        price_val,         # price_min
-                        price_val,         # price_max
-                        "元/吨",           # price_unit
-                        "报盘价",          # price_type
+                        fn,  # part
+                        price_val,  # price
+                        price_val,  # price_min
+                        price_val,  # price_max
+                        "元/吨",  # price_unit
+                        "报盘价",  # price_type
                         quantity,
-                        "",                # quantity_unit
-                        date_str,           # published_date
-                        "",                # article_url
-                        "",                # article_title
+                        "",  # quantity_unit
+                        date_str,  # published_date
+                        "",  # article_url
+                        "",  # article_title
                         json.dumps(row, ensure_ascii=False),  # raw_data: 完整解析行
                         feeding_mode,
-                        "",                # spec
+                        "",  # spec
                         warehouse,
                         brand,
-                        comment,           # remark
-                        now,               # created_at
-                        "CNY",             # currency
+                        comment,  # remark
+                        now,  # created_at
+                        "CNY",  # currency
                     ),
                 )
                 inserted += 1
@@ -1081,7 +1089,7 @@ class NiuxiaohaoCrawler:
         # 最终 max_records 截断（日期过滤后，确保输出数量精确受控）
         if self.max_records > 0 and len(offers) > self.max_records:
             print(f"  max_records 截断: {len(offers)} → {self.max_records} 条")
-            offers = offers[:self.max_records]
+            offers = offers[: self.max_records]
             sys.stdout.flush()
 
         print("[4/4] 解析入库...")

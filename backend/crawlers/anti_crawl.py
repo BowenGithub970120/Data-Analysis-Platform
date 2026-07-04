@@ -20,31 +20,33 @@
     resp = session.get(url, params={...})   # 自动检查预算
 """
 
+import logging
 import random
 import threading
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Any
 
 import requests
-
-import logging
 
 logger = logging.getLogger(__name__)
 
 
 # 预算耗尽哨兵 — 调用方可 `is _BUDGET_EXHAUSTED` 区分"网络失败"和"预算耗尽"
 _BUDGET_EXHAUSTED: requests.Response | None = None  # 特殊值，调用方应判 is
+
+
 # 真实实现：返回自定义对象
 class _BudgetExhaustedSentinel:
     """特殊哨兵 — 表示请求未发出是因为预算耗尽"""
+
     status_code = -1
     text = ""
     content = b""
 
     def json(self):
         return {"code": -1, "message": "request budget exhausted", "data": None}
+
 
 _BUDGET_EXHAUSTED = _BudgetExhaustedSentinel()
 
@@ -53,8 +55,10 @@ _BUDGET_EXHAUSTED = _BudgetExhaustedSentinel()
 # 任务级请求预算 — 多个爬虫共享同一份总预算
 # ============================================================
 
+
 class _BudgetExceeded(Exception):
     """请求预算耗尽 — 调用方应停止爬取"""
+
 
 class RequestBudget:
     """单次爬取任务的请求预算管理器。
@@ -75,8 +79,8 @@ class RequestBudget:
     """
 
     _lock = threading.Lock()
-    _total: int = 0      # 本次任务总预算
-    _used: int = 0       # 已使用
+    _total: int = 0  # 本次任务总预算
+    _used: int = 0  # 已使用
 
     @classmethod
     def configure(cls, total_budget: int) -> None:
@@ -173,6 +177,7 @@ def random_device_id() -> str:
 # 延迟调度器 — 对数正态分布代替 uniform
 # ============================================================
 
+
 @dataclass
 class DelayScheduler:
     """智能延迟调度器，模拟人类浏览间隔。
@@ -209,6 +214,7 @@ class DelayScheduler:
     def _lognormal(self, median: float, sigma: float) -> float:
         """对数正态分布延迟"""
         import math as _math
+
         mu = _math.log(median)
         return _math.exp(mu + sigma * random.gauss(0, 1))
 
@@ -251,6 +257,7 @@ class DelayScheduler:
 # ============================================================
 # 账号池 — 多账号轮换 + 自动封禁标记
 # ============================================================
+
 
 @dataclass
 class AccountPool:
@@ -316,6 +323,7 @@ class AccountPool:
 # AntiCrawlSession — requests.Session 包装器
 # ============================================================
 
+
 @dataclass
 class AntiCrawlSession:
     """带反爬机制的 requests.Session 包装器。
@@ -346,21 +354,23 @@ class AntiCrawlSession:
 
     def _refresh_headers(self):
         """刷新随机请求头"""
-        self._session.headers.update({
-            "Host": self.host,
-            "Connection": "keep-alive",
-            "User-Agent": random_ua(),
-            "X-Device-Id": random_device_id(),
-            "xweb_xhr": "1",
-            "Content-Type": "application/json",
-            "Accept": "*/*",
-            "Accept-Language": "zh-CN,zh;q=0.9",
-            "Accept-Encoding": "gzip, deflate, br",
-            "Sec-Fetch-Site": "cross-site",
-            "Sec-Fetch-Mode": "cors",
-            "Sec-Fetch-Dest": "empty",
-            "Referer": f"https://servicewechat.com/{self.wechat_app_id}/15/page-frame.html",
-        })
+        self._session.headers.update(
+            {
+                "Host": self.host,
+                "Connection": "keep-alive",
+                "User-Agent": random_ua(),
+                "X-Device-Id": random_device_id(),
+                "xweb_xhr": "1",
+                "Content-Type": "application/json",
+                "Accept": "*/*",
+                "Accept-Language": "zh-CN,zh;q=0.9",
+                "Accept-Encoding": "gzip, deflate, br",
+                "Sec-Fetch-Site": "cross-site",
+                "Sec-Fetch-Mode": "cors",
+                "Sec-Fetch-Dest": "empty",
+                "Referer": f"https://servicewechat.com/{self.wechat_app_id}/15/page-frame.html",
+            }
+        )
 
     def set_host(self, host: str):
         self.host = host
@@ -405,7 +415,9 @@ class AntiCrawlSession:
         if not _skip_budget and RequestBudget.total() > 0 and not RequestBudget.try_acquire():
             logger.warning(
                 "[%s] 请求预算已耗尽 (used=%d/%d)，停止爬取",
-                self.name or self.host, RequestBudget.used(), RequestBudget.total(),
+                self.name or self.host,
+                RequestBudget.used(),
+                RequestBudget.total(),
             )
             return _BUDGET_EXHAUSTED
 
@@ -414,12 +426,12 @@ class AntiCrawlSession:
                 resp = self._session.request(method, url, timeout=_timeout, **kwargs)
             except (requests.Timeout, requests.ConnectionError, requests.RequestException):
                 if attempt < self.max_retries:
-                    time.sleep(2 ** attempt)
+                    time.sleep(2**attempt)
                 continue
 
             # === 限流 ===
             if resp.status_code == 429:
-                wait = self.cooldown_sched.wait_cooldown()
+                self.cooldown_sched.wait_cooldown()
                 self._refresh_headers()  # 换 UA
                 continue
 
@@ -430,7 +442,7 @@ class AntiCrawlSession:
             # === 服务端错误 ===
             if resp.status_code >= 500:
                 if attempt < self.max_retries:
-                    time.sleep(2 ** attempt)
+                    time.sleep(2**attempt)
                 continue
 
             # === 成功 ===
@@ -440,7 +452,7 @@ class AntiCrawlSession:
 
             # === 其他 ===
             if attempt < self.max_retries:
-                time.sleep(2 ** attempt)
+                time.sleep(2**attempt)
             continue
 
         return None
@@ -493,6 +505,7 @@ class AntiCrawlSession:
         token = (data.get("data") or {}).get("token") if isinstance(data, dict) else None
         if not token:
             import json
+
             return False, f"未找到 token: {json.dumps(data, ensure_ascii=False)[:300]}"
 
         self.set_auth_token(token)

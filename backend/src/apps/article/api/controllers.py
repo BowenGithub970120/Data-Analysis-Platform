@@ -5,6 +5,12 @@
   - category_router: 分类管理（/api/articles/categories/*）
 """
 
+# ── router 注册元信息（声明式配置，被 router_registry 消费）──
+__router_meta__ = {
+    "article_crud_router": {"domain": "Article"},
+    "category_router": {"domain": "Article"},
+}
+
 from fastapi import APIRouter, Depends, HTTPException
 
 from backend.core.auth import get_current_user

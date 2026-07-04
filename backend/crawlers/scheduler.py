@@ -818,7 +818,13 @@ class CrawlerScheduler:
                 "SELECT MAX(p.date) FROM prices p JOIN products pr ON p.sku_code=pr.sku_code WHERE pr.data_source='niuxiaohao'"
             ).fetchone()[0]
             conn.close()
-            stats = {"total": total_prices, "products": total_products, "today": today_count, "last_update": last, "wechat_oa": 0}
+            stats = {
+                "total": total_prices,
+                "products": total_products,
+                "today": today_count,
+                "last_update": last,
+                "wechat_oa": 0,
+            }
         except Exception:
             pass
 
