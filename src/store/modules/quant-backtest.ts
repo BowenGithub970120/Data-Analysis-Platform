@@ -14,7 +14,6 @@ import type {
   BacktestTaskRecord,
   UnifiedBacktestRecord
 } from '@/types/quant-analysis'
-import { useQuantStrategyStore } from './quant-strategy'
 import { quantEventBus } from './quant-event-bus'
 
 const MAX_BACKTEST_HISTORY = 20
@@ -148,8 +147,8 @@ export const useQuantBacktestStore = defineStore(
       syncBacktestRecordToBackend(newRecord)
 
       if (newRecord.strategyId) {
-        const strategyStore = useQuantStrategyStore()
-        strategyStore.updateStrategyLifecycle(newRecord.strategyId, {
+        quantEventBus.emit('backtestLifecycleUpdated', {
+          strategyId: newRecord.strategyId,
           status: newRecord.strategyStatus,
           latestBacktestId: newRecord.id,
           latestBacktestScore: evaluation.score,
@@ -254,8 +253,10 @@ export const useQuantBacktestStore = defineStore(
         updatedAt: new Date().toISOString()
       }
       backtestTasks.value = [task, ...backtestTasks.value].slice(0, MAX_BACKTEST_HISTORY)
-      const strategyStore = useQuantStrategyStore()
-      strategyStore.updateStrategyLifecycle(payload.strategyId, { status: 'backtesting' })
+      quantEventBus.emit('backtestLifecycleUpdated', {
+        strategyId: payload.strategyId,
+        status: 'backtesting'
+      })
       return task.id
     }
 

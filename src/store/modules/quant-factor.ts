@@ -7,8 +7,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { safeRandomId } from '@/utils/id'
 import type { FactorData } from '@/types/quant-analysis'
-import type { StrategyResearchLink } from '@/strategies'
-import { useQuantStrategyStore } from './quant-strategy'
+import { quantEventBus } from './quant-event-bus'
 
 const MAX_FACTOR_LIBRARY = 100
 
@@ -33,34 +32,13 @@ export const useQuantFactorStore = defineStore(
       factorLibrary.value = [newFactor, ...factorLibrary.value].slice(0, MAX_FACTOR_LIBRARY)
 
       if (newFactor.linkedStrategyId) {
-        const strategyStore = useQuantStrategyStore()
-        const strategy = strategyStore.researchStrategies.find(
-          (item) => item.id === newFactor.linkedStrategyId
-        )
-        const links: StrategyResearchLink[] = Array.isArray(strategy?.factorResearchLinks)
-          ? [...(strategy?.factorResearchLinks || [])]
-          : []
-        links.unshift({
+        quantEventBus.emit('factorLinkedToStrategy', {
           factorId: newFactor.id,
           factorName: newFactor.name,
-          note: newFactor.researchConclusion,
+          strategyId: newFactor.linkedStrategyId,
+          researchNote: newFactor.researchConclusion,
           createdAt: newFactor.createdAt
         })
-        strategyStore.updateStrategyLifecycle(newFactor.linkedStrategyId, {
-          status: strategy?.status || 'draft'
-        })
-        const normalizedList = strategyStore.sanitizeResearchStrategies(
-          strategyStore.researchStrategies
-        )
-        const index = normalizedList.findIndex((item) => item.id === newFactor.linkedStrategyId)
-        if (index !== -1) {
-          normalizedList[index] = {
-            ...normalizedList[index],
-            factorResearchLinks: links,
-            updatedAt: new Date().toISOString().slice(0, 10)
-          }
-          strategyStore.researchStrategies = normalizedList
-        }
       }
       return newFactor.id
     }

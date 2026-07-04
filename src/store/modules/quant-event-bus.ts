@@ -1,6 +1,7 @@
 /** QuantEventBus — Quant 子 Store 间解耦的事件总线 */
 import mitt from 'mitt'
 import type { EvalData, BacktestResult } from '@/types/quant-analysis'
+import type { StrategyLifecycleStatus } from '@/strategies'
 
 // ── 事件类型定义 ───────────────────────────────────────────────────────────
 
@@ -43,6 +44,24 @@ export type QuantEvents = {
     parameterSpace: Record<string, unknown>
     nodes: unknown[]
     edges: unknown[]
+  }
+  /** Backtest 回测完成后通知策略更新生命周期（替代直接 import useQuantStrategyStore） */
+  backtestLifecycleUpdated: {
+    strategyId: string
+    status?: StrategyLifecycleStatus
+    latestBacktestId?: string
+    latestBacktestScore?: number
+    latestEvaluation?: 'pass' | 'fail' | 'warning'
+    passReason?: string
+    failReason?: string
+  }
+  /** Factor 新增因子后通知策略挂载因子研究链接（替代直接 import useQuantStrategyStore） */
+  factorLinkedToStrategy: {
+    factorId: string
+    factorName: string
+    strategyId: string
+    researchNote?: string
+    createdAt: string
   }
 }
 
