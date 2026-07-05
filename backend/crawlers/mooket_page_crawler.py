@@ -1,0 +1,604 @@
+"""
+牧集爬虫 - 页面爬取 Mixin
+包含 _ensure_category_tab、_crawl_all_origins_products、_expand_category_origin_nodes、
+_extract_tree_products、_extract_current_table_prices、_crawl_prices_by_products
+"""
+import asyncio
+import logging
+
+from backend.crawlers.stealth_utils import human_click, jitter
+
+logger = logging.getLogger(__name__)
+
+
+class MooketPageCrawlerMixin:
+    """页面爬取方法混入类，供 MooketCrawler 继承使用。
+    要求宿主类提供: self._log(), self._retry(), self.product_category,
+    self.stop_flag, self.CATEGORY_FULL_MAP, self._clean_text(), self._to_float(),
+    self._normalize_mmdd(), self._split_feeding_product().
+    """
+
+    async def _ensure_category_tab(self, page):
+        """
+        点击分类 Tab（如"牛肉"/"猪肉"），确保页面只加载目标分类的数据。
+        策略1：点击页面 Tab 切换分类（Tab 文字可能是"牛肉"/"猪肉"，而 product_category 是"牛"/"猪"）
+        策略2：如果没有 Tab，直接点击树中的分类节点（level=0）
+        self.product_category 为空时跳过（爬取全部）。
+        """
+        if not self.product_category:
+            self._log("未指定分类，将爬取全部分类")
+            return
+
+        target = self.product_category.strip()
+        self._log(f"准备切换到分类: {target}")
+
+        tab_clicked = False
+
+        # ── 策略1：尝试点击分类 Tab ──────────────────────────────
+        try:
+            tab_nodes = await page.evaluate(
+                """(target) => {
+                  const selectors = [
+                    '.arco-tabs-tab',
+                    '.arco-tabs-nav-tab-list .arco-tabs-tab',
+                    '[role="tab"]',
+                  ];
+                  const seen = new Set();
+                  for (const sel of selectors) {
+                    const tabs = Array.from(document.querySelectorAll(sel));
+                    for (let i = 0; i < tabs.length; i++) {
+                      const text = (tabs[i].textContent || '').trim();
+                      if (text.includes(target) && !seen.has(text)) {
+                        seen.add(text);
+                        return [{ text, index: i, selector: sel }];
+                      }
+                    }
+                  }
+                  return [];
+                }""",
+                target,
+            )
+
+            if tab_nodes:
+                node = tab_nodes[0]
+                sel = node["selector"]
+                idx = node["index"]
+                tab_text = node["text"]
+                try:
+                    await page.locator(sel).nth(idx).click()
+                    self._log(f"已点击分类 Tab [{tab_text}]（第{idx}个 {sel}）")
+                    tab_clicked = True
+                except Exception as e:
+                    self._log(f"点击 Tab [{tab_text}] 失败: {e}")
+        except Exception as e:
+            self._log(f"查找分类 Tab 失败: {e}")
+
+        # ── 策略2：点击树中的分类节点（level=0）────────────────────
+        if not tab_clicked:
+            try:
+                self._log("未找到 Tab，尝试点击树分类节点（level=0）")
+                matched_nodes = await page.evaluate(
+                    """(target) => {
+                      const level0 = Array.from(document.querySelectorAll('.detail-left .arco-tree-node[data-level="0"]'));
+                      const result = [];
+                      for (let i = 0; i < level0.length; i++) {
+                        const text = level0[i].querySelector('.arco-tree-node-title-text div')?.textContent?.trim() || '';
+                        if (text.includes(target)) {
+                          result.push({ text, index: i });
+                        }
+                      }
+                      return result;
+                    }""",
+                    target,
+                )
+                for m in matched_nodes:
+                    try:
+                        await page.locator('.detail-left .arco-tree-node[data-level="0"]').nth(m["index"]).click()
+                        self._log(f"已点击树分类节点 [{m['text']}]（第{m['index']}个）")
+                        tab_clicked = True
+                        break
+                    except Exception as _exc:
+                        logger.exception("Suppressed error in mooket_page_crawler")
+                        continue
+            except Exception as e:
+                self._log(f"点击树分类节点失败: {e}")
+
+        if tab_clicked:
+            await asyncio.sleep(jitter(2.0, 0.5))
+            node_count = await page.locator(".detail-left .arco-tree-node").count()
+            self._log(f"分类切换后树节点数量: {node_count}")
+
+            tree_structure = await page.evaluate(
+                """
+                () => {
+                  const nodes = document.querySelectorAll('.detail-left .arco-tree-node');
+                  const result = [];
+                  nodes.forEach(n => {
+                    const level = n.getAttribute('data-level') || '?';
+                    const text = n.querySelector('.arco-tree-node-title-text div')?.textContent?.trim() || '';
+                    const hasSwitcher = n.querySelector('.arco-tree-node-switcher') !== null;
+                    const isSelected = n.classList.contains('arco-tree-node-selected');
+                    result.push({ level, text: text.substring(0, 30), hasSwitcher, isSelected });
+                  });
+                  return result;
+                }
+                """
+            )
+            self._log(f"树结构详情: {tree_structure[:10]}")
+
+            self._log(f"{target}分类：展开产地节点...")
+            await self._expand_category_origin_nodes(page, target)
+        else:
+            self._log(f"未找到分类 '{target}'，将基于 DOM 过滤（可能不准确）")
+
+    async def _crawl_all_origins_products(self, page, current_category: str) -> list[dict]:
+        """
+        切换所有产地节点，获取每个产地的产品数据。
+        返回: 产品列表
+        """
+        all_products: list[dict] = []
+
+        try:
+            self._log("开始切换产地获取产品...")
+
+            tree_structure = await page.evaluate(
+                """
+                () => {
+                  const nodes = document.querySelectorAll('.detail-left .arco-tree-node');
+                  const result = [];
+                  nodes.forEach(n => {
+                    const level = n.getAttribute('data-level') || '?';
+                    const text = n.querySelector('.arco-tree-node-title-text div')?.textContent?.trim() || '';
+                    result.push({ level, text: text.substring(0, 30) });
+                  });
+                  return result;
+                }
+                """
+            )
+            self._log(f"当前树结构: {tree_structure}")
+
+            origins = []
+            for wait_round in range(10):
+                await asyncio.sleep(0.5)
+                origins = await page.evaluate(
+                    """
+                    () => {
+                      const nodes = document.querySelectorAll('.detail-left .arco-tree-node[data-level="1"]');
+                      return Array.from(nodes).map(n =>
+                        n.querySelector('.arco-tree-node-title-text div')?.textContent?.trim() || ''
+                      );
+                    }
+                    """
+                )
+                if origins:
+                    self._log(f"产地节点已加载（第{wait_round + 1}次检查）")
+                    break
+
+            if not origins:
+                self._log("未找到产地节点，尝试再次展开...")
+                await self._expand_category_origin_nodes(page, current_category)
+                for wait_round in range(10):
+                    await asyncio.sleep(0.5)
+                    origins = await page.evaluate(
+                        """
+                        () => {
+                          const nodes = document.querySelectorAll('.detail-left .arco-tree-node[data-level="1"]');
+                          return Array.from(nodes).map(n =>
+                            n.querySelector('.arco-tree-node-title-text div')?.textContent?.trim() || ''
+                          );
+                        }
+                        """
+                    )
+                    if origins:
+                        self._log(f"产地节点已加载（第{wait_round + 1}次检查）")
+                        break
+
+            if not origins:
+                self._log("未找到产地节点，跳过产品爬取")
+                return []
+
+            self._log(f"找到 {len(origins)} 个产地: {origins}")
+
+            async def extract_current_products() -> list[dict]:
+                nodes = await page.evaluate(
+                    """
+                    () => {
+                      const level2Nodes = document.querySelectorAll('.detail-left .arco-tree-node[data-level="2"]');
+                      return Array.from(level2Nodes).map(node => {
+                        const text = node.querySelector('.arco-tree-node-title-text div')?.textContent?.trim() || '';
+                        const sku = node.getAttribute('packagecode') || '';
+                        return { text, sku };
+                      });
+                    }
+                    """
+                )
+                return nodes
+
+            async def expand_and_extract(origin_index: int, origin_name: str) -> list[dict]:
+                try:
+                    is_expanded = await page.evaluate(
+                        """(idx) => {
+                          const nodes = document.querySelectorAll('.detail-left .arco-tree-node[data-level="1"]');
+                          const node = nodes[idx];
+                          if (!node) return false;
+                          return node.classList.contains('arco-tree-node-expanded') ||
+                                 node.classList.contains('arco-tree-node-selected');
+                        }""",
+                        origin_index,
+                    )
+
+                    if is_expanded:
+                        self._log(f"  产地 [{origin_name}] 已展开，直接读取")
+                        nodes = await extract_current_products()
+                        if nodes:
+                            return nodes
+                        for _ in range(6):
+                            await asyncio.sleep(0.5)
+                            nodes = await extract_current_products()
+                            if nodes:
+                                return nodes
+                        return nodes
+
+                    await page.locator('.detail-left .arco-tree-node[data-level="1"]').nth(origin_index).click()
+                    self._log(f"  已点击产地 [{origin_name}]")
+
+                    for _ in range(10):
+                        await asyncio.sleep(0.5)
+                        nodes = await extract_current_products()
+                        if nodes:
+                            return nodes
+
+                    return await extract_current_products()
+                except Exception as e:
+                    self._log(f"  展开产地 [{origin_name}] 失败: {e}")
+                    return []
+
+            origin_names = list(origins)
+            for i, origin_name in enumerate(origin_names):
+                if self.stop_flag:
+                    self._log("收到停止信号，提前结束产品爬取")
+                    break
+
+                try:
+                    current_origin_index = await page.evaluate(
+                        """(targetName) => {
+                          const nodes = Array.from(document.querySelectorAll('.detail-left .arco-tree-node[data-level="1"]'));
+                          return nodes.findIndex(n => {
+                            const text = n.querySelector('.arco-tree-node-title-text div')?.textContent?.trim() || '';
+                            return text === targetName;
+                          });
+                        }""",
+                        origin_name,
+                    )
+                except Exception as e:
+                    self._log(f"  查找产地 [{origin_name}] 当前索引失败: {e}")
+                    current_origin_index = -1
+
+                if current_origin_index < 0:
+                    self._log(f"  未找到产地 [{origin_name}]，跳过")
+                    continue
+
+                nodes = await expand_and_extract(current_origin_index, origin_name)
+                self._log(f"  [{i + 1}/{len(origin_names)}] {origin_name}: {len(nodes)} 个产品")
+
+                for node in nodes:
+                    if self.stop_flag:
+                        break
+                    if node["sku"]:
+                        feeding_mode, product_name = self._split_feeding_product(node["text"])
+                        all_products.append({
+                            "sku_code": node["sku"],
+                            "data_source": "牧集数据",
+                            "product_category": self.CATEGORY_FULL_MAP.get(current_category, current_category) or "",
+                            "origin": origin_name,
+                            "feeding_mode": feeding_mode,
+                            "product_name": product_name,
+                        })
+
+            unique = {}
+            for item in all_products:
+                unique[item["sku_code"]] = item
+
+            self._log(f"产地切换完成：共 {len(unique)} 个产品")
+            return list(unique.values())
+
+        except Exception as e:
+            self._log(f"获取产地产品失败: {e}")
+            return []
+
+    async def _expand_category_origin_nodes(self, page, target_category: str):
+        """展开指定分类的产地节点。"""
+        try:
+            await asyncio.sleep(1.0)
+
+            tree_structure = await page.evaluate(
+                """
+                () => {
+                  const nodes = document.querySelectorAll('.detail-left .arco-tree-node');
+                  const result = [];
+                  nodes.forEach(n => {
+                    const level = n.getAttribute('data-level') || '?';
+                    const text = n.querySelector('.arco-tree-node-title-text div')?.textContent?.trim() || '';
+                    const hasSwitcher = !!n.querySelector('.arco-tree-node-switcher');
+                    result.push({ level, text: text.substring(0, 20), hasSwitcher });
+                  });
+                  return result;
+                }
+                """
+            )
+            self._log(f"展开前树结构: {tree_structure}")
+
+            origins = await page.evaluate(
+                """
+                () => {
+                  const nodes = document.querySelectorAll('.detail-left .arco-tree-node[data-level="1"]');
+                  return Array.from(nodes).map(n =>
+                    n.querySelector('.arco-tree-node-title-text div')?.textContent?.trim() || ''
+                  );
+                }
+                """
+            )
+
+            if origins:
+                self._log(f"已找到 {len(origins)} 个产地节点: {origins}")
+                return
+
+            self._log("未找到产地节点，尝试展开...")
+
+            try:
+                level1_count = await page.evaluate(
+                    """() => document.querySelectorAll('.detail-left .arco-tree-node[data-level="1"]').length"""
+                )
+                self._log(f"DOM 中有 {level1_count} 个 level=1 节点")
+
+                if level1_count > 0:
+                    await page.locator('.detail-left .arco-tree-node[data-level="1"]').first.click()
+                    self._log("已点击第一个 level=1 节点")
+                    await asyncio.sleep(1.0)
+                    return
+
+                self._log("没有 level=1 节点，尝试点击 level=0 的展开箭头")
+                switcher = page.locator('.detail-left .arco-tree-node[data-level="0"] .arco-tree-node-switcher').first
+                if await switcher.count() > 0:
+                    await switcher.click()
+                    self._log("已点击 level=0 的展开箭头")
+                    await asyncio.sleep(1.0)
+
+                    level1_count = await page.evaluate(
+                        """() => document.querySelectorAll('.detail-left .arco-tree-node[data-level="1"]').length"""
+                    )
+                    self._log(f"展开后有 {level1_count} 个 level=1 节点")
+
+            except Exception as e:
+                self._log(f"展开产地节点失败: {e}")
+
+        except Exception as e:
+            self._log(f"展开产地节点失败: {e}")
+
+    async def _extract_tree_products(self, page) -> list[dict]:
+        """读取树节点，按 data-level 顺序恢复'产地 -> SKU叶子节点'关系"""
+        try:
+            await page.wait_for_selector(".detail-left .arco-tree-node", timeout=10000)
+        except Exception as _exc:
+            logger.exception("Suppressed error in mooket_page_crawler")
+            self._log("警告: 等待树节点超时")
+
+        nodes = await page.evaluate(
+            """
+            () => {
+              const list = Array.from(document.querySelectorAll('.detail-left .arco-tree .arco-tree-node'));
+              return list.map((node) => {
+                const level = Number(node.getAttribute('data-level') || '-1');
+                const sku = node.getAttribute('packagecode') || '';
+                const textEl = node.querySelector('.arco-tree-node-title-text div');
+                const text = textEl ? textEl.textContent || '' : '';
+                return { level, sku, text: text.replace(/\\s+/g, '').trim() };
+              });
+            }
+            """
+        )
+
+        self._log(f"提取到 {len(nodes)} 个节点")
+
+        products: list[dict] = []
+        current_category = ""
+        current_origin = ""
+
+        for node in nodes:
+            level = node.get("level", -1)
+            text = self._clean_text(node.get("text", ""))
+            sku = (node.get("sku") or "").strip()
+
+            if level == 0:
+                current_category = text
+            elif level == 1:
+                current_origin = text
+            elif level == 2 and sku:
+                if self.product_category and current_category != self.product_category:
+                    continue
+                feeding_mode, product_name = self._split_feeding_product(text)
+                products.append({
+                    "sku_code": sku,
+                    "data_source": "牧集数据",
+                    "product_category": self.CATEGORY_FULL_MAP.get(current_category, current_category) or "",
+                    "origin": current_origin or "",
+                    "feeding_mode": feeding_mode,
+                    "product_name": product_name,
+                })
+
+        unique = {}
+        for item in products:
+            unique[item["sku_code"]] = item
+
+        return list(unique.values())
+
+    async def _extract_current_table_prices(self, page, sku_code: str) -> list[dict]:
+        rows = await page.evaluate(
+            """
+            () => {
+              const trs = Array.from(document.querySelectorAll('.market-table tbody tr'));
+              return trs.map((tr) => {
+                const tds = Array.from(tr.querySelectorAll('td'));
+                if (tds.length < 5) return null;
+
+                const getBold = (idx) => {
+                  const el = tds[idx]?.querySelector('.bold');
+                  return (el?.textContent || '').trim();
+                };
+
+                const factoryCode = getBold(0);
+                const dateText = getBold(1);
+                const priceType = getBold(2);
+                const spotPrice = getBold(3);
+
+                const wrap = tds[4].querySelector('.increase-price-wrap');
+                const spans = wrap ? Array.from(wrap.querySelectorAll('span')) : [];
+                const changeValue = spans.length > 0 ? (spans[0].textContent || '').trim() : '';
+                const ratioEl = wrap ? wrap.querySelector('.adRatio') : null;
+                const changeRatio = ratioEl ? (ratioEl.textContent || '').trim() : '';
+
+                let compareDate = '';
+                for (const s of spans) {
+                  const txt = (s.textContent || '').trim();
+                  if (txt.startsWith('较')) {
+                    compareDate = txt.replace('较', '').trim();
+                  }
+                }
+
+                return {
+                  factory_code: factoryCode,
+                  date_text: dateText,
+                  price_type: priceType,
+                  spot_price_text: spotPrice,
+                  change_value_text: changeValue,
+                  change_ratio_text: changeRatio,
+                  compare_date_text: compareDate,
+                };
+              }).filter(Boolean);
+            }
+            """
+        )
+
+        prices: list[dict] = []
+        for row in rows:
+            prices.append({
+                "sku_code": sku_code,
+                "factory_code": row.get("factory_code", "").strip(),
+                "date": self._normalize_mmdd(row.get("date_text", "")),
+                "supply_type": "现货",
+                "price_type": row.get("price_type", "").strip(),
+                "price": self._to_float(row.get("spot_price_text", "")),
+                "change_value": self._to_float(row.get("change_value_text", "")),
+                "change_ratio": self._to_float(row.get("change_ratio_text", "")),
+                "compare_date": self._normalize_mmdd(row.get("compare_date_text", "")),
+                "currency_type": "CNY",
+            })
+
+        return prices
+
+    async def _crawl_prices_by_products(self, page, products: list[dict]) -> list[dict]:
+        """按产地分组爬取价格。"""
+        all_prices: list[dict] = []
+
+        by_origin: dict[str, list[dict]] = {}
+        for product in products:
+            origin = product.get("origin") or ""
+            by_origin.setdefault(origin, []).append(product)
+
+        origins = list(by_origin.keys())
+        self._log(f"价格爬取：{len(origins)} 个产地，产品分布: {[(k, len(v)) for k, v in by_origin.items()]}")
+
+        origin_nodes = await page.evaluate(
+            """
+            () => {
+              const nodes = document.querySelectorAll('.detail-left .arco-tree-node[data-level="1"]');
+              return Array.from(nodes).map(n =>
+                n.querySelector('.arco-tree-node-title-text div')?.textContent?.trim() || ''
+              );
+            }
+            """
+        )
+
+        self._log(f"产地顺序: {origin_nodes}")
+
+        await page.evaluate("""() => {
+          const tree = document.querySelector('.detail-left .arco-tree');
+          if (tree) tree.scrollTop = 0;
+        }""")
+        await asyncio.sleep(1.0)
+
+        processed_skus: set = set()
+        total_idx = 0
+        for origin_idx, origin_name in enumerate(origin_nodes):
+            if self.stop_flag:
+                self._log("收到停止信号，提前结束价格抓取")
+                break
+
+            origin_products = by_origin.get(origin_name, [])
+            if not origin_products:
+                continue
+
+            self._log(f"切换产地 [{origin_idx}]: {origin_name}...")
+            try:
+                await page.evaluate(
+                    "(idx) => { const n = document.querySelectorAll('.detail-left .arco-tree-node[data-level=\"1\"]')[idx]; if(n) n.scrollIntoView({block:'center'}); }",
+                    origin_idx,
+                )
+                await asyncio.sleep(0.5)
+                await page.locator('.detail-left .arco-tree-node[data-level="1"]').nth(origin_idx).click()
+
+                for _ in range(20):
+                    await asyncio.sleep(0.5)
+                    selected = await page.evaluate(
+                        """() => {
+                          const el = document.querySelector('.detail-left .arco-tree-node-selected');
+                          return el?.querySelector('.arco-tree-node-title-text div')?.textContent?.trim() || '';
+                        }"""
+                    )
+                    if selected == origin_name:
+                        break
+                await asyncio.sleep(jitter(0.5, 0.2))
+            except Exception as e:
+                self._log(f"  切换产地 '{origin_name}' 失败: {e}")
+                continue
+
+            visible_skus = await page.evaluate(
+                """() => {
+                  const nodes = document.querySelectorAll('.detail-left .arco-tree-node[data-level="2"]');
+                  return Array.from(nodes).map(n => n.getAttribute('packagecode') || '');
+                }"""
+            )
+            self._log(f"  {origin_name} 可见 {len(visible_skus)} 个 SKU")
+
+            for product in origin_products:
+                if self.stop_flag:
+                    self._log("收到停止信号，提前结束SKU价格抓取")
+                    break
+                sku_code = product["sku_code"]
+                if sku_code in processed_skus:
+                    continue
+                if sku_code not in visible_skus:
+                    self._log(f"  SKU={sku_code} 不在当前视图 [{origin_name}]，跳过")
+                    continue
+
+                total_idx += 1
+                processed_skus.add(sku_code)
+
+                async def _click_and_parse(sku):
+                    selector = f".detail-left .arco-tree-node[packagecode='{sku}'] .arco-tree-node-title"
+                    await human_click(page, selector, timeout=5000)
+                    await asyncio.sleep(jitter(0.8, 0.3))
+                    return await self._extract_current_table_prices(page, sku)
+
+                try:
+                    prices = await self._retry(
+                        lambda sku=sku_code: _click_and_parse(sku),
+                        tries=3,
+                        action_name=f"SKU[{sku_code}]点击解析",
+                    )
+                    all_prices.extend(prices)
+                    self._log(f"[{total_idx}/{len(products)}] SKU={sku_code} 抓取价格 {len(prices)} 条")
+                except Exception as e:
+                    self._log(f"SKU={sku_code} 抓取失败，已跳过: {e}")
+
+        return all_prices

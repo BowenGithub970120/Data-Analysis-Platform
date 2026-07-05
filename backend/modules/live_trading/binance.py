@@ -15,6 +15,7 @@ from decimal import ROUND_DOWN, Decimal
 from typing import Any
 from urllib.parse import urlencode
 
+from ._exchange_utils import dec_str, floor_to_step, to_dec
 from .base import BaseRestClient, LiveOrderResult, LiveTradingError
 from .symbols import to_binance_futures_symbol
 
@@ -56,131 +57,6 @@ class BinanceFuturesClient(BaseRestClient):
         # serverTime - local_ms; avoids Binance -1021 when the host clock is ahead of Binance.
         self._time_offset_ms: int = 0
         self._time_sync_monotonic: float = 0.0
-
-    @staticmethod
-    def _to_dec(x: Any) -> Decimal:
-        try:
-            return Decimal(str(x))
-        except Exception as _exc:
-            logger.exception("Suppressed error in binance")
-            return Decimal("0")
-
-    @staticmethod
-    def _dec_str(d: Decimal, max_decimals: int = 18, strict_precision: int | None = None) -> str:
-        """
-        Convert Decimal to string with controlled precision.
-        Binance requires quantities/prices to match LOT_SIZE/PRICE_FILTER precision.
-        This method ensures the output string doesn't exceed the required precision.
-
-        Args:
-            d: Decimal value to format
-            max_decimals: Maximum decimal places (fallback if strict_precision not provided)
-            strict_precision: If provided, strictly limit to this many decimal places (no trailing zero removal)
-        """
-        try:
-            if d == 0:
-                return "0"
-            # Normalize to remove unnecessary trailing zeros from internal representation
-            normalized = d.normalize()
-
-            # If strict_precision is provided, use it and strictly limit decimal places
-            # This ensures we match the stepSize requirement exactly
-            if strict_precision is not None:
-                try:
-                    prec = int(strict_precision)
-                    if prec < 0:
-                        prec = 0
-                    if prec > 18:
-                        prec = 18
-                    # Use quantize to ensure exact precision (round down to match stepSize)
-                    q = Decimal("1").scaleb(-prec)
-                    quantized = normalized.quantize(q, rounding=ROUND_DOWN)
-                    # Format with exact precision - this will produce at most 'prec' decimal places
-                    s = format(quantized, f".{prec}f")
-                    # Remove trailing zeros and decimal point if not needed
-                    if "." in s:
-                        s = s.rstrip("0").rstrip(".")
-                    return s if s else "0"
-                except Exception as _exc:
-                    logger.exception("Suppressed error in binance")
-                    pass
-
-            # Fallback to original logic if strict_precision not provided or failed
-            # Convert to string using fixed-point notation
-            s = format(normalized, f".{max_decimals}f")
-            # Remove trailing zeros and decimal point if not needed
-            if "." in s:
-                s = s.rstrip("0").rstrip(".")
-            return s if s else "0"
-        except Exception as _exc:
-            # Fallback: try to convert safely
-            logger.exception("Suppressed error in binance")
-            try:
-                f = float(d)
-                if f == 0:
-                    return "0"
-                if strict_precision is not None:
-                    try:
-                        prec = int(strict_precision)
-                        if 0 <= prec <= 18:
-                            s = format(f, f".{prec}f")
-                            if "." in s:
-                                s = s.rstrip("0").rstrip(".")
-                            return s if s else "0"
-                    except Exception as _exc:
-                        logger.exception("Suppressed error in binance")
-                        pass
-                # Format with max_decimals and remove trailing zeros
-                s = format(f, f".{max_decimals}f")
-                if "." in s:
-                    s = s.rstrip("0").rstrip(".")
-                return s if s else "0"
-            except Exception as _exc:
-                # Last resort: convert to string
-                logger.exception("Suppressed error in binance")
-                s = str(d)
-                # Try to remove scientific notation if present
-                if "e" in s.lower() or "E" in s:
-                    try:
-                        f = float(s)
-                        if strict_precision is not None:
-                            try:
-                                prec = int(strict_precision)
-                                if 0 <= prec <= 18:
-                                    s = format(f, f".{prec}f")
-                                    if "." in s:
-                                        s = s.rstrip("0").rstrip(".")
-                                    return s if s else "0"
-                            except Exception as _exc:
-                                logger.exception("Suppressed error in binance")
-                                pass
-                        s = format(f, f".{max_decimals}f")
-                        if "." in s:
-                            s = s.rstrip("0").rstrip(".")
-                    except Exception as _exc:
-                        logger.exception("Suppressed error in binance")
-                        pass
-                return s if s else "0"
-
-    @staticmethod
-    def _floor_to_step(value: Decimal, step: Decimal) -> Decimal:
-        if step is None:
-            return value
-        if value <= 0:
-            return Decimal("0")
-        try:
-            st = Decimal(step)
-        except Exception as _exc:
-            logger.exception("Suppressed error in binance")
-            st = Decimal("0")
-        if st <= 0:
-            return value
-        try:
-            n = (value / st).to_integral_value(rounding=ROUND_DOWN)
-            return n * st
-        except Exception as _exc:
-            logger.exception("Suppressed error in binance")
-            return Decimal("0")
 
     def _sign(self, query_string: str) -> str:
         sig = hmac.new(self.secret_key.encode("utf-8"), query_string.encode("utf-8"), hashlib.sha256).hexdigest()
@@ -361,7 +237,7 @@ class BinanceFuturesClient(BaseRestClient):
         Binance rejects prices/quantities whose precision exceeds allowed decimals (-1111),
         so we must quantize to tickSize and send as string.
         """
-        px = self._to_dec(price)
+        px = to_dec(price)
         if px <= 0:
             return Decimal("0")
         fdict: dict[str, Any] = {}
@@ -372,11 +248,11 @@ class BinanceFuturesClient(BaseRestClient):
             fdict = {}
 
         filt = fdict.get("PRICE_FILTER") or {}
-        tick = self._to_dec((filt or {}).get("tickSize") or "0")
-        min_px = self._to_dec((filt or {}).get("minPrice") or "0")
+        tick = to_dec((filt or {}).get("tickSize") or "0")
+        min_px = to_dec((filt or {}).get("minPrice") or "0")
 
         if tick > 0:
-            px = self._floor_to_step(px, tick)
+            px = floor_to_step(px, tick)
         # Enforce price precision cap (some symbols reject more decimals even if tick looks permissive).
         try:
             meta = fdict.get("_meta") or {}
@@ -395,7 +271,7 @@ class BinanceFuturesClient(BaseRestClient):
         Returns:
             Tuple of (normalized_quantity, precision) where precision is the number of decimal places required.
         """
-        q = self._to_dec(quantity)
+        q = to_dec(quantity)
         if q <= 0:
             return (Decimal("0"), None)
         fdict: dict[str, Any] = {}
@@ -408,11 +284,11 @@ class BinanceFuturesClient(BaseRestClient):
         key = "MARKET_LOT_SIZE" if for_market else "LOT_SIZE"
         filt = fdict.get(key) or fdict.get("LOT_SIZE") or {}
 
-        step = self._to_dec((filt or {}).get("stepSize") or "0")
-        min_qty = self._to_dec((filt or {}).get("minQty") or "0")
+        step = to_dec((filt or {}).get("stepSize") or "0")
+        min_qty = to_dec((filt or {}).get("minQty") or "0")
 
         if step > 0:
-            q = self._floor_to_step(q, step)
+            q = floor_to_step(q, step)
 
         # Enforce quantity precision cap (Binance may reject quantities with too many decimals: -1111).
         # First try to get precision from metadata
@@ -836,17 +712,17 @@ class BinanceFuturesClient(BaseRestClient):
         try:
             fdict = self.get_symbol_filters(symbol=symbol) or {}
             mn = (fdict.get("MIN_NOTIONAL") or {}).get("notional")
-            min_notional = self._to_dec(mn or "0")
+            min_notional = to_dec(mn or "0")
             if min_notional > 0:
                 mark_price = float(self.get_mark_price(symbol=symbol) or 0.0)
                 if mark_price > 0:
-                    notional = q_dec * self._to_dec(mark_price)
+                    notional = q_dec * to_dec(mark_price)
                     if notional < min_notional:
                         raise LiveTradingError(
                             "Order notional is below MIN_NOTIONAL. "
-                            f"symbol={sym} side={sd} qty={self._dec_str(q_dec, strict_precision=qty_precision)} "
-                            f"markPrice={mark_price} notional={self._dec_str(notional)} "
-                            f"minNotional={self._dec_str(min_notional)}"
+                            f"symbol={sym} side={sd} qty={dec_str(q_dec, strict_precision=qty_precision)} "
+                            f"markPrice={mark_price} notional={dec_str(notional)} "
+                            f"minNotional={dec_str(min_notional)}"
                         )
         except LiveTradingError:
             raise
@@ -859,7 +735,7 @@ class BinanceFuturesClient(BaseRestClient):
             "symbol": sym,
             "side": sd,
             "type": "MARKET",
-            "quantity": self._dec_str(q_dec, strict_precision=qty_precision),
+            "quantity": dec_str(q_dec, strict_precision=qty_precision),
         }
         client_order_id_norm = self._format_client_order_id(client_order_id)
         if client_order_id_norm:
@@ -960,11 +836,11 @@ class BinanceFuturesClient(BaseRestClient):
                 pass
             raise LiveTradingError(
                 f"{e} | debug: symbol={sym} side={sd} "
-                f"qty_req={q_req} qty_norm={self._dec_str(q_dec, strict_precision=qty_precision)} "
+                f"qty_req={q_req} qty_norm={dec_str(q_dec, strict_precision=qty_precision)} "
                 f"base_url={self.base_url} filtersSymbol={filt_symbol} contractType={contract_type} "
                 f"stepSize={step} quantityPrecision={qty_prec} minNotional={min_not} "
                 f"dualSidePosition={dual_mode} positionSide={pos_side_used} "
-                f"markPrice={mark_price} notional={self._dec_str(notional)}"
+                f"markPrice={mark_price} notional={dec_str(notional)}"
             )
 
         # Best-effort parse fill info.
@@ -1011,8 +887,8 @@ class BinanceFuturesClient(BaseRestClient):
             "side": sd,
             "type": "LIMIT",
             "timeInForce": "GTC",
-            "quantity": self._dec_str(q_dec, strict_precision=qty_precision),
-            "price": self._dec_str(px_dec),
+            "quantity": dec_str(q_dec, strict_precision=qty_precision),
+            "price": dec_str(px_dec),
         }
         client_order_id_norm = self._format_client_order_id(client_order_id)
         if client_order_id_norm:
@@ -1075,8 +951,8 @@ class BinanceFuturesClient(BaseRestClient):
                         pass
             raise LiveTradingError(
                 f"{e} | debug: symbol={sym} side={sd} "
-                f"qty_req={q_req} qty_norm={self._dec_str(q_dec, strict_precision=qty_precision)} "
-                f"price_req={px} price_norm={self._dec_str(px_dec)}"
+                f"qty_req={q_req} qty_norm={dec_str(q_dec, strict_precision=qty_precision)} "
+                f"price_req={px} price_norm={dec_str(px_dec)}"
             )
         exchange_order_id = str(raw.get("orderId") or raw.get("clientOrderId") or "")
         filled = float(raw.get("executedQty") or 0.0)

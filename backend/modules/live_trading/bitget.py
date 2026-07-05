@@ -13,10 +13,11 @@ import hmac
 import json
 import logging
 import time
-from decimal import ROUND_DOWN, Decimal
+from decimal import Decimal
 from typing import Any
 from urllib.parse import urlencode
 
+from ._exchange_utils import dec_str, floor_to_step, to_dec
 from .base import BaseRestClient, LiveOrderResult, LiveTradingError
 from .symbols import to_bitget_um_symbol
 
@@ -70,14 +71,6 @@ class BitgetMixClient(BaseRestClient):
         self._pos_mode_cache_ttl_sec = 60.0
 
     @staticmethod
-    def _to_dec(x: Any) -> Decimal:
-        try:
-            return Decimal(str(x))
-        except Exception as _exc:
-            logger.exception("Suppressed error in bitget")
-            return Decimal("0")
-
-    @staticmethod
     def _parse_fee_detail(raw_fd: Any) -> tuple[Decimal, str]:
         """Parse Bitget feeDetail (list, dict, or JSON string) into (abs_fee, ccy).
 
@@ -115,106 +108,6 @@ class BitgetMixClient(BaseRestClient):
             if not ccy:
                 ccy = str(entry.get("feeCoin") or entry.get("feeCcy") or "").strip()
         return total_fee, ccy
-
-    @staticmethod
-    def _dec_str(d: Decimal, max_decimals: int = 18, strict_precision: int | None = None) -> str:
-        """
-        Convert Decimal to string with controlled precision.
-        Bitget requires quantities to match sizeStep/sizePlace precision.
-
-        Args:
-            d: Decimal value to format
-            max_decimals: Maximum decimal places (fallback if strict_precision not provided)
-            strict_precision: If provided, strictly limit to this many decimal places
-        """
-        try:
-            if d == 0:
-                return "0"
-            normalized = d.normalize()
-
-            if strict_precision is not None:
-                try:
-                    prec = int(strict_precision)
-                    if 0 <= prec <= 18:
-                        q = Decimal("1").scaleb(-prec)
-                        quantized = normalized.quantize(q, rounding=ROUND_DOWN)
-                        s = format(quantized, f".{prec}f")
-                        if "." in s:
-                            s = s.rstrip("0").rstrip(".")
-                        return s if s else "0"
-                except Exception as _exc:
-                    logger.exception("Suppressed error in bitget")
-                    pass
-
-            s = format(normalized, f".{max_decimals}f")
-            if "." in s:
-                s = s.rstrip("0").rstrip(".")
-            return s if s else "0"
-        except Exception as _exc:
-            logger.exception("Suppressed error in bitget")
-            try:
-                f = float(d)
-                if f == 0:
-                    return "0"
-                if strict_precision is not None:
-                    try:
-                        prec = int(strict_precision)
-                        if 0 <= prec <= 18:
-                            s = format(f, f".{prec}f")
-                            if "." in s:
-                                s = s.rstrip("0").rstrip(".")
-                            return s if s else "0"
-                    except Exception as _exc:
-                        logger.exception("Suppressed error in bitget")
-                        pass
-                s = format(f, f".{max_decimals}f")
-                if "." in s:
-                    s = s.rstrip("0").rstrip(".")
-                return s if s else "0"
-            except Exception as _exc:
-                logger.exception("Suppressed error in bitget")
-                s = str(d)
-                if "e" in s.lower() or "E" in s:
-                    try:
-                        f = float(s)
-                        if strict_precision is not None:
-                            try:
-                                prec = int(strict_precision)
-                                if 0 <= prec <= 18:
-                                    s = format(f, f".{prec}f")
-                                    if "." in s:
-                                        s = s.rstrip("0").rstrip(".")
-                                    return s if s else "0"
-                            except Exception as _exc:
-                                logger.exception("Suppressed error in bitget")
-                                pass
-                        s = format(f, f".{max_decimals}f")
-                        if "." in s:
-                            s = s.rstrip("0").rstrip(".")
-                    except Exception as _exc:
-                        logger.exception("Suppressed error in bitget")
-                        pass
-                return s if s else "0"
-
-    @staticmethod
-    def _floor_to_step(value: Decimal, step: Decimal) -> Decimal:
-        if step is None:
-            return value
-        if value <= 0:
-            return Decimal("0")
-        try:
-            st = Decimal(step)
-        except Exception as _exc:
-            logger.exception("Suppressed error in bitget")
-            st = Decimal("0")
-        if st <= 0:
-            return value
-        try:
-            n = (value / st).to_integral_value(rounding=ROUND_DOWN)
-            return n * st
-        except Exception as _exc:
-            logger.exception("Suppressed error in bitget")
-            return Decimal("0")
 
     @staticmethod
     def _normalize_margin_mode(margin_mode: str) -> str:
@@ -483,7 +376,7 @@ class BitgetMixClient(BaseRestClient):
         Returns:
             Tuple of (normalized_size, precision) where precision is the number of decimal places required.
         """
-        req_base = self._to_dec(base_size)
+        req_base = to_dec(base_size)
         if req_base <= 0:
             return (Decimal("0"), None)
 
@@ -495,13 +388,13 @@ class BitgetMixClient(BaseRestClient):
             contract = {}
 
         # Convert base qty -> contracts if contractSize is provided.
-        ct = self._to_dec(contract.get("contractSize") or contract.get("contractSz") or contract.get("ctVal") or "0")
+        ct = to_dec(contract.get("contractSize") or contract.get("contractSz") or contract.get("ctVal") or "0")
         qty = req_base
         if ct > 0:
             qty = req_base / ct
 
         # Determine step size.
-        step = self._to_dec(
+        step = to_dec(
             contract.get("sizeMultiplier") or contract.get("sizeStep") or contract.get("lotSize") or "0"
         )
         size_precision = None
@@ -517,7 +410,7 @@ class BitgetMixClient(BaseRestClient):
                 size_precision = places
 
         if step > 0:
-            qty = self._floor_to_step(qty, step)
+            qty = floor_to_step(qty, step)
             # Infer precision from step if not already set
             if size_precision is None:
                 try:
@@ -537,7 +430,7 @@ class BitgetMixClient(BaseRestClient):
                     pass
 
         # Enforce min trade number if present.
-        mn = self._to_dec(contract.get("minTradeNum") or contract.get("minSize") or contract.get("minQty") or "0")
+        mn = to_dec(contract.get("minTradeNum") or contract.get("minSize") or contract.get("minQty") or "0")
         if mn > 0 and qty < mn:
             return (Decimal("0"), size_precision)
         return (qty, size_precision)
@@ -554,7 +447,7 @@ class BitgetMixClient(BaseRestClient):
         - pricePlace=2, priceEndStep=1 => price step = 0.01
         - pricePlace=1, priceEndStep=5 => price step = 0.5
         """
-        px = self._to_dec(price)
+        px = to_dec(price)
         if px <= 0:
             return (Decimal("0"), None)
 
@@ -576,7 +469,7 @@ class BitgetMixClient(BaseRestClient):
             logger.exception("Suppressed error in bitget")
             places = None
         try:
-            end_step = self._to_dec(pes if pes is not None else "0")
+            end_step = to_dec(pes if pes is not None else "0")
         except Exception as _exc:
             logger.exception("Suppressed error in bitget")
             end_step = Decimal("0")
@@ -590,12 +483,12 @@ class BitgetMixClient(BaseRestClient):
                 step = base_tick
 
         if step <= 0:
-            step = self._to_dec(
+            step = to_dec(
                 contract.get("priceStep") or contract.get("priceMultiplier") or contract.get("tickSize") or "0"
             )
 
         if step > 0:
-            px = self._floor_to_step(px, step)
+            px = floor_to_step(px, step)
             if price_precision is None:
                 try:
                     step_normalized = step.normalize()
@@ -612,7 +505,7 @@ class BitgetMixClient(BaseRestClient):
                     logger.exception("Suppressed error in bitget")
                     pass
 
-        min_px = self._to_dec(contract.get("minPrice") or "0")
+        min_px = to_dec(contract.get("minPrice") or "0")
         if min_px > 0 and px < min_px:
             return (Decimal("0"), price_precision)
         return (px, price_precision)
@@ -757,7 +650,7 @@ class BitgetMixClient(BaseRestClient):
             "marginCoin": str(margin_coin or "USDT"),
             "marginMode": self._normalize_margin_mode(margin_mode),
             "orderType": "market",
-            "size": self._dec_str(sz_dec, strict_precision=sz_precision),
+            "size": dec_str(sz_dec, strict_precision=sz_precision),
         }
         body.update(
             self._mix_order_position_fields(
@@ -820,8 +713,8 @@ class BitgetMixClient(BaseRestClient):
             "marginCoin": str(margin_coin or "USDT"),
             "marginMode": self._normalize_margin_mode(margin_mode),
             "orderType": "limit",
-            "price": self._dec_str(px_dec, strict_precision=px_precision),
-            "size": self._dec_str(sz_dec, strict_precision=sz_precision),
+            "price": dec_str(px_dec, strict_precision=px_precision),
+            "size": dec_str(sz_dec, strict_precision=sz_precision),
         }
         body.update(
             self._mix_order_position_fields(
@@ -929,7 +822,7 @@ class BitgetMixClient(BaseRestClient):
         ct = Decimal("0")
         try:
             contract = self.get_contract(symbol=symbol, product_type=product_type) or {}
-            ct = self._to_dec(
+            ct = to_dec(
                 contract.get("contractSize") or contract.get("contractSz") or contract.get("ctVal") or "0"
             )
         except Exception as _exc:
@@ -952,7 +845,7 @@ class BitgetMixClient(BaseRestClient):
                 if fd_fee > 0:
                     logger.debug("Bitget order detail fee via feeDetail: %.8f %s", fd_fee, fd_ccy)
                     return fd_fee, fd_ccy or ccy
-            fee = self._to_dec(fv or "0")
+            fee = to_dec(fv or "0")
             return fee, ccy
 
         while True:
@@ -975,12 +868,12 @@ class BitgetMixClient(BaseRestClient):
                         try:
                             # Bitget fills may provide either baseVolume or size.
                             # Our system standardizes on base-asset quantity.
-                            sz_base = self._to_dec(f.get("baseVolume") or "0")
+                            sz_base = to_dec(f.get("baseVolume") or "0")
                             if sz_base <= 0:
-                                sz_contracts = self._to_dec(f.get("size") or f.get("fillSize") or "0")
+                                sz_contracts = to_dec(f.get("size") or f.get("fillSize") or "0")
                                 if sz_contracts > 0 and ct > 0:
                                     sz_base = sz_contracts * ct
-                            px = self._to_dec(f.get("fillPrice") or f.get("price") or "0")
+                            px = to_dec(f.get("fillPrice") or f.get("price") or "0")
 
                             fee_v = f.get("fee")
                             if fee_v is None:
@@ -1000,9 +893,9 @@ class BitgetMixClient(BaseRestClient):
                                     if not ccy and fd_ccy:
                                         ccy = fd_ccy
                                 else:
-                                    fee = self._to_dec(fee_v or "0")
+                                    fee = to_dec(fee_v or "0")
                             else:
-                                fee = self._to_dec(fee_v or "0")
+                                fee = to_dec(fee_v or "0")
 
                             if sz_base > 0 and px > 0:
                                 total_base += sz_base
