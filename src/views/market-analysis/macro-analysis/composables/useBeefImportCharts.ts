@@ -32,6 +32,14 @@ import {
   buildCustomsTasks,
   type FetchTask
 } from './beef/chartDataFetch'
+
+// Re-export for external consumers (BeefImportTab.vue)
+export {
+  CUSTOMS_HS8_PRODUCTS,
+  CUSTOMS_HS46_CATEGORIES,
+  CUSTOMS_TRADE_MODES,
+  CUSTOMS_PROVINCES
+}
 import { exportToExcel as doExport } from './beef/chartExporter'
 import { useMofcomCharts, collectRegionNames as _collectRegionNames } from './beef/mofcomCharts'
 import { useHuiyiChart } from './beef/huiyiChart'
