@@ -29,63 +29,32 @@ import pandas as pd
 from .config import get_market_insight_runtime_config, get_market_insight_source_config
 from .constants import DEFAULT_RUNTIME_CONFIG, _json_safe
 from .excel_parser import summarize_data_quality
-from .orchestrator import _build_market_insight_result
-
-# ── 重导出：子模块公共接口 ──────────────────────────────────────────────────
-from .history_table_sync import (
-    sync_market_insight_excel_to_sqlite,
-    _get_market_insight_db_path,
-    _ensure_long_table,
-    _sync_sheet_to_long_table,
-    _read_sheet_raw,
-    _get_header_row_index,
-    _build_raw_headers,
-    _normalize_series_dates,
-    _calculate_argentina_mofcom_beef_shipment,
-    REGION_SCOPE_COUNTRIES,
-    REGION_SCOPE_PROVINCES,
-    _infer_region_scope,
-)
 from .history_table_parse import (
-    _normalize_sheet_name,
-    _parse_history_field_name,
-    _parse_mofcom_field,
-    _parse_huiyi_field,
-    _parse_customs_field,
-    _parse_brazil_customs_field,
-    _normalize_label_text,
-    _format_customs_product_display,
-    _strip_customs_product_code,
     CALIBER_KEYWORDS,
     METRIC_KEYWORDS,
-)
-from .history_table_pivot import (
-    get_market_insight_history_table,
-    _get_available_history_sheets,
-    _build_history_sheet_payload,
-    _build_history_filter_options_long,
-    _get_pivot_dimension,
-    _sort_pivot_columns,
-    _infer_unit_from_meta,
+    _normalize_sheet_name,
+    _parse_huiyi_field,
 )
 
 # ── 常量（对外导出）───────────────────────────────────────────────────────────
 from .history_table_pivot import (
-    SOURCE_TABLES,
     HISTORY_FILTER_LABELS,
-    PIVOT_DIMENSION_LABELS,
+    SOURCE_TABLES,
 )
+
+# ── 重导出：子模块公共接口 ──────────────────────────────────────────────────
+from .history_table_sync import (
+    _build_raw_headers,
+    _get_header_row_index,
+    _get_market_insight_db_path,
+    _normalize_series_dates,
+    _read_sheet_raw,
+)
+from .orchestrator import _build_market_insight_result
 
 logger = logging.getLogger(__name__)
 
 # ── Excel 结构分析 ────────────────────────────────────────────────────────────
-from .history_table_sync import (
-    _read_sheet_raw,
-    _get_header_row_index,
-    _build_raw_headers,
-    _normalize_series_dates,
-)
-from .history_table_parse import METRIC_KEYWORDS, CALIBER_KEYWORDS
 
 
 def _infer_segment_role(position: int, values: list[str]) -> str:
@@ -159,7 +128,6 @@ def get_market_insight_source_config_public() -> dict[str, str | None]:
 
 
 # ── 查询辅助 ──────────────────────────────────────────────────────────────────
-from .history_table_sync import REGION_SCOPE_COUNTRIES, REGION_SCOPE_PROVINCES, _infer_region_scope
 
 
 def _get_default_filter_selection(sheet_name: str, field: str, options: list[str]) -> list[str]:

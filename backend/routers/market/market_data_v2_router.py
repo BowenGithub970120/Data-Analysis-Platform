@@ -27,8 +27,31 @@ from backend.models.market import (
     ProductUpdate,
 )
 from backend.services.market import ProductService
+from backend.utils.computation_cache import get_cache_manager
 
 logger = logging.getLogger(__name__)
+
+# ── 缓存装饰器（模块级，CacheManager 可能未注入）─────────────────────────
+_cache = get_cache_manager()
+
+
+class _NoopCache:
+    """空缓存：当 CacheManager 未注入时的降级实现"""
+    enabled = False
+
+    def async_cached(self, ttl=300):
+        def decorator(func):
+            return func
+        return decorator
+
+    def get(self, *args, **kwargs):
+        return None
+
+    def set(self, *args, **kwargs):
+        return False
+
+
+cache_manager = _cache if _cache is not None else _NoopCache()
 
 market_product_router = APIRouter(prefix="/api/v1/market-data", tags=["market-data"])
 
@@ -87,7 +110,8 @@ def get_product_service() -> ProductService:
 
 
 @market_product_router.get("/products", response_model=ProductListResponse)
-def get_products(
+@cache_manager.async_cached(ttl=300)
+async def get_products(
     page: int = Query(1, ge=1, description="页码"),
     page_size: int = Query(20, alias="pageSize", ge=1, le=10000, description="每页条数"),
     keyword: str | None = Query(None, description="关键词搜索"),
@@ -150,7 +174,8 @@ def get_products(
 
 
 @market_product_router.get("/distinct-all", response_model=dict)
-def get_distinct_all(
+@cache_manager.async_cached(ttl=300)
+async def get_distinct_all(
     _user: dict = Depends(get_current_user),
     _service: ProductService = Depends(get_product_service),
 ):
@@ -164,7 +189,8 @@ def get_distinct_all(
 
 
 @market_product_router.get("/distinct/{field}", response_model=list[str])
-def get_distinct_field(
+@cache_manager.async_cached(ttl=300)
+async def get_distinct_field(
     field: str,
     _user: dict = Depends(get_current_user),
     _service: ProductService = Depends(get_product_service),
@@ -179,7 +205,8 @@ def get_distinct_field(
 
 
 @market_product_router.get("/statistics", response_model=dict)
-def get_statistics(
+@cache_manager.async_cached(ttl=300)
+async def get_statistics(
     _user: dict = Depends(get_current_user),
     _service: ProductService = Depends(get_product_service),
 ):

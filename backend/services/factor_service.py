@@ -16,28 +16,7 @@
 
 from __future__ import annotations
 
-# ── 工具函数（向后兼容）───────────────────────────────────────────────────────
-from backend.services.factor.utils import (
-    FALLBACK_SH,
-    FALLBACK_SZ,
-    compute_quality_score,
-    safe_float,
-    score_to_grade,
-)
-
 # ── 模块级函数（向后兼容）─────────────────────────────────────────────────────
-from backend.services.factor.analysis import (
-    run_correlation_analysis,
-    run_multi_factor_analysis,
-    run_orthogonal_analysis,
-    run_real_factor_series,
-    run_single_tear_sheet,
-)
-from backend.services.factor.combination import (
-    run_factor_loadings,
-    run_factor_score,
-    run_suitability_check,
-)
 from backend.services.factor.engine_adapter import (
     build_prices_and_factors,
     get_factor_engine_and_api,
@@ -47,10 +26,18 @@ from backend.services.factor.executor import (
     register_custom_factor,
     sync_factor_to_file,
 )
-from backend.services.factor.pdf_export import export_factor_pdf
 
 # ── FactorService 类 + 单例 ──────────────────────────────────────────────────
-from backend.services.factor.service import FactorService, get_factor_service
+from backend.services.factor.service import FactorService, get_factor_service  # noqa: F401
+
+# ── 工具函数（向后兼容）───────────────────────────────────────────────────────
+from backend.services.factor.utils import (
+    FALLBACK_SH,
+    FALLBACK_SZ,
+    compute_quality_score,
+    safe_float,
+    score_to_grade,
+)
 
 # ── 向后兼容别名 ─────────────────────────────────────────────────────────────
 _safe_float = safe_float

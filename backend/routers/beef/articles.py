@@ -8,12 +8,38 @@ import logging
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
-from backend.core.app_state import get_cache_manager
+from backend.core.app_state import get_cache_manager as get_cache_manager_dep
 from backend.core.auth import get_current_user
 from backend.core.responses import bad_request, not_found, success
 from backend.services.beef_service import beef_service
+from backend.utils.computation_cache import get_cache_manager
 
 logger = logging.getLogger(__name__)
+
+# ── 缓存装饰器（模块级，CacheManager 可能未注入）─────────────────────────
+_cache = get_cache_manager()
+
+
+class _NoopCache:
+    """空缓存：当 CacheManager 未注入时的降级实现"""
+    enabled = False
+
+    def async_cached(self, ttl=300):
+        """直通装饰器，不缓存"""
+
+        def decorator(func):
+            return func
+
+        return decorator
+
+    def get(self, *args, **kwargs):
+        return None
+
+    def set(self, *args, **kwargs):
+        return False
+
+
+cache_manager = _cache if _cache is not None else _NoopCache()
 
 # ── Pydantic Schemas ────────────────────────────────────────────────────────────
 
@@ -29,7 +55,8 @@ router = APIRouter(prefix="/api/v1/beef/articles", tags=["beef-articles"], depen
 
 
 @router.get("/")
-def get_articles(
+@cache_manager.async_cached(ttl=300)
+async def get_articles(
     keyword: str = Query(""),
     source: str = Query(""),
     category: str = Query(""),
@@ -57,26 +84,32 @@ def get_articles(
 
 
 @router.get("/sources")
-def get_sources():
+@cache_manager.async_cached(ttl=300)
+async def get_sources():
     return success(data=beef_service.get_all_sources())
 
 
 @router.get("/filter-options")
-def get_filter_options():
+@cache_manager.async_cached(ttl=300)
+async def get_filter_options():
     return success(data=beef_service.get_filter_options())
 
 
 @router.get("/stats")
-def get_stats_endpoint(cache=Depends(get_cache_manager)):
+@cache_manager.async_cached(ttl=300)
+async def get_stats_endpoint(cache=Depends(get_cache_manager_dep)):
     return success(data=beef_service.get_articles_stats(cache_manager=cache))
 
 
 @router.post("/batch-delete")
-async def batch_delete_articles_endpoint(body: BatchDeleteRequest, cache=Depends(get_cache_manager)):
+async def batch_delete_articles_endpoint(body: BatchDeleteRequest, cache=Depends(get_cache_manager_dep)):
     """批量删除文章"""
     if not body.ids:
         return bad_request(message="ids 参数无效，需为非空数组")
     count = beef_service.batch_delete_articles(body.ids, cache_manager=cache)
+    # 缓存失效：清除文章列表和统计相关缓存命名空间
+    cache.clear_namespace("get_articles")
+    cache.clear_namespace("get_stats_endpoint")
     return success(data={"deleted": count})
 
 
@@ -84,15 +117,19 @@ async def batch_delete_articles_endpoint(body: BatchDeleteRequest, cache=Depends
 
 
 @router.get("/categories")
-def get_categories():
+@cache_manager.async_cached(ttl=300)
+async def get_categories():
     """获取文章分类列表"""
     return success(data=beef_service.get_categories())
 
 
 @router.delete("/{article_id}")
-def delete_article_endpoint(article_id: int, cache=Depends(get_cache_manager)):
+async def delete_article_endpoint(article_id: int, cache=Depends(get_cache_manager_dep)):
     deleted = beef_service.delete_article(article_id, cache_manager=cache)
     if deleted:
+        # 缓存失效：清除文章列表和统计相关缓存命名空间
+        cache.clear_namespace("get_articles")
+        cache.clear_namespace("get_stats_endpoint")
         return success(data={"deleted": True})
     return not_found(message="文章不存在")
 
@@ -101,7 +138,8 @@ def delete_article_endpoint(article_id: int, cache=Depends(get_cache_manager)):
 
 
 @router.get("/tags")
-def get_tags():
+@cache_manager.async_cached(ttl=300)
+async def get_tags():
     """获取文章标签列表（从 source 字段动态生成）"""
     return success(data=beef_service.get_tags())
 
@@ -128,9 +166,12 @@ def restore_article(article_id: int):
 
 
 @router.delete("/trash/{article_id}")
-def permanent_delete_article(article_id: int, cache=Depends(get_cache_manager)):
+async def permanent_delete_article(article_id: int, cache=Depends(get_cache_manager_dep)):
     """永久删除文章（与 delete_article_endpoint 相同）"""
     deleted = beef_service.delete_article(article_id, cache_manager=cache)
     if deleted:
+        # 缓存失效：清除文章列表和统计相关缓存命名空间
+        cache.clear_namespace("get_articles")
+        cache.clear_namespace("get_stats_endpoint")
         return success(data={"deleted": True})
     return not_found(message="文章不存在")
