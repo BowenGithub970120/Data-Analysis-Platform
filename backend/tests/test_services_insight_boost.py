@@ -1013,25 +1013,6 @@ class TestGetMarketInsightSourceConfigPublic:
             assert result["last_synced_at"] is None
 
 
-@pytest.mark.skip(reason="_sync_sheet_to_sqlite 已从 history_table 中移除")
-class TestSyncSheetToSqlite:
-    def test_empty_sheet(self, tmp_path):
-        from backend.services.market_insight.history_table import _sync_sheet_to_sqlite
-
-        conn = sqlite3.connect(":memory:")
-        excel_file = tmp_path / "empty.xlsx"
-        import openpyxl
-
-        wb = openpyxl.Workbook()
-        ws = wb.active
-        ws.title = "商务部"
-        ws.append(["date"])
-        wb.save(excel_file)
-        count = _sync_sheet_to_sqlite(conn, excel_file, "商务部")
-        assert count == 0
-        conn.close()
-
-
 class TestSyncMarketInsightExcelToSqlite:
     def test_nonexistent_file_raises(self):
         from backend.services.market_insight.history_table import sync_market_insight_excel_to_sqlite
@@ -1221,25 +1202,6 @@ class TestInferRegionScope:
         assert _infer_region_scope("山东省") == "province"
 
 
-@pytest.mark.skip(reason="_build_history_filter_options 已从 history_table 中移除")
-class TestBuildHistoryFilterOptions:
-    def test_mofcom_fields(self):
-        from backend.services.market_insight.history_table import _build_history_filter_options
-
-        meta = [{"product_category": "牛肉", "metric_name": "到港数量", "caliber": "当期值", "region_name": "合计"}]
-        result = _build_history_filter_options("商务部", meta)
-        fields = [r["field"] for r in result]
-        assert "product_category" in fields
-        assert "metric_name" in fields
-        assert "caliber" in fields
-
-    def test_empty_meta(self):
-        from backend.services.market_insight.history_table import _build_history_filter_options
-
-        result = _build_history_filter_options("商务部", [])
-        assert isinstance(result, list)
-
-
 class TestSortPivotColumns:
     def test_total_pushed_to_end(self):
         from backend.services.market_insight.history_table import _sort_pivot_columns
@@ -1248,26 +1210,6 @@ class TestSortPivotColumns:
         result = _sort_pivot_columns(cols)
         assert result[-1]["key"] == "合计"
         assert result[0]["key"] in ("巴西", "阿根廷")
-
-
-@pytest.mark.skip(reason="_infer_unit 已从 history_table 中移除")
-class TestInferUnit:
-    def test_empty_meta_returns_tons(self):
-        from backend.services.market_insight.history_table import _infer_unit
-
-        assert _infer_unit([], "商务部") == "吨"
-
-    def test_import_amount_is_dollar(self):
-        from backend.services.market_insight.history_table import _infer_unit
-
-        meta = [{"metric_name": "进口金额"}]
-        assert _infer_unit(meta, "汇易网") == "美元"
-
-    def test_customs_import_qty_is_kg(self):
-        from backend.services.market_insight.history_table import _infer_unit
-
-        meta = [{"metric_name": "进口数量"}]
-        assert _infer_unit(meta, "海关总署") == "千克"
 
 
 # ══════════════════════════════════════════════════════════════════════════════

@@ -1575,15 +1575,6 @@ class TestRouterRegistry:
 
         assert get_api_prefix() == "/api/v1"
 
-    @pytest.mark.skip(reason="_validate_router_prefix 已从 router_registry 移除")
-    def test_validate_router_prefix_empty(self):
-        from backend.core.router_registry import _validate_router_prefix
-
-        mock_router = MagicMock()
-        mock_router.prefix = ""
-        _validate_router_prefix(mock_router, "/api/v1/expected", "Test Router")
-
-
 # ══════════════════════════════════════════════════════════════════════════════
 # auth.py - Utility functions (without FastAPI middleware)
 # ══════════════════════════════════════════════════════════════════════════════

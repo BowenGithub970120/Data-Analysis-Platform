@@ -118,7 +118,7 @@
     loading.value = true
     try {
       const res = await getColumnList(props.tableName)
-      if (res.code === 0 && res.data) {
+      if (res.code === 200 && res.data) {
         localColumns.value = (res.data as ColumnInfo[]).map((col: ColumnInfo) => ({
           ...col,
           field_name: toCamelCase(col.column_name),
@@ -140,7 +140,7 @@
     loading.value = true
     try {
       const res = await syncFields(props.tableName)
-      if (res.code === 0 && res.data?.columns) {
+      if (res.code === 200 && res.data?.columns) {
         // 合并新字段
         const existingNames = new Set(localColumns.value.map((c: ColumnInfo) => c.column_name))
         const newCols = (res.data.columns as ColumnInfo[])

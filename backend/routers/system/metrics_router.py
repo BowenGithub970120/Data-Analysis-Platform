@@ -28,10 +28,10 @@ def _init_metrics(cache_manager: CacheManager | None = None) -> None:
     try:
         import os
 
-        version = os.getenv("APP_VERSION", "1.0.0")
+        version = os.getenv("APP_VERSION", "3.0.1")
     except Exception as _exc:
         logger.exception("Suppressed error in metrics_router")
-        version = "1.0.0"
+        version = "3.0.1"
     init_app_metrics(version=version, cache_manager=cache_manager)
 
 

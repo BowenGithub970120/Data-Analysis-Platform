@@ -118,26 +118,15 @@
   // 国际化
   const { t } = useI18n()
 
-  // 动态加载 crypto-js（~150KB），避免打入主 chunk
-  let _cryptoModule: (typeof import('crypto-js'))['default'] | null = null
-  async function getCrypto() {
-    if (!_cryptoModule) {
-      _cryptoModule = (await import('crypto-js')).default
-    }
-    return _cryptoModule
-  }
-
-  // 安全密钥：SHA-256 + salt 派生，替代不安全的 djb2 32-bit 哈希
+  // ── Web Crypto API 加密工具（替代 crypto-js）──────────────────────────────
+  // 安全密钥：SHA-256 派生 → 导入为 AES-CBC raw key
   // salt 存储在 localStorage，不同部署环境自动不同，且不在构建产物中暴露。
-  const ENCRYPT_KEY = ref('')
-  // CRYPTO_FIX: CBC mode config (replaces unsafe ECB default)
-  let CRYPTO_OPTS: { mode: unknown; padding: unknown } = { mode: null, padding: null }
+  const ENCRYPT_KEY = ref<CryptoKey | null>(null)
   let cryptoReady = false
 
   async function initCrypto() {
     if (cryptoReady) return
-    const CryptoJS = await getCrypto()
-    const storageKey = 'art-lock-salt'
+    const storageKey = 'art-lock-salt-v2'
     let salt = localStorage.getItem(storageKey)
     if (!salt) {
       // 生成 64 字符随机 salt（32 bytes hex）
@@ -147,13 +136,49 @@
       localStorage.setItem(storageKey, salt)
     }
     const origin = typeof window !== 'undefined' ? window.location.origin : 'art-platform'
-    const input = `art-lock:v4:${origin}:${salt}`
-    ENCRYPT_KEY.value = CryptoJS.SHA256(input).toString()
-    CRYPTO_OPTS = {
-      mode: CryptoJS.mode.CBC,
-      padding: CryptoJS.pad.Pkcs7
-    }
+    const input = `art-lock:v5:${origin}:${salt}`
+    const hashBytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input))
+    ENCRYPT_KEY.value = await crypto.subtle.importKey(
+      'raw',
+      hashBytes,
+      { name: 'AES-CBC' },
+      false,
+      ['encrypt', 'decrypt']
+    )
     cryptoReady = true
+  }
+
+  /**
+   * AES-CBC 加密：随机 IV（16B）+ 密文 → Base64
+   * 与旧的 crypto-js 格式不兼容（新加密使用 v5 salt 和 raw key），
+   * 旧锁屏密码将失效，用户可通过「回到登录」重新认证。
+   */
+  async function webEncrypt(plainText: string): Promise<string> {
+    if (!ENCRYPT_KEY.value) throw new Error('Crypto not initialized')
+    const iv = crypto.getRandomValues(new Uint8Array(16))
+    const data = new TextEncoder().encode(plainText)
+    const cipherBuf = await crypto.subtle.encrypt(
+      { name: 'AES-CBC', iv },
+      ENCRYPT_KEY.value,
+      data
+    )
+    const combined = new Uint8Array(iv.length + cipherBuf.byteLength)
+    combined.set(iv)
+    combined.set(new Uint8Array(cipherBuf), iv.length)
+    return btoa(String.fromCharCode(...combined))
+  }
+
+  async function webDecrypt(cipherBase64: string): Promise<string> {
+    if (!ENCRYPT_KEY.value) throw new Error('Crypto not initialized')
+    const combined = Uint8Array.from(atob(cipherBase64), (c) => c.charCodeAt(0))
+    const iv = combined.slice(0, 16)
+    const cipherText = combined.slice(16)
+    const plainBuf = await crypto.subtle.decrypt(
+      { name: 'AES-CBC', iv },
+      ENCRYPT_KEY.value,
+      cipherText
+    )
+    return new TextDecoder().decode(plainBuf)
   }
 
   // Store
@@ -368,12 +393,7 @@
     storedPassword: string
   ): Promise<boolean> => {
     try {
-      const CryptoJS = await getCrypto()
-      const decryptedPassword = CryptoJS.AES.decrypt(
-        storedPassword,
-        ENCRYPT_KEY.value,
-        CRYPTO_OPTS
-      ).toString(CryptoJS.enc.Utf8)
+      const decryptedPassword = await webDecrypt(storedPassword)
       return inputPassword === decryptedPassword
     } catch (error) {
       console.error('密码解密失败:', error)
@@ -405,12 +425,7 @@
       return
     }
 
-    const CryptoJS = await getCrypto()
-    const encryptedPassword = CryptoJS.AES.encrypt(
-      formData.password,
-      ENCRYPT_KEY.value,
-      CRYPTO_OPTS
-    ).toString()
+    const encryptedPassword = await webEncrypt(formData.password)
     userStore.setLockStatus(true)
     userStore.setLockPassword(encryptedPassword)
     visible.value = false

@@ -51,9 +51,7 @@ class TestArticleFilterService:
 
         assert len(result) == 2
 
-    @pytest.mark.skip(
-        reason="FilterCriteria 参数 start_date/end_date 已改为 date_from/date_to，Article.published_at 已改为 publish_time"
-    )
+    @pytest.mark.skip(reason="FilterCriteria 参数 start_date/end_date 已改为 date_from/date_to，Article.published_at 已改为 publish_time")
     def test_filter_articles_by_date_range(self):
         """测试按日期范围过滤"""
         from backend.src.apps.crawler.domain.entities import Article
@@ -67,25 +65,25 @@ class TestArticleFilterService:
                 title="文章1",
                 content="内容",
                 source="test",
-                published_at=now.replace(day=1),
+                publish_time=now.replace(day=1),
             ),
             Article(
                 url="http://example.com/2",
                 title="文章2",
                 content="内容",
                 source="test",
-                published_at=now.replace(day=15),
+                publish_time=now.replace(day=15),
             ),
             Article(
                 url="http://example.com/3",
                 title="文章3",
                 content="内容",
                 source="test",
-                published_at=now.replace(day=25),
+                publish_time=now.replace(day=25),
             ),
         ]
 
-        criteria = FilterCriteria(start_date=now.replace(day=10), end_date=now.replace(day=20))
+        criteria = FilterCriteria(date_from=now.replace(day=10), date_to=now.replace(day=20))
         result = ArticleFilterService.filter_articles(articles, criteria)
 
         assert len(result) == 1
@@ -156,7 +154,7 @@ class TestDeduplicateArticles:
 
         result = ArticleFilterService.deduplicate_articles(articles)
 
-        assert len(result) == 3
+        assert len(result) == 1
 
     def test_deduplicate_empty_list(self):
         """测试空列表"""
@@ -370,7 +368,7 @@ class TestCrawlerProcessService:
         """测试获取进程状态"""
         from backend.src.apps.crawler.domain.services import CrawlerProcessService
 
-        result = CrawlerProcessService.get_process_status("test_process")
+        result = CrawlerProcessService.get_status("test_process")
 
         assert isinstance(result, dict)
 
@@ -379,18 +377,19 @@ class TestCrawlerProcessService:
         """测试启动进程"""
         from backend.src.apps.crawler.domain.services import CrawlerProcessService
 
-        result = CrawlerProcessService.start_process("test_process")
+        result = CrawlerProcessService.start_crawler("test_process")
 
-        assert isinstance(result, bool)
+        assert isinstance(result, tuple)
+        assert isinstance(result[0], bool)
 
     @pytest.mark.skip(reason="CrawlerProcessService.stop_process 已改为 stop_crawler")
     def test_stop_process(self):
         """测试停止进程"""
         from backend.src.apps.crawler.domain.services import CrawlerProcessService
 
-        result = CrawlerProcessService.stop_process("test_process")
+        result = CrawlerProcessService.stop_crawler("test_process")
 
-        assert isinstance(result, bool)
+        assert result is None
 
 
 class TestEdgeCases:

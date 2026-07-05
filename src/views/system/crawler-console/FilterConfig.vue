@@ -110,12 +110,12 @@
   // ── 加载 ────────────────────────────────────────
   async function loadData() {
     const [gr, sr] = await Promise.all([api.getFilterGroups(), api.getFilterRules()])
-    if (gr.code === 0) {
+    if (gr.code === 200) {
       const data = (gr.data || []) as unknown as FilterKeywordGroup[]
       groups.value = data
       allGroups.value = data
     }
-    if (sr.code === 0 && sr.data) {
+    if (sr.code === 200 && sr.data) {
       configs.value = (sr.data.configs || []) as unknown as FilterSpiderConfig[]
     }
   }
@@ -237,7 +237,7 @@
     previewing.value = true
     try {
       const res = await api.previewFilter(payload.title, payload.spiderName)
-      if (res.code === 0) preview.value.result = res.data
+      if (res.code === 200) preview.value.result = res.data
     } finally {
       previewing.value = false
     }

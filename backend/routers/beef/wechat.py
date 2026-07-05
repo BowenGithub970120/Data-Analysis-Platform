@@ -9,6 +9,7 @@ import logging
 from fastapi import APIRouter, Depends, Request
 
 from backend.core.auth import get_current_user
+from backend.core.responses import success, bad_request
 from backend.services.exchange_service import ExchangeService
 
 logger = logging.getLogger(__name__)
@@ -44,16 +45,15 @@ def get_wechat_config(user: dict = Depends(get_current_user)):
     cookie_preview = ""
     if raw_cookie:
         cookie_preview = raw_cookie[:50] + ("..." if len(raw_cookie) > 50 else "")
-    return {
-        "code": 0,
-        "data": {
+    return success(
+        data={
             "configured": config["configured"],
             "token": config.get("token", ""),
             "cookie_preview": cookie_preview,
             "updated_at": config.get("updated_at", ""),
             "note": config.get("note", ""),
-        },
-    }
+        }
+    )
 
 
 @router.post("/config")
@@ -69,10 +69,10 @@ async def save_wechat_config(request: Request, user: dict = Depends(get_current_
     cookie = body.get("cookie", "").strip()
     token = body.get("token", "").strip()
     if not cookie or not token:
-        return {"code": -1, "msg": "cookie 和 token 均不能为空"}
+        return bad_request("cookie 和 token 均不能为空")
     # 明文存储：爬虫子进程无法直接解密 Fernet 密文，需要原始值
     _save_config(cookie, token)
-    return {"code": 0, "data": {"saved": True, "msg": "微信配置已保存"}}
+    return success(data={"saved": True, "msg": "微信配置已保存"})
 
 
 @router.post("/test")
@@ -92,7 +92,7 @@ async def test_wechat_config(request: Request, user: dict = Depends(get_current_
         cookie = config.get("cookie", "")
         token = config.get("token", "")
     if not cookie or not token:
-        return {"code": -1, "msg": "Cookie 或 Token 未配置"}
+        return bad_request("Cookie 或 Token 未配置")
 
     import requests as req_lib
 
@@ -118,13 +118,13 @@ async def test_wechat_config(request: Request, user: dict = Depends(get_current_
         data = r.json()
         ret = data.get("base_resp", {}).get("ret", -1)
         if ret == 0:
-            return {"code": 0, "data": {"valid": True, "msg": "Cookie 和 Token 有效！"}}
+            return success(data={"valid": True, "msg": "Cookie 和 Token 有效！"})
         elif ret == 200003:
-            return {"code": 0, "data": {"valid": False, "msg": "Cookie 或 Token 已失效，请重新登录微信公众平台并更新"}}
+            return success(data={"valid": False, "msg": "Cookie 或 Token 已失效，请重新登录微信公众平台并更新"})
         else:
-            return {"code": 0, "data": {"valid": False, "msg": f"验证失败，返回码：{ret}"}}
+            return success(data={"valid": False, "msg": f"验证失败，返回码：{ret}"})
     except Exception as e:
-        return {"code": -1, "msg": f"测试请求失败：{str(e)}"}
+        return bad_request(f"测试请求失败：{str(e)}")
 
 
 @router.get("/accounts")
@@ -132,7 +132,7 @@ def get_wechat_accounts(user: dict = Depends(get_current_user)):
     """获取所有监控的公众号账号列表"""
     from beef_crawler.db_modules.wechat_db import get_wechat_accounts as _get_accounts
 
-    return {"code": 0, "data": _get_accounts()}
+    return success(data=_get_accounts())
 
 
 @router.post("/accounts")
@@ -148,12 +148,12 @@ async def add_wechat_account(request: Request, user: dict = Depends(get_current_
     name = body.get("name", "").strip()
     gh_id = body.get("gh_id", "").strip()
     if not name or not gh_id:
-        return {"code": -1, "msg": "name 和 gh_id 均不能为空"}
+        return bad_request("name 和 gh_id 均不能为空")
     try:
         account = _add_account(name, gh_id)
-        return {"code": 0, "data": account}
+        return success(data=account)
     except ValueError as e:
-        return {"code": -1, "msg": str(e)}
+        return bad_request(str(e))
 
 
 @router.delete("/accounts/{account_id}")
@@ -163,8 +163,8 @@ def delete_wechat_account(account_id: int, user: dict = Depends(get_current_user
 
     deleted = _delete_account(account_id)
     if deleted:
-        return {"code": 0, "data": {"deleted": True}}
-    return {"code": -1, "msg": "账号不存在"}
+        return success(data={"deleted": True})
+    return bad_request("账号不存在")
 
 
 @router.post("/accounts/{account_id}/toggle")
@@ -180,5 +180,5 @@ async def toggle_wechat_account(account_id: int, request: Request, user: dict = 
     enabled = bool(body.get("enabled", True))
     updated = _toggle(account_id, enabled)
     if updated:
-        return {"code": 0, "data": {"enabled": enabled}}
-    return {"code": -1, "msg": "账号不存在"}
+        return success(data={"enabled": enabled})
+    return bad_request("账号不存在")

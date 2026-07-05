@@ -357,7 +357,7 @@
     }
 
     const res = (await store.triggerCrawl()) as CrawlActionResult
-    if (res.code === 0) {
+    if (res.code === 200) {
       if (res.data?.triggered) {
         ElMessage.success('爬取任务已启动')
         store.crawlStatus.running = true
@@ -399,7 +399,7 @@
 
   async function handleStopCrawl() {
     const res = (await store.stopCrawl()) as CrawlActionResult
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success('爬取已停止')
       stopPolling()
     } else {
@@ -409,7 +409,7 @@
 
   async function handleSaveConfig() {
     const res = await store.saveSchedulerConfig()
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success('定时配置已保存')
     }
   }
@@ -422,7 +422,7 @@
       store.schedulerConfig.per_spider_limits[spider.key] = val
     }
     const res = await store.saveSchedulerConfig()
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success(`全局限制已设为 ${val} 条，已同步至所有数据源`)
     }
   }
@@ -437,7 +437,7 @@
       store.schedulerConfig.per_spider_limits[spiderKey] = value
     }
     const res = await store.saveSchedulerConfig()
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success('限制设置已保存')
     }
   }
@@ -445,7 +445,7 @@
   async function loadSpiderSchedules() {
     try {
       const res = await api.getSpiderSchedules()
-      if (res.code === 0) {
+      if (res.code === 200) {
         const articleSpiderKeys = new Set(spiderList.map((s) => s.key))
         spiderSchedules.value = ((res.data || []) as Record<string, unknown>[])
           .filter((s: Record<string, unknown>) =>
@@ -487,7 +487,7 @@
   async function initSpiderSchedules() {
     try {
       const res = await api.initSpiderSchedules(6)
-      if (res.code === 0) {
+      if (res.code === 200) {
         ElMessage.success('已初始化信息源配置')
         loadSpiderSchedules()
       } else {
@@ -513,7 +513,7 @@
   async function fetchTranslateConfig() {
     try {
       const res = await api.getTranslateConfig()
-      if (res.code === 0 && res.data) {
+      if (res.code === 200 && res.data) {
         translateConfig.value = {
           engine: res.data.engine || 'baidu',
           baidu_app_id: res.data.baidu_app_id || '',
@@ -530,7 +530,7 @@
   async function handleSaveTranslateConfig(config: TranslateConfigData) {
     try {
       const res = await api.saveTranslateConfig(config as unknown as Record<string, unknown>)
-      const success = res.code === 0
+      const success = res.code === 200
       settingsRef.value?.setTranslateSaveResult(
         success,
         success ? '翻译密钥已保存，即时生效' : res.msg || '保存失败'

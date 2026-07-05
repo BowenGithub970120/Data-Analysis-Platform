@@ -8,6 +8,7 @@ import logging
 from fastapi import APIRouter, Depends, Request
 
 from backend.core.auth import get_current_user
+from backend.core.responses import bad_request, success
 
 logger = logging.getLogger(__name__)
 
@@ -19,7 +20,7 @@ def translate_status():
     """获取翻译引擎状态"""
     from beef_crawler import translator
 
-    return {"code": 0, "data": translator.get_engine_status()}
+    return success(data=translator.get_engine_status())
 
 
 @router.get("/config")
@@ -29,16 +30,13 @@ def get_translate_config():
 
     cfg = load_config()
     trans = cfg.get("translation", {})
-    return {
-        "code": 0,
-        "data": {
-            "engine": trans.get("engine", "baidu"),
-            "baidu_app_id": trans.get("baidu_app_id", ""),
-            "baidu_secret": trans.get("baidu_secret", ""),
-            "tencent_secret_id": trans.get("tencent_secret_id", ""),
-            "tencent_secret_key": trans.get("tencent_secret_key", ""),
-        },
-    }
+    return success(data={
+        "engine": trans.get("engine", "baidu"),
+        "baidu_app_id": trans.get("baidu_app_id", ""),
+        "baidu_secret": trans.get("baidu_secret", ""),
+        "tencent_secret_id": trans.get("tencent_secret_id", ""),
+        "tencent_secret_key": trans.get("tencent_secret_key", ""),
+    })
 
 
 @router.post("/config")
@@ -62,11 +60,11 @@ async def save_translate_config(request: Request):
     trans["tencent_secret_key"] = str(body.get("tencent_secret_key", "")).strip()
 
     if trans["engine"] not in ("baidu", "tencent"):
-        return {"code": -1, "msg": "engine 必须是 baidu 或 tencent"}
+        return bad_request(message="engine 必须是 baidu 或 tencent")
     if trans["engine"] == "baidu" and (not trans["baidu_app_id"] or not trans["baidu_secret"]):
-        return {"code": -1, "msg": "选择百度翻译时必须填写 APP ID 和 Secret"}
+        return bad_request(message="选择百度翻译时必须填写 APP ID 和 Secret")
     if trans["engine"] == "tencent" and (not trans["tencent_secret_id"] or not trans["tencent_secret_key"]):
-        return {"code": -1, "msg": "选择腾讯翻译时必须填写 Secret ID 和 Secret Key"}
+        return bad_request(message="选择腾讯翻译时必须填写 Secret ID 和 Secret Key")
 
     save_config(cfg)
 
@@ -78,7 +76,7 @@ async def save_translate_config(request: Request):
         logger.exception("Suppressed error in translate")
         pass
 
-    return {"code": 0, "data": {"msg": "翻译配置已保存", "engine": trans["engine"]}}
+    return success(data={"msg": "翻译配置已保存", "engine": trans["engine"]})
 
 
 @router.post("/test")
@@ -94,4 +92,4 @@ async def translate_test(request: Request):
     text = body.get("text", "Beef cattle production in Kazakhstan")
     result = translator.translate_to_zh(text)
     status = translator.get_engine_status()
-    return {"code": 0, "data": {"original": text, "translated": result, "engine": status}}
+    return success(data={"original": text, "translated": result, "engine": status})

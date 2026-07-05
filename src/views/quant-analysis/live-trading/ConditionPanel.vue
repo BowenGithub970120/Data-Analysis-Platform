@@ -1,0 +1,192 @@
+<template>
+  <div>
+    <!-- 条件单创建表单 -->
+    <div class="lt-conditions-form glass-card">
+      <div class="lt-section-header">
+        <h3><i class="ri-stop-circle-line"></i> 创建条件单</h3>
+        <el-tag v-if="!selectedGatewayKey" type="warning" size="small">请先选择网关</el-tag>
+      </div>
+      <el-form :model="stopForm" label-width="80px" size="default" :disabled="!selectedGatewayKey">
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :md="6">
+            <el-form-item label="交易对">
+              <el-input v-model="stopForm.symbol" placeholder="如 600519.SH" />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="6">
+            <el-form-item label="触发价">
+              <el-input-number v-model="stopForm.trigger_price" :step="0.01" :min="0" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="6">
+            <el-form-item label="数量">
+              <el-input-number v-model="stopForm.volume" :step="1" :min="1" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="6">
+            <el-form-item label="备注">
+              <el-input v-model="stopForm.remark" placeholder="可选备注" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <div class="lt-conditions-form__actions">
+          <el-button
+            type="danger"
+            :disabled="!stopForm.symbol || !selectedGatewayKey"
+            @click="$emit('submitStopLoss')"
+          >
+            <i class="ri-arrow-down-line"></i> 止损
+          </el-button>
+          <el-button
+            type="success"
+            :disabled="!stopForm.symbol || !selectedGatewayKey"
+            @click="$emit('submitStopProfit')"
+          >
+            <i class="ri-arrow-up-line"></i> 止盈
+          </el-button>
+        </div>
+      </el-form>
+    </div>
+
+    <!-- 条件单列表 -->
+    <div class="lt-conditions-list glass-card">
+      <div class="lt-section-header">
+        <h3><i class="ri-list-check-2"></i> 条件单列表</h3>
+        <div class="lt-conditions-list__tools">
+          <el-input
+            v-model="conditionSymbolFilter"
+            size="small"
+            placeholder="按交易对筛选"
+            clearable
+            style="width: 160px"
+            @clear="$emit('refreshConditions')"
+            @keyup.enter="$emit('refreshConditions')"
+          />
+          <el-button size="small" text @click="$emit('refreshConditions')">
+            <i class="ri-refresh-line"></i> 刷新
+          </el-button>
+        </div>
+      </div>
+      <QuantEmptyState
+        v-if="conditionOrders.length === 0"
+        type="no-data"
+        title="暂无条件单"
+        icon="ri-stop-circle-line"
+      />
+      <el-table v-else :data="conditionOrders" size="small" stripe>
+        <el-table-column label="条件ID" min-width="120">
+          <template #default="{ row }">{{ (row as Record<string, unknown>).condition_id || (row as Record<string, unknown>).id || '-' }}</template>
+        </el-table-column>
+        <el-table-column label="交易对" min-width="100">
+          <template #default="{ row }"><strong>{{ (row as Record<string, unknown>).symbol || '-' }}</strong></template>
+        </el-table-column>
+        <el-table-column label="触发价" width="100" align="right">
+          <template #default="{ row }">{{ (row as Record<string, unknown>).trigger_price ?? '-' }}</template>
+        </el-table-column>
+        <el-table-column label="数量" width="80" align="right">
+          <template #default="{ row }">{{ (row as Record<string, unknown>).volume ?? '-' }}</template>
+        </el-table-column>
+        <el-table-column label="状态" width="80">
+          <template #default="{ row }">
+            <el-tag :type="conditionStatusType((row as Record<string, unknown>).status as string) as any" size="small">
+              {{ conditionStatusLabel((row as Record<string, unknown>).status as string) }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="备注" min-width="100">
+          <template #default="{ row }">{{ (row as Record<string, unknown>).remark || '-' }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="80" fixed="right">
+          <template #default="{ row }">
+            <el-button
+              size="small"
+              text
+              type="danger"
+              :loading="deletingConditionId === resolveConditionId(row as Record<string, unknown>)"
+              @click="$emit('cancelCondition', row as Record<string, unknown>)"
+            >
+              <i class="ri-close-circle-line"></i> 取消
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+// @ts-nocheck
+import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
+
+defineProps<{
+  selectedGatewayKey: string
+  stopForm: { symbol: string; trigger_price: number; volume: number; remark: string }
+  conditionOrders: Record<string, unknown>[]
+  conditionSymbolFilter: string
+  deletingConditionId: string | null
+  resolveConditionId: (row: Record<string, unknown>) => string | null
+}>()
+
+defineEmits<{
+  submitStopLoss: []
+  submitStopProfit: []
+  refreshConditions: []
+  cancelCondition: [row: Record<string, unknown>]
+}>()
+
+function conditionStatusType(status: string): '' | 'success' | 'warning' | 'danger' | 'info' {
+  const map: Record<string, '' | 'success' | 'warning' | 'danger' | 'info'> = {
+    active: 'success', triggered: 'warning', cancelled: 'danger', expired: 'info',
+  }
+  return map[status] || 'info'
+}
+
+function conditionStatusLabel(status: string) {
+  const map: Record<string, string> = {
+    active: '待触发', triggered: '已触发', cancelled: '已取消', expired: '已过期',
+  }
+  return map[status] || status || '未知'
+}
+</script>
+
+<style lang="scss" scoped>
+@use '../../quant-analysis/quant-common' as *;
+
+.lt-conditions-form,
+.lt-conditions-list {
+  padding: 16px;
+}
+
+.lt-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  h3 {
+    font-size: 15px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+.lt-conditions-form__actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+  justify-content: flex-end;
+}
+
+.lt-conditions-list__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: (768px - 1px)) {
+  .lt-conditions-form__actions {
+    flex-direction: column;
+  }
+}
+</style>

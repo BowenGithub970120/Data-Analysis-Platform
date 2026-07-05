@@ -1173,17 +1173,6 @@ class TestStrategyRepositoryGetters:
         result = repo.get_by_id(mock_db, "id-1", "user-1")
         assert result is None
 
-    @pytest.mark.skip(reason="StrategyRepository.archive_strategy 方法已被移除")
-    def test_archive_strategy(self):
-        from backend.repositories.strategy_repository import StrategyRepository
-
-        repo = StrategyRepository()
-        mock_strategy = MagicMock()
-        with patch("backend.repositories.strategy_repository._utc_now", return_value="2024-01-01"):
-            repo.archive_strategy(MagicMock(), mock_strategy)
-        assert mock_strategy.status == "archived"
-
-
 # ══════════════════════════════════════════════════════════════════════════════
 # 3. UTILS TESTS
 # ══════════════════════════════════════════════════════════════════════════════

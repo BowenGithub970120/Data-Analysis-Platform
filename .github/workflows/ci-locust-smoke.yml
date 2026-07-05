@@ -1,0 +1,128 @@
+# Locust 性能冒烟（Smoke Load Test）
+#
+# 目的：
+#   把 tests/performance/locustfile.py 接入 CI，定时跑 5 分钟 smoke。
+#
+# 触发方式：
+#   - 每周日 02:00 UTC 跑一次（Cron）
+#   - workflow_dispatch 手动触发（可选参数化）
+#
+# 设计：
+#   - 后端用 docker-compose 启动（与生产对齐：fastapi + uvicorn）
+#   - locust 跑 5 分钟，50 并发，spawn 10/s
+#   - 不 fail 流水线：smoke 失败仅警告（基线性能尚不明确，第二批建立 SLO）
+
+name: Locust Smoke (5min)
+
+on:
+  schedule:
+    # 每周日 02:00 UTC
+    - cron: '0 2 * * 0'
+  workflow_dispatch:
+    inputs:
+      users:
+        description: '并发用户数'
+        required: false
+        default: '50'
+      spawn_rate:
+        description: '每秒 spawn 数'
+        required: false
+        default: '10'
+      run_time:
+        description: '运行时长（秒）'
+        required: false
+        default: '300'
+
+concurrency:
+  group: locust-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  locust-smoke:
+    name: Locust 5min smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true  # 性能基线未稳，仅采集数据
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: "pip"
+
+      - name: Install backend + locust
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+          pip install -r tests/performance/requirements.txt
+
+      - name: Start backend (background)
+        run: |
+          # 后台启动 uvicorn，监听 8002
+          nohup python -m uvicorn backend.main:app --host 127.0.0.1 --port 8002 --log-level warning > backend.log 2>&1 &
+          echo $! > backend.pid
+          # 等待健康检查通过
+          for i in {1..30}; do
+            if curl -sf http://127.0.0.1:8002/api/system/health > /dev/null 2>&1; then
+              echo "✅ Backend up after ${i}s"
+              break
+            fi
+            sleep 1
+          done
+          # 验证：最后一次必须成功
+          curl -sf http://127.0.0.1:8002/api/system/health || (echo "❌ Backend failed to start"; cat backend.log; exit 1)
+
+      - name: Run locust smoke
+        working-directory: tests/performance
+        run: |
+          USERS=${{ github.event.inputs.users || '50' }}
+          SPAWN=${{ github.event.inputs.spawn_rate || '10' }}
+          RUNTIME=${{ github.event.inputs.run_time || '300' }}
+          echo "🚀 Locust smoke: users=${USERS}, spawn=${SPAWN}/s, runtime=${RUNTIME}s"
+          locust -f locustfile.py \
+            --host=http://127.0.0.1:8002 \
+            --headless \
+            --users ${USERS} \
+            --spawn-rate ${SPAWN} \
+            --run-time ${RUNTIME}s \
+            --csv=smoke-baseline \
+            --html=smoke-report.html \
+            --exit-code-on-error 0 \
+            || echo "::warning::Locust 有失败请求（性能基线未稳，仅记录）"
+
+      - name: Stop backend
+        if: always()
+        run: |
+          if [ -f backend.pid ]; then
+            kill $(cat backend.pid) 2>/dev/null || true
+          fi
+          pkill -f "uvicorn backend.main" 2>/dev/null || true
+
+      - name: Print performance summary
+        if: always()
+        run: |
+          echo "## 🚀 Locust Smoke 结果（5min, 50 users, 10 spawn/s）" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| 指标 | 值 |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|" >> $GITHUB_STEP_SUMMARY
+          if [ -f tests/performance/smoke-baseline_stats.csv ]; then
+            head -1 tests/performance/smoke-baseline_stats.csv >> $GITHUB_STEP_SUMMARY || true
+            tail -n +2 tests/performance/smoke-baseline_stats.csv >> $GITHUB_STEP_SUMMARY || true
+          else
+            echo "| 报告 | 未生成（locust 启动失败） |" >> $GITHUB_STEP_SUMMARY
+          fi
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**注意**：基线性能 SLO 留待第二批建立" >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload locust artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: locust-smoke-report
+          path: |
+            tests/performance/smoke-baseline*.csv
+            tests/performance/smoke-report.html
+            backend.log
+          retention-days: 30

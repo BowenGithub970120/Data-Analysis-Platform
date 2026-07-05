@@ -1,9 +1,9 @@
-# Backtrader 回测引擎依赖
-# 安装命令: pip install -r requirements_backtrader.txt
-
-# Backtrader 核心
-backtrader>=1.9.78.123
-
-# 数据处理
-pandas>=1.5.0
-numpy>=1.21.0
+# Backtrader 回测引擎依赖（向后兼容入口）
+# ─────────────────────────────────────────────────────────────────────────
+# ⚠️ DEPRECATED 2026-07-05：
+# 本文件原仅含 backtrader/pandas/numpy 三行，被 backend/requirements.txt
+# 完全覆盖。保留仅为兼容历史脚本/文档中的 `pip install -r requirements_backtrader.txt`。
+#
+# 推荐做法：直接使用 `pip install -r backend/requirements.txt`
+# ─────────────────────────────────────────────────────────────────────────
+-r backend/requirements.txt

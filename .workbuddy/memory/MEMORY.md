@@ -41,7 +41,7 @@
 
 ## 当前状态
 - vue-tsc: 349 errors（strict:true后+43，原始306）| pytest: 6327✅ / 516 skipped | vitest: 1095✅
-- 前端 any 类型: 744→129（↓83%）| 分支: develop | 版本: v1.1.0
+- 前端 any 类型: 744→129（↓83%）| 分支: develop | 版本: 3.0.1
 - Phase 0-8 全部完成 ✅ | 量化分析菜单优化 Phase 1-3 全部完成 ✅ | 因子分析进阶 Phase A-C 全部完成 ✅
 - 技术债全量修复完成: SQL注入参数化、硬编码凭证→env、Router→Service、异常细化、依赖清理 | vue-tsc 111→0 回归修复
 - **因子分析平台重构完成** ✅: 5Tab→3Tab，删除EasyXT因子分析，双引擎(factor_engine+Alphalens)，新增正交化

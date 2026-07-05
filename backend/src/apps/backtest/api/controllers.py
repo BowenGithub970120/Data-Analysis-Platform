@@ -433,15 +433,23 @@ def _import_strategy_class(class_name: str, strategy_code: str) -> type | None:
         except (ImportError, AttributeError) as e:
             logger.warning(f"[Backtest] 导入已知策略失败 {class_name}: {e}")
 
-    # 如果失败，尝试从 strategy_code 动态编译（安全风险，需谨慎）
+    # 如果失败，尝试从 strategy_code 动态编译
+    # 安全：复用 backtrader_engine 的 AST 沙箱（与 user_strategy_loader 同一套）
     if strategy_code and strategy_code.strip():
         try:
-            import types
+            from backend.backtrader_engine.user_strategy_loader import (
+                UserStrategyValidationError,
+                compile_user_strategy,
+            )
 
-            module = types.ModuleType("temp_strategy")
-            exec(strategy_code, module.__dict__)
-            if hasattr(module, class_name):
-                return getattr(module, class_name)
+            # 复用 AST 沙箱：禁止 os/subprocess/socket/exec/eval/__import__ 等危险调用
+            # compile_user_strategy 内部完成 AST 校验 + 模块注入 + 类查找
+            try:
+                normalized_class, _ = compile_user_strategy(strategy_code)
+            except UserStrategyValidationError as sandbox_err:
+                logger.warning(f"[Backtest] 策略代码未通过 AST 沙箱校验: {sandbox_err}")
+                return None
+            return normalized_class
         except Exception as e:
             logger.error(f"[Backtest] 动态编译策略失败: {e}")
 

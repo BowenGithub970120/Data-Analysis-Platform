@@ -75,6 +75,11 @@ def run_migrations_online() -> None:
 
     用法：
         alembic upgrade head
+
+    SQLite 兼容性：
+        通过 ``render_as_batch=True`` 让 alembic 在 SQLite 上使用
+        "create new table / copy data / drop old / rename" 模式
+        实现 ALTER COLUMN 等操作（SQLite 原生不支持单列 ALTER）。
     """
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}),
@@ -82,10 +87,14 @@ def run_migrations_online() -> None:
         poolclass=pool.NullPool,
     )
 
+    # 仅 SQLite 启用 batch 模式；PostgreSQL 走原生 ALTER 更高效
+    is_sqlite = (sync_url or "").startswith("sqlite")
+
     with connectable.connect() as connection:
         context.configure(
             connection=connection,
             target_metadata=target_metadata,
+            render_as_batch=is_sqlite,
         )
 
         with context.begin_transaction():

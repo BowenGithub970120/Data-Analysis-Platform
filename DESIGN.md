@@ -1,5 +1,6 @@
 # Art Data Platform — Design System
 
+> **当前版本**：3.0.1（唯一真相源：仓库根目录 `VERSION` 文件）
 > **DESIGN.md v2.1.0** | 基于 awesome-design-md 规范
 > 数据分析平台设计系统 | 参考 Linear + Supabase + Stripe 风格融合
 > 本文档供 AI 编程代理（Cursor/Claude Code）直接消费

@@ -378,7 +378,7 @@
         api.getMeatMonitorStatus()
       ])
 
-      if (ciferRes.code === 0) {
+      if (ciferRes.code === 200) {
         const data = ciferRes.data as Record<string, any>
         const ciferStatus = data?.cifer || data || {}
         status.cifer = {
@@ -390,7 +390,7 @@
         }
       }
 
-      if (meatRes.code === 0) {
+      if (meatRes.code === 200) {
         const data = meatRes.data as Record<string, any>
         status.meat = {
           running: !!data.running,
@@ -413,7 +413,7 @@
         api.getMeatMonitorEnterprises()
       ])
 
-      if (ciferRes.code === 0) {
+      if (ciferRes.code === 200) {
         const data = ciferRes.data as Record<string, any>
         const s = data?.stats || {}
         const enterprises = data?.enterprises || []
@@ -424,7 +424,7 @@
         }
       }
 
-      if (meatRes.code === 0) {
+      if (meatRes.code === 200) {
         const data = meatRes.data as Record<string, any>
         const s = data?.stats || {}
         const enterprises = data?.enterprises || []
@@ -447,7 +447,7 @@
   async function handleStart(type: 'cifer' | 'meat') {
     try {
       const res = type === 'cifer' ? await api.triggerMonitor() : await api.triggerMeatMonitor()
-      if (res.code === 0) {
+      if (res.code === 200) {
         ElMessage.success(type === 'cifer' ? 'CIFER爬取已启动' : '输华肉类爬取已启动')
         status[type].running = true
         startPolling()
@@ -463,7 +463,7 @@
   async function handleStop(type: 'cifer' | 'meat') {
     try {
       const res = type === 'cifer' ? await api.cancelMonitor() : await api.cancelMeatMonitor()
-      if (res.code === 0) {
+      if (res.code === 200) {
         ElMessage.success('已发送停止信号')
         status[type].running = false
       } else {
@@ -478,7 +478,7 @@
   async function openCiferConfig() {
     try {
       const res = await api.getMonitorScheduleConfig()
-      if (res.code === 0) {
+      if (res.code === 200) {
         const data = res.data as Record<string, any>
         ciferSchedule.enabled = data.enabled ?? false
         ciferSchedule.interval_hours = data.cifer_interval_hours ?? data.interval_hours ?? 24
@@ -501,7 +501,7 @@
         cifer_interval_hours: ciferSchedule.interval_hours,
         cifer_categories: ciferSchedule.categories
       })
-      if (res.code === 0) {
+      if (res.code === 200) {
         ElMessage.success('CIFER配置已保存')
         ciferConfigVisible.value = false
       } else {
@@ -518,7 +518,7 @@
   async function openMeatConfig() {
     try {
       const res = await api.getMeatScheduleConfig()
-      if (res.code === 0) {
+      if (res.code === 200) {
         const data = res.data as Record<string, any>
         meatSchedule.enabled = data.enabled ?? false
         meatSchedule.interval_hours = data.meat_interval_hours ?? data.interval_hours ?? 24
@@ -539,7 +539,7 @@
         meat_enabled: meatSchedule.enabled,
         meat_interval_hours: meatSchedule.interval_hours
       })
-      if (res.code === 0) {
+      if (res.code === 200) {
         ElMessage.success('输华肉类配置已保存')
         meatConfigVisible.value = false
       } else {

@@ -22,7 +22,10 @@ from fastapi import APIRouter, Depends, File, UploadFile
 from pydantic import BaseModel, Field
 
 from backend.core.auth import get_current_user
-from backend.db.engine import SessionLocal, engine
+from backend.db.engine import SessionLocal
+from backend.repositories.minerva_price_index_repository import (
+    get_minerva_price_index_repository,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +45,18 @@ def _invalidate_count_cache() -> None:
     global _count_cache, _count_cache_time
     _count_cache = None
     _count_cache_time = 0.0
+
+
+def _get_row_count(db) -> int:
+    """带 TTL 缓存的 row_count 查询，写时自动失效。走 Repository 层。"""
+    global _count_cache, _count_cache_time
+    now = time.monotonic()
+    if _count_cache is not None and (now - _count_cache_time) < _COUNT_CACHE_TTL:
+        return _count_cache
+    repo = get_minerva_price_index_repository()
+    _count_cache = repo.count(db)
+    _count_cache_time = now
+    return _count_cache
 
 
 # ── 配置文件路径 ──────────────────────────────────────────────────────────────
@@ -126,35 +141,25 @@ def _parse_excel(file_path_or_bytes) -> pd.DataFrame:
 
 
 def _save_to_db(df: pd.DataFrame) -> int:
-    """将 DataFrame 写入 minerva_price_index 表（UPSERT），返回写入行数"""
+    """将 DataFrame 写入 minerva_price_index 表（UPSERT），返回写入行数。
+
+    修复 (2026-07-05 Archi 修复批次 #1)：
+      实际写入逻辑下沉到 MinervaPriceIndexRepository.upsert_many，
+      路由层只做 DataFrame → dict 的转换。
+    """
+    rows = [
+        {
+            "date": row["date"],
+            "index_value": row["index_value"],
+            "spot_price": row["spot_price"] if pd.notna(row["spot_price"]) else None,
+        }
+        for _, row in df.iterrows()
+    ]
+    repo = get_minerva_price_index_repository()
     with SessionLocal() as db:
-        try:
-            # 确保表存在
-            from backend.db.models.minerva_price_index import MinervaPriceIndex
-        except ImportError:
-            # 如果没有导入，手动创建表
-            from backend.db.base import Base
-
-            Base.metadata.create_all(bind=engine)
-
-        count = 0
-        for _, row in df.iterrows():
-            existing = db.query(MinervaPriceIndex).filter(MinervaPriceIndex.date == row["date"]).first()
-            if existing:
-                existing.index_value = float(row["index_value"])
-                existing.spot_price = float(row["spot_price"]) if pd.notna(row["spot_price"]) else None
-            else:
-                db.add(
-                    MinervaPriceIndex(
-                        date=row["date"],
-                        index_value=float(row["index_value"]),
-                        spot_price=float(row["spot_price"]) if pd.notna(row["spot_price"]) else None,
-                    )
-                )
-            count += 1
-        db.commit()
-        _invalidate_count_cache()
-        return count
+        count = repo.upsert_many(db, rows)
+    _invalidate_count_cache()
+    return count
 
 
 # ── 端点 ────────────────────────────────────────────────────────────────────────
@@ -212,28 +217,14 @@ async def refresh_data():
 def get_data():
     """获取全部数据（按日期升序）"""
     try:
-        from backend.db.models.minerva_price_index import MinervaPriceIndex
-
+        repo = get_minerva_price_index_repository()
         with SessionLocal() as db:
-            rows = db.query(MinervaPriceIndex).order_by(MinervaPriceIndex.date.asc()).limit(1000).all()
+            rows = repo.list_all(db, limit=1000)
             data = [{"date": r.date, "index_value": r.index_value, "spot_price": r.spot_price} for r in rows]
             return {"data": data, "error": None}
     except Exception as e:
         logger.exception("获取 Minerva 数据失败")
         return {"data": [], "error": str(e)}
-
-
-def _get_row_count(db) -> int:
-    """带 TTL 缓存的 row_count 查询，写时自动失效"""
-    global _count_cache, _count_cache_time
-    now = time.monotonic()
-    if _count_cache is not None and (now - _count_cache_time) < _COUNT_CACHE_TTL:
-        return _count_cache
-    from backend.db.models.minerva_price_index import MinervaPriceIndex
-
-    _count_cache = db.query(MinervaPriceIndex).count()
-    _count_cache_time = now
-    return _count_cache
 
 
 @router.get("/config")

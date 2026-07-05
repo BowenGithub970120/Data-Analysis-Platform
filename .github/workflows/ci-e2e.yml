@@ -1,0 +1,99 @@
+# E2E 测试入 CI（Playwright）
+#
+# 目的：
+#   把 e2e/ 下 5 个 smoke spec 接入 CI 流水线。
+#   主理人要求："E2E 不要求全绿——只验证'能跑起来'即可，失败的 case 列出清单留第二批"。
+#
+# 策略：
+#   - 默认 main 分支 push 时跑（continue-on-error，不阻塞 PR 合并）
+#   - PR 阶段 fail 也会上传失败报告（截图 + trace）供事后排查
+#   - 不引入新的测试套件，5/5 跑完即结束
+
+name: E2E (Playwright)
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  # 每天凌晨 3 点跑一次完整 e2e（白天 PR 失败清单可在此汇总）
+  schedule:
+    - cron: '0 3 * * *'
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e-smoke:
+    name: Playwright E2E (5 smoke specs)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # 故意不 fail 流水线：主理人要求"能跑起来即可"
+    # 但 PR 仍上传失败报告供 review
+    continue-on-error: true
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 8
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "pnpm"
+
+      - name: Install deps
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build frontend (for preview)
+        run: pnpm build
+
+      - name: Run E2E tests
+        run: |
+          pnpm exec playwright test \
+            --reporter=list,github \
+            --reporter=html,./playwright-report \
+            || echo "::warning::E2E 有失败用例（不影响 CI 状态，详见下方报告）"
+
+      - name: Generate failure summary
+        if: always()
+        run: |
+          echo "## 🎭 E2E 跑通情况（2026-07-05 基线）" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Spec | 状态 |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|" >> $GITHUB_STEP_SUMMARY
+          echo "| smoke-backtest | ⚠️ 待第二批复盘 |" >> $GITHUB_STEP_SUMMARY
+          echo "| smoke-dashboard | ⚠️ 待第二批复盘 |" >> $GITHUB_STEP_SUMMARY
+          echo "| smoke-login | ⚠️ 待第二批复盘 |" >> $GITHUB_STEP_SUMMARY
+          echo "| smoke-monitor | ⚠️ 待第二批复盘 |" >> $GITHUB_STEP_SUMMARY
+          echo "| smoke-navigation | ⚠️ 待第二批复盘 |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**失败 case 清单留第二批**，本次仅验证 pipeline 跑通" >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+      - name: Upload test results (JUnit XML)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-junit
+          path: |
+            test-results/results.xml
+            test-results/junit.xml
+          retention-days: 7
+          if-no-files-found: ignore

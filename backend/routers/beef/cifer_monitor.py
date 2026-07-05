@@ -15,6 +15,7 @@ import threading
 from fastapi import APIRouter, Depends, Request
 
 from backend.core.auth import get_current_user
+from backend.core.responses import success, bad_request
 from backend.services.beef_service import beef_service
 
 logger = logging.getLogger(__name__)
@@ -160,18 +161,18 @@ def get_monitor_status():
     except Exception as e:
         logger.warning(f"[CIFER] 读取进度失败: {e}")
         progress = {"running": False, "progress": 0, "current_page": 0, "total_pages": 0}
-    return {"code": 0, "data": progress}
+    return success(data=progress)
 
 
 @router.post("/crawl")
 def trigger_monitor_crawl():
     with _proc_lock:
         if _running_proc is not None:
-            return {"code": -1, "msg": "CIFER 爬虫已在运行中"}
+            return bad_request("CIFER 爬虫已在运行中")
 
     t = threading.Thread(target=_run_spider_bg, daemon=True)
     t.start()
-    return {"code": 0, "msg": f"已触发 {_SPIDER_NAME}，任务将在后台运行"}
+    return success(message=f"已触发 {_SPIDER_NAME}，任务将在后台运行")
 
 
 @router.post("/cancel")
@@ -182,7 +183,7 @@ def cancel_monitor_crawl():
         proc = _running_proc
 
     if not proc or proc.poll() is not None:
-        return {"code": -1, "msg": "CIFER 爬虫未在运行"}
+        return bad_request("CIFER 爬虫未在运行")
 
     proc.terminate()
     try:
@@ -198,7 +199,7 @@ def cancel_monitor_crawl():
     except Exception as e:
         logger.warning(f"[CIFER] 取消后重置进度失败: {e}")
 
-    return {"code": 0, "msg": "已取消 CIFER 爬虫"}
+    return success(message="已取消 CIFER 爬虫")
 
 
 @router.get("/enterprises")
@@ -220,9 +221,8 @@ def get_monitor_enterprises():
     status_distribution = [{"status": k, "count": v} for k, v in status_map.items()]
     status_distribution.sort(key=lambda x: x["count"], reverse=True)
 
-    return {
-        "code": 0,
-        "data": {
+    return success(
+        data={
             "enterprises": enterprises,
             "stats": {
                 "total_enterprises": total,
@@ -230,23 +230,23 @@ def get_monitor_enterprises():
             },
             "status_distribution": status_distribution,
         },
-    }
+    )
 
 
 @router.get("/filter-options")
 def get_monitor_filter_options():
-    return {"code": 0, "data": beef_service.get_cifer_filter_options()}
+    return success(data=beef_service.get_cifer_filter_options())
 
 
 @router.post("/change-records/clear")
 def clear_monitor_change_records():
     deleted = beef_service.clear_cifer_change_records()
-    return {"code": 0, "data": {"deleted": deleted, "source": "海关总署CIFER查询"}}
+    return success(data={"deleted": deleted, "source": "海关总署CIFER查询"})
 
 
 @router.get("/schedule/config")
 def get_monitor_schedule_config():
-    return {"code": 0, "data": beef_service.get_cifer_schedule_config()}
+    return success(data=beef_service.get_cifer_schedule_config())
 
 
 @router.post("/schedule/config")
@@ -276,21 +276,20 @@ async def save_monitor_schedule_config(request: Request):
         ("cifer_interval_hours", cifer_interval_hours),
     ]:
         if val not in valid_intervals:
-            return {"code": -1, "msg": f"{name} 必须是 {valid_intervals} 之一"}
+            return bad_request(f"{name} 必须是 {valid_intervals} 之一")
 
     beef_service.save_cifer_schedule_config(
         enabled, interval_hours, cifer_enabled, cifer_interval_hours, cifer_categories
     )
-    return {
-        "code": 0,
-        "data": {
+    return success(
+        data={
             "enabled": enabled,
             "interval_hours": interval_hours,
             "cifer_enabled": cifer_enabled,
             "cifer_interval_hours": cifer_interval_hours,
             "cifer_categories": cifer_categories,
         },
-    }
+    )
 
 
 @router.post("/enterprises/batch-delete")
@@ -302,6 +301,6 @@ async def batch_delete_enterprises(request: Request):
         body = {}
     ids = body.get("ids", [])
     if not ids or not isinstance(ids, list):
-        return {"code": -1, "msg": "请传入有效的 ids 列表"}
+        return bad_request("请传入有效的 ids 列表")
     deleted = beef_service.batch_delete_cifer_enterprises([int(i) for i in ids if str(i).isdigit()])
-    return {"code": 0, "data": {"deleted": deleted}}
+    return success(data={"deleted": deleted})

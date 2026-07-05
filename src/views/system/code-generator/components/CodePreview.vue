@@ -95,7 +95,7 @@
     loading.value = true
     try {
       const res = await previewCode(props.tableName, props.templateType)
-      if (res.code === 0 && res.data?.files) {
+      if (res.code === 200 && res.data?.files) {
         previewFiles.value = res.data.files
         const filenames = Object.keys(res.data.files)
         if (filenames.length > 0) {
@@ -115,7 +115,7 @@
     generating.value = true
     try {
       const res = await buildCode(props.tableName, props.templateType)
-      if (res.code === 0 && res.data?.success) {
+      if (res.code === 200 && res.data?.success) {
         ElMessage.success('代码生成成功')
         await handlePreview() // 刷新预览
       }

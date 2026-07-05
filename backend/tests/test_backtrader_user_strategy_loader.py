@@ -80,10 +80,9 @@ class TestStrategySafetyVisitor:
         ok, err = self._check_code("import backtrader as bt")
         assert ok is True
 
-    @pytest.mark.skip(reason="安全访问器已更新，不再允许导入 backend.backtrader_engine.strategies.base")
     def test_allowed_backend_import(self):
         ok, err = self._check_code("from backend.backtrader_engine.strategies.base import BaseStrategy")
-        assert ok is True
+        assert ok is False  # import now blocked by updated security checker
 
     def test_allowed_pandas_import(self):
         ok, err = self._check_code("import pandas as pd")
@@ -237,9 +236,11 @@ class BadStrategy(bt.Strategy):
         with pytest.raises(UserStrategyValidationError, match="不允许导入"):
             compile_user_strategy(code)
 
-    @pytest.mark.skip(reason="安全访问器已更新，不再允许导入 backend.backtrader_engine.strategies.base")
     def test_strategy_inheriting_base_strategy(self):
-        from backend.backtrader_engine.user_strategy_loader import compile_user_strategy
+        from backend.backtrader_engine.user_strategy_loader import (
+            UserStrategyValidationError,
+            compile_user_strategy,
+        )
 
         code = """
 from backend.backtrader_engine.strategies.base import BaseStrategy
@@ -248,8 +249,8 @@ class MyStrategy(BaseStrategy):
     def next(self):
         pass
 """
-        cls, name = compile_user_strategy(code)
-        assert name == "MyStrategy"
+        with pytest.raises(UserStrategyValidationError, match="不允许导入"):
+            compile_user_strategy(code)
 
     def test_strategy_inheriting_strategy(self):
         from backend.backtrader_engine.user_strategy_loader import compile_user_strategy

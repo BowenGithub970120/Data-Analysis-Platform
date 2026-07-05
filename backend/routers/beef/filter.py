@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from backend.core.auth import get_current_user
+from backend.core.responses import bad_request, success
 
 logger = logging.getLogger(__name__)
 
@@ -78,7 +79,7 @@ def list_groups():
     """获取所有关键词组"""
     from beef_crawler.db_modules.filter_db import get_all_groups
 
-    return {"code": 0, "data": get_all_groups()}
+    return success(data=get_all_groups())
 
 
 @router.post("/groups")
@@ -87,7 +88,7 @@ def add_group(body: AddGroupRequest):
     from beef_crawler.db_modules.filter_db import create_group
 
     if not body.name.strip():
-        return {"code": -1, "msg": "name 不能为空"}
+        return bad_request(message="name 不能为空")
     try:
         group = create_group(
             body.name.strip(),
@@ -96,11 +97,11 @@ def add_group(body: AddGroupRequest):
             body.weight,
             body.is_exclude,
         )
-        return {"code": 0, "data": group}
+        return success(data=group)
     except Exception as e:
         if "UNIQUE" in str(e):
-            return {"code": -1, "msg": f"关键词组名称已存在: {body.name}"}
-        return {"code": -1, "msg": str(e)}
+            return bad_request(message=f"关键词组名称已存在: {body.name}")
+        return bad_request(message=str(e))
 
 
 @router.get("/spiders")
@@ -112,7 +113,7 @@ def list_spider_configs():
     groups = {g["id"]: g for g in get_all_groups()}
     for cfg in configs:
         cfg["groups"] = [groups[gid] for gid in cfg["group_ids"] if gid in groups]
-    return {"code": 0, "data": {"configs": configs, "all_groups": list(groups.values())}}
+    return success(data={"configs": configs, "all_groups": list(groups.values())})
 
 
 @router.post("/preview")
@@ -121,20 +122,17 @@ def preview_filter(body: PreviewFilterRequest):
     from beef_crawler.processors.content_filter import calc_relevance_for_spider, filter_article
 
     if not body.title.strip():
-        return {"code": -1, "msg": "title 不能为空"}
+        return bad_request(message="title 不能为空")
     keep, reason = filter_article({"title": body.title.strip()}, spider_name=body.spider_name)
     score, details = calc_relevance_for_spider(body.title.strip(), body.spider_name or "__global__")
-    return {
-        "code": 0,
-        "data": {
-            "title": body.title.strip(),
-            "spider_name": body.spider_name,
-            "keep": keep,
-            "reason": reason,
-            "score": score,
-            "details": details,
-        },
-    }
+    return success(data={
+        "title": body.title.strip(),
+        "spider_name": body.spider_name,
+        "keep": keep,
+        "reason": reason,
+        "score": score,
+        "details": details,
+    })
 
 
 # ── AI 分类配置 ────────────────────────────────────────────
@@ -145,7 +143,7 @@ def ai_classifier_status():
     """获取 AI 分类器的配置状态和各引擎是否已配置 Key"""
     from beef_crawler.ai_classifier import get_engine_status
 
-    return {"code": 0, "data": get_engine_status()}
+    return success(data=get_engine_status())
 
 
 @router.post("/ai/config")
@@ -199,7 +197,7 @@ def save_ai_config(body: SaveAiConfigRequest):
 
     from beef_crawler.ai_classifier import get_engine_status
 
-    return {"code": 0, "data": {"saved": True, **get_engine_status()}}
+    return success(data={"saved": True, **get_engine_status()})
 
 
 @router.post("/ai/test")
@@ -208,14 +206,14 @@ def test_ai_classifier(body: TestAiClassifierRequest):
     from beef_crawler.ai_classifier import classify_title, get_engine_status
 
     if not body.title.strip():
-        return {"code": -1, "msg": "title 不能为空"}
+        return bad_request(message="title 不能为空")
 
     status = get_engine_status()
     if not status.get("any_configured"):
-        return {"code": -1, "msg": "未配置 API Key，请先保存任一引擎的 Key"}
+        return bad_request(message="未配置 API Key，请先保存任一引擎的 Key")
 
     result = classify_title(body.title.strip())
-    return {"code": 0, "data": result}
+    return success(data=result)
 
 
 @router.put("/groups/{group_id}")
@@ -226,8 +224,8 @@ def edit_group(group_id: int, body: EditGroupRequest):
     kwargs = body.model_dump(exclude_unset=True)
     result = update_group(group_id, **kwargs)
     if result is None:
-        return {"code": -1, "msg": "关键词组不存在"}
-    return {"code": 0, "data": result}
+        return bad_request(message="关键词组不存在")
+    return success(data=result)
 
 
 @router.delete("/groups/{group_id}")
@@ -237,8 +235,8 @@ def remove_group(group_id: int):
 
     ok = delete_group(group_id)
     if not ok:
-        return {"code": -1, "msg": "关键词组不存在"}
-    return {"code": 0, "data": {"deleted": True}}
+        return bad_request(message="关键词组不存在")
+    return success(data={"deleted": True})
 
 
 # ── 爬虫过滤配置 ──────────────────────────────────────────
@@ -251,8 +249,8 @@ def edit_spider_config(spider_name: str, body: EditSpiderConfigRequest):
 
     result = update_spider_config(spider_name, body.enabled, body.min_score, body.group_ids)
     if result is None:
-        return {"code": -1, "msg": "爬虫配置不存在"}
-    return {"code": 0, "data": result}
+        return bad_request(message="爬虫配置不存在")
+    return success(data=result)
 
 
 # ── 规则预览（测试用）────────────────────────────────────

@@ -23,17 +23,29 @@ Modern data analysis platform built with Vue 3, TypeScript, Element Plus, FastAP
 
 ### 环境要求
 
-- Node.js 18+
-- Python 3.10+
-- pnpm (推荐)
+- Node.js **>=20.19.0**（package.json `engines.node` 强制）
+- pnpm **>=8.8.0**（推荐；项目使用 pnpm，已配置 `.npmrc` 的 `package-manager=pnpm`）
+- Python **>=3.10**（pyproject.toml `requires-python` 强制）
+- Git LFS（拉取 SQLite 等大文件）
 
 ### 安装与启动
 
 ```bash
-# 安装依赖
+# 1. 安装前端依赖
 pnpm install
 
-# 启动开发服务器（前端 + 后端）
+# 2. 安装后端 Python 依赖
+pip install -r backend/requirements.txt
+# 可选依赖（按需）
+# 独立量化 venv（推荐，避免 matplotlib/seaborn 与主后端 ASGI 的 GUI 后端冲突）
+pip install -r requirements_quant.txt
+# 回测引擎补充（已并入 backend/requirements.txt；本入口为向后兼容占位）
+pip install -r requirements_backtrader.txt
+
+# 3. 准备环境变量
+cp .env.example .env.local   # Windows: copy .env.example .env.local
+
+# 4. 启动开发服务器（前端 + 后端）
 pnpm dev:portable
 ```
 
@@ -320,17 +332,18 @@ GitHub Actions 自动执行：
 ### Docker 部署
 
 ```bash
-# 构建并启动
-docker-compose -f docker-compose.yml up -d
+# 生产环境
+docker compose -f docker-compose.yml up -d
 
 # 开发环境
-docker-compose -f docker-compose.dev.yml up -d
+docker compose -f docker-compose.dev.yml up -d
 ```
 
-### 微服务部署
+### 监控栈部署（可选）
 
 ```bash
-docker-compose -f docker-compose.microservices.yml up -d
+# Prometheus + Grafana + Alertmanager
+docker compose -f docker-compose.monitoring.yml up -d
 ```
 
 ### 部署冒烟测试
@@ -342,8 +355,31 @@ docker-compose -f docker-compose.microservices.yml up -d
 ## 文档
 
 - **代码 Wiki**：[CODE_WIKI.md](file:///c:/Users/Scarcity/Desktop/art-supabase-pro-master/CODE_WIKI.md) - 完整的项目文档，包含架构、模块、API 等
-- **架构决策**：待补充 (ADR 文档)
+- **架构决策**：[docs/ADR/](docs/ADR/) - 8 个 ADR（架构决策记录）
+- **调试陷阱**：[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) - 前端图表、pandas、pytest 高频踩坑
 - **部署清单**：[artifacts/deployment-smoke-test.md](file:///c:/Users/Scarcity/Desktop/art-supabase-pro-master/artifacts/deployment-smoke-test.md)
+- **运维手册**：[docs/OPS_RUNBOOK.md](docs/OPS_RUNBOOK.md)
+- **故障排查**：[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)
+
+---
+
+## 验证清单（按本文档操作能否跑通）
+
+读者在全新环境按本 README 步骤操作时的预期结果（用于排查安装/启动问题）：
+
+- [ ] **Windows 全新克隆**：
+  - [ ] `node -v` 输出 `v20.19.x` 或更高（`engines.node` 不满足则 `pnpm install` 警告但可继续，CI 报错）
+  - [ ] `pnpm install` 无错误
+  - [ ] `pip install -r backend/requirements.txt` 无错误
+  - [ ] `cp .env.example .env.local` 后修改必要项
+  - [ ] `pnpm dev:portable` 同时拉起前端 5173 + 后端 8002
+  - [ ] 浏览器访问 http://localhost:5173 能看到登录页
+  - [ ] http://localhost:8002/docs 能看到 Swagger UI
+- [ ] **macOS / Linux 全新克隆**：步骤同上
+- [ ] **Docker 部署**：`docker compose -f docker-compose.yml up -d` 拉起 backend + frontend + redis
+- [ ] **监控栈**：`docker compose -f docker-compose.monitoring.yml up -d` 拉起 Prometheus + Grafana
+
+> 任何一步失败请优先查看 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) 与 [docs/OPS_RUNBOOK.md](docs/OPS_RUNBOOK.md)。
 
 ---
 

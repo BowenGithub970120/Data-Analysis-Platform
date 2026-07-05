@@ -15,6 +15,7 @@ import threading
 from fastapi import APIRouter, Depends, Request
 
 from backend.core.auth import get_current_user
+from backend.core.responses import bad_request, success
 from backend.services.beef_service import beef_service
 
 logger = logging.getLogger(__name__)
@@ -121,18 +122,18 @@ def get_monitor_status():
     except Exception as e:
         logger.warning(f"[MeatImport] 读取进度失败: {e}")
         progress = {"running": False, "progress": 0, "current_page": 0, "total_pages": 0}
-    return {"code": 0, "data": progress}
+    return success(data=progress)
 
 
 @router.post("/crawl")
 def trigger_monitor_crawl():
     with _proc_lock:
         if _running_proc is not None:
-            return {"code": -1, "msg": "输华肉类爬虫已在运行中"}
+            return bad_request(message="输华肉类爬虫已在运行中")
 
     t = threading.Thread(target=_run_spider_bg, daemon=True)
     t.start()
-    return {"code": 0, "msg": f"已触发 {_SPIDER_NAME}，任务将在后台运行"}
+    return success(message=f"已触发 {_SPIDER_NAME}，任务将在后台运行")
 
 
 @router.post("/cancel")
@@ -143,7 +144,7 @@ def cancel_monitor_crawl():
         proc = _running_proc
 
     if not proc or proc.poll() is not None:
-        return {"code": -1, "msg": "输华肉类爬虫未在运行"}
+        return bad_request(message="输华肉类爬虫未在运行")
 
     proc.terminate()
     try:
@@ -159,7 +160,7 @@ def cancel_monitor_crawl():
     except Exception as e:
         logger.warning(f"[MeatImport] 取消后重置进度失败: {e}")
 
-    return {"code": 0, "msg": "已取消输华肉类爬虫"}
+    return success(message="已取消输华肉类爬虫")
 
 
 @router.get("/enterprises")
@@ -174,32 +175,29 @@ def get_monitor_enterprises():
         with suppress(Exception):
             last_update = enterprises[0].get("crawl_time", "")[:10]
 
-    return {
-        "code": 0,
-        "data": {
-            "enterprises": enterprises,
-            "stats": {
-                "total_enterprises": total,
-                "last_update": last_update,
-            },
+    return success(data={
+        "enterprises": enterprises,
+        "stats": {
+            "total_enterprises": total,
+            "last_update": last_update,
         },
-    }
+    })
 
 
 @router.get("/filter-options")
 def get_monitor_filter_options():
-    return {"code": 0, "data": beef_service.get_meat_filter_options()}
+    return success(data=beef_service.get_meat_filter_options())
 
 
 @router.post("/change-records/clear")
 def clear_monitor_change_records():
     deleted = beef_service.clear_meat_change_records()
-    return {"code": 0, "data": {"deleted": deleted, "source": "输华肉类产品名单"}}
+    return success(data={"deleted": deleted, "source": "输华肉类产品名单"})
 
 
 @router.get("/schedule/config")
 def get_monitor_schedule_config():
-    return {"code": 0, "data": beef_service.get_meat_schedule_config()}
+    return success(data=beef_service.get_meat_schedule_config())
 
 
 @router.post("/schedule/config")
@@ -220,18 +218,15 @@ async def save_monitor_schedule_config(request: Request):
         ("meat_interval_hours", meat_interval_hours),
     ]:
         if val not in valid_intervals:
-            return {"code": -1, "msg": f"{name} 必须是 {valid_intervals} 之一"}
+            return bad_request(message=f"{name} 必须是 {valid_intervals} 之一")
 
     beef_service.save_meat_schedule_config(enabled, interval_hours, meat_enabled, meat_interval_hours)
-    return {
-        "code": 0,
-        "data": {
-            "enabled": enabled,
-            "interval_hours": interval_hours,
-            "meat_enabled": meat_enabled,
-            "meat_interval_hours": meat_interval_hours,
-        },
-    }
+    return success(data={
+        "enabled": enabled,
+        "interval_hours": interval_hours,
+        "meat_enabled": meat_enabled,
+        "meat_interval_hours": meat_interval_hours,
+    })
 
 
 @router.post("/enterprises/batch-delete")
@@ -243,6 +238,6 @@ async def batch_delete_enterprises(request: Request):
         body = {}
     ids = body.get("ids", [])
     if not ids or not isinstance(ids, list):
-        return {"code": -1, "msg": "请传入有效的 ids 列表"}
+        return bad_request(message="请传入有效的 ids 列表")
     deleted = beef_service.batch_delete_meat_enterprises([int(i) for i in ids if str(i).isdigit()])
-    return {"code": 0, "data": {"deleted": deleted}}
+    return success(data={"deleted": deleted})

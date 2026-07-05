@@ -27,7 +27,8 @@ async def _get_provider_config(slug: str | None = None) -> dict | None:
 
     from backend.db.engine import SessionLocal
     from backend.db.models.llm_provider import LLMProvider
-    from backend.src.apps.llm_settings.api.crypto import decrypt_api_key
+    # shared/common 共享内核，跨 DDD 边界可用（2026-07-05 Archi 修复）
+    from backend.src.shared.common import decrypt_api_key
 
     db = SessionLocal()
     try:

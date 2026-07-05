@@ -18,7 +18,6 @@ EasyXT 数据 API 封装
     确保现有项目在未配置 EasyXT 时完全不受影响。
 """
 
-import importlib
 import logging
 import os
 from datetime import datetime
@@ -26,68 +25,19 @@ from typing import Any, Callable
 
 import pandas as pd
 
+from backend.easyxt_core.data_api_utils import (
+    _ensure_xtquant_loaded,
+    _format_external_data_error,
+    _is_proxy_error,
+    _proxy_env_summary,
+    get_xtdata,
+    get_xtquant_available,
+    to_ohlcv_dataframe,
+)
 from backend.easyxt_core.exceptions import EasyXTConnectionError, EasyXTDataError
 from backend.easyxt_core.utils import clean_market_data, format_symbol, parse_period, safe_float
 
 logger = logging.getLogger(__name__)
-
-_xtdata = None
-_XTQUANT_AVAILABLE = False
-
-
-def _is_proxy_error(exc: Exception) -> bool:
-    message = str(exc or "")
-    lowered = message.lower()
-    return any(
-        keyword in lowered
-        for keyword in [
-            "proxyerror",
-            "cannot connect to proxy",
-            "remote end closed connection without response",
-            "proxy",
-        ]
-    )
-
-
-def _proxy_env_summary() -> str:
-    flags = []
-    for key in (
-        "HTTP_PROXY",
-        "HTTPS_PROXY",
-        "ALL_PROXY",
-        "NO_PROXY",
-        "http_proxy",
-        "https_proxy",
-        "all_proxy",
-        "no_proxy",
-    ):
-        value = os.environ.get(key)
-        if value is None:
-            continue
-        flags.append(f"{key}=set")
-    return ", ".join(flags) if flags else "no-proxy-env"
-
-
-def _format_external_data_error(source: str, action: str, exc: Exception) -> str:
-    detail = str(exc) if str(exc) and str(exc) != "None" else repr(exc)
-    if _is_proxy_error(exc):
-        return f"{source} {action}失败: 检测到代理连接异常（{_proxy_env_summary()}）: {detail}"
-    return f"{source} {action}失败: {detail}"
-
-
-def _ensure_xtquant_loaded() -> bool:
-    global _xtdata, _XTQUANT_AVAILABLE
-    if _xtdata is not None:
-        return _XTQUANT_AVAILABLE
-    try:
-        _xtdata = importlib.import_module("xtquant.xtdata")
-        _XTQUANT_AVAILABLE = True
-        logger.info("[EasyXT] xtquant 已加载，QMT 数据接口可用")
-    except ImportError:
-        _xtdata = None
-        _XTQUANT_AVAILABLE = False
-        logger.info("[EasyXT] xtquant 未安装，QMT 数据接口不可用，将使用备用数据源")
-    return _XTQUANT_AVAILABLE
 
 
 # ── akshare / tushare 可用性检测（公共模块）─────────────────────────────────────
@@ -135,7 +85,13 @@ except ImportError:
 # ═══════════════════════════════════════════════════════════════════════════════
 
 # 所有可用数据源，按默认优先级排列
-_DEFAULT_CHAIN = ["easy_xt", "xtquant", "xqshare", "akshare", "tushare"]
+_DEFAULT_CHAIN = [
+    s.strip()
+    for s in os.getenv(
+        "DATAAPI_FALLBACK_CHAIN",
+        "easy_xt,xtquant,xqshare,akshare,tushare",
+    ).split(",")
+]
 
 # 各数据源可用性检查函数
 _SOURCE_AVAILABLE: dict[str, Callable[[], bool]] = {
@@ -423,10 +379,10 @@ class DataAPI:
     # ── xtquant 实现 ─────────────────────────────────────────────────────────────
 
     def _xtquant_realtime(self, symbol: str) -> dict:
-        if not _XTQUANT_AVAILABLE:
+        if not get_xtquant_available():
             raise EasyXTConnectionError("xtquant 不可用")
         try:
-            full_list = _xtdata.get_full_tick([symbol])
+            full_list = get_xtdata().get_full_tick([symbol])
         except Exception as e:
             raise EasyXTDataError(f"xtquant 获取实时行情失败: {e}") from e
         if not full_list or symbol not in full_list:
@@ -446,7 +402,7 @@ class DataAPI:
         )
 
     def _xtquant_kline(self, symbol, period, count, start_date, end_date) -> list[dict]:
-        if not _XTQUANT_AVAILABLE:
+        if not get_xtquant_available():
             raise EasyXTConnectionError("xtquant 不可用")
         _period_map = {
             "1d": "1d",
@@ -463,7 +419,7 @@ class DataAPI:
         _end = end_date.replace("-", "") if end_date else ""
         fields = ["time", "open", "high", "low", "close", "volume", "amount"]
         try:
-            raw = _xtdata.get_market_data(
+            raw = get_xtdata().get_market_data(
                 field_list=fields,
                 stock_list=[symbol],
                 period=xt_period,
@@ -478,7 +434,7 @@ class DataAPI:
         if result:
             return result
 
-        local_raw = _xtdata.get_local_data(
+        local_raw = get_xtdata().get_local_data(
             field_list=fields,
             stock_list=[symbol],
             period=xt_period,
@@ -537,7 +493,7 @@ class DataAPI:
         return []
 
     def _xtquant_stock_list(self, market: str) -> list[str]:
-        if not _XTQUANT_AVAILABLE:
+        if not get_xtquant_available():
             raise EasyXTConnectionError("xtquant 不可用")
 
         mkt = (market or "SH").upper()
@@ -551,7 +507,7 @@ class DataAPI:
         raw_codes: list[str] = []
         for sector in sector_map.get(mkt, sector_map["SH"]):
             try:
-                codes = _xtdata.get_stock_list_in_sector(sector) or []
+                codes = get_xtdata().get_stock_list_in_sector(sector) or []
             except Exception as _exc:
                 logger.exception("Suppressed error in data_api")
                 codes = []
@@ -978,66 +934,7 @@ class DataAPI:
         return to_ohlcv_dataframe(bars)
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# 共享 DataFrame 标准化工具
-# ═══════════════════════════════════════════════════════════════════════════════
+# ── 向后兼容：api.py 仍然引用 _xtdata / _XTQUANT_AVAILABLE ──────────────────
+_xtdata = get_xtdata()
+_XTQUANT_AVAILABLE = get_xtquant_available()
 
-def to_ohlcv_dataframe(bars: list[dict[str, Any]]) -> pd.DataFrame:
-    """
-    将 DataAPI 返回的 list[dict] K线数据标准化为统一 DataFrame。
-
-    保证输出列：date, open, high, low, close, volume
-    可选保留列：amount
-
-    标准化内容：
-      1. 日期列统一为 "date"（从 time/datetime/trade_date/日期 归一）
-      2. 数值列强转 float，NaN 行剔除
-      3. amount 缺失时用 close*volume 补充
-      4. 按 date 升序排列
-
-    Args:
-        bars: DataAPI.get_kline / get_futures_kline / get_option_kline 的返回值
-
-    Returns:
-        标准化 DataFrame，空输入返回空 DataFrame
-    """
-    if not bars:
-        return pd.DataFrame()
-
-    df = pd.DataFrame(bars)
-    if df.empty:
-        return df
-
-    # ── 1. 日期列归一 ──────────────────────────────────────────────────────
-    if "date" not in df.columns:
-        for candidate in ("time", "datetime", "trade_date", "日期", "时间"):
-            if candidate in df.columns:
-                df["date"] = df[candidate]
-                break
-
-    if "date" not in df.columns:
-        logger.warning("[to_ohlcv_dataframe] 未找到日期列，columns=%s", list(df.columns))
-        return pd.DataFrame()
-
-    # ── 2. 数值列强转 ──────────────────────────────────────────────────────
-    for col in ("open", "high", "low", "close", "volume", "amount"):
-        if col in df.columns:
-            df[col] = pd.to_numeric(df[col], errors="coerce")
-
-    # ── 3. amount 缺失时补充 ───────────────────────────────────────────────
-    if "amount" not in df.columns:
-        if "close" in df.columns and "volume" in df.columns:
-            df["amount"] = df["close"].fillna(0) * df["volume"].fillna(0)
-        else:
-            df["amount"] = 0.0
-
-    # ── 4. 剔除无效行 ──────────────────────────────────────────────────────
-    df = df.dropna(subset=["open", "high", "low", "close"]).reset_index(drop=True)
-
-    # ── 5. 日期字符串化 + 排序 ────────────────────────────────────────────
-    df["date"] = df["date"].astype(str)
-    df = df.sort_values("date").reset_index(drop=True)
-
-    # ── 6. 只保留标准列 ────────────────────────────────────────────────────
-    keep = [c for c in ("date", "open", "high", "low", "close", "volume", "amount") if c in df.columns]
-    return df[keep]

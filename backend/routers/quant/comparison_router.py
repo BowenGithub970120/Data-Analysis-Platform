@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from backend.core.auth import get_current_user
 from backend.db import get_db
 from backend.db.models.comparison import Comparison as ComparisonModel
+from backend.repositories.comparison_repository import get_comparison_repository
 
 logger = logging.getLogger(__name__)
 
@@ -115,26 +116,23 @@ def create_comparison(
     db: Session = Depends(get_db),
     user: dict[str, Any] = Depends(get_current_user),
 ):
-    """创建新的回测对比任务（持久化到数据库）。"""
-    user_id = _get_user_id(user)
-    now = datetime.now(timezone.utc).isoformat()
+    """创建新的回测对比任务（持久化到数据库）。
 
-    cmp = ComparisonModel(
-        id=_generate_comparison_id(),
+    修复 (2026-07-05 Archi 修复批次 #1)：
+      写操作下沉到 ``ComparisonRepository.create``，路由层只做参数
+      解析和 ID 生成。
+    """
+    user_id = _get_user_id(user)
+    repo = get_comparison_repository()
+    cmp = repo.create(
+        db,
+        comparison_id=_generate_comparison_id(),
         user_id=user_id,
         name=req.name,
         description=req.description,
+        backtest_task_ids=req.backtest_task_ids,
         comparison_type=req.comparison_type,
-        is_public=False,
-        is_favorite=False,
-        created_at=now,
-        updated_at=now,
     )
-    cmp.backtest_task_ids = req.backtest_task_ids
-
-    db.add(cmp)
-    db.commit()
-    db.refresh(cmp)
 
     logger.info("Comparison created: id=%s user=%s name=%s", cmp.id, user_id, req.name)
     return _orm_to_item(cmp)
@@ -147,12 +145,13 @@ def list_comparisons(
     db: Session = Depends(get_db),
     user: dict[str, Any] = Depends(get_current_user),
 ):
-    """分页获取当前用户的对比列表。"""
-    user_id = _get_user_id(user)
+    """分页获取当前用户的对比列表。
 
-    query = db.query(ComparisonModel).filter(ComparisonModel.user_id == user_id)
-    total = query.count()
-    items = query.order_by(ComparisonModel.created_at.desc()).offset(offset).limit(limit).all()
+    修复 (2026-07-05)：查询逻辑下沉到 ``ComparisonRepository.list_for_user``。
+    """
+    user_id = _get_user_id(user)
+    repo = get_comparison_repository()
+    items, total = repo.list_for_user(db, user_id, limit=limit, offset=offset)
 
     return ComparisonListResponse(
         total=total,
@@ -165,8 +164,12 @@ def get_comparison(
     comparison_id: str,
     db: Session = Depends(get_db),
 ):
-    """获取单个对比详情。"""
-    cmp = db.query(ComparisonModel).filter(ComparisonModel.id == comparison_id).first()
+    """获取单个对比详情。
+
+    修复 (2026-07-05)：通过 ``ComparisonRepository.get_by_id`` 查询。
+    """
+    repo = get_comparison_repository()
+    cmp = repo.get_by_id(db, comparison_id)
     if not cmp:
         raise HTTPException(status_code=404, detail="Comparison not found")
     return _orm_to_item(cmp)
@@ -179,8 +182,12 @@ def update_comparison(
     db: Session = Depends(get_db),
     user: dict[str, Any] = Depends(get_current_user),
 ):
-    """更新对比元信息（仅允许修改自己的对比）。"""
-    cmp = db.query(ComparisonModel).filter(ComparisonModel.id == comparison_id).first()
+    """更新对比元信息（仅允许修改自己的对比）。
+
+    修复 (2026-07-05)：写操作下沉到 ``ComparisonRepository.update``。
+    """
+    repo = get_comparison_repository()
+    cmp = repo.get_by_id(db, comparison_id)
     if not cmp:
         raise HTTPException(status_code=404, detail="Comparison not found")
 
@@ -189,19 +196,14 @@ def update_comparison(
         raise HTTPException(status_code=403, detail="Not authorized to update this comparison")
 
     update_data = req.model_dump(exclude_none=True)
-    if "name" in update_data:
-        cmp.name = update_data["name"]
-    if "description" in update_data:
-        cmp.description = update_data["description"]
-    if "backtest_task_ids" in update_data:
-        cmp.backtest_task_ids = update_data["backtest_task_ids"]
-    if "is_favorite" in update_data:
-        cmp.is_favorite = update_data["is_favorite"]
-
-    cmp.updated_at = datetime.now(timezone.utc).isoformat()
-    db.commit()
-    db.refresh(cmp)
-
+    cmp = repo.update(
+        db,
+        cmp,
+        name=update_data.get("name"),
+        description=update_data.get("description"),
+        backtest_task_ids=update_data.get("backtest_task_ids"),
+        is_favorite=update_data.get("is_favorite"),
+    )
     return _orm_to_item(cmp)
 
 
@@ -211,8 +213,12 @@ def delete_comparison(
     db: Session = Depends(get_db),
     user: dict[str, Any] = Depends(get_current_user),
 ):
-    """删除对比（仅允许删除自己的对比）。"""
-    cmp = db.query(ComparisonModel).filter(ComparisonModel.id == comparison_id).first()
+    """删除对比（仅允许删除自己的对比）。
+
+    修复 (2026-07-05)：删除操作下沉到 ``ComparisonRepository.delete``。
+    """
+    repo = get_comparison_repository()
+    cmp = repo.get_by_id(db, comparison_id)
     if not cmp:
         raise HTTPException(status_code=404, detail="Comparison not found")
 
@@ -220,8 +226,7 @@ def delete_comparison(
     if cmp.user_id != user_id:
         raise HTTPException(status_code=403, detail="Not authorized to delete this comparison")
 
-    db.delete(cmp)
-    db.commit()
+    repo.delete(db, cmp)
 
     return {"message": "Comparison deleted successfully"}
 
@@ -231,14 +236,15 @@ def toggle_favorite(
     comparison_id: str,
     db: Session = Depends(get_db),
 ):
-    """切换收藏。"""
-    cmp = db.query(ComparisonModel).filter(ComparisonModel.id == comparison_id).first()
+    """切换收藏。
+
+    修复 (2026-07-05)：走 ``ComparisonRepository.toggle_favorite``。
+    """
+    repo = get_comparison_repository()
+    cmp = repo.get_by_id(db, comparison_id)
     if not cmp:
         raise HTTPException(status_code=404, detail="Comparison not found")
-    cmp.is_favorite = not cmp.is_favorite
-    cmp.updated_at = datetime.now(timezone.utc).isoformat()
-    db.commit()
-    db.refresh(cmp)
+    cmp = repo.toggle_favorite(db, cmp)
 
     return {"comparison_id": comparison_id, "is_favorite": cmp.is_favorite}
 
@@ -252,7 +258,8 @@ def get_metrics_comparison(
     db: Session = Depends(get_db),
 ):
     """返回多策略绩效指标对比表格。"""
-    cmp = db.query(ComparisonModel).filter(ComparisonModel.id == comparison_id).first()
+    repo = get_comparison_repository()
+    cmp = repo.get_by_id(db, comparison_id)
     if not cmp:
         raise HTTPException(status_code=404, detail="Comparison not found")
 
@@ -269,7 +276,8 @@ def get_equity_comparison(
     db: Session = Depends(get_db),
 ):
     """返回多策略资金曲线叠加数据（ECharts 格式）。"""
-    cmp = db.query(ComparisonModel).filter(ComparisonModel.id == comparison_id).first()
+    repo = get_comparison_repository()
+    cmp = repo.get_by_id(db, comparison_id)
     if not cmp:
         raise HTTPException(status_code=404, detail="Comparison not found")
 
@@ -286,7 +294,8 @@ def get_trades_comparison(
     db: Session = Depends(get_db),
 ):
     """返回多策略交易统计对比。"""
-    cmp = db.query(ComparisonModel).filter(ComparisonModel.id == comparison_id).first()
+    repo = get_comparison_repository()
+    cmp = repo.get_by_id(db, comparison_id)
     if not cmp:
         raise HTTPException(status_code=404, detail="Comparison not found")
 
@@ -303,7 +312,8 @@ def get_drawdown_comparison(
     db: Session = Depends(get_db),
 ):
     """返回多策略回撤曲线叠加数据。"""
-    cmp = db.query(ComparisonModel).filter(ComparisonModel.id == comparison_id).first()
+    repo = get_comparison_repository()
+    cmp = repo.get_by_id(db, comparison_id)
     if not cmp:
         raise HTTPException(status_code=404, detail="Comparison not found")
 
@@ -326,23 +336,15 @@ def sync_comparison_data(
     """
     手动触发对比数据同步。
     前端可传入已计算好的 4 维度数据写入 comparison_data。
+
+    修复 (2026-07-05)：走 ``ComparisonRepository.sync_comparison_data``。
     """
-    cmp = db.query(ComparisonModel).filter(ComparisonModel.id == comparison_id).first()
+    repo = get_comparison_repository()
+    cmp = repo.get_by_id(db, comparison_id)
     if not cmp:
         raise HTTPException(status_code=404, detail="Comparison not found")
 
-    data = body or {}
-    if "metrics_comparison" in data:
-        cmp.metrics_comparison_json = json.dumps(data["metrics_comparison"], ensure_ascii=False)
-    if "equity_comparison" in data:
-        cmp.equity_comparison_json = json.dumps(data["equity_comparison"], ensure_ascii=False)
-    if "trades_comparison" in data:
-        cmp.trades_comparison_json = json.dumps(data["trades_comparison"], ensure_ascii=False)
-    if "drawdown_comparison" in data:
-        cmp.drawdown_comparison_json = json.dumps(data["drawdown_comparison"], ensure_ascii=False)
-
-    cmp.updated_at = datetime.now(timezone.utc).isoformat()
-    db.commit()
+    repo.sync_comparison_data(db, cmp, body or {})
 
     return {"message": "Comparison data synced", "comparison_id": comparison_id}
 

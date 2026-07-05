@@ -331,7 +331,7 @@
   async function loadConfig() {
     try {
       const res = await api.getWechatConfig()
-      if (res.code === 0 && res.data) {
+      if (res.code === 200 && res.data) {
         const d = res.data as Record<string, string>
         wechatStatus.value = {
           configured: !!d.configured,
@@ -361,7 +361,7 @@
     saving.value = true
     try {
       const res = await api.saveWechatConfig(form.cookie, form.token)
-      if (res.code === 0) {
+      if (res.code === 200) {
         ElMessage.success('微信配置已保存')
         showConfigDialog.value = false
         form.cookie = ''
@@ -383,7 +383,7 @@
     testResult.value = null
     try {
       const res = await api.testWechatConfig()
-      if (res.code === 0 && res.data) {
+      if (res.code === 200 && res.data) {
         const d = res.data as Record<string, unknown>
         testResult.value = { valid: !!d.valid, msg: (d.msg as string) || '验证成功' }
       } else {
@@ -412,7 +412,7 @@
     adding.value = true
     try {
       const res = (await api.addWechatAccount(addForm.name, addForm.gh_id)) as any
-      if (res.code === 0) {
+      if (res.code === 200) {
         ElMessage.success(`已添加「${addForm.name}」`)
         showAddDialog.value = false
         addForm.name = ''
@@ -444,7 +444,7 @@
     deleting.value = true
     try {
       const res = await api.deleteWechatAccount(deletingAccount.value.id)
-      if (res.code === 0) {
+      if (res.code === 200) {
         ElMessage.success(`已删除「${deletingAccount.value.name}」`)
         showDeleteConfirm.value = false
         deletingAccount.value = null
@@ -465,7 +465,7 @@
     const enabled = newEnabled === true
     try {
       const res = await api.toggleWechatAccount(acct.id, enabled)
-      if (res.code === 0) {
+      if (res.code === 200) {
         acct.enabled = enabled ? 1 : 0
         ElMessage.success(enabled ? `「${acct.name}」已启用` : `「${acct.name}」已禁用`)
       }

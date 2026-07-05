@@ -90,6 +90,8 @@ backend/check_data.py
 *.bak
 *.utf8
 _debug_bak.txt
+deliverables/engineering-assurance/
+deliverables/gstack/
 deliverables/broken_lines.txt
 deliverables/_load_cookies_gbk.txt
 deliverables/_load_cookies_raw.txt
@@ -102,6 +104,10 @@ __pycache__/
 
 # Supabase temp
 supabase/.temp/
+
+# Test backups
+backend/tests/deleted_skip_files_backup/
+backend/tests/skip_xfail_report.txt
 
 # Misc
 pandaai-full.png

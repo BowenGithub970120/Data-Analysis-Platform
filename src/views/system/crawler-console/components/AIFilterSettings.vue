@@ -163,7 +163,7 @@
 
   async function loadAiStatus() {
     const res = await api.getAiClassifierStatus()
-    if (res.code === 0 && res.data) {
+    if (res.code === 200 && res.data) {
       const d = res.data as unknown as AiStatusType
       aiStatus.value.enabled = d.enabled ?? false
       aiStatus.value.engine = d.engine || 'gemini'
@@ -176,7 +176,7 @@
     aiSaving.value = true
     try {
       const res = await api.saveAiConfig(aiForm.value)
-      if (res.code === 0 && res.data) {
+      if (res.code === 200 && res.data) {
         const d = res.data as unknown as AiStatusType
         aiStatus.value.enabled = d.enabled ?? aiStatus.value.enabled
         aiStatus.value.engine = d.engine || aiStatus.value.engine
@@ -198,7 +198,7 @@
     aiTest.value.error = ''
     try {
       const res = await api.testAiClassifier(aiTest.value.title)
-      if (res.code === 0) aiTest.value.result = res.data
+      if (res.code === 200) aiTest.value.result = res.data
       else aiTest.value.error = (res as any).msg || '调用失败'
     } catch (e: unknown) {
       aiTest.value.error = e instanceof Error ? e.message : '调用失败'

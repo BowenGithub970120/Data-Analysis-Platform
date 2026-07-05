@@ -5,6 +5,7 @@
 
 import json
 import logging
+import os
 from typing import Any
 
 import requests
@@ -15,6 +16,13 @@ from backend.crawlers.anti_crawl import AntiCrawlSession, DelayScheduler
 from .base_crawler import BaseMiniProgramCrawler
 
 logger = logging.getLogger(__name__)
+
+# 抓包类请求的 TLS 校验开关。
+# 反爬场景下目标站偶发使用自签 / 过期证书，硬性开启会断流。
+# 升级为可配置开关（默认关闭校验，保留反爬兼容能力）：
+#   CRAWLER_VERIFY_SSL=true  → 启用证书校验
+#   CRAWLER_VERIFY_SSL=false → 禁用证书校验（默认，向后兼容）
+_CRAWLER_VERIFY_SSL = os.environ.get("CRAWLER_VERIFY_SSL", "").lower() in ("1", "true", "yes")
 
 
 class AbaguiCrawler(BaseMiniProgramCrawler):
@@ -93,7 +101,10 @@ class AbaguiCrawler(BaseMiniProgramCrawler):
             max_pages: 每个分组最大翻页数（0=不限）
             incremental: 是否增量模式（默认 True）
         """
-        urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+        if not _CRAWLER_VERIFY_SSL:
+            urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+        else:
+            logger.debug("CRAWLER_VERIFY_SSL=true, 启用证书校验")
 
         max_pages = int(kwargs.get("max_pages", 0) or self.config.get("max_pages", 5))
         incremental = kwargs.get("incremental", True)

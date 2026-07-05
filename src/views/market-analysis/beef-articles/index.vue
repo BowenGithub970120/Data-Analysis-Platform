@@ -304,7 +304,7 @@
 
   async function loadFilterOptions() {
     const res = await api.getFilterOptions()
-    if (res.code === 0) {
+    if (res.code === 200) {
       columnFilters.source = res.data.source
       columnFilters.category = res.data.category
       columnFilters.product_type = res.data.product_type
@@ -360,7 +360,7 @@
     batchDeleting.value = true
     try {
       const result = await api.batchDeleteArticles(ids)
-      if (result.code === 0) {
+      if (result.code === 200) {
         ElMessage.success(`已删除 ${result.data?.deleted ?? ids.length} 篇`)
         selectedIds.value = []
         await Promise.all([store.fetchArticles(), loadFilterOptions()])

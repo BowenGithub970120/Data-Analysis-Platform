@@ -191,19 +191,6 @@ class TestStrategyRepository:
 
         assert mock_strategy.name == original_name
 
-    @pytest.mark.skip(reason="archive_strategy method removed from StrategyRepository")
-    def test_archive_strategy(self, mock_strategy):
-        """Test archive_strategy sets status to archived"""
-        from backend.repositories.strategy_repository import StrategyRepository
-
-        repo = StrategyRepository()
-        mock_db = MagicMock()
-
-        repo.archive_strategy(mock_db, mock_strategy)
-
-        assert mock_strategy.status == "archived"
-        assert mock_strategy.updated_at is not None
-
     def test_serialize_strategy(self, mock_strategy):
         """Test serialize_strategy returns dict"""
         from backend.repositories.strategy_repository import StrategyRepository

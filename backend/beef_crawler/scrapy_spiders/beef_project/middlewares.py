@@ -5,12 +5,19 @@ Scrapy Middlewares — UA 轮换 + 重试 + curl_cffi 下载器
 """
 
 import logging
+import os
 import random
 
 from scrapy.downloadermiddlewares.retry import RetryMiddleware
 from scrapy.utils.response import response_status_message
 
 logger = logging.getLogger(__name__)
+
+# curl_cffi 通道的 TLS 校验开关。
+# Akamai WAF 反爬目标偶发自签证书；与上面 abagui 抓包保持一致，默认禁用。
+#   CRAWLER_VERIFY_SSL=true  → 启用证书校验
+#   CRAWLER_VERIFY_SSL=false → 禁用证书校验（默认）
+_CRAWLER_VERIFY_SSL = os.environ.get("CRAWLER_VERIFY_SSL", "").lower() in ("1", "true", "yes")
 
 
 class RandomUserAgentMiddleware:
@@ -126,7 +133,7 @@ class CurlCffiDownloaderMiddleware:
                 impersonate=impersonate,
                 proxies=proxies,
                 timeout=timeout,
-                verify=False,
+                verify=_CRAWLER_VERIFY_SSL,
                 allow_redirects=True,
             )
             # 将 curl_cffi 响应转换为 Scrapy Response

@@ -1,74 +1,35 @@
-"""AES-256-GCM API Key 加密/解密工具"""
+"""AES-256-GCM API Key 加密/解密工具 — **向后兼容 shim**。
 
+历史：
+  2026-07-05 之前，``decrypt_api_key`` / ``encrypt_api_key`` 实际定义
+  在本文件中，ollama 跨 DDD 限界上下文反向 import 此处，违反 ADR-002
+  的"上下文独立性"原则（详见 ``deliverables/engineering-assurance/
+  tech-debt-full-2026-07-05.md`` 第 24 行架构债）。
+
+迁移：
+  Archi 修复批次 #1 已把真实实现迁出到
+  ``backend.src.shared.common.api_key_crypto``，本文件改为 thin
+  re-export，所有旧 import 路径继续可用。
+
+后续计划：
+  v3.1 之前所有 llm_settings 内部 import 切到 shared/common；之后本
+  shim 可删除。
+"""
 from __future__ import annotations
 
-import base64
-import logging
-import os
+# ── 真实实现的 thin re-export ─────────────────────────────────────
+from backend.src.shared.common.api_key_crypto import (  # noqa: F401
+    DECRYPT_FAILED_MSG,
+    decrypt_api_key,
+    encrypt_api_key,
+)
 
-from cryptography.exceptions import InvalidTag
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+# 保持旧模块导出名（部分调用方可能用 ``_DECRYPT_FAILED_MSG``）
+_DECRYPT_FAILED_MSG = DECRYPT_FAILED_MSG
 
-logger = logging.getLogger(__name__)
-
-_ENV_KEY_NAME = "LLM_KEY_ENCRYPTION_KEY"
-
-# 进程级缓存：同一个进程内加解密使用同一个 key
-_cached_key: bytes | None = None
-
-
-def _get_or_generate_key() -> bytes:
-    """获取加密密钥（进程级缓存，未配置时自动生成并警告）。
-
-    每次调用都会从 os.getenv 读取，确保 .env 延迟加载场景下也能获取到环境变量。
-    """
-    global _cached_key
-    if _cached_key is not None:
-        return _cached_key
-
-    key = os.getenv(_ENV_KEY_NAME, "")
-    if not key:
-        key = os.urandom(32).hex()
-        import warnings
-
-        warnings.warn(
-            f"环境变量 {_ENV_KEY_NAME} 未设置，已自动生成临时密钥（重启后加密数据不可解密）。\n"
-            f"生产环境请在 .env 中设置: LLM_KEY_ENCRYPTION_KEY={key}",
-            RuntimeWarning,
-        )
-    elif len(key) != 64:
-        raise ValueError(f"{_ENV_KEY_NAME} 必须是 64 个十六进制字符（32 字节）")
-
-    _cached_key = bytes.fromhex(key)
-    return _cached_key
-
-
-def encrypt_api_key(plaintext: str) -> str:
-    """加密 API Key → Base64 字符串"""
-    if not plaintext:
-        return ""
-    key = _get_or_generate_key()
-    nonce = os.urandom(12)
-    aesgcm = AESGCM(key)
-    ciphertext = aesgcm.encrypt(nonce, plaintext.encode("utf-8"), None)
-    return base64.b64encode(nonce + ciphertext).decode("ascii")
-
-
-_DECRYPT_FAILED_MSG = "__DECRYPT_FAILED__"
-
-
-def decrypt_api_key(ciphertext_b64: str) -> str:
-    """解密 Base64 字符串 → 明文 API Key。
-    解密失败（密钥不匹配等）时返回 __DECRYPT_FAILED__ 标记，不抛异常。
-    调用方应检查此标记做降级处理。"""
-    if not ciphertext_b64:
-        return ""
-    try:
-        key = _get_or_generate_key()
-        raw = base64.b64decode(ciphertext_b64)
-        nonce, ciphertext = raw[:12], raw[12:]
-        aesgcm = AESGCM(key)
-        return aesgcm.decrypt(nonce, ciphertext, None).decode("utf-8")
-    except (InvalidTag, ValueError, Exception) as e:
-        logger.warning(f"API Key 解密失败（密钥不匹配或数据损坏）: {type(e).__name__}: {e}")
-        return _DECRYPT_FAILED_MSG
+__all__ = [
+    "_DECRYPT_FAILED_MSG",
+    "DECRYPT_FAILED_MSG",
+    "decrypt_api_key",
+    "encrypt_api_key",
+]

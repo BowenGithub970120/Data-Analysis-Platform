@@ -19,6 +19,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel
 
 from backend.core.auth import get_current_user
+from backend.core.responses import success, bad_request
 from backend.services.beef_service import beef_service
 
 logger = logging.getLogger(__name__)
@@ -38,7 +39,7 @@ def get_scheduler_config():
     """获取文章爬虫定时配置"""
     from beef_crawler import database as db
 
-    return {"code": 0, "data": db.get_scheduler_config()}
+    return success(data=db.get_scheduler_config())
 
 
 @router.post("/schedule/config")
@@ -61,15 +62,15 @@ async def save_scheduler_config(request: Request):
     proxy_enabled = bool(body.get("proxy_enabled", False))
     proxy_url = str(body.get("proxy_url", "") or "").strip()
     if proxy_enabled and not proxy_url:
-        return {"code": -1, "msg": "启用代理时必须填写代理地址"}
+        return bad_request("启用代理时必须填写代理地址")
     if proxy_url and not (
         proxy_url.startswith("http://") or proxy_url.startswith("https://") or proxy_url.startswith("socks5://")
     ):
-        return {"code": -1, "msg": "代理地址必须以 http://、https:// 或 socks5:// 开头"}
+        return bad_request("代理地址必须以 http://、https:// 或 socks5:// 开头")
     if interval_hours not in (1, 3, 6, 12, 24):
-        return {"code": -1, "msg": "interval_hours 必须是 1/3/6/12/24 之一"}
+        return bad_request("interval_hours 必须是 1/3/6/12/24 之一")
     if global_limit < 1 or global_limit > 100:
-        return {"code": -1, "msg": "global_limit 必须在 1-100 之间"}
+        return bad_request("global_limit 必须在 1-100 之间")
 
     db.save_scheduler_config(
         enabled,
@@ -82,9 +83,8 @@ async def save_scheduler_config(request: Request):
         proxy_url,
     )
     sched.start_scheduler(enabled, interval_hours)
-    return {
-        "code": 0,
-        "data": {
+    return success(
+        data={
             "enabled": enabled,
             "interval_hours": interval_hours,
             "global_limit": global_limit,
@@ -94,7 +94,7 @@ async def save_scheduler_config(request: Request):
             "proxy_enabled": proxy_enabled,
             "proxy_url": proxy_url,
         },
-    }
+    )
 
 
 # ══════════════════════════════════════════════════════════════
@@ -111,7 +111,7 @@ def get_spider_schedules():
     schedules = db.get_spider_schedules()
     article_set = set(ARTICLE_SPIDER_NAMES)
     schedules = [s for s in schedules if s.get("spider_name") in article_set]
-    return {"code": 0, "data": schedules}
+    return success(data=schedules)
 
 
 @router.post("/schedule/spiders/init")
@@ -126,7 +126,7 @@ async def init_spider_schedules(request: Request):
         body = {}
     default_interval = body.get("default_interval_hours", 6)
     db.init_spider_schedules(default_interval)
-    return {"code": 0, "data": {"msg": "爬虫定时配置已初始化", "default_interval_hours": default_interval}}
+    return success(data={"msg": "爬虫定时配置已初始化", "default_interval_hours": default_interval})
 
 
 @router.post("/schedule/spiders/{spider_name}")
@@ -136,7 +136,7 @@ async def update_spider_schedule(spider_name: str, request: Request):
     from beef_crawler.spider_registry import ARTICLE_SPIDER_NAMES
 
     if spider_name not in ARTICLE_SPIDER_NAMES:
-        return {"code": -1, "msg": "该接口仅支持文章爬虫，海关监听请使用独立监听配置"}
+        return bad_request("该接口仅支持文章爬虫，海关监听请使用独立监听配置")
 
     try:
         body = await request.json() or {}
@@ -146,10 +146,10 @@ async def update_spider_schedule(spider_name: str, request: Request):
     enabled = body.get("enabled", True)
     interval_hours = body.get("interval_hours", 6)
     if interval_hours not in (1, 3, 6, 12, 24):
-        return {"code": -1, "msg": "interval_hours 必须是 1/3/6/12/24 之一"}
+        return bad_request("interval_hours 必须是 1/3/6/12/24 之一")
 
     db.update_spider_schedule(spider_name, enabled, interval_hours)
-    return {"code": 0, "data": {"spider_name": spider_name, "enabled": enabled, "interval_hours": interval_hours}}
+    return success(data={"spider_name": spider_name, "enabled": enabled, "interval_hours": interval_hours})
 
 
 # ══════════════════════════════════════════════════════════════
@@ -163,7 +163,10 @@ def trigger_article_crawl():
     from beef_crawler.schedulers import article_scheduler as sched
 
     result = sched.trigger_manual()
-    return {"code": 0 if result.get("triggered") else -1, "data": result, "msg": result.get("msg", "")}
+    if result.get("triggered"):
+        return success(data=result)
+    else:
+        return bad_request(result.get("msg", ""))
 
 
 @router.post("/stop")
@@ -172,7 +175,10 @@ def stop_article_crawl():
     from beef_crawler.schedulers import article_scheduler as sched
 
     result = sched.stop_crawl()
-    return {"code": 0 if result.get("stopped") else -1, "data": result, "msg": result.get("msg", "")}
+    if result.get("stopped"):
+        return success(data=result)
+    else:
+        return bad_request(result.get("msg", ""))
 
 
 @router.get("/status")
@@ -181,7 +187,7 @@ def get_article_crawl_status():
     from beef_crawler.schedulers import article_scheduler as sched
 
     status = sched.get_status()
-    return {"code": 0, "data": status}
+    return success(data=status)
 
 
 # ══════════════════════════════════════════════════════════════
@@ -243,17 +249,16 @@ async def manual_crawl(body: ManualCrawlRequest = ManualCrawlRequest()):
         + "; ".join(f"{r['name']}: {'已启动' if r['started'] else r['msg']}" for r in results),
     )
 
-    return {
-        "code": 0,
-        "data": {"triggered": started_any, "results": results},
-        "msg": (
+    return success(
+        data={"triggered": started_any, "results": results},
+        message=(
             "已通过 DDD crawler 模块触发价格爬虫"
             if started_any
             else "所有价格爬虫已在运行中"
             if already_running
             else "爬虫启动失败"
         ),
-    }
+    )
 
 
 @router.post("/ddd/stop")
@@ -278,11 +283,7 @@ async def stop_price_crawl():
         ended_at=now_iso,
     )
 
-    return {
-        "code": 0,
-        "data": {"results": results},
-        "msg": "已通过 DDD crawler 模块发送停止信号",
-    }
+    return success(data={"results": results}, message="已通过 DDD crawler 模块发送停止信号")
 
 
 # ══════════════════════════════════════════════════════════════
@@ -295,9 +296,8 @@ def get_crawl_progress():
     """获取爬取进度详情"""
     row = beef_service.get_crawl_progress()
     if not row:
-        return {
-            "code": 0,
-            "data": {
+        return success(
+            data={
                 "running": False,
                 "total_spiders": 0,
                 "completed_spiders": 0,
@@ -305,7 +305,7 @@ def get_crawl_progress():
                 "current_spider": "",
                 "spider_progress": {},
             },
-        }
+        )
 
     spider_progress_raw = row.get("spider_progress", "{}")
     try:
@@ -314,9 +314,8 @@ def get_crawl_progress():
         logger.exception("Suppressed error in article_crawler")
         spider_progress = {}
 
-    return {
-        "code": 0,
-        "data": {
+    return success(
+        data={
             "running": bool(row.get("running", 0)),
             "total_spiders": row.get("total_spiders", 0),
             "completed_spiders": row.get("completed_spiders", 0),
@@ -324,11 +323,11 @@ def get_crawl_progress():
             "current_spider": row.get("current_spider", ""),
             "spider_progress": spider_progress,
         },
-    }
+    )
 
 
 @router.get("/logs")
 def crawl_logs(limit: int = Query(10, ge=1, le=500)):
     """获取爬取日志"""
     logs = beef_service.get_crawl_logs(limit=limit)
-    return {"code": 0, "data": logs}
+    return success(data=logs)

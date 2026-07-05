@@ -27,10 +27,18 @@ if str(_SRC_PATH) not in sys.path:
 # ---------------------------------------------------------------------------
 # 辅助：重置 crypto 模块的缓存状态
 # ---------------------------------------------------------------------------
+# 注意：_get_or_generate_key / _cached_key 已于 2026-07-05 迁至
+# backend.src.shared.common.api_key_crypto（ADR-002 跨上下文共享）。
+# llm_settings/api/crypto.py 现为 thin re-export shim，不再包含内部实现。
+# 测试直接引用真实实现。
+_REAL_CRYPTO_MODULE = "backend.src.shared.common.api_key_crypto"
+
+
 def _reset_crypto_cache():
     """重置 crypto 模块的缓存密钥，确保测试隔离"""
-    import backend.src.apps.llm_settings.api.crypto as _crypto
+    import importlib
 
+    _crypto = importlib.import_module(_REAL_CRYPTO_MODULE)
     _crypto._cached_key = None
     # 清除可能引入的环境变量副作用
     for _k in ("LLM_KEY_ENCRYPTION_KEY",):
@@ -47,7 +55,8 @@ class TestGetOrGenerateKey:
     def test_uses_os_getenv_at_call_time(self):
         """核心修复验证：_get_or_generate_key 使用 os.getenv（而非 os.environ 或模块级缓存）"""
         _reset_crypto_cache()
-        import backend.src.apps.llm_settings.api.crypto as _crypto
+        import importlib
+        _crypto = importlib.import_module(_REAL_CRYPTO_MODULE)
 
         # _get_or_generate_key 必须通过 os.getenv 读取
         with patch.object(os, "getenv", wraps=os.getenv) as mock_getenv:
@@ -62,7 +71,8 @@ class TestGetOrGenerateKey:
     def test_returns_cached_key_on_subsequent_calls(self):
         """缓存行为：第一次调用生成并缓存，后续调用返回缓存值"""
         _reset_crypto_cache()
-        import backend.src.apps.llm_settings.api.crypto as _crypto
+        import importlib
+        _crypto = importlib.import_module(_REAL_CRYPTO_MODULE)
 
         _crypto._cached_key = None
         key1 = _crypto._get_or_generate_key()
@@ -72,7 +82,8 @@ class TestGetOrGenerateKey:
     def test_generated_key_is_valid_32_bytes(self):
         """生成的随机密钥是 32 字节（AES-256-GCM）"""
         _reset_crypto_cache()
-        import backend.src.apps.llm_settings.api.crypto as _crypto
+        import importlib
+        _crypto = importlib.import_module(_REAL_CRYPTO_MODULE)
 
         _crypto._cached_key = None
         with patch.object(os, "getenv", return_value=""):

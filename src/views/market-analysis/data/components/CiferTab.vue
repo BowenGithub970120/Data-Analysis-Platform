@@ -349,13 +349,13 @@
         getMonitorFilterOptions()
       ])
 
-      if (dataRes.code === 0) {
+      if (dataRes.code === 200) {
         const d = (dataRes.data as Record<string, any>) || {}
         allData.value = d.enterprises || []
         lastUpdate.value = d.stats?.last_update || '-'
       }
 
-      if (filterRes.code === 0) {
+      if (filterRes.code === 200) {
         const f = (filterRes.data as Record<string, string[]>) || {}
         Object.assign(filterOptions, {
           country: f.country || [],
@@ -468,7 +468,7 @@
         .map((r) => r.id)
         .filter((v): v is number | string => v !== undefined && v !== null)
       const res = await deleteMonitorEnterprises(ids)
-      if (res.code === 0) {
+      if (res.code === 200) {
         ElMessage.success('删除成功')
         selectedRows.value = []
         await loadData()

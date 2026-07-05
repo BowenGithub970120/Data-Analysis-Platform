@@ -97,7 +97,7 @@
     loading.value = true
     try {
       const res = await getTableSelect(keyword.value || undefined)
-      if (res.code === 0 && res.data) {
+      if (res.code === 200 && res.data) {
         tableList.value = res.data as TableInfo[]
         total.value = (res.data as TableInfo[]).length
       }

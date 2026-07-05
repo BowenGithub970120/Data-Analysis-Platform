@@ -89,7 +89,7 @@
     "@vueuse/core": "^13.9.0",
     "@wangeditor/editor": "^5.1.23",
     "@wangeditor/editor-for-vue": "^5.1.12",
-    "crypto-js": "^4.2.0",
+
     "dayjs": "^1.11.19",
     "decimal.js": "^10.6.0",
     "dompurify": "^3.4.7",
@@ -102,7 +102,7 @@
     "jszip": "^3.10.1",
     "lodash-es": "^4.17.21",
     "mitt": "^3.0.1",
-    "monaco-editor": "0.31.0",
+    "monaco-editor": "0.45.0",
     "monaco-sql-languages": "^0.15.1",
     "nprogress": "^0.2.0",
     "ohash": "^2.0.11",
