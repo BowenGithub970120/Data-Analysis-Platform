@@ -33,13 +33,17 @@ from .history_table_parse import (
     CALIBER_KEYWORDS,
     METRIC_KEYWORDS,
     _normalize_sheet_name,
+    _parse_customs_field,  # noqa: F401  # 重导出给 __init__.py
+    _parse_history_field_name,  # noqa: F401  # 重导出给 __init__.py
     _parse_huiyi_field,
+    _parse_mofcom_field,  # noqa: F401  # 重导出给 __init__.py
 )
 
 # ── 常量（对外导出）───────────────────────────────────────────────────────────
 from .history_table_pivot import (
     HISTORY_FILTER_LABELS,
     SOURCE_TABLES,
+    get_market_insight_history_table,  # noqa: F401  # 重导出给 __init__.py
 )
 
 # ── 重导出：子模块公共接口 ──────────────────────────────────────────────────
@@ -47,8 +51,10 @@ from .history_table_sync import (
     _build_raw_headers,
     _get_header_row_index,
     _get_market_insight_db_path,
+    _infer_region_scope,  # noqa: F401  # 重导出给 __init__.py
     _normalize_series_dates,
     _read_sheet_raw,
+    sync_market_insight_excel_to_sqlite,  # noqa: F401  # 重导出给 __init__.py
 )
 from .orchestrator import _build_market_insight_result
 
