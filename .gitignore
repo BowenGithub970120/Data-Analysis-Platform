@@ -9,6 +9,9 @@ ruff_errors.txt
 stylelint_errors.txt
 stylelint_errors2.txt
 
+# Lint caches
+.eslintcache
+
 # Build output
 dist/
 build/

@@ -50,14 +50,14 @@
   },
   "lint-staged": {
     "*.{js,ts,mjs,mts,tsx}": [
-      "eslint --fix",
+      "eslint --fix --cache --cache-location .eslintcache",
       "prettier --write"
     ],
     "*.{cjs,json,jsonc}": [
       "prettier --write"
     ],
     "*.vue": [
-      "eslint --fix",
+      "eslint --fix --cache --cache-location .eslintcache",
       "stylelint --fix --allow-empty-input",
       "prettier --write"
     ],
@@ -89,7 +89,6 @@
     "@vueuse/core": "^13.9.0",
     "@wangeditor/editor": "^5.1.23",
     "@wangeditor/editor-for-vue": "^5.1.12",
-
     "dayjs": "^1.11.19",
     "decimal.js": "^10.6.0",
     "dompurify": "^3.4.7",

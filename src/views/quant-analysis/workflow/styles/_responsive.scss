@@ -1,0 +1,12 @@
+@media (max-width: ($breakpoint-lg - 1px)) {
+  .wf-main {
+    grid-template-columns: 180px 1fr 240px;
+  }
+}
+
+@media (max-width: ($breakpoint-md - 1px)) {
+  .wf-main {
+    grid-template-rows: auto 1fr auto;
+    grid-template-columns: 1fr;
+  }
+}

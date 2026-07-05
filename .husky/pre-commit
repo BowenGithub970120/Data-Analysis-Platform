@@ -4,6 +4,9 @@
 
 echo "🔍 Running pre-commit checks..."
 
+# Increase Node memory for large lint-staged runs (prevents OOM on 200+ files)
+export NODE_OPTIONS="--max-old-space-size=4096"
+
 # ---- 前端 lint-staged（ESLint + Prettier + Stylelint） ----
 if [ -f "package.json" ]; then
   echo "  → lint-staged..."

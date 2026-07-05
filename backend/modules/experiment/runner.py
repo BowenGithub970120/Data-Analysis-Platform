@@ -12,7 +12,6 @@ import contextlib
 import copy
 import json
 import logging
-import random
 import time
 from collections.abc import Callable
 from datetime import datetime
@@ -21,6 +20,16 @@ from typing import Any
 import httpx
 
 from backend.core.config import settings
+from backend.modules.experiment._runner_utils import (
+    build_best_output,
+    build_generator_hints,
+    compute_oos_window,
+    extract_indicator_params,
+    parse_dates,
+    parse_llm_params,
+    random_fallback_params,
+    slim_result,
+)
 from backend.modules.experiment.evolution import StrategyEvolutionService
 from backend.modules.experiment.optimizers import make_optimizer
 from backend.modules.experiment.regime import MarketRegimeService
@@ -140,7 +149,7 @@ class ExperimentRunnerService:
             except Exception as exc:
                 logger.warning("LLM call failed at round %d: %s — falling back to random", round_num, exc)
                 llm_failed = True
-                current_params = self._random_fallback_params(parameter_space)
+                current_params = random_fallback_params(parameter_space)
 
             # 2b. Apply overrides and run backtest
             candidate_snapshot = self._apply_overrides_to_snapshot(snapshot, current_params)
@@ -207,11 +216,11 @@ class ExperimentRunnerService:
         elapsed = round(time.time() - t0, 1)
 
         indicator_code = snapshot.get("code") or ""
-        indicator_params = self._extract_indicator_params(indicator_code)
+        indicator_params = extract_indicator_params(indicator_code)
 
         return {
             "regime": regime,
-            "generatorHints": self._build_generator_hints(regime) if regime else {},
+            "generatorHints": build_generator_hints(regime) if regime else {},
             "indicatorParams": indicator_params,
             "rounds": round_details,
             "rankedStrategies": [
@@ -222,7 +231,7 @@ class ExperimentRunnerService:
                     "overrides": rd["params"],
                     "snapshot": best_snapshot if rd["round"] == max(rd["round"] for rd in round_details) else {},
                     "score": rd["score"],
-                    "result": self._slim_result(
+                    "result": slim_result(
                         best_result if rd["round"] == max(rd2["round"] for rd2 in round_details) else {}
                     ),
                 }
@@ -350,7 +359,7 @@ class ExperimentRunnerService:
             user_prompt=user_prompt,
             temperature=0.7,
         )
-        return self._parse_llm_params(content, parameter_space)
+        return parse_llm_params(content, parameter_space)
 
     async def _llm_optimize_params(
         self,
@@ -378,7 +387,7 @@ class ExperimentRunnerService:
 
         param_space_str = json.dumps(parameter_space, indent=2, ensure_ascii=False) if parameter_space else "{}"
         current_params_str = json.dumps(current_params, indent=2, ensure_ascii=False)
-        result_str = json.dumps(self._slim_result(backtest_result), indent=2, ensure_ascii=False)
+        result_str = json.dumps(slim_result(backtest_result), indent=2, ensure_ascii=False)
         score_str = json.dumps(score, indent=2, ensure_ascii=False)
 
         user_prompt = (
@@ -398,89 +407,7 @@ class ExperimentRunnerService:
             user_prompt=user_prompt,
             temperature=0.5,
         )
-        return self._parse_llm_params(content, parameter_space)
-
-    @staticmethod
-    def _parse_llm_params(content: str, parameter_space: dict[str, Any]) -> dict[str, Any]:
-        """Parse LLM response content into a parameter dict.
-
-        Attempts JSON extraction. Falls back to empty dict on parse failure.
-        Validates that parsed keys exist in the parameter space (if space is non-empty).
-        """
-        # Strip markdown code fences if present
-        text = content.strip()
-        if text.startswith("```"):
-            lines = text.split("\n")
-            # Remove first line (```json or ```) and last line (```)
-            lines = [line for line in lines if not line.strip().startswith("```")]
-            text = "\n".join(lines).strip()
-
-        try:
-            parsed: dict[str, Any] = json.loads(text)
-        except json.JSONDecodeError:
-            # Try to find JSON object in the text
-            start = text.find("{")
-            end = text.rfind("}") + 1
-            if start >= 0 and end > start:
-                try:
-                    parsed = json.loads(text[start:end])
-                except json.JSONDecodeError:
-                    logger.warning("Failed to parse LLM params from response: %s", text[:200])
-                    return {}
-            else:
-                logger.warning("No JSON object found in LLM response: %s", text[:200])
-                return {}
-
-        if not isinstance(parsed, dict):
-            logger.warning("LLM params is not a dict: %s", type(parsed))
-            return {}
-
-        # Validate keys against parameter space (if provided)
-        if parameter_space:
-            valid_keys = set(parameter_space.keys())
-            # Also accept dotted-path keys that start with valid parameter space keys
-            filtered: dict[str, Any] = {}
-            for key, value in parsed.items():
-                root_key = key.split(".")[0]
-                if root_key in valid_keys or not valid_keys:
-                    filtered[key] = value
-            return filtered
-
-        return parsed
-
-    @staticmethod
-    def _random_fallback_params(parameter_space: dict[str, Any]) -> dict[str, Any]:
-        """Generate random parameter values when LLM is unavailable.
-
-        For each parameter in the space, picks a random value from the allowed range/list.
-        Supports space formats: {"param": [v1, v2, ...]} and {"param": {"min": X, "max": Y}}.
-        """
-        if not parameter_space:
-            return {}
-
-        result: dict[str, Any] = {}
-        for key, spec in parameter_space.items():
-            if isinstance(spec, list) and spec:
-                result[key] = random.choice(spec)
-            elif isinstance(spec, dict):
-                min_val = spec.get("min")
-                max_val = spec.get("max")
-                step = spec.get("step")
-                if min_val is not None and max_val is not None:
-                    if isinstance(min_val, int) and isinstance(max_val, int):
-                        result[key] = random.randint(min_val, max_val)
-                    else:
-                        value = random.uniform(float(min_val), float(max_val))
-                        if step is not None:
-                            step_f = float(step)
-                            value = round(value / step_f) * step_f
-                        result[key] = round(value, 6)
-                elif isinstance(spec, list) and spec:
-                    result[key] = random.choice(spec)
-            # If spec is a single value, use it directly
-            elif spec is not None and not isinstance(spec, (list, dict)):
-                result[key] = spec
-        return result
+        return parse_llm_params(content, parameter_space)
 
     async def _run_backtest_with_params(
         self,
@@ -561,7 +488,7 @@ class ExperimentRunnerService:
                     "overrides": candidate.get("overrides") or {},
                     "snapshot": candidate["snapshot"],
                     "score": score,
-                    "result": self._slim_result(result),
+                    "result": slim_result(result),
                 }
             )
 
@@ -570,13 +497,13 @@ class ExperimentRunnerService:
 
         return {
             "regime": regime,
-            "generatorHints": self._build_generator_hints(regime),
+            "generatorHints": build_generator_hints(regime),
             "experiment": {
                 "candidateCount": len(ranked),
                 "rankedCount": len(ranked),
             },
             "rankedStrategies": ranked,
-            "bestStrategyOutput": self._build_best_output(best),
+            "bestStrategyOutput": build_best_output(best),
         }
 
     def run_structured_tune(
@@ -604,7 +531,7 @@ class ExperimentRunnerService:
         regime = self.detect_regime(base)
 
         oos_enabled_input = payload.get("oosValidation", True)
-        oos_window = self._compute_oos_window(start_date, end_date) if oos_enabled_input else None
+        oos_window = compute_oos_window(start_date, end_date) if oos_enabled_input else None
         if oos_window is not None:
             train_start = oos_window["train_start"]
             train_end = oos_window["train_end"]
@@ -662,7 +589,7 @@ class ExperimentRunnerService:
                         "overrides": candidate.get("overrides") or {},
                         "snapshot": candidate["snapshot"],
                         "score": score,
-                        "result": self._slim_result(result),
+                        "result": slim_result(result),
                     }
                 )
 
@@ -674,7 +601,7 @@ class ExperimentRunnerService:
         global_best_score = float((best or {}).get("score", {}).get("overallScore", 0) or 0)
 
         indicator_code = snapshot.get("code") or ""
-        indicator_params = self._extract_indicator_params(indicator_code)
+        indicator_params = extract_indicator_params(indicator_code)
 
         oos_meta = None
         if oos_start is not None and oos_end is not None:
@@ -689,7 +616,7 @@ class ExperimentRunnerService:
 
         return {
             "regime": regime,
-            "generatorHints": self._build_generator_hints(regime) if regime else {},
+            "generatorHints": build_generator_hints(regime) if regime else {},
             "indicatorParams": indicator_params,
             "rounds": [
                 {
@@ -702,7 +629,7 @@ class ExperimentRunnerService:
                 }
             ],
             "rankedStrategies": ranked[:50],
-            "bestStrategyOutput": self._build_best_output(best),
+            "bestStrategyOutput": build_best_output(best),
             "oosValidation": oos_meta,
             "scoringWeights": scorer.resolve_weights(regime),
             "experiment": {
@@ -719,7 +646,7 @@ class ExperimentRunnerService:
         market = str(base.get("market") or "Crypto")
         symbol = str(base.get("symbol") or "")
         timeframe = str(base.get("timeframe") or "1D")
-        start_date, end_date = self._parse_dates(base)
+        start_date, end_date = parse_dates(base)
         # Fetch kline data through market data adapter
         df = self._fetch_kline_data(market, symbol, timeframe, start_date, end_date)
         return self.regime_service.detect(df, symbol=symbol, market=market, timeframe=timeframe)
@@ -806,7 +733,7 @@ class ExperimentRunnerService:
                         "overrides": candidate.get("overrides") or {},
                         "snapshot": candidate["snapshot"],
                         "score": score,
-                        "result": self._slim_result(result),
+                        "result": slim_result(result),
                     }
                 )
             return ranked
@@ -832,7 +759,7 @@ class ExperimentRunnerService:
                     "overrides": {},
                     "snapshot": copy.deepcopy(base_snapshot),
                     "score": base_score,
-                    "result": self._slim_result(base_result),
+                    "result": slim_result(base_result),
                 }
             )
 
@@ -865,7 +792,7 @@ class ExperimentRunnerService:
                         "overrides": overrides,
                         "snapshot": snap,
                         "score": score,
-                        "result": self._slim_result(result),
+                        "result": slim_result(result),
                     }
                 )
             optimizer.tell(tell_buffer)
@@ -942,7 +869,7 @@ class ExperimentRunnerService:
         return unique
 
     def _build_snapshot(self, *, base: dict[str, Any], user_id: str) -> tuple[dict[str, Any], datetime, datetime]:
-        start_date, end_date = self._parse_dates(base)
+        start_date, end_date = parse_dates(base)
         snapshot = copy.deepcopy(base.get("snapshot") or {})
         if not snapshot:
             snapshot = {
@@ -964,41 +891,6 @@ class ExperimentRunnerService:
             }
         snapshot["user_id"] = user_id
         return snapshot, start_date, end_date
-
-    @staticmethod
-    def _parse_dates(base: dict[str, Any]) -> tuple[datetime, datetime]:
-        start_date = datetime.strptime(str(base.get("startDate")), "%Y-%m-%d")
-        end_date = datetime.strptime(str(base.get("endDate")), "%Y-%m-%d").replace(hour=23, minute=59, second=59)
-        return start_date, end_date
-
-    @staticmethod
-    def _compute_oos_window(
-        start_date: datetime,
-        end_date: datetime,
-        train_ratio: float = 0.7,
-        min_total_days: int = 30,
-        min_oos_days: int = 7,
-    ) -> dict[str, datetime] | None:
-        from datetime import timedelta as _td
-
-        if not start_date or not end_date or end_date <= start_date:
-            return None
-        total_seconds = (end_date - start_date).total_seconds()
-        total_days = total_seconds / 86400.0
-        if total_days < min_total_days:
-            return None
-        train_seconds = total_seconds * float(train_ratio)
-        train_end = start_date + _td(seconds=train_seconds)
-        oos_start = train_end
-        oos_days = (end_date - oos_start).total_seconds() / 86400.0
-        if oos_days < min_oos_days:
-            return None
-        return {
-            "train_start": start_date,
-            "train_end": train_end,
-            "oos_start": oos_start,
-            "oos_end": end_date,
-        }
 
     def _evaluate_oos(
         self,
@@ -1031,80 +923,7 @@ class ExperimentRunnerService:
             if is_overall > 0:
                 degradation = round((is_overall - oos_overall) / is_overall, 4)
             candidate["oosScore"] = oos_score
-            candidate["oosResult"] = self._slim_result(oos_result)
+            candidate["oosResult"] = slim_result(oos_result)
             candidate["oosDegradation"] = degradation
             candidate["oosOverfit"] = bool(degradation is not None and degradation > 0.4)
         return ranked
-
-    @staticmethod
-    def _build_generator_hints(regime: dict[str, Any]) -> dict[str, Any]:
-        families = regime.get("strategyFamilies") or []
-        return {
-            "preferredFamilies": families[:3],
-            "regime": regime.get("regime"),
-            "promptHint": (
-                f"Focus on {', '.join(families[:2]) or 'robust'} setups under "
-                f"{regime.get('label') or 'current'} conditions with risk controls."
-            ),
-        }
-
-    @staticmethod
-    def _build_best_output(best: dict[str, Any] | None) -> dict[str, Any] | None:
-        if not best:
-            return None
-        result = best.get("result") or {}
-        oos_result = best.get("oosResult") or {}
-        oos_summary = None
-        if oos_result:
-            oos_summary = {
-                "totalReturn": oos_result.get("totalReturn"),
-                "maxDrawdown": oos_result.get("maxDrawdown"),
-                "sharpeRatio": oos_result.get("sharpeRatio"),
-                "totalTrades": oos_result.get("totalTrades"),
-            }
-        return {
-            "name": best.get("name"),
-            "score": best.get("score"),
-            "source": best.get("source"),
-            "overrides": best.get("overrides"),
-            "snapshot": best.get("snapshot"),
-            "summary": {
-                "totalReturn": result.get("totalReturn"),
-                "maxDrawdown": result.get("maxDrawdown"),
-                "sharpeRatio": result.get("sharpeRatio"),
-                "totalTrades": result.get("totalTrades"),
-            },
-            "oosSummary": oos_summary,
-            "oosScore": best.get("oosScore"),
-            "oosDegradation": best.get("oosDegradation"),
-            "oosOverfit": bool(best.get("oosOverfit")),
-        }
-
-    @staticmethod
-    def _slim_result(result: dict[str, Any]) -> dict[str, Any]:
-        if not result:
-            return {}
-        return {
-            "totalReturn": result.get("totalReturn"),
-            "annualReturn": result.get("annualReturn"),
-            "maxDrawdown": result.get("maxDrawdown"),
-            "sharpeRatio": result.get("sharpeRatio"),
-            "profitFactor": result.get("profitFactor"),
-            "winRate": result.get("winRate"),
-            "totalTrades": result.get("totalTrades"),
-        }
-
-    @staticmethod
-    def _emit(callback: Callable | None, event: str, data: dict[str, Any]) -> None:
-        if callback:
-            with contextlib.suppress(Exception):
-                callback({"event": event, **data})
-
-    @staticmethod
-    def _extract_indicator_params(code: str) -> list:
-        """Extract indicator parameter definitions from strategy code.
-
-        Minimal implementation — returns empty list.
-        Full implementation deferred to when LLM pipeline is added.
-        """
-        return []
