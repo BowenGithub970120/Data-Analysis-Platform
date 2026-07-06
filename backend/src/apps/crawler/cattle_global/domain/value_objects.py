@@ -1,0 +1,38 @@
+"""领域值对象定义。
+
+包含 Cattle Global 模块使用的枚举类型。
+"""
+
+from enum import StrEnum
+
+
+class DataSourceType(StrEnum):
+    """数据源采集方式类型。
+
+    Attributes:
+        API: 通过 REST API 拉取数据
+        CSV_DOWNLOAD: 下载 CSV 文件后解析导入
+        WEB_SCRAPE: 网页爬虫采集
+        MANUAL_IMPORT: 手动导入
+    """
+
+    API = "api"
+    CSV_DOWNLOAD = "csv_download"
+    WEB_SCRAPE = "web_scrape"
+    MANUAL_IMPORT = "manual_import"
+
+
+class FetchStatus(StrEnum):
+    """采集任务执行状态。
+
+    Attributes:
+        PENDING: 等待执行
+        RUNNING: 执行中
+        COMPLETED: 已完成
+        FAILED: 执行失败
+    """
+
+    PENDING = "pending"
+    RUNNING = "running"
+    COMPLETED = "completed"
+    FAILED = "failed"

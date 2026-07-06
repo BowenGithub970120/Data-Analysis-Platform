@@ -1,7 +1,7 @@
 """爬虫领域 - FastAPI 控制器（聚合入口）
 
-将 tasks / sources / process / wechat-prices / wechat-oa-prices 拆分为独立子模块，
-通过 include_router 聚合到主路由器。
+将 tasks / sources / process / wechat-prices / wechat-oa-prices / cattle-global
+拆分为独立子模块，通过 include_router 聚合到主路由器。
 
 @deprecated (2026-05-25): Articles endpoints 已迁至 routers/beef/articles.py
   原 /api/crawler/articles/* → /api/v1/beef/articles/*
@@ -11,6 +11,7 @@
 from fastapi import APIRouter, HTTPException
 
 from backend.core.auth import get_current_user  # noqa: F401  # 向后兼容
+from backend.src.apps.crawler.cattle_global.api.router import router as cattle_global_router
 
 from ..application.command_handlers import ArticleCommandHandler
 from ..application.commands import (
@@ -71,6 +72,7 @@ router.include_router(sources_router)
 router.include_router(process_router)
 router.include_router(wechat_router)
 router.include_router(wechat_oa_router)
+router.include_router(cattle_global_router)
 
 
 # ==================== 文章路由 /api/crawler/articles/* ====================

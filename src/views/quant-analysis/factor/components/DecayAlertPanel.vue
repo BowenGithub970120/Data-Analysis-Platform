@@ -361,7 +361,7 @@
 
   .fa-alert--critical {
     background: rgb(239 68 68 / 4%);
-    border-left-color: #ef4444;
+    border-left-color: var(--art-error);
   }
 
   .fa-alert--warning {
@@ -385,7 +385,7 @@
   }
 
   .fa-alert-icon--critical {
-    color: #ef4444;
+    color: var(--art-error);
     background: rgb(239 68 68 / 12%);
   }
 

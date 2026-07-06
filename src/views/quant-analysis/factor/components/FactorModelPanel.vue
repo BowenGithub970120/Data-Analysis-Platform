@@ -273,7 +273,7 @@
     }
 
     &.is-done {
-      color: #22c55e;
+      color: var(--art-success);
       background: rgb(34 197 94 / 6%);
       border-color: rgb(34 197 94 / 40%);
     }
@@ -289,7 +289,7 @@
   }
 
   .fmp-step-check {
-    color: #22c55e;
+    color: var(--art-success);
   }
 
   .fmp-step-hint {

@@ -494,7 +494,7 @@
 
           i {
             font-size: 20px;
-            color: #10b981;
+            color: var(--art-success);
           }
         }
 
@@ -537,7 +537,7 @@
               }
 
               &.warehouse {
-                background: #10b981;
+                background: var(--art-success);
               }
 
               &.other {

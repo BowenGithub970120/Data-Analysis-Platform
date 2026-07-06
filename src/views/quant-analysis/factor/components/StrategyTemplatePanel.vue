@@ -460,7 +460,7 @@ ${factorExprs}
     border-radius: 8px;
 
     h4 {
-      color: #ef4444;
+      color: var(--art-error);
     }
   }
 </style>

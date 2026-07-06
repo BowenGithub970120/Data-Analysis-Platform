@@ -48,6 +48,22 @@ _KNOWN_DATABASES: list[tuple[str, str, bool]] = [
     ("market_insight", "DB_PATH_MARKET_INSIGHT", False),
     ("break_even", "DB_PATH_BREAK_EVEN", False),
     ("base_data", "DB_PATH_BASE_DATA", False),
+    # ━━━ Cattle Global DDD — 14 个数据源 + 统一主库 ━━━━
+    ("cattle_global", "DB_PATH_CATTLE_GLOBAL", False),
+    ("argentina", "DB_PATH_ARGENTINA", False),
+    ("brazil", "DB_PATH_BRAZIL", False),
+    ("usa", "DB_PATH_USA", False),
+    ("australia", "DB_PATH_AUSTRALIA", False),
+    ("canada", "DB_PATH_CANADA", False),
+    ("europe", "DB_PATH_EUROPE", False),
+    ("new_zealand", "DB_PATH_NEW_ZEALAND", False),
+    ("uruguay", "DB_PATH_URUGUAY", False),
+    ("climate", "DB_PATH_CLIMATE", False),
+    ("comtrade", "DB_PATH_COMTRADE", False),
+    ("fao", "DB_PATH_FAO", False),
+    ("mla", "DB_PATH_MLA", False),
+    ("oecd", "DB_PATH_OECD", False),
+    ("owid", "DB_PATH_OWID", False),
 ]
 
 

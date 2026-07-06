@@ -695,7 +695,7 @@
     :deep(.el-select-v2__selected-item) {
       padding: 0 6px;
       font-size: 12px;
-      color: #fff;
+      color: var(--text-inverse);
       background: linear-gradient(135deg, #409eff 0%, #66b1ff 100%);
       border-radius: 4px;
     }

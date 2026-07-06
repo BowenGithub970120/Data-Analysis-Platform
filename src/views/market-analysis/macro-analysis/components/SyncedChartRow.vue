@@ -269,12 +269,12 @@
       border-radius: 4px;
 
       &.success {
-        color: #67c23a;
+        color: var(--art-success);
         background: #f0f9eb;
       }
 
       &.error {
-        color: #f56c6c;
+        color: var(--art-error);
         background: #fef0f0;
       }
     }
@@ -303,8 +303,8 @@
         font-size: 11px;
         line-height: 1.8;
         color: #606266;
-        background: #fafafa;
-        border: 1px solid #ebeef5;
+        background: var(--bg-panel);
+        border: 1px solid var(--default-border);
         border-radius: 4px;
       }
 

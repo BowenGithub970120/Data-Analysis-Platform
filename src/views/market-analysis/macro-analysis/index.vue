@@ -470,7 +470,7 @@
     align-items: center;
     padding: 0 16px;
     margin-bottom: 16px;
-    background: #fff;
+    background: var(--default-box-color);
     border-radius: var(--radius-lg);
     box-shadow: 0 1px 4px rgb(0 0 0 / 4%);
 
@@ -496,7 +496,7 @@
 
       &__label {
         font-size: 13px;
-        color: #909399;
+        color: var(--text-muted);
         white-space: nowrap;
       }
     }
@@ -504,7 +504,7 @@
 
   .macro-skeleton {
     padding: 24px;
-    background: #fff;
+    background: var(--default-box-color);
     border-radius: var(--radius-lg);
   }
 
@@ -523,8 +523,8 @@
     justify-content: space-between;
     padding: 12px 16px;
     margin-bottom: 16px;
-    background: #fff;
-    border: 1px solid var(--el-border-color-lighter, #ebeef5);
+    background: var(--default-box-color);
+    border: 1px solid var(--el-border-color-lighter, var(--default-border));
     border-radius: var(--radius-lg);
 
     &-title {

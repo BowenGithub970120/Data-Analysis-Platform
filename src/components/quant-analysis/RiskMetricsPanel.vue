@@ -38,7 +38,7 @@
         </div>
         <div class="risk-legend">
           <div class="legend-item"
-            ><span class="legend-dot" style="background: #ef4444"></span> VaR / CVaR</div
+            ><span class="legend-dot" style="background: var(--art-error)"></span> VaR / CVaR</div
           >
           <div class="legend-item"
             ><span class="legend-dot" style="background: #f59e0b"></span> 波动率</div
@@ -106,7 +106,7 @@
                 class="factor-fill"
                 :style="{
                   width: Math.min(100, Math.abs(riskMetrics.beta) * 80) + '%',
-                  background: riskMetrics.beta > 1 ? '#ef4444' : '#67c23a'
+                  background: riskMetrics.beta > 1 ? 'var(--art-error)' : 'var(--art-success)'
                 }"
               ></div>
             </div>
@@ -132,7 +132,7 @@
                 class="factor-fill"
                 :style="{
                   width: Math.min(100, Math.abs(riskMetrics.maxDrawdown) * 200) + '%',
-                  background: '#ef4444'
+                  background: 'var(--art-error)'
                 }"
               ></div>
             </div>
@@ -494,7 +494,7 @@
         backgroundColor: 'rgba(30,41,59,0.95)',
         textStyle: { color: '#e2e8f0' },
         formatter: (p: Array<{ axisValue: string; value: number }>) =>
-          `${p[0].axisValue}<br/>回撤: <strong style="color:#ef4444">${p[0].value.toFixed(2)}%</strong>`
+          `${p[0].axisValue}<br/>回撤: <strong style="color:var(--art-error)">${p[0].value.toFixed(2)}%</strong>`
       },
       grid: { left: '8%', right: '8%', bottom: '15%', top: '10%', containLabel: true },
       xAxis: {
@@ -515,7 +515,7 @@
           data: drawdowns,
           smooth: true,
           symbol: 'none',
-          lineStyle: { color: '#ef4444', width: 1.5 },
+          lineStyle: { color: 'var(--art-error)', width: 1.5 },
           areaStyle: {
             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
               { offset: 0, color: 'rgba(239,68,68,0.4)' },

@@ -3,7 +3,7 @@
     v-if="label"
     :type="tagType"
     :color="tagColor || undefined"
-    :style="tagColor ? { color: '#fff', borderColor: tagColor } : {}"
+    :style="tagColor ? { color: 'var(--text-inverse)', borderColor: tagColor } : {}"
     size="small"
     disable-transitions
   >

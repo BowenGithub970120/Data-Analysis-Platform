@@ -140,7 +140,7 @@
 
 <style lang="scss" scoped>
   .bar-short {
-    background: linear-gradient(to right, #ef4444, #f87171);
+    background: linear-gradient(to right, var(--art-error), #f87171);
   }
 
   .value-long,

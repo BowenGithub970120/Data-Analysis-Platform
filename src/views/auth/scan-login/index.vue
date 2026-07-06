@@ -109,7 +109,7 @@
   }
 
   .status-icon.success {
-    color: #67c23a;
+    color: var(--art-success);
   }
 
   .status-icon.info {
@@ -162,6 +162,6 @@
     justify-content: center;
     margin-top: 16px;
     font-size: 14px;
-    color: #f56c6c;
+    color: var(--art-error);
   }
 </style>

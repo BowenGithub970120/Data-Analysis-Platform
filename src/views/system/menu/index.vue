@@ -27,6 +27,8 @@
         :filtered-table-data="filteredTableData"
         :diff-dialog-visible="diffDialogVisible"
         :diff-data="diffData"
+        @update:column-checks="columnChecks = $event"
+        @update:diff-dialog-visible="diffDialogVisible = $event"
         @refresh="handleRefresh"
         @check-and-sync="handleCheckAndSync"
         @load-from-database="handleLoadFromDatabase"

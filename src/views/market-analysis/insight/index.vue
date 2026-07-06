@@ -490,7 +490,7 @@
       padding: 10px 28px;
       font-size: 14px;
       font-weight: 500;
-      color: #fff;
+      color: var(--text-inverse);
       cursor: pointer;
       background: var(--color-primary, #2563eb);
       border: none;

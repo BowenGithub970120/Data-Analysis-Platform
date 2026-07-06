@@ -249,7 +249,7 @@
     border-radius: 4px;
 
     &.text-green-500 {
-      color: #16a34a;
+      color: var(--art-success);
       background: rgb(34 197 94 / 10%);
     }
 
@@ -264,7 +264,7 @@
     }
 
     &.text-red-500 {
-      color: #dc2626;
+      color: var(--art-danger);
       background: rgb(239 68 68 / 10%);
     }
   }

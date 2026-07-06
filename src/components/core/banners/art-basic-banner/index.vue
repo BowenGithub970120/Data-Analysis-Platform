@@ -152,8 +152,8 @@
     buttonConfig: () => ({
       show: true,
       text: '查看',
-      color: '#fff',
-      textColor: '#333',
+      color: 'var(--default-box-color)',
+      textColor: 'var(--text-primary)',
       radius: '6px'
     }),
     meteorConfig: () => ({ enabled: false, count: 10 }),
@@ -167,8 +167,8 @@
   }>()
 
   // 计算按钮样式属性
-  const buttonColor = computed(() => props.buttonConfig?.color ?? '#fff')
-  const buttonTextColor = computed(() => props.buttonConfig?.textColor ?? '#333')
+  const buttonColor = computed(() => props.buttonConfig?.color ?? 'var(--default-box-color)')
+  const buttonTextColor = computed(() => props.buttonConfig?.textColor ?? 'var(--text-primary)')
   const buttonRadius = computed(() => props.buttonConfig?.radius ?? '6px')
 
   // 流星数据初始化

@@ -569,7 +569,7 @@
     flex-direction: column;
     height: 350px;
     padding: 24px;
-    color: #fff;
+    color: var(--text-inverse);
     background: linear-gradient(
       135deg,
       var(--el-color-primary-light-3) 0%,

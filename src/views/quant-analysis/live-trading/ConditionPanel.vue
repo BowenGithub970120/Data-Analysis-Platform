@@ -54,11 +54,12 @@
         <h3><i class="ri-list-check-2"></i> 条件单列表</h3>
         <div class="lt-conditions-list__tools">
           <el-input
-            v-model="conditionSymbolFilter"
+            :model-value="conditionSymbolFilter"
             size="small"
             placeholder="按交易对筛选"
             clearable
             style="width: 160px"
+            @update:model-value="$emit('update:conditionSymbolFilter', $event)"
             @clear="$emit('refreshConditions')"
             @keyup.enter="$emit('refreshConditions')"
           />
@@ -128,6 +129,7 @@ defineProps<{
 }>()
 
 defineEmits<{
+  'update:conditionSymbolFilter': [value: string]
   submitStopLoss: []
   submitStopProfit: []
   refreshConditions: []

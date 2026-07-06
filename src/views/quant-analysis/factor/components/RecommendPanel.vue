@@ -322,7 +322,7 @@
     padding: 0 6px;
     font-size: 11px;
     font-weight: 700;
-    color: #fff;
+    color: var(--text-inverse);
     background: var(--chart-8);
     border-radius: var(--radius-lg);
   }

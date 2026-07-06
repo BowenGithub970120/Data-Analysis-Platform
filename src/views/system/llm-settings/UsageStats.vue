@@ -145,9 +145,9 @@
     &.accent { background: linear-gradient(135deg, rgb(64 158 255 / 4%), rgb(64 158 255 / 1%)); border-color: rgb(64 158 255 / 20%); }
   }
   .stat-icon { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 40px; height: 40px; font-size: 20px; border-radius: var(--radius-sm, 6px);
-    &.blue { color: #409eff; background: rgb(64 158 255 / 10%); } &.green { color: #67c23a; background: rgb(103 194 58 / 10%); }
+    &.blue { color: #409eff; background: rgb(64 158 255 / 10%); } &.green { color: var(--art-success); background: rgb(103 194 58 / 10%); }
     &.purple { color: #8063fb; background: rgb(128 99 251 / 10%); } &.orange { color: #faad14; background: rgb(250 173 20 / 10%); }
-    &.gold { color: #f56c6c; background: rgb(245 108 108 / 10%); }
+    &.gold { color: var(--art-error); background: rgb(245 108 108 / 10%); }
   }
   .stat-info { min-width: 0; }
   .stat-label { margin-bottom: 4px; font-size: 11px; color: var(--text-muted, #86909c); white-space: nowrap; }

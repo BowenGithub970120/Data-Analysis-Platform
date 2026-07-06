@@ -233,7 +233,7 @@
   .llm-settings-page { max-width: 100%; padding: 24px 32px 60px; }
   .page-header { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; margin-bottom: 24px; }
   .header-left { display: flex; gap: 14px; align-items: center; }
-  .header-icon { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 44px; height: 44px; font-size: 22px; color: #fff; background: linear-gradient(135deg, var(--art-primary-color, #409eff), #60a5fa); border-radius: var(--radius-md, 8px); }
+  .header-icon { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 44px; height: 44px; font-size: 22px; color: var(--text-inverse); background: linear-gradient(135deg, var(--art-primary-color, #409eff), #60a5fa); border-radius: var(--radius-md, 8px); }
   .header-title { margin: 0 0 2px; font-size: 20px; font-weight: 700; line-height: 1.4; color: var(--text-primary, #1d2129); }
   .header-desc { margin: 0; font-size: 13px; color: var(--text-muted, #86909c); }
   .header-actions { display: flex; flex-shrink: 0; gap: 8px; }

@@ -621,11 +621,11 @@
   }
 
   .pair-value.positive {
-    color: #ef4444;
+    color: var(--art-error);
   }
 
   .pair-value.negative {
-    color: #10b981;
+    color: var(--art-success);
   }
 
   .suggestion-group {

@@ -260,13 +260,13 @@
     border-radius: 6px;
 
     &--stable {
-      color: #22c55e;
+      color: var(--art-success);
       background: rgb(34 197 94 / 10%);
       border: 1px solid rgb(34 197 94 / 30%);
     }
 
     &--declining {
-      color: #ef4444;
+      color: var(--art-error);
       background: rgb(239 68 68 / 10%);
       border: 1px solid rgb(239 68 68 / 30%);
     }
@@ -333,21 +333,21 @@
 
   :deep(.ic-positive) {
     font-weight: 600;
-    color: #ef4444;
+    color: var(--art-error);
   }
 
   :deep(.ic-negative) {
     font-weight: 600;
-    color: #22c55e;
+    color: var(--art-success);
   }
 
   :deep(.icir-good) {
     font-weight: 600;
-    color: #22c55e;
+    color: var(--art-success);
   }
 
   :deep(.icir-warn) {
     font-weight: 600;
-    color: #ef4444;
+    color: var(--art-error);
   }
 </style>

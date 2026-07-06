@@ -57,4 +57,5 @@ from backend.db.models.prompt_template import PromptTemplate  # noqa: F401
 from backend.db.models.strategy import Strategy, StrategyVersion  # noqa: F401
 from backend.db.models.workflow import WorkflowNodeOutputORM, WorkflowORM, WorkflowRunORM  # noqa: F401
 from backend.db.models.workflow_log import WorkflowLogORM  # noqa: F401
+from backend.db.models.cattle_global.checkpoint import CrawlCheckpointORM  # noqa: F401
 from backend.modules.factor_engine.models.factor_definition import FactorDefinition  # noqa: F401

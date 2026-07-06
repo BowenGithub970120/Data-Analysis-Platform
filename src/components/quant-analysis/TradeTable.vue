@@ -457,9 +457,9 @@
   }
 
   :deep(.el-pagination.is-background .el-pager li.is-active) {
-    color: #fff;
-    background: #2563eb;
-    border-color: #2563eb;
+    color: var(--text-inverse);
+    background: var(--art-primary);
+    border-color: var(--art-primary);
   }
 
   .empty-state {

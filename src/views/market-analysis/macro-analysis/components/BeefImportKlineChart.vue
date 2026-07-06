@@ -1031,10 +1031,10 @@
       width: 28px;
       height: 28px;
       padding: 0;
-      color: #909399;
+      color: var(--text-muted);
       cursor: pointer;
-      background: #fff;
-      border: 1px solid #dcdfe6;
+      background: var(--default-box-color);
+      border: 1px solid var(--default-border);
       border-radius: 4px;
       opacity: 0;
       transition:

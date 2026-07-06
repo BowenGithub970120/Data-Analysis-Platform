@@ -572,7 +572,7 @@
 
       &.is-active {
         .exp-progress__step-dot {
-          color: #fff;
+          color: var(--text-inverse);
           background: var(--el-color-primary, var(--art-primary));
           border-color: var(--el-color-primary, var(--art-primary));
         }
@@ -585,7 +585,7 @@
 
       &.is-done {
         .exp-progress__step-dot {
-          color: #fff;
+          color: var(--text-inverse);
           background: var(--el-color-success, var(--art-success));
           border-color: var(--el-color-success, var(--art-success));
         }

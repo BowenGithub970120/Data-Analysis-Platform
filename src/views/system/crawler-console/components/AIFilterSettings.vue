@@ -388,7 +388,7 @@
   .btn-primary {
     padding: 6px 16px;
     font-size: 0.8125rem;
-    color: #fff;
+    color: var(--text-inverse);
     cursor: pointer;
     background: var(--primary, #409eff);
     border: none;

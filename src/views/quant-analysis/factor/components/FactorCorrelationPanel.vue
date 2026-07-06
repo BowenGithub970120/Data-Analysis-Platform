@@ -73,7 +73,7 @@
           </el-table-column>
         </el-table>
         <div v-else class="fa-corr-no-redundancy">
-          <i class="ri-checkbox-circle-line" style="color: #22c55e"></i>
+          <i class="ri-checkbox-circle-line" style="color: var(--art-success)"></i>
           未发现高度冗余因子对
         </div>
       </div>

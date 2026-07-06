@@ -546,12 +546,12 @@
     padding: 8px 12px;
     margin-top: 12px;
     font-size: 13px;
-    color: #67c23a;
+    color: var(--art-success);
     background: #f0f9eb;
     border-radius: 4px;
 
     &.is-error {
-      color: #f56c6c;
+      color: var(--art-error);
       background: #fef0f0;
     }
   }
@@ -578,7 +578,7 @@
     gap: 8px;
     justify-content: flex-end;
     padding: 12px 0;
-    background: #fff;
-    border-top: 1px solid #ebeef5;
+    background: var(--default-box-color);
+    border-top: 1px solid var(--default-border);
   }
 </style>

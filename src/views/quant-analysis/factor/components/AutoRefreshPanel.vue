@@ -158,7 +158,7 @@
   }
 
   .fa-ar-status--active {
-    color: #22c55e;
+    color: var(--art-success);
   }
 
   .fa-ar-status-dot {
@@ -168,7 +168,7 @@
     border-radius: 50%;
 
     &--on {
-      background: #22c55e;
+      background: var(--art-success);
       animation: pulse 2s infinite;
     }
   }

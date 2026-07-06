@@ -1,0 +1,182 @@
+"""Cattle Global API —— Pydantic v2 请求/响应 DTO。
+
+遵循项目现有约定：camelCase 字段命名（如 publishTime、sourceType）。
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 数据源状态
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+class TableStatusItem(BaseModel):
+    """单表状态。"""
+
+    table: str = ""
+    rows: int = 0
+    lastFetched: str | None = None
+
+
+class SourceStatusResponse(BaseModel):
+    """单数据源状态响应。"""
+
+    source: str = ""
+    country: str = ""
+    sourceType: str = ""
+    enabled: bool = True
+    lastFetched: str | None = None
+    tableCount: int = 0
+    totalRows: int = 0
+    status: str = "idle"
+    tables: list[TableStatusItem] = Field(default_factory=list)
+    error: str | None = None
+
+
+class AllStatusResponse(BaseModel):
+    """所有数据源状态响应。"""
+
+    success: bool = True
+    data: list[SourceStatusResponse] = Field(default_factory=list)
+    total: int = 0
+    error: str | None = None
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 采集
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+class FetchSourceRequest(BaseModel):
+    """采集单个数据源请求。"""
+
+    sourceName: str
+    fullRefresh: bool = False
+
+
+class FetchAllRequest(BaseModel):
+    """批量采集请求。"""
+
+    sourceNames: list[str] = Field(default_factory=list)
+    fullRefresh: bool = False
+
+
+class FetchTaskItem(BaseModel):
+    """采集任务条目。"""
+
+    sourceName: str = ""
+    status: str = "pending"
+    rowsFetched: int = 0
+    error: str | None = None
+
+
+class FetchSourceResponse(BaseModel):
+    """单个采集响应。"""
+
+    success: bool = False
+    taskId: str = ""
+    sourceName: str = ""
+    status: str = "pending"
+    rowsFetched: int = 0
+    error: str | None = None
+
+
+class FetchAllResponse(BaseModel):
+    """批量采集响应。"""
+
+    success: bool = False
+    total: int = 0
+    succeeded: int = 0
+    failed: int = 0
+    tasks: list[FetchTaskItem] = Field(default_factory=list)
+    error: str | None = None
+
+
+class StopSourceRequest(BaseModel):
+    """停止采集请求。"""
+
+    sourceName: str
+
+
+class StopSourceResponse(BaseModel):
+    """停止采集响应。"""
+
+    success: bool = True
+    message: str = ""
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 数据查询
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+class QueryDataResponse(BaseModel):
+    """数据查询响应。"""
+
+    rows: list[dict[str, Any]] = Field(default_factory=list)
+    total: int = 0
+    page: int = 1
+    pageSize: int = 50
+    error: str | None = None
+
+
+class TableSchemaColumn(BaseModel):
+    """表结构列定义。"""
+
+    name: str = ""
+    type: str = ""
+
+
+class TableSchemaResponse(BaseModel):
+    """表结构响应。"""
+
+    columns: list[TableSchemaColumn] = Field(default_factory=list)
+    rowCount: int = 0
+    error: str | None = None
+
+
+class TableListItem(BaseModel):
+    """表列表条目。"""
+
+    source: str = ""
+    table: str = ""
+    fullName: str = ""
+    rowCount: int = 0
+
+
+class ListTablesResponse(BaseModel):
+    """表列表响应。"""
+
+    tables: list[TableListItem] = Field(default_factory=list)
+    total: int = 0
+    error: str | None = None
+
+
+class StatsResponse(BaseModel):
+    """统计概览响应。"""
+
+    totalSources: int = 0
+    totalTables: int = 0
+    totalRows: int = 0
+    lastUpdated: str | None = None
+    error: str | None = None
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# WebSocket 消息
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+class WSProgressMessage(BaseModel):
+    """WebSocket 进度推送消息。"""
+
+    type: str = "progress"  # "progress" | "completed" | "error"
+    sourceName: str = ""
+    status: str = ""
+    message: str = ""
+    timestamp: str = ""

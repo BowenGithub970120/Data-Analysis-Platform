@@ -189,7 +189,7 @@
     align-items: center;
     padding: 8px 12px;
     margin-bottom: 12px;
-    background: #fafafa;
+    background: var(--bg-panel);
     border-radius: 4px;
 
     &__title {
@@ -234,7 +234,7 @@
       gap: 12px;
       align-items: center;
       padding: 8px 0;
-      border-bottom: 1px solid #f0f0f0;
+      border-bottom: 1px solid var(--default-border);
 
       &:last-child {
         border-bottom: none;

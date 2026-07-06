@@ -152,8 +152,8 @@
         font-size: 11px;
         line-height: 1.8;
         color: #606266;
-        background: #fafafa;
-        border: 1px solid #ebeef5;
+        background: var(--bg-panel);
+        border: 1px solid var(--default-border);
         border-radius: 4px;
       }
 

@@ -249,6 +249,103 @@ class _Settings(BaseSettings):
     def DB_PATH_BASE_DATA(self) -> Path:
         return self.DB_DIR / "base_data.db"
 
+    # ━━━ Cattle Global DDD (14 数据源 + 统一 DB) ━━━━━━━━
+    @property
+    def DB_PATH_CATTLE_GLOBAL(self) -> Path:
+        """Cattle Global 统一数据库（DDD 重构后的主 DB）。"""
+        return self.DB_DIR / "cattle_global.db"
+
+    @property
+    def CATTLE_GLOBAL_SOURCE_DIR(self) -> Path:
+        """14 个源 SQLite 数据库所在目录（迁移/反射时读取）。"""
+        return _PROJECT_ROOT / "data" / "cattle_global"
+
+    @property
+    def CATTLE_GLOBAL_USE_DDD_MODE(self) -> bool:
+        """Feature Flag：是否启用 Cattle Global DDD 重构模式。"""
+        return os.environ.get("CATTLE_GLOBAL_USE_DDD_MODE", "false").lower() == "true"
+
+    # 各数据源的独立 DB 路径（反射/迁移用）
+    @property
+    def DB_PATH_ARGENTINA(self) -> Path:
+        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_argentina.db"
+
+    @property
+    def DB_PATH_BRAZIL(self) -> Path:
+        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_brazil.db"
+
+    @property
+    def DB_PATH_USA(self) -> Path:
+        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_usa.db"
+
+    @property
+    def DB_PATH_AUSTRALIA(self) -> Path:
+        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_australia.db"
+
+    @property
+    def DB_PATH_CANADA(self) -> Path:
+        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_canada.db"
+
+    @property
+    def DB_PATH_EUROPE(self) -> Path:
+        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_europe.db"
+
+    @property
+    def DB_PATH_NEW_ZEALAND(self) -> Path:
+        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_statsnz.db"
+
+    @property
+    def DB_PATH_URUGUAY(self) -> Path:
+        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_uruguay.db"
+
+    @property
+    def DB_PATH_CLIMATE(self) -> Path:
+        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_climate.db"
+
+    @property
+    def DB_PATH_COMTRADE(self) -> Path:
+        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_comtrade.db"
+
+    @property
+    def DB_PATH_FAO(self) -> Path:
+        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_fao.db"
+
+    @property
+    def DB_PATH_MLA(self) -> Path:
+        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_mla.db"
+
+    @property
+    def DB_PATH_OECD(self) -> Path:
+        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_oecd.db"
+
+    @property
+    def DB_PATH_OWID(self) -> Path:
+        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_owid.db"
+
+    @property
+    def DB_PATHS(self) -> dict[str, Path]:
+        """14 个数据源名称 → 源 DB 路径映射。
+
+        Collector 基类通过此映射自动定位源 DB，
+        无需各子类硬编码 settings.DB_PATH_XXX。
+        """
+        return {
+            "argentina": self.DB_PATH_ARGENTINA,
+            "brazil": self.DB_PATH_BRAZIL,
+            "usa": self.DB_PATH_USA,
+            "australia": self.DB_PATH_AUSTRALIA,
+            "canada": self.DB_PATH_CANADA,
+            "europe": self.DB_PATH_EUROPE,
+            "new_zealand": self.DB_PATH_NEW_ZEALAND,
+            "uruguay": self.DB_PATH_URUGUAY,
+            "climate": self.DB_PATH_CLIMATE,
+            "comtrade": self.DB_PATH_COMTRADE,
+            "fao": self.DB_PATH_FAO,
+            "mla": self.DB_PATH_MLA,
+            "oecd": self.DB_PATH_OECD,
+            "owid": self.DB_PATH_OWID,
+        }
+
     # ━━━ 缓存 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     REDIS_URL: str = Field(default="", description="Redis/Valkey 连接 URL")
     CACHE_TTL: int = Field(default=300, ge=1, description="内存缓存 TTL（秒）")

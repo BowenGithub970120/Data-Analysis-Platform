@@ -346,7 +346,7 @@
       font-family: var(--el-font-family-monospace, monospace);
       font-size: 13px;
       font-weight: 700;
-      color: #fff;
+      color: var(--text-inverse);
       background: linear-gradient(
         135deg,
         var(--el-color-primary-light-5) 0%,

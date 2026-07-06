@@ -656,7 +656,7 @@
 
   .run-task-chip__status.is-failed,
   .run-task-chip__status.is-cancelled {
-    color: #dc2626;
+    color: var(--art-danger);
     background: rgb(220 38 38 / 14%);
   }
 
@@ -721,16 +721,16 @@
   }
 
   .run-stream-timeline__item.is-success .run-stream-timeline__dot {
-    background: #16a34a;
+    background: var(--art-success);
   }
 
   .run-stream-timeline__item.is-danger .run-stream-timeline__dot {
-    background: #dc2626;
+    background: var(--art-danger);
   }
 
   .run-task-detail .is-error {
     font-weight: 600;
-    color: #dc2626;
+    color: var(--art-danger);
   }
 
   .summary-item {

@@ -427,7 +427,7 @@
         }
 
         .sr-param-card__badge {
-          color: #fff;
+          color: var(--text-inverse);
           background: map.get($colors, accent);
           box-shadow: 0 2px 8px map.get($colors, accent);
         }
@@ -501,7 +501,7 @@
     font-family: var(--quant-font-mono, 'Fira Code', monospace);
     font-size: 11px;
     font-weight: 700;
-    color: #fff;
+    color: var(--text-inverse);
     letter-spacing: 0.5px;
     background: var(--el-color-primary, #409eff);
     border-radius: 6px;

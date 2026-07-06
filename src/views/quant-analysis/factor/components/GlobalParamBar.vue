@@ -407,8 +407,8 @@
 
   /* 定时刷新按钮 */
   .gpb-refresh-btn--active {
-    color: #22c55e;
+    color: var(--art-success);
     background: rgb(34 197 94 / 6%);
-    border-color: #22c55e;
+    border-color: var(--art-success);
   }
 </style>

@@ -1030,11 +1030,11 @@
 
   // 颜色
   .up {
-    color: #10b981;
+    color: var(--art-success);
   }
 
   .down {
-    color: #ef4444;
+    color: var(--art-error);
   }
 
   .spin {

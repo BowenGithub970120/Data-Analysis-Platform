@@ -395,7 +395,7 @@
       background: rgb(34 197 94 / 10%);
 
       .fd-stat-card__value {
-        color: #16a34a;
+        color: var(--art-success);
       }
     }
 
@@ -411,7 +411,7 @@
       background: rgb(34 197 94 / 10%);
 
       .fd-stat-card__value {
-        color: #16a34a;
+        color: var(--art-success);
       }
     }
 
@@ -477,7 +477,7 @@
     }
 
     &.fd-cat--green {
-      color: #16a34a;
+      color: var(--art-success);
       background: rgb(34 197 94 / 10%);
     }
 
@@ -492,7 +492,7 @@
     }
 
     &.fd-cat--red {
-      color: #ef4444;
+      color: var(--art-error);
       background: rgb(239 68 68 / 10%);
     }
 

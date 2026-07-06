@@ -426,11 +426,11 @@
   }
 
   .metric.positive .metric-value {
-    color: #ef4444;
+    color: var(--art-error);
   }
 
   .metric.danger .metric-value {
-    color: #10b981;
+    color: var(--art-success);
   }
 
   .trace-grid {

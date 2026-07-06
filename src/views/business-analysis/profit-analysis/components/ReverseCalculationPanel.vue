@@ -284,7 +284,7 @@
                       <div>• 清关费用：报关费、商检费等</div>
                       <div>• 滞纳金：如有延期产生的费用</div>
                       <div style="padding-top: 8px; margin-top: 8px; border-top: 1px solid #eee">
-                        <div style="color: #67c23a">收益计算：</div>
+                        <div style="color: var(--art-success)">收益计算：</div>
                         <div style="font-size: 12px; color: #909399">
                           客户其他费用 - (银行费用成本 + 清关费用成本)
                         </div>
@@ -433,7 +433,7 @@
 <style scoped lang="scss">
   .reverse-panel {
     padding: 24px;
-    background: #fff;
+    background: var(--default-box-color);
     border-radius: 12px;
     box-shadow: 0 2px 12px rgb(0 0 0 / 8%);
   }

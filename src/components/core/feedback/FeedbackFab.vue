@@ -31,7 +31,7 @@
         </div>
       </div>
     </transition>
-    <el-icon :size="22" color="#fff"><ChatDotRound /></el-icon>
+    <el-icon :size="22" color="var(--text-inverse)"><ChatDotRound /></el-icon>
   </div>
 </template>
 

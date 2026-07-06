@@ -85,14 +85,14 @@
       show: true,
       text: '查看详情',
       color: 'var(--theme-color)',
-      textColor: '#fff'
+      textColor: 'var(--text-inverse)'
     }),
     // 取消按钮默认配置
     cancelButton: () => ({
       show: false,
       text: '取消',
-      color: '#f5f5f5',
-      textColor: '#666'
+      color: 'var(--bg-panel)',
+      textColor: 'var(--text-secondary)'
     })
   })
 

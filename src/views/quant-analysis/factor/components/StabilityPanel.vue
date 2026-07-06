@@ -547,21 +547,21 @@
   /* IC 数值颜色 */
   :deep(.ic-positive) {
     font-weight: 600;
-    color: #ef4444;
+    color: var(--art-error);
   }
 
   :deep(.ic-negative) {
     font-weight: 600;
-    color: #22c55e;
+    color: var(--art-success);
   }
 
   :deep(.icir-good) {
     font-weight: 600;
-    color: #22c55e;
+    color: var(--art-success);
   }
 
   :deep(.icir-warn) {
     font-weight: 600;
-    color: #ef4444;
+    color: var(--art-error);
   }
 </style>

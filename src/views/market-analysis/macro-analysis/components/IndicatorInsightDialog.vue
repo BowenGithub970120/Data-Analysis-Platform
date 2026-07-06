@@ -135,12 +135,12 @@
    ============================================================ */
 
   // ── Variables ──
-  $up: #e74c3c;
+  $up: var(--art-error);
   $upBg: #fef0f0;
-  $down: #27ae60;
+  $down: var(--art-success);
   $downBg: #eafaf1;
   $flat: #909399;
-  $flatBg: #f5f5f5;
+  $flatBg: var(--bg-panel);
 
   // ── empty ──
   .insight-empty {
@@ -164,7 +164,7 @@
   .insight-hero {
     padding: 24px 28px;
     margin-bottom: 20px;
-    color: #fff;
+    color: var(--text-inverse);
     background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
     border-radius: 12px;
 
@@ -298,8 +298,8 @@
   .insight-card {
     padding: 14px 16px;
     margin-bottom: 10px;
-    background: #fff;
-    border: 1px solid #ebeef5;
+    background: var(--default-box-color);
+    border: 1px solid var(--default-border);
     border-radius: 8px;
     transition:
       box-shadow 0.2s,
@@ -311,17 +311,17 @@
 
     // signal 颜色状态
     &--bullish {
-      background: linear-gradient(90deg, $upBg 0%, #fff 15%);
+      background: linear-gradient(90deg, $upBg 0%, var(--default-box-color) 15%);
       border-left: 4px solid $up;
     }
 
     &--bearish {
-      background: linear-gradient(90deg, $downBg 0%, #fff 15%);
+      background: linear-gradient(90deg, $downBg 0%, var(--default-box-color) 15%);
       border-left: 4px solid $down;
     }
 
     &--neutral {
-      background: linear-gradient(90deg, $flatBg 0%, #fff 15%);
+      background: linear-gradient(90deg, $flatBg 0%, var(--default-box-color) 15%);
       border-left: 4px solid $flat;
     }
   }
@@ -370,12 +370,12 @@
     border-radius: var(--radius-xl);
 
     &--bullish {
-      color: #fff;
+      color: var(--text-inverse);
       background: $up;
     }
 
     &--bearish {
-      color: #fff;
+      color: var(--text-inverse);
       background: $down;
     }
 
@@ -415,8 +415,8 @@
     display: inline-block;
     padding: 3px 10px;
     font-size: 12px;
-    color: #c0c4cc;
-    background: #f5f5f5;
+    color: var(--text-muted);
+    background: var(--bg-panel);
     border-radius: 12px;
   }
 

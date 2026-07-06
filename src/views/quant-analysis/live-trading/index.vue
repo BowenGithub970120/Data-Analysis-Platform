@@ -80,6 +80,7 @@
         :condition-symbol-filter="conditionSymbolFilter"
         :deleting-condition-id="deletingConditionId"
         :resolve-condition-id="trading.resolveConditionId"
+        @update:condition-symbol-filter="conditionSymbolFilter = $event"
         @submit-stop-loss="submitStopLoss(() => trading.loadConditionOrders())"
         @submit-stop-profit="submitStopProfit(() => trading.loadConditionOrders())"
         @refresh-conditions="trading.loadConditionOrders()"

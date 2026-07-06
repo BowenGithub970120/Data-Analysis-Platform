@@ -822,7 +822,7 @@
     position: relative;
     min-height: 480px;
     padding: 16px;
-    background: #fff;
+    background: var(--default-box-color);
     border: 1px solid var(--el-border-color-lighter);
     border-radius: 8px;
   }
@@ -874,11 +874,11 @@
       margin-right: 12px;
 
       .text-green {
-        color: #67c23a;
+        color: var(--art-success);
       }
 
       .text-red {
-        color: #f56c6c;
+        color: var(--art-error);
       }
     }
 
@@ -968,10 +968,10 @@
     width: 28px;
     height: 28px;
     padding: 0;
-    color: #909399;
+    color: var(--text-muted);
     cursor: pointer;
-    background: #fff;
-    border: 1px solid #dcdfe6;
+    background: var(--default-box-color);
+    border: 1px solid var(--default-border);
     border-radius: 4px;
     opacity: 0;
     transition:

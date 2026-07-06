@@ -169,7 +169,7 @@
     border-radius: 999px;
 
     &.is-available {
-      background: #22c55e;
+      background: var(--art-success);
       box-shadow: 0 0 4px rgb(34 197 94 / 50%);
     }
 

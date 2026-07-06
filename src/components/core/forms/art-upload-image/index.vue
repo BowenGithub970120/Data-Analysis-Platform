@@ -273,7 +273,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #6b7280; /* text-gray-5 默认值 */
+    color: var(--art-gray-500); /* text-gray-5 默认值 */
     background-color: var(--color-box);
     border-color: var(--color-g-300); /* b-gray-3 默认值 */
     border-style: dashed;
@@ -281,11 +281,7 @@
     border-radius: var(--radius-sm);
     transition: all 300ms ease;
 
-    // dark 模式样式（保留原自定义变量）
-    @media (prefers-color-scheme: dark) {
-      background-color: var(--dark-5); /* dark-bg-dark-5 */
-      border-color: var(--dark-50); /* dark-b-dark-50 */
-    }
+    // 暗色模式通过 .dark 全局类自动适配，不再使用 prefers-color-scheme
 
     .resource-btn {
       // @apply absolute top-0 b-1 b-dashed b-gray-3 dark-b-dark-50 transition-all duration-300 rounded-t-md
@@ -330,7 +326,7 @@
         // @apply hidden text-white cursor-pointer;
         display: none;
         font-size: 20px;
-        color: #fff;
+        color: var(--text-inverse);
         cursor: pointer;
       }
     }

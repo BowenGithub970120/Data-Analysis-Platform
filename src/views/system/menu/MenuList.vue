@@ -29,7 +29,8 @@
     </ElAlert>
 
     <ArtTableHeader
-      v-model:columns="columnChecks"
+      :columns="columnChecks"
+      @update:columns="$emit('update:columnChecks', $event)"
       :show-zebra="false"
       :loading="loading"
       @refresh="$emit('refresh')"
@@ -118,7 +119,7 @@
     </div>
 
     <!-- 差异检查弹窗 -->
-    <ElDialog v-model="diffDialogVisible" title="前后端菜单差异对比" width="800px" align-center>
+    <ElDialog :model-value="diffDialogVisible" @update:model-value="$emit('update:diffDialogVisible', $event)" title="前后端菜单差异对比" width="800px" align-center>
       <div v-if="diffData" class="diff-dialog-content">
         <div class="stats-row">
           <div class="stat-item">
@@ -178,7 +179,7 @@
       </div>
 
       <template #footer>
-        <ElButton @click="diffDialogVisible = false">取消</ElButton>
+        <ElButton @click="$emit('update:diffDialogVisible', false)">取消</ElButton>
         <ElButton
           v-if="diffData && diffData.diffCount > 0"
           type="primary"
@@ -222,6 +223,8 @@ defineProps<{
 }>()
 
 defineEmits<{
+  'update:columnChecks': [value: any]
+  'update:diffDialogVisible': [value: boolean]
   refresh: []
   checkAndSync: []
   loadFromDatabase: []

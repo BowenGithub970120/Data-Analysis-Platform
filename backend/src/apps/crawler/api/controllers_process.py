@@ -1,6 +1,7 @@
 """爬虫领域 - 进程管理路由 /api/v1/crawler/process/*
 
-包含: config, status, stats, logs, start, stop, mooket auth, WebSocket, mini-program
+包含: config, status, stats, logs, start, stop, mooket auth, WebSocket, mini-program,
+cattle_global 脚本管理 (start/stop/status/logs/ws)
 """
 
 import asyncio
@@ -15,6 +16,7 @@ from backend.core.auth import extract_ws_bearer_token, get_current_user, validat
 
 from ..domain.services import CrawlerProcessService, MooketAuthService
 from .schemas import (
+    VALID_CATTLE_GLOBAL_SCRIPTS,
     VALID_CRAWLER_NAMES,
     ConfigUpdateRequest,
     MooketLoginVerifyRequest,
@@ -348,3 +350,123 @@ def list_mini_programs(_: dict = Depends(get_current_user)):
         return {"data": items}
     except Exception:
         return {"data": []}
+
+
+# ==================== Cattle Global 脚本管理 /api/v1/crawler/cattle_global/* ====================
+
+
+def _check_cattle_global_script(script_key: str) -> None:
+    """校验 cattle_global 脚本名称"""
+    if script_key not in VALID_CATTLE_GLOBAL_SCRIPTS:
+        raise HTTPException(status_code=400, detail=f"未知 cattle_global 脚本: {script_key}")
+
+
+@router.post("/cattle_global/start/{script_key}")
+def start_cattle_global(script_key: str, _: dict = Depends(get_current_user)):
+    """启动 cattle_global 脚本"""
+    _check_cattle_global_script(script_key)
+    ok, message = CrawlerProcessService.start_cattle_global(script_key)
+    if not ok:
+        raise HTTPException(status_code=409, detail=message)
+    return {"success": True, "message": message}
+
+
+@router.post("/cattle_global/stop/{script_key}")
+def stop_cattle_global(script_key: str, _: dict = Depends(get_current_user)):
+    """停止 cattle_global 脚本"""
+    _check_cattle_global_script(script_key)
+    ok, message = CrawlerProcessService.stop_cattle_global(script_key)
+    if not ok:
+        raise HTTPException(status_code=400, detail=message)
+    return {"success": True, "message": message}
+
+
+@router.get("/cattle_global/status/{script_key}")
+def get_cattle_global_status(script_key: str, _: dict = Depends(get_current_user)):
+    """获取指定 cattle_global 脚本状态"""
+    _check_cattle_global_script(script_key)
+    data = CrawlerProcessService.get_cattle_global_status(script_key)
+    return {"data": data}
+
+
+@router.get("/cattle_global/status")
+def get_cattle_global_all_status(_: dict = Depends(get_current_user)):
+    """获取全部 cattle_global 脚本状态"""
+    return {"data": CrawlerProcessService.get_cattle_global_all_status()}
+
+
+@router.get("/cattle_global/logs/{script_key}")
+def get_cattle_global_logs(
+    script_key: str,
+    limit: int = Query(200, ge=1, le=500),
+    _: dict = Depends(get_current_user),
+):
+    """获取 cattle_global 脚本日志"""
+    _check_cattle_global_script(script_key)
+    return {"data": CrawlerProcessService.get_cattle_global_logs(script_key, limit)}
+
+
+@router.delete("/cattle_global/logs/{script_key}")
+def clear_cattle_global_logs(script_key: str, _: dict = Depends(get_current_user)):
+    """清空 cattle_global 脚本日志"""
+    _check_cattle_global_script(script_key)
+    CrawlerProcessService.clear_cattle_global_logs(script_key)
+    return {"success": True}
+
+
+# ==================== Cattle Global WebSocket 实时日志 ====================
+
+
+@router.websocket("/cattle_global/ws/logs/{script_key}")
+async def cattle_global_log_ws(websocket: WebSocket, script_key: str):
+    """Cattle Global 实时日志 WebSocket"""
+    if script_key not in VALID_CATTLE_GLOBAL_SCRIPTS:
+        await websocket.close(code=4000)
+        return
+
+    token = extract_ws_bearer_token(websocket)
+    try:
+        validate_websocket_token_or_raise(websocket, token)
+    except Exception as _exc:
+        logger.exception("Suppressed error in controllers")
+        await websocket.close(code=4401)
+        return
+
+    requested = websocket.headers.get("sec-websocket-protocol", "")
+    subprotocol = None
+    if requested:
+        for item in requested.split(","):
+            candidate = item.strip()
+            if candidate.lower().startswith("bearer."):
+                subprotocol = candidate
+                break
+    await websocket.accept(subprotocol=subprotocol)
+
+    try:
+        sent = 0
+        while True:
+            logs = CrawlerProcessService.get_cattle_global_logs(script_key, limit=500)
+            if len(logs) > sent:
+                new_lines = logs[sent:]
+                for line in new_lines:
+                    await websocket.send_text(json.dumps({"log": line}))
+                sent = len(logs)
+
+            # 推送状态（2 秒缓存）
+            now_ts = time.time()
+            cache_key = f"cattle_global_{script_key}"
+            cached = _STATUS_CACHE.get(cache_key)
+            if not cached or (now_ts - cached[1]) > _STATUS_CACHE_TTL:
+                status = CrawlerProcessService.get_cattle_global_status(script_key)
+                _STATUS_CACHE[cache_key] = (status, now_ts)
+                await websocket.send_text(json.dumps({"status": status}))
+
+            await asyncio.sleep(1)
+
+    except WebSocketDisconnect:
+        logger.debug("cattle_global_log_ws client disconnected: %s", script_key)
+    except Exception:
+        logger.exception("Unhandled error in cattle_global_log_ws for %s", script_key)
+    finally:
+        with contextlib.suppress(Exception):
+            await websocket.close()

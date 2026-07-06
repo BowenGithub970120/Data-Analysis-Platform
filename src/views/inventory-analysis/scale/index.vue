@@ -484,11 +484,11 @@
   }
 
   .text-success {
-    color: #67c23a;
+    color: var(--art-success);
   }
 
   .text-danger {
-    color: #f56c6c;
+    color: var(--art-error);
   }
 
   .chart-row {

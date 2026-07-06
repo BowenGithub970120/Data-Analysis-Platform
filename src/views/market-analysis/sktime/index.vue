@@ -325,7 +325,7 @@
   }
 
   .aside-action-button--primary {
-    color: #fff;
+    color: var(--text-inverse);
     background: linear-gradient(
       135deg,
       var(--el-color-primary),

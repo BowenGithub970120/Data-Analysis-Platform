@@ -102,7 +102,7 @@
     position: relative;
     min-height: 480px;
     padding: 16px;
-    background: #fff;
+    background: var(--default-box-color);
     border-radius: 8px;
   }
 
@@ -124,11 +124,11 @@
 
     .panel-stat {
       .text-green {
-        color: #67c23a;
+        color: var(--art-success);
       }
 
       .text-red {
-        color: #f56c6c;
+        color: var(--art-error);
       }
     }
 

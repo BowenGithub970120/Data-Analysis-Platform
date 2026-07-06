@@ -559,7 +559,7 @@
   }
 
   :deep(.fa-asset-btn.is-active) {
-    color: #fff;
+    color: var(--text-inverse);
     background: linear-gradient(135deg, #2563eb, #3b82f6);
     border-color: rgb(37 99 235 / 24%);
     box-shadow: 0 10px 18px rgb(37 99 235 / 18%);

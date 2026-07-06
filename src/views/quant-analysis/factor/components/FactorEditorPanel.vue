@@ -536,7 +536,7 @@
     gap: 6px;
     align-items: center;
     font-size: 13px;
-    color: #ef4444;
+    color: var(--art-error);
   }
 
   // ── 编辑规则 ────────────────────────────────────────────────────────────────
@@ -568,7 +568,7 @@
     align-items: center;
     padding: 2px 0;
     font-size: 12px;
-    color: #ef4444;
+    color: var(--art-error);
   }
 
   // ── 已保存列表 ───────────────────────────────────────────────────────────────
@@ -623,7 +623,7 @@
 
   .ic-good,
   .icir-good {
-    color: #22c55e;
+    color: var(--art-success);
   }
 
   .ic-ok,

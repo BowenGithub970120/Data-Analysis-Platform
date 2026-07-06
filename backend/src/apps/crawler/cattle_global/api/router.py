@@ -1,0 +1,411 @@
+"""Cattle Global API —— FastAPI 路由。
+
+提供 RESTful 接口 + WebSocket 实时进度推送。
+
+端点：
+  GET    /api/v1/cattle-global/sources                    — 所有数据源状态
+  GET    /api/v1/cattle-global/sources/{source_name}      — 单个数据源状态
+  POST   /api/v1/cattle-global/fetch/{source_name}        — 采集单个数据源
+  POST   /api/v1/cattle-global/fetch-all                  — 批量采集
+  POST   /api/v1/cattle-global/stop/{source_name}         — 停止采集
+  GET    /api/v1/cattle-global/data/{source}/{table}      — 查询数据
+  GET    /api/v1/cattle-global/schema/{source}/{table}    — 表结构
+  GET    /api/v1/cattle-global/tables                     — 列出所有表
+  GET    /api/v1/cattle-global/stats                      — 统计概览
+  WS     /api/v1/cattle-global/ws/progress                — WebSocket 进度
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+from datetime import datetime, timezone
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
+from sqlalchemy.orm import Session
+
+from backend.db.engine import get_db
+from backend.src.apps.crawler.cattle_global.api.schemas import (
+    AllStatusResponse,
+    FetchAllRequest,
+    FetchAllResponse,
+    FetchSourceResponse,
+    ListTablesResponse,
+    QueryDataResponse,
+    SourceStatusResponse,
+    StatsResponse,
+    StopSourceRequest,
+    StopSourceResponse,
+    TableSchemaResponse,
+)
+from backend.src.apps.crawler.cattle_global.application.commands import (
+    FetchAllCommand,
+    FetchSourceCommand,
+    StopSourceCommand,
+)
+from backend.src.apps.crawler.cattle_global.application.handlers import (
+    FetchAllHandler,
+    FetchSourceHandler,
+    GetAllStatusHandler,
+    GetSourceStatusHandler,
+    QueryDataHandler,
+    StopSourceHandler,
+)
+from backend.src.apps.crawler.cattle_global.application.queries import (
+    GetAllStatusQuery,
+    GetSourceStatusQuery,
+    GetStatsQuery,
+    GetTableSchemaQuery,
+    ListTablesQuery,
+    QueryDataQuery,
+)
+from backend.src.apps.crawler.cattle_global.domain.services import CattleGlobalDomainService
+from backend.src.apps.crawler.cattle_global.infrastructure.repositories import (
+    SqlCrawlCheckpointRepository,
+    SqlDataQueryRepository,
+    SqlDataSourceRepository,
+    SqlFetchTaskRepository,
+)
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/api/v1/cattle-global", tags=["Cattle Global 数据采集"])
+
+# WebSocket 连接管理
+_active_ws_connections: set[WebSocket] = set()
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 依赖注入：构建领域服务
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def _build_service(session: Session) -> CattleGlobalDomainService:
+    """从 Session 构建完整的领域服务。
+
+    注入 4 个仓储实现，注册 WebSocket 进度回调。
+    """
+    source_repo = SqlDataSourceRepository(session)
+    task_repo = SqlFetchTaskRepository(session)
+    checkpoint_repo = SqlCrawlCheckpointRepository(session)
+    query_repo = SqlDataQueryRepository(session)
+
+    service = CattleGlobalDomainService(
+        session=session,
+        source_repo=source_repo,
+        task_repo=task_repo,
+        checkpoint_repo=checkpoint_repo,
+        query_repo=query_repo,
+    )
+
+    # 注册 WebSocket 进度推送
+    def _ws_progress(source_name: str, status: str, message: str) -> None:
+        _broadcast_ws({
+            "type": "progress",
+            "sourceName": source_name,
+            "status": status,
+            "message": message,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        })
+
+    service.on_progress(_ws_progress)
+
+    return service
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 数据源状态
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+@router.get("/sources", response_model=AllStatusResponse)
+async def get_all_sources(db: Session = Depends(get_db)) -> AllStatusResponse:
+    """获取所有 14 个数据源的状态。
+
+    返回每个数据源的名称、国家、类型、表数量、总行数、最后采集时间等。
+    """
+    service = _build_service(db)
+    handler = GetAllStatusHandler(service)
+    result = await handler.handle(GetAllStatusQuery())
+    return AllStatusResponse(**result)
+
+
+@router.get("/sources/{source_name}", response_model=SourceStatusResponse)
+async def get_source_status(
+    source_name: str,
+    db: Session = Depends(get_db),
+) -> SourceStatusResponse:
+    """获取单个数据源的详细状态。
+
+    Args:
+        source_name: 数据源名称（如 'argentina', 'brazil'）
+    """
+    service = _build_service(db)
+    handler = GetSourceStatusHandler(service)
+    result = await handler.handle(GetSourceStatusQuery(source_name=source_name))
+
+    if "error" in result and result.get("source") == source_name and not result.get("tables"):
+        raise HTTPException(status_code=404, detail=result["error"])
+
+    return SourceStatusResponse(**result)
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 数据采集
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+@router.post("/fetch/{source_name}", response_model=FetchSourceResponse)
+async def fetch_source(
+    source_name: str,
+    request: FetchSourceRequest | None = None,
+    db: Session = Depends(get_db),
+) -> FetchSourceResponse:
+    """采集单个数据源。
+
+    对指定数据源执行数据采集（从源 DB 读取数据写入 cattle_global.db）。
+
+    Args:
+        source_name: 数据源名称（如 'argentina', 'brazil', 'usa' 等）
+        request: 可选请求体，支持 fullRefresh 参数
+    """
+    full_refresh = request.fullRefresh if request else False
+    service = _build_service(db)
+    handler = FetchSourceHandler(service)
+    result = await handler.handle(FetchSourceCommand(source_name=source_name, full_refresh=full_refresh))
+
+    if not result["success"]:
+        raise HTTPException(status_code=400, detail=result.get("error", "Fetch failed"))
+
+    return FetchSourceResponse(**result)
+
+
+@router.post("/fetch-all", response_model=FetchAllResponse)
+async def fetch_all(
+    request: FetchAllRequest | None = None,
+    db: Session = Depends(get_db),
+) -> FetchAllResponse:
+    """批量采集数据源。
+
+    如果不指定 sourceNames，则采集所有 14 个数据源。
+    采集在后台并行执行，通过 WebSocket 推送实时进度。
+
+    Args:
+        request: 可选，指定要采集的数据源列表
+    """
+    source_names = request.sourceNames if request else []
+    full_refresh = request.fullRefresh if request else False
+    service = _build_service(db)
+    handler = FetchAllHandler(service)
+    result = await handler.handle(FetchAllCommand(source_names=source_names, full_refresh=full_refresh))
+    return FetchAllResponse(**result)
+
+
+@router.post("/stop/{source_name}", response_model=StopSourceResponse)
+async def stop_source(
+    source_name: str,
+    db: Session = Depends(get_db),
+) -> StopSourceResponse:
+    """停止正在运行的采集。
+
+    Args:
+        source_name: 数据源名称
+    """
+    service = _build_service(db)
+    handler = StopSourceHandler(service)
+    result = await handler.handle(StopSourceCommand(source_name=source_name))
+    return StopSourceResponse(**result)
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 数据查询
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+@router.get("/data/{source_name}/{table_name}", response_model=QueryDataResponse)
+async def query_data(
+    source_name: str,
+    table_name: str,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, ge=1, le=500),
+    db: Session = Depends(get_db),
+) -> QueryDataResponse:
+    """分页查询指定数据源表的数据。
+
+    Args:
+        source_name: 数据源名称
+        table_name: 表名（不含 source 前缀）
+        page: 页码
+        page_size: 每页条数（最大 500）
+    """
+    service = _build_service(db)
+    handler = QueryDataHandler(service)
+    result = await handler.handle_query_data(
+        QueryDataQuery(
+            source_name=source_name,
+            table_name=table_name,
+            page=page,
+            page_size=page_size,
+        )
+    )
+    return QueryDataResponse(
+        rows=result.get("rows", []),
+        total=result.get("total", 0),
+        page=result.get("page", page),
+        pageSize=result.get("page_size", page_size),
+        error=result.get("error"),
+    )
+
+
+@router.get("/schema/{source_name}/{table_name}", response_model=TableSchemaResponse)
+async def get_table_schema(
+    source_name: str,
+    table_name: str,
+    db: Session = Depends(get_db),
+) -> TableSchemaResponse:
+    """获取指定表的结构信息（列名 + 类型 + 行数）。
+
+    Args:
+        source_name: 数据源名称
+        table_name: 表名（不含 source 前缀）
+    """
+    service = _build_service(db)
+    handler = QueryDataHandler(service)
+    result = await handler.handle_get_schema(
+        GetTableSchemaQuery(source_name=source_name, table_name=table_name)
+    )
+    return TableSchemaResponse(**result)
+
+
+@router.get("/tables", response_model=ListTablesResponse)
+async def list_tables(
+    source_name: str | None = Query(None),
+    db: Session = Depends(get_db),
+) -> ListTablesResponse:
+    """列出所有已采集的表（可按数据源过滤）。
+
+    Args:
+        source_name: 可选数据源名称过滤
+    """
+    service = _build_service(db)
+    handler = QueryDataHandler(service)
+    result = await handler.handle_list_tables(
+        ListTablesQuery(source_name=source_name)
+    )
+    return ListTablesResponse(**result)
+
+
+@router.get("/stats", response_model=StatsResponse)
+async def get_stats(
+    source_name: str | None = Query(None),
+    db: Session = Depends(get_db),
+) -> StatsResponse:
+    """获取数据统计概览。
+
+    Args:
+        source_name: 可选数据源名称过滤
+    """
+    service = _build_service(db)
+    handler = QueryDataHandler(service)
+    result = await handler.handle_get_stats(
+        GetStatsQuery(source_name=source_name)
+    )
+    return StatsResponse(**result)
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# WebSocket 实时进度
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+@router.websocket("/ws/progress")
+async def ws_progress(websocket: WebSocket) -> None:
+    """WebSocket 端点 —— 实时推送采集进度。
+
+    客户端连接后自动接收所有数据源的采集进度消息。
+    消息格式：
+    {
+        "type": "progress",
+        "sourceName": "argentina",
+        "status": "running",
+        "message": "Starting fetch for argentina",
+        "timestamp": "2026-01-01T00:00:00+00:00"
+    }
+    """
+    await websocket.accept()
+    _active_ws_connections.add(websocket)
+
+    try:
+        # 发送欢迎消息
+        await websocket.send_json({
+            "type": "connected",
+            "sourceName": "",
+            "status": "connected",
+            "message": "WebSocket connected — receiving Cattle Global progress updates",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        })
+
+        # 保持连接，等待客户端断开
+        while True:
+            try:
+                # 接收客户端消息（心跳 / ping）
+                data = await asyncio.wait_for(websocket.receive_text(), timeout=60)
+                if data == "ping":
+                    await websocket.send_json({
+                        "type": "pong",
+                        "sourceName": "",
+                        "status": "",
+                        "message": "pong",
+                        "timestamp": datetime.now(timezone.utc).isoformat(),
+                    })
+            except asyncio.TimeoutError:
+                # 发送心跳保持连接
+                try:
+                    await websocket.send_json({
+                        "type": "heartbeat",
+                        "sourceName": "",
+                        "status": "",
+                        "message": "",
+                        "timestamp": datetime.now(timezone.utc).isoformat(),
+                    })
+                except Exception:
+                    break
+
+    except WebSocketDisconnect:
+        logger.info("WebSocket client disconnected")
+    except Exception as exc:
+        logger.warning("WebSocket error: %s", exc)
+    finally:
+        _active_ws_connections.discard(websocket)
+
+
+def _broadcast_ws(message: dict[str, Any]) -> None:
+    """向所有已连接的 WebSocket 客户端广播消息。
+
+    使用 asyncio.create_task 异步发送，不阻塞调用方。
+
+    Args:
+        message: 要发送的消息字典
+    """
+    disconnected: set[WebSocket] = set()
+    for ws in _active_ws_connections:
+        try:
+            # 使用 create_task 非阻塞发送
+            asyncio.create_task(_ws_send(ws, message, disconnected))
+        except Exception:
+            disconnected.add(ws)
+    _active_ws_connections.difference_update(disconnected)
+
+
+async def _ws_send(
+    ws: WebSocket,
+    message: dict[str, Any],
+    disconnected: set[WebSocket],
+) -> None:
+    """异步发送单条 WebSocket 消息。"""
+    try:
+        await ws.send_json(message)
+    except Exception:
+        disconnected.add(ws)
