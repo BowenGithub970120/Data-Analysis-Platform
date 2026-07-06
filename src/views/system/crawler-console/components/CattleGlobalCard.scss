@@ -42,7 +42,7 @@
 
 .cg-card__script-name {
   overflow: hidden;
-  font-family: 'SF Mono', 'Cascadia Code', 'Fira Code', monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   color: var(--art-text-muted, #9aa0a6);
   text-overflow: ellipsis;
@@ -328,7 +328,7 @@
 }
 
 .cg-card__log-line {
-  font-family: 'SF Mono', 'Cascadia Code', 'Fira Code', monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   line-height: 1.5;
   color: var(--art-text-secondary, #bdc1c6);

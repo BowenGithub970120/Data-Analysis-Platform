@@ -191,7 +191,7 @@
   }
   .provider-meta { display: flex; flex-direction: column; gap: 1px; }
   .provider-name { font-size: 14px; font-weight: 600; line-height: 1.4; color: var(--text-primary, #1d2129); }
-  .provider-slug { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 11px; color: var(--text-muted, #86909c); }
+  .provider-slug { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted, #86909c); }
   .card-head-right { display: flex; gap: 8px; align-items: center; }
   .delete-btn { opacity: 0; transition: opacity 0.15s ease; }
   .provider-card:hover .delete-btn { opacity: 1; }

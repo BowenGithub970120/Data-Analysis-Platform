@@ -350,7 +350,7 @@
 
   .card-value {
     padding: 3px 10px;
-    font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+    font-family: var(--font-mono);
     font-size: 14px;
     font-weight: 700;
     color: #303133;

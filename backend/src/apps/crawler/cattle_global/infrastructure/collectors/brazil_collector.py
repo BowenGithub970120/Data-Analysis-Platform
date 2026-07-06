@@ -1,16 +1,18 @@
 """Brazil 数据采集器。
 
 数据来源：巴西 IBGE / COMEX STAT / CEPEA 公开数据。
-采集方式：CSV 下载 → 解析 → 写入 cattle_global.db。
-
-基类 BaseCollector 提供默认 collect() 和 _collect_table() 实现，
-子类只需声明 source_name、source_type、_TABLES 即可。
+采集方式：SECEX REST API → 源 DB → 增量同步到目标 DB。
 """
 
 from __future__ import annotations
 
+import logging
+
+from backend.src.apps.crawler.cattle_global.domain.entities import FetchResult
 from backend.src.apps.crawler.cattle_global.domain.value_objects import DataSourceType
 from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import BaseCollector
+
+logger = logging.getLogger(__name__)
 
 
 class BrazilCollector(BaseCollector):
@@ -21,7 +23,7 @@ class BrazilCollector(BaseCollector):
     """
 
     source_name: str = "brazil"
-    source_type: DataSourceType = DataSourceType.CSV_DOWNLOAD
+    source_type: DataSourceType = DataSourceType.API
 
     _TABLES: list[str] = [
         "b3_bgi_futures",
@@ -41,3 +43,41 @@ class BrazilCollector(BaseCollector):
         "ipea_deral12_prbgo12",
         "ipea_ifs12_beefb12",
     ]
+
+    async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
+        """从 SECEX API + CEPEA 拉取巴西数据并写入源 DB。"""
+        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.brazil_secex import fetch_brazil_secex
+        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.brazil_cepea import fetch_brazil_cepea
+
+        total_inserted = 0
+        total_skipped = 0
+        total_errors = 0
+
+        # SECEX
+        try:
+            result = await fetch_brazil_secex(self._source_db_path)
+            total_inserted += result["inserted"]
+            total_skipped += result["skipped"]
+            total_errors += result["errors"]
+        except Exception as e:
+            logger.exception("Brazil SECEX fetch failed: %s", e)
+            total_errors += 1
+
+        # CEPEA
+        try:
+            result = await fetch_brazil_cepea(self._source_db_path)
+            total_inserted += result["inserted"]
+            total_skipped += result["skipped"]
+            total_errors += result["errors"]
+        except Exception as e:
+            logger.exception("CEPEA fetch failed: %s", e)
+            total_errors += 1
+
+        return FetchResult(
+            source_name=self.source_name,
+            table_name="external",
+            rows_inserted=total_inserted,
+            rows_skipped=total_skipped,
+            rows_errors=total_errors,
+            success=(total_errors == 0),
+        )

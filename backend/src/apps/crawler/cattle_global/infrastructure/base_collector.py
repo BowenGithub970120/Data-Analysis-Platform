@@ -91,8 +91,39 @@ class BaseCollector(ABC):
 
     # ━━━ 采集入口（默认实现，子类可覆盖）━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+    # ━━━ 外部数据获取钩子（子类可覆盖）━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
+        """从外部 API/链接拉取最新数据并写入源 DB。
+
+        子类覆盖此方法以实现：
+        - REST API 调用 → 解析 JSON → 写入源 DB
+        - CSV/XLSX 文件下载 → 解析 → 写入源 DB
+        - 网页爬取 → 数据提取 → 写入源 DB
+
+        默认实现为空操作（假设源 DB 已由外部进程维护）。
+
+        Args:
+            full_refresh: 是否全量刷新（忽略增量 checkpoint）
+
+        Returns:
+            FetchResult（通常返回 rows_inserted=0 表示跳过）
+        """
+        return FetchResult(
+            source_name=self.source_name,
+            table_name="external",
+            rows_inserted=0,
+            success=True,
+        )
+
+    # ━━━ 采集入口（默认实现，子类可覆盖）━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
     async def collect(self, **kwargs: object) -> FetchResult:
-        """执行数据采集 —— 遍历 _TABLES，逐表增量采集。
+        """执行数据采集 —— 先拉外部数据 → 再增量同步到目标 DB。
+
+        流程：
+        1. _fetch_external() —— 从外部 API/链接拉取数据写入源 DB
+        2. 遍历 _TABLES，逐表 _collect_table() 增量同步到目标 DB
 
         子类可覆盖以自定义采集流程（如单表采集、自定义参数处理等）。
 
@@ -107,12 +138,27 @@ class BaseCollector(ABC):
         table_name = str(kwargs.get("table_name", "all"))
         full_refresh = bool(kwargs.get("full_refresh", False))
 
+        # 阶段 1：从外部拉取数据 → 写入源 DB
+        external_result = await self._fetch_external(full_refresh=full_refresh)
+
+        if not external_result.success:
+            logger.error(
+                "%s: external fetch failed, aborting collect", self.source_name
+            )
+            return external_result
+
+        # 阶段 2：源 DB → 目标 DB 增量同步
         if table_name != "all":
             return await self._collect_table(table_name, full_refresh=full_refresh)
 
         total = FetchResult(
             source_name=self.source_name, table_name="all", success=True
         )
+        total.rows_inserted += external_result.rows_inserted
+        total.rows_skipped += external_result.rows_skipped
+        total.rows_errors += external_result.rows_errors
+        total.duration_seconds += external_result.duration_seconds
+
         for tbl in self._TABLES:
             r = await self._collect_table(tbl, full_refresh=full_refresh)
             total.rows_inserted += r.rows_inserted

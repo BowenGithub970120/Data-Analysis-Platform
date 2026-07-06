@@ -1,0 +1,118 @@
+"""代理配置管理 —— 加拿大 StatCan 等需要 VPN 代理的数据源。
+
+从原始项目 src/common/config.py 迁移，
+提供统一的 API Key 和代理配置获取。
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+from pathlib import Path
+
+logger = logging.getLogger(__name__)
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# .env 加载（轻量，不依赖 python-dotenv）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+_ENV_LOADED = False
+
+
+def _load_env() -> None:
+    """从 cattle_global 项目根目录加载 .env 文件。"""
+    global _ENV_LOADED
+    if _ENV_LOADED:
+        return
+    _ENV_LOADED = True
+
+    # 尝试多个可能的 .env 路径
+    candidates = [
+        Path(__file__).resolve().parent.parent.parent.parent.parent / ".env",  # cattle_global/.env
+        Path(__file__).resolve().parent.parent.parent / ".env",  # crawler/.env
+        Path(os.getcwd()) / ".env",
+    ]
+    for env_path in candidates:
+        if env_path.exists():
+            for line in env_path.read_text(encoding="utf-8").splitlines():
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip())
+            logger.debug("Loaded .env from %s", env_path)
+            return
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# API Key 映射
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+KEY_ENV_NAMES: dict[str, str] = {
+    "new_zealand": "STATS_NZ_API_KEY",
+}
+
+
+def get_api_key(source: str) -> str:
+    """获取数据源的 API Key。
+
+    Args:
+        source: 数据源标识符（如 "new_zealand"）
+
+    Returns:
+        API Key 字符串
+
+    Raises:
+        KeyError: 未知的数据源
+        RuntimeError: API Key 未配置
+    """
+    _load_env()
+    env_name = KEY_ENV_NAMES.get(source)
+    if not env_name:
+        raise KeyError(f"Unknown source: {source}")
+    val = os.environ.get(env_name, "").strip()
+    if not val:
+        raise RuntimeError(
+            f"Missing {env_name}.\n"
+            f"Apply at: https://portal.apis.stats.govt.nz/how-to-subscribe\n"
+            f"Then set env var: {env_name}=<your-key>"
+        )
+    return val
+
+
+def mask_key(key: str) -> str:
+    """脱敏 API Key 用于日志输出（保留前4+后4）。"""
+    if len(key) <= 8:
+        return "****"
+    return key[:4] + "****" + key[-4:]
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# VPN 代理配置（加拿大 StatCan）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def get_statcan_proxy() -> str | None:
+    """获取加拿大 StatCan VPN 代理地址。
+
+    Returns:
+        代理 URL（如 "http://127.0.0.1:17891"），
+        如果未配置则返回 None（直接连接）。
+    """
+    _load_env()
+    proxy = os.environ.get("STATCAN_PROXY", "").strip()
+    return proxy or None
+
+
+def get_proxy_for_source(source: str) -> str | None:
+    """根据数据源获取代理配置。
+
+    Args:
+        source: 数据源标识符
+
+    Returns:
+        代理 URL 或 None
+    """
+    if source == "canada":
+        return get_statcan_proxy()
+    return None

@@ -1,16 +1,18 @@
 """Europe 数据采集器。
 
 数据来源：Eurostat / EU Commission 公开数据。
-采集方式：CSV 下载 → 解析 → 写入 cattle_global.db。
-
-基类 BaseCollector 提供默认 collect() 和 _collect_table() 实现，
-子类只需声明 source_name、source_type、_TABLES 即可。
+采集方式：Eurostat SDMX-JSON API → 源 DB → 增量同步到目标 DB。
 """
 
 from __future__ import annotations
 
+import logging
+
+from backend.src.apps.crawler.cattle_global.domain.entities import FetchResult
 from backend.src.apps.crawler.cattle_global.domain.value_objects import DataSourceType
 from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import BaseCollector
+
+logger = logging.getLogger(__name__)
 
 
 class EuropeCollector(BaseCollector):
@@ -20,7 +22,7 @@ class EuropeCollector(BaseCollector):
     """
 
     source_name: str = "europe"
-    source_type: DataSourceType = DataSourceType.CSV_DOWNLOAD
+    source_type: DataSourceType = DataSourceType.API
 
     _TABLES: list[str] = [
         "euro_animal_dim",
@@ -35,3 +37,56 @@ class EuropeCollector(BaseCollector):
         "euro_pig_herds",
         "euro_slaughter",
     ]
+
+    async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
+        """从 Eurostat API 拉取农业 + Comext + 牛群数据并写入源 DB。"""
+        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.eurostat_agri import fetch_eurostat_agri
+        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.eurostat_comext import (
+            fetch_eurostat_comext,
+        )
+        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.eurostat_herds import (
+            fetch_eurostat_herds,
+        )
+
+        total_inserted = 0
+        total_skipped = 0
+        total_errors = 0
+
+        # Agri
+        try:
+            result = await fetch_eurostat_agri(self._source_db_path)
+            total_inserted += result["inserted"]
+            total_skipped += result["skipped"]
+            total_errors += result["errors"]
+        except Exception as e:
+            logger.exception("Eurostat Agri fetch failed: %s", e)
+            total_errors += 1
+
+        # Comext (beef trade)
+        try:
+            result = await fetch_eurostat_comext(self._source_db_path)
+            total_inserted += result["inserted"]
+            total_skipped += result["skipped"]
+            total_errors += result["errors"]
+        except Exception as e:
+            logger.exception("Eurostat Comext fetch failed: %s", e)
+            total_errors += 1
+
+        # Herds
+        try:
+            result = await fetch_eurostat_herds(self._source_db_path)
+            total_inserted += result["inserted"]
+            total_skipped += result["skipped"]
+            total_errors += result["errors"]
+        except Exception as e:
+            logger.exception("Eurostat Herds fetch failed: %s", e)
+            total_errors += 1
+
+        return FetchResult(
+            source_name=self.source_name,
+            table_name="external",
+            rows_inserted=total_inserted,
+            rows_skipped=total_skipped,
+            rows_errors=total_errors,
+            success=(total_errors == 0),
+        )

@@ -145,7 +145,7 @@
 
 <style scoped>
   .code-block code {
-    font-family: 'Fira Code', 'JetBrains Mono', Consolas, monospace;
+    font-family: var(--font-mono);
     color: #d4d4d4;
     tab-size: 2;
     white-space: pre;

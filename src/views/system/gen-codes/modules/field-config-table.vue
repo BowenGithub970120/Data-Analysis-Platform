@@ -682,7 +682,7 @@
     font-size: 13px;
     font-weight: 600;
     color: var(--el-text-color-primary);
-    font-family: 'Menlo', 'Monaco', 'Consolas', monospace;
+    font-family: var(--font-mono);
   }
 
   .field-card__comment {

@@ -136,7 +136,7 @@
   .fft-code {
     display: block;
     padding: 8px 10px;
-    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-family: var(--font-mono);
     font-size: 11px;
     line-height: 1.5;
     color: var(--art-gray-700);

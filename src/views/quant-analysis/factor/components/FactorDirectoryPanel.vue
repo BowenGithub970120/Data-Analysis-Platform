@@ -457,7 +457,7 @@
 
   .fd-factor-id {
     padding: 2px 6px;
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-mono);
     font-size: 12px;
     color: var(--el-color-primary);
     background: rgb(59 130 246 / 8%);
@@ -533,7 +533,7 @@
 
     code {
       overflow: hidden;
-      font-family: 'JetBrains Mono', monospace;
+      font-family: var(--font-mono);
       font-size: 11px;
       color: var(--art-gray-600, #475569);
       text-overflow: ellipsis;

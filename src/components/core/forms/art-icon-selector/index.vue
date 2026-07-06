@@ -551,7 +551,7 @@
 
     .preview-icon-name {
       padding: 4px 12px;
-      font-family: monospace;
+      font-family: var(--font-mono);
       font-size: 13px;
       color: var(--el-text-color-secondary);
       background: var(--el-fill-color-lighter);

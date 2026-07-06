@@ -1,16 +1,18 @@
 """Canada 数据采集器。
 
 数据来源：Statistics Canada / AAFC 公开数据。
-采集方式：CSV 下载 → 解析 → 写入 cattle_global.db。
-
-基类 BaseCollector 提供默认 collect() 和 _collect_table() 实现，
-子类只需声明 source_name、source_type、_TABLES 即可。
+采集方式：StatCan CSV 下载 → 源 DB → 增量同步到目标 DB。
 """
 
 from __future__ import annotations
 
+import logging
+
+from backend.src.apps.crawler.cattle_global.domain.entities import FetchResult
 from backend.src.apps.crawler.cattle_global.domain.value_objects import DataSourceType
 from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import BaseCollector
+
+logger = logging.getLogger(__name__)
 
 
 class CanadaCollector(BaseCollector):
@@ -43,3 +45,26 @@ class CanadaCollector(BaseCollector):
         "statcan_seed_crush",
         "statcan_sheep_supply_disp",
     ]
+
+    async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
+        """从 StatCan 下载 CSV 数据并写入源 DB。"""
+        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.canada_adapter import fetch_canada
+
+        try:
+            result = await fetch_canada(self._source_db_path)
+            return FetchResult(
+                source_name=self.source_name,
+                table_name="external",
+                rows_inserted=result["inserted"],
+                rows_skipped=result["skipped"],
+                rows_errors=result["errors"],
+                success=(result["errors"] == 0),
+            )
+        except Exception as e:
+            logger.exception("StatCan fetch failed: %s", e)
+            return FetchResult(
+                source_name=self.source_name,
+                table_name="external",
+                rows_inserted=0,
+                success=False,
+            )

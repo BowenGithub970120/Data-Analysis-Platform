@@ -162,7 +162,7 @@ export function useArticleActions(
             : ''
 
           tempContainer.innerHTML = `
-            <div style="font-family:Arial,sans-serif;">
+            <div style="font-family:var(--font-sans);">
               <h1 style="font-size:28px;margin-bottom:20px;color:#303133;">${safeTitle}</h1>
               <div style="display:flex;gap:16px;margin-bottom:20px;font-size:14px;color:#606266;">
                 <span>👤 ${safeAuthor}</span>

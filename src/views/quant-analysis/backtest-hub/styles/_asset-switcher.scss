@@ -515,7 +515,7 @@
 .bh-decision-card strong {
   display: block;
   margin-top: 12px;
-  font-family: Bahnschrift, Aptos, 'Segoe UI', sans-serif;
+  font-family: var(--font-display);
   font-size: 28px;
   line-height: 1.05;
   color: var(--qa-ink-strong);

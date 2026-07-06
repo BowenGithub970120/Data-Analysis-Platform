@@ -402,7 +402,7 @@
   }
 
   .fa-param-summary__val {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-mono);
     font-size: 11px;
     font-weight: 700;
     color: var(--el-text-color-primary, #0f172a);

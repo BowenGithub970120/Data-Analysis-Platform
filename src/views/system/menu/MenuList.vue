@@ -326,7 +326,7 @@ defineExpose({ tableRef })
 
       .item-path {
         margin-left: auto;
-        font-family: monospace;
+        font-family: var(--font-mono);
         font-size: 12px;
         color: var(--el-text-color-secondary);
       }

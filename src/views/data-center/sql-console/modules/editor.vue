@@ -223,7 +223,7 @@
       top: 0;
       left: 63px; // 避开行号
       z-index: 10;
-      font-family: Consolas, 'Courier New', monospace;
+      font-family: var(--font-mono);
       font-size: 13px;
       color: var(--art-gray-600);
       pointer-events: none; // 让点击穿透到编辑器

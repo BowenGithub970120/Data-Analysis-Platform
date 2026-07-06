@@ -1,0 +1,265 @@
+"""欧盟 Eurostat 农业数据获取适配器。
+
+API: https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data
+无需 API Key。
+
+迁移自 cattle_global/src/europe/fetch_agri.py。
+"""
+
+from __future__ import annotations
+
+import logging
+
+from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
+
+logger = logging.getLogger(__name__)
+
+EUROSTAT_API = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data"
+
+# 牛肉相关 meat 编码
+BEEF_MEATS = {"B1000", "B1100", "B1110", "B1120", "B1200", "B1210_1220",
+              "B1210", "B1220", "B1230", "B1240"}
+
+# 中文翻译
+MEAT_ZH = {
+    "B1000": "牛肉总计", "B1100": "犊牛肉", "B1110": "小牛肉", "B1120": "青年牛肉",
+    "B1200": "成年牛肉", "B1210_1220": "公牛", "B1210": "骟牛", "B1220": "公牛",
+    "B1230": "母牛", "B1240": "小母牛", "B3100": "猪肉", "B4000": "羊肉",
+}
+
+ANIMALS_ZH = {
+    "A2000": "活牛总计", "A2010": "1岁以下", "A2010B": "1岁以下(屠宰)",
+    "A2010C": "1岁以下(非屠宰)", "A2020": "1-2岁", "A2030": "2岁以上",
+    "A2110C": "公犊(非屠宰)", "A2120": "1-2岁公牛", "A2130": "2岁以上公牛",
+    "A2230_2330": "2岁以上母牛",
+}
+
+DAIRY_ZH = {
+    "D1110D": "生牛乳(交奶)", "D2100": "饮用奶", "D2200V": "奶油(直消)",
+    "D3100_X_3113": "全脂奶粉", "D3113": "脱脂奶粉", "D3200": "浓缩奶",
+    "D4100": "酸奶及发酵乳", "D6000": "黄油", "D7121": "奶酪(牛乳)",
+}
+
+FATPROT_ZH = {
+    "FAT": "脂肪含量", "PRO": "蛋白含量", "FATPRO": "脂+蛋白", "BUTTERFAT": "乳脂",
+}
+
+
+def _sfloat(val) -> float | None:
+    try:
+        import math
+        v = float(val)
+        return None if math.isnan(v) else v
+    except (ValueError, TypeError):
+        return None
+
+
+def _parse_dims(payload: dict) -> tuple:
+    """解析 Eurostat SDMX-JSON 维度结构。"""
+    dims = payload.get("dimension", {})
+    order = list(dims.keys())
+    codes = {}
+    labels = {}
+    sizes = {}
+    for dim_id in order:
+        dm = dims[dim_id]
+        cat = dm.get("category", {})
+        idx_map = cat.get("index", {})
+        lbl_map = cat.get("label", {})
+        codes[dim_id] = {str(v): k for k, v in idx_map.items()}
+        labels[dim_id] = {str(v): lbl_map.get(k, k) for k, v in idx_map.items()}
+        sizes[dim_id] = len(idx_map)
+    return order, codes, labels, sizes
+
+
+def _decode_flat(flat_idx: int, order: list, sizes: dict) -> dict:
+    """将平面索引解码为维度坐标。"""
+    result = {}
+    divisor = 1
+    for dim_id in reversed(order):
+        sz = sizes[dim_id]
+        result[dim_id] = (flat_idx // divisor) % sz
+        divisor *= sz
+    return result
+
+
+def _code(idx_dict: dict, codes: dict, dim_id: str) -> str:
+    return codes.get(dim_id, {}).get(str(idx_dict.get(dim_id, 0)), "?")
+
+
+def _label(idx_dict: dict, labels: dict, dim_id: str) -> str:
+    return labels.get(dim_id, {}).get(str(idx_dict.get(dim_id, 0)), "?")
+
+
+async def fetch_eurostat_agri(source_db_path: str) -> dict:
+    """从 Eurostat API 拉取牛肉/屠宰/乳制品数据并写入源 DB。
+
+    Args:
+        source_db_path: 源 DB 路径（cattle_europe.db）
+
+    Returns:
+        {"inserted": int, "skipped": int, "errors": int}
+    """
+    import sqlite3
+    import time as _time
+
+    client = HttpClient(delay=1.0, max_retries=3, timeout=120)
+    conn = sqlite3.connect(source_db_path)
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=OFF")
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS fetch_state (
+            source TEXT, dataset TEXT, slice_key TEXT,
+            completed INTEGER DEFAULT 0, row_count INTEGER DEFAULT 0,
+            updated_at TEXT,
+            PRIMARY KEY (source, dataset, slice_key)
+        )
+    """)
+    conn.commit()
+
+    SOURCE = "europe_agri"
+    total_inserted = 0
+    total_skipped = 0
+
+    datasets = [
+        ("apro_mt_pwgtm", "euro_meat_prod"),
+        ("apro_mt_lscatl", "euro_slaughter"),
+        ("apro_mk_cola", "euro_milk"),
+        ("apro_mk_fatprot", "euro_fatprot"),
+        ("agr_r_milkpr", "euro_milk_price"),
+    ]
+
+    for ds, table in datasets:
+        if _slice_done(conn, SOURCE, ds, ds):
+            logger.debug("eurostat %s: skip", ds)
+            total_skipped += 1
+            continue
+
+        try:
+            data = await client.get_json(f"{EUROSTAT_API}/{ds}?format=JSON&lang=en")
+            order, codes, labels, sizes = _parse_dims(data)
+
+            n = 0
+            for flat_key, v in data.get("value", {}).items():
+                idxs = _decode_flat(int(flat_key), order, sizes)
+                geo = _code(idxs, codes, "geo")
+                if geo.startswith("EU") and geo != "EU27_2020":
+                    continue
+
+                if ds == "apro_mt_pwgtm":
+                    meat = _code(idxs, codes, "meat")
+                    if meat not in BEEF_MEATS:
+                        continue
+                    ts = _label(idxs, labels, "time")
+                    year = int(ts.split("-")[0].split("M")[0]) if ts else 0
+                    if year < 1960 or year > 2026:
+                        continue
+                    record = {
+                        "meat_es": meat, "meat_zh": MEAT_ZH.get(meat, meat),
+                        "unit": _code(idxs, codes, "unit"),
+                        "geo_es": geo, "period": ts, "year": year,
+                        "value": _sfloat(v),
+                    }
+
+                elif ds == "apro_mt_lscatl":
+                    animal = _code(idxs, codes, "animals")
+                    ts = _label(idxs, labels, "time")
+                    mp = _label(idxs, labels, "month")
+                    record = {
+                        "animals_es": animal, "animals_zh": ANIMALS_ZH.get(animal, animal),
+                        "geo_es": geo, "month_period": mp,
+                        "year": int(ts) if ts.isdigit() else 0,
+                        "value": _sfloat(v),
+                    }
+
+                elif ds == "apro_mk_cola":
+                    mi = _code(idxs, codes, "milkitem")
+                    dp = _code(idxs, codes, "dairyprod")
+                    ts = _label(idxs, labels, "time")
+                    record = {
+                        "milkitem_es": mi, "dairyprod_es": dp,
+                        "dairyprod_zh": DAIRY_ZH.get(dp, dp),
+                        "unit": _code(idxs, codes, "unit"),
+                        "geo_es": geo,
+                        "year": int(ts) if ts.isdigit() else 0,
+                        "value": _sfloat(v),
+                    }
+
+                elif ds == "apro_mk_fatprot":
+                    pm = _code(idxs, codes, "prodmilk")
+                    mi = _code(idxs, codes, "milkitem")
+                    ts = _label(idxs, labels, "time")
+                    record = {
+                        "prodmilk_es": pm, "prodmilk_zh": FATPROT_ZH.get(pm, pm),
+                        "milkitem_es": mi, "geo_es": geo,
+                        "year": int(ts) if ts.isdigit() else 0,
+                        "value": _sfloat(v),
+                    }
+
+                elif ds == "agr_r_milkpr":
+                    mi = _code(idxs, codes, "milkitem")
+                    dp = _code(idxs, codes, "dairyprod")
+                    ts = _label(idxs, labels, "time")
+                    year = month = 0
+                    if "M" in ts:
+                        parts = ts.split("M")
+                        year = int(parts[0])
+                        month = int(parts[1])
+                    elif ts.isdigit():
+                        year = int(ts)
+                    record = {
+                        "milkitem_es": mi, "dairyprod_es": dp,
+                        "unit": _code(idxs, codes, "unit"),
+                        "geo_es": geo,
+                        "year": year, "month": month, "period": ts,
+                        "value": _sfloat(v),
+                    }
+
+                _upsert_row(conn, table, record)
+                n += 1
+
+            _mark_slice(conn, SOURCE, ds, ds, n)
+            total_inserted += n
+            logger.info("eurostat %s: %d rows", ds, n)
+
+        except Exception as e:
+            logger.exception("eurostat %s failed: %s", ds, e)
+            _mark_slice(conn, SOURCE, ds, ds, 0)
+
+    conn.close()
+    return {"inserted": total_inserted, "skipped": total_skipped, "errors": 0}
+
+
+def _slice_done(conn, source: str, dataset: str, slice_key: str) -> bool:
+    cur = conn.execute(
+        "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
+        (source, dataset, slice_key),
+    ).fetchone()
+    return bool(cur and cur[0])
+
+
+def _mark_slice(conn, source: str, dataset: str, slice_key: str, row_count: int) -> None:
+    conn.execute(
+        "INSERT INTO fetch_state(source,dataset,slice_key,completed,row_count,updated_at) "
+        "VALUES(?,?,?,1,?,datetime('now')) "
+        "ON CONFLICT(source,dataset,slice_key) DO UPDATE SET "
+        "completed=1, row_count=?, updated_at=datetime('now')",
+        (source, dataset, slice_key, row_count, row_count),
+    )
+    conn.commit()
+
+
+def _upsert_row(conn, table: str, row: dict) -> None:
+    import hashlib
+    row_hash = hashlib.md5(
+        "|".join("" if row.get(c) is None else str(row[c]) for c in sorted(row.keys())).encode("utf-8")
+    ).hexdigest()
+    keys = list(row.keys())
+    placeholders = ",".join("?" * len(keys))
+    update_set = ",".join(f'"{k}=excluded."{k}"' for k in keys if k != "row_hash")
+    cols = ",".join(f'"{k}"' for k in keys)
+    conn.execute(
+        f'INSERT OR IGNORE INTO "{table}" ({cols}, row_hash) VALUES ({placeholders}, ?)',
+        [row[k] for k in keys] + [row_hash],
+    )

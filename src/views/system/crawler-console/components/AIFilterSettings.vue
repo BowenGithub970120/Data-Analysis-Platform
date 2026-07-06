@@ -382,7 +382,7 @@
   }
 
   .font-mono {
-    font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+    font-family: var(--font-mono);
   }
 
   .btn-primary {

@@ -1106,7 +1106,7 @@
     max-height: 500px;
     padding: 8px;
     overflow-y: auto;
-    font-family: Consolas, Monaco, monospace;
+    font-family: var(--font-mono);
     font-size: 12px;
     background: rgb(0 0 0 / 4%);
     border-radius: 6px;

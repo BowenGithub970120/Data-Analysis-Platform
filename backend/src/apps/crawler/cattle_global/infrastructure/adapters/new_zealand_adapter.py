@@ -1,0 +1,230 @@
+"""新西兰 Stats NZ SDMX API 数据获取适配器。
+
+数据来源：Stats NZ (New Zealand Statistics)。
+API 方式：SDMX REST API，需要 API Key (Ocp-Apim-Subscription-Key)。
+数据集：AGR_AGR_003 (新西兰牲畜统计) + 自动发现的牛相关数据流。
+
+迁移自 cattle_global/src/new_zealand/fetch_all_cattle.py + fetch_nz.py。
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+import sqlite3
+from typing import Any
+
+import aiohttp
+
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import get_api_key, mask_key
+
+logger = logging.getLogger(__name__)
+
+SOURCE = "new_zealand"
+BASE_URL = "https://api.data.stats.govt.nz/rest/"
+
+# 牛/畜牧相关关键词（用于从 SDMX catalog 中筛选数据流）
+CATTLE_KEYWORDS = [
+    "cattle", "livestock", "slaughter", "meat", "beef", "bovine",
+    "dairy", "milk", "stock", "herd", "calf", "calve",
+    "red meat", "agricultural production",
+]
+
+
+async def fetch_new_zealand(source_db_path: str) -> dict:
+    """从 Stats NZ 拉取牛相关数据并写入源 DB。
+
+    流程：
+    1. 从 SDMX dataflow catalog 发现牛相关数据流
+    2. 逐数据流拉取 SDMX-JSON 数据
+    3. 解析并写入 SQLite 源 DB
+    增量模式：通过 fetch_state 表跳过已完成的数据流。
+
+    Args:
+        source_db_path: 源 DB 路径（cattle_new_zealand.db）
+
+    Returns:
+        {"inserted": int, "skipped": int, "errors": int}
+    """
+    try:
+        api_key = get_api_key("new_zealand")
+    except RuntimeError as exc:
+        logger.warning("Stats NZ API key not configured: %s", exc)
+        return {"inserted": 0, "skipped": 0, "errors": 0}
+
+    headers = {
+        "Ocp-Apim-Subscription-Key": api_key,
+        "Accept": "application/json",
+    }
+
+    total_inserted = 0
+    total_errors = 0
+
+    conn = sqlite3.connect(source_db_path)
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=OFF")
+
+    # 确保元数据表
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS fetch_state (
+            source TEXT, dataset TEXT, slice_key TEXT,
+            completed INTEGER DEFAULT 0, row_count INTEGER DEFAULT 0,
+            updated_at TEXT,
+            PRIMARY KEY (source, dataset, slice_key)
+        )
+    """)
+
+    timeout = aiohttp.ClientTimeout(total=120)
+
+    try:
+        async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
+            # 阶段 1: 发现牛相关数据流
+            logger.info("Stats NZ: fetching SDMX dataflow catalog...")
+            async with session.get(f"{BASE_URL}dataflow/STATSNZ/all") as resp:
+                xml = await resp.text()
+
+            # 用正则解析 SDMX XML（避免引入 xml 解析依赖）
+            pattern = re.compile(
+                r'<str:Dataflow[^>]*\bid="([^"]*)"[^>]*>.*?<com:Name[^>]*>(.*?)</com:Name>',
+                re.DOTALL,
+            )
+            matches = pattern.findall(xml)
+            logger.info("Stats NZ: %d dataflows total", len(matches))
+
+            cattle_flows: list[tuple[str, str]] = []
+            for df_id, name in matches:
+                name_lower = name.lower()
+                for kw in CATTLE_KEYWORDS:
+                    if kw in name_lower:
+                        cattle_flows.append((df_id, name.strip()))
+                        break
+
+            logger.info("Stats NZ: %d cattle-related dataflows found", len(cattle_flows))
+
+            # 阶段 2: 逐数据流拉取
+            for df_id, desc in cattle_flows:
+                tname = "nz_" + re.sub(r"[^a-z0-9_]", "_", df_id.lower())
+
+                # 检查增量
+                cur = conn.execute(
+                    "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
+                    (SOURCE, df_id, "v1"),
+                )
+                row = cur.fetchone()
+                if row and row[0]:
+                    logger.debug("Stats NZ %s: already fetched, skip", df_id)
+                    continue
+
+                logger.info("Stats NZ: fetching %s - %s", df_id, desc[:60])
+                url = f"{BASE_URL}data/STATSNZ,{df_id},1.0/all?format=jsondata"
+
+                try:
+                    async with session.get(url) as resp2:
+                        if resp2.status != 200:
+                            logger.warning("Stats NZ %s: HTTP %d", df_id, resp2.status)
+                            conn.execute(
+                                "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,0,datetime('now'))",
+                                (SOURCE, df_id, "v1"),
+                            )
+                            conn.commit()
+                            continue
+
+                        j: dict[str, Any] = await resp2.json()
+
+                    if j.get("errors"):
+                        logger.warning("Stats NZ %s: API error %s", df_id, j["errors"])
+                        conn.execute(
+                            "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,0,datetime('now'))",
+                            (SOURCE, df_id, "v1"),
+                        )
+                        conn.commit()
+                        continue
+
+                    data = j["data"]
+                    struct = data["structures"][0]
+                    obs_dims = struct["dimensions"]["observation"]
+
+                    # 维度列名
+                    dim_order = [d["id"] for d in obs_dims]
+                    col_order = [d.lower().replace("-", "_")[:30] for d in dim_order] + ["value"]
+
+                    # 确保表存在
+                    _ensure_table(conn, tname, col_order)
+
+                    # 解析观测值
+                    obs_data = data.get("dataSets", [{}])[0]
+                    observations = obs_data.get("observations", {})
+
+                    count = 0
+                    batch: list[tuple] = []
+                    for obs_key, obs_val in observations.items():
+                        idx_parts = obs_key.split(":")
+                        row_data: dict[str, Any] = {}
+                        for i, dim_id in enumerate(dim_order):
+                            col = dim_id.lower().replace("-", "_")[:30]
+                            idx = int(idx_parts[i]) if i < len(idx_parts) else 0
+                            # 从结构维度中查找标签
+                            dim_info = struct["dimensions"]["observation"][i]
+                            dim_values = dim_info.get("values", [])
+                            if idx < len(dim_values):
+                                row_data[col] = dim_values[idx].get("name", str(idx))
+                            else:
+                                row_data[col] = str(idx)
+
+                        val = obs_val[0] if isinstance(obs_val, list) else obs_val
+                        row_data["value"] = val
+                        batch.append(tuple(row_data.get(c) for c in col_order))
+                        count += 1
+
+                        if len(batch) >= 5000:
+                            _batch_insert(conn, tname, col_order, batch)
+                            batch.clear()
+
+                    if batch:
+                        _batch_insert(conn, tname, col_order, batch)
+
+                    conn.execute(
+                        "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,?,datetime('now'))",
+                        (SOURCE, df_id, "v1", count),
+                    )
+                    conn.commit()
+                    total_inserted += count
+                    logger.info("Stats NZ %s: done, %d rows", tname, count)
+
+                except Exception as exc:
+                    logger.error("Stats NZ %s: %s", df_id, exc)
+                    total_errors += 1
+
+    finally:
+        conn.close()
+
+    logger.info(
+        "Stats NZ fetch complete: inserted=%d, errors=%d",
+        total_inserted, total_errors,
+    )
+    return {"inserted": total_inserted, "skipped": 0, "errors": total_errors}
+
+
+def _ensure_table(conn: sqlite3.Connection, table_name: str, columns: list[str]) -> None:
+    """确保表存在。"""
+    cursor = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+        (table_name,),
+    )
+    if cursor.fetchone():
+        return
+
+    col_defs = [f'"{c}" TEXT' for c in columns[:-1]] + [f'"{columns[-1]}" REAL']
+    create_sql = f'CREATE TABLE IF NOT EXISTS "{table_name}" ({", ".join(col_defs)})'
+    conn.execute(create_sql)
+    conn.commit()
+
+
+def _batch_insert(conn: sqlite3.Connection, table: str, cols: list[str], rows: list[tuple]) -> None:
+    """批量插入行。"""
+    quoted = ", ".join(f'"{c}"' for c in cols)
+    placeholders = ", ".join("?" for _ in cols)
+    conn.executemany(
+        f'INSERT OR IGNORE INTO "{table}" ({quoted}) VALUES ({placeholders})',
+        rows,
+    )

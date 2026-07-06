@@ -235,7 +235,7 @@
 
   .fa-history-item__symbol {
     padding: 2px 6px;
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-mono);
     font-size: 11px;
     color: var(--qa-text-sub);
     background: rgb(148 163 184 / 10%);

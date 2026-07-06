@@ -454,7 +454,7 @@
   }
 
   .fe-editor-fallback {
-    font-family: 'Fira Code', Consolas, monospace;
+    font-family: var(--font-mono);
     font-size: 13px;
     line-height: 1.6;
   }

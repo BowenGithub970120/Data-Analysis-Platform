@@ -296,7 +296,7 @@
     color: var(--art-gray-500);
 
     b {
-      font-family: 'JetBrains Mono', monospace;
+      font-family: var(--font-mono);
       color: var(--art-gray-700);
     }
   }
@@ -321,7 +321,7 @@
   }
 
   .sp-td-window {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-mono);
     font-weight: 700;
     color: #6366f1;
   }

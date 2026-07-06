@@ -82,7 +82,7 @@ class SchemaReflector:
         "australia": "cattle_australia.db",
         "canada": "cattle_canada.db",
         "europe": "cattle_europe.db",
-        "new_zealand": "cattle_statsnz.db",
+        "new_zealand": "cattle_new_zealand.db",
         "uruguay": "cattle_uruguay.db",
         "climate": "cattle_climate.db",
         "comtrade": "cattle_comtrade.db",

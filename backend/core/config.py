@@ -292,7 +292,7 @@ class _Settings(BaseSettings):
 
     @property
     def DB_PATH_NEW_ZEALAND(self) -> Path:
-        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_statsnz.db"
+        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_new_zealand.db"
 
     @property
     def DB_PATH_URUGUAY(self) -> Path:

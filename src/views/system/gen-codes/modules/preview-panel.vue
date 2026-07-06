@@ -174,7 +174,7 @@
     font-size: 13px;
     line-height: 1.6;
     color: var(--art-gray-300);
-    font-family: 'JetBrains Mono', 'Fira Code', 'Menlo', 'Monaco', 'Consolas', monospace;
+    font-family: var(--font-mono);
     white-space: pre;
     tab-size: 4;
   }

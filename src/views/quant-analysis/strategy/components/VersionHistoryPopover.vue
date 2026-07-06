@@ -173,7 +173,7 @@
     }
 
     &__date {
-      font-family: var(--quant-font-mono, 'Fira Code', monospace);
+      font-family: var(--quant-font-mono);
       font-size: 12px;
       color: var(--art-gray-500, var(--art-gray-700));
     }

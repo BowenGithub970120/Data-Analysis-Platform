@@ -28,14 +28,14 @@
     background: linear-gradient(135deg, rgb(22 28 45 / 95%) 0%, rgb(15 23 42 / 98%) 100%);
     border-color: rgb(255 255 255 / 6%);
     box-shadow:
-      0 1px 3px rgb(0 0 0 / 20%),
+      var(--shadow-sm),
       var(--shadow-md),
       inset 0 1px 0 rgba(255,255,255,0.04);
 
     &:hover {
       box-shadow:
-        0 2px 6px rgb(0 0 0 / 25%),
-        0 8px 24px rgb(0 0 0 / 20%),
+        var(--shadow-sm),
+        var(--shadow-lg),
         inset 0 1px 0 rgba(255,255,255,0.04);
     }
   }
@@ -332,7 +332,7 @@
     color: var(--text-primary);
 
     &--mono {
-      font-family: var(--quant-font-mono, 'JetBrains Mono', monospace);
+      font-family: var(--quant-font-mono);
       font-size: 12px;
       font-weight: 600;
     }
@@ -402,7 +402,7 @@
 }
 
 .sr-params-value {
-  font-family: var(--quant-font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--quant-font-mono);
   font-size: 12px;
   color: var(--text-muted);
 }
@@ -762,7 +762,7 @@
     flex-shrink: 0;
     gap: 2px;
     align-items: center;
-    font-family: var(--quant-font-mono, 'JetBrains Mono', monospace);
+    font-family: var(--quant-font-mono);
     font-size: 10px;
     color: var(--text-faint);
 

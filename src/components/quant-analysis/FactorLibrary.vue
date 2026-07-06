@@ -388,7 +388,7 @@
 
     .fl-factor-item__code {
       padding: 1px 6px;
-      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      font-family: var(--font-mono);
       font-size: 11px;
       color: var(--el-color-primary, var(--art-primary));
       background: rgb(37 99 235 / 6%);
@@ -429,7 +429,7 @@
     .fl-formula-text {
       display: -webkit-box;
       overflow: hidden;
-      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      font-family: var(--font-mono);
       font-size: 10px;
       color: var(--art-gray-500, var(--art-gray-700));
       word-break: break-all;

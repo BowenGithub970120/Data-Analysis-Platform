@@ -466,7 +466,7 @@
     }
 
     &__date {
-      font-family: var(--quant-font-mono, 'JetBrains Mono', monospace);
+      font-family: var(--quant-font-mono);
       font-size: 11px;
       color: var(--art-gray-600);
 

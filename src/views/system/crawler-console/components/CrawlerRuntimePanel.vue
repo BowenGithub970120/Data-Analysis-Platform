@@ -488,7 +488,7 @@
   html.dark .runtime-focus-card {
     background: rgb(5 7 13 / 34%);
     border-color: rgb(255 255 255 / 6%);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
   }
 
   html.dark .runtime-stat-card--success {

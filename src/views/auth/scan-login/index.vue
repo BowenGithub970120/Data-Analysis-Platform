@@ -149,7 +149,7 @@
 
   .value {
     overflow: hidden;
-    font-family: monospace;
+    font-family: var(--font-mono);
     color: #409eff;
     text-overflow: ellipsis;
     word-break: break-all;

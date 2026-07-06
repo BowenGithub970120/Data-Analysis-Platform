@@ -343,7 +343,7 @@
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     gap: 12px;
     margin-bottom: 16px;
-    font-family: 'Segoe UI Variable Text', Aptos, 'Segoe UI', sans-serif;
+    font-family: var(--font-sans);
   }
 
   .trade-summary__item--accent {
@@ -369,7 +369,7 @@
   }
 
   .trade-summary__item strong {
-    font-family: 'Segoe UI Variable Text', Aptos, 'Segoe UI', sans-serif;
+    font-family: var(--font-sans);
     font-size: 18px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;

@@ -529,7 +529,7 @@
       .step-number {
         color: var(--art-primary);
         background: white;
-        box-shadow: 0 4px 12px rgba(255,255,255,0.40);
+        box-shadow: 0 4px 12px var(--default-box-color);
         transform: scale(1.1);
       }
 

@@ -697,16 +697,16 @@
         background-color: rgb(209 213 219 / 100%); /* bg-gray-3 */
         border-radius: var(--radius-lg);
         box-shadow:
-          inset 0 4px 6px -1px rgb(0 0 0 / 10%),
-          inset 0 2px 4px -2px rgb(0 0 0 / 10%);
+          inset 0 4px 6px -1px var(--text-primary),
+          inset 0 2px 4px -2px var(--text-primary);
         transition: all 0.3s;
 
         /* dark-bg-dark-4 dark-shadow-dark-9 */
         :root.dark & {
           background-color: #374151;
           box-shadow:
-            inset 0 1px 2px rgb(0 0 0 / 60%),
-            0 4px 6px rgb(0 0 0 / 60%);
+            inset 0 1px 2px var(--text-primary),
+            0 4px 6px var(--text-primary);
         }
       }
 

@@ -1,16 +1,18 @@
 """Argentina 数据采集器。
 
 数据来源：阿根廷农业部（MAGyP / SENASA）公开数据。
-采集方式：CSV 下载 → 解析 → 写入 cattle_global.db。
-
-基类 BaseCollector 提供默认 collect() 和 _collect_table() 实现，
-子类只需声明 source_name、source_type、_TABLES 即可。
+采集方式：SENASA XLS/XLSX 文件下载 → 源 DB → 增量同步到目标 DB。
 """
 
 from __future__ import annotations
 
+import logging
+
+from backend.src.apps.crawler.cattle_global.domain.entities import FetchResult
 from backend.src.apps.crawler.cattle_global.domain.value_objects import DataSourceType
 from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import BaseCollector
+
+logger = logging.getLogger(__name__)
 
 
 class ArgentinaCollector(BaseCollector):
@@ -50,3 +52,41 @@ class ArgentinaCollector(BaseCollector):
         "senasa_crns_pais_por_operaci_n",
         "senasa_lacteos_pais",
     ]
+
+    async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
+        """从 SENASA + MAGyP 下载数据文件。"""
+        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.argentina_magyp import fetch_argentina_magyp
+        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.argentina_senasa import fetch_argentina_senasa
+
+        total_inserted = 0
+        total_skipped = 0
+        total_errors = 0
+
+        # SENASA
+        try:
+            result = await fetch_argentina_senasa(self._source_db_path)
+            total_inserted += result["inserted"]
+            total_skipped += result["skipped"]
+            total_errors += result["errors"]
+        except Exception as e:
+            logger.exception("SENASA fetch failed: %s", e)
+            total_errors += 1
+
+        # MAGyP
+        try:
+            result = await fetch_argentina_magyp(self._source_db_path)
+            total_inserted += result["inserted"]
+            total_skipped += result["skipped"]
+            total_errors += result["errors"]
+        except Exception as e:
+            logger.exception("MAGyP fetch failed: %s", e)
+            total_errors += 1
+
+        return FetchResult(
+            source_name=self.source_name,
+            table_name="external",
+            rows_inserted=total_inserted,
+            rows_skipped=total_skipped,
+            rows_errors=total_errors,
+            success=(total_errors == 0),
+        )

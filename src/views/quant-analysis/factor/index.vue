@@ -484,7 +484,7 @@
     border: 1px solid rgb(148 163 184 / 16%);
     border-radius: var(--radius-xl);
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 56%),
+      inset 0 1px 0 rgba(255,255,255,0.56),
       var(--shadow-md);
   }
 

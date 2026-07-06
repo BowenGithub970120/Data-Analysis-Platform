@@ -254,7 +254,7 @@
   }
 
   .status-number {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-mono);
     font-size: 8rem;
     letter-spacing: -0.05em;
 

@@ -498,7 +498,7 @@
     min-width: 36px;
     height: 22px;
     padding: 0 8px;
-    font-family: var(--quant-font-mono, 'Fira Code', monospace);
+    font-family: var(--quant-font-mono);
     font-size: 11px;
     font-weight: 700;
     color: var(--text-inverse);
@@ -546,7 +546,7 @@
   .sr-param-card > .sr-param-card__head > .sr-param-card__identity > .sr-param-card__title > span {
     display: block;
     margin-top: 2px;
-    font-family: var(--quant-font-mono, 'Fira Code', monospace);
+    font-family: var(--quant-font-mono);
     font-size: 12px;
     color: var(--art-gray-400, #94a3b8);
   }
@@ -609,7 +609,7 @@
     }
 
     &--primary {
-      font-family: var(--quant-font-mono, 'Fira Code', monospace);
+      font-family: var(--quant-font-mono);
       font-weight: 600;
       color: var(--el-color-primary, #409eff);
       background: rgb(64 158 255 / 10%);

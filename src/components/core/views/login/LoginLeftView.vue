@@ -370,7 +370,7 @@
         }
 
         &:hover {
-          box-shadow: 0 0 36px #fffc00;
+          box-shadow: 0 0 36px var(--art-warning);
 
           &::after {
             opacity: 1;
@@ -523,7 +523,7 @@
       // 月亮效果
       .circle-top-right {
         background-color: $bg-mix-light-8;
-        box-shadow: 0 0 25px #333 inset;
+        box-shadow: 0 0 25px var(--text-primary) inset;
         transition: all 0.3s ease-in-out 0.1s;
         rotate: -48deg;
 
@@ -541,7 +541,7 @@
 
         &:hover {
           background-color: transparent;
-          box-shadow: 0 40px 25px #ddd inset;
+          box-shadow: 0 40px 25px var(--border-color) inset;
 
           &::before {
             left: 18px;
