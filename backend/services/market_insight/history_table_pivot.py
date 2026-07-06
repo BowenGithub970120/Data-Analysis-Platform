@@ -51,7 +51,9 @@ def _get_available_history_sheets() -> list[str]:
                 "SELECT 1 FROM sqlite_master WHERE type='table' AND name='market_import_monthly' LIMIT 1"
             ).fetchone()
             if not table_exists:
-                logger.warning("[insight] _get_available_history_sheets: market_import_monthly 表不存在 path=%s", db_path)
+                logger.warning(
+                    "[insight] _get_available_history_sheets: market_import_monthly 表不存在 path=%s", db_path
+                )
                 return []
             count = conn.execute("SELECT COUNT(*) FROM market_import_monthly").fetchone()[0]
             rows = conn.execute("SELECT DISTINCT source FROM market_import_monthly ORDER BY source").fetchall()
@@ -76,7 +78,8 @@ def _get_available_history_sheets() -> list[str]:
     if not available:
         logger.warning(
             "[insight] _get_available_history_sheets: 存在数据但无法映射到 sheet_name sources=%s source_to_sheet=%s",
-            sources, source_to_sheet,
+            sources,
+            source_to_sheet,
         )
     return available
 
@@ -136,17 +139,21 @@ def _build_history_filter_options_long(
     for target_field in ordered_fields:
         if target_field == "region_scope":
             if source == "customs":
-                results.append({
-                    "field": target_field,
-                    "label": HISTORY_FILTER_LABELS[target_field],
-                    "options": _CUSTOMS_REGION_SCOPES,
-                })
+                results.append(
+                    {
+                        "field": target_field,
+                        "label": HISTORY_FILTER_LABELS[target_field],
+                        "options": _CUSTOMS_REGION_SCOPES,
+                    }
+                )
             else:
-                results.append({
-                    "field": target_field,
-                    "label": HISTORY_FILTER_LABELS[target_field],
-                    "options": ["country", "province"],
-                })
+                results.append(
+                    {
+                        "field": target_field,
+                        "label": HISTORY_FILTER_LABELS[target_field],
+                        "options": ["country", "province"],
+                    }
+                )
             continue
 
         base_where = "source = ?"
@@ -190,8 +197,15 @@ def _build_history_sheet_payload(
     sort_by: str | None = None,
     sort_order: str = "desc",
 ) -> tuple[
-    list[dict[str, Any]], list[dict[str, Any]], int, list[dict[str, Any]],
-    str, dict[str, str], list[dict[str, str]], list[dict[str, str]], dict[str, Any],
+    list[dict[str, Any]],
+    list[dict[str, Any]],
+    int,
+    list[dict[str, Any]],
+    str,
+    dict[str, str],
+    list[dict[str, str]],
+    list[dict[str, str]],
+    dict[str, Any],
 ]:
     from .history_table_parse import _normalize_sheet_name
     from .history_table_sync import _get_market_insight_db_path
@@ -258,19 +272,21 @@ def _build_history_sheet_payload(
         parsed_meta: list[dict[str, str]] = []
         validation_issues: list[dict[str, str]] = []
         for row in meta_rows:
-            parsed_meta.append({
-                "sheet_name": target_sheet,
-                "field_name": row[6] if len(row) > 6 else "",
-                "product_category": row[0] or "",
-                "metric_name": row[1] or "",
-                "caliber": row[2] or "",
-                "region_name": row[3] or "",
-                "region_scope": row[4] or "",
-                "unit": row[5] or "吨",
-                "trade_mode": row[7] if len(row) > 7 else "",
-                "display_label": row[3] or "",
-                "frequency": "月度",
-            })
+            parsed_meta.append(
+                {
+                    "sheet_name": target_sheet,
+                    "field_name": row[6] if len(row) > 6 else "",
+                    "product_category": row[0] or "",
+                    "metric_name": row[1] or "",
+                    "caliber": row[2] or "",
+                    "region_name": row[3] or "",
+                    "region_scope": row[4] or "",
+                    "unit": row[5] or "吨",
+                    "trade_mode": row[7] if len(row) > 7 else "",
+                    "display_label": row[3] or "",
+                    "frequency": "月度",
+                }
+            )
 
         pivot_dimension, pivot_dimension_label = _get_pivot_dimension(target_sheet, filters)
         pivot_col_query = (
@@ -335,7 +351,8 @@ def _build_history_sheet_payload(
         filter_options = _build_history_filter_options_long(conn, source, filters)
 
         note_value = (
-            parsed_meta[0]["caliber"] if parsed_meta
+            parsed_meta[0]["caliber"]
+            if parsed_meta
             else ("当月值" if source in {"huiyi", "customs", "brazil_customs"} else "")
         )
         footer_meta = {
@@ -386,17 +403,19 @@ def get_market_insight_history_table(
             sort_order=sort_order,
         )
     )
-    return _json_safe({
-        "sheet_name": target_sheet,
-        "sheet_options": available_sheets,
-        "rows": rows,
-        "field_meta": meta,
-        "filter_options": filter_options,
-        "note_label": "数据口径",
-        "note_value": note_value,
-        "footer_meta": footer_meta,
-        "validation_issues": validation_issues,
-        "pivot_rows": pivot_rows,
-        "pivot_config": pivot_config,
-        "pagination": {"current": max(int(page), 1), "size": max(int(page_size), 1), "total": total},
-    })
+    return _json_safe(
+        {
+            "sheet_name": target_sheet,
+            "sheet_options": available_sheets,
+            "rows": rows,
+            "field_meta": meta,
+            "filter_options": filter_options,
+            "note_label": "数据口径",
+            "note_value": note_value,
+            "footer_meta": footer_meta,
+            "validation_issues": validation_issues,
+            "pivot_rows": pivot_rows,
+            "pivot_config": pivot_config,
+            "pagination": {"current": max(int(page), 1), "size": max(int(page_size), 1), "total": total},
+        }
+    )

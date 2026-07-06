@@ -86,9 +86,10 @@ class HttpClient:
             except (aiohttp.ClientError, TransientError, asyncio.TimeoutError) as e:
                 last_err = e
                 attempt += 1
-                wait = min(2 ** attempt, 30)
-                logger.warning("HTTP %s %s attempt %d/%d failed: %s; retry in %ds",
-                               method, url, attempt, self.max_retries, e, wait)
+                wait = min(2**attempt, 30)
+                logger.warning(
+                    "HTTP %s %s attempt %d/%d failed: %s; retry in %ds", method, url, attempt, self.max_retries, e, wait
+                )
                 await asyncio.sleep(wait)
 
         raise RuntimeError(f"Failed after {self.max_retries} retries: {url}; last={last_err}")

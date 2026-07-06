@@ -16,7 +16,7 @@ from typing import Any
 
 import aiohttp
 
-from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import get_api_key, mask_key
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import get_api_key
 
 logger = logging.getLogger(__name__)
 
@@ -25,9 +25,20 @@ BASE_URL = "https://api.data.stats.govt.nz/rest/"
 
 # 牛/畜牧相关关键词（用于从 SDMX catalog 中筛选数据流）
 CATTLE_KEYWORDS = [
-    "cattle", "livestock", "slaughter", "meat", "beef", "bovine",
-    "dairy", "milk", "stock", "herd", "calf", "calve",
-    "red meat", "agricultural production",
+    "cattle",
+    "livestock",
+    "slaughter",
+    "meat",
+    "beef",
+    "bovine",
+    "dairy",
+    "milk",
+    "stock",
+    "herd",
+    "calf",
+    "calve",
+    "red meat",
+    "agricultural production",
 ]
 
 
@@ -200,7 +211,8 @@ async def fetch_new_zealand(source_db_path: str) -> dict:
 
     logger.info(
         "Stats NZ fetch complete: inserted=%d, errors=%d",
-        total_inserted, total_errors,
+        total_inserted,
+        total_errors,
     )
     return {"inserted": total_inserted, "skipped": 0, "errors": total_errors}
 

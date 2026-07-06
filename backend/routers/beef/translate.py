@@ -30,13 +30,15 @@ def get_translate_config():
 
     cfg = load_config()
     trans = cfg.get("translation", {})
-    return success(data={
-        "engine": trans.get("engine", "baidu"),
-        "baidu_app_id": trans.get("baidu_app_id", ""),
-        "baidu_secret": trans.get("baidu_secret", ""),
-        "tencent_secret_id": trans.get("tencent_secret_id", ""),
-        "tencent_secret_key": trans.get("tencent_secret_key", ""),
-    })
+    return success(
+        data={
+            "engine": trans.get("engine", "baidu"),
+            "baidu_app_id": trans.get("baidu_app_id", ""),
+            "baidu_secret": trans.get("baidu_secret", ""),
+            "tencent_secret_id": trans.get("tencent_secret_id", ""),
+            "tencent_secret_key": trans.get("tencent_secret_key", ""),
+        }
+    )
 
 
 @router.post("/config")

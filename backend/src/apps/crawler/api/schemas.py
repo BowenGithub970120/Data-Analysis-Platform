@@ -364,22 +364,24 @@ class MooketLoginVerifyResponse(BaseModel):
 
 # ── Cattle Global 脚本白名单 ────────────────────────────────────────────────────
 
-VALID_CATTLE_GLOBAL_SCRIPTS = frozenset({
-    "run_all",
-    "acquire_all",
-    "europe",
-    "canada",
-    "new_zealand",
-    "comtrade",
-    "australia",
-    "argentina",
-    "climate",
-    "drought",
-    "spei",
-    "agro_climate",
-    "state_climate",
-    "fao",
-    "oecd",
-    "nass",
-    "owid",
-})
+VALID_CATTLE_GLOBAL_SCRIPTS = frozenset(
+    {
+        "run_all",
+        "acquire_all",
+        "europe",
+        "canada",
+        "new_zealand",
+        "comtrade",
+        "australia",
+        "argentina",
+        "climate",
+        "drought",
+        "spei",
+        "agro_climate",
+        "state_climate",
+        "fao",
+        "oecd",
+        "nass",
+        "owid",
+    }
+)

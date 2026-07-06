@@ -14,7 +14,6 @@ import io
 import logging
 import sqlite3
 import zipfile
-from pathlib import Path
 
 import aiohttp
 
@@ -240,13 +239,15 @@ async def fetch_canada(source_db_path: str) -> dict:
 
     logger.info(
         "StatCan CSV fetch complete: inserted=%d, skipped=%d, errors=%d",
-        total_inserted, total_skipped, total_errors,
+        total_inserted,
+        total_skipped,
+        total_errors,
     )
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
 
 
 def _insert_row(conn: sqlite3.Connection, table: str, row: dict) -> None:
-    """插入单行（去重由 BaseCollector.upsert_rows 处理，此处直接 INSERT OR IGNORE）。"""
+    """插入单行（去重由源 DB UNIQUE 约束处理，此处直接 INSERT OR IGNORE）。"""
     cols = list(row.keys())
     quoted = ", ".join(f'"{c}"' for c in cols)
     placeholders = ", ".join("?" for _ in cols)

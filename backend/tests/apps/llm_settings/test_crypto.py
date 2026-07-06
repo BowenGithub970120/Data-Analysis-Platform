@@ -56,6 +56,7 @@ class TestGetOrGenerateKey:
         """核心修复验证：_get_or_generate_key 使用 os.getenv（而非 os.environ 或模块级缓存）"""
         _reset_crypto_cache()
         import importlib
+
         _crypto = importlib.import_module(_REAL_CRYPTO_MODULE)
 
         # _get_or_generate_key 必须通过 os.getenv 读取
@@ -72,6 +73,7 @@ class TestGetOrGenerateKey:
         """缓存行为：第一次调用生成并缓存，后续调用返回缓存值"""
         _reset_crypto_cache()
         import importlib
+
         _crypto = importlib.import_module(_REAL_CRYPTO_MODULE)
 
         _crypto._cached_key = None
@@ -83,6 +85,7 @@ class TestGetOrGenerateKey:
         """生成的随机密钥是 32 字节（AES-256-GCM）"""
         _reset_crypto_cache()
         import importlib
+
         _crypto = importlib.import_module(_REAL_CRYPTO_MODULE)
 
         _crypto._cached_key = None

@@ -13,10 +13,8 @@
 from __future__ import annotations
 
 import asyncio
-import sys
-import unittest.mock as mock
 from pathlib import Path
-from unittest.mock import MagicMock, AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -34,6 +32,7 @@ class TestImports:
             DataSourceType,
             FetchStatus,
         )
+
         assert DataSourceType.API == "api"
         assert DataSourceType.CSV_DOWNLOAD == "csv_download"
         assert FetchStatus.PENDING == "pending"
@@ -42,11 +41,12 @@ class TestImports:
     def test_import_entities(self):
         """entities 模块可导入。"""
         from backend.src.apps.crawler.cattle_global.domain.entities import (
-            DataSource,
-            FetchTask,
             CrawlCheckpoint,
+            DataSource,
             FetchResult,
+            FetchTask,
         )
+
         assert DataSource is not None
         assert FetchTask is not None
         assert CrawlCheckpoint is not None
@@ -55,11 +55,12 @@ class TestImports:
     def test_import_repositories(self):
         """repositories (ABC) 模块可导入。"""
         from backend.src.apps.crawler.cattle_global.domain.repositories import (
-            DataSourceRepository,
-            FetchTaskRepository,
             CrawlCheckpointRepository,
             DataQueryRepository,
+            DataSourceRepository,
+            FetchTaskRepository,
         )
+
         assert DataSourceRepository is not None
         assert FetchTaskRepository is not None
         assert CrawlCheckpointRepository is not None
@@ -68,10 +69,11 @@ class TestImports:
     def test_import_commands(self):
         """commands 模块可导入。"""
         from backend.src.apps.crawler.cattle_global.application.commands import (
-            FetchSourceCommand,
             FetchAllCommand,
+            FetchSourceCommand,
             StopSourceCommand,
         )
+
         assert FetchSourceCommand is not None
         assert FetchAllCommand is not None
         assert StopSourceCommand is not None
@@ -79,13 +81,11 @@ class TestImports:
     def test_import_queries(self):
         """queries 模块可导入。"""
         from backend.src.apps.crawler.cattle_global.application.queries import (
-            GetSourceStatusQuery,
             GetAllStatusQuery,
+            GetSourceStatusQuery,
             QueryDataQuery,
-            GetTableSchemaQuery,
-            ListTablesQuery,
-            GetStatsQuery,
         )
+
         assert GetSourceStatusQuery is not None
         assert GetAllStatusQuery is not None
         assert QueryDataQuery is not None
@@ -93,13 +93,11 @@ class TestImports:
     def test_import_handlers(self):
         """handlers 模块可导入。"""
         from backend.src.apps.crawler.cattle_global.application.handlers import (
-            FetchSourceHandler,
             FetchAllHandler,
-            GetSourceStatusHandler,
-            GetAllStatusHandler,
-            QueryDataHandler,
+            FetchSourceHandler,
             StopSourceHandler,
         )
+
         assert FetchSourceHandler is not None
         assert FetchAllHandler is not None
         assert StopSourceHandler is not None
@@ -108,41 +106,28 @@ class TestImports:
         """base_collector 模块可导入。"""
         from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
             BaseCollector,
-            _infer_sqlite_type,
         )
+
         assert BaseCollector is not None
-        assert _infer_sqlite_type is not None
 
     def test_import_collectors_package(self):
         """collectors 包可导入，且 COLLECTOR_REGISTRY 存在。"""
         from backend.src.apps.crawler.cattle_global.infrastructure.collectors import (
             COLLECTOR_REGISTRY,
-            ArgentinaCollector,
-            BrazilCollector,
-            USACollector,
-            AustraliaCollector,
-            CanadaCollector,
-            EuropeCollector,
-            NewZealandCollector,
-            UruguayCollector,
-            ClimateCollector,
-            ComtradeCollector,
-            FAOCollector,
-            MLACollector,
-            OECDCollector,
-            OWIDCollector,
         )
+
         assert COLLECTOR_REGISTRY is not None
         assert len(COLLECTOR_REGISTRY) == 14
 
     def test_import_repositories_impl(self):
         """repositories 实现层可导入。"""
         from backend.src.apps.crawler.cattle_global.infrastructure.repositories import (
-            SqlDataSourceRepository,
-            SqlFetchTaskRepository,
             SqlCrawlCheckpointRepository,
             SqlDataQueryRepository,
+            SqlDataSourceRepository,
+            SqlFetchTaskRepository,
         )
+
         assert SqlDataSourceRepository is not None
         assert SqlFetchTaskRepository is not None
         assert SqlCrawlCheckpointRepository is not None
@@ -153,24 +138,23 @@ class TestImports:
         from backend.src.apps.crawler.cattle_global.domain.services import (
             CattleGlobalDomainService,
         )
+
         assert CattleGlobalDomainService is not None
 
     def test_import_schemas(self):
         """schemas 模块可导入。"""
         from backend.src.apps.crawler.cattle_global.api.schemas import (
-            FetchSourceRequest,
             FetchAllRequest,
-            FetchSourceResponse,
-            FetchAllResponse,
-            SourceStatusResponse,
-            AllStatusResponse,
+            FetchSourceRequest,
         )
+
         assert FetchSourceRequest is not None
         assert FetchAllRequest is not None
 
     def test_import_checkpoint_orm(self):
         """checkpoint ORM 可导入。"""
         from backend.db.models.cattle_global.checkpoint import CrawlCheckpointORM
+
         assert CrawlCheckpointORM is not None
         assert CrawlCheckpointORM.__tablename__ == "crawl_checkpoint"
 
@@ -184,20 +168,33 @@ class TestDBPaths:
     """验证 settings.DB_PATHS 配置正确。"""
 
     EXPECTED_KEYS = [
-        "argentina", "brazil", "usa", "australia", "canada",
-        "europe", "new_zealand", "uruguay", "climate", "comtrade",
-        "fao", "mla", "oecd", "owid",
+        "argentina",
+        "brazil",
+        "usa",
+        "australia",
+        "canada",
+        "europe",
+        "new_zealand",
+        "uruguay",
+        "climate",
+        "comtrade",
+        "fao",
+        "mla",
+        "oecd",
+        "owid",
     ]
 
     def test_db_paths_has_14_keys(self):
         """DB_PATHS 应包含 14 个 key。"""
         from backend.core.config import settings
+
         db_paths = settings.DB_PATHS
         assert len(db_paths) == 14, f"Expected 14 keys, got {len(db_paths)}"
 
     def test_db_paths_contains_all_expected_keys(self):
         """DB_PATHS 应包含所有 14 个预期 key。"""
         from backend.core.config import settings
+
         db_paths = settings.DB_PATHS
         for key in self.EXPECTED_KEYS:
             assert key in db_paths, f"Missing key: {key}"
@@ -205,10 +202,9 @@ class TestDBPaths:
     def test_db_paths_values_are_path_objects(self):
         """DB_PATHS 的值应为 Path 对象。"""
         from backend.core.config import settings
+
         for key, value in settings.DB_PATHS.items():
-            assert isinstance(value, Path), (
-                f"DB_PATHS['{key}'] is {type(value).__name__}, expected Path"
-            )
+            assert isinstance(value, Path), f"DB_PATHS['{key}'] is {type(value).__name__}, expected Path"
 
     def test_db_paths_keys_match_collector_registry(self):
         """DB_PATHS 的 key 应与 COLLECTOR_REGISTRY 的 key 一致。"""
@@ -216,6 +212,7 @@ class TestDBPaths:
         from backend.src.apps.crawler.cattle_global.infrastructure.collectors import (
             COLLECTOR_REGISTRY,
         )
+
         db_keys = set(settings.DB_PATHS.keys())
         registry_keys = set(COLLECTOR_REGISTRY.keys())
         assert db_keys == registry_keys, (
@@ -227,29 +224,36 @@ class TestDBPaths:
     def test_individual_db_path_properties_exist(self):
         """验证 14 个单独的 DB_PATH_XXX 属性存在。"""
         from backend.core.config import settings
+
         expected_attrs = [
-            "DB_PATH_ARGENTINA", "DB_PATH_BRAZIL", "DB_PATH_USA",
-            "DB_PATH_AUSTRALIA", "DB_PATH_CANADA", "DB_PATH_EUROPE",
-            "DB_PATH_NEW_ZEALAND", "DB_PATH_URUGUAY", "DB_PATH_CLIMATE",
-            "DB_PATH_COMTRADE", "DB_PATH_FAO", "DB_PATH_MLA",
-            "DB_PATH_OECD", "DB_PATH_OWID",
+            "DB_PATH_ARGENTINA",
+            "DB_PATH_BRAZIL",
+            "DB_PATH_USA",
+            "DB_PATH_AUSTRALIA",
+            "DB_PATH_CANADA",
+            "DB_PATH_EUROPE",
+            "DB_PATH_NEW_ZEALAND",
+            "DB_PATH_URUGUAY",
+            "DB_PATH_CLIMATE",
+            "DB_PATH_COMTRADE",
+            "DB_PATH_FAO",
+            "DB_PATH_MLA",
+            "DB_PATH_OECD",
+            "DB_PATH_OWID",
         ]
         for attr in expected_attrs:
             assert hasattr(settings, attr), f"Missing attribute: {attr}"
             val = getattr(settings, attr)
-            assert isinstance(val, Path), (
-                f"{attr} is {type(val).__name__}, expected Path"
-            )
+            assert isinstance(val, Path), f"{attr} is {type(val).__name__}, expected Path"
 
     def test_db_paths_consistency_with_individual_properties(self):
         """DB_PATHS 值与单独的 DB_PATH_XXX 属性一致。"""
         from backend.core.config import settings
+
         for key, val in settings.DB_PATHS.items():
             attr_name = f"DB_PATH_{key.upper()}"
             individual_val = getattr(settings, attr_name)
-            assert val == individual_val, (
-                f"DB_PATHS['{key}']={val} != {attr_name}={individual_val}"
-            )
+            assert val == individual_val, f"DB_PATHS['{key}']={val} != {attr_name}={individual_val}"
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -268,11 +272,11 @@ class TestBaseCollectorInterface:
     @pytest.fixture
     def base_collector(self, mock_session):
         """创建 BaseCollector 实例用于测试。"""
-        from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
-            BaseCollector,
-        )
         from backend.src.apps.crawler.cattle_global.domain.value_objects import (
             DataSourceType,
+        )
+        from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
+            BaseCollector,
         )
 
         class TestCollector(BaseCollector):
@@ -295,11 +299,11 @@ class TestBaseCollectorInterface:
             MagicMock(DB_PATHS={"argentina": fake_path}),
         )
 
-        from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
-            BaseCollector,
-        )
         from backend.src.apps.crawler.cattle_global.domain.value_objects import (
             DataSourceType,
+        )
+        from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
+            BaseCollector,
         )
 
         class TestCollector(BaseCollector):
@@ -312,11 +316,11 @@ class TestBaseCollectorInterface:
 
     def test_source_db_path_raises_for_unknown_source(self):
         """_source_db_path 对未注册 source_name 应抛出 ValueError。"""
-        from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
-            BaseCollector,
-        )
         from backend.src.apps.crawler.cattle_global.domain.value_objects import (
             DataSourceType,
+        )
+        from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
+            BaseCollector,
         )
 
         class UnknownCollector(BaseCollector):
@@ -334,11 +338,11 @@ class TestBaseCollectorInterface:
 
     def test_incremental_column_can_be_overridden(self):
         """子类应能覆盖 _incremental_column。"""
-        from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
-            BaseCollector,
-        )
         from backend.src.apps.crawler.cattle_global.domain.value_objects import (
             DataSourceType,
+        )
+        from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
+            BaseCollector,
         )
 
         class RowidCollector(BaseCollector):
@@ -356,26 +360,6 @@ class TestBaseCollectorInterface:
     def test_full_table_name(self, base_collector):
         """_full_table() 应返回 {source}_{table} 格式。"""
         assert base_collector._full_table("senasa") == "argentina_senasa"
-
-    def test_compute_row_hash_is_deterministic(self, base_collector):
-        """_compute_row_hash 对相同输入应返回相同 hash。"""
-        row = {"col1": "a", "col2": 1}
-        h1 = base_collector._compute_row_hash(row)
-        h2 = base_collector._compute_row_hash(row)
-        assert h1 == h2
-        assert len(h1) == 32  # MD5 hex digest length
-
-    def test_compute_row_hash_differs_for_different_input(self, base_collector):
-        """_compute_row_hash 对不同输入应返回不同 hash。"""
-        h1 = base_collector._compute_row_hash({"col1": "a"})
-        h2 = base_collector._compute_row_hash({"col1": "b"})
-        assert h1 != h2
-
-    def test_compute_row_hash_order_independent(self, base_collector):
-        """_compute_row_hash 应对不同 key 顺序返回相同 hash（sort_keys=True）。"""
-        h1 = base_collector._compute_row_hash({"a": 1, "b": 2})
-        h2 = base_collector._compute_row_hash({"b": 2, "a": 1})
-        assert h1 == h2
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -408,6 +392,7 @@ class TestCollectorRegistry:
         from backend.src.apps.crawler.cattle_global.infrastructure.collectors import (
             COLLECTOR_REGISTRY,
         )
+
         return COLLECTOR_REGISTRY
 
     def test_registry_has_14_entries(self, registry):
@@ -424,43 +409,31 @@ class TestCollectorRegistry:
         from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
             BaseCollector,
         )
+
         for key, cls in registry.items():
-            assert isinstance(cls, type), (
-                f"COLLECTOR_REGISTRY['{key}'] is not a class: {type(cls)}"
-            )
-            assert issubclass(cls, BaseCollector), (
-                f"COLLECTOR_REGISTRY['{key}'] is not a BaseCollector subclass"
-            )
+            assert isinstance(cls, type), f"COLLECTOR_REGISTRY['{key}'] is not a class: {type(cls)}"
+            assert issubclass(cls, BaseCollector), f"COLLECTOR_REGISTRY['{key}'] is not a BaseCollector subclass"
 
     def test_each_collector_has_source_name(self, registry):
         """每个 collector 类应有 source_name。"""
         for key, cls in registry.items():
-            assert cls.source_name != "", (
-                f"{cls.__name__}.source_name is empty"
-            )
-            assert cls.source_name == key, (
-                f"{cls.__name__}.source_name='{cls.source_name}' != registry key='{key}'"
-            )
+            assert cls.source_name != "", f"{cls.__name__}.source_name is empty"
+            assert cls.source_name == key, f"{cls.__name__}.source_name='{cls.source_name}' != registry key='{key}'"
 
     def test_each_collector_has_source_type(self, registry):
         """每个 collector 类应有 source_type。"""
         from backend.src.apps.crawler.cattle_global.domain.value_objects import (
             DataSourceType,
         )
+
         for key, cls in registry.items():
-            assert isinstance(cls.source_type, DataSourceType), (
-                f"{cls.__name__}.source_type is not DataSourceType"
-            )
+            assert isinstance(cls.source_type, DataSourceType), f"{cls.__name__}.source_type is not DataSourceType"
 
     def test_each_collector_has_non_empty_tables(self, registry):
         """每个 collector 类应有非空的 _TABLES 列表。"""
         for key, cls in registry.items():
-            assert len(cls._TABLES) > 0, (
-                f"{cls.__name__}._TABLES is empty"
-            )
-            assert all(isinstance(t, str) for t in cls._TABLES), (
-                f"{cls.__name__}._TABLES contains non-string entries"
-            )
+            assert len(cls._TABLES) > 0, f"{cls.__name__}._TABLES is empty"
+            assert all(isinstance(t, str) for t in cls._TABLES), f"{cls.__name__}._TABLES contains non-string entries"
 
     def test_collectors_do_not_have_collect_single_table_method(self, registry):
         """重构后，子类不应有 _collect_single_table() 方法（已提取到基类）。"""
@@ -475,6 +448,7 @@ class TestCollectorRegistry:
     def test_registry_export_matches(self, registry):
         """COLLECTOR_REGISTRY 与 __all__ 导出列表一致。"""
         from backend.src.apps.crawler.cattle_global.infrastructure import collectors as pkg
+
         exported = set(pkg.__all__) - {"COLLECTOR_REGISTRY"}
         registered_names = {cls.__name__ for cls in registry.values()}
         assert exported == registered_names, (
@@ -493,11 +467,11 @@ class TestIncrementalLogic:
 
     @pytest.fixture
     def collector(self):
-        from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
-            BaseCollector,
-        )
         from backend.src.apps.crawler.cattle_global.domain.value_objects import (
             DataSourceType,
+        )
+        from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
+            BaseCollector,
         )
 
         class TestCollector(BaseCollector):
@@ -516,6 +490,7 @@ class TestIncrementalLogic:
     def test_checkpoint_with_none_last_key_returns_empty_where(self, collector):
         """checkpoint.last_key=None → 全量查询。"""
         from backend.src.apps.crawler.cattle_global.domain.entities import CrawlCheckpoint
+
         cp = CrawlCheckpoint(
             source_name="argentina",
             table_name="test",
@@ -528,6 +503,7 @@ class TestIncrementalLogic:
     def test_checkpoint_with_last_key_generates_where(self, collector):
         """checkpoint.last_key 有值时，生成正确的 WHERE 子句。"""
         from backend.src.apps.crawler.cattle_global.domain.entities import CrawlCheckpoint
+
         cp = CrawlCheckpoint(
             source_name="argentina",
             table_name="test",
@@ -541,6 +517,7 @@ class TestIncrementalLogic:
     def test_incremental_column_from_checkpoint_used(self, collector):
         """checkpoint 中的 incremental_column 优先于默认值。"""
         from backend.src.apps.crawler.cattle_global.domain.entities import CrawlCheckpoint
+
         cp = CrawlCheckpoint(
             source_name="argentina",
             table_name="test",
@@ -554,6 +531,7 @@ class TestIncrementalLogic:
     def test_default_incremental_column_when_checkpoint_has_none(self, collector):
         """checkpoint.incremental_column 为空时使用默认 "date"。"""
         from backend.src.apps.crawler.cattle_global.domain.entities import CrawlCheckpoint
+
         cp = CrawlCheckpoint(
             source_name="argentina",
             table_name="test",
@@ -566,6 +544,7 @@ class TestIncrementalLogic:
     def test_where_clause_uses_double_quotes(self, collector):
         """WHERE 子句中的列名应使用双引号包裹（SQLite 兼容）。"""
         from backend.src.apps.crawler.cattle_global.domain.entities import CrawlCheckpoint
+
         cp = CrawlCheckpoint(
             source_name="argentina",
             table_name="test",
@@ -579,6 +558,7 @@ class TestIncrementalLogic:
     def test_single_dimension_incremental_only(self, collector):
         """验证增量 WHERE 只使用单一维度（不包含 OR rowid > ?）。"""
         from backend.src.apps.crawler.cattle_global.domain.entities import CrawlCheckpoint
+
         cp = CrawlCheckpoint(
             source_name="argentina",
             table_name="test",
@@ -606,6 +586,7 @@ class TestFullRefreshPassthrough:
         from backend.src.apps.crawler.cattle_global.application.commands import (
             FetchSourceCommand,
         )
+
         cmd = FetchSourceCommand(source_name="argentina")
         assert cmd.full_refresh is False
 
@@ -614,6 +595,7 @@ class TestFullRefreshPassthrough:
         from backend.src.apps.crawler.cattle_global.application.commands import (
             FetchSourceCommand,
         )
+
         cmd = FetchSourceCommand(source_name="argentina", full_refresh=True)
         assert cmd.full_refresh is True
 
@@ -622,6 +604,7 @@ class TestFullRefreshPassthrough:
         from backend.src.apps.crawler.cattle_global.application.commands import (
             FetchAllCommand,
         )
+
         cmd = FetchAllCommand(source_names=["argentina", "brazil"])
         assert cmd.full_refresh is False
 
@@ -630,6 +613,7 @@ class TestFullRefreshPassthrough:
         from backend.src.apps.crawler.cattle_global.application.commands import (
             FetchAllCommand,
         )
+
         cmd = FetchAllCommand(source_names=["argentina"], full_refresh=True)
         assert cmd.full_refresh is True
 
@@ -638,6 +622,7 @@ class TestFullRefreshPassthrough:
         from backend.src.apps.crawler.cattle_global.api.schemas import (
             FetchSourceRequest,
         )
+
         req = FetchSourceRequest(sourceName="argentina")
         assert req.fullRefresh is False
 
@@ -646,16 +631,17 @@ class TestFullRefreshPassthrough:
         from backend.src.apps.crawler.cattle_global.api.schemas import (
             FetchAllRequest,
         )
+
         req = FetchAllRequest(sourceNames=["argentina"])
         assert req.fullRefresh is False
 
     def test_collect_passes_full_refresh_to_collect_table(self):
         """collect() 应将 full_refresh 参数传递给 _collect_table()。"""
-        from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
-            BaseCollector,
-        )
         from backend.src.apps.crawler.cattle_global.domain.value_objects import (
             DataSourceType,
+        )
+        from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
+            BaseCollector,
         )
 
         mock_result = MagicMock()
@@ -681,11 +667,11 @@ class TestFullRefreshPassthrough:
 
     def test_collect_passes_full_refresh_false_by_default(self):
         """collect() 默认 full_refresh=False。"""
-        from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
-            BaseCollector,
-        )
         from backend.src.apps.crawler.cattle_global.domain.value_objects import (
             DataSourceType,
+        )
+        from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
+            BaseCollector,
         )
 
         mock_result = MagicMock()
@@ -711,11 +697,11 @@ class TestFullRefreshPassthrough:
 
     def test_collect_single_table_with_full_refresh(self):
         """collect(table_name='specific') 应传递 full_refresh。"""
-        from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
-            BaseCollector,
-        )
         from backend.src.apps.crawler.cattle_global.domain.value_objects import (
             DataSourceType,
+        )
+        from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
+            BaseCollector,
         )
 
         mock_result = MagicMock()
@@ -896,6 +882,7 @@ class TestCommandsImmutability:
         from backend.src.apps.crawler.cattle_global.application.commands import (
             FetchSourceCommand,
         )
+
         cmd = FetchSourceCommand(source_name="argentina")
         with pytest.raises(Exception):
             cmd.source_name = "brazil"  # type: ignore[misc]
@@ -905,6 +892,7 @@ class TestCommandsImmutability:
         from backend.src.apps.crawler.cattle_global.application.commands import (
             FetchAllCommand,
         )
+
         cmd = FetchAllCommand(source_names=["argentina"])
         with pytest.raises(Exception):
             cmd.source_names = ["brazil"]  # type: ignore[misc]
@@ -914,71 +902,14 @@ class TestCommandsImmutability:
         from backend.src.apps.crawler.cattle_global.application.commands import (
             StopSourceCommand,
         )
+
         cmd = StopSourceCommand(source_name="argentina")
         with pytest.raises(Exception):
             cmd.source_name = "brazil"  # type: ignore[misc]
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# Test 9: _infer_sqlite_type 工具函数
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-
-class TestInferSqliteType:
-    """验证 _infer_sqlite_type 类型推断正确。"""
-
-    def test_none_infers_text(self):
-        from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
-            _infer_sqlite_type,
-        )
-        assert _infer_sqlite_type(None) == "TEXT"
-
-    def test_bool_infers_integer(self):
-        from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
-            _infer_sqlite_type,
-        )
-        assert _infer_sqlite_type(True) == "INTEGER"
-        assert _infer_sqlite_type(False) == "INTEGER"
-
-    def test_int_infers_integer(self):
-        from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
-            _infer_sqlite_type,
-        )
-        assert _infer_sqlite_type(42) == "INTEGER"
-        assert _infer_sqlite_type(-1) == "INTEGER"
-        assert _infer_sqlite_type(0) == "INTEGER"
-
-    def test_float_infers_real(self):
-        from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
-            _infer_sqlite_type,
-        )
-        assert _infer_sqlite_type(3.14) == "REAL"
-        assert _infer_sqlite_type(0.0) == "REAL"
-
-    def test_bytes_infers_blob(self):
-        from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
-            _infer_sqlite_type,
-        )
-        assert _infer_sqlite_type(b"hello") == "BLOB"
-        assert _infer_sqlite_type(bytearray(b"world")) == "BLOB"
-
-    def test_str_infers_text(self):
-        from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
-            _infer_sqlite_type,
-        )
-        assert _infer_sqlite_type("hello") == "TEXT"
-        assert _infer_sqlite_type("") == "TEXT"
-
-    def test_other_infers_text(self):
-        from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
-            _infer_sqlite_type,
-        )
-        assert _infer_sqlite_type([1, 2, 3]) == "TEXT"
-        assert _infer_sqlite_type({"key": "val"}) == "TEXT"
-
-
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# Test 10: CrawlCheckpointORM 模型
+# Test 9: CrawlCheckpointORM 模型
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
@@ -988,18 +919,18 @@ class TestCrawlCheckpointORM:
     def test_tablename(self):
         """ORM 表名应为 crawl_checkpoint。"""
         from backend.db.models.cattle_global.checkpoint import CrawlCheckpointORM
+
         assert CrawlCheckpointORM.__tablename__ == "crawl_checkpoint"
 
     def test_incremental_column_field_exists(self):
         """ORM 应有 incremental_column 字段，默认值为 "date"。"""
-        from backend.db.models.cattle_global.checkpoint import CrawlCheckpointORM
         from sqlalchemy import inspect
+
+        from backend.db.models.cattle_global.checkpoint import CrawlCheckpointORM
 
         mapper = inspect(CrawlCheckpointORM)
         columns = {c.name: c for c in mapper.columns}
-        assert "incremental_column" in columns, (
-            "incremental_column column missing from CrawlCheckpointORM"
-        )
+        assert "incremental_column" in columns, "incremental_column column missing from CrawlCheckpointORM"
         col = columns["incremental_column"]
         assert col.default is not None or col.server_default is not None, (
             "incremental_column should have a default value"
@@ -1007,12 +938,19 @@ class TestCrawlCheckpointORM:
 
     def test_all_required_columns_exist(self):
         """验证 ORM 包含所有预期列。"""
-        from backend.db.models.cattle_global.checkpoint import CrawlCheckpointORM
         from sqlalchemy import inspect
 
+        from backend.db.models.cattle_global.checkpoint import CrawlCheckpointORM
+
         expected = {
-            "id", "source_name", "table_name", "last_key",
-            "last_fetched", "total_rows", "extra_state", "incremental_column",
+            "id",
+            "source_name",
+            "table_name",
+            "last_key",
+            "last_fetched",
+            "total_rows",
+            "extra_state",
+            "incremental_column",
         }
         mapper = inspect(CrawlCheckpointORM)
         actual = {c.name for c in mapper.columns}
@@ -1021,7 +959,7 @@ class TestCrawlCheckpointORM:
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# Test 11: Schemas (Pydantic DTOs)
+# Test 10: Schemas (Pydantic DTOs)
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
@@ -1033,6 +971,7 @@ class TestSchemas:
         from backend.src.apps.crawler.cattle_global.api.schemas import (
             FetchSourceRequest,
         )
+
         req = FetchSourceRequest(sourceName="argentina", fullRefresh=True)
         assert req.sourceName == "argentina"
         assert req.fullRefresh is True
@@ -1042,6 +981,7 @@ class TestSchemas:
         from backend.src.apps.crawler.cattle_global.api.schemas import (
             FetchAllRequest,
         )
+
         req = FetchAllRequest()
         assert req.sourceNames == []
         assert req.fullRefresh is False
@@ -1051,6 +991,7 @@ class TestSchemas:
         from backend.src.apps.crawler.cattle_global.api.schemas import (
             FetchSourceResponse,
         )
+
         resp = FetchSourceResponse(
             success=True,
             taskId="argentina:abc123",
@@ -1068,6 +1009,7 @@ class TestSchemas:
             FetchAllResponse,
             FetchTaskItem,
         )
+
         resp = FetchAllResponse(
             success=True,
             total=2,
@@ -1087,13 +1029,14 @@ class TestSchemas:
         from backend.src.apps.crawler.cattle_global.api.schemas import (
             StopSourceResponse,
         )
+
         resp = StopSourceResponse(success=True, message="Stop signal sent")
         assert resp.success is True
         assert "Stop" in resp.message
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# Test 12: _SOURCE_META 完整性
+# Test 11: _SOURCE_META 完整性
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
@@ -1105,16 +1048,18 @@ class TestSourceMeta:
         from backend.src.apps.crawler.cattle_global.infrastructure.repositories import (
             _SOURCE_META,
         )
+
         assert len(_SOURCE_META) == 14
 
     def test_source_meta_keys_match_registry(self):
         """_SOURCE_META keys 与 COLLECTOR_REGISTRY keys 一致。"""
-        from backend.src.apps.crawler.cattle_global.infrastructure.repositories import (
-            _SOURCE_META,
-        )
         from backend.src.apps.crawler.cattle_global.infrastructure.collectors import (
             COLLECTOR_REGISTRY,
         )
+        from backend.src.apps.crawler.cattle_global.infrastructure.repositories import (
+            _SOURCE_META,
+        )
+
         assert set(_SOURCE_META.keys()) == set(COLLECTOR_REGISTRY.keys())
 
     def test_source_meta_entries_have_required_fields(self):
@@ -1122,6 +1067,7 @@ class TestSourceMeta:
         from backend.src.apps.crawler.cattle_global.infrastructure.repositories import (
             _SOURCE_META,
         )
+
         for key, meta in _SOURCE_META.items():
             assert "country" in meta, f"{key}: missing country"
             assert "source_type" in meta, f"{key}: missing source_type"
@@ -1129,7 +1075,7 @@ class TestSourceMeta:
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# Test 13: Handler 单元测试（mock service）
+# Test 12: Handler 单元测试（mock service）
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
@@ -1159,13 +1105,9 @@ class TestHandlers:
         mock_service.fetch_source.return_value = task
 
         handler = FetchSourceHandler(mock_service)
-        result = asyncio.run(
-            handler.handle(FetchSourceCommand(source_name="argentina", full_refresh=True))
-        )
+        result = asyncio.run(handler.handle(FetchSourceCommand(source_name="argentina", full_refresh=True)))
 
-        mock_service.fetch_source.assert_called_once_with(
-            "argentina", full_refresh=True
-        )
+        mock_service.fetch_source.assert_called_once_with("argentina", full_refresh=True)
         assert result["success"] is True
         assert result["rows_fetched"] == 100
 
@@ -1185,13 +1127,9 @@ class TestHandlers:
         mock_service.fetch_source.return_value = task
 
         handler = FetchSourceHandler(mock_service)
-        asyncio.run(
-            handler.handle(FetchSourceCommand(source_name="argentina"))
-        )
+        asyncio.run(handler.handle(FetchSourceCommand(source_name="argentina")))
 
-        mock_service.fetch_source.assert_called_once_with(
-            "argentina", full_refresh=False
-        )
+        mock_service.fetch_source.assert_called_once_with("argentina", full_refresh=False)
 
     def test_fetch_source_handler_value_error(self, mock_service):
         """ValueError 应被捕获并返回 error。"""
@@ -1204,9 +1142,7 @@ class TestHandlers:
 
         mock_service.fetch_source.side_effect = ValueError("Unknown source")
         handler = FetchSourceHandler(mock_service)
-        result = asyncio.run(
-            handler.handle(FetchSourceCommand(source_name="unknown"))
-        )
+        result = asyncio.run(handler.handle(FetchSourceCommand(source_name="unknown")))
 
         assert result["success"] is False
         assert "Unknown source" in result["error"]
@@ -1228,15 +1164,9 @@ class TestHandlers:
         mock_service.fetch_all.return_value = {"argentina": task}
 
         handler = FetchAllHandler(mock_service)
-        result = asyncio.run(
-            handler.handle(FetchAllCommand(
-                source_names=["argentina"], full_refresh=True
-            ))
-        )
+        result = asyncio.run(handler.handle(FetchAllCommand(source_names=["argentina"], full_refresh=True)))
 
-        mock_service.fetch_all.assert_called_once_with(
-            source_names=["argentina"], full_refresh=True
-        )
+        mock_service.fetch_all.assert_called_once_with(source_names=["argentina"], full_refresh=True)
         assert result["total"] == 1
         assert result["succeeded"] == 1
 
@@ -1251,9 +1181,7 @@ class TestHandlers:
 
         mock_service.stop_source.return_value = True
         handler = StopSourceHandler(mock_service)
-        result = asyncio.run(
-            handler.handle(StopSourceCommand(source_name="argentina"))
-        )
+        result = asyncio.run(handler.handle(StopSourceCommand(source_name="argentina")))
 
         assert result["success"] is True
         assert "argentina" in result["message"]
@@ -1269,8 +1197,6 @@ class TestHandlers:
 
         mock_service.stop_source.return_value = False
         handler = StopSourceHandler(mock_service)
-        result = asyncio.run(
-            handler.handle(StopSourceCommand(source_name="argentina"))
-        )
+        result = asyncio.run(handler.handle(StopSourceCommand(source_name="argentina")))
 
         assert result["success"] is False

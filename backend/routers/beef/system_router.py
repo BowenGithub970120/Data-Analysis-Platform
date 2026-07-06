@@ -72,47 +72,49 @@ def system_metrics():
         boot_time = psutil.boot_time()
         uptime_seconds = int(time.time() - boot_time)
 
-        return success(data={
-            "cpu": {
-                "usage": round(cpu_percent, 1),
-                "count": cpu_count,
-                "frequency": {
-                    "current": round(cpu_freq.current, 1) if cpu_freq else 0,
-                    "min": round(cpu_freq.min, 1) if cpu_freq else 0,
-                    "max": round(cpu_freq.max, 1) if cpu_freq else 0,
+        return success(
+            data={
+                "cpu": {
+                    "usage": round(cpu_percent, 1),
+                    "count": cpu_count,
+                    "frequency": {
+                        "current": round(cpu_freq.current, 1) if cpu_freq else 0,
+                        "min": round(cpu_freq.min, 1) if cpu_freq else 0,
+                        "max": round(cpu_freq.max, 1) if cpu_freq else 0,
+                    },
                 },
-            },
-            "memory": {
-                "total": mem.total,
-                "used": mem.used,
-                "free": mem.available,
-                "percent": round(mem.percent, 1),
-            },
-            "disk": {
-                "total": root_disk.total,
-                "used": root_disk.used,
-                "free": root_disk.free,
-                "usage": round(root_disk.percent, 1),
-            },
-            "disk_list": disk_list,
-            "network": {
-                "bytes_sent": net.bytes_sent,
-                "bytes_recv": net.bytes_recv,
-                "packets_sent": net.packets_sent,
-                "packets_recv": net.packets_recv,
-            },
-            "process": proc_info,
-            "system": {
-                "platform": platform.system(),
-                "platform_release": platform.release(),
-                "hostname": platform.node(),
-                "architecture": platform.machine(),
-                "python_version": _sys.version.split()[0],
-                "uptime_seconds": uptime_seconds,
-            },
-            "uptime": uptime_seconds,
-            "load_average": list(psutil.getloadavg()) if hasattr(psutil, "getloadavg") else [0.0, 0.0, 0.0],
-        })
+                "memory": {
+                    "total": mem.total,
+                    "used": mem.used,
+                    "free": mem.available,
+                    "percent": round(mem.percent, 1),
+                },
+                "disk": {
+                    "total": root_disk.total,
+                    "used": root_disk.used,
+                    "free": root_disk.free,
+                    "usage": round(root_disk.percent, 1),
+                },
+                "disk_list": disk_list,
+                "network": {
+                    "bytes_sent": net.bytes_sent,
+                    "bytes_recv": net.bytes_recv,
+                    "packets_sent": net.packets_sent,
+                    "packets_recv": net.packets_recv,
+                },
+                "process": proc_info,
+                "system": {
+                    "platform": platform.system(),
+                    "platform_release": platform.release(),
+                    "hostname": platform.node(),
+                    "architecture": platform.machine(),
+                    "python_version": _sys.version.split()[0],
+                    "uptime_seconds": uptime_seconds,
+                },
+                "uptime": uptime_seconds,
+                "load_average": list(psutil.getloadavg()) if hasattr(psutil, "getloadavg") else [0.0, 0.0, 0.0],
+            }
+        )
     except ImportError:
         return bad_request(message="psutil 未安装，请执行: pip install psutil")
     except Exception as e:

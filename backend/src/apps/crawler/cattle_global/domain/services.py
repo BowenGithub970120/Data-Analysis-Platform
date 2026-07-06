@@ -13,13 +13,11 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
-from datetime import datetime, timezone
 from typing import Any
 
 from sqlalchemy.orm import Session
 
 from backend.src.apps.crawler.cattle_global.domain.entities import (
-    DataSource,
     FetchResult,
     FetchTask,
 )
@@ -155,25 +153,25 @@ class CattleGlobalDomainService:
                 results.append(status)
             except Exception as exc:
                 logger.warning("Failed to get status for %s: %s", ds.name, exc)
-                results.append({
-                    "source": ds.name,
-                    "country": ds.country,
-                    "source_type": ds.source_type.value,
-                    "enabled": ds.enabled,
-                    "last_fetched": ds.last_fetched.isoformat() if ds.last_fetched else None,
-                    "table_count": 0,
-                    "total_rows": 0,
-                    "status": "error",
-                    "error": str(exc),
-                    "tables": [],
-                })
+                results.append(
+                    {
+                        "source": ds.name,
+                        "country": ds.country,
+                        "source_type": ds.source_type.value,
+                        "enabled": ds.enabled,
+                        "last_fetched": ds.last_fetched.isoformat() if ds.last_fetched else None,
+                        "table_count": 0,
+                        "total_rows": 0,
+                        "status": "error",
+                        "error": str(exc),
+                        "tables": [],
+                    }
+                )
         return results
 
     # ━━━ 数据采集 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-    async def fetch_source(
-        self, source_name: str, *, full_refresh: bool = False
-    ) -> FetchTask:
+    async def fetch_source(self, source_name: str, *, full_refresh: bool = False) -> FetchTask:
         """对单个数据源执行数据采集。
 
         流程：
@@ -295,9 +293,7 @@ class CattleGlobalDomainService:
         # 并行执行，但不使用 asyncio.gather 直接 await（允许部分失败）
         tasks_map: dict[str, asyncio.Task[FetchTask]] = {}
         for name in source_names:
-            tasks_map[name] = asyncio.create_task(
-                _fetch_one(name), name=f"fetch_{name}"
-            )
+            tasks_map[name] = asyncio.create_task(_fetch_one(name), name=f"fetch_{name}")
 
         results: dict[str, FetchTask] = {}
         for name, task in tasks_map.items():
@@ -415,9 +411,7 @@ class CattleGlobalDomainService:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
-def _get_cp_last_fetched(
-    checkpoints: list[Any], table_name: str
-) -> str | None:
+def _get_cp_last_fetched(checkpoints: list[Any], table_name: str) -> str | None:
     """从 checkpoint 列表中查找指定表的最后采集时间。"""
     for cp in checkpoints:
         if cp.table_name == table_name and cp.last_fetched:

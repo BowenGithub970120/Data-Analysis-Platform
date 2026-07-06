@@ -83,6 +83,7 @@ def get_factor_engine_and_api(source: str | None = None):
                                 return series.astype(float)
                         elif code_type == "Python" and code:
                             from backend.services.factor.executor import exec_python_factor
+
                             series = exec_python_factor(code, df)
                             if isinstance(series, pd.Series):
                                 return series.astype(float)
@@ -120,13 +121,15 @@ def get_factor_engine_and_api(source: str | None = None):
             catalog: list[dict[str, Any]] = []
 
             for name, cls in BUILTIN_FACTOR_REGISTRY.items():
-                catalog.append({
-                    "value": name,
-                    "label": getattr(cls, "description", name) or name,
-                    "description": getattr(cls, "description", "") or "",
-                    "category": getattr(cls, "category", "custom") or "custom",
-                    "implemented": True,
-                })
+                catalog.append(
+                    {
+                        "value": name,
+                        "label": getattr(cls, "description", name) or name,
+                        "description": getattr(cls, "description", "") or "",
+                        "category": getattr(cls, "category", "custom") or "custom",
+                        "implemented": True,
+                    }
+                )
 
             alpha_catalog = get_builtin_factor_catalog()
             seen_values = {item["value"] for item in catalog}
@@ -151,14 +154,16 @@ def get_factor_engine_and_api(source: str | None = None):
                                 impl = _alpha191_impl
                             else:
                                 impl = False
-                            catalog.append({
-                                "value": key,
-                                "label": meta.get("name", key),
-                                "description": meta.get("description", meta.get("logic", "")),
-                                "category": meta.get("category", "mixed"),
-                                "formula": meta.get("formula", ""),
-                                "implemented": impl,
-                            })
+                            catalog.append(
+                                {
+                                    "value": key,
+                                    "label": meta.get("name", key),
+                                    "description": meta.get("description", meta.get("logic", "")),
+                                    "category": meta.get("category", "mixed"),
+                                    "formula": meta.get("formula", ""),
+                                    "implemented": impl,
+                                }
+                            )
                             seen_values.add(key)
             except Exception as e:
                 logger.debug("[FactorEngineShim] alpha_factors 元数据加载失败: %s", e)

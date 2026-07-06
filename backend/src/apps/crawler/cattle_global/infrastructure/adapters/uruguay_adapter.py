@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import io
 import logging
-import re
 import sqlite3
 from typing import Any
 
@@ -35,24 +34,53 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
 
 # 西班牙语月份映射
 MES_MAP: dict[str, int] = {
-    "enero": 1, "febrero": 2, "marzo": 3, "abril": 4,
-    "mayo": 5, "junio": 6, "julio": 7, "agosto": 8,
-    "setiembre": 9, "octubre": 10, "noviembre": 11, "diciembre": 12,
-    "ene.": 1, "feb.": 2, "mar.": 3, "abr.": 4,
-    "may.": 5, "jun.": 6, "jul.": 7, "ago.": 8,
-    "sep.": 9, "set.": 9, "oct.": 10, "nov.": 11, "dic.": 12,
+    "enero": 1,
+    "febrero": 2,
+    "marzo": 3,
+    "abril": 4,
+    "mayo": 5,
+    "junio": 6,
+    "julio": 7,
+    "agosto": 8,
+    "setiembre": 9,
+    "octubre": 10,
+    "noviembre": 11,
+    "diciembre": 12,
+    "ene.": 1,
+    "feb.": 2,
+    "mar.": 3,
+    "abr.": 4,
+    "may.": 5,
+    "jun.": 6,
+    "jul.": 7,
+    "ago.": 8,
+    "sep.": 9,
+    "set.": 9,
+    "oct.": 10,
+    "nov.": 11,
+    "dic.": 12,
 }
 
 # 类别/产品类型映射
 CATS_MAP = {
-    1: "Novillos gordos", 2: "Vacas gordas", 3: "Vaquillonas gordas",
-    4: "Corderos", 5: "Equinos", 6: "Cuero",
-    7: "Novillos campo", 8: "Vaquillonas campo",
-    9: "Ovejas", 10: "Novillo Media Res", 11: "Vaca Media Res",
+    1: "Novillos gordos",
+    2: "Vacas gordas",
+    3: "Vaquillonas gordas",
+    4: "Corderos",
+    5: "Equinos",
+    6: "Cuero",
+    7: "Novillos campo",
+    8: "Vaquillonas campo",
+    9: "Ovejas",
+    10: "Novillo Media Res",
+    11: "Vaca Media Res",
 }
 PTYPE_MAP = {
-    1: "En pie", 2: "Cuarta balanza", 3: "En gancho",
-    4: "USD/Kg", 5: "En gancho de carniceria",
+    1: "En pie",
+    2: "Cuarta balanza",
+    3: "En gancho",
+    4: "USD/Kg",
+    5: "En gancho de carniceria",
 }
 
 
@@ -72,8 +100,7 @@ async def fetch_uruguay(source_db_path: str) -> dict:
         from playwright.async_api import async_playwright  # noqa: F401
     except ImportError:
         logger.warning(
-            "INAC fetch: Playwright not installed. "
-            "Install with: pip install playwright && playwright install chromium"
+            "INAC fetch: Playwright not installed. Install with: pip install playwright && playwright install chromium"
         )
         return {"inserted": 0, "skipped": 0, "errors": 0}
 
@@ -232,6 +259,7 @@ def _parse_xlsx(data: bytes, source_key: str) -> list[dict[str, Any]]:
     """解析 INAC XLSX 数据为行列表。"""
     try:
         import openpyxl
+
         wb = openpyxl.load_workbook(io.BytesIO(data), data_only=True)
     except ImportError:
         logger.warning("INAC %s: openpyxl not installed", source_key)
@@ -258,7 +286,7 @@ def _parse_xlsx(data: bytes, source_key: str) -> list[dict[str, Any]]:
             continue
 
         # 解析数据行
-        for row in sheet_rows[header_idx + 1:]:
+        for row in sheet_rows[header_idx + 1 :]:
             if not row or all(c is None or str(c).strip() in ("", "-") for c in row):
                 continue
 

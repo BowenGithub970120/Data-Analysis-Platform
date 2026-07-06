@@ -12,6 +12,7 @@
 注意：处理器在 TYPE_CHECKING 下延迟导入，避免 import application 即触发 ORM 初始化链。
 实际使用时请直接 from application.handlers import ...。
 """
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING

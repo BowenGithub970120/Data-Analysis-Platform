@@ -6,6 +6,7 @@
 - 登录状态检测（is_login_page / has_market_content / confirm_logged_in）
 - 登录流程（ensure_logged_in）
 """
+
 import asyncio
 import contextlib
 import json
@@ -71,12 +72,14 @@ async def inject_auth(page, context, log_fn) -> bool:
             try:
                 formatted_cookies = []
                 for c in cookies:
-                    formatted_cookies.append({
-                        "name": c.get("name", ""),
-                        "value": c.get("value", ""),
-                        "domain": c.get("domain", ".mooket.com"),
-                        "path": c.get("path", "/"),
-                    })
+                    formatted_cookies.append(
+                        {
+                            "name": c.get("name", ""),
+                            "value": c.get("value", ""),
+                            "domain": c.get("domain", ".mooket.com"),
+                            "path": c.get("path", "/"),
+                        }
+                    )
                 await page.context.add_cookies(formatted_cookies)
                 log_fn(f"已注入 {len(formatted_cookies)} 个 cookies")
             except Exception as e:
@@ -249,9 +252,7 @@ async def ensure_logged_in(page, context, log_fn, phone="", sms_code="", request
         if not phone:
             raise MooketReloginRequired("MOOKET_RELOGIN_REQUIRED")
         try:
-            phone_input = page.locator(
-                'input[placeholder*="手机号"], input[type="tel"], input[name*="phone"]'
-            ).first
+            phone_input = page.locator('input[placeholder*="手机号"], input[type="tel"], input[name*="phone"]').first
             if await phone_input.count() > 0:
                 await phone_input.fill(phone)
 

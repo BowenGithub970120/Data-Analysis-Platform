@@ -9,7 +9,6 @@ from __future__ import annotations
 import logging
 import statistics
 from pathlib import Path
-from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -131,9 +130,15 @@ def sync_factor_to_file(name: str, code: str, code_type: str, category: str, des
 
     try:
         from backend.factors import get_unified_registry
+
         get_unified_registry().register_custom(
-            name=name, label=name, description=description, category=category,
-            formula=code if code_type != "Python" else "", code_type=code_type, file_path=str(file_path),
+            name=name,
+            label=name,
+            description=description,
+            category=category,
+            formula=code if code_type != "Python" else "",
+            code_type=code_type,
+            file_path=str(file_path),
         )
     except Exception as e:
         logger.debug("[FactorService] 统一注册表同步失败: %s", e)
@@ -150,6 +155,7 @@ def register_custom_factor(name: str, code: str, code_type: str) -> None:
     if code_type == "Python":
         try:
             from backend.modules.factor_engine.generate import check_class_code
+
             check_class_code(code)
             exec_python_factor(code, pd.DataFrame({"close": [1.0]}))
 
@@ -166,6 +172,7 @@ def register_custom_factor(name: str, code: str, code_type: str) -> None:
         except Exception as e:
             logger.warning("[FactorService] Python因子动态注册跳过: %s", e)
     else:
+
         class _FormulaFactor(FactorBase):  # type: ignore[misc]
             _formula = code
             name = key  # type: ignore[assignment]
@@ -174,6 +181,7 @@ def register_custom_factor(name: str, code: str, code_type: str) -> None:
 
             def compute(self, df: pd.DataFrame) -> pd.Series:
                 from backend.modules.factor_engine.generate.formula_engine import FormulaEngine
+
                 engine = FormulaEngine()
                 return engine.eval(df, self._formula)
 

@@ -29,8 +29,6 @@ from typing import Any
 import aiohttp
 import pandas as pd
 
-from backend.src.apps.crawler.cattle_global.infrastructure.shared.translate import COUNTRY_ZH
-
 logger = logging.getLogger(__name__)
 
 SOURCE = "argentina_magyp"
@@ -173,6 +171,7 @@ async def fetch_argentina_magyp(source_db_path: str) -> dict:
                                 raise
                             logger.warning("MAGyP %s: retry %d/%d: %s", key, attempt + 1, HTTP_RETRIES, exc)
                             import asyncio
+
                             await asyncio.sleep(HTTP_DELAY)
 
                     # 写入临时文件
@@ -332,14 +331,31 @@ def _detect_time_columns(data: pd.DataFrame) -> list[str]:
 def _translate_time_value(val: str) -> str:
     """将西班牙语时间值翻译为中文。"""
     es_month_map = {
-        "enero": "1月", "febrero": "2月", "marzo": "3月",
-        "abril": "4月", "mayo": "5月", "junio": "6月",
-        "julio": "7月", "agosto": "8月", "septiembre": "9月",
-        "setiembre": "9月", "octubre": "10月", "noviembre": "11月",
+        "enero": "1月",
+        "febrero": "2月",
+        "marzo": "3月",
+        "abril": "4月",
+        "mayo": "5月",
+        "junio": "6月",
+        "julio": "7月",
+        "agosto": "8月",
+        "septiembre": "9月",
+        "setiembre": "9月",
+        "octubre": "10月",
+        "noviembre": "11月",
         "diciembre": "12月",
-        "ene": "1月", "feb": "2月", "mar": "3月", "abr": "4月",
-        "may": "5月", "jun": "6月", "jul": "7月", "ago": "8月",
-        "sep": "9月", "oct": "10月", "nov": "11月", "dic": "12月",
+        "ene": "1月",
+        "feb": "2月",
+        "mar": "3月",
+        "abr": "4月",
+        "may": "5月",
+        "jun": "6月",
+        "jul": "7月",
+        "ago": "8月",
+        "sep": "9月",
+        "oct": "10月",
+        "nov": "11月",
+        "dic": "12月",
     }
     val_lower = val.lower().strip()
     return es_month_map.get(val_lower, val)

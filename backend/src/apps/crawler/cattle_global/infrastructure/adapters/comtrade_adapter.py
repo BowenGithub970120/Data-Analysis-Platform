@@ -18,10 +18,17 @@ logger = logging.getLogger(__name__)
 COMT_URL = "https://comtradeapi.un.org/public/v1/preview/C/A/HS"
 
 HS_CODES = {
-    "0102": "活牛", "0201": "鲜冷牛肉", "0202": "冻牛肉",
-    "0206": "牛杂碎", "4101": "生牛皮", "160250": "加工牛肉",
-    "0401": "鲜奶&奶油", "0402": "浓缩乳", "0405": "黄油",
-    "0406": "奶酪", "051110": "牛精液",
+    "0102": "活牛",
+    "0201": "鲜冷牛肉",
+    "0202": "冻牛肉",
+    "0206": "牛杂碎",
+    "4101": "生牛皮",
+    "160250": "加工牛肉",
+    "0401": "鲜奶&奶油",
+    "0402": "浓缩乳",
+    "0405": "黄油",
+    "0406": "奶酪",
+    "051110": "牛精液",
 }
 
 TARGETS = [(76, "巴西"), (97, "EU27")]
@@ -69,24 +76,33 @@ async def fetch_comtrade(source_db_path: str) -> dict:
                         continue
 
                     try:
-                        data = await client.get_json(COMT_URL, params={
-                            "reporterCode": code, "period": str(year),
-                            "cmdCode": hs_code, "flowCode": flow,
-                            "partnerCode": 0,
-                        })
+                        data = await client.get_json(
+                            COMT_URL,
+                            params={
+                                "reporterCode": code,
+                                "period": str(year),
+                                "cmdCode": hs_code,
+                                "flowCode": flow,
+                                "partnerCode": 0,
+                            },
+                        )
 
                         items = data.get("data", [])
                         for item in items:
-                            _upsert_row(conn, "trade", {
-                                "reporter_code": code,
-                                "reporter_name": name,
-                                "year": year,
-                                "hs_code": hs_code,
-                                "hs_name": hs_name,
-                                "flow": flow,
-                                "qty_kg": item.get("netWgt") or 0,
-                                "value_usd": item.get("primaryValue") or 0,
-                            })
+                            _upsert_row(
+                                conn,
+                                "trade",
+                                {
+                                    "reporter_code": code,
+                                    "reporter_name": name,
+                                    "year": year,
+                                    "hs_code": hs_code,
+                                    "hs_name": hs_name,
+                                    "flow": flow,
+                                    "qty_kg": item.get("netWgt") or 0,
+                                    "value_usd": item.get("primaryValue") or 0,
+                                },
+                            )
                             total_inserted += 1
 
                         _mark_slice(conn, SOURCE, sid, "v1", len(items))
@@ -124,12 +140,13 @@ def _mark_slice(conn, source: str, dataset: str, slice_key: str, row_count: int)
 
 def _upsert_row(conn, table: str, row: dict) -> None:
     import hashlib
+
     row_hash = hashlib.md5(
         "|".join("" if row.get(c) is None else str(row[c]) for c in sorted(row.keys())).encode("utf-8")
     ).hexdigest()
     keys = list(row.keys())
     placeholders = ",".join("?" * len(keys))
-    update_set = ",".join(f'"{k}=excluded."{k}"' for k in keys if k != "row_hash")
+    ",".join(f'"{k}=excluded."{k}"' for k in keys if k != "row_hash")
     cols = ",".join(f'"{k}"' for k in keys)
     conn.execute(
         f'INSERT OR IGNORE INTO "{table}" ({cols}, row_hash) VALUES ({placeholders}, ?)',

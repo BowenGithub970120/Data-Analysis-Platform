@@ -42,9 +42,7 @@ _SCRIPT_MAP: dict[str, str] = {
 
 # ── 工作目录 ───────────────────────────────────────────────────────────────────
 
-_CATTLE_GLOBAL_CWD = str(
-    Path("C:/Users/Scarcity/Desktop/cattle_global/src").resolve()
-)
+_CATTLE_GLOBAL_CWD = str(Path("C:/Users/Scarcity/Desktop/cattle_global/src").resolve())
 
 # ── 单例 ───────────────────────────────────────────────────────────────────────
 
@@ -117,6 +115,7 @@ class CattleGlobalManager:
     def _use_ddd(self) -> bool:
         """是否启用 DDD 模式（Feature Flag）。"""
         from backend.core.config import settings
+
         return settings.CATTLE_GLOBAL_USE_DDD_MODE
 
     # ━━━ 公开 API ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

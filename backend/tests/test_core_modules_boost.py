@@ -1575,6 +1575,7 @@ class TestRouterRegistry:
 
         assert get_api_prefix() == "/api/v1"
 
+
 # ══════════════════════════════════════════════════════════════════════════════
 # auth.py - Utility functions (without FastAPI middleware)
 # ══════════════════════════════════════════════════════════════════════════════

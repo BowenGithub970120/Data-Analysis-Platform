@@ -20,7 +20,6 @@
 
 from __future__ import annotations
 
-import io
 import logging
 import re
 import sqlite3
@@ -342,7 +341,9 @@ async def fetch_climate(source_db_path: str) -> dict:
 
     logger.info(
         "Climate fetch complete: inserted=%d, skipped=%d, errors=%d",
-        total_inserted, total_skipped, total_errors,
+        total_inserted,
+        total_skipped,
+        total_errors,
     )
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
 
@@ -408,19 +409,49 @@ def _parse_header_line(line: str) -> list[str]:
     parts = line.split()
     # 常见别名映射
     aliases = {
-        "YR": "year", "YEAR": "year", "year": "year",
-        "MON": "month", "MONTH": "month", "month": "month",
-        "NINO1+2": "nino12", "NINO3": "nino3", "NINO3.4": "nino34", "NINO4": "nino4",
-        "ANOM": "anomaly", "VALUE": "value", "INDEX": "index",
-        "PDO": "pdo", "AMO": "amo", "NAO": "nao", "SOI": "soi",
-        "MEI": "mei", "ONI": "oni", "TNI": "tni", "BEST": "best",
-        "ESPI": "espi", "NP": "np", "NOI": "noi",
-        "CAR": "car", "AMM": "amm", "TNA": "tna", "TSA": "tsa",
-        "WHWP": "whwp", "AO": "ao", "AAO": "aao", "QBO": "qbo",
-        "DMI": "dmi", "IOD": "iod",
-        "PNA": "pna", "WP": "wp", "EP": "ep", "NP": "np",
-        "OLR": "olr", "RMM1": "rmm1", "RMM2": "rmm2",
-        "NATL": "natl", "SATL": "satl", "TROP": "trop",
+        "YR": "year",
+        "YEAR": "year",
+        "year": "year",
+        "MON": "month",
+        "MONTH": "month",
+        "month": "month",
+        "NINO1+2": "nino12",
+        "NINO3": "nino3",
+        "NINO3.4": "nino34",
+        "NINO4": "nino4",
+        "ANOM": "anomaly",
+        "VALUE": "value",
+        "INDEX": "index",
+        "PDO": "pdo",
+        "AMO": "amo",
+        "NAO": "nao",
+        "SOI": "soi",
+        "MEI": "mei",
+        "ONI": "oni",
+        "TNI": "tni",
+        "BEST": "best",
+        "ESPI": "espi",
+        "NP": "np",
+        "NOI": "noi",
+        "CAR": "car",
+        "AMM": "amm",
+        "TNA": "tna",
+        "TSA": "tsa",
+        "WHWP": "whwp",
+        "AO": "ao",
+        "AAO": "aao",
+        "QBO": "qbo",
+        "DMI": "dmi",
+        "IOD": "iod",
+        "PNA": "pna",
+        "WP": "wp",
+        "EP": "ep",
+        "OLR": "olr",
+        "RMM1": "rmm1",
+        "RMM2": "rmm2",
+        "NATL": "natl",
+        "SATL": "satl",
+        "TROP": "trop",
     }
     cols = []
     for p in parts:

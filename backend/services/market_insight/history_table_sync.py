@@ -10,7 +10,6 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 import pandas as pd
 
 from .config import set_market_insight_source_config
@@ -241,19 +240,85 @@ def _sync_sheet_to_long_table(conn: sqlite3.Connection, excel_path: Path, sheet_
 
 
 REGION_SCOPE_COUNTRIES = {
-    "阿根廷", "巴西", "乌拉圭", "澳大利亚", "新西兰", "美国", "加拿大",
-    "俄罗斯", "白俄罗斯", "哈萨克斯坦", "南非", "玻利维亚", "哥伦比亚",
-    "墨西哥", "巴拉圭", "智利", "乌兹别克斯坦", "乌克兰", "土耳其", "蒙古",
+    "阿根廷",
+    "巴西",
+    "乌拉圭",
+    "澳大利亚",
+    "新西兰",
+    "美国",
+    "加拿大",
+    "俄罗斯",
+    "白俄罗斯",
+    "哈萨克斯坦",
+    "南非",
+    "玻利维亚",
+    "哥伦比亚",
+    "墨西哥",
+    "巴拉圭",
+    "智利",
+    "乌兹别克斯坦",
+    "乌克兰",
+    "土耳其",
+    "蒙古",
 }
 REGION_SCOPE_PROVINCES = {
-    "北京", "天津", "上海", "重庆", "河北", "山西", "辽宁", "吉林", "黑龙江",
-    "江苏", "浙江", "安徽", "福建", "江西", "山东", "河南", "湖北", "湖南",
-    "广东", "海南", "四川", "贵州", "云南", "陕西", "甘肃", "青海", "内蒙古",
-    "广西", "西藏", "宁夏", "新疆",
-    "北京市", "天津市", "上海市", "重庆市", "河北省", "山西省", "辽宁省", "吉林省",
-    "黑龙江省", "江苏省", "浙江省", "安徽省", "福建省", "江西省", "山东省", "河南省",
-    "湖北省", "湖南省", "广东省", "海南省", "四川省", "贵州省", "云南省", "陕西省",
-    "甘肃省", "青海省",
+    "北京",
+    "天津",
+    "上海",
+    "重庆",
+    "河北",
+    "山西",
+    "辽宁",
+    "吉林",
+    "黑龙江",
+    "江苏",
+    "浙江",
+    "安徽",
+    "福建",
+    "江西",
+    "山东",
+    "河南",
+    "湖北",
+    "湖南",
+    "广东",
+    "海南",
+    "四川",
+    "贵州",
+    "云南",
+    "陕西",
+    "甘肃",
+    "青海",
+    "内蒙古",
+    "广西",
+    "西藏",
+    "宁夏",
+    "新疆",
+    "北京市",
+    "天津市",
+    "上海市",
+    "重庆市",
+    "河北省",
+    "山西省",
+    "辽宁省",
+    "吉林省",
+    "黑龙江省",
+    "江苏省",
+    "浙江省",
+    "安徽省",
+    "福建省",
+    "江西省",
+    "山东省",
+    "河南省",
+    "湖北省",
+    "湖南省",
+    "广东省",
+    "海南省",
+    "四川省",
+    "贵州省",
+    "云南省",
+    "陕西省",
+    "甘肃省",
+    "青海省",
 }
 
 
@@ -330,7 +395,9 @@ def _calculate_argentina_mofcom_beef_shipment(
         if argentina_value < 0:
             logger.warning(
                 "阿根廷自动计算: date=%s caliber=%s 计算结果为负(%.2f), 已设为 0",
-                date_val, caliber, argentina_value,
+                date_val,
+                caliber,
+                argentina_value,
             )
             argentina_value = 0.0
 
@@ -338,7 +405,11 @@ def _calculate_argentina_mofcom_beef_shipment(
         calculated += 1
         logger.info(
             "阿根廷自动计算成功: date=%s caliber=%s 合计=%.2f 其他国家合计=%.2f 阿根廷=%.2f",
-            date_val, caliber, total_value, others_sum, argentina_value,
+            date_val,
+            caliber,
+            total_value,
+            others_sum,
+            argentina_value,
         )
 
     if rows_to_insert:

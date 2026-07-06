@@ -8,8 +8,6 @@ from __future__ import annotations
 
 from datetime import datetime
 
-import pytest
-
 from backend.src.apps.crawler.cattle_global.domain.entities import (
     CrawlCheckpoint,
     DataSource,
@@ -20,7 +18,6 @@ from backend.src.apps.crawler.cattle_global.domain.value_objects import (
     DataSourceType,
     FetchStatus,
 )
-
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # DataSourceType / FetchStatus 值对象
@@ -293,8 +290,11 @@ class TestFetchResult:
     def test_rows_total(self) -> None:
         """rows_total 属性返回处理的总行数。"""
         result = FetchResult(
-            source_name="brazil", table_name="test",
-            rows_inserted=100, rows_skipped=20, rows_errors=5,
+            source_name="brazil",
+            table_name="test",
+            rows_inserted=100,
+            rows_skipped=20,
+            rows_errors=5,
         )
         assert result.rows_total == 125
 

@@ -504,8 +504,8 @@ async def analyze_bootstrap(
         ic_series: list[float] = []
         window = min(20, n // 5)
         for i in range(window, n - forward_days):
-            f_seg = np.array(factor_series[max(0, i - window): i + 1], dtype=float)
-            p_seg = np.array(price_series[max(0, i - window): i + 1], dtype=float)
+            f_seg = np.array(factor_series[max(0, i - window) : i + 1], dtype=float)
+            p_seg = np.array(price_series[max(0, i - window) : i + 1], dtype=float)
             fwd = np.full(len(f_seg), float("nan"))
             for j in range(len(f_seg) - forward_days):
                 if p_seg[j] > 0:

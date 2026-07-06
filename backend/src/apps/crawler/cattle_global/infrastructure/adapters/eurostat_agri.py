@@ -17,37 +17,61 @@ logger = logging.getLogger(__name__)
 EUROSTAT_API = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data"
 
 # 牛肉相关 meat 编码
-BEEF_MEATS = {"B1000", "B1100", "B1110", "B1120", "B1200", "B1210_1220",
-              "B1210", "B1220", "B1230", "B1240"}
+BEEF_MEATS = {"B1000", "B1100", "B1110", "B1120", "B1200", "B1210_1220", "B1210", "B1220", "B1230", "B1240"}
 
 # 中文翻译
 MEAT_ZH = {
-    "B1000": "牛肉总计", "B1100": "犊牛肉", "B1110": "小牛肉", "B1120": "青年牛肉",
-    "B1200": "成年牛肉", "B1210_1220": "公牛", "B1210": "骟牛", "B1220": "公牛",
-    "B1230": "母牛", "B1240": "小母牛", "B3100": "猪肉", "B4000": "羊肉",
+    "B1000": "牛肉总计",
+    "B1100": "犊牛肉",
+    "B1110": "小牛肉",
+    "B1120": "青年牛肉",
+    "B1200": "成年牛肉",
+    "B1210_1220": "公牛",
+    "B1210": "骟牛",
+    "B1220": "公牛",
+    "B1230": "母牛",
+    "B1240": "小母牛",
+    "B3100": "猪肉",
+    "B4000": "羊肉",
 }
 
 ANIMALS_ZH = {
-    "A2000": "活牛总计", "A2010": "1岁以下", "A2010B": "1岁以下(屠宰)",
-    "A2010C": "1岁以下(非屠宰)", "A2020": "1-2岁", "A2030": "2岁以上",
-    "A2110C": "公犊(非屠宰)", "A2120": "1-2岁公牛", "A2130": "2岁以上公牛",
+    "A2000": "活牛总计",
+    "A2010": "1岁以下",
+    "A2010B": "1岁以下(屠宰)",
+    "A2010C": "1岁以下(非屠宰)",
+    "A2020": "1-2岁",
+    "A2030": "2岁以上",
+    "A2110C": "公犊(非屠宰)",
+    "A2120": "1-2岁公牛",
+    "A2130": "2岁以上公牛",
     "A2230_2330": "2岁以上母牛",
 }
 
 DAIRY_ZH = {
-    "D1110D": "生牛乳(交奶)", "D2100": "饮用奶", "D2200V": "奶油(直消)",
-    "D3100_X_3113": "全脂奶粉", "D3113": "脱脂奶粉", "D3200": "浓缩奶",
-    "D4100": "酸奶及发酵乳", "D6000": "黄油", "D7121": "奶酪(牛乳)",
+    "D1110D": "生牛乳(交奶)",
+    "D2100": "饮用奶",
+    "D2200V": "奶油(直消)",
+    "D3100_X_3113": "全脂奶粉",
+    "D3113": "脱脂奶粉",
+    "D3200": "浓缩奶",
+    "D4100": "酸奶及发酵乳",
+    "D6000": "黄油",
+    "D7121": "奶酪(牛乳)",
 }
 
 FATPROT_ZH = {
-    "FAT": "脂肪含量", "PRO": "蛋白含量", "FATPRO": "脂+蛋白", "BUTTERFAT": "乳脂",
+    "FAT": "脂肪含量",
+    "PRO": "蛋白含量",
+    "FATPRO": "脂+蛋白",
+    "BUTTERFAT": "乳脂",
 }
 
 
 def _sfloat(val) -> float | None:
     try:
         import math
+
         v = float(val)
         return None if math.isnan(v) else v
     except (ValueError, TypeError):
@@ -101,7 +125,6 @@ async def fetch_eurostat_agri(source_db_path: str) -> dict:
         {"inserted": int, "skipped": int, "errors": int}
     """
     import sqlite3
-    import time as _time
 
     client = HttpClient(delay=1.0, max_retries=3, timeout=120)
     conn = sqlite3.connect(source_db_path)
@@ -156,9 +179,12 @@ async def fetch_eurostat_agri(source_db_path: str) -> dict:
                     if year < 1960 or year > 2026:
                         continue
                     record = {
-                        "meat_es": meat, "meat_zh": MEAT_ZH.get(meat, meat),
+                        "meat_es": meat,
+                        "meat_zh": MEAT_ZH.get(meat, meat),
                         "unit": _code(idxs, codes, "unit"),
-                        "geo_es": geo, "period": ts, "year": year,
+                        "geo_es": geo,
+                        "period": ts,
+                        "year": year,
                         "value": _sfloat(v),
                     }
 
@@ -167,8 +193,10 @@ async def fetch_eurostat_agri(source_db_path: str) -> dict:
                     ts = _label(idxs, labels, "time")
                     mp = _label(idxs, labels, "month")
                     record = {
-                        "animals_es": animal, "animals_zh": ANIMALS_ZH.get(animal, animal),
-                        "geo_es": geo, "month_period": mp,
+                        "animals_es": animal,
+                        "animals_zh": ANIMALS_ZH.get(animal, animal),
+                        "geo_es": geo,
+                        "month_period": mp,
                         "year": int(ts) if ts.isdigit() else 0,
                         "value": _sfloat(v),
                     }
@@ -178,7 +206,8 @@ async def fetch_eurostat_agri(source_db_path: str) -> dict:
                     dp = _code(idxs, codes, "dairyprod")
                     ts = _label(idxs, labels, "time")
                     record = {
-                        "milkitem_es": mi, "dairyprod_es": dp,
+                        "milkitem_es": mi,
+                        "dairyprod_es": dp,
                         "dairyprod_zh": DAIRY_ZH.get(dp, dp),
                         "unit": _code(idxs, codes, "unit"),
                         "geo_es": geo,
@@ -191,8 +220,10 @@ async def fetch_eurostat_agri(source_db_path: str) -> dict:
                     mi = _code(idxs, codes, "milkitem")
                     ts = _label(idxs, labels, "time")
                     record = {
-                        "prodmilk_es": pm, "prodmilk_zh": FATPROT_ZH.get(pm, pm),
-                        "milkitem_es": mi, "geo_es": geo,
+                        "prodmilk_es": pm,
+                        "prodmilk_zh": FATPROT_ZH.get(pm, pm),
+                        "milkitem_es": mi,
+                        "geo_es": geo,
                         "year": int(ts) if ts.isdigit() else 0,
                         "value": _sfloat(v),
                     }
@@ -209,10 +240,13 @@ async def fetch_eurostat_agri(source_db_path: str) -> dict:
                     elif ts.isdigit():
                         year = int(ts)
                     record = {
-                        "milkitem_es": mi, "dairyprod_es": dp,
+                        "milkitem_es": mi,
+                        "dairyprod_es": dp,
                         "unit": _code(idxs, codes, "unit"),
                         "geo_es": geo,
-                        "year": year, "month": month, "period": ts,
+                        "year": year,
+                        "month": month,
+                        "period": ts,
                         "value": _sfloat(v),
                     }
 
@@ -252,12 +286,13 @@ def _mark_slice(conn, source: str, dataset: str, slice_key: str, row_count: int)
 
 def _upsert_row(conn, table: str, row: dict) -> None:
     import hashlib
+
     row_hash = hashlib.md5(
         "|".join("" if row.get(c) is None else str(row[c]) for c in sorted(row.keys())).encode("utf-8")
     ).hexdigest()
     keys = list(row.keys())
     placeholders = ",".join("?" * len(keys))
-    update_set = ",".join(f'"{k}=excluded."{k}"' for k in keys if k != "row_hash")
+    ",".join(f'"{k}=excluded."{k}"' for k in keys if k != "row_hash")
     cols = ",".join(f'"{k}"' for k in keys)
     conn.execute(
         f'INSERT OR IGNORE INTO "{table}" ({cols}, row_hash) VALUES ({placeholders}, ?)',

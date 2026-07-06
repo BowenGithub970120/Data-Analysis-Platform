@@ -17,6 +17,7 @@
   python scripts/alembic_runner.py downgrade -1
   python scripts/alembic_runner.py upgrade head
 """
+
 from __future__ import annotations
 
 import functools

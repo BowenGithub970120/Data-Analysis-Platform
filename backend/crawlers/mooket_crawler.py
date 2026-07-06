@@ -5,6 +5,7 @@
 - 模块3：去重与更新（产品按 sku_code 去重；价格按 sku_code+factory_code+date 去重）
 - 模块4：错误处理与重试（网络失败重试 3 次）
 """
+
 import asyncio
 import contextlib
 import logging
@@ -224,8 +225,12 @@ class MooketCrawler(MooketPageCrawlerMixin):
 
                 # ── Step 4: 验证登录状态，需要时执行登录（并保存 auth）
                 await ensure_logged_in(
-                    page, context, self._log,
-                    phone=self.phone, sms_code=self.sms_code, request_sms=self.request_sms,
+                    page,
+                    context,
+                    self._log,
+                    phone=self.phone,
+                    sms_code=self.sms_code,
+                    request_sms=self.request_sms,
                 )
 
                 # ── Step 5 & 6: 确定要爬取的分类列表
@@ -516,8 +521,11 @@ class MooketCrawler(MooketPageCrawlerMixin):
 
                     _log(f"尝试登录，手机号={phone}")
                     login_hints = [
-                        ".login", ".login-form", 'input[type="tel"]',
-                        'input[placeholder*="验证码"]', 'button:has-text("登录")',
+                        ".login",
+                        ".login-form",
+                        'input[type="tel"]',
+                        'input[placeholder*="验证码"]',
+                        'button:has-text("登录")',
                         'button:has-text("获取验证码")',
                     ]
                     need_login = False

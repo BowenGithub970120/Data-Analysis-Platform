@@ -145,7 +145,8 @@ async def fetch_eurostat_herds(source_db_path: str) -> dict:
 
     logger.info(
         "Eurostat herds fetch complete: inserted=%d, errors=%d",
-        total_inserted, total_errors,
+        total_inserted,
+        total_errors,
     )
     return {"inserted": total_inserted, "skipped": 0, "errors": total_errors}
 

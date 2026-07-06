@@ -125,14 +125,16 @@ def preview_filter(body: PreviewFilterRequest):
         return bad_request(message="title 不能为空")
     keep, reason = filter_article({"title": body.title.strip()}, spider_name=body.spider_name)
     score, details = calc_relevance_for_spider(body.title.strip(), body.spider_name or "__global__")
-    return success(data={
-        "title": body.title.strip(),
-        "spider_name": body.spider_name,
-        "keep": keep,
-        "reason": reason,
-        "score": score,
-        "details": details,
-    })
+    return success(
+        data={
+            "title": body.title.strip(),
+            "spider_name": body.spider_name,
+            "keep": keep,
+            "reason": reason,
+            "score": score,
+            "details": details,
+        }
+    )
 
 
 # ── AI 分类配置 ────────────────────────────────────────────

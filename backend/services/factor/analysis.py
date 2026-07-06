@@ -159,7 +159,9 @@ def run_single_tear_sheet(
     if cross_section_ok:
         engine = get_alphalens_engine(quantiles=quantiles, periods=tuple(periods))
         try:
-            tear_sheet = engine.run_full_tear_sheet(prices, factors, demeaned=True, group_adjust=False, zero_aware=False)
+            tear_sheet = engine.run_full_tear_sheet(
+                prices, factors, demeaned=True, group_adjust=False, zero_aware=False
+            )
         except AlphalensError as e:
             logger.warning("[FactorService] Alphalens Tear Sheet 失败: %s，降级为单标的模式", e)
             tear_sheet = None
@@ -196,12 +198,14 @@ def run_single_tear_sheet(
                 ic_vals.append(safe_float(ic, default=0.0))
             ic_s = pd.Series(ic_vals)
             m, std = ic_s.mean(), ic_s.std()
-            all_factors_ic.append({
-                "name": item["label"],
-                "ic_mean": safe_float(round(m, 4), default=0.0),
-                "icir": safe_float(round(m / std, 4), default=0.0) if std > 0 else 0.0,
-                "ic_positive_rate": safe_float(round(float((ic_s > 0).mean() * 100), 2), default=0.0),
-            })
+            all_factors_ic.append(
+                {
+                    "name": item["label"],
+                    "ic_mean": safe_float(round(m, 4), default=0.0),
+                    "icir": safe_float(round(m / std, 4), default=0.0) if std > 0 else 0.0,
+                    "ic_positive_rate": safe_float(round(float((ic_s > 0).mean() * 100), 2), default=0.0),
+                }
+            )
         except Exception as e:
             logger.warning("[FactorService] IC 计算跳过因子 %s: %s", item.get("value", "?"), e)
 
@@ -264,12 +268,14 @@ def run_orthogonal_analysis(
                     fac_num = safe_float(fac_val)
                     if fac_num is None:
                         continue
-                    rows.append({
-                        "date": date_str,
-                        "asset": sym,
-                        factor_name: fac_num,
-                        "forward_return": safe_float(fwd_val),
-                    })
+                    rows.append(
+                        {
+                            "date": date_str,
+                            "asset": sym,
+                            factor_name: fac_num,
+                            "forward_return": safe_float(fwd_val),
+                        }
+                    )
             except Exception as e:
                 logger.debug("[FactorService] 正交化: 标的 %s 因子 %s 获取失败: %s", sym, factor_name, e)
                 continue
@@ -352,11 +358,15 @@ def run_multi_factor_analysis(
             ir = abs(first_period_stats.get("ir", 0.0) or 0.0)
             raw_weights[fac.name] = max(ir, 1e-6)
         total = sum(raw_weights.values())
-        weights = {k: v / total for k, v in raw_weights.items()} if total > 0 else {fac.name: 1.0 / n for fac in factors}
+        weights = (
+            {k: v / total for k, v in raw_weights.items()} if total > 0 else {fac.name: 1.0 / n for fac in factors}
+        )
     elif method == "custom":
         custom_weights = {fac.name: (fac.weight if fac.weight is not None else 1.0 / n) for fac in factors}
         total = sum(custom_weights.values())
-        weights = {k: v / total for k, v in custom_weights.items()} if total > 0 else {fac.name: 1.0 / n for fac in factors}
+        weights = (
+            {k: v / total for k, v in custom_weights.items()} if total > 0 else {fac.name: 1.0 / n for fac in factors}
+        )
     else:
         raise ValueError(f"不支持的组合方法: {method}")
 
@@ -380,7 +390,9 @@ def run_multi_factor_analysis(
     except Exception as e:
         logger.warning("[FactorService] 组合因子 IC 计算失败: %s", e)
     try:
-        composite_returns = engine.analyze_returns(prices_raw, composite_factors, demeaned=demeaned, group_adjust=group_adjust)
+        composite_returns = engine.analyze_returns(
+            prices_raw, composite_factors, demeaned=demeaned, group_adjust=group_adjust
+        )
     except Exception as e:
         logger.warning("[FactorService] 组合因子收益分析失败: %s", e)
 

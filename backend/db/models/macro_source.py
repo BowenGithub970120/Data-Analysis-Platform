@@ -43,6 +43,22 @@ class MacroSourceData(Base):
     coal = Column(Float, nullable=True, comment="焦煤期货结算价")
     bond10y = Column(Float, nullable=True, comment="10年国债到期收益率")
 
+    # ── 食品子项 CPI 环比（方案A/B 食品子项建模用） ──
+    food_oil_ring = Column(Float, nullable=True, comment="CPI食用油环比")
+    food_meat_ring = Column(Float, nullable=True, comment="CPI畜肉类环比")
+    food_egg_ring = Column(Float, nullable=True, comment="CPI蛋类环比")
+    food_veg_ring = Column(Float, nullable=True, comment="CPI鲜菜环比")
+    food_fruit_ring = Column(Float, nullable=True, comment="CPI鲜果环比")
+    food_aquatic_ring = Column(Float, nullable=True, comment="CPI水产品环比")
+
+    # ── 食品子项外生变量 ──
+    peanut_oil = Column(Float, nullable=True, comment="桶装花生油零售价")
+    egg_wholesale = Column(Float, nullable=True, comment="鸡蛋批发价")
+    beef_wholesale = Column(Float, nullable=True, comment="牛肉批发价")
+    veg28 = Column(Float, nullable=True, comment="28种蔬菜批发价（子项模型专用）")
+    fruit6 = Column(Float, nullable=True, comment="6种水果批发价")
+    aquatic4 = Column(Float, nullable=True, comment="4种水产品批发价")
+
     __table_args__ = (
         UniqueConstraint("date", name="uq_macro_source_date"),
         {"comment": "宏观分析数据源表"},

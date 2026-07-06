@@ -225,8 +225,13 @@ def _import_wechat_oa_prices_sync(file_bytes: bytes, default_source: str, sheet_
         header_row = next(rows_iter)
     except StopIteration:
         return {
-            "success": False, "message": "Excel 为空",
-            "total": 0, "inserted": 0, "skipped": 0, "failed": 0, "errors": [],
+            "success": False,
+            "message": "Excel 为空",
+            "total": 0,
+            "inserted": 0,
+            "skipped": 0,
+            "failed": 0,
+            "errors": [],
         }
 
     raw_headers = [str(h).strip() if h is not None else "" for h in header_row]
@@ -238,7 +243,11 @@ def _import_wechat_oa_prices_sync(file_bytes: bytes, default_source: str, sheet_
         return {
             "success": False,
             "message": f"未识别任何有效列名: {raw_headers}",
-            "total": 0, "inserted": 0, "skipped": 0, "failed": 0, "errors": [],
+            "total": 0,
+            "inserted": 0,
+            "skipped": 0,
+            "failed": 0,
+            "errors": [],
         }
 
     _os.makedirs(_os.path.dirname(WECHAT_OA_DB), exist_ok=True)

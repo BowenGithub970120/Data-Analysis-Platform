@@ -89,9 +89,7 @@ def analyze_excel_structure(excel_path: str | Path, sheet_name: str) -> dict[str
     headers = _build_raw_headers(raw, header_row_index)
     data_rows = raw.iloc[header_row_index + 1 :].copy()
     date_series = (
-        _normalize_series_dates(data_rows.iloc[:, 0]).dropna()
-        if raw.shape[1]
-        else pd.Series(dtype="datetime64[ns]")
+        _normalize_series_dates(data_rows.iloc[:, 0]).dropna() if raw.shape[1] else pd.Series(dtype="datetime64[ns]")
     )
     segments_by_pos: dict[int, set[str]] = {}
     for col in headers[1:]:
@@ -101,12 +99,16 @@ def analyze_excel_structure(excel_path: str | Path, sheet_name: str) -> dict[str
     for pos in sorted(segments_by_pos.keys()):
         values = sorted(segments_by_pos[pos])
         role = _infer_segment_role(pos, values)
-        segments.append({
-            "position": pos, "role": role,
-            "label": HISTORY_FILTER_LABELS.get(role, role),
-            "values": values, "count": len(values),
-            "filterable": role in {"product_category", "metric_name", "caliber", "region_name"},
-        })
+        segments.append(
+            {
+                "position": pos,
+                "role": role,
+                "label": HISTORY_FILTER_LABELS.get(role, role),
+                "values": values,
+                "count": len(values),
+                "filterable": role in {"product_category", "metric_name", "caliber", "region_name"},
+            }
+        )
     date_range = ""
     if not date_series.empty:
         date_range = f"{date_series.iloc[0].strftime('%Y-%m')} ~ {date_series.iloc[-1].strftime('%Y-%m')}"
@@ -227,9 +229,16 @@ def _calculate_market_insight_from_sqlite(
         raise ValueError(f"目标月份不在可选范围内：{target_month}")
     monthly_df["year_month"] = monthly_df["date"].dt.to_period("M")
     country_cols = [
-        col for col in (
-            "brazil", "argentina", "uruguay", "usa", "australia", "new_zealand",
-            "huiyi_country_玻利维亚", "huiyi_country_智利",
+        col
+        for col in (
+            "brazil",
+            "argentina",
+            "uruguay",
+            "usa",
+            "australia",
+            "new_zealand",
+            "huiyi_country_玻利维亚",
+            "huiyi_country_智利",
         )
         if col in monthly_df.columns
     ]
@@ -243,7 +252,8 @@ def _calculate_market_insight_from_sqlite(
     monthly_df["arrive_gap"] = np.nan
     monthly_df["month_num"] = monthly_df["date"].dt.month
     used_columns = [target_col] + [
-        c for c in monthly_df.columns
+        c
+        for c in monthly_df.columns
         if c not in ("date", "year_month", "country_sum", "other_countries", "shipment_gap", "arrive_gap", "month_num")
     ]
     unused_columns: list[str] = []
@@ -346,6 +356,9 @@ def get_brazil_export_timeseries() -> dict[str, Any]:
     price = [price_map.get(d) for d in all_dates]
 
     return {
-        "dates": dates_fmt, "quantity": quantity, "price": price,
-        "unit_quantity": unit_quantity, "unit_price": unit_price,
+        "dates": dates_fmt,
+        "quantity": quantity,
+        "price": price,
+        "unit_quantity": unit_quantity,
+        "unit_price": unit_price,
     }

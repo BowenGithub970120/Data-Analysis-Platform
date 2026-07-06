@@ -4,7 +4,7 @@
 不依赖任何 ORM 或框架，仅表达业务概念。
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
 
 from backend.src.apps.crawler.cattle_global.domain.value_objects import DataSourceType, FetchStatus

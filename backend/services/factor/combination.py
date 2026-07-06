@@ -52,6 +52,7 @@ def run_suitability_check(
     # Bartlett
     try:
         from scipy import stats
+
         n_obs, n_vars = X.shape
         X_std = (X - X.mean(axis=0)) / (X.std(axis=0) + 1e-8)
         corr_matrix = np.corrcoef(X_std.T)
@@ -124,10 +125,12 @@ def run_factor_loadings(
     valid_symbols = list(combined.columns)
 
     from sklearn.preprocessing import StandardScaler
+
     X_scaled = StandardScaler().fit_transform(X)
 
     if extract_method == "pca":
         from sklearn.decomposition import PCA
+
         n_max = min(X_scaled.shape[0], X_scaled.shape[1]) - 1
         pca_full = PCA(n_components=n_max)
         pca_full.fit(X_scaled)
@@ -140,6 +143,7 @@ def run_factor_loadings(
     else:
         try:
             from factor_analyzer import FactorAnalyzer
+
             n_factors = max(1, min(len(valid_symbols) - 1, 5))
             fa = FactorAnalyzer(n_factors=n_factors, rotation=rotation if rotation != "none" else None)
             fa.fit(X_scaled)
@@ -152,6 +156,7 @@ def run_factor_loadings(
         except ImportError:
             logger.warning("[Loadings] factor_analyzer 未安装，降级为 PCA")
             from sklearn.decomposition import PCA
+
             n_components = max(1, min(len(valid_symbols) // 2, 5))
             pca = PCA(n_components=n_components)
             pca.fit(X_scaled)
@@ -238,8 +243,7 @@ def run_factor_score(
     )
 
     score_rank = [
-        {"rank": i + 1, "symbol": sym, "score": safe_float(score, 0.0)}
-        for i, (sym, score) in enumerate(sorted_pairs)
+        {"rank": i + 1, "symbol": sym, "score": safe_float(score, 0.0)} for i, (sym, score) in enumerate(sorted_pairs)
     ]
 
     return {

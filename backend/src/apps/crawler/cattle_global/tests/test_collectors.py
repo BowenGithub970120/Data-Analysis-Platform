@@ -3,12 +3,10 @@
 测试 BaseCollector 和 ArgentinaCollector：
 - 采集器实例化
 - collect() 数据读取与写入
-- upsert_rows 去重逻辑
+- 断点管理
 """
 
 from __future__ import annotations
-
-import asyncio
 
 import pytest
 from sqlalchemy.orm import Session
@@ -17,7 +15,6 @@ from backend.src.apps.crawler.cattle_global.domain.entities import FetchResult
 from backend.src.apps.crawler.cattle_global.domain.value_objects import DataSourceType
 from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import BaseCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors import COLLECTOR_REGISTRY
-
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # BaseCollector 测试
@@ -36,9 +33,20 @@ class TestBaseCollector:
     def test_all_14_collectors_in_registry(self) -> None:
         """所有 14 个采集器都应在 COLLECTOR_REGISTRY 中。"""
         expected = {
-            "argentina", "brazil", "usa", "australia", "canada",
-            "europe", "new_zealand", "uruguay", "climate", "comtrade",
-            "fao", "mla", "oecd", "owid",
+            "argentina",
+            "brazil",
+            "usa",
+            "australia",
+            "canada",
+            "europe",
+            "new_zealand",
+            "uruguay",
+            "climate",
+            "comtrade",
+            "fao",
+            "mla",
+            "oecd",
+            "owid",
         }
         registered = set(COLLECTOR_REGISTRY.keys())
         assert registered == expected
@@ -74,12 +82,12 @@ class TestBaseCollector:
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# upsert_rows 去重测试
+# 断点管理测试
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
 class _TestCollector(BaseCollector):
-    """测试用采集器 —— 只测试 upsert_rows 逻辑，不访问外部 DB。"""
+    """测试用采集器 —— 只测试断点管理逻辑，不访问外部 DB。"""
 
     source_name: str = "test_source"
     source_type: DataSourceType = DataSourceType.CSV_DOWNLOAD
@@ -87,127 +95,6 @@ class _TestCollector(BaseCollector):
     async def collect(self, **kwargs: object) -> FetchResult:
         """不执行实际采集。"""
         return FetchResult(source_name=self.source_name, table_name="test")
-
-
-class TestUpsertRows:
-    """upsert_rows 去重逻辑测试。"""
-
-    def _make_collector(self, session: Session) -> _TestCollector:
-        return _TestCollector(session)
-
-    @pytest.mark.asyncio
-    async def test_upsert_empty_rows(self, session: Session) -> None:
-        """空行列表应返回零插入。"""
-        collector = self._make_collector(session)
-        result = await collector.upsert_rows("empty_test", [])
-        assert result.rows_inserted == 0
-        assert result.rows_skipped == 0
-        assert result.rows_errors == 0
-        assert result.success is True
-
-    @pytest.mark.asyncio
-    async def test_upsert_creates_table_and_inserts(self, session: Session) -> None:
-        """upsert_rows 应自动创建表并插入数据。"""
-        collector = self._make_collector(session)
-        rows = [
-            {"id": 1, "name": "Alice", "value": 100},
-            {"id": 2, "name": "Bob", "value": 200},
-        ]
-        result = await collector.upsert_rows("create_test", rows)
-        assert result.rows_inserted == 2
-        assert result.rows_skipped == 0
-        assert result.success is True
-
-    @pytest.mark.asyncio
-    async def test_upsert_dedup_same_rows(self, session: Session) -> None:
-        """相同数据重复 upsert 应跳过（row_hash 去重）。"""
-        collector = self._make_collector(session)
-        rows = [
-            {"id": 1, "name": "Alice", "value": 100},
-            {"id": 2, "name": "Bob", "value": 200},
-        ]
-
-        # 第一次插入
-        result1 = await collector.upsert_rows("dedup_test", rows)
-        assert result1.rows_inserted == 2
-
-        # 第二次插入相同数据 — 应全部跳过
-        result2 = await collector.upsert_rows("dedup_test", rows)
-        assert result2.rows_inserted == 0
-        assert result2.rows_skipped == 2
-
-    @pytest.mark.asyncio
-    async def test_upsert_partial_dedup(self, session: Session) -> None:
-        """部分重复数据 — 新行插入，旧行跳过。"""
-        collector = self._make_collector(session)
-
-        # 第一次插入 2 行
-        rows1 = [
-            {"id": 1, "name": "Alice", "value": 100},
-            {"id": 2, "name": "Bob", "value": 200},
-        ]
-        result1 = await collector.upsert_rows("partial_dedup", rows1)
-        assert result1.rows_inserted == 2
-
-        # 第二次插入 3 行（2 行重复 + 1 行新）
-        rows2 = [
-            {"id": 1, "name": "Alice", "value": 100},
-            {"id": 2, "name": "Bob", "value": 200},
-            {"id": 3, "name": "Charlie", "value": 300},
-        ]
-        result2 = await collector.upsert_rows("partial_dedup", rows2)
-        assert result2.rows_inserted == 1
-        assert result2.rows_skipped == 2
-
-    @pytest.mark.asyncio
-    async def test_upsert_different_values_same_id(self, session: Session) -> None:
-        """不同值但相同 id — 因 row_hash 不同，仍会尝试插入。
-        
-        Note: 实际行为取决于 row_hash 计算（基于全行内容）。
-        不同 value 导致不同 hash → 视为新行。
-        """
-        collector = self._make_collector(session)
-
-        rows1 = [{"id": 1, "name": "Alice", "value": 100}]
-        result1 = await collector.upsert_rows("diff_val_test", rows1)
-        assert result1.rows_inserted == 1
-
-        # 同 id 但不同 value → row_hash 不同 → 插入
-        rows2 = [{"id": 1, "name": "Alice", "value": 999}]
-        result2 = await collector.upsert_rows("diff_val_test", rows2)
-        assert result2.rows_inserted == 1  # 新 hash，会插入
-        assert result2.rows_skipped == 0
-
-    @pytest.mark.asyncio
-    async def test_compute_row_hash_deterministic(self, session: Session) -> None:
-        """同一行多次计算 row_hash 应得到相同值。"""
-        collector = self._make_collector(session)
-        row = {"id": 1, "name": "Alice", "value": 100}
-        h1 = collector._compute_row_hash(row)
-        h2 = collector._compute_row_hash(row)
-        assert h1 == h2
-        assert len(h1) == 32  # MD5 hex digest
-
-    @pytest.mark.asyncio
-    async def test_compute_row_hash_order_independent(self, session: Session) -> None:
-        """不同 key 顺序的相同数据应得到相同 row_hash。"""
-        collector = self._make_collector(session)
-        row1 = {"id": 1, "name": "Alice", "value": 100}
-        row2 = {"value": 100, "name": "Alice", "id": 1}
-        assert collector._compute_row_hash(row1) == collector._compute_row_hash(row2)
-
-    @pytest.mark.asyncio
-    async def test_compute_row_hash_different_data(self, session: Session) -> None:
-        """不同数据应产生不同 row_hash。"""
-        collector = self._make_collector(session)
-        h1 = collector._compute_row_hash({"id": 1, "name": "Alice"})
-        h2 = collector._compute_row_hash({"id": 2, "name": "Bob"})
-        assert h1 != h2
-
-
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# 断点管理测试
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
 class TestCheckpointManagement:

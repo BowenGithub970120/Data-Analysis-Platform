@@ -3,10 +3,10 @@
 包含 Cattle Global 模块使用的枚举类型。
 """
 
-from enum import StrEnum
+from enum import Enum
 
 
-class DataSourceType(StrEnum):
+class DataSourceType(str, Enum):
     """数据源采集方式类型。
 
     Attributes:
@@ -22,7 +22,7 @@ class DataSourceType(StrEnum):
     MANUAL_IMPORT = "manual_import"
 
 
-class FetchStatus(StrEnum):
+class FetchStatus(str, Enum):
     """采集任务执行状态。
 
     Attributes:

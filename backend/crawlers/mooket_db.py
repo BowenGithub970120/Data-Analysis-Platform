@@ -4,6 +4,7 @@
 - 产品/价格去重与保存
 - 文本/数值工具函数
 """
+
 import contextlib
 import logging
 import re
@@ -113,7 +114,9 @@ def init_db(products_db_path: str, prices_db_path: str):
     if "data_source" not in cols:
         products_conn.execute("ALTER TABLE products ADD COLUMN data_source TEXT DEFAULT '牧集数据'")
 
-    products_conn.execute("CREATE INDEX IF NOT EXISTS idx_mooket_products_product_category ON products(product_category)")
+    products_conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_mooket_products_product_category ON products(product_category)"
+    )
     products_conn.execute("CREATE INDEX IF NOT EXISTS idx_mooket_products_origin ON products(origin)")
     products_conn.execute("CREATE INDEX IF NOT EXISTS idx_mooket_products_feeding_mode ON products(feeding_mode)")
     products_conn.execute("CREATE INDEX IF NOT EXISTS idx_mooket_products_updated_at ON products(updated_at)")

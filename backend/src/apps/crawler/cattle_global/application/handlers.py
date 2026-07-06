@@ -51,9 +51,7 @@ class FetchSourceHandler:
             }
         """
         try:
-            task: FetchTask = await self._service.fetch_source(
-                command.source_name, full_refresh=command.full_refresh
-            )
+            task: FetchTask = await self._service.fetch_source(command.source_name, full_refresh=command.full_refresh)
             return {
                 "success": task.status.value == "completed",
                 "task_id": task.task_id,
@@ -110,9 +108,7 @@ class FetchAllHandler:
         """
         try:
             source_names = command.source_names if command.source_names else None
-            results = await self._service.fetch_all(
-                source_names=source_names, full_refresh=command.full_refresh
-            )
+            results = await self._service.fetch_all(source_names=source_names, full_refresh=command.full_refresh)
 
             tasks_list: list[dict[str, Any]] = []
             succeeded = 0
@@ -123,12 +119,14 @@ class FetchAllHandler:
                     succeeded += 1
                 else:
                     failed += 1
-                tasks_list.append({
-                    "source_name": name,
-                    "status": task.status.value,
-                    "rows_fetched": task.rows_fetched,
-                    "error": task.error_message,
-                })
+                tasks_list.append(
+                    {
+                        "source_name": name,
+                        "status": task.status.value,
+                        "rows_fetched": task.rows_fetched,
+                        "error": task.error_message,
+                    }
+                )
 
             return {
                 "success": failed == 0,

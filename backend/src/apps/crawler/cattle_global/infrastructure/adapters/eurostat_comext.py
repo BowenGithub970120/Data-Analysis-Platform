@@ -15,8 +15,6 @@ from typing import Any
 
 import aiohttp
 
-from backend.src.apps.crawler.cattle_global.infrastructure.shared.translate import translate_country
-
 logger = logging.getLogger(__name__)
 
 SOURCE = "europe_comext"
@@ -25,11 +23,24 @@ DATASET = "DS-045409"
 
 # 牛肉相关 HS6 代码
 CATTLE_HS6 = {
-    "010210", "010221", "010229", "010231", "010239", "010290",
-    "020110", "020120", "020130",
-    "020210", "020220", "020230",
-    "020610", "020621", "020622", "020629",
-    "150210", "150290",
+    "010210",
+    "010221",
+    "010229",
+    "010231",
+    "010239",
+    "010290",
+    "020110",
+    "020120",
+    "020130",
+    "020210",
+    "020220",
+    "020230",
+    "020610",
+    "020621",
+    "020622",
+    "020629",
+    "150210",
+    "150290",
     "160250",
 }
 
@@ -69,6 +80,7 @@ def _sfloat(val: Any) -> float | None:
     """安全浮点数转换。"""
     try:
         import math
+
         v = float(val)
         return None if math.isnan(v) else v
     except (ValueError, TypeError):

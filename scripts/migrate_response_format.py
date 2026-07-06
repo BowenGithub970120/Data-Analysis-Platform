@@ -21,16 +21,15 @@ import sys
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
-from typing import Any
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-BEEF_PATTERN = {"code", "data"}          # {"code": 0, "data": ..., "msg"/"message": "..."}
-DDD_PATTERN = {"success"}                # {"success": True, "data": ..., "message": "..."}
-QUANT_PATTERN = {"ApiResponse"}          # ApiResponse(data=...)
+BEEF_PATTERN = {"code", "data"}  # {"code": 0, "data": ..., "msg"/"message": "..."}
+DDD_PATTERN = {"success"}  # {"success": True, "data": ..., "message": "..."}
+QUANT_PATTERN = {"ApiResponse"}  # ApiResponse(data=...)
 
 MIGRATION_TIPS: dict[str, str] = {
-    "beef_success": 'success(data=...)',
+    "beef_success": "success(data=...)",
     "beef_error": 'bad_request(message="...") 或 error(code=..., message="...")',
     "beef_unknown": "需人工判断",
     "ddd_style": "需人工判断 - 改用 success() 或保留 DDD 格式",
@@ -166,7 +165,7 @@ def print_terminal_report(results: dict[str, list], target: Path):
     """在终端打印扫描报告"""
     total = sum(len(v) for v in results.values())
     print(f"\n{'=' * 60}")
-    print(f"  响应格式扫描报告")
+    print("  响应格式扫描报告")
     print(f"  目标: {target}")
     print(f"  时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     print(f"{'=' * 60}")
@@ -196,8 +195,8 @@ def print_terminal_report(results: dict[str, list], target: Path):
             print(f"    {snippet}")
 
     print(f"\n{'=' * 60}")
-    print(f"  迁移建议: Beef → success(data=...)  /  BeefError → bad_request(msg=...)")
-    print(f"           HTTPException → not_found() / forbidden() / error()")
+    print("  迁移建议: Beef → success(data=...)  /  BeefError → bad_request(msg=...)")
+    print("           HTTPException → not_found() / forbidden() / error()")
     print(f"{'=' * 60}\n")
 
 
@@ -206,13 +205,13 @@ def print_markdown_report(results: dict[str, list], target: Path):
     total = sum(len(v) for v in results.values())
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-    print(f"# 响应格式扫描报告\n")
+    print("# 响应格式扫描报告\n")
     print(f"**生成时间**: {now}  ")
     print(f"**扫描目标**: `{target}`  \n")
 
-    print(f"## 概览\n")
-    print(f"| 违规类型 | 数量 |")
-    print(f"|----------|------|")
+    print("## 概览\n")
+    print("| 违规类型 | 数量 |")
+    print("|----------|------|")
 
     type_labels = {
         "beef_success": "Beef 成功响应",
@@ -236,14 +235,14 @@ def print_markdown_report(results: dict[str, list], target: Path):
             snippet = code.replace("\n", " ")[:150]
             migration = _guess_migration(vtype, code)
             print(f"- `{f}:{ln}`")
-            print(f"  ```python")
+            print("  ```python")
             print(f"  {snippet}")
-            print(f"  ```")
+            print("  ```")
             print(f"  → 建议: `{migration}`")
             print()
 
-    print(f"---")
-    print(f"*报告由 `scripts/migrate_response_format.py` 自动生成*")
+    print("---")
+    print("*报告由 `scripts/migrate_response_format.py` 自动生成*")
 
 
 def main():

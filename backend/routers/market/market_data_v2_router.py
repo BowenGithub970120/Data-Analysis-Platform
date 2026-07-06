@@ -37,11 +37,13 @@ _cache = get_cache_manager()
 
 class _NoopCache:
     """空缓存：当 CacheManager 未注入时的降级实现"""
+
     enabled = False
 
     def async_cached(self, ttl=300):
         def decorator(func):
             return func
+
         return decorator
 
     def get(self, *args, **kwargs):

@@ -51,7 +51,9 @@ class TestArticleFilterService:
 
         assert len(result) == 2
 
-    @pytest.mark.skip(reason="FilterCriteria 参数 start_date/end_date 已改为 date_from/date_to，Article.published_at 已改为 publish_time")
+    @pytest.mark.skip(
+        reason="FilterCriteria 参数 start_date/end_date 已改为 date_from/date_to，Article.published_at 已改为 publish_time"
+    )
     def test_filter_articles_by_date_range(self):
         """测试按日期范围过滤"""
         from backend.src.apps.crawler.domain.entities import Article

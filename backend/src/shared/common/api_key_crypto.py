@@ -14,6 +14,7 @@
   re-export），已有 import 路径继续可用。后续迭代（v3.1+）可彻底删除
   shim，所有调用方切换到 ``backend.src.shared.common.api_key_crypto``。
 """
+
 from __future__ import annotations
 
 import base64

@@ -56,7 +56,9 @@ class ArgentinaCollector(BaseCollector):
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
         """从 SENASA + MAGyP 下载数据文件。"""
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.argentina_magyp import fetch_argentina_magyp
-        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.argentina_senasa import fetch_argentina_senasa
+        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.argentina_senasa import (
+            fetch_argentina_senasa,
+        )
 
         total_inserted = 0
         total_skipped = 0

@@ -15,6 +15,7 @@
   v3.1 之前所有 llm_settings 内部 import 切到 shared/common；之后本
   shim 可删除。
 """
+
 from __future__ import annotations
 
 # ── 真实实现的 thin re-export ─────────────────────────────────────

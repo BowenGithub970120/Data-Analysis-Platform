@@ -1,17 +1,20 @@
 import re
 
 # --- Update useBeefSetArbitrage.ts ---
-with open('src/views/market-analysis/macro-analysis/composables/useBeefSetArbitrage.ts', encoding='utf-8') as f:
+with open("src/views/market-analysis/macro-analysis/composables/useBeefSetArbitrage.ts", encoding="utf-8") as f:
     ts_content = f.read()
 
 # 1. Update SetPartConfig
 ts_content = ts_content.replace(
-    "  part: string\n  weight: number // 0-100",
-    "  part: string\n  factoryCodes: string[]\n  weight: number // 0-100"
+    "  part: string\n  weight: number // 0-100", "  part: string\n  factoryCodes: string[]\n  weight: number // 0-100"
 )
 
 # 2. Update DEFAULT_SET_CONFIGS (add factoryCodes: [])
-ts_content = re.sub(r"(\{ part: '[^']+', weight: [\d.]+ \})", lambda m: m.group(1).replace("weight:", "factoryCodes: [], weight:"), ts_content)
+ts_content = re.sub(
+    r"(\{ part: '[^']+', weight: [\d.]+ \})",
+    lambda m: m.group(1).replace("weight:", "factoryCodes: [], weight:"),
+    ts_content,
+)
 
 # 3. Remove partFactoryCodes, partParts
 ts_content = re.sub(r"  const partFactoryCodes = ref<string\[\]>\(\[\]\)\n", "", ts_content)
@@ -85,16 +88,18 @@ new_chart_data_loop = """      // 检查是否是散件
 ts_content = ts_content.replace(old_chart_data_loop, new_chart_data_loop)
 
 # 6. Update return block
-ts_content = ts_content.replace("availableFactoryCodes,", "availableSetFactoryCodes,\n    availableSetParts,\n    sharedFilteredRecords,")
+ts_content = ts_content.replace(
+    "availableFactoryCodes,", "availableSetFactoryCodes,\n    availableSetParts,\n    sharedFilteredRecords,"
+)
 ts_content = ts_content.replace("availableParts,", "")
 ts_content = ts_content.replace("partFactoryCodes,\n", "")
 ts_content = ts_content.replace("partParts,\n", "")
 
-with open('src/views/market-analysis/macro-analysis/composables/useBeefSetArbitrage.ts', 'w', encoding='utf-8') as f:
+with open("src/views/market-analysis/macro-analysis/composables/useBeefSetArbitrage.ts", "w", encoding="utf-8") as f:
     f.write(ts_content)
 
 # --- Update BeefSetArbitrageChart.vue ---
-with open('src/views/market-analysis/macro-analysis/components/BeefSetArbitrageChart.vue', encoding='utf-8') as f:
+with open("src/views/market-analysis/macro-analysis/components/BeefSetArbitrageChart.vue", encoding="utf-8") as f:
     vue_content = f.read()
 
 # 1. Remove 散件单独筛选
@@ -102,8 +107,8 @@ part_filter_regex = r'<div class="config-section">\s*<div class="config-section-
 vue_content = re.sub(part_filter_regex, '<div class="config-section">', vue_content, flags=re.DOTALL)
 
 # 2. Update 件套单独筛选 options
-vue_content = vue_content.replace('arbitrage.availableFactoryCodes.value', 'arbitrage.availableSetFactoryCodes.value')
-vue_content = vue_content.replace('arbitrage.availableParts.value', 'arbitrage.availableSetParts.value')
+vue_content = vue_content.replace("arbitrage.availableFactoryCodes.value", "arbitrage.availableSetFactoryCodes.value")
+vue_content = vue_content.replace("arbitrage.availableParts.value", "arbitrage.availableSetParts.value")
 
 # 3. Add 厂号 column to table
 old_table_col = """                  <ElTableColumn label="部位名称">
@@ -127,7 +132,9 @@ old_table_col = """                  <ElTableColumn label="部位名称">
                     </template>
                   </ElTableColumn>"""
 
-new_table_col = old_table_col + """
+new_table_col = (
+    old_table_col
+    + """
                   <ElTableColumn label="厂号">
                     <template #default="{ row }">
                       <ElSelect
@@ -148,6 +155,7 @@ new_table_col = old_table_col + """
                       </ElSelect>
                     </template>
                   </ElTableColumn>"""
+)
 vue_content = vue_content.replace(old_table_col, new_table_col)
 
 # 4. Add getAvailableFactoryCodesForPart method
@@ -162,12 +170,16 @@ function getAvailableFactoryCodesForPart(part: string) {
   return Array.from(set).sort()
 }
 """
-vue_content = vue_content.replace("function getWeightSum(setId: string) {", script_addition + "\nfunction getWeightSum(setId: string) {")
+vue_content = vue_content.replace(
+    "function getWeightSum(setId: string) {", script_addition + "\nfunction getWeightSum(setId: string) {"
+)
 
 # 5. Update addPart to include factoryCodes: []
-vue_content = vue_content.replace("config.parts.push({ part: '', weight: 0 })", "config.parts.push({ part: '', factoryCodes: [], weight: 0 })")
+vue_content = vue_content.replace(
+    "config.parts.push({ part: '', weight: 0 })", "config.parts.push({ part: '', factoryCodes: [], weight: 0 })"
+)
 
-with open('src/views/market-analysis/macro-analysis/components/BeefSetArbitrageChart.vue', 'w', encoding='utf-8') as f:
+with open("src/views/market-analysis/macro-analysis/components/BeefSetArbitrageChart.vue", "w", encoding="utf-8") as f:
     f.write(vue_content)
 
 print("Done updating files.")

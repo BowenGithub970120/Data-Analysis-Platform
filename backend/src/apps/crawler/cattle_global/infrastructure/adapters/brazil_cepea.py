@@ -160,6 +160,7 @@ def _extract_xls_url(html: str, base_url: str) -> str | None:
             url = matches[0]
             if not url.startswith("http"):
                 from urllib.parse import urljoin
+
                 url = urljoin(base_url, url)
             return url
     return None

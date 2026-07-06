@@ -14,6 +14,7 @@
   - ORM 便捷属性（``backtest_task_ids``、``comparison_data`` 等）保留
     在 ORM model，Repository 仅负责数据访问
 """
+
 from __future__ import annotations
 
 import json
@@ -51,12 +52,7 @@ class ComparisonRepository:
         """列出用户的对比任务（按 created_at 倒序）。"""
         query = db.query(Comparison).filter(Comparison.user_id == user_id)
         total = query.count()
-        items = (
-            query.order_by(Comparison.created_at.desc())
-            .offset(offset)
-            .limit(limit)
-            .all()
-        )
+        items = query.order_by(Comparison.created_at.desc()).offset(offset).limit(limit).all()
         return items, total
 
     # ── Mutation ──────────────────────────────────────────

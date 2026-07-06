@@ -32,6 +32,7 @@ CATTLE_FLOWS = [
 def _sfloat(val) -> float | None:
     try:
         import math
+
         v = float(val)
         return None if math.isnan(v) else v
     except (ValueError, TypeError):
@@ -161,12 +162,13 @@ def _mark_slice(conn, source: str, dataset: str, slice_key: str, row_count: int)
 
 def _upsert_row(conn, table: str, row: dict) -> None:
     import hashlib
+
     row_hash = hashlib.md5(
         "|".join("" if row.get(c) is None else str(row[c]) for c in sorted(row.keys())).encode("utf-8")
     ).hexdigest()
     keys = list(row.keys())
     placeholders = ",".join("?" * len(keys))
-    update_set = ",".join(f'"{k}=excluded."{k}"' for k in keys if k != "row_hash")
+    ",".join(f'"{k}=excluded."{k}"' for k in keys if k != "row_hash")
     cols = ",".join(f'"{k}"' for k in keys)
     conn.execute(
         f'INSERT OR IGNORE INTO "{table}" ({cols}, row_hash) VALUES ({placeholders}, ?)',

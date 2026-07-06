@@ -18,7 +18,6 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
 from datetime import datetime, timezone
 from typing import Any
@@ -31,12 +30,12 @@ from backend.src.apps.crawler.cattle_global.api.schemas import (
     AllStatusResponse,
     FetchAllRequest,
     FetchAllResponse,
+    FetchSourceRequest,
     FetchSourceResponse,
     ListTablesResponse,
     QueryDataResponse,
     SourceStatusResponse,
     StatsResponse,
-    StopSourceRequest,
     StopSourceResponse,
     TableSchemaResponse,
 )
@@ -86,11 +85,15 @@ def _build_service(session: Session) -> CattleGlobalDomainService:
     """从 Session 构建完整的领域服务。
 
     注入 4 个仓储实现，注册 WebSocket 进度回调。
+
+    SqlDataQueryRepository 不再需要 Session 参数用于数据查询
+    （改为 sqlite3 直连源 DB），但保留 Session 用于 get_stats()
+    中读取 crawl_checkpoint 表。
     """
     source_repo = SqlDataSourceRepository(session)
     task_repo = SqlFetchTaskRepository(session)
     checkpoint_repo = SqlCrawlCheckpointRepository(session)
-    query_repo = SqlDataQueryRepository(session)
+    query_repo = SqlDataQueryRepository(session=session)
 
     service = CattleGlobalDomainService(
         session=session,
@@ -102,13 +105,15 @@ def _build_service(session: Session) -> CattleGlobalDomainService:
 
     # 注册 WebSocket 进度推送
     def _ws_progress(source_name: str, status: str, message: str) -> None:
-        _broadcast_ws({
-            "type": "progress",
-            "sourceName": source_name,
-            "status": status,
-            "message": message,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
-        })
+        _broadcast_ws(
+            {
+                "type": "progress",
+                "sourceName": source_name,
+                "status": status,
+                "message": message,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+            }
+        )
 
     service.on_progress(_ws_progress)
 
@@ -273,9 +278,7 @@ async def get_table_schema(
     """
     service = _build_service(db)
     handler = QueryDataHandler(service)
-    result = await handler.handle_get_schema(
-        GetTableSchemaQuery(source_name=source_name, table_name=table_name)
-    )
+    result = await handler.handle_get_schema(GetTableSchemaQuery(source_name=source_name, table_name=table_name))
     return TableSchemaResponse(**result)
 
 
@@ -291,9 +294,7 @@ async def list_tables(
     """
     service = _build_service(db)
     handler = QueryDataHandler(service)
-    result = await handler.handle_list_tables(
-        ListTablesQuery(source_name=source_name)
-    )
+    result = await handler.handle_list_tables(ListTablesQuery(source_name=source_name))
     return ListTablesResponse(**result)
 
 
@@ -309,9 +310,7 @@ async def get_stats(
     """
     service = _build_service(db)
     handler = QueryDataHandler(service)
-    result = await handler.handle_get_stats(
-        GetStatsQuery(source_name=source_name)
-    )
+    result = await handler.handle_get_stats(GetStatsQuery(source_name=source_name))
     return StatsResponse(**result)
 
 
@@ -339,13 +338,15 @@ async def ws_progress(websocket: WebSocket) -> None:
 
     try:
         # 发送欢迎消息
-        await websocket.send_json({
-            "type": "connected",
-            "sourceName": "",
-            "status": "connected",
-            "message": "WebSocket connected — receiving Cattle Global progress updates",
-            "timestamp": datetime.now(timezone.utc).isoformat(),
-        })
+        await websocket.send_json(
+            {
+                "type": "connected",
+                "sourceName": "",
+                "status": "connected",
+                "message": "WebSocket connected — receiving Cattle Global progress updates",
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+            }
+        )
 
         # 保持连接，等待客户端断开
         while True:
@@ -353,23 +354,27 @@ async def ws_progress(websocket: WebSocket) -> None:
                 # 接收客户端消息（心跳 / ping）
                 data = await asyncio.wait_for(websocket.receive_text(), timeout=60)
                 if data == "ping":
-                    await websocket.send_json({
-                        "type": "pong",
-                        "sourceName": "",
-                        "status": "",
-                        "message": "pong",
-                        "timestamp": datetime.now(timezone.utc).isoformat(),
-                    })
+                    await websocket.send_json(
+                        {
+                            "type": "pong",
+                            "sourceName": "",
+                            "status": "",
+                            "message": "pong",
+                            "timestamp": datetime.now(timezone.utc).isoformat(),
+                        }
+                    )
             except asyncio.TimeoutError:
                 # 发送心跳保持连接
                 try:
-                    await websocket.send_json({
-                        "type": "heartbeat",
-                        "sourceName": "",
-                        "status": "",
-                        "message": "",
-                        "timestamp": datetime.now(timezone.utc).isoformat(),
-                    })
+                    await websocket.send_json(
+                        {
+                            "type": "heartbeat",
+                            "sourceName": "",
+                            "status": "",
+                            "message": "",
+                            "timestamp": datetime.now(timezone.utc).isoformat(),
+                        }
+                    )
                 except Exception:
                     break
 

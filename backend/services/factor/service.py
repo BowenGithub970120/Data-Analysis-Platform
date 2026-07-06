@@ -23,7 +23,6 @@ from backend.services.factor.analysis import (
     run_single_tear_sheet,
 )
 from backend.services.factor.combination import run_factor_loadings, run_factor_score, run_suitability_check
-from backend.services.factor.engine_adapter import get_factor_engine_and_api
 from backend.services.factor.executor import exec_python_factor, register_custom_factor, sync_factor_to_file
 from backend.services.factor.pdf_export import export_factor_pdf
 from backend.services.factor.utils import safe_float
@@ -49,15 +48,17 @@ class FactorService:
             for item in user_defs.get("items", []):
                 value = item.get("name", "").strip().lower()
                 if value and value not in seen_values:
-                    catalog.append({
-                        "value": value,
-                        "label": item.get("name", value),
-                        "description": item.get("description", ""),
-                        "category": item.get("category", "custom"),
-                        "implemented": True,
-                        "source": "custom",
-                        "code_type": item.get("code_type", "公式"),
-                    })
+                    catalog.append(
+                        {
+                            "value": value,
+                            "label": item.get("name", value),
+                            "description": item.get("description", ""),
+                            "category": item.get("category", "custom"),
+                            "implemented": True,
+                            "source": "custom",
+                            "code_type": item.get("code_type", "公式"),
+                        }
+                    )
                     seen_values.add(value)
         except Exception as e:
             logger.debug("[FactorService] 获取用户因子列表失败（不影响内置目录）: %s", e)
@@ -107,57 +108,114 @@ class FactorService:
     # ── 核心分析（委托给子模块）─────────────────────────────────────────────
 
     def run_real_factor_series(
-        self, symbols: list[str], period: str, count: int, factor_name: str, source: str | None = "akshare",
+        self,
+        symbols: list[str],
+        period: str,
+        count: int,
+        factor_name: str,
+        source: str | None = "akshare",
     ) -> dict[str, Any]:
         return run_real_factor_series(symbols, period, count, factor_name, source)
 
     def run_tear_sheet(
-        self, prices: list[dict[str, Any]], factors: list[dict[str, Any]],
-        quantiles: int = 5, periods: tuple[int, ...] = (1, 5, 10),
-        demeaned: bool = True, group_adjust: bool = False, zero_aware: bool = False,
+        self,
+        prices: list[dict[str, Any]],
+        factors: list[dict[str, Any]],
+        quantiles: int = 5,
+        periods: tuple[int, ...] = (1, 5, 10),
+        demeaned: bool = True,
+        group_adjust: bool = False,
+        zero_aware: bool = False,
     ) -> dict[str, Any]:
         from backend.modules.alphalens_engine import get_alphalens_engine
+
         engine = get_alphalens_engine(quantiles=quantiles, periods=periods)
-        return engine.run_full_tear_sheet(prices, factors, demeaned=demeaned, group_adjust=group_adjust, zero_aware=zero_aware)
+        return engine.run_full_tear_sheet(
+            prices, factors, demeaned=demeaned, group_adjust=group_adjust, zero_aware=zero_aware
+        )
 
     def run_single_tear_sheet(
-        self, symbol: str, period: str, count: int, factor_name: str,
-        forward_days: int, quantiles: int, periods: list[int], source: str | None, n_peers: int,
+        self,
+        symbol: str,
+        period: str,
+        count: int,
+        factor_name: str,
+        forward_days: int,
+        quantiles: int,
+        periods: list[int],
+        source: str | None,
+        n_peers: int,
     ) -> dict[str, Any]:
-        return run_single_tear_sheet(symbol, period, count, factor_name, forward_days, quantiles, periods, source, n_peers)
+        return run_single_tear_sheet(
+            symbol, period, count, factor_name, forward_days, quantiles, periods, source, n_peers
+        )
 
     def run_multi_factor_analysis(
-        self, prices_raw: list[dict[str, Any]], factors: list[Any], method: str,
-        quantiles: int, periods: list[int], demeaned: bool, group_adjust: bool, zero_aware: bool,
+        self,
+        prices_raw: list[dict[str, Any]],
+        factors: list[Any],
+        method: str,
+        quantiles: int,
+        periods: list[int],
+        demeaned: bool,
+        group_adjust: bool,
+        zero_aware: bool,
     ) -> dict[str, Any]:
-        return run_multi_factor_analysis(prices_raw, factors, method, quantiles, periods, demeaned, group_adjust, zero_aware)
+        return run_multi_factor_analysis(
+            prices_raw, factors, method, quantiles, periods, demeaned, group_adjust, zero_aware
+        )
 
     def run_correlation_analysis(self, factors: list[Any], method: str = "spearman") -> dict[str, Any]:
         return run_correlation_analysis(factors, method)
 
     def run_orthogonal_analysis(
-        self, target_factor: str, control_factors: list[str], symbols: list[str],
-        period: str, count: int, source: str | None, method: str, quantiles: int,
+        self,
+        target_factor: str,
+        control_factors: list[str],
+        symbols: list[str],
+        period: str,
+        count: int,
+        source: str | None,
+        method: str,
+        quantiles: int,
     ) -> dict[str, Any]:
-        return run_orthogonal_analysis(target_factor, control_factors, symbols, period, count, source, method, quantiles)
+        return run_orthogonal_analysis(
+            target_factor, control_factors, symbols, period, count, source, method, quantiles
+        )
 
     # ── 因子组合模型 ────────────────────────────────────────────────────────
 
     def run_suitability_check(
-        self, symbols: list[str], factor_name: str, period: str, count: int, source: str | None = "akshare",
+        self,
+        symbols: list[str],
+        factor_name: str,
+        period: str,
+        count: int,
+        source: str | None = "akshare",
     ) -> dict[str, Any]:
         return run_suitability_check(symbols, factor_name, period, count, source)
 
     def run_factor_loadings(
-        self, symbols: list[str], factor_name: str, period: str, count: int,
-        extract_method: str = "pca", rotation: str = "varimax", source: str | None = "akshare",
+        self,
+        symbols: list[str],
+        factor_name: str,
+        period: str,
+        count: int,
+        extract_method: str = "pca",
+        rotation: str = "varimax",
+        source: str | None = "akshare",
     ) -> dict[str, Any]:
         return run_factor_loadings(symbols, factor_name, period, count, extract_method, rotation, source)
 
     def run_factor_score(
-        self, symbols: list[str], factor_name: str, period: str, count: int,
+        self,
+        symbols: list[str],
+        factor_name: str,
+        period: str,
+        count: int,
         score_method: str = "variance_weighted",
-        loadings: list[list[float]] | None = None, explained_variance: list[float] | None = None,
+        loadings: list[list[float]] | None = None,
+        explained_variance: list[float] | None = None,
         source: str | None = "akshare",
     ) -> dict[str, Any]:
         return run_factor_score(symbols, factor_name, period, count, score_method, loadings, explained_variance, source)
@@ -165,7 +223,10 @@ class FactorService:
     # ── PDF 导出 ────────────────────────────────────────────────────────────
 
     def export_factor_pdf(
-        self, factor_name: str, symbol: str, period: str,
+        self,
+        factor_name: str,
+        symbol: str,
+        period: str,
         ic_stats: dict[str, Any] | None = None,
         factor_stats: list[dict[str, Any]] | None = None,
         ic_series: list[float] | None = None,
@@ -177,7 +238,10 @@ class FactorService:
     def get_operators(self, level: int | None = None) -> dict[str, Any]:
         """返回算子注册表元数据"""
         from backend.modules.factor_engine.operators.registry import (
-            LEVEL0_REGISTRY, LEVEL1_REGISTRY, LEVEL2_REGISTRY, list_operators,
+            LEVEL0_REGISTRY,
+            LEVEL1_REGISTRY,
+            LEVEL2_REGISTRY,
+            list_operators,
         )
 
         ops_dict = list_operators(level)
@@ -211,7 +275,8 @@ class FactorService:
                 check_class_code(formula)
             except (SyntaxError, ASTSandboxError) as e:
                 return {
-                    "valid": False, "error": str(e),
+                    "valid": False,
+                    "error": str(e),
                     "validation_errors": [
                         {"rule_id": "python_safety", "severity": "error", "message": str(e), "line": 1, "column": 0}
                     ],
@@ -222,7 +287,8 @@ class FactorService:
                 check_formula(formula, allowed_names=operator_names)
             except (SyntaxError, ASTSandboxError) as e:
                 return {
-                    "valid": False, "error": str(e),
+                    "valid": False,
+                    "error": str(e),
                     "validation_errors": [
                         {"rule_id": "formula_safety", "severity": "error", "message": str(e), "line": 1, "column": 0}
                     ],
@@ -252,6 +318,7 @@ class FactorService:
                 factor_values = exec_python_factor(formula, asset_df)
             else:
                 from backend.modules.factor_engine.generate.formula_engine import FormulaEngine
+
                 engine = FormulaEngine()
                 factor_values = engine.eval(asset_df, formula)
 
@@ -267,6 +334,7 @@ class FactorService:
             ic_mean = icir = ic_win_rate = 0.0
             if len(combined) >= 20:
                 from scipy.stats import spearmanr
+
                 ic_series = []
                 window = 20
                 for i in range(window, len(combined)):
@@ -347,11 +415,19 @@ class FactorService:
             else:
                 factor_id = f"fac_{name}_{int(datetime.now().timestamp())}"
                 new_def = FactorDefinition(
-                    id=factor_id, user_id=user_id, name=name, description=description,
-                    category=category, code_type=code_type, code=code,
-                    direction=direction, asset_class=asset_class,
-                    tags=json.dumps(tags, ensure_ascii=False), builtin_name=builtin_name,
-                    created_at=now, updated_at=now,
+                    id=factor_id,
+                    user_id=user_id,
+                    name=name,
+                    description=description,
+                    category=category,
+                    code_type=code_type,
+                    code=code,
+                    direction=direction,
+                    asset_class=asset_class,
+                    tags=json.dumps(tags, ensure_ascii=False),
+                    builtin_name=builtin_name,
+                    created_at=now,
+                    updated_at=now,
                 )
                 session.add(new_def)
                 session.flush()
@@ -388,15 +464,25 @@ class FactorService:
                         raw_tags = []
                 elif raw_tags is None:
                     raw_tags = []
-                items.append({
-                    "id": row.id, "name": row.name, "description": row.description,
-                    "category": row.category, "code_type": row.code_type, "code": row.code,
-                    "direction": row.direction, "asset_class": row.asset_class,
-                    "tags": raw_tags, "version": row.version,
-                    "latest_ic_mean": row.latest_ic_mean, "latest_icir": row.latest_icir,
-                    "latest_grade": row.latest_grade,
-                    "created_at": row.created_at, "updated_at": row.updated_at,
-                })
+                items.append(
+                    {
+                        "id": row.id,
+                        "name": row.name,
+                        "description": row.description,
+                        "category": row.category,
+                        "code_type": row.code_type,
+                        "code": row.code,
+                        "direction": row.direction,
+                        "asset_class": row.asset_class,
+                        "tags": raw_tags,
+                        "version": row.version,
+                        "latest_ic_mean": row.latest_ic_mean,
+                        "latest_icir": row.latest_icir,
+                        "latest_grade": row.latest_grade,
+                        "created_at": row.created_at,
+                        "updated_at": row.updated_at,
+                    }
+                )
             return {"items": items, "total": len(items)}
 
     def get_factor_definition(self, factor_id: str) -> dict[str, Any] | None:
@@ -417,13 +503,22 @@ class FactorService:
             elif raw_tags is None:
                 raw_tags = []
             return {
-                "id": row.id, "name": row.name, "description": row.description,
-                "category": row.category, "code_type": row.code_type, "code": row.code,
-                "direction": row.direction, "asset_class": row.asset_class,
-                "version": row.version, "tags": raw_tags, "builtin_name": row.builtin_name,
-                "latest_ic_mean": row.latest_ic_mean, "latest_icir": row.latest_icir,
+                "id": row.id,
+                "name": row.name,
+                "description": row.description,
+                "category": row.category,
+                "code_type": row.code_type,
+                "code": row.code,
+                "direction": row.direction,
+                "asset_class": row.asset_class,
+                "version": row.version,
+                "tags": raw_tags,
+                "builtin_name": row.builtin_name,
+                "latest_ic_mean": row.latest_ic_mean,
+                "latest_icir": row.latest_icir,
                 "latest_grade": row.latest_grade,
-                "created_at": row.created_at, "updated_at": row.updated_at,
+                "created_at": row.created_at,
+                "updated_at": row.updated_at,
             }
 
     def delete_factor_definition(self, factor_id: str) -> None:
@@ -443,8 +538,12 @@ class FactorService:
     def get_editing_rules(self) -> dict[str, Any]:
         """从注册表自动生成编辑规则（单一事实来源）"""
         import inspect
+
         from backend.modules.factor_engine.operators.registry import (
-            FULL_REGISTRY, LEVEL0_REGISTRY, LEVEL1_REGISTRY, LEVEL2_REGISTRY,
+            FULL_REGISTRY,
+            LEVEL0_REGISTRY,
+            LEVEL1_REGISTRY,
+            LEVEL2_REGISTRY,
         )
 
         level_labels = {0: "core", 1: "apply", 2: "indicator"}
@@ -463,28 +562,34 @@ class FactorService:
                 sig = inspect.signature(func)
                 params = []
                 for p_name, param in sig.parameters.items():
-                    params.append({
-                        "name": p_name,
-                        "type": "Series"
-                            if p_name.lower() in ("s", "series", "close", "open", "high", "low", "volume", "vol", "amount")
-                            else "int" if "n" in p_name.lower() or "window" in p_name.lower() or "period" in p_name.lower()
+                    params.append(
+                        {
+                            "name": p_name,
+                            "type": "Series"
+                            if p_name.lower()
+                            in ("s", "series", "close", "open", "high", "low", "volume", "vol", "amount")
+                            else "int"
+                            if "n" in p_name.lower() or "window" in p_name.lower() or "period" in p_name.lower()
                             else "float",
-                        "required": param.default is inspect.Parameter.empty,
-                        "default": str(param.default) if param.default is not inspect.Parameter.empty else None,
-                        "description": "",
-                    })
+                            "required": param.default is inspect.Parameter.empty,
+                            "default": str(param.default) if param.default is not inspect.Parameter.empty else None,
+                            "description": "",
+                        }
+                    )
             except (ValueError, TypeError):
                 params = []
-            allowed_ops.append({
-                "name": op_name,
-                "syntax": f"{op_name}({', '.join(p['name'] for p in params)})" if params else f"{op_name}(...)",
-                "parameters": params,
-                "return_type": "Series",
-                "category": level_labels.get(op_level, "core"),
-                "level": op_level,
-                "description": func.__doc__.strip().split("\n")[0] if func.__doc__ else op_name,
-                "example": "",
-            })
+            allowed_ops.append(
+                {
+                    "name": op_name,
+                    "syntax": f"{op_name}({', '.join(p['name'] for p in params)})" if params else f"{op_name}(...)",
+                    "parameters": params,
+                    "return_type": "Series",
+                    "category": level_labels.get(op_level, "core"),
+                    "level": op_level,
+                    "description": func.__doc__.strip().split("\n")[0] if func.__doc__ else op_name,
+                    "example": "",
+                }
+            )
 
         formula_rules = {
             "allowed_operators": allowed_ops,
@@ -510,8 +615,18 @@ class FactorService:
             "forbidden_patterns": [
                 {"name": "no_import", "severity": "error", "message": "公式模式禁止 import 语句", "suggestion": None},
                 {"name": "no_class_def", "severity": "error", "message": "公式模式禁止 class 定义", "suggestion": None},
-                {"name": "no_function_def", "severity": "error", "message": "公式模式禁止 def 定义", "suggestion": "请使用内置算子组合"},
-                {"name": "no_unregistered_call", "severity": "error", "message": "使用了未注册的函数: {name}", "suggestion": "查看可用算子列表"},
+                {
+                    "name": "no_function_def",
+                    "severity": "error",
+                    "message": "公式模式禁止 def 定义",
+                    "suggestion": "请使用内置算子组合",
+                },
+                {
+                    "name": "no_unregistered_call",
+                    "severity": "error",
+                    "message": "使用了未注册的函数: {name}",
+                    "suggestion": "查看可用算子列表",
+                },
             ],
             "type_rules": [
                 {"rule": "output_must_be_series", "message": "因子输出必须为数值序列", "check_method": "runtime"},
@@ -524,7 +639,12 @@ class FactorService:
                 {"name": "no_os", "severity": "error", "message": "禁止导入 os 模块", "suggestion": "无需文件系统操作"},
                 {"name": "no_sys", "severity": "error", "message": "禁止导入 sys 模块", "suggestion": None},
                 {"name": "no_subprocess", "severity": "error", "message": "禁止导入 subprocess", "suggestion": None},
-                {"name": "no_socket", "severity": "error", "message": "禁止导入 socket/http", "suggestion": "无需网络访问"},
+                {
+                    "name": "no_socket",
+                    "severity": "error",
+                    "message": "禁止导入 socket/http",
+                    "suggestion": "无需网络访问",
+                },
                 {"name": "no_pickle", "severity": "error", "message": "禁止导入 pickle", "suggestion": "安全限制"},
             ],
             "required_class_structure": {
@@ -537,8 +657,18 @@ class FactorService:
                 {"name": "no_exec", "severity": "error", "message": "禁止调用 exec()", "suggestion": None},
                 {"name": "no_eval", "severity": "error", "message": "禁止调用 eval()", "suggestion": None},
                 {"name": "no_open", "severity": "error", "message": "禁止调用 open()", "suggestion": "禁止文件操作"},
-                {"name": "no_globals", "severity": "error", "message": "禁止访问 globals()/locals()", "suggestion": None},
-                {"name": "no_getattr", "severity": "warning", "message": "不建议使用 getattr()", "suggestion": "请直接访问属性"},
+                {
+                    "name": "no_globals",
+                    "severity": "error",
+                    "message": "禁止访问 globals()/locals()",
+                    "suggestion": None,
+                },
+                {
+                    "name": "no_getattr",
+                    "severity": "warning",
+                    "message": "不建议使用 getattr()",
+                    "suggestion": "请直接访问属性",
+                },
             ],
             "output_type_rule": {
                 "rule": "compute_must_return_series",

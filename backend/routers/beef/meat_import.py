@@ -175,13 +175,15 @@ def get_monitor_enterprises():
         with suppress(Exception):
             last_update = enterprises[0].get("crawl_time", "")[:10]
 
-    return success(data={
-        "enterprises": enterprises,
-        "stats": {
-            "total_enterprises": total,
-            "last_update": last_update,
-        },
-    })
+    return success(
+        data={
+            "enterprises": enterprises,
+            "stats": {
+                "total_enterprises": total,
+                "last_update": last_update,
+            },
+        }
+    )
 
 
 @router.get("/filter-options")
@@ -221,12 +223,14 @@ async def save_monitor_schedule_config(request: Request):
             return bad_request(message=f"{name} 必须是 {valid_intervals} 之一")
 
     beef_service.save_meat_schedule_config(enabled, interval_hours, meat_enabled, meat_interval_hours)
-    return success(data={
-        "enabled": enabled,
-        "interval_hours": interval_hours,
-        "meat_enabled": meat_enabled,
-        "meat_interval_hours": meat_interval_hours,
-    })
+    return success(
+        data={
+            "enabled": enabled,
+            "interval_hours": interval_hours,
+            "meat_enabled": meat_enabled,
+            "meat_interval_hours": meat_interval_hours,
+        }
+    )
 
 
 @router.post("/enterprises/batch-delete")

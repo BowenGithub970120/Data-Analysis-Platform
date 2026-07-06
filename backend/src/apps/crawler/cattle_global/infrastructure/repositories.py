@@ -9,15 +9,16 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
+import sqlite3
 from datetime import datetime
 from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from backend.core.config import settings
 from backend.db.models.cattle_global.checkpoint import CrawlCheckpointORM
 from backend.src.apps.crawler.cattle_global.domain.entities import (
     CrawlCheckpoint,
@@ -146,13 +147,17 @@ class SqlDataSourceRepository(DataSourceRepository):
         last_fetched: datetime | None = None
         table_count: int = 0
         try:
-            result = self._session.execute(
-                text(
-                    "SELECT MAX(last_fetched) as last_fetched, COUNT(*) as cnt "
-                    "FROM crawl_checkpoint WHERE source_name = :source"
-                ),
-                {"source": name},
-            ).mappings().first()
+            result = (
+                self._session.execute(
+                    text(
+                        "SELECT MAX(last_fetched) as last_fetched, COUNT(*) as cnt "
+                        "FROM crawl_checkpoint WHERE source_name = :source"
+                    ),
+                    {"source": name},
+                )
+                .mappings()
+                .first()
+            )
             if result:
                 last_fetched = result.get("last_fetched")
                 table_count = result.get("cnt", 0) or 0
@@ -219,11 +224,7 @@ class SqlFetchTaskRepository(FetchTaskRepository):
             return None
         source_name, table_name = parts
 
-        orm = (
-            self._session.query(CrawlCheckpointORM)
-            .filter_by(source_name=source_name, table_name=table_name)
-            .first()
-        )
+        orm = self._session.query(CrawlCheckpointORM).filter_by(source_name=source_name, table_name=table_name).first()
         if orm is None:
             return None
 
@@ -298,11 +299,7 @@ class SqlCrawlCheckpointRepository(CrawlCheckpointRepository):
 
     async def get(self, source_name: str, table_name: str) -> CrawlCheckpoint | None:
         """获取指定数据源 + 表的检查点。"""
-        orm = (
-            self._session.query(CrawlCheckpointORM)
-            .filter_by(source_name=source_name, table_name=table_name)
-            .first()
-        )
+        orm = self._session.query(CrawlCheckpointORM).filter_by(source_name=source_name, table_name=table_name).first()
         if orm is None:
             return None
 
@@ -370,16 +367,80 @@ class SqlCrawlCheckpointRepository(CrawlCheckpointRepository):
 
 
 class SqlDataQueryRepository(DataQueryRepository):
-    """DataQuery 仓储 —— 查询 cattle_global.db 中反射生成的 {source}_* 表。
+    """DataQuery 仓储 —— sqlite3 直连源 DB，不经 unified.db 反射表。
 
     用于前端数据浏览、搜索和统计。
+    查询时用 sqlite3 直连源 DB，表名不带 source 前缀。
+    Checkpoint 查询仍使用 SQLAlchemy ORM（cattle_global.db）。
     """
 
-    # 安全白名单：允许查询的数据源表前缀
+    # 安全白名单：允许查询的数据源
     _ALLOWED_SOURCES: frozenset[str] = frozenset(_SOURCE_META.keys())
 
-    def __init__(self, session: Session) -> None:
+    def __init__(self, session: Session | None = None) -> None:
+        """初始化 DataQuery 仓储。
+
+        Args:
+            session: 可选 SQLAlchemy Session，仅用于 get_stats() 中查询
+                     crawl_checkpoint 表。如果为 None，get_stats() 不返回 last_updated。
+        """
         self._session = session
+
+    # ━━━ Private helpers ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    def _get_source_db_path(self, source_name: str) -> str:
+        """从 settings.DB_PATHS 获取源 DB 路径。
+
+        Args:
+            source_name: 数据源名称（如 'argentina'）
+
+        Returns:
+            源 DB 的绝对路径字符串
+
+        Raises:
+            ValueError: 如果 source_name 不在白名单或 settings.DB_PATHS 中
+        """
+        if source_name not in self._ALLOWED_SOURCES:
+            raise ValueError(f"Unknown source: {source_name}")
+        db_path = settings.DB_PATHS.get(source_name)
+        if db_path is None:
+            raise ValueError(f"Source '{source_name}' not found in settings.DB_PATHS")
+        return str(db_path)
+
+    @staticmethod
+    def _safe_table_name(table_name: str) -> str:
+        """返回安全的表名（直接返回，不带 source 前缀）。
+
+        表名在源 DB 中不携带前缀，仅做基本注入清理。
+
+        Args:
+            table_name: 原始表名
+
+        Returns:
+            清理后的表名
+        """
+        return table_name.replace('"', "").replace(";", "").replace("'", "")
+
+    @staticmethod
+    def _safe_column_name(columns: list[str], column: str) -> str:
+        """验证列名是否在给定列列表中。
+
+        Args:
+            columns: 有效列名列表
+            column: 待验证的列名
+
+        Returns:
+            清理后的安全列名
+
+        Raises:
+            ValueError: 如果列名不在有效列表中
+        """
+        safe_col = column.replace('"', "").replace(";", "").replace("'", "")
+        if safe_col not in columns:
+            raise ValueError(f"Unknown column '{safe_col}'")
+        return safe_col
+
+    # ━━━ Public query methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
     async def query_table(
         self,
@@ -389,107 +450,150 @@ class SqlDataQueryRepository(DataQueryRepository):
         page: int = 1,
         page_size: int = 50,
     ) -> dict[str, Any]:
-        """分页查询指定表的数据。
+        """分页查询指定源 DB 中表的数据。
 
-        表名使用 {source}_{table} 命名约定（如 'argentina_senasa_cattle_inventory'）。
-        所有列名和表名经过安全验证，使用参数化查询。
+        用 sqlite3 直连源 DB，表名不带 source 前缀。
+        所有列名经过安全验证，使用参数化查询。
+
+        Args:
+            source_name: 数据源名称
+            table_name: 表名（不含 source 前缀）
+            filters: 列过滤条件
+            page: 页码（从 1 开始）
+            page_size: 每页条数
+
+        Returns:
+            {"rows": [...], "total": int, "page": int, "page_size": int}
         """
-        full_name = self._safe_table_name(source_name, table_name)
+        db_path = self._get_source_db_path(source_name)
+        safe_table = self._safe_table_name(table_name)
 
-        # 获取总行数
-        count_result = self._session.execute(
-            text(f'SELECT COUNT(*) FROM "{full_name}"')
-        ).scalar()
-        total: int = count_result if count_result else 0
+        conn = sqlite3.connect(db_path)
+        conn.row_factory = sqlite3.Row
+        try:
+            # 获取列名列表
+            cursor = conn.execute(f'SELECT * FROM "{safe_table}" LIMIT 0')
+            columns: list[str] = [d[0] for d in cursor.description] if cursor.description else []
 
-        # 构建 WHERE 子句
-        where_clauses: list[str] = []
-        params: dict[str, Any] = {}
-        if filters:
-            for col, val in filters.items():
-                # 验证列名安全
-                self._safe_column_name(full_name, col)
-                param_key = f"filter_{col}"
-                where_clauses.append(f'"{col}" = :{param_key}')
-                params[param_key] = val
+            # 获取总行数
+            count_cursor = conn.execute(f'SELECT COUNT(*) FROM "{safe_table}"')
+            total: int = count_cursor.fetchone()[0]
 
-        where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
-        offset = (page - 1) * page_size
-        params["_limit"] = page_size
-        params["_offset"] = offset
+            # 构建 WHERE 子句
+            where_clauses: list[str] = []
+            params: list[Any] = []
+            if filters:
+                for col, val in filters.items():
+                    safe_col = self._safe_column_name(columns, col)
+                    where_clauses.append(f'"{safe_col}" = ?')
+                    params.append(val)
 
-        query = f'SELECT * FROM "{full_name}" {where_sql} LIMIT :_limit OFFSET :_offset'
-        rows = self._session.execute(text(query), params).mappings().all()
+            where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
+            offset = (page - 1) * page_size
 
-        return {
-            "rows": [dict(r) for r in rows],
-            "total": total,
-            "page": page,
-            "page_size": page_size,
-        }
+            query = f'SELECT * FROM "{safe_table}" {where_sql} LIMIT ? OFFSET ?'
+            params.extend([page_size, offset])
+
+            cursor = conn.execute(query, params)
+            rows_raw = cursor.fetchall()
+
+            return {
+                "rows": [dict(r) for r in rows_raw],
+                "total": total,
+                "page": page,
+                "page_size": page_size,
+            }
+        finally:
+            conn.close()
 
     async def get_table_schema(self, source_name: str, table_name: str) -> dict[str, Any]:
-        """获取表结构（列名 + 类型）。"""
-        full_name = self._safe_table_name(source_name, table_name)
+        """获取源 DB 中表的结构（列名 + 类型 + 行数）。
 
-        # PRAGMA table_info 返回列信息
-        cols_result = self._session.execute(
-            text(f'PRAGMA table_info("{full_name}")')
-        ).mappings().all()
+        用 sqlite3 直连源 DB，PRAGMA table_info 获取列信息。
 
-        columns = [
-            {"name": r["name"], "type": r["type"]}
-            for r in cols_result
-        ]
+        Args:
+            source_name: 数据源名称
+            table_name: 表名（不含 source 前缀）
 
-        # 获取行数
-        row_count = self._session.execute(
-            text(f'SELECT COUNT(*) FROM "{full_name}"')
-        ).scalar() or 0
+        Returns:
+            {"columns": [{"name": str, "type": str}, ...], "row_count": int}
+        """
+        db_path = self._get_source_db_path(source_name)
+        safe_table = self._safe_table_name(table_name)
 
-        return {"columns": columns, "row_count": row_count}
+        conn = sqlite3.connect(db_path)
+        try:
+            # PRAGMA table_info 返回列信息
+            cols_cursor = conn.execute(f'PRAGMA table_info("{safe_table}")')
+            columns = [{"name": r[1], "type": r[2]} for r in cols_cursor.fetchall()]
+
+            # 获取行数
+            row_cursor = conn.execute(f'SELECT COUNT(*) FROM "{safe_table}"')
+            row_count: int = row_cursor.fetchone()[0]
+
+            return {"columns": columns, "row_count": row_count}
+        finally:
+            conn.close()
 
     async def list_tables(self, source_name: str | None = None) -> list[dict[str, Any]]:
-        """列出所有表（可按数据源过滤）。"""
-        # 查询 sqlite_master 获取所有用户表
-        query = "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
-        all_names = [
-            r[0] for r in self._session.execute(text(query)).fetchall()
-        ]
+        """列出所有源 DB 中的表（可按数据源过滤）。
 
+        用 sqlite3 直连每个源 DB，查 sqlite_master。
+        表名不带 source 前缀，full_name 等于 table。
+
+        Args:
+            source_name: 可选数据源名称过滤，None 表示遍历所有数据源
+
+        Returns:
+            [{"source": str, "table": str, "full_name": str, "row_count": int}, ...]
+        """
         results: list[dict[str, Any]] = []
-        for full_name in all_names:
-            # 跳过内部表和 checkpoint 表
-            if full_name == "crawl_checkpoint" or full_name.startswith("sqlite_"):
-                continue
 
-            # 解析 source_name 前缀
-            parts = full_name.split("_", 1)
-            if len(parts) < 2:
-                continue
-            src = parts[0]
+        if source_name is not None:
+            sources_to_check: list[str] = [source_name]
+        else:
+            sources_to_check = list(self._ALLOWED_SOURCES)
 
+        for src in sources_to_check:
             if src not in self._ALLOWED_SOURCES:
                 continue
 
-            if source_name and src != source_name:
+            db_path = settings.DB_PATHS.get(src)
+            if db_path is None or not __import__("os").path.exists(str(db_path)):
                 continue
 
-            row_count = self._session.execute(
-                text(f'SELECT COUNT(*) FROM "{full_name}"')
-            ).scalar() or 0
+            conn = sqlite3.connect(str(db_path))
+            try:
+                cursor = conn.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")
+                for (tbl_name,) in cursor.fetchall():
+                    # 跳过 SQLite 内部表
+                    if tbl_name.startswith("sqlite_"):
+                        continue
 
-            results.append({
-                "source": src,
-                "table": parts[1],
-                "full_name": full_name,
-                "row_count": row_count,
-            })
+                    row_cursor = conn.execute(f'SELECT COUNT(*) FROM "{tbl_name}"')
+                    row_count: int = row_cursor.fetchone()[0]
+
+                    results.append(
+                        {
+                            "source": src,
+                            "table": tbl_name,
+                            "full_name": tbl_name,
+                            "row_count": row_count,
+                        }
+                    )
+            finally:
+                conn.close()
 
         return results
 
     async def get_stats(self, source_name: str | None = None) -> dict[str, Any]:
         """获取数据统计概览。
+
+        遍历源 DB 计算 total_sources / total_tables / total_rows。
+        last_updated 从 cattle_global.db 的 crawl_checkpoint 读取（需 Session）。
+
+        Args:
+            source_name: 可选数据源名称过滤
 
         Returns:
             {"total_sources": int, "total_tables": int, "total_rows": int,
@@ -501,18 +605,19 @@ class SqlDataQueryRepository(DataQueryRepository):
         total_rows = sum(t["row_count"] for t in tables)
         sources = {t["source"] for t in tables}
 
-        # 获取最后更新时间
+        # 获取最后更新时间（从 cattle_global.db 的 crawl_checkpoint 表）
         last_updated: str | None = None
-        try:
-            cp = (
-                self._session.query(CrawlCheckpointORM)
-                .order_by(CrawlCheckpointORM.last_fetched.desc().nullslast())
-                .first()
-            )
-            if cp and cp.last_fetched:
-                last_updated = cp.last_fetched.isoformat()
-        except Exception:
-            pass
+        if self._session is not None:
+            try:
+                cp = (
+                    self._session.query(CrawlCheckpointORM)
+                    .order_by(CrawlCheckpointORM.last_fetched.desc().nullslast())
+                    .first()
+                )
+                if cp and cp.last_fetched:
+                    last_updated = cp.last_fetched.isoformat()
+            except Exception:
+                pass
 
         return {
             "total_sources": len(sources),
@@ -520,31 +625,3 @@ class SqlDataQueryRepository(DataQueryRepository):
             "total_rows": total_rows,
             "last_updated": last_updated,
         }
-
-    # ━━━ Private helpers ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-    def _safe_table_name(self, source_name: str, table_name: str) -> str:
-        """验证并返回安全的完整表名。
-
-        Raises:
-            ValueError: 如果 source_name 不在白名单中
-        """
-        if source_name not in self._ALLOWED_SOURCES:
-            raise ValueError(f"Unknown source: {source_name}")
-        # 去除可能的注入字符
-        safe_table = table_name.replace('"', "").replace(";", "").replace("'", "")
-        return f"{source_name}_{safe_table}"
-
-    def _safe_column_name(self, full_name: str, column: str) -> None:
-        """验证列名是否存在于表中。
-
-        Raises:
-            ValueError: 如果列不存在
-        """
-        safe_col = column.replace('"', "").replace(";", "").replace("'", "")
-        cols = self._session.execute(
-            text(f'PRAGMA table_info("{full_name}")')
-        ).mappings().all()
-        valid_names = {r["name"] for r in cols}
-        if safe_col not in valid_names:
-            raise ValueError(f"Unknown column '{safe_col}' in table '{full_name}'")

@@ -497,7 +497,17 @@ class MacroSourceRepository(IMacroSourceRepository):
         from backend.db.engine import get_sync_session
         from backend.db.models.macro_source import MacroSourceData
 
+        # 防御：只取 ORM 模型实际存在的列，避免传入模型不认识的字段
+        _orm_cols = {c.name for c in MacroSourceData.__table__.columns}
+
         df = self._uploaded_df.copy()
+        # 过滤列：只保留 ORM 支持的列
+        valid_cols = [c for c in df.columns if c in _orm_cols]
+        skipped_cols = [c for c in df.columns if c not in _orm_cols]
+        if skipped_cols:
+            logger.warning("save_to_db 跳过 ORM 不支持的列: %s", skipped_cols)
+        df = df[valid_cols]
+
         # 确保索引是日期字符串列表（用于按位置取值，避免 label-based indexing 问题）
         if isinstance(df.index, pd.DatetimeIndex):
             date_list = df.index.strftime("%Y-%m-%d").tolist()

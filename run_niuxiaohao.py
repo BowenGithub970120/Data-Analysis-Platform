@@ -2,15 +2,17 @@
 直接运行牛小号爬虫（全量爬取）
 绕过 Web 后端，直接调用 NiuxiaohaoCrawler
 """
-import sys
+
 import os
+import sys
 
 # 确保项目根目录在 Python 路径中
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+
 from backend.crawlers.niuxiaohao import NiuxiaohaoCrawler
 from backend.crawlers.niuxiaohao.crawler import DB_PATH
-import sqlite3
+
 
 def main():
     print("=" * 60)
@@ -19,7 +21,7 @@ def main():
     print("=" * 60)
 
     crawler = NiuxiaohaoCrawler(
-        max_records=0,   # 0 = 不限制，全量爬取
+        max_records=0,  # 0 = 不限制，全量爬取
         start_date="",
         end_date="",
     )
@@ -53,8 +55,10 @@ def main():
         crawler.stop_flag = True
     except Exception as e:
         import traceback
+
         print(f"\n❌ 爬取异常: {e}")
         traceback.print_exc()
+
 
 if __name__ == "__main__":
     main()

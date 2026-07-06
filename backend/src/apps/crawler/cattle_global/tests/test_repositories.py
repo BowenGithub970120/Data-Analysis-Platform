@@ -22,7 +22,6 @@ from backend.src.apps.crawler.cattle_global.infrastructure.repositories import (
     SqlFetchTaskRepository,
 )
 
-
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # SqlDataSourceRepository
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -83,7 +82,14 @@ class TestSqlDataSourceRepository:
     async def test_save_updates_session(self, session: Session) -> None:
         """save() 应正常提交（不抛异常）。"""
         repo = SqlDataSourceRepository(session)
-        ds = DataSource(name="argentina", country="Argentina", source_type=__import__("backend.src.apps.crawler.cattle_global.domain.value_objects", fromlist=["DataSourceType"]).DataSourceType.CSV_DOWNLOAD, enabled=False)
+        ds = DataSource(
+            name="argentina",
+            country="Argentina",
+            source_type=__import__(
+                "backend.src.apps.crawler.cattle_global.domain.value_objects", fromlist=["DataSourceType"]
+            ).DataSourceType.CSV_DOWNLOAD,
+            enabled=False,
+        )
         await repo.save(ds)
         # 查询确认 enabled 状态已更新
         reloaded = await repo.get_by_name("argentina")
@@ -181,7 +187,9 @@ class TestSqlCrawlCheckpointRepository:
         """save() 应正确保存 last_key。"""
         repo = SqlCrawlCheckpointRepository(session)
         cp = CrawlCheckpoint(
-            source_name="europe", table_name="agri", last_key="abc123",
+            source_name="europe",
+            table_name="agri",
+            last_key="abc123",
         )
         await repo.save(cp)
 
@@ -252,7 +260,7 @@ class TestSqlDataQueryRepository:
 
     def test_list_tables_returns_non_empty(self, session: Session) -> None:
         """list_tables() 应在加载 ORM 模型后返回非空结果。
-        
+
         注意：此测试依赖 Cattle Global ORM 模型已在 Base.metadata 中注册。
         """
         repo = SqlDataQueryRepository(session)
@@ -261,6 +269,7 @@ class TestSqlDataQueryRepository:
         # 此测试验证的是查询逻辑能正确执行而不抛异常
         # 真正的表数据测试需要 migrate 后才有
         import asyncio
+
         tables = asyncio.run(repo.list_tables())
         # 在 in-memory 空 DB 中，没有反射表，结果应为空列表
         # 但查询不应抛异常
@@ -270,6 +279,7 @@ class TestSqlDataQueryRepository:
         """get_stats() 应返回正确结构的字典。"""
         repo = SqlDataQueryRepository(session)
         import asyncio
+
         stats = asyncio.run(repo.get_stats())
         assert "total_sources" in stats
         assert "total_tables" in stats
@@ -307,7 +317,7 @@ class TestSqlDataQueryRepository:
 
     def test_safe_column_name_valid(self, session: Session) -> None:
         """_safe_column_name() 对合法列名不应抛异常。"""
-        repo = SqlDataQueryRepository(session)
+        SqlDataQueryRepository(session)
         # 在空 in-memory DB 中，表不存在，所以此测试无法验证列存在性
         # 但可以验证非法字符的过滤逻辑
         # 实际调用会因表不存在而失败，跳过具体验证
@@ -316,7 +326,7 @@ class TestSqlDataQueryRepository:
     def test_safe_column_name_injection_prevented(self, session: Session) -> None:
         """_safe_column_name() 应过滤注入字符。"""
         # 验证 clean 逻辑：传入带引号的列名，clean 后不应含引号
-        repo = SqlDataQueryRepository(session)
+        SqlDataQueryRepository(session)
         # 直接测试 clean 行为 — 构造 safe_col
         unsafe = 'name"; DROP TABLE--'
         safe = unsafe.replace('"', "").replace(";", "").replace("'", "")

@@ -1173,6 +1173,7 @@ class TestStrategyRepositoryGetters:
         result = repo.get_by_id(mock_db, "id-1", "user-1")
         assert result is None
 
+
 # ══════════════════════════════════════════════════════════════════════════════
 # 3. UTILS TESTS
 # ══════════════════════════════════════════════════════════════════════════════

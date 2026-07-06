@@ -14,9 +14,7 @@ from __future__ import annotations
 
 import io
 import logging
-import os
 import sqlite3
-import tempfile
 import zipfile
 from pathlib import Path
 
@@ -150,7 +148,9 @@ async def fetch_usa(source_db_path: str) -> dict:
                     total_downloaded += 1
                     logger.info(
                         "USDA ERS %s: downloaded %d bytes → %s",
-                        f["key"], len(content), local_path.name,
+                        f["key"],
+                        len(content),
+                        local_path.name,
                     )
 
                 except Exception as exc:
@@ -196,7 +196,9 @@ async def fetch_usa(source_db_path: str) -> dict:
                     total_downloaded += 1
                     logger.info(
                         "USDA NASS %s: downloaded %d bytes → %s",
-                        fname, len(content), local_path.name,
+                        fname,
+                        len(content),
+                        local_path.name,
                     )
 
                 except Exception as exc:
@@ -208,6 +210,7 @@ async def fetch_usa(source_db_path: str) -> dict:
 
     logger.info(
         "USDA fetch complete: downloaded=%d, errors=%d",
-        total_downloaded, total_errors,
+        total_downloaded,
+        total_errors,
     )
     return {"inserted": total_downloaded, "skipped": 0, "errors": total_errors}

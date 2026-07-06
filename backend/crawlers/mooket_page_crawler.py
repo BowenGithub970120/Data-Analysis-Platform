@@ -3,6 +3,7 @@
 包含 _ensure_category_tab、_crawl_all_origins_products、_expand_category_origin_nodes、
 _extract_tree_products、_extract_current_table_prices、_crawl_prices_by_products
 """
+
 import asyncio
 import logging
 
@@ -286,14 +287,17 @@ class MooketPageCrawlerMixin:
                         break
                     if node["sku"]:
                         feeding_mode, product_name = self._split_feeding_product(node["text"])
-                        all_products.append({
-                            "sku_code": node["sku"],
-                            "data_source": "牧集数据",
-                            "product_category": self.CATEGORY_FULL_MAP.get(current_category, current_category) or "",
-                            "origin": origin_name,
-                            "feeding_mode": feeding_mode,
-                            "product_name": product_name,
-                        })
+                        all_products.append(
+                            {
+                                "sku_code": node["sku"],
+                                "data_source": "牧集数据",
+                                "product_category": self.CATEGORY_FULL_MAP.get(current_category, current_category)
+                                or "",
+                                "origin": origin_name,
+                                "feeding_mode": feeding_mode,
+                                "product_name": product_name,
+                            }
+                        )
 
             unique = {}
             for item in all_products:
@@ -417,14 +421,16 @@ class MooketPageCrawlerMixin:
                 if self.product_category and current_category != self.product_category:
                     continue
                 feeding_mode, product_name = self._split_feeding_product(text)
-                products.append({
-                    "sku_code": sku,
-                    "data_source": "牧集数据",
-                    "product_category": self.CATEGORY_FULL_MAP.get(current_category, current_category) or "",
-                    "origin": current_origin or "",
-                    "feeding_mode": feeding_mode,
-                    "product_name": product_name,
-                })
+                products.append(
+                    {
+                        "sku_code": sku,
+                        "data_source": "牧集数据",
+                        "product_category": self.CATEGORY_FULL_MAP.get(current_category, current_category) or "",
+                        "origin": current_origin or "",
+                        "feeding_mode": feeding_mode,
+                        "product_name": product_name,
+                    }
+                )
 
         unique = {}
         for item in products:
@@ -481,18 +487,20 @@ class MooketPageCrawlerMixin:
 
         prices: list[dict] = []
         for row in rows:
-            prices.append({
-                "sku_code": sku_code,
-                "factory_code": row.get("factory_code", "").strip(),
-                "date": self._normalize_mmdd(row.get("date_text", "")),
-                "supply_type": "现货",
-                "price_type": row.get("price_type", "").strip(),
-                "price": self._to_float(row.get("spot_price_text", "")),
-                "change_value": self._to_float(row.get("change_value_text", "")),
-                "change_ratio": self._to_float(row.get("change_ratio_text", "")),
-                "compare_date": self._normalize_mmdd(row.get("compare_date_text", "")),
-                "currency_type": "CNY",
-            })
+            prices.append(
+                {
+                    "sku_code": sku_code,
+                    "factory_code": row.get("factory_code", "").strip(),
+                    "date": self._normalize_mmdd(row.get("date_text", "")),
+                    "supply_type": "现货",
+                    "price_type": row.get("price_type", "").strip(),
+                    "price": self._to_float(row.get("spot_price_text", "")),
+                    "change_value": self._to_float(row.get("change_value_text", "")),
+                    "change_ratio": self._to_float(row.get("change_ratio_text", "")),
+                    "compare_date": self._normalize_mmdd(row.get("compare_date_text", "")),
+                    "currency_type": "CNY",
+                }
+            )
 
         return prices
 

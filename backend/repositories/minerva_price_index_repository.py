@@ -15,10 +15,11 @@ Minerva-南美牛肉现货价格指数 Repository
   - 保留 ``minerva_router`` 中的 Excel 解析 / 缓存 / 配置 JSON 逻辑
     在路由层（属于业务编排而非数据访问）
 """
+
 from __future__ import annotations
 
 import logging
-from typing import Iterable
+from collections.abc import Iterable
 
 from sqlalchemy.orm import Session
 
@@ -43,12 +44,7 @@ class MinervaPriceIndexRepository:
 
     def list_all(self, db: Session, limit: int = 1000) -> list[MinervaPriceIndex]:
         """按日期升序返回全部数据。"""
-        return (
-            db.query(MinervaPriceIndex)
-            .order_by(MinervaPriceIndex.date.asc())
-            .limit(limit)
-            .all()
-        )
+        return db.query(MinervaPriceIndex).order_by(MinervaPriceIndex.date.asc()).limit(limit).all()
 
     def count(self, db: Session) -> int:
         """返回表行数。"""
@@ -66,28 +62,16 @@ class MinervaPriceIndexRepository:
         """
         count = 0
         for row in rows:
-            existing = (
-                db.query(MinervaPriceIndex)
-                .filter(MinervaPriceIndex.date == row["date"])
-                .first()
-            )
+            existing = db.query(MinervaPriceIndex).filter(MinervaPriceIndex.date == row["date"]).first()
             if existing:
                 existing.index_value = float(row["index_value"])
-                existing.spot_price = (
-                    float(row["spot_price"])
-                    if row.get("spot_price") is not None
-                    else None
-                )
+                existing.spot_price = float(row["spot_price"]) if row.get("spot_price") is not None else None
             else:
                 db.add(
                     MinervaPriceIndex(
                         date=row["date"],
                         index_value=float(row["index_value"]),
-                        spot_price=(
-                            float(row["spot_price"])
-                            if row.get("spot_price") is not None
-                            else None
-                        ),
+                        spot_price=(float(row["spot_price"]) if row.get("spot_price") is not None else None),
                     )
                 )
             count += 1

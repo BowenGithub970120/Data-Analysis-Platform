@@ -12,7 +12,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import sqlite3
-from datetime import date, datetime
+from datetime import date
 from typing import Any
 
 import aiohttp
@@ -110,7 +110,9 @@ async def fetch_australia_mla(source_db_path: str) -> dict:
                         try:
                             async with session.get(url, params=params) as resp:
                                 if resp.status != 200:
-                                    logger.warning("MLA r%d y%d %s: HTTP %d", report["id"], year, shard_key, resp.status)
+                                    logger.warning(
+                                        "MLA r%d y%d %s: HTTP %d", report["id"], year, shard_key, resp.status
+                                    )
                                     conn.execute(
                                         "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,0,datetime('now'))",
                                         (SOURCE, str(report["id"]), chunk_key),

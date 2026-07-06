@@ -6,9 +6,41 @@
         <h2 class="cg-panel__title">🌍 Cattle Global 数据源</h2>
         <p class="cg-panel__subtitle">17 个可用脚本 · 3 个不可达源 · 状态自动刷新</p>
       </div>
-      <div class="cg-panel__refresh">
-        <span class="cg-panel__refresh-dot" :class="{ 'is-pulse': polling }" />
-        <span class="cg-panel__refresh-text">{{ polling ? '轮询中' : '已停止' }}</span>
+      <div class="cg-panel__header-right">
+        <button class="cg-panel__fetch-all-btn" :disabled="fetchAllLoading" @click="handleFetchAll">
+          <svg
+            v-if="fetchAllLoading"
+            class="cg-panel__spinner"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+          </svg>
+          <svg
+            v-else
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+          </svg>
+          <span>{{ fetchAllLoading ? '采集中...' : '一键采集全部' }}</span>
+        </button>
+        <div class="cg-panel__refresh">
+          <span class="cg-panel__refresh-dot" :class="{ 'is-pulse': polling }" />
+          <span class="cg-panel__refresh-text">{{ polling ? '轮询中' : '已停止' }}</span>
+        </div>
       </div>
     </div>
 
@@ -138,12 +170,14 @@
 
 <script setup lang="ts">
   import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+  import { ElMessage } from '@/utils/element'
   import {
     getCattleGlobalAllStatus,
     CATTLE_GLOBAL_CARDS,
     CATTLE_GLOBAL_UNREACHABLE,
     isCGDDDMode,
     fetchCGDDDSources,
+    startCGDDDFetchAll,
     type CattleGlobalStatus,
     type CGDDDSourceStatus
   } from '@/api/system/crawler-manage'
@@ -254,6 +288,40 @@
     }
   })
 
+  // ── 一键采集全部 ──
+  const fetchAllLoading = ref(false)
+
+  async function handleFetchAll() {
+    if (fetchAllLoading.value) return
+
+    fetchAllLoading.value = true
+    try {
+      const result = await startCGDDDFetchAll()
+      if (result.success) {
+        if (result.failed > 0) {
+          ElMessage.warning(
+            `采集完成：${result.succeeded}/${result.total} 成功，${result.failed} 失败`
+          )
+        } else {
+          ElMessage.success(`采集完成：${result.succeeded}/${result.total} 成功`)
+        }
+      } else {
+        ElMessage.error(result.error || '采集失败')
+      }
+      // 采集完成后刷新 DDD 状态
+      if (isDDDMode.value) {
+        await fetchDDDStatus()
+      } else {
+        await fetchStatus()
+      }
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : '网络错误，请稍后重试'
+      ElMessage.error(msg)
+    } finally {
+      fetchAllLoading.value = false
+    }
+  }
+
   // ── 事件处理 ──
   function onStart(key: string) {
     // 立即刷新状态
@@ -296,6 +364,62 @@
     margin: 2px 0 0;
     font-size: 11px;
     color: var(--art-text-muted, #9aa0a6);
+  }
+
+  /* ── 头部右侧区域 ── */
+  .cg-panel__header-right {
+    display: flex;
+    flex-shrink: 0;
+    gap: 10px;
+    align-items: center;
+  }
+
+  /* ── 一键采集全部按钮 ── */
+  .cg-panel__fetch-all-btn {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--art-text-primary, #e8eaed);
+    cursor: pointer;
+    background: var(--art-bg-elevated, rgb(255 255 255 / 5%));
+    border: 1px solid var(--art-border, rgb(255 255 255 / 10%));
+    border-radius: var(--radius-md, 6px);
+    transition:
+      background 0.15s,
+      border-color 0.15s,
+      opacity 0.15s;
+
+    &:hover:not(:disabled) {
+      background: var(--art-bg-panel, rgb(255 255 255 / 8%));
+      border-color: var(--art-primary, #409eff);
+    }
+
+    &:active:not(:disabled) {
+      background: var(--art-bg-panel, rgb(255 255 255 / 10%));
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+  }
+
+  .cg-panel__spinner {
+    animation: cg-panel-spin 0.9s linear infinite;
+  }
+
+  @keyframes cg-panel-spin {
+    from {
+      transform: rotate(0deg);
+    }
+
+    to {
+      transform: rotate(360deg);
+    }
   }
 
   .cg-panel__refresh {

@@ -394,9 +394,7 @@ class BitgetMixClient(BaseRestClient):
             qty = req_base / ct
 
         # Determine step size.
-        step = to_dec(
-            contract.get("sizeMultiplier") or contract.get("sizeStep") or contract.get("lotSize") or "0"
-        )
+        step = to_dec(contract.get("sizeMultiplier") or contract.get("sizeStep") or contract.get("lotSize") or "0")
         size_precision = None
         if step <= 0:
             sp = contract.get("sizePlace")
@@ -822,9 +820,7 @@ class BitgetMixClient(BaseRestClient):
         ct = Decimal("0")
         try:
             contract = self.get_contract(symbol=symbol, product_type=product_type) or {}
-            ct = to_dec(
-                contract.get("contractSize") or contract.get("contractSz") or contract.get("ctVal") or "0"
-            )
+            ct = to_dec(contract.get("contractSize") or contract.get("contractSz") or contract.get("ctVal") or "0")
         except Exception as _exc:
             logger.exception("Suppressed error in bitget")
             ct = Decimal("0")
