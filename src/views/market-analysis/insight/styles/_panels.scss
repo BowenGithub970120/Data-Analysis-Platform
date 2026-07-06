@@ -16,7 +16,7 @@
     padding: 18px 20px;
     background: var(--el-color-primary-light-9, #ecf5ff);
     border: 1px solid var(--el-color-primary-light-7, #b3d8ff);
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
   }
 
   .version-draft-card__header {
@@ -173,7 +173,7 @@
     padding: 14px 16px;
     background: var(--el-bg-color, #fff);
     border: 1px solid var(--el-border-color-lighter, #ebeef5);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     transition: border-color 0.2s ease;
   }
 
@@ -266,7 +266,7 @@
     color: var(--el-text-color-primary, #303133);
     background: var(--el-color-primary-light-9, #ecf5ff);
     border: 1px solid var(--el-color-primary-light-7, #b3d8ff);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
   }
 
   .briefing-points--panel {
@@ -285,7 +285,7 @@
     padding: 14px 16px;
     background: var(--el-bg-color, #fff);
     border: 1px solid var(--el-border-color-lighter, #ebeef5);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
   }
 
   .action-card span {

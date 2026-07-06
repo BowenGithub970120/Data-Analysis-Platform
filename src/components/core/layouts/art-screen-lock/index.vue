@@ -157,11 +157,7 @@
     if (!ENCRYPT_KEY.value) throw new Error('Crypto not initialized')
     const iv = crypto.getRandomValues(new Uint8Array(16))
     const data = new TextEncoder().encode(plainText)
-    const cipherBuf = await crypto.subtle.encrypt(
-      { name: 'AES-CBC', iv },
-      ENCRYPT_KEY.value,
-      data
-    )
+    const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-CBC', iv }, ENCRYPT_KEY.value, data)
     const combined = new Uint8Array(iv.length + cipherBuf.byteLength)
     combined.set(iv)
     combined.set(new Uint8Array(cipherBuf), iv.length)
@@ -524,7 +520,7 @@
 
 <style lang="scss" scoped>
   .layout-lock-screen :deep(.el-dialog) {
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
   }
 
   .unlock-content {

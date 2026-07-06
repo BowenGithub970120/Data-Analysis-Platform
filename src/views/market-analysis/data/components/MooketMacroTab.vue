@@ -294,15 +294,16 @@
     ElCard,
     ElMessage
   } from 'element-plus'
-  import { useDark } from '@vueuse/core'
   import dayjs from 'dayjs'
   import { useButtonPermission } from '@/hooks'
   import ArtTable from '@/components/core/tables/art-table/index.vue'
   import ArtTableHeader from '@/components/core/tables/art-table-header/index.vue'
   import { useMooketMacroTab } from '../composables/useMooketMacroTab'
   import type { MacroDataRecord } from '@/api/market/macro-data'
+  import { useSettingStore } from '@/store/modules/setting'
 
-  const isDark = useDark()
+  const settingStore = useSettingStore()
+  const isDark = computed(() => settingStore.isDark)
   const showFilters = ref(true)
   const selectedIds = ref<number[]>([])
 

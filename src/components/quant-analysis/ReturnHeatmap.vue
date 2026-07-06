@@ -57,7 +57,7 @@
         orient: 'horizontal',
         left: 'center',
         bottom: 0,
-        inRange: { color: ['var(--art-error)', 'var(--art-gray-100)', 'var(--art-success)'] }
+        inRange: { color: ['var(--art-success)', 'var(--art-gray-100)', 'var(--art-error)'] }
       },
       series: [
         {

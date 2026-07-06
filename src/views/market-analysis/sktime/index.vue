@@ -155,7 +155,7 @@
         color-mix(in srgb, var(--el-fill-color-light) 90%, transparent)
       );
     border: 1px solid color-mix(in srgb, var(--el-color-primary) 14%, var(--el-border-color-light));
-    border-radius: 28px;
+    border-radius: var(--radius-xl);
     box-shadow: 0 18px 50px rgb(15 23 42 / 8%);
   }
 
@@ -215,7 +215,7 @@
     padding: 14px 16px;
     background: color-mix(in srgb, var(--el-fill-color-light) 70%, transparent);
     border: 1px solid color-mix(in srgb, var(--el-border-color-light) 75%, transparent);
-    border-radius: 18px;
+    border-radius: var(--radius-xl);
   }
 
   .command-pill--primary {
@@ -253,7 +253,7 @@
       color-mix(in srgb, var(--el-bg-color-overlay) 92%, transparent)
     );
     border: 1px solid color-mix(in srgb, var(--el-border-color-light) 82%, transparent);
-    border-radius: 20px;
+    border-radius: var(--radius-xl);
   }
 
   .command-highlight--spotlight {
@@ -294,7 +294,7 @@
       color-mix(in srgb, var(--el-fill-color-light) 92%, transparent)
     );
     border: 1px solid color-mix(in srgb, var(--el-border-color-light) 82%, transparent);
-    border-radius: 22px;
+    border-radius: var(--radius-xl);
   }
 
   .aside-actions {
@@ -348,7 +348,7 @@
     text-align: left;
     background: var(--el-bg-color-overlay);
     border: 1px solid var(--el-border-color-light);
-    border-radius: 18px;
+    border-radius: var(--radius-xl);
     transition: all 0.2s ease;
   }
 
@@ -438,7 +438,7 @@
       color-mix(in srgb, var(--el-bg-color-overlay) 92%, transparent)
     );
     border: 1px solid color-mix(in srgb, var(--el-border-color-light) 80%, transparent);
-    border-radius: 20px;
+    border-radius: var(--radius-xl);
     transition: all 0.2s ease;
   }
 
@@ -457,7 +457,7 @@
       color-mix(in srgb, var(--el-fill-color-light) 92%, transparent)
     );
     border: 1px solid color-mix(in srgb, var(--el-border-color-light) 82%, transparent);
-    border-radius: 20px;
+    border-radius: var(--radius-xl);
   }
 
   .result-brief-panel--primary {
@@ -504,7 +504,7 @@
       ),
       var(--el-fill-color-lighter);
     border: 1px solid color-mix(in srgb, var(--el-color-primary) 12%, transparent);
-    border-radius: 20px;
+    border-radius: var(--radius-xl);
   }
 
   .decision-panel__eyebrow {
@@ -672,7 +672,7 @@
     padding: 14px 16px;
     background: var(--el-fill-color-lighter);
     border: 1px solid var(--el-border-color-light);
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
   }
 
   .settings-card__section {
@@ -815,7 +815,7 @@
 
     &::-webkit-scrollbar-thumb {
       background: var(--el-border-color);
-      border-radius: 2px;
+      border-radius: var(--radius-xs);
     }
   }
 

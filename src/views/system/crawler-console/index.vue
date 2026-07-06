@@ -100,6 +100,9 @@
           <MiniProgramCrawlerPanel />
         </div>
       </div>
+      <div class="glass-card panel-card panel-card--manager panel-card--cattle-global">
+        <CattleGlobalPanel />
+      </div>
     </div>
 
     <!-- 过滤规则设置：按钮 + 弹窗 -->
@@ -175,6 +178,7 @@
   import CrawlerManager from './CrawlerManager.vue'
   import CustomsCrawlerPanel from './CustomsCrawlerPanel.vue'
   import MiniProgramCrawlerPanel from './MiniProgramCrawlerPanel.vue'
+  import CattleGlobalPanel from './CattleGlobalPanel.vue'
   import {
     getAggregateCrawlerStats,
     type AggregateCrawlerSourceStat
@@ -440,9 +444,9 @@
 
   .console-main-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px;
-    align-items: stretch;
+    align-items: start;
     margin-top: 2px;
   }
 
@@ -462,6 +466,11 @@
 
   .panel-card--manager {
     height: auto;
+  }
+
+  .panel-card--cattle-global {
+    max-height: calc(100vh - 200px);
+    overflow-y: auto;
   }
 
   .panel-card--sources {
@@ -505,7 +514,7 @@
     cursor: pointer;
     background: rgb(255 255 255 / 2%);
     border: 1px solid rgb(255 255 255 / 6%);
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
     transition: all 0.2s ease;
   }
 
@@ -523,7 +532,7 @@
     height: 40px;
     color: var(--el-color-primary);
     background: rgb(64 158 255 / 10%);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
   }
 
   /* ── 过滤规则全屏弹窗 ── */
@@ -547,7 +556,7 @@
     overflow: hidden;
     background: var(--bg-panel, #141428);
     border: 1px solid rgb(255 255 255 / 8%);
-    border-radius: 18px;
+    border-radius: var(--radius-xl);
     box-shadow: 0 24px 80px rgb(0 0 0 / 50%);
   }
 

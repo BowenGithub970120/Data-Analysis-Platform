@@ -86,7 +86,7 @@
     background: var(--quant-surface-1, rgb(255 255 255 / 95%));
     backdrop-filter: blur(20px);
     border: 1px solid rgba(var(--quant-accent-rgb, 64, 158, 255), 0.2);
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
     box-shadow: 0 12px 40px rgb(0 0 0 / 15%);
 
     &__head {
@@ -128,7 +128,7 @@
 
       &::-webkit-scrollbar-thumb {
         background: rgb(148 163 184 / 20%);
-        border-radius: 2px;
+        border-radius: var(--radius-xs);
       }
     }
   }

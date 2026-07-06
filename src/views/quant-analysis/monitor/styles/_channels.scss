@@ -9,7 +9,7 @@
     padding: 16px 20px;
     background: color-mix(in srgb, var(--qa-panel) 60%, transparent);
     border: 1px solid var(--qa-border);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
 
     &__header {
       display: flex;

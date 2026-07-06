@@ -852,7 +852,7 @@
     cursor: pointer;
     background: transparent;
     border: 1px solid var(--el-border-color);
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
 
     &:hover {
       color: var(--el-color-primary);
@@ -915,7 +915,7 @@
     padding: 12px;
     background: var(--el-bg-color);
     border: 1px solid var(--el-border-color-lighter);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
 
     &--full {
       flex: none;
@@ -955,7 +955,7 @@
     padding: 12px;
     background: var(--el-bg-color);
     border: 1px solid var(--el-border-color-lighter);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
   }
 
   .tsp-table {

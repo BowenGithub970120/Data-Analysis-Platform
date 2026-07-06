@@ -301,7 +301,7 @@
   .csp-kpi-card {
     padding: 14px 16px;
     text-align: center;
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
 
     &__label {
       font-size: 11px;

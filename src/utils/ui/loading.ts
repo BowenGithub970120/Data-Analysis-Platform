@@ -34,6 +34,8 @@ import { fourDotsSpinnerSvg } from '@/assets/svg/loading'
  * @returns 背景色字符串
  */
 const getLoadingBackground = (): string => {
+  // 通过 DOM 读取 html.dark 类，loading.ts 作为工具函数无法使用 Pinia store
+  // 这是唯一合理的例外：loading 服务在 app 初始化前就可能被调用
   const isDark = document.documentElement.classList.contains('dark')
   return isDark ? 'rgba(7, 7, 7, 0.85)' : '#fff'
 }

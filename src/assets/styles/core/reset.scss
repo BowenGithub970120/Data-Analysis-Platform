@@ -23,7 +23,7 @@ body,
 
 /*滚动条的滑块按钮*/
 ::-webkit-scrollbar-thumb {
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background-color: #cccccc !important;
   transition: all 0.2s;
   -webkit-transition: all 0.2s;

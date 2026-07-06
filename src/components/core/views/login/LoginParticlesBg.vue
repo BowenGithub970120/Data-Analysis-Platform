@@ -12,9 +12,11 @@
   - 鼠标跟随光晕 (跟随光标 80px 柔光)
   - 节点亮度随鼠标距离渐变
 */
-  import { ref, onMounted, onUnmounted } from 'vue'
+  import { ref, computed, onMounted, onUnmounted } from 'vue'
+  import { useSettingStore } from '@/store/modules/setting'
 
-  const isDark = ref(document.documentElement.classList.contains('dark'))
+  const settingStore = useSettingStore()
+  const isDark = computed(() => settingStore.isDark)
   const canvasRef = ref<HTMLCanvasElement | null>(null)
 
   interface Node {
@@ -41,7 +43,6 @@
   let ctx: CanvasRenderingContext2D
   let w = 0
   let h = 0
-  let observer: MutationObserver | null = null
   let frame = 0
 
   function createNodes(cw: number, ch: number): Node[] {
@@ -216,17 +217,11 @@
     mouseY = -9999
   }
 
-  function onThemeChange() {
-    isDark.value = document.documentElement.classList.contains('dark')
-  }
-
   onMounted(() => {
     initCanvas()
     window.addEventListener('mousemove', onMouseMove)
     document.addEventListener('mouseleave', onMouseLeave)
     window.addEventListener('resize', resize)
-    observer = new MutationObserver(onThemeChange)
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
   })
 
   onUnmounted(() => {
@@ -234,7 +229,6 @@
     window.removeEventListener('mousemove', onMouseMove)
     document.removeEventListener('mouseleave', onMouseLeave)
     window.removeEventListener('resize', resize)
-    observer?.disconnect()
   })
 </script>
 

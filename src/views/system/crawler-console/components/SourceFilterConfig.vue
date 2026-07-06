@@ -109,7 +109,7 @@
     padding: 16px;
     background: var(--bg-panel, rgb(255 255 255 / 3%));
     border: 1px solid rgb(255 255 255 / 7%);
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
   }
 
   .filter-card__header {
@@ -150,7 +150,7 @@
     padding: 12px;
     background: rgb(255 255 255 / 2%);
     border: 1px solid rgb(255 255 255 / 6%);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     transition: all 0.15s ease;
   }
 

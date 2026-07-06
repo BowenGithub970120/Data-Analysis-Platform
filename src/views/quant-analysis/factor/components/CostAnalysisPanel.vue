@@ -591,7 +591,7 @@
 
   .cap-kpi-card {
     padding: 12px 16px;
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
 
     &--blue {
       background: rgb(59 130 246 / 8%);

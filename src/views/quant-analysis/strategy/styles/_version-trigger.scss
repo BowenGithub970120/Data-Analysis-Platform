@@ -33,7 +33,7 @@
     color: var(--text-inverse);
     text-align: center;
     background: var(--quant-accent, var(--el-color-primary, var(--art-primary)));
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
   }
 
   &__arrow {

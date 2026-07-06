@@ -577,7 +577,7 @@
     padding: 18px;
     background: var(--default-box-color);
     border: 1px solid var(--art-card-border);
-    border-radius: calc(var(--custom-radius) + 6px);
+    border-radius: var(--radius-lg);
     box-shadow: 0 2px 8px rgb(0 0 0 / 4%);
 
     .config-title {
@@ -641,7 +641,7 @@
     text-align: left;
     background: var(--risk-surface);
     border: 1px solid var(--risk-line);
-    border-radius: calc(var(--custom-radius) + 6px);
+    border-radius: var(--radius-lg);
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--art-gray-0) 76%, transparent),
       0 14px 28px color-mix(in srgb, var(--art-gray-900) 5%, transparent);
@@ -758,7 +758,7 @@
     padding: 18px;
     background: var(--risk-surface);
     border: 1px solid color-mix(in srgb, var(--art-gray-0) 72%, transparent);
-    border-radius: calc(var(--custom-radius) + 8px);
+    border-radius: var(--radius-xl);
     box-shadow: 0 14px 28px color-mix(in srgb, var(--art-gray-900) 5%, transparent);
   }
 
@@ -793,7 +793,7 @@
     text-align: left;
     background: color-mix(in srgb, var(--art-gray-0) 72%, transparent);
     border: 1px solid color-mix(in srgb, var(--art-gray-400) 12%, transparent);
-    border-radius: calc(var(--custom-radius) + 4px);
+    border-radius: var(--radius-lg);
 
     .advice-label {
       font-size: 11px;
@@ -836,7 +836,7 @@
     padding: 20px;
     background: var(--risk-surface);
     border: 1px solid color-mix(in srgb, var(--art-gray-0) 72%, transparent);
-    border-radius: calc(var(--custom-radius) + 8px);
+    border-radius: var(--radius-xl);
     box-shadow: 0 16px 34px color-mix(in srgb, var(--art-gray-900) 5%, transparent);
   }
 

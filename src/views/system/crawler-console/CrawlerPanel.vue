@@ -586,7 +586,7 @@
       color-mix(in srgb, var(--el-color-primary, var(--art-primary)) 16%, transparent),
       transparent 34%
     );
-    border-radius: 22px;
+    border-radius: var(--radius-xl);
     opacity: 0.9;
   }
 
@@ -745,7 +745,7 @@
     );
     border: 1px solid
       color-mix(in srgb, var(--el-border-color-light, var(--art-gray-400)) 88%, transparent);
-    border-radius: 18px;
+    border-radius: var(--radius-xl);
     box-shadow: inset 0 1px 0 color-mix(in srgb, var(--art-color) 70%, transparent);
   }
 

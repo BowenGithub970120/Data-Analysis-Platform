@@ -491,3 +491,612 @@ export function createLogWebSocket(
   ws.onclose = (e) => onClose?.(e)
   return ws
 }
+
+// ═══════════════════════════════════════════════════════════════
+// Cattle Global 爬虫 API（cattle_global 数据源管理）
+// 路由前缀: /api/v1/crawler/cattle_global
+// ═══════════════════════════════════════════════════════════════
+
+const CG_BASE = '/api/v1/crawler/cattle_global'
+
+async function fetchCGJSON<T>(path: string, options?: RequestInit): Promise<T> {
+  const res = await authFetch(`${CG_BASE}${path}`, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options
+  })
+  if (!res.ok) {
+    let data: Record<string, unknown> = {}
+    let detail = ''
+    try {
+      data = await res.json()
+      detail = (data?.detail as string) || JSON.stringify(data)
+    } catch (error) {
+      console.error('[cattle-global-api] request failed:', error)
+      detail = await res.text().catch(() => '')
+    }
+    const err = new Error(`[cattle-global-api] ${res.status} ${path}: ${detail}`) as Error & {
+      response: { data: Record<string, unknown> }
+      status: number
+    }
+    err.response = { data }
+    err.status = res.status
+    throw err
+  }
+  return res.json()
+}
+
+// ── Cattle Global 类型定义 ──
+
+/** Cattle Global 脚本 Key（17 个可用 + 1 个保留） */
+export type CattleGlobalScriptKey =
+  | 'run_all'
+  | 'acquire_all'
+  | 'europe'
+  | 'canada'
+  | 'new_zealand'
+  | 'comtrade'
+  | 'australia'
+  | 'argentina'
+  | 'climate'
+  | 'drought'
+  | 'spei'
+  | 'agro_climate'
+  | 'state_climate'
+  | 'fao'
+  | 'oecd'
+  | 'nass'
+  | 'owid'
+
+/** 脚本运行状态 */
+export interface CattleGlobalStatus {
+  running: boolean
+  last_run: string | null
+  last_duration: number | null // 秒
+  last_result: { returncode: number } | null
+  start_error: string | null
+  pid: number | null
+}
+
+/** 脚本卡片配置（前端展示用） */
+export interface CattleGlobalCardConfig {
+  key: CattleGlobalScriptKey
+  displayName: string // 如 "🇪🇺 欧洲"
+  scriptName: string // 如 "europe/fetch_agri.py"
+  targetDb: string // 如 "cattle_europe.db"
+  estimatedDuration: string // 如 "2-5min"
+  group: 'core' | 'climate' | 'import'
+  disabled: boolean
+  disabledReason?: string
+  badges: string[] // 如 ["需VPN:127.0.0.1:17891"]
+  order: number
+}
+
+// ── 脚本配置常量 ──
+
+export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
+  // 核心数据更新（group: 'core'）
+  {
+    key: 'run_all',
+    displayName: '🚀 统一全量更新',
+    scriptName: 'run_all.py',
+    targetDb: '5个数据库',
+    estimatedDuration: '5-10min',
+    group: 'core',
+    disabled: false,
+    badges: [],
+    order: 1
+  },
+  {
+    key: 'acquire_all',
+    displayName: '📡 全源采集',
+    scriptName: 'acquire_all.py',
+    targetDb: '全部',
+    estimatedDuration: '20-60min',
+    group: 'core',
+    disabled: false,
+    badges: ['支持 --all'],
+    order: 2
+  },
+  {
+    key: 'europe',
+    displayName: '🇪🇺 欧洲',
+    scriptName: 'europe/fetch_agri.py',
+    targetDb: 'cattle_europe.db',
+    estimatedDuration: '2-5min',
+    group: 'core',
+    disabled: false,
+    badges: [],
+    order: 3
+  },
+  {
+    key: 'canada',
+    displayName: '🇨🇦 加拿大',
+    scriptName: 'canada/download_csv.py',
+    targetDb: 'cattle_canada.db',
+    estimatedDuration: '5-15min',
+    group: 'core',
+    disabled: false,
+    badges: ['需VPN:127.0.0.1:17891'],
+    order: 4
+  },
+  {
+    key: 'new_zealand',
+    displayName: '🇳🇿 新西兰',
+    scriptName: 'new_zealand/fetch_nz.py',
+    targetDb: 'cattle_statsnz.db',
+    estimatedDuration: '1-2min',
+    group: 'core',
+    disabled: false,
+    badges: ['需API Key'],
+    order: 5
+  },
+  {
+    key: 'comtrade',
+    displayName: '🌐 UN Comtrade',
+    scriptName: 'comtrade/fetch_trade.py',
+    targetDb: 'cattle_comtrade.db',
+    estimatedDuration: '10-30min',
+    group: 'core',
+    disabled: false,
+    badges: ['1.5s间隔'],
+    order: 6
+  },
+  {
+    key: 'australia',
+    displayName: '🇦🇺 澳大利亚',
+    scriptName: 'australia/fetch_v2.py',
+    targetDb: 'cattle_australia.db',
+    estimatedDuration: '1-3min',
+    group: 'core',
+    disabled: false,
+    badges: [],
+    order: 7
+  },
+  {
+    key: 'argentina',
+    displayName: '🇦🇷 阿根廷',
+    scriptName: 'argentina/download_series.py',
+    targetDb: 'cattle_argentina.db',
+    estimatedDuration: '1-2min',
+    group: 'core',
+    disabled: false,
+    badges: [],
+    order: 8
+  },
+  // 气候数据更新（group: 'climate'）
+  {
+    key: 'climate',
+    displayName: '🌡️ NOAA气候指数',
+    scriptName: 'fetch_climate.py',
+    targetDb: 'cattle_climate.db',
+    estimatedDuration: '2-5min',
+    group: 'climate',
+    disabled: false,
+    badges: ['33个指数'],
+    order: 9
+  },
+  {
+    key: 'drought',
+    displayName: '🏜️ NCEI干旱指数',
+    scriptName: 'fetch_drought.py',
+    targetDb: 'cattle_climate.db',
+    estimatedDuration: '1-2min',
+    group: 'climate',
+    disabled: false,
+    badges: [],
+    order: 10
+  },
+  {
+    key: 'spei',
+    displayName: '💧 SPEI',
+    scriptName: 'fetch_spei.py',
+    targetDb: 'cattle_climate.db',
+    estimatedDuration: '5-30min',
+    group: 'climate',
+    disabled: false,
+    badges: ['需netCDF4'],
+    order: 11
+  },
+  {
+    key: 'agro_climate',
+    displayName: '🌾 农业气候',
+    scriptName: 'fetch_agro_climate.py',
+    targetDb: 'cattle_climate.db',
+    estimatedDuration: '10-30min',
+    group: 'climate',
+    disabled: false,
+    badges: ['ERA5'],
+    order: 12
+  },
+  {
+    key: 'state_climate',
+    displayName: '🗺️ NCEI州级气候',
+    scriptName: 'fetch_state_climate.py',
+    targetDb: 'cattle_climate.db',
+    estimatedDuration: '1-2min',
+    group: 'climate',
+    disabled: false,
+    badges: [],
+    order: 13
+  },
+  // 批量导入（group: 'import'）
+  {
+    key: 'fao',
+    displayName: '🏛️ FAO',
+    scriptName: 'import_fao_extra.py',
+    targetDb: 'cattle_fao.db',
+    estimatedDuration: '10-60min',
+    group: 'import',
+    disabled: false,
+    badges: ['极低频'],
+    order: 14
+  },
+  {
+    key: 'oecd',
+    displayName: '🏢 OECD',
+    scriptName: 'import_oecd.py',
+    targetDb: 'cattle_oecd.db',
+    estimatedDuration: '1-5min',
+    group: 'import',
+    disabled: false,
+    badges: ['极低频'],
+    order: 15
+  },
+  {
+    key: 'nass',
+    displayName: '🇺🇸 USDA NASS',
+    scriptName: 'import_nass_full.py',
+    targetDb: 'cattle_usa.db',
+    estimatedDuration: '10-30min',
+    group: 'import',
+    disabled: false,
+    badges: ['极低频'],
+    order: 16
+  },
+  {
+    key: 'owid',
+    displayName: '📊 OWID',
+    scriptName: 'import_and_clean.py',
+    targetDb: 'cattle_owid.db',
+    estimatedDuration: '1-5min',
+    group: 'import',
+    disabled: false,
+    badges: ['极低频'],
+    order: 17
+  }
+]
+
+/** 不可达数据源（仅前端展示，无后端接口） */
+export interface CattleGlobalUnreachableSource {
+  key: string
+  displayName: string
+  reason: string
+}
+
+export const CATTLE_GLOBAL_UNREACHABLE: CattleGlobalUnreachableSource[] = [
+  { key: 'brazil', displayName: '🇧🇷 巴西 SECEX', reason: 'SECEX API 已阻断' },
+  {
+    key: 'uruguay',
+    displayName: '🇺🇾 乌拉圭 INAC',
+    reason: '需人工登录，无自动化方案'
+  },
+  {
+    key: 'mla',
+    displayName: '🇦🇺 MLA 澳大利亚',
+    reason: 'Cloudflare 防护阻断'
+  }
+]
+
+// ── Cattle Global API 函数 ──
+
+/** 启动脚本 */
+export async function startCattleGlobalScript(
+  scriptKey: string
+): Promise<{ success: boolean; message: string }> {
+  return fetchCGJSON<{ success: boolean; message: string }>(`/start/${scriptKey}`, {
+    method: 'POST',
+    body: JSON.stringify({})
+  })
+}
+
+/** 停止脚本 */
+export async function stopCattleGlobalScript(
+  scriptKey: string
+): Promise<{ success: boolean; message: string }> {
+  return fetchCGJSON<{ success: boolean; message: string }>(`/stop/${scriptKey}`, {
+    method: 'POST',
+    body: JSON.stringify({})
+  })
+}
+
+/** 获取全部脚本状态 */
+export async function getCattleGlobalAllStatus(): Promise<Record<string, CattleGlobalStatus>> {
+  const res = await fetchCGJSON<{ data: Record<string, CattleGlobalStatus> }>('/status')
+  return res.data
+}
+
+/** 获取单个脚本状态 */
+export async function getCattleGlobalStatus(scriptKey: string): Promise<CattleGlobalStatus> {
+  const res = await fetchCGJSON<{ data: CattleGlobalStatus }>(`/status/${scriptKey}`)
+  return res.data
+}
+
+/** 获取日志 */
+export async function getCattleGlobalLogs(scriptKey: string, limit = 200): Promise<string[]> {
+  const res = await fetchCGJSON<{ data: string[] }>(`/logs/${scriptKey}?limit=${limit}`)
+  return res.data
+}
+
+/** 清空日志 */
+export async function clearCattleGlobalLogs(scriptKey: string): Promise<{ success: boolean }> {
+  return fetchCGJSON<{ success: boolean }>(`/logs/${scriptKey}`, {
+    method: 'DELETE'
+  })
+}
+
+/** 创建 WebSocket 连接（实时日志流） */
+export function createCattleGlobalLogWebSocket(
+  scriptKey: string,
+  token: string,
+  onMessage: (data: { log?: string; status?: CattleGlobalStatus }) => void,
+  onClose?: (event: CloseEvent) => void,
+  onError?: (event: Event) => void
+): WebSocket {
+  const protocol = location.protocol === 'https:' ? 'wss' : 'ws'
+  const wsUrl = `${protocol}://${location.host}${CG_BASE}/ws/logs/${scriptKey}`
+  const ws = token ? new WebSocket(wsUrl, [`bearer.${token}`]) : new WebSocket(wsUrl)
+  ws.onmessage = (e) => {
+    try {
+      onMessage(JSON.parse(e.data))
+    } catch (error) {
+      console.error('[cattle-global-ws] error:', error)
+    }
+  }
+  ws.onerror = (e) => onError?.(e)
+  ws.onclose = (e) => onClose?.(e)
+  return ws
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Cattle Global DDD API（DDD 重构后的新接口）
+// 路由前缀: /api/v1/cattle-global
+// Feature Flag: VITE_CATTLE_GLOBAL_USE_DDD_MODE
+// ═══════════════════════════════════════════════════════════════
+
+export const CG_DDD_BASE = '/api/v1/cattle-global'
+
+// ── DDD TypeScript 类型（与 Pydantic DTO 对应）──
+
+export interface CGDDDTableStatus {
+  table: string
+  rows: number
+  lastFetched: string | null
+}
+
+export interface CGDDDSourceStatus {
+  source: string
+  country: string
+  sourceType: string
+  enabled: boolean
+  lastFetched: string | null
+  tableCount: number
+  totalRows: number
+  status: string
+  tables: CGDDDTableStatus[]
+  error?: string | null
+}
+
+export interface CGDDDAllStatus {
+  success: boolean
+  data: CGDDDSourceStatus[]
+  total: number
+  error?: string | null
+}
+
+export interface CGDDDFetchTask {
+  sourceName: string
+  status: string
+  rowsFetched: number
+  error: string | null
+}
+
+export interface CGDDDFetchResult {
+  success: boolean
+  taskId: string
+  sourceName: string
+  status: string
+  rowsFetched: number
+  error: string | null
+}
+
+export interface CGDDDFetchAllResult {
+  success: boolean
+  total: number
+  succeeded: number
+  failed: number
+  tasks: CGDDDFetchTask[]
+  error?: string | null
+}
+
+export interface CGDDDQueryRow {
+  [key: string]: unknown
+}
+
+export interface CGDDDQueryResult {
+  rows: CGDDDQueryRow[]
+  total: number
+  page: number
+  pageSize: number
+  error?: string | null
+}
+
+export interface CGDDDTableColumn {
+  name: string
+  type: string
+}
+
+export interface CGDDDTableSchema {
+  columns: CGDDDTableColumn[]
+  rowCount: number
+  error?: string | null
+}
+
+export interface CGDDDTableListItem {
+  source: string
+  table: string
+  fullName: string
+  rowCount: number
+}
+
+export interface CGDDDListTablesResult {
+  tables: CGDDDTableListItem[]
+  total: number
+  error?: string | null
+}
+
+export interface CGDDDStats {
+  totalSources: number
+  totalTables: number
+  totalRows: number
+  lastUpdated: string | null
+  error?: string | null
+}
+
+export interface CGDDDWSMessage {
+  type: 'progress' | 'completed' | 'error' | 'connected' | 'heartbeat' | 'pong'
+  sourceName: string
+  status: string
+  message: string
+  timestamp: string
+}
+
+// ── DDD API 辅助函数 ──
+
+async function fetchCGDDDJSON<T>(path: string, options?: RequestInit): Promise<T> {
+  const res = await authFetch(`${CG_DDD_BASE}${path}`, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options
+  })
+  if (!res.ok) {
+    let data: Record<string, unknown> = {}
+    let detail = ''
+    try {
+      data = await res.json()
+      detail = (data?.detail as string) || JSON.stringify(data)
+    } catch (error) {
+      console.error('[cg-ddd-api] request failed:', error)
+      detail = await res.text().catch(() => '')
+    }
+    const err = new Error(`[cg-ddd-api] ${res.status} ${path}: ${detail}`) as Error & {
+      response: { data: Record<string, unknown> }
+      status: number
+    }
+    err.response = { data }
+    err.status = res.status
+    throw err
+  }
+  return res.json()
+}
+
+// ── DDD API 函数 ──
+
+/** DDD: 获取所有数据源状态 */
+export async function fetchCGDDDSources(): Promise<CGDDDAllStatus> {
+  return fetchCGDDDJSON<CGDDDAllStatus>('/sources')
+}
+
+/** DDD: 获取单个数据源状态 */
+export async function fetchCGDDDSourceStatus(sourceName: string): Promise<CGDDDSourceStatus> {
+  return fetchCGDDDJSON<CGDDDSourceStatus>(`/sources/${encodeURIComponent(sourceName)}`)
+}
+
+/** DDD: 采集单个数据源 */
+export async function startCGDDDFetch(sourceName: string): Promise<CGDDDFetchResult> {
+  return fetchCGDDDJSON<CGDDDFetchResult>(`/fetch/${encodeURIComponent(sourceName)}`, {
+    method: 'POST',
+    body: JSON.stringify({})
+  })
+}
+
+/** DDD: 批量采集所有（或指定）数据源 */
+export async function startCGDDDFetchAll(sourceNames?: string[]): Promise<CGDDDFetchAllResult> {
+  return fetchCGDDDJSON<CGDDDFetchAllResult>('/fetch-all', {
+    method: 'POST',
+    body: JSON.stringify({ sourceNames: sourceNames ?? [] })
+  })
+}
+
+/** DDD: 停止采集 */
+export async function stopCGDDDFetch(
+  sourceName: string
+): Promise<{ success: boolean; message: string }> {
+  return fetchCGDDDJSON<{ success: boolean; message: string }>(
+    `/stop/${encodeURIComponent(sourceName)}`,
+    { method: 'POST', body: JSON.stringify({}) }
+  )
+}
+
+/** DDD: 分页查询数据 */
+export async function queryCGDDDData(
+  sourceName: string,
+  tableName: string,
+  params?: {
+    page?: number
+    pageSize?: number
+  }
+): Promise<CGDDDQueryResult> {
+  const page = params?.page ?? 1
+  const pageSize = params?.pageSize ?? 50
+  return fetchCGDDDJSON<CGDDDQueryResult>(
+    `/data/${encodeURIComponent(sourceName)}/${encodeURIComponent(tableName)}?page=${page}&page_size=${pageSize}`
+  )
+}
+
+/** DDD: 获取表结构 */
+export async function getCGDDDTableSchema(
+  sourceName: string,
+  tableName: string
+): Promise<CGDDDTableSchema> {
+  return fetchCGDDDJSON<CGDDDTableSchema>(
+    `/schema/${encodeURIComponent(sourceName)}/${encodeURIComponent(tableName)}`
+  )
+}
+
+/** DDD: 列出所有表 */
+export async function listCGDDDTables(sourceName?: string): Promise<CGDDDListTablesResult> {
+  const query = sourceName ? `?source_name=${encodeURIComponent(sourceName)}` : ''
+  return fetchCGDDDJSON<CGDDDListTablesResult>(`/tables${query}`)
+}
+
+/** DDD: 获取数据统计概览 */
+export async function getCGDDDStats(sourceName?: string): Promise<CGDDDStats> {
+  const query = sourceName ? `?source_name=${encodeURIComponent(sourceName)}` : ''
+  return fetchCGDDDJSON<CGDDDStats>(`/stats${query}`)
+}
+
+/** DDD: 创建 WebSocket 连接（实时采集进度） */
+export function createCGDDDProgressWebSocket(
+  token: string,
+  onMessage: (data: CGDDDWSMessage) => void,
+  onClose?: (event: CloseEvent) => void,
+  onError?: (event: Event) => void
+): WebSocket {
+  const protocol = location.protocol === 'https:' ? 'wss' : 'ws'
+  const wsUrl = `${protocol}://${location.host}${CG_DDD_BASE}/ws/progress`
+  const ws = token ? new WebSocket(wsUrl, [`bearer.${token}`]) : new WebSocket(wsUrl)
+  ws.onmessage = (e) => {
+    try {
+      onMessage(JSON.parse(e.data))
+    } catch (error) {
+      console.error('[cg-ddd-ws] error:', error)
+    }
+  }
+  ws.onerror = (e) => onError?.(e)
+  ws.onclose = (e) => onClose?.(e)
+  return ws
+}
+
+/** DDD: Feature Flag 判断（读取 Vite 环境变量） */
+export function isCGDDDMode(): boolean {
+  return import.meta.env.VITE_CATTLE_GLOBAL_USE_DDD_MODE === 'true'
+}

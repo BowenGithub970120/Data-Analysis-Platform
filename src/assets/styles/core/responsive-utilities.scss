@@ -254,7 +254,7 @@
     }
     &::-webkit-scrollbar-thumb {
       background: var(--art-gray-300);
-      border-radius: 2px;
+      border-radius: var(--radius-xs);
     }
   }
 }

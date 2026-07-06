@@ -383,7 +383,7 @@
     padding: 16px;
     background: linear-gradient(180deg, rgb(255 255 255 / 4%), rgb(15 23 42 / 3%));
     border: 1px solid rgb(255 255 255 / 8%);
-    border-radius: 18px;
+    border-radius: var(--radius-xl);
   }
 
   .item-header,
@@ -446,7 +446,7 @@
     padding: 12px;
     background: rgb(255 255 255 / 4%);
     border: 1px solid rgb(255 255 255 / 6%);
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
   }
 
   .trace-card__label {

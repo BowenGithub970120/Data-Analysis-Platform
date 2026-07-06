@@ -127,7 +127,7 @@
     padding: 3px;
     background: var(--art-gray-100);
     border: 1px solid var(--art-card-border);
-    border-radius: calc(var(--custom-radius) + 2px);
+    border-radius: var(--radius-lg);
   }
 
   .bh-ds-pill {
@@ -141,7 +141,7 @@
     cursor: pointer;
     background: transparent;
     border: 1px solid transparent;
-    border-radius: calc(var(--custom-radius) - 1px);
+    border-radius: var(--radius-md);
     transition: all 0.2s ease;
 
     &:hover {
@@ -192,7 +192,7 @@
     cursor: pointer;
     background: color-mix(in srgb, var(--art-gray-0) 88%, transparent);
     border: 1px solid var(--art-card-border);
-    border-radius: calc(var(--custom-radius) + 2px);
+    border-radius: var(--radius-lg);
     transition: all 0.2s ease;
 
     &:hover {

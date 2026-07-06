@@ -32,8 +32,8 @@
             padding: item.fixedTab ? '0 10px' : '0 8px 0 12px',
             borderRadius:
               tabStyle === 'tab-google'
-                ? 'calc(var(--custom-radius) / 2.5 + 4px) !important'
-                : 'calc(var(--custom-radius) / 2.5 + 2px) !important'
+                ? 'var(--radius-lg) !important'
+                : 'var(--radius-lg) !important'
           }"
           @click="clickTab(item)"
           @contextmenu.prevent="(e: MouseEvent) => showMenu(e, item.path)"
@@ -64,7 +64,7 @@
       <div
         class="flex-cc art-card-xs relative top-0 size-8 leading-8 text-center c-p tad-200 hover:!bg-hover-color"
         :style="{
-          borderRadius: 'calc(var(--custom-radius) / 2.5 + 0px)',
+          borderRadius: 'var(--radius-md)',
           marginTop: tabStyle === 'tab-google' ? '-2px' : ''
         }"
         @click="(e: MouseEvent) => showMenu(e, activeTab)"
@@ -77,7 +77,7 @@
       ref="menuRef"
       :menu-items="menuItems"
       :menu-width="140"
-      :border-radius="10"
+      :border-radius="12"
       @select="handleSelect"
     />
   </div>
@@ -529,7 +529,7 @@
     color: var(--art-gray-600) !important;
     background-color: var(--art-gray-200) !important;
     border-bottom: 1px solid var(--default-box-color) !important;
-    border-radius: calc(var(--custom-radius) / 2.5 + 4px) !important;
+    border-radius: var(--radius-lg) !important;
   }
 
   .dark .google-tab:not(.activ-tab):hover {

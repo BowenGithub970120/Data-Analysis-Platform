@@ -217,7 +217,7 @@
   padding: 4px;
   background: var(--quant-surface-4);
   border: 1px solid var(--quant-border-soft);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
 }
 
 .quant-source-switcher__item {
@@ -228,7 +228,7 @@
   color: var(--art-gray-700);
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   transition: all 0.2s ease;
 }
 

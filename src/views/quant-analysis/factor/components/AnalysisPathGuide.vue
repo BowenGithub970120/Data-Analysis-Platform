@@ -117,7 +117,7 @@
     cursor: pointer;
     background: transparent;
     border: 1px solid transparent;
-    border-radius: 9px;
+    border-radius: var(--radius-md);
     transition: all 0.18s ease;
 
     &__num {

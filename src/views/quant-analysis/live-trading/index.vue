@@ -130,7 +130,7 @@
 
 <script setup lang="ts">
 // @ts-nocheck
-/* eslint-disable no-console */
+ 
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from '@/utils/element'

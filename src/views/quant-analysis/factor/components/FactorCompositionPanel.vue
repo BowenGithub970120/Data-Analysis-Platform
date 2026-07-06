@@ -306,7 +306,7 @@
     padding: 10px 12px;
     background: rgb(255 255 255 / 50%);
     border: 1px solid var(--qa-border, rgb(148 163 184 / 16%));
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
   }
 
   .fcp-weight-header {

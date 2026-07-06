@@ -445,7 +445,9 @@
       hist[idx]++
     }
     const labels = hist.map((_, i) => (min + (i + 0.5) * step).toFixed(4))
-    const colors = labels.map((v) => (parseFloat(v) >= 0 ? '#67c23a' : '#f56c6c'))
+    const colors = labels.map((v) =>
+      parseFloat(v) >= 0 ? 'var(--art-error)' : 'var(--art-success)'
+    )
 
     distributionChart.setOption({
       ...getChartBaseOption(),
@@ -531,7 +533,7 @@
     text-align: left;
     background: var(--default-box-color);
     border: 1px solid var(--art-card-border);
-    border-radius: calc(var(--custom-radius) + 4px);
+    border-radius: var(--radius-lg);
     box-shadow: 0 2px 8px rgb(0 0 0 / 4%);
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 
@@ -572,11 +574,11 @@
       letter-spacing: -0.03em;
 
       &.up {
-        color: var(--el-color-success);
+        color: var(--art-error); // A股红涨
       }
 
       &.down {
-        color: var(--el-color-danger);
+        color: var(--art-success); // A股绿跌
       }
     }
   }
@@ -585,7 +587,7 @@
     padding: 20px;
     background: var(--default-box-color);
     border: 1px solid var(--art-card-border);
-    border-radius: calc(var(--custom-radius) + 6px);
+    border-radius: var(--radius-lg);
     box-shadow: 0 2px 8px rgb(0 0 0 / 4%);
   }
 

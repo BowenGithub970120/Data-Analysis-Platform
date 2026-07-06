@@ -359,7 +359,7 @@
     width: 100%;
     height: 320px;
     overflow: hidden;
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
   }
 
   .recommendation-card {
@@ -456,7 +456,7 @@
     align-items: stretch;
     padding: 14px;
     background: color-mix(in srgb, var(--el-fill-color-light) 60%, transparent);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
 
     &__col {
       display: flex;

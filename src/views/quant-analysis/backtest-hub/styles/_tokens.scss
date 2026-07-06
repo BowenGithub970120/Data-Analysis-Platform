@@ -66,5 +66,5 @@ html.dark .backtest-hub {
     color-mix(in srgb, var(--art-gray-900) 2%, transparent)
   );
   border: 1px solid color-mix(in srgb, var(--quant-accent) 12%, transparent);
-  border-radius: calc(var(--custom-radius) + 4px);
+  border-radius: var(--radius-lg);
 }

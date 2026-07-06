@@ -275,8 +275,8 @@
         <template #default="{ row }">
           <span
             :class="{
-              'text-success': parseFloat(row.netProfit) > 0,
-              'text-danger': parseFloat(row.netProfit) < 0
+              'text-danger': parseFloat(row.netProfit) > 0,
+              'text-success': parseFloat(row.netProfit) < 0
             }"
           >
             {{ row.netProfit }}

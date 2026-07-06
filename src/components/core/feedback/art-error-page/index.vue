@@ -300,7 +300,7 @@
     font-size: 0.875rem;
     font-weight: 500;
     cursor: pointer;
-    border-radius: 0.375rem;
+    border-radius: var(--radius-sm);
     transition: all 150ms ease;
 
     &--primary {

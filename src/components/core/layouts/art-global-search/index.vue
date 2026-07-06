@@ -400,7 +400,7 @@
       :deep(.el-input__wrapper) {
         background-color: var(--art-gray-200);
         border: 1px solid var(--default-border-dashed);
-        border-radius: calc(var(--custom-radius) / 2 + 2px) !important;
+        border-radius: var(--radius-lg) !important;
         box-shadow: none;
       }
 

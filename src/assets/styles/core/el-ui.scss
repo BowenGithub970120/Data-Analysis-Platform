@@ -184,7 +184,7 @@ html.dark .el-card {
 // 修改 el-dropdown 样式
 .el-dropdown-menu {
   padding: 6px !important;
-  border-radius: 10px !important;
+  border-radius: var(--radius-lg) !important;
   border: none !important;
 
   .el-dropdown-menu__item {
@@ -289,7 +289,7 @@ html.dark .el-card {
 
 .el-checkbox {
   .el-checkbox__inner {
-    border-radius: 2px !important;
+    border-radius: var(--radius-xs) !important;
   }
 }
 
@@ -336,7 +336,7 @@ html.dark .el-card {
   right: 7px;
   width: 30px;
   height: 30px;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   transition: all 0.3s;
 
   &:hover {
@@ -372,7 +372,7 @@ html.dark .el-card {
 
 .login-out-dialog {
   padding: 30px 20px !important;
-  border-radius: 10px !important;
+  border-radius: var(--radius-lg) !important;
 }
 
 // 修改 dialog 动画
@@ -485,7 +485,7 @@ html.dark .el-card {
 
 // 优化颜色选择器圆角
 .el-color-picker__color {
-  border-radius: 2px !important;
+  border-radius: var(--radius-xs) !important;
 }
 
 // 优化日期时间选择器底部圆角

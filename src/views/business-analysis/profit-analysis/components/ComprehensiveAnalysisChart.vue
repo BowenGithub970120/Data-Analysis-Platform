@@ -297,7 +297,7 @@
       var(--el-color-primary) 0%,
       var(--el-color-primary-dark-2) 100%
     );
-    border-radius: calc(var(--custom-radius) * 1rem + 4px);
+    border-radius: var(--radius-xl);
     box-shadow: 0 8px 32px rgb(0 0 0 / 10%);
     animation: slideDown 0.3s ease-out;
   }
@@ -353,7 +353,7 @@
   .chart-content {
     padding: 20px;
     background: var(--default-box-color, white);
-    border-radius: calc(var(--custom-radius) * 1rem);
+    border-radius: var(--radius-xl);
 
     :deep(.el-tabs__header) {
       margin-bottom: 20px;

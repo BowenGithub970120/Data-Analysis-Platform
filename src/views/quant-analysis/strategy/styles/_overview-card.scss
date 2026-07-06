@@ -108,7 +108,7 @@
   font-size: 12px;
   font-weight: 600;
   line-height: 1;
-  border-radius: 20px;
+  border-radius: var(--radius-xl);
   transition: all 0.2s ease;
 
   i {
@@ -170,7 +170,7 @@
   font-weight: 500;
   color: var(--text-faint);
   background: rgb(148 163 184 / 10%);
-  border-radius: 20px;
+  border-radius: var(--radius-xl);
 
   i {
     font-size: 13px;
@@ -190,7 +190,7 @@
 
   .el-button {
     font-weight: 500;
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     transition: all 0.2s ease;
 
     &:hover {
@@ -304,7 +304,7 @@
     font-size: 16px;
     color: var(--art-primary);
     background: rgb(59 130 246 / 8%);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
 
     html.dark & {
       color: var(--art-secondary);
@@ -596,7 +596,7 @@
   cursor: pointer;
   background: transparent;
   border: 1px solid rgb(37 99 235 / 20%);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   transition: all 0.15s ease;
 
   i {
@@ -637,7 +637,7 @@
 
   &::-webkit-scrollbar-thumb {
     background: rgb(148 163 184 / 30%);
-    border-radius: 3px;
+    border-radius: var(--radius-xs);
   }
 }
 
@@ -674,7 +674,7 @@
     align-self: stretch;
     width: 2px;
     background: var(--art-gray-300);
-    border-radius: 2px 0 0 2px;
+    border-radius: var(--radius-xs) 0 0 var(--radius-xs);
 
     html.dark & {
       background: var(--text-muted);

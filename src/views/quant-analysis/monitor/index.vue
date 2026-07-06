@@ -995,7 +995,7 @@
     cursor: pointer;
     background: var(--quant-surface-1);
     border: 1px solid var(--quant-border-soft);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     transition: all 0.2s;
 
     &:hover {

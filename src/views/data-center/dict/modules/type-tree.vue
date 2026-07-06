@@ -142,7 +142,7 @@
       :deep(.el-tree-node__content) {
         height: 35px;
         margin-top: 0.125rem;
-        border-radius: 0.25rem;
+        border-radius: var(--radius-xs);
       }
 
       .tree-node {

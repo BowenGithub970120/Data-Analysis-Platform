@@ -6,8 +6,13 @@
 .auth-cosmos-page {
   /* ── AuthTopBar 白色文字 ── */
   .auth-topbar-dark {
-    .text-g-800 { color: rgb(255 255 255 / 70%) !important; }
-    h1.text-xl  { color: rgb(255 255 255 / 80%) !important; }
+    .text-g-800 {
+      color: rgb(255 255 255 / 70%) !important;
+    }
+
+    h1.text-xl {
+      color: rgb(255 255 255 / 80%) !important;
+    }
 
     .el-button--default {
       color: rgb(255 255 255 / 60%);
@@ -23,7 +28,10 @@
   /* ── 表单链接 ── */
   .auth-right-wrap a {
     color: rgb(140 170 230 / 90%) !important;
-    &:hover { color: rgb(170 200 255 / 100%) !important; }
+
+    &:hover {
+      color: rgb(170 200 255 / 100%) !important;
+    }
   }
 
   /* ── ElInput 暗色覆盖 ── */
@@ -48,7 +56,10 @@
 
   .auth-right-wrap .el-input__inner {
     color: rgb(255 255 255 / 85%) !important;
-    &::placeholder { color: rgb(255 255 255 / 25%) !important; }
+
+    &::placeholder {
+      color: rgb(255 255 255 / 25%) !important;
+    }
   }
 
   .auth-right-wrap .el-input__suffix .el-icon {
@@ -60,7 +71,9 @@
     opacity: 0.88;
     transition: opacity 0.25s ease;
 
-    &:hover { opacity: 1; }
+    &:hover {
+      opacity: 1;
+    }
   }
 
   /* ── 拖拽验证 slider 深空主题重设计 ── */

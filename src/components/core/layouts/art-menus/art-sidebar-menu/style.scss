@@ -17,7 +17,7 @@
   :deep(.el-scrollbar__thumb) {
     right: -2px;
     background: var(--art-gray-300);
-    border-radius: 2px;
+    border-radius: var(--radius-xs);
   }
 
   .dual-menu-left {
@@ -46,7 +46,7 @@
           overflow: hidden;
           text-align: center;
           cursor: pointer;
-          border-radius: 5px;
+          border-radius: var(--radius-sm);
 
           .art-svg-icon {
             display: block;

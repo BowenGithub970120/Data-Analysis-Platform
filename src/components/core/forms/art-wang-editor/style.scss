@@ -1,4 +1,4 @@
-$box-radius: calc(var(--custom-radius) / 3 + 2px);
+$box-radius: var(--radius-md);
 
 // 全屏容器 z-index 调整
 .w-e-full-screen-container {

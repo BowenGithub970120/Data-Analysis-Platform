@@ -1,8 +1,5 @@
 <template>
-  <div
-    class="quant-page factor-page-shell animate-slide-up"
-    :class="[themeClass, { 'no-header': embedded }]"
-  >
+  <div class="quant-page factor-page-shell animate-slide-up" :class="{ 'no-header': embedded }">
     <!-- ── 顶栏 ────────────────────────────────────────────── -->
     <div class="fa-topbar glass-card">
       <div class="fa-topbar__left">
@@ -324,8 +321,7 @@
   }
 
   // ── Theme ─────────────────────────────────────────────────────────────────────
-  const settingStore = useSettingStore()
-  const themeClass = computed(() => (settingStore.isDark ? 'theme-dark' : 'theme-light'))
+  // 暗色模式由 html.dark 全局控制，不再使用自定义 theme-dark/theme-light 类名
 
   // ── 模式收藏（P3-1 新增）────────────────────────────────────────────────────
   const FAVORITE_KEY = 'quant-factor-favorite-modes'
@@ -486,7 +482,7 @@
     padding: 16px 20px;
     background: linear-gradient(180deg, rgb(255 255 255 / 97%), rgb(248 250 252 / 92%));
     border: 1px solid rgb(148 163 184 / 16%);
-    border-radius: 20px;
+    border-radius: var(--radius-xl);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 56%),
       0 10px 24px rgb(15 23 42 / 5%);
@@ -544,7 +540,7 @@
     padding: 4px;
     background: rgb(255 255 255 / 92%);
     border: 1px solid rgb(148 163 184 / 16%);
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
   }
 
   :deep(.fa-asset-btn) {
@@ -558,7 +554,7 @@
     cursor: pointer;
     background: transparent;
     border: 1px solid transparent;
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     transition: all 0.2s ease;
   }
 

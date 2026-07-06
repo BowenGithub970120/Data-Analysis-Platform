@@ -56,12 +56,12 @@
           symbol: isBuy ? 'triangle' : 'triangle',
           symbolRotate: isBuy ? 0 : 180,
           symbolSize: 16,
-          itemStyle: { color: isBuy ? 'var(--art-success)' : 'var(--art-error)' },
+          itemStyle: { color: isBuy ? 'var(--art-error)' : 'var(--art-success)' },
           label: {
             show: true,
             formatter: isBuy ? '买' : '卖',
             position: isBuy ? 'top' : 'bottom',
-            color: isBuy ? 'var(--art-success)' : 'var(--art-error)',
+            color: isBuy ? 'var(--art-error)' : 'var(--art-success)',
             fontSize: 11,
             fontWeight: 700
           }

@@ -407,7 +407,7 @@
     width: 100%;
     height: 280px;
     margin-bottom: 12px;
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
   }
 
   .drawer-empty {
@@ -446,7 +446,7 @@
     cursor: pointer;
     background: var(--el-fill-color-lighter);
     border: 1px solid var(--el-border-color-light);
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
     transition: all 0.15s;
 
     &:hover {

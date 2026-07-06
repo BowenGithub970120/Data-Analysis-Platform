@@ -29,7 +29,7 @@ $sktime-drawer-height: 60vh;
       margin: 0 6px;
       content: '';
       background: var(--el-fill-color-light);
-      border-radius: 2px;
+      border-radius: var(--radius-xs);
       transition: background 0.4s ease;
     }
 
@@ -179,7 +179,7 @@ $sktime-drawer-height: 60vh;
 
   &::-webkit-scrollbar-thumb {
     background: var(--el-border-color);
-    border-radius: 2px;
+    border-radius: var(--radius-xs);
   }
 
   &__section {
@@ -207,7 +207,7 @@ $sktime-drawer-height: 60vh;
   padding: 8px 10px;
   cursor: pointer;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   transition: all 0.15s ease;
 
   &:hover {
@@ -280,7 +280,7 @@ $sktime-drawer-height: 60vh;
 
   &::-webkit-scrollbar-thumb {
     background: var(--el-border-color);
-    border-radius: 2px;
+    border-radius: var(--radius-xs);
   }
 }
 
@@ -531,6 +531,6 @@ $sktime-drawer-height: 60vh;
     padding: 18px;
     background: var(--el-bg-color-overlay);
     border: 1px solid var(--el-border-color-light);
-    border-radius: 20px;
+    border-radius: var(--radius-xl);
   }
 }

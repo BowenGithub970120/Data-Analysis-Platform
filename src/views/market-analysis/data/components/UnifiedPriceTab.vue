@@ -422,15 +422,16 @@
     ElMessage
   } from 'element-plus'
   import { Filter } from '@element-plus/icons-vue'
-  import { useDark } from '@vueuse/core'
   import dayjs from 'dayjs'
   import { useButtonPermission } from '@/hooks'
   import ArtTable from '@/components/core/tables/art-table/index.vue'
   import ArtTableHeader from '@/components/core/tables/art-table-header/index.vue'
   import { useMarketPriceTab } from '../composables/useMarketPriceTab'
   import { getMarketPrices, type MarketPriceRecord } from '@/api/market/market-price'
+  import { useSettingStore } from '@/store/modules/setting'
 
-  const isDark = useDark()
+  const settingStore = useSettingStore()
+  const isDark = computed(() => settingStore.isDark)
   const showFilters = ref(true)
   const selectedIds = ref<number[]>([])
 

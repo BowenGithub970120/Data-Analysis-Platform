@@ -216,11 +216,11 @@
         height: 6px;
         overflow: hidden;
         background: var(--el-fill-color);
-        border-radius: 3px;
+        border-radius: var(--radius-xs);
 
         .bar-fill {
           height: 100%;
-          border-radius: 3px;
+          border-radius: var(--radius-xs);
           transition: width 0.6s ease;
         }
       }

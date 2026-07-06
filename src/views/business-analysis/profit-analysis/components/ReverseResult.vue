@@ -423,7 +423,7 @@
             padding: 16px;
             background: white;
             border: 2px solid var(--el-border-color-light);
-            border-radius: 10px;
+            border-radius: var(--radius-lg);
             transition: all 0.3s;
 
             &:hover {
@@ -444,7 +444,7 @@
                 var(--el-color-primary-light-9) 0%,
                 var(--el-color-primary-light-8) 100%
               );
-              border-radius: 10px;
+              border-radius: var(--radius-lg);
 
               i {
                 font-size: 24px;

@@ -398,7 +398,7 @@
     padding: 8px 12px;
     background: rgb(99 102 241 / 3%);
     border: 1px solid rgb(99 102 241 / 8%);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
   }
 
   .gpb-select--preprocess {

@@ -45,7 +45,7 @@ $macro-card-gap: 16px;
   margin-bottom: $macro-card-gap;
   background: var(--el-bg-color, #fff);
   border: 1px solid var(--el-border-color-lighter, #ebeef5);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
 }
 
 // ── 工具栏条（非卡片样式，更轻量） ──
@@ -57,7 +57,7 @@ $macro-card-gap: 16px;
   margin-bottom: $macro-card-gap;
   background: var(--el-bg-color, #fff);
   border: 1px solid var(--el-border-color-lighter, #ebeef5);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 
   &__title {
     font-size: 15px;

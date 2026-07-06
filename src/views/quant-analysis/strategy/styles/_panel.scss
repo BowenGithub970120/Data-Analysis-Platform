@@ -111,7 +111,7 @@
     color: var(--text-faint);
     background: rgb(148 163 184 / 8%);
     border: 1px solid rgb(148 163 184 / 30%);
-    border-radius: 3px;
+    border-radius: var(--radius-xs);
   }
 
   @media (width <= 1023px) {
@@ -222,7 +222,7 @@
   padding: 16px;
   background: rgb(248 250 252 / 40%);
   border: 1px solid rgb(148 163 184 / 14%);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
 
 // ─── 可折叠区块 ──────────────────────────────────────────────
@@ -230,7 +230,7 @@
   overflow: hidden;
   background: rgb(248 250 252 / 60%);
   border: 1px solid rgb(148 163 184 / 22%);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
 
 .sr-section-header {
@@ -289,7 +289,7 @@
   padding: 10px 14px;
   background: rgb(248 250 252 / 60%);
   border: 1px solid rgb(148 163 184 / 22%);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
 
 // ─── 代码编辑器 ──────────────────────────────────────────────

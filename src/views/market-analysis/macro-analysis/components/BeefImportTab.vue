@@ -528,7 +528,7 @@
       margin-bottom: 16px;
       background: var(--el-bg-color, #fff);
       border: 1px solid var(--el-border-color-lighter, var(--art-gray-300));
-      border-radius: 10px;
+      border-radius: var(--radius-lg);
 
       &-title {
         font-size: 16px;
@@ -542,7 +542,7 @@
       margin-bottom: 16px;
       background: var(--el-bg-color, #fff);
       border: 1px solid var(--el-border-color-lighter, var(--art-gray-300));
-      border-radius: 14px;
+      border-radius: var(--radius-lg);
     }
 
     .beef-import-error {
@@ -564,7 +564,7 @@
       padding: 16px;
       background: var(--el-bg-color, #fff);
       border: 1px solid var(--el-border-color-lighter, var(--art-gray-300));
-      border-radius: 14px;
+      border-radius: var(--radius-lg);
 
       // 汇易网双轴图 / 多口径对比图占整行
       &--wide {

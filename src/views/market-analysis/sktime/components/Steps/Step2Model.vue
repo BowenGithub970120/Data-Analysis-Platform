@@ -263,7 +263,7 @@
       color-mix(in srgb, var(--el-color-primary) 4%, transparent)
     );
     border: 1px solid color-mix(in srgb, var(--el-color-primary) 20%, var(--el-border-color));
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
 
     &__label {
       font-size: 11px;

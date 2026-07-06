@@ -148,6 +148,6 @@
   .insight-item {
     padding: 14px 16px;
     background: var(--el-fill-color-light);
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
   }
 </style>

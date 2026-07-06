@@ -414,7 +414,7 @@
     line-height: 1.2;
     color: #409eff;
     background: rgb(64 158 255 / 10%);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
   }
 
   :deep(.el-collapse-item__header) {

@@ -98,7 +98,7 @@
     progressBarBg: '#1385FF',
     completedBg: '#57D187',
     circle: false,
-    radius: 'calc(var(--custom-radius) / 3 + 2px)',
+    radius: 'var(--radius-md)',
     handlerIcon: 'solar:double-alt-arrow-right-linear',
     successIcon: 'ri:check-fill',
     handlerBg: '#fff',

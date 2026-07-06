@@ -214,7 +214,7 @@
             {
               value: profitAnalysis.netProfit,
               itemStyle: {
-                color: profitAnalysis.netProfit >= 0 ? 'var(--art-success)' : 'var(--art-error)'
+                color: profitAnalysis.netProfit >= 0 ? 'var(--art-error)' : 'var(--art-success)'
               }
             }
           ],

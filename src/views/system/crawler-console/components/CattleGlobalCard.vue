@@ -1,0 +1,337 @@
+<template>
+  <div class="cg-card" :class="{ 'is-running': isRunning, 'is-error': hasError }">
+    <!-- 顶部：显示名 + 脚本名 + 目标DB -->
+    <div class="cg-card__header">
+      <div class="cg-card__title-row">
+        <span class="cg-card__display-name">{{ config.displayName }}</span>
+        <span class="cg-card__script-name">{{ config.scriptName }}</span>
+      </div>
+      <div class="cg-card__db" :title="config.targetDb">{{ config.targetDb }}</div>
+    </div>
+
+    <!-- Badge 行 -->
+    <div v-if="config.badges.length > 0" class="cg-card__badges">
+      <span v-for="badge in config.badges" :key="badge" class="cg-card__badge">
+        {{ badge }}
+      </span>
+    </div>
+
+    <!-- 指标行 -->
+    <div class="cg-card__metrics">
+      <!-- DDD 模式进度条 -->
+      <div v-if="isDDDMode && dddStatus" class="cg-card__metric cg-card__metric--full">
+        <span class="cg-card__metric-label">已采集</span>
+        <div class="cg-card__progress-wrap">
+          <div
+            class="cg-card__progress-bar"
+            :style="{ width: dddProgressPercent + '%' }"
+            :class="dddProgressClass"
+          />
+          <span class="cg-card__progress-text">
+            {{ dddStatus.tableCount }} 表 · {{ formatNumber(dddStatus.totalRows) }} 行
+          </span>
+        </div>
+      </div>
+      <!-- 旧模式指标 -->
+      <template v-if="!isDDDMode">
+        <!-- 上次运行时间 -->
+        <div class="cg-card__metric">
+          <span class="cg-card__metric-label">上次运行</span>
+          <span class="cg-card__metric-value">{{ lastRunText }}</span>
+        </div>
+        <!-- 耗时 -->
+        <div class="cg-card__metric">
+          <span class="cg-card__metric-label">耗时</span>
+          <span class="cg-card__metric-value">{{ durationText }}</span>
+        </div>
+      </template>
+      <!-- 运行状态 -->
+      <div class="cg-card__metric">
+        <span class="cg-card__metric-label">状态</span>
+        <span class="cg-card__state-pill" :class="stateClass">{{ stateLabel }}</span>
+      </div>
+      <!-- DDD 最后采集 / 旧模式预估 -->
+      <div class="cg-card__metric">
+        <span class="cg-card__metric-label">{{ isDDDMode ? '最后采集' : '预估' }}</span>
+        <span class="cg-card__metric-value cg-card__metric-value--muted">
+          {{ isDDDMode ? dddLastFetchedText : config.estimatedDuration }}
+        </span>
+      </div>
+    </div>
+
+    <!-- 按钮行 -->
+    <div class="cg-card__actions">
+      <button
+        v-if="isRunning"
+        class="cg-card__btn cg-card__btn--stop"
+        :disabled="loading"
+        @click="handleStop"
+      >
+        <span class="cg-card__btn-dot cg-card__btn-dot--stop" />
+        {{ loading ? '停止中...' : '停止' }}
+      </button>
+      <button
+        v-else
+        class="cg-card__btn cg-card__btn--run"
+        :disabled="loading"
+        @click="handleStart"
+      >
+        <span class="cg-card__btn-dot cg-card__btn-dot--run" />
+        {{ loading ? '启动中...' : '运行' }}
+      </button>
+      <button
+        class="cg-card__btn cg-card__btn--ghost"
+        :class="{ 'is-active': logExpanded }"
+        @click="toggleLogs"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+          <line x1="16" y1="13" x2="8" y2="13" />
+          <line x1="16" y1="17" x2="8" y2="17" />
+          <polyline points="10 9 9 9 8 9" />
+        </svg>
+        日志
+        <span v-if="logLines.length > 0" class="cg-card__log-count">{{ logLines.length }}</span>
+      </button>
+      <button
+        v-if="logLines.length > 0"
+        class="cg-card__btn cg-card__btn--ghost cg-card__btn--clear"
+        title="清空日志"
+        @click="handleClearLogs"
+      >
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <polyline points="3 6 5 6 21 6" />
+          <path
+            d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
+          />
+        </svg>
+      </button>
+    </div>
+
+    <!-- 日志面板 -->
+    <div v-if="logExpanded" class="cg-card__log-panel">
+      <div v-if="logLines.length === 0" class="cg-card__log-empty">暂无日志</div>
+      <div v-else ref="logBoxRef" class="cg-card__log-box">
+        <div v-for="(line, i) in logLines" :key="i" class="cg-card__log-line">
+          {{ line }}
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+  import { computed, ref, nextTick, watch } from 'vue'
+  import {
+    startCattleGlobalScript,
+    stopCattleGlobalScript,
+    getCattleGlobalLogs,
+    clearCattleGlobalLogs,
+    startCGDDDFetch,
+    stopCGDDDFetch,
+    type CattleGlobalCardConfig,
+    type CattleGlobalStatus,
+    type CGDDDSourceStatus
+  } from '@/api/system/crawler-manage'
+
+  interface Props {
+    config: CattleGlobalCardConfig
+    status: CattleGlobalStatus | null
+    dddStatus?: CGDDDSourceStatus | null
+    isDDDMode?: boolean
+  }
+
+  const props = withDefaults(defineProps<Props>(), {
+    dddStatus: null,
+    isDDDMode: false
+  })
+
+  const emit = defineEmits<{
+    (e: 'start', key: string): void
+    (e: 'stop', key: string): void
+    (e: 'clear-logs', key: string): void
+  }>()
+
+  // ── DDD 模式派生状态 ──
+  const dddProgressPercent = computed(() => {
+    if (!props.dddStatus) return 0
+    // 基于 tableCount 估算进度（最多 50 张表 = 100%）
+    const maxTables = 50
+    return Math.min(100, Math.round((props.dddStatus.tableCount / maxTables) * 100))
+  })
+
+  const dddProgressClass = computed(() => {
+    const pct = dddProgressPercent.value
+    if (pct >= 80) return 'is-high'
+    if (pct >= 40) return 'is-mid'
+    return 'is-low'
+  })
+
+  const dddLastFetchedText = computed(() => {
+    const t = props.dddStatus?.lastFetched
+    if (!t) return '—'
+    return relativeTime(t)
+  })
+
+  function formatNumber(n: number): string {
+    if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M'
+    if (n >= 1_000) return (n / 1_000).toFixed(1) + 'K'
+    return String(n)
+  }
+
+  // ── 旧模式派生状态 ──
+  // ── 旧模式派生状态 ──
+  const isRunning = computed(() => props.status?.running ?? false)
+  const hasError = computed(() => Boolean(props.status?.start_error))
+
+  const lastRunText = computed(() => {
+    const t = props.status?.last_run
+    if (!t) return '—'
+    return relativeTime(t)
+  })
+
+  const durationText = computed(() => {
+    const d = props.status?.last_duration
+    if (d == null) return '—'
+    if (d < 60) return `${Math.round(d)}s`
+    const m = Math.floor(d / 60)
+    const s = Math.round(d % 60)
+    return s > 0 ? `${m}min ${s}s` : `${m}min`
+  })
+
+  const stateLabel = computed(() => {
+    if (props.isDDDMode && props.dddStatus) {
+      if (props.dddStatus.status === 'running') return 'RUNNING'
+      if (props.dddStatus.status === 'error') return 'ERROR'
+      if (props.dddStatus.tableCount > 0) return 'DONE'
+      return 'IDLE'
+    }
+    if (isRunning.value) return 'RUNNING'
+    if (hasError.value) return 'ERROR'
+    return 'IDLE'
+  })
+
+  const stateClass = computed(() => {
+    if (props.isDDDMode && props.dddStatus) {
+      if (props.dddStatus.status === 'running') return 'is-running'
+      if (props.dddStatus.status === 'error') return 'is-error'
+      if (props.dddStatus.tableCount > 0) return 'is-done'
+      return 'is-idle'
+    }
+    if (isRunning.value) return 'is-running'
+    if (hasError.value) return 'is-error'
+    return 'is-idle'
+  })
+
+  // ── 日志 ──
+  const logExpanded = ref(false)
+  const logLines = ref<string[]>([])
+  const loading = ref(false)
+  const logBoxRef = ref<HTMLElement | null>(null)
+
+  async function toggleLogs() {
+    logExpanded.value = !logExpanded.value
+    if (logExpanded.value && logLines.value.length === 0) {
+      await fetchLogs()
+    }
+    await nextTick()
+    scrollLogToBottom()
+  }
+
+  async function fetchLogs() {
+    try {
+      const lines = await getCattleGlobalLogs(props.config.key)
+      logLines.value = lines
+    } catch {
+      // 静默失败
+    }
+  }
+
+  function scrollLogToBottom() {
+    nextTick(() => {
+      if (logBoxRef.value) {
+        logBoxRef.value.scrollTop = logBoxRef.value.scrollHeight
+      }
+    })
+  }
+
+  watch(logLines, scrollLogToBottom)
+
+  // ── 操作 ──
+  async function handleStart() {
+    loading.value = true
+    try {
+      if (props.isDDDMode) {
+        await startCGDDDFetch(props.config.key)
+      } else {
+        await startCattleGlobalScript(props.config.key)
+      }
+      emit('start', props.config.key)
+    } catch {
+      // 错误由父级轮询状态感知
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function handleStop() {
+    loading.value = true
+    try {
+      if (props.isDDDMode) {
+        await stopCGDDDFetch(props.config.key)
+      } else {
+        await stopCattleGlobalScript(props.config.key)
+      }
+      emit('stop', props.config.key)
+    } catch {
+      // 同上
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function handleClearLogs() {
+    try {
+      await clearCattleGlobalLogs(props.config.key)
+      logLines.value = []
+      emit('clear-logs', props.config.key)
+    } catch {
+      // 静默
+    }
+  }
+
+  // ── 工具 ──
+  function relativeTime(iso: string): string {
+    const diff = Date.now() - new Date(iso).getTime()
+    const sec = Math.floor(diff / 1000)
+    if (sec < 60) return `${sec}秒前`
+    const min = Math.floor(sec / 60)
+    if (min < 60) return `${min}分钟前`
+    const hr = Math.floor(min / 60)
+    if (hr < 24) return `${hr}小时前`
+    const day = Math.floor(hr / 24)
+    if (day < 30) return `${day}天前`
+    return iso.slice(0, 10)
+  }
+</script>
+
+<style scoped lang="scss" src="./CattleGlobalCard.scss"></style>

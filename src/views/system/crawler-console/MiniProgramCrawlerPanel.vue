@@ -491,7 +491,7 @@
     overflow: hidden;
     background: var(--bg-panel, #141428);
     border: 1px solid rgb(255 255 255 / 8%);
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
     box-shadow: 0 24px 80px rgb(0 0 0 / 50%);
   }
 
@@ -539,7 +539,7 @@
     padding: 14px;
     background: rgb(255 255 255 / 2%);
     border: 1px solid rgb(255 255 255 / 6%);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
   }
 
   .config-dialog-footer {

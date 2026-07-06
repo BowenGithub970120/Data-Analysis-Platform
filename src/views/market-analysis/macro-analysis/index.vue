@@ -471,7 +471,7 @@
     padding: 0 16px;
     margin-bottom: 16px;
     background: #fff;
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     box-shadow: 0 1px 4px rgb(0 0 0 / 4%);
 
     .macro-main-tabs {
@@ -505,7 +505,7 @@
   .macro-skeleton {
     padding: 24px;
     background: #fff;
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
   }
 
   .domestic-kline-section {
@@ -525,7 +525,7 @@
     margin-bottom: 16px;
     background: #fff;
     border: 1px solid var(--el-border-color-lighter, #ebeef5);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
 
     &-title {
       font-size: 16px;

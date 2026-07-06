@@ -28,7 +28,7 @@
     gap: 4px;
     min-width: 0;
     padding: 14px 16px;
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
   }
 
   .fa-kpi-card__icon {

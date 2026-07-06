@@ -407,22 +407,22 @@
 
   .side-buy {
     font-weight: 500;
-    color: #16a34a;
+    color: var(--art-error);
   }
 
   .side-sell {
     font-weight: 500;
-    color: #dc2626;
+    color: var(--art-success);
   }
 
   .pnl-up {
     font-weight: 500;
-    color: #16a34a;
+    color: var(--art-error);
   }
 
   .pnl-down {
     font-weight: 500;
-    color: #dc2626;
+    color: var(--art-success);
   }
 
   .text-muted {

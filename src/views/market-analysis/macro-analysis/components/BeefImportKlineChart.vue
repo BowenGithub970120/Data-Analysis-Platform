@@ -906,7 +906,7 @@
     padding: 16px;
     background: var(--el-bg-color, #fff);
     border: 1px solid var(--el-border-color-lighter, #ebeef5);
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
 
     .kline-header {
       display: flex;

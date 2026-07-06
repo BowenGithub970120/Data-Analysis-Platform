@@ -107,7 +107,7 @@
     if (observed != null) {
       markLineData.push({
         xAxis: observed.toFixed(3),
-        lineStyle: { color: '#ef4444', type: 'solid', width: 2 },
+        lineStyle: { color: 'var(--art-error)', type: 'solid', width: 2 },
         label: { formatter: `观测值 ${observed.toFixed(3)}`, fontSize: 10 }
       })
     }
@@ -215,9 +215,9 @@
     border-radius: 6px;
 
     &--stable {
-      color: #22c55e;
-      background: rgb(34 197 94 / 10%);
-      border: 1px solid rgb(34 197 94 / 30%);
+      color: var(--art-error);
+      background: rgb(239 68 68 / 10%);
+      border: 1px solid rgb(239 68 68 / 30%);
     }
 
     &--unknown {
@@ -266,11 +266,11 @@
 
   :deep(.ic-positive) {
     font-weight: 600;
-    color: #ef4444;
+    color: var(--art-error);
   }
 
   :deep(.ic-negative) {
     font-weight: 600;
-    color: #22c55e;
+    color: var(--art-success);
   }
 </style>

@@ -22,7 +22,7 @@
               <template #default="{ row }">
                 <span
                   :style="{
-                    color: row.icMean > 0 ? 'var(--art-success)' : 'var(--art-error)',
+                    color: row.icMean > 0 ? 'var(--art-error)' : 'var(--art-success)',
                     fontWeight: 700
                   }"
                 >
@@ -62,10 +62,10 @@
                   :style="{
                     color:
                       row.comparison === '优于'
-                        ? 'var(--art-success)'
+                        ? 'var(--art-error)'
                         : row.comparison === '持平'
                           ? 'var(--art-gray-600)'
-                          : 'var(--art-error)',
+                          : 'var(--art-success)',
                     fontWeight: 700
                   }"
                 >

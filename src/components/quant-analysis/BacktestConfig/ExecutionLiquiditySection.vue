@@ -137,7 +137,7 @@
     padding: 8px 12px;
     background: rgb(15 23 42 / 3%);
     border: 1px solid rgb(148 163 184 / 14%);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
 
     label {
       flex: 1 1 0;

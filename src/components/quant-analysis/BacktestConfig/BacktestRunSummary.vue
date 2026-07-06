@@ -166,7 +166,7 @@
     font-size: 12px;
     line-height: 1.65;
     border: 1px solid transparent;
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
   }
 
   .strategy-alert i {

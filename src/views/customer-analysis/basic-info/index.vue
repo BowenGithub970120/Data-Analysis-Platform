@@ -135,7 +135,7 @@
     gap: 8px;
     padding: 18px;
     background: linear-gradient(135deg, rgb(64 158 255 / 12%), rgb(64 158 255 / 2%));
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
   }
 
   .stat-label {

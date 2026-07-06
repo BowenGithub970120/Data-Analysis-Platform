@@ -212,7 +212,7 @@
     padding: 0 2rem;
     overflow: hidden;
     color: white;
-    border-radius: calc(var(--custom-radius) + 2px) !important;
+    border-radius: var(--radius-lg) !important;
 
     &__content {
       position: relative;
@@ -267,7 +267,7 @@
       height: 140%;
       content: '';
       background: rgb(255 255 255 / 10%);
-      border-radius: 30%;
+      border-radius: 50%;
       transform: rotate(-20deg);
     }
 

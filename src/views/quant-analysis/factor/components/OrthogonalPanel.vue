@@ -438,7 +438,7 @@
     margin: 0 auto;
     color: #6366f1;
     background: linear-gradient(135deg, rgb(99 102 241 / 12%), rgb(139 92 246 / 18%));
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
 
     i {
       font-size: 17px;
@@ -479,9 +479,9 @@
     border-radius: 12px;
 
     &.tone-success {
-      color: #22c55e;
-      background: rgb(34 197 94 / 10%);
-      border: 1px solid rgb(34 197 94 / 20%);
+      color: var(--art-error);
+      background: rgb(239 68 68 / 10%);
+      border: 1px solid rgb(239 68 68 / 20%);
     }
 
     &.tone-warning {
@@ -491,9 +491,9 @@
     }
 
     &.tone-danger {
-      color: #ef4444;
-      background: rgb(239 68 68 / 10%);
-      border: 1px solid rgb(239 68 68 / 20%);
+      color: var(--art-success);
+      background: rgb(34 197 94 / 10%);
+      border: 1px solid rgb(34 197 94 / 20%);
     }
 
     &.tone-info {
@@ -504,7 +504,7 @@
   }
 
   .text-green-500 {
-    color: var(--el-color-success, #22c55e);
+    color: var(--art-success);
   }
 
   .text-yellow-500 {

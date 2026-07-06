@@ -649,7 +649,7 @@
       height: 52px;
       font-size: 16px;
       font-weight: 600;
-      border-radius: 26px;
+      border-radius: var(--radius-xl);
       box-shadow: 0 4px 12px rgb(64 158 255 / 30%);
       transition: all 0.3s;
 

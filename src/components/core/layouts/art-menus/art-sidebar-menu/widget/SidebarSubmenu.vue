@@ -283,7 +283,7 @@
       --quant-menu-gradient,
       linear-gradient(135deg, rgb(37 99 235 / 10%), rgb(16 185 129 / 8%))
     );
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     opacity: 0;
     transition: opacity 0.2s ease;
   }

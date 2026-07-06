@@ -278,7 +278,7 @@
     border-color: var(--color-g-300); /* b-gray-3 默认值 */
     border-style: dashed;
     border-width: 1px;
-    border-radius: 0.375rem;
+    border-radius: var(--radius-sm);
     transition: all 300ms ease;
 
     // dark 模式样式（保留原自定义变量）
@@ -323,7 +323,7 @@
       justify-content: center;
       width: 100%;
       height: 100%;
-      border-radius: 0.375rem;
+      border-radius: var(--radius-sm);
       transition: all 300ms ease;
 
       .icon {

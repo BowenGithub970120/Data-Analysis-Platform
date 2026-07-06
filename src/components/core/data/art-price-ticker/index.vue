@@ -295,7 +295,7 @@
   }
 
   .flash-overlay {
-    border-radius: 2px;
+    border-radius: var(--radius-xs);
   }
 
   .bg-profit-flash {

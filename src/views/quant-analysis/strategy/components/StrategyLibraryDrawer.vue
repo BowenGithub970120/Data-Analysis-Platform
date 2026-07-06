@@ -685,7 +685,7 @@
     min-height: 220px;
     color: var(--art-gray-400, var(--art-gray-600));
     border: 1px dashed rgb(148 163 184 / 30%);
-    border-radius: 18px;
+    border-radius: var(--radius-xl);
 
     i {
       font-size: 40px;

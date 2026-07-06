@@ -294,7 +294,7 @@
     padding: 0;
     overflow-y: auto;
     background: var(--el-bg-color);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     box-shadow: 0 8px 32px rgb(0 0 0 / 15%);
   }
 
@@ -367,7 +367,7 @@
     font-size: 10px;
     color: var(--el-color-warning);
     background: var(--el-color-warning-light-9);
-    border-radius: 3px;
+    border-radius: var(--radius-xs);
   }
 
   .model-chips {

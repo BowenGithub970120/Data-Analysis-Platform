@@ -826,7 +826,7 @@
       padding: 8px 12px;
       background: rgb(15 23 42 / 3%);
       border: 1px solid rgb(148 163 184 / 14%);
-      border-radius: 10px;
+      border-radius: var(--radius-lg);
 
       label {
         flex: 1 1 0;
@@ -935,7 +935,7 @@
     padding: 14px;
     background: rgb(59 130 246 / 6%);
     border: 1px dashed rgb(59 130 246 / 35%);
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
   }
 
   .upload-card__head {

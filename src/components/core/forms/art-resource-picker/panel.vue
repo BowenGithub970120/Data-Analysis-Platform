@@ -107,7 +107,7 @@
         :menu-items="menu.items"
         :menu-width="180"
         :submenu-width="140"
-        :border-radius="10"
+        :border-radius="12"
         @select="menu.handleSelect"
       />
     </div>
@@ -695,7 +695,7 @@
         width: 40px;
         height: 40px;
         background-color: rgb(209 213 219 / 100%); /* bg-gray-3 */
-        border-radius: 10px;
+        border-radius: var(--radius-lg);
         box-shadow:
           inset 0 4px 6px -1px rgb(0 0 0 / 10%),
           inset 0 2px 4px -2px rgb(0 0 0 / 10%);

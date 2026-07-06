@@ -381,7 +381,7 @@
     width: 36px;
     height: 36px;
     font-size: 18px;
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
   }
 
   .fa-alert-icon--critical {

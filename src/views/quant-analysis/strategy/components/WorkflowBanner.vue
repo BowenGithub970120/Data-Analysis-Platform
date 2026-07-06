@@ -222,7 +222,7 @@
       padding: 1px 4px;
       font-size: 10px;
       border: 1px solid currentcolor;
-      border-radius: 3px;
+      border-radius: var(--radius-xs);
     }
   }
 </style>

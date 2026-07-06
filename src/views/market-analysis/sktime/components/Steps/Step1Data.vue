@@ -365,7 +365,7 @@
     cursor: pointer;
     background: var(--el-fill-color-light);
     border: 1px solid var(--el-border-color-light);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     transition: all 0.15s;
 
     &:hover {

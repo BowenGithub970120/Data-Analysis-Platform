@@ -128,7 +128,7 @@
   .sr-version-strip {
     margin-bottom: 14px;
     overflow: hidden;
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
     transition: box-shadow 0.25s ease;
 
     &:hover {
@@ -181,7 +181,7 @@
     font-weight: 500;
     color: var(--art-gray-600);
     background: rgb(148 163 184 / 12%);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
 
     html.dark & {
       color: var(--art-gray-600);
@@ -253,7 +253,7 @@
 
     &::-webkit-scrollbar-thumb {
       background: rgb(148 163 184 / 30%);
-      border-radius: 2px;
+      border-radius: var(--radius-xs);
     }
   }
 
@@ -383,7 +383,7 @@
       text-align: center;
       background: var(--art-gray-100);
       border: 1px solid rgb(226 232 240 / 60%);
-      border-radius: 10px;
+      border-radius: var(--radius-lg);
       transition: all 0.2s ease;
 
       html.dark & {

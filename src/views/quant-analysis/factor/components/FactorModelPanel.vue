@@ -263,7 +263,7 @@
     cursor: pointer;
     background: transparent;
     border: 1px solid var(--el-border-color);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     transition: all 0.18s ease;
 
     &.is-active {

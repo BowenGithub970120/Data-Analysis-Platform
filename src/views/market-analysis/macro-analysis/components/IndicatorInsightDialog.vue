@@ -256,7 +256,7 @@
 
     &::-webkit-scrollbar-thumb {
       background: #ddd;
-      border-radius: 2px;
+      border-radius: var(--radius-xs);
     }
   }
 
@@ -367,7 +367,7 @@
     margin-left: auto;
     font-size: 12px;
     font-weight: 600;
-    border-radius: 20px;
+    border-radius: var(--radius-xl);
 
     &--bullish {
       color: #fff;

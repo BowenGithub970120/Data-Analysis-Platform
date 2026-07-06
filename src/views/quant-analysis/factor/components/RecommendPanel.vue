@@ -266,7 +266,7 @@
     padding: 12px 16px;
     background: rgb(59 130 246 / 6%);
     border: 1px solid rgb(59 130 246 / 12%);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
   }
 
   .ai-rec-current-label {
@@ -288,7 +288,7 @@
     font-size: 13px;
     color: var(--qa-text-sub, var(--art-gray-700));
     background: rgb(148 163 184 / 6%);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
   }
 
   // ── 推荐区块 ─────────────────────────────────────────────────────────────────
@@ -324,7 +324,7 @@
     font-weight: 700;
     color: #fff;
     background: var(--chart-8);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
   }
 
   // ── 因子卡片 ─────────────────────────────────────────────────────────────────
@@ -340,7 +340,7 @@
     cursor: pointer;
     background: rgb(255 255 255 / 60%);
     border: 1px solid var(--qa-border, rgb(148 163 184 / 16%));
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     transition: all 0.2s ease;
 
     &:hover {
@@ -381,7 +381,7 @@
     cursor: pointer;
     background: rgb(255 255 255 / 60%);
     border: 1px solid var(--qa-border, rgb(148 163 184 / 16%));
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     transition: all 0.2s ease;
 
     &:hover {

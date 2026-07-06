@@ -4,7 +4,7 @@
   overflow: hidden;
   border: 1px solid var(--el-border-color);
   border: 1px solid color-mix(in srgb, var(--el-border-color) 48%, transparent);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
 
   &__header {
     display: flex;
@@ -41,7 +41,7 @@
     color: var(--el-text-color-secondary);
     background: var(--el-fill-color);
     background: color-mix(in srgb, var(--el-fill-color) 80%, transparent);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
   }
 
   &__body {
@@ -222,7 +222,7 @@
   background: var(--el-fill-color-lighter);
   background: color-mix(in srgb, var(--el-fill-color-lighter) 60%, transparent);
   border: 1px solid var(--el-border-color-lighter);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 
   &__header {
     display: flex;
@@ -274,7 +274,7 @@
   background: var(--el-fill-color-blank, #0000);
   background: color-mix(in srgb, var(--el-fill-color-blank) 60%, var(--el-fill-color-lighter));
   border: 1px solid var(--el-border-color-lighter);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 
   &__title {
     display: flex;
@@ -292,7 +292,7 @@
     width: 3px;
     height: 14px;
     background: var(--el-color-primary);
-    border-radius: 2px;
+    border-radius: var(--radius-xs);
   }
 }
 
@@ -306,7 +306,7 @@
   background: var(--el-fill-color-lighter);
   background: color-mix(in srgb, var(--el-fill-color-lighter) 70%, transparent);
   border: 1px solid var(--el-border-color-lighter);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 
   &__title {
     font-size: 13px;

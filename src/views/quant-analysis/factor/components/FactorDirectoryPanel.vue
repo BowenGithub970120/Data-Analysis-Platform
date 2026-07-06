@@ -376,7 +376,7 @@
     min-width: 80px;
     padding: 8px 16px;
     background: rgb(148 163 184 / 8%);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
 
     &__value {
       font-size: 20px;
@@ -469,7 +469,7 @@
     padding: 1px 8px;
     font-size: 11px;
     font-weight: 500;
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
 
     &.fd-cat--blue {
       color: #3b82f6;

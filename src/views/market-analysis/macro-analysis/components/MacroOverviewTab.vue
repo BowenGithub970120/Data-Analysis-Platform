@@ -301,7 +301,7 @@
       margin-bottom: 16px;
       background: var(--el-bg-color, #fff);
       border: 1px solid var(--el-border-color-lighter, var(--art-gray-300));
-      border-radius: 14px;
+      border-radius: var(--radius-lg);
     }
 
     // ── 图表右上角浮动面板 ──
@@ -335,7 +335,7 @@
         font-size: 12px;
         color: var(--el-color-primary, var(--art-primary));
         background: var(--el-color-primary-light-9, rgb(64 158 255 / 10%));
-        border-radius: 10px;
+        border-radius: var(--radius-lg);
       }
 
       .panel-steps {
@@ -343,7 +343,7 @@
         font-size: 12px;
         color: var(--el-color-success, var(--art-success));
         background: var(--el-color-success-light-9, rgb(103 194 58 / 10%));
-        border-radius: 10px;
+        border-radius: var(--radius-lg);
       }
 
       .panel-annual {
@@ -351,7 +351,7 @@
         font-size: 12px;
         color: var(--el-color-warning, var(--art-warning));
         background: var(--el-color-warning-light-9, rgb(230 162 60 / 10%));
-        border-radius: 10px;
+        border-radius: var(--radius-lg);
       }
 
       .panel-config-btn {

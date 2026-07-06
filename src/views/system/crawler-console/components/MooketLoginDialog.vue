@@ -270,7 +270,7 @@
     overflow: hidden;
     background: var(--bg-panel, #141428);
     border: 1px solid rgb(255 255 255 / 8%);
-    border-radius: 18px;
+    border-radius: var(--radius-xl);
     box-shadow: 0 24px 80px rgb(0 0 0 / 50%);
   }
 

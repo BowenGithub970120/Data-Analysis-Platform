@@ -512,7 +512,7 @@
     background:
       radial-gradient(circle at top, rgb(96 165 250 / 14%), transparent 48%),
       linear-gradient(160deg, rgb(15 23 42 / 90%), rgb(15 23 42 / 72%));
-    border-radius: 22px;
+    border-radius: var(--radius-xl);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 4%);
   }
 
@@ -552,7 +552,7 @@
     color: var(--art-gray-800);
     background: rgb(15 23 42 / 8%);
     border: 1px solid rgb(255 255 255 / 10%);
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
     transition:
       transform 0.2s ease,
       border-color 0.2s ease,

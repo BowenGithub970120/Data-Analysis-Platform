@@ -171,7 +171,7 @@
       margin-bottom: 20px;
       background: rgba(var(--quant-accent-rgb, 64, 158, 255), 0.06);
       border: 1px solid rgba(var(--quant-accent-rgb, 64, 158, 255), 0.2);
-      border-radius: 10px;
+      border-radius: var(--radius-lg);
 
       i {
         flex-shrink: 0;

@@ -24,7 +24,7 @@
       :menu-items="menuItems"
       :menu-width="180"
       :submenu-width="140"
-      :border-radius="10"
+      :border-radius="12"
       @select="handleMenuSelect"
     />
 

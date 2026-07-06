@@ -37,7 +37,7 @@
       margin-bottom: 16px;
       background: var(--el-bg-color, #fff);
       border: 1px solid var(--el-border-color-lighter, var(--art-gray-300));
-      border-radius: 10px;
+      border-radius: var(--radius-lg);
 
       &-title {
         font-size: 16px;

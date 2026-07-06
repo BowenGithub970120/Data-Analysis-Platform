@@ -74,7 +74,7 @@
             >
               {{ f.factorName }}
               <span class="stp-factor-weight">{{ (f.weight * 100).toFixed(0) }}%</span>
-              <span :class="f.direction === 'long' ? 'text-green-500' : 'text-red-500'">
+              <span :class="f.direction === 'long' ? 'text-red-500' : 'text-green-500'">
                 {{ f.direction === 'long' ? '多' : '空' }}
               </span>
             </el-tag>
@@ -122,7 +122,7 @@
               </el-table-column>
               <el-table-column prop="direction" label="方向" width="60">
                 <template #default="{ row }">
-                  <span :class="row.direction === 'long' ? 'text-green-500' : 'text-red-500'">
+                  <span :class="row.direction === 'long' ? 'text-red-500' : 'text-green-500'">
                     {{ row.direction === 'long' ? '多' : '空' }}
                   </span>
                 </template>
@@ -354,7 +354,7 @@ ${factorExprs}
     left: 0;
     width: 4px;
     height: 100%;
-    border-radius: 2px 0 0 2px;
+    border-radius: var(--radius-xs) 0 0 var(--radius-xs);
   }
 
   .stp-card__body {

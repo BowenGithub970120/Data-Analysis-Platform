@@ -206,7 +206,7 @@
     cursor: pointer;
     background: rgb(255 255 255 / 60%);
     border: 1px solid rgb(148 163 184 / 15%);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     transition: all 0.15s ease;
 
     &:hover {
@@ -283,7 +283,7 @@
     font-weight: 600;
     color: #ca8a04;
     background: rgb(234 179 8 / 10%);
-    border-radius: 3px;
+    border-radius: var(--radius-xs);
   }
 
   .fa-history-item__actions {

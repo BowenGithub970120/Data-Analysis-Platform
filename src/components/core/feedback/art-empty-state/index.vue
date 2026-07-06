@@ -214,7 +214,7 @@
     padding: var(--space-2) var(--space-4);
     font-size: 0.875rem;
     font-weight: 500;
-    border-radius: 0.375rem;
+    border-radius: var(--radius-sm);
     transition: all 150ms ease;
 
     &.primary,

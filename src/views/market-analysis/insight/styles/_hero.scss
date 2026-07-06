@@ -20,7 +20,7 @@
     color: var(--insight-text-main);
     background: var(--el-color-primary-light-9, #ecf5ff);
     border: 1px solid var(--el-color-primary-light-7, #b3d8ff);
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
   }
 
   .page-hero__content {
@@ -49,7 +49,7 @@
     padding: 12px 14px;
     background: var(--el-bg-color, #fff);
     border: 1px solid var(--el-border-color-lighter, #ebeef5);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
   }
 
   .hero-metric-chip {
@@ -205,7 +205,7 @@
     padding: 16px;
     background: var(--el-bg-color, #fff);
     border: 1px solid var(--el-border-color-lighter, #ebeef5);
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
   }
 
   .hero-brief-card--briefing {
@@ -390,7 +390,7 @@
     color: var(--el-text-color-secondary, #909399);
     background: var(--el-fill-color-light, #f5f7fa);
     border: 1px solid var(--el-border-color-lighter, #ebeef5);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
   }
 
   .metric-chip strong {
