@@ -50,7 +50,7 @@
     &.is-focus {
       background: rgb(255 255 255 / 8%) !important;
       border-color: rgb(100 150 240 / 50%) !important;
-      box-shadow: 0 0 0 3px rgb(80 130 230 / 12%) !important;
+      box-shadow: 0 0 0 3px var(--art-primary) !important;
     }
   }
 
@@ -91,7 +91,7 @@
   /* 进度条：主题色 + 微弱内阴影增加深度 */
   .auth-right-wrap .dv_progress_bar {
     border-radius: 8px 0 0 8px !important;
-    box-shadow: inset 0 0 16px rgb(0 0 0 / 15%);
+    box-shadow: inset 0 0 16px rgba(0,0,0,0.15);
   }
 
   /* 滑块把手：星光感 — 白色 + 蓝紫外发光 */

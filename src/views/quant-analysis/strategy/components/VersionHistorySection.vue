@@ -132,10 +132,10 @@
     transition: box-shadow 0.25s ease;
 
     &:hover {
-      box-shadow: 0 4px 16px rgb(0 0 0 / 6%);
+      box-shadow: var(--shadow-md);
 
       html.dark & {
-        box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
+        box-shadow: var(--shadow-lg);
       }
     }
   }
@@ -210,7 +210,7 @@
     &:hover {
       background: rgb(37 99 235 / 14%);
       border-color: rgb(37 99 235 / 25%);
-      box-shadow: 0 2px 6px rgb(37 99 235 / 12%);
+      box-shadow: 0 2px 6px var(--art-primary);
       transform: translateY(-1px);
     }
 
@@ -319,12 +319,12 @@
       .sr-version-node__dot-inner {
         background: rgb(59 130 246 / 10%);
         border-color: var(--art-primary);
-        box-shadow: 0 0 0 4px rgb(59 130 246 / 12%);
+        box-shadow: 0 0 0 4px var(--art-primary);
 
         html.dark & {
           background: rgb(59 130 246 / 15%);
           border-color: var(--art-primary);
-          box-shadow: 0 0 0 4px rgb(59 130 246 / 15%);
+          box-shadow: 0 0 0 4px var(--art-primary);
         }
 
         i {
@@ -393,11 +393,11 @@
 
       &:hover {
         border-color: rgb(59 130 246 / 30%);
-        box-shadow: 0 2px 8px rgb(0 0 0 / 4%);
+        box-shadow: var(--shadow-xs);
 
         html.dark & {
           border-color: rgb(59 130 246 / 30%);
-          box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
+          box-shadow: var(--shadow-md);
         }
       }
     }

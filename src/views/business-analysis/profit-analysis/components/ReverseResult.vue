@@ -350,7 +350,7 @@
       overflow: hidden;
       border: 2px solid var(--el-color-success);
       border-radius: 12px;
-      box-shadow: 0 4px 16px rgb(103 194 58 / 15%);
+      box-shadow: 0 4px 16px var(--art-success);
 
       .result-header {
         display: flex;
@@ -388,7 +388,7 @@
           .price-value {
             font-size: 42px;
             font-weight: 700;
-            text-shadow: 0 2px 8px rgb(0 0 0 / 20%);
+            text-shadow: var(--shadow-md);
             letter-spacing: 1px;
           }
         }
@@ -428,7 +428,7 @@
 
             &:hover {
               border-color: var(--el-color-primary);
-              box-shadow: 0 4px 12px rgb(64 158 255 / 15%);
+              box-shadow: 0 4px 12px var(--art-primary);
               transform: translateY(-2px);
             }
 
@@ -514,7 +514,7 @@
             transition: all 0.3s;
 
             &:hover {
-              box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
+              box-shadow: var(--shadow-sm);
               transform: translateY(-2px);
             }
 

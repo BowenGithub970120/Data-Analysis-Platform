@@ -12,7 +12,7 @@
   background: var(--default-box-color);
   border: 1px solid var(--art-card-border);
   border-radius: var(--radius-xl);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 4%);
+  box-shadow: var(--shadow-xs);
   transition: all 0.3s ease;
 }
 
@@ -82,7 +82,7 @@ html.dark .bh-results-tabs,
 :global(html.dark) .bh-results-tabs {
   background: var(--default-box-color);
   border-color: var(--art-card-border);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
+  box-shadow: var(--shadow-md);
 }
 
 html.dark .bh-results-tab,
@@ -242,7 +242,7 @@ html.dark .bh-results-tab:focus-visible,
     );
   border: 1px solid color-mix(in srgb, var(--el-color-danger) 12%, var(--art-card-border));
   border-radius: var(--radius-xl);
-  box-shadow: 0 10px 24px rgb(15 23 42 / 6%);
+  box-shadow: var(--shadow-lg);
 }
 
 .bh-optimizer-card__head {

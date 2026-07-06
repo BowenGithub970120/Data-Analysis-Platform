@@ -39,7 +39,7 @@
   .dark .bot-avatar { background: linear-gradient(135deg, oklch(70% 0.23 260deg / 18%), oklch(72% 0.19 231.6deg / 10%)); }
   .bot-avatar-img { width: 100%; height: 100%; object-fit: cover; }
   .status-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; transition: background-color 0.3s ease; }
-  .status-dot.online { background: var(--art-success); box-shadow: 0 0 6px oklch(78% 0.17 166.1deg / 40%); }
+  .status-dot.online { background: var(--art-success); box-shadow: 0 0 6px var(--art-success); }
   .status-dot.offline { background: var(--art-gray-400); }
   .close-btn, .settings-btn { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; color: var(--text-muted); cursor: pointer; background: transparent; border: none; border-radius: var(--radius-sm); transition: all 0.15s ease; }
   .close-btn:hover, .settings-btn:hover { color: var(--text-primary); background: var(--art-hover-color); }

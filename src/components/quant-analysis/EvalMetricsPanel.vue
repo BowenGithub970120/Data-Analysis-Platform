@@ -534,7 +534,7 @@
     background: var(--default-box-color);
     border: 1px solid var(--art-card-border);
     border-radius: var(--radius-lg);
-    box-shadow: 0 2px 8px rgb(0 0 0 / 4%);
+    box-shadow: var(--shadow-xs);
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 
     &::before {
@@ -551,7 +551,7 @@
 
     &:hover {
       border-color: color-mix(in srgb, var(--theme-color) 30%, transparent);
-      box-shadow: 0 4px 12px rgb(0 0 0 / 8%);
+      box-shadow: var(--shadow-md);
       transform: translateY(-2px);
     }
 
@@ -588,7 +588,7 @@
     background: var(--default-box-color);
     border: 1px solid var(--art-card-border);
     border-radius: var(--radius-lg);
-    box-shadow: 0 2px 8px rgb(0 0 0 / 4%);
+    box-shadow: var(--shadow-xs);
   }
 
   .chart-title {
@@ -638,7 +638,7 @@
   :global(html.dark) .eval-kpi-card {
     background: var(--default-box-color);
     border-color: var(--art-card-border);
-    box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
+    box-shadow: var(--shadow-md);
   }
 
   :global(html.dark) .eval-kpi-card:hover {
@@ -656,7 +656,7 @@
   :global(html.dark) .chart-card {
     background: var(--default-box-color);
     border-color: var(--art-card-border);
-    box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
+    box-shadow: var(--shadow-md);
   }
 
   :global(html.dark) .chart-title {

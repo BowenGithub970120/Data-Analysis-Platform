@@ -212,7 +212,7 @@
       transition: all 0.2s;
 
       &.is-active {
-        box-shadow: 0 1px 3px rgb(64 158 255 / 30%);
+        box-shadow: 0 1px 3px var(--art-primary);
       }
 
       &:hover {

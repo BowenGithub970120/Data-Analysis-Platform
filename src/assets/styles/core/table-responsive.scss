@@ -71,11 +71,11 @@
   // 左侧固定列
   .el-table__body-wrapper {
     .el-table__fixed {
-      box-shadow: 2px 0 8px 0 rgba(0, 0, 0, 0.08);
+      box-shadow: var(--shadow-sm);
     }
 
     .el-table__fixed-right {
-      box-shadow: -2px 0 8px 0 rgba(0, 0, 0, 0.08);
+      box-shadow: var(--shadow-sm);
     }
   }
 
@@ -89,11 +89,11 @@
 // 暗色模式固定列
 .dark .el-table {
   .el-table__fixed {
-    box-shadow: 2px 0 8px 0 rgba(0, 0, 0, 0.2);
+    box-shadow: var(--shadow-md);
   }
 
   .el-table__fixed-right {
-    box-shadow: -2px 0 8px 0 rgba(0, 0, 0, 0.2);
+    box-shadow: var(--shadow-md);
   }
 }
 
@@ -137,7 +137,7 @@
     border-radius: 4px;
     white-space: pre-wrap;
     word-break: break-all;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    box-shadow: var(--shadow-md);
   }
 }
 

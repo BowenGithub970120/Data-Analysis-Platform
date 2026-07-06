@@ -472,7 +472,7 @@
     margin-bottom: 16px;
     background: var(--default-box-color);
     border-radius: var(--radius-lg);
-    box-shadow: 0 1px 4px rgb(0 0 0 / 4%);
+    box-shadow: var(--shadow-xs);
 
     .macro-main-tabs {
       flex: 1;

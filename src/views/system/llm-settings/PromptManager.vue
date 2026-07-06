@@ -70,7 +70,7 @@
 <style lang="scss" scoped>
   .prompt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
   .prompt-card { display: flex; flex-direction: column; gap: 12px; padding: 18px; background: var(--default-box-color, #fff); border: 1px solid var(--art-card-border, #ebeef5); border-radius: var(--radius-md, 8px); transition: all 0.2s ease;
-    &:hover { border-color: var(--art-primary-color, #409eff); box-shadow: var(--shadow-sm, 0 1px 2px rgb(0 0 0 / 6%)); }
+    &:hover { border-color: var(--art-primary-color, #409eff); box-shadow: var(--shadow-sm); }
   }
   .prompt-card-head { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
   .prompt-card-title { overflow: hidden; font-size: 14px; font-weight: 600; color: var(--text-primary, #1d2129); text-overflow: ellipsis; white-space: nowrap; }

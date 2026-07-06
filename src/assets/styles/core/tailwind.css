@@ -305,14 +305,14 @@
     box-shadow: var(--shadow-sm);
   }
   .dark .glow-blue {
-    box-shadow: 0 0 20px -5px oklch(0.7 0.23 260 / 0.3);
+    box-shadow: 0 0 20px -5px var(--art-primary);
   }
 
   .glow-green {
     box-shadow: var(--shadow-sm);
   }
   .dark .glow-green {
-    box-shadow: 0 0 20px -5px oklch(0.78 0.17 166.1 / 0.3);
+    box-shadow: 0 0 20px -5px var(--art-success);
   }
 
   /* 页面入场动画 */

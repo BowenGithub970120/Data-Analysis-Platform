@@ -172,9 +172,9 @@ html.dark .el-card {
   background-color: var(--default-box-color) !important;
   border: 0 !important;
   box-shadow:
-    0 6px 16px 0 rgba(0, 0, 0, 0.08),
+    var(--shadow-md),
     0 3px 6px -4px rgba(0, 0, 0, 0.12),
-    0 9px 28px 8px rgba(0, 0, 0, 0.05) !important;
+    var(--shadow-lg) !important;
 
   p {
     font-size: 13px;

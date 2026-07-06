@@ -236,7 +236,7 @@
     background: var(--default-box-color);
     border: 1px solid var(--default-border);
     border-radius: var(--radius-xl);
-    box-shadow: var(--shadow-sm, 0 1px 3px 0 rgb(0 0 0 / 4%));
+    box-shadow: var(--shadow-sm);
     scrollbar-width: none;
 
     &::-webkit-scrollbar {

@@ -87,7 +87,7 @@
     backdrop-filter: blur(20px);
     border: 1px solid rgba(var(--quant-accent-rgb, 64, 158, 255), 0.2);
     border-radius: var(--radius-lg);
-    box-shadow: 0 12px 40px rgb(0 0 0 / 15%);
+    box-shadow: var(--shadow-xl);
 
     &__head {
       display: flex;
@@ -218,7 +218,7 @@
     .sr-version-popover {
       background: rgb(15 23 42 / 98%);
       border-color: rgb(148 163 184 / 12%);
-      box-shadow: 0 12px 40px rgb(0 0 0 / 40%);
+      box-shadow: var(--shadow-xl);
 
       &__head {
         border-color: rgb(148 163 184 / 10%);

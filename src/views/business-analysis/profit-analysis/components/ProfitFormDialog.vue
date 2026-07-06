@@ -468,7 +468,7 @@
     margin-bottom: 30px;
     background: linear-gradient(135deg, var(--art-primary) 0%, var(--chart-4) 100%);
     border-radius: 12px;
-    box-shadow: 0 4px 12px rgb(102 126 234 / 30%);
+    box-shadow: 0 4px 12px var(--art-primary);
   }
 
   .progress-steps {
@@ -529,7 +529,7 @@
       .step-number {
         color: var(--art-primary);
         background: white;
-        box-shadow: 0 4px 12px rgb(255 255 255 / 40%);
+        box-shadow: 0 4px 12px rgba(255,255,255,0.40);
         transform: scale(1.1);
       }
 
@@ -628,7 +628,7 @@
     margin-bottom: 20px;
     background: linear-gradient(135deg, var(--art-primary) 0%, var(--chart-4) 100%);
     border-radius: 8px;
-    box-shadow: 0 4px 12px rgb(102 126 234 / 30%);
+    box-shadow: 0 4px 12px var(--art-primary);
 
     .selector-label {
       display: flex;
@@ -646,7 +646,7 @@
     :deep(.el-date-editor) {
       .el-input__wrapper {
         background: white;
-        box-shadow: 0 2px 8px rgb(0 0 0 / 10%);
+        box-shadow: var(--shadow-md);
       }
     }
 

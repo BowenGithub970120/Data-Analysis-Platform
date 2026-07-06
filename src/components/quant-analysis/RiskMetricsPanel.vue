@@ -578,7 +578,7 @@
     background: var(--default-box-color);
     border: 1px solid var(--art-card-border);
     border-radius: var(--radius-lg);
-    box-shadow: 0 2px 8px rgb(0 0 0 / 4%);
+    box-shadow: var(--shadow-xs);
 
     .config-title {
       margin: 0 0 14px;
@@ -644,7 +644,7 @@
     border-radius: var(--radius-lg);
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--art-gray-0) 76%, transparent),
-      0 14px 28px color-mix(in srgb, var(--art-gray-900) 5%, transparent);
+      var(--shadow-lg);
 
     &::before {
       position: absolute;
@@ -759,7 +759,7 @@
     background: var(--risk-surface);
     border: 1px solid color-mix(in srgb, var(--art-gray-0) 72%, transparent);
     border-radius: var(--radius-xl);
-    box-shadow: 0 14px 28px color-mix(in srgb, var(--art-gray-900) 5%, transparent);
+    box-shadow: var(--shadow-lg);
   }
 
   .advice-header {
@@ -837,7 +837,7 @@
     background: var(--risk-surface);
     border: 1px solid color-mix(in srgb, var(--art-gray-0) 72%, transparent);
     border-radius: var(--radius-xl);
-    box-shadow: 0 16px 34px color-mix(in srgb, var(--art-gray-900) 5%, transparent);
+    box-shadow: var(--shadow-xl);
   }
 
   .chart-title {
@@ -904,7 +904,7 @@
     .risk-kpi-card {
       box-shadow:
         inset 0 1px 0 color-mix(in srgb, var(--art-gray-700) 30%, transparent),
-        0 14px 28px color-mix(in srgb, #000 20%, transparent);
+        var(--shadow-lg);
 
       &::before {
         background: linear-gradient(
@@ -951,7 +951,7 @@
 
     .risk-advice-card {
       border-color: color-mix(in srgb, var(--art-gray-700) 50%, transparent);
-      box-shadow: 0 14px 28px color-mix(in srgb, #000 20%, transparent);
+      box-shadow: var(--shadow-lg);
     }
 
     .advice-item {
@@ -965,7 +965,7 @@
 
     .chart-card {
       border-color: color-mix(in srgb, var(--art-gray-700) 50%, transparent);
-      box-shadow: 0 16px 34px color-mix(in srgb, #000 20%, transparent);
+      box-shadow: var(--shadow-xl);
     }
 
     .factor-bar {

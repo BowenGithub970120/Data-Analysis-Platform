@@ -170,7 +170,7 @@
 
     &.is-available {
       background: var(--art-success);
-      box-shadow: 0 0 4px rgb(34 197 94 / 50%);
+      box-shadow: 0 0 4px var(--art-success);
     }
 
     &.is-unavailable {

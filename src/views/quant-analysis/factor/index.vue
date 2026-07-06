@@ -485,7 +485,7 @@
     border-radius: var(--radius-xl);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 56%),
-      0 10px 24px rgb(15 23 42 / 5%);
+      var(--shadow-md);
   }
 
   :deep(.fa-topbar__title-row) {
@@ -562,7 +562,7 @@
     color: var(--text-inverse);
     background: linear-gradient(135deg, #2563eb, #3b82f6);
     border-color: rgb(37 99 235 / 24%);
-    box-shadow: 0 10px 18px rgb(37 99 235 / 18%);
+    box-shadow: 0 10px 18px var(--art-primary);
   }
 
   :deep(.fa-topbar__compact-meta) {

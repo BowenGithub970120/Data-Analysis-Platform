@@ -543,7 +543,7 @@
     transition: all 0.3s ease;
 
     &:hover {
-      box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+      box-shadow: var(--shadow-lg);
       transform: translateY(-2px);
     }
 
@@ -576,7 +576,7 @@
       var(--el-color-primary) 100%
     );
     border-radius: var(--custom-radius, 12px);
-    box-shadow: 0 4px 16px rgb(0 0 0 / 10%);
+    box-shadow: var(--shadow-md);
 
     .turnover-label {
       font-size: 15px;
@@ -588,7 +588,7 @@
       margin: 12px 0;
       font-size: 48px;
       font-weight: 700;
-      text-shadow: 0 2px 8px rgb(0 0 0 / 10%);
+      text-shadow: var(--shadow-md);
     }
 
     .turnover-unit {

@@ -343,7 +343,7 @@ ${factorExprs}
       box-shadow 0.15s ease;
 
     &:hover {
-      box-shadow: 0 4px 12px rgb(0 0 0 / 8%);
+      box-shadow: var(--shadow-md);
       transform: translateY(-2px);
     }
   }

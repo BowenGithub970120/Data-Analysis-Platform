@@ -513,7 +513,7 @@
       radial-gradient(circle at top, rgb(96 165 250 / 14%), transparent 48%),
       linear-gradient(160deg, rgb(15 23 42 / 90%), rgb(15 23 42 / 72%));
     border-radius: var(--radius-xl);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 4%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
   }
 
   .correlation-sidecar {
@@ -562,7 +562,7 @@
 
   .factor-chip:hover {
     border-color: rgb(96 165 250 / 34%);
-    box-shadow: 0 12px 28px rgb(15 23 42 / 14%);
+    box-shadow: var(--shadow-lg);
     transform: translateY(-1px);
   }
 
@@ -572,7 +572,7 @@
   }
 
   .factor-chip.is-highlight {
-    box-shadow: 0 0 0 1px rgb(245 158 11 / 45%);
+    box-shadow: 0 0 0 1px var(--art-warning);
   }
 
   .factor-chip small {

@@ -648,7 +648,7 @@
     background: linear-gradient(135deg, #f5f7fa 0%, #e8eef5 100%);
     border: 1px solid #e4e7ed;
     border-radius: 12px;
-    box-shadow: 0 2px 12px rgb(0 0 0 / 6%);
+    box-shadow: var(--shadow-sm);
   }
 
   .filter-section__header {

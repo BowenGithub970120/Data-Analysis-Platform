@@ -247,7 +247,7 @@ function orderStatusLabel(status: string) {
   background: var(--el-color-danger, var(--art-error));
   &.is-on {
     background: var(--el-color-success, var(--art-success));
-    box-shadow: 0 0 6px rgba(103, 194, 58, 0.5);
+    box-shadow: 0 0 6px var(--art-success);
   }
   &.is-off {
     background: var(--el-color-danger, var(--art-error));

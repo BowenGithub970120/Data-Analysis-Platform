@@ -435,7 +435,7 @@
     padding: 24px;
     background: var(--default-box-color);
     border-radius: 12px;
-    box-shadow: 0 2px 12px rgb(0 0 0 / 8%);
+    box-shadow: var(--shadow-sm);
   }
 
   .panel-header {
@@ -541,7 +541,7 @@
 
         &:hover {
           border-color: var(--el-color-primary-light-5);
-          box-shadow: 0 2px 8px rgb(64 158 255 / 10%);
+          box-shadow: 0 2px 8px var(--art-primary);
         }
 
         :deep(.el-checkbox) {
@@ -650,11 +650,11 @@
       font-size: 16px;
       font-weight: 600;
       border-radius: var(--radius-xl);
-      box-shadow: 0 4px 12px rgb(64 158 255 / 30%);
+      box-shadow: 0 4px 12px var(--art-primary);
       transition: all 0.3s;
 
       &:hover:not(:disabled) {
-        box-shadow: 0 6px 16px rgb(64 158 255 / 40%);
+        box-shadow: 0 6px 16px var(--art-primary);
         transform: translateY(-2px);
       }
 

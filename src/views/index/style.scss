@@ -99,7 +99,7 @@
     // 侧边栏打开时滑入
     &.sidebar-open {
       #app-sidebar {
-        box-shadow: 4px 0 24px rgb(0 0 0 / 15%);
+        box-shadow: var(--shadow-lg);
         transform: translateX(0);
       }
 

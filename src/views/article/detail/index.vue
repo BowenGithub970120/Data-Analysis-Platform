@@ -507,7 +507,7 @@
             font-weight: 600;
 
             &:hover {
-              box-shadow: 0 4px 12px rgb(0 0 0 / 10%);
+              box-shadow: var(--shadow-md);
               transform: translateY(-1px);
             }
           }
@@ -625,7 +625,7 @@
           height: auto;
           margin: 20px 0;
           border-radius: 8px;
-          box-shadow: 0 4px 12px rgb(0 0 0 / 10%);
+          box-shadow: var(--shadow-md);
         }
 
         :deep(blockquote) {
@@ -790,7 +790,7 @@
 
               &:hover {
                 border-color: var(--el-border-color);
-                box-shadow: 0 4px 12px rgb(0 0 0 / 6%);
+                box-shadow: var(--shadow-md);
               }
 
               .comment-avatar {

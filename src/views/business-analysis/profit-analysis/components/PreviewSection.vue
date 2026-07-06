@@ -486,11 +486,11 @@
     padding: 20px;
     background: white;
     border-radius: 8px;
-    box-shadow: 0 2px 8px rgb(0 0 0 / 6%);
+    box-shadow: var(--shadow-sm);
     transition: all 0.3s ease;
 
     &:hover {
-      box-shadow: 0 4px 16px rgb(0 0 0 / 12%);
+      box-shadow: var(--shadow-md);
       transform: translateY(-2px);
     }
 

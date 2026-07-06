@@ -125,7 +125,7 @@
     cursor: pointer;
     background: var(--el-color-primary);
     border-radius: 50%;
-    box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+    box-shadow: var(--shadow-md);
     transition: transform 0.2s ease;
   }
 
@@ -146,7 +146,7 @@
     overflow: hidden;
     background: var(--el-bg-color);
     border-radius: 8px;
-    box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+    box-shadow: var(--shadow-lg);
   }
 
   @media (width <= 360px) {

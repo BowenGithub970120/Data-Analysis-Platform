@@ -81,7 +81,7 @@
 
   &.is-dirty {
     background: var(--art-warning, #f59e0b);
-    box-shadow: 0 0 0 3px rgb(245 158 11 / 18%);
+    box-shadow: 0 0 0 3px var(--art-warning);
   }
 
   &.is-saved {
@@ -172,7 +172,7 @@
       color: var(--text-inverse);
       background: var(--art-primary);
       border-color: var(--art-primary);
-      box-shadow: 0 4px 12px rgb(37 99 235 / 25%);
+      box-shadow: 0 4px 12px var(--art-primary);
       transform: translateY(-1px);
     }
   }

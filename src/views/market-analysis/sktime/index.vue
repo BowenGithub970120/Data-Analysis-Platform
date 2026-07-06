@@ -156,7 +156,7 @@
       );
     border: 1px solid color-mix(in srgb, var(--el-color-primary) 14%, var(--el-border-color-light));
     border-radius: var(--radius-xl);
-    box-shadow: 0 18px 50px rgb(15 23 42 / 8%);
+    box-shadow: var(--shadow-lg);
   }
 
   .sktime-command-deck__main {
@@ -320,7 +320,7 @@
   .workspace-section:hover,
   .wizard-result-card__item:hover,
   .insight-tab:hover {
-    box-shadow: 0 12px 24px rgb(15 23 42 / 8%);
+    box-shadow: var(--shadow-lg);
     transform: translateY(-2px);
   }
 
@@ -370,7 +370,7 @@
       var(--el-bg-color-overlay)
     );
     border-color: color-mix(in srgb, var(--el-color-primary) 55%, var(--el-border-color-light));
-    box-shadow: 0 10px 24px rgb(0 0 0 / 8%);
+    box-shadow: var(--shadow-md);
   }
 
   .workspace-grid {

@@ -298,7 +298,7 @@
       var(--el-color-primary-dark-2) 100%
     );
     border-radius: var(--radius-xl);
-    box-shadow: 0 8px 32px rgb(0 0 0 / 10%);
+    box-shadow: var(--shadow-lg);
     animation: slideDown 0.3s ease-out;
   }
 

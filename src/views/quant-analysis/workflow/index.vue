@@ -773,7 +773,7 @@
   :deep(.vue-flow__node.running) {
     .vue-flow__node-content,
     & > div:first-child {
-      box-shadow: 0 0 8px 2px rgb(64 158 255 / 60%);
+      box-shadow: 0 0 8px 2px var(--art-primary);
       animation: wf-pulse 1.5s infinite;
     }
   }
@@ -782,7 +782,7 @@
     .vue-flow__node-content,
     & > div:first-child {
       border-color: var(--el-color-success) !important;
-      box-shadow: 0 0 6px 1px rgb(103 194 58 / 60%);
+      box-shadow: 0 0 6px 1px var(--art-success);
     }
   }
 
@@ -790,7 +790,7 @@
     .vue-flow__node-content,
     & > div:first-child {
       border-color: var(--el-color-danger) !important;
-      box-shadow: 0 0 6px 1px rgb(245 108 108 / 60%);
+      box-shadow: 0 0 6px 1px var(--art-error);
     }
   }
 

@@ -437,7 +437,7 @@
           position: absolute;
           display: block;
           border-radius: 8px;
-          box-shadow: 0 8px 24px rgb(64 87 167 / 12%);
+          box-shadow: var(--shadow-lg);
 
           &.square-blue {
             top: 12px;

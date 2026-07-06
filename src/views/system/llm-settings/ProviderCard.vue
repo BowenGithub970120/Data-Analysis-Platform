@@ -175,7 +175,7 @@
     border: 1px solid var(--art-card-border, #ebeef5);
     border-radius: var(--radius-lg, 12px);
     transition: all 0.2s ease;
-    &:hover { border-color: var(--art-primary-color, #409eff); box-shadow: var(--shadow-sm, 0 1px 2px rgb(0 0 0 / 6%)); }
+    &:hover { border-color: var(--art-primary-color, #409eff); box-shadow: var(--shadow-sm); }
     &.expanded { border-color: var(--art-primary-color, #409eff); }
   }
   .card-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; cursor: pointer; user-select: none; }

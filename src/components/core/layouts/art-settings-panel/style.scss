@@ -7,7 +7,7 @@
   .el-drawer {
     // 背景滤镜效果
     background: rgba($color: #fff, $alpha: 50%) !important;
-    box-shadow: 0 0 30px rgb(0 0 0 / 10%) !important;
+    box-shadow: var(--shadow-lg) !important;
 
     @include backdropBlur();
 
@@ -33,7 +33,7 @@
           cursor: pointer;
           border: 2px solid var(--default-border);
           border-radius: 8px;
-          box-shadow: 0 0 8px 0 rgb(0 0 0 / 10%);
+          box-shadow: var(--shadow-md);
           transition: box-shadow 0.1s;
 
           &.mt-16 {

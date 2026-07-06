@@ -255,11 +255,11 @@
     background: var(--el-color-primary);
     border: none;
     border-radius: 50%;
-    box-shadow: 0 2px 8px rgb(64 158 255 / 30%);
+    box-shadow: 0 2px 8px var(--art-primary);
     transition: all 0.3s ease;
 
     &:hover {
-      box-shadow: 0 4px 12px rgb(64 158 255 / 50%);
+      box-shadow: 0 4px 12px var(--art-primary);
       transform: scale(1.1);
     }
 

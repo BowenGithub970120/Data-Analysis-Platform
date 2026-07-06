@@ -110,7 +110,7 @@
   .color-dots {
     pointer-events: none;
     backdrop-filter: blur(10px);
-    box-shadow: 0 2px 12px var(--art-gray-300);
+    box-shadow: var(--shadow-sm);
     transition:
       opacity 0.3s ease,
       transform 0.3s ease;
@@ -118,14 +118,14 @@
   }
 
   .color-dot {
-    box-shadow: 0 2px 4px rgb(0 0 0 / 15%);
+    box-shadow: var(--shadow-sm);
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     transition-delay: calc(var(--index) * 0.05s);
     transform: translateX(20px) scale(0.8);
   }
 
   .color-dot:hover {
-    box-shadow: 0 4px 8px rgb(0 0 0 / 20%);
+    box-shadow: var(--shadow-md);
     transform: translateX(0) scale(1.1);
   }
 

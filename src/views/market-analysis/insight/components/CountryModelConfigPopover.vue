@@ -295,7 +295,7 @@
     overflow-y: auto;
     background: var(--el-bg-color);
     border-radius: var(--radius-lg);
-    box-shadow: 0 8px 32px rgb(0 0 0 / 15%);
+    box-shadow: var(--shadow-lg);
   }
 
   .panel-header {

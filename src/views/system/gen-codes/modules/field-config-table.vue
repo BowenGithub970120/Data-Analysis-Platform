@@ -648,7 +648,7 @@
 
   .field-card:hover {
     border-color: var(--el-color-primary-light-5);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+    box-shadow: var(--shadow-xs);
   }
 
   .field-card--active {

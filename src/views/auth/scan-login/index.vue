@@ -97,7 +97,7 @@
     text-align: center;
     background: white;
     border-radius: 16px;
-    box-shadow: 0 20px 60px rgb(0 0 0 / 30%);
+    box-shadow: var(--shadow-xl);
   }
 
   .status-icon {

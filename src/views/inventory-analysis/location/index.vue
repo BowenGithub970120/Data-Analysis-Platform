@@ -214,7 +214,7 @@
     transition: all 0.3s ease;
 
     &:hover {
-      box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+      box-shadow: var(--shadow-lg);
       transform: translateY(-2px);
     }
   }

@@ -306,7 +306,7 @@
       border-color 0.2s;
 
     &:hover {
-      box-shadow: 0 2px 12px rgb(0 0 0 / 6%);
+      box-shadow: var(--shadow-sm);
     }
 
     // signal 颜色状态

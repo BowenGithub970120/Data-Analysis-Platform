@@ -752,7 +752,7 @@
   .source-card:hover {
     border-color: var(--el-color-primary-light-5);
     transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
+    box-shadow: var(--shadow-md);
   }
 
   .source-card.active {

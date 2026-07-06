@@ -572,8 +572,7 @@
     border: 1px solid color-mix(in srgb, var(--el-border-color, #d9d9d9) 72%, transparent);
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--art-color) 75%, transparent),
-      0 14px 30px
-        color-mix(in srgb, var(--el-text-color-primary, var(--art-gray-900)) 10%, transparent);
+      var(--shadow-lg);
   }
 
   .crawler-runtime-panel::after {
@@ -793,8 +792,8 @@
       radial-gradient(circle at top right, rgb(102 126 234 / 18%), transparent 38%);
     border-color: rgb(161 150 176 / 16%);
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 4%),
-      0 18px 40px rgb(0 0 0 / 24%);
+      inset 0 1px 0 rgba(255,255,255,0.04),
+      var(--shadow-xl);
   }
 
   html.dark .crawler-runtime-panel::after {
@@ -870,7 +869,7 @@
   html.dark .runtime-focus-card {
     background: rgb(5 7 13 / 34%);
     border-color: rgb(255 255 255 / 6%);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 3%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
   }
 
   html.dark .runtime-stat-card--success {

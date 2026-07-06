@@ -460,7 +460,7 @@
     background: linear-gradient(135deg, #f5f7fa 0%, #e8eef5 100%);
     border: 1px solid #e4e7ed;
     border-radius: 12px;
-    box-shadow: 0 2px 12px rgb(0 0 0 / 6%);
+    box-shadow: var(--shadow-sm);
   }
 
   .filter-section__header {
@@ -506,18 +506,18 @@
     :deep(.el-select-v2__wrapper) {
       border: 1px solid #dcdfe6;
       border-radius: 6px;
-      box-shadow: 0 1px 4px rgb(0 0 0 / 4%);
+      box-shadow: var(--shadow-xs);
       transition: all 0.25s ease;
     }
 
     :deep(.el-select-v2__wrapper:hover) {
       border-color: #a0cfff;
-      box-shadow: 0 2px 8px rgb(64 158 255 / 8%);
+      box-shadow: 0 2px 8px var(--art-primary);
     }
 
     :deep(.el-select-v2.is-focus .el-select-v2__wrapper) {
       border-color: #409eff;
-      box-shadow: 0 0 0 3px rgb(64 158 255 / 10%);
+      box-shadow: 0 0 0 3px var(--art-primary);
     }
 
     :deep(.el-select-v2__selected-item) {

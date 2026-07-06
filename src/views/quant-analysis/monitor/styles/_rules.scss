@@ -13,7 +13,7 @@
 
     &.is-active {
       background: var(--el-color-primary, #67c23a);
-      box-shadow: 0 0 6px rgba(var(--el-color-primary-rgb, 103, 194, 58), 0.53);
+      box-shadow: 0 0 6px var(--art-success);
     }
 
     &.is-inactive {

@@ -281,21 +281,21 @@
     background: linear-gradient(180deg, rgb(255 255 255 / 96%), rgb(248 250 252 / 98%));
     border: 1px solid rgb(148 163 184 / 20%);
     border-radius: 16px;
-    box-shadow: 0 4px 16px rgb(15 23 42 / 5%);
+    box-shadow: var(--shadow-md);
     transition:
       transform 0.18s ease,
       box-shadow 0.18s ease,
       border-color 0.18s ease;
 
     &:hover {
-      box-shadow: 0 12px 28px rgb(37 99 235 / 12%);
+      box-shadow: 0 12px 28px var(--art-primary);
       transform: translateY(-2px);
     }
 
     &.is-active {
       background: linear-gradient(180deg, rgb(239 246 255 / 98%), rgb(219 234 254 / 95%));
       border-color: rgb(37 99 235 / 45%);
-      box-shadow: 0 12px 28px rgb(37 99 235 / 16%);
+      box-shadow: 0 12px 28px var(--art-primary);
     }
   }
 
@@ -487,10 +487,10 @@
     .fl-factor-item {
       background: linear-gradient(180deg, rgb(30 41 59 / 95%), rgb(15 23 42 / 98%));
       border-color: rgb(148 163 184 / 15%);
-      box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
+      box-shadow: var(--shadow-lg);
 
       &:hover {
-        box-shadow: 0 12px 28px rgb(59 130 246 / 15%);
+        box-shadow: 0 12px 28px var(--art-primary);
       }
 
       &.is-active {

@@ -868,7 +868,7 @@
     background: rgb(255 255 255 / 95%);
     border: 1px solid #e4e7ed;
     border-radius: 6px;
-    box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
+    box-shadow: var(--shadow-sm);
 
     .panel-stat {
       margin-right: 12px;

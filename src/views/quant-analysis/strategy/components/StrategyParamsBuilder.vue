@@ -460,7 +460,7 @@
 
     &:hover {
       border-color: rgb(148 163 184 / 35%);
-      box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+      box-shadow: var(--shadow-lg);
       transform: translateY(-1px);
     }
 
@@ -736,7 +736,7 @@
 
       &:hover {
         background: rgb(30 41 59 / 80%);
-        box-shadow: 0 8px 24px rgb(0 0 0 / 30%);
+        box-shadow: var(--shadow-lg);
       }
 
       &.is-collapsed {

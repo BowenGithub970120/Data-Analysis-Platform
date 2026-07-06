@@ -485,7 +485,7 @@
     &:hover {
       background: var(--el-color-primary-light-9);
       border-color: var(--el-color-primary-light-5);
-      box-shadow: 0 4px 8px rgb(0 0 0 / 8%);
+      box-shadow: var(--shadow-md);
       transform: translateY(-2px);
     }
 

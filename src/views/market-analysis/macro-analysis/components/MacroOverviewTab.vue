@@ -321,7 +321,7 @@
       background: var(--el-bg-color-overlay, rgb(255 255 255 / 95%));
       border: 1px solid var(--el-border-color-lighter, var(--art-gray-400));
       border-radius: 8px;
-      box-shadow: var(--el-box-shadow-light, 0 2px 8px rgb(0 0 0 / 8%));
+      box-shadow: var(--el-box-shadow-light, var(--shadow-sm));
 
       .panel-left {
         display: flex;

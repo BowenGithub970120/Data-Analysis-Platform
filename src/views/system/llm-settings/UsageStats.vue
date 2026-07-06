@@ -141,7 +141,7 @@
   .table-panel { min-width: 0; }
   .subsection-title { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--text-primary, #1d2129); }
   .stat-card { display: flex; gap: 14px; align-items: center; padding: 18px 16px; background: var(--default-box-color, #fff); border: 1px solid var(--art-card-border, #ebeef5); border-radius: var(--radius-md, 8px); transition: all 0.2s ease;
-    &:hover { box-shadow: var(--shadow-sm, 0 1px 2px rgb(0 0 0 / 6%)); }
+    &:hover { box-shadow: var(--shadow-sm); }
     &.accent { background: linear-gradient(135deg, rgb(64 158 255 / 4%), rgb(64 158 255 / 1%)); border-color: rgb(64 158 255 / 20%); }
   }
   .stat-icon { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 40px; height: 40px; font-size: 20px; border-radius: var(--radius-sm, 6px);

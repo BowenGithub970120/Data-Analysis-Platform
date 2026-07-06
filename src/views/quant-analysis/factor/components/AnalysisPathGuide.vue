@@ -149,7 +149,7 @@
       color: var(--text-inverse);
       background: linear-gradient(135deg, #2563eb, #3b82f6);
       border-color: rgb(37 99 235 / 20%);
-      box-shadow: 0 2px 8px rgb(37 99 235 / 20%);
+      box-shadow: 0 2px 8px var(--art-primary);
 
       .apg-stage-btn__num {
         color: var(--text-inverse);

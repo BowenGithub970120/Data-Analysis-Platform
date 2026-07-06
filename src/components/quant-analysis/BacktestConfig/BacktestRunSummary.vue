@@ -224,7 +224,7 @@
     background: linear-gradient(135deg, rgb(255 255 255 / 86%), rgb(241 245 249 / 92%));
     border: 1px solid rgb(148 163 184 / 24%);
     border-radius: 16px;
-    box-shadow: 0 10px 24px rgb(15 23 42 / 8%);
+    box-shadow: var(--shadow-lg);
   }
 
   .run-task-chip__label {

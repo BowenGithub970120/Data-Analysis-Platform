@@ -155,13 +155,13 @@
     border-color: var(--art-card-border);
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--art-gray-700) 20%, transparent),
-      0 10px 24px color-mix(in srgb, var(--art-gray-900) 15%, transparent);
+      var(--shadow-md);
 
     &:hover {
       border-color: color-mix(in srgb, var(--quant-accent) 45%, var(--art-card-border));
       box-shadow:
         inset 0 1px 0 color-mix(in srgb, var(--art-gray-700) 25%, transparent),
-        0 14px 28px color-mix(in srgb, var(--art-gray-900) 20%, transparent);
+        var(--shadow-lg);
     }
 
     &::before {
