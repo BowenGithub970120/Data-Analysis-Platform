@@ -1,14 +1,14 @@
-"""FAO/OECD/OWID 数据获取适配器（占位 → 可扩展）。
+"""FAO/OECD/OWID 数据获取适配器。
 
-这些数据源当前通过外部手动下载维护源 DB，
-此处提供基础占位实现，待后续补充具体 API 逻辑。
+数据源状态：
+- FAOSTAT: cattle_fao.db 已填充，通过外部 CSV 导入（import_fao_*.py）
+- OECD-FAO: cattle_oecd.db — SDMX API 适配器已实现 (src/oecd/fetch_outlook.py)
+  API: https://sdmx.oecd.org/public/rest/data/OECD.TAD.ATM,DSD_AGR@DF_OUTLOOK_2026_2035
+  6 国 (ARG/AUS/BRA/CAN/NZL/USA) × 55 商品 × 29 指标
+- OWID: cattle_owid.db — GitHub CSV 适配器已实现 (src/owid/fetch_owid.py)
+  4 表 (beef_production/cattle_stocks/meat_per_capita/meat_total)
 
-数据源：
-- FAOSTAT: db/cattle_fao.db — FAO 农业统计
-- OECD-FAO: db/cattle_oecd.db — 农业展望 CSV
-- OWID: db/cattle_owid.db — Our World in Data CSVs
-
-迁移自 cattle_global/src/import/import_fao_*.py + import_oecd.py。
+迁移自 cattle_global/src/import/。
 """
 
 from __future__ import annotations

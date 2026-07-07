@@ -22,22 +22,18 @@ logger = logging.getLogger(__name__)
 
 _SCRIPT_MAP: dict[str, str] = {
     "run_all": "run_all.py",
-    "acquire_all": "acquire_all.py",
     "europe": "europe/fetch_agri.py",
     "canada": "canada/download_csv.py",
+    "brazil": "brazil/fetch_trade.py",
     "new_zealand": "new_zealand/fetch_nz.py",
     "comtrade": "comtrade/fetch_trade.py",
     "australia": "australia/fetch_v2.py",
     "argentina": "argentina/download_series.py",
     "climate": "fetch_climate.py",
-    "drought": "fetch_drought.py",
-    "spei": "fetch_spei.py",
-    "agro_climate": "fetch_agro_climate.py",
-    "state_climate": "fetch_state_climate.py",
     "fao": "import_fao_extra.py",
-    "oecd": "import_oecd.py",
+    "oecd": "oecd/fetch_outlook.py",
     "nass": "import_nass_full.py",
-    "owid": "import_and_clean.py",
+    "owid": "owid/fetch_owid.py",
 }
 
 # ── 工作目录 ───────────────────────────────────────────────────────────────────
