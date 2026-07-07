@@ -24,7 +24,7 @@ interface NormalizedBacktestResult {
   benchmark_equity?: Array<{ date: string; value: number }>
 }
 
-const { post: req } = createApi(API_PREFIX.PERFORMANCE)
+const { post: req, get } = createApi(API_PREFIX.PERFORMANCE)
 
 // ── 数据模型 ──────────────────────────────────────────────────────────────
 
@@ -142,6 +142,39 @@ export interface AttributionAnalysisResult {
   waterfall?: Array<{ name: string; value: number }>
   waterfall_chart?: EChartsCoreOption
   message?: string
+}
+
+// ── 绩效摘要 / 回测对比 / 因子表现 ───────────────────────────────────────
+
+export interface PerformanceSummary {
+  total_return: number
+  annual_return: number
+  sharpe_ratio: number
+  max_drawdown: number
+  win_rate: number
+  profit_loss_ratio: number
+  total_trades: number
+}
+
+export interface BacktestComparisonItem {
+  id: string
+  name: string
+  strategy_name: string
+  symbol: string
+  start_date: string
+  end_date: string
+  metrics: PerformanceSummary
+  equity_curve: Array<{ date: string; value: number }>
+}
+
+export interface FactorPerformanceItem {
+  factor_name: string
+  ic_mean: number
+  ic_std: number
+  icir: number
+  rank_ic_mean: number
+  cumulative_return: number
+  period: string
 }
 
 // ── 请求构造工具 ─────────────────────────────────────────────────────────
@@ -331,6 +364,30 @@ export const performanceApi = {
       initial_capital: options?.initialCapital ?? 100000,
       trades: buildTrades(normalized),
       benchmark_equity: options?.benchmarkEquity || normalized.benchmark_equity
+    })
+  },
+
+  /**
+   * 获取绩效摘要（按回测 ID）
+   */
+  getPerformanceSummary(backtestId: string) {
+    return get<PerformanceSummary>('/summary', { backtest_id: backtestId })
+  },
+
+  /**
+   * 多回测对比
+   */
+  compareBacktests(backtestIds: string[]) {
+    return req<BacktestComparisonItem[]>('/compare', { backtest_ids: backtestIds })
+  },
+
+  /**
+   * 因子表现列表
+   */
+  getFactorPerformance(params: { factor: string; period?: string }) {
+    return get<FactorPerformanceItem[]>('/factors', {
+      factor_ids: params.factor,
+      period: params.period
     })
   }
 }

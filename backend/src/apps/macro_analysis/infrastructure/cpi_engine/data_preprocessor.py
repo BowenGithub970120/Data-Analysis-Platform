@@ -65,6 +65,7 @@ def load_data(df: pd.DataFrame, weight_df: pd.DataFrame = None, adf_alpha: float
     SUB_WEIGHT_TO_ENDOG = {
         "oil_weight": "food_oil_ring",
         "meat_weight": "food_meat_ring",
+        "pork_weight": "food_pork_ring",
         "egg_weight": "food_egg_ring",
         "vegetable_weight": "food_veg_ring",
         "fruit_weight": "food_fruit_ring",

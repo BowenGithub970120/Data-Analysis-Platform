@@ -1,0 +1,100 @@
+// ── _account.scss ─────────────────────────────────────────────────────────────
+// 交易管理 - 账户管理公共样式
+// 用于 trading/index.vue（账户 Tab）
+// =============================================================================
+
+// ── 账户概览卡片 ───────────────────────────────────────────────────────
+@mixin th-account-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+@mixin th-account-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 96%), rgb(248 250 252 / 98%));
+  border: 1px solid rgb(148 163 184 / 15%);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+@mixin th-account-stat-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+@mixin th-account-stat-value {
+  font-family: 'Bahnschrift', 'Segoe UI Variable Display', sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+@mixin th-account-stat-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+// ── 账户信息面板 ───────────────────────────────────────────────────────
+@mixin th-account-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@mixin th-account-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+@mixin th-account-info-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border: 1px solid rgb(148 163 184 / 10%);
+  border-radius: var(--radius-md);
+}
+
+@mixin th-account-info-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+@mixin th-account-info-value {
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+// ── 空状态 ─────────────────────────────────────────────────────────────
+@mixin th-empty-state {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 20px;
+  color: var(--text-muted);
+  text-align: center;
+
+  i {
+    font-size: 48px;
+    color: var(--art-gray-400);
+  }
+
+  p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+}

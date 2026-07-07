@@ -73,6 +73,13 @@
               >
                 <i class="ri-flask-line"></i> 保存并回测验证
               </el-button>
+              <el-button
+                v-if="factorStats.length > 0"
+                class="fa-single-action-btn fa-single-action-btn--accent"
+                @click="handleExportToStrategy"
+              >
+                <i class="ri-send-plane-line"></i> 导出到策略
+              </el-button>
               <!-- 恢复上次分析（B4） -->
               <el-button
                 v-if="hasHistory"
@@ -328,6 +335,7 @@
     loadData,
     handleSaveFactor,
     handleSaveFactorAndGoBacktest,
+    handleExportToStrategy,
     handleExportReport,
     handleViewFactorIC,
     renderCharts,
@@ -435,6 +443,16 @@
     justify-content: center;
     width: 100%;
     margin: 0 !important;
+  }
+
+  .fa-single-action-btn--accent {
+    border-color: rgb(139 92 246 / 40%);
+    color: rgb(139 92 246);
+  }
+
+  .fa-single-action-btn--accent:hover {
+    background: rgb(139 92 246 / 6%);
+    border-color: rgb(139 92 246 / 70%);
   }
 
   // 全局参数摘要展示区

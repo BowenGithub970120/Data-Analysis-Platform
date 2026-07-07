@@ -59,8 +59,8 @@ export class RoutePermissionValidator {
     }
 
     for (const menuItem of menuList) {
-      // 跳过隐藏的菜单项
-      if (menuItem.meta?.isHide || !menuItem.path) {
+      // 跳过无路径的菜单项（isHide 仅控制侧边栏渲染，不影响路由权限）
+      if (!menuItem.path) {
         continue
       }
 

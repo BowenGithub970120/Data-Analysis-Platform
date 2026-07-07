@@ -7,6 +7,7 @@ import { ref, computed, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from '@/utils/element'
 import { useQuantWorkflowStore } from '@/store/modules/quant-workflow'
 import * as workflowApi from '@/api/quant/workflow'
+import { getRunProgress, type WorkflowProgressController } from '@/api/quant/workflow'
 import type { QueueStatus, WorkflowRunStatus } from '../types'
 
 export function useWorkflowRunner() {
@@ -21,7 +22,7 @@ export function useWorkflowRunner() {
   let runPollTimer: ReturnType<typeof setInterval> | null = null
 
   // ── SSE 进度监听 ──
-  let eventSource: EventSource | null = null
+  let progressController: WorkflowProgressController | null = null
 
   // ── 节点运行状态可视化 ──
   const nodeStatusMap = ref<Record<string, string>>({}) // node_id -> 'running'|'completed'|'error'
@@ -44,38 +45,34 @@ export function useWorkflowRunner() {
   function startProgressListener(runId: string) {
     stopProgressListener()
 
-    const baseURL =
-      (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE_URL || ''
-    const url = `${baseURL}/api/v1/workflow/run/${runId}/progress`
-
-    try {
-      eventSource = new EventSource(url)
-    } catch (error: unknown) {
-      console.error('[useWorkflowRunner->url] error:', error)
-      eventSource = null
-      return
-    }
-
-    eventSource.addEventListener('workflow_progress', (e: MessageEvent) => {
-      try {
-        const data = JSON.parse(e.data) as Record<string, unknown>
-        handleProgressEvent(data)
-      } catch (error: unknown) {
-        console.error('[useWorkflowRunner->data] error:', error)
-        // 解析失败忽略
+    progressController = getRunProgress(runId, {
+      onMessage: (event) => {
+        handleProgressEvent(event as unknown as Record<string, unknown>)
+      },
+      onDone: () => {
+        // 终端事件已由 handleProgressEvent 处理，此处仅作安全兜底
+        if (isRunning.value) {
+          stopProgressListener()
+          isRunning.value = false
+          fetchRunOutput()
+          fetchQueueStatus()
+        }
+      },
+      onError: (error) => {
+        console.error('[useWorkflowRunner->progress] error:', error)
+        progressController = null
+        // SSE 不可用时回退到轮询
+        if (currentRunId.value && isRunning.value) {
+          startPollingFallback(currentRunId.value)
+        }
       }
     })
-
-    eventSource.onerror = () => {
-      eventSource?.close()
-      eventSource = null
-    }
   }
 
   function stopProgressListener() {
-    if (eventSource) {
-      eventSource.close()
-      eventSource = null
+    if (progressController) {
+      progressController.cancel()
+      progressController = null
     }
   }
 
@@ -169,9 +166,6 @@ export function useWorkflowRunner() {
       if (runId) {
         currentRunId.value = runId
         startProgressListener(runId)
-        if (!eventSource) {
-          startPollingFallback(runId)
-        }
         ElMessage.success('工作流已提交运行')
         fetchQueueStatus()
       } else {

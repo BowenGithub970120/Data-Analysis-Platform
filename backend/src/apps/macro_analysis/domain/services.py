@@ -31,8 +31,14 @@ class MacroAnalysisService:
         self._data_loaded = False
         self._result_cache = result_cache
 
+    # 子项权重列名列表（方案A sub_synthesis 模式用，对应 SUB_WEIGHT_TO_ENDOG）
+    _SUB_WEIGHT_COLS = [
+        "oil_weight", "meat_weight", "pork_weight", "egg_weight",
+        "vegetable_weight", "fruit_weight", "aquatic_weight",
+    ]
+
     def load_data(self, df: pd.DataFrame, weight_df: pd.DataFrame | None = None):
-        """加载数据到预测引擎（自动处理 spring 缺失和 food_weight/pork_weight 提取）"""
+        """加载数据到预测引擎（自动处理 spring 缺失和权重列提取）"""
         df = df.copy()
 
         # 1. 自动生成春节三因子（如果全为空或不存在）
@@ -52,13 +58,23 @@ class MacroAnalysisService:
             logger.info("已从数据中提取 food_weight 列")
 
         # 3. 自动提取 pork_weight（如果有该列且含有效值，暂存备用）
-        if "pork_weight" in df.columns:
+        if "pork_weight" in df.columns and not df["pork_weight"].isna().all():
             if weight_df is not None:
                 weight_df["pork_weight"] = df["pork_weight"]
             else:
                 weight_df = pd.DataFrame({"pork_weight": df["pork_weight"]}, index=df.index)
             df = df.drop(columns=["pork_weight"])
             logger.info("已从数据中提取 pork_weight 列")
+
+        # 4. 自动提取食品子项权重（方案A sub_synthesis 模式用）
+        for w_col in self._SUB_WEIGHT_COLS:
+            if w_col in df.columns and not df[w_col].isna().all():
+                if weight_df is not None:
+                    weight_df[w_col] = df[w_col]
+                else:
+                    weight_df = pd.DataFrame({w_col: df[w_col]}, index=df.index)
+                df = df.drop(columns=[w_col])
+                logger.info("已从数据中提取子项权重列: %s", w_col)
 
         self._engine.load_data(df, weight_df)
         self._data_loaded = True
@@ -260,6 +276,12 @@ class MacroAnalysisService:
 
         if cache_hit:
             logger.info("模型缓存命中，跳过训练 (key=%s...)", cache_key[:8])
+            # 方案A/B 缓存命中时仍需训练子项模型（缓存只存 food/nonfood SARIMAX）
+            if config.food_sub_mode in ("sub_synthesis", "sub_exog"):
+                if not engine.sub_best_orders:
+                    engine.grid_search_sub_orders()
+                if not engine.sub_models:
+                    engine.train_sub_models()
         else:
             logger.info("模型缓存未命中，开始训练 (key=%s...)", cache_key[:8])
             engine.train_long_model(end_date=None)
@@ -382,6 +404,7 @@ class MacroAnalysisService:
         SUB_ENDOG_LABELS = {
             "food_oil_ring": "食用油",
             "food_meat_ring": "畜肉",
+            "food_pork_ring": "猪肉",
             "food_egg_ring": "蛋类",
             "food_veg_ring": "鲜菜",
             "food_fruit_ring": "鲜果",

@@ -13,7 +13,7 @@ export class QuantExperimentRepository {
   }
 
   async getExperiment(id: string): Promise<Experiment | null> {
-    return (await experimentApi.getExperiment(id)) as Experiment | null
+    return (await experimentApi.getExperimentDetail(id)) as Experiment | null
   }
 
   async runExperiment(data: Record<string, unknown>) {

@@ -582,6 +582,7 @@ class CrawlerScheduler:
         if self._schedule_running:
             return
         self.setup_schedules()
+        self.setup_cattle_global_jobs()
         self._schedule_running = True
 
         def _loop():
@@ -601,6 +602,16 @@ class CrawlerScheduler:
         """配置更新后重新加载定时任务"""
         schedule.clear()
         self.setup_schedules()
+        self.setup_cattle_global_jobs()
+
+    def run_schedule_cycle(self) -> None:
+        """执行一轮调度检查（供 APScheduler 任务调用）。
+
+        调用 schedule.run_pending() 检查是否有待执行的定时任务。
+        与 start_schedule_thread 不同，此方法是一次性调用，适合
+        作为 APScheduler 的子任务定期触发。
+        """
+        schedule.run_pending()
 
     # ── 小程序爬虫 ─────────────────────────────────────
     def start_wechat_miniapp(
@@ -799,6 +810,245 @@ class CrawlerScheduler:
             crawler.stop_flag = True
             self._append_log(name, "发送停止信号…")
 
+    # ── Cattle Global 数据采集调度 ────────────────────────────
+
+    def setup_cattle_global_jobs(self) -> None:
+        """从 config.json 的 cattle_global.sources 读取配置并注册定时任务。
+
+        为每个 enabled=true 的源注册 schedule 任务：
+        - daily: schedule.every().day.at("09:00").do(...)
+        - weekly: schedule.every().monday.at("08:00").do(...)
+        - monthly: 使用 _schedule_monthly_job 辅助
+        """
+        cfg = load_config()
+        cg_cfg = cfg.get("cattle_global", {})
+        sources_cfg = cg_cfg.get("sources", {})
+
+        if not cg_cfg.get("enabled", False):
+            logger.info("Cattle Global scheduling is disabled in config")
+            return
+
+        day_map: dict[str, int] = {
+            "monday": 0, "tuesday": 1, "wednesday": 2,
+            "thursday": 3, "friday": 4, "saturday": 5, "sunday": 6,
+        }
+
+        registered = 0
+        for source_name, source_cfg in sources_cfg.items():
+            if not source_cfg.get("enabled", True):
+                continue
+
+            schedule_type = source_cfg.get("schedule", "daily")
+            job_time = source_cfg.get("time", "09:00")
+
+            try:
+                if schedule_type == "daily":
+                    schedule.every().day.at(job_time).do(
+                        self._run_cattle_job, source_name=source_name
+                    )
+                    logger.info("Cattle Global daily job: %s at %s", source_name, job_time)
+                    registered += 1
+
+                elif schedule_type == "weekly":
+                    day_name = source_cfg.get("day", "monday")
+                    day_num = day_map.get(day_name.lower(), 0)
+                    job = schedule.every()
+                    job = getattr(job, day_name.lower())
+                    job.at(job_time).do(
+                        self._run_cattle_job, source_name=source_name
+                    )
+                    logger.info(
+                        "Cattle Global weekly job: %s every %s at %s",
+                        source_name, day_name, job_time,
+                    )
+                    registered += 1
+
+                elif schedule_type == "monthly":
+                    day_of_month = source_cfg.get("day_of_month", 1)
+                    _schedule_monthly_cattle_job(
+                        source_name, day_of_month, job_time, self._run_cattle_job
+                    )
+                    logger.info(
+                        "Cattle Global monthly job: %s day %d at %s",
+                        source_name, day_of_month, job_time,
+                    )
+                    registered += 1
+
+                else:
+                    logger.warning(
+                        "Cattle Global unknown schedule type '%s' for %s",
+                        schedule_type, source_name,
+                    )
+
+            except Exception as exc:
+                logger.error("Cattle Global failed to register job for %s: %s", source_name, exc)
+
+        logger.info("Cattle Global registered %d scheduled jobs", registered)
+
+    def _run_cattle_job(self, source_name: str) -> None:
+        """执行单个 Cattle Global 数据源采集任务。
+
+        流程：
+        1. 记录开始日志
+        2. asyncio.run(domain_service.fetch_source(source_name))
+        3. 记录结束日志 + 写入 crawl_log
+        4. 异常时 logging.ERROR + 写入 crawl_log (status=failed)
+        """
+        import asyncio
+
+        started_at = datetime.utcnow()
+        self._append_log(f"cattle_global:{source_name}", f"Starting fetch for {source_name}")
+        logger.info("Cattle Global: starting fetch for %s", source_name)
+
+        rows_inserted = 0
+        error_message: str | None = None
+        status = "success"
+
+        try:
+            # 需要在新的事件循环中运行异步代码
+            result = asyncio.run(self._run_cattle_async(source_name))
+            rows_inserted = result.get("rows_inserted", 0)
+            status = result.get("status", "success")
+            error_message = result.get("error")
+
+            completed_at = datetime.utcnow()
+            duration = (completed_at - started_at).total_seconds()
+            self._append_log(
+                f"cattle_global:{source_name}",
+                f"Completed: {rows_inserted} rows, {duration:.1f}s",
+            )
+            logger.info(
+                "Cattle Global: fetch completed for %s: %d rows, %.1fs",
+                source_name, rows_inserted, duration,
+            )
+
+        except Exception as exc:
+            completed_at = datetime.utcnow()
+            status = "failed"
+            error_message = str(exc)
+            logger.exception("Cattle Global: fetch failed for %s", source_name)
+            self._append_log(
+                f"cattle_global:{source_name}",
+                f"Failed: {type(exc).__name__}: {exc}",
+            )
+
+        # 写入 crawl_log
+        try:
+            self._save_cattle_crawl_log(
+                source_name=source_name,
+                status=status,
+                rows_inserted=rows_inserted,
+                error_message=error_message,
+                started_at=started_at,
+                completed_at=completed_at,
+            )
+        except Exception as exc:
+            logger.warning("Cattle Global: failed to save crawl_log for %s: %s", source_name, exc)
+
+    async def _run_cattle_async(self, source_name: str) -> dict:
+        """异步执行 Cattle Global 数据采集。
+
+        在独立线程中通过 asyncio.run() 调用此方法。
+        需要创建独立的 DB Session 和领域服务。
+
+        Args:
+            source_name: 数据源名称
+
+        Returns:
+            {"status": str, "rows_inserted": int, "error": str | None}
+        """
+        from backend.db.engine import get_sync_session
+        from backend.src.apps.crawler.cattle_global.domain.services import CattleGlobalDomainService
+        from backend.src.apps.crawler.cattle_global.infrastructure.repositories import (
+            SqlCrawlCheckpointRepository,
+            SqlDataQueryRepository,
+            SqlDataSourceRepository,
+            SqlFetchTaskRepository,
+        )
+
+        session = get_sync_session()
+        try:
+            source_repo = SqlDataSourceRepository(session)
+            task_repo = SqlFetchTaskRepository(session)
+            checkpoint_repo = SqlCrawlCheckpointRepository(session)
+            query_repo = SqlDataQueryRepository(session=session)
+
+            service = CattleGlobalDomainService(
+                session=session,
+                source_repo=source_repo,
+                task_repo=task_repo,
+                checkpoint_repo=checkpoint_repo,
+                query_repo=query_repo,
+            )
+
+            task = await service.fetch_source(source_name)
+
+            rows_inserted = task.rows_fetched
+            status = "success" if task.status.value == "completed" else "failed"
+            error = task.error_message
+
+            return {
+                "status": status,
+                "rows_inserted": rows_inserted,
+                "error": error,
+            }
+
+        except Exception as exc:
+            return {
+                "status": "failed",
+                "rows_inserted": 0,
+                "error": str(exc),
+            }
+        finally:
+            session.close()
+
+    def _save_cattle_crawl_log(
+        self,
+        source_name: str,
+        status: str,
+        rows_inserted: int,
+        error_message: str | None,
+        started_at: datetime,
+        completed_at: datetime,
+    ) -> None:
+        """写入 crawl_log 到 cattle_global.db。
+
+        Args:
+            source_name: 数据源名称
+            status: "success" / "failed" / "skipped"
+            rows_inserted: 插入行数
+            error_message: 错误信息
+            started_at: 开始时间
+            completed_at: 完成时间
+        """
+        from backend.db.engine import get_sync_session
+        from backend.db.models.crawl_log import CrawlStatus
+        from backend.src.apps.crawler.cattle_global.infrastructure.repositories.crawl_log_repository import (
+            CrawlLogRepository,
+        )
+
+        session = get_sync_session()
+        try:
+            repo = CrawlLogRepository(session)
+            crawl_status = CrawlStatus.SUCCESS if status == "success" else CrawlStatus.FAILED
+
+            import asyncio as _asyncio
+            _asyncio.run(
+                repo.save_log(
+                    source_name=source_name,
+                    table_name="all",
+                    status=crawl_status,
+                    rows_inserted=rows_inserted,
+                    error_message=error_message,
+                    started_at=started_at,
+                    completed_at=completed_at,
+                )
+            )
+        except Exception as exc:
+            logger.warning("Failed to save crawl_log: %s", exc)
+        finally:
+            session.close()
+
     def get_niuxiaohao_stats(self) -> dict:
         """获取 牛小号 爬虫统计（含 market_prices + wechat_oa）"""
 
@@ -840,6 +1090,37 @@ class CrawlerScheduler:
             pass
 
         return stats
+
+
+def _schedule_monthly_cattle_job(
+    source_name: str,
+    day_of_month: int,
+    job_time: str,
+    job_func: callable,
+) -> None:
+    """为每月指定日期注册定时任务。
+
+    schedule 库不原生支持 monthly on day N，用 daily + 日期判断模拟。
+
+    Args:
+        source_name: 数据源名称
+        day_of_month: 每月第几天（1-28）
+        job_time: 执行时间 "HH:MM"
+        job_func: 任务函数
+    """
+
+    def _monthly_wrapper() -> None:
+        """仅在每月指定日期执行。"""
+        today = datetime.now()
+        if today.day == day_of_month:
+            job_func(source_name=source_name)
+        else:
+            logger.debug(
+                "Cattle Global: skipping %s (today=%d, scheduled=%d)",
+                source_name, today.day, day_of_month,
+            )
+
+    schedule.every().day.at(job_time).do(_monthly_wrapper)
 
 
 # 全局单例

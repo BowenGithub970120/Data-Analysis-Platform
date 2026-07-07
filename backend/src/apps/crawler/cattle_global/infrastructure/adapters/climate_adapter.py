@@ -3,15 +3,14 @@
 数据来源：NOAA PSL (Physical Sciences Laboratory), NCEP 等。
 下载方式：HTTP 下载 .txt/.dat/.csv 文件 → 解析 → 写入源 DB。
 
-指数覆盖（共 29 表, 60+ 时间序列）：
-  ENSO 系列: nino_sst, nino_weekly, oni, soi, mei, best, tni, espi, eof_pac, pac_warmpool
-  太平洋年代际: pdo, np, ipo, noi
-  大西洋: amo, nao, tna_tsa, amm, car, whwp, nta_sst, atl_tripole
+指数覆盖（共 18 表, 40+ 时间序列）：
+  ENSO 系列: nino_sst, nino_weekly, oni, soi, mei, tni, pac_warmpool
+  太平洋年代际: pdo
+  大西洋: nao, tna_tsa, whwp
   极地/平流层: ao_aao, qbo
-  印度洋/非洲: iod, sahel
+  印度洋/非洲: iod
   遥相关: teleconn(PNA,WP,EP/NP), ea_wr
   MJO: mjo_vp200
-  区域降水: ne_brazil_rain, sw_monsoon
   辐射: olr
   大西洋热带 SST: atl_sst
 
@@ -35,6 +34,15 @@ TIMEOUT = 30
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 指数定义：名称 → (URL, 解析器类型, 表名)
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+#
+# 字段说明:
+#   url        : NOAA/CPC 数据文件地址
+#   parser     : 解析器类型 (columnar_txt / fixed_width / skip_html / skip_large)
+#   value_col  : 宽格式数据写入的目标列名 (仅宽格式指数需要；默认 "value")。
+#                多列单序列表 (如 qbo 表有 qbo_30/qbo_50，但 qbo.data 只有 30mb
+#                一条序列) 需显式指定，以便 UPSERT 时只更新该列、保留其它列。
+#   deprecated : 源 URL 已失效 (404) 且暂无替代时标记为 True，adapter 跳过并
+#                记录 WARNING，已有数据保留不删除。
 
 CLIMATE_INDICES: list[dict[str, Any]] = [
     # ── ENSO 系列 ──
@@ -42,7 +50,7 @@ CLIMATE_INDICES: list[dict[str, Any]] = [
         "key": "nino_sst",
         "table": "nino_sst",
         "desc": "Niño 1+2/3/3.4/4 SST 月频",
-        "url": "https://psl.noaa.gov/data/correlation/nina1.data",
+        "url": "https://www.cpc.ncep.noaa.gov/data/indices/sstoi.indices",
         "parser": "columnar_txt",
     },
     {
@@ -65,19 +73,15 @@ CLIMATE_INDICES: list[dict[str, Any]] = [
         "desc": "Southern Oscillation Index 月频",
         "url": "https://www.cpc.ncep.noaa.gov/data/indices/soi",
         "parser": "columnar_txt",
+        # 该文件含 anomaly 与 standardized 两个宽格式块；末块 (standardized) 覆盖
+        # 前块，与既有 soi 数据口径一致。soi_3m 列保留已有数据。
+        "value_col": "soi",
     },
     {
         "key": "mei",
         "table": "mei",
         "desc": "Multivariate ENSO Index v2",
         "url": "https://psl.noaa.gov/enso/mei/data/meiv2.data",
-        "parser": "columnar_txt",
-    },
-    {
-        "key": "best",
-        "table": "best",
-        "desc": "Bivariate ENSO Timeseries",
-        "url": "https://www.cpc.ncep.noaa.gov/data/indices/best",
         "parser": "columnar_txt",
     },
     {
@@ -88,25 +92,12 @@ CLIMATE_INDICES: list[dict[str, Any]] = [
         "parser": "columnar_txt",
     },
     {
-        "key": "espi",
-        "table": "espi",
-        "desc": "ENSO Precipitation Index",
-        "url": "https://psl.noaa.gov/data/correlation/espi.data",
-        "parser": "columnar_txt",
-    },
-    {
-        "key": "eof_pac",
-        "table": "eof_pac",
-        "desc": "Tropical Pacific SST 1st EOF",
-        "url": "https://psl.noaa.gov/data/correlation/eofpac.data",
-        "parser": "columnar_txt",
-    },
-    {
         "key": "pac_warmpool",
         "table": "pac_warmpool",
         "desc": "Pacific Warmpool SST",
         "url": "https://psl.noaa.gov/data/correlation/wpac.data",
         "parser": "columnar_txt",
+        "deprecated": True,  # NOAA PSL 改版后 404，暂无替代 URL，保留已有数据
     },
     # ── 太平洋年代际 ──
     {
@@ -116,28 +107,7 @@ CLIMATE_INDICES: list[dict[str, Any]] = [
         "url": "https://www.ncei.noaa.gov/pub/data/cmb/ersst/v5/index/ersst.v5.pdo.dat",
         "parser": "columnar_txt",
     },
-    {
-        "key": "np",
-        "table": "np",
-        "desc": "North Pacific Pattern",
-        "url": "https://psl.noaa.gov/data/correlation/np.data",
-        "parser": "columnar_txt",
-    },
-    {
-        "key": "noi",
-        "table": "noi",
-        "desc": "Northern Oscillation Index",
-        "url": "https://psl.noaa.gov/data/correlation/noi.data",
-        "parser": "columnar_txt",
-    },
     # ── 大西洋 ──
-    {
-        "key": "amo",
-        "table": "amo",
-        "desc": "Atlantic Multidecadal Oscillation",
-        "url": "https://psl.noaa.gov/data/correlation/amon.us.long.data",
-        "parser": "columnar_txt",
-    },
     {
         "key": "nao",
         "table": "nao",
@@ -151,20 +121,7 @@ CLIMATE_INDICES: list[dict[str, Any]] = [
         "desc": "Tropical North/South Atlantic",
         "url": "https://psl.noaa.gov/data/correlation/tna.data",
         "parser": "columnar_txt",
-    },
-    {
-        "key": "amm",
-        "table": "amm",
-        "desc": "Atlantic Meridional Mode",
-        "url": "https://psl.noaa.gov/data/correlation/amm.data",
-        "parser": "columnar_txt",
-    },
-    {
-        "key": "car",
-        "table": "car",
-        "desc": "Caribbean SST Index",
-        "url": "https://psl.noaa.gov/data/correlation/car.data",
-        "parser": "columnar_txt",
+        "value_col": "tna",  # tna.data 仅含 TNA 单序列；tsa 列保留已有数据
     },
     {
         "key": "whwp",
@@ -180,6 +137,7 @@ CLIMATE_INDICES: list[dict[str, Any]] = [
         "desc": "Arctic + Antarctic Oscillation",
         "url": "https://www.cpc.ncep.noaa.gov/products/precip/CWlink/daily_ao_index/monthly.ao.index.b50.current.ascii.table",
         "parser": "columnar_txt",
+        "value_col": "ao",  # 该文件仅含 AO 月序列；aao 列保留已有数据
     },
     {
         "key": "qbo",
@@ -187,6 +145,7 @@ CLIMATE_INDICES: list[dict[str, Any]] = [
         "desc": "Quasi-Biennial Oscillation",
         "url": "https://psl.noaa.gov/data/correlation/qbo.data",
         "parser": "columnar_txt",
+        "value_col": "qbo_30",  # qbo.data 为 30mb 纬向风单序列；qbo_50 列保留已有数据
     },
     # ── 印度洋/非洲 ──
     {
@@ -195,6 +154,7 @@ CLIMATE_INDICES: list[dict[str, Any]] = [
         "desc": "Indian Ocean Dipole",
         "url": "https://psl.noaa.gov/data/correlation/dmi.data",
         "parser": "columnar_txt",
+        "deprecated": True,  # NOAA PSL 改版后 404，暂无替代 URL，保留已有数据
     },
     # ── 遥相关 ──
     {
@@ -203,6 +163,7 @@ CLIMATE_INDICES: list[dict[str, Any]] = [
         "desc": "PNA, WP, EP/NP Teleconnections",
         "url": "https://www.cpc.ncep.noaa.gov/products/precip/CWlink/pna/norm.pna.monthly.b5001.current.ascii.table",
         "parser": "columnar_txt",
+        "value_col": "pna",  # 该文件仅含 PNA 月序列；wp/epnp 列保留已有数据
     },
     {
         "key": "ea_wr",
@@ -234,11 +195,31 @@ CLIMATE_INDICES: list[dict[str, Any]] = [
         "desc": "Atlantic tropical SST",
         "url": "https://psl.noaa.gov/data/correlation/natl.data",
         "parser": "columnar_txt",
+        "deprecated": True,  # NOAA PSL 改版后 404，暂无替代 URL，保留已有数据
     },
 ]
 
 # 跳过类型（HTML 页面或超大数据集，需要特殊处理）
 SKIP_PARSERS = {"skip_html", "skip_large"}
+
+# NOAA 缺测占位值集合 (Bug 1: 宽格式解析时跳过这些 sentinel)。
+# 真实气候值绝不会精确等于这些量级，故采用精确匹配 (容差 1e-4)。
+_CLIMATE_PLACEHOLDERS = frozenset(
+    {
+        99.99,
+        -99.99,
+        9.99,
+        -9.99,
+        9.9,
+        -9.9,
+        99.9,
+        -99.9,
+        999.0,
+        -999.0,
+        999.9,
+        -999.9,
+    }
+)
 
 
 async def fetch_climate(source_db_path: str) -> dict:
@@ -284,6 +265,17 @@ async def fetch_climate(source_db_path: str) -> dict:
                     total_skipped += 1
                     continue
 
+                # Bug 2: 已弃用源 (404 且无替代) —— 跳过并记录 WARNING，保留已有数据
+                if idx.get("deprecated"):
+                    logger.warning(
+                        "Climate %s: source deprecated (url=%s), skipping; "
+                        "existing data preserved",
+                        key,
+                        idx["url"],
+                    )
+                    total_skipped += 1
+                    continue
+
                 # 检查增量
                 cur = conn.execute(
                     "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
@@ -307,8 +299,8 @@ async def fetch_climate(source_db_path: str) -> dict:
 
                         text = await resp.text()
 
-                    # 解析文本数据
-                    rows = _parse_columnar_txt(text, key)
+                    # 解析文本数据 (Bug 1: 自动检测宽/长格式)
+                    rows = _parse_columnar_txt(text, key, idx.get("value_col", "value"))
 
                     if not rows:
                         logger.warning("Climate %s: no data parsed", key)
@@ -322,7 +314,7 @@ async def fetch_climate(source_db_path: str) -> dict:
                     # 确保表存在
                     _ensure_climate_table(conn, table_name, rows[0])
 
-                    # 写入数据
+                    # 写入数据 (Bug 3: UPSERT 覆盖最新值)
                     count = _insert_climate_rows(conn, table_name, rows)
                     conn.execute(
                         "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,?,datetime('now'))",
@@ -353,13 +345,179 @@ async def fetch_climate(source_db_path: str) -> dict:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
-def _parse_columnar_txt(text: str, source_key: str) -> list[dict[str, Any]]:
+def _is_placeholder(value: float) -> bool:
+    """判断数值是否为 NOAA 缺测占位符 (99.99 / -999.0 等)。
+
+    真实气候值不会精确等于这些 sentinel 量级，故用容差 1e-4 的精确比较，
+    不会误伤真实观测。
+    """
+    for sentinel in _CLIMATE_PLACEHOLDERS:
+        if abs(value - sentinel) < 1e-4:
+            return True
+    return False
+
+
+def _is_wide_data_line(parts: list[str]) -> bool:
+    """检测 NOAA *宽格式* 月度数据行。
+
+    宽格式行形如 ``<4位年份> <1月> <2月> ... <12月>``，即 4 位年份后紧跟
+    至少 12 个数值。表头行 (如 "Year Jan Feb ...")、年份范围行 (如
+    "1948 2026")、长格式行 (如 "1950 1 23.5 ...") 均不满足此条件，因此
+    不会被误判。
+    """
+    if len(parts) < 13:
+        return False
+    if not re.fullmatch(r"\d{4}", parts[0]):
+        return False
+    year = int(parts[0])
+    if year < 1800 or year > 2100:
+        return False
+    try:
+        for token in parts[1:13]:
+            float(token)
+    except ValueError:
+        return False
+    return True
+
+
+def _parse_wide_txt(text: str, value_col: str) -> list[dict[str, Any]]:
+    """解析 NOAA 宽格式月度数据，unpivot 为长格式记录。
+
+    每个 ``<year> <m1> ... <m12>`` 行被展开为 12 条 ``{year, month,
+    value_col}`` 记录；缺测 sentinel (99.99 / -999.0 等) 被跳过，确保
+    placeholder 月份永不入库。
+
+    Args:
+        text: NOAA 原始文本内容。
+        value_col: 月度值写入的目标列名 (如 "value" / "qbo_30" / "tna")。
+
+    Returns:
+        解析后的行字典列表 (每条真实观测一行)。
+    """
+    rows: list[dict[str, Any]] = []
+    for line in text.split("\n"):
+        parts = line.split()
+        if not _is_wide_data_line(parts):
+            continue
+        year = int(parts[0])
+        for month in range(1, 13):
+            try:
+                value = float(parts[month])
+            except (ValueError, IndexError):
+                continue
+            if _is_placeholder(value):
+                continue
+            rows.append({"year": year, "month": month, value_col: value})
+    return rows
+
+
+def _parse_nino_sst(text: str) -> list[dict[str, Any]]:
+    """解析 NOAA CPC sstoi.indices 文件（Niño 1+2/3/4/3.4 SST 月频）。
+
+    文件格式为长格式，每行 10 列::
+
+        YR MON  NINO1+2   ANOM   NINO3    ANOM   NINO4    ANOM NINO3.4    ANOM
+
+    注意：文件中列顺序为 NINO1+2, NINO3, NINO4, NINO3.4（NINO4 在 NINO3.4 之前），
+    与表列顺序 (nino12, nino3, nino34, nino4) 不同，必须按位置精确映射。
+    通用表头解析器因所有 ANOM 列映射到同一个 ``"anomaly"`` 键而导致列冲突，
+    故需要此专用解析器。
+
+    Args:
+        text: sstoi.indices 原始文本。
+
+    Returns:
+        解析后的行列表，每行包含 year, month, nino12, nino12_anom, nino3,
+        nino3_anom, nino34, nino34_anom, nino4, nino4_anom。
+    """
+    rows: list[dict[str, Any]] = []
+    for line in text.split("\n"):
+        parts = line.split()
+        if len(parts) < 10:
+            continue
+        # 跳过非数据行（表头、注释等）
+        if not re.fullmatch(r"\d{4}", parts[0]):
+            continue
+        year = int(parts[0])
+        if year < 1800 or year > 2100:
+            continue
+        month_str = parts[1]
+        if not re.fullmatch(r"\d{1,2}", month_str):
+            continue
+        month = int(month_str)
+        if not (1 <= month <= 12):
+            continue
+        # 按位置映射: NINO1+2, ANOM, NINO3, ANOM, NINO4, ANOM, NINO3.4, ANOM
+        try:
+            nino12 = float(parts[2])
+            nino12_anom = float(parts[3])
+            nino3 = float(parts[4])
+            nino3_anom = float(parts[5])
+            nino4 = float(parts[6])
+            nino4_anom = float(parts[7])
+            nino34 = float(parts[8])
+            nino34_anom = float(parts[9])
+        except (ValueError, IndexError):
+            continue
+        # 跳过全缺测行
+        if _is_placeholder(nino12) and _is_placeholder(nino12_anom):
+            continue
+        rows.append(
+            {
+                "year": year,
+                "month": month,
+                "nino12": nino12,
+                "nino12_anom": nino12_anom,
+                "nino3": nino3,
+                "nino3_anom": nino3_anom,
+                "nino34": nino34,
+                "nino34_anom": nino34_anom,
+                "nino4": nino4,
+                "nino4_anom": nino4_anom,
+            }
+        )
+    return rows
+
+
+def _parse_columnar_txt(
+    text: str, source_key: str, value_col: str = "value"
+) -> list[dict[str, Any]]:
     """解析 NOAA 列式文本数据（空格/制表符分隔）。
 
-    典型格式：
-        YR   MON   NINO1+2   NINO3   NINO3.4   NINO4
-        1950   1     23.5     24.2     25.1      27.3
+    支持两种布局：
+
+      * **长格式**: ``YR MON val1 val2 ...`` (每行一条观测)。解析逻辑保持
+        原状不变，适用于 oni / soi 等。
+      * **宽格式**: ``<year> <Jan> <Feb> ... <Dec>`` (每年一行 12 个月值)。
+        自动检测后 unpivot 为 12 条 ``{year, month, value}`` 记录，并丢弃
+        99.99 / -999.0 等缺测占位符。受影响指数: pdo / qbo / tni，以及
+        nao / tna / whwp / olr / mei / teleconn / ao_aao / nino_sst 等
+        同样为宽格式的指数。
+
+    宽格式自动检测条件：某数据行以 4 位年份开头且其后紧跟 12 个数值。长格式
+    解析逻辑 (含表头识别) 完全保留不变。
+
+    Args:
+        text: NOAA 原始文本内容。
+        source_key: 指数 key (用于日志)。
+        value_col: 宽格式值写入的目标列名。
+
+    Returns:
+        解析后的行字典列表。
     """
+    # nino_sst 使用专用解析器：sstoi.indices 列顺序 (NINO1+2, NINO3, NINO4,
+    # NINO3.4) 与表列顺序 (nino12, nino3, nino34, nino4) 不同，且 4 个 ANOM
+    # 列在通用表头解析器中会映射到同一个 "anomaly" 键导致列冲突。
+    if source_key == "nino_sst":
+        return _parse_nino_sst(text)
+
+    # ── Bug 1: 宽格式自动检测 ──
+    # 扫描是否存在宽格式数据行；若存在则整文件按宽格式解析。
+    for line in text.split("\n"):
+        if _is_wide_data_line(line.split()):
+            return _parse_wide_txt(text, value_col)
+
+    # ── 长格式解析 (原有逻辑，保持不变) ──
     lines = text.strip().split("\n")
     rows = []
 
@@ -466,7 +624,16 @@ def _parse_header_line(line: str) -> list[str]:
 
 
 def _ensure_climate_table(conn: sqlite3.Connection, table_name: str, sample: dict) -> None:
-    """确保气候指数表存在。"""
+    """确保气候指数表存在。
+
+    建表约定：``id`` 自增主键 + 各数据列 + ``UNIQUE(year, month)``，以支持
+    ``INSERT ... ON CONFLICT`` 增量更新 (Bug 3)。已存在的表不重建。
+
+    Args:
+        conn: SQLite 连接。
+        table_name: 目标表名。
+        sample: 样本行，用于推断列类型。
+    """
     cursor = conn.execute(
         "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
         (table_name,),
@@ -474,42 +641,128 @@ def _ensure_climate_table(conn: sqlite3.Connection, table_name: str, sample: dic
     if cursor.fetchone():
         return
 
-    col_defs = []
+    col_defs = ['"id" INTEGER PRIMARY KEY AUTOINCREMENT']
     for key, val in sample.items():
+        if key in ("id", "row_hash"):
+            continue
         if isinstance(val, (int, float)):
             col_defs.append(f'"{key}" REAL')
         else:
             col_defs.append(f'"{key}" TEXT')
 
-    col_defs.append('"row_hash" TEXT PRIMARY KEY')
+    # Bug 3: 确保 year+month 上有唯一约束，支持 UPSERT 增量覆盖
+    if "year" in sample and "month" in sample:
+        col_defs.append('UNIQUE("year", "month")')
+
     create_sql = f'CREATE TABLE IF NOT EXISTS "{table_name}" ({", ".join(col_defs)})'
     conn.execute(create_sql)
     conn.commit()
 
 
+def _table_columns(conn: sqlite3.Connection, table: str) -> list[str]:
+    """返回表的所有列名。"""
+    cur = conn.execute(f'PRAGMA table_info("{table}")')
+    return [row[1] for row in cur.fetchall()]
+
+
+def _unique_columns(conn: sqlite3.Connection, table: str) -> list[str] | None:
+    """返回表某个 UNIQUE 约束的列名列表（优先 (year, month)）。
+
+    用于 UPSERT 的冲突目标。若无显式唯一索引则返回 None。
+    """
+    cur = conn.execute(f'PRAGMA index_list("{table}")')
+    candidates: list[list[str]] = []
+    for row in cur.fetchall():
+        idx_name = row[1]
+        is_unique = row[2]
+        if not is_unique:
+            continue
+        cur2 = conn.execute(f'PRAGMA index_info("{idx_name}")')
+        cols = [r[2] for r in cur2.fetchall()]
+        if cols:
+            candidates.append(cols)
+    # 优先选择 (year, month)
+    for cols in candidates:
+        if set(cols) == {"year", "month"}:
+            return cols
+    return candidates[0] if candidates else None
+
+
 def _insert_climate_rows(conn: sqlite3.Connection, table: str, rows: list[dict]) -> int:
-    """插入气候数据行。"""
-    import hashlib
+    """插入或更新气候数据行 (UPSERT)。
 
+    Bug 3 修复：将原 ``INSERT OR IGNORE`` 改为基于 ``ON CONFLICT`` 的 UPSERT，
+    对同一 (year, month) 组合用最新值覆盖对应列，**未提供的列保持原值**。
+    这等价于团队要求的 "INSERT OR IGNORE → 用最新值覆盖"，但避免了
+    ``INSERT OR REPLACE`` 会清空其它列 (例如 qbo 表的 qbo_50) 的副作用，
+    从而满足 "不要删除已有数据" 约束。
+
+    另含数据质量守卫：仅当行包含完整冲突键且 month ∈ [1,12] 时才写入，
+    避免长格式解析宽文件产生的半空/无效行污染数据。
+
+    Args:
+        conn: SQLite 连接。
+        table: 目标表名。
+        rows: 待写入的行字典列表。
+
+    Returns:
+        成功写入的行数。
+    """
+    table_cols = set(_table_columns(conn, table))
+    conflict_cols = _unique_columns(conn, table)
     count = 0
+
     for row in rows:
-        stable = str(sorted(row.items()))
-        rh = hashlib.md5(stable.encode("utf-8")).hexdigest()
-        row["row_hash"] = rh
+        # 只保留表中实际存在的列
+        filtered = {k: v for k, v in row.items() if k in table_cols}
+        if not filtered:
+            continue
 
-        cols = list(row.keys())
-        quoted = ", ".join(f'"{c}"' for c in cols)
-        placeholders = ", ".join("?" for _ in cols)
-        values = tuple(row.get(c) for c in cols)
+        # 数据质量守卫：month 必须为合法月份 (1~12)
+        if "month" in filtered and filtered["month"] is not None:
+            try:
+                m = float(filtered["month"])
+            except (TypeError, ValueError):
+                continue
+            if m != int(m) or not (1 <= int(m) <= 12):
+                continue
+            filtered["month"] = int(m)
+        if "year" in filtered and filtered["year"] is not None:
+            try:
+                filtered["year"] = int(float(filtered["year"]))
+            except (TypeError, ValueError):
+                continue
 
-        try:
-            conn.execute(
-                f'INSERT OR IGNORE INTO "{table}" ({quoted}) VALUES ({placeholders})',
-                values,
+        # 冲突键列必须齐全，否则跳过 (避免插入半空行)
+        if conflict_cols:
+            if not all(c in filtered and filtered[c] is not None for c in conflict_cols):
+                continue
+            set_cols = [c for c in filtered if c not in conflict_cols]
+            if not set_cols:
+                continue  # 无可更新的数据列
+
+            cols = list(filtered.keys())
+            quoted = ", ".join(f'"{c}"' for c in cols)
+            placeholders = ", ".join("?" for _ in cols)
+            target = ", ".join(f'"{c}"' for c in conflict_cols)
+            set_clause = ", ".join(f'"{c}" = excluded."{c}"' for c in set_cols)
+            sql = (
+                f'INSERT INTO "{table}" ({quoted}) VALUES ({placeholders}) '
+                f'ON CONFLICT({target}) DO UPDATE SET {set_clause}'
             )
+        else:
+            # 无唯一约束：退化为 INSERT OR REPLACE
+            cols = list(filtered.keys())
+            quoted = ", ".join(f'"{c}"' for c in cols)
+            placeholders = ", ".join("?" for _ in cols)
+            sql = f'INSERT OR REPLACE INTO "{table}" ({quoted}) VALUES ({placeholders})'
+
+        values = tuple(filtered[c] for c in cols)
+        try:
+            conn.execute(sql, values)
             count += 1
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("Climate insert into %s failed: %s", table, exc)
 
     conn.commit()
     return count

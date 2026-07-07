@@ -1,19 +1,24 @@
 import { type AppRouteRecord } from '@/types/router'
 
 // ============================================================
-// 量化分析主工作台路由
-// 当前主菜单统一承载 3 个分组 8 个子页面：
+// 量化分析主工作台路由 — v3 升级（最终方案）
+// 当前主菜单统一承载 3 个分组：
 //
-// 量化研究：策略研究 / 因子研究 / 市场环境
-// 量化验证：策略回测 / 工作流编辑器 / 实验管道
-// 量化交易：实盘交易 / 告警与通知
+// ── ① 策略研发 ──
+//   数据中心 / 策略研究（抽屉内嵌模板库）/ 因子研究 / 市场环境
+// ── ② 回测验证 ──
+//   策略回测（Tab: 回测|优化|批量） / 策略工作台 / 绩效分析
+// ── ③ 实盘执行 ──
+//   交易管理（Tab: 模拟|实盘|风控） / 告警与通知
 //
-// 说明：
-// - 策略评价 / 风险分析 / 批量回测 已并入"策略回测"工作台
-// - gateway（网关管理）已并入"实盘交易"页面（Tab: 网关管理）
-// - notification（通知配置）已并入"告警与通知"页面（Tab: 通知配置 + 信号日志）
-// - 模板中心与绩效 Tear Sheet 已收敛到各自主工作区能力，不再单独挂在量化主菜单下
-// - 模拟交易（paper-trade）已合并到"策略回测"页面的"前向测试"Tab，菜单已移除（P0-1）
+// 📊 量化总览: Dashboard 入口（新增 P0）
+//
+// 软隐藏策略：
+// - workflow（工作流编辑器）→ isHide: true
+// - experiment（实验管道）→ isHide: true
+// - live-trading（旧实盘交易）→ isHide: true（合并到交易管理）
+// - paper-trade（旧模拟交易）→ isHide: true（合并到交易管理）
+// - strategy-template（旧模板库）→ isHide: true（内嵌到策略研究抽屉）
 // ============================================================
 
 export const quantAnalysisRoutes: AppRouteRecord = {
@@ -27,7 +32,50 @@ export const quantAnalysisRoutes: AppRouteRecord = {
     roles: ['R_SUPER', 'R_ADMIN', 'R_USER']
   },
   children: [
-    // ── 量化研究 ─────────────────────────
+    // ── 📊 量化总览（新增 P0）──
+    {
+      path: 'dashboard',
+      name: 'QuantDashboard',
+      component: () => import('@/views/quant-analysis/dashboard/index.vue'),
+      meta: {
+        title: 'menus.quantAnalysis.dashboard',
+        icon: 'ri:dashboard-3-line',
+        order: -1,
+        group: 'overview',
+        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
+        keepAlive: false,
+      },
+    },
+    // ── P0-1: 数据中心 ──
+    {
+      path: 'data-center',
+      name: 'QuantDataCenter',
+      component: () => import('@/views/quant-analysis/data-center/index.vue'),
+      meta: {
+        title: 'menus.quantAnalysis.dataCenter',
+        icon: 'ri:database-2-line',
+        order: 0,
+        group: 'research',
+        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
+        keepAlive: false,
+      },
+    },
+    // ── ① 策略研发 ─────────────────────────
+    // P1-3: 策略模板库（软隐藏：内嵌到策略研究抽屉）
+    {
+      path: 'strategy-template',
+      name: 'QuantStrategyTemplate',
+      component: () => import('@/views/quant-analysis/strategy-template/index.vue'),
+      meta: {
+        title: 'menus.quantAnalysis.strategyTemplate',
+        icon: 'ri:file-code-line',
+        order: 0.5,
+        group: 'research',
+        isHide: true,
+        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
+        keepAlive: false,
+      },
+    },
     {
       path: 'strategy',
       name: 'QuantStrategy',
@@ -71,7 +119,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         pageWrapperClass: 'is-full-width'
       }
     },
-    // ── 量化验证 ─────────────────────────
+    // ── ② 回测验证 ─────────────────────────
     {
       path: 'backtest',
       name: 'QuantBacktest',
@@ -96,6 +144,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         icon: 'ri-flow-chart',
         order: 5,
         group: 'validation',
+        isHide: true,
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
         pageWrapperClass: 'is-full-width'
@@ -110,13 +159,70 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         icon: 'ri-test-tube-line',
         order: 6,
         group: 'validation',
+        isHide: true,
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
         pageWrapperClass: 'is-full-width'
       }
     },
-    // ── 量化交易 ─────────────────────────
-    // P0-1: 模拟交易（paper-trade）菜单已移除，功能合并到回测中心"前向测试"Tab
+    // P0-2: 绩效分析（放在回测验证分组末尾）
+    {
+      path: 'performance',
+      name: 'QuantPerformance',
+      component: () => import('@/views/quant-analysis/performance/index.vue'),
+      meta: {
+        title: 'menus.quantAnalysis.performance',
+        icon: 'ri:bar-chart-grouped-line',
+        order: 6.8,
+        group: 'validation',
+        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
+        keepAlive: false,
+      },
+    },
+    // P2-1: 策略工作台（替代 workflow + experiment）
+    {
+      path: 'strategy-workbench',
+      name: 'QuantStrategyWorkbench',
+      component: () => import('@/views/quant-analysis/strategy-workbench/index.vue'),
+      meta: {
+        title: 'menus.quantAnalysis.strategyWorkbench',
+        icon: 'ri:apps-2-line',
+        order: 5.5,
+        group: 'validation',
+        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
+        keepAlive: false,
+      },
+    },
+    // ── ③ 实盘执行 ─────────────────────────
+    // 交易管理（新增 P0：合并 模拟|实盘|风控 三 Tab）
+    {
+      path: 'trading',
+      name: 'QuantTrading',
+      component: () => import('@/views/quant-analysis/trading/index.vue'),
+      meta: {
+        title: 'menus.quantAnalysis.trading',
+        icon: 'ri:exchange-dollar-line',
+        order: 6.5,
+        group: 'trading',
+        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
+        keepAlive: false,
+      },
+    },
+    // P2-3: 模拟交易（软隐藏：合并到交易管理）
+    {
+      path: 'paper-trade',
+      name: 'QuantPaperTrade',
+      component: () => import('@/views/quant-analysis/paper-trade/index.vue'),
+      meta: {
+        title: 'menus.quantAnalysis.paperTrade',
+        icon: 'ri:test-tube-line',
+        order: 6.5,
+        group: 'trading',
+        isHide: true,
+        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
+        keepAlive: false,
+      },
+    },
     {
       path: 'live-trading',
       name: 'QuantLiveTrading',
@@ -126,6 +232,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         icon: 'ri-stock-line',
         order: 7,
         group: 'trading',
+        isHide: true,
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN']
       }

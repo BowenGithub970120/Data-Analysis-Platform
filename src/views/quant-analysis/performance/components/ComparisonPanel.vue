@@ -1,0 +1,367 @@
+<template>
+  <div class="pf-compare-panel">
+    <!-- 顶部选择区域 -->
+    <div class="pf-compare-panel__toolbar">
+      <el-select
+        v-model="selectedIds"
+        multiple
+        filterable
+        placeholder="选择要对比的回测任务"
+        style="width: 480px"
+        :loading="loading"
+        collapse-tags
+        collapse-tags-tooltip
+      >
+        <el-option
+          v-for="item in availableBacktests"
+          :key="item.id"
+          :label="`${item.strategyName} · ${item.symbol}`"
+          :value="item.id"
+        />
+      </el-select>
+      <button
+        class="quant-btn-primary"
+        :disabled="selectedIds.length < 2 || loading"
+        @click="handleCompare"
+      >
+        <i class="ri-git-compare-line"></i>
+        <span>对比</span>
+      </button>
+    </div>
+
+    <!-- 对比表格 -->
+    <div v-if="comparisons.length > 0" class="pf-compare-panel__table-wrap">
+      <el-table
+        :data="comparisons"
+        stripe
+        size="small"
+        :border="false"
+        class="pf-compare-table"
+      >
+        <el-table-column prop="strategyName" label="策略名" min-width="120" />
+        <el-table-column prop="symbol" label="标的" min-width="110" />
+        <el-table-column prop="startDate" label="起始日期" min-width="110" />
+        <el-table-column prop="endDate" label="结束日期" min-width="110" />
+        <el-table-column label="总收益" min-width="100" align="right">
+          <template #default="{ row }">
+            <span
+              :class="row.metrics.totalReturn >= 0 ? 'up' : 'down'"
+            >
+              {{ formatPercent(row.metrics.totalReturn) }}
+            </span>
+          </template>
+        </el-table-column>
+        <el-table-column label="年化收益" min-width="100" align="right">
+          <template #default="{ row }">
+            <span
+              :class="row.metrics.annualReturn >= 0 ? 'up' : 'down'"
+            >
+              {{ formatPercent(row.metrics.annualReturn) }}
+            </span>
+          </template>
+        </el-table-column>
+        <el-table-column label="Sharpe" min-width="80" align="right">
+          <template #default="{ row }">
+            {{ row.metrics.sharpeRatio.toFixed(2) }}
+          </template>
+        </el-table-column>
+        <el-table-column label="MaxDD" min-width="90" align="right">
+          <template #default="{ row }">
+            <span class="down">
+              {{ formatPercent(row.metrics.maxDrawdown) }}
+            </span>
+          </template>
+        </el-table-column>
+        <el-table-column label="胜率" min-width="80" align="right">
+          <template #default="{ row }">
+            {{ formatPercent(row.metrics.winRate) }}
+          </template>
+        </el-table-column>
+        <el-table-column label="盈亏比" min-width="80" align="right">
+          <template #default="{ row }">
+            {{ row.metrics.profitLossRatio.toFixed(2) }}
+          </template>
+        </el-table-column>
+        <el-table-column label="交易次数" min-width="80" align="right">
+          <template #default="{ row }">
+            {{ row.metrics.totalTrades }}
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
+
+    <!-- 资金曲线叠加图 -->
+    <div v-if="comparisons.length > 0" class="pf-compare-panel__chart-wrap glass-card">
+      <h3 class="pf-compare-panel__chart-title">
+        <i class="ri-line-chart-line"></i>
+        资金曲线叠加
+      </h3>
+      <div ref="equityChartRef" class="pf-compare-panel__chart"></div>
+    </div>
+
+    <!-- 空状态 -->
+    <div v-if="comparisons.length === 0 && !loading" class="pf-compare-panel__empty">
+      <i class="ri-git-compare-line"></i>
+      <p>选择 2 个以上的回测任务，点击"对比"按钮开始分析</p>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+  import { ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+  import * as echarts from 'echarts'
+  import type { ComparisonItem } from '../types'
+
+  defineOptions({ name: 'ComparisonPanel' })
+
+  const props = defineProps<{
+    comparisons: ComparisonItem[]
+    loading: boolean
+    availableBacktests: ComparisonItem[]
+  }>()
+
+  const emit = defineEmits<{
+    compare: [backtestIds: string[]]
+  }>()
+
+  /** 选中的回测 ID 列表 */
+  const selectedIds = ref<string[]>([])
+
+  /** ECharts 图表容器 */
+  const equityChartRef = ref<HTMLDivElement | null>(null)
+  let equityChart: echarts.ECharts | null = null
+  let resizeObserver: ResizeObserver | null = null
+
+  /** 格式化百分比 */
+  function formatPercent(value: number): string {
+    return `${(value * 100).toFixed(2)}%`
+  }
+
+  /** 触发对比 */
+  function handleCompare(): void {
+    if (selectedIds.value.length < 2) return
+    emit('compare', [...selectedIds.value])
+  }
+
+  /** 初始化资金曲线图表 */
+  function initEquityChart(): void {
+    if (!equityChartRef.value) return
+
+    const container = equityChartRef.value
+    if (container.clientWidth === 0 || container.clientHeight === 0) return
+
+    if (equityChart) {
+      equityChart.dispose()
+    }
+
+    equityChart = echarts.init(container)
+
+    const chartColors = [
+      '#378add', '#1d9e75', '#f59e0b', '#8b5cf6',
+      '#ef4444', '#06b6d4', '#ec4899', '#6366f1',
+    ]
+
+    const series = props.comparisons.map((item, idx) => ({
+      name: `${item.strategyName} · ${item.symbol}`,
+      type: 'line' as const,
+      smooth: true,
+      symbol: 'none',
+      lineStyle: { width: 2, color: chartColors[idx % chartColors.length] },
+      data: item.equityCurve?.map((p) => p.value) ?? [],
+    }))
+
+    // 基准线（初始资金 = 1.0）
+    if (props.comparisons.length > 0) {
+      const firstCurve = props.comparisons[0].equityCurve
+      if (firstCurve && firstCurve.length > 0) {
+        series.push({
+          name: '基准 (1.0)',
+          type: 'line' as const,
+          smooth: true,
+          symbol: 'none',
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          lineStyle: {
+            width: 1.5,
+            color: 'var(--art-gray-500)',
+            type: 'dashed',
+          } as any,
+          data: firstCurve.map(() => 1.0),
+        })
+      }
+    }
+
+    equityChart.setOption({
+      tooltip: {
+        trigger: 'axis',
+        backgroundColor: 'var(--default-box-color)',
+        borderColor: 'var(--art-card-border)',
+        textStyle: {
+          color: 'var(--text-primary)',
+          fontSize: 12,
+        },
+      },
+      legend: {
+        bottom: 0,
+        textStyle: {
+          color: 'var(--text-secondary)',
+          fontSize: 12,
+        },
+      },
+      grid: {
+        top: 16,
+        right: 16,
+        bottom: 36,
+        left: 56,
+      },
+      xAxis: {
+        type: 'category',
+        data: props.comparisons[0]?.equityCurve?.map((p) => p.date) ?? [],
+        axisLine: { lineStyle: { color: 'var(--art-card-border)' } },
+        axisLabel: { color: 'var(--text-muted)', fontSize: 11 },
+      },
+      yAxis: {
+        type: 'value',
+        axisLabel: {
+          color: 'var(--text-muted)',
+          fontSize: 11,
+          formatter: (val: number) => (val * 100).toFixed(0) + '%',
+        },
+        splitLine: { lineStyle: { color: 'var(--art-card-border)', type: 'dashed' } },
+      },
+      series,
+    })
+  }
+
+  /** ResizeObserver 回调 */
+  function setupResizeObserver(): void {
+    if (!equityChartRef.value) return
+    resizeObserver = new ResizeObserver(() => {
+      if (equityChartRef.value) {
+        const { clientWidth, clientHeight } = equityChartRef.value
+        if (clientWidth > 0 && clientHeight > 0) {
+          if (!equityChart) {
+            initEquityChart()
+          } else {
+            equityChart.resize()
+          }
+        }
+      }
+    })
+    resizeObserver.observe(equityChartRef.value)
+  }
+
+  watch(
+    () => props.comparisons,
+    () => {
+      nextTick(() => {
+        initEquityChart()
+      })
+    },
+    { deep: true }
+  )
+
+  onMounted(() => {
+    nextTick(() => {
+      setupResizeObserver()
+      initEquityChart()
+    })
+  })
+
+  onBeforeUnmount(() => {
+    resizeObserver?.disconnect()
+    equityChart?.dispose()
+  })
+</script>
+
+<style lang="scss" scoped>
+  @use '../../quant-common';
+
+  .pf-compare-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* ── 工具栏 ── */
+  .pf-compare-panel__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  /* ── 表格容器 ── */
+  .pf-compare-panel__table-wrap {
+    overflow-x: auto;
+  }
+
+  .pf-compare-table {
+    font-size: 13px;
+
+    :deep(.el-table__header th) {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      background: transparent;
+      border-bottom: 1px solid var(--art-card-border);
+    }
+
+    :deep(.el-table__body td) {
+      color: var(--text-primary);
+      border-bottom: 1px solid var(--art-card-border);
+    }
+
+    :deep(.el-table__body tr:hover > td) {
+      background: var(--art-hover-color);
+    }
+  }
+
+  /* ── 图表区域 ── */
+  .pf-compare-panel__chart-wrap {
+    padding: 16px;
+  }
+
+  .pf-compare-panel__chart-title {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin: 0 0 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+
+    i {
+      color: var(--art-primary);
+    }
+  }
+
+  .pf-compare-panel__chart {
+    width: 100%;
+    height: 320px;
+  }
+
+  /* ── 空状态 ── */
+  .pf-compare-panel__empty {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 20px;
+    color: var(--text-muted);
+    text-align: center;
+
+    i {
+      font-size: 48px;
+      color: var(--art-gray-400);
+    }
+
+    p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+  }
+</style>

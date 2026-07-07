@@ -1,0 +1,194 @@
+"""采集日志仓储 —— 管理 crawl_log 表的读写。
+
+提供：
+- save_log(): 保存单条采集日志
+- get_recent_logs(): 获取数据源最近的采集日志
+- get_health_stats(): 获取数据源健康统计
+"""
+
+from __future__ import annotations
+
+import logging
+from datetime import datetime, timedelta
+from typing import Any
+
+from sqlalchemy import desc, func
+from sqlalchemy.orm import Session
+
+from backend.db.models.crawl_log import CrawlLogORM, CrawlStatus
+
+logger = logging.getLogger(__name__)
+
+# 健康状态窗口：最近 7 天的日志用于计算成功率
+_HEALTH_WINDOW_DAYS = 7
+
+
+class CrawlLogRepository:
+    """采集日志仓储。
+
+    使用 SQLAlchemy Session 读写 crawl_log 表。
+    用于调度器记录采集结果和健康检查 API 查询。
+
+    Usage:
+        repo = CrawlLogRepository(session)
+        await repo.save_log("brazil", "all", CrawlStatus.SUCCESS, rows_inserted=500)
+        recent = await repo.get_recent_logs("brazil", limit=10)
+        stats = await repo.get_health_stats("brazil")
+    """
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    async def save_log(
+        self,
+        source_name: str,
+        table_name: str = "all",
+        status: CrawlStatus = CrawlStatus.SUCCESS,
+        rows_inserted: int = 0,
+        error_message: str | None = None,
+        started_at: datetime | None = None,
+        completed_at: datetime | None = None,
+    ) -> CrawlLogORM:
+        """保存一条采集日志记录。
+
+        Args:
+            source_name: 数据源名称
+            table_name: 表名，默认 "all"
+            status: 采集状态
+            rows_inserted: 本次插入行数
+            error_message: 错误信息（仅 failed 时填写）
+            started_at: 采集开始时间
+            completed_at: 采集完成时间
+
+        Returns:
+            保存后的 CrawlLogORM 实例
+        """
+        now = datetime.utcnow()
+        log_entry = CrawlLogORM(
+            source_name=source_name,
+            table_name=table_name,
+            status=status,
+            rows_inserted=rows_inserted,
+            error_message=error_message,
+            started_at=started_at or now,
+            completed_at=completed_at or now,
+            created_at=now,
+        )
+        self._session.add(log_entry)
+        self._session.commit()
+        logger.debug(
+            "CrawlLog saved: source=%s, table=%s, status=%s, rows=%d",
+            source_name,
+            table_name,
+            status.value,
+            rows_inserted,
+        )
+        return log_entry
+
+    async def get_recent_logs(
+        self,
+        source_name: str,
+        limit: int = 10,
+    ) -> list[CrawlLogORM]:
+        """获取指定数据源最近的采集日志。
+
+        Args:
+            source_name: 数据源名称
+            limit: 返回条数上限
+
+        Returns:
+            CrawlLogORM 列表，按 started_at 降序
+        """
+        return (
+            self._session.query(CrawlLogORM)
+            .filter_by(source_name=source_name)
+            .order_by(desc(CrawlLogORM.started_at))
+            .limit(limit)
+            .all()
+        )
+
+    async def get_health_stats(self, source_name: str) -> dict[str, Any]:
+        """获取指定数据源的健康统计。
+
+        基于最近 7 天的日志计算：
+        - status: healthy / degraded / failed / unknown
+        - latest_date: 最近一次成功采集的日期
+        - rows_total: 最近一次成功采集的行数
+        - last_collect_at: 最近一次采集时间
+        - recent_success_rate: 最近 7 天的成功率
+        - errors: 最近错误信息列表
+
+        Args:
+            source_name: 数据源名称
+
+        Returns:
+            健康统计字典
+        """
+        cutoff = datetime.utcnow() - timedelta(days=_HEALTH_WINDOW_DAYS)
+
+        # 最近 7 天日志
+        recent_logs = (
+            self._session.query(CrawlLogORM)
+            .filter(
+                CrawlLogORM.source_name == source_name,
+                CrawlLogORM.started_at >= cutoff,
+            )
+            .order_by(desc(CrawlLogORM.started_at))
+            .all()
+        )
+
+        # 所有时间的最新成功日志
+        latest_success = (
+            self._session.query(CrawlLogORM)
+            .filter_by(source_name=source_name, status=CrawlStatus.SUCCESS)
+            .order_by(desc(CrawlLogORM.started_at))
+            .first()
+        )
+
+        # 所有时间的最新日志（包括失败）
+        latest_any = (
+            self._session.query(CrawlLogORM)
+            .filter_by(source_name=source_name)
+            .order_by(desc(CrawlLogORM.started_at))
+            .first()
+        )
+
+        # 计算成功率
+        total_recent = len(recent_logs)
+        success_recent = sum(1 for log in recent_logs if log.status == CrawlStatus.SUCCESS)
+        success_rate = success_recent / total_recent if total_recent > 0 else 0.0
+
+        # 计算健康状态
+        if total_recent == 0:
+            health_status = "unknown"
+        elif success_recent == 0:
+            health_status = "failed"
+        elif success_rate >= 1.0:
+            health_status = "healthy"
+        else:
+            health_status = "degraded"
+
+        # 收集最近错误
+        errors = [
+            log.error_message
+            for log in recent_logs[:5]
+            if log.status == CrawlStatus.FAILED and log.error_message
+        ]
+
+        # 总行数（从所有时间统计）
+        total_rows_result = (
+            self._session.query(func.sum(CrawlLogORM.rows_inserted))
+            .filter_by(source_name=source_name, status=CrawlStatus.SUCCESS)
+            .scalar()
+        )
+        rows_total: int = int(total_rows_result) if total_rows_result else 0
+
+        return {
+            "name": source_name,
+            "status": health_status,
+            "latest_date": latest_success.started_at.strftime("%Y-%m-%d") if latest_success else None,
+            "rows_total": rows_total,
+            "last_collect_at": latest_any.started_at.isoformat() if latest_any else None,
+            "recent_success_rate": round(success_rate, 2),
+            "errors": errors,
+        }

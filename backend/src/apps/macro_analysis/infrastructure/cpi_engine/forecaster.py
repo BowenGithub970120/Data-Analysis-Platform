@@ -269,6 +269,9 @@ def sub_synthesis_forecast(
         food_ring   = Σ (sub_pred_i × w_i / W_food)
         cpi_ring    = food_ring × food_weight_total/100 + nonfood_ring × (1 - food_weight_total/100)
 
+    注意：当部分子项缺失预测值或权重时，归一化仅基于既有预测值又有权重的子项，
+    合成结果反映的是有效子项之间的相对权重，不代表食品整体的准确估计。
+
     Parameters
     ----------
     sub_pred : pd.DataFrame
@@ -288,11 +291,28 @@ def sub_synthesis_forecast(
     result = pd.DataFrame(index=sub_pred.index)
     result["food_ring"] = 0.0
 
-    # 计算子项权重的总和，用于归一化
-    weight_sum = sum(sub_weights.values())
+    # 仅保留有预测值的子项权重，避免有权重但无预测值时稀释归一化
+    effective_weights = {col: w for col, w in sub_weights.items() if col in sub_pred.columns}
+    skipped = {col: w for col, w in sub_weights.items() if col not in sub_pred.columns}
+    if skipped:
+        logger.warning(
+            "以下子项有权重但无预测值，已从合成中排除: %s",
+            {k: f"{v:.4f}" for k, v in skipped.items()},
+        )
 
-    for col, w in sub_weights.items():
-        if col in sub_pred.columns and weight_sum > 0:
+    weight_sum = sum(effective_weights.values())
+
+    if weight_sum == 0:
+        logger.warning(
+            "子项权重之和为 0（有效子项数: %d），food_ring 将保持为 0，"
+            "CPI 环比仅由 nonfood_ring 驱动。请检查子项权重数据是否完整。",
+            len(effective_weights),
+        )
+        for col, w in effective_weights.items():
+            logger.info("  子项 %s 权重: %s", col, w)
+
+    for col, w in effective_weights.items():
+        if weight_sum > 0:
             result["food_ring"] += sub_pred[col] * (w / weight_sum)
 
     # 合成 CPI 环比

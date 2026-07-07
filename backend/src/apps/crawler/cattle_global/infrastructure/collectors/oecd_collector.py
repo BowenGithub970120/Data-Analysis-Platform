@@ -24,14 +24,9 @@ class OECDCollector(BaseCollector):
     source_name: str = "oecd"
     source_type: DataSourceType = DataSourceType.CSV_DOWNLOAD
 
-    _TABLES: list[str] = [
-        "oecd_ARG",
-        "oecd_AUS",
-        "oecd_BRA",
-        "oecd_CAN",
-        "oecd_NZL",
-        "oecd_USA",
-    ]
+    _TABLES: list[str] = []
+    # NOTE: OECD collector is deprecated. cattle_oecd.db was deleted (empty, no active data source).
+    # If OECD data is needed in the future, re-create the DB and populate _TABLES.
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
         """从外部数据源拉取数据并写入源 DB。"""

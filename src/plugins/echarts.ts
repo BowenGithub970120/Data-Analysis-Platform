@@ -20,7 +20,8 @@ import {
   MapChart,
   CandlestickChart,
   GaugeChart,
-  HeatmapChart
+  HeatmapChart,
+  TreemapChart
 } from 'echarts/charts'
 
 // 导入组件
@@ -56,6 +57,7 @@ echarts.use([
   CandlestickChart,
   GaugeChart,
   HeatmapChart,
+  TreemapChart,
 
   // 组件
   TitleComponent,

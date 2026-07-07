@@ -1,0 +1,64 @@
+6,"t","Livestock Slaughter: Released April 23, 2026, by the National Agricultural Statistics Service (NASS), Agricultural Statistics Board, United States Department of Agriculture (USDA)."
+6,"t","Commercial Calf Slaughter – States and United States: March 2025 and 2026"
+6,"t","[Data may not add to totals due to rounding]"
+6,"h","","","","","","",""
+6,"h","","Slaughtered","Slaughtered","Total live weight","Total live weight","Average live weight","Average live weight"
+6,"h","State","","","","","",""
+6,"h","","2025","2026","2025","2026","2025","2026"
+6,"h","","","","","","",""
+6,"u","","(1,000 head)","(1,000 head)","(1,000 pounds)","(1,000 pounds)","(pounds)","(pounds)"
+6,"d","Alabama","(D)","(D)","(D)","(D)","(D)","(D)"
+6,"d","Alaska","(D)","(D)","(D)","(D)","(D)","(D)"
+6,"d","Arizona","(D)","(D)","(D)","(D)","(D)","(D)"
+6,"d","Arkansas","(D)","(D)","(D)","(D)","(D)","(D)"
+6,"d","California","(D)","(D)","(D)","(D)","(D)","(D)"
+6,"d","Colorado","(D)","(D)","(D)","(D)","(D)","(D)"
+6,"d","Delaware-Maryland","(D)","(D)","(D)","(D)","(D)","(D)"
+6,"d","Florida",0.1,0.1,51,23,409,365
+6,"d","Georgia",0.1,"(D)",46,"(D)",498,"(D)"
+6,"d","Hawaii","(D)","(D)","(D)","(D)","(D)","(D)"
+6,"d","",,,,,,
+6,"d","Idaho","(D)","(Y)","(D)","(X)","(D)","(X)"
+6,"d","Illinois",0.2,0.2,92,78,424,400
+6,"d","Indiana","(D)",0.4,"(D)",157,"(D)",412
+6,"d","Iowa","(D)","(D)","(D)","(D)","(D)","(D)"
+6,"d","Kansas","(Y)","(Y)","(X)","(X)","(X)","(X)"
+6,"d","Kentucky","(Y)","(Y)","(X)","(X)","(X)","(X)"
+6,"d","Louisiana","(D)","(D)","(D)","(D)","(D)","(D)"
+6,"d","Michigan","(D)","(D)","(D)","(D)","(D)","(D)"
+6,"d","Minnesota","(Y)","(D)","(X)","(D)","(X)","(D)"
+6,"d","Mississippi","(Y)","(Y)","(X)","(X)","(X)","(X)"
+6,"d","",,,,,,
+6,"d","Missouri","(Y)","(Y)","(X)","(X)","(X)","(X)"
+6,"d","Montana","(Y)","(Y)","(X)","(X)","(X)","(X)"
+6,"d","Nebraska","(D)","(D)","(D)","(D)","(D)","(D)"
+6,"d","Nevada","(D)","(D)","(D)","(D)","(D)","(D)"
+6,"d","New England 1/",0.1,0.1,21,24,233,274
+6,"d","New Jersey",1.4,1.3,533,509,386,386
+6,"d","New Mexico","(D)","(D)","(D)","(D)","(D)","(D)"
+6,"d","New York","(D)","(D)","(D)","(D)","(D)","(D)"
+6,"d","North Carolina",0.1,"(Y)",31,"(X)",359,"(X)"
+6,"d","North Dakota","(D)","(D)","(D)","(D)","(D)","(D)"
+6,"d","",,,,,,
+6,"d","Ohio","(D)","(D)","(D)","(D)","(D)","(D)"
+6,"d","Oklahoma","(D)","(D)","(D)","(D)","(D)","(D)"
+6,"d","Oregon","(D)","(D)","(D)","(D)","(D)","(D)"
+6,"d","Pennsylvania",4.7,"(D)",1964,"(D)",417,"(D)"
+6,"d","South Carolina","(D)","(D)","(D)","(D)","(D)","(D)"
+6,"d","South Dakota","(D)","(D)","(D)","(D)","(D)","(D)"
+6,"d","Tennessee","(D)","(D)","(D)","(D)","(D)","(D)"
+6,"d","Texas",0.2,0.1,90,54,485,482
+6,"d","Utah","(D)","(D)","(D)","(D)","(D)","(D)"
+6,"d","Virginia","(D)","(D)","(D)","(D)","(D)","(D)"
+6,"d","",,,,,,
+6,"d","Washington","(D)","(D)","(D)","(D)","(D)","(D)"
+6,"d","West Virginia","(D)","(D)","(D)","(D)","(D)","(D)"
+6,"d","Wisconsin","(Y)","(Y)","(X)","(X)","(X)","(X)"
+6,"d","Wyoming","(D)","(D)","(D)","(D)","(D)","(D)"
+6,"d","",,,,,,
+6,"d","United States",10.9,8.3,3539,2977,327,359
+6,"c",""
+6,"f","(D)  Withheld to avoid disclosing data for individual operations."
+6,"f","(X)  Not applicable."
+6,"f","(Y)  Less than level of precision shown."
+6,"f","1/ New England includes Connecticut, Maine, Massachusetts, New Hampshire, Rhode Island, and Vermont."

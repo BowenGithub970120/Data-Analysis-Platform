@@ -29,22 +29,20 @@ class CanadaCollector(BaseCollector):
         "statcan_cattle_inventory",
         "statcan_cattle_supply_disp",
         "statcan_crop_acreage",
-        "statcan_farm_operators",
         "statcan_farm_product_prices",
-        "statcan_frozen_meat_stocks",
-        "statcan_grain_supply",
         "statcan_greenhouse_ops",
         "statcan_greenhouse_plants",
         "statcan_hog_carcass_grades",
-        "statcan_hog_farm_count",
         "statcan_hog_stats",
-        "statcan_household_income",
-        "statcan_imported_meat_stocks",
-        "statcan_livestock_farm_output",
         "statcan_livestock_value_per_head",
         "statcan_seed_crush",
         "statcan_sheep_supply_disp",
     ]
+    # NOTE: Dropped stale/duplicate tables:
+    # statcan_farm_operators (2016 only), statcan_grain_supply (1933-1978),
+    # statcan_hog_farm_count (2007-2018), statcan_household_income (2016 only),
+    # statcan_frozen_meat_stocks/imported_meat_stocks (to 2024),
+    # statcan_livestock_farm_output (1920-2024)
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
         """从 StatCan 下载 CSV 数据并写入源 DB。"""

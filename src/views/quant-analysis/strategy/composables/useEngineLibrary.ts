@@ -11,6 +11,7 @@
 import { ref } from 'vue'
 import { ElMessage } from '@/utils/element'
 import { backtraderApi, type LibraryStrategy } from '@/api/quant/backtrader'
+import { strategyApi } from '@/api/quant/strategy'
 import { type EngineStrategyMeta } from '@/constants/engineStrategies'
 import {
   normalizeStrategyParamField,
@@ -88,7 +89,7 @@ export function useEngineLibrary(opts: UseEngineLibraryOptions) {
   const loadEngineLibrary = async () => {
     try {
       const list = await backtraderApi.getLibraryStrategies()
-      engineLibraryList.value = Array.isArray(list)
+      const engineItems = Array.isArray(list)
         ? list
             .filter((item): item is LibraryStrategy => Boolean(item?.id))
             .map((item) => ({
@@ -103,6 +104,31 @@ export function useEngineLibrary(opts: UseEngineLibraryOptions) {
               hasCode: true
             }))
         : []
+
+      // 补充统一策略注册表（含引擎策略 + 本地策略）
+      const existingIds = new Set(engineItems.map((e) => e.id))
+      try {
+        const registry = await strategyApi.getStrategyRegistry()
+        if (Array.isArray(registry)) {
+          for (const item of registry) {
+            if (!existingIds.has(item.id)) {
+              engineItems.push({
+                id: item.id,
+                name: item.name,
+                description: item.description || '',
+                category: item.category || '趋势',
+                params: [],
+                requires_special_data: false,
+                hasCode: Boolean(item.implemented)
+              })
+            }
+          }
+        }
+      } catch {
+        // 注册表端点不可用时不阻塞引擎策略加载
+      }
+
+      engineLibraryList.value = engineItems
     } catch (error) {
       engineLibraryList.value = []
       console.error('[useEngineLibrary] loadEngineLibrary error:', error)

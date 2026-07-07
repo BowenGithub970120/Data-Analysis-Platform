@@ -12,6 +12,8 @@
   GET    /api/v1/cattle-global/schema/{source}/{table}    — 表结构
   GET    /api/v1/cattle-global/tables                     — 列出所有表
   GET    /api/v1/cattle-global/stats                      — 统计概览
+  GET    /api/v1/cattle-global/sources/health             — 所有源健康状态
+  GET    /api/v1/cattle-global/sources/{name}/health      — 单源健康详情
   WS     /api/v1/cattle-global/ws/progress                — WebSocket 进度
 """
 
@@ -66,6 +68,9 @@ from backend.src.apps.crawler.cattle_global.infrastructure.repositories import (
     SqlDataQueryRepository,
     SqlDataSourceRepository,
     SqlFetchTaskRepository,
+)
+from backend.src.apps.crawler.cattle_global.infrastructure.repositories.crawl_log_repository import (
+    CrawlLogRepository,
 )
 
 logger = logging.getLogger(__name__)
@@ -312,6 +317,126 @@ async def get_stats(
     handler = QueryDataHandler(service)
     result = await handler.handle_get_stats(GetStatsQuery(source_name=source_name))
     return StatsResponse(**result)
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 健康检查
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# 所有 14 个数据源名称
+ALL_SOURCES: list[str] = [
+    "argentina", "brazil", "usa", "australia", "canada",
+    "europe", "new_zealand", "uruguay", "climate", "comtrade",
+    "fao", "mla", "oecd", "owid",
+]
+
+
+@router.get("/sources/health")
+async def get_all_sources_health(
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """获取所有 14 个数据源的健康状态。
+
+    基于 crawl_log 表计算每个数据源的：
+    - status: healthy / degraded / failed / unknown
+    - latest_date: 最近一次成功采集的日期
+    - rows_total: 累计采集行数
+    - last_collect_at: 最近一次采集时间
+    - recent_success_rate: 最近 7 天成功率
+
+    Returns:
+        {
+            "sources": [{source_health}, ...],
+            "summary": {"healthy": N, "degraded": N, "failed": N, "unknown": N}
+        }
+    """
+    repo = CrawlLogRepository(db)
+    sources: list[dict[str, Any]] = []
+    summary: dict[str, int] = {"healthy": 0, "degraded": 0, "failed": 0, "unknown": 0}
+
+    for source_name in ALL_SOURCES:
+        try:
+            stats = await repo.get_health_stats(source_name)
+            sources.append(stats)
+            status = stats.get("status", "unknown")
+            if status in summary:
+                summary[status] += 1
+        except Exception as exc:
+            logger.warning("Failed to get health stats for %s: %s", source_name, exc)
+            sources.append(
+                {
+                    "name": source_name,
+                    "status": "unknown",
+                    "latest_date": None,
+                    "rows_total": 0,
+                    "last_collect_at": None,
+                    "recent_success_rate": 0.0,
+                    "errors": [str(exc)],
+                }
+            )
+            summary["unknown"] += 1
+
+    return {"sources": sources, "summary": summary}
+
+
+@router.get("/sources/{source_name}/health")
+async def get_source_health(
+    source_name: str,
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """获取单个数据源的详细健康信息。
+
+    包含健康统计 + 最近 10 条采集日志。
+
+    Args:
+        source_name: 数据源名称（如 'brazil'）
+
+    Returns:
+        {
+            "name": "brazil",
+            "status": "healthy",
+            "latest_date": "2026-07-06",
+            "rows_total": 12345,
+            "last_collect_at": "2026-07-06T09:00:00",
+            "recent_success_rate": 1.0,
+            "errors": [],
+            "recent_logs": [...]
+        }
+    """
+    if source_name not in ALL_SOURCES:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Unknown source: {source_name}. Available: {', '.join(ALL_SOURCES)}",
+        )
+
+    repo = CrawlLogRepository(db)
+
+    try:
+        stats = await repo.get_health_stats(source_name)
+
+        # 附加最近的采集日志
+        recent_logs = await repo.get_recent_logs(source_name, limit=10)
+        stats["recent_logs"] = [
+            {
+                "id": log.id,
+                "table_name": log.table_name,
+                "status": log.status.value if log.status else "unknown",
+                "rows_inserted": log.rows_inserted,
+                "started_at": log.started_at.isoformat() if log.started_at else None,
+                "completed_at": log.completed_at.isoformat() if log.completed_at else None,
+                "error_message": log.error_message,
+            }
+            for log in recent_logs
+        ]
+
+        return stats
+
+    except Exception as exc:
+        logger.exception("Failed to get health stats for %s", source_name)
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to get health stats for {source_name}: {exc}",
+        )
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

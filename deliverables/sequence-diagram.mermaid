@@ -1,0 +1,48 @@
+sequenceDiagram
+    actor User
+    participant Overview as CattleGlobalOverview
+    participant Router as Vue Router
+    participant Detail as SourceDetail
+    participant API as CattleGlobalApi
+    participant Analyzer as SchemaAnalyzer
+    participant Builder as EChartsBuilder
+    participant Card as ChartTableCard
+    participant Chart as LazyChart
+
+    User->>Overview: 点击数据源卡片
+    Overview->>Router: router.push('/cattle-global/source/{name}')
+    Router->>Detail: 挂载 SourceDetail.vue
+
+    Detail->>API: getSourceTables(source)
+    API-->>Detail: ["table1", "table2", ...]
+
+    loop 每个关键表（自动选第一个）
+        Detail->>API: getTableSchema(source, table)
+        API-->>Detail: TableMeta { columns, rowCount }
+
+        Detail->>Analyzer: analyze(columns)
+        Analyzer-->>Detail: SchemaAnalysis { timeColumn, numericColumns }
+
+        alt numericColumns.length > 0
+            Detail->>API: getTableData(source, table, page=1, pageSize=500)
+            API-->>Detail: QueryResult { columns, rows }
+
+            Detail->>Builder: buildLineOption(analysis, rows, table)
+            Builder-->>Detail: EChartsCoreOption
+
+            Detail->>Card: :option="chartOption" :height="350"
+            Card->>Chart: :option="option"
+            Chart->>Chart: IntersectionObserver → initChart → setOption
+        else 无可视化列
+            Detail->>Detail: 跳过该表（不渲染图表）
+        end
+    end
+
+    User->>Card: 点击放大按钮
+    Card->>Chart: openModal() → 85% 弹窗渲染
+
+    User->>Card: 点击表格切换按钮
+    Card->>Card: viewMode = 'table' → ElTable 渲染
+
+    User->>Card: 下载 PNG / CSV
+    Card->>Chart: downloadModalImage() / downloadModalCSV()

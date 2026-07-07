@@ -84,6 +84,88 @@ PTYPE_MAP = {
 }
 
 
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# INAC 表的列名映射
+# 这些表在使用外部脚本导入时，表头行中的空单元格被赋值为 col_0, col_1...
+# 以下是每个表正确的列名映射 (col_X → 有意义的列名)
+# 列名基于 INAC 网站表格的实际表头（通过检查 DB 中第3-5行的数据值推断）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# 各表列名映射: { 表名: [col_0_or_col, col_1, col_2, ...] }
+# 映射后的列名使用英文+下划线命名
+COLUMN_MAPPINGS: dict[str, list[str]] = {
+    # 年度屠宰按部门 —— 表头: Año, Depto, Categoria, Denticion, Cabezas
+    "inac_annual_slaughter_faenaxdpto_1991_al_2000": [
+        "year", "department", "category", "dentition", "head_count",
+    ],
+    "inac_annual_slaughter_faenaxdpto_2001": [
+        "year", "department", "category", "dentition", "head_count",
+    ],
+    "inac_annual_slaughter_faenaxdpto_2002_en_adelante": [
+        "year", "department", "category", "dentition", "head_count",
+    ],
+
+    # 月度屠宰按月按屠宰场 —— 表头: Año, Mes, Establecimiento, Novillos, Vaquillona, Vacas, Terneros, Toros, Total
+    "inac_monthly_slaughter_serie_faena": [
+        "year", "month", "establishment", "novillos", "vaquillona",
+        "vacas", "terneros", "toros", "total",
+    ],
+
+    # 周度屠宰体重和dressing —— 表头: Ini, Fin, Semana, Año, Trimestre, Mes, Categoria, Establecimiento, Cabezas, Peso en pie, Peso en 3ra, Peso en 4ta, Rendimiento 3ra, Rendimiento 4ta, Dressing
+    "inac_weekly_dressing_dcp3_bdd": [
+        "start_date", "end_date", "week_number", "year", "quarter",
+        "month", "category", "establishment", "head_count",
+        "live_weight", "weight_3rd", "weight_4th",
+        "yield_3rd", "yield_4th", "dressing",
+    ],
+
+    # 月度体重 —— 表头: Año, Mes, Categoría, Kg en pie, Kg en gancho, Rendimiento %
+    "inac_monthly_weights_bovinos": [
+        "year", "month", "category", "live_weight_kg", "hook_weight_kg", "yield_pct",
+    ],
+
+    # 周度屠宰牛 —— 表头: (empty), (empty), Novillos, Vacas, Vaquillonas, Terneros, Toros, Total
+    # 实际前两列是 Ini/Fin 日期
+    "inac_weekly_slaughter_bovinos": [
+        "start_date", "end_date", "novillos", "vacas", "vaquillonas",
+        "terneros", "toros", "total",
+    ],
+
+    # 周度屠宰羊 —— 表头: (empty), (empty), Borregos, Capones, Carneros, Corderos, Ovejas, Total
+    "inac_weekly_slaughter_ovinos": [
+        "start_date", "end_date", "borregos", "capones", "carneros",
+        "corderos", "ovejas", "total",
+    ],
+
+    # 动态表格 mica —— 这些是透视表，列名是年份，无法预定义
+    # 保持 col_X 但在注释中说明结构
+    "inac_annual_slaughter_tabla_din_mica_1": [],  # 透视表: row_label, year_1, year_2, ...
+    "inac_annual_slaughter_tabla_din_mica_2": [],  # 透视表: 同上
+    "inac_monthly_slaughter_tabla_din_mica_1": [],  # 透视表: month, year_1, year_2, ...
+    "inac_monthly_slaughter_tabla_din_mica_2": [],  # 透视表: establishment, year_1, year_2, ...
+    "inac_monthly_weights_tabla_din_mica": [],  # 透视表: month, metric_1, metric_2, ...
+    "inac_weekly_dressing_grafico": [],  # 透视表: year/date, rend_4th, rend_3rd, ...
+}
+
+# panel_key → inac_* 表名映射
+# 用于 _parse_xlsx 查找 COLUMN_MAPPINGS 和 _ensure_table_dynamic 创建表名
+# 确保 adapter 新数据写入已有表（而非创建 expo_p*/faena_p* 新表）
+PANEL_TABLE_MAP: dict[str, str] = {
+    "EXPO_P1": "inac_exportacion_destino",
+    "EXPO_P2": "inac_exportacion_producto",
+    "EXPO_P3": "inac_exportacion_exportador",
+    "EXPO_P4": "inac_exportacion_mercados",
+    "EXPO_P5": "inac_exportacion_evolucion",
+    "FAENA_P1": "inac_faena_bovinos_mensual",
+    "FAENA_P2": "inac_faena_especie",
+    "FAENA_P3": "inac_faena_establecimiento",
+    "FAENA_P4": "inac_faena_establecimiento_mes",
+    "FAENA_P5": "inac_faena_peso_categoria",
+    "FAENA_P6": "inac_faena_peso_especie",
+    "FAENA_P7": "inac_faena_edad",
+}
+
+
 async def fetch_uruguay(source_db_path: str) -> dict:
     """从 INAC 爬取乌拉圭牛数据并写入源 DB。
 
@@ -138,7 +220,7 @@ async def fetch_uruguay(source_db_path: str) -> dict:
 
             for panel_id in range(1, 7):
                 panel_key = f"EXPO_P{panel_id}"
-                table_name = f"expo_p{panel_id}"
+                table_name = PANEL_TABLE_MAP.get(panel_key, f"expo_p{panel_id}")
 
                 cur = conn.execute(
                     "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
@@ -162,7 +244,7 @@ async def fetch_uruguay(source_db_path: str) -> dict:
                     data = await _download_xlsx(cookies, cmdaction)
 
                     if data:
-                        rows = _parse_xlsx(data, panel_key)
+                        rows = _parse_xlsx(data, table_name)
                         _ensure_table_dynamic(conn, table_name, rows[0] if rows else {"dummy": 0})
                         count = _insert_rows(conn, table_name, rows)
                         conn.execute(
@@ -183,7 +265,7 @@ async def fetch_uruguay(source_db_path: str) -> dict:
 
             for panel_id in range(1, 8):
                 panel_key = f"FAENA_P{panel_id}"
-                table_name = f"faena_p{panel_id}"
+                table_name = PANEL_TABLE_MAP.get(panel_key, f"faena_p{panel_id}")
 
                 cur = conn.execute(
                     "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
@@ -205,7 +287,7 @@ async def fetch_uruguay(source_db_path: str) -> dict:
                     data = await _download_xlsx(cookies, cmdaction)
 
                     if data:
-                        rows = _parse_xlsx(data, panel_key)
+                        rows = _parse_xlsx(data, table_name)
                         _ensure_table_dynamic(conn, table_name, rows[0] if rows else {"dummy": 0})
                         count = _insert_rows(conn, table_name, rows)
                         conn.execute(
@@ -255,15 +337,29 @@ async def _download_xlsx(cookies: dict, cmdaction: str) -> bytes | None:
             return None
 
 
-def _parse_xlsx(data: bytes, source_key: str) -> list[dict[str, Any]]:
-    """解析 INAC XLSX 数据为行列表。"""
+def _parse_xlsx(data: bytes, table_name: str) -> list[dict[str, Any]]:
+    """解析 INAC XLSX 数据为行列表。
+
+    使用 COLUMN_MAPPINGS 为已知表提供有意义的列名，
+    替代通用的 col_0, col_1... 命名。
+
+    Args:
+        data: XLSX 文件内容
+        table_name: 目标表名（如 inac_exportacion_destino），用于查找列名映射
+
+    Returns:
+        数据行列表（每行为 dict，键为列名）
+    """
     try:
         import openpyxl
 
         wb = openpyxl.load_workbook(io.BytesIO(data), data_only=True)
     except ImportError:
-        logger.warning("INAC %s: openpyxl not installed", source_key)
+        logger.warning("INAC %s: openpyxl not installed", table_name)
         return []
+
+    # 获取该表的列名映射
+    col_mapping = COLUMN_MAPPINGS.get(table_name, [])
 
     rows = []
     for sheet_name in wb.sheetnames:
@@ -284,6 +380,16 @@ def _parse_xlsx(data: bytes, source_key: str) -> list[dict[str, Any]]:
 
         if not header:
             continue
+
+        # 如果有列名映射，替换表头中的 col_X 为有意义的列名
+        if col_mapping:
+            for j, col_name in enumerate(header):
+                if col_name.startswith("col_") or col_name == "":
+                    col_idx = int(col_name.split("_")[-1]) if col_name.startswith("col_") else j
+                    if col_idx < len(col_mapping):
+                        header[j] = col_mapping[col_idx]
+                    elif col_idx >= len(col_mapping) and j < len(col_mapping):
+                        header[j] = col_mapping[j]
 
         # 解析数据行
         for row in sheet_rows[header_idx + 1 :]:

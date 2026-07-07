@@ -190,7 +190,7 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
     try {
       const data: any = await repo.getLogs(limit)
       const rawLogs: unknown[] = Array.isArray(data) ? data : (data.logs ?? data.items ?? [])
-      logs.value = rawLogs.map((l: Record<string, unknown>) =>
+      logs.value = rawLogs.map((l: any) =>
         typeof l === 'string'
           ? l
           : `[${l.time ?? l.created_at ?? ''}] ${l.message ?? l.msg ?? JSON.stringify(l)}`

@@ -47,6 +47,7 @@ class MacroSourceData(Base):
     food_oil_ring = Column(Float, nullable=True, comment="CPI食用油环比")
     food_meat_ring = Column(Float, nullable=True, comment="CPI畜肉类环比")
     food_egg_ring = Column(Float, nullable=True, comment="CPI蛋类环比")
+    food_pork_ring = Column(Float, nullable=True, comment="CPI猪肉环比（子项模型专用）")
     food_veg_ring = Column(Float, nullable=True, comment="CPI鲜菜环比")
     food_fruit_ring = Column(Float, nullable=True, comment="CPI鲜果环比")
     food_aquatic_ring = Column(Float, nullable=True, comment="CPI水产品环比")
@@ -58,6 +59,13 @@ class MacroSourceData(Base):
     veg28 = Column(Float, nullable=True, comment="28种蔬菜批发价（子项模型专用）")
     fruit6 = Column(Float, nullable=True, comment="6种水果批发价")
     aquatic4 = Column(Float, nullable=True, comment="4种水产品批发价")
+    # 食品子项权重（方案A sub_synthesis 模式用）
+    meat_weight = Column(Float, nullable=True, comment="畜肉类占食品权重比例")
+    egg_weight = Column(Float, nullable=True, comment="蛋类占食品权重比例")
+    aquatic_weight = Column(Float, nullable=True, comment="水产品占食品权重比例")
+    vegetable_weight = Column(Float, nullable=True, comment="鲜菜占食品权重比例")
+    fruit_weight = Column(Float, nullable=True, comment="鲜果占食品权重比例")
+    oil_weight = Column(Float, nullable=True, comment="食用油占食品权重比例")
 
     __table_args__ = (
         UniqueConstraint("date", name="uq_macro_source_date"),

@@ -25,13 +25,13 @@ class FAOCollector(BaseCollector):
 
     _TABLES: list[str] = [
         "fao_prices",
-        "fao_production_crops_livestock",
         "fao_production_crops_livestock_e_areacodes",
         "fao_production_crops_livestock_e_elements",
         "fao_production_crops_livestock_e_flags",
         "fao_production_crops_livestock_e_itemcodes",
-        "fao_value_of_production",
     ]
+    # NOTE: Dropped stale tables:
+    # fao_production_crops_livestock (1961-2024, 4M rows), fao_value_of_production (1961-2024)
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
         """从外部数据源拉取数据并写入源 DB。"""

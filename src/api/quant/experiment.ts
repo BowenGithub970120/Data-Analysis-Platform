@@ -58,5 +58,6 @@ export const runScoreExperiment = (data: ExperimentRunPayload) =>
 export const listExperiments = (params?: Record<string, unknown>) =>
   get<ExperimentListResponse>('/list', params)
 export const getExperiment = (id: string) => get<ExperimentItem>(`/${id}`)
+export const getExperimentDetail = (id: string) => get<ExperimentItem>(`/${id}`)
 export const deleteExperiment = (id: string) =>
   req<{ deleted: boolean; id: string }>(`/${id}`, { method: 'DELETE' })

@@ -4,7 +4,10 @@
     <div
       v-if="shouldShowGroupHeader(item, index)"
       class="menu-group-header"
-      :class="{ 'menu-group-header--collapsed': !menuOpen }"
+      :class="{
+        'menu-group-header--collapsed': !menuOpen,
+        'quant-menu-group-label': isQuantGroup(item)
+      }"
     >
       <span class="menu-group-header__line" />
       <span class="menu-group-header__text">{{ getGroupLabel(item.meta.group!) }}</span>
@@ -157,6 +160,23 @@
     return ownPath.startsWith('/quant-analysis') || title.includes('量化')
   }
 
+  /**
+   * 判断分组标题是否属于量化分析菜单
+   * 量化分析的分组 group 值为 'research' / 'validation' / 'trading'
+   * 当分组标题文本包含步骤编号 ①②③ 时，判定为量化分组
+   */
+  const isQuantGroup = (item: ProcessedMenuItem): boolean => {
+    const group = item.meta?.group
+    if (!group) return false
+    // 量化分析菜单的三个分组
+    if (['research', 'validation', 'trading'].includes(group)) {
+      const label = getGroupLabel(group)
+      // 确认分组标签包含步骤编号（① ② ③）
+      return /[①②③]/.test(label)
+    }
+    return false
+  }
+
   // ── 性能优化：一次性处理菜单数据，避免模板中重复递归 ─────────────────────────
 
   interface ProcessedMenuItem extends AppRouteRecord {
@@ -264,6 +284,20 @@
       .menu-group-header__text {
         display: none;
       }
+    }
+  }
+
+  // ── 量化菜单分组标题（流程引导）──────
+  // 步骤编号 ①②③ 使用主色，增强流程感
+  .quant-menu-group-label {
+    .menu-group-header__text {
+      font-weight: 700;
+      color: var(--art-primary);
+    }
+
+    // 分隔线也染上主色，增强视觉引导
+    .menu-group-header__line {
+      background: oklch(0.70 0.23 260 / 0.25);
     }
   }
 

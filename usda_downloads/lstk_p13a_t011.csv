@@ -1,0 +1,46 @@
+11,"t","Livestock Slaughter: Released April 23, 2026, by the National Agricultural Statistics Service (NASS), Agricultural Statistics Board, United States Department of Agriculture (USDA)."
+11,"t","Federally Inspected Slaughter – Regions and United States: January to March 2026"
+11,"t","[Data may not add to totals due to rounding]"
+11,"h","","","","","","","","",""
+11,"h","","Cattle","Cattle","Cattle","Cattle","Cattle","Cattle","Cattle","Calves"
+11,"h","Standard","","","","","","","",""
+11,"h","federal","","","","Cows","Cows","Cows","",""
+11,"h","regions 1/","Total","Steers","Heifers","","","","Bulls","Total"
+11,"h","","","","","All","Dairy","Other","",""
+11,"h","","","","","","","","",""
+11,"u","","(1,000 head)","(1,000 head)","(1,000 head)","(1,000 head)","(1,000 head)","(1,000 head)","(1,000 head)","(1,000 head)"
+11,"d","1",6.3,2.4,1.6,1.6,1.3,0.4,0.7,0.2
+11,"d","2",22.3,6.6,"(D)",8.3,"(D)","(D)","(D)",5.5
+11,"d","3",253.1,100.2,"(D)",127.6,102.7,24.9,"(D)","(D)"
+11,"d","4",159.9,17.0,6.3,121.9,43.4,78.5,14.7,0.6
+11,"d","5",704.7,334.9,87.9,"(D)",181.8,"(D)","(D)","(D)"
+11,"d","6",1109.1,482.9,393.9,207.2,97.2,110.0,25.1,"(D)"
+11,"d","7",3005.7,1650.4,1182.3,"(D)","(D)",122.8,"(D)",0.2
+11,"d","8",690.8,370.5,280.7,"(D)","(D)","(D)","(D)","(Y)"
+11,"d","9",392.3,161.7,53.7,174.0,151.9,22.2,3.0,"(D)"
+11,"d","10",409.6,169.5,117.9,118.4,94.9,23.5,3.8,0.1
+11,"d","",,,,,,,,
+11,"d","United States",6753.9,3296.1,2142.2,1225.1,723.3,501.8,90.6,23.4
+11,"h","","","","","","","",""
+11,"h","","Hogs","Hogs","Hogs","Hogs","Sheep","Sheep","Sheep"
+11,"h","","","","","","","",""
+11,"h","","Total","Barrows","","","Total","Mature","Lambs and"
+11,"h","","","and gilts","Sows","Boars","","sheep","yearlings"
+11,"h","","","","","","","",""
+11,"u","","(1,000 head)","(1,000 head)","(1,000 head)","(1,000 head)","(1,000 head)","(1,000 head)","(1,000 head)"
+11,"d","1",4.9,4.8,"(Y)","(Y)",10.2,0.6,9.7
+11,"d","2",34.0,33.9,0.1,"(Y)",67.0,9.0,58.0
+11,"d","3","(D)","(D)",0.5,"(D)",41.6,2.5,39.1
+11,"d","4","(D)","(D)",244.3,"(D)",39.0,2.7,36.2
+11,"d","5",9937.1,9653.5,266.8,16.8,88.7,4.7,84.0
+11,"d","6",1328.9,1328.4,0.2,0.3,47.2,4.0,43.2
+11,"d","7",14468.8,14218.0,217.2,33.6,5.4,0.3,5.0
+11,"d","8","(D)","(D)",0.2,"(D)",117.5,"(D)","(D)"
+11,"d","9",230.7,230.4,0.1,0.1,56.0,"(D)","(D)"
+11,"d","10",61.1,61.1,"(Y)","(Y)",15.1,0.3,14.8
+11,"d","",,,,,,,
+11,"d","United States",32126.7,31336.6,729.6,60.5,487.6,32.8,454.8
+11,"c",""
+11,"f","(D)  Withheld to avoid disclosing data for individual operations."
+11,"f","(Y)  Less than level of precision shown."
+11,"f","1/ States included in regions are as follows:  1 - Connecticut, Maine, Massachusetts, New Hampshire, Rhode Island, Vermont; 2 - New Jersey, New York; 3 - Delaware-Maryland, Pennsylvania, Virginia, West Virginia; 4 - Alabama, Florida, Georgia, Kentucky, Mississippi, North Carolina, South Carolina, Tennessee; 5 - Illinois, Indiana, Michigan, Minnesota, Ohio, Wisconsin; 6 - Arkansas, Louisiana, New Mexico, Oklahoma, Texas; 7 - Iowa, Kansas, Missouri, Nebraska; 8- Colorado, Montana, North Dakota, South Dakota, Utah, Wyoming; 9 - Arizona, California, Hawaii, Nevada; 10 - Alaska, Idaho, Oregon, Washington."

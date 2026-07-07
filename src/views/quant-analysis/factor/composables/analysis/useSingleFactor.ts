@@ -7,9 +7,12 @@
 
 import { ref, reactive } from 'vue'
 import { ElMessage } from '@/utils/element'
+import { useRouter } from 'vue-router'
 import { factorApi, type TearSheetResult } from '@/api/quant/factor'
 import { useQuantDataSourceStore } from '@/store/modules/quant-datasource'
 import { useQuantDataSource } from '@/composables/useQuantDataSource'
+import { strategyApi } from '@/api/quant/strategy'
+import { quantEventBus } from '@/store/modules/quant-event-bus'
 import {
   updateICStatsFromTearSheet,
   updateFactorStats,
@@ -270,6 +273,71 @@ export function handleSaveFactorAndGoBacktest() {
   _handleSaveFactorAndGoBacktest(buildExportContext())
 }
 
+/** 将当前单因子分析结果导出为策略草稿，跳转到策略页面（T10） */
+export async function handleExportToStrategy() {
+  try {
+    const factorName = params.factorName
+    const score = qualityScore.value !== null ? qualityScore.value.toFixed(1) : 'N/A'
+    const icir = parseFloat(icStats.icir) || 0
+    const icMean = parseFloat(icStats.icMean) || 0
+
+    // 生成策略桩代码
+    const stubCode = `# -*- coding: utf-8 -*-
+# 策略: 因子「${factorName}」导出
+# 来源: 单因子分析
+# 因子评分: ${score} | ICIR: ${icir.toFixed(3)} | IC均值: ${icMean.toFixed(4)}
+
+class ${factorName.replace(/[^a-zA-Z0-9]/g, '_')}_Strategy:
+    """
+    基于因子 ${factorName} 的单因子策略
+    因子质量评分: ${score}
+    ICIR: ${icir.toFixed(3)}
+    IC均值: ${icMean.toFixed(4)}
+    """
+
+    # 因子名称
+    factor_name = "${factorName}"
+`
+
+    const newStrategy = await strategyApi.create({
+      name: `因子导出: ${factorName}`,
+      description: `从单因子分析导出。评分: ${score}，ICIR: ${icir.toFixed(3)}`,
+      code: stubCode,
+      tags: ['from-factor', 'single-factor'],
+      params: {
+        factor_name: factorName,
+        period: params.period,
+        count: params.count,
+        forward_days: params.forwardDays,
+        quality_score: qualityScore.value,
+        icir: icir,
+        ic_mean: icMean
+      }
+    })
+
+    quantEventBus.emit('factorToStrategy', {
+      factorName: factorName,
+      factorExpression: stubCode,
+      factorParams: {
+        period: params.period,
+        count: params.count,
+        forwardDays: params.forwardDays
+      }
+    })
+
+    ElMessage.success(`策略草稿「${newStrategy.name}」已创建`)
+    const router = useRouter()
+    await router.push({
+      path: '/quant-analysis/strategy',
+      query: { fromFactor: newStrategy.id }
+    })
+  } catch (error) {
+    ElMessage.error(
+      '导出策略失败: ' + (error instanceof Error ? error.message : '未知错误')
+    )
+  }
+}
+
 // ── Cleanup ────────────────────────────────────────────────────────────
 
 export function clearData() {
@@ -328,6 +396,7 @@ export function useSingleFactor() {
     handleExportReport,
     handleSaveFactor,
     handleSaveFactorAndGoBacktest,
+    handleExportToStrategy,
     loadFactorCatalog,
     renderCharts: () =>
       renderAllCharts({

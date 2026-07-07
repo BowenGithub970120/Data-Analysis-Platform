@@ -1,13 +1,15 @@
 <template>
-  <slot v-if="!error" />
-  <div v-else class="error-boundary-fallback">
-    <div class="error-boundary-content">
-      <el-icon :size="48" color="var(--el-color-error)">
-        <WarningFilled />
-      </el-icon>
-      <h3>{{ fallbackTitle }}</h3>
-      <p class="error-message">{{ errorMessage }}</p>
-      <el-button type="primary" @click="retry">刷新重试</el-button>
+  <div class="error-boundary-wrapper">
+    <slot v-if="!error" />
+    <div v-else class="error-boundary-fallback">
+      <div class="error-boundary-content">
+        <el-icon :size="48" color="var(--el-color-error)">
+          <WarningFilled />
+        </el-icon>
+        <h3>{{ fallbackTitle }}</h3>
+        <p class="error-message">{{ errorMessage }}</p>
+        <el-button type="primary" @click="retry">刷新重试</el-button>
+      </div>
     </div>
   </div>
 </template>

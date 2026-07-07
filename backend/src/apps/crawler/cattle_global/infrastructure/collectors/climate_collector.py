@@ -25,48 +25,32 @@ class ClimateCollector(BaseCollector):
     source_type: DataSourceType = DataSourceType.CSV_DOWNLOAD
 
     _TABLES: list[str] = [
-        "amm",
-        "amo",
         "ao_aao",
         "atl_sst",
-        "atl_tripole",
-        "best",
-        "car",
         "ea_wr",
-        "eof_pac",
-        "espi",
         "iod",
-        "ipo",
         "mei",
         "mjo_vp200",
         "nao",
         "nasa_gistemp",
-        "ne_brazil_rain",
         "nino_sst",
         "nino_weekly",
-        "noi_ext",
-        "np",
-        "nta_sst",
         "olr",
         "oni",
-        "openmeteo_daily_weather",
-        "openmeteo_monthly_weather",
         "pac_warmpool",
         "pdo",
         "qbo",
-        "sahel",
         "soi",
-        "spei_regional",
-        "sw_monsoon",
         "teleconn",
         "tna_tsa",
         "tni",
-        "us_pdsi_national",
-        "us_pdsi_state",
-        "us_precip_state",
-        "us_temp_state",
         "whwp",
     ]
+    # NOTE: Dropped stale tables (data to 2022-2024):
+    # amm, noi_ext, np, openmeteo_daily_weather, openmeteo_monthly_weather,
+    # spei_regional, us_pdsi_national, us_pdsi_state, us_precip_state, us_temp_state
+    # Also dropped NOAA PSL tables (source stopped): amo, atl_tripole, best, car,
+    # eof_pac, espi, ipo, ne_brazil_rain, nta_sst, sahel, sw_monsoon
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
         """从外部数据源拉取数据并写入源 DB。"""

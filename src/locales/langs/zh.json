@@ -263,13 +263,17 @@
       "sktime": "时序预测",
       "beefArticleList": "行情资讯",
       "customsDatabase": "海关数据库",
-      "biVisualization": "BI可视化"
+      "biVisualization": "BI可视化",
+      "cattleGlobalCharts": "数据总览",
+      "cattleGlobalSourceDetail": "数据源详情",
+      "cattleGlobalComparison": "多源对比"
     },
     "quantAnalysis": {
       "title": "量化分析",
-      "groupResearch": "量化研究",
-      "groupValidation": "量化验证",
-      "groupTrading": "量化交易",
+      "groupOverview": "📊 量化总览",
+      "groupResearch": "① 策略研发",
+      "groupValidation": "② 回测验证",
+      "groupTrading": "③ 实盘执行",
       "strategy": "策略研究",
       "backtest": "策略回测",
       "factor": "因子研究",
@@ -277,7 +281,12 @@
       "experiment": "实验管道",
       "workflow": "工作流编辑器",
       "liveTrading": "实盘交易",
-      "regime": "市场环境"
+      "regime": "市场环境",
+      "dataCenter": "数据中心",
+      "performance": "绩效分析",
+      "strategyTemplate": "策略模板库",
+      "paperTrade": "模拟交易",
+      "strategyWorkbench": "策略工作台"
     },
     "exception": {
       "title": "异常页面",

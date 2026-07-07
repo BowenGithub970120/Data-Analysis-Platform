@@ -55,28 +55,11 @@
     <!-- 主体：三栏布局 -->
     <div class="wf-main">
       <!-- 左侧：节点面板 -->
-      <div class="wf-panel glass-card">
-        <h3 class="wf-panel__title"><i class="ri-apps-2-line"></i> 节点</h3>
-        <el-collapse v-model="expandedGroups">
-          <el-collapse-item
-            v-for="group in nodeGroups"
-            :key="group.key"
-            :name="group.key"
-            :title="group.label"
-          >
-            <div
-              v-for="node in group.nodes"
-              :key="node.type"
-              class="wf-node-item"
-              draggable="true"
-              @dragstart="onDragStart($event, node)"
-            >
-              <i :class="node.icon"></i>
-              <span>{{ node.label }}</span>
-            </div>
-          </el-collapse-item>
-        </el-collapse>
-      </div>
+      <WorkflowNodePanel
+        v-model:expanded-groups="expandedGroups"
+        :node-groups="nodeGroups"
+        @drag-start="onDragStart"
+      />
 
       <!-- 中间：VueFlow 画布 -->
       <VueFlow
@@ -97,276 +80,50 @@
       </VueFlow>
 
       <!-- 右侧：配置面板 -->
-      <div class="wf-config glass-card">
-        <template v-if="selectedFlowNode">
-          <h3 class="wf-config__title"><i class="ri-settings-3-line"></i> 节点配置</h3>
-          <el-form :model="selectedFlowNode.data" label-width="80px" size="small">
-            <el-form-item label="节点标签">
-              <el-input v-model="selectedFlowNode.data.label" placeholder="输入标签" />
-            </el-form-item>
-            <el-form-item
-              v-for="(def, key) in getNodeParams(selectedFlowNode.data.nodeType)"
-              :key="key"
-              :label="def.label"
-            >
-              <el-input
-                v-if="def.type === 'string'"
-                v-model="selectedFlowNode.data[key]"
-                :placeholder="def.placeholder"
-              />
-              <el-input-number
-                v-else-if="def.type === 'number'"
-                v-model="selectedFlowNode.data[key]"
-                :step="def.step || 1"
-                style="width: 100%"
-              />
-              <el-select
-                v-else-if="def.type === 'select'"
-                v-model="selectedFlowNode.data[key]"
-                style="width: 100%"
-              >
-                <el-option v-for="opt in def.options" :key="opt" :label="opt" :value="opt" />
-              </el-select>
-            </el-form-item>
-          </el-form>
-          <el-divider />
-          <!-- 端口类型提示 -->
-          <div v-if="getNodePortInfo(selectedFlowNode.data.nodeType)" class="wf-config__ports">
-            <div class="wf-config__ports-title">端口类型</div>
-            <div
-              v-if="getNodePortInfo(selectedFlowNode.data.nodeType)!.inputs.length"
-              class="wf-config__port-group"
-            >
-              <span class="wf-config__port-label">输入：</span>
-              <el-tag
-                v-for="port in getNodePortInfo(selectedFlowNode.data.nodeType)!.inputs"
-                :key="port.id"
-                size="small"
-                type="info"
-                style="margin: 2px"
-              >
-                {{ port.label }} ({{ getPortTypeLabel(port.type) }})
-              </el-tag>
-            </div>
-            <div
-              v-if="getNodePortInfo(selectedFlowNode.data.nodeType)!.outputs.length"
-              class="wf-config__port-group"
-            >
-              <span class="wf-config__port-label">输出：</span>
-              <el-tag
-                v-for="port in getNodePortInfo(selectedFlowNode.data.nodeType)!.outputs"
-                :key="port.id"
-                size="small"
-                type="success"
-                style="margin: 2px"
-              >
-                {{ port.label }} ({{ getPortTypeLabel(port.type) }})
-              </el-tag>
-            </div>
-          </div>
-          <el-divider />
-          <el-button size="small" type="danger" style="width: 100%" @click="removeSelectedNode">
-            <i class="ri-delete-bin-line"></i> 删除节点
-          </el-button>
-        </template>
-        <div v-else class="wf-config__empty">
-          <i class="ri-cursor-line"></i>
-          <p>选中画布中的节点以配置</p>
-        </div>
-      </div>
+      <WorkflowConfigPanel
+        :selected-flow-node="selectedFlowNode"
+        :get-node-params="getNodeParams"
+        :get-node-port-info="getNodePortInfo"
+        :get-port-type-label="getPortTypeLabel"
+        @remove-selected-node="removeSelectedNode"
+      />
     </div>
 
     <!-- 底部工具栏 -->
-    <div class="wf-toolbar glass-card">
-      <div class="wf-toolbar__info">
-        <span>节点: {{ store.flowNodes.length }}</span>
-        <span>连接: {{ store.flowEdges.length }}</span>
-        <span v-if="queueStatus" class="wf-toolbar__queue">
-          <el-tooltip
-            :content="`全局运行中: ${queueStatus.global_running} / ${queueStatus.user.max_concurrent}`"
-          >
-            <i class="ri-cpu-line"></i>
-          </el-tooltip>
-          {{ queueStatus.user.running }}运行 / {{ queueStatus.user.queued }}排队
-        </span>
-        <div v-if="isRunning" class="wf-toolbar__progress">
-          <el-progress
-            :percentage="runProgressPercent"
-            :format="() => runProgressText"
-            :stroke-width="6"
-            style="width: 200px"
-          />
-        </div>
-        <span v-if="isRunning" class="wf-toolbar__running">
-          <i class="ri-loader-4-line spin"></i> 运行中...
-        </span>
-        <span
-          v-else-if="lastRunStatus"
-          class="wf-toolbar__run-result"
-          :class="lastRunStatus === 'completed' ? 'is-ok' : 'is-fail'"
-        >
-          <i
-            :class="
-              lastRunStatus === 'completed' ? 'ri-checkbox-circle-line' : 'ri-error-warning-line'
-            "
-          ></i>
-          {{ lastRunStatus === 'completed' ? '运行完成' : '运行失败' }}
-        </span>
-        <div v-if="lastRunStatus === 'failed' && lastRunError" class="wf-toolbar__error-msg">
-          <i class="ri-error-warning-line"></i> {{ lastRunError }}
-        </div>
-        <el-button
-          v-if="lastRunStatus === 'completed'"
-          size="small"
-          text
-          type="primary"
-          @click="viewLastRunOutput"
-        >
-          <i class="ri-eye-line"></i> 查看结果
-        </el-button>
-      </div>
-      <div class="wf-toolbar__actions">
-        <el-button size="small" :loading="isValidating" @click="validateCurrentWorkflow">
-          <i class="ri-shield-check-line"></i> 校验
-        </el-button>
-        <el-button size="small" @click="saveCurrentWorkflow">
-          <i class="ri-save-line"></i> 保存
-        </el-button>
-        <el-button v-if="isRunning" size="small" type="danger" @click="cancelRun">
-          <i class="ri-stop-circle-line"></i> 停止
-        </el-button>
-        <el-button
-          v-else
-          size="small"
-          type="primary"
-          :loading="store.loading"
-          @click="runCurrentWorkflow"
-        >
-          <i class="ri-play-line"></i> 运行
-        </el-button>
-      </div>
-    </div>
+    <WorkflowToolbar
+      :node-count="store.flowNodes.length"
+      :edge-count="store.flowEdges.length"
+      :queue-status="queueStatus"
+      :is-running="isRunning"
+      :run-progress-percent="runProgressPercent"
+      :run-progress-text="runProgressText"
+      :last-run-status="lastRunStatus"
+      :last-run-error="lastRunError"
+      :is-validating="isValidating"
+      :store-loading="store.loading"
+      @validate="validateCurrentWorkflow"
+      @save="saveCurrentWorkflow"
+      @cancel-run="cancelRun"
+      @run="runCurrentWorkflow"
+      @view-last-run-output="viewLastRunOutput"
+    />
 
     <!-- 运行历史抽屉 -->
-    <el-drawer v-model="showRunHistory" title="历史记录" size="400px">
-      <el-tabs v-model="historyTab">
-        <el-tab-pane label="工作流列表" name="workflows">
-          <QuantEmptyState
-            v-if="store.workflowList.length === 0"
-            type="history"
-            title="暂无工作流记录"
-          />
-          <div v-else class="wf-history-list">
-            <div
-              v-for="wf in store.workflowList"
-              :key="wf.id as string"
-              class="wf-history-item"
-              :class="{ 'is-active': store.currentWorkflow?.id === wf.id }"
-              @click="loadWorkflow(wf)"
-            >
-              <div class="wf-history-item__header">
-                <strong>{{ (wf.name as string) || '未命名工作流' }}</strong>
-                <div style="display: flex; gap: 4px; align-items: center">
-                  <el-tag
-                    v-if="wf.status"
-                    :type="runStatusTagType(wf.status as WorkflowRunStatus) as any"
-                    size="small"
-                  >
-                    {{ runStatusLabel(wf.status as WorkflowRunStatus) }}
-                  </el-tag>
-                  <el-button
-                    size="small"
-                    text
-                    type="primary"
-                    title="复制"
-                    @click.stop="copyWorkflowById(wf.id as string)"
-                  >
-                    <i class="ri-file-copy-line"></i>
-                  </el-button>
-                </div>
-              </div>
-              <div class="wf-history-item__meta">
-                <span>{{
-                  formatQuantTime((wf.updated_at as string) || (wf.created_at as string))
-                }}</span>
-                <span>{{ (wf.nodes as unknown[])?.length || 0 }} 节点</span>
-                <el-button
-                  v-if="wf.status === 'completed'"
-                  size="small"
-                  text
-                  type="primary"
-                  @click.stop="viewRunOutput(wf.id as string)"
-                >
-                  <i class="ri-eye-line"></i> 查看结果
-                </el-button>
-              </div>
-            </div>
-          </div>
-        </el-tab-pane>
-        <el-tab-pane label="运行记录" name="runs">
-          <QuantEmptyState v-if="historyRuns.length === 0" type="history" title="暂无运行记录" />
-          <div v-else class="wf-history__runs">
-            <div
-              v-for="run in historyRuns"
-              :key="run.id as string"
-              class="wf-history__run-item"
-              @click="viewRunResult(run)"
-            >
-              <div class="wf-history__run-status">
-                <el-tag
-                  :type="runStatusType(run.status as WorkflowRunStatus) as any"
-                  size="small"
-                  >{{ runStatusDisplayLabel(run.status as WorkflowRunStatus) }}</el-tag
-                >
-              </div>
-              <div class="wf-history__run-info">
-                <div class="wf-history__run-time">{{
-                  (run.started_at as string) || (run.id as string)
-                }}</div>
-                <div v-if="run.error_msg" class="wf-history__run-error">{{ run.error_msg }}</div>
-              </div>
-            </div>
-          </div>
-        </el-tab-pane>
-        <el-tab-pane label="运行日志" name="logs">
-          <div style="margin-bottom: 8px">
-            <el-select
-              v-model="logLevelFilter"
-              placeholder="日志级别"
-              clearable
-              size="small"
-              style="width: 120px"
-            >
-              <el-option label="DEBUG" value="DEBUG" />
-              <el-option label="INFO" value="INFO" />
-              <el-option label="WARNING" value="WARNING" />
-              <el-option label="ERROR" value="ERROR" />
-            </el-select>
-          </div>
-          <div v-if="!currentRunId" class="wf-empty-history">
-            <i class="ri-file-list-3-line"></i>
-            <p>请先选择一次运行记录</p>
-          </div>
-          <div v-else-if="workflowLogs.length === 0" class="wf-empty-history">
-            <i class="ri-inbox-line"></i>
-            <p>暂无日志记录</p>
-          </div>
-          <div v-else class="wf-history__logs">
-            <div v-for="(log, idx) in workflowLogs" :key="idx" class="wf-history__log-item">
-              <span class="wf-history__log-time">{{
-                (log.timestamp as string) || (log.created_at as string) || ''
-              }}</span>
-              <el-tag :type="logLevelTagType(log.level as string) as any" size="small">{{
-                (log.level as string) || 'INFO'
-              }}</el-tag>
-              <span class="wf-history__log-msg">{{
-                (log.message as string) || (log.msg as string) || JSON.stringify(log)
-              }}</span>
-            </div>
-          </div>
-        </el-tab-pane>
-      </el-tabs>
-    </el-drawer>
+    <WorkflowHistoryDrawer
+      v-model:show-run-history="showRunHistory"
+      v-model:history-tab="historyTab"
+      v-model:log-level-filter="logLevelFilter"
+      :workflow-list="store.workflowList"
+      :current-workflow-id="store.currentWorkflow?.id"
+      :history-runs="historyRuns"
+      :workflow-logs="workflowLogs"
+      :current-run-id="currentRunId"
+      :helpers="historyHelpers"
+      @load-workflow="loadWorkflow"
+      @copy-workflow="copyWorkflowById"
+      @view-run-output="viewRunOutput"
+      @view-run-result="viewRunResult"
+    />
 
     <!-- 校验结果对话框 -->
     <WorkflowValidateDialog v-model="showValidateDialog" :validate-result="validateResult" />
@@ -384,97 +141,25 @@
       @update:template-desc="templateDesc = $event"
       @save="doSaveTemplate"
       @create-from-template="
-        (tpl: Record<string, unknown>) => createFromTemplate(tpl as WorkflowTemplate)()
+        (tpl: Record<string, unknown>) => createFromTemplate(tpl as unknown as WorkflowTemplate)
       "
     />
 
     <!-- 节点输出抽屉 -->
-    <el-drawer v-model="nodeOutputDrawerVisible" title="节点输出" size="560px">
-      <el-alert
-        v-if="nodeOutputData?.error_msg"
-        :title="String(nodeOutputData.error_msg)"
-        type="error"
-        show-icon
-        :closable="false"
-        style="margin-bottom: 12px"
-      />
-      <div v-if="!nodeOutputData" class="wf-empty-history">
-        <i class="ri-loader-4-line spin"></i>
-        <p>加载中...</p>
-      </div>
-      <div v-else-if="nodeOutputItems.length === 0" class="wf-empty-history">
-        <i class="ri-inbox-line"></i>
-        <p>暂无节点输出数据</p>
-      </div>
-      <div v-else class="wf-node-output-list">
-        <div v-for="(item, index) in nodeOutputItems" :key="index" class="wf-node-output-card">
-          <div class="wf-node-output-card__header">
-            <strong>{{ item.name }}</strong>
-            <div style="display: flex; gap: 6px; align-items: center">
-              <el-tag v-if="item.nodeType" size="small" type="info">{{ item.nodeType }}</el-tag>
-              <el-tag
-                :type="
-                  item.status === 'completed'
-                    ? 'success'
-                    : item.status === 'failed'
-                      ? 'danger'
-                      : 'info'
-                "
-                size="small"
-              >
-                {{
-                  item.status === 'completed'
-                    ? '完成'
-                    : item.status === 'failed'
-                      ? '失败'
-                      : item.status
-                }}
-              </el-tag>
-            </div>
-          </div>
-          <!-- 结构化指标卡片 -->
-          <div v-if="item.metrics && item.metrics.length > 0" class="wf-metrics-bar">
-            <div
-              v-for="(m, mi) in item.metrics"
-              :key="mi"
-              class="wf-metric-chip"
-              :class="{ 'is-profit': m.type === 'profit', 'is-loss': m.type === 'loss' }"
-            >
-              <span class="wf-metric-label">{{ m.label }}</span>
-              <strong class="wf-metric-value">{{ m.value }}</strong>
-            </div>
-          </div>
-          <!-- ECharts 图表 -->
-          <div
-            v-if="item.chartData"
-            :ref="
-              (el) => {
-                if (el) nodeOutputChartEls[index] = el as HTMLElement
-              }
-            "
-            class="wf-node-output-chart"
-          ></div>
-          <!-- 纯文本 / 对象展示 -->
-          <template v-else>
-            <el-descriptions v-if="isObjectOutput(item.output)" :column="1" border size="small">
-              <el-descriptions-item
-                v-for="(val, key) in flattenOutput(item.output)"
-                :key="String(key)"
-                :label="String(key)"
-              >
-                {{ formatOutputValue(val) }}
-              </el-descriptions-item>
-            </el-descriptions>
-            <pre v-else class="wf-node-output-pre">{{ formatJsonOutput(item.output) }}</pre>
-          </template>
-        </div>
-      </div>
-    </el-drawer>
+    <WorkflowNodeOutputDrawer
+      v-model:node-output-drawer-visible="nodeOutputDrawerVisible"
+      :node-output-data="nodeOutputData"
+      :node-output-items="nodeOutputItems"
+      :node-output-chart-els="nodeOutputChartEls"
+      :is-object-output="isObjectOutput"
+      :flatten-output="flattenOutput"
+      :format-output-value="formatOutputValue"
+      :format-json-output="formatJsonOutput"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck
   // VueFlow CSS 必须在 <script setup> 顶部导入
   import '@vue-flow/core/dist/style.css'
   import '@vue-flow/core/dist/theme-default.css'
@@ -488,21 +173,23 @@
   import { MiniMap } from '@vue-flow/minimap'
   import { useQuantWorkflowStore } from '@/store/modules/quant-workflow'
   import PageHeader from '../components/PageHeader.vue'
-  import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
-  import { ElMessageBox, ElMessage } from '@/utils/element'
-  import { onBeforeRouteLeave, useRouter } from 'vue-router'
-  import { quantEventBus } from '@/store/modules/quant-event-bus'
+  import { ElMessageBox } from '@/utils/element'
+  import { onBeforeRouteLeave } from 'vue-router'
   import { useWorkflowRunner } from './composables/useWorkflowRunner'
-  import type { WorkflowRunStatus, WorkflowTemplate } from './types'
+  import type { WorkflowTemplate } from './types'
   import { useWorkflowHistory } from './composables/useWorkflowHistory'
   import { useWorkflowCanvas } from './composables/useWorkflowCanvas'
   import { useWorkflowActions } from './composables/useWorkflowActions'
+  import { useWorkflowExperiment } from './composables/useWorkflowExperiment'
   import WorkflowValidateDialog from './components/WorkflowValidateDialog.vue'
   import WorkflowTemplateDialog from './components/WorkflowTemplateDialog.vue'
+  import WorkflowNodePanel from './components/WorkflowNodePanel.vue'
+  import WorkflowConfigPanel from './components/WorkflowConfigPanel.vue'
+  import WorkflowToolbar from './components/WorkflowToolbar.vue'
+  import WorkflowHistoryDrawer from './components/WorkflowHistoryDrawer.vue'
+  import WorkflowNodeOutputDrawer from './components/WorkflowNodeOutputDrawer.vue'
 
   defineOptions({ name: 'QuantWorkflow' })
-
-  const router = useRouter()
 
   // ── Store ──
   const store = useQuantWorkflowStore()
@@ -512,37 +199,28 @@
     { label: '连接', value: store.flowEdges.length }
   ])
 
-  // ── Composables: Canvas (must be initialized first) ──
+  // ── Composables: Canvas ──
   const {
-    // 连接校验
     onConnectHandler,
-    // 节点端口
     getNodePortInfo,
     getPortTypeLabel,
     getNodeParams,
-    // 节点分组
     nodeGroups,
     expandedGroups,
-    // 选中节点
     selectedFlowNode,
     onNodeClick,
     removeSelectedNode,
-    // 拖拽
     onDragStart,
     onDragOver,
     onDrop,
-    // 画布
     clearCanvas,
     saveCurrentWorkflow,
-    // 校验
     validateResult,
     showValidateDialog,
     isValidating,
     validateCurrentWorkflow,
-    // 快捷键
     handleKeydown,
     handleBeforeUnload,
-    // 节点输出
     nodeOutputDrawerVisible,
     nodeOutputData,
     nodeOutputChartEls,
@@ -572,20 +250,18 @@
     cleanup: cleanupRunner
   } = useWorkflowRunner()
 
-  // ── Composables: History (depends on runner + canvas refs) ──
+  // ── Composables: History ──
   const {
     showRunHistory,
     historyTab,
     workflowRuns: historyRuns,
     workflowLogs,
     logLevelFilter,
-    loadWorkflowRuns,
     runStatusType,
     runStatusDisplayLabel,
     runStatusTagType,
     runStatusLabel,
     viewRunResult,
-    loadWorkflowLogs,
     logLevelTagType,
     loadWorkflow,
     formatQuantTime
@@ -596,7 +272,15 @@
     renderNodeOutputCharts
   })
 
-  // ── Composables: Actions (template/copy/validate — 从 useWorkflowCanvas 已获取部分) ──
+  const historyHelpers = {
+    runStatusTagType,
+    runStatusLabel,
+    runStatusType,
+    runStatusDisplayLabel,
+    logLevelTagType,
+    formatQuantTime
+  }
+
   const actions = useWorkflowActions()
   const showTemplateDialog = actions.showTemplateDialog
   const templateName = actions.templateName
@@ -610,7 +294,8 @@
   const loadTemplates = actions.loadTemplates
   const createFromTemplate = actions.createFromTemplate
 
-  // ── 路由离开提示 ──
+  const { canSendToExperiment, sendToExperiment } = useWorkflowExperiment()
+
   onBeforeRouteLeave((_to, _from, next) => {
     if (store.isDirty) {
       ElMessageBox.confirm('工作流有未保存的更改，确定要离开吗？', '提示', {
@@ -624,70 +309,6 @@
       next()
     }
   })
-
-  // ── P1-3: 发送到实验管道 ──
-  const canSendToExperiment = computed(() => {
-    return !!(store.currentWorkflow?.id && store.flowNodes.length > 0)
-  })
-
-  function sendToExperiment() {
-    if (!store.currentWorkflow?.id) {
-      ElMessage.warning('请先保存工作流')
-      return
-    }
-
-    // 从工作流节点中提取策略 ID 和参数空间
-    const strategyNodes = store.flowNodes.filter(
-      (n) => (n.data as Record<string, unknown>)?.nodeType === 'strategy_node'
-    )
-    const strategyId =
-      strategyNodes.length > 0
-        ? String(
-            (strategyNodes[0].data as Record<string, unknown>)?.strategy_id ||
-              (strategyNodes[0].data as Record<string, unknown>)?.id ||
-              ''
-          )
-        : ''
-
-    // 收集所有可调参数
-    const params: Record<string, unknown> = {}
-    for (const node of store.flowNodes) {
-      const data = (node.data || {}) as Record<string, unknown>
-      // 提取非系统字段作为参数
-      for (const key of Object.keys(data)) {
-        if (!['id', 'label', 'nodeType', 'type', 'node_type', 'name'].includes(key)) {
-          const val = data[key]
-          if (val !== undefined && val !== null && val !== '') {
-            params[key] = val
-          }
-        }
-      }
-    }
-
-    const workflowName = (store.currentWorkflow.name as string) || '未命名工作流'
-    const strategyName =
-      strategyNodes.length > 0
-        ? String((strategyNodes[0].data as Record<string, unknown>)?.label || strategyId)
-        : strategyId
-
-    // 通过 event bus 发送到 Experiment 页面
-    quantEventBus.emit('workflowToExperiment', {
-      workflowId: store.currentWorkflow.id as string,
-      workflowName,
-      strategyId,
-      strategyName,
-      parameterSpace: params,
-      nodes: store.flowNodes as unknown[],
-      edges: store.flowEdges as unknown[]
-    })
-
-    ElMessage.success(`已发送"${workflowName}"到实验管道，即将跳转...`)
-
-    // 跳转到实验管道页面
-    setTimeout(() => {
-      router.push('/quant-analysis/experiment')
-    }, 800)
-  }
 
   // ── 生命周期 ──
   onMounted(async () => {
@@ -717,47 +338,6 @@
     grid-template-columns: 220px 1fr 280px;
     gap: 12px;
     min-height: 0;
-  }
-
-  .wf-panel {
-    padding: 12px;
-    overflow-y: auto;
-
-    &__title {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      margin-bottom: 8px;
-      font-size: 14px;
-      font-weight: 600;
-    }
-  }
-
-  .wf-node-item {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    padding: 8px 10px;
-    margin-bottom: 4px;
-    font-size: 13px;
-    cursor: grab;
-    background: var(--quant-surface-1);
-    border: 1px solid var(--quant-border-soft);
-    border-radius: 8px;
-    transition: all 0.2s;
-
-    &:hover {
-      background: rgba(var(--quant-accent-rgb), 0.08);
-      border-color: var(--el-color-primary, var(--art-primary));
-    }
-
-    &:active {
-      cursor: grabbing;
-    }
-
-    i {
-      color: var(--el-color-primary, var(--art-primary));
-    }
   }
 
   /* VueFlow 画布容器 */
@@ -802,345 +382,6 @@
 
     50% {
       opacity: 0.7;
-    }
-  }
-
-  .wf-config {
-    padding: 12px;
-    overflow-y: auto;
-
-    &__title {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      margin-bottom: 12px;
-      font-size: 14px;
-      font-weight: 600;
-    }
-
-    &__empty {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 200px;
-      color: var(--quant-text-muted, var(--art-gray-700));
-
-      i {
-        margin-bottom: 8px;
-        font-size: 32px;
-        opacity: 0.4;
-      }
-
-      p {
-        font-size: 13px;
-      }
-    }
-
-    &__ports {
-      margin-bottom: 12px;
-    }
-
-    &__ports-title {
-      margin-bottom: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--quant-text-muted, var(--art-gray-700));
-    }
-
-    &__port-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 2px;
-      align-items: center;
-      margin-bottom: 4px;
-    }
-
-    &__port-label {
-      min-width: 40px;
-      font-size: 11px;
-      color: var(--quant-text-muted, var(--art-gray-700));
-    }
-  }
-
-  .wf-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 16px;
-
-    &__info {
-      display: flex;
-      gap: 16px;
-      align-items: center;
-      font-size: 12px;
-      color: var(--quant-text-muted, var(--art-gray-700));
-    }
-
-    &__running {
-      display: flex;
-      gap: 4px;
-      align-items: center;
-      color: var(--el-color-warning, var(--art-warning));
-    }
-
-    &__progress {
-      display: flex;
-      align-items: center;
-    }
-
-    &__run-result {
-      display: flex;
-      gap: 4px;
-      align-items: center;
-
-      &.is-ok {
-        color: var(--el-color-success, var(--art-success));
-      }
-
-      &.is-fail {
-        color: var(--el-color-danger, var(--art-error));
-      }
-    }
-
-    &__error-msg {
-      display: flex;
-      gap: 4px;
-      align-items: center;
-      max-width: 400px;
-      overflow: hidden;
-      font-size: 12px;
-      color: var(--el-color-danger, var(--art-error));
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    &__actions {
-      display: flex;
-      gap: 8px;
-    }
-  }
-
-  .wf-empty-history {
-    padding: 40px 0;
-    color: var(--quant-text-muted, var(--art-gray-700));
-    text-align: center;
-
-    i {
-      display: block;
-      margin-bottom: 8px;
-      font-size: 36px;
-      opacity: 0.4;
-    }
-
-    p {
-      font-size: 13px;
-    }
-  }
-
-  .wf-history-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .wf-history-item {
-    padding: 12px;
-    cursor: pointer;
-    background: var(--quant-surface-1);
-    border: 1px solid var(--quant-border-soft);
-    border-radius: var(--radius-lg);
-    transition: all 0.2s;
-
-    &:hover {
-      border-color: var(--el-color-primary, var(--art-primary));
-    }
-
-    &.is-active {
-      border-color: var(--el-color-primary, var(--art-primary));
-      box-shadow: 0 0 0 2px rgba(var(--quant-accent-rgb), 0.2);
-    }
-
-    &__header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 6px;
-      font-size: 13px;
-    }
-
-    &__meta {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-      font-size: 12px;
-      color: var(--quant-text-muted, var(--art-gray-700));
-    }
-  }
-
-  .wf-node-output-list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .wf-node-output-card {
-    padding: 14px;
-    background: var(--quant-surface-1);
-    border: 1px solid var(--quant-border-soft);
-    border-radius: var(--radius-lg);
-
-    &__header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 10px;
-      font-size: 14px;
-    }
-  }
-
-  .wf-metrics-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 10px;
-  }
-
-  .wf-metric-chip {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    min-width: 90px;
-    padding: 6px 14px;
-    background: var(--quant-surface-2);
-    border: 1px solid var(--quant-border-soft);
-    border-radius: 8px;
-
-    &.is-profit .wf-metric-value {
-      color: var(--el-color-danger, var(--art-error));
-    }
-
-    &.is-loss .wf-metric-value {
-      color: var(--el-color-success, var(--art-success));
-    }
-  }
-
-  .wf-metric-label {
-    margin-bottom: 2px;
-    font-size: 11px;
-    color: var(--quant-text-muted, var(--art-gray-700));
-  }
-
-  .wf-metric-value {
-    font-size: 16px;
-    font-weight: 600;
-  }
-
-  .wf-node-output-chart {
-    width: 100%;
-    height: 280px;
-    background: var(--quant-surface-1);
-    border-radius: 6px;
-  }
-
-  .wf-node-output-pre {
-    max-height: 240px;
-    padding: 10px;
-    margin: 0;
-    overflow: auto;
-    font-size: 12px;
-    line-height: 1.5;
-    word-break: break-all;
-    white-space: pre-wrap;
-    background: rgb(0 0 0 / 4%);
-    border-radius: 6px;
-  }
-
-  /* ── 运行记录列表 ── */
-  .wf-history__runs {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .wf-history__run-item {
-    display: flex;
-    gap: 8px;
-    align-items: flex-start;
-    padding: 8px 12px;
-    cursor: pointer;
-    border-radius: 4px;
-    transition: background 0.2s;
-
-    &:hover {
-      background: var(--el-fill-color-light);
-    }
-  }
-
-  .wf-history__run-status {
-    flex-shrink: 0;
-  }
-
-  .wf-history__run-info {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .wf-history__run-time {
-    font-size: 13px;
-    color: var(--el-text-color-primary);
-  }
-
-  .wf-history__run-error {
-    overflow: hidden;
-    font-size: 12px;
-    color: var(--el-color-danger);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /* ── 运行日志 ── */
-  .wf-history__logs {
-    display: flex;
-    flex-direction: column;
-    max-height: 500px;
-    padding: 8px;
-    overflow-y: auto;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    background: rgb(0 0 0 / 4%);
-    border-radius: 6px;
-  }
-
-  .wf-history__log-item {
-    display: flex;
-    gap: 8px;
-    align-items: flex-start;
-    padding: 3px 0;
-    border-bottom: 1px solid rgb(0 0 0 / 4%);
-  }
-
-  .wf-history__log-time {
-    flex-shrink: 0;
-    font-size: 11px;
-    color: var(--quant-text-muted, var(--art-gray-700));
-    white-space: nowrap;
-  }
-
-  .wf-history__log-msg {
-    flex: 1;
-    word-break: break-all;
-  }
-
-  /* ── 执行队列状态 ── */
-  .wf-toolbar__queue {
-    display: flex;
-    gap: 4px;
-    align-items: center;
-    color: var(--quant-text-muted, var(--art-gray-700));
-
-    i {
-      font-size: 14px;
     }
   }
 

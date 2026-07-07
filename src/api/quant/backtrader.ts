@@ -504,6 +504,18 @@ export const backtraderApi = {
     )
   },
 
+  /** 参数优化（同步版本，阻塞直到完成） */
+  optimizeBacktest(payload: {
+    base_request: BacktestRequest
+    param_grid: Record<string, Array<string | number | boolean>>
+    objective?: string
+    top_k?: number
+    constraints?: OptimizeConstraint[]
+    execution?: OptimizeExecutionConfig
+  }) {
+    return post<OptimizeBacktestResult>('/optimize', payload)
+  },
+
   async runBacktestStream(
     params: BacktestRequest,
     handlers: {

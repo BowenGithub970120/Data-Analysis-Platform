@@ -123,7 +123,8 @@ BEST_SHORT_EXOG = {
 
 SUB_ENDOG_MAP = {
     "food_oil_ring": "peanut_oil",
-    "food_meat_ring": "pork",
+    "food_meat_ring": "beef_wholesale",
+    "food_pork_ring": "pork",
     "food_egg_ring": "egg_wholesale",
     "food_veg_ring": "veg28",
     "food_fruit_ring": "fruit6",

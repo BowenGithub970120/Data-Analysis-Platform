@@ -36,6 +36,14 @@
 
         <div class="sr-overview-card__actions">
           <el-button
+            size="default"
+            class="sr-overview-card__ai-btn"
+            @click="$emit('open-copilot')"
+          >
+            <i class="ri-robot-2-line"></i>
+            AI 助手
+          </el-button>
+          <el-button
             type="primary"
             size="default"
             :disabled="!draft?.id"
@@ -43,6 +51,16 @@
           >
             <i class="ri-flask-line"></i>
             去回测
+          </el-button>
+          <el-button
+            v-if="canPromote"
+            size="default"
+            type="success"
+            :disabled="!draft?.id"
+            @click="$emit('promote')"
+          >
+            <i class="ri-arrow-right-circle-line"></i>
+            {{ promoteLabel }}
           </el-button>
           <el-button size="default" @click="$emit('open-library')">
             <i class="ri-layout-right-line"></i>
@@ -318,11 +336,13 @@
     'go-to-backtest': []
     'open-library': []
     'open-backtest-params': []
+    'open-copilot': []
     'save-version': []
     command: [cmd: string]
     rollback: [ver: StrategyVersionRecord]
     delete: [ver: StrategyVersionRecord]
     compare: [ver: StrategyVersionRecord]
+    promote: []
   }>()
 
   const handleCommand = (cmd: string) => emit('command', cmd)
@@ -345,4 +365,22 @@
   })
 
   const factorCount = computed(() => props.strategy?.factorResearchLinks?.length || 0)
+
+  /** 策略是否可推进状态 */
+  const canPromote = computed(() => {
+    const s = props.draft?.status as string
+    return s === 'backtest_passed' || s === 'pass' || s === 'paper' || s === 'live_ready' || s === 'paused'
+  })
+
+  const promoteLabel = computed(() => {
+    const s = props.draft?.status as string
+    switch (s) {
+      case 'backtest_passed':
+      case 'pass': return '启动模拟'
+      case 'paper': return '实盘就绪'
+      case 'live_ready': return '激活实盘'
+      case 'paused': return '恢复运行'
+      default: return '推进'
+    }
+  })
 </script>

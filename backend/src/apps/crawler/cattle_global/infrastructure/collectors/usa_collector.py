@@ -38,16 +38,11 @@ class USACollector(BaseCollector):
         "usda_cattle_operations",
         "usda_cattle_steers",
         "usda_dairy_annual",
-        "usda_dairy_cheese_per_capita",
         "usda_dairy_cows_state",
-        "usda_dairy_fat_allocation",
-        "usda_dairy_fluid_sales",
         "usda_dairy_milk_prod",
         "usda_dairy_milk_supply",
-        "usda_dairy_per_capita",
         "usda_dairy_product_supply",
         "usda_dairy_situation",
-        "usda_dairy_soft_products",
         "usda_feeder_supply",
         "usda_heifers_herd",
         "usda_livestock_prices",
@@ -68,6 +63,10 @@ class USACollector(BaseCollector):
         "usda_weekly_meat_production",
         "usda_wholesale_prices",
     ]
+    # NOTE: Dropped stale tables:
+    # usda_dairy_cheese_per_capita (1995-2024), usda_dairy_fat_allocation (2000-2024),
+    # usda_dairy_fluid_sales (1975-2024), usda_dairy_per_capita (1975-2024),
+    # usda_dairy_soft_products (1975-2024)
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
         """从 USDA NASS 下载 ZIP 数据。"""

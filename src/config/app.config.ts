@@ -66,6 +66,10 @@ export const API_PREFIX = {
   FACTOR: '/api/v1/factor',
   /** 模拟交易 */
   PAPER_TRADE: '/api/v1/paper',
+  /** 数据中心 */
+  DATA_CENTER: '/api/v1/datacenter',
+  /** 策略模板库 */
+  STRATEGY_TEMPLATE: '/api/v1/strategy-templates',
   /** 策略管理 */
   STRATEGY: '/api/v1/strategy',
   /** 绩效分析 */
@@ -92,6 +96,8 @@ export const API_PREFIX = {
   SCORING: '/api/v1/scoring',
   /** EasyXT 统一 */
   EASYXT: '/api/v1/easyxt',
+  /** 仪表盘 */
+  DASHBOARD: '/api/v1/quant/dashboard',
   /** 量化桥接 */
   QUANT_BRIDGE: '/api/v1/quant-bridge',
   /** 市场洞察 */
@@ -131,5 +137,7 @@ export const API_PREFIX = {
   /** Ollama AI 聊天 */
   OLLAMA: '/api/v1/ollama',
   /** 大模型 API 设置 */
-  LLM: '/api/v1/llm'
+  LLM: '/api/v1/llm',
+  /** Cattle Global 数据查询 API（DDD 重构后的新接口） */
+  CATTLE_GLOBAL: '/api/v1/cattle-global'
 } as const

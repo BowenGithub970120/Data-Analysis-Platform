@@ -63,7 +63,7 @@ class CPICpiForecast:
         self.train_end_date = None  # 训练数据最后日期，用于确定预测起点
         self.train_window_months = None  # None/0 表示用全部历史；否则仅最近 N 个月
         self.adf_alpha = 0.05  # ADF 单位根检验显著性水平
-        self.granger_alpha = 0.1  # 格兰杰因果检验显著性水平
+        self.granger_alpha = 0.15  # 格兰杰因果检验显著性水平（0.15 放宽筛选，增加候选组合）
         self.sub_best_orders = {}  # 子项 order 网格搜索结果
         self.sub_models = {}  # 子项 SARIMAX 模型缓存
         self.sub_weights = {}  # 子项权重（方案A合成用）
@@ -281,11 +281,12 @@ class CPICpiForecast:
     # ═══════════════════════════════════════════════════════════════
 
     def train_long_model(self, end_date=None):
-        """训练长期CPI预测模型（食品+非食品）。
+        """训练长期CPI预测模型。
 
-        支持两种模式（由 self.food_sub_mode 控制）：
-          - "sub_synthesis": 方案A，食品/非食品用市场外生变量分别训练
-          - "sub_exog":     方案B，食品模型用子项滚动预测值作为外生变量训练（防泄漏）
+        支持三种模式（由 self.food_sub_mode 控制）：
+          - "sub_synthesis": 方案A，子项SARIMAX加权合成food_ring（不训练food_ring SARIMAX）
+          - "sub_exog":     方案B，子项预测值作为food_ring的外生变量训练
+          - 其他:           标准模式，食品/非食品分别用标准外生变量训练
 
         Parameters
         ----------
@@ -294,8 +295,7 @@ class CPICpiForecast:
         """
 
         if self.food_sub_mode == "sub_exog":
-            # ══ 方案B：两阶段训练 ══
-            # 阶段1：训练子项模型并生成滚动预测（防泄漏）
+            # ══ 方案B：子项作为外生变量 ══
             if not self.sub_best_orders:
                 self.grid_search_sub_orders()
             if not self.sub_models:
@@ -309,7 +309,6 @@ class CPICpiForecast:
                 sub_endog_map=SUB_ENDOG_MAP,
             )
 
-            # 阶段2：用子项预测值训练 food_ring
             self.model_food_long, self.model_nonfood_long, self.train_end_date, self._sub_exog_cols = (
                 train_long_model_food_sub_exog(
                     data=self.data,
@@ -320,8 +319,30 @@ class CPICpiForecast:
                     end_date=end_date,
                 )
             )
+        elif self.food_sub_mode == "sub_synthesis":
+            # ══ 方案A：子项加权合成food_ring，不训练food_ring SARIMAX ══
+            # 训练子项SARIMAX
+            if not self.sub_best_orders:
+                self.grid_search_sub_orders()
+            if not self.sub_models:
+                self.train_sub_models()
+
+            # 只训练非食品模型
+            from .sarimax import train_long_models
+
+            self.model_food_long = None  # 方案A不需要food_ring SARIMAX
+            self._sub_exog_cols = None
+
+            _, self.model_nonfood_long, self.train_end_date = train_long_models(
+                data=self.data,
+                food_exog=self.best_long_exog["food"],
+                nonfood_exog=self.best_long_exog["nonfood"],
+                long_params=self.long_params,
+                train_window_months=self.train_window_months,
+                end_date=end_date,
+            )
         else:
-            # ══ 方案A：标准训练 ══
+            # ══ 标准模式：不使用子项 ══
             self._sub_exog_cols = None
 
             from .sarimax import train_long_models
@@ -338,12 +359,73 @@ class CPICpiForecast:
     def get_prediction(self) -> pd.DataFrame:
         """返回训练期拟合值（模型对历史数据的拟合），用于图表绿线。
 
+        方案A: food_ring 拟合值由子项SARIMAX拟合值加权合成
+        其他: food_ring 拟合值由 model_food_long 生成
+
         Returns
         -------
         pd.DataFrame
             index 为日期，包含 cpi_ring 列
         """
         from .forecaster import get_predictions
+
+        if self.food_sub_mode == "sub_synthesis" and self.model_food_long is None:
+            # 方案A: 子项拟合值加权合成 food_ring 拟合值
+            if not self.sub_models:
+                return pd.DataFrame()
+
+            # 收集各子项拟合值
+            sub_fv_dict = {}
+            for endog_col, model in self.sub_models.items():
+                if model is None:
+                    continue
+                sub_fv_dict[endog_col] = model.fittedvalues
+
+            if not sub_fv_dict:
+                return pd.DataFrame()
+
+            # 非食品拟合值
+            if self.model_nonfood_long is None:
+                return pd.DataFrame()
+            nf_fv = self.model_nonfood_long.fittedvalues
+
+            # 对齐索引：用 union 而非 intersection，避免子项数据起始日期不同时互相拖后腿
+            import numpy as np
+
+            all_idx = nf_fv.index
+            for fv in sub_fv_dict.values():
+                all_idx = all_idx.union(fv.index)
+
+            # 子项权重 → 数值
+            sub_w_vals = {}
+            for endog_col, ws in self.sub_weights.items():
+                if ws is not None and len(ws.dropna()) > 0:
+                    sub_w_vals[endog_col] = ws.dropna().iloc[-12:].mean()
+
+            # 逐月加权合成：某月只有部分子项有拟合值时，仅用这些子项的权重归一化
+            food_fv = pd.Series(0.0, index=all_idx)
+            effective_w_sum = pd.Series(0.0, index=all_idx)
+            for col, w in sub_w_vals.items():
+                if col not in sub_fv_dict:
+                    continue
+                fv = sub_fv_dict[col].reindex(all_idx)
+                mask = fv.notna()
+                food_fv[mask] += fv[mask] * w
+                effective_w_sum[mask] += w
+
+            # 归一化：只有有效权重 > 0 的月份才有 food_ring 拟合值
+            valid = effective_w_sum > 0
+            food_fv[valid] /= effective_w_sum[valid]
+            food_fv[~valid] = np.nan
+
+            # 合成 cpi_ring 拟合值
+            fw = self.food_weight.reindex(all_idx).iloc[-12:].mean() / 100
+            nf_reindexed = nf_fv.reindex(all_idx)
+            cpi_fv = food_fv * fw + nf_reindexed * (1 - fw)
+            cpi_fv.name = "cpi_ring"
+            result = pd.DataFrame(cpi_fv)
+            result.index.name = "date"
+            return result
 
         return get_predictions(self.model_food_long, self.model_nonfood_long, self.food_weight)
 
@@ -384,6 +466,10 @@ class CPICpiForecast:
     def forecast_long_cpi(self, steps: int = 12, exog_fut: pd.DataFrame = None) -> pd.DataFrame:
         """长期CPI预测：基于已训练模型进行多步前瞻。
 
+        - 方案A (sub_synthesis): SARIMAX（训练目标=子项合成food_ring）用标准外生变量预测
+        - 方案B (sub_exog): 先预测子项未来值→注入为外生变量→SARIMAX预测food_ring
+        - 标准模式: SARIMAX（训练目标=原始food_ring）用标准外生变量预测
+
         Parameters
         ----------
         steps : int
@@ -400,6 +486,66 @@ class CPICpiForecast:
             exog_fut = self.predict_exog_future(steps=steps)
 
         from .forecaster import forecast_long_cpi as fc
+
+        # ══ 方案A：子项加权合成food_ring，不经过SARIMAX ══
+        if self.food_sub_mode == "sub_synthesis":
+            from .forecaster import forecast_sub_items, sub_synthesis_forecast
+
+            # 1. 预测子项
+            sub_pred = forecast_sub_items(self.sub_models, self.sub_best_orders, steps, exog_fut)
+            sub_pred.index = exog_fut.index[:steps]
+
+            # 2. 预测非食品
+            nonfood_exog_cols = [c for c in self.best_long_exog["nonfood"] if c in exog_fut.columns]
+            if self.model_nonfood_long and nonfood_exog_cols:
+                nf_pred_obj = self.model_nonfood_long.get_forecast(steps, exog=exog_fut[nonfood_exog_cols])
+                nf_pred = nf_pred_obj.predicted_mean
+                try:
+                    nf_se = nf_pred_obj.summary_frame().iloc[:, 1]
+                except Exception:
+                    import pandas as _pd
+                    nf_se = _pd.Series(0.0, index=nf_pred.index)
+            else:
+                nf_pred = pd.Series(0.0, index=exog_fut.index[:steps])
+                nf_se = pd.Series(0.0, index=exog_fut.index[:steps])
+
+            # 3. 子项权重 → 数值（取最后一年均值）
+            sub_w_vals = {}
+            for endog_col, ws in self.sub_weights.items():
+                if ws is not None and len(ws.dropna()) > 0:
+                    sub_w_vals[endog_col] = ws.dropna().iloc[-12:].mean()
+
+            # 4. 加权合成 food_ring + cpi_ring
+            result = sub_synthesis_forecast(sub_pred, sub_w_vals, nonfood_pred=nf_pred)
+            result["nonfood_ring"] = nf_pred.values
+
+            # 5. 置信区间（非食品有SARIMAX置信区间，食品无SARIMAX故SE=0）
+            w = self.food_weight.iloc[-12:].mean() / 100
+            combined_se = (1 - w) * nf_se.values  # food_se=0
+            z = 1.96
+            result["lower"] = result["cpi_ring"] - z * combined_se
+            result["upper"] = result["cpi_ring"] + z * combined_se
+
+            # 6. 同比
+            hist_ring = self.data["cpi_ring"].dropna().iloc[-11:].values
+            if len(hist_ring) < 11:
+                raise ValueError("CPI 同比计算需要至少 11 个历史值")
+            yoy_list = []
+            ring_arr = result["cpi_ring"].values
+            for i in range(steps):
+                if i < 12:
+                    seq = np.concatenate([hist_ring[i:], ring_arr[: i + 1]])
+                else:
+                    seq = ring_arr[i - 11 : i + 1]
+                yoy = (np.prod(1 + seq / 100) - 1) * 100
+                yoy_list.append(yoy)
+            result["cpi_yoy"] = yoy_list
+
+            # 附加子项预测列
+            for col in sub_pred.columns:
+                result[col] = sub_pred[col].values
+
+            return result
 
         # ══ 方案B：用子项预测值替换食品外生变量 ══
         if self.food_sub_mode == "sub_exog" and self._sub_exog_cols:

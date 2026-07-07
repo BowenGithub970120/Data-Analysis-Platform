@@ -263,13 +263,17 @@
       "sktime": "Time Series Forecast",
       "beefArticleList": "Market Intelligence",
       "customsDatabase": "Customs Database",
-      "biVisualization": "BI Visualization"
+      "biVisualization": "BI Visualization",
+      "cattleGlobalCharts": "Data Overview",
+      "cattleGlobalSourceDetail": "Source Detail",
+      "cattleGlobalComparison": "Source Comparison"
     },
     "quantAnalysis": {
       "title": "Quantitative Analysis",
-      "groupResearch": "Quant Research",
-      "groupValidation": "Quant Validation",
-      "groupTrading": "Quant Trading",
+      "groupOverview": "📊 Overview",
+      "groupResearch": "① Strategy R&D",
+      "groupValidation": "② Backtest & Validation",
+      "groupTrading": "③ Live Execution",
       "strategy": "Strategy Research",
       "backtest": "Strategy Backtest",
       "factor": "Factor Research",
@@ -277,7 +281,12 @@
       "experiment": "Experiment Pipeline",
       "workflow": "Workflow Editor",
       "liveTrading": "Live Trading",
-      "regime": "Market Regime"
+      "regime": "Market Regime",
+      "dataCenter": "Data Center",
+      "performance": "Performance",
+      "strategyTemplate": "Strategy Templates",
+      "paperTrade": "Paper Trade",
+      "strategyWorkbench": "Strategy Workbench"
     },
     "exception": {
       "title": "Exception",

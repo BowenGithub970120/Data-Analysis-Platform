@@ -91,7 +91,7 @@ async def fetch_comtrade(source_db_path: str) -> dict:
                         for item in items:
                             _upsert_row(
                                 conn,
-                                "trade",
+                                "comtrade_trade",
                                 {
                                     "reporter_code": code,
                                     "reporter_name": name,

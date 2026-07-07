@@ -1,0 +1,158 @@
+<template>
+  <div class="dash-page quant-page art-full-height animate-slide-up">
+    <PageHeader
+      eyebrow="Quant Dashboard"
+      title="量化总览"
+      title-icon="ri-dashboard-3-line"
+      description="全局视角监控策略运行状态、回测绩效、模拟交易收益与系统健康"
+    >
+      <template #actions>
+        <el-button size="small" :loading="loading" @click="fetchOverview">
+          <i class="ri-refresh-line"></i> 刷新
+        </el-button>
+      </template>
+    </PageHeader>
+
+    <!-- 加载 / 错误 -->
+    <QuantEmptyState v-if="loading && !overview" type="loading" />
+    <QuantEmptyState
+      v-else-if="error"
+      type="error"
+      :title="error"
+      icon="ri-error-warning-line"
+      :primary-action="'重试'"
+      @primary-action="fetchOverview"
+    />
+
+    <template v-else-if="overview">
+      <!-- 第一行：4 个核心统计卡片 -->
+      <div class="dash-stats-grid">
+        <StatCard
+          icon="ri-flashlight-line"
+          label="策略总数"
+          :value="overview.strategies.total"
+          :sub="`${overview.strategies.active} 运行中`"
+          tone="default"
+        />
+        <StatCard
+          icon="ri-exchange-dollar-line"
+          label="模拟账户"
+          :value="overview.paper_trading.account_count"
+          :sub="`${overview.paper_trading.active_accounts} 活跃`"
+          tone="success"
+          :trend="overview.paper_trading.total_pnl_percent * 100"
+        />
+        <StatCard
+          icon="ri-bar-chart-grouped-line"
+          label="回测总数"
+          :value="overview.backtest.total_runs"
+          :sub="`夏普均值 ${overview.backtest.avg_sharpe?.toFixed(2) || '-'}`"
+          tone="default"
+        />
+        <StatCard
+          icon="ri-alarm-warning-line"
+          label="告警规则"
+          :value="`${overview.alerts.enabled_rules}/${overview.alerts.total_rules}`"
+          :sub="`今日 ${overview.alerts.today_alerts} 次`"
+          :tone="overview.alerts.today_alerts > 0 ? 'warning' : 'default'"
+        />
+      </div>
+
+      <!-- 第二行：策略列表 + 最近告警 -->
+      <div class="dash-content-row">
+        <div class="dash-panel glass-card">
+          <StrategyTable :strategies="overview.strategies.items" />
+        </div>
+        <div class="dash-panel glass-card">
+          <AlertList :alerts="overview.recent_alerts" />
+        </div>
+      </div>
+
+      <!-- 第三行：快捷操作栏 -->
+      <div class="dash-actions-bar glass-card">
+        <span class="dash-actions-bar__label">
+          <i class="ri-rocket-line"></i> 快捷操作
+        </span>
+        <el-button size="small" @click="$router.push('/quant-analysis/strategy')">
+          <i class="ri-flashlight-line"></i> 策略研究
+        </el-button>
+        <el-button size="small" @click="$router.push('/quant-analysis/backtest-hub')">
+          <i class="ri-bar-chart-grouped-line"></i> 回测验证
+        </el-button>
+        <el-button size="small" @click="$router.push('/quant-analysis/trading')">
+          <i class="ri-exchange-dollar-line"></i> 交易管理
+        </el-button>
+        <el-button size="small" @click="$router.push('/quant-analysis/monitor')">
+          <i class="ri-alarm-warning-line"></i> 告警中心
+        </el-button>
+      </div>
+    </template>
+  </div>
+</template>
+
+<script setup lang="ts">
+import PageHeader from '../components/PageHeader.vue'
+import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
+import StatCard from './components/StatCard.vue'
+import StrategyTable from './components/StrategyTable.vue'
+import AlertList from './components/AlertList.vue'
+import { useDashboard } from './composables/useDashboard'
+
+defineOptions({ name: 'QuantDashboard' })
+
+const { overview, loading, error, fetchOverview } = useDashboard()
+</script>
+
+<style lang="scss" scoped>
+@use '../../quant-common' as *;
+
+.dash-page {
+  padding: 18px;
+}
+
+.dash-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.dash-content-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.dash-panel {
+  padding: 16px;
+  border-radius: var(--radius-lg);
+}
+
+.dash-actions-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 12px 16px;
+  border-radius: var(--radius-lg);
+
+  &__label {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin-right: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+}
+
+@media (max-width: 960px) {
+  .dash-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .dash-content-row {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

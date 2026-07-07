@@ -152,6 +152,9 @@ async def _crawler_scheduler_task() -> str:
     try:
         from backend.crawlers.scheduler import crawler_scheduler
 
+        # 确保 Cattle Global 任务已注册（首次调用或配置变更后）
+        crawler_scheduler.setup_cattle_global_jobs()
+
         # 执行爬虫调度逻辑
         crawler_scheduler.run_schedule_cycle()
         return "爬虫调度执行完成"

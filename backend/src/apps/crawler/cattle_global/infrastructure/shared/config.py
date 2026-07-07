@@ -20,28 +20,43 @@ _ENV_LOADED = False
 
 
 def _load_env() -> None:
-    """从 cattle_global 项目根目录加载 .env 文件。"""
+    """从 cattle_global 项目根目录加载 .env 和 .env.local 文件。
+
+    优先加载 .env，然后加载 .env.local（覆盖/追加敏感配置）。
+    查找路径覆盖 backend/、crawler/ 和当前工作目录。
+    """
     global _ENV_LOADED
     if _ENV_LOADED:
         return
     _ENV_LOADED = True
 
-    # 尝试多个可能的 .env 路径
-    candidates = [
-        Path(__file__).resolve().parent.parent.parent.parent.parent / ".env",  # cattle_global/.env
-        Path(__file__).resolve().parent.parent.parent / ".env",  # crawler/.env
-        Path(os.getcwd()) / ".env",
+    # 尝试多个可能的 .env 路径（优先 backend/ 根目录）
+    base_dirs = [
+        Path(__file__).resolve().parent.parent.parent.parent.parent.parent.parent,  # backend/
+        Path(__file__).resolve().parent.parent.parent.parent,  # crawler/
+        Path(os.getcwd()),
     ]
-    for env_path in candidates:
-        if env_path.exists():
-            for line in env_path.read_text(encoding="utf-8").splitlines():
-                line = line.strip()
-                if not line or line.startswith("#") or "=" not in line:
-                    continue
-                k, v = line.split("=", 1)
-                os.environ.setdefault(k.strip(), v.strip())
-            logger.debug("Loaded .env from %s", env_path)
-            return
+
+    loaded_files = []
+    for env_name in (".env", ".env.local"):
+        for base_dir in base_dirs:
+            env_path = base_dir / env_name
+            if env_path.exists():
+                for line in env_path.read_text(encoding="utf-8").splitlines():
+                    line = line.strip()
+                    if not line or line.startswith("#") or "=" not in line:
+                        continue
+                    k, v = line.split("=", 1)
+                    # .env.local 覆盖 .env 中的值
+                    if env_name == ".env.local":
+                        os.environ[k.strip()] = v.strip()
+                    else:
+                        os.environ.setdefault(k.strip(), v.strip())
+                loaded_files.append(str(env_path))
+                break  # 每个 env_name 只加载找到的第一个
+
+    if loaded_files:
+        logger.debug("Loaded env from: %s", ", ".join(loaded_files))
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

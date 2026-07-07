@@ -131,19 +131,38 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         Returns:
             FetchResult
         """
+        import time as _time
+
         table_name = str(kwargs.get("table_name", "all"))
         full_refresh = bool(kwargs.get("full_refresh", False))
+
+        _start_time = _time.time()
+        logger.info(
+            "Collector [%s]: starting collect (table=%s, full_refresh=%s)",
+            self.source_name, table_name, full_refresh,
+        )
 
         # 阶段 1：从外部拉取数据 → 写入源 DB
         external_result = await self._fetch_external(full_refresh=full_refresh)
 
         if not external_result.success:
-            logger.error("%s: external fetch failed, aborting collect", self.source_name)
+            _elapsed = _time.time() - _start_time
+            logger.error(
+                "%s: external fetch failed, aborting collect (%.2fs)",
+                self.source_name, _elapsed,
+            )
             return external_result
 
         # 阶段 2：遍历表，验证源 DB 并更新 checkpoint
         if table_name != "all":
-            return await self._collect_table(table_name, full_refresh=full_refresh)
+            result = await self._collect_table(table_name, full_refresh=full_refresh)
+            _elapsed = _time.time() - _start_time
+            logger.info(
+                "Collector [%s]: completed single table '%s' — inserted=%d, skipped=%d, errors=%d (%.2fs)",
+                self.source_name, table_name,
+                result.rows_inserted, result.rows_skipped, result.rows_errors, _elapsed,
+            )
+            return result
 
         total = FetchResult(source_name=self.source_name, table_name="all", success=True)
         total.rows_inserted += external_result.rows_inserted
@@ -157,8 +176,20 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
             total.rows_skipped += r.rows_skipped
             total.rows_errors += r.rows_errors
             total.duration_seconds += r.duration_seconds
+            logger.debug(
+                "Collector [%s]: table '%s' — inserted=%d, skipped=%d, errors=%d",
+                self.source_name, tbl,
+                r.rows_inserted, r.rows_skipped, r.rows_errors,
+            )
             if not r.success:
                 total.success = False
+
+        _elapsed = _time.time() - _start_time
+        logger.info(
+            "Collector [%s]: collect all done — total inserted=%d, skipped=%d, errors=%d (%.2fs)",
+            self.source_name,
+            total.rows_inserted, total.rows_skipped, total.rows_errors, _elapsed,
+        )
         return total
 
     # ━━━ 核心：单表采集 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

@@ -1,0 +1,161 @@
+// ── _comparison.scss ──────────────────────────────────────────────────────────
+// 绩效分析 - 策略对比公共样式
+// 用于 ComparisonPanel.vue
+// =============================================================================
+
+// ── 面板容器 ───────────────────────────────────────────────────────────
+@mixin pf-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+// ── 工具栏 ─────────────────────────────────────────────────────────────
+@mixin pf-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+// ── 表格容器 ───────────────────────────────────────────────────────────
+@mixin pf-table-wrap {
+  overflow-x: auto;
+}
+
+@mixin pf-table {
+  font-size: 13px;
+
+  :deep(.el-table__header th) {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    background: transparent;
+    border-bottom: 1px solid var(--art-card-border);
+  }
+
+  :deep(.el-table__body td) {
+    color: var(--text-primary);
+    border-bottom: 1px solid var(--art-card-border);
+  }
+
+  :deep(.el-table__body tr:hover > td) {
+    background: var(--art-hover-color);
+  }
+}
+
+// ── 图表容器 ───────────────────────────────────────────────────────────
+@mixin pf-chart-wrap {
+  padding: 16px;
+}
+
+@mixin pf-chart-title {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+
+  i {
+    color: var(--art-primary);
+  }
+}
+
+@mixin pf-chart($height: 320px) {
+  width: 100%;
+  height: $height;
+}
+
+// ── KPI 卡片行 ─────────────────────────────────────────────────────────
+@mixin pf-kpi-row($columns: 3) {
+  display: grid;
+  grid-template-columns: repeat($columns, 1fr);
+  gap: 12px;
+}
+
+@mixin pf-kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  text-align: center;
+}
+
+@mixin pf-kpi-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+@mixin pf-kpi-value($size: 24px) {
+  font-family: 'Bahnschrift', 'Segoe UI Variable Display', sans-serif;
+  font-size: $size;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+// ── 空状态 ─────────────────────────────────────────────────────────────
+@mixin pf-empty-state {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 20px;
+  color: var(--text-muted);
+  text-align: center;
+
+  i {
+    font-size: 48px;
+    color: var(--art-gray-400);
+  }
+
+  p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+}
+
+// ── 排名徽章 ───────────────────────────────────────────────────────────
+@mixin pf-rank-badge($rank: 1) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 50%;
+
+  @if $rank == 1 {
+    color: #fff;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+  } @else if $rank == 2 {
+    color: #fff;
+    background: linear-gradient(135deg, #94a3b8, #64748b);
+  } @else if $rank == 3 {
+    color: #fff;
+    background: linear-gradient(135deg, #d97706, #b45309);
+  } @else {
+    color: var(--text-secondary);
+    background: rgb(148 163 184 / 10%);
+  }
+}
+
+// ── 涨跌色值 ───────────────────────────────────────────────────────────
+@mixin pf-pnl-value($value: 0) {
+  @if $value > 0 {
+    color: var(--art-error); // 红涨
+  } @else if $value < 0 {
+    color: var(--art-success); // 绿跌
+  } @else {
+    color: var(--text-secondary);
+  }
+}

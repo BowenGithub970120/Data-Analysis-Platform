@@ -1,12 +1,15 @@
 """SARIMAX 模型训练模块"""
 
 import itertools
+import logging
 
 import numpy as np
 import pandas as pd
 from statsmodels.tsa.statespace.sarimax import SARIMAX
 
 from .config import SUB_EXOG_FALLBACK
+
+logger = logging.getLogger(__name__)
 
 
 def train_single_sarimax(
@@ -475,3 +478,150 @@ def generate_sub_item_forecasts(
         print(f"  {endog_col:20s} | 有效预测 {valid_count}/{len(pred_dates)}")
 
     return result
+
+
+def synthesize_food_ring_from_sub_items(
+    sub_rolling: pd.DataFrame,
+    sub_weights: dict,
+    data_index: pd.DatetimeIndex,
+) -> pd.Series:
+    """从子项滚动预测值加权合成 food_ring（方案A训练目标）。
+
+    对每个时间点 t，用 t 时刻的子项预测值和子项权重加权合成。
+    权重按时间对齐并前向填充（年度权重只发布一次）。
+
+    Parameters
+    ----------
+    sub_rolling : pd.DataFrame
+        子项滚动预测值（generate_sub_item_forecasts 返回值），列为 endog_col
+    sub_weights : dict
+        {endog_col: pd.Series}，子项权重序列，索引为日期
+    data_index : pd.DatetimeIndex
+        目标 food_ring 的日期索引
+
+    Returns
+    -------
+    pd.Series
+        合成的 food_ring 序列，索引为 data_index
+    """
+    result = pd.Series(np.nan, index=data_index, name="food_ring_synthesized")
+
+    # 前向填充权重并对齐到 sub_rolling 的索引
+    weights_aligned = {}
+    for endog_col, ws in sub_weights.items():
+        if ws is None or len(ws.dropna()) == 0:
+            continue
+        if endog_col not in sub_rolling.columns:
+            continue
+        ws_filled = ws.reindex(data_index).ffill()
+        weights_aligned[endog_col] = ws_filled
+
+    if not weights_aligned:
+        logger.warning("无有效子项权重，无法合成 food_ring")
+        return result
+
+    # 逐日期加权合成
+    for date in sub_rolling.index:
+        if date not in data_index:
+            continue
+
+        w_sum = 0.0
+        synthesized = 0.0
+        for endog_col, ws in weights_aligned.items():
+            w = ws.get(date)
+            if w is None or np.isnan(w):
+                continue
+            pred = sub_rolling.loc[date, endog_col]
+            if np.isnan(pred):
+                continue
+            synthesized += pred * w
+            w_sum += w
+
+        if w_sum > 0:
+            result.loc[date] = synthesized / w_sum
+
+    valid = result.notna().sum()
+    logger.info("子项合成 food_ring: %d/%d 有效值", valid, len(result))
+    return result
+
+
+def train_long_model_food_sub_synthesis(
+    data: pd.DataFrame,
+    sub_rolling_forecasts: pd.DataFrame,
+    sub_weights: dict,
+    food_exog: list,
+    nonfood_exog: list,
+    long_params: dict,
+    train_window_months: int | None = None,
+    end_date=None,
+) -> tuple:
+    """方案A：用子项合成的 food_ring 作为 SARIMAX 训练目标。
+
+    核心理念（防泄漏）：
+      1. 先用 t-1 之前数据训练子项模型，预测 t 时刻的子项环比
+      2. 将子项预测值加权合成为 food_ring（防泄漏的训练目标）
+      3. 用合成的 food_ring 作为 SARIMAX 的内生变量训练
+      4. 外生变量仍用标准市场变量（veg_l3, pork_l3 等）
+
+    与方案B的区别：
+      - 方案A：子项 → 合成 → SARIMAX 训练目标
+      - 方案B：子项 → 直接作为 → SARIMAX 外生变量
+
+    Parameters
+    ----------
+    data : pd.DataFrame
+        预处理后的数据
+    sub_rolling_forecasts : pd.DataFrame
+        generate_sub_item_forecasts 的返回值
+    sub_weights : dict
+        {endog_col: pd.Series} 子项权重序列
+    food_exog : list[str]
+        食品模型的标准外生变量列名（veg_l3, pork_l3 等）
+    nonfood_exog : list[str]
+        非食品模型的外生变量列名
+    long_params : dict
+        长期模型参数
+    train_window_months : int or None
+        训练窗口月数
+    end_date : str or pd.Timestamp, optional
+        训练截止日期
+
+    Returns
+    -------
+    tuple
+        (model_food, model_nonfood, train_end_date)
+    """
+    if train_window_months:
+        full_end = pd.Timestamp(end_date) if end_date else data.index[-1]
+        start_ts = full_end - pd.DateOffset(months=train_window_months)
+        train_dt = data.loc[start_ts:full_end]
+    else:
+        train_dt = data.loc[:end_date]
+
+    print("\n训练长期预测模型（方案A：子项合成训练目标）")
+    print(f"   训练数据范围：{train_dt.index.min().date()} 至 {train_dt.index.max().date()}（共 {len(train_dt)} 个月）")
+
+    cpi_dates = train_dt["cpi_ring"].dropna().index
+    train_end_date = cpi_dates.max() if len(cpi_dates) > 0 else train_dt.index.max()
+
+    # ── 合成 food_ring ──
+    synthesized_food_ring = synthesize_food_ring_from_sub_items(
+        sub_rolling_forecasts, sub_weights, train_dt.index
+    )
+
+    # 将合成 food_ring 加入训练数据
+    train_dt_synthesized = train_dt.copy()
+    train_dt_synthesized["food_ring"] = synthesized_food_ring
+
+    # 训练食品模型（目标 = 合成的 food_ring，外生变量 = 标准市场变量）
+    model_food = train_single_sarimax(
+        train_dt_synthesized, food_exog, long_params["food"], True
+    )
+    # 非食品模型不变
+    model_nonfood = train_single_sarimax(train_dt, nonfood_exog, long_params["nonfood"], False)
+
+    print("\n长期模型训练完成（方案A）")
+    extract_coefficients(model_food, "食品CPI模型（子项合成训练目标）")
+    extract_coefficients(model_nonfood, "非食品CPI模型")
+
+    return model_food, model_nonfood, train_end_date

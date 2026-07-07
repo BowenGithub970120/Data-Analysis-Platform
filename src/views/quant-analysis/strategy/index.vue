@@ -12,11 +12,13 @@
       @go-to-backtest="goToResearchBacktest"
       @open-library="libraryDrawerVisible = true"
       @open-backtest-params="showBacktestParamsDrawer = true"
+      @open-copilot="copilotVisible = true"
       @command="handleOverviewCommand"
       @save-version="createStrategyVersion"
       @rollback="handleRollback"
       @delete="handleDeleteVersion"
       @compare="handleCompareVersion"
+      @promote="handlePromoteStrategy"
     />
 
     <!-- ── sr-layout 单栏编辑器 (v2 优化) ── -->
@@ -163,6 +165,14 @@
       :content="codePreviewContent"
     />
 
+    <!-- AI Copilot 抽屉 -->
+    <AICopilotDrawer
+      v-model="copilotVisible"
+      context="strategy"
+      :quick-actions="copilotQuickActions"
+      @action="handleCopilotAction"
+    />
+
     <!-- 版本对比对话框（P2-5 新增） -->
     <el-dialog v-model="compareDialogVisible" title="版本对比" width="90%" top="5vh" append-to-body>
       <div v-if="compareLoading" class="sr-compare-loading">
@@ -201,6 +211,7 @@
   import CodeEditorPanel from './components/CodeEditorPanel.vue'
   import CodePreviewDialog from './components/CodePreviewDialog.vue'
   import StrategyOverviewCard from './components/StrategyOverviewCard.vue'
+  import AICopilotDrawer from '@/views/quant-analysis/components/AICopilotDrawer.vue'
   import { useDraftSync, isLocalOnlyStrategyId } from './composables/useDraftSync'
   import { useStrategyCrud } from './composables/useStrategyCrud'
   import { strategyApi } from '@/api/quant/strategy'
@@ -266,6 +277,22 @@
   // ─── Engine Library ─────────────────────────────────────────
   const engineSelectedId = ref<string | null>(null)
   const libraryDrawerVisible = ref(false)
+
+  // ─── AI Copilot ────────────────────────────────────────────
+  const copilotVisible = ref(false)
+  const copilotQuickActions = [
+    { icon: 'ri-code-box-line', label: '解释这段策略代码', prompt: '请解释当前策略代码的逻辑和关键参数。' },
+    { icon: 'ri-lightbulb-line', label: '推荐优化方向', prompt: '根据当前策略，有什么优化建议？可以从参数调优、风控增强、信号过滤等角度分析。' },
+    { icon: 'ri-bug-line', label: '检查代码问题', prompt: '请检查当前策略代码是否有逻辑错误、边界条件遗漏或性能问题。' },
+    { icon: 'ri-translate-2', label: '代码注释', prompt: '请为当前策略代码添加详细的中文注释。' },
+  ]
+
+  function handleCopilotAction(action: { type: string; payload?: Record<string, unknown> }) {
+    if (action.type === 'insert_code' && action.payload?.code) {
+      draft.value.code = String(action.payload.code)
+      ElMessage.success('代码已插入编辑器')
+    }
+  }
 
   // ─── Code Preview ───────────────────────────────────────────
   const codePreviewVisible = ref(false)
@@ -465,6 +492,16 @@
           // 引擎策略代码获取失败
         }
       }
+      // 3. 桥接策略库 → 尝试 strategyApi.getBridgeStrategyDetail
+      if (!fetchedCode && !isLocalOnlyStrategyId(item.id)) {
+        try {
+          const bridgeId = item.originLibraryId || item.id
+          const detail = await strategyApi.getBridgeStrategyDetail(bridgeId)
+          fetchedCode = detail?.code_snippet || detail?.readme || ''
+        } catch (error: unknown) {
+          // 桥接策略详情不可用，忽略
+        }
+      }
       if (fetchedCode) {
         fullItem = { ...item, code: fetchedCode }
       }
@@ -553,6 +590,30 @@
       case 'unarchive':
         handleUnarchive()
         break
+    }
+  }
+
+  /** 推进策略生命周期状态 */
+  const handlePromoteStrategy = async () => {
+    if (!draft.value.id) return
+    const status = draft.value.status
+    const targetMap: Record<string, string> = {
+      pass: 'paper',
+      paper: 'live_ready',
+      live_ready: 'active',
+      paused: 'active'
+    }
+    const target = targetMap[status]
+    if (!target) return
+    try {
+      const { strategyApi } = await import('@/api/quant/strategy')
+      const result = await strategyApi.promote(String(draft.value.id), target)
+      if (result) {
+        draft.value.status = result.status
+        ElMessage.success(`策略已推进到 ${target}`)
+      }
+    } catch (error: unknown) {
+      ElMessage.error(error instanceof Error ? error.message : '状态推进失败')
     }
   }
 

@@ -1,0 +1,144 @@
+// ── _attribution.scss ─────────────────────────────────────────────────────────
+// 绩效分析 - 归因分析公共样式
+// 用于 AttributionPanel.vue
+// =============================================================================
+
+// 复用 _comparison.scss 的通用 mixin
+@use 'comparison' as cmp;
+
+// ── 归因面板容器 ───────────────────────────────────────────────────────
+@mixin pf-attribution-panel {
+  @include cmp.pf-panel;
+}
+
+// ── 工具栏 ─────────────────────────────────────────────────────────────
+@mixin pf-attribution-toolbar {
+  @include cmp.pf-toolbar;
+}
+
+// ── 输入参数行 ─────────────────────────────────────────────────────────
+@mixin pf-attribution-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+// ── KPI 概览 ───────────────────────────────────────────────────────────
+@mixin pf-attribution-kpi-row {
+  @include cmp.pf-kpi-row(3);
+}
+
+@mixin pf-attribution-kpi {
+  @include cmp.pf-kpi-card;
+}
+
+@mixin pf-attribution-kpi-label {
+  @include cmp.pf-kpi-label;
+}
+
+@mixin pf-attribution-kpi-value {
+  @include cmp.pf-kpi-value(24px);
+}
+
+@mixin pf-attribution-kpi-value-name {
+  @include cmp.pf-kpi-value(16px);
+  font-weight: 600;
+}
+
+// ── 图表 ───────────────────────────────────────────────────────────────
+@mixin pf-attribution-chart-wrap {
+  @include cmp.pf-chart-wrap;
+}
+
+@mixin pf-attribution-chart-title {
+  @include cmp.pf-chart-title;
+}
+
+@mixin pf-attribution-chart {
+  @include cmp.pf-chart(260px);
+}
+
+// ── 表格 ───────────────────────────────────────────────────────────────
+@mixin pf-attribution-table-wrap {
+  @include cmp.pf-table-wrap;
+}
+
+@mixin pf-attribution-table {
+  font-size: 13px;
+
+  :deep(.el-table__header th) {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    background: transparent;
+    border-bottom: 1px solid var(--art-card-border);
+  }
+
+  :deep(.el-table__body td) {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+    border-bottom: 1px solid var(--art-card-border);
+  }
+
+  :deep(.el-table__body tr:hover > td) {
+    background: var(--art-hover-color);
+  }
+}
+
+// ── 空状态 ─────────────────────────────────────────────────────────────
+@mixin pf-attribution-empty {
+  @include cmp.pf-empty-state;
+}
+
+// ── 因子贡献条形图 ────────────────────────────────────────────────────
+@mixin pf-contribution-bar($percent: 0, $is-positive: true) {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 4px;
+
+  @if $is-positive {
+    color: #fff;
+    background: linear-gradient(90deg, var(--art-error), rgba(#ef4444, 0.7));
+  } @else {
+    color: #fff;
+    background: linear-gradient(90deg, rgba(#22c55e, 0.7), var(--art-success));
+  }
+}
+
+// ── 归因标签 ───────────────────────────────────────────────────────────
+@mixin pf-attribution-tag($type: 'factor') {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 6px;
+
+  @if $type == 'factor' {
+    color: var(--art-primary);
+    background: rgb(37 99 235 / 8%);
+    border: 1px solid rgb(37 99 235 / 15%);
+  } @else if $type == 'sector' {
+    color: var(--art-warning);
+    background: rgb(245 158 11 / 8%);
+    border: 1px solid rgb(245 158 11 / 15%);
+  } @else if $type == 'style' {
+    color: #a855f7;
+    background: rgb(168 85 247 / 8%);
+    border: 1px solid rgb(168 85 247 / 15%);
+  } @else {
+    color: var(--text-secondary);
+    background: rgb(148 163 184 / 8%);
+    border: 1px solid rgb(148 163 184 / 15%);
+  }
+}

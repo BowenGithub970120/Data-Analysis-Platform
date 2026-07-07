@@ -129,7 +129,8 @@ async def fetch_brazil_secex(
                         "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
                         ("secex_brazil", "general", slice_key),
                     )
-                    if cur.fetchone() and cur.fetchone()[0]:
+                    fs_row = cur.fetchone()
+                    if fs_row and fs_row[0]:
                         total_skipped += 1
                         continue
 

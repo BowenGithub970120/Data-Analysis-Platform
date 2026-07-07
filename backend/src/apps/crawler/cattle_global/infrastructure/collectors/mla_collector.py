@@ -27,7 +27,6 @@ class MLACollector(BaseCollector):
         "mla_indicators",
         "mla_report10_nlrs_slaughter",
         "mla_report1_exports",
-        "mla_report2_herd",
         "mla_report3_slaughter_prod",
         "mla_report4_yardings",
         "mla_report5_indicators_by_indicator",
@@ -38,6 +37,8 @@ class MLACollector(BaseCollector):
         "mla_reports_index",
         "mla_saleyards",
     ]
+    # NOTE: Dropped stale table:
+    # mla_report2_herd (2015-16~2021-22)
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
         """从外部数据源拉取数据并写入源 DB。"""

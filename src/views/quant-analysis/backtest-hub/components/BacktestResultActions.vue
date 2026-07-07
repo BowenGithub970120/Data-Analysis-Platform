@@ -28,6 +28,15 @@
       v-if="hasEvalData"
       size="small"
       text
+      type="success"
+      @click="emit('add-to-compare')"
+    >
+      <i class="ri-add-circle-line"></i> 加入对比
+    </el-button>
+    <el-button
+      v-if="hasEvalData"
+      size="small"
+      text
       type="primary"
       @click="emit('export-eval-data')"
     >
@@ -78,6 +87,7 @@
     'deploy-to-live': []
     'open-factor-workspace': []
     'show-compare': []
+    'add-to-compare': []
     'export-eval-data': []
     'export-performance-report': []
     'export-full-analysis-report': []

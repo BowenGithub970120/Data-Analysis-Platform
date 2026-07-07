@@ -8,7 +8,7 @@ import { createApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
 import { normalizeAssetClass, denormalizeAssetClass } from '@/utils/quant/asset-class'
 
-const { req } = createApi(API_PREFIX.STRATEGY)
+const { req, get } = createApi(API_PREFIX.STRATEGY)
 
 export interface BridgeLibraryStrategy {
   id: string
@@ -33,6 +33,16 @@ export interface BridgeLibraryStrategy {
   author?: string
   source_path?: string
   strategy_class?: string
+}
+
+export interface StrategyRegistryItem {
+  id: string
+  name: string
+  category: string
+  source: string
+  description?: string
+  tags?: string[]
+  implemented?: boolean
 }
 
 const normalizeStrategy = (strategy: QuantStrategy): QuantStrategy => ({
@@ -145,6 +155,16 @@ export const strategyApi = {
     })
   },
 
+  /** 统一策略注册表（按分类/来源筛选） */
+  getStrategyRegistry(params?: { category?: string; source?: string }) {
+    return get<StrategyRegistryItem[]>('/registry', params as Record<string, unknown>)
+  },
+
+  /** 获取桥接策略库中单个策略详情 */
+  getBridgeStrategyDetail(strategyId: string) {
+    return get<BridgeLibraryStrategy>(`/bridge/library/${encodeURIComponent(strategyId)}`)
+  },
+
   /** 获取单个策略 */
   get(id: string) {
     return req<QuantStrategy>(`/${id}`).then(normalizeStrategy)
@@ -235,6 +255,14 @@ export const strategyApi = {
     return req<StrategyVersion>(
       `/${encodeURIComponent(strategyId)}/versions/${encodeURIComponent(versionId)}/code`
     )
+  },
+
+  /** 推进策略生命周期状态 */
+  promote(strategyId: string, targetStatus: string) {
+    return req<QuantStrategy>(`/${encodeURIComponent(strategyId)}/promote`, {
+      method: 'POST',
+      body: { target_status: targetStatus }
+    }).then(normalizeStrategy)
   }
 }
 

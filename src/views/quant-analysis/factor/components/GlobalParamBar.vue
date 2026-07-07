@@ -146,9 +146,22 @@
         @jump="onJumpStep"
       />
       <div class="gpb-guide-actions">
+        <button class="gpb-editor-btn gpb-ai-btn" title="AI 助手" @click="emit('openCopilot')">
+          <i class="ri-robot-2-line" />
+          AI 助手
+        </button>
         <button class="gpb-editor-btn" title="因子编辑器" @click="emit('openEditor')">
           <i class="ri-code-s-slash-line" />
           编辑器
+        </button>
+        <!-- 批量扫描按钮（P0：暴露已有 batchScan 端点） -->
+        <button
+          class="gpb-editor-btn gpb-batch-scan-btn"
+          title="批量扫描所有因子 IC + 评分"
+          @click="handleBatchScan"
+        >
+          <i class="ri-scan-line" />
+          批量扫描
         </button>
         <!-- 定时刷新开关（B6） -->
         <button
@@ -167,6 +180,7 @@
 
 <script setup lang="ts">
   import { ref } from 'vue'
+  import { ElMessage } from '@/utils/element'
   import { useGlobalParams } from '../composables/core/useGlobalParams'
   import { useFactorState } from '../composables/core/useFactorState'
   import { NEUTRALIZE_OPTIONS } from '../constants/factor-ui'
@@ -178,6 +192,7 @@
   const emit = defineEmits<{
     openFactorLibrary: []
     openEditor: []
+    openCopilot: []
     jumpMode: [mode: ResearchModeKey]
   }>()
 
@@ -208,6 +223,35 @@
       stopAutoRefresh()
     } else {
       startAutoRefresh()
+    }
+  }
+
+  // ── 批量因子扫描 ──
+  const batchScanning = ref(false)
+
+  async function handleBatchScan() {
+    if (batchScanning.value) return
+    batchScanning.value = true
+    try {
+      const { factorApi } = await import('@/api/quant/factor')
+      const result = await factorApi.batchScan({
+        symbol: state.symbol,
+        period: state.period,
+        count: state.count,
+        forward_days: 5,
+        quantiles: 5
+      })
+      ElMessage.success(
+        `批量扫描完成：${result.successCount}/${result.total} 成功，${
+          result.failCount
+        } 失败。最佳因子：${
+          result.results?.[0]?.factorName || '无'
+        } (IC: ${result.results?.[0]?.icMean?.toFixed(4) || '-'})`
+      )
+    } catch (error: unknown) {
+      ElMessage.error(error instanceof Error ? error.message : '批量扫描失败')
+    } finally {
+      batchScanning.value = false
     }
   }
 </script>

@@ -9,7 +9,7 @@ from backend.core.auth import get_current_user
 from ..domain.entities import StrategyType
 from ..domain.services import StrategyService
 from ..infrastructure.repositories import InMemoryStrategyRepository
-from .schemas import StrategyCreate, StrategyListResponse, StrategyResponse, StrategyUpdate
+from .schemas import StrategyCreate, StrategyListResponse, StrategyResponse, StrategyUpdate, StrategyPromote
 
 router = APIRouter(prefix="/api/v1/strategies", tags=["策略管理"], dependencies=[Depends(get_current_user)])
 
@@ -206,3 +206,49 @@ async def delete_strategy(strategy_id: int):
     if not success:
         raise HTTPException(status_code=404, detail="策略不存在")
     return {"success": True, "message": "策略删除成功"}
+
+
+@router.post("/{strategy_id}/promote", response_model=StrategyResponse, summary="推进策略状态")
+async def promote_strategy(strategy_id: int, request: StrategyPromote):
+    """推进策略生命周期状态（backtesting→paper→live_ready→active 等）"""
+    strategy = strategy_repo.get_by_id(strategy_id)
+    if not strategy:
+        raise HTTPException(status_code=404, detail="策略不存在")
+
+    target = request.target_status
+    try:
+        if target == "paper":
+            strategy.start_paper()
+        elif target == "live_ready":
+            strategy.ready_for_live()
+        elif target == "active":
+            strategy.activate()
+        elif target == "paused":
+            strategy.pause()
+        elif target == "archived":
+            strategy.archive()
+        elif target == "draft":
+            strategy.resume() if strategy.status.value == "paused" else None
+            if strategy.status.value == "paused":
+                strategy.resume()
+            else:
+                raise ValueError(f"无法从 {strategy.status.value} 转换到 draft")
+        else:
+            raise ValueError(f"不支持的目标状态: {target}")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from None
+
+    strategy_repo.update(strategy)
+
+    return StrategyResponse(
+        id=strategy.id,
+        name=strategy.name,
+        code=strategy.code,
+        strategy_type=strategy.strategy_type.value,
+        market_type=strategy.market_type,
+        parameters=strategy.parameters,
+        status=strategy.status.value,
+        created_at=strategy.created_at,
+        updated_at=strategy.updated_at,
+        created_by=strategy.created_by,
+    )

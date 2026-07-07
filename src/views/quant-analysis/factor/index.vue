@@ -74,6 +74,7 @@
     <GlobalParamBar
       @open-factor-library="showFactorLibrary = true"
       @open-editor="showEditorDrawer = true"
+      @open-copilot="copilotVisible = true"
       @jump-mode="onJumpMode"
     />
 
@@ -128,6 +129,13 @@
 
     <!-- ── 因子编辑器抽屉（v2.0 新增）──────────────────────── -->
     <FactorEditorDrawer v-model="showEditorDrawer" />
+
+    <!-- ── AI Copilot 抽屉 ── -->
+    <AICopilotDrawer
+      v-model="copilotVisible"
+      context="factor"
+      :quick-actions="copilotQuickActions"
+    />
 
     <!-- ── 模式管理对话框（P3-1 新增）────────────────────────── -->
     <el-dialog v-model="showModeManager" title="管理模式收藏" width="520px" append-to-body>
@@ -191,6 +199,7 @@
   // ── 首屏必需组件（静态 import，零延迟）──
   import GlobalParamBar from './components/GlobalParamBar.vue'
   import SingleFactorPanel from './components/SingleFactorPanel.vue' // 默认激活模式
+  import AICopilotDrawer from '@/views/quant-analysis/components/AICopilotDrawer.vue'
 
   // ── 其他核心面板（首屏 v-else-if 不渲染，全部改为 defineAsyncComponent 懒加载）──
   const FactorEditorDrawer = defineAsyncComponent(
@@ -314,6 +323,15 @@
 
   // 编辑器抽屉
   const showEditorDrawer = ref(false)
+
+  // ── AI Copilot ──────────────────────────────────────────────────────
+  const copilotVisible = ref(false)
+  const copilotQuickActions = [
+    { icon: 'ri-lightbulb-line', label: '解释因子含义', prompt: '请解释当前选中的因子含义、计算逻辑和适用场景。' },
+    { icon: 'ri-bar-chart-box-line', label: '解读IC/IR指标', prompt: '如何解读因子的IC和IR指标？什么值算好的因子？' },
+    { icon: 'ri-stack-line', label: '推荐因子组合', prompt: '根据当前市场环境，推荐适合的因子组合策略。' },
+    { icon: 'ri-filter-line', label: '正交化处理', prompt: '什么时候需要做因子正交化？具体怎么做？' },
+  ]
 
   // ── 因子目录 → 编辑器联动 ──────────────────────────────────────────────────────
   function handleOpenInEditor() {

@@ -30,6 +30,12 @@ class StrategyUpdate(BaseModel):
     parameters: dict[str, Any] | None = None
 
 
+class StrategyPromote(BaseModel):
+    """策略状态推进请求"""
+
+    target_status: str = Field(..., description="目标状态: paper/live_ready/active/paused/archived/draft")
+
+
 class StrategyResponse(StrategyBase):
     """策略响应"""
 

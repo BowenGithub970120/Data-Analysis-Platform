@@ -6,6 +6,7 @@
 
 import { createApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
+import { authFetch } from '@/utils/http/auth-fetch'
 import type {
   Workflow,
   WorkflowRun,
@@ -75,4 +76,125 @@ export function listTemplates(params?: { limit?: number; offset?: number }) {
 /** 获取执行队列状态 */
 export function getQueueStatus() {
   return get('/queue/status') as Promise<{ data: QueueStatus }>
+}
+
+// ── SSE 进度推送 ──────────────────────────────────────────────────
+
+export interface WorkflowProgressEvent {
+  event: string
+  run_id?: string
+  status?: string
+  timestamp?: string
+  reason?: string
+  [key: string]: unknown
+}
+
+export interface WorkflowProgressController {
+  cancel: () => void
+}
+
+/**
+ * 订阅工作流运行进度（SSE）
+ *
+ * 后端端点：GET /api/v1/workflow/run/{runId}/progress
+ * 事件格式：event: workflow_progress\ndata: {json}\n\n
+ * 终端事件：workflow_complete / workflow_failed
+ */
+export function getRunProgress(
+  runId: string,
+  handlers: {
+    onMessage?: (event: WorkflowProgressEvent) => void
+    onDone?: () => void
+    onError?: (error: Error) => void
+  } = {}
+): WorkflowProgressController {
+  const abortController = new AbortController()
+  let doneNotified = false
+
+  const notifyDoneOnce = () => {
+    if (doneNotified) return
+    doneNotified = true
+    handlers.onDone?.()
+  }
+
+  const streamPromise = (async () => {
+    try {
+      const res = await authFetch(
+        `${API_PREFIX.WORKFLOW}/run/${encodeURIComponent(runId)}/progress`,
+        {
+          method: 'GET',
+          headers: { Accept: 'text/event-stream' },
+          signal: abortController.signal
+        }
+      )
+
+      if (!res.ok || !res.body) {
+        throw new Error(`HTTP ${res.status}`)
+      }
+
+      const reader = res.body.getReader()
+      const decoder = new TextDecoder('utf-8')
+      let buffer = ''
+
+      const emitEvent = (chunk: string) => {
+        const lines = chunk.split(/\r?\n/)
+        const dataLines: string[] = []
+
+        lines.forEach((line) => {
+          if (line.startsWith('data:')) {
+            dataLines.push(line.slice(5).trim())
+          }
+        })
+
+        if (!dataLines.length) return
+
+        const raw = dataLines.join('\n')
+        let parsed: WorkflowProgressEvent
+        try {
+          parsed = JSON.parse(raw) as WorkflowProgressEvent
+        } catch {
+          parsed = { event: 'message', message: raw }
+        }
+
+        handlers.onMessage?.(parsed)
+
+        if (parsed.event === 'workflow_complete' || parsed.event === 'workflow_failed') {
+          notifyDoneOnce()
+        }
+      }
+
+      while (true) {
+        const { done, value } = await reader.read()
+        buffer += decoder.decode(value || new Uint8Array(), { stream: !done })
+        const segments = buffer.split(/\r?\n\r?\n/)
+        buffer = segments.pop() || ''
+        segments.forEach(emitEvent)
+        if (done) break
+      }
+
+      if (buffer.trim()) emitEvent(buffer)
+      notifyDoneOnce()
+    } catch (error) {
+      const isAbort =
+        (error instanceof DOMException && error.name === 'AbortError') ||
+        (error instanceof Error && error.name === 'AbortError')
+      if (isAbort) {
+        notifyDoneOnce()
+        return
+      }
+      const errObj = error instanceof Error ? error : new Error('工作流进度流式请求失败')
+      handlers.onError?.(errObj)
+    }
+  })()
+
+  void streamPromise.catch(() => {
+    /* 吞掉未捕获的 rejection */
+  })
+
+  return {
+    cancel: () => {
+      abortController.abort()
+      notifyDoneOnce()
+    }
+  }
 }

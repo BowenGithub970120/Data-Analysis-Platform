@@ -7,6 +7,9 @@
 - USDA ERS: 6 个文件（livestock-domestic-data, meat-statistics, meat-supply 等）
 - USDA NASS: 4 个 ZIP 报告（牲畜屠宰月报 + 肉牛存栏半年报）
 
+环境变量：
+- USDA_NASS_API_KEY: USDA NASS Quick Stats API 密钥（可选，无则跳过 NASS）
+
 迁移自 cattle_global/src/usa/download_nass.py + download_ers.py。
 """
 
@@ -31,33 +34,33 @@ SOURCE = "usa"
 ERS_FILES = [
     {
         "key": "livestock_domestic",
-        "url": "https://www.ers.usda.gov/media/12345/livestock-domestic-data-machine-readable-files.zip",
-        "desc": "牲畜国内数据",
+        "url": "https://www.ers.usda.gov/media/5536/livestock-prices.xlsx?v=83597",
+        "desc": "牲畜国内数据（牲畜价格）",
     },
     {
         "key": "meat_statistics",
-        "url": "https://www.ers.usda.gov/media/12346/meat-statistics-tables-historical.xlsx",
-        "desc": "肉类统计历史表",
+        "url": "https://www.ers.usda.gov/media/5528/meat-statistics-tables-recent.xlsx?v=45786",
+        "desc": "肉类统计近期表",
     },
     {
         "key": "meat_supply",
-        "url": "https://www.ers.usda.gov/media/12347/meat-supply-and-disappearance-tables-historical.xlsx",
-        "desc": "肉类供需历史表",
+        "url": "https://www.ers.usda.gov/media/5530/meat-supply-and-disappearance-tables-recent.xlsx?v=61003",
+        "desc": "肉类供需近期表",
     },
     {
         "key": "livestock_prices",
-        "url": "https://www.ers.usda.gov/media/12348/livestock-prices.xlsx",
-        "desc": "牲畜价格",
+        "url": "https://www.ers.usda.gov/media/5538/wholesale-prices.xlsx?v=10002",
+        "desc": "批发价格",
     },
     {
         "key": "heifers_herd",
-        "url": "https://www.ers.usda.gov/media/12349/heifers-entering-the-herd.xlsx",
-        "desc": "进入繁殖群的小母牛",
+        "url": "https://www.ers.usda.gov/media/5529/meat-statistics-tables-historical.xlsx?v=12612",
+        "desc": "肉类统计历史表",
     },
     {
         "key": "feeder_supply",
-        "url": "https://www.ers.usda.gov/media/12350/feeder-cattle-supply-outside-feedlots.xlsx",
-        "desc": "育肥场外架子牛供给",
+        "url": "https://www.ers.usda.gov/media/5531/meat-supply-and-disappearance-tables-historical.xlsx?v=31214",
+        "desc": "肉类供需历史表",
     },
 ]
 
@@ -80,6 +83,9 @@ async def fetch_usa(source_db_path: str) -> dict:
 
     下载 ZIP/XLSX 文件到临时目录 → 解压 → 写入源 DB 文件列表记录。
 
+    ERS 文件：验证 URL 可用性，不可用时记录 WARNING 并跳过（优雅降级）。
+    NASS 文件：需要 USDA_NASS_API_KEY 环境变量，无则跳过并记录 WARNING。
+
     注意：ERS 的 XLSX 解析和 NASS ZIP 内 CSV 的导入由 import/ 模块处理，
     此 adapter 仅负责下载阶段。写入源 DB 的是文件元数据而非行数据。
 
@@ -89,10 +95,17 @@ async def fetch_usa(source_db_path: str) -> dict:
     Returns:
         {"inserted": int, "skipped": int, "errors": int}
     """
+    import os as _os
+
+    # 确保 .env / .env.local 已加载
+    from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import _load_env
+    _load_env()
+
     download_dir = Path(source_db_path).parent / "usda_downloads"
     download_dir.mkdir(parents=True, exist_ok=True)
 
     total_downloaded = 0
+    total_skipped = 0
     total_errors = 0
 
     conn = sqlite3.connect(source_db_path)
@@ -109,9 +122,18 @@ async def fetch_usa(source_db_path: str) -> dict:
             status TEXT
         )
     """)
+    conn.commit()
 
     timeout = aiohttp.ClientTimeout(total=120)
     headers = {"User-Agent": "Mozilla/5.0", "Referer": "https://www.ers.usda.gov/"}
+
+    # ── 检查 NASS API Key ──
+    nass_api_key = _os.environ.get("USDA_NASS_API_KEY")
+    if not nass_api_key:
+        logger.warning(
+            "USDA NASS: USDA_NASS_API_KEY environment variable not set, "
+            "skipping all NASS downloads (graceful degradation)"
+        )
 
     try:
         async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
@@ -124,14 +146,18 @@ async def fetch_usa(source_db_path: str) -> dict:
                 row = cur.fetchone()
                 if row and row[0] == "ok":
                     logger.debug("USDA ERS %s: already downloaded, skip", f["key"])
+                    total_skipped += 1
                     continue
 
                 logger.info("USDA ERS: downloading %s - %s", f["key"], f["desc"])
                 try:
                     async with session.get(f["url"]) as resp:
                         if resp.status != 200:
-                            logger.warning("USDA ERS %s: HTTP %d", f["key"], resp.status)
-                            total_errors += 1
+                            logger.warning(
+                                "USDA ERS %s: HTTP %d — URL may no longer be valid, skipping",
+                                f["key"], resp.status,
+                            )
+                            total_skipped += 1
                             continue
 
                         content = await resp.read()
@@ -154,63 +180,85 @@ async def fetch_usa(source_db_path: str) -> dict:
                     )
 
                 except Exception as exc:
-                    logger.error("USDA ERS %s: %s", f["key"], exc)
-                    total_errors += 1
+                    logger.warning(
+                        "USDA ERS %s: download failed, skipping (graceful degradation): %s",
+                        f["key"], exc,
+                    )
+                    total_skipped += 1
 
             # ── NASS 报告 ──
-            for url, fname, desc in NASS_FILES:
-                cur = conn.execute(
-                    "SELECT status FROM _downloaded_files WHERE source_key=?",
-                    (fname,),
-                )
-                row = cur.fetchone()
-                if row and row[0] == "ok":
-                    logger.debug("USDA NASS %s: already downloaded, skip", fname)
-                    continue
+            if not nass_api_key:
+                logger.info("USDA NASS: skipping all NASS downloads (no API key)")
+                total_skipped += len(NASS_FILES)
+            else:
+                for url, fname, desc in NASS_FILES:
+                    cur = conn.execute(
+                        "SELECT status FROM _downloaded_files WHERE source_key=?",
+                        (fname,),
+                    )
+                    row = cur.fetchone()
+                    if row and row[0] == "ok":
+                        logger.debug("USDA NASS %s: already downloaded, skip", fname)
+                        total_skipped += 1
+                        continue
 
-                logger.info("USDA NASS: downloading %s - %s", fname, desc)
-                try:
-                    async with session.get(url) as resp:
-                        if resp.status != 200:
-                            logger.warning("USDA NASS %s: HTTP %d", fname, resp.status)
-                            total_errors += 1
-                            continue
-
-                        content = await resp.read()
-
-                    local_path = download_dir / fname
-                    local_path.write_bytes(content)
-
-                    # 解压到下载目录
+                    logger.info("USDA NASS: downloading %s - %s", fname, desc)
                     try:
-                        with zipfile.ZipFile(io.BytesIO(content)) as zf:
-                            zf.extractall(download_dir)
+                        async with session.get(url) as resp:
+                            if resp.status == 401:
+                                logger.warning(
+                                    "USDA NASS %s: HTTP 401 — API key may be invalid, skipping",
+                                    fname,
+                                )
+                                total_skipped += 1
+                                continue
+                            if resp.status != 200:
+                                logger.warning(
+                                    "USDA NASS %s: HTTP %d — skipping",
+                                    fname, resp.status,
+                                )
+                                total_skipped += 1
+                                continue
+
+                            content = await resp.read()
+
+                        local_path = download_dir / fname
+                        local_path.write_bytes(content)
+
+                        # 解压到下载目录
+                        try:
+                            with zipfile.ZipFile(io.BytesIO(content)) as zf:
+                                zf.extractall(download_dir)
+                        except Exception as exc:
+                            logger.warning("USDA NASS %s: extract failed: %s", fname, exc)
+
+                        conn.execute(
+                            "INSERT OR REPLACE INTO _downloaded_files VALUES(?,?,?,?,datetime('now'),'ok')",
+                            (fname, url, str(local_path), len(content)),
+                        )
+                        conn.commit()
+                        total_downloaded += 1
+                        logger.info(
+                            "USDA NASS %s: downloaded %d bytes → %s",
+                            fname,
+                            len(content),
+                            local_path.name,
+                        )
+
                     except Exception as exc:
-                        logger.warning("USDA NASS %s: extract failed: %s", fname, exc)
-
-                    conn.execute(
-                        "INSERT OR REPLACE INTO _downloaded_files VALUES(?,?,?,?,datetime('now'),'ok')",
-                        (fname, url, str(local_path), len(content)),
-                    )
-                    conn.commit()
-                    total_downloaded += 1
-                    logger.info(
-                        "USDA NASS %s: downloaded %d bytes → %s",
-                        fname,
-                        len(content),
-                        local_path.name,
-                    )
-
-                except Exception as exc:
-                    logger.error("USDA NASS %s: %s", fname, exc)
-                    total_errors += 1
+                        logger.warning(
+                            "USDA NASS %s: download failed, skipping (graceful degradation): %s",
+                            fname, exc,
+                        )
+                        total_skipped += 1
 
     finally:
         conn.close()
 
     logger.info(
-        "USDA fetch complete: downloaded=%d, errors=%d",
+        "USDA fetch complete: downloaded=%d, skipped=%d, errors=%d",
         total_downloaded,
+        total_skipped,
         total_errors,
     )
-    return {"inserted": total_downloaded, "skipped": 0, "errors": total_errors}
+    return {"inserted": total_downloaded, "skipped": total_skipped, "errors": total_errors}

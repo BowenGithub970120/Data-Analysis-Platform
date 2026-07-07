@@ -27,10 +27,8 @@ class BrazilCollector(BaseCollector):
 
     _TABLES: list[str] = [
         "b3_bgi_futures",
-        "cepea_meta",
         "cepea_precos",
         "ibge_slaughter_monthly",
-        "ibge_slaughter_quarterly",
         "ibge_slaughter_state",
         "ipea_abate12_abpebo12",
         "ipea_abate12_abpebv12",
@@ -43,6 +41,8 @@ class BrazilCollector(BaseCollector):
         "ipea_deral12_prbgo12",
         "ipea_ifs12_beefb12",
     ]
+    # NOTE: Dropped tables (adapter not implemented):
+    # cepea_meta, ibge_slaughter_quarterly
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
         """从 SECEX API + CEPEA 拉取巴西数据并写入源 DB。"""

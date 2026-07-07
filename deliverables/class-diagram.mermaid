@@ -1,0 +1,167 @@
+classDiagram
+    direction TB
+
+    %% ── API Types ──
+    class SourceInfo {
+        +String source
+        +String displayName
+        +Int tableCount
+        +Int totalRows
+        +String lastFetched
+        +String group
+        +String[] badges
+    }
+
+    class TableMeta {
+        +String source
+        +String table
+        +Int rowCount
+        +ColumnDef[] columns
+    }
+
+    class ColumnDef {
+        +String name
+        +String type
+        +String dtype
+    }
+
+    class QueryResult {
+        +ColumnDef[] columns
+        +Any[][] rows
+        +Int total
+        +Int page
+        +Int pageSize
+    }
+
+    class AggregatedPoint {
+        +String date
+        +Any value
+    }
+
+    %% ── Adapter Types ──
+    class SchemaAnalysis {
+        +String timeColumn
+        +String[] numericColumns
+        +String[] textColumns
+        +String timeFormat
+        +String timeGranularity
+    }
+
+    class EChartsBuilder {
+        +buildLineOption(analysis, rows, title) EChartsCoreOption
+        +buildBarOption(analysis, rows, title) EChartsCoreOption
+        +buildOverviewOption(source, charts) EChartsCoreOption
+    }
+
+    class SchemaAnalyzer {
+        +analyze(columns) SchemaAnalysis
+        -detectTimeColumn(columns) String
+        -detectNumericColumns(columns) String[]
+        -inferGranularity(name, sample) String
+    }
+
+    %% ── API Client ──
+    class CattleGlobalApi {
+        +getSources() SourceInfo[]
+        +getSourceTables(source) String[]
+        +getTableSchema(source, table) TableMeta
+        +getTableData(source, table, page, pageSize) QueryResult
+        +getAggregatedData(source, table, granularity) AggregatedPoint[]
+    }
+
+    %% ── Vue Components ──
+    class CattleGlobalOverview {
+        +sources: SourceInfo[]
+        +loading: Boolean
+        +fetchSources()
+        +onSourceClick(source)
+    }
+
+    class SourceDetail {
+        +source: String
+        +tables: String[]
+        +activeTable: String
+        +chartOptions: Map~String,EChartsCoreOption~
+        +fetchTables()
+        +onTableSelect(table)
+    }
+
+    class ComparisonDashboard {
+        +sources: SourceInfo[]
+        +comparisonCharts: Map~String,EChartsCoreOption~
+        +fetchAllOverview()
+    }
+
+    class SourceCard {
+        +source: SourceInfo
+        +clickable: Boolean
+        +emit('click', source)
+    }
+
+    class ChartGrid {
+        +charts: ChartSlot[]
+        +loading: Boolean
+    }
+
+    class SourceStatsBar {
+        +source: SourceInfo
+        +tableCount: Int
+        +totalRows: Int
+    }
+
+    class CompareCard {
+        +source: SourceInfo
+        +overviewOption: EChartsCoreOption
+        +loading: Boolean
+    }
+
+    %% ── Existing Components (Read-Only) ──
+    class LazyChart {
+        +option: EChartsCoreOption
+        +height: Number
+        +tableData: {rows, cols}
+        +chartEvents: Record
+    }
+
+    class ChartTableCard {
+        +option: EChartsCoreOption
+        +height: Number
+        +expandableKey: String
+        +breakdownProvider: Function
+    }
+
+    class ChartSection {
+        +title: String
+        +slot: default
+    }
+
+    %% ── Relationships ──
+    CattleGlobalOverview --> SourceCard : renders
+    CattleGlobalOverview --> CattleGlobalApi : calls
+    CattleGlobalOverview ..> SourceDetail : navigates to
+
+    SourceDetail --> SourceStatsBar : renders
+    SourceDetail --> ChartGrid : renders
+    SourceDetail --> CattleGlobalApi : calls
+    SourceDetail --> SchemaAnalyzer : uses
+    SourceDetail --> EChartsBuilder : uses
+
+    ChartGrid --> ChartSection : wraps
+    ChartGrid --> ChartTableCard : wraps
+    ChartTableCard --> LazyChart : contains
+
+    ComparisonDashboard --> CompareCard : renders
+    ComparisonDashboard --> CattleGlobalApi : calls
+    ComparisonDashboard --> SchemaAnalyzer : uses
+    ComparisonDashboard --> EChartsBuilder : uses
+
+    CompareCard --> ChartSection : wraps
+    CompareCard --> ChartTableCard : wraps
+
+    SchemaAnalyzer ..> SchemaAnalysis : produces
+    EChartsBuilder ..> SchemaAnalysis : consumes
+    EChartsBuilder ..> QueryResult : consumes
+
+    CattleGlobalApi ..> SourceInfo : returns
+    CattleGlobalApi ..> TableMeta : returns
+    CattleGlobalApi ..> QueryResult : returns

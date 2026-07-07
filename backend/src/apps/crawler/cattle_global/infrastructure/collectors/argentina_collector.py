@@ -28,33 +28,28 @@ class ArgentinaCollector(BaseCollector):
     _TABLES: list[str] = [
         "ipcva_avg_weights",
         "ipcva_consumer_prices",
-        "ipcva_consumption",
         "ipcva_precios_gancho",
         "ipcva_precios_pie",
         "ipcva_production",
-        "magyp_beef_prod_kt",
-        "magyp_cattle_indicators",
-        "magyp_cattle_price",
-        "magyp_cattle_slaughter",
-        "magyp_faena_total",
         "magyp_industry_indicators",
-        "magyp_international_price",
-        "magyp_leche_cruda",
-        "magyp_meat_export_kt",
-        "magyp_mercosur_price",
-        "magyp_monthly_summary",
-        "magyp_novillos_precio",
-        "magyp_slaughter_khs",
-        "magyp_steer_price",
         "senasa_carne_pais",
         "senasa_carne_rubro_mes",
         "senasa_crns_operaci_n_por_especie",
         "senasa_crns_pais_por_operaci_n",
         "senasa_lacteos_pais",
     ]
+    # NOTE: Dropped tables (MAGyP URLs 404 or data source unavailable):
+    # ipcva_consumption, magyp_beef_prod_kt, magyp_faena_total, magyp_leche_cruda,
+    # magyp_meat_export_kt, magyp_novillos_precio, magyp_slaughter_khs, magyp_steer_price
+    # NOTE: Legacy tables kept in DB but not in _TABLES (no active adapter):
+    # international_price, mercosur_price, monthly_summary,
+    # magyp_cattle_indicators/price/slaughter, magyp_international/mercosur/monthly
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
-        """从 SENASA + MAGyP 下载数据文件。"""
+        """从 SENASA + MAGyP + IPCVA 下载数据文件。"""
+        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.argentina_ipcva import (
+            fetch_argentina_ipcva,
+        )
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.argentina_magyp import fetch_argentina_magyp
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.argentina_senasa import (
             fetch_argentina_senasa,
@@ -82,6 +77,16 @@ class ArgentinaCollector(BaseCollector):
             total_errors += result["errors"]
         except Exception as e:
             logger.exception("MAGyP fetch failed: %s", e)
+            total_errors += 1
+
+        # IPCVA (Agrositio)
+        try:
+            result = await fetch_argentina_ipcva(self._source_db_path)
+            total_inserted += result["inserted"]
+            total_skipped += result["skipped"]
+            total_errors += result["errors"]
+        except Exception as e:
+            logger.exception("IPCVA fetch failed: %s", e)
             total_errors += 1
 
         return FetchResult(

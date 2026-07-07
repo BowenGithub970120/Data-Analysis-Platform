@@ -25,21 +25,29 @@ _UPLOAD_FILE = "uploaded_macro_source.xlsx"
 # ═══════════════════════════════════════════════════════════════════════════════
 
 IFIND_COLUMN_MAP = {
-    # CPI 系列
+    # CPI 系列（含 iFinD 列名变体）
     "CPI:环比": "cpi_ring",
     "CPI:食品:环比": "food_ring",
+    "CPI:环比:食品": "food_ring",           # iFinD 变体
     "CPI:非食品:环比": "non_food_ring",
+    "CPI:环比:非食品": "non_food_ring",     # iFinD 变体
     # 权重（可选列）
     "CPI:权重:食品": "food_weight",
     "CPI:权重:食品:畜肉类:猪肉": "pork_weight",
+    "CPI:权重:食品:猪肉": "pork_weight",    # iFinD 变体（省略"畜肉类"层级）
     # 食品相关
     "平均批发价:28种重点监测蔬菜": "veg",
     "平均批发价:猪肉": "pork",
+    "市场价:猪肉:全国": "pork",             # iFinD 变体
     "全国:能繁母猪存栏": "sow",
     "猪粮比价": "pig_grain",
+    "22个省市:猪粮比价": "pig_grain",       # iFinD 变体（含前缀）
+    "22个省市:平均价:仔猪": "pig_grain",    # iFinD 变体（仔猪价作猪粮比代理）
     # 宏观价格
     "RJ/CRB商品价格指数": "crb",
+    "CRB现货指数:综合": "crb",              # iFinD 变体
     "期货结算价(连续):布伦特原油:NYMEX": "crude",
+    "期货结算价(连续):WTI原油": "crude",     # iFinD 变体（WTI vs 布伦特）
     # PMI
     "制造业PMI": "pmi",
     # PPI
@@ -59,9 +67,17 @@ IFIND_COLUMN_MAP = {
     "CPI:食品烟酒:食用油:环比": "food_oil_ring",
     "CPI:食品烟酒:畜肉类:环比": "food_meat_ring",
     "CPI:食品烟酒:蛋:环比": "food_egg_ring",
+    "CPI:食品烟酒:蛋类:环比": "food_egg_ring",        # iFinD 变体
+    "CPI:食品烟酒:畜肉类:猪肉:环比": "food_pork_ring", # 猪肉子项（方案A用）
     "CPI:食品烟酒:鲜菜:环比": "food_veg_ring",
     "CPI:食品烟酒:鲜果:环比": "food_fruit_ring",
     "CPI:食品烟酒:水产品:环比": "food_aquatic_ring",
+    # 子项权重（方案A sub_synthesis 模式用，占食品权重的比例）
+    "CPI:权重:食品:畜肉类": "meat_weight",
+    "CPI:权重:食品:蛋类": "egg_weight",
+    "CPI:权重:食品:水产品": "aquatic_weight",
+    "CPI:权重:食品:鲜菜": "vegetable_weight",
+    "CPI:权重:食品:鲜果": "fruit_weight",
     # 子项外生变量（市场价格）
     "36个城市平均零售价:桶装花生油": "peanut_oil",
     "平均批发价:鸡蛋": "egg_wholesale",
@@ -91,6 +107,28 @@ AGGREGATION_RULES = {
     "coal": "mean",  # 焦煤 → 月度均值
     "pig_grain": "last",  # 猪粮比 → 月度值
     "agri_input": "last",  # 农业生产资料 → 月度值
+    # 食品子项权重（方案A 用）
+    "meat_weight": "last",
+    "egg_weight": "last",
+    "aquatic_weight": "last",
+    "vegetable_weight": "last",
+    "fruit_weight": "last",
+    "oil_weight": "last",
+    # 食品子项 CPI（方案A/B 用）
+    "food_oil_ring": "last",
+    "food_meat_ring": "last",
+    "food_egg_ring": "last",
+    "food_pork_ring": "last",
+    "food_veg_ring": "last",
+    "food_fruit_ring": "last",
+    "food_aquatic_ring": "last",
+    # 食品子项外生变量（方案B 用）
+    "peanut_oil": "last",
+    "egg_wholesale": "last",
+    "beef_wholesale": "last",
+    "veg28": "mean",
+    "fruit6": "mean",
+    "aquatic4": "mean",
 }
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -103,6 +141,13 @@ REQUIRED_COLUMNS = ["cpi_ring", "food_ring", "non_food_ring", "veg", "pork", "so
 OPTIONAL_COLUMNS = [
     "food_weight",
     "pork_weight",
+    # 食品子项权重（方案A sub_synthesis 模式用）
+    "meat_weight",
+    "egg_weight",
+    "aquatic_weight",
+    "vegetable_weight",
+    "fruit_weight",
+    "oil_weight",  # 食用油权重（Excel 可能不提供）
     "ppi_consumer",
     "m1",
     "bond10y",
@@ -114,6 +159,7 @@ OPTIONAL_COLUMNS = [
     "food_oil_ring",
     "food_meat_ring",
     "food_egg_ring",
+    "food_pork_ring",   # 猪肉子项环比（方案A sub_synthesis 用）
     "food_veg_ring",
     "food_fruit_ring",
     "food_aquatic_ring",
@@ -563,6 +609,15 @@ class MacroSourceRepository(IMacroSourceRepository):
         df.index.name = "date"
         # 只保留非全空列
         df = df.dropna(axis=1, how="all")
+        # 过滤无效旧行：同花顺函数会生成远早于有效数据的空行（如1876年起），
+        # 这些行含大量 NaN，bfill 后变成假数据污染模型训练。
+        # 用 non_food_ring 定位连续有效区间起点（它从1995年起连续，不受 cpi_ring 1876年孤立旧值干扰）
+        for key_col in ("non_food_ring", "food_ring", "cpi_ring"):
+            if key_col in df.columns:
+                first_valid = df[key_col].first_valid_index()
+                if first_valid is not None:
+                    df = df.loc[first_valid:]
+                    break
 
         self._uploaded_df = df
         self._uploaded_filename = "(数据库)"

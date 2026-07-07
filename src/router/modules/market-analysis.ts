@@ -106,6 +106,19 @@ export const marketAnalysisRoutes: AppRouteRecord = {
         roles: ['R_SUPER', 'R_ADMIN'],
         pageWrapperClass: 'is-full-width'
       }
+    },
+    {
+      path: 'cattle-global',
+      name: 'CattleGlobalCharts',
+      component: '/market-analysis/cattle-global/index',
+      meta: {
+        title: 'menus.marketAnalysis.cattleGlobalCharts',
+        icon: 'ri:global-line',
+        order: 8,
+        keepAlive: true,
+        roles: ['R_SUPER', 'R_ADMIN'],
+        pageWrapperClass: 'is-full-width'
+      }
     }
   ]
 }

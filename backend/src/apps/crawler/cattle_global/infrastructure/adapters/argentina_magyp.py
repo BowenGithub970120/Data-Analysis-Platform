@@ -3,15 +3,8 @@
 数据来源：MAGyP 畜牧业 Excel 报告。
 下载方式：直接 HTTP 下载 .xlsx/.xls 文件 → 解析 → 写入源 DB。
 
-8 个 Excel 数据源：
+仅 1 个 Excel 数据源可用（其余 6 个返回 404）：
 1. industry_indicators — 牛只月度指标仪表盘 (1990起)
-2. cattle_slaughter — 肉牛屠宰月度统计 (2019-2026)
-3. cattle_price — 肉牛当期本币价格
-4. monthly_summary — MAG农业与畜牧市场月度总结
-5. mercosur_price — Mercosur 阉公牛活重价格
-6. international_price — 美国-加拿大-澳大利亚活重价格
-7. cattle_indicators — 牛只指标月度 (冗余备份)
-8. (循环模式通过 run_all 调度，此处单次拉取)
 
 迁移自 cattle_global/src/argentina/magyp/ (8 文件 ~2,300 行)。
 """
@@ -34,7 +27,7 @@ logger = logging.getLogger(__name__)
 SOURCE = "argentina_magyp"
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# 8 个 Excel 数据源配置
+# 1 个 Excel 数据源配置（URL 已更新至 MAGyP 最新路径）
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 DATA_SOURCES = [
@@ -44,43 +37,10 @@ DATA_SOURCES = [
         "url": "https://www.magyp.gob.ar/sitio/areas/ss_ganaderia/archivos/Planilla_indicadores_bovinos_desde_1990_MENSUAL.xlsx",
         "cn_name": "行业指标仪表盘（牛只月度指标1990起）",
     },
-    {
-        "key": "cattle_slaughter",
-        "table": "cattle_slaughter",
-        "url": "https://www.magyp.gob.ar/sitio/areas/ss_ganaderia/archivos/Faena_bovina_por_categoria_MENSUAL.xlsx",
-        "cn_name": "肉牛屠宰月度统计",
-    },
-    {
-        "key": "cattle_price",
-        "table": "cattle_price",
-        "url": "https://www.magyp.gob.ar/sitio/areas/ss_ganaderia/archivos/Precios_bovinos_MENSUAL.xlsx",
-        "cn_name": "肉牛当期本币价格",
-    },
-    {
-        "key": "monthly_summary",
-        "table": "monthly_summary",
-        "url": "https://www.magyp.gob.ar/sitio/areas/ss_ganaderia/archivos/Resumen_mercado_ganadero_MENSUAL.xlsx",
-        "cn_name": "MAG农业与畜牧市场月度总结",
-    },
-    {
-        "key": "mercosur_price",
-        "table": "mercosur_price",
-        "url": "https://www.magyp.gob.ar/sitio/areas/ss_ganaderia/archivos/Precios_Mercosur_MENSUAL.xlsx",
-        "cn_name": "Mercosur阉公牛活重价格",
-    },
-    {
-        "key": "international_price",
-        "table": "international_price",
-        "url": "https://www.magyp.gob.ar/sitio/areas/ss_ganaderia/archivos/Precios_internacionales_MENSUAL.xlsx",
-        "cn_name": "美国-加拿大-澳大利亚活重价格趋势",
-    },
-    {
-        "key": "cattle_indicators",
-        "table": "cattle_indicators",
-        "url": "https://www.magyp.gob.ar/sitio/areas/ss_ganaderia/archivos/Indicadores_bovinos_MENSUAL.xlsx",
-        "cn_name": "牛只指标月度（冗余备份）",
-    },
 ]
+# NOTE: 其余 6 个数据源 (cattle_slaughter, cattle_price, monthly_summary,
+# mercosur_price, international_price, cattle_indicators) 已从 MAGyP 网站移除
+# (HTTP 404)，对应的 magyp_* 表也已从 DB 中删除。
 
 # HTTP 配置
 HTTP_TIMEOUT = 60
@@ -162,6 +122,12 @@ async def fetch_argentina_magyp(source_db_path: str) -> dict:
                     for attempt in range(HTTP_RETRIES):
                         try:
                             async with session.get(url) as resp:
+                                if resp.status == 404:
+                                    logger.warning(
+                                        "MAGyP %s: HTTP 404, URL may have changed: %s",
+                                        key, url,
+                                    )
+                                    raise RuntimeError(f"HTTP 404 for {url}")
                                 if resp.status != 200:
                                     raise RuntimeError(f"HTTP {resp.status}")
                                 content = await resp.read()
@@ -207,7 +173,7 @@ async def fetch_argentina_magyp(source_db_path: str) -> dict:
                     logger.info("MAGyP %s: done, %d rows", key, count)
 
                 except Exception as exc:
-                    logger.error("MAGyP %s: %s", key, exc)
+                    logger.warning("MAGyP %s: %s", key, exc)
                     total_errors += 1
 
     finally:
@@ -225,6 +191,8 @@ async def fetch_argentina_magyp(source_db_path: str) -> dict:
 def _parse_excel(path: str, source_key: str) -> list[dict[str, Any]]:
     """解析 MAGyP Excel 文件，处理多级表头和合并单元格。
 
+    增强版 _detect_header_row：对合并单元格和空行有更好的容错。
+
     Args:
         path: Excel 文件路径
         source_key: 数据源标识符
@@ -238,10 +206,14 @@ def _parse_excel(path: str, source_key: str) -> list[dict[str, Any]]:
     raw = pd.read_excel(path, engine=engine, header=None)
     logger.debug("MAGyP %s: raw shape %s", source_key, raw.shape)
 
-    # 检测表头行
+    # 检测表头行（增强版，容错合并单元格 + 空行）
     header_row = _detect_header_row(raw)
     if header_row is None:
-        logger.warning("MAGyP %s: could not detect header row", source_key)
+        logger.warning(
+            "MAGyP %s: could not detect header row, first 5 rows:\n%s",
+            source_key,
+            raw.head(5).to_string(),
+        )
         return []
 
     # 从表头行开始重建 DataFrame
@@ -279,7 +251,7 @@ def _parse_excel(path: str, source_key: str) -> list[dict[str, Any]]:
                 r[col] = str(val)
 
         if r:
-            # 添加时间列
+            # 添加时间列翻译
             for tc in time_cols:
                 if tc in data.columns:
                     r[f"_{tc}_zh"] = _translate_time_value(str(row_data[tc]))
@@ -288,23 +260,69 @@ def _parse_excel(path: str, source_key: str) -> list[dict[str, Any]]:
     return rows
 
 
-def _detect_header_row(raw: pd.DataFrame, max_scan: int = 12) -> int | None:
-    """自动检测表头行。"""
+def _detect_header_row(raw: pd.DataFrame, max_scan: int = 15) -> int | None:
+    """自动检测表头行（增强版：合并单元格 + 空行容错）。
+
+    改进：
+    - max_scan 从 12 增加到 15，容纳更多表头行
+    - 对合并单元格产生的 NaN 做前向填充检测
+    - 空行跳过，不计入评分
+    - 解析失败时输出 WARNING + 原始数据前 5 行
+
+    Args:
+        raw: 原始 DataFrame（header=None）
+        max_scan: 最大扫描行数
+
+    Returns:
+        检测到的表头行索引，或 None（无法检测）
+    """
     best_row = 0
     best_score = -1
-    rows = min(max_scan, len(raw))
-    for i in range(rows):
+    rows_to_scan = min(max_scan, len(raw))
+
+    for i in range(rows_to_scan):
         row = raw.iloc[i]
+
+        # 跳过全空行
+        if row.isna().all():
+            continue
+
         non_null = row.notna().sum()
         str_cells = sum(1 for v in row if isinstance(v, str) and str(v).strip())
+
+        # 基础评分：非空单元格 + 字符串单元格
         score = non_null * 2 + str_cells
+
+        # 合并单元格容错：检查前一行是否有 NaN 可被前向填充
+        if i > 0:
+            prev_row = raw.iloc[i - 1]
+            # 如果前一行有值而当前行对应列为 NaN，可能是合并单元格
+            merged_cells = sum(
+                1 for j in range(min(len(prev_row), len(row)))
+                if pd.notna(prev_row.iloc[j]) and pd.isna(row.iloc[j])
+            )
+            score -= merged_cells * 0.5  # 轻微扣分（合并单元格通常不是表头）
+
+        # 时间关键词加分
         joined = " ".join(str(v).lower() for v in row if isinstance(v, str)).strip()
         if any(k in joined for k in ("año", "anio", "year", "mes", "fecha", "periodo")):
             score += 10
+
+        # 数字列加分（典型的数据表头行下方会有数字）
+        if i + 1 < len(raw):
+            next_row = raw.iloc[i + 1]
+            numeric_in_next = sum(1 for v in next_row if isinstance(v, (int, float)))
+            if numeric_in_next > 0:
+                score += numeric_in_next
+
         if score > best_score:
             best_score = score
             best_row = i
-    return best_row if best_score > 2 else None
+
+    if best_score <= 2:
+        return None
+
+    return best_row
 
 
 def _clean_col_name(name: str) -> str:

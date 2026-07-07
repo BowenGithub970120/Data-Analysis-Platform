@@ -189,206 +189,34 @@
     </div>
 
     <!-- 新建实验对话框 -->
-    <el-dialog v-model="createDialogVisible" title="新建实验" width="520px">
-      <el-form :model="createForm" label-width="100px" size="default">
-        <el-form-item label="实验名称" required>
-          <el-input
-            v-model="createForm.name"
-            placeholder="请输入实验名称"
-            maxlength="50"
-            show-word-limit
-          />
-        </el-form-item>
-        <el-form-item label="来源" required>
-          <el-radio-group v-model="sourceMode">
-            <el-radio value="strategy">从策略导入</el-radio>
-            <el-radio value="workflow">从工作流导入</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item v-if="sourceMode === 'strategy'" label="选择策略" required>
-          <el-select
-            v-model="selectedStrategyId"
-            placeholder="选择已有策略"
-            :loading="strategyLoading"
-            style="width: 100%"
-            clearable
-            filterable
-            @change="onStrategySelected"
-          >
-            <el-option
-              v-for="s in strategyList"
-              :key="s.id"
-              :label="s.name || s.id"
-              :value="s.id"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item v-if="sourceMode === 'workflow'" label="选择工作流" required>
-          <el-select
-            v-model="selectedWorkflowId"
-            placeholder="选择已有工作流"
-            :loading="workflowLoading"
-            style="width: 100%"
-            clearable
-            filterable
-          >
-            <el-option v-for="wf in workflowList" :key="wf.id" :label="wf.name" :value="wf.id" />
-          </el-select>
-          <div
-            v-if="workflowLoading"
-            style="
-              margin-top: 4px;
-              font-size: 12px;
-              color: var(--quant-text-muted, var(--art-gray-700));
-            "
-            >加载工作流列表中...</div
-          >
-        </el-form-item>
-        <el-form-item label="策略 ID">
-          <el-input
-            v-model="createForm.strategy_id"
-            :placeholder="sourceMode === 'strategy' ? '自动填充' : '从工作流自动填充'"
-            :disabled="true"
-          />
-        </el-form-item>
-        <el-form-item label="开始日期" required>
-          <el-date-picker
-            v-model="createForm.start_date"
-            type="date"
-            value-format="YYYY-MM-DD"
-            style="width: 100%"
-          />
-        </el-form-item>
-        <el-form-item label="结束日期" required>
-          <el-date-picker
-            v-model="createForm.end_date"
-            type="date"
-            value-format="YYYY-MM-DD"
-            style="width: 100%"
-          />
-        </el-form-item>
-        <el-form-item label="参数空间（自动提取）">
-          <el-input
-            v-model="paramSpaceText"
-            type="textarea"
-            :rows="3"
-            placeholder="选择策略或工作流后自动填充"
-            :disabled="true"
-          />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="createDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitting" @click="submitCreate">创建并运行</el-button>
-      </template>
-    </el-dialog>
+    <CreateExperimentDialog
+      v-model:visible="createDialogVisible"
+      :form="createFormData"
+      :submitting="submitting"
+      @submit="submitCreate"
+      @strategy-selected="onStrategySelected"
+    />
 
     <!-- 实验详情抽屉 -->
-    <el-drawer v-model="detailDrawerVisible" title="实验详情" size="480px">
-      <template v-if="detailData">
-        <el-descriptions :column="1" border size="small">
-          <el-descriptions-item label="实验名称">{{ detailData.name || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="策略">{{
-            detailData.strategy_name || detailData.strategy_id || '-'
-          }}</el-descriptions-item>
-          <el-descriptions-item label="状态">
-            <el-tag :type="statusTagType(detailData.status)" size="small">
-              {{ statusLabel(detailData.status) }}
-            </el-tag>
-          </el-descriptions-item>
-          <el-descriptions-item label="运行时长">{{
-            formatDuration(detailData.started_at, detailData.completed_at)
-          }}</el-descriptions-item>
-          <el-descriptions-item label="创建时间">{{
-            formatTime(detailData.created_at)
-          }}</el-descriptions-item>
-        </el-descriptions>
-        <el-divider />
-        <h4 style="margin-bottom: 8px; font-size: 14px">参数配置</h4>
-        <el-input
-          type="textarea"
-          :model-value="formatJson(detailData.parameterSpace || detailData.parameters)"
-          :rows="4"
-          readonly
-        />
-        <el-divider />
-        <h4 style="margin-bottom: 8px; font-size: 14px">收益曲线</h4>
-        <!-- 有收益曲线数据时显示 ECharts 图表 -->
-        <div
-          v-if="hasEquityCurve(detailData)"
-          ref="equityChartRef"
-          class="exp-detail-equity-chart"
-        ></div>
-        <!-- 无收益曲线数据时显示占位 -->
-        <div v-else class="exp-detail-chart-placeholder">
-          <i class="ri-line-chart-line"></i>
-          <p>实验完成后将显示收益曲线</p>
-        </div>
-        <!-- 评分雷达图（已完成且有结果数据时显示） -->
-        <template v-if="hasScoreMetrics(detailData)">
-          <el-divider />
-          <h4 style="margin-bottom: 8px; font-size: 14px">评分指标</h4>
-          <div ref="scoreRadarRef" class="exp-detail-score-radar"></div>
-        </template>
-      </template>
-    </el-drawer>
+    <ExperimentDetailDrawer
+      v-model:visible="detailDrawerVisible"
+      :detail-data="detailData"
+      :status-tag-type="statusTagType"
+      :status-label="statusLabel"
+      :format-duration="formatDuration"
+      :format-time="formatTime"
+      :format-json="formatJson"
+      :has-equity-curve="hasEquityCurve"
+      :has-score-metrics="hasScoreMetrics"
+    />
 
     <!-- AI Pipeline 对话框 -->
-    <el-dialog v-model="aiPipelineDialogVisible" title="AI Pipeline 策略优化" width="520px">
-      <el-form :model="aiPipelineForm" label-width="100px" size="default">
-        <el-form-item label="运行模式">
-          <el-radio-group v-model="aiPipelineForm.mode">
-            <el-radio value="ai_pipeline">AI Pipeline</el-radio>
-            <el-radio value="evolution">策略进化</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item label="策略 ID" required>
-          <el-input v-model="aiPipelineForm.strategy_id" placeholder="输入策略 ID" />
-        </el-form-item>
-        <el-form-item label="优化目标">
-          <el-select v-model="aiPipelineForm.objective" style="width: 100%">
-            <el-option label="总收益" value="total_return" />
-            <el-option label="夏普比率" value="sharpe_ratio" />
-            <el-option label="综合评分" value="score" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="最大轮次">
-          <el-input-number v-model="aiPipelineForm.max_rounds" :min="1" :max="50" />
-        </el-form-item>
-        <el-form-item label="初始参数">
-          <el-input
-            v-model="aiPipelineForm.initial_params"
-            type="textarea"
-            :rows="2"
-            placeholder='如 {"period": 20}'
-          />
-        </el-form-item>
-        <template v-if="aiPipelineForm.mode === 'evolution'">
-          <el-divider content-position="left">进化参数</el-divider>
-          <el-form-item label="种群大小">
-            <el-input-number v-model="aiPipelineForm.population_size" :min="5" :max="100" />
-          </el-form-item>
-          <el-form-item label="变异率">
-            <el-input-number
-              v-model="aiPipelineForm.mutation_rate"
-              :min="0"
-              :max="1"
-              :step="0.01"
-              :precision="2"
-            />
-          </el-form-item>
-          <el-form-item label="进化代数">
-            <el-input-number v-model="aiPipelineForm.generations" :min="1" :max="100" />
-          </el-form-item>
-        </template>
-      </el-form>
-      <template #footer>
-        <el-button @click="aiPipelineDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="aiSubmitting" @click="submitAiPipeline"
-          >启动优化</el-button
-        >
-      </template>
-    </el-dialog>
+    <AiPipelineDialog
+      v-model:visible="aiPipelineDialogVisible"
+      :form="aiPipelineForm"
+      :submitting="aiSubmitting"
+      @submit="submitAiPipeline"
+    />
   </div>
 </template>
 
@@ -397,6 +225,9 @@
   import { formatQuantTime } from '../quant-common'
   import PageHeader from '../components/PageHeader.vue'
   import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
+  import CreateExperimentDialog from './components/CreateExperimentDialog.vue'
+  import ExperimentDetailDrawer from './components/ExperimentDetailDrawer.vue'
+  import AiPipelineDialog from './components/AiPipelineDialog.vue'
   import { useExperimentList } from './composables/useExperimentList'
   import { useExperimentDetail } from './composables/useExperimentDetail'
   import { useExperimentRun } from './composables/useExperimentRun'
@@ -439,11 +270,25 @@
     { label: '实验总数', value: store.experimentList.length }
   ])
 
+  // 打包创建表单数据给子组件
+  const createFormData = computed(() => ({
+    name: createForm.value.name,
+    sourceMode: sourceMode.value,
+    selectedStrategyId: selectedStrategyId.value,
+    selectedWorkflowId: selectedWorkflowId.value,
+    strategyList: strategyList.value,
+    workflowList: workflowList.value,
+    strategyLoading: strategyLoading.value,
+    workflowLoading: workflowLoading.value,
+    strategy_id: createForm.value.strategy_id,
+    start_date: createForm.value.start_date,
+    end_date: createForm.value.end_date,
+    paramSpaceText: paramSpaceText.value
+  }))
+
   const {
     detailDrawerVisible,
     detailData,
-    equityChartRef,
-    scoreRadarRef,
     viewDetail,
     hasEquityCurve,
     hasScoreMetrics,
@@ -633,42 +478,5 @@
     i {
       font-size: 14px;
     }
-  }
-
-  .exp-detail-equity-chart {
-    width: 100%;
-    height: 260px;
-    background: var(--quant-surface-1);
-    border: 1px solid var(--quant-border-soft);
-    border-radius: 8px;
-  }
-
-  .exp-detail-chart-placeholder {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    height: 120px;
-    color: var(--quant-text-muted, var(--art-gray-700));
-    border: 1px dashed var(--quant-border-soft);
-    border-radius: 8px;
-
-    i {
-      margin-bottom: 6px;
-      font-size: 28px;
-      opacity: 0.3;
-    }
-
-    p {
-      font-size: 12px;
-    }
-  }
-
-  .exp-detail-score-radar {
-    width: 100%;
-    height: 280px;
-    background: var(--quant-surface-1);
-    border: 1px solid var(--quant-border-soft);
-    border-radius: 8px;
   }
 </style>

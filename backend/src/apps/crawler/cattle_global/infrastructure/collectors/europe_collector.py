@@ -25,18 +25,13 @@ class EuropeCollector(BaseCollector):
     source_type: DataSourceType = DataSourceType.API
 
     _TABLES: list[str] = [
-        "euro_animal_dim",
-        "euro_cattle_herds",
-        "euro_dairy_dim",
-        "euro_fatprot",
-        "euro_geo_dim",
-        "euro_meat_dim",
         "euro_meat_prod",
         "euro_milk",
-        "euro_milk_price",
-        "euro_pig_herds",
         "euro_slaughter",
     ]
+    # NOTE: Dropped tables (dimension tables not needed, stale data, or adapter not implemented):
+    # euro_animal_dim, euro_cattle_herds, euro_dairy_dim, euro_fatprot,
+    # euro_geo_dim, euro_meat_dim, euro_milk_price, euro_pig_herds
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
         """从 Eurostat API 拉取农业 + Comext + 牛群数据并写入源 DB。"""

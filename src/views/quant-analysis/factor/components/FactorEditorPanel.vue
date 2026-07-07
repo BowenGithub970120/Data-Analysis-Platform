@@ -83,113 +83,23 @@
       </div>
 
       <!-- 测试结果 -->
-      <div v-if="testResult" class="fe-result-card glass-card">
-        <h4 class="fe-props-title">测试结果</h4>
-        <template v-if="testResult.valid">
-          <div class="fe-result-row">
-            <span class="fe-result-label">IC 均值</span>
-            <span class="fe-result-value" :class="getICClass(testResult.ic_mean)">{{
-              testResult.ic_mean?.toFixed(4) ?? '-'
-            }}</span>
-          </div>
-          <div class="fe-result-row">
-            <span class="fe-result-label">ICIR</span>
-            <span class="fe-result-value" :class="getICIRClass(testResult.icir)">{{
-              testResult.icir?.toFixed(2) ?? '-'
-            }}</span>
-          </div>
-          <div class="fe-result-row">
-            <span class="fe-result-label">IC 胜率</span>
-            <span class="fe-result-value"
-              >{{ ((testResult.ic_win_rate ?? 0) * 100).toFixed(1) }}%</span
-            >
-          </div>
-          <div class="fe-result-row">
-            <span class="fe-result-label">样本数</span>
-            <span class="fe-result-value">{{ testResult.sample_size ?? '-' }}</span>
-          </div>
-        </template>
-        <div v-else class="fe-result-error">
-          <i class="ri-error-warning-line"></i> {{ testResult.error }}
-        </div>
-      </div>
+      <FactorTestResult
+        :test-result="testResult"
+        :get-i-c-class="getICClass"
+        :get-i-c-i-r-class="getICIRClass"
+      />
 
       <!-- 编辑规则 -->
-      <div v-if="editingRules" class="fe-rules-card glass-card">
-        <h4 class="fe-props-title"> <i class="ri-shield-check-line"></i> 编辑规则 </h4>
-        <template v-if="codeType === '公式'">
-          <div class="fe-rule-section">
-            <span class="fe-rule-label">可用算子</span>
-            <span class="fe-rule-value"
-              >{{ editingRules.formula?.allowed_operators?.length || 0 }} 个</span
-            >
-          </div>
-          <div class="fe-rule-section">
-            <span class="fe-rule-label">可用列名</span>
-            <span class="fe-rule-value"
-              >{{ editingRules.formula?.allowed_columns?.length || 0 }} 个</span
-            >
-          </div>
-          <div
-            v-for="rule in editingRules.formula?.forbidden_patterns || []"
-            :key="rule.name"
-            class="fe-rule-forbidden"
-          >
-            <i class="ri-close-circle-line"></i> {{ rule.message }}
-          </div>
-        </template>
-        <template v-else>
-          <div class="fe-rule-section">
-            <span class="fe-rule-label">允许导入</span>
-            <span class="fe-rule-value">{{
-              editingRules.python?.allowed_imports?.join(', ')
-            }}</span>
-          </div>
-          <div class="fe-rule-section">
-            <span class="fe-rule-label">必须继承</span>
-            <span class="fe-rule-value">FactorBase</span>
-          </div>
-          <div
-            v-for="rule in editingRules.python?.forbidden_imports || []"
-            :key="rule.name"
-            class="fe-rule-forbidden"
-          >
-            <i class="ri-close-circle-line"></i> {{ rule.message }}
-          </div>
-          <div
-            v-for="rule in editingRules.python?.forbidden_builtins || []"
-            :key="rule.name"
-            class="fe-rule-forbidden"
-          >
-            <i :class="rule.severity === 'error' ? 'ri-close-circle-line' : 'ri-alert-line'"></i>
-            {{ rule.message }}
-          </div>
-        </template>
-      </div>
+      <FactorEditRules
+        :editing-rules="editingRules"
+        :code-type="codeType"
+      />
 
       <!-- 已保存因子列表 -->
-      <div class="fe-saved-card glass-card">
-        <h4 class="fe-props-title">已保存因子</h4>
-        <div v-if="savedFactors.length === 0" class="fe-empty">暂无已保存因子</div>
-        <div
-          v-for="f in savedFactors"
-          :key="f.id"
-          class="fe-saved-item"
-          @click="loadFactorToEditor(f.id)"
-        >
-          <div class="fe-saved-left">
-            <span class="fe-saved-name">{{ f.name }}</span>
-            <span class="fe-saved-meta">{{ f.category }} · {{ f.direction }}</span>
-          </div>
-          <el-tag
-            :type="f.code_type === 'Python' ? 'warning' : 'info'"
-            size="small"
-            class="fe-code-type-tag"
-          >
-            {{ f.code_type || '公式' }}
-          </el-tag>
-        </div>
-      </div>
+      <SavedFactorList
+        :saved-factors="savedFactors"
+        @load-factor="loadFactorToEditor"
+      />
     </div>
   </div>
 </template>
@@ -201,6 +111,9 @@
   import { useFactorEditor } from '../composables/editor/useFactorEditor'
   import { useFactorEditBridge } from '../composables/editor/useFactorEditBridge'
   import { factorApi } from '@/api/quant/factor'
+  import FactorTestResult from './FactorTestResult.vue'
+  import FactorEditRules from './FactorEditRules.vue'
+  import SavedFactorList from './SavedFactorList.vue'
 
   const {
     codeEditorRef,
@@ -502,137 +415,17 @@
     }
   }
 
-  // ── 测试结果 ────────────────────────────────────────────────────────────────
+  // ── 操作按钮 ──────────────────────────────────────────────────────────────────
 
-  .fe-result-card {
-    padding: 14px 16px;
-  }
+  .fe-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 16px;
 
-  .fe-result-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 6px 0;
-    border-bottom: 1px solid var(--qa-border, rgb(148 163 184 / 12%));
-
-    &:last-child {
-      border-bottom: none;
+    :deep(.el-button) {
+      width: 100%;
+      margin: 0;
     }
-  }
-
-  .fe-result-label {
-    font-size: 13px;
-    color: var(--qa-text-sub, #64748b);
-  }
-
-  .fe-result-value {
-    font-size: 14px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .fe-result-error {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-    font-size: 13px;
-    color: var(--art-error);
-  }
-
-  // ── 编辑规则 ────────────────────────────────────────────────────────────────
-
-  .fe-rules-card {
-    padding: 14px 16px;
-  }
-
-  .fe-rule-section {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 4px 0;
-    font-size: 12px;
-  }
-
-  .fe-rule-label {
-    color: var(--qa-text-sub, #64748b);
-  }
-
-  .fe-rule-value {
-    font-weight: 600;
-    color: var(--qa-text, #0f172a);
-  }
-
-  .fe-rule-forbidden {
-    display: flex;
-    gap: 4px;
-    align-items: center;
-    padding: 2px 0;
-    font-size: 12px;
-    color: var(--art-error);
-  }
-
-  // ── 已保存列表 ───────────────────────────────────────────────────────────────
-
-  .fe-saved-card {
-    padding: 14px 16px;
-  }
-
-  .fe-empty {
-    padding: 12px;
-    font-size: 13px;
-    color: var(--qa-text-sub, #64748b);
-    text-align: center;
-  }
-
-  .fe-saved-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 8px 10px;
-    cursor: pointer;
-    border-radius: 8px;
-    transition: background 0.15s;
-
-    &:hover {
-      background: rgb(59 130 246 / 8%);
-    }
-  }
-
-  .fe-saved-left {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .fe-saved-name {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--qa-text, #0f172a);
-  }
-
-  .fe-saved-meta {
-    font-size: 11px;
-    color: var(--qa-text-sub, #64748b);
-  }
-
-  .fe-code-type-tag {
-    font-size: 10px;
-  }
-
-  // ── IC / ICIR 颜色 ──────────────────────────────────────────────────────────
-
-  .ic-good,
-  .icir-good {
-    color: var(--art-success);
-  }
-
-  .ic-ok,
-  .icir-ok {
-    color: #eab308;
-  }
-
-  .ic-weak,
-  .icir-weak {
-    color: #94a3b8;
   }
 </style>

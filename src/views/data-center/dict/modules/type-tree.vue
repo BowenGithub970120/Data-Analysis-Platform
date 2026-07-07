@@ -105,7 +105,7 @@
       const params = { name }
       const res = await fetchGetDictTypeList(params as DictListItem)
       // 兼容本地接口 { records } 和 Supabase { data } 两种格式
-      const list = res?.records ?? res?.data ?? []
+      const list = (res as any)?.records ?? (res as any)?.data ?? []
       tree.value = {
         ...unref(tree),
         data: list

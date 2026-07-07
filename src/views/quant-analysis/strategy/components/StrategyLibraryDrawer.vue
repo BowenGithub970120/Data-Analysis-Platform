@@ -16,297 +16,70 @@
       </div>
     </template>
 
-    <!-- 统一搜索 + 来源筛选 -->
-    <div class="sr-lib-toolbar">
-      <el-input
-        v-model="lib.libraryKeyword.value"
-        :placeholder="toolbarPlaceholder"
-        clearable
-        size="small"
+    <!-- Tab 切换栏（T11 新增） -->
+    <div v-if="mode === 'research'" class="sr-lib-tabs">
+      <button
+        type="button"
+        class="sr-lib-tab"
+        :class="{ 'is-active': activeTab === 'library' }"
+        @click="activeTab = 'library'"
       >
-        <template #prefix><i class="ri-search-line"></i></template>
-      </el-input>
-      <el-select
-        v-if="!onlyResearch"
-        v-model="lib.librarySource.value"
-        placeholder="全部来源"
-        clearable
-        size="small"
-        style="width: 130px"
+        <i class="ri-book-open-line"></i> 策略库
+      </button>
+      <button
+        type="button"
+        class="sr-lib-tab"
+        :class="{ 'is-active': activeTab === 'templates' }"
+        @click="activeTab = 'templates'"
       >
-        <el-option label="我的策略" value="mine" />
-        <el-option label="引擎策略库" value="engine" />
-      </el-select>
-      <el-select
-        v-model="lib.libraryCategory.value"
-        placeholder="全部分类"
-        clearable
-        size="small"
-        style="width: 120px"
+        <i class="ri-lightbulb-flash-line"></i> 策略模板
+      </button>
+      <button
+        type="button"
+        class="sr-lib-tab"
+        :class="{ 'is-active': activeTab === 'market' }"
+        @click="activeTab = 'market'"
       >
-        <el-option
-          v-for="cat in lib.allLibraryCategories.value"
-          :key="cat"
-          :label="cat"
-          :value="cat"
-        />
-      </el-select>
-      <el-tooltip v-if="showArchivedButton" content="显示已归档策略">
-        <el-button
-          size="small"
-          :type="lib.showArchived.value ? 'warning' : 'default'"
-          @click="lib.showArchived.value = !lib.showArchived.value"
-        >
-          <i :class="lib.showArchived.value ? 'ri-eye-close-line' : 'ri-eye-line'"></i>
-        </el-button>
-      </el-tooltip>
-      <span class="sr-lib-toolbar-count">{{ lib.mergedLibraryItems.value.length }}</span>
+        <i class="ri-store-2-line"></i> 策略市场
+      </button>
     </div>
 
-    <!-- 统一策略列表 -->
-    <div class="sr-library-list">
-      <template v-for="entry in lib.mergedLibraryItems.value" :key="entry.key">
-        <!-- ── 我的策略条目 ──────────────── -->
-        <div
-          v-if="entry.source === 'mine'"
-          class="sr-library-item"
-          :class="{
-            'is-active': entry.item.id === lib.selectedId.value,
-            'is-selected': lib.selectedStrategies.value.includes(entry.item.id)
-          }"
-        >
-          <button type="button" class="sr-library-item__main" @click="handleItemClick(entry.item)">
-            <div class="sr-library-item__head sr-library-item__head--content">
-              <strong>{{ entry.item.name }}</strong>
-            </div>
-            <p class="sr-library-item__summary">{{ entry.item.summary || '暂无描述' }}</p>
-            <div class="sr-library-item__tags">
-              <el-tag
-                v-for="tag in (entry.item.tags || []).slice(0, 3)"
-                :key="tag"
-                size="small"
-                type="info"
-                >{{ tag }}</el-tag
-              >
-              <span v-if="(entry.item.tags || []).length > 3" class="sr-tags-more"
-                >+{{ (entry.item.tags || []).length - 3 }}</span
-              >
-            </div>
-            <div class="sr-library-item__meta sr-library-item__meta--summary">
-              <span><i class="ri-folder-line"></i> {{ lib.getDisplayCategory(entry.item) }}</span>
-              <span
-                ><i class="ri-price-tag-3-line"></i>
-                {{ lib.getDisplaySourceLabel(entry.item) }}</span
-              >
-              <span><i class="ri-stock-line"></i> {{ lib.getDisplayAssetType(entry.item) }}</span>
-              <span><i class="ri-time-line"></i> {{ lib.getDisplayUpdatedAt(entry.item) }}</span>
-              <span
-                ><i class="ri-settings-3-line"></i>
-                {{ lib.getDisplayParamCount(entry.item) }} 个参数</span
-              >
-              <span
-                class="sr-score-tag"
-                :style="{
-                  color: lib.getScoreGradeColor(entry.item.scoreGrade),
-                  background: lib.getScoreGradeBg(entry.item.scoreGrade)
-                }"
-              >
-                <i class="ri-medal-line"></i>
-                {{ entry.item.scoreGrade ? `${entry.item.scoreGrade}` : '' }}
-                {{
-                  entry.item.latestBacktestScore !== undefined &&
-                  entry.item.latestBacktestScore !== null
-                    ? `${entry.item.latestBacktestScore}分`
-                    : '待评估'
-                }}
-              </span>
-            </div>
-            <div class="sr-library-item__meta sr-library-item__meta--actions">
-              <el-tag size="small" :type="getStrategyStatusType(entry.item)">
-                {{ getStrategyStatusLabel(entry.item) }}
-              </el-tag>
-              <span v-if="entry.item.isArchived" class="sr-archived-badge"
-                ><i class="ri-archive-line"></i> 已归档</span
-              >
-              <span class="sr-library-item__version">{{ lib.getDisplayVersion(entry.item) }}</span>
-              <div v-if="mode === 'research'" class="sr-library-item__actions">
-                <el-tooltip v-if="entry.item.latestBacktestId" content="API 评分">
-                  <el-button
-                    size="small"
-                    text
-                    type="warning"
-                    :loading="lib.apiScoringLoading.value === entry.item.id"
-                    @click.stop="lib.fetchApiScore(entry.item)"
-                  >
-                    <i class="ri-star-line"></i>
-                  </el-button>
-                </el-tooltip>
-                <el-tooltip content="选中到回测">
-                  <el-button
-                    size="small"
-                    text
-                    type="primary"
-                    @click.stop="lib.selectForBacktest(entry.item)"
-                  >
-                    <i class="ri-play-line"></i>
-                  </el-button>
-                </el-tooltip>
-                <el-tooltip content="查看代码">
-                  <el-button size="small" text @click.stop="handlePreviewCode(entry.item)">
-                    <i class="ri-eye-line"></i>
-                  </el-button>
-                </el-tooltip>
-                <el-tooltip content="复制">
-                  <el-button size="small" text @click.stop="lib.duplicateStrategy(entry.item)">
-                    <i class="ri-file-copy-line"></i>
-                  </el-button>
-                </el-tooltip>
-                <span @click.stop>
-                  <el-popconfirm
-                    title="确定永久删除？策略代码和版本历史将不可恢复！"
-                    confirm-button-text="确认删除"
-                    cancel-button-text="取消"
-                    @confirm="lib.removeStrategy(entry.item.id)"
-                  >
-                    <template #reference>
-                      <el-button size="small" text type="danger"
-                        ><i class="ri-delete-bin-line"></i
-                      ></el-button>
-                    </template>
-                  </el-popconfirm>
-                </span>
-              </div>
-            </div>
-            <div
-              v-if="entry.item.latestBacktestId || entry.item.factorResearchLinks?.length"
-              class="sr-library-item__extra"
-            >
-              <span v-if="entry.item.latestBacktestId"
-                ><i class="ri-flask-line"></i> 最近回测：{{ entry.item.latestBacktestId }}</span
-              >
-              <span v-if="entry.item.factorResearchLinks?.length"
-                ><i class="ri-flashlight-line"></i> 关联因子：{{
-                  entry.item.factorResearchLinks.length
-                }}</span
-              >
-            </div>
-          </button>
-        </div>
+    <!-- ── 策略库 Tab ──────────────────── -->
+    <LibraryTab
+      v-if="activeTab === 'library'"
+      :lib="lib"
+      :mode="mode"
+      :only-research="onlyResearch"
+      :show-archived-button="showArchivedButton"
+      :toolbar-placeholder="toolbarPlaceholder"
+      @close="$emit('update:modelValue', false)"
+      @create-strategy="$emit('create-strategy')"
+    />
 
-        <!-- ── 引擎策略库条目 ──────── -->
-        <div
-          v-else
-          class="sr-library-item sr-library-item--engine"
-          :class="{
-            'is-active': lib.engineSelectedId.value === entry.item.id,
-            'is-special-data': entry.item.requires_special_data
-          }"
-        >
-          <button
-            type="button"
-            class="sr-library-item__main"
-            @click="handleEngineItemClick(entry.item)"
-          >
-            <div class="sr-library-item__banner">
-              <span class="sr-source-badge sr-source-badge--engine"
-                ><i class="ri-cpu-line"></i> 引擎策略</span
-              >
-              <span
-                v-if="entry.item.requires_special_data"
-                class="sr-source-badge sr-source-badge--special"
-                ><i class="ri-database-2-line"></i> 需特殊数据</span
-              >
-              <span v-else class="sr-source-badge sr-source-badge--ready"
-                ><i class="ri-line-chart-line"></i> 标准 OHLCV</span
-              >
-            </div>
-            <div class="sr-library-item__head sr-library-item__head--content">
-              <strong>{{ entry.item.name }}</strong>
-            </div>
-            <p class="sr-library-item__summary">{{ entry.item.description || '暂无描述' }}</p>
-            <div class="sr-library-item__meta sr-library-item__meta--summary">
-              <span><i class="ri-folder-line"></i> {{ lib.getDisplayCategory(entry.item) }}</span>
-              <span><i class="ri-stock-line"></i> {{ lib.getDisplayAssetType(entry.item) }}</span>
-              <span><i class="ri-time-line"></i> {{ lib.getDisplayUpdatedAt(entry.item) }}</span>
-              <span
-                ><i class="ri-settings-3-line"></i>
-                {{ lib.getDisplayParamCount(entry.item) }} 个参数</span
-              >
-            </div>
-            <div
-              v-if="entry.item.requires_special_data"
-              class="sr-library-item__notice sr-library-item__notice--warning"
-            >
-              <i class="ri-alert-line"></i>
-              <span>依赖扩展数据列，普通行情数据下会被阻止回测。</span>
-            </div>
-            <div v-else class="sr-library-item__notice sr-library-item__notice--normal">
-              <i class="ri-checkbox-circle-line"></i>
-              <span>可直接使用常规 OHLCV 数据执行回测。</span>
-            </div>
-            <div class="sr-library-item__meta sr-library-item__meta--actions">
-              <el-tag size="small" type="success">可进入回测</el-tag>
-              <span class="sr-library-item__version">{{ lib.getDisplayVersion(entry.item) }}</span>
-              <div v-if="mode === 'research'" class="sr-library-item__actions">
-                <el-tooltip content="直接回测">
-                  <el-button
-                    size="small"
-                    text
-                    type="primary"
-                    @click.stop="lib.goBacktestWithEngine(entry.item)"
-                  >
-                    <i class="ri-play-line"></i>
-                  </el-button>
-                </el-tooltip>
-                <el-tooltip content="查看代码">
-                  <el-button
-                    size="small"
-                    text
-                    :loading="lib.codePreviewLoading.value === entry.item.id"
-                    @click.stop="handlePreviewEngineCode(entry.item)"
-                  >
-                    <i class="ri-eye-line"></i>
-                  </el-button>
-                </el-tooltip>
-                <el-tooltip content="复制到我的策略">
-                  <el-button
-                    size="small"
-                    text
-                    @click.stop="lib.duplicateEngineStrategy(entry.item)"
-                  >
-                    <i class="ri-file-copy-line"></i>
-                  </el-button>
-                </el-tooltip>
-              </div>
-              <div v-else class="sr-library-item__actions">
-                <el-tag size="small" type="info">在策略研究页导入</el-tag>
-              </div>
-            </div>
-          </button>
-        </div>
-      </template>
+    <!-- ── 策略模板 Tab ──────────────────── -->
+    <TemplatesTab
+      v-if="activeTab === 'templates'"
+      @close="$emit('update:modelValue', false)"
+    />
 
-      <!-- 空状态 -->
-      <div v-if="lib.mergedLibraryItems.value.length === 0" class="sr-empty">
-        <i class="ri-file-search-line"></i>
-        <p>未找到匹配的策略</p>
-        <el-button v-if="mode === 'research'" size="small" @click="$emit('create-strategy')"
-          >新建策略</el-button
-        >
-      </div>
-    </div>
+    <!-- ── 策略市场 Tab ──────────────────── -->
+    <StrategyMarketTab
+      v-if="activeTab === 'market'"
+      @close="$emit('update:modelValue', false)"
+    />
   </el-drawer>
 </template>
 
 <script setup lang="ts">
-  import { computed, nextTick, onMounted, watch } from 'vue'
+  import { computed, onMounted, ref, watch } from 'vue'
   import {
     useStrategyLibrary,
     type UseStrategyLibraryOptions
   } from '../composables/useStrategyLibrary'
-  import { strategyStatusMeta } from '../utils/strategyTransformers'
   import type { ResearchStrategy } from '@/strategies'
-  import type { EngineStrategyMeta } from '@/constants/engineStrategies'
+  import LibraryTab from './LibraryTab.vue'
+  import TemplatesTab from './TemplatesTab.vue'
+  import StrategyMarketTab from './StrategyMarketTab.vue'
 
   interface Props {
     modelValue: boolean
@@ -355,7 +128,6 @@
   // ── 是否显示"归档"按钮 ──────────────────────────────────────
   const showArchivedButton = computed(() => {
     if (props.onlyResearch) return true
-    const src = '' // 这里可以从 lib.librarySource 读取，但为了简化直接显示
     return !props.onlyResearch
   })
 
@@ -368,7 +140,6 @@
       emit('preview-code', title, content)
     },
     onSelect: (strategy: ResearchStrategy) => {
-      // chooser 模式：选中后关闭抽屉并 emit select
       emit('select', strategy)
       emit('update:modelValue', false)
     }
@@ -377,63 +148,10 @@
   // ── 监听 props 变化，同步到 composable ──────────────────────
   watch(
     () => props.mode,
-    (newMode) => {
+    () => {
       // 如果需要在模式变化时重新加载数据，可以在这里处理
     }
   )
-
-  // ── 预览代码（先关闭 drawer 再弹窗，避免 drawer 遮挡 dialog） ──
-  const handlePreviewCode = (item: ResearchStrategy) => {
-    // 先关闭 drawer，确保 el-dialog 渲染在最上层
-    emit('update:modelValue', false)
-    nextTick(() => {
-      lib.previewStrategyCode(item)
-    })
-  }
-
-  const handlePreviewEngineCode = (item: EngineStrategyMeta) => {
-    emit('update:modelValue', false)
-    nextTick(() => {
-      lib.previewEngineCode(item)
-    })
-  }
-
-  // ── 处理我的策略条目点击 ─────────────────────────────────────
-  const handleItemClick = async (item: ResearchStrategy) => {
-    lib.handleSelectStrategy(item)
-    if (props.mode === 'research') {
-      // 双重 nextTick 确保：store 写入 → watch 回调 → 组件重渲染 → DOM 更新 全部完成后再关 drawer
-      await nextTick()
-      await nextTick()
-      emit('update:modelValue', false)
-    }
-  }
-
-  // ── 处理引擎策略条目点击 ─────────────────────────────────────
-  const handleEngineItemClick = async (item: EngineStrategyMeta) => {
-    if (props.mode === 'chooser') {
-      ElMessage?.info(`引擎策略「${item.name}」请先在策略研究页导入后再选择`)
-      return
-    }
-    // research 模式：先异步加载引擎代码到编辑器，等 DOM 更新后再关 drawer
-    await lib.loadEngineToEditor(item)
-    if (props.mode === 'research') {
-      await nextTick()
-      await nextTick()
-      emit('update:modelValue', false)
-    }
-  }
-
-  // ── 辅助函数：获取策略状态标签类型和标签 ──────────────────────
-  const getStrategyStatusType = (item: ResearchStrategy) => {
-    if (item.status === 'ready_for_backtest') return 'success'
-    return strategyStatusMeta(item.status).type
-  }
-
-  const getStrategyStatusLabel = (item: ResearchStrategy) => {
-    if (item.status === 'ready_for_backtest') return '可进入回测'
-    return strategyStatusMeta(item.status).label
-  }
 
   // ── 加载引擎策略库 ────────────────────────────────────────────
   onMounted(() => {
@@ -441,6 +159,9 @@
       lib.loadEngineLibrary()
     }
   })
+
+  // ── Tab 状态 ──────────────────────────────────────────────────
+  const activeTab = ref<'library' | 'templates' | 'market'>('library')
 </script>
 
 <style scoped lang="scss">
@@ -465,244 +186,36 @@
     }
   }
 
-  .sr-lib-toolbar {
+  .sr-lib-tabs {
     display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
+    gap: 0;
+    margin-bottom: 16px;
+    border-bottom: 2px solid rgb(148 163 184 / 15%);
+  }
+
+  .sr-lib-tab {
+    display: inline-flex;
+    gap: 6px;
     align-items: center;
-    margin-bottom: 14px;
-
-    .sr-lib-toolbar-count {
-      margin-left: auto;
-      font-size: 12px;
-      color: var(--art-gray-500, var(--art-gray-700));
-      white-space: nowrap;
-    }
-  }
-
-  .sr-library-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 12px;
-    max-height: calc(100vh - 180px);
-    padding-right: 4px;
-    overflow-y: auto;
-
-    &::-webkit-scrollbar {
-      width: 4px;
-    }
-
-    &::-webkit-scrollbar-thumb {
-      background: rgb(148 163 184 / 30%);
-      border-radius: 4px;
-    }
-  }
-
-  .sr-library-item {
-    position: relative;
-    overflow: hidden;
-    background: linear-gradient(180deg, rgb(255 255 255 / 96%), rgb(248 250 252 / 98%));
-    border: 1px solid rgb(148 163 184 / 20%);
-    border-radius: 16px;
-    box-shadow: var(--shadow-md);
-    transition:
-      transform 0.18s ease,
-      box-shadow 0.18s ease,
-      border-color 0.18s ease;
-
-    &::before {
-      position: absolute;
-      inset: 0 auto 0 0;
-      width: 4px;
-      content: '';
-      background: linear-gradient(180deg, rgb(37 99 235 / 25%), rgb(14 165 233 / 6%));
-    }
-
-    &:hover {
-      box-shadow: 0 12px 28px var(--art-primary);
-      transform: translateY(-2px);
-    }
-
-    &.is-active {
-      background: linear-gradient(180deg, rgb(239 246 255 / 98%), rgb(219 234 254 / 95%));
-      border-color: rgb(37 99 235 / 45%);
-      box-shadow: 0 12px 28px var(--art-primary);
-    }
-
-    &.is-special-data {
-      background: linear-gradient(180deg, rgb(255 251 235 / 98%), rgb(255 247 237 / 94%));
-      border-color: rgb(217 119 6 / 25%);
-
-      &::before {
-        background: linear-gradient(180deg, var(--art-warning), #ea580c);
-      }
-
-      &:hover {
-        box-shadow: 0 12px 28px var(--art-warning);
-      }
-    }
-
-    &--engine::before {
-      background: linear-gradient(180deg, rgb(37 99 235 / 35%), rgb(6 182 212 / 12%));
-    }
-  }
-
-  .sr-library-item__main {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    width: 100%;
-    padding: 14px 16px 14px 20px;
-    text-align: left;
+    padding: 8px 20px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--art-gray-500, var(--art-gray-700));
     cursor: pointer;
     background: transparent;
     border: none;
-  }
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    transition: color 0.15s ease, border-color 0.15s ease;
 
-  .sr-library-item__head {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    justify-content: space-between;
-  }
+    &:hover {
+      color: var(--art-gray-700, var(--art-gray-900));
+    }
 
-  .sr-library-item__head strong {
-    font-size: 14px;
-    line-height: 1.4;
-    color: var(--art-gray-900, var(--art-gray-900));
-  }
-
-  .sr-library-item__banner {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 4px;
-  }
-
-  .sr-source-badge {
-    display: inline-flex;
-    gap: 5px;
-    align-items: center;
-    min-height: 26px;
-    padding: 0 9px;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    border: 1px solid transparent;
-    border-radius: 999px;
-
-    &--engine {
+    &.is-active {
       color: var(--el-color-primary, var(--art-primary));
-      background: rgb(37 99 235 / 10%);
-      border-color: rgb(37 99 235 / 18%);
+      border-bottom-color: var(--el-color-primary, var(--art-primary));
     }
-
-    &--special {
-      color: var(--el-color-warning, var(--art-warning));
-      background: rgb(245 158 11 / 14%);
-      border-color: rgb(245 158 11 / 24%);
-    }
-
-    &--ready {
-      color: var(--el-color-success, var(--art-success));
-      background: rgb(34 197 94 / 10%);
-      border-color: rgb(34 197 94 / 20%);
-    }
-  }
-
-  .sr-library-item__summary {
-    display: -webkit-box;
-    margin: 0;
-    overflow: hidden;
-    font-size: 12px;
-    line-height: 1.6;
-    color: var(--art-gray-600, var(--art-gray-700));
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-  }
-
-  .sr-library-item__tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    align-items: center;
-  }
-
-  .sr-tags-more {
-    font-size: 11px;
-    color: var(--art-gray-500, var(--art-gray-700));
-  }
-
-  .sr-library-item__meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-items: center;
-    font-size: 11px;
-    color: var(--art-gray-500, var(--art-gray-700));
-
-    i {
-      margin-right: 2px;
-    }
-
-    &--actions {
-      justify-content: space-between;
-      padding-top: 8px;
-      margin-top: 2px;
-      border-top: 1px solid rgb(148 163 184 / 12%);
-    }
-  }
-
-  .sr-score-tag {
-    display: inline-flex;
-    gap: 3px;
-    align-items: center;
-    padding: 1px 7px;
-    font-size: 11px;
-    font-weight: 600;
-    white-space: nowrap;
-    border-radius: 8px;
-    transition: background 0.2s ease;
-  }
-
-  .sr-library-item__version {
-    font-size: 11px;
-    color: var(--art-gray-400, var(--art-gray-600));
-  }
-
-  .sr-library-item__actions {
-    display: flex;
-    gap: 2px;
-  }
-
-  .sr-empty {
-    display: flex;
-    flex-direction: column;
-    grid-column: 1 / -1;
-    gap: 12px;
-    align-items: center;
-    justify-content: center;
-    min-height: 220px;
-    color: var(--art-gray-400, var(--art-gray-600));
-    border: 1px dashed rgb(148 163 184 / 30%);
-    border-radius: var(--radius-xl);
-
-    i {
-      font-size: 40px;
-    }
-
-    p {
-      margin: 0;
-      font-size: 14px;
-    }
-  }
-
-  .sr-archived-badge {
-    display: inline-flex;
-    gap: 4px;
-    align-items: center;
-    font-size: 11px;
-    color: var(--art-gray-400, var(--art-gray-600));
   }
 
   // ─── 暗黑模式覆盖 ────────────────────────────────
@@ -717,108 +230,6 @@
       .sr-drawer-subtitle {
         color: var(--art-gray-400, var(--art-gray-600));
       }
-    }
-
-    .sr-lib-toolbar-count {
-      color: var(--art-gray-400, var(--art-gray-600));
-    }
-
-    .sr-library-list {
-      &::-webkit-scrollbar-thumb {
-        background: rgb(148 163 184 / 20%);
-      }
-    }
-
-    .sr-library-item {
-      background: linear-gradient(180deg, rgb(30 41 59 / 95%), rgb(15 23 42 / 98%));
-      border-color: rgb(148 163 184 / 15%);
-      box-shadow: var(--shadow-lg);
-
-      &::before {
-        background: linear-gradient(180deg, rgb(59 130 246 / 30%), rgb(14 165 233 / 8%));
-      }
-
-      &:hover {
-        box-shadow: 0 12px 28px var(--art-primary);
-      }
-
-      &.is-active {
-        background: linear-gradient(180deg, rgb(30 58 138 / 50%), rgb(30 41 59 / 95%));
-        border-color: rgb(59 130 246 / 50%);
-        box-shadow: 0 12px 28px var(--art-primary);
-      }
-
-      &--engine::before {
-        background: linear-gradient(180deg, rgb(59 130 246 / 40%), rgb(6 182 212 / 15%));
-      }
-    }
-
-    .sr-library-item__head strong {
-      color: var(--art-gray-100, var(--art-gray-100));
-    }
-
-    .sr-library-item__summary {
-      color: var(--art-gray-300, var(--art-gray-800));
-    }
-
-    .sr-library-item__meta {
-      color: var(--art-gray-400, var(--art-gray-600));
-      border-top-color: rgb(148 163 184 / 10%);
-    }
-
-    .sr-library-item__version {
-      color: var(--art-gray-500, var(--art-gray-700));
-    }
-
-    .sr-tags-more {
-      color: var(--art-gray-400, var(--art-gray-600));
-    }
-
-    .sr-empty {
-      color: var(--art-gray-400, var(--art-gray-600));
-      border-color: rgb(148 163 184 / 20%);
-    }
-
-    .sr-archived-badge {
-      color: var(--art-gray-400, var(--art-gray-600));
-    }
-
-    .sr-source-badge {
-      &--engine {
-        color: var(--el-color-primary, var(--art-primary));
-        background: rgb(59 130 246 / 15%);
-        border-color: rgb(59 130 246 / 25%);
-      }
-
-      &--special {
-        color: var(--el-color-warning, var(--art-warning));
-        background: rgb(245 158 11 / 15%);
-        border-color: rgb(245 158 11 / 25%);
-      }
-
-      &--ready {
-        color: var(--el-color-success, var(--art-success));
-        background: rgb(34 197 94 / 15%);
-        border-color: rgb(34 197 94 / 25%);
-      }
-    }
-
-    .sr-library-item__notice {
-      &--warning {
-        color: var(--el-color-warning, var(--art-warning));
-        background: rgb(245 158 11 / 12%);
-        border-color: rgb(245 158 11 / 20%);
-      }
-
-      &--normal {
-        color: var(--el-color-success, var(--art-success));
-        background: rgb(34 197 94 / 10%);
-        border-color: rgb(34 197 94 / 20%);
-      }
-    }
-
-    .sr-score-tag {
-      opacity: 0.9;
     }
   }
 </style>
