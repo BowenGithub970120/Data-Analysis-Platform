@@ -132,7 +132,7 @@ def _build_service(session: Session) -> CattleGlobalDomainService:
 
 @router.get("/sources", response_model=AllStatusResponse)
 async def get_all_sources(db: Session = Depends(get_db)) -> AllStatusResponse:
-    """获取所有 14 个数据源的状态。
+    """获取所有 13 个数据源的状态。
 
     返回每个数据源的名称、国家、类型、表数量、总行数、最后采集时间等。
     """
@@ -199,7 +199,7 @@ async def fetch_all(
 ) -> FetchAllResponse:
     """批量采集数据源。
 
-    如果不指定 sourceNames，则采集所有 14 个数据源。
+    如果不指定 sourceNames，则采集所有 13 个数据源。
     采集在后台并行执行，通过 WebSocket 推送实时进度。
 
     Args:
@@ -323,11 +323,11 @@ async def get_stats(
 # 健康检查
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-# 所有 14 个数据源名称
+# 所有 13 个数据源名称
 ALL_SOURCES: list[str] = [
     "argentina", "brazil", "usa", "australia", "canada",
     "europe", "new_zealand", "uruguay", "climate", "comtrade",
-    "fao", "mla", "oecd", "owid",
+    "fao", "mla", "oecd",
 ]
 
 
@@ -335,7 +335,7 @@ ALL_SOURCES: list[str] = [
 async def get_all_sources_health(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """获取所有 14 个数据源的健康状态。
+    """获取所有 13 个数据源的健康状态。
 
     基于 crawl_log 表计算每个数据源的：
     - status: healthy / degraded / failed / unknown

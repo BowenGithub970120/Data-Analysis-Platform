@@ -30,8 +30,8 @@ class TestBaseCollector:
         collector_cls = COLLECTOR_REGISTRY["argentina"]
         assert issubclass(collector_cls, BaseCollector)
 
-    def test_all_14_collectors_in_registry(self) -> None:
-        """所有 14 个采集器都应在 COLLECTOR_REGISTRY 中。"""
+    def test_all_13_collectors_in_registry(self) -> None:
+        """所有 13 个采集器都应在 COLLECTOR_REGISTRY 中。"""
         expected = {
             "argentina",
             "brazil",
@@ -46,7 +46,6 @@ class TestBaseCollector:
             "fao",
             "mla",
             "oecd",
-            "owid",
         }
         registered = set(COLLECTOR_REGISTRY.keys())
         assert registered == expected

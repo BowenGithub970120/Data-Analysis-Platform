@@ -527,7 +527,7 @@ async function fetchCGJSON<T>(path: string, options?: RequestInit): Promise<T> {
 
 // ── Cattle Global 类型定义 ──
 
-/** Cattle Global 脚本 Key（17 个可用 + 1 个保留） */
+/** Cattle Global 脚本 Key（16 个可用 + 1 个保留） */
 export type CattleGlobalScriptKey =
   | 'run_all'
   | 'acquire_all'
@@ -545,7 +545,6 @@ export type CattleGlobalScriptKey =
   | 'fao'
   | 'oecd'
   | 'nass'
-  | 'owid'
 
 /** 脚本运行状态 */
 export interface CattleGlobalStatus {
@@ -752,17 +751,6 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     disabled: false,
     badges: ['极低频'],
     order: 16
-  },
-  {
-    key: 'owid',
-    displayName: '📊 OWID',
-    scriptName: 'import_and_clean.py',
-    targetDb: 'cattle_owid.db',
-    estimatedDuration: '1-5min',
-    group: 'import',
-    disabled: false,
-    badges: ['极低频'],
-    order: 17
   }
 ]
 

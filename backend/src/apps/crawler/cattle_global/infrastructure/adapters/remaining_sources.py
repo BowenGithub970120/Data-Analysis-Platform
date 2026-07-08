@@ -1,11 +1,10 @@
-"""FAO/OECD/OWID 数据获取适配器。
+"""FAO/OECD 数据获取适配器。
 
 数据源状态：
 - FAOSTAT: cattle_fao.db 已填充，API: https://fenixservices.fao.org/faostat/api/v1/
 - OECD-FAO: cattle_oecd.db — SDMX API 适配器已实现
   API: https://sdmx.oecd.org/public/rest/data/OECD.TAD.ATM,DSD_AGR@DF_OUTLOOK_2026_2035
   6 国 (ARG/AUS/BRA/CAN/NZL/USA) × 55 商品 × 29 指标
-- OWID: cattle_owid.db — GitHub CSV 适配器，注意：OWID 数据源已标记为低优先级
 
 迁移自 cattle_global/src/import/import_fao_*.py + import_oecd.py。
 """

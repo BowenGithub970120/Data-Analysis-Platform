@@ -1,4 +1,4 @@
-"""14 个数据源采集器。
+"""13 个数据源采集器。
 
 每个采集器继承 BaseCollector，封装数据源特定的采集逻辑。
 统一接口：collect(**kwargs) → FetchResult。
@@ -15,7 +15,6 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.fao_collec
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.mla_collector import MLACollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.new_zealand_collector import NewZealandCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.oecd_collector import OECDCollector
-from backend.src.apps.crawler.cattle_global.infrastructure.collectors.owid_collector import OWIDCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.uruguay_collector import UruguayCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.usa_collector import USACollector
 
@@ -34,7 +33,6 @@ COLLECTOR_REGISTRY: dict[str, type] = {
     "fao": FAOCollector,
     "mla": MLACollector,
     "oecd": OECDCollector,
-    "owid": OWIDCollector,
 }
 
 __all__ = [
@@ -49,7 +47,6 @@ __all__ = [
     "MLACollector",
     "NewZealandCollector",
     "OECDCollector",
-    "OWIDCollector",
     "UruguayCollector",
     "USACollector",
     "COLLECTOR_REGISTRY",
