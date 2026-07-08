@@ -143,3 +143,16 @@ scripts/analyze_text_format.py
 scripts/check_db.py
 scripts/check_decrypted_config.py
 scripts/check_wechat_config.py
+
+# Backend runtime cache (computation results, not source)
+backend/data/cache/
+backend/data/cache/**/*
+
+# Root-level temp/one-off scripts
+/dump_argentina.py
+/search_owid.py
+/gen_cattle_doc.py
+/list_brazil_tables.py
+/backend/debug_fitted_gap.py
+/data/cattle_global/_classify_chain.py
+/data/cattle_global/cattle_*.db.bak_*
