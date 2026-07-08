@@ -1,0 +1,134 @@
+// ── _data-quality.scss ────────────────────────────────────────────────────────
+// 数据中心 - 数据质量面板公共样式
+// 用于 DataQualityPanel.vue
+// =============================================================================
+
+// ── 面板容器 ───────────────────────────────────────────────────────────
+@mixin dq-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+// ── 质量徽章 ───────────────────────────────────────────────────────────
+@mixin dq-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: var(--radius-xs);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+@mixin dq-badge-good {
+  @include dq-badge;
+  color: var(--art-success);
+  background: rgba(var(--art-success-rgb, 0), 0.1);
+}
+
+@mixin dq-badge-warn {
+  @include dq-badge;
+  color: var(--art-warning);
+  background: rgba(var(--art-warning-rgb, 0), 0.1);
+}
+
+@mixin dq-badge-bad {
+  @include dq-badge;
+  color: var(--art-error);
+  background: rgba(var(--art-error-rgb, 0), 0.1);
+}
+
+// ── 字典树 ─────────────────────────────────────────────────────────────
+@mixin dq-tree {
+  font-size: 13px;
+
+  :deep(.el-tree-node__content) {
+    height: 32px;
+  }
+
+  :deep(.el-tree-node__label) {
+    font-size: 13px;
+  }
+}
+
+// ── SQL 控制台 ─────────────────────────────────────────────────────────
+@mixin dq-console {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+@mixin dq-console-input {
+  font-family: 'Cascadia Code', 'Fira Code', monospace;
+  font-size: 13px;
+  line-height: 1.6;
+
+  :deep(textarea) {
+    font-family: inherit;
+    font-size: inherit;
+  }
+}
+
+@mixin dq-console-toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+// ── 结果表格 ───────────────────────────────────────────────────────────
+@mixin dq-result-table {
+  overflow-x: auto;
+  font-size: 12px;
+
+  :deep(.el-table__header th) {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    background: var(--bg-secondary);
+  }
+
+  :deep(.el-table__body td) {
+    font-size: 12px;
+  }
+}
+
+// ── 统计卡片 ───────────────────────────────────────────────────────────
+@mixin dq-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+@mixin dq-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+}
+
+@mixin dq-stat-label {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+@mixin dq-stat-value {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+// ── 空状态 ─────────────────────────────────────────────────────────────
+@mixin dq-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 48px 16px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
