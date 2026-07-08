@@ -12,6 +12,9 @@ export type ExperimentStatus =
   | 'completed'
   | 'failed'
 
+/** Element Plus ElTag type 别名（Element Plus 标准 type 联合） */
+export type ElTagType = 'primary' | 'success' | 'info' | 'warning' | 'danger'
+
 /** 实验主体 */
 export interface Experiment {
   id: string

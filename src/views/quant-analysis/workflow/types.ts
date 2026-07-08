@@ -148,7 +148,7 @@ export interface NodeOutputItem {
 }
 
 /** El-Tag 类型（Element Plus tag type） */
-export type ElTagType = '' | 'success' | 'warning' | 'danger' | 'info' | 'primary'
+export type ElTagType = 'success' | 'warning' | 'danger' | 'info' | 'primary'
 
 /** 节点参数定义 */
 export interface ParamDef {
