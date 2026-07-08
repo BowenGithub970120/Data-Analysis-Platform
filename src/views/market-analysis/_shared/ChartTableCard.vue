@@ -1,0 +1,551 @@
+<template>
+  <div class="mac-chart-card" :class="{ 'is-loading': loading }">
+    <!-- 标题栏（始终在容器内可见，按钮 hover 显隐） -->
+    <div class="mac-chart-card__header">
+      <div class="mac-chart-card__title-group">
+        <h3 class="mac-chart-card__title">
+          {{ title }}
+          <span v-if="badge" class="mac-chart-card__badge">{{ badge }}</span>
+        </h3>
+        <div v-if="meta" class="mac-chart-card__meta">
+          <span v-if="meta.frequency">频率: {{ meta.frequency }}</span>
+          <span v-if="meta.source">来源: {{ meta.source }}</span>
+          <span v-if="meta.unit">单位: {{ meta.unit }}</span>
+        </div>
+      </div>
+
+      <!-- 浮在卡片内的按钮区（hover 显隐） -->
+      <div class="mac-chart-card__actions">
+        <!-- 图表/表格切换 -->
+        <button
+          v-if="canHaveTable"
+          class="mac-icon-btn"
+          :title="viewMode === 'chart' ? '切换为表格' : '切换为图表'"
+          @click="toggleView"
+        >
+          <svg
+            v-if="viewMode === 'chart'"
+            viewBox="0 0 24 24"
+            width="14"
+            height="14"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <line x1="3" y1="9" x2="21" y2="9" />
+            <line x1="3" y1="15" x2="21" y2="15" />
+            <line x1="9" y1="3" x2="9" y2="21" />
+          </svg>
+          <svg
+            v-else
+            viewBox="0 0 24 24"
+            width="14"
+            height="14"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <polyline points="3 17 9 11 13 15 21 5" />
+            <polyline points="17 5 21 5 21 9" />
+          </svg>
+        </button>
+        <!-- 放大查看 -->
+        <button
+          v-if="viewMode === 'chart' && hasChart"
+          class="mac-icon-btn"
+          title="放大查看"
+          @click="openModal"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="14"
+            height="14"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+          </svg>
+        </button>
+        <slot name="actions" />
+      </div>
+    </div>
+
+    <!-- 加载骨架 -->
+    <div v-if="loading" class="mac-chart-card__skeleton" :style="{ height: computedHeight }">
+      <ElSkeleton animated>
+        <template #template>
+          <el-skeleton-item variant="rect" style="width: 100%; height: 100%; border-radius: 6px" />
+        </template>
+      </ElSkeleton>
+    </div>
+
+    <EmptyState
+      v-else-if="error"
+      :type="'error'"
+      :title="error || '暂无数据'"
+      :description="'数据加载失败，请稍后重试'"
+      :action-text="'重试'"
+      :style="{ height: computedHeight }"
+      @action="emit('retry')"
+    />
+
+    <!-- 图表（即使 isEmpty 也渲染空骨架） -->
+    <div
+      v-show="viewMode === 'chart' && !loading && !error"
+      class="mac-chart-card__body"
+      :style="{ height: computedHeight }"
+    >
+      <EChartsWrapper
+        :option="option"
+        :height="computedHeight"
+        :chart-events="chartEvents"
+        :lazy="false"
+        :table-data="{ rows: tableRows, cols: tableCols }"
+      />
+    </div>
+
+    <!-- 表格 -->
+    <div
+      v-show="viewMode === 'table' && !loading && !error"
+      class="mac-chart-card__table"
+    >
+      <ElTable
+        v-if="tableRows.length"
+        :data="tableRows"
+        stripe
+        border
+        size="small"
+        max-height="420"
+      >
+        <ElTableColumn
+          v-for="col in tableCols"
+          :key="col.key"
+          :prop="col.key"
+          :label="col.label"
+          :width="col.width"
+          :min-width="col.minWidth"
+          :align="col.align ?? (col.key === 'date' ? 'center' : 'right')"
+          :sortable="col.key === 'date' ? false : 'custom'"
+        />
+      </ElTable>
+    </div>
+
+    <!-- 放大弹窗 -->
+    <ElDialog
+      v-model="showModal"
+      :title="title || '图表'"
+      width="85%"
+      top="4vh"
+      :close-on-click-modal="true"
+      destroy-on-close
+    >
+      <div ref="modalContainerRef" class="mac-chart-card__modal-body" />
+      <template #footer>
+        <div class="mac-chart-card__modal-footer">
+          <ElButton size="small" @click="downloadModalImage">
+            <i class="ri:image-line" style="margin-right: 4px" />下载图片
+          </ElButton>
+          <ElButton v-if="canHaveTable" size="small" @click="downloadModalCSV">
+            <i class="ri:file-excel-2-line" style="margin-right: 4px" />下载数据(CSV)
+          </ElButton>
+          <ElButton type="primary" size="small" @click="showModal = false">关闭</ElButton>
+        </div>
+      </template>
+    </ElDialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+  /**
+   * ChartTableCard — 市场分析共享图表卡片
+   *
+   * 用法：
+   *   <ChartTableCard
+   *     title="价格趋势"
+   *     :option="echartOption"
+   *     :meta="{ frequency: '月度', source: 'CEPEA', unit: 'BRL/arroba' }"
+   *     height="360px"
+   *   />
+   *
+   * 特性：
+   *   - 标题/图表/表格一体；图表/表格一键切换
+   *   - 加载/空/错 三态统一
+   *   - 放大弹窗 + PNG/CSV 下载
+   *   - 内部 EChartsWrapper 懒加载 + ResizeObserver
+   *   - 标题区常驻；按钮区 hover 显隐（与 macro 行为一致）
+   */
+  defineOptions({ name: 'ChartTableCard' })
+
+  import { ref, computed, watch, nextTick } from 'vue'
+  import { echarts, type EChartsCoreOption } from '@/plugins/echarts'
+  import dayjs from 'dayjs'
+  import EChartsWrapper from './EChartsWrapper.vue'
+  import EmptyState from './EmptyState.vue'
+
+  interface TableColumn {
+    key: string
+    label: string
+    width?: string
+    minWidth?: string
+    align?: 'left' | 'center' | 'right'
+  }
+  interface TableRow {
+    date: string
+    [key: string]: string | number
+  }
+
+  const props = withDefaults(
+    defineProps<{
+      title: string
+      option: EChartsCoreOption
+      loading?: boolean
+      error?: string | null
+      height?: string
+      meta?: { frequency?: string; source?: string; unit?: string }
+      badge?: string
+      chartEvents?: Record<string, (params: any, chart?: any) => void>
+    }>(),
+    {
+      loading: false,
+      error: null,
+      height: '360px',
+      meta: undefined,
+      badge: '',
+      chartEvents: undefined
+    }
+  )
+
+  const emit = defineEmits<{ (e: 'retry'): void }>()
+
+  const viewMode = ref<'chart' | 'table'>('chart')
+  const showModal = ref(false)
+  const modalContainerRef = ref<HTMLElement>()
+  let modalChart: echarts.ECharts | null = null
+
+  const computedHeight = computed(() => props.height)
+  const hasChart = computed(() => !!props.option && Object.keys(props.option).length > 0)
+  const isEmpty = computed(() => !hasChart.value)
+
+  // C8 (PR-2): 仅判断 option 是否含有可被转表格的结构（xData + series），
+  // 用于控制"切换为表格"按钮的可见性。真正的 rows/cols 计算交给 tableMeta。
+  const canHaveTable = computed(() => {
+    const opt = props.option as Record<string, any>
+    if (!opt) return false
+    const xData: unknown[] = opt.xAxis?.data ?? opt.xAxis?.[0]?.data ?? []
+    const seriesArr: unknown[] = opt.series ?? []
+    return xData.length > 0 && seriesArr.length > 0
+  })
+
+  // ── 表格数据自动提取 ────────────────────────────────────────
+  // C8 (PR-2): 仅在 viewMode === 'table' 时才计算，否则返回空。
+  // 这样默认 chart 视图下不会反复重建 rows。
+  const tableMeta = computed(() => {
+    // 强制依赖追踪
+    const mode = viewMode.value
+    if (mode !== 'table') return { cols: [] as TableColumn[], rows: [] as TableRow[] }
+    const opt = props.option as Record<string, any>
+    if (!opt) return { cols: [] as TableColumn[], rows: [] as TableRow[] }
+    const xData: string[] = opt.xAxis?.data ?? opt.xAxis?.[0]?.data ?? []
+    const seriesArr: unknown[] = opt.series ?? []
+    if (!xData.length || !seriesArr.length) return { cols: [], rows: [] }
+
+    const cols: TableColumn[] = [{ key: 'date', label: '日期', width: '110', align: 'center' }]
+    for (const s of seriesArr) {
+      const name = (s as any).name || `系列${cols.length}`
+      cols.push({ key: name, label: name, minWidth: '100' })
+    }
+
+    const rows: TableRow[] = []
+    for (let i = 0; i < xData.length; i++) {
+      const row: TableRow = { date: xData[i] }
+      for (const s of seriesArr) {
+        const sn = s as any
+        const name = sn.name || ''
+        const raw = Array.isArray(sn.data) ? sn.data[i] : null
+        if (raw == null) row[name] = ''
+        else if (Array.isArray(raw))
+          row[name] = typeof raw[1] === 'number' ? Number(raw[1].toFixed(2)) : String(raw[1] ?? '')
+        else if (typeof raw === 'number') row[name] = raw % 1 === 0 ? raw : Number(raw.toFixed(2))
+        else if (typeof raw === 'object' && 'value' in raw) {
+          row[name] =
+            typeof raw.value === 'number'
+              ? raw.value % 1 === 0
+                ? raw.value
+                : Number(raw.value.toFixed(2))
+              : String(raw.value ?? '')
+        } else row[name] = String(raw)
+      }
+      rows.push(row)
+    }
+    return { cols, rows }
+  })
+
+  const tableCols = computed(() => tableMeta.value.cols)
+  const tableRows = computed(() => [...tableMeta.value.rows].reverse())
+
+  // ── 视图切换 / 弹窗 ────────────────────────────────────────
+  function toggleView() {
+    viewMode.value = viewMode.value === 'chart' ? 'table' : 'chart'
+  }
+  function openModal() {
+    showModal.value = true
+    nextTick(() => {
+      if (!modalContainerRef.value || modalChart) return
+      modalChart = echarts.init(modalContainerRef.value)
+      if (hasChart.value) {
+        // C13 (PR-2): 必须 cloneOption，避免 ECharts 内部修改 props.option
+        // 污染父组件的数据，导致原图丢失。
+        modalChart.setOption(cloneOptionForModal(props.option), false)
+      }
+    })
+  }
+  function closeModalChart() {
+    if (modalChart) {
+      modalChart.dispose()
+      modalChart = null
+    }
+  }
+  watch(showModal, (v) => {
+    if (!v) closeModalChart()
+  })
+
+  /**
+   * C13 (PR-2): 深克隆 option 中可被 ECharts 内部原地修改的数组字段，
+   * 防止父组件的 props.option 被修改（这是 PR-1 报告的弹窗数据污染问题）。
+   */
+  function cloneOptionForModal(opt: EChartsCoreOption): EChartsCoreOption {
+    if (!opt || typeof opt !== 'object') return opt
+    try {
+      return JSON.parse(JSON.stringify(opt)) as EChartsCoreOption
+    } catch {
+      return opt
+    }
+  }
+
+  function downloadModalImage() {
+    if (!modalChart) return
+    try {
+      const url = modalChart.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#fff' })
+      const a = document.createElement('a')
+      a.download = `${props.title || '图表'}_${dayjs().format('YYYYMMDD_HHmmss')}.png`
+      a.href = url
+      a.click()
+    } catch {
+      /* ignore */
+    }
+  }
+  function downloadModalCSV() {
+    // C8 (PR-2): tableMeta 在 chart 视图下不会计算，这里走 computeTableMeta 按需计算一次。
+    const data = computeTableMeta()
+    if (!data.cols.length || !data.rows.length) return
+    try {
+      const header = data.cols.map((c) => c.label).join(',')
+      const body = data.rows
+        .map((r) => data.cols.map((c) => `"${r[c.key] ?? ''}"`).join(','))
+        .join('\n')
+      const blob = new Blob(['\uFEFF' + header + '\n' + body], { type: 'text/csv;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `${props.title || '图表数据'}_${dayjs().format('YYYYMMDD_HHmmss')}.csv`
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /**
+   * C8 (PR-2): 不依赖 viewMode 的纯计算函数，供 downloadModalCSV 调用。
+   */
+  function computeTableMeta(): { cols: TableColumn[]; rows: TableRow[] } {
+    const opt = props.option as Record<string, any>
+    if (!opt) return { cols: [], rows: [] }
+    const xData: string[] = opt.xAxis?.data ?? opt.xAxis?.[0]?.data ?? []
+    const seriesArr: unknown[] = opt.series ?? []
+    if (!xData.length || !seriesArr.length) return { cols: [], rows: [] }
+    const cols: TableColumn[] = [{ key: 'date', label: '日期', width: '110', align: 'center' }]
+    for (const s of seriesArr) {
+      const name = (s as any).name || `系列${cols.length}`
+      cols.push({ key: name, label: name, minWidth: '100' })
+    }
+    const rows: TableRow[] = []
+    for (let i = 0; i < xData.length; i++) {
+      const row: TableRow = { date: xData[i] }
+      for (const s of seriesArr) {
+        const sn = s as any
+        const name = sn.name || ''
+        const raw = Array.isArray(sn.data) ? sn.data[i] : null
+        if (raw == null) row[name] = ''
+        else if (Array.isArray(raw))
+          row[name] = typeof raw[1] === 'number' ? Number(raw[1].toFixed(2)) : String(raw[1] ?? '')
+        else if (typeof raw === 'number') row[name] = raw % 1 === 0 ? raw : Number(raw.toFixed(2))
+        else if (typeof raw === 'object' && 'value' in raw) {
+          row[name] =
+            typeof raw.value === 'number'
+              ? raw.value % 1 === 0
+                ? raw.value
+                : Number(raw.value.toFixed(2))
+              : String(raw.value ?? '')
+        } else row[name] = String(raw)
+      }
+      rows.push(row)
+    }
+    return { cols, rows }
+  }
+
+  defineExpose({ viewMode, tableMeta })
+</script>
+
+<style lang="scss">
+  /**
+ * 全局可复用样式（不 scoped，方便 cattle/macro 现有覆盖）
+ * 命名空间：.mac-xxx (market analysis chart)
+ */
+
+  /* ── 图表卡片 ── */
+  .mac-chart-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-4, 16px);
+    background: var(--default-box-color, #fff);
+    border: 1px solid var(--default-border, #ebeef5);
+    border-radius: var(--radius-lg, 12px);
+    transition:
+      box-shadow 0.2s ease,
+      border-color 0.2s ease;
+  }
+  .mac-chart-card:hover {
+    box-shadow: var(--shadow-sm);
+  }
+
+  .mac-chart-card__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: var(--space-4, 16px);
+    /* 确保标题区域与下方图表有足够间距，避免重叠 */
+    min-height: fit-content;
+    flex-shrink: 0;
+  }
+  .mac-chart-card__title-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+  }
+  .mac-chart-card__title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary, #303133);
+  }
+  .mac-chart-card__badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--art-primary, #5b8def);
+    background: var(--art-primary-10, rgba(91, 141, 239, 0.1));
+    border-radius: var(--radius-xs, 4px);
+  }
+  .mac-chart-card__meta {
+    display: flex;
+    gap: 12px;
+    font-size: 11px;
+    color: var(--text-secondary, #909399);
+    line-height: 1.4;
+  }
+  .mac-chart-card__meta span {
+    white-space: nowrap;
+  }
+  .mac-chart-card__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .mac-meta-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 8px;
+    font-size: 12px;
+    color: var(--text-muted, #909399);
+    background: var(--bg-secondary, #f5f7fa);
+    border: 1px solid var(--default-border, #ebeef5);
+    border-radius: var(--radius-sm, 4px);
+    white-space: nowrap;
+  }
+  .mac-chart-card__actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .mac-chart-card:hover .mac-chart-card__actions,
+  .mac-chart-card:focus-within .mac-chart-card__actions {
+    opacity: 1;
+  }
+  .mac-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    color: var(--text-muted, #909399);
+    cursor: pointer;
+    background: var(--default-box-color, #fff);
+    border: 1px solid var(--default-border, #ebeef5);
+    border-radius: var(--radius-sm, 6px);
+    transition:
+      color 0.2s,
+      border-color 0.2s,
+      background 0.2s;
+  }
+  .mac-icon-btn:hover {
+    color: var(--art-primary, #5b8def);
+    border-color: var(--art-primary, #5b8def);
+    background: var(--art-primary-10, rgba(91, 141, 239, 0.06));
+  }
+
+  .mac-chart-card__skeleton,
+  .mac-chart-card__body,
+  .mac-chart-card__table {
+    width: 100%;
+    flex-shrink: 0;
+  }
+  .mac-chart-card__body {
+    /* 确保 ECharts 实例与上方标题区域有足够间距 */
+    padding-top: var(--space-1, 4px);
+  }
+  .mac-chart-card__modal-body {
+    width: 100%;
+    height: 70vh;
+    min-height: 400px;
+  }
+  .mac-chart-card__modal-footer {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  @media (max-width: 767.98px) {
+    .mac-chart-card {
+      padding: 12px;
+    }
+    .mac-chart-card__title {
+      font-size: 14px;
+    }
+  }
+</style>

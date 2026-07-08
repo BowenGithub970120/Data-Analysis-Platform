@@ -101,7 +101,13 @@
     <!-- 国家 Tab 内容 -->
     <div v-show="isCountryTab" class="cgv2-data-area">
       <template v-if="countryTabMounted">
+        <!-- 巴西专属仪表盘 -->
+        <BrazilDashboard v-if="activeTab === 'brazil'" />
+        <!-- 阿根廷专属仪表盘 -->
+        <ArgentinaDashboard v-else-if="activeTab === 'argentina'" />
+        <!-- 其他国家通用仪表盘 -->
         <CountryDashboard
+          v-else
           :country-id="activeTab as CountryId"
           :date-start="cattleStore.displayDateStart"
           :date-end="cattleStore.displayDateEnd"
@@ -165,7 +171,7 @@
         <!-- 各国牛肉产量对比 -->
         <ChartCard
           title="各国牛肉产量对比"
-          :option="buildGlobalBarOption(filteredGlobalData.beefProduction, highlightedCountry, GLOBAL_META.beefProduction)"
+          :option="beefProductionBarOption"
           :meta="GLOBAL_META.beefProduction"
           height="400px"
         />
@@ -173,7 +179,7 @@
         <!-- 全球产量趋势 -->
         <ChartCard
           title="全球牛肉产量趋势"
-          :option="buildAreaChart(filteredGlobalData.globalBeefTrend, '全球牛肉产量 (吨)', undefined, GLOBAL_META.globalBeefTrend)"
+          :option="globalBeefTrendAreaOption"
           :meta="GLOBAL_META.globalBeefTrend"
           height="360px"
         />
@@ -181,7 +187,7 @@
         <!-- 各国存栏量对比 -->
         <ChartCard
           title="各国牛存栏量对比"
-          :option="buildGlobalBarOption(filteredGlobalData.cattleStocks, highlightedCountry, GLOBAL_META.cattleStocks)"
+          :option="cattleStocksBarOption"
           :meta="GLOBAL_META.cattleStocks"
           height="400px"
         />
@@ -206,16 +212,31 @@
    */
   defineOptions({ name: 'CattleGlobalChartsOverview' })
 
-  import { ref, computed, onMounted, watch } from 'vue'
+  import { ref, shallowRef, computed, onMounted, watch, defineAsyncComponent } from 'vue'
   import dayjs from 'dayjs'
   import type { CountryId, OuterTabName, OuterTabConfig, ClimateData, PricePoint } from '@/types/cattle-global'
   import { aggregateClimateData, aggregateGlobalData, type GlobalOverviewData, GLOBAL_META } from '@/utils/cattle-global/country-aggregator'
-  import { buildAreaChart, buildGlobalBarOption } from '@/utils/cattle-global/echarts-builder'
+  // PR-3 (A1): 移除静态 import { buildAreaChart, buildGlobalBarOption }，
+  // 改为在 watcher 内 dynamic import，避免 cattle-global 首屏拉取 echarts-builder 全量
   import { formatNum, formatRelativeTime, isDataStale as checkStale } from '@/utils/cattle-global/formatters'
   import { useCattleGlobalStore } from '@/store/modules/cattle-global'
-  import CountryDashboard from './components/CountryDashboard.vue'
-  import ClimateDashboard from './components/ClimateDashboard.vue'
-  import ChartCard from './components/charts/ChartTableCard.vue'
+  // PR-3 (A5): 直接 import _shared/ChartTableCard，避免走 compat 壳
+  import ChartCard from '../_shared/ChartTableCard.vue'
+
+  // PR-3 (A1): 3 个 Dashboard 改为 defineAsyncComponent 异步加载。
+  // 切换 Tab 时按需拉取对应 chunk，首屏只加载活跃 Tab。
+  const BrazilDashboard = defineAsyncComponent(
+    () => import('./components/BrazilDashboard.vue')
+  )
+  const ArgentinaDashboard = defineAsyncComponent(
+    () => import('./components/ArgentinaDashboard.vue')
+  )
+  const CountryDashboard = defineAsyncComponent(
+    () => import('./components/CountryDashboard.vue')
+  )
+  const ClimateDashboard = defineAsyncComponent(
+    () => import('./components/ClimateDashboard.vue')
+  )
 
   const cattleStore = useCattleGlobalStore()
 
@@ -383,6 +404,56 @@
     }
     return marks
   })
+
+  // ── PR-3 (A1): 异步 echarts-builder 包装 ──
+  // buildAreaChart / buildGlobalBarOption 只在全球 Tab 使用，
+  // 故改为 dynamic import，让首屏不必拉取 echarts-builder.ts。
+  // module 缓存：首次访问时 import，后续依赖更新时复用已加载模块。
+  let _echartsBuilderPromise: Promise<typeof import('@/utils/cattle-global/echarts-builder')> | null = null
+  function loadEchartsBuilder() {
+    if (!_echartsBuilderPromise) {
+      _echartsBuilderPromise = import('@/utils/cattle-global/echarts-builder')
+    }
+    return _echartsBuilderPromise
+  }
+
+  /** 各国牛肉产量对比 — 横向条形图（ref 而非 computed，watcher 内异步赋值） */
+  const beefProductionBarOption = shallowRef<Record<string, unknown>>({})
+  /** 全球牛肉产量趋势 — 面积折线图 */
+  const globalBeefTrendAreaOption = shallowRef<Record<string, unknown>>({})
+  /** 各国牛存栏量对比 — 横向条形图 */
+  const cattleStocksBarOption = shallowRef<Record<string, unknown>>({})
+
+  // 当 global Tab 首次被激活或数据/高亮变化时，加载 builder 并重算各 option
+  watch(
+    [activeTab, filteredGlobalData, highlightedCountry],
+    async ([tab]) => {
+      if (tab !== 'global') return
+      try {
+        const { buildAreaChart, buildGlobalBarOption } = await loadEchartsBuilder()
+        beefProductionBarOption.value = buildGlobalBarOption(
+          filteredGlobalData.value.beefProduction,
+          highlightedCountry.value,
+          GLOBAL_META.beefProduction
+        )
+        globalBeefTrendAreaOption.value = buildAreaChart(
+          filteredGlobalData.value.globalBeefTrend,
+          '全球牛肉产量 (吨)',
+          undefined,
+          GLOBAL_META.globalBeefTrend
+        )
+        cattleStocksBarOption.value = buildGlobalBarOption(
+          filteredGlobalData.value.cattleStocks,
+          highlightedCountry.value,
+          GLOBAL_META.cattleStocks
+        )
+      } catch (e) {
+        // 静默失败，option 保持空对象，ChartTableCard 会显示空态
+        console.warn('[cattle-global] async echarts-builder load failed', e)
+      }
+    },
+    { immediate: true }
+  )
 
   // ── 数据提取辅助 ──
 

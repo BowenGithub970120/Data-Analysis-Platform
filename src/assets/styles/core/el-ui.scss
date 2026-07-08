@@ -21,9 +21,10 @@
   --el-messagebox-border-radius: var(--radius-md) !important;
   --el-popover-border-radius: var(--radius-md) !important;
 
-  .region .el-radio-button__original-radio:checked + .el-radio-button__inner {
-    color: var(--theme-color);
-  }
+}
+
+.region .el-radio-button__original-radio:checked + .el-radio-button__inner {
+  color: var(--theme-color);
 }
 
 // 优化 el-form-item 标签高度

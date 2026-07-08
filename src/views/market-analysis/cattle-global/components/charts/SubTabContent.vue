@@ -187,7 +187,8 @@
     buildMultiLineChart,
     buildDualLineChart
   } from '@/utils/cattle-global/echarts-builder'
-  import ChartCard from './ChartTableCard.vue'
+  // PR-3 (A5): 直接 import _shared/ChartTableCard，跳过 compat 壳
+  import ChartCard from '../../../_shared/ChartTableCard.vue'
   import KpiCards from './KpiCards.vue'
 
   const props = defineProps<{

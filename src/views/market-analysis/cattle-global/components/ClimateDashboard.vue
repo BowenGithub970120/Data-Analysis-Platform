@@ -60,7 +60,8 @@
   import type { ClimateData, PriceSeries, ChartMeta } from '@/types/cattle-global'
   import { buildAreaChart, buildMultiLineChart } from '@/utils/cattle-global/echarts-builder'
   import { CLIMATE_META } from '@/utils/cattle-global/country-aggregator'
-  import ChartCard from './charts/ChartTableCard.vue'
+  // PR-3 (A5): 直接 import _shared/ChartTableCard，跳过 compat 壳
+  import ChartCard from '../../_shared/ChartTableCard.vue'
 
   // ── Props ──
 

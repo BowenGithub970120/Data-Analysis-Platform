@@ -162,6 +162,70 @@ export interface ClimateData {
   enso: PricePoint[]
 }
 
+// ── B3 期货连续合约组（BrazilDashboard 用） ──
+
+export interface B3ContractPoint {
+  date: string
+  symbol: string
+}
+
+export interface B3ContractGroup {
+  /** 合约标识 (e.g. "BGIK25") */
+  monthCode: string
+  /** 用户可读标签 (e.g. "5月2025") */
+  label: string
+  /** K线 OHLC 序列 */
+  ohlc: OHLCPoint[]
+  /** 成交量序列 */
+  volume: PricePoint[]
+  /** 每日对应的合约代码（用于 tooltip） */
+  contractPoints: B3ContractPoint[]
+}
+
+// ── 巴西聚合数据（BrazilDashboard 用） ──
+
+export interface BrazilAggregatedData {
+  /** 告警信息（截断/失败等） */
+  warnings: string[]
+  // ── 上游：国际基准与贸易 ──
+  faoPriceUsd: PriceSeries[]
+  faoPricePpi: PriceSeries[]
+  comtradeBeefExport: PriceSeries[]
+  comtradeBeefImport: PriceSeries[]
+  comtradeBeefNetTrade: PriceSeries[]
+  // ── 中游：屠宰与生产 ──
+  stateSlaughterQuantity: PriceSeries[]
+  stateSlaughterQuantityShare: PriceSeries[]
+  stateSlaughterQuantityHalfYear: PriceSeries[]
+  stateSlaughterQuantityHalfYearShare: PriceSeries[]
+  stateSlaughterQuantityYear: PriceSeries[]
+  stateSlaughterQuantityYearShare: PriceSeries[]
+  stateSlaughterWeight: PriceSeries[]
+  stateSlaughterWeightShare: PriceSeries[]
+  stateSlaughterWeightHalfYear: PriceSeries[]
+  stateSlaughterWeightHalfYearShare: PriceSeries[]
+  stateSlaughterWeightYear: PriceSeries[]
+  stateSlaughterWeightYearShare: PriceSeries[]
+  stateSlaughterUnits: PriceSeries[]
+  stateSlaughterUnitsShare: PriceSeries[]
+  stateSlaughterUnitsHalfYear: PriceSeries[]
+  stateSlaughterUnitsHalfYearShare: PriceSeries[]
+  stateSlaughterUnitsYear: PriceSeries[]
+  stateSlaughterUnitsYearShare: PriceSeries[]
+  categoryQuantity: PriceSeries[]
+  categoryWeight: PriceSeries[]
+  categoryAvgWeight: PriceSeries[]
+  // ── 下游：价格与期货 ──
+  cepeaIpeaDual: { cepea: PricePoint[]; ipea: PricePoint[] }
+  cepeaMultiPriceBrl: PriceSeries[]
+  cepeaMultiPriceUsd: PriceSeries[]
+  cepeaBezerroPeso: PricePoint[]
+  beefCattleRatio: PriceSeries[]
+  b3Futures: OHLCPoint[]
+  b3ContractGroups: B3ContractGroup[]
+  b3AvailableMonths: B3ContractGroup[]
+}
+
 // ── 图表组件通用 Props ──
 
 export interface ChartPanelProps {
