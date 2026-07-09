@@ -30,17 +30,20 @@
         </ElSelect>
       </div>
 
-      <!-- 中：常用分类快捷入口 -->
-      <nav class="cgv2-header__quick-nav" aria-label="常用区域">
+      <!-- 中：全部 Tab 横向铺开（国家用国旗 icon） -->
+      <nav class="cgv2-header__nav" aria-label="区域导航">
         <button
-          v-for="tab in quickNavTabs"
+          v-for="tab in outerTabs"
           :key="tab.name"
-          class="cgv2-quick-btn"
-          :class="{ 'cgv2-quick-btn--active': activeTab === tab.name }"
+          class="cgv2-tab-btn"
+          :class="{ 'cgv2-tab-btn--active': activeTab === tab.name }"
           @click="onTabChange(tab.name)"
         >
-          <span class="cgv2-quick-btn__icon">{{ tab.icon }}</span>
-          <span class="cgv2-quick-btn__label">{{ tab.shortLabel }}</span>
+          <span v-if="countryFlagMap[tab.name as CountryId]" class="cgv2-tab-btn__icon">
+            {{ countryFlagMap[tab.name as CountryId] }}
+          </span>
+          <span v-else-if="tab.name === 'climate'" class="cgv2-tab-btn__icon">🌤️</span>
+          <span class="cgv2-tab-btn__label">{{ tab.shortLabel }}</span>
         </button>
       </nav>
 
@@ -70,9 +73,7 @@
             :class="{ 'cgv2-timestamp--stale': isDataStale }"
           >
             <span class="cgv2-timestamp__dot" />
-            <span class="cgv2-timestamp__text">
-              更新于 {{ formatRelativeTime(lastUpdated) }}
-            </span>
+            <span class="cgv2-timestamp__text"> 更新于 {{ formatRelativeTime(lastUpdated) }} </span>
             <button
               v-if="isDataStale"
               class="cgv2-timestamp__refresh"
@@ -94,8 +95,9 @@
     <div class="cgv2-page-title">
       <h2 class="cgv2-page-title__text">{{ activeTabLabel }}</h2>
       <span v-if="isCountryTab" class="cgv2-page-title__meta">国家 / 地区概览</span>
-      <span v-else-if="activeTab === 'climate'" class="cgv2-page-title__meta">气候与 ENSO 指标</span>
-      <span v-else-if="activeTab === 'global'" class="cgv2-page-title__meta">全球牛肉生产与存栏</span>
+      <span v-else-if="activeTab === 'climate'" class="cgv2-page-title__meta"
+        >气候与 ENSO 指标</span
+      >
     </div>
 
     <!-- 国家 Tab 内容 -->
@@ -118,10 +120,11 @@
       </div>
     </div>
 
-    <!-- 气候 Tab 内容 -->
+    <!-- 气候 Tab 内容（v2.4：20 张图不参与日期过滤，气候数据为全量历史指标） -->
+    <!-- 气候 Tab 内容（v2.4：日期范围作为第一层过滤，dataZoom 作为第二层） -->
     <div v-show="activeTab === 'climate'" class="cgv2-data-area">
       <ClimateDashboard
-        :data="filteredClimateData"
+        :data="climateData"
         :loading="climateLoading"
         :date-start="cattleStore.displayDateStart"
         :date-end="cattleStore.displayDateEnd"
@@ -129,73 +132,7 @@
     </div>
 
     <!-- 全球 Tab 内容 -->
-    <div v-show="activeTab === 'global'" class="cgv2-data-area">
-      <div v-if="globalLoading" class="cgv2-skeleton">
-        <ElSkeleton :rows="6" animated />
-      </div>
-      <div v-else-if="globalData" class="cgv2-global">
-        <!-- 年份筛选工具栏 -->
-        <div class="cgv2-global__toolbar">
-          <div class="cgv2-global__toolbar-left">
-            <span class="cgv2-global__toolbar-label">年份范围</span>
-            <ElSlider
-              v-model="globalYearRange"
-              :min="globalYearMin"
-              :max="globalYearMax"
-              range
-              :marks="globalYearMarks"
-              class="cgv2-global__year-slider"
-              @change="onGlobalYearChange"
-            />
-          </div>
-          <span class="cgv2-global__toolbar-hint">
-            {{ globalYearRange[0] }} — {{ globalYearRange[1] }}
-          </span>
-        </div>
-
-        <!-- KPI 卡片（可点击联动） -->
-        <div class="cgv2-global__kpi-row">
-          <div
-            v-for="kpi in globalKpis"
-            :key="kpi.label"
-            class="cgv2-global__kpi"
-            :class="{ 'cgv2-global__kpi--active': highlightedCountry === kpi.highlightKey }"
-            @click="highlightCountry(kpi.highlightKey)"
-          >
-            <span class="cgv2-global__kpi-label">{{ kpi.label }}</span>
-            <span class="cgv2-global__kpi-value">{{ formatNum(kpi.value) }}</span>
-            <span class="cgv2-global__kpi-unit">{{ kpi.unit }}</span>
-          </div>
-        </div>
-
-        <!-- 各国牛肉产量对比 -->
-        <ChartCard
-          title="各国牛肉产量对比"
-          :option="beefProductionBarOption"
-          :meta="GLOBAL_META.beefProduction"
-          height="400px"
-        />
-
-        <!-- 全球产量趋势 -->
-        <ChartCard
-          title="全球牛肉产量趋势"
-          :option="globalBeefTrendAreaOption"
-          :meta="GLOBAL_META.globalBeefTrend"
-          height="360px"
-        />
-
-        <!-- 各国存栏量对比 -->
-        <ChartCard
-          title="各国牛存栏量对比"
-          :option="cattleStocksBarOption"
-          :meta="GLOBAL_META.cattleStocks"
-          height="400px"
-        />
-      </div>
-      <div v-else class="cgv2-placeholder">
-        <el-empty description="全球数据加载失败" />
-      </div>
-    </div>
+    <!-- 全球 Tab 内容（已删除） -->
   </div>
 </template>
 
@@ -212,75 +149,93 @@
    */
   defineOptions({ name: 'CattleGlobalChartsOverview' })
 
-  import { ref, shallowRef, computed, onMounted, watch, defineAsyncComponent } from 'vue'
+  import { ref, computed, onMounted, watch, defineAsyncComponent } from 'vue'
   import dayjs from 'dayjs'
-  import type { CountryId, OuterTabName, OuterTabConfig, ClimateData, PricePoint } from '@/types/cattle-global'
-  import { aggregateClimateData, aggregateGlobalData, type GlobalOverviewData, GLOBAL_META } from '@/utils/cattle-global/country-aggregator'
-  // PR-3 (A1): 移除静态 import { buildAreaChart, buildGlobalBarOption }，
-  // 改为在 watcher 内 dynamic import，避免 cattle-global 首屏拉取 echarts-builder 全量
-  import { formatNum, formatRelativeTime, isDataStale as checkStale } from '@/utils/cattle-global/formatters'
+  import type { CountryId, OuterTabName, OuterTabConfig, ClimateData } from '@/types/cattle-global'
+  import { aggregateClimateData } from '@/utils/cattle-global/country-aggregator'
+  import { formatRelativeTime, isDataStale as checkStale } from '@/utils/cattle-global/formatters'
   import { useCattleGlobalStore } from '@/store/modules/cattle-global'
   // PR-3 (A5): 直接 import _shared/ChartTableCard，避免走 compat 壳
   import ChartCard from '../_shared/ChartTableCard.vue'
 
   // PR-3 (A1): 3 个 Dashboard 改为 defineAsyncComponent 异步加载。
   // 切换 Tab 时按需拉取对应 chunk，首屏只加载活跃 Tab。
-  const BrazilDashboard = defineAsyncComponent(
-    () => import('./components/BrazilDashboard.vue')
-  )
+  const BrazilDashboard = defineAsyncComponent(() => import('./components/BrazilDashboard.vue'))
   const ArgentinaDashboard = defineAsyncComponent(
     () => import('./components/ArgentinaDashboard.vue')
   )
-  const CountryDashboard = defineAsyncComponent(
-    () => import('./components/CountryDashboard.vue')
-  )
-  const ClimateDashboard = defineAsyncComponent(
-    () => import('./components/ClimateDashboard.vue')
-  )
+  const CountryDashboard = defineAsyncComponent(() => import('./components/CountryDashboard.vue'))
+  const ClimateDashboard = defineAsyncComponent(() => import('./components/ClimateDashboard.vue'))
 
   const cattleStore = useCattleGlobalStore()
 
   // ── Tab 配置 ──
 
   const outerTabs: OuterTabConfig[] = [
-    { name: 'brazil',       label: '巴西',       shortLabel: '巴西',   countryId: 'brazil',       hasSubTabs: true },
-    { name: 'argentina',    label: '阿根廷',     shortLabel: '阿根廷', countryId: 'argentina',    hasSubTabs: true },
-    { name: 'uruguay',      label: '乌拉圭',     shortLabel: '乌拉圭', countryId: 'uruguay',      hasSubTabs: true },
-    { name: 'usa',          label: '美国',       shortLabel: '美国',   countryId: 'usa',          hasSubTabs: true },
-    { name: 'canada',       label: '加拿大',     shortLabel: '加拿大', countryId: 'canada',       hasSubTabs: true },
-    { name: 'australia',    label: '澳大利亚',   shortLabel: '澳大利亚', countryId: 'australia',  hasSubTabs: true },
-    { name: 'new_zealand',  label: '新西兰',     shortLabel: '新西兰', countryId: 'new_zealand',  hasSubTabs: true },
-    { name: 'europe',       label: '欧盟',       shortLabel: '欧盟',   countryId: 'europe',       hasSubTabs: true },
-    { name: 'climate',      label: '气候分析',   shortLabel: '气候',   countryId: null,           hasSubTabs: false },
-    { name: 'global',       label: '全球总览',   shortLabel: '全球',   countryId: null,           hasSubTabs: false },
+    { name: 'brazil', label: '巴西', shortLabel: '巴西', countryId: 'brazil', hasSubTabs: true },
+    {
+      name: 'argentina',
+      label: '阿根廷',
+      shortLabel: '阿根廷',
+      countryId: 'argentina',
+      hasSubTabs: true
+    },
+    {
+      name: 'uruguay',
+      label: '乌拉圭',
+      shortLabel: '乌拉圭',
+      countryId: 'uruguay',
+      hasSubTabs: true
+    },
+    { name: 'usa', label: '美国', shortLabel: '美国', countryId: 'usa', hasSubTabs: true },
+    {
+      name: 'canada',
+      label: '加拿大',
+      shortLabel: '加拿大',
+      countryId: 'canada',
+      hasSubTabs: true
+    },
+    {
+      name: 'australia',
+      label: '澳大利亚',
+      shortLabel: '澳大利亚',
+      countryId: 'australia',
+      hasSubTabs: true
+    },
+    {
+      name: 'new_zealand',
+      label: '新西兰',
+      shortLabel: '新西兰',
+      countryId: 'new_zealand',
+      hasSubTabs: true
+    },
+    { name: 'europe', label: '欧盟', shortLabel: '欧盟', countryId: 'europe', hasSubTabs: true },
+    { name: 'climate', label: '气候分析', shortLabel: '气候', countryId: null, hasSubTabs: false }
   ]
 
   /** 国家Tab（不含气候和全球） */
-  const countryTabs = computed(() =>
-    outerTabs.filter((t) => t.countryId !== null)
-  )
+  const countryTabs = computed(() => outerTabs.filter((t) => t.countryId !== null))
 
   /** 专题Tab（气候 + 全球） */
-  const specialTabs = computed(() =>
-    outerTabs.filter((t) => t.countryId === null)
-  )
+  const specialTabs = computed(() => outerTabs.filter((t) => t.countryId === null))
 
-  /** 快捷导航按钮（桌面端常用入口） */
-  const quickNavTabs = [
-    { name: 'brazil' as OuterTabName, label: '巴西', shortLabel: '巴西', icon: '🇧🇷' },
-    { name: 'usa' as OuterTabName, label: '美国', shortLabel: '美国', icon: '🇺🇸' },
-    { name: 'australia' as OuterTabName, label: '澳大利亚', shortLabel: '澳洲', icon: '🇦🇺' },
-    { name: 'climate' as OuterTabName, label: '气候分析', shortLabel: '气候', icon: '🌤️' },
-    { name: 'global' as OuterTabName, label: '全球总览', shortLabel: '全球', icon: '🌍' },
-  ]
+  /** 国家 Tab 的国旗 emoji 映射 */
+  const countryFlagMap: Record<CountryId, string> = {
+    brazil: '🇧🇷',
+    argentina: '🇦🇷',
+    uruguay: '🇺🇾',
+    usa: '🇺🇸',
+    canada: '🇨🇦',
+    australia: '🇦🇺',
+    new_zealand: '🇳🇿',
+    europe: '🇪🇺'
+  }
 
   // ── 响应式状态 ──
 
   const activeTab = ref<OuterTabName>('brazil')
   const climateData = ref<ClimateData | null>(null)
   const climateLoading = ref(false)
-  const globalData = ref<GlobalOverviewData | null>(null)
-  const globalLoading = ref(false)
   const countryTabMounted = ref(false)
   const lastUpdated = ref<string | null>(null)
 
@@ -297,7 +252,7 @@
     if (cattleStore.displayDateStart && cattleStore.displayDateEnd) {
       dateRange.value = [
         dayjs(cattleStore.displayDateStart).format('YYYY-MM'),
-        dayjs(cattleStore.displayDateEnd).format('YYYY-MM'),
+        dayjs(cattleStore.displayDateEnd).format('YYYY-MM')
       ]
     } else {
       dateRange.value = [DEFAULT_START, DEFAULT_END]
@@ -316,40 +271,17 @@
     }
   }
 
-  /** 按日期范围过滤 PricePoint 数组 */
-  function filterByDateRange<T extends { date: string }>(items: T[]): T[] {
-    const start = cattleStore.displayDateStart
-    const end = cattleStore.displayDateEnd
-    if (!start && !end) return items
-    return items.filter((item) => {
-      if (start && item.date < start) return false
-      if (end && item.date > end) return false
-      return true
-    })
-  }
-
-  /** 过滤后的气候数据 */
-  const filteredClimateData = computed(() => {
-    if (!climateData.value) return null
-    return {
-      temperature: filterByDateRange(climateData.value.temperature),
-      precipitation: filterByDateRange(climateData.value.precipitation),
-      enso: filterByDateRange(climateData.value.enso),
-    }
-  })
-
-  // 监听日期变化自动刷新气候数据时间戳
+  // 监听日期变化 → 重新加载气候数据（第一层过滤：日期范围）
   watch(
     () => [cattleStore.displayDateStart, cattleStore.displayDateEnd],
-    () => { updateTimestamp() }
+    () => {
+      if (activeTab.value === 'climate') {
+        loadClimateData()
+      } else {
+        updateTimestamp()
+      }
+    }
   )
-
-  // ── 全球Tab交互状态 ──
-
-  const globalYearRange = ref<[number, number]>([2000, 2024])
-  const globalYearMin = ref(1961)
-  const globalYearMax = ref(2024)
-  const highlightedCountry = ref<string | null>(null)
 
   /** 当前 Tab 标签文案 */
   const activeTabLabel = computed(() => {
@@ -364,108 +296,6 @@
 
   const isDataStale = computed(() => checkStale(lastUpdated.value, 1))
 
-  /** 全球Tab的KPI卡片（可点击联动） */
-  const globalKpis = computed(() => {
-    if (!globalData.value) return []
-    const production = globalData.value.beefProduction
-    const totalProduction = production.reduce((s, c) => s + c.value, 0)
-    return [
-      { label: '全球牛肉年产量', value: totalProduction, unit: '吨', highlightKey: 'total' },
-      { label: '统计国家数', value: production.length, unit: '个', highlightKey: 'countries' },
-      { label: '最大产出国', value: production.length > 0 ? Math.max(...production.map(c => c.value)) : 0, unit: '吨', highlightKey: 'max' },
-    ]
-  })
-
-  /** 按年份筛选后的全球数据 */
-  const filteredGlobalData = computed(() => {
-    if (!globalData.value) return { beefProduction: [], globalBeefTrend: [], cattleStocks: [] }
-
-    const [yearStart, yearEnd] = globalYearRange.value
-
-    const filterByYear = (items: any[]) =>
-      items.filter((item) => {
-        const year = extractYear(item)
-        return year >= yearStart && year <= yearEnd
-      })
-
-    return {
-      beefProduction: globalData.value.beefProduction,
-      globalBeefTrend: filterByYear(globalData.value.globalBeefTrend),
-      cattleStocks: filterByYear(globalData.value.cattleStocks),
-    }
-  })
-
-  /** 年份滑块刻度标记 */
-  const globalYearMarks = computed(() => {
-    const marks: Record<number, string> = {}
-    const step = Math.ceil((globalYearMax.value - globalYearMin.value) / 4)
-    for (let y = globalYearMin.value; y <= globalYearMax.value; y += step) {
-      marks[y] = String(y)
-    }
-    return marks
-  })
-
-  // ── PR-3 (A1): 异步 echarts-builder 包装 ──
-  // buildAreaChart / buildGlobalBarOption 只在全球 Tab 使用，
-  // 故改为 dynamic import，让首屏不必拉取 echarts-builder.ts。
-  // module 缓存：首次访问时 import，后续依赖更新时复用已加载模块。
-  let _echartsBuilderPromise: Promise<typeof import('@/utils/cattle-global/echarts-builder')> | null = null
-  function loadEchartsBuilder() {
-    if (!_echartsBuilderPromise) {
-      _echartsBuilderPromise = import('@/utils/cattle-global/echarts-builder')
-    }
-    return _echartsBuilderPromise
-  }
-
-  /** 各国牛肉产量对比 — 横向条形图（ref 而非 computed，watcher 内异步赋值） */
-  const beefProductionBarOption = shallowRef<Record<string, unknown>>({})
-  /** 全球牛肉产量趋势 — 面积折线图 */
-  const globalBeefTrendAreaOption = shallowRef<Record<string, unknown>>({})
-  /** 各国牛存栏量对比 — 横向条形图 */
-  const cattleStocksBarOption = shallowRef<Record<string, unknown>>({})
-
-  // 当 global Tab 首次被激活或数据/高亮变化时，加载 builder 并重算各 option
-  watch(
-    [activeTab, filteredGlobalData, highlightedCountry],
-    async ([tab]) => {
-      if (tab !== 'global') return
-      try {
-        const { buildAreaChart, buildGlobalBarOption } = await loadEchartsBuilder()
-        beefProductionBarOption.value = buildGlobalBarOption(
-          filteredGlobalData.value.beefProduction,
-          highlightedCountry.value,
-          GLOBAL_META.beefProduction
-        )
-        globalBeefTrendAreaOption.value = buildAreaChart(
-          filteredGlobalData.value.globalBeefTrend,
-          '全球牛肉产量 (吨)',
-          undefined,
-          GLOBAL_META.globalBeefTrend
-        )
-        cattleStocksBarOption.value = buildGlobalBarOption(
-          filteredGlobalData.value.cattleStocks,
-          highlightedCountry.value,
-          GLOBAL_META.cattleStocks
-        )
-      } catch (e) {
-        // 静默失败，option 保持空对象，ChartTableCard 会显示空态
-        console.warn('[cattle-global] async echarts-builder load failed', e)
-      }
-    },
-    { immediate: true }
-  )
-
-  // ── 数据提取辅助 ──
-
-  function extractYear(item: any): number {
-    if (item.date) {
-      const y = parseInt(String(item.date).slice(0, 4), 10)
-      if (!isNaN(y)) return y
-    }
-    if (item.year) return item.year
-    return 0
-  }
-
   // ── Tab 切换回调 ──
 
   function onTabChange(tabName: string | OuterTabName): void {
@@ -479,15 +309,17 @@
     if (name === 'climate' && !climateData.value) {
       loadClimateData()
     }
-    if (name === 'global' && !globalData.value) {
-      loadGlobalData()
-    }
   }
 
   async function loadClimateData(): Promise<void> {
     climateLoading.value = true
     try {
-      climateData.value = await aggregateClimateData()
+      // 第一层：日期范围（来自顶部"数据周期"选择器）→ 后端 SQL 过滤
+      const range =
+        cattleStore.displayDateStart && cattleStore.displayDateEnd
+          ? { start: cattleStore.displayDateStart, end: cattleStore.displayDateEnd }
+          : undefined
+      climateData.value = await aggregateClimateData(range)
       updateTimestamp()
     } catch {
       climateData.value = null
@@ -496,49 +328,12 @@
     }
   }
 
-  async function loadGlobalData(): Promise<void> {
-    globalLoading.value = true
-    try {
-      globalData.value = await aggregateGlobalData()
-      updateTimestamp()
-      // 根据实际数据调整年份范围
-      if (globalData.value) {
-        const years = [
-          ...globalData.value.globalBeefTrend.map(extractYear),
-          ...globalData.value.cattleStocks.map(extractYear),
-        ].filter((y) => y > 0)
-        if (years.length > 0) {
-          globalYearMin.value = Math.min(...years)
-          globalYearMax.value = Math.max(...years)
-          globalYearRange.value = [globalYearMin.value, globalYearMax.value]
-        }
-      }
-    } catch {
-      globalData.value = null
-    } finally {
-      globalLoading.value = false
-    }
-  }
-
-  // ── 全球Tab交互 ──
-
-  function highlightCountry(key: string | null): void {
-    highlightedCountry.value = highlightedCountry.value === key ? null : key
-  }
-
-  function onGlobalYearChange(): void {
-    // 年份变化时，图表通过 filteredGlobalData 自动更新
-  }
-
   // ── 刷新 ──
 
   function refreshCurrentTab(): void {
     if (activeTab.value === 'climate') {
       climateData.value = null
       loadClimateData()
-    } else if (activeTab.value === 'global') {
-      globalData.value = null
-      loadGlobalData()
     } else if (isCountryTab.value) {
       // 国家Tab由CountryDashboard内部管理，这里只更新时间戳
       updateTimestamp()
@@ -609,24 +404,22 @@
       transition: box-shadow 0.2s ease;
 
       &:hover {
-        box-shadow: 0 0 0 1px var(--art-primary, #5B8DEF) inset;
+        box-shadow: 0 0 0 1px var(--art-primary, #5b8def) inset;
       }
     }
   }
 
-  // ── 桌面端导航 ──
+  // ── 桌面端导航：全部 Tab 横向铺开 ──
 
-  .cgv2-header__nav--desktop {
-    display: none;
-  }
-
-  .cgv2-header__quick-nav {
+  .cgv2-header__nav {
     display: flex;
     gap: 6px;
     flex-wrap: wrap;
+    flex: 1;
+    justify-content: center;
   }
 
-  .cgv2-quick-btn {
+  .cgv2-tab-btn {
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -641,25 +434,25 @@
     white-space: nowrap;
 
     &:hover {
-      border-color: var(--art-primary, #5B8DEF);
-      color: var(--art-primary, #5B8DEF);
+      border-color: var(--art-primary, #5b8def);
+      color: var(--art-primary, #5b8def);
       background: var(--art-primary-10, rgba(91, 141, 239, 0.1));
     }
 
     &--active {
-      border-color: var(--art-primary, #5B8DEF);
-      color: var(--art-primary, #5B8DEF);
+      border-color: var(--art-primary, #5b8def);
+      color: var(--art-primary, #5b8def);
       background: var(--art-primary-10, rgba(91, 141, 239, 0.1));
       font-weight: 600;
     }
   }
 
-  .cgv2-quick-btn__icon {
+  .cgv2-tab-btn__icon {
     font-size: 14px;
     line-height: 1;
   }
 
-  .cgv2-quick-btn__label {
+  .cgv2-tab-btn__label {
     line-height: 1;
   }
 
@@ -696,8 +489,8 @@
     }
 
     &--active {
-      color: var(--art-primary, #5B8DEF);
-      border-bottom-color: var(--art-primary, #5B8DEF);
+      color: var(--art-primary, #5b8def);
+      border-bottom-color: var(--art-primary, #5b8def);
     }
   }
 
@@ -886,14 +679,14 @@
     transition: all 0.2s ease;
 
     &:hover {
-      border-color: var(--art-primary, #5B8DEF);
+      border-color: var(--art-primary, #5b8def);
       box-shadow: var(--shadow-sm);
     }
 
     &--active {
-      border-color: var(--art-primary, #5B8DEF);
+      border-color: var(--art-primary, #5b8def);
       background: var(--art-primary-10, rgba(91, 141, 239, 0.08));
-      box-shadow: 0 0 0 1px var(--art-primary, #5B8DEF) inset;
+      box-shadow: 0 0 0 1px var(--art-primary, #5b8def) inset;
     }
   }
 
@@ -917,10 +710,6 @@
   // ── 响应式 ──
 
   @media (max-width: 1023.98px) {
-    .cgv2-header__quick-nav {
-      display: none;
-    }
-
     .cgv2-header__current {
       flex: 1;
     }
@@ -976,8 +765,13 @@
   // ── 动画 ──
 
   @keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.4; }
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.4;
+    }
   }
 </style>
 

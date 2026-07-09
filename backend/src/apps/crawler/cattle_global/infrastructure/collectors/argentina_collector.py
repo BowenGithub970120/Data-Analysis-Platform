@@ -1,7 +1,7 @@
 """Argentina 数据采集器。
 
-数据来源：阿根廷农业部（MAGyP / SENASA）公开数据。
-采集方式：SENASA XLS/XLSX 文件下载 → 源 DB → 增量同步到目标 DB。
+数据来源：阿根廷农业部（MAGyP）公开数据。
+采集方式：MAGyP CKAN API / IPCVA Agrositio HTML 解析 → 源 DB → 增量同步到目标 DB。
 """
 
 from __future__ import annotations
@@ -18,8 +18,7 @@ logger = logging.getLogger(__name__)
 class ArgentinaCollector(BaseCollector):
     """阿根廷牛肉产业数据采集器。
 
-    采集 SENASA 屠宰量、存栏量、出口等数据，
-    以及 MAGyP 市场价格数据。
+    采集 MAGyP 行业指标、市场价格数据，以及 IPCVA 价格/产量数据。
     """
 
     source_name: str = "argentina"
@@ -32,42 +31,27 @@ class ArgentinaCollector(BaseCollector):
         "ipcva_precios_pie",
         "ipcva_production",
         "magyp_industry_indicators",
-        "senasa_carne_pais",
-        "senasa_carne_rubro_mes",
-        "senasa_crns_operaci_n_por_especie",
-        "senasa_crns_pais_por_operaci_n",
-        "senasa_lacteos_pais",
     ]
     # NOTE: Dropped tables (MAGyP URLs 404 or data source unavailable):
     # ipcva_consumption, magyp_beef_prod_kt, magyp_faena_total, magyp_leche_cruda,
     # magyp_meat_export_kt, magyp_novillos_precio, magyp_slaughter_khs, magyp_steer_price
+    # NOTE: SENASA tables removed (2013-2018 static snapshots, superseded by magyp_industry_indicators):
+    # senasa_carne_pais, senasa_carne_rubro_mes, senasa_crns_operacion_por_especie,
+    # senasa_crns_pais_por_operacion, senasa_lacteos_pais
     # NOTE: Legacy tables kept in DB but not in _TABLES (no active adapter):
     # international_price, mercosur_price, monthly_summary,
     # magyp_cattle_indicators/price/slaughter, magyp_international/mercosur/monthly
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
-        """从 SENASA + MAGyP + IPCVA 下载数据文件。"""
+        """从 MAGyP + IPCVA 下载数据文件。"""
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.argentina_ipcva import (
             fetch_argentina_ipcva,
         )
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.argentina_magyp import fetch_argentina_magyp
-        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.argentina_senasa import (
-            fetch_argentina_senasa,
-        )
 
         total_inserted = 0
         total_skipped = 0
         total_errors = 0
-
-        # SENASA
-        try:
-            result = await fetch_argentina_senasa(self._source_db_path)
-            total_inserted += result["inserted"]
-            total_skipped += result["skipped"]
-            total_errors += result["errors"]
-        except Exception as e:
-            logger.exception("SENASA fetch failed: %s", e)
-            total_errors += 1
 
         # MAGyP
         try:

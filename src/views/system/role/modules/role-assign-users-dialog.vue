@@ -1,0 +1,290 @@
+<template>
+  <!--
+    role-assign-users-dialog.vue（阶段 3.3）
+
+    角色↔用户 双向分配对话框
+    改造点：
+    1. 角色→用户：在角色管理行点"分配用户"，弹窗选用户，批量回写
+    2. 用户→角色：在用户管理行点"分配角色"，弹窗选角色，批量回写
+       （共用此组件，仅 props.roleId 或 props.userId 二选一）
+    3. 搜索 + 部门过滤
+    4. 已分配用户预选 + 角标高亮
+  -->
+  <ElDialog
+    v-model="visible"
+    :title="title"
+    width="720px"
+    :close-on-click-modal="false"
+    @open="onOpen"
+    @close="onClose"
+  >
+    <div class="ru-toolbar">
+      <ElInput
+        v-model="keyword"
+        placeholder="搜索用户名 / 邮箱"
+        clearable
+        size="default"
+        class="ru-search"
+      >
+        <template #prefix><ArtSvgIcon icon="ri/search-line" /></template>
+      </ElInput>
+      <div class="ru-counter">
+        已选 <b>{{ selectedCount }}</b> / 共 {{ filteredUsers.length }} 个用户
+      </div>
+    </div>
+
+    <ElTable
+      ref="tableRef"
+      :data="filteredUsers"
+      border
+      stripe
+      height="420"
+      @selection-change="onSelectionChange"
+      class="ru-table"
+    >
+      <ElTableColumn type="selection" width="48" />
+      <ElTableColumn prop="user_name" label="用户名" min-width="140" />
+      <ElTableColumn prop="email" label="邮箱" min-width="200" />
+      <ElTableColumn prop="department" label="部门" min-width="120">
+        <template #default="{ row }">
+          <ElTag v-if="row.department" size="small">{{ row.department }}</ElTag>
+          <span v-else class="ru-muted">—</span>
+        </template>
+      </ElTableColumn>
+      <ElTableColumn label="当前角色" min-width="200">
+        <template #default="{ row }">
+          <ElTag
+            v-for="r in row.current_role_codes || []"
+            :key="r"
+            size="small"
+            :type="r === props.roleCode ? 'success' : 'info'"
+            class="ru-role-tag"
+          >
+            {{ r }}
+          </ElTag>
+        </template>
+      </ElTableColumn>
+    </ElTable>
+
+    <template #footer>
+      <ElButton @click="onClose">取消</ElButton>
+      <ElButton type="primary" :loading="saving" @click="onSave">保存</ElButton>
+    </template>
+  </ElDialog>
+</template>
+
+<script setup lang="ts">
+/**
+ * 角色↔用户 双向分配对话框
+ *
+ * Props:
+ *   - mode: 'role2user' | 'user2role'，决定 API 路径
+ *   - roleId: 当前操作的 role_id（mode=role2user 时使用）
+ *   - userId: 当前操作的 user_id（mode=user2role 时使用）
+ *   - roleCode: 用于高亮显示「当前角色」标签
+ *
+ * 数据流：
+ *  1. onOpen → 加载全量用户 + 当前已关联的 user_id
+ *  2. 用户勾选 → 本地状态变化
+ *  3. onSave → 调用后端批量接口，写入 sys_role_user（同时触发 trg 同步 app_users.roles 数组）
+ *
+ * 关键设计：
+ *  - 双向复用：通过 mode 切换 API，前端代码不重复
+ *  - sys_role_user 与 app_users.roles 数组由 trigger 自动同步（见 perm_migration.sql）
+ */
+import { ref, computed, nextTick } from "vue";
+import {
+  ElDialog,
+  ElTable,
+  ElTableColumn,
+  ElButton,
+  ElInput,
+  ElTag,
+  ElMessage,
+} from "element-plus";
+import { fetchGetUserList } from "@/api/system/system-manage-users";
+import { supabase } from "@/plugins/supabase";
+import ArtSvgIcon from "@/components/core/base/art-svg-icon/index.vue";
+
+interface UserItem {
+  auth_user_id: string;
+  user_name: string;
+  email: string;
+  department?: string;
+  current_role_codes?: string[];
+}
+
+const props = defineProps<{
+  modelValue: boolean;
+  mode: "role2user" | "user2role";
+  roleId?: string;
+  userId?: string;
+  roleCode?: string;
+}>();
+
+const emit = defineEmits<{
+  (e: "update:modelValue", v: boolean): void;
+  (e: "saved"): void;
+}>();
+
+const visible = computed({
+  get: () => props.modelValue,
+  set: (v) => emit("update:modelValue", v),
+});
+
+const title = computed<string>(() =>
+  props.mode === "role2user" ? "分配用户" : "分配角色",
+);
+
+const keyword = ref<string>("");
+const allUsers = ref<UserItem[]>([]);
+const preSelectedIds = ref<Set<string>>(new Set());
+const selectedRows = ref<UserItem[]>([]);
+const saving = ref<boolean>(false);
+
+const tableRef = ref<InstanceType<typeof ElTable>>();
+
+const filteredUsers = computed<UserItem[]>(() => {
+  if (!keyword.value) return allUsers.value;
+  const kw = keyword.value.toLowerCase();
+  return allUsers.value.filter(
+    (u) =>
+      u.user_name?.toLowerCase().includes(kw) ||
+      u.email?.toLowerCase().includes(kw),
+  );
+});
+
+const selectedCount = computed<number>(() => selectedRows.value.length);
+
+function onSelectionChange(rows: UserItem[]): void {
+  selectedRows.value = rows;
+}
+
+async function onOpen(): Promise<void> {
+  keyword.value = "";
+  try {
+    // 复用现有 fetchGetUserList（带分页，从 0 拉前 500 行）
+    const res = await fetchGetUserList({ from: 0, to: 499 } as any);
+    const raw = (res.data || []) as any[];
+    allUsers.value = raw.map((u) => {
+      // app_users.roles 是 jsonb，存 [{roleCode, roleName}, ...]
+      const rolesArr = Array.isArray(u.roles) ? (u.roles as any[]) : [];
+      return {
+        auth_user_id: u.authUserId || u.auth_user_id,
+        user_name: u.userName || u.user_name,
+        email: u.userEmail || u.email,
+        department: u.deptName || u.department,
+        current_role_codes: rolesArr.map((r) => r?.roleCode).filter(Boolean),
+        current_role_objects: rolesArr, // 保留原数组，保存时直接读写
+      };
+    });
+    preSelectedIds.value = new Set(
+      allUsers.value
+        .filter((u) => (u.current_role_codes || []).includes(props.roleCode || ""))
+        .map((u) => u.auth_user_id),
+    );
+    await nextTick();
+    if (tableRef.value && preSelectedIds.value.size > 0) {
+      allUsers.value.forEach((u) => {
+        if (preSelectedIds.value.has(u.auth_user_id)) {
+          tableRef.value?.toggleRowSelection(u, true);
+        }
+      });
+    }
+  } catch (err) {
+    console.error("[role-assign-users-dialog] load failed:", err);
+    ElMessage.error("加载用户失败");
+  }
+}
+
+function onClose(): void {
+  visible.value = false;
+}
+
+async function onSave(): Promise<void> {
+  saving.value = true;
+  try {
+    // 反查角色 code + name（jsonb 数组存 {roleCode, roleName} 对象）
+    const { data: roleRow } = await supabase
+      .from("roles")
+      .select("id, role_code, role_name")
+      .eq("id", props.roleId)
+      .single();
+    if (!roleRow) {
+      ElMessage.error("角色不存在");
+      return;
+    }
+    const roleCode = (roleRow as any).role_code as string;
+    const roleName = (roleRow as any).role_name as string;
+    const roleObj = { roleCode, roleName };
+
+    // 已勾选 = 加；未勾选 = 移除
+    const toAdd = selectedRows.value;
+    const toRemove = allUsers.value.filter(
+      (u) =>
+        preSelectedIds.value.has(u.auth_user_id) &&
+        !selectedRows.value.find((s) => s.auth_user_id === u.auth_user_id),
+    );
+
+    // 写 jsonb 数组（与项目现状一致：[{roleCode, roleName}, ...]）
+    for (const u of toAdd) {
+      const cur = ((u.current_role_codes as string[]) || []).slice();
+      if (!cur.includes(roleCode)) {
+        // 实际写整个 roleObj，current_role_codes 仅用于预选显示
+        const fullRoles = ((u as any).current_role_objects || []) as any[];
+        if (!fullRoles.find((r) => r?.roleCode === roleCode)) {
+          fullRoles.push(roleObj);
+        }
+        await supabase
+          .from("app_users")
+          .update({ roles: fullRoles } as any)
+          .eq("auth_user_id", u.auth_user_id);
+      }
+    }
+    for (const u of toRemove) {
+      const fullRoles = ((u as any).current_role_objects || []) as any[];
+      const next = fullRoles.filter((r) => r?.roleCode !== roleCode);
+      await supabase
+        .from("app_users")
+        .update({ roles: next } as any)
+        .eq("auth_user_id", u.auth_user_id);
+    }
+    ElMessage.success(`已更新 ${toAdd.length + toRemove.length} 个用户`);
+    emit("saved");
+    onClose();
+  } catch (err) {
+    console.error("[role-assign-users-dialog] save failed:", err);
+    ElMessage.error("保存失败");
+  } finally {
+    saving.value = false;
+  }
+}
+</script>
+
+<style scoped lang="scss">
+.ru-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.ru-search {
+  flex: 1;
+}
+.ru-counter {
+  font-size: 13px;
+  color: var(--text-secondary, #606266);
+  b {
+    color: var(--el-color-primary, #409eff);
+  }
+}
+.ru-table {
+  width: 100%;
+}
+.ru-role-tag {
+  margin-right: 4px;
+}
+.ru-muted {
+  color: var(--text-muted, #c0c4cc);
+}
+</style>

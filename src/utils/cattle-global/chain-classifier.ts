@@ -14,18 +14,18 @@
 
 export type ChainType = 'upstream' | 'midstream' | 'downstream'
 export type ChainSubcategory =
-  | 'climate'           // 上游 - 气候
-  | 'feed'              // 上游 - 饲料/原料
-  | 'byproduct'         // 上游 - 副业/替代蛋白
-  | 'inventory'         // 中游 - 存栏
-  | 'slaughter'         // 中游 - 屠宰
-  | 'production'        // 中游 - 产量
-  | 'industry'          // 中游 - 行业指标
-  | 'price'             // 下游 - 现货/期货
-  | 'export'            // 下游 - 出口/贸易
-  | 'wholesale'         // 下游 - 批发
-  | 'retail'            // 下游 - 零售/消费
-  | 'global'            // 下游 - 全球贸易
+  | 'climate' // 上游 - 气候
+  | 'feed' // 上游 - 饲料/原料
+  | 'byproduct' // 上游 - 副业/替代蛋白
+  | 'inventory' // 中游 - 存栏
+  | 'slaughter' // 中游 - 屠宰
+  | 'production' // 中游 - 产量
+  | 'industry' // 中游 - 行业指标
+  | 'price' // 下游 - 现货/期货
+  | 'export' // 下游 - 出口/贸易
+  | 'wholesale' // 下游 - 批发
+  | 'retail' // 下游 - 零售/消费
+  | 'global' // 下游 - 全球贸易
   | 'other'
 
 export interface ChainInfo {
@@ -38,9 +38,26 @@ export interface ChainInfo {
 
 // ── 气候表（白名单）────────────────────────────────────
 const CLIMATE_TABLES = new Set([
-  'nasa_gistemp', 'oni', 'soi', 'ao_aao', 'atl_sst', 'ea_wr',
-  'iod', 'mei', 'mjo_vp200', 'nao', 'nino_sst', 'nino_weekly',
-  'olr', 'pac_warmpool', 'pdo', 'qbo', 'teleconn', 'tna_tsa', 'tni', 'whwp'
+  'nasa_gistemp',
+  'oni',
+  'soi',
+  'ao_aao',
+  'atl_sst',
+  'ea_wr',
+  'iod',
+  'mei',
+  'mjo_vp200',
+  'nao',
+  'nino_sst',
+  'nino_weekly',
+  'olr',
+  'pac_warmpool',
+  'pdo',
+  'qbo',
+  'teleconn',
+  'tna_tsa',
+  'tni',
+  'whwp'
 ])
 
 // ── 分类规则 ────────────────────────────────────────────
@@ -75,7 +92,7 @@ const RULES: Array<{
     subcategory: 'byproduct',
     label: '副业',
     order: 3,
-    match: (_s, t) => /hog|sheep|greenhouse/i.test(t)
+    match: (_s, t) => /hog|sheep/i.test(t)
   },
 
   // ── 中游：存栏 ──
@@ -84,7 +101,10 @@ const RULES: Array<{
     subcategory: 'inventory',
     label: '存栏',
     order: 4,
-    match: (_s, t) => /inventory|stocks|herd|livestock|cattle_supply|calf_crop|cattle_cows|cattle_heifers|cattle_inshipments|cattle_marketings|cattle_operations|cattle_steers|cattle_feeding|feeder_supply|heifers_herd|cattle_all_inventory|cattle_inventory|nz_livestock/.test(t)
+    match: (_s, t) =>
+      /inventory|stocks|herd|livestock|cattle_supply|calf_crop|cattle_cows|cattle_heifers|cattle_inshipments|cattle_marketings|cattle_operations|cattle_steers|cattle_feeding|feeder_supply|heifers_herd|cattle_all_inventory|cattle_inventory|nz_livestock/.test(
+        t
+      )
   },
 
   // ── 中游：屠宰 ──
@@ -93,7 +113,10 @@ const RULES: Array<{
     subcategory: 'slaughter',
     label: '屠宰',
     order: 5,
-    match: (_s, t) => /faena|slaughter|abate|abqu|abpe|nz_weekly_slaughter|usda_livestock_slaughter|usda_slaughter_/.test(t)
+    match: (_s, t) =>
+      /faena|slaughter|abate|abqu|abpe|nz_weekly_slaughter|usda_livestock_slaughter|usda_slaughter_/.test(
+        t
+      )
   },
 
   // ── 中游：产量（肉/奶/加工）──
@@ -102,7 +125,10 @@ const RULES: Array<{
     subcategory: 'production',
     label: '产量',
     order: 6,
-    match: (_s, t) => /meat_prod|milk_prod|meat_stats|meat_supply|usda_meat_supply|nass_cattle|euro_meat_prod|usda_weekly_meat_production|ipcva_production|usda_dairy/.test(t)
+    match: (_s, t) =>
+      /meat_prod|milk_prod|meat_stats|meat_supply|usda_meat_supply|nass_cattle|euro_meat_prod|usda_weekly_meat_production|ipcva_production|usda_dairy/.test(
+        t
+      )
   },
 
   // ── 中游：行业指标 ──
@@ -111,7 +137,10 @@ const RULES: Array<{
     subcategory: 'industry',
     label: '行业指标',
     order: 7,
-    match: (_s, t) => /indicators|industry_indicators|monthly_summary|magyp_monthly_summary|senasa_crns|senasa_carne_rubro|senasa_lacteos|senasa_carne_pais|inac_monthly_slaughter|inac_monthly_weights|inac_annual_slaughter|inac_weekly_dressing|euro_milk|euro_meat_prod/.test(t)
+    match: (_s, t) =>
+      /indicators|industry_indicators|monthly_summary|magyp_monthly_summary|senasa_crns|senasa_carne_rubro|senasa_lacteos|senasa_carne_pais|inac_monthly_slaughter|inac_monthly_weights|inac_annual_slaughter|inac_weekly_dressing|euro_milk|euro_meat_prod/.test(
+        t
+      )
   },
 
   // ── 下游：价格 ──
@@ -120,7 +149,10 @@ const RULES: Array<{
     subcategory: 'price',
     label: '价格',
     order: 8,
-    match: (_s, t) => /price|precio|gancho|pie|bgi_futures|cepea|ipcva_precios|ipcva_consumer|ipcva_avg_weights|b3_bgi|fao_prices|usda_wholesale_prices|usda_livestock_prices|statcan_livestock_value_per_head|statcan_farm_product_prices|aus_export_price_idx|inac_precios|magyp_mercosur_price|magyp_international_price|ipea_deral|ipea_ifs/.test(t)
+    match: (_s, t) =>
+      /price|precio|gancho|pie|bgi_futures|cepea|ipcva_precios|ipcva_consumer|ipcva_avg_weights|b3_bgi|fao_prices|usda_wholesale_prices|usda_livestock_prices|statcan_livestock_value_per_head|statcan_farm_product_prices|aus_export_price_idx|inac_precios|magyp_mercosur_price|magyp_international_price|ipea_deral|ipea_ifs/.test(
+        t
+      )
   },
 
   // ── 下游：出口/贸易 ──
@@ -146,7 +178,7 @@ const RULES: Array<{
  * 分类单张表
  */
 export function classifyTable(source: string, table: string, columns: string[] = []): ChainInfo {
-  const cols = columns.map(c => c.toLowerCase())
+  const cols = columns.map((c) => c.toLowerCase())
   for (const rule of RULES) {
     if (rule.match(source, table, cols)) {
       return {
@@ -172,12 +204,14 @@ export function classifyTable(source: string, table: string, columns: string[] =
 /**
  * 批量分类
  */
-export function classifyTables(items: Array<{ source: string; table: string; columns?: string[] }>): Array<{
+export function classifyTables(
+  items: Array<{ source: string; table: string; columns?: string[] }>
+): Array<{
   source: string
   table: string
   info: ChainInfo
 }> {
-  return items.map(it => ({
+  return items.map((it) => ({
     source: it.source,
     table: it.table,
     info: classifyTable(it.source, it.table, it.columns || [])

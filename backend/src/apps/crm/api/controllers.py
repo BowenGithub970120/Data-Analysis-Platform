@@ -5,6 +5,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from backend.core.auth import get_current_user
+from backend.core.permissions import require_perm, require_perm_async
 
 from ..application.command_handlers import (
     CategoryCommandHandler,
@@ -112,6 +113,7 @@ def list_customers(
 
 
 @router.post("/customers")
+@require_perm('crm:api:add')
 def create_customer(
     data: CustomerCreate,
     _user: dict[str, Any] = Depends(get_current_user),
@@ -150,6 +152,7 @@ def get_customer(customer_id: int):
 
 
 @router.put("/customers/{customer_id}")
+@require_perm('crm:api:edit')
 def update_customer(
     customer_id: int,
     data: CustomerUpdate,
@@ -181,6 +184,7 @@ def update_customer(
 
 
 @router.delete("/customers/{customer_id}")
+@require_perm('crm:api:delete')
 def delete_customer(customer_id: int):
     """删除客户"""
     customer_repo, _ = get_customer_repos()
@@ -195,6 +199,7 @@ def delete_customer(customer_id: int):
 
 
 @router.post("/customers/{customer_id}/enable")
+@require_perm('crm:api:enable')
 def enable_customer(customer_id: int):
     """启用客户"""
     customer_repo, _ = get_customer_repos()
@@ -209,6 +214,7 @@ def enable_customer(customer_id: int):
 
 
 @router.post("/customers/{customer_id}/disable")
+@require_perm('crm:api:disable')
 def disable_customer(customer_id: int):
     """禁用客户"""
     customer_repo, _ = get_customer_repos()
@@ -245,6 +251,7 @@ def list_contacts(
 
 
 @router.post("/contacts")
+@require_perm('crm:api:add')
 def create_contact(
     data: ContactCreate,
 ):
@@ -284,6 +291,7 @@ def get_contact(contact_id: int):
 
 
 @router.put("/contacts/{contact_id}")
+@require_perm('crm:api:edit')
 def update_contact(
     contact_id: int,
     data: ContactUpdate,
@@ -315,6 +323,7 @@ def update_contact(
 
 
 @router.delete("/contacts/{contact_id}")
+@require_perm('crm:api:delete')
 def delete_contact(contact_id: int):
     """删除联系人"""
     contact_repo, _ = get_contact_repos()
@@ -329,6 +338,7 @@ def delete_contact(contact_id: int):
 
 
 @router.post("/contacts/{contact_id}/set-primary")
+@require_perm('crm:api:edit')
 def set_primary_contact(
     contact_id: int,
     customer_id: int,
@@ -364,6 +374,7 @@ def list_categories():
 
 
 @router.post("/categories")
+@require_perm('article:category:add')
 def create_category(
     data: CategoryCreate,
 ):
@@ -394,6 +405,7 @@ def get_category(category_id: int):
 
 
 @router.put("/categories/{category_id}")
+@require_perm('article:category:edit')
 def update_category(
     category_id: int,
     data: CategoryUpdate,
@@ -418,6 +430,7 @@ def update_category(
 
 
 @router.delete("/categories/{category_id}")
+@require_perm('article:category:delete')
 def delete_category(category_id: int):
     """删除分类"""
     category_repo, customer_repo = get_category_repos()

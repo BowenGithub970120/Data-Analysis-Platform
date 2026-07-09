@@ -30,14 +30,14 @@ class CanadaCollector(BaseCollector):
         "statcan_cattle_supply_disp",
         "statcan_crop_acreage",
         "statcan_farm_product_prices",
-        "statcan_greenhouse_ops",
-        "statcan_greenhouse_plants",
         "statcan_hog_carcass_grades",
         "statcan_hog_stats",
         "statcan_livestock_value_per_head",
         "statcan_seed_crush",
         "statcan_sheep_supply_disp",
     ]
+    # NOTE: 2026-07-09 清理：删除 statcan_greenhouse_ops / statcan_greenhouse_plants
+    # 原因：花卉/盆栽产业统计与肉牛产业链零关系，纯噪声数据
     # NOTE: Dropped stale/duplicate tables:
     # statcan_farm_operators (2016 only), statcan_grain_supply (1933-1978),
     # statcan_hog_farm_count (2007-2018), statcan_household_income (2016 only),

@@ -5,7 +5,7 @@
 """
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 
 from backend.src.apps.crawler.cattle_global.domain.value_objects import DataSourceType, FetchStatus
 
@@ -40,7 +40,7 @@ class DataSource:
 
     def mark_fetched(self, table_count: int = 0) -> None:
         """标记最近一次采集完成。"""
-        self.last_fetched = datetime.utcnow()
+        self.last_fetched = datetime.now(timezone.utc)
         if table_count > 0:
             self.table_count = table_count
 
@@ -70,18 +70,18 @@ class FetchTask:
     def start(self) -> None:
         """标记任务开始执行。"""
         self.status = FetchStatus.RUNNING
-        self.started_at = datetime.utcnow()
+        self.started_at = datetime.now(timezone.utc)
 
     def complete(self, rows_fetched: int = 0) -> None:
         """标记任务成功完成。"""
         self.status = FetchStatus.COMPLETED
-        self.completed_at = datetime.utcnow()
+        self.completed_at = datetime.now(timezone.utc)
         self.rows_fetched = rows_fetched
 
     def fail(self, error_message: str) -> None:
         """标记任务执行失败。"""
         self.status = FetchStatus.FAILED
-        self.completed_at = datetime.utcnow()
+        self.completed_at = datetime.now(timezone.utc)
         self.error_message = error_message
 
 
@@ -118,7 +118,7 @@ class CrawlCheckpoint:
             extra_state: 可选额外状态 JSON
         """
         self.last_key = last_key
-        self.last_fetched = datetime.utcnow()
+        self.last_fetched = datetime.now(timezone.utc)
         self.total_rows += rows_added
         if extra_state is not None:
             self.extra_state = extra_state

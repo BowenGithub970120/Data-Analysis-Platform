@@ -1,0 +1,104 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.12, pytest-9.0.3, pluggy-1.6.0 -- C:\Users\Scarcity\.workbuddy\binaries\python\versions\3.13.12\python.exe
+cachedir: .pytest_cache
+Fugue tests will be initialized with options:
+rootdir: C:\Users\Scarcity\Desktop\Data-analysis
+configfile: pyproject.toml
+plugins: anyio-4.13.0, fugue-0.9.7, asyncio-1.4.0, cov-7.1.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 28 items
+
+tests/backend/test_permissions_t1x.py::TestDecoratorBehavior::test_场景A_未注册perm_key加普通用户_应放行加warn PASSED [  3%]
+tests/backend/test_permissions_t1x.py::TestDecoratorBehavior::test_场景B_关闭默认放行加未注册perm_应403 PASSED [  7%]
+tests/backend/test_permissions_t1x.py::TestDecoratorBehavior::test_场景C_超管r_super_调任意perm接口_应bypass FAILED [ 10%]
+tests/backend/test_permissions_t1x.py::TestDecoratorBehavior::test_场景D_注册表内perm_加命中用户_应200 FAILED [ 14%]
+tests/backend/test_permissions_t1x.py::TestDecoratorBehavior::test_场景E_注册表内perm_加无权限用户_应403 PASSED [ 17%]
+tests/backend/test_permissions_t1x.py::TestDecoratorBehavior::test_场景A2_未注册perm_装饰器warn路径 PASSED [ 21%]
+tests/backend/test_permissions_t1x.py::TestDecoratorBehavior::test_场景C2_超管绕过核心5个真实接口 FAILED [ 25%]
+tests/backend/test_permissions_t1x.py::TestCIGate::test_perm_lint_workflow文件存在 PASSED [ 28%]
+tests/backend/test_permissions_t1x.py::TestCIGate::test_perm_lint_workflow_yaml解析无错 PASSED [ 32%]
+tests/backend/test_permissions_t1x.py::TestCIGate::test_perm_lint_workflow关键步骤齐全 PASSED [ 35%]
+tests/backend/test_permissions_t1x.py::TestCIGate::test_perm_lint脚本_可执行且strict模式0错 PASSED [ 39%]
+tests/backend/test_permissions_t1x.py::TestCIGate::test_perm_lint脚本_至少扫描24个controllers文件 PASSED [ 42%]
+tests/backend/test_permissions_t1x.py::TestTriggers::test_插入app_users_自动生成权限快照 PASSED [ 46%]
+tests/backend/test_permissions_t1x.py::TestTriggers::test_插入role_button_permissions_刷新该role所有用户快照 PASSED [ 50%]
+tests/backend/test_permissions_t1x.py::TestTriggers::test_manual记录不被trigger覆盖 PASSED [ 53%]
+tests/backend/test_permissions_t1x.py::TestTriggers::test_删除app_users_快照级联 PASSED [ 57%]
+tests/backend/test_permissions_t1x.py::TestTriggers::test_删除role_button_快照级联 PASSED [ 60%]
+tests/backend/test_permissions_t1x.py::TestTriggers::test_迁移SQL文件可被读取且含trigger PASSED [ 64%]
+tests/backend/test_permissions_t1x.py::TestCacheInvalidationChain::test_后端refresh_perms路由_清空perm缓存 FAILED [ 67%]
+tests/backend/test_permissions_t1x.py::TestCacheInvalidationChain::test_前端auth_ts_导出refreshUserButtonPermissions PASSED [ 71%]
+tests/backend/test_permissions_t1x.py::TestCacheInvalidationChain::test_前端userStore_含buttonPermissions PASSED [ 75%]
+tests/backend/test_permissions_t1x.py::TestCacheInvalidationChain::test_后端refresh_perms依赖装饰器 PASSED [ 78%]
+tests/backend/test_permissions_t1x.py::TestFrontendRegression::test_AuthButton_vue_存在且DOM完全移除 PASSED [ 82%]
+tests/backend/test_permissions_t1x.py::TestFrontendRegression::test_角色管理3个dialog存在 PASSED [ 85%]
+tests/backend/test_permissions_t1x.py::TestFrontendRegression::test_3个dialog_有打开和关闭逻辑 PASSED [ 89%]
+tests/backend/test_permissions_t1x.py::TestFrontendRegression::test_AuthButton在3个dialog中被引用 PASSED [ 92%]
+tests/backend/test_permissions_t1x.py::TestFrontendRegression::test_vue_tsc_无新增TS错误 PASSED [ 96%]
+tests/backend/test_permissions_t1x.py::TestFrontendRegression::test_perm_lint_与vue_tsc_一致性 FAILED [100%]
+
+================================== FAILURES ===================================
+_________ TestDecoratorBehavior.test_场景C_超管r_super_调任意perm接口_应bypass __________
+tests\backend\test_permissions_t1x.py:196: in test_场景C_超管r_super_调任意perm接口_应bypass
+    assert r.status_code == 200, (
+E   AssertionError: 超管调用 refresh-perms 应 200，实际 403，body={"code":"HTTP_403","message":"权限不足：iam:auth:refreshPerms","request_id":null}
+E   assert 403 == 200
+E    +  where 403 = <Response [403 Forbidden]>.status_code
+---------------------------- Captured stdout call -----------------------------
+{"event": "[HTTPException] status=403, detail=\u6743\u9650\u4e0d\u8db3\uff1aiam:auth:refreshPerms, path=/api/v1/iam/auth/refresh-perms", "request_id": "42b59ceb", "logger": "backend.core.exceptions", "timestamp": "2026-07-09T05:19:12.178Z", "level": "warning"}
+[[32m[1minfo     [0m] [1m[FAIL] POST /api/v1/iam/auth/refresh-perms - 403 - 4ms[0m [[0m[1m[34mbackend.core.logging_middleware[0m][0m [36mtimestamp[0m=[35m2026-07-09T05:19:12.184Z[0m
+{"event": "HTTP Request: POST http://testserver/api/v1/iam/auth/refresh-perms \"HTTP/1.1 403 Forbidden\"", "logger": "httpx", "timestamp": "2026-07-09T05:19:12.186Z", "level": "info"}
+------------------------------ Captured log call ------------------------------
+WARNING  backend.core.exceptions:exceptions.py:158 [HTTPException] status=403, detail=权限不足：iam:auth:refreshPerms, path=/api/v1/iam/auth/refresh-perms
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/v1/iam/auth/refresh-perms "HTTP/1.1 403 Forbidden"
+_____________ TestDecoratorBehavior.test_场景D_注册表内perm_加命中用户_应200 ______________
+tests\backend\test_permissions_t1x.py:239: in test_场景D_注册表内perm_加命中用户_应200
+    assert r.status_code == 200, (
+E   AssertionError: 注册表内 perm 命中用户应 200，实际 403，body={"code":"HTTP_403","message":"权限不足：iam:auth:refreshPerms","request_id":null}
+E   assert 403 == 200
+E    +  where 403 = <Response [403 Forbidden]>.status_code
+---------------------------- Captured stdout call -----------------------------
+{"event": "[HTTPException] status=403, detail=\u6743\u9650\u4e0d\u8db3\uff1aiam:auth:refreshPerms, path=/api/v1/iam/auth/refresh-perms", "request_id": "cfc61353", "logger": "backend.core.exceptions", "timestamp": "2026-07-09T05:19:13.233Z", "level": "warning"}
+[[32m[1minfo     [0m] [1m[FAIL] POST /api/v1/iam/auth/refresh-perms - 403 - 3ms[0m [[0m[1m[34mbackend.core.logging_middleware[0m][0m [36mtimestamp[0m=[35m2026-07-09T05:19:13.241Z[0m
+{"event": "HTTP Request: POST http://testserver/api/v1/iam/auth/refresh-perms \"HTTP/1.1 403 Forbidden\"", "logger": "httpx", "timestamp": "2026-07-09T05:19:13.243Z", "level": "info"}
+------------------------------ Captured log call ------------------------------
+WARNING  backend.core.exceptions:exceptions.py:158 [HTTPException] status=403, detail=权限不足：iam:auth:refreshPerms, path=/api/v1/iam/auth/refresh-perms
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/v1/iam/auth/refresh-perms "HTTP/1.1 403 Forbidden"
+________________ TestDecoratorBehavior.test_场景C2_超管绕过核心5个真实接口 _________________
+tests\backend\test_permissions_t1x.py:354: in test_场景C2_超管绕过核心5个真实接口
+    assert r.status_code != 403, (
+E   AssertionError: 超管调用 /api/v1/iam/auth/refresh-perms 不应被权限装饰器 403，实际 403，body={"code":"HTTP_403","message":"权限不足：iam:auth:refreshPerms","request_id":null}
+E   assert 403 != 403
+E    +  where 403 = <Response [403 Forbidden]>.status_code
+---------------------------- Captured stdout call -----------------------------
+{"event": "[HTTPException] status=403, detail=\u6743\u9650\u4e0d\u8db3\uff1aiam:auth:refreshPerms, path=/api/v1/iam/auth/refresh-perms", "request_id": "3fc330d0", "logger": "backend.core.exceptions", "timestamp": "2026-07-09T05:19:13.274Z", "level": "warning"}
+[[32m[1minfo     [0m] [1m[FAIL] POST /api/v1/iam/auth/refresh-perms - 403 - 2ms[0m [[0m[1m[34mbackend.core.logging_middleware[0m][0m [36mtimestamp[0m=[35m2026-07-09T05:19:13.280Z[0m
+{"event": "HTTP Request: POST http://testserver/api/v1/iam/auth/refresh-perms \"HTTP/1.1 403 Forbidden\"", "logger": "httpx", "timestamp": "2026-07-09T05:19:13.281Z", "level": "info"}
+------------------------------ Captured log call ------------------------------
+WARNING  backend.core.exceptions:exceptions.py:158 [HTTPException] status=403, detail=权限不足：iam:auth:refreshPerms, path=/api/v1/iam/auth/refresh-perms
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/v1/iam/auth/refresh-perms "HTTP/1.1 403 Forbidden"
+_________ TestCacheInvalidationChain.test_后端refresh_perms路由_清空perm缓存 __________
+tests\backend\test_permissions_t1x.py:785: in test_后端refresh_perms路由_清空perm缓存
+    assert r.status_code == 200, (
+E   AssertionError: 超管 refresh-perms 应 200，实际 403：{"code":"HTTP_403","message":"权限不足：iam:auth:refreshPerms","request_id":null}
+E   assert 403 == 200
+E    +  where 403 = <Response [403 Forbidden]>.status_code
+---------------------------- Captured stdout call -----------------------------
+{"event": "[HTTPException] status=403, detail=\u6743\u9650\u4e0d\u8db3\uff1aiam:auth:refreshPerms, path=/api/v1/iam/auth/refresh-perms", "request_id": "f67a3824", "logger": "backend.core.exceptions", "timestamp": "2026-07-09T05:19:13.760Z", "level": "warning"}
+[[32m[1minfo     [0m] [1m[FAIL] POST /api/v1/iam/auth/refresh-perms - 403 - 3ms[0m [[0m[1m[34mbackend.core.logging_middleware[0m][0m [36mtimestamp[0m=[35m2026-07-09T05:19:13.766Z[0m
+{"event": "HTTP Request: POST http://testserver/api/v1/iam/auth/refresh-perms \"HTTP/1.1 403 Forbidden\"", "logger": "httpx", "timestamp": "2026-07-09T05:19:13.767Z", "level": "info"}
+------------------------------ Captured log call ------------------------------
+WARNING  backend.core.exceptions:exceptions.py:158 [HTTPException] status=403, detail=权限不足：iam:auth:refreshPerms, path=/api/v1/iam/auth/refresh-perms
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/v1/iam/auth/refresh-perms "HTTP/1.1 403 Forbidden"
+_____________ TestFrontendRegression.test_perm_lint_与vue_tsc_一致性 ______________
+tests\backend\test_permissions_t1x.py:1022: in test_perm_lint_与vue_tsc_一致性
+    assert not missing_in_sql, (
+E   AssertionError: 装饰器引用的 perm 在 migration SQL 中缺失（24 个）：['crawler:api:import', 'crawler:api:login', 'crawler:api:manual', 'crawler:api:qrcode', 'crawler:api:request', 'crm:api:add', 'crm:api:delete', 'crm:api:disable', 'crm:api:edit', 'crm:api:enable', 'datacenter:api:activate', 'datacenter:api:complete', 'datacenter:api:deactivate', 'datacenter:api:fail', 'datacenter:api:start', 'inventory:api:add', 'inventory:api:delete', 'inventory:api:edit', 'llm_settings:api:test', 'llm_settings:api:unified']
+E   assert not {'crawler:api:import', 'crawler:api:login', 'crawler:api:manual', 'crawler:api:qrcode', 'crawler:api:request', 'crm:api:add', ...}
+=========================== short test summary info ===========================
+FAILED tests/backend/test_permissions_t1x.py::TestDecoratorBehavior::test_场景C_超管r_super_调任意perm接口_应bypass
+FAILED tests/backend/test_permissions_t1x.py::TestDecoratorBehavior::test_场景D_注册表内perm_加命中用户_应200
+FAILED tests/backend/test_permissions_t1x.py::TestDecoratorBehavior::test_场景C2_超管绕过核心5个真实接口
+FAILED tests/backend/test_permissions_t1x.py::TestCacheInvalidationChain::test_后端refresh_perms路由_清空perm缓存
+FAILED tests/backend/test_permissions_t1x.py::TestFrontendRegression::test_perm_lint_与vue_tsc_一致性
+======================== 5 failed, 23 passed in 9.42s =========================

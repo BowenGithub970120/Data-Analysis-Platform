@@ -11,6 +11,7 @@
 from fastapi import APIRouter, HTTPException
 
 from backend.core.auth import get_current_user  # noqa: F401  # 向后兼容
+from backend.core.permissions import require_perm, require_perm_async
 from backend.src.apps.crawler.cattle_global.api.router import router as cattle_global_router
 
 from ..application.command_handlers import ArticleCommandHandler
@@ -150,6 +151,7 @@ async def get_article_by_id(article_id: int):
 
 
 @router.post("/articles", status_code=201)
+@require_perm_async('article:article:add')
 async def create_article(request: ArticleCreateRequest):
     """创建文章"""
     command = CreateArticleCommand(
@@ -167,6 +169,7 @@ async def create_article(request: ArticleCreateRequest):
 
 
 @router.put("/articles/{article_id}")
+@require_perm_async('article:article:edit')
 async def update_article(article_id: int, request: ArticleUpdateRequest):
     """更新文章"""
     command = UpdateArticleCommand(
@@ -188,6 +191,7 @@ async def update_article(article_id: int, request: ArticleUpdateRequest):
 
 
 @router.delete("/articles/{article_id}", response_model=ArticleDeleteResponse)
+@require_perm_async('article:article:delete')
 async def delete_article(article_id: int):
     """删除文章"""
     command = DeleteArticleCommand(article_id=article_id)
@@ -197,6 +201,7 @@ async def delete_article(article_id: int):
 
 
 @router.post("/articles/batch-delete", response_model=ArticleBatchDeleteResponse)
+@require_perm_async('crawler:api:batchDelete')
 async def batch_delete_articles(request: ArticleBatchDeleteRequest):
     """批量删除文章"""
     command = BatchDeleteArticlesCommand(article_ids=request.ids)

@@ -15,6 +15,12 @@
   GET    /api/v1/cattle-global/sources/health             — 所有源健康状态
   GET    /api/v1/cattle-global/sources/{name}/health      — 单源健康详情
   WS     /api/v1/cattle-global/ws/progress                — WebSocket 进度
+
+CP2 新增 4 个采样接口（架构 §4.2 + 7.1）：
+  GET    /api/v1/cattle-global/usa/nass-cattle-data/sample
+  GET    /api/v1/cattle-global/europe/meat-prod/sample
+  GET    /api/v1/cattle-global/australia/mla-saleyard/sample
+  GET    /api/v1/cattle-global/uruguay/weekly-dressing/sample
 """
 
 from __future__ import annotations
@@ -28,6 +34,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSock
 from sqlalchemy.orm import Session
 
 from backend.db.engine import get_db
+from backend.src.apps.crawler.cattle_global.api.pagination_config import MAX_PAGE
 from backend.src.apps.crawler.cattle_global.api.schemas import (
     AllStatusResponse,
     FetchAllRequest,
@@ -40,6 +47,21 @@ from backend.src.apps.crawler.cattle_global.api.schemas import (
     StatsResponse,
     StopSourceResponse,
     TableSchemaResponse,
+)
+from backend.src.apps.crawler.cattle_global.api.sample_usa_nass import (
+    router as sample_usa_nass_router,
+)
+from backend.src.apps.crawler.cattle_global.api.sample_europe_meat import (
+    router as sample_europe_meat_router,
+)
+from backend.src.apps.crawler.cattle_global.api.sample_australia_mla import (
+    router as sample_australia_mla_router,
+)
+from backend.src.apps.crawler.cattle_global.api.sample_uruguay_dressing import (
+    router as sample_uruguay_dressing_router,
+)
+from backend.src.apps.crawler.cattle_global.api.usa_inventory_clean import (
+    router as usa_inventory_clean_router,
 )
 from backend.src.apps.crawler.cattle_global.application.commands import (
     FetchAllCommand,
@@ -76,6 +98,13 @@ from backend.src.apps.crawler.cattle_global.infrastructure.repositories.crawl_lo
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1/cattle-global", tags=["Cattle Global 数据采集"])
+
+# 注册 CP2 4 个采样路由（架构 §4.2 + 7.1）
+router.include_router(sample_usa_nass_router)
+router.include_router(sample_europe_meat_router)
+router.include_router(sample_australia_mla_router)
+router.include_router(sample_uruguay_dressing_router)
+router.include_router(usa_inventory_clean_router)
 
 # WebSocket 连接管理
 _active_ws_connections: set[WebSocket] = set()
@@ -238,8 +267,16 @@ async def stop_source(
 async def query_data(
     source_name: str,
     table_name: str,
-    page: int = Query(1, ge=1),
-    page_size: int = Query(50, ge=1, le=500),
+    # CP2 调整：max_page 100 → 8（架构 §6 T03 + pagination_config.MAX_PAGE）
+    # 配合 page_size=500 → 单次最大 4000 行；大表走 /sample 顶层接口
+    page: int = Query(1, ge=1, le=MAX_PAGE),
+    # 分页上限放宽到 50000。本国大表（cepea_precos 35k / b3_bgi_futures 11k）单页拉全；
+    # 跨国源带 filter 时单页拿全。
+    # 仍保留 le=50000 防止 OOM；如需全表可加 `?page_size=50000`。
+    page_size: int = Query(500, ge=1, le=50000),
+    # 跨国源按列等值过滤（FAO/COMTRADE/MLA 按 area/reporter_name 等），避免前端分页漏国家数据
+    filter_column: str | None = Query(None, description="按列等值过滤（跨国源用）"),
+    filter_value: str | None = Query(None, description="过滤值（与 filter_column 配对）"),
     db: Session = Depends(get_db),
 ) -> QueryDataResponse:
     """分页查询指定数据源表的数据。
@@ -248,14 +285,21 @@ async def query_data(
         source_name: 数据源名称
         table_name: 表名（不含 source 前缀）
         page: 页码
-        page_size: 每页条数（最大 500）
+        page_size: 每页条条数（最大 500）
+        filter_column: 跨国源按列等值过滤（避免分页漏数据，例：FAO 的 area='Brazil'）
+        filter_value: 过滤值
     """
     service = _build_service(db)
     handler = QueryDataHandler(service)
+    # 构造 filters dict（仅在两者都提供时生效）
+    filters: dict | None = None
+    if filter_column and filter_value is not None:
+        filters = {filter_column: filter_value}
     result = await handler.handle_query_data(
         QueryDataQuery(
             source_name=source_name,
             table_name=table_name,
+            filters=filters,
             page=page,
             page_size=page_size,
         )

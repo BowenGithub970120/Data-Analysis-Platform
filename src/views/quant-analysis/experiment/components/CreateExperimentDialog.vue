@@ -1,5 +1,10 @@
 <template>
-  <el-dialog v-model="visible" title="新建实验" width="520px">
+  <el-dialog
+    :model-value="visible"
+    title="新建实验"
+    width="520px"
+    @update:model-value="(v) => $emit('update:visible', v)"
+  >
     <el-form :model="form" label-width="100px" size="default">
       <el-form-item label="实验名称" required>
         <el-input

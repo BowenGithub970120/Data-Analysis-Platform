@@ -4,6 +4,28 @@ import json
 import sqlite3
 import uuid
 from datetime import datetime, timezone
+
+
+def _isoformat(value):
+    """兼容 str / datetime / None 的 ISO 格式化（DB TEXT 列安全）。"""
+    if value is None:
+        return None
+    if hasattr(value, "isoformat"):
+        return value.isoformat()
+    return str(value)
+
+
+def _safe_fromisoformat(value):
+    """安全解析 ISO 时间字符串，失败返回 None。"""
+    if not value:
+        return None
+    try:
+        from datetime import datetime as _dt
+        return _dt.fromisoformat(value)
+    except (ValueError, TypeError):
+        return None
+
+
 from pathlib import Path
 from typing import Any
 
@@ -60,9 +82,9 @@ class SQLiteUserRepository(UserRepository):
             is_active=bool(row["is_active"]),
             is_superuser=bool(row["is_superuser"]),
             roles=json.loads(row["roles"]) if row["roles"] else [],
-            created_at=datetime.fromisoformat(row["created_at"]),
-            updated_at=datetime.fromisoformat(row["updated_at"]),
-            last_login=datetime.fromisoformat(row["last_login"]) if row["last_login"] else None,
+            created_at=_safe_fromisoformat(row["created_at"]),
+            updated_at=_safe_fromisoformat(row["updated_at"]),
+            last_login=_safe_fromisoformat(row["last_login"]) if row["last_login"] else None,
         )
 
     def get_by_id(self, user_id: str) -> User | None:
@@ -186,7 +208,7 @@ class SQLiteUserRepository(UserRepository):
             elif key == "roles":
                 params.append(str(value))
             elif key == "last_login":
-                params.append(value.isoformat() if value else None)
+                params.append(_isoformat(value))
             else:
                 params.append(value)
 
@@ -254,8 +276,8 @@ class SQLiteRoleRepository(RoleRepository):
             description=row["description"] or "",
             permissions=json.loads(row["permissions"]) if row["permissions"] else [],
             is_system=bool(row["is_system"]),
-            created_at=datetime.fromisoformat(row["created_at"]),
-            updated_at=datetime.fromisoformat(row["updated_at"]),
+            created_at=_safe_fromisoformat(row["created_at"]),
+            updated_at=_safe_fromisoformat(row["updated_at"]),
         )
 
     def get_by_id(self, role_id: str) -> Role | None:
@@ -395,7 +417,7 @@ class SQLitePermissionRepository(PermissionRepository):
             action=row["action"] or "",
             scope=row["scope"] or "own",
             is_system=bool(row["is_system"]),
-            created_at=datetime.fromisoformat(row["created_at"]),
+            created_at=_safe_fromisoformat(row["created_at"]),
         )
 
     def get_by_id(self, permission_id: str) -> Permission | None:
@@ -529,8 +551,8 @@ class SQLiteFieldPermRepository(FieldPermRepository):
             field_label=row["field_label"] or "",
             role_id=row["role_id"],
             perm_type=row["perm_type"],
-            created_at=datetime.fromisoformat(row["created_at"]),
-            updated_at=datetime.fromisoformat(row["updated_at"]),
+            created_at=_safe_fromisoformat(row["created_at"]),
+            updated_at=_safe_fromisoformat(row["updated_at"]),
         )
 
     def get_by_id(self, perm_id: str) -> FieldPerm | None:
@@ -740,8 +762,8 @@ class SQLiteFieldRepository(FieldRepository):
             data_type=row["data_type"] or "string",
             is_required=bool(row["is_required"]),
             is_system=bool(row["is_system"]),
-            created_at=datetime.fromisoformat(row["created_at"]),
-            updated_at=datetime.fromisoformat(row["updated_at"]),
+            created_at=_safe_fromisoformat(row["created_at"]),
+            updated_at=_safe_fromisoformat(row["updated_at"]),
         )
 
     def get_by_id(self, field_id: str) -> Field | None:

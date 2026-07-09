@@ -357,13 +357,13 @@
     font-size: 15px;
     font-weight: 600;
     line-height: 1.4;
-    color: var(--art-text-primary, #e8eaed);
+    color: var(--text-primary);
   }
 
   .cg-panel__subtitle {
     margin: 2px 0 0;
     font-size: 11px;
-    color: var(--art-text-muted, #9aa0a6);
+    color: var(--text-muted);
   }
 
   /* ── 头部右侧区域 ── */
@@ -383,7 +383,7 @@
     font-size: 12px;
     font-weight: 500;
     line-height: 1.4;
-    color: var(--art-text-primary, #e8eaed);
+    color: var(--text-primary);
     cursor: pointer;
     background: var(--art-bg-elevated, rgb(255 255 255 / 5%));
     border: 1px solid var(--art-border, rgb(255 255 255 / 10%));
@@ -432,7 +432,7 @@
   .cg-panel__refresh-dot {
     width: 7px;
     height: 7px;
-    background: var(--art-text-muted, #9aa0a6);
+    background: var(--text-muted);
     border-radius: 50%;
     transition: background 0.2s;
 
@@ -455,7 +455,7 @@
 
   .cg-panel__refresh-text {
     font-size: 11px;
-    color: var(--art-text-muted, #9aa0a6);
+    color: var(--text-muted);
   }
 
   /* ── 分组 ── */
@@ -478,7 +478,7 @@
     align-items: center;
     width: 100%;
     padding: 10px 14px;
-    color: var(--art-text-primary, #e8eaed);
+    color: var(--text-primary);
     cursor: pointer;
     background: transparent;
     border: none;
@@ -491,7 +491,7 @@
 
   .cg-panel__chevron {
     flex-shrink: 0;
-    color: var(--art-text-muted, #9aa0a6);
+    color: var(--text-muted);
     transition: transform 0.2s ease;
 
     &.is-open {
@@ -509,7 +509,7 @@
   .cg-panel__group-count {
     padding: 2px 8px;
     font-size: 11px;
-    color: var(--art-text-muted, #9aa0a6);
+    color: var(--text-muted);
     background: var(--art-bg-elevated, rgb(255 255 255 / 5%));
     border-radius: 999px;
   }
@@ -524,8 +524,8 @@
   /* ── 不可达源 ── */
   .cg-panel__unreachable {
     padding: 12px 14px;
-    background: color-mix(in srgb, var(--art-text-muted, #9aa0a6) 3%, transparent);
-    border: 1px solid color-mix(in srgb, var(--art-text-muted, #9aa0a6) 12%, transparent);
+    background: color-mix(in srgb, var(--text-muted) 3%, transparent);
+    border: 1px solid color-mix(in srgb, var(--text-muted) 12%, transparent);
     border-radius: var(--radius-lg);
   }
 
@@ -539,12 +539,12 @@
   .cg-panel__unreachable-title {
     font-size: 12px;
     font-weight: 600;
-    color: var(--art-text-muted, #9aa0a6);
+    color: var(--text-muted);
   }
 
   .cg-panel__unreachable-count {
     font-size: 10px;
-    color: var(--art-text-muted, #9aa0a6);
+    color: var(--text-muted);
   }
 
   .cg-panel__unreachable-list {
@@ -565,12 +565,12 @@
 
   .cg-panel__unreachable-name {
     font-size: 12px;
-    color: var(--art-text-secondary, #bdc1c6);
+    color: var(--text-secondary);
   }
 
   .cg-panel__unreachable-reason {
     font-size: 11px;
-    color: var(--art-text-muted, #9aa0a6);
+    color: var(--text-muted);
     text-align: right;
   }
 </style>

@@ -1,0 +1,65 @@
+# perm_lint 工作流 — 权限装饰器 CI 闸门
+#
+# 触发：PR 打开/同步/重新打开时
+# 作用：强制所有写接口必须挂 @require_perm / @require_perm_async 装饰器
+# 失败：缺装饰器 → exit 1 → 红
+#
+# 背景：
+#   - 配合 plan-role-permission-2026-07-09.md T1.x 阶段
+#   - 配套脚本：scripts/perm_lint.py（AST 静态扫描）
+#   - 默认放行策略：backend/core/permissions.py 中 DEFAULT_ALLOW_UNREGISTERED=True
+#     （未注册 perm_key → 200 + warn，靠本闸门强制新接口必须挂装饰器）
+name: perm-lint
+
+on:
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - "backend/src/apps/**/api/controllers.py"
+      - "scripts/perm_lint.py"
+      - "scripts/batch_apply_perm.py"
+      - ".github/workflows/perm_lint.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  perm-lint:
+    name: 写接口必须挂 @require_perm 装饰器
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: 缓存 pip 依赖
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-perm-lint-${{ hashFiles('backend/requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-perm-lint-
+
+      - name: 安装后端依赖
+        run: |
+          python -m pip install --upgrade pip
+          # 仅安装 perm_lint 真正需要的依赖（ast/argparse 是标准库；不强制装 backend 全量依赖）
+          pip install fastapi pydantic 2>/dev/null || true
+
+      - name: 跑 perm_lint --strict
+        run: |
+          echo "=== perm_lint 扫描开始 ==="
+          python scripts/perm_lint.py --strict
+          echo "=== perm_lint 扫描结束（0 errors 通过）==="
+
+      - name: 同步 perm_key 到 SQL（仅 PR 同步，不写入）
+        if: success()
+        run: |
+          # 用于 Code Review 时查看新引入的 perm_key 清单
+          echo "=== 本次 PR 新引入的 perm_key ==="
+          python scripts/sync_perm_registry.py

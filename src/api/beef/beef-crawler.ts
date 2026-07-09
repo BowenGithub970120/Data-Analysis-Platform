@@ -5,11 +5,11 @@
  *   /api/v1/beef/articles/*     → BEEF_ARTICLES（统计类）
  *   /api/v1/article-crawler/*   → ARTICLE_CRAWLER（控制类）
  */
-import { createRawApi } from '@/utils/http/api-base'
+import { createApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
 
 // ─── 统计 API（beef articles 域）────────────────────────────────────────────
-const _stats = createRawApi(API_PREFIX.BEEF_ARTICLES)
+const _stats = createApi(API_PREFIX.BEEF_ARTICLES)
 
 /** 获取资讯爬虫统计数据 */
 export function fetchArticleStats(): Promise<{
@@ -24,7 +24,7 @@ export function fetchArticleStats(): Promise<{
 }
 
 // ─── 爬虫控制 API（article-crawler 域）─────────────────────────────────────
-const _crawler = createRawApi(API_PREFIX.ARTICLE_CRAWLER)
+const _crawler = createApi(API_PREFIX.ARTICLE_CRAWLER)
 
 /** 获取爬虫运行状态 */
 export function fetchCrawlerStatus() {

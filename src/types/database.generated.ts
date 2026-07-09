@@ -699,6 +699,54 @@ export type Database = {
         }
         Relationships: []
       }
+      iam_permissions: {
+        Row: {
+          id: string
+          code: string
+          domain: string
+          resource: string
+          action: string
+          method: string
+          path: string
+          name: string | null
+          enabled: boolean
+          source_file: string | null
+          source_line: number | null
+          created_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          id?: string
+          code: string
+          domain: string
+          resource: string
+          action: string
+          method: string
+          path: string
+          name?: string | null
+          enabled?: boolean
+          source_file?: string | null
+          source_line?: number | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          id?: string
+          code?: string
+          domain?: string
+          resource?: string
+          action?: string
+          method?: string
+          path?: string
+          name?: string | null
+          enabled?: boolean
+          source_file?: string | null
+          source_line?: number | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       sys_menu: {
         Row: {
           component: string | null

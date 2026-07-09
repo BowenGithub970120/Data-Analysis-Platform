@@ -179,3 +179,26 @@ class WSProgressMessage(BaseModel):
     status: str = ""
     message: str = ""
     timestamp: str = ""
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 4 个采样接口响应（CP2 T03）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+class SampleResponse(BaseModel):
+    """4 国大表采样接口的统一定义。
+
+    返回结构（架构 §4.2 + 7.1）：
+    {
+      "data": [...],          # 采样行（dict 数组）
+      "total": 12345,         # 全表总行数
+      "sampleNote": "...",    # 切片/TopN 描述
+      "aggregated": {...}     # 可选，采样外的汇总值
+    }
+    """
+
+    data: list[dict[str, Any]] = Field(default_factory=list)
+    total: int = 0
+    sampleNote: str = ""
+    aggregated: dict[str, Any] | None = None

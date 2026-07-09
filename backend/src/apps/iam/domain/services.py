@@ -140,7 +140,10 @@ class AuthService:
 
             exp_str = payload.get("exp")
             if exp_str:
-                exp_time = datetime.fromisoformat(exp_str)
+                try:
+                    exp_time = datetime.fromisoformat(exp_str)
+                except (ValueError, TypeError):
+                    return None
                 if datetime.now(timezone.utc) > exp_time:
                     return None
 

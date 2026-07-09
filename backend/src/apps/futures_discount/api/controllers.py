@@ -7,6 +7,7 @@ import logging
 from fastapi import APIRouter, Depends, Query
 
 from backend.core.auth import get_current_user
+from backend.core.permissions import require_perm, require_perm_async
 
 from ..application.commands import CalculateCommand
 from ..application.dependencies import create_command_handler, create_query_handler, get_repository, get_service
@@ -139,6 +140,7 @@ async def get_data_sources(supply_type: str = Query(..., description="供货类�
 
 
 @router.post("/calculate")
+@require_perm_async('futures_discount:api:calculate')
 async def calculate(req: CalculateRequest):
     """执行期货折价现货折算计算"""
     try:

@@ -622,7 +622,7 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     key: 'new_zealand',
     displayName: '🇳🇿 新西兰',
     scriptName: 'new_zealand/fetch_nz.py',
-    targetDb: 'cattle_statsnz.db',
+    targetDb: 'cattle_new_zealand.db',
     estimatedDuration: '1-2min',
     group: 'core',
     disabled: false,

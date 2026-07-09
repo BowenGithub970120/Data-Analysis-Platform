@@ -160,13 +160,13 @@ export function buildAreaChart(
 ): EChartsCoreOption {
   const sorted = [...data].sort((a, b) => a.date.localeCompare(b.date))
   const clr = color || cssVar('--art-primary', '#5B8DEF')
-  const dates = sorted.map(d => d.date)
+  const dates = sorted.map((d) => d.date)
   const freq = meta?.frequency
   const isMultiYear = dates.length > 24
   return {
     tooltip: {
       trigger: 'axis',
-      axisPointer: { type: 'cross' },
+      axisPointer: { type: 'cross' }
     },
     xAxis: {
       type: 'category',
@@ -182,25 +182,27 @@ export function buildAreaChart(
           if (freq === '月度') return value.slice(0, 7)
           if (freq === '日度') return value.slice(5, 10)
           return value
-        },
-      },
+        }
+      }
     },
     yAxis: { type: 'value', axisLabel: { formatter: (v: number) => formatAxisValue(v) } },
     series: [
       {
         name: title || '',
         type: 'line',
-        data: sorted.map(d => d.value),
+        data: sorted.map((d) => d.value),
         areaStyle: { opacity: 0.15 },
         smooth: true,
         showSymbol: false,
-        connectNulls: false,
+        connectNulls: true,
         lineStyle: { width: 2, color: clr },
         itemStyle: { color: clr }
       }
     ],
-    grid: isMultiYear ? { ...ZOOM_GRID } : { left: 60, right: 30, top: 40, bottom: 60, containLabel: true },
-    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {}),
+    grid: isMultiYear
+      ? { ...ZOOM_GRID }
+      : { left: 60, right: 30, top: 40, bottom: 60, containLabel: true },
+    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {})
   }
 }
 
@@ -314,12 +316,12 @@ export function buildDualAxisMultiLineChart(
   const isMultiYear = allDates.length > 24
 
   const leftChartSeries = leftSeries.map((s, i) => {
-    const valueMap = new Map(s.data.map(d => [d.date, d.value]))
+    const valueMap = new Map(s.data.map((d) => [d.date, d.value]))
     return {
       name: s.name,
       type: 'line' as const,
       yAxisIndex: 0,
-      data: allDates.map(d => valueMap.get(d) ?? null),
+      data: allDates.map((d) => valueMap.get(d) ?? null),
       smooth: true,
       showSymbol: false,
       connectNulls: false,
@@ -329,12 +331,12 @@ export function buildDualAxisMultiLineChart(
   })
 
   const rightChartSeries = rightSeries.map((s, i) => {
-    const valueMap = new Map(s.data.map(d => [d.date, d.value]))
+    const valueMap = new Map(s.data.map((d) => [d.date, d.value]))
     return {
       name: `${s.name} (USD)`,
       type: 'line' as const,
       yAxisIndex: 1,
-      data: allDates.map(d => valueMap.get(d) ?? null),
+      data: allDates.map((d) => valueMap.get(d) ?? null),
       smooth: true,
       showSymbol: false,
       connectNulls: false,
@@ -358,7 +360,7 @@ export function buildDualAxisMultiLineChart(
   return {
     tooltip: {
       trigger: 'axis',
-      axisPointer: { type: 'cross' },
+      axisPointer: { type: 'cross' }
     },
     legend: {
       data: allLegendData,
@@ -380,8 +382,8 @@ export function buildDualAxisMultiLineChart(
           if (freq === '月度') return value.slice(0, 7)
           if (freq === '日度') return value.slice(5, 10)
           return value
-        },
-      },
+        }
+      }
     },
     yAxis: [
       {
@@ -616,7 +618,7 @@ export function buildMultiLineChart(
   title?: string,
   meta?: ChartMeta
 ): EChartsCoreOption {
-  // 使用 category 轴：取所有 series 日期并集，各 series 按日期映射（缺失=null，connectNulls=false 直接断开）
+  // 使用 category 轴：取所有 series 日期并集，各 series 按日期映射（缺失=null，connectNulls=true 跨空连接）
   const allDatesSet = new Set<string>()
   for (const s of series) {
     for (const d of s.data) allDatesSet.add(d.date)
@@ -624,10 +626,32 @@ export function buildMultiLineChart(
   const allDates = [...allDatesSet].sort()
   const freq = meta?.frequency
   const isMultiYear = allDates.length > 24
+
+  // ── 数量级分组：max/min 比 > 5 倍的 series 放右轴 ──
+  // 用户场景：FAO 牛肉 USD 图 — 生鲜牛奶（100-500）vs 牛肉（1000-3700）数量级差 5-30 倍
+  // 单 yAxis 时低量级被压成贴 0 平线；拆双轴解决
+  const seriesMax = series.map((s) => {
+    let m = 0
+    for (const d of s.data) if (d.value > m) m = d.value
+    return m
+  })
+  const globalMax = Math.max(0, ...seriesMax)
+  // 阈值：右轴 candidate 的 max < globalMax / 5（数量级差距 ≥ 5 倍）
+  const useDualAxis = series.length >= 2 && globalMax > 0
+    && seriesMax.some((m) => m > 0 && m < globalMax / 5)
+  const seriesYAxisIndex: number[] = series.map((s, i) => {
+    // 1. 显式 yAxisIndex 优先
+    if (s.yAxisIndex != null) return s.yAxisIndex
+    // 2. 双轴模式 + 数量级 < globalMax/5 → 右轴
+    if (useDualAxis && seriesMax[i] > 0 && seriesMax[i] < globalMax / 5) return 1
+    // 3. 默认左轴
+    return 0
+  })
+
   return {
     tooltip: {
       trigger: 'axis',
-      axisPointer: { type: 'cross' },
+      axisPointer: { type: 'cross' }
     },
     legend: {
       data: series.map((s) => s.name),
@@ -649,25 +673,33 @@ export function buildMultiLineChart(
           if (freq === '月度') return value.slice(0, 7)
           if (freq === '日度') return value.slice(5, 10)
           return value
-        },
-      },
+        }
+      }
     },
-    yAxis: { type: 'value', axisLabel: { formatter: (v: number) => formatAxisValue(v) } },
+    yAxis: useDualAxis
+      ? [
+          { type: 'value', axisLabel: { formatter: (v: number) => formatAxisValue(v) } },
+          { type: 'value', axisLabel: { formatter: (v: number) => formatAxisValue(v) } }
+        ]
+      : { type: 'value', axisLabel: { formatter: (v: number) => formatAxisValue(v) } },
     series: series.map((s, i) => {
-      const valueMap = new Map(s.data.map(d => [d.date, d.value]))
+      const valueMap = new Map(s.data.map((d) => [d.date, d.value]))
       return {
         name: s.name,
         type: 'line' as const,
-        data: allDates.map(d => valueMap.get(d) ?? null),
+        yAxisIndex: seriesYAxisIndex[i],
+        data: allDates.map((d) => valueMap.get(d) ?? null),
         smooth: true,
         showSymbol: false,
-        connectNulls: false,
+        connectNulls: true,
         lineStyle: { width: 1.5, color: PALETTE[i % PALETTE.length] },
         itemStyle: { color: PALETTE[i % PALETTE.length] }
       }
     }),
-    grid: isMultiYear ? { ...ZOOM_GRID } : { left: 60, right: 30, top: 40, bottom: 60, containLabel: true },
-    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {}),
+    grid: isMultiYear
+      ? useDualAxis ? { ...ZOOM_GRID, right: 60 } : { ...ZOOM_GRID }
+      : useDualAxis ? { left: 60, right: 60, top: 40, bottom: 60, containLabel: true } : { left: 60, right: 30, top: 40, bottom: 60, containLabel: true },
+    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {})
   }
 }
 

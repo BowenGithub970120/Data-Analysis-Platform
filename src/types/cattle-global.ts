@@ -1,13 +1,21 @@
 // ── 国家/地区标识 ──
 
 /** 8 个目标国家的 source 标识 */
-export type CountryId = 'brazil' | 'argentina' | 'uruguay' | 'usa' | 'canada' | 'australia' | 'new_zealand' | 'europe'
+export type CountryId =
+  | 'brazil'
+  | 'argentina'
+  | 'uruguay'
+  | 'usa'
+  | 'canada'
+  | 'australia'
+  | 'new_zealand'
+  | 'europe'
 
 /** 外层 Tab 名称 */
 export type OuterTabName = CountryId | 'climate' | 'global'
 
-/** 内层子 Tab 名称 */
-export type SubTabName = 'overview' | 'price' | 'production' | 'trade'
+/** 内层子 Tab 名称（产业链段维度：上游/中游/下游/出口） */
+export type SubTabName = 'upstream' | 'midstream' | 'downstream' | 'trade'
 
 // ── 外层 Tab 配置 ──
 
@@ -36,6 +44,10 @@ export interface KpiItem {
   yoy: number | null
   yoyLabel: string | null
   trend: 'up' | 'down' | 'flat'
+  /** 近 N 期趋势数据（用于卡片内迷你折线图 sparkline），按时间升序 */
+  sparkline?: Array<{ date: string; value: number }>
+  /** 数据源（用于 meta 显示） */
+  source?: string
 }
 
 // ── 价格数据 ──
@@ -53,6 +65,11 @@ export interface PriceSeries {
   frequency?: string
   /** 数据源（中文） */
   source?: string
+  /**
+   * 强制 yAxis 索引（0=左轴，1=右轴）。不传时由 chart builder 按数据量级自动分配。
+   * 用法：多条 series 数量级差距 > 5 倍时，把低量级放右轴避免被压扁。
+   */
+  yAxisIndex?: number
 }
 
 /** 图表元数据 */
@@ -113,6 +130,275 @@ export interface NetTradeItem {
   netExport: number
 }
 
+// ── CP5 T08.1: 6 国 tab 补全（DB 有但前端没做可视化）──
+
+/** 屠宰按年龄 / 物种（乌拉圭）—— 堆叠柱 */
+export interface SlaughterByAgeItem {
+  date: string
+  category: string
+  head: number
+}
+
+/** 屠宰按物种（乌拉圭）—— 双线（cabezas + cabezas_py）*/
+export interface SlaughterByEspecieItem {
+  date: string
+  category: string
+  cabezas: number
+  cabezas_py: number
+}
+
+/** 屠宰按重量/出肉率（乌拉圭）—— 4 段折线 */
+export interface PesoCategoriaItem {
+  date: string
+  category: string
+  kgPie: number
+  kg4ta: number
+  yield: number
+}
+
+/** 出口按大洲（乌拉圭）—— 矩形树图 */
+export interface ExportByMercadoItem {
+  name: string
+  value: number
+}
+
+/** 出口按产品（乌拉圭）—— 月度时间序列堆叠（按 n1 顶层分类）*/
+export interface ExportByProductoItem {
+  date: string
+  categories: Record<string, number>
+}
+
+/** 出口按出口商（乌拉圭）—— Top 15 月度时间序列堆叠 */
+export interface ExportByExporterItem {
+  date: string
+  categories: Record<string, number>
+}
+
+/** 出口月度演变（乌拉圭）—— 堆叠柱（bovinos/ovinos/otros）*/
+export interface ExportEvolucionItem {
+  date: string
+  bovinos: number
+  ovinos: number
+  otros: number
+  total: number
+}
+
+/** 农场产品价格（加拿大）—— 多线（按 Farm_products）*/
+export interface FarmPriceSeries {
+  name: string
+  data: PricePoint[]
+  unit: string
+}
+
+/** 牛只按州/省存栏（USA 50 州 / Canada 13 省）—— 已存在 inventoryByCountry，这里显式复用 */
+export type InventoryByCountryItem = { date: string; geo: string; head: number }
+
+/** 奶业年度（USA）—— 多指标按年 */
+export interface DairyAnnualItem {
+  date: string
+  /** Milk cows, Milk per cow, Milk production, etc. */
+  dataItem: string
+  value: number
+}
+
+/** 50 州奶用母牛（USA）—— 按州堆叠 */
+export interface DairyByStateItem {
+  date: string
+  state: string
+  value: number
+}
+
+/** 奶品供给（USA）—— 多线（product × category）*/
+export interface DairySupplySeries {
+  name: string
+  data: PricePoint[]
+}
+
+/** 批发价多线（USA）—— Beef/Pork/Turkeys/Lamb 切档 */
+export interface WholesalePriceSeries {
+  name: string
+  data: PricePoint[]
+  unit: string
+}
+
+/** 肉类产量多指标（USA）—— Cold storage / Commercial production / Federally inspected */
+export interface MeatStatSeries {
+  name: string
+  data: PricePoint[]
+  unit: string
+}
+
+/** 育肥成本多线（USA）—— High Plains 区域 × attribute */
+export interface CattleFeedingSeries {
+  name: string
+  data: PricePoint[]
+  unit: string
+}
+
+/** 母牛存栏演变（USA）—— 1月1日 × attribute */
+export interface HeifersHerdItem {
+  date: string
+  attribute: string
+  value: number
+}
+
+/** 州肉品产量（澳大利亚）—— 9 州 × meat type */
+export interface StateMeatProdItem {
+  date: string
+  state: string
+  value: number
+}
+
+/** 出口价格指数多指标（澳大利亚）—— 1989-至今 季度 */
+export interface AusPriceIdxItem {
+  date: string
+  index: string
+  value: number
+}
+
+/** AUS 屠宰 vs 肉产双线数据 */
+export interface AusSlaughterVsMeatSeries {
+  slaughter: { name: string; data: PricePoint[] }
+  production: { name: string; data: PricePoint[] }
+}
+
+/** 屠宰按畜种/地区（新西兰）—— 周度 × type × area */
+export interface NzSlaughterItem {
+  date: string
+  type: string
+  area: string
+  thisperiod: number
+}
+
+/** 欧盟肉品产量多指标 —— year × meat_zh */
+export interface EuroMeatProdItem {
+  date: string
+  meat: string
+  value: number
+}
+
+/** 欧盟牛奶多指标 —— year × dairyprod_zh */
+export interface EuroMilkItem {
+  date: string
+  product: string
+  value: number
+}
+
+  /** 乌拉圭 weekly dressing（仅 UY 30K 行，其他国家 null） */
+  export interface WeeklyDressingItem {
+    date: string
+    category: string
+    head: number
+    yield4th: number
+    yield3rd?: number
+  }
+
+  // ── CP6 T09.1: 6 国 tab 全量补全字段 — 独立数据源，无则 []/null ──
+
+  /** 乌拉圭屠宰按屠宰场（inac_faena_establecimiento top 15）*/
+  export interface SlaughterByEstablishmentItem {
+    /** 时间序列堆叠（按月聚合 Top 15 屠宰场） */
+    date: string
+    categories: Record<string, number>
+  }
+
+  /** 乌拉圭屠宰按屠宰场月度（inac_faena_establecimiento_mes — 月度单场头数堆叠）*/
+  export interface SlaughterByEstablecimientoMesItem {
+    date: string
+    establishment: string
+    cabezas: number
+  }
+
+  /** 乌拉圭屠宰按物种×重量/出肉率（inac_faena_peso_especie）*/
+  export interface PesoEspecieItem {
+    date: string
+    species: string
+    kgPie: number
+    kg4ta: number
+    yield: number
+  }
+
+  /** 乌拉圭屠宰序列（inac_monthly_slaughter_serie_faena — 月度×屠宰场）*/
+  export interface SlaughterSerieFaenaItem {
+    date: string
+    establishment: string
+    total: number
+  }
+
+  /** 乌拉圭月度体重（inac_monthly_weights_bovinos — 月度×类别 kg_pie/gancho/rendimiento）*/
+  export interface MonthlyWeightsBovinosItem {
+    date: string
+    category: string
+    liveWeight: number
+    hookWeight: number
+    yieldPct: number
+  }
+
+  /** 乌拉圭周度屠宰（inac_weekly_slaughter_bovinos — 周度 5 类）*/
+  export interface WeeklySlaughterBovinoItem {
+    date: string
+    novillos: number
+    vacas: number
+    vaquillonas: number
+    terneros: number
+    toros: number
+    total: number
+  }
+
+  /** 乌拉圭周度出肉率（inac_weekly_dressing_grafico — 2013 至今 60+ 周）*/
+  export interface WeeklyDressingGraficoItem {
+    date: string
+    yield4th: number
+    yield3rd: number
+  }
+
+  /** 乌拉圭年度屠宰按部门/类别（3 表合一 1991-至今）*/
+  export interface AnnualSlaughterByDeptItem {
+    date: string
+    department: string
+    category: string
+    head: number
+  }
+
+  /** 美国奶业多指标（usda_dairy_milk_prod — 5 data_item 年度/季度）*/
+  export interface DairyMilkProdItem {
+    date: string
+    dataItem: string
+    value: number
+  }
+
+  /** 美国奶业状况（usda_dairy_situation — 23 data_item × 10 category）*/
+  export interface DairySituationItem {
+    date: string
+    category: string
+    dataItem: string
+    value: number
+  }
+
+  /** 美国育肥牛供给（usda_feeder_supply — 年度 × 16 attribute）*/
+  export interface FeederSupplyItem {
+    date: string
+    attribute: string
+    value: number
+  }
+
+// ── CP3 T06.1: 屠宰细分（R-05 6 表 → data.midstream.slaughter subkey，架构 §8.2）──
+/** 美国 R-05 6 表屠宰细分。加拿大/新西兰为 null，其他 6 国为数组。 */
+export interface SlaughterDetail {
+  /** usda_slaughter_pct_change 屠宰同比 */
+  pctChange: ProductionItem[]
+  /** usda_slaughter_calves_commercial 犊牛商业屠宰 */
+  calvesCommercial: ProductionItem[]
+  /** usda_slaughter_hogs_fi 生猪屠宰 */
+  hogsFi: ProductionItem[]
+  /** usda_slaughter_sheep_fi 绵羊屠宰 */
+  sheepFi: ProductionItem[]
+  /** usda_slaughter_red_meat_comm 红肉商业屠宰 */
+  redMeatComm: ProductionItem[]
+  /** usda_livestock_slaughter 牲畜屠宰汇总 */
+  livestockSummary: ProductionItem[]
+}
+
 // ── 国家聚合数据 ──
 
 export interface CountryAggregatedData {
@@ -135,6 +421,8 @@ export interface CountryAggregatedData {
     ohlcMeta: ChartMeta
     calendarHeatmap: CalendarHeatmapPoint[]
     calendarHeatmapMeta: ChartMeta
+    /** 下游价格（EU/NZ = null，其他 = PricePoint[]） */
+    prices: PricePoint[] | null
   }
   production: {
     stacked: ProductionStackItem[]
@@ -143,6 +431,32 @@ export interface CountryAggregatedData {
     areaMeta: ChartMeta
     dualLine: { name: string; data: PricePoint[] }[]
     dualLineMeta: ChartMeta
+    /** 周度产量（美国 B15 0 行时为 []，EmptyState insufficient-data） */
+    weekly: ProductionItem[]
+  }
+  /** 中游（屠宰 / 存栏）—— CP3 T06.1 新增。 */
+  midstream: {
+    /** 屠宰细分（R-05 6 表）—— CA/NZ = null，其他 = SlaughterDetail */
+    slaughter: SlaughterDetail | null
+    /** 存栏（年度）—— 全部 6 国 = ProductionItem[]（CP4 新增按国家畜种切换） */
+    inventory: ProductionItem[] | null
+    /**
+     * 存栏按畜种细分（按年龄段/类别）—— 6 国切换面板
+     * 各国可用的畜种分类不同：
+     *   乌拉圭：Novillos/Terneros/Vacas/Toros
+     *   欧盟：  活牛总计/1-2岁公牛/2岁以上公牛/2岁以上母牛
+     *   美国：  ALL CLASSES/COWS/COWS BEEF/COWS MILK/HEIFERS/STEERS/CALVES
+     *   加拿大：Total cattle (excluding calves)/Beef cows
+     *   澳大利亚：Cattle (excl. calves)/Calves
+     *   新西兰：Beef cows/Breeding bulls/Steers
+     * 统一使用 animals_zh / class / category 等原生字段值；翻译在前端 STACKED_LABEL_MAP
+     */
+    inventoryByCategory?: Array<{ date: string; category: string; head: number }>
+    /**
+     * 存栏按国家分（25 国 / 50 州 / 13 省 等）—— 切换面板
+     * 统一使用 geo_zh / state_alpha / GEO 等原生字段值
+     */
+    inventoryByCountry?: Array<{ date: string; geo: string; head: number }>
   }
   trade: {
     mixed: TradeFlowItem[]
@@ -152,14 +466,177 @@ export interface CountryAggregatedData {
     netTrade: NetTradeItem[]
     netTradeMeta: ChartMeta
   }
+  /** 乌拉圭 weekly dressing（仅 UY 30K 行，其他国家 null） */
+  weeklyDressing?: WeeklyDressingItem[] | null
+  /** CP5 T08.1: 6 国 tab 补全字段 — 所有字段本国 DB 缺则 []/null，绝不混用跨源兜底 */
+  extended: {
+    /** 屠宰按年龄（乌拉圭 inac_faena_edad）*/
+    slaughterByAge: SlaughterByAgeItem[]
+    /** 屠宰按物种（乌拉圭 inac_faena_especie）*/
+    slaughterByEspecie: SlaughterByEspecieItem[]
+    /** 屠宰按重量/出肉率（乌拉圭 inac_faena_peso_categoria）*/
+    pesoCategoria: PesoCategoriaItem[]
+    /** 出口按大洲（乌拉圭 inac_exportacion_mercados）*/
+    exportByMercado: ExportByMercadoItem[]
+    /** 出口按产品（乌拉圭 inac_exportacion_producto）*/
+    exportByProducto: ExportByProductoItem[]
+    /** 出口按出口商（乌拉圭 inac_exportacion_exportador top 15）*/
+    exportByExporter: ExportByExporterItem[]
+    /** 出口月度演变（乌拉圭 inac_exportacion_evolucion）*/
+    exportEvolucion: ExportEvolucionItem[]
+    /** 农场产品价格多线（加拿大 statcan_farm_product_prices）*/
+    farmPrices: FarmPriceSeries[]
+    /** 加拿大按头价值多线（statcan_livestock_value_per_head）*/
+    canadaLivestockValue: PriceSeries[]
+    /** 加拿大饲料作物种植面积多线（statcan_crop_acreage 玉米/大豆）*/
+    canadaCropAcreage: PriceSeries[]
+    /** 加拿大种子压榨量多线（statcan_seed_crush 大豆/菜籽）*/
+    canadaSeedCrush: PriceSeries[]
+    /** USA 奶业年度多指标（usda_dairy_annual）*/
+    dairyAnnual: DairyAnnualItem[]
+    /** USA 50 州奶用母牛（usda_dairy_cows_state）*/
+    dairyByState: DairyByStateItem[]
+    /** USA 奶品供给多线（usda_dairy_milk_supply + usda_dairy_product_supply）*/
+    dairySupply: DairySupplySeries[]
+    /** USA 批发价多线（usda_wholesale_prices 切 Beef/Pork）*/
+    wholesalePrices: WholesalePriceSeries[]
+    /** USA 肉类产量多指标（usda_meat_stats）*/
+    meatStats: MeatStatSeries[]
+    /** USA 育肥成本多线（usda_cattle_feeding）*/
+    cattleFeeding: CattleFeedingSeries[]
+    /** USA 母牛存栏演变（usda_heifers_herd）*/
+    heifersHerd: HeifersHerdItem[]
+    /** AUS 州肉品产量（aus_meat_prod_v2）*/
+    stateMeatProd: StateMeatProdItem[]
+    /** AUS 出口价格指数多指标（aus_export_price_idx）*/
+    ausExportPriceIdx: AusPriceIdxItem[]
+    /** NZ 周度屠宰按 type（nz_weekly_slaughter）*/
+    nzSlaughterByType: NzSlaughterItem[]
+    /** EU 肉品产量多指标（euro_meat_prod）*/
+    euroMeatProd: EuroMeatProdItem[]
+    /** EU 牛奶多指标（euro_milk）*/
+    euroMilk: EuroMilkItem[]
+    // ── CP6 T09.1: 6 国全量补全（独立数据源，无则 []） ──
+    /** URU 屠宰按屠宰场 top 15（inac_faena_establecimiento）*/
+    slaughterByEstablishment: SlaughterByEstablishmentItem[]
+    /** URU 屠宰按屠宰场月度（inac_faena_establecimiento_mes）*/
+    slaughterByEstablecimientoMes: SlaughterByEstablecimientoMesItem[]
+    /** URU 屠宰按物种×重量/出肉率（inac_faena_peso_especie）*/
+    pesoEspecie: PesoEspecieItem[]
+    /** URU 屠宰序列（inac_monthly_slaughter_serie_faena）*/
+    slaughterSerieFaena: SlaughterSerieFaenaItem[]
+    /** URU 月度体重（inac_monthly_weights_bovinos）*/
+    monthlyWeightsBovinos: MonthlyWeightsBovinosItem[]
+    /** URU 周度屠宰（inac_weekly_slaughter_bovinos）*/
+    weeklySlaughterBovinos: WeeklySlaughterBovinoItem[]
+    /** URU 周度出肉率（inac_weekly_dressing_grafico）*/
+    weeklyDressingGrafico: WeeklyDressingGraficoItem[]
+    /** URU 年度屠宰按部门（3 表合一 1991-至今）*/
+    annualSlaughterByDept: AnnualSlaughterByDeptItem[]
+    /** USA 奶业多指标（usda_dairy_milk_prod）*/
+    dairyMilkProd: DairyMilkProdItem[]
+    /** USA 奶业状况（usda_dairy_situation）*/
+    dairySituation: DairySituationItem[]
+    /** USA 育肥牛供给（usda_feeder_supply）*/
+    feederSupply: FeederSupplyItem[]
+    // ── 5 国全量补全（2026-07-09 新增） ──
+    /** USA 屠宰按年（usda_livestock_slaughter）—— 与 B4 重复但更详细，按 attribute_desc 分类 */
+    usaSlaughterByYear: ProductionStackItem[]
+    /** AUS 屠宰量 vs 肉产量（双轴） */
+    ausSlaughterVsMeat: AusSlaughterVsMeatSeries
+    /** NZL 周度屠宰（按类型：牛） */
+    nzSlaughterByTypeAndArea: ProductionStackItem[]
+    /** EU 牛存栏 v1（euro_cattle_herds）—— 与 B2 herds_v2 重复但保留 v1 作为对比 */
+    euroCattleHerdsV1: ProductionStackItem[]
+    /** AUS 出口按品类（HS 码 × 26 年，UN Comtrade）*/
+    ausExportByHsCode: ProductionStackItem[]
+  }
 }
 
 // ── 气候数据 ──
 
+/** 单点时间序列 */
+export interface ClimatePoint {
+  date: string
+  value: number
+}
+
+/** 多指标时间序列（用于多折线图） */
+export interface ClimateMultiPoint {
+  date: string
+  [key: string]: string | number
+}
+
+/** 热力图数据点（nino_weekly 等周度/日度多经度数据） */
+export interface ClimateHeatmapCell {
+  date: string
+  /** 经度或类别键 */
+  axis: string
+  value: number
+}
+
 export interface ClimateData {
-  temperature: PricePoint[]
-  precipitation: PricePoint[]
-  enso: PricePoint[]
+  // A. ENSO主信号
+  /** A1 ONI 海洋尼诺指数（季节） */
+  oni: ClimatePoint[]
+  /** A2 SOI 南方涛动指数（月度） */
+  soi: ClimatePoint[]
+  /** A2 SOI 三月滑动平均 */
+  soi3m: ClimatePoint[]
+  /** A3 MEI 多变量ENSO指数 */
+  mei: ClimatePoint[]
+  /** A4 Niño各区SST（原始值）多折线 */
+  ninoSst: { date: string; nino12: number; nino3: number; nino34: number; nino4: number }[]
+  /** A4 Niño各区SST（异常值）多折线 */
+  ninoSstAnom: { date: string; nino12: number; nino3: number; nino34: number; nino4: number }[]
+  /** A5 Niño各区SST（周度） */
+  ninoWeekly: { date: string; nino12: number; nino3: number; nino34: number; nino4: number }[]
+
+  // B. 放大/衰减
+  /** B1 PDO 太平洋年代际振荡 */
+  pdo: ClimatePoint[]
+  /** B2 太平洋暖池指数 */
+  pacWarmpool: ClimatePoint[]
+  /** B3 西半球暖池面积异常 */
+  whwp: ClimatePoint[]
+
+  // C. 区域冲击
+  /** C1 IOD 印度洋偶极子 */
+  iod: ClimatePoint[]
+  /** C2 AO/AAO */
+  aoAao: { date: string; ao: number; aao: number }[]
+  /** C3 NAO */
+  nao: ClimatePoint[]
+  /** C4 EA/WR */
+  eaWr: ClimatePoint[]
+  /** C5 遥相关 PNA/WP/EPNP */
+  teleconn: { date: string; pna: number; wp: number; epnp: number }[]
+  /** C6 大西洋SST（原始+异常） */
+  atlSst: {
+    date: string
+    natl: number
+    natlAnom: number
+    satl: number
+    satlAnom: number
+    trop: number
+    tropAnom: number
+  }[]
+  /** C7 TNA/TSA */
+  tnaTsa: { date: string; tna: number; tsa: number }[]
+  /** C8 TNI */
+  tni: ClimatePoint[]
+
+  // D. 背景趋势
+  /** D1 NASA 温度异常 月度热力图（年×月） */
+  gistempMonthly: { date: string; value: number }[]
+  /** D2 NASA 温度异常 年均趋势（Jones + DN 双线） */
+  gistempAnnual: { date: string; jones: number; dn: number }[]
+
+  // E. 高频监测
+  /** E1 MJO 200hPa 速度势 经度×时间（按月聚合） */
+  mjoVp200: { date: string; axis: string; value: number }[]
+  /** E2 OLR 射出长波辐射 */
+  olr: ClimatePoint[]
 }
 
 // ── B3 期货连续合约组（BrazilDashboard 用） ──
@@ -177,6 +654,22 @@ export interface B3ContractGroup {
   /** K线 OHLC 序列 */
   ohlc: OHLCPoint[]
   /** 成交量序列 */
+  volume: PricePoint[]
+  /** 每日对应的合约代码（用于 tooltip） */
+  contractPoints: B3ContractPoint[]
+}
+
+/** B3 同月连续合约：把同月所有年份合约拼接为一条跨年序列 */
+export interface B3ContinuousByMonth {
+  /** 月份代码 (e.g. "F"=1月) */
+  monthCode: string
+  /** 中文月份标签 (e.g. "1月") */
+  label: string
+  /** 月份序号 (1-12) */
+  monthNum: number
+  /** 拼接后的 K线 OHLC 序列（按日期排序） */
+  ohlc: OHLCPoint[]
+  /** 拼接后的成交量序列 */
   volume: PricePoint[]
   /** 每日对应的合约代码（用于 tooltip） */
   contractPoints: B3ContractPoint[]
@@ -223,6 +716,8 @@ export interface BrazilAggregatedData {
   beefCattleRatio: PriceSeries[]
   b3Futures: OHLCPoint[]
   b3ContractGroups: B3ContractGroup[]
+  /** 同月连续合约：按月份代码（F/G/H/J/K/M/N/Q/U/V/X/Z）聚合同月跨年合约，拼接为一条 K 线 */
+  b3ContinuousByMonth: B3ContinuousByMonth[]
   b3AvailableMonths: B3ContractGroup[]
 }
 

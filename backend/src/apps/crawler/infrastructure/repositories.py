@@ -2,6 +2,19 @@
 
 import sqlite3
 from datetime import datetime
+
+
+def _safe_fromisoformat(value):
+    """安全解析 ISO 时间字符串，失败返回 None。"""
+    if not value:
+        return None
+    try:
+        from datetime import datetime as _dt
+        return _dt.fromisoformat(value)
+    except (ValueError, TypeError):
+        return None
+
+
 from typing import Any
 
 from ..domain.entities import Article, CrawlTask, DataSource
@@ -211,10 +224,10 @@ class SQLiteArticleRepository(ArticleRepository):
             content=row.get("content", ""),
             source=row.get("source", ""),
             url=row.get("url", ""),
-            publish_time=datetime.fromisoformat(row["publish_time"]) if row.get("publish_time") else None,
+            publish_time=_safe_fromisoformat(row["publish_time"]) if row.get("publish_time") else None,
             category=row.get("category", ""),
             product_type=row.get("product_type", ""),
-            crawled_at=datetime.fromisoformat(row["crawled_at"]) if row.get("crawled_at") else datetime.now(),
+            crawled_at=_safe_fromisoformat(row["crawled_at"]) if row.get("crawled_at") else datetime.now(),
             metadata=eval(row["metadata"]) if row.get("metadata") else {},
         )
 
@@ -316,8 +329,8 @@ class SQLiteCrawlTaskRepository(CrawlTaskRepository):
             source=row["source"],
             status=row["status"],
             config=eval(row["config"]) if row.get("config") else {},
-            created_at=datetime.fromisoformat(row["created_at"]) if row.get("created_at") else datetime.now(),
-            updated_at=datetime.fromisoformat(row["updated_at"]) if row.get("updated_at") else datetime.now(),
+            created_at=_safe_fromisoformat(row["created_at"]) if row.get("created_at") else datetime.now(),
+            updated_at=_safe_fromisoformat(row["updated_at"]) if row.get("updated_at") else datetime.now(),
         )
 
 
@@ -424,5 +437,5 @@ class SQLiteDataSourceRepository(DataSourceRepository):
             url=row["url"],
             source_type=row["source_type"],
             enabled=bool(row["enabled"]),
-            last_crawled=datetime.fromisoformat(row["last_crawled"]) if row.get("last_crawled") else None,
+            last_crawled=_safe_fromisoformat(row["last_crawled"]) if row.get("last_crawled") else None,
         )

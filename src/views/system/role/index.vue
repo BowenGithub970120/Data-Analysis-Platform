@@ -1,334 +1,245 @@
-<!-- 角色管理页面 -->
 <template>
-  <div class="art-full-height">
-    <RoleSearch
-      v-show="showSearchBar"
-      v-model="searchForm"
-      @search="handleSearch"
-      @reset="resetSearchParams"
-    ></RoleSearch>
+  <!--
+    role/index.vue（阶段 3 收尾）
 
-    <ElCard
-      class="art-table-card"
-      shadow="never"
-      :style="{ 'margin-top': showSearchBar ? '12px' : '0' }"
-    >
+    角色管理主页 — 列表 + 4 个分配入口
+    改造点：
+    1. 行新增「分配用户」按钮（与「分配菜单」「分配按钮」并列）
+    2. 行内 4 个动作：编辑 / 分配菜单 / 分配按钮 / 分配用户 / 删除
+    3. 全部用 AuthButton 组件替代 v-auth（按钮级权限统一收口）
+  -->
+  <div class="art-page">
+    <ArtSearchBar
+      v-model="queryParams"
+      :items="searchItems"
+      @search="handleSearch"
+      @reset="handleReset"
+    />
+
+    <ElCard class="art-table-card" shadow="never">
       <ArtTableHeader
-        v-model:columns="columnChecks"
-        v-model:show-search-bar="showSearchBar"
+        v-model:columns="columns"
         :loading="loading"
-        @refresh="refreshData"
+        @refresh="loadList"
       >
         <template #left>
-          <ElSpace wrap>
-            <ElButton v-ripple v-auth="'system:role:add'" @click="showDialog('add')"
-              >新增角色</ElButton
-            >
-          </ElSpace>
+          <AuthButton type="primary" perm="system:role:add" @click="onAdd">新增角色</AuthButton>
         </template>
       </ArtTableHeader>
 
-      <!-- 表格 -->
       <ArtTable
-        table-layout="fixed"
-        :loading="loading"
-        :data="data as any"
+        :data="list"
         :columns="columns"
+        :loading="loading"
         :pagination="pagination"
-        @pagination:size-change="handleSizeChange"
-        @pagination:current-change="handleCurrentChange"
+        @pagination:size-change="onSizeChange"
+        @pagination:current-change="onCurrentChange"
       >
+        <template #action="{ row }">
+          <div class="art-action-cell">
+            <AuthButton link type="primary" perm="system:role:edit" @click="onEdit(row)">编辑</AuthButton>
+            <AuthButton link type="primary" perm="system:role:assign_menu" @click="onAssignMenu(row)">分配菜单</AuthButton>
+            <AuthButton link type="primary" perm="system:role:assign_button" @click="onAssignButton(row)">分配按钮</AuthButton>
+            <AuthButton link type="warning" perm="system:role:assign_user" @click="onAssignUser(row)">分配用户</AuthButton>
+            <AuthButton link type="danger" perm="system:role:delete" @click="onDelete(row)">删除</AuthButton>
+          </div>
+        </template>
       </ArtTable>
     </ElCard>
 
-    <!-- 角色编辑弹窗 -->
-    <RoleEditDialog
-      v-model="dialogVisible"
-      :dialog-type="dialogType"
-      :role-data="currentRoleData"
-      @success="refreshData"
-    />
-
-    <!-- 菜单权限弹窗 -->
-    <RolePermissionDialog
-      v-model="permissionDialog"
-      :role-data="currentRoleData"
-      @success="onPermissionSuccess"
-    />
-
-    <!-- 按钮权限弹窗 -->
+    <!-- 4 个对话框 -->
+    <RoleEditDialog v-model="editVisible" :role="currentRole as any" @saved="loadList" />
+    <RolePermissionDialog v-model="menuVisible" :role-id="currentRole?.role_id || ''" @saved="loadList" />
     <RoleButtonPermissionDialog
-      v-model="buttonPermissionDialog"
-      :role-data="currentRoleData"
-      @success="refreshData"
+      v-model="buttonVisible"
+      :role-id="currentRole?.role_id || ''"
+      :role-code="currentRole?.role_code || ''"
+      @saved="loadList"
+    />
+    <RoleAssignUsersDialog
+      v-model="assignVisible"
+      mode="role2user"
+      :role-id="currentRole?.role_id || ''"
+      :role-code="currentRole?.role_code || ''"
+      @saved="loadList"
     />
   </div>
 </template>
 
 <script setup lang="ts">
-  import { nextTick } from 'vue'
-  import { type ButtonMoreItem } from '@/components/core/forms/art-button-more/index.vue'
-  import { useTable, useAppMode, useAuth } from '@/hooks'
-  import { fetchGetRoleList, fetchCurrentUserMenu } from '@/api/system/system-manage'
-  import ArtButtonMore from '@/components/core/forms/art-button-more/index.vue'
-  import RoleSearch from './modules/role-search.vue'
-  import RoleEditDialog from './modules/role-edit-dialog.vue'
-  import RolePermissionDialog from './modules/role-permission-dialog.vue'
-  import RoleButtonPermissionDialog from './modules/role-button-permission-dialog.vue'
-  import DictTag from '@/components/common/DictTag.vue'
-  import { ElTag, ElMessageBox } from 'element-plus'
-  import { formatWithDayjs } from '@/utils/time'
-  import { pageInfoHandler } from '@utils/table/tableUtils'
-  import { useMenuStore } from '@/store/modules/menu'
-  import TreeUtils from '@/utils/tree'
-  import type { AppRouteRecord } from '@/types/router'
-  import { DictType } from '@/enums/dictEnum'
+/**
+ * 角色管理主页
+ *
+ * 关键设计：
+ *  - 列表接口：GET /api/v1/system/roles/list
+ *  - 4 个动作：编辑 / 分配菜单 / 分配按钮 / 分配用户（全部走 AuthButton）
+ *  - 删除走二次确认
+ */
+import { ref, reactive, onMounted } from "vue";
+import { ElCard, ElMessage, ElMessageBox } from "element-plus";
+import { useRouter } from "vue-router";
+import AuthButton from "@/components/AuthButton.vue";
+import ArtSearchBar from "@/components/core/forms/art-search-bar/index.vue";
+import ArtTableHeader from "@/components/core/tables/art-table-header/index.vue";
+import ArtTable from "@/components/core/tables/art-table/index.vue";
+import RoleEditDialog from "./modules/role-edit-dialog.vue";
+import RolePermissionDialog from "./modules/role-permission-dialog.vue";
+import RoleButtonPermissionDialog from "./modules/role-button-permission-dialog.vue";
+import RoleAssignUsersDialog from "./modules/role-assign-users-dialog.vue";
+import {
+  fetchGetRoleList,
+  deleteRole,
+} from "@/api/system/system-manage-roles";
 
-  import { deleteRole } from '@/api/system/system-manage'
-  import { type ColumnOption } from '@/types'
+interface RoleItem {
+  role_id: string;
+  role_code: string;
+  role_name: string;
+  description?: string;
+  enabled: boolean;
+  user_count?: number;
+  created_at?: string;
+  // 兼容 RoleListItem 字段（camelCase）以便透传给 role-edit-dialog
+  id?: string;
+  roleName?: string;
+  roleCode?: string;
+}
 
-  const { isAdmin } = useAuth()
+const router = useRouter();
+const list = ref<RoleItem[]>([]);
+const loading = ref<boolean>(false);
+const pagination = reactive({ current: 1, size: 20, total: 0 });
+const queryParams = reactive({ keyword: "" });
 
-  const treeUtils = new TreeUtils({
-    idKey: 'id',
-    parentKey: 'parentId',
-    childrenKey: 'children',
-    deepClone: true
-  })
+const currentRole = ref<RoleItem | null>(null);
+const editVisible = ref<boolean>(false);
+const menuVisible = ref<boolean>(false);
+const buttonVisible = ref<boolean>(false);
+const assignVisible = ref<boolean>(false);
 
-  defineOptions({ name: 'SystemRole' })
+const searchItems: any[] = [
+  { prop: "keyword", label: "关键字", component: "ElInput", placeholder: "角色名 / 编码" },
+];
 
-  type RoleListItem = Api.SystemManage.RoleListItem
+const columns = ref<any[]>([
+  { prop: "roleName", label: "角色名", width: 160 },
+  { prop: "roleCode", label: "编码", width: 140 },
+  { prop: "description", label: "描述", minWidth: 200 },
+  { prop: "userCount", label: "用户数", width: 80, align: "center" },
+  { prop: "enabled", label: "状态", width: 80, align: "center" },
+  { prop: "createTime", label: "创建时间", width: 180 },
+  { prop: "action", label: "操作", width: 380, fixed: "right" },
+]);
 
-  // 搜索表单
-  const searchForm = ref({
-    roleName: undefined,
-    roleCode: undefined,
-    description: undefined,
-    enabled: undefined,
-    daterange: undefined
-  })
-
-  const showSearchBar = ref(false)
-
-  const dialogVisible = ref(false)
-  const permissionDialog = ref(false)
-  const buttonPermissionDialog = ref(false)
-  const currentRoleData = ref<RoleListItem | undefined>(undefined)
-
-  const {
-    columns,
-    columnChecks,
-    data,
-    loading,
-    pagination,
-    getData,
-    searchParams,
-    resetSearchParams,
-    handleSizeChange,
-    handleCurrentChange,
-    refreshData
-  } = useTable({
-    // 核心配置
-    core: {
-      apiFn: (params) => handleGetRoleList(params),
-      apiParams: {
-        current: 1,
-        size: 20
-      },
-      // 排除 apiParams 中的属性
-      excludeParams: ['daterange'],
-      columnsFactory: (): ColumnOption[] => [
-        {
-          prop: 'roleName',
-          label: '角色信息',
-          minWidth: 220,
-          formatter: (row: RoleListItem) =>
-            h('div', { class: 'flex flex-col' }, [
-              h('span', { class: 'font-medium' }, row.roleName || '-'),
-              h(
-                'span',
-                { class: 'text-xs text-[var(--el-text-color-secondary)] mt-1' },
-                row.roleCode || '-'
-              )
-            ])
-        },
-        {
-          prop: 'description',
-          label: '角色描述',
-          minWidth: 150,
-          showOverflowTooltip: true
-        },
-        {
-          prop: 'enabled',
-          label: '角色状态',
-          width: 100,
-          formatter: (row: RoleListItem) => {
-            return h(DictTag, {
-              dictType: DictType.ROLE_STATUS,
-              value: row.enabled ? '1' : '0'
-            })
-          }
-        },
-        {
-          prop: 'createTime',
-          label: '创建日期',
-          width: 180,
-          sortable: true,
-          formatter: (row: RoleListItem) => formatWithDayjs(row.createTime)
-        },
-        ...(isAdmin()
-          ? [
-              {
-                prop: 'operation',
-                label: '操作',
-                width: 80,
-                formatter: (row: RoleListItem) =>
-                  h('div', [
-                    h(ArtButtonMore, {
-                      list: [
-                        {
-                          key: 'permission',
-                          label: '菜单权限',
-                          icon: 'ri:menu-line',
-                          auth: 'system:role:edit'
-                        },
-                        {
-                          key: 'button-permission',
-                          label: '按钮权限',
-                          icon: 'ri:checkbox-multiple-line',
-                          auth: 'system:role:edit'
-                        },
-                        {
-                          key: 'edit',
-                          label: '编辑角色',
-                          icon: 'ri:edit-2-line',
-                          auth: 'system:role:edit'
-                        },
-                        {
-                          key: 'delete',
-                          label: '删除角色',
-                          icon: 'ri:delete-bin-4-line',
-                          color: '#f56c6c',
-                          auth: 'system:role:delete'
-                        }
-                      ],
-                      onClick: (item: ButtonMoreItem) => buttonMoreClick(item, row)
-                    })
-                  ])
-              }
-            ]
-          : [])
-      ]
-    }
-  })
-
-  const dialogType = ref<'add' | 'edit'>('add')
-
-  const showDialog = (type: 'add' | 'edit', row?: RoleListItem) => {
-    dialogVisible.value = true
-    dialogType.value = type
-    currentRoleData.value = row
-  }
-
-  /**
-   * 搜索处理
-   * @param params 搜索参数
-   */
-  const handleSearch = (params: Record<string, any>) => {
-    // 处理日期区间参数，把 daterange 转换为 startTime 和 endTime
-    const { daterange, ...filtersParams } = params
-    const [startTime, endTime] = Array.isArray(daterange) ? daterange : [null, null]
-
-    // 搜索参数赋值
-    Object.assign(searchParams, { ...filtersParams, startTime, endTime })
-    getData()
-  }
-
-  const buttonMoreClick = (item: ButtonMoreItem, row: RoleListItem) => {
-    switch (item.key) {
-      case 'permission':
-        showPermissionDialog(row)
-        break
-      case 'button-permission':
-        showButtonPermissionDialog(row)
-        break
-      case 'edit':
-        showDialog('edit', row)
-        break
-      case 'delete':
-        handleDeleteRole(row)
-        break
-    }
-  }
-
-  const showPermissionDialog = (row?: RoleListItem) => {
-    permissionDialog.value = true
-    currentRoleData.value = row
-  }
-
-  const showButtonPermissionDialog = (row?: RoleListItem) => {
-    buttonPermissionDialog.value = true
-    currentRoleData.value = row
-  }
-
-  const getRoleSummary = (row: RoleListItem) => `${row.roleCode || '-'} · ${row.roleName || '-'}`
-
-  /** 后端模式下刷新左侧菜单栏（保存角色菜单权限后调用） */
-  const refreshSidebarMenu = async (): Promise<void> => {
-    const { isBackendMode } = useAppMode()
-    if (!isBackendMode.value) return
-    try {
-      const result = await fetchCurrentUserMenu()
-      const menus = Array.isArray(result.data) ? result.data : []
-      if (menus.length === 0) return
-      const menuStore = useMenuStore()
-      menuStore.setMenuList(treeUtils.sortTreeByField(menus, 'sort') as AppRouteRecord[])
-      await nextTick()
-    } catch (error: unknown) {
-      console.error('[index->menuStore] error:', error)
-      // 接口失败时不更新侧栏，保留当前菜单
-    }
-  }
-
-  /** 保存菜单权限成功后：刷新角色列表并刷新侧栏菜单 */
-  const onPermissionSuccess = async () => {
-    await refreshData()
-    await refreshSidebarMenu()
-  }
-
-  const handleDeleteRole = (row: RoleListItem) => {
-    ElMessageBox.confirm(`确定删除角色 "${getRoleSummary(row)}" 吗？此操作不可恢复！`, '删除确认', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
-    })
-      .then(async () => {
-        await deleteRole(row)
-        await refreshData()
-      })
-      .catch(() => {
-        ElMessage.info('已取消删除')
-      })
-  }
-
-  const handleGetRoleList = async (requestParams?: Record<string, any>) => {
-    const base = requestParams ?? searchParams
-    const { roleName, roleCode, description, enabled, startTime, endTime, current, size } =
-      base as any
-    const { from, to } = pageInfoHandler(
-      current != null && size != null ? { current, size } : pagination
-    )
-    const params = {
-      roleName,
-      roleCode,
-      description,
-      enabled,
-      startTime,
-      endTime,
+async function loadList(): Promise<void> {
+  loading.value = true;
+  try {
+    // 实际 API: fetchGetRoleList({ roleName, roleCode, description, enabled, startTime, endTime, from, to })
+    const from = (pagination.current - 1) * pagination.size;
+    const to = from + pagination.size - 1;
+    const res: any = await fetchGetRoleList({
+      roleName: queryParams.keyword,
       from,
       to
+    });
+    // 响应可能是 { data, count } 或 { data: { list, total } }，兼容两种
+    const payload: any = res.data;
+    if (Array.isArray(payload)) {
+      list.value = payload as RoleItem[];
+      pagination.total = res.count ?? payload.length;
+    } else {
+      list.value = (payload?.list || payload?.data || []) as RoleItem[];
+      pagination.total = payload?.total ?? res.count ?? list.value.length;
     }
-    return await fetchGetRoleList(params)
+  } catch (err) {
+    console.error("[role/index] loadList failed:", err);
+    ElMessage.error("加载角色列表失败");
+  } finally {
+    loading.value = false;
   }
+}
+
+function onAdd(): void {
+  currentRole.value = null;
+  editVisible.value = true;
+}
+
+function onEdit(row: RoleItem): void {
+  currentRole.value = row;
+  editVisible.value = true;
+}
+
+function onAssignMenu(row: RoleItem): void {
+  currentRole.value = row;
+  menuVisible.value = true;
+}
+
+function onAssignButton(row: RoleItem): void {
+  currentRole.value = row;
+  buttonVisible.value = true;
+}
+
+function onAssignUser(row: RoleItem): void {
+  currentRole.value = row;
+  assignVisible.value = true;
+}
+
+async function onDelete(row: RoleItem): Promise<void> {
+  try {
+    await ElMessageBox.confirm(`确认删除角色「${row.role_name}」？`, "删除确认", {
+      type: "warning",
+      confirmButtonText: "确认删除",
+      cancelButtonText: "取消",
+    });
+    // deleteRole 接收 RoleListItem 对象（含 id 字段）
+    await deleteRole({ id: row.role_id } as any);
+    ElMessage.success("删除成功");
+    loadList();
+  } catch (err) {
+    if (err !== "cancel") {
+      console.error("[role/index] delete failed:", err);
+      ElMessage.error("删除失败");
+    }
+  }
+}
+
+function handleSearch(): void {
+  pagination.current = 1;
+  loadList();
+}
+
+function handleReset(): void {
+  queryParams.keyword = "";
+  pagination.current = 1;
+  loadList();
+}
+
+function onSizeChange(size: number): void {
+  pagination.size = size;
+  pagination.current = 1;
+  loadList();
+}
+
+function onCurrentChange(page: number): void {
+  pagination.current = page;
+  loadList();
+}
+
+onMounted(() => {
+  loadList();
+});
 </script>
+
+<style scoped lang="scss">
+.art-page {
+  padding: 16px;
+}
+.art-table-card {
+  margin-top: 12px;
+}
+.art-action-cell {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+</style>

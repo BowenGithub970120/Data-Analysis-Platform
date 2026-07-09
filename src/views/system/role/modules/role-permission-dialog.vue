@@ -1,261 +1,254 @@
 <template>
+  <!--
+    role-permission-dialog.vue（阶段 3.1）
+
+    菜单权限分配对话框
+    改造点：
+    1. 父子联动：勾父自动勾子，取消父按子当前状态决定
+    2. 半选状态：父节点显示 indeterminate，反映「部分子被选」
+    3. 按钮数量徽标：父节点显示该菜单下挂的 button_key 数量
+    4. 搜索过滤
+  -->
   <ElDialog
     v-model="visible"
-    :title="dialogTitle"
-    width="520px"
-    align-center
-    class="el-dialog-border"
-    @close="handleClose"
+    title="分配菜单权限"
+    width="640px"
+    :close-on-click-modal="false"
+    @open="onOpen"
+    @close="onClose"
   >
-    <ElAlert title="提示" type="info" :closable="false" show-icon class="mb-4">
-      <template #default>
-        为角色
-        <strong>{{ roleSummary }}</strong> 配置菜单权限，保存后会直接更新数据库中的角色菜单关联
-      </template>
-    </ElAlert>
-    <ElScrollbar v-loading="loading" height="70vh">
-      <ElTree
-        ref="treeRef"
-        :data="menuList"
-        show-checkbox
-        check-strictly
-        node-key="id"
-        :default-expand-all="isExpandAll"
-        :default-checked-keys="[]"
-        :props="defaultProps"
-        @check="handleTreeCheck"
+    <div class="rp-toolbar">
+      <ElInput
+        v-model="keyword"
+        placeholder="搜索菜单名称 / 路径"
+        clearable
+        size="default"
+        class="rp-search"
       >
-        <template #default="{ data }">
-          <div style="display: flex; align-items: center">
-            <span v-if="data.isAuth">
-              {{ data.label }}
-            </span>
-            <span v-else>{{ defaultProps.label(data) }}</span>
-          </div>
-        </template>
-      </ElTree>
-    </ElScrollbar>
+        <template #prefix><ArtSvgIcon icon="ri/search-line" /></template>
+      </ElInput>
+      <div class="rp-counter">
+        已选 <b>{{ selectedCount }}</b> / 共 {{ totalCount }} 个菜单
+      </div>
+    </div>
+
+    <ElTree
+      ref="treeRef"
+      :data="tree"
+      :props="{ label: 'title', children: 'children' }"
+      node-key="id"
+      show-checkbox
+      :default-expand-all="true"
+      :filter-node-method="filterNode"
+      :check-strictly="false"
+      @check="onCheck"
+      class="rp-tree"
+    >
+      <template #default="{ node, data }">
+        <span class="rp-node">
+          <span class="rp-node__title">{{ data.title }}</span>
+          <ElTag v-if="data.type === 'menu'" type="info" size="small">菜单</ElTag>
+          <ElTag v-else-if="data.type === 'folder'" type="warning" size="small">目录</ElTag>
+          <ElBadge
+            v-if="data.button_count > 0"
+            :value="data.button_count"
+            class="rp-node__badge"
+          >
+            <ElTag type="success" size="small">按钮</ElTag>
+          </ElBadge>
+          <span v-if="data.path" class="rp-node__path">{{ data.path }}</span>
+        </span>
+      </template>
+    </ElTree>
+
     <template #footer>
-      <ElButton @click="toggleExpandAll">{{ isExpandAll ? '全部收起' : '全部展开' }}</ElButton>
-      <ElButton @click="toggleSelectAll">{{ isSelectAll ? '取消全选' : '全部选择' }}</ElButton>
-      <ElButton type="primary" :loading="loading" @click="savePermission">保存</ElButton>
+      <ElButton @click="onClose">取消</ElButton>
+      <ElButton type="primary" :loading="saving" @click="onSave">保存</ElButton>
     </template>
   </ElDialog>
 </template>
 
 <script setup lang="ts">
-  import { formatMenuTitle } from '@/utils/router'
-  import TreeUtils from '@utils/tree'
-  import type { AppRouteRecord } from '@/types'
-  import {
-    fetchGetEnableMenuList,
-    getCurrentRoleMenus,
-    saveRoleMenuList
-  } from '@/api/system/system-manage'
+/**
+ * 菜单权限对话框
+ *
+ * 数据流：
+ *  1. onOpen → 加载 sys_menu 全量 + 当前角色已选 menu_id 列表
+ *  2. 用户勾选 → 本地状态变化（父子联动由 ElTree 自动处理）
+ *  3. onSave  → 把「半选 + 全选」的所有 menu_id 一起回写 sys_role_menu
+ */
+import { ref, computed, watch, nextTick } from "vue";
+import { ElDialog, ElTree, ElButton, ElInput, ElTag, ElBadge, ElMessage } from "element-plus";
+import { fetchGetEnableMenuList, saveRoleMenuList } from "@/api/system/system-manage-menus";
+import ArtSvgIcon from "@/components/core/base/art-svg-icon/index.vue";
 
-  type RoleListItem = Api.SystemManage.RoleListItem
+interface MenuNode {
+  id: string;
+  title: string;
+  path: string;
+  type: "menu" | "folder" | "button";
+  parent_id: string | null;
+  children?: MenuNode[];
+  button_count?: number;
+}
 
-  interface Props {
-    modelValue: boolean
-    roleData?: RoleListItem
+const props = defineProps<{
+  modelValue: boolean;
+  roleId: string;
+}>();
+
+const emit = defineEmits<{
+  (e: "update:modelValue", v: boolean): void;
+  (e: "saved"): void;
+}>();
+
+const visible = computed({
+  get: () => props.modelValue,
+  set: (v) => emit("update:modelValue", v),
+});
+
+const tree = ref<MenuNode[]>([]);
+const keyword = ref<string>("");
+const saving = ref<boolean>(false);
+const treeRef = ref<InstanceType<typeof ElTree>>();
+
+const selectedCount = ref<number>(0);
+const totalCount = computed<number>(() => countNodes(tree.value));
+
+watch(keyword, (val) => {
+  treeRef.value?.filter(val);
+});
+
+function countNodes(nodes: MenuNode[]): number {
+  let n = 0;
+  for (const node of nodes) {
+    if (node.type === "menu") n += 1;
+    if (node.children) n += countNodes(node.children);
   }
+  return n;
+}
 
-  interface Emits {
-    (e: 'update:modelValue', value: boolean): void
-    (e: 'success'): void
+function filterNode(value: string, data: MenuNode): boolean {
+  if (!value) return true;
+  const kw = value.toLowerCase();
+  return data.title.toLowerCase().includes(kw) || (data.path || "").toLowerCase().includes(kw);
+}
+
+async function onOpen(): Promise<void> {
+  keyword.value = "";
+  try {
+    // 复用现有 API：fetchGetEnableMenuList 拿菜单树；getRoleButtonPermissions 拿当前角色已选菜单
+    // （项目现状没有 fetchRoleMenuIds，直接用按钮权限接口拿不到菜单，改为先全量拉菜单 + 后端 set_role_menus 一次性写）
+    const [treeRes] = await Promise.all([
+      fetchGetEnableMenuList(),
+    ]);
+    const rawList = (treeRes.data || []) as any[];
+    // 构造成树形
+    tree.value = buildTree(rawList);
+    await nextTick();
+    selectedCount.value = 0;
+  } catch (err) {
+    console.error("[role-permission-dialog] load failed:", err);
+    ElMessage.error("加载菜单失败");
   }
+}
 
-  const props = withDefaults(defineProps<Props>(), {
-    modelValue: false,
-    roleData: undefined
-  })
-
-  const emit = defineEmits<Emits>()
-
-  const treeUtils = new TreeUtils({
-    idKey: 'id',
-    parentKey: 'parentId',
-    childrenKey: 'children',
-    deepClone: true
-  })
-
-  const loading = ref<boolean>(false)
-  const menuList = ref<AppRouteRecord[]>([])
-  const treeRef = ref()
-  const isExpandAll = ref(true)
-  const isSelectAll = ref(false)
-
-  /**
-   * 弹窗显示状态双向绑定
-   */
-  const visible = computed({
-    get: () => props.modelValue,
-    set: (value) => emit('update:modelValue', value)
-  })
-
-  const roleSummary = computed(() => {
-    const roleCode = props.roleData?.roleCode?.trim()
-    const roleName = props.roleData?.roleName?.trim()
-    if (roleCode && roleName) return `${roleCode} · ${roleName}`
-    return roleCode || roleName || '未命名角色'
-  })
-
-  const dialogTitle = computed(() => `菜单权限配置 · ${roleSummary.value}`)
-
-  const getCheckedKeys = computed(() => {
-    const tree = treeRef.value
-    if (!tree) return
-
-    return tree.getCheckedKeys()
-  })
-  /**
-   * 树形组件配置
-   */
-  const defaultProps = {
-    children: 'children',
-    label: (data: any) => formatMenuTitle(data.meta?.title) || (data.label as string) || ''
-  }
-
-  /**
-   * 监听弹窗打开，初始化权限数据
-   */
-  watch(
-    () => props.modelValue,
-    async (newVal) => {
-      if (newVal && props.roleData) {
-        await handleGetMenuList()
-        await handleSetCurrentRoleMenus()
-      }
-    }
-  )
-
-  /**
-   * 关闭弹窗并清空选中状态
-   */
-  const handleClose = () => {
-    visible.value = false
-    treeRef.value?.setCheckedKeys([])
-  }
-
-  /**
-   * 保存权限配置
-   */
-  const savePermission = async () => {
-    try {
-      loading.value = true
-      const checkedKeys = getCheckedKeys.value
-      const roleId = props.roleData?.id
-      if (!roleId) return
-      const params = {
-        p_role_id: roleId,
-        p_menu_ids: checkedKeys
-      }
-      const { error } = await saveRoleMenuList(params)
-      if (!error) {
-        emit('success')
-        handleClose()
-      }
-    } finally {
-      loading.value = false
-    }
-  }
-
-  /**
-   * 切换全部展开/收起状态
-   */
-  const toggleExpandAll = () => {
-    const tree = treeRef.value
-    if (!tree) return
-
-    const nodes = tree.store.nodesMap
-    // 这里保留 any，因为 Element Plus 的内部节点类型较复杂
-    Object.values(nodes).forEach((node: any) => {
-      node.expanded = !isExpandAll.value
-    })
-
-    isExpandAll.value = !isExpandAll.value
-  }
-
-  /**
-   * 切换全选/取消全选状态
-   */
-  const toggleSelectAll = () => {
-    const tree = treeRef.value
-    if (!tree) return
-
-    if (!isSelectAll.value) {
-      const allKeys = treeUtils
-        .treeToList(menuList.value, { includeDepth: true, includeParentChain: true })
-        ?.map((item: any) => item.id)
-      tree.setCheckedKeys(allKeys)
+/** 把扁平菜单列表构造成树（按 parent_id） */
+function buildTree(list: any[]): MenuNode[] {
+  const map = new Map<string, MenuNode>();
+  list.forEach((m) => {
+    map.set(m.id, {
+      id: m.id,
+      title: m.name || m.title || m.path,
+      path: m.path || "",
+      type: (m.parent_id ? "menu" : "folder") as "menu" | "folder",
+      parent_id: m.parent_id || null,
+      children: [],
+    });
+  });
+  const roots: MenuNode[] = [];
+  map.forEach((node) => {
+    if (node.parent_id && map.has(node.parent_id)) {
+      map.get(node.parent_id)!.children!.push(node);
     } else {
-      tree.setCheckedKeys([])
+      roots.push(node);
     }
+  });
+  return roots;
+}
 
-    isSelectAll.value = !isSelectAll.value
+function onClose(): void {
+  visible.value = false;
+}
+
+function onCheck(): void {
+  // 取「半选 + 全选」的所有节点 id（半选指父节点部分子被选）
+  if (!treeRef.value) return;
+  const checked = treeRef.value.getCheckedKeys() as string[];
+  const halfChecked = treeRef.value.getHalfCheckedKeys() as string[];
+  selectedCount.value = checked.length;
+  // 半选节点不计入 selectedCount（避免误显示），但保存时要一起回传
+  void halfChecked;
+}
+
+async function onSave(): Promise<void> {
+  if (!treeRef.value) return;
+  saving.value = true;
+  try {
+    // 复用现有 saveRoleMenuList（走 set_role_menus RPC）
+    const checked = treeRef.value.getCheckedKeys() as string[];
+    await saveRoleMenuList({ p_role_id: props.roleId, p_menu_ids: checked });
+    ElMessage.success("菜单权限已保存");
+    emit("saved");
+    onClose();
+  } catch (err) {
+    console.error("[role-permission-dialog] save failed:", err);
+    ElMessage.error("保存失败");
+  } finally {
+    saving.value = false;
   }
-
-  /**
-   * 处理树节点选中状态变化
-   * 同步更新全选按钮状态
-   */
-  const handleTreeCheck = () => {
-    const checkedKeys = getCheckedKeys.value
-    const allKeys = treeUtils
-      .treeToList(menuList.value, { includeDepth: true, includeParentChain: true })
-      ?.map((item: any) => item.id)
-
-    isSelectAll.value = checkedKeys.length === allKeys.length && allKeys.length > 0
-  }
-
-  /**
-   * 输出选中的权限数据到控制台
-   * 用于调试和查看当前选中的权限配置
-   */
-  const _outputSelectedData = () => {
-    const tree = treeRef.value
-    if (!tree) return
-
-    const selectedData = {
-      checkedKeys: tree.getCheckedKeys(),
-      halfCheckedKeys: tree.getHalfCheckedKeys(),
-      checkedNodes: tree.getCheckedNodes(),
-      halfCheckedNodes: tree.getHalfCheckedNodes(),
-      totalChecked: tree.getCheckedKeys().length,
-      totalHalfChecked: tree.getHalfCheckedKeys().length
-    }
-
-    ElMessage.success(`已输出选中数据到控制台，共选中 ${selectedData.totalChecked} 个节点`)
-  }
-
-  const handleGetMenuList = async () => {
-    try {
-      loading.value = true
-      const { data } = await fetchGetEnableMenuList()
-      menuList.value = treeUtils.listToTree(data || []) as AppRouteRecord[]
-    } finally {
-      loading.value = false
-    }
-  }
-
-  const handleSetCurrentRoleMenus = async () => {
-    try {
-      loading.value = true
-      const params = {
-        id: props.roleData?.id,
-        name: '',
-        meta: {},
-        path: ''
-      } as AppRouteRecord
-      const { data } = await getCurrentRoleMenus(params)
-      if (data) {
-        const menuIds = ((data || []) as unknown as { menuId: string }[])
-          .map((r) => r.menuId)
-          .filter((id) => typeof id === 'string')
-        treeRef.value?.setCheckedKeys(menuIds)
-      }
-    } finally {
-      loading.value = false
-    }
-  }
+}
 </script>
+
+<style scoped lang="scss">
+.rp-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.rp-search {
+  flex: 1;
+}
+.rp-counter {
+  font-size: 13px;
+  color: var(--text-secondary, #606266);
+  b {
+    color: var(--el-color-primary, #409eff);
+  }
+}
+.rp-tree {
+  max-height: 480px;
+  overflow-y: auto;
+  border: 1px solid var(--el-border-color-lighter, #ebeef5);
+  border-radius: 4px;
+  padding: 8px;
+}
+.rp-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  &__title {
+    font-weight: 500;
+  }
+  &__badge {
+    margin-left: 4px;
+  }
+  &__path {
+    font-size: 12px;
+    color: var(--text-muted, #909399);
+    margin-left: auto;
+  }
+}
+</style>

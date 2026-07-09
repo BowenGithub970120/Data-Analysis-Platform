@@ -63,8 +63,7 @@ export function extractFromOption(option: EChartsCoreOption): TableData {
   }
 
   // 推断时间列名（从 X 轴类型或 title 推断）
-  const timeColName =
-    (option as any).xAxis?.name || 'Date'
+  const timeColName = (option as any).xAxis?.name || 'Date'
 
   // 构建列名: [时间列, ...系列名]
   const columns: string[] = [timeColName]
@@ -87,7 +86,12 @@ export function extractFromOption(option: EChartsCoreOption): TableData {
       if (Array.isArray(seriesData) && rowIdx < seriesData.length) {
         const value = seriesData[rowIdx]
         // ECharts series.data 可能是 number, string, null, 或 { value: ... }
-        if (value !== null && value !== undefined && typeof value === 'object' && 'value' in value) {
+        if (
+          value !== null &&
+          value !== undefined &&
+          typeof value === 'object' &&
+          'value' in value
+        ) {
           row.push(value.value)
         } else {
           row.push(value)

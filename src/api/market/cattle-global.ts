@@ -133,8 +133,8 @@ interface FetchAllResponse {
  * 前端应跳过这些源的数据采集/查询，并在 UI 中标记为"已废弃"。
  */
 export const DEPRECATED_SOURCES: ReadonlySet<string> = new Set([
-  'oecd',  // cattle_oecd.db 已删除
-  'owid',  // cattle_owid.db 已删除
+  'oecd', // cattle_oecd.db 已删除
+  'owid' // cattle_owid.db 已删除
 ])
 
 /**
@@ -162,16 +162,18 @@ export async function getSources(): Promise<SourceInfo[]> {
     const tables = item.tables ?? []
     const tableCount = tables.length
     const totalRows = tables.reduce((sum, t) => sum + (t.rows ?? 0), 0)
-    const lastFetched = tables
-      .map((t) => t.lastFetched)
-      .filter(Boolean)
-      .sort()
-      .reverse()[0] ?? item.lastFetched
+    const lastFetched =
+      tables
+        .map((t) => t.lastFetched)
+        .filter(Boolean)
+        .sort()
+        .reverse()[0] ?? item.lastFetched
 
     // 根据 source 名称推断 sourceType（后端未返回有效 sourceType）
     const inferredType = inferSourceType(item.source)
     // 推断 displayName
-    const displayName = item.source.charAt(0).toUpperCase() + item.source.slice(1).replace(/_/g, ' ')
+    const displayName =
+      item.source.charAt(0).toUpperCase() + item.source.slice(1).replace(/_/g, ' ')
     // 标记已废弃的数据源
     const deprecated = isDeprecatedSource(item.source)
 
@@ -184,7 +186,7 @@ export async function getSources(): Promise<SourceInfo[]> {
       totalRows,
       lastFetched,
       status: deprecated ? 'deprecated' : (item.status ?? 'idle'),
-      deprecated,
+      deprecated
     }
   })
 }
@@ -199,9 +201,7 @@ export async function getSources(): Promise<SourceInfo[]> {
  * @returns 表名数组
  */
 export async function getSourceTables(source: string): Promise<string[]> {
-  const res = await api.get<RawSourceItem>(
-    `/sources/${encodeURIComponent(source)}`
-  )
+  const res = await api.get<RawSourceItem>(`/sources/${encodeURIComponent(source)}`)
   return (res.tables ?? []).map((t) => t.table)
 }
 
@@ -240,22 +240,40 @@ export async function getTableData(
   source: string,
   table: string,
   page: number = 1,
-  pageSize: number = 50
+  pageSize: number = 50,
+  /**
+   * 跨国源按列等值过滤（FAO/COMTRADE/MLA 等大表用）
+   * 传 { column, value } 时后端会在 SQL WHERE 加 `column = ?`，
+   * 避免分页拉不全（例：FAO fao_prices 75k 行，前 4 页=2k 行永远拿不到 Brazil）
+   */
+  filter?: { column: string; value: string },
+  /**
+   * 日期范围过滤（第一层约束，对应顶部"数据周期"选择器）
+   * 传 [start, end] 时后端 SQL WHERE 会加 `date >= ? AND date <= ?`。
+   * 适用于含 date 列的表（其他表后端会忽略）。
+   */
+  dateRange?: { start: string; end: string }
 ): Promise<QueryResult> {
   // 并行获取 Schema 和数据
+  const queryParams: Record<string, string | number> = { page, page_size: pageSize }
+  if (filter) {
+    queryParams.filter_column = filter.column
+    queryParams.filter_value = filter.value
+  }
+  if (dateRange) {
+    queryParams.date_start = dateRange.start
+    queryParams.date_end = dateRange.end
+  }
   const [schemaRes, dataRes] = await Promise.all([
-    api.get<SchemaResponse>(
-      `/schema/${encodeURIComponent(source)}/${encodeURIComponent(table)}`
-    ),
+    api.get<SchemaResponse>(`/schema/${encodeURIComponent(source)}/${encodeURIComponent(table)}`),
     api.get<DataResponse>(
       `/data/${encodeURIComponent(source)}/${encodeURIComponent(table)}`,
-      { page, page_size: pageSize }
+      queryParams
     )
   ])
 
   // 使用 Schema 的列信息（或数据响应中自带的 columns）
-  const columns: { name: string; type: string }[] =
-    dataRes.columns ?? schemaRes.columns ?? []
+  const columns: { name: string; type: string }[] = dataRes.columns ?? schemaRes.columns ?? []
 
   // 将对象行 [{col1: v1, col2: v2}, ...] 转换为二维数组 [[v1, v2], ...]
   const rows: any[][] = (dataRes.rows ?? []).map((rowObj) =>
@@ -278,10 +296,7 @@ export async function getTableData(
  * @returns 采集任务信息
  */
 export async function fetchSource(source: string): Promise<FetchResponse> {
-  return api.post<FetchResponse>(
-    `/fetch/${encodeURIComponent(source)}`,
-    {}
-  )
+  return api.post<FetchResponse>(`/fetch/${encodeURIComponent(source)}`, {})
 }
 
 /**
@@ -317,6 +332,70 @@ export async function getCrossSourceData(
   return res.data ?? []
 }
 
+// ── CP2 T04: 4 个采样接口（架构 §4.2 + 7.1） ────────────────────────────────
+
+/** 通用采样响应（架构 §4.2） */
+export interface SampleResponse {
+  data: Array<Record<string, any>>
+  total: number
+  sampleNote: string
+  aggregated?: Record<string, any>
+}
+
+/** 把对象参数转成 query string（跳过 undefined / 空数组 / 空字符串） */
+function buildQuery(params: Record<string, unknown>): Record<string, string | number> {
+  const q: Record<string, string | number> = {}
+  for (const [k, v] of Object.entries(params)) {
+    if (v == null) continue
+    if (Array.isArray(v) && v.length === 0) continue
+    if (typeof v === 'string' && v === '') continue
+    q[k] = v as string | number
+  }
+  return q
+}
+
+/**
+ * 🇺🇸 美国 NASS 全美牛数据采样（42.3 万行）
+ * GET /api/v1/cattle-global/usa/nass-cattle-data/sample
+ */
+export function sampleUsaNassCattleData(
+  params: { select?: string[]; region?: string; category?: string; topN?: number } = {}
+): Promise<SampleResponse> {
+  const q = { ...buildQuery(params as Record<string, unknown>) }
+  if (params.select?.length) q.select = params.select.join(',')
+  return api.get<SampleResponse>('/usa/nass-cattle-data/sample', q)
+}
+
+/** 🇪🇺 欧盟肉类产量采样（25.7 万行） */
+export function sampleEuropeMeatProd(
+  params: { memberState?: string; year?: number; topN?: number } = {}
+): Promise<SampleResponse> {
+  return api.get<SampleResponse>(
+    '/europe/meat-prod/sample',
+    buildQuery(params as Record<string, unknown>)
+  )
+}
+
+/** 🇦🇺 澳大利亚 MLA 交易市场采样（826 万行） */
+export function sampleAustraliaMlaSaleyard(
+  params: { saleyard?: string; indicator?: string; topN?: number } = {}
+): Promise<SampleResponse> {
+  return api.get<SampleResponse>(
+    '/australia/mla-saleyard/sample',
+    buildQuery(params as Record<string, unknown>)
+  )
+}
+
+/** 🇺🇾 乌拉圭周度出肉率采样（3 万行） */
+export function sampleUruguayWeeklyDressing(
+  params: { week?: string; topN?: number } = {}
+): Promise<SampleResponse> {
+  return api.get<SampleResponse>(
+    '/uruguay/weekly-dressing/sample',
+    buildQuery(params as Record<string, unknown>)
+  )
+}
+
 // ── 辅助函数 ────────────────────────────────────────────────────────────────────
 
 /**
@@ -330,9 +409,21 @@ function inferSourceType(source: string): string {
   const climateSources = new Set(['climate'])
   const orgSources = new Set(['comtrade', 'fao', 'mla', 'oecd', 'owid'])
   const countrySources = new Set([
-    'argentina', 'brazil', 'usa', 'australia', 'canada',
-    'europe', 'new_zealand', 'uruguay', 'bolivia', 'chile',
-    'paraguay', 'india', 'china', 'japan', 'south_korea'
+    'argentina',
+    'brazil',
+    'usa',
+    'australia',
+    'canada',
+    'europe',
+    'new_zealand',
+    'uruguay',
+    'bolivia',
+    'chile',
+    'paraguay',
+    'india',
+    'china',
+    'japan',
+    'south_korea'
   ])
 
   if (climateSources.has(source)) return 'climate'

@@ -1,20 +1,5 @@
 <template>
   <div class="country-dashboard">
-    <!-- 头部：子Tab导航（D5: 简洁按钮组替代 card 型 el-tabs） -->
-    <div class="country-dashboard__header">
-      <div class="country-dashboard__subnav">
-        <button
-          v-for="tab in SUB_TABS"
-          :key="tab.name"
-          class="country-dashboard__subnav-btn"
-          :class="{ 'country-dashboard__subnav-btn--active': activeSubTab === tab.name }"
-          @click="handleTabChange(tab.name)"
-        >
-          {{ tab.label }}
-        </button>
-      </div>
-    </div>
-
     <!-- 加载中骨架屏 -->
     <div v-if="state.loading" class="country-dashboard__loading">
       <el-skeleton :rows="6" animated />
@@ -34,32 +19,24 @@
       <el-empty description="暂无数据" />
     </div>
 
-    <!-- 数据内容 -->
-    <template v-else>
-      <SubTabContent
-        :data="state.data"
-        :sub-tab="activeSubTab"
-        :loading="false"
-        :warnings="state.data?.warnings ?? []"
-        :date-start="props.dateStart"
-        :date-end="props.dateEnd"
-      />
-    </template>
+    <!-- 数据内容：全段垂直堆叠（与巴阿一致，无子 Tab） -->
+    <SubTabContent v-else :data="state.data" :loading="false" />
   </div>
 </template>
 
 <script setup lang="ts">
   /**
-   * CountryDashboard - 按国家聚合展示的仪表盘
+   * CountryDashboard - 按国家聚合展示的仪表盘（6 国统一入口）
    *
-   * 顶部显示国家名称和子Tab导航（概览/价格/生产/贸易），
-   * 下方通过 SubTabContent 渲染对应的图表内容。
-   * 数据在 onMounted 时通过 aggregateCountryData 加载。
+   * 设计（与巴阿一致）：
+   *   - **无顶部子 Tab 按钮组**，所有段（上游/中游/下游/出口）由 SubTabContent 垂直堆叠
+   *   - 段折叠/展开由 ChainSection 标题栏控制（参考 BrazilDashboard / ArgentinaDashboard）
+   *   - 数据在 onMounted 时通过 aggregateCountryData 加载
    */
   defineOptions({ name: 'CountryDashboard' })
 
-  import { reactive, ref, computed, onMounted, watch } from 'vue'
-  import type { CountryId, SubTabName, CountryAggregatedData, SubTabConfig, DataLoadState } from '@/types/cattle-global'
+  import { reactive, onMounted, watch } from 'vue'
+  import type { CountryId, CountryAggregatedData, DataLoadState } from '@/types/cattle-global'
   import { aggregateCountryData } from '@/utils/cattle-global/country-aggregator'
   import SubTabContent from './charts/SubTabContent.vue'
 
@@ -74,43 +51,14 @@
     dateEnd?: string | null
   }>()
 
-  // ── 常量 ──
-
-  /** 子Tab配置 */
-  const SUB_TABS: SubTabConfig[] = [
-    { name: 'overview', label: '概览' },
-    { name: 'price', label: '价格' },
-    { name: 'production', label: '生产' },
-    { name: 'trade', label: '贸易' },
-  ]
-
-  /** 国家标签映射 */
-  const COUNTRY_LABELS: Record<CountryId, string> = {
-    brazil: '巴西',
-    argentina: '阿根廷',
-    uruguay: '乌拉圭',
-    usa: '美国',
-    canada: '加拿大',
-    australia: '澳大利亚',
-    new_zealand: '新西兰',
-    europe: '欧盟',
-  }
-
   // ── 响应式状态 ──
-
-  const activeSubTab = ref<SubTabName>('overview')
 
   const state = reactive<DataLoadState<CountryAggregatedData>>({
     data: null,
     loading: false,
     error: null,
-    emptyReason: null,
+    emptyReason: null
   })
-
-  // ── 计算属性 ──
-
-  /** 当前国家的中文标签 */
-  const countryLabel = computed(() => COUNTRY_LABELS[props.countryId])
 
   // ── 数据加载 ──
 
@@ -150,19 +98,18 @@
       data.price.multiLine.length === 0 &&
       data.price.ohlc.length === 0 &&
       data.price.calendarHeatmap.length === 0 &&
+      data.price.prices === null &&
       data.production.stacked.length === 0 &&
       data.production.area.length === 0 &&
       data.production.dualLine.length === 0 &&
+      data.production.weekly.length === 0 &&
       data.trade.mixed.length === 0 &&
       data.trade.partners.length === 0 &&
-      data.trade.netTrade.length === 0
+      data.trade.netTrade.length === 0 &&
+      data.midstream.slaughter === null &&
+      data.midstream.inventory === null
     )
   }
-
-    /** Tab切换回调 */
-    function handleTabChange(tabName: string): void {
-      activeSubTab.value = tabName as SubTabName
-    }
 
   // ── 生命周期 ──
 
@@ -175,7 +122,6 @@
     () => props.countryId,
     () => {
       state.data = null
-      activeSubTab.value = 'overview'
       loadData()
     }
   )
@@ -189,43 +135,6 @@
 
     @media (max-width: 767.98px) {
       gap: 14px;
-    }
-  }
-
-  .country-dashboard__header {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .country-dashboard__subnav {
-    display: flex;
-    gap: 4px;
-    flex-wrap: wrap;
-  }
-
-  .country-dashboard__subnav-btn {
-    padding: 6px 16px;
-    border: 1px solid var(--default-border);
-    border-radius: var(--radius-sm, 6px);
-    background: var(--default-box-color);
-    color: var(--text-secondary);
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    white-space: nowrap;
-
-    &:hover {
-      border-color: var(--art-primary, #5B8DEF);
-      color: var(--art-primary, #5B8DEF);
-    }
-
-    &--active {
-      border-color: var(--art-primary, #5B8DEF);
-      color: var(--art-primary, #5B8DEF);
-      background: var(--art-primary-10, rgba(91, 141, 239, 0.1));
-      font-weight: 600;
     }
   }
 

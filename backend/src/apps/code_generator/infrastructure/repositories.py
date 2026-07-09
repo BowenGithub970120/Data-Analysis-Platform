@@ -3,6 +3,19 @@
 import json
 import sqlite3
 from datetime import datetime, timezone
+
+
+def _safe_fromisoformat(value):
+    """安全解析 ISO 时间字符串，失败返回 None。"""
+    if not value:
+        return None
+    try:
+        from datetime import datetime as _dt
+        return _dt.fromisoformat(value)
+    except (ValueError, TypeError):
+        return None
+
+
 from pathlib import Path
 from typing import Any
 
@@ -59,8 +72,8 @@ class SQLiteGenConfigRepository(GenConfigRepository):
             author=row["author"],
             template_type=row["template_type"],
             columns=columns,
-            created_at=datetime.fromisoformat(row["created_at"]),
-            updated_at=datetime.fromisoformat(row["updated_at"]),
+            created_at=_safe_fromisoformat(row["created_at"]),
+            updated_at=_safe_fromisoformat(row["updated_at"]),
         )
 
     def get_by_id(self, config_id: str) -> GenConfig | None:
@@ -210,7 +223,7 @@ class SQLiteGenHistoryRepository(GenHistoryRepository):
             table_name=row["table_name"],
             gen_type=row["gen_type"],
             file_list=file_list,
-            created_at=datetime.fromisoformat(row["created_at"]),
+            created_at=_safe_fromisoformat(row["created_at"]),
         )
 
     def get_by_id(self, history_id: str) -> GenHistory | None:

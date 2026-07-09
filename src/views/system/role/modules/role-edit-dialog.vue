@@ -36,22 +36,38 @@
 
   interface Props {
     modelValue: boolean
-    dialogType: 'add' | 'edit'
+    /** 兼容旧传参：'add' | 'edit'，不传则按 roleData 是否存在自动判断 */
+    dialogType?: 'add' | 'edit'
+    /** 兼容旧传参：当前编辑的角色（编辑模式时必传） */
     roleData?: RoleListItem
+    /** index.vue 当前传参：alias of roleData */
+    role?: RoleListItem
   }
 
   interface Emits {
     (e: 'update:modelValue', value: boolean): void
     (e: 'success'): void
+    /** index.vue 当前监听：alias of success */
+    (e: 'saved'): void
   }
 
   const props = withDefaults(defineProps<Props>(), {
     modelValue: false,
-    dialogType: 'add',
-    roleData: undefined
+    dialogType: undefined,
+    roleData: undefined,
+    role: undefined
   })
 
   const emit = defineEmits<Emits>()
+
+  /** 统一来源：优先 roleData，其次 role alias */
+  const currentRole = computed<RoleListItem | undefined>(() => props.roleData || props.role)
+
+  /** 派生 dialogType：显式传参 > roleData 是否存在 */
+  const currentDialogType = computed<'add' | 'edit'>(() => {
+    if (props.dialogType) return props.dialogType
+    return currentRole.value ? 'edit' : 'add'
+  })
 
   const formRef = ref<FormInstance>()
 
@@ -66,14 +82,14 @@
   })
 
   const roleSummary = computed(() => {
-    const roleCode = props.roleData?.roleCode?.trim()
-    const roleName = props.roleData?.roleName?.trim()
+    const roleCode = currentRole.value?.roleCode?.trim()
+    const roleName = currentRole.value?.roleName?.trim()
     if (roleCode && roleName) return `${roleCode} · ${roleName}`
     return roleCode || roleName || '新角色'
   })
 
   const dialogTitle = computed(() =>
-    props.dialogType === 'add' ? '新增角色' : `编辑角色 · ${roleSummary.value}`
+    currentDialogType.value === 'add' ? '新增角色' : `编辑角色 · ${roleSummary.value}`
   )
 
   /**
@@ -125,7 +141,7 @@
    * 监听角色数据变化，更新表单
    */
   watch(
-    () => props.roleData,
+    () => currentRole.value,
     (newData) => {
       if (newData && props.modelValue) initForm()
     },
@@ -137,7 +153,7 @@
    * 根据弹窗类型填充表单或重置表单
    */
   const initForm = () => {
-    const { id, roleName, roleCode, roleType, description, enabled } = props.roleData ?? {}
+    const { id, roleName, roleCode, roleType, description, enabled } = currentRole.value ?? {}
 
     Object.assign(form, {
       id,
@@ -172,7 +188,7 @@
         const params = {
           ...rest
         }
-        if (props.dialogType === 'add') {
+        if (currentDialogType.value === 'add') {
           await addRole(params)
         } else {
           await editRole({ ...params, id })
@@ -181,6 +197,7 @@
         loading.value = false
       }
       emit('success')
+      emit('saved')
       handleClose()
     } catch (error) {}
   }

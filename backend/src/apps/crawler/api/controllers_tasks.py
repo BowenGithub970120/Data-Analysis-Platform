@@ -1,6 +1,7 @@
 """爬虫领域 - 爬取任务路由 /api/v1/crawler/tasks/*"""
 
 from fastapi import APIRouter, HTTPException
+from backend.core.permissions import require_perm, require_perm_async
 
 from ..application.command_handlers import CrawlTaskCommandHandler
 from ..application.commands import (
@@ -28,6 +29,7 @@ async def get_tasks(status: str | None = None):
 
 
 @router.post("/tasks", status_code=201)
+@require_perm_async('crawler:api:add')
 async def create_task(request: CrawlTaskCreateRequest):
     """创建任务"""
     command = CreateCrawlTaskCommand(
@@ -40,6 +42,7 @@ async def create_task(request: CrawlTaskCreateRequest):
 
 
 @router.put("/tasks/{task_id}/status")
+@require_perm_async('crawler:api:edit')
 async def update_task_status(task_id: int, request: CrawlTaskStatusUpdateRequest):
     """更新任务状态"""
     command = UpdateCrawlTaskStatusCommand(
@@ -55,6 +58,7 @@ async def update_task_status(task_id: int, request: CrawlTaskStatusUpdateRequest
 
 
 @router.delete("/tasks/{task_id}")
+@require_perm_async('crawler:api:delete')
 async def delete_task(task_id: int):
     """删除任务"""
     command = DeleteCrawlTaskCommand(task_id=task_id)

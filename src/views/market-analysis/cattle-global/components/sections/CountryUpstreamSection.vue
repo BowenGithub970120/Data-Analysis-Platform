@@ -1,0 +1,142 @@
+<template>
+  <div class="cgv2-cs-upstream">
+    <ChartTableCard
+      v-if="hasPriceTrend"
+      title="国际价格趋势（FAO 牛肉指数）"
+      :option="priceTrendOption"
+      :meta="data.overview.priceTrendMeta"
+      :loading="loading"
+      height="360px"
+    />
+    <CountryEmptyState v-else :variant="priceTrendEmptyVariant" />
+    <ChartTableCard
+      v-if="hasTrade"
+      title="进出口贸易流（牛肉产品，USD）"
+      :option="tradeMixedOption"
+      :meta="data.trade.mixedMeta"
+      :loading="loading"
+      height="360px"
+    />
+    <ChartTableCard
+      v-if="hasNet"
+      title="净出口额（牛肉，USD）"
+      :option="netTradeOption"
+      :meta="data.trade.netTradeMeta"
+      :loading="loading"
+      height="360px"
+    />
+    <!-- 加拿大上游：饲料作物 + 种子压榨（仅 Canada 显示） -->
+    <ChartTableCard
+      v-if="hasCropAcreage"
+      title="饲料作物播种面积（加拿大全国，玉米/大豆，年度）"
+      :option="cropAcreageOption"
+      :meta="canadaUpstreamMeta"
+      :loading="loading"
+      height="360px"
+    />
+    <ChartTableCard
+      v-if="hasSeedCrush"
+      title="油籽压榨量（加拿大，大豆/菜籽，月度）"
+      :option="seedCrushOption"
+      :meta="canadaUpstreamMeta"
+      :loading="loading"
+      height="360px"
+    />
+  </div>
+</template>
+
+<script setup lang="ts">
+  /**
+   * CountryUpstreamSection — 上游段（国际基准与贸易）
+   * 3 张图：FAO 价格趋势 / 进出口贸易流 / 净出口额
+   */
+  defineOptions({ name: 'CountryUpstreamSection' })
+
+  import { computed } from 'vue'
+  import type { CountrySectionProps } from './country-section-types'
+  import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
+  import CountryEmptyState from '@/views/market-analysis/cattle-global/components/empty/CountryEmptyState.vue'
+  import {
+    buildAreaChart,
+    buildDivergingBarChart,
+    buildMultiLineChart
+  } from '@/utils/cattle-global/echarts-builder'
+
+  const props = defineProps<CountrySectionProps>()
+
+  // 上游价格系列名翻译映射（DB 原文 → 中文）
+  const PRICE_LABEL_MAP: Record<string, string> = {
+    'Boi Gordo CEPEA/ESALQ': '育肥牛 CEPEA/ESALQ',
+    Bezerro: '犊牛',
+    Novilho: '小公牛',
+    Vaca: '母牛',
+    // INAC Uruguay
+    'Novillos gordos': '育肥公牛',
+    'Vaca Media Res': '母牛半胴',
+    'Vacas gordas': '育肥母牛',
+    Corderos: '羊羔',
+    Equinos: '马',
+    Cuero: '牛皮',
+    // USDA 牛肉
+    'Steers 35-65 percent Choice': '公牛 35-65% Choice 级',
+    'Steers 65-80 percent Choice': '公牛 65-80% Choice 级',
+    'Heifers: medium and large #1 450-500 pounds': '母牛 中大号 #1 450-500 磅',
+    'Heifers: medium and large #1 700-750 pounds': '母牛 中大号 #1 700-750 磅'
+  }
+
+  function tPrice(s: string): string {
+    return PRICE_LABEL_MAP[s] || s
+  }
+
+  // 图1：FAO 价格趋势（面积折线）— EU/NZ 等无本地价格表的国家返回空数组
+  const hasPriceTrend = computed(() => props.data.overview.priceTrend.length > 0)
+  // EU/NZ 没有价格数据是数据源未覆盖（FAO 未采集），不是采集失败
+  const priceTrendEmptyVariant = computed(() =>
+    props.countryId === 'europe' || props.countryId === 'new_zealand'
+      ? 'source-uncovered'
+      : 'db-missing'
+  )
+  const priceTrendOption = computed(() =>
+    buildAreaChart(props.data.overview.priceTrend, '国际价格趋势')
+  )
+
+  // 图2/3：贸易流（无过滤条数，series 拼接）
+  const hasTrade = computed(() => props.data.trade.mixed.length > 0)
+  const tradeMixedOption = computed(() =>
+    buildMultiLineChart(
+      [
+        { name: '出口金额', data: props.data.trade.mixed.map((r) => ({ date: r.date, value: r.exportValue })), unit: 'USD' },
+        { name: '进口金额', data: props.data.trade.mixed.map((r) => ({ date: r.date, value: r.importValue })), unit: 'USD' }
+      ],
+      '进出口贸易流'
+    )
+  )
+
+  const hasNet = computed(() => props.data.trade.netTrade.length > 0)
+  const netTradeOption = computed(() => buildDivergingBarChart(props.data.trade.netTrade))
+
+  // 加拿大上游：饲料作物 + 种子压榨（只有 canada 数据时才有值）
+  const hasCropAcreage = computed(() => (props.data.extended?.canadaCropAcreage?.length ?? 0) > 0)
+  const cropAcreageOption = computed(() =>
+    buildMultiLineChart(props.data.extended?.canadaCropAcreage ?? [], '饲料作物种植面积')
+  )
+  const hasSeedCrush = computed(() => (props.data.extended?.canadaSeedCrush?.length ?? 0) > 0)
+  const seedCrushOption = computed(() =>
+    buildMultiLineChart(props.data.extended?.canadaSeedCrush ?? [], '种子压榨量')
+  )
+  const canadaUpstreamMeta = { frequency: '年度/月度', source: 'StatCan', unit: '英亩/吨' }
+</script>
+
+<style scoped lang="scss">
+  .cgv2-cs-upstream {
+    // CRITICAL: contents 让子卡片直接进入父 grid，不影响 2 列布局
+    display: contents;
+  }
+
+  .cgv2-cs-upstream__empty-cell {
+    min-height: 360px;
+    background: var(--default-box-color);
+    border: 1px dashed var(--default-border);
+    border-radius: 8px;
+  }
+</style>

@@ -12,6 +12,19 @@ import logging
 import sqlite3
 from datetime import datetime, timezone
 
+
+def _safe_fromisoformat(value):
+    """安全解析 ISO 时间字符串，失败返回 None。"""
+    if not value:
+        return None
+    try:
+        from datetime import datetime as _dt
+        return _dt.fromisoformat(value)
+    except (ValueError, TypeError):
+        return None
+
+
+
 from backend.core.config import settings
 
 from ..domain.entities import Alert, AlertLevel, AlertStatus, Metric
@@ -59,7 +72,7 @@ def _parse_dt(val: str | None) -> datetime | None:
     if not val:
         return None
     try:
-        return datetime.fromisoformat(val)
+        return _safe_fromisoformat(val)
     except (ValueError, TypeError):
         return None
 
@@ -138,7 +151,7 @@ class SqliteAlertRepository(AlertRepository):
                     ),
                 )
                 alert.id = cursor.lastrowid
-                alert.created_at = datetime.fromisoformat(now)
+                alert.created_at = _safe_fromisoformat(now)
                 conn.commit()
                 return alert
             else:
@@ -263,7 +276,7 @@ class SqliteMetricRepository(MetricRepository):
                     name=r["name"],
                     value=r["value"],
                     unit=r["unit"],
-                    timestamp=datetime.fromisoformat(r["timestamp"]),
+                    timestamp=_safe_fromisoformat(r["timestamp"]),
                 )
                 for r in rows
             ]

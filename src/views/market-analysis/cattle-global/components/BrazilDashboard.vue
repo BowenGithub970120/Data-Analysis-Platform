@@ -100,7 +100,11 @@
               <el-radio-button value="absolute">绝对值</el-radio-button>
               <el-radio-button value="share">占比</el-radio-button>
             </el-radio-group>
-            <el-radio-group v-model="slaughterFrequency.quantity" size="small" style="margin-left:8px">
+            <el-radio-group
+              v-model="slaughterFrequency.quantity"
+              size="small"
+              style="margin-left: 8px"
+            >
               <el-radio-button value="quarterly">季度</el-radio-button>
               <el-radio-button value="halfYear">半年</el-radio-button>
               <el-radio-button value="yearly">年度</el-radio-button>
@@ -121,7 +125,11 @@
               <el-radio-button value="absolute">绝对值</el-radio-button>
               <el-radio-button value="share">占比</el-radio-button>
             </el-radio-group>
-            <el-radio-group v-model="slaughterFrequency.weight" size="small" style="margin-left:8px">
+            <el-radio-group
+              v-model="slaughterFrequency.weight"
+              size="small"
+              style="margin-left: 8px"
+            >
               <el-radio-button value="quarterly">季度</el-radio-button>
               <el-radio-button value="halfYear">半年</el-radio-button>
               <el-radio-button value="yearly">年度</el-radio-button>
@@ -142,7 +150,11 @@
               <el-radio-button value="absolute">绝对值</el-radio-button>
               <el-radio-button value="share">占比</el-radio-button>
             </el-radio-group>
-            <el-radio-group v-model="slaughterFrequency.units" size="small" style="margin-left:8px">
+            <el-radio-group
+              v-model="slaughterFrequency.units"
+              size="small"
+              style="margin-left: 8px"
+            >
               <el-radio-button value="quarterly">季度</el-radio-button>
               <el-radio-button value="halfYear">半年</el-radio-button>
               <el-radio-button value="yearly">年度</el-radio-button>
@@ -176,7 +188,6 @@
           :meta="{ frequency: '日度', source: 'IPEA', unit: 'kg/头' }"
           height="360px"
         />
-
       </ChainSection>
 
       <!-- 下游区域 -->
@@ -241,16 +252,16 @@
           :meta="{ frequency: '日度', source: 'B3', unit: 'BRL/arroba' }"
           height="420px"
         >
-          <template v-if="state.data?.b3AvailableMonths.length" #actions>
+          <template v-if="state.data?.b3ContinuousByMonth?.length" #actions>
             <el-select
               v-model="b3SelectedMonth"
               size="small"
-              placeholder="选择合约月份"
-              style="width: 140px"
+              placeholder="选择月份"
+              style="width: 110px"
               clearable
             >
               <el-option
-                v-for="m in state.data?.b3AvailableMonths || []"
+                v-for="m in state.data?.b3ContinuousByMonth || []"
                 :key="m.monthCode"
                 :label="m.label"
                 :value="m.monthCode"
@@ -282,7 +293,13 @@
   defineOptions({ name: 'BrazilDashboard' })
 
   import { ref, reactive, computed, onMounted } from 'vue'
-  import type { BrazilAggregatedData, DataLoadState, ChartMeta, PriceSeries, B3ContractGroup } from '@/types/cattle-global'
+  import type {
+    BrazilAggregatedData,
+    DataLoadState,
+    ChartMeta,
+    PriceSeries,
+    B3ContractGroup
+  } from '@/types/cattle-global'
   import { aggregateBrazilData } from '@/utils/cattle-global/country-aggregator'
   // PR-3 (A2): 静态 import echarts-builder-brazil 子集（7 个函数，体积约为原文件的 1/3）。
   // 由于 BrazilDashboard 整体被 defineAsyncComponent 异步加载，这里的 import 不会进入首屏 chunk；
@@ -295,7 +312,7 @@
     buildAreaChart,
     buildCandlestickChart,
     buildB3ContinuousChart,
-    buildSimpleLineChart,
+    buildSimpleLineChart
   } from '@/utils/cattle-global/echarts-builder-brazil'
   import ChainSection from './charts/ChainSection.vue'
   // PR-3 (A5): 直接 import _shared/ChartTableCard，避免走 compat 壳
@@ -308,14 +325,14 @@
     data: null,
     loading: false,
     error: null,
-    emptyReason: null,
+    emptyReason: null
   })
 
   // C1 (PR-2): 下游 ChainSection 默认折叠，避免初始 17 个 ChartTableCard 同时初始化
   const chainOpen = reactive({
     upstream: true,
     midstream: true,
-    downstream: false,
+    downstream: false
   })
 
   // ── 数据加载 ──
@@ -326,16 +343,15 @@
     state.emptyReason = null
     try {
       state.data = await aggregateBrazilData()
-      // 默认选中交易量最大的月份合约，或第一个
-      if (state.data.b3ContractGroups.length > 0) {
-        // 按总成交量排序，选最大的
-        let best = state.data.b3ContractGroups[0]
+      // 默认选中交易量最大的同月连续合约（拼接后跨年最活跃的）
+      if (state.data.b3ContinuousByMonth?.length > 0) {
+        let best = state.data.b3ContinuousByMonth[0]
         let bestVol = best.volume.reduce((sum, p) => sum + p.value, 0)
-        for (const g of state.data.b3ContractGroups) {
-          const vol = g.volume.reduce((sum, p) => sum + p.value, 0)
+        for (const m of state.data.b3ContinuousByMonth) {
+          const vol = m.volume.reduce((sum, p) => sum + p.value, 0)
           if (vol > bestVol) {
             bestVol = vol
-            best = g
+            best = m
           }
         }
         b3SelectedMonth.value = best.monthCode
@@ -425,35 +441,35 @@
   const slaughterMode = reactive({
     quantity: 'absolute' as 'absolute' | 'share',
     weight: 'absolute' as 'absolute' | 'share',
-    units: 'absolute' as 'absolute' | 'share',
+    units: 'absolute' as 'absolute' | 'share'
   })
 
   /** 频率切换（每张图独立） */
   const slaughterFrequency = reactive({
     quantity: 'quarterly' as 'quarterly' | 'halfYear' | 'yearly',
     weight: 'quarterly' as 'quarterly' | 'halfYear' | 'yearly',
-    units: 'quarterly' as 'quarterly' | 'halfYear' | 'yearly',
+    units: 'quarterly' as 'quarterly' | 'halfYear' | 'yearly'
   })
 
-  /** B3 连续合约月份选择 */
+  /** B3 同月连续合约月份选择（月份代码 F/G/H/...） */
   const b3SelectedMonth = ref<string>('')
 
-  /** 当前选中的 B3 合约组 */
-  const b3SelectedGroup = computed<B3ContractGroup | null>(() => {
+  /** 当前选中的 B3 同月连续合约（拼接 F22-F27 等同月所有年份） */
+  const b3SelectedContinuous = computed(() => {
     const d = state.data
-    if (!d || !d.b3ContractGroups.length) return null
+    if (!d || !d.b3ContinuousByMonth?.length) return null
     if (b3SelectedMonth.value) {
-      return d.b3ContractGroups.find(g => g.monthCode === b3SelectedMonth.value) || null
+      return d.b3ContinuousByMonth.find((m) => m.monthCode === b3SelectedMonth.value) || null
     }
-    // 默认选第一个（F=1月合约）
-    return d.b3ContractGroups[0] || null
+    // 默认选交易量最大的月份（最活跃合约的拼接）
+    return d.b3ContinuousByMonth[0] || null
   })
 
   /** 频率标签映射 */
   const frequencyLabels: Record<string, string> = {
     quarterly: '季度',
     halfYear: '半年',
-    yearly: '年度',
+    yearly: '年度'
   }
 
   // ── 动态标题与 meta 辅助 ──
@@ -471,7 +487,7 @@
     return {
       frequency: freqLabel,
       source: 'IBGE',
-      unit: slaughterMode.quantity === 'share' ? '%' : '头',
+      unit: slaughterMode.quantity === 'share' ? '%' : '头'
     }
   })
 
@@ -496,7 +512,7 @@
     const meta: ChartMeta = {
       frequency: frequencyLabels[freq],
       source: 'IBGE',
-      unit: isShare ? '%' : '头',
+      unit: isShare ? '%' : '头'
     }
     if (isShare) {
       return buildStackedLineChart(series, chart1Title.value, meta, 0, 100)
@@ -517,7 +533,7 @@
     return {
       frequency: freqLabel,
       source: 'IBGE',
-      unit: slaughterMode.weight === 'share' ? '%' : 'kg',
+      unit: slaughterMode.weight === 'share' ? '%' : 'kg'
     }
   })
 
@@ -542,7 +558,7 @@
     const meta: ChartMeta = {
       frequency: frequencyLabels[freq],
       source: 'IBGE',
-      unit: isShare ? '%' : 'kg',
+      unit: isShare ? '%' : 'kg'
     }
     if (isShare) {
       return buildStackedLineChart(series, chart1WeightTitle.value, meta, 0, 100)
@@ -563,7 +579,7 @@
     return {
       frequency: freqLabel,
       source: 'IBGE',
-      unit: slaughterMode.units === 'share' ? '%' : '家',
+      unit: slaughterMode.units === 'share' ? '%' : '家'
     }
   })
 
@@ -588,7 +604,7 @@
     const meta: ChartMeta = {
       frequency: frequencyLabels[freq],
       source: 'IBGE',
-      unit: isShare ? '%' : '家',
+      unit: isShare ? '%' : '家'
     }
     if (isShare) {
       return buildStackedLineChart(series, chart1UnitsTitle.value, meta, 0, 100)
@@ -604,7 +620,7 @@
     return buildCumulativeLineChart(d.categoryQuantity, '分品类屠宰量（累计）', {
       frequency: '日度',
       source: 'IPEA',
-      unit: '千头',
+      unit: '千头'
     })
   })
 
@@ -616,7 +632,7 @@
     return buildMultiLineChart(d.categoryWeight, '分品类屠宰重量', {
       frequency: '日度',
       source: 'IPEA',
-      unit: '千吨',
+      unit: '千吨'
     })
   })
 
@@ -628,7 +644,7 @@
     return buildMultiLineChart(d.categoryAvgWeight, '各品类屠宰均重', {
       frequency: '日度',
       source: 'IPEA',
-      unit: 'kg/头',
+      unit: 'kg/头'
     })
   })
 
@@ -637,7 +653,11 @@
   const faoPriceUsdOption = computed(() => {
     const d = state.data
     if (!d || !d.faoPriceUsd?.length) return {}
-    return buildMultiLineChart(d.faoPriceUsd, '', { frequency: '年度', source: 'FAO', unit: 'USD/tonne' })
+    return buildMultiLineChart(d.faoPriceUsd, '', {
+      frequency: '年度',
+      source: 'FAO',
+      unit: 'USD/tonne'
+    })
   })
 
   // ── 图A2：FAO 牛肉产业生产者价格指数 (PPI) 多折线图 ──
@@ -645,7 +665,11 @@
   const faoPricePpiOption = computed(() => {
     const d = state.data
     if (!d || !d.faoPricePpi?.length) return {}
-    return buildMultiLineChart(d.faoPricePpi, '', { frequency: '年度', source: 'FAO', unit: 'PPI (2014-2016=100)' })
+    return buildMultiLineChart(d.faoPricePpi, '', {
+      frequency: '年度',
+      source: 'FAO',
+      unit: 'PPI (2014-2016=100)'
+    })
   })
 
   // ── 图A3：COMTRADE 出口堆积面积图 ──
@@ -653,7 +677,11 @@
   const comtradeBeefExportOption = computed(() => {
     const d = state.data
     if (!d || !d.comtradeBeefExport?.length) return {}
-    return buildStackedLineChart(d.comtradeBeefExport, '', { frequency: '年度', source: 'UN Comtrade', unit: 'USD' })
+    return buildStackedLineChart(d.comtradeBeefExport, '', {
+      frequency: '年度',
+      source: 'UN Comtrade',
+      unit: 'USD'
+    })
   })
 
   // ── 图A4：COMTRADE 进口堆积面积图 ──
@@ -661,7 +689,11 @@
   const comtradeBeefImportOption = computed(() => {
     const d = state.data
     if (!d || !d.comtradeBeefImport?.length) return {}
-    return buildStackedLineChart(d.comtradeBeefImport, '', { frequency: '年度', source: 'UN Comtrade', unit: 'USD' })
+    return buildStackedLineChart(d.comtradeBeefImport, '', {
+      frequency: '年度',
+      source: 'UN Comtrade',
+      unit: 'USD'
+    })
   })
 
   // ── 图A5：COMTRADE 贸易差额面积折线图 ──
@@ -672,7 +704,11 @@
     // buildAreaChart 接受 PricePoint[]，从 PriceSeries[] 中取首条序列
     const series = d.comtradeBeefNetTrade[0]
     if (!series?.data?.length) return {}
-    return buildAreaChart(series.data, '', undefined, { frequency: '年度', source: 'UN Comtrade', unit: 'USD' })
+    return buildAreaChart(series.data, '', undefined, {
+      frequency: '年度',
+      source: 'UN Comtrade',
+      unit: 'USD'
+    })
   })
 
   // ── 图6：CEPEA 活牛价格（Boi Gordo CEPEA/ESALQ）— 日度 ──
@@ -694,11 +730,11 @@
   const ipeaBeefIndexOption = computed(() => {
     const d = state.data
     if (!d || !d.cepeaIpeaDual.ipea.length) return {}
-    return buildSimpleLineChart(
-      d.cepeaIpeaDual.ipea,
-      'IPEA 牛肉批发价指数',
-      { frequency: '月度', source: 'IPEA', unit: '指数' }
-    )
+    return buildSimpleLineChart(d.cepeaIpeaDual.ipea, 'IPEA 牛肉批发价指数', {
+      frequency: '月度',
+      source: 'IPEA',
+      unit: '指数'
+    })
   })
 
   // ── CEPEA Preços：4 个价格指标 BRL/USD 双轴 ──
@@ -721,12 +757,11 @@
   const cepeaBezerroPesoOption = computed(() => {
     const d = state.data
     if (!d || !d.cepeaBezerroPeso.length) return {}
-    return buildAreaChart(
-      d.cepeaBezerroPeso,
-      'CEPEA 犊牛 MS 体重',
-      undefined,
-      { frequency: '日度', source: 'CEPEA', unit: 'kg' }
-    )
+    return buildAreaChart(d.cepeaBezerroPeso, 'CEPEA 犊牛 MS 体重', undefined, {
+      frequency: '日度',
+      source: 'CEPEA',
+      unit: 'kg'
+    })
   })
 
   // ── 图7：IPEA 牛肉/活牛价比（面积折线图） ──
@@ -735,19 +770,18 @@
     const d = state.data
     if (!d || !d.beefCattleRatio.length || !d.beefCattleRatio[0]?.data.length) return {}
     const series = d.beefCattleRatio[0]
-    return buildAreaChart(
-      series.data,
-      series.name || 'IPEA 牛肉/活牛价比（PR 州）',
-      undefined,
-      { frequency: series.frequency || '日度', source: series.source || 'IPEA / DERAL', unit: series.unit || '指数' }
-    )
+    return buildAreaChart(series.data, series.name || 'IPEA 牛肉/活牛价比（PR 州）', undefined, {
+      frequency: series.frequency || '日度',
+      source: series.source || 'IPEA / DERAL',
+      unit: series.unit || '指数'
+    })
   })
 
-  // ── 图8：B3 活牛期货（连续合约K线 + 成交量右轴） ──
+  // ── 图8：B3 活牛期货（同月连续合约K线 + 成交量右轴） ──
 
   const chart8Title = computed(() => {
-    if (b3SelectedGroup.value) {
-      return `B3 活牛期货 — ${b3SelectedGroup.value.label}`
+    if (b3SelectedContinuous.value) {
+      return `B3 活牛期货 — ${b3SelectedContinuous.value.label}连续合约`
     }
     return 'B3 活牛期货'
   })
@@ -755,10 +789,10 @@
   const chart8Option = computed(() => {
     const d = state.data
     if (!d) return {}
-    // 优先使用连续合约图
-    if (b3SelectedGroup.value && b3SelectedGroup.value.ohlc.length) {
+    // 优先使用同月连续合约图（拼接 F22-F27 等）
+    if (b3SelectedContinuous.value && b3SelectedContinuous.value.ohlc.length) {
       return buildB3ContinuousChart(
-        b3SelectedGroup.value,
+        b3SelectedContinuous.value,
         { frequency: '日度', source: 'B3', unit: 'BRL/arroba' },
         'BRL/arroba',
         '合约数'

@@ -1,5 +1,10 @@
 <template>
-  <el-drawer v-model="visible" title="实验详情" size="480px">
+  <el-drawer
+    :model-value="visible"
+    title="实验详情"
+    size="480px"
+    @update:model-value="(v) => $emit('update:visible', v)"
+  >
     <template v-if="detailData">
       <el-descriptions :column="1" border size="small">
         <el-descriptions-item label="实验名称">{{ detailData.name || '-' }}</el-descriptions-item>

@@ -228,3 +228,38 @@ export async function updatePassword(newPassword: string) {
   if (error) throw error
   return data
 }
+
+/**
+ * 强制刷新后端按钮权限缓存
+ *
+ * 业务场景：管理员在角色管理 UI 修改按钮权限后，前端调此 API 强制
+ * backend/core/permissions.py 的内存缓存失效，下次业务接口走最新真值。
+ *
+ * 配套后端：POST /api/v1/iam/auth/refresh-perms（@require_perm('iam:auth:refreshPerms')）
+ * 配套 trigger：deliverables/perm_migration.sql 4.2/4.3
+ *   维护 sys_user_button_permissions 用户级权限快照
+ */
+export async function refreshUserButtonPermissions(): Promise<{ data: unknown; error: Error | null }> {
+  try {
+    const { data: { session } } = await supabase.auth.getSession()
+    if (!session?.access_token) {
+      return { data: null, error: new Error('未登录，无需刷新权限') }
+    }
+    const baseUrl = (import.meta.env?.VITE_API_BASE_URL as string) || ''
+    const res = await fetch(`${baseUrl}/api/v1/iam/auth/refresh-perms`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${session.access_token}`
+      }
+    })
+    if (!res.ok) {
+      const text = await res.text()
+      return { data: null, error: new Error(`refresh-perms ${res.status}: ${text}`) }
+    }
+    const payload = await res.json()
+    return { data: payload, error: null }
+  } catch (err) {
+    return { data: null, error: err instanceof Error ? err : new Error(String(err)) }
+  }
+}

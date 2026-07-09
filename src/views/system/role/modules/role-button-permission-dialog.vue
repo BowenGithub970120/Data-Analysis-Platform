@@ -1,468 +1,376 @@
 <template>
+  <!--
+    role-button-permission-dialog.vue（阶段 3.2）
+
+    按钮权限分配对话框
+    改造点：
+    1. 左侧菜单树 / 右侧该菜单下的按钮清单
+    2. 按钮清单从后端动态拉取（GET /iam/permissions/list?menu_path=...），
+       不再读静态 BUTTON_PERMISSION_CONFIG
+    3. 全选 / 反选 / 按 action 过滤
+  -->
   <ElDialog
     v-model="visible"
-    :title="dialogTitle"
-    width="700px"
-    align-center
-    class="el-dialog-border"
-    @close="handleClose"
+    title="分配按钮权限"
+    width="880px"
+    :close-on-click-modal="false"
+    @open="onOpen"
+    @close="onClose"
   >
-    <div class="button-permission-container">
-      <ElAlert title="提示" type="info" :closable="false" show-icon class="mb-4">
-        <template #default>
-          为角色
-          <strong>{{ roleSummary }}</strong> 配置按钮权限，保存后会直接更新数据库中的角色按钮权限
-        </template>
-      </ElAlert>
+    <div class="rb-layout">
+      <!-- 左侧菜单树 -->
+      <aside class="rb-aside">
+        <ElInput v-model="menuKeyword" placeholder="搜索菜单" clearable size="small" class="rb-search" />
+        <ElTree
+          ref="menuTreeRef"
+          :data="menuTree"
+          :props="{ label: 'title' }"
+          node-key="id"
+          highlight-current
+          :filter-node-method="filterMenuNode"
+          @node-click="onMenuClick"
+          class="rb-menu-tree"
+        />
+      </aside>
 
-      <div class="permission-toolbar">
-        <ElButton text @click="expandAllModules">全部展开</ElButton>
-        <ElButton text @click="collapseAllModules">全部折叠</ElButton>
-      </div>
-
-      <ElScrollbar v-loading="loading" height="60vh">
-        <div class="permission-list">
-          <div v-for="module in buttonModules" :key="module.key" class="permission-module">
-            <div class="module-header">
-              <ElCheckbox
-                v-model="module.checked"
-                :indeterminate="module.indeterminate"
-                @change="handleModuleCheckChange(module)"
-              >
-                <span class="module-title">{{ module.label }}</span>
-              </ElCheckbox>
-              <ElButton text class="module-collapse-btn" @click="toggleModuleCollapse(module)">
-                <i :class="module.collapsed ? 'ri-arrow-down-s-line' : 'ri-arrow-up-s-line'"></i>
-                <span>{{ module.collapsed ? '展开' : '折叠' }}</span>
-              </ElButton>
-            </div>
-            <div v-show="!module.collapsed" class="sub-modules">
-              <div v-for="subModule in module.subModules" :key="subModule.key" class="sub-module">
-                <div class="sub-module-header">
-                  <ElCheckbox
-                    v-model="subModule.checked"
-                    :indeterminate="subModule.indeterminate"
-                    @change="handleSubModuleCheckChange(module, subModule)"
-                  >
-                    <span class="sub-module-title">{{ subModule.label }}</span>
-                  </ElCheckbox>
-                </div>
-                <div class="module-buttons">
-                  <ElCheckbox
-                    v-for="button in subModule.buttons"
-                    :key="button.key"
-                    v-model="button.checked"
-                    :disabled="isOperationButtonDisabled(button)"
-                    class="button-checkbox"
-                    @change="handleButtonCheckChange(module, subModule)"
-                  >
-                    <div class="button-item">
-                      <ArtSvgIcon :icon="button.icon" class="button-icon" />
-                      <span>{{ button.label }}</span>
-                    </div>
-                  </ElCheckbox>
-                </div>
-              </div>
-            </div>
+      <!-- 右侧按钮清单 -->
+      <main class="rb-main">
+        <div class="rb-toolbar">
+          <div class="rb-toolbar__left">
+            <span class="rb-current-menu">{{ currentMenu?.title || "请选择左侧菜单" }}</span>
+            <ElTag v-if="currentMenu" type="info" size="small">{{ currentMenu.path }}</ElTag>
+          </div>
+          <div class="rb-toolbar__right">
+            <ElSelect v-model="actionFilter" placeholder="按 action 过滤" clearable size="small" class="rb-action-filter">
+              <ElOption v-for="a in allActions" :key="a" :label="a" :value="a" />
+            </ElSelect>
+            <ElButton size="small" @click="onSelectAll">全选</ElButton>
+            <ElButton size="small" @click="onSelectNone">反选</ElButton>
           </div>
         </div>
-      </ElScrollbar>
+
+        <ElTable
+          ref="tableRef"
+          :data="filteredPerms"
+          border
+          stripe
+          height="440"
+          @selection-change="onSelectionChange"
+          class="rb-table"
+        >
+          <ElTableColumn type="selection" width="48" />
+          <ElTableColumn prop="code" label="权限码" min-width="220">
+            <template #default="{ row }">
+              <code class="rb-code">{{ row.code }}</code>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn prop="name" label="说明" min-width="140" />
+          <ElTableColumn prop="action" label="action" width="100">
+            <template #default="{ row }">
+              <ElTag size="small">{{ row.action }}</ElTag>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn prop="method" label="method" width="90" />
+        </ElTable>
+
+        <div class="rb-footer">
+          <span>已选 <b>{{ selectedPerms.length }}</b> / {{ filteredPerms.length }} 个权限</span>
+        </div>
+      </main>
     </div>
 
     <template #footer>
-      <ElButton @click="handleClose">取消</ElButton>
-      <ElButton @click="handleSelectAll">全选</ElButton>
-      <ElButton @click="handleClearAll">清空</ElButton>
-      <ElButton type="primary" :loading="loading" @click="savePermission">保存</ElButton>
+      <ElButton @click="onClose">取消</ElButton>
+      <ElButton type="primary" :loading="saving" @click="onSave">保存</ElButton>
     </template>
   </ElDialog>
 </template>
 
 <script setup lang="ts">
-  import { ElMessage } from '@/utils/element'
-  import { saveRoleButtonPermissions, getRoleButtonPermissions } from '@/api/system/system-manage'
-  import { getUnifiedButtonPermissionModules } from '@/config/modules/button-permissions'
+/**
+ * 按钮权限对话框
+ *
+ * 数据流：
+ *  1. onOpen → 加载菜单树 + 全量 iam_permissions
+ *  2. 用户点击菜单 → 过滤出该菜单下的权限（按 path 前缀）
+ *  3. onSave → 把所有已选 button_key 回写 sys_role_button_permissions
+ *
+ * 关键设计：
+ *  - 按钮清单从后端动态拉取（iam_permissions 表），不再读静态 TS 配置
+ *  - 全选 / 反选只针对当前菜单下的按钮
+ *  - action 过滤支持跨菜单筛选
+ */
+import { ref, computed, nextTick } from "vue";
+import {
+  ElDialog,
+  ElTree,
+  ElButton,
+  ElInput,
+  ElTag,
+  ElSelect,
+  ElOption,
+  ElTable,
+  ElTableColumn,
+  ElMessage,
+} from "element-plus";
+import { fetchGetEnableMenuList, getRoleButtonPermissions, saveRoleButtonPermissions } from "@/api/system/system-manage-menus";
+import { fetchAllPermissions, fetchPermissionsByMenu } from "@/api/system/system-manage-permissions";
 
-  type RoleListItem = Api.SystemManage.RoleListItem
+interface MenuNode {
+  id: string;
+  title: string;
+  path: string;
+  type: "menu" | "folder" | "button";
+  parent_id?: string | null;
+  children?: MenuNode[];
+}
 
-  interface ButtonItem {
-    key: string
-    label: string
-    icon: string
-    checked: boolean
+interface PermItem {
+  code: string;
+  name: string;
+  domain: string;
+  resource: string;
+  action: string;
+  method: string;
+  path: string;
+}
+
+const props = defineProps<{
+  modelValue: boolean;
+  roleId: string;
+  roleCode?: string;
+}>();
+
+const isSuperAdmin = computed(() => props.roleCode === 'R_SUPER');
+
+const emit = defineEmits<{
+  (e: "update:modelValue", v: boolean): void;
+  (e: "saved"): void;
+}>();
+
+const visible = computed({
+  get: () => props.modelValue,
+  set: (v) => emit("update:modelValue", v),
+});
+
+const menuTree = ref<MenuNode[]>([]);
+const menuKeyword = ref<string>("");
+const allPerms = ref<PermItem[]>([]);
+const currentMenu = ref<MenuNode | null>(null);
+const actionFilter = ref<string>("");
+const selectedPerms = ref<PermItem[]>([]);
+const saving = ref<boolean>(false);
+
+const menuTreeRef = ref<InstanceType<typeof ElTree>>();
+const tableRef = ref<InstanceType<typeof ElTable>>();
+
+const allActions = computed<string[]>(() => {
+  return [...new Set(allPerms.value.map((p) => p.action))].sort();
+});
+
+const filteredPerms = computed<PermItem[]>(() => {
+  let list = allPerms.value;
+  if (currentMenu.value) {
+    // 按 path 前缀过滤
+    const prefix = currentMenu.value.path;
+    list = list.filter((p) => p.path.startsWith(prefix));
   }
-
-  interface SubModule {
-    key: string
-    label: string
-    checked: boolean
-    indeterminate: boolean
-    buttons: ButtonItem[]
+  if (actionFilter.value) {
+    list = list.filter((p) => p.action === actionFilter.value);
   }
+  return list;
+});
 
-  interface ButtonModule {
-    key: string
-    label: string
-    checked: boolean
-    indeterminate: boolean
-    collapsed: boolean
-    subModules: SubModule[]
-  }
+function filterMenuNode(value: string, data: MenuNode): boolean {
+  if (!value) return true;
+  return data.title.toLowerCase().includes(value.toLowerCase());
+}
 
-  interface Props {
-    modelValue: boolean
-    roleData?: RoleListItem
-  }
+async function onOpen(): Promise<void> {
+  menuKeyword.value = "";
+  actionFilter.value = "";
+  currentMenu.value = null;
+  try {
+    // 复用现有 API：菜单用 fetchGetEnableMenuList，权限用 fetchAllPermissions
+    const [treeRes, permsRes] = await Promise.all([
+      fetchGetEnableMenuList(),
+      fetchAllPermissions(),
+    ]);
+    const rawList = (treeRes.data || []) as any[];
+    menuTree.value = buildTree(rawList);
+    allPerms.value = (permsRes.data || []) as PermItem[];
 
-  interface Emits {
-    (e: 'update:modelValue', value: boolean): void
-    (e: 'success'): void
-  }
-
-  const props = withDefaults(defineProps<Props>(), {
-    modelValue: false,
-    roleData: undefined
-  })
-
-  const emit = defineEmits<Emits>()
-
-  const loading = ref<boolean>(false)
-
-  // 按钮权限模块配置（二级菜单结构）
-  const buttonModules = ref<ButtonModule[]>(
-    getUnifiedButtonPermissionModules().map((module) => ({
-      key: module.key,
-      label: module.label,
-      checked: false,
-      indeterminate: false,
-      collapsed: false,
-      subModules: module.groups.map((group) => ({
-        key: group.key,
-        label: group.label,
-        checked: false,
-        indeterminate: false,
-        buttons: group.buttons.map((button) => ({ ...button, checked: false }))
-      }))
-    }))
-  )
-
-  /**
-   * 弹窗显示状态双向绑定
-   */
-  const visible = computed({
-    get: () => props.modelValue,
-    set: (value) => emit('update:modelValue', value)
-  })
-
-  const roleSummary = computed(() => {
-    const roleCode = props.roleData?.roleCode?.trim()
-    const roleName = props.roleData?.roleName?.trim()
-    if (roleCode && roleName) return `${roleCode} · ${roleName}`
-    return roleCode || roleName || '未命名角色'
-  })
-
-  const dialogTitle = computed(() => `按钮权限配置 · ${roleSummary.value}`)
-
-  /**
-   * 监听弹窗打开，加载角色的按钮权限
-   */
-  watch(
-    () => props.modelValue,
-    async (newVal) => {
-      if (newVal && props.roleData) {
-        await loadRoleButtonPermissions()
-      }
+    if (isSuperAdmin.value) {
+      // R_SUPER 默认全选所有权限
+      preSelected.value = new Set(allPerms.value.map((p) => p.code));
+    } else {
+      // 拉取当前角色已选的 button_key
+      preSelected.value = new Set(
+        ((await getRoleButtonPermissions({ roleId: props.roleId })).data || []) as string[],
+      );
     }
-  )
 
-  /**
-   * 判断是否为"操作列"按钮
-   */
-  const isOperationButton = (button: ButtonItem): boolean => {
-    return button.key.endsWith(':operation')
+    // 默认选中第一个菜单并回填勾选状态
+    if (menuTree.value.length > 0) {
+      currentMenu.value = menuTree.value[0];
+      restoreSelections();
+    }
+  } catch (err) {
+    console.error("[role-button-permission-dialog] load failed:", err);
+    ElMessage.error("加载失败");
   }
+}
 
-  /**
-   * 判断"操作列"按钮是否应该禁用
-   * 所有用户都可以编辑"操作列"按钮
-   */
-  const isOperationButtonDisabled = (button: ButtonItem): boolean => {
-    // 所有按钮都可以编辑，不禁用
-    return false
-  }
+const preSelected = ref<Set<string>>(new Set());
 
-  /**
-   * 加载角色的按钮权限
-   */
-  const loadRoleButtonPermissions = async () => {
+function buildTree(list: any[]): MenuNode[] {
+  const map = new Map<string, MenuNode>();
+  list.forEach((m) => {
+    map.set(m.id, {
+      id: m.id,
+      title: m.name || m.title || m.path,
+      path: m.path || "",
+      type: (m.parent_id ? "menu" : "folder") as "menu" | "folder",
+      children: [],
+    });
+  });
+  const roots: MenuNode[] = [];
+  map.forEach((node) => {
+    if (node.parent_id && map.has(node.parent_id)) {
+      map.get(node.parent_id)!.children!.push(node);
+    } else {
+      roots.push(node);
+    }
+  });
+  return roots;
+}
+
+function onMenuClick(node: MenuNode): void {
+  currentMenu.value = node;
+  // 切换菜单后回填已选中的权限
+  restoreSelections();
+}
+
+function restoreSelections(): void {
+  nextTick(() => {
+    filteredPerms.value.forEach((row) => {
+      const shouldSelect = preSelected.value.has(row.code);
+      tableRef.value?.toggleRowSelection(row, shouldSelect);
+    });
+  });
+}
+
+function onSelectionChange(rows: PermItem[]): void {
+  selectedPerms.value = rows;
+}
+
+function onSelectAll(): void {
+  tableRef.value?.toggleAllSelection();
+}
+
+function onSelectNone(): void {
+  filteredPerms.value.forEach((row) => {
+    tableRef.value?.toggleRowSelection(row, false);
+  });
+}
+
+function onClose(): void {
+  visible.value = false;
+  currentMenu.value = null;
+  selectedPerms.value = [];
+  preSelected.value = new Set();
+}
+
+async function onSave(): Promise<void> {
+  saving.value = true;
+  try {
+    const keys = selectedPerms.value.map((p) => p.code);
+    // 复用现有 saveRoleButtonPermissions
+    await saveRoleButtonPermissions({ roleId: props.roleId, buttonPermissions: keys });
+    // 强制刷新后端权限缓存（避免该角色下用户仍持有旧 buttonPermissions）
     try {
-      loading.value = true
-      const { data } = await getRoleButtonPermissions({ roleId: props.roleData?.id })
-
-      if (data && Array.isArray(data)) {
-        // 根据返回的权限数据设置勾选状态
-        buttonModules.value.forEach((module) => {
-          module.subModules.forEach((subModule) => {
-            subModule.buttons.forEach((button) => {
-              button.checked = data.includes(button.key)
-            })
-            updateSubModuleCheckState(subModule)
-          })
-          updateModuleCheckState(module)
-        })
-      }
-    } catch (error) {
-      console.error('加载按钮权限失败:', error)
-    } finally {
-      loading.value = false
+      const { refreshUserButtonPermissions } = await import("@/api/auth/auth");
+      await refreshUserButtonPermissions();
+    } catch (refreshErr) {
+      console.warn("[role-button-permission-dialog] refresh-perms skipped:", refreshErr);
     }
+    ElMessage.success("按钮权限已保存");
+    emit("saved");
+    onClose();
+  } catch (err) {
+    console.error("[role-button-permission-dialog] save failed:", err);
+    ElMessage.error("保存失败");
+  } finally {
+    saving.value = false;
   }
-
-  /**
-   * 更新子模块的勾选状态
-   */
-  const updateSubModuleCheckState = (subModule: SubModule) => {
-    const checkedCount = subModule.buttons.filter((b) => b.checked).length
-    const totalCount = subModule.buttons.length
-
-    subModule.checked = checkedCount === totalCount
-    subModule.indeterminate = checkedCount > 0 && checkedCount < totalCount
-  }
-
-  /**
-   * 更新模块的勾选状态
-   */
-  const updateModuleCheckState = (module: ButtonModule) => {
-    let totalButtons = 0
-    let checkedButtons = 0
-
-    module.subModules.forEach((subModule) => {
-      totalButtons += subModule.buttons.length
-      checkedButtons += subModule.buttons.filter((b) => b.checked).length
-    })
-
-    module.checked = checkedButtons === totalButtons && totalButtons > 0
-    module.indeterminate = checkedButtons > 0 && checkedButtons < totalButtons
-  }
-
-  /**
-   * 模块勾选状态变化
-   */
-  const handleModuleCheckChange = (module: ButtonModule) => {
-    module.subModules.forEach((subModule) => {
-      subModule.checked = module.checked
-      subModule.indeterminate = false
-      subModule.buttons.forEach((button) => {
-        button.checked = module.checked
-      })
-    })
-    module.indeterminate = false
-  }
-
-  /**
-   * 子模块勾选状态变化
-   */
-  const handleSubModuleCheckChange = (module: ButtonModule, subModule: SubModule) => {
-    subModule.buttons.forEach((button) => {
-      button.checked = subModule.checked
-    })
-    subModule.indeterminate = false
-    updateModuleCheckState(module)
-  }
-
-  /**
-   * 按钮勾选状态变化
-   */
-  const handleButtonCheckChange = (module: ButtonModule, subModule: SubModule) => {
-    updateSubModuleCheckState(subModule)
-    updateModuleCheckState(module)
-  }
-
-  const toggleModuleCollapse = (module: ButtonModule) => {
-    module.collapsed = !module.collapsed
-  }
-
-  const expandAllModules = () => {
-    buttonModules.value.forEach((module) => {
-      module.collapsed = false
-    })
-  }
-
-  const collapseAllModules = () => {
-    buttonModules.value.forEach((module) => {
-      module.collapsed = true
-    })
-  }
-
-  /**
-   * 全选
-   */
-  const handleSelectAll = () => {
-    buttonModules.value.forEach((module) => {
-      module.checked = true
-      module.indeterminate = false
-      module.subModules.forEach((subModule) => {
-        subModule.checked = true
-        subModule.indeterminate = false
-        subModule.buttons.forEach((button) => {
-          button.checked = true
-        })
-      })
-    })
-  }
-
-  /**
-   * 清空
-   */
-  const handleClearAll = () => {
-    buttonModules.value.forEach((module) => {
-      module.checked = false
-      module.indeterminate = false
-      module.subModules.forEach((subModule) => {
-        subModule.checked = false
-        subModule.indeterminate = false
-        subModule.buttons.forEach((button) => {
-          button.checked = false
-        })
-      })
-    })
-  }
-  const handleClose = () => {
-    visible.value = false
-  }
-
-  /**
-   * 保存按钮权限
-   */
-  const savePermission = async () => {
-    try {
-      loading.value = true
-
-      // 收集所有勾选的按钮权限
-      const selectedButtons: string[] = []
-      buttonModules.value.forEach((module) => {
-        module.subModules.forEach((subModule) => {
-          subModule.buttons.forEach((button) => {
-            if (button.checked) {
-              selectedButtons.push(button.key)
-            }
-          })
-        })
-      })
-
-      const params = {
-        roleId: props.roleData?.id,
-        buttonPermissions: selectedButtons
-      }
-
-      const { error } = await saveRoleButtonPermissions(params)
-
-      if (!error) {
-        ElMessage.success('按钮权限保存成功')
-        emit('success')
-        handleClose()
-      }
-    } catch (error) {
-      console.error('保存按钮权限失败:', error)
-      ElMessage.error('保存失败')
-    } finally {
-      loading.value = false
-    }
-  }
+}
 </script>
 
 <style scoped lang="scss">
-  .button-permission-container {
-    .permission-toolbar {
-      display: flex;
-      gap: 8px;
-      justify-content: flex-end;
-      margin-bottom: 12px;
-    }
-
-    .permission-list {
-      .permission-module {
-        padding: 16px;
-        margin-bottom: 24px;
-        background: var(--el-fill-color-lighter);
-        border-radius: 8px;
-
-        &:last-child {
-          margin-bottom: 0;
-        }
-
-        .module-header {
-          display: flex;
-          gap: 12px;
-          align-items: center;
-          justify-content: space-between;
-          padding-bottom: 12px;
-          margin-bottom: 16px;
-          border-bottom: 2px solid var(--el-border-color);
-
-          .module-title {
-            font-size: 16px;
-            font-weight: 700;
-            color: var(--el-text-color-primary);
-          }
-
-          .module-collapse-btn {
-            flex-shrink: 0;
-
-            :deep(span) {
-              display: inline-flex;
-              gap: 4px;
-              align-items: center;
-            }
-          }
-        }
-
-        .sub-modules {
-          .sub-module {
-            padding: 12px;
-            margin-bottom: 16px;
-            background: var(--el-bg-color);
-            border-radius: 6px;
-
-            &:last-child {
-              margin-bottom: 0;
-            }
-
-            .sub-module-header {
-              padding-bottom: 8px;
-              margin-bottom: 10px;
-              border-bottom: 1px solid var(--el-border-color-lighter);
-
-              .sub-module-title {
-                font-size: 14px;
-                font-weight: 600;
-                color: var(--el-text-color-regular);
-              }
-            }
-
-            .module-buttons {
-              display: grid;
-              grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-              gap: 10px;
-
-              .button-checkbox {
-                margin: 0;
-
-                .button-item {
-                  display: flex;
-                  gap: 6px;
-                  align-items: center;
-
-                  .button-icon {
-                    font-size: 16px;
-                    color: var(--el-color-primary);
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
+.rb-layout {
+  display: flex;
+  gap: 16px;
+  height: 520px;
+}
+.rb-aside {
+  width: 260px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--el-border-color-lighter, #ebeef5);
+  padding-right: 12px;
+  display: flex;
+  flex-direction: column;
+}
+.rb-search {
+  margin-bottom: 8px;
+}
+.rb-menu-tree {
+  flex: 1;
+  overflow-y: auto;
+}
+.rb-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rb-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  &__left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
+  &__right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+.rb-current-menu {
+  font-weight: 600;
+  font-size: 14px;
+}
+.rb-action-filter {
+  width: 140px;
+}
+.rb-table {
+  flex: 1;
+}
+.rb-code {
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 12px;
+  color: var(--el-color-primary, #409eff);
+}
+.rb-footer {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--text-secondary, #606266);
+  text-align: right;
+  b {
+    color: var(--el-color-primary, #409eff);
+  }
+}
 </style>

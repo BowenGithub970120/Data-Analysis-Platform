@@ -7,6 +7,19 @@ import logging
 import uuid
 from datetime import datetime, timezone
 
+
+def _safe_fromisoformat(value):
+    """安全解析 ISO 时间字符串，失败返回 None。"""
+    if not value:
+        return None
+    try:
+        from datetime import datetime as _dt
+        return _dt.fromisoformat(value)
+    except (ValueError, TypeError):
+        return None
+
+
+
 from sqlalchemy.orm import Session
 
 from backend.db.models.llm_provider import LLMProvider as LLMProviderORM
@@ -188,6 +201,6 @@ def _orm_to_domain(orm: LLMProviderORM) -> Provider:
         extra_headers=extra_headers,
         is_enabled=bool(orm.is_enabled),
         sort_order=orm.sort_order,
-        created_at=datetime.fromisoformat(orm.created_at) if orm.created_at else None,
-        updated_at=datetime.fromisoformat(orm.updated_at) if orm.updated_at else None,
+        created_at=_safe_fromisoformat(orm.created_at) if orm.created_at else None,
+        updated_at=_safe_fromisoformat(orm.updated_at) if orm.updated_at else None,
     )

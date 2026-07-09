@@ -5,6 +5,16 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+
+def _safe_fromisoformat(value: str | None) -> datetime | None:
+    """安全解析 ISO 时间字符串，失败返回 None。"""
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(value)
+    except (ValueError, TypeError):
+        return None
+
 from backend.core.config import settings
 
 from ..domain.entities import BreakEvenScenario, BusinessRecord, Draft
@@ -88,8 +98,8 @@ class SQLiteBusinessRecordRepository(BusinessRecordRepository):
                     user_email=row["userEmail"] or "",
                     user_name=row["userName"] or "",
                     business_data=eval(row["businessData"]) if row["businessData"] else {},
-                    create_time=datetime.fromisoformat(row["createTime"]),
-                    update_time=datetime.fromisoformat(row["updateTime"]),
+                    create_time=_safe_fromisoformat(row["createTime"]),
+                    update_time=_safe_fromisoformat(row["updateTime"]),
                 )
             )
 
@@ -110,8 +120,8 @@ class SQLiteBusinessRecordRepository(BusinessRecordRepository):
             user_email=row["userEmail"] or "",
             user_name=row["userName"] or "",
             business_data=eval(row["businessData"]) if row["businessData"] else {},
-            create_time=datetime.fromisoformat(row["createTime"]),
-            update_time=datetime.fromisoformat(row["updateTime"]),
+            create_time=_safe_fromisoformat(row["createTime"]),
+            update_time=_safe_fromisoformat(row["updateTime"]),
         )
 
     def create_record(self, record: BusinessRecord) -> int:
@@ -187,7 +197,7 @@ class SQLiteDraftRepository(DraftRepository):
             email=row["email"] or "",
             draft_data=eval(row["draftData"]) if row["draftData"] else {},
             current_step=row["currentStep"],
-            update_time=datetime.fromisoformat(row["updateTime"]),
+            update_time=_safe_fromisoformat(row["updateTime"]),
         )
 
     def save_draft(self, draft: Draft) -> None:
@@ -256,8 +266,8 @@ class SQLiteBreakEvenScenarioRepository(BreakEvenScenarioRepository):
                     name=row["name"] or "",
                     params=eval(row["params"]) if row["params"] else {},
                     results=eval(row["results"]) if row["results"] else {},
-                    created_at=datetime.fromisoformat(row["createdAt"]),
-                    updated_at=datetime.fromisoformat(row["updatedAt"]),
+                    created_at=_safe_fromisoformat(row["createdAt"]),
+                    updated_at=_safe_fromisoformat(row["updatedAt"]),
                 )
             )
 
@@ -281,8 +291,8 @@ class SQLiteBreakEvenScenarioRepository(BreakEvenScenarioRepository):
             name=row["name"] or "",
             params=eval(row["params"]) if row["params"] else {},
             results=eval(row["results"]) if row["results"] else {},
-            created_at=datetime.fromisoformat(row["createdAt"]),
-            updated_at=datetime.fromisoformat(row["updatedAt"]),
+            created_at=_safe_fromisoformat(row["createdAt"]),
+            updated_at=_safe_fromisoformat(row["updatedAt"]),
         )
 
     def create_scenario(self, scenario: BreakEvenScenario) -> str:

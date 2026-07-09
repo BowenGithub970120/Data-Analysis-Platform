@@ -23,7 +23,7 @@ import asyncio
 import logging
 import sqlite3
 from abc import ABC
-from datetime import datetime
+from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
 
@@ -386,7 +386,7 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
 
         if last_key is not None:
             orm.last_key = last_key
-        orm.last_fetched = datetime.utcnow()
+        orm.last_fetched = datetime.now(timezone.utc)
         orm.total_rows = rows_added  # 直接设置而非累加（反映源 DB 当前行数）
         if extra_state is not None:
             orm.extra_state = extra_state

@@ -12,8 +12,7 @@
 - australia_abs        — 澳大利亚 ABS SDMX API
 - australia_mla        — 澳大利亚 MLA Statistics API (13 端点)
 - comtrade_adapter     — UN Comtrade API v2 (基础版 2 国)
-- argentina_senasa     — 阿根廷 SENASA XLS/XLSX 下载
-- argentina_magyp      — 阿根廷 MAGyP Excel 下载 (1 数据源)
+- argentina_magyp      — 阿根廷 MAGyP CKAN API (1 活跃数据源)
 - argentina_ipcva      — 阿根廷 IPCVA Agrositio HTML 解析 (6 表)
 - canada_adapter       — 加拿大 StatCan CSV ZIP 下载 (VPN代理)
 - new_zealand_adapter  — 新西兰 Stats NZ SDMX API
@@ -30,7 +29,6 @@
 
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.argentina_ipcva import fetch_argentina_ipcva
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.argentina_magyp import fetch_argentina_magyp
-from backend.src.apps.crawler.cattle_global.infrastructure.adapters.argentina_senasa import fetch_argentina_senasa
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.australia_abs import fetch_australia_abs
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.australia_mla import fetch_australia_mla
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.brazil_cepea import fetch_brazil_cepea
@@ -53,7 +51,6 @@ from backend.src.apps.crawler.cattle_global.infrastructure.adapters.usa_adapter 
 __all__ = [
     "fetch_argentina_ipcva",
     "fetch_argentina_magyp",
-    "fetch_argentina_senasa",
     "fetch_australia_abs",
     "fetch_australia_mla",
     "fetch_brazil_cepea",

@@ -1,10 +1,5 @@
 <template>
   <div class="climate-dashboard">
-    <!-- 头部标题 -->
-    <div class="climate-dashboard__header">
-      <h2 class="climate-dashboard__title">气候数据</h2>
-    </div>
-
     <!-- 加载中骨架屏 -->
     <div v-if="loading" class="climate-dashboard__loading">
       <el-skeleton :rows="4" animated />
@@ -17,115 +12,104 @@
 
     <!-- 数据内容 -->
     <template v-else-if="data">
-      <!-- 温度趋势 -->
-      <ChartCard
-        title="温度趋势"
-        :option="buildAreaChart(filteredTemperature, '温度趋势 (°C)', '#ef4444', CLIMATE_META.temperature)"
-        :loading="false"
-        :meta="CLIMATE_META.temperature"
-        height="360px"
-      />
+      <!-- 影响传导说明卡片 -->
+      <div class="climate-dashboard__impact">
+        <div class="climate-dashboard__impact-title">气候信号 → 牧区影响 速查</div>
+        <div class="climate-dashboard__impact-grid">
+          <div class="climate-dashboard__impact-item">
+            <span class="climate-dashboard__impact-signal">ENSO</span>
+            <span class="climate-dashboard__impact-region">巴西南部 / 阿根廷 / 澳洲东部</span>
+          </div>
+          <div class="climate-dashboard__impact-item">
+            <span class="climate-dashboard__impact-signal">IOD</span>
+            <span class="climate-dashboard__impact-region">澳洲全境 / 东非</span>
+          </div>
+          <div class="climate-dashboard__impact-item">
+            <span class="climate-dashboard__impact-signal">PDO</span>
+            <span class="climate-dashboard__impact-region">ENSO 放大/衰减</span>
+          </div>
+          <div class="climate-dashboard__impact-item">
+            <span class="climate-dashboard__impact-signal">NAO / AO / AAO</span>
+            <span class="climate-dashboard__impact-region">美国 / 欧洲 / 阿根廷</span>
+          </div>
+        </div>
+      </div>
 
-      <!-- SOI指数（南方涛动） -->
-      <ChartCard
-        title="SOI指数"
-        :option="buildAreaChart(filteredPrecipitation, 'SOI指数', '#3b82f6', CLIMATE_META.soi)"
-        :loading="false"
-        :meta="CLIMATE_META.soi"
-        height="360px"
-      />
+      <!-- A. ENSO主信号 — 默认展开 -->
+      <EnsoSection v-model:open="openEnso" :data="data" />
 
-      <!-- ENSO指数 -->
-      <ChartCard
-        title="ENSO指数"
-        :option="buildMultiLineChart([ensoSeries], 'ENSO指数', CLIMATE_META.enso)"
-        :loading="false"
-        :meta="CLIMATE_META.enso"
-        height="360px"
-      />
+      <!-- B. 放大/衰减 — 默认展开 -->
+      <AmplifierSection v-model:open="openAmplifier" :data="data" />
+
+      <!-- C. 区域冲击 — 默认展开 -->
+      <RegionalSection v-model:open="openRegional" :data="data" />
+
+      <!-- D. 背景趋势 — 默认展开 -->
+      <BackgroundSection v-model:open="openBackground" :data="data" />
+
+      <!-- E. 高频监测 — 默认折叠 -->
+      <MonitorSection v-model:open="openMonitor" :data="data" />
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
   /**
-   * ClimateDashboard - 气候数据展示仪表盘
+   * ClimateDashboard - 气候数据仪表盘（v2.4 — 全量 20 张图）
    *
-   * 展示三个气候指标：温度趋势、降水量、ENSO指数。
-   * 使用 ChartCard 包裹 EChartsWrapper 渲染，保持与项目一致的视觉风格。
+   * 5 个 ChainSection 拆分子组件：
+   *   - EnsoSection         A 段 5 图（ENSO主信号）
+   *   - AmplifierSection    B 段 3 图（PDO + 暖池）
+   *   - RegionalSection     C 段 8 图（区域冲击信号）
+   *   - BackgroundSection   D 段 2 图（全球温度背景）
+   *   - MonitorSection      E 段 2 图（MJO + OLR 高频，默认折叠）
+   *
+   * 数据由父级 index.vue 加载后通过 props.data 传入。
+   * 子组件按需计算各 builder option，懒渲染（ChainSection v-if 折叠时销毁子节点）。
    */
   defineOptions({ name: 'ClimateDashboard' })
 
-  import { computed } from 'vue'
-  import type { ClimateData, PriceSeries, ChartMeta } from '@/types/cattle-global'
-  import { buildAreaChart, buildMultiLineChart } from '@/utils/cattle-global/echarts-builder'
-  import { CLIMATE_META } from '@/utils/cattle-global/country-aggregator'
-  // PR-3 (A5): 直接 import _shared/ChartTableCard，跳过 compat 壳
-  import ChartCard from '../../_shared/ChartTableCard.vue'
+  import { ref, computed } from 'vue'
+  import type { ClimateData } from '@/types/cattle-global'
+  import EnsoSection from './climate/EnsoSection.vue'
+  import AmplifierSection from './climate/AmplifierSection.vue'
+  import RegionalSection from './climate/RegionalSection.vue'
+  import BackgroundSection from './climate/BackgroundSection.vue'
+  import MonitorSection from './climate/MonitorSection.vue'
 
   // ── Props ──
 
   const props = defineProps<{
-    /** 气候数据 */
+    /** 气候数据（已按 dateStart/dateEnd 在第一层过滤过） */
     data: ClimateData | null
     /** 是否加载中 */
     loading: boolean
-    /** D6: 显示日期范围起始（YYYY-MM-DD），null 表示不限 */
+    /** 数据周期起点（第一层过滤） */
     dateStart?: string | null
-    /** D6: 显示日期范围结束（YYYY-MM-DD），null 表示不限 */
+    /** 数据周期终点（第一层过滤） */
     dateEnd?: string | null
   }>()
 
-  // ── D6: 日期过滤 ──
+  // ── 默认展开策略 ──
 
-  /** 按日期范围过滤 PricePoint 数组 */
-  function filterByDate<T extends { date: string }>(items: T[]): T[] {
-    const start = props.dateStart
-    const end = props.dateEnd
-    if (!start && !end) return items
-    return items.filter((item) => {
-      if (start && item.date < start) return false
-      if (end && item.date > end) return false
-      return true
-    })
-  }
+  // A/B/C/D 默认展开，E（高频监测）默认折叠
+  const openEnso = ref(true)
+  const openAmplifier = ref(true)
+  const openRegional = ref(true)
+  const openBackground = ref(true)
+  const openMonitor = ref(false)
 
-  // ── 计算属性 ──
+  // ── 是否有数据 ──
 
-  /** 是否有任意气候数据 */
   const hasData = computed(() => {
     if (!props.data) return false
     return (
-      props.data.temperature.length > 0 ||
-      props.data.precipitation.length > 0 ||
-      props.data.enso.length > 0
+      props.data.oni.length > 0 ||
+      props.data.soi.length > 0 ||
+      props.data.pdo.length > 0 ||
+      props.data.gistempMonthly.length > 0
     )
   })
-
-  /** D6: 按日期范围过滤后的温度数据 */
-  const filteredTemperature = computed(() => {
-    if (!props.data) return []
-    return filterByDate(props.data.temperature)
-  })
-
-  /** D6: 按日期范围过滤后的SOI数据 */
-  const filteredPrecipitation = computed(() => {
-    if (!props.data) return []
-    return filterByDate(props.data.precipitation)
-  })
-
-  /** D6: 按日期范围过滤后的ENSO数据 */
-  const filteredEnso = computed(() => {
-    if (!props.data) return []
-    return filterByDate(props.data.enso)
-  })
-
-  /** 将 ENSO 的 PricePoint[] 包装为 PriceSeries（适配 buildMultiLineChart） */
-  const ensoSeries = computed<PriceSeries>(() => ({
-    name: 'ENSO',
-    data: filteredEnso.value,
-    unit: '指数',
-  }))
 </script>
 
 <style scoped lang="scss">
@@ -136,21 +120,6 @@
 
     @media (max-width: 767.98px) {
       gap: 12px;
-    }
-  }
-
-  .climate-dashboard__header {
-    margin-bottom: 4px;
-  }
-
-  .climate-dashboard__title {
-    margin: 0;
-    font-size: 22px;
-    font-weight: 700;
-    color: var(--text-primary);
-
-    @media (max-width: 767.98px) {
-      font-size: 18px;
     }
   }
 
@@ -170,13 +139,45 @@
     padding: 24px;
   }
 
-  .climate-dashboard__no-data {
+  .climate-dashboard__impact {
+    padding: 12px 16px;
+    background: var(--default-box-color);
+    border: 1px solid var(--default-border);
+    border-left: 3px solid var(--art-primary, #5b8def);
+    border-radius: var(--radius-md);
+  }
+
+  .climate-dashboard__impact-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+  }
+
+  .climate-dashboard__impact-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 6px 12px;
+
+    @media (max-width: 767.98px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .climate-dashboard__impact-item {
     display: flex;
     align-items: center;
-    justify-content: center;
-    height: 100%;
-    min-height: 200px;
-    font-size: 13px;
-    color: var(--text-muted);
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  .climate-dashboard__impact-signal {
+    font-weight: 600;
+    color: var(--art-primary, #5b8def);
+    min-width: 60px;
+  }
+
+  .climate-dashboard__impact-region {
+    color: var(--text-secondary);
   }
 </style>

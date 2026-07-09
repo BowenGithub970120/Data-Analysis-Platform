@@ -2,6 +2,19 @@
 
 import sqlite3
 from datetime import datetime
+
+
+def _safe_fromisoformat(value):
+    """安全解析 ISO 时间字符串，失败返回 None。"""
+    if not value:
+        return None
+    try:
+        from datetime import datetime as _dt
+        return _dt.fromisoformat(value)
+    except (ValueError, TypeError):
+        return None
+
+
 from pathlib import Path
 from typing import Any
 
@@ -188,8 +201,8 @@ class SQLiteCustomerRepository(CustomerRepository):
             category_id=row["categoryId"],
             status=row["status"] or "active",
             notes=row["notes"] or "",
-            created_at=datetime.fromisoformat(row["createdAt"]),
-            updated_at=datetime.fromisoformat(row["updatedAt"]),
+            created_at=_safe_fromisoformat(row["createdAt"]),
+            updated_at=_safe_fromisoformat(row["updatedAt"]),
         )
 
 
@@ -336,8 +349,8 @@ class SQLiteContactRepository(ContactRepository):
             email=row["email"] or "",
             phone=row["phone"] or "",
             is_primary=bool(row["isPrimary"]),
-            created_at=datetime.fromisoformat(row["createdAt"]),
-            updated_at=datetime.fromisoformat(row["updatedAt"]),
+            created_at=_safe_fromisoformat(row["createdAt"]),
+            updated_at=_safe_fromisoformat(row["updatedAt"]),
         )
 
 
@@ -443,6 +456,6 @@ class SQLiteCustomerCategoryRepository(CustomerCategoryRepository):
             name=row["name"],
             description=row["description"] or "",
             color=row["color"] or "#000000",
-            created_at=datetime.fromisoformat(row["createdAt"]),
-            updated_at=datetime.fromisoformat(row["updatedAt"]),
+            created_at=_safe_fromisoformat(row["createdAt"]),
+            updated_at=_safe_fromisoformat(row["updatedAt"]),
         )

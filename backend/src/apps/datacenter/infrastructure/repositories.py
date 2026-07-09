@@ -2,6 +2,19 @@
 
 import sqlite3
 from datetime import datetime
+
+
+def _safe_fromisoformat(value):
+    """安全解析 ISO 时间字符串，失败返回 None。"""
+    if not value:
+        return None
+    try:
+        from datetime import datetime as _dt
+        return _dt.fromisoformat(value)
+    except (ValueError, TypeError):
+        return None
+
+
 from pathlib import Path
 from typing import Any
 
@@ -55,9 +68,9 @@ class SQLiteDataSourceRepository(DataSourceRepository):
             description=row["description"] or "",
             owner_id=row["ownerId"],
             is_active=bool(row["isActive"]),
-            last_sync_time=datetime.fromisoformat(row["lastSyncTime"]) if row["lastSyncTime"] else None,
-            create_time=datetime.fromisoformat(row["createTime"]),
-            update_time=datetime.fromisoformat(row["updateTime"]),
+            last_sync_time=_safe_fromisoformat(row["lastSyncTime"]) if row["lastSyncTime"] else None,
+            create_time=_safe_fromisoformat(row["createTime"]),
+            update_time=_safe_fromisoformat(row["updateTime"]),
         )
 
     def list_sources(
@@ -234,9 +247,9 @@ class SQLiteDataTableRepository(DataTableRepository):
             row_count=row["rowCount"],
             size_bytes=row["sizeBytes"],
             status=row["status"],
-            last_analyzed=datetime.fromisoformat(row["lastAnalyzed"]) if row["lastAnalyzed"] else None,
-            create_time=datetime.fromisoformat(row["createTime"]),
-            update_time=datetime.fromisoformat(row["updateTime"]),
+            last_analyzed=_safe_fromisoformat(row["lastAnalyzed"]) if row["lastAnalyzed"] else None,
+            create_time=_safe_fromisoformat(row["createTime"]),
+            update_time=_safe_fromisoformat(row["updateTime"]),
         )
 
     def list_tables(
@@ -403,10 +416,10 @@ class SQLiteDataSyncTaskRepository(DataSyncTaskRepository):
             status=row["status"],
             records_synced=row["recordsSynced"],
             error_message=row["errorMessage"] or "",
-            start_time=datetime.fromisoformat(row["startTime"]) if row["startTime"] else None,
-            end_time=datetime.fromisoformat(row["endTime"]) if row["endTime"] else None,
-            create_time=datetime.fromisoformat(row["createTime"]),
-            update_time=datetime.fromisoformat(row["updateTime"]),
+            start_time=_safe_fromisoformat(row["startTime"]) if row["startTime"] else None,
+            end_time=_safe_fromisoformat(row["endTime"]) if row["endTime"] else None,
+            create_time=_safe_fromisoformat(row["createTime"]),
+            update_time=_safe_fromisoformat(row["updateTime"]),
         )
 
     def list_tasks(

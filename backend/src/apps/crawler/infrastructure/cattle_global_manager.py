@@ -22,6 +22,7 @@ logger = logging.getLogger(__name__)
 
 _SCRIPT_MAP: dict[str, str] = {
     "run_all": "run_all.py",
+    "acquire_all": "run_all.py",
     "europe": "europe/fetch_agri.py",
     "canada": "canada/download_csv.py",
     "brazil": "brazil/fetch_trade.py",
@@ -29,7 +30,11 @@ _SCRIPT_MAP: dict[str, str] = {
     "comtrade": "comtrade/fetch_trade.py",
     "australia": "australia/fetch_v2.py",
     "argentina": "argentina/download_series.py",
-    "climate": "fetch_climate.py",
+    "climate": "climate/fetch_climate.py",
+    "drought": "climate/fetch_drought.py",
+    "spei": "climate/fetch_spei.py",
+    "agro_climate": "climate/fetch_agro_climate.py",
+    "state_climate": "climate/fetch_state_climate.py",
     "fao": "import_fao_extra.py",
     "oecd": "oecd/fetch_outlook.py",
     "nass": "import_nass_full.py",

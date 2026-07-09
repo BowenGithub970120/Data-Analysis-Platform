@@ -5,6 +5,7 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from backend.core.auth import get_current_user
+from backend.core.permissions import require_perm, require_perm_async
 
 from ..domain.entities import StrategyType
 from ..domain.services import StrategyService
@@ -19,6 +20,7 @@ strategy_repo = InMemoryStrategyRepository()
 
 
 @router.post("/", response_model=StrategyResponse, summary="创建策略")
+@require_perm_async('strategies:strategy:add')
 async def create_strategy(request: StrategyCreate, created_by: int | None = None):
     """创建新的量化交易策略"""
     # 解析策略类型
@@ -120,6 +122,7 @@ async def get_strategy(strategy_id: int):
 
 
 @router.put("/{strategy_id}", response_model=StrategyResponse, summary="更新策略")
+@require_perm_async('strategies:strategy:edit')
 async def update_strategy(strategy_id: int, request: StrategyUpdate):
     """更新策略信息"""
     strategy = strategy_repo.get_by_id(strategy_id)
@@ -152,6 +155,7 @@ async def update_strategy(strategy_id: int, request: StrategyUpdate):
 
 
 @router.post("/{strategy_id}/activate", response_model=StrategyResponse, summary="激活策略")
+@require_perm_async('strategies:strategy:activate')
 async def activate_strategy(strategy_id: int):
     """激活策略，使其可以执行"""
     strategy = strategy_repo.get_by_id(strategy_id)
@@ -176,6 +180,7 @@ async def activate_strategy(strategy_id: int):
 
 
 @router.post("/{strategy_id}/pause", response_model=StrategyResponse, summary="暂停策略")
+@require_perm_async('strategies:strategy:pause')
 async def pause_strategy(strategy_id: int, reason: str | None = None):
     """暂停策略执行"""
     strategy = strategy_repo.get_by_id(strategy_id)
@@ -200,6 +205,7 @@ async def pause_strategy(strategy_id: int, reason: str | None = None):
 
 
 @router.delete("/{strategy_id}", summary="删除策略")
+@require_perm_async('strategies:strategy:delete')
 async def delete_strategy(strategy_id: int):
     """删除策略"""
     success = strategy_repo.delete(strategy_id)
@@ -209,6 +215,7 @@ async def delete_strategy(strategy_id: int):
 
 
 @router.post("/{strategy_id}/promote", response_model=StrategyResponse, summary="推进策略状态")
+@require_perm_async('strategies:strategy:promote')
 async def promote_strategy(strategy_id: int, request: StrategyPromote):
     """推进策略生命周期状态（backtesting→paper→live_ready→active 等）"""
     strategy = strategy_repo.get_by_id(strategy_id)

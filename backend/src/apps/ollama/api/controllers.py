@@ -8,6 +8,7 @@ from collections.abc import AsyncIterator
 
 import httpx
 from fastapi import APIRouter, HTTPException
+from backend.core.permissions import require_perm, require_perm_async
 from fastapi.responses import StreamingResponse
 
 from .schemas import ChatRequest, ChatResponse, ModelActionRequest, ModelInfo, ModelsResponse
@@ -100,6 +101,7 @@ async def list_models():
 
 
 @router.post("/chat", response_model=ChatResponse, summary="发送聊天消息（非流式）")
+@require_perm_async('ollama:api:chat')
 async def chat(req: ChatRequest):
     """调用 Ollama 聊天 API，非流式模式"""
     start_ts = datetime.now(timezone.utc)
@@ -160,6 +162,7 @@ async def _call_ollama_non_stream(req: ChatRequest) -> tuple[str, int, int]:
 
 
 @router.post("/chat/stream", summary="发送聊天消息（SSE 流式）")
+@require_perm_async('ollama:api:chat')
 async def chat_stream(req: ChatRequest):
     """调用 Ollama 聊天 API，返回 SSE 流（含 token 统计自动记录）"""
     token_info: dict[str, int] = {}
@@ -265,6 +268,7 @@ async def _stream_ollama(
 
 
 @router.post("/chat/search", response_model=ChatResponse, summary="带网络搜索的聊天")
+@require_perm_async('ollama:api:chat')
 async def chat_with_search(req: ChatRequest):
     """先搜索网络，将搜索结果注入上下文后调用 AI"""
     search_results_text = ""
@@ -319,6 +323,7 @@ async def chat_with_search(req: ChatRequest):
 
 
 @router.post("/chat/rag", response_model=ChatResponse, summary="RAG 项目数据增强聊天")
+@require_perm_async('ollama:api:chat')
 async def chat_with_rag(req: ChatRequest):
     """先检索项目文档/数据库 Schema，将上下文注入后调用 AI"""
     try:
@@ -369,6 +374,7 @@ async def chat_with_rag(req: ChatRequest):
 
 
 @router.post("/chat/rag/stream", summary="RAG 增强流式聊天")
+@require_perm_async('ollama:api:chat')
 async def chat_with_rag_stream(req: ChatRequest):
     """RAG 检索 + 流式返回"""
     try:
@@ -462,6 +468,7 @@ async def _web_search(query: str) -> str:
 
 
 @router.post("/model/preload", summary="预加载模型到内存（keep_alive=3m）")
+@require_perm_async('ollama:api:preload')
 async def preload_model(req: ModelActionRequest):
     """发送空请求将模型加载到内存，3 分钟 idle 后自动卸载。
     用于用户切换模型时预热，减少首条消息等待时间。"""
@@ -490,6 +497,7 @@ async def preload_model(req: ModelActionRequest):
 
 
 @router.post("/model/unload", summary="立即卸载模型释放内存（keep_alive=0）")
+@require_perm_async('ollama:api:unload')
 async def unload_model(req: ModelActionRequest):
     """发送 keep_alive=0 请求立即卸载模型，释放 GPU/CPU 内存。"""
     name = _clean_model(req.model)
@@ -539,6 +547,7 @@ async def list_openai_models():
 
 
 @router.post("/openai/chat", response_model=ChatResponse, summary="OpenAI 兼容非流式聊天")
+@require_perm_async('ollama:api:openai')
 async def openai_chat(req: ChatRequest):
     """调用 OpenAI 兼容 API 聊天（非流式）"""
     try:
@@ -556,6 +565,7 @@ async def openai_chat(req: ChatRequest):
 
 
 @router.post("/openai/chat/stream", summary="OpenAI 兼容流式聊天")
+@require_perm_async('ollama:api:openai')
 async def openai_chat_stream(req: ChatRequest):
     """调用 OpenAI 兼容 API 流式聊天"""
     from .openai_proxy import chat_stream as _stream

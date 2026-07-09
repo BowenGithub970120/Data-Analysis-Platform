@@ -470,11 +470,7 @@ class SqlDataQueryRepository(DataQueryRepository):
             cursor = conn.execute(f'SELECT * FROM "{safe_table}" LIMIT 0')
             columns: list[str] = [d[0] for d in cursor.description] if cursor.description else []
 
-            # 获取总行数
-            count_cursor = conn.execute(f'SELECT COUNT(*) FROM "{safe_table}"')
-            total: int = count_cursor.fetchone()[0]
-
-            # 构建 WHERE 子句
+            # 构建 WHERE 子句（先建好，count 和 data 复用）
             where_clauses: list[str] = []
             params: list[Any] = []
             if filters:
@@ -482,11 +478,22 @@ class SqlDataQueryRepository(DataQueryRepository):
                     safe_col = self._safe_column_name(columns, col)
                     where_clauses.append(f'"{safe_col}" = ?')
                     params.append(val)
-
             where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
+
+            # 获取总行数（同样受 filter 影响，避免跨国源 total 报 75509 误导分页）
+            count_sql = f'SELECT COUNT(*) FROM "{safe_table}" {where_sql}'
+            count_cursor = conn.execute(count_sql, list(params))
+            total: int = count_cursor.fetchone()[0]
+
             offset = (page - 1) * page_size
 
-            query = f'SELECT * FROM "{safe_table}" {where_sql} LIMIT ? OFFSET ?'
+            # 关键：按 end_date DESC 排序（保证 sample topN 拿到"最新"数据，而非插入序）
+            # 默认无 ORDER BY → SQLite 按 id ASC 返回 → 2013 数据先出来
+            order_sql = ""
+            if "end_date" in columns:
+                order_sql = "ORDER BY end_date DESC"
+
+            query = f'SELECT * FROM "{safe_table}" {where_sql} {order_sql} LIMIT ? OFFSET ?'
             params.extend([page_size, offset])
 
             cursor = conn.execute(query, params)

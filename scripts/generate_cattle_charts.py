@@ -167,8 +167,6 @@ SOURCES = {
             "statcan_cattle_inventory": "StatCan 牛存栏（年度）",
             "statcan_farm_product_prices": "StatCan 农产品价格（月度）",
             "statcan_crop_acreage": "StatCan 作物面积（年度）",
-            "statcan_greenhouse_ops": "StatCan 温室运营（年度）",
-            "statcan_greenhouse_plants": "StatCan 温室植物（年度）",
             "statcan_hog_carcass_grades": "StatCan 猪胴体等级（年度）",
             "statcan_hog_stats": "StatCan 猪统计（年度）",
             "statcan_seed_crush": "StatCan 种子加工（年度）",            "statcan_sheep_supply_disp": "StatCan 羊供需（年度）",

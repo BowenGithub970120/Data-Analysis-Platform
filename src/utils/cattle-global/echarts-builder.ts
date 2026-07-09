@@ -23,8 +23,9 @@ import type {
   CalendarHeatmapPoint,
   ProductionStackItem,
   TradePartnerItem,
-  NetTradeItem,
+  NetTradeItem
 } from '@/types/cattle-global'
+import { detectFrequency, formatDateLabel } from './country-aggregator'
 
 // ── 类型定义 ────────────────────────────────────────────────────────────────────
 
@@ -73,13 +74,27 @@ function cssVar(name: string, fallback: string): string {
 
 /** 低饱和度多系列调色板（对齐 macro-analysis beef/chartColors.ts） */
 const PALETTE = [
-  '#5B8FF9', '#85A5FF', '#B4C6FF',  // 蓝色系
-  '#5AD8A6', '#87E8DE', '#B5F5EC',  // 青色系
-  '#F6903D', '#FFBA7C', '#FFE0C7',  // 橙色系
-  '#9270CA', '#B49FDF', '#D8C5F4',  // 紫色系
-  '#6DC284', '#95DEA3', '#C6EBD3',  // 绿色系
-  '#F66C6C', '#FF9F9F', '#FFD8D8',  // 红/粉系
-  '#F6BD16', '#FAD870', '#FFF1C4'   // 黄/棕系
+  '#5B8FF9',
+  '#85A5FF',
+  '#B4C6FF', // 蓝色系
+  '#5AD8A6',
+  '#87E8DE',
+  '#B5F5EC', // 青色系
+  '#F6903D',
+  '#FFBA7C',
+  '#FFE0C7', // 橙色系
+  '#9270CA',
+  '#B49FDF',
+  '#D8C5F4', // 紫色系
+  '#6DC284',
+  '#95DEA3',
+  '#C6EBD3', // 绿色系
+  '#F66C6C',
+  '#FF9F9F',
+  '#FFD8D8', // 红/粉系
+  '#F6BD16',
+  '#FAD870',
+  '#FFF1C4' // 黄/棕系
 ] as const
 
 /** 数值格式化（千分位，自适应精度） */
@@ -90,7 +105,36 @@ function formatAxisValue(v: number): string {
   return v.toLocaleString('en-US', { maximumFractionDigits: 2 })
 }
 
-// ── Meta 辅助函数 ──────────────────────────────────────────────────────────────
+// ── Meta 辅助函数（保留 metaToSubtext 供其他模块按需复用，buildTitle 内部不再调用） ──
+
+/**
+ * 根据数据频率格式化 xAxis label
+ *  - monthly data + long period → 只显示 YYYY-MM
+ *  - quarterly data → YYYY-QN
+ *  - yearly data → YYYY
+ *  - daily data → YYYY-MM-DD（完整）
+ */
+function formatXAxisLabels(dates: string[]): string[] {
+  const freq = detectFrequency(dates)
+  if (freq === 'day') return dates
+  return dates.map((d) => formatDateLabel(d, freq))
+}
+
+/**
+ * tooltip 显示的日期标签：按频率裁剪（不显示日）
+ *   - year    → YYYY
+ *   - quarter → YYYY-QN
+ *   - month   → YYYY-MM
+ *   - day     → YYYY-MM-DD（完整）
+ *
+ * 与 formatXAxisLabels 的区别：xAxis 标签当 freq=day 才返回原值；
+ * tooltip 永远按频率裁剪，确保整张图不出现"日"级别展示。
+ */
+export function formatTooltipDate(d: string, dates: string[]): string {
+  if (!d) return ''
+  const freq = detectFrequency(dates)
+  return formatDateLabel(d, freq)
+}
 
 /**
  * 将 ChartMeta 转换为 title.subtext 文本
@@ -101,20 +145,16 @@ function metaToSubtext(meta?: ChartMeta): string | undefined {
   return `频率: ${meta.frequency} | 数据源: ${meta.source} | 单位: ${meta.unit}`
 }
 
+/** 暴露 metaToSubtext 给其他模块复用 */
+export { metaToSubtext }
+
 /**
- * 构建 title 对象（支持 text + subtext from meta）
- * 当 title 或 subtext 至少有一个存在时返回 title 对象
+ * 不再在 ECharts option 中注入 title/subtext。
+ * 标题由外层 ChartTableCard 的 mac-chart-card__title 渲染（避免双标题冗余）。
+ * 各处传 `title`/`meta` 仅作为语义标签（不写入 option），保留向后兼容。
  */
-function buildTitle(title?: string, meta?: ChartMeta): EChartsCoreOption['title'] {
-  const subtext = metaToSubtext(meta)
-  if (!title && !subtext) return undefined
-  return {
-    text: title || '',
-    subtext: subtext || '',
-    left: 'center',
-    textStyle: { fontSize: 14, color: cssVar('--el-text-color-primary', '#303133') },
-    subtextStyle: { fontSize: 11, color: cssVar('--el-text-color-secondary', '#909399') },
-  }
+function buildTitle(_title?: string, _meta?: ChartMeta): EChartsCoreOption['title'] {
+  return undefined
 }
 
 // ── 辅助函数 ────────────────────────────────────────────────────────────────────
@@ -192,9 +232,7 @@ function extractColumnData(
  * 按时间列排序行数据
  * 返回排序后的行索引顺序
  */
-function sortByTime(
-  timeData: Array<{ value: unknown; rowIndex: number }>
-): number[] {
+function sortByTime(timeData: Array<{ value: unknown; rowIndex: number }>): number[] {
   return timeData
     .map((item, idx) => ({ item, idx }))
     .sort((a, b) => {
@@ -277,9 +315,12 @@ export function buildEChartsOption(input: EChartsBuilderInput): EChartsCoreOptio
         itemStyle: {
           color: PALETTE[seriesIndex % PALETTE.length]
         },
-        lineStyle: chartType === 'line' ? {
-          color: PALETTE[seriesIndex % PALETTE.length]
-        } : undefined
+        lineStyle:
+          chartType === 'line'
+            ? {
+                color: PALETTE[seriesIndex % PALETTE.length]
+              }
+            : undefined
       }
     }
   )
@@ -350,32 +391,30 @@ export function buildMiniChartOption(input: EChartsBuilderInput): EChartsCoreOpt
   // 构建单色系列（迷你图不需要多彩色）
   const singleColor = PALETTE[0]
 
-  const series: EChartsCoreOption['series'] = analysis.numericColumns.map(
-    (numColName) => {
-      const numColIndex = columns.findIndex((col) => col.name === numColName)
-      if (numColIndex === -1) {
-        return {
-          type: chartType,
-          data: [] as (number | null)[]
-        }
-      }
-
-      const data: (number | null)[] = sortedIndices.map((ri) => {
-        const val = rows[ri][numColIndex]
-        if (val === null || val === undefined) return null
-        const num = Number(val)
-        return isNaN(num) ? null : num
-      })
-
+  const series: EChartsCoreOption['series'] = analysis.numericColumns.map((numColName) => {
+    const numColIndex = columns.findIndex((col) => col.name === numColName)
+    if (numColIndex === -1) {
       return {
         type: chartType,
-        data,
-        itemStyle: { color: singleColor },
-        lineStyle: chartType === 'line' ? { color: singleColor } : undefined,
-        symbol: 'none' // 迷你图不显示数据点标记
+        data: [] as (number | null)[]
       }
     }
-  )
+
+    const data: (number | null)[] = sortedIndices.map((ri) => {
+      const val = rows[ri][numColIndex]
+      if (val === null || val === undefined) return null
+      const num = Number(val)
+      return isNaN(num) ? null : num
+    })
+
+    return {
+      type: chartType,
+      data,
+      itemStyle: { color: singleColor },
+      lineStyle: chartType === 'line' ? { color: singleColor } : undefined,
+      symbol: 'none' // 迷你图不显示数据点标记
+    }
+  })
 
   return {
     tooltip: {
@@ -410,9 +449,7 @@ export function buildMiniChartOption(input: EChartsBuilderInput): EChartsCoreOpt
  * @param input - 构造器输入
  * @returns 表格列名和数据行（已按时间排序）
  */
-export function extractTableData(
-  input: EChartsBuilderInput
-): { columns: string[]; rows: any[][] } {
+export function extractTableData(input: EChartsBuilderInput): { columns: string[]; rows: any[][] } {
   const { analysis, rows, columns } = input
 
   if (!analysis.timeColumn || !rows || rows.length === 0) {
@@ -459,6 +496,8 @@ export function buildAreaChart(
   const sorted = [...data].sort((a, b) => a.date.localeCompare(b.date))
   const clr = color || cssVar('--art-primary', '#5B8DEF')
   const isMultiYear = sorted.length > 24 // 超过2年数据启用 dataZoom
+  const xLabels = formatXAxisLabels(sorted.map((d) => d.date))
+  const allDates = sorted.map((d) => d.date)
   return {
     title: buildTitle(title, meta),
     tooltip: {
@@ -467,24 +506,34 @@ export function buildAreaChart(
       formatter: (params: any) => {
         const p = Array.isArray(params) ? params[0] : params
         if (!p) return ''
-        return `<strong>${p.axisValue}</strong><br/>${p.marker} ${p.seriesName || ''}: <strong>${p.value != null ? Number(p.value).toFixed(2) : '--'}</strong>`
+        const rawDate = p.axisValue ?? ''
+        const tooltipDate = formatTooltipDate(rawDate, allDates)
+        return `<strong>${tooltipDate}</strong><br/>${p.marker} ${p.seriesName || ''}: <strong>${p.value != null ? Number(p.value).toFixed(2) : '--'}</strong>`
       }
     },
-    xAxis: { type: 'category', data: sorted.map(d => d.date), axisLabel: { rotate: sorted.length > 30 ? 45 : 0 } },
+    xAxis: {
+      type: 'category',
+      data: xLabels,
+      axisLabel: { rotate: xLabels.length > 30 ? 45 : 0 }
+    },
     yAxis: { type: 'value', axisLabel: { formatter: (v: number) => formatAxisValue(v) } },
-    series: [{
-      name: title || '',
-      type: 'line',
-      data: sorted.map(d => d.value),
-      areaStyle: { opacity: 0.15 },
-      smooth: true,
-      connectNulls: true,
-      symbol: 'none',
-      lineStyle: { width: 2, color: clr },
-      itemStyle: { color: clr },
-    }],
-    grid: isMultiYear ? { ...ZOOM_GRID } : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
-    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {}),
+    series: [
+      {
+        name: title || '',
+        type: 'line',
+        data: sorted.map((d) => d.value),
+        areaStyle: { opacity: 0.15 },
+        smooth: true,
+        connectNulls: true,
+        symbol: 'none',
+        lineStyle: { width: 2, color: clr },
+        itemStyle: { color: clr }
+      }
+    ],
+    grid: isMultiYear
+      ? { ...ZOOM_GRID }
+      : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
+    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {})
   }
 }
 
@@ -505,6 +554,7 @@ export function buildDualAxisChart(
   const sortedBar = [...barData].sort((a, b) => a.date.localeCompare(b.date))
   const sortedLine = [...lineData].sort((a, b) => a.date.localeCompare(b.date))
   const isMultiYear = sortedBar.length > 24
+  const allDates = Array.from(new Set([...sortedBar.map((d) => d.date), ...sortedLine.map((d) => d.date)]))
 
   // D1: yAxis name 标注单位
   const barAxisName = barUnit ? `${barName}（${barUnit}）` : barName
@@ -517,8 +567,9 @@ export function buildDualAxisChart(
       axisPointer: { type: 'cross' },
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
-        const date = params[0].axisValue ?? ''
-        const lines = [`<strong>${date}</strong>`]
+        const rawDate = params[0].axisValue ?? ''
+        const tooltipDate = formatTooltipDate(rawDate, allDates)
+        const lines = [`<strong>${tooltipDate}</strong>`]
         for (const p of params) {
           if (p.value == null || isNaN(Number(p.value))) continue
           lines.push(`${p.marker} ${p.seriesName}: <strong>${Number(p.value).toFixed(2)}</strong>`)
@@ -526,34 +577,55 @@ export function buildDualAxisChart(
         return lines.join('<br/>')
       }
     },
-    legend: { data: [barName, lineName], bottom: 0, type: 'scroll', textStyle: { fontSize: 11, color: cssVar('--el-text-color-primary', '#303133') } },
-    xAxis: { type: 'category', data: sortedBar.map(d => d.date), axisLabel: { rotate: sortedBar.length > 30 ? 45 : 0 } },
+    legend: {
+      data: [barName, lineName],
+      bottom: 0,
+      type: 'scroll',
+      textStyle: { fontSize: 11, color: cssVar('--el-text-color-primary', '#303133') }
+    },
+    xAxis: {
+      type: 'category',
+      data: formatXAxisLabels(sortedBar.map((d) => d.date)),
+      axisLabel: { rotate: sortedBar.length > 30 ? 45 : 0 }
+    },
     yAxis: [
       // D1: alignTicks: true 使两个Y轴刻度网格线对齐
-      { type: 'value', name: barAxisName, alignTicks: true, axisLabel: { formatter: (v: number) => formatAxisValue(v) } },
-      { type: 'value', name: lineAxisName, alignTicks: true, axisLabel: { formatter: (v: number) => formatAxisValue(v) } },
+      {
+        type: 'value',
+        name: barAxisName,
+        alignTicks: true,
+        axisLabel: { formatter: (v: number) => formatAxisValue(v) }
+      },
+      {
+        type: 'value',
+        name: lineAxisName,
+        alignTicks: true,
+        axisLabel: { formatter: (v: number) => formatAxisValue(v) }
+      }
     ],
     series: [
       {
         name: barName,
         type: 'bar',
-        data: sortedBar.map(d => d.value),
-        itemStyle: { color: barColor || cssVar('--art-primary-light', '#93c5fd') },
+        data: sortedBar.map((d) => d.value),
+        itemStyle: { color: barColor || cssVar('--art-primary-light', '#93c5fd') }
       },
       {
         name: lineName,
         type: 'line',
         yAxisIndex: 1,
-        data: sortedLine.map(d => d.value),
+        data: sortedLine.map((d) => d.value),
         smooth: true,
         connectNulls: true,
         symbol: 'none',
         lineStyle: { width: 2, color: lineColor || cssVar('--art-error', '#ef4444') },
-        itemStyle: { color: lineColor || cssVar('--art-error', '#ef4444') },
-      },
+        itemStyle: { color: lineColor || cssVar('--art-error', '#ef4444') }
+      }
     ],
-    grid: isMultiYear ? { ...ZOOM_GRID } : { left: 60, right: 60, top: 20, bottom: 60, containLabel: true },
-    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {}),
+    grid: isMultiYear
+      ? { ...ZOOM_GRID }
+      : { left: 60, right: 60, top: 20, bottom: 60, containLabel: true },
+    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {})
   }
 }
 
@@ -569,6 +641,7 @@ export function buildCandlestickChart(
 ): EChartsCoreOption {
   const sorted = [...ohlcData].sort((a, b) => a.date.localeCompare(b.date))
   const isMultiYear = sorted.length > 24
+  const allDates = sorted.map((d) => d.date)
 
   // D1: yAxis name 标注单位
   const priceAxisName = priceUnit ? `价格（${priceUnit}）` : '价格'
@@ -578,31 +651,41 @@ export function buildCandlestickChart(
     {
       name: 'K线',
       type: 'candlestick',
-      data: sorted.map(d => [d.open, d.close, d.low, d.high]),
+      data: sorted.map((d) => [d.open, d.close, d.low, d.high]),
       itemStyle: {
         color: cssVar('--art-error', '#ef4444'),
         color0: cssVar('--art-success', '#22c55e'),
         borderColor: cssVar('--art-error', '#ef4444'),
-        borderColor0: cssVar('--art-success', '#22c55e'),
-      },
-    },
+        borderColor0: cssVar('--art-success', '#22c55e')
+      }
+    }
   ]
   const yAxisArr: any[] = [
     // D1: alignTicks: true
-    { type: 'value', name: priceAxisName, alignTicks: true, axisLabel: { formatter: (v: number) => formatAxisValue(v) } },
+    {
+      type: 'value',
+      name: priceAxisName,
+      alignTicks: true,
+      axisLabel: { formatter: (v: number) => formatAxisValue(v) }
+    }
   ]
   if (oiData && oiData.length > 0) {
-    yAxisArr.push({ type: 'value', name: oiAxisName, alignTicks: true, axisLabel: { formatter: (v: number) => formatAxisValue(v) } })
+    yAxisArr.push({
+      type: 'value',
+      name: oiAxisName,
+      alignTicks: true,
+      axisLabel: { formatter: (v: number) => formatAxisValue(v) }
+    })
     seriesArr.push({
       name: '持仓量',
       type: 'line',
       yAxisIndex: 1,
-      data: oiData.map(d => d.value),
+      data: oiData.map((d) => d.value),
       smooth: true,
       connectNulls: true,
       symbol: 'none',
       lineStyle: { width: 1, color: cssVar('--art-warning', '#f59e0b') },
-      itemStyle: { color: cssVar('--art-warning', '#f59e0b') },
+      itemStyle: { color: cssVar('--art-warning', '#f59e0b') }
     })
   }
   return {
@@ -612,25 +695,34 @@ export function buildCandlestickChart(
       axisPointer: { type: 'cross' },
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
-        const date = params[0].axisValue ?? ''
-        const lines = [`<strong>${date}</strong>`]
+        const rawDate = params[0].axisValue ?? ''
+        const tooltipDate = formatTooltipDate(rawDate, allDates)
+        const lines = [`<strong>${tooltipDate}</strong>`]
         for (const p of params) {
           if (p.seriesType === 'candlestick') {
             const d = p.data
             lines.push(`开盘: ${d[1] ?? '--'} | 收盘: ${d[2] ?? '--'}`)
             lines.push(`最低: ${d[3] ?? '--'} | 最高: ${d[4] ?? '--'}`)
           } else {
-            lines.push(`${p.marker} ${p.seriesName}: <strong>${p.value != null ? Number(p.value).toFixed(2) : '--'}</strong>`)
+            lines.push(
+              `${p.marker} ${p.seriesName}: <strong>${p.value != null ? Number(p.value).toFixed(2) : '--'}</strong>`
+            )
           }
         }
         return lines.join('<br/>')
       }
     },
-    xAxis: { type: 'category', data: sorted.map(d => d.date), axisLabel: { rotate: sorted.length > 30 ? 45 : 0 } },
+    xAxis: {
+      type: 'category',
+      data: formatXAxisLabels(sorted.map((d) => d.date)),
+      axisLabel: { rotate: sorted.length > 30 ? 45 : 0 }
+    },
     yAxis: yAxisArr,
     series: seriesArr,
-    grid: isMultiYear ? { ...ZOOM_GRID } : { left: 60, right: 60, top: 20, bottom: 60, containLabel: true },
-    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {}),
+    grid: isMultiYear
+      ? { ...ZOOM_GRID }
+      : { left: 60, right: 60, top: 20, bottom: 60, containLabel: true },
+    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {})
   }
 }
 
@@ -642,9 +734,10 @@ export function buildStackedBarChart(
 ): EChartsCoreOption {
   const sorted = [...data].sort((a, b) => a.date.localeCompare(b.date))
   const categorySet = new Set<string>()
-  sorted.forEach(d => Object.keys(d.categories).forEach(k => categorySet.add(k)))
+  sorted.forEach((d) => Object.keys(d.categories).forEach((k) => categorySet.add(k)))
   const categories = Array.from(categorySet)
   const isMultiYear = sorted.length > 24
+  const allDates = sorted.map((d) => d.date)
 
   return {
     title: buildTitle(undefined, meta),
@@ -653,8 +746,9 @@ export function buildStackedBarChart(
       axisPointer: { type: 'shadow' },
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
-        const date = params[0].axisValue ?? ''
-        const lines = [`<strong>${date}</strong>`]
+        const rawDate = params[0].axisValue ?? ''
+        const tooltipDate = formatTooltipDate(rawDate, allDates)
+        const lines = [`<strong>${tooltipDate}</strong>`]
         let total = 0
         for (const p of params) {
           if (p.value == null || isNaN(Number(p.value))) continue
@@ -668,17 +762,23 @@ export function buildStackedBarChart(
       }
     },
     legend: { data: categories, bottom: 0, type: 'scroll', textStyle: { fontSize: 11 } },
-    xAxis: { type: 'category', data: sorted.map(d => d.date), axisLabel: { rotate: sorted.length > 30 ? 45 : 0 } },
+    xAxis: {
+      type: 'category',
+      data: formatXAxisLabels(sorted.map((d) => d.date)),
+      axisLabel: { rotate: sorted.length > 30 ? 45 : 0 }
+    },
     yAxis: { type: 'value', axisLabel: { formatter: (v: number) => formatAxisValue(v) } },
     series: categories.map((cat, i) => ({
       name: cat,
       type: 'bar' as const,
       stack: 'total',
-      data: sorted.map(d => d.categories[cat] || 0),
-      itemStyle: { color: PALETTE[i % PALETTE.length] },
+      data: sorted.map((d) => d.categories[cat] || 0),
+      itemStyle: { color: PALETTE[i % PALETTE.length] }
     })),
-    grid: isMultiYear ? { ...ZOOM_GRID } : { left: 60, right: 20, top: 20, bottom: 60, containLabel: true },
-    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {}),
+    grid: isMultiYear
+      ? { ...ZOOM_GRID }
+      : { left: 60, right: 20, top: 20, bottom: 60, containLabel: true },
+    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {})
   }
 }
 
@@ -690,65 +790,75 @@ export function buildTreemapChart(
   meta?: ChartMeta
 ): EChartsCoreOption {
   // 如果有 parent 字段，构建层级结构；否则全部作为顶层
-  const hasParent = data.some(d => d.parent)
+  const hasParent = data.some((d) => d.parent)
   const treeData = hasParent
     ? buildTreemapHierarchy(data)
-    : data.map(d => ({ name: d.name, value: d.value }))
+    : data.map((d) => ({ name: d.name, value: d.value }))
 
   return {
     title: buildTitle(title, meta),
     tooltip: { formatter: '{b}: {c}' },
-    series: [{
-      type: 'treemap',
-      data: treeData,
-      label: { show: true, formatter: '{b}' },
-      itemStyle: { borderColor: '#fff', borderWidth: 1 },
-    }],
+    series: [
+      {
+        type: 'treemap',
+        data: treeData,
+        label: { show: true, formatter: '{b}' },
+        itemStyle: { borderColor: '#fff', borderWidth: 1 }
+      }
+    ]
   }
 }
 
 function buildTreemapHierarchy(data: TradePartnerItem[]): any[] {
   // 简单层级构建：按 parent 分组
   const rootMap = new Map<string, any[]>()
-  data.forEach(d => {
+  data.forEach((d) => {
     const key = d.parent || '__root__'
     if (!rootMap.has(key)) rootMap.set(key, [])
     rootMap.get(key)!.push({ name: d.name, value: d.value })
   })
   return Array.from(rootMap.entries()).map(([parent, children]) => ({
     name: parent === '__root__' ? '全部' : parent,
-    children,
+    children
   }))
 }
 
 // ── 6. 正负柱状图（贸易-进出口平衡） ──
 
-export function buildDivergingBarChart(
-  data: NetTradeItem[],
-  meta?: ChartMeta
-): EChartsCoreOption {
+export function buildDivergingBarChart(data: NetTradeItem[], meta?: ChartMeta): EChartsCoreOption {
   const sorted = [...data].sort((a, b) => a.date.localeCompare(b.date))
+  const allDates = sorted.map((d) => d.date)
   return {
     title: buildTitle(undefined, meta),
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: (params: any) => {
-      const p = Array.isArray(params) ? params[0] : params
-      return `${p.name}: <strong>${p.value != null ? Number(p.value).toFixed(2) : '--'}</strong>`
-    }},
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      formatter: (params: any) => {
+        const p = Array.isArray(params) ? params[0] : params
+        if (!p) return ''
+        const rawDate = p.name ?? p.axisValue ?? ''
+        const tooltipDate = formatTooltipDate(rawDate, allDates)
+        return `<strong>${tooltipDate}</strong><br/><strong>${p.value != null ? Number(p.value).toFixed(2) : '--'}</strong>`
+      }
+    },
     xAxis: { type: 'value', axisLabel: { formatter: (v: number) => formatAxisValue(v) } },
-    yAxis: { type: 'category', data: sorted.map(d => d.date), inverse: true },
-    series: [{
-      type: 'bar',
-      data: sorted.map(d => ({
-        value: d.netExport,
-        itemStyle: {
-          color: d.netExport >= 0
-            ? cssVar('--art-error', '#ef4444')
-            : cssVar('--art-success', '#22c55e'),
-        },
-      })),
-      label: { show: true, position: 'right', formatter: (p: any) => formatAxisValue(p.value) },
-    }],
-    grid: { left: 80, right: 40, top: 20, bottom: 20 },
+    yAxis: { type: 'category', data: formatXAxisLabels(allDates), inverse: true },
+    series: [
+      {
+        type: 'bar',
+        data: sorted.map((d) => ({
+          value: d.netExport,
+          itemStyle: {
+            color:
+              d.netExport >= 0
+                ? cssVar('--art-error', '#ef4444')
+                : cssVar('--art-success', '#22c55e')
+          }
+        })),
+        label: { show: true, position: 'right', formatter: (p: any) => formatAxisValue(p.value) }
+      }
+    ],
+    grid: { left: 80, right: 40, top: 20, bottom: 20 }
   }
 }
 
@@ -760,33 +870,35 @@ export function buildCalendarHeatmap(
   title?: string,
   meta?: ChartMeta
 ): EChartsCoreOption {
-  const years = [...new Set(data.map(d => d.date.substring(0, 4)))].sort()
+  const years = [...new Set(data.map((d) => d.date.substring(0, 4)))].sort()
   // 转换为 [date_str, value] 格式
-  const heatData = data.map(d => [d.date, d.value])
+  const heatData = data.map((d) => [d.date, d.value])
 
   return {
     title: buildTitle(title, meta),
     tooltip: { formatter: '{b}: {c}' },
     visualMap: {
-      min: Math.min(...data.map(d => d.value)),
-      max: Math.max(...data.map(d => d.value)),
+      min: Math.min(...data.map((d) => d.value)),
+      max: Math.max(...data.map((d) => d.value)),
       orient: 'horizontal',
       left: 'center',
       bottom: 0,
-      calculable: true,
+      calculable: true
     },
     calendar: {
       range: years.length > 0 ? [years[0], years[years.length - 1]] : ['2000', '2030'],
       cellSize: ['auto', 16],
       yearLabel: { show: true },
       dayLabel: { show: true, firstDay: 1 },
-      monthLabel: { show: true },
+      monthLabel: { show: true }
     },
-    series: [{
-      type: 'heatmap',
-      coordinateSystem: 'calendar',
-      data: heatData,
-    }],
+    series: [
+      {
+        type: 'heatmap',
+        coordinateSystem: 'calendar',
+        data: heatData
+      }
+    ]
   }
 }
 
@@ -808,8 +920,21 @@ export function buildMonthlyHeatmap(
     }
   }
 
-  const years = [...new Set(data.map(d => d.date.substring(0, 4)))].sort()
-  const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
+  const years = [...new Set(data.map((d) => d.date.substring(0, 4)))].sort()
+  const months = [
+    '1月',
+    '2月',
+    '3月',
+    '4月',
+    '5月',
+    '6月',
+    '7月',
+    '8月',
+    '9月',
+    '10月',
+    '11月',
+    '12月'
+  ]
 
   // 构建热力图数据 [xIndex, yIndex, value]
   const heatData: [number, number, number][] = []
@@ -824,7 +949,7 @@ export function buildMonthlyHeatmap(
     }
   }
 
-  const values = heatData.map(d => d[2])
+  const values = heatData.map((d) => d[2])
   const minVal = values.length ? Math.min(...values) : 0
   const maxVal = values.length ? Math.max(...values) : 1
 
@@ -855,16 +980,18 @@ export function buildMonthlyHeatmap(
       orient: 'horizontal',
       left: 'center',
       bottom: 10,
-      calculable: true,
+      calculable: true
     },
-    series: [{
-      type: 'heatmap',
-      data: heatData,
-      label: { show: false },
-      emphasis: {
-        itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0, 0, 0, 0.5)' }
+    series: [
+      {
+        type: 'heatmap',
+        data: heatData,
+        label: { show: false },
+        emphasis: {
+          itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0, 0, 0, 0.5)' }
+        }
       }
-    }],
+    ]
   }
 }
 
@@ -875,8 +1002,38 @@ export function buildMultiLineChart(
   title?: string,
   meta?: ChartMeta
 ): EChartsCoreOption {
-  const firstData = series[0]?.data || []
-  const isMultiYear = firstData.length > 24
+  // 收集所有 series 的完整 date 集合（去重排序），作为 xAxis 类别轴
+  // 修复：之前只用 series[0] 的日期，当多条 series 年份范围不同时
+  // 会导致 xAxis 只显示第一条线的日期范围，其他线的数据被截断
+  const allDatesRaw = Array.from(new Set(series.flatMap((s) => s.data.map((d) => d.date))))
+  const allDates = allDatesRaw.sort()
+  const isMultiYear = allDates.length > 24
+
+  // 构建 date→value 映射，使每条 series 能对齐 xAxis 的所有日期
+  const seriesWithFullData = series.map((s) => {
+    const valueMap = new Map(s.data.map((d) => [d.date, d.value]))
+    return {
+      name: s.name,
+      data: allDates.map((d) => valueMap.get(d) ?? null)
+    }
+  })
+
+  // ── 数量级分组：max/min 比 > 5 倍的 series 放右轴 ──
+  // 避免低量级被压成贴 0 平线（如 FAO 生鲜牛奶 100-500 vs 牛肉 1000-3700）
+  const seriesMax = seriesWithFullData.map((s) => {
+    let m = 0
+    for (const v of s.data) if (typeof v === 'number' && v > m) m = v
+    return m
+  })
+  const globalMax = Math.max(0, ...seriesMax)
+  const useDualAxis = series.length >= 2 && globalMax > 0
+    && seriesMax.some((m) => m > 0 && m < globalMax / 5)
+  const seriesYAxisIndex: number[] = series.map((s, i) => {
+    if (s.yAxisIndex != null) return s.yAxisIndex
+    if (useDualAxis && seriesMax[i] > 0 && seriesMax[i] < globalMax / 5) return 1
+    return 0
+  })
+
   return {
     title: buildTitle(title, meta),
     tooltip: {
@@ -884,8 +1041,9 @@ export function buildMultiLineChart(
       axisPointer: { type: 'cross' },
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
-        const date = params[0].axisValue ?? ''
-        const lines = [`<strong>${date}</strong>`]
+        const rawDate = params[0].axisValue ?? ''
+        const tooltipDate = formatTooltipDate(rawDate, allDatesRaw)
+        const lines = [`<strong>${tooltipDate}</strong>`]
         for (const p of params) {
           if (p.value == null || isNaN(Number(p.value))) continue
           lines.push(`${p.marker} ${p.seriesName}: <strong>${Number(p.value).toFixed(2)}</strong>`)
@@ -893,21 +1051,38 @@ export function buildMultiLineChart(
         return lines.join('<br/>')
       }
     },
-    legend: { data: series.map(s => s.name), bottom: 0, type: 'scroll', textStyle: { fontSize: 11 } },
-    xAxis: { type: 'category', data: firstData.map(d => d.date) || [], axisLabel: { rotate: firstData.length > 30 ? 45 : 0 } },
-    yAxis: { type: 'value', axisLabel: { formatter: (v: number) => formatAxisValue(v) } },
-    series: series.map((s, i) => ({
+    legend: {
+      data: seriesWithFullData.map((s) => s.name),
+      bottom: 0,
+      type: 'scroll',
+      textStyle: { fontSize: 11 }
+    },
+    xAxis: {
+      type: 'category',
+      data: formatXAxisLabels(allDates) || [],
+      axisLabel: { rotate: allDates.length > 30 ? 45 : 0 }
+    },
+    yAxis: useDualAxis
+      ? [
+          { type: 'value', axisLabel: { formatter: (v: number) => formatAxisValue(v) } },
+          { type: 'value', axisLabel: { formatter: (v: number) => formatAxisValue(v) } }
+        ]
+      : { type: 'value', axisLabel: { formatter: (v: number) => formatAxisValue(v) } },
+    series: seriesWithFullData.map((s, i) => ({
       name: s.name,
       type: 'line' as const,
-      data: s.data.map(d => d.value),
+      yAxisIndex: seriesYAxisIndex[i],
+      data: s.data,
       smooth: true,
       connectNulls: true,
       symbol: 'none',
       lineStyle: { width: 1.5, color: PALETTE[i % PALETTE.length] },
-      itemStyle: { color: PALETTE[i % PALETTE.length] },
+      itemStyle: { color: PALETTE[i % PALETTE.length] }
     })),
-    grid: isMultiYear ? { ...ZOOM_GRID } : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
-    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {}),
+    grid: isMultiYear
+      ? useDualAxis ? { ...ZOOM_GRID, right: 60 } : { ...ZOOM_GRID }
+      : useDualAxis ? { left: 60, right: 60, top: 40, bottom: 60, containLabel: true } : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
+    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {})
   }
 }
 
@@ -921,6 +1096,7 @@ export function buildDualLineChart(
   meta?: ChartMeta
 ): EChartsCoreOption {
   const isMultiYear = line1.data.length > 24
+  const allDates = Array.from(new Set([...line1.data.map((d) => d.date), ...line2.data.map((d) => d.date)]))
   return {
     title: buildTitle(undefined, meta),
     tooltip: {
@@ -928,8 +1104,9 @@ export function buildDualLineChart(
       axisPointer: { type: 'cross' },
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
-        const date = params[0].axisValue ?? ''
-        const lines = [`<strong>${date}</strong>`]
+        const rawDate = params[0].axisValue ?? ''
+        const tooltipDate = formatTooltipDate(rawDate, allDates)
+        const lines = [`<strong>${tooltipDate}</strong>`]
         for (const p of params) {
           if (p.value == null || isNaN(Number(p.value))) continue
           lines.push(`${p.marker} ${p.seriesName}: <strong>${Number(p.value).toFixed(2)}</strong>`)
@@ -938,32 +1115,38 @@ export function buildDualLineChart(
       }
     },
     legend: { data: [line1.name, line2.name], bottom: 0, textStyle: { fontSize: 11 } },
-    xAxis: { type: 'category', data: line1.data.map(d => d.date), axisLabel: { rotate: line1.data.length > 30 ? 45 : 0 } },
+    xAxis: {
+      type: 'category',
+      data: formatXAxisLabels(line1.data.map((d) => d.date)),
+      axisLabel: { rotate: line1.data.length > 30 ? 45 : 0 }
+    },
     yAxis: { type: 'value', axisLabel: { formatter: (v: number) => formatAxisValue(v) } },
     series: [
       {
         name: line1.name,
         type: 'line',
-        data: line1.data.map(d => d.value),
+        data: line1.data.map((d) => d.value),
         smooth: true,
         connectNulls: true,
         symbol: 'none',
         lineStyle: { width: 2, color: color1 || PALETTE[0] },
-        itemStyle: { color: color1 || PALETTE[0] },
+        itemStyle: { color: color1 || PALETTE[0] }
       },
       {
         name: line2.name,
         type: 'line',
-        data: line2.data.map(d => d.value),
+        data: line2.data.map((d) => d.value),
         smooth: true,
         connectNulls: true,
         symbol: 'none',
         lineStyle: { width: 2, color: color2 || PALETTE[3] },
-        itemStyle: { color: color2 || PALETTE[3] },
-      },
+        itemStyle: { color: color2 || PALETTE[3] }
+      }
     ],
-    grid: isMultiYear ? { ...ZOOM_GRID } : { left: 60, right: 20, top: 20, bottom: 60, containLabel: true },
-    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {}),
+    grid: isMultiYear
+      ? { ...ZOOM_GRID }
+      : { left: 60, right: 20, top: 20, bottom: 60, containLabel: true },
+    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {})
   }
 }
 
@@ -1003,7 +1186,7 @@ export function buildGlobalBarOption(
       highlightName = null
     } else {
       // 尝试精确匹配
-      highlightName = data.find(d => d.country === highlightKey)?.country ?? null
+      highlightName = data.find((d) => d.country === highlightKey)?.country ?? null
     }
   }
 
@@ -1024,7 +1207,7 @@ export function buildGlobalBarOption(
     },
     yAxis: {
       type: 'category',
-      data: sorted.map(d => d.country),
+      data: sorted.map((d) => d.country),
       axisLabel: {
         // D4: 用精确值比较替代 includes
         fontWeight: (name: string) => {
@@ -1033,23 +1216,212 @@ export function buildGlobalBarOption(
         }
       }
     },
-    series: [{
-      type: 'bar',
-      data: sorted.map(d => ({
-        value: d.value,
-        itemStyle: {
-          // D4: 用精确值比较替代 includes
-          color: highlightName && d.country === highlightName
-            ? cssVar('--art-primary', '#5B8DEF')
-            : cssVar('--art-primary-light', '#8db3f0'),
-          borderRadius: [0, 4, 4, 0],
+    series: [
+      {
+        type: 'bar',
+        data: sorted.map((d) => ({
+          value: d.value,
+          itemStyle: {
+            // D4: 用精确值比较替代 includes
+            color:
+              highlightName && d.country === highlightName
+                ? cssVar('--art-primary', '#5B8DEF')
+                : cssVar('--art-primary-light', '#8db3f0'),
+            borderRadius: [0, 4, 4, 0]
+          }
+        })),
+        label: {
+          show: true,
+          position: 'right',
+          formatter: (p: any) => formatAxisValue(p.value)
         }
-      })),
-      label: {
-        show: true,
-        position: 'right',
-        formatter: (p: any) => formatAxisValue(p.value)
+      }
+    ]
+  }
+}
+
+// CP3 T06.3: buildMapChart 已抽到 echarts-builder-map.ts 子文件
+// （避免主文件继续膨胀为巨石）。调用方 import 路径不变（re-export）。
+export { buildMapChart, type BuildMapChartParams } from './echarts-builder-map'
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 气候专用 builder（v2.4 扩展：20 张气候图）
+//   - buildSignedBarChart: 正负分色柱状图（输入 {date,value} 数组）
+//   - buildLongitudeTimeHeatmap: 经度×时间热力图（E1 MJO 用）
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * 正负分色柱状图（气候 A1/A2/A3/C1 用）
+ *
+ * 区别于 buildDivergingBarChart（只接受 NetTradeItem 横向条形图）：
+ *   - 输入更通用：{date, value}[]，时间在 x 轴
+ *   - 仅上/下色，按 0 阈值分色（红色=正值/厄尔尼诺，绿色=负值/拉尼娜）
+ *   - 支持阈值标注（±0.5℃ for ENSO 等）
+ */
+export function buildSignedBarChart(
+  data: { date: string; value: number }[],
+  options?: {
+    title?: string
+    meta?: ChartMeta
+    /** 正值色（默认红，厄尔尼诺/牛市） */
+    positiveColor?: string
+    /** 负值色（默认绿，拉尼娜/熊市） */
+    negativeColor?: string
+    /** 阈值线（如 0.5 表示在 ±0.5 处画 markLine） */
+    threshold?: number
+    /** y 轴标签 */
+    yAxisLabel?: string
+  }
+): EChartsCoreOption {
+  const {
+    title,
+    meta,
+    positiveColor = cssVar('--art-error', '#ef4444'),
+    negativeColor = cssVar('--art-success', '#22c55e'),
+    threshold,
+    yAxisLabel
+  } = options ?? {}
+  const sorted = [...data].sort((a, b) => a.date.localeCompare(b.date))
+  const isMultiYear = sorted.length > 24
+  const markLines: Record<string, unknown>[] = []
+  if (threshold != null && threshold > 0) {
+    markLines.push({
+      yAxis: threshold,
+      lineStyle: { color: positiveColor, type: 'dashed', opacity: 0.5 },
+      label: { formatter: `+${threshold}` }
+    })
+    markLines.push({
+      yAxis: -threshold,
+      lineStyle: { color: negativeColor, type: 'dashed', opacity: 0.5 },
+      label: { formatter: `-${threshold}` }
+    })
+  }
+  return {
+    title: buildTitle(title, meta),
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      formatter: (params: any) => {
+        const p = Array.isArray(params) ? params[0] : params
+        if (!p) return ''
+        return `<strong>${p.axisValue}</strong><br/>${p.marker} 数值: <strong>${p.value != null ? Number(p.value).toFixed(2) : '--'}</strong>`
+      }
+    },
+    xAxis: {
+      type: 'category',
+      data: sorted.map((d) => d.date),
+      axisLabel: { rotate: sorted.length > 30 ? 45 : 0 }
+    },
+    yAxis: {
+      type: 'value',
+      name: yAxisLabel,
+      axisLabel: { formatter: (v: number) => formatAxisValue(v) }
+    },
+    series: [
+      {
+        type: 'bar',
+        data: sorted.map((d) => ({
+          value: d.value,
+          itemStyle: {
+            color: d.value >= 0 ? positiveColor : negativeColor,
+            borderRadius: d.value >= 0 ? [2, 2, 0, 0] : [0, 0, 2, 2]
+          }
+        })),
+        markLine: markLines.length ? { symbol: 'none', data: markLines, silent: true } : undefined
+      }
+    ],
+    grid: isMultiYear
+      ? { ...ZOOM_GRID }
+      : { left: 60, right: 20, top: 50, bottom: 40, containLabel: true },
+    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {})
+  }
+}
+
+/**
+ * 经度×时间热力图（E1 MJO 200hPa 速度势）
+ *
+ * 输入：[{date, axis, value}] — axis 为 y 轴标签（如 "120°E"），date 为 x 轴
+ * 数据按月聚合后仍可能较大（48年×10经度=480 单元格），用 cartesian 热力图坐标。
+ */
+export function buildLongitudeTimeHeatmap(
+  data: { date: string; axis: string; value: number }[],
+  options?: { title?: string; meta?: ChartMeta }
+): EChartsCoreOption {
+  const { title, meta } = options ?? {}
+  if (!data.length) {
+    return { title: buildTitle(title, meta) }
+  }
+  // 提取唯一日期与经度（按首次出现顺序）
+  const dateSet = new Set<string>()
+  const axisSet = new Set<string>()
+  for (const d of data) {
+    dateSet.add(d.date)
+    axisSet.add(d.axis)
+  }
+  const dates = [...dateSet].sort()
+  // 按经度从西向东排序（数字前缀提取）
+  const axes = [...axisSet].sort((a, b) => {
+    const na = parseFloat(a)
+    const nb = parseFloat(b)
+    return na - nb
+  })
+  const dateIdx = new Map(dates.map((d, i) => [d, i]))
+  const axisIdx = new Map(axes.map((a, i) => [a, i]))
+  const heatData: [number, number, number][] = []
+  let min = Infinity
+  let max = -Infinity
+  for (const d of data) {
+    const xi = dateIdx.get(d.date)
+    const yi = axisIdx.get(d.axis)
+    if (xi == null || yi == null || d.value == null) continue
+    heatData.push([xi, yi, d.value])
+    if (d.value < min) min = d.value
+    if (d.value > max) max = d.value
+  }
+  if (!isFinite(min)) min = 0
+  if (!isFinite(max)) max = 1
+  return {
+    title: buildTitle(title, meta),
+    tooltip: {
+      formatter: (params: any) => {
+        if (!params || !params.data) return ''
+        const [xi, yi, v] = params.data
+        return `<strong>${dates[xi]} · ${axes[yi]}</strong><br/>速度势: <strong>${Number(v).toFixed(2)}</strong>`
+      }
+    },
+    grid: { top: 50, right: 20, bottom: 80, left: 70, containLabel: true },
+    xAxis: {
+      type: 'category',
+      data: dates,
+      axisLabel: {
+        rotate: dates.length > 30 ? 45 : 0,
+        interval: Math.max(0, Math.floor(dates.length / 12) - 1)
       },
-    }],
+      splitArea: { show: true }
+    },
+    yAxis: {
+      type: 'category',
+      data: axes,
+      splitArea: { show: true }
+    },
+    visualMap: {
+      min,
+      max,
+      orient: 'horizontal',
+      left: 'center',
+      bottom: 10,
+      calculable: true,
+      inRange: { color: ['#1e3a8a', '#3b82f6', '#fbbf24', '#ef4444'] }
+    },
+    series: [
+      {
+        type: 'heatmap',
+        data: heatData,
+        emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0, 0, 0, 0.5)' } }
+      }
+    ],
+    ...(dates.length > 36
+      ? { dataZoom: [{ type: 'slider', xAxisIndex: 0, start: 0, end: 100 }] }
+      : {})
   }
 }

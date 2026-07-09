@@ -214,9 +214,7 @@ export function analyzeSchema(columns: ColumnDef[]): SchemaAnalysis {
 
   // ── 步骤 3：TEXT 类型且不在排除列表中的第一列 ──
   if (!timeColumn) {
-    const firstTextCol = columns.find(
-      (col) => !isExcluded(col.name) && isTextType(col.type)
-    )
+    const firstTextCol = columns.find((col) => !isExcluded(col.name) && isTextType(col.type))
     if (firstTextCol) {
       timeColumn = firstTextCol.name
     }

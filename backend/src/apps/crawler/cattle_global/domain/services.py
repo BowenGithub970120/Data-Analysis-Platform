@@ -33,6 +33,40 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors import COL
 
 logger = logging.getLogger(__name__)
 
+# ── 前端 key → 实际采集器 source_name 映射 ────────────────────────────────────
+# 前端 CATTLE_GLOBAL_CARDS 中有些 key（如 drought/spei/agro_climate/state_climate）
+# 在后端共用一个 ClimateCollector，需要做 key 映射。
+_SOURCE_NAME_ALIAS: dict[str, str] = {
+    "drought": "climate",
+    "spei": "climate",
+    "agro_climate": "climate",
+    "state_climate": "climate",
+    "nass": "usa",
+    "acquire_all": "run_all",
+    "run_all": "run_all",
+}
+
+
+def _resolve_source_name(raw_name: str) -> str:
+    """将前端 key 解析为实际的 COLLECTOR_REGISTRY 数据源名称。"""
+    return _SOURCE_NAME_ALIAS.get(raw_name, raw_name)
+
+
+def _isoformat(value: Any) -> str | None:
+    """将值规范化为 ISO 字符串。
+
+    兼容 datetime / str / None 三种输入：
+    - datetime / date: 调用其 ``isoformat()`` 方法
+    - str:  原样返回（DB 中 DATETIME 字段实际以 ISO 字符串返回）
+    - None: 返回 None
+    """
+    if value is None:
+        return None
+    if hasattr(value, "isoformat"):
+        return value.isoformat()
+    return str(value)
+
+
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 领域服务
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -109,7 +143,20 @@ class CattleGlobalDomainService:
                 "tables": [{"table": str, "rows": int, "last_fetched": str | None}, ...]
             }
         """
-        ds = await self._source_repo.get_by_name(source_name)
+        # 全量采集 key 返回所有源的状态概览
+        resolved_name = _resolve_source_name(source_name)
+        if resolved_name in ("run_all", "acquire_all"):
+            all_statuses = await self._source_repo.get_all_status()
+            return {
+                "source_name": source_name,
+                "display_name": "All Sources" if source_name == "run_all" else "Acquire All",
+                "status": "idle",
+                "last_run": None,
+                "next_run": None,
+                "sources_count": len(all_statuses),
+            }
+
+        ds = await self._source_repo.get_by_name(resolved_name)
         if ds is None:
             raise ValueError(f"Unknown data source: {source_name}")
 
@@ -125,7 +172,7 @@ class CattleGlobalDomainService:
             "country": ds.country,
             "source_type": ds.source_type.value,
             "enabled": ds.enabled,
-            "last_fetched": ds.last_fetched.isoformat() if ds.last_fetched else None,
+            "last_fetched": _isoformat(ds.last_fetched),
             "table_count": len(tables),
             "total_rows": total_rows,
             "status": "idle",
@@ -159,7 +206,7 @@ class CattleGlobalDomainService:
                         "country": ds.country,
                         "source_type": ds.source_type.value,
                         "enabled": ds.enabled,
-                        "last_fetched": ds.last_fetched.isoformat() if ds.last_fetched else None,
+                        "last_fetched": _isoformat(ds.last_fetched),
                         "table_count": 0,
                         "total_rows": 0,
                         "status": "error",
@@ -190,18 +237,25 @@ class CattleGlobalDomainService:
         Raises:
             ValueError: 未知数据源或采集器未注册
         """
+        # 解析别名（如 drought→climate、spei→climate）
+        resolved_name = _resolve_source_name(source_name)
+
+        # 全量采集 key 委托给 fetch_all
+        if resolved_name in ("run_all", "acquire_all"):
+            return await self.fetch_all()
+
         # 验证数据源
-        ds = await self._source_repo.get_by_name(source_name)
+        ds = await self._source_repo.get_by_name(resolved_name)
         if ds is None:
-            raise ValueError(f"Unknown data source: {source_name}")
+            raise ValueError(f"Unknown data source: {source_name}" + (f" (resolved to {resolved_name})" if resolved_name != source_name else ""))
 
         if not ds.enabled:
-            raise ValueError(f"Data source '{source_name}' is disabled")
+            raise ValueError(f"Data source '{resolved_name}' is disabled")
 
         # 获取采集器类
-        collector_cls = COLLECTOR_REGISTRY.get(source_name)
+        collector_cls = COLLECTOR_REGISTRY.get(resolved_name)
         if collector_cls is None:
-            raise ValueError(f"No collector registered for source: {source_name}")
+            raise ValueError(f"No collector registered for source: {resolved_name}")
 
         # 创建停止信号
         stop_event = asyncio.Event()
@@ -415,5 +469,5 @@ def _get_cp_last_fetched(checkpoints: list[Any], table_name: str) -> str | None:
     """从 checkpoint 列表中查找指定表的最后采集时间。"""
     for cp in checkpoints:
         if cp.table_name == table_name and cp.last_fetched:
-            return cp.last_fetched.isoformat()
+            return _isoformat(cp.last_fetched)
     return None

@@ -17,6 +17,16 @@ def _generate_id() -> str:
     return str(uuid.uuid4())
 
 
+def _safe_fromisoformat(value: str | None) -> datetime | None:
+    """安全解析 ISO 时间字符串，失败返回 None。"""
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(value)
+    except (ValueError, TypeError):
+        return None
+
+
 def _now_str() -> str:
     """获取当前时间字符串"""
     return datetime.now().isoformat()
@@ -182,9 +192,9 @@ class SQLiteArticleRepository(ArticleRepository):
             status=row.get("status", "draft"),
             author=row.get("author", ""),
             source=row.get("source", "原创"),
-            created_at=datetime.fromisoformat(row["created_at"]) if row.get("created_at") else datetime.now(),
-            updated_at=datetime.fromisoformat(row["updated_at"]) if row.get("updated_at") else datetime.now(),
-            publish_time=datetime.fromisoformat(row["publish_time"]) if row.get("publish_time") else None,
+            created_at=_safe_fromisoformat(row["created_at"]) or datetime.now(),
+            updated_at=_safe_fromisoformat(row["updated_at"]) or datetime.now(),
+            publish_time=_safe_fromisoformat(row["publish_time"]),
         )
 
 
@@ -292,7 +302,7 @@ class SQLiteArticleVersionRepository(ArticleVersionRepository):
             content=row.get("content", ""),
             changed_by=row.get("changed_by", ""),
             change_description=row.get("change_description", ""),
-            created_at=datetime.fromisoformat(row["created_at"]) if row.get("created_at") else datetime.now(),
+            created_at=_safe_fromisoformat(row["created_at"]) or datetime.now(),
         )
 
 

@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from backend.core.auth import get_current_user
 from backend.core.logs import save_login_log
 from backend.core.middleware.rate_limit import login_rate_limit_dependency
+from backend.core.permissions import require_perm
 
 from ..application.command_handlers import (
     FieldPermCommandHandler,
@@ -140,6 +141,7 @@ auth_router = APIRouter(prefix="/api/v1/iam/auth", tags=["IAM认证"])
 
 
 @auth_router.post("/login", response_model=LoginResponse)
+@require_perm('iam:api:login')
 def login(
     credentials: LoginRequest,
     request: Request,
@@ -220,6 +222,34 @@ def login(
     )
 
 
+@auth_router.post("/refresh-perms", response_model=dict)
+@require_perm('iam:auth:refreshPerms')
+def refresh_perms(
+    _user: dict[str, Any] = Depends(get_current_user),
+):
+    """
+    强制刷新当前用户的按钮权限缓存。
+
+    业务场景：管理员在角色管理 UI 修改按钮权限后，前端可调此端点
+    强制 backend/core/permissions.py 的内存缓存失效，下次请求
+    重新从 sys_role_button_permissions 拉真值。
+
+    角色↔用户 双向 trigger（perm_migration.sql 4.2/4.3）会自动维护
+    sys_user_button_permissions 快照表；本端点只需清空 _perm_cache。
+    """
+    try:
+        from backend.core.permissions import clear_cache, _extract_role_code
+        role_code = _extract_role_code(_user)
+        if role_code:
+            clear_cache(str(role_code))
+        # 同时清空全量缓存（保守做法：影响范围小，5 分钟 TTL 也能接受）
+        clear_cache()
+    except ImportError:
+        # backend.core.permissions 不在 PYTHONPATH 上时兜底放过
+        pass
+    return {"data": {"refreshed": True}, "error": None}
+
+
 # ── 用户管理路由 ─────────────────────────────────────────────────────────
 
 user_router = APIRouter(prefix="/api/v1/iam/users", tags=["IAM用户管理"])
@@ -252,6 +282,7 @@ def list_users(
 
 
 @user_router.post("/create", response_model=dict)
+@require_perm('iam:user:add')
 def create_user(
     data: UserCreate,
     _user: dict[str, Any] = Depends(get_current_user),
@@ -298,6 +329,7 @@ def get_user(
 
 
 @user_router.put("/{user_id}", response_model=dict)
+@require_perm('iam:user:edit')
 def update_user(
     user_id: str,
     data: UserUpdate,
@@ -329,6 +361,7 @@ def update_user(
 
 
 @user_router.delete("/{user_id}", response_model=dict)
+@require_perm('iam:user:delete')
 def delete_user(
     user_id: str,
     _user: dict[str, Any] = Depends(get_current_user),
@@ -356,6 +389,7 @@ def delete_user(
 
 
 @user_router.post("/{user_id}/roles", response_model=dict)
+@require_perm('iam:user:assignRole')
 def assign_role(
     user_id: str,
     data: AssignRoleRequest,
@@ -413,6 +447,7 @@ def list_roles(
 
 
 @role_router.post("/create", response_model=dict)
+@require_perm('iam:role:add')
 def create_role(
     data: RoleCreate,
     _user: dict[str, Any] = Depends(get_current_user),
@@ -459,6 +494,7 @@ def get_role(
 
 
 @role_router.put("/{role_id}", response_model=dict)
+@require_perm('iam:role:edit')
 def update_role(
     role_id: str,
     data: RoleUpdate,
@@ -488,6 +524,7 @@ def update_role(
 
 
 @role_router.delete("/{role_id}", response_model=dict)
+@require_perm('iam:role:delete')
 def delete_role(
     role_id: str,
     _user: dict[str, Any] = Depends(get_current_user),
@@ -510,6 +547,7 @@ def delete_role(
 
 
 @role_router.post("/{role_id}/permissions", response_model=dict)
+@require_perm('iam:role:assignPermissionToRole')
 def assign_permission_to_role(
     role_id: str,
     data: AssignPermissionRequest,
@@ -555,6 +593,7 @@ def list_permissions(
 
 
 @permission_router.post("/create", response_model=dict)
+@require_perm('iam:permission:add')
 def create_permission(
     data: PermissionCreate,
     _user: dict[str, Any] = Depends(get_current_user),
@@ -602,6 +641,7 @@ def get_permission(
 
 
 @permission_router.put("/{permission_id}", response_model=dict)
+@require_perm('iam:permission:edit')
 def update_permission(
     permission_id: str,
     data: PermissionUpdate,
@@ -630,6 +670,7 @@ def update_permission(
 
 
 @permission_router.delete("/{permission_id}", response_model=dict)
+@require_perm('iam:permission:delete')
 def delete_permission(
     permission_id: str,
     _user: dict[str, Any] = Depends(get_current_user),
@@ -749,6 +790,7 @@ def get_field_perm(
 
 
 @field_perm_router.post("/create", response_model=dict)
+@require_perm('iam:field-perm:add')
 def create_field_perm(
     data: FieldPermCreate,
     _user: dict[str, Any] = Depends(get_current_user),
@@ -777,6 +819,7 @@ def create_field_perm(
 
 
 @field_perm_router.post("/edit", response_model=dict)
+@require_perm('iam:field-perm:edit')
 def update_field_perm(
     data: FieldPermUpdate,
     perm_id: str = Query(..., description="字段权限ID"),
@@ -804,6 +847,7 @@ def update_field_perm(
 
 
 @field_perm_router.post("/delete", response_model=dict)
+@require_perm('iam:field-perm:delete')
 def delete_field_perm(
     perm_id: str = Query(..., description="字段权限ID"),
     _user: dict[str, Any] = Depends(get_current_user),
@@ -826,6 +870,7 @@ def delete_field_perm(
 
 
 @field_perm_router.post("/batch-save", response_model=dict)
+@require_perm('iam:field-perm:batchSave')
 def batch_save_field_perms(
     data: FieldPermBatchSave,
     _user: dict[str, Any] = Depends(get_current_user),

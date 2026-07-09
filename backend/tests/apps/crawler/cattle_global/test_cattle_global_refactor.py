@@ -359,7 +359,7 @@ class TestBaseCollectorInterface:
 
     def test_full_table_name(self, base_collector):
         """_full_table() 应返回 {source}_{table} 格式。"""
-        assert base_collector._full_table("senasa") == "argentina_senasa"
+        assert base_collector._full_table("test_table") == "argentina_test_table"
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

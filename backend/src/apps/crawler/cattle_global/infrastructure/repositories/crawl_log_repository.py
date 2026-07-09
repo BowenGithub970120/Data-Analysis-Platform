@@ -9,7 +9,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from sqlalchemy import desc, func
@@ -63,7 +63,7 @@ class CrawlLogRepository:
         Returns:
             保存后的 CrawlLogORM 实例
         """
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
         log_entry = CrawlLogORM(
             source_name=source_name,
             table_name=table_name,
@@ -124,7 +124,7 @@ class CrawlLogRepository:
         Returns:
             健康统计字典
         """
-        cutoff = datetime.utcnow() - timedelta(days=_HEALTH_WINDOW_DAYS)
+        cutoff = datetime.now(timezone.utc) - timedelta(days=_HEALTH_WINDOW_DAYS)
 
         # 最近 7 天日志
         recent_logs = (

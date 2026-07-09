@@ -103,6 +103,9 @@ const BUTTON_PERMISSION_CONFIG: UnifiedButtonPermissionModule[] = [
           { key: 'system:role:add', label: '新增角色', icon: 'ri:add-line' },
           { key: 'system:role:edit', label: '编辑角色', icon: 'ri:edit-line' },
           { key: 'system:role:delete', label: '删除角色', icon: 'ri:delete-bin-line' },
+          { key: 'system:role:assign_menu', label: '分配菜单', icon: 'ri:menu-2-line' },
+          { key: 'system:role:assign_button', label: '分配按钮', icon: 'ri:key-2-line' },
+          { key: 'system:role:assign_user', label: '分配用户', icon: 'ri:user-add-line' },
           { key: 'system:role:operation', label: '操作列', icon: 'ri:menu-line' }
         ]
       },

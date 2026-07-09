@@ -79,6 +79,19 @@
 - **因子目录 ↔ Monaco 编辑器互通** ✅: useFactorEditBridge(模块单例)桥接; GET /registry-source/{name}端点返回源码; 目录"编辑"按钮→打开抽屉→自动加载到Monaco+填充属性面板
 - **DB迁移工具**: `backend/factors/migrate_db_factors.py` 支持 `--dry-run`，将 DB factor_definitions 导出到 custom/ 文件
 - **因子目录浏览 UI**: RESEARCH_MODES 新增 `directory` 模式，FactorDirectoryPanel.vue 展示统一注册表统计+表格+筛选+分页
+- **RBAC 权限铁律**（2026-07-09）: 后端 148 个写接口已挂 `@require_perm_async` 装饰器；`backend/core/permissions.py` 是入口；super_admin (r_super/super_admin/service_role) 直接放行；未注册权限码默认放行；perm_lint + CI 闸门强制新接口
+- **RBAC 文件位置**:
+  - 装饰器：`backend/core/permissions.py`
+  - 同步脚本：`scripts/sync_perm_registry.py`
+  - 批量接入：`scripts/batch_apply_perm.py`（AST 扫描 + 自动插入）
+  - Lint 闸门：`scripts/perm_lint.py`（CI 用 `--strict`）
+  - 前端组件：`src/components/AuthButton.vue`（无权限完全移除 DOM）
+  - 用户 store：`src/stores/modules/user.ts`（登录后拉 buttonPermissions）
+  - 角色 UI 3 个 dialog：`src/views/system/role/modules/`
+  - SQL 迁移：`deliverables/perm_migration.sql`
+  - CI：`.github/workflows/perm_lint.yml`
+  - 文档：`docs/PERMISSIONS.md` + `docs/ROLE_MANAGEMENT_USER_GUIDE.md`
+- **RBAC perm_key 命名**: `<domain>:<resource>:<action>`；method 默认 add/edit/delete；action 由路径关键词推导（publish/activate/run/...）
 - **Insight 数据源双模式**: preset(SQLite 9 指标) / custom(Excel 上传)，FeatureColumnTreeSelect.vue 子组件(272行) 树形选择特征列；预置 3 组(进口/到港/装船) 选父自动全选子；selected_feature_columns 后端持久化到 config.json
 - **FeatureColumnTreeSelect 动态树** ✅: 按 `ordered_fields_map` 递归构建，删除 3 个硬编码构建函数 ~120 行
 - **特征列树共享构建器** ✅: `useFeatureColumnTree.ts` 统一导出 `buildInsightFeatureColumnTree()`，FactorAnalysisPanel(ElTreeSelect)/FeatureColumnTreeSelect(ElTree)/季节分解(ElTreeSelect) 三处共用；季节性下拉由 `ElSelect` 改为 `ElTreeSelect` 按 `source_name` 分组

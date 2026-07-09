@@ -469,8 +469,8 @@
   }
 
   .panel-card--cattle-global {
-    max-height: calc(100vh - 200px);
-    overflow-y: auto;
+    height: auto;
+    overflow-y: visible;
   }
 
   .panel-card--sources {
