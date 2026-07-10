@@ -41,6 +41,14 @@
         </el-radio-group>
       </template>
     </ChartTableCard>
+    <!-- B7a 行业结构：母牛占比（从 #7 提前到 #5，紧邻性别年龄分类） -->
+    <ChartTableCard
+      v-if="b7aHembrasOption"
+      title="行业结构：母牛占比"
+      :meta="{ frequency: '月度', source: 'MAGyP', unit: '%' }"
+      :option="b7aHembrasOption"
+      height="380px"
+    />
     <ChartTableCard
       v-if="b3Option"
       title="平均胴体重历史"
@@ -53,14 +61,6 @@
       title="表观消费量 + 人均消费"
       :meta="{ frequency: '月度', source: 'MAGyP', unit: '千吨 / kg/人' }"
       :option="b6Option"
-      height="380px"
-    />
-    <!-- B7a 行业结构：母牛占比（独立图） -->
-    <ChartTableCard
-      v-if="b7aHembrasOption"
-      title="行业结构：母牛占比"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: '%' }"
-      :option="b7aHembrasOption"
       height="380px"
     />
     <!-- B7b 出口价格与出口量（双轴：出口价 USD/kg + 出口量 吨） -->

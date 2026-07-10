@@ -72,20 +72,20 @@
         />
       </template>
 
-      <!-- USA D2：50 州奶用母牛（usda_dairy_cows_state）堆叠柱状图 -->
+      <!-- USA D2：50 州奶用母牛（usda_dairy_cows_state）堆叠柱状图 (关联市场标注) -->
       <ChartTableCard
         v-if="data?.extended?.dairyByState?.length"
-        title="USA 50 州奶用母牛存栏（按州堆叠）"
+        title="关联市场：奶业 — 50 州奶用母牛存栏（按州堆叠）"
         :option="usaDairyByStateOption"
         :meta="usaDairyMeta"
         :loading="loading"
         height="400px"
       />
 
-      <!-- USA D3：奶品供给多线（usda_dairy_milk_supply + usda_dairy_product_supply） -->
+      <!-- USA D3：奶品供给多线（usda_dairy_milk_supply + usda_dairy_product_supply） (关联市场标注) -->
       <ChartTableCard
         v-if="data?.extended?.dairySupply?.length"
-        title="USA 奶品供给多指标"
+        title="关联市场：奶业 — 奶品供给多指标"
         :option="usaDairySupplyOption"
         :meta="usaDairyMeta"
         :loading="loading"
@@ -333,13 +333,13 @@
     return map
   })
 
-  /** USDA category → 图表标题映射 */
+  /** USDA category → 图表标题映射（v2：标注「关联市场：奶业→牛肉传导」） */
   const CATEGORY_TITLES: Record<string, string> = {
-    'Production indicators': 'USA 奶业 — 生产指标',
-    'Milk and feed price indicators': 'USA 奶业 — 奶价与饲料指标',
-    'Dairy cow indicators': 'USA 奶业 — 奶牛指标',
-    'January 1 inventory': 'USA 奶业 — 1月1日存栏',
-    'Other indicators': 'USA 奶业 — 其他指标'
+    'Production indicators': '关联市场：奶业 — 生产指标',
+    'Milk and feed price indicators': '关联市场：奶业 — 奶价与饲料指标',
+    'Dairy cow indicators': '关联市场：奶业 — 奶牛指标',
+    'January 1 inventory': '关联市场：奶业 — 1月1日存栏',
+    'Other indicators': '关联市场：奶业 — 其他指标'
   }
 
   /** 按 unit 分组的图表标题（基于 category 映射） */

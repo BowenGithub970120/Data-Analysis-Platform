@@ -136,22 +136,7 @@ export function useMidstreamCards(
       })
     }
 
-    o.push({
-      k: 'b3',
-      has: d.production.stacked.length > 0,
-      t: countryId === 'usa' ? '牛肉供需分类（产量/消费/库存）' : '分类屠宰量',
-      m: d.production.stackedMeta,
-      h: '360px',
-      o: computed(() =>
-        buildStackedBarChart(
-          d.production.stacked.map((r) => ({
-            date: r.date,
-            categories: Object.fromEntries(Object.entries(r.categories).map(([k, v]) => [t(k), v]))
-          }))
-        )
-      )
-    })
-
+    // b5 提前到 b3 之前（v2 评估方案：b1 总量 → b2 存栏 → b5 三线交叉验证 → b3 分类分解）
     o.push({
       k: 'b5',
       has: d.production.dualLine.length >= 1 && countryId !== 'uruguay',
@@ -173,6 +158,22 @@ export function useMidstreamCards(
           '屠宰量/产量/存栏量'
         )
       })
+    })
+
+    o.push({
+      k: 'b3',
+      has: d.production.stacked.length > 0,
+      t: countryId === 'usa' ? '牛肉供需分类（产量/消费/库存）' : '分类屠宰量',
+      m: d.production.stackedMeta,
+      h: '360px',
+      o: computed(() =>
+        buildStackedBarChart(
+          d.production.stacked.map((r) => ({
+            date: r.date,
+            categories: Object.fromEntries(Object.entries(r.categories).map(([k, v]) => [t(k), v]))
+          }))
+        )
+      )
     })
 
     // URU 12 张：所有图统一 360px（高度对齐 → 2 量一行视觉整齐）
@@ -471,7 +472,7 @@ export function useMidstreamCards(
     o.push({
       k: 'a5',
       has: c('dairyMilkProd'),
-      t: 'USA 奶业生产（按 dataItem × unit 分组）',
+      t: '关联市场：奶业 — 生产（按 dataItem × unit 分组）',
       m: M.USAD,
       h: '360px',
       o: computed(() => {
@@ -485,14 +486,14 @@ export function useMidstreamCards(
         }
         const entries = Array.from(groups.entries()).slice(0, 5)
         const s = entries.map(([name, data]) => ({ name, data, unit: '数量' }))
-        return buildMultiLineChart(s, 'USA 奶业生产多指标（按单位分组）')
+        return buildMultiLineChart(s, '关联市场：奶业 — 生产多指标（按单位分组）')
       })
     })
 
     o.push({
       k: 'a6',
       has: c('dairySituation'),
-      t: 'USA 奶业状况（按 (category, dataItem) 组合分组）',
+      t: '关联市场：奶业 — 状况（按 (category, dataItem) 组合分组）',
       m: M.USAD,
       h: '400px',
       o: computed(() => {
@@ -509,7 +510,7 @@ export function useMidstreamCards(
           data,
           unit: (entries[0] as any)?.[1]?.[0] ? '数量' : '数量'
         }))
-        return buildMultiLineChart(s, 'USA 奶业状况（按类别×指标分组）')
+        return buildMultiLineChart(s, '关联市场：奶业 — 状况（按类别×指标分组）')
       })
     })
 

@@ -6,7 +6,52 @@
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"
   >
-    <!-- 图1a+1d：各州屠宰头数（绝对值/占比切换） -->
+    <!-- 图1：全国屠宰总量 + 胴体总重量双轴折线图 (原图5) -->
+    <ChartTableCard
+      v-if="chart5NationalDualOption"
+      title="全国屠宰总量与胴体总重量趋势"
+      :option="chart5NationalDualOption"
+      :meta="{ frequency: '季度', source: 'IBGE', unit: '头 / kg' }"
+      height="360px"
+    />
+
+    <!-- 图2：全国胴体均重趋势 (原图6) -->
+    <ChartTableCard
+      v-if="chart6AvgWeightOption"
+      title="全国胴体均重趋势"
+      :option="chart6AvgWeightOption"
+      :meta="{ frequency: '季度', source: 'IBGE', unit: 'kg/头' }"
+      height="360px"
+    />
+
+    <!-- 图3：分品类屠宰量（4 品类累计折线） (原图2) -->
+    <ChartTableCard
+      v-if="chart2Option"
+      title="分品类屠宰量（累计）"
+      :option="chart2Option"
+      :meta="{ frequency: '日度', source: 'IPEA', unit: '千头' }"
+      height="360px"
+    />
+
+    <!-- 图4：分品类屠宰重量 (原图3) -->
+    <ChartTableCard
+      v-if="chart3Option"
+      title="分品类屠宰重量"
+      :option="chart3Option"
+      :meta="{ frequency: '日度', source: 'IPEA', unit: '千吨' }"
+      height="360px"
+    />
+
+    <!-- 图5：各品类屠宰均重 (原图4) -->
+    <ChartTableCard
+      v-if="chart4Option"
+      title="各品类屠宰均重"
+      :option="chart4Option"
+      :meta="{ frequency: '日度', source: 'IPEA', unit: 'kg/头' }"
+      height="360px"
+    />
+
+    <!-- 图6：各州屠宰头数（绝对值/占比切换） (原图1a) -->
     <ChartTableCard
       v-if="chart1QuantityOption"
       :title="chart1Title"
@@ -27,7 +72,7 @@
       </template>
     </ChartTableCard>
 
-    <!-- 图1b+1e：各州胴体总重量（绝对值/占比切换） -->
+    <!-- 图7：各州胴体总重量 (原图1b) -->
     <ChartTableCard
       v-if="chart1WeightOption"
       :title="chart1WeightTitle"
@@ -48,7 +93,7 @@
       </template>
     </ChartTableCard>
 
-    <!-- 图1c+1f：各州屠宰场数（绝对值/占比切换） -->
+    <!-- 图8：各州屠宰场数 (原图1c) -->
     <ChartTableCard
       v-if="chart1UnitsOption"
       :title="chart1UnitsTitle"
@@ -68,51 +113,6 @@
         </el-radio-group>
       </template>
     </ChartTableCard>
-
-    <!-- 图2：分品类屠宰量（4 品类累计折线） -->
-    <ChartTableCard
-      v-if="chart2Option"
-      title="分品类屠宰量（累计）"
-      :option="chart2Option"
-      :meta="{ frequency: '日度', source: 'IPEA', unit: '千头' }"
-      height="360px"
-    />
-
-    <!-- 图3：分品类屠宰重量（普通多系列折线） -->
-    <ChartTableCard
-      v-if="chart3Option"
-      title="分品类屠宰重量"
-      :option="chart3Option"
-      :meta="{ frequency: '日度', source: 'IPEA', unit: '千吨' }"
-      height="360px"
-    />
-
-    <!-- 图4：各品类屠宰均重（普通折线，非累计） -->
-    <ChartTableCard
-      v-if="chart4Option"
-      title="各品类屠宰均重"
-      :option="chart4Option"
-      :meta="{ frequency: '日度', source: 'IPEA', unit: 'kg/头' }"
-      height="360px"
-    />
-
-    <!-- 图5：全国屠宰总量 + 胴体总重量双轴折线图 -->
-    <ChartTableCard
-      v-if="chart5NationalDualOption"
-      title="全国屠宰总量与胴体总重量趋势"
-      :option="chart5NationalDualOption"
-      :meta="{ frequency: '季度', source: 'IBGE', unit: '头 / kg' }"
-      height="360px"
-    />
-
-    <!-- 图6：全国胴体均重趋势 -->
-    <ChartTableCard
-      v-if="chart6AvgWeightOption"
-      title="全国胴体均重趋势"
-      :option="chart6AvgWeightOption"
-      :meta="{ frequency: '季度', source: 'IBGE', unit: 'kg/头' }"
-      height="360px"
-    />
   </ChainSection>
 </template>
 

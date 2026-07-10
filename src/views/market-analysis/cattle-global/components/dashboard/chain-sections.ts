@@ -174,10 +174,18 @@ export const COUNTRY_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
 ])
 
 /**
- * 气候 5 段（A-E）
- * A-D 默认展开，E（Monitor 监测段）默认折叠（既有行为）
+ * 气候 5 段（v2 调整：Background 提前到第 1）
+ * 背景(长期温度趋势) → 主信号(ENSO) → 放大器 → 区域 → 监测(高频极端)
+ * 从"长期气候背景"开始, 再看当前 ENSO 主信号, 然后是放大/区域, 最后高频监测
  */
 export const CLIMATE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
+  {
+    key: 'background',
+    chain: 'background',
+    title: '背景 — 长期温度趋势',
+    defaultOpen: true,
+    component: BackgroundSection
+  },
   {
     key: 'enso',
     chain: 'enso',
@@ -198,13 +206,6 @@ export const CLIMATE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     title: '区域 — 牧区气候信号',
     defaultOpen: true,
     component: RegionalSection
-  },
-  {
-    key: 'background',
-    chain: 'background',
-    title: '背景 — 长期温度趋势',
-    defaultOpen: true,
-    component: BackgroundSection
   },
   {
     key: 'monitor',
