@@ -1,64 +1,72 @@
 <template>
-  <div class="cgv2-cs-upstream">
-    <ChartTableCard
-      v-if="hasPriceTrend && countryId !== 'new_zealand' && countryId !== 'europe'"
-      title="国际价格趋势（牛肉指数）"
-      :option="priceTrendOption"
-      :meta="priceTrendMetaWithoutUnit"
-      :loading="loading"
-      height="360px"
-    />
-    <CountryEmptyState v-else-if="false" :variant="priceTrendEmptyVariant" />
-    <ChartTableCard
-      v-if="
-        hasTrade &&
-        countryId !== 'uruguay' &&
-        countryId !== 'usa' &&
-        countryId !== 'canada' &&
-        countryId !== 'australia' &&
-        countryId !== 'new_zealand' &&
-        countryId !== 'europe'
-      "
-      title="进出口贸易流"
-      :option="tradeMixedOption"
-      :meta="data.trade.mixedMeta"
-      :loading="loading"
-      height="360px"
-    />
-    <ChartTableCard
-      v-if="
-        hasNet &&
-        countryId !== 'uruguay' &&
-        countryId !== 'usa' &&
-        countryId !== 'canada' &&
-        countryId !== 'australia' &&
-        countryId !== 'new_zealand' &&
-        countryId !== 'europe'
-      "
-      title="净出口额"
-      :option="netTradeOption"
-      :meta="data.trade.netTradeMeta"
-      :loading="loading"
-      height="360px"
-    />
-    <!-- 加拿大上游：饲料作物 + 种子压榨（仅 Canada 显示） -->
-    <ChartTableCard
-      v-if="hasCropAcreage"
-      title="饲料作物播种面积"
-      :option="cropAcreageOption"
-      :meta="canadaUpstreamMeta"
-      :loading="loading"
-      height="360px"
-    />
-    <ChartTableCard
-      v-if="hasSeedCrush"
-      title="油籽压榨量"
-      :option="seedCrushOption"
-      :meta="canadaUpstreamMeta"
-      :loading="loading"
-      height="360px"
-    />
-  </div>
+  <ChainSection
+    chain="upstream"
+    title="上游 · 国际基准与贸易"
+    :count="chartCount"
+    :open="open"
+    @update:open="(v: boolean) => $emit('update:open', v)"
+  >
+    <div class="cgv2-cs-upstream">
+      <ChartTableCard
+        v-if="hasPriceTrend && countryId !== 'new_zealand' && countryId !== 'europe'"
+        title="国际价格趋势（牛肉指数）"
+        :option="priceTrendOption"
+        :meta="priceTrendMetaWithoutUnit"
+        :loading="loading"
+        height="360px"
+      />
+      <CountryEmptyState v-else-if="false" :variant="priceTrendEmptyVariant" />
+      <ChartTableCard
+        v-if="
+          hasTrade &&
+          countryId !== 'uruguay' &&
+          countryId !== 'usa' &&
+          countryId !== 'canada' &&
+          countryId !== 'australia' &&
+          countryId !== 'new_zealand' &&
+          countryId !== 'europe'
+        "
+        title="进出口贸易流"
+        :option="tradeMixedOption"
+        :meta="data.trade.mixedMeta"
+        :loading="loading"
+        height="360px"
+      />
+      <ChartTableCard
+        v-if="
+          hasNet &&
+          countryId !== 'uruguay' &&
+          countryId !== 'usa' &&
+          countryId !== 'canada' &&
+          countryId !== 'australia' &&
+          countryId !== 'new_zealand' &&
+          countryId !== 'europe'
+        "
+        title="净出口额"
+        :option="netTradeOption"
+        :meta="data.trade.netTradeMeta"
+        :loading="loading"
+        height="360px"
+      />
+      <!-- 加拿大上游：饲料作物 + 种子压榨（仅 Canada 显示） -->
+      <ChartTableCard
+        v-if="hasCropAcreage"
+        title="饲料作物播种面积"
+        :option="cropAcreageOption"
+        :meta="canadaUpstreamMeta"
+        :loading="loading"
+        height="360px"
+      />
+      <ChartTableCard
+        v-if="hasSeedCrush"
+        title="油籽压榨量"
+        :option="seedCrushOption"
+        :meta="canadaUpstreamMeta"
+        :loading="loading"
+        height="360px"
+      />
+    </div>
+  </ChainSection>
 </template>
 
 <script setup lang="ts">
@@ -70,6 +78,7 @@
 
   import { computed } from 'vue'
   import type { CountrySectionProps } from './country-section-types'
+  import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import CountryEmptyState from '@/views/market-analysis/cattle-global/components/empty/CountryEmptyState.vue'
   import {
@@ -78,7 +87,11 @@
     buildMultiLineChart
   } from '@/utils/cattle-global/echarts-builder'
 
-  const props = defineProps<CountrySectionProps>()
+  const props = defineProps<CountrySectionProps & { open: boolean }>()
+
+  defineEmits<{
+    'update:open': [v: boolean]
+  }>()
 
   // 上游价格系列名翻译映射（DB 原文 → 中文）
   const PRICE_LABEL_MAP: Record<string, string> = {
@@ -155,6 +168,17 @@
     buildMultiLineChart(props.data.extended?.canadaSeedCrush ?? [], '种子压榨量')
   )
   const canadaUpstreamMeta = { frequency: '年度/月度', source: 'StatCan', unit: '英亩/吨' }
+
+  // 图表数量
+  const chartCount = computed(() => {
+    let n = 0
+    if (hasPriceTrend.value) n++
+    if (hasTrade.value) n++
+    if (hasNet.value) n++
+    if (hasCropAcreage.value) n++
+    if (hasSeedCrush.value) n++
+    return n
+  })
 </script>
 
 <style scoped lang="scss">

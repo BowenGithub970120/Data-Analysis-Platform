@@ -1,101 +1,109 @@
 <template>
-  <div class="cgv2-cs-downstream">
-    <!-- 卡片 1：PPI 肉牛价格指数 2014-2016=100 — 单图（Canada 专属，其他国家显示对应多线） -->
-    <ChartTableCard
-      v-if="countryId === 'canada' && ppiIndexSeries"
-      title="PPI 肉牛价格指数"
-      :option="ppiIndexOption"
-      :meta="{ frequency: '年度', source: 'FAO', unit: 'Index' }"
-      :loading="loading"
-      height="360px"
-    />
-    <!-- 卡片 2：PPI 肉牛本币 + 美元 — 双轴合并图 -->
-    <ChartTableCard
-      v-if="countryId === 'canada' && cadUsdDualOption"
-      title="PPI 肉牛价格"
-      :option="cadUsdDualOption"
-      :meta="{ frequency: '月度', source: 'StatCan', unit: '' }"
-      :loading="loading"
-      height="360px"
-    />
-    <!-- 卡片 4（非 Canada）：基础分类价格多线 — 按 unit 分组（NZ/EU 无独立采集计划，不显示） -->
-    <template
-      v-if="
-        countryId !== 'canada' &&
-        countryId !== 'new_zealand' &&
-        countryId !== 'europe' &&
-        Object.keys(multiLineUnitGroups).length > 0
-      "
-    >
+  <ChainSection
+    chain="downstream"
+    title="下游 · 价格与期货"
+    :count="chartCount"
+    :open="open"
+    @update:open="(v: boolean) => $emit('update:open', v)"
+  >
+    <div class="cgv2-cs-downstream">
+      <!-- 卡片 1：PPI 肉牛价格指数 2014-2016=100 — 单图（Canada 专属，其他国家显示对应多线） -->
       <ChartTableCard
-        v-for="(group, unit) in multiLineUnitGroups"
-        v-show="group.length > 0"
-        :key="unit"
-        :title="`分类价格对比`"
-        :option="multiLineGroupOptions.get(unit)"
-        :meta="{ ...data.price.multiLineMeta, unit }"
+        v-if="countryId === 'canada' && ppiIndexSeries"
+        title="PPI 肉牛价格指数"
+        :option="ppiIndexOption"
+        :meta="{ frequency: '年度', source: 'FAO', unit: 'Index' }"
         :loading="loading"
         height="360px"
       />
-    </template>
-    <div v-else-if="false" class="cgv2-cs-downstream__empty-cell">
-      <CountryEmptyState
-        :variant="downstreamEmptyVariant"
-        :meta="{ country: countryId, section: 'downstream', field: 'price.multiLine' }"
-      />
-    </div>
-
-    <!-- ═══════════════════════════════════════════════════════════════ -->
-    <!-- USA 专属：extended 数据字段图表（下游：奶业 + 肉类产量） -->
-    <!-- ═══════════════════════════════════════════════════════════════ -->
-
-    <!-- USA D1：奶业年度多指标（usda_dairy_annual）— 按 unit 分组 -->
-    <template
-      v-if="data?.extended?.dairyAnnual?.length && Object.keys(usaDairyAnnualGroups).length > 0"
-    >
+      <!-- 卡片 2：PPI 肉牛本币 + 美元 — 双轴合并图 -->
       <ChartTableCard
-        v-for="(group, unit) in usaDairyAnnualGroups"
-        :key="unit"
-        :title="usaDairyAnnualTitles.get(unit) || `USA 奶业年度指标`"
-        :option="usaDairyAnnualGroupOptions.get(unit)"
+        v-if="countryId === 'canada' && cadUsdDualOption"
+        title="PPI 肉牛价格"
+        :option="cadUsdDualOption"
+        :meta="{ frequency: '月度', source: 'StatCan', unit: '' }"
+        :loading="loading"
+        height="360px"
+      />
+      <!-- 卡片 4（非 Canada）：基础分类价格多线 — 按 unit 分组（NZ/EU 无独立采集计划，不显示） -->
+      <template
+        v-if="
+          countryId !== 'canada' &&
+          countryId !== 'new_zealand' &&
+          countryId !== 'europe' &&
+          Object.keys(multiLineUnitGroups).length > 0
+        "
+      >
+        <ChartTableCard
+          v-for="(group, unit) in multiLineUnitGroups"
+          v-show="group.length > 0"
+          :key="unit"
+          :title="`分类价格对比`"
+          :option="multiLineGroupOptions.get(unit)"
+          :meta="{ ...data.price.multiLineMeta, unit }"
+          :loading="loading"
+          height="360px"
+        />
+      </template>
+      <div v-else-if="false" class="cgv2-cs-downstream__empty-cell">
+        <CountryEmptyState
+          :variant="downstreamEmptyVariant"
+          :meta="{ country: countryId, section: 'downstream', field: 'price.multiLine' }"
+        />
+      </div>
+
+      <!-- ═══════════════════════════════════════════════════════════════ -->
+      <!-- USA 专属：extended 数据字段图表（下游：奶业 + 肉类产量） -->
+      <!-- ═══════════════════════════════════════════════════════════════ -->
+
+      <!-- USA D1：奶业年度多指标（usda_dairy_annual）— 按 unit 分组 -->
+      <template
+        v-if="data?.extended?.dairyAnnual?.length && Object.keys(usaDairyAnnualGroups).length > 0"
+      >
+        <ChartTableCard
+          v-for="(group, unit) in usaDairyAnnualGroups"
+          :key="unit"
+          :title="usaDairyAnnualTitles.get(unit) || `USA 奶业年度指标`"
+          :option="usaDairyAnnualGroupOptions.get(unit)"
+          :meta="usaDairyMeta"
+          :loading="loading"
+          height="360px"
+        />
+      </template>
+
+      <!-- USA D2：50 州奶用母牛（usda_dairy_cows_state）堆叠柱状图 -->
+      <ChartTableCard
+        v-if="data?.extended?.dairyByState?.length"
+        title="USA 50 州奶用母牛存栏（按州堆叠）"
+        :option="usaDairyByStateOption"
+        :meta="usaDairyMeta"
+        :loading="loading"
+        height="400px"
+      />
+
+      <!-- USA D3：奶品供给多线（usda_dairy_milk_supply + usda_dairy_product_supply） -->
+      <ChartTableCard
+        v-if="data?.extended?.dairySupply?.length"
+        title="USA 奶品供给多指标"
+        :option="usaDairySupplyOption"
         :meta="usaDairyMeta"
         :loading="loading"
         height="360px"
       />
-    </template>
 
-    <!-- USA D2：50 州奶用母牛（usda_dairy_cows_state）堆叠柱状图 -->
-    <ChartTableCard
-      v-if="data?.extended?.dairyByState?.length"
-      title="USA 50 州奶用母牛存栏（按州堆叠）"
-      :option="usaDairyByStateOption"
-      :meta="usaDairyMeta"
-      :loading="loading"
-      height="400px"
-    />
+      <!-- USA D4/D5 已删除：与中游 A5(USA 奶业生产) 和 A6(USA 奶业状况) 重复 -->
 
-    <!-- USA D3：奶品供给多线（usda_dairy_milk_supply + usda_dairy_product_supply） -->
-    <ChartTableCard
-      v-if="data?.extended?.dairySupply?.length"
-      title="USA 奶品供给多指标"
-      :option="usaDairySupplyOption"
-      :meta="usaDairyMeta"
-      :loading="loading"
-      height="360px"
-    />
-
-    <!-- USA D4/D5 已删除：与中游 A5(USA 奶业生产) 和 A6(USA 奶业状况) 重复 -->
-
-    <!-- USA D6：各州肉类产量（usda_meat_supply — 当前仅澳洲有数据，USA 预留） -->
-    <ChartTableCard
-      v-if="data?.extended?.stateMeatProd?.length"
-      title="USA 各州肉类产量（按州堆叠）"
-      :option="usaStateMeatProdOption"
-      :meta="usaMeatMeta"
-      :loading="loading"
-      height="400px"
-    />
-  </div>
+      <!-- USA D6：各州肉类产量（usda_meat_supply — 当前仅澳洲有数据，USA 预留） -->
+      <ChartTableCard
+        v-if="data?.extended?.stateMeatProd?.length"
+        title="USA 各州肉类产量（按州堆叠）"
+        :option="usaStateMeatProdOption"
+        :meta="usaMeatMeta"
+        :loading="loading"
+        height="400px"
+      />
+    </div>
+  </ChainSection>
 </template>
 
 <script setup lang="ts">
@@ -112,6 +120,7 @@
   import { computed } from 'vue'
   import type { CountrySectionProps } from './country-section-types'
   import type { PriceSeries } from '@/types/cattle-global'
+  import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import CountryEmptyState from '../empty/CountryEmptyState.vue'
   import { buildMultiLineChart, buildStackedBarChart } from '@/utils/cattle-global/echarts-builder'
@@ -122,7 +131,11 @@
     DAIRY_SUPPLY_LABELS
   } from '@/utils/cattle-global/midstream-labels'
 
-  const props = defineProps<CountrySectionProps>()
+  const props = defineProps<CountrySectionProps & { open: boolean }>()
+
+  defineEmits<{
+    'update:open': [v: boolean]
+  }>()
 
   // 下游价格系列名翻译
   const MULTILINE_LABEL_MAP: Record<string, string> = {
@@ -394,6 +407,30 @@
       Object.entries(m).map(([date, categories]) => ({ date, categories })),
       { frequency: '年度', source: 'USDA', unit: '吨' }
     )
+  })
+
+  // 图表数量
+  const chartCount = computed(() => {
+    let n = 0
+    if (props.countryId === 'canada' && ppiIndexSeries.value) n++
+    if (props.countryId === 'canada' && cadUsdDualOption.value) n++
+    if (
+      props.countryId !== 'canada' &&
+      props.countryId !== 'new_zealand' &&
+      props.countryId !== 'europe'
+    ) {
+      n += Object.values(multiLineUnitGroups.value).filter((g) => g.length > 0).length
+    }
+    if (
+      props.data?.extended?.dairyAnnual?.length &&
+      Object.keys(usaDairyAnnualGroups.value).length > 0
+    ) {
+      n += Object.keys(usaDairyAnnualGroups.value).length
+    }
+    if (props.data?.extended?.dairyByState?.length) n++
+    if (props.data?.extended?.dairySupply?.length) n++
+    if (props.data?.extended?.stateMeatProd?.length) n++
+    return n
   })
 </script>
 

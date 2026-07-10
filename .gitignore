@@ -112,6 +112,10 @@ supabase/.temp/
 backend/tests/deleted_skip_files_backup/
 backend/tests/skip_xfail_report.txt
 
+# Architecture refactor backups
+.backup-cattle-global-arch-*/
+.backup-2026-07-10-deprecate/
+
 # Misc
 pandaai-full.png
 pandaai-login.png

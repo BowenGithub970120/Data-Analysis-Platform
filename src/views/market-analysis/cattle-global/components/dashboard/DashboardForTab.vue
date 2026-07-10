@@ -11,6 +11,7 @@
   <component
     :is="dashboardComponent"
     :data="data"
+    :country-id="countryId"
     :loading="loading"
     :error="error"
     @retry="onRetry"
@@ -63,6 +64,13 @@
   const data = computed(() => store.dashboardData[props.tab] ?? null)
   const loading = computed(() => !!store.dashboardLoading[props.tab])
   const error = computed(() => store.dashboardError[props.tab] ?? null)
+
+  // ── countryId 透传 ──
+  // Brazil/Argentina tab 名即为 countryId；Country tabs 同理；Climate 无 countryId。
+  const countryId = computed<string | null>(() => {
+    if (props.tab === 'climate') return null
+    return props.tab
+  })
 
   // ── 重试 ──
   function onRetry() {

@@ -1,76 +1,84 @@
 <template>
-  <div class="cgv2-cs-trade">
-    <!-- 卡片 1：进出口贸易流 -->
-    <ChartTableCard
-      v-if="data.trade.mixed.length > 0"
-      title="进出口贸易流"
-      :option="mixedOption"
-      :meta="tradeMixedMetaNz"
-      :loading="loading"
-      height="360px"
-    />
-    <!-- 卡片 2：出口目的地分布（仅在有本地贸易伙伴表的国家显示；无数据不显示空状态） -->
-    <ChartTableCard
-      v-if="data.trade.partners.length > 0"
-      :title="partnersTitle"
-      :option="partnersOption"
-      :meta="tradePartnersMetaNz"
-      :loading="loading"
-      height="360px"
-    />
-    <!-- 卡片 3：净出口额 -->
-    <ChartTableCard
-      v-if="data.trade.netTrade.length > 0"
-      title="净出口额"
-      :option="netTradeOption"
-      :meta="tradeNetTradeMetaNz"
-      :loading="loading"
-      height="360px"
-    />
-    <!-- 卡片 4：出口月度演变（按品类 USD 千） -->
-    <ChartTableCard
-      v-if="data.extended.exportEvolucion.length > 0"
-      title="出口月度演变"
-      :option="evolucionOption"
-      :meta="UY_EVO_META"
-      :loading="loading"
-      height="360px"
-    />
-    <!-- CP5: 乌拉圭专属 3 张（出口按大洲/产品/出口商） -->
-    <ChartTableCard
-      v-if="data.extended.exportByMercado.length > 0"
-      title="出口按大洲"
-      :option="mercadoOption"
-      :meta="UY_META"
-      :loading="loading"
-      height="360px"
-    />
-    <ChartTableCard
-      v-if="data.extended.exportByProducto.length > 0"
-      title="出口按产品"
-      :option="productoOption"
-      :meta="UY_META"
-      :loading="loading"
-      height="400px"
-    />
-    <ChartTableCard
-      v-if="data.extended.exportByExporter.length > 0"
-      title="出口商 Top 15"
-      :option="exporterOption"
-      :meta="UY_META"
-      :loading="loading"
-      height="400px"
-    />
-    <!-- AUS 专属：出口按 HS 码（年度堆叠） -->
-    <ChartTableCard
-      v-if="data.extended.ausExportByHsCode.length > 0"
-      title="出口按品类"
-      :option="ausExportByHsCodeOption"
-      :meta="AUS_META"
-      :loading="loading"
-      height="400px"
-    />
-  </div>
+  <ChainSection
+    chain="downstream"
+    title="出口快照"
+    :count="chartCount"
+    :open="open"
+    @update:open="(v: boolean) => $emit('update:open', v)"
+  >
+    <div class="cgv2-cs-trade">
+      <!-- 卡片 1：进出口贸易流 -->
+      <ChartTableCard
+        v-if="data.trade.mixed.length > 0"
+        title="进出口贸易流"
+        :option="mixedOption"
+        :meta="tradeMixedMetaNz"
+        :loading="loading"
+        height="360px"
+      />
+      <!-- 卡片 2：出口目的地分布（仅在有本地贸易伙伴表的国家显示；无数据不显示空状态） -->
+      <ChartTableCard
+        v-if="data.trade.partners.length > 0"
+        :title="partnersTitle"
+        :option="partnersOption"
+        :meta="tradePartnersMetaNz"
+        :loading="loading"
+        height="360px"
+      />
+      <!-- 卡片 3：净出口额 -->
+      <ChartTableCard
+        v-if="data.trade.netTrade.length > 0"
+        title="净出口额"
+        :option="netTradeOption"
+        :meta="tradeNetTradeMetaNz"
+        :loading="loading"
+        height="360px"
+      />
+      <!-- 卡片 4：出口月度演变（按品类 USD 千） -->
+      <ChartTableCard
+        v-if="data.extended.exportEvolucion.length > 0"
+        title="出口月度演变"
+        :option="evolucionOption"
+        :meta="UY_EVO_META"
+        :loading="loading"
+        height="360px"
+      />
+      <!-- CP5: 乌拉圭专属 3 张（出口按大洲/产品/出口商） -->
+      <ChartTableCard
+        v-if="data.extended.exportByMercado.length > 0"
+        title="出口按大洲"
+        :option="mercadoOption"
+        :meta="UY_META"
+        :loading="loading"
+        height="360px"
+      />
+      <ChartTableCard
+        v-if="data.extended.exportByProducto.length > 0"
+        title="出口按产品"
+        :option="productoOption"
+        :meta="UY_META"
+        :loading="loading"
+        height="400px"
+      />
+      <ChartTableCard
+        v-if="data.extended.exportByExporter.length > 0"
+        title="出口商 Top 15"
+        :option="exporterOption"
+        :meta="UY_META"
+        :loading="loading"
+        height="400px"
+      />
+      <!-- AUS 专属：出口按 HS 码（年度堆叠） -->
+      <ChartTableCard
+        v-if="data.extended.ausExportByHsCode.length > 0"
+        title="出口按品类"
+        :option="ausExportByHsCodeOption"
+        :meta="AUS_META"
+        :loading="loading"
+        height="400px"
+      />
+    </div>
+  </ChainSection>
 </template>
 
 <script setup lang="ts">
@@ -83,6 +91,7 @@
 
   import { computed } from 'vue'
   import type { CountrySectionProps } from './country-section-types'
+  import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import {
     buildMultiLineChart,
@@ -92,7 +101,11 @@
     buildGlobalBarOption
   } from '@/utils/cattle-global/echarts-builder'
 
-  const props = defineProps<CountrySectionProps & { topN?: number }>()
+  const props = defineProps<CountrySectionProps & { open: boolean; topN?: number }>()
+
+  defineEmits<{
+    'update:open': [v: boolean]
+  }>()
 
   // 翻译表（comtrade / inac_exportacion_destino / senasa / inac_exportacion_mercados）
   const COUNTRY_NAME_MAP: Record<string, string> = {
@@ -282,6 +295,20 @@
     const data = props.data.extended.ausExportByHsCode
     if (!data.length) return {}
     return buildStackedBarChart(data, AUS_META)
+  })
+
+  // 图表数量
+  const chartCount = computed(() => {
+    let n = 0
+    if (props.data.trade.mixed.length > 0) n++
+    if (props.data.trade.partners.length > 0) n++
+    if (props.data.trade.netTrade.length > 0) n++
+    if (props.data.extended.exportEvolucion.length > 0) n++
+    if (props.data.extended.exportByMercado.length > 0) n++
+    if (props.data.extended.exportByProducto.length > 0) n++
+    if (props.data.extended.exportByExporter.length > 0) n++
+    if (props.data.extended.ausExportByHsCode.length > 0) n++
+    return n
   })
 </script>
 

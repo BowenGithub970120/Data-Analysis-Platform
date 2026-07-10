@@ -1,24 +1,26 @@
 <!--
-  BaseDashboard — 4 状态通用壳（loading / error / empty / data）
+  BaseDashboard — 4 状态通用壳（loading / error / empty / data）+ 链段配置驱动渲染
 
   4 个 dashboard（Brazil/Argentina/Country/Climate）统一通过 BaseDashboard 渲染：
   - loading: 骨架屏
   - error:   EmptyState + 重试
   - empty:   EmptyState
-  - data:    默认 slot 渲染内容（各 dashboard 自行组合 ChainSection）
+  - data:    按 chain-sections 配置遍历渲染 sections
 
   Props:
     data:        聚合数据（可空）
     loading:     是否加载中
     error:       错误信息（null/'' 表示无错）
+    sections:    ChainSectionConfig[] — 该 dashboard 的链段配置
+    countryId:   可选 — 传递给 section 组件（Country sections 用来过滤某些国家）
     skeletonRows: 骨架屏行数（默认 6）
     emptyTitle/emptyDescription: 空态文案
     errorTitle/errorDescription:  错误态文案
 
   Slots:
-    default:     数据态内容（必需传入；data 为空时不渲染）
-    impact:      可选 — Climate 速查卡专用插槽
+    impact:      可选 — Climate 速查卡专用插槽（仅在 data 态渲染）
     retry:       可选 — 错误态自定义内容
+    section-{key}: 可选 — 覆盖指定 section 的默认渲染（用于 Brazil B3 等特殊场景）
 
   Events:
     retry:       用户点击"重试"时触发
@@ -52,26 +54,49 @@
       />
     </div>
 
-    <!-- 数据内容 -->
+    <!-- 数据内容：impact 插槽 + 各 section -->
     <template v-else>
       <slot name="impact" :data="data" />
-      <slot :data="data" />
+      <template v-for="section in sections" :key="section.key">
+        <slot
+          :name="`section-${section.key}`"
+          :data="data"
+          :open="openState[section.key]"
+          :update-open="(v: boolean) => (openState[section.key] = v)"
+        >
+          <component
+            :is="section.component"
+            :data="data"
+            :country-id="countryId"
+            :loading="loading"
+            :open="openState[section.key]"
+            @update:open="openState[section.key] = $event"
+          />
+        </slot>
+      </template>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
   /**
-   * BaseDashboard — 4 状态通用壳
+   * BaseDashboard — 4 状态通用壳 + 链段配置驱动渲染
    *
    * 重构后 4 个 dashboard（Brazil/Argentina/Country/Climate）统一通过本组件渲染。
-   * 数据加载/缓存由调用方通过 Pinia store 调度，本组件只关心 4 状态。
+   * 数据加载/缓存由调用方通过 Pinia store 调度，本组件只关心 4 状态 + 链段渲染。
+   *
+   * 链段管理：
+   *   - `sections` prop 提供 ChainSectionConfig[] 数组
+   *   - 每个 section 的 defaultOpen 决定初始 openState[section.key]
+   *   - 特殊场景可通过 `#section-{key}` 插槽覆盖默认组件渲染
    */
+  import { reactive, watch } from 'vue'
   import EmptyState from '@/views/market-analysis/_shared/EmptyState.vue'
+  import type { ChainSectionConfig } from './chain-sections'
 
   defineOptions({ name: 'BaseDashboard' })
 
-  withDefaults(
+  const props = withDefaults(
     defineProps<{
       /** 聚合数据；null/'' 视为无数据 */
       data?: any
@@ -79,6 +104,10 @@
       loading?: boolean
       /** 错误信息（null/'' 表示无错） */
       error?: string | null
+      /** 该 dashboard 的链段配置 */
+      sections?: ChainSectionConfig[]
+      /** 可选 — 传递给 section 组件（Country sections 用来过滤某些国家） */
+      countryId?: string | null
       /** 骨架屏行数 */
       skeletonRows?: number
       /** 空态标题 */
@@ -94,6 +123,8 @@
       data: null,
       loading: false,
       error: null,
+      sections: () => [],
+      countryId: null,
       skeletonRows: 6,
       emptyTitle: '',
       emptyDescription: '',
@@ -105,6 +136,22 @@
   const emit = defineEmits<{
     (e: 'retry'): void
   }>()
+
+  // ── 链段展开状态 ──
+  const openState = reactive<Record<string, boolean>>({})
+
+  // sections 变化时重置 openState（用 defaultOpen 初始化）
+  watch(
+    () => props.sections,
+    (secs) => {
+      for (const s of secs) {
+        if (!(s.key in openState)) {
+          openState[s.key] = s.defaultOpen
+        }
+      }
+    },
+    { immediate: true, deep: true }
+  )
 </script>
 
 <style lang="scss" scoped>

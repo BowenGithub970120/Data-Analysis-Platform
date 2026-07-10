@@ -1,45 +1,54 @@
+<!--
+  CountryKeyMetricTrend — 关键指标趋势折线图 + ChainSection 包裹
+
+  替代旧 KpiCards 卡片：把每个 KPI 的 sparkline 数据聚合成一个折线图。
+  用户偏好：直接看后端数据的时间序列趋势，不接受单值卡片。
+
+  数据源：data.overview.kpis[].sparkline
+    - URU: 月度屠宰量（5 年 60 月）
+    - BR: 月度 CEPEA 活牛价格（5 年 60 月）
+    - AR: 月度 MAGYP 屠宰量（5 年 60 月）
+    - 6 国: comtrade 年度出口额（如有）
+
+  P0-1: 按 unit 字段分组，每个单位组渲染一个独立 ChartTableCard，
+  避免不同量纲的指标混在同一张图上。
+-->
 <template>
-  <div class="cgv2-cs-key-metric">
-    <template v-if="Object.keys(unitGroups).length > 0">
-      <ChartTableCard
-        v-for="(group, unit) in unitGroups"
-        v-show="group.length > 0"
-        :key="unit"
-        :title="`KPI 趋势 - ${unit}`"
-        :option="groupOptions.get(unit)"
-        :meta="groupMeta(unit)"
-        :loading="loading"
-        height="360px"
-      />
-    </template>
-    <div v-else-if="false" class="cgv2-cs-key-metric__empty">
-      <CountryEmptyState
-        variant="db-missing"
-        :meta="{ country: countryId, section: 'keyMetric', field: 'series' }"
-      />
+  <ChainSection
+    chain="midstream"
+    title="关键指标趋势"
+    :count="series.length"
+    :open="open"
+    @update:open="(v: boolean) => $emit('update:open', v)"
+  >
+    <div class="cgv2-cs-key-metric">
+      <template v-if="Object.keys(unitGroups).length > 0">
+        <ChartTableCard
+          v-for="(group, unit) in unitGroups"
+          v-show="group.length > 0"
+          :key="unit"
+          :title="`KPI 趋势 - ${unit}`"
+          :option="groupOptions.get(unit)"
+          :meta="groupMeta(unit)"
+          :loading="loading"
+          height="360px"
+        />
+      </template>
+      <div v-else-if="false" class="cgv2-cs-key-metric__empty">
+        <CountryEmptyState
+          variant="db-missing"
+          :meta="{ country: countryId, section: 'keyMetric', field: 'series' }"
+        />
+      </div>
     </div>
-  </div>
+  </ChainSection>
 </template>
 
 <script setup lang="ts">
-  /**
-   * CountryKeyMetricTrend — 关键指标趋势折线图
-   *
-   * 替代旧 KpiCards 卡片：把每个 KPI 的 sparkline 数据聚合成一个折线图。
-   * 用户偏好：直接看后端数据的时间序列趋势，不接受单值卡片。
-   *
-   * 数据源：data.overview.kpis[].sparkline
-   *   - URU: 月度屠宰量（5 年 60 月）
-   *   - BR: 月度 CEPEA 活牛价格（5 年 60 月）
-   *   - AR: 月度 MAGYP 屠宰量（5 年 60 月）
-   *   - 6 国: comtrade 年度出口额（如有）
-   *
-   * P0-1: 按 unit 字段分组，每个单位组渲染一个独立 ChartTableCard，
-   * 避免不同量纲的指标混在同一张图上。
-   */
   defineOptions({ name: 'CountryKeyMetricTrend' })
 
   import { computed } from 'vue'
+  import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import CountryEmptyState from '../empty/CountryEmptyState.vue'
   import { buildMultiLineChart } from '@/utils/cattle-global/echarts-builder'
@@ -47,14 +56,37 @@
 
   const props = defineProps<{
     countryId: string
-    series: PriceSeries[]
+    subTab?: string
+    data: any
+    open: boolean
     loading?: boolean
   }>()
+
+  defineEmits<{
+    'update:open': [v: boolean]
+  }>()
+
+  // 从 data.overview.kpis[].sparkline 聚合 series
+  const series = computed<PriceSeries[]>(() => {
+    if (!props.data?.overview?.kpis) return []
+    const result: PriceSeries[] = []
+    for (const k of props.data.overview.kpis) {
+      if (k.sparkline && k.sparkline.length >= 2) {
+        result.push({
+          name: k.label,
+          data: k.sparkline,
+          unit: k.unit,
+          source: k.source || 'INAC'
+        } as PriceSeries)
+      }
+    }
+    return result
+  })
 
   // 按 unit 分组
   const unitGroups = computed(() => {
     const groups: Record<string, PriceSeries[]> = {}
-    for (const s of props.series) {
+    for (const s of series.value) {
       const unit = s.unit || '未知单位'
       if (!groups[unit]) groups[unit] = []
       groups[unit].push(s)
