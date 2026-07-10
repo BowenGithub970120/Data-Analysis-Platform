@@ -62,13 +62,20 @@
       :option="b6Option"
       height="380px"
     />
-    <!-- B7a 行业结构（母牛占比 + 人均消费） -->
+    <!-- B7a 行业结构：母牛占比 + 人均消费（拆为 2 张独立图，单位不同不混用） -->
     <ChartTableCard
-      v-if="b7aOption"
-      title="行业结构"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: '% / kg/人' }"
-      :option="b7aOption"
-      height="400px"
+      v-if="b7aHembrasOption"
+      title="行业结构：母牛占比"
+      :meta="{ frequency: '月度', source: 'MAGyP', unit: '%' }"
+      :option="b7aHembrasOption"
+      height="380px"
+    />
+    <ChartTableCard
+      v-if="b7aPerCapitaOption"
+      title="行业结构：人均消费"
+      :meta="{ frequency: '月度', source: 'MAGyP', unit: 'kg/人' }"
+      :option="b7aPerCapitaOption"
+      height="380px"
     />
     <!-- B7b 出口价格与出口量（双轴：出口价 USD/kg + 出口量 吨） -->
     <ChartTableCard
@@ -312,8 +319,11 @@
     )
   })
 
-  // B7a: 行业结构（母牛占比 + 人均消费，单轴双线）
-  const b7aOption = computed(() => {
+  // B7a: 行业结构（母牛占比 + 人均消费，不同单位 → 拆为两个独立图）
+  // 母牛占比 (%) 量级 30-50 vs 人均消费 (kg/人) 量级 40-60 接近，量级检查不可靠
+  // 之前用 buildMultiLineChart 单轴双线，Y 轴单位会留空（unit 各自带）
+  // 修复：拆为两个独立 ChartTableCard，每张图一个指标
+  const b7aHembrasOption = computed(() => {
     const d = props.data
     if (!d) return null
     const ind = d.industryIndicators
@@ -322,23 +332,41 @@
     if (!timeArr.length) return null
 
     const hembras = ind['TRANSFORMACIÓN / % Hembras'] || []
-    const perCapita = ind['MERCADO INTERNO / Consumo per Capita (Kg./Hab.)'] || []
-
-    const validIdx = timeArr
-      .map((_, i) => i)
-      .filter((i) => !isNaN(hembras[i]) || !isNaN(perCapita[i]))
+    const validIdx = timeArr.map((_, i) => i).filter((i) => !isNaN(hembras[i]))
     if (!validIdx.length) return null
 
     const series: PriceSeries[] = [
       {
-        name: '母牛占比(%)',
+        name: '母牛占比',
         data: validIdx
           .map((i) => ({ date: timeArr[i], value: hembras[i] }))
           .filter((p) => !isNaN(p.value)),
         unit: '%'
-      },
+      }
+    ]
+
+    return buildMultiLineChart(series, '行业结构：母牛占比', {
+      frequency: '月度',
+      source: 'MAGyP',
+      unit: '%'
+    })
+  })
+
+  const b7aPerCapitaOption = computed(() => {
+    const d = props.data
+    if (!d) return null
+    const ind = d.industryIndicators
+    const timeArrRaw: unknown[] = ind['period'] || []
+    const timeArr: string[] = timeArrRaw.map((t: unknown) => String(t ?? ''))
+    if (!timeArr.length) return null
+
+    const perCapita = ind['MERCADO INTERNO / Consumo per Capita (Kg./Hab.)'] || []
+    const validIdx = timeArr.map((_, i) => i).filter((i) => !isNaN(perCapita[i]))
+    if (!validIdx.length) return null
+
+    const series: PriceSeries[] = [
       {
-        name: '人均消费(kg/人)',
+        name: '人均消费',
         data: validIdx
           .map((i) => ({ date: timeArr[i], value: perCapita[i] }))
           .filter((p) => !isNaN(p.value)),
@@ -346,10 +374,10 @@
       }
     ]
 
-    return buildMultiLineChart(series, '行业结构', {
+    return buildMultiLineChart(series, '行业结构：人均消费', {
       frequency: '月度',
       source: 'MAGyP',
-      unit: '% / kg/人'
+      unit: 'kg/人'
     })
   })
 
@@ -425,7 +453,8 @@
     if (b3Option.value) n++
     if (b4Option.value) n++
     if (b6Option.value) n++
-    if (b7aOption.value) n++
+    if (b7aHembrasOption.value) n++
+    if (b7aPerCapitaOption.value) n++
     if (b7bOption.value) n++
     if (b8Option.value) n++
     return n
