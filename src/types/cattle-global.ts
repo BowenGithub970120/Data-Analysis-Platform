@@ -199,6 +199,8 @@ export interface DairyAnnualItem {
   /** Milk cows, Milk per cow, Milk production, etc. */
   dataItem: string
   value: number
+  /** 原生单位（来自 DB units 列）：'Thousand head' / 'Million pounds' 等 */
+  unit?: string
 }
 
 /** 50 州奶用母牛（USA）—— 按州堆叠 */
@@ -240,6 +242,8 @@ export interface HeifersHerdItem {
   date: string
   attribute: string
   value: number
+  /** 原生单位（'1,000 head' 等） */
+  unit?: string
 }
 
 /** 州肉品产量（澳大利亚）—— 9 州 × meat type */
@@ -275,6 +279,8 @@ export interface EuroMeatProdItem {
   date: string
   meat: string
   value: number
+  /** 原生单位（来自 DB unit 列）：'KG_HD' 公斤/头 / 'THS_T' 千吨 等 */
+  unit?: string
 }
 
 /** 欧盟牛奶多指标 —— year × dairyprod_zh */
@@ -282,6 +288,8 @@ export interface EuroMilkItem {
   date: string
   product: string
   value: number
+  /** 原生单位（来自 DB unit 列）：'PC' 蛋白 % / 'T' 吨 等 */
+  unit?: string
 }
 
 /** 乌拉圭 weekly dressing（仅 UY 30K 行，其他国家 null） */
@@ -365,6 +373,8 @@ export interface DairyMilkProdItem {
   date: string
   dataItem: string
   value: number
+  /** 原生单位（用于按 unit 分组） */
+  unit?: string
 }
 
 /** 美国奶业状况（usda_dairy_situation — 23 data_item × 10 category）*/
@@ -373,6 +383,8 @@ export interface DairySituationItem {
   category: string
   dataItem: string
   value: number
+  /** 原生单位 */
+  unit?: string
 }
 
 /** 美国育肥牛供给（usda_feeder_supply — 年度 × 16 attribute）*/
@@ -380,6 +392,8 @@ export interface FeederSupplyItem {
   date: string
   attribute: string
   value: number
+  /** 原生单位 */
+  unit?: string
 }
 
 // ── CP3 T06.1: 屠宰细分（R-05 6 表 → data.midstream.slaughter subkey，架构 §8.2）──

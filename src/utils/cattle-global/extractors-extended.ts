@@ -344,7 +344,8 @@ export function extractDairyAnnual(
     out.push({
       date: normDate(String(r.year || '')),
       dataItem: r.data_item || 'Unknown',
-      value: num(r.value)
+      value: num(r.value),
+      unit: r.units || r.unit || '未知单位'
     })
   }
   return sortByDate(out)
@@ -501,7 +502,8 @@ export function extractHeifersHerd(
     out.push({
       date: normDate(String(r.year_id || '')),
       attribute: r.attribute_desc || 'Unknown',
-      value: num(r.amount)
+      value: num(r.amount),
+      unit: r.unit_desc || '未知单位'
     })
   }
   return sortByDate(out)
@@ -594,7 +596,8 @@ export function extractEuroMeatProd(
     out.push({
       date: normDate(String(r.period || '')),
       meat: r.meat_zh || 'Unknown',
-      value: num(r.value)
+      value: num(r.value),
+      unit: r.unit || '未知单位'
     })
   }
   return sortByDate(out)
@@ -614,7 +617,8 @@ export function extractEuroMilk(
     out.push({
       date: normDate(String(yr)),
       product: r.dairyprod_zh || 'Unknown',
-      value: num(r.value)
+      value: num(r.value),
+      unit: r.unit || '未知单位'
     })
   }
   return sortByDate(out)
@@ -872,7 +876,8 @@ export function extractDairyMilkProd(
     out.push({
       date: normDate(`${yr}-01-01`),
       dataItem: r.data_item || 'Unknown',
-      value: num(r.value)
+      value: num(r.value),
+      unit: r.unit || r.units || '未知单位'
     })
   }
   return sortByDate(out)
@@ -893,7 +898,8 @@ export function extractDairySituation(
       date: normDate(`${yr}-01-01`),
       category: r.category || 'Unknown',
       dataItem: r.data_item || 'Unknown',
-      value: num(r.value)
+      value: num(r.value),
+      unit: r.unit || '未知单位'
     })
   }
   return sortByDate(out)
@@ -913,7 +919,8 @@ export function extractFeederSupply(
     out.push({
       date: normDate(`${yr}-01-01`),
       attribute: r.attribute_desc || 'Unknown',
-      value: num(r.amount)
+      value: num(r.amount),
+      unit: r.unit_desc || '未知单位'
     })
   }
   return sortByDate(out)

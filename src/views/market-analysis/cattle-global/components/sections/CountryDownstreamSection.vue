@@ -53,15 +53,19 @@
     <!-- USA 专属：extended 数据字段图表（下游：奶业 + 肉类产量） -->
     <!-- ═══════════════════════════════════════════════════════════════ -->
 
-    <!-- USA D1：奶业年度多指标（usda_dairy_annual） -->
-    <ChartTableCard
-      v-if="data?.extended?.dairyAnnual?.length"
-      title="USA 奶业年度多指标"
-      :option="usaDairyAnnualOption"
-      :meta="usaDairyMeta"
-      :loading="loading"
-      height="360px"
-    />
+    <!-- USA D1：奶业年度多指标（usda_dairy_annual） — 按 unit 分组 -->
+    <template v-if="data?.extended?.dairyAnnual?.length">
+      <ChartTableCard
+        v-for="(group, unit) in dairyAnnualUnitGroups"
+        v-show="group.length > 0"
+        :key="`d1-${unit}`"
+        :title="`USA 奶业年度（${unit}）`"
+        :option="dairyAnnualGroupOptions.get(unit)"
+        :meta="{ ...usaDairyMeta, unit }"
+        :loading="loading"
+        height="360px"
+      />
+    </template>
 
     <!-- USA D2：50 州奶用母牛（usda_dairy_cows_state）堆叠柱状图 -->
     <ChartTableCard
@@ -83,25 +87,33 @@
       height="360px"
     />
 
-    <!-- USA D4：奶业多指标（usda_dairy_milk_prod — 5 项） -->
-    <ChartTableCard
-      v-if="data?.extended?.dairyMilkProd?.length"
-      title="USA 奶业生产多指标（5 项）"
-      :option="usaDairyMilkProdOption"
-      :meta="usaDairyMeta"
-      :loading="loading"
-      height="360px"
-    />
+    <!-- USA D4：奶业多指标（usda_dairy_milk_prod） — 按 unit 分组 -->
+    <template v-if="data?.extended?.dairyMilkProd?.length">
+      <ChartTableCard
+        v-for="(group, unit) in dairyMilkProdUnitGroups"
+        v-show="group.length > 0"
+        :key="`d4-${unit}`"
+        :title="`USA 奶业生产（${unit}）`"
+        :option="dairyMilkProdGroupOptions.get(unit)"
+        :meta="{ ...usaDairyMeta, unit }"
+        :loading="loading"
+        height="360px"
+      />
+    </template>
 
-    <!-- USA D5：奶业状况（usda_dairy_situation — 23 data_item × 10 category） -->
-    <ChartTableCard
-      v-if="data?.extended?.dairySituation?.length"
-      title="USA 奶业状况（多类别多指标）"
-      :option="usaDairySituationOption"
-      :meta="usaDairyMeta"
-      :loading="loading"
-      height="400px"
-    />
+    <!-- USA D5：奶业状况（usda_dairy_situation） — 按 (category, dataItem) 组合分组 -->
+    <template v-if="data?.extended?.dairySituation?.length">
+      <ChartTableCard
+        v-for="(group, key) in dairySituationGroups"
+        v-show="group.length > 0"
+        :key="`d5-${key}`"
+        :title="`USA 奶业状况：${key}`"
+        :option="dairySituationGroupOptions.get(key)"
+        :meta="{ ...usaDairyMeta, unit: '数量' }"
+        :loading="loading"
+        height="400px"
+      />
+    </template>
 
     <!-- USA D6：各州肉类产量（usda_meat_supply — 当前仅澳洲有数据，USA 预留） -->
     <ChartTableCard
@@ -280,18 +292,30 @@
   const usaDairyMeta = { frequency: '年度', source: 'USDA', unit: '多单位' }
   const usaMeatMeta = { frequency: '年度', source: 'USDA', unit: '吨' }
 
-  // ── D1：奶业年度多指标 ──
-  const usaDairyAnnualOption = computed(() => {
-    const items = props.data.extended.dairyAnnual
-    if (!items.length) return {}
-    const m = groupBy(
-      items,
-      (r) => t(r.dataItem),
-      (r) => ({ date: r.date, value: r.value })
-    )
-    const series: PriceSeries[] = []
-    for (const [k, dd] of m) series.push({ name: k, data: dd, unit: '数量' })
-    return buildMultiLineChart(series.slice(0, 8), 'USA 奶业年度多指标')
+  // ── D1：奶业年度多指标 — 按 unit 分组 ──
+  const dairyAnnualUnitGroups = computed(() => {
+    const groups: Record<string, typeof props.data.extended.dairyAnnual> = {}
+    for (const r of props.data.extended.dairyAnnual) {
+      const unit = (r as any).unit || '未知单位'
+      if (!groups[unit]) groups[unit] = []
+      groups[unit].push(r)
+    }
+    return groups
+  })
+
+  const dairyAnnualGroupOptions = computed(() => {
+    const map = new Map<string, any>()
+    for (const [unit, group] of Object.entries(dairyAnnualUnitGroups.value)) {
+      const m = groupBy(
+        group,
+        (r) => t(r.dataItem),
+        (r) => ({ date: r.date, value: r.value })
+      )
+      const series: PriceSeries[] = []
+      for (const [k, dd] of m) series.push({ name: k, data: dd, unit })
+      map.set(unit, buildMultiLineChart(series, `USA 奶业年度（${unit}）`))
+    }
+    return map
   })
 
   // ── D2：50 州奶用母牛（堆叠柱状图）──
@@ -319,32 +343,56 @@
     )
   })
 
-  // ── D4：奶业多指标（dairyMilkProd — 5 项）──
-  const usaDairyMilkProdOption = computed(() => {
-    const items = props.data.extended.dairyMilkProd
-    if (!items.length) return {}
-    const m = groupBy(
-      items,
-      (r) => t(r.dataItem),
-      (r) => ({ date: r.date, value: r.value })
-    )
-    const series: PriceSeries[] = []
-    for (const [k, dd] of m) series.push({ name: k, data: dd, unit: '数量' })
-    return buildMultiLineChart(series.slice(0, 5), 'USA 奶业生产多指标（5 项）')
+  // ── D4：奶业多指标（dairyMilkProd） — 按 unit 分组 ──
+  const dairyMilkProdUnitGroups = computed(() => {
+    const groups: Record<string, typeof props.data.extended.dairyMilkProd> = {}
+    for (const r of props.data.extended.dairyMilkProd) {
+      const unit = (r as any).unit || '未知单位'
+      if (!groups[unit]) groups[unit] = []
+      groups[unit].push(r)
+    }
+    return groups
   })
 
-  // ── D5：奶业状况（dairySituation — 23 data_item × 10 category）──
-  const usaDairySituationOption = computed(() => {
-    const items = props.data.extended.dairySituation
-    if (!items.length) return {}
-    const m = groupBy(
-      items,
-      (r) => `${t(r.category)} / ${t(r.dataItem)}`,
-      (r) => ({ date: r.date, value: r.value })
-    )
-    const series: PriceSeries[] = []
-    for (const [k, dd] of m) series.push({ name: k, data: dd, unit: '数量' })
-    return buildMultiLineChart(series.slice(0, 8), 'USA 奶业状况（多类别多指标）')
+  const dairyMilkProdGroupOptions = computed(() => {
+    const map = new Map<string, any>()
+    for (const [unit, group] of Object.entries(dairyMilkProdUnitGroups.value)) {
+      const m = groupBy(
+        group,
+        (r) => t(r.dataItem),
+        (r) => ({ date: r.date, value: r.value })
+      )
+      const series: PriceSeries[] = []
+      for (const [k, dd] of m) series.push({ name: k, data: dd, unit })
+      map.set(unit, buildMultiLineChart(series, `USA 奶业生产（${unit}）`))
+    }
+    return map
+  })
+
+  // ── D5：奶业状况（dairySituation） — 按 (category, dataItem) 组合分组，每组一张图 ──
+  const dairySituationGroups = computed(() => {
+    const groups: Record<string, typeof props.data.extended.dairySituation> = {}
+    for (const r of props.data.extended.dairySituation) {
+      const key = `${t(r.category)} / ${t(r.dataItem)}`
+      if (!groups[key]) groups[key] = []
+      groups[key].push(r)
+    }
+    return groups
+  })
+
+  const dairySituationGroupOptions = computed(() => {
+    const map = new Map<string, any>()
+    for (const [key, group] of Object.entries(dairySituationGroups.value)) {
+      const series: PriceSeries[] = [
+        {
+          name: key,
+          data: group.map((r) => ({ date: r.date, value: r.value })),
+          unit: (group[0] as any).unit || '数量'
+        }
+      ]
+      map.set(key, buildMultiLineChart(series, `USA 奶业状况：${key}`))
+    }
+    return map
   })
 
   // ── D6：各州肉类产量（当前仅澳洲有数据，USA 预留）──

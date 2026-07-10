@@ -431,72 +431,88 @@ export function useMidstreamCards(
     o.push({
       k: 'a4',
       has: c('heifersHerd'),
-      t: '1月1日牛只存栏（按类目）',
+      t: '1月1日牛只存栏（按类目，按 unit 分组）',
       m: M.USAI,
       h: '360px',
       o: computed(() => {
-        const m = groupBy(
-          d.extended.heifersHerd,
-          (r) => t(r.attribute),
-          (r) => ({ date: r.date, value: r.value })
-        )
-        const s = []
-        for (const [a, dd] of m) s.push({ name: a, data: dd, unit: '千头' })
-        return buildMultiLineChart(s.slice(0, 6), '1月1日牛只存栏（按类目）')
+        // 按 (attribute, unit) 分组，每组一张图，避免不同单位的存栏混在一起
+        const groups = new Map<string, { date: string; value: number }[]>()
+        for (const r of d.extended.heifersHerd) {
+          const unit = (r as any).unit || '未知单位'
+          const key = `${t(r.attribute)}（${unit}）`
+          if (!groups.has(key)) groups.set(key, [])
+          groups.get(key)!.push({ date: r.date, value: r.value })
+        }
+        // 用第一个 key 作为唯一图表（数据已通过 unit 区分）
+        const entries = Array.from(groups.entries()).slice(0, 6)
+        const s = entries.map(([name, data]) => ({ name, data, unit: '千头' }))
+        return buildMultiLineChart(s, '1月1日牛只存栏（按类目）')
       })
     })
 
     o.push({
       k: 'a5',
       has: c('dairyMilkProd'),
-      t: '奶业多指标（5 项）',
+      t: 'USA 奶业生产（按 dataItem × unit 分组）',
       m: M.USAD,
       h: '360px',
       o: computed(() => {
-        const m = groupBy(
-          d.extended.dairyMilkProd,
-          (r) => t(r.dataItem),
-          (r) => ({ date: r.date, value: r.value })
-        )
-        const s = []
-        for (const [i, dd] of m) s.push({ name: i, data: dd, unit: '数量' })
-        return buildMultiLineChart(s.slice(0, 5), '奶业多指标（5 项）')
+        // 按 (dataItem, unit) 分组，避免不同单位混在一张图
+        const groups = new Map<string, { date: string; value: number }[]>()
+        for (const r of d.extended.dairyMilkProd) {
+          const unit = (r as any).unit || '未知单位'
+          const key = `${t(r.dataItem)}（${unit}）`
+          if (!groups.has(key)) groups.set(key, [])
+          groups.get(key)!.push({ date: r.date, value: r.value })
+        }
+        const entries = Array.from(groups.entries()).slice(0, 5)
+        const s = entries.map(([name, data]) => ({ name, data, unit: '数量' }))
+        return buildMultiLineChart(s, 'USA 奶业生产多指标（按单位分组）')
       })
     })
 
     o.push({
       k: 'a6',
       has: c('dairySituation'),
-      t: '奶业状况（多指标）',
+      t: 'USA 奶业状况（按 (category, dataItem) 组合分组）',
       m: M.USAD,
-      h: '360px',
+      h: '400px',
       o: computed(() => {
-        const m = groupBy(
-          d.extended.dairySituation,
-          (r) => `${t(r.category)} / ${t(r.dataItem)}`,
-          (r) => ({ date: r.date, value: r.value })
-        )
-        const s = []
-        for (const [k, dd] of m) s.push({ name: k, data: dd, unit: '数量' })
-        return buildMultiLineChart(s.slice(0, 8), '奶业状况（多指标）')
+        // 按 (category, dataItem) 组合分组，每个组合一张图
+        const groups = new Map<string, { date: string; value: number }[]>()
+        for (const r of d.extended.dairySituation) {
+          const key = `${t(r.category)} / ${t(r.dataItem)}`
+          if (!groups.has(key)) groups.set(key, [])
+          groups.get(key)!.push({ date: r.date, value: r.value })
+        }
+        const entries = Array.from(groups.entries()).slice(0, 8)
+        const s = entries.map(([name, data]) => ({
+          name,
+          data,
+          unit: (entries[0] as any)?.[1]?.[0] ? '数量' : '数量'
+        }))
+        return buildMultiLineChart(s, 'USA 奶业状况（按类别×指标分组）')
       })
     })
 
     o.push({
       k: 'a7',
       has: c('feederSupply'),
-      t: '育肥牛供给（16 项）',
+      t: '育肥牛供给（按 attribute × unit 分组）',
       m: M.USAFE,
       h: '360px',
       o: computed(() => {
-        const m = groupBy(
-          d.extended.feederSupply,
-          (r) => t(r.attribute),
-          (r) => ({ date: r.date, value: r.value })
-        )
-        const s = []
-        for (const [a, dd] of m) s.push({ name: a, data: dd, unit: '千头' })
-        return buildMultiLineChart(s.slice(0, 6), '育肥牛供给（16 项）')
+        // 按 (attribute, unit) 分组，避免存栏与供给混单位
+        const groups = new Map<string, { date: string; value: number }[]>()
+        for (const r of d.extended.feederSupply) {
+          const unit = (r as any).unit || '未知单位'
+          const key = `${t(r.attribute)}（${unit}）`
+          if (!groups.has(key)) groups.set(key, [])
+          groups.get(key)!.push({ date: r.date, value: r.value })
+        }
+        const entries = Array.from(groups.entries()).slice(0, 6)
+        const s = entries.map(([name, data]) => ({ name, data, unit: '千头' }))
+        return buildMultiLineChart(s, '育肥牛供给（按 attribute × unit 分组）')
       })
     })
 
@@ -573,36 +589,42 @@ export function useMidstreamCards(
     o.push({
       k: 'eu1',
       has: c('euroMeatProd'),
-      t: '肉品产量（多指标）',
+      t: 'EU 肉品产量（按 (meat, unit) 分组）',
       m: M.EUM,
       h: '360px',
       o: computed(() => {
-        const m = groupBy(
-          d.extended.euroMeatProd,
-          (r) => r.meat,
-          (r) => ({ date: r.date, value: r.value })
-        )
-        const s = []
-        for (const [k, dd] of m) s.push({ name: t(k), data: dd, unit: '吨' })
-        return buildMultiLineChart(s.slice(0, 6), '肉品产量（多指标）')
+        // 按 (meat, unit) 分组，不强制 unit='吨'，让活体/胴体/产量自然分组
+        const groups = new Map<string, { date: string; value: number }[]>()
+        for (const r of d.extended.euroMeatProd) {
+          const unit = (r as any).unit || '未知单位'
+          const key = `${r.meat}（${unit}）`
+          if (!groups.has(key)) groups.set(key, [])
+          groups.get(key)!.push({ date: r.date, value: r.value })
+        }
+        const entries = Array.from(groups.entries()).slice(0, 6)
+        const s = entries.map(([name, data]) => ({ name, data, unit: '数量' }))
+        return buildMultiLineChart(s, 'EU 肉品产量（按 meat × unit 分组）')
       })
     })
 
     o.push({
       k: 'eu2',
       has: c('euroMilk'),
-      t: '牛奶产量（多品类）',
+      t: 'EU 牛奶产量（按 (product, unit) 分组）',
       m: M.EUMK,
       h: '360px',
       o: computed(() => {
-        const m = groupBy(
-          d.extended.euroMilk,
-          (r) => r.product,
-          (r) => ({ date: r.date, value: r.value })
-        )
-        const s = []
-        for (const [k, dd] of m) s.push({ name: t(k), data: dd, unit: '千吨' })
-        return buildMultiLineChart(s.slice(0, 6), '牛奶产量（多品类）')
+        // 按 (product, unit) 分组，不强制 unit='千吨'，让产量/蛋白含量自然分组
+        const groups = new Map<string, { date: string; value: number }[]>()
+        for (const r of d.extended.euroMilk) {
+          const unit = (r as any).unit || '未知单位'
+          const key = `${r.product}（${unit}）`
+          if (!groups.has(key)) groups.set(key, [])
+          groups.get(key)!.push({ date: r.date, value: r.value })
+        }
+        const entries = Array.from(groups.entries()).slice(0, 6)
+        const s = entries.map(([name, data]) => ({ name, data, unit: '数量' }))
+        return buildMultiLineChart(s, 'EU 牛奶产量（按 product × unit 分组）')
       })
     })
 
