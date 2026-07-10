@@ -17,7 +17,7 @@
   <ChainSection
     chain="midstream"
     title="关键指标趋势"
-    :count="series.length"
+    :count="Object.keys(unitGroups).length"
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"
   >
