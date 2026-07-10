@@ -116,6 +116,14 @@
     buildDualAxisLineChart
   } from '@/utils/cattle-global/echarts-builder'
 
+  // C3: 活体价格 - 按重量/产地/国际参照 三种视图
+  // 单位策略:
+  //   - weight: ARS/kg (国内按重量)
+  //   - origin: ARS/kg (国内按产地)
+  //   - intl: 单位混合 (Argentina=ARS/kg, 其他=USD/kg) → 使用 buildDualAxisLineChart
+  //     左轴 Argentina (ARS/kg), 右轴 海外 (USD/kg)
+  // 关键修复：之前 intl tab 单轴混 ARS/USD，用户难以识别单位
+
   const props = defineProps<{
     data: ArgentinaDashboardData
     open: boolean
@@ -254,6 +262,48 @@
 
     const series = buildPriceSeries(pd, 'date', keys.slice(0, 8), PIE_LABELS)
     if (!series.length) return null
+
+    // intl tab 特殊处理：Argentina=ARS/kg + 海外=USD/kg 单位混合
+    // 之前单轴混合 ARS/USD 难以识别。修复：Argentina 单独左轴，主海外指标单独右轴
+    if (c3Tab.value === 'intl') {
+      const isArgSeries = (s: PriceSeries) => s.name.includes('阿根廷') || /argentina/i.test(s.name)
+      const arsSeries = series.find(isArgSeries)
+      const usdSeriesList = series.filter((s) => !isArgSeries(s))
+      if (arsSeries && usdSeriesList.length > 0) {
+        return buildDualAxisLineChart(
+          arsSeries.data,
+          usdSeriesList[0].data,
+          arsSeries.name,
+          usdSeriesList[0].name,
+          undefined,
+          undefined,
+          'ARS/kg',
+          'USD/kg',
+          {
+            frequency: '日度',
+            source: 'IPCVA',
+            unit: 'ARS/kg / USD/kg'
+          }
+        )
+      }
+      // 如果只有 Argentina 没有海外数据，走单图
+      if (arsSeries && usdSeriesList.length === 0) {
+        return buildMultiLineChart([arsSeries], c3Title.value, {
+          frequency: '日度',
+          source: 'IPCVA',
+          unit: 'ARS/kg (活体)'
+        })
+      }
+      // 如果只有海外没有 Argentina
+      if (!arsSeries && usdSeriesList.length > 0) {
+        return buildMultiLineChart(usdSeriesList, c3Title.value, {
+          frequency: '日度',
+          source: 'IPCVA',
+          unit: 'USD/kg (活体)'
+        })
+      }
+    }
+
     return buildMultiLineChart(series, c3Title.value, {
       frequency: '日度',
       source: 'IPCVA',
