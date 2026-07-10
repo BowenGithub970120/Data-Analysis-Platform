@@ -465,61 +465,12 @@ class CrawlerProcessService:
             logger.exception("Suppressed error in services")
             return False
 
-    # ── Cattle Global 脚本管理 ────────────────────────────────────────────
-
-    @staticmethod
-    def start_cattle_global(script_key: str) -> tuple[bool, str]:
-        """启动 cattle_global 脚本（委托给 CattleGlobalManager）"""
-        from backend.src.apps.crawler.infrastructure.cattle_global_manager import (
-            get_cattle_global_manager,
-        )
-
-        return get_cattle_global_manager().start(script_key)
-
-    @staticmethod
-    def stop_cattle_global(script_key: str) -> tuple[bool, str]:
-        """停止 cattle_global 脚本（委托给 CattleGlobalManager）"""
-        from backend.src.apps.crawler.infrastructure.cattle_global_manager import (
-            get_cattle_global_manager,
-        )
-
-        return get_cattle_global_manager().stop(script_key)
-
-    @staticmethod
-    def get_cattle_global_status(script_key: str) -> dict | None:
-        """获取指定 cattle_global 脚本状态"""
-        from backend.src.apps.crawler.infrastructure.cattle_global_manager import (
-            get_cattle_global_manager,
-        )
-
-        return get_cattle_global_manager().get_status(script_key)
-
-    @staticmethod
-    def get_cattle_global_all_status() -> dict[str, dict]:
-        """获取全部 cattle_global 脚本状态"""
-        from backend.src.apps.crawler.infrastructure.cattle_global_manager import (
-            get_cattle_global_manager,
-        )
-
-        return get_cattle_global_manager().get_all_status()
-
-    @staticmethod
-    def get_cattle_global_logs(script_key: str, limit: int = 200) -> list[str]:
-        """获取 cattle_global 脚本日志"""
-        from backend.src.apps.crawler.infrastructure.cattle_global_manager import (
-            get_cattle_global_manager,
-        )
-
-        return get_cattle_global_manager().get_logs(script_key, limit)
-
-    @staticmethod
-    def clear_cattle_global_logs(script_key: str) -> None:
-        """清空 cattle_global 脚本日志"""
-        from backend.src.apps.crawler.infrastructure.cattle_global_manager import (
-            get_cattle_global_manager,
-        )
-
-        get_cattle_global_manager().clear_logs(script_key)
+    # ── Cattle Global 脚本管理（已迁移至 DDD 模块，2026-07-10 移除） ──
+    # 6 个老方法（start_cattle_global/stop/get_status/get_all_status/get_logs/clear_logs）
+    # 已彻底删除。前端 [crawler-manage.ts] 已迁移至 DDD 端点
+    # /api/v1/cattle-global/*（含新补的 GET/DELETE /logs/{source_name}）。
+    # 若需重新启用老 manager，请从 .cleanup-backup-2026-07-10/07-old-cattle-manager/ 恢复
+    # cattle_global_manager.py 并重新接入。
 
 
 # ── 牧集登录认证服务（Playwright）────────────────────────────────────────────

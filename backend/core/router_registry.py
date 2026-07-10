@@ -176,6 +176,7 @@ _DDD_ROUTER_MODULES: list[str] = [
     "backend.src.apps.business.api.controllers",
     "backend.src.apps.code_generator.api.controllers",
     "backend.src.apps.crawler.api.controllers",
+    "backend.src.apps.crawler.cattle_global.api.router",  # DDD 独立挂载，避免父 router include 造成的双层 prefix 嵌套
     "backend.src.apps.crm.api.controllers",
     "backend.src.apps.dashboard.api.controllers",
     "backend.src.apps.datacenter.api.controllers",

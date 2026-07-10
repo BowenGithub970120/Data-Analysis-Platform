@@ -3,7 +3,7 @@
 每个数据源的 API/下载逻辑封装为独立 adapter，
 通过 BaseCollector._fetch_external() 钩子调用。
 
-已迁移数据源（17 个 adapter）：
+已迁移数据源（16 个 adapter，OECD 已于 2026-07-10 移除）：
 - brazil_secex         — 巴西 SECEX REST API (HS编码+年月切片)
 - brazil_cepea         — 巴西 CEPEA 活牛价格 XLS
 - eurostat_agri        — Eurostat 农业统计 (肉类产量/屠宰/牛奶)
@@ -19,12 +19,14 @@
 - usa_adapter          — 美国 USDA ERS/NASS 下载 (需 API Key)
 - uruguay_adapter      — 乌拉圭 INAC 爬虫 (Playwright)
 - climate_adapter      — 全球气候/海洋指数 (18 表, 40+ 时序)
-- remaining_sources    — FAO/OECD
+- remaining_sources    — FAO
 
 共享工具：
-- shared/translate.py  — 国家/HS6/指标/省份翻译映射
 - shared/config.py     — API Key + VPN 代理配置
-- temp_file_manager.py — 临时文件管理器
+
+2026-07-11 清理：
+- 删除 temp_file_manager.py（无 import，已备份到 .cleanup-backup-2026-07-10/10-dead-code/）
+- 删除 shared/translate.py（无 import，已备份到 .cleanup-backup-2026-07-10/10-dead-code/）
 """
 
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.argentina_ipcva import fetch_argentina_ipcva
@@ -41,10 +43,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.adapters.eurostat_com
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.eurostat_herds import fetch_eurostat_herds
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.new_zealand_adapter import fetch_new_zealand
-from backend.src.apps.crawler.cattle_global.infrastructure.adapters.remaining_sources import (
-    fetch_fao,
-    fetch_oecd,
-)
+from backend.src.apps.crawler.cattle_global.infrastructure.adapters.remaining_sources import fetch_fao
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.uruguay_adapter import fetch_uruguay
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.usa_adapter import fetch_usa
 
@@ -63,7 +62,6 @@ __all__ = [
     "fetch_eurostat_herds",
     "fetch_fao",
     "fetch_new_zealand",
-    "fetch_oecd",
     "fetch_uruguay",
     "fetch_usa",
     "HttpClient",

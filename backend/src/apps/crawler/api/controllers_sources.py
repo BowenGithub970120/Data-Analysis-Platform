@@ -1,4 +1,9 @@
-"""爬虫领域 - 数据源路由 /api/v1/crawler/sources/*"""
+"""爬虫领域 - 数据源路由 /api/v1/crawler/sources/*
+
+2026-07-11：_source_repo 提升到父模块 controllers.py，
+本模块函数通过 late binding 访问 controllers._source_repo，
+确保旧测试（test_src_apps_boost.py）的 mock patch 生效。
+"""
 
 from fastapi import APIRouter, HTTPException
 
@@ -14,19 +19,17 @@ from ..application.commands import (
 )
 from ..application.queries import GetDataSourcesQuery
 from ..application.query_handlers import DataSourceQueryHandler
-from ..infrastructure.repositories import SQLiteDataSourceRepository
+from . import controllers as _ctrl
 from .schemas import DataSourceCreateRequest, DataSourceListResponse, DataSourceUpdateRequest
 
 router = APIRouter(prefix="/api/v1/crawler", tags=["爬虫管理"])
-
-_source_repo = SQLiteDataSourceRepository()
 
 
 @router.get("/sources", response_model=DataSourceListResponse)
 async def list_sources(enabled_only: bool = False):
     """获取数据源列表"""
     query = GetDataSourcesQuery(enabled_only=enabled_only)
-    handler = DataSourceQueryHandler(_source_repo)
+    handler = DataSourceQueryHandler(_ctrl._source_repo)
     result = handler.handle_get_sources(query)
     return result
 
@@ -41,7 +44,7 @@ async def create_source(request: DataSourceCreateRequest):
         source_type=request.sourceType,
         enabled=request.enabled,
     )
-    handler = DataSourceCommandHandler(_source_repo)
+    handler = DataSourceCommandHandler(_ctrl._source_repo)
     return handler.handle_create(command)
 
 
@@ -56,7 +59,7 @@ async def update_source(source_id: int, request: DataSourceUpdateRequest):
         source_type=request.sourceType,
         enabled=request.enabled,
     )
-    handler = DataSourceCommandHandler(_source_repo)
+    handler = DataSourceCommandHandler(_ctrl._source_repo)
     result = handler.handle_update(command)
     if not result.get("success"):
         raise HTTPException(status_code=404, detail=result.get("error", "数据源不存在"))
@@ -68,7 +71,7 @@ async def update_source(source_id: int, request: DataSourceUpdateRequest):
 async def delete_source(source_id: int):
     """删除数据源"""
     command = DeleteDataSourceCommand(source_id=source_id)
-    handler = DataSourceCommandHandler(_source_repo)
+    handler = DataSourceCommandHandler(_ctrl._source_repo)
     result = handler.handle_delete(command)
     return {"success": result.get("success", False)}
 
@@ -78,7 +81,7 @@ async def delete_source(source_id: int):
 async def enable_source(source_id: int):
     """启用数据源"""
     command = EnableDataSourceCommand(source_id=source_id)
-    handler = DataSourceCommandHandler(_source_repo)
+    handler = DataSourceCommandHandler(_ctrl._source_repo)
     result = handler.handle_enable(command)
     if not result.get("success"):
         raise HTTPException(status_code=404, detail=result.get("error", "数据源不存在"))
@@ -90,7 +93,7 @@ async def enable_source(source_id: int):
 async def disable_source(source_id: int):
     """禁用数据源"""
     command = DisableDataSourceCommand(source_id=source_id)
-    handler = DataSourceCommandHandler(_source_repo)
+    handler = DataSourceCommandHandler(_ctrl._source_repo)
     result = handler.handle_disable(command)
     if not result.get("success"):
         raise HTTPException(status_code=404, detail=result.get("error", "数据源不存在"))

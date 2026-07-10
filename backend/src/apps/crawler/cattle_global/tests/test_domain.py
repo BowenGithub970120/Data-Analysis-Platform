@@ -247,7 +247,7 @@ class TestCrawlCheckpoint:
 
     def test_update_extra_state_none(self) -> None:
         """update() 不传 extra_state 时不覆盖已有值。"""
-        cp = CrawlCheckpoint(source_name="oecd", table_name="meat_data", extra_state='{"old": true}')
+        cp = CrawlCheckpoint(source_name="oecd-removed", table_name="meat_data", extra_state='{"old": true}')
         cp.update(last_key="2026-03-01", rows_added=50)
         assert cp.extra_state == '{"old": true}'
 

@@ -39,7 +39,8 @@ from backend.src.apps.crawler.cattle_global.domain.value_objects import (
 logger = logging.getLogger(__name__)
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# 13 数据源元数据（硬编码映射，不依赖数据库表）
+# 12 数据源元数据（硬编码映射，不依赖数据库表）
+# 注：OECD 已于 2026-07-10 彻底移除（DB 已删除，collector 已废弃）。
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 _SOURCE_META: dict[str, dict[str, Any]] = {
@@ -103,11 +104,6 @@ _SOURCE_META: dict[str, dict[str, Any]] = {
         "source_type": DataSourceType.CSV_DOWNLOAD,
         "source_dir": "mla",
     },
-    "oecd": {
-        "country": "Global",
-        "source_type": DataSourceType.CSV_DOWNLOAD,
-        "source_dir": "oecd",
-    },
 }
 
 
@@ -169,7 +165,7 @@ class SqlDataSourceRepository(DataSourceRepository):
         )
 
     async def get_all(self) -> list[DataSource]:
-        """获取所有 13 个已注册数据源。
+        """获取所有 12 个已注册数据源。
 
         Returns:
             DataSource 实体列表

@@ -315,19 +315,14 @@ class _Settings(BaseSettings):
         return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_mla.db"
 
     @property
-    def DB_PATH_OECD(self) -> Path:
-        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_oecd.db"
-
-    @property
-    def DB_PATH_OWID(self) -> Path:
-        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_owid.db"
-
-    @property
     def DB_PATHS(self) -> dict[str, Path]:
-        """14 个数据源名称 → 源 DB 路径映射。
+        """数据源名称 → 源 DB 路径映射。
 
         Collector 基类通过此映射自动定位源 DB，
         无需各子类硬编码 settings.DB_PATH_XXX。
+
+        注意：OECD 已于 2026-07-10 彻底移除（DB 已删除，collector 已废弃）。
+        2026-07-11：同步移除残留的 DB_PATH_OWID 属性与 owid 映射项。
         """
         return {
             "argentina": self.DB_PATH_ARGENTINA,
@@ -342,8 +337,6 @@ class _Settings(BaseSettings):
             "comtrade": self.DB_PATH_COMTRADE,
             "fao": self.DB_PATH_FAO,
             "mla": self.DB_PATH_MLA,
-            "oecd": self.DB_PATH_OECD,
-            "owid": self.DB_PATH_OWID,
         }
 
     # ━━━ 缓存 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

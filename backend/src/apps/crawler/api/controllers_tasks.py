@@ -1,4 +1,9 @@
-"""爬虫领域 - 爬取任务路由 /api/v1/crawler/tasks/*"""
+"""爬虫领域 - 爬取任务路由 /api/v1/crawler/tasks/*
+
+2026-07-11：_task_repo 提升到父模块 controllers.py，
+本模块函数通过 late binding 访问 controllers._task_repo，
+确保旧测试（test_src_apps_boost.py）的 mock patch 生效。
+"""
 
 from fastapi import APIRouter, HTTPException
 
@@ -12,19 +17,17 @@ from ..application.commands import (
 )
 from ..application.queries import GetCrawlTasksQuery
 from ..application.query_handlers import CrawlTaskQueryHandler
-from ..infrastructure.repositories import SQLiteCrawlTaskRepository
+from . import controllers as _ctrl
 from .schemas import CrawlTaskCreateRequest, CrawlTaskListResponse, CrawlTaskStatusUpdateRequest
 
 router = APIRouter(prefix="/api/v1/crawler", tags=["爬虫管理"])
-
-_task_repo = SQLiteCrawlTaskRepository()
 
 
 @router.get("/tasks", response_model=CrawlTaskListResponse)
 async def get_tasks(status: str | None = None):
     """获取任务列表"""
     query = GetCrawlTasksQuery(status=status)
-    handler = CrawlTaskQueryHandler(_task_repo)
+    handler = CrawlTaskQueryHandler(_ctrl._task_repo)
     result = handler.handle_get_tasks(query)
     return result
 
@@ -38,7 +41,7 @@ async def create_task(request: CrawlTaskCreateRequest):
         source=request.source,
         config=request.config,
     )
-    handler = CrawlTaskCommandHandler(_task_repo)
+    handler = CrawlTaskCommandHandler(_ctrl._task_repo)
     return handler.handle_create(command)
 
 
@@ -51,7 +54,7 @@ async def update_task_status(task_id: int, request: CrawlTaskStatusUpdateRequest
         status=request.status,
         error=request.error,
     )
-    handler = CrawlTaskCommandHandler(_task_repo)
+    handler = CrawlTaskCommandHandler(_ctrl._task_repo)
     result = handler.handle_update_status(command)
     if not result.get("success"):
         raise HTTPException(status_code=404, detail=result.get("error", "任务不存在"))
@@ -63,6 +66,6 @@ async def update_task_status(task_id: int, request: CrawlTaskStatusUpdateRequest
 async def delete_task(task_id: int):
     """删除任务"""
     command = DeleteCrawlTaskCommand(task_id=task_id)
-    handler = CrawlTaskCommandHandler(_task_repo)
+    handler = CrawlTaskCommandHandler(_ctrl._task_repo)
     result = handler.handle_delete(command)
     return {"success": result.get("success", False)}

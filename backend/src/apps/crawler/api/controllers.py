@@ -1,18 +1,21 @@
 """爬虫领域 - FastAPI 控制器（聚合入口）
 
-将 tasks / sources / process / wechat-prices / wechat-oa-prices / cattle-global
-拆分为独立子模块，通过 include_router 聚合到主路由器。
-
 @deprecated (2026-05-25): Articles endpoints 已迁至 routers/beef/articles.py
   原 /api/crawler/articles/* → /api/v1/beef/articles/*
   DDD 桥接端点 manual/stop 已迁至 routers/beef/article_crawler.py (/api/v1/article-crawler/ddd/*)
+
+⚠️ 2026-07-11 移除 6 个 include_router（tasks/sources/process/wechat/wechat_oa/cattle_global）：
+  原因：父 router prefix=/api/v1/crawler + 子 router 自带 prefix=/api/v1/crawler
+  导致 /api/v1/crawler/api/v1/crawler/* 共 57 条错误嵌套路径。
+  修复：依赖 RouterRegistry 自动发现（子 router 通过 controllers.py 模块属性
+  被扫描，单独以正确 prefix 注册）。cattle_global_router 同样被
+  backend.src.apps.crawler.cattle_global.api.router 直接发现。
 """
 
 from fastapi import APIRouter, HTTPException
 
 from backend.core.auth import get_current_user  # noqa: F401  # 向后兼容
 from backend.core.permissions import require_perm_async
-from backend.src.apps.crawler.cattle_global.api.router import router as cattle_global_router
 
 from ..application.command_handlers import ArticleCommandHandler
 from ..application.commands import (
@@ -29,8 +32,12 @@ from ..application.queries import (
     GetStatsQuery,
 )
 from ..application.query_handlers import ArticleQueryHandler
-from ..infrastructure.repositories import SQLiteArticleRepository
-from .controllers_process import router as process_router
+from ..infrastructure.repositories import (
+    SQLiteArticleRepository,
+    SQLiteCrawlTaskRepository,
+    SQLiteDataSourceRepository,
+)
+from .controllers_process import router as process_router  # noqa: F401  # 保留导入供向后兼容测试
 
 # 向后兼容重导出（测试文件 test_src_apps_boost.py 直接导入这些函数名）
 from .controllers_sources import (  # noqa: F401
@@ -41,16 +48,16 @@ from .controllers_sources import (  # noqa: F401
     list_sources,
     update_source,
 )
-from .controllers_sources import router as sources_router
+from .controllers_sources import router as sources_router  # noqa: F401
 from .controllers_tasks import (  # noqa: F401
     create_task,
     delete_task,
     get_tasks,
     update_task_status,
 )
-from .controllers_tasks import router as tasks_router
-from .controllers_wechat_oa_prices import router as wechat_oa_router
-from .controllers_wechat_prices import router as wechat_router
+from .controllers_tasks import router as tasks_router  # noqa: F401
+from .controllers_wechat_oa_prices import router as wechat_oa_router  # noqa: F401
+from .controllers_wechat_prices import router as wechat_router  # noqa: F401
 from .schemas import (
     ArticleBatchDeleteRequest,
     ArticleBatchDeleteResponse,
@@ -64,16 +71,13 @@ from .schemas import (
 )
 
 _article_repo = SQLiteArticleRepository()
+_task_repo = SQLiteCrawlTaskRepository()
+_source_repo = SQLiteDataSourceRepository()
 
+# 父 router 仅承载 /articles/* 端点；6 个子 router（tasks/sources/process/wechat/
+# wechat_oa/cattle_global）由 RouterRegistry 通过本模块属性自动发现并独立注册，
+# 不再 include_router（避免双层 prefix 嵌套）。
 router = APIRouter(prefix="/api/v1/crawler", tags=["爬虫管理"])
-
-# 聚合子路由
-router.include_router(tasks_router)
-router.include_router(sources_router)
-router.include_router(process_router)
-router.include_router(wechat_router)
-router.include_router(wechat_oa_router)
-router.include_router(cattle_global_router)
 
 
 # ==================== 文章路由 /api/crawler/articles/* ====================

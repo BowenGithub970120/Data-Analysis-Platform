@@ -49,11 +49,11 @@ class TestSqlDataSourceRepository:
         assert ds is None
 
     @pytest.mark.asyncio
-    async def test_get_all_returns_13_sources(self, session: Session) -> None:
-        """get_all() 应返回所有 13 个数据源。"""
+    async def test_get_all_returns_12_sources(self, session: Session) -> None:
+        """get_all() 应返回所有 12 个数据源（OECD 已于 2026-07-10 移除）。"""
         repo = SqlDataSourceRepository(session)
         sources = await repo.get_all()
-        assert len(sources) == 13
+        assert len(sources) == 12
         names = {s.name for s in sources}
         assert "argentina" in names
         assert "brazil" in names
@@ -67,7 +67,6 @@ class TestSqlDataSourceRepository:
         assert "comtrade" in names
         assert "fao" in names
         assert "mla" in names
-        assert "oecd" in names
         assert "owid" not in names
 
     @pytest.mark.asyncio

@@ -4,7 +4,10 @@
     <div class="cg-panel__header">
       <div>
         <h2 class="cg-panel__title">🌍 Cattle Global 数据源</h2>
-        <p class="cg-panel__subtitle">17 个可用脚本 · 3 个不可达源 · 状态自动刷新</p>
+        <p class="cg-panel__subtitle"
+          >{{ CATTLE_GLOBAL_CARDS.length }} 个可用脚本 ·
+          {{ CATTLE_GLOBAL_UNREACHABLE.length }} 个不可达源 · 状态自动刷新</p
+        >
       </div>
       <div class="cg-panel__header-right">
         <button class="cg-panel__fetch-all-btn" :disabled="fetchAllLoading" @click="handleFetchAll">

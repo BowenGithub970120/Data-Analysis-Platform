@@ -13,7 +13,7 @@
 #### 1.1 核心技术挑战
 
 | 挑战 | 说明 | 策略 |
-|------|------|------|
+| --- | --- | --- |
 | **异构表结构** | 14 个源 280+ 张表，schema 完全不同（宽表/长表、date/period/year 混合） | 通用数据适配层，基于 schema API 的列元数据自动识别时间列+数值列 |
 | **大数据量性能** | usa nass_cattle_data 423K 行直接加载到前端会卡顿 | 后端聚合端点 + 前端采样兜底 |
 | **复用现有组件** | LazyChart/ChartTableCard/ChartSection 需无缝集成 | 适配层输出 ECharts option 格式，直接对接现有组件 props |
@@ -22,7 +22,7 @@
 #### 1.2 框架与库选型
 
 | 层级 | 选择 | 理由 |
-|------|------|------|
+| --- | --- | --- |
 | **前端框架** | Vue 3 + Composition API + `<script setup>` | 复用现有项目 |
 | **图表库** | ECharts 5（已集成 `@/plugins/echarts`） | 复用现有 `LazyChart.vue` 生态 |
 | **UI 组件** | Element Plus（ElDialog/ElTable/ElButton） | 复用 `ChartTableCard.vue` |
@@ -54,6 +54,7 @@
 ```
 
 **核心设计原则**：
+
 - **适配层是纯函数** — 输入 schema + rows，输出 ECharts option，无副作用、可测试
 - **不修改任何现有组件** — LazyChart / ChartTableCard / ChartSection 零改动
 - **数据流单向** — API → 适配层 → ECharts option → 组件渲染
@@ -367,7 +368,7 @@ sequenceDiagram
 ### 5. Anything UNCLEAR
 
 | # | 问题 | 假设/决策 |
-|---|------|----------|
+| --- | --- | --- |
 | 1 | **后端 API 是否已存在**？PRD 提到 `GET /api/v1/cattle-global/data/{source}/{table}`，但未确认后端是否已实现 | **假设后端 API 已在开发中**。前端 API 层按 PRD 中约定的端点设计。如果后端尚未就绪，需要与后端对齐。 |
 | 2 | **路由位置**：PRD 提到两个候选 — 爬虫控制台下 vs 行情分析下 | **选择行情分析模块**（`/market-analysis/cattle-global`），因为这是数据分析功能而非系统管理功能。在 CattleGlobalPanel 中增加"查看图表"入口链接。 |
 | 3 | **大数据量表的聚合策略**：usa nass_cattle_data 423K 行，前端无法全量加载 | 设计聚合端点 `GET /api/v1/cattle-global/data/{source}/{table}/aggregated?granularity=month`，后端按月/周聚合后返回。前端在 rowCount > 5000 时自动切换为聚合模式。 |
@@ -398,7 +399,7 @@ sequenceDiagram
 #### T01: 数据适配层 + API 层
 
 | 项 | 内容 |
-|---|---|
+| --- | --- |
 | **Task ID** | T01 |
 | **Task Name** | 数据适配层 + API 层 |
 | **Source Files** | `src/utils/cattle-global/schema-analyzer.ts`, `src/utils/cattle-global/echarts-builder.ts`, `src/utils/cattle-global/table-extractor.ts`, `src/api/market/cattle-global.ts` |
@@ -406,6 +407,7 @@ sequenceDiagram
 | **Priority** | P0 |
 
 **详细说明**：
+
 - `schema-analyzer.ts`：纯函数模块，输入 `ColumnDef[]`，输出 `SchemaAnalysis`（识别时间列规则：列名含 date/time/period/year/month/refdate/data，类型为 TEXT/INTEGER；识别数值列规则：类型为 REAL/INTEGER/FLOAT 且非时间列）
 - `echarts-builder.ts`：纯函数模块，输入 `SchemaAnalysis` + rows，输出 `EChartsCoreOption`（支持 line/bar 两种图表类型，自动处理日期排序、缺失值、系列命名）
 - `table-extractor.ts`：从 ECharts option 反向提取 `{ rows, cols }` 供 ChartTableCard 的表格视图使用
@@ -414,7 +416,7 @@ sequenceDiagram
 #### T02: 路由配置 + 入口页面
 
 | 项 | 内容 |
-|---|---|
+| --- | --- |
 | **Task ID** | T02 |
 | **Task Name** | 路由配置 + 数据源总览页 |
 | **Source Files** | `src/router/modules/market-analysis.ts` [MODIFY], `src/views/market-analysis/cattle-global/index.vue`, `src/views/market-analysis/cattle-global/components/SourceCard.vue`, `src/views/market-analysis/cattle-global/components/SourceStatsBar.vue` |
@@ -422,6 +424,7 @@ sequenceDiagram
 | **Priority** | P0 |
 
 **详细说明**：
+
 - 在 `market-analysis.ts` 中新增 `cattle-global` 路由（`/market-analysis/cattle-global`），包含 3 个子路由：`index`（总览）、`source/:name`（单源详情）、`comparison`（多源对比）
 - `index.vue`：总览页，调用 `getSources()` 获取 14 个源列表，按 group 分组折叠展示（复用 CattleGlobalPanel 的分组逻辑），每个源用 SourceCard 渲染
 - `SourceCard.vue`：卡片组件，显示源名、表数、行数、分组标签，点击跳转到单源详情页
@@ -430,7 +433,7 @@ sequenceDiagram
 #### T03: 单源钻取详情页
 
 | 项 | 内容 |
-|---|---|
+| --- | --- |
 | **Task ID** | T03 |
 | **Task Name** | 单源钻取详情页 |
 | **Source Files** | `src/views/market-analysis/cattle-global/SourceDetail.vue`, `src/views/market-analysis/cattle-global/components/ChartGrid.vue` |
@@ -438,6 +441,7 @@ sequenceDiagram
 | **Priority** | P0 |
 
 **详细说明**：
+
 - `SourceDetail.vue`：根据路由参数 `source` 加载该源所有表，调用 `getTableSchema` + `schema-analyzer` 筛选可可视化表，逐表调用 `getTableData` + `echarts-builder` 生成 ECharts option，通过 ChartGrid 以 2 列网格渲染
 - 每个图表包裹在 `ChartTableCard` 中（复用现有），自动获得图表↔表格切换 + 放大 + 下载 PNG/CSV 四件套
 - 顶部展示 SourceStatsBar（源统计信息）
@@ -447,7 +451,7 @@ sequenceDiagram
 #### T04: 多源对比看板
 
 | 项 | 内容 |
-|---|---|
+| --- | --- |
 | **Task ID** | T04 |
 | **Task Name** | 多源对比看板 |
 | **Source Files** | `src/views/market-analysis/cattle-global/ComparisonDashboard.vue`, `src/views/market-analysis/cattle-global/components/CompareCard.vue` |
@@ -455,6 +459,7 @@ sequenceDiagram
 | **Priority** | P0 |
 
 **详细说明**：
+
 - `ComparisonDashboard.vue`：独立页面，顶部统计概览卡片（14 源汇总），中部按分组（核心数据/气候数据/批量导入）折叠展示各源对比图
 - 每个源自动选择代表性表（第一个有 date+数值列的表），使用聚合端点获取月度汇总数据，渲染为小尺寸概览图
 - `CompareCard.vue`：对比卡片，包含源名称 + 核心指标数 + 概览图表（小尺寸 LazyChart），点击可跳转到该源的单源钻取页
@@ -463,7 +468,7 @@ sequenceDiagram
 #### T05: 入口集成 + CattleGlobalPanel 联动
 
 | 项 | 内容 |
-|---|---|
+| --- | --- |
 | **Task ID** | T05 |
 | **Task Name** | 入口集成 + CattleGlobalPanel 联动 |
 | **Source Files** | `src/views/system/crawler-console/CattleGlobalPanel.vue` [MODIFY], `src/views/system/crawler-console/components/CattleGlobalCard.vue` [MODIFY], `src/router/modules/market-analysis.ts` [MODIFY] |
@@ -471,8 +476,9 @@ sequenceDiagram
 | **Priority** | P0 |
 
 **详细说明**：
+
 - 在 `CattleGlobalCard.vue` 的按钮行增加"查看图表"按钮（仅 DDD 模式且 tableCount > 0 时显示），点击跳转到 `/market-analysis/cattle-global/source/{sourceName}`
-- 在 `CattleGlobalPanel.vue` 头部增加"数据总览"按钮，跳转到 `/market-analysis/cattle-global`
+- 在 `CattleGlobalPanel.vue` 头部增加"全球肉牛"按钮，跳转到 `/market-analysis/cattle-global`
 - 在 `market-analysis.ts` 路由 meta 中配置菜单图标和标题（`menus.marketAnalysis.cattleGlobal`）
 - 确保面包屑导航正确、页面 keepAlive 配置合理
 

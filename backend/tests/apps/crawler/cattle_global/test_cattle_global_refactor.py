@@ -2,9 +2,9 @@
 
 覆盖：
 1. Python 导入测试 —— 确保所有模块能正常导入
-2. DB_PATHS 验证 —— 验证 settings.DB_PATHS 包含 14 个 key，且路径存在
+2. DB_PATHS 验证 —— 验证 settings.DB_PATHS 包含 12 个 key，且路径存在
 3. BaseCollector 接口测试 —— _source_db_path、_incremental_column、_build_incremental_where()
-4. Collector 注册测试 —— 验证 14 个 collector 类都有 source_name 和 _TABLES
+4. Collector 注册测试 —— 验证 12 个 collector 类都有 source_name 和 _TABLES
 5. 增量逻辑单元测试 —— 验证 _build_incremental_where() 对不同 checkpoint 生成正确的 WHERE 子句
 6. full_refresh 参数透传测试 —— 验证 API → Collector 链路参数一致性
 7. 实体和值对象测试 —— 验证领域实体行为
@@ -117,7 +117,7 @@ class TestImports:
         )
 
         assert COLLECTOR_REGISTRY is not None
-        assert len(COLLECTOR_REGISTRY) == 14
+        assert len(COLLECTOR_REGISTRY) == 12
 
     def test_import_repositories_impl(self):
         """repositories 实现层可导入。"""
@@ -180,19 +180,17 @@ class TestDBPaths:
         "comtrade",
         "fao",
         "mla",
-        "oecd",
-        "owid",
     ]
 
-    def test_db_paths_has_14_keys(self):
-        """DB_PATHS 应包含 14 个 key。"""
+    def test_db_paths_has_12_keys(self):
+        """DB_PATHS 应包含 12 个 key。"""
         from backend.core.config import settings
 
         db_paths = settings.DB_PATHS
-        assert len(db_paths) == 14, f"Expected 14 keys, got {len(db_paths)}"
+        assert len(db_paths) == 12, f"Expected 12 keys, got {len(db_paths)}"
 
     def test_db_paths_contains_all_expected_keys(self):
-        """DB_PATHS 应包含所有 14 个预期 key。"""
+        """DB_PATHS 应包含所有 12 个预期 key。"""
         from backend.core.config import settings
 
         db_paths = settings.DB_PATHS
@@ -222,7 +220,7 @@ class TestDBPaths:
         )
 
     def test_individual_db_path_properties_exist(self):
-        """验证 14 个单独的 DB_PATH_XXX 属性存在。"""
+        """验证 12 个单独的 DB_PATH_XXX 属性存在。"""
         from backend.core.config import settings
 
         expected_attrs = [
@@ -238,8 +236,6 @@ class TestDBPaths:
             "DB_PATH_COMTRADE",
             "DB_PATH_FAO",
             "DB_PATH_MLA",
-            "DB_PATH_OECD",
-            "DB_PATH_OWID",
         ]
         for attr in expected_attrs:
             assert hasattr(settings, attr), f"Missing attribute: {attr}"
@@ -368,7 +364,7 @@ class TestBaseCollectorInterface:
 
 
 class TestCollectorRegistry:
-    """验证 14 个 collector 类正确注册。"""
+    """验证 12 个 collector 类正确注册。"""
 
     EXPECTED_COLLECTORS = {
         "argentina": "ArgentinaCollector",
@@ -383,8 +379,6 @@ class TestCollectorRegistry:
         "comtrade": "ComtradeCollector",
         "fao": "FAOCollector",
         "mla": "MLACollector",
-        "oecd": "OECDCollector",
-        "owid": "OWIDCollector",
     }
 
     @pytest.fixture
@@ -395,12 +389,12 @@ class TestCollectorRegistry:
 
         return COLLECTOR_REGISTRY
 
-    def test_registry_has_14_entries(self, registry):
-        """COLLECTOR_REGISTRY 应有 14 个条目。"""
-        assert len(registry) == 14, f"Expected 14, got {len(registry)}"
+    def test_registry_has_12_entries(self, registry):
+        """COLLECTOR_REGISTRY 应有 12 个条目。"""
+        assert len(registry) == 12, f"Expected 12, got {len(registry)}"
 
     def test_registry_contains_all_expected_keys(self, registry):
-        """COLLECTOR_REGISTRY 应包含所有 14 个 key。"""
+        """COLLECTOR_REGISTRY 应包含所有 12 个 key。"""
         for key in self.EXPECTED_COLLECTORS:
             assert key in registry, f"Missing collector: {key}"
 
@@ -1043,13 +1037,13 @@ class TestSchemas:
 class TestSourceMeta:
     """验证 _SOURCE_META 与 COLLECTOR_REGISTRY 一致。"""
 
-    def test_source_meta_has_14_entries(self):
-        """_SOURCE_META 应有 14 个数据源。"""
+    def test_source_meta_has_12_entries(self):
+        """_SOURCE_META 应有 12 个数据源。"""
         from backend.src.apps.crawler.cattle_global.infrastructure.repositories import (
             _SOURCE_META,
         )
 
-        assert len(_SOURCE_META) == 14
+        assert len(_SOURCE_META) == 12
 
     def test_source_meta_keys_match_registry(self):
         """_SOURCE_META keys 与 COLLECTOR_REGISTRY keys 一致。"""

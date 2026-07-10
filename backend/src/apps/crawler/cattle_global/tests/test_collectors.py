@@ -45,7 +45,6 @@ class TestBaseCollector:
             "comtrade",
             "fao",
             "mla",
-            "oecd",
         }
         registered = set(COLLECTOR_REGISTRY.keys())
         assert registered == expected

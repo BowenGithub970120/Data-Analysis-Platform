@@ -493,36 +493,211 @@ export function createLogWebSocket(
 }
 
 // ═══════════════════════════════════════════════════════════════
-// Cattle Global 爬虫 API（cattle_global 数据源管理）
-// 路由前缀: /api/v1/crawler/cattle_global
+// Cattle Global 爬虫 API（已迁移至 DDD 端点 /api/v1/cattle-global/*）
+//
+// 2026-07-10 清理：
+// - 老端点 /api/v1/crawler/cattle_global/* 已废弃（后端 services 抛 NotImplementedError）
+// - 以下 6 个老方法（startCattleGlobalScript/stop/getStatus/getAllStatus/getLogs/clearLogs
+//   及 createCattleGlobalLogWebSocket）改为内部调用 DDD API，保留同名签名供现有
+//   Vue 组件无修改使用。
+// - CattleGlobalScriptKey → DDD sourceName 通过 SCRIPT_KEY_TO_SOURCE 映射。
 // ═══════════════════════════════════════════════════════════════
 
-const CG_BASE = '/api/v1/crawler/cattle_global'
+/**
+ * 老脚本 Key → DDD sourceName 映射表。
+ *
+ * - run_all / acquire_all → 不映射到单一源，由 startCGDDDFetchAll() 触发
+ * - climate 子脚本（drought/spei/agro_climate/state_climate）→ climate
+ * - nass（USDA NASS）→ usa（NASS 是 USA 采集的子集）
+ * - 其它一对一映射
+ */
+export const SCRIPT_KEY_TO_SOURCE: Readonly<Record<string, string>> = Object.freeze({
+  europe: 'europe',
+  canada: 'canada',
+  new_zealand: 'new_zealand',
+  comtrade: 'comtrade',
+  australia: 'australia',
+  argentina: 'argentina',
+  climate: 'climate',
+  drought: 'climate',
+  spei: 'climate',
+  agro_climate: 'climate',
+  state_climate: 'climate',
+  fao: 'fao',
+  nass: 'usa'
+})
 
-async function fetchCGJSON<T>(path: string, options?: RequestInit): Promise<T> {
-  const res = await authFetch(`${CG_BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options
-  })
-  if (!res.ok) {
-    let data: Record<string, unknown> = {}
-    let detail = ''
-    try {
-      data = await res.json()
-      detail = (data?.detail as string) || JSON.stringify(data)
-    } catch (error) {
-      console.error('[cattle-global-api] request failed:', error)
-      detail = await res.text().catch(() => '')
-    }
-    const err = new Error(`[cattle-global-api] ${res.status} ${path}: ${detail}`) as Error & {
-      response: { data: Record<string, unknown> }
-      status: number
-    }
-    err.response = { data }
-    err.status = res.status
-    throw err
+/** 聚合类脚本（run_all / acquire_all），调用 fetch-all 端点。 */
+export const AGGREGATE_SCRIPT_KEYS: ReadonlySet<string> = new Set(['run_all', 'acquire_all'])
+
+/** 老脚本 Key → DDD sourceName（返回 null 表示聚合类）。 */
+function mapScriptKeyToSource(scriptKey: string): string | null {
+  if (AGGREGATE_SCRIPT_KEYS.has(scriptKey)) return null
+  return SCRIPT_KEY_TO_SOURCE[scriptKey] ?? null
+}
+
+/** 旧 wrapper：构造与老 fetchCGJSON 兼容的 Error 对象。 */
+function makeApiError(prefix: string, status: number, path: string, detail: string): Error {
+  const err = new Error(`${prefix} ${status} ${path}: ${detail}`) as Error & {
+    response: { data: Record<string, unknown> }
+    status: number
   }
-  return res.json()
+  err.response = { data: { detail } }
+  err.status = status
+  return err
+}
+
+/** 启动脚本（DDD 等价：POST /fetch/{sourceName} 或 fetch-all 聚合）。 */
+export async function startCattleGlobalScript(
+  scriptKey: string
+): Promise<{ success: boolean; message: string }> {
+  if (AGGREGATE_SCRIPT_KEYS.has(scriptKey)) {
+    const r = await startCGDDDFetchAll()
+    return {
+      success: r.success,
+      message: r.success ? `已发起全量采集：${r.succeeded}/${r.total} 成功` : r.error || '启动失败'
+    }
+  }
+  const source = mapScriptKeyToSource(scriptKey)
+  if (!source) {
+    throw makeApiError('[cattle-global-api]', 400, `/start/${scriptKey}`, `未知脚本: ${scriptKey}`)
+  }
+  try {
+    const r = await startCGDDDFetch(source)
+    return { success: r.success, message: r.status || '已发起采集' }
+  } catch (e: unknown) {
+    return { success: false, message: e instanceof Error ? e.message : '启动失败' }
+  }
+}
+
+/** 停止脚本（DDD 等价：POST /stop/{sourceName}）。 */
+export async function stopCattleGlobalScript(
+  scriptKey: string
+): Promise<{ success: boolean; message: string }> {
+  const source = mapScriptKeyToSource(scriptKey)
+  if (!source) {
+    // 聚合类无对应停止端点，直接返回成功
+    return { success: true, message: '聚合类任务无需显式停止' }
+  }
+  try {
+    const r = await stopCGDDDFetch(source)
+    return { success: r.success, message: r.message }
+  } catch (e: unknown) {
+    return { success: false, message: e instanceof Error ? e.message : '停止失败' }
+  }
+}
+
+/** 获取全部脚本状态（DDD 等价：GET /sources，转换为旧 schema）。 */
+export async function getCattleGlobalAllStatus(): Promise<Record<string, CattleGlobalStatus>> {
+  const r = await fetchCGDDDSources()
+  const out: Record<string, CattleGlobalStatus> = {}
+  if (r.success && r.data) {
+    for (const src of r.data) {
+      out[src.source] = {
+        running: src.status === 'running',
+        last_run: src.lastFetched ?? null,
+        last_duration: null,
+        last_result: src.tableCount > 0 ? { returncode: 0 } : null,
+        start_error: null,
+        pid: null
+      }
+    }
+  }
+  return out
+}
+
+/** 获取单个脚本状态（DDD 等价：GET /sources/{sourceName}）。 */
+export async function getCattleGlobalStatus(scriptKey: string): Promise<CattleGlobalStatus> {
+  const source = mapScriptKeyToSource(scriptKey)
+  if (!source) {
+    throw makeApiError('[cattle-global-api]', 404, `/status/${scriptKey}`, `未知脚本: ${scriptKey}`)
+  }
+  const src = await fetchCGDDDSourceStatus(source)
+  return {
+    running: src.status === 'running',
+    last_run: src.lastFetched ?? null,
+    last_duration: null,
+    last_result: src.tableCount > 0 ? { returncode: 0 } : null,
+    start_error: null,
+    pid: null
+  }
+}
+
+/** 获取采集日志（DDD 等价：GET /logs/{sourceName} → string[] 格式）。 */
+export async function getCattleGlobalLogs(scriptKey: string, limit = 200): Promise<string[]> {
+  const source = mapScriptKeyToSource(scriptKey)
+  if (!source) {
+    throw makeApiError('[cattle-global-api]', 404, `/logs/${scriptKey}`, `未知脚本: ${scriptKey}`)
+  }
+  const r = await fetchCGDDDJSON<CrawlLogsResult>(
+    `/logs/${encodeURIComponent(source)}?limit=${limit}`
+  )
+  return (r.logs ?? []).map(formatCrawlLogLine)
+}
+
+/** 清空采集日志（DDD 等价：DELETE /logs/{sourceName}）。 */
+export async function clearCattleGlobalLogs(scriptKey: string): Promise<{ success: boolean }> {
+  const source = mapScriptKeyToSource(scriptKey)
+  if (!source) {
+    throw makeApiError('[cattle-global-api]', 404, `/logs/${scriptKey}`, `未知脚本: ${scriptKey}`)
+  }
+  const r = await fetchCGDDDJSON<CrawlLogsClearResult>(`/logs/${encodeURIComponent(source)}`, {
+    method: 'DELETE'
+  })
+  return { success: r.success }
+}
+
+/**
+ * 创建 WebSocket 连接（DDD 等价：连接 /ws/progress，过滤匹配 sourceName 的消息）。
+ *
+ * 注意：DDD /ws/progress 是全局推送（同进程所有 source 的进度都广播到该 socket），
+ * 客户端需按 sourceName 字段自行过滤。
+ */
+export function createCattleGlobalLogWebSocket(
+  scriptKey: string,
+  token: string,
+  onMessage: (data: { log?: string; status?: CattleGlobalStatus }) => void,
+  onClose?: (event: CloseEvent) => void,
+  onError?: (event: Event) => void
+): WebSocket {
+  const source = mapScriptKeyToSource(scriptKey)
+  const protocol = location.protocol === 'https:' ? 'wss' : 'ws'
+  const wsUrl = `${protocol}://${location.host}${CG_DDD_BASE}/ws/progress`
+  const ws = token ? new WebSocket(wsUrl, [`bearer.${token}`]) : new WebSocket(wsUrl)
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data) as CGDDDWSMessage
+      // 过滤非本 source 的消息（heartbeat/connected/pong 透传）
+      if (
+        source &&
+        msg.sourceName &&
+        msg.sourceName !== source &&
+        msg.type !== 'connected' &&
+        msg.type !== 'heartbeat' &&
+        msg.type !== 'pong'
+      ) {
+        return
+      }
+      onMessage({
+        log: msg.message || msg.type,
+        status: msg.sourceName
+          ? {
+              running: msg.status === 'running',
+              last_run: msg.timestamp,
+              last_duration: null,
+              last_result: null,
+              start_error: msg.status === 'error' ? msg.message : null,
+              pid: null
+            }
+          : undefined
+      })
+    } catch (error) {
+      console.error('[cattle-global-ws] error:', error)
+    }
+  }
+  ws.onerror = (e) => onError?.(e)
+  ws.onclose = (e) => onClose?.(e)
+  return ws
 }
 
 // ── Cattle Global 类型定义 ──
@@ -543,7 +718,6 @@ export type CattleGlobalScriptKey =
   | 'agro_climate'
   | 'state_climate'
   | 'fao'
-  | 'oecd'
   | 'nass'
 
 /** 脚本运行状态 */
@@ -721,7 +895,7 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
   // 批量导入（group: 'import'）
   {
     key: 'fao',
-    displayName: '🏛️ FAO',
+    displayName: '🌐 FAO',
     scriptName: 'import_fao_extra.py',
     targetDb: 'cattle_fao.db',
     estimatedDuration: '10-60min',
@@ -730,17 +904,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     badges: ['极低频'],
     order: 14
   },
-  {
-    key: 'oecd',
-    displayName: '🏢 OECD',
-    scriptName: 'import_oecd.py',
-    targetDb: 'cattle_oecd.db',
-    estimatedDuration: '1-5min',
-    group: 'import',
-    disabled: false,
-    badges: ['极低频'],
-    order: 15
-  },
+  // 注：oecd 于 2026-07-10 彻底从系统移除（cattle_oecd.db 已删除，后端 COLLECTOR_REGISTRY / _SOURCE_META 已清理）
+  // 2026-07-11：order 从 16 重排为 15（移除 oecd 后的 15 张卡片序号连续 1-15）
   {
     key: 'nass',
     displayName: '🇺🇸 USDA NASS',
@@ -750,7 +915,7 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'import',
     disabled: false,
     badges: ['极低频'],
-    order: 16
+    order: 15
   }
 ]
 
@@ -774,76 +939,6 @@ export const CATTLE_GLOBAL_UNREACHABLE: CattleGlobalUnreachableSource[] = [
     reason: 'Cloudflare 防护阻断'
   }
 ]
-
-// ── Cattle Global API 函数 ──
-
-/** 启动脚本 */
-export async function startCattleGlobalScript(
-  scriptKey: string
-): Promise<{ success: boolean; message: string }> {
-  return fetchCGJSON<{ success: boolean; message: string }>(`/start/${scriptKey}`, {
-    method: 'POST',
-    body: JSON.stringify({})
-  })
-}
-
-/** 停止脚本 */
-export async function stopCattleGlobalScript(
-  scriptKey: string
-): Promise<{ success: boolean; message: string }> {
-  return fetchCGJSON<{ success: boolean; message: string }>(`/stop/${scriptKey}`, {
-    method: 'POST',
-    body: JSON.stringify({})
-  })
-}
-
-/** 获取全部脚本状态 */
-export async function getCattleGlobalAllStatus(): Promise<Record<string, CattleGlobalStatus>> {
-  const res = await fetchCGJSON<{ data: Record<string, CattleGlobalStatus> }>('/status')
-  return res.data
-}
-
-/** 获取单个脚本状态 */
-export async function getCattleGlobalStatus(scriptKey: string): Promise<CattleGlobalStatus> {
-  const res = await fetchCGJSON<{ data: CattleGlobalStatus }>(`/status/${scriptKey}`)
-  return res.data
-}
-
-/** 获取日志 */
-export async function getCattleGlobalLogs(scriptKey: string, limit = 200): Promise<string[]> {
-  const res = await fetchCGJSON<{ data: string[] }>(`/logs/${scriptKey}?limit=${limit}`)
-  return res.data
-}
-
-/** 清空日志 */
-export async function clearCattleGlobalLogs(scriptKey: string): Promise<{ success: boolean }> {
-  return fetchCGJSON<{ success: boolean }>(`/logs/${scriptKey}`, {
-    method: 'DELETE'
-  })
-}
-
-/** 创建 WebSocket 连接（实时日志流） */
-export function createCattleGlobalLogWebSocket(
-  scriptKey: string,
-  token: string,
-  onMessage: (data: { log?: string; status?: CattleGlobalStatus }) => void,
-  onClose?: (event: CloseEvent) => void,
-  onError?: (event: Event) => void
-): WebSocket {
-  const protocol = location.protocol === 'https:' ? 'wss' : 'ws'
-  const wsUrl = `${protocol}://${location.host}${CG_BASE}/ws/logs/${scriptKey}`
-  const ws = token ? new WebSocket(wsUrl, [`bearer.${token}`]) : new WebSocket(wsUrl)
-  ws.onmessage = (e) => {
-    try {
-      onMessage(JSON.parse(e.data))
-    } catch (error) {
-      console.error('[cattle-global-ws] error:', error)
-    }
-  }
-  ws.onerror = (e) => onError?.(e)
-  ws.onclose = (e) => onClose?.(e)
-  return ws
-}
 
 // ═══════════════════════════════════════════════════════════════
 // Cattle Global DDD API（DDD 重构后的新接口）
@@ -879,6 +974,42 @@ export interface CGDDDAllStatus {
   data: CGDDDSourceStatus[]
   total: number
   error?: string | null
+}
+
+/** 采集日志条目（DDD CrawlLogItem 对应）。 */
+export interface CGDDDCrawlLogItem {
+  id: number
+  sourceName: string
+  tableName: string
+  status: string
+  rowsInserted: number
+  startedAt: string | null
+  completedAt: string | null
+  errorMessage: string | null
+}
+
+/** 采集日志列表响应。 */
+export interface CrawlLogsResult {
+  sourceName: string
+  logs: CGDDDCrawlLogItem[]
+  total: number
+}
+
+/** 采集日志清空响应。 */
+export interface CrawlLogsClearResult {
+  sourceName: string
+  deleted: number
+  success: boolean
+}
+
+/** 把单条采集日志格式化为 UI 文本行（供老 getCattleGlobalLogs 返回 string[]）。 */
+function formatCrawlLogLine(item: CGDDDCrawlLogItem): string {
+  const ts = item.startedAt ?? item.completedAt ?? ''
+  const head = `[${item.status.toUpperCase()}] ${ts}`
+  if (item.status === 'failed' && item.errorMessage) {
+    return `${head} ${item.tableName} (${item.rowsInserted} rows) — ${item.errorMessage}`
+  }
+  return `${head} ${item.tableName} (${item.rowsInserted} rows)`
 }
 
 export interface CGDDDFetchTask {

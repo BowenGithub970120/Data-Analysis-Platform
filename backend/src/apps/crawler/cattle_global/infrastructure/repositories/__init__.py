@@ -6,6 +6,7 @@
 """
 
 from backend.src.apps.crawler.cattle_global.infrastructure.repositories._base_repositories import (  # noqa: F401
+    _SOURCE_META,
     SqlCrawlCheckpointRepository,
     SqlDataQueryRepository,
     SqlDataSourceRepository,
@@ -21,4 +22,5 @@ __all__ = [
     "SqlCrawlCheckpointRepository",
     "SqlDataQueryRepository",
     "CrawlLogRepository",
+    "_SOURCE_META",
 ]

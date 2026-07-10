@@ -182,6 +182,48 @@ class WSProgressMessage(BaseModel):
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 采集日志（2026-07-10 新增，迁移前端爬虫控制台）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+class CrawlLogItem(BaseModel):
+    """单条采集日志条目。"""
+
+    id: int = 0
+    sourceName: str = ""
+    tableName: str = ""
+    status: str = ""
+    rowsInserted: int = 0
+    startedAt: str | None = None
+    completedAt: str | None = None
+    errorMessage: str | None = None
+
+
+class CrawlLogsResponse(BaseModel):
+    """采集日志列表响应。
+
+    返回结构：
+    {
+      "sourceName": "brazil",
+      "logs": [...],   # 按 startedAt 降序
+      "total": 12
+    }
+    """
+
+    sourceName: str = ""
+    logs: list[CrawlLogItem] = Field(default_factory=list)
+    total: int = 0
+
+
+class CrawlLogsClearResponse(BaseModel):
+    """采集日志清空响应。"""
+
+    sourceName: str = ""
+    deleted: int = 0
+    success: bool = True
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 4 个采样接口响应（CP2 T03）
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
