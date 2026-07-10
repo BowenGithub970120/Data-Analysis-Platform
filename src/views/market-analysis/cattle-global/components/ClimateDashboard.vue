@@ -1,18 +1,21 @@
+<!--
+  ClimateDashboard — 气候数据仪表盘（重构版）
+
+  4 状态通过 BaseDashboard 统一渲染；
+  速查卡通过 #impact 插槽；
+  5 个 ChainSection 由 5 个子组件分别管理展开状态（Monitor 默认折叠）。
+-->
 <template>
-  <div class="climate-dashboard">
-    <!-- 加载中骨架屏 -->
-    <div v-if="loading" class="climate-dashboard__loading">
-      <el-skeleton :rows="4" animated />
-    </div>
-
-    <!-- 数据为空 -->
-    <div v-else-if="!hasData" class="climate-dashboard__empty">
-      <el-empty description="暂无气候数据" />
-    </div>
-
-    <!-- 数据内容 -->
-    <template v-else-if="data">
-      <!-- 影响传导说明卡片 -->
+  <BaseDashboard
+    :data="displayData"
+    :loading="loading"
+    :error="error"
+    :skeleton-rows="4"
+    empty-title="暂无气候数据"
+    empty-description=""
+    @retry="$emit('retry')"
+  >
+    <template #impact>
       <div class="climate-dashboard__impact">
         <div class="climate-dashboard__impact-title">气候信号 → 牧区影响 速查</div>
         <div class="climate-dashboard__impact-grid">
@@ -34,111 +37,69 @@
           </div>
         </div>
       </div>
-
-      <!-- A. ENSO主信号 — 默认展开 -->
-      <EnsoSection v-model:open="openEnso" :data="data" />
-
-      <!-- B. 放大/衰减 — 默认展开 -->
-      <AmplifierSection v-model:open="openAmplifier" :data="data" />
-
-      <!-- C. 区域冲击 — 默认展开 -->
-      <RegionalSection v-model:open="openRegional" :data="data" />
-
-      <!-- D. 背景趋势 — 默认展开 -->
-      <BackgroundSection v-model:open="openBackground" :data="data" />
-
-      <!-- E. 高频监测 — 默认折叠 -->
-      <MonitorSection v-model:open="openMonitor" :data="data" />
     </template>
-  </div>
+
+    <template #default>
+      <EnsoSection v-model:open="openEnso" :data="props.data" />
+      <AmplifierSection v-model:open="openAmplifier" :data="props.data" />
+      <RegionalSection v-model:open="openRegional" :data="props.data" />
+      <BackgroundSection v-model:open="openBackground" :data="props.data" />
+      <MonitorSection v-model:open="openMonitor" :data="props.data" />
+    </template>
+  </BaseDashboard>
 </template>
 
 <script setup lang="ts">
   /**
-   * ClimateDashboard - 气候数据仪表盘（v2.4 — 全量 20 张图）
+   * ClimateDashboard — 气候数据仪表盘（重构版）
    *
-   * 5 个 ChainSection 拆分子组件：
-   *   - EnsoSection         A 段 5 图（ENSO主信号）
-   *   - AmplifierSection    B 段 3 图（PDO + 暖池）
-   *   - RegionalSection     C 段 8 图（区域冲击信号）
-   *   - BackgroundSection   D 段 2 图（全球温度背景）
-   *   - MonitorSection      E 段 2 图（MJO + OLR 高频，默认折叠）
-   *
-   * 数据由父级 index.vue 加载后通过 props.data 传入。
-   * 子组件按需计算各 builder option，懒渲染（ChainSection v-if 折叠时销毁子节点）。
+   * 4 状态 + 重试已上提至 DashboardForTab；本组件只负责内容渲染。
+   * 速查卡通过 BaseDashboard #impact 插槽渲染。
+   * 5 个 ChainSection 由 5 个子组件分别管理展开状态（A-D 默认展开，E 默认折叠）。
    */
-  defineOptions({ name: 'ClimateDashboard' })
-
   import { ref, computed } from 'vue'
-  import type { ClimateData } from '@/types/cattle-global'
+  import BaseDashboard from './dashboard/BaseDashboard.vue'
   import EnsoSection from './climate/EnsoSection.vue'
   import AmplifierSection from './climate/AmplifierSection.vue'
   import RegionalSection from './climate/RegionalSection.vue'
   import BackgroundSection from './climate/BackgroundSection.vue'
   import MonitorSection from './climate/MonitorSection.vue'
 
-  // ── Props ──
+  defineOptions({ name: 'ClimateDashboard' })
 
   const props = defineProps<{
-    /** 气候数据（已按 dateStart/dateEnd 在第一层过滤过） */
-    data: ClimateData | null
-    /** 是否加载中 */
+    data: any
     loading: boolean
-    /** 数据周期起点（第一层过滤） */
-    dateStart?: string | null
-    /** 数据周期终点（第一层过滤） */
-    dateEnd?: string | null
+    error: string | null
   }>()
 
-  // ── 默认展开策略 ──
+  defineEmits<{
+    (e: 'retry'): void
+  }>()
 
-  // A/B/C/D 默认展开，E（高频监测）默认折叠
+  // ── 是否有数据（任一关键数组非空） ──
+  const hasData = computed(() => {
+    if (!props.data) return false
+    return (
+      (props.data.oni?.length ?? 0) > 0 ||
+      (props.data.soi?.length ?? 0) > 0 ||
+      (props.data.pdo?.length ?? 0) > 0 ||
+      (props.data.gistempMonthly?.length ?? 0) > 0
+    )
+  })
+
+  // 当 hasData 为 false 时，让 BaseDashboard 走空态
+  const displayData = computed(() => (hasData.value ? props.data : null))
+
+  // ── 默认展开策略（A-D 展开，E 折叠） ──
   const openEnso = ref(true)
   const openAmplifier = ref(true)
   const openRegional = ref(true)
   const openBackground = ref(true)
   const openMonitor = ref(false)
-
-  // ── 是否有数据 ──
-
-  const hasData = computed(() => {
-    if (!props.data) return false
-    return (
-      props.data.oni.length > 0 ||
-      props.data.soi.length > 0 ||
-      props.data.pdo.length > 0 ||
-      props.data.gistempMonthly.length > 0
-    )
-  })
 </script>
 
 <style scoped lang="scss">
-  .climate-dashboard {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-
-    @media (max-width: 767.98px) {
-      gap: 12px;
-    }
-  }
-
-  .climate-dashboard__loading,
-  .climate-dashboard__empty {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 400px;
-
-    @media (max-width: 767.98px) {
-      min-height: 300px;
-    }
-  }
-
-  .climate-dashboard__loading {
-    padding: 24px;
-  }
-
   .climate-dashboard__impact {
     padding: 12px 16px;
     background: var(--default-box-color);
@@ -148,10 +109,10 @@
   }
 
   .climate-dashboard__impact-title {
+    margin-bottom: 8px;
     font-size: 13px;
     font-weight: 600;
     color: var(--text-primary);
-    margin-bottom: 8px;
   }
 
   .climate-dashboard__impact-grid {
@@ -159,22 +120,22 @@
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: 6px 12px;
 
-    @media (max-width: 767.98px) {
+    @media (width <= 767.98px) {
       grid-template-columns: 1fr;
     }
   }
 
   .climate-dashboard__impact-item {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     font-size: 12px;
   }
 
   .climate-dashboard__impact-signal {
+    min-width: 60px;
     font-weight: 600;
     color: var(--art-primary, #5b8def);
-    min-width: 60px;
   }
 
   .climate-dashboard__impact-region {

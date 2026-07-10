@@ -1,0 +1,71 @@
+<!--
+  DashboardForTab — 根据 outerTab 路由到对应 dashboard
+
+  设计目标：index.vue 不需要知道有哪几个 dashboard、每个怎么连 store。
+  本组件统一处理：
+    - 根据 tab 选 dashboard
+    - 从 store 读 data/loading/error
+    - 监听 @retry → store.loadTabData(tab, { force: true })
+-->
+<template>
+  <component
+    :is="dashboardComponent"
+    :data="data"
+    :loading="loading"
+    :error="error"
+    @retry="onRetry"
+  />
+</template>
+
+<script setup lang="ts">
+  /**
+   * DashboardForTab — 路由到具体 dashboard
+   *
+   * 添加新 tab：
+   *   1. 在 chain-sections / dashboard-loaders 注册 loader
+   *   2. 在 DASHBOARD_MAP 加一项 { tab, component }
+   *   3. index.vue 的 outerTabs 加一项
+   * 无需修改本组件其他代码。
+   */
+  import { computed } from 'vue'
+  import type { OuterTabName } from '@/types/cattle-global'
+  import { useCattleGlobalStore } from '@/store/modules/cattle-global'
+  import BrazilDashboard from '../BrazilDashboard.vue'
+  import ArgentinaDashboard from '../ArgentinaDashboard.vue'
+  import CountryDashboard from '../CountryDashboard.vue'
+  import ClimateDashboard from '../ClimateDashboard.vue'
+
+  defineOptions({ name: 'DashboardForTab' })
+
+  const props = defineProps<{
+    tab: OuterTabName
+  }>()
+
+  // ── 路由表 ──
+  // 注：CountryDashboard 已通用化，6 国（URU/USA/CAN/AUS/NZL/EUR）都走它。
+  const DASHBOARD_MAP: Record<string, any> = {
+    brazil: BrazilDashboard,
+    argentina: ArgentinaDashboard,
+    uruguay: CountryDashboard,
+    usa: CountryDashboard,
+    canada: CountryDashboard,
+    australia: CountryDashboard,
+    new_zealand: CountryDashboard,
+    europe: CountryDashboard,
+    climate: ClimateDashboard
+    // 'global' tab 已删除，无对应 dashboard
+  }
+
+  const dashboardComponent = computed(() => DASHBOARD_MAP[props.tab] || null)
+
+  // ── 从 store 读取当前 tab 状态 ──
+  const store = useCattleGlobalStore()
+  const data = computed(() => store.dashboardData[props.tab] ?? null)
+  const loading = computed(() => !!store.dashboardLoading[props.tab])
+  const error = computed(() => store.dashboardError[props.tab] ?? null)
+
+  // ── 重试 ──
+  function onRetry() {
+    store.loadTabData(props.tab, { force: true })
+  }
+</script>

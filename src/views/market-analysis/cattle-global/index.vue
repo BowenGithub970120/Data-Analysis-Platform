@@ -77,8 +77,8 @@
             <button
               v-if="isDataStale"
               class="cgv2-timestamp__refresh"
-              @click="refreshCurrentTab"
               title="刷新数据"
+              @click="refreshCurrentTab"
             >
               刷新
             </button>
@@ -100,72 +100,33 @@
       >
     </div>
 
-    <!-- 国家 Tab 内容 -->
-    <div v-show="isCountryTab" class="cgv2-data-area">
-      <template v-if="countryTabMounted">
-        <!-- 巴西专属仪表盘 -->
-        <BrazilDashboard v-if="activeTab === 'brazil'" :date-start="cattleStore.displayDateStart" :date-end="cattleStore.displayDateEnd" />
-        <!-- 阿根廷专属仪表盘 -->
-        <ArgentinaDashboard v-else-if="activeTab === 'argentina'" :date-start="cattleStore.displayDateStart" :date-end="cattleStore.displayDateEnd" />
-        <!-- 其他国家通用仪表盘 -->
-        <CountryDashboard
-          v-else
-          :country-id="activeTab as CountryId"
-          :date-start="cattleStore.displayDateStart"
-          :date-end="cattleStore.displayDateEnd"
-        />
-      </template>
-      <div v-else class="cgv2-skeleton">
-        <ElSkeleton :rows="8" animated />
-      </div>
+    <!-- 数据区域：统一由 DashboardForTab 路由 -->
+    <div class="cgv2-data-area">
+      <DashboardForTab :tab="activeTab" />
     </div>
-
-    <!-- 气候 Tab 内容（v2.4：20 张图不参与日期过滤，气候数据为全量历史指标） -->
-    <!-- 气候 Tab 内容（v2.4：日期范围作为第一层过滤，dataZoom 作为第二层） -->
-    <div v-show="activeTab === 'climate'" class="cgv2-data-area">
-      <ClimateDashboard
-        :data="climateData"
-        :loading="climateLoading"
-        :date-start="cattleStore.displayDateStart"
-        :date-end="cattleStore.displayDateEnd"
-      />
-    </div>
-
-    <!-- 全球 Tab 内容 -->
-    <!-- 全球 Tab 内容（已删除） -->
   </div>
 </template>
 
 <script setup lang="ts">
   /**
-   * Cattle Global 行情仪表盘 v2.1 — 响应式优化版
+   * Cattle Global 行情仪表盘 v3.0 — 架构统一版
    *
-   * 优化点：
-   *   1. 外层Tab从ElTabs card型 → 响应式导航（桌面端下拉+快捷按钮，移动端横向滚动）
-   *   2. 全球Tab增加年份范围筛选器 + KPI卡片点击联动
-   *   3. 添加数据更新时间戳
-   *   4. 统一格式化函数 → formatters.ts
-   *   5. 修复硬编码色值 → CSS变量
+   * 重构点：
+   *   1. 4 个 Dashboard 统一通过 DashboardForTab 路由（数据/状态/重试 全部走 Pinia store）
+   *   2. 移除了 4 个 defineAsyncComponent + 手写加载逻辑
+   *   3. 切 Tab → 自动读 store 缓存；日期变化 → 触发 loadTabData(force)
+   *   4. 各 dashboard 通过 BaseDashboard 统一渲染 4 状态（loading/error/empty/data）
    */
   defineOptions({ name: 'CattleGlobalChartsOverview' })
 
-  import { ref, computed, onMounted, watch, defineAsyncComponent } from 'vue'
+  import { ref, computed, onMounted, watch } from 'vue'
   import dayjs from 'dayjs'
-  import type { CountryId, OuterTabName, OuterTabConfig, ClimateData } from '@/types/cattle-global'
-  import { aggregateClimateData } from '@/utils/cattle-global/country-aggregator'
+  import type { CountryId, OuterTabName, OuterTabConfig } from '@/types/cattle-global'
   import { formatRelativeTime, isDataStale as checkStale } from '@/utils/cattle-global/formatters'
   import { useCattleGlobalStore } from '@/store/modules/cattle-global'
-  // PR-3 (A5): 直接 import _shared/ChartTableCard，避免走 compat 壳
-  import ChartCard from '../_shared/ChartTableCard.vue'
-
-  // PR-3 (A1): 3 个 Dashboard 改为 defineAsyncComponent 异步加载。
-  // 切换 Tab 时按需拉取对应 chunk，首屏只加载活跃 Tab。
-  const BrazilDashboard = defineAsyncComponent(() => import('./components/BrazilDashboard.vue'))
-  const ArgentinaDashboard = defineAsyncComponent(
-    () => import('./components/ArgentinaDashboard.vue')
-  )
-  const CountryDashboard = defineAsyncComponent(() => import('./components/CountryDashboard.vue'))
-  const ClimateDashboard = defineAsyncComponent(() => import('./components/ClimateDashboard.vue'))
+  import DashboardForTab from './components/dashboard/DashboardForTab.vue'
+  // 副作用 import：触发 registerDashboardLoader 把 9 个 tab 的 loader 注册到 store
+  import './components/dashboard/dashboard-loaders'
 
   const cattleStore = useCattleGlobalStore()
 
@@ -234,10 +195,8 @@
   // ── 响应式状态 ──
 
   const activeTab = ref<OuterTabName>('brazil')
-  const climateData = ref<ClimateData | null>(null)
-  const climateLoading = ref(false)
-  const countryTabMounted = ref(false)
-  const lastUpdated = ref<string | null>(null)
+  // 时间戳直接从 store 读（per-tab 缓存独立）
+  const lastUpdated = computed(() => cattleStore.dashboardTimestamp[activeTab.value] ?? null)
 
   // ── 全局日期范围 ──
 
@@ -271,19 +230,15 @@
     }
   }
 
-  // 监听日期变化 → 重新加载气候数据（第一层过滤：日期范围）
+  // 日期范围变化 → 强制刷新当前 tab
   watch(
     () => [cattleStore.displayDateStart, cattleStore.displayDateEnd],
     () => {
-      if (activeTab.value === 'climate') {
-        loadClimateData()
-      } else {
-        updateTimestamp()
-      }
+      cattleStore.loadTabData(activeTab.value, { force: true })
     }
   )
 
-  /** 当前 Tab 标签文案 */
+  // 当前 Tab 标签文案
   const activeTabLabel = computed(() => {
     const tab = outerTabs.find((t) => t.name === activeTab.value)
     return tab?.label ?? activeTab.value
@@ -296,60 +251,28 @@
 
   const isDataStale = computed(() => checkStale(lastUpdated.value, 1))
 
-  // ── Tab 切换回调 ──
+  // ── Tab 切换回调（缓存命中时不重载） ──
 
   function onTabChange(tabName: string | OuterTabName): void {
     const name = String(tabName) as OuterTabName
     if (name === activeTab.value) return
     activeTab.value = name
-
-    if (isCountryTab.value && !countryTabMounted.value) {
-      countryTabMounted.value = true
-    }
-    if (name === 'climate' && !climateData.value) {
-      loadClimateData()
-    }
+    // 切到未访问过的 tab → 触发加载（已访问过则走 store 缓存，跳过）
+    cattleStore.loadTabData(name)
   }
 
-  async function loadClimateData(): Promise<void> {
-    climateLoading.value = true
-    try {
-      // 第一层：日期范围（来自顶部"数据周期"选择器）→ 后端 SQL 过滤
-      const range =
-        cattleStore.displayDateStart && cattleStore.displayDateEnd
-          ? { start: cattleStore.displayDateStart, end: cattleStore.displayDateEnd }
-          : undefined
-      climateData.value = await aggregateClimateData(range)
-      updateTimestamp()
-    } catch {
-      climateData.value = null
-    } finally {
-      climateLoading.value = false
-    }
-  }
-
-  // ── 刷新 ──
+  // ── 刷新当前 tab（强制重载） ──
 
   function refreshCurrentTab(): void {
-    if (activeTab.value === 'climate') {
-      climateData.value = null
-      loadClimateData()
-    } else if (isCountryTab.value) {
-      // 国家Tab由CountryDashboard内部管理，这里只更新时间戳
-      updateTimestamp()
-    }
-  }
-
-  function updateTimestamp(): void {
-    lastUpdated.value = new Date().toISOString()
+    cattleStore.loadTabData(activeTab.value, { force: true })
   }
 
   // ── 首屏激活 ──
 
-  onMounted(() => {
+  onMounted(async () => {
     initDateRange()
-    countryTabMounted.value = true
-    updateTimestamp()
+    // 预加载首个 tab（其余 tab 在用户切换时按需加载）
+    await cattleStore.loadTabData(activeTab.value)
   })
 </script>
 
@@ -367,20 +290,20 @@
 
   .cgv2-header {
     display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
     padding: 12px 16px;
     background: var(--default-box-color);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-xs);
-    flex-wrap: wrap;
   }
 
   .cgv2-header__current {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
   }
 
   .cgv2-header__current-label {
@@ -413,37 +336,37 @@
 
   .cgv2-header__nav {
     display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
     flex: 1;
+    flex-wrap: wrap;
+    gap: 6px;
     justify-content: center;
   }
 
   .cgv2-tab-btn {
     display: inline-flex;
-    align-items: center;
     gap: 4px;
+    align-items: center;
     padding: 6px 12px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    cursor: pointer;
+    background: transparent;
     border: 1px solid var(--default-border);
     border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-secondary);
-    font-size: 13px;
-    cursor: pointer;
     transition: all 0.2s ease;
-    white-space: nowrap;
 
     &:hover {
-      border-color: var(--art-primary, #5b8def);
       color: var(--art-primary, #5b8def);
-      background: var(--art-primary-10, rgba(91, 141, 239, 0.1));
+      background: var(--art-primary-10, rgb(91 141 239 / 10%));
+      border-color: var(--art-primary, #5b8def);
     }
 
     &--active {
-      border-color: var(--art-primary, #5b8def);
-      color: var(--art-primary, #5b8def);
-      background: var(--art-primary-10, rgba(91, 141, 239, 0.1));
       font-weight: 600;
+      color: var(--art-primary, #5b8def);
+      background: var(--art-primary-10, rgb(91 141 239 / 10%));
+      border-color: var(--art-primary, #5b8def);
     }
   }
 
@@ -474,15 +397,15 @@
   .cgv2-mobile-tab {
     flex-shrink: 0;
     padding: 8px 14px;
-    border: none;
-    border-bottom: 2px solid transparent;
-    background: transparent;
-    color: var(--text-secondary);
     font-size: 13px;
     font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s ease;
+    color: var(--text-secondary);
     white-space: nowrap;
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s ease;
 
     &:hover {
       color: var(--text-primary);
@@ -498,15 +421,15 @@
 
   .cgv2-header__controls {
     display: flex;
-    align-items: center;
-    gap: 12px;
     flex-shrink: 0;
+    gap: 12px;
+    align-items: center;
   }
 
   .cgv2-date-range {
     display: flex;
-    align-items: center;
     gap: 6px;
+    align-items: center;
   }
 
   .cgv2-date-range__label {
@@ -521,17 +444,17 @@
 
   .cgv2-timestamp {
     display: inline-flex;
-    align-items: center;
     gap: 6px;
+    align-items: center;
     padding: 4px 10px;
-    border-radius: var(--radius-sm);
-    background: var(--bg-secondary, #f5f7fa);
     font-size: 12px;
     color: var(--text-muted);
+    background: var(--bg-secondary, #f5f7fa);
+    border-radius: var(--radius-sm);
 
     &--stale {
       color: var(--art-warning, #f59e0b);
-      background: rgba(245, 158, 11, 0.08);
+      background: rgb(245 158 11 / 8%);
     }
 
     &--loading {
@@ -540,11 +463,11 @@
   }
 
   .cgv2-timestamp__dot {
+    flex-shrink: 0;
     width: 6px;
     height: 6px;
-    border-radius: 50%;
     background: var(--art-success, #22c55e);
-    flex-shrink: 0;
+    border-radius: 50%;
 
     .cgv2-timestamp--stale & {
       background: var(--art-warning, #f59e0b);
@@ -562,17 +485,17 @@
 
   .cgv2-timestamp__refresh {
     padding: 2px 8px;
-    border: 1px solid currentColor;
-    border-radius: var(--radius-xs);
-    background: transparent;
-    color: inherit;
     font-size: 11px;
+    color: inherit;
     cursor: pointer;
+    background: transparent;
+    border: 1px solid currentcolor;
+    border-radius: var(--radius-xs);
     transition: all 0.15s ease;
 
     &:hover {
-      background: var(--art-warning, #f59e0b);
       color: #fff;
+      background: var(--art-warning, #f59e0b);
       border-color: var(--art-warning, #f59e0b);
     }
   }
@@ -585,8 +508,8 @@
 
   .cgv2-page-title {
     display: flex;
-    align-items: baseline;
     gap: 12px;
+    align-items: baseline;
   }
 
   .cgv2-page-title__text {
@@ -616,100 +539,9 @@
     border-radius: var(--radius-lg);
   }
 
-  // ── 全球Tab ──
-
-  .cgv2-global {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .cgv2-global__toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 12px 16px;
-    background: var(--default-box-color);
-    border: 1px solid var(--default-border);
-    border-radius: var(--radius-md);
-  }
-
-  .cgv2-global__toolbar-left {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex: 1;
-  }
-
-  .cgv2-global__toolbar-label {
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--text-secondary);
-    white-space: nowrap;
-  }
-
-  .cgv2-global__year-slider {
-    flex: 1;
-    max-width: 400px;
-  }
-
-  .cgv2-global__toolbar-hint {
-    font-size: 12px;
-    color: var(--text-muted);
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .cgv2-global__kpi-row {
-    display: flex;
-    gap: 12px;
-  }
-
-  .cgv2-global__kpi {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 14px 20px;
-    background: var(--default-box-color);
-    border: 1px solid var(--default-border);
-    border-radius: var(--radius-md);
-    flex: 1;
-    cursor: pointer;
-    transition: all 0.2s ease;
-
-    &:hover {
-      border-color: var(--art-primary, #5b8def);
-      box-shadow: var(--shadow-sm);
-    }
-
-    &--active {
-      border-color: var(--art-primary, #5b8def);
-      background: var(--art-primary-10, rgba(91, 141, 239, 0.08));
-      box-shadow: 0 0 0 1px var(--art-primary, #5b8def) inset;
-    }
-  }
-
-  .cgv2-global__kpi-label {
-    font-size: 12px;
-    color: var(--text-muted);
-  }
-
-  .cgv2-global__kpi-value {
-    font-size: 22px;
-    font-weight: 700;
-    color: var(--text-primary);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .cgv2-global__kpi-unit {
-    font-size: 12px;
-    color: var(--text-muted);
-  }
-
   // ── 响应式 ──
 
-  @media (max-width: 1023.98px) {
+  @media (width <= 1023.98px) {
     .cgv2-header__current {
       flex: 1;
     }
@@ -723,18 +555,18 @@
     }
   }
 
-  @media (max-width: 767.98px) {
+  @media (width <= 767.98px) {
     .cgv2-header {
       flex-direction: column;
-      align-items: stretch;
       gap: 8px;
+      align-items: stretch;
       padding: 8px 12px;
     }
 
     .cgv2-header__controls {
       flex-wrap: wrap;
-      justify-content: flex-end;
       gap: 6px;
+      justify-content: flex-end;
     }
 
     .cgv2-header__timestamp {
@@ -745,21 +577,6 @@
       flex: 1;
       min-width: 0;
     }
-
-    .cgv2-global__kpi-row {
-      flex-direction: column;
-    }
-
-    .cgv2-global__toolbar-left {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 8px;
-    }
-
-    .cgv2-global__year-slider {
-      max-width: 100%;
-      width: 100%;
-    }
   }
 
   // ── 动画 ──
@@ -769,6 +586,7 @@
     100% {
       opacity: 1;
     }
+
     50% {
       opacity: 0.4;
     }
