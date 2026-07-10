@@ -12,7 +12,7 @@ export type CountryId =
   | 'europe'
 
 /** 外层 Tab 名称 */
-export type OuterTabName = CountryId | 'climate' | 'global'
+export type OuterTabName = CountryId | 'climate'
 
 /** 内层子 Tab 名称（产业链段维度：上游/中游/下游/出口） */
 export type SubTabName = 'upstream' | 'midstream' | 'downstream' | 'trade'
