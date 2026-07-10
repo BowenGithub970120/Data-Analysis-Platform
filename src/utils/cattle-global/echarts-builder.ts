@@ -240,9 +240,17 @@ function formatSeriesName(rawName: string): string {
 
 /**
  * 安全解析日期值
- * 支持: Date 对象, ISO 字符串, "YYYY-MM-DD", "YYYY", "YYYYMM"
+ * 支持格式:
+ *   - Date 对象
+ *   - ISO 字符串: "2021-01-15"、"2021-01-15T00:00:00"、"2021-01-15 00:00:00"
+ *   - "YYYY": 纯年份
+ *   - "YYYYMM" / "YYYY-MM": 年月
+ *   - "YYYYQn" / "YYYY-Qn": 季度（如 "2021Q1"、"2021-Q1"）
+ *   - "X trimestre YYYY" / "Xº trimestre YYYY": 葡语季度
+ *   - "As at <Month> <Day> YYYY": 英文文本日期
+ *   - "Q1 2021" / "Q4 2025": 反序季度
  */
-function parseDateValue(value: unknown): Date | null {
+export function parseDateValue(value: unknown): Date | null {
   if (value === null || value === undefined) return null
 
   if (value instanceof Date) {
@@ -269,7 +277,72 @@ function parseDateValue(value: unknown): Date | null {
     return new Date(Number(monthMatch[1]), Number(monthMatch[2]) - 1, 1)
   }
 
+  // 尝试 "YYYYQn" / "YYYY-Qn" / "YYYY Qn" 季度格式
+  const quarterMatch = str.match(/^(\d{4})[-\s]?Q([1-4])$/i)
+  if (quarterMatch) {
+    const year = Number(quarterMatch[1])
+    const q = Number(quarterMatch[2])
+    return new Date(year, (q - 1) * 3, 1)
+  }
+
+  // 尝试 "Qn YYYY" 反序季度
+  const qReverseMatch = str.match(/^Q([1-4])[-\s]?(\d{4})$/i)
+  if (qReverseMatch) {
+    const q = Number(qReverseMatch[1])
+    const year = Number(qReverseMatch[2])
+    return new Date(year, (q - 1) * 3, 1)
+  }
+
+  // 尝试 "X trimestre YYYY" 葡语季度（如 "1º trimestre 1997"、"1 trimestre 2025"）
+  const ptQuarterMatch = str.match(/^(\d+)[ºª°]?\s*trimestre\s+(\d{4})$/i)
+  if (ptQuarterMatch) {
+    const q = Number(ptQuarterMatch[1])
+    const year = Number(ptQuarterMatch[2])
+    if (q >= 1 && q <= 4) {
+      return new Date(year, (q - 1) * 3, 1)
+    }
+  }
+
+  // 尝试 "As at <Month> <Day> YYYY" 英文文本日期（如 "As at June 30 1994"）
+  const asAtMatch = str.match(/^as\s+at\s+(\w+)\s+(\d{1,2}),?\s+(\d{4})$/i)
+  if (asAtMatch) {
+    const monthName = asAtMatch[1].toLowerCase()
+    const day = Number(asAtMatch[2])
+    const year = Number(asAtMatch[3])
+    const monthIdx = MONTH_NAME_TO_IDX[monthName]
+    if (monthIdx !== undefined) {
+      return new Date(year, monthIdx, day)
+    }
+  }
+
   return null
+}
+
+const MONTH_NAME_TO_IDX: Record<string, number> = {
+  jan: 0,
+  january: 0,
+  feb: 1,
+  february: 1,
+  mar: 2,
+  march: 2,
+  apr: 3,
+  april: 3,
+  may: 4,
+  jun: 5,
+  june: 5,
+  jul: 6,
+  july: 6,
+  aug: 7,
+  august: 7,
+  sep: 8,
+  sept: 8,
+  september: 8,
+  oct: 9,
+  october: 9,
+  nov: 10,
+  november: 10,
+  dec: 11,
+  december: 11
 }
 
 /**
