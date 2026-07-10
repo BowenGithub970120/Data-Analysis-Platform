@@ -11,6 +11,7 @@ import type { PriceSeries } from '@/types/cattle-global'
 import { fetchCountryTables, fetchCrossSourceData } from './fetcher'
 import { resolveFaoItemName } from '@/utils/cattle-global/fao-item-dict'
 import { resolveComtradeItemName } from '@/utils/cattle-global/comtrade-item-dict'
+import { filterByDateRange, filterRecordByDateRange } from './date-filter'
 
 // ── 类型 ──
 
@@ -159,7 +160,10 @@ export function buildComtradeSeries(rows: any[]): {
 
 // ── 主加载函数（通过 fetcher 聚合器路径）──
 
-export async function loadArgentinaDataViaAggregator(): Promise<ArgentinaDashboardData> {
+export async function loadArgentinaDataViaAggregator(
+  dateStart?: string | null,
+  dateEnd?: string | null
+): Promise<ArgentinaDashboardData> {
   const data: ArgentinaDashboardData = {
     faoPriceUsd: [],
     faoPricePpi: [],
@@ -238,6 +242,60 @@ export async function loadArgentinaDataViaAggregator(): Promise<ArgentinaDashboa
     data.comtradeImport = imp
     data.comtradeNetTrade = net
   }
+
+  // ── 日期过滤 ──
+  // 对 PriceSeries[] 类型字段应用 filterByDateRange（使用 'date' 字段）
+  data.faoPriceUsd = data.faoPriceUsd.map((s) => ({
+    ...s,
+    data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+  }))
+  data.faoPricePpi = data.faoPricePpi.map((s) => ({
+    ...s,
+    data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+  }))
+  data.comtradeExport = data.comtradeExport.map((s) => ({
+    ...s,
+    data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+  }))
+  data.comtradeImport = data.comtradeImport.map((s) => ({
+    ...s,
+    data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+  }))
+  data.comtradeNetTrade = data.comtradeNetTrade.map((s) => ({
+    ...s,
+    data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+  }))
+  data.avgWeightData = filterByDateRange(data.avgWeightData, dateStart, dateEnd, 'date')
+
+  // 对 Record<string, any[]> 类型字段应用 filterRecordByDateRange
+  data.industryIndicators = filterRecordByDateRange(
+    data.industryIndicators,
+    dateStart,
+    dateEnd,
+    'period'
+  )
+  data.slaughterData = filterRecordByDateRange(data.slaughterData, dateStart, dateEnd, 'period')
+  data.monthlySummaryData = filterRecordByDateRange(
+    data.monthlySummaryData,
+    dateStart,
+    dateEnd,
+    'Periodo'
+  )
+  data.mercosurPriceData = filterRecordByDateRange(
+    data.mercosurPriceData,
+    dateStart,
+    dateEnd,
+    'period'
+  )
+  data.intlPriceData = filterRecordByDateRange(data.intlPriceData, dateStart, dateEnd, 'period')
+  data.ipcvaGanchoData = filterRecordByDateRange(data.ipcvaGanchoData, dateStart, dateEnd, 'date')
+  data.ipcvaPieData = filterRecordByDateRange(data.ipcvaPieData, dateStart, dateEnd, 'date')
+  data.ipcvaConsumerData = filterRecordByDateRange(
+    data.ipcvaConsumerData,
+    dateStart,
+    dateEnd,
+    'period'
+  )
 
   return data
 }

@@ -69,7 +69,7 @@
     state.emptyReason = null
 
     try {
-      const data = await aggregateCountryData(props.countryId)
+      const data = await aggregateCountryData(props.countryId, props.dateStart, props.dateEnd)
 
       // 检查数据是否为空
       if (!data || isDataEmpty(data)) {
@@ -117,9 +117,9 @@
     loadData()
   })
 
-  // 监听 countryId 变化，重新加载数据
+  // 监听 countryId 或日期范围变化，重新加载数据
   watch(
-    () => props.countryId,
+    () => [props.countryId, props.dateStart, props.dateEnd],
     () => {
       state.data = null
       loadData()

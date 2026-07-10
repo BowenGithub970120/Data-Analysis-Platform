@@ -69,9 +69,18 @@
    */
   defineOptions({ name: 'BrazilDashboard' })
 
-  import { ref, reactive, computed, onMounted } from 'vue'
+  import { ref, reactive, computed, onMounted, watch } from 'vue'
   import type { BrazilAggregatedData, DataLoadState } from '@/types/cattle-global'
   import { aggregateBrazilData } from '@/utils/cattle-global/country-aggregator'
+
+  // ── Props ──
+
+  const props = defineProps<{
+    /** 显示日期范围起始（YYYY-MM-DD），null 表示不限 */
+    dateStart?: string | null
+    /** 显示日期范围结束（YYYY-MM-DD），null 表示不限 */
+    dateEnd?: string | null
+  }>()
   import BrazilUpstream from './brazil/BrazilUpstream.vue'
   import BrazilMidstream from './brazil/BrazilMidstream.vue'
   import BrazilDownstream from './brazil/BrazilDownstream.vue'
@@ -104,7 +113,7 @@
     state.error = null
     state.emptyReason = null
     try {
-      state.data = await aggregateBrazilData()
+      state.data = await aggregateBrazilData(props.dateStart, props.dateEnd)
       // 初始化 B3 默认选中月份（交易量最大的同月连续合约）
       if (state.data) {
         downstreamRef.value?.initB3DefaultMonth(state.data)
@@ -153,6 +162,15 @@
   onMounted(() => {
     loadData()
   })
+
+  // 监听日期范围变化，重新加载数据
+  watch(
+    () => [props.dateStart, props.dateEnd],
+    () => {
+      state.data = null
+      loadData()
+    }
+  )
 </script>
 
 <style lang="scss" scoped>

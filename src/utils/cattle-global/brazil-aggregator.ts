@@ -17,6 +17,7 @@ import type {
 import { tbl, num, sortByDate, normDate } from './helpers'
 import { fetchCountryTables, fetchCrossSourceData } from './fetcher'
 import { resolveFaoItemName } from './fao-item-dict'
+import { filterByDateRange } from './date-filter'
 
 /** 取 IPEA 月度表数据（refdate, value）→ PricePoint[]，按日期升序 */
 function ipeaMonthlySeries(tables: Record<string, any[]>, name: string): PricePoint[] {
@@ -280,7 +281,10 @@ function buildB3ContinuousByMonth(
  *   - 本国 DB（cattle_brazil）：cepea_precos / b3_bgi_futures / ipea_* / ibge_slaughter_*
  *   - 跨国 DB（cattle_fao / cattle_comtrade）
  */
-export async function aggregateBrazilData(): Promise<BrazilAggregatedData> {
+export async function aggregateBrazilData(
+  dateStart?: string | null,
+  dateEnd?: string | null
+): Promise<BrazilAggregatedData> {
   const warnings: string[] = []
 
   // ── 1. 拉取巴西本国全部表 ──
@@ -571,42 +575,153 @@ export async function aggregateBrazilData(): Promise<BrazilAggregatedData> {
 
   return {
     warnings,
-    faoPriceUsd,
-    faoPricePpi,
-    comtradeBeefExport,
-    comtradeBeefImport,
-    comtradeBeefNetTrade,
-    stateSlaughterQuantity,
-    stateSlaughterQuantityShare,
-    stateSlaughterQuantityHalfYear,
-    stateSlaughterQuantityHalfYearShare,
-    stateSlaughterQuantityYear,
-    stateSlaughterQuantityYearShare,
-    stateSlaughterWeight,
-    stateSlaughterWeightShare,
-    stateSlaughterWeightHalfYear,
-    stateSlaughterWeightHalfYearShare,
-    stateSlaughterWeightYear,
-    stateSlaughterWeightYearShare,
-    stateSlaughterUnits,
-    stateSlaughterUnitsShare,
-    stateSlaughterUnitsHalfYear,
-    stateSlaughterUnitsHalfYearShare,
-    stateSlaughterUnitsYear,
-    stateSlaughterUnitsYearShare,
-    categoryQuantity,
-    categoryWeight,
-    categoryAvgWeight,
-    cepeaIpeaDual,
-    cepeaMultiPriceBrl,
-    cepeaMultiPriceUsd,
-    cepeaBezerroPeso: sortByDate(cepeaBezerroPeso),
-    beefCattleRatio,
-    b3Futures,
-    b3ContractGroups,
-    b3ContinuousByMonth,
-    b3AvailableMonths: b3ContractGroups,
-    nationalSlaughterQuantity,
-    nationalSlaughterWeight
+    faoPriceUsd: faoPriceUsd.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    faoPricePpi: faoPricePpi.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    comtradeBeefExport: comtradeBeefExport.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    comtradeBeefImport: comtradeBeefImport.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    comtradeBeefNetTrade: comtradeBeefNetTrade.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    stateSlaughterQuantity: stateSlaughterQuantity.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    stateSlaughterQuantityShare: stateSlaughterQuantityShare.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    stateSlaughterQuantityHalfYear: stateSlaughterQuantityHalfYear.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    stateSlaughterQuantityHalfYearShare: stateSlaughterQuantityHalfYearShare.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    stateSlaughterQuantityYear: stateSlaughterQuantityYear.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    stateSlaughterQuantityYearShare: stateSlaughterQuantityYearShare.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    stateSlaughterWeight: stateSlaughterWeight.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    stateSlaughterWeightShare: stateSlaughterWeightShare.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    stateSlaughterWeightHalfYear: stateSlaughterWeightHalfYear.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    stateSlaughterWeightHalfYearShare: stateSlaughterWeightHalfYearShare.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    stateSlaughterWeightYear: stateSlaughterWeightYear.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    stateSlaughterWeightYearShare: stateSlaughterWeightYearShare.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    stateSlaughterUnits: stateSlaughterUnits.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    stateSlaughterUnitsShare: stateSlaughterUnitsShare.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    stateSlaughterUnitsHalfYear: stateSlaughterUnitsHalfYear.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    stateSlaughterUnitsHalfYearShare: stateSlaughterUnitsHalfYearShare.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    stateSlaughterUnitsYear: stateSlaughterUnitsYear.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    stateSlaughterUnitsYearShare: stateSlaughterUnitsYearShare.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    categoryQuantity: categoryQuantity.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    categoryWeight: categoryWeight.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    categoryAvgWeight: categoryAvgWeight.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    cepeaIpeaDual: {
+      cepea: filterByDateRange(cepeaIpeaDual.cepea, dateStart, dateEnd, 'date'),
+      ipea: filterByDateRange(cepeaIpeaDual.ipea, dateStart, dateEnd, 'date')
+    },
+    cepeaMultiPriceBrl: cepeaMultiPriceBrl.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    cepeaMultiPriceUsd: cepeaMultiPriceUsd.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    cepeaBezerroPeso: filterByDateRange(sortByDate(cepeaBezerroPeso), dateStart, dateEnd, 'date'),
+    beefCattleRatio: beefCattleRatio.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    b3Futures: filterByDateRange(b3Futures, dateStart, dateEnd, 'date'),
+    b3ContractGroups: b3ContractGroups.map((g) => ({
+      ...g,
+      ohlc: filterByDateRange(g.ohlc, dateStart, dateEnd, 'date'),
+      volume: filterByDateRange(g.volume, dateStart, dateEnd, 'date'),
+      contractPoints: filterByDateRange(g.contractPoints, dateStart, dateEnd, 'date')
+    })),
+    b3ContinuousByMonth: b3ContinuousByMonth.map((c) => ({
+      ...c,
+      ohlc: filterByDateRange(c.ohlc, dateStart, dateEnd, 'date'),
+      volume: filterByDateRange(c.volume, dateStart, dateEnd, 'date'),
+      contractPoints: filterByDateRange(c.contractPoints, dateStart, dateEnd, 'date')
+    })),
+    b3AvailableMonths: b3ContractGroups.map((g) => ({
+      ...g,
+      ohlc: filterByDateRange(g.ohlc, dateStart, dateEnd, 'date'),
+      volume: filterByDateRange(g.volume, dateStart, dateEnd, 'date'),
+      contractPoints: filterByDateRange(g.contractPoints, dateStart, dateEnd, 'date')
+    })),
+    nationalSlaughterQuantity: nationalSlaughterQuantity.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    nationalSlaughterWeight: nationalSlaughterWeight.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    }))
   }
 }

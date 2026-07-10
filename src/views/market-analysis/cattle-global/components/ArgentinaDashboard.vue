@@ -57,12 +57,21 @@
    */
   defineOptions({ name: 'ArgentinaDashboard' })
 
-  import { ref, reactive, computed, onMounted } from 'vue'
+  import { ref, reactive, computed, onMounted, watch } from 'vue'
   import type { DataLoadState } from '@/types/cattle-global'
   import {
     loadArgentinaDataViaAggregator,
     type ArgentinaDashboardData
   } from '@/utils/cattle-global/argentina-data'
+
+  // ── Props ──
+
+  const props = defineProps<{
+    /** 显示日期范围起始（YYYY-MM-DD），null 表示不限 */
+    dateStart?: string | null
+    /** 显示日期范围结束（YYYY-MM-DD），null 表示不限 */
+    dateEnd?: string | null
+  }>()
   import EmptyState from '../../_shared/EmptyState.vue'
   import ArgentinaUpstream from './argentina/ArgentinaUpstream.vue'
   import ArgentinaMidstream from './argentina/ArgentinaMidstream.vue'
@@ -89,7 +98,7 @@
     state.loading = true
     state.error = null
     try {
-      state.data = await loadArgentinaDataViaAggregator()
+      state.data = await loadArgentinaDataViaAggregator(props.dateStart, props.dateEnd)
     } catch (e: any) {
       state.error = e?.message || '数据加载失败'
       state.data = null
@@ -126,6 +135,15 @@
   onMounted(() => {
     loadData()
   })
+
+  // 监听日期范围变化，重新加载数据
+  watch(
+    () => [props.dateStart, props.dateEnd],
+    () => {
+      state.data = null
+      loadData()
+    }
+  )
 </script>
 
 <style lang="scss" scoped>

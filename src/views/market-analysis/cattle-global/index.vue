@@ -104,9 +104,9 @@
     <div v-show="isCountryTab" class="cgv2-data-area">
       <template v-if="countryTabMounted">
         <!-- 巴西专属仪表盘 -->
-        <BrazilDashboard v-if="activeTab === 'brazil'" />
+        <BrazilDashboard v-if="activeTab === 'brazil'" :date-start="cattleStore.displayDateStart" :date-end="cattleStore.displayDateEnd" />
         <!-- 阿根廷专属仪表盘 -->
-        <ArgentinaDashboard v-else-if="activeTab === 'argentina'" />
+        <ArgentinaDashboard v-else-if="activeTab === 'argentina'" :date-start="cattleStore.displayDateStart" :date-end="cattleStore.displayDateEnd" />
         <!-- 其他国家通用仪表盘 -->
         <CountryDashboard
           v-else
@@ -242,7 +242,7 @@
   // ── 全局日期范围 ──
 
   /** 日期选择器的值（YYYY-MM 格式） */
-  const DEFAULT_START = dayjs().subtract(5, 'year').startOf('month').format('YYYY-MM')
+  const DEFAULT_START = dayjs().subtract(3, 'year').startOf('month').format('YYYY-MM')
   const DEFAULT_END = dayjs().endOf('month').format('YYYY-MM')
 
   const dateRange = ref<[string, string] | null>(null)

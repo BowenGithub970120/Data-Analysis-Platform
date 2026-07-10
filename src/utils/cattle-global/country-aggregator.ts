@@ -15,6 +15,7 @@
 
 import type { CountryId, CountryAggregatedData } from '@/types/cattle-global'
 import { fetchCountryTables, fetchCrossSourceData, COUNTRY_META_MAP } from './fetcher'
+import { filterByDateRange } from './date-filter'
 import {
   extractKpis,
   extractPriceTrend,
@@ -108,7 +109,11 @@ export { aggregateClimateData, CLIMATE_META, NINO_REGIONS } from './climate-aggr
  * 返回 CountryAggregatedData，供各子 Tab 组件使用。
  * 包含 warnings（截断告警 + 跨源失败信息）和各图表的 meta 元数据。
  */
-export async function aggregateCountryData(countryId: CountryId): Promise<CountryAggregatedData> {
+export async function aggregateCountryData(
+  countryId: CountryId,
+  dateStart?: string | null,
+  dateEnd?: string | null
+): Promise<CountryAggregatedData> {
   const [countryResult, crossResult] = await Promise.all([
     fetchCountryTables(countryId),
     fetchCrossSourceData(countryId)
@@ -124,42 +129,80 @@ export async function aggregateCountryData(countryId: CountryId): Promise<Countr
   const meta = COUNTRY_META_MAP[countryId]
 
   // 构建聚合数据
-  return {
+  const result: CountryAggregatedData = {
     countryId,
     warnings,
     overview: {
       kpis: extractKpis(countryId, allTables),
-      priceTrend: extractPriceTrend(countryId, allTables),
+      priceTrend: filterByDateRange(
+        extractPriceTrend(countryId, allTables),
+        dateStart,
+        dateEnd,
+        'date'
+      ),
       priceTrendMeta: meta.price,
-      slaughterProduction: extractSlaughterProduction(countryId, allTables),
+      slaughterProduction: filterByDateRange(
+        extractSlaughterProduction(countryId, allTables),
+        dateStart,
+        dateEnd,
+        'period'
+      ),
       slaughterProductionMeta: meta.slaughter,
-      inventory: extractInventory(countryId, allTables),
+      inventory: filterByDateRange(
+        extractInventory(countryId, allTables),
+        dateStart,
+        dateEnd,
+        'period'
+      ),
       inventoryMeta: meta.inventory
     },
     price: {
-      multiLine: extractMultiLinePrices(countryId, allTables, meta.price),
+      multiLine: extractMultiLinePrices(countryId, allTables, meta.price).map((s) => ({
+        ...s,
+        data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+      })),
       multiLineMeta: meta.price,
-      ohlc: extractOhlc(countryId, allTables),
+      ohlc: filterByDateRange(
+        extractOhlc(countryId, allTables),
+        dateStart,
+        dateEnd,
+        'date'
+      ),
       ohlcMeta: meta.futures,
-      calendarHeatmap: extractCalendarHeatmap(countryId, allTables),
+      calendarHeatmap: filterByDateRange(
+        extractCalendarHeatmap(countryId, allTables),
+        dateStart,
+        dateEnd,
+        'date'
+      ),
       calendarHeatmapMeta: meta.price,
-      // CP3 T06.2: 欧盟 / 新西兰 prices = null（架构 §4.2 缺漏占位）
       prices:
         countryId === 'europe' || countryId === 'new_zealand'
           ? null
-          : extractPriceTrend(countryId, allTables)
+          : filterByDateRange(extractPriceTrend(countryId, allTables), dateStart, dateEnd, 'date')
     },
     production: {
-      stacked: extractStackedSlaughter(countryId, allTables),
+      stacked: filterByDateRange(
+        extractStackedSlaughter(countryId, allTables),
+        dateStart,
+        dateEnd,
+        'date'
+      ),
       stackedMeta: meta.slaughter,
-      area: extractProductionArea(countryId, allTables),
+      area: filterByDateRange(
+        extractProductionArea(countryId, allTables),
+        dateStart,
+        dateEnd,
+        'period'
+      ),
       areaMeta: meta.production,
-      dualLine: extractDualLine(countryId, allTables),
+      dualLine: extractDualLine(countryId, allTables).map((s) => ({
+        ...s,
+        data: filterByDateRange(s.data, dateStart, dateEnd, 'period')
+      })),
       dualLineMeta: meta.slaughter,
-      // CP3 T06.2: 周度产量（美国 B15 / usda_weekly_meat_production 0 行 → EmptyState insufficient-data）
       weekly: extractWeekly(countryId, allTables)
     },
-    // CP3 T06.2: 中游段字段（R-05 6 表 + 加拿大/新西兰/欧盟 null 占位）
     midstream: {
       slaughter: extractSlaughterDetail(countryId, allTables),
       inventory: extractMidstreamInventory(countryId, allTables, extractInventory),
@@ -167,16 +210,24 @@ export async function aggregateCountryData(countryId: CountryId): Promise<Countr
       inventoryByCountry: extractInventoryByCountry(countryId, allTables)
     },
     trade: {
-      mixed: extractTradeFlow(countryId, allTables),
+      mixed: filterByDateRange(
+        extractTradeFlow(countryId, allTables),
+        dateStart,
+        dateEnd,
+        'date'
+      ),
       mixedMeta: meta.trade,
       partners: extractTradePartners(countryId, allTables),
       partnersMeta: meta.trade,
-      netTrade: extractNetTrade(countryId, allTables),
+      netTrade: filterByDateRange(
+        extractNetTrade(countryId, allTables),
+        dateStart,
+        dateEnd,
+        'date'
+      ),
       netTradeMeta: meta.trade
     },
-    // 独立 weekly dressing（仅乌拉圭，本地 inac_weekly_dressing_dcp3_bdd 表）
     weeklyDressing: countryId === 'uruguay' ? extractUruguayWeeklyDressing(allTables) : null,
-    // CP5 T08.1: 6 国 tab 补全（18 个新 extractor）
     extended: {
       slaughterByAge: extractSlaughterByAge(countryId, allTables),
       slaughterByEspecie: extractSlaughterByEspecie(countryId, allTables),
@@ -201,7 +252,6 @@ export async function aggregateCountryData(countryId: CountryId): Promise<Countr
       nzSlaughterByType: extractNzSlaughterByType(countryId, allTables),
       euroMeatProd: extractEuroMeatProd(countryId, allTables),
       euroMilk: extractEuroMilk(countryId, allTables),
-      // CP6 T09.1: 6 国全量补全（11 个新 extractor）
       slaughterByEstablishment: extractSlaughterByEstablishment(countryId, allTables),
       slaughterByEstablecimientoMes: extractSlaughterByEstablecimientoMes(countryId, allTables),
       pesoEspecie: extractPesoEspecie(countryId, allTables),
@@ -213,13 +263,13 @@ export async function aggregateCountryData(countryId: CountryId): Promise<Countr
       dairyMilkProd: extractDairyMilkProd(countryId, allTables),
       dairySituation: extractDairySituation(countryId, allTables),
       feederSupply: extractFeederSupply(countryId, allTables),
-      // 5 国全量补全（2026-07-09）
       usaSlaughterByYear: extractUsaSlaughterByYear(countryId, allTables),
       ausSlaughterVsMeat: extractAusSlaughterVsMeat(countryId, allTables),
       nzSlaughterByTypeAndArea: extractNzSlaughterByTypeAndArea(countryId, allTables),
       euroCattleHerdsV1: extractEuroCattleHerdsV1(countryId, allTables),
-      // 2026-07-09 20:36: AUS 数据补全
       ausExportByHsCode: extractAusExportByHsCode(countryId, allTables)
     }
   }
+
+  return result
 }
