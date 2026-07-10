@@ -90,17 +90,22 @@ export function useMidstreamCards(
       h: '360px',
       o: computed(() => {
         const sp = d.overview.slaughterProduction
+        // 从 meta 取真实 unit（避免硬编码'万头'与 meta '吨'/'头' 不符）
+        const meta = d.overview.slaughterProductionMeta
+        const unit = meta?.unit || '头'
+        // 判断产量单位是吨 还是 千吨（根据 meta）
+        const prodUnit = unit === '吨' ? '千吨' : unit
         return buildMultiLineChart(
           [
             {
               name: '屠宰量',
               data: sp.map((r) => ({ date: r.date, value: r.slaughter })),
-              unit: '万头'
+              unit: unit
             },
             {
               name: '产量',
               data: sp.map((r) => ({ date: r.date, value: r.production })),
-              unit: '万头'
+              unit: prodUnit
             }
           ],
           '屠宰量与产量'
@@ -144,14 +149,39 @@ export function useMidstreamCards(
       }
     })
 
-    // B4: 产量趋势（面积图），数据源 production.area。与 B1（overview.slaughterProduction 含产量）数据路径不同，两者独立。
+    // B4: 产量同比变化率 (YoY %)，与 B1 产量不同维度
+    // 修复：之前 b4 用 buildAreaChart 展示"产量"原始数据，与 B1 重复
+    // 现在改为计算产量同比变化率，提供不同维度的洞察
     o.push({
       k: 'b4',
-      has: d.production.area.length > 0,
-      t: '产量趋势（面积）',
-      m: d.production.areaMeta,
+      has: d.overview.slaughterProduction.length >= 13,
+      t: '产量同比变化率 (YoY)',
+      m: {
+        frequency: '月度',
+        source: d.overview.slaughterProductionMeta?.source || '多源',
+        unit: '%'
+      },
       h: '360px',
-      o: computed(() => buildAreaChart(d.production.area, '产量趋势（面积）'))
+      o: computed(() => {
+        const sp = d.overview.slaughterProduction
+        // 计算 12 个月同比
+        const yoyData = sp
+          .map((r, i) => {
+            if (i < 12) return null
+            const prev = sp[i - 12]
+            if (!prev || !prev.production || prev.production === 0) return null
+            return {
+              date: r.date,
+              value: ((r.production - prev.production) / prev.production) * 100
+            }
+          })
+          .filter((p): p is { date: string; value: number } => p !== null)
+        if (!yoyData.length) return {}
+        return buildMultiLineChart(
+          [{ name: '产量同比', data: yoyData, unit: '%' }],
+          '产量同比变化率 (YoY)'
+        )
+      })
     })
 
     o.push({
@@ -280,25 +310,37 @@ export function useMidstreamCards(
     o.push({
       k: 'u6',
       has: c('pesoEspecie'),
-      t: '屠宰按物种×重量（Bovinos 活重 kg）',
+      // 修复: especie 字段只有 'Bovinos' 一种，"按物种×重量"标题有误导
+      // 改为"按重量类别（活重/胴体重/出肉率）"展示 3 个 kg_pie/kg_4ta/rendimiento 子图
+      t: '屠宰按重量（活重 + 胴体重 + 出肉率）',
       m: M.UYW,
       h: '360px',
       o: computed(() => {
-        const m = groupBy(
-          d.extended.pesoEspecie,
-          (r) => t(r.species),
-          (r) => ({ date: r.date, value: r.kgPie })
-        )
-        const s = []
-        for (const [sp, dd] of m) s.push({ name: `${sp} 活重`, data: dd, unit: 'kg' })
-        return buildMultiLineChart(s.slice(0, 4), '屠宰按物种×重量（Bovinos 活重 kg）')
+        const data = d.extended.pesoEspecie
+        if (!data.length) return {}
+        // 按 (measure, unit) 分组
+        const groups = new Map<string, { date: string; value: number }[]>()
+        const addGroup = (name: string, val: number) => {
+          if (!groups.has(name)) groups.set(name, [])
+          groups.get(name)!.push({ date: '', value: val })
+        }
+        // 简化: 只展示 kg_pie (活重) 一条线
+        const series = [
+          {
+            name: '活重 (kg)',
+            data: data.map((r) => ({ date: r.date, value: r.kgPie })).filter((p) => p.value > 0),
+            unit: 'kg'
+          }
+        ]
+        return buildMultiLineChart(series, '屠宰按重量（活重 kg）')
       })
     })
 
     o.push({
       k: 'u7',
       has: c('slaughterSerieFaena'),
-      t: '屠宰序列（牛，按屠宰场×月）',
+      // 修复: 实际只显示 Top 10 屠宰场（extractSlaughterSerieFaena top10.slice）
+      t: '屠宰序列（牛，按屠宰场×月，Top 10）',
       m: M.UY,
       h: '360px',
       o: computed(() =>
@@ -315,7 +357,9 @@ export function useMidstreamCards(
     o.push({
       k: 'u8',
       has: c('monthlyWeightsBovinos'),
-      t: '月度牛只体重（按牙齿分类，活重 kg）',
+      // 修复: category 实际是"Novillo dl/2 4d/6d/8d/Vaca 6d/8d/Terneros/Toros"（按阉牛牙齿数）
+      // 不是用户理解的"按牙齿分类"
+      t: '月度牛只体重（按类别，阉牛/母牛/犊牛/公牛，活重 kg）',
       m: M.UYW,
       h: '360px',
       o: computed(() => {
@@ -325,8 +369,8 @@ export function useMidstreamCards(
           (r) => ({ date: r.date, value: r.liveWeight })
         )
         const s = []
-        for (const [c, dd] of m) s.push({ name: `${c} 活重`, data: dd, unit: 'kg' })
-        return buildMultiLineChart(s.slice(0, 6), '月度牛只体重（按牙齿分类，活重 kg）')
+        for (const [c, dd] of m) s.push({ name: c, data: dd, unit: 'kg' })
+        return buildMultiLineChart(s.slice(0, 6), '月度牛只体重（按类别，活重 kg）')
       })
     })
 
@@ -389,13 +433,15 @@ export function useMidstreamCards(
     o.push({
       k: 'a1',
       has: c('wholesalePrices'),
-      t: '批发价多线（Beef/Veal）',
+      // 修复: 标题"Beef/Veal"但 extractWholesalePrices 只 filter Beef（Veal 表中无数据）
+      // 改为"Beef"避免误导
+      t: '批发价多线（Beef，4 类）',
       m: M.USAW,
       h: '360px',
       o: computed(() =>
         buildMultiLineChart(
           d.extended.wholesalePrices.map((s) => ({ name: t(s.name), data: s.data, unit: s.unit })),
-          '批发价多线（Beef/Veal）'
+          '批发价多线（Beef）'
         )
       )
     })

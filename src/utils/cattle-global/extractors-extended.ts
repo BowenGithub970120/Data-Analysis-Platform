@@ -222,23 +222,28 @@ export function extractFarmPrices(
   tables: Record<string, any[]>
 ): import('@/types/cattle-global').FarmPriceSeries[] {
   if (countryId !== 'canada') return []
-  // 限定 10 省（无 Canada 全国行），按 product + month 分组 → 各省平均
+  // 限定 10 省（无 Canada 全国行），按 (product, UOM) + month 分组 → 各省平均
+  // 关键修复：不同 UOM（Dollars per hundredweight vs Dollars per kilolitre）不能混在一张图
+  //   牛奶 (Dollars per kilolitre) 单位是体积，与百公斤活重完全不同量纲
+  //   按 (product, UOM) 组合分图
   const t = tbl(tables, 'statcan_farm_product_prices')
-  // sumByKey[product][YYYY-MM] = { sum, cnt }
   const sumByKey = new Map<string, Map<string, { sum: number; cnt: number }>>()
   for (const r of t) {
     const product = r.Farm_products || 'Unknown'
+    const uom = String(r.UOM || 'Unknown')
+    if (!uom) continue
     const ym = String(r.REF_DATE || '').slice(0, 7) // YYYY-MM
     if (!ym || ym.length < 7) continue
-    if (!sumByKey.has(product)) sumByKey.set(product, new Map())
-    const m = sumByKey.get(product)!
+    const key = `${product}（${uom}）`
+    if (!sumByKey.has(key)) sumByKey.set(key, new Map())
+    const m = sumByKey.get(key)!
     if (!m.has(ym)) m.set(ym, { sum: 0, cnt: 0 })
     const cell = m.get(ym)!
     cell.sum += num(r.value)
     cell.cnt += 1
   }
   const series: import('@/types/cattle-global').FarmPriceSeries[] = []
-  for (const [product, m] of sumByKey) {
+  for (const [key, m] of sumByKey) {
     const data: { date: string; value: number }[] = []
     for (const [ym, cell] of m) {
       if (cell.cnt === 0) continue
@@ -246,10 +251,21 @@ export function extractFarmPrices(
     }
     if (data.length >= 12) {
       // 至少 1 年数据才画（避免孤立点）
+      // 提取 UOM 出来单独放 unit 字段
+      const uomMatch = key.match(/（(.+?)）$/)
+      const uom = uomMatch ? uomMatch[1] : 'CAD/百公斤'
+      const productName = key.replace(/（.+?）$/, '')
+      // 翻译为中文单位
+      const unitZh =
+        uom === 'Dollars per hundredweight'
+          ? 'CAD/cwt'
+          : uom === 'Dollars per kilolitre'
+            ? 'CAD/千升'
+            : uom
       series.push({
-        name: product,
+        name: productName,
         data: sortByDate(data),
-        unit: 'CAD/百公斤'
+        unit: unitZh
       })
     }
   }
