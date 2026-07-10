@@ -31,19 +31,20 @@
           countryId !== 'canada' &&
           countryId !== 'new_zealand' &&
           countryId !== 'europe' &&
-          Object.keys(multiLineUnitGroups).length > 0
+          Object.values(multiLineUnitGroups).filter((g) => g.length > 0).length > 0
         "
       >
-        <ChartTableCard
-          v-for="(group, unit) in multiLineUnitGroups"
-          v-show="group.length > 0"
-          :key="unit"
-          :title="`分类价格对比`"
-          :option="multiLineGroupOptions.get(unit)"
-          :meta="{ ...data.price.multiLineMeta, unit }"
-          :loading="loading"
-          height="360px"
-        />
+        <template v-for="(group, unit) in multiLineUnitGroups">
+          <ChartTableCard
+            v-if="group.length > 0"
+            :key="unit"
+            :title="`分类价格对比`"
+            :option="multiLineGroupOptions.get(unit)"
+            :meta="{ ...data.price.multiLineMeta, unit }"
+            :loading="loading"
+            height="360px"
+          />
+        </template>
       </template>
       <div v-else-if="false" class="cgv2-cs-downstream__empty-cell">
         <CountryEmptyState

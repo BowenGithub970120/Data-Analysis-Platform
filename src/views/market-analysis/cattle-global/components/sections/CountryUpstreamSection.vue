@@ -169,13 +169,37 @@
   )
   const canadaUpstreamMeta = { frequency: '年度/月度', source: 'StatCan', unit: '英亩/吨' }
 
-  // 图表数量
+  // 图表数量（与模板 v-if 条件保持一致：hasXxx + countryId 过滤）
   const chartCount = computed(() => {
     let n = 0
-    if (hasPriceTrend.value) n++
-    if (hasTrade.value) n++
-    if (hasNet.value) n++
+    // 图1：国际价格趋势 — 排除 NZ/EU
+    if (hasPriceTrend.value && props.countryId !== 'new_zealand' && props.countryId !== 'europe')
+      n++
+    // 图2：进出口贸易流 — 排除 URU/USA/CAN/AUS/NZ/EU
+    if (
+      hasTrade.value &&
+      props.countryId !== 'uruguay' &&
+      props.countryId !== 'usa' &&
+      props.countryId !== 'canada' &&
+      props.countryId !== 'australia' &&
+      props.countryId !== 'new_zealand' &&
+      props.countryId !== 'europe'
+    )
+      n++
+    // 图3：净出口额 — 排除 URU/USA/CAN/AUS/NZ/EU
+    if (
+      hasNet.value &&
+      props.countryId !== 'uruguay' &&
+      props.countryId !== 'usa' &&
+      props.countryId !== 'canada' &&
+      props.countryId !== 'australia' &&
+      props.countryId !== 'new_zealand' &&
+      props.countryId !== 'europe'
+    )
+      n++
+    // 图4：饲料作物 — Canada only
     if (hasCropAcreage.value) n++
+    // 图5：油籽压榨 — Canada only
     if (hasSeedCrush.value) n++
     return n
   })

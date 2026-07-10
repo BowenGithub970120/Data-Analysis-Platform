@@ -17,22 +17,23 @@
   <ChainSection
     chain="midstream"
     title="关键指标趋势"
-    :count="Object.keys(unitGroups).length"
+    :count="Object.values(unitGroups).filter((g) => g.length > 0).length"
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"
   >
     <div class="cgv2-cs-key-metric">
-      <template v-if="Object.keys(unitGroups).length > 0">
-        <ChartTableCard
-          v-for="(group, unit) in unitGroups"
-          v-show="group.length > 0"
-          :key="unit"
-          :title="`KPI 趋势 - ${unit}`"
-          :option="groupOptions.get(unit)"
-          :meta="groupMeta(unit)"
-          :loading="loading"
-          height="360px"
-        />
+      <template v-if="Object.values(unitGroups).filter((g) => g.length > 0).length > 0">
+        <template v-for="(group, unit) in unitGroups">
+          <ChartTableCard
+            v-if="group.length > 0"
+            :key="unit"
+            :title="`KPI 趋势 - ${unit}`"
+            :option="groupOptions.get(unit)"
+            :meta="groupMeta(unit)"
+            :loading="loading"
+            height="360px"
+          />
+        </template>
       </template>
       <div v-else-if="false" class="cgv2-cs-key-metric__empty">
         <CountryEmptyState
