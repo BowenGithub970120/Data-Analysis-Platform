@@ -38,30 +38,40 @@
 
 <style scoped lang="scss">
   .country-empty-state {
-    width: 100%;
-    min-height: 200px;
     display: flex;
     flex-direction: column;
     align-items: stretch;
     justify-content: center;
+    width: 100%;
+    min-height: 200px;
   }
+
   .country-empty-state--db-missing {
     --ces-accent: #f56c6c;
   }
+
   .country-empty-state--source-uncovered {
     --ces-accent: #e6a23c;
   }
+
   .country-empty-state--insufficient-data {
     --ces-accent: #909399;
   }
+
   .country-empty-state--cross-source {
     --ces-accent: #5b8def;
   }
+
+  .country-empty-state--no-plan {
+    --ces-accent: #c0c4cc;
+  }
+
   .country-empty-state__meta {
     margin-top: 8px;
-    text-align: center;
     font-size: 11px;
     color: var(--text-muted, #909399);
+    text-align: center;
+
     code {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }

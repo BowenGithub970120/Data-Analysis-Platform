@@ -28,12 +28,20 @@ export const CROSS_SOURCE = {
   iconClass: 'mac-empty--cross-source'
 } as const
 
-/** 4 类 variant 的字面量联合类型 */
+/** 第 5 类：设计上无采集计划（区别于 source-uncovered） */
+export const NO_PLAN = {
+  title: '设计上未规划采集',
+  description: '当前国家该指标设计上无独立采集计划',
+  iconClass: 'mac-empty--no-plan'
+} as const
+
+/** 5 类 variant 的字面量联合类型 */
 export type EmptyStateVariant =
   | 'db-missing'
   | 'source-uncovered'
   | 'insufficient-data'
   | 'cross-source'
+  | 'no-plan'
 
 /** variant 字符串 → 文案常量的映射（供 CountryEmptyState 查询） */
 export const EMPTY_STATE_VARIANTS: Record<
@@ -47,5 +55,6 @@ export const EMPTY_STATE_VARIANTS: Record<
   'db-missing': DB_MISSING,
   'source-uncovered': SOURCE_UNCOVERED,
   'insufficient-data': INSUFFICIENT_DATA,
-  'cross-source': CROSS_SOURCE
+  'cross-source': CROSS_SOURCE,
+  'no-plan': NO_PLAN
 }

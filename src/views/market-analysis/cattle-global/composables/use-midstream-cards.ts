@@ -26,7 +26,7 @@ interface MidstreamCard {
   h: string
   o: ComputedRef<any>
   e?: {
-    v: 'db-missing' | 'source-uncovered' | 'cross-source' | 'insufficient-data'
+    v: 'db-missing' | 'source-uncovered' | 'cross-source' | 'insufficient-data' | 'no-plan'
     m: any
   }
 }

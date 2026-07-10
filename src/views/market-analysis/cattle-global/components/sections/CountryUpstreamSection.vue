@@ -90,11 +90,9 @@
 
   // 图1：FAO 价格趋势（面积折线）— EU/NZ 等无本地价格表的国家返回空数组
   const hasPriceTrend = computed(() => props.data.overview.priceTrend.length > 0)
-  // EU/NZ 没有价格数据是数据源未覆盖（FAO 未采集），不是采集失败
+  // EU/NZ 没有价格数据是设计上无独立采集计划（不是采集失败/未覆盖）
   const priceTrendEmptyVariant = computed(() =>
-    props.countryId === 'europe' || props.countryId === 'new_zealand'
-      ? 'source-uncovered'
-      : 'db-missing'
+    props.countryId === 'europe' || props.countryId === 'new_zealand' ? 'no-plan' : 'db-missing'
   )
   const priceTrendOption = computed(() =>
     buildAreaChart(props.data.overview.priceTrend, '国际价格趋势')
@@ -105,8 +103,16 @@
   const tradeMixedOption = computed(() =>
     buildMultiLineChart(
       [
-        { name: '出口金额', data: props.data.trade.mixed.map((r) => ({ date: r.date, value: r.exportValue })), unit: 'USD' },
-        { name: '进口金额', data: props.data.trade.mixed.map((r) => ({ date: r.date, value: r.importValue })), unit: 'USD' }
+        {
+          name: '出口金额',
+          data: props.data.trade.mixed.map((r) => ({ date: r.date, value: r.exportValue })),
+          unit: 'USD'
+        },
+        {
+          name: '进口金额',
+          data: props.data.trade.mixed.map((r) => ({ date: r.date, value: r.importValue })),
+          unit: 'USD'
+        }
       ],
       '进出口贸易流'
     )

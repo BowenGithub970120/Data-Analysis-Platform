@@ -44,7 +44,7 @@
     </template>
     <div v-else-if="countryId !== 'canada'" class="cgv2-cs-downstream__empty-cell">
       <CountryEmptyState
-        variant="source-uncovered"
+        :variant="downstreamEmptyVariant"
         :meta="{ country: countryId, section: 'downstream', field: 'price.multiLine' }"
       />
     </div>
@@ -192,6 +192,12 @@
   function tMulti(s: string): string {
     return MULTILINE_LABEL_MAP[s] || s
   }
+
+  const hasMultiLine = computed(() => props.data.price.multiLine.length > 0)
+  // 非 Canada 国家若无价格数据，EU/NZ 是设计上无独立采集计划，其他国家是采集失败
+  const downstreamEmptyVariant = computed<'source-uncovered' | 'db-missing' | 'no-plan'>(() =>
+    props.countryId === 'europe' || props.countryId === 'new_zealand' ? 'no-plan' : 'db-missing'
+  )
 
   // ── 非 Canada：基础分类价格多线 — 按 unit 分组 ──
   const multiLineUnitGroups = computed(() => {
