@@ -227,6 +227,7 @@ class QueryDataHandler:
                 filters=query.filters,
                 page=query.page,
                 page_size=query.page_size,
+                date_range=query.date_range,
             )
         except ValueError as exc:
             logger.warning("QueryDataHandler: %s", exc)

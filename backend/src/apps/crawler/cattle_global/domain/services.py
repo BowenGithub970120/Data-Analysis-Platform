@@ -400,6 +400,7 @@ class CattleGlobalDomainService:
         filters: dict[str, Any] | None = None,
         page: int = 1,
         page_size: int = 50,
+        date_range: dict[str, str] | None = None,
     ) -> dict[str, Any]:
         """分页查询指定数据源表的数据。
 
@@ -409,6 +410,7 @@ class CattleGlobalDomainService:
             filters: 列过滤条件
             page: 页码
             page_size: 每页条数
+            date_range: 日期范围过滤 {"start": "YYYY-MM-DD", "end": "YYYY-MM-DD"}
 
         Returns:
             {"rows": [...], "total": int, "page": int, "page_size": int}
@@ -419,6 +421,7 @@ class CattleGlobalDomainService:
             filters=filters,
             page=page,
             page_size=page_size,
+            date_range=date_range,
         )
 
     async def get_table_schema(self, source_name: str, table_name: str) -> dict[str, Any]:

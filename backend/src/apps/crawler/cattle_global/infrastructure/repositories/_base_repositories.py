@@ -444,6 +444,7 @@ class SqlDataQueryRepository(DataQueryRepository):
         filters: dict[str, Any] | None = None,
         page: int = 1,
         page_size: int = 50,
+        date_range: dict[str, str] | None = None,
     ) -> dict[str, Any]:
         """分页查询指定源 DB 中表的数据。
 
@@ -456,6 +457,7 @@ class SqlDataQueryRepository(DataQueryRepository):
             filters: 列过滤条件
             page: 页码（从 1 开始）
             page_size: 每页条数
+            date_range: 日期范围过滤 {"start": "YYYY-MM-DD", "end": "YYYY-MM-DD"}
 
         Returns:
             {"rows": [...], "total": int, "page": int, "page_size": int}
@@ -479,6 +481,23 @@ class SqlDataQueryRepository(DataQueryRepository):
                     where_clauses.append(f'"{safe_col}" = ?')
                     params.append(val)
             where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
+
+            # 日期范围过滤：自动检测 date/period/periodo/end_date/ref_date 等日期列
+            if date_range and columns:
+                date_col = None
+                for candidate in ("date", "period", "periodo", "end_date", "ref_date"):
+                    if candidate in columns:
+                        date_col = candidate
+                        break
+                if date_col:
+                    safe_date_col = self._safe_column_name(columns, date_col)
+                    if date_range.get("start"):
+                        where_clauses.append(f'"{safe_date_col}" >= ?')
+                        params.append(date_range["start"])
+                    if date_range.get("end"):
+                        where_clauses.append(f'"{safe_date_col}" <= ?')
+                        params.append(date_range["end"])
+                    where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
 
             # 获取总行数（同样受 filter 影响，避免跨国源 total 报 75509 误导分页）
             count_sql = f'SELECT COUNT(*) FROM "{safe_table}" {where_sql}'

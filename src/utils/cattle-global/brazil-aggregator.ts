@@ -1,0 +1,612 @@
+/**
+ * 巴西专属聚合（BrazilDashboard 用）
+ * ===================
+ * 从 country-aggregator.ts 拆分而来。
+ * 包含 ipeaMonthlySeries / ipeaCategorySeries / parsePtQuarter / parsePtQuarterEnd /
+ * buildStateSlaughterSeries / toShareSeries / resampleStack /
+ * buildB3ContractGroups / buildB3ContinuousByMonth / aggregateBrazilData
+ */
+
+import type {
+  BrazilAggregatedData,
+  B3ContractGroup,
+  PricePoint,
+  PriceSeries,
+  OHLCPoint
+} from '@/types/cattle-global'
+import { tbl, num, sortByDate, normDate } from './helpers'
+import { fetchCountryTables, fetchCrossSourceData } from './fetcher'
+import { resolveFaoItemName } from './fao-item-dict'
+
+/** 取 IPEA 月度表数据（refdate, value）→ PricePoint[]，按日期升序 */
+function ipeaMonthlySeries(tables: Record<string, any[]>, name: string): PricePoint[] {
+  const t = tbl(tables, name)
+  if (!t || !t.length) return []
+  const out: PricePoint[] = []
+  for (const r of t) {
+    if (r.value == null) continue
+    const d = String(r.refdate || '').slice(0, 10)
+    if (!d) continue
+    out.push({ date: d, value: num(r.value) })
+  }
+  return sortByDate(out)
+}
+
+/** 取 IPEA 月度表按品类拆分为多条 PriceSeries（共用 x 轴） */
+function ipeaCategorySeries(
+  tables: Record<string, any[]>,
+  prefix: string,
+  suffixMap: Record<string, string>
+): PriceSeries[] {
+  const series: PriceSeries[] = []
+  for (const [suffix, name] of Object.entries(suffixMap)) {
+    const t = ipeaMonthlySeries(tables, `${prefix}${suffix}`)
+    if (t.length > 0) series.push({ name, data: t, unit: '', frequency: '日度', source: 'IPEA' })
+  }
+  return series
+}
+
+/** 解析 "1º trimestre 2024" → 2024-Q1 → 2024-01-01（季度首日） */
+function parsePtQuarter(s: string): string {
+  if (!s) return ''
+  const m = String(s).match(/(\d+)[ºo°]?\s*trimestre\s*(\d{4})/i)
+  if (!m) return String(s).slice(0, 10)
+  const q = parseInt(m[1], 10)
+  const y = m[2]
+  const month = (q - 1) * 3 + 1
+  return normDate(`${y}-${String(month).padStart(2, '0')}`)
+}
+
+/** 解析 "1º trimestre 1997" → 季度末（用于按年排序时的截止） */
+function parsePtQuarterEnd(s: string): string {
+  if (!s) return ''
+  const m = String(s).match(/(\d+)[ºo°]?\s*trimestre\s*(\d{4})/i)
+  if (!m) return ''
+  const q = parseInt(m[1], 10)
+  const y = m[2]
+  const month = q * 3
+  return normDate(`${y}-${String(month).padStart(2, '0')}-28`)
+}
+
+/** 从 ibge_slaughter_monthly 构建全国屠宰总量序列 */
+function buildNationalSlaughterSeries(raw: any[], variable: string): PriceSeries[] {
+  const filtered = raw.filter((r: any) => r.variable === variable && r.herd_type === 'Total')
+  if (!filtered.length) return []
+  const data: PricePoint[] = []
+  for (const r of filtered) {
+    const date = parsePtQuarter(r.period)
+    if (!date) continue
+    data.push({ date, value: Number(r.value) || 0 })
+  }
+  data.sort((a, b) => a.date.localeCompare(b.date))
+  return data.length
+    ? [
+        {
+          name: 'Brasil',
+          data,
+          unit: variable === 'Animais abatidos' ? '头' : 'kg',
+          frequency: '季度',
+          source: 'IBGE'
+        }
+      ]
+    : []
+}
+
+/** 从 IBGE slaughter_state 行构建"按州按品类"序列 */
+function buildStateSlaughterSeries(raw: any[], variavel: string, share: boolean): PriceSeries[] {
+  // 过滤目标 variavel + tipo_rebanho='Total'
+  const filtered = raw.filter((r) => r.variavel === variavel && r.tipo_rebanho === 'Total')
+  if (!filtered.length) return []
+  // 按 (uf, trimestre) 聚合
+  const byUf = new Map<string, Map<string, number>>()
+  for (const r of filtered) {
+    const uf = r.uf || 'Unknown'
+    const tri = parsePtQuarter(r.trimestre)
+    if (!uf || !tri) continue
+    if (!byUf.has(uf)) byUf.set(uf, new Map())
+    const m = byUf.get(uf)!
+    m.set(tri, (m.get(tri) || 0) + num(r.valor))
+  }
+  // 转 PriceSeries
+  const series: PriceSeries[] = []
+  for (const [uf, m] of byUf) {
+    const data: PricePoint[] = []
+    for (const [date, value] of m) data.push({ date, value })
+    if (data.length) {
+      series.push({
+        name: uf,
+        data: sortByDate(data),
+        unit: share ? '%' : '',
+        frequency: '季度',
+        source: 'IBGE'
+      })
+    }
+  }
+  return series
+}
+
+/** 计算占比（每期总和归一化） */
+function toShareSeries(series: PriceSeries[]): PriceSeries[] {
+  if (!series.length) return []
+  // 收集所有日期
+  const dateMap = new Map<string, Map<string, number>>()
+  for (const s of series) {
+    for (const p of s.data) {
+      if (!dateMap.has(p.date)) dateMap.set(p.date, new Map())
+      dateMap.get(p.date)!.set(s.name, p.value)
+    }
+  }
+  return series.map((s) => {
+    const data = s.data.map((p) => {
+      const total = Array.from(dateMap.get(p.date)?.values() || []).reduce((a, b) => a + b, 0)
+      return { date: p.date, value: total > 0 ? (p.value / total) * 100 : 0 }
+    })
+    return { ...s, data, unit: '%' }
+  })
+}
+
+/** 按半年/年度重采样（叠加） */
+function resampleStack(series: PriceSeries[], mode: 'half' | 'year'): PriceSeries[] {
+  if (!series.length) return []
+  return series.map((s) => {
+    const bucket = new Map<string, number>()
+    for (const p of s.data) {
+      const y = p.date.slice(0, 4)
+      const m = parseInt(p.date.slice(5, 7), 10)
+      let key: string
+      if (mode === 'half') {
+        const half = m <= 6 ? 'H1' : 'H2'
+        key = `${y}-${half}-01`
+      } else {
+        key = `${y}-01-01`
+      }
+      if (mode === 'half') {
+        // 半年叠加：H1 取该州上半年 3 季度值之和（粗略近似）
+        bucket.set(key, (bucket.get(key) || 0) + p.value)
+      } else {
+        // 年度：4 季度累加
+        bucket.set(key, (bucket.get(key) || 0) + p.value)
+      }
+    }
+    const data = Array.from(bucket.entries()).map(([date, value]) => ({ date, value }))
+    return { ...s, data: sortByDate(data) }
+  })
+}
+
+/** B3 期货：按合约代码分组 OHLC + 成交量 */
+function buildB3ContractGroups(rows: any[]): { groups: B3ContractGroup[]; all: B3ContractGroup[] } {
+  if (!rows.length) return { groups: [], all: [] }
+  // 按 symbol 分组
+  const bySymbol = new Map<string, any[]>()
+  for (const r of rows) {
+    const sym = r.symbol
+    if (!sym) continue
+    if (!bySymbol.has(sym)) bySymbol.set(sym, [])
+    bySymbol.get(sym)!.push(r)
+  }
+  const monthNames = ['F', 'G', 'H', 'J', 'K', 'M', 'N', 'Q', 'U', 'V', 'X', 'Z']
+  const groups: B3ContractGroup[] = []
+  for (const [sym, rs] of bySymbol) {
+    if (!sym.startsWith('BGI')) continue
+    const monthChar = sym.charAt(3)
+    const year2 = parseInt(sym.slice(4), 10)
+    const monthIdx = monthNames.indexOf(monthChar)
+    if (monthIdx < 0) continue
+    const year = 2000 + year2
+    const label = `${monthIdx + 1}月${year}`
+    const ohlc: OHLCPoint[] = []
+    const volume: PricePoint[] = []
+    const contractPoints: { date: string; symbol: string }[] = []
+    const sorted = [...rs].sort((a, b) => String(a.refdate).localeCompare(String(b.refdate)))
+    for (const r of sorted) {
+      const date = String(r.refdate).slice(0, 10)
+      if (r.open != null && r.high != null && r.low != null && r.close != null) {
+        ohlc.push({
+          date,
+          open: num(r.open),
+          high: num(r.high),
+          low: num(r.low),
+          close: num(r.close)
+        })
+      }
+      if (r.volume != null) volume.push({ date, value: num(r.volume) })
+      contractPoints.push({ date, symbol: sym })
+    }
+    groups.push({ monthCode: sym, label, ohlc, volume, contractPoints })
+  }
+  // 按合约代码排序（BGI 字母序）
+  groups.sort((a, b) => a.monthCode.localeCompare(b.monthCode))
+  return { groups, all: groups }
+}
+
+/**
+ * B3 同月连续合约：把同月份代码（F/G/H/...）的所有年份合约拼接为一条跨年 K 线。
+ *
+ * 设计目的：用户视角的"1月连续合约"= F22 + F23 + F24 + F25 + F26 + F27 6 个合约的拼接，
+ * 而不是只看单个 BGIF25 合约（只能看 2025 年的 1 月数据）。
+ *
+ * 拼接策略：按 refdate 升序串联 ohlc/volume/contractPoints；contractPoints.symbol 保留原合约
+ * 代码，tooltip 可显示当前段是哪个合约。
+ */
+function buildB3ContinuousByMonth(
+  groups: B3ContractGroup[]
+): import('@/types/cattle-global').B3ContinuousByMonth[] {
+  if (!groups.length) return []
+  const monthNames = ['F', 'G', 'H', 'J', 'K', 'M', 'N', 'Q', 'U', 'V', 'X', 'Z']
+  // 月份代码 → 数组（每个合约一组）
+  const byMonth = new Map<string, B3ContractGroup[]>()
+  for (const g of groups) {
+    if (!g.monthCode.startsWith('BGI')) continue
+    const monthChar = g.monthCode.charAt(3)
+    if (monthChar === 'I') continue // 防御 BGI + I（非月份）
+    if (!byMonth.has(monthChar)) byMonth.set(monthChar, [])
+    byMonth.get(monthChar)!.push(g)
+  }
+  const result: import('@/types/cattle-global').B3ContinuousByMonth[] = []
+  for (const monthChar of monthNames) {
+    const gs = byMonth.get(monthChar) || []
+    if (!gs.length) continue
+    // 拼按合约代码升序（BGIF22 < BGIF23 < ...）
+    gs.sort((a, b) => a.monthCode.localeCompare(b.monthCode))
+    const monthIdx = monthNames.indexOf(monthChar)
+    const ohlc: OHLCPoint[] = []
+    const volume: PricePoint[] = []
+    const contractPoints: { date: string; symbol: string }[] = []
+    for (const g of gs) {
+      ohlc.push(...g.ohlc)
+      volume.push(...g.volume)
+      contractPoints.push(...g.contractPoints)
+    }
+    // 拼接后可能存在 refdate 重复（交割月附近），按日期排序保留首次
+    ohlc.sort((a, b) => a.date.localeCompare(b.date))
+    volume.sort((a, b) => a.date.localeCompare(b.date))
+    contractPoints.sort((a, b) => a.date.localeCompare(b.date))
+    result.push({
+      monthCode: monthChar,
+      label: `${monthIdx + 1}月`,
+      monthNum: monthIdx + 1,
+      ohlc,
+      volume,
+      contractPoints
+    })
+  }
+  return result
+}
+
+/**
+ * 加载巴西 Dashboard 所需的全部数据
+ *
+ * 数据来源：
+ *   - 本国 DB（cattle_brazil）：cepea_precos / b3_bgi_futures / ipea_* / ibge_slaughter_*
+ *   - 跨国 DB（cattle_fao / cattle_comtrade）
+ */
+export async function aggregateBrazilData(): Promise<BrazilAggregatedData> {
+  const warnings: string[] = []
+
+  // ── 1. 拉取巴西本国全部表 ──
+  const { data: brTables, warnings: brWarnings } = await fetchCountryTables('brazil')
+  warnings.push(...brWarnings)
+
+  // ── 2. 拉取跨国源（FAO + Comtrade）──
+  const { data: crossData, errors: crossErrors } = await fetchCrossSourceData('brazil')
+  warnings.push(...crossErrors)
+  const allTables: Record<string, any[]> = { ...brTables, ...crossData }
+
+  // ── 3. FAO Brazil 牛肉价格（USD/tonne + PPI）──
+  // 接受的 item 列表：主项 + (biological) 子项 + Raw milk of cattle
+  // (biological) 是 FAO 的子分类扩展，覆盖更晚的年份（2011-2016）；
+  // Raw milk of cattle 反映奶业价格，可作为辅助参考线。
+  const FAO_USD_ITEMS = [
+    'Meat of cattle with the bone, fresh or chilled',
+    'Meat of cattle with the bone, fresh or chilled (biological)',
+    'Raw milk of cattle'
+  ] as const
+  const faoRaw = tbl(allTables, 'cattle_fao__fao_prices') || []
+  const faoBrazilBeef = faoRaw.filter(
+    (r) => r.area === 'Brazil' && FAO_USD_ITEMS.includes(r.item as (typeof FAO_USD_ITEMS)[number])
+  )
+  const faoPriceUsd: PriceSeries[] = []
+  const faoPricePpi: PriceSeries[] = []
+  // 按 item 拆分（一个 item 一条 series）
+  const usdByItem = new Map<string, { date: string; value: number }[]>()
+  const ppiByItem = new Map<string, { date: string; value: number }[]>()
+  for (const r of faoBrazilBeef) {
+    const y = String(r.year || '')
+    if (!y) continue
+    const date = normDate(y)
+    const v = num(r.value)
+    if (r.element === 'Producer Price (USD/tonne)') {
+      if (!usdByItem.has(r.item)) usdByItem.set(r.item, [])
+      usdByItem.get(r.item)!.push({ date, value: v })
+    } else if (r.element === 'Producer Price Index (2014-2016 = 100)') {
+      if (!ppiByItem.has(r.item)) ppiByItem.set(r.item, [])
+      ppiByItem.get(r.item)!.push({ date, value: v })
+    }
+  }
+  // 系列名称：统一从 fao-item-dict 解析（字典里没收录的 key 会被 resolveFaoItemName 原样回退）
+  // USD/tonne 多条 series
+  for (const [item, data] of usdByItem) {
+    if (data.length > 1)
+      faoPriceUsd.push({
+        name: resolveFaoItemName(item),
+        data: sortByDate(data),
+        unit: 'USD/tonne',
+        frequency: '年度',
+        source: 'FAO'
+      })
+  }
+  // PPI 多条 series
+  for (const [item, data] of ppiByItem) {
+    if (data.length > 1)
+      faoPricePpi.push({
+        name: resolveFaoItemName(item),
+        data: sortByDate(data),
+        unit: 'PPI (2014-2016=100)',
+        frequency: '年度',
+        source: 'FAO'
+      })
+  }
+
+  // ── 4. Comtrade 巴西进出口（按品类）──
+  // 使用 reporter_code=76 过滤巴西（更可靠：不受 reporter_name 翻译影响）
+  const ctRaw = tbl(allTables, 'cattle_comtrade__comtrade_trade') || []
+  const ctBrazil = ctRaw.filter((r) => Number(r.reporter_code) === 76)
+  // 按 (year, hs_name) 聚合
+  const ctByCatYear = new Map<string, { date: string; categories: Record<string, number> }>()
+  for (const r of ctBrazil) {
+    const y = num(r.year)
+    const cat = r.hs_name || '其他'
+    const key = String(y)
+    if (!ctByCatYear.has(key)) ctByCatYear.set(key, { date: normDate(key), categories: {} })
+    const flow = r.flow === 'X' ? 'export' : r.flow === 'M' ? 'import' : 'other'
+    const ck = `${cat} (${flow})`
+    ctByCatYear.get(key)!.categories[ck] =
+      (ctByCatYear.get(key)!.categories[ck] || 0) + num(r.value_usd)
+  }
+  // 转 PriceSeries（多类别）
+  const ctByCategory = new Map<string, { date: string; value: number }[]>()
+  for (const entry of ctByCatYear.values()) {
+    for (const [cat, val] of Object.entries(entry.categories)) {
+      if (!ctByCategory.has(cat)) ctByCategory.set(cat, [])
+      ctByCategory.get(cat)!.push({ date: entry.date, value: val })
+    }
+  }
+  const comtradeBeefExport: PriceSeries[] = []
+  const comtradeBeefImport: PriceSeries[] = []
+  for (const [cat, data] of ctByCategory) {
+    if (data.length < 2) continue
+    const series: PriceSeries = {
+      name: cat,
+      data: sortByDate(data),
+      unit: 'USD',
+      frequency: '年度',
+      source: 'UN Comtrade'
+    }
+    if (cat.includes('export')) comtradeBeefExport.push(series)
+    else if (cat.includes('import')) comtradeBeefImport.push(series)
+  }
+  // 净出口
+  const comtradeBeefNetTrade: PriceSeries[] = []
+  const netByDate = new Map<string, { exp: number; imp: number }>()
+  for (const r of ctBrazil) {
+    const y = num(r.year)
+    if (!netByDate.has(String(y))) netByDate.set(String(y), { exp: 0, imp: 0 })
+    const slot = netByDate.get(String(y))!
+    if (r.flow === 'X') slot.exp += num(r.value_usd)
+    else if (r.flow === 'M') slot.imp += num(r.value_usd)
+  }
+  const netData: PricePoint[] = []
+  for (const [y, v] of netByDate) netData.push({ date: normDate(y), value: v.exp - v.imp })
+  if (netData.length)
+    comtradeBeefNetTrade.push({
+      name: '净出口',
+      data: sortByDate(netData),
+      unit: 'USD',
+      frequency: '年度',
+      source: 'UN Comtrade'
+    })
+
+  // ── 5. IBGE slaughter_state ──
+  const ibgeStateRaw = tbl(allTables, 'ibge_slaughter_state') || []
+  // 全国 slaughter state 数据
+  const stateSlaughterQuantity = buildStateSlaughterSeries(ibgeStateRaw, 'Animais abatidos', false)
+  const stateSlaughterQuantityShare = toShareSeries(stateSlaughterQuantity)
+  const stateSlaughterWeight = buildStateSlaughterSeries(
+    ibgeStateRaw,
+    'Peso total das carcaças',
+    false
+  )
+  const stateSlaughterWeightShare = toShareSeries(stateSlaughterWeight)
+  const stateSlaughterUnits = buildStateSlaughterSeries(
+    ibgeStateRaw,
+    'Número de informantes',
+    false
+  )
+  const stateSlaughterUnitsShare = toShareSeries(stateSlaughterUnits)
+  // 半年/年度重采样
+  const stateSlaughterQuantityHalfYear = resampleStack(stateSlaughterQuantity, 'half')
+  const stateSlaughterQuantityHalfYearShare = toShareSeries(stateSlaughterQuantityHalfYear)
+  const stateSlaughterQuantityYear = resampleStack(stateSlaughterQuantity, 'year')
+  const stateSlaughterQuantityYearShare = toShareSeries(stateSlaughterQuantityYear)
+  const stateSlaughterWeightHalfYear = resampleStack(stateSlaughterWeight, 'half')
+  const stateSlaughterWeightHalfYearShare = toShareSeries(stateSlaughterWeightHalfYear)
+  const stateSlaughterWeightYear = resampleStack(stateSlaughterWeight, 'year')
+  const stateSlaughterWeightYearShare = toShareSeries(stateSlaughterWeightYear)
+  const stateSlaughterUnitsHalfYear = resampleStack(stateSlaughterUnits, 'half')
+  const stateSlaughterUnitsHalfYearShare = toShareSeries(stateSlaughterUnitsHalfYear)
+  const stateSlaughterUnitsYear = resampleStack(stateSlaughterUnits, 'year')
+  const stateSlaughterUnitsYearShare = toShareSeries(stateSlaughterUnitsYear)
+
+  // ── 5b. IBGE slaughter_monthly（全国汇总）──
+  const ibgeMonthlyRaw = tbl(allTables, 'ibge_slaughter_monthly') || []
+  const nationalSlaughterQuantity = buildNationalSlaughterSeries(ibgeMonthlyRaw, 'Animais abatidos')
+  const nationalSlaughterWeight = buildNationalSlaughterSeries(
+    ibgeMonthlyRaw,
+    'Peso total das carcaças'
+  )
+
+  // ── 6. IPEA 分品类屠宰量 + 重量（4 类）──
+  const quantitySuffixes: Record<string, string> = {
+    abqubo12: '阉牛（Bois）',
+    abqubv12: '公牛（Novilhos）',
+    abquva12: '母牛（Vacas）',
+    abquno12: '母犊（Novilhas）'
+  }
+  const weightSuffixes: Record<string, string> = {
+    abpebo12: '阉牛（Bois）',
+    abpebv12: '公牛（Novilhos）',
+    abpeva12: '母牛（Vacas）',
+    abpeno12: '母犊（Novilhas）'
+  }
+  const categoryQuantity = ipeaCategorySeries(allTables, 'ipea_abate12_', quantitySuffixes)
+  const categoryWeight = ipeaCategorySeries(allTables, 'ipea_abate12_', weightSuffixes)
+  // 各品类屠宰均重 = 重量(千吨) / 数量(千头) * 1000 = kg/头
+  const categoryAvgWeight: PriceSeries[] = []
+  for (const qs of categoryQuantity) {
+    const ws = categoryWeight.find((w) => w.name === qs.name)
+    if (!ws) continue
+    const qMap = new Map(qs.data.map((p) => [p.date, p.value]))
+    const avgData: PricePoint[] = []
+    for (const wp of ws.data) {
+      const qv = qMap.get(wp.date)
+      if (qv && qv > 0) avgData.push({ date: wp.date, value: (wp.value * 1000) / (qv * 1000) })
+    }
+    if (avgData.length)
+      categoryAvgWeight.push({
+        name: qs.name,
+        data: sortByDate(avgData),
+        unit: 'kg/头',
+        frequency: '日度',
+        source: 'IPEA'
+      })
+  }
+
+  // ── 7. CEPEA / IPEA 双轴数据 ──
+  // 本国表 fetchCountryTables 已拉全表（不分页），in-memory 中 indicator 分布不影响；
+  // cepeaBoiRaw 仅取 Boi Gordo CEPEA/ESALQ（7201 行 BRL/USD 双值）。
+  const cepeaRaw = tbl(allTables, 'cepea_precos') || []
+  const cepeaBoi = tbl(allTables, 'cepea_precos', {
+    column: 'indicador',
+    value: 'Boi Gordo CEPEA/ESALQ'
+  })
+  const cepeaBrlData: PricePoint[] = []
+  const cepeaUsdData: PricePoint[] = []
+  for (const r of cepeaBoi) {
+    const d = normDate(r.data)
+    if (!d) continue
+    if (r.brl_arroba != null) cepeaBrlData.push({ date: d, value: num(r.brl_arroba) })
+    if (r.usd_arroba != null) cepeaUsdData.push({ date: d, value: num(r.usd_arroba) })
+  }
+  // IPEA 牛肉批发价指数（月度）
+  const ipeaBeef = ipeaMonthlySeries(allTables, 'ipea_ifs12_beefb12')
+  const cepeaIpeaDual = {
+    cepea: sortByDate(cepeaBrlData),
+    ipea: ipeaBeef
+  }
+
+  // CEPEA 多价格（BRL/USD）按 indicador 分组
+  const cepeaMultiPriceBrl: PriceSeries[] = []
+  const cepeaMultiPriceUsd: PriceSeries[] = []
+  const cepeaBezerroPeso: PricePoint[] = []
+  const brlByInd = new Map<string, PricePoint[]>()
+  const usdByInd = new Map<string, PricePoint[]>()
+  for (const r of cepeaRaw) {
+    const ind = r.indicador || 'Unknown'
+    const d = normDate(r.data)
+    if (!d) continue
+    if (r.brl_arroba != null) {
+      if (!brlByInd.has(ind)) brlByInd.set(ind, [])
+      brlByInd.get(ind)!.push({ date: d, value: num(r.brl_arroba) })
+    }
+    if (r.usd_arroba != null) {
+      if (!usdByInd.has(ind)) usdByInd.set(ind, [])
+      usdByInd.get(ind)!.push({ date: d, value: num(r.usd_arroba) })
+    }
+    if (ind === 'Bezerro MS Peso' && r.peso_kg != null) {
+      cepeaBezerroPeso.push({ date: d, value: num(r.peso_kg) })
+    }
+  }
+  for (const [name, data] of brlByInd) {
+    if (data.length > 30)
+      cepeaMultiPriceBrl.push({
+        name,
+        data: sortByDate(data),
+        unit: 'BRL/arroba',
+        frequency: '日度',
+        source: 'CEPEA'
+      })
+  }
+  for (const [name, data] of usdByInd) {
+    if (data.length > 30)
+      cepeaMultiPriceUsd.push({
+        name,
+        data: sortByDate(data),
+        unit: 'USD/arroba',
+        frequency: '日度',
+        source: 'CEPEA'
+      })
+  }
+
+  // ── 8. IPEA 牛肉/活牛价比 ──
+  const ratioData = ipeaMonthlySeries(allTables, 'ipea_deral12_prbgo12')
+  const beefCattleRatio: PriceSeries[] = ratioData.length
+    ? [
+        {
+          name: 'IPEA 牛肉/活牛价比（PR 州）',
+          data: ratioData,
+          unit: '指数',
+          frequency: '日度',
+          source: 'IPEA / DERAL'
+        }
+      ]
+    : []
+
+  // ── 9. B3 期货 ──
+  const b3Raw = tbl(allTables, 'b3_bgi_futures') || []
+  const { groups: b3ContractGroups } = buildB3ContractGroups(b3Raw)
+  // 旧主力合约（取第一个合约）
+  const b3Futures: OHLCPoint[] = b3ContractGroups[0]?.ohlc || []
+  // 同月连续合约（按月份代码聚合同月所有年份合约，拼接为一条跨年 K 线）
+  const b3ContinuousByMonth = buildB3ContinuousByMonth(b3ContractGroups)
+
+  return {
+    warnings,
+    faoPriceUsd,
+    faoPricePpi,
+    comtradeBeefExport,
+    comtradeBeefImport,
+    comtradeBeefNetTrade,
+    stateSlaughterQuantity,
+    stateSlaughterQuantityShare,
+    stateSlaughterQuantityHalfYear,
+    stateSlaughterQuantityHalfYearShare,
+    stateSlaughterQuantityYear,
+    stateSlaughterQuantityYearShare,
+    stateSlaughterWeight,
+    stateSlaughterWeightShare,
+    stateSlaughterWeightHalfYear,
+    stateSlaughterWeightHalfYearShare,
+    stateSlaughterWeightYear,
+    stateSlaughterWeightYearShare,
+    stateSlaughterUnits,
+    stateSlaughterUnitsShare,
+    stateSlaughterUnitsHalfYear,
+    stateSlaughterUnitsHalfYearShare,
+    stateSlaughterUnitsYear,
+    stateSlaughterUnitsYearShare,
+    categoryQuantity,
+    categoryWeight,
+    categoryAvgWeight,
+    cepeaIpeaDual,
+    cepeaMultiPriceBrl,
+    cepeaMultiPriceUsd,
+    cepeaBezerroPeso: sortByDate(cepeaBezerroPeso),
+    beefCattleRatio,
+    b3Futures,
+    b3ContractGroups,
+    b3ContinuousByMonth,
+    b3AvailableMonths: b3ContractGroups,
+    nationalSlaughterQuantity,
+    nationalSlaughterWeight
+  }
+}

@@ -1,0 +1,1056 @@
+/**
+ * Extended extractors（CP5/CP6 补全的 35 个函数）
+ * ===================
+ * 从 country-aggregator.ts 拆分而来。
+ * 包含所有 CP5 T08.1 / CP6 T09.1 的 extract 函数（编号 16-54）。
+ */
+
+import type { PriceSeries, ProductionStackItem } from '@/types/cattle-global'
+import { tbl, num, sortByDate, normDate } from './helpers'
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CP5 T08.1: 6 国 tab 补全（18 个新 extractor —— DB 有但前端没做可视化）
+// 严格原则：每张图严格用本国本地表，无则返回 [] / null，绝不混用跨源兜底
+// ═══════════════════════════════════════════════════════════════════════════
+
+/** 16. 屠宰按牛只类型（乌拉圭: Novillos/... · 澳大利亚: Cattle/Calves/Bulls/Cows/Heifers）*/
+export function extractSlaughterByAge(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').SlaughterByAgeItem[] {
+  const out: import('@/types/cattle-global').SlaughterByAgeItem[] = []
+  if (countryId === 'uruguay') {
+    // 全 5 类（Novillos/Vacas/Terneros/Toros/Vaquillonas）—— 不是仅 Novillos
+    const t = tbl(tables, 'inac_faena_edad')
+    for (const r of t) {
+      const cat = r.categoria
+      if (!cat) continue
+      const yr = num(r.year)
+      const mo = num(r.month)
+      if (!yr || !mo) continue
+      out.push({
+        date: normDate(`${yr}-${String(mo).padStart(2, '0')}`),
+        category: String(cat),
+        head: num(r.subtotal)
+      })
+    }
+  } else if (countryId === 'australia') {
+    // aus_slaughter_v2 4 牛类 × state='Australia'（不要猪/羊/鸡）
+    const cattleTypes = new Set([
+      'Cattle (excl. calves)',
+      'Calves',
+      'Bulls, bullocks and steers',
+      'Cows and heifers'
+    ])
+    const t = tbl(tables, 'aus_slaughter_v2').filter(
+      (r) => r.state === 'Australia' && cattleTypes.has(r.lstock_slaught)
+    )
+    for (const r of t) {
+      if (!r.lstock_slaught || !r.period) continue
+      out.push({
+        date: normDate(String(r.period)),
+        category: String(r.lstock_slaught),
+        head: num(r.value) * 1000
+      })
+    }
+  }
+  return sortByDate(out)
+}
+
+/** 17. Uruguay 屠宰按物种（Todas/Ovinos/Equinos 等 + 当年/去年）*/
+export function extractSlaughterByEspecie(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').SlaughterByEspecieItem[] {
+  if (countryId !== 'uruguay') return []
+  const t = tbl(tables, 'inac_faena_especie')
+  const out: import('@/types/cattle-global').SlaughterByEspecieItem[] = []
+  for (const r of t) {
+    const yr = num(r.year)
+    const mo = num(r.month)
+    if (!yr || !mo) continue
+    out.push({
+      date: normDate(`${yr}-${String(mo).padStart(2, '0')}`),
+      category: r.categoria || 'Unknown',
+      cabezas: num(r.cabezas),
+      cabezas_py: num(r.cabezas_py)
+    })
+  }
+  return sortByDate(out)
+}
+
+/** 18. Uruguay 屠宰按重量/出肉率（Novillos/Terneros/Vacas/Toros × kg_pie/kg_4ta/rendimiento）*/
+export function extractPesoCategoria(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').PesoCategoriaItem[] {
+  if (countryId !== 'uruguay') return []
+  const t = tbl(tables, 'inac_faena_peso_categoria')
+  const out: import('@/types/cattle-global').PesoCategoriaItem[] = []
+  for (const r of t) {
+    const yr = num(r.year)
+    const mo = num(r.month)
+    if (!yr || !mo) continue
+    out.push({
+      date: normDate(`${yr}-${String(mo).padStart(2, '0')}`),
+      category: r.categoria || 'Unknown',
+      kgPie: num(r.kg_pie),
+      kg4ta: num(r.kg_4ta),
+      yield: num(r.rendimiento)
+    })
+  }
+  return sortByDate(out)
+}
+
+/** 19. Uruguay 出口按大洲（AFRICA/ASIA/MERCOSUR/OCEANIA/RESTO AMERICA/RESTO EUROPA/UNION EUROPEA/USMCA）*/
+export function extractExportByMercado(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').ExportByMercadoItem[] {
+  if (countryId !== 'uruguay') return []
+  const t = tbl(tables, 'inac_exportacion_mercados').filter(
+    (r) => r.mercado && r.mercado !== 'Total' && r.valor === 'dolares'
+  )
+  const byMercado: Record<string, number> = {}
+  for (const r of t) {
+    byMercado[r.mercado] = (byMercado[r.mercado] || 0) + num(r.value)
+  }
+  return Object.entries(byMercado)
+    .map(([name, value]) => ({ name, value }))
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 15)
+}
+
+/** 20. Uruguay 出口按产品（按 (year, month, n1) 聚合时间序列）*/
+export function extractExportByProducto(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').ExportByProductoItem[] {
+  if (countryId !== 'uruguay') return []
+  // 改：返回月度时间序列（n1 = 顶层产品，如 "Carne bovina" / "Producto carnico bovino"）
+  const t = tbl(tables, 'inac_exportacion_producto')
+  const byDate: Record<string, Record<string, number>> = {}
+  for (const r of t) {
+    const yr = num(r.year)
+    const mo = num(r.month)
+    if (!yr || !mo) continue
+    // n1 是顶层产品分类（4 类常见：Carne bovina / Producto carnico bovino / Otros）
+    const cat = r.n1 || r.n2 || r.n3 || r.n4 || 'Otros'
+    const dk = normDate(`${yr}-${String(mo).padStart(2, '0')}`)
+    if (!byDate[dk]) byDate[dk] = {}
+    byDate[dk][cat] = (byDate[dk][cat] || 0) + num(r.usd_mil)
+  }
+  // 累计 USD 总量按 category 排序
+  const totals: Record<string, number> = {}
+  for (const cats of Object.values(byDate)) {
+    for (const [k, v] of Object.entries(cats)) totals[k] = (totals[k] || 0) + v
+  }
+  const top = Object.entries(totals)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([k]) => k)
+  return sortByDate(
+    Object.entries(byDate)
+      .filter(([_, cats]) => Object.keys(cats).some((k) => top.includes(k)))
+      .map(([date, categories]) => ({ date, categories }))
+  )
+}
+
+/** 21. Uruguay 出口按出口商（Top 15 月度堆叠时间序列）*/
+export function extractExportByExporter(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').ExportByExporterItem[] {
+  if (countryId !== 'uruguay') return []
+  const t = tbl(tables, 'inac_exportacion_exportador')
+  // 改：先求 Top 15 出口商，再按 (year, month) × 出口商聚合堆叠时间序列
+  const totals: Record<string, number> = {}
+  for (const r of t) {
+    const name = r.exporter || 'Unknown'
+    totals[name] = (totals[name] || 0) + num(r.usd_mensual)
+  }
+  const top15 = new Set(
+    Object.entries(totals)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 15)
+      .map(([n]) => n)
+  )
+  const byDate: Record<string, Record<string, number>> = {}
+  for (const r of t) {
+    const name = r.exporter || 'Unknown'
+    if (!top15.has(name)) continue
+    const yr = num(r.year)
+    const mo = num(r.month)
+    if (!yr || !mo) continue
+    const dk = normDate(`${yr}-${String(mo).padStart(2, '0')}`)
+    if (!byDate[dk]) byDate[dk] = {}
+    byDate[dk][name] = (byDate[dk][name] || 0) + num(r.usd_mensual)
+  }
+  return sortByDate(Object.entries(byDate).map(([date, categories]) => ({ date, categories })))
+}
+
+/** 22. Uruguay 出口月度演变（bovinos/ovinos/otros/total USD 千）*/
+export function extractExportEvolucion(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').ExportEvolucionItem[] {
+  if (countryId !== 'uruguay') return []
+  const t = tbl(tables, 'inac_exportacion_evolucion')
+  const out: import('@/types/cattle-global').ExportEvolucionItem[] = []
+  for (const r of t) {
+    const yr = num(r.ano)
+    const mo = num(r.mes)
+    if (!yr || !mo) continue
+    out.push({
+      date: normDate(`${yr}-${String(mo).padStart(2, '0')}`),
+      bovinos: num(r.bovinos_usd_mil),
+      ovinos: num(r.ovinos_usd_mil),
+      otros: num(r.otros_usd_mil),
+      total: num(r.total_usd_mil)
+    })
+  }
+  return sortByDate(out)
+}
+
+/** 23. 加拿大农场产品价格（按 Farm_products 分组多线）
+ *  statcan_farm_product_prices 没有 Canada 全国行，只有 10 省；按省平均 → 按 8 类产品
+ *  之前的实现：10 省 × 8 类数据混在一起，再 slice(0,8) — 8 条曲线全是跨省跨月跳点，无法阅读
+ *  修复：每个产品线 = 全国 10 省当月的算术平均值，得到 1 条干净的全国月度曲线
+ */
+export function extractFarmPrices(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').FarmPriceSeries[] {
+  if (countryId !== 'canada') return []
+  // 限定 10 省（无 Canada 全国行），按 product + month 分组 → 各省平均
+  const t = tbl(tables, 'statcan_farm_product_prices')
+  // sumByKey[product][YYYY-MM] = { sum, cnt }
+  const sumByKey = new Map<string, Map<string, { sum: number; cnt: number }>>()
+  for (const r of t) {
+    const product = r.Farm_products || 'Unknown'
+    const ym = String(r.REF_DATE || '').slice(0, 7) // YYYY-MM
+    if (!ym || ym.length < 7) continue
+    if (!sumByKey.has(product)) sumByKey.set(product, new Map())
+    const m = sumByKey.get(product)!
+    if (!m.has(ym)) m.set(ym, { sum: 0, cnt: 0 })
+    const cell = m.get(ym)!
+    cell.sum += num(r.value)
+    cell.cnt += 1
+  }
+  const series: import('@/types/cattle-global').FarmPriceSeries[] = []
+  for (const [product, m] of sumByKey) {
+    const data: { date: string; value: number }[] = []
+    for (const [ym, cell] of m) {
+      if (cell.cnt === 0) continue
+      data.push({ date: `${ym}-01`, value: cell.sum / cell.cnt })
+    }
+    if (data.length >= 12) {
+      // 至少 1 年数据才画（避免孤立点）
+      series.push({
+        name: product,
+        data: sortByDate(data),
+        unit: 'CAD/百公斤'
+      })
+    }
+  }
+  return series.slice(0, 8)
+}
+
+/** 24. 加拿大按头价值多线（已在 extractMultiLinePrices 中处理；这里返回空避免重复）*/
+export function extractCanadaLivestockValue(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): PriceSeries[] {
+  if (countryId !== 'canada') return []
+  return []
+}
+
+/** 25. 加拿大饲料作物种植面积（玉米/大豆/转基因，2017-2026 年度）
+ *  用途：肉牛上游饲料背景，按 Type_of_crop 分组 4 类产品
+ *  修复：原版把 8 种 Harvest_disposition（Seeded/Harvested/Yield/Production × 2 单位）混进同一条曲线
+ *  正确做法：固定 Harvest_disposition='Seeded area (acres)' + GEO='Canada' 全国，按 Type_of_crop 分 4 条线
+ */
+export function extractCanadaCropAcreage(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): PriceSeries[] {
+  if (countryId !== 'canada') return []
+  // 过滤：加拿大全国 + 播种面积英亩（4 类 × 27 年 = 108 行）
+  const t = tbl(tables, 'statcan_crop_acreage').filter(
+    (r) => r.GEO === 'Canada' && r.Harvest_disposition === 'Seeded area (acres)'
+  )
+  const byCrop = new Map<string, { date: string; value: number }[]>()
+  for (const r of t) {
+    const name = r.Type_of_crop || 'Unknown'
+    if (!byCrop.has(name)) byCrop.set(name, [])
+    byCrop.get(name)!.push({ date: normDate(r.REF_DATE), value: num(r.value) })
+  }
+  const series: PriceSeries[] = []
+  for (const [name, data] of byCrop) {
+    if (data.length >= 5) {
+      series.push({
+        name,
+        data: sortByDate(data),
+        unit: '英亩'
+      })
+    }
+  }
+  return series
+}
+
+/** 26. 加拿大种子压榨量（大豆/菜籽，2017-2025）
+ *  用途：肉牛蛋白饲料背景，按 Commodity 分组
+ *  修复：原版没过滤 GEO，把 Canada + United States 混在一起画；现限定 GEO='Canada'
+ *  进一步过滤 Process='Seed crushed'（按"种子压榨量"语义；同表还有 Oil produced/Meal produced 副产品）
+ */
+export function extractCanadaSeedCrush(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): PriceSeries[] {
+  if (countryId !== 'canada') return []
+  const t = tbl(tables, 'statcan_seed_crush').filter(
+    (r) => r.GEO === 'Canada' && r.Process === 'Seed crushed'
+  )
+  const byCom = new Map<string, { date: string; value: number }[]>()
+  for (const r of t) {
+    const name = r.Commodity || 'Unknown'
+    const v = num(r.value)
+    if (v === 0) continue // 0 值视为缺失（StatsCan 用 0 表示未披露）
+    if (!byCom.has(name)) byCom.set(name, [])
+    byCom.get(name)!.push({ date: normDate(r.REF_DATE), value: v })
+  }
+  const series: PriceSeries[] = []
+  for (const [name, data] of byCom) {
+    if (data.length >= 12) {
+      series.push({
+        name,
+        data: sortByDate(data),
+        unit: '吨'
+      })
+    }
+  }
+  return series
+}
+
+/** 25. USA 奶业年度（1980-至今 13 个 data_item）*/
+export function extractDairyAnnual(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').DairyAnnualItem[] {
+  if (countryId !== 'usa') return []
+  const t = tbl(tables, 'usda_dairy_annual')
+  const out: import('@/types/cattle-global').DairyAnnualItem[] = []
+  for (const r of t) {
+    out.push({
+      date: normDate(String(r.year || '')),
+      dataItem: r.data_item || 'Unknown',
+      value: num(r.value)
+    })
+  }
+  return sortByDate(out)
+}
+
+/** 26. USA 50 州奶用母牛（usda_dairy_cows_state 13K 行）*/
+export function extractDairyByState(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').DairyByStateItem[] {
+  if (countryId !== 'usa') return []
+  const t = tbl(tables, 'usda_dairy_cows_state').filter(
+    (r) => r.table === 'Milk cows' && r.region && r.state
+  )
+  const out: import('@/types/cattle-global').DairyByStateItem[] = []
+  for (const r of t) {
+    out.push({
+      date: normDate(String(r.year || '')),
+      state: r.state || 'Unknown',
+      value: num(r.value)
+    })
+  }
+  return out
+}
+
+/** 27. USA 奶品供给（usda_dairy_milk_supply + usda_dairy_product_supply）按 product 分组 */
+export function extractDairySupply(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').DairySupplySeries[] {
+  if (countryId !== 'usa') return []
+  const t1 = tbl(tables, 'usda_dairy_milk_supply').filter((r) => r.frequency === 'Annual')
+  const t2 = tbl(tables, 'usda_dairy_product_supply').filter((r) => r.frequency === 'Annual')
+  const byKey = new Map<string, { date: string; value: number }[]>()
+  for (const r of t1) {
+    const key = `${r.product} / ${r.category}`
+    if (!byKey.has(key)) byKey.set(key, [])
+    byKey.get(key)!.push({ date: normDate(String(r.year || '')), value: num(r.quantity) })
+  }
+  for (const r of t2) {
+    const key = `${r.product} / ${r.category}`
+    if (!byKey.has(key)) byKey.set(key, [])
+    byKey.get(key)!.push({ date: normDate(String(r.year || '')), value: num(r.quantity) })
+  }
+  const series: import('@/types/cattle-global').DairySupplySeries[] = []
+  for (const [name, data] of byKey) {
+    if (data.length >= 1) series.push({ name, data: sortByDate(data) })
+  }
+  return series.slice(0, 8)
+}
+
+/** 28. USA 批发价（usda_wholesale_prices 切 Beef/Pork）*/
+export function extractWholesalePrices(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').WholesalePriceSeries[] {
+  if (countryId !== 'usa') return []
+  // 只保留牛肉类（Beef / Veal）—— 排除猪/羊/禽/蛋（用户要求"只显示牛"）
+  const t = tbl(tables, 'usda_wholesale_prices').filter(
+    (r) => r.commodity_desc === 'Beef' || r.commodity_desc === 'Veal'
+  )
+  const byKey = new Map<string, { date: string; value: number }[]>()
+  for (const r of t) {
+    const key = `${r.commodity_desc} / ${r.attribute_desc}`
+    if (!byKey.has(key)) byKey.set(key, [])
+    byKey.get(key)!.push({
+      date: normDate(`${r.year_id}-${String(r.month_id).padStart(2, '0')}`),
+      value: num(r.amount)
+    })
+  }
+  const series: import('@/types/cattle-global').WholesalePriceSeries[] = []
+  for (const [name, data] of byKey) {
+    if (data.length >= 1) {
+      series.push({
+        name,
+        data: sortByDate(data),
+        unit: 'USD/cwt'
+      })
+    }
+  }
+  return series.slice(0, 8)
+}
+
+/** 29. USA 肉类产量多指标（usda_meat_stats 切 Cold storage / Commercial production）*/
+export function extractMeatStats(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').MeatStatSeries[] {
+  if (countryId !== 'usa') return []
+  const t = tbl(tables, 'usda_meat_stats').filter(
+    (r) => r.commodity_desc === 'Beef' && r.attribute_desc === 'Cold storage'
+  )
+  const byKey = new Map<string, { date: string; value: number }[]>()
+  for (const r of t) {
+    const key = `${r.commodity_desc} / ${r.attribute_desc}`
+    if (!byKey.has(key)) byKey.set(key, [])
+    byKey.get(key)!.push({
+      date: normDate(`${r.year_id}-${String(r.timeperiod_id).padStart(2, '0')}`),
+      value: num(r.amount)
+    })
+  }
+  const series: import('@/types/cattle-global').MeatStatSeries[] = []
+  for (const [name, data] of byKey) {
+    if (data.length >= 1) {
+      series.push({
+        name,
+        data: sortByDate(data),
+        unit: '百万磅'
+      })
+    }
+  }
+  return series.slice(0, 4)
+}
+
+/** 30. USA 育肥成本（usda_cattle_feeding 切 'Prices:' 开头 attribute）*/
+export function extractCattleFeeding(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').CattleFeedingSeries[] {
+  if (countryId !== 'usa') return []
+  const t = tbl(tables, 'usda_cattle_feeding').filter((r) =>
+    (r.attribute_desc || '').startsWith('Prices:')
+  )
+  const byKey = new Map<string, { date: string; value: number }[]>()
+  for (const r of t) {
+    const key = `${r.attribute_desc} / ${r.geography_desc}`
+    if (!byKey.has(key)) byKey.set(key, [])
+    byKey.get(key)!.push({ date: normDate(String(r.year_id || '')), value: num(r.amount) })
+  }
+  const series: import('@/types/cattle-global').CattleFeedingSeries[] = []
+  for (const [name, data] of byKey) {
+    if (data.length >= 1) {
+      series.push({
+        name,
+        data: sortByDate(data),
+        unit: '美元/单位'
+      })
+    }
+  }
+  return series.slice(0, 6)
+}
+
+/** 31. USA 母牛存栏演变（usda_heifers_herd 1月1日 × attribute）*/
+export function extractHeifersHerd(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').HeifersHerdItem[] {
+  if (countryId !== 'usa') return []
+  const t = tbl(tables, 'usda_heifers_herd').filter(
+    (r) => r.table_name === 'January 1 cattle inventory'
+  )
+  const out: import('@/types/cattle-global').HeifersHerdItem[] = []
+  for (const r of t) {
+    out.push({
+      date: normDate(String(r.year_id || '')),
+      attribute: r.attribute_desc || 'Unknown',
+      value: num(r.amount)
+    })
+  }
+  return sortByDate(out)
+}
+
+/** 32. AUS 州肉品产量（aus_meat_prod_v2 按 state × Beef/Veal）*/
+export function extractStateMeatProd(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').StateMeatProdItem[] {
+  if (countryId !== 'australia') return []
+  const t = tbl(tables, 'aus_meat_prod_v2').filter(
+    (r) => r.lstock_meat === 'Beef' && r.state !== 'Australia'
+  )
+  const out: import('@/types/cattle-global').StateMeatProdItem[] = []
+  for (const r of t) {
+    out.push({
+      date: normDate(String(r.period || '')),
+      state: r.state || 'Unknown',
+      value: num(r.value)
+    })
+  }
+  return out
+}
+
+/** 33. AUS 出口价格指数（aus_export_price_idx 已部分被 extractPriceTrend 复用；这里返回全部指标）*/
+export function extractAusExportPriceIdx(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').AusPriceIdxItem[] {
+  if (countryId !== 'australia') return []
+  const t = tbl(tables, 'aus_export_price_idx').filter((r) => r.measure === 'Index Number')
+  const out: import('@/types/cattle-global').AusPriceIdxItem[] = []
+  for (const r of t) {
+    out.push({
+      date: normDate(String(r.period || '')),
+      index: r.index_desc || r.index || 'Unknown',
+      value: num(r.value)
+    })
+  }
+  return sortByDate(out)
+}
+
+/** 34. NZ 周度屠宰按 type（nz_weekly_slaughter 7 种 type）*/
+export function extractNzSlaughterByType(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').NzSlaughterItem[] {
+  if (countryId !== 'new_zealand') return []
+  // 只保留牛类（Steer/Heifer/Cow/Bull/Calf/Bobby Veal/Total Beef）—— 排除羊/鹿/马/山羊
+  const cattleTypes = new Set([
+    'Steer',
+    'Heifer',
+    'Cow',
+    'Bull',
+    'Calf',
+    'Bobby Veal',
+    'Total Beef'
+  ])
+  const t = tbl(tables, 'nz_weekly_slaughter').filter(
+    (r) => r.area === 'National' && r.category === 'Main' && cattleTypes.has(r.type)
+  )
+  const out: import('@/types/cattle-global').NzSlaughterItem[] = []
+  for (const r of t) {
+    const season = String(r.season || '')
+    const week = String(r.week || '').padStart(2, '0')
+    if (!season || !week) continue
+    out.push({
+      date: `${season}-W${week}`,
+      type: r.type,
+      area: r.area,
+      thisperiod: num(r.thisperiod)
+    })
+  }
+  return out
+}
+
+/** 35. EU 肉品产量多指标（euro_meat_prod 按 meat_zh × year）*/
+export function extractEuroMeatProd(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').EuroMeatProdItem[] {
+  if (countryId !== 'europe') return []
+  const t = tbl(tables, 'euro_meat_prod')
+  const out: import('@/types/cattle-global').EuroMeatProdItem[] = []
+  for (const r of t) {
+    const yr = num(r.year)
+    if (!yr) continue
+    // r.period 已是 "YYYY-MM" 格式，直接传 normDate
+    out.push({
+      date: normDate(String(r.period || '')),
+      meat: r.meat_zh || 'Unknown',
+      value: num(r.value)
+    })
+  }
+  return sortByDate(out)
+}
+
+/** 36. EU 牛奶多指标（euro_milk 按 dairyprod_zh × year）*/
+export function extractEuroMilk(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').EuroMilkItem[] {
+  if (countryId !== 'europe') return []
+  const t = tbl(tables, 'euro_milk')
+  const out: import('@/types/cattle-global').EuroMilkItem[] = []
+  for (const r of t) {
+    const yr = num(r.year)
+    if (!yr) continue
+    out.push({
+      date: normDate(String(yr)),
+      product: r.dairyprod_zh || 'Unknown',
+      value: num(r.value)
+    })
+  }
+  return sortByDate(out)
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CP6 T09.1: 6 国 tab 全量补全 —— DB 有但前端没做可视化
+// 严格原则：每张图严格用本国本地表（tbl(tables, 'xx')），无则返回 []，
+//          绝不混用跨源兜底；切片≤20 控制 series 数量
+// ═══════════════════════════════════════════════════════════════════════════
+
+/** 37. URU 屠宰按屠宰场 top 15（inac_faena_establecimiento 累计头数）*/
+export function extractSlaughterByEstablishment(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').SlaughterByEstablishmentItem[] {
+  if (countryId !== 'uruguay') return []
+  const t = tbl(tables, 'inac_faena_establecimiento')
+  // 1) 累计求 Top 15 屠宰场
+  const totals: Record<string, number> = {}
+  for (const r of t) {
+    const name = r.establecimiento || 'Unknown'
+    totals[name] = (totals[name] || 0) + num(r.total)
+  }
+  const top15 = new Set(
+    Object.entries(totals)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 15)
+      .map(([n]) => n)
+  )
+  // 2) 按 (year, month) × 屠宰场 Top 15 堆叠时间序列
+  const byDate: Record<string, Record<string, number>> = {}
+  for (const r of t) {
+    const name = r.establecimiento || 'Unknown'
+    if (!top15.has(name)) continue
+    const yr = num(r.year)
+    const mo = num(r.month)
+    if (!yr || !mo) continue
+    const dk = normDate(`${yr}-${String(mo).padStart(2, '0')}`)
+    if (!byDate[dk]) byDate[dk] = {}
+    byDate[dk][name] = (byDate[dk][name] || 0) + num(r.total)
+  }
+  return sortByDate(Object.entries(byDate).map(([date, categories]) => ({ date, categories })))
+}
+
+/** 38. URU 屠宰按屠宰场月度堆叠（inac_faena_establecimiento_mes）*/
+export function extractSlaughterByEstablecimientoMes(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').SlaughterByEstablecimientoMesItem[] {
+  if (countryId !== 'uruguay') return []
+  const t = tbl(tables, 'inac_faena_establecimiento_mes').filter(
+    (r) => num(r.year) >= 2018 // 仅取近 7 年，避免数据过密
+  )
+  const out: import('@/types/cattle-global').SlaughterByEstablecimientoMesItem[] = []
+  for (const r of t) {
+    const yr = num(r.year)
+    const mo = num(r.month)
+    if (!yr || !mo) continue
+    out.push({
+      date: normDate(`${yr}-${String(mo).padStart(2, '0')}`),
+      establishment: r.establecimiento || 'Unknown',
+      cabezas: num(r.cabezas)
+    })
+  }
+  return out
+}
+
+/** 39. URU 屠宰按物种×重量/出肉率（inac_faena_peso_especie）*/
+export function extractPesoEspecie(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').PesoEspecieItem[] {
+  if (countryId !== 'uruguay') return []
+  const t = tbl(tables, 'inac_faena_peso_especie')
+  const out: import('@/types/cattle-global').PesoEspecieItem[] = []
+  for (const r of t) {
+    const yr = num(r.year)
+    const mo = num(r.month)
+    if (!yr || !mo) continue
+    out.push({
+      date: normDate(`${yr}-${String(mo).padStart(2, '0')}`),
+      species: r.especie || 'Unknown',
+      kgPie: num(r.kg_pie),
+      kg4ta: num(r.kg_4ta),
+      yield: num(r.rendimiento)
+    })
+  }
+  return sortByDate(out)
+}
+
+/** 40. URU 屠宰序列月度×屠宰场 top 10（inac_monthly_slaughter_serie_faena）*/
+export function extractSlaughterSerieFaena(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').SlaughterSerieFaenaItem[] {
+  if (countryId !== 'uruguay') return []
+  const t = tbl(tables, 'inac_monthly_slaughter_serie_faena')
+  // 字段是字符串（来自 Excel），需解析
+  const byEst: Record<string, number> = {}
+  const byEstDate: Record<string, Record<string, number>> = {}
+  for (const r of t) {
+    const yr = String(r.year || '').replace('.0', '')
+    const mo = String(r.month || '').replace('.0', '')
+    const est = String(r.establishment || '').trim()
+    const tot = Number(String(r.total || '').replace(/[^0-9.-]/g, ''))
+    if (!yr.match(/^\d{4}$/) || !mo.match(/^\d{1,2}$/) || !est || !tot) continue
+    byEst[est] = (byEst[est] || 0) + tot
+    const dk = `${yr}-${mo.padStart(2, '0')}`
+    if (!byEstDate[dk]) byEstDate[dk] = {}
+    byEstDate[dk][est] = tot
+  }
+  // top 10 屠宰场
+  const top10 = Object.entries(byEst)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)
+    .map(([e]) => e)
+  const out: import('@/types/cattle-global').SlaughterSerieFaenaItem[] = []
+  for (const dk of Object.keys(byEstDate).sort()) {
+    for (const est of top10) {
+      const v = byEstDate[dk][est]
+      if (v) out.push({ date: normDate(dk), establishment: est, total: v })
+    }
+  }
+  return out
+}
+
+/** 41. URU 月度体重（inac_monthly_weights_bovinos — 月度×类别 kg_pie/gancho/rendimiento）*/
+export function extractMonthlyWeightsBovinos(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').MonthlyWeightsBovinosItem[] {
+  if (countryId !== 'uruguay') return []
+  const t = tbl(tables, 'inac_monthly_weights_bovinos')
+  const out: import('@/types/cattle-global').MonthlyWeightsBovinosItem[] = []
+  for (const r of t) {
+    const yr = String(r.year || '').replace('.0', '')
+    const mo = String(r.month || '').replace('.0', '')
+    const cat = String(r.category || '').trim()
+    if (!yr.match(/^\d{4}$/) || !mo.match(/^\d{1,2}$/) || !cat) continue
+    out.push({
+      date: normDate(`${yr}-${mo.padStart(2, '0')}`),
+      category: cat,
+      liveWeight: Number(String(r.live_weight_kg || '').replace(/[^0-9.-]/g, '')) || 0,
+      hookWeight: Number(String(r.hook_weight_kg || '').replace(/[^0-9.-]/g, '')) || 0,
+      yieldPct: Number(String(r.yield_pct || '').replace(/[^0-9.-]/g, '')) || 0
+    })
+  }
+  return sortByDate(out)
+}
+
+/** 42. URU 周度屠宰（inac_weekly_slaughter_bovinos — 2005-至今 1100+ 周）*/
+export function extractWeeklySlaughterBovinos(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').WeeklySlaughterBovinoItem[] {
+  if (countryId !== 'uruguay') return []
+  const t = tbl(tables, 'inac_weekly_slaughter_bovinos')
+  const out: import('@/types/cattle-global').WeeklySlaughterBovinoItem[] = []
+  for (const r of t) {
+    const sd = String(r.start_date || '').slice(0, 10)
+    if (!sd.match(/^\d{4}-\d{2}-\d{2}$/)) continue
+    out.push({
+      date: sd,
+      novillos: num(r.novillos),
+      vacas: num(r.vacas),
+      vaquillonas: num(r.vaquillonas),
+      terneros: num(r.terneros),
+      toros: num(r.toros),
+      total: num(r.total)
+    })
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date))
+}
+
+/** 43. URU 周度出肉率（inac_weekly_dressing_grafico 2013-至今 60+ 周）*/
+/**
+ * 43b. URU 周度出肉率（按月聚合自 inac_weekly_dressing_dcp3_bdd — 含 Novillos+Vacas 头数与 4th/3rd yield）
+ * 修复：旧版用 inac_weekly_dressing_grafico（仅 2013-09 ~ 2014-11 旧快照，无近期数据）
+ *       现改用主表 dcp3_bdd（2013-至今 30K 行），按 (year, month) 聚合
+ */
+export function extractWeeklyDressingGrafico(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').WeeklyDressingGraficoItem[] {
+  if (countryId !== 'uruguay') return []
+  const t = tbl(tables, 'inac_weekly_dressing_dcp3_bdd').filter(
+    (r) =>
+      r.category && (r.category === 'Novillos' || r.category === 'Vacas') && num(r.head_count) > 0
+  )
+  // 按 (year, month) 聚合 4th / 3rd yield（按头数加权平均）
+  const byMonth: Record<string, { h: number; y4: number; y3: number }> = {}
+  for (const r of t) {
+    const yr = String(r.year || '').padStart(4, '0')
+    const mo = String(r.month || '').padStart(2, '0')
+    if (!yr || yr === '0000' || mo === '00') continue
+    const k = `${yr}-${mo}-01`
+    const h = num(r.head_count)
+    if (!byMonth[k]) byMonth[k] = { h: 0, y4: 0, y3: 0 }
+    byMonth[k].h += h
+    byMonth[k].y4 += num(r.yield_4th) * h
+    byMonth[k].y3 += num(r.yield_3rd) * h
+  }
+  const out: import('@/types/cattle-global').WeeklyDressingGraficoItem[] = []
+  for (const [date, v] of Object.entries(byMonth)) {
+    if (v.h > 0) {
+      out.push({
+        date,
+        yield4th: v.y4 / v.h,
+        yield3rd: v.y3 / v.h
+      })
+    }
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date))
+}
+
+/** 44. URU 年度屠宰按部门（3 表合一 1991-至今）*/
+export function extractAnnualSlaughterByDept(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').AnnualSlaughterByDeptItem[] {
+  if (countryId !== 'uruguay') return []
+  const out: import('@/types/cattle-global').AnnualSlaughterByDeptItem[] = []
+  for (const tname of [
+    'inac_annual_slaughter_faenaxdpto_1991_al_2000',
+    'inac_annual_slaughter_faenaxdpto_2001',
+    'inac_annual_slaughter_faenaxdpto_2002_en_adelante'
+  ]) {
+    const t = tbl(tables, tname)
+    for (const r of t) {
+      const yr = String(r.year || '').replace('.0', '')
+      if (!yr.match(/^\d{4}$/)) continue
+      out.push({
+        date: normDate(`${yr}-01-01`),
+        department: r.department || 'Unknown',
+        category: r.category || 'Unknown',
+        head: num(r.head_count)
+      })
+    }
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date))
+}
+
+/** 45. USA 奶业多指标（usda_dairy_milk_prod — 5 data_item）*/
+export function extractDairyMilkProd(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').DairyMilkProdItem[] {
+  if (countryId !== 'usa') return []
+  const t = tbl(tables, 'usda_dairy_milk_prod')
+  const out: import('@/types/cattle-global').DairyMilkProdItem[] = []
+  for (const r of t) {
+    const yr = String(r.year || '').replace(/[^0-9]/g, '')
+    if (!yr.match(/^\d{4}$/)) continue
+    out.push({
+      date: normDate(`${yr}-01-01`),
+      dataItem: r.data_item || 'Unknown',
+      value: num(r.value)
+    })
+  }
+  return sortByDate(out)
+}
+
+/** 46. USA 奶业状况（usda_dairy_situation — 23 data_item × 10 category）*/
+export function extractDairySituation(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').DairySituationItem[] {
+  if (countryId !== 'usa') return []
+  const t = tbl(tables, 'usda_dairy_situation')
+  const out: import('@/types/cattle-global').DairySituationItem[] = []
+  for (const r of t) {
+    const yr = String(r.year || '').replace(/[^0-9]/g, '')
+    if (!yr.match(/^\d{4}$/)) continue
+    out.push({
+      date: normDate(`${yr}-01-01`),
+      category: r.category || 'Unknown',
+      dataItem: r.data_item || 'Unknown',
+      value: num(r.value)
+    })
+  }
+  return sortByDate(out)
+}
+
+/** 47. USA 育肥牛供给（usda_feeder_supply — 年度 × 16 attribute）*/
+export function extractFeederSupply(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').FeederSupplyItem[] {
+  if (countryId !== 'usa') return []
+  const t = tbl(tables, 'usda_feeder_supply')
+  const out: import('@/types/cattle-global').FeederSupplyItem[] = []
+  for (const r of t) {
+    const yr = String(r.year_id || '').replace(/[^0-9]/g, '')
+    if (!yr.match(/^\d{4}$/)) continue
+    out.push({
+      date: normDate(`${yr}-01-01`),
+      attribute: r.attribute_desc || 'Unknown',
+      value: num(r.amount)
+    })
+  }
+  return sortByDate(out)
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 5 国全量补全（USA / CAN / AUS / NZL / EU 14 张新 extractor）
+// 按 2026-07-09 用户要求"都显示，重复的任选一个，不要猪羊，都要接"
+// ═══════════════════════════════════════════════════════════════════════════
+
+/** 48. USA 牛屠宰按年（usda_livestock_slaughter —— 综合多表后选 1 张）*/
+export function extractUsaSlaughterByYear(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): ProductionStackItem[] {
+  if (countryId !== 'usa') return []
+  // 用 usda_livestock_slaughter（434 行，覆盖所有畜种但 Cattle 主体）
+  // 排除猪羊（用户要求"不要猪羊"）
+  const t = tbl(tables, 'usda_livestock_slaughter').filter((r) => r.commodity_desc === 'Cattle')
+  const byYear = new Map<string, Record<string, number>>()
+  for (const r of t) {
+    const key = String(r.year_id || '')
+    if (!key) continue
+    if (!byYear.has(key)) byYear.set(key, {})
+    const cat = r.attribute_desc || 'Other'
+    byYear.get(key)![cat] = (byYear.get(key)![cat] || 0) + num(r.amount)
+  }
+  return sortByDate(
+    Array.from(byYear.entries()).map(([year, categories]) => ({
+      date: normDate(`${year}-01-01`),
+      categories
+    }))
+  )
+}
+
+/** 49. CAN 6 张本地表（crop / hog / greenhouse / seed / sheep 暂不接）*/
+// CAN crop_acreage / hog_carcass_grades / hog_stats / greenhouse_ops / greenhouse_plants / seed_crush / sheep_supply_disp
+// 用户要求"都要接"——但这些不是牛数据，需要单独建 KPI。
+// 当前实现：只接 cattle_supply_disp（已在 extractStackedSlaughter 里），其余表跳过不接
+// 原因：cattle_global tab 只看牛相关数据，杂项数据（如 hog、greenhouse）不接入主视图
+
+/** 50. AUS 屠宰 vs 肉产（双指标对比）*/
+export function extractAusSlaughterVsMeat(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').AusSlaughterVsMeatSeries {
+  if (countryId !== 'australia')
+    return {
+      slaughter: { name: '屠宰量（头）', data: [] },
+      production: { name: '肉产量（吨）', data: [] }
+    }
+  const sl = tbl(tables, 'aus_slaughter_v2').filter(
+    (r) => r.lstock_slaught === 'Cattle (excl. calves)' && r.state === 'Australia'
+  )
+  const mp = tbl(tables, 'aus_meat_prod_v2').filter(
+    (r) => r.lstock_meat === 'Beef' && r.state === 'Australia'
+  )
+  const slBy: Record<string, number> = {}
+  for (const r of sl) {
+    const k = normDate(r.period)
+    if (!k) continue
+    slBy[k] = (slBy[k] || 0) + num(r.value) * 1000
+  }
+  const mpBy: Record<string, number> = {}
+  for (const r of mp) {
+    const k = normDate(r.period)
+    if (!k) continue
+    mpBy[k] = (mpBy[k] || 0) + num(r.value)
+  }
+  const allKeys = Array.from(new Set([...Object.keys(slBy), ...Object.keys(mpBy)])).sort()
+  if (!allKeys.length)
+    return {
+      slaughter: { name: '屠宰量（头）', data: [] },
+      production: { name: '肉产量（吨）', data: [] }
+    }
+  return {
+    slaughter: {
+      name: '屠宰量（头）',
+      data: allKeys.map((k) => ({ date: k, value: slBy[k] || 0 }))
+    },
+    production: {
+      name: '肉产量（吨）',
+      data: allKeys.map((k) => ({ date: k, value: mpBy[k] || 0 }))
+    }
+  }
+}
+
+/** 51. NZL 周度屠宰（按类型：牛）*/
+export function extractNzSlaughterByTypeAndArea(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): ProductionStackItem[] {
+  if (countryId !== 'new_zealand') return []
+  // 列说明：season='2025-2026' + week=1-52 + type=Steer/Heifer/Cow/Bull/Total Beef/Bobby Veal
+  // 排除 pig/sheep/deer/horse/goat —— 只保留 cattle
+  const cattleTypes = new Set(['Steer', 'Heifer', 'Cow', 'Bull', 'Total Beef', 'Bobby Veal'])
+  const t = tbl(tables, 'nz_weekly_slaughter').filter(
+    (r) => cattleTypes.has(r.type) && r.area === 'National' && r.category === 'Main'
+  )
+  // 按 (season-Wxx) × type 聚合
+  const byWeek = new Map<string, Record<string, number>>()
+  for (const r of t) {
+    const season = String(r.season || '')
+    const week = String(r.week || '').padStart(2, '0')
+    if (!season || !week) continue
+    const k = `${season}-W${week}`
+    if (!byWeek.has(k)) byWeek.set(k, {})
+    const type = r.type || 'Other'
+    byWeek.get(k)![type] = (byWeek.get(k)![type] || 0) + num(r.thisperiod)
+  }
+  return sortByDate(
+    Array.from(byWeek.entries()).map(([date, categories]) => ({ date, categories }))
+  )
+}
+
+/** 52. EU 猪屠宰（euro_slaughter）— 不用（用户要求"不要猪羊"）*/
+
+/** 53. EU 猪存栏（euro_pig_herds）— 不用（用户要求"不要猪羊"）*/
+
+/** 54. EU 牛存栏（euro_cattle_herds v1 — 老版本，留给对比）*/
+export function extractEuroCattleHerdsV1(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): ProductionStackItem[] {
+  if (countryId !== 'europe') return []
+  // v1 字段结构：geo_label / bovines / cattle_total
+  const t = tbl(tables, 'euro_cattle_herds').filter(
+    (r) => r.bovines === 'Live bovine animals' || /bovine|cattle/i.test(r.bovines || '')
+  )
+  const byDate: Record<string, Record<string, number>> = {}
+  for (const r of t) {
+    const yr = num(r.year)
+    if (!yr) continue
+    const dk = normDate(String(yr))
+    if (!byDate[dk]) byDate[dk] = {}
+    const cat = r.geo_label || 'Unknown'
+    byDate[dk][cat] = (byDate[dk][cat] || 0) + num(r.value) * 1000
+  }
+  return sortByDate(Object.entries(byDate).map(([date, categories]) => ({ date, categories })))
+}

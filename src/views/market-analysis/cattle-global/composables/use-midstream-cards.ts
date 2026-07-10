@@ -1,0 +1,706 @@
+/**
+ * use-midstream-cards.ts — 中游段 29 张 card 配置构建 composable
+ *
+ * 从 CountryMidstreamSection.vue 抽取，逻辑完全不变。
+ * 翻译用 MIDSTREAM_LABELS，元数据用 MIDSTREAM_META。
+ */
+
+import { computed, type ComputedRef } from 'vue'
+import type { CountryAggregatedData, CountryId } from '@/types/cattle-global'
+import { MIDSTREAM_LABELS, MIDSTREAM_META } from '@/utils/cattle-global/midstream-labels'
+import {
+  buildAreaChart,
+  buildDualAxisChart,
+  buildDualLineChart,
+  buildStackedBarChart,
+  buildMultiLineChart,
+  buildGlobalBarOption
+} from '@/utils/cattle-global/echarts-builder'
+
+/** card 配置类型 */
+interface MidstreamCard {
+  k: string
+  has: boolean
+  t: string
+  m: any
+  h: string
+  o: ComputedRef<any>
+  e?: {
+    v: 'db-missing' | 'source-uncovered' | 'cross-source' | 'insufficient-data'
+    m: any
+  }
+}
+
+/** 翻译 helper */
+const t = (s: string): string => MIDSTREAM_LABELS[s] || s
+
+/** 元数据快捷引用 */
+const M = MIDSTREAM_META
+
+/** 复用 helper — groupBy */
+function groupBy<K extends string, T, V>(
+  arr: T[],
+  key: (x: T) => K,
+  val: (x: T) => V
+): Map<K, V[]> {
+  const m = new Map<K, V[]>()
+  for (const x of arr) {
+    const k = key(x)
+    if (!m.has(k)) m.set(k, [])
+    m.get(k)!.push(val(x))
+  }
+  return m
+}
+
+/** 复用 helper — groupStack */
+function groupStack(arr: { date: string }[], k: (x: any) => string, v: (x: any) => number) {
+  const m: Record<string, Record<string, number>> = {}
+  for (const r of arr as any[]) {
+    m[r.date] ||= {}
+    m[r.date][k(r)] = (m[r.date][k(r)] || 0) + v(r)
+  }
+  return Object.entries(m).map(([date, cats]) => ({ date, categories: cats }))
+}
+
+/**
+ * 中游段 cards composable
+ *
+ * @param countryId 国家 ID
+ * @param data 聚合数据
+ * @param loading 加载状态（未使用，保留用于未来扩展）
+ * @returns cards computed ref
+ */
+export function useMidstreamCards(
+  countryId: CountryId,
+  data: CountryAggregatedData,
+  _loading?: boolean
+): ComputedRef<MidstreamCard[]> {
+  return computed(() => {
+    const d = data
+    const c = (k: keyof typeof d.extended): boolean => (d.extended[k] as any[]).length > 0
+
+    const o: MidstreamCard[] = []
+
+    // 基础 5（U2 存栏：URU 永空 → 仅在有数据时渲染）
+    o.push({
+      k: 'b1',
+      has: d.overview.slaughterProduction.length > 0,
+      t: '屠宰量与产量',
+      m: d.overview.slaughterProductionMeta,
+      h: '360px',
+      o: computed(() => {
+        const sp = d.overview.slaughterProduction
+        return buildMultiLineChart(
+          [
+            {
+              name: '屠宰量',
+              data: sp.map((r) => ({ date: r.date, value: r.slaughter })),
+              unit: '万头'
+            },
+            {
+              name: '产量',
+              data: sp.map((r) => ({ date: r.date, value: r.production })),
+              unit: '万头'
+            }
+          ],
+          '屠宰量与产量'
+        )
+      })
+    })
+
+    if (d.overview.inventory.length > 0) {
+      o.push({
+        k: 'b2',
+        has: true,
+        t: '存栏趋势',
+        m: d.overview.inventoryMeta,
+        h: '360px',
+        o: computed(() =>
+          buildAreaChart(
+            d.overview.inventory.map((r) => ({ date: r.date, value: r.inventory })),
+            '存栏趋势'
+          )
+        )
+      })
+    }
+
+    o.push({
+      k: 'b3',
+      has: d.production.stacked.length > 0,
+      t: '分类屠宰量',
+      m: d.production.stackedMeta,
+      h: '360px',
+      o: computed(() =>
+        buildStackedBarChart(
+          d.production.stacked.map((r) => ({
+            date: r.date,
+            categories: Object.fromEntries(Object.entries(r.categories).map(([k, v]) => [t(k), v]))
+          }))
+        )
+      ),
+      e: {
+        v: 'db-missing',
+        m: { country: countryId, section: 'midstream', field: 'production.stacked' }
+      }
+    })
+
+    // B4: 产量趋势（面积图），数据源 production.area。与 B1（overview.slaughterProduction 含产量）数据路径不同，两者独立。
+    o.push({
+      k: 'b4',
+      has: d.production.area.length > 0,
+      t: '产量趋势（面积）',
+      m: d.production.areaMeta,
+      h: '360px',
+      o: computed(() => buildAreaChart(d.production.area, '产量趋势（面积）'))
+    })
+
+    o.push({
+      k: 'b5',
+      has: d.production.dualLine.length >= 1,
+      t:
+        d.production.dualLine.length === 3
+          ? '屠宰量 / 产量 / 存栏量（三线对比）'
+          : d.production.dualLine.length === 2
+            ? `${d.production.dualLine[0].name} / ${d.production.dualLine[1].name}（双线对比）`
+            : `${d.production.dualLine[0]?.name || '屠宰量'}（单指标）`,
+      m: d.production.dualLineMeta,
+      h: '360px',
+      o: computed(() => {
+        const dl = d.production.dualLine
+        if (dl.length === 0) return {}
+        if (dl.length === 1) return buildDualLineChart(dl[0], { name: '', data: [] })
+        if (dl.length === 2) return buildDualLineChart(dl[0], dl[1])
+        return buildMultiLineChart(
+          dl.map((s) => ({ name: s.name, data: s.data, unit: '头' })),
+          '屠宰量/产量/存栏量'
+        )
+      })
+    })
+
+    // URU 12 张：所有图统一 360px（高度对齐 → 2 量一行视觉整齐）
+    o.push({
+      k: 'u1',
+      has: c('slaughterByAge'),
+      t: '屠宰按牛只类型（育肥阉牛/母牛/犊牛/公牛/育成母牛）',
+      m: M.UY,
+      h: '360px',
+      o: computed(() => {
+        const m = groupBy(
+          d.extended.slaughterByAge,
+          (r) => t(r.category),
+          (r) => ({ date: r.date, value: r.head })
+        )
+        const s = []
+        for (const [cat, dd] of m) s.push({ name: cat, data: dd, unit: '头' })
+        return buildMultiLineChart(s.slice(0, 5), '屠宰按牛只类型')
+      })
+    })
+
+    o.push({
+      k: 'u2',
+      has: c('slaughterByEspecie'),
+      t: '屠宰按物种（Bovinos，含上年对比）',
+      m: M.UY,
+      h: '360px',
+      o: computed(() => {
+        const a = groupBy(
+          d.extended.slaughterByEspecie,
+          (r) => t(r.category),
+          (r) => ({ date: r.date, value: r.cabezas })
+        )
+        const b = groupBy(
+          d.extended.slaughterByEspecie,
+          (r) => t(r.category),
+          (r) => ({ date: r.date, value: r.cabezas_py })
+        )
+        const s = []
+        for (const [k, dd] of a) s.push({ name: k, data: dd, unit: '头' })
+        for (const [k, dd] of b) s.push({ name: `${k}（上年）`, data: dd, unit: '头' })
+        return buildMultiLineChart(s.slice(0, 6), '屠宰按物种（Bovinos，含上年对比）')
+      })
+    })
+
+    o.push({
+      k: 'u3',
+      has: c('pesoCategoria'),
+      t: '屠宰按重量与出肉率（Bovinos 按类别）',
+      m: M.UYW,
+      h: '360px',
+      o: computed(() => {
+        const it = d.extended.pesoCategoria
+        const m = groupBy(
+          it,
+          (r) => t(r.category),
+          (r) => ({ date: r.date, value: r.kgPie })
+        )
+        const series: { name: string; data: { date: string; value: number }[]; unit: string }[] = []
+        for (const [c, dd] of m) {
+          series.push({ name: `${c} 活重`, data: dd, unit: 'kg' })
+        }
+        // 出肉率系列（所有类别统一为一条 yield 线，因为原始数据 yield 不按类别拆分）
+        series.push({
+          name: '出肉率',
+          data: it.map((r) => ({ date: r.date, value: r.yield })),
+          unit: '%'
+        })
+        return buildMultiLineChart(series, '屠宰按重量与出肉率')
+      })
+    })
+
+    o.push({
+      k: 'u4',
+      has: c('slaughterByEstablishment'),
+      t: '屠宰按屠宰场 Top 15（牛，月度堆叠头数）',
+      m: M.UY,
+      h: '360px',
+      o: computed(() => {
+        const data = d.extended.slaughterByEstablishment
+        if (!data.length) return {}
+        return buildStackedBarChart(
+          data.map((r) => ({
+            date: r.date,
+            categories: Object.fromEntries(Object.entries(r.categories).map(([k, v]) => [t(k), v]))
+          })),
+          { frequency: '月度', source: 'INAC', unit: '头' }
+        )
+      })
+    })
+
+    // u5 已删除：与 u4（屠宰场月度堆叠 Top 15）高度重复，u4 更全（Top 15 vs Top 10），保留 u4。
+
+    o.push({
+      k: 'u6',
+      has: c('pesoEspecie'),
+      t: '屠宰按物种×重量（Bovinos 活重 kg）',
+      m: M.UYW,
+      h: '360px',
+      o: computed(() => {
+        const m = groupBy(
+          d.extended.pesoEspecie,
+          (r) => t(r.species),
+          (r) => ({ date: r.date, value: r.kgPie })
+        )
+        const s = []
+        for (const [sp, dd] of m) s.push({ name: `${sp} 活重`, data: dd, unit: 'kg' })
+        return buildMultiLineChart(s.slice(0, 4), '屠宰按物种×重量（Bovinos 活重 kg）')
+      })
+    })
+
+    o.push({
+      k: 'u7',
+      has: c('slaughterSerieFaena'),
+      t: '屠宰序列（牛，按屠宰场×月）',
+      m: M.UY,
+      h: '360px',
+      o: computed(() =>
+        buildStackedBarChart(
+          groupStack(
+            d.extended.slaughterSerieFaena,
+            (r) => r.establishment,
+            (r) => r.total
+          )
+        )
+      )
+    })
+
+    o.push({
+      k: 'u8',
+      has: c('monthlyWeightsBovinos'),
+      t: '月度牛只体重（按牙齿分类，活重 kg）',
+      m: M.UYW,
+      h: '360px',
+      o: computed(() => {
+        const m = groupBy(
+          d.extended.monthlyWeightsBovinos,
+          (r) => t(r.category),
+          (r) => ({ date: r.date, value: r.liveWeight })
+        )
+        const s = []
+        for (const [c, dd] of m) s.push({ name: `${c} 活重`, data: dd, unit: 'kg' })
+        return buildMultiLineChart(s.slice(0, 6), '月度牛只体重（按牙齿分类，活重 kg）')
+      })
+    })
+
+    o.push({
+      k: 'u9',
+      has: c('weeklySlaughterBovinos'),
+      t: '周度屠宰（牛，按5类：育肥阉牛/母牛/育成母牛/犊牛/公牛）',
+      m: M.UY,
+      h: '360px',
+      o: computed(() => {
+        const k: {
+          [k: string]: { name: string; data: { date: string; value: number }[]; unit: string }
+        } = {
+          novillos: { name: t('Novillos'), data: [], unit: '头' },
+          vacas: { name: t('Vacas'), data: [], unit: '头' },
+          vaquillonas: { name: t('Vaquillonas'), data: [], unit: '头' },
+          terneros: { name: t('Terneros'), data: [], unit: '头' },
+          toros: { name: t('Toros'), data: [], unit: '头' }
+        }
+        for (const r of d.extended.weeklySlaughterBovinos) {
+          for (const kk of Object.keys(k)) k[kk].data.push({ date: r.date, value: (r as any)[kk] })
+        }
+        return buildMultiLineChart(Object.values(k), '周度屠宰（牛，按5类）')
+      })
+    })
+
+    // u10 删除：与 CountryDressingExplorer 重复（同一数据源 dcp3_bdd）。保留更完整的 DressingExplorer。
+    // 之前 u10 走的是 grafico 老快照（2013-2014），DressingExplorer 走 dcp3_bdd（2013-2026）—— 重复且不完整
+    // u12 删除：周度屠宰（Ovinos 5 类）错误使用了 weeklySlaughterBovinos（牛）数据源
+    // 真正的 Ovinos 数据在 inac_weekly_slaughter_ovinos（1126 行 2005-至今），但当前 types 未接入
+    // 暂删除避免显示牛数据误导用户
+
+    o.push({
+      k: 'u11',
+      has: c('annualSlaughterByDept'),
+      t: '年度屠宰按部门（牛，19 省 Top10）',
+      m: M.UY,
+      h: '360px',
+      o: computed(() => {
+        const dep: Record<string, number> = {}
+        for (const r of d.extended.annualSlaughterByDept)
+          dep[r.department] = (dep[r.department] || 0) + r.head
+        const top10 = Object.entries(dep)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 10)
+          .map(([d2]) => d2)
+        const m: Record<string, Record<string, number>> = {}
+        for (const r of d.extended.annualSlaughterByDept) {
+          if (!top10.includes(r.department)) continue
+          m[r.date] ||= {}
+          m[r.date][r.department] = (m[r.date][r.department] || 0) + r.head
+        }
+        return buildStackedBarChart(
+          Object.entries(m).map(([date, cats]) => ({ date, categories: cats }))
+        )
+      })
+    })
+
+    // USA 4 + 3
+    o.push({
+      k: 'a1',
+      has: c('wholesalePrices'),
+      t: '批发价多线（Beef/Veal）',
+      m: M.USAW,
+      h: '360px',
+      o: computed(() =>
+        buildMultiLineChart(
+          d.extended.wholesalePrices.map((s) => ({ name: t(s.name), data: s.data, unit: s.unit })),
+          '批发价多线（Beef/Veal）'
+        )
+      )
+    })
+
+    o.push({
+      k: 'a2',
+      has: c('meatStats'),
+      t: '冷库库存（Beef）',
+      m: M.USAM,
+      h: '360px',
+      o: computed(() =>
+        buildMultiLineChart(
+          d.extended.meatStats.map((s) => ({ name: t(s.name), data: s.data, unit: s.unit })),
+          '冷库库存（Beef）'
+        )
+      )
+    })
+
+    o.push({
+      k: 'a3',
+      has: c('cattleFeeding'),
+      t: '育肥成本（High Plains）',
+      m: M.USAF,
+      h: '360px',
+      o: computed(() =>
+        buildMultiLineChart(
+          d.extended.cattleFeeding.map((s) => ({ name: t(s.name), data: s.data, unit: s.unit })),
+          '育肥成本（High Plains）'
+        )
+      )
+    })
+
+    o.push({
+      k: 'a4',
+      has: c('heifersHerd'),
+      t: '1月1日牛只存栏（按类目）',
+      m: M.USAI,
+      h: '360px',
+      o: computed(() => {
+        const m = groupBy(
+          d.extended.heifersHerd,
+          (r) => t(r.attribute),
+          (r) => ({ date: r.date, value: r.value })
+        )
+        const s = []
+        for (const [a, dd] of m) s.push({ name: a, data: dd, unit: '千头' })
+        return buildMultiLineChart(s.slice(0, 6), '1月1日牛只存栏（按类目）')
+      })
+    })
+
+    o.push({
+      k: 'a5',
+      has: c('dairyMilkProd'),
+      t: '奶业多指标（5 项）',
+      m: M.USAD,
+      h: '360px',
+      o: computed(() => {
+        const m = groupBy(
+          d.extended.dairyMilkProd,
+          (r) => t(r.dataItem),
+          (r) => ({ date: r.date, value: r.value })
+        )
+        const s = []
+        for (const [i, dd] of m) s.push({ name: i, data: dd, unit: '数量' })
+        return buildMultiLineChart(s.slice(0, 5), '奶业多指标（5 项）')
+      })
+    })
+
+    o.push({
+      k: 'a6',
+      has: c('dairySituation'),
+      t: '奶业状况（多指标）',
+      m: M.USAD,
+      h: '360px',
+      o: computed(() => {
+        const m = groupBy(
+          d.extended.dairySituation,
+          (r) => `${t(r.category)} / ${t(r.dataItem)}`,
+          (r) => ({ date: r.date, value: r.value })
+        )
+        const s = []
+        for (const [k, dd] of m) s.push({ name: k, data: dd, unit: '数量' })
+        return buildMultiLineChart(s.slice(0, 8), '奶业状况（多指标）')
+      })
+    })
+
+    o.push({
+      k: 'a7',
+      has: c('feederSupply'),
+      t: '育肥牛供给（16 项）',
+      m: M.USAFE,
+      h: '360px',
+      o: computed(() => {
+        const m = groupBy(
+          d.extended.feederSupply,
+          (r) => t(r.attribute),
+          (r) => ({ date: r.date, value: r.value })
+        )
+        const s = []
+        for (const [a, dd] of m) s.push({ name: a, data: dd, unit: '千头' })
+        return buildMultiLineChart(s.slice(0, 6), '育肥牛供给（16 项）')
+      })
+    })
+
+    // CAN / AUS / NZ / EU
+    o.push({
+      k: 'ca1',
+      has: c('farmPrices'),
+      t: '农场产品价格（10 省平均，CAD/百公斤）',
+      m: M.CA,
+      h: '360px',
+      o: computed(() =>
+        buildMultiLineChart(
+          d.extended.farmPrices.map((s) => ({ name: t(s.name), data: s.data, unit: s.unit })),
+          '农场产品价格（10 省平均，CAD/百公斤）'
+        )
+      )
+    })
+
+    o.push({
+      k: 'au1',
+      has: c('stateMeatProd'),
+      t: '州肉品产量（Beef）',
+      m: M.AUSM,
+      h: '360px',
+      o: computed(() => {
+        const m: Record<string, Record<string, number>> = {}
+        for (const r of d.extended.stateMeatProd) {
+          m[r.date] ||= {}
+          const s = t(r.state)
+          m[r.date][s] = (m[r.date][s] || 0) + r.value
+        }
+        return buildStackedBarChart(
+          Object.entries(m).map(([date, cats]) => ({ date, categories: cats }))
+        )
+      })
+    })
+
+    o.push({
+      k: 'au2',
+      has: c('ausExportPriceIdx'),
+      t: '出口价格指数（多指标）',
+      m: M.AUSP,
+      h: '360px',
+      o: computed(() => {
+        const m = groupBy(
+          d.extended.ausExportPriceIdx,
+          (r) => t(r.index),
+          (r) => ({ date: r.date, value: r.value })
+        )
+        const s = []
+        for (const [i, dd] of m) s.push({ name: i, data: dd, unit: '指数' })
+        return buildMultiLineChart(s.slice(0, 6), '出口价格指数（多指标）')
+      })
+    })
+
+    o.push({
+      k: 'nz1',
+      has: c('nzSlaughterByType'),
+      t: '周度屠宰（按类型）',
+      m: M.NZ,
+      h: '360px',
+      o: computed(() => {
+        const m = groupBy(
+          d.extended.nzSlaughterByType,
+          (r) => r.type,
+          (r) => ({ date: r.date, value: r.thisperiod })
+        )
+        const s = []
+        for (const [k, dd] of m) s.push({ name: t(k), data: dd, unit: '头' })
+        return buildMultiLineChart(s.slice(0, 6), '周度屠宰（按类型）')
+      })
+    })
+
+    o.push({
+      k: 'eu1',
+      has: c('euroMeatProd'),
+      t: '肉品产量（多指标）',
+      m: M.EUM,
+      h: '360px',
+      o: computed(() => {
+        const m = groupBy(
+          d.extended.euroMeatProd,
+          (r) => r.meat,
+          (r) => ({ date: r.date, value: r.value })
+        )
+        const s = []
+        for (const [k, dd] of m) s.push({ name: t(k), data: dd, unit: '吨' })
+        return buildMultiLineChart(s.slice(0, 6), '肉品产量（多指标）')
+      })
+    })
+
+    o.push({
+      k: 'eu2',
+      has: c('euroMilk'),
+      t: '牛奶产量（多品类）',
+      m: M.EUMK,
+      h: '360px',
+      o: computed(() => {
+        const m = groupBy(
+          d.extended.euroMilk,
+          (r) => r.product,
+          (r) => ({ date: r.date, value: r.value })
+        )
+        const s = []
+        for (const [k, dd] of m) s.push({ name: t(k), data: dd, unit: '千吨' })
+        return buildMultiLineChart(s.slice(0, 6), '牛奶产量（多品类）')
+      })
+    })
+
+    // 5 国全量补全（2026-07-09）
+    o.push({
+      k: 'a8',
+      has: c('usaSlaughterByYear'),
+      t: 'USA 屠宰按年（按 attribute）',
+      m: M.USAW,
+      h: '360px',
+      o: computed(() =>
+        buildStackedBarChart(
+          d.extended.usaSlaughterByYear.map((r) => ({
+            date: r.date,
+            categories: Object.fromEntries(Object.entries(r.categories).map(([k, v]) => [t(k), v]))
+          })),
+          { frequency: '年度', source: 'USDA', unit: '头' }
+        )
+      )
+    })
+
+    o.push({
+      k: 'au3',
+      has: c('ausSlaughterVsMeat'),
+      t: 'AUS 屠宰量 vs 肉产量（双轴）',
+      m: M.AUSM,
+      h: '400px',
+      o: computed(() =>
+        buildDualAxisChart(
+          d.extended.ausSlaughterVsMeat.slaughter.data,
+          d.extended.ausSlaughterVsMeat.production.data,
+          '屠宰量（头）',
+          '肉产量（吨）'
+        )
+      )
+    })
+
+    o.push({
+      k: 'nz2',
+      has: c('nzSlaughterByTypeAndArea'),
+      t: 'NZL 周度屠宰（按类型）',
+      m: M.NZ,
+      h: '360px',
+      o: computed(() =>
+        buildStackedBarChart(
+          d.extended.nzSlaughterByTypeAndArea.map((r) => ({
+            date: r.date,
+            categories: r.categories
+          })),
+          { frequency: '周度', source: 'NZ MPI', unit: '头' }
+        )
+      )
+    })
+
+    o.push({
+      k: 'eu3',
+      has: c('euroCattleHerdsV1'),
+      t: 'EU 牛存栏 v1（25 国 · 按年）',
+      m: M.EUM,
+      h: '400px',
+      o: computed(() =>
+        buildStackedBarChart(
+          d.extended.euroCattleHerdsV1.map((r) => ({ date: r.date, categories: r.categories })),
+          { frequency: '年度', source: 'Eurostat', unit: '头' }
+        )
+      )
+    })
+
+    // AUS 数据补全（2026-07-09 20:36）
+    o.push({
+      k: 'au4',
+      has: c('slaughterByAge') && d.extended.slaughterByAge.length > 0 && countryId === 'australia',
+      t: 'AUS 屠宰按牛只类型（4 类）',
+      m: M.AUSM,
+      h: '360px',
+      o: computed(() => {
+        const m = groupBy(
+          d.extended.slaughterByAge,
+          (r) => t(r.category),
+          (r) => ({ date: r.date, value: r.head })
+        )
+        const s = []
+        for (const [k, dd] of m) s.push({ name: k, data: dd, unit: '头' })
+        return buildMultiLineChart(s, 'AUS 屠宰按牛只类型')
+      })
+    })
+
+    o.push({
+      k: 'au5',
+      has: (d.midstream.inventoryByCountry?.length ?? 0) > 0 && countryId === 'australia',
+      t: 'AUS 屠宰按州（9 州 Cattle (excl. calves)）',
+      m: M.AUSM,
+      h: '400px',
+      o: computed(() => {
+        const m: Record<string, Record<string, number>> = {}
+        for (const r of d.midstream.inventoryByCountry ?? []) {
+          m[r.date] ||= {}
+          const s = t(r.geo)
+          m[r.date][s] = (m[r.date][s] || 0) + r.head
+        }
+        return buildStackedBarChart(
+          Object.entries(m).map(([date, cats]) => ({ date, categories: cats })),
+          { frequency: '季度', source: 'MLA', unit: '头' }
+        )
+      })
+    })
+
+    return o
+  })
+}

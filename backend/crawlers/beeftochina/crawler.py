@@ -304,7 +304,8 @@ class BeefToChinaCrawler:
         else:
             logger.warning("Operation completed.")  # encoding fix
 
-        driver = webdriver.Chrome(options=options)
+        # 使用本地缓存的最新 chromedriver，跳过 SeleniumManager 自动下载（避免网络问题）
+        driver = self._create_driver_with_cached_chromedriver(options)
 
         # Comment restored (encoding fix)
         driver.set_page_load_timeout(self.page_timeout)
@@ -321,6 +322,78 @@ class BeefToChinaCrawler:
             },
         )
         return driver
+
+    def _create_driver_with_cached_chromedriver(self, options):
+        """使用本地缓存的 chromedriver，优先匹配 Chrome 主版本，跳过网络下载。
+
+        SeleniumManager 在 Chrome 更新后尝试下载匹配的 chromedriver 时，
+        可能因网络问题（GFW）卡死。此方法直接使用 ~/.cache/selenium/chromedriver/
+        中最新版本的 chromedriver，仅主版本不匹配时降级使用最近版本。
+        """
+        import glob
+        import re
+        from pathlib import Path as _Path
+        from selenium.webdriver.chrome.service import Service
+
+        cache_dir = _Path.home() / ".cache/selenium/chromedriver/win64"
+        versions = []
+
+        if cache_dir.exists():
+            for d in cache_dir.iterdir():
+                if d.is_dir():
+                    exe = d / "chromedriver.exe"
+                    if exe.exists():
+                        # 解析版本号用于排序
+                        m = re.match(r"(\d+)\.(\d+)\.(\d+)\.(\d+)", d.name)
+                        if m:
+                            versions.append((tuple(map(int, m.groups())), str(exe)))
+
+        if not versions:
+            logger.warning("[BeefToChina] 未找到本地 chromedriver 缓存，回退到 SeleniumManager")
+            return webdriver.Chrome(options=options)
+
+        # 按版本降序排列
+        versions.sort(key=lambda x: x[0], reverse=True)
+
+        # 获取 Chrome 主版本号
+        chrome_major = None
+        if options.binary_location:
+            try:
+                import subprocess
+                result = subprocess.run(
+                    [options.binary_location, "--version"],
+                    capture_output=True, text=True, timeout=5
+                )
+                m = re.search(r"(\d+)\.", result.stdout)
+                if m:
+                    chrome_major = int(m.group(1))
+            except Exception:
+                pass
+
+        # 选择策略：优先完全匹配主版本，否则用最新缓存版本
+        selected = None
+        if chrome_major:
+            for ver, path in versions:
+                if ver[0] == chrome_major:
+                    selected = path
+                    logger.info(f"[BeefToChina] 精确匹配 chromedriver {ver[0]}.{ver[1]}.{ver[2]}.{ver[3]}")
+                    break
+            if not selected:
+                # 无精确匹配，用最新版（通常 Chrome N 和 chromedriver N-1 兼容）
+                ver, path = versions[0]
+                selected = path
+                logger.info(
+                    f"[BeefToChina] 无精确匹配(chrome={chrome_major}), "
+                    f"使用最新缓存 chromedriver {ver[0]}.{ver[1]}.{ver[2]}.{ver[3]}"
+                )
+        else:
+            ver, path = versions[0]
+            selected = path
+            logger.info(f"[BeefToChina] 使用最新缓存 chromedriver {ver[0]}.{ver[1]}.{ver[2]}.{ver[3]}")
+
+        service = Service(executable_path=selected)
+        logger.info(f"[BeefToChina] ChromeDriver: {selected}")
+        return webdriver.Chrome(service=service, options=options)
 
     def _save_cookies(self, driver):
         cookies = driver.get_cookies()
@@ -498,18 +571,51 @@ class BeefToChinaCrawler:
             time.sleep(3)
             self._log("查找登录表单元素...")
 
-            u = self._wait(driver, 15).until(
-                EC.presence_of_element_located((By.CSS_SELECTOR, 'input[placeholder="输入您的账号"]'))
-            )
+            # 兼容历史/新版登录页 placeholder 差异（"账号" / "用户名"）
+            username_selectors = [
+                'input[placeholder="输入您的用户名"]',  # 2026-07 当前版本
+                'input[placeholder="输入您的账号"]',  # 旧版本
+            ]
+            password_selectors = [
+                'input[placeholder="输入您的密码"]',  # 当前/旧版本通用
+            ]
+
+            def _find_input(selector_list, timeout_each=8):
+                last_err = None
+                for sel in selector_list:
+                    try:
+                        el = self._wait(driver, timeout_each).until(
+                            EC.presence_of_element_located((By.CSS_SELECTOR, sel))
+                        )
+                        if el:
+                            self._log(f"[OK] 命中选择器: {sel}")
+                            return el
+                    except Exception as e:
+                        last_err = e
+                        continue
+                raise last_err or TimeoutException(f"未找到 input: {selector_list}")
+
+            u = _find_input(username_selectors)
             self._log("[OK] 找到用户名输入框")
 
-            p = self._wait(driver, 10).until(
-                EC.presence_of_element_located((By.CSS_SELECTOR, 'input[placeholder="输入您的密码"]'))
-            )
+            p = _find_input(password_selectors)
             self._log("Operation completed.")  # encoding fix
 
-            btn = self._wait(driver, 10).until(EC.element_to_be_clickable((By.CSS_SELECTOR, "div.login-five div.hand")))
-            self._log("[OK] 找到登录按钮")
+            # 登录按钮：先按 class 找，找不到时按文本 "登录" 兜底
+            btn = None
+            try:
+                btn = self._wait(driver, 10).until(
+                    EC.element_to_be_clickable((By.CSS_SELECTOR, "div.login-five div.hand"))
+                )
+                self._log("[OK] 找到登录按钮 (div.login-five div.hand)")
+            except Exception:
+                self._log("登录按钮主选择器未命中，按文本回退查找...")
+                btn = self._wait(driver, 10).until(
+                    EC.element_to_be_clickable(
+                        (By.XPATH, "//div[contains(@class,'login-five')]//div[normalize-space(text())='登录' and contains(@class,'hand')]")
+                    )
+                )
+                self._log("[OK] 找到登录按钮 (xpath fallback)")
 
             # 输入账号密码
             u.clear()

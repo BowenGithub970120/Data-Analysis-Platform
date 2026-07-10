@@ -1,0 +1,252 @@
+/**
+ * Argentina Dashboard — 数据加载与转换逻辑
+ *
+ * 从 ArgentinaDashboard.vue 外提的数据层：
+ *   - ArgentinaDashboardData interface
+ *   - loadArgentinaDataViaAggregator (主加载函数，通过 fetcher 层拉数据)
+ *   - rowsToRecord / buildPriceSeries / buildFaoPriceSeries / buildComtradeSeries 辅助函数
+ */
+
+import type { PriceSeries } from '@/types/cattle-global'
+import { fetchCountryTables, fetchCrossSourceData } from './fetcher'
+import { resolveFaoItemName } from '@/utils/cattle-global/fao-item-dict'
+import { resolveComtradeItemName } from '@/utils/cattle-global/comtrade-item-dict'
+
+// ── 类型 ──
+
+export interface ArgentinaDashboardData {
+  // 上游
+  faoPriceUsd: PriceSeries[]
+  faoPricePpi: PriceSeries[]
+  comtradeExport: PriceSeries[]
+  comtradeImport: PriceSeries[]
+  comtradeNetTrade: { name: string; data: { date: string; value: number }[] }[]
+  // 中游
+  industryIndicators: Record<string, any[]>
+  slaughterData: Record<string, any[]>
+  avgWeightData: { date: string; value: number }[]
+  monthlySummaryData: Record<string, any[]>
+  // 下游
+  ipcvaGanchoData: Record<string, any[]>
+  ipcvaPieData: Record<string, any[]>
+  ipcvaConsumerData: Record<string, any[]>
+  mercosurPriceData: Record<string, any[]>
+  intlPriceData: Record<string, any[]>
+}
+
+// ── 辅助函数 ──
+
+/** 将行数组转为 { period: { col1: [v1,v2,...], col2: [...] } } 结构 */
+export function rowsToRecord(rows: any[], timeKey: string): Record<string, any[]> {
+  const result: Record<string, number[]> = {}
+  // 元数据列：不要转成 series（id/索引/时间戳/类别名等）
+  // 注意：total_ton / pct / acum_pct 都是业务数值列（参与累计等计算），不放入 metaCols
+  const metaCols = new Set([
+    'id',
+    'row_hash',
+    'period',
+    'year',
+    'month',
+    'crawled_at',
+    'date',
+    'crawled_time',
+    'Periodo'
+  ])
+
+  // 先收集所有业务列名
+  const allKeys = new Set<string>()
+  for (const row of rows) {
+    for (const key of Object.keys(row)) {
+      if (!metaCols.has(key)) allKeys.add(key)
+    }
+  }
+
+  for (const key of allKeys) {
+    const arr: number[] = []
+    for (const row of rows) {
+      const v = row[key]
+      arr.push(v === null || v === undefined || v === '' ? NaN : Number(v))
+    }
+    result[key] = arr
+  }
+  // 也存储时间列
+  ;(result as any)[timeKey] = rows.map((r) => String(r[timeKey] || ''))
+  return result
+}
+
+/** 从 Record 构建 PriceSeries 数组（按时间列过滤非NaN，支持翻译映射） */
+export function buildPriceSeries(
+  data: Record<string, number[]>,
+  timeKey: string,
+  seriesKeys: string[],
+  labelMap?: Record<string, string>
+): PriceSeries[] {
+  const timeArrRaw: any[] = data[timeKey] || []
+  const timeArr: string[] = timeArrRaw.map((t: any) => String(t || ''))
+  return seriesKeys
+    .filter((key) => data[key] !== undefined)
+    .map((key) => ({
+      name: labelMap?.[key] || key,
+      data: timeArr
+        .map((t, i) => ({ date: t, value: data[key][i] }))
+        .filter((p) => !isNaN(p.value)),
+      unit: ''
+    }))
+    .filter((s) => s.data.length > 0)
+}
+
+// ── 跨国数据构建 ──
+
+export function buildFaoPriceSeries(rows: any[], element: string): PriceSeries[] {
+  const filtered = rows.filter((r: any) => r.element === element)
+  const itemMap = new Map<string, { date: string; value: number }[]>()
+  for (const r of filtered) {
+    if (r.value === null || r.value === undefined) continue
+    const item = String(r.item || '')
+    const year = String(r.year || '')
+    if (!itemMap.has(item)) itemMap.set(item, [])
+    itemMap.get(item)!.push({ date: year, value: Number(r.value) })
+  }
+  return Array.from(itemMap.entries()).map(([name, data]) => ({
+    name: resolveFaoItemName(name),
+    data: data.sort((a, b) => a.date.localeCompare(b.date)),
+    unit: ''
+  }))
+}
+
+export function buildComtradeSeries(rows: any[]): {
+  exp: PriceSeries[]
+  imp: PriceSeries[]
+  net: { name: string; data: { date: string; value: number }[] }[]
+} {
+  const expMap = new Map<string, { date: string; value: number }[]>()
+  const impMap = new Map<string, { date: string; value: number }[]>()
+  const netMap = new Map<string, number>()
+
+  for (const r of rows) {
+    const year = String(r.year || '')
+    const hsName = String(r.hs_name || r.hs_code || '')
+    const val = Number(r.value_usd || 0) // 字段名是 value_usd，不是 trade_value_usd
+    const flow = String(r.flow || '')
+
+    if (flow === 'X' || flow === 'Export') {
+      if (!expMap.has(hsName)) expMap.set(hsName, [])
+      expMap.get(hsName)!.push({ date: year, value: val })
+      netMap.set(year, (netMap.get(year) || 0) + val)
+    } else if (flow === 'M' || flow === 'Import') {
+      if (!impMap.has(hsName)) impMap.set(hsName, [])
+      impMap.get(hsName)!.push({ date: year, value: val })
+      netMap.set(year, (netMap.get(year) || 0) - val)
+    }
+  }
+
+  const exp = Array.from(expMap.entries()).map(([name, data]) => ({
+    name: resolveComtradeItemName(name),
+    data: data.sort((a, b) => a.date.localeCompare(b.date)),
+    unit: 'USD'
+  }))
+  const imp = Array.from(impMap.entries()).map(([name, data]) => ({
+    name: resolveComtradeItemName(name),
+    data: data.sort((a, b) => a.date.localeCompare(b.date)),
+    unit: 'USD'
+  }))
+  const net = Array.from(netMap.entries())
+    .map(([date, value]) => ({ date, value }))
+    .sort((a, b) => a.date.localeCompare(b.date))
+
+  return { exp, imp, net: [{ name: '贸易差额', data: net }] }
+}
+
+// ── 主加载函数（通过 fetcher 聚合器路径）──
+
+export async function loadArgentinaDataViaAggregator(): Promise<ArgentinaDashboardData> {
+  const data: ArgentinaDashboardData = {
+    faoPriceUsd: [],
+    faoPricePpi: [],
+    comtradeExport: [],
+    comtradeImport: [],
+    comtradeNetTrade: [],
+    industryIndicators: {},
+    slaughterData: {},
+    avgWeightData: [],
+    monthlySummaryData: {},
+    ipcvaGanchoData: {},
+    ipcvaPieData: {},
+    ipcvaConsumerData: {},
+    mercosurPriceData: {},
+    intlPriceData: {}
+  }
+
+  // 并行拉取本国表 + 跨国表
+  const [countryResult, crossResult] = await Promise.all([
+    fetchCountryTables('argentina'),
+    fetchCrossSourceData('argentina')
+  ])
+
+  // 合并所有表数据
+  const allTables: Record<string, any[]> = {
+    ...countryResult.data,
+    ...crossResult.data
+  }
+
+  // ── 本国表映射 ──
+  const countryRows = allTables['magyp_industry_indicators']
+  if (countryRows?.length) data.industryIndicators = rowsToRecord(countryRows, 'period')
+
+  const slaughterRows = allTables['magyp_cattle_slaughter']
+  if (slaughterRows?.length) data.slaughterData = rowsToRecord(slaughterRows, 'period')
+
+  const monthlyRows = allTables['magyp_monthly_summary']
+  if (monthlyRows?.length) data.monthlySummaryData = rowsToRecord(monthlyRows, 'Periodo')
+
+  const mercosurRows = allTables['magyp_mercosur_price']
+  if (mercosurRows?.length) data.mercosurPriceData = rowsToRecord(mercosurRows, 'period')
+
+  const intlRows = allTables['magyp_international_price']
+  if (intlRows?.length) data.intlPriceData = rowsToRecord(intlRows, 'period')
+
+  const avgWeightRows = allTables['ipcva_avg_weights']
+  if (avgWeightRows?.length) {
+    data.avgWeightData = avgWeightRows
+      .filter((r: any) => r.peso_promedio !== null && r.peso_promedio !== undefined)
+      .map((r: any) => ({ date: String(r.period || ''), value: Number(r.peso_promedio) }))
+  }
+
+  const ganchoRows = allTables['ipcva_precios_gancho']
+  if (ganchoRows?.length) data.ipcvaGanchoData = rowsToRecord(ganchoRows, 'date')
+
+  const pieRows = allTables['ipcva_precios_pie']
+  if (pieRows?.length) data.ipcvaPieData = rowsToRecord(pieRows, 'date')
+
+  const consumerRows = allTables['ipcva_consumer_prices']
+  if (consumerRows?.length) data.ipcvaConsumerData = rowsToRecord(consumerRows, 'period')
+
+  // ── 跨国表映射 ──
+  // fetchCrossSourceData 的 key 格式：cattle_{sourceDb}__{tableName}
+  // Argentina 的跨国过滤配置：fao/fao_prices, comtrade/comtrade_trade, comtrade/comtrade_trade_by_partner
+
+  const faoRows = allTables['cattle_fao__fao_prices']
+  if (faoRows?.length) {
+    data.faoPriceUsd = buildFaoPriceSeries(faoRows, 'Producer Price (USD/tonne)')
+    data.faoPricePpi = buildFaoPriceSeries(faoRows, 'Producer Price Index (2014-2016 = 100)')
+  }
+
+  const comtradeRows = allTables['cattle_comtrade__comtrade_trade']
+  if (comtradeRows?.length) {
+    const { exp, imp, net } = buildComtradeSeries(comtradeRows)
+    data.comtradeExport = exp
+    data.comtradeImport = imp
+    data.comtradeNetTrade = net
+  }
+
+  return data
+}
+
+/** 从 price/multi-series 数据构建单系列折线 */
+export function buildSingleSeries(
+  data: { date: string; value: number }[],
+  name: string
+): PriceSeries[] {
+  if (!data.length) return []
+  return [{ name, data, unit: '' }]
+}

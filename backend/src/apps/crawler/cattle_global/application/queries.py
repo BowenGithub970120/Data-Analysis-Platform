@@ -37,6 +37,7 @@ class QueryDataQuery:
         filters: 列过滤条件
         page: 页码（从 1 开始）
         page_size: 每页条数
+        date_range: 日期范围过滤 {"start": "YYYY-MM-DD", "end": "YYYY-MM-DD"}
     """
 
     source_name: str
@@ -44,6 +45,7 @@ class QueryDataQuery:
     filters: dict[str, Any] | None = None
     page: int = 1
     page_size: int = 50
+    date_range: dict[str, str] | None = None
 
 
 @dataclass(frozen=True)

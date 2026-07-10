@@ -284,103 +284,103 @@ export interface EuroMilkItem {
   value: number
 }
 
-  /** 乌拉圭 weekly dressing（仅 UY 30K 行，其他国家 null） */
-  export interface WeeklyDressingItem {
-    date: string
-    category: string
-    head: number
-    yield4th: number
-    yield3rd?: number
-  }
+/** 乌拉圭 weekly dressing（仅 UY 30K 行，其他国家 null） */
+export interface WeeklyDressingItem {
+  date: string
+  category: string
+  head: number
+  yield4th: number
+  yield3rd?: number
+}
 
-  // ── CP6 T09.1: 6 国 tab 全量补全字段 — 独立数据源，无则 []/null ──
+// ── CP6 T09.1: 6 国 tab 全量补全字段 — 独立数据源，无则 []/null ──
 
-  /** 乌拉圭屠宰按屠宰场（inac_faena_establecimiento top 15）*/
-  export interface SlaughterByEstablishmentItem {
-    /** 时间序列堆叠（按月聚合 Top 15 屠宰场） */
-    date: string
-    categories: Record<string, number>
-  }
+/** 乌拉圭屠宰按屠宰场（inac_faena_establecimiento top 15）*/
+export interface SlaughterByEstablishmentItem {
+  /** 时间序列堆叠（按月聚合 Top 15 屠宰场） */
+  date: string
+  categories: Record<string, number>
+}
 
-  /** 乌拉圭屠宰按屠宰场月度（inac_faena_establecimiento_mes — 月度单场头数堆叠）*/
-  export interface SlaughterByEstablecimientoMesItem {
-    date: string
-    establishment: string
-    cabezas: number
-  }
+/** 乌拉圭屠宰按屠宰场月度（inac_faena_establecimiento_mes — 月度单场头数堆叠）*/
+export interface SlaughterByEstablecimientoMesItem {
+  date: string
+  establishment: string
+  cabezas: number
+}
 
-  /** 乌拉圭屠宰按物种×重量/出肉率（inac_faena_peso_especie）*/
-  export interface PesoEspecieItem {
-    date: string
-    species: string
-    kgPie: number
-    kg4ta: number
-    yield: number
-  }
+/** 乌拉圭屠宰按物种×重量/出肉率（inac_faena_peso_especie）*/
+export interface PesoEspecieItem {
+  date: string
+  species: string
+  kgPie: number
+  kg4ta: number
+  yield: number
+}
 
-  /** 乌拉圭屠宰序列（inac_monthly_slaughter_serie_faena — 月度×屠宰场）*/
-  export interface SlaughterSerieFaenaItem {
-    date: string
-    establishment: string
-    total: number
-  }
+/** 乌拉圭屠宰序列（inac_monthly_slaughter_serie_faena — 月度×屠宰场）*/
+export interface SlaughterSerieFaenaItem {
+  date: string
+  establishment: string
+  total: number
+}
 
-  /** 乌拉圭月度体重（inac_monthly_weights_bovinos — 月度×类别 kg_pie/gancho/rendimiento）*/
-  export interface MonthlyWeightsBovinosItem {
-    date: string
-    category: string
-    liveWeight: number
-    hookWeight: number
-    yieldPct: number
-  }
+/** 乌拉圭月度体重（inac_monthly_weights_bovinos — 月度×类别 kg_pie/gancho/rendimiento）*/
+export interface MonthlyWeightsBovinosItem {
+  date: string
+  category: string
+  liveWeight: number
+  hookWeight: number
+  yieldPct: number
+}
 
-  /** 乌拉圭周度屠宰（inac_weekly_slaughter_bovinos — 周度 5 类）*/
-  export interface WeeklySlaughterBovinoItem {
-    date: string
-    novillos: number
-    vacas: number
-    vaquillonas: number
-    terneros: number
-    toros: number
-    total: number
-  }
+/** 乌拉圭周度屠宰（inac_weekly_slaughter_bovinos — 周度 5 类）*/
+export interface WeeklySlaughterBovinoItem {
+  date: string
+  novillos: number
+  vacas: number
+  vaquillonas: number
+  terneros: number
+  toros: number
+  total: number
+}
 
-  /** 乌拉圭周度出肉率（inac_weekly_dressing_grafico — 2013 至今 60+ 周）*/
-  export interface WeeklyDressingGraficoItem {
-    date: string
-    yield4th: number
-    yield3rd: number
-  }
+/** 乌拉圭周度出肉率（inac_weekly_dressing_grafico — 2013 至今 60+ 周）*/
+export interface WeeklyDressingGraficoItem {
+  date: string
+  yield4th: number
+  yield3rd: number
+}
 
-  /** 乌拉圭年度屠宰按部门/类别（3 表合一 1991-至今）*/
-  export interface AnnualSlaughterByDeptItem {
-    date: string
-    department: string
-    category: string
-    head: number
-  }
+/** 乌拉圭年度屠宰按部门/类别（3 表合一 1991-至今）*/
+export interface AnnualSlaughterByDeptItem {
+  date: string
+  department: string
+  category: string
+  head: number
+}
 
-  /** 美国奶业多指标（usda_dairy_milk_prod — 5 data_item 年度/季度）*/
-  export interface DairyMilkProdItem {
-    date: string
-    dataItem: string
-    value: number
-  }
+/** 美国奶业多指标（usda_dairy_milk_prod — 5 data_item 年度/季度）*/
+export interface DairyMilkProdItem {
+  date: string
+  dataItem: string
+  value: number
+}
 
-  /** 美国奶业状况（usda_dairy_situation — 23 data_item × 10 category）*/
-  export interface DairySituationItem {
-    date: string
-    category: string
-    dataItem: string
-    value: number
-  }
+/** 美国奶业状况（usda_dairy_situation — 23 data_item × 10 category）*/
+export interface DairySituationItem {
+  date: string
+  category: string
+  dataItem: string
+  value: number
+}
 
-  /** 美国育肥牛供给（usda_feeder_supply — 年度 × 16 attribute）*/
-  export interface FeederSupplyItem {
-    date: string
-    attribute: string
-    value: number
-  }
+/** 美国育肥牛供给（usda_feeder_supply — 年度 × 16 attribute）*/
+export interface FeederSupplyItem {
+  date: string
+  attribute: string
+  value: number
+}
 
 // ── CP3 T06.1: 屠宰细分（R-05 6 表 → data.midstream.slaughter subkey，架构 §8.2）──
 /** 美国 R-05 6 表屠宰细分。加拿大/新西兰为 null，其他 6 国为数组。 */
@@ -719,6 +719,10 @@ export interface BrazilAggregatedData {
   /** 同月连续合约：按月份代码（F/G/H/J/K/M/N/Q/U/V/X/Z）聚合同月跨年合约，拼接为一条 K 线 */
   b3ContinuousByMonth: B3ContinuousByMonth[]
   b3AvailableMonths: B3ContractGroup[]
+  /** IBGE slaughter_monthly 全国屠宰总量（季度） */
+  nationalSlaughterQuantity: PriceSeries[]
+  /** IBGE slaughter_monthly 全国胴体总重量（季度） */
+  nationalSlaughterWeight: PriceSeries[]
 }
 
 // ── 图表组件通用 Props ──

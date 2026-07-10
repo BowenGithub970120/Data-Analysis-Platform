@@ -161,9 +161,10 @@ def _build_service(session: Session) -> CattleGlobalDomainService:
 
 @router.get("/sources", response_model=AllStatusResponse)
 async def get_all_sources(db: Session = Depends(get_db)) -> AllStatusResponse:
-    """获取所有 13 个数据源的状态。
+    """获取所有 12 个数据源的状态。
 
     返回每个数据源的名称、国家、类型、表数量、总行数、最后采集时间等。
+    注意：oecd 数据源已移除。
     """
     service = _build_service(db)
     handler = GetAllStatusHandler(service)
@@ -228,7 +229,7 @@ async def fetch_all(
 ) -> FetchAllResponse:
     """批量采集数据源。
 
-    如果不指定 sourceNames，则采集所有 13 个数据源。
+    如果不指定 sourceNames，则采集所有 12 个数据源。
     采集在后台并行执行，通过 WebSocket 推送实时进度。
 
     Args:
@@ -277,6 +278,8 @@ async def query_data(
     # 跨国源按列等值过滤（FAO/COMTRADE/MLA 按 area/reporter_name 等），避免前端分页漏国家数据
     filter_column: str | None = Query(None, description="按列等值过滤（跨国源用）"),
     filter_value: str | None = Query(None, description="过滤值（与 filter_column 配对）"),
+    date_start: str | None = Query(None, description="日期范围起始（YYYY-MM-DD）"),
+    date_end: str | None = Query(None, description="日期范围结束（YYYY-MM-DD）"),
     db: Session = Depends(get_db),
 ) -> QueryDataResponse:
     """分页查询指定数据源表的数据。
@@ -288,6 +291,8 @@ async def query_data(
         page_size: 每页条条数（最大 500）
         filter_column: 跨国源按列等值过滤（避免分页漏数据，例：FAO 的 area='Brazil'）
         filter_value: 过滤值
+        date_start: 日期范围起始（YYYY-MM-DD）
+        date_end: 日期范围结束（YYYY-MM-DD）
     """
     service = _build_service(db)
     handler = QueryDataHandler(service)
@@ -295,6 +300,14 @@ async def query_data(
     filters: dict | None = None
     if filter_column and filter_value is not None:
         filters = {filter_column: filter_value}
+    # 构造 date_range dict
+    date_range: dict | None = None
+    if date_start or date_end:
+        date_range = {}
+        if date_start:
+            date_range["start"] = date_start
+        if date_end:
+            date_range["end"] = date_end
     result = await handler.handle_query_data(
         QueryDataQuery(
             source_name=source_name,
@@ -302,6 +315,7 @@ async def query_data(
             filters=filters,
             page=page,
             page_size=page_size,
+            date_range=date_range,
         )
     )
     return QueryDataResponse(
@@ -367,11 +381,11 @@ async def get_stats(
 # 健康检查
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-# 所有 13 个数据源名称
+# 所有 12 个数据源名称（oecd 已移除，对应 DB 已删除）
 ALL_SOURCES: list[str] = [
     "argentina", "brazil", "usa", "australia", "canada",
     "europe", "new_zealand", "uruguay", "climate", "comtrade",
-    "fao", "mla", "oecd",
+    "fao", "mla",
 ]
 
 
@@ -379,7 +393,7 @@ ALL_SOURCES: list[str] = [
 async def get_all_sources_health(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """获取所有 13 个数据源的健康状态。
+    """获取所有 12 个数据源的健康状态。
 
     基于 crawl_log 表计算每个数据源的：
     - status: healthy / degraded / failed / unknown

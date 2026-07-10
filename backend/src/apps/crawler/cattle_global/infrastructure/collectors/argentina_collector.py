@@ -31,6 +31,11 @@ class ArgentinaCollector(BaseCollector):
         "ipcva_precios_pie",
         "ipcva_production",
         "magyp_industry_indicators",
+        "magyp_cattle_price",
+        "magyp_cattle_slaughter",
+        "magyp_international_price",
+        "magyp_mercosur_price",
+        "magyp_monthly_summary",
     ]
     # NOTE: Dropped tables (MAGyP URLs 404 or data source unavailable):
     # ipcva_consumption, magyp_beef_prod_kt, magyp_faena_total, magyp_leche_cruda,
@@ -38,9 +43,10 @@ class ArgentinaCollector(BaseCollector):
     # NOTE: SENASA tables removed (2013-2018 static snapshots, superseded by magyp_industry_indicators):
     # senasa_carne_pais, senasa_carne_rubro_mes, senasa_crns_operacion_por_especie,
     # senasa_crns_pais_por_operacion, senasa_lacteos_pais
-    # NOTE: Legacy tables kept in DB but not in _TABLES (no active adapter):
-    # international_price, mercosur_price, monthly_summary,
-    # magyp_cattle_indicators/price/slaughter, magyp_international/mercosur/monthly
+    # NOTE: Legacy tables re-added to _TABLES for aggregator/Dashboard migration
+    # (data may be static snapshots; used by ArgentinaDashboard and extractors-core):
+    # magyp_cattle_price, magyp_cattle_slaughter, magyp_international_price,
+    # magyp_mercosur_price, magyp_monthly_summary
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
         """从 MAGyP + IPCVA 下载数据文件。"""
