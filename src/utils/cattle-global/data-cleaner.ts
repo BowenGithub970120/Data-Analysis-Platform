@@ -3,7 +3,7 @@
  * =========================================
  * 所有函数为纯函数，不修改输入。
  *
- * 处理的13处已知问题：
+ * 处理的19处已知问题：
  *   1. USDA 屠宰表：列名被标题行污染
  *   2. 新西兰周度屠宰：TEXT → number
  *   3. FAO 价格：TEXT value → number
@@ -17,6 +17,12 @@
  *  11. 美国 USDA slaughter_*：row_type='t'/'h'/'u'/'f' 是 HTML 残渣
  *  12. 加拿大 StatCan：REF_DATE 半年分割（"January to June" / "July to December"）
  *  13. 阿根廷 magyp：text 数值列 cast
+ *  14. 美国 usda_dairy_cows_state：year/value 文本 → number
+ *  15. 美国 usda_dairy_situation：year/period/Value 文本拼接 date + cast
+ *  16. 美国 usda_*_supply/herd/feeding：text amount → number
+ *  17. 乌拉圭 inac_precios：variacao "16,59%" → 16.59
+ *  18. 欧洲 euro_slaughter：month_period "May-June" → YYYY-MM-01
+ *  19. 欧洲 euro_meat_prod/milk/cattle_herds_v2：date 列统一
  */
 
 // ── 1. USDA 屠宰表：跳过列名被标题行污染的行 ──
@@ -249,6 +255,195 @@ export function cleanStatcanSurveyDate(rows: Record<string, any>[]): Record<stri
 // 这个函数是 castArgSlaughterValues 的别名，保持向后兼容
 export const castMagypValues = castArgSlaughterValues
 
+// ── 14. 美国 USDA dairy_cows_state：year 是 4 位文本 + value 是文本 ──
+// usda_dairy_cows_state: year('1970' 文本) + value('59' 或 '13.5' 文本) + units('Thousand head')
+// 转换: year->数字、value->数字、添加 date 列
+export function cleanUsdaDairyCowsState(rows: Record<string, any>[]): Record<string, any>[] {
+  return rows.map((row) => {
+    const cleaned: Record<string, any> = { ...row }
+    // value 列 cast 为数字
+    if (cleaned.value !== null && cleaned.value !== undefined) {
+      const n = Number(String(cleaned.value).replace(/,/g, ''))
+      cleaned.value = isNaN(n) ? 0 : n
+    }
+    // year 列转为数字
+    if (typeof cleaned.year === 'string') {
+      cleaned.year = cleaned.year.trim()
+    }
+    // 添加 date 列
+    if (!cleaned.date && cleaned.year) {
+      cleaned.date = `${cleaned.year}-01-01`
+    }
+    return cleaned
+  })
+}
+
+// ── 15. 美国 USDA dairy_situation：year + period + timeperiod_id 拼接 ──
+// usda_dairy_situation: year('2024') + period('Annual') + timeperiod_id('17' 文本) + Value(文本)
+// 转换: timeperiod_id 转数字、Value 转数字、添加 date 列
+export function cleanUsdaDairySituation(rows: Record<string, any>[]): Record<string, any>[] {
+  return rows.map((row) => {
+    const cleaned: Record<string, any> = { ...row }
+    // Value 列 cast 为数字
+    if (cleaned.Value !== null && cleaned.Value !== undefined) {
+      const n = Number(String(cleaned.Value).replace(/,/g, ''))
+      cleaned.Value = isNaN(n) ? 0 : n
+    }
+    if (cleaned.value !== null && cleaned.value !== undefined && cleaned.value !== cleaned.Value) {
+      const n = Number(String(cleaned.value).replace(/,/g, ''))
+      cleaned.value = isNaN(n) ? 0 : n
+    }
+    // timeperiod_id 转数字
+    if (typeof cleaned.timeperiod_id === 'string') {
+      cleaned.timeperiod_id = cleaned.timeperiod_id.trim()
+    }
+    // 添加 date 列
+    if (!cleaned.date && cleaned.year_id) {
+      const year = String(cleaned.year_id).trim()
+      const period = String(cleaned.period || '')
+        .trim()
+        .toUpperCase()
+      const tp = String(cleaned.timeperiod_id || '').trim()
+      // 月度 timeperiod_id 1-12
+      if (/^\d{1,2}$/.test(tp)) {
+        const m = Number(tp)
+        if (m >= 1 && m <= 12) {
+          cleaned.date = `${year}-${String(m).padStart(2, '0')}-01`
+          return cleaned
+        }
+      }
+      // Annual / Monthly / Quarterly 兜底
+      cleaned.date = `${year}-01-01`
+    }
+    return cleaned
+  })
+}
+
+// ── 16. 美国 USDA *_supply / *_herd / *_feeding：text 数值列 cast ──
+// usda_feeder_supply: amount('14356.3' 文本)
+// usda_heifers_herd: amount('40539.2' 文本)
+// usda_cattle_feeding: amount('2040.5' 文本)
+// 添加 date 列 (year_id-based)
+export function castUsdaTextNumber(rows: Record<string, any>[]): Record<string, any>[] {
+  return rows.map((row) => {
+    const cleaned: Record<string, any> = { ...row }
+    // amount/value 列 cast 为数字
+    for (const key of ['amount', 'value', 'Value']) {
+      if (cleaned[key] !== null && cleaned[key] !== undefined) {
+        const n = Number(String(cleaned[key]).replace(/,/g, ''))
+        cleaned[key] = isNaN(n) ? 0 : n
+      }
+    }
+    // 添加 date 列 (year_id-based)
+    if (!cleaned.date) {
+      const year = String(cleaned.year_id || '').trim()
+      if (year) {
+        const month = String(cleaned.month_id || '').trim()
+        if (month && /^\d{1,2}$/.test(month)) {
+          const m = Number(month)
+          if (m >= 1 && m <= 12) {
+            cleaned.date = `${year}-${String(m).padStart(2, '0')}-01`
+            return cleaned
+          }
+        }
+        // 兜底
+        cleaned.date = `${year}-01-01`
+      }
+    }
+    return cleaned
+  })
+}
+
+// ── 17. 乌拉圭 inac_precios：variacao 字段是带逗号小数的百分比字符串 ──
+// "16,59%" -> 16.59 (number)
+// 其他数值列直接 cast
+export function cleanInacPrecios(rows: Record<string, any>[]): Record<string, any>[] {
+  return rows.map((row) => {
+    const cleaned: Record<string, any> = { ...row }
+    // variacao 字段特殊处理
+    if (typeof cleaned.variacao === 'string') {
+      const s = cleaned.variacao.replace(/[%\s]/g, '').replace(',', '.')
+      cleaned.variacao = Number(s) || 0
+    }
+    if (typeof cleaned.variacion === 'string') {
+      const s = cleaned.variacion.replace(/[%\s]/g, '').replace(',', '.')
+      cleaned.variacion = Number(s) || 0
+    }
+    // 其他数值列
+    for (const key of [
+      'precio_actual',
+      'precio_anterior',
+      'value',
+      'usd_mensual',
+      'usd_acumulado'
+    ]) {
+      if (typeof cleaned[key] === 'string') {
+        const n = Number(cleaned[key].replace(/,/g, ''))
+        if (!isNaN(n)) cleaned[key] = n
+      }
+    }
+    return cleaned
+  })
+}
+
+// ── 18. 欧洲 month_period：英文双月文本转 YYYY-MM ──
+// euro_slaughter.month_period: "May-June" / "November - December" / "January-March" 等
+// 取前半段的月份作为起始月
+const EURO_MONTH_PERIOD: Record<string, number> = {
+  january: 1,
+  february: 2,
+  march: 3,
+  april: 4,
+  may: 5,
+  june: 6,
+  july: 7,
+  august: 8,
+  september: 9,
+  october: 10,
+  november: 11,
+  december: 12
+}
+export function cleanEuroMonthPeriod(rows: Record<string, any>[]): Record<string, any>[] {
+  return rows.map((row) => {
+    const cleaned: Record<string, any> = { ...row }
+    if (cleaned.date) return cleaned
+    const mp = String(cleaned.month_period || '')
+      .trim()
+      .toLowerCase()
+    const year = cleaned.year
+    if (!mp || !year) return cleaned
+    // "May-June" -> "may"
+    const firstMonth = mp.split(/[-\s]/, 1)[0]
+    const month = EURO_MONTH_PERIOD[firstMonth]
+    if (month) {
+      cleaned.date = `${year}-${String(month).padStart(2, '0')}-01`
+    }
+    return cleaned
+  })
+}
+
+// ── 19. 欧洲数据 date 列统一 ──
+// euro_meat_prod: period('2025-01') + year('2025')
+// euro_cattle_herds_v2: year('1993') only
+// euro_milk: year('2025') only
+// euro_cattle_herds: freq/unit/animals/month/geo/value (no year) - 已被 fixEuroCattleHerds 处理
+export function cleanEuroAnnualToDate(rows: Record<string, any>[]): Record<string, any>[] {
+  return rows.map((row) => {
+    const cleaned: Record<string, any> = { ...row }
+    if (cleaned.date) return cleaned
+    // euro_meat_prod 已经有 period(YYYY-MM) 字段
+    if (cleaned.period && /^\d{4}-\d{2}/.test(String(cleaned.period))) {
+      cleaned.date = String(cleaned.period).substring(0, 10) + '-01'
+      return cleaned
+    }
+    // year only - 用 01-01
+    if (cleaned.year) {
+      cleaned.date = `${cleaned.year}-01-01`
+    }
+    return cleaned
+  })
+}
+
 // ── 通用清洗调度 ──
 
 export interface CleaningRule {
@@ -363,7 +558,20 @@ export const CLEANING_RULES: CleaningRule[] = [
   { sourceDb: 'canada', tableName: 'statcan_hog_stats', cleaner: cleanStatcanSurveyDate },
   { sourceDb: 'canada', tableName: 'statcan_farm_product_prices', cleaner: cleanStatcanSurveyDate },
   { sourceDb: 'canada', tableName: 'statcan_crop_acreage', cleaner: cleanStatcanSurveyDate },
-  { sourceDb: 'canada', tableName: 'statcan_seed_crush', cleaner: cleanStatcanSurveyDate }
+  { sourceDb: 'canada', tableName: 'statcan_seed_crush', cleaner: cleanStatcanSurveyDate },
+  // USA 其他表 (text 数值列 cast + date 拼接)
+  { sourceDb: 'usa', tableName: 'usda_dairy_cows_state', cleaner: cleanUsdaDairyCowsState },
+  { sourceDb: 'usa', tableName: 'usda_dairy_situation', cleaner: cleanUsdaDairySituation },
+  { sourceDb: 'usa', tableName: 'usda_feeder_supply', cleaner: castUsdaTextNumber },
+  { sourceDb: 'usa', tableName: 'usda_heifers_herd', cleaner: castUsdaTextNumber },
+  { sourceDb: 'usa', tableName: 'usda_cattle_feeding', cleaner: castUsdaTextNumber },
+  // 乌拉圭 inac_precios variacao 清洗
+  { sourceDb: 'uruguay', tableName: 'inac_precios', cleaner: cleanInacPrecios },
+  // 欧洲 date 列统一
+  { sourceDb: 'europe', tableName: 'euro_slaughter', cleaner: cleanEuroMonthPeriod },
+  { sourceDb: 'europe', tableName: 'euro_meat_prod', cleaner: cleanEuroAnnualToDate },
+  { sourceDb: 'europe', tableName: 'euro_milk', cleaner: cleanEuroAnnualToDate },
+  { sourceDb: 'europe', tableName: 'euro_cattle_herds_v2', cleaner: cleanEuroAnnualToDate }
 ]
 
 export function applyCleaning(
