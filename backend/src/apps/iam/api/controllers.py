@@ -141,7 +141,7 @@ auth_router = APIRouter(prefix="/api/v1/iam/auth", tags=["IAM认证"])
 
 
 @auth_router.post("/login", response_model=LoginResponse)
-@require_perm('iam:api:login')
+@require_perm("iam:api:login")
 def login(
     credentials: LoginRequest,
     request: Request,
@@ -223,7 +223,7 @@ def login(
 
 
 @auth_router.post("/refresh-perms", response_model=dict)
-@require_perm('iam:auth:refreshPerms')
+@require_perm("iam:auth:refreshPerms")
 def refresh_perms(
     _user: dict[str, Any] = Depends(get_current_user),
 ):
@@ -238,7 +238,8 @@ def refresh_perms(
     sys_user_button_permissions 快照表；本端点只需清空 _perm_cache。
     """
     try:
-        from backend.core.permissions import clear_cache, _extract_role_code
+        from backend.core.permissions import _extract_role_code, clear_cache
+
         role_code = _extract_role_code(_user)
         if role_code:
             clear_cache(str(role_code))
@@ -282,7 +283,7 @@ def list_users(
 
 
 @user_router.post("/create", response_model=dict)
-@require_perm('iam:user:add')
+@require_perm("iam:user:add")
 def create_user(
     data: UserCreate,
     _user: dict[str, Any] = Depends(get_current_user),
@@ -329,7 +330,7 @@ def get_user(
 
 
 @user_router.put("/{user_id}", response_model=dict)
-@require_perm('iam:user:edit')
+@require_perm("iam:user:edit")
 def update_user(
     user_id: str,
     data: UserUpdate,
@@ -361,7 +362,7 @@ def update_user(
 
 
 @user_router.delete("/{user_id}", response_model=dict)
-@require_perm('iam:user:delete')
+@require_perm("iam:user:delete")
 def delete_user(
     user_id: str,
     _user: dict[str, Any] = Depends(get_current_user),
@@ -389,7 +390,7 @@ def delete_user(
 
 
 @user_router.post("/{user_id}/roles", response_model=dict)
-@require_perm('iam:user:assignRole')
+@require_perm("iam:user:assignRole")
 def assign_role(
     user_id: str,
     data: AssignRoleRequest,
@@ -447,7 +448,7 @@ def list_roles(
 
 
 @role_router.post("/create", response_model=dict)
-@require_perm('iam:role:add')
+@require_perm("iam:role:add")
 def create_role(
     data: RoleCreate,
     _user: dict[str, Any] = Depends(get_current_user),
@@ -494,7 +495,7 @@ def get_role(
 
 
 @role_router.put("/{role_id}", response_model=dict)
-@require_perm('iam:role:edit')
+@require_perm("iam:role:edit")
 def update_role(
     role_id: str,
     data: RoleUpdate,
@@ -524,7 +525,7 @@ def update_role(
 
 
 @role_router.delete("/{role_id}", response_model=dict)
-@require_perm('iam:role:delete')
+@require_perm("iam:role:delete")
 def delete_role(
     role_id: str,
     _user: dict[str, Any] = Depends(get_current_user),
@@ -547,7 +548,7 @@ def delete_role(
 
 
 @role_router.post("/{role_id}/permissions", response_model=dict)
-@require_perm('iam:role:assignPermissionToRole')
+@require_perm("iam:role:assignPermissionToRole")
 def assign_permission_to_role(
     role_id: str,
     data: AssignPermissionRequest,
@@ -593,7 +594,7 @@ def list_permissions(
 
 
 @permission_router.post("/create", response_model=dict)
-@require_perm('iam:permission:add')
+@require_perm("iam:permission:add")
 def create_permission(
     data: PermissionCreate,
     _user: dict[str, Any] = Depends(get_current_user),
@@ -641,7 +642,7 @@ def get_permission(
 
 
 @permission_router.put("/{permission_id}", response_model=dict)
-@require_perm('iam:permission:edit')
+@require_perm("iam:permission:edit")
 def update_permission(
     permission_id: str,
     data: PermissionUpdate,
@@ -670,7 +671,7 @@ def update_permission(
 
 
 @permission_router.delete("/{permission_id}", response_model=dict)
-@require_perm('iam:permission:delete')
+@require_perm("iam:permission:delete")
 def delete_permission(
     permission_id: str,
     _user: dict[str, Any] = Depends(get_current_user),
@@ -790,7 +791,7 @@ def get_field_perm(
 
 
 @field_perm_router.post("/create", response_model=dict)
-@require_perm('iam:field-perm:add')
+@require_perm("iam:field-perm:add")
 def create_field_perm(
     data: FieldPermCreate,
     _user: dict[str, Any] = Depends(get_current_user),
@@ -819,7 +820,7 @@ def create_field_perm(
 
 
 @field_perm_router.post("/edit", response_model=dict)
-@require_perm('iam:field-perm:edit')
+@require_perm("iam:field-perm:edit")
 def update_field_perm(
     data: FieldPermUpdate,
     perm_id: str = Query(..., description="字段权限ID"),
@@ -847,7 +848,7 @@ def update_field_perm(
 
 
 @field_perm_router.post("/delete", response_model=dict)
-@require_perm('iam:field-perm:delete')
+@require_perm("iam:field-perm:delete")
 def delete_field_perm(
     perm_id: str = Query(..., description="字段权限ID"),
     _user: dict[str, Any] = Depends(get_current_user),
@@ -870,7 +871,7 @@ def delete_field_perm(
 
 
 @field_perm_router.post("/batch-save", response_model=dict)
-@require_perm('iam:field-perm:batchSave')
+@require_perm("iam:field-perm:batchSave")
 def batch_save_field_perms(
     data: FieldPermBatchSave,
     _user: dict[str, Any] = Depends(get_current_user),

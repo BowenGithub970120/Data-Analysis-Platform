@@ -5,7 +5,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from backend.core.auth import get_current_user
-from backend.core.permissions import require_perm, require_perm_async
+from backend.core.permissions import require_perm
 
 from ..application.command_handlers import (
     DataSourceCommandHandler,
@@ -114,7 +114,7 @@ def list_data_sources(
 
 
 @router.post("/sources")
-@require_perm('datacenter:api:add')
+@require_perm("datacenter:api:add")
 def create_data_source(
     data: DataSourceCreate,
     _user: dict[str, Any] = Depends(get_current_user),
@@ -157,7 +157,7 @@ def get_data_source(
 
 
 @router.put("/sources/{source_id}")
-@require_perm('datacenter:api:edit')
+@require_perm("datacenter:api:edit")
 def update_data_source(
     source_id: str,
     data: DataSourceUpdate,
@@ -195,7 +195,7 @@ def update_data_source(
 
 
 @router.delete("/sources/{source_id}")
-@require_perm('datacenter:api:delete')
+@require_perm("datacenter:api:delete")
 def delete_data_source(
     source_id: str,
     _user: dict[str, Any] = Depends(get_current_user),
@@ -227,7 +227,7 @@ def delete_data_source(
 
 
 @router.post("/sources/{source_id}/activate")
-@require_perm('datacenter:api:activate')
+@require_perm("datacenter:api:activate")
 def activate_data_source(
     source_id: str,
     _user: dict[str, Any] = Depends(get_current_user),
@@ -248,7 +248,7 @@ def activate_data_source(
 
 
 @router.post("/sources/{source_id}/deactivate")
-@require_perm('datacenter:api:deactivate')
+@require_perm("datacenter:api:deactivate")
 def deactivate_data_source(
     source_id: str,
     _user: dict[str, Any] = Depends(get_current_user),
@@ -293,7 +293,7 @@ def list_data_tables(
 
 
 @router.post("/sources/{source_id}/tables")
-@require_perm('datacenter:api:add')
+@require_perm("datacenter:api:add")
 def create_data_table(
     source_id: str,
     data: DataTableCreate,
@@ -332,7 +332,7 @@ def get_data_table(
 
 
 @router.put("/tables/{table_id}")
-@require_perm('datacenter:api:edit')
+@require_perm("datacenter:api:edit")
 def update_data_table(
     table_id: str,
     data: DataTableUpdate,
@@ -357,7 +357,7 @@ def update_data_table(
 
 
 @router.delete("/tables/{table_id}")
-@require_perm('datacenter:api:delete')
+@require_perm("datacenter:api:delete")
 def delete_data_table(
     table_id: str,
     source_id: str | None = Query(None),
@@ -403,7 +403,7 @@ def list_sync_tasks(
 
 
 @router.post("/tasks")
-@require_perm('datacenter:api:add')
+@require_perm("datacenter:api:add")
 def create_sync_task(
     data: SyncTaskCreate,
     _user: dict[str, Any] = Depends(get_current_user),
@@ -438,7 +438,7 @@ def get_sync_task(
 
 
 @router.put("/tasks/{task_id}")
-@require_perm('datacenter:api:edit')
+@require_perm("datacenter:api:edit")
 def update_sync_task(
     task_id: str,
     data: SyncTaskUpdate,
@@ -464,7 +464,7 @@ def update_sync_task(
 
 
 @router.post("/tasks/{task_id}/start")
-@require_perm('datacenter:api:start')
+@require_perm("datacenter:api:start")
 def start_sync_task(
     task_id: str,
     _user: dict[str, Any] = Depends(get_current_user),
@@ -482,7 +482,7 @@ def start_sync_task(
 
 
 @router.post("/tasks/{task_id}/complete")
-@require_perm('datacenter:api:complete')
+@require_perm("datacenter:api:complete")
 def complete_sync_task(
     task_id: str,
     recordsSynced: int = 0,
@@ -504,7 +504,7 @@ def complete_sync_task(
 
 
 @router.post("/tasks/{task_id}/fail")
-@require_perm('datacenter:api:fail')
+@require_perm("datacenter:api:fail")
 def fail_sync_task(
     task_id: str,
     errorMessage: str = "",
@@ -526,7 +526,7 @@ def fail_sync_task(
 
 
 @router.delete("/tasks/{task_id}")
-@require_perm('datacenter:api:delete')
+@require_perm("datacenter:api:delete")
 def delete_sync_task(
     task_id: str,
     _user: dict[str, Any] = Depends(get_current_user),

@@ -5,7 +5,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from backend.core.auth import get_current_user
-from backend.core.permissions import require_perm, require_perm_async
+from backend.core.permissions import require_perm
 
 from ..application.command_handlers import (
     BusinessCommandHandler,
@@ -89,7 +89,7 @@ def list_business_records(
 
 
 @router.post("/records")
-@require_perm('business:business:add')
+@require_perm("business:business:add")
 def create_business_record(
     data: BusinessRecordCreate,
     _user: dict[str, Any] = Depends(get_current_user),
@@ -113,7 +113,7 @@ def create_business_record(
 
 
 @router.put("/records/{record_id}")
-@require_perm('business:business:edit')
+@require_perm("business:business:edit")
 def update_business_record(
     record_id: int,
     data: BusinessRecordUpdate,
@@ -148,7 +148,7 @@ def update_business_record(
 
 
 @router.delete("/records/{record_id}")
-@require_perm('business:business:delete')
+@require_perm("business:business:delete")
 def delete_business_record(
     record_id: int,
     _user: dict[str, Any] = Depends(get_current_user),
@@ -197,7 +197,7 @@ def get_draft(
 
 
 @router.post("/draft")
-@require_perm('business:draft:save')
+@require_perm("business:draft:save")
 def save_draft(
     data: DraftSave,
     _user: dict[str, Any] = Depends(get_current_user),
@@ -220,7 +220,7 @@ def save_draft(
 
 
 @router.delete("/draft")
-@require_perm('business:draft:delete')
+@require_perm("business:draft:delete")
 def delete_draft(
     _user: dict[str, Any] = Depends(get_current_user),
 ):

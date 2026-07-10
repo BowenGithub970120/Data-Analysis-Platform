@@ -86,14 +86,36 @@ const ZOOM_GRID = { top: 40, right: 20, bottom: 80, left: 50, containLabel: true
 /** 迷你图 Grid 配置 */
 const MINI_GRID = { top: 10, right: 10, bottom: 10, left: 10 } as const
 
-/** 标准 dataZoom 配置（slider + inside）
- *  - slider bottom: 30 → 在 legend(bottom:0) 上方留间距
- *  - inside: 滚轮/触控板缩放
- */
-const STD_DATAZOOM: Array<Record<string, unknown>> = [
-  { type: 'slider', start: 0, end: 100, bottom: 30, height: 16 },
-  { type: 'inside', start: 0, end: 100 }
-]
+/** 根据数据日期范围创建近 10 年的 dataZoom 配置 */
+function createDataZoom(dates: string[]): Array<Record<string, unknown>> {
+  if (dates.length === 0) {
+    return [
+      { type: 'slider', start: 0, end: 100, bottom: 30, height: 16 },
+      { type: 'inside', start: 0, end: 100 }
+    ]
+  }
+  const parsed = dates.map((d) => new Date(d).getTime()).filter((t) => !isNaN(t))
+  if (parsed.length === 0) {
+    return [
+      { type: 'slider', start: 0, end: 100, bottom: 30, height: 16 },
+      { type: 'inside', start: 0, end: 100 }
+    ]
+  }
+  const maxDate = Math.max(...parsed)
+  const tenYearsAgo = maxDate - 10 * 365.25 * 24 * 60 * 60 * 1000
+  let startIdx = 0
+  for (let i = 0; i < parsed.length; i++) {
+    if (parsed[i] >= tenYearsAgo) {
+      startIdx = i
+      break
+    }
+  }
+  const startPercent = Math.round((startIdx / (parsed.length - 1)) * 100)
+  return [
+    { type: 'slider', start: Math.min(startPercent, 100), end: 100, bottom: 30, height: 16 },
+    { type: 'inside', start: Math.min(startPercent, 100), end: 100 }
+  ]
+}
 
 /** 涨跌色令牌（通过 CSS 变量支持主题切换） */
 function cssVar(name: string, fallback: string): string {
@@ -126,12 +148,18 @@ const PALETTE = [
   '#FFF1C4' // 黄/棕系
 ] as const
 
-/** 数值格式化（千分位，自适应精度） */
+/** 数值格式化（千分位） */
 function formatAxisValue(v: number): string {
   if (v == null || isNaN(v)) return ''
-  if (Math.abs(v) >= 1_000_000) return (v / 1_000_000).toFixed(2).replace(/\.?0+$/, '') + 'M'
-  if (Math.abs(v) >= 10_000) return (v / 1_000).toFixed(1).replace(/\.?0+$/, '') + 'K'
   return v.toLocaleString('en-US', { maximumFractionDigits: 2 })
+}
+
+/** tooltip 数值格式化（千分位，null safe） */
+function formatTooltipValue(v: unknown): string {
+  if (v == null || v === '') return '--'
+  const n = Number(v)
+  if (isNaN(n)) return '--'
+  return n.toLocaleString('en-US', { maximumFractionDigits: 2 })
 }
 
 // ── Meta 辅助函数（保留 metaToSubtext 供其他模块按需复用，buildTitle 内部不再调用） ──
@@ -537,7 +565,7 @@ export function buildAreaChart(
         if (!p) return ''
         const rawDate = p.axisValue ?? ''
         const tooltipDate = formatTooltipDate(rawDate, allDates)
-        return `<strong>${tooltipDate}</strong><br/>${p.marker} ${p.seriesName || ''}: <strong>${p.value != null ? Number(p.value).toFixed(2) : '--'}</strong>`
+        return `<strong>${tooltipDate}</strong><br/>${p.marker} ${p.seriesName || ''}: <strong>${formatTooltipValue(p.value)}</strong>`
       }
     },
     xAxis: {
@@ -562,7 +590,7 @@ export function buildAreaChart(
     grid: isMultiYear
       ? { ...ZOOM_GRID }
       : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
-    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {})
+    ...(isMultiYear ? { dataZoom: createDataZoom(allDates) } : {})
   }
 }
 
@@ -603,7 +631,7 @@ export function buildDualAxisChart(
         const lines = [`<strong>${tooltipDate}</strong>`]
         for (const p of params) {
           if (p.value == null || isNaN(Number(p.value))) continue
-          lines.push(`${p.marker} ${p.seriesName}: <strong>${Number(p.value).toFixed(2)}</strong>`)
+          lines.push(`${p.marker} ${p.seriesName}: <strong>${formatTooltipValue(p.value)}</strong>`)
         }
         return lines.join('<br/>')
       }
@@ -656,7 +684,7 @@ export function buildDualAxisChart(
     grid: isMultiYear
       ? { ...ZOOM_GRID }
       : { left: 60, right: 60, top: 20, bottom: 60, containLabel: true },
-    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {})
+    ...(isMultiYear ? { dataZoom: createDataZoom(allDates) } : {})
   }
 }
 
@@ -738,7 +766,7 @@ export function buildCandlestickChart(
             lines.push(`最低: ${d[3] ?? '--'} | 最高: ${d[4] ?? '--'}`)
           } else {
             lines.push(
-              `${p.marker} ${p.seriesName}: <strong>${p.value != null ? Number(p.value).toFixed(2) : '--'}</strong>`
+              `${p.marker} ${p.seriesName}: <strong>${formatTooltipValue(p.value)}</strong>`
             )
           }
         }
@@ -755,7 +783,7 @@ export function buildCandlestickChart(
     grid: isMultiYear
       ? { ...ZOOM_GRID }
       : { left: 60, right: 60, top: 20, bottom: 60, containLabel: true },
-    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {})
+    ...(isMultiYear ? { dataZoom: createDataZoom(allDates) } : {})
   }
 }
 
@@ -787,10 +815,10 @@ export function buildStackedBarChart(
           if (p.value == null || isNaN(Number(p.value))) continue
           const v = Number(p.value)
           total += v
-          lines.push(`${p.marker} ${p.seriesName}: <strong>${v.toFixed(2)}</strong>`)
+          lines.push(`${p.marker} ${p.seriesName}: <strong>${formatTooltipValue(v)}</strong>`)
         }
         lines.push('<hr style="margin:4px 0; border-color:var(--default-border)"/>')
-        lines.push(`<span style="font-weight:600">累计值: ${total.toFixed(2)}</span>`)
+        lines.push(`<span style="font-weight:600">累计值: ${formatTooltipValue(total)}</span>`)
         return lines.join('<br/>')
       }
     },
@@ -811,7 +839,7 @@ export function buildStackedBarChart(
     grid: isMultiYear
       ? { ...ZOOM_GRID }
       : { left: 60, right: 20, top: 20, bottom: 60, containLabel: true },
-    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {})
+    ...(isMultiYear ? { dataZoom: createDataZoom(allDates) } : {})
   }
 }
 
@@ -871,7 +899,7 @@ export function buildDivergingBarChart(data: NetTradeItem[], meta?: ChartMeta): 
         if (!p) return ''
         const rawDate = p.name ?? p.axisValue ?? ''
         const tooltipDate = formatTooltipDate(rawDate, allDates)
-        return `<strong>${tooltipDate}</strong><br/><strong>${p.value != null ? Number(p.value).toFixed(2) : '--'}</strong>`
+        return `<strong>${tooltipDate}</strong><br/><strong>${formatTooltipValue(p.value)}</strong>`
       }
     },
     xAxis: { type: 'value', axisLabel: { formatter: (v: number) => formatAxisValue(v) } },
@@ -992,7 +1020,7 @@ export function buildMonthlyHeatmap(
       formatter: (params: any) => {
         if (!params || !params.data) return ''
         const [yi, mi, val] = params.data
-        return `${years[yi]}年 ${months[mi]}<br/>值: <strong>${Number(val).toFixed(2)}</strong>`
+        return `${years[yi]}年 ${months[mi]}<br/>值: <strong>${formatTooltipValue(val)}</strong>`
       }
     },
     grid: { top: 50, right: 20, bottom: 80, left: 60, containLabel: true },
@@ -1047,7 +1075,8 @@ export function buildMultiLineChart(
     const valueMap = new Map(s.data.map((d) => [d.date, d.value]))
     return {
       name: s.name,
-      data: allDates.map((d) => valueMap.get(d) ?? null)
+      data: allDates.map((d) => valueMap.get(d) ?? null),
+      unit: s.unit || ''
     }
   })
 
@@ -1067,6 +1096,41 @@ export function buildMultiLineChart(
     return 0
   })
 
+  // ── 收集每个 Y 轴上的单位 ──
+  function getAxisUnit(axisIndex: number): string {
+    const units = new Set(
+      seriesWithFullData
+        .filter((_, i) => seriesYAxisIndex[i] === axisIndex)
+        .map((s) => s.unit)
+        .filter(Boolean)
+    )
+    if (units.size === 0) return ''
+    if (units.size === 1) return [...units][0]
+    // 多个不同单位混在同一个轴上 → 不显示
+    return ''
+  }
+
+  const leftAxisUnit = getAxisUnit(0)
+  const rightAxisUnit = getAxisUnit(1)
+
+  // 构建 Y 轴配置
+  function buildYAxis(axisUnit: string): any {
+    return {
+      type: 'value',
+      name: axisUnit || undefined,
+      nameTextStyle: { fontSize: 11, color: '#888' },
+      axisLabel: {
+        formatter: (v: number) => formatAxisValue(v) + (axisUnit ? ` ${axisUnit}` : '')
+      }
+    }
+  }
+
+  // 构建 tooltip series→unit 映射
+  const seriesUnitMap = new Map<number, string>()
+  seriesWithFullData.forEach((s, i) => {
+    seriesUnitMap.set(i, s.unit)
+  })
+
   return {
     title: buildTitle(title, meta),
     tooltip: {
@@ -1079,7 +1143,12 @@ export function buildMultiLineChart(
         const lines = [`<strong>${tooltipDate}</strong>`]
         for (const p of params) {
           if (p.value == null || isNaN(Number(p.value))) continue
-          lines.push(`${p.marker} ${p.seriesName}: <strong>${Number(p.value).toFixed(2)}</strong>`)
+          const sIdx = seriesWithFullData.findIndex((s) => s.name === p.seriesName)
+          const unit = sIdx >= 0 ? seriesUnitMap.get(sIdx) || '' : ''
+          const unitSuffix = unit ? ` ${unit}` : ''
+          lines.push(
+            `${p.marker} ${p.seriesName}: <strong>${formatTooltipValue(p.value)}${unitSuffix}</strong>`
+          )
         }
         return lines.join('<br/>')
       }
@@ -1096,11 +1165,8 @@ export function buildMultiLineChart(
       axisLabel: { rotate: allDates.length > 30 ? 45 : 0 }
     },
     yAxis: useDualAxis
-      ? [
-          { type: 'value', axisLabel: { formatter: (v: number) => formatAxisValue(v) } },
-          { type: 'value', axisLabel: { formatter: (v: number) => formatAxisValue(v) } }
-        ]
-      : { type: 'value', axisLabel: { formatter: (v: number) => formatAxisValue(v) } },
+      ? [buildYAxis(leftAxisUnit), buildYAxis(rightAxisUnit)]
+      : buildYAxis(leftAxisUnit),
     series: seriesWithFullData.map((s, i) => ({
       name: s.name,
       type: 'line' as const,
@@ -1118,8 +1184,8 @@ export function buildMultiLineChart(
         : { ...ZOOM_GRID }
       : useDualAxis
         ? { left: 60, right: 60, top: 40, bottom: 60, containLabel: true }
-        : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
-    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {})
+        : { right: 20, top: 40, bottom: 60, containLabel: true },
+    ...(isMultiYear ? { dataZoom: createDataZoom(allDatesRaw) } : {})
   }
 }
 
@@ -1148,7 +1214,7 @@ export function buildDualLineChart(
         const lines = [`<strong>${tooltipDate}</strong>`]
         for (const p of params) {
           if (p.value == null || isNaN(Number(p.value))) continue
-          lines.push(`${p.marker} ${p.seriesName}: <strong>${Number(p.value).toFixed(2)}</strong>`)
+          lines.push(`${p.marker} ${p.seriesName}: <strong>${formatTooltipValue(p.value)}</strong>`)
         }
         return lines.join('<br/>')
       }
@@ -1185,7 +1251,7 @@ export function buildDualLineChart(
     grid: isMultiYear
       ? { ...ZOOM_GRID }
       : { left: 60, right: 20, top: 20, bottom: 60, containLabel: true },
-    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {})
+    ...(isMultiYear ? { dataZoom: createDataZoom(allDates) } : {})
   }
 }
 
@@ -1343,7 +1409,7 @@ export function buildSignedBarChart(
       formatter: (params: any) => {
         const p = Array.isArray(params) ? params[0] : params
         if (!p) return ''
-        return `<strong>${p.axisValue}</strong><br/>${p.marker} 数值: <strong>${p.value != null ? Number(p.value).toFixed(2) : '--'}</strong>`
+        return `<strong>${p.axisValue}</strong><br/>${p.marker} 数值: <strong>${formatTooltipValue(p.value)}</strong>`
       }
     },
     xAxis: {
@@ -1372,7 +1438,9 @@ export function buildSignedBarChart(
     grid: isMultiYear
       ? { ...ZOOM_GRID }
       : { left: 60, right: 20, top: 50, bottom: 40, containLabel: true },
-    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {})
+    ...(isMultiYear
+      ? { dataZoom: createDataZoom(sorted.map((d: { date: string }) => d.date)) }
+      : {})
   }
 }
 
@@ -1425,7 +1493,7 @@ export function buildLongitudeTimeHeatmap(
       formatter: (params: any) => {
         if (!params || !params.data) return ''
         const [xi, yi, v] = params.data
-        return `<strong>${dates[xi]} · ${axes[yi]}</strong><br/>速度势: <strong>${Number(v).toFixed(2)}</strong>`
+        return `<strong>${dates[xi]} · ${axes[yi]}</strong><br/>速度势: <strong>${formatTooltipValue(v)}</strong>`
       }
     },
     grid: { top: 50, right: 20, bottom: 80, left: 70, containLabel: true },
@@ -1521,7 +1589,7 @@ export function buildDualAxisLineChart(
         const lines = [`<strong>${date}</strong>`]
         for (const p of params) {
           if (p.value == null || isNaN(Number(p.value))) continue
-          lines.push(`${p.marker} ${p.seriesName}: <strong>${Number(p.value).toFixed(2)}</strong>`)
+          lines.push(`${p.marker} ${p.seriesName}: <strong>${formatTooltipValue(p.value)}</strong>`)
         }
         return lines.join('<br/>')
       }
@@ -1580,7 +1648,7 @@ export function buildDualAxisLineChart(
     grid: isMultiYear
       ? { ...ZOOM_GRID }
       : { left: 60, right: 60, top: 20, bottom: 60, containLabel: true },
-    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {})
+    ...(isMultiYear ? { dataZoom: createDataZoom(sortedLeft.map((d) => d.date)) } : {})
   }
 }
 
@@ -1683,7 +1751,7 @@ export function buildDualAxisMultiLineChart(
     grid: isMultiYear
       ? { ...ZOOM_GRID }
       : { left: 60, right: 60, top: 20, bottom: 60, containLabel: true },
-    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {})
+    ...(isMultiYear ? { dataZoom: createDataZoom(allDates) } : {})
   }
 }
 
@@ -1795,7 +1863,7 @@ export function buildB3ContinuousChart(
     grid: isMultiYear
       ? { ...ZOOM_GRID }
       : { left: 60, right: 60, top: 20, bottom: 60, containLabel: true },
-    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {})
+    ...(isMultiYear ? { dataZoom: createDataZoom(xAxisData) } : {})
   }
 }
 
@@ -1824,10 +1892,10 @@ export function buildStackedLineChart(
           if (p.value == null || isNaN(Number(p.value))) continue
           const v = Number(p.value)
           total += v
-          lines.push(`${p.marker} ${p.seriesName}: <strong>${v.toFixed(2)}</strong>`)
+          lines.push(`${p.marker} ${p.seriesName}: <strong>${formatTooltipValue(v)}</strong>`)
         }
         lines.push('<hr style="margin:4px 0; border-color:var(--default-border)"/>')
-        lines.push(`<span style="font-weight:600">合计: ${total.toFixed(2)}</span>`)
+        lines.push(`<span style="font-weight:600">合计: ${formatTooltipValue(total)}</span>`)
         return lines.join('<br/>')
       }
     },
@@ -1863,7 +1931,7 @@ export function buildStackedLineChart(
     grid: isMultiYear
       ? { ...ZOOM_GRID }
       : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
-    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {})
+    ...(isMultiYear ? { dataZoom: createDataZoom(firstData.map((d) => d.date)) } : {})
   }
 }
 
@@ -1962,7 +2030,7 @@ export function buildCumulativeLineChart(
     grid: isMultiYear
       ? { ...ZOOM_GRID }
       : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
-    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {})
+    ...(isMultiYear ? { dataZoom: createDataZoom(allDates) } : {})
   }
 }
 
@@ -2014,7 +2082,7 @@ export function buildSimpleLineChart(
     grid: isMultiYear
       ? { ...ZOOM_GRID }
       : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
-    ...(isMultiYear ? { dataZoom: STD_DATAZOOM } : {})
+    ...(isMultiYear ? { dataZoom: createDataZoom(dates) } : {})
   }
 }
 

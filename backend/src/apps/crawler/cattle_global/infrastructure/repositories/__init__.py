@@ -11,7 +11,6 @@ from backend.src.apps.crawler.cattle_global.infrastructure.repositories._base_re
     SqlDataSourceRepository,
     SqlFetchTaskRepository,
 )
-
 from backend.src.apps.crawler.cattle_global.infrastructure.repositories.crawl_log_repository import (  # noqa: F401
     CrawlLogRepository,
 )

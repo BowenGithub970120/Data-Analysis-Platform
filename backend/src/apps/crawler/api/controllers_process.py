@@ -13,7 +13,7 @@ import time
 from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
 
 from backend.core.auth import extract_ws_bearer_token, get_current_user, validate_websocket_token_or_raise
-from backend.core.permissions import require_perm, require_perm_async
+from backend.core.permissions import require_perm
 
 from ..domain.services import CrawlerProcessService, MooketAuthService
 from .schemas import (
@@ -53,7 +53,7 @@ def get_config(_: dict = Depends(get_current_user)):
 
 
 @router.post("/process/config")
-@require_perm('crawler:api:edit')
+@require_perm("crawler:api:edit")
 def update_config(body: ConfigUpdateRequest, user: dict = Depends(get_current_user)):
     """更新爬虫配置"""
     ok = CrawlerProcessService.save_config(body.config)
@@ -103,7 +103,7 @@ def get_logs(name: str, limit: int = Query(200, ge=1, le=500), _: dict = Depends
 
 
 @router.delete("/process/logs/{name}")
-@require_perm('crawler:api:delete')
+@require_perm("crawler:api:delete")
 def clear_logs(name: str, user: dict = Depends(get_current_user)):
     """清空爬虫日志"""
     _check_name(name)
@@ -115,7 +115,7 @@ def clear_logs(name: str, user: dict = Depends(get_current_user)):
 
 
 @router.post("/process/start/{name}")
-@require_perm('crawler:api:start')
+@require_perm("crawler:api:start")
 def start_crawler(name: str, body: StartCrawlerRequest, user: dict = Depends(get_current_user)):
     """启动爬虫"""
     _check_name(name)
@@ -150,7 +150,7 @@ def start_crawler(name: str, body: StartCrawlerRequest, user: dict = Depends(get
 
 
 @router.post("/process/stop/{name}")
-@require_perm('crawler:api:stop')
+@require_perm("crawler:api:stop")
 def stop_crawler(name: str, miniapp_id: str | None = None, user: dict = Depends(get_current_user)):
     """停止爬虫"""
     _check_name(name)
@@ -168,7 +168,7 @@ def get_mooket_auth_status(_: dict = Depends(get_current_user)):
 
 
 @router.delete("/process/mooket/auth")
-@require_perm('crawler:api:delete')
+@require_perm("crawler:api:delete")
 def delete_mooket_auth(user: dict = Depends(get_current_user)):
     """清除牧集登录认证数据"""
     from pathlib import Path
@@ -209,7 +209,7 @@ def get_mooket_qrcode_image(_: dict = Depends(get_current_user)):
 
 
 @router.post("/process/mooket/open-browser")
-@require_perm('crawler:api:openBrowser')
+@require_perm("crawler:api:openBrowser")
 def open_mooket_browser(user: dict = Depends(get_current_user)):
     """启动 Playwright 有头浏览器打开扫码页面"""
     try:
@@ -224,21 +224,21 @@ def open_mooket_browser(user: dict = Depends(get_current_user)):
 
 
 @router.post("/process/mooket/capture-after-scan")
-@require_perm('crawler:api:capture')
+@require_perm("crawler:api:capture")
 def capture_after_scan(user: dict = Depends(get_current_user)):
     """获取扫码后的认证数据"""
     return MooketAuthService.get_auth_after_scan()
 
 
 @router.post("/process/mooket/login-confirm")
-@require_perm('crawler:api:login')
+@require_perm("crawler:api:login")
 def login_confirm(user: dict = Depends(get_current_user)):
     """确认扫码登录"""
     return MooketAuthService.login_confirm()
 
 
 @router.post("/process/mooket/request-sms", response_model=MooketSmsResponse)
-@require_perm('crawler:api:request')
+@require_perm("crawler:api:request")
 def request_sms(body: MooketSmsRequest, user: dict = Depends(get_current_user)):
     """请求发送短信验证码"""
     result = MooketAuthService.request_sms(body.phone)
@@ -248,14 +248,14 @@ def request_sms(body: MooketSmsRequest, user: dict = Depends(get_current_user)):
 
 
 @router.post("/process/mooket/qrcode-login", response_model=MooketQrcodeLoginResponse)
-@require_perm('crawler:api:qrcode')
+@require_perm("crawler:api:qrcode")
 def qrcode_login(user: dict = Depends(get_current_user)):
     """DOM 监听模式扫码登录"""
     return MooketAuthService.qrcode_login(phone="")
 
 
 @router.post("/process/mooket/manual-login", response_model=MooketManualLoginResponse)
-@require_perm('crawler:api:manual')
+@require_perm("crawler:api:manual")
 def manual_login(body: MooketManualLoginRequest, user: dict = Depends(get_current_user)):
     """手动浏览器+短信验证码登录"""
     result = MooketAuthService.manual_sms_login(body.phone, "")
@@ -265,7 +265,7 @@ def manual_login(body: MooketManualLoginRequest, user: dict = Depends(get_curren
 
 
 @router.post("/process/mooket/login-verify", response_model=MooketLoginVerifyResponse)
-@require_perm('crawler:api:login')
+@require_perm("crawler:api:login")
 def login_verify(body: MooketLoginVerifyRequest, user: dict = Depends(get_current_user)):
     """验证 SMS 登录"""
     result = MooketAuthService.verify_sms_login(body.session_id, body.sms_code)
@@ -375,7 +375,7 @@ def _check_cattle_global_script(script_key: str) -> None:
 
 
 @router.post("/cattle_global/start/{script_key}")
-@require_perm('crawler:api:start')
+@require_perm("crawler:api:start")
 def start_cattle_global(script_key: str, user: dict = Depends(get_current_user)):
     """启动 cattle_global 脚本"""
     _check_cattle_global_script(script_key)
@@ -386,7 +386,7 @@ def start_cattle_global(script_key: str, user: dict = Depends(get_current_user))
 
 
 @router.post("/cattle_global/stop/{script_key}")
-@require_perm('crawler:api:stop')
+@require_perm("crawler:api:stop")
 def stop_cattle_global(script_key: str, user: dict = Depends(get_current_user)):
     """停止 cattle_global 脚本"""
     _check_cattle_global_script(script_key)
@@ -422,7 +422,7 @@ def get_cattle_global_logs(
 
 
 @router.delete("/cattle_global/logs/{script_key}")
-@require_perm('crawler:api:delete')
+@require_perm("crawler:api:delete")
 def clear_cattle_global_logs(script_key: str, user: dict = Depends(get_current_user)):
     """清空 cattle_global 脚本日志"""
     _check_cattle_global_script(script_key)

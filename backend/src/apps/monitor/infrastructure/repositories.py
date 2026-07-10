@@ -19,10 +19,10 @@ def _safe_fromisoformat(value):
         return None
     try:
         from datetime import datetime as _dt
+
         return _dt.fromisoformat(value)
     except (ValueError, TypeError):
         return None
-
 
 
 from backend.core.config import settings

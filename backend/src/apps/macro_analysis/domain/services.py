@@ -33,8 +33,13 @@ class MacroAnalysisService:
 
     # 子项权重列名列表（方案A sub_synthesis 模式用，对应 SUB_WEIGHT_TO_ENDOG）
     _SUB_WEIGHT_COLS = [
-        "oil_weight", "meat_weight", "pork_weight", "egg_weight",
-        "vegetable_weight", "fruit_weight", "aquatic_weight",
+        "oil_weight",
+        "meat_weight",
+        "pork_weight",
+        "egg_weight",
+        "vegetable_weight",
+        "fruit_weight",
+        "aquatic_weight",
     ]
 
     def load_data(self, df: pd.DataFrame, weight_df: pd.DataFrame | None = None):

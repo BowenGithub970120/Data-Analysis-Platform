@@ -45,16 +45,16 @@ BEEF_ITEM_CODES = [
 # Area code for "World" — fetch global and top producers
 FAO_AREA_CODES = [
     "5000",  # World
-    "21",    # Argentina
-    "25",    # Australia
-    "18",    # Brazil
-    "30",    # Canada
-    "79",    # China
-    "229",   # European Union
-    "104",   # India
-    "156",   # New Zealand
-    "231",   # United States of America
-    "234",   # Uruguay
+    "21",  # Argentina
+    "25",  # Australia
+    "18",  # Brazil
+    "30",  # Canada
+    "79",  # China
+    "229",  # European Union
+    "104",  # India
+    "156",  # New Zealand
+    "231",  # United States of America
+    "234",  # Uruguay
 ]
 
 FAO_HTTP_TIMEOUT = 120
@@ -80,6 +80,7 @@ async def fetch_fao(source_db_path: str) -> dict:
     """
     # 确保 .env / .env.local 已加载
     from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import _load_env
+
     _load_env()
 
     SOURCE = "fao"
@@ -89,11 +90,11 @@ async def fetch_fao(source_db_path: str) -> dict:
 
     # 检查 FAO API Token
     import os as _os
+
     _fao_token = _os.environ.get("FAO_API_TOKEN", "").strip()
     if not _fao_token:
         logger.warning(
-            "FAO: FAO_API_TOKEN environment variable not set, "
-            "skipping all FAO downloads (graceful degradation)"
+            "FAO: FAO_API_TOKEN environment variable not set, skipping all FAO downloads (graceful degradation)"
         )
         return {"inserted": 0, "skipped": len(FAO_DOMAINS), "errors": 0}
 
@@ -232,7 +233,8 @@ async def _fetch_fao_domain(
                 raise
             logger.warning("FAO %s: retry %d/%d: %s", domain_code, attempt + 1, FAO_HTTP_RETRIES, exc)
             import asyncio
-            await asyncio.sleep(2 ** attempt)
+
+            await asyncio.sleep(2**attempt)
 
     return all_rows
 
@@ -301,10 +303,7 @@ async def fetch_oecd(source_db_path: str) -> dict:
                 try:
                     # SDMX REST API: /data/{dataflow_id}/......?format=jsondata
                     country_filter = "+".join(OECD_COUNTRIES)
-                    url = (
-                        f"{OECD_BASE_URL}/{flow_id}/"
-                        f"{country_filter}.M/all?format=jsondata"
-                    )
+                    url = f"{OECD_BASE_URL}/{flow_id}/{country_filter}.M/all?format=jsondata"
 
                     for attempt in range(OECD_HTTP_RETRIES):
                         try:
@@ -318,10 +317,14 @@ async def fetch_oecd(source_db_path: str) -> dict:
                                 raise
                             logger.warning(
                                 "OECD %s: retry %d/%d: %s",
-                                flow_key, attempt + 1, OECD_HTTP_RETRIES, exc,
+                                flow_key,
+                                attempt + 1,
+                                OECD_HTTP_RETRIES,
+                                exc,
                             )
                             import asyncio
-                            await asyncio.sleep(2 ** attempt)
+
+                            await asyncio.sleep(2**attempt)
 
                     rows = _parse_oecd_sdmx(sdmx_data, flow_key)
                     if not rows:
@@ -421,6 +424,7 @@ def _parse_oecd_sdmx(data: dict, flow_key: str) -> list[dict[str, Any]]:
 def _clean_col_name(name: str) -> str:
     """清理列名：去除特殊字符、空白。"""
     import re
+
     name = name.strip()
     name = re.sub(r"[^\w]+", "_", name)
     name = name.strip("_")

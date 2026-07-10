@@ -1,13 +1,13 @@
 """绩效分析路由 — 回测对比、因子表现、策略归因"""
+
 from fastapi import APIRouter
 from pydantic import BaseModel
-from typing import List
 
 router = APIRouter(prefix="/api/v1/performance", tags=["performance"])
 
 
 class CompareRequest(BaseModel):
-    backtest_ids: List[str]
+    backtest_ids: list[str]
 
 
 class AttributionRequest(BaseModel):
@@ -112,9 +112,7 @@ async def compare_backtests(req: CompareRequest):
 
     # 如果指定了具体 ID，只返回匹配项
     if req.backtest_ids:
-        comparisons = [
-            c for c in comparisons if c["id"] in req.backtest_ids
-        ]
+        comparisons = [c for c in comparisons if c["id"] in req.backtest_ids]
 
     return {"code": 0, "data": comparisons, "message": "ok"}
 

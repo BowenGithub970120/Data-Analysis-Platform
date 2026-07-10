@@ -268,8 +268,7 @@ async def fetch_climate(source_db_path: str) -> dict:
                 # Bug 2: 已弃用源 (404 且无替代) —— 跳过并记录 WARNING，保留已有数据
                 if idx.get("deprecated"):
                     logger.warning(
-                        "Climate %s: source deprecated (url=%s), skipping; "
-                        "existing data preserved",
+                        "Climate %s: source deprecated (url=%s), skipping; existing data preserved",
                         key,
                         idx["url"],
                     )
@@ -351,10 +350,7 @@ def _is_placeholder(value: float) -> bool:
     真实气候值不会精确等于这些 sentinel 量级，故用容差 1e-4 的精确比较，
     不会误伤真实观测。
     """
-    for sentinel in _CLIMATE_PLACEHOLDERS:
-        if abs(value - sentinel) < 1e-4:
-            return True
-    return False
+    return any(abs(value - sentinel) < 1e-4 for sentinel in _CLIMATE_PLACEHOLDERS)
 
 
 def _is_wide_data_line(parts: list[str]) -> bool:
@@ -479,9 +475,7 @@ def _parse_nino_sst(text: str) -> list[dict[str, Any]]:
     return rows
 
 
-def _parse_columnar_txt(
-    text: str, source_key: str, value_col: str = "value"
-) -> list[dict[str, Any]]:
+def _parse_columnar_txt(text: str, source_key: str, value_col: str = "value") -> list[dict[str, Any]]:
     """解析 NOAA 列式文本数据（空格/制表符分隔）。
 
     支持两种布局：
@@ -748,7 +742,7 @@ def _insert_climate_rows(conn: sqlite3.Connection, table: str, rows: list[dict])
             set_clause = ", ".join(f'"{c}" = excluded."{c}"' for c in set_cols)
             sql = (
                 f'INSERT INTO "{table}" ({quoted}) VALUES ({placeholders}) '
-                f'ON CONFLICT({target}) DO UPDATE SET {set_clause}'
+                f"ON CONFLICT({target}) DO UPDATE SET {set_clause}"
             )
         else:
             # 无唯一约束：退化为 INSERT OR REPLACE

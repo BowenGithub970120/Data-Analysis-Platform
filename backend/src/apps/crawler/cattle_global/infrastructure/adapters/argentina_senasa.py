@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import hashlib
 import logging
-import os
 import re
 import sqlite3
 import tempfile
@@ -257,7 +256,9 @@ async def fetch_argentina_senasa(source_db_path: str) -> dict:
 
     logger.info(
         "SENASA fetch complete: inserted=%d, skipped=%d, errors=%d",
-        total_inserted, total_skipped, total_errors,
+        total_inserted,
+        total_skipped,
+        total_errors,
     )
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
 
@@ -360,11 +361,29 @@ def _detect_senasa_header(raw: pd.DataFrame, max_scan: int = 10) -> int | None:
         表头行索引或 None
     """
     header_keywords = {
-        "pais", "producto", "exportacion", "exportación",
-        "importacion", "importación", "kg", "usd", "ton",
-        "peso", "dolares", "dólares", "cantidad", "valor",
-        "rubro", "especie", "operacion", "operación",
-        "carne", "lacteo", "lácteo", "mes", "año",
+        "pais",
+        "producto",
+        "exportacion",
+        "exportación",
+        "importacion",
+        "importación",
+        "kg",
+        "usd",
+        "ton",
+        "peso",
+        "dolares",
+        "dólares",
+        "cantidad",
+        "valor",
+        "rubro",
+        "especie",
+        "operacion",
+        "operación",
+        "carne",
+        "lacteo",
+        "lácteo",
+        "mes",
+        "año",
     }
 
     best_row = 0

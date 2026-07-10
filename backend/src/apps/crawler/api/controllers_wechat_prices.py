@@ -12,7 +12,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 
 from backend.core.auth import get_current_user
-from backend.core.permissions import require_perm, require_perm_async
+from backend.core.permissions import require_perm_async
 
 from ._import_utils import (
     HEADER_ALIASES,
@@ -396,7 +396,7 @@ def _import_wechat_prices_sync(file_bytes: bytes, default_source: str, sheet_nam
 
 
 @router.post("/process/wechat-prices/import")
-@require_perm_async('crawler:api:import')
+@require_perm_async("crawler:api:import")
 async def import_wechat_prices(
     file: UploadFile = File(...),
     source: str = Query("", description="默认数据来源（当 Excel 未指定 source_miniapp 时使用）"),

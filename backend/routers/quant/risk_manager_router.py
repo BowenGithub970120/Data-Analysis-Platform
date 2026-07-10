@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
+
 try:
     from enum import StrEnum
 except ImportError:
@@ -33,9 +34,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/risk", tags=["风控管理"], dependencies=[Depends(get_current_user)])
 
 # ── 声明式注册元信息 ──────────────────────────────────────────────────────
-__router_meta__ = {
-    "router": {"domain": "Quant", "prefix": "/api/v1/risk", "tags": ["风控管理"]}
-}
+__router_meta__ = {"router": {"domain": "Quant", "prefix": "/api/v1/risk", "tags": ["风控管理"]}}
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -45,6 +44,7 @@ __router_meta__ = {
 
 class RiskRuleType(StrEnum):
     """风控规则类型"""
+
     MAX_DRAWDOWN = "max_drawdown"
     SINGLE_POSITION_LIMIT = "single_position_limit"
     DAILY_TRADE_LIMIT = "daily_trade_limit"
@@ -53,6 +53,7 @@ class RiskRuleType(StrEnum):
 
 class RiskRuleStatus(StrEnum):
     """风控规则状态"""
+
     ACTIVE = "active"
     PAUSED = "paused"
     TRIGGERED = "triggered"
@@ -61,8 +62,9 @@ class RiskRuleStatus(StrEnum):
 
 class RiskRuleSeverity(StrEnum):
     """触发后处理级别"""
-    WARN = "warn"       # 仅告警
-    BLOCK = "block"     # 阻止新交易
+
+    WARN = "warn"  # 仅告警
+    BLOCK = "block"  # 阻止新交易
     LIQUIDATE = "liquidate"  # 平仓
 
 
@@ -71,6 +73,7 @@ class RiskRuleSeverity(StrEnum):
 
 class RiskRuleCreate(BaseModel):
     """创建风控规则请求"""
+
     name: str = Field(..., min_length=1, max_length=100, description="规则名称")
     rule_type: RiskRuleType = Field(..., description="规则类型")
     description: str = Field("", max_length=500, description="规则描述")
@@ -83,6 +86,7 @@ class RiskRuleCreate(BaseModel):
 
 class RiskRuleUpdate(BaseModel):
     """更新风控规则请求（全字段可选）"""
+
     name: str | None = Field(None, max_length=100)
     description: str | None = Field(None, max_length=500)
     threshold_value: float | None = Field(None)
@@ -98,6 +102,7 @@ class RiskRuleUpdate(BaseModel):
 
 class RiskRuleOut(BaseModel):
     """风控规则响应"""
+
     id: str
     name: str
     rule_type: RiskRuleType
@@ -116,6 +121,7 @@ class RiskRuleOut(BaseModel):
 
 class RiskOverview(BaseModel):
     """风控总览"""
+
     total_rules: int
     active_rules: int
     triggered_rules: int
@@ -211,7 +217,7 @@ def _now() -> str:
 @router.get("/overview", response_model=RiskOverview)
 async def get_risk_overview(request: Request):
     """获取风控总览（所有规则及其状态）"""
-    uid = _user_id(request)
+    _uid = _user_id(request)
     rules = [_to_out(r) for r in _risk_rules.values()]
     return RiskOverview(
         total_rules=len(rules),

@@ -504,6 +504,7 @@ class CPICpiForecast:
                     nf_se = nf_pred_obj.summary_frame().iloc[:, 1]
                 except Exception:
                     import pandas as _pd
+
                     nf_se = _pd.Series(0.0, index=nf_pred.index)
             else:
                 nf_pred = pd.Series(0.0, index=exog_fut.index[:steps])
@@ -530,6 +531,8 @@ class CPICpiForecast:
             hist_ring = self.data["cpi_ring"].dropna().iloc[-11:].values
             if len(hist_ring) < 11:
                 raise ValueError("CPI 同比计算需要至少 11 个历史值")
+            import numpy as np
+
             yoy_list = []
             ring_arr = result["cpi_ring"].values
             for i in range(steps):

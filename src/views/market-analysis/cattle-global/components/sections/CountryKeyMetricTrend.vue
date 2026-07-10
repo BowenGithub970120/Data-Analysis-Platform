@@ -1,13 +1,17 @@
 <template>
   <div class="cgv2-cs-key-metric">
-    <ChartTableCard
-      v-if="series.length > 0"
-      title="关键指标趋势"
-      :option="option"
-      :meta="meta"
-      :loading="loading"
-      height="360px"
-    />
+    <template v-if="Object.keys(unitGroups).length > 0">
+      <ChartTableCard
+        v-for="(group, unit) in unitGroups"
+        v-show="group.length > 0"
+        :key="unit"
+        :title="`KPI 趋势 - ${unit}`"
+        :option="groupOptions.get(unit)"
+        :meta="groupMeta(unit)"
+        :loading="loading"
+        height="360px"
+      />
+    </template>
     <div v-else class="cgv2-cs-key-metric__empty">
       <CountryEmptyState
         variant="db-missing"
@@ -29,6 +33,9 @@
    *   - BR: 月度 CEPEA 活牛价格（5 年 60 月）
    *   - AR: 月度 MAGYP 屠宰量（5 年 60 月）
    *   - 6 国: comtrade 年度出口额（如有）
+   *
+   * P0-1: 按 unit 字段分组，每个单位组渲染一个独立 ChartTableCard，
+   * 避免不同量纲的指标混在同一张图上。
    */
   defineOptions({ name: 'CountryKeyMetricTrend' })
 
@@ -44,21 +51,40 @@
     loading?: boolean
   }>()
 
-  // meta 源随 series 数量动态生成（每条 KPI 各自的来源）
-  const meta = computed(() => {
-    const freq = '月度'
-    const sources = props.series
-      .map((s) => (s as any).source || 'INAC')
-      .filter((v, i, a) => a.indexOf(v) === i)
-      .join(' / ')
-    return {
-      frequency: freq,
-      source: sources || 'INAC',
-      unit: ''
+  // 按 unit 分组
+  const unitGroups = computed(() => {
+    const groups: Record<string, PriceSeries[]> = {}
+    for (const s of props.series) {
+      const unit = s.unit || '未知单位'
+      if (!groups[unit]) groups[unit] = []
+      groups[unit].push(s)
     }
+    return groups
   })
 
-  const option = computed(() => buildMultiLineChart(props.series, '关键指标趋势'))
+  // 每个 unit 组的图表 option
+  const groupOptions = computed(() => {
+    const map = new Map<string, any>()
+    for (const [unit, group] of Object.entries(unitGroups.value)) {
+      if (group.length > 0) {
+        map.set(unit, buildMultiLineChart(group, `KPI 趋势 - ${unit}`))
+      }
+    }
+    return map
+  })
+
+  // 每个 unit 组的 meta
+  function groupMeta(unit: string) {
+    const sources = unitGroups.value[unit]
+      .map((s) => (s as any).source || 'INAC')
+      .filter((v: string, i: number, a: string[]) => a.indexOf(v) === i)
+      .join(' / ')
+    return {
+      frequency: '月度',
+      source: sources || 'INAC',
+      unit: unit
+    }
+  }
 </script>
 
 <style scoped lang="scss">

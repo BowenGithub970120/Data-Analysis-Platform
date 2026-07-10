@@ -117,7 +117,8 @@ async def fetch_argentina_ipcva(source_db_path: str) -> dict:
                                 if resp.status == 404:
                                     logger.warning(
                                         "IPCVA %s: HTTP 404, URL may have changed: %s",
-                                        table_name, url,
+                                        table_name,
+                                        url,
                                     )
                                     raise RuntimeError(f"HTTP 404 for {url}")
                                 if resp.status != 200:
@@ -129,9 +130,13 @@ async def fetch_argentina_ipcva(source_db_path: str) -> dict:
                                 raise
                             logger.warning(
                                 "IPCVA %s: retry %d/%d: %s",
-                                table_name, attempt + 1, HTTP_RETRIES, exc,
+                                table_name,
+                                attempt + 1,
+                                HTTP_RETRIES,
+                                exc,
                             )
                             import asyncio
+
                             await asyncio.sleep(HTTP_DELAY)
 
                     # 解析 HTML 表格
@@ -169,7 +174,9 @@ async def fetch_argentina_ipcva(source_db_path: str) -> dict:
 
     logger.info(
         "IPCVA fetch complete: inserted=%d, skipped=%d, errors=%d",
-        total_inserted, total_skipped, total_errors,
+        total_inserted,
+        total_skipped,
+        total_errors,
     )
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
 

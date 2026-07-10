@@ -18,12 +18,12 @@
 
 from __future__ import annotations
 
-import os
-import sys
 import json
-import urllib.request
-import urllib.error
+import os
 import ssl
+import sys
+import urllib.error
+import urllib.request
 from typing import Any
 
 # 忽略 SSL 证书验证（某些政府网站证书可能有问题）
@@ -52,9 +52,11 @@ def _head(url: str, timeout: int = TIMEOUT) -> tuple[int, dict[str, str]]:
         return -1, {"error": str(e)}
 
 
-def _get(url: str, timeout: int = TIMEOUT, extra_headers: dict | None = None) -> tuple[int, bytes | str | dict, dict[str, str]]:
+def _get(
+    url: str, timeout: int = TIMEOUT, extra_headers: dict | None = None
+) -> tuple[int, bytes | str | dict, dict[str, str]]:
     """发送 GET 请求，返回 (状态码, 响应体, 响应头)。
-    
+
     响应体类型根据 Content-Type 判断：
     - application/json → dict
     - text/* → str
@@ -87,28 +89,33 @@ def _record(source: str, passed: bool, details: str, extra: dict | None = None) 
     """记录测试结果。"""
     status = "PASS" if passed else "FAIL"
     print(f"  [{status}] {source}: {details}")
-    RESULTS.append({
-        "source": source,
-        "status": status,
-        "details": details,
-        "extra": extra or {},
-    })
+    RESULTS.append(
+        {
+            "source": source,
+            "status": status,
+            "details": details,
+            "extra": extra or {},
+        }
+    )
 
 
 def _record_skip(source: str, details: str, extra: dict | None = None) -> None:
     """记录跳过结果（非失败）。"""
     print(f"  [SKIP] {source}: {details}")
-    RESULTS.append({
-        "source": source,
-        "status": "SKIP",
-        "details": details,
-        "extra": extra or {},
-    })
+    RESULTS.append(
+        {
+            "source": source,
+            "status": "SKIP",
+            "details": details,
+            "extra": extra or {},
+        }
+    )
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # 1. Eurostat API
 # ═══════════════════════════════════════════════════════════════════════════════
+
 
 def test_eurostat() -> None:
     """测试 Eurostat SDMX-JSON API 端点。"""
@@ -133,7 +140,8 @@ def test_eurostat() -> None:
                 n_values = len(data.get("value", {}))
                 n_dims = len(data.get("dimension", {}))
                 _record(
-                    f"Eurostat/{ds_code}", True,
+                    f"Eurostat/{ds_code}",
+                    True,
                     f"{desc}: {n_dims} 维度, {n_values} 数据点",
                     {"dimensions": n_dims, "data_points": n_values},
                 )
@@ -146,6 +154,7 @@ def test_eurostat() -> None:
 # ═══════════════════════════════════════════════════════════════════════════════
 # 2. NOAA PSL (Climate)
 # ═══════════════════════════════════════════════════════════════════════════════
+
 
 def test_noaa_climate() -> None:
     """测试 NOAA PSL 气候指数端点。"""
@@ -162,7 +171,11 @@ def test_noaa_climate() -> None:
         ("oni", "https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt", "ONI 季度"),
         ("soi", "https://www.cpc.ncep.noaa.gov/data/indices/soi", "SOI 月频"),
         ("pdo", "https://www.ncei.noaa.gov/pub/data/cmb/ersst/v5/index/ersst.v5.pdo.dat", "PDO"),
-        ("nao", "https://www.cpc.ncep.noaa.gov/products/precip/CWlink/pna/norm.nao.monthly.b5001.current.ascii.table", "NAO"),
+        (
+            "nao",
+            "https://www.cpc.ncep.noaa.gov/products/precip/CWlink/pna/norm.nao.monthly.b5001.current.ascii.table",
+            "NAO",
+        ),
     ]
 
     for key, url, desc in indices:
@@ -171,7 +184,8 @@ def test_noaa_climate() -> None:
             if status == 200 and isinstance(data, str) and len(data) >= MIN_TEXT_BYTES:
                 lines = data.strip().split("\n")
                 _record(
-                    f"Climate/{key}", True,
+                    f"Climate/{key}",
+                    True,
                     f"{desc}: {len(data)} bytes, {len(lines)} 行",
                     {"size_bytes": len(data), "lines": len(lines)},
                 )
@@ -186,6 +200,7 @@ def test_noaa_climate() -> None:
 # ═══════════════════════════════════════════════════════════════════════════════
 # 3. FAO FAOSTAT API
 # ═══════════════════════════════════════════════════════════════════════════════
+
 
 def test_fao() -> None:
     """测试 FAO FAOSTAT API。
@@ -213,7 +228,8 @@ def test_fao() -> None:
                 total = data.get("total", 0)
                 n_records = len(data.get("data", []))
                 _record(
-                    f"FAO/{domain}", True,
+                    f"FAO/{domain}",
+                    True,
                     f"domain={domain}: total={total}, returned={n_records}",
                     {"total": total, "returned": n_records},
                 )
@@ -232,6 +248,7 @@ def test_fao() -> None:
 # ═══════════════════════════════════════════════════════════════════════════════
 # 4. Open-Meteo (Climate)
 # ═══════════════════════════════════════════════════════════════════════════════
+
 
 def test_openmeteo() -> None:
     """测试 Open-Meteo Archive API。"""
@@ -253,7 +270,8 @@ def test_openmeteo() -> None:
             daily = data.get("daily", {})
             n_days = len(daily.get("time", []))
             _record(
-                "Open-Meteo", True,
+                "Open-Meteo",
+                True,
                 f"Buenos Aires 2023-01: {n_days} 天数据",
                 {"days": n_days, "variables": list(daily.keys())},
             )
@@ -267,6 +285,7 @@ def test_openmeteo() -> None:
 # 5. USDA ERS
 # ═══════════════════════════════════════════════════════════════════════════════
 
+
 def test_usda_ers() -> None:
     """测试 USDA ERS 新 URL。"""
     print("\n" + "=" * 70)
@@ -274,10 +293,26 @@ def test_usda_ers() -> None:
     print("=" * 70)
 
     ers_urls = [
-        ("meat_statistics_recent", "https://www.ers.usda.gov/media/5528/meat-statistics-tables-recent.xlsx?v=45786", "肉类统计近期表"),
-        ("meat_statistics_historical", "https://www.ers.usda.gov/media/5529/meat-statistics-tables-historical.xlsx?v=12612", "肉类统计历史表"),
-        ("meat_supply_recent", "https://www.ers.usda.gov/media/5530/meat-supply-and-disappearance-tables-recent.xlsx?v=61003", "肉类供需近期表"),
-        ("meat_supply_historical", "https://www.ers.usda.gov/media/5531/meat-supply-and-disappearance-tables-historical.xlsx?v=31214", "肉类供需历史表"),
+        (
+            "meat_statistics_recent",
+            "https://www.ers.usda.gov/media/5528/meat-statistics-tables-recent.xlsx?v=45786",
+            "肉类统计近期表",
+        ),
+        (
+            "meat_statistics_historical",
+            "https://www.ers.usda.gov/media/5529/meat-statistics-tables-historical.xlsx?v=12612",
+            "肉类统计历史表",
+        ),
+        (
+            "meat_supply_recent",
+            "https://www.ers.usda.gov/media/5530/meat-supply-and-disappearance-tables-recent.xlsx?v=61003",
+            "肉类供需近期表",
+        ),
+        (
+            "meat_supply_historical",
+            "https://www.ers.usda.gov/media/5531/meat-supply-and-disappearance-tables-historical.xlsx?v=31214",
+            "肉类供需历史表",
+        ),
         ("livestock_prices", "https://www.ers.usda.gov/media/5536/livestock-prices.xlsx?v=83597", "牲畜价格"),
         ("wholesale_prices", "https://www.ers.usda.gov/media/5538/wholesale-prices.xlsx?v=10002", "批发价格"),
     ]
@@ -293,7 +328,8 @@ def test_usda_ers() -> None:
                 data_size = len(data) if isinstance(data, (bytes, str)) else 0
                 if get_status == 200 and data_size > 1000:
                     _record(
-                        f"USDA_ERS/{key}", True,
+                        f"USDA_ERS/{key}",
+                        True,
                         f"{desc}: HTTP 200, {data_size} bytes",
                         {"content_length": content_length, "data_size": data_size},
                     )
@@ -310,6 +346,7 @@ def test_usda_ers() -> None:
 # ═══════════════════════════════════════════════════════════════════════════════
 # 6. USDA NASS API
 # ═══════════════════════════════════════════════════════════════════════════════
+
 
 def test_usda_nass() -> None:
     """测试 USDA NASS Quick Stats API。"""
@@ -338,12 +375,13 @@ def test_usda_nass() -> None:
             n_records = len(data.get("data", []))
             if n_records > 0:
                 _record(
-                    "USDA_NASS", True,
+                    "USDA_NASS",
+                    True,
                     f"API key valid, {n_records} 条记录",
                     {"records": n_records},
                 )
             else:
-                _record("USDA_NASS", True, f"API key valid but 0 records returned (may be normal)")
+                _record("USDA_NASS", True, "API key valid but 0 records returned (may be normal)")
         else:
             _record("USDA_NASS", False, f"HTTP {status}: {str(data)[:200]}")
     except Exception as e:
@@ -353,6 +391,7 @@ def test_usda_nass() -> None:
 # ═══════════════════════════════════════════════════════════════════════════════
 # 7. MAGyP (Argentina)
 # ═══════════════════════════════════════════════════════════════════════════════
+
 
 def test_magyp() -> None:
     """测试 MAGyP 行业指标 Excel 文件。"""
@@ -372,7 +411,8 @@ def test_magyp() -> None:
             content_length = head_headers.get("Content-Length", head_headers.get("content-length", "?"))
             if head_status == 200:
                 _record(
-                    f"MAGyP/{label}", True,
+                    f"MAGyP/{label}",
+                    True,
                     f"HTTP 200, Content-Length={content_length}",
                     {"content_length": content_length},
                 )
@@ -385,6 +425,7 @@ def test_magyp() -> None:
 # ═══════════════════════════════════════════════════════════════════════════════
 # 8. IPCVA Agrositio
 # ═══════════════════════════════════════════════════════════════════════════════
+
 
 def test_ipcva() -> None:
     """测试 IPCVA Agrositio HTML 页面。
@@ -422,7 +463,8 @@ def test_ipcva() -> None:
                     or "tabla" in html_lower
                 )
                 _record(
-                    f"IPCVA/{key}", True,
+                    f"IPCVA/{key}",
+                    True,
                     f"{desc}: HTTP 200, {len(data)} bytes, has_table={has_table}",
                     {"size_bytes": len(data), "has_table": has_table},
                 )
@@ -435,6 +477,7 @@ def test_ipcva() -> None:
 # ═══════════════════════════════════════════════════════════════════════════════
 # 主入口
 # ═══════════════════════════════════════════════════════════════════════════════
+
 
 def main() -> None:
     """运行所有数据源测试。"""

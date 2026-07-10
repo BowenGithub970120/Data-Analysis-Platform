@@ -35,6 +35,18 @@ from sqlalchemy.orm import Session
 
 from backend.db.engine import get_db
 from backend.src.apps.crawler.cattle_global.api.pagination_config import MAX_PAGE
+from backend.src.apps.crawler.cattle_global.api.sample_australia_mla import (
+    router as sample_australia_mla_router,
+)
+from backend.src.apps.crawler.cattle_global.api.sample_europe_meat import (
+    router as sample_europe_meat_router,
+)
+from backend.src.apps.crawler.cattle_global.api.sample_uruguay_dressing import (
+    router as sample_uruguay_dressing_router,
+)
+from backend.src.apps.crawler.cattle_global.api.sample_usa_nass import (
+    router as sample_usa_nass_router,
+)
 from backend.src.apps.crawler.cattle_global.api.schemas import (
     AllStatusResponse,
     FetchAllRequest,
@@ -47,18 +59,6 @@ from backend.src.apps.crawler.cattle_global.api.schemas import (
     StatsResponse,
     StopSourceResponse,
     TableSchemaResponse,
-)
-from backend.src.apps.crawler.cattle_global.api.sample_usa_nass import (
-    router as sample_usa_nass_router,
-)
-from backend.src.apps.crawler.cattle_global.api.sample_europe_meat import (
-    router as sample_europe_meat_router,
-)
-from backend.src.apps.crawler.cattle_global.api.sample_australia_mla import (
-    router as sample_australia_mla_router,
-)
-from backend.src.apps.crawler.cattle_global.api.sample_uruguay_dressing import (
-    router as sample_uruguay_dressing_router,
 )
 from backend.src.apps.crawler.cattle_global.api.usa_inventory_clean import (
     router as usa_inventory_clean_router,
@@ -383,9 +383,18 @@ async def get_stats(
 
 # 所有 12 个数据源名称（oecd 已移除，对应 DB 已删除）
 ALL_SOURCES: list[str] = [
-    "argentina", "brazil", "usa", "australia", "canada",
-    "europe", "new_zealand", "uruguay", "climate", "comtrade",
-    "fao", "mla",
+    "argentina",
+    "brazil",
+    "usa",
+    "australia",
+    "canada",
+    "europe",
+    "new_zealand",
+    "uruguay",
+    "climate",
+    "comtrade",
+    "fao",
+    "mla",
 ]
 
 

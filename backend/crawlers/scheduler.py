@@ -829,8 +829,13 @@ class CrawlerScheduler:
             return
 
         day_map: dict[str, int] = {
-            "monday": 0, "tuesday": 1, "wednesday": 2,
-            "thursday": 3, "friday": 4, "saturday": 5, "sunday": 6,
+            "monday": 0,
+            "tuesday": 1,
+            "wednesday": 2,
+            "thursday": 3,
+            "friday": 4,
+            "saturday": 5,
+            "sunday": 6,
         }
 
         registered = 0
@@ -843,41 +848,40 @@ class CrawlerScheduler:
 
             try:
                 if schedule_type == "daily":
-                    schedule.every().day.at(job_time).do(
-                        self._run_cattle_job, source_name=source_name
-                    )
+                    schedule.every().day.at(job_time).do(self._run_cattle_job, source_name=source_name)
                     logger.info("Cattle Global daily job: %s at %s", source_name, job_time)
                     registered += 1
 
                 elif schedule_type == "weekly":
                     day_name = source_cfg.get("day", "monday")
-                    day_num = day_map.get(day_name.lower(), 0)
+                    _day_num = day_map.get(day_name.lower(), 0)
                     job = schedule.every()
                     job = getattr(job, day_name.lower())
-                    job.at(job_time).do(
-                        self._run_cattle_job, source_name=source_name
-                    )
+                    job.at(job_time).do(self._run_cattle_job, source_name=source_name)
                     logger.info(
                         "Cattle Global weekly job: %s every %s at %s",
-                        source_name, day_name, job_time,
+                        source_name,
+                        day_name,
+                        job_time,
                     )
                     registered += 1
 
                 elif schedule_type == "monthly":
                     day_of_month = source_cfg.get("day_of_month", 1)
-                    _schedule_monthly_cattle_job(
-                        source_name, day_of_month, job_time, self._run_cattle_job
-                    )
+                    _schedule_monthly_cattle_job(source_name, day_of_month, job_time, self._run_cattle_job)
                     logger.info(
                         "Cattle Global monthly job: %s day %d at %s",
-                        source_name, day_of_month, job_time,
+                        source_name,
+                        day_of_month,
+                        job_time,
                     )
                     registered += 1
 
                 else:
                     logger.warning(
                         "Cattle Global unknown schedule type '%s' for %s",
-                        schedule_type, source_name,
+                        schedule_type,
+                        source_name,
                     )
 
             except Exception as exc:
@@ -919,7 +923,9 @@ class CrawlerScheduler:
             )
             logger.info(
                 "Cattle Global: fetch completed for %s: %d rows, %.1fs",
-                source_name, rows_inserted, duration,
+                source_name,
+                rows_inserted,
+                duration,
             )
 
         except Exception as exc:
@@ -1033,6 +1039,7 @@ class CrawlerScheduler:
             crawl_status = CrawlStatus.SUCCESS if status == "success" else CrawlStatus.FAILED
 
             import asyncio as _asyncio
+
             _asyncio.run(
                 repo.save_log(
                     source_name=source_name,
@@ -1117,7 +1124,9 @@ def _schedule_monthly_cattle_job(
         else:
             logger.debug(
                 "Cattle Global: skipping %s (today=%d, scheduled=%d)",
-                source_name, today.day, day_of_month,
+                source_name,
+                today.day,
+                day_of_month,
             )
 
     schedule.every().day.at(job_time).do(_monthly_wrapper)

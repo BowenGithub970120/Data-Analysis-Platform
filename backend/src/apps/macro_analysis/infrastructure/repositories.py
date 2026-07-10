@@ -28,26 +28,26 @@ IFIND_COLUMN_MAP = {
     # CPI 系列（含 iFinD 列名变体）
     "CPI:环比": "cpi_ring",
     "CPI:食品:环比": "food_ring",
-    "CPI:环比:食品": "food_ring",           # iFinD 变体
+    "CPI:环比:食品": "food_ring",  # iFinD 变体
     "CPI:非食品:环比": "non_food_ring",
-    "CPI:环比:非食品": "non_food_ring",     # iFinD 变体
+    "CPI:环比:非食品": "non_food_ring",  # iFinD 变体
     # 权重（可选列）
     "CPI:权重:食品": "food_weight",
     "CPI:权重:食品:畜肉类:猪肉": "pork_weight",
-    "CPI:权重:食品:猪肉": "pork_weight",    # iFinD 变体（省略"畜肉类"层级）
+    "CPI:权重:食品:猪肉": "pork_weight",  # iFinD 变体（省略"畜肉类"层级）
     # 食品相关
     "平均批发价:28种重点监测蔬菜": "veg",
     "平均批发价:猪肉": "pork",
-    "市场价:猪肉:全国": "pork",             # iFinD 变体
+    "市场价:猪肉:全国": "pork",  # iFinD 变体
     "全国:能繁母猪存栏": "sow",
     "猪粮比价": "pig_grain",
-    "22个省市:猪粮比价": "pig_grain",       # iFinD 变体（含前缀）
-    "22个省市:平均价:仔猪": "pig_grain",    # iFinD 变体（仔猪价作猪粮比代理）
+    "22个省市:猪粮比价": "pig_grain",  # iFinD 变体（含前缀）
+    "22个省市:平均价:仔猪": "pig_grain",  # iFinD 变体（仔猪价作猪粮比代理）
     # 宏观价格
     "RJ/CRB商品价格指数": "crb",
-    "CRB现货指数:综合": "crb",              # iFinD 变体
+    "CRB现货指数:综合": "crb",  # iFinD 变体
     "期货结算价(连续):布伦特原油:NYMEX": "crude",
-    "期货结算价(连续):WTI原油": "crude",     # iFinD 变体（WTI vs 布伦特）
+    "期货结算价(连续):WTI原油": "crude",  # iFinD 变体（WTI vs 布伦特）
     # PMI
     "制造业PMI": "pmi",
     # PPI
@@ -67,8 +67,8 @@ IFIND_COLUMN_MAP = {
     "CPI:食品烟酒:食用油:环比": "food_oil_ring",
     "CPI:食品烟酒:畜肉类:环比": "food_meat_ring",
     "CPI:食品烟酒:蛋:环比": "food_egg_ring",
-    "CPI:食品烟酒:蛋类:环比": "food_egg_ring",        # iFinD 变体
-    "CPI:食品烟酒:畜肉类:猪肉:环比": "food_pork_ring", # 猪肉子项（方案A用）
+    "CPI:食品烟酒:蛋类:环比": "food_egg_ring",  # iFinD 变体
+    "CPI:食品烟酒:畜肉类:猪肉:环比": "food_pork_ring",  # 猪肉子项（方案A用）
     "CPI:食品烟酒:鲜菜:环比": "food_veg_ring",
     "CPI:食品烟酒:鲜果:环比": "food_fruit_ring",
     "CPI:食品烟酒:水产品:环比": "food_aquatic_ring",
@@ -159,7 +159,7 @@ OPTIONAL_COLUMNS = [
     "food_oil_ring",
     "food_meat_ring",
     "food_egg_ring",
-    "food_pork_ring",   # 猪肉子项环比（方案A sub_synthesis 用）
+    "food_pork_ring",  # 猪肉子项环比（方案A sub_synthesis 用）
     "food_veg_ring",
     "food_fruit_ring",
     "food_aquatic_ring",

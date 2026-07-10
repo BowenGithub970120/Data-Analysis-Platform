@@ -330,9 +330,9 @@ class BeefToChinaCrawler:
         可能因网络问题（GFW）卡死。此方法直接使用 ~/.cache/selenium/chromedriver/
         中最新版本的 chromedriver，仅主版本不匹配时降级使用最近版本。
         """
-        import glob
         import re
         from pathlib import Path as _Path
+
         from selenium.webdriver.chrome.service import Service
 
         cache_dir = _Path.home() / ".cache/selenium/chromedriver/win64"
@@ -360,9 +360,9 @@ class BeefToChinaCrawler:
         if options.binary_location:
             try:
                 import subprocess
+
                 result = subprocess.run(
-                    [options.binary_location, "--version"],
-                    capture_output=True, text=True, timeout=5
+                    [options.binary_location, "--version"], capture_output=True, text=True, timeout=5
                 )
                 m = re.search(r"(\d+)\.", result.stdout)
                 if m:
@@ -612,7 +612,10 @@ class BeefToChinaCrawler:
                 self._log("登录按钮主选择器未命中，按文本回退查找...")
                 btn = self._wait(driver, 10).until(
                     EC.element_to_be_clickable(
-                        (By.XPATH, "//div[contains(@class,'login-five')]//div[normalize-space(text())='登录' and contains(@class,'hand')]")
+                        (
+                            By.XPATH,
+                            "//div[contains(@class,'login-five')]//div[normalize-space(text())='登录' and contains(@class,'hand')]",
+                        )
                     )
                 )
                 self._log("[OK] 找到登录按钮 (xpath fallback)")

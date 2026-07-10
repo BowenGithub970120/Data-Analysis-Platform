@@ -14,17 +14,17 @@ CP2 新增（架构 §4.2 + 7.1）：
 """
 
 from backend.src.apps.crawler.cattle_global.api.router import router
-from backend.src.apps.crawler.cattle_global.api.sample_usa_nass import (
-    router as sample_usa_nass_router,
+from backend.src.apps.crawler.cattle_global.api.sample_australia_mla import (
+    router as sample_australia_mla_router,
 )
 from backend.src.apps.crawler.cattle_global.api.sample_europe_meat import (
     router as sample_europe_meat_router,
 )
-from backend.src.apps.crawler.cattle_global.api.sample_australia_mla import (
-    router as sample_australia_mla_router,
-)
 from backend.src.apps.crawler.cattle_global.api.sample_uruguay_dressing import (
     router as sample_uruguay_dressing_router,
+)
+from backend.src.apps.crawler.cattle_global.api.sample_usa_nass import (
+    router as sample_usa_nass_router,
 )
 
 __all__ = [

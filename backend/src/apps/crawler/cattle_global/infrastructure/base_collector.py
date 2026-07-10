@@ -139,7 +139,9 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         _start_time = _time.time()
         logger.info(
             "Collector [%s]: starting collect (table=%s, full_refresh=%s)",
-            self.source_name, table_name, full_refresh,
+            self.source_name,
+            table_name,
+            full_refresh,
         )
 
         # 阶段 1：从外部拉取数据 → 写入源 DB
@@ -149,7 +151,8 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
             _elapsed = _time.time() - _start_time
             logger.error(
                 "%s: external fetch failed, aborting collect (%.2fs)",
-                self.source_name, _elapsed,
+                self.source_name,
+                _elapsed,
             )
             return external_result
 
@@ -159,8 +162,12 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
             _elapsed = _time.time() - _start_time
             logger.info(
                 "Collector [%s]: completed single table '%s' — inserted=%d, skipped=%d, errors=%d (%.2fs)",
-                self.source_name, table_name,
-                result.rows_inserted, result.rows_skipped, result.rows_errors, _elapsed,
+                self.source_name,
+                table_name,
+                result.rows_inserted,
+                result.rows_skipped,
+                result.rows_errors,
+                _elapsed,
             )
             return result
 
@@ -178,8 +185,11 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
             total.duration_seconds += r.duration_seconds
             logger.debug(
                 "Collector [%s]: table '%s' — inserted=%d, skipped=%d, errors=%d",
-                self.source_name, tbl,
-                r.rows_inserted, r.rows_skipped, r.rows_errors,
+                self.source_name,
+                tbl,
+                r.rows_inserted,
+                r.rows_skipped,
+                r.rows_errors,
             )
             if not r.success:
                 total.success = False
@@ -188,7 +198,10 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         logger.info(
             "Collector [%s]: collect all done — total inserted=%d, skipped=%d, errors=%d (%.2fs)",
             self.source_name,
-            total.rows_inserted, total.rows_skipped, total.rows_errors, _elapsed,
+            total.rows_inserted,
+            total.rows_skipped,
+            total.rows_errors,
+            _elapsed,
         )
         return total
 

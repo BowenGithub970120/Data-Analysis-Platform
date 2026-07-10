@@ -11,7 +11,7 @@ __router_meta__ = {
 from fastapi import APIRouter, Depends, Query
 
 from backend.core.auth import get_current_user
-from backend.core.permissions import require_perm, require_perm_async
+from backend.core.permissions import require_perm
 from backend.core.safe_api import safe_api_call
 
 from ..application.command_handlers import CodeGenCommandHandler
@@ -127,7 +127,7 @@ def get_config_view(
 
 
 @code_gen_router.post("/edit")
-@require_perm('code_generator:api:save')
+@require_perm("code_generator:api:save")
 def save_config(data: SaveConfigRequest):
     """保存配置（创建或更新）"""
     return safe_api_call(
@@ -149,7 +149,7 @@ def save_config(data: SaveConfigRequest):
 
 
 @code_gen_router.post("/delete")
-@require_perm('code_generator:api:delete')
+@require_perm("code_generator:api:delete")
 def delete_config(data: DeleteConfigRequest):
     """删除配置"""
     return safe_api_call(
@@ -159,7 +159,7 @@ def delete_config(data: DeleteConfigRequest):
 
 
 @code_gen_router.post("/preview")
-@require_perm('code_generator:api:preview')
+@require_perm("code_generator:api:preview")
 def preview_code(data: PreviewRequest):
     """预览代码"""
     return safe_api_call(
@@ -171,7 +171,7 @@ def preview_code(data: PreviewRequest):
 
 
 @code_gen_router.post("/build")
-@require_perm('code_generator:api:build')
+@require_perm("code_generator:api:build")
 def build_code(data: BuildRequest):
     """执行生成"""
     return safe_api_call(
@@ -183,7 +183,7 @@ def build_code(data: BuildRequest):
 
 
 @code_gen_router.post("/create-table")
-@require_perm('code_generator:api:add')
+@require_perm("code_generator:api:add")
 def create_table(data: CreateTableRequest):
     """创建表"""
     return safe_api_call(
@@ -199,7 +199,7 @@ def create_table(data: CreateTableRequest):
 
 
 @code_gen_router.post("/sync-fields")
-@require_perm('code_generator:api:syncFields')
+@require_perm("code_generator:api:syncFields")
 def sync_fields(data: SyncFieldsRequest):
     """同步字段"""
     return safe_api_call(
@@ -209,7 +209,7 @@ def sync_fields(data: SyncFieldsRequest):
 
 
 @code_gen_router.post("/execute-ddl")
-@require_perm('code_generator:api:executeDDL')
+@require_perm("code_generator:api:executeDDL")
 def execute_ddl(data: ExecuteDDLRequest):
     """执行 DDL"""
     return safe_api_call(

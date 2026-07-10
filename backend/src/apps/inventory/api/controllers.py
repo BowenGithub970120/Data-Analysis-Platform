@@ -14,7 +14,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from backend.core.auth import get_current_user
-from backend.core.permissions import require_perm, require_perm_async
+from backend.core.permissions import require_perm
 
 from ..application.command_handlers import (
     InventoryCommandHandler,
@@ -140,7 +140,7 @@ def get_inventory_query_handler() -> InventoryQueryHandler:
 
 
 @router.post("/products", response_model=ProductResponse)
-@require_perm('inventory:api:add')
+@require_perm("inventory:api:add")
 def create_product(
     request: ProductCreateRequest,
     handler: ProductCommandHandler = Depends(get_product_command_handler),
@@ -186,7 +186,7 @@ def get_product(
 
 
 @router.put("/products/{product_id}", response_model=ProductResponse)
-@require_perm('inventory:api:edit')
+@require_perm("inventory:api:edit")
 def update_product(
     product_id: str,
     request: ProductUpdateRequest,
@@ -207,7 +207,7 @@ def update_product(
 
 
 @router.delete("/products/{product_id}")
-@require_perm('inventory:api:delete')
+@require_perm("inventory:api:delete")
 def delete_product(
     product_id: str,
     handler: ProductCommandHandler = Depends(get_product_command_handler),
@@ -224,7 +224,7 @@ def delete_product(
 
 
 @router.post("/warehouses", response_model=WarehouseResponse)
-@require_perm('inventory:api:add')
+@require_perm("inventory:api:add")
 def create_warehouse(
     request: WarehouseCreateRequest,
     handler: WarehouseCommandHandler = Depends(get_warehouse_command_handler),
@@ -268,7 +268,7 @@ def get_warehouse(
 
 
 @router.put("/warehouses/{warehouse_id}", response_model=WarehouseResponse)
-@require_perm('inventory:api:edit')
+@require_perm("inventory:api:edit")
 def update_warehouse(
     warehouse_id: str,
     request: WarehouseUpdateRequest,
@@ -289,7 +289,7 @@ def update_warehouse(
 
 
 @router.delete("/warehouses/{warehouse_id}")
-@require_perm('inventory:api:delete')
+@require_perm("inventory:api:delete")
 def delete_warehouse(
     warehouse_id: str,
     handler: WarehouseCommandHandler = Depends(get_warehouse_command_handler),
@@ -331,7 +331,7 @@ def list_inventory_records(
 
 
 @router.post("/records", response_model=InventoryRecordResponse)
-@require_perm('inventory:api:add')
+@require_perm("inventory:api:add")
 def create_inventory_record(
     request: InventoryRecordCreateRequest,
     handler: InventoryCommandHandler = Depends(get_inventory_command_handler),
@@ -362,7 +362,7 @@ def get_inventory_record(
 
 
 @router.put("/records/{record_id}", response_model=InventoryRecordResponse)
-@require_perm('inventory:api:edit')
+@require_perm("inventory:api:edit")
 def update_inventory(
     record_id: str,
     request: InventoryUpdateRequest,
@@ -379,7 +379,7 @@ def update_inventory(
 
 
 @router.put("/records/{record_id}/thresholds", response_model=InventoryRecordResponse)
-@require_perm('inventory:api:edit')
+@require_perm("inventory:api:edit")
 def set_inventory_thresholds(
     record_id: str,
     request: InventoryThresholdsRequest,
@@ -396,7 +396,7 @@ def set_inventory_thresholds(
 
 
 @router.delete("/records/{record_id}")
-@require_perm('inventory:api:delete')
+@require_perm("inventory:api:delete")
 def delete_inventory_record(
     record_id: str,
     handler: InventoryCommandHandler = Depends(get_inventory_command_handler),

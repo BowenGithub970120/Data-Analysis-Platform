@@ -1,8 +1,9 @@
 """数据中心路由 — 数据源配置、数据预览、数据质量"""
-from fastapi import APIRouter, HTTPException, Query
-from pydantic import BaseModel
-from typing import Optional
+
 from datetime import datetime
+
+from fastapi import APIRouter
+from pydantic import BaseModel
 
 router = APIRouter(prefix="/api/v1/datacenter", tags=["datacenter"])
 
@@ -16,6 +17,7 @@ class DataPreviewRequest(BaseModel):
 
 
 # ── Endpoints ──
+
 
 @router.get("/sources")
 async def list_sources():
@@ -160,8 +162,6 @@ async def sync_source(source_id: str):
     """触发数据源同步"""
     return {
         "code": 0,
-        "data": {
-            "task_id": f"sync-{source_id}-{int(datetime.now().timestamp())}"
-        },
+        "data": {"task_id": f"sync-{source_id}-{int(datetime.now().timestamp())}"},
         "message": "同步任务已提交",
     }

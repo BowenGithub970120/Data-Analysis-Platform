@@ -93,9 +93,7 @@ async def refresh_inventory(db: Session = Depends(get_db)) -> dict[str, Any]:
     """
     try:
         # 读源表
-        rows = db.execute(
-            text("SELECT row_type, value FROM usda_cattle_all_inventory WHERE row_type = 'd'")
-        ).fetchall()
+        rows = db.execute(text("SELECT row_type, value FROM usda_cattle_all_inventory WHERE row_type = 'd'")).fetchall()
         if not rows:
             raise HTTPException(status_code=404, detail="usda_cattle_all_inventory 表无数据")
 

@@ -7,10 +7,10 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 
 from backend.core.auth import get_current_user
-from backend.core.permissions import require_perm, require_perm_async
 from backend.core.gateway_manager import GatewayManager
 from backend.core.helpers import get_supabase as _get_supabase
 from backend.core.monitor import system_monitor
+from backend.core.permissions import require_perm_async
 
 from ..application.commands import CreateAlertCommand, RecordMetricCommand
 from ..application.queries import ListActiveAlertsQuery
@@ -45,7 +45,7 @@ def get_repos():
 
 
 @router.post("/alerts", response_model=AlertResponse)
-@require_perm_async('monitor:api:add')
+@require_perm_async("monitor:api:add")
 async def create_alert(request: AlertCreate):
     """创建告警"""
     from ..application.command_handlers import MonitorCommandHandler
@@ -85,7 +85,7 @@ async def list_active_alerts(level: str | None = None, strategy_id: int | None =
 
 
 @router.post("/metrics", response_model=MetricResponse)
-@require_perm_async('monitor:api:record')
+@require_perm_async("monitor:api:record")
 async def record_metric(request: MetricCreate):
     """记录指标"""
     from ..application.command_handlers import MonitorCommandHandler

@@ -13,13 +13,15 @@
   - 业务权限数据走 Supabase sys_role_button_permissions
   - 5 分钟内存缓存（避免每次 RPC 一次）
 """
+
 from __future__ import annotations
 
 import asyncio
 import functools
 import logging
 import time
-from typing import Any, Awaitable, Callable, Dict, Iterable, List, Optional, Set, Union
+from collections.abc import Awaitable, Callable
+from typing import Any
 
 from fastapi import HTTPException, status
 
@@ -28,7 +30,7 @@ logger = logging.getLogger(__name__)
 # ── 常量 ──────────────────────────────────────────────────────────────────────
 
 # 角色码大小写不敏感，存为小写比较
-SUPER_ROLE_CODES: Set[str] = {"r_super", "super_admin", "service_role"}
+SUPER_ROLE_CODES: set[str] = {"r_super", "super_admin", "service_role"}
 
 # 5 分钟缓存 TTL
 CACHE_TTL_SECONDS: int = 5 * 60
@@ -40,12 +42,40 @@ CACHE_TTL_SECONDS: int = 5 * 60
 # 这里只保留「已知权限全集」用于 lint 与单元测试
 # 启动时由 sync_perm_registry.py 同步（也可直接 import 此模块后手动 register_perm）
 # 内置一份最小子集用于开发期；sync 工具会覆盖/补充
-PERM_REGISTRY: Dict[str, Dict[str, Any]] = {
+PERM_REGISTRY: dict[str, dict[str, Any]] = {
     # iam 域
-    "iam:auth:refreshPerms": {"code": "iam:auth:refreshPerms", "domain": "iam", "resource": "auth", "action": "refreshPerms", "method": "POST", "path": "/api/v1/iam/auth/refresh-perms"},
-    "iam:api:login":         {"code": "iam:api:login",         "domain": "iam", "resource": "api",   "action": "login",         "method": "POST", "path": "/api/v1/iam/auth/login"},
-    "iam:user:add":          {"code": "iam:user:add",          "domain": "iam", "resource": "user",  "action": "add",           "method": "POST", "path": "/api/v1/iam/users"},
-    "iam:role:add":          {"code": "iam:role:add",          "domain": "iam", "resource": "role",  "action": "add",           "method": "POST", "path": "/api/v1/iam/roles"},
+    "iam:auth:refreshPerms": {
+        "code": "iam:auth:refreshPerms",
+        "domain": "iam",
+        "resource": "auth",
+        "action": "refreshPerms",
+        "method": "POST",
+        "path": "/api/v1/iam/auth/refresh-perms",
+    },
+    "iam:api:login": {
+        "code": "iam:api:login",
+        "domain": "iam",
+        "resource": "api",
+        "action": "login",
+        "method": "POST",
+        "path": "/api/v1/iam/auth/login",
+    },
+    "iam:user:add": {
+        "code": "iam:user:add",
+        "domain": "iam",
+        "resource": "user",
+        "action": "add",
+        "method": "POST",
+        "path": "/api/v1/iam/users",
+    },
+    "iam:role:add": {
+        "code": "iam:role:add",
+        "domain": "iam",
+        "resource": "role",
+        "action": "add",
+        "method": "POST",
+        "path": "/api/v1/iam/roles",
+    },
 }
 
 
@@ -61,7 +91,7 @@ def register_perm(code: str, *, domain: str, resource: str, action: str, method:
     }
 
 
-def get_registry() -> List[Dict[str, Any]]:
+def get_registry() -> list[dict[str, Any]]:
     """获取全量注册表（按 code 排序）"""
     return sorted(PERM_REGISTRY.values(), key=lambda x: x["code"])
 
@@ -69,10 +99,10 @@ def get_registry() -> List[Dict[str, Any]]:
 # ── 缓存 ──────────────────────────────────────────────────────────────────────
 
 # role_code -> (timestamp, set[perm_code])
-_perm_cache: Dict[str, tuple] = {}
+_perm_cache: dict[str, tuple] = {}
 
 
-def _cache_get(role_code: str) -> Optional[Set[str]]:
+def _cache_get(role_code: str) -> set[str] | None:
     entry = _perm_cache.get(role_code)
     if not entry:
         return None
@@ -82,11 +112,11 @@ def _cache_get(role_code: str) -> Optional[Set[str]]:
     return perms
 
 
-def _cache_set(role_code: str, perms: Set[str]) -> None:
+def _cache_set(role_code: str, perms: set[str]) -> None:
     _perm_cache[role_code] = (time.time(), perms)
 
 
-def clear_cache(role_code: Optional[str] = None) -> None:
+def clear_cache(role_code: str | None = None) -> None:
     """清理缓存；不传 role_code 则清全部"""
     if role_code is None:
         _perm_cache.clear()
@@ -96,7 +126,8 @@ def clear_cache(role_code: Optional[str] = None) -> None:
 
 # ── 解析当前用户 ──────────────────────────────────────────────────────────────
 
-def _extract_role_code(user: Any) -> Optional[str]:
+
+def _extract_role_code(user: Any) -> str | None:
     """兼容多种用户结构：dict / pydantic / 任意含 role_code 字段的对象。
 
     读取顺序（先 dict 后属性）：
@@ -134,7 +165,8 @@ def _is_super(user: Any) -> bool:
 
 # ── 业务权限查询 ──────────────────────────────────────────────────────────────
 
-def fetch_user_button_perms_sync(role_code: str) -> Set[str]:
+
+def fetch_user_button_perms_sync(role_code: str) -> set[str]:
     """
     同步获取角色按钮权限码。
 
@@ -155,23 +187,12 @@ def fetch_user_button_perms_sync(role_code: str) -> Set[str]:
     try:
         # 真实查询：先按 role_code 查 roles.id，再查 sys_role_button_permissions
         # 这里保留原 Supabase 调用语义，懒加载 import
-        result = (
-            client.from_("roles")
-            .select("id")
-            .eq("role_code", role_code)
-            .single()
-            .execute()
-        )
+        result = client.from_("roles").select("id").eq("role_code", role_code).single().execute()
         if not result.data:
             return set()
         role_id = result.data["id"]
-        perms_result = (
-            client.from_("sys_role_button_permissions")
-            .select("button_key")
-            .eq("role_id", role_id)
-            .execute()
-        )
-        perms: Set[str] = {row["button_key"] for row in (perms_result.data or [])}
+        perms_result = client.from_("sys_role_button_permissions").select("button_key").eq("role_id", role_id).execute()
+        perms: set[str] = {row["button_key"] for row in (perms_result.data or [])}
         _cache_set(role_code, perms)
         return perms
     except Exception as exc:  # noqa: BLE001
@@ -179,7 +200,7 @@ def fetch_user_button_perms_sync(role_code: str) -> Set[str]:
         return set()
 
 
-async def fetch_user_button_perms_async(role_code: str) -> Set[str]:
+async def fetch_user_button_perms_async(role_code: str) -> set[str]:
     cached = _cache_get(role_code)
     if cached is not None:
         return cached
@@ -259,6 +280,7 @@ async def check_perm_or_raise_async(user: Any, perm: str) -> None:
 
 # ── 装饰器 ────────────────────────────────────────────────────────────────────
 
+
 def require_perm(perm: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """
     同步装饰器。
@@ -269,13 +291,16 @@ def require_perm(perm: str) -> Callable[[Callable[..., Any]], Callable[..., Any]
         def add_role(payload: RoleIn, user = Depends(get_current_user)):
             ...
     """
+
     def decorator(func: Callable[..., Any]) -> Callable[..., Any]:
         @functools.wraps(func)
         def wrapper(*args: Any, **kwargs: Any) -> Any:
             user = _resolve_user_arg(args, kwargs)
             check_perm_or_raise(user, perm)
             return func(*args, **kwargs)
+
         return wrapper
+
     return decorator
 
 
@@ -289,13 +314,16 @@ def require_perm_async(perm: str) -> Callable[[Callable[..., Awaitable[Any]]], C
         async def add_role(payload: RoleIn, user = Depends(get_current_user)):
             ...
     """
+
     def decorator(func: Callable[..., Awaitable[Any]]) -> Callable[..., Awaitable[Any]]:
         @functools.wraps(func)
         async def wrapper(*args: Any, **kwargs: Any) -> Any:
             user = _resolve_user_arg(args, kwargs)
             await check_perm_or_raise_async(user, perm)
             return await func(*args, **kwargs)
+
         return wrapper
+
     return decorator
 
 
@@ -312,8 +340,7 @@ def _resolve_user_arg(args: tuple, kwargs: dict) -> Any:
     # 2) 位置参数：找第一个 dict 且包含 role 字段（或 pydantic 对象）
     for a in args:
         if isinstance(a, dict) and (
-            "role" in a or "role_code" in a or "roleCode" in a
-            or "app_metadata" in a or "sub" in a or "email" in a
+            "role" in a or "role_code" in a or "roleCode" in a or "app_metadata" in a or "sub" in a or "email" in a
         ):
             return a
         if hasattr(a, "role_code") or hasattr(a, "role") or hasattr(a, "roleCode"):
@@ -327,12 +354,13 @@ def _resolve_user_arg(args: tuple, kwargs: dict) -> Any:
 
 # ── 工具函数 ──────────────────────────────────────────────────────────────────
 
+
 def require_perm_or_403(user: Any, perm: str) -> None:
     """在 handler 体内手动调用（装饰器不可用场景）"""
     check_perm_or_raise(user, perm)
 
 
-def list_perms_for_role(role_code: str) -> List[str]:
+def list_perms_for_role(role_code: str) -> list[str]:
     """供测试 / 调试用"""
     return sorted(fetch_user_button_perms_sync(role_code))
 
@@ -343,5 +371,6 @@ def is_valid_perm_code(code: str) -> bool:
     resource/action 允许字母数字 + 下划线（兼容 camelCase 与 snake_case）
     """
     import re
+
     pattern = re.compile(r"^[a-z][a-z0-9_-]*:[a-zA-Z][\w-]*:[a-zA-Z][\w-]*$")
     return bool(pattern.match(code))

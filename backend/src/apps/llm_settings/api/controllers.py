@@ -14,8 +14,8 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from backend.core.permissions import require_perm_async
 from backend.db.engine import SessionLocal, get_db
-from backend.core.permissions import require_perm, require_perm_async
 from backend.db.models.llm_provider import LLMProvider
 from backend.db.models.llm_usage_log import LLMUsageLog
 from backend.src.shared.common import DECRYPT_FAILED_MSG as _DECRYPT_FAILED_MSG
@@ -117,7 +117,7 @@ async def list_providers(db: Session = Depends(get_db)):
 
 
 @router.post("/providers", response_model=LLMProviderResponse, status_code=201, summary="创建 Provider")
-@require_perm_async('llm_settings:api:add')
+@require_perm_async("llm_settings:api:add")
 async def create_provider(req: LLMProviderCreate, db: Session = Depends(get_db)):
     """新增 Provider 配置"""
     # slug 唯一性检查
@@ -150,7 +150,7 @@ async def create_provider(req: LLMProviderCreate, db: Session = Depends(get_db))
 
 
 @router.put("/providers/{provider_id}", response_model=LLMProviderResponse, summary="更新 Provider")
-@require_perm_async('llm_settings:api:edit')
+@require_perm_async("llm_settings:api:edit")
 async def update_provider(provider_id: str, req: LLMProviderUpdate, db: Session = Depends(get_db)):
     """全量更新 Provider 配置。api_key 传 '' 表示清空，传 '__KEEP__' 保持原值。"""
     result = db.execute(select(LLMProvider).where(LLMProvider.id == provider_id))
@@ -195,7 +195,7 @@ async def update_provider(provider_id: str, req: LLMProviderUpdate, db: Session 
 
 
 @router.delete("/providers/{provider_id}", summary="删除 Provider")
-@require_perm_async('llm_settings:api:delete')
+@require_perm_async("llm_settings:api:delete")
 async def delete_provider(provider_id: str, db: Session = Depends(get_db)):
     """删除指定 Provider"""
     result = db.execute(select(LLMProvider).where(LLMProvider.id == provider_id))
@@ -212,7 +212,7 @@ async def delete_provider(provider_id: str, db: Session = Depends(get_db)):
 
 
 @router.post("/providers/test", response_model=TestConnectionResponse, summary="测试 Provider 连接")
-@require_perm_async('llm_settings:api:test')
+@require_perm_async("llm_settings:api:test")
 async def test_connection(req: TestConnectionRequest, db: Session = Depends(get_db)):
     """发送 /models 请求测试 Provider 连通性，并返回可用模型列表。
     当 apiKey 为空且 providerId 有值时，从 DB 解密该 provider 的 Key 作为 fallback。"""
@@ -477,7 +477,7 @@ async def list_prompts(db: Session = Depends(get_db)):
 
 
 @router.post("/prompts", status_code=201, summary="创建 Prompt 模板")
-@require_perm_async('llm_settings:api:add')
+@require_perm_async("llm_settings:api:add")
 async def create_prompt(req: PromptCreate, db: Session = Depends(get_db)):
     now = datetime.now(timezone.utc).isoformat()
     p = PromptTemplate(
@@ -498,7 +498,7 @@ async def create_prompt(req: PromptCreate, db: Session = Depends(get_db)):
 
 
 @router.put("/prompts/{prompt_id}", summary="更新 Prompt 模板")
-@require_perm_async('llm_settings:api:edit')
+@require_perm_async("llm_settings:api:edit")
 async def update_prompt(prompt_id: int, req: PromptUpdate, db: Session = Depends(get_db)):
     p = db.get(PromptTemplate, prompt_id)
     if not p:
@@ -526,7 +526,7 @@ async def update_prompt(prompt_id: int, req: PromptUpdate, db: Session = Depends
 
 
 @router.delete("/prompts/{prompt_id}", summary="删除 Prompt 模板")
-@require_perm_async('llm_settings:api:delete')
+@require_perm_async("llm_settings:api:delete")
 async def delete_prompt(prompt_id: int, db: Session = Depends(get_db)):
     p = db.get(PromptTemplate, prompt_id)
     if not p:
@@ -725,7 +725,7 @@ class UnifiedChatRequest(BaseModel):
 
 
 @router.post("/chat/stream", summary="统一流式聊天（自动路由到对应 Provider）")
-@require_perm_async('llm_settings:api:unified')
+@require_perm_async("llm_settings:api:unified")
 async def unified_chat_stream(req: UnifiedChatRequest):
     """根据 provider_slug 查 DB 配置，自动路由到 Ollama/OpenAI/Anthropic"""
 
@@ -884,7 +884,7 @@ async def _openai_compat_stream(base: str, req: UnifiedChatRequest, api_key: str
 
 
 @router.post("/chat", summary="统一非流式聊天")
-@require_perm_async('llm_settings:api:unified')
+@require_perm_async("llm_settings:api:unified")
 async def unified_chat(req: UnifiedChatRequest):
     """非流式统一路由"""
     db = SessionLocal()

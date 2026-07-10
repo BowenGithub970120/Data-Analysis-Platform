@@ -8,11 +8,13 @@ Walk-Forward Analysis
 对标：QuantConnect Lean / Zipline
 MVP 范围：等宽窗口 + 固定步长（不支持锚定窗口 anchored）
 """
+
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any
 
 import pandas as pd
 
@@ -22,6 +24,7 @@ logger = logging.getLogger(__name__)
 @dataclass
 class WalkForwardWindow:
     """单个窗口的结果"""
+
     window_id: int
     train_start: str
     train_end: str
@@ -35,32 +38,30 @@ class WalkForwardWindow:
 @dataclass
 class WalkForwardResult:
     """Walk-Forward 整体结果"""
+
     windows: list[WalkForwardWindow] = field(default_factory=list)
     oos_equity_curve: pd.Series | None = None
     aggregated_metrics: dict[str, float] = field(default_factory=dict)
 
     def summary(self) -> dict[str, Any]:
         return {
-            'n_windows': len(self.windows),
-            'aggregated_metrics': self.aggregated_metrics,
-            'windows': [
+            "n_windows": len(self.windows),
+            "aggregated_metrics": self.aggregated_metrics,
+            "windows": [
                 {
-                    'window_id': w.window_id,
-                    'train_period': f'{w.train_start} → {w.train_end}',
-                    'test_period': f'{w.test_start} → {w.test_end}',
-                    'best_params': w.best_params,
-                    'oos_metrics': w.oos_metrics
+                    "window_id": w.window_id,
+                    "train_period": f"{w.train_start} → {w.train_end}",
+                    "test_period": f"{w.test_start} → {w.test_end}",
+                    "best_params": w.best_params,
+                    "oos_metrics": w.oos_metrics,
                 }
                 for w in self.windows
-            ]
+            ],
         }
 
 
 def split_walk_forward(
-    df: pd.DataFrame,
-    train_size: int,
-    test_size: int,
-    step_size: int | None = None
+    df: pd.DataFrame, train_size: int, test_size: int, step_size: int | None = None
 ) -> list[tuple[pd.DataFrame, pd.DataFrame, int, int]]:
     """
     切分 Walk-Forward 窗口
@@ -78,9 +79,7 @@ def split_walk_forward(
         step_size = test_size
 
     if len(df) < train_size + test_size:
-        raise ValueError(
-            f'数据长度 {len(df)} 不足，需要至少 {train_size + test_size} 行'
-        )
+        raise ValueError(f"数据长度 {len(df)} 不足，需要至少 {train_size + test_size} 行")
 
     windows: list[tuple[pd.DataFrame, pd.DataFrame, int, int]] = []
     cursor = 0
@@ -97,15 +96,13 @@ def split_walk_forward(
         window_id += 1
         cursor += step_size
 
-    logger.info('Walk-Forward 切分完成：%d 个窗口（train=%d, test=%d, step=%d）',
-                len(windows), train_size, test_size, step_size)
+    logger.info(
+        "Walk-Forward 切分完成：%d 个窗口（train=%d, test=%d, step=%d）", len(windows), train_size, test_size, step_size
+    )
     return windows
 
 
-def aggregate_oos_equity(
-    oos_segments: list[pd.Series],
-    initial_capital: float = 1.0
-) -> pd.Series:
+def aggregate_oos_equity(oos_segments: list[pd.Series], initial_capital: float = 1.0) -> pd.Series:
     """
     拼接所有 OOS 段的收益曲线。
 
@@ -118,7 +115,7 @@ def aggregate_oos_equity(
         return pd.Series(dtype=float)
 
     combined = pd.concat(oos_segments)
-    combined = combined[~combined.index.duplicated(keep='last')]
+    combined = combined[~combined.index.duplicated(keep="last")]
     combined = combined.sort_index()
     equity = initial_capital * (1 + combined).cumprod()
     return equity
@@ -127,14 +124,14 @@ def aggregate_oos_equity(
 def compute_aggregated_metrics(equity: pd.Series) -> dict[str, float]:
     """从权益曲线计算汇总指标（夏普、最大回撤、年化收益）"""
     if equity.empty or len(equity) < 2:
-        return {'sharpe': 0.0, 'max_drawdown': 0.0, 'total_return': 0.0, 'annualized_return': 0.0}
+        return {"sharpe": 0.0, "max_drawdown": 0.0, "total_return": 0.0, "annualized_return": 0.0}
 
     returns = equity.pct_change().dropna()
     if returns.std() == 0 or returns.empty:
-        return {'sharpe': 0.0, 'max_drawdown': 0.0, 'total_return': 0.0, 'annualized_return': 0.0}
+        return {"sharpe": 0.0, "max_drawdown": 0.0, "total_return": 0.0, "annualized_return": 0.0}
 
     # 假设日频数据
-    sharpe = float(returns.mean() / returns.std() * (252 ** 0.5))
+    sharpe = float(returns.mean() / returns.std() * (252**0.5))
 
     running_max = equity.cummax()
     drawdown = (equity - running_max) / running_max
@@ -145,10 +142,10 @@ def compute_aggregated_metrics(equity: pd.Series) -> dict[str, float]:
     annualized = float((equity.iloc[-1] / equity.iloc[0]) ** (1 / n_years) - 1) if n_years > 0 else 0.0
 
     return {
-        'sharpe': round(sharpe, 4),
-        'max_drawdown': round(max_dd, 4),
-        'total_return': round(total_return, 4),
-        'annualized_return': round(annualized, 4)
+        "sharpe": round(sharpe, 4),
+        "max_drawdown": round(max_dd, 4),
+        "total_return": round(total_return, 4),
+        "annualized_return": round(annualized, 4),
     }
 
 
@@ -159,7 +156,7 @@ def run_walk_forward(
     train_size: int,
     test_size: int,
     step_size: int | None = None,
-    initial_capital: float = 1.0
+    initial_capital: float = 1.0,
 ) -> WalkForwardResult:
     """
     主入口：执行 Walk-Forward
@@ -188,27 +185,25 @@ def run_walk_forward(
         try:
             best_params = optimize_fn(train_df)
         except Exception as e:
-            logger.warning('窗口 %d 优化失败: %s，使用默认参数', window_id, e)
+            logger.warning("窗口 %d 优化失败: %s，使用默认参数", window_id, e)
             best_params = {}
 
         try:
             oos_returns = backtest_fn(test_df, best_params)
         except Exception as e:
-            logger.warning('窗口 %d 回测失败: %s', window_id, e)
+            logger.warning("窗口 %d 回测失败: %s", window_id, e)
             continue
 
-        train_start = str(train_df.index[0]) if hasattr(train_df.index[0], 'strftime') else str(train_df.index[0])
-        train_end = str(train_df.index[-1]) if hasattr(train_df.index[-1], 'strftime') else str(train_df.index[-1])
-        test_start = str(test_df.index[0]) if hasattr(test_df.index[0], 'strftime') else str(test_df.index[0])
-        test_end = str(test_df.index[-1]) if hasattr(test_df.index[-1], 'strftime') else str(test_df.index[-1])
+        train_start = str(train_df.index[0]) if hasattr(train_df.index[0], "strftime") else str(train_df.index[0])
+        train_end = str(train_df.index[-1]) if hasattr(train_df.index[-1], "strftime") else str(train_df.index[-1])
+        test_start = str(test_df.index[0]) if hasattr(test_df.index[0], "strftime") else str(test_df.index[0])
+        test_end = str(test_df.index[-1]) if hasattr(test_df.index[-1], "strftime") else str(test_df.index[-1])
 
         # T5: per-window oos_metrics——只对该窗口的 test 段（单段）计算 Sharpe，
         # 不是把所有 OOS 段累计起来再算 cumulative Sharpe。
         # 这里把 oos_returns 包成单元素 list 给 aggregate_oos_equity，
         # 等价于"只用一个 test 段构建 equity"——保留下来的语义就是 per-window。
-        oos_metrics = compute_aggregated_metrics(
-            aggregate_oos_equity([oos_returns], initial_capital=initial_capital)
-        )
+        oos_metrics = compute_aggregated_metrics(aggregate_oos_equity([oos_returns], initial_capital=initial_capital))
 
         window = WalkForwardWindow(
             window_id=window_id,
@@ -217,7 +212,7 @@ def run_walk_forward(
             test_start=test_start,
             test_end=test_end,
             best_params=best_params,
-            oos_metrics=oos_metrics
+            oos_metrics=oos_metrics,
         )
         result.windows.append(window)
         # 关键：只追加 test 段，绝不追加 train 段
@@ -226,6 +221,9 @@ def run_walk_forward(
     result.oos_equity_curve = aggregate_oos_equity(oos_segments, initial_capital)
     result.aggregated_metrics = compute_aggregated_metrics(result.oos_equity_curve)
 
-    logger.info('Walk-Forward 完成：%d 个有效窗口，OOS Sharpe=%.4f',
-                len(result.windows), result.aggregated_metrics.get('sharpe', 0))
+    logger.info(
+        "Walk-Forward 完成：%d 个有效窗口，OOS Sharpe=%.4f",
+        len(result.windows),
+        result.aggregated_metrics.get("sharpe", 0),
+    )
     return result

@@ -247,7 +247,10 @@ class CattleGlobalDomainService:
         # 验证数据源
         ds = await self._source_repo.get_by_name(resolved_name)
         if ds is None:
-            raise ValueError(f"Unknown data source: {source_name}" + (f" (resolved to {resolved_name})" if resolved_name != source_name else ""))
+            raise ValueError(
+                f"Unknown data source: {source_name}"
+                + (f" (resolved to {resolved_name})" if resolved_name != source_name else "")
+            )
 
         if not ds.enabled:
             raise ValueError(f"Data source '{resolved_name}' is disabled")

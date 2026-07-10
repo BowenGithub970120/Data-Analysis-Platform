@@ -1,7 +1,8 @@
 """爬虫领域 - 数据源路由 /api/v1/crawler/sources/*"""
 
 from fastapi import APIRouter, HTTPException
-from backend.core.permissions import require_perm, require_perm_async
+
+from backend.core.permissions import require_perm_async
 
 from ..application.command_handlers import DataSourceCommandHandler
 from ..application.commands import (
@@ -31,7 +32,7 @@ async def list_sources(enabled_only: bool = False):
 
 
 @router.post("/sources", status_code=201)
-@require_perm_async('crawler:api:add')
+@require_perm_async("crawler:api:add")
 async def create_source(request: DataSourceCreateRequest):
     """创建数据源"""
     command = CreateDataSourceCommand(
@@ -45,7 +46,7 @@ async def create_source(request: DataSourceCreateRequest):
 
 
 @router.put("/sources/{source_id}")
-@require_perm_async('crawler:api:edit')
+@require_perm_async("crawler:api:edit")
 async def update_source(source_id: int, request: DataSourceUpdateRequest):
     """更新数据源"""
     command = UpdateDataSourceCommand(
@@ -63,7 +64,7 @@ async def update_source(source_id: int, request: DataSourceUpdateRequest):
 
 
 @router.delete("/sources/{source_id}")
-@require_perm_async('crawler:api:delete')
+@require_perm_async("crawler:api:delete")
 async def delete_source(source_id: int):
     """删除数据源"""
     command = DeleteDataSourceCommand(source_id=source_id)
@@ -73,7 +74,7 @@ async def delete_source(source_id: int):
 
 
 @router.post("/sources/{source_id}/enable")
-@require_perm_async('crawler:api:enable')
+@require_perm_async("crawler:api:enable")
 async def enable_source(source_id: int):
     """启用数据源"""
     command = EnableDataSourceCommand(source_id=source_id)
@@ -85,7 +86,7 @@ async def enable_source(source_id: int):
 
 
 @router.post("/sources/{source_id}/disable")
-@require_perm_async('crawler:api:disable')
+@require_perm_async("crawler:api:disable")
 async def disable_source(source_id: int):
     """禁用数据源"""
     command = DisableDataSourceCommand(source_id=source_id)

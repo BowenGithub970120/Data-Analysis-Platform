@@ -24,18 +24,6 @@
  */
 export function formatNum(n: number): string {
   if (n == null || isNaN(n)) return '--'
-  const absN = Math.abs(n)
-  const sign = n < 0 ? '-' : ''
-
-  if (absN >= 1_000_000_000) {
-    return sign + (absN / 1_000_000_000).toFixed(2).replace(/\.?0+$/, '') + 'B'
-  }
-  if (absN >= 1_000_000) {
-    return sign + (absN / 1_000_000).toFixed(1).replace(/\.?0+$/, '') + 'M'
-  }
-  if (absN >= 10_000) {
-    return sign + (absN / 1_000).toFixed(1).replace(/\.?0+$/, '') + 'K'
-  }
   return n.toLocaleString('en-US', { maximumFractionDigits: 2 })
 }
 
@@ -85,8 +73,14 @@ export function formatPercent(yoy: number | null | undefined): string {
  *   formatCurrency(1234567, false) → "1.2M"
  */
 export function formatCurrency(n: number, showSymbol = true): string {
+  if (n == null || isNaN(n)) return '--'
   const prefix = showSymbol ? '¥' : ''
-  return prefix + formatNum(n)
+  const absN = Math.abs(n)
+  const sign = n < 0 ? '-' : ''
+  if (absN >= 10_000) {
+    return sign + prefix + (absN / 10_000).toFixed(1).replace(/\.?0+$/, '') + '万'
+  }
+  return n.toLocaleString('en-US', { maximumFractionDigits: 2 })
 }
 
 /**

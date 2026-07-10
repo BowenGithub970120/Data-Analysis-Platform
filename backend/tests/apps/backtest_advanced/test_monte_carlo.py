@@ -1,6 +1,7 @@
 """
 pytest 测试: backend/backtrader_engine/advanced/monte_carlo.py
 """
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -86,24 +87,24 @@ class TestRunMonteCarlo:
     def test_confidence_intervals(self):
         returns = _make_returns(252)
         result = run_monte_carlo(returns, n_simulations=200, seed=42)
-        assert 'final_value_p5' in result.confidence_intervals
-        assert 'low' in result.confidence_intervals['final_value_p5']
-        assert 'high' in result.confidence_intervals['final_value_p5']
+        assert "final_value_p5" in result.confidence_intervals
+        assert "low" in result.confidence_intervals["final_value_p5"]
+        assert "high" in result.confidence_intervals["final_value_p5"]
 
     def test_too_short_series_raises(self):
-        with pytest.raises(ValueError, match='太短'):
+        with pytest.raises(ValueError, match="太短"):
             run_monte_carlo(pd.Series([0.01, 0.02, 0.03]), n_simulations=10)
 
     def test_empty_series_raises(self):
-        with pytest.raises(ValueError, match='太短'):
+        with pytest.raises(ValueError, match="太短"):
             run_monte_carlo(pd.Series([], dtype=float), n_simulations=10)
 
     def test_summary_keys(self):
         returns = _make_returns(252)
         result = run_monte_carlo(returns, n_simulations=100, seed=42)
         summary = result.summary()
-        assert 'n_simulations' in summary
-        assert 'var_95' in summary
-        assert 'cvar_95' in summary
-        assert 'probability_of_loss' in summary
-        assert 'final_value_stats' in summary
+        assert "n_simulations" in summary
+        assert "var_95" in summary
+        assert "cvar_95" in summary
+        assert "probability_of_loss" in summary
+        assert "final_value_stats" in summary

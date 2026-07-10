@@ -99,6 +99,7 @@ async def fetch_usa(source_db_path: str) -> dict:
 
     # 确保 .env / .env.local 已加载
     from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import _load_env
+
     _load_env()
 
     download_dir = Path(source_db_path).parent / "usda_downloads"
@@ -155,7 +156,8 @@ async def fetch_usa(source_db_path: str) -> dict:
                         if resp.status != 200:
                             logger.warning(
                                 "USDA ERS %s: HTTP %d — URL may no longer be valid, skipping",
-                                f["key"], resp.status,
+                                f["key"],
+                                resp.status,
                             )
                             total_skipped += 1
                             continue
@@ -182,7 +184,8 @@ async def fetch_usa(source_db_path: str) -> dict:
                 except Exception as exc:
                     logger.warning(
                         "USDA ERS %s: download failed, skipping (graceful degradation): %s",
-                        f["key"], exc,
+                        f["key"],
+                        exc,
                     )
                     total_skipped += 1
 
@@ -215,7 +218,8 @@ async def fetch_usa(source_db_path: str) -> dict:
                             if resp.status != 200:
                                 logger.warning(
                                     "USDA NASS %s: HTTP %d — skipping",
-                                    fname, resp.status,
+                                    fname,
+                                    resp.status,
                                 )
                                 total_skipped += 1
                                 continue
@@ -248,7 +252,8 @@ async def fetch_usa(source_db_path: str) -> dict:
                     except Exception as exc:
                         logger.warning(
                             "USDA NASS %s: download failed, skipping (graceful degradation): %s",
-                            fname, exc,
+                            fname,
+                            exc,
                         )
                         total_skipped += 1
 

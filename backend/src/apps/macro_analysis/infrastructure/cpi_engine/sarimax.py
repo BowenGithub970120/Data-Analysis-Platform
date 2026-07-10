@@ -605,18 +605,14 @@ def train_long_model_food_sub_synthesis(
     train_end_date = cpi_dates.max() if len(cpi_dates) > 0 else train_dt.index.max()
 
     # ── 合成 food_ring ──
-    synthesized_food_ring = synthesize_food_ring_from_sub_items(
-        sub_rolling_forecasts, sub_weights, train_dt.index
-    )
+    synthesized_food_ring = synthesize_food_ring_from_sub_items(sub_rolling_forecasts, sub_weights, train_dt.index)
 
     # 将合成 food_ring 加入训练数据
     train_dt_synthesized = train_dt.copy()
     train_dt_synthesized["food_ring"] = synthesized_food_ring
 
     # 训练食品模型（目标 = 合成的 food_ring，外生变量 = 标准市场变量）
-    model_food = train_single_sarimax(
-        train_dt_synthesized, food_exog, long_params["food"], True
-    )
+    model_food = train_single_sarimax(train_dt_synthesized, food_exog, long_params["food"], True)
     # 非食品模型不变
     model_nonfood = train_single_sarimax(train_dt, nonfood_exog, long_params["nonfood"], False)
 

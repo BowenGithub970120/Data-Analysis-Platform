@@ -30,12 +30,12 @@ ABS_BASE = "https://api.data.abs.gov.au"
 # 可能已废弃的 dataflow ID —— v1 返回 0 行
 # 这些 dataflow 在 ABS SDMX API 中可能已更名或迁移
 DEPRECATED_FLOWS: set[str] = {
-    "MERCH_EXP",       # 商品出口(SITC) — 可能已重命名
-    "MERCH_IMP",       # 商品进口(SITC) — 可能已重命名
-    "AG_BROADACRE",    # 大田农业 — 可能已合并
-    "AG_HORTICULTURE", # 园艺农业 — 可能已合并
-    "ITPI_EXP",        # 出口价格指数 — 可能已迁移
-    "BOP_GOODS",       # 国际收支货物 — 可能已更新
+    "MERCH_EXP",  # 商品出口(SITC) — 可能已重命名
+    "MERCH_IMP",  # 商品进口(SITC) — 可能已重命名
+    "AG_BROADACRE",  # 大田农业 — 可能已合并
+    "AG_HORTICULTURE",  # 园艺农业 — 可能已合并
+    "ITPI_EXP",  # 出口价格指数 — 可能已迁移
+    "BOP_GOODS",  # 国际收支货物 — 可能已更新
 }
 
 # 关键数据流
@@ -130,8 +130,7 @@ async def fetch_australia_abs(source_db_path: str) -> dict:
                 logger.warning("abs %s: all versions failed", df_id)
                 if is_deprecated:
                     logger.warning(
-                        "abs %s: DEPRECATED — dataflow ID may have changed. "
-                        "Check ABS SDMX catalog for updated ID.",
+                        "abs %s: DEPRECATED — dataflow ID may have changed. Check ABS SDMX catalog for updated ID.",
                         df_id,
                     )
                 _mark_slice(conn, SOURCE, df_id, slice_ver, 0)
@@ -141,8 +140,7 @@ async def fetch_australia_abs(source_db_path: str) -> dict:
                 logger.warning("abs %s: API error %s", df_id, data["errors"])
                 if is_deprecated:
                     logger.warning(
-                        "abs %s: DEPRECATED — API returned error. "
-                        "Dataflow may no longer be available.",
+                        "abs %s: DEPRECATED — API returned error. Dataflow may no longer be available.",
                         df_id,
                     )
                 _mark_slice(conn, SOURCE, df_id, slice_ver, 0)

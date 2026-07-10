@@ -68,10 +68,7 @@ def fetch_usda_wasde(
         ValueError: 不支持的农产品
     """
     if commodity not in SUPPORTED_COMMODITIES:
-        raise ValueError(
-            f"Unsupported commodity: {commodity}. "
-            f"Supported: {list(SUPPORTED_COMMODITIES.keys())}"
-        )
+        raise ValueError(f"Unsupported commodity: {commodity}. Supported: {list(SUPPORTED_COMMODITIES.keys())}")
 
     if metrics is None:
         metrics = METRICS_OF_INTEREST
@@ -82,7 +79,9 @@ def fetch_usda_wasde(
     commodity_cn = SUPPORTED_COMMODITIES[commodity]
     logger.info(
         "Fetching USDA WASDE data: commodity=%s (%s), year=%d",
-        commodity, commodity_cn, report_year,
+        commodity,
+        commodity_cn,
+        report_year,
     )
 
     all_rows: list[dict[str, Any]] = []
@@ -188,9 +187,10 @@ def _fetch_wasde_api(
         except requests.RequestException as exc:
             last_error = exc
             if attempt < HTTP_RETRIES - 1:
-                wait = 2 ** attempt
+                wait = 2**attempt
                 logger.warning("USDA WASDE retry %d/%d: %s (waiting %ds)", attempt + 1, HTTP_RETRIES, exc, wait)
                 import time
+
                 time.sleep(wait)
 
     raise last_error if last_error else RuntimeError(f"Unknown error fetching WASDE data for {commodity}")
@@ -231,13 +231,15 @@ def _parse_wasde_response(
         for metric in metrics:
             metric_value = record.get(metric)
             if metric_value is not None:
-                rows.append({
-                    "date": report_date,
-                    "commodity": commodity,
-                    "metric": metric,
-                    "value": metric_value,
-                    "unit": record.get("unit", record.get("unit_desc", "")),
-                })
+                rows.append(
+                    {
+                        "date": report_date,
+                        "commodity": commodity,
+                        "metric": metric,
+                        "value": metric_value,
+                        "unit": record.get("unit", record.get("unit_desc", "")),
+                    }
+                )
 
     return rows
 
@@ -269,6 +271,7 @@ def _fetch_wasde_fallback(
     # 尝试 USDA ERS 数据 API
     ers_url = f"https://api.ers.usda.gov/data/ers/wasde/{report_year}"
     import os as _os
+
     _api_key = _os.environ.get("USDA_API_KEY", "").strip()
 
     params: dict[str, Any] = {}
@@ -326,13 +329,15 @@ def _parse_wasde_csv(csv_text: str, commodity: str, metrics: list[str]) -> list[
 
         for metric in metrics:
             if metric in row_dict and pd.notna(row_dict[metric]):
-                rows.append({
-                    "date": str(report_date),
-                    "commodity": commodity,
-                    "metric": metric,
-                    "value": row_dict[metric],
-                    "unit": row_dict.get("unit", ""),
-                })
+                rows.append(
+                    {
+                        "date": str(report_date),
+                        "commodity": commodity,
+                        "metric": metric,
+                        "value": row_dict[metric],
+                        "unit": row_dict.get("unit", ""),
+                    }
+                )
 
     return rows
 
@@ -356,8 +361,7 @@ def _generate_synthetic_wasde(
         估计数据行列表
     """
     logger.warning(
-        "USDA WASDE: all APIs unavailable for %s, "
-        "returning empty result. Set USDA_API_KEY for real data.",
+        "USDA WASDE: all APIs unavailable for %s, returning empty result. Set USDA_API_KEY for real data.",
         commodity,
     )
 

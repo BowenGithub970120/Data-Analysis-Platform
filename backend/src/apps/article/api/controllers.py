@@ -14,7 +14,7 @@ __router_meta__ = {
 from fastapi import APIRouter, Depends, HTTPException
 
 from backend.core.auth import get_current_user
-from backend.core.permissions import require_perm, require_perm_async
+from backend.core.permissions import require_perm_async
 
 from ..application.command_handlers import ArticleCommandHandler, CategoryCommandHandler
 from ..application.commands import (
@@ -99,7 +99,7 @@ async def get_article(article_id: str):
 
 
 @article_crud_router.post("")
-@require_perm_async('article:article:add')
+@require_perm_async("article:article:add")
 async def create_article(request: ArticleCreateRequest):
     """创建文章"""
     command = CreateArticleCommand(
@@ -119,7 +119,7 @@ async def create_article(request: ArticleCreateRequest):
 
 
 @article_crud_router.put("/{article_id}")
-@require_perm_async('article:article:edit')
+@require_perm_async("article:article:edit")
 async def update_article(article_id: str, request: ArticleUpdateRequest):
     """更新文章"""
     command = UpdateArticleCommand(
@@ -140,7 +140,7 @@ async def update_article(article_id: str, request: ArticleUpdateRequest):
 
 
 @article_crud_router.post("/{article_id}/publish")
-@require_perm_async('article:article:publish')
+@require_perm_async("article:article:publish")
 async def publish_article(article_id: str):
     """发布文章"""
     command = PublishArticleCommand(article_id=article_id)
@@ -151,7 +151,7 @@ async def publish_article(article_id: str):
 
 
 @article_crud_router.post("/{article_id}/archive")
-@require_perm_async('article:article:archive')
+@require_perm_async("article:article:archive")
 async def archive_article(article_id: str):
     """归档文章"""
     command = ArchiveArticleCommand(article_id=article_id)
@@ -162,7 +162,7 @@ async def archive_article(article_id: str):
 
 
 @article_crud_router.delete("/{article_id}")
-@require_perm_async('article:article:delete')
+@require_perm_async("article:article:delete")
 async def delete_article(article_id: str):
     """删除文章"""
     command = DeleteArticleCommand(article_id=article_id)
@@ -211,7 +211,7 @@ async def get_category_children(parent_id: int):
 
 
 @category_router.post("")
-@require_perm_async('article:category:add')
+@require_perm_async("article:category:add")
 async def create_category(request: CategoryCreateRequest):
     """创建分类"""
     command = CreateCategoryCommand(
@@ -227,7 +227,7 @@ async def create_category(request: CategoryCreateRequest):
 
 
 @category_router.put("/{category_id}")
-@require_perm_async('article:category:edit')
+@require_perm_async("article:category:edit")
 async def update_category(category_id: int, request: CategoryUpdateRequest):
     """更新分类"""
     command = UpdateCategoryCommand(
@@ -245,7 +245,7 @@ async def update_category(category_id: int, request: CategoryUpdateRequest):
 
 
 @category_router.delete("/{category_id}")
-@require_perm_async('article:category:delete')
+@require_perm_async("article:category:delete")
 async def delete_category(category_id: int):
     """删除分类"""
     command = DeleteCategoryCommand(category_id=category_id)
@@ -256,7 +256,7 @@ async def delete_category(category_id: int):
 
 
 @category_router.post("/{category_id}/enable")
-@require_perm_async('article:category:enable')
+@require_perm_async("article:category:enable")
 async def enable_category(category_id: int):
     """启用分类"""
     command = EnableCategoryCommand(category_id=category_id)
@@ -267,7 +267,7 @@ async def enable_category(category_id: int):
 
 
 @category_router.post("/{category_id}/disable")
-@require_perm_async('article:category:disable')
+@require_perm_async("article:category:disable")
 async def disable_category(category_id: int):
     """禁用分类"""
     command = DisableCategoryCommand(category_id=category_id)

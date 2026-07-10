@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from backend.core.auth import get_current_user
-from backend.core.permissions import require_perm, require_perm_async
+from backend.core.permissions import require_perm_async
 
 if TYPE_CHECKING:
     from ..application.services import SchedulerService
@@ -151,7 +151,7 @@ async def get_task(task_id: str):
 
 
 @router.post("/tasks", response_model=TaskResponse)
-@require_perm_async('scheduler:api:add')
+@require_perm_async("scheduler:api:add")
 async def create_task(request: TaskCreateSchema):
     """创建任务"""
     service = _get_service()
@@ -173,7 +173,7 @@ async def create_task(request: TaskCreateSchema):
 
 
 @router.post("/tasks/{task_id}", response_model=TaskResponse)
-@require_perm_async('scheduler:api:edit')
+@require_perm_async("scheduler:api:edit")
 async def update_task(task_id: str, request: TaskUpdateSchema):
     """更新任务"""
     service = _get_service()
@@ -194,7 +194,7 @@ async def update_task(task_id: str, request: TaskUpdateSchema):
 
 
 @router.delete("/tasks/{task_id}")
-@require_perm_async('scheduler:api:delete')
+@require_perm_async("scheduler:api:delete")
 async def delete_task(task_id: str):
     """删除任务"""
     service = _get_service()
@@ -205,7 +205,7 @@ async def delete_task(task_id: str):
 
 
 @router.post("/tasks/{task_id}/start")
-@require_perm_async('scheduler:api:start')
+@require_perm_async("scheduler:api:start")
 async def start_task(task_id: str):
     """启动任务"""
     service = _get_service()
@@ -216,7 +216,7 @@ async def start_task(task_id: str):
 
 
 @router.post("/tasks/{task_id}/stop")
-@require_perm_async('scheduler:api:stop')
+@require_perm_async("scheduler:api:stop")
 async def stop_task(task_id: str):
     """停止任务"""
     service = _get_service()
@@ -227,7 +227,7 @@ async def stop_task(task_id: str):
 
 
 @router.post("/tasks/{task_id}/pause")
-@require_perm_async('scheduler:api:pause')
+@require_perm_async("scheduler:api:pause")
 async def pause_task(task_id: str):
     """暂停任务"""
     service = _get_service()
@@ -238,7 +238,7 @@ async def pause_task(task_id: str):
 
 
 @router.post("/tasks/{task_id}/resume")
-@require_perm_async('scheduler:api:resume')
+@require_perm_async("scheduler:api:resume")
 async def resume_task(task_id: str):
     """恢复任务"""
     service = _get_service()
@@ -249,7 +249,7 @@ async def resume_task(task_id: str):
 
 
 @router.post("/tasks/{task_id}/run")
-@require_perm_async('scheduler:api:run')
+@require_perm_async("scheduler:api:run")
 async def run_task_now(task_id: str):
     """立即执行任务"""
     service = _get_service()
@@ -293,7 +293,7 @@ async def get_scheduler_status():
 
 
 @router.post("/start")
-@require_perm_async('scheduler:api:start')
+@require_perm_async("scheduler:api:start")
 async def start_scheduler():
     """启动调度器"""
     from ..infrastructure.scheduler_engine import APSchedulerEngine
@@ -304,7 +304,7 @@ async def start_scheduler():
 
 
 @router.post("/stop")
-@require_perm_async('scheduler:api:stop')
+@require_perm_async("scheduler:api:stop")
 async def stop_scheduler():
     """停止调度器"""
     from ..infrastructure.scheduler_engine import APSchedulerEngine

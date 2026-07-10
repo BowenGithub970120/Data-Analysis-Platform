@@ -7,11 +7,25 @@
     @update:open="(v: boolean) => $emit('update:open', v)"
   >
     <ChartTableCard
-      v-if="b1Option"
-      title="全国屠宰量 + 产量 + 胴体重"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: '头 / 千吨(带骨) / kg' }"
-      :option="b1Option"
-      height="380px"
+      v-if="b1aOption"
+      title="全国屠宰量（头）"
+      :meta="{ frequency: '月度', source: 'MAGyP', unit: '头' }"
+      :option="b1aOption"
+      height="360px"
+    />
+    <ChartTableCard
+      v-if="b1bOption"
+      title="全国产量（千吨，带骨）"
+      :meta="{ frequency: '月度', source: 'MAGyP', unit: '千吨' }"
+      :option="b1bOption"
+      height="360px"
+    />
+    <ChartTableCard
+      v-if="b1cOption"
+      title="全国胴体重（kg/头）"
+      :meta="{ frequency: '月度', source: 'MAGyP', unit: 'kg/头' }"
+      :option="b1cOption"
+      height="360px"
     />
     <ChartTableCard
       v-if="b2Option"
@@ -102,8 +116,8 @@
 
   const slaughterMode = ref<'absolute' | 'share'>('absolute')
 
-  // B1: 屠宰量+产量+胴体重（三线，buildMultiLineChart 自动双轴分配）
-  const b1Option = computed(() => {
+  // B1: 屠宰量+产量+胴体重 — 按 unit 拆成三张独立图
+  const b1Data = computed(() => {
     const d = props.data
     if (!d) return null
     const ind = d.industryIndicators
@@ -118,34 +132,63 @@
       .filter((i) => !isNaN(faena[i]) || !isNaN(prod[i]) || !isNaN(peso[i]))
     if (!validIdx.length) return null
 
+    return { timeArr, validIdx, faena, prod, peso }
+  })
+
+  const b1aOption = computed(() => {
+    const b = b1Data.value
+    if (!b) return null
     const series: PriceSeries[] = [
       {
         name: '屠宰量(头)',
-        data: validIdx
-          .map((i) => ({ date: timeArr[i], value: faena[i] }))
+        data: b.validIdx
+          .map((i) => ({ date: b.timeArr[i], value: b.faena[i] }))
           .filter((p) => !isNaN(p.value)),
         unit: '头'
-      },
+      }
+    ]
+    return buildMultiLineChart(series, undefined, {
+      frequency: '月度',
+      source: 'MAGyP',
+      unit: '头'
+    })
+  })
+
+  const b1bOption = computed(() => {
+    const b = b1Data.value
+    if (!b) return null
+    const series: PriceSeries[] = [
       {
         name: '产量(千吨)',
-        data: validIdx
-          .map((i) => ({ date: timeArr[i], value: prod[i] }))
+        data: b.validIdx
+          .map((i) => ({ date: b.timeArr[i], value: b.prod[i] }))
           .filter((p) => !isNaN(p.value)),
         unit: '千吨'
-      },
+      }
+    ]
+    return buildMultiLineChart(series, undefined, {
+      frequency: '月度',
+      source: 'MAGyP',
+      unit: '千吨'
+    })
+  })
+
+  const b1cOption = computed(() => {
+    const b = b1Data.value
+    if (!b) return null
+    const series: PriceSeries[] = [
       {
         name: '胴体重(kg/头)',
-        data: validIdx
-          .map((i) => ({ date: timeArr[i], value: peso[i] }))
+        data: b.validIdx
+          .map((i) => ({ date: b.timeArr[i], value: b.peso[i] }))
           .filter((p) => !isNaN(p.value)),
         unit: 'kg/头'
       }
     ]
-
     return buildMultiLineChart(series, undefined, {
       frequency: '月度',
       source: 'MAGyP',
-      unit: '头 / 千吨(带骨) / kg/头'
+      unit: 'kg/头'
     })
   })
 
@@ -375,7 +418,9 @@
 
   const chartCount = computed(() => {
     let n = 0
-    if (b1Option.value) n++
+    if (b1aOption.value) n++
+    if (b1bOption.value) n++
+    if (b1cOption.value) n++
     if (b2Option.value) n++
     if (b3Option.value) n++
     if (b4Option.value) n++

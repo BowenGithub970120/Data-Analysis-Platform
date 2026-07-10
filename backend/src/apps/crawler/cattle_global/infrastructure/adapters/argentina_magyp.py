@@ -125,7 +125,8 @@ async def fetch_argentina_magyp(source_db_path: str) -> dict:
                                 if resp.status == 404:
                                     logger.warning(
                                         "MAGyP %s: HTTP 404, URL may have changed: %s",
-                                        key, url,
+                                        key,
+                                        url,
                                     )
                                     raise RuntimeError(f"HTTP 404 for {url}")
                                 if resp.status != 200:
@@ -298,8 +299,7 @@ def _detect_header_row(raw: pd.DataFrame, max_scan: int = 15) -> int | None:
             prev_row = raw.iloc[i - 1]
             # 如果前一行有值而当前行对应列为 NaN，可能是合并单元格
             merged_cells = sum(
-                1 for j in range(min(len(prev_row), len(row)))
-                if pd.notna(prev_row.iloc[j]) and pd.isna(row.iloc[j])
+                1 for j in range(min(len(prev_row), len(row))) if pd.notna(prev_row.iloc[j]) and pd.isna(row.iloc[j])
             )
             score -= merged_cells * 0.5  # 轻微扣分（合并单元格通常不是表头）
 

@@ -96,47 +96,88 @@ PTYPE_MAP = {
 COLUMN_MAPPINGS: dict[str, list[str]] = {
     # 年度屠宰按部门 —— 表头: Año, Depto, Categoria, Denticion, Cabezas
     "inac_annual_slaughter_faenaxdpto_1991_al_2000": [
-        "year", "department", "category", "dentition", "head_count",
+        "year",
+        "department",
+        "category",
+        "dentition",
+        "head_count",
     ],
     "inac_annual_slaughter_faenaxdpto_2001": [
-        "year", "department", "category", "dentition", "head_count",
+        "year",
+        "department",
+        "category",
+        "dentition",
+        "head_count",
     ],
     "inac_annual_slaughter_faenaxdpto_2002_en_adelante": [
-        "year", "department", "category", "dentition", "head_count",
+        "year",
+        "department",
+        "category",
+        "dentition",
+        "head_count",
     ],
-
     # 月度屠宰按月按屠宰场 —— 表头: Año, Mes, Establecimiento, Novillos, Vaquillona, Vacas, Terneros, Toros, Total
     "inac_monthly_slaughter_serie_faena": [
-        "year", "month", "establishment", "novillos", "vaquillona",
-        "vacas", "terneros", "toros", "total",
+        "year",
+        "month",
+        "establishment",
+        "novillos",
+        "vaquillona",
+        "vacas",
+        "terneros",
+        "toros",
+        "total",
     ],
-
     # 周度屠宰体重和dressing —— 表头: Ini, Fin, Semana, Año, Trimestre, Mes, Categoria, Establecimiento, Cabezas, Peso en pie, Peso en 3ra, Peso en 4ta, Rendimiento 3ra, Rendimiento 4ta, Dressing
     "inac_weekly_dressing_dcp3_bdd": [
-        "start_date", "end_date", "week_number", "year", "quarter",
-        "month", "category", "establishment", "head_count",
-        "live_weight", "weight_3rd", "weight_4th",
-        "yield_3rd", "yield_4th", "dressing",
+        "start_date",
+        "end_date",
+        "week_number",
+        "year",
+        "quarter",
+        "month",
+        "category",
+        "establishment",
+        "head_count",
+        "live_weight",
+        "weight_3rd",
+        "weight_4th",
+        "yield_3rd",
+        "yield_4th",
+        "dressing",
     ],
-
     # 月度体重 —— 表头: Año, Mes, Categoría, Kg en pie, Kg en gancho, Rendimiento %
     "inac_monthly_weights_bovinos": [
-        "year", "month", "category", "live_weight_kg", "hook_weight_kg", "yield_pct",
+        "year",
+        "month",
+        "category",
+        "live_weight_kg",
+        "hook_weight_kg",
+        "yield_pct",
     ],
-
     # 周度屠宰牛 —— 表头: (empty), (empty), Novillos, Vacas, Vaquillonas, Terneros, Toros, Total
     # 实际前两列是 Ini/Fin 日期
     "inac_weekly_slaughter_bovinos": [
-        "start_date", "end_date", "novillos", "vacas", "vaquillonas",
-        "terneros", "toros", "total",
+        "start_date",
+        "end_date",
+        "novillos",
+        "vacas",
+        "vaquillonas",
+        "terneros",
+        "toros",
+        "total",
     ],
-
     # 周度屠宰羊 —— 表头: (empty), (empty), Borregos, Capones, Carneros, Corderos, Ovejas, Total
     "inac_weekly_slaughter_ovinos": [
-        "start_date", "end_date", "borregos", "capones", "carneros",
-        "corderos", "ovejas", "total",
+        "start_date",
+        "end_date",
+        "borregos",
+        "capones",
+        "carneros",
+        "corderos",
+        "ovejas",
+        "total",
     ],
-
     # 动态表格 mica —— 这些是透视表，列名是年份，无法预定义
     # 保持 col_X 但在注释中说明结构
     "inac_annual_slaughter_tabla_din_mica_1": [],  # 透视表: row_label, year_1, year_2, ...

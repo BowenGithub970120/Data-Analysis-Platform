@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from backend.core.auth import get_current_user
-from backend.core.permissions import require_perm, require_perm_async
+from backend.core.permissions import require_perm_async
 from backend.db.engine import get_db
 from backend.db.models.strategy import Strategy as StrategyModel
 
@@ -57,7 +57,7 @@ def _entity_to_response(b: Backtest) -> BacktestResponse:
 
 
 @router.post("/", response_model=BacktestResponse, summary="创建回测")
-@require_perm_async('backtest:backtest:add')
+@require_perm_async("backtest:backtest:add")
 async def create_backtest(
     request: BacktestCreate,
     repo: SQLAlchemyBacktestRepository = Depends(get_backtest_repo),
@@ -163,7 +163,7 @@ async def get_backtest(
 
 
 @router.post("/{backtest_id}/run", response_model=BacktestResponse, summary="执行回测")
-@require_perm_async('backtest:backtest:run')
+@require_perm_async("backtest:backtest:run")
 async def run_backtest(
     backtest_id: int,
     repo: SQLAlchemyBacktestRepository = Depends(get_backtest_repo),
@@ -257,7 +257,7 @@ async def run_backtest(
 
 
 @router.post("/{backtest_id}/cancel", response_model=BacktestResponse, summary="取消回测")
-@require_perm_async('backtest:backtest:cancel')
+@require_perm_async("backtest:backtest:cancel")
 async def cancel_backtest(
     backtest_id: int,
     repo: SQLAlchemyBacktestRepository = Depends(get_backtest_repo),
@@ -284,7 +284,7 @@ async def cancel_backtest(
 
 
 @router.delete("/{backtest_id}", summary="删除回测")
-@require_perm_async('backtest:backtest:delete')
+@require_perm_async("backtest:backtest:delete")
 async def delete_backtest(
     backtest_id: int,
     repo: SQLAlchemyBacktestRepository = Depends(get_backtest_repo),

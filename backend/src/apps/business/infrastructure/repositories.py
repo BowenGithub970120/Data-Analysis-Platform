@@ -15,6 +15,7 @@ def _safe_fromisoformat(value: str | None) -> datetime | None:
     except (ValueError, TypeError):
         return None
 
+
 from backend.core.config import settings
 
 from ..domain.entities import BreakEvenScenario, BusinessRecord, Draft

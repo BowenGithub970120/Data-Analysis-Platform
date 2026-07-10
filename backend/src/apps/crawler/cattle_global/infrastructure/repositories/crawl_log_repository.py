@@ -170,9 +170,7 @@ class CrawlLogRepository:
 
         # 收集最近错误
         errors = [
-            log.error_message
-            for log in recent_logs[:5]
-            if log.status == CrawlStatus.FAILED and log.error_message
+            log.error_message for log in recent_logs[:5] if log.status == CrawlStatus.FAILED and log.error_message
         ]
 
         # 总行数（从所有时间统计）

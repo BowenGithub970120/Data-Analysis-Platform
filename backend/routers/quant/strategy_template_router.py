@@ -3,16 +3,18 @@
 提供预置量化策略模板的查询、详情和克隆功能。
 T04 P1-3
 """
+
+import uuid
+
 from fastapi import APIRouter
 from pydantic import BaseModel
-from typing import Optional, List
-import uuid
 
 router = APIRouter(prefix="/api/v1/strategy-templates", tags=["strategy-templates"])
 
 
 class CloneRequest(BaseModel):
     """模板克隆请求体"""
+
     template_id: str
     new_strategy_name: str
 
@@ -20,7 +22,7 @@ class CloneRequest(BaseModel):
 # ── 预置模板数据 ──────────────────────────────────────────────
 # 作为常量提供，后续可迁移至数据库
 
-BUILTIN_TEMPLATES: List[dict] = [
+BUILTIN_TEMPLATES: list[dict] = [
     {
         "id": "tpl-sma-cross",
         "name": "双均线交叉策略",

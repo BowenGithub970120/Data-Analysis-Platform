@@ -221,9 +221,9 @@ export function useMidstreamCards(
     })
 
     o.push({
-      k: 'u3',
+      k: 'u3a',
       has: c('pesoCategoria'),
-      t: '屠宰按重量与出肉率（Bovinos 按类别）',
+      t: '屠宰按重量（Bovinos 按类别，活重 kg）',
       m: M.UYW,
       h: '360px',
       o: computed(() => {
@@ -237,13 +237,22 @@ export function useMidstreamCards(
         for (const [c, dd] of m) {
           series.push({ name: `${c} 活重`, data: dd, unit: 'kg' })
         }
-        // 出肉率系列（所有类别统一为一条 yield 线，因为原始数据 yield 不按类别拆分）
-        series.push({
-          name: '出肉率',
-          data: it.map((r) => ({ date: r.date, value: r.yield })),
-          unit: '%'
-        })
-        return buildMultiLineChart(series, '屠宰按重量与出肉率')
+        return buildMultiLineChart(series, '屠宰按重量（活重 kg）')
+      })
+    })
+
+    o.push({
+      k: 'u3b',
+      has: c('pesoCategoria'),
+      t: '出肉率（Bovinos 按类别，%）',
+      m: M.UYW,
+      h: '360px',
+      o: computed(() => {
+        const it = d.extended.pesoCategoria
+        return buildMultiLineChart(
+          [{ name: '出肉率', data: it.map((r) => ({ date: r.date, value: r.yield })), unit: '%' }],
+          '出肉率'
+        )
       })
     })
 

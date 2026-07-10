@@ -10,6 +10,7 @@ Monte Carlo Simulation
 对标：QuantConnect / pyfolio
 MVP 范围：自助法重采样（bootstrap）+ 单变量扰动
 """
+
 from __future__ import annotations
 
 import logging
@@ -26,6 +27,7 @@ logger = logging.getLogger(__name__)
 @dataclass
 class MonteCarloResult:
     """Monte Carlo 模拟结果"""
+
     n_simulations: int
     final_values: np.ndarray
     max_drawdowns: np.ndarray
@@ -37,31 +39,27 @@ class MonteCarloResult:
 
     def summary(self) -> dict[str, Any]:
         return {
-            'n_simulations': self.n_simulations,
-            'var_95': self.var_95,
-            'cvar_95': self.cvar_95,
-            'probability_of_loss': self.probability_of_loss,
-            'confidence_intervals': self.confidence_intervals,
-            'final_value_stats': {
-                'mean': float(np.mean(self.final_values)),
-                'median': float(np.median(self.final_values)),
-                'std': float(np.std(self.final_values)),
-                'min': float(np.min(self.final_values)),
-                'max': float(np.max(self.final_values))
+            "n_simulations": self.n_simulations,
+            "var_95": self.var_95,
+            "cvar_95": self.cvar_95,
+            "probability_of_loss": self.probability_of_loss,
+            "confidence_intervals": self.confidence_intervals,
+            "final_value_stats": {
+                "mean": float(np.mean(self.final_values)),
+                "median": float(np.median(self.final_values)),
+                "std": float(np.std(self.final_values)),
+                "min": float(np.min(self.final_values)),
+                "max": float(np.max(self.final_values)),
             },
-            'max_drawdown_stats': {
-                'mean': float(np.mean(self.max_drawdowns)),
-                'median': float(np.median(self.max_drawdowns)),
-                'worst': float(np.min(self.max_drawdowns))
-            }
+            "max_drawdown_stats": {
+                "mean": float(np.mean(self.max_drawdowns)),
+                "median": float(np.median(self.max_drawdowns)),
+                "worst": float(np.min(self.max_drawdowns)),
+            },
         }
 
 
-def bootstrap_returns(
-    returns: np.ndarray,
-    n_simulations: int = 1000,
-    seed: int | None = None
-) -> np.ndarray:
+def bootstrap_returns(returns: np.ndarray, n_simulations: int = 1000, seed: int | None = None) -> np.ndarray:
     """
     自助法重采样：每次从原 returns 数组中有放回地抽取 n 个样本
 
@@ -78,10 +76,10 @@ def bootstrap_returns(
 
     n = len(returns)
     if n == 0:
-        raise ValueError('收益序列为空')
+        raise ValueError("收益序列为空")
 
     # 转 numpy 数组以支持多维索引（pd.Series 不支持）
-    if hasattr(returns, 'values'):
+    if hasattr(returns, "values"):
         returns = np.asarray(returns, dtype=float)
     indices = np.random.randint(0, n, size=(n_simulations, n))
     return returns[indices].astype(float)
@@ -108,7 +106,7 @@ def run_monte_carlo(
     n_simulations: int = 1000,
     initial_capital: float = 1.0,
     confidence_levels: list[float] | None = None,
-    seed: int | None = 42
+    seed: int | None = 42,
 ) -> MonteCarloResult:
     """
     主入口：运行 Monte Carlo 模拟
@@ -134,10 +132,9 @@ def run_monte_carlo(
         arr = arr[~np.isnan(arr)]
 
     if len(arr) < 10:
-        raise ValueError(f'收益序列太短（{len(arr)} 行），至少需要 10 个样本')
+        raise ValueError(f"收益序列太短（{len(arr)} 行），至少需要 10 个样本")
 
-    logger.info('开始 Monte Carlo 模拟：%d 次，原始序列 %d 个收益点',
-                n_simulations, len(arr))
+    logger.info("开始 Monte Carlo 模拟：%d 次，原始序列 %d 个收益点", n_simulations, len(arr))
 
     sim_returns = bootstrap_returns(arr, n_simulations=n_simulations, seed=seed)
 
@@ -162,13 +159,13 @@ def run_monte_carlo(
     # 置信区间
     cis: dict[str, dict[str, float]] = {}
     for level in confidence_levels:
-        cis[f'final_value_p{int(level * 100)}'] = {
-            'low': float(np.percentile(final_values, level * 100)),
-            'high': float(np.percentile(final_values, 100 - level * 100))
+        cis[f"final_value_p{int(level * 100)}"] = {
+            "low": float(np.percentile(final_values, level * 100)),
+            "high": float(np.percentile(final_values, 100 - level * 100)),
         }
-        cis[f'max_drawdown_p{int(level * 100)}'] = {
-            'low': float(np.percentile(max_drawdowns, 100 - level * 100)),
-            'high': float(np.percentile(max_drawdowns, level * 100))
+        cis[f"max_drawdown_p{int(level * 100)}"] = {
+            "low": float(np.percentile(max_drawdowns, 100 - level * 100)),
+            "high": float(np.percentile(max_drawdowns, level * 100)),
         }
 
     result = MonteCarloResult(
@@ -179,9 +176,10 @@ def run_monte_carlo(
         var_95=var_95,
         cvar_95=cvar_95,
         probability_of_loss=probability_of_loss,
-        confidence_intervals=cis
+        confidence_intervals=cis,
     )
 
-    logger.info('Monte Carlo 完成：VaR95=%.4f, CVaR95=%.4f, 亏损概率=%.2f%%',
-                var_95, cvar_95, probability_of_loss * 100)
+    logger.info(
+        "Monte Carlo 完成：VaR95=%.4f, CVaR95=%.4f, 亏损概率=%.2f%%", var_95, cvar_95, probability_of_loss * 100
+    )
     return result
