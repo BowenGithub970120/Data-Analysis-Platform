@@ -28,6 +28,8 @@ export const MIDSTREAM_LABELS: Record<string, string> = {
   Heifer: '小母牛',
   Cow: '母牛',
   Bull: '公牛',
+  'Bulls, bullocks and steers': '公牛、阉牛和阉公牛',
+  'Cows and heifers': '母牛和小母牛',
   Calf: '犊牛',
   'Bobby Veal': '小牛肉',
   'Total Beef': '牛总计',
@@ -249,6 +251,61 @@ export const MIDSTREAM_LABELS: Record<string, string> = {
   'Total Production': '总产量',
   'Total Supply': '总供应',
   'U.S. Population': '美国人口'
+}
+
+/** USDA 奶业年度 data_item 中英翻译 */
+export const DAIRY_ANNUAL_LABELS: Record<string, string> = {
+  'Alfalfa hay price received by farmers': '苜蓿干草农场收购价',
+  'Average number of milk cows in the United States': '美国平均奶牛存栏数',
+  'Average price paid for milk': '牛奶平均收购价',
+  'Dairy cow prices': '奶牛价格',
+  'Dairy feed value': '奶牛饲料价值',
+  'Milk cows and heifers that have calved': '已产犊奶牛和青年母牛',
+  'Milk per cow': '单产（磅/头）',
+  'Milk production': '牛奶产量',
+  'Milk volume required to buy a cow': '购买一头奶牛所需牛奶量',
+  'Milk-feed ratio': '奶料比',
+  'Replacement heifers, 500+ pounds': '后备母牛（500磅以上）',
+  'Replacements per 100 cows': '每百头奶牛后备母牛',
+  'Slaughter cow price': '屠宰母牛价格'
+}
+
+/** USDA 奶业年度单位翻译 */
+export const DAIRY_ANNUAL_UNITS: Record<string, string> = {
+  Thousand: '千头',
+  'Thousand head': '千头',
+  'Million pounds': '百万磅',
+  Pounds: '磅',
+  'Dollar per hundredweight': '美元/百磅',
+  'Dollars per head': '美元/头',
+  'Dollars per ton': '美元/吨',
+  Number: '比值',
+  Head: '头'
+}
+
+/** USA 奶品供给多指标 — product + category 翻译 */
+export const DAIRY_SUPPLY_LABELS: Record<string, string> = {
+  // Products
+  'M.E. Milk-fat basis, annual': '乳脂当量（年度）',
+  'M.E. Milk-fat basis, monthly': '乳脂当量（月度）',
+  'M.E. Skim-solids basis, annual': '脱脂固形物当量（年度）',
+  'M.E. Skim-solids basis, monthly': '脱脂固形物当量（月度）',
+  'Milk fat, annual': '乳脂（年度）',
+  'Milk fat, monthly': '乳脂（月度）',
+  'Skim solids, annual': '脱脂固形物（年度）',
+  'Skim solids, monthly': '脱脂固形物（月度）',
+  'American Style Cheese': '美式奶酪',
+  'Other than American Cheese': '其他奶酪',
+  Butter: '黄油',
+  Lactose: '乳糖',
+  'Dry skim milk products': '脱脂奶粉',
+  'Dry whey': '乳清粉',
+  'Whey protein concentrate (WPC)': '乳清蛋白浓缩物',
+  'Evaporated and condensed whole milk': '蒸发炼乳',
+  // Categories
+  Supply: '供给',
+  Utilization: '利用',
+  'Annual adjustments': '年度调整'
 }
 
 /** 元数据：频率/数据源/单位映射 */

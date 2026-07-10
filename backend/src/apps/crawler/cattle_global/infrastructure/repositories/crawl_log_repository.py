@@ -107,6 +107,20 @@ class CrawlLogRepository:
             .all()
         )
 
+    async def delete_logs(self, source_name: str) -> int:
+        """清空指定数据源的全部采集日志。
+
+        Args:
+            source_name: 数据源名称
+
+        Returns:
+            被删除的日志条数
+        """
+        deleted = self._session.query(CrawlLogORM).filter_by(source_name=source_name).delete()
+        self._session.commit()
+        logger.info("Cleared %d crawl logs for %s", deleted, source_name)
+        return int(deleted)
+
     async def get_health_stats(self, source_name: str) -> dict[str, Any]:
         """获取指定数据源的健康统计。
 

@@ -131,10 +131,13 @@ interface FetchAllResponse {
  *
  * 后端 COLLECTOR_REGISTRY 中 _TABLES=[] 且对应 DB 文件已删除的源。
  * 前端应跳过这些源的数据采集/查询，并在 UI 中标记为"已废弃"。
+ *
+ * 注：
+ * - oecd 于 2026-07-10 彻底从后端注册（COLLECTOR_REGISTRY/_SOURCE_META/DB_PATH_OECD 全清）。
+ * - owid 后端从未注册（无 collector / 无 DB），不应出现在 DEPRECATED_SOURCES。
  */
 export const DEPRECATED_SOURCES: ReadonlySet<string> = new Set([
-  'oecd', // cattle_oecd.db 已删除
-  'owid' // cattle_owid.db 已删除
+  'oecd' // cattle_oecd.db 已删除，后端已清理注册
 ])
 
 /**
@@ -313,9 +316,9 @@ export async function fetchAllSources(sourceNames?: string[]): Promise<FetchAllR
 
 /**
  * 查询跨国数据源中属于特定国家的数据
- * 用于从 OWID/COMTRADE/FAO/MLA 等全球源中按国家标识过滤
+ * 用于从 COMTRADE/FAO/MLA 等全球源中按国家标识过滤
  *
- * @param sourceDb - 数据源数据库标识（如 "owid", "comtrade", "fao"）
+ * @param sourceDb - 数据源数据库标识（如 "comtrade", "fao"）
  * @param tableName - 表名
  * @param filter - 过滤条件 { column: 列名, value: 过滤值 }
  * @returns 过滤后的数据行数组
@@ -407,7 +410,9 @@ function inferSourceType(source: string): string {
   if (isDeprecatedSource(source)) return 'deprecated'
 
   const climateSources = new Set(['climate'])
-  const orgSources = new Set(['comtrade', 'fao', 'mla', 'oecd', 'owid'])
+  // 组织型数据源（comtrade / fao / mla / 未来 owid 重新引入时启用）
+  // 注：oecd 已于 2026-07-10 彻底从后端移除，不应再列在此处
+  const orgSources = new Set(['comtrade', 'fao', 'mla'])
   const countrySources = new Set([
     'argentina',
     'brazil',

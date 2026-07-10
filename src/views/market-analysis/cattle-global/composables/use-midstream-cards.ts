@@ -88,7 +88,7 @@ export function useMidstreamCards(
     o.push({
       k: 'b1',
       has: d.overview.slaughterProduction.length > 0,
-      t: '屠宰量与产量',
+      t: countryId === 'usa' ? '牛肉产量（商品产量）' : '屠宰量与产量',
       m: d.overview.slaughterProductionMeta,
       h: '360px',
       o: computed(() => {
@@ -98,20 +98,24 @@ export function useMidstreamCards(
         const unit = meta?.unit || '头'
         // 判断产量单位是吨 还是 千吨（根据 meta）
         const prodUnit = unit === '吨' ? '千吨' : unit
+        const series = [
+          {
+            name: '产量',
+            data: sp.map((r) => ({ date: r.date, value: r.production })),
+            unit: prodUnit
+          }
+        ]
+        // USA 无屠宰头数数据，只显示产量
+        if (countryId !== 'usa') {
+          series.unshift({
+            name: '屠宰量',
+            data: sp.map((r) => ({ date: r.date, value: r.slaughter })),
+            unit: unit
+          })
+        }
         return buildMultiLineChart(
-          [
-            {
-              name: '屠宰量',
-              data: sp.map((r) => ({ date: r.date, value: r.slaughter })),
-              unit: unit
-            },
-            {
-              name: '产量',
-              data: sp.map((r) => ({ date: r.date, value: r.production })),
-              unit: prodUnit
-            }
-          ],
-          '屠宰量与产量'
+          series,
+          countryId === 'usa' ? '牛肉产量（商品产量）' : '屠宰量与产量'
         )
       })
     })
@@ -135,7 +139,7 @@ export function useMidstreamCards(
     o.push({
       k: 'b3',
       has: d.production.stacked.length > 0,
-      t: '分类屠宰量',
+      t: countryId === 'usa' ? '牛肉供需分类（产量/消费/库存）' : '分类屠宰量',
       m: d.production.stackedMeta,
       h: '360px',
       o: computed(() =>
@@ -145,51 +149,12 @@ export function useMidstreamCards(
             categories: Object.fromEntries(Object.entries(r.categories).map(([k, v]) => [t(k), v]))
           }))
         )
-      ),
-      e: {
-        v: 'db-missing',
-        m: { country: countryId, section: 'midstream', field: 'production.stacked' }
-      }
-    })
-
-    // B4: 产量同比变化率 (YoY %)，与 B1 产量不同维度
-    // 修复：之前 b4 用 buildAreaChart 展示"产量"原始数据，与 B1 重复
-    // 现在改为计算产量同比变化率，提供不同维度的洞察
-    o.push({
-      k: 'b4',
-      has: d.overview.slaughterProduction.length >= 13,
-      t: '产量同比变化率 (YoY)',
-      m: {
-        frequency: '月度',
-        source: d.overview.slaughterProductionMeta?.source || '多源',
-        unit: '%'
-      },
-      h: '360px',
-      o: computed(() => {
-        const sp = d.overview.slaughterProduction
-        // 计算 12 个月同比
-        const yoyData = sp
-          .map((r, i) => {
-            if (i < 12) return null
-            const prev = sp[i - 12]
-            if (!prev || !prev.production || prev.production === 0) return null
-            return {
-              date: r.date,
-              value: ((r.production - prev.production) / prev.production) * 100
-            }
-          })
-          .filter((p): p is { date: string; value: number } => p !== null)
-        if (!yoyData.length) return {}
-        return buildMultiLineChart(
-          [{ name: '产量同比', data: yoyData, unit: '%' }],
-          '产量同比变化率 (YoY)'
-        )
-      })
+      )
     })
 
     o.push({
       k: 'b5',
-      has: d.production.dualLine.length >= 1,
+      has: d.production.dualLine.length >= 1 && countryId !== 'uruguay',
       t:
         d.production.dualLine.length === 3
           ? '屠宰量 / 产量 / 存栏量（三线对比）'
@@ -352,7 +317,7 @@ export function useMidstreamCards(
         buildStackedBarChart(
           groupStack(
             d.extended.slaughterSerieFaena,
-            (r) => r.establishment,
+            (r) => t(r.establishment),
             (r) => r.total
           )
         )
@@ -426,7 +391,7 @@ export function useMidstreamCards(
         for (const r of d.extended.annualSlaughterByDept) {
           if (!top10.includes(r.department)) continue
           m[r.date] ||= {}
-          m[r.date][r.department] = (m[r.date][r.department] || 0) + r.head
+          m[r.date][t(r.department)] = (m[r.date][t(r.department)] || 0) + r.head
         }
         return buildStackedBarChart(
           Object.entries(m).map(([date, cats]) => ({ date, categories: cats }))
@@ -482,14 +447,16 @@ export function useMidstreamCards(
     o.push({
       k: 'a4',
       has: c('heifersHerd'),
-      t: '1月1日牛只存栏（按类目，按 unit 分组）',
+      t: '年初牛只存栏（按类目，绝对值）',
       m: M.USAI,
       h: '360px',
       o: computed(() => {
-        // 按 (attribute, unit) 分组，每组一张图，避免不同单位的存栏混在一起
+        // 按 (attribute, unit) 分组，过滤百分比变化率，只保留绝对值（千头）
         const groups = new Map<string, { date: string; value: number }[]>()
         for (const r of d.extended.heifersHerd) {
           const unit = (r as any).unit || '未知单位'
+          // 过滤掉百分比变化率，只保留绝对值（千头）
+          if (!unit.includes('head') && !unit.includes('Head')) continue
           const key = `${t(r.attribute)}（${unit}）`
           if (!groups.has(key)) groups.set(key, [])
           groups.get(key)!.push({ date: r.date, value: r.value })
@@ -497,7 +464,7 @@ export function useMidstreamCards(
         // 用第一个 key 作为唯一图表（数据已通过 unit 区分）
         const entries = Array.from(groups.entries()).slice(0, 6)
         const s = entries.map(([name, data]) => ({ name, data, unit: '千头' }))
-        return buildMultiLineChart(s, '1月1日牛只存栏（按类目）')
+        return buildMultiLineChart(s, '年初牛只存栏（按类目）')
       })
     })
 
@@ -623,7 +590,7 @@ export function useMidstreamCards(
       k: 'nz1',
       has: c('nzSlaughterByType'),
       t: '周度屠宰（按类型）',
-      m: M.NZ,
+      m: { ...M.NZ, unit: '' },
       h: '360px',
       o: computed(() => {
         const m = groupBy(
@@ -645,10 +612,17 @@ export function useMidstreamCards(
       h: '360px',
       o: computed(() => {
         // 按 (meat, unit) 分组，不强制 unit='吨'，让活体/胴体/产量自然分组
+        const UNIT_LABEL_MAP: Record<string, string> = {
+          THS_T: '千吨',
+          KG_HD: '公斤/头',
+          T: '吨',
+          PC: '%'
+        }
         const groups = new Map<string, { date: string; value: number }[]>()
         for (const r of d.extended.euroMeatProd) {
           const unit = (r as any).unit || '未知单位'
-          const key = `${r.meat}（${unit}）`
+          const unitLabel = UNIT_LABEL_MAP[unit] || unit
+          const key = `${r.meat}（${unitLabel}）`
           if (!groups.has(key)) groups.set(key, [])
           groups.get(key)!.push({ date: r.date, value: r.value })
         }
@@ -666,10 +640,17 @@ export function useMidstreamCards(
       h: '360px',
       o: computed(() => {
         // 按 (product, unit) 分组，不强制 unit='千吨'，让产量/蛋白含量自然分组
+        const UNIT_LABEL_MAP: Record<string, string> = {
+          THS_T: '千吨',
+          KG_HD: '公斤/头',
+          T: '吨',
+          PC: '%'
+        }
         const groups = new Map<string, { date: string; value: number }[]>()
         for (const r of d.extended.euroMilk) {
           const unit = (r as any).unit || '未知单位'
-          const key = `${r.product}（${unit}）`
+          const unitLabel = UNIT_LABEL_MAP[unit] || unit
+          const key = `${r.product}（${unitLabel}）`
           if (!groups.has(key)) groups.set(key, [])
           groups.get(key)!.push({ date: r.date, value: r.value })
         }
@@ -717,7 +698,7 @@ export function useMidstreamCards(
       k: 'nz2',
       has: c('nzSlaughterByTypeAndArea'),
       t: 'NZL 周度屠宰（按类型）',
-      m: M.NZ,
+      m: { ...M.NZ, unit: '' },
       h: '360px',
       o: computed(() =>
         buildStackedBarChart(

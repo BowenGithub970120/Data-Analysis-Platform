@@ -19,7 +19,7 @@
     <ChartTableCard
       v-if="faoPricePpiOption"
       title="FAO 牛肉产业生产者价格指数 (PPI)"
-      :meta="{ frequency: '年度', source: 'FAO', unit: 'PPI (2014-2016=100)' }"
+      :meta="{ frequency: '年度', source: 'FAO', unit: '指数 (2014-2016=100)' }"
       :option="faoPricePpiOption"
       height="360px"
     />
@@ -83,7 +83,7 @@
     return buildMultiLineChart(d.faoPriceUsd, '', {
       frequency: '年度',
       source: 'FAO',
-      unit: 'USD/tonne'
+      unit: ''
     })
   })
 
@@ -95,7 +95,7 @@
     return buildMultiLineChart(d.faoPricePpi, '', {
       frequency: '年度',
       source: 'FAO',
-      unit: 'PPI (2014-2016=100)'
+      unit: '指数'
     })
   })
 

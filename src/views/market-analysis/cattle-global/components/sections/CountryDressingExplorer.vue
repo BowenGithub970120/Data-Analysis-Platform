@@ -7,7 +7,7 @@
     :loading="loading"
     height="360px"
   />
-  <div v-else class="cgv2-cs-dressing-explorer__empty">
+  <div v-else-if="false" class="cgv2-cs-dressing-explorer__empty">
     <CountryEmptyState
       variant="db-missing"
       :meta="{ country: countryId, section: 'midstream', field: 'weekly.dressing' }"

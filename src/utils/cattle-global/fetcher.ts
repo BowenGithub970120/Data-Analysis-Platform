@@ -137,31 +137,31 @@ export const COUNTRY_META_MAP: Record<CountryId, CountryMetaSet> = {
     price: { frequency: '日度', source: 'CEPEA', unit: 'BRL/arroba' },
     slaughter: { frequency: '月度', source: 'IPEA', unit: '头' },
     futures: { frequency: '日度', source: 'B3交易所', unit: 'BRL/arroba' },
-    inventory: { frequency: '年度', source: 'OWID', unit: '头' },
-    production: { frequency: '年度', source: 'OWID', unit: '吨' },
+    inventory: { frequency: '年度', source: 'IBGE', unit: '头' },
+    production: { frequency: '年度', source: 'IBGE', unit: '吨' },
     trade: { frequency: '年度', source: 'UN Comtrade', unit: 'USD' }
   },
   argentina: {
     price: { frequency: '月度', source: 'MAGyP', unit: 'ARS/kg' },
     slaughter: { frequency: '月度', source: 'MAGyP', unit: '头' },
     futures: { frequency: '日度', source: 'B3交易所', unit: 'BRL/arroba' },
-    inventory: { frequency: '年度', source: 'OWID', unit: '头' },
-    production: { frequency: '年度', source: 'OWID', unit: '吨' },
+    inventory: { frequency: '年度', source: 'MAGyP', unit: '头' },
+    production: { frequency: '年度', source: 'MAGyP', unit: '吨' },
     trade: { frequency: '年度', source: 'UN Comtrade', unit: 'USD' }
   },
   uruguay: {
     price: { frequency: '月度', source: 'INAC', unit: 'USD/kg' },
     slaughter: { frequency: '月度', source: 'INAC', unit: '头' },
     futures: { frequency: '日度', source: 'B3交易所', unit: 'BRL/arroba' },
-    inventory: { frequency: '年度', source: 'OWID', unit: '头' },
-    production: { frequency: '年度', source: 'OWID', unit: '吨' },
+    inventory: { frequency: '年度', source: 'INAC', unit: '头' },
+    production: { frequency: '年度', source: 'INAC', unit: '吨' },
     trade: { frequency: '年度', source: 'UN Comtrade', unit: 'USD' }
   },
   usa: {
     price: { frequency: '月度', source: 'USDA NASS', unit: 'USD/cwt' },
     slaughter: { frequency: '年度', source: 'USDA', unit: '吨' },
     futures: { frequency: '日度', source: 'B3交易所', unit: 'BRL/arroba' },
-    inventory: { frequency: '年度', source: 'OWID', unit: '头' },
+    inventory: { frequency: '年度', source: 'USDA NASS', unit: '头' },
     production: { frequency: '年度', source: 'USDA', unit: '吨' },
     trade: { frequency: '年度', source: 'UN Comtrade', unit: 'USD' }
   },
@@ -177,24 +177,24 @@ export const COUNTRY_META_MAP: Record<CountryId, CountryMetaSet> = {
     price: { frequency: '月度', source: 'ABS', unit: '指数' },
     slaughter: { frequency: '季度', source: 'MLA', unit: '头' },
     futures: { frequency: '日度', source: 'B3交易所', unit: 'BRL/arroba' },
-    inventory: { frequency: '年度', source: 'OWID', unit: '头' },
-    production: { frequency: '年度', source: 'OWID', unit: '吨' },
+    inventory: { frequency: '年度', source: 'MLA', unit: '头' },
+    production: { frequency: '年度', source: 'MLA', unit: '吨' },
     trade: { frequency: '年度', source: 'UN Comtrade', unit: 'USD' }
   },
   new_zealand: {
     price: { frequency: '年度', source: 'NZ Statistics', unit: '头' },
     slaughter: { frequency: '年度', source: 'NZ Statistics', unit: '头' },
     futures: { frequency: '日度', source: 'B3交易所', unit: 'BRL/arroba' },
-    inventory: { frequency: '年度', source: 'OWID', unit: '头' },
-    production: { frequency: '年度', source: 'OWID', unit: '吨' },
+    inventory: { frequency: '年度', source: 'NZ Statistics', unit: '头' },
+    production: { frequency: '年度', source: 'NZ Statistics', unit: '吨' },
     trade: { frequency: '年度', source: 'UN Comtrade', unit: 'USD' }
   },
   europe: {
     price: { frequency: '年度', source: 'Eurostat', unit: '吨' },
     slaughter: { frequency: '年度', source: 'Eurostat', unit: '头' },
     futures: { frequency: '日度', source: 'B3交易所', unit: 'BRL/arroba' },
-    inventory: { frequency: '年度', source: 'OWID', unit: '头' },
-    production: { frequency: '年度', source: 'OWID', unit: '吨' },
+    inventory: { frequency: '年度', source: 'Eurostat', unit: '头' },
+    production: { frequency: '年度', source: 'Eurostat', unit: '吨' },
     trade: { frequency: '年度', source: 'UN Comtrade', unit: 'USD' }
   }
 }

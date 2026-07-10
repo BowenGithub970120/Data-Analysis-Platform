@@ -15,10 +15,10 @@
     />
     <ChartTableCard
       v-if="b1bOption"
-      title="全国产量（千吨，带骨）"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: '千吨' }"
+      title="全国产量（千吨，带骨）+ 同比变化率"
+      :meta="{ frequency: '月度', source: 'MAGyP', unit: '千吨 / %' }"
       :option="b1bOption"
-      height="360px"
+      height="400px"
     />
     <ChartTableCard
       v-if="b1cOption"
@@ -46,13 +46,6 @@
       title="平均胴体重历史（IPCVA）"
       :meta="{ frequency: '月度', source: 'IPCVA', unit: 'kg/头' }"
       :option="b3Option"
-      height="300px"
-    />
-    <ChartTableCard
-      v-if="b4Option"
-      title="牛肉产量同比变化率"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: '%' }"
-      :option="b4Option"
       height="300px"
     />
     <ChartTableCard
@@ -247,34 +240,6 @@
     })
   })
 
-  // B4: 牛肉产量同比变化率（YoY %），避免与 B1 产量指标重复
-  const b4Option = computed(() => {
-    const d = props.data
-    if (!d) return null
-    const ind = d.industryIndicators
-    if (!ind) return null
-    const timeArrRaw: any[] = ind['period'] || []
-    const timeArr: string[] = timeArrRaw.map((t: any) => String(t || ''))
-    const prodRaw =
-      ind['TRANSFORMACIÓN / Producción    (en miles de toneladas res con hueso)'] || []
-    const prodValues = prodRaw.map((v: any) => Number(v))
-    // 计算同比变化率（12 个月同比）
-    const yoyValues = prodValues.map((v: number, i: number) => {
-      if (i < 12) return null
-      const prev = prodValues[i - 12]
-      return prev && prev !== 0 ? ((v - prev) / prev) * 100 : null
-    })
-    const points: { date: string; value: number }[] = timeArr
-      .map((t, i) => ({ date: t, value: yoyValues[i] as number }))
-      .filter((p) => p.value !== null && !isNaN(p.value))
-    if (!points.length) return null
-    return buildSimpleLineChart(points, '牛肉产量同比变化率', {
-      frequency: '月度',
-      source: 'MAGyP',
-      unit: '%'
-    })
-  })
-
   // B6: 消费量+人均
   const b6Option = computed(() => {
     const d = props.data
@@ -437,7 +402,6 @@
     if (b1cOption.value) n++
     if (b2Option.value) n++
     if (b3Option.value) n++
-    if (b4Option.value) n++
     if (b6Option.value) n++
     if (b7aHembrasOption.value) n++
     if (b7bOption.value) n++

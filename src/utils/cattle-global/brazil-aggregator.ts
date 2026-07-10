@@ -19,6 +19,37 @@ import { fetchCountryTables, fetchCrossSourceData } from './fetcher'
 import { resolveFaoItemName } from './fao-item-dict'
 import { filterByDateRange } from './date-filter'
 
+/** 巴西州名缩写 → 中文翻译 */
+const BRAZIL_STATE_NAMES_ZH: Record<string, string> = {
+  AC: '阿克里',
+  AL: '阿拉戈斯',
+  AP: '阿马帕',
+  AM: '亚马逊',
+  BA: '巴伊亚',
+  CE: '塞阿拉',
+  DF: '联邦区',
+  ES: '圣埃斯皮里图',
+  GO: '戈亚斯',
+  MA: '马拉尼昂',
+  MT: '马托格罗索',
+  MS: '南马托格罗索',
+  MG: '米纳斯吉拉斯',
+  PA: '帕拉',
+  PB: '帕拉伊巴',
+  PR: '巴拉那',
+  PE: '伯南布哥',
+  PI: '皮奥伊',
+  RJ: '里约热内卢',
+  RN: '北里奥格兰德',
+  RS: '南里奥格兰德',
+  RO: '朗多尼亚',
+  RR: '罗赖马',
+  SC: '圣卡塔琳娜',
+  SP: '圣保罗',
+  SE: '塞尔希培',
+  TO: '托坎廷斯'
+}
+
 /** 取 IPEA 月度表数据（refdate, value）→ PricePoint[]，按日期升序 */
 function ipeaMonthlySeries(tables: Record<string, any[]>, name: string): PricePoint[] {
   const t = tbl(tables, name)
@@ -115,7 +146,7 @@ function buildStateSlaughterSeries(raw: any[], variavel: string, share: boolean)
     for (const [date, value] of m) data.push({ date, value })
     if (data.length) {
       series.push({
-        name: uf,
+        name: BRAZIL_STATE_NAMES_ZH[uf] || uf, // 优先用中文名，未匹配则保留原值
         data: sortByDate(data),
         unit: share ? '%' : '',
         frequency: '季度',
@@ -334,7 +365,7 @@ export async function aggregateBrazilData(
       faoPriceUsd.push({
         name: resolveFaoItemName(item),
         data: sortByDate(data),
-        unit: 'USD/tonne',
+        unit: '',
         frequency: '年度',
         source: 'FAO'
       })
@@ -345,7 +376,7 @@ export async function aggregateBrazilData(
       faoPricePpi.push({
         name: resolveFaoItemName(item),
         data: sortByDate(data),
-        unit: 'PPI (2014-2016=100)',
+        unit: '指数',
         frequency: '年度',
         source: 'FAO'
       })
@@ -355,7 +386,7 @@ export async function aggregateBrazilData(
   // 使用 reporter_code=76 过滤巴西（更可靠：不受 reporter_name 翻译影响）
   const ctRaw = tbl(allTables, 'cattle_comtrade__comtrade_trade') || []
   const ctBrazil = ctRaw.filter((r) => Number(r.reporter_code) === 76)
-  // 按 (year, hs_name) 聚合
+  // 按 (year, flow::hs_name) 聚合 — flow 用于分组，但 series name 只用品类名
   const ctByCatYear = new Map<string, { date: string; categories: Record<string, number> }>()
   for (const r of ctBrazil) {
     const y = num(r.year)
@@ -363,31 +394,36 @@ export async function aggregateBrazilData(
     const key = String(y)
     if (!ctByCatYear.has(key)) ctByCatYear.set(key, { date: normDate(key), categories: {} })
     const flow = r.flow === 'X' ? 'export' : r.flow === 'M' ? 'import' : 'other'
-    const ck = `${cat} (${flow})`
+    const ck = `${flow}::${cat}` // 内部 key 带 flow 前缀避免同名覆盖
     ctByCatYear.get(key)!.categories[ck] =
       (ctByCatYear.get(key)!.categories[ck] || 0) + num(r.value_usd)
   }
-  // 转 PriceSeries（多类别）
-  const ctByCategory = new Map<string, { date: string; value: number }[]>()
+  // 转 PriceSeries（多类别）— 按 (flow, cat) 分组，series name 只用 cat
+  const ctByCategory = new Map<
+    string,
+    { name: string; flow: string; data: { date: string; value: number }[] }
+  >()
   for (const entry of ctByCatYear.values()) {
-    for (const [cat, val] of Object.entries(entry.categories)) {
-      if (!ctByCategory.has(cat)) ctByCategory.set(cat, [])
-      ctByCategory.get(cat)!.push({ date: entry.date, value: val })
+    for (const [ck, val] of Object.entries(entry.categories)) {
+      const [flow, cat] = ck.split('::')
+      const mapKey = `${flow}::${cat}`
+      if (!ctByCategory.has(mapKey)) ctByCategory.set(mapKey, { name: cat, flow, data: [] })
+      ctByCategory.get(mapKey)!.data.push({ date: entry.date, value: val })
     }
   }
   const comtradeBeefExport: PriceSeries[] = []
   const comtradeBeefImport: PriceSeries[] = []
-  for (const [cat, data] of ctByCategory) {
-    if (data.length < 2) continue
+  for (const [, item] of ctByCategory) {
+    if (item.data.length < 2) continue
     const series: PriceSeries = {
-      name: cat,
-      data: sortByDate(data),
+      name: item.name, // 只用品类名，不带 (export)/(import)
+      data: sortByDate(item.data),
       unit: 'USD',
       frequency: '年度',
       source: 'UN Comtrade'
     }
-    if (cat.includes('export')) comtradeBeefExport.push(series)
-    else if (cat.includes('import')) comtradeBeefImport.push(series)
+    if (item.flow === 'export') comtradeBeefExport.push(series)
+    else if (item.flow === 'import') comtradeBeefImport.push(series)
   }
   // 净出口
   const comtradeBeefNetTrade: PriceSeries[] = []

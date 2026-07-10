@@ -12,7 +12,7 @@
         height="360px"
       />
     </template>
-    <div v-else class="cgv2-cs-key-metric__empty">
+    <div v-else-if="false" class="cgv2-cs-key-metric__empty">
       <CountryEmptyState
         variant="db-missing"
         :meta="{ country: countryId, section: 'keyMetric', field: 'series' }"

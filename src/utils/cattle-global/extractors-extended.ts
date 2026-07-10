@@ -357,11 +357,14 @@ export function extractDairyAnnual(
   const t = tbl(tables, 'usda_dairy_annual')
   const out: import('@/types/cattle-global').DairyAnnualItem[] = []
   for (const r of t) {
+    // 跳过 value 为 'NA' 的行（USDA 表示无数据），避免 num() 把 'NA' 转为 0
+    if (String(r.value).trim().toUpperCase() === 'NA') continue
     out.push({
       date: normDate(String(r.year || '')),
       dataItem: r.data_item || 'Unknown',
       value: num(r.value),
-      unit: r.units || r.unit || '未知单位'
+      unit: r.units || r.unit || '未知单位',
+      category: r.category || ''
     })
   }
   return sortByDate(out)
@@ -397,11 +400,13 @@ export function extractDairySupply(
   const t2 = tbl(tables, 'usda_dairy_product_supply').filter((r) => r.frequency === 'Annual')
   const byKey = new Map<string, { date: string; value: number }[]>()
   for (const r of t1) {
+    if (String(r.quantity).trim().toUpperCase() === 'NA') continue
     const key = `${r.product} / ${r.category}`
     if (!byKey.has(key)) byKey.set(key, [])
     byKey.get(key)!.push({ date: normDate(String(r.year || '')), value: num(r.quantity) })
   }
   for (const r of t2) {
+    if (String(r.quantity).trim().toUpperCase() === 'NA') continue
     const key = `${r.product} / ${r.category}`
     if (!byKey.has(key)) byKey.set(key, [])
     byKey.get(key)!.push({ date: normDate(String(r.year || '')), value: num(r.quantity) })
@@ -587,8 +592,14 @@ export function extractNzSlaughterByType(
     const season = String(r.season || '')
     const week = String(r.week || '').padStart(2, '0')
     if (!season || !week) continue
+    // NZ 屠宰季从 10 月开始：season='2024-2025' 起始年=2024, W01≈10月第1周
+    const startYear = parseInt(season.split('-')[0]) || 2000
+    const weekNum = parseInt(r.week) || 1
+    // 10月1日 + (weekNum-1)*7 天 → YYYY-MM-DD
+    const d = new Date(startYear, 9, 1 + (weekNum - 1) * 7) // month=9 = 10月
+    const dateStr = d.toISOString().slice(0, 10)
     out.push({
-      date: `${season}-W${week}`,
+      date: dateStr,
       type: r.type,
       area: r.area,
       thisperiod: num(r.thisperiod)
@@ -1042,7 +1053,11 @@ export function extractNzSlaughterByTypeAndArea(
     const season = String(r.season || '')
     const week = String(r.week || '').padStart(2, '0')
     if (!season || !week) continue
-    const k = `${season}-W${week}`
+    // NZ 屠宰季从 10 月开始：season='2024-2025' 起始年=2024, W01≈10月第1周
+    const startYear = parseInt(season.split('-')[0]) || 2000
+    const weekNum = parseInt(r.week) || 1
+    const d = new Date(startYear, 9, 1 + (weekNum - 1) * 7) // month=9 = 10月
+    const k = d.toISOString().slice(0, 10)
     if (!byWeek.has(k)) byWeek.set(k, {})
     const type = r.type || 'Other'
     byWeek.get(k)![type] = (byWeek.get(k)![type] || 0) + num(r.thisperiod)

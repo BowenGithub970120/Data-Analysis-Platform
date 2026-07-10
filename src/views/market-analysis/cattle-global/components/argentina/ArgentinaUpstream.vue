@@ -8,8 +8,8 @@
   >
     <ChartTableCard
       v-if="faoPriceUsdOption"
-      title="FAO 牛肉生产者价格 (USD/tonne)"
-      :meta="{ frequency: '年度', source: 'FAO', unit: 'USD/tonne' }"
+      title="FAO 牛肉生产者价格"
+      :meta="{ frequency: '年度', source: 'FAO', unit: '' }"
       :option="faoPriceUsdOption"
       height="360px"
     />
@@ -72,7 +72,7 @@
     return buildMultiLineChart(props.data.faoPriceUsd, '', {
       frequency: '年度',
       source: 'FAO',
-      unit: 'USD/tonne'
+      unit: ''
     })
   })
 
@@ -82,7 +82,7 @@
     return buildMultiLineChart(props.data.faoPricePpi, '', {
       frequency: '年度',
       source: 'FAO',
-      unit: 'PPI (2014-2016=100)'
+      unit: '指数'
     })
   })
 

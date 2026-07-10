@@ -14,6 +14,8 @@
   GET    /api/v1/cattle-global/stats                      — 统计概览
   GET    /api/v1/cattle-global/sources/health             — 所有源健康状态
   GET    /api/v1/cattle-global/sources/{name}/health      — 单源健康详情
+  GET    /api/v1/cattle-global/logs/{source_name}         — 采集日志（前端爬虫控制台迁移 2026-07-10）
+  DELETE /api/v1/cattle-global/logs/{source_name}         — 清空采集日志
   WS     /api/v1/cattle-global/ws/progress                — WebSocket 进度
 
 CP2 新增 4 个采样接口（架构 §4.2 + 7.1）：
@@ -35,20 +37,23 @@ from sqlalchemy.orm import Session
 
 from backend.db.engine import get_db
 from backend.src.apps.crawler.cattle_global.api.pagination_config import MAX_PAGE
-from backend.src.apps.crawler.cattle_global.api.sample_australia_mla import (
-    router as sample_australia_mla_router,
+from backend.src.apps.crawler.cattle_global.api.sample_data import (
+    australia_router as sample_australia_mla_router,
 )
-from backend.src.apps.crawler.cattle_global.api.sample_europe_meat import (
-    router as sample_europe_meat_router,
+from backend.src.apps.crawler.cattle_global.api.sample_data import (
+    europe_router as sample_europe_meat_router,
 )
-from backend.src.apps.crawler.cattle_global.api.sample_uruguay_dressing import (
-    router as sample_uruguay_dressing_router,
+from backend.src.apps.crawler.cattle_global.api.sample_data import (
+    uruguay_router as sample_uruguay_dressing_router,
 )
-from backend.src.apps.crawler.cattle_global.api.sample_usa_nass import (
-    router as sample_usa_nass_router,
+from backend.src.apps.crawler.cattle_global.api.sample_data import (
+    usa_router as sample_usa_nass_router,
 )
 from backend.src.apps.crawler.cattle_global.api.schemas import (
     AllStatusResponse,
+    CrawlLogItem,
+    CrawlLogsClearResponse,
+    CrawlLogsResponse,
     FetchAllRequest,
     FetchAllResponse,
     FetchSourceRequest,
@@ -606,3 +611,92 @@ async def _ws_send(
         await ws.send_json(message)
     except Exception:
         disconnected.add(ws)
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 采集日志（迁移前端爬虫控制台，2026-07-10）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+@router.get("/logs/{source_name}", response_model=CrawlLogsResponse)
+async def get_crawl_logs(
+    source_name: str,
+    limit: int = Query(default=200, ge=1, le=1000),
+    db: Session = Depends(get_db),
+) -> CrawlLogsResponse:
+    """获取指定数据源的最近采集日志。
+
+    返回 crawl_log 表中 source_name 匹配的最近 N 条记录（按 started_at 降序）。
+    用于前端爬虫控制台显示采集历史，等价于老架构的
+    `GET /api/v1/crawler/cattle_global/logs/{script_key}`。
+
+    Args:
+        source_name: 数据源名称（必须为 ALL_SOURCES 之一）
+        limit: 返回条数上限（默认 200，最大 1000）
+
+    Returns:
+        { sourceName, logs: [CrawlLogItem...], total }
+    """
+    if source_name not in ALL_SOURCES:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Unknown source: {source_name}. Available: {', '.join(ALL_SOURCES)}",
+        )
+
+    repo = CrawlLogRepository(db)
+    try:
+        records = await repo.get_recent_logs(source_name, limit=limit)
+        logs = [
+            CrawlLogItem(
+                id=rec.id,
+                sourceName=rec.source_name,
+                tableName=rec.table_name,
+                status=rec.status.value if rec.status else "unknown",
+                rowsInserted=rec.rows_inserted,
+                startedAt=rec.started_at.isoformat() if rec.started_at else None,
+                completedAt=rec.completed_at.isoformat() if rec.completed_at else None,
+                errorMessage=rec.error_message,
+            )
+            for rec in records
+        ]
+        return CrawlLogsResponse(sourceName=source_name, logs=logs, total=len(logs))
+    except Exception as exc:
+        logger.exception("Failed to get crawl logs for %s", source_name)
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to get crawl logs for {source_name}: {exc}",
+        ) from exc
+
+
+@router.delete("/logs/{source_name}", response_model=CrawlLogsClearResponse)
+async def clear_crawl_logs(
+    source_name: str,
+    db: Session = Depends(get_db),
+) -> CrawlLogsClearResponse:
+    """清空指定数据源的全部采集日志。
+
+    等价于老架构的
+    `DELETE /api/v1/crawler/cattle_global/logs/{script_key}`。
+
+    Args:
+        source_name: 数据源名称
+
+    Returns:
+        { sourceName, deleted: N, success: true }
+    """
+    if source_name not in ALL_SOURCES:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Unknown source: {source_name}. Available: {', '.join(ALL_SOURCES)}",
+        )
+
+    repo = CrawlLogRepository(db)
+    try:
+        deleted = await repo.delete_logs(source_name)
+        return CrawlLogsClearResponse(sourceName=source_name, deleted=deleted, success=True)
+    except Exception as exc:
+        logger.exception("Failed to clear crawl logs for %s", source_name)
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to clear crawl logs for {source_name}: {exc}",
+        ) from exc

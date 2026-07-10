@@ -9,11 +9,7 @@
       height="420px"
     >
       <template v-if="availableDimensions.length > 1" #actions>
-        <el-segmented
-          v-model="dimension"
-          :options="dimensionOptions"
-          size="small"
-        />
+        <el-segmented v-model="dimension" :options="dimensionOptions" size="small" />
         <el-select
           v-if="dimension === 'category' && availableCategories.length > 1"
           v-model="selectedCategory"
@@ -22,12 +18,7 @@
           style="width: 140px; margin-left: 8px"
           clearable
         >
-          <el-option
-            v-for="c in availableCategories"
-            :key="c"
-            :label="tCategory(c)"
-            :value="c"
-          />
+          <el-option v-for="c in availableCategories" :key="c" :label="tCategory(c)" :value="c" />
         </el-select>
         <el-select
           v-else-if="dimension === 'country' && availableCountries.length > 1"
@@ -38,16 +29,11 @@
           filterable
           clearable
         >
-          <el-option
-            v-for="g in availableCountries"
-            :key="g"
-            :label="g"
-            :value="g"
-          />
+          <el-option v-for="g in availableCountries" :key="g" :label="g" :value="g" />
         </el-select>
       </template>
     </ChartTableCard>
-    <div v-else class="cgv2-cs-inventory-explorer__empty">
+    <div v-else-if="false" class="cgv2-cs-inventory-explorer__empty">
       <CountryEmptyState
         variant="db-missing"
         :meta="{ country: countryId, section: 'midstream', field: 'inventory-explorer' }"
@@ -76,13 +62,14 @@
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import CountryEmptyState from '../empty/CountryEmptyState.vue'
   import { buildStackedBarChart } from '@/utils/cattle-global/echarts-builder'
+  import { MIDSTREAM_LABELS } from '@/utils/cattle-global/midstream-labels'
 
   const props = defineProps<CountrySectionProps>()
 
   // ── 畜种/国家名翻译（与 CountryMidstreamSection 复用）──
   const CATEGORY_LABEL_MAP: Record<string, string> = {
     // 欧盟
-    '活牛总计': '活牛总计',
+    活牛总计: '活牛总计',
     '1-2岁公牛': '1-2岁公牛',
     '2岁以上公牛': '2岁以上公牛',
     '2岁以上母牛': '2岁以上母牛',
@@ -110,14 +97,16 @@
     Chickens: '鸡'
   }
   function tCategory(s: string): string {
-    return CATEGORY_LABEL_MAP[s] || s
+    return CATEGORY_LABEL_MAP[s] || MIDSTREAM_LABELS[s] || s
   }
 
   // ── 维度切换 ──
   type Dimension = 'total' | 'category' | 'country'
   const dimension = ref<Dimension>('total')
 
-  const hasCategoryData = computed(() => (props.data.midstream.inventoryByCategory?.length ?? 0) > 0)
+  const hasCategoryData = computed(
+    () => (props.data.midstream.inventoryByCategory?.length ?? 0) > 0
+  )
   const hasCountryData = computed(() => (props.data.midstream.inventoryByCountry?.length ?? 0) > 0)
 
   const availableDimensions = computed(() => {
@@ -150,10 +139,16 @@
 
   // 维度变化时重置选择
   import { watch } from 'vue'
-  watch(dimension, (v) => {
-    selectedCategory.value = v === 'category' && availableCategories.value.length ? availableCategories.value[0] : ''
-    selectedCountry.value = v === 'country' && availableCountries.value.length ? availableCountries.value[0] : ''
-  }, { immediate: true })
+  watch(
+    dimension,
+    (v) => {
+      selectedCategory.value =
+        v === 'category' && availableCategories.value.length ? availableCategories.value[0] : ''
+      selectedCountry.value =
+        v === 'country' && availableCountries.value.length ? availableCountries.value[0] : ''
+    },
+    { immediate: true }
+  )
 
   // ── 是否显示面板 ──
   const hasData = computed(() => {
@@ -211,7 +206,9 @@
   })
 
   const meta = computed(() => {
-    return props.data.overview.inventoryMeta || { frequency: '年度', source: '国家统计局', unit: '头' }
+    return (
+      props.data.overview.inventoryMeta || { frequency: '年度', source: '国家统计局', unit: '头' }
+    )
   })
 
   const cardTitle = computed(() => {

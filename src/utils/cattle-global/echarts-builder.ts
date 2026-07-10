@@ -1190,10 +1190,10 @@ export function buildMultiLineChart(
   function buildYAxis(axisUnit: string): any {
     return {
       type: 'value',
-      name: axisUnit || undefined,
+      name: undefined,
       nameTextStyle: { fontSize: 11, color: '#888' },
       axisLabel: {
-        formatter: (v: number) => formatAxisValue(v) + (axisUnit ? ` ${axisUnit}` : '')
+        formatter: (v: number) => formatAxisValue(v)
       }
     }
   }
@@ -1217,11 +1217,7 @@ export function buildMultiLineChart(
         for (const p of params) {
           if (p.value == null || isNaN(Number(p.value))) continue
           const sIdx = seriesWithFullData.findIndex((s) => s.name === p.seriesName)
-          const unit = sIdx >= 0 ? seriesUnitMap.get(sIdx) || '' : ''
-          const unitSuffix = unit ? ` ${unit}` : ''
-          lines.push(
-            `${p.marker} ${p.seriesName}: <strong>${formatTooltipValue(p.value)}${unitSuffix}</strong>`
-          )
+          lines.push(`${p.marker} ${p.seriesName}: <strong>${formatTooltipValue(p.value)}</strong>`)
         }
         return lines.join('<br/>')
       }

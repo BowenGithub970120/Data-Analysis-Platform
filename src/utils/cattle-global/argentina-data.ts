@@ -108,11 +108,19 @@ export function buildFaoPriceSeries(rows: any[], element: string): PriceSeries[]
     if (!itemMap.has(item)) itemMap.set(item, [])
     itemMap.get(item)!.push({ date: year, value: Number(r.value) })
   }
-  return Array.from(itemMap.entries()).map(([name, data]) => ({
-    name: resolveFaoItemName(name),
-    data: data.sort((a, b) => a.date.localeCompare(b.date)),
-    unit: ''
-  }))
+  return (
+    Array.from(itemMap.entries())
+      .map(([name, data]) => ({
+        name: resolveFaoItemName(name),
+        data: data.sort((a, b) => a.date.localeCompare(b.date)),
+        unit: ''
+      }))
+      // 只保留牛相关的指标
+      .filter((s) => {
+        const n = s.name
+        return n.includes('牛') || /cattle|beef|veal/i.test(n)
+      })
+  )
 }
 
 export function buildComtradeSeries(rows: any[]): {

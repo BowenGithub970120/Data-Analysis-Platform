@@ -201,6 +201,8 @@ export interface DairyAnnualItem {
   value: number
   /** 原生单位（来自 DB units 列）：'Thousand head' / 'Million pounds' 等 */
   unit?: string
+  /** USDA category 分类：Production indicators / Milk and feed price indicators 等 */
+  category?: string
 }
 
 /** 50 州奶用母牛（USA）—— 按州堆叠 */

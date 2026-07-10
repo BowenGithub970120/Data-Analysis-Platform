@@ -55,7 +55,7 @@ export const LARGE_TABLE_SAMPLE: Record<string, LargeTableSampleConfig> = {
   euro_meat_prod: {
     countryId: 'europe',
     table: 'euro_meat_prod',
-    defaultTopN: 20,
+    defaultTopN: 500,
     fetch: (p) => sampleEuropeMeatProd({ topN: p.topN })
   },
   mla_report6_indicators_by_saleyard: {

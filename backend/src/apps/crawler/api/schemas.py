@@ -362,26 +362,6 @@ class MooketLoginVerifyResponse(BaseModel):
     message: str = ""
 
 
-# ── Cattle Global 脚本白名单 ────────────────────────────────────────────────────
-
-VALID_CATTLE_GLOBAL_SCRIPTS = frozenset(
-    {
-        "run_all",
-        "acquire_all",
-        "europe",
-        "canada",
-        "new_zealand",
-        "comtrade",
-        "australia",
-        "argentina",
-        "climate",
-        "drought",
-        "spei",
-        "agro_climate",
-        "state_climate",
-        "fao",
-        "oecd",
-        "nass",
-        "owid",
-    }
-)
+# ━━ VALID_CATTLE_GLOBAL_SCRIPTS 已于 2026-07-10 移除 ━━
+# 原老架构 /api/v1/crawler/cattle_global/* 的脚本白名单已整体迁出。
+# 新 DDD 端点 /api/v1/cattle-global/* 使用 ALL_SOURCES（12 个 source_name）。

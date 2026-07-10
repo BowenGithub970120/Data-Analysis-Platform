@@ -6,21 +6,12 @@
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"
   >
-    <!-- 图6：CEPEA 活牛价格（Boi Gordo CEPEA/ESALQ）— 日度 -->
+    <!-- 图6：CEPEA 活牛价格 + IPEA 牛肉批发价指数 双轴图 -->
     <ChartTableCard
-      v-if="chart6Option"
-      title="CEPEA 活牛价格（Boi Gordo CEPEA/ESALQ）"
-      :option="chart6Option"
-      :meta="{ frequency: '日度', source: 'CEPEA', unit: 'BRL/arroba' }"
-      height="360px"
-    />
-
-    <!-- 图6b：IPEA 牛肉批发价指数 — 月度（独立图表，避免与日度 CEPEA 共享 x 轴被压缩） -->
-    <ChartTableCard
-      v-if="ipeaBeefIndexOption"
-      title="IPEA 牛肉批发价指数"
-      :option="ipeaBeefIndexOption"
-      :meta="{ frequency: '月度', source: 'IPEA', unit: '指数' }"
+      v-if="chart6DualOption"
+      title="CEPEA 活牛价格（Boi Gordo）"
+      :option="chart6DualOption"
+      :meta="{ frequency: '日度/月度', source: 'CEPEA / IPEA', unit: 'BRL/arroba + 指数' }"
       height="360px"
     />
 
@@ -97,7 +88,6 @@
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
   import {
     buildAreaChart,
-    buildSimpleLineChart,
     buildMultiLineChart,
     buildCandlestickChart,
     buildB3ContinuousChart
@@ -134,29 +124,111 @@
     return d.b3ContinuousByMonth[0] || null
   })
 
-  // ── 图6：CEPEA 活牛价格（Boi Gordo CEPEA/ESALQ）— 日度 ──
+  // ── 图6：CEPEA 活牛价格 + IPEA 牛肉批发价指数 双轴图 ──
 
-  const chart6Option = computed(() => {
+  const chart6DualOption = computed(() => {
     const d = props.data
-    if (!d || !d.cepeaIpeaDual.cepea.length) return null
-    return buildAreaChart(
-      d.cepeaIpeaDual.cepea,
-      'CEPEA 活牛价格（Boi Gordo CEPEA/ESALQ）',
-      undefined,
-      { frequency: '日度', source: 'CEPEA', unit: 'BRL/arroba' }
-    )
-  })
+    if (!d) return null
+    const cepeaData = d.cepeaIpeaDual.cepea || []
+    const ipeaData = d.cepeaIpeaDual.ipea || []
+    if (!cepeaData.length && !ipeaData.length) return null
 
-  // ── 图6b：IPEA 牛肉批发价指数 — 月度（独立折线图） ──
+    const sortedCepea = [...cepeaData].sort((a, b) => a.date.localeCompare(b.date))
+    const isMultiYear = sortedCepea.length > 24
 
-  const ipeaBeefIndexOption = computed(() => {
-    const d = props.data
-    if (!d || !d.cepeaIpeaDual.ipea.length) return null
-    return buildSimpleLineChart(d.cepeaIpeaDual.ipea, 'IPEA 牛肉批发价指数', {
-      frequency: '月度',
-      source: 'IPEA',
-      unit: '指数'
+    // 以 CEPEA 日期为主轴，IPEA 月度数据按月份前缀对齐
+    const cepeaDates = sortedCepea.map((p) => p.date)
+    const ipeaMap = new Map(ipeaData.map((p) => [p.date, p.value]))
+    const ipeaAligned: (number | null)[] = cepeaDates.map((dt) => {
+      if (ipeaMap.has(dt)) return ipeaMap.get(dt)!
+      const monthKey = dt.slice(0, 7)
+      for (const [k, v] of ipeaMap) {
+        if (k.startsWith(monthKey)) return v
+      }
+      return null
     })
+
+    return {
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'cross' },
+        formatter: (params: any) => {
+          if (!Array.isArray(params) || !params.length) return ''
+          const date = params[0].axisValue ?? ''
+          const lines = [`<strong>${date}</strong>`]
+          for (const p of params) {
+            if (p.value == null || isNaN(Number(p.value))) continue
+            const unit = p.seriesName === 'CEPEA 活牛价格' ? ' BRL/arroba' : ''
+            lines.push(
+              `${p.marker} ${p.seriesName}: <strong>${Number(p.value).toLocaleString('en-US', { maximumFractionDigits: 2 })}${unit}</strong>`
+            )
+          }
+          return lines.join('<br/>')
+        }
+      },
+      legend: {
+        data: ['CEPEA 活牛价格', 'IPEA 批发价指数'],
+        bottom: 0,
+        type: 'scroll',
+        textStyle: { fontSize: 11 }
+      },
+      xAxis: {
+        type: 'category',
+        data: cepeaDates,
+        axisLabel: { rotate: cepeaDates.length > 30 ? 45 : 0 }
+      },
+      yAxis: [
+        {
+          type: 'value',
+          name: 'BRL/arroba',
+          axisLabel: {
+            formatter: (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 0 })
+          }
+        },
+        {
+          type: 'value',
+          name: '指数',
+          axisLabel: {
+            formatter: (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 2 })
+          }
+        }
+      ],
+      series: [
+        {
+          name: 'CEPEA 活牛价格',
+          type: 'line',
+          data: sortedCepea.map((p) => p.value),
+          smooth: true,
+          connectNulls: true,
+          symbol: 'none',
+          areaStyle: { opacity: 0.1, color: '#5B8FF9' },
+          lineStyle: { width: 2, color: '#5B8FF9' },
+          itemStyle: { color: '#5B8FF9' }
+        },
+        {
+          name: 'IPEA 批发价指数',
+          type: 'line',
+          yAxisIndex: 1,
+          data: ipeaAligned,
+          smooth: true,
+          connectNulls: false,
+          symbol: 'none',
+          lineStyle: { width: 2, color: '#F6903D', type: 'dashed' },
+          itemStyle: { color: '#F6903D' }
+        }
+      ],
+      grid: isMultiYear
+        ? { top: 40, right: 80, bottom: 80, left: 60, containLabel: true }
+        : { left: 60, right: 80, top: 40, bottom: 60, containLabel: true },
+      ...(isMultiYear
+        ? {
+            dataZoom: [
+              { type: 'slider', start: 0, end: 100, bottom: 30, height: 16 },
+              { type: 'inside', start: 0, end: 100 }
+            ]
+          }
+        : {})
+    }
   })
 
   // ── CEPEA Preços BRL：BRL/arroba 单轴 ──
@@ -246,8 +318,7 @@
 
   const chartCount = computed(() => {
     let n = 0
-    if (chart6Option.value) n++
-    if (ipeaBeefIndexOption.value) n++
+    if (chart6DualOption.value) n++
     if (cepeaPrecosBrlOption.value) n++
     if (cepeaPrecosUsdOption.value) n++
     if (cepeaBezerroPesoOption.value) n++

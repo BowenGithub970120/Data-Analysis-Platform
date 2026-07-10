@@ -96,21 +96,21 @@
       height="360px"
     />
 
-    <!-- 图5a：全国屠宰总量趋势（IBGE slaughter_monthly） -->
+    <!-- 图5：全国屠宰总量 + 胴体总重量双轴折线图 -->
     <ChartTableCard
-      v-if="chart5NationalQuantityOption"
-      title="全国屠宰总量趋势"
-      :option="chart5NationalQuantityOption"
-      :meta="{ frequency: '季度', source: 'IBGE', unit: '头' }"
+      v-if="chart5NationalDualOption"
+      title="全国屠宰总量与胴体总重量趋势"
+      :option="chart5NationalDualOption"
+      :meta="{ frequency: '季度', source: 'IBGE', unit: '头 / kg' }"
       height="360px"
     />
 
-    <!-- 图5b：全国胴体总重量趋势（IBGE slaughter_monthly） -->
+    <!-- 图6：全国胴体均重趋势 -->
     <ChartTableCard
-      v-if="chart5NationalWeightOption"
-      title="全国胴体总重量趋势"
-      :option="chart5NationalWeightOption"
-      :meta="{ frequency: '季度', source: 'IBGE', unit: 'kg' }"
+      v-if="chart6AvgWeightOption"
+      title="全国胴体均重趋势"
+      :option="chart6AvgWeightOption"
+      :meta="{ frequency: '季度', source: 'IBGE', unit: 'kg/头' }"
       height="360px"
     />
   </ChainSection>
@@ -334,28 +334,203 @@
     })
   })
 
-  // ── 图5a：全国屠宰总量趋势（IBGE slaughter_monthly） ──
+  // ── 图5：全国屠宰总量 + 胴体总重量双轴折线图 ──
 
-  const chart5NationalQuantityOption = computed(() => {
+  const chart5NationalDualOption = computed(() => {
     const d = props.data
-    if (!d || !d.nationalSlaughterQuantity.length) return null
-    return buildMultiLineChart(d.nationalSlaughterQuantity, '全国屠宰总量趋势', {
-      frequency: '季度',
-      source: 'IBGE',
-      unit: '头'
-    })
+    if (!d) return null
+
+    const qtySeries = d.nationalSlaughterQuantity?.[0]
+    const wtSeries = d.nationalSlaughterWeight?.[0]
+    if (!qtySeries?.data?.length && !wtSeries?.data?.length) return null
+
+    // 按日期对齐
+    const qtyMap = new Map(qtySeries?.data?.map((p: any) => [p.date, p.value]) || [])
+    const wtMap = new Map(wtSeries?.data?.map((p: any) => [p.date, p.value]) || [])
+
+    const allDates = Array.from(new Set([...qtyMap.keys(), ...wtMap.keys()])).sort()
+    const isMultiYear = allDates.length > 24
+
+    const qtyData = allDates.map((d) => qtyMap.get(d) ?? null)
+    const wtData = allDates.map((d) => wtMap.get(d) ?? null)
+
+    return {
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'cross' },
+        formatter: (params: any) => {
+          if (!Array.isArray(params) || !params.length) return ''
+          const date = params[0].axisValue ?? ''
+          const lines = [`<strong>${date}</strong>`]
+          for (const p of params) {
+            if (p.value == null || isNaN(Number(p.value))) continue
+            const v = Number(p.value)
+            lines.push(
+              `${p.marker} ${p.seriesName}: <strong>${v.toLocaleString('en-US', { maximumFractionDigits: 0 })}</strong>`
+            )
+          }
+          return lines.join('<br/>')
+        }
+      },
+      legend: {
+        data: ['屠宰头数', '胴体总重量'],
+        bottom: 0,
+        type: 'scroll',
+        textStyle: { fontSize: 11 }
+      },
+      xAxis: {
+        type: 'category',
+        data: allDates,
+        axisLabel: { rotate: allDates.length > 30 ? 45 : 0 }
+      },
+      yAxis: [
+        {
+          type: 'value',
+          name: '头数',
+          axisLabel: {
+            formatter: (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 0 })
+          }
+        },
+        {
+          type: 'value',
+          name: '重量 (kg)',
+          axisLabel: {
+            formatter: (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 0 })
+          }
+        }
+      ],
+      series: [
+        {
+          name: '屠宰头数',
+          type: 'line',
+          data: qtyData,
+          smooth: true,
+          connectNulls: true,
+          symbol: 'none',
+          lineStyle: { width: 2, color: '#5B8FF9' },
+          itemStyle: { color: '#5B8FF9' }
+        },
+        {
+          name: '胴体总重量',
+          type: 'line',
+          yAxisIndex: 1,
+          data: wtData,
+          smooth: true,
+          connectNulls: true,
+          symbol: 'none',
+          lineStyle: { width: 2, color: '#F6903D' },
+          itemStyle: { color: '#F6903D' }
+        }
+      ],
+      grid: isMultiYear
+        ? { top: 40, right: 80, bottom: 80, left: 60, containLabel: true }
+        : { left: 60, right: 80, top: 40, bottom: 60, containLabel: true },
+      ...(isMultiYear
+        ? {
+            dataZoom: [
+              {
+                type: 'slider',
+                start: Math.max(0, Math.round(((allDates.length - 40) / allDates.length) * 100)),
+                end: 100,
+                bottom: 30,
+                height: 16
+              },
+              {
+                type: 'inside',
+                start: Math.max(0, Math.round(((allDates.length - 40) / allDates.length) * 100)),
+                end: 100
+              }
+            ]
+          }
+        : {})
+    }
   })
 
-  // ── 图5b：全国胴体总重量趋势（IBGE slaughter_monthly） ──
+  // ── 图6：全国胴体均重趋势（独立折线图，y轴不从0开始） ──
 
-  const chart5NationalWeightOption = computed(() => {
+  const chart6AvgWeightOption = computed(() => {
     const d = props.data
-    if (!d || !d.nationalSlaughterWeight.length) return null
-    return buildMultiLineChart(d.nationalSlaughterWeight, '全国胴体总重量趋势', {
-      frequency: '季度',
-      source: 'IBGE',
-      unit: 'kg'
+    if (!d) return null
+
+    const qtySeries = d.nationalSlaughterQuantity?.[0]
+    const wtSeries = d.nationalSlaughterWeight?.[0]
+    if (!qtySeries?.data?.length || !wtSeries?.data?.length) return null
+
+    // 按日期对齐
+    const qtyMap = new Map(qtySeries.data.map((p: any) => [p.date, p.value]))
+    const wtMap = new Map(wtSeries.data.map((p: any) => [p.date, p.value]))
+
+    const allDates = Array.from(new Set([...qtyMap.keys(), ...wtMap.keys()])).sort()
+    const isMultiYear = allDates.length > 24
+
+    const avgWtData = allDates.map((d) => {
+      const q = qtyMap.get(d)
+      const w = wtMap.get(d)
+      if (q == null || w == null || q === 0) return null
+      return { date: d, value: w / q }
     })
+
+    return {
+      tooltip: {
+        trigger: 'axis',
+        formatter: (params: any) => {
+          const p = Array.isArray(params) ? params[0] : params
+          if (!p || p.value == null) return ''
+          const v = Number(p.value)
+          return `<strong>${p.axisValue}</strong><br/>${p.marker} 胴体均重: <strong>${v.toFixed(1)} kg/头</strong>`
+        }
+      },
+      legend: {
+        data: ['胴体均重'],
+        bottom: 0,
+        textStyle: { fontSize: 11 }
+      },
+      xAxis: {
+        type: 'category',
+        data: allDates,
+        axisLabel: { rotate: allDates.length > 30 ? 45 : 0 }
+      },
+      yAxis: {
+        type: 'value',
+        name: 'kg/头',
+        scale: true, // y轴不从0开始
+        axisLabel: { formatter: (v: number) => v.toFixed(1) }
+      },
+      series: [
+        {
+          name: '胴体均重',
+          type: 'line',
+          data: avgWtData.map((d) => d?.value ?? null),
+          smooth: true,
+          connectNulls: true,
+          symbol: 'none',
+          lineStyle: { width: 2, color: '#9270CA' },
+          itemStyle: { color: '#9270CA' },
+          areaStyle: { opacity: 0.08, color: '#9270CA' }
+        }
+      ],
+      grid: isMultiYear
+        ? { top: 40, right: 20, bottom: 80, left: 60, containLabel: true }
+        : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
+      ...(isMultiYear
+        ? {
+            dataZoom: [
+              {
+                type: 'slider',
+                start: Math.max(0, Math.round(((allDates.length - 40) / allDates.length) * 100)),
+                end: 100,
+                bottom: 30,
+                height: 16
+              },
+              {
+                type: 'inside',
+                start: Math.max(0, Math.round(((allDates.length - 40) / allDates.length) * 100)),
+                end: 100
+              }
+            ]
+          }
+        : {})
+    }
   })
 
   // ── 图表数量 ──
@@ -368,8 +543,8 @@
     if (chart2Option.value) n++
     if (chart3Option.value) n++
     if (chart4Option.value) n++
-    if (chart5NationalQuantityOption.value) n++
-    if (chart5NationalWeightOption.value) n++
+    if (chart5NationalDualOption.value) n++
+    if (chart6AvgWeightOption.value) n++
     return n
   })
 </script>

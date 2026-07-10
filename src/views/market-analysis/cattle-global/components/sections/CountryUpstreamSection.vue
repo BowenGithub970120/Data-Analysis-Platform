@@ -1,25 +1,41 @@
 <template>
   <div class="cgv2-cs-upstream">
     <ChartTableCard
-      v-if="hasPriceTrend"
+      v-if="hasPriceTrend && countryId !== 'new_zealand' && countryId !== 'europe'"
       title="国际价格趋势（FAO 牛肉指数）"
       :option="priceTrendOption"
-      :meta="data.overview.priceTrendMeta"
+      :meta="priceTrendMetaWithoutUnit"
       :loading="loading"
       height="360px"
     />
-    <CountryEmptyState v-else :variant="priceTrendEmptyVariant" />
+    <CountryEmptyState v-else-if="false" :variant="priceTrendEmptyVariant" />
     <ChartTableCard
-      v-if="hasTrade"
-      title="进出口贸易流（牛肉产品，USD）"
+      v-if="
+        hasTrade &&
+        countryId !== 'uruguay' &&
+        countryId !== 'usa' &&
+        countryId !== 'canada' &&
+        countryId !== 'australia' &&
+        countryId !== 'new_zealand' &&
+        countryId !== 'europe'
+      "
+      title="进出口贸易流"
       :option="tradeMixedOption"
       :meta="data.trade.mixedMeta"
       :loading="loading"
       height="360px"
     />
     <ChartTableCard
-      v-if="hasNet"
-      title="净出口额（牛肉，USD）"
+      v-if="
+        hasNet &&
+        countryId !== 'uruguay' &&
+        countryId !== 'usa' &&
+        countryId !== 'canada' &&
+        countryId !== 'australia' &&
+        countryId !== 'new_zealand' &&
+        countryId !== 'europe'
+      "
+      title="净出口额"
       :option="netTradeOption"
       :meta="data.trade.netTradeMeta"
       :loading="loading"
@@ -28,7 +44,7 @@
     <!-- 加拿大上游：饲料作物 + 种子压榨（仅 Canada 显示） -->
     <ChartTableCard
       v-if="hasCropAcreage"
-      title="饲料作物播种面积（加拿大全国，玉米/大豆，年度）"
+      title="饲料作物播种面积"
       :option="cropAcreageOption"
       :meta="canadaUpstreamMeta"
       :loading="loading"
@@ -36,7 +52,7 @@
     />
     <ChartTableCard
       v-if="hasSeedCrush"
-      title="油籽压榨量（加拿大，大豆/菜籽，月度）"
+      title="油籽压榨量"
       :option="seedCrushOption"
       :meta="canadaUpstreamMeta"
       :loading="loading"
@@ -94,6 +110,14 @@
   const priceTrendEmptyVariant = computed(() =>
     props.countryId === 'europe' || props.countryId === 'new_zealand' ? 'no-plan' : 'db-missing'
   )
+  // NZ 上游价格趋势不显示单位（设计决策：无独立价格数据源）
+  const priceTrendMetaWithoutUnit = computed(() => {
+    const meta = props.data.overview.priceTrendMeta
+    if (props.countryId === 'new_zealand' && meta) {
+      return { ...meta, unit: '' }
+    }
+    return meta
+  })
   const priceTrendOption = computed(() =>
     buildAreaChart(props.data.overview.priceTrend, '国际价格趋势')
   )
