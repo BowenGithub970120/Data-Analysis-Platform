@@ -58,7 +58,7 @@
     const jonesData = data.map((d) => d.jones)
     const dnData = data.map((d) => d.dn)
     return {
-      title: { text: '全球年均温度异常 (℃)', left: 'center', textStyle: { fontSize: 14 } },
+      title: { text: '全球年均温度异常', left: 'center', textStyle: { fontSize: 14 } },
       tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
       legend: { data: ['Jones 方法', 'DN 方法'], bottom: 30, textStyle: { fontSize: 11 } },
       xAxis: { type: 'category', data: dates, axisLabel: { rotate: dates.length > 30 ? 45 : 0 } },

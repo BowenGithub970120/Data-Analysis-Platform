@@ -8,7 +8,7 @@
   >
     <ChartTableCard
       v-if="c1Option"
-      title="公牛价 Novillos ARS+USD"
+      title="公牛价 Novillos"
       :meta="{ frequency: '月度', source: 'MAGyP', unit: 'ARS/kg / USD/kg' }"
       :option="c1Option"
       height="380px"

@@ -12,7 +12,7 @@
     <!-- 卡片 2：PPI 肉牛本币 + 美元 — 双轴合并图 -->
     <ChartTableCard
       v-if="countryId === 'canada' && cadUsdDualOption"
-      title="PPI 肉牛价格（StatCan，CAD + USD）"
+      title="PPI 肉牛价格"
       :option="cadUsdDualOption"
       :meta="{ frequency: '月度', source: 'StatCan', unit: '' }"
       :loading="loading"
@@ -177,7 +177,7 @@
           unit,
           buildMultiLineChart(
             group.map((s) => ({ name: tMulti(s.name), data: s.data, unit: s.unit })),
-            props.countryId === 'australia' ? '分类价格对比' : `分类价格对比 (${unit})`
+            props.countryId === 'australia' ? '分类价格对比' : `分类价格对比`
           )
         )
       }

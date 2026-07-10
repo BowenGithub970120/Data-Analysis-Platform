@@ -8,14 +8,14 @@
   >
     <ChartTableCard
       v-if="faoPriceUsdOption"
-      title="FAO 牛肉生产者价格"
+      title="牛肉生产者价格"
       :meta="{ frequency: '年度', source: 'FAO', unit: '' }"
       :option="faoPriceUsdOption"
       height="360px"
     />
     <ChartTableCard
       v-if="faoPricePpiOption"
-      title="FAO 牛肉生产者价格指数 (PPI)"
+      title="牛肉生产者价格指数 (PPI)"
       :meta="{ frequency: '年度', source: 'FAO', unit: 'PPI (2014-2016=100)' }"
       :option="faoPricePpiOption"
       height="360px"

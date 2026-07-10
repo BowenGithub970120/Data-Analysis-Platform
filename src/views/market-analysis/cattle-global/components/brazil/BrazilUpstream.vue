@@ -9,7 +9,7 @@
     <!-- 图A1：FAO 牛肉产业生产者价格 (USD/tonne) 多折线图 -->
     <ChartTableCard
       v-if="faoPriceUsdOption"
-      title="FAO 牛肉产业生产者价格 (USD/tonne)"
+      title="牛肉产业生产者价格"
       :meta="{ frequency: '年度', source: 'FAO', unit: 'USD/tonne' }"
       :option="faoPriceUsdOption"
       height="360px"
@@ -18,7 +18,7 @@
     <!-- 图A2：FAO 牛肉产业生产者价格指数 (PPI) 多折线图 -->
     <ChartTableCard
       v-if="faoPricePpiOption"
-      title="FAO 牛肉产业生产者价格指数 (PPI)"
+      title="牛肉产业生产者价格指数 (PPI)"
       :meta="{ frequency: '年度', source: 'FAO', unit: '指数 (2014-2016=100)' }"
       :option="faoPricePpiOption"
       height="360px"

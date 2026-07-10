@@ -8,21 +8,21 @@
   >
     <ChartTableCard
       v-if="b1aOption"
-      title="全国屠宰量（头）"
+      title="全国屠宰量"
       :meta="{ frequency: '月度', source: 'MAGyP', unit: '头' }"
       :option="b1aOption"
       height="360px"
     />
     <ChartTableCard
       v-if="b1bOption"
-      title="全国产量（千吨，带骨）+ 同比变化率"
+      title="全国产量 + 同比变化率"
       :meta="{ frequency: '月度', source: 'MAGyP', unit: '千吨 / %' }"
       :option="b1bOption"
       height="400px"
     />
     <ChartTableCard
       v-if="b1cOption"
-      title="全国胴体重（kg/头，MAGyP）"
+      title="全国胴体重"
       :meta="{ frequency: '月度', source: 'MAGyP', unit: 'kg/头' }"
       :option="b1cOption"
       height="360px"
@@ -43,7 +43,7 @@
     </ChartTableCard>
     <ChartTableCard
       v-if="b3Option"
-      title="平均胴体重历史（IPCVA）"
+      title="平均胴体重历史"
       :meta="{ frequency: '月度', source: 'IPCVA', unit: 'kg/头' }"
       :option="b3Option"
       height="300px"
@@ -74,7 +74,7 @@
     <!-- B8a：IGMAG 价格指数（指数） -->
     <ChartTableCard
       v-if="b8aIgmagOption"
-      title="MAG价格指数（IGMAG）"
+      title="价格指数（IGMAG）"
       :meta="{ frequency: '月度', source: 'MAGyP', unit: '指数' }"
       :option="b8aIgmagOption"
       height="380px"

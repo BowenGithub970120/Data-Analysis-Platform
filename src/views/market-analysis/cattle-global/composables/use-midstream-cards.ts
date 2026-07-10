@@ -259,7 +259,7 @@ export function useMidstreamCards(
     o.push({
       k: 'u4',
       has: c('slaughterByEstablishment'),
-      t: '屠宰按屠宰场 Top 15（牛，月度堆叠头数）',
+      t: '屠宰按屠宰场 Top 15（牛，月度堆叠）',
       m: M.UY,
       h: '360px',
       o: computed(() => {
@@ -538,7 +538,7 @@ export function useMidstreamCards(
     o.push({
       k: 'ca1',
       has: c('farmPrices'),
-      t: '农场产品价格（10 省平均，CAD/百公斤）',
+      t: '农场产品价格（10 省平均）',
       m: M.CA,
       h: '360px',
       o: computed(() =>
@@ -628,7 +628,7 @@ export function useMidstreamCards(
         }
         const entries = Array.from(groups.entries()).slice(0, 6)
         const s = entries.map(([name, data]) => ({ name, data, unit: '数量' }))
-        return buildMultiLineChart(s, 'EU 肉品产量（按 meat × unit 分组）')
+        return buildMultiLineChart(s, 'EU 牛肉产量（按单位分组）')
       })
     })
 

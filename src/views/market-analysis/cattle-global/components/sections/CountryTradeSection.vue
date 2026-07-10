@@ -233,7 +233,7 @@
   const mercadoOption = computed(() =>
     buildTreemapChart(
       props.data.extended.exportByMercado.map((p) => ({ name: tMercado(p.name), value: p.value })),
-      '出口按大洲（USD）'
+      '出口按大洲'
     )
   )
   // 图5：出口按产品（月度时间序列堆叠）

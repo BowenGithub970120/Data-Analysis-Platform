@@ -9,7 +9,7 @@
     <!-- 图6：CEPEA 活牛价格 + IPEA 牛肉批发价指数 双轴图 -->
     <ChartTableCard
       v-if="chart6DualOption"
-      title="CEPEA 活牛价格（Boi Gordo）"
+      title="活牛价格（Boi Gordo）"
       :option="chart6DualOption"
       :meta="{ frequency: '日度/月度', source: 'CEPEA / IPEA', unit: 'BRL/arroba + 指数' }"
       height="360px"
@@ -18,7 +18,7 @@
     <!-- CEPEA Preços BRL：BRL/arroba 单轴 -->
     <ChartTableCard
       v-if="cepeaPrecosBrlOption"
-      title="CEPEA 牛肉产业价格（BRL/arroba）"
+      title="牛肉产业价格"
       :option="cepeaPrecosBrlOption"
       :meta="{ frequency: '日度', source: 'CEPEA', unit: 'BRL/arroba' }"
       height="360px"
@@ -27,7 +27,7 @@
     <!-- CEPEA Preços USD：USD/arroba 单轴 -->
     <ChartTableCard
       v-if="cepeaPrecosUsdOption"
-      title="CEPEA 牛肉产业价格（USD/arroba）"
+      title="牛肉产业价格"
       :option="cepeaPrecosUsdOption"
       :meta="{ frequency: '日度', source: 'CEPEA', unit: 'USD/arroba' }"
       height="360px"
@@ -36,7 +36,7 @@
     <!-- CEPEA 犊牛 MS 体重 -->
     <ChartTableCard
       v-if="cepeaBezerroPesoOption"
-      title="CEPEA 犊牛 MS 体重"
+      title="犊牛 MS 体重"
       :option="cepeaBezerroPesoOption"
       :meta="{ frequency: '日度', source: 'CEPEA', unit: 'kg' }"
       height="360px"
@@ -45,7 +45,7 @@
     <!-- 图7：IPEA 牛肉/活牛价比（面积折线图） -->
     <ChartTableCard
       v-if="chart7Option"
-      title="IPEA 牛肉/活牛价比（PR 州）"
+      title="牛肉/活牛价比（PR 州）"
       :option="chart7Option"
       :meta="{ frequency: '日度', source: 'IPEA / DERAL', unit: '指数' }"
       height="360px"

@@ -67,7 +67,7 @@
     const map = new Map<string, any>()
     for (const [unit, group] of Object.entries(unitGroups.value)) {
       if (group.length > 0) {
-        map.set(unit, buildMultiLineChart(group, `KPI 趋势 - ${unit}`))
+        map.set(unit, buildMultiLineChart(group, `KPI 趋势`))
       }
     }
     return map

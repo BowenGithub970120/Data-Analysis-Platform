@@ -2,7 +2,7 @@
   <div class="cgv2-cs-upstream">
     <ChartTableCard
       v-if="hasPriceTrend && countryId !== 'new_zealand' && countryId !== 'europe'"
-      title="国际价格趋势（FAO 牛肉指数）"
+      title="国际价格趋势（牛肉指数）"
       :option="priceTrendOption"
       :meta="priceTrendMetaWithoutUnit"
       :loading="loading"

@@ -51,6 +51,6 @@
 
   // E2 OLR 面积图
   const olrOption = computed<EChartsCoreOption>(() =>
-    buildAreaChart(props.data.olr, 'OLR 异常 (W/m²)', '#f97316', CLIMATE_META.olr)
+    buildAreaChart(props.data.olr, 'OLR 异常', '#f97316', CLIMATE_META.olr)
   )
 </script>

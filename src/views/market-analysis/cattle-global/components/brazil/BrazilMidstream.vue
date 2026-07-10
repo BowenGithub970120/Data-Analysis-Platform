@@ -165,7 +165,7 @@
   const chart1Title = computed(() => {
     const freqLabel = frequencyLabels[slaughterFrequency.quantity]
     const modeLabel = slaughterMode.quantity === 'share' ? '占比' : ''
-    return `各州屠宰头数${modeLabel}（堆积，分州合计≈全国趋势） — ${freqLabel}`
+    return `各州屠宰量${modeLabel}（堆积，分州合计≈全国趋势） — ${freqLabel}`
   })
 
   const chart1Meta = computed(() => {
