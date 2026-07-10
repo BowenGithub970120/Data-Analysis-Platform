@@ -181,7 +181,7 @@ const filteredPerms = computed<PermItem[]>(() => {
   return list;
 });
 
-function filterMenuNode(value: string, data: MenuNode): boolean {
+function filterMenuNode(value: string, data: any): boolean {
   if (!value) return true;
   return data.title.toLowerCase().includes(value.toLowerCase());
 }

@@ -128,7 +128,7 @@ function countNodes(nodes: MenuNode[]): number {
   return n;
 }
 
-function filterNode(value: string, data: MenuNode): boolean {
+function filterNode(value: string, data: any): boolean {
   if (!value) return true;
   const kw = value.toLowerCase();
   return data.title.toLowerCase().includes(kw) || (data.path || "").toLowerCase().includes(kw);

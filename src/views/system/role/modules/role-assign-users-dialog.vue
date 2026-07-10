@@ -208,7 +208,7 @@ async function onSave(): Promise<void> {
     const { data: roleRow } = await supabase
       .from("roles")
       .select("id, role_code, role_name")
-      .eq("id", props.roleId)
+      .eq("id", props.roleId!)
       .single();
     if (!roleRow) {
       ElMessage.error("角色不存在");
