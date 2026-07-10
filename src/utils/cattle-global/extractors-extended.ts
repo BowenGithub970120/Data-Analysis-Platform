@@ -608,13 +608,15 @@ export function extractNzSlaughterByType(
   return out
 }
 
-/** 35. EU 肉品产量多指标（euro_meat_prod 按 meat_zh × year）*/
+/** 35. EU 肉品产量多指标（euro_meat_prod 仅保留牛肉，按 meat_zh × year）*/
 export function extractEuroMeatProd(
   countryId: import('@/types/cattle-global').CountryId,
   tables: Record<string, any[]>
 ): import('@/types/cattle-global').EuroMeatProdItem[] {
   if (countryId !== 'europe') return []
-  const t = tbl(tables, 'euro_meat_prod')
+  const t = tbl(tables, 'euro_meat_prod').filter(
+    (r) => r.meat_zh === '牛肉总计' || r.meat_zh === '牛肉'
+  )
   const out: import('@/types/cattle-global').EuroMeatProdItem[] = []
   for (const r of t) {
     const yr = num(r.year)

@@ -1201,8 +1201,16 @@ export function extractInventoryByCategory(
       break
     }
     case 'australia': {
-      // aus_slaughter_v2 state='Australia' lstock_slaught 分类
-      const t = tbl(tables, 'aus_slaughter_v2').filter((r) => r.state === 'Australia')
+      // aus_slaughter_v2 state='Australia' 牛类 4 类（按用户原则"不要猪羊鸡"）
+      const cattleTypes = new Set([
+        'Cattle (excl. calves)',
+        'Calves',
+        'Bulls, bullocks and steers',
+        'Cows and heifers'
+      ])
+      const t = tbl(tables, 'aus_slaughter_v2').filter(
+        (r) => r.state === 'Australia' && cattleTypes.has(r.lstock_slaught)
+      )
       for (const r of t) {
         result.push({
           date: normDate(String(r.period)),
@@ -1213,8 +1221,12 @@ export function extractInventoryByCategory(
       break
     }
     case 'new_zealand': {
-      // nz_livestock 按 livestock 分类
-      const t = tbl(tables, 'nz_livestock').filter((r) => r.area === 'Total New Zealand')
+      // nz_livestock 按 livestock 分类（排除羊/鹿/马 — 仅保留牛类）
+      const t = tbl(tables, 'nz_livestock').filter(
+        (r) =>
+          r.area === 'Total New Zealand' &&
+          /Beef|Steers|Heifers|Breeding bulls|Cattle|Dairy cows/i.test(r.livestock || '')
+      )
       for (const r of t) {
         const ym = String(r.year || '').match(/(\d{4})/)
         if (!ym) continue
