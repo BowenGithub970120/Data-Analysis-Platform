@@ -9,7 +9,16 @@
         :loading="loading"
         :height="c.h"
         class="cgv2-cs-midstream__card"
-      />
+      >
+        <template v-if="c.k === 'u2'" #actions>
+          <el-switch
+            v-model="showU2PreviousYear"
+            active-text="含上年对比"
+            inactive-text="仅当年"
+            size="small"
+          />
+        </template>
+      </ChartTableCard>
       <div v-else-if="c.e" class="cgv2-cs-midstream__empty-cell"
         ><CountryEmptyState :variant="c.e.v" :meta="c.e.m"
       /></div>
@@ -30,7 +39,11 @@
   import { useMidstreamCards } from '../../composables/use-midstream-cards'
 
   const props = defineProps<CountrySectionProps>()
-  const cards = useMidstreamCards(props.countryId, props.data, props.loading)
+  const { cards, showU2PreviousYear } = useMidstreamCards(
+    props.countryId,
+    props.data,
+    props.loading
+  )
 </script>
 
 <style scoped lang="scss">

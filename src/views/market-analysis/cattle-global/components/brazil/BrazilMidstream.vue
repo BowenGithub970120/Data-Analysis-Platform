@@ -165,7 +165,7 @@
   const chart1Title = computed(() => {
     const freqLabel = frequencyLabels[slaughterFrequency.quantity]
     const modeLabel = slaughterMode.quantity === 'share' ? '占比' : ''
-    return `各州屠宰头数${modeLabel}（堆积） — ${freqLabel}`
+    return `各州屠宰头数${modeLabel}（堆积，分州合计≈全国趋势） — ${freqLabel}`
   })
 
   const chart1Meta = computed(() => {
@@ -211,7 +211,7 @@
   const chart1WeightTitle = computed(() => {
     const freqLabel = frequencyLabels[slaughterFrequency.weight]
     const modeLabel = slaughterMode.weight === 'share' ? '占比' : ''
-    return `各州胴体总重量${modeLabel}（堆积） — ${freqLabel}`
+    return `各州胴体总重量${modeLabel}（堆积，分州合计≈全国趋势） — ${freqLabel}`
   })
 
   const chart1WeightMeta = computed(() => {
@@ -257,7 +257,7 @@
   const chart1UnitsTitle = computed(() => {
     const freqLabel = frequencyLabels[slaughterFrequency.units]
     const modeLabel = slaughterMode.units === 'share' ? '占比' : ''
-    return `各州屠宰场数${modeLabel}（堆积） — ${freqLabel}`
+    return `各州屠宰场数${modeLabel}（堆积，分州合计≈全国趋势） — ${freqLabel}`
   })
 
   const chart1UnitsMeta = computed(() => {

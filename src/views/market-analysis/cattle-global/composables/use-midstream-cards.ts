@@ -5,7 +5,7 @@
  * 翻译用 MIDSTREAM_LABELS，元数据用 MIDSTREAM_META。
  */
 
-import { computed, type ComputedRef } from 'vue'
+import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import type { CountryAggregatedData, CountryId } from '@/types/cattle-global'
 import { MIDSTREAM_LABELS, MIDSTREAM_META } from '@/utils/cattle-global/midstream-labels'
 import {
@@ -74,8 +74,11 @@ export function useMidstreamCards(
   countryId: CountryId,
   data: CountryAggregatedData,
   _loading?: boolean
-): ComputedRef<MidstreamCard[]> {
-  return computed(() => {
+): { cards: ComputedRef<MidstreamCard[]>; showU2PreviousYear: Ref<boolean> } {
+  /** U2 上年对比开关（默认关闭，避免 12 条线拥挤） */
+  const showU2PreviousYear = ref(false)
+
+  const cards = computed(() => {
     const d = data
     const c = (k: keyof typeof d.extended): boolean => (d.extended[k] as any[]).length > 0
 
@@ -201,7 +204,7 @@ export function useMidstreamCards(
         if (dl.length === 1) return buildDualLineChart(dl[0], { name: '', data: [] })
         if (dl.length === 2) return buildDualLineChart(dl[0], dl[1])
         return buildMultiLineChart(
-          dl.map((s) => ({ name: s.name, data: s.data, unit: '头' })),
+          dl.map((s) => ({ name: s.name, data: s.data, unit: (s as any).unit || '头' })),
           '屠宰量/产量/存栏量'
         )
       })
@@ -238,14 +241,16 @@ export function useMidstreamCards(
           (r) => t(r.category),
           (r) => ({ date: r.date, value: r.cabezas })
         )
-        const b = groupBy(
-          d.extended.slaughterByEspecie,
-          (r) => t(r.category),
-          (r) => ({ date: r.date, value: r.cabezas_py })
-        )
         const s = []
         for (const [k, dd] of a) s.push({ name: k, data: dd, unit: '头' })
-        for (const [k, dd] of b) s.push({ name: `${k}（上年）`, data: dd, unit: '头' })
+        if (showU2PreviousYear.value) {
+          const b = groupBy(
+            d.extended.slaughterByEspecie,
+            (r) => t(r.category),
+            (r) => ({ date: r.date, value: r.cabezas_py })
+          )
+          for (const [k, dd] of b) s.push({ name: `${k}（上年）`, data: dd, unit: '头' })
+        }
         return buildMultiLineChart(s.slice(0, 6), '屠宰按物种（Bovinos，含上年对比）')
       })
     })
@@ -780,4 +785,6 @@ export function useMidstreamCards(
 
     return o
   })
+
+  return { cards, showU2PreviousYear }
 }

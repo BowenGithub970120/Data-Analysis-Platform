@@ -1,12 +1,5 @@
 <template>
   <div class="cgv2-cs-downstream">
-    <!-- 关键指标折线图（替代 KpiCards：直接展示后端时间序列） -->
-    <CountryKeyMetricTrend
-      v-if="keyMetricSeries.length > 0"
-      :country-id="countryId"
-      :series="keyMetricSeries"
-      :loading="loading"
-    />
     <!-- 卡片 1：PPI 肉牛价格指数 2014-2016=100 — 单图（Canada 专属，其他国家显示对应多线） -->
     <ChartTableCard
       v-if="countryId === 'canada' && ppiIndexSeries"
@@ -130,7 +123,7 @@
 <script setup lang="ts">
   /**
    * CountryDownstreamSection — 下游段（价格与期货）
-   * CountryKeyMetricTrend + 基础图（价格多线）
+   * 基础图（价格多线）
    * + Canada 专属：FAO PPI 肉牛 — 3 张独立折线图（指数 / 本币 / 美元）
    * 改动：删除"分类按头价值（多指标）"重复图（4 条线全画在一起，重复且难读）
    * 改动：删除"双轴对比图"（CAD 与 USD 单位差 1.4 倍，没必要双轴）
@@ -141,29 +134,12 @@
   import { computed } from 'vue'
   import type { CountrySectionProps } from './country-section-types'
   import type { PriceSeries } from '@/types/cattle-global'
-  import CountryKeyMetricTrend from './CountryKeyMetricTrend.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import CountryEmptyState from '../empty/CountryEmptyState.vue'
   import { buildMultiLineChart, buildStackedBarChart } from '@/utils/cattle-global/echarts-builder'
   import { MIDSTREAM_LABELS } from '@/utils/cattle-global/midstream-labels'
 
   const props = defineProps<CountrySectionProps>()
-
-  // 关键指标折线数据（来自 KPI sparkline）
-  const keyMetricSeries = computed<PriceSeries[]>(() => {
-    const out: PriceSeries[] = []
-    for (const k of props.data.overview.kpis) {
-      if (k.sparkline && k.sparkline.length >= 2) {
-        out.push({
-          name: k.label,
-          data: k.sparkline,
-          unit: k.unit,
-          source: k.source || 'INAC'
-        } as PriceSeries)
-      }
-    }
-    return out
-  })
 
   // 下游价格系列名翻译
   const MULTILINE_LABEL_MAP: Record<string, string> = {

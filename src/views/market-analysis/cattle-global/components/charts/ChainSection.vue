@@ -65,8 +65,8 @@
 
   const iconMap: Record<string, string> = {
     upstream: '🔼',
-    midstream: '⛓',
-    downstream: '⛓',
+    midstream: '🏭',
+    downstream: '💰',
     enso: '🌊',
     amplifier: '🔁',
     regional: '🎯',
@@ -84,44 +84,52 @@
 <style lang="scss" scoped>
   .cgv2-chain-section {
     --chain-color: #3b82f6;
-    --chain-bg: rgba(59, 130, 246, 0.06);
+    --chain-bg: rgb(59 130 246 / 6%);
+
     margin-top: 16px;
-    border-radius: 8px;
     overflow: hidden;
     background: var(--default-box-color);
+    border-radius: 8px;
     box-shadow: var(--shadow-xs);
 
     &[data-chain='upstream'] {
       --chain-color: #10b981;
-      --chain-bg: rgba(16, 185, 129, 0.06);
+      --chain-bg: rgb(16 185 129 / 6%);
     }
+
     &[data-chain='midstream'] {
       --chain-color: #3b82f6;
-      --chain-bg: rgba(59, 130, 246, 0.06);
+      --chain-bg: rgb(59 130 246 / 6%);
     }
+
     &[data-chain='downstream'] {
       --chain-color: #f59e0b;
-      --chain-bg: rgba(245, 158, 11, 0.06);
+      --chain-bg: rgb(245 158 11 / 6%);
     }
+
     &[data-chain='enso'] {
       --chain-color: #ef4444;
-      --chain-bg: rgba(239, 68, 68, 0.06);
+      --chain-bg: rgb(239 68 68 / 6%);
     }
+
     &[data-chain='amplifier'] {
       --chain-color: #8b5cf6;
-      --chain-bg: rgba(139, 92, 246, 0.06);
+      --chain-bg: rgb(139 92 246 / 6%);
     }
+
     &[data-chain='regional'] {
       --chain-color: #f97316;
-      --chain-bg: rgba(249, 115, 22, 0.06);
+      --chain-bg: rgb(249 115 22 / 6%);
     }
+
     &[data-chain='background'] {
       --chain-color: #0ea5e9;
-      --chain-bg: rgba(14, 165, 233, 0.06);
+      --chain-bg: rgb(14 165 233 / 6%);
     }
+
     &[data-chain='monitor'] {
       --chain-color: #6b7280;
-      --chain-bg: rgba(107, 114, 128, 0.06);
+      --chain-bg: rgb(107 114 128 / 6%);
     }
   }
 
@@ -129,19 +137,19 @@
     display: flex;
     align-items: center;
     padding: 12px 16px;
-    background: var(--chain-bg);
-    border-left: 3px solid var(--chain-color);
     cursor: pointer;
     user-select: none;
+    background: var(--chain-bg);
+    border-left: 3px solid var(--chain-color);
     transition: background 0.2s ease;
 
     &:hover {
-      background: var(--chain-color);
       color: #fff;
+      background: var(--chain-color);
 
       .cgv2-chain-section__count,
       .cgv2-chain-section__toggle {
-        color: rgba(255, 255, 255, 0.95);
+        color: rgb(255 255 255 / 95%);
       }
     }
 
@@ -152,41 +160,41 @@
   }
 
   .cgv2-chain-section__icon {
-    font-size: 20px;
     margin-right: 8px;
+    font-size: 20px;
     line-height: 1;
   }
 
   .cgv2-chain-section__title {
+    flex: 1;
     font-size: 15px;
     font-weight: 600;
-    flex: 1;
     color: var(--text-primary);
   }
 
   .cgv2-chain-section__count {
-    color: var(--text-secondary);
-    font-size: 12px;
-    margin-right: 12px;
     padding: 2px 8px;
-    background: rgba(0, 0, 0, 0.04);
+    margin-right: 12px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    background: rgb(0 0 0 / 4%);
     border-radius: 10px;
   }
 
   .cgv2-chain-section__toggle {
+    min-width: 12px;
     font-size: 11px;
     color: var(--text-muted);
-    min-width: 12px;
     text-align: center;
   }
 
   .cgv2-chain-section__body {
-    padding: 16px;
     display: grid;
     // 6 国 tab 段：多图段强制 2 列（每段都是 2 量一行）
     // 关键指标段（单图）由 :only-child 规则占满整行
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
+    padding: 16px;
   }
 
   // 单图段（如关键指标 Top 1）：强制占满整行
@@ -194,7 +202,7 @@
     grid-column: 1 / -1;
   }
 
-  @media (max-width: 1023.98px) {
+  @media (width <= 1023.98px) {
     .cgv2-chain-section__body {
       grid-template-columns: 1fr;
     }
@@ -203,22 +211,22 @@
   // 折叠过渡（v-show 用 v-if 的 transition 会失效；改用 max-height 控制）
   .cgv2-chain-fade-enter-active,
   .cgv2-chain-fade-leave-active {
+    overflow: hidden;
     transition:
       opacity 0.2s ease,
       max-height 0.3s ease;
-    overflow: hidden;
   }
 
   .cgv2-chain-fade-enter-from,
   .cgv2-chain-fade-leave-to {
-    opacity: 0;
     max-height: 0;
+    opacity: 0;
   }
 
   .cgv2-chain-fade-enter-to,
   .cgv2-chain-fade-leave-from {
-    opacity: 1;
     max-height: 5000px;
+    opacity: 1;
   }
 
   // 折叠状态：body 隐藏
@@ -226,7 +234,7 @@
     display: none;
   }
 
-  @media (max-width: 767.98px) {
+  @media (width <= 767.98px) {
     .cgv2-chain-section__body {
       grid-template-columns: 1fr;
     }

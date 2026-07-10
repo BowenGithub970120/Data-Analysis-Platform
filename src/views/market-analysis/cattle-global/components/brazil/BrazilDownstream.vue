@@ -24,13 +24,22 @@
       height="360px"
     />
 
-    <!-- CEPEA Preços：4 个价格指标 BRL/USD 双轴 -->
+    <!-- CEPEA Preços BRL：BRL/arroba 单轴 -->
     <ChartTableCard
-      v-if="cepeaPrecosOption"
-      title="CEPEA 牛肉产业价格（BRL/USD 双轴）"
-      :option="cepeaPrecosOption"
-      :meta="{ frequency: '日度', source: 'CEPEA', unit: 'BRL/USD per arroba' }"
-      height="420px"
+      v-if="cepeaPrecosBrlOption"
+      title="CEPEA 牛肉产业价格（BRL/arroba）"
+      :option="cepeaPrecosBrlOption"
+      :meta="{ frequency: '日度', source: 'CEPEA', unit: 'BRL/arroba' }"
+      height="360px"
+    />
+
+    <!-- CEPEA Preços USD：USD/arroba 单轴 -->
+    <ChartTableCard
+      v-if="cepeaPrecosUsdOption"
+      title="CEPEA 牛肉产业价格（USD/arroba）"
+      :option="cepeaPrecosUsdOption"
+      :meta="{ frequency: '日度', source: 'CEPEA', unit: 'USD/arroba' }"
+      height="360px"
     />
 
     <!-- CEPEA 犊牛 MS 体重 -->
@@ -89,7 +98,7 @@
   import {
     buildAreaChart,
     buildSimpleLineChart,
-    buildDualAxisMultiLineChart,
+    buildMultiLineChart,
     buildCandlestickChart,
     buildB3ContinuousChart
   } from '@/utils/cattle-global/echarts-builder'
@@ -150,19 +159,28 @@
     })
   })
 
-  // ── CEPEA Preços：4 个价格指标 BRL/USD 双轴 ──
+  // ── CEPEA Preços BRL：BRL/arroba 单轴 ──
 
-  const cepeaPrecosOption = computed(() => {
+  const cepeaPrecosBrlOption = computed(() => {
     const d = props.data
-    if (!d || (!d.cepeaMultiPriceBrl.length && !d.cepeaMultiPriceUsd.length)) return null
-    return buildDualAxisMultiLineChart(
-      d.cepeaMultiPriceBrl,
-      d.cepeaMultiPriceUsd,
-      'CEPEA 牛肉产业价格（BRL/USD 双轴）',
-      { frequency: '日度', source: 'CEPEA', unit: 'BRL/USD per arroba' },
-      'BRL/arroba',
-      'USD/arroba'
-    )
+    if (!d || !d.cepeaMultiPriceBrl.length) return null
+    return buildMultiLineChart(d.cepeaMultiPriceBrl, 'CEPEA 牛肉产业价格（BRL/arroba）', {
+      frequency: '日度',
+      source: 'CEPEA',
+      unit: 'BRL/arroba'
+    })
+  })
+
+  // ── CEPEA Preços USD：USD/arroba 单轴 ──
+
+  const cepeaPrecosUsdOption = computed(() => {
+    const d = props.data
+    if (!d || !d.cepeaMultiPriceUsd.length) return null
+    return buildMultiLineChart(d.cepeaMultiPriceUsd, 'CEPEA 牛肉产业价格（USD/arroba）', {
+      frequency: '日度',
+      source: 'CEPEA',
+      unit: 'USD/arroba'
+    })
   })
 
   // ── CEPEA 犊牛 MS 体重 ──
@@ -230,7 +248,8 @@
     let n = 0
     if (chart6Option.value) n++
     if (ipeaBeefIndexOption.value) n++
-    if (cepeaPrecosOption.value) n++
+    if (cepeaPrecosBrlOption.value) n++
+    if (cepeaPrecosUsdOption.value) n++
     if (cepeaBezerroPesoOption.value) n++
     if (chart7Option.value) n++
     if (chart8Option.value) n++
