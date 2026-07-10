@@ -3,7 +3,7 @@
  * =========================================
  * 所有函数为纯函数，不修改输入。
  *
- * 处理的19处已知问题：
+ * 处理的24处已知问题：
  *   1. USDA 屠宰表：列名被标题行污染
  *   2. 新西兰周度屠宰：TEXT → number
  *   3. FAO 价格：TEXT value → number
@@ -23,6 +23,11 @@
  *  17. 乌拉圭 inac_precios：variacao "16,59%" → 16.59
  *  18. 欧洲 euro_slaughter：month_period "May-June" → YYYY-MM-01
  *  19. 欧洲 euro_meat_prod/milk/cattle_herds_v2：date 列统一
+ *  20. NASS Value：千分位逗号去除 + freq_desc + reference_period_desc 拼接 date
+ *  21. FAO element：归一化为 usd/lcu/slc/index 短名 + 添加 date 列
+ *  22. 乌拉圭 inac_exportacion_evolucion：过滤未来月份占位 (ano/mes>当前 && total=0)
+ *  23. 阿根廷 magyp：西语长列名映射为 normalized_* 英文短名
+ *  24. NASS 提取的清洗规则支持 4 种 freq_desc
  */
 
 // ── 1. USDA 屠宰表：跳过列名被标题行污染的行 ──
@@ -444,6 +449,270 @@ export function cleanEuroAnnualToDate(rows: Record<string, any>[]): Record<strin
   })
 }
 
+// ── 20. NASS Value 千分位清洗 + 完整 date 列构造 ──
+// nass_cattle_data 423,560 行中 131,777 (31.1%) 的 Value 含千分位逗号: '446,600'
+// 当前所有 NASS 前端图表会因 Number('446,600') 报 NaN 而丢失 31% 数据
+// 此清洗器:
+//   1) 去除 Value 中逗号并转 number
+//   2) 根据 freq_desc (ANNUAL/MONTHLY/WEEKLY/POINT IN TIME) + year + reference_period_desc
+//      拼接统一 date 列 (YYYY-MM-01 或 YYYY-Qn)
+// 3) 保留关键字段便于后续按 state_name/commercial_desc/short_desc 过滤
+const NASS_MONTH_MAP: Record<string, number> = {
+  JAN: 1,
+  FEB: 2,
+  MAR: 3,
+  APR: 4,
+  MAY: 5,
+  JUN: 6,
+  JUL: 7,
+  AUG: 8,
+  SEP: 9,
+  OCT: 10,
+  NOV: 11,
+  DEC: 12
+}
+const NASS_QUARTER_MAP: Record<string, number> = {
+  'FIRST OF JAN': 1,
+  'FIRST OF FEB': 2,
+  'FIRST OF MAR': 3,
+  'FIRST OF APR': 4,
+  'FIRST OF MAY': 5,
+  'FIRST OF JUN': 6,
+  'FIRST OF JUL': 7,
+  'FIRST OF AUG': 8,
+  'FIRST OF SEP': 9,
+  'FIRST OF OCT': 10,
+  'FIRST OF NOV': 11,
+  'FIRST OF DEC': 12,
+  'END OF DEC': 12,
+  'END OF JUN': 6,
+  'END OF MAR': 3,
+  'END OF SEP': 9
+}
+export function cleanNassValue(rows: Record<string, any>[]): Record<string, any>[] {
+  return rows.map((row) => {
+    const cleaned: Record<string, any> = { ...row }
+    // Value 含逗号则去逗号 + 转 number
+    if (typeof cleaned.Value === 'string') {
+      const stripped = cleaned.Value.replace(/,/g, '').trim()
+      const n = Number(stripped)
+      cleaned.Value = isNaN(n) ? 0 : n
+    } else if (typeof cleaned.Value === 'number') {
+      // 已经是 number 跳过
+    } else if (cleaned.Value === null || cleaned.Value === undefined) {
+      cleaned.Value = 0
+    }
+    // year 转字符串（后续拼接用）
+    const year = String(cleaned.year || '').trim()
+    if (!cleaned.date && year) {
+      const freq = String(cleaned.freq_desc || '')
+        .trim()
+        .toUpperCase()
+      const ref = String(cleaned.reference_period_desc || '')
+        .trim()
+        .toUpperCase()
+      // ANNUAL + YEAR -> YYYY-01-01
+      if (freq === 'ANNUAL' || ref === 'YEAR' || ref === 'MARKETING YEAR') {
+        cleaned.date = `${year}-01-01`
+      }
+      // MONTHLY + JAN/FEB/... -> YYYY-MM-01
+      else if (freq === 'MONTHLY' && NASS_MONTH_MAP[ref]) {
+        const m = NASS_MONTH_MAP[ref]
+        cleaned.date = `${year}-${String(m).padStart(2, '0')}-01`
+      }
+      // POINT IN TIME + FIRST OF JAN/... -> YYYY-MM-01
+      else if (freq === 'POINT IN TIME' && NASS_QUARTER_MAP[ref]) {
+        const m = NASS_QUARTER_MAP[ref]
+        cleaned.date = `${year}-${String(m).padStart(2, '0')}-01`
+      }
+      // WEEKLY - 跳过精细日期
+      else {
+        cleaned.date = `${year}-01-01`
+      }
+    }
+    return cleaned
+  })
+}
+
+// ── 21. FAO 元素拆分（按 element 维度拆为多张虚拟表）──
+// fao_prices 同一 (area, item, year) 有 4 种 element:
+//   Producer Price (LCU/tonne), SLC/tonne, USD/tonne, Index (2014-2016=100)
+// 当前前端拉全 75509 行浪费 70% 网络，本清洗器:
+//   1) 将 element 字段归一化为短名: usd/lcu/slc/index
+//   2) 添加 normalized_element 字段便于 SQL WHERE
+//   3) value 转 number（castFaoPriceValue 已做，这里加强元素归一化）
+const FAO_ELEMENT_MAP: Record<string, string> = {
+  'Producer Price (USD/tonne)': 'usd',
+  'Producer Price (LCU/tonne)': 'lcu',
+  'Producer Price (SLC/tonne)': 'slc',
+  'Producer Price Index (2014-2016 = 100)': 'index'
+}
+export function cleanFaoElement(rows: Record<string, any>[]): Record<string, any>[] {
+  return rows.map((row) => {
+    const cleaned: Record<string, any> = { ...row }
+    // 元素归一化
+    const elem = String(cleaned.element || '').trim()
+    const norm = FAO_ELEMENT_MAP[elem]
+    if (norm) {
+      cleaned.normalized_element = norm
+    }
+    // year + item 拼接 date (FAO 只有 year, 用 01-01)
+    if (!cleaned.date) {
+      const year = String(cleaned.year || '').trim()
+      if (year) {
+        cleaned.date = `${year}-01-01`
+      }
+    }
+    // value cast
+    if (typeof cleaned.value === 'string') {
+      const n = Number(cleaned.value)
+      cleaned.value = isNaN(n) ? 0 : n
+    }
+    return cleaned
+  })
+}
+
+// ── 22. 乌拉圭 inac_exportacion_evolucion 未来月份占位过滤 ──
+// inac_exportacion_evolucion 24 行中 7 行 (29.2%) 是 ano/mes > 当前年月
+// 且 total_usd_mil=0 的占位行，这些行会让折线图末端出现"陡降"误导
+// 过滤规则: total_usd_mil=0 AND (ano, mes) > 当前 (ano, mes) 的行
+export function cleanInacExportacionEvolucion(rows: Record<string, any>[]): Record<string, any>[] {
+  const now = new Date()
+  const currentYear = now.getFullYear()
+  const currentMonth = now.getMonth() + 1
+  return rows.filter((row) => {
+    const ano = Number(row.ano || 0)
+    const mes = Number(row.mes || 0)
+    const total = Number(row.total_usd_mil || 0)
+    // 未来月份占位
+    if (ano > currentYear || (ano === currentYear && mes > currentMonth)) {
+      // 是未来月份 + total=0 → 过滤
+      if (total === 0) return false
+    }
+    return true
+  })
+}
+
+// ── 23. Argentina magyp 西语列名映射（精简为英文短名）──
+// magyp_cattle_slaughter 等表的列名是西语长字符串（带换行符）
+// 例如: 'TRANSFORMACIÓN / Faena Total País (Cabezas)' 长 50+ 字符
+// 本清洗器将西语长列名映射为英文短名，简化前端引用
+//
+// 映射规则：
+//   'TRANSFORMACIÓN / Faena Total País (Cabezas)' -> 'faena_total_cabezas'
+//   'TRANSFORMACIÓN / % Hembras' -> 'pct_hembras'
+//   'TRANSFORMACIÓN / Producción    (en miles de toneladas res con hueso)' -> 'produccion_miles_ton'
+//   'TRANSFORMACIÓN / Peso promedio Res' -> 'peso_promedio_res'
+//   'CLASIFICACIÓN POR SEXO Y EDAD / Vaquillonas' -> 'vaquillonas'
+//   'CLASIFICACIÓN POR SEXO Y EDAD / Vacas' -> 'vacas'
+//   'CLASIFICACIÓN POR SEXO Y EDAD / MEJ' -> 'mej'
+//   'CLASIFICACIÓN POR SEXO Y EDAD / Novillitos' -> 'novillitos'
+//   'CLASIFICACIÓN POR SEXO Y EDAD / Novillos' -> 'novillos'
+//   'CLASIFICACIÓN POR SEXO Y EDAD / Toros' -> 'toros'
+//   'TERNERO / Precio (KgVivo en Pesos)' -> 'ternero_precio_pesos'
+//   'LIVIANO HASTA 390 Kg Vivo / Precio (KgVivo en Pesos)' -> 'liviano_precio_pesos'
+//   'NOVILLOS / Precio (KgVivo en Pesos)' -> 'novillos_precio_pesos'
+//   'NOVILLOS / Precio (Kg Vivo en Dólares)' -> 'novillos_precio_usd'
+//   'MINORISTA / Precio integrado 4 cortes INDEC [$/Kg]' -> 'minorista_precio_indec'
+//   'MERCADO INTERNO / Consumo Aparente (en miles de toneladas res  c/hueso)' -> 'consumo_aparente_miles_ton'
+//   'MERCADO INTERNO / Consumo per Capita (Kg./Hab.)' -> 'consumo_per_capita'
+//   'MERCADO INTERNO / PER CAPITA - PROMEDIO MOVIL\n[kg./hab./año]' -> 'consumo_per_capita_movil'
+//   'EXPORTACION DE CARNE VACUNA / Volumen...' -> 'export_volumen_ton'
+//   'EXPORTACION DE CARNE VACUNA / Valor...' -> 'export_valor_miles_usd'
+//   'EXPORTACION DE CARNE VACUNA / Precio...' -> 'export_precio_usd_ton'
+//   'Mes/Año' -> 'mes_anio'
+//   'Mes y año' -> 'mes_anio'
+//   'Periodo' -> 'periodo'
+//   'Periodo_2_es' -> 'periodo_es'
+//   'Argentina' -> 'argentina'
+//   'Brasil - SP (San Pablo)' -> 'brasil_sp'
+//   'Brasil - MT (Rondonópolis)' -> 'brasil_mt'
+//   'Brasil - MS (Três Lagoas)' -> 'brasil_ms'
+//   'Uruguay' -> 'uruguay'
+//   'Paraguay' -> 'paraguay'
+//   'EE.UU / Novillo Choice' -> 'usa_novillo_choice'
+//
+// 保留原列名以便回溯，添加 normalized_* 短名便于前端引用
+const ARG_MAGYP_COLUMN_MAP: Record<string, string> = {
+  'TRANSFORMACIÓN / Faena Total País (Cabezas)': 'faena_total_cabezas',
+  'TRANSFORMACIÓN / % Hembras': 'pct_hembras',
+  'TRANSFORMACIÓN / Producción    (en miles de toneladas res con hueso)': 'produccion_miles_ton',
+  'TRANSFORMACIÓN / Producción (en miles de toneladas res con hueso)': 'produccion_miles_ton',
+  'TRANSFORMACIÓN / Peso promedio Res': 'peso_promedio_res',
+  'CLASIFICACIÓN POR SEXO Y EDAD / Vaquillonas': 'vaquillonas',
+  'CLASIFICACIÓN POR SEXO Y EDAD / Vacas': 'vacas',
+  'CLASIFICACIÓN POR SEXO Y EDAD / MEJ': 'mej',
+  'CLASIFICACIÓN POR SEXO Y EDAD / Novillitos': 'novillitos',
+  'CLASIFICACIÓN POR SEXO Y EDAD / Novillos': 'novillos',
+  'CLASIFICACIÓN POR SEXO Y EDAD / Toros': 'toros',
+  'TERNERO 160-180 / Precio (KgVivo en Pesos)': 'ternero_precio_pesos',
+  'TERNERO / Precio (KgVivo en Pesos)': 'ternero_precio_pesos',
+  'LIVIANO HASTA 390 Kg Vivo / Precio (KgVivo en Pesos)': 'liviano_precio_pesos',
+  'NOVILLOS / Precio (KgVivo en Pesos)': 'novillos_precio_pesos',
+  'NOVILLOS / Precio (Kg Vivo en Dólares)': 'novillos_precio_usd',
+  'MINORISTA / Precio integrado 4 cortes INDEC [$/Kg]': 'minorista_precio_indec',
+  'MERCADO INTERNO / Consumo Aparente (en miles de toneladas res  c/hueso)':
+    'consumo_aparente_miles_ton',
+  'MERCADO INTERNO / Consumo per Capita (Kg./Hab.)': 'consumo_per_capita',
+  'MERCADO INTERNO / PER CAPITA - PROMEDIO MOVIL\n[kg./hab./año]': 'consumo_per_capita_movil',
+  'EXPORTACION DE CARNE VACUNA / Volumen                 (en toneladas equivalentes  res con hueso)':
+    'export_volumen_ton',
+  'EXPORTACION DE CARNE VACUNA / Volumen (en toneladas equivalentes  res con hueso)':
+    'export_volumen_ton',
+  'EXPORTACION DE CARNE VACUNA / Valor                        (en Miles de USD)':
+    'export_valor_miles_usd',
+  'EXPORTACION DE CARNE VACUNA / Valor (en Miles de USD)': 'export_valor_miles_usd',
+  'EXPORTACION DE CARNE VACUNA / Precio (USD/toneladas res c/hueso)': 'export_precio_usd_ton',
+  'Mes/Año': 'mes_anio',
+  'Mes y año': 'mes_anio',
+  Periodo: 'periodo',
+  Periodo_2_es: 'periodo_es',
+  Argentina: 'argentina',
+  'Brasil - SP (San Pablo)': 'brasil_sp',
+  'Brasil - MT (Rondonópolis)': 'brasil_mt',
+  'Brasil - MS (Três Lagoas)': 'brasil_ms',
+  Uruguay: 'uruguay',
+  Paraguay: 'paraguay',
+  'EE.UU / Novillo Choice': 'usa_novillo_choice'
+}
+
+/**
+ * 导出列名映射，方便前端直接引用
+ */
+export const ARG_MAGYP_COLUMNS: Record<string, string> = ARG_MAGYP_COLUMN_MAP
+
+export function cleanArgMagypColumns(rows: Record<string, any>[]): Record<string, any>[] {
+  return rows.map((row) => {
+    const cleaned: Record<string, any> = { ...row }
+    // 给每个西语长列名添加 normalized_* 短名版本
+    for (const [esName, enName] of Object.entries(ARG_MAGYP_COLUMN_MAP)) {
+      if (esName in cleaned) {
+        cleaned[`normalized_${enName}`] = cleaned[esName]
+        // 同步尝试 cast 为 number（如果不是保留列）
+        if (
+          ![
+            'period',
+            'row_hash',
+            'crawled_at',
+            'year',
+            'month',
+            'mes_anio',
+            'periodo',
+            'periodo_es'
+          ].includes(enName)
+        ) {
+          const v = cleaned[esName]
+          if (v !== null && v !== undefined) {
+            const n = Number(String(v).replace(/,/g, ''))
+            cleaned[`normalized_${enName}`] = isNaN(n) ? 0 : n
+          }
+        }
+      }
+    }
+    return cleaned
+  })
+}
+
 // ── 通用清洗调度 ──
 
 export interface CleaningRule {
@@ -571,7 +840,21 @@ export const CLEANING_RULES: CleaningRule[] = [
   { sourceDb: 'europe', tableName: 'euro_slaughter', cleaner: cleanEuroMonthPeriod },
   { sourceDb: 'europe', tableName: 'euro_meat_prod', cleaner: cleanEuroAnnualToDate },
   { sourceDb: 'europe', tableName: 'euro_milk', cleaner: cleanEuroAnnualToDate },
-  { sourceDb: 'europe', tableName: 'euro_cattle_herds_v2', cleaner: cleanEuroAnnualToDate }
+  { sourceDb: 'europe', tableName: 'euro_cattle_herds_v2', cleaner: cleanEuroAnnualToDate },
+  // 第四批 - 独立审查发现
+  { sourceDb: 'usa', tableName: 'nass_cattle_data', cleaner: cleanNassValue },
+  { sourceDb: 'fao', tableName: 'fao_prices', cleaner: cleanFaoElement },
+  {
+    sourceDb: 'uruguay',
+    tableName: 'inac_exportacion_evolucion',
+    cleaner: cleanInacExportacionEvolucion
+  },
+  { sourceDb: 'argentina', tableName: 'magyp_industry_indicators', cleaner: cleanArgMagypColumns },
+  { sourceDb: 'argentina', tableName: 'magyp_cattle_price', cleaner: cleanArgMagypColumns },
+  { sourceDb: 'argentina', tableName: 'magyp_monthly_summary', cleaner: cleanArgMagypColumns },
+  { sourceDb: 'argentina', tableName: 'magyp_mercosur_price', cleaner: cleanArgMagypColumns },
+  { sourceDb: 'argentina', tableName: 'magyp_international_price', cleaner: cleanArgMagypColumns },
+  { sourceDb: 'argentina', tableName: 'magyp_cattle_slaughter', cleaner: cleanArgMagypColumns }
 ]
 
 export function applyCleaning(

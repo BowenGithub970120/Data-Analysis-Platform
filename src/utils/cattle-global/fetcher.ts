@@ -299,6 +299,11 @@ export async function fetchCountryTables(
       ) {
         continue
       }
+      // 跳过 schema 异常表：euro_cattle_herds (unit/animals/month/geo 100% NULL)
+      // 数据是 euro_cattle_herds_v2 的旧备份，已被 v2 取代
+      if (table === 'euro_cattle_herds' || table === 'euro_pig_herds') {
+        continue
+      }
       // CP2 T05: 4 个大表已走采样，跳过分页
       if (LARGE_TABLE_SAMPLE[table]) continue
       // 本国大表（cepea_precos 35k / b3_bgi_futures 11k）走 pageSize=50000 单页拉全
