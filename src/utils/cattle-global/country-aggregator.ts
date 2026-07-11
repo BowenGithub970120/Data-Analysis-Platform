@@ -105,6 +105,9 @@ export { aggregateBrazilData } from './brazil-aggregator'
 // climate
 export { aggregateClimateData, CLIMATE_META, NINO_REGIONS } from './climate-aggregator'
 
+// global
+export { aggregateGlobalData } from './global-aggregator'
+
 // ── 主聚合函数 ──
 
 /**

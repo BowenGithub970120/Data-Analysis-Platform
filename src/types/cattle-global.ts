@@ -12,7 +12,7 @@ export type CountryId =
   | 'europe'
 
 /** 外层 Tab 名称 */
-export type OuterTabName = CountryId | 'climate'
+export type OuterTabName = CountryId | 'climate' | 'global'
 
 /** 内层子 Tab 名称（产业链段维度：上游/中游/下游/出口） */
 export type SubTabName = 'upstream' | 'midstream' | 'downstream' | 'trade'
@@ -785,4 +785,87 @@ export interface DataLoadState<T> {
   loading: boolean
   error: string | null
   emptyReason: string | null
+}
+
+// ── 全球供需平衡表 (GlobalDashboard 用, 2026-07-11 新增) ──
+
+/** 全球平衡表 7 国元信息 */
+export interface GlobalCountryMeta {
+  code: string
+  name: string
+  /** 对应 cattle-global 主菜单的 tab 名(用于联动跳转) */
+  tabName: string
+}
+
+/** 全球平衡表指标元信息 */
+export interface GlobalMetricMeta {
+  code: string
+  name: string
+  unit: string
+  color: string
+}
+
+/**
+ * 全球平衡表聚合数据
+ * 来自 /api/v1/cattle-global/global/balance
+ */
+export interface GlobalBalanceData {
+  years: string[]
+  countries: GlobalCountryMeta[]
+  metrics: GlobalMetricMeta[]
+  /** 国家 → 指标 → 年份 → 值 (空对象表示无数据) */
+  data: Record<string, Record<string, Record<string, number>>>
+  source: string
+  note: string
+}
+
+// ── 中国牛肉供需平衡表 (GlobalDashboard 中国 section 用) ──
+
+/** 公式表中的一行(对应 Excel 单元格) */
+export interface ChinaTableRow {
+  label: string
+  category: string
+  /** 年份 → 值 */
+  data: Record<string, number>
+  isPercent: boolean
+  isCalculated: boolean
+  formula: string
+}
+
+/**
+ * 中国 4 段公式表数据
+ * 来自 /api/v1/cattle-global/global/china/table-data
+ */
+export interface ChinaBeefTableData {
+  years: string[]
+  theoreticalCycle: ChinaTableRow[]
+  excessCulling: ChinaTableRow[]
+  endingInventory: ChinaTableRow[]
+  supplyDemand: ChinaTableRow[]
+}
+
+/** 中国最新年度 KPI(对应 dashboard 顶部 KPI 卡片) */
+export interface ChinaBeefKpi {
+  latestYear: string
+  实际期末存栏: number
+  实际总屠宰量: number
+  牛肉总产量: number
+  进口量: number
+  总供给: number
+  供需缺口: number
+}
+
+/**
+ * 全球 dashboard 聚合数据
+ * 包含 USDA PS&D 骨架数据(待接入) + 中国 4 段公式表
+ */
+export interface GlobalAggregatedData {
+  /** USDA PS&D 平衡表(骨架版,可能为空结构) */
+  balance: GlobalBalanceData
+  /** 中国 4 段公式表 */
+  chinaTable: ChinaBeefTableData
+  /** 中国 KPI 卡片 */
+  chinaKpi: ChinaBeefKpi
+  /** 数据加载告警(供 BaseDashboard 展示) */
+  warnings: string[]
 }
