@@ -14,8 +14,9 @@ import {
   aggregateCountryData,
   aggregateClimateData
 } from '@/utils/cattle-global/country-aggregator'
+import { aggregateGlobalData } from '@/utils/cattle-global/global-aggregator'
 
-// ── 8 个国家 + climate ──
+// ── 8 个国家 + climate + global ──
 
 registerDashboardLoader('brazil', aggregateBrazilData)
 registerDashboardLoader(
@@ -35,10 +36,13 @@ registerDashboardLoader('climate', async (s, e) => {
   return aggregateClimateData(range)
 })
 
-// 'global' tab 已删除，不注册（loadTabData 内部检测后置 error 即可）
+// 全球供需平衡表 (2026-07-11 新增)
+//   - USDA PS&D 部分为骨架，USDA PSD Online API 适配器待接入
+//   - 中国 4 段公式表实际数据已就绪
+registerDashboardLoader('global', (s, e) => aggregateGlobalData(s, e))
 
 /** 调试用：列出所有已注册 loader */
 export function getRegisteredLoaders(): OuterTabName[] {
   // 通过 import * 间接获取；这里直接列出
-  return ['brazil', 'argentina', ...countryIds, 'climate']
+  return ['brazil', 'argentina', ...countryIds, 'climate', 'global']
 }

@@ -35,6 +35,7 @@
   import ArgentinaDashboard from '../ArgentinaDashboard.vue'
   import CountryDashboard from '../CountryDashboard.vue'
   import ClimateDashboard from '../ClimateDashboard.vue'
+  import GlobalDashboard from '../GlobalDashboard.vue'
 
   defineOptions({ name: 'DashboardForTab' })
 
@@ -53,8 +54,8 @@
     australia: CountryDashboard,
     new_zealand: CountryDashboard,
     europe: CountryDashboard,
-    climate: ClimateDashboard
-    // 'global' tab 已删除，无对应 dashboard
+    climate: ClimateDashboard,
+    global: GlobalDashboard
   }
 
   const dashboardComponent = computed(() => DASHBOARD_MAP[props.tab] || null)
@@ -66,9 +67,9 @@
   const error = computed(() => store.dashboardError[props.tab] ?? null)
 
   // ── countryId 透传 ──
-  // Brazil/Argentina tab 名即为 countryId；Country tabs 同理；Climate 无 countryId。
+  // Brazil/Argentina tab 名即为 countryId；Country tabs 同理；Climate/Global 无 countryId。
   const countryId = computed<string | null>(() => {
-    if (props.tab === 'climate') return null
+    if (props.tab === 'climate' || props.tab === 'global') return null
     return props.tab
   })
 

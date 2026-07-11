@@ -46,6 +46,8 @@
       | 'regional'
       | 'background'
       | 'monitor'
+      | 'balance'
+      | 'china'
     title: string
     /** 段内卡片数量（可选；不传则不显示"X 张图"徽标） */
     count?: number
@@ -130,6 +132,16 @@
     &[data-chain='monitor'] {
       --chain-color: #6b7280;
       --chain-bg: rgb(107 114 128 / 6%);
+    }
+
+    &[data-chain='balance'] {
+      --chain-color: #14b8a6;
+      --chain-bg: rgb(20 184 166 / 6%);
+    }
+
+    &[data-chain='china'] {
+      --chain-color: #dc2626;
+      --chain-bg: rgb(220 38 38 / 6%);
     }
   }
 

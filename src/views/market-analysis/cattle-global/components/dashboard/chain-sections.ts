@@ -47,6 +47,13 @@ import MonitorSection from '../climate/MonitorSection.vue'
 import PastureSection from '../climate/PastureSection.vue'
 import GrainFuturesSection from '../climate/GrainFuturesSection.vue'
 
+// ── 全球供需 dashboard section 组件 (2026-07-11 新增) ──
+import GlobalSupplyDemandSection from '../global/GlobalSupplyDemandSection.vue'
+import GlobalProductionSection from '../global/GlobalProductionSection.vue'
+import GlobalTradeSection from '../global/GlobalTradeSection.vue'
+import GlobalStocksSection from '../global/GlobalStocksSection.vue'
+import ChinaBeefSection from '../global/ChinaBeefSection.vue'
+
 /** 链段类型（与 ChainSection.vue 的 chain prop 对应） */
 export type ChainType =
   | 'upstream'
@@ -60,6 +67,8 @@ export type ChainType =
   | 'trade'
   | 'pasture'
   | 'grain'
+  | 'balance'
+  | 'china'
 
 /**
  * 链段配置
@@ -251,5 +260,62 @@ export const CLIMATE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     title: '谷物期货（饲料原料前瞻）',
     defaultOpen: false,
     component: GrainFuturesSection
+  }
+])
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Global Dashboard (全球供需平衡表, 2026-07-11 新增)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+/**
+ * 全球供需 dashboard 5 段配置
+ *
+ *   1. balance  → GlobalSupplyDemandSection  (7 国多年×多指标大表, USDA PS&D 骨架)
+ *   2. midstream → GlobalProductionSection   (7 国产量对比, 骨架)
+ *   3. upstream  → GlobalTradeSection        (7 国进出口对比, 骨架)
+ *   4. downstream → GlobalStocksSection     (7 国期末库存, 骨架)
+ *   5. china     → ChinaBeefSection          (中国 4 段公式表, 实际数据)
+ *
+ * 排序依据: 概要表 → 细分维度(产/进/出/存) → 中国专属(无 USDA 数据的国家)
+ *
+ * 注意:
+ *   - section 3/4 通过 BaseDashboard 默认 slot 渲染
+ *   - section 'balance' 和 'china' 通过 GlobalDashboard 显式 #section-{key} 插槽覆盖
+ */
+export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
+  {
+    key: 'balance',
+    chain: 'balance',
+    title: '全球 7 国供需平衡表（USDA PS&D 骨架）',
+    defaultOpen: true,
+    component: GlobalSupplyDemandSection
+  },
+  {
+    key: 'midstream',
+    chain: 'midstream',
+    title: '7 国产量对比',
+    defaultOpen: true,
+    component: GlobalProductionSection
+  },
+  {
+    key: 'upstream',
+    chain: 'upstream',
+    title: '7 国进出口对比',
+    defaultOpen: false,
+    component: GlobalTradeSection
+  },
+  {
+    key: 'downstream',
+    chain: 'downstream',
+    title: '7 国期末库存',
+    defaultOpen: false,
+    component: GlobalStocksSection
+  },
+  {
+    key: 'china',
+    chain: 'china',
+    title: '中国牛肉供需平衡表（公式引擎）',
+    defaultOpen: true,
+    component: ChinaBeefSection
   }
 ])
