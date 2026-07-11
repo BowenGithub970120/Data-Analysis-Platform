@@ -24,6 +24,7 @@ import { markRaw } from 'vue'
 import BrazilUpstream from '../brazil/BrazilUpstream.vue'
 import BrazilMidstream from '../brazil/BrazilMidstream.vue'
 import BrazilDownstream from '../brazil/BrazilDownstream.vue'
+import ForageSection from '../forage/ForageSection.vue'
 
 // ── Argentina 专属 section 组件 ──
 import ArgentinaUpstream from '../argentina/ArgentinaUpstream.vue'
@@ -37,12 +38,14 @@ import CountryMidstreamSection from '../sections/CountryMidstreamSection.vue'
 import CountryDownstreamSection from '../sections/CountryDownstreamSection.vue'
 import CountryTradeSection from '../sections/CountryTradeSection.vue'
 
-// ── 气候 5 段 section 组件 ──
+// ── 气候 5+2 段 section 组件 ──
 import EnsoSection from '../climate/EnsoSection.vue'
 import AmplifierSection from '../climate/AmplifierSection.vue'
 import RegionalSection from '../climate/RegionalSection.vue'
 import BackgroundSection from '../climate/BackgroundSection.vue'
 import MonitorSection from '../climate/MonitorSection.vue'
+import PastureSection from '../climate/PastureSection.vue'
+import GrainFuturesSection from '../climate/GrainFuturesSection.vue'
 
 /** 链段类型（与 ChainSection.vue 的 chain prop 对应） */
 export type ChainType =
@@ -55,6 +58,8 @@ export type ChainType =
   | 'background'
   | 'monitor'
   | 'trade'
+  | 'pasture'
+  | 'grain'
 
 /**
  * 链段配置
@@ -75,8 +80,8 @@ export interface ChainSectionConfig {
 }
 
 /**
- * Brazil 3 段
- * downstream 段 defaultOpen=false（与既有行为一致；下游含 6 张图，默认折叠避免一次性渲染过重）
+ * Brazil 4 段（新增饲草段）
+ * upstream → forage → midstream → downstream
  */
 export const BRAZIL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
@@ -85,6 +90,13 @@ export const BRAZIL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     title: '上游 — 国际基准与贸易',
     defaultOpen: true,
     component: BrazilUpstream
+  },
+  {
+    key: 'forage',
+    chain: 'upstream',
+    title: '上游 — 饲草与饲料',
+    defaultOpen: true,
+    component: ForageSection
   },
   {
     key: 'midstream',
@@ -103,8 +115,8 @@ export const BRAZIL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
 ])
 
 /**
- * Argentina 3 段
- * downstream 段 defaultOpen=false（与既有行为一致）
+ * Argentina 4 段（新增饲草段）
+ * upstream → forage → midstream → downstream
  */
 export const ARGENTINA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
@@ -113,6 +125,13 @@ export const ARGENTINA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     title: '上游 — 国际基准与贸易',
     defaultOpen: true,
     component: ArgentinaUpstream
+  },
+  {
+    key: 'forage',
+    chain: 'upstream',
+    title: '上游 — 饲草与饲料',
+    defaultOpen: true,
+    component: ForageSection
   },
   {
     key: 'midstream',
@@ -131,9 +150,8 @@ export const ARGENTINA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
 ])
 
 /**
- * 6 国通用（URU/USA/CAN/AUS/NZL/EUR）5 段
- * 5 段默认全部展开（与原 SubTabContent 行为一致）
- * keyMetric 在最前（关键指标趋势 → 用户进 tab 第一眼看到核心 KPI）
+ * 6 国通用（URU/USA/CAN/AUS/NZL/EUR）6 段（新增饲草段）
+ * keyMetric → upstream → forage → midstream → downstream → trade
  */
 export const COUNTRY_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
@@ -149,6 +167,13 @@ export const COUNTRY_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     title: '上游 · 国际基准与贸易',
     defaultOpen: true,
     component: CountryUpstreamSection
+  },
+  {
+    key: 'forage',
+    chain: 'upstream',
+    title: '上游 · 饲草与饲料',
+    defaultOpen: true,
+    component: ForageSection
   },
   {
     key: 'midstream',
@@ -174,9 +199,8 @@ export const COUNTRY_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
 ])
 
 /**
- * 气候 5 段（v2 调整：Background 提前到第 1）
- * 背景(长期温度趋势) → 主信号(ENSO) → 放大器 → 区域 → 监测(高频极端)
- * 从"长期气候背景"开始, 再看当前 ENSO 主信号, 然后是放大/区域, 最后高频监测
+ * 气候 7 段（v3 新增牧区+谷物期货段）
+ * 背景 → 主信号 → 放大器 → 区域 → 牧区饲草 → 监测 → 谷物期货
  */
 export const CLIMATE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
@@ -208,10 +232,24 @@ export const CLIMATE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     component: RegionalSection
   },
   {
+    key: 'pasture',
+    chain: 'pasture',
+    title: '牧区饲草生长条件',
+    defaultOpen: true,
+    component: PastureSection
+  },
+  {
     key: 'monitor',
     chain: 'monitor',
     title: '监测 — 极端事件与异常指标',
     defaultOpen: false,
     component: MonitorSection
+  },
+  {
+    key: 'grain',
+    chain: 'grain',
+    title: '谷物期货（饲料原料前瞻）',
+    defaultOpen: false,
+    component: GrainFuturesSection
   }
 ])

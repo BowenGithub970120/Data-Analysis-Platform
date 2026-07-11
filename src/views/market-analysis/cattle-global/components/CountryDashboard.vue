@@ -2,7 +2,7 @@
   CountryDashboard — 6 国（URU/USA/CAN/AUS/NZL/EUR）通用产业仪表盘（重构版 · chain-sections 配置驱动）
 
   使用 BaseDashboard + COUNTRY_CHAIN_SECTIONS 配置。
-  薄壳：所有渲染由 BaseDashboard 接管，无插槽覆盖。
+  USA 专属：通过 #section-forage 插槽替换为 USAForageSection（7张图含USDA饲料成本）。
 -->
 <template>
   <BaseDashboard
@@ -15,7 +15,17 @@
     :empty-title="emptyTitle"
     :empty-description="emptyDescription"
     @retry="$emit('retry')"
-  />
+  >
+    <!-- USA 专属 forage 段（7张图含USDA饲料成本） -->
+    <template v-if="countryId === 'usa'" #section-forage="{ data, open, updateOpen }">
+      <USAForageSection
+        :data="data"
+        :country-id="countryId"
+        :open="open"
+        @update:open="updateOpen"
+      />
+    </template>
+  </BaseDashboard>
 </template>
 
 <script setup lang="ts">
@@ -23,12 +33,13 @@
    * CountryDashboard — 6 国通用产业仪表盘（重构版）
    *
    * 4 状态 + 链段渲染 全部由 BaseDashboard + COUNTRY_CHAIN_SECTIONS 接管。
-   * 5 段（keyMetric/upstream/midstream/downstream/trade）由配置数组声明。
-   * 5 段默认全部展开（与原 SubTabContent 行为一致）。
+   * 6 段（keyMetric/upstream/forage/midstream/downstream/trade）由配置数组声明。
+   * USA 的 forage 段通过插槽覆盖为 USAForageSection（含USDA饲料成本7张图）。
    */
   import { computed } from 'vue'
   import BaseDashboard from './dashboard/BaseDashboard.vue'
   import { COUNTRY_CHAIN_SECTIONS } from './dashboard/chain-sections'
+  import USAForageSection from './forage/USAForageSection.vue'
 
   defineOptions({ name: 'CountryDashboard' })
 
