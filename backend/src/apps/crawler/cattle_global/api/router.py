@@ -136,8 +136,10 @@ router.include_router(sample_australia_mla_router)
 router.include_router(sample_uruguay_dressing_router)
 router.include_router(usa_inventory_clean_router)
 router.include_router(global_balance_router)
-router.include_router(balance_sheet_router)
+# 重要: balance_sheet_admin_router 必须在 balance_sheet_router 之前注册
+# 因为 balance_sheet_router 有 /balance-sheet/{country_code} catch-all,会拦截 /balance-sheet/admin/*
 router.include_router(balance_sheet_admin_router)
+router.include_router(balance_sheet_router)
 
 # WebSocket 连接管理
 _active_ws_connections: set[WebSocket] = set()
