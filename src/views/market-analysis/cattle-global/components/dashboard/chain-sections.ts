@@ -49,10 +49,11 @@ import GrainFuturesSection from '../climate/GrainFuturesSection.vue'
 
 // ── 全球供需 dashboard section 组件 (2026-07-11 新增) ──
 import GlobalSupplyDemandSection from '../global/GlobalSupplyDemandSection.vue'
-import GlobalProductionSection from '../global/GlobalProductionSection.vue'
-import GlobalTradeSection from '../global/GlobalTradeSection.vue'
-import GlobalStocksSection from '../global/GlobalStocksSection.vue'
+import CountryBalanceSection from '../global/CountryBalanceSection.vue'
 import ChinaBeefSection from '../global/ChinaBeefSection.vue'
+
+/** 7 国 PS&D deep dive 国家清单(与后端 usda_psd.TARGET_COUNTRIES 保持一致) */
+import { TARGET_COUNTRIES_PSD } from '@/utils/cattle-global/global-target-countries'
 
 /** 链段类型（与 ChainSection.vue 的 chain prop 对应） */
 export type ChainType =
@@ -268,53 +269,44 @@ export const CLIMATE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 /**
- * 全球供需 dashboard 5 段配置
+ * 全球供需 dashboard 配置 (方案 A: 7 国 deep dive + 中国 4 段公式表)
  *
- *   1. balance  → GlobalSupplyDemandSection  (7 国多年×多指标大表, USDA PS&D 骨架)
- *   2. midstream → GlobalProductionSection   (7 国产量对比, 骨架)
- *   3. upstream  → GlobalTradeSection        (7 国进出口对比, 骨架)
- *   4. downstream → GlobalStocksSection     (7 国期末库存, 骨架)
- *   5. china     → ChinaBeefSection          (中国 4 段公式表, 实际数据)
+ *   - 顶部: GlobalSupplyDemandSection  (7 国×5 指标矩阵总览, USDA PS&D)
+ *   - 7 国: CountryBalanceSection × 7   (单国 4 段 deep dive)
+ *             US / BR / AR / UY / AU / NZ / CN
+ *             其中 CN 复用 ChinaBeefSection (公式引擎驱动,与 PS&D 口径不同)
+ *   - 中国: ChinaBeefSection            (4 段公式表,实际数据)
  *
- * 排序依据: 概要表 → 细分维度(产/进/出/存) → 中国专属(无 USDA 数据的国家)
+ * 排序依据: 矩阵总览 → 各国家 deep dive (按出口量大致排序) → 中国专属
  *
  * 注意:
- *   - section 3/4 通过 BaseDashboard 默认 slot 渲染
- *   - section 'balance' 和 'china' 通过 GlobalDashboard 显式 #section-{key} 插槽覆盖
+ *   - 各 country section 通过 GlobalDashboard 的 #section-country-{code} 插槽注入
+ *     (每个 section 共享同一 CountryBalanceSection 组件,但 prop.data 不同)
+ *   - 中国 section 单独用 #section-china 插槽
+ *   - GlobalSupplyDemandSection 矩阵通过 #section-balance 插槽
  */
 export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
     key: 'balance',
     chain: 'balance',
-    title: '全球 7 国供需平衡表（USDA PS&D 骨架）',
+    title: '全球 7 国供需平衡表(USDA FAS PS&D)',
     defaultOpen: true,
     component: GlobalSupplyDemandSection
   },
-  {
-    key: 'midstream',
-    chain: 'midstream',
-    title: '7 国产量对比',
-    defaultOpen: true,
-    component: GlobalProductionSection
-  },
-  {
-    key: 'upstream',
-    chain: 'upstream',
-    title: '7 国进出口对比',
-    defaultOpen: false,
-    component: GlobalTradeSection
-  },
-  {
-    key: 'downstream',
-    chain: 'downstream',
-    title: '7 国期末库存',
-    defaultOpen: false,
-    component: GlobalStocksSection
-  },
+  ...Object.entries(TARGET_COUNTRIES_PSD).map(
+    ([code, name]) =>
+      ({
+        key: `country-${code}`,
+        chain: 'balance' as ChainType,
+        title: `${name} — USDA PS&D 5 指标 deep dive`,
+        defaultOpen: false,
+        component: CountryBalanceSection
+      }) satisfies ChainSectionConfig
+  ),
   {
     key: 'china',
     chain: 'china',
-    title: '中国牛肉供需平衡表（公式引擎）',
+    title: '中国牛肉供需平衡表(公式引擎,2021-2029E)',
     defaultOpen: true,
     component: ChinaBeefSection
   }

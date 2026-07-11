@@ -7,6 +7,7 @@
  *   GET  /global/balance                → getGlobalBalance()
  *   GET  /global/balance/countries      → getGlobalCountries()
  *   GET  /global/balance/metrics        → getGlobalMetrics()
+ *   GET  /global/balance/country/{code} → getCountryBalance(code)
  *   GET  /global/china/years            → getChinaYears()
  *   GET  /global/china/table-data       → getChinaTableData()
  *   GET  /global/china/kpi              → getChinaKpi()
@@ -15,6 +16,7 @@ import { createRawApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
 import type {
   GlobalBalanceData,
+  CountryBalanceData,
   ChinaBeefTableData,
   ChinaBeefKpi,
   GlobalCountryMeta,
@@ -23,7 +25,7 @@ import type {
 
 const api = createRawApi(API_PREFIX.CATTLE_GLOBAL)
 
-/** 获取 7 国供需平衡表(USDA PS&D 骨架) */
+/** 获取 7 国供需平衡表(USDA FAS PS&D 5 指标) */
 export async function getGlobalBalance(): Promise<GlobalBalanceData> {
   return (await api.get('/global/balance')) as GlobalBalanceData
 }
@@ -38,6 +40,16 @@ export async function getGlobalCountries(): Promise<GlobalCountryMeta[]> {
 export async function getGlobalMetrics(): Promise<GlobalMetricMeta[]> {
   const res = (await api.get('/global/balance/metrics')) as { metrics: GlobalMetricMeta[] }
   return res.metrics
+}
+
+/**
+ * 获取单国多年×5 指标数据(4 段 deep dive 视图)
+ * @param countryCode ISO 国家代码 (US/BR/AR/UY/AU/NZ/CN)
+ */
+export async function getCountryBalance(countryCode: string): Promise<CountryBalanceData> {
+  return (await api.get(
+    `/global/balance/country/${encodeURIComponent(countryCode)}`
+  )) as CountryBalanceData
 }
 
 /** 获取中国平衡表年度列表 */

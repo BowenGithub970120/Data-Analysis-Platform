@@ -797,9 +797,17 @@ export interface GlobalCountryMeta {
   tabName: string
 }
 
+/** USDA PS&D 5 指标代码(后端 PSD_ATTRIBUTES_OF_INTEREST 的 key) */
+export type GlobalMetricCode =
+  | 'production'
+  | 'imports'
+  | 'exports'
+  | 'domesticConsumption'
+  | 'endingStocks'
+
 /** 全球平衡表指标元信息 */
 export interface GlobalMetricMeta {
-  code: string
+  code: GlobalMetricCode
   name: string
   unit: string
   color: string
@@ -813,10 +821,27 @@ export interface GlobalBalanceData {
   years: string[]
   countries: GlobalCountryMeta[]
   metrics: GlobalMetricMeta[]
-  /** 国家 → 指标 → 年份 → 值 (空对象表示无数据) */
-  data: Record<string, Record<string, Record<string, number>>>
+  /** 国家 → 指标 → 年份 → 值 (null 表示无数据) */
+  data: Record<string, Record<GlobalMetricCode, Record<number, number | null>>>
   source: string
-  note: string
+  note: string | null
+  configured?: boolean
+  countriesWithData?: string[]
+}
+
+/**
+ * 单国多年×5 指标数据(4 段 deep dive 视图)
+ * 来自 /api/v1/cattle-global/global/balance/country/{code}
+ */
+export interface CountryBalanceData {
+  country: GlobalCountryMeta
+  years: string[]
+  metrics: GlobalMetricMeta[]
+  /** 5 指标 × 年度数据矩阵: { production: {2020: 1234.5, ...}, ...} */
+  data: Record<GlobalMetricCode, Record<number, number | null>>
+  source: string
+  note: string | null
+  configured: boolean
 }
 
 // ── 中国牛肉供需平衡表 (GlobalDashboard 中国 section 用) ──
@@ -862,6 +887,8 @@ export interface ChinaBeefKpi {
 export interface GlobalAggregatedData {
   /** USDA PS&D 平衡表(骨架版,可能为空结构) */
   balance: GlobalBalanceData
+  /** 7 国单国 4 段 deep dive 数据(由 aggregator 内部 7 个 API 并行拉取) */
+  countries: Record<string, CountryBalanceData>
   /** 中国 4 段公式表 */
   chinaTable: ChinaBeefTableData
   /** 中国 KPI 卡片 */
