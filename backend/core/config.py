@@ -256,6 +256,16 @@ class _Settings(BaseSettings):
         return self.DB_DIR / "cattle_global.db"
 
     @property
+    def DB_PATH_GLOBAL_PSD(self) -> Path:
+        """全球供需平衡表独立数据库（USDA FAS PS&D 原始数据 2026-07-11）。
+
+        路径: backend/database/data/global_psd.db
+        表: psd_countries / psd_commodities / psd_raw / psd_pull_log
+        设计原则: 仅保存原始数据,所有派生指标(自给率/YoY/校验)由前端实时计算。
+        """
+        return self.DB_DIR / "global_psd.db"
+
+    @property
     def CATTLE_GLOBAL_SOURCE_DIR(self) -> Path:
         """14 个源 SQLite 数据库所在目录（迁移/反射时读取）。"""
         return _PROJECT_ROOT / "data" / "cattle_global"

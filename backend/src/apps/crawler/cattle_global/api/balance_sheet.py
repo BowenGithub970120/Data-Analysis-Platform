@@ -1,140 +1,135 @@
-"""10 国供需平衡表 API 路由(2026-07-11 新增)
+"""全球供需平衡表 API(2026-07-11 重构)。
 
-按"方案 A(统一 4 段结构)其他国家按中国逻辑"实现:
-  - 10 国(US/BR/AR/UY/AU/NZ/EU/IN/MX/RU)数据来自 USDA FAS PS&D
-  - 中国单独走公式引擎(ChinaBeefSection,见 /global/china/*)
+设计原则(2026-07-11):
+  - 后端只返回原始数据(从独立 SQLite DB 读)
+  - 派生指标(自给率/进口依存/出口占比/库存消费比) + YoY + 恒等式校验全部由前端实时计算
+  - 拉取/管理功能由 admin 子路由负责(backend/src/apps/crawler/cattle_global/api/balance_sheet_admin.py)
 
-端点(父 router 前缀 /api/v1/cattle-global):
-  GET /global/balance-sheet/countries     → 10 国列表(ISO + 中文名)
-  GET /global/balance-sheet/{code}        → 单国多年×双层结构(牛肉层 + 派生 + yoy + 校验)
-
-返回结构(单国):
-  {
-    country: {code, name, isEU},
-    years: [2020, 2021, ...],
-    beef: [BalanceSheetRecord dict, ...],          // 牛肉层(千吨 CWE)
-    indicators: [{year, self_sufficiency, ...}],   // 派生指标
-    yoy: [{year, production_yoy, ...}],            // yoy 同比
-    validation: [{year, valid, supply_diff, ...}], // 恒等式校验
-    source: 'USDA FAS PS&D',
-    note: '...' (graceful degradation 状态)
-  }
+端点:
+  GET /api/v1/cattle-global/balance-sheet/countries        - 列出 10 国
+  GET /api/v1/cattle-global/balance-sheet/{country_code}  - 单国原始数据(无派生)
 """
 
 from __future__ import annotations
 
 import logging
-import os
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
 
-from backend.src.apps.crawler.cattle_global.infrastructure.services.balance_sheet import (
-    ISO_TO_COUNTRY,
-    Country,
-    DataSource,
-    build_balance_sheet_from_psd,
-    compute_yoy,
-    derive_indicators,
-    validate_balance,
+from backend.src.apps.crawler.cattle_global.infrastructure.db.global_psd_db import (
+    get_db_path,
+    init_schema,
+)
+from backend.src.apps.crawler.cattle_global.infrastructure.db.global_psd_repository import (
+    GlobalPsdRepository,
+)
+from backend.src.apps.crawler.cattle_global.infrastructure.services.balance_sheet.data_source import (
+    build_raw_balance_sheet_from_db,
 )
 
 logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/global/balance-sheet", tags=["global-balance-sheet"])
+
+router = APIRouter(prefix="/balance-sheet", tags=["global-balance-sheet"])
 
 
-@router.get("/countries")
-async def list_balance_sheet_countries() -> dict[str, Any]:
-    """10 国列表(供前端 global-target-countries 共享)"""
-    return {
-        "countries": [{"code": code, "name": country.value} for code, country in ISO_TO_COUNTRY.items()],
-        "source": "USDA FAS PS&D",
-    }
+class CountryListItem(BaseModel):
+    """单国元数据(前端国家选择器用)"""
+
+    code: str = Field(..., description="ISO 2-letter 代码")
+    name: str = Field(..., description="中文名")
+    nameEn: str = Field(..., description="英文名")
+    region: str = Field(..., description="地理区域")
+    isEU: bool = Field(..., description="是否欧盟")
 
 
-@router.get("/{country_code}")
-async def get_balance_sheet(country_code: str) -> dict[str, Any]:
-    """单国供需平衡表(多年×双层)。
+class CountryListResponse(BaseModel):
+    """GET /balance-sheet/countries 响应"""
 
-    数据流:
-      1. build_balance_sheet_from_psd(code)  → 从 PS&D 拉 5 指标 + 补 beginning_stocks
-      2. derive_indicators(records)           → 自给率/进口依存度/出口占比/库存消费比
-      3. compute_yoy(records)                 → 8 字段 yoy
-      4. validate_balance(record)             → 恒等式校验
+    countries: list[CountryListItem]
+    dbPath: str
+    total: int
 
-    Args:
-        country_code: ISO 2-letter 代码 (US/BR/AR/UY/AU/NZ/EU/IN/MX/RU)
 
-    Raises:
-        HTTPException 404: 未知国家代码
-    """
+class CountryBalanceSheet(BaseModel):
+    """GET /balance-sheet/{code} 响应(2026-07-11 重构,仅原始数据)"""
+
+    country: CountryListItem
+    years: list[int] = Field(..., description="可用年份(降序)")
+    beef: list[dict[str, Any]] = Field(..., description="原始记录(按年升序,无派生)")
+    commodity: dict[str, Any] = Field(..., description="商品元数据")
+    source: str
+    dbPath: str
+    note: str
+
+
+@router.get(
+    "/countries",
+    response_model=CountryListResponse,
+    summary="列出 10 个目标国家(USDA FAS PS&D 覆盖范围)",
+)
+async def list_balance_sheet_countries() -> CountryListResponse:
+    init_schema()
+    repo = GlobalPsdRepository()
+    countries = repo.list_countries()
+    return CountryListResponse(
+        countries=[
+            CountryListItem(
+                code=c["iso_code"],
+                name=c["name_zh"],
+                nameEn=c["name_en"],
+                region=c["region"],
+                isEU=bool(c["is_eu"]),
+            )
+            for c in countries
+        ],
+        dbPath=str(get_db_path()),
+        total=len(countries),
+    )
+
+
+@router.get(
+    "/{country_code}",
+    response_model=CountryBalanceSheet,
+    summary="获取某国原始 PS&D 数据(无派生,前端实时计算)",
+)
+async def get_balance_sheet(country_code: str) -> CountryBalanceSheet:
     iso = country_code.upper()
-    if iso not in ISO_TO_COUNTRY:
+    init_schema()
+    repo = GlobalPsdRepository()
+
+    # 1. 校验国家
+    countries = {c["iso_code"]: c for c in repo.list_countries()}
+    if iso not in countries:
         raise HTTPException(
             status_code=404,
-            detail=f"Unknown country code '{country_code}'. Valid: {sorted(ISO_TO_COUNTRY.keys())}",
+            detail=f"Country '{country_code}' not in target list. Available: {sorted(countries.keys())}",
         )
+    country_meta = countries[iso]
 
-    country = ISO_TO_COUNTRY[iso]
-    is_eu = country == Country.EU
+    # 2. 取商品元数据
+    commodities = repo.list_commodities()
+    if not commodities:
+        raise HTTPException(status_code=500, detail="No commodities in DB (run admin pull first)")
+    commodity = commodities[0]
 
-    # 1. 检查 API key
-    api_key = os.environ.get("USDA_FAS_API_KEY", "").strip()
+    # 3. 读原始数据
+    raw_records = build_raw_balance_sheet_from_db(iso)
+    years = sorted({r.year for r in raw_records}, reverse=True)
 
-    if not api_key:
-        return {
-            "country": {"code": iso, "name": country.value, "isEU": is_eu},
-            "years": [],
-            "beef": [],
-            "indicators": [],
-            "yoy": [],
-            "validation": [],
-            "source": "USDA FAS PS&D",
-            "note": (
-                "USDA_FAS_API_KEY 未配置。请到 https://api.fas.usda.gov/ 申请 key 后,"
-                "在 backend/.env.local 添加 USDA_FAS_API_KEY=xxx 并重启服务。"
-            ),
-            "configured": False,
-        }
-
-    # 2. 拉取并组装 BalanceSheet
-    try:
-        bs = build_balance_sheet_from_psd(iso)
-    except Exception as exc:
-        logger.exception("BalanceSheet %s: build failed: %s", iso, exc)
-        raise HTTPException(
-            status_code=502,
-            detail=f"USDA PS&D API call failed for {iso}: {exc}",
-        ) from exc
-
-    if not bs.records:
-        return {
-            "country": {"code": iso, "name": country.value, "isEU": is_eu},
-            "years": [],
-            "beef": [],
-            "indicators": [],
-            "yoy": [],
-            "validation": [],
-            "source": "USDA FAS PS&D",
-            "note": "API 已调用但返回空数据。请检查 USDA_FAS_API_KEY 是否有效,或该国数据是否在 PS&D 中。",
-            "configured": True,
-        }
-
-    # 3. 计算派生指标 + yoy + 校验
-    indicators = derive_indicators(bs.records)
-    yoy = compute_yoy(bs.records)
-    validation = [validate_balance(r) for r in bs.records]
-
-    years = sorted({r.year for r in bs.records})
-
-    return {
-        "country": {"code": iso, "name": country.value, "isEU": is_eu},
-        "years": [str(y) for y in years],
-        "beef": [r.to_dict() for r in bs.records],
-        "indicators": indicators,
-        "yoy": yoy,
-        "validation": validation,
-        "source": DataSource.USDA_PSD.value,
-        "note": None,
-        "configured": True,
-    }
+    return CountryBalanceSheet(
+        country=CountryListItem(
+            code=country_meta["iso_code"],
+            name=country_meta["name_zh"],
+            nameEn=country_meta["name_en"],
+            region=country_meta["region"],
+            isEU=bool(country_meta["is_eu"]),
+        ),
+        years=years,
+        beef=[r.to_dict() for r in raw_records],
+        commodity=commodity,
+        source="USDA FAS PS&D (stored in SQLite, computed on frontend)",
+        dbPath=str(get_db_path()),
+        note="",
+    )
