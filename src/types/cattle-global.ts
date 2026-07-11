@@ -805,6 +805,72 @@ export type GlobalMetricCode =
   | 'domesticConsumption'
   | 'endingStocks'
 
+/** 单条牛肉供需平衡表记录(千吨 CWE) */
+export interface BeefBalanceRecord {
+  country: string
+  year: number
+  production: number
+  imports: number
+  beginning_stocks: number
+  total_supply: number
+  domestic_consumption: number
+  exports: number
+  total_demand: number
+  ending_stocks: number
+  source: string
+  notes: string
+  is_forecast: boolean
+}
+
+/** 派生指标(单年) */
+export interface BalanceSheetIndicators {
+  year: number
+  self_sufficiency: number
+  import_dependency: number
+  export_ratio: number
+  stock_to_consumption: number
+}
+
+/** YoY 同比(单年) */
+export interface BalanceSheetYoy {
+  year: number
+  production_yoy: number | null
+  imports_yoy: number | null
+  beginning_stocks_yoy: number | null
+  total_supply_yoy: number | null
+  domestic_consumption_yoy: number | null
+  exports_yoy: number | null
+  total_demand_yoy: number | null
+  ending_stocks_yoy: number | null
+}
+
+/** 恒等式校验(单年) */
+export interface BalanceSheetValidation {
+  country: string
+  year: number
+  valid: boolean
+  supply_diff: number
+  demand_diff: number
+  stock_diff: number
+}
+
+/** 单国供需平衡表完整响应(后端 /global/balance-sheet/{code}) */
+export interface CountryBalanceSheet {
+  country: { code: string; name: string; isEU: boolean }
+  years: string[]
+  /** 牛肉层(千吨 CWE) */
+  beef: BeefBalanceRecord[]
+  /** 派生指标(自给率/进口依存/出口占比/库存消费比) */
+  indicators: BalanceSheetIndicators[]
+  /** YoY 同比变化 */
+  yoy: BalanceSheetYoy[]
+  /** 恒等式校验 */
+  validation: BalanceSheetValidation[]
+  source: string
+  note: string | null
+  configured: boolean
+}
+
 /** 全球平衡表指标元信息 */
 export interface GlobalMetricMeta {
   code: GlobalMetricCode
@@ -887,8 +953,8 @@ export interface ChinaBeefKpi {
 export interface GlobalAggregatedData {
   /** USDA PS&D 平衡表(骨架版,可能为空结构) */
   balance: GlobalBalanceData
-  /** 7 国单国 4 段 deep dive 数据(由 aggregator 内部 7 个 API 并行拉取) */
-  countries: Record<string, CountryBalanceData>
+  /** 10 国单国供需平衡表(由 aggregator 内部 10 个 API 并行拉取,2026-07-11 升级) */
+  countries: Record<string, CountryBalanceSheet>
   /** 中国 4 段公式表 */
   chinaTable: ChinaBeefTableData
   /** 中国 KPI 卡片 */

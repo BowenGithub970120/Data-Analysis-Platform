@@ -49,7 +49,7 @@ import GrainFuturesSection from '../climate/GrainFuturesSection.vue'
 
 // ── 全球供需 dashboard section 组件 (2026-07-11 新增) ──
 import GlobalSupplyDemandSection from '../global/GlobalSupplyDemandSection.vue'
-import CountryBalanceSection from '../global/CountryBalanceSection.vue'
+import BalanceSheetSection from '../global/BalanceSheetSection.vue'
 import ChinaBeefSection from '../global/ChinaBeefSection.vue'
 
 /** 7 国 PS&D deep dive 国家清单(与后端 usda_psd.TARGET_COUNTRIES 保持一致) */
@@ -69,6 +69,7 @@ export type ChainType =
   | 'pasture'
   | 'grain'
   | 'balance'
+  | 'balance-sheet'
   | 'china'
 
 /**
@@ -269,27 +270,27 @@ export const CLIMATE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 /**
- * 全球供需 dashboard 配置 (方案 A: 7 国 deep dive + 中国 4 段公式表)
+ * 全球供需 dashboard 配置 (方案 A: 10 国平衡表 + 中国 4 段公式表)
  *
- *   - 顶部: GlobalSupplyDemandSection  (7 国×5 指标矩阵总览, USDA PS&D)
- *   - 7 国: CountryBalanceSection × 7   (单国 4 段 deep dive)
- *             US / BR / AR / UY / AU / NZ / CN
- *             其中 CN 复用 ChinaBeefSection (公式引擎驱动,与 PS&D 口径不同)
- *   - 中国: ChinaBeefSection            (4 段公式表,实际数据)
+ *   - 顶部: GlobalSupplyDemandSection  (10 国 × 5 指标矩阵总览, USDA PS&D)
+ *   - 10 国: BalanceSheetSection × 10  (单国 4 段 + 派生 + YoY + 校验)
+ *             US / BR / AR / UY / AU / NZ / EU / IN / MX / RU
+ *   - 中国: ChinaBeefSection            (4 段公式表,公式引擎驱动)
  *
- * 排序依据: 矩阵总览 → 各国家 deep dive (按出口量大致排序) → 中国专属
+ * 排序依据: 矩阵总览 → 各国家平衡表 (按出口量大致排序) → 中国专属
  *
- * 注意:
+ * 数据契约:
  *   - 各 country section 通过 GlobalDashboard 的 #section-country-{code} 插槽注入
- *     (每个 section 共享同一 CountryBalanceSection 组件,但 prop.data 不同)
  *   - 中国 section 单独用 #section-china 插槽
  *   - GlobalSupplyDemandSection 矩阵通过 #section-balance 插槽
+ *
+ * 标题规范: "{国家} 供需平衡表" / "中国牛肉供需平衡表(公式引擎)"
  */
 export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
     key: 'balance',
     chain: 'balance',
-    title: '全球 7 国供需平衡表(USDA FAS PS&D)',
+    title: '全球 10 国供需平衡表总览 (USDA FAS PS&D)',
     defaultOpen: true,
     component: GlobalSupplyDemandSection
   },
@@ -297,10 +298,10 @@ export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     ([code, name]) =>
       ({
         key: `country-${code}`,
-        chain: 'balance' as ChainType,
-        title: `${name} — USDA PS&D 5 指标 deep dive`,
+        chain: 'balance-sheet' as ChainType,
+        title: `${name} 供需平衡表`,
         defaultOpen: false,
-        component: CountryBalanceSection
+        component: BalanceSheetSection
       }) satisfies ChainSectionConfig
   ),
   {

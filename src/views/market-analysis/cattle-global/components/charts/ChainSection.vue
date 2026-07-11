@@ -47,6 +47,7 @@
       | 'background'
       | 'monitor'
       | 'balance'
+      | 'balance-sheet'
       | 'china'
     title: string
     /** 段内卡片数量（可选；不传则不显示"X 张图"徽标） */

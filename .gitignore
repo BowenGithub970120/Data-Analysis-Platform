@@ -116,6 +116,12 @@ backend/tests/skip_xfail_report.txt
 .backup-cattle-global-arch-*/
 .backup-2026-07-10-deprecate/
 
+# Temp API probe scripts (2026-07-11)
+backup_temp/
+scripts/_probe_usda_*.py
+scripts/_debug_usda_*.py
+scripts/_test_*.py
+
 # Misc
 pandaai-full.png
 pandaai-login.png
