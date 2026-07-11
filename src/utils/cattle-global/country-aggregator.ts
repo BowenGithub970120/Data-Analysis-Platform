@@ -73,7 +73,10 @@ import {
   extractUsaSlaughterByYear,
   extractAusSlaughterVsMeat,
   extractNzSlaughterByTypeAndArea,
-  extractEuroCattleHerdsV1
+  extractEuroCattleHerdsV1,
+  extractForagePriceUsd,
+  extractForagePricePpi,
+  extractUsaPdsi
 } from './extractors-extended'
 import {
   extractSlaughterDetail,
@@ -162,12 +165,7 @@ export async function aggregateCountryData(
         data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
       })),
       multiLineMeta: meta.price,
-      ohlc: filterByDateRange(
-        extractOhlc(countryId, allTables),
-        dateStart,
-        dateEnd,
-        'date'
-      ),
+      ohlc: filterByDateRange(extractOhlc(countryId, allTables), dateStart, dateEnd, 'date'),
       ohlcMeta: meta.futures,
       calendarHeatmap: filterByDateRange(
         extractCalendarHeatmap(countryId, allTables),
@@ -210,12 +208,7 @@ export async function aggregateCountryData(
       inventoryByCountry: extractInventoryByCountry(countryId, allTables)
     },
     trade: {
-      mixed: filterByDateRange(
-        extractTradeFlow(countryId, allTables),
-        dateStart,
-        dateEnd,
-        'date'
-      ),
+      mixed: filterByDateRange(extractTradeFlow(countryId, allTables), dateStart, dateEnd, 'date'),
       mixedMeta: meta.trade,
       partners: extractTradePartners(countryId, allTables),
       partnersMeta: meta.trade,
@@ -267,7 +260,10 @@ export async function aggregateCountryData(
       ausSlaughterVsMeat: extractAusSlaughterVsMeat(countryId, allTables),
       nzSlaughterByTypeAndArea: extractNzSlaughterByTypeAndArea(countryId, allTables),
       euroCattleHerdsV1: extractEuroCattleHerdsV1(countryId, allTables),
-      ausExportByHsCode: extractAusExportByHsCode(countryId, allTables)
+      ausExportByHsCode: extractAusExportByHsCode(countryId, allTables),
+      foragePriceUsd: extractForagePriceUsd(countryId, allTables),
+      foragePricePpi: extractForagePricePpi(countryId, allTables),
+      usaPdsi: extractUsaPdsi(countryId, allTables)
     }
   }
 

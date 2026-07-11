@@ -506,7 +506,7 @@ export function extractCattleFeeding(
       })
     }
   }
-  return series.slice(0, 6)
+  return series
 }
 
 /** 31. USA 母牛存栏演变（usda_heifers_herd 1月1日 × attribute）*/
@@ -1093,4 +1093,133 @@ export function extractEuroCattleHerdsV1(
     byDate[dk][cat] = (byDate[dk][cat] || 0) + num(r.value) * 1000
   }
   return sortByDate(Object.entries(byDate).map(([date, categories]) => ({ date, categories })))
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 55. FAO 饲料原料价格（玉米/大豆/小麦/大麦/燕麦/高粱）
+// ═══════════════════════════════════════════════════════════════════════════
+
+/** FAO 饲料原料品种列表 */
+const FORAGE_ITEMS = ['Maize (corn)', 'Soya beans', 'Wheat', 'Barley', 'Oats', 'Sorghum'] as const
+
+/** 国家ID → FAO area 字段映射 */
+const COUNTRY_AREA_MAP: Record<string, string> = {
+  brazil: 'Brazil',
+  argentina: 'Argentina',
+  uruguay: 'Uruguay',
+  usa: 'United States of America',
+  canada: 'Canada',
+  australia: 'Australia',
+  new_zealand: 'New Zealand'
+}
+
+import { resolveFaoItemName } from './fao-item-dict'
+
+/** 提取 FAO 饲料原料生产者价格 (USD/tonne) */
+export function extractForagePriceUsd(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): PriceSeries[] {
+  const faoRaw = tbl(tables, 'cattle_fao__fao_prices')
+  if (!faoRaw.length) return []
+  const area = COUNTRY_AREA_MAP[countryId]
+  if (!area) return []
+
+  const rows = faoRaw.filter(
+    (r) =>
+      r.area === area && FORAGE_ITEMS.includes(r.item) && r.element === 'Producer Price (USD/tonne)'
+  )
+
+  const itemMap = new Map<string, { date: string; value: number }[]>()
+  for (const r of rows) {
+    const v = num(r.value)
+    if (v <= 0) continue
+    const year = String(r.year || '')
+    if (!year) continue
+    if (!itemMap.has(r.item)) itemMap.set(r.item, [])
+    itemMap.get(r.item)!.push({ date: normDate(year), value: v })
+  }
+
+  const series: PriceSeries[] = []
+  for (const [item, data] of itemMap) {
+    if (data.length > 0) {
+      series.push({
+        name: resolveFaoItemName(item),
+        data: sortByDate(data),
+        unit: 'USD/tonne',
+        frequency: '年度',
+        source: 'FAO'
+      })
+    }
+  }
+  return series
+}
+
+/** 提取 FAO 饲料原料价格指数 (PPI) */
+export function extractForagePricePpi(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): PriceSeries[] {
+  const faoRaw = tbl(tables, 'cattle_fao__fao_prices')
+  if (!faoRaw.length) return []
+  const area = COUNTRY_AREA_MAP[countryId]
+  if (!area) return []
+
+  const rows = faoRaw.filter(
+    (r) =>
+      r.area === area &&
+      FORAGE_ITEMS.includes(r.item) &&
+      r.element === 'Producer Price Index (2014-2016 = 100)'
+  )
+
+  const itemMap = new Map<string, { date: string; value: number }[]>()
+  for (const r of rows) {
+    const v = num(r.value)
+    if (v <= 0) continue
+    const year = String(r.year || '')
+    if (!year) continue
+    if (!itemMap.has(r.item)) itemMap.set(r.item, [])
+    itemMap.get(r.item)!.push({ date: normDate(year), value: v })
+  }
+
+  const series: PriceSeries[] = []
+  for (const [item, data] of itemMap) {
+    if (data.length > 0) {
+      series.push({
+        name: resolveFaoItemName(item),
+        data: sortByDate(data),
+        unit: '指数',
+        frequency: '年度',
+        source: 'FAO'
+      })
+    }
+  }
+  return series
+}
+
+/** 56. USA 各州PDSI干旱指数
+ * 从 cattle_climate.db/us_pdsi_state 表拉取全量数据。
+ * 仅 USA Dashboard 调用此函数。
+ */
+export function extractUsaPdsi(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): { date: string; state: string; value: number }[] {
+  if (countryId !== 'usa') return []
+  const raw = tbl(tables, 'cattle_climate__us_pdsi_state')
+  if (!raw.length) return []
+  const out: { date: string; state: string; value: number }[] = []
+  for (const r of raw) {
+    const yr = r.year
+    const mo = r.month
+    if (!yr || !mo) continue
+    const v = num(r.pdsi)
+    if (isNaN(v)) continue
+    out.push({
+      date: normDate(`${yr}-${String(mo).padStart(2, '0')}`),
+      state: r.state_code || 'Unknown',
+      value: v
+    })
+  }
+  return sortByDate(out)
 }

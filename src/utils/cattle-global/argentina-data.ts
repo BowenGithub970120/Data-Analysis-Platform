@@ -19,6 +19,9 @@ export interface ArgentinaDashboardData {
   // 上游
   faoPriceUsd: PriceSeries[]
   faoPricePpi: PriceSeries[]
+  // 饲草与饲料
+  foragePriceUsd: PriceSeries[]
+  foragePricePpi: PriceSeries[]
   comtradeExport: PriceSeries[]
   comtradeImport: PriceSeries[]
   comtradeNetTrade: { name: string; data: { date: string; value: number }[] }[]
@@ -98,6 +101,28 @@ export function buildPriceSeries(
 
 // ── 跨国数据构建 ──
 
+/** 构建FAO价格序列（不过滤，保留所有品种） */
+function buildFaoPriceSeriesRaw(rows: any[], element: string): PriceSeries[] {
+  const filtered = rows.filter((r: any) => r.element === element)
+  const itemMap = new Map<string, { date: string; value: number }[]>()
+  for (const r of filtered) {
+    if (r.value === null || r.value === undefined) continue
+    const item = String(r.item || '')
+    const year = String(r.year || '')
+    if (!itemMap.has(item)) itemMap.set(item, [])
+    itemMap.get(item)!.push({ date: year, value: Number(r.value) })
+  }
+  return Array.from(itemMap.entries())
+    .map(([name, data]) => ({
+      name: resolveFaoItemName(name),
+      data: data.sort((a, b) => a.date.localeCompare(b.date)),
+      unit: 'USD/tonne',
+      frequency: '年度',
+      source: 'FAO'
+    }))
+    .filter((s) => s.data.length > 0)
+}
+
 export function buildFaoPriceSeries(rows: any[], element: string): PriceSeries[] {
   const filtered = rows.filter((r: any) => r.element === element)
   const itemMap = new Map<string, { date: string; value: number }[]>()
@@ -175,6 +200,8 @@ export async function loadArgentinaDataViaAggregator(
   const data: ArgentinaDashboardData = {
     faoPriceUsd: [],
     faoPricePpi: [],
+    foragePriceUsd: [],
+    foragePricePpi: [],
     comtradeExport: [],
     comtradeImport: [],
     comtradeNetTrade: [],
@@ -241,6 +268,15 @@ export async function loadArgentinaDataViaAggregator(
   if (faoRows?.length) {
     data.faoPriceUsd = buildFaoPriceSeries(faoRows, 'Producer Price (USD/tonne)')
     data.faoPricePpi = buildFaoPriceSeries(faoRows, 'Producer Price Index (2014-2016 = 100)')
+
+    // ── 饲料原料价格（玉米/大豆/小麦/大麦/燕麦/高粱）──
+    const FORAGE_ITEMS = ['Maize (corn)', 'Soya beans', 'Wheat', 'Barley', 'Oats', 'Sorghum']
+    const forageRows = faoRows.filter((r: any) => FORAGE_ITEMS.includes(r.item))
+    data.foragePriceUsd = buildFaoPriceSeriesRaw(forageRows, 'Producer Price (USD/tonne)')
+    data.foragePricePpi = buildFaoPriceSeriesRaw(
+      forageRows,
+      'Producer Price Index (2014-2016 = 100)'
+    )
   }
 
   const comtradeRows = allTables['cattle_comtrade__comtrade_trade']
@@ -258,6 +294,14 @@ export async function loadArgentinaDataViaAggregator(
     data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
   }))
   data.faoPricePpi = data.faoPricePpi.map((s) => ({
+    ...s,
+    data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+  }))
+  data.foragePriceUsd = data.foragePriceUsd.map((s) => ({
+    ...s,
+    data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+  }))
+  data.foragePricePpi = data.foragePricePpi.map((s) => ({
     ...s,
     data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
   }))

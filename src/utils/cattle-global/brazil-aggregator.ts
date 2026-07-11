@@ -382,6 +382,51 @@ export async function aggregateBrazilData(
       })
   }
 
+  // ── 3.5 FAO 饲料原料价格（玉米/大豆/小麦/大麦/燕麦/高粱）──
+  const FORAGE_ITEMS = ['Maize (corn)', 'Soya beans', 'Wheat', 'Barley', 'Oats', 'Sorghum']
+  const faoBrazilForage = faoRaw.filter(
+    (r) => r.area === 'Brazil' && FORAGE_ITEMS.includes(r.item as string)
+  )
+  const foragePriceUsd: PriceSeries[] = []
+  const foragePricePpi: PriceSeries[] = []
+  const forageUsdByItem = new Map<string, { date: string; value: number }[]>()
+  const foragePpiByItem = new Map<string, { date: string; value: number }[]>()
+  for (const r of faoBrazilForage) {
+    const y = String(r.year || '')
+    if (!y) continue
+    const date = normDate(y)
+    const v = num(r.value)
+    if (r.element === 'Producer Price (USD/tonne)') {
+      if (!forageUsdByItem.has(r.item)) forageUsdByItem.set(r.item, [])
+      forageUsdByItem.get(r.item)!.push({ date, value: v })
+    } else if (r.element === 'Producer Price Index (2014-2016 = 100)') {
+      if (!foragePpiByItem.has(r.item)) foragePpiByItem.set(r.item, [])
+      foragePpiByItem.get(r.item)!.push({ date, value: v })
+    }
+  }
+  for (const [item, data] of forageUsdByItem) {
+    if (data.length > 0) {
+      foragePriceUsd.push({
+        name: resolveFaoItemName(item),
+        data: sortByDate(data),
+        unit: 'USD/tonne',
+        frequency: '年度',
+        source: 'FAO'
+      })
+    }
+  }
+  for (const [item, data] of foragePpiByItem) {
+    if (data.length > 0) {
+      foragePricePpi.push({
+        name: resolveFaoItemName(item),
+        data: sortByDate(data),
+        unit: '指数',
+        frequency: '年度',
+        source: 'FAO'
+      })
+    }
+  }
+
   // ── 4. Comtrade 巴西进出口（按品类）──
   // 使用 reporter_code=76 过滤巴西（更可靠：不受 reporter_name 翻译影响）
   const ctRaw = tbl(allTables, 'cattle_comtrade__comtrade_trade') || []
@@ -616,6 +661,14 @@ export async function aggregateBrazilData(
       data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
     })),
     faoPricePpi: faoPricePpi.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    foragePriceUsd: foragePriceUsd.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    foragePricePpi: foragePricePpi.map((s) => ({
       ...s,
       data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
     })),

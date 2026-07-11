@@ -38,7 +38,26 @@ export const FAO_ITEM_DICT: Record<string, FaoItemDict> = {
   'Meat of rabbits and hares, fresh or chilled': { displayName: '兔肉(鲜冷)' },
   'Meat of rabbits and hares, fresh or chilled (biological)': { displayName: '兔肉(鲜冷,有机)' },
   'Horse meat, fresh or chilled': { displayName: '马肉(鲜冷)' },
-  'Horse meat, fresh or chilled (biological)': { displayName: '马肉(鲜冷,有机)' }
+  'Horse meat, fresh or chilled (biological)': { displayName: '马肉(鲜冷,有机)' },
+  // ── 饲料原料 ──
+  'Maize (corn)': { displayName: '玉米' },
+  'Soya beans': { displayName: '大豆' },
+  Wheat: { displayName: '小麦' },
+  Barley: { displayName: '大麦' },
+  Oats: { displayName: '燕麦' },
+  Sorghum: { displayName: '高粱' },
+  'Rape or colza seed': { displayName: '油菜籽' },
+  'Sunflower seed': { displayName: '葵花籽' },
+  'Cotton seed': { displayName: '棉籽' },
+  'Green corn (maize)': { displayName: '青贮玉米' },
+  Rice: { displayName: '稻米' },
+  'Cotton lint, ginned': { displayName: '皮棉' },
+  'Seed cotton, unginned': { displayName: '籽棉' },
+  Linseed: { displayName: '亚麻籽' },
+  'Safflower seed': { displayName: '红花籽' },
+  'Mustard seed': { displayName: '芥菜籽' },
+  'Oilcrops, Oil Equivalent': { displayName: '油料作物(油当量)' },
+  'Canary seed': { displayName: '加那利籽' }
 }
 
 /**

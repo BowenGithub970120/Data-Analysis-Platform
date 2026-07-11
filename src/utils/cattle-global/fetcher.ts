@@ -30,8 +30,8 @@ export const COUNTRY_DB_MAP: Record<CountryId, string> = {
 export interface CrossSourceFilter {
   sourceDb: string
   tableName: string
-  column: string
-  value: string
+  column: string | null
+  value: string | null
 }
 
 export const CROSS_SOURCE_FILTERS: Record<CountryId, CrossSourceFilter[]> = {
@@ -73,7 +73,9 @@ export const CROSS_SOURCE_FILTERS: Record<CountryId, CrossSourceFilter[]> = {
       column: 'reporter_name',
       value: '美国'
     },
-    { sourceDb: 'fao', tableName: 'fao_prices', column: 'area', value: 'United States of America' }
+    { sourceDb: 'fao', tableName: 'fao_prices', column: 'area', value: 'United States of America' },
+    // 全量拉取（无过滤条件）
+    { sourceDb: 'climate', tableName: 'us_pdsi_state', column: null, value: null }
   ],
   canada: [
     { sourceDb: 'comtrade', tableName: 'comtrade_trade', column: 'reporter_name', value: '加拿大' },
@@ -387,11 +389,9 @@ export async function fetchCrossSourceData(
 
   const settled = await Promise.allSettled(
     activeFilters.map(async (filter) => {
-      // 跨国源按列等值过滤（FAO area / COMTRADE reporter_name），避免分页漏数据
-      const { columns, rows } = await fetchAllPages(filter.sourceDb, filter.tableName, 4, {
-        column: filter.column,
-        value: filter.value
-      })
+      // 跨国源按列等值过滤，无过滤条件时全量拉取
+      const opts: any = filter.column ? { column: filter.column, value: filter.value } : {}
+      const { columns, rows } = await fetchAllPages(filter.sourceDb, filter.tableName, 4, opts)
       const records = rowsToRecords(columns, rows)
       const cleaned = applyCleaning(filter.sourceDb, filter.tableName, records)
       const key = `cattle_${filter.sourceDb}__${filter.tableName}`
