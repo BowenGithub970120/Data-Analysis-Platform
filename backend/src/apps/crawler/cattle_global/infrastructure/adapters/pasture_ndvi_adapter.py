@@ -1,0 +1,202 @@
+"""NASA POWER NDVI 牧区植被指数采集适配器。
+
+数据来源：NASA POWER API (Prediction Of Worldwide Energy Resources)
+API：https://power.larc.nasa.gov/api/temporal/monthly/point
+采集方式：HTTP API → JSON → 写入 cattle_climate.db
+
+NASA POWER提供以下植被相关参数：
+  ALLSKY_SFC_SW_DWN  : 全天空短波下行辐射 (W/m²)
+  T2M                : 2米气温 (℃)
+  PRECTOTCORR        : 降水修正 (mm/day)
+  NDVI               : 归一化植被指数 (需要确认API是否支持)
+
+注意：NASA POWER的NDVI数据可能不直接提供。替代方案：
+  使用EVL（Evapotranspiration）+ 降水偏离度作为植被代理指标
+  或使用Open-Meteo的土壤湿度数据
+
+实际方案：使用NASA POWER的GWETPROF（剖面土壤湿度）作为植被代理指标
+  GWETPROF: Profile Soil Moisture (0-100, 比例)
+  值高=土壤湿润=牧草生长条件好
+
+8个牧区中心点坐标（与pasture_weather相同）
+输出表：cattle_climate.db / pasture_ndvi
+  region, year, month, ndvi(或soil_moisture), evapotranspiration
+"""
+
+from __future__ import annotations
+
+import logging
+import sqlite3
+
+import aiohttp
+
+logger = logging.getLogger(__name__)
+
+SOURCE = "pasture_ndvi"
+TIMEOUT = 120
+
+PASTURE_REGIONS = [
+    {"name": "brazil_cerrado", "lat": -15, "lon": -53},
+    {"name": "argentina_pampas", "lat": -34, "lon": -60},
+    {"name": "australia_qld", "lat": -22, "lon": 145},
+    {"name": "australia_nsw", "lat": -32, "lon": 147},
+    {"name": "us_central", "lat": 37, "lon": -98},
+    {"name": "uruguay", "lat": -33, "lon": -56},
+    {"name": "paraguay", "lat": -23, "lon": -58},
+    {"name": "europe_france", "lat": 47, "lon": 5},
+]
+
+# NASA POWER API base URL
+API_URL = "https://power.larc.nasa.gov/api/temporal/monthly/point"
+
+# 请求参数：土壤湿度 + 蒸散 + 温度
+PARAMETERS = "GWETPROF,EVLAND,T2M"
+
+
+async def fetch_pasture_ndvi(source_db_path: str) -> dict:
+    """从 NASA POWER 下载牧区植被代理数据并写入源 DB。
+
+    Args:
+        source_db_path: 源 DB 路径（cattle_climate.db）
+
+    Returns:
+        {"inserted": int, "skipped": int, "errors": int}
+    """
+    total_inserted = 0
+    total_skipped = 0
+    total_errors = 0
+
+    conn = sqlite3.connect(source_db_path)
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=OFF")
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS pasture_ndvi (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            region TEXT NOT NULL,
+            year INTEGER NOT NULL,
+            month INTEGER NOT NULL,
+            soil_moisture REAL,
+            evapotranspiration REAL,
+            temp REAL,
+            UNIQUE(region, year, month)
+        )
+    """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS fetch_state (
+            source TEXT, dataset TEXT, slice_key TEXT,
+            completed INTEGER DEFAULT 0, row_count INTEGER DEFAULT 0,
+            updated_at TEXT,
+            PRIMARY KEY (source, dataset, slice_key)
+        )
+    """)
+    conn.commit()
+
+    timeout = aiohttp.ClientTimeout(total=TIMEOUT)
+
+    try:
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            for region in PASTURE_REGIONS:
+                region_name = region["name"]
+
+                # 增量检查
+                cur = conn.execute(
+                    "SELECT MAX(year), MAX(month) FROM pasture_ndvi WHERE region=?",
+                    (region_name,),
+                )
+                last = cur.fetchone()
+                start_year = 1981
+                if last and last[0]:
+                    start_year = last[0]
+
+                try:
+                    logger.info(
+                        "NDVI: fetching %s (%s,%s) from %d",
+                        region_name,
+                        region["lat"],
+                        region["lon"],
+                        start_year,
+                    )
+
+                    params = {
+                        "parameters": PARAMETERS,
+                        "community": "AG",
+                        "longitude": str(region["lon"]),
+                        "latitude": str(region["lat"]),
+                        "start": str(start_year),
+                        "end": "2026",
+                        "format": "JSON",
+                    }
+
+                    async with session.get(API_URL, params=params) as resp:
+                        if resp.status != 200:
+                            logger.warning("NDVI %s: HTTP %d", region_name, resp.status)
+                            total_errors += 1
+                            continue
+
+                        data = await resp.json()
+
+                    # 解析NASA POWER响应
+                    # 格式: {"properties": {"parameter": {"GWETPROF": {"20140115": 0.35, ...}}}}
+                    props = data.get("properties", {}).get("parameter", {})
+                    gwetprof = props.get("GWETPROF", {})
+                    evland = props.get("EVLAND", {})
+                    t2m = props.get("T2M", {})
+
+                    if not gwetprof:
+                        logger.warning("NDVI %s: no GWETPROF data", region_name)
+                        total_skipped += 1
+                        continue
+
+                    count = 0
+                    for date_key, value in gwetprof.items():
+                        # NASA POWER月度格式: "20140115" → year=2014, month=01
+                        if len(date_key) >= 8:
+                            year = int(date_key[:4])
+                            month = int(date_key[4:6])
+                            if not (1 <= month <= 12):
+                                continue
+
+                            sm = float(value) if value != -999 else None
+                            et = float(evland.get(date_key, -999)) if evland else None
+                            if et == -999:
+                                et = None
+                            temp = float(t2m.get(date_key, -999)) if t2m else None
+                            if temp == -999:
+                                temp = None
+
+                            if sm is None and et is None and temp is None:
+                                continue
+
+                            conn.execute(
+                                """
+                                INSERT INTO pasture_ndvi
+                                (region, year, month, soil_moisture, evapotranspiration, temp)
+                                VALUES (?, ?, ?, ?, ?, ?)
+                                ON CONFLICT(region, year, month) DO UPDATE SET
+                                    soil_moisture=excluded.soil_moisture,
+                                    evapotranspiration=excluded.evapotranspiration,
+                                    temp=excluded.temp
+                                """,
+                                (region_name, year, month, sm, et, temp),
+                            )
+                            count += 1
+
+                    conn.commit()
+                    total_inserted += count
+                    logger.info("NDVI %s: %d rows", region_name, count)
+
+                except Exception as exc:
+                    logger.error("NDVI %s: %s", region_name, exc)
+                    total_errors += 1
+
+    finally:
+        conn.close()
+
+    logger.info(
+        "NDVI fetch complete: inserted=%d, skipped=%d, errors=%d",
+        total_inserted,
+        total_skipped,
+        total_errors,
+    )
+    return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}

@@ -400,6 +400,11 @@ ALL_SOURCES: list[str] = [
     "comtrade",
     "fao",
     "mla",
+    "grain_futures",
+    "pasture_weather",
+    "pasture_pdsi",
+    "pasture_spei",
+    "pasture_ndvi",
 ]
 
 

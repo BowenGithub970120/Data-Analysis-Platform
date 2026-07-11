@@ -337,6 +337,12 @@ class _Settings(BaseSettings):
             "comtrade": self.DB_PATH_COMTRADE,
             "fao": self.DB_PATH_FAO,
             "mla": self.DB_PATH_MLA,
+            # 新增：写入 cattle_climate.db
+            "grain_futures": self.DB_PATH_CLIMATE,
+            "pasture_weather": self.DB_PATH_CLIMATE,
+            "pasture_pdsi": self.DB_PATH_CLIMATE,
+            "pasture_spei": self.DB_PATH_CLIMATE,
+            "pasture_ndvi": self.DB_PATH_CLIMATE,
         }
 
     # ━━━ 缓存 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

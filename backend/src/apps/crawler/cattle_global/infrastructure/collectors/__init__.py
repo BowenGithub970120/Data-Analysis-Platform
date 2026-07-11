@@ -12,8 +12,17 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.climate_co
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.comtrade_collector import ComtradeCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.europe_collector import EuropeCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.fao_collector import FAOCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.grain_futures_collector import (
+    GrainFuturesCollector,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.mla_collector import MLACollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.new_zealand_collector import NewZealandCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_ndvi_collector import PastureNDVICollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_pdsi_collector import PasturePDSCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_spei_collector import PastureSPEICollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_weather_collector import (
+    PastureWeatherCollector,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.uruguay_collector import UruguayCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.usa_collector import USACollector
 
@@ -31,6 +40,11 @@ COLLECTOR_REGISTRY: dict[str, type] = {
     "comtrade": ComtradeCollector,
     "fao": FAOCollector,
     "mla": MLACollector,
+    "grain_futures": GrainFuturesCollector,
+    "pasture_weather": PastureWeatherCollector,
+    "pasture_pdsi": PasturePDSCollector,
+    "pasture_spei": PastureSPEICollector,
+    "pasture_ndvi": PastureNDVICollector,
 }
 
 __all__ = [
