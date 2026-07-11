@@ -4,10 +4,13 @@
  * 拉取 10 国 × 牛肉供需平衡表 + 中国 4 段公式表,合并为 GlobalAggregatedData。
  *
  * 4 步并行(任一国家失败不阻塞其他):
- *   1. balanceSheet × 10  (单国双层+派生+yoy+校验, /global/balance-sheet/{code}, Promise.all)
+ *   1. balanceSheet × 10  (单国 raw PS&D, /balance-sheet/{code}, Promise.all)
  *   2. balance             (10 国 5 指标矩阵, /global/balance, 旧版保留)
  *   3. chinaTable          (中国 4 段公式表)
  *   4. chinaKpi            (中国最新年度 KPI)
+ *
+ * 派生指标(自给率/进口依存/出口占比/库存消费比) + YoY + 恒等式校验由前端实时计算
+ * (utils/cattle-global/balance-sheet-calculator.ts)
  *
  * 失败策略:
  *   - 单国失败 → fallback 空结构 + warning(不阻塞其他)
@@ -28,7 +31,7 @@ export async function aggregateGlobalData(
 ): Promise<GlobalAggregatedData> {
   const warnings: string[] = []
 
-  // ── 1. 10 国牛肉供需平衡表(并行,任一失败不影响其他) ──
+  // ── 1. 10 国牛肉供需平衡表(并行,任一失败不影响其他,raw only,前端实时算派生) ──
   const countryResults = await Promise.all(
     Object.entries(TARGET_COUNTRIES_PSD).map(async ([iso, name]) => {
       try {
@@ -43,12 +46,10 @@ export async function aggregateGlobalData(
             country: { code: iso, name, isEU: iso === 'EU' },
             years: [],
             beef: [],
-            indicators: [],
-            yoy: [],
-            validation: [],
+            commodity: { code: '0111000', name_zh: '牛肉及小牛肉' },
             source: 'USDA FAS PS&D',
-            note: `加载失败: ${msg}`,
-            configured: true
+            dbPath: '',
+            note: `加载失败: ${msg}`
           } as CountryBalanceSheet
         ] as const
       }

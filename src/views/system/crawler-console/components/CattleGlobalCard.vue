@@ -152,6 +152,7 @@
     type CattleGlobalStatus,
     type CGDDDSourceStatus
   } from '@/api/system/crawler-manage'
+  import { triggerUsdaPsdPull, getUsdaPsdPullLogs } from '@/api/market/global-balance'
 
   interface Props {
     config: CattleGlobalCardConfig
@@ -259,6 +260,23 @@
 
   async function fetchLogs() {
     try {
+      if (props.config.key === 'usda_psd') {
+        const entries = await getUsdaPsdPullLogs(50)
+        // entries 形如 [{startedAt, status, records, error}, ...] → 拼成可读行
+        logLines.value = entries.map((e: any) => {
+          const when = (e.startedAt || e.started_at || '').slice(0, 19).replace('T', ' ')
+          const status = e.status || 'unknown'
+          const recs =
+            e.recordsInserted != null || e.records_inserted != null
+              ? `ins=${e.recordsInserted ?? e.records_inserted} upd=${e.recordsUpdated ?? e.records_updated ?? 0}`
+              : e.records != null
+                ? `rows=${e.records}`
+                : ''
+          const err = e.errorMessage || e.error_message || e.error || ''
+          return `${when}  ${status}  ${recs}${err ? '  ERR: ' + err : ''}`
+        })
+        return
+      }
       const lines = await getCattleGlobalLogs(props.config.key)
       logLines.value = lines
     } catch {
@@ -280,7 +298,10 @@
   async function handleStart() {
     loading.value = true
     try {
-      if (props.isDDDMode) {
+      if (props.config.key === 'usda_psd') {
+        // 走 admin 端点,无需 isDDDMode 判断
+        await triggerUsdaPsdPull('crawler-console', null)
+      } else if (props.isDDDMode) {
         await startCGDDDFetch(props.config.key)
       } else {
         await startCattleGlobalScript(props.config.key)

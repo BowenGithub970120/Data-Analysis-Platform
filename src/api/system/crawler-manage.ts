@@ -5,6 +5,7 @@
  * 不使用 axios（axios baseURL 指向 Supabase，会绕过 Vite 代理）
  */
 import { authFetch } from '@/utils/http/auth-fetch'
+import { getBalanceSheetStatus } from '@/api/market/global-balance'
 
 export type CrawlerName =
   | 'roujiaosuo'
@@ -603,11 +604,38 @@ export async function getCattleGlobalAllStatus(): Promise<Record<string, CattleG
       }
     }
   }
+  // usda_psd 不在 DDD source registry 里,单独从 admin 端点取状态
+  try {
+    const usdaStatus = await getBalanceSheetStatus()
+    const latest = usdaStatus.latest
+    out['usda_psd'] = {
+      running: false, // 后端 admin 端点不返回 running 标志,默认 false
+      last_run: latest?.pull_at ?? null,
+      last_duration: latest?.duration_seconds ?? null,
+      last_result: latest?.status === 'success' ? { returncode: 0 } : null,
+      start_error: latest?.error_message ?? null,
+      pid: null
+    }
+  } catch {
+    // usda_psd 端点不可用时静默忽略
+  }
   return out
 }
 
 /** 获取单个脚本状态（DDD 等价：GET /sources/{sourceName}）。 */
 export async function getCattleGlobalStatus(scriptKey: string): Promise<CattleGlobalStatus> {
+  if (scriptKey === 'usda_psd') {
+    const s = await getBalanceSheetStatus()
+    const latest = s.latest
+    return {
+      running: false,
+      last_run: latest?.pull_at ?? null,
+      last_duration: latest?.duration_seconds ?? null,
+      last_result: latest?.status === 'success' ? { returncode: 0 } : null,
+      start_error: latest?.error_message ?? null,
+      pid: null
+    }
+  }
   const source = mapScriptKeyToSource(scriptKey)
   if (!source) {
     throw makeApiError('[cattle-global-api]', 404, `/status/${scriptKey}`, `未知脚本: ${scriptKey}`)
@@ -702,7 +730,7 @@ export function createCattleGlobalLogWebSocket(
 
 // ── Cattle Global 类型定义 ──
 
-/** Cattle Global 脚本 Key（16 个可用 + 1 个保留） */
+/** Cattle Global 脚本 Key（16 个可用 + 1 个保留 + 2026-07-11 新增 USDA PS&D） */
 export type CattleGlobalScriptKey =
   | 'run_all'
   | 'acquire_all'
@@ -719,6 +747,7 @@ export type CattleGlobalScriptKey =
   | 'state_climate'
   | 'fao'
   | 'nass'
+  | 'usda_psd'
 
 /** 脚本运行状态 */
 export interface CattleGlobalStatus {
@@ -916,6 +945,17 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     disabled: false,
     badges: ['极低频'],
     order: 15
+  },
+  {
+    key: 'usda_psd',
+    displayName: '🌍 USDA PS&D (供需平衡)',
+    scriptName: 'usda_psd/fetch_all.py',
+    targetDb: 'global_psd.db',
+    estimatedDuration: '30-60s',
+    group: 'import',
+    disabled: false,
+    badges: ['需API Key', '独立DB'],
+    order: 16
   }
 ]
 

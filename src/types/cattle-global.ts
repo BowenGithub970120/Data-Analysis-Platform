@@ -805,21 +805,32 @@ export type GlobalMetricCode =
   | 'domesticConsumption'
   | 'endingStocks'
 
-/** 单条牛肉供需平衡表记录(千吨 CWE) */
+/** 单条牛肉供需平衡表原始记录(2026-07-11 重构,后端只存原始数据)。
+
+字段(千吨 CWE):
+    year                年份
+    production          产量
+    imports             进口量
+    beginning_stocks    期初库存(滚动推算:首年=0,之后=上年期末库存)
+    ending_stocks       期末库存(USDA 原始)
+    domestic_consumption 国内消费量
+    exports             出口量
+    source              数据来源
+    notes               备注
+
+派生指标(自给率/进口依存/出口占比/库存消费比) + YoY + 恒等式校验
+全部由前端 balance-sheet-calculator.ts 实时计算。
+*/
 export interface BeefBalanceRecord {
-  country: string
   year: number
   production: number
   imports: number
   beginning_stocks: number
-  total_supply: number
+  ending_stocks: number
   domestic_consumption: number
   exports: number
-  total_demand: number
-  ending_stocks: number
   source: string
-  notes: string
-  is_forecast: boolean
+  notes: string | null
 }
 
 /** 派生指标(单年) */
@@ -854,21 +865,17 @@ export interface BalanceSheetValidation {
   stock_diff: number
 }
 
-/** 单国供需平衡表完整响应(后端 /global/balance-sheet/{code}) */
+/** 单国供需平衡表响应(2026-07-11 重构,后端仅返回 raw) */
 export interface CountryBalanceSheet {
-  country: { code: string; name: string; isEU: boolean }
-  years: string[]
-  /** 牛肉层(千吨 CWE) */
+  country: { code: string; name: string; nameEn?: string; region?: string; isEU: boolean }
+  years: number[]
+  /** 牛肉层原始记录(按年升序) */
   beef: BeefBalanceRecord[]
-  /** 派生指标(自给率/进口依存/出口占比/库存消费比) */
-  indicators: BalanceSheetIndicators[]
-  /** YoY 同比变化 */
-  yoy: BalanceSheetYoy[]
-  /** 恒等式校验 */
-  validation: BalanceSheetValidation[]
+  /** 商品元数据 */
+  commodity: { code: string; name_zh?: string; nameEn?: string; unit?: string }
   source: string
-  note: string | null
-  configured: boolean
+  dbPath: string
+  note: string
 }
 
 /** 全球平衡表指标元信息 */
