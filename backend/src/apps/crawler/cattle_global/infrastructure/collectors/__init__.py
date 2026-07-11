@@ -25,6 +25,9 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_we
 )
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.uruguay_collector import UruguayCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.usa_collector import USACollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.usda_psd_collector import (
+    UsdaPsdCollector,
+)
 
 # 采集器名称 → 类映射，方便动态查找
 COLLECTOR_REGISTRY: dict[str, type] = {
@@ -45,6 +48,7 @@ COLLECTOR_REGISTRY: dict[str, type] = {
     "pasture_pdsi": PasturePDSCollector,
     "pasture_spei": PastureSPEICollector,
     "pasture_ndvi": PastureNDVICollector,
+    "usda_psd": UsdaPsdCollector,
 }
 
 __all__ = [
@@ -60,5 +64,6 @@ __all__ = [
     "NewZealandCollector",
     "UruguayCollector",
     "USACollector",
+    "UsdaPsdCollector",
     "COLLECTOR_REGISTRY",
 ]

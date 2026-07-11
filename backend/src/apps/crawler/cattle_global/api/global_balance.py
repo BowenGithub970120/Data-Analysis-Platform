@@ -1,20 +1,23 @@
 """全球供需平衡表 API 路由(2026-07-11 新增)
 
 为 cattle-global 'global' tab 提供数据:
-- USDA PS&D (Production, Supply & Distribution) 多年×多国×多指标
+- USDA FAS PS&D (Production, Supply & Distribution) 多年×7 国×5 指标
 - 中国专属: 公式引擎驱动的牛肉供需平衡表(2021-2029E)
+  (中国 PS&D 字段由公式引擎计算,不直接走 PS&D API)
 
 端点(父 router 前缀 /api/v1/cattle-global):
-  GET /global/balance                       → 7 国供需平衡表(USDA PS&D 占位)
+  GET /global/balance                       → 7 国供需平衡表(USDA PS&D)
   GET /global/balance/countries             → 7 国列表
-  GET /global/balance/metrics               → 指标定义
+  GET /global/balance/metrics               → 5 指标定义(production/imports/exports/consumption/stocks)
+  GET /global/balance/country/{code}        → 单国多年×5 指标数据(4 段 deep dive)
   GET /global/china/years                   → 中国平衡表年度列表
   GET /global/china/table-data              → 中国 4 段公式表(对应 BalanceTable)
   GET /global/china/kpi                     → 中国最新年度 KPI 卡片
 
 USDA PS&D 部分:
-  当前为骨架版本,数据来自前端占位结构。后续会接入 USDA PSD Online API,
-  通过新增 usda_psd_adapter + usda_psd_collector 完成实际拉取。
+  通过新增 usda_psd_adapter + usda_psd_collector 调用 USDA FAS PS&D Online API
+  (https://api.fas.usda.gov/api/psd/),需要 USDA_FAS_API_KEY 环境变量。
+  无 key 时优雅降级(返回空 data,前端显示"暂无数据"+ 引导用户配置 key)。
 
 中国部分:
   公式引擎已从 C:\\Users\\Scarcity\\Desktop\\projects\\backend\\services\\ 迁移,
@@ -24,10 +27,16 @@ USDA PS&D 部分:
 from __future__ import annotations
 
 import logging
+import os
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
+from backend.src.apps.crawler.cattle_global.infrastructure.adapters.usda_psd import (
+    PSD_ATTRIBUTES_OF_INTEREST,
+    fetch_usda_psd_all_countries,
+    pivot_psd_to_5metrics,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.services.china_beef_calculator import (
     YEARS as CHINA_YEARS,
 )
@@ -58,13 +67,15 @@ GLOBAL_COUNTRIES: list[dict[str, str]] = [
     {"code": "CN", "name": "中国", "tabName": "china"},
 ]
 
-# 平衡表核心指标(USDA PS&D 标准字段)
+# 平衡表核心指标(USDA PS&D 5 指标,从 usda_psd.PSD_ATTRIBUTES_OF_INTEREST 映射)
 GLOBAL_METRICS: list[dict[str, str]] = [
-    {"code": "production", "name": "产量", "unit": "千吨", "color": "#5B8DEF"},
-    {"code": "imports", "name": "进口量", "unit": "千吨", "color": "#22C55E"},
-    {"code": "exports", "name": "出口量", "unit": "千吨", "color": "#F59E0B"},
-    {"code": "domesticConsumption", "name": "国内消费", "unit": "千吨", "color": "#EF4444"},
-    {"code": "endingStocks", "name": "期末库存", "unit": "千吨", "color": "#8B5CF6"},
+    {
+        "code": key,
+        "name": meta["name_zh"],
+        "unit": "千吨 (CWE)",
+        "color": meta["color"],
+    }
+    for key, meta in PSD_ATTRIBUTES_OF_INTEREST.items()
 ]
 
 # USDA PS&D 年份范围(2010 历史 + 5 年预测 = 当前 2026 → 2030E)
@@ -95,10 +106,10 @@ GLOBAL_YEARS: list[str] = [
 
 @router.get("/balance")
 async def get_global_balance() -> dict[str, Any]:
-    """获取 7 国供需平衡表(USDA PS&D,骨架版)。
+    """获取 7 国供需平衡表(USDA FAS PS&D 5 指标)。
 
-    骨架版返回空数据结构和元信息,前端 section 会渲染'暂无数据'空态。
-    后续接入 USDA PSD Online API 后,这里返回实际数据矩阵。
+    数据源:api.fas.usda.gov/api/psd/(需要 USDA_FAS_API_KEY 环境变量)。
+    无 key / API 失败时:返回空 data + note,前端显示"暂无数据"空态 + 引导配置。
 
     Returns:
         {
@@ -106,18 +117,147 @@ async def get_global_balance() -> dict[str, Any]:
             countries: [{code, name, tabName}, ...],
             metrics: [{code, name, unit, color}, ...],
             data: {countryCode: {metricCode: {year: value, ...}, ...}, ...},
-            source: 'USDA PS&D (Production, Supply & Distribution)',
-            note: '骨架版本,数据待接入'
+            source: 'USDA FAS PS&D',
+            note: '...' (含降级状态)
         }
     """
+    # 1. 检查 API key
+    api_key = os.environ.get("USDA_FAS_API_KEY", "").strip()
+
+    if not api_key:
+        note = (
+            "USDA_FAS_API_KEY 未配置。访问 https://api.fas.usda.gov/ 申请 key 后,"
+            "在 backend/.env.local 添加 USDA_FAS_API_KEY=xxx 并重启服务。当前返回空数据。"
+        )
+        logger.warning("USDA PSD /global/balance: %s", note)
+        return {
+            "years": GLOBAL_YEARS,
+            "countries": GLOBAL_COUNTRIES,
+            "metrics": GLOBAL_METRICS,
+            "data": {c["code"]: {m["code"]: {} for m in GLOBAL_METRICS} for c in GLOBAL_COUNTRIES},
+            "source": "USDA FAS PS&D",
+            "note": note,
+            "configured": False,
+        }
+
+    # 2. 拉取 7 国 PS&D 数据(失败时优雅降级)
+    try:
+        country_data = fetch_usda_psd_all_countries()
+    except Exception as exc:
+        logger.exception("USDA PSD /global/balance: fetch failed: %s", exc)
+        return {
+            "years": GLOBAL_YEARS,
+            "countries": GLOBAL_COUNTRIES,
+            "metrics": GLOBAL_METRICS,
+            "data": {c["code"]: {m["code"]: {} for m in GLOBAL_METRICS} for c in GLOBAL_COUNTRIES},
+            "source": "USDA FAS PS&D",
+            "note": f"API 调用失败:{exc}",
+            "configured": True,
+        }
+
+    # 3. 转换为 5 指标 × 年度嵌套字典
+    data: dict[str, dict[str, dict[int, float | None]]] = {}
+    countries_with_data: list[str] = []
+    for iso, df in country_data.items():
+        pivoted = pivot_psd_to_5metrics(df)
+        if any(pivoted.values()):
+            countries_with_data.append(iso)
+        data[iso] = pivoted
+
+    # 4. 汇总年份范围(从实际数据中提取)
+    all_years: set[int] = set()
+    for pivoted in data.values():
+        for metric_data in pivoted.values():
+            all_years.update(metric_data.keys())
+    years_sorted = sorted(all_years)
+
+    # 如果没有拉取到任何数据,使用预定义年份范围
+    year_strings = [str(y) for y in years_sorted] if years_sorted else GLOBAL_YEARS
+
+    note = None
+    if not countries_with_data:
+        note = "USDA_FAS_API_KEY 已配置但 API 返回空数据,请检查 key 是否有效,或 USDA PS&D 网络是否可达。"
+
     return {
-        "years": GLOBAL_YEARS,
+        "years": year_strings,
         "countries": GLOBAL_COUNTRIES,
         "metrics": GLOBAL_METRICS,
-        "data": {c["code"]: {m["code"]: {} for m in GLOBAL_METRICS} for c in GLOBAL_COUNTRIES},
-        "source": "USDA PS&D (Production, Supply & Distribution)",
-        "note": "骨架版本,USDA PSD Online API 待接入。已迁移中国数据,见 /global/china/*",
+        "data": data,
+        "source": "USDA FAS PS&D",
+        "note": note,
+        "configured": True,
+        "countriesWithData": countries_with_data,
     }
+
+
+@router.get("/balance/country/{country_code}")
+async def get_global_balance_country(country_code: str) -> dict[str, Any]:
+    """获取单国多年×5 指标数据(4 段 deep dive 视图)。
+
+    路径参数:
+        country_code: ISO 国家代码(US/BR/AR/UY/AU/NZ/CN)
+
+    Returns:
+        {
+            country: {code, name},
+            years: ['2020', '2021', ...],
+            metrics: [...],
+            data: {metricCode: {year: value, ...}, ...},
+            source: 'USDA FAS PS&D',
+            note: '...'
+        }
+    """
+    iso = country_code.upper()
+    valid_codes = {c["code"] for c in GLOBAL_COUNTRIES}
+    if iso not in valid_codes:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Unknown country code '{country_code}'. Valid: {sorted(valid_codes)}",
+        )
+
+    api_key = os.environ.get("USDA_FAS_API_KEY", "").strip()
+    country_meta = next(c for c in GLOBAL_COUNTRIES if c["code"] == iso)
+
+    if not api_key:
+        return {
+            "country": country_meta,
+            "years": [],
+            "metrics": GLOBAL_METRICS,
+            "data": {m["code"]: {} for m in GLOBAL_METRICS},
+            "source": "USDA FAS PS&D",
+            "note": "USDA_FAS_API_KEY 未配置,无法获取 PS&D 数据。",
+            "configured": False,
+        }
+
+    try:
+        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.usda_psd import (
+            fetch_usda_psd_country,
+        )
+
+        df = fetch_usda_psd_country(iso)
+        pivoted = pivot_psd_to_5metrics(df)
+
+        # 汇总年份
+        all_years: set[int] = set()
+        for metric_data in pivoted.values():
+            all_years.update(metric_data.keys())
+        year_strings = [str(y) for y in sorted(all_years)]
+
+        return {
+            "country": country_meta,
+            "years": year_strings,
+            "metrics": GLOBAL_METRICS,
+            "data": pivoted,
+            "source": "USDA FAS PS&D",
+            "note": None if any(pivoted.values()) else "API 已调用但返回空数据。",
+            "configured": True,
+        }
+    except Exception as exc:
+        logger.exception("USDA PSD /balance/country/%s: %s", iso, exc)
+        raise HTTPException(
+            status_code=502,
+            detail=f"USDA PS&D API call failed for {iso}: {exc}",
+        ) from exc
 
 
 @router.get("/balance/countries")

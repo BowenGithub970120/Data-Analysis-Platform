@@ -279,6 +279,11 @@ class _Settings(BaseSettings):
         return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_usa.db"
 
     @property
+    def DB_PATH_USDA_PSD(self) -> Path:
+        """USDA FAS PS&D 数据源 SQLite (7 国 × Beef and Veal 5 指标)。"""
+        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_usda_psd.db"
+
+    @property
     def DB_PATH_AUSTRALIA(self) -> Path:
         return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_australia.db"
 
@@ -343,6 +348,8 @@ class _Settings(BaseSettings):
             "pasture_pdsi": self.DB_PATH_CLIMATE,
             "pasture_spei": self.DB_PATH_CLIMATE,
             "pasture_ndvi": self.DB_PATH_CLIMATE,
+            # 新增：USDA FAS PS&D 7 国供需平衡表
+            "usda_psd": self.DB_PATH_USDA_PSD,
         }
 
     # ━━━ 缓存 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
