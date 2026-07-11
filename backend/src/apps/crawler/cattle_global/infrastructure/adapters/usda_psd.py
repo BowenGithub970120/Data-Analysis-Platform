@@ -70,7 +70,7 @@ PSD_ATTRIBUTES_OF_INTEREST: dict[str, dict[str, str]] = {
     },
 }
 
-# 7 国 PS&D 国家代码 (USDA PS&D 内部 country code)
+# 10 国 PS&D 国家代码 (USDA PS&D 内部 country code)
 # 这些与 2 位 ISO 代码映射, USDA 数据库使用自定义 3-4 位代码
 # 映射见 _map_country_code()
 TARGET_COUNTRIES: dict[str, str] = {
@@ -80,7 +80,10 @@ TARGET_COUNTRIES: dict[str, str] = {
     "UY": "乌拉圭",
     "AU": "澳大利亚",
     "NZ": "新西兰",
-    "CN": "中国",
+    "EU": "欧盟",
+    "IN": "印度",
+    "MX": "墨西哥",
+    "RU": "俄罗斯",
 }
 
 HTTP_TIMEOUT = 60
@@ -109,7 +112,7 @@ def _map_country_code(iso_code: str) -> str | None:
     Returns:
         USDA PS&D 内部 country code,或 None(未知国家)
     """
-    # USDA FAS PS&D 4 位 country code 映射
+    # USDA FAS PS&D 4 位 country code 映射(2026-07-11 扩展至 10 国)
     iso_to_psd = {
         "US": "1210",  # United States
         "BR": "0070",  # Brazil
@@ -118,6 +121,10 @@ def _map_country_code(iso_code: str) -> str | None:
         "AU": "0020",  # Australia
         "NZ": "1140",  # New Zealand
         "CN": "1010",  # China (Mainland)
+        "EU": "4700",  # EU-27(USDA 内部将欧盟视为单一主体)
+        "IN": "0800",  # India(含水牛肉 carabeef)
+        "MX": "1100",  # Mexico
+        "RU": "1240",  # Russia
     }
     return iso_to_psd.get(iso_code.upper())
 

@@ -24,13 +24,17 @@ CP2 新增 4 个采样接口（架构 §4.2 + 7.1）：
   GET    /api/v1/cattle-global/australia/mla-saleyard/sample
   GET    /api/v1/cattle-global/uruguay/weekly-dressing/sample
 
-2026-07-11 新增全球供需 balance 路由(骨架版,USDA PS&D 待接入):
-  GET    /api/v1/cattle-global/global/balance             — 7 国供需平衡表(USDA PS&D,骨架)
-  GET    /api/v1/cattle-global/global/balance/countries   — 7 国列表
-  GET    /api/v1/cattle-global/global/balance/metrics     — 指标定义
-  GET    /api/v1/cattle-global/global/china/years         — 中国平衡表年度
-  GET    /api/v1/cattle-global/global/china/table-data    — 中国 4 段公式表
-  GET    /api/v1/cattle-global/global/china/kpi           — 中国最新年度 KPI
+2026-07-11 新增 10 国供需平衡表路由(USDA PS&D):
+  GET    /api/v1/cattle-global/global/balance-sheet/countries   — 10 国列表
+  GET    /api/v1/cattle-global/global/balance-sheet/{code}      — 单国双层+派生+yoy+校验
+
+历史 7 国 USDA PS&D 路由(保留为兼容):
+  GET    /api/v1/cattle-global/global/balance                   — 7 国矩阵
+  GET    /api/v1/cattle-global/global/balance/countries         — 7 国列表
+  GET    /api/v1/cattle-global/global/balance/metrics           — 指标定义
+  GET    /api/v1/cattle-global/global/china/years               — 中国平衡表年度
+  GET    /api/v1/cattle-global/global/china/table-data          — 中国 4 段公式表
+  GET    /api/v1/cattle-global/global/china/kpi                 — 中国最新年度 KPI
 """
 
 from __future__ import annotations
@@ -44,6 +48,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSock
 from sqlalchemy.orm import Session
 
 from backend.db.engine import get_db
+from backend.src.apps.crawler.cattle_global.api.balance_sheet import (
+    router as balance_sheet_router,
+)
 from backend.src.apps.crawler.cattle_global.api.global_balance import (
     router as global_balance_router,
 )
@@ -122,6 +129,7 @@ router.include_router(sample_australia_mla_router)
 router.include_router(sample_uruguay_dressing_router)
 router.include_router(usa_inventory_clean_router)
 router.include_router(global_balance_router)
+router.include_router(balance_sheet_router)
 
 # WebSocket 连接管理
 _active_ws_connections: set[WebSocket] = set()
