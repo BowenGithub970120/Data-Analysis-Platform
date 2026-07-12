@@ -31,6 +31,7 @@ SCHEMA_SQL: list[str] = [
         region      TEXT,
         is_eu       INTEGER DEFAULT 0,
         psd_code    TEXT,
+        data_source TEXT DEFAULT 'usda_api',
         created_at  TEXT NOT NULL
     )
     """,
@@ -55,6 +56,7 @@ SCHEMA_SQL: list[str] = [
         unit_desc       TEXT,
         value           REAL,
         source          TEXT,
+        is_forecast     INTEGER DEFAULT 0,
         fetched_at      TEXT NOT NULL,
         UNIQUE(country_code, commodity_code, market_year, attribute_label)
     )
@@ -83,16 +85,105 @@ SCHEMA_SQL: list[str] = [
 # ━━━ 10 国元数据(初始化用) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 INIT_COUNTRIES: list[dict[str, Any]] = [
-    {"iso_code": "US", "name_zh": "美国", "name_en": "United States", "region": "North America", "is_eu": 0, "psd_code": "1210"},
-    {"iso_code": "BR", "name_zh": "巴西", "name_en": "Brazil", "region": "South America", "is_eu": 0, "psd_code": "0070"},
-    {"iso_code": "AR", "name_zh": "阿根廷", "name_en": "Argentina", "region": "South America", "is_eu": 0, "psd_code": "0050"},
-    {"iso_code": "UY", "name_zh": "乌拉圭", "name_en": "Uruguay", "region": "South America", "is_eu": 0, "psd_code": "1350"},
-    {"iso_code": "AU", "name_zh": "澳大利亚", "name_en": "Australia", "region": "Oceania", "is_eu": 0, "psd_code": "0020"},
-    {"iso_code": "NZ", "name_zh": "新西兰", "name_en": "New Zealand", "region": "Oceania", "is_eu": 0, "psd_code": "1140"},
-    {"iso_code": "EU", "name_zh": "欧盟", "name_en": "European Union", "region": "Europe", "is_eu": 1, "psd_code": "4700"},
-    {"iso_code": "IN", "name_zh": "印度", "name_en": "India", "region": "Asia", "is_eu": 0, "psd_code": "0800"},
-    {"iso_code": "MX", "name_zh": "墨西哥", "name_en": "Mexico", "region": "North America", "is_eu": 0, "psd_code": "1100"},
-    {"iso_code": "RU", "name_zh": "俄罗斯", "name_en": "Russia", "region": "Europe", "is_eu": 0, "psd_code": "1240"},
+    {
+        "iso_code": "US",
+        "name_zh": "美国",
+        "name_en": "United States",
+        "region": "North America",
+        "is_eu": 0,
+        "psd_code": "US",
+        "data_source": "usda_api",
+    },
+    {
+        "iso_code": "BR",
+        "name_zh": "巴西",
+        "name_en": "Brazil",
+        "region": "South America",
+        "is_eu": 0,
+        "psd_code": "BR",
+        "data_source": "usda_api",
+    },
+    {
+        "iso_code": "AR",
+        "name_zh": "阿根廷",
+        "name_en": "Argentina",
+        "region": "South America",
+        "is_eu": 0,
+        "psd_code": "AR",
+        "data_source": "usda_api",
+    },
+    {
+        "iso_code": "UY",
+        "name_zh": "乌拉圭",
+        "name_en": "Uruguay",
+        "region": "South America",
+        "is_eu": 0,
+        "psd_code": "UY",
+        "data_source": "usda_api",
+    },
+    {
+        "iso_code": "AU",
+        "name_zh": "澳大利亚",
+        "name_en": "Australia",
+        "region": "Oceania",
+        "is_eu": 0,
+        "psd_code": "AS",
+        "data_source": "usda_api",
+    },
+    {
+        "iso_code": "NZ",
+        "name_zh": "新西兰",
+        "name_en": "New Zealand",
+        "region": "Oceania",
+        "is_eu": 0,
+        "psd_code": "NZ",
+        "data_source": "usda_api",
+    },
+    {
+        "iso_code": "EU",
+        "name_zh": "欧盟",
+        "name_en": "European Union",
+        "region": "Europe",
+        "is_eu": 1,
+        "psd_code": "E4",
+        "data_source": "usda_api",
+    },
+    {
+        "iso_code": "IN",
+        "name_zh": "印度",
+        "name_en": "India",
+        "region": "Asia",
+        "is_eu": 0,
+        "psd_code": "IN",
+        "data_source": "usda_api",
+    },
+    {
+        "iso_code": "MX",
+        "name_zh": "墨西哥",
+        "name_en": "Mexico",
+        "region": "North America",
+        "is_eu": 0,
+        "psd_code": "MX",
+        "data_source": "usda_api",
+    },
+    {
+        "iso_code": "RU",
+        "name_zh": "俄罗斯",
+        "name_en": "Russia",
+        "region": "Europe",
+        "is_eu": 0,
+        "psd_code": "RS",
+        "data_source": "usda_api",
+    },
+    {
+        "iso_code": "CH",
+        "name_zh": "中国",
+        "name_en": "China",
+        "region": "亚洲",
+        "is_eu": 0,
+        "psd_code": "CH",
+        "data_source": "usda_api",
+    },
 ]
 
 
@@ -104,6 +195,12 @@ INIT_COMMODITIES: list[dict[str, Any]] = [
         "name_zh": "牛肉及小牛肉",
         "name_en": "Meat, Beef and Veal",
         "unit": "1000 MT CWE (Carcass Weight Equivalent)",
+    },
+    {
+        "code": "0011000",
+        "name_zh": "活牛及小牛",
+        "name_en": "Cattle and Calves",
+        "unit": "1000 Head (千头)",
     },
 ]
 
@@ -161,10 +258,29 @@ def init_schema(db_path: Path | None = None) -> None:
             cur.execute(
                 """
                 INSERT OR IGNORE INTO psd_countries
-                (iso_code, name_zh, name_en, region, is_eu, psd_code, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                (iso_code, name_zh, name_en, region, is_eu, psd_code, data_source, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (c["iso_code"], c["name_zh"], c["name_en"], c["region"], c["is_eu"], c["psd_code"], now),
+                (
+                    c["iso_code"],
+                    c["name_zh"],
+                    c["name_en"],
+                    c["region"],
+                    c["is_eu"],
+                    c["psd_code"],
+                    c.get("data_source", "usda_api"),
+                    now,
+                ),
+            )
+            # UPDATE existing records that may have stale psd_code or data_source
+            # (e.g. AU/EU/RU previously had "manual" data_source and 4-digit psd_code)
+            cur.execute(
+                """
+                UPDATE psd_countries
+                SET psd_code = ?, data_source = ?
+                WHERE iso_code = ?
+                """,
+                (c["psd_code"], c.get("data_source", "usda_api"), c["iso_code"]),
             )
 
         # 初始化商品元数据

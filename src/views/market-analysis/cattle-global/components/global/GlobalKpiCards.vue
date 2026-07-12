@@ -10,7 +10,12 @@
         <span class="cgv2-global-kpi__number">{{ kpi.display }}</span>
         <span class="cgv2-global-kpi__unit">{{ kpi.unit }}</span>
       </div>
-      <div class="cgv2-global-kpi__meta">{{ kpi.meta }}</div>
+      <div class="cgv2-global-kpi__meta">
+        {{ kpi.meta }}
+        <span v-if="kpi.manualStatus" class="cgv2-global-kpi__manual-tag">{{
+          kpi.manualStatus
+        }}</span>
+      </div>
     </div>
   </div>
 </template>
@@ -18,7 +23,7 @@
 <script setup lang="ts">
   /**
    * GlobalKpiCards — 顶部 KPI 速览
-   * 当前显示中国最新年度(2029E)关键指标。
+   * 当前显示中国最新年度(2029)关键指标。
    * 待 USDA PS&D 接入后,可扩展为多国 KPI 切换。
    */
   defineOptions({ name: 'GlobalKpiCards' })
@@ -131,5 +136,18 @@
   .cgv2-global-kpi__meta {
     font-size: 11px;
     color: var(--text-muted);
+  }
+
+  .cgv2-global-kpi__manual-tag {
+    display: inline-block;
+    padding: 1px 6px;
+    margin-left: 6px;
+    font-size: 10px;
+    font-weight: 500;
+    color: #92400e;
+    vertical-align: middle;
+    background: #fef3c7;
+    border: 1px solid #fcd34d;
+    border-radius: 4px;
   }
 </style>

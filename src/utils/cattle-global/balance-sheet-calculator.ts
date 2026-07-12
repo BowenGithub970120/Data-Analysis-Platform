@@ -35,7 +35,8 @@ export function calcIndicatorsSingle(rec: BeefBalanceRecord): BalanceSheetIndica
     self_sufficiency: pct(safeNum(rec.production), consumption),
     import_dependency: pct(safeNum(rec.imports), demand),
     export_ratio: pct(safeNum(rec.exports), safeNum(rec.production)),
-    stock_to_consumption: pct(safeNum(rec.ending_stocks), consumption)
+    stock_to_consumption: pct(safeNum(rec.ending_stocks), consumption),
+    is_forecast: rec.is_forecast ?? false
   }
 }
 

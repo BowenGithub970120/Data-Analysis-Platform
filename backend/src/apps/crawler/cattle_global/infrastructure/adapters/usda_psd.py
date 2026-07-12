@@ -40,8 +40,93 @@ PSD_API_BASE = "https://api.fas.usda.gov/api/psd"
 # 0111000 = Beef and Veal, Carcass Weight Equivalent
 BEEF_VEAL_COMMODITY_CODE = "0111000"
 
-# 5 个核心供需指标 attribute_id (USDA PS&D 数据库内部 attribute id)
-# 这些 id 由 USDA PS&D 内部数据模型定义,前端展示时映射为中文
+# Cattle and Calves 商品代码(USDA PS&D commodity code)
+# 0011000 = Cattle and Calves
+CATTLE_COMMODITY_CODE = "0011000"
+
+# 所有目标商品代码
+ALL_COMMODITY_CODES = [BEEF_VEAL_COMMODITY_CODE, CATTLE_COMMODITY_CODE]
+
+# USDA PS&D 数据库 attributeId → 指标名称映射。
+# 2026-07-11: 新 API 不再返回 attributeName/attributeLabel 字段，
+# 需通过 attributeId → name 映射获取指标名称。
+# USDA PS&D 数据库中不同商品类型有各自独立的 attributeId 集合，
+# 同一 attributeId 在不同商品下可能表示完全不同的指标，
+# 因此必须按 commodity_code 分表映射。
+
+# 牛肉 Beef and Veal (0111000) attributeId → 名称映射
+# 2026-07-12: USDA 新 API attr 20 = Beginning Stocks (美国验证: 2026=262千吨)
+#             attr 125 ≠ Beginning Stocks (是 Total Domestic Consumption - Exports 的衍生值)
+_BEEF_ATTRIBUTE_MAP: dict[int, str] = {
+    28: "Production",  # 产量 (千吨 CWE)
+    20: "Beginning Stocks",  # 期初库存 (仅US有数据, 其他国为0)
+    57: "Imports",  # 进口量
+    86: "Total Supply (Gross)",  # 总供给(粗)=Production+Imports, 不含库存
+    88: "Exports",  # 出口量
+    125: "Total Domestic Consumption",  # 国内消费总量 = Beg+Prod+Imp-Exp-End
+    176: "Ending Stocks",  # 期末库存
+    178: "Total Distribution",  # 总分配量 (=消费+期末, 不含出口)
+}
+
+# 活牛 Cattle and Calves (0011000) attributeId → 名称映射
+# 基于 USDA GAIN Report BR2024-0023 反推验证 (2023 年数据):
+#   attr_id | API Value  | 应匹配指标
+#     20     | 194,365    | Total Cattle Beg. Stocks
+#     23     | 38,960     | Dairy Cows Beg. Stocks
+#     25     | 55,280     | Beef Cows Beg. Stocks
+#     28     | 48,000     | Production (Calf Crop)
+#     57     | 0          | Total Imports
+#     86     | 242,365    | Total Supply
+#     88     | 582        | Total Exports
+#     117    | 44,410     | Total Slaughter
+#     118    | 11,540     | Cow Slaughter
+#     122    | 310        | Calf Slaughter
+#     172    | 4,801      | Loss and Residual
+#     176    | 192,572    | Ending Inventories
+#     178    | 242,365    | Total Distribution
+_CATTLE_ATTRIBUTE_MAP: dict[int, str] = {
+    20: "Total Cattle Beg. Stocks",  # 期初库存
+    23: "Dairy Cows Beg. Stocks",  # 奶牛-母牛
+    25: "Beef Cows Beg. Stocks",  # 肉牛-母牛
+    28: "Production (Calf Crop)",  # 新生牛犊
+    57: "Total Imports",  # 进口量
+    86: "Total Supply",  # 总供应量
+    88: "Total Exports",  # 出口量
+    117: "Total Slaughter",  # 屠宰量合计
+    118: "Cow Slaughter",  # 母牛屠宰
+    122: "Calf Slaughter",  # 小牛屠宰
+    172: "Loss and Residual",  # 损失量
+    176: "Ending Inventories",  # 期末库存
+    178: "Total Distribution",  # 总分配量
+}
+
+# 向后兼容: 牛肉商品默认映射表 (供旧代码中直接引用 _PSD_ATTRIBUTE_MAP 使用)
+_PSD_ATTRIBUTE_MAP: dict[int, str] = _BEEF_ATTRIBUTE_MAP
+
+
+def _get_attribute_map(commodity_code: str) -> dict[int, str]:
+    """根据商品代码返回正确的 attributeId → 名称映射表。
+
+    Args:
+        commodity_code: USDA PS&D 商品代码 (0111000=牛肉, 0011000=活牛)
+
+    Returns:
+        attributeId → 名称映射字典
+    """
+    if commodity_code == CATTLE_COMMODITY_CODE:
+        return _CATTLE_ATTRIBUTE_MAP
+    return _BEEF_ATTRIBUTE_MAP
+
+
+# 我们关注的 5 个核心指标(attributeId → 前端 key)
+_PSD_CORE_ATTRIBUTE_IDS: dict[int, str] = {
+    28: "production",
+    57: "imports",
+    88: "exports",
+    86: "domesticConsumption",
+    176: "endingStocks",
+}
+
 PSD_ATTRIBUTES_OF_INTEREST: dict[str, dict[str, str]] = {
     "production": {
         "name_zh": "产量",
@@ -84,6 +169,7 @@ TARGET_COUNTRIES: dict[str, str] = {
     "IN": "印度",
     "MX": "墨西哥",
     "RU": "俄罗斯",
+    "CH": "中国",
 }
 
 HTTP_TIMEOUT = 60
@@ -100,31 +186,35 @@ def _get_api_key() -> str:
 
 
 def _map_country_code(iso_code: str) -> str | None:
-    """ISO 2-letter 代码 → USDA PS&D 内部 country code。
+    """ISO 2-letter 代码 → USDA PS&D API country code。
 
-    USDA PS&D 使用 4 位数字 country code (如美国 = 1210)。
-    此映射基于 USDA FAS 官方 ISO → PS&D 转换表。
-    如需更多国家可在此扩展。
+    USDA FAS 新 RESTful API 使用 USDA 自定义 2-letter country code。
+    大部分国家直接用 ISO 3166-1 alpha-2 代码即可,
+    但 AU→AS, EU→E4, RU→RS 必须使用 USDA 自己的代码。
 
     Args:
         iso_code: ISO 3166-1 alpha-2 国家代码(如 'US', 'CN')
 
     Returns:
-        USDA PS&D 内部 country code,或 None(未知国家)
+        USDA API country code,或 None(未知国家)
     """
-    # USDA FAS PS&D 4 位 country code 映射(2026-07-11 扩展至 10 国)
+    # USDA FAS PS&D country code 映射(2026-07-11 更新至新 RESTful API 代码)
+    # 注意: 新 API 使用 USDA 自定义 2-letter country code (非 ISO 代码),
+    #       也不再支持旧版 4-digit PSD code。AU/EU/RU 必须使用 USDA 自己的代码。
+    # 其他国家(US/BR/AR/UY/NZ/IN/MX/CH)用 ISO 代码即可正常工作。
     iso_to_psd = {
-        "US": "1210",  # United States
-        "BR": "0070",  # Brazil
-        "AR": "0050",  # Argentina
-        "UY": "1350",  # Uruguay
-        "AU": "0020",  # Australia
-        "NZ": "1140",  # New Zealand
-        "CN": "1010",  # China (Mainland)
-        "EU": "4700",  # EU-27(USDA 内部将欧盟视为单一主体)
-        "IN": "0800",  # India(含水牛肉 carabeef)
-        "MX": "1100",  # Mexico
-        "RU": "1240",  # Russia
+        "US": "US",  # United States
+        "BR": "BR",  # Brazil
+        "AR": "AR",  # Argentina
+        "UY": "UY",  # Uruguay
+        "AU": "AS",  # Australia (USDA code: AS, NOT ISO AU)
+        "NZ": "NZ",  # New Zealand
+        "CN": "CN",  # China (Mainland)
+        "CH": "CH",  # China
+        "EU": "E4",  # EU-27 (USDA code: E4, NOT ISO EU)
+        "IN": "IN",  # India
+        "MX": "MX",  # Mexico
+        "RU": "RS",  # Russia (USDA code: RS, NOT ISO RU)
     }
     return iso_to_psd.get(iso_code.upper())
 
@@ -232,10 +322,16 @@ def fetch_usda_psd_country(
 ) -> pd.DataFrame:
     """从 USDA FAS PS&D API 拉取单国单商品多年供需数据。
 
+    2026-07-11: USDA API 路径已从旧版 query-param 格式
+        `/api/psd/country?commodityCode=...&countryCode=...`
+        升级为 RESTful 路径格式
+        `/api/psd/commodity/{code}/country/{iso}/year/{year}`
+        且不支持不带 year 的全量拉取，需按年循环。
+
     Args:
         country_iso: ISO 3166-1 alpha-2 国家代码(US / BR / AR / UY / AU / NZ / CN)
         commodity_code: USDA PS&D 商品代码(默认 Beef and Veal = 0111000)
-        market_year: 指定市场年度(如 2024);None 表示拉所有可用年度
+        market_year: 指定市场年度(如 2024);None 表示拉所有可用年度(2010-当前)
         all_attributes: True=返回所有 attribute,False=只返回 5 个核心 attribute
 
     Returns:
@@ -243,83 +339,90 @@ def fetch_usda_psd_country(
                      value, unit, source, fetched_at
         失败时返回空 DataFrame(不抛异常,优雅降级)。
     """
-    psd_country_code = _map_country_code(country_iso)
-    if psd_country_code is None:
-        logger.warning("USDA PSD: unknown country ISO code '%s'", country_iso)
-        return pd.DataFrame(
-            columns=[
-                "country_code",
-                "market_year",
-                "attribute_id",
-                "attribute_name",
-                "value",
-                "unit",
-                "source",
-                "fetched_at",
-            ]
-        )
-
-    params: dict[str, Any] = {
-        "commodityCode": commodity_code,
-        "countryCode": psd_country_code,
-    }
-    if market_year is not None:
-        params["marketYear"] = str(market_year)
-
-    raw = _psd_request("country", params=params)
-    if not raw:
-        return pd.DataFrame(
-            columns=[
-                "country_code",
-                "market_year",
-                "attribute_id",
-                "attribute_name",
-                "value",
-                "unit",
-                "source",
-                "fetched_at",
-            ]
-        )
-
-    rows: list[dict[str, Any]] = []
+    country_iso_upper = country_iso.upper()
     from datetime import datetime
 
-    fetched_at = datetime.now().isoformat(timespec="seconds")
+    # 将 ISO 代码映射为 USDA API 使用的 country code
+    # 大部分国家直接用 ISO 代码即可,但 AU→AS, EU→E4, RU→RS 必须用 USDA 自己的代码
+    api_code = _map_country_code(country_iso_upper) or country_iso_upper
 
-    for rec in raw:
-        attr_id = str(rec.get("attributeId", rec.get("attribute_id", "")))
-        attr_label = rec.get("attributeLabel", rec.get("attribute", ""))
-        if not all_attributes:
-            # 只保留 5 个核心 attribute
-            if attr_label not in PSD_ATTRIBUTES_OF_INTEREST:
-                continue
-        try:
-            value = float(rec.get("value", 0))
-        except (TypeError, ValueError):
+    columns = [
+        "country_code",
+        "market_year",
+        "attribute_id",
+        "attribute_name",
+        "value",
+        "unit",
+        "source",
+        "fetched_at",
+    ]
+
+    # 确定拉取年度范围: 2010 起至当前年度(PS&D 可能有未来预测年度)
+    if market_year is not None:
+        years = [market_year]
+    else:
+        current_year = datetime.now().year
+        years = list(range(2010, current_year + 2))  # +2 覆盖预测年度
+
+    fetched_at = datetime.now().isoformat(timespec="seconds")
+    all_rows: list[dict[str, Any]] = []
+    seen: set[tuple[str, int, str]] = set()  # (iso, year, attr_label) 去重
+
+    # 根据 commodity_code 选择正确的 attributeId → 名称映射表
+    attr_map = _get_attribute_map(commodity_code)
+
+    for year in years:
+        endpoint = f"commodity/{commodity_code}/country/{api_code}/year/{year}"
+        raw = _psd_request(endpoint)
+        if not raw:
             continue
 
-        rows.append(
-            {
-                "country_code": country_iso.upper(),
-                "market_year": int(rec.get("marketYear", rec.get("market_year", 0))),
-                "attribute_id": attr_id,
-                "attribute_name": attr_label,
-                "value": value,
-                "unit": rec.get("unitDescription", rec.get("unit", "1000 MT")),
-                "source": "USDA FAS PS&D",
-                "fetched_at": fetched_at,
-            }
-        )
+        for rec in raw:
+            # 新 API 响应: {commodityCode, countryCode, marketYear, calendarYear,
+            #               month, attributeId, unitId, value}
+            # 没有 attributeName 字段，需通过 attr_map 映射
+            attr_id = int(rec.get("attributeId", 0))
+            attr_label = attr_map.get(attr_id, f"Unknown({attr_id})")
 
-    df = pd.DataFrame(rows)
-    if df.empty:
-        return df
+            if not all_attributes:
+                # 只保留 5 个核心 attribute
+                if attr_id not in _PSD_CORE_ATTRIBUTE_IDS:
+                    continue
+            try:
+                value = float(rec.get("value", 0))
+            except (TypeError, ValueError):
+                continue
+
+            market_yr = int(rec.get("marketYear", rec.get("market_year", year)))
+            key = (country_iso_upper, market_yr, attr_label)
+            if key in seen:
+                continue
+            seen.add(key)
+
+            all_rows.append(
+                {
+                    "country_code": country_iso_upper,
+                    "market_year": market_yr,
+                    "attribute_id": attr_id,
+                    "attribute_name": attr_label,
+                    "value": value,
+                    "unit": rec.get("unitDescription", rec.get("unit", "1000 MT")),
+                    "source": "USDA FAS PS&D",
+                    "fetched_at": fetched_at,
+                }
+            )
+
+    if not all_rows:
+        return pd.DataFrame(columns=columns)
+
+    df = pd.DataFrame(all_rows)
     df = df.sort_values(["market_year", "attribute_name"]).reset_index(drop=True)
     logger.info(
-        "USDA PSD: fetched %d rows for country=%s, commodity=%s",
+        "USDA PSD: fetched %d rows for country=%s, commodity=%s (%d years queried)",
         len(df),
-        country_iso,
+        country_iso_upper,
         commodity_code,
+        len(years),
     )
     return df
 
@@ -372,12 +475,14 @@ def pivot_psd_to_5metrics(df: pd.DataFrame) -> dict[str, dict[int, float | None]
         return result
 
     # USDA PS&D attribute label → 我们 5 指标键名的映射
+    # 同时支持旧版 attribute_name (英文)和新版 attributeId 映射
     label_to_key = {
         "Production": "production",
         "Imports": "imports",
         "Exports": "exports",
-        "Domestic Consumption": "domesticConsumption",
+        "Total Domestic Consumption": "domesticConsumption",
         "Ending Stocks": "endingStocks",
+        "Domestic Consumption": "domesticConsumption",  # 旧版别名
     }
 
     for _, row in df.iterrows():

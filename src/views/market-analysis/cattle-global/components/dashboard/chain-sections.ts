@@ -48,7 +48,6 @@ import PastureSection from '../climate/PastureSection.vue'
 import GrainFuturesSection from '../climate/GrainFuturesSection.vue'
 
 // ── 全球供需 dashboard section 组件 (2026-07-11 新增) ──
-import GlobalSupplyDemandSection from '../global/GlobalSupplyDemandSection.vue'
 import BalanceSheetSection from '../global/BalanceSheetSection.vue'
 import ChinaBeefSection from '../global/ChinaBeefSection.vue'
 
@@ -270,45 +269,39 @@ export const CLIMATE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 /**
- * 全球供需 dashboard 配置 (方案 A: 10 国平衡表 + 中国 4 段公式表)
+ * 全球供需 dashboard 配置 (v3: 中国优先 + 10 国平衡表, 移除矩阵总览)
  *
- *   - 顶部: GlobalSupplyDemandSection  (10 国 × 5 指标矩阵总览, USDA PS&D)
- *   - 10 国: BalanceSheetSection × 10  (单国 4 段 + 派生 + YoY + 校验)
- *             US / BR / AR / UY / AU / NZ / EU / IN / MX / RU
- *   - 中国: ChinaBeefSection            (4 段公式表,公式引擎驱动)
+ *   - 中国: ChinaBeefSection (4 段公式表, 公式引擎驱动) — 排在首位
+ *   - 10 国: BalanceSheetSection × 10 (单国平衡表)
+ *            US / BR / AR / UY / AU / NZ / EU / IN / MX / RU
+ *            (CH 跳过 — 中国走独立 ChinaBeefSection)
  *
- * 排序依据: 矩阵总览 → 各国家平衡表 (按出口量大致排序) → 中国专属
+ * 排序依据: 中国优先 → 各国家平衡表 (按 TARGET_COUNTRIES_PSD 顺序)
  *
  * 数据契约:
  *   - 各 country section 通过 GlobalDashboard 的 #section-country-{code} 插槽注入
- *   - 中国 section 单独用 #section-china 插槽
- *   - GlobalSupplyDemandSection 矩阵通过 #section-balance 插槽
+ *   - 中国 section 通过 #section-china 插槽注入
  *
  * 标题规范: "{国家} 供需平衡表" / "中国牛肉供需平衡表(公式引擎)"
  */
 export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
-    key: 'balance',
-    chain: 'balance',
-    title: '全球 10 国供需平衡表总览 (USDA FAS PS&D)',
-    defaultOpen: true,
-    component: GlobalSupplyDemandSection
-  },
-  ...Object.entries(TARGET_COUNTRIES_PSD).map(
-    ([code, name]) =>
-      ({
-        key: `country-${code}`,
-        chain: 'balance-sheet' as ChainType,
-        title: `${name} 供需平衡表`,
-        defaultOpen: false,
-        component: BalanceSheetSection
-      }) satisfies ChainSectionConfig
-  ),
-  {
     key: 'china',
     chain: 'china',
-    title: '中国牛肉供需平衡表(公式引擎,2021-2029E)',
+    title: '中国牛肉供需平衡表(公式引擎,2021-2029)',
     defaultOpen: true,
     component: ChinaBeefSection
-  }
+  },
+  ...Object.entries(TARGET_COUNTRIES_PSD)
+    .filter(([code]) => code !== 'CH')
+    .map(
+      ([code, name]) =>
+        ({
+          key: `country-${code}`,
+          chain: 'balance-sheet' as ChainType,
+          title: `${name} 供需平衡表`,
+          defaultOpen: false,
+          component: BalanceSheetSection
+        }) satisfies ChainSectionConfig
+    )
 ])

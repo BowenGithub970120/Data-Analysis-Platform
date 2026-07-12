@@ -8,6 +8,8 @@
   数据特点:
     - 每行带 isCalculated 标记(公式计算 / 输入参数)
     - 每行带 formula 文案(用户点击行可看公式)
+
+  年份范围配置: 见 <script setup> 中 CHINA_BEEF_YEARS 常量（前端唯一真相来源）
 -->
 <template>
   <ChainSection
@@ -17,6 +19,138 @@
     @update:open="(v) => $emit('update:open', v)"
   >
     <div class="cgv2-china-beef">
+      <!-- 配置面板按钮 -->
+      <div class="cgv2-china-beef__config-bar">
+        <button class="cgv2-china-beef__config-toggle" @click="showConfig = !showConfig">
+          ⚙ 参数设置 {{ showConfig ? '收起' : '展开' }}
+        </button>
+      </div>
+
+      <!-- 配置面板（可折叠） -->
+      <div v-if="showConfig" class="cgv2-china-beef__config-panel">
+        <!-- 理论淘汰比率 -->
+        <div class="config-section">
+          <h4>理论淘汰比率 (THEORETICAL_CULL_RATES)</h4>
+          <div class="config-table-scroll">
+            <table class="config-table">
+              <thead>
+                <tr>
+                  <th>比率</th>
+                  <th v-for="year in configYears" :key="year"
+                    >{{ year }}{{ isForecastYear(year) ? 'E' : '' }}</th
+                  >
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(rateData, rateName) in localTheoreticalCullRates" :key="rateName">
+                  <td class="config-label">
+                    <span class="config-label__name">{{ RATE_LABELS[rateName] || rateName }}</span>
+                    <span v-if="RATE_FORMULAS[rateName]" class="config-label__formula">{{
+                      RATE_FORMULAS[rateName]
+                    }}</span>
+                  </td>
+                  <td v-for="year in configYears" :key="year">
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="1"
+                      :value="rateData[year]"
+                      class="config-input"
+                      @input="
+                        (e: Event) =>
+                          updateRate(
+                            rateName,
+                            year,
+                            parseFloat((e.target as HTMLInputElement).value)
+                          )
+                      "
+                    />
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 胴体重（kg/头） -->
+        <div class="config-section">
+          <h4>胴体重（kg/头）</h4>
+          <div class="config-table-scroll">
+            <table class="config-table">
+              <thead>
+                <tr>
+                  <th>参数</th>
+                  <th v-for="year in configYears" :key="year"
+                    >{{ year }}{{ isForecastYear(year) ? 'E' : '' }}</th
+                  >
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="config-label">
+                    <span class="config-label__name">胴体重</span>
+                    <span class="config-label__formula">总屠宰量千头 × 胴体重 / 1000</span>
+                  </td>
+                  <td v-for="year in configYears" :key="year">
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      :value="localCarcassWeights[year]"
+                      class="config-input"
+                      @input="
+                        (e: Event) =>
+                          updateCarcassWeight(
+                            year,
+                            parseFloat((e.target as HTMLInputElement).value)
+                          )
+                      "
+                    />
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 预测增长率（2027-2029E，%） -->
+        <div class="config-section">
+          <h4>预测增长率（2027-2029E，%）</h4>
+          <div class="config-table-scroll">
+            <table class="config-table">
+              <thead>
+                <tr>
+                  <th>指标</th>
+                  <th v-for="year in FORECAST_YEARS" :key="year">{{ year }}E</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(label, key) in GROWTH_LABELS" :key="key">
+                  <td class="config-label">
+                    <span class="config-label__name">{{ label }}</span>
+                  </td>
+                  <td v-for="year in FORECAST_YEARS" :key="year">
+                    <input
+                      v-model.number="localForecastGrowthRates[key][year]"
+                      type="number"
+                      step="0.1"
+                      class="config-input"
+                    />
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 操作按钮 -->
+        <div class="config-actions">
+          <button class="config-btn config-btn--apply" @click="applyConfig">应用</button>
+          <button class="config-btn config-btn--reset" @click="resetConfig">重置</button>
+        </div>
+      </div>
+
       <!-- 4 段切换 Tab -->
       <div class="cgv2-china-beef__tabs">
         <button
@@ -37,7 +171,9 @@
           <thead>
             <tr>
               <th>指标</th>
-              <th v-for="year in years" :key="year">{{ year }}</th>
+              <th v-for="year in years" :key="year"
+                >{{ year }}{{ isForecastYear(year) ? 'E' : '' }}</th
+              >
             </tr>
           </thead>
           <tbody>
@@ -70,12 +206,46 @@
    *   - 每行带 isCalculated 标记（公式/输入），点击 formula 可查看
    *   - 数据由后端 china_beef_calculator.py 实时计算
    *   - 复刻 projects/BalanceTable.vue 的视觉风格但集成到本项目
+   *
+   * 年份配置：
+   *   - CHINA_BEEF_YEARS 常量定义前端展示年份范围（唯一真相来源）
+   *   - years computed 以后端 API 返回为数据源，以 CHINA_BEEF_YEARS 为准做过滤和排序
    */
   defineOptions({ name: 'ChinaBeefSection' })
 
-  import { ref, computed } from 'vue'
+  import { ref, computed, onMounted } from 'vue'
   import ChainSection from '../charts/ChainSection.vue'
   import type { ChinaTableRow } from '@/types/cattle-global'
+  import { createRawApi } from '@/utils/http/api-base'
+  import { API_PREFIX } from '@/config/app.config'
+  import { useCattleGlobalStore } from '@/store/modules/cattle-global'
+
+  /** 中国牛肉平衡表配置 API（与 cattle-global.ts 一致的 createRawApi 模式） */
+  const configApi = createRawApi(API_PREFIX.CATTLE_GLOBAL)
+
+  /** 中国牛肉供需平衡表年份范围配置（前端唯一真相来源） */
+  const CHINA_BEEF_YEARS = [
+    '2010',
+    '2011',
+    '2012',
+    '2013',
+    '2014',
+    '2015',
+    '2016',
+    '2017',
+    '2018',
+    '2019',
+    '2020',
+    '2021',
+    '2022',
+    '2023',
+    '2024',
+    '2025',
+    '2026',
+    '2027',
+    '2028',
+    '2029'
+  ] as const
 
   const props = defineProps<{ data: any; open: boolean }>()
   defineEmits<{ 'update:open': [v: boolean] }>()
@@ -91,8 +261,162 @@
 
   const activeTab = ref<TabKey>('supplyDemand')
 
+  // ── 配置面板状态 ──
+  const showConfig = ref(false)
+
+  /** 配置年份列表（与 CHINA_BEEF_YEARS 保持一致） */
+  const configYears: readonly string[] = CHINA_BEEF_YEARS
+
+  /** 本地编辑副本 */
+  const localTheoreticalCullRates = ref<Record<string, Record<string, number>>>({})
+  /** 原始快照（用于重置） */
+  const originalTheoreticalCullRates = ref<Record<string, Record<string, number>>>({})
+
+  /** 胴体重本地编辑副本 */
+  const localCarcassWeights = ref<Record<string, number>>({})
+  /** 胴体重原始快照（用于重置） */
+  const originalCarcassWeights = ref<Record<string, number>>({})
+
+  /** 预测增长率本地编辑副本 */
+  const localForecastGrowthRates = ref<Record<string, Record<string, number>>>({})
+  /** 预测增长率原始快照（用于重置） */
+  const originalForecastGrowthRates = ref<Record<string, Record<string, number>>>({})
+
+  /** 比率中文标签（与表格指标名称一致） */
+  const RATE_LABELS: Record<string, string> = {
+    // 理论淘汰比率（7 行）— 与表格中对应指标名称一致
+    NORMAL_CULL_RATE: '直接淘汰量',
+    CALF_RATE: '理论新生犊牛（奶用母牛）',
+    HEIFER_RATE: '小母牛（补充奶用母牛存栏）',
+    BULL_RATE: '小公牛（转为育肥公牛存栏）',
+    DAIRY_CULL_RATE: '理论奶用母牛淘汰',
+    BEEF_CULL_RATE: '理论肉用母牛淘汰',
+    FATTENING_OUT_RATE: '理论育肥公牛出栏'
+  }
+
+  /** 预测增长率中文标签（与后端 FORECAST_GROWTH_RATES key 一一对应） */
+  const GROWTH_LABELS: Record<string, string> = {
+    beg_stocks: '期初存栏',
+    dairy_cow_beg: '期初奶用母牛存栏',
+    beef_cow_beg: '期初肉用母牛存栏',
+    calf_crop: '实际新生犊牛量',
+    total_slaughter: '总屠宰量千头',
+    carcass_weight: '胴体重',
+    loss: '损失量'
+  }
+
+  /** 预测增长率涉及的预测年份 */
+  const FORECAST_YEARS = ['2027', '2028', '2029'] as const
+
+  /** 配置面板每行的小字公式提示（展示该比率如何作用于计算） */
+  const RATE_FORMULAS: Record<string, string> = {
+    NORMAL_CULL_RATE: '理论新生犊牛（奶用母牛） × 10%',
+    CALF_RATE: '期初奶用母牛存栏 × 55%',
+    HEIFER_RATE: '（新生犊牛 - 直接淘汰量）× 50%',
+    BULL_RATE: '（新生犊牛 - 直接淘汰量）× 50%',
+    DAIRY_CULL_RATE: '期初奶用母牛存栏 × 20%',
+    BEEF_CULL_RATE: '期初肉用母牛存栏 × 25%',
+    FATTENING_OUT_RATE: '期初育肥公牛存栏 × 65%'
+  }
+
+  /** 从后端拉取配置参数 */
+  async function fetchConfig(): Promise<void> {
+    try {
+      const data = await configApi.get<{
+        theoreticalCullRates: Record<string, Record<string, number>>
+        carcassWeights: Record<string, number>
+        forecastGrowthRates: Record<string, Record<string, number>>
+      }>('/china/config')
+      localTheoreticalCullRates.value = JSON.parse(JSON.stringify(data.theoreticalCullRates))
+      originalTheoreticalCullRates.value = JSON.parse(JSON.stringify(data.theoreticalCullRates))
+      localCarcassWeights.value = JSON.parse(JSON.stringify(data.carcassWeights))
+      originalCarcassWeights.value = JSON.parse(JSON.stringify(data.carcassWeights))
+      localForecastGrowthRates.value = JSON.parse(JSON.stringify(data.forecastGrowthRates))
+      originalForecastGrowthRates.value = JSON.parse(JSON.stringify(data.forecastGrowthRates))
+    } catch (err) {
+      console.error('[ChinaBeefSection] fetchConfig failed:', err)
+    }
+  }
+
+  /** 更新单个比率值 */
+  function updateRate(rateName: string, year: string, value: number): void {
+    if (isNaN(value) || value < 0 || value > 1) return
+    if (!localTheoreticalCullRates.value[rateName]) return
+    localTheoreticalCullRates.value[rateName][year] = value
+  }
+
+  /** 更新单个年份胴体重值 */
+  function updateCarcassWeight(year: string, value: number): void {
+    if (isNaN(value) || value < 0) return
+    localCarcassWeights.value[year] = value
+  }
+
+  /** 应用配置：提交到后端并触发数据刷新 */
+  async function applyConfig(): Promise<void> {
+    try {
+      await configApi.put('/china/config', {
+        theoreticalCullRates: localTheoreticalCullRates.value,
+        carcassWeights: localCarcassWeights.value,
+        forecastGrowthRates: localForecastGrowthRates.value
+      })
+      // 更新原始快照为当前值（"应用"后当前值成为新的基线）
+      originalTheoreticalCullRates.value = JSON.parse(
+        JSON.stringify(localTheoreticalCullRates.value)
+      )
+      originalCarcassWeights.value = JSON.parse(JSON.stringify(localCarcassWeights.value))
+      originalForecastGrowthRates.value = JSON.parse(JSON.stringify(localForecastGrowthRates.value))
+      // 强制重新加载 global tab 数据以反映新配置
+      const store = useCattleGlobalStore()
+      await store.loadTabData('global', { force: true })
+    } catch (err) {
+      console.error('[ChinaBeefSection] applyConfig failed:', err)
+    }
+  }
+
+  /** 重置：恢复到上次从后端拉取的值 */
+  function resetConfig(): void {
+    localTheoreticalCullRates.value = JSON.parse(JSON.stringify(originalTheoreticalCullRates.value))
+    localCarcassWeights.value = JSON.parse(JSON.stringify(originalCarcassWeights.value))
+    localForecastGrowthRates.value = JSON.parse(JSON.stringify(originalForecastGrowthRates.value))
+  }
+
+  /** 是否有未保存的配置变更 */
+  const hasConfigChanges = computed(() => {
+    const ratesChanged =
+      JSON.stringify(localTheoreticalCullRates.value) !==
+      JSON.stringify(originalTheoreticalCullRates.value)
+    const weightsChanged =
+      JSON.stringify(localCarcassWeights.value) !== JSON.stringify(originalCarcassWeights.value)
+    const growthChanged =
+      JSON.stringify(localForecastGrowthRates.value) !==
+      JSON.stringify(originalForecastGrowthRates.value)
+    return ratesChanged || weightsChanged || growthChanged
+  })
+
+  onMounted(() => {
+    fetchConfig()
+  })
+
   const chinaTable = computed(() => props.data?.chinaTable)
-  const years = computed<string[]>(() => chinaTable.value?.years ?? [])
+
+  /** 预测起始年份（来自后端 API，>= 此年份为预测值） */
+  const forecastStartYear = computed<string>(() => {
+    return chinaTable.value?.forecastStartYear ?? '2025'
+  })
+
+  /** 判断给定年份是否为预测年份（需要显示 E 后缀） */
+  function isForecastYear(year: string): boolean {
+    const numericYear = parseInt(year, 10)
+    const numericStart = parseInt(forecastStartYear.value, 10)
+    return !isNaN(numericYear) && !isNaN(numericStart) && numericYear >= numericStart
+  }
+
+  const years = computed<string[]>(() => {
+    const apiYears: string[] = chinaTable.value?.years ?? []
+    if (apiYears.length === 0) return []
+    // 以 CHINA_BEEF_YEARS 为基准排序，只保留后端也存在的年份
+    return CHINA_BEEF_YEARS.filter((y) => apiYears.includes(y))
+  })
 
   const activeRows = computed<ChinaTableRow[]>(() => {
     return (chinaTable.value?.[activeTab.value] ?? []) as ChinaTableRow[]
@@ -232,5 +556,129 @@
 
   .percent-cell {
     color: var(--art-warning, #f59e0b);
+  }
+
+  // ── 配置面板样式 ──
+  .cgv2-china-beef__config-bar {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .cgv2-china-beef__config-toggle {
+    padding: 4px 10px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    background: var(--bg-secondary, #f5f7fa);
+    border: 1px solid var(--default-border);
+    border-radius: 4px;
+
+    &:hover {
+      color: var(--art-primary, #5b8def);
+    }
+  }
+
+  .cgv2-china-beef__config-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 12px;
+    background: var(--bg-secondary, #f5f7fa);
+    border: 1px solid var(--default-border);
+    border-radius: 6px;
+  }
+
+  .config-section {
+    h4 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+  }
+
+  .config-table-scroll {
+    overflow-x: auto;
+  }
+
+  .config-table {
+    width: 100%;
+    font-size: 11px;
+    border-collapse: collapse;
+
+    th,
+    td {
+      padding: 3px 6px;
+      text-align: center;
+      border: 1px solid var(--default-border);
+    }
+
+    th {
+      font-weight: 600;
+      white-space: nowrap;
+      background: var(--bg-primary, #fff);
+    }
+  }
+
+  .config-label {
+    min-width: 140px;
+    font-weight: 500;
+    text-align: left !important;
+    white-space: nowrap;
+
+    &__name {
+      display: block;
+      font-size: 11px;
+      line-height: 1.3;
+    }
+
+    &__formula {
+      display: block;
+      margin-top: 1px;
+      font-size: 9px;
+      font-weight: 400;
+      line-height: 1.3;
+      color: var(--text-muted, #999);
+    }
+  }
+
+  .config-input {
+    width: 58px;
+    padding: 2px 4px;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    background: var(--bg-primary, #fff);
+    border: 1px solid var(--default-border);
+    border-radius: 3px;
+
+    &:focus {
+      border-color: var(--art-primary, #5b8def);
+      outline: none;
+    }
+  }
+
+  .config-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+
+  .config-btn {
+    padding: 6px 16px;
+    font-size: 12px;
+    cursor: pointer;
+    border: none;
+    border-radius: 4px;
+
+    &--apply {
+      color: #fff;
+      background: var(--art-primary, #5b8def);
+    }
+
+    &--reset {
+      color: var(--text-secondary);
+      background: var(--bg-primary, #fff);
+      border: 1px solid var(--default-border);
+    }
   }
 </style>

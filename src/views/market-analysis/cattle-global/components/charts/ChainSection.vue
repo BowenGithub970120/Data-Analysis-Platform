@@ -1,5 +1,8 @@
 <template>
-  <section :class="['cgv2-chain-section', { 'cgv2-chain-section--collapsed': !open }]">
+  <section
+    :data-chain="chain"
+    :class="['cgv2-chain-section', { 'cgv2-chain-section--collapsed': !open }]"
+  >
     <header
       class="cgv2-chain-section__header"
       role="button"
@@ -144,6 +147,11 @@
       --chain-color: #dc2626;
       --chain-bg: rgb(220 38 38 / 6%);
     }
+
+    &[data-chain='balance-sheet'] {
+      --chain-color: #0ea5e9;
+      --chain-bg: rgb(14 165 233 / 6%);
+    }
   }
 
   .cgv2-chain-section__header {
@@ -213,6 +221,11 @@
   // 单图段（如关键指标 Top 1）：强制占满整行
   .cgv2-chain-section__body > :only-child {
     grid-column: 1 / -1;
+  }
+
+  // balance-sheet 链段使用单列布局（大表需要全宽）
+  [data-chain='balance-sheet'] .cgv2-chain-section__body {
+    grid-template-columns: 1fr;
   }
 
   @media (width <= 1023.98px) {

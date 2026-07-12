@@ -57,7 +57,8 @@ class CountryBalanceSheet(BaseModel):
 
     country: CountryListItem
     years: list[int] = Field(..., description="可用年份(降序)")
-    beef: list[dict[str, Any]] = Field(..., description="原始记录(按年升序,无派生)")
+    beef: list[dict[str, Any]] = Field(..., description="牛肉原始记录(按年升序,无派生)")
+    cattle: list[dict[str, Any]] = Field(default_factory=list, description="活牛原始记录(按年升序)")
     commodity: dict[str, Any] = Field(..., description="商品元数据")
     source: str
     dbPath: str
@@ -114,9 +115,16 @@ async def get_balance_sheet(country_code: str) -> CountryBalanceSheet:
         raise HTTPException(status_code=500, detail="No commodities in DB (run admin pull first)")
     commodity = commodities[0]
 
-    # 3. 读原始数据
+    # 3. 读牛肉原始数据 (0111000)
     raw_records = build_raw_balance_sheet_from_db(iso)
     years = sorted({r.year for r in raw_records}, reverse=True)
+
+    # 4. 读活牛原始数据 (0011000)
+    from backend.src.apps.crawler.cattle_global.infrastructure.services.balance_sheet.cattle_data_source import (
+        build_cattle_balance_sheet_from_db,
+    )
+
+    cattle_records = build_cattle_balance_sheet_from_db(iso)
 
     return CountryBalanceSheet(
         country=CountryListItem(
@@ -128,6 +136,7 @@ async def get_balance_sheet(country_code: str) -> CountryBalanceSheet:
         ),
         years=years,
         beef=[r.to_dict() for r in raw_records],
+        cattle=[r.to_dict() for r in cattle_records],
         commodity=commodity,
         source="USDA FAS PS&D (stored in SQLite, computed on frontend)",
         dbPath=str(get_db_path()),

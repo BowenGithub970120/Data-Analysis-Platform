@@ -22,11 +22,12 @@ import time
 from typing import Any
 
 from ..adapters.usda_psd import (
-    BEEF_VEAL_COMMODITY_CODE,
+    ALL_COMMODITY_CODES,
     TARGET_COUNTRIES,
     _get_api_key,
     fetch_usda_psd_country,
 )
+from ..shared.config import FORECAST_START_YEAR
 from .global_psd_repository import GlobalPsdRepository
 
 logger = logging.getLogger(__name__)
@@ -47,8 +48,7 @@ class UsdaPsdPuller:
         api_key = _get_api_key()
         if not api_key:
             raise ConfigurationError(
-                "USDA_FAS_API_KEY environment variable not set. "
-                "Set it in backend/.env.local before triggering pull."
+                "USDA_FAS_API_KEY environment variable not set. Set it in backend/.env.local before triggering pull."
             )
         return api_key
 
@@ -95,59 +95,61 @@ class UsdaPsdPuller:
 
         # 串行拉取(避免触发 rate limit);每国单独 try/except 实现 partial success
         for iso in target:
-            try:
-                # fetch_usda_psd_country 是同步 requests,放 executor 异步化
-                df = await asyncio.get_event_loop().run_in_executor(
-                    None,
-                    fetch_usda_psd_country,
-                    iso,
-                    BEEF_VEAL_COMMODITY_CODE,
-                    None,  # market_year: 拉所有可用年度
-                )
-                if df is None or df.empty:
+            for commodity_code in ALL_COMMODITY_CODES:
+                try:
+                    # fetch_usda_psd_country 是同步 requests,放 executor 异步化
+                    df = await asyncio.get_event_loop().run_in_executor(
+                        None,
+                        fetch_usda_psd_country,
+                        iso,
+                        commodity_code,
+                        None,  # market_year: 拉所有可用年度
+                    )
+                    if df is None or df.empty:
+                        country_results.append(
+                            {
+                                "iso": iso,
+                                "status": "empty",
+                                "records": 0,
+                                "error": "API returned no data (or endpoint unreachable)",
+                            }
+                        )
+                        continue
+
+                    # DataFrame → upsert 记录列表
+                    records = self._df_to_records(df)
+                    inserted, updated = self._repo.upsert_raw(records, commodity_code)
+                    total_inserted += inserted
+                    total_updated += updated
+                    succeeded_countries.append(iso)
                     country_results.append(
                         {
                             "iso": iso,
-                            "status": "empty",
-                            "records": 0,
-                            "error": "API returned no data (or endpoint unreachable)",
+                            "status": "success",
+                            "records": len(records),
+                            "inserted": inserted,
+                            "updated": updated,
+                            "error": None,
                         }
                     )
-                    continue
-
-                # DataFrame → upsert 记录列表
-                records = self._df_to_records(df)
-                inserted, updated = self._repo.upsert_raw(records, BEEF_VEAL_COMMODITY_CODE)
-                total_inserted += inserted
-                total_updated += updated
-                succeeded_countries.append(iso)
-                country_results.append(
-                    {
-                        "iso": iso,
-                        "status": "success",
-                        "records": len(records),
-                        "inserted": inserted,
-                        "updated": updated,
-                        "error": None,
-                    }
-                )
-                logger.info(
-                    "USDA PSD: %s pulled %d records (ins=%d upd=%d)",
-                    iso,
-                    len(records),
-                    inserted,
-                    updated,
-                )
-            except Exception as exc:
-                logger.warning("USDA PSD: pull failed for %s: %s", iso, exc)
-                country_results.append(
-                    {
-                        "iso": iso,
-                        "status": "failed",
-                        "records": 0,
-                        "error": str(exc),
-                    }
-                )
+                    logger.info(
+                        "USDA PSD: %s/%s pulled %d records (ins=%d upd=%d)",
+                        iso,
+                        commodity_code,
+                        len(records),
+                        inserted,
+                        updated,
+                    )
+                except Exception as exc:
+                    logger.warning("USDA PSD: pull failed for %s/%s: %s", iso, commodity_code, exc)
+                    country_results.append(
+                        {
+                            "iso": iso,
+                            "status": "failed",
+                            "records": 0,
+                            "error": str(exc),
+                        }
+                    )
 
         duration = time.time() - start
         # 状态判定
@@ -161,9 +163,7 @@ class UsdaPsdPuller:
         error_msg = None
         failed = [r for r in country_results if r["status"] == "failed"]
         if failed:
-            error_msg = f"{len(failed)} countries failed: " + ", ".join(
-                f"{f['iso']}({f['error']})" for f in failed
-            )
+            error_msg = f"{len(failed)} countries failed: " + ", ".join(f"{f['iso']}({f['error']})" for f in failed)
 
         # 回填拉取日志状态
         self._update_log_status(
@@ -202,16 +202,19 @@ class UsdaPsdPuller:
         """将 fetch_usda_psd_country 返回的 DataFrame 转成 upsert 记录列表。"""
         records: list[dict[str, Any]] = []
         for _, row in df.iterrows():
+            market_year = int(row.get("market_year", 0))
+            is_forecast = 1 if market_year >= FORECAST_START_YEAR else 0
             records.append(
                 {
                     "country_code": str(row.get("country_code", "")).upper(),
-                    "market_year": int(row.get("market_year", 0)),
+                    "market_year": market_year,
                     "attribute_id": _safe_int(row.get("attribute_id")),
                     "attribute_label": str(row.get("attribute_name", "")),
                     "value": _safe_float(row.get("value")),
                     "unit_id": None,
                     "unit_desc": str(row.get("unit", "1000 MT")),
                     "source": str(row.get("source", "USDA FAS PS&D")),
+                    "is_forecast": is_forecast,
                 }
             )
         return records

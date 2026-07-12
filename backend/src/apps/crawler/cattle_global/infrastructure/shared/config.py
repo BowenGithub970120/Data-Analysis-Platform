@@ -131,3 +131,22 @@ def get_proxy_for_source(source: str) -> str | None:
     if source == "canada":
         return get_statcan_proxy()
     return None
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 预测年份配置
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def _get_forecast_start_year() -> int:
+    """读取预测起始年份(支持环境变量 FORECAST_START_YEAR 覆盖,默认 2025)。"""
+    _load_env()
+    val = os.environ.get("FORECAST_START_YEAR", "2025").strip()
+    try:
+        return int(val)
+    except (TypeError, ValueError):
+        logger.warning("FORECAST_START_YEAR is not a valid integer '%s', falling back to 2025", val)
+        return 2025
+
+
+FORECAST_START_YEAR: int = _get_forecast_start_year()

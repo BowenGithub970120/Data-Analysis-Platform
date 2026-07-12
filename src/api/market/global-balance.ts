@@ -11,25 +11,14 @@
  *   GET  /balance-sheet/admin/logs         → getUsdaPsdPullLogs()
  *   GET  /balance-sheet/admin/summary/{code} → getCountrySummary(code)
  *
- * 旧版(7 国矩阵,保留兼容):
- *   GET  /global/balance                    → getGlobalBalance()
- *   GET  /global/balance/countries          → getGlobalCountries()
- *   GET  /global/balance/metrics            → getGlobalMetrics()
- *   GET  /global/china/years                → getChinaYears()
- *   GET  /global/china/table-data           → getChinaTableData()
- *   GET  /global/china/kpi                  → getChinaKpi()
+ * 中国牛肉供需平衡表(从 /global/china/* 迁移到 /china/*):
+ *   GET  /china/years                      → getChinaYears()
+ *   GET  /china/table-data                 → getChinaTableData()
+ *   GET  /china/kpi                        → getChinaKpi()
  */
 import { createRawApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
-import type {
-  GlobalBalanceData,
-  CountryBalanceData,
-  CountryBalanceSheet,
-  ChinaBeefTableData,
-  ChinaBeefKpi,
-  GlobalCountryMeta,
-  GlobalMetricMeta
-} from '@/types/cattle-global'
+import type { CountryBalanceSheet, ChinaBeefTableData, ChinaBeefKpi } from '@/types/cattle-global'
 
 const api = createRawApi(API_PREFIX.CATTLE_GLOBAL)
 
@@ -146,40 +135,17 @@ export async function getCountrySummary(countryCode: string): Promise<{
   }
 }
 
-// ━━━ 旧版 7 国(保留兼容) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-/** 旧版 7 国 USDA PS&D 矩阵 */
-export async function getGlobalBalance(): Promise<GlobalBalanceData> {
-  return (await api.get('/global/balance')) as GlobalBalanceData
-}
-
-export async function getGlobalCountries(): Promise<GlobalCountryMeta[]> {
-  const res = (await api.get('/global/balance/countries')) as { countries: GlobalCountryMeta[] }
-  return res.countries
-}
-
-export async function getGlobalMetrics(): Promise<GlobalMetricMeta[]> {
-  const res = (await api.get('/global/balance/metrics')) as { metrics: GlobalMetricMeta[] }
-  return res.metrics
-}
-
-export async function getCountryBalance(countryCode: string): Promise<CountryBalanceData> {
-  return (await api.get(
-    `/global/balance/country/${encodeURIComponent(countryCode)}`
-  )) as CountryBalanceData
-}
-
 // ━━━ 中国 4 段公式表 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 export async function getChinaYears(): Promise<string[]> {
-  const res = (await api.get('/global/china/years')) as { years: string[] }
+  const res = (await api.get('/china/years')) as { years: string[] }
   return res.years
 }
 
 export async function getChinaTableData(): Promise<ChinaBeefTableData> {
-  return (await api.get('/global/china/table-data')) as ChinaBeefTableData
+  return (await api.get('/china/table-data')) as ChinaBeefTableData
 }
 
 export async function getChinaKpi(): Promise<ChinaBeefKpi> {
-  return (await api.get('/global/china/kpi')) as ChinaBeefKpi
+  return (await api.get('/china/kpi')) as ChinaBeefKpi
 }

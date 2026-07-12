@@ -46,7 +46,7 @@ class GlobalPsdRepository:
         try:
             rows = conn.execute(
                 """
-                SELECT iso_code, name_zh, name_en, region, is_eu, psd_code
+                SELECT iso_code, name_zh, name_en, region, is_eu, psd_code, data_source
                 FROM psd_countries
                 ORDER BY
                     CASE region
@@ -136,8 +136,8 @@ class GlobalPsdRepository:
                         """
                         INSERT INTO psd_raw
                         (country_code, commodity_code, market_year, attribute_id, attribute_label,
-                         unit_id, unit_desc, value, source, fetched_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                         unit_id, unit_desc, value, source, is_forecast, fetched_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         (
                             rec["country_code"],
@@ -149,6 +149,7 @@ class GlobalPsdRepository:
                             rec.get("unit_desc"),
                             rec.get("value"),
                             rec.get("source", "USDA FAS PS&D"),
+                            rec.get("is_forecast", 0),
                             now,
                         ),
                     )
@@ -195,7 +196,7 @@ class GlobalPsdRepository:
             rows = conn.execute(
                 """
                 SELECT country_code, commodity_code, market_year, attribute_id, attribute_label,
-                       unit_id, unit_desc, value, source, fetched_at
+                       unit_id, unit_desc, value, source, is_forecast, fetched_at
                 FROM psd_raw
                 WHERE country_code = ? AND commodity_code = ?
                 ORDER BY market_year DESC, attribute_label

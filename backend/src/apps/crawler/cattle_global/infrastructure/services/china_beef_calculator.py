@@ -6,23 +6,37 @@
 输出按"理论产能循环 / 多余淘汰测算 / 期末存栏 / 牛肉供需测算" 4 段拆分,
 每段为 {label, category, data, isPercent, isCalculated, formula} 列表,
 供前端 BalanceTable 直接渲染 (含输入参数/公式计算两种状态指示)。
+
+年份范围: 2010-2020 历史, 2021-2024 实际, 2025-2029 预测 (共 20 年)
 """
 
 from __future__ import annotations
 
 from pydantic import BaseModel
 
-# ── 年度范围 (2021-2024 实际, 2025E-2029E 预测) ──
+# ── 年度范围 (2010-2020 历史, 2021-2024 实际, 2025-2029 预测, 共 20 年) ──
+# 年份不带 E 后缀；E 后缀由前端根据 forecastStartYear 动态追加
 YEARS: list[str] = [
+    "2010",
+    "2011",
+    "2012",
+    "2013",
+    "2014",
+    "2015",
+    "2016",
+    "2017",
+    "2018",
+    "2019",
+    "2020",
     "2021",
     "2022",
     "2023",
     "2024",
-    "2025E",
-    "2026E",
-    "2027E",
-    "2028E",
-    "2029E",
+    "2025",
+    "2026",
+    "2027",
+    "2028",
+    "2029",
 ]
 
 
@@ -79,6 +93,7 @@ class YearCalculated(BaseModel):
     多余淘汰比例育肥公牛: float = 0
     多余淘汰总量: float = 0
     # 期末存栏
+    净损失: float = 0
     实际总屠宰量: float = 0
     实际总屠宰量yoy: float | None = None
     实际期末存栏: float = 0
@@ -93,32 +108,48 @@ class YearCalculated(BaseModel):
     总供给yoy: float | None = None
     进口量yoy: float | None = None
     国内消费量yoy: float | None = None
+    供需缺口: float = 0
+    供需缺口yoy: float | None = None
 
 
 def calculate_year(
+    year: str,
     inp: YearInput,
     next_year_input: YearInput | None,
     prev_calc: YearCalculated | None,
 ) -> YearCalculated:
     """计算单个年度的所有派生值"""
+    # 从 config 读取逐年理论淘汰比率（延迟导入避免循环依赖）
+    from backend.src.apps.crawler.cattle_global.infrastructure.services.china_beef_config import (
+        THEORETICAL_CULL_RATES,
+    )
+
+    CALF_RATE: float = THEORETICAL_CULL_RATES["CALF_RATE"][year]  # 0.55
+    NORMAL_CULL_RATE: float = THEORETICAL_CULL_RATES["NORMAL_CULL_RATE"][year]  # 0.10
+    HEIFER_RATE: float = THEORETICAL_CULL_RATES["HEIFER_RATE"][year]  # 0.50
+    BULL_RATE: float = THEORETICAL_CULL_RATES["BULL_RATE"][year]  # 0.50
+    DAIRY_CULL_RATE: float = THEORETICAL_CULL_RATES["DAIRY_CULL_RATE"][year]  # 0.20
+    BEEF_CULL_RATE: float = THEORETICAL_CULL_RATES["BEEF_CULL_RATE"][year]  # 0.25
+    FATTENING_OUT_RATE: float = THEORETICAL_CULL_RATES["FATTENING_OUT_RATE"][year]  # 0.65
+
     r = YearCalculated()
 
     # ── 一、理论产能循环 ──
-    r.理论新生犊牛奶用 = inp.期初奶用母牛存栏 * 0.55
-    r.直接淘汰量奶用 = r.理论新生犊牛奶用 * 0.1
-    r.小母牛补充奶用 = (r.理论新生犊牛奶用 - r.直接淘汰量奶用) * 0.5
-    r.小公牛转育肥奶用 = (r.理论新生犊牛奶用 - r.直接淘汰量奶用) * 0.5
+    r.理论新生犊牛奶用 = inp.期初奶用母牛存栏 * CALF_RATE
+    r.直接淘汰量奶用 = r.理论新生犊牛奶用 * NORMAL_CULL_RATE
+    r.小母牛补充奶用 = (r.理论新生犊牛奶用 - r.直接淘汰量奶用) * HEIFER_RATE
+    r.小公牛转育肥奶用 = (r.理论新生犊牛奶用 - r.直接淘汰量奶用) * BULL_RATE
 
     r.理论新生犊牛肉用 = inp.期初肉用母牛存栏
-    r.直接淘汰量肉用 = r.理论新生犊牛肉用 * 0.1
-    r.小母牛补肉用 = (r.理论新生犊牛肉用 - r.直接淘汰量肉用) * 0.5
-    r.小公牛补育肥肉用 = (r.理论新生犊牛肉用 - r.直接淘汰量肉用) * 0.5
+    r.直接淘汰量肉用 = r.理论新生犊牛肉用 * NORMAL_CULL_RATE
+    r.小母牛补肉用 = (r.理论新生犊牛肉用 - r.直接淘汰量肉用) * HEIFER_RATE
+    r.小公牛补育肥肉用 = (r.理论新生犊牛肉用 - r.直接淘汰量肉用) * BULL_RATE
 
     r.理论新生犊牛总量 = r.小母牛补充奶用 + r.小公牛转育肥奶用 + r.小母牛补肉用 + r.小公牛补育肥肉用
 
-    r.理论奶用母牛淘汰 = inp.期初奶用母牛存栏 * 0.2
-    r.理论肉用母牛淘汰 = inp.期初肉用母牛存栏 * 0.25
-    r.理论育肥公牛出栏 = inp.期初育肥公牛存栏 * 0.65
+    r.理论奶用母牛淘汰 = inp.期初奶用母牛存栏 * DAIRY_CULL_RATE
+    r.理论肉用母牛淘汰 = inp.期初肉用母牛存栏 * BEEF_CULL_RATE
+    r.理论育肥公牛出栏 = inp.期初育肥公牛存栏 * FATTENING_OUT_RATE
     r.理论总屠宰量 = r.理论奶用母牛淘汰 + r.理论肉用母牛淘汰 + r.理论育肥公牛出栏
 
     r.理论期末奶用母牛存栏 = inp.期初奶用母牛存栏 + r.小母牛补充奶用 - r.理论奶用母牛淘汰
@@ -146,7 +177,10 @@ def calculate_year(
     r.多余淘汰总量 = r.多余奶用母牛屠宰量 + r.多余肉用母牛屠宰量 + r.多余育肥公牛屠宰量
 
     # ── 三、期末存栏 ──
-    r.实际总屠宰量 = r.理论总屠宰量 + r.多余淘汰总量 - inp.净损失
+    # 净损失 = (损失量千头 × 胴体重kg / 1000)千吨 - (进口量 - 出口量)千吨
+    net_loss = (inp.损失量 * inp.胴体重 / 1000) - (inp.进口量 - inp.出口量)
+    r.净损失 = net_loss
+    r.实际总屠宰量 = r.理论总屠宰量 + r.多余淘汰总量 - net_loss
     r.实际总屠宰量yoy = (
         (r.实际总屠宰量 - prev_calc.实际总屠宰量) / prev_calc.实际总屠宰量
         if prev_calc and prev_calc.实际总屠宰量 != 0
@@ -171,6 +205,15 @@ def calculate_year(
     r.总供给 = r.牛肉总产量 + inp.进口量
     r.总供给yoy = (r.总供给 - prev_calc.总供给) / prev_calc.总供给 if prev_calc and prev_calc.总供给 != 0 else None
 
+    # ── 供需缺口硬约束 ──
+    # 供需缺口必须由公式计算，禁止从 API 取值或硬编码非零值。
+    # 公式: 牛肉总产量 + 进口量 - 出口量 - 国内消费量
+    # YearInput.供需缺口 在所有年份中必须为 0（占位值），由本函数重新计算。
+    r.供需缺口 = r.牛肉总产量 + inp.进口量 - inp.出口量 - inp.国内消费量
+    r.供需缺口yoy = (
+        (r.供需缺口 - prev_calc.供需缺口) / prev_calc.供需缺口 if prev_calc and prev_calc.供需缺口 != 0 else None
+    )
+
     return r
 
 
@@ -184,7 +227,7 @@ def calculate_all(inputs: dict[str, YearInput]) -> dict[str, YearCalculated]:
         next_year = YEARS[i + 1] if i + 1 < len(YEARS) else None
         next_input = inputs[next_year] if next_year else None
 
-        calc = calculate_year(inputs[year], next_input, prev_calc)
+        calc = calculate_year(year, inputs[year], next_input, prev_calc)
 
         # 补充需要上年输入的 yoy 计算
         if prev_input:

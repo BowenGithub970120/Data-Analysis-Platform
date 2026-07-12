@@ -615,6 +615,133 @@ class TestFileIntegrityReview:
             for pattern in suspicious:
                 assert pattern not in content, f"Potential hardcoded credential in {fname}: found '{pattern}' pattern"
 
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# 验证 6：API 路由迁移验证 (2026-07 重构)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+
+class TestApiRouteMigration:
+    """验证中国端点迁移 + 旧版废弃 + 11 国列表。"""
+
+    def test_china_years_endpoint_accessible(self) -> None:
+        """验证 /china/years 端点代码存在且可导入。"""
+        from backend.src.apps.crawler.cattle_global.api.china_beef import (
+            router as china_router,
+        )
+
+        # 验证 router 存在且 prefix 为 /china
+        assert china_router.prefix == "/china", f"Expected /china prefix, got {china_router.prefix}"
+
+        # 验证 3 个端点注册
+        route_paths = {r.path for r in china_router.routes}
+        assert "/china/years" in route_paths, "Missing /china/years endpoint"
+        assert "/china/table-data" in route_paths, "Missing /china/table-data endpoint"
+        assert "/china/kpi" in route_paths, "Missing /china/kpi endpoint"
+
+    def test_global_balance_file_deleted(self) -> None:
+        """验证 global_balance.py 已被删除。"""
+        global_balance_path = Path(__file__).resolve().parent.parent / "api" / "global_balance.py"
+        assert not global_balance_path.exists(), (
+            "global_balance.py should be deleted (deprecated). Endpoints migrated to china_beef.py"
+        )
+
+    def test_router_includes_china_beef_not_global_balance(self) -> None:
+        """验证 router.py 注册了 china_beef_router 而非 global_balance_router。"""
+
+        router_path = Path(__file__).resolve().parent.parent / "api" / "router.py"
+        content = router_path.read_text(encoding="utf-8")
+
+        assert "china_beef_router" in content, "router.py should import china_beef_router"
+        assert "global_balance_router" not in content, "router.py should NOT import global_balance_router (deprecated)"
+        assert "include_router(china_beef_router)" in content, "router.py should include china_beef_router"
+
+    def test_balance_sheet_countries_includes_ch(self) -> None:
+        """验证 INIT_COUNTRIES 包含 CH (中国) 共 11 国。"""
+        from backend.src.apps.crawler.cattle_global.infrastructure.db.global_psd_db import (
+            INIT_COUNTRIES,
+        )
+
+        iso_codes = {c["iso_code"] for c in INIT_COUNTRIES}
+        assert "CH" in iso_codes, "INIT_COUNTRIES should include CH (中国)"
+        assert len(INIT_COUNTRIES) == 11, f"Expected 11 countries, got {len(INIT_COUNTRIES)}"
+
+        # 验证 CH 元数据
+        ch = next(c for c in INIT_COUNTRIES if c["iso_code"] == "CH")
+        assert ch["name_zh"] == "中国"
+        assert ch["psd_code"] == "1010"
+        assert ch["data_source"] == "usda_api"
+
+    def test_au_eu_ru_data_source_manual(self) -> None:
+        """验证 AU/EU/RU 的 data_source 为 'manual'。"""
+        from backend.src.apps.crawler.cattle_global.infrastructure.db.global_psd_db import (
+            INIT_COUNTRIES,
+        )
+
+        manual_countries = {"AU", "EU", "RU"}
+        for c in INIT_COUNTRIES:
+            if c["iso_code"] in manual_countries:
+                assert c.get("data_source") == "manual", (
+                    f"{c['iso_code']} should have data_source='manual', got '{c.get('data_source')}'"
+                )
+
+    def test_forecast_start_year_config(self) -> None:
+        """验证 FORECAST_START_YEAR 配置存在且默认值为 2025。"""
+        from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import (
+            FORECAST_START_YEAR,
+        )
+
+        assert FORECAST_START_YEAR == 2025, f"FORECAST_START_YEAR should default to 2025, got {FORECAST_START_YEAR}"
+
+    def test_beef_balance_record_has_is_forecast(self) -> None:
+        """验证 BeefBalanceRecord dataclass 包含 is_forecast 字段。"""
+        from backend.src.apps.crawler.cattle_global.infrastructure.services.balance_sheet.data_source import (
+            BeefBalanceRecord,
+        )
+
+        rec = BeefBalanceRecord(
+            year=2025,
+            production=100.0,
+            imports=10.0,
+            beginning_stocks=5.0,
+            ending_stocks=8.0,
+            domestic_consumption=102.0,
+            exports=5.0,
+            source="USDA FAS PS&D",
+            is_forecast=True,
+        )
+
+        d = rec.to_dict()
+        assert d["is_forecast"] is True
+        assert "is_forecast" in d
+
+    def test_psd_raw_table_has_is_forecast_column(self) -> None:
+        """验证 psd_raw 表 schema 包含 is_forecast 列。"""
+        from backend.src.apps.crawler.cattle_global.infrastructure.db.global_psd_db import (
+            SCHEMA_SQL,
+        )
+
+        psd_raw_sql = next(s for s in SCHEMA_SQL if "psd_raw" in s)
+        assert "is_forecast" in psd_raw_sql, "psd_raw table schema should include is_forecast column"
+
+    def test_psd_countries_table_has_data_source_column(self) -> None:
+        """验证 psd_countries 表 schema 包含 data_source 列。"""
+        from backend.src.apps.crawler.cattle_global.infrastructure.db.global_psd_db import (
+            SCHEMA_SQL,
+        )
+
+        countries_sql = next(s for s in SCHEMA_SQL if "psd_countries" in s)
+        assert "data_source" in countries_sql, "psd_countries table schema should include data_source column"
+
+    def test_usda_psd_target_countries_includes_ch(self) -> None:
+        """验证 usda_psd.py TARGET_COUNTRIES 包含 CH。"""
+        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.usda_psd import (
+            TARGET_COUNTRIES,
+        )
+
+        assert "CH" in TARGET_COUNTRIES, "TARGET_COUNTRIES should include CH (中国)"
+        assert TARGET_COUNTRIES["CH"] == "中国"
+
     def test_usa_collector_integrates_with_adapter(self) -> None:
         """验证 USACollector._fetch_external 正确集成 usa_adapter.fetch_usa。"""
         import inspect

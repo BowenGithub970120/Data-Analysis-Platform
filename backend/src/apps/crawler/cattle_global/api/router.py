@@ -25,20 +25,17 @@ CP2 新增 4 个采样接口（架构 §4.2 + 7.1）：
   GET    /api/v1/cattle-global/uruguay/weekly-dressing/sample
 
 2026-07-11 新增 10 国供需平衡表路由(USDA PS&D):
-  GET    /api/v1/cattle-global/balance-sheet/countries          — 10 国列表
+  GET    /api/v1/cattle-global/balance-sheet/countries          — 11 国列表
   GET    /api/v1/cattle-global/balance-sheet/{code}             — 单国原始数据(无派生)
   POST   /api/v1/cattle-global/balance-sheet/admin/pull         — 手动触发拉取
   GET    /api/v1/cattle-global/balance-sheet/admin/status       — 拉取状态
   GET    /api/v1/cattle-global/balance-sheet/admin/logs         — 拉取历史
   GET    /api/v1/cattle-global/balance-sheet/admin/summary/{code} — 单国概览
 
-历史 7 国 USDA PS&D 路由(保留为兼容):
-  GET    /api/v1/cattle-global/global/balance                   — 7 国矩阵
-  GET    /api/v1/cattle-global/global/balance/countries         — 7 国列表
-  GET    /api/v1/cattle-global/global/balance/metrics           — 指标定义
-  GET    /api/v1/cattle-global/global/china/years               — 中国平衡表年度
-  GET    /api/v1/cattle-global/global/china/table-data          — 中国 4 段公式表
-  GET    /api/v1/cattle-global/global/china/kpi                 — 中国最新年度 KPI
+中国牛肉供需平衡表路由(从 /global/china/* 迁移):
+  GET    /api/v1/cattle-global/china/years                      — 中国平衡表年度
+  GET    /api/v1/cattle-global/china/table-data                 — 中国 4 段公式表
+  GET    /api/v1/cattle-global/china/kpi                        — 中国最新年度 KPI
 """
 
 from __future__ import annotations
@@ -58,8 +55,8 @@ from backend.src.apps.crawler.cattle_global.api.balance_sheet import (
 from backend.src.apps.crawler.cattle_global.api.balance_sheet_admin import (
     router as balance_sheet_admin_router,
 )
-from backend.src.apps.crawler.cattle_global.api.global_balance import (
-    router as global_balance_router,
+from backend.src.apps.crawler.cattle_global.api.china_beef import (
+    router as china_beef_router,
 )
 from backend.src.apps.crawler.cattle_global.api.pagination_config import MAX_PAGE
 from backend.src.apps.crawler.cattle_global.api.sample_data import (
@@ -135,7 +132,7 @@ router.include_router(sample_europe_meat_router)
 router.include_router(sample_australia_mla_router)
 router.include_router(sample_uruguay_dressing_router)
 router.include_router(usa_inventory_clean_router)
-router.include_router(global_balance_router)
+router.include_router(china_beef_router)
 # 重要: balance_sheet_admin_router 必须在 balance_sheet_router 之前注册
 # 因为 balance_sheet_router 有 /balance-sheet/{country_code} catch-all,会拦截 /balance-sheet/admin/*
 router.include_router(balance_sheet_admin_router)
