@@ -182,7 +182,11 @@
                   class="indicator-dot"
                   :class="row.isCalculated ? 'calculated' : 'input'"
                 ></span>
-                <span :title="row.isCalculated ? row.formula : ''">{{ row.label }}</span>
+                <span
+                  :title="row.isCalculated ? row.formula : ''"
+                  :class="{ 'sub-metric': row.isPercent }"
+                  >{{ row.label }}</span
+                >
               </td>
               <td v-for="year in years" :key="year" :class="{ 'percent-cell': row.isPercent }">
                 {{ formatValue(row.data[year], row.isPercent) }}
@@ -623,6 +627,10 @@
     flex-direction: column;
     gap: 2px;
     text-align: left !important;
+  }
+
+  .sub-metric {
+    padding-left: 2em;
   }
 
   .indicator-dot {
