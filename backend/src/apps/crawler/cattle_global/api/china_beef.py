@@ -355,9 +355,7 @@ def _build_china_table_data() -> dict[str, Any]:
             "formula": "= 理论总屠宰量 + 多余淘汰总量 - 净损失",
         },
         {
-            "label": "yoy",
-            "category": "期末存栏",
-            "data": build([v(y, calc[y].实际总屠宰量yoy or 0) for y in CHINA_YEARS]),
+            "label": "总屠宰量 YoY%",
             "isPercent": True,
             "isCalculated": True,
             "formula": "= (本年 - 上年) / 上年",
@@ -371,7 +369,7 @@ def _build_china_table_data() -> dict[str, Any]:
             "formula": "= 理论期末总存栏 - 多余淘汰总量 - 多余犊牛淘汰",
         },
         {
-            "label": "yoy",
+            "label": "期末存栏 YoY%",
             "category": "期末存栏",
             "data": build([v(y, calc[y].实际期末存栏yoy or 0) for y in CHINA_YEARS]),
             "isPercent": True,
@@ -387,7 +385,7 @@ def _build_china_table_data() -> dict[str, Any]:
             "formula": "输入参数",
         },
         {
-            "label": "yoy",
+            "label": "奶用母牛存栏 YoY%",
             "category": "期末存栏",
             "data": build([v(y, calc[y].实际期末奶用yoy or 0) for y in CHINA_YEARS]),
             "isPercent": True,
@@ -403,7 +401,7 @@ def _build_china_table_data() -> dict[str, Any]:
             "formula": "输入参数",
         },
         {
-            "label": "yoy",
+            "label": "肉用母牛存栏 YoY%",
             "category": "期末存栏",
             "data": build([v(y, calc[y].实际期末肉用yoy or 0) for y in CHINA_YEARS]),
             "isPercent": True,
@@ -419,7 +417,7 @@ def _build_china_table_data() -> dict[str, Any]:
             "formula": "输入参数",
         },
         {
-            "label": "yoy",
+            "label": "育肥公牛存栏 YoY%",
             "category": "期末存栏",
             "data": build([v(y, calc[y].实际期末育肥yoy or 0) for y in CHINA_YEARS]),
             "isPercent": True,
@@ -455,7 +453,7 @@ def _build_china_table_data() -> dict[str, Any]:
             "formula": "= 总屠宰量 × 胴体重 / 1000",
         },
         {
-            "label": "yoy",
+            "label": "牛肉产量 YoY%",
             "category": "牛肉供需测算",
             "data": build([v(y, calc[y].牛肉总产量yoy or 0) for y in CHINA_YEARS]),
             "isPercent": True,
@@ -471,7 +469,7 @@ def _build_china_table_data() -> dict[str, Any]:
             "formula": "输入参数(USDA)",
         },
         {
-            "label": "yoy",
+            "label": "进口量 YoY%",
             "category": "牛肉供需测算",
             "data": build([v(y, calc[y].进口量yoy or 0) for y in CHINA_YEARS]),
             "isPercent": True,
@@ -487,7 +485,7 @@ def _build_china_table_data() -> dict[str, Any]:
             "formula": "= 牛肉总产量 + 进口量",
         },
         {
-            "label": "yoy",
+            "label": "总供给 YoY%",
             "category": "牛肉供需测算",
             "data": build([v(y, calc[y].总供给yoy or 0) for y in CHINA_YEARS]),
             "isPercent": True,
@@ -511,7 +509,7 @@ def _build_china_table_data() -> dict[str, Any]:
             "formula": "输入参数",
         },
         {
-            "label": "yoy",
+            "label": "国内消费 YoY%",
             "category": "牛肉供需测算",
             "data": build([v(y, calc[y].国内消费量yoy or 0) for y in CHINA_YEARS]),
             "isPercent": True,
@@ -527,7 +525,7 @@ def _build_china_table_data() -> dict[str, Any]:
             "formula": "= 牛肉总产量 + 进口量 - 出口量 - 国内消费量",
         },
         {
-            "label": "供需缺口yoy",
+            "label": "供需缺口 YoY%",
             "category": "牛肉供需测算",
             "data": build([v(y, calc[y].供需缺口yoy or 0) for y in CHINA_YEARS]),
             "isPercent": True,
