@@ -269,10 +269,10 @@ export const CLIMATE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 /**
- * 全球供需 dashboard 配置 (v3: 中国优先 + 10 国平衡表, 移除矩阵总览)
+ * 全球供需 dashboard 配置 (v3: 中国优先 + 10 国（非中国）平衡表, 移除矩阵总览)
  *
  *   - 中国: ChinaBeefSection (4 段公式表, 公式引擎驱动) — 排在首位
- *   - 10 国: BalanceSheetSection × 10 (单国平衡表)
+ *   - 10 国（非中国）: BalanceSheetSection × 10 (单国平衡表)
  *            US / BR / AR / UY / AU / NZ / EU / IN / MX / RU
  *            (CH 跳过 — 中国走独立 ChinaBeefSection)
  *

@@ -6,7 +6,7 @@
   - 拉取/管理功能由 admin 子路由负责(backend/src/apps/crawler/cattle_global/api/balance_sheet_admin.py)
 
 端点:
-  GET /api/v1/cattle-global/balance-sheet/countries        - 列出 10 国
+  GET /api/v1/cattle-global/balance-sheet/countries        - 列出 10 国（非中国）
   GET /api/v1/cattle-global/balance-sheet/{country_code}  - 单国原始数据(无派生)
 """
 

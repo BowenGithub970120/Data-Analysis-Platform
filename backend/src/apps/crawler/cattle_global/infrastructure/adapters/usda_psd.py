@@ -155,7 +155,7 @@ PSD_ATTRIBUTES_OF_INTEREST: dict[str, dict[str, str]] = {
     },
 }
 
-# 10 国 PS&D 国家代码 (USDA PS&D 内部 country code)
+# 10 国（非中国）PS&D 国家代码 (USDA PS&D 内部 country code)
 # 这些与 2 位 ISO 代码映射, USDA 数据库使用自定义 3-4 位代码
 # 映射见 _map_country_code()
 TARGET_COUNTRIES: dict[str, str] = {

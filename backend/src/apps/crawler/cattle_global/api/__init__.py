@@ -17,6 +17,12 @@ CP2 新增（架构 §4.2 + 7.1，已合并至 sample_data.py）：
 - balance_sheet_router: 🌍 11 国供需平衡表（USDA PS&D 原始数据）
 """
 
+from backend.src.apps.crawler.cattle_global.api.balance_sheet import (
+    router as balance_sheet_router,
+)
+from backend.src.apps.crawler.cattle_global.api.balance_sheet_admin import (
+    router as balance_sheet_admin_router,
+)
 from backend.src.apps.crawler.cattle_global.api.china_beef import (
     router as china_beef_router,
 )
@@ -36,6 +42,8 @@ from backend.src.apps.crawler.cattle_global.api.sample_data import (
 
 __all__ = [
     "router",
+    "balance_sheet_router",
+    "balance_sheet_admin_router",
     "china_beef_router",
     "sample_usa_nass_router",
     "sample_europe_meat_router",

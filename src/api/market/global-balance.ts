@@ -22,7 +22,7 @@ import type { CountryBalanceSheet, ChinaBeefTableData, ChinaBeefKpi } from '@/ty
 
 const api = createRawApi(API_PREFIX.CATTLE_GLOBAL)
 
-// ━━━ 10 国供需平衡表(2026-07-11 新接口)━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ━━━ 10 国（非中国）供需平衡表(2026-07-11 新接口) ━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 /** 单国元信息(API 响应)*/
 export interface BalanceSheetCountryItem {
@@ -82,7 +82,7 @@ export interface UsdaPsdPullResult {
   country_results: UsdaPsdCountryResult[]
 }
 
-/** 获取 10 国供需平衡表国家列表 */
+/** 获取 10 国（非中国）供需平衡表国家列表 */
 export async function getBalanceSheetCountries(): Promise<BalanceSheetCountryItem[]> {
   const res = (await api.get('/balance-sheet/countries')) as {
     countries: BalanceSheetCountryItem[]

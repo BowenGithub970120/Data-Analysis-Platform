@@ -3,7 +3,7 @@
 职责:
 - 原始 PS&D 数据的 upsert / 查询
 - 拉取日志的写入 / 查询
-- 10 国 / 1 商品的元数据查询
+- 10 国（非中国）/ 2 商品的元数据查询
 
 不负责:
 - API 调用(由 puller.py 负责)
@@ -259,7 +259,7 @@ class GlobalPsdRepository:
             conn.close()
 
     def get_all_summary(self, commodity_code: str = "0111000") -> dict[str, Any]:
-        """获取全球(10 国)总览。"""
+        """获取全球(10 国,非中国)总览。"""
         self._ensure_init()
         conn = get_connection()
         try:

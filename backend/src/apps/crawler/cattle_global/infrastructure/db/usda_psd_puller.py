@@ -1,13 +1,13 @@
 """全球 PS&D 拉取器。
 
 职责:
-- 调用 USDA FAS PS&D API 拉取 10 国数据
+- 调用 USDA FAS PS&D API 拉取 10 国（非中国）数据
 - 通过 GlobalPsdRepository 写入独立 SQLite DB
 - 写入拉取日志
 
 设计:
 - 异步友好(asyncio + run_in_executor 包装 requests)
-- 单次拉取只调用 1 次 API(每国 1 次),10 国 = 10 次 API call
+- 单次拉取只调用 1 次 API(每国 1 次),10 国（非中国）= 10 次 API call
 - 单国家失败不影响其他国家(partial success)
 - 同进程内单并发(避免触发 USDA API rate limit)
 
@@ -58,11 +58,11 @@ class UsdaPsdPuller:
         trigger: str = "manual",
         countries: list[str] | None = None,
     ) -> dict[str, Any]:
-        """拉取 10 国(默认)或指定国家的 PS&D 数据,写入独立 DB。
+        """拉取 10 国（非中国,默认）或指定国家的 PS&D 数据,写入独立 DB。
 
         Args:
             trigger: 触发来源标签('manual' / 'admin' / 'cron' / 'cli')
-            countries: 国家 ISO 代码列表,None 时使用 TARGET_COUNTRIES 全部 10 国
+            countries: 国家 ISO 代码列表,None 时使用 TARGET_COUNTRIES 全部 10 国（非中国）
 
         Returns:
             {

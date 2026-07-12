@@ -104,6 +104,31 @@ _SOURCE_META: dict[str, dict[str, Any]] = {
         "source_type": DataSourceType.CSV_DOWNLOAD,
         "source_dir": "mla",
     },
+    "grain_futures": {
+        "country": "Global",
+        "source_type": DataSourceType.API,
+        "source_dir": "grain_futures",
+    },
+    "pasture_weather": {
+        "country": "Global",
+        "source_type": DataSourceType.API,
+        "source_dir": "pasture_weather",
+    },
+    "pasture_pdsi": {
+        "country": "Global",
+        "source_type": DataSourceType.API,
+        "source_dir": "pasture_pdsi",
+    },
+    "pasture_spei": {
+        "country": "Global",
+        "source_type": DataSourceType.API,
+        "source_dir": "pasture_spei",
+    },
+    "pasture_ndvi": {
+        "country": "Global",
+        "source_type": DataSourceType.API,
+        "source_dir": "pasture_ndvi",
+    },
 }
 
 

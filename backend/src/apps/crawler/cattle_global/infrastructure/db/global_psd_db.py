@@ -4,7 +4,7 @@
 路径: backend/database/data/global_psd.db (通过 settings.DB_PATH_GLOBAL_PSD 配置)
 
 表结构:
-- psd_countries: 10 国元数据(iso_code / name_zh / name_en / region / is_eu / psd_code)
+- psd_countries: 11 国元数据(iso_code / name_zh / name_en / region / is_eu / psd_code)
 - psd_commodities: 商品元数据(目前仅 Beef and Veal = 0111000)
 - psd_raw: 原始 PS&D 数据(每条 = 1 国 × 1 年 × 1 指标)
 - psd_pull_log: 拉取日志(每次拉取的状态/记录数/耗时)
@@ -82,7 +82,7 @@ SCHEMA_SQL: list[str] = [
 ]
 
 
-# ━━━ 10 国元数据(初始化用) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# ━━━ 11 国元数据(初始化用) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 INIT_COUNTRIES: list[dict[str, Any]] = [
     {
@@ -240,7 +240,7 @@ def get_connection(db_path: Path | None = None) -> sqlite3.Connection:
 
 
 def init_schema(db_path: Path | None = None) -> None:
-    """初始化数据库 schema + 10 国元数据 + 1 商品元数据。
+    """初始化数据库 schema + 11 国元数据 + 2 商品元数据。
 
     幂等: 可重复调用,不会清空已有数据。
     """

@@ -1,4 +1,4 @@
-"""中国牛肉供需平衡表 API 路由(从 global_balance.py 迁移,2026-07 重构)
+"""中国牛肉供需平衡表 API 路由(2026-07 重构,替代旧 global_balance.py)
 
 为中国 cattle-global 'global' tab 提供数据:
 - 公式引擎驱动的牛肉供需平衡表(2021-2029)

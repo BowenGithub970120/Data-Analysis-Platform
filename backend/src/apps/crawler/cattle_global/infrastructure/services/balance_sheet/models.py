@@ -1,7 +1,7 @@
 """供需平衡表数据模型(2026-07-11 迁移自 C:\\Users\\Scarcity\\Desktop\\beef_balance_sheet\\)
 
 参考 USDA FAS PS&D (Production, Supply & Distribution) 数据框架。
-原项目为模拟数据(10 国 × 牛肉层 + 活牛层),本次迁移只保留牛肉层
+原项目为模拟数据(10 国 × 牛肉层 + 活牛层),本次迁移保留牛肉层+活牛层,+ 中国独立公式引擎
 (活牛层需要 USDA NASS 数据源,后续单独接入)。
 
 字段定义(牛肉供需平衡表,千吨 CWE):
@@ -27,7 +27,7 @@ from enum import Enum
 
 
 class Country(str, Enum):
-    """主要牛肉生产/消费国(10 国,与中国公式引擎共同覆盖 11 个市场)"""
+    """主要牛肉生产/消费国(10 国 PS&D + 中国独立公式 = 11 个市场)"""
 
     USA = "美国"
     BRAZIL = "巴西"

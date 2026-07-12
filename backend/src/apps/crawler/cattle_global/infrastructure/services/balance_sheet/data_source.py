@@ -26,7 +26,7 @@ import logging
 from dataclasses import dataclass
 
 from ...db.global_psd_repository import GlobalPsdRepository
-from .models import BalanceSheet, BalanceSheetRecord, Country, DataSource
+from .models import DataSource
 
 logger = logging.getLogger(__name__)
 
@@ -188,46 +188,6 @@ def build_raw_balance_sheet_from_db(
     return records
 
 
-def build_balance_sheet_from_psd(iso_code: str) -> BalanceSheet:
-    """兼容旧 API: 返回 BalanceSheet 容器(包含完整 BalanceSheetRecord 列表,带总供给/总需求/ending_stocks)。
-
-    内部调 build_raw_balance_sheet_from_db,再加 compute_balance()。
-
-    Args:
-        iso_code: ISO 2-letter 国家代码
-
-    Returns:
-        BalanceSheet(records 可能为空,优雅降级)
-    """
-    iso = iso_code.upper()
-    try:
-        country_enum = ISO_TO_COUNTRY[iso]
-        country_name = country_enum.value
-    except KeyError:
-        logger.warning("BalanceSheet: unknown ISO code '%s'", iso)
-        return BalanceSheet(country=iso, records=[])
-
-    raw_records = build_raw_balance_sheet_from_db(iso)
-    sheet = BalanceSheet(country=country_name, records=[])
-    for raw in raw_records:
-        rec = BalanceSheetRecord(
-            country=country_name,
-            year=raw.year,
-            production=raw.production,
-            imports=raw.imports,
-            beginning_stocks=raw.beginning_stocks,
-            domestic_consumption=raw.domestic_consumption,
-            exports=raw.exports,
-            source=raw.source,
-            notes=raw.notes,
-        )
-        rec.compute_balance()
-        # 信任 USDA 真实 ending_stocks(可能与 computed 略差)
-        rec.ending_stocks = raw.ending_stocks
-        sheet.add_record(rec)
-    return sheet
-
-
 def _safe(v: float | int | None) -> float | None:
     """转 float,None → None。"""
     if v is None:
@@ -236,18 +196,3 @@ def _safe(v: float | int | None) -> float | None:
         return float(v)
     except (TypeError, ValueError):
         return None
-
-
-# 本地别名(避免循环引用 models)
-ISO_TO_COUNTRY: dict[str, Country] = {
-    "US": Country.USA,
-    "BR": Country.BRAZIL,
-    "AR": Country.ARGENTINA,
-    "UY": Country.URUGUAY,
-    "AU": Country.AUSTRALIA,
-    "NZ": Country.NEW_ZEALAND,
-    "EU": Country.EU,
-    "IN": Country.INDIA,
-    "MX": Country.MEXICO,
-    "RU": Country.RUSSIA,
-}

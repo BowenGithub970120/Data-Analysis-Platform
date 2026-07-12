@@ -42,7 +42,7 @@ class PullRequest(BaseModel):
     """POST /admin/pull 请求体"""
 
     trigger: str = Field(default="admin", description="触发来源标签(admin / manual / cli)")
-    countries: list[str] | None = Field(default=None, description="ISO 代码子集,None=全 10 国")
+    countries: list[str] | None = Field(default=None, description="ISO 代码子集,None=全 10 国（非中国）")
 
 
 class CountryPullResult(BaseModel):
@@ -81,7 +81,7 @@ class CountrySummary(BaseModel):
 
 
 class AllSummary(BaseModel):
-    """全球(10 国)总览"""
+    """全球(10 国,非中国)总览"""
 
     total_records: int
     countries_with_data: int
@@ -118,7 +118,7 @@ class StatusResponse(BaseModel):
 @router.post(
     "/pull",
     response_model=PullResponse,
-    summary="手动触发拉取 10 国 USDA FAS PS&D 数据",
+    summary="手动触发拉取 10 国（非中国）USDA FAS PS&D 数据",
 )
 async def trigger_pull(req: PullRequest) -> PullResponse:
     init_schema()

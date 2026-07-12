@@ -24,7 +24,7 @@ CP2 新增 4 个采样接口（架构 §4.2 + 7.1）：
   GET    /api/v1/cattle-global/australia/mla-saleyard/sample
   GET    /api/v1/cattle-global/uruguay/weekly-dressing/sample
 
-2026-07-11 新增 10 国供需平衡表路由(USDA PS&D):
+2026-07-11 新增供需平衡表路由(USDA PS&D, 10 国 + 中国独立公式 = 11 市场):
   GET    /api/v1/cattle-global/balance-sheet/countries          — 11 国列表
   GET    /api/v1/cattle-global/balance-sheet/{code}             — 单国原始数据(无派生)
   POST   /api/v1/cattle-global/balance-sheet/admin/pull         — 手动触发拉取
@@ -413,7 +413,7 @@ async def get_stats(
 # 健康检查
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-# 所有 12 个数据源名称（oecd 已移除，对应 DB 已删除）
+# 所有 17 个数据源名称（与 _SOURCE_META 保持同步）
 ALL_SOURCES: list[str] = [
     "argentina",
     "brazil",
@@ -439,7 +439,7 @@ ALL_SOURCES: list[str] = [
 async def get_all_sources_health(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """获取所有 12 个数据源的健康状态。
+    """获取所有 17 个数据源的健康状态。
 
     基于 crawl_log 表计算每个数据源的：
     - status: healthy / degraded / failed / unknown

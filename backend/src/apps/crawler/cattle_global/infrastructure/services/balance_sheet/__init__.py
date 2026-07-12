@@ -25,7 +25,6 @@ from backend.src.apps.crawler.cattle_global.infrastructure.services.balance_shee
 )
 from backend.src.apps.crawler.cattle_global.infrastructure.services.balance_sheet.data_source import (
     BeefBalanceRecord,
-    build_balance_sheet_from_psd,
     build_raw_balance_sheet_from_db,
 )
 from backend.src.apps.crawler.cattle_global.infrastructure.services.balance_sheet.models import (
@@ -52,6 +51,5 @@ __all__ = [
     "derive_indicators",
     "validate_balance",
     "compute_yoy",
-    "build_balance_sheet_from_psd",
     "build_raw_balance_sheet_from_db",
 ]

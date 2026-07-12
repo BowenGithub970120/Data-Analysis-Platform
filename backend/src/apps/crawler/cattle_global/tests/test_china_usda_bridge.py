@@ -599,7 +599,7 @@ class TestRegressionChecks:
         assert callable(calculate_all)
 
     def test_other_balance_sheet_api_not_affected(self):
-        """其他 10 国的 balance_sheet.py API 不应受影响。"""
+        """其他 10 国（非中国）的 balance_sheet.py API 不应受影响。"""
         # 验证 balance_sheet API 可以正常导入
         try:
             from backend.src.apps.crawler.cattle_global.api.balance_sheet import (
