@@ -251,4 +251,10 @@ FORECAST_GROWTH_RATES: dict[str, dict[str, float]] = {
         "2028": 0.000,
         "2029": 0.000,
     },
+    # 国内消费量年增长率
+    "domestic_consumption": {
+        "2027": 0.015,
+        "2028": 0.010,
+        "2029": 0.005,
+    },
 }

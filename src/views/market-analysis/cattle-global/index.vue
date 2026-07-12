@@ -173,7 +173,13 @@
     },
     { name: 'europe', label: '欧盟', shortLabel: '欧盟', countryId: 'europe', hasSubTabs: true },
     { name: 'climate', label: '气候分析', shortLabel: '气候', countryId: null, hasSubTabs: false },
-    { name: 'global', label: '全球供需', shortLabel: '全球', countryId: null, hasSubTabs: false }
+    {
+      name: 'global',
+      label: '全球供需平衡表',
+      shortLabel: '全球供需平衡表',
+      countryId: null,
+      hasSubTabs: false
+    }
   ]
 
   /** 国家Tab（不含气候和全球） */

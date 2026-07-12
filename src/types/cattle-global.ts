@@ -924,21 +924,6 @@ export interface GlobalMetricMeta {
   color: string
 }
 
-/**
- * 全球 dashboard 聚合数据
- * 包含 USDA PS&D 原始数据 + 中国 4 段公式表
- */
-export interface GlobalAggregatedData {
-  /** 11 国单国供需平衡表(由 aggregator 内部 11 个 API 并行拉取,2026-07-11 升级) */
-  countries: Record<string, CountryBalanceSheet>
-  /** 中国 4 段公式表 */
-  chinaTable: ChinaBeefTableData
-  /** 中国 KPI 卡片 */
-  chinaKpi: ChinaBeefKpi
-  /** 数据加载告警(供 BaseDashboard 展示) */
-  warnings: string[]
-}
-
 // ── 中国牛肉供需平衡表 (GlobalDashboard 中国 section 用) ──
 
 /** 公式表中的一行(对应 Excel 单元格) */

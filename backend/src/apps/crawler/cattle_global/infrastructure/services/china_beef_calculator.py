@@ -162,15 +162,22 @@ def calculate_year(
     母牛合计 = inp.期初奶用母牛存栏 + inp.期初肉用母牛存栏
     r.多余淘汰比例犊牛 = r.多余犊牛淘汰 / 母牛合计 if 母牛合计 != 0 else 0
 
-    next_dairy = next_year_input.期初奶用母牛存栏 if next_year_input else 0
+    # 下一年期初存栏：有 next_year_input 时取它，否则（最后一个预测年）用当前年 input 的期末字段
+    if next_year_input:
+        next_dairy = next_year_input.期初奶用母牛存栏
+        next_beef = next_year_input.期初肉用母牛存栏
+        next_fattening = next_year_input.期初育肥公牛存栏
+    else:
+        next_dairy = inp.实际期末奶用母牛存栏
+        next_beef = inp.实际期末肉用母牛存栏
+        next_fattening = inp.实际期末育肥公牛存栏
+
     r.多余奶用母牛屠宰量 = r.理论期末奶用母牛存栏 - next_dairy
     r.多余淘汰比例奶用母牛 = r.多余奶用母牛屠宰量 / inp.期初奶用母牛存栏 if inp.期初奶用母牛存栏 != 0 else 0
 
-    next_beef = next_year_input.期初肉用母牛存栏 if next_year_input else 0
     r.多余肉用母牛屠宰量 = r.理论期末肉用母牛存栏 - next_beef
     r.多余淘汰比例肉用母牛 = r.多余肉用母牛屠宰量 / inp.期初肉用母牛存栏 if inp.期初肉用母牛存栏 != 0 else 0
 
-    next_fattening = next_year_input.期初育肥公牛存栏 if next_year_input else 0
     r.多余育肥公牛屠宰量 = r.理论期末育肥公牛存栏 - r.多余犊牛淘汰 - next_fattening
     r.多余淘汰比例育肥公牛 = r.多余育肥公牛屠宰量 / inp.期初育肥公牛存栏 if inp.期初育肥公牛存栏 != 0 else 0
 

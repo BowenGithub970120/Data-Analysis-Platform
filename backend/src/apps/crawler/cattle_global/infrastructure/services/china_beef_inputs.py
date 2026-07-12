@@ -41,6 +41,7 @@ GROWTH_FIELD_MAP: dict[str, str] = {
     "total_slaughter": "总屠宰量千头",
     "carcass_weight": "胴体重",
     "loss": "损失量",
+    "domestic_consumption": "国内消费量",
 }
 
 # 派生字段集合（公式推导或 calculator 计算，硬编码中置零）
@@ -835,9 +836,39 @@ def get_inputs_with_usda_overrides() -> dict[str, YearInput]:
             hybrid[prev_key] = prev_inp.model_copy(update=backfill)
             backfill_count += 1
 
+    # 最后一个预测年份（2029）没有下一年数据，用期初 × (1 + growth_rate) 估算期末
+    last_forecast: str = forecast_years[-1]  # "2029"
+    if last_forecast in hybrid:
+        last_inp = hybrid[last_forecast]
+        from backend.src.apps.crawler.cattle_global.infrastructure.services.china_beef_config import (
+            FORECAST_GROWTH_RATES,
+        )
+
+        last_backfill: dict[str, float] = {}
+        for growth_key, cn_field in [
+            ("dairy_cow_beg", "实际期末奶用母牛存栏"),
+            ("beef_cow_beg", "实际期末肉用母牛存栏"),
+        ]:
+            beg_val = getattr(last_inp, cn_field.replace("实际期末", "期初"), 0.0)
+            if beg_val > 0 and growth_key in FORECAST_GROWTH_RATES:
+                rate = FORECAST_GROWTH_RATES[growth_key].get(last_forecast, 0.0)
+                last_backfill[cn_field] = beg_val * (1.0 + rate)
+        # 期末育肥公牛 = 期末总存栏 - 期末奶用 - 期末肉用（用期初存栏推导）
+        beg_stocks_val = last_inp.期初存栏
+        if beg_stocks_val > 0 and "beg_stocks" in FORECAST_GROWTH_RATES:
+            rate = FORECAST_GROWTH_RATES["beg_stocks"].get(last_forecast, 0.0)
+            ending_total = beg_stocks_val * (1.0 + rate)
+            ending_dairy = last_backfill.get("实际期末奶用母牛存栏", 0.0)
+            ending_beef = last_backfill.get("实际期末肉用母牛存栏", 0.0)
+            last_backfill["实际期末育肥公牛存栏"] = ending_total - ending_dairy - ending_beef
+        if last_backfill:
+            hybrid[last_forecast] = last_inp.model_copy(update=last_backfill)
+            backfill_count += 1
+            logger.info("最后预测年 %s 期末字段用增长率估算完成", last_forecast)
+
     if backfill_count > 0:
         logger.info(
-            "跨年链修复完成：%d 个年份的期末字段已从下一年期初回填",
+            "跨年链修复完成：%d 个年份的期末字段已从下一年期初回填（含增长率估算）",
             backfill_count,
         )
 

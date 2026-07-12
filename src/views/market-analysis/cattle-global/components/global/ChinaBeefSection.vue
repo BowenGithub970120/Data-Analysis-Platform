@@ -182,20 +182,33 @@
                   class="indicator-dot"
                   :class="row.isCalculated ? 'calculated' : 'input'"
                 ></span>
-                <span>{{ row.label }}</span>
-                <p v-if="row.isCalculated" class="formula-cell">{{ row.formula }}</p>
+                <span :title="row.isCalculated ? row.formula : ''">{{ row.label }}</span>
               </td>
               <td v-for="year in years" :key="year" :class="{ 'percent-cell': row.isPercent }">
                 {{ formatValue(row.data[year], row.isPercent) }}
               </td>
               <td class="cgv2-china-beef__sparkline-col">
-                <SparklineBar :data="getSparklineData(row)" />
+                <SparklineBar
+                  :data="getSparklineData(row)"
+                  @click="openSparklineModal(row.label, getSparklineData(row), row.isPercent)"
+                />
               </td>
             </tr>
           </tbody>
         </table>
       </div>
     </div>
+    <!-- Modal: 完整折线图 -->
+    <el-dialog
+      v-model="modalVisible"
+      :title="modalTitle"
+      width="800px"
+      :close-on-click-modal="true"
+      :destroy-on-close="true"
+      @opened="initModalChart"
+    >
+      <div ref="chartRef" style="width: 100%; height: 400px"></div>
+    </el-dialog>
   </ChainSection>
 </template>
 
@@ -218,10 +231,12 @@
   import { ref, computed, onMounted } from 'vue'
   import ChainSection from '../charts/ChainSection.vue'
   import SparklineBar from './SparklineBar.vue'
-  import type { ChinaTableRow } from '@/types/cattle-global'
+  import type { ChinaTableRow, PricePoint } from '@/types/cattle-global'
   import { createRawApi } from '@/utils/http/api-base'
   import { API_PREFIX } from '@/config/app.config'
   import { useCattleGlobalStore } from '@/store/modules/cattle-global'
+  import { echarts } from '@/plugins/echarts'
+  import { buildAreaChart } from '@/utils/cattle-global/echarts-builder'
 
   /** 中国牛肉平衡表配置 API（与 cattle-global.ts 一致的 createRawApi 模式） */
   const configApi = createRawApi(API_PREFIX.CATTLE_GLOBAL)
@@ -370,7 +385,7 @@
       originalForecastGrowthRates.value = JSON.parse(JSON.stringify(localForecastGrowthRates.value))
       // 强制重新加载 global tab 数据以反映新配置
       const store = useCattleGlobalStore()
-      await store.loadTabData('global', { force: true })
+      await store.loadTabData('global-supply-demand', { force: true })
     } catch (err) {
       console.error('[ChinaBeefSection] applyConfig failed:', err)
     }
@@ -447,6 +462,67 @@
     const withSep = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
     const result = decPart ? `${withSep}.${decPart}` : withSep
     return isNeg ? `-${result}` : result
+  }
+
+  // ━━━ Modal 状态（迷你图点击放大） ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  const modalVisible = ref(false)
+  const modalTitle = ref('')
+  const modalUnit = ref('千吨')
+  const modalData = ref<PricePoint[]>([])
+  const chartRef = ref<HTMLDivElement | null>(null)
+  let chartInstance: echarts.ECharts | null = null
+
+  /**
+   * 打开 Sparkline Modal：构建 PricePoint[] 格式数据
+   * @param label  指标名
+   * @param data   数值数组（全部年份）
+   * @param isPercent 是否百分比指标
+   */
+  function openSparklineModal(label: string, data: number[], isPercent: boolean) {
+    if (data.length === 0) return
+
+    modalTitle.value = `中国牛肉供需平衡表 ${label}`
+    modalUnit.value = isPercent ? '%' : '千吨'
+
+    // 构建 PricePoint[] 格式（date 用年份）
+    modalData.value = data.map((v, i) => ({
+      date: String(years.value[i] ?? ''),
+      value: v
+    }))
+
+    modalVisible.value = true
+  }
+
+  /**
+   * 初始化 Modal 中的 ECharts 实例
+   * 由 el-dialog 的 @opened 事件触发（确保 DOM 已渲染）
+   */
+  function initModalChart() {
+    if (!chartRef.value) return
+
+    if (chartInstance) {
+      chartInstance.dispose()
+    }
+
+    chartInstance = echarts.init(chartRef.value)
+    const option = buildAreaChart(modalData.value, modalTitle.value, undefined, {
+      frequency: '年度',
+      source: 'USDA FAS PS&D',
+      unit: modalUnit.value
+    })
+    chartInstance.setOption(option)
+  }
+
+  /**
+   * 关闭 Modal 并销毁 ECharts 实例
+   */
+  function closeModal() {
+    modalVisible.value = false
+    if (chartInstance) {
+      chartInstance.dispose()
+      chartInstance = null
+    }
   }
 </script>
 
@@ -567,6 +643,7 @@
   }
 
   .formula-cell {
+    display: none; /* 公式注释默认隐藏，通过 label hover 的 title 属性展示 */
     margin: 2px 0 0 14px;
     font-family: ui-monospace, SFMono-Regular, monospace;
     font-size: 10px;
