@@ -19,13 +19,6 @@
     @update:open="(v) => $emit('update:open', v)"
   >
     <div class="cgv2-china-beef">
-      <!-- 配置面板按钮 -->
-      <div class="cgv2-china-beef__config-bar">
-        <button class="cgv2-china-beef__config-toggle" @click="showConfig = !showConfig">
-          ⚙ 参数设置 {{ showConfig ? '收起' : '展开' }}
-        </button>
-      </div>
-
       <!-- 配置面板（可折叠） -->
       <div v-if="showConfig" class="cgv2-china-beef__config-panel">
         <!-- 理论淘汰比率 -->
@@ -151,17 +144,22 @@
         </div>
       </div>
 
-      <!-- 4 段切换 Tab -->
-      <div class="cgv2-china-beef__tabs">
-        <button
-          v-for="tab in tabs"
-          :key="tab.key"
-          class="cgv2-china-beef__tab"
-          :class="{ 'cgv2-china-beef__tab--active': activeTab === tab.key }"
-          @click="activeTab = tab.key"
-        >
-          {{ tab.label }}
-          <span class="cgv2-china-beef__count">{{ tab.rowCount }} 行</span>
+      <!-- 4 段切换 Tab + 参数设置按钮 -->
+      <div class="cgv2-china-beef__tab-row">
+        <div class="cgv2-china-beef__tabs">
+          <button
+            v-for="tab in tabs"
+            :key="tab.key"
+            class="cgv2-china-beef__tab"
+            :class="{ 'cgv2-china-beef__tab--active': activeTab === tab.key }"
+            @click="activeTab = tab.key"
+          >
+            {{ tab.label }}
+            <span class="cgv2-china-beef__count">{{ tab.rowCount }} 行</span>
+          </button>
+        </div>
+        <button class="cgv2-china-beef__config-toggle" @click="showConfig = !showConfig">
+          ⚙ 参数设置 {{ showConfig ? '收起' : '展开' }}
         </button>
       </div>
 
@@ -174,6 +172,7 @@
               <th v-for="year in years" :key="year"
                 >{{ year }}{{ isForecastYear(year) ? 'E' : '' }}</th
               >
+              <th class="cgv2-china-beef__sparkline-col">趋势</th>
             </tr>
           </thead>
           <tbody>
@@ -188,6 +187,9 @@
               </td>
               <td v-for="year in years" :key="year" :class="{ 'percent-cell': row.isPercent }">
                 {{ formatValue(row.data[year], row.isPercent) }}
+              </td>
+              <td class="cgv2-china-beef__sparkline-col">
+                <SparklineBar :data="getSparklineData(row)" />
               </td>
             </tr>
           </tbody>
@@ -215,6 +217,7 @@
 
   import { ref, computed, onMounted } from 'vue'
   import ChainSection from '../charts/ChainSection.vue'
+  import SparklineBar from './SparklineBar.vue'
   import type { ChinaTableRow } from '@/types/cattle-global'
   import { createRawApi } from '@/utils/http/api-base'
   import { API_PREFIX } from '@/config/app.config'
@@ -399,16 +402,19 @@
 
   const chinaTable = computed(() => props.data?.chinaTable)
 
-  /** 预测起始年份（来自后端 API，>= 此年份为预测值） */
-  const forecastStartYear = computed<string>(() => {
-    return chinaTable.value?.forecastStartYear ?? '2025'
-  })
-
-  /** 判断给定年份是否为预测年份（需要显示 E 后缀） */
+  /** 判断给定年份是否为预测年份（当前年及之后都需要显示 E 后缀） */
   function isForecastYear(year: string): boolean {
     const numericYear = parseInt(year, 10)
-    const numericStart = parseInt(forecastStartYear.value, 10)
-    return !isNaN(numericYear) && !isNaN(numericStart) && numericYear >= numericStart
+    const currentYear = new Date().getFullYear()
+    return !isNaN(numericYear) && numericYear >= currentYear
+  }
+
+  /** 获取行的迷你图数据（年份顺序取值，过滤 null/undefined） */
+  function getSparklineData(row: ChinaTableRow): number[] {
+    return years.value.map((y) => {
+      const v = row.data[y]
+      return typeof v === 'number' ? v : 0
+    })
   }
 
   const years = computed<string[]>(() => {
@@ -451,12 +457,18 @@
     gap: 12px;
   }
 
+  .cgv2-china-beef__tab-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--default-border);
+  }
+
   .cgv2-china-beef__tabs {
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
-    padding-bottom: 4px;
-    border-bottom: 1px solid var(--default-border);
   }
 
   .cgv2-china-beef__tab {
@@ -517,6 +529,13 @@
     text-align: left;
   }
 
+  .cgv2-china-beef__sparkline-col {
+    width: 88px;
+    min-width: 88px;
+    text-align: center;
+    vertical-align: middle;
+  }
+
   .cgv2-china-beef__table td {
     font-variant-numeric: tabular-nums;
     text-align: right;
@@ -559,11 +578,6 @@
   }
 
   // ── 配置面板样式 ──
-  .cgv2-china-beef__config-bar {
-    display: flex;
-    justify-content: flex-end;
-  }
-
   .cgv2-china-beef__config-toggle {
     padding: 4px 10px;
     font-size: 12px;

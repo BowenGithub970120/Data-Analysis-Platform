@@ -365,14 +365,15 @@
     return sortedBeef.value.map((r) => r.year)
   })
 
-  /** 预测年份集合（牛肉 + 活牛合并） */
+  /** 预测年份：当前年及之后都加 E 后缀 */
   const forecastYears = computed<Set<number>>(() => {
+    const currentYear = new Date().getFullYear()
     const s = new Set<number>()
     for (const r of sortedBeef.value) {
-      if (r.is_forecast) s.add(r.year)
+      if (r.year >= currentYear) s.add(r.year)
     }
     for (const r of cattleData.value) {
-      if (r.is_forecast) s.add(r.year)
+      if (r.year >= currentYear) s.add(r.year)
     }
     return s
   })
