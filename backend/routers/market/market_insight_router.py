@@ -966,7 +966,6 @@ def get_brazil_export_chart(current_user=Depends(_get_current_user)):
     except Exception as e:
         logger.exception("获取巴西出口图表数据失败")
         return {"data": None, "error": str(e)}
-    return {"data": {"saved": True}}
 
 
 # ── 诊断 Bootstrap 端点 ─────────────────────────────────────────────

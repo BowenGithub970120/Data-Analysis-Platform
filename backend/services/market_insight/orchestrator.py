@@ -34,6 +34,9 @@ from .excel_parser import (
     read_ifind_raw,
     summarize_data_quality,
 )
+
+# 从 models 层导入失败模型集合（前端 UI 可展示训练失败的模型列表）
+from .models import get_last_failed_models
 from .performance_logger import log_model_performance
 from .stats import calc_series_diagnostics
 
@@ -557,7 +560,7 @@ def _build_market_insight_result(
     result = {
         "sourceConfig": source_config,
         "runtimeConfig": runtime_config,
-        "failed_models": [],
+        "failed_models": get_last_failed_models(),
         "controls": {
             "horizon": horizon,
             "model_mode": model_mode,
@@ -654,7 +657,6 @@ def _build_market_insight_result(
             for country, value in country_forecast_dict.items()
         ],
         "modelRows": model_rows,
-        "backtestRows": [],
         "fieldUsageRows": _json_safe(
             pd.DataFrame(
                 {
@@ -664,9 +666,7 @@ def _build_market_insight_result(
             ).to_dict(orient="records")
         ),
         "unusedFieldRows": _json_safe(ranked_unused.to_dict(orient="records")),
-        "archiveRows": [],
         "seriesDiagnostics": _json_safe([asdict(item) for item in series_diags]),
-        "featurePool": [],
         "historyRows": history_rows,
         "dynamicFieldGroups": dynamic_field_groups,
         "dynamicFieldRows": dynamic_field_rows,
@@ -710,11 +710,9 @@ def calculate_market_insight(
     country_models: dict[str, Any] | None = None,
     progress_callback: Callable[[int, int, str], None] | None = None,
 ) -> dict[str, Any]:
-    from .history_table import (
-        _calculate_market_insight_from_sqlite,
-        _get_available_history_sheets,
-        _get_market_insight_db_path,
-    )
+    from .history_table import _calculate_market_insight_from_sqlite
+    from .history_table_pivot import _get_available_history_sheets
+    from .history_table_sync import _get_market_insight_db_path
 
     # Bottom-Up: country_models 为 None 时自动生成 9 国 auto 配置
     if country_models is None:

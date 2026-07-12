@@ -39,6 +39,9 @@ from backend.src.apps.crawler.cattle_global.api.sample_data import (
 from backend.src.apps.crawler.cattle_global.api.sample_data import (
     usa_router as sample_usa_nass_router,
 )
+from backend.src.apps.crawler.cattle_global.api.usda_market_price import (
+    router as usda_market_price_router,
+)
 
 __all__ = [
     "router",
@@ -49,4 +52,5 @@ __all__ = [
     "sample_europe_meat_router",
     "sample_australia_mla_router",
     "sample_uruguay_dressing_router",
+    "usda_market_price_router",
 ]

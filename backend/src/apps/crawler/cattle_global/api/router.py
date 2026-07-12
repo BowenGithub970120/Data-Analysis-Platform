@@ -90,6 +90,9 @@ from backend.src.apps.crawler.cattle_global.api.schemas import (
 from backend.src.apps.crawler.cattle_global.api.usa_inventory_clean import (
     router as usa_inventory_clean_router,
 )
+from backend.src.apps.crawler.cattle_global.api.usda_market_price import (
+    router as usda_market_price_router,
+)
 from backend.src.apps.crawler.cattle_global.application.commands import (
     FetchAllCommand,
     FetchSourceCommand,
@@ -137,6 +140,7 @@ router.include_router(china_beef_router)
 # 因为 balance_sheet_router 有 /balance-sheet/{country_code} catch-all,会拦截 /balance-sheet/admin/*
 router.include_router(balance_sheet_admin_router)
 router.include_router(balance_sheet_router)
+router.include_router(usda_market_price_router)
 
 # WebSocket 连接管理
 _active_ws_connections: set[WebSocket] = set()

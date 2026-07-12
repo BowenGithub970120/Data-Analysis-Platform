@@ -230,6 +230,11 @@ class InsightRegistry:
         self.autodiscover()
         return {m.key: m.label for m in self._models.values()}
 
+    def get_label_to_key_map(self) -> dict[str, str]:
+        """返回 label→key 反向映射，用于中文标签反查模型 key。"""
+        self.autodiscover()
+        return {m.label: m.key for m in self._models.values()}
+
     def get_meta_map(self) -> dict[str, dict[str, Any]]:
         """返回 label→meta 映射，向后兼容 MODEL_META。"""
         self.autodiscover()

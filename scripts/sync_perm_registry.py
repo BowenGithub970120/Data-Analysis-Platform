@@ -19,25 +19,24 @@ import ast
 import re
 import sys
 from pathlib import Path
-from typing import Dict, List, Set, Tuple
 
 BACKEND_ROOT = Path(__file__).resolve().parent.parent / "backend" / "src" / "apps"
 # 兼容 domain 含下划线（code_generator, futures_discount, llm_settings 等）
 VALID_PERM_PATTERN = re.compile(r"^[a-z][a-z0-9_-]*:[a-zA-Z][\w-]*:[a-zA-Z][\w-]*$")
 
 
-def find_controllers() -> List[Path]:
+def find_controllers() -> list[Path]:
     if not BACKEND_ROOT.exists():
         return []
     return [p for p in BACKEND_ROOT.glob("*/api/controllers*.py") if p.is_file()]
 
 
-def extract_perms(path: Path) -> List[Tuple[str, int, str]]:
+def extract_perms(path: Path) -> list[tuple[str, int, str]]:
     """
     提取文件中所有 @require_perm('xxx') 中的 perm 码。
     返回 [(perm, lineno, method)]
     """
-    found: List[Tuple[str, int, str]] = []
+    found: list[tuple[str, int, str]] = []
     try:
         source = path.read_text(encoding="utf-8")
     except Exception:  # noqa: BLE001
@@ -86,9 +85,9 @@ def _resolve_method(func: ast.FunctionDef | ast.AsyncFunctionDef) -> str:
     return "POST"
 
 
-def scan(apps_filter: List[str] | None = None) -> Set[str]:
+def scan(apps_filter: list[str] | None = None) -> set[str]:
     """返回全量 perm 码集合"""
-    perms: Set[str] = set()
+    perms: set[str] = set()
     files = find_controllers()
     if apps_filter:
         files = [f for f in files if f.parts[-3] in apps_filter]
@@ -98,7 +97,7 @@ def scan(apps_filter: List[str] | None = None) -> Set[str]:
     return perms
 
 
-def build_sql(perms: Set[str]) -> str:
+def build_sql(perms: set[str]) -> str:
     """生成幂等 INSERT ... ON CONFLICT DO UPDATE 语句"""
     lines = [
         "-- sync_perm_registry.py 生成的 SQL",

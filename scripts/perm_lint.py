@@ -19,24 +19,23 @@ from __future__ import annotations
 
 import argparse
 import ast
-import re
 import sys
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable, List, Set, Tuple
 
 # ── 配置 ──────────────────────────────────────────────────────────────────────
 
 # 写方法：必须挂装饰器
-WRITE_METHODS: Set[str] = {"POST", "PUT", "DELETE", "PATCH"}
+WRITE_METHODS: set[str] = {"POST", "PUT", "DELETE", "PATCH"}
 
 # 必须挂的装饰器
-REQUIRED_DECORATORS: Set[str] = {"require_perm", "require_perm_async"}
+REQUIRED_DECORATORS: set[str] = {"require_perm", "require_perm_async"}
 
 # 路径豁免
-SKIP_PATH_SUBSTRINGS: Tuple[str, ...] = ("/health", "/docs", "/redoc", "/openapi.json")
+SKIP_PATH_SUBSTRINGS: tuple[str, ...] = ("/health", "/docs", "/redoc", "/openapi.json")
 
 # 文件名豁免
-SKIP_FILE_SUFFIXES: Tuple[str, ...] = ("_public.py", "_health.py", "_test.py")
+SKIP_FILE_SUFFIXES: tuple[str, ...] = ("_public.py", "_health.py", "_test.py")
 
 # 后端根目录
 BACKEND_ROOT = Path(__file__).resolve().parent.parent / "backend" / "src" / "apps"
@@ -45,11 +44,11 @@ BACKEND_ROOT = Path(__file__).resolve().parent.parent / "backend" / "src" / "app
 # ── 扫描 ──────────────────────────────────────────────────────────────────────
 
 
-def find_controller_files(apps_filter: Iterable[str] | None = None) -> List[Path]:
+def find_controller_files(apps_filter: Iterable[str] | None = None) -> list[Path]:
     """扫描所有 controllers.py（可按域过滤）"""
     if not BACKEND_ROOT.exists():
         return []
-    targets: List[Path] = []
+    targets: list[Path] = []
     for app_dir in sorted(BACKEND_ROOT.iterdir()):
         if not app_dir.is_dir():
             continue
@@ -62,12 +61,12 @@ def find_controller_files(apps_filter: Iterable[str] | None = None) -> List[Path
     return targets
 
 
-def collect_write_routes(tree: ast.AST) -> List[Tuple[ast.FunctionDef, str]]:
+def collect_write_routes(tree: ast.AST) -> list[tuple[ast.FunctionDef, str]]:
     """
     收集所有写路由（带 @router.<method>(...) 装饰器）。
     返回 [(func_node, method)]
     """
-    routes: List[Tuple[ast.FunctionDef, str]] = []
+    routes: list[tuple[ast.FunctionDef, str]] = []
     for node in ast.walk(tree):
         if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
@@ -105,9 +104,9 @@ def has_required_decorator(func: ast.FunctionDef | ast.AsyncFunctionDef) -> bool
     return False
 
 
-def lint_file(path: Path) -> List[str]:
+def lint_file(path: Path) -> list[str]:
     """扫描单个文件，返回问题列表"""
-    issues: List[str] = []
+    issues: list[str] = []
     try:
         source = path.read_text(encoding="utf-8")
     except Exception as exc:  # noqa: BLE001
@@ -142,7 +141,7 @@ def main() -> int:
 
     print(f"[perm_lint] 扫描 {len(targets)} 个 controllers 文件（域：{args.apps or 'all'}）")
 
-    all_issues: List[str] = []
+    all_issues: list[str] = []
     for path in targets:
         issues = lint_file(path)
         all_issues.extend(issues)

@@ -1,10 +1,12 @@
 """
-预测模型：已完全迁移为注册器驱动。
+预测模型：注册器驱动的模型选择与迭代预测。
 
 所有模型实现位于 insight_models/ 目录下，通过 InsightRegistry 自动发现。
-本文件仅保留：
+本文件负责：
   1. 公共工具函数（_safe_linear_fit / _build_feature_design 等）
-  2. 向后兼容桥接函数（choose_candidate_models / build_model_recommendations 等）
+  2. 模型选择核心逻辑（choose_candidate_models：并发回测 + choose_total_model：CV 评估/Bonferroni/退化检测）
+  3. 迭代预测（iterative_forecast：逐步预测）
+  4. 向后兼容桥接（build_model_recommendations 等 re-export）
 
 新增模型只需在 insight_models/ 目录下创建文件，无需修改本文件。
 """

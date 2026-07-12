@@ -22,6 +22,14 @@
       >
         活牛及小牛
       </button>
+      <button
+        v-if="isUSA"
+        class="bs-commodity-tab"
+        :class="{ 'bs-commodity-tab--active': activeCommodity === 'usda_market' }"
+        @click="activeCommodity = 'usda_market'"
+      >
+        USDA 市场价格
+      </button>
     </div>
     <!-- 加载态 -->
     <div v-if="loading" class="bs-loading">
@@ -111,6 +119,13 @@
         exports + ending_stocks
       </p>
     </div>
+
+    <!-- USDA 市场价格 Tab（仅美国） -->
+    <USDAMarketPriceTable
+      v-if="activeCommodity === 'usda_market'"
+      :country-id="props.countryCode"
+    />
+
     <!-- Modal: 完整折线图 -->
     <el-dialog
       v-model="modalVisible"
@@ -160,6 +175,7 @@
   import { echarts } from '@/plugins/echarts'
   import ChainSection from '../charts/ChainSection.vue'
   import SparklineBar from './SparklineBar.vue'
+  import USDAMarketPriceTable from './USDAMarketPriceTable.vue'
 
   // ━━━ 内部类型 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -184,10 +200,12 @@
     open: boolean
     countryIcon?: string
     title: string
+    countryCode?: string
   }
 
   const props = withDefaults(defineProps<Props>(), {
-    countryIcon: '🌍'
+    countryIcon: '🌍',
+    countryCode: ''
   })
 
   const emit = defineEmits<{
@@ -196,8 +214,11 @@
 
   // ━━━ 数据预处理 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  /** 商品切换: beef=牛肉 / cattle=活牛 */
-  const activeCommodity = ref<'beef' | 'cattle'>('beef')
+  /** 商品切换: beef=牛肉 / cattle=活牛 / usda_market=USDA 市场价格 */
+  const activeCommodity = ref<'beef' | 'cattle' | 'usda_market'>('beef')
+
+  /** 是否为美国 */
+  const isUSA = computed(() => props.countryCode === 'usa')
 
   /** DB 无数据(当前商品为空) */
   const hasNoData = computed(() => {

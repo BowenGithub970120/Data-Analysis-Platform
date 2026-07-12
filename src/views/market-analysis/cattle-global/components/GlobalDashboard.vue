@@ -47,6 +47,7 @@
         :open="open"
         :country-icon="COUNTRY_FLAG_EMOJI[code] ?? '🌍'"
         :title="`${countryName} 供需平衡表`"
+        :country-code="code"
         @update:open="updateOpen"
       />
     </template>

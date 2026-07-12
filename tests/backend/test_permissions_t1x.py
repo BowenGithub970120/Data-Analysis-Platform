@@ -23,15 +23,14 @@ T1.x 阶段权限系统回归测试（QA：Edward）。
 """
 from __future__ import annotations
 
-import json
 import os
 import re
 import sqlite3
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional
-from unittest.mock import MagicMock, patch
+from typing import Any
+from unittest.mock import MagicMock
 
 import pytest
 import yaml
@@ -79,8 +78,9 @@ class TestDecoratorBehavior:
         os.environ["APP_ENV"] = "testing"
 
         from fastapi.testclient import TestClient
-        from backend.main import app
+
         from backend.core import auth as auth_mod
+        from backend.main import app
 
         # 强制覆盖模块级变量
         auth_mod._SKIP_AUTH_IN_DEV = True
@@ -94,7 +94,7 @@ class TestDecoratorBehavior:
 
     # 工具：覆盖 get_current_user 依赖
     @staticmethod
-    def _override_user(app, user_payload: Optional[Dict[str, Any]]):
+    def _override_user(app, user_payload: dict[str, Any] | None):
         from backend.core.auth import get_current_user
 
         def _u():
@@ -149,8 +149,9 @@ class TestDecoratorBehavior:
         应当 403（不放行）以阻断业务。
         """
         from fastapi import HTTPException
-        from backend.main import app
+
         from backend.core import permissions as perm_mod
+        from backend.main import app
 
         self._override_user(app, {"role": "r_user", "app_metadata": {}})
         original_allow = perm_mod.DEFAULT_ALLOW_UNREGISTERED
@@ -178,8 +179,8 @@ class TestDecoratorBehavior:
         实际 HTTP 调 POST /api/v1/iam/auth/refresh-perms（@require_perm('iam:auth:refreshPerms')）。
         注入 user dict 带 role=r_super → _is_super 应返回 True → 直接放行。
         """
-        from backend.main import app
         from backend.core import permissions as perm_mod
+        from backend.main import app
 
         self._override_user(app, {
             "sub": "test-super",
@@ -210,8 +211,8 @@ class TestDecoratorBehavior:
         注册表内 perm_key='iam:auth:refreshPerms'（已在 perm_migration.sql 中），
         注入 user 命中权限（mock fetch_user_button_perms_sync 返回该 perm）。
         """
-        from backend.main import app
         from backend.core import permissions as perm_mod
+        from backend.main import app
 
         self._override_user(app, {
             "sub": "test-user",
@@ -251,8 +252,8 @@ class TestDecoratorBehavior:
         注册表内 perm_key='iam:auth:refreshPerms'，但用户 r_viewer 没有该 perm。
         mock Supabase 客户端返回空权限集。
         """
-        from backend.main import app
         from backend.core import permissions as perm_mod
+        from backend.main import app
 
         self._override_user(app, {
             "sub": "test-viewer",
@@ -329,8 +330,8 @@ class TestDecoratorBehavior:
           4. POST /api/v1/iam/permissions/create
           5. POST /api/v1/iam/field-perms/create
         """
-        from backend.main import app
         from backend.core import permissions as perm_mod
+        from backend.main import app
 
         self._override_user(app, {
             "sub": "super",
@@ -766,9 +767,10 @@ class TestCacheInvalidationChain:
     def test_后端refresh_perms路由_清空perm缓存(self):
         """调 POST /api/v1/iam/auth/refresh-perms → 验证 _perm_cache 被清空。"""
         from fastapi.testclient import TestClient
-        from backend.main import app
+
         from backend.core import permissions as perm_mod
         from backend.core.auth import get_current_user
+        from backend.main import app
 
         # 预热缓存
         perm_mod._cache_set("test_role", {"a", "b", "c"})
@@ -896,7 +898,6 @@ class TestFrontendRegression:
 
     def test_AuthButton在3个dialog中被引用(self):
         """3 个 dialog 至少有一处使用 AuthButton 或 v-auth。"""
-        mods = _SRC / "views" / "system" / "role" / "modules"
         index_text = (_SRC / "views" / "system" / "role" / "index.vue").read_text(
             encoding="utf-8"
         )

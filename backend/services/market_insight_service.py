@@ -173,28 +173,16 @@ class MarketInsightService:
         )
 
     def get_model_results(self) -> dict[str, dict]:
-        """从 model_performance_log 读取每模型最新训练结果（英文字段 key）。"""
+        """从 model_performance_log 读取每模型最新训练结果（英文字段 key）。
+
+        使用注册器的 label→key 反向映射替代硬编码字典，确保新增模型自动生效。
+        """
         import sqlite3
 
         from backend.services.market_insight.constants import MARKET_INSIGHT_DB_FILE
+        from backend.services.market_insight.registry import insight_registry
 
-        label_to_key = {
-            "到港滞后回归": "arrive_regression",
-            "ARIMA": "arima",
-            "ARIMAX": "arimax",
-            "异常检测": "anomaly_detection",
-            "自回归": "autoregressive",
-            "特征工程回归": "feature_regression",
-            "混合集成": "hybrid_ensemble",
-            "残差修正回归": "residual_corrected_regression",
-            "滚动均值": "rolling_mean",
-            "SARIMA": "sarima",
-            "SARIMAX": "sarimax",
-            "季节性朴素": "seasonal_naive",
-            "季节趋势回归": "seasonal_trend",
-            "Sktime桥接": "sktime_bridge",
-            "XGBoost 回归": "xgboost_regression",
-        }
+        label_to_key = insight_registry.get_label_to_key_map()
 
         with sqlite3.connect(str(MARKET_INSIGHT_DB_FILE)) as conn:
             rows = conn.execute(

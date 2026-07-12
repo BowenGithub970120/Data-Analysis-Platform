@@ -28,7 +28,6 @@ import ast
 import re
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 BACKEND_ROOT = PROJECT_ROOT / "backend" / "src" / "apps"
@@ -57,7 +56,7 @@ ACTION_MAP = {
 }
 
 # 资源名 → perm 的 resource 段
-RESOURCE_OVERRIDE: Dict[str, str] = {
+RESOURCE_OVERRIDE: dict[str, str] = {
     "create_article": ("article", "article"),
     "update_article": ("article", "article"),
     "publish_article": ("article", "article"),
@@ -103,10 +102,10 @@ RESOURCE_OVERRIDE: Dict[str, str] = {
 }
 
 
-def parse_lint_line(line: str) -> Optional[Tuple[str, int, str, str]]:
+def parse_lint_line(line: str) -> tuple[str, int, str, str] | None:
     """
     解析 perm_lint.py 的一行，例：
-      - apps\article\api\controllers.py:101  POST  create_article  → 缺少装饰器
+      - apps\article\api\\controllers.py:101  POST  create_article  → 缺少装饰器
     返回 (relative_path, lineno, method, func_name) 或 None
     """
     m = re.match(
@@ -177,7 +176,7 @@ def insert_decorator(
         return False
 
     # 找到目标函数
-    target: Optional[ast.AST] = None
+    target: ast.AST | None = None
     for node in ast.walk(tree):
         if (
             isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
@@ -261,7 +260,7 @@ def main() -> int:
         return 1
 
     lines = report_path.read_text(encoding="utf-8").splitlines()
-    targets: List[Tuple[str, int, str, str]] = []
+    targets: list[tuple[str, int, str, str]] = []
     for ln in lines:
         parsed = parse_lint_line(ln)
         if parsed:
