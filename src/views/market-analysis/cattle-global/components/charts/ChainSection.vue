@@ -224,7 +224,8 @@
   }
 
   // balance-sheet 链段使用单列布局（大表需要全宽）
-  [data-chain='balance-sheet'] .cgv2-chain-section__body {
+  [data-chain='balance-sheet'] .cgv2-chain-section__body,
+  [data-chain='china'] .cgv2-chain-section__body {
     grid-template-columns: 1fr;
   }
 
