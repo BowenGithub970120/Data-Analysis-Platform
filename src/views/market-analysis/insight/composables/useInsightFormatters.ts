@@ -27,6 +27,35 @@ export function useInsightFormatters() {
     return `${Number(value).toFixed(2)}%`
   }
 
+  /**
+   * MAPE 置信度分级
+   * 后端 backtest_mape 已是百分数值（如 3.45 = 3.45%）
+   */
+  type MapeGrade = 'excellent' | 'good' | 'fair' | 'poor'
+  const MAPE_GRADE_CONFIG: Record<MapeGrade, { label: string; cssClass: string }> = {
+    excellent: { label: '优', cssClass: 'mape-grade--excellent' },
+    good: { label: '良', cssClass: 'mape-grade--good' },
+    fair: { label: '中', cssClass: 'mape-grade--fair' },
+    poor: { label: '差', cssClass: 'mape-grade--poor' }
+  }
+
+  const getMapeGrade = (mape: number | null | undefined): MapeGrade | null => {
+    if (mape == null || Number.isNaN(mape)) return null
+    if (mape < 10) return 'excellent'
+    if (mape < 20) return 'good'
+    if (mape < 25) return 'fair'
+    return 'poor'
+  }
+
+  const formatMapeWithGrade = (mape: number | null | undefined): { text: string; grade: MapeGrade | null; cssClass: string } => {
+    const grade = getMapeGrade(mape)
+    return {
+      text: formatPercent(mape),
+      grade,
+      cssClass: grade ? MAPE_GRADE_CONFIG[grade].cssClass : ''
+    }
+  }
+
   const formatInteger = (value?: number | null) => {
     if (value === undefined || value === null || Number.isNaN(value)) return '—'
     return Math.round(Number(value)).toLocaleString('zh-CN')
@@ -89,6 +118,9 @@ export function useInsightFormatters() {
     parseMonthText,
     buildMonthRange,
     buildMonthRangeFromList,
-    normalizeMonthText
+    normalizeMonthText,
+    getMapeGrade,
+    MAPE_GRADE_CONFIG,
+    formatMapeWithGrade
   }
 }

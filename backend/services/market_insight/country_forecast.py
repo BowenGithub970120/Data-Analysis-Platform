@@ -22,7 +22,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from .constants import BOTTOM_UP_COUNTRIES, BOTTOM_UP_COUNTRY_LABELS, ModelResult  # noqa: F401
+from .constants import BOTTOM_UP_COUNTRIES, BOTTOM_UP_COUNTRY_LABELS, ModelResult, TopDownBenchmarkResult  # noqa: F401
 from .models import choose_total_model, iterative_forecast
 from .registry import insight_registry
 
@@ -676,3 +676,120 @@ def run_bottom_up_forecast(
         total_forecast_values=total_timeline,
         country_model_detail_map=detail_map,
     )
+
+
+def run_top_down_benchmark(
+    monthly_df: pd.DataFrame,
+    runtime_config: dict[str, Any],
+    history_window: int,
+    horizon: int,
+) -> TopDownBenchmarkResult:
+    """对 total_import 列独立建模，作为 Top-Down 基准参照系。
+
+    失败时返回 status='failed' 的占位结果，不抛异常。
+    """
+    target_col = runtime_config.get("target_col", "total_import")
+
+    try:
+        # 裁剪窗口
+        df = monthly_df.tail(history_window).copy().reset_index(drop=True) if history_window else monthly_df.copy()
+
+        # 检查数据充足性
+        if df[target_col].notna().sum() < 6:
+            return TopDownBenchmarkResult(
+                target_col=target_col,
+                status="failed",
+                error_message=f"有效样本不足: {df[target_col].notna().sum()} < 6",
+            )
+
+        # 复用现有模型选择逻辑
+        model, all_models, _model_key_list, model_key = choose_total_model(
+            df,
+            model_mode="auto",
+            runtime_config={**runtime_config, "target_col": target_col},
+        )
+
+        if model is None:
+            return TopDownBenchmarkResult(
+                target_col=target_col,
+                status="failed",
+                error_message="choose_total_model 返回 None（所有模型均不可用）",
+            )
+
+        # 迭代预测
+        forecast_values = iterative_forecast(df, model, horizon, runtime_config)
+
+        # 收集模型选择日志
+        selection_log = _build_model_selection_log(model, all_models, model_key or "", model.model_name)
+
+        # 构建模型详情
+        model_detail: dict[str, Any] = {
+            "model_name": model.model_name,
+            "model_key": model_key,
+            "forecast_value": float(forecast_values[0]) if forecast_values else None,
+            "backtest_mape": getattr(model, "backtest_mape", None),
+            "backtest_mae": getattr(model, "backtest_mae", None),
+            "backtest_rmse": getattr(model, "backtest_rmse", None),
+            "status": "success",
+            "error_message": None,
+            "model_selection_log": selection_log,
+            "all_models_results": [
+                {
+                    "model_name": m.get("model_name", str(m)) if isinstance(m, dict) else getattr(m, "model_name", str(m)),
+                    "backtest_mape": m.get("backtest_mape") if isinstance(m, dict) else getattr(m, "backtest_mape", None),
+                    "backtest_mae": m.get("backtest_mae") if isinstance(m, dict) else getattr(m, "backtest_mae", None),
+                    "backtest_rmse": m.get("backtest_rmse") if isinstance(m, dict) else getattr(m, "backtest_rmse", None),
+                    "status": m.get("status", "unknown") if isinstance(m, dict) else getattr(m, "status", "unknown"),
+                    "is_optimal": False,
+                }
+                for m in (all_models or [])
+            ],
+        }
+        # 标记最优模型
+        if model_detail["all_models_results"] and model_key:
+            for item in model_detail["all_models_results"]:
+                if item.get("model_name") == model.model_name:
+                    item["is_optimal"] = True
+                    break
+
+        return TopDownBenchmarkResult(
+            target_col=target_col,
+            model=model,
+            total_forecast=float(forecast_values[0]) if forecast_values else None,
+            forecast_timeline=[float(v) for v in forecast_values] if forecast_values else [],
+            status="success",
+            model_detail=model_detail,
+            backtest_mape=model_detail.get("backtest_mape"),
+            backtest_mae=model_detail.get("backtest_mae"),
+            backtest_rmse=model_detail.get("backtest_rmse"),
+            all_models=all_models or [],
+            model_selection_log=selection_log,
+        )
+    except Exception as exc:
+        logger.warning("Top-Down benchmark modeling failed for %s: %s", target_col, exc)
+        return TopDownBenchmarkResult(
+            target_col=target_col,
+            total_forecast=None,
+            forecast_timeline=[],
+            status="failed",
+            error_message=str(exc),
+        )
+
+
+def _build_model_selection_log(model: Any, all_models: list, model_key: str, model_name: str) -> list[dict[str, Any]]:
+    """构建模型选择日志（CV评估步骤）。"""
+    log: list[dict[str, Any]] = []
+    if all_models:
+        for m in all_models:
+            if isinstance(m, dict):
+                log.append({
+                    "step": "cv_evaluation",
+                    "model": m.get("model_name", str(m)),
+                    "cv_mape": m.get("cv_mape"),
+                })
+    log.append({
+        "step": "selected",
+        "model": model_name,
+        "reason": f"CV MAPE 最优 (模型: {model_key})",
+    })
+    return log

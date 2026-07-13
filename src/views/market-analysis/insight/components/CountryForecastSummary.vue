@@ -7,8 +7,10 @@
    */
   import { computed } from 'vue'
   import { useMarketInsightStore } from '@/store/modules/market-insight/main'
+  import { useInsightFormatters } from '../composables/useInsightFormatters'
 
   const store = useMarketInsightStore()
+  const { formatTon, getMapeGrade } = useInsightFormatters()
 
   const hasData = computed(() => Object.keys(store.countryModelDetailMap).length > 0)
 
@@ -39,14 +41,9 @@
     })
   })
 
-  function formatNumber(val: number | null | undefined): string {
-    if (val == null || isNaN(val)) return '—'
-    return val.toLocaleString('zh-CN', { maximumFractionDigits: 0 })
-  }
-
-  function formatMape(val: number | null | undefined): string {
-    if (val == null || isNaN(val)) return '—'
-    return val.toFixed(2) + '%'
+  function mapeGradeClass(mape: number | null | undefined): string {
+    const grade = getMapeGrade(mape)
+    return grade ? `mape-badge mape-badge--${grade}` : ''
   }
 
   function statusType(status: string): 'success' | 'warning' | 'danger' {
@@ -55,14 +52,23 @@
     return 'warning'
   }
 
-  // 加总预测 vs 合计层预测 对比
+  // Bottom-Up 聚合 vs Top-Down 总量独立预测 对比
   const comparison = computed(() => {
-    const bu = store.bottomUpTotalForecast
-    const total = store.summary?.total_forecast
-    if (bu == null || total == null) return null
-    const diff = bu - total
-    const pct = total !== 0 ? (diff / total) * 100 : 0
-    return { bu, total, diff, pct }
+    const bu = store.bottomUpTotalForecast        // Bottom-Up 各国加总
+    const td = store.topDownTotalForecast          // Top-Down 总量独立预测
+    if (bu == null || td == null) return null
+    const diff = bu - td
+    const pct = td !== 0 ? (diff / td) * 100 : 0
+    return { bu, td, diff, pct }
+  })
+
+  /** 差异颜色分级：≤5% 绿，5-10% 黄，>10% 红 */
+  const diffColorClass = computed(() => {
+    if (!comparison.value) return ''
+    const absPct = Math.abs(comparison.value.pct)
+    if (absPct <= 5) return 'text-green-500'
+    if (absPct <= 10) return 'text-yellow-500'
+    return 'text-red-500 font-bold'
   })
 </script>
 
@@ -70,11 +76,14 @@
   <div v-if="hasData" class="country-forecast-summary">
     <div class="flex items-center justify-between mb-3">
       <h4 class="text-sm font-semibold text-gray-700">分国预测摘要</h4>
-      <div v-if="comparison" class="text-xs text-gray-400">
-        加总 {{ formatNumber(comparison.bu) }} vs 合计层 {{ formatNumber(comparison.total) }}
-        <span :class="comparison.diff > 0 ? 'text-red-500' : 'text-green-500'">
-          ({{ comparison.pct > 0 ? '+' : '' }}{{ comparison.pct.toFixed(1) }}%)
+      <div v-if="comparison" class="text-xs">
+        Bottom-Up 聚合 {{ formatTon(comparison.bu) }} vs 总量独立预测 {{ formatTon(comparison.td) }}
+        <span :class="diffColorClass">
+          (差异 {{ comparison.diff > 0 ? '+' : '' }}{{ comparison.pct.toFixed(1) }}%)
         </span>
+        <el-tag v-if="Math.abs(comparison.pct) > 10" type="danger" size="small" effect="dark" class="ml-1">
+          ⚠️ 偏差较大
+        </el-tag>
       </div>
     </div>
 
@@ -83,12 +92,14 @@
       <el-table-column prop="model" label="模型" min-width="100" />
       <el-table-column label="预测值" width="110" align="right">
         <template #default="{ row }">
-          {{ formatNumber(row.forecast) }}
+          {{ formatTon(row.forecast) }}
         </template>
       </el-table-column>
-      <el-table-column label="MAPE" width="80" align="right">
+      <el-table-column label="MAPE" width="100" align="right">
         <template #default="{ row }">
-          {{ formatMape(row.mape) }}
+          <span :class="mapeGradeClass(row.mape)">
+            {{ row.mape != null ? row.mape.toFixed(2) + '%' : '—' }}
+          </span>
         </template>
       </el-table-column>
       <el-table-column label="状态" width="70" align="center">
@@ -105,5 +116,35 @@
 <style scoped>
   .country-forecast-summary {
     margin-top: 12px;
+  }
+
+  /* MAPE 置信度分级徽章 */
+  .mape-badge {
+    display: inline-block;
+    padding: 1px 6px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: var(--radius-xs);
+    line-height: 1.5;
+  }
+
+  .mape-badge--excellent {
+    color: #16a34a;
+    background: #dcfce7;
+  }
+
+  .mape-badge--good {
+    color: #2563eb;
+    background: #dbeafe;
+  }
+
+  .mape-badge--fair {
+    color: #ca8a04;
+    background: #fef9c3;
+  }
+
+  .mape-badge--poor {
+    color: #dc2626;
+    background: #fee2e2;
   }
 </style>

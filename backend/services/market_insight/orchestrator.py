@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import math
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
@@ -148,7 +149,8 @@ def _build_market_insight_result(
     # Bottom-Up 预测（唯一预测路径）
     # 移除 Top-Down 路径，直接运行 Bottom-Up 分国预测并加总。
     # ════════════════════════════════════════════════════════════════════
-    from .country_forecast import BOTTOM_UP_COUNTRIES, run_bottom_up_forecast
+    from .constants import TopDownBenchmarkResult
+    from .country_forecast import BOTTOM_UP_COUNTRIES, run_bottom_up_forecast, run_top_down_benchmark
 
     # 如果 country_models 未提供，自动生成 9 国 auto 配置
     if country_models is None:
@@ -156,14 +158,35 @@ def _build_market_insight_result(
 
     # 直接使用传入的 horizon，不做强制覆盖（之前 max(horizon,12) 导致前后端行为不一致）
     bu_runtime_config = {**runtime_config, "target_col": target_col, "history_window": history_window}
-    bu_result = run_bottom_up_forecast(
-        monthly_df=monthly_df,
-        country_models=country_models,
-        runtime_config=bu_runtime_config,
-        history_window=history_window,
-        horizon=horizon,
-        progress_callback=progress_callback,
-    )
+
+    # ── 并行执行：Bottom-Up（主路径）+ Top-Down（基准参照）──
+    with ThreadPoolExecutor(max_workers=3) as executor:
+        bu_future = executor.submit(
+            run_bottom_up_forecast,
+            monthly_df=monthly_df,
+            country_models=country_models,
+            runtime_config=bu_runtime_config,
+            history_window=history_window,
+            horizon=horizon,
+            progress_callback=progress_callback,
+        )
+        td_future = executor.submit(
+            run_top_down_benchmark,
+            monthly_df=monthly_df,
+            runtime_config=bu_runtime_config,
+            history_window=history_window,
+            horizon=horizon,
+        )
+
+        # 等待 Bottom-Up 完成（主路径，必须成功）
+        bu_result = bu_future.result()
+
+        # 等待 Top-Down 完成（基准参照，可失败）
+        try:
+            td_result = td_future.result()
+        except Exception as exc:
+            logger.warning("Top-Down benchmark failed: %s", exc)
+            td_result = TopDownBenchmarkResult(status="failed", error_message=str(exc))
 
     # 从 Bottom-Up 结果填充核心字段
     total_forecast_value = float(bu_result.total_forecast)
@@ -693,6 +716,11 @@ def _build_market_insight_result(
     result["countryModelDetailMap"] = _json_safe(bu_result.country_model_detail_map)
     result["bottomUpTotalForecast"] = _json_safe(bu_result.total_forecast)
     result["bottomUpTotalTimeline"] = _json_safe(bu_result.total_forecast_values)
+
+    # Top-Down 基准参照字段
+    result["topDownTotalForecast"] = td_result.total_forecast
+    result["topDownTotalTimeline"] = td_result.forecast_timeline
+    result["topDownModelDetail"] = td_result.model_detail
 
     # ── 异步写入模型性能日志 ──
     _total_model = ModelResult(

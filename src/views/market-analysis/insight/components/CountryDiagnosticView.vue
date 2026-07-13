@@ -85,8 +85,8 @@
                   <ElTag v-if="m.is_optimal" size="small" type="success" effect="plain">最优</ElTag>
                 </td>
                 <td>
-                  <span v-if="m.backtest_mape !== null" class="mape-value">
-                    {{ (m.backtest_mape * 100).toFixed(1) }}%
+                  <span v-if="m.backtest_mape !== null" class="mape-value" :class="getMapeGrade(m.backtest_mape) ? `mape-badge mape-badge--${getMapeGrade(m.backtest_mape)}` : ''">
+                    {{ m.backtest_mape.toFixed(2) }}%
                   </span>
                   <span v-else class="mape-value--na">—</span>
                 </td>
@@ -152,8 +152,8 @@
                   <code>{{ item.modelName }}</code>
                 </td>
                 <td class="country-mape-table__mape">
-                  <span v-if="item.mape !== null" class="mape-value">
-                    {{ (item.mape * 100).toFixed(1) }}%
+                  <span v-if="item.mape !== null" class="mape-value" :class="getMapeGrade(item.mape) ? `mape-badge mape-badge--${getMapeGrade(item.mape)}` : ''">
+                    {{ item.mape.toFixed(2) }}%
                   </span>
                   <span v-else class="mape-value--na">—</span>
                 </td>
@@ -174,6 +174,108 @@
           </table>
         </ElCard>
 
+        <!-- 总量独立预测基准（Top-Down） -->
+        <ElCard
+          v-if="store.topDownModelDetail && store.topDownModelDetail.status === 'success'"
+          shadow="never"
+          class="art-custom-card mb-4"
+        >
+          <template #header>
+            <div class="flex items-center justify-between">
+              <span class="font-semibold text-sm">总量独立预测基准（Top-Down）</span>
+              <ElTag size="small" :type="tdMapeGradeType" effect="dark">
+                MAPE: {{ tdMapeDisplay }}
+              </ElTag>
+            </div>
+          </template>
+
+          <!-- 基本信息 -->
+          <div class="grid grid-cols-3 gap-3 mb-4 text-sm">
+            <div>
+              <span class="text-gray-500">选用模型</span>
+              <div class="font-semibold">{{ store.topDownModelDetail.model_name }}</div>
+            </div>
+            <div>
+              <span class="text-gray-500">预测值</span>
+              <div class="font-semibold">{{ formatTon(store.topDownModelDetail.forecast_value) }}</div>
+            </div>
+            <div>
+              <span class="text-gray-500">状态</span>
+              <div>
+                <ElTag :type="store.topDownModelDetail.status === 'success' ? 'success' : 'danger'" size="small" effect="plain">
+                  {{ store.topDownModelDetail.status === 'success' ? '成功' : '失败' }}
+                </ElTag>
+              </div>
+            </div>
+          </div>
+
+          <!-- 所有模型对比表 -->
+          <div v-if="store.topDownModelDetail.all_models_results && store.topDownModelDetail.all_models_results.length > 0">
+            <div class="text-xs text-gray-500 mb-2">所有模型评估结果</div>
+            <el-table
+              :data="store.topDownModelDetail.all_models_results"
+              size="small"
+              stripe
+              border
+              max-height="300"
+              style="width: 100%"
+            >
+              <el-table-column prop="model_name" label="模型" min-width="160" />
+              <el-table-column label="MAPE" width="90" align="right">
+                <template #default="{ row }">
+                  <span v-if="row.backtest_mape != null" :class="getMapeGrade(row.backtest_mape) ? `mape-badge mape-badge--${getMapeGrade(row.backtest_mape)}` : ''">
+                    {{ row.backtest_mape.toFixed(2) }}%
+                  </span>
+                  <span v-else class="text-gray-400">—</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="MAE" width="110" align="right">
+                <template #default="{ row }">
+                  {{ row.backtest_mae != null ? formatTon(row.backtest_mae) : '—' }}
+                </template>
+              </el-table-column>
+              <el-table-column label="RMSE" width="110" align="right">
+                <template #default="{ row }">
+                  {{ row.backtest_rmse != null ? formatTon(row.backtest_rmse) : '—' }}
+                </template>
+              </el-table-column>
+              <el-table-column label="最优" width="60" align="center">
+                <template #default="{ row }">
+                  <ElTag v-if="row.is_optimal" type="success" size="small" effect="dark">最优</ElTag>
+                  <span v-else class="text-gray-300">—</span>
+                </template>
+              </el-table-column>
+            </el-table>
+          </div>
+
+          <!-- 失败信息 -->
+          <ElAlert
+            v-if="store.topDownModelDetail.error_message"
+            :title="'建模失败: ' + store.topDownModelDetail.error_message"
+            type="warning"
+            :closable="false"
+            show-icon
+            class="mt-2"
+          />
+        </ElCard>
+
+        <!-- Top-Down 失败时的降级提示 -->
+        <ElCard
+          v-else-if="store.topDownModelDetail && store.topDownModelDetail.status === 'failed'"
+          shadow="never"
+          class="art-custom-card mb-4"
+        >
+          <template #header>
+            <span class="font-semibold text-sm">总量独立预测基准（Top-Down）</span>
+          </template>
+          <ElAlert
+            :title="'总量独立建模失败: ' + (store.topDownModelDetail.error_message || '未知错误')"
+            type="warning"
+            :closable="false"
+            show-icon
+          />
+        </ElCard>
+
         <!-- 多国诊断叠加图（复用 InsightDiagnosticCharts） -->
         <InsightDiagnosticCharts
           v-if="allDiagnosticsMap && Object.keys(allDiagnosticsMap).length > 0"
@@ -187,7 +289,7 @@
 
 <script setup lang="ts">
   import { computed } from 'vue'
-  import { ElButton, ElCard, ElEmpty, ElOption, ElSelect, ElTag } from 'element-plus'
+  import { ElAlert, ElButton, ElCard, ElEmpty, ElOption, ElSelect, ElTable, ElTableColumn, ElTag } from 'element-plus'
   import type { ModelDiagnosticsMap } from '@/api/market/market-insight'
   import { useCountryDiagnostics } from '../composables/useCountryDiagnostics'
   import { useInsightFormatters } from '../composables/useInsightFormatters'
@@ -202,7 +304,7 @@
 
   const store = useMarketInsightStore()
   const diag = useCountryDiagnostics()
-  const { formatTon } = useInsightFormatters()
+  const { formatTon, getMapeGrade } = useInsightFormatters()
 
   // ── 是否有诊断数据 ────────────────────────────────────────────────
   const hasAnyDiagnostics = diag.hasAnyDiagnostics
@@ -227,9 +329,10 @@
     const opts = [{ value: 'summary' as string, label: '汇总（全部国家）' }]
     COUNTRY_KEYS.forEach((key) => {
       const detail = store.countryModelDetailMap?.[key]
+      const mapeVal = detail?.backtest_mape
       const mapeSuffix =
-        detail?.backtest_mape != null
-          ? ` (MAPE: ${(detail.backtest_mape * 100).toFixed(1)}%)`
+        mapeVal != null
+          ? ` (MAPE: ${mapeVal.toFixed(2)}%)`
           : ' (无数据)'
       opts.push({
         value: key,
@@ -259,7 +362,22 @@
   // ── 加权 MAPE 显示 ──────────────────────────────────────────────
   const weightedMapeDisplay = computed(() => {
     const wm = diag.weightedMape.value
-    return wm !== null ? `${(wm * 100).toFixed(1)}%` : '—'
+    return wm !== null ? `${(wm * 100).toFixed(2)}%` : '—'
+  })
+
+  // ── Top-Down 模型详情 computed ──────────────────────────────────
+  const tdMapeDisplay = computed(() => {
+    const mape = store.topDownModelDetail?.backtest_mape
+    return mape != null ? `${mape.toFixed(2)}%` : '—'
+  })
+
+  const tdMapeGradeType = computed(() => {
+    const mape = store.topDownModelDetail?.backtest_mape
+    if (mape == null) return 'info'
+    if (mape < 10) return 'success'
+    if (mape < 20) return 'primary'
+    if (mape < 25) return 'warning'
+    return 'danger'
   })
 
   // ── 下钻事件 ────────────────────────────────────────────────────
@@ -392,6 +510,36 @@
 
     &--na {
       color: var(--el-text-color-placeholder);
+    }
+  }
+
+  // ── MAPE 置信度分级徽章 ──────────────────────────────────────────
+  .mape-badge {
+    display: inline-block;
+    padding: 1px 6px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: var(--radius-xs);
+    line-height: 1.5;
+
+    &--excellent {
+      color: #16a34a;
+      background: #dcfce7;
+    }
+
+    &--good {
+      color: #2563eb;
+      background: #dbeafe;
+    }
+
+    &--fair {
+      color: #ca8a04;
+      background: #fef9c3;
+    }
+
+    &--poor {
+      color: #dc2626;
+      background: #fee2e2;
     }
   }
 </style>

@@ -45,9 +45,13 @@ export function useCountryDiagnostics() {
     return Object.keys(store.countryDiagnosticsMap ?? {}).length > 0
   })
 
-  // ── 汇总视图：各国家 MAPE 列表 ─────────────────────────────────────
+  // ── 汇总视图：各国家 MAPE 列表（固定顺序，与总览Tab一致） ────
+  const COUNTRY_ORDER = [
+    'brazil', 'argentina', 'uruguay', 'australia', 'new_zealand',
+    'usa', 'chile', 'bolivia', 'other_countries'
+  ]
   const countryMapeList = computed(() => {
-    return COUNTRY_KEYS.filter((key) => store.countryModelDetailMap?.[key])
+    return COUNTRY_ORDER.filter((key) => store.countryModelDetailMap?.[key])
       .map((key) => ({
         key,
         label: COUNTRY_SUMMARY_LABELS[key] || key,
@@ -56,13 +60,6 @@ export function useCountryDiagnostics() {
         forecastValue: store.countryModelDetailMap?.[key]?.forecast_value ?? null,
         status: store.countryModelDetailMap?.[key]?.status ?? 'unknown'
       }))
-      .sort((a, b) => {
-        // 按 MAPE 升序（null 排最后）
-        if (a.mape === null && b.mape === null) return 0
-        if (a.mape === null) return 1
-        if (b.mape === null) return -1
-        return a.mape - b.mape
-      })
   })
 
   // ── 汇总视图：加权平均 MAPE ────────────────────────────────────────

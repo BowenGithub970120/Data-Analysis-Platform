@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import os
 import warnings
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -129,6 +129,24 @@ class SeriesDiagnostics:
 
 
 # ── 通用工具 ─────────────────────────────────────────────────────────────────
+@dataclass
+class TopDownBenchmarkResult:
+    """总量独立建模基准参照结果"""
+
+    target_col: str = "total_import"
+    model: Any = None
+    total_forecast: float | None = None
+    forecast_timeline: list = field(default_factory=list)
+    status: str = "pending"  # "success" | "failed"
+    error_message: str | None = None
+    model_detail: dict | None = None
+    backtest_mape: float | None = None
+    backtest_mae: float | None = None
+    backtest_rmse: float | None = None
+    all_models: list = field(default_factory=list)
+    model_selection_log: list = field(default_factory=list)
+
+
 def _json_safe(value: Any) -> Any:
     if isinstance(value, dict):
         return {str(k): _json_safe(v) for k, v in value.items()}

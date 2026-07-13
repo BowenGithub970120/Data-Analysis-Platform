@@ -306,6 +306,13 @@ export function runTraining(refreshCharts: () => Promise<void>): () => Promise<v
       store.seasonalDecompositionMap = reportData.seasonalDecompositionMap || {
         total_import: reportData.seasonalDecomposition
       }
+      store.modelDiagnostics = reportData.modelDiagnostics || null
+      store.countryModelDetailMap = reportData.countryModelDetailMap || {}
+      store.bottomUpTotalForecast = reportData.bottomUpTotalForecast ?? null
+      store.bottomUpTotalTimeline = reportData.bottomUpTotalTimeline || []
+      store.topDownTotalForecast = reportData.topDownTotalForecast ?? null
+      store.topDownTotalTimeline = reportData.topDownTotalTimeline ?? []
+      store.topDownModelDetail = reportData.topDownModelDetail ?? null
       const prevModelResults: Record<string, unknown> = { ...(store.modelResults as object) }
       if (Array.isArray(reportData.modelRows)) {
         for (const row of reportData.modelRows) {

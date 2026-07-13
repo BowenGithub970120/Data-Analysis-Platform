@@ -144,6 +144,9 @@ export function loadPageData(
       store.countryModelDetailMap = result.data.countryModelDetailMap || {}
       store.bottomUpTotalForecast = result.data.bottomUpTotalForecast ?? null
       store.bottomUpTotalTimeline = result.data.bottomUpTotalTimeline || []
+      store.topDownTotalForecast = result.data.topDownTotalForecast ?? null
+      store.topDownTotalTimeline = result.data.topDownTotalTimeline ?? []
+      store.topDownModelDetail = result.data.topDownModelDetail ?? null
       store.backcastRows = result.data.backcastRows || []
       store.forecastTimelineRows = result.data.forecastTimelineRows || []
       store.totalSeriesRows = result.data.totalSeriesRows || []

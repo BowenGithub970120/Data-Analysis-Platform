@@ -30,8 +30,8 @@
     ],
     "chart_focus": "total",
     "chart_metric_mode": "level",
-    "chart_show_forecast_band": 0,
-    "chart_show_country_share": 0,
+    "chart_show_fitted_lines": 0,
+    "chart_show_country_share": 1,
     "backtest_horizon": 18,
     "country_share_window": 12,
     "seasonal_model": "additive",
@@ -68,6 +68,7 @@
     "target_col": "total_import",
     "target_label": "总进口量（当月值）",
     "target_series_label": "总进口量",
+    "chart_show_forecast_band": 0,
     "model_mode": "arima",
     "history_window": 18,
     "mape_decay_enabled": 1,
@@ -99,6 +100,11 @@
       ],
       "feature_calendar_enabled": 1,
       "residual_correction_enabled": 1
-    }
+    },
+    "target_month": "2026-06",
+    "backcast_targets": [
+      "2026-03",
+      "2026-04"
+    ]
   }
 }

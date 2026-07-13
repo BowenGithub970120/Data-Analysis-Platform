@@ -567,6 +567,37 @@ export interface BootstrapBandData {
   n_iterations: number
 }
 
+// ── Top-Down 基准参照类型 ─────────────────────────────────────────
+
+export interface ModelSelectionLogEntry {
+  step: string
+  model?: string
+  cv_mape?: number
+  reason?: string
+}
+
+export interface AllModelResult {
+  model_name: string
+  backtest_mape: number | null
+  backtest_mae: number | null
+  backtest_rmse: number | null
+  status: string
+  is_optimal: boolean
+}
+
+export interface TopDownModelDetail {
+  model_name: string
+  model_key: string
+  forecast_value: number | null
+  backtest_mape: number | null
+  backtest_mae: number | null
+  backtest_rmse: number | null
+  status: 'success' | 'failed'
+  error_message: string | null
+  model_selection_log: ModelSelectionLogEntry[]
+  all_models_results: AllModelResult[]
+}
+
 /** 模型诊断图表数据聚合 */
 export interface ModelDiagnosticsData {
   model_family: string
@@ -658,6 +689,12 @@ export interface MarketInsightReport {
   bottomUpTotalForecast?: number | null
   /** 分国预测时间轴 */
   bottomUpTotalTimeline?: number[]
+  /** Top-Down 基准参照：总量预测值 */
+  topDownTotalForecast?: number | null
+  /** Top-Down 基准参照：预测时间轴 */
+  topDownTotalTimeline?: number[]
+  /** Top-Down 基准参照：模型详情 */
+  topDownModelDetail?: TopDownModelDetail | null
   quality: {
     backtest_count: number
     backtest_mae: number

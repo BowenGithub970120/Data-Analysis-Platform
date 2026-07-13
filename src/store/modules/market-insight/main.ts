@@ -24,7 +24,8 @@ import type {
   MarketInsightSummary,
   ModelDiagnosticsData,
   ModelDiagnosticsMap,
-  BootstrapBandData
+  BootstrapBandData,
+  TopDownModelDetail
 } from '@/api/market/market-insight'
 import {
   getMarketInsightAvailableColumns,
@@ -172,6 +173,11 @@ export const useMarketInsightStore = defineStore(
     >({})
     const bottomUpTotalForecast = ref<number | null>(null)
     const bottomUpTotalTimeline = ref<number[]>([])
+
+    // ── Top-Down 基准参照 ─────────────────────────────────────────
+    const topDownTotalForecast = ref<number | null>(null)
+    const topDownTotalTimeline = ref<number[]>([])
+    const topDownModelDetail = ref<TopDownModelDetail | null>(null)
 
     // 分国预测进度（训练中实时更新）
     const countryProgress = ref<{ finished: number; total: number; current: string } | null>(null)
@@ -457,6 +463,10 @@ export const useMarketInsightStore = defineStore(
       countryModelDetailMap,
       bottomUpTotalForecast,
       bottomUpTotalTimeline,
+      // Top-Down 基准参照
+      topDownTotalForecast,
+      topDownTotalTimeline,
+      topDownModelDetail,
       countryProgress,
       diagnosticsBootstrap,
       diagnosticsBootstrapLoading,
@@ -490,7 +500,10 @@ export const useMarketInsightStore = defineStore(
           'countryModelDetailMap',
           'countryDiagnosticsMap',
           'bottomUpTotalForecast',
-          'bottomUpTotalTimeline'
+          'bottomUpTotalTimeline',
+          'topDownTotalForecast',
+          'topDownTotalTimeline',
+          'topDownModelDetail'
         ]
         for (const key of RESULT_FIELDS) {
           payload[key] = (this as any)[key]
@@ -545,7 +558,10 @@ export const useMarketInsightStore = defineStore(
         'countryModelDetailMap',
         'countryDiagnosticsMap',
         'bottomUpTotalForecast',
-        'bottomUpTotalTimeline'
+        'bottomUpTotalTimeline',
+        'topDownTotalForecast',
+        'topDownTotalTimeline',
+        'topDownModelDetail'
       ],
       afterHydrate(ctx: any) {
         // 一次性迁移：旧用户 localStorage 可能缓存了 mapeDecayEnabled=false（旧默认值）
@@ -619,6 +635,9 @@ export const useMarketInsightStore = defineStore(
                 'countryDiagnosticsMap',
                 'bottomUpTotalForecast',
                 'bottomUpTotalTimeline',
+                'topDownTotalForecast',
+                'topDownTotalTimeline',
+                'topDownModelDetail',
                 'last_trained_at',
                 'last_trained_params'
               ])

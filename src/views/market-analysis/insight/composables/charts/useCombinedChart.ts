@@ -94,9 +94,50 @@ export function buildCombinedChartOption(
     return buildLineTriplet(key, alignedMonths, timeline, { lineWidth: 2 })
   })
 
+  // Top-Down 基准虚线：仅当 store.topDownTotalTimeline 有数据时叠加
+  const topDownBenchmarkLine = (() => {
+    const tdTimeline = store.topDownTotalTimeline as number[] | undefined
+    if (!tdTimeline || tdTimeline.length === 0) return []
+
+    // 找出预测区的月份（即 totalTriplet 第3个 series 中 data 非 null 的月份）
+    const forecastData = totalTriplet[2]?.data as (number | null)[] | undefined
+    const forecastMonths = months.filter((m: string, i: number) => {
+      return forecastData && i < forecastData.length && forecastData[i] !== null
+    })
+
+    // 按月份对齐 Top-Down 预测值：仅预测区有值，历史区为 null
+    const tdData = months.map((m: string) => {
+      const fIdx = forecastMonths.indexOf(m)
+      if (fIdx >= 0 && fIdx < tdTimeline.length) {
+        return tdTimeline[fIdx]
+      }
+      return null
+    })
+
+    return [{
+      name: '总量独立预测（基准）',
+      type: 'line' as const,
+      data: tdData,
+      lineStyle: { type: 'dashed' as const, width: 2, color: '#f59e0b', opacity: 0.7 },
+      itemStyle: { color: '#f59e0b' },
+      symbol: 'diamond',
+      symbolSize: 6,
+      showInLegend: true,
+      legendHoverLink: true,
+      z: 5,
+      tooltip: {
+        valueFormatter: (value: any) =>
+          value != null ? `${Number(value).toLocaleString('zh-CN')} 吨` : '-'
+      }
+    }]
+  })()
+
   const legendSelected: Record<string, boolean> = {
     [SERIES_LABELS.total_import]: true,
-    [`${SERIES_LABELS.total_import}（预测）`]: true
+    [`${SERIES_LABELS.total_import}（预测）`]: true,
+    ...(store.topDownTotalTimeline && store.topDownTotalTimeline.length > 0
+      ? { '总量独立预测（基准）': true }
+      : {})
   }
   visibleCountryKeys.forEach((key) => {
     // 各国只显示实际值 Legend 条目，拟合/预测线通过 showInLegend:false 隐藏
@@ -131,6 +172,9 @@ export function buildCombinedChartOption(
       data: [
         SERIES_LABELS.total_import,
         `${SERIES_LABELS.total_import}（预测）`,
+        ...(store.topDownTotalTimeline && store.topDownTotalTimeline.length > 0
+          ? ['总量独立预测（基准）']
+          : []),
         ...visibleCountryKeys.map((k) => SERIES_LABELS[k])
       ],
       selected: legendSelected
@@ -187,6 +231,7 @@ export function buildCombinedChartOption(
     },
     series: [
       ...totalTriplet,
+      ...topDownBenchmarkLine,
       ...countryTriplets,
       ...(latestActualMonth
         ? [
