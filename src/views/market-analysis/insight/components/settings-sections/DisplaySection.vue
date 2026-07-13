@@ -16,8 +16,8 @@
         </ElSelect>
       </ElFormItem>
       <div class="form-row--2">
-        <ElFormItem label="预测带" class="form-item--switch">
-          <ElSwitch v-model="store.chartShowForecastBand" />
+        <ElFormItem label="拟合/预测覆盖" class="form-item--switch">
+          <ElSwitch v-model="store.chartShowFittedLines" />
         </ElFormItem>
         <ElFormItem label="显示国别" class="form-item--switch">
           <ElSwitch v-model="store.chartShowCountryShare" />

@@ -113,8 +113,7 @@ export function loadPageData(
       if (remoteHistoryWindow && remoteHistoryWindow > 0) {
         store.historyWindow = remoteHistoryWindow
       }
-      store.chartShowForecastBand =
-        controls?.chart_show_forecast_band ?? store.chartShowForecastBand
+      store.chartShowFittedLines = controls?.chart_show_fitted_lines ?? store.chartShowFittedLines
       store.chartShowCountryShare =
         controls?.chart_show_country_share ?? store.chartShowCountryShare
 

@@ -54,7 +54,7 @@ export function loadInsightCache(
           'forecastHorizon',
           'seasonalPeriod',
           'seasonalModel',
-          'chartShowForecastBand',
+          'chartShowFittedLines',
           'chartShowCountryShare',
           'mapeDecayEnabled',
           'mapeDecayRate',

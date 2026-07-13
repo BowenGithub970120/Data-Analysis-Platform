@@ -34,7 +34,7 @@
               <ElSwitch
                 v-model="store.chartShowFittedLines"
                 size="small"
-                active-text="显示历史拟合线"
+                active-text="拟合/预测覆盖"
               />
               <span class="panel-badge panel-badge--forecast">Bottom-Up</span>
             </div>

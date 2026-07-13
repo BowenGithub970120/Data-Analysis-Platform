@@ -55,7 +55,7 @@ export function buildCombinedChartOption(
 
   const totalTriplet = buildLineTriplet('total_import', months, totalTimeline, {
     lineWidth: 3.5,
-    showArea: true
+    showArea: store.chartShowFittedLines
   })
 
   const forecastData0 = totalTriplet[2]?.data as (number | null)[] | undefined
@@ -96,14 +96,11 @@ export function buildCombinedChartOption(
 
   const legendSelected: Record<string, boolean> = {
     [SERIES_LABELS.total_import]: true,
-    [`${SERIES_LABELS.total_import}（拟合）`]: store.chartShowFittedLines,
     [`${SERIES_LABELS.total_import}（预测）`]: true
   }
   visibleCountryKeys.forEach((key) => {
-    // Bottom-Up 模式：分国预测线默认可见（各国独立建模后均已产出预测值）
+    // 各国只显示实际值 Legend 条目，拟合/预测线通过 showInLegend:false 隐藏
     legendSelected[SERIES_LABELS[key]] = true
-    legendSelected[`${SERIES_LABELS[key]}（拟合）`] = false
-    legendSelected[`${SERIES_LABELS[key]}（预测）`] = true
   })
 
   const tooltipFormatter = (params: TooltipParam[]) => {
@@ -133,13 +130,8 @@ export function buildCombinedChartOption(
       ...getLegendStyle('top', { top: 2 }),
       data: [
         SERIES_LABELS.total_import,
-        `${SERIES_LABELS.total_import}（拟合）`,
         `${SERIES_LABELS.total_import}（预测）`,
-        ...visibleCountryKeys.flatMap((k) => [
-          SERIES_LABELS[k],
-          `${SERIES_LABELS[k]}（拟合）`,
-          `${SERIES_LABELS[k]}（预测）`
-        ])
+        ...visibleCountryKeys.map((k) => SERIES_LABELS[k])
       ],
       selected: legendSelected
     },

@@ -95,7 +95,7 @@ export interface MarketInsightRuntimeConfig {
   ensemble_max_models?: number
   chart_focus?: 'total' | 'structure'
   chart_metric_mode?: 'level' | 'share'
-  chart_show_forecast_band?: boolean
+  chart_show_fitted_lines?: boolean
   chart_show_country_share?: boolean
   /** 前端预测参数：模型策略（auto/recommended/具体模型key） */
   model_mode?: string
@@ -131,7 +131,7 @@ export interface MarketInsightControls {
   // 图表控制
   chart_focus?: 'total' | 'structure'
   chart_metric_mode?: 'level' | 'share'
-  chart_show_forecast_band?: boolean
+  chart_show_fitted_lines?: boolean
   chart_show_country_share?: boolean
   // 模型策略
   model_strategy?: 'auto' | 'manual' | 'recommended'

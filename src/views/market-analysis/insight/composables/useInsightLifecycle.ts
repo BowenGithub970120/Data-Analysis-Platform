@@ -81,6 +81,16 @@ export function useInsightLifecycle({ actionsModule, computedResults, formatters
       return
     }
 
+    // 等 Vue 响应式系统同步完成，避免竞态条件
+    // 某些异步操作可能在 onMounted 执行期间填充 store.summary
+    await nextTick()
+    if (store.summary) {
+      console.warn(
+        '[Insight] onMounted → 后端缓存为空，但 store.summary 已存在（异步填充），跳过提示'
+      )
+      return
+    }
+
     console.warn('[Insight] onMounted → 后端缓存为空, 等待用户点击「训练模型」')
     ElMessage.info('暂无训练结果，请点击「训练模型」开始首次训练')
     store.trainingActive = false

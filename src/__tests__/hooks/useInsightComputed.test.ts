@@ -31,7 +31,7 @@ const mockStore = reactive({
   availableBackcastMonths: [] as string[],
   availableSeasonalPeriods: [] as number[],
   availableSeasonalModels: [] as string[],
-  chartShowForecastBand: true,
+  chartShowFittedLines: true,
   chartShowCountryShare: true
 })
 
@@ -83,7 +83,7 @@ describe('useInsightComputed', () => {
     mockStore.availableBackcastMonths = []
     mockStore.availableSeasonalPeriods = [4, 12]
     mockStore.availableSeasonalModels = ['additive', 'multiplicative']
-    mockStore.chartShowForecastBand = true
+    mockStore.chartShowFittedLines = true
     mockStore.chartShowCountryShare = true
 
     c = useInsightComputed({

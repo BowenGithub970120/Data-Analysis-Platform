@@ -3,6 +3,7 @@
  * 版本管理 + 运行时配置保存 + 设置面板回调
  */
 import { ElMessage, ElMessageBox } from '@/utils/element'
+import { nextTick } from 'vue'
 import {
   saveMarketInsightForecastVersion,
   deleteMarketInsightForecastVersion,
@@ -111,6 +112,7 @@ export function saveRuntimeConfigAndReload(
 export function onSettingsSaved(): () => Promise<void> {
   const store = useMarketInsightStore()
   return async (): Promise<void> => {
+    await nextTick()
     if (!store.summary) {
       console.warn('[Insight] onSettingsSaved → 缓存空, 不自动训练, 等用户点「训练模型」')
       ElMessage.info('暂无训练结果，请点击「训练模型」开始首次训练')

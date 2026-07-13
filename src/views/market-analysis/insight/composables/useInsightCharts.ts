@@ -90,7 +90,7 @@ export function useInsightCharts(externals: InsightChartsExternals) {
       store.targetMonth,
       store.forecastHorizon,
       store.activeSection,
-      store.chartShowForecastBand,
+      store.chartShowFittedLines,
       store.chartShowCountryShare,
       JSON.stringify(tl?.slice(0, 3).map((r) => r?.month)),
       JSON.stringify(tl?.slice(-3).map((r) => r?.month)),
@@ -166,7 +166,7 @@ export function useInsightCharts(externals: InsightChartsExternals) {
     initCombinedChart(buildCombined(), dualChartMonths.value.length === 0)
     initCountryShareChart(
       buildCountryShare(),
-      COUNTRY_KEYS.every((key) =>
+      !COUNTRY_KEYS.some((key) =>
         store.countryStructureRows.some((row: any) => row[key] !== undefined)
       )
     )
@@ -199,7 +199,7 @@ export function useInsightCharts(externals: InsightChartsExternals) {
         initCombinedChart(buildCombined(), dualChartMonths.value.length === 0)
         initCountryShareChart(
           buildCountryShare(),
-          COUNTRY_KEYS.every((key) =>
+          !COUNTRY_KEYS.some((key) =>
             store.countryStructureRows.some((row: any) => row[key] !== undefined)
           )
         )

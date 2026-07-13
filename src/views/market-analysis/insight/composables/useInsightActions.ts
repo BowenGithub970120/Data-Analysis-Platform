@@ -41,7 +41,7 @@ export function buildRuntimePayload(includeUIParams: boolean = false): MarketIns
     ...rc,
     seasonal_period: store.seasonalPeriod,
     seasonal_model: store.seasonalModel,
-    chart_show_forecast_band: store.chartShowForecastBand,
+    chart_show_fitted_lines: store.chartShowFittedLines,
     chart_show_country_share: store.chartShowCountryShare,
     mape_decay_enabled: store.mapeDecayEnabled,
     mape_decay_rate: store.mapeDecayRate,

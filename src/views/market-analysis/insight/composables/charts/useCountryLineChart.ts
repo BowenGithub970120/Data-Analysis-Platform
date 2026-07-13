@@ -139,12 +139,10 @@ export function useCountryLineChart(
     // ── Legend 选中态 ────────────────────────────────────────────
     const legendSelected: Record<string, boolean> = {
       [SERIES_LABELS.total_import]: true,
-      [`${SERIES_LABELS.total_import}（拟合）`]: false as boolean,
       [`${SERIES_LABELS.total_import}（预测）`]: true
     }
     visibleCountryKeys.forEach((key) => {
       legendSelected[SERIES_LABELS[key]] = true
-      legendSelected[`${SERIES_LABELS[key]}（拟合）`] = false
       legendSelected[`${SERIES_LABELS[key]}（预测）`] = true
     })
 
@@ -179,13 +177,8 @@ export function useCountryLineChart(
         ...getLegendStyle('top', { top: 2 }),
         data: [
           SERIES_LABELS.total_import,
-          `${SERIES_LABELS.total_import}（拟合）`,
           `${SERIES_LABELS.total_import}（预测）`,
-          ...visibleCountryKeys.flatMap((k) => [
-            SERIES_LABELS[k],
-            `${SERIES_LABELS[k]}（拟合）`,
-            `${SERIES_LABELS[k]}（预测）`
-          ])
+          ...visibleCountryKeys.flatMap((k) => [SERIES_LABELS[k], `${SERIES_LABELS[k]}（预测）`])
         ],
         selected: legendSelected
       },
@@ -268,32 +261,6 @@ export function useCountryLineChart(
     } as EChartsCoreOption
   }
 
-  // ── 图例同步：拟合 ↔ 预测共享开关 ──────────────────────────
-  /**
-   * 当用户点击"拟合"或"预测"图例时，自动同步另一条线的显隐状态。
-   * 点击任意一条 → 两条同时切换。
-   */
-  function handleLegendSelectChanged(...args: any[]) {
-    const name = args[0]?.name as string | undefined
-    if (!name) return
-    const match = name.match(/^(.+)(拟合|预测)$/)
-    if (!match) return
-
-    const chart = getChartInstance()
-    if (!chart || chart.isDisposed()) return
-
-    const baseName = match[1]
-    const clickedType = match[2]
-    const twinType = clickedType === '拟合' ? '预测' : '拟合'
-    const twinName = `${baseName}${twinType}`
-
-    // 使用 ECharts dispatchAction 同步切换对端系列
-    chart.dispatchAction({
-      type: 'legendToggleSelect',
-      name: twinName
-    })
-  }
-
   // ── 初始化图表 ────────────────────────────────────────────────
   let isDisposed = false
 
@@ -304,13 +271,6 @@ export function useCountryLineChart(
     const option = buildOption()
     const hasNoData = monthsRef.value.length === 0
     initChart(option, hasNoData)
-
-    // 绑定图例同步事件
-    const chart = getChartInstance()
-    if (chart && !chart.isDisposed()) {
-      chart.off('legendselectchanged')
-      chart.on('legendselectchanged', handleLegendSelectChanged as any)
-    }
   }
 
   function refreshCountryLineChart() {
@@ -318,13 +278,6 @@ export function useCountryLineChart(
 
     const option = buildOption()
     updateChart(option)
-
-    // 确保 legend 事件在 setOption 后仍然绑定
-    const chart = getChartInstance()
-    if (chart && !chart.isDisposed()) {
-      chart.off('legendselectchanged')
-      chart.on('legendselectchanged', handleLegendSelectChanged as any)
-    }
   }
 
   // ── 响应式刷新 ────────────────────────────────────────────────
@@ -333,10 +286,6 @@ export function useCountryLineChart(
   // ── 清理 ──────────────────────────────────────────────────────
   onUnmounted(() => {
     isDisposed = true
-    const chart = getChartInstance()
-    if (chart && !chart.isDisposed()) {
-      chart.off('legendselectchanged')
-    }
     destroyChart()
   })
 

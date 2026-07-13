@@ -50,9 +50,9 @@ export const useMarketInsightStore = defineStore(
 
     // ── 参数控制 ────────────────────────────────────────────────────
     const modelMode = ref('自动优选')
-    const chartShowForecastBand = ref(true)
-    const chartShowFittedLines = ref(false)
-    const chartShowCountryShare = ref(false)
+    // chartShowFittedLines 统一控制拟合线+预测带（替代旧的 chartShowForecastBand）
+    const chartShowFittedLines = ref(true)
+    const chartShowCountryShare = ref(true)
     const chartFocus = ref<'total' | 'structure'>('total')
     const chartMetricMode = ref<'level' | 'share'>('level')
     const historyWindow = ref(18)
@@ -398,7 +398,6 @@ export const useMarketInsightStore = defineStore(
       versionDialogVisible,
       // 参数
       modelMode,
-      chartShowForecastBand,
       chartShowFittedLines,
       chartShowCountryShare,
       chartFocus,
@@ -514,7 +513,7 @@ export const useMarketInsightStore = defineStore(
         'runtimeConfig',
         'seasonalPeriod',
         'seasonalModel',
-        'chartShowForecastBand',
+        'chartShowFittedLines',
         'chartShowCountryShare',
         'selectedSeasonalSeries',
         'mapeDecayEnabled',

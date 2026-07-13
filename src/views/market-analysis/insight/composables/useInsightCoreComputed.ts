@@ -168,7 +168,7 @@ export function useInsightCoreComputed(externals: CoreExternals) {
             recommended_model_mode: undefined,
             recommended_model_reason: undefined,
             model_recommendations: [],
-            chart_show_forecast_band: store.chartShowForecastBand,
+            chart_show_fitted_lines: store.chartShowFittedLines,
             chart_show_country_share: store.chartShowCountryShare,
             available_models: store.availableModels,
             available_horizons: store.runtimeConfig?.available_horizons || [],

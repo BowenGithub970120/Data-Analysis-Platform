@@ -175,7 +175,8 @@ export function buildLineTriplet(
     lineStyle: { width: lineWidth, color: fittedColor },
     itemStyle: { color: fittedColor },
     emphasis: { focus: 'series' },
-    data: fittedData
+    data: fittedData,
+    showInLegend: false
   }
 
   const forecastLabel = `${label}（预测）`
