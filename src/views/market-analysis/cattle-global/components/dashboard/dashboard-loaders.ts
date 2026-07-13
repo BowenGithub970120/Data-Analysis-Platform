@@ -24,7 +24,7 @@ registerDashboardLoader(
   loadArgentinaDataViaAggregator as (s: string | null, e: string | null) => Promise<any>
 )
 
-const countryIds = ['uruguay', 'usa', 'canada', 'australia', 'new_zealand', 'europe'] as const
+const countryIds = ['uruguay', 'usa', 'canada', 'australia', 'new_zealand', 'europe', 'uk'] as const
 
 for (const cid of countryIds) {
   registerDashboardLoader(cid, (s, e) => aggregateCountryData(cid, s, e))

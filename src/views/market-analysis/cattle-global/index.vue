@@ -172,6 +172,7 @@
       hasSubTabs: true
     },
     { name: 'europe', label: '欧盟', shortLabel: '欧盟', countryId: 'europe', hasSubTabs: true },
+    { name: 'uk', label: '英国', shortLabel: '英国', countryId: 'uk', hasSubTabs: true },
     { name: 'climate', label: '气候分析', shortLabel: '气候', countryId: null, hasSubTabs: false },
     {
       name: 'global',
@@ -197,7 +198,8 @@
     canada: '🇨🇦',
     australia: '🇦🇺',
     new_zealand: '🇳🇿',
-    europe: '🇪🇺'
+    europe: '🇪🇺',
+    uk: '🇬🇧'
   }
 
   // ── 响应式状态 ──

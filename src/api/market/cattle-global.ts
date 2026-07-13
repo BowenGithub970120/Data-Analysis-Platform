@@ -422,6 +422,7 @@ function inferSourceType(source: string): string {
     'europe',
     'new_zealand',
     'uruguay',
+    'uk',
     'bolivia',
     'chile',
     'paraguay',

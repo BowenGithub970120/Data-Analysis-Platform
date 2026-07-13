@@ -10,6 +10,7 @@ export type CountryId =
   | 'australia'
   | 'new_zealand'
   | 'europe'
+  | 'uk'
 
 /** 外层 Tab 名称 */
 export type OuterTabName = CountryId | 'climate' | 'global'

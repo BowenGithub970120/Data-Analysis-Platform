@@ -62,7 +62,8 @@
       canada: '加拿大暂无数据',
       australia: '澳大利亚暂无数据',
       new_zealand: '新西兰暂无数据',
-      europe: '欧盟暂无数据'
+      europe: '欧盟暂无数据',
+      uk: '英国暂无数据'
     }
     return map[props.countryId] || '暂无数据'
   })
