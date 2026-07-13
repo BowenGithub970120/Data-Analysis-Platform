@@ -1101,6 +1101,10 @@
       font-size: 11px;
       color: var(--text-secondary, #64748b);
     }
+
+    .bs-table__row-header {
+      padding-left: 2em;
+    }
   }
 
   // YoY 颜色
