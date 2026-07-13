@@ -25,18 +25,14 @@
 
   defineOptions({ name: 'GlobalDashboard' })
 
-  defineProps<{
+  const props = defineProps<{
     data: GlobalAggregatedData | null
     loading: boolean
     error?: string | null
   }>()
 
-  // 直接传递链段配置(BaseDashboard 内部 markRaw 处理)
-  const sections = GLOBAL_CHAIN_SECTIONS
+  // ━━ 年份周期筛选器 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  // ━━ 年份周期筛选器 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-  /** 年份周期选项 */
   type PeriodOption = 'all' | '5y' | '10y' | '15y' | '20y'
 
   const PERIOD_OPTIONS: { label: string; value: PeriodOption }[] = [
@@ -47,29 +43,29 @@
     { label: '近20年', value: '20y' }
   ]
 
-  /** 当前选中的年份周期，默认"全部" */
   const selectedPeriod = ref<PeriodOption>('all')
 
-  /** 根据 selectedPeriod 计算筛选后的年份数组 */
   const filteredYears = computed<string[]>(() => {
     if (selectedPeriod.value === 'all') return []
-
     const currentYear = new Date().getFullYear()
-    const count = parseInt(selectedPeriod.value, 10) // "5y" → 5
+    const count = parseInt(selectedPeriod.value, 10)
     const years: string[] = []
     for (let y = currentYear - count + 1; y <= currentYear; y++) {
       years.push(String(y))
     }
     return years
   })
+
+  // 直接传递链段配置(BaseDashboard 内部 markRaw 处理)
+  const sections = GLOBAL_CHAIN_SECTIONS
 </script>
 
 <template>
   <div class="global-dashboard">
-    <!-- 年份周期筛选器 -->
-    <div class="global-dashboard__filter-bar">
-      <span class="global-dashboard__filter-label">年份范围：</span>
-      <el-radio-group v-model="selectedPeriod" size="small" class="global-dashboard__filter-group">
+    <!-- 年份周期筛选器（低调行，参考 cb-source-note 风格） -->
+    <div class="global-dashboard__filter-row">
+      <span class="global-dashboard__filter-hint">数据范围：</span>
+      <el-radio-group v-model="selectedPeriod" size="small">
         <el-radio-button v-for="opt in PERIOD_OPTIONS" :key="opt.value" :value="opt.value">
           {{ opt.label }}
         </el-radio-button>
@@ -113,31 +109,13 @@
     gap: 0;
   }
 
-  .global-dashboard__filter-bar {
+  .global-dashboard__filter-row {
     display: flex;
     gap: 8px;
     align-items: center;
-    padding: 8px 16px;
-    background: var(--bg-secondary, #f5f7fa);
-    border-bottom: 1px solid var(--default-border, #e2e8f0);
-  }
-
-  .global-dashboard__filter-label {
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--text-secondary, #64748b);
-    white-space: nowrap;
-  }
-
-  .global-dashboard__filter-group {
-    flex-shrink: 0;
-  }
-
-  // 暗色模式适配
-  .dark {
-    .global-dashboard__filter-bar {
-      background: var(--bg-secondary, #1e293b);
-      border-bottom-color: var(--default-border, #334155);
-    }
+    justify-content: flex-end;
+    padding: 4px 8px 8px;
+    font-size: 12px;
+    color: var(--text-muted);
   }
 </style>
