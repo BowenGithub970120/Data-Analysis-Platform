@@ -356,6 +356,8 @@ def _build_china_table_data() -> dict[str, Any]:
         },
         {
             "label": "总屠宰量 YoY%",
+            "category": "期末存栏",
+            "data": build([v(y, calc[y].实际总屠宰量yoy or 0) for y in CHINA_YEARS]),
             "isPercent": True,
             "isCalculated": True,
             "formula": "= (本年 - 上年) / 上年",
