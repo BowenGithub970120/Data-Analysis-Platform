@@ -73,6 +73,7 @@
           symbol: 'none',
           lineStyle: { width: 2, color: '#ef4444' },
           itemStyle: { color: '#ef4444' },
+          emphasis: { focus: 'series' },
           markLine: {
             symbol: 'none',
             silent: true,
@@ -98,7 +99,8 @@
           connectNulls: true,
           symbol: 'none',
           lineStyle: { width: 2, color: '#3b82f6' },
-          itemStyle: { color: '#3b82f6' }
+          itemStyle: { color: '#3b82f6' },
+          emphasis: { focus: 'series' }
         }
       ],
       grid: { left: 60, right: 20, top: 40, bottom: 60, containLabel: true }

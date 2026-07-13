@@ -77,6 +77,15 @@ export interface EChartsBuilderInput {
 /** 列名前缀剥离列表（大小写不敏感），使系列名称更简洁 */
 const STRIP_PREFIXES: string[] = ['brl_', 'usd_', 'magyp_', 'eur_', 'cny_', 'jpy_', 'aud_', 'nzd_']
 
+/** ECharts series emphasis 默认配置：hover 时高亮当前 series，其他 series dim */
+const SERIES_EMPHASIS = { focus: 'series' as const }
+
+/** 给 series 数组统一注入 emphasis（防止 ECharts 5 默认 dim 导致单系列线消失） */
+function injectEmphasis(series: any[] | undefined): any[] {
+  if (!series) return []
+  return series.map((s) => (s ? { ...s, emphasis: s.emphasis ?? SERIES_EMPHASIS } : s))
+}
+
 /** 默认 Grid 配置（不含 dataZoom 时用） */
 const DEFAULT_GRID = { top: 40, right: 20, bottom: 30, left: 50, containLabel: true } as const
 
@@ -475,7 +484,7 @@ export function buildEChartsOption(input: EChartsBuilderInput): EChartsCoreOptio
     yAxis: {
       type: 'value'
     },
-    series
+    series: injectEmphasis(series as any[])
   }
 }
 
@@ -568,7 +577,7 @@ export function buildMiniChartOption(input: EChartsBuilderInput): EChartsCoreOpt
       axisTick: { show: false },
       splitLine: { show: false }
     },
-    series
+    series: injectEmphasis(series as any[])
   }
 }
 
@@ -647,7 +656,7 @@ export function buildAreaChart(
       axisLabel: { rotate: xLabels.length > 30 ? 45 : 0 }
     },
     yAxis: { type: 'value', axisLabel: { formatter: (v: number) => formatAxisValue(v) } },
-    series: [
+    series: injectEmphasis([
       {
         name: title || '',
         type: 'line',
@@ -659,7 +668,7 @@ export function buildAreaChart(
         lineStyle: { width: 2, color: clr },
         itemStyle: { color: clr }
       }
-    ],
+    ]),
     grid: isMultiYear
       ? { ...ZOOM_GRID }
       : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
@@ -735,7 +744,7 @@ export function buildDualAxisChart(
         axisLabel: { formatter: (v: number) => formatAxisValue(v) }
       }
     ],
-    series: [
+    series: injectEmphasis([
       {
         name: barName,
         type: 'bar',
@@ -753,7 +762,7 @@ export function buildDualAxisChart(
         lineStyle: { width: 2, color: lineColor || cssVar('--art-error', '#ef4444') },
         itemStyle: { color: lineColor || cssVar('--art-error', '#ef4444') }
       }
-    ],
+    ]),
     grid: isMultiYear
       ? { ...ZOOM_GRID }
       : { left: 60, right: 60, top: 20, bottom: 60, containLabel: true },
@@ -852,7 +861,7 @@ export function buildCandlestickChart(
       axisLabel: { rotate: sorted.length > 30 ? 45 : 0 }
     },
     yAxis: yAxisArr,
-    series: seriesArr,
+    series: injectEmphasis(seriesArr),
     grid: isMultiYear
       ? { ...ZOOM_GRID }
       : { left: 60, right: 60, top: 20, bottom: 60, containLabel: true },
@@ -902,13 +911,15 @@ export function buildStackedBarChart(
       axisLabel: { rotate: sorted.length > 30 ? 45 : 0 }
     },
     yAxis: { type: 'value', axisLabel: { formatter: (v: number) => formatAxisValue(v) } },
-    series: categories.map((cat, i) => ({
-      name: cat,
-      type: 'bar' as const,
-      stack: 'total',
-      data: sorted.map((d) => d.categories[cat] || 0),
-      itemStyle: { color: PALETTE[i % PALETTE.length] }
-    })),
+    series: injectEmphasis(
+      categories.map((cat, i) => ({
+        name: cat,
+        type: 'bar' as const,
+        stack: 'total',
+        data: sorted.map((d) => d.categories[cat] || 0),
+        itemStyle: { color: PALETTE[i % PALETTE.length] }
+      }))
+    ),
     grid: isMultiYear
       ? { ...ZOOM_GRID }
       : { left: 60, right: 20, top: 20, bottom: 60, containLabel: true },
@@ -977,7 +988,7 @@ export function buildDivergingBarChart(data: NetTradeItem[], meta?: ChartMeta): 
     },
     xAxis: { type: 'value', axisLabel: { formatter: (v: number) => formatAxisValue(v) } },
     yAxis: { type: 'category', data: formatXAxisLabels(allDates), inverse: true },
-    series: [
+    series: injectEmphasis([
       {
         type: 'bar',
         data: sorted.map((d) => ({
@@ -991,7 +1002,7 @@ export function buildDivergingBarChart(data: NetTradeItem[], meta?: ChartMeta): 
         })),
         label: { show: true, position: 'right', formatter: (p: any) => formatAxisValue(p.value) }
       }
-    ],
+    ]),
     grid: { left: 80, right: 40, top: 20, bottom: 20 }
   }
 }
@@ -1236,17 +1247,19 @@ export function buildMultiLineChart(
     yAxis: useDualAxis
       ? [buildYAxis(leftAxisUnit), buildYAxis(rightAxisUnit)]
       : buildYAxis(leftAxisUnit),
-    series: seriesWithFullData.map((s, i) => ({
-      name: s.name,
-      type: 'line' as const,
-      yAxisIndex: seriesYAxisIndex[i],
-      data: s.data,
-      smooth: true,
-      connectNulls: true,
-      symbol: 'none',
-      lineStyle: { width: 1.5, color: PALETTE[i % PALETTE.length] },
-      itemStyle: { color: PALETTE[i % PALETTE.length] }
-    })),
+    series: injectEmphasis(
+      seriesWithFullData.map((s, i) => ({
+        name: s.name,
+        type: 'line' as const,
+        yAxisIndex: seriesYAxisIndex[i],
+        data: s.data,
+        smooth: true,
+        connectNulls: true,
+        symbol: 'none',
+        lineStyle: { width: 1.5, color: PALETTE[i % PALETTE.length] },
+        itemStyle: { color: PALETTE[i % PALETTE.length] }
+      }))
+    ),
     grid: isMultiYear
       ? useDualAxis
         ? { ...ZOOM_GRID, right: 60 }
@@ -1295,7 +1308,7 @@ export function buildDualLineChart(
       axisLabel: { rotate: line1.data.length > 30 ? 45 : 0 }
     },
     yAxis: { type: 'value', axisLabel: { formatter: (v: number) => formatAxisValue(v) } },
-    series: [
+    series: injectEmphasis([
       {
         name: line1.name,
         type: 'line',
@@ -1316,7 +1329,7 @@ export function buildDualLineChart(
         lineStyle: { width: 2, color: color2 || PALETTE[3] },
         itemStyle: { color: color2 || PALETTE[3] }
       }
-    ],
+    ]),
     grid: isMultiYear
       ? { ...ZOOM_GRID }
       : { left: 60, right: 20, top: 20, bottom: 60, containLabel: true },
@@ -1390,7 +1403,7 @@ export function buildGlobalBarOption(
         }
       }
     },
-    series: [
+    series: injectEmphasis([
       {
         type: 'bar',
         data: sorted.map((d) => ({
@@ -1410,7 +1423,7 @@ export function buildGlobalBarOption(
           formatter: (p: any) => formatAxisValue(p.value)
         }
       }
-    ]
+    ])
   }
 }
 
@@ -1491,7 +1504,7 @@ export function buildSignedBarChart(
       name: yAxisLabel,
       axisLabel: { formatter: (v: number) => formatAxisValue(v) }
     },
-    series: [
+    series: injectEmphasis([
       {
         type: 'bar',
         data: sorted.map((d) => ({
@@ -1503,7 +1516,7 @@ export function buildSignedBarChart(
         })),
         markLine: markLines.length ? { symbol: 'none', data: markLines, silent: true } : undefined
       }
-    ],
+    ]),
     grid: isMultiYear
       ? { ...ZOOM_GRID }
       : { left: 60, right: 20, top: 50, bottom: 40, containLabel: true },
@@ -1691,7 +1704,7 @@ export function buildDualAxisLineChart(
         axisLabel: { formatter: (v: number) => formatAxisValue(v) }
       }
     ],
-    series: [
+    series: injectEmphasis([
       {
         name: leftName,
         type: 'line',
@@ -1713,7 +1726,7 @@ export function buildDualAxisLineChart(
         lineStyle: { width: 2, color: rightColor || cssVar('--art-error', '#ef4444') },
         itemStyle: { color: rightColor || cssVar('--art-error', '#ef4444') }
       }
-    ],
+    ]),
     grid: isMultiYear
       ? { ...ZOOM_GRID }
       : { left: 60, right: 60, top: 20, bottom: 60, containLabel: true },
@@ -1816,7 +1829,7 @@ export function buildDualAxisMultiLineChart(
         axisLabel: { formatter: (v: number) => formatAxisValue(v) }
       }
     ],
-    series: [...leftChartSeries, ...rightChartSeries],
+    series: injectEmphasis([...leftChartSeries, ...rightChartSeries]),
     grid: isMultiYear
       ? { ...ZOOM_GRID }
       : { left: 60, right: 60, top: 20, bottom: 60, containLabel: true },
@@ -1906,7 +1919,7 @@ export function buildB3ContinuousChart(
         axisLabel: { formatter: (v: number) => formatAxisValue(v) }
       }
     ],
-    series: [
+    series: injectEmphasis([
       {
         name: group.label,
         type: 'candlestick',
@@ -1928,7 +1941,7 @@ export function buildB3ContinuousChart(
           color: cssVar('--art-warning-light', 'rgba(245, 158, 11, 0.3)')
         }
       }
-    ],
+    ]),
     grid: isMultiYear
       ? { ...ZOOM_GRID }
       : { left: 60, right: 60, top: 20, bottom: 60, containLabel: true },
@@ -1985,18 +1998,20 @@ export function buildStackedLineChart(
       max: yMax,
       axisLabel: { formatter: (v: number) => formatAxisValue(v) }
     },
-    series: series.map((s, i) => ({
-      name: s.name,
-      type: 'line' as const,
-      stack: 'total',
-      smooth: true,
-      connectNulls: true,
-      symbol: 'none',
-      areaStyle: { opacity: 0.5, color: PALETTE[i % PALETTE.length] },
-      lineStyle: { width: 1.5, color: PALETTE[i % PALETTE.length] },
-      itemStyle: { color: PALETTE[i % PALETTE.length] },
-      data: s.data.map((d) => d.value)
-    })),
+    series: injectEmphasis(
+      series.map((s, i) => ({
+        name: s.name,
+        type: 'line' as const,
+        stack: 'total',
+        smooth: true,
+        connectNulls: true,
+        symbol: 'none',
+        areaStyle: { opacity: 0.5, color: PALETTE[i % PALETTE.length] },
+        lineStyle: { width: 1.5, color: PALETTE[i % PALETTE.length] },
+        itemStyle: { color: PALETTE[i % PALETTE.length] },
+        data: s.data.map((d) => d.value)
+      }))
+    ),
     grid: isMultiYear
       ? { ...ZOOM_GRID }
       : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
@@ -2085,17 +2100,19 @@ export function buildCumulativeLineChart(
       type: 'value',
       axisLabel: { formatter: (v: number) => formatAxisValue(v) }
     },
-    series: seriesData.map((s, i) => ({
-      name: s.name,
-      type: 'line' as const,
-      data: s.cumulativeValues,
-      smooth: true,
-      connectNulls: true,
-      symbol: 'none',
-      areaStyle: { opacity: 0.1 },
-      lineStyle: { width: 1.5, color: PALETTE[i % PALETTE.length] },
-      itemStyle: { color: PALETTE[i % PALETTE.length] }
-    })),
+    series: injectEmphasis(
+      seriesData.map((s, i) => ({
+        name: s.name,
+        type: 'line' as const,
+        data: s.cumulativeValues,
+        smooth: true,
+        connectNulls: true,
+        symbol: 'none',
+        areaStyle: { opacity: 0.1 },
+        lineStyle: { width: 1.5, color: PALETTE[i % PALETTE.length] },
+        itemStyle: { color: PALETTE[i % PALETTE.length] }
+      }))
+    ),
     grid: isMultiYear
       ? { ...ZOOM_GRID }
       : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
@@ -2137,7 +2154,7 @@ export function buildSimpleLineChart(
       type: 'value',
       axisLabel: { formatter: (v: number) => formatAxisValue(v) }
     },
-    series: [
+    series: injectEmphasis([
       {
         type: 'line',
         data: values,
@@ -2147,7 +2164,7 @@ export function buildSimpleLineChart(
         lineStyle: { width: 2, color: PALETTE[0] },
         itemStyle: { color: PALETTE[0] }
       }
-    ],
+    ]),
     grid: isMultiYear
       ? { ...ZOOM_GRID }
       : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
@@ -2188,7 +2205,7 @@ export function buildBarChart(
       inverse: true,
       axisLabel: { width: 120, overflow: 'truncate' }
     },
-    series: [
+    series: injectEmphasis([
       {
         type: 'bar',
         data: values.map((v, i) => ({
@@ -2197,7 +2214,7 @@ export function buildBarChart(
         })),
         barMaxWidth: 24
       }
-    ],
+    ]),
     grid: { left: 130, right: 30, top: 20, bottom: 20, containLabel: true }
   }
 }
@@ -2234,13 +2251,15 @@ export function buildGroupedBarChart(
       type: 'value',
       axisLabel: { formatter: (v: number) => formatAxisValue(v) }
     },
-    series: groups.map((g, i) => ({
-      name: g.name,
-      type: 'bar' as const,
-      data: g.data,
-      itemStyle: { color: PALETTE[i % PALETTE.length] },
-      barMaxWidth: 32
-    })),
+    series: injectEmphasis(
+      groups.map((g, i) => ({
+        name: g.name,
+        type: 'bar' as const,
+        data: g.data,
+        itemStyle: { color: PALETTE[i % PALETTE.length] },
+        barMaxWidth: 32
+      }))
+    ),
     grid: { left: 60, right: 20, top: 20, bottom: 60, containLabel: true }
   }
 }

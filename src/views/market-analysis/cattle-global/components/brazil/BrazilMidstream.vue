@@ -408,7 +408,8 @@
           connectNulls: true,
           symbol: 'none',
           lineStyle: { width: 2, color: '#5B8FF9' },
-          itemStyle: { color: '#5B8FF9' }
+          itemStyle: { color: '#5B8FF9' },
+          emphasis: { focus: 'series' }
         },
         {
           name: '胴体总重量',
@@ -419,7 +420,8 @@
           connectNulls: true,
           symbol: 'none',
           lineStyle: { width: 2, color: '#F6903D' },
-          itemStyle: { color: '#F6903D' }
+          itemStyle: { color: '#F6903D' },
+          emphasis: { focus: 'series' }
         }
       ],
       grid: isMultiYear
@@ -506,7 +508,8 @@
           symbol: 'none',
           lineStyle: { width: 2, color: '#9270CA' },
           itemStyle: { color: '#9270CA' },
-          areaStyle: { opacity: 0.08, color: '#9270CA' }
+          areaStyle: { opacity: 0.08, color: '#9270CA' },
+          emphasis: { focus: 'series' }
         }
       ],
       grid: isMultiYear

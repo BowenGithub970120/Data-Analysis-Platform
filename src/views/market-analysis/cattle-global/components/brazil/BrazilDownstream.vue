@@ -203,7 +203,8 @@
           symbol: 'none',
           areaStyle: { opacity: 0.1, color: '#5B8FF9' },
           lineStyle: { width: 2, color: '#5B8FF9' },
-          itemStyle: { color: '#5B8FF9' }
+          itemStyle: { color: '#5B8FF9' },
+          emphasis: { focus: 'series' }
         },
         {
           name: 'IPEA 批发价指数',
@@ -214,7 +215,8 @@
           connectNulls: false,
           symbol: 'none',
           lineStyle: { width: 2, color: '#F6903D', type: 'dashed' },
-          itemStyle: { color: '#F6903D' }
+          itemStyle: { color: '#F6903D' },
+          emphasis: { focus: 'series' }
         }
       ],
       grid: isMultiYear
