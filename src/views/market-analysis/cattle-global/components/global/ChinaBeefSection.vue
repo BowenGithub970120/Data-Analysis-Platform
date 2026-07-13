@@ -194,7 +194,7 @@
                 >
               </td>
               <td v-for="year in years" :key="year" :class="{ 'percent-cell': row.isPercent }">
-                {{ formatValue(row.data[year], row.isPercent) }}
+                {{ formatValue(row.data?.[year], row.isPercent) }}
               </td>
               <td class="cgv2-china-beef__sparkline-col">
                 <SparklineBar
@@ -290,7 +290,7 @@
     { key: 'excessCulling', label: '多余淘汰测算', rowCount: 0 },
     { key: 'endingInventory', label: '期末存栏', rowCount: 0 },
     { key: 'supplyDemand', label: '牛肉供需测算', rowCount: 0 },
-    { key: 'costBenefit', label: '成本收益', rowCount: 0 }
+    { key: 'costBenefit', label: '国内散养肉牛成本收益', rowCount: 0 }
   ]
 
   const activeTab = ref<TabKey>('supplyDemand')
@@ -442,8 +442,9 @@
 
   /** 获取行的迷你图数据（年份顺序取值，过滤 null/undefined） */
   function getSparklineData(row: ChinaTableRow): number[] {
+    const data = row?.data ?? {}
     return years.value.map((y) => {
-      const v = row.data[y]
+      const v = data[y]
       return typeof v === 'number' ? v : 0
     })
   }
