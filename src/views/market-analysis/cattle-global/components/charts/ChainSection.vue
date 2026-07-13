@@ -223,10 +223,11 @@
     grid-column: 1 / -1;
   }
 
-  // balance-sheet 链段使用单列布局（大表需要全宽）
+  // balance-sheet / china 链段使用单列布局（大表需要全宽 + 可横向滚动）
   [data-chain='balance-sheet'] .cgv2-chain-section__body,
   [data-chain='china'] .cgv2-chain-section__body {
     grid-template-columns: 1fr;
+    overflow-x: auto;
   }
 
   @media (width <= 1023.98px) {
