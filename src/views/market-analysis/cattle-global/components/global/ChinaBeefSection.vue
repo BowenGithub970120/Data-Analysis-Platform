@@ -152,7 +152,7 @@
             :key="tab.key"
             class="cgv2-china-beef__tab"
             :class="{ 'cgv2-china-beef__tab--active': activeTab === tab.key }"
-            @click="activeTab = tab.key"
+            @click.stop="activeTab = tab.key"
           >
             {{ tab.label }}
             <span class="cgv2-china-beef__count">{{ tab.rowCount }} 行</span>
