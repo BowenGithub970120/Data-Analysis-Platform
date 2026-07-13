@@ -32,12 +32,13 @@ CREATE TABLE IF NOT EXISTS model_performance_log (
     trend_strength   REAL,
     run_at           TEXT    NOT NULL,
     runtime_config_hash TEXT NOT NULL,
-    created_at       TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+    created_at       TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    UNIQUE(model_key, runtime_config_hash)
 )
 """
 
 _INSERT_SQL = """
-INSERT INTO model_performance_log
+INSERT OR REPLACE INTO model_performance_log
     (model_key, sheet_name, target_col, backtest_mape, backtest_rmse,
      data_points, seasonal_strength, trend_strength, run_at, runtime_config_hash)
 VALUES
@@ -51,6 +52,14 @@ def _get_conn() -> sqlite3.Connection:
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(db_path))
     conn.execute(_CREATE_TABLE_SQL)
+    # 兼容旧表：确保 UNIQUE 约束存在（SQLite 不支持 ALTER TABLE ADD CONSTRAINT UNIQUE）
+    try:
+        conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_mp_log_unique "
+            "ON model_performance_log(model_key, runtime_config_hash)"
+        )
+    except sqlite3.OperationalError:
+        pass
     conn.commit()
     return conn
 

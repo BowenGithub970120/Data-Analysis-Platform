@@ -58,6 +58,9 @@ from backend.src.apps.crawler.cattle_global.api.balance_sheet_admin import (
 from backend.src.apps.crawler.cattle_global.api.china_beef import (
     router as china_beef_router,
 )
+from backend.src.apps.crawler.cattle_global.api.cost_benefit import (
+    router as cost_benefit_router,
+)
 from backend.src.apps.crawler.cattle_global.api.pagination_config import MAX_PAGE
 from backend.src.apps.crawler.cattle_global.api.sample_data import (
     australia_router as sample_australia_mla_router,
@@ -141,6 +144,7 @@ router.include_router(china_beef_router)
 router.include_router(balance_sheet_admin_router)
 router.include_router(balance_sheet_router)
 router.include_router(usda_market_price_router)
+router.include_router(cost_benefit_router)
 
 # WebSocket 连接管理
 _active_ws_connections: set[WebSocket] = set()

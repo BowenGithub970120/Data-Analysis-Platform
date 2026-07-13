@@ -26,6 +26,9 @@ from backend.src.apps.crawler.cattle_global.api.balance_sheet_admin import (
 from backend.src.apps.crawler.cattle_global.api.china_beef import (
     router as china_beef_router,
 )
+from backend.src.apps.crawler.cattle_global.api.cost_benefit import (
+    router as cost_benefit_router,
+)
 from backend.src.apps.crawler.cattle_global.api.router import router
 from backend.src.apps.crawler.cattle_global.api.sample_data import (
     australia_router as sample_australia_mla_router,
@@ -48,6 +51,7 @@ __all__ = [
     "balance_sheet_router",
     "balance_sheet_admin_router",
     "china_beef_router",
+    "cost_benefit_router",
     "sample_usa_nass_router",
     "sample_europe_meat_router",
     "sample_australia_mla_router",

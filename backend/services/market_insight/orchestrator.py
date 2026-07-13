@@ -694,6 +694,25 @@ def _build_market_insight_result(
     result["bottomUpTotalForecast"] = _json_safe(bu_result.total_forecast)
     result["bottomUpTotalTimeline"] = _json_safe(bu_result.total_forecast_values)
 
+    # ── 异步写入模型性能日志 ──
+    _total_model = ModelResult(
+        model_name="自下而上加总",
+        forecast=total_forecast_value,
+        backtest_mape=_agg_mape if _agg_mape is not None else float("nan"),
+        backtest_mae=_agg_mae if _agg_mae is not None else float("nan"),
+        backtest_rmse=_agg_rmse if _agg_rmse is not None else float("nan"),
+        predictions=pd.Series(dtype=float),
+        residuals=pd.Series(dtype=float),
+        diagnostics={},
+    )
+    _log_performance_async(
+        total_model=_total_model,
+        target_col=target_col,
+        actual_series=monthly_df[target_col],
+        series_diags=series_diags,
+        runtime_config=runtime_config,
+    )
+
     return _json_safe(result)
 
 

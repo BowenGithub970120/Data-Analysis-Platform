@@ -45,10 +45,10 @@
                   <td v-for="year in configYears" :key="year">
                     <input
                       type="number"
-                      step="0.01"
+                      step="0.1"
                       min="0"
-                      max="1"
-                      :value="rateData[year]"
+                      max="100"
+                      :value="rateData[year] != null ? (rateData[year] * 100).toFixed(1) : ''"
                       class="config-input"
                       @input="
                         (e: Event) =>
@@ -148,7 +148,7 @@
       <div class="cgv2-china-beef__tab-row">
         <div class="cgv2-china-beef__tabs">
           <button
-            v-for="tab in tabs"
+            v-for="tab in tabsWithCount"
             :key="tab.key"
             class="cgv2-china-beef__tab"
             :class="{ 'cgv2-china-beef__tab--active': activeTab === tab.key }"
@@ -360,11 +360,11 @@
     }
   }
 
-  /** 更新单个比率值 */
-  function updateRate(rateName: string, year: string, value: number): void {
-    if (isNaN(value) || value < 0 || value > 1) return
+  /** 更新单个比率值（输入为百分比显示值 0-100，内部存储为 0-1 小数） */
+  function updateRate(rateName: string, year: string, displayValue: number): void {
+    if (isNaN(displayValue) || displayValue < 0 || displayValue > 100) return
     if (!localTheoreticalCullRates.value[rateName]) return
-    localTheoreticalCullRates.value[rateName][year] = value
+    localTheoreticalCullRates.value[rateName][year] = displayValue / 100
   }
 
   /** 更新单个年份胴体重值 */

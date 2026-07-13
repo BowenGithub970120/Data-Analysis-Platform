@@ -61,7 +61,7 @@
         <slot
           :name="`section-${section.key}`"
           :data="data"
-          :open="openState[section.key]"
+          :open="openState[section.key] ?? section.defaultOpen"
           :update-open="(v: boolean) => (openState[section.key] = v)"
         >
           <component
@@ -69,7 +69,7 @@
             :data="data"
             :country-id="countryId"
             :loading="loading"
-            :open="openState[section.key]"
+            :open="openState[section.key] ?? section.defaultOpen"
             @update:open="openState[section.key] = $event"
           />
         </slot>
