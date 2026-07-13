@@ -87,8 +87,8 @@ DEFAULT_RUNTIME_CONFIG: dict[str, Any] = {
     "available_seasonal_periods": [3, 6, 12],
     "chart_focus": "total",
     "chart_metric_mode": "level",
-    "chart_show_forecast_band": True,
-    "chart_show_country_share": False,
+    "chart_show_fitted_lines": True,
+    "chart_show_country_share": True,
 }
 
 

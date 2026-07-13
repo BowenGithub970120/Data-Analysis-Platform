@@ -583,8 +583,8 @@ def _build_market_insight_result(
             "model_recommendations": model_recommendations,
             "chart_focus": runtime_config.get("chart_focus", DEFAULT_RUNTIME_CONFIG["chart_focus"]),
             "chart_metric_mode": runtime_config.get("chart_metric_mode", DEFAULT_RUNTIME_CONFIG["chart_metric_mode"]),
-            "chart_show_forecast_band": bool(
-                runtime_config.get("chart_show_forecast_band", DEFAULT_RUNTIME_CONFIG["chart_show_forecast_band"])
+            "chart_show_fitted_lines": bool(
+                runtime_config.get("chart_show_fitted_lines", DEFAULT_RUNTIME_CONFIG["chart_show_fitted_lines"])
             ),
             "chart_show_country_share": bool(
                 runtime_config.get("chart_show_country_share", DEFAULT_RUNTIME_CONFIG["chart_show_country_share"])

@@ -628,6 +628,7 @@ def get_market_insight_report(
             user_state["last_trained_params"] = params_snapshot
 
             _state_cache.set(str(user_id), user_state)
+            _save_state_to_disk(str(user_id), user_state)
             _clear_training_lock(user_id)
 
         return {"data": result}
@@ -801,6 +802,33 @@ _TRAINING_LOCK_TTL_SEC = 600  # 10 分钟无心跳即视为僵尸锁，自动清
 # 默认 TTL 设为 7 天 (604800 秒)，可根据需要调整
 _state_cache = CacheManager(config={"cache": {"enable_cache": True, "ttl": 604800, "key_prefix": "insight_state:"}})
 
+# ── JSON 文件持久化（兜底内存缓存在后端重启后丢失）──────────────────────
+_STATE_FILE = Path(__file__).resolve().parent.parent.parent / "data" / "market_insight_user_states.json"
+
+
+def _load_state_from_disk(user_id: str) -> dict | None:
+    """从 JSON 文件读取用户状态（内存缓存 miss 时的 fallback）。"""
+    try:
+        if not _STATE_FILE.exists():
+            return None
+        all_states = json.loads(_STATE_FILE.read_text(encoding="utf-8"))
+        return all_states.get(user_id)
+    except Exception:
+        return None
+
+
+def _save_state_to_disk(user_id: str, state: dict) -> None:
+    """将用户状态写入 JSON 文件（内存缓存 set 时同步落盘）。"""
+    try:
+        _STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        all_states: dict = {}
+        if _STATE_FILE.exists():
+            all_states = json.loads(_STATE_FILE.read_text(encoding="utf-8"))
+        all_states[user_id] = state
+        _STATE_FILE.write_text(json.dumps(all_states, ensure_ascii=False, default=str), encoding="utf-8")
+    except Exception:
+        pass  # 落盘失败不影响主流程
+
 
 class UserStateRequest(BaseModel):
     """用户状态载荷"""
@@ -930,9 +958,13 @@ def get_user_state(current_user=Depends(_get_current_user)):
     if not user_id:
         return {"data": {}}
 
-    # ── Batch 6: 从 Redis 缓存读取用户状态 ──
-    user_state = _state_cache.get(str(user_id)) or {}
-    return {"data": user_state}
+    # ── Batch 6: 从缓存读取用户状态（内存 → 文件 fallback）──
+    user_state = _state_cache.get(str(user_id))
+    if user_state is None:
+        user_state = _load_state_from_disk(str(user_id))
+        if user_state is not None:
+            _state_cache.set(str(user_id), user_state)  # 回填内存缓存
+    return {"data": user_state or {}}
 
 
 @router.post("/user-state")
@@ -950,8 +982,9 @@ def save_user_state(
     if not user_id:
         return {"data": {"saved": False, "error": "无法识别用户身份"}}
 
-    # ── Batch 6: 将用户状态写入 Redis 缓存 ──
+    # ── Batch 6: 将用户状态写入缓存 + 同步落盘 ──
     _state_cache.set(str(user_id), payload.state)
+    _save_state_to_disk(str(user_id), payload.state)
     return {"data": {"saved": True}}
 
 

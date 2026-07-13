@@ -1,7 +1,5 @@
 """宏观分析 API 控制器"""
 
-from __future__ import annotations
-
 import io
 import logging
 
@@ -162,7 +160,7 @@ def _report_to_response(report) -> ForecastReportResponse:
 # ── 端点 ──────────────────────────────────────────────────────────────────────
 
 
-@router.post("/upload-source", response_model=None)
+@router.post("/upload-source")
 @require_perm_async("macro_analysis:api:upload")
 async def upload_source(file: UploadFile = File(...)):
     """上传 Excel 数据源，同时持久化到磁盘和数据库"""
