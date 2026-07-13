@@ -325,6 +325,10 @@ class _Settings(BaseSettings):
         return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_mla.db"
 
     @property
+    def DB_PATH_UK(self) -> Path:
+        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_uk.db"
+
+    @property
     def DB_PATHS(self) -> dict[str, Path]:
         """数据源名称 → 源 DB 路径映射。
 
@@ -347,6 +351,7 @@ class _Settings(BaseSettings):
             "comtrade": self.DB_PATH_COMTRADE,
             "fao": self.DB_PATH_FAO,
             "mla": self.DB_PATH_MLA,
+            "uk": self.DB_PATH_UK,
             # 新增：写入 cattle_climate.db
             "grain_futures": self.DB_PATH_CLIMATE,
             "pasture_weather": self.DB_PATH_CLIMATE,

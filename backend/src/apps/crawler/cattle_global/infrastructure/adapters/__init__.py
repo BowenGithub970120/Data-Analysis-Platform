@@ -3,7 +3,7 @@
 每个数据源的 API/下载逻辑封装为独立 adapter，
 通过 BaseCollector._fetch_external() 钩子调用。
 
-已迁移数据源（16 个 adapter，OECD 已于 2026-07-10 移除）：
+已迁移数据源（17 个 adapter，OECD 已于 2026-07-10 移除）：
 - brazil_secex         — 巴西 SECEX REST API (HS编码+年月切片)
 - brazil_cepea         — 巴西 CEPEA 活牛价格 XLS
 - eurostat_agri        — Eurostat 农业统计 (肉类产量/屠宰/牛奶)
@@ -20,6 +20,7 @@
 - uruguay_adapter      — 乌拉圭 INAC 爬虫 (Playwright)
 - climate_adapter      — 全球气候/海洋指数 (18 表, 40+ 时序)
 - remaining_sources    — FAO
+- uk_ahdb              — 英国 AHDB Excel 下载+解析 (5 文件, 3 表)
 
 共享工具：
 - shared/config.py     — API Key + VPN 代理配置
@@ -44,6 +45,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.adapters.eurostat_her
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.new_zealand_adapter import fetch_new_zealand
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.remaining_sources import fetch_fao
+from backend.src.apps.crawler.cattle_global.infrastructure.adapters.uk_ahdb import fetch_uk_ahdb
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.uruguay_adapter import fetch_uruguay
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.usa_adapter import fetch_usa
 
@@ -63,6 +65,7 @@ __all__ = [
     "fetch_fao",
     "fetch_new_zealand",
     "fetch_uruguay",
+    "fetch_uk_ahdb",
     "fetch_usa",
     "HttpClient",
 ]

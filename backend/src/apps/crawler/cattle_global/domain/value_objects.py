@@ -18,6 +18,7 @@ class DataSourceType(str, Enum):
 
     API = "api"
     CSV_DOWNLOAD = "csv_download"
+    XLSX_DOWNLOAD = "xlsx_download"
     WEB_SCRAPE = "web_scrape"
     MANUAL_IMPORT = "manual_import"
 

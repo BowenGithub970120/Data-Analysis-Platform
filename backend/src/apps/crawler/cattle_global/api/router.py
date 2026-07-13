@@ -421,7 +421,7 @@ async def get_stats(
 # 健康检查
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-# 所有 17 个数据源名称（与 _SOURCE_META 保持同步）
+# 所有 18 个数据源名称（与 _SOURCE_META 保持同步）
 ALL_SOURCES: list[str] = [
     "argentina",
     "brazil",
@@ -431,6 +431,7 @@ ALL_SOURCES: list[str] = [
     "europe",
     "new_zealand",
     "uruguay",
+    "uk",
     "climate",
     "comtrade",
     "fao",

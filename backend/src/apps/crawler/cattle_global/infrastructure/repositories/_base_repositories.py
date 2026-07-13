@@ -104,6 +104,11 @@ _SOURCE_META: dict[str, dict[str, Any]] = {
         "source_type": DataSourceType.CSV_DOWNLOAD,
         "source_dir": "mla",
     },
+    "uk": {
+        "country": "United Kingdom",
+        "source_type": DataSourceType.XLSX_DOWNLOAD,
+        "source_dir": "uk",
+    },
     "grain_futures": {
         "country": "Global",
         "source_type": DataSourceType.API,
