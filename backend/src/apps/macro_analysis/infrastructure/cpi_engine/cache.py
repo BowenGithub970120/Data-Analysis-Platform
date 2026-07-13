@@ -160,6 +160,7 @@ def clear_model_cache(cache_dir: str):
 
 def compute_exog_cache_key(
     data: pd.DataFrame,
+    data_raw: pd.DataFrame,
     last_actual_date,
     steps: int,
     train_window_months: int | None = None,
@@ -170,6 +171,8 @@ def compute_exog_cache_key(
     ----------
     data : pd.DataFrame
         预处理后的数据
+    data_raw : pd.DataFrame
+        原始数据（未预处理），确保新数据上传后缓存自动失效
     last_actual_date : pd.Timestamp
         预测起点日期
     steps : int
@@ -184,6 +187,7 @@ def compute_exog_cache_key(
     """
     payload = {
         "data_hash": hashlib.md5(pd.util.hash_pandas_object(data).values.tobytes()).hexdigest(),
+        "data_raw_hash": hashlib.md5(pd.util.hash_pandas_object(data_raw).values.tobytes()).hexdigest(),
         "last_date": str(last_actual_date.date()),
         "steps": steps,
         "train_window_months": train_window_months,
@@ -212,7 +216,7 @@ def save_exog_cache(cache_dir: str, cache_key: str, fut_df: pd.DataFrame):
     print(f"外生变量缓存已保存: {cache_key[:8]}...")
 
 
-def load_exog_cache(cache_dir: str, cache_key: str) -> pd.DataFrame | None:
+def load_exog_cache(cache_dir: str, cache_key: str, required_steps: int = None) -> pd.DataFrame | None:
     """尝试从缓存加载预测好的外生变量。
 
     Parameters
@@ -221,11 +225,13 @@ def load_exog_cache(cache_dir: str, cache_key: str) -> pd.DataFrame | None:
         缓存目录路径
     cache_key : str
         缓存键
+    required_steps : int, optional
+        需要的预测步数。如果缓存行数不足，视为未命中，避免旧缓存（少步）污染新预测。
 
     Returns
     -------
     pd.DataFrame or None
-        外生变量 DataFrame，缓存未命中时返回 None
+        外生变量 DataFrame，缓存未命中或步数不足时返回 None
     """
     cache_path = Path(cache_dir)
     cache_file = cache_path / f"{cache_key}.pkl"
@@ -234,6 +240,9 @@ def load_exog_cache(cache_dir: str, cache_key: str) -> pd.DataFrame | None:
     try:
         with open(cache_file, "rb") as f:
             result = pickle.load(f)
+        if required_steps is not None and len(result) < required_steps:
+            print(f"外生缓存步数不足: 缓存 {len(result)} 行 < 需要 {required_steps} 步，视为未命中")
+            return None
         print(f"外生变量缓存命中: {cache_key[:8]}...")
         return result
     except Exception as _exc:

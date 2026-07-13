@@ -75,8 +75,8 @@ def predict_exog_future(
 
     # 尝试从缓存加载
     if cache_dir:
-        cache_key = compute_exog_cache_key(data, last_actual_date, steps, train_window_months)
-        fut_df = load_exog_cache(cache_dir, cache_key)
+        cache_key = compute_exog_cache_key(data, data_raw, last_actual_date, steps, train_window_months)
+        fut_df = load_exog_cache(cache_dir, cache_key, required_steps=steps)
         if fut_df is not None:
             return fut_df
 
@@ -218,7 +218,7 @@ def predict_exog_future(
 
     # 保存缓存
     if cache_dir:
-        cache_key = compute_exog_cache_key(data, last_actual_date, steps, train_window_months)
+        cache_key = compute_exog_cache_key(data, data_raw, last_actual_date, steps, train_window_months)
         save_exog_cache(cache_dir, cache_key, fut_df)
 
     return fut_df

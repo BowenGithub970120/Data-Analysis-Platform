@@ -148,7 +148,8 @@ export const useMacroAnalysisStore = defineStore(
         'dataSourceMode',
         'dataSourceReady',
         'uploadedFilename',
-        'report',
+        // 'report' 移除：report 不持久化，每次从后端 /cached-result 拉取，
+        // 避免 localStorage 旧缓存覆盖新预测结果
         'longFoodOrder',
         'longFoodSeasonal',
         'longNonfoodOrder',

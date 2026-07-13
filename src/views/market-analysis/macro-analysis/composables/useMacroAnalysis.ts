@@ -32,7 +32,9 @@ export function useMacroAnalysis() {
         })
       ]
 
-      if (!store.report && statusResult.data.has_cached_result) {
+      // 总是从后端拉取缓存报告（report 不再持久化到 localStorage）
+      // 后端有缓存结果时始终恢复，确保显示最新预测数据
+      if (statusResult.data.has_cached_result) {
         promises.push(
           getMacroCachedResult().then((cached) => {
             if (cached.data) store.report = cached.data

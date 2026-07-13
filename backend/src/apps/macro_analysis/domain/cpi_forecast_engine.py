@@ -1041,6 +1041,7 @@ class CPICpiForecast:
         """基于数据哈希+预测起点+步数+训练窗口生成外生缓存键"""
         payload = {
             "data_hash": hashlib.md5(pd.util.hash_pandas_object(self.data).values.tobytes()).hexdigest(),
+            "data_raw_hash": hashlib.md5(pd.util.hash_pandas_object(self.data_raw).values.tobytes()).hexdigest(),
             "last_date": str(last_actual_date.date()),
             "steps": steps,
             "train_window_months": self.train_window_months,
@@ -1060,6 +1061,9 @@ class CPICpiForecast:
         try:
             with open(cache_file, "rb") as f:
                 result = pickle.load(f)
+            if len(result) < steps:
+                print(f"外生缓存步数不足: 缓存 {len(result)} 行 < 需要 {steps} 步，视为未命中")
+                return None
             print(f"外生变量缓存命中: {cache_key[:8]}...")
             return result
         except Exception as _exc:

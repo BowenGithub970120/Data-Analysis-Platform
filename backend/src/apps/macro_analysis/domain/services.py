@@ -1,7 +1,5 @@
 """宏观分析领域服务 — 封装 CPI 预测引擎（DIP 依赖倒置，通过端口注入基础设施）"""
 
-from __future__ import annotations
-
 import logging
 from pathlib import Path
 
@@ -21,6 +19,23 @@ from .entities import (
 from .interfaces import IMacroForecastEngine, IResultCache
 
 logger = logging.getLogger(__name__)
+
+
+def _clear_exog_cache(cache_dir: str) -> None:
+    """清除外生变量缓存文件，防止旧缓存（数据过期/步数不匹配）污染预测。
+
+    当用户上传新 Excel 数据或调整 forecast_steps 后，旧的外生缓存
+    可能行数不足（如旧缓存 5 行但需要 12 步），导致 forecast 全 NaN。
+    """
+    import glob as _glob
+
+    pattern = str(Path(cache_dir) / "exog_*.pkl")
+    removed = 0
+    for f in _glob.glob(pattern):
+        Path(f).unlink()
+        removed += 1
+    if removed > 0:
+        logger.info("已清除 %d 个外生缓存文件 (%s)", removed, cache_dir)
 
 
 class MacroAnalysisService:
@@ -281,6 +296,9 @@ class MacroAnalysisService:
 
         if cache_hit:
             logger.info("模型缓存命中，跳过训练 (key=%s...)", cache_key[:8])
+            # 模型缓存命中但数据可能已更新（新Excel上传），
+            # 清除旧外生缓存，确保 predict_exog_future 重新计算外生变量
+            _clear_exog_cache(_cache_dir)
             # 方案A/B 缓存命中时仍需训练子项模型（缓存只存 food/nonfood SARIMAX）
             if config.food_sub_mode in ("sub_synthesis", "sub_exog"):
                 if not engine.sub_best_orders:
