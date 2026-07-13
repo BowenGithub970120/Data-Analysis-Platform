@@ -30,6 +30,14 @@
       >
         USDA 市场价格
       </button>
+      <button
+        v-if="isChina"
+        class="bs-commodity-tab"
+        :class="{ 'bs-commodity-tab--active': activeCommodity === 'cost_benefit' }"
+        @click="activeCommodity = 'cost_benefit'"
+      >
+        成本收益
+      </button>
     </div>
     <!-- 加载态 -->
     <div v-if="loading" class="bs-loading">
@@ -49,7 +57,7 @@
     </div>
 
     <!-- 大表：行=指标，列=年份（升序） -->
-    <div v-else class="bs-table-wrap">
+    <div v-else-if="isBalanceSheetTab" class="bs-table-wrap">
       <table class="bs-table">
         <thead>
           <tr>
@@ -126,6 +134,9 @@
       :country-id="props.countryCode"
     />
 
+    <!-- 成本收益 Tab（仅中国） -->
+    <CostBenefitTable v-if="activeCommodity === 'cost_benefit'" :country-code="props.countryCode" />
+
     <!-- Modal: 完整折线图 -->
     <el-dialog
       v-model="modalVisible"
@@ -176,6 +187,7 @@
   import ChainSection from '../charts/ChainSection.vue'
   import SparklineBar from './SparklineBar.vue'
   import USDAMarketPriceTable from './USDAMarketPriceTable.vue'
+  import CostBenefitTable from './CostBenefitTable.vue'
 
   // ━━━ 内部类型 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -214,11 +226,22 @@
 
   // ━━━ 数据预处理 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  /** 商品切换: beef=牛肉 / cattle=活牛 / usda_market=USDA 市场价格 */
-  const activeCommodity = ref<'beef' | 'cattle' | 'usda_market'>('beef')
+  /** 商品切换: beef=牛肉 / cattle=活牛 / usda_market=USDA 市场价格 / cost_benefit=成本收益 */
+  const activeCommodity = ref<'beef' | 'cattle' | 'usda_market' | 'cost_benefit'>('beef')
 
   /** 是否为美国 */
   const isUSA = computed(() => props.countryCode === 'usa')
+
+  /** 是否为中国 */
+  const isChina = computed(() => {
+    const code = props.countryCode?.toLowerCase()
+    return code === 'chn' || code === 'china' || code === 'ch' || code === 'cn'
+  })
+
+  /** 是否为供需平衡表 Tab（非 USDA / 非成本收益） */
+  const isBalanceSheetTab = computed(
+    () => activeCommodity.value === 'beef' || activeCommodity.value === 'cattle'
+  )
 
   /** DB 无数据(当前商品为空) */
   const hasNoData = computed(() => {
