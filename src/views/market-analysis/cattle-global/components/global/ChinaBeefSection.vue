@@ -155,7 +155,9 @@
             @click.stop="activeTab = tab.key"
           >
             {{ tab.label }}
-            <span class="cgv2-china-beef__count">{{ tab.rowCount }} 行</span>
+            <span v-if="tab.key !== 'costBenefit'" class="cgv2-china-beef__count"
+              >{{ tab.rowCount }} 行</span
+            >
           </button>
         </div>
         <button class="cgv2-china-beef__config-toggle" @click="showConfig = !showConfig">
@@ -163,8 +165,11 @@
         </button>
       </div>
 
-      <!-- 公式表 -->
-      <div class="cgv2-china-beef__table-scroll">
+      <!-- 成本收益 Tab（第 5 个 tab，独立组件） -->
+      <CostBenefitTable v-if="activeTab === 'costBenefit'" country-code="CHN" />
+
+      <!-- 公式表（4 个公式 Tab） -->
+      <div v-if="activeTab !== 'costBenefit'" class="cgv2-china-beef__table-scroll">
         <table class="cgv2-china-beef__table">
           <thead>
             <tr>
@@ -235,6 +240,7 @@
   import { ref, computed, onMounted } from 'vue'
   import ChainSection from '../charts/ChainSection.vue'
   import SparklineBar from './SparklineBar.vue'
+  import CostBenefitTable from './CostBenefitTable.vue'
   import type { ChinaTableRow, PricePoint } from '@/types/cattle-global'
   import { createRawApi } from '@/utils/http/api-base'
   import { API_PREFIX } from '@/config/app.config'
@@ -272,13 +278,19 @@
   const props = defineProps<{ data: any; open: boolean }>()
   defineEmits<{ 'update:open': [v: boolean] }>()
 
-  type TabKey = 'theoreticalCycle' | 'excessCulling' | 'endingInventory' | 'supplyDemand'
+  type TabKey =
+    | 'theoreticalCycle'
+    | 'excessCulling'
+    | 'endingInventory'
+    | 'supplyDemand'
+    | 'costBenefit'
 
   const tabs: { key: TabKey; label: string; rowCount: number }[] = [
     { key: 'theoreticalCycle', label: '理论产能循环', rowCount: 0 },
     { key: 'excessCulling', label: '多余淘汰测算', rowCount: 0 },
     { key: 'endingInventory', label: '期末存栏', rowCount: 0 },
-    { key: 'supplyDemand', label: '牛肉供需测算', rowCount: 0 }
+    { key: 'supplyDemand', label: '牛肉供需测算', rowCount: 0 },
+    { key: 'costBenefit', label: '成本收益', rowCount: 0 }
   ]
 
   const activeTab = ref<TabKey>('supplyDemand')
@@ -447,11 +459,11 @@
     return (chinaTable.value?.[activeTab.value] ?? []) as ChinaTableRow[]
   })
 
-  // 给 tabs 加 rowCount
+  // 给 tabs 加 rowCount（costBenefit 没有公式数据行）
   const tabsWithCount = computed(() =>
     tabs.map((t) => ({
       ...t,
-      rowCount: (chinaTable.value?.[t.key] ?? []).length
+      rowCount: t.key === 'costBenefit' ? 0 : (chinaTable.value?.[t.key] ?? []).length
     }))
   )
 
