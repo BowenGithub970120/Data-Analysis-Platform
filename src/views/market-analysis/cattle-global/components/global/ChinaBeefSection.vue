@@ -275,7 +275,12 @@
     '2029'
   ] as const
 
-  const props = defineProps<{ data: any; open: boolean }>()
+  const props = defineProps<{
+    data: any
+    open: boolean
+    /** 从 GlobalDashboard 传入的年份筛选列表；为空/undefined 时显示全部年份 */
+    filteredYears?: string[]
+  }>()
   defineEmits<{ 'update:open': [v: boolean] }>()
 
   type TabKey =
@@ -452,8 +457,16 @@
   const years = computed<string[]>(() => {
     const apiYears: string[] = chinaTable.value?.years ?? []
     if (apiYears.length === 0) return []
+
     // 以 CHINA_BEEF_YEARS 为基准排序，只保留后端也存在的年份
-    return CHINA_BEEF_YEARS.filter((y) => apiYears.includes(y))
+    const baseYears = CHINA_BEEF_YEARS.filter((y) => apiYears.includes(y))
+
+    // 如果 GlobalDashboard 传入了 filteredYears，进一步过滤
+    if (props.filteredYears && props.filteredYears.length > 0) {
+      return baseYears.filter((y) => props.filteredYears!.includes(y))
+    }
+
+    return baseYears
   })
 
   const activeRows = computed<ChinaTableRow[]>(() => {

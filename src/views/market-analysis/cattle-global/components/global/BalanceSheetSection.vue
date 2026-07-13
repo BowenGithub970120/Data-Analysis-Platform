@@ -213,6 +213,8 @@
     countryIcon?: string
     title: string
     countryCode?: string
+    /** 从 GlobalDashboard 传入的年份筛选列表；为空/undefined 时显示全部年份 */
+    filteredYears?: number[]
   }
 
   const props = withDefaults(defineProps<Props>(), {
@@ -402,11 +404,21 @@
 
   /** 升序年份列表 */
   const years = computed<number[]>(() => {
+    let baseYears: number[]
     if (activeCommodity.value === 'cattle') {
       const sorted: CattleBalanceRecord[] = [...cattleData.value].sort((a, b) => a.year - b.year)
-      return sorted.map((r) => r.year)
+      baseYears = sorted.map((r) => r.year)
+    } else {
+      baseYears = sortedBeef.value.map((r) => r.year)
     }
-    return sortedBeef.value.map((r) => r.year)
+
+    // 如果 GlobalDashboard 传入了 filteredYears，取交集
+    if (props.filteredYears && props.filteredYears.length > 0) {
+      const filterSet = new Set(props.filteredYears)
+      return baseYears.filter((y) => filterSet.has(y))
+    }
+
+    return baseYears
   })
 
   /** 预测年份：当前年及之后都加 E 后缀 */
