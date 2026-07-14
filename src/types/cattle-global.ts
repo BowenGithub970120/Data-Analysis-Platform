@@ -81,6 +81,10 @@ export interface ChartMeta {
   source: string
   /** 计量单位（中文）：如 BRL/arroba、USD/cwt、吨、头 等 */
   unit: string
+  /** 静态解读文字：指标含义 + 关键阈值 + 对牛肉/牧区的影响 */
+  interpretation?: string
+  /** 动态解读函数：接收最新值，返回当前状态解读 */
+  interpretLatest?: (latest: number | null) => string
 }
 
 export interface OHLCPoint {

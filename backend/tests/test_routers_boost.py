@@ -1333,7 +1333,7 @@ class TestMarketDataV2Router:
 
 
 class TestMarketInsightRouter:
-    """行情分析 API — mock MarketInsightService"""
+    """行情洞察 API — mock MarketInsightService"""
 
     @pytest.fixture
     def client(self, mock_user):

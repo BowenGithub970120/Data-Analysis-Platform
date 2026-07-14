@@ -11,6 +11,7 @@
       title="PDO 太平洋年代际振荡"
       :option="pdoOption"
       :meta="CLIMATE_META.pdo"
+      :latest-value="latestPdo"
       height="320px"
     />
     <!-- B2 太平洋暖池指数 -->
@@ -18,6 +19,7 @@
       title="太平洋暖池指数"
       :option="pacWarmpoolOption"
       :meta="CLIMATE_META.pacWarmpool"
+      :latest-value="latestPacWarmpool"
       height="320px"
     />
     <!-- B3 西半球暖池面积异常 -->
@@ -25,6 +27,7 @@
       title="西半球暖池面积异常"
       :option="whwpOption"
       :meta="CLIMATE_META.whwp"
+      :latest-value="latestWhwp"
       height="320px"
     />
   </ChainSection>
@@ -46,6 +49,19 @@
 
   const props = defineProps<{ data: ClimateData; open: boolean }>()
   defineEmits<{ 'update:open': [v: boolean] }>()
+
+  const latestPdo = computed(() => {
+    const arr = props.data.pdo
+    return arr?.length ? arr[arr.length - 1].value : null
+  })
+  const latestPacWarmpool = computed(() => {
+    const arr = props.data.pacWarmpool
+    return arr?.length ? arr[arr.length - 1].value : null
+  })
+  const latestWhwp = computed(() => {
+    const arr = props.data.whwp
+    return arr?.length ? arr[arr.length - 1].value : null
+  })
 
   const pdoOption = computed(() =>
     buildAreaChart(props.data.pdo, 'PDO 指数', '#8b5cf6', CLIMATE_META.pdo)

@@ -11,6 +11,7 @@
       title="NASA 全球温度异常（年×月热力图）"
       :option="gistempMonthlyOption"
       :meta="CLIMATE_META.gistempMonthly"
+      :latest-value="latestGistempMonthly"
       height="360px"
     />
     <!-- D2 NASA 年均温度异常趋势（Jones + DN 双线 + 阈值线） -->
@@ -18,6 +19,7 @@
       title="全球年均温度异常趋势"
       :option="gistempAnnualOption"
       :meta="CLIMATE_META.gistempAnnual"
+      :latest-value="latestGistempAnnual"
       height="360px"
     />
   </ChainSection>
@@ -40,6 +42,15 @@
 
   const props = defineProps<{ data: ClimateData; open: boolean }>()
   defineEmits<{ 'update:open': [v: boolean] }>()
+
+  const latestGistempMonthly = computed(() => {
+    const arr = props.data?.gistempMonthly
+    return arr?.length ? arr[arr.length - 1].value : null
+  })
+  const latestGistempAnnual = computed(() => {
+    const arr = props.data?.gistempAnnual
+    return arr?.length ? arr[arr.length - 1].jones : null
+  })
 
   // D1 月度热力图：复用 buildMonthlyHeatmap（输入 {date, value}）
   const gistempMonthlyOption = computed<EChartsCoreOption>(() =>
@@ -69,7 +80,6 @@
           type: 'line',
           data: jonesData,
           smooth: true,
-          connectNulls: true,
           symbol: 'none',
           lineStyle: { width: 2, color: '#ef4444' },
           itemStyle: { color: '#ef4444' },
@@ -96,7 +106,6 @@
           type: 'line',
           data: dnData,
           smooth: true,
-          connectNulls: true,
           symbol: 'none',
           lineStyle: { width: 2, color: '#3b82f6' },
           itemStyle: { color: '#3b82f6' },

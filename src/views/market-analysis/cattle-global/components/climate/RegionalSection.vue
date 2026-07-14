@@ -11,6 +11,7 @@
       title="IOD 印度洋偶极子"
       :option="iodOption"
       :meta="CLIMATE_META.iod"
+      :latest-value="latestIod"
       height="320px"
     />
     <!-- C2 AO/AAO 北极/南极振荡（双折线） -->
@@ -18,6 +19,7 @@
       title="AO / AAO 北极/南极振荡"
       :option="aoAaoOption"
       :meta="CLIMATE_META.aoAao"
+      :latest-value="latestAoAao"
       height="320px"
     />
     <!-- C3 NAO 北大西洋振荡 -->
@@ -25,6 +27,7 @@
       title="NAO 北大西洋振荡"
       :option="naoOption"
       :meta="CLIMATE_META.nao"
+      :latest-value="latestNao"
       height="320px"
     />
     <!-- C4 EA/WR 东大西洋-西俄罗斯模式 -->
@@ -32,6 +35,7 @@
       title="EA/WR 东大西洋-西俄罗斯模式"
       :option="eaWrOption"
       :meta="CLIMATE_META.eaWr"
+      :latest-value="latestEaWr"
       height="320px"
     />
     <!-- C5 遥相关 PNA/WP/EPNP（多折线） -->
@@ -39,6 +43,7 @@
       title="北半球遥相关 (PNA / WP / EPNP)"
       :option="teleconnOption"
       :meta="CLIMATE_META.teleconn"
+      :latest-value="latestTeleconn"
       height="320px"
     />
     <!-- C6 大西洋SST（异常值多折线） -->
@@ -46,6 +51,7 @@
       title="大西洋SST异常 (北/南/热带)"
       :option="atlSstOption"
       :meta="CLIMATE_META.atlSst"
+      :latest-value="latestAtlSst"
       height="320px"
     />
     <!-- C7 TNA/TSA 大西洋热带异常（双折线） -->
@@ -53,6 +59,7 @@
       title="TNA / TSA 大西洋热带异常"
       :option="tnaTsaOption"
       :meta="CLIMATE_META.tnaTsa"
+      :latest-value="latestTnaTsa"
       height="320px"
     />
     <!-- C8 TNI 热带尼诺指数 -->
@@ -60,6 +67,7 @@
       title="TNI 热带尼诺指数"
       :option="tniOption"
       :meta="CLIMATE_META.tni"
+      :latest-value="latestTni"
       height="320px"
     />
   </ChainSection>
@@ -86,6 +94,39 @@
 
   const props = defineProps<{ data: ClimateData; open: boolean }>()
   defineEmits<{ 'update:open': [v: boolean] }>()
+
+  const latestIod = computed(() => {
+    const arr = props.data.iod
+    return arr?.length ? arr[arr.length - 1].value : null
+  })
+  const latestAoAao = computed(() => {
+    const arr = props.data.aoAao
+    return arr?.length ? arr[arr.length - 1].ao : null
+  })
+  const latestNao = computed(() => {
+    const arr = props.data.nao
+    return arr?.length ? arr[arr.length - 1].value : null
+  })
+  const latestEaWr = computed(() => {
+    const arr = props.data.eaWr
+    return arr?.length ? arr[arr.length - 1].value : null
+  })
+  const latestTeleconn = computed(() => {
+    const arr = props.data.teleconn
+    return arr?.length ? arr[arr.length - 1].pna : null
+  })
+  const latestAtlSst = computed(() => {
+    const arr = props.data.atlSst
+    return arr?.length ? arr[arr.length - 1].tropAnom : null
+  })
+  const latestTnaTsa = computed(() => {
+    const arr = props.data.tnaTsa
+    return arr?.length ? arr[arr.length - 1].tna : null
+  })
+  const latestTni = computed(() => {
+    const arr = props.data.tni
+    return arr?.length ? arr[arr.length - 1].value : null
+  })
 
   // C1 IOD
   const iodOption = computed(() =>

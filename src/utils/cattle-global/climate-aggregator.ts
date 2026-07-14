@@ -12,26 +12,226 @@ import { getSourceTables } from '@/api/market/cattle-global'
 
 /** 气候图表元数据 */
 export const CLIMATE_META = {
-  oni: { frequency: '季节', source: 'NOAA CPC', unit: '℃' } as ChartMeta,
-  soi: { frequency: '月度', source: 'NOAA CPC', unit: '指数' } as ChartMeta,
-  mei: { frequency: '双月', source: 'NOAA CPC', unit: '指数' } as ChartMeta,
-  ninoSst: { frequency: '月度', source: 'NOAA CPC', unit: '℃' } as ChartMeta,
-  ninoWeekly: { frequency: '周度', source: 'NOAA CPC', unit: '℃' } as ChartMeta,
-  pdo: { frequency: '月度', source: 'NOAA PSL', unit: '指数' } as ChartMeta,
-  pacWarmpool: { frequency: '月度', source: 'NOAA PSL', unit: '指数' } as ChartMeta,
-  whwp: { frequency: '月度', source: 'NOAA PSL', unit: '异常' } as ChartMeta,
-  iod: { frequency: '月度', source: 'NOAA PSL', unit: '℃' } as ChartMeta,
-  aoAao: { frequency: '月度', source: 'NOAA CPC', unit: '指数' } as ChartMeta,
-  nao: { frequency: '月度', source: 'NOAA PSL', unit: '指数' } as ChartMeta,
-  eaWr: { frequency: '月度', source: 'NOAA PSL', unit: '指数' } as ChartMeta,
-  teleconn: { frequency: '月度', source: 'NOAA PSL', unit: '指数' } as ChartMeta,
-  atlSst: { frequency: '月度', source: 'NOAA CPC', unit: '℃' } as ChartMeta,
-  tnaTsa: { frequency: '月度', source: 'NOAA PSL', unit: '℃' } as ChartMeta,
-  tni: { frequency: '月度', source: 'NOAA PSL', unit: '指数' } as ChartMeta,
-  gistempMonthly: { frequency: '月度', source: 'NASA GISS', unit: '℃' } as ChartMeta,
-  gistempAnnual: { frequency: '年度', source: 'NASA GISS', unit: '℃' } as ChartMeta,
-  mjoVp200: { frequency: '月度聚合', source: 'NOAA CPC', unit: '速度势' } as ChartMeta,
-  olr: { frequency: '月度', source: 'NOAA CPC', unit: 'W/m²' } as ChartMeta
+  oni: {
+    frequency: '季节',
+    source: 'NOAA CPC',
+    unit: '℃',
+    interpretation:
+      'ONI（海洋尼诺指数）= Niño 3.4 区 SST 异常的 3 个月滑动平均。ONI > +0.5 持续 5 个月 = 厄尔尼诺事件；ONI < -0.5 持续 5 个月 = 拉尼娜事件。厄尔尼诺 → 巴西南部/阿根廷/澳洲东部偏旱，牛肉产量承压；拉尼娜 → 澳洲/阿根廷偏湿，牧草丰产。',
+    interpretLatest: (v: number | null) =>
+      v == null
+        ? ''
+        : v > 0.5
+          ? '当前 ONI = ' +
+            v.toFixed(2) +
+            '，处于厄尔尼诺状态（>+0.5）。巴西南部/阿根廷/澳洲东部偏旱，牛肉产量承压。'
+          : v < -0.5
+            ? '当前 ONI = ' +
+              v.toFixed(2) +
+              '，处于拉尼娜状态（<-0.5）。澳洲/阿根廷偏湿，牧草丰产。'
+            : '当前 ONI = ' + v.toFixed(2) + '，处于中性状态（-0.5~+0.5）。ENSO 无明显信号。'
+  } as ChartMeta,
+  soi: {
+    frequency: '月度',
+    source: 'NOAA CPC',
+    unit: '指数',
+    interpretation:
+      'SOI（南方涛动指数）= 塔希提与达尔文气压差。SOI < -8 = 厄尔尼诺信号；SOI > +8 = 拉尼娜信号。与 ONI 互为验证，两者一致时 ENSO 判断置信度高。',
+    interpretLatest: (v: number | null) =>
+      v == null
+        ? ''
+        : v < -8
+          ? '当前 SOI = ' + v.toFixed(1) + '，厄尔尼诺信号（<-8）。'
+          : v > 8
+            ? '当前 SOI = ' + v.toFixed(1) + '，拉尼娜信号（>+8）。'
+            : '当前 SOI = ' + v.toFixed(1) + '，中性区间。'
+  } as ChartMeta,
+  mei: {
+    frequency: '双月',
+    source: 'NOAA CPC',
+    unit: '指数',
+    interpretation:
+      'MEI（多变量ENSO指数）综合海温、气压、风、云量 5 个变量，比 ONI 更全面。> +0.5 厄尔尼诺，< -0.5 拉尼娜。与 ONI/SOI 三者交叉验证，减少单指标误判。',
+    interpretLatest: (v: number | null) =>
+      v == null
+        ? ''
+        : v > 0.5
+          ? '当前 MEI = ' + v.toFixed(2) + '，厄尔尼诺信号（>+0.5）。'
+          : v < -0.5
+            ? '当前 MEI = ' + v.toFixed(2) + '，拉尼娜信号（<-0.5）。'
+            : '当前 MEI = ' + v.toFixed(2) + '，中性。'
+  } as ChartMeta,
+  ninoSst: {
+    frequency: '月度',
+    source: 'NOAA CPC',
+    unit: '℃',
+    interpretation:
+      'Niño 1+2/3/3.4/4 四个区域的月度 SST 异常值。Niño 1+2 最敏感、波动最大；Niño 3.4 是官方 ENSO 判定基准；Niño 4 变化最慢，代表深层海洋信号。四区同步升温 = 强 ENSO 事件。',
+    interpretLatest: (v: number | null) =>
+      v == null ? '' : '当前 Niño 3.4 SST 异常 = ' + v.toFixed(2) + '℃。'
+  } as ChartMeta,
+  ninoWeekly: {
+    frequency: '周度',
+    source: 'NOAA CPC',
+    unit: '℃',
+    interpretation:
+      'Niño 各区周度 SST，高频监测 ENSO 演变。默认显示 Niño 3.4 区（ENSO 官方基准）。周度数据比月度提前 2-4 周捕捉趋势转向，适合跟踪实时 ENSO 状态。',
+    interpretLatest: (v: number | null) =>
+      v == null ? '' : '最新 Niño 3.4 周度 SST 异常 = ' + v.toFixed(2) + '℃。'
+  } as ChartMeta,
+  pdo: {
+    frequency: '月度',
+    source: 'NOAA PSL',
+    unit: '指数',
+    interpretation:
+      'PDO（太平洋年代际振荡）= 北太平洋 SST 异常的 20-30 年周期。正相位（暖）放大厄尔尼诺效应，负相位（冷）放大拉尼娜效应。当前处于负相位则拉尼娜对牧区的影响被放大。',
+    interpretLatest: (v: number | null) =>
+      v == null
+        ? ''
+        : v > 0
+          ? '当前 PDO = ' + v.toFixed(2) + '，正相位（暖），放大厄尔尼诺效应。'
+          : '当前 PDO = ' + v.toFixed(2) + '，负相位（冷），放大拉尼娜效应。'
+  } as ChartMeta,
+  pacWarmpool: {
+    frequency: '月度',
+    source: 'NOAA PSL',
+    unit: '指数',
+    interpretation:
+      '太平洋暖池指数 = 西太平洋暖水区面积/强度。暖池扩张 → 厄尔尼诺倾向增强，澳洲/印尼偏旱；暖池收缩 → 拉尼娜倾向。是 ENSO 的前瞻指标。',
+    interpretLatest: (v: number | null) =>
+      v == null ? '' : '当前太平洋暖池指数 = ' + v.toFixed(2) + '。'
+  } as ChartMeta,
+  whwp: {
+    frequency: '月度',
+    source: 'NOAA PSL',
+    unit: '异常',
+    interpretation:
+      '西半球暖池面积异常 = 大西洋+东太平洋暖水区。面积扩大 → 大西洋飓风季活跃，美国东南部降水偏多；墨西哥湾牧区需关注洪水风险。',
+    interpretLatest: (v: number | null) => (v == null ? '' : '当前 WHWP = ' + v.toFixed(2) + '。')
+  } as ChartMeta,
+  iod: {
+    frequency: '月度',
+    source: 'NOAA PSL',
+    unit: '℃',
+    interpretation:
+      'IOD（印度洋偶极子）= 西印度洋减东印度洋 SST 差。正 IOD（> +0.4）→ 澳洲东南部干旱、东非多雨；负 IOD（< -0.4）→ 澳洲湿润。正 IOD + 厄尔尼诺同时发生 = 澳洲牧区双重干旱打击。',
+    interpretLatest: (v: number | null) =>
+      v == null
+        ? ''
+        : v > 0.4
+          ? '当前 IOD = ' + v.toFixed(2) + '，正相位（>+0.4），澳洲东南部偏旱。'
+          : v < -0.4
+            ? '当前 IOD = ' + v.toFixed(2) + '，负相位（<-0.4），澳洲湿润。'
+            : '当前 IOD = ' + v.toFixed(2) + '，中性。'
+  } as ChartMeta,
+  aoAao: {
+    frequency: '月度',
+    source: 'NOAA CPC',
+    unit: '指数',
+    interpretation:
+      'AO（北极涛动）/AAO（南极涛动）= 极地与中纬度气压差的环形模态。正相位 → 极地冷空气被锁住，中纬度偏暖；负相位 → 冷空气南下，美国/欧洲/阿根廷可能出现寒潮，影响越冬牧草。',
+    interpretLatest: (v: number | null) =>
+      v == null
+        ? ''
+        : v > 0
+          ? '当前 AO = ' + v.toFixed(2) + '，正相位，冷空气被锁在极地，中纬度偏暖。'
+          : '当前 AO = ' + v.toFixed(2) + '，负相位，冷空气可能南下影响牧区。'
+  } as ChartMeta,
+  nao: {
+    frequency: '月度',
+    source: 'NOAA PSL',
+    unit: '指数',
+    interpretation:
+      'NAO（北大西洋涛动）= 冰岛低压与亚速尔高压的跷跷板。正 NAO → 美国东部/北欧暖湿，欧洲牧草生长季延长；负 NAO → 美国东部冷冬、欧洲干冷，饲料成本上升。',
+    interpretLatest: (v: number | null) =>
+      v == null
+        ? ''
+        : v > 0
+          ? '当前 NAO = ' + v.toFixed(2) + '，正相位，美国东部/北欧暖湿。'
+          : '当前 NAO = ' + v.toFixed(2) + '，负相位，美国东部/欧洲偏冷，饲料成本承压。'
+  } as ChartMeta,
+  eaWr: {
+    frequency: '月度',
+    source: 'NOAA PSL',
+    unit: '指数',
+    interpretation:
+      'EA/WR（东大西洋-西俄罗斯模式）影响欧亚大陆夏季降水分布。正相位 → 西欧偏湿、俄罗斯偏旱；负相位反之。影响欧洲饲料谷物产区（法国/德国/黑海）的产量预期。',
+    interpretLatest: (v: number | null) => (v == null ? '' : '当前 EA/WR = ' + v.toFixed(2) + '。')
+  } as ChartMeta,
+  teleconn: {
+    frequency: '月度',
+    source: 'NOAA PSL',
+    unit: '指数',
+    interpretation:
+      '全球遥相关综合指标，展示 ENSO 信号向全球各区域的传导强度。用于判断当前 ENSO 事件对具体牧区的影响是否被其他气候模式抵消或增强。',
+    interpretLatest: (v: number | null) =>
+      v == null ? '' : '当前遥相关指数 = ' + v.toFixed(2) + '。'
+  } as ChartMeta,
+  atlSst: {
+    frequency: '月度',
+    source: 'NOAA CPC',
+    unit: '℃',
+    interpretation:
+      '大西洋 SST 异常（热带北大西洋 + 热带南大西洋）。热带北大西洋偏暖 → 巴西东北部干旱、亚马逊南部降水减少，影响巴西牛肉主产区的牧草生长。',
+    interpretLatest: (v: number | null) =>
+      v == null ? '' : '当前大西洋 SST 异常 = ' + v.toFixed(2) + '℃。'
+  } as ChartMeta,
+  tnaTsa: {
+    frequency: '月度',
+    source: 'NOAA PSL',
+    unit: '℃',
+    interpretation:
+      'TNA（热带北大西洋）/TSA（热带南大西洋）SST 指数。TNA 偏暖 → 影响北大西洋飓风季 + 西非季风；TSA 偏暖 → 影响巴西南部降水。两者均与巴西牧区相关。',
+    interpretLatest: (v: number | null) => (v == null ? '' : '当前 TNA = ' + v.toFixed(2) + '℃。')
+  } as ChartMeta,
+  tni: {
+    frequency: '月度',
+    source: 'NOAA PSL',
+    unit: '指数',
+    interpretation:
+      'TNI（跨尼诺指数）= Niño 1+2 减 Niño 4 的 SST 差，衡量 ENSO 的东西梯度。正值 = 东太平洋型厄尔尼诺（传统型），负值 = 中太平洋型（Modoki）。不同类型对全球牧区的影响路径不同。',
+    interpretLatest: (v: number | null) => (v == null ? '' : '当前 TNI = ' + v.toFixed(2) + '。')
+  } as ChartMeta,
+  gistempMonthly: {
+    frequency: '月度',
+    source: 'NASA GISS',
+    unit: '℃',
+    interpretation:
+      'NASA GISS 全球地表温度异常（月度热力图）。色块越红 = 该月越暖。近 10 年几乎全红 → 全球变暖趋势明确，长期推高牧区热应激风险和饲料成本。',
+    interpretLatest: (v: number | null) =>
+      v == null ? '' : '最新全球温度异常 = ' + v.toFixed(2) + '℃（相对 1951-1980 均值）。'
+  } as ChartMeta,
+  gistempAnnual: {
+    frequency: '年度',
+    source: 'NASA GISS',
+    unit: '℃',
+    interpretation:
+      'NASA GISS 全球年均温度异常趋势。逐年上升趋势 = 全球变暖加速，牧区极端高温事件频率增加。',
+    interpretLatest: (v: number | null) =>
+      v == null ? '' : '最新年均温度异常 = ' + v.toFixed(2) + '℃。'
+  } as ChartMeta,
+  mjoVp200: {
+    frequency: '月度聚合',
+    source: 'NOAA CPC',
+    unit: '速度势',
+    interpretation:
+      'MJO（热带季节内振荡）200hPa 速度势。MJO 是 30-60 天周期的热带对流脉冲，影响季风爆发和降水分布。MJO 活跃相位 → 澳洲北部/印尼降水偏多，有利牧草。',
+    interpretLatest: (v: number | null) =>
+      v == null ? '' : '当前 MJO 200hPa 速度势 = ' + v.toFixed(2) + '。'
+  } as ChartMeta,
+  olr: {
+    frequency: '月度',
+    source: 'NOAA CPC',
+    unit: 'W/m²',
+    interpretation:
+      'OLR（向外长波辐射）异常。OLR 偏低 = 云量多/对流强/降水多；OLR 偏高 = 晴空/干旱。是监测热带牧区（巴西/澳洲）降水的辅助指标。',
+    interpretLatest: (v: number | null) =>
+      v == null
+        ? ''
+        : v < 0
+          ? '当前 OLR = ' + v.toFixed(2) + '，偏低 → 云量多/降水多。'
+          : '当前 OLR = ' + v.toFixed(2) + '，偏高 → 晴空/偏旱。'
+  } as ChartMeta
 }
 
 const EMPTY_CLIMATE: ClimateData = {
@@ -110,9 +310,9 @@ export async function aggregateClimateData(
       if (table.startsWith('_meta') || table === 'fetch_state' || table === 'sqlite_sequence')
         continue
       try {
-        // NASA GISTEMP / IOD 等大表用 10000 单页拿全；带 dateRange 时后端 SQL 已过滤，1 页即可
-        const pageSize =
-          table === 'nasa_gistemp' || table === 'iod' || table === 'pdo' ? 10000 : undefined
+        // 统一 pageSize=10000 单页拿全（气候表最大 3538 行，避免白名单遗漏导致截断）
+        // 带 dateRange 时后端 SQL 已过滤，1 页即可
+        const pageSize = 10000
         const { columns, rows } = await fetchAllPages(
           'climate',
           table,
@@ -379,11 +579,11 @@ export async function aggregateClimateData(
         }
       }
       // 年均（Jones + DN 双线）
+      // 未结束年份 annual_jd/annual_dn 为 null，跳过不显示
+      if (r.annual_jd == null && r.annual_dn == null) continue
       const jones = num(r.annual_jd)
       const dn = num(r.annual_dn)
-      if (jones != null || dn != null) {
-        gistempAnnual.push({ date: normDate(String(r.year)), jones, dn })
-      }
+      gistempAnnual.push({ date: normDate(String(r.year)), jones, dn })
     }
 
     // ── E1 MJO 200hPa 速度势（按月聚合，避免日度数据过大）──

@@ -11,6 +11,7 @@
       title="ONI 海洋尼诺指数"
       :option="oniOption"
       :meta="CLIMATE_META.oni"
+      :latest-value="latestOni"
       height="320px"
     />
     <!-- A2 SOI 南方涛动指数（双柱：原始+三月滑动平均） -->
@@ -18,6 +19,7 @@
       title="SOI 南方涛动指数"
       :option="soiOption"
       :meta="CLIMATE_META.soi"
+      :latest-value="latestSoi"
       height="320px"
     />
     <!-- A3 MEI 多变量ENSO指数（±0.5 阈值） -->
@@ -25,6 +27,7 @@
       title="MEI 多变量ENSO指数"
       :option="meiOption"
       :meta="CLIMATE_META.mei"
+      :latest-value="latestMei"
       height="320px"
     />
     <!-- A4 Niño各区SST月度（4 区多折线） -->
@@ -32,6 +35,7 @@
       title="Niño各区SST（月度异常）"
       :option="ninoSstAnomOption"
       :meta="CLIMATE_META.ninoSst"
+      :latest-value="latestNinoSst"
       height="320px"
     />
     <!-- A5 Niño各区SST周度（带 select 选择区） -->
@@ -39,6 +43,7 @@
       title="Niño各区SST（周度）"
       :option="ninoWeeklyOption"
       :meta="CLIMATE_META.ninoWeekly"
+      :latest-value="latestNinoWeekly"
       height="320px"
     >
       <template #actions>
@@ -73,6 +78,28 @@
 
   // ── A5 周度区域选择（默认显示 Niño 3.4，ENSO 官方判定基准）──
   const selectedRegion = ref<(typeof NINO_REGIONS)[number]['key']>('nino34')
+
+  // ── 最新值计算 ──
+  const latestOni = computed(() => {
+    const arr = props.data.oni
+    return arr?.length ? arr[arr.length - 1].value : null
+  })
+  const latestSoi = computed(() => {
+    const arr = props.data.soi
+    return arr?.length ? arr[arr.length - 1].value : null
+  })
+  const latestMei = computed(() => {
+    const arr = props.data.mei
+    return arr?.length ? arr[arr.length - 1].value : null
+  })
+  const latestNinoSst = computed(() => {
+    const arr = props.data.ninoSstAnom
+    return arr?.length ? arr[arr.length - 1].nino34 : null
+  })
+  const latestNinoWeekly = computed(() => {
+    const arr = props.data.ninoWeekly
+    return arr?.length ? arr[arr.length - 1].nino34 : null
+  })
 
   // ── A1 ONI：正负分色柱状图（±0.5 阈值）──
   const oniOption = computed(() =>

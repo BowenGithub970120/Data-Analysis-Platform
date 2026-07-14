@@ -106,11 +106,46 @@
       />
     </div>
 
-    <!-- 表格 -->
+    <!-- 指标解读（可折叠） -->
     <div
-      v-show="viewMode === 'table' && !loading && !error"
-      class="mac-chart-card__table"
+      v-if="
+        (meta?.interpretation || (meta?.interpretLatest && latestValue != null)) &&
+        !loading &&
+        !error
+      "
+      v-show="viewMode === 'chart'"
+      class="mac-chart-card__interpretation"
     >
+      <button
+        class="mac-chart-card__interpretation-toggle"
+        @click="showInterpretation = !showInterpretation"
+      >
+        <span>📖 指标解读</span>
+        <svg
+          :class="{ 'is-expanded': showInterpretation }"
+          viewBox="0 0 24 24"
+          width="12"
+          height="12"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+      <div v-show="showInterpretation" class="mac-chart-card__interpretation-body">
+        <p v-if="meta?.interpretation">{{ meta.interpretation }}</p>
+        <p
+          v-if="meta?.interpretLatest && latestValue != null"
+          class="mac-chart-card__interpretation-dynamic"
+        >
+          {{ meta.interpretLatest(latestValue) }}
+        </p>
+      </div>
+    </div>
+
+    <!-- 表格 -->
+    <div v-show="viewMode === 'table' && !loading && !error" class="mac-chart-card__table">
       <ElTable
         v-if="tableRows.length"
         :data="tableRows"
@@ -203,9 +238,17 @@
       loading?: boolean
       error?: string | null
       height?: string
-      meta?: { frequency?: string; source?: string; unit?: string }
+      meta?: {
+        frequency?: string
+        source?: string
+        unit?: string
+        interpretation?: string
+        interpretLatest?: (v: number | null) => string
+      }
       badge?: string
       chartEvents?: Record<string, (params: any, chart?: any) => void>
+      /** 最新数据值，用于动态解读 */
+      latestValue?: number | null
     }>(),
     {
       loading: false,
@@ -213,7 +256,8 @@
       height: '360px',
       meta: undefined,
       badge: '',
-      chartEvents: undefined
+      chartEvents: undefined,
+      latestValue: null
     }
   )
 
@@ -221,6 +265,7 @@
 
   const viewMode = ref<'chart' | 'table'>('chart')
   const showModal = ref(false)
+  const showInterpretation = ref(false)
   const modalContainerRef = ref<HTMLElement>()
   let modalChart: echarts.ECharts | null = null
 
@@ -418,36 +463,41 @@
       box-shadow 0.2s ease,
       border-color 0.2s ease;
   }
+
   .mac-chart-card:hover {
     box-shadow: var(--shadow-sm);
   }
 
   .mac-chart-card__header {
     display: flex;
+    flex-shrink: 0;
+    gap: 8px;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 8px;
-    margin-bottom: var(--space-4, 16px);
+
     /* 确保标题区域与下方图表有足够间距，避免重叠 */
     min-height: fit-content;
-    flex-shrink: 0;
+    margin-bottom: var(--space-4, 16px);
   }
+
   .mac-chart-card__title-group {
     display: flex;
+    flex: 1;
     flex-direction: column;
     gap: 4px;
-    flex: 1;
     min-width: 0;
   }
+
   .mac-chart-card__title {
     display: flex;
-    align-items: center;
     gap: 6px;
+    align-items: center;
     margin: 0;
     font-size: 15px;
     font-weight: 600;
     color: var(--text-primary, #303133);
   }
+
   .mac-chart-card__badge {
     display: inline-flex;
     align-items: center;
@@ -455,46 +505,48 @@
     font-size: 11px;
     font-weight: 500;
     color: var(--art-primary, #5b8def);
-    background: var(--art-primary-10, rgba(91, 141, 239, 0.1));
+    background: var(--art-primary-10, rgb(91 141 239 / 10%));
     border-radius: var(--radius-xs, 4px);
   }
-  .mac-chart-card__meta {
-    display: flex;
-    gap: 12px;
-    font-size: 11px;
-    color: var(--text-secondary, #909399);
-    line-height: 1.4;
-  }
-  .mac-chart-card__meta span {
-    white-space: nowrap;
-  }
+
   .mac-chart-card__meta {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 12px;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--text-secondary, #909399);
   }
+
+  .mac-chart-card__meta span {
+    white-space: nowrap;
+  }
+
   .mac-meta-tag {
     display: inline-flex;
     align-items: center;
     padding: 1px 8px;
     font-size: 12px;
     color: var(--text-muted, #909399);
+    white-space: nowrap;
     background: var(--bg-secondary, #f5f7fa);
     border: 1px solid var(--default-border, #ebeef5);
     border-radius: var(--radius-sm, 4px);
-    white-space: nowrap;
   }
+
   .mac-chart-card__actions {
     display: flex;
-    align-items: center;
     gap: 4px;
+    align-items: center;
     opacity: 0;
     transition: opacity 0.2s ease;
   }
+
   .mac-chart-card:hover .mac-chart-card__actions,
   .mac-chart-card:focus-within .mac-chart-card__actions {
     opacity: 1;
   }
+
   .mac-icon-btn {
     display: inline-flex;
     align-items: center;
@@ -512,27 +564,31 @@
       border-color 0.2s,
       background 0.2s;
   }
+
   .mac-icon-btn:hover {
     color: var(--art-primary, #5b8def);
+    background: var(--art-primary-10, rgb(91 141 239 / 6%));
     border-color: var(--art-primary, #5b8def);
-    background: var(--art-primary-10, rgba(91, 141, 239, 0.06));
   }
 
   .mac-chart-card__skeleton,
   .mac-chart-card__body,
   .mac-chart-card__table {
-    width: 100%;
     flex-shrink: 0;
+    width: 100%;
   }
+
   .mac-chart-card__body {
     /* 确保 ECharts 实例与上方标题区域有足够间距 */
     padding-top: var(--space-1, 4px);
   }
+
   .mac-chart-card__modal-body {
     width: 100%;
     height: 70vh;
     min-height: 400px;
   }
+
   .mac-chart-card__modal-footer {
     display: flex;
     gap: 8px;
@@ -540,12 +596,71 @@
     justify-content: flex-end;
   }
 
-  @media (max-width: 767.98px) {
+  @media (width <= 767.98px) {
     .mac-chart-card {
       padding: 12px;
     }
+
     .mac-chart-card__title {
       font-size: 14px;
     }
+  }
+
+  /* ── 指标解读 ── */
+  .mac-chart-card__interpretation {
+    padding-top: 8px;
+    margin-top: 8px;
+    border-top: 1px dashed var(--default-border, #ebeef5);
+  }
+
+  .mac-chart-card__interpretation-toggle {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    padding: 2px 0;
+    font-size: 12px;
+    color: var(--text-muted, #909399);
+    cursor: pointer;
+    background: none;
+    border: none;
+    transition: color 0.2s;
+
+    &:hover {
+      color: var(--art-primary, #5b8def);
+    }
+
+    svg {
+      transition: transform 0.2s;
+
+      &.is-expanded {
+        transform: rotate(180deg);
+      }
+    }
+  }
+
+  .mac-chart-card__interpretation-body {
+    padding: 10px 12px;
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--text-secondary, #606266);
+    background: var(--bg-secondary, #f5f7fa);
+    border-left: 3px solid var(--art-primary, #5b8def);
+    border-radius: 0 var(--radius-sm, 6px) var(--radius-sm, 6px) 0;
+
+    p {
+      margin: 0;
+    }
+
+    p + p {
+      padding-top: 8px;
+      margin-top: 8px;
+      border-top: 1px dashed var(--default-border, #ebeef5);
+    }
+  }
+
+  .mac-chart-card__interpretation-dynamic {
+    font-weight: 500;
+    color: var(--art-primary, #5b8def);
   }
 </style>

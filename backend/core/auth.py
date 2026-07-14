@@ -458,7 +458,7 @@ if _IS_PRODUCTION and not SUPABASE_URL and (not SUPABASE_JWT_SECRET or _is_fake_
 #
 #   安全审计结论（2026-06-20 GStack 全检）:
 #   - 基础设施类（/health, /docs, /metrics）安全，保持公开 [OK]
-#   - 行情分析类（/market-insight/*, /factor/*）：标注"纯读"但可能暴露分析数据
+#   - 行情洞察类（/market-insight/*, /factor/*）：标注"纯读"但可能暴露分析数据
 #   - 模拟交易类（/paper/orders, /paper/positions）：按 account_id 查询，
 #     需确认有用户隔离校验，否则存在越权风险 [WARN]
 #   - sktime 结果类（/results/）：模型输出可能含敏感数据 [WARN]
@@ -473,7 +473,7 @@ DEFAULT_PUBLIC_PATH_PREFIXES: tuple[str, ...] = (
     "/docs",
     "/redoc",
     "/openapi.json",
-    # --- 行情分析（纯读，除 /report 需认证）---
+    # --- 行情洞察（纯读，除 /report 需认证）---
     "/api/market-insight/source-config",  # GET 行情数据源配置
     "/api/market-insight/history-table",  # GET 历史表
     # "/api/market-insight/report",  # [FAIL] 移除：ML 计算端点，必须认证
