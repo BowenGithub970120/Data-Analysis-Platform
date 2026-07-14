@@ -380,29 +380,11 @@ def _predict_single_country(
         if pd.api.types.is_numeric_dtype(df[col]):
             df[col] = df[col].ffill()
 
-    # ── P0 前置：预计算训练/测试分割点 ──────────────────────────────
-    # 在因子桥接前计算，以便 PCA 仅在训练集上拟合。
+    # ── 预计算训练/测试分割点 ──────────────────────────────
     min_test_for_split = max(2, int(len(df) * 0.15))
-    train_size_for_factors = len(df) - min_test_for_split
-    if train_size_for_factors < min_train:
-        train_size_for_factors = 0  # 0 表示退回到全量（向后兼容）
-
-    # ── 因子桥接：PCA 降维注入因子得分列 ──────────────────────────────
-    # P2: 仅在训练集部分拟合 StandardScaler/PCA，避免测试集泄露
-    factor_info: dict[str, Any] | None = None
-    factor_cols: list[str] = []
-    try:
-        from .factor_bridge import compute_factor_scores, should_use_factor_scores
-
-        if should_use_factor_scores(df, col_key, runtime_config):
-            df, factor_cols, factor_info = compute_factor_scores(
-                df,
-                target_col=col_key,
-                fit_end_idx=train_size_for_factors if train_size_for_factors > 0 else None,
-            )
-            logger.debug("国家 %s 注入 %d 个因子得分列", country_key, len(factor_cols))
-    except Exception:
-        logger.debug("国家 %s 因子桥接跳过（数据不足或异常）", country_key, exc_info=True)
+    split_idx_for_test = len(df) - min_test_for_split
+    if split_idx_for_test < min_train:
+        split_idx_for_test = 0  # 0 表示退回到全量
 
     optimized_params: dict[str, Any] | None = None
 
@@ -413,9 +395,7 @@ def _predict_single_country(
     # 传递给 choose_total_model：optimized_params 优先，否则用 country_config 的手动参数
     used_params = optimized_params or model_params
 
-    # ── 数据泄露修复 P0：使用预计算的训练/测试分割 ──────────────────
-    # 模型仅在训练集上选择和评估，独立测试集用于样本外指标计算。
-    split_idx_for_test = train_size_for_factors  # 已在因子桥接前预计算
+    # ── 数据泄露修复：使用预计算的训练/测试分割 ──────────────────
     if split_idx_for_test <= 0:
         # 数据太少无法分割，退回到全量训练（向后兼容旧行为）
         train_df_full = df.copy()
@@ -424,7 +404,6 @@ def _predict_single_country(
     else:
         train_df_full = df.iloc[:split_idx_for_test].copy()
         test_df = df.iloc[split_idx_for_test:].copy()
-        # split_idx_for_test already set from train_size_for_factors above
 
     try:
         model, all_models, _, _ = choose_total_model(
