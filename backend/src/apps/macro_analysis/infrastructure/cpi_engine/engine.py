@@ -74,11 +74,13 @@ class CPICpiForecast:
         self.sub_models = {}  # 子项 SARIMAX 模型缓存
         self.sub_weights = {}  # 子项权重（方案A合成用）
         self._sub_exog_cols = None  # 方案B：子项预测列名（用于 food_ring 外生变量）
-        self.food_sub_mode = "sub_synthesis"  # 食品子项建模模式（由 services 层注入）
+        self.food_sub_mode = "hybrid"  # 食品子项建模模式（由 services 层注入）
         self._staged_models = None  # 分阶段训练结果
         self._staged_fusion_weights = None  # 分阶段融合权重
         self.hw_sub_models = {}   # {endog_col: HoltWintersResults | None}
         self.hw_sub_params = {}   # {endog_col: {trend, seasonal, ...}}
+        self.sub_model_types = {}     # {endog_col: "sarimax" | "hw"} — hybrid 模式用
+        self.hybrid_sub_models = {}   # {endog_col: SARIMAX | HoltWinters | None} — hybrid 模式用
 
     # ═══════════════════════════════════════════════════════════════
     #  数据加载与预处理
@@ -278,6 +280,36 @@ class CPICpiForecast:
         -------
         pd.DataFrame
         """
+        if self.food_sub_mode == "hybrid" and self.sub_model_types:
+            import pandas as _pd
+
+            from .config import SUB_ENDOG_MAP
+            from .evaluator import evaluate_sub_items
+            from .hw_subitem import eval_sub_items_hw
+
+            sarimax_endog = [k for k, v in self.sub_model_types.items() if v == "sarimax"]
+            hw_endog = [k for k, v in self.sub_model_types.items() if v == "hw"]
+
+            dfs = []
+            if sarimax_endog:
+                dfs.append(evaluate_sub_items(
+                    data=self.data,
+                    sub_orders=self.sub_best_orders,
+                    sub_endog_map={k: SUB_ENDOG_MAP.get(k) for k in sarimax_endog},
+                    start=start, end=end,
+                ))
+            if hw_endog:
+                dfs.append(eval_sub_items_hw(
+                    data=self.data,
+                    hw_models={k: self.hybrid_sub_models.get(k) for k in hw_endog},
+                    start=start, end=end,
+                    sub_endog_list=hw_endog,
+                ))
+
+            if dfs:
+                return _pd.concat(dfs, ignore_index=True)
+            return _pd.DataFrame()
+
         if self.food_sub_mode == "hw_synthesis":
             from .config import SUB_ENDOG_MAP
             from .hw_subitem import eval_sub_items_hw
@@ -428,8 +460,35 @@ class CPICpiForecast:
                     end_date=end_date,
                 )
             )
+        elif self.food_sub_mode == "hybrid":
+            if not self.hw_sub_params:
+                self.grid_search_hw_params()
+            if not self.sub_best_orders:
+                self.grid_search_sub_orders()
+            from .sarimax import train_sub_models_hybrid
+
+            self.hybrid_sub_models, self.sub_model_types = train_sub_models_hybrid(
+                data=self.data,
+                sub_endog_map=SUB_ENDOG_MAP,
+                sub_best_orders=self.sub_best_orders,
+                hw_params=self.hw_sub_params,
+            )
+            from .sarimax import train_long_models
+
+            self.model_food_long = None
+            self._sub_exog_cols = None
+            _, self.model_nonfood_long, self.train_end_date = train_long_models(
+                data=self.data,
+                food_exog=self.best_long_exog["food"],
+                nonfood_exog=self.best_long_exog["nonfood"],
+                long_params=self.long_params,
+                train_window_months=self.train_window_months,
+                end_date=end_date,
+            )
+
         elif self.food_sub_mode == "hw_synthesis":
             # ══ HW 合成：子项 Holt-Winters 加权合成 food_ring，不训练 food_ring SARIMAX ══
+            logger.warning("hw_synthesis 模式已废弃，建议切换到 hybrid 模式")
             # 训练子项 HW 模型
             if not self.hw_sub_params:
                 self.grid_search_hw_params()
@@ -554,6 +613,49 @@ class CPICpiForecast:
 
             result = pd.DataFrame(cpi_fv)
             result.index.name = "date"
+            return result
+
+        if self.food_sub_mode == "hybrid" and self.model_food_long is None:
+            if not self.hybrid_sub_models:
+                return pd.DataFrame()
+            sub_fv_dict = {}
+            for endog_col, model in self.hybrid_sub_models.items():
+                if model is None:
+                    continue
+                sub_fv_dict[endog_col] = model.fittedvalues
+            if not sub_fv_dict:
+                return pd.DataFrame()
+            if self.model_nonfood_long is None:
+                return pd.DataFrame()
+            nf_fv = self.model_nonfood_long.fittedvalues
+            import numpy as np
+            all_idx = nf_fv.index
+            for fv in sub_fv_dict.values():
+                all_idx = all_idx.union(fv.index)
+            sub_w_vals = {}
+            for endog_col, ws in self.sub_weights.items():
+                if ws is not None and len(ws.dropna()) > 0:
+                    sub_w_vals[endog_col] = ws.dropna().iloc[-12:].mean()
+            food_fv = pd.Series(0.0, index=all_idx)
+            effective_w_sum = pd.Series(0.0, index=all_idx)
+            for col, w in sub_w_vals.items():
+                if col not in sub_fv_dict:
+                    continue
+                fv = sub_fv_dict[col].reindex(all_idx)
+                mask = fv.notna()
+                food_fv[mask] += fv[mask] * w
+                effective_w_sum[mask] += w
+            valid = effective_w_sum > 0
+            food_fv[valid] /= effective_w_sum[valid]
+            food_fv[~valid] = np.nan
+            fw_reindexed = self.food_weight.reindex(all_idx).dropna()
+            fw = fw_reindexed.iloc[-12:].mean() / 100 if len(fw_reindexed) > 0 else 0.30
+            nf_reindexed = nf_fv.reindex(all_idx)
+            cpi_fv = food_fv * fw + nf_reindexed * (1 - fw)
+            cpi_fv.name = "cpi_ring"
+            result = pd.DataFrame(cpi_fv)
+            result.index.name = "date"
+            logger.info("Hybrid 拟合值: %d 个月 | cpi_ring 均值=%.4f", len(result), result["cpi_ring"].mean())
             return result
 
         if self.food_sub_mode == "hw_synthesis" and self.model_food_long is None:
@@ -753,8 +855,66 @@ class CPICpiForecast:
                 data=self.data,
             )
 
+        # ══ Hybrid 混合：SARIMAX优先 + HW回退 ══
+        if self.food_sub_mode == "hybrid":
+            import numpy as np
+
+            from .forecaster import _compute_cpi_yoy, forecast_sub_items_hybrid, sub_synthesis_forecast
+
+            sub_pred = forecast_sub_items_hybrid(
+                self.hybrid_sub_models, self.sub_model_types, steps, exog_fut, SUB_ENDOG_MAP
+            )
+            sub_pred.index = exog_fut.index[:steps]
+
+            nonfood_exog_cols = [c for c in self.best_long_exog["nonfood"] if c in exog_fut.columns]
+            if self.model_nonfood_long and nonfood_exog_cols:
+                nf_pred_obj = self.model_nonfood_long.get_forecast(steps, exog=exog_fut[nonfood_exog_cols])
+                nf_pred = nf_pred_obj.predicted_mean
+                try:
+                    nf_se = nf_pred_obj.summary_frame().iloc[:, 1]
+                except Exception:
+                    import pandas as _pd
+                    nf_se = _pd.Series(0.0, index=nf_pred.index)
+            else:
+                nf_pred = pd.Series(0.0, index=exog_fut.index[:steps])
+                nf_se = pd.Series(0.0, index=exog_fut.index[:steps])
+
+            sub_w_vals = {}
+            for endog_col, ws in self.sub_weights.items():
+                if ws is not None and len(ws.dropna()) > 0:
+                    sub_w_vals[endog_col] = ws.dropna().iloc[-12:].mean()
+
+            food_weight_pct = self.food_weight.iloc[-12:].mean()
+            result = sub_synthesis_forecast(sub_pred, sub_w_vals, food_weight_pct, nonfood_pred=nf_pred)
+            result["nonfood_ring"] = nf_pred.values
+
+            w = self.food_weight.iloc[-12:].mean() / 100
+            combined_se = (1 - w) * nf_se.values
+            z = 1.96
+            result["lower"] = result["cpi_ring"] - z * combined_se
+            result["upper"] = result["cpi_ring"] + z * combined_se
+
+            hist_ring = self.data["cpi_ring"].dropna().iloc[-11:].values
+            result["cpi_yoy"] = _compute_cpi_yoy(result["cpi_ring"], hist_ring, steps)
+
+            for col in sub_pred.columns:
+                result[col] = sub_pred[col].values
+
+            sub_cols = [c for c in result.columns if c.startswith("food_") and c.endswith("_ring")]
+            if sub_cols:
+                sarimax_n = sum(1 for v in self.sub_model_types.values() if v == "sarimax")
+                hw_n = sum(1 for v in self.sub_model_types.values() if v == "hw")
+                logger.info("Hybrid 子项预测汇总（未来 %d 期 | SARIMAX:%d HW:%d）:", steps, sarimax_n, hw_n)
+                for col in sub_cols:
+                    vals = result[col].values
+                    mean_val = np.nanmean(vals) if len(vals) > 0 else float('nan')
+                    logger.info("  %-20s | 均值=%.4f | 范围=[%.4f, %.4f]", col, mean_val, np.nanmin(vals), np.nanmax(vals))
+
+            return result
+
         # ══ HW 合成：子项 Holt-Winters 加权合成 food_ring ══
         if self.food_sub_mode == "hw_synthesis":
+            logger.warning("hw_synthesis 模式已废弃，建议切换到 hybrid 模式")
             import numpy as np
 
             from .forecaster import _compute_cpi_yoy, sub_synthesis_forecast
@@ -966,6 +1126,31 @@ class CPICpiForecast:
             含 food_ring, cpi_ring 及 6 个子项环比列
         """
         from .forecaster import forecast_sub_items, sub_synthesis_forecast
+
+        if self.food_sub_mode == "hybrid":
+            from .forecaster import forecast_sub_items_hybrid, sub_synthesis_forecast
+
+            sub_pred = forecast_sub_items_hybrid(
+                self.hybrid_sub_models, self.sub_model_types, steps, exog_fut, SUB_ENDOG_MAP
+            )
+            sub_pred.index = exog_fut.index[:steps]
+
+            nonfood_exog = [c for c in self.best_long_exog["nonfood"] if c in exog_fut.columns]
+            if self.model_nonfood_long and nonfood_exog:
+                nf_pred = self.model_nonfood_long.get_forecast(steps, exog=exog_fut[nonfood_exog]).predicted_mean
+            else:
+                nf_pred = pd.Series(0.0, index=exog_fut.index[:steps])
+
+            sub_w_vals = {}
+            for endog_col, ws in self.sub_weights.items():
+                if ws is not None and len(ws.dropna()) > 0:
+                    sub_w_vals[endog_col] = ws.dropna().iloc[-12:].mean()
+
+            food_weight_pct = self.food_weight.iloc[-12:].mean()
+            result = sub_synthesis_forecast(sub_pred, sub_w_vals, food_weight_pct, nonfood_pred=nf_pred)
+            for col in sub_pred.columns:
+                result[col] = sub_pred[col]
+            return result
 
         if self.food_sub_mode == "hw_synthesis":
             from .hw_subitem import forecast_sub_items_hw
