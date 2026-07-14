@@ -313,6 +313,8 @@ export function runTraining(refreshCharts: () => Promise<void>): () => Promise<v
       store.topDownTotalForecast = reportData.topDownTotalForecast ?? null
       store.topDownTotalTimeline = reportData.topDownTotalTimeline ?? []
       store.topDownModelDetail = reportData.topDownModelDetail ?? null
+      store.reconciliationResults = reportData.reconciliationResults ?? null
+      store.reconciliationAlgorithm = 'ols' // 默认OLS
       const prevModelResults: Record<string, unknown> = { ...(store.modelResults as object) }
       if (Array.isArray(reportData.modelRows)) {
         for (const row of reportData.modelRows) {

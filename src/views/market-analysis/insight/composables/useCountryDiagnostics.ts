@@ -47,19 +47,23 @@ export function useCountryDiagnostics() {
 
   // ── 汇总视图：各国家 MAPE 列表（固定顺序，与总览Tab一致） ────
   const COUNTRY_ORDER = [
-    'brazil', 'argentina', 'uruguay', 'australia', 'new_zealand',
-    'usa', 'chile', 'bolivia', 'other_countries'
+    'brazil',
+    'argentina',
+    'uruguay',
+    'australia',
+    'new_zealand',
+    'usa',
+    'other_countries'
   ]
   const countryMapeList = computed(() => {
-    return COUNTRY_ORDER.filter((key) => store.countryModelDetailMap?.[key])
-      .map((key) => ({
-        key,
-        label: COUNTRY_SUMMARY_LABELS[key] || key,
-        mape: store.countryModelDetailMap?.[key]?.backtest_mape ?? null,
-        modelName: store.countryModelDetailMap?.[key]?.model_name ?? '-',
-        forecastValue: store.countryModelDetailMap?.[key]?.forecast_value ?? null,
-        status: store.countryModelDetailMap?.[key]?.status ?? 'unknown'
-      }))
+    return COUNTRY_ORDER.filter((key) => store.countryModelDetailMap?.[key]).map((key) => ({
+      key,
+      label: COUNTRY_SUMMARY_LABELS[key] || key,
+      mape: store.countryModelDetailMap?.[key]?.backtest_mape ?? null,
+      modelName: store.countryModelDetailMap?.[key]?.model_name ?? '-',
+      forecastValue: store.countryModelDetailMap?.[key]?.forecast_value ?? null,
+      status: store.countryModelDetailMap?.[key]?.status ?? 'unknown'
+    }))
   })
 
   // ── 汇总视图：加权平均 MAPE ────────────────────────────────────────

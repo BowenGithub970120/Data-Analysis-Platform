@@ -598,6 +598,31 @@ export interface TopDownModelDetail {
   all_models_results: AllModelResult[]
 }
 
+/** 单个算法的层次调和结果 */
+export interface ReconciliationResult {
+  algorithm: 'proportional' | 'ols' | 'mint'
+  /** 各国校准后预测值: { "巴西": 12345.67, "阿根廷": 5678.90, ... } */
+  reconciled_forecasts: Record<string, number>
+  /** 校准后总量 */
+  reconciled_total: number
+  /** 比例校准因子 (仅 proportional) */
+  scaling_factor?: number | null
+  /** OLS权重: { "巴西": 0.35, "阿根廷": 0.22, ... } (仅 ols) */
+  ols_weights?: Record<string, number> | null
+  /** MinT协方差矩阵 (仅 mint) */
+  mint_cov_matrix?: number[][] | null
+  /** 状态: success | skipped */
+  status: 'success' | 'skipped'
+  /** 跳过原因 (status=skipped 时) */
+  skip_reason?: string | null
+  /** v2: 各国调和后历史拟合值序列 { "brazil": [100, 110, ...], ... } */
+  reconciled_history?: Record<string, number[]> | null
+  /** v2: 调和后历史总量序列 [180, 200, ...] */
+  reconciled_history_total?: number[] | null
+  /** v2: 对应的时间标签 ["2024-01", "2024-02", ...] */
+  history_months?: string[] | null
+}
+
 /** 模型诊断图表数据聚合 */
 export interface ModelDiagnosticsData {
   model_family: string
@@ -695,6 +720,8 @@ export interface MarketInsightReport {
   topDownTotalTimeline?: number[]
   /** Top-Down 基准参照：模型详情 */
   topDownModelDetail?: TopDownModelDetail | null
+  /** 层次调和结果映射: { "proportional": {...}, "ols": {...}, "mint": {...} } */
+  reconciliationResults?: Record<string, ReconciliationResult> | null
   quality: {
     backtest_count: number
     backtest_mae: number

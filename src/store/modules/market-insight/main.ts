@@ -25,7 +25,8 @@ import type {
   ModelDiagnosticsData,
   ModelDiagnosticsMap,
   BootstrapBandData,
-  TopDownModelDetail
+  TopDownModelDetail,
+  ReconciliationResult
 } from '@/api/market/market-insight'
 import {
   getMarketInsightAvailableColumns,
@@ -179,6 +180,12 @@ export const useMarketInsightStore = defineStore(
     const topDownTotalTimeline = ref<number[]>([])
     const topDownModelDetail = ref<TopDownModelDetail | null>(null)
 
+    // ── 层次调和 ──────────────────────────────────────────────────
+    /** 当前选中的调和算法 */
+    const reconciliationAlgorithm = ref<'proportional' | 'ols' | 'mint'>('ols')
+    /** 调和结果映射 */
+    const reconciliationResults = ref<Record<string, ReconciliationResult> | null>(null)
+
     // 分国预测进度（训练中实时更新）
     const countryProgress = ref<{ finished: number; total: number; current: string } | null>(null)
 
@@ -273,7 +280,8 @@ export const useMarketInsightStore = defineStore(
         forecastTimelineRows: forecastTimelineRows.value,
         totalSeriesRows: totalSeriesRows.value,
         countryStructureRows: countryStructureRows.value,
-        modelDiagnostics: modelDiagnostics.value
+        modelDiagnostics: modelDiagnostics.value,
+        reconciliationAlgorithm: reconciliationAlgorithm.value
       } as unknown as Record<string, unknown>).catch(() => {
         /* 后端不可用时静默忽略 */
       })
@@ -383,7 +391,8 @@ export const useMarketInsightStore = defineStore(
             modelDetailMap,
             modelDiagnostics,
             insightControls,
-            availableModels
+            availableModels,
+            reconciliationAlgorithm
           } as unknown as Record<string, unknown>).catch(() => {})
         }, 2000)
       },
@@ -467,6 +476,9 @@ export const useMarketInsightStore = defineStore(
       topDownTotalForecast,
       topDownTotalTimeline,
       topDownModelDetail,
+      // 层次调和
+      reconciliationAlgorithm,
+      reconciliationResults,
       countryProgress,
       diagnosticsBootstrap,
       diagnosticsBootstrapLoading,
@@ -503,7 +515,9 @@ export const useMarketInsightStore = defineStore(
           'bottomUpTotalTimeline',
           'topDownTotalForecast',
           'topDownTotalTimeline',
-          'topDownModelDetail'
+          'topDownModelDetail',
+          'reconciliationResults',
+          'reconciliationAlgorithm'
         ]
         for (const key of RESULT_FIELDS) {
           payload[key] = (this as any)[key]
@@ -561,7 +575,9 @@ export const useMarketInsightStore = defineStore(
         'bottomUpTotalTimeline',
         'topDownTotalForecast',
         'topDownTotalTimeline',
-        'topDownModelDetail'
+        'topDownModelDetail',
+        'reconciliationResults',
+        'reconciliationAlgorithm'
       ],
       afterHydrate(ctx: any) {
         // 一次性迁移：旧用户 localStorage 可能缓存了 mapeDecayEnabled=false（旧默认值）
@@ -638,6 +654,8 @@ export const useMarketInsightStore = defineStore(
                 'topDownTotalForecast',
                 'topDownTotalTimeline',
                 'topDownModelDetail',
+                'reconciliationResults',
+                'reconciliationAlgorithm',
                 'last_trained_at',
                 'last_trained_params'
               ])

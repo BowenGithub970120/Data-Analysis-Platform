@@ -14,9 +14,7 @@ export const SERIES_LABELS: Record<string, string> = {
   new_zealand: '新西兰',
   australia: '澳大利亚',
   usa: '美国',
-  other_countries: '其他国家',
-  chile: '智利',
-  bolivia: '玻利维亚'
+  other_countries: '其他国家'
 }
 
 export const SERIES_COLORS: Record<string, string> = {
@@ -27,9 +25,7 @@ export const SERIES_COLORS: Record<string, string> = {
   new_zealand: '#60a5fa',
   australia: '#c084fc',
   usa: '#fb7185',
-  other_countries: '#e5e7eb',
-  chile: '#fbbf24',
-  bolivia: '#34d399'
+  other_countries: '#e5e7eb'
 }
 
 export const COUNTRY_KEYS: string[] = [
@@ -39,9 +35,7 @@ export const COUNTRY_KEYS: string[] = [
   'argentina',
   'australia',
   'new_zealand',
-  'other_countries',
-  'chile',
-  'bolivia'
+  'other_countries'
 ]
 
 export const COUNTRY_SUMMARY_ORDER = [
@@ -52,9 +46,7 @@ export const COUNTRY_SUMMARY_ORDER = [
   'uruguay',
   'other_countries',
   'new_zealand',
-  'usa',
-  'chile',
-  'bolivia'
+  'usa'
 ]
 
 export const COUNTRY_SUMMARY_LABELS: Record<string, string> = {
@@ -65,9 +57,7 @@ export const COUNTRY_SUMMARY_LABELS: Record<string, string> = {
   uruguay: '乌拉圭',
   other_countries: '其他国家',
   new_zealand: '新西兰',
-  usa: '美国',
-  chile: '智利',
-  bolivia: '玻利维亚'
+  usa: '美国'
 }
 
 export const sectionTabs = [

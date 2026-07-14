@@ -147,6 +147,8 @@ export function loadPageData(
       store.topDownTotalForecast = result.data.topDownTotalForecast ?? null
       store.topDownTotalTimeline = result.data.topDownTotalTimeline ?? []
       store.topDownModelDetail = result.data.topDownModelDetail ?? null
+      store.reconciliationResults = result.data.reconciliationResults ?? null
+      store.reconciliationAlgorithm = 'ols'
       store.backcastRows = result.data.backcastRows || []
       store.forecastTimelineRows = result.data.forecastTimelineRows || []
       store.totalSeriesRows = result.data.totalSeriesRows || []

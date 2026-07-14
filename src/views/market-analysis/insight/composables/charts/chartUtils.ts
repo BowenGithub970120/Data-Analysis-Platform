@@ -281,15 +281,6 @@ export function buildSeriesTimeline(
     return filterByHistoryWindow(rows, effectiveHistoryWindow, normalizeMonthText)
   }
 
-  const historyMap = new Map<string, number | null>()
-  store.countryStructureRows.forEach((row: any) => {
-    const value = row[seriesKey as keyof MarketInsightChartRow]
-    const month = normalizeMonthText(row.month) || row.month
-    if (typeof value === 'number' || value === null) {
-      historyMap.set(month, value as number | null)
-    }
-  })
-
   const forecastMap = new Map<string, number | null>()
   const countryHorizonCap = computeMaxForecastMonth(
     currentTargetMonth,
@@ -300,6 +291,20 @@ export function buildSeriesTimeline(
     if (row.country === seriesKey) {
       if (currentTargetMonth && month > countryHorizonCap) return
       forecastMap.set(month, row.forecast_value ?? null)
+    }
+  })
+
+  // countryStructureRows 后端把历史实际值与预测值合并输出，未区分 actual/forecast。
+  // 因此只有当月不在 forecastMap 中时才视为历史实际值，否则会让预测月份也被当成 actual，
+  // 造成“预测区出现两个重复值”的 tooltip 重复。
+  const forecastMonths = new Set(forecastMap.keys())
+  const historyMap = new Map<string, number | null>()
+  store.countryStructureRows.forEach((row: any) => {
+    const value = row[seriesKey as keyof MarketInsightChartRow]
+    const month = normalizeMonthText(row.month) || row.month
+    if (forecastMonths.has(month)) return
+    if (typeof value === 'number' || value === null) {
+      historyMap.set(month, value as number | null)
     }
   })
 

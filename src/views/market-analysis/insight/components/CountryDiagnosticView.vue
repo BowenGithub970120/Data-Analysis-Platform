@@ -85,7 +85,15 @@
                   <ElTag v-if="m.is_optimal" size="small" type="success" effect="plain">最优</ElTag>
                 </td>
                 <td>
-                  <span v-if="m.backtest_mape !== null" class="mape-value" :class="getMapeGrade(m.backtest_mape) ? `mape-badge mape-badge--${getMapeGrade(m.backtest_mape)}` : ''">
+                  <span
+                    v-if="m.backtest_mape !== null"
+                    class="mape-value"
+                    :class="
+                      getMapeGrade(m.backtest_mape)
+                        ? `mape-badge mape-badge--${getMapeGrade(m.backtest_mape)}`
+                        : ''
+                    "
+                  >
                     {{ m.backtest_mape.toFixed(2) }}%
                   </span>
                   <span v-else class="mape-value--na">—</span>
@@ -152,7 +160,15 @@
                   <code>{{ item.modelName }}</code>
                 </td>
                 <td class="country-mape-table__mape">
-                  <span v-if="item.mape !== null" class="mape-value" :class="getMapeGrade(item.mape) ? `mape-badge mape-badge--${getMapeGrade(item.mape)}` : ''">
+                  <span
+                    v-if="item.mape !== null"
+                    class="mape-value"
+                    :class="
+                      getMapeGrade(item.mape)
+                        ? `mape-badge mape-badge--${getMapeGrade(item.mape)}`
+                        : ''
+                    "
+                  >
                     {{ item.mape.toFixed(2) }}%
                   </span>
                   <span v-else class="mape-value--na">—</span>
@@ -197,12 +213,18 @@
             </div>
             <div>
               <span class="text-gray-500">预测值</span>
-              <div class="font-semibold">{{ formatTon(store.topDownModelDetail.forecast_value) }}</div>
+              <div class="font-semibold">{{
+                formatTon(store.topDownModelDetail.forecast_value)
+              }}</div>
             </div>
             <div>
               <span class="text-gray-500">状态</span>
               <div>
-                <ElTag :type="store.topDownModelDetail.status === 'success' ? 'success' : 'danger'" size="small" effect="plain">
+                <ElTag
+                  :type="store.topDownModelDetail.status === 'success' ? 'success' : 'danger'"
+                  size="small"
+                  effect="plain"
+                >
                   {{ store.topDownModelDetail.status === 'success' ? '成功' : '失败' }}
                 </ElTag>
               </div>
@@ -210,7 +232,12 @@
           </div>
 
           <!-- 所有模型对比表 -->
-          <div v-if="store.topDownModelDetail.all_models_results && store.topDownModelDetail.all_models_results.length > 0">
+          <div
+            v-if="
+              store.topDownModelDetail.all_models_results &&
+              store.topDownModelDetail.all_models_results.length > 0
+            "
+          >
             <div class="text-xs text-gray-500 mb-2">所有模型评估结果</div>
             <el-table
               :data="store.topDownModelDetail.all_models_results"
@@ -223,7 +250,14 @@
               <el-table-column prop="model_name" label="模型" min-width="160" />
               <el-table-column label="MAPE" width="90" align="right">
                 <template #default="{ row }">
-                  <span v-if="row.backtest_mape != null" :class="getMapeGrade(row.backtest_mape) ? `mape-badge mape-badge--${getMapeGrade(row.backtest_mape)}` : ''">
+                  <span
+                    v-if="row.backtest_mape != null"
+                    :class="
+                      getMapeGrade(row.backtest_mape)
+                        ? `mape-badge mape-badge--${getMapeGrade(row.backtest_mape)}`
+                        : ''
+                    "
+                  >
                     {{ row.backtest_mape.toFixed(2) }}%
                   </span>
                   <span v-else class="text-gray-400">—</span>
@@ -241,7 +275,9 @@
               </el-table-column>
               <el-table-column label="最优" width="60" align="center">
                 <template #default="{ row }">
-                  <ElTag v-if="row.is_optimal" type="success" size="small" effect="dark">最优</ElTag>
+                  <ElTag v-if="row.is_optimal" type="success" size="small" effect="dark"
+                    >最优</ElTag
+                  >
                   <span v-else class="text-gray-300">—</span>
                 </template>
               </el-table-column>
@@ -276,6 +312,105 @@
           />
         </ElCard>
 
+        <!-- 层次调和统计卡片 -->
+        <ElCard v-if="store.reconciliationResults" class="art-custom-card mb-4">
+          <template #header>
+            <div class="flex items-center justify-between">
+              <span class="font-semibold text-sm">层次调和统计</span>
+              <el-radio-group v-model="store.reconciliationAlgorithm" size="small">
+                <el-radio-button value="ols">OLS</el-radio-button>
+                <el-radio-button value="proportional">比例</el-radio-button>
+                <el-radio-button value="mint">MinT</el-radio-button>
+              </el-radio-group>
+            </div>
+          </template>
+
+          <div v-if="currentDiagReconciliation && currentDiagReconciliation.status === 'success'">
+            <!-- 校准后总量 vs 原始 -->
+            <div class="grid grid-cols-3 gap-4 mb-4">
+              <div class="stat-item">
+                <div class="stat-label">Bottom-Up总量</div>
+                <div class="stat-value">{{ formatTon(store.bottomUpTotalForecast) }}</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-label">Top-Down总量</div>
+                <div class="stat-value">{{ formatTon(store.topDownTotalForecast) }}</div>
+              </div>
+              <div class="stat-item stat-item--reconciled">
+                <div class="stat-label">校准后总量 ({{ currentDiagReconciliation.algorithm }})</div>
+                <div class="stat-value stat-value--reconciled">
+                  {{ formatTon(currentDiagReconciliation.reconciled_total) }}
+                </div>
+              </div>
+            </div>
+
+            <!-- 各国校准前后对比表 -->
+            <el-table
+              :data="reconciliationCountryRows"
+              size="small"
+              stripe
+              border
+              max-height="400"
+              style="width: 100%"
+            >
+              <el-table-column prop="country" label="国家" min-width="120" />
+              <el-table-column label="原始预测" width="130" align="right">
+                <template #default="{ row }">{{ formatTon(row.original) }}</template>
+              </el-table-column>
+              <el-table-column label="校准后预测" width="130" align="right">
+                <template #default="{ row }">
+                  <span class="reconciled-value">{{ formatTon(row.reconciled) }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="调整幅度" width="110" align="right">
+                <template #default="{ row }">
+                  <span
+                    :style="{
+                      color:
+                        row.changePercent > 0
+                          ? 'var(--art-error, #dc2626)'
+                          : 'var(--art-success, #16a34a)'
+                    }"
+                  >
+                    {{ row.changePercent > 0 ? '+' : '' }}{{ row.changePercent.toFixed(1) }}%
+                  </span>
+                </template>
+              </el-table-column>
+            </el-table>
+
+            <!-- OLS权重展示 -->
+            <div
+              v-if="
+                currentDiagReconciliation.algorithm === 'ols' &&
+                currentDiagReconciliation.ols_weights
+              "
+              class="mt-4"
+            >
+              <div class="text-sm text-gray-500 mb-2">OLS权重分配：</div>
+              <div class="flex flex-wrap gap-2">
+                <el-tag
+                  v-for="(weight, country) in currentDiagReconciliation.ols_weights"
+                  :key="country"
+                  size="small"
+                >
+                  {{ COUNTRY_SUMMARY_LABELS[country] || country }}: {{ (weight * 100).toFixed(1) }}%
+                </el-tag>
+              </div>
+            </div>
+          </div>
+
+          <ElAlert
+            v-else-if="currentDiagReconciliation && currentDiagReconciliation.status === 'skipped'"
+            title="层次调和已跳过"
+            :description="
+              currentDiagReconciliation.skip_reason || 'Top-Down基准不可用，无法执行调和'
+            "
+            type="warning"
+            show-icon
+            :closable="false"
+          />
+        </ElCard>
+
         <!-- 多国诊断叠加图（复用 InsightDiagnosticCharts） -->
         <InsightDiagnosticCharts
           v-if="allDiagnosticsMap && Object.keys(allDiagnosticsMap).length > 0"
@@ -289,7 +424,17 @@
 
 <script setup lang="ts">
   import { computed } from 'vue'
-  import { ElAlert, ElButton, ElCard, ElEmpty, ElOption, ElSelect, ElTable, ElTableColumn, ElTag } from 'element-plus'
+  import {
+    ElAlert,
+    ElButton,
+    ElCard,
+    ElEmpty,
+    ElOption,
+    ElSelect,
+    ElTable,
+    ElTableColumn,
+    ElTag
+  } from 'element-plus'
   import type { ModelDiagnosticsMap } from '@/api/market/market-insight'
   import { useCountryDiagnostics } from '../composables/useCountryDiagnostics'
   import { useInsightFormatters } from '../composables/useInsightFormatters'
@@ -330,10 +475,7 @@
     COUNTRY_KEYS.forEach((key) => {
       const detail = store.countryModelDetailMap?.[key]
       const mapeVal = detail?.backtest_mape
-      const mapeSuffix =
-        mapeVal != null
-          ? ` (MAPE: ${mapeVal.toFixed(2)}%)`
-          : ' (无数据)'
+      const mapeSuffix = mapeVal != null ? ` (MAPE: ${mapeVal.toFixed(2)}%)` : ' (无数据)'
       opts.push({
         value: key,
         label: `${COUNTRY_SUMMARY_LABELS[key] || key}${mapeSuffix}`
@@ -378,6 +520,36 @@
     if (mape < 20) return 'primary'
     if (mape < 25) return 'warning'
     return 'danger'
+  })
+
+  // ── 层次调和统计 ────────────────────────────────────────────────
+  const currentDiagReconciliation = computed(() => {
+    if (!store.reconciliationResults) return null
+    return store.reconciliationResults[store.reconciliationAlgorithm] ?? null
+  })
+
+  const reconciliationCountryRows = computed(() => {
+    if (!currentDiagReconciliation.value || currentDiagReconciliation.value.status !== 'success')
+      return []
+
+    const reconciled = currentDiagReconciliation.value.reconciled_forecasts
+    const countries = Object.keys(reconciled).sort(
+      (a, b) => (reconciled[b] ?? 0) - (reconciled[a] ?? 0)
+    )
+
+    return countries.map((country) => {
+      const original = store.countryModelDetailMap?.[country]?.forecast_value ?? 0
+      const recValue = reconciled[country] ?? 0
+      const changePercent = original > 0 ? ((recValue - original) / original) * 100 : 0
+      const countryLabel = COUNTRY_SUMMARY_LABELS[country] || country
+      return {
+        country: countryLabel,
+        countryKey: country,
+        original,
+        reconciled: recValue,
+        changePercent
+      }
+    })
   })
 
   // ── 下钻事件 ────────────────────────────────────────────────────
@@ -519,8 +691,8 @@
     padding: 1px 6px;
     font-size: 12px;
     font-weight: 600;
-    border-radius: var(--radius-xs);
     line-height: 1.5;
+    border-radius: var(--radius-xs);
 
     &--excellent {
       color: #16a34a;
@@ -541,5 +713,37 @@
       color: #dc2626;
       background: #fee2e2;
     }
+  }
+
+  // ── 层次调和统计样式 ────────────────────────────────────────────
+  .stat-item {
+    padding: 8px;
+    background: var(--el-fill-color-light);
+    border-radius: 8px;
+
+    &--reconciled {
+      background: rgb(16 185 129 / 8%);
+    }
+  }
+
+  .stat-label {
+    margin-bottom: 4px;
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+  }
+
+  .stat-value {
+    font-size: 16px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--el-text-color-primary);
+
+    &--reconciled {
+      color: #10b981;
+    }
+  }
+
+  .reconciled-value {
+    color: #10b981;
   }
 </style>

@@ -13,7 +13,7 @@
 
   const store = useMarketInsightStore()
 
-  // 9国列表（与后端 BOTTOM_UP_COUNTRIES 对齐）
+  // 7国列表（与后端 BOTTOM_UP_COUNTRIES 对齐，智利、玻利维亚已归入 other_countries）
   const COUNTRIES = [
     { key: 'brazil', label: '巴西' },
     { key: 'argentina', label: '阿根廷' },
@@ -21,8 +21,6 @@
     { key: 'australia', label: '澳大利亚' },
     { key: 'new_zealand', label: '新西兰' },
     { key: 'usa', label: '美国' },
-    { key: 'chile', label: '智利' },
-    { key: 'bolivia', label: '玻利维亚' },
     { key: 'other_countries', label: '其他国家' }
   ] as const
 

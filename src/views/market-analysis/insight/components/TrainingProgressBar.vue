@@ -17,12 +17,10 @@
     australia: '澳大利亚',
     new_zealand: '新西兰',
     usa: '美国',
-    chile: '智利',
-    bolivia: '玻利维亚',
     other_countries: '其他国家'
   }
 
-  const totalCountries = 9
+  const totalCountries = 7
 
   const progress = computed(() => {
     const cp = store.countryProgress
