@@ -152,9 +152,14 @@ CLIMATE_INDICES: list[dict[str, Any]] = [
         "key": "iod",
         "table": "iod",
         "desc": "Indian Ocean Dipole",
+        # TODO: NOAA PSL 原 URL (https://psl.noaa.gov/data/correlation/dmi.data) 已 404。
+        # 需要找到替代数据源，例如：
+        #   - NOAA CPC: https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_update/dmi_monthly.txt
+        #   - BoM DMI: http://www.bom.gov.au/climate/enso/indices.shtml
+        # 当前保留已有历史数据，新数据需手动导入或更新 URL 后重新抓取。
         "url": "https://psl.noaa.gov/data/correlation/dmi.data",
         "parser": "columnar_txt",
-        "deprecated": True,  # NOAA PSL 改版后 404，暂无替代 URL，保留已有数据
+        "deprecated": True,  # 数据源 URL 失效，待更新
     },
     # ── 遥相关 ──
     {
@@ -196,6 +201,29 @@ CLIMATE_INDICES: list[dict[str, Any]] = [
         "url": "https://psl.noaa.gov/data/correlation/natl.data",
         "parser": "columnar_txt",
         "deprecated": True,  # NOAA PSL 改版后 404，暂无替代 URL，保留已有数据
+    },
+    # ── P0 新增: AMO / MJO RMM / BOM Niño-3.4 ──
+    {
+        "key": "amo",
+        "table": "amo",
+        "desc": "Atlantic Multidecadal Oscillation (NOAA NCEI ERSSTv5, Kaplan SST deprecated)",
+        "url": "https://www.ncei.noaa.gov/pub/data/cmb/ersst/v5/index/ersst.v5.amo.dat",
+        "parser": "columnar_txt",
+    },
+    {
+        "key": "mjo_rmm",
+        "table": "omi_daily",
+        "desc": "NOAA PSL OMI daily (OLR-based MJO Index; BOM RMM deprecated 2024-02)",
+        "url": "https://psl.noaa.gov/mjo/mjoindex/omi.1x.txt",
+        "parser": "columnar_txt",
+        "columns": ["year", "month", "day", "omi1", "omi2", "amplitude"],
+    },
+    {
+        "key": "nino34_bom",
+        "table": "nino34_bom",
+        "desc": "Niño-3.4 SST Anomaly (NOAA PSL, monthly; BOM URL 404, fallback to NOAA)",
+        "url": "https://psl.noaa.gov/data/correlation/nina34.data",
+        "parser": "columnar_txt",
     },
 ]
 
@@ -255,7 +283,8 @@ async def fetch_climate(source_db_path: str) -> dict:
     timeout = aiohttp.ClientTimeout(total=TIMEOUT)
 
     try:
-        async with aiohttp.ClientSession(timeout=timeout) as session:
+        headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+        async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
             for idx in CLIMATE_INDICES:
                 key = idx["key"]
                 table_name = idx["table"]
@@ -299,7 +328,10 @@ async def fetch_climate(source_db_path: str) -> dict:
                         text = await resp.text()
 
                     # 解析文本数据 (Bug 1: 自动检测宽/长格式)
-                    rows = _parse_columnar_txt(text, key, idx.get("value_col", "value"))
+                    rows = _parse_columnar_txt(
+                        text, key, idx.get("value_col", "value"),
+                        idx.get("columns"),
+                    )
 
                     if not rows:
                         logger.warning("Climate %s: no data parsed", key)
@@ -475,7 +507,7 @@ def _parse_nino_sst(text: str) -> list[dict[str, Any]]:
     return rows
 
 
-def _parse_columnar_txt(text: str, source_key: str, value_col: str = "value") -> list[dict[str, Any]]:
+def _parse_columnar_txt(text: str, source_key: str, value_col: str = "value", columns: list[str] | None = None) -> list[dict[str, Any]]:
     """解析 NOAA 列式文本数据（空格/制表符分隔）。
 
     支持两种布局：
@@ -518,13 +550,16 @@ def _parse_columnar_txt(text: str, source_key: str, value_col: str = "value") ->
     # 找到表头行（包含年份列的行）
     header_idx = -1
     for i, line in enumerate(lines):
-        if re.search(r"(YR|YEAR|year)\s", line):
+        if re.search(r"(YR|YEAR|year)[\s,]", line):
             header_idx = i
             break
 
     if header_idx < 0:
-        # 无表头，尝试直接解析（假设第1列为年份）
-        header_cols = ["year", "month", "value"]
+        # 无表头，尝试直接解析
+        if columns is not None:
+            header_cols = list(columns)
+        else:
+            header_cols = ["year", "month", "value"]
         data_start = 0
     else:
         header_cols = _parse_header_line(lines[header_idx])
@@ -537,6 +572,10 @@ def _parse_columnar_txt(text: str, source_key: str, value_col: str = "value") ->
 
         parts = line.split()
         if len(parts) < 2:
+            continue
+
+        # 跳过非数字开头的行（注释/说明文字），如 ERSSTv5 AMO 文件头部
+        if data_start == 0 and not parts[0].replace(".", "").replace("-", "").isdigit():
             continue
 
         row: dict[str, Any] = {}
@@ -601,13 +640,16 @@ def _parse_header_line(line: str) -> list[str]:
         "OLR": "olr",
         "RMM1": "rmm1",
         "RMM2": "rmm2",
+        "PHASE": "phase",
+        "AMPLITUDE": "amplitude",
+        "DAY": "day",
         "NATL": "natl",
         "SATL": "satl",
         "TROP": "trop",
     }
     cols = []
     for p in parts:
-        p_clean = p.strip().upper()
+        p_clean = p.strip().rstrip(".,;:").upper()
         cols.append(aliases.get(p_clean, p_clean.lower().replace(".", "_").replace("+", "_")))
     return cols
 
@@ -644,9 +686,13 @@ def _ensure_climate_table(conn: sqlite3.Connection, table_name: str, sample: dic
         else:
             col_defs.append(f'"{key}" TEXT')
 
-    # Bug 3: 确保 year+month 上有唯一约束，支持 UPSERT 增量覆盖
+    # Bug 3: 确保 year+month(+day) 上有唯一约束，支持 UPSERT 增量覆盖
+    # 日度数据（含 day 列）使用 (year, month, day) 去重，避免同月多条记录互相覆盖
     if "year" in sample and "month" in sample:
-        col_defs.append('UNIQUE("year", "month")')
+        if "day" in sample:
+            col_defs.append('UNIQUE("year", "month", "day")')
+        else:
+            col_defs.append('UNIQUE("year", "month")')
 
     create_sql = f'CREATE TABLE IF NOT EXISTS "{table_name}" ({", ".join(col_defs)})'
     conn.execute(create_sql)

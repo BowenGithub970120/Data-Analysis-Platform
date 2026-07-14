@@ -335,6 +335,107 @@ export async function getCrossSourceData(
   return res.data ?? []
 }
 
+// ── Phase 1: 气候额外数据 API ──
+
+/** 气候额外数据通用响应 */
+export interface ClimateExtraResponse<T = any> {
+  success: boolean
+  data: T
+}
+
+// ── T03: Cold Storage 冻肉库存 API ──
+
+/** Cold Storage API 响应 */
+export interface ColdStorageResponse {
+  success: boolean
+  data: Array<{
+    year: number
+    period_type: string
+    period_desc: string
+    commodity_desc: string
+    short_desc: string
+    statisticcat_desc: string
+    unit_desc: string
+    value: number
+    state_name: string
+    state_alpha: string
+    reference_period_desc: string
+  }>
+  series: Record<string, Array<{ date: string; value: number; unit: string }>>
+  commodities: string[]
+  total: number
+}
+
+/**
+ * 获取 USDA NASS Cold Storage 冻肉库存月度数据
+ * GET /api/v1/cattle-global/cold-storage/
+ */
+export async function getColdStorage(
+  params: { start?: string; end?: string; commodity?: string } = {}
+): Promise<ColdStorageResponse> {
+  return api.get<ColdStorageResponse>('/cold-storage/', buildQuery(params as Record<string, unknown>))
+}
+
+/**
+ * 获取 CFTC COT 持仓报告数据
+ * GET /api/v1/cattle-global/climate/cftc-cot
+ */
+export async function getCftcCot(
+  params: { commodity?: string; start?: string; end?: string } = {}
+): Promise<ClimateExtraResponse> {
+  return api.get<ClimateExtraResponse>('/climate/cftc-cot', buildQuery(params as Record<string, unknown>))
+}
+
+/**
+ * 获取 NASS 牧场状况数据
+ * GET /api/v1/cattle-global/climate/nass-pasture
+ */
+export async function getNassPasture(
+  params: { states?: string; start?: string; end?: string } = {}
+): Promise<ClimateExtraResponse> {
+  return api.get<ClimateExtraResponse>('/climate/nass-pasture', buildQuery(params as Record<string, unknown>))
+}
+
+/**
+ * 获取 NASS 作物进度数据
+ * GET /api/v1/cattle-global/climate/nass-crop
+ */
+export async function getNassCropProgress(
+  params: { commodity?: string; stage?: string; states?: string; start?: string; end?: string } = {}
+): Promise<ClimateExtraResponse> {
+  return api.get<ClimateExtraResponse>('/climate/nass-crop', buildQuery(params as Record<string, unknown>))
+}
+
+/**
+ * 获取 PDSI 干旱指数数据
+ * GET /api/v1/cattle-global/climate/pdsi
+ */
+export async function getPdsi(
+  params: { states?: string; start?: string; end?: string } = {}
+): Promise<ClimateExtraResponse> {
+  return api.get<ClimateExtraResponse>('/climate/pdsi', buildQuery(params as Record<string, unknown>))
+}
+
+/**
+ * 获取 SPEI 标准化降水蒸散指数数据
+ * GET /api/v1/cattle-global/climate/spei
+ */
+export async function getSpei(
+  params: { regions?: string; start?: string; end?: string } = {}
+): Promise<ClimateExtraResponse> {
+  return api.get<ClimateExtraResponse>('/climate/spei', buildQuery(params as Record<string, unknown>))
+}
+
+/**
+ * 获取 NDVI 牧区植被指数数据
+ * GET /api/v1/cattle-global/climate/ndvi
+ */
+export async function getNdvi(
+  params: { regions?: string; start?: string; end?: string } = {}
+): Promise<ClimateExtraResponse> {
+  return api.get<ClimateExtraResponse>('/climate/ndvi', buildQuery(params as Record<string, unknown>))
+}
+
 // ── CP2 T04: 4 个采样接口（架构 §4.2 + 7.1） ────────────────────────────────
 
 /** 通用采样响应（架构 §4.2） */

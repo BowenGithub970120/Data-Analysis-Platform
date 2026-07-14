@@ -653,7 +653,10 @@ export function buildAreaChart(
     xAxis: {
       type: 'category',
       data: xLabels,
-      axisLabel: { rotate: xLabels.length > 30 ? 45 : 0 }
+      axisLabel: {
+        rotate: xLabels.length > 30 ? 45 : 0,
+        formatter: climateXAxisFormatter
+      }
     },
     yAxis: { type: 'value', axisLabel: { formatter: (v: number) => formatAxisValue(v) } },
     series: injectEmphasis([
@@ -727,7 +730,10 @@ export function buildDualAxisChart(
     xAxis: {
       type: 'category',
       data: formatXAxisLabels(sortedBar.map((d) => d.date)),
-      axisLabel: { rotate: sortedBar.length > 30 ? 45 : 0 }
+      axisLabel: {
+        rotate: sortedBar.length > 30 ? 45 : 0,
+        formatter: climateXAxisFormatter
+      }
     },
     yAxis: [
       // D1: alignTicks: true 使两个Y轴刻度网格线对齐
@@ -1242,7 +1248,10 @@ export function buildMultiLineChart(
     xAxis: {
       type: 'category',
       data: formatXAxisLabels(allDates) || [],
-      axisLabel: { rotate: allDates.length > 30 ? 45 : 0 }
+      axisLabel: {
+        rotate: allDates.length > 30 ? 45 : 0,
+        formatter: climateXAxisFormatter
+      }
     },
     yAxis: useDualAxis
       ? [buildYAxis(leftAxisUnit), buildYAxis(rightAxisUnit)]
@@ -1305,7 +1314,10 @@ export function buildDualLineChart(
     xAxis: {
       type: 'category',
       data: formatXAxisLabels(line1.data.map((d) => d.date)),
-      axisLabel: { rotate: line1.data.length > 30 ? 45 : 0 }
+      axisLabel: {
+        rotate: line1.data.length > 30 ? 45 : 0,
+        formatter: climateXAxisFormatter
+      }
     },
     yAxis: { type: 'value', axisLabel: { formatter: (v: number) => formatAxisValue(v) } },
     series: injectEmphasis([
@@ -1438,6 +1450,19 @@ export { buildMapChart, type BuildMapChartParams } from './echarts-builder-map'
 // ═══════════════════════════════════════════════════════════════════════════
 
 /**
+ * 气候图表 xAxis label formatter：根据日期字符串格式自动判断
+ * - 以 '-01-01' 结尾或纯年份 → 年度数据，只显示 YYYY
+ * - 否则 → 月度数据，显示 YYYY-MM
+ */
+function climateXAxisFormatter(value: string): string {
+  if (!value) return ''
+  if (value.endsWith('-01-01') || /^\d{4}$/.test(value)) {
+    return value.slice(0, 4)
+  }
+  return value.slice(0, 7)
+}
+
+/**
  * 正负分色柱状图（气候 A1/A2/A3/C1 用）
  *
  * 区别于 buildDivergingBarChart（只接受 NetTradeItem 横向条形图）：
@@ -1497,7 +1522,10 @@ export function buildSignedBarChart(
     xAxis: {
       type: 'category',
       data: sorted.map((d) => d.date),
-      axisLabel: { rotate: sorted.length > 30 ? 45 : 0 }
+      axisLabel: {
+        rotate: sorted.length > 30 ? 45 : 0,
+        formatter: climateXAxisFormatter
+      }
     },
     yAxis: {
       type: 'value',

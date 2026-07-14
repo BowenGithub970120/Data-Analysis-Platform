@@ -289,6 +289,14 @@ class _Settings(BaseSettings):
         return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_usa.db"
 
     @property
+    def DB_PATH_MARS(self) -> Path:
+        """MARS (My Market News) API 数据源 DB 路径。
+
+        MARS 数据属于美国市场，与 USA 共用 cattle_usa.db。
+        """
+        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_usa.db"
+
+    @property
     def DB_PATH_AUSTRALIA(self) -> Path:
         return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_australia.db"
 
@@ -352,12 +360,21 @@ class _Settings(BaseSettings):
             "fao": self.DB_PATH_FAO,
             "mla": self.DB_PATH_MLA,
             "uk": self.DB_PATH_UK,
+            # MARS 数据属于美国市场，与 USA 共用 cattle_usa.db
+            "mars": self.DB_PATH_MARS,
             # 新增：写入 cattle_climate.db
             "grain_futures": self.DB_PATH_CLIMATE,
             "pasture_weather": self.DB_PATH_CLIMATE,
             "pasture_pdsi": self.DB_PATH_CLIMATE,
             "pasture_spei": self.DB_PATH_CLIMATE,
             "pasture_ndvi": self.DB_PATH_CLIMATE,
+            # T04 Phase 4A: P2 新数据源 (ERS + NASS + Drought) → cattle_usa.db
+            "ers_feed_grains": self.DB_PATH_USA,
+            "ers_livestock_outlook": self.DB_PATH_USA,
+            "nass_cattle_inventory": self.DB_PATH_USA,
+            "us_drought": self.DB_PATH_USA,
+            # T03 Phase 3: NASS Cold Storage → cattle_usa.db
+            "cold_storage": self.DB_PATH_USA,
         }
 
     # ━━━ 缓存 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

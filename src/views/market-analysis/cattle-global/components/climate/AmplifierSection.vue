@@ -6,6 +6,9 @@
     :open="open"
     @update:open="$emit('update:open', $event)"
   >
+    <!-- PDO/AMO 背景标签 -->
+    <PdoAmoLabel :diagnosis="pdoAmoDiagnosis" :loading="false" />
+
     <!-- B1 PDO 太平洋年代际振荡 -->
     <ChartTableCard
       title="PDO 太平洋年代际振荡"
@@ -43,12 +46,20 @@
   import { computed } from 'vue'
   import { buildAreaChart } from '@/utils/cattle-global/echarts-builder'
   import { CLIMATE_META } from '@/utils/cattle-global/country-aggregator'
+  import { computePdoAmoDiagnosis } from '@/utils/cattle-global/climate-aggregator'
+  import type { PdoAmoDiagnosis } from '@/utils/cattle-global/climate-aggregator'
   import ChainSection from './../charts/ChainSection.vue'
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
+  import PdoAmoLabel from './PdoAmoLabel.vue'
   import type { ClimateData } from '@/types/cattle-global'
 
   const props = defineProps<{ data: ClimateData; open: boolean }>()
   defineEmits<{ 'update:open': [v: boolean] }>()
+
+  const pdoAmoDiagnosis = computed<PdoAmoDiagnosis | null>(() => {
+    if (!props.data) return null
+    return computePdoAmoDiagnosis(props.data)
+  })
 
   const latestPdo = computed(() => {
     const arr = props.data.pdo

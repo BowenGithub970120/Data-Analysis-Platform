@@ -526,7 +526,13 @@ export const SCRIPT_KEY_TO_SOURCE: Readonly<Record<string, string>> = Object.fre
   state_climate: 'climate',
   fao: 'fao',
   nass: 'usa',
-  uk: 'uk'
+  uk: 'uk',
+  mars: 'mars',
+  cold_storage: 'cold_storage',
+  ers_feed_grains: 'ers_feed_grains',
+  ers_livestock_outlook: 'ers_livestock_outlook',
+  nass_cattle_inventory: 'nass_cattle_inventory',
+  us_drought: 'us_drought',
 })
 
 /** 聚合类脚本（run_all / acquire_all），调用 fetch-all 端点。 */
@@ -731,7 +737,7 @@ export function createCattleGlobalLogWebSocket(
 
 // ── Cattle Global 类型定义 ──
 
-/** Cattle Global 脚本 Key（16 个可用 + 1 个保留 + 2026-07-11 新增 USDA PS&D） */
+/** Cattle Global 脚本 Key（22 个可用 + 1 个保留 + 2026-07-11 新增 USDA PS&D + 6 个新采集器） */
 export type CattleGlobalScriptKey =
   | 'run_all'
   | 'acquire_all'
@@ -750,6 +756,12 @@ export type CattleGlobalScriptKey =
   | 'nass'
   | 'uk'
   | 'usda_psd'
+  | 'mars'
+  | 'cold_storage'
+  | 'us_drought'
+  | 'ers_feed_grains'
+  | 'ers_livestock_outlook'
+  | 'nass_cattle_inventory'
 
 /** 脚本运行状态 */
 export interface CattleGlobalStatus {
@@ -969,6 +981,72 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     disabled: false,
     badges: ['需API Key', '独立DB'],
     order: 16
+  },
+  {
+    key: 'mars',
+    displayName: '🇺🇸 MARS 市场价格',
+    scriptName: 'mars/fetch_mars.py',
+    targetDb: 'cattle_usa.db',
+    estimatedDuration: '2-5min',
+    group: 'core',
+    disabled: false,
+    badges: ['需API Key'],
+    order: 8.6
+  },
+  {
+    key: 'cold_storage',
+    displayName: '🧊 美国冻肉库存',
+    scriptName: 'nass_cold_storage/fetch.py',
+    targetDb: 'cattle_usa.db',
+    estimatedDuration: '1-3min',
+    group: 'core',
+    disabled: false,
+    badges: ['需API Key'],
+    order: 8.7
+  },
+  {
+    key: 'us_drought',
+    displayName: '🏜️ 美国干旱监测',
+    scriptName: 'us_drought/fetch.py',
+    targetDb: 'cattle_usa.db',
+    estimatedDuration: '1-2min',
+    group: 'climate',
+    disabled: false,
+    badges: [],
+    order: 13.5
+  },
+  {
+    key: 'ers_feed_grains',
+    displayName: '🌽 ERS 饲料谷物年鉴',
+    scriptName: 'ers_feed_grains/fetch.py',
+    targetDb: 'cattle_usa.db',
+    estimatedDuration: '1-3min',
+    group: 'import',
+    disabled: false,
+    badges: ['极低频'],
+    order: 17
+  },
+  {
+    key: 'ers_livestock_outlook',
+    displayName: '🐄 ERS 畜牧业展望',
+    scriptName: 'ers_livestock_outlook/fetch.py',
+    targetDb: 'cattle_usa.db',
+    estimatedDuration: '2-5min',
+    group: 'import',
+    disabled: false,
+    badges: ['极低频'],
+    order: 18
+  },
+  {
+    key: 'nass_cattle_inventory',
+    displayName: '🐂 NASS 牛存栏',
+    scriptName: 'nass_cattle_inventory/fetch.py',
+    targetDb: 'cattle_usa.db',
+    estimatedDuration: '2-5min',
+    group: 'import',
+    disabled: false,
+    badges: ['需API Key', '极低频'],
+    order: 19
   }
 ]
 

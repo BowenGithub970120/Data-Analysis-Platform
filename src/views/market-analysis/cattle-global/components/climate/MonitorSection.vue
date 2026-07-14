@@ -2,23 +2,28 @@
   <ChainSection
     chain="monitor"
     title="高频监测 — MJO + OLR"
-    :count="2"
+    :count="3"
     :open="open"
     @update:open="$emit('update:open', $event)"
   >
+    <!-- MJO 相位诊断卡片 -->
+    <MjoPhaseCard :diagnosis="mjoDiagnosis" :loading="false" />
+    <!-- MJO RMM 相位图 -->
+    <MjoPhaseDiagram :data="data" :open="open" :loading="false" />
+
     <!-- E1 MJO 200hPa 速度势（经度×时间热力图） -->
     <ChartTableCard
       title="MJO 200hPa 速度势（经度×时间）"
       :option="mjoVp200Option"
       :meta="CLIMATE_META.mjoVp200"
-      height="420px"
+      height="360px"
     />
     <!-- E2 OLR 射出长波辐射 -->
     <ChartTableCard
       title="OLR 射出长波辐射（赤道）"
       :option="olrOption"
       :meta="CLIMATE_META.olr"
-      height="320px"
+      height="360px"
     />
   </ChainSection>
 </template>
@@ -34,12 +39,21 @@
   import type { EChartsCoreOption } from 'echarts/core'
   import { buildAreaChart, buildLongitudeTimeHeatmap } from '@/utils/cattle-global/echarts-builder'
   import { CLIMATE_META } from '@/utils/cattle-global/country-aggregator'
+  import { computeMjoDiagnosis } from '@/utils/cattle-global/climate-aggregator'
+  import type { MjoDiagnosis } from '@/utils/cattle-global/climate-aggregator'
   import ChainSection from './../charts/ChainSection.vue'
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
+  import MjoPhaseCard from './MjoPhaseCard.vue'
+  import MjoPhaseDiagram from './MjoPhaseDiagram.vue'
   import type { ClimateData } from '@/types/cattle-global'
 
   const props = defineProps<{ data: ClimateData; open: boolean }>()
   defineEmits<{ 'update:open': [v: boolean] }>()
+
+  const mjoDiagnosis = computed<MjoDiagnosis | null>(() => {
+    if (!props.data) return null
+    return computeMjoDiagnosis(props.data)
+  })
 
   // E1 MJO 经度×时间热力图
   const mjoVp200Option = computed<EChartsCoreOption>(() =>

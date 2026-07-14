@@ -25,6 +25,76 @@
         @update:open="updateOpen"
       />
     </template>
+
+    <!-- Phase 1: USA 专属 CFTC COT 持仓报告 -->
+    <template v-if="countryId === 'usa'" #section-cftc-cot="{ open, updateOpen }">
+      <CftcCotSection
+        :data="data?.usaExtended?.cftcCot"
+        :loading="loading"
+        :open="open"
+        @update:open="updateOpen"
+      />
+    </template>
+
+    <!-- Phase 1: USA 专属 NASS 牧场状况 -->
+    <template v-if="countryId === 'usa'" #section-nass-pasture="{ open, updateOpen }">
+      <NassPastureSection
+        :data="data?.usaExtended?.nassPasture"
+        :loading="loading"
+        :open="open"
+        @update:open="updateOpen"
+      />
+    </template>
+
+    <!-- Phase 1: USA 专属 NASS 作物进度 -->
+    <template v-if="countryId === 'usa'" #section-nass-crop-progress="{ open, updateOpen }">
+      <NassCropProgressSection
+        :data="data?.usaExtended?.nassCropProgress"
+        :loading="loading"
+        :open="open"
+        @update:open="updateOpen"
+      />
+    </template>
+
+    <!-- Phase 2: USA 专属 MARS Boxed Beef Cutout -->
+    <template v-if="countryId === 'usa'" #section-boxed-beef="{ open, updateOpen }">
+      <BoxedBeefCutoutSection
+        :data="data?.usaExtended?.boxedBeefCutout"
+        :loading="loading"
+        :open="open"
+        @update:open="updateOpen"
+      />
+    </template>
+
+    <!-- Phase 2: USA 专属 MARS Feeder Cattle -->
+    <template v-if="countryId === 'usa'" #section-feeder-cattle="{ open, updateOpen }">
+      <FeederCattleSection
+        :data="data?.usaExtended?.feederCattleMkt"
+        :loading="loading"
+        :open="open"
+        @update:open="updateOpen"
+      />
+    </template>
+
+    <!-- T03 P1: USA 专属 Cold Storage 冷库库存 -->
+    <template v-if="countryId === 'usa'" #section-cold-storage="{ open, updateOpen }">
+      <ColdStorageSection
+        :data="data?.usaExtended?.coldStorage"
+        :loading="loading"
+        :open="open"
+        @update:open="updateOpen"
+      />
+    </template>
+
+    <!-- T03 P1: USA 专属 Market Depth 市场深度 -->
+    <template v-if="countryId === 'usa'" #section-market-depth="{ open, updateOpen }">
+      <UsaMarketDepthSection
+        :data="data?.usaExtended?.marketDepth"
+        :loading="loading"
+        :open="open"
+        @update:open="updateOpen"
+      />
+    </template>
   </BaseDashboard>
 </template>
 
@@ -35,11 +105,23 @@
    * 4 状态 + 链段渲染 全部由 BaseDashboard + COUNTRY_CHAIN_SECTIONS 接管。
    * 6 段（keyMetric/upstream/forage/midstream/downstream/trade）由配置数组声明。
    * USA 的 forage 段通过插槽覆盖为 USAForageSection（含USDA饲料成本7张图）。
+   * USA 新增 CFTC/NASS 段通过插槽注入（Phase 1）。
+   * USA 新增 MARS Boxed Beef/Feeder Cattle 段通过插槽注入（Phase 2）。
    */
   import { computed } from 'vue'
   import BaseDashboard from './dashboard/BaseDashboard.vue'
   import { COUNTRY_CHAIN_SECTIONS } from './dashboard/chain-sections'
   import USAForageSection from './forage/USAForageSection.vue'
+  // Phase 1: USA 专属 Section 组件
+  import CftcCotSection from '../sections/us/CftcCotSection.vue'
+  import NassPastureSection from '../sections/us/NassPastureSection.vue'
+  import NassCropProgressSection from '../sections/us/NassCropProgressSection.vue'
+  // Phase 2: USA 专属 MARS Section 组件
+  import BoxedBeefCutoutSection from '../sections/us/BoxedBeefCutoutSection.vue'
+  import FeederCattleSection from '../sections/us/FeederCattleSection.vue'
+  // T03 P1: USA 专属 Cold Storage + Market Depth Section 组件
+  import ColdStorageSection from '../sections/us/ColdStorageSection.vue'
+  import UsaMarketDepthSection from '../sections/us/UsaMarketDepthSection.vue'
 
   defineOptions({ name: 'CountryDashboard' })
 

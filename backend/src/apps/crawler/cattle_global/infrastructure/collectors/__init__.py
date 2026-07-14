@@ -1,4 +1,4 @@
-"""12 个数据源采集器（OECD 已于 2026-07-10 彻底移除）。
+"""13 个数据源采集器（OECD 已于 2026-07-10 彻底移除）。
 
 每个采集器继承 BaseCollector，封装数据源特定的采集逻辑。
 统一接口：collect(**kwargs) → FetchResult。
@@ -10,12 +10,25 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.brazil_col
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.canada_collector import CanadaCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.climate_collector import ClimateCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.comtrade_collector import ComtradeCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.ers_feed_grains_collector import (
+    ERSFeedGrainsCollector,
+)
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.ers_livestock_outlook_collector import (
+    ERSLivestockOutlookCollector,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.europe_collector import EuropeCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.fao_collector import FAOCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.grain_futures_collector import (
     GrainFuturesCollector,
 )
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.mars_collector import MARSCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.mla_collector import MLACollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.nass_cattle_inventory_collector import (
+    NASSCattleInventoryCollector,
+)
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.nass_cold_storage_collector import (
+    NASSColdStorageCollector,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.new_zealand_collector import NewZealandCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_ndvi_collector import PastureNDVICollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_pdsi_collector import PasturePDSCollector
@@ -25,6 +38,9 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_we
 )
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.uk_collector import UKCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.uruguay_collector import UruguayCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.us_drought_collector import (
+    USDroughtCollector,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.usa_collector import USACollector
 
 # 采集器名称 → 类映射，方便动态查找
@@ -42,11 +58,17 @@ COLLECTOR_REGISTRY: dict[str, type] = {
     "comtrade": ComtradeCollector,
     "fao": FAOCollector,
     "mla": MLACollector,
+    "mars": MARSCollector,
     "grain_futures": GrainFuturesCollector,
     "pasture_weather": PastureWeatherCollector,
     "pasture_pdsi": PasturePDSCollector,
     "pasture_spei": PastureSPEICollector,
     "pasture_ndvi": PastureNDVICollector,
+    "cold_storage": NASSColdStorageCollector,
+    "ers_feed_grains": ERSFeedGrainsCollector,
+    "ers_livestock_outlook": ERSLivestockOutlookCollector,
+    "nass_cattle_inventory": NASSCattleInventoryCollector,
+    "us_drought": USDroughtCollector,
 }
 
 __all__ = [
@@ -56,12 +78,23 @@ __all__ = [
     "CanadaCollector",
     "ClimateCollector",
     "ComtradeCollector",
+    "ERSFeedGrainsCollector",
+    "ERSLivestockOutlookCollector",
     "EuropeCollector",
     "FAOCollector",
+    "GrainFuturesCollector",
     "MLACollector",
+    "MARSCollector",
+    "NASSCattleInventoryCollector",
+    "NASSColdStorageCollector",
     "NewZealandCollector",
+    "PastureNDVICollector",
+    "PasturePDSCollector",
+    "PastureSPEICollector",
+    "PastureWeatherCollector",
     "UruguayCollector",
     "UKCollector",
+    "USDroughtCollector",
     "USACollector",
     "COLLECTOR_REGISTRY",
 ]

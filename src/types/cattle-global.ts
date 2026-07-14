@@ -13,7 +13,7 @@ export type CountryId =
   | 'uk'
 
 /** 外层 Tab 名称 */
-export type OuterTabName = CountryId | 'climate' | 'global'
+export type OuterTabName = CountryId | 'climate' | 'global' | 'china'
 
 /** 内层子 Tab 名称（产业链段维度：上游/中游/下游/出口） */
 export type SubTabName = 'upstream' | 'midstream' | 'downstream' | 'trade'
@@ -489,6 +489,8 @@ export interface CountryAggregatedData {
   }
   /** 乌拉圭 weekly dressing（仅 UY 30K 行，其他国家 null） */
   weeklyDressing?: WeeklyDressingItem[] | null
+  /** Phase 1: USA 专属扩展数据（CFTC/NASS） */
+  usaExtended?: USAExtendedData | null
   /** CP5 T08.1: 6 国 tab 补全字段 — 所有字段本国 DB 缺则 []/null，绝不混用跨源兜底 */
   extended: {
     /** 屠宰按年龄（乌拉圭 inac_faena_edad）*/
@@ -580,12 +582,38 @@ export interface CountryAggregatedData {
   }
 }
 
+// ── ENSO 诊断 ──
+
+/** ENSO 状态诊断结果（NOAA + BOM 标准交叉验证） */
+export interface EnsoDiagnosis {
+  phase: 'El Niño' | 'La Niña' | 'Neutral'
+  strength: 'Weak' | 'Moderate' | 'Strong' | 'Very Strong' | 'Super' | ''
+  oniValue: number        // 最近一个季节的 ONI 值
+  oniQuarters: number     // 当前相位的连续季度数
+  soiValue: number        // 最近月度 SOI
+  meiValue: number        // 最近双月 MEI
+  nino34Anom: number      // 最近 Niño-3.4 异常值
+  nino34Bom: number       // BOM 标准 Relative Niño-3.4
+  bomPhase: 'El Niño' | 'La Niña' | 'Neutral'  // BOM 标准判定
+  verification: 'consistent' | 'divergent' | 'neutral'  // NOAA vs BOM 一致性
+  summary: string         // 一句话中文诊断摘要
+}
+
 // ── 气候数据 ──
 
 /** 单点时间序列 */
 export interface ClimatePoint {
   date: string
   value: number
+}
+
+/** MJO RMM 日度相位诊断数据点 */
+export interface MjoRmmPoint {
+  date: string
+  rmm1: number
+  rmm2: number
+  phase: number      // 1-8 MJO相位, 0=弱MJO
+  amplitude: number  // sqrt(rmm1²+rmm2²)
 }
 
 /** 多指标时间序列（用于多折线图） */
@@ -652,6 +680,14 @@ export interface ClimateData {
   tnaTsa: { date: string; tna: number; tsa: number }[]
   /** C8 TNI */
   tni: ClimatePoint[]
+
+  // ── P0 新增: AMO / MJO RMM / BOM Niño-3.4 ──
+  /** C9 AMO 大西洋多年代际振荡（月度） */
+  amo: ClimatePoint[]
+  /** C10 BOM Relative Niño-3.4（周度） */
+  nino34Bom: ClimatePoint[]
+  /** E3 MJO RMM 日度相位诊断 */
+  mjoRmm: MjoRmmPoint[]
 
   // D. 背景趋势
   /** D1 NASA 温度异常 月度热力图（年×月） */
@@ -980,4 +1016,230 @@ export interface GlobalAggregatedData {
   chinaKpi: ChinaBeefKpi
   /** 数据加载告警(供 BaseDashboard 展示) */
   warnings: string[]
+  /** Phase 1: PDSI/SPEI/NDVI 扩展数据 */
+  extended?: GlobalExtendedData
+}
+
+// ── Phase 1 新增类型 ──
+
+/** CFTC COT 持仓数据点 */
+export interface CftcCotPoint {
+  report_date: string
+  commodity_code: string
+  commodity_name: string
+  managed_money_long: number
+  managed_money_short: number
+  prod_merc_long: number
+  prod_merc_short: number
+  other_rept_long: number
+  other_rept_short: number
+}
+
+/** NASS 牧场状况数据点 */
+export interface NassPasturePoint {
+  state_code: string
+  state_name: string
+  year: number
+  week_ending: string
+  condition_class: string
+  value: number
+}
+
+/** NASS 作物进度数据点 */
+export interface NassCropProgressPoint {
+  commodity: string
+  state_code: string
+  state_name: string
+  year: number
+  week_ending: string
+  stage: string
+  value: number
+}
+
+/** PDSI 干旱指数数据点 */
+export interface PdsiPoint {
+  date: string
+  state: string
+  year: number
+  month: number
+  pdsi: number
+}
+
+/** SPEI 数据点 */
+export interface SpeiPoint {
+  date: string
+  region: string
+  year: number
+  month: number
+  spei: number
+}
+
+/** NDVI 数据点 */
+export interface NdviPoint {
+  date: string
+  region: string
+  year: number
+  month: number
+  gwetprof: number
+  evland: number
+  t2m: number
+}
+
+/** MARS Boxed Beef 分割肉价格数据点 */
+export interface BoxedBeefPoint {
+  report_date: string
+  cutout_name: string
+  cutout_type: string
+  price_type: string
+  price_dollars_per_cwt: number
+  load_count: number
+  change_prev_day: number | null
+  change_week_ago: number | null
+  change_year_ago: number | null
+}
+
+/** MARS Feeder Cattle 育肥牛拍卖价格数据点 */
+export interface FeederCattlePoint {
+  report_date: string
+  state: string
+  weight_class: string
+  price_type: string
+  price_dollars_per_cwt: number
+  head_count: number
+  change_prev_week: number | null
+  change_week_ago: number | null
+  change_year_ago: number | null
+}
+
+/** MARS Hay Prices 干草价格数据点 */
+export interface HayPricePoint {
+  report_date: string
+  hay_type: string
+  hay_class: string
+  region: string
+  price_dollars_per_ton: number
+  change_prev_week: number | null
+  change_prev_year: number | null
+}
+
+/** MARS Weekly Slaughter 周度屠宰数据点 */
+export interface WeeklySlaughterPoint {
+  report_date: string
+  species: string
+  category: string
+  head_count: number
+  change_prev_week: number | null
+  change_prev_year: number | null
+}
+
+/** MARS Packer Margins 包装厂利润数据点 */
+export interface PackerMarginPoint {
+  report_date: string
+  margin_type: string
+  price_dollars_per_head: number
+  change_prev_week: number | null
+  change_prev_year: number | null
+}
+
+/** MARS Feedlot Cost 育肥成本数据点 */
+export interface FeedlotCostPoint {
+  report_date: string
+  cost_type: string
+  cost_category: string
+  cost_dollars_per_head: number
+  cost_dollars_per_cwt: number
+  change_prev_week: number | null
+  change_prev_year: number | null
+}
+
+/** NASS Cold Storage 冻肉库存数据点 */
+export interface ColdStoragePoint {
+  year: number
+  period_type: string
+  period_desc: string
+  commodity_desc: string
+  short_desc: string
+  statisticcat_desc: string
+  unit_desc: string
+  value: number
+  state_name: string
+  state_alpha: string
+  reference_period_desc: string
+}
+
+/** USA Tab 聚合数据扩展 */
+export interface USAExtendedData {
+  cftcCot: {
+    liveCattle: CftcCotPoint[]
+    feederCattle: CftcCotPoint[]
+  }
+  nassPasture: NassPasturePoint[]
+  nassCropProgress: NassCropProgressPoint[]
+  /** MARS Boxed Beef Cutout 分割肉价格（按 cutout_name 分组） */
+  boxedBeefCutout?: BoxedBeefPoint[] | null
+  /** MARS Feeder Cattle 育肥牛拍卖价格（按 weight_class 分组） */
+  feederCattleMkt?: FeederCattlePoint[] | null
+    /** NASS Cold Storage 冻肉库存 */
+  coldStorage?: ColdStoragePoint[] | null
+  /** 美国干旱监测 D0-D4 六级数据 */
+  droughtMonitor?: DroughtMonitorPoint[] | null
+  /** MARS P1 市场深度（Hay Prices / Weekly Slaughter / Packer Margins / Feedlot Cost） */
+  marketDepth?: {
+    hayPrices?: HayPricePoint[] | null
+    weeklySlaughter?: WeeklySlaughterPoint[] | null
+    packerMargins?: PackerMarginPoint[] | null
+    feedlotCost?: FeedlotCostPoint[] | null
+  } | null
+}
+
+/** COMTRADE 贸易流向数据点（桑基图用） */
+export interface ComtradeFlowPoint {
+  reporter: string
+  partner: string
+  commodity: string
+  flow: 'export' | 'import'
+  value_usd: number
+  netweight_kg: number
+  year: number
+  month: number
+}
+
+/** FAO 供需平衡数据点（分组柱状图用） */
+export interface FaoSupplyDemandPoint {
+  country: string
+  year: number
+  production_tonnes: number
+  imports_tonnes: number
+  exports_tonnes: number
+  domestic_supply_tonnes: number
+  stock_variation_tonnes: number
+  per_capita_kg: number
+}
+
+/** 美国干旱监测数据点（D0-D4 + None 六级堆叠面积图用） */
+export interface DroughtMonitorPoint {
+  date: string
+  /** D4 — 异常干旱 */
+  d4: number
+  /** D3 — 极端干旱 */
+  d3: number
+  /** D2 — 严重干旱 */
+  d2: number
+  /** D1 — 中度干旱 */
+  d1: number
+  /** D0 — 异常干燥 */
+  d0: number
+  /** None — 无干旱 */
+  none: number
+}
+
+/** Global Tab 聚合数据扩展 */
+export interface GlobalExtendedData {
+  pdsi: PdsiPoint[]
+  spei: SpeiPoint[]
+  ndvi: NdviPoint[]
+  /** COMTRADE 牛肉贸易流向数据 */
+  comtradeFlows?: ComtradeFlowPoint[] | null
+  /** FAO 各国供需平衡数据 */
+  faoSupplyDemand?: FaoSupplyDemandPoint[] | null
 }

@@ -12,6 +12,8 @@ class DataSourceType(str, Enum):
     Attributes:
         API: 通过 REST API 拉取数据
         CSV_DOWNLOAD: 下载 CSV 文件后解析导入
+        XLSX_DOWNLOAD: 下载 Excel 文件后解析导入
+        PDF_DOWNLOAD: 下载 PDF 文件后解析导入
         WEB_SCRAPE: 网页爬虫采集
         MANUAL_IMPORT: 手动导入
     """
@@ -19,6 +21,7 @@ class DataSourceType(str, Enum):
     API = "api"
     CSV_DOWNLOAD = "csv_download"
     XLSX_DOWNLOAD = "xlsx_download"
+    PDF_DOWNLOAD = "pdf_download"
     WEB_SCRAPE = "web_scrape"
     MANUAL_IMPORT = "manual_import"
 

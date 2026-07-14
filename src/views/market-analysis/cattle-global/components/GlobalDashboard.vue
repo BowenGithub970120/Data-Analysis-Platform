@@ -22,6 +22,10 @@
     COUNTRY_FLAG_EMOJI
   } from '@/utils/cattle-global/global-target-countries'
   import type { GlobalAggregatedData } from '@/types/cattle-global'
+  // Phase 1: 全球气候指数 Section
+  import PdsiSection from '../sections/global/PdsiSection.vue'
+  import SpeiSection from '../sections/global/SpeiSection.vue'
+  import NdviSection from '../sections/global/NdviSection.vue'
 
   defineOptions({ name: 'GlobalDashboard' })
 
@@ -89,6 +93,36 @@
           :period-options="PERIOD_OPTIONS"
           @update:open="updateOpen"
           @update:selected-period="(v: string) => (selectedPeriod = v as PeriodOption)"
+        />
+      </template>
+
+      <!-- Phase 1: PDSI 干旱指数 -->
+      <template #section-pdsi="{ open, updateOpen }">
+        <PdsiSection
+          :data="data?.extended?.pdsi"
+          :loading="loading"
+          :open="open"
+          @update:open="updateOpen"
+        />
+      </template>
+
+      <!-- Phase 1: SPEI 标准化降水蒸散指数 -->
+      <template #section-spei="{ open, updateOpen }">
+        <SpeiSection
+          :data="data?.extended?.spei"
+          :loading="loading"
+          :open="open"
+          @update:open="updateOpen"
+        />
+      </template>
+
+      <!-- Phase 1: NDVI 牧区植被指数 -->
+      <template #section-ndvi="{ open, updateOpen }">
+        <NdviSection
+          :data="data?.extended?.ndvi"
+          :loading="loading"
+          :open="open"
+          @update:open="updateOpen"
         />
       </template>
     </BaseDashboard>

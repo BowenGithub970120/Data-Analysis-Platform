@@ -15,13 +15,14 @@
  *   - 单国失败 → fallback 空结构 + warning(不阻塞其他)
  *   - 中国失败 → 抛错(中国是核心板块)
  */
-import type { GlobalAggregatedData, CountryBalanceSheet } from '@/types/cattle-global'
+import type { GlobalAggregatedData, CountryBalanceSheet, GlobalExtendedData } from '@/types/cattle-global'
 import { getCountryBalanceSheet, getChinaTableData, getChinaKpi } from '@/api/market/global-balance'
+import { getPdsi, getSpei, getNdvi } from '@/api/market/cattle-global'
 import { TARGET_COUNTRIES_PSD } from './global-target-countries'
 
 export async function aggregateGlobalData(
-  _dateStart: string | null = null,
-  _dateEnd: string | null = null
+  dateStart: string | null = null,
+  dateEnd: string | null = null
 ): Promise<GlobalAggregatedData> {
   const warnings: string[] = []
 
@@ -54,10 +55,36 @@ export async function aggregateGlobalData(
   // ── 2 + 3. 中国(并行,任一失败抛错) ──
   const [chinaTable, chinaKpi] = await Promise.all([getChinaTableData(), getChinaKpi()])
 
+  // ── 4. Phase 1: 全球气候指数 (PDSI/SPEI/NDVI) ──
+  const climateParams = {
+    start: dateStart?.slice(0, 4),
+    end: dateEnd?.slice(0, 4)
+  }
+  const extended: GlobalExtendedData = { pdsi: [], spei: [], ndvi: [] }
+  try {
+    const [pdsiRes, speiRes, ndviRes] = await Promise.allSettled([
+      getPdsi(climateParams),
+      getSpei(climateParams),
+      getNdvi(climateParams)
+    ])
+    if (pdsiRes.status === 'fulfilled' && pdsiRes.value?.success) {
+      extended.pdsi = pdsiRes.value.data || []
+    }
+    if (speiRes.status === 'fulfilled' && speiRes.value?.success) {
+      extended.spei = speiRes.value.data || []
+    }
+    if (ndviRes.status === 'fulfilled' && ndviRes.value?.success) {
+      extended.ndvi = ndviRes.value.data || []
+    }
+  } catch (e: unknown) {
+    warnings.push(`气候指数数据加载失败: ${e instanceof Error ? e.message : String(e)}`)
+  }
+
   return {
     countries,
     chinaTable,
     chinaKpi,
-    warnings
+    warnings,
+    extended
   }
 }

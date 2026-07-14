@@ -1,0 +1,62 @@
+"""US Drought Monitor 数据采集器。
+
+数据来源：US Drought Monitor (https://droughtmonitor.unl.edu)。
+采集方式：HTTP CSV 下载 → 解析 → 写入源 DB（cattle_usa.db）。
+"""
+
+from __future__ import annotations
+
+import logging
+
+from backend.src.apps.crawler.cattle_global.domain.entities import FetchResult
+from backend.src.apps.crawler.cattle_global.domain.value_objects import DataSourceType
+from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import BaseCollector
+
+logger = logging.getLogger(__name__)
+
+
+class USDroughtCollector(BaseCollector):
+    """US Drought Monitor 数据采集器。
+
+    从 droughtmonitor.unl.edu 拉取 D0-D4 各等级干旱面积百分比数据，
+    写入 cattle_usa.db（与 USA 共用 DB）。
+    """
+
+    source_name: str = "us_drought"
+    source_type: DataSourceType = DataSourceType.CSV_DOWNLOAD
+
+    _TABLES: list[str] = [
+        "us_drought_monitor",
+    ]
+
+    async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
+        """从 US Drought Monitor CSV 拉取数据并写入源 DB。
+
+        Args:
+            full_refresh: 是否全量刷新
+
+        Returns:
+            FetchResult
+        """
+        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.us_drought_monitor_adapter import (
+            fetch_us_drought,
+        )
+
+        try:
+            result: dict[str, int] = await fetch_us_drought(self._source_db_path)
+            return FetchResult(
+                source_name=self.source_name,
+                table_name="external",
+                rows_inserted=result["inserted"],
+                rows_skipped=result["skipped"],
+                rows_errors=result["errors"],
+                success=(result["errors"] == 0),
+            )
+        except Exception as e:
+            logger.exception("US Drought Monitor fetch failed: %s", e)
+            return FetchResult(
+                source_name=self.source_name,
+                table_name="external",
+                rows_inserted=0,
+                success=False,
+            )

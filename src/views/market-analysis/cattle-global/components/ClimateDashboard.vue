@@ -23,21 +23,14 @@
       <div class="cgv2-climate-impact">
         <div class="cgv2-climate-impact__title">气候信号 → 牧区影响 速查</div>
         <div class="cgv2-climate-impact__grid">
-          <div class="cgv2-climate-impact__item">
-            <span class="cgv2-climate-impact__signal">ENSO</span>
-            <span class="cgv2-climate-impact__region">巴西南部 / 阿根廷 / 澳洲东部</span>
-          </div>
-          <div class="cgv2-climate-impact__item">
-            <span class="cgv2-climate-impact__signal">IOD</span>
-            <span class="cgv2-climate-impact__region">澳洲全境 / 东非</span>
-          </div>
-          <div class="cgv2-climate-impact__item">
-            <span class="cgv2-climate-impact__signal">PDO</span>
-            <span class="cgv2-climate-impact__region">ENSO 放大/衰减</span>
-          </div>
-          <div class="cgv2-climate-impact__item">
-            <span class="cgv2-climate-impact__signal">NAO / AO / AAO</span>
-            <span class="cgv2-climate-impact__region">美国 / 欧洲 / 阿根廷</span>
+          <div
+            v-for="item in signalItems"
+            :key="item.name"
+            class="cgv2-climate-impact__item"
+          >
+            <el-tag :type="item.tagType" size="small" effect="dark">{{ item.name }}</el-tag>
+            <span class="cgv2-climate-impact__status">{{ item.status }}</span>
+            <span class="cgv2-climate-impact__region">{{ item.region }}</span>
           </div>
         </div>
       </div>
@@ -53,12 +46,19 @@
    * 影响传导速查卡 透过 #impact 插槽注入。
    * 5 段默认状态：enso/amplifier/regional/background=展开，monitor=折叠。
    */
+  import { computed } from 'vue'
   import BaseDashboard from './dashboard/BaseDashboard.vue'
   import { CLIMATE_CHAIN_SECTIONS } from './dashboard/chain-sections'
+  import {
+    computeEnsoDiagnosis,
+    computeIodDiagnosis,
+    computePdoAmoDiagnosis,
+    computeMjoDiagnosis
+  } from '@/utils/cattle-global/climate-aggregator'
 
   defineOptions({ name: 'ClimateDashboard' })
 
-  defineProps<{
+  const props = defineProps<{
     data: any
     loading: boolean
     error: string | null
@@ -67,6 +67,81 @@
   defineEmits<{
     (e: 'retry'): void
   }>()
+
+  const ensoDiag = computed(() => computeEnsoDiagnosis(props.data))
+  const iodDiag = computed(() => computeIodDiagnosis(props.data))
+  const pdoDiag = computed(() => computePdoAmoDiagnosis(props.data))
+  const mjoDiag = computed(() => computeMjoDiagnosis(props.data))
+
+  interface SignalItem {
+    name: string
+    status: string
+    region: string
+    tagType: 'danger' | 'warning' | 'primary' | 'info' | 'success'
+  }
+
+  const signalItems = computed<SignalItem[]>(() => [
+    {
+      name: 'ENSO',
+      status: ensoDiag.value?.phase === 'El Niño'
+        ? '厄尔尼诺'
+        : ensoDiag.value?.phase === 'La Niña'
+          ? '拉尼娜'
+          : '中性',
+      region: '巴西南部 / 阿根廷 / 澳洲东部',
+      tagType: ensoDiag.value?.phase === 'El Niño'
+        ? 'danger'
+        : ensoDiag.value?.phase === 'La Niña'
+          ? 'primary'
+          : 'info'
+    },
+    {
+      name: 'IOD',
+      status: iodDiag.value?.phase === 'Positive IOD'
+        ? '正相位'
+        : iodDiag.value?.phase === 'Negative IOD'
+          ? '负相位'
+          : iodDiag.value?.phase === 'Off-Season'
+            ? '休眠期'
+            : '中性',
+      region: '澳洲全境 / 东非',
+      tagType: iodDiag.value?.phase === 'Positive IOD'
+        ? 'warning'
+        : iodDiag.value?.phase === 'Negative IOD'
+          ? 'primary'
+          : 'info'
+    },
+    {
+      name: 'PDO',
+      status: pdoDiag.value?.pdoPhase === 'Positive' ? '正相位' : pdoDiag.value?.pdoPhase === 'Negative' ? '负相位' : '无数据',
+      region: 'ENSO 放大/衰减',
+      tagType: pdoDiag.value?.pdoPhase === 'Positive' ? 'danger' : 'primary'
+    },
+    {
+      name: 'NAO/AO/AAO',
+      status: '遥相关',
+      region: '美国 / 欧洲 / 阿根廷',
+      tagType: 'info'
+    },
+    {
+      name: 'AMO',
+      status: pdoDiag.value?.amoPhase === 'Warm'
+        ? '暖相位'
+        : pdoDiag.value?.amoPhase === 'Cold'
+          ? '冷相位'
+          : '无数据',
+      region: '美国东部 / 巴西东北部（十年尺度）',
+      tagType: pdoDiag.value?.amoPhase === 'Warm' ? 'warning' : 'info'
+    },
+    {
+      name: 'MJO',
+      status: mjoDiag.value?.isActive
+        ? `相位${mjoDiag.value.currentPhase} 活跃`
+        : '弱MJO',
+      region: '澳洲北部 / 印尼 / 南美（30-60天脉冲）',
+      tagType: mjoDiag.value?.isActive ? 'warning' : 'info'
+    }
+  ])
 </script>
 
 <style scoped lang="scss">
@@ -98,13 +173,14 @@
     font-size: 13px;
   }
 
-  .cgv2-climate-impact__signal {
+  .cgv2-climate-impact__status {
     flex-shrink: 0;
     font-weight: 600;
-    color: var(--primary);
+    color: var(--text-primary);
   }
 
   .cgv2-climate-impact__region {
-    color: var(--regular-text);
+    color: var(--text-secondary);
+    margin-left: auto;
   }
 </style>

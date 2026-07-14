@@ -108,6 +108,9 @@ export { aggregateClimateData, CLIMATE_META, NINO_REGIONS } from './climate-aggr
 // global
 export { aggregateGlobalData } from './global-aggregator'
 
+// Phase 1: USA 扩展数据聚合
+export { aggregateUSAData } from './usa-extended-aggregator'
+
 // ── 主聚合函数 ──
 
 /**

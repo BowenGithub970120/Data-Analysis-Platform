@@ -52,6 +52,19 @@
       | 'balance'
       | 'balance-sheet'
       | 'china'
+      | 'cftc'
+      | 'nass'
+      | 'climate-index'
+      | 'overview'
+      | 'iod'
+      | 'analog'
+      | 'boxed-beef'
+      | 'feeder-cattle'
+      | 'cold-storage'
+      | 'market-depth'
+      | 'trade-flow'
+      | 'fao-supply'
+      | 'drought'
     title: string
     /** 段内卡片数量（可选；不传则不显示"X 张图"徽标） */
     count?: number
@@ -77,7 +90,20 @@
     amplifier: '🔁',
     regional: '🎯',
     background: '🌡',
-    monitor: '⏱'
+    monitor: '⏱',
+    cftc: '📊',
+    nass: '🌾',
+    'climate-index': '🌍',
+    overview: '🔭',
+    iod: '🌊',
+    analog: '🔮',
+    'boxed-beef': '🥩',
+    'feeder-cattle': '🐂',
+    'cold-storage': '🧊',
+    'market-depth': '📈',
+    'trade-flow': '🚢',
+    'fao-supply': '📋',
+    'drought': '🏜️'
   }
 
   const icon = props.icon || iconMap[props.chain] || '⛓'
@@ -152,6 +178,71 @@
       --chain-color: #0ea5e9;
       --chain-bg: rgb(14 165 233 / 6%);
     }
+
+    &[data-chain='cftc'] {
+      --chain-color: #8b5cf6;
+      --chain-bg: rgb(139 92 246 / 6%);
+    }
+
+    &[data-chain='nass'] {
+      --chain-color: #10b981;
+      --chain-bg: rgb(16 185 129 / 6%);
+    }
+
+    &[data-chain='climate-index'] {
+      --chain-color: #f97316;
+      --chain-bg: rgb(249 115 22 / 6%);
+    }
+
+    &[data-chain='overview'] {
+      --chain-color: #06b6d4;
+      --chain-bg: rgb(6 182 212 / 6%);
+    }
+
+    &[data-chain='iod'] {
+      --chain-color: #f59e0b;
+      --chain-bg: rgb(245 158 11 / 6%);
+    }
+
+    &[data-chain='analog'] {
+      --chain-color: #a855f7;
+      --chain-bg: rgb(168 85 247 / 6%);
+    }
+
+    &[data-chain='boxed-beef'] {
+      --chain-color: #dc2626;
+      --chain-bg: rgb(220 38 38 / 6%);
+    }
+
+    &[data-chain='feeder-cattle'] {
+      --chain-color: #d97706;
+      --chain-bg: rgb(217 119 6 / 6%);
+    }
+
+    &[data-chain='cold-storage'] {
+      --chain-color: #06b6d4;
+      --chain-bg: rgb(6 182 212 / 6%);
+    }
+
+    &[data-chain='market-depth'] {
+      --chain-color: #6366f1;
+      --chain-bg: rgb(99 102 241 / 6%);
+    }
+
+    &[data-chain='trade-flow'] {
+      --chain-color: #0891b2;
+      --chain-bg: rgb(8 145 178 / 6%);
+    }
+
+    &[data-chain='fao-supply'] {
+      --chain-color: #059669;
+      --chain-bg: rgb(5 150 105 / 6%);
+    }
+
+    &[data-chain='drought'] {
+      --chain-color: #d97706;
+      --chain-bg: rgb(217 119 6 / 6%);
+    }
   }
 
   .cgv2-chain-section__header {
@@ -223,9 +314,19 @@
     grid-column: 1 / -1;
   }
 
-  // balance-sheet / china 链段使用单列布局（大表需要全宽 + 可横向滚动）
+  // balance-sheet / china / cftc / nass / climate-index / boxed-beef / feeder-cattle / cold-storage / market-depth 链段使用单列布局
   [data-chain='balance-sheet'] .cgv2-chain-section__body,
-  [data-chain='china'] .cgv2-chain-section__body {
+  [data-chain='china'] .cgv2-chain-section__body,
+  [data-chain='cftc'] .cgv2-chain-section__body,
+  [data-chain='nass'] .cgv2-chain-section__body,
+  [data-chain='climate-index'] .cgv2-chain-section__body,
+  [data-chain='boxed-beef'] .cgv2-chain-section__body,
+  [data-chain='feeder-cattle'] .cgv2-chain-section__body,
+  [data-chain='cold-storage'] .cgv2-chain-section__body,
+  [data-chain='market-depth'] .cgv2-chain-section__body,
+  [data-chain='trade-flow'] .cgv2-chain-section__body,
+  [data-chain='fao-supply'] .cgv2-chain-section__body,
+  [data-chain='drought'] .cgv2-chain-section__body {
     grid-template-columns: 1fr;
     overflow-x: auto;
   }

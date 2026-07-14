@@ -1,0 +1,66 @@
+"""MARS 数据采集器。
+
+数据来源：USDA AMS MARS API (My Market News)。
+采集方式：REST API → 写入源 DB（cattle_usa.db）。
+"""
+
+from __future__ import annotations
+
+import logging
+
+from backend.src.apps.crawler.cattle_global.domain.entities import FetchResult
+from backend.src.apps.crawler.cattle_global.domain.value_objects import DataSourceType
+from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import BaseCollector
+
+logger = logging.getLogger(__name__)
+
+
+class MARSCollector(BaseCollector):
+    """USDA MARS 市场数据采集器。
+
+    从 MARS API 拉取 Boxed Beef Cutout + Feeder Cattle + Hay Prices +
+    Weekly Slaughter + Packer Margins + Feedlot Cost 数据，
+    写入 cattle_usa.db（与 USA 共用 DB）。
+    """
+
+    source_name: str = "mars"
+    source_type: DataSourceType = DataSourceType.API
+
+    _TABLES: list[str] = [
+        "mars_boxed_beef",
+        "mars_feeder_cattle",
+        "mars_hay_prices",
+        "mars_weekly_slaughter",
+        "mars_packer_margins",
+        "mars_feedlot_cost",
+    ]
+
+    async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
+        """从 USDA MARS API 拉取最新数据并写入源 DB。
+
+        Args:
+            full_refresh: 是否全量刷新（当前 MARS adapter 总是全量拉取）
+
+        Returns:
+            FetchResult
+        """
+        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.mars_adapter import fetch_mars
+
+        try:
+            result: dict[str, int] = await fetch_mars(self._source_db_path)
+            return FetchResult(
+                source_name=self.source_name,
+                table_name="external",
+                rows_inserted=result["inserted"],
+                rows_skipped=result["skipped"],
+                rows_errors=result["errors"],
+                success=(result["errors"] == 0),
+            )
+        except Exception as e:
+            logger.exception("MARS fetch failed: %s", e)
+            return FetchResult(
+                source_name=self.source_name,
+                table_name="external",
+                rows_inserted=0,
+                success=False,
+            )

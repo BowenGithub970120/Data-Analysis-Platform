@@ -39,17 +39,43 @@ import CountryDownstreamSection from '../sections/CountryDownstreamSection.vue'
 import CountryTradeSection from '../sections/CountryTradeSection.vue'
 
 // ── 气候 5+2 段 section 组件 ──
+import OverviewSection from '../climate/OverviewSection.vue'
 import EnsoSection from '../climate/EnsoSection.vue'
 import AmplifierSection from '../climate/AmplifierSection.vue'
+import IodSection from '../climate/IodSection.vue'
 import RegionalSection from '../climate/RegionalSection.vue'
 import BackgroundSection from '../climate/BackgroundSection.vue'
 import MonitorSection from '../climate/MonitorSection.vue'
-import PastureSection from '../climate/PastureSection.vue'
-import GrainFuturesSection from '../climate/GrainFuturesSection.vue'
+import AnalogSection from '../climate/AnalogSection.vue'
 
 // ── 全球供需 dashboard section 组件 (2026-07-11 新增) ──
 import BalanceSheetSection from '../global/BalanceSheetSection.vue'
 import ChinaBeefSection from '../global/ChinaBeefSection.vue'
+
+// ── Phase 1: 全球气候指数 section 组件 ──
+import PdsiSection from '../../sections/global/PdsiSection.vue'
+import SpeiSection from '../../sections/global/SpeiSection.vue'
+import NdviSection from '../../sections/global/NdviSection.vue'
+
+// ── T05: 全球贸易流向 + FAO 供需 section 组件 ──
+import ComtradeSection from '../../sections/global/ComtradeSection.vue'
+import FaoSection from '../../sections/global/FaoSection.vue'
+
+// ── Phase 1: USA 专属 section 组件 ──
+import CftcCotSection from '../../sections/us/CftcCotSection.vue'
+import NassPastureSection from '../../sections/us/NassPastureSection.vue'
+import NassCropProgressSection from '../../sections/us/NassCropProgressSection.vue'
+
+// ── Phase 2: USA MARS Boxed Beef + Feeder Cattle section 组件 ──
+import BoxedBeefCutoutSection from '../../sections/us/BoxedBeefCutoutSection.vue'
+import FeederCattleSection from '../../sections/us/FeederCattleSection.vue'
+
+// ── T03 P1: USA Cold Storage + Market Depth section 组件 ──
+import ColdStorageSection from '../../sections/us/ColdStorageSection.vue'
+import UsaMarketDepthSection from '../../sections/us/UsaMarketDepthSection.vue'
+
+// ── T05: USA 干旱监测 section 组件 ──
+import DroughtMonitorChart from '../../sections/us/DroughtMonitorChart.vue'
 
 /** 7 国 PS&D deep dive 国家清单(与后端 usda_psd.TARGET_COUNTRIES 保持一致) */
 import { TARGET_COUNTRIES_PSD } from '@/utils/cattle-global/global-target-countries'
@@ -65,11 +91,26 @@ export type ChainType =
   | 'background'
   | 'monitor'
   | 'trade'
-  | 'pasture'
-  | 'grain'
   | 'balance'
   | 'balance-sheet'
   | 'china'
+  // v2.0 Phase 1 新增
+  | 'cftc'
+  | 'nass'
+  | 'climate-index'
+  | 'overview'
+  | 'iod'
+  | 'analog'
+  // v2.0 Phase 2: MARS Boxed Beef + Feeder Cattle
+  | 'boxed-beef'
+  | 'feeder-cattle'
+  // T03 P1: Cold Storage + Market Depth
+  | 'cold-storage'
+  | 'market-depth'
+  // T05: 贸易流向 / FAO 供需 / 干旱监测
+  | 'trade-flow'
+  | 'fao-supply'
+  | 'drought'
 
 /**
  * 链段配置
@@ -205,14 +246,81 @@ export const COUNTRY_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     title: '出口快照',
     defaultOpen: true,
     component: CountryTradeSection
+  },
+  // Phase 1: USA 专属 Section（CFTC/NASS）
+  {
+    key: 'cftc-cot',
+    chain: 'cftc',
+    title: 'CFTC COT 持仓报告（Live Cattle + Feeder Cattle）',
+    defaultOpen: true,
+    component: CftcCotSection
+  },
+  {
+    key: 'nass-pasture',
+    chain: 'nass',
+    title: 'NASS 牧场状况（24州 × 5级）',
+    defaultOpen: true,
+    component: NassPastureSection
+  },
+  {
+    key: 'nass-crop-progress',
+    chain: 'nass',
+    title: 'NASS 作物进度（玉米/大豆）',
+    defaultOpen: true,
+    component: NassCropProgressSection
+  },
+  // Phase 2: MARS Boxed Beef + Feeder Cattle（USA 专属）
+  {
+    key: 'boxed-beef',
+    chain: 'boxed-beef',
+    title: 'Boxed Beef 分割肉价格（Choice/Select）',
+    defaultOpen: true,
+    component: BoxedBeefCutoutSection
+  },
+  {
+    key: 'feeder-cattle',
+    chain: 'feeder-cattle',
+    title: '育肥牛拍卖价格（按重量段）',
+    defaultOpen: true,
+    component: FeederCattleSection
+  },
+  // T03 P1: Cold Storage + Market Depth（USA 专属）
+  {
+    key: 'cold-storage',
+    chain: 'cold-storage',
+    title: '冷库库存（冻肉库存月度）',
+    defaultOpen: true,
+    component: ColdStorageSection
+  },
+  {
+    key: 'market-depth',
+    chain: 'market-depth',
+    title: '美国市场深度（干草/屠宰/利润/育肥成本）',
+    defaultOpen: true,
+    component: UsaMarketDepthSection
+  },
+  // T05: 美国干旱监测
+  {
+    key: 'drought',
+    chain: 'drought',
+    title: '美国干旱监测（D0-D4 六级）',
+    defaultOpen: true,
+    component: DroughtMonitorChart
   }
 ])
 
 /**
- * 气候 7 段（v3 新增牧区+谷物期货段）
- * 背景 → 主信号 → 放大器 → 区域 → 牧区饲草 → 监测 → 谷物期货
+ * 气候 5 段（v3 重构，移除无数据的牧区/谷物段）
+ * 背景 → 主信号 → 放大器 → 区域 → 监测
  */
 export const CLIMATE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
+  {
+    key: 'overview',
+    chain: 'overview',
+    title: '信号速览 — 多尺度气候驱动',
+    defaultOpen: true,
+    component: OverviewSection
+  },
   {
     key: 'background',
     chain: 'background',
@@ -228,9 +336,16 @@ export const CLIMATE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     component: EnsoSection
   },
   {
+    key: 'iod',
+    chain: 'iod',
+    title: 'IOD — 印度洋偶极子',
+    defaultOpen: true,
+    component: IodSection
+  },
+  {
     key: 'amplifier',
     chain: 'amplifier',
-    title: '放大器 — IOD / PDO / NAO / AO / AAO',
+    title: '放大器 — PDO / 暖池',
     defaultOpen: true,
     component: AmplifierSection
   },
@@ -242,26 +357,19 @@ export const CLIMATE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     component: RegionalSection
   },
   {
-    key: 'pasture',
-    chain: 'pasture',
-    title: '牧区饲草生长条件',
-    defaultOpen: true,
-    component: PastureSection
-  },
-  {
     key: 'monitor',
     chain: 'monitor',
-    title: '监测 — 极端事件与异常指标',
+    title: '监测 — MJO + 极端事件',
     defaultOpen: false,
     component: MonitorSection
   },
   {
-    key: 'grain',
-    chain: 'grain',
-    title: '谷物期货（饲料原料前瞻）',
+    key: 'analog',
+    chain: 'analog',
+    title: '历史事件对比器 — 相似气候年',
     defaultOpen: false,
-    component: GrainFuturesSection
-  }
+    component: AnalogSection
+  },
 ])
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -303,5 +411,56 @@ export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
           defaultOpen: false,
           component: BalanceSheetSection
         }) satisfies ChainSectionConfig
-    )
+    ),
+  // Phase 1: 全球气候指数 Section
+  {
+    key: 'pdsi',
+    chain: 'climate-index',
+    title: 'PDSI 干旱指数（美国18州）',
+    defaultOpen: true,
+    component: PdsiSection
+  },
+  {
+    key: 'spei',
+    chain: 'climate-index',
+    title: 'SPEI 标准化降水蒸散指数（8牧区）',
+    defaultOpen: true,
+    component: SpeiSection
+  },
+  {
+    key: 'ndvi',
+    chain: 'climate-index',
+    title: '牧区植被指数（8牧区土壤湿度/蒸散/温度）',
+    defaultOpen: true,
+    component: NdviSection
+  },
+  // T05: 全球贸易流向 + FAO 供需
+  {
+    key: 'comtrade',
+    chain: 'trade-flow',
+    title: '牛肉贸易流向',
+    defaultOpen: true,
+    component: ComtradeSection
+  },
+  {
+    key: 'fao-supply',
+    chain: 'fao-supply',
+    title: 'FAO 供需平衡',
+    defaultOpen: true,
+    component: FaoSection
+  }
+])
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// China Dashboard (Phase 1 新增 — 中国独立 Tab)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+export const CHINA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
+  {
+    key: 'china',
+    chain: 'china',
+    title: '中国牛肉供需平衡表(公式引擎,2021-2029)',
+    defaultOpen: true,
+    component: ChinaBeefSection
+  }
 ])

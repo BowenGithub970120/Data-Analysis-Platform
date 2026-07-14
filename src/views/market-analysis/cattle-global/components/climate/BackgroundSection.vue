@@ -8,7 +8,7 @@
   >
     <!-- D1 NASA 温度异常 月度热力图（年×月） -->
     <ChartTableCard
-      title="NASA 全球温度异常（年×月热力图）"
+      title="NASA 全球温度异常"
       :option="gistempMonthlyOption"
       :meta="CLIMATE_META.gistempMonthly"
       :latest-value="latestGistempMonthly"

@@ -6,6 +6,9 @@
     :open="open"
     @update:open="$emit('update:open', $event)"
   >
+    <!-- ENSO 状态诊断摘要卡片 -->
+    <EnsoPhaseCard :diagnosis="ensoDiagnosis" :loading="false" />
+
     <!-- A1 ONI 海洋尼诺指数（正负分色柱状图，±0.5 阈值） -->
     <ChartTableCard
       title="ONI 海洋尼诺指数"
@@ -32,7 +35,7 @@
     />
     <!-- A4 Niño各区SST月度（4 区多折线） -->
     <ChartTableCard
-      title="Niño各区SST（月度异常）"
+      title="Niño各区SST"
       :option="ninoSstAnomOption"
       :meta="CLIMATE_META.ninoSst"
       :latest-value="latestNinoSst"
@@ -40,7 +43,7 @@
     />
     <!-- A5 Niño各区SST周度（带 select 选择区） -->
     <ChartTableCard
-      title="Niño各区SST（周度）"
+      title="Niño各区SST"
       :option="ninoWeeklyOption"
       :meta="CLIMATE_META.ninoWeekly"
       :latest-value="latestNinoWeekly"
@@ -69,12 +72,20 @@
     buildSignedBarChart
   } from '@/utils/cattle-global/echarts-builder'
   import { CLIMATE_META, NINO_REGIONS } from '@/utils/cattle-global/country-aggregator'
+  import { computeEnsoDiagnosis } from '@/utils/cattle-global/climate-aggregator'
   import ChainSection from './../charts/ChainSection.vue'
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
-  import type { ClimateData } from '@/types/cattle-global'
+  import EnsoPhaseCard from './EnsoPhaseCard.vue'
+  import type { ClimateData, EnsoDiagnosis } from '@/types/cattle-global'
 
   const props = defineProps<{ data: ClimateData; open: boolean }>()
   defineEmits<{ 'update:open': [v: boolean] }>()
+
+  // ── ENSO 诊断 ──
+  const ensoDiagnosis = computed<EnsoDiagnosis | null>(() => {
+    if (!props.data) return null
+    return computeEnsoDiagnosis(props.data)
+  })
 
   // ── A5 周度区域选择（默认显示 Niño 3.4，ENSO 官方判定基准）──
   const selectedRegion = ref<(typeof NINO_REGIONS)[number]['key']>('nino34')

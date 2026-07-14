@@ -36,6 +36,7 @@
   import CountryDashboard from '../CountryDashboard.vue'
   import ClimateDashboard from '../ClimateDashboard.vue'
   import GlobalDashboard from '../GlobalDashboard.vue'
+  import ChinaDashboard from '../ChinaDashboard.vue'
 
   defineOptions({ name: 'DashboardForTab' })
 
@@ -55,6 +56,7 @@
     new_zealand: CountryDashboard,
     europe: CountryDashboard,
     uk: CountryDashboard,
+    china: ChinaDashboard,
     climate: ClimateDashboard,
     global: GlobalDashboard
   }

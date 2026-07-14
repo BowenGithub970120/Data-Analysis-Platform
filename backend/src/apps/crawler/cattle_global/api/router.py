@@ -58,6 +58,9 @@ from backend.src.apps.crawler.cattle_global.api.balance_sheet_admin import (
 from backend.src.apps.crawler.cattle_global.api.china_beef import (
     router as china_beef_router,
 )
+from backend.src.apps.crawler.cattle_global.api.climate_extra import (
+    router as climate_extra_router,
+)
 from backend.src.apps.crawler.cattle_global.api.cost_benefit import (
     router as cost_benefit_router,
 )
@@ -92,6 +95,24 @@ from backend.src.apps.crawler.cattle_global.api.schemas import (
 )
 from backend.src.apps.crawler.cattle_global.api.usa_inventory_clean import (
     router as usa_inventory_clean_router,
+)
+from backend.src.apps.crawler.cattle_global.api.cold_storage import (
+    router as cold_storage_router,
+)
+from backend.src.apps.crawler.cattle_global.api.ers_feed_grains import (
+    router as ers_feed_grains_router,
+)
+from backend.src.apps.crawler.cattle_global.api.ers_livestock_outlook import (
+    router as ers_livestock_outlook_router,
+)
+from backend.src.apps.crawler.cattle_global.api.mars_market import (
+    router as mars_market_router,
+)
+from backend.src.apps.crawler.cattle_global.api.nass_cattle_inventory import (
+    router as nass_cattle_inventory_router,
+)
+from backend.src.apps.crawler.cattle_global.api.us_drought import (
+    router as us_drought_router,
 )
 from backend.src.apps.crawler.cattle_global.api.usda_market_price import (
     router as usda_market_price_router,
@@ -139,12 +160,20 @@ router.include_router(sample_australia_mla_router)
 router.include_router(sample_uruguay_dressing_router)
 router.include_router(usa_inventory_clean_router)
 router.include_router(china_beef_router)
+router.include_router(climate_extra_router)
 # 重要: balance_sheet_admin_router 必须在 balance_sheet_router 之前注册
 # 因为 balance_sheet_router 有 /balance-sheet/{country_code} catch-all,会拦截 /balance-sheet/admin/*
 router.include_router(balance_sheet_admin_router)
 router.include_router(balance_sheet_router)
+router.include_router(mars_market_router)
+router.include_router(cold_storage_router, prefix="/cold-storage")
 router.include_router(usda_market_price_router)
 router.include_router(cost_benefit_router)
+# T04 Phase 4A: P2 新数据源路由
+router.include_router(ers_feed_grains_router, prefix="/ers-feed-grains")
+router.include_router(ers_livestock_outlook_router, prefix="/ers-livestock-outlook")
+router.include_router(nass_cattle_inventory_router, prefix="/nass-cattle-inventory")
+router.include_router(us_drought_router, prefix="/us-drought")
 
 # WebSocket 连接管理
 _active_ws_connections: set[WebSocket] = set()
@@ -436,11 +465,16 @@ ALL_SOURCES: list[str] = [
     "comtrade",
     "fao",
     "mla",
+    "cold_storage",
     "grain_futures",
     "pasture_weather",
     "pasture_pdsi",
     "pasture_spei",
     "pasture_ndvi",
+    "ers_feed_grains",
+    "ers_livestock_outlook",
+    "nass_cattle_inventory",
+    "us_drought",
 ]
 
 

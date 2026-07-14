@@ -12,7 +12,8 @@ import { aggregateBrazilData } from '@/utils/cattle-global/country-aggregator'
 import { loadArgentinaDataViaAggregator } from '@/utils/cattle-global/argentina-data'
 import {
   aggregateCountryData,
-  aggregateClimateData
+  aggregateClimateData,
+  aggregateUSAData
 } from '@/utils/cattle-global/country-aggregator'
 import { aggregateGlobalData } from '@/utils/cattle-global/global-aggregator'
 
@@ -27,7 +28,21 @@ registerDashboardLoader(
 const countryIds = ['uruguay', 'usa', 'canada', 'australia', 'new_zealand', 'europe', 'uk'] as const
 
 for (const cid of countryIds) {
-  registerDashboardLoader(cid, (s, e) => aggregateCountryData(cid, s, e))
+  if (cid === 'usa') {
+    // USA 额外拉取 CFTC/NASS 扩展数据
+    registerDashboardLoader(cid, async (s, e) => {
+      const [countryData, usaExtended] = await Promise.all([
+        aggregateCountryData(cid, s, e),
+        aggregateUSAData(s, e).catch(() => null)
+      ])
+      if (usaExtended) {
+        ;(countryData as any).usaExtended = usaExtended
+      }
+      return countryData
+    })
+  } else {
+    registerDashboardLoader(cid, (s, e) => aggregateCountryData(cid, s, e))
+  }
 }
 
 registerDashboardLoader('climate', async (s, e) => {
@@ -41,8 +56,11 @@ registerDashboardLoader('climate', async (s, e) => {
 //   - 中国 4 段公式表实际数据已就绪
 registerDashboardLoader('global', (s, e) => aggregateGlobalData(s, e))
 
+// 中国 Tab (Phase 1 新增) — 复用 global aggregator
+registerDashboardLoader('china', (s, e) => aggregateGlobalData(s, e))
+
 /** 调试用：列出所有已注册 loader */
 export function getRegisteredLoaders(): OuterTabName[] {
   // 通过 import * 间接获取；这里直接列出
-  return ['brazil', 'argentina', ...countryIds, 'climate', 'global']
+  return ['brazil', 'argentina', ...countryIds, 'climate', 'global', 'china']
 }

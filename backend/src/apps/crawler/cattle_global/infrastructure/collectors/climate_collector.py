@@ -45,6 +45,9 @@ class ClimateCollector(BaseCollector):
         "tna_tsa",
         "tni",
         "whwp",
+        "amo",            # P0: AMO 大西洋多年代际振荡
+        "mjo_rmm_daily",  # P0: BOM MJO RMM 日度相位
+        "nino34_bom",     # P0: BOM Relative Niño-3.4
     ]
     # NOTE: Dropped stale tables (data to 2022-2024):
     # amm, noi_ext, np, openmeteo_daily_weather, openmeteo_monthly_weather,

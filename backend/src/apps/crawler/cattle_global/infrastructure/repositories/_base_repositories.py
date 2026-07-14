@@ -134,6 +134,36 @@ _SOURCE_META: dict[str, dict[str, Any]] = {
         "source_type": DataSourceType.API,
         "source_dir": "pasture_ndvi",
     },
+    "cold_storage": {
+        "country": "United States",
+        "source_type": DataSourceType.API,
+        "source_dir": "cold_storage",
+    },
+    "ers_feed_grains": {
+        "country": "United States",
+        "source_type": DataSourceType.CSV_DOWNLOAD,
+        "source_dir": "ers_feed_grains",
+    },
+    "ers_livestock_outlook": {
+        "country": "United States",
+        "source_type": DataSourceType.PDF_DOWNLOAD,
+        "source_dir": "ers_livestock_outlook",
+    },
+    "nass_cattle_inventory": {
+        "country": "United States",
+        "source_type": DataSourceType.API,
+        "source_dir": "nass_cattle_inventory",
+    },
+    "us_drought": {
+        "country": "United States",
+        "source_type": DataSourceType.CSV_DOWNLOAD,
+        "source_dir": "us_drought",
+    },
+    "mars": {
+        "country": "United States",
+        "source_type": DataSourceType.API,
+        "source_dir": "mars",
+    },
 }
 
 

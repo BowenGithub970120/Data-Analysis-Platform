@@ -15,6 +15,9 @@ CP2 新增（架构 §4.2 + 7.1，已合并至 sample_data.py）：
 2026-07 重构（全球供需 balance 路由）：
 - china_beef_router: 🇨🇳 中国 4 段公式表（从 /global/china/* 迁移至 /china/*）
 - balance_sheet_router: 🌍 11 国供需平衡表（USDA PS&D 原始数据）
+
+T03 新增：
+- cold_storage_router: 🧊 USDA NASS 冻肉库存
 """
 
 from backend.src.apps.crawler.cattle_global.api.balance_sheet import (
@@ -26,8 +29,26 @@ from backend.src.apps.crawler.cattle_global.api.balance_sheet_admin import (
 from backend.src.apps.crawler.cattle_global.api.china_beef import (
     router as china_beef_router,
 )
+from backend.src.apps.crawler.cattle_global.api.climate_extra import (
+    router as climate_extra_router,
+)
+from backend.src.apps.crawler.cattle_global.api.cold_storage import (
+    router as cold_storage_router,
+)
 from backend.src.apps.crawler.cattle_global.api.cost_benefit import (
     router as cost_benefit_router,
+)
+from backend.src.apps.crawler.cattle_global.api.ers_feed_grains import (
+    router as ers_feed_grains_router,
+)
+from backend.src.apps.crawler.cattle_global.api.ers_livestock_outlook import (
+    router as ers_livestock_outlook_router,
+)
+from backend.src.apps.crawler.cattle_global.api.mars_market import (
+    router as mars_market_router,
+)
+from backend.src.apps.crawler.cattle_global.api.nass_cattle_inventory import (
+    router as nass_cattle_inventory_router,
 )
 from backend.src.apps.crawler.cattle_global.api.router import router
 from backend.src.apps.crawler.cattle_global.api.sample_data import (
@@ -42,6 +63,9 @@ from backend.src.apps.crawler.cattle_global.api.sample_data import (
 from backend.src.apps.crawler.cattle_global.api.sample_data import (
     usa_router as sample_usa_nass_router,
 )
+from backend.src.apps.crawler.cattle_global.api.us_drought import (
+    router as us_drought_router,
+)
 from backend.src.apps.crawler.cattle_global.api.usda_market_price import (
     router as usda_market_price_router,
 )
@@ -51,10 +75,17 @@ __all__ = [
     "balance_sheet_router",
     "balance_sheet_admin_router",
     "china_beef_router",
+    "climate_extra_router",
+    "cold_storage_router",
     "cost_benefit_router",
+    "ers_feed_grains_router",
+    "ers_livestock_outlook_router",
+    "mars_market_router",
+    "nass_cattle_inventory_router",
     "sample_usa_nass_router",
     "sample_europe_meat_router",
     "sample_australia_mla_router",
     "sample_uruguay_dressing_router",
+    "us_drought_router",
     "usda_market_price_router",
 ]
