@@ -11,7 +11,13 @@ import type {
   MarketInsightSummary as _MarketInsightSummary
 } from '@/api/market/market-insight'
 import type { MarketInsightBackcastRow as _MarketInsightBackcastRow } from '@/api/market/market-insight'
-import { SERIES_LABELS, SERIES_COLORS, COUNTRY_KEYS } from '../useInsightState'
+import {
+  SERIES_LABELS,
+  SERIES_COLORS,
+  COUNTRY_KEYS,
+  RECONCILIATION_ALGORITHMS,
+  type ReconciliationAlgorithm
+} from '../useInsightState'
 
 // ── ECharts 通用类型 ─────────────────────────────────────────
 export interface TooltipParam {
@@ -323,4 +329,77 @@ export function hasCountrySeriesData(store: any, key: string): boolean {
   return store.countryStructureRows.some(
     (row: any) => row[key as keyof MarketInsightChartRow] !== undefined
   )
+}
+
+/**
+ * 构建层次调和双线：拟合值线（历史区间绿色虚线）+ 预测值线（未来一个点）
+ * @param algo - 调和算法 key
+ * @param historyMonths - 调和历史月份标签
+ * @param reconciledHistoryTotal - 调和历史总量序列
+ * @param reconciledTotal - 调和后总量预测值（单个 float）
+ * @param buLastMonth - Bottom-Up 最后一个有实际值的月份
+ * @param forecastMonth - 预测目标月份
+ * @returns ECharts series 数组（最多两条线）
+ */
+export function buildReconciliationLines(
+  algo: ReconciliationAlgorithm,
+  historyMonths: string[],
+  reconciledHistoryTotal: number[],
+  reconciledTotal: number | null,
+  buLastMonth: string,
+  forecastMonth: string
+): any[] {
+  if (!historyMonths.length || reconciledTotal === null) return []
+
+  const config = RECONCILIATION_ALGORITHMS[algo]
+  const algoLabel = config?.label ?? algo
+
+  // 找到 buLastMonth 在 historyMonths 中的索引
+  const splitIdx = historyMonths.indexOf(buLastMonth)
+
+  // 拟合值线：历史区间绿色虚线（到 buLastMonth 为止）
+  const fittedData = historyMonths.map((_month, i) => {
+    if (splitIdx < 0 || i <= splitIdx) return reconciledHistoryTotal[i] ?? null
+    return '-'
+  })
+
+  // 预测值线：全 null + 未来预测月一个点
+  const forecastData: (number | null | string)[] = historyMonths.map(() => '-')
+  forecastData.push(reconciledTotal)
+
+  return [
+    {
+      name: `调和拟合值 (${algoLabel})`,
+      type: 'line',
+      data: fittedData,
+      lineStyle: { color: '#10b981', width: 2, type: 'dashed' },
+      itemStyle: { color: '#10b981' },
+      symbol: 'none',
+      smooth: false,
+      showInLegend: true,
+      legendHoverLink: true,
+      z: 5,
+      tooltip: {
+        valueFormatter: (value: any) =>
+          value != null ? `${Number(value).toLocaleString('zh-CN')} 吨` : '-'
+      }
+    },
+    {
+      name: `调和预测值 (${algoLabel})`,
+      type: 'line',
+      data: forecastData,
+      lineStyle: { color: '#059669', width: 3, type: 'dashed' },
+      itemStyle: { color: '#059669' },
+      symbol: 'diamond',
+      symbolSize: 10,
+      smooth: false,
+      showInLegend: true,
+      legendHoverLink: true,
+      z: 6,
+      tooltip: {
+        valueFormatter: (value: any) =>
+          value != null ? `${Number(value).toLocaleString('zh-CN')} 吨` : '-'
+      }
+    }
+  ]
 }

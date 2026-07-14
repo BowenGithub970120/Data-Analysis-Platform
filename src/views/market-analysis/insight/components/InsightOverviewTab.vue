@@ -31,6 +31,11 @@
               <p>底部显示各国历史 + 预测线，总计线加粗显示，支持 Legend 切换</p>
             </div>
             <div style="display: flex; gap: 12px; align-items: center">
+              <ElRadioGroup v-model="store.reconciliationAlgorithm" size="small">
+                <ElRadioButton value="proportional">比例</ElRadioButton>
+                <ElRadioButton value="ols">OLS</ElRadioButton>
+                <ElRadioButton value="mint">MinT</ElRadioButton>
+              </ElRadioGroup>
               <ElSwitch
                 v-model="store.chartShowFittedLines"
                 size="small"

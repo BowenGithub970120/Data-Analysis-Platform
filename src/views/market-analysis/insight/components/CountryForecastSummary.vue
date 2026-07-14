@@ -122,16 +122,6 @@
       </div>
     </div>
 
-    <!-- 校准算法切换 -->
-    <div v-if="store.reconciliationResults" class="reconciliation-toggle">
-      <span class="toggle-label">校准算法：</span>
-      <el-radio-group v-model="store.reconciliationAlgorithm" size="small">
-        <el-radio-button value="ols">OLS最优调和</el-radio-button>
-        <el-radio-button value="proportional">比例校准</el-radio-button>
-        <el-radio-button value="mint">MinT最优调和</el-radio-button>
-      </el-radio-group>
-    </div>
-
     <el-table :data="tableData" size="small" stripe border>
       <el-table-column prop="country" label="国家" width="90" />
       <el-table-column prop="model" label="模型" min-width="100" />
@@ -205,19 +195,6 @@
 <style scoped>
   .country-forecast-summary {
     margin-top: 12px;
-  }
-
-  /* 校准算法切换 */
-  .reconciliation-toggle {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    margin-bottom: 12px;
-  }
-
-  .toggle-label {
-    font-size: 13px;
-    color: var(--text-secondary);
   }
 
   /* 汇总行 */

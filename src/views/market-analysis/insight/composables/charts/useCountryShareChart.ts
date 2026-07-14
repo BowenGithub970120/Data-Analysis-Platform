@@ -75,6 +75,18 @@ export function buildCountryShareChartOption(
   })
 
   const series = visibleCountryKeys.map((seriesKey: string) => {
+    // 检查是否有调和数据可用于预测期份额计算
+    const currentAlgo = store.reconciliationAlgorithm || 'ols'
+    const reconciledResult = store.reconciliationResults?.[currentAlgo]
+    const hasReconciledForecasts =
+      reconciledResult?.status === 'success' &&
+      reconciledResult?.reconciled_forecasts &&
+      Object.keys(reconciledResult.reconciled_forecasts).length > 0
+    const reconciledForecasts = reconciledResult?.reconciled_forecasts as
+      | Record<string, number>
+      | undefined
+    const reconciledTotal = reconciledResult?.reconciled_total as number | undefined
+
     return {
       name: SERIES_LABELS[seriesKey],
       type: 'bar' as const,
@@ -85,6 +97,15 @@ export function buildCountryShareChartOption(
       data: months.map((month: string) => {
         const totalPoint = totalPointMap.get(month)
         const isForecastMonth = totalPoint?.actual == null && totalPoint?.forecast != null
+
+        // 预测期优先使用调和数据计算份额
+        if (isForecastMonth && hasReconciledForecasts && reconciledForecasts && reconciledTotal) {
+          const rcValue = reconciledForecasts[seriesKey]
+          if (rcValue != null && reconciledTotal > 0) {
+            return (rcValue / reconciledTotal) * 100
+          }
+        }
+
         const rawValue = isForecastMonth
           ? (forecastCountryMap.get(month)?.[seriesKey] ?? null)
           : (historyCountryMap.get(month)?.[seriesKey] ?? null)

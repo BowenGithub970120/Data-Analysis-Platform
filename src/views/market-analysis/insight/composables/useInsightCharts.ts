@@ -97,7 +97,9 @@ export function useInsightCharts(externals: InsightChartsExternals) {
       JSON.stringify(ts?.slice(0, 3).map((r) => r?.month)),
       JSON.stringify(ts?.slice(-3).map((r) => r?.month)),
       JSON.stringify(cs?.slice(0, 3).map((r) => r?.month)),
-      JSON.stringify(cs?.slice(-3).map((r) => r?.month))
+      JSON.stringify(cs?.slice(-3).map((r) => r?.month)),
+      store.reconciliationAlgorithm,
+      JSON.stringify(store.reconciliationResults)
     ].join('|')
   })
 
