@@ -1,6 +1,6 @@
 """扫描 cattle_global 所有数据库，找出数据过期的表"""
-import sqlite3
 import os
+import sqlite3
 from datetime import datetime, timedelta
 
 DB_DIR = r"C:\Users\Scarcity\Desktop\Data-analysis\data\cattle_global"
@@ -178,7 +178,7 @@ def main():
 
     total_stale = len(stale_tables) + len(very_stale_tables)
     total_tables = sum(len(v) for v in all_results.values())
-    print(f"\n  ---")
+    print("\n  ---")
     print(f"  数据表总数: {total_tables}")
     print(f"  正常(≤1年): {total_tables - total_stale}")
     print(f"  过期(>1年): {total_stale} (其中超期>2年: {len(very_stale_tables)})")

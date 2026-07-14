@@ -6,7 +6,6 @@ sys.stdout.reconfigure(encoding="utf-8")
 sys.path.insert(0, ".")
 warnings.filterwarnings("ignore")
 
-import pandas as pd
 
 # 阶段1: Excel -> 解析 -> save_to_db
 print("=" * 70)
@@ -79,8 +78,8 @@ print("=" * 70)
 print("阶段3: 模型预测链路验证")
 print("=" * 70)
 
-from backend.src.apps.macro_analysis.infrastructure.cpi_engine.engine import CPICpiForecast
 from backend.src.apps.macro_analysis.domain.services import MacroAnalysisService
+from backend.src.apps.macro_analysis.infrastructure.cpi_engine.engine import CPICpiForecast
 
 engine = CPICpiForecast()
 service = MacroAnalysisService(engine=engine)
@@ -152,7 +151,7 @@ try:
     engine.train_long_model(end_date=None)
     mf = "已训练" if engine.model_food_long else "失败"
     mn = "已训练" if engine.model_nonfood_long else "失败"
-    print(f"  [OK] train_long_model 成功")
+    print("  [OK] train_long_model 成功")
     print(f"    model_food_long: {mf}")
     print(f"    model_nonfood_long: {mn}")
     print(f"    train_end_date: {engine.train_end_date}")

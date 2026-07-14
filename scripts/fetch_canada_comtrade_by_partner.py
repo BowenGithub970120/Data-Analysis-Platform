@@ -111,7 +111,7 @@ def fetch_one(hs_code: str, flow: str) -> list:
             req = urllib.request.Request(url)
             with urllib.request.urlopen(req, timeout=30) as resp:
                 if resp.status == 429:
-                    print(f"    429 rate limit, waiting 5s...", flush=True)
+                    print("    429 rate limit, waiting 5s...", flush=True)
                     time.sleep(5)
                     continue
                 text = resp.read().decode()
@@ -121,7 +121,7 @@ def fetch_one(hs_code: str, flow: str) -> list:
                 return data.get("data", [])
         except urllib.error.HTTPError as e:
             if e.code == 429:
-                print(f"    429 (HTTPError), waiting 5s...", flush=True)
+                print("    429 (HTTPError), waiting 5s...", flush=True)
                 time.sleep(5)
                 continue
             print(f"    HTTP {e.code} for {hs_code} {flow}", flush=True)
@@ -177,7 +177,7 @@ def main():
             print(f"  [fetch] {REPORTER_NAME} {YEAR} {hs_name} {flow_name} ...", flush=True)
             items = fetch_one(hs_code, flow)
             if not items:
-                print(f"    -> 0 rows (skip)", flush=True)
+                print("    -> 0 rows (skip)", flush=True)
                 total_skipped += 1
                 # 标记完成（即使是空）
                 conn.execute(
@@ -218,7 +218,7 @@ def main():
 
     conn.commit()
     conn.close()
-    print(f"\n=== done ===")
+    print("\n=== done ===")
     print(f"inserted: {total_inserted}")
     print(f"skipped:  {total_skipped}")
     print(f"errors:   {total_errors}")

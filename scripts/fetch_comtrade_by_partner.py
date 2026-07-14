@@ -14,8 +14,8 @@ import json
 import sqlite3
 import sys
 import time
-import urllib.request
 import urllib.error
+import urllib.request
 from pathlib import Path
 
 sys.stdout.reconfigure(encoding='utf-8')
@@ -126,7 +126,7 @@ def fetch_one(reporter_code: int, hs_code: str, flow: str, year: int) -> list:
             req = urllib.request.Request(url)
             with urllib.request.urlopen(req, timeout=30) as resp:
                 if resp.status == 429:
-                    print(f"    429 rate limit, waiting 5s...", flush=True)
+                    print("    429 rate limit, waiting 5s...", flush=True)
                     time.sleep(5)
                     continue
                 text = resp.read().decode()
@@ -136,7 +136,7 @@ def fetch_one(reporter_code: int, hs_code: str, flow: str, year: int) -> list:
                 return data.get("data", [])
         except urllib.error.HTTPError as e:
             if e.code == 429:
-                print(f"    429 (HTTPError), waiting 5s...", flush=True)
+                print("    429 (HTTPError), waiting 5s...", flush=True)
                 time.sleep(5)
                 continue
             print(f"    HTTP {e.code} for {hs_code} {flow}", flush=True)
@@ -220,7 +220,7 @@ def main():
                 print(f"  [fetch] {reporter_name} {year} {hs_name} {flow_name} ...", flush=True)
                 items = fetch_one(reporter_code, hs_code, flow, year)
                 if not items:
-                    print(f"    -> 0 rows (skip)", flush=True)
+                    print("    -> 0 rows (skip)", flush=True)
                     total_skipped += 1
                     conn.execute(
                         "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,0,datetime('now'))",
@@ -261,7 +261,7 @@ def main():
     conn.commit()
     conn.close()
     print(f"\n{'='*60}")
-    print(f"=== DONE ===")
+    print("=== DONE ===")
     print(f"  inserted: {total_inserted}")
     print(f"  skipped:  {total_skipped}")
     print(f"  errors:   {total_errors}")

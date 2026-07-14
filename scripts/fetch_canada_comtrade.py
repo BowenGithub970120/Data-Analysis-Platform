@@ -43,7 +43,7 @@ def fetch_one(year: int, hs_code: str, flow: str) -> list:
             req = urllib.request.Request(url)
             with urllib.request.urlopen(req, timeout=30) as resp:
                 if resp.status == 429:
-                    print(f"  429 rate limit, waiting 5s...", flush=True)
+                    print("  429 rate limit, waiting 5s...", flush=True)
                     time.sleep(5)
                     continue
                 text = resp.read().decode()
@@ -53,7 +53,7 @@ def fetch_one(year: int, hs_code: str, flow: str) -> list:
                 return data.get("data", [])
         except urllib.error.HTTPError as e:
             if e.code == 429:
-                print(f"  429 rate limit (HTTPError), waiting 5s...", flush=True)
+                print("  429 rate limit (HTTPError), waiting 5s...", flush=True)
                 time.sleep(5)
                 continue
             print(f"  HTTP {e.code} for {year} {hs_code} {flow}", flush=True)
@@ -131,7 +131,7 @@ def main():
 
     conn.close()
 
-    print(f"\n=== DONE ===", flush=True)
+    print("\n=== DONE ===", flush=True)
     print(f"Inserted: {inserted}, Skipped: {skipped}, Errors: {errors}", flush=True)
 
     # Verify

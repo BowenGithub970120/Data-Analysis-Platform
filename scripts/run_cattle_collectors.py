@@ -1,7 +1,7 @@
 """Run cattle_global external collectors, writing directly to project data dir."""
+import importlib.util
 import os
 import sys
-import importlib.util
 
 # Add external scripts to path
 EXT_SRC = r"C:\Users\Scarcity\Desktop\cattle_global\src"
@@ -12,6 +12,7 @@ os.makedirs(PROJ_DB, exist_ok=True)
 
 # Patch CattleDB to write to project data dir
 import common.db as cdb
+
 _orig_init = cdb.CattleDB.__init__
 
 def _patched_init(self, path):

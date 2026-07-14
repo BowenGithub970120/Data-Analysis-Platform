@@ -128,6 +128,7 @@ _LEGACY_ROUTER_MODULES: list[str] = [
     # Market 域
     "backend.routers.market.market_data_v2_router",
     "backend.routers.market.market_insight_router",
+    "backend.routers.market.market_insight_ws_router",
     "backend.routers.market.minerva_router",
     # Monitoring 域
     "backend.routers.monitoring.alert_router",

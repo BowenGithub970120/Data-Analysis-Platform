@@ -11,15 +11,14 @@ cattle-global 全库图表生成器
 输出：deliverables/engineering-assurance/cattle-charts-by-granularity.html
 """
 
-import sqlite3
-import re
 import os
-from collections import Counter, defaultdict
+import re
+import sqlite3
+from collections import defaultdict
 from datetime import datetime, timedelta
 
 import plotly.graph_objects as go
 import plotly.io as pio
-from plotly.subplots import make_subplots
 
 DB_DIR = "data/cattle_global"
 OUT_HTML = "deliverables/engineering-assurance/cattle-charts-by-granularity.html"

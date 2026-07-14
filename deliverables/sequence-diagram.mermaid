@@ -1,48 +1,95 @@
 sequenceDiagram
-    actor User
-    participant Overview as CattleGlobalOverview
-    participant Router as Vue Router
-    participant Detail as SourceDetail
-    participant API as CattleGlobalApi
-    participant Analyzer as SchemaAnalyzer
-    participant Builder as EChartsBuilder
-    participant Card as ChartTableCard
-    participant Chart as LazyChart
+    participant S as services.py
+    participant E as engine.py
+    participant SM as sarimax.py
+    participant FC as forecaster.py
+    participant HW as hw_subitem.py
+    participant EV as evaluator.py
 
-    User->>Overview: 点击数据源卡片
-    Overview->>Router: router.push('/cattle-global/source/{name}')
-    Router->>Detail: 挂载 SourceDetail.vue
+    rect rgb(240, 248, 255)
+        Note over S,EV: === Hybrid 训练流程 ===
+        S->>E: train_long_model(end_date)
+        Note over E: food_sub_mode == "hybrid"
 
-    Detail->>API: getSourceTables(source)
-    API-->>Detail: ["table1", "table2", ...]
+        E->>E: grid_search_hw_params()
+        E->>E: grid_search_sub_orders()
 
-    loop 每个关键表（自动选第一个）
-        Detail->>API: getTableSchema(source, table)
-        API-->>Detail: TableMeta { columns, rowCount }
-
-        Detail->>Analyzer: analyze(columns)
-        Analyzer-->>Detail: SchemaAnalysis { timeColumn, numericColumns }
-
-        alt numericColumns.length > 0
-            Detail->>API: getTableData(source, table, page=1, pageSize=500)
-            API-->>Detail: QueryResult { columns, rows }
-
-            Detail->>Builder: buildLineOption(analysis, rows, table)
-            Builder-->>Detail: EChartsCoreOption
-
-            Detail->>Card: :option="chartOption" :height="350"
-            Card->>Chart: :option="option"
-            Chart->>Chart: IntersectionObserver → initChart → setOption
-        else 无可视化列
-            Detail->>Detail: 跳过该表（不渲染图表）
+        E->>SM: train_sub_models_hybrid(data, SUB_ENDOG_MAP, sub_best_orders, hw_sub_params)
+        
+        loop for each endog_col in SUB_ENDOG_MAP
+            SM->>SM: train_single_sarimax(data, exog_cols, params, endog_col=endog_col)
+            alt SARIMAX 成功
+                SM->>SM: model_types[endog_col] = "sarimax"
+                SM->>SM: models[endog_col] = sarimax_model
+            else SARIMAX 失败
+                SM->>HW: train_single_hw(data, endog_col, hw_params[endog_col])
+                HW-->>SM: hw_model | None
+                SM->>SM: model_types[endog_col] = "hw"
+                SM->>SM: models[endog_col] = hw_model
+            end
         end
+
+        SM-->>E: (hybrid_models, model_types)
+        E->>E: self.hybrid_sub_models = hybrid_models
+        E->>E: self.sub_model_types = model_types
+
+        E->>SM: train_long_models(data, food_exog, nonfood_exog, long_params)
+        SM-->>E: (None, model_nonfood_long, train_end_date)
     end
 
-    User->>Card: 点击放大按钮
-    Card->>Chart: openModal() → 85% 弹窗渲染
+    rect rgb(255, 248, 240)
+        Note over S,EV: === Hybrid 预测流程 ===
+        S->>E: forecast_long_cpi(steps=12, exog_fut)
 
-    User->>Card: 点击表格切换按钮
-    Card->>Card: viewMode = 'table' → ElTable 渲染
+        E->>FC: forecast_sub_items_hybrid(hybrid_sub_models, model_types, steps, exog_fut, SUB_ENDOG_MAP)
+        
+        loop for each endog_col
+            alt model_type == "sarimax"
+                FC->>SM: model.get_forecast(steps, exog=exog_fut[exog_cols])
+                SM-->>FC: predicted_mean
+            else model_type == "hw"
+                FC->>HW: model.forecast(steps)
+                HW-->>FC: predicted_mean
+            end
+        end
 
-    User->>Card: 下载 PNG / CSV
-    Card->>Chart: downloadModalImage() / downloadModalCSV()
+        FC-->>E: sub_pred DataFrame
+
+        E->>SM: model_nonfood_long.get_forecast(steps, exog=...)
+        SM-->>E: nf_pred, nf_se
+
+        E->>FC: sub_synthesis_forecast(sub_pred, sub_w_vals, food_weight_pct, nf_pred)
+        FC-->>E: result (food_ring, cpi_ring)
+
+        E->>E: 置信区间 + 同比计算
+        E-->>S: 完整预测 DataFrame
+    end
+
+    rect rgb(240, 255, 240)
+        Note over S,EV: === Hybrid 拟合值流程 ===
+        S->>E: get_prediction()
+
+        loop for each endog_col in hybrid_sub_models
+            E->>E: sub_fv_dict[endog_col] = model.fittedvalues
+        end
+
+        E->>E: nf_fv = model_nonfood_long.fittedvalues
+        E->>E: 逐月加权合成 cpi_ring 拟合值
+        E-->>S: DataFrame with cpi_ring
+    end
+
+    rect rgb(255, 240, 255)
+        Note over S,EV: === Hybrid 评估流程 ===
+        S->>E: eval_sub_items(start, end)
+
+        par SARIMAX 子项评估
+            E->>EV: evaluate_sub_items(data, sub_best_orders, sarimax_only_map, start, end)
+            EV-->>E: sarimax_eval_df
+        and HW 子项评估
+            E->>HW: eval_sub_items_hw(data, hw_models_only, start, end, hw_endog_list)
+            HW-->>E: hw_eval_df
+        end
+
+        E->>E: pd.concat([sarimax_eval_df, hw_eval_df])
+        E-->>S: 合并评估 DataFrame
+    end
