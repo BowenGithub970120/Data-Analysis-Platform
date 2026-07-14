@@ -7,8 +7,6 @@ import numpy as np
 import pandas as pd
 from statsmodels.tsa.statespace.sarimax import SARIMAX
 
-from .config import SUB_EXOG_FALLBACK
-
 logger = logging.getLogger(__name__)
 
 
@@ -268,6 +266,8 @@ def train_sub_models(
     if spring_cols is None:
         spring_cols = ["spring_pre", "spring_dur", "spring_post"]
 
+    from .config import SUB_EXOG_FALLBACK
+
     models = {}
     logger.info("训练食品子项 SARIMAX 模型：")
 
@@ -417,6 +417,8 @@ def generate_sub_item_forecasts(
     spring_cols = ["spring_pre", "spring_dur", "spring_post"]
     pred_dates = data.loc[start:end].index
     result = pd.DataFrame(index=pred_dates)
+
+    from .config import SUB_EXOG_FALLBACK
 
     logger.info("生成子项滚动预测（用于方案B外生变量）：")
 

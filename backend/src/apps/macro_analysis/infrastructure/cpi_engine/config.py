@@ -242,17 +242,6 @@ SUB_HW_DEFAULT_PARAMS = {
 }
 
 
-# ═══════════════════════════════════════════════════════════════
-#  Hybrid 混合模式配置
-# ═══════════════════════════════════════════════════════════════
-
-HYBRID_MODE_CONFIG = {
-    "sarimax_first": True,        # SARIMAX 优先
-    "fallback_to_hw": True,       # 失败回退 HW
-    "convergence_check": "none",  # 收敛判断："none" | "mle_retvals" | "pvalues"
-}
-
-
 def get_base_name(col_name: str) -> str:
     """去除 _l数字 后缀，得到基础变量名。例如 'veg_l3' -> 'veg'。
 

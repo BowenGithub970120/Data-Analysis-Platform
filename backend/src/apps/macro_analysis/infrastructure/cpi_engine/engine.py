@@ -1128,7 +1128,7 @@ class CPICpiForecast:
         from .forecaster import forecast_sub_items, sub_synthesis_forecast
 
         if self.food_sub_mode == "hybrid":
-            from .forecaster import forecast_sub_items_hybrid, sub_synthesis_forecast
+            from .forecaster import forecast_sub_items_hybrid
 
             sub_pred = forecast_sub_items_hybrid(
                 self.hybrid_sub_models, self.sub_model_types, steps, exog_fut, SUB_ENDOG_MAP
