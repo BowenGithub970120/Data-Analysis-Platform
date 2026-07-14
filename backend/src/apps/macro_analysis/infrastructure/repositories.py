@@ -84,6 +84,10 @@ IFIND_COLUMN_MAP = {
     "平均批发价:牛肉": "beef_wholesale",
     "平均批发价:4种水产品": "aquatic4",
     "平均批发价:6种重点监测水果": "fruit6",
+    # ── 新增食品子项（Holt-Winters 改造） ──
+    "CPI:食品烟酒:粮食:环比": "food_grain_ring",
+    "CPI:食品烟酒:奶类:环比": "food_dairy_ring",
+    "CPI:食品烟酒:烟酒:环比": "food_tobacco_ring",
 }
 
 # 聚合规则: 不同列的月度聚合方式
@@ -122,6 +126,10 @@ AGGREGATION_RULES = {
     "food_veg_ring": "last",
     "food_fruit_ring": "last",
     "food_aquatic_ring": "last",
+    # 新增食品子项（Holt-Winters 改造）
+    "food_grain_ring": "last",
+    "food_dairy_ring": "last",
+    "food_tobacco_ring": "last",
     # 食品子项外生变量（方案B 用）
     "peanut_oil": "last",
     "egg_wholesale": "last",
@@ -170,6 +178,13 @@ OPTIONAL_COLUMNS = [
     "veg28",
     "fruit6",
     "aquatic4",
+    # 新增食品子项（Holt-Winters 改造）
+    "food_grain_ring",
+    "food_dairy_ring",
+    "food_tobacco_ring",
+    "grain_weight",
+    "dairy_weight",
+    "tobacco_weight",
 ]
 
 

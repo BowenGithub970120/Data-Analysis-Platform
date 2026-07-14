@@ -51,6 +51,10 @@ class MacroSourceData(Base):
     food_veg_ring = Column(Float, nullable=True, comment="CPI鲜菜环比")
     food_fruit_ring = Column(Float, nullable=True, comment="CPI鲜果环比")
     food_aquatic_ring = Column(Float, nullable=True, comment="CPI水产品环比")
+    # ── 新增食品子项 CPI 环比 ──
+    food_grain_ring = Column(Float, nullable=True, comment="CPI粮食环比")
+    food_dairy_ring = Column(Float, nullable=True, comment="CPI奶类环比")
+    food_tobacco_ring = Column(Float, nullable=True, comment="CPI烟酒环比")
 
     # ── 食品子项外生变量 ──
     peanut_oil = Column(Float, nullable=True, comment="桶装花生油零售价")
@@ -66,6 +70,10 @@ class MacroSourceData(Base):
     vegetable_weight = Column(Float, nullable=True, comment="鲜菜占食品权重比例")
     fruit_weight = Column(Float, nullable=True, comment="鲜果占食品权重比例")
     oil_weight = Column(Float, nullable=True, comment="食用油占食品权重比例")
+    # ── 新增食品子项权重 ──
+    grain_weight = Column(Float, nullable=True, comment="粮食占食品权重比例")
+    dairy_weight = Column(Float, nullable=True, comment="奶类占食品权重比例")
+    tobacco_weight = Column(Float, nullable=True, comment="烟酒占食品权重比例")
 
     __table_args__ = (
         UniqueConstraint("date", name="uq_macro_source_date"),

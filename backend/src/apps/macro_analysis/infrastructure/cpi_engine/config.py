@@ -129,6 +129,23 @@ SUB_ENDOG_MAP = {
     "food_veg_ring": "veg28",
     "food_fruit_ring": "fruit6",
     "food_aquatic_ring": "aquatic4",
+    "food_grain_ring": None,      # TODO: 粮食外生变量待确认
+    "food_dairy_ring": None,      # TODO: 奶类外生变量待确认
+    "food_tobacco_ring": None,    # TODO: 烟酒外生变量待确认
+}
+
+# 子项权重列名 → 内生变量列名的映射（与 SUB_ENDOG_MAP 对应，但 key 是 weight_df 中的列名）
+SUB_WEIGHT_TO_ENDOG = {
+    "oil_weight": "food_oil_ring",
+    "meat_weight": "food_meat_ring",
+    "pork_weight": "food_pork_ring",
+    "egg_weight": "food_egg_ring",
+    "vegetable_weight": "food_veg_ring",
+    "fruit_weight": "food_fruit_ring",
+    "aquatic_weight": "food_aquatic_ring",
+    "grain_weight": "food_grain_ring",      # TODO: 待数据源确认
+    "dairy_weight": "food_dairy_ring",      # TODO: 待数据源确认
+    "tobacco_weight": "food_tobacco_ring",  # TODO: 待数据源确认
 }
 
 # 外生变量列名回退：当 SUB_ENDOG_MAP 指定的列不在数据中时，尝试使用回退列名。
@@ -151,6 +168,29 @@ SUB_ORDER_GRID = {
     "Q_range": (0, 1),
     "s": 12,
 }
+# ═══════════════════════════════════════════════════════════════
+#  分阶段训练 — 变量分组配置
+# ═══════════════════════════════════════════════════════════════
+
+# 长窗口外生变量（从 2009-07 起基本齐全，NaN<10%）
+STAGED_LONG_EXOG = {
+    "food": ["spring_pre", "spring_dur", "spring_post", "pork_l3", "sow_l6", "soi_l1"],
+    "nonfood": ["spring_pre", "spring_dur", "spring_post", "crude_l1", "pmi_l1", "ppi_consumer_l1"],
+}
+
+# 短窗口外生变量（从 2016-01 起齐全，含食品子项相关）
+STAGED_SHORT_EXOG = {
+    "food": ["spring_pre", "spring_dur", "spring_post", "veg_l3", "pork_l3", "crb_l1", "coal_l1"],
+    "nonfood": ["spring_pre", "spring_dur", "spring_post", "crb_l1", "pmi_l1", "coal_l1"],
+}
+
+# 分阶段训练的窗口配置
+STAGED_WINDOW_CONFIG = {
+    "long_cut_date": "2009-07-01",   # 长窗口起点（non_food_ring 起始）
+    "short_cut_date": "2016-01-01",  # 短窗口起点（food_oil/meat 起始）
+    "eval_window_months": 36,        # 融合权重评估窗口（最近N个月回溯）
+}
+
 # ═══════════════════════════════════════════════════════════════
 #  辅助函数
 # ═══════════════════════════════════════════════════════════════
@@ -181,6 +221,25 @@ def get_available_exog_options(category: str = "all") -> list[dict]:
             }
         )
     return options
+
+
+# ═══════════════════════════════════════════════════════════════
+#  Holt-Winters 指数平滑参数网格与默认值
+# ═══════════════════════════════════════════════════════════════
+
+SUB_HW_PARAM_GRID = {
+    "trend": ["add", None],
+    "damped_trend": [True, False],
+    "seasonal": ["add", None],
+    "use_boxcox": [False, True],
+    "seasonal_periods": [12],
+}
+
+SUB_HW_DEFAULT_PARAMS = {
+    "trend": "add",
+    "seasonal": "add",
+    "seasonal_periods": 12,
+}
 
 
 def get_base_name(col_name: str) -> str:
