@@ -4,10 +4,13 @@ CPICpiForecast 类作为状态持有者，所有计算委托给 infrastructure/c
 保持与原始 domain/cpi_forecast_engine.py 100% API 兼容。
 """
 
+import logging
 import warnings
 from pathlib import Path
 
 import pandas as pd
+
+logger = logging.getLogger(__name__)
 
 from .config import (
     BEST_LONG_EXOG,
@@ -17,6 +20,9 @@ from .config import (
     NONFOOD_CANDIDATE,
     SHORT_PARAMS,
     SPRING_TABLE,
+    STAGED_LONG_EXOG,
+    STAGED_SHORT_EXOG,
+    STAGED_WINDOW_CONFIG,
     SUB_ENDOG_MAP,
     SUB_EXOG_FALLBACK,
     SUB_ORDER_GRID,
@@ -69,6 +75,10 @@ class CPICpiForecast:
         self.sub_weights = {}  # 子项权重（方案A合成用）
         self._sub_exog_cols = None  # 方案B：子项预测列名（用于 food_ring 外生变量）
         self.food_sub_mode = "sub_synthesis"  # 食品子项建模模式（由 services 层注入）
+        self._staged_models = None  # 分阶段训练结果
+        self._staged_fusion_weights = None  # 分阶段融合权重
+        self.hw_sub_models = {}   # {endog_col: HoltWintersResults | None}
+        self.hw_sub_params = {}   # {endog_col: {trend, seasonal, ...}}
 
     # ═══════════════════════════════════════════════════════════════
     #  数据加载与预处理
@@ -181,23 +191,23 @@ class CPICpiForecast:
         spring_cols = ["spring_pre", "spring_dur", "spring_post"]
         results = {}
 
-        print("\n" + "=" * 60)
-        print("食品子项 SARIMAX order 网格搜索")
-        print("=" * 60)
+        logger.info("=" * 60)
+        logger.info("食品子项 SARIMAX order 网格搜索")
+        logger.info("=" * 60)
 
         for endog_col, exog_col in SUB_ENDOG_MAP.items():
             if endog_col not in data.columns:
-                print(f"\n  跳过 {endog_col}: 数据中不存在该列")
+                logger.warning("  跳过 %s: 数据中不存在该列", endog_col)
                 continue
             # 外生变量列名回退（如 veg28 → veg）
             resolved_exog = exog_col
             if exog_col not in data.columns:
                 fallback = SUB_EXOG_FALLBACK.get(exog_col)
                 if fallback and fallback in data.columns:
-                    print(f"  {endog_col}: 外生变量 {exog_col} 不存在，回退至 {fallback}")
+                    logger.info("  %s: 外生变量 %s 不存在，回退至 %s", endog_col, exog_col, fallback)
                     resolved_exog = fallback
                 else:
-                    print(f"\n  跳过 {endog_col}: 外生变量 {exog_col} 不存在")
+                    logger.warning("  跳过 %s: 外生变量 %s 不存在", endog_col, exog_col)
                     continue
 
             exog_cols = [c for c in spring_cols + [resolved_exog] if c in data.columns]
@@ -218,17 +228,18 @@ class CPICpiForecast:
         self.sub_best_orders = results
 
         # 汇总报告
-        print("\n" + "-" * 60)
-        print("网格搜索汇总：")
-        print("-" * 60)
+        logger.info("-" * 60)
+        logger.info("网格搜索汇总：")
+        logger.info("-" * 60)
         for col, r in results.items():
             if r["order"]:
-                print(
-                    f"  {col:20s} | order={str(r['order']):12s} | seasonal={str(r['seasonal_order'])} | BIC={r['bic']:.2f}"
+                logger.info(
+                    "  %-20s | order=%-12s | seasonal=%s | BIC=%.2f",
+                    col, str(r['order']), str(r['seasonal_order']), r['bic'],
                 )
             else:
-                print(f"  {col:20s} | 无有效模型")
-        print("-" * 60)
+                logger.info("  %-20s | 无有效模型", col)
+        logger.info("-" * 60)
 
         return results
 
@@ -256,7 +267,7 @@ class CPICpiForecast:
         return self.sub_models
 
     def eval_sub_items(self, start: str = "2023-01-01", end: str = "2025-12-31") -> pd.DataFrame:
-        """对 6 个食品子项进行滚动 1 步前瞻回溯评估。
+        """对食品子项进行滚动 1 步前瞻回溯评估。
 
         Parameters
         ----------
@@ -267,6 +278,18 @@ class CPICpiForecast:
         -------
         pd.DataFrame
         """
+        if self.food_sub_mode == "hw_synthesis":
+            from .config import SUB_ENDOG_MAP
+            from .hw_subitem import eval_sub_items_hw
+
+            return eval_sub_items_hw(
+                data=self.data,
+                hw_models=self.hw_sub_models,
+                start=start,
+                end=end,
+                sub_endog_list=list(SUB_ENDOG_MAP.keys()),
+            )
+
         from .evaluator import evaluate_sub_items
 
         return evaluate_sub_items(
@@ -275,6 +298,65 @@ class CPICpiForecast:
             start=start,
             end=end,
         )
+
+    # ═══════════════════════════════════════════════════════════════
+    #  HW 子项参数网格搜索
+    # ═══════════════════════════════════════════════════════════════
+
+    def grid_search_hw_params(self) -> dict:
+        """对食品子项执行 HW 参数网格搜索。
+
+        Returns
+        -------
+        dict
+            {endog_col: {trend, seasonal, damped_trend, use_boxcox, bic, aic}}
+        """
+        from .config import SUB_ENDOG_MAP, SUB_HW_PARAM_GRID
+        from .hw_subitem import grid_search_hw_params as gshp
+
+        logger.info("=" * 60)
+        logger.info("食品子项 Holt-Winters 参数网格搜索")
+        logger.info("=" * 60)
+
+        results = {}
+        for endog_col in SUB_ENDOG_MAP:
+            result = gshp(self.data, endog_col, SUB_HW_PARAM_GRID)
+            results[endog_col] = result
+
+        self.hw_sub_params = results
+
+        logger.info("-" * 60)
+        logger.info("HW 网格搜索汇总：")
+        logger.info("-" * 60)
+        for col, r in results.items():
+            logger.info(
+                "  %-20s | BIC=%.2f | trend=%s | seasonal=%s | damped=%s",
+                col, r.get("bic", float('nan')), r.get("trend"), r.get("seasonal"), r.get("damped_trend"),
+            )
+        logger.info("-" * 60)
+
+        return results
+
+    def train_sub_models_hw(self) -> dict:
+        """训练食品子项 Holt-Winters 模型。
+
+        Returns
+        -------
+        dict
+            {endog_col: HoltWintersResults | None}
+        """
+        from .config import SUB_ENDOG_MAP
+        from .hw_subitem import train_sub_models_hw as tsmh
+
+        if not self.hw_sub_params:
+            self.grid_search_hw_params()
+
+        self.hw_sub_models = tsmh(
+            data=self.data,
+            sub_endog_list=list(SUB_ENDOG_MAP.keys()),
+            hw_params=self.hw_sub_params,
+        )
+        return self.hw_sub_models
 
     # ═══════════════════════════════════════════════════════════════
     #  长期模型训练
@@ -294,7 +376,34 @@ class CPICpiForecast:
             训练截止日期，None 表示用数据最后日期
         """
 
-        if self.food_sub_mode == "sub_exog":
+        if self.food_sub_mode == "staged":
+            # ══ 分阶段训练：长窗口+短窗口模型独立训练 ══
+            from .sarimax import compute_staged_fusion_weights, train_staged_models
+
+            self._staged_models = train_staged_models(
+                data=self.data,
+                long_exog=STAGED_LONG_EXOG,
+                short_exog=STAGED_SHORT_EXOG,
+                long_params=self.long_params,
+                short_cut_date=STAGED_WINDOW_CONFIG["short_cut_date"],
+                end_date=end_date,
+            )
+            self.train_end_date = self._staged_models["train_end_date"]
+
+            # 计算融合权重
+            self._staged_fusion_weights = compute_staged_fusion_weights(
+                data=self.data,
+                staged_models=self._staged_models,
+                food_weight=self.food_weight,
+                eval_months=STAGED_WINDOW_CONFIG["eval_window_months"],
+            )
+
+            # staged 模式下不需要 food_ring SARIMAX
+            self.model_food_long = None
+            self.model_nonfood_long = None
+            self._sub_exog_cols = None
+
+        elif self.food_sub_mode == "sub_exog":
             # ══ 方案B：子项作为外生变量 ══
             if not self.sub_best_orders:
                 self.grid_search_sub_orders()
@@ -319,6 +428,29 @@ class CPICpiForecast:
                     end_date=end_date,
                 )
             )
+        elif self.food_sub_mode == "hw_synthesis":
+            # ══ HW 合成：子项 Holt-Winters 加权合成 food_ring，不训练 food_ring SARIMAX ══
+            # 训练子项 HW 模型
+            if not self.hw_sub_params:
+                self.grid_search_hw_params()
+            if not self.hw_sub_models:
+                self.train_sub_models_hw()
+
+            # 只训练非食品模型
+            from .sarimax import train_long_models
+
+            self.model_food_long = None  # HW 模式不需要 food_ring SARIMAX
+            self._sub_exog_cols = None
+
+            _, self.model_nonfood_long, self.train_end_date = train_long_models(
+                data=self.data,
+                food_exog=self.best_long_exog["food"],
+                nonfood_exog=self.best_long_exog["nonfood"],
+                long_params=self.long_params,
+                train_window_months=self.train_window_months,
+                end_date=end_date,
+            )
+
         elif self.food_sub_mode == "sub_synthesis":
             # ══ 方案A：子项加权合成food_ring，不训练food_ring SARIMAX ══
             # 训练子项SARIMAX
@@ -360,6 +492,7 @@ class CPICpiForecast:
         """返回训练期拟合值（模型对历史数据的拟合），用于图表绿线。
 
         方案A: food_ring 拟合值由子项SARIMAX拟合值加权合成
+        方案staged: 长窗口+短窗口模型拟合值加权融合
         其他: food_ring 拟合值由 model_food_long 生成
 
         Returns
@@ -368,6 +501,118 @@ class CPICpiForecast:
             index 为日期，包含 cpi_ring 列
         """
         from .forecaster import get_predictions
+
+        # ══ 分阶段模式：两个模型拟合值融合 ══
+        if self.food_sub_mode == "staged" and self._staged_models is not None:
+            import numpy as np
+
+            sm = self._staged_models
+            fw = self._staged_fusion_weights
+            if fw is None:
+                return pd.DataFrame()
+
+            alpha_long = fw["alpha_long"]
+            alpha_short = fw["alpha_short"]
+            w = self.food_weight.iloc[-12:].mean() / 100
+
+            # 长窗口拟合值
+            lf_fv = sm["model_long_food"].fittedvalues if sm["model_long_food"] else pd.Series(dtype=float)
+            lnf_fv = sm["model_long_nonfood"].fittedvalues if sm["model_long_nonfood"] else pd.Series(dtype=float)
+            long_idx = lf_fv.index.union(lnf_fv.index)
+            long_cpi = lf_fv.reindex(long_idx) * w + lnf_fv.reindex(long_idx) * (1 - w)
+
+            # 短窗口拟合值
+            sf_fv = sm["model_short_food"].fittedvalues if sm["model_short_food"] else pd.Series(dtype=float)
+            snf_fv = sm["model_short_nonfood"].fittedvalues if sm["model_short_nonfood"] else pd.Series(dtype=float)
+            short_idx = sf_fv.index.union(snf_fv.index)
+            short_cpi = sf_fv.reindex(short_idx) * w + snf_fv.reindex(short_idx) * (1 - w)
+
+            # 融合：用 union 对齐
+            all_idx = long_idx.union(short_idx)
+            cpi_fv = pd.Series(np.nan, index=all_idx, name="cpi_ring")
+            for dt in all_idx:
+                vals = []
+                weights = []
+                if dt in long_cpi.index and not np.isnan(long_cpi.get(dt, np.nan)):
+                    vals.append(long_cpi[dt])
+                    weights.append(alpha_long)
+                if dt in short_cpi.index and not np.isnan(short_cpi.get(dt, np.nan)):
+                    vals.append(short_cpi[dt])
+                    weights.append(alpha_short)
+                if weights:
+                    w_sum = sum(weights)
+                    cpi_fv[dt] = sum(v * wt for v, wt in zip(vals, weights)) / w_sum
+
+            # 融合后检查并记录跳过的 NaN 日期数
+            nan_count_before = cpi_fv.isna().sum()
+            if nan_count_before > 0:
+                logger.warning(
+                    "staged 拟合值融合: %d 个日期两个窗口均为 NaN，已跳过",
+                    nan_count_before,
+                )
+                cpi_fv = cpi_fv.dropna()
+
+            result = pd.DataFrame(cpi_fv)
+            result.index.name = "date"
+            return result
+
+        if self.food_sub_mode == "hw_synthesis" and self.model_food_long is None:
+            # HW 合成模式: 子项 HW 拟合值加权合成 food_ring 拟合值
+            if not self.hw_sub_models:
+                return pd.DataFrame()
+
+            # 收集各子项拟合值
+            sub_fv_dict = {}
+            for endog_col, model in self.hw_sub_models.items():
+                if model is None:
+                    continue
+                sub_fv_dict[endog_col] = model.fittedvalues
+
+            if not sub_fv_dict:
+                return pd.DataFrame()
+
+            # 非食品拟合值
+            if self.model_nonfood_long is None:
+                return pd.DataFrame()
+            nf_fv = self.model_nonfood_long.fittedvalues
+
+            # 对齐索引：用 union
+            import numpy as np
+            all_idx = nf_fv.index
+            for fv in sub_fv_dict.values():
+                all_idx = all_idx.union(fv.index)
+
+            # 子项权重 → 数值
+            sub_w_vals = {}
+            for endog_col, ws in self.sub_weights.items():
+                if ws is not None and len(ws.dropna()) > 0:
+                    sub_w_vals[endog_col] = ws.dropna().iloc[-12:].mean()
+
+            # 逐月加权合成
+            food_fv = pd.Series(0.0, index=all_idx)
+            effective_w_sum = pd.Series(0.0, index=all_idx)
+            for col, w in sub_w_vals.items():
+                if col not in sub_fv_dict:
+                    continue
+                fv = sub_fv_dict[col].reindex(all_idx)
+                mask = fv.notna()
+                food_fv[mask] += fv[mask] * w
+                effective_w_sum[mask] += w
+
+            # 归一化
+            valid = effective_w_sum > 0
+            food_fv[valid] /= effective_w_sum[valid]
+            food_fv[~valid] = np.nan
+
+            # 合成 cpi_ring 拟合值
+            fw_reindexed = self.food_weight.reindex(all_idx).dropna()
+            fw = fw_reindexed.iloc[-12:].mean() / 100 if len(fw_reindexed) > 0 else 0.30
+            nf_reindexed = nf_fv.reindex(all_idx)
+            cpi_fv = food_fv * fw + nf_reindexed * (1 - fw)
+            cpi_fv.name = "cpi_ring"
+            result = pd.DataFrame(cpi_fv)
+            result.index.name = "date"
+            return result
 
         if self.food_sub_mode == "sub_synthesis" and self.model_food_long is None:
             # 方案A: 子项拟合值加权合成 food_ring 拟合值
@@ -419,7 +664,8 @@ class CPICpiForecast:
             food_fv[~valid] = np.nan
 
             # 合成 cpi_ring 拟合值
-            fw = self.food_weight.reindex(all_idx).iloc[-12:].mean() / 100
+            fw_reindexed = self.food_weight.reindex(all_idx).dropna()
+            fw = fw_reindexed.iloc[-12:].mean() / 100 if len(fw_reindexed) > 0 else 0.30
             nf_reindexed = nf_fv.reindex(all_idx)
             cpi_fv = food_fv * fw + nf_reindexed * (1 - fw)
             cpi_fv.name = "cpi_ring"
@@ -487,6 +733,73 @@ class CPICpiForecast:
 
         from .forecaster import forecast_long_cpi as fc
 
+        # ══ 分阶段预测 ══
+        if self.food_sub_mode == "staged":
+            from .forecaster import forecast_staged_cpi
+
+            if self._staged_models is None or self._staged_fusion_weights is None:
+                raise ValueError("请先训练分阶段模型 (train_long_model)")
+
+            return forecast_staged_cpi(
+                staged_models=self._staged_models,
+                fusion_weights=self._staged_fusion_weights,
+                food_weight=self.food_weight,
+                steps=steps,
+                exog_fut=exog_fut,
+                data=self.data,
+            )
+
+        # ══ HW 合成：子项 Holt-Winters 加权合成 food_ring ══
+        if self.food_sub_mode == "hw_synthesis":
+            from .forecaster import _compute_cpi_yoy, sub_synthesis_forecast
+            from .hw_subitem import forecast_sub_items_hw
+
+            # 1. HW 预测子项（无需外生变量）
+            sub_pred = forecast_sub_items_hw(self.hw_sub_models, steps)
+            sub_pred.index = exog_fut.index[:steps]
+
+            # 2. 预测非食品
+            nonfood_exog_cols = [c for c in self.best_long_exog["nonfood"] if c in exog_fut.columns]
+            if self.model_nonfood_long and nonfood_exog_cols:
+                nf_pred_obj = self.model_nonfood_long.get_forecast(steps, exog=exog_fut[nonfood_exog_cols])
+                nf_pred = nf_pred_obj.predicted_mean
+                try:
+                    nf_se = nf_pred_obj.summary_frame().iloc[:, 1]
+                except Exception:
+                    import pandas as _pd
+                    nf_se = _pd.Series(0.0, index=nf_pred.index)
+            else:
+                nf_pred = pd.Series(0.0, index=exog_fut.index[:steps])
+                nf_se = pd.Series(0.0, index=exog_fut.index[:steps])
+
+            # 3. 子项权重 → 数值（取最后一年均值）
+            sub_w_vals = {}
+            for endog_col, ws in self.sub_weights.items():
+                if ws is not None and len(ws.dropna()) > 0:
+                    sub_w_vals[endog_col] = ws.dropna().iloc[-12:].mean()
+
+            # 4. 加权合成 food_ring + cpi_ring
+            food_weight_pct = self.food_weight.iloc[-12:].mean()
+            result = sub_synthesis_forecast(sub_pred, sub_w_vals, food_weight_pct, nonfood_pred=nf_pred)
+            result["nonfood_ring"] = nf_pred.values
+
+            # 5. 置信区间
+            w = self.food_weight.iloc[-12:].mean() / 100
+            combined_se = (1 - w) * nf_se.values
+            z = 1.96
+            result["lower"] = result["cpi_ring"] - z * combined_se
+            result["upper"] = result["cpi_ring"] + z * combined_se
+
+            # 6. 同比
+            hist_ring = self.data["cpi_ring"].dropna().iloc[-11:].values
+            result["cpi_yoy"] = _compute_cpi_yoy(result["cpi_ring"], hist_ring, steps)
+
+            # 附加子项预测列
+            for col in sub_pred.columns:
+                result[col] = sub_pred[col].values
+
+            return result
+
         # ══ 方案A：子项加权合成food_ring，不经过SARIMAX ══
         if self.food_sub_mode == "sub_synthesis":
             from .forecaster import forecast_sub_items, sub_synthesis_forecast
@@ -517,7 +830,8 @@ class CPICpiForecast:
                     sub_w_vals[endog_col] = ws.dropna().iloc[-12:].mean()
 
             # 4. 加权合成 food_ring + cpi_ring
-            result = sub_synthesis_forecast(sub_pred, sub_w_vals, nonfood_pred=nf_pred)
+            food_weight_pct = self.food_weight.iloc[-12:].mean()
+            result = sub_synthesis_forecast(sub_pred, sub_w_vals, food_weight_pct, nonfood_pred=nf_pred)
             result["nonfood_ring"] = nf_pred.values
 
             # 5. 置信区间（非食品有SARIMAX置信区间，食品无SARIMAX故SE=0）
@@ -528,21 +842,10 @@ class CPICpiForecast:
             result["upper"] = result["cpi_ring"] + z * combined_se
 
             # 6. 同比
-            hist_ring = self.data["cpi_ring"].dropna().iloc[-11:].values
-            if len(hist_ring) < 11:
-                raise ValueError("CPI 同比计算需要至少 11 个历史值")
-            import numpy as np
+            from .forecaster import _compute_cpi_yoy
 
-            yoy_list = []
-            ring_arr = result["cpi_ring"].values
-            for i in range(steps):
-                if i < 12:
-                    seq = np.concatenate([hist_ring[i:], ring_arr[: i + 1]])
-                else:
-                    seq = ring_arr[i - 11 : i + 1]
-                yoy = (np.prod(1 + seq / 100) - 1) * 100
-                yoy_list.append(yoy)
-            result["cpi_yoy"] = yoy_list
+            hist_ring = self.data["cpi_ring"].dropna().iloc[-11:].values
+            result["cpi_yoy"] = _compute_cpi_yoy(result["cpi_ring"], hist_ring, steps)
 
             # 附加子项预测列
             for col in sub_pred.columns:
@@ -563,22 +866,28 @@ class CPICpiForecast:
                 if col in sub_pred.columns:
                     exog_fut[col] = sub_pred[col]
 
-            # 临时替换 best_long_exog["food"] 为子项列名
-            saved_food_exog = self.best_long_exog["food"]
-            self.best_long_exog["food"] = self._sub_exog_cols
+            # 临时替换 best_long_exog["food"] 为子项列名（防御性拷贝，避免修改实例状态）
+            saved_food_exog = list(self.best_long_exog["food"])
+            food_exog_for_fc = self._sub_exog_cols
 
             try:
+                # 构建临时 best_long_exog 副本传入 fc()，不修改 self.best_long_exog
+                temp_long_exog = {
+                    "food": food_exog_for_fc,
+                    "nonfood": self.best_long_exog["nonfood"],
+                }
                 result = fc(
                     model_food=self.model_food_long,
                     model_nonfood=self.model_nonfood_long,
                     food_weight=self.food_weight,
                     steps=steps,
                     exog_fut=exog_fut,
-                    best_long_exog=self.best_long_exog,
+                    best_long_exog=temp_long_exog,
                     data=self.data,
                 )
             finally:
-                self.best_long_exog["food"] = saved_food_exog
+                # 无需恢复 — temp_long_exog 是局部变量
+                pass
 
             return result
 
@@ -644,6 +953,31 @@ class CPICpiForecast:
         """
         from .forecaster import forecast_sub_items, sub_synthesis_forecast
 
+        if self.food_sub_mode == "hw_synthesis":
+            from .hw_subitem import forecast_sub_items_hw
+
+            sub_pred = forecast_sub_items_hw(self.hw_sub_models, steps)
+            sub_pred.index = exog_fut.index[:steps]
+
+            # 预测非食品
+            nonfood_exog = [c for c in self.best_long_exog["nonfood"] if c in exog_fut.columns]
+            if self.model_nonfood_long and nonfood_exog:
+                nf_pred = self.model_nonfood_long.get_forecast(steps, exog=exog_fut[nonfood_exog]).predicted_mean
+            else:
+                nf_pred = pd.Series(0.0, index=exog_fut.index[:steps])
+
+            # 子项权重 → 数值
+            sub_w_vals = {}
+            for endog_col, ws in self.sub_weights.items():
+                if ws is not None and len(ws.dropna()) > 0:
+                    sub_w_vals[endog_col] = ws.dropna().iloc[-12:].mean()
+
+            food_weight_pct = self.food_weight.iloc[-12:].mean()
+            result = sub_synthesis_forecast(sub_pred, sub_w_vals, food_weight_pct, nonfood_pred=nf_pred)
+            for col in sub_pred.columns:
+                result[col] = sub_pred[col]
+            return result
+
         # 预测子项
         sub_pred = forecast_sub_items(self.sub_models, self.sub_best_orders, steps, exog_fut)
         sub_pred.index = exog_fut.index[:steps]
@@ -661,7 +995,8 @@ class CPICpiForecast:
             if ws is not None and len(ws.dropna()) > 0:
                 sub_w_vals[endog_col] = ws.dropna().iloc[-12:].mean()
 
-        result = sub_synthesis_forecast(sub_pred, sub_w_vals, nonfood_pred=nf_pred)
+        food_weight_pct = self.food_weight.iloc[-12:].mean()
+        result = sub_synthesis_forecast(sub_pred, sub_w_vals, food_weight_pct, nonfood_pred=nf_pred)
         for col in sub_pred.columns:
             result[col] = sub_pred[col]
 
