@@ -247,7 +247,7 @@ class SarimaxModel(BaseInsightModel):
 
         if exog_cols:
             df = monthly_df[["date", target_col] + exog_cols].copy()
-            df[exog_cols] = df[exog_cols].ffill().fillna(0)
+            df[exog_cols] = df[exog_cols].ffill().bfill()
             exog_data = df[exog_cols].values
         else:
             df = monthly_df[["date", target_col]].copy()
@@ -371,20 +371,29 @@ class SarimaxModel(BaseInsightModel):
         D = int(model_result.diagnostics.get("seasonal_D", 0))
         Q = int(model_result.diagnostics.get("seasonal_Q", 0))
         s = int(model_result.diagnostics.get("seasonal_s", 12))
+        exog_cols = model_result.diagnostics.get("exog_columns", [])
 
         series = np.array(values, dtype=float)
+
+        # 获取最新外生变量行（预测期外生变量不可知，用最后一行的外生变量外推）
+        exog_data = None
+        if exog_cols and monthly_df is not None:
+            exog_df = monthly_df[exog_cols].ffill().bfill()
+            if len(exog_df) > 0:
+                exog_data = exog_df.values[-1:]
 
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
                 model = SARIMAX(
                     series,
+                    exog=exog_data,
                     order=(p, d, q),
                     seasonal_order=(P, D, Q, s),
                     enforce_stationarity=False,
                     enforce_invertibility=False,
                 )
                 fitted = model.fit(disp=False, maxiter=500)
-            return float(fitted.forecast(steps=1)[0])
+            return float(fitted.forecast(steps=1, exog=exog_data)[0])
         except Exception:
             return float(series[-1])

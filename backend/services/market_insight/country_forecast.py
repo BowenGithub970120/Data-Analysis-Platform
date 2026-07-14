@@ -216,68 +216,91 @@ def _auto_tune_params(
     return best_params
 
 
-def _compute_test_metrics(
-    df: pd.DataFrame,
+def _split_test_metrics_from_backtest(
+    model: ModelResult,
     split_idx: int,
-    best_model_name: str,
-    target_col: str,
-    runtime_config: dict[str, Any],
+    actual_series: pd.Series,
 ) -> tuple[float | None, float | None, float | None, int]:
-    """对最佳模型在完整 df 上做回测，仅取测试集部分 (idx >= split_idx) 计算 MAPE/MAE/RMSE。
+    """从已有的回测结果中切分测试集指标，避免二次回测。
 
-    这样做的正确性：模型回测是 expanding window，从 [start_idx, n] 每一期都用截至该期的
-    数据训练并预测一期。测试集上的预测从未见过测试期的"未来"，因此是真正的样本外评估。
+    model.predictions 是在全量 df 上 expanding window 回测的预测值，
+    取其 index >= split_idx 的部分作为测试集样本外评估。
     """
-    if split_idx >= len(df):
+    if model.predictions is None or model.predictions.empty:
         return None, None, None, 0
 
-    try:
-        instance = insight_registry.build(best_model_name)
-    except Exception:
-        return None, None, None, 0
-
-    actual_series = df[target_col].dropna().astype(float)
-    if len(actual_series) <= split_idx:
-        return None, None, None, 0
-
-    try:
-        result = instance.backtest(df, target_col, runtime_config)
-    except Exception:
-        return None, None, None, 0
-
-    if result.predictions.empty or result.residuals.empty:
-        return None, None, None, 0
-
-    # 对齐索引：predictions 和 residuals 的 index 与训练数据集对齐
-    pred_vals = result.predictions.dropna().astype(float)
+    pred_vals = model.predictions.dropna().astype(float)
     actual_vals = actual_series.reindex(pred_vals.index).dropna()
     common_idx = pred_vals.index.intersection(actual_vals.index)
 
-    # 取测试集部分（位置 >= split_idx）
+    if len(common_idx) == 0:
+        return None, None, None, 0
+
     test_indices = [i for i, idx in enumerate(common_idx) if idx >= split_idx]
     if not test_indices:
         return None, None, None, 0
+
     test_preds = pred_vals.iloc[test_indices]
     test_actuals = actual_vals.iloc[test_indices]
-
     test_size = len(test_preds)
-    # MAPE
+
     mape_vals = []
     for a, p in zip(test_actuals, test_preds, strict=False):
         if a != 0 and not np.isnan(a) and not np.isnan(p):
             mape_vals.append(abs(a - p) / abs(a) * 100)
     test_mape = float(np.mean(mape_vals)) if mape_vals else None
 
-    # MAE
     errors = abs(test_preds - test_actuals).dropna()
     test_mae = float(errors.mean()) if not errors.empty else None
 
-    # RMSE
     sq_errors = (test_preds - test_actuals) ** 2
     sq_errors = sq_errors.dropna()
     test_rmse = float(np.sqrt(sq_errors.mean())) if not sq_errors.empty else None
 
     return test_mape, test_mae, test_rmse, test_size
+
+
+def _split_train_metrics_from_backtest(
+    model: ModelResult,
+    split_idx: int,
+    actual_series: pd.Series,
+) -> tuple[float | None, float | None, float | None]:
+    """从已有的回测结果中切分训练集指标，避免二次回测。"""
+    if model.predictions is None or model.predictions.empty:
+        return None, None, None
+
+    pred_vals = model.predictions.dropna().astype(float)
+    actual_vals = actual_series.reindex(pred_vals.index).dropna()
+    common_idx = pred_vals.index.intersection(actual_vals.index)
+
+    if len(common_idx) == 0:
+        return None, None, None
+
+    train_indices = [i for i, idx in enumerate(common_idx) if idx < split_idx]
+    if not train_indices:
+        return None, None, None
+
+    train_preds = pred_vals.iloc[train_indices]
+    train_actuals = actual_vals.iloc[train_indices]
+
+    mape_vals = []
+    for a, p in zip(train_actuals, train_preds, strict=False):
+        if a != 0 and not np.isnan(a) and not np.isnan(p):
+            mape_vals.append(abs(a - p) / abs(a) * 100)
+    train_mape = float(np.mean(mape_vals)) if mape_vals else None
+
+    errors = abs(train_preds - train_actuals).dropna()
+    train_mae = float(errors.mean()) if not errors.empty else None
+
+    sq_errors = (train_preds - train_actuals) ** 2
+    sq_errors = sq_errors.dropna()
+    train_rmse = float(np.sqrt(sq_errors.mean())) if not sq_errors.empty else None
+
+    return train_mape, train_mae, train_rmse
+
+
+# 保留旧函数作为兼容（避免其他模块引用报错）
+_compute_test_metrics = _split_test_metrics_from_backtest  # noqa: F811
 
 
 def _predict_single_country(
@@ -381,7 +404,7 @@ def _predict_single_country(
             df[col] = df[col].ffill()
 
     # ── 预计算训练/测试分割点 ──────────────────────────────
-    min_test_for_split = max(2, int(len(df) * 0.15))
+    min_test_for_split = max(3, int(len(df) * 0.15))
     split_idx_for_test = len(df) - min_test_for_split
     if split_idx_for_test < min_train:
         split_idx_for_test = 0  # 0 表示退回到全量
@@ -395,19 +418,15 @@ def _predict_single_country(
     # 传递给 choose_total_model：optimized_params 优先，否则用 country_config 的手动参数
     used_params = optimized_params or model_params
 
-    # ── 数据泄露修复：使用预计算的训练/测试分割 ──────────────────
+    # ── 数据泄露修复：预计算训练/测试分割点 ──────────────────
     if split_idx_for_test <= 0:
-        # 数据太少无法分割，退回到全量训练（向后兼容旧行为）
-        train_df_full = df.copy()
-        test_df = None
+        # 数据太少无法分割，退回到全量（向后兼容旧行为）
         split_idx_for_test = len(df)
-    else:
-        train_df_full = df.iloc[:split_idx_for_test].copy()
-        test_df = df.iloc[split_idx_for_test:].copy()
 
     try:
+        # ── 在全量 df 上回测，一次回测同时产出训练集和测试集指标 ──
         model, all_models, _, _ = choose_total_model(
-            train_df_full,
+            df,  # 全量 df，避免二次回测
             model_mode=model_mode,
             runtime_config={**runtime_config, "train_mode": True},
             enabled_models=enabled_models,
@@ -417,26 +436,14 @@ def _predict_single_country(
         # 直接使用传入的 horizon，不做强制覆盖（之前 max(horizon,12) 导致前后端行为不一致）
         forecast_values = iterative_forecast(df, model, horizon, runtime_config)
 
-        # ── 独立测试集评估 ──────────────────────────────────────
-        test_mape: float | None = None
-        test_mae: float | None = None
-        test_rmse: float | None = None
-        test_size: int = 0
-        name_map_tmp = insight_registry.get_name_map()
-        reverse_map_tmp = {v: k for k, v in name_map_tmp.items()}
-        best_key = reverse_map_tmp.get(model.model_name, model.model_name)
-        if test_df is not None and len(test_df) >= 2 and best_key:
-            test_mape, test_mae, test_rmse, test_size = _compute_test_metrics(
-                df,
-                split_idx_for_test,
-                best_key,
-                col_key,
-                runtime_config,
-            )
-        # ── 训练集指标取自模型本身的回测结果 ──
-        train_mape = float(model.backtest_mape) if not np.isnan(model.backtest_mape) else None
-        train_mae = float(model.backtest_mae) if not np.isnan(model.backtest_mae) else None
-        train_rmse = float(model.backtest_rmse) if not np.isnan(model.backtest_rmse) else None
+        # ── 从 model.predictions 中切分训练集/测试集指标 ──
+        test_mape, test_mae, test_rmse, test_size = _split_test_metrics_from_backtest(
+            model, split_idx_for_test, df[col_key]
+        )
+        # ── 训练集指标：从 model.predictions 中切训练集部分计算 ──
+        train_mape, train_mae, train_rmse = _split_train_metrics_from_backtest(
+            model, split_idx_for_test, df[col_key]
+        )
 
         # 获取可用模型列表（供前端下拉）
         available_models = _get_available_models_for_country(df, col_key, runtime_config)

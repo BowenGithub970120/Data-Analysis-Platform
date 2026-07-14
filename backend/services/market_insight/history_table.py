@@ -245,7 +245,19 @@ def _calculate_market_insight_from_sqlite(
     )
     # 始终重新计算 other_countries = total_import - 6国之和，作为兜底保证
     monthly_df["other_countries"] = monthly_df["total_import"] - monthly_df["country_sum"]
-    monthly_df.loc[monthly_df["other_countries"] < 0, "other_countries"] = 0
+    neg_mask = monthly_df["other_countries"] < 0
+    if neg_mask.any():
+        neg_count = int(neg_mask.sum())
+        neg_max = float(monthly_df.loc[neg_mask, "other_countries"].min())
+        neg_months = monthly_df.loc[neg_mask, "date"].dt.strftime("%Y-%m").tolist()
+        logger.warning(
+            "other_countries 出现负值 (%d 个月, 最小值 %.0f): %s — "
+            "total_import 与 country_sum(6国汇易网) 口径不一致，已 clamp 0",
+            neg_count,
+            neg_max,
+            neg_months[:5],
+        )
+    monthly_df.loc[neg_mask, "other_countries"] = 0
     monthly_df["shipment_gap"] = np.nan
     monthly_df["arrive_gap"] = np.nan
     monthly_df["month_num"] = monthly_df["date"].dt.month

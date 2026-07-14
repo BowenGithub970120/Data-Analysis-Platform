@@ -174,7 +174,7 @@ class ArimaxModel(BaseInsightModel):
         df = monthly_df[["date", target_col] + exog_cols].copy()
         df = df.dropna(subset=[target_col]).copy()
         # 对外生变量缺失值前向填充
-        df[exog_cols] = df[exog_cols].ffill().fillna(0)
+        df[exog_cols] = df[exog_cols].ffill().bfill()
 
         series = df[target_col].values
         exog_data = df[exog_cols].values
@@ -287,7 +287,7 @@ class ArimaxModel(BaseInsightModel):
         # 获取最新外生变量行
         exog_data = None
         if exog_cols and monthly_df is not None:
-            exog_df = monthly_df[exog_cols].ffill().fillna(0)
+            exog_df = monthly_df[exog_cols].ffill().bfill()
             if len(exog_df) > 0:
                 exog_data = exog_df.values[-1:]  # noqa: F841
 
@@ -296,12 +296,12 @@ class ArimaxModel(BaseInsightModel):
                 warnings.simplefilter("ignore")
                 model = SARIMAX(
                     series,
-                    exog=None,  # forecast_step 时 values 已更新，外生变量数据不对齐
+                    exog=exog_data,  # 用最新外生变量行做外推预测
                     order=(p, d, q),
                     enforce_stationarity=False,
                     enforce_invertibility=False,
                 )
                 fitted = model.fit(disp=False, maxiter=500)
-            return float(fitted.forecast(steps=1)[0])
+            return float(fitted.forecast(steps=1, exog=exog_data)[0])
         except Exception:
             return float(series[-1])
