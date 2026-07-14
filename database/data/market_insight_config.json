@@ -70,7 +70,7 @@
     "target_series_label": "总进口量",
     "chart_show_forecast_band": 0,
     "model_mode": "arima",
-    "history_window": 18,
+    "history_window": 36,
     "mape_decay_enabled": 1,
     "mape_decay_rate": 0.75,
     "mape_segment_windows": [
@@ -100,11 +100,6 @@
       ],
       "feature_calendar_enabled": 1,
       "residual_correction_enabled": 1
-    },
-    "target_month": "2026-06",
-    "backcast_targets": [
-      "2026-03",
-      "2026-04"
-    ]
+    }
   }
 }

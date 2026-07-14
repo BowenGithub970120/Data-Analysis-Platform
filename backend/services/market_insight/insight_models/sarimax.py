@@ -120,22 +120,50 @@ class SarimaxModel(BaseInsightModel):
         selected = runtime_config.get("selected_feature_columns", [])
         if selected:
             return [c for c in selected if c in monthly_df.columns and c != target_col]
-        exog = []
         skip_prefixes = ("date", "month", "year")
         # P1: 排除前瞻性预报列（含有未来月份信息，导致评估泄露）
-        skip_suffixes = ("_forecast_next", "_forecast_phase_next")
+        # 用 in 而非 endswith，因为 shipment_forecast_next_brazil 后缀是 _brazil
+        skip_substrings = ("_forecast_next", "_forecast_phase_next")
+        country_related: list[tuple[str, float]] = []
+        other: list[tuple[str, float]] = []
+        # 从 target_col 提取国别关键词（如 "brazil" → 匹配含 "brazil" 的列）
+        # 同时尝试匹配中文名（如 "巴西"）对应的英文 key 变体
+        country_keywords = {target_col.lower()}
+        # 常见别名映射（处理 target_col 与列名中的关键词不完全一致的情况）
+        _ALIAS_MAP: dict[str, list[str]] = {
+            "new_zealand": ["new_zealand", "new zealand"],
+            "usa": ["usa", "united_states", "united states"],
+        }
+        for alias in _ALIAS_MAP.get(target_col.lower(), []):
+            country_keywords.add(alias)
         for col in monthly_df.columns:
             if col == target_col:
                 continue
             if any(str(col).lower().startswith(p) for p in skip_prefixes):
                 continue
-            if any(str(col).lower().endswith(s) for s in skip_suffixes):
+            if any(s in str(col).lower() for s in skip_substrings):
                 continue
-            if pd.api.types.is_numeric_dtype(monthly_df[col]):
-                coverage = monthly_df[col].notna().mean()
-                if coverage >= 0.5:
-                    exog.append(str(col))
-        return exog[:4]
+            if not pd.api.types.is_numeric_dtype(monthly_df[col]):
+                continue
+            coverage = monthly_df[col].notna().mean()
+            if coverage < 0.5:
+                continue
+            col_lower = str(col).lower()
+            is_related = any(kw in col_lower for kw in country_keywords)
+            entry = (str(col), coverage)
+            if is_related:
+                country_related.append(entry)
+            else:
+                other.append(entry)
+        # 按覆盖率降序排列：国别相关优先，不够再补其他
+        country_related.sort(key=lambda x: -x[1])
+        other.sort(key=lambda x: -x[1])
+        # 不设上限：使用全部国别相关列，不够再补其他列
+        result = [c for c, _ in country_related]
+        # 保底：如果没有任何国别相关列（如 other_countries），回退到最多4个
+        if not result:
+            result = [c for c, _ in other[:4]]
+        return result
 
     def _auto_order(
         self,

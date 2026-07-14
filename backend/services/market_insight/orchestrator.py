@@ -39,6 +39,7 @@ from .excel_parser import (
 # 从 models 层导入失败模型集合（前端 UI 可展示训练失败的模型列表）
 from .models import get_last_failed_models
 from .performance_logger import log_model_performance
+from .reconciliation import run_all_reconciliations
 from .stats import calc_series_diagnostics
 
 logger = logging.getLogger(__name__)
@@ -721,6 +722,84 @@ def _build_market_insight_result(
     result["topDownTotalForecast"] = td_result.total_forecast
     result["topDownTotalTimeline"] = td_result.forecast_timeline
     result["topDownModelDetail"] = td_result.model_detail
+
+    # ========== 层次调和 ==========
+    try:
+        # 获取各国预测值映射
+        country_forecasts_map: dict[str, float] = {}
+        if bu_result and bu_result.country_results:
+            for ck, cr in bu_result.country_results.items():
+                country_forecasts_map[ck] = float(cr.forecast_value)
+
+        # 获取总量预测
+        bu_total = bu_result.total_forecast if bu_result else None
+        td_total = (
+            td_result.total_forecast
+            if td_result and td_result.status == "success" and td_result.total_forecast is not None
+            else None
+        )
+
+        # 调和前提：需要有效的 BU 总量和各国预测
+        if bu_total is None or bu_total <= 0 or not country_forecasts_map:
+            logger.warning("层次调和跳过：BU总量或各国预测数据不足")
+            result["reconciliationResults"] = None
+        else:
+
+            # 获取历史残差数据（用于OLS和MinT）
+            historical_errors: dict[str, list[float]] = {}
+            if bu_result and bu_result.country_results:
+                for ck, cr in bu_result.country_results.items():
+                    if cr.residuals and len(cr.residuals) >= 2:
+                        historical_errors[ck] = list(cr.residuals)
+
+            # ── 构建历史区间数据（v2 新增：对历史拟合值做调和） ──
+            country_history: dict[str, list[float]] = {}
+            history_months: list[str] = []
+            if bu_result and bu_result.country_results:
+                # 从第一个有 predictions 的国家获取月份标签
+                for ck, cr in bu_result.country_results.items():
+                    if cr.predictions and len(cr.predictions) >= 2:
+                        country_history[ck] = list(cr.predictions)
+                        if not history_months:
+                            # 从 monthly_df["date"] 列获取最近 N 个月的历史标签
+                            # 注意: monthly_df 的 index 是 reset_index 后的 RangeIndex，不能用于日期解析
+                            n_hist = len(cr.predictions)
+                            tail_dates = monthly_df.tail(n_hist)["date"]
+                            history_months = [d.strftime("%Y-%m") for d in tail_dates]
+
+            # TD 历史拟合值（v2 新增）
+            td_history: list[float] | None = None
+            if td_result and td_result.status == "success" and td_result.model is not None:
+                try:
+                    td_model = td_result.model
+                    # ModelResult 有 predictions: pd.Series
+                    if hasattr(td_model, "predictions") and td_model.predictions is not None:
+                        td_preds = td_model.predictions
+                        if len(td_preds) > 0:
+                            # 截取与 country_history 相同长度
+                            if country_history:
+                                n_hist = len(next(iter(country_history.values())))
+                                td_history = [float(v) for v in td_preds.values[-n_hist:]]
+                except Exception:
+                    pass
+
+            reconciliation_results = run_all_reconciliations(
+                country_forecasts=country_forecasts_map,
+                bu_total=bu_total,
+                td_total=td_total,
+                historical_errors=historical_errors,
+                country_history=country_history if country_history else None,
+                td_history=td_history,
+                history_months=history_months if history_months else None,
+            )
+            # ReconciliationResult 是 dataclass，用 asdict 转为 dict 后 JSON 序列化
+            result["reconciliationResults"] = {
+                algo: _json_safe(asdict(r))
+                for algo, r in reconciliation_results.items()
+            }
+    except Exception as e:
+        logger.warning("层次调和失败（不影响主流程）: %s", e)
+        result["reconciliationResults"] = None
 
     # ── 异步写入模型性能日志 ──
     _total_model = ModelResult(

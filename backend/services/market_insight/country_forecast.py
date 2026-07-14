@@ -29,6 +29,7 @@ from .registry import insight_registry
 logger = logging.getLogger(__name__)
 
 # ── 汇易网 region_name → col_key 映射（与 training_feature_plan._COUNTRY_ALIAS 对齐）──
+# 智利、玻利维亚已归入 other_countries，不再单独建模
 _COUNTRY_COL_KEY_MAP = {
     "brazil": "brazil",
     "argentina": "argentina",
@@ -36,13 +37,12 @@ _COUNTRY_COL_KEY_MAP = {
     "australia": "australia",
     "new_zealand": "new_zealand",
     "usa": "usa",
-    "chile": "huiyi_country_智利",
-    "bolivia": "huiyi_country_玻利维亚",
     "other_countries": "other_countries",
 }
 
 # 数据稀疏的国家，限制候选模型（避免 ARIMA/SARIMA 在短序列上崩溃）
-_LIGHTWEAVE_COUNTRIES = {"chile", "bolivia"}
+# 智利、玻利维亚已归入 other_countries
+_LIGHTWEAVE_COUNTRIES: set[str] = set()
 _LIGHTWEAVE_MODELS = {"seasonal_naive", "rolling_mean", "autoregressive"}
 
 
@@ -254,7 +254,7 @@ def _compute_test_metrics(
     common_idx = pred_vals.index.intersection(actual_vals.index)
 
     # 取测试集部分（位置 >= split_idx）
-    test_indices = [i for i, idx in enumerate(common_idx) if i >= split_idx]
+    test_indices = [i for i, idx in enumerate(common_idx) if idx >= split_idx]
     if not test_indices:
         return None, None, None, 0
     test_preds = pred_vals.iloc[test_indices]

@@ -25,9 +25,18 @@ _FORCED_HUIYI_COUNTRIES = (
     "乌拉圭",
     "澳大利亚",
     "新西兰",
-    "多民族玻利维亚国",
-    "智利",
 )
+# 仅允许已知牛肉出口国进入 selected_countries，防止中国省份/关区混入
+_HUIYI_EXPORT_COUNTRY_WHITELIST = frozenset({
+    "美国", "巴西", "阿根廷", "乌拉圭", "澳大利亚", "新西兰",
+    "多民族玻利维亚国", "玻利维亚", "智利",
+    "加拿大", "墨西哥", "印度", "巴拉圭", "俄罗斯",
+    "哥斯达黎加", "巴拿马", "尼加拉瓜", "洪都拉斯",
+    "南非", "纳米比亚", "博茨瓦纳",
+    "英国", "法国", "德国", "意大利", "西班牙", "荷兰", "比利时", "丹麦", "爱尔兰",
+    "塞尔维亚", "波兰", "立陶宛", "白俄罗斯", "乌克兰",
+    "日本", "韩国", "泰国", "越南",
+})
 _MFOCOM_BEEF_ARRIVE_ALIAS_MAP = {
     "当期值": "arrive_actual",
     "当月值(当月预报)": "arrive_forecast_current",
@@ -555,13 +564,19 @@ def _build_training_artifacts() -> tuple[
         for country_name, rows in huiyi_qty.groupby("region_name"):
             series = _build_sum_series(rows, date_index, str(country_name))
             country_means[str(country_name)] = float(series.reindex(latest_12_dates).mean(skipna=True) or 0.0)
-        ranked_countries = [item[0] for item in sorted(country_means.items(), key=lambda kv: kv[1], reverse=True)[:10]]
+        ranked_countries = [item[0] for item in sorted(country_means.items(), key=lambda kv: kv[1], reverse=True)]
         selected_countries = []
         seen_countries: set[str] = set()
         for country in [*_FORCED_HUIYI_COUNTRIES, *ranked_countries]:
-            if country in country_means and country not in seen_countries:
+            if (
+                country in country_means
+                and country not in seen_countries
+                and country in _HUIYI_EXPORT_COUNTRY_WHITELIST
+            ):
                 seen_countries.add(country)
                 selected_countries.append(country)
+                if len(selected_countries) >= 10:
+                    break
 
         total_import_series = series_map.get("total_import", _empty_series(date_index, "total_import"))
         selected_country_total = _empty_series(date_index, "selected_country_total")

@@ -237,17 +237,15 @@ def _calculate_market_insight_from_sqlite(
             "usa",
             "australia",
             "new_zealand",
-            "huiyi_country_玻利维亚",
-            "huiyi_country_智利",
         )
         if col in monthly_df.columns
     ]
     monthly_df["country_sum"] = (
         monthly_df[country_cols].sum(axis=1, min_count=1) if country_cols else pd.Series(np.nan, index=monthly_df.index)
     )
-    if "other_countries" not in monthly_df.columns:
-        monthly_df["other_countries"] = monthly_df["total_import"] - monthly_df["country_sum"]
-        monthly_df.loc[monthly_df["other_countries"] < 0, "other_countries"] = 0
+    # 始终重新计算 other_countries = total_import - 6国之和，作为兜底保证
+    monthly_df["other_countries"] = monthly_df["total_import"] - monthly_df["country_sum"]
+    monthly_df.loc[monthly_df["other_countries"] < 0, "other_countries"] = 0
     monthly_df["shipment_gap"] = np.nan
     monthly_df["arrive_gap"] = np.nan
     monthly_df["month_num"] = monthly_df["date"].dt.month

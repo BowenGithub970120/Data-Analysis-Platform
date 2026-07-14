@@ -21,12 +21,10 @@ COUNTRY_ORDER = [
     "new_zealand",
     "australia",
     "usa",
-    "chile",
-    "bolivia",
-    "other_countries",
+    "other_countries",  # 智利、玻利维亚等小国归入其他国家
 ]
 
-# ── 自下而上分国预测的9国列表 ──
+# ── 自下而上分国预测的7国列表（智利、玻利维亚归入 other_countries）──
 BOTTOM_UP_COUNTRIES = [
     "brazil",
     "argentina",
@@ -34,8 +32,6 @@ BOTTOM_UP_COUNTRIES = [
     "australia",
     "new_zealand",
     "usa",
-    "chile",
-    "bolivia",
     "other_countries",
 ]
 BOTTOM_UP_COUNTRY_LABELS = {
@@ -45,8 +41,6 @@ BOTTOM_UP_COUNTRY_LABELS = {
     "australia": "澳大利亚",
     "new_zealand": "新西兰",
     "usa": "美国",
-    "chile": "智利",
-    "bolivia": "玻利维亚",
     "other_countries": "其他国家",
 }
 COUNTRY_LABELS = {
@@ -56,8 +50,6 @@ COUNTRY_LABELS = {
     "new_zealand": "新西兰",
     "australia": "澳大利亚",
     "usa": "美国",
-    "chile": "智利",
-    "bolivia": "玻利维亚",
     "other_countries": "其他国家",
     "total_import": "总计",
 }
