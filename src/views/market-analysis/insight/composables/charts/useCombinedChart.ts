@@ -56,7 +56,7 @@ export function buildCombinedChartOption(
 
   const totalTriplet = buildLineTriplet('total_import', months, totalTimeline, {
     lineWidth: 3.5,
-    showArea: store.chartShowFittedLines
+    showFitted: store.chartShowFittedLines
   })
 
   const forecastData0 = totalTriplet[2]?.data as (number | null)[] | undefined
@@ -92,7 +92,10 @@ export function buildCombinedChartOption(
     })
     const timelineMonthSet = new Set(timeline.map((p) => p.month))
     const alignedMonths = months.filter((m: string) => timelineMonthSet.has(m))
-    return buildLineTriplet(key, alignedMonths, timeline, { lineWidth: 2 })
+    return buildLineTriplet(key, alignedMonths, timeline, {
+      lineWidth: 2,
+      showFitted: store.chartShowFittedLines
+    })
   })
 
   // Top-Down 基准虚线：仅当 store.topDownTotalTimeline 有数据时叠加
@@ -224,7 +227,7 @@ export function buildCombinedChartOption(
 
   const legendSelected: Record<string, boolean> = {
     [SERIES_LABELS.total_import]: true,
-    [`${SERIES_LABELS.total_import}（预测）`]: true,
+    [`${SERIES_LABELS.total_import}（预测）`]: store.chartShowFittedLines,
     ...(store.topDownTotalTimeline && store.topDownTotalTimeline.length > 0
       ? { '总量独立预测（基准）': true }
       : {}),
@@ -232,8 +235,9 @@ export function buildCombinedChartOption(
     ...(reconciliationLines.length > 1 ? { [reconciliationLines[1].name]: true } : {})
   }
   visibleCountryKeys.forEach((key) => {
-    // 各国只显示实际值 Legend 条目，拟合/预测线通过 showInLegend:false 隐藏
     legendSelected[SERIES_LABELS[key]] = true
+    // 各国拟合/预测线共享同名图例，默认根据开关状态显示
+    legendSelected[`${SERIES_LABELS[key]}（预测）`] = store.chartShowFittedLines
   })
 
   const tooltipFormatter = (params: TooltipParam[]) => {
@@ -268,7 +272,7 @@ export function buildCombinedChartOption(
           ? ['总量独立预测（基准）']
           : []),
         ...(reconciliationLines.length > 0 ? reconciliationLines.map((s: any) => s.name) : []),
-        ...visibleCountryKeys.map((k) => SERIES_LABELS[k])
+        ...visibleCountryKeys.flatMap((k) => [SERIES_LABELS[k], `${SERIES_LABELS[k]}（预测）`])
       ],
       selected: legendSelected
     },

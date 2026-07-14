@@ -1,5 +1,5 @@
 """
-行情分析 API 路由（薄路由版 · 依赖注入模式）
+行情洞察 API 路由（薄路由版 · 依赖注入模式）
 
 所有业务逻辑委托给 MarketInsightService，本文件只做：
   参数解析 + 调用 Service + 返回 {"data": ..., "error": None}
@@ -496,7 +496,7 @@ def get_market_insight_report(
     service: MarketInsightService = Depends(get_market_insight_service),
     current_user=Depends(_get_current_user),
 ):
-    """生成行情分析报告。
+    """生成行情洞察报告。
 
     关键修复（训练状态跨刷新保留）：
     1. 入口立刻写训练锁（含 params + started_at）到 `data/training_locks/{user_id}.json`
@@ -648,7 +648,7 @@ def get_market_insight_report(
         if user_id:
             _clear_training_lock(user_id)
         logger.error("操作异常: %s", e, exc_info=True)
-        raise HTTPException(status_code=500, detail="行情分析计算失败")  # noqa: B904
+        raise HTTPException(status_code=500, detail="行情洞察计算失败")  # noqa: B904
 
 
 # ── 因子分析端点 ──────────────────────────────────────────────────

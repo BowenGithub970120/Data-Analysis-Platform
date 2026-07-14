@@ -1,6 +1,6 @@
 /**
  * useInsightState — 纯常量模块
- * 行情分析页：静态常量定义（零副作用）
+ * 行情洞察页：静态常量定义（零副作用）
  *
  * 响应式状态已迁移至 Pinia Store → useMarketInsightStore()
  */

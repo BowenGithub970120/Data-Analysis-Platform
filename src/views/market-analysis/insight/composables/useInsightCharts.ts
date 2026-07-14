@@ -1,6 +1,6 @@
 /**
  * useInsightCharts
- * 行情分析页：ECharts 图表配置、双图联动、watch 触发重绘
+ * 行情洞察页：ECharts 图表配置、双图联动、watch 触发重绘
  *
  * 壳组件：管理 useChart 实例、watch、双图联动、refreshCharts
  * 图表配置构建器拆分到 charts/ 子目录

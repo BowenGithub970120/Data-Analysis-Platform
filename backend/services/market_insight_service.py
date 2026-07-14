@@ -1,5 +1,5 @@
 """
-行情分析预测服务（兼容门面）
+行情洞察预测服务（兼容门面）
 
 说明：
 - 真实实现位于 `backend.services.market_insight` 包的各子模块
@@ -40,7 +40,7 @@ from .market_insight_factor_service import (
 
 
 class MarketInsightService:
-    """行情分析业务逻辑编排层（薄外观）。"""
+    """行情洞察业务逻辑编排层（薄外观）。"""
 
     # ── Excel 结构分析 ──────────────────────────────────────────────────────
 

@@ -1,6 +1,6 @@
 /**
  * useInsightActions
- * 行情分析页：编排入口，委托给 4 个子模块
+ * 行情洞察页：编排入口，委托给 4 个子模块
  *   - useInsightTraining.ts: 训练触发/轮询/锁恢复/中止
  *   - useInsightCache.ts:    后端缓存加载/merge
  *   - useInsightPageData.ts: 首次数据加载（完整报告）

@@ -1,6 +1,6 @@
 /**
  * useInsightFormatters
- * 行情分析页：纯格式化 / 月份工具函数（无副作用，可单独测试）
+ * 行情洞察页：纯格式化 / 月份工具函数（无副作用，可单独测试）
  */
 
 export function useInsightFormatters() {
@@ -47,7 +47,9 @@ export function useInsightFormatters() {
     return 'poor'
   }
 
-  const formatMapeWithGrade = (mape: number | null | undefined): { text: string; grade: MapeGrade | null; cssClass: string } => {
+  const formatMapeWithGrade = (
+    mape: number | null | undefined
+  ): { text: string; grade: MapeGrade | null; cssClass: string } => {
     const grade = getMapeGrade(mape)
     return {
       text: formatPercent(mape),

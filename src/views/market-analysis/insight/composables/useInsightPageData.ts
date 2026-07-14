@@ -57,7 +57,7 @@ export function loadPageData(
       })
       if (thisRequestId !== loadPageRequestId.value) return
       if (result.error) throw new Error(result.error)
-      if (!result.data) throw new Error('行情分析报告为空')
+      if (!result.data) throw new Error('行情洞察报告为空')
 
       const controls = result.data.controls
       store.availableHistoryWindows = controls?.available_history_windows || [12, 18, 24, 36]
@@ -206,7 +206,7 @@ export function loadPageData(
     } catch (error: unknown) {
       if (thisRequestId !== loadPageRequestId.value) return
       console.error('[Insight] loadPageData failed, preserve previous state:', error)
-      ElMessage.error(error instanceof Error ? error.message : '行情分析页面加载失败')
+      ElMessage.error(error instanceof Error ? error.message : '行情洞察页面加载失败')
     } finally {
       if (thisRequestId === loadPageRequestId.value) {
         if (!quiet) {

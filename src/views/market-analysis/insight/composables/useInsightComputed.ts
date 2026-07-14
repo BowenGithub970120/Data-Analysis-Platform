@@ -1,6 +1,6 @@
 /**
  * useInsightComputed
- * 行情分析页：所有业务 computed — 薄编排层
+ * 行情洞察页：所有业务 computed — 薄编排层
  *
  * 职责：组合 useInsightCoreComputed / useInsightNarrative / useInsightDiagnosticComputed
  * 三个子模块，统一返回所有 computed refs。

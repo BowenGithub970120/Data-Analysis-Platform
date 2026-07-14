@@ -1,6 +1,6 @@
 /**
  * useInsightLifecycle
- * 行情分析页：onMounted / onActivated 生命周期编排
+ * 行情洞察页：onMounted / onActivated 生命周期编排
  *
  * 从 index.vue 抽出，index.vue 只需调用 useInsightLifecycle() 即可。
  */

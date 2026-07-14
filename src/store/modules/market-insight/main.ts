@@ -1,6 +1,6 @@
 /**
  * Market Insight Pinia Store
- * 行情分析页：所有响应式状态集中管理
+ * 行情洞察页：所有响应式状态集中管理
  *
  * 替代原 useInsightState composable 的 ref 状态管理，
  * 提供全局单例、持久化、跨组件共享能力。

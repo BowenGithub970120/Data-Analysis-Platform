@@ -103,11 +103,11 @@ export function buildLineTriplet(
   seriesKey: string,
   months: string[],
   timeline: { month: string; actual: number | null; forecast: number | null }[],
-  opts: { lineWidth?: number; showArea?: boolean } = {}
+  opts: { lineWidth?: number; showFitted?: boolean } = {}
 ): SeriesItem[] {
   const color = SERIES_COLORS[seriesKey] || '#999'
   const label = SERIES_LABELS[seriesKey] || seriesKey
-  const { lineWidth = 2.5, showArea = false } = opts
+  const { lineWidth = 2.5, showFitted = true } = opts
 
   const fittedColor =
     seriesKey === 'total_import' ? '#52c41a' : `color-mix(in srgb, ${color} 60%, transparent)`
@@ -167,13 +167,12 @@ export function buildLineTriplet(
     lineStyle: { width: lineWidth, color },
     itemStyle: { color },
     emphasis: { focus: 'series' },
-    data: actualData,
-    ...(showArea ? { areaStyle: { color: `color-mix(in srgb, ${color} 12%, transparent)` } } : {})
+    data: actualData
   }
 
-  const fittedLabel = `${label}（拟合）`
+  const forecastLabel = `${label}（预测）`
   const fittedSeries: SeriesItem = {
-    name: fittedLabel,
+    name: forecastLabel,
     type: 'line',
     smooth: true,
     showSymbol: false,
@@ -181,11 +180,9 @@ export function buildLineTriplet(
     lineStyle: { width: lineWidth, color: fittedColor },
     itemStyle: { color: fittedColor },
     emphasis: { focus: 'series' },
-    data: fittedData,
-    showInLegend: false
+    data: showFitted ? fittedData : Array(fittedData.length).fill(null)
   }
 
-  const forecastLabel = `${label}（预测）`
   const forecastSeries: SeriesItem = {
     name: forecastLabel,
     type: 'line',

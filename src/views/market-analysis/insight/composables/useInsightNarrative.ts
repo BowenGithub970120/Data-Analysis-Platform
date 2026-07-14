@@ -54,7 +54,7 @@ export function useInsightNarrative(externals: NarrativeExternals) {
   ])
   const emptyStateMessage = computed(() => {
     if (store.loading) return ''
-    if (!store.summary) return '暂无可展示的行情分析结果，请先确认已导入进口数据。'
+    if (!store.summary) return '暂无可展示的行情洞察结果，请先确认已导入进口数据。'
     if (!store.totalSeriesRows.length && !store.forecastTimelineRows.length)
       return '暂无趋势数据，请调整目标月份或重新同步数据源。'
     return ''

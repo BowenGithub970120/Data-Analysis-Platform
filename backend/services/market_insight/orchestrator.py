@@ -601,6 +601,33 @@ def _build_market_insight_result(
     available_actual_months = sorted(set(monthly_df["date"].dropna().dt.strftime("%Y-%m")))
     available_target_months = sorted(set(available_actual_months + [default_target_month]))
 
+    # ── 构建 Bottom-Up 回测拟合值（9国 fitted values 按月份加总）──
+    _backtest_predictions: pd.Series | None = None
+    if bu_result and bu_result.country_results:
+        _summed: dict[pd.Timestamp, float] = {}
+        for _cr in bu_result.country_results.values():
+            if _cr.status != "success" or not _cr.predictions:
+                continue
+            _col = _cr.col_key
+            if _col not in train_df.columns:
+                continue
+            # 该国在 train_df 中的非空日期（predictions 与这些日期对齐）
+            _mask = train_df[_col].notna()
+            _dates = train_df.loc[_mask, "date"]
+            _n_train = int(_mask.sum())
+            if _n_train == 0:
+                continue
+            # predictions 对应全量 monthly_df 的非空行，取 train_df 尾部子集
+            _n_available = min(_n_train, len(_cr.predictions))
+            _preds = _cr.predictions[-_n_available:]
+            _aligned_dates = _dates.iloc[-_n_available:]
+            for _d, _v in zip(_aligned_dates, _preds, strict=False):
+                if _d is not None and _v is not None and not (isinstance(_v, float) and math.isnan(_v)):
+                    _ts = pd.Timestamp(_d)
+                    _summed[_ts] = _summed.get(_ts, 0.0) + float(_v)
+        if _summed:
+            _backtest_predictions = pd.Series(_summed)
+
     result = {
         "sourceConfig": source_config,
         "runtimeConfig": runtime_config,
@@ -718,7 +745,11 @@ def _build_market_insight_result(
         "forecastTimelineRows": forecast_timeline_rows,
         "selectedModelInterpretation": _json_safe(selected_model_interpretation),
         "totalSeriesRows": build_total_line_rows(
-            train_df, history_window, forecast_timeline_rows, target_col, backtest_predictions=None
+            train_df,
+            history_window,
+            forecast_timeline_rows,
+            target_col,
+            backtest_predictions=_backtest_predictions,
         ),
         "countryStructureRows": build_country_line_rows(
             train_df, history_window, forecast_timeline_rows, target_col=target_col

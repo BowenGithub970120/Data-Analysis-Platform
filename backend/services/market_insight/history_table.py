@@ -192,7 +192,7 @@ def _calculate_market_insight_from_sqlite(
     with sqlite3.connect(db_path, timeout=30) as conn:
         count = conn.execute("SELECT COUNT(*) FROM market_import_monthly").fetchone()[0]
         if count == 0:
-            raise ValueError("SQLite 数据不足，无法生成行情分析结果")
+            raise ValueError("SQLite 数据不足，无法生成行情洞察结果")
     target_col = get_market_insight_runtime_config().get("target_col", "total_import")
     from .training_feature_plan import build_preset_training_dataset
 

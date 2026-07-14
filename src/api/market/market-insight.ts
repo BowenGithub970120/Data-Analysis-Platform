@@ -805,7 +805,7 @@ export async function uploadMarketInsightSource(file: File) {
     const result: MarketInsightUploadResponse = payload?.data ?? payload
     return { data: result, error: null }
   } catch (error: unknown) {
-    logger.error('上传行情分析数据源失败:', error)
+    logger.error('上传行情洞察数据源失败:', error)
     return { data: null, error: getErrorMessage(error) }
   }
 }
@@ -830,9 +830,9 @@ export async function analyzeMarketInsightExcel(file?: File) {
   } catch (error: unknown) {
     const msg = getErrorMessage(error)
     if (msg.includes('尚未配置数据源') || msg.includes('请先上传')) {
-      logger.info('行情分析数据源尚未配置，等待用户上传 Excel')
+      logger.info('行情洞察数据源尚未配置，等待用户上传 Excel')
     } else {
-      logger.error('分析行情分析 Excel 结构失败:', error)
+      logger.error('分析行情洞察 Excel 结构失败:', error)
     }
     return { data: null, error: msg }
   }
@@ -858,7 +858,7 @@ export async function getMarketInsightHistoryTable(params?: {
     const result = await _api.get<MarketInsightHistoryTableResponse>('/history-table', normalized)
     return { data: result, error: null }
   } catch (error: unknown) {
-    logger.error('获取行情分析历史数据表失败:', error)
+    logger.error('获取行情洞察历史数据表失败:', error)
     return { data: null, error: getErrorMessage(error) }
   }
 }
@@ -893,7 +893,7 @@ export async function getMarketInsightReport(params?: MarketInsightReportParams)
     const result = await _api.get<MarketInsightReport>('/report', normalized)
     return { data: result, error: null }
   } catch (error: unknown) {
-    logger.error('获取行情分析报告失败:', error)
+    logger.error('获取行情洞察报告失败:', error)
     return { data: null, error: getErrorMessage(error) }
   }
 }
@@ -903,7 +903,7 @@ export async function saveMarketInsightForecastVersion(version: ForecastVersionP
     const result = await _api.post<SaveForecastVersionResult>('/forecast-versions', { version })
     return { data: result, error: null }
   } catch (error: unknown) {
-    logger.error('保存行情分析预测版本失败:', error)
+    logger.error('保存行情洞察预测版本失败:', error)
     return { data: null, error: getErrorMessage(error) }
   }
 }
@@ -921,7 +921,7 @@ export async function deleteMarketInsightForecastVersion(version_id: string) {
     )
     return { data: result, error: null }
   } catch (error: unknown) {
-    logger.error('删除行情分析预测版本失败:', error)
+    logger.error('删除行情洞察预测版本失败:', error)
     return { data: null, error: getErrorMessage(error) }
   }
 }
@@ -931,7 +931,7 @@ export async function getMarketInsightRuntimeConfig() {
     const result = await _api.get<MarketInsightRuntimeConfig>('/runtime-config')
     return { data: result, error: null }
   } catch (error: unknown) {
-    logger.error('获取行情分析运行配置失败:', error)
+    logger.error('获取行情洞察运行配置失败:', error)
     return { data: null, error: getErrorMessage(error) }
   }
 }
@@ -941,7 +941,7 @@ export async function saveMarketInsightRuntimeConfig(runtime_config: MarketInsig
     const result = await _api.post<{ success: boolean }>('/runtime-config', { runtime_config })
     return { data: result, error: null }
   } catch (error: unknown) {
-    logger.error('保存行情分析运行配置失败:', error)
+    logger.error('保存行情洞察运行配置失败:', error)
     return { data: null, error: getErrorMessage(error) }
   }
 }

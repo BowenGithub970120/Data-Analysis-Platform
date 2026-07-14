@@ -27,7 +27,7 @@
         <section class="dual-chart-panel dual-chart-panel--primary">
           <div class="dual-chart-panel__head">
             <div>
-              <strong>进口量走势图（9 国 + 总计）</strong>
+              <strong>进口量走势图</strong>
               <p>底部显示各国历史 + 预测线，总计线加粗显示，支持 Legend 切换</p>
             </div>
             <div style="display: flex; gap: 12px; align-items: center">
@@ -39,7 +39,7 @@
               <ElSwitch
                 v-model="store.chartShowFittedLines"
                 size="small"
-                active-text="拟合/预测覆盖"
+                active-text="显示拟合值"
               />
               <span class="panel-badge panel-badge--forecast">Bottom-Up</span>
             </div>
