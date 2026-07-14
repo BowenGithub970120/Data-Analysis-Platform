@@ -62,16 +62,6 @@
 
 <template>
   <div class="global-dashboard">
-    <!-- 年份周期筛选器（低调行，参考 cb-source-note 风格） -->
-    <div class="global-dashboard__filter-row">
-      <span class="global-dashboard__filter-hint">数据范围：</span>
-      <el-radio-group v-model="selectedPeriod" size="small">
-        <el-radio-button v-for="opt in PERIOD_OPTIONS" :key="opt.value" :value="opt.value">
-          {{ opt.label }}
-        </el-radio-button>
-      </el-radio-group>
-    </div>
-
     <BaseDashboard :data="data" :loading="loading" :error="error" :sections="sections">
       <template
         v-for="(countryName, code) in TARGET_COUNTRIES_PSD"
@@ -95,7 +85,10 @@
           :data="chinaData"
           :open="open"
           :filtered-years="filteredYears.length > 0 ? filteredYears : undefined"
+          :selected-period="selectedPeriod"
+          :period-options="PERIOD_OPTIONS"
           @update:open="updateOpen"
+          @update:selected-period="(v: string) => (selectedPeriod = v as PeriodOption)"
         />
       </template>
     </BaseDashboard>
@@ -107,15 +100,5 @@
     display: flex;
     flex-direction: column;
     gap: 0;
-  }
-
-  .global-dashboard__filter-row {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    justify-content: flex-end;
-    padding: 4px 8px 8px;
-    font-size: 12px;
-    color: var(--text-muted);
   }
 </style>

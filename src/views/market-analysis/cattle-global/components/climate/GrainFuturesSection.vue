@@ -71,7 +71,15 @@
   const SYMBOL_NAMES_ZH: Record<string, string> = {
     'ZC=F': 'CBOT玉米',
     'ZS=F': 'CBOT大豆',
-    'ZW=F': 'CBOT小麦'
+    'ZM=F': 'CBOT豆粕',
+    'ZL=F': 'CBOT豆油',
+    'ZW=F': 'CBOT小麦',
+    'KE=F': 'KC硬红冬小麦',
+    'ZO=F': 'CBOT燕麦',
+    'LE=F': 'CME活牛',
+    'GF=F': 'CME育肥牛',
+    'HE=F': 'CME瘦肉猪',
+    'DC=F': 'CME三级牛奶'
   }
 
   // G1: 谷物期货收盘价多折线

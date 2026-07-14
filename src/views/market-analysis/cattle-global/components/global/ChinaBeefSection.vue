@@ -144,7 +144,7 @@
         </div>
       </div>
 
-      <!-- 4 段切换 Tab + 参数设置按钮 -->
+      <!-- 4 段切换 Tab + 数据范围筛选器 + 参数设置按钮 -->
       <div class="cgv2-china-beef__tab-row">
         <div class="cgv2-china-beef__tabs">
           <button
@@ -160,13 +160,29 @@
             >
           </button>
         </div>
+        <div class="cgv2-china-beef__filter-row">
+          <span class="cgv2-china-beef__filter-hint">数据范围：</span>
+          <el-radio-group
+            :model-value="selectedPeriod"
+            size="small"
+            @update:model-value="(v: any) => $emit('update:selectedPeriod', v as string)"
+          >
+            <el-radio-button v-for="opt in periodOptions" :key="opt.value" :value="opt.value">
+              {{ opt.label }}
+            </el-radio-button>
+          </el-radio-group>
+        </div>
         <button class="cgv2-china-beef__config-toggle" @click="showConfig = !showConfig">
           ⚙ 参数设置 {{ showConfig ? '收起' : '展开' }}
         </button>
       </div>
 
       <!-- 成本收益 Tab（第 5 个 tab，独立组件） -->
-      <CostBenefitTable v-if="activeTab === 'costBenefit'" country-code="CHN" />
+      <CostBenefitTable
+        v-if="activeTab === 'costBenefit'"
+        country-code="CHN"
+        :filtered-years="filteredYears && filteredYears.length > 0 ? filteredYears : undefined"
+      />
 
       <!-- 公式表（4 个公式 Tab） -->
       <div v-if="activeTab !== 'costBenefit'" class="cgv2-china-beef__table-scroll">
@@ -280,8 +296,15 @@
     open: boolean
     /** 从 GlobalDashboard 传入的年份筛选列表；为空/undefined 时显示全部年份 */
     filteredYears?: string[]
+    /** 当前选中的数据范围周期值 */
+    selectedPeriod?: 'all' | '5y' | '10y' | '15y' | '20y'
+    /** 数据范围选项列表 */
+    periodOptions?: { label: string; value: string }[]
   }>()
-  defineEmits<{ 'update:open': [v: boolean] }>()
+  defineEmits<{
+    'update:open': [v: boolean]
+    'update:selectedPeriod': [v: string]
+  }>()
 
   type TabKey =
     | 'theoreticalCycle'
@@ -690,6 +713,7 @@
 
   // ── 配置面板样式 ──
   .cgv2-china-beef__config-toggle {
+    flex-shrink: 0;
     padding: 4px 10px;
     font-size: 12px;
     color: var(--text-secondary);
@@ -701,6 +725,21 @@
     &:hover {
       color: var(--art-primary, #5b8def);
     }
+  }
+
+  .cgv2-china-beef__filter-row {
+    display: flex;
+    flex-shrink: 0;
+    gap: 8px;
+    align-items: center;
+    margin-right: 12px;
+    margin-left: auto;
+  }
+
+  .cgv2-china-beef__filter-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
   }
 
   .cgv2-china-beef__config-panel {

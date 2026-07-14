@@ -1,9 +1,8 @@
-"""Cattle Global API —— Pydantic v2 请求/响应 DTO。
+﻿"""Cattle Global API —— Pydantic v2 请求/响应 DTO。
 
 遵循项目现有约定：camelCase 字段命名（如 publishTime、sourceType）。
 """
 
-from __future__ import annotations
 
 from typing import Any
 

@@ -25,9 +25,20 @@ logger = logging.getLogger(__name__)
 SOURCE = "grain_futures"
 
 FUTURES_SYMBOLS = {
+    # 饲料谷物
     "ZC=F": "CBOT玉米连续合约",
     "ZS=F": "CBOT大豆连续合约",
+    "ZM=F": "CBOT豆粕连续合约",
+    "ZL=F": "CBOT豆油连续合约",
     "ZW=F": "CBOT小麦连续合约",
+    "KE=F": "KC硬红冬小麦连续合约",
+    "ZO=F": "CBOT燕麦连续合约",
+    # 活畜
+    "LE=F": "CME活牛期货连续合约",
+    "GF=F": "CME育肥牛期货连续合约",
+    "HE=F": "CME瘦肉猪期货连续合约",
+    # 乳制品
+    "DC=F": "CME三级牛奶期货连续合约",
 }
 
 

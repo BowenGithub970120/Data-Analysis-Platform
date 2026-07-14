@@ -14,7 +14,8 @@
     <!-- 数据表格 -->
     <div v-else class="cb-table-wrapper">
       <div class="cb-source-note">
-        数据来源: 同花顺 iFinD | 散养肉牛成本收益 | {{ years[0] }}-{{ years[years.length - 1] }}
+        数据来源: 同花顺 iFinD | 散养肉牛成本收益 |
+        {{ years.length > 0 ? `${years[0]}-${years[years.length - 1]}` : '—' }}
       </div>
 
       <!-- 分类 Tab -->
@@ -28,6 +29,7 @@
                   <th v-for="year in years" :key="year" class="cb-year-col">
                     {{ year }}
                   </th>
+                  <th class="cb-sparkline-col">趋势</th>
                 </tr>
               </thead>
               <tbody>
@@ -39,6 +41,19 @@
                   <td v-for="year in years" :key="year" class="cb-value-cell">
                     {{ formatValue(getValue(cat.key, indicator.name, year)) }}
                   </td>
+                  <td class="cb-sparkline-col">
+                    <SparklineBar
+                      :data="getSparklineData(cat.key, indicator.name)"
+                      @click="
+                        openSparklineModal(
+                          cat.name,
+                          indicator.name,
+                          getSparklineData(cat.key, indicator.name),
+                          indicator.unit
+                        )
+                      "
+                    />
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -46,6 +61,18 @@
         </el-tab-pane>
       </el-tabs>
     </div>
+
+    <!-- Modal: 完整折线图 -->
+    <el-dialog
+      v-model="modalVisible"
+      :title="modalTitle"
+      width="800px"
+      :close-on-click-modal="true"
+      :destroy-on-close="true"
+      @opened="initModalChart"
+    >
+      <div ref="chartRef" style="width: 100%; height: 400px"></div>
+    </el-dialog>
   </div>
 </template>
 
@@ -59,16 +86,23 @@
   import { computed, onMounted, ref } from 'vue'
   import { fetchCostBenefitData } from '@/api/market/cost-benefit'
   import type { CostBenefitResponse } from '@/api/market/cost-benefit'
+  import { buildAreaChart } from '@/utils/cattle-global/echarts-builder'
+  import { echarts } from '@/plugins/echarts'
+  import SparklineBar from './SparklineBar.vue'
+  import type { PricePoint } from '@/types/cattle-global'
 
   // ━━━ Props ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
   interface Props {
     /** 国家代码，仅在中国时显示 */
     countryCode?: string
+    /** 从 GlobalDashboard 传入的年份筛选列表；为空/undefined 时显示全部年份 */
+    filteredYears?: string[]
   }
 
   const props = withDefaults(defineProps<Props>(), {
-    countryCode: ''
+    countryCode: '',
+    filteredYears: undefined
   })
 
   // ━━━ 状态 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -100,7 +134,14 @@
 
   const hasData = computed(() => (response.value?.data?.length ?? 0) > 0)
 
-  const years = computed<number[]>(() => response.value?.years ?? [])
+  const years = computed<number[]>(() => {
+    const allYears = response.value?.years ?? []
+    if (props.filteredYears && props.filteredYears.length > 0) {
+      const filteredSet = new Set(props.filteredYears.map(Number))
+      return allYears.filter((y) => filteredSet.has(y))
+    }
+    return allYears
+  })
 
   /** 分类列表（按配置顺序） */
   const categoryList = computed(() => {
@@ -141,6 +182,51 @@
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
     })
+  }
+
+  /** 获取某个指标在各年份的数值数组（升序），用于迷你图 */
+  function getSparklineData(category: string, indicator: string): number[] {
+    return years.value.map((y) => {
+      const v = getValue(category, indicator, y)
+      return v ?? 0
+    })
+  }
+
+  // ━━━ Modal 状态 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  const modalVisible = ref(false)
+  const modalTitle = ref('')
+  const modalUnit = ref('')
+  const modalData = ref<PricePoint[]>([])
+  const chartRef = ref<HTMLDivElement | null>(null)
+  let chartInstance: echarts.ECharts | null = null
+
+  function openSparklineModal(
+    catName: string,
+    indicatorName: string,
+    data: number[],
+    unit: string
+  ) {
+    if (data.length === 0) return
+    modalTitle.value = `${catName} — ${indicatorName}`
+    modalUnit.value = unit
+    modalData.value = data.map((v, i) => ({
+      date: String(years.value[i] ?? ''),
+      value: v
+    }))
+    modalVisible.value = true
+  }
+
+  function initModalChart() {
+    if (!chartRef.value) return
+    if (chartInstance) chartInstance.dispose()
+    chartInstance = echarts.init(chartRef.value)
+    const option = buildAreaChart(modalData.value, modalTitle.value, undefined, {
+      frequency: '年度',
+      source: '同花顺 iFinD',
+      unit: modalUnit.value
+    })
+    chartInstance.setOption(option)
   }
 </script>
 
@@ -247,6 +333,20 @@
 
   .cb-value-cell {
     font-variant-numeric: tabular-nums;
+  }
+
+  /* ━━━ 迷你图列 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+
+  .cb-sparkline-col {
+    width: 90px;
+    min-width: 90px;
+    padding: 4px 8px;
+    text-align: center;
+    vertical-align: middle;
+  }
+
+  .cb-table thead .cb-sparkline-col {
+    text-align: center;
   }
 
   /* ━━━ Spinner ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
