@@ -261,7 +261,7 @@ class MacroAnalysisService:
         #  训练模型（优先命中缓存）
         # ════════════════════════════════════════════════════════════
         # 分阶段（staged）模式：_staged_models 不可序列化，跳过缓存直接训练
-        if config.food_sub_mode in ("staged", "hw_synthesis"):
+        if config.food_sub_mode in ("staged", "hw_synthesis", "hybrid"):
             logger.info("%s 模式：跳过模型缓存，直接训练", config.food_sub_mode)
             engine.train_long_model(end_date=None)
         else:
@@ -463,6 +463,27 @@ class MacroAnalysisService:
                 # HW 模式：从 hw_sub_models 提取 fittedvalues
                 for endog_col, label in SUB_ENDOG_LABELS.items():
                     model = engine.hw_sub_models.get(endog_col)
+                    if model is None:
+                        continue
+                    fv = model.fittedvalues
+                    for dt_idx in fv.index:
+                        if dt_idx not in hist_data.index:
+                            continue
+                        actual_val = hist_data.loc[dt_idx, endog_col] if endog_col in hist_data.columns else None
+                        if actual_val is not None and pd.isna(actual_val):
+                            actual_val = None
+                        sub_item_forecasts.append(
+                            SubItemForecastPoint(
+                                date=dt_idx.strftime("%Y-%m-%d"),
+                                sub_item=label,
+                                actual=float(actual_val) if actual_val is not None and pd.notna(actual_val) else None,
+                                fitted=float(fv.loc[dt_idx]) if dt_idx in fv.index else None,
+                            )
+                        )
+            elif engine.food_sub_mode == "hybrid":
+                # hybrid 模式：从 hybrid_sub_models 提取 fittedvalues
+                for endog_col, label in SUB_ENDOG_LABELS.items():
+                    model = engine.hybrid_sub_models.get(endog_col)
                     if model is None:
                         continue
                     fv = model.fittedvalues
