@@ -236,6 +236,26 @@ def _build_market_insight_result(
     _agg_test_mae = float(np.mean(_valid_test_maes)) if _valid_test_maes else None
     _agg_test_rmse = float(np.sqrt(np.sum([r**2 for r in _valid_test_rmses]))) if _valid_test_rmses else None
 
+    # ── 训练集指标聚合（独立于 backtest_mape）──
+    _valid_train_mapes = [
+        r.train_mape
+        for r in bu_result.country_results.values()
+        if r.train_mape is not None and not (isinstance(r.train_mape, float) and math.isnan(r.train_mape))
+    ]
+    _valid_train_maes = [
+        r.train_mae
+        for r in bu_result.country_results.values()
+        if r.train_mae is not None and not (isinstance(r.train_mae, float) and math.isnan(r.train_mae))
+    ]
+    _valid_train_rmses = [
+        r.train_rmse
+        for r in bu_result.country_results.values()
+        if r.train_rmse is not None and not (isinstance(r.train_rmse, float) and math.isnan(r.train_rmse))
+    ]
+    _agg_train_mape = float(np.mean(_valid_train_mapes)) if _valid_train_mapes else None
+    _agg_train_mae = float(np.mean(_valid_train_maes)) if _valid_train_maes else None
+    _agg_train_rmse = float(np.sqrt(np.sum([r**2 for r in _valid_train_rmses]))) if _valid_train_rmses else None
+
     model_detail_map = bu_result.country_model_detail_map
 
     # 构建 model_rows 从分国结果
@@ -651,9 +671,9 @@ def _build_market_insight_result(
                 "decay_mape": None,
                 "segment_mape": None,
                 "trend_signal": None,
-                "train_mape": _agg_mape,
-                "train_mae": _agg_mae,
-                "train_rmse": _agg_rmse,
+                "train_mape": _agg_train_mape,
+                "train_mae": _agg_train_mae,
+                "train_rmse": _agg_train_rmse,
                 "test_mape": _agg_test_mape,
                 "test_mae": _agg_test_mae,
                 "test_rmse": _agg_test_rmse,
@@ -746,6 +766,8 @@ def _build_market_insight_result(
         else:
 
             # 获取历史残差数据（用于OLS和MinT）
+            # 残差来自模型 hold-out backtest（不是纯 in-sample），对于 OLS 协方差估计是可接受的
+            # 注：测试集残差只有 3-5 个点，远不够做 OLS（需要 N > K），因此优先用 backtest 残差
             historical_errors: dict[str, list[float]] = {}
             if bu_result and bu_result.country_results:
                 for ck, cr in bu_result.country_results.items():

@@ -14,10 +14,8 @@
 
 import logging
 from dataclasses import dataclass, field
-from typing import Optional
 
 import numpy as np
-from scipy.linalg import solve
 
 logger = logging.getLogger(__name__)
 
@@ -35,14 +33,14 @@ class ReconciliationResult:
     status: str = "success"  # "success" | "skipped"
     reconciled_forecasts: dict[str, float] = field(default_factory=dict)
     reconciled_total: float = 0.0
-    scaling_factor: Optional[float] = None  # 仅 proportional
-    ols_weights: Optional[dict[str, float]] = None  # 仅 ols
-    mint_cov_matrix: Optional[list[list[float]]] = None  # 仅 mint（前端展示用）
-    skip_reason: Optional[str] = None  # status='skipped' 时的原因
+    scaling_factor: float | None = None  # 仅 proportional
+    ols_weights: dict[str, float] | None = None  # 仅 ols
+    mint_cov_matrix: list[list[float]] | None = None  # 仅 mint（前端展示用）
+    skip_reason: str | None = None  # status='skipped' 时的原因
     # ── 历史区间调和值（v2 新增） ──
-    reconciled_history: Optional[dict[str, list[float]]] = None  # {国家: [调和后拟合值...]} 时间对齐
-    reconciled_history_total: Optional[list[float]] = None  # [调和后总量...] 时间对齐
-    history_months: Optional[list[str]] = None  # 对应的时间标签 ["2024-01", ...]
+    reconciled_history: dict[str, list[float]] | None = None  # {国家: [调和后拟合值...]} 时间对齐
+    reconciled_history_total: list[float] | None = None  # [调和后总量...] 时间对齐
+    history_months: list[str] | None = None  # 对应的时间标签 ["2024-01", ...]
 
 
 # ---------------------------------------------------------------------------
@@ -146,7 +144,7 @@ def _format_cov_for_display(cov: np.ndarray) -> list[list[float]]:
 def reconcile_proportional(
     country_forecasts: dict[str, float],
     bu_total: float,
-    td_total: Optional[float],
+    td_total: float | None,
 ) -> ReconciliationResult:
     """比例校准：各国预测按 TD/BU 比例统一缩放。
 
@@ -178,7 +176,7 @@ def reconcile_proportional(
     reconciled = forecasts * scaling_factor
     reconciled_total = float(np.sum(reconciled))
 
-    reconciled_map = dict(zip(countries, reconciled.tolist()))
+    reconciled_map = dict(zip(countries, reconciled.tolist(), strict=False))
 
     return ReconciliationResult(
         algorithm="proportional",
@@ -197,7 +195,7 @@ def reconcile_proportional(
 def reconcile_ols(
     country_forecasts: dict[str, float],
     bu_total: float,
-    td_total: Optional[float],
+    td_total: float | None,
     historical_errors: dict[str, list[float]],
 ) -> ReconciliationResult:
     """OLS 最优调和：用历史回测残差方差估计权重，加权分配 TD 与 BU 的差值。
@@ -246,8 +244,8 @@ def reconcile_ols(
     reconciled = forecasts + weights * diff
     reconciled_total = float(np.sum(reconciled))
 
-    reconciled_map = dict(zip(countries, reconciled.tolist()))
-    weights_map = dict(zip(countries, weights.tolist()))
+    reconciled_map = dict(zip(countries, reconciled.tolist(), strict=False))
+    weights_map = dict(zip(countries, weights.tolist(), strict=False))
 
     return ReconciliationResult(
         algorithm="ols",
@@ -266,7 +264,7 @@ def reconcile_ols(
 def reconcile_mint(
     country_forecasts: dict[str, float],
     bu_total: float,
-    td_total: Optional[float],
+    td_total: float | None,
     historical_errors: dict[str, list[float]],
 ) -> ReconciliationResult:
     """MinT 最优调和：基于完整协方差矩阵做加权调和。
@@ -351,7 +349,7 @@ def reconcile_mint(
     reconciled = forecasts + mint_weights * diff
     reconciled_total = float(np.sum(reconciled))
 
-    reconciled_map = dict(zip(countries, reconciled.tolist()))
+    reconciled_map = dict(zip(countries, reconciled.tolist(), strict=False))
 
     return ReconciliationResult(
         algorithm="mint",
@@ -369,10 +367,10 @@ def reconcile_mint(
 
 def reconcile_history(
     country_history: dict[str, list[float]],
-    td_history: Optional[list[float]],
+    td_history: list[float] | None,
     months: list[str],
     algorithm: str = "proportional",
-    historical_errors: Optional[dict[str, list[float]]] = None,
+    historical_errors: dict[str, list[float]] | None = None,
 ) -> tuple[dict[str, list[float]], list[float]]:
     """对历史区间每个时间点的拟合值执行调和。
 
@@ -408,8 +406,8 @@ def reconcile_history(
         td_history = None
 
     # 预计算 OLS/MinT 权重（若适用）
-    ols_weights: Optional[np.ndarray] = None
-    mint_weights: Optional[np.ndarray] = None
+    ols_weights: np.ndarray | None = None
+    mint_weights: np.ndarray | None = None
     if algorithm in ("ols", "mint") and historical_errors:
         try:
             if algorithm == "ols":
@@ -480,11 +478,11 @@ def reconcile_history(
 def run_all_reconciliations(
     country_forecasts: dict[str, float],
     bu_total: float,
-    td_total: Optional[float],
+    td_total: float | None,
     historical_errors: dict[str, list[float]],
-    country_history: Optional[dict[str, list[float]]] = None,
-    td_history: Optional[list[float]] = None,
-    history_months: Optional[list[str]] = None,
+    country_history: dict[str, list[float]] | None = None,
+    td_history: list[float] | None = None,
+    history_months: list[str] | None = None,
 ) -> dict[str, ReconciliationResult]:
     """一次性运行三种调和算法，返回 dict。
 

@@ -305,9 +305,9 @@ def choose_total_model(
         if not np.isnan(best_model.backtest_mape):
             best_model.diagnostics["cv_mape"] = best_cv_mape
 
-        # ── P0: MAPE > 25% 标记退化（使用 backtest MAPE，与前端展示一致）──
+        # ── P0: CV MAPE > 25% 标记退化（CV MAPE 比 backtest MAPE 更诚实，避免 in-sample 乐观）──
         MAPE_DEGRADED_THRESHOLD = 25.0
-        if not np.isnan(best_model.backtest_mape) and best_model.backtest_mape > MAPE_DEGRADED_THRESHOLD:
+        if not np.isnan(best_cv_mape) and best_cv_mape > MAPE_DEGRADED_THRESHOLD:
             best_model.degraded = True
 
         # ── P2: SMAPE 辅助验证（MAPE 在近零值上会爆炸，SMAPE 范围 [0,200] 更稳健）──

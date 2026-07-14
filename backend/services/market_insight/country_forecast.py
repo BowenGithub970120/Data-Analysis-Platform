@@ -323,6 +323,11 @@ def _predict_single_country(
     # 合并 runtime_config，设置 target_col
     runtime_config = {**base_runtime_config, "target_col": col_key}
 
+    # other_countries 是小国合计，无对应的国别外生变量，走纯时序模型
+    if country_key == "other_countries":
+        runtime_config.pop("selected_feature_columns", None)
+        logger.info("other_countries 走纯时序模型，已移除 selected_feature_columns")
+
     # 获取该国模型配置
     model_mode = (country_config or {}).get("model_mode", "auto")
     enabled_models = (country_config or {}).get("enabled_models")
@@ -490,9 +495,11 @@ def _predict_single_country(
             model_key=model_key,
             forecast_value=float(forecast_values[0]),
             forecast_values_timeline=[float(v) for v in forecast_values],
-            backtest_mape=train_mape,
-            backtest_mae=train_mae,
-            backtest_rmse=train_rmse,
+            # backtest_mape 存全量 expanding window 回测 MAPE（来自 choose_total_model）
+            # test_mape 单独存样本外测试集 MAPE（更诚实但数据更少）
+            backtest_mape=float(model.backtest_mape) if not np.isnan(model.backtest_mape) else None,
+            backtest_mae=float(model.backtest_mae) if not np.isnan(model.backtest_mae) else None,
+            backtest_rmse=float(model.backtest_rmse) if not np.isnan(model.backtest_rmse) else None,
             status=getattr(model, "status", "success"),
             error_message=getattr(model, "error_message", None),
             available_models=available_models,

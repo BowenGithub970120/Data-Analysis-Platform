@@ -74,7 +74,9 @@ class ArimaxModel(BaseInsightModel):
         }
 
     def _get_exog_columns(self, monthly_df: pd.DataFrame, target_col: str, runtime_config: dict[str, Any]) -> list[str]:
-        """识别可用外生变量列，优先选取与目标国相关的列。"""
+        # other_countries 是小国合计，无对应的国别外生变量
+        if target_col == "other_countries":
+            return []
         selected = runtime_config.get("selected_feature_columns", [])
         if selected:
             return [c for c in selected if c in monthly_df.columns and c != target_col]
@@ -285,6 +287,8 @@ class ArimaxModel(BaseInsightModel):
         series = np.array(values, dtype=float)
 
         # 获取最新外生变量行
+        # 已知限制：多步预测时外生变量始终不变，可能累积误差。
+        # 改进方向：为外生变量建立独立预测模型，生成未来多步外生变量路径。
         exog_data = None
         if exog_cols and monthly_df is not None:
             exog_df = monthly_df[exog_cols].ffill().bfill()
