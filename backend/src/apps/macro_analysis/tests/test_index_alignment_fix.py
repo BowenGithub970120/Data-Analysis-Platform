@@ -90,8 +90,12 @@ class TestIndexAlignmentFixExists:
             "BUG: else 分支应使用 exog_fut.index[:steps] 作为索引"
         )
 
-    def test_fix_only_in_hybrid_branch(self):
-        """验证索引对齐修复只在 hybrid 分支中（该分支是唯一有问题的分支）。"""
+    def test_fix_in_all_sarimax_branches(self):
+        """验证索引对齐修复已应用到所有使用 SARIMAX get_forecast 的分支。
+
+        修复前：仅在 hybrid 分支中（1 次）。
+        修复后：hybrid、hw_synthesis、sub_synthesis 三个分支都需要索引对齐（3 次）。
+        """
         import inspect
 
         from backend.src.apps.macro_analysis.infrastructure.cpi_engine.engine import (
@@ -102,8 +106,10 @@ class TestIndexAlignmentFixExists:
 
         # 统计 "nf_pred.index = exog_fut.index" 出现次数
         count = source.count("nf_pred.index = exog_fut.index[:steps]")
-        # hybrid 分支应该恰好出现 1 次
-        assert count == 1, f"BUG: nf_pred.index 对齐应仅出现在 hybrid 分支中，实际出现 {count} 次"
+        # 三个分支 (hybrid, hw_synthesis, sub_synthesis) 都应该有索引对齐
+        assert count == 3, (
+            f"BUG: nf_pred.index 对齐应出现在 hybrid、hw_synthesis、sub_synthesis 三个分支中，实际出现 {count} 次"
+        )
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -131,8 +137,8 @@ class TestIndexMisalignmentNaN:
 
         Series 运算按索引对齐 → 7月 nf_pred 无值 → NaN
         """
-        dates_exog = pd.date_range("2026-07-31", periods=5, freq="ME")
-        dates_shifted = pd.date_range("2026-08-31", periods=5, freq="ME")
+        dates_exog = pd.date_range("2026-07-31", periods=5, freq="M")
+        dates_shifted = pd.date_range("2026-08-31", periods=5, freq="M")
 
         # sub_pred: 正确索引
         sub_pred = pd.DataFrame(
@@ -171,7 +177,7 @@ class TestIndexMisalignmentNaN:
 
     def test_aligned_index_no_nan(self, sub_synthesis_forecast):
         """修复后场景：nf_pred 索引对齐后，所有月份 cpi_ring 不应含 NaN。"""
-        dates = pd.date_range("2026-07-31", periods=5, freq="ME")
+        dates = pd.date_range("2026-07-31", periods=5, freq="M")
 
         sub_pred = pd.DataFrame(
             {
@@ -210,8 +216,8 @@ class TestIndexMisalignmentNaN:
         这模拟 engine.py L879 的行为：
             nf_pred.index = exog_fut.index[:steps]
         """
-        dates_exog = pd.date_range("2026-07-31", periods=5, freq="ME")
-        dates_shifted = pd.date_range("2026-08-31", periods=5, freq="ME")
+        dates_exog = pd.date_range("2026-07-31", periods=5, freq="M")
+        dates_shifted = pd.date_range("2026-08-31", periods=5, freq="M")
 
         # 模拟 SARIMAX 返回的偏移索引
         nf_pred = pd.Series(
@@ -234,8 +240,8 @@ class TestIndexMisalignmentNaN:
 
     def test_nf_se_alignment_too(self):
         """验证 nf_se 也进行了索引对齐（L880）。"""
-        dates_exog = pd.date_range("2026-07-31", periods=5, freq="ME")
-        dates_shifted = pd.date_range("2026-08-31", periods=5, freq="ME")
+        dates_exog = pd.date_range("2026-07-31", periods=5, freq="M")
+        dates_shifted = pd.date_range("2026-08-31", periods=5, freq="M")
 
         nf_se = pd.Series(
             [0.05, 0.06, 0.04, 0.07, 0.05],
@@ -290,9 +296,11 @@ class TestOtherBranchesIndexSafety:
             # 这是一个已知风险，但本次修复聚焦于 hybrid 分支
             pass  # 记录风险，不做断言
 
-    def test_hw_synthesis_branch_uses_values(self):
-        """hw_synthesis 分支：同样传 nonfood_pred=nf_pred 给 sub_synthesis_forecast，
-        存在同样的索引不对齐风险。"""
+    def test_hw_synthesis_branch_has_index_fix(self):
+        """hw_synthesis 分支：修复后应包含索引对齐代码。
+
+        修复前此分支缺少索引对齐，修复后应与 hybrid 分支一致。
+        """
         import inspect
 
         from backend.src.apps.macro_analysis.infrastructure.cpi_engine.engine import (
@@ -309,11 +317,11 @@ class TestOtherBranchesIndexSafety:
                 next_section = len(source)
             hw_code = source[hw_section_start:next_section]
 
-            # 确认 hw_synthesis 也缺少索引对齐
-            assert "nf_pred.index = exog_fut.index" not in hw_code, (
-                "hw_synthesis 分支也缺少索引对齐（与 hybrid 修复前相同的问题）"
+            # 修复后：hw_synthesis 分支应有索引对齐
+            assert "nf_pred.index = exog_fut.index" in hw_code, (
+                "BUG: hw_synthesis 分支缺少索引对齐（应与 hybrid 分支一致）"
             )
-            # 这是已知风险
+            assert "nf_se.index = exog_fut.index" in hw_code, "BUG: hw_synthesis 分支缺少 nf_se 索引对齐"
 
     def test_standalone_forecast_long_cpi_uses_values(self):
         """forecaster.py 中的 forecast_long_cpi 独立函数使用 .values 提取预测值，
@@ -371,8 +379,8 @@ class TestHybridJulyForecast:
             sub_synthesis_forecast,
         )
 
-        dates_exog = pd.date_range("2026-07-31", periods=5, freq="ME")
-        dates_shifted = pd.date_range("2026-08-31", periods=5, freq="ME")
+        dates_exog = pd.date_range("2026-07-31", periods=5, freq="M")
+        dates_shifted = pd.date_range("2026-08-31", periods=5, freq="M")
 
         # sub_pred: 正确的 exog_fut 索引
         sub_pred = pd.DataFrame(
@@ -438,8 +446,8 @@ class TestHybridJulyForecast:
 
         所以 nf_se.index 对齐主要是防御性措施。
         """
-        dates_exog = pd.date_range("2026-07-31", periods=5, freq="ME")
-        dates_shifted = pd.date_range("2026-08-31", periods=5, freq="ME")
+        dates_exog = pd.date_range("2026-07-31", periods=5, freq="M")
+        dates_shifted = pd.date_range("2026-08-31", periods=5, freq="M")
 
         # 验证对齐后 .values 长度一致
         nf_se = pd.Series([0.05, 0.06, 0.04, 0.07, 0.05], index=dates_shifted)

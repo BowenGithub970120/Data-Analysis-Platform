@@ -74,6 +74,9 @@ export function buildCountryShareChartOption(
     forecastCountryMap.set(month, existing)
   })
 
+  // 每月总量 Map，用于 tooltip 中动态计算比例
+  const monthTotalMap = new Map<string, number>()
+
   const series = visibleCountryKeys.map((seriesKey: string) => {
     // 检查是否有调和数据可用于预测期份额计算
     const currentAlgo = store.reconciliationAlgorithm || 'ols'
@@ -98,11 +101,15 @@ export function buildCountryShareChartOption(
         const totalPoint = totalPointMap.get(month)
         const isForecastMonth = totalPoint?.actual == null && totalPoint?.forecast != null
 
-        // 预测期优先使用调和数据计算份额
+        // 预测期优先使用调和数据
         if (isForecastMonth && hasReconciledForecasts && reconciledForecasts && reconciledTotal) {
           const rcValue = reconciledForecasts[seriesKey]
           if (rcValue != null && reconciledTotal > 0) {
-            return (rcValue / reconciledTotal) * 100
+            // 记录总量（调和总量），用于 tooltip 计算比例
+            if (!monthTotalMap.has(month)) {
+              monthTotalMap.set(month, reconciledTotal)
+            }
+            return rcValue
           }
         }
 
@@ -117,10 +124,14 @@ export function buildCountryShareChartOption(
           rawValue === undefined ||
           totalValue === null ||
           totalValue === undefined ||
-          !totalValue
+          totalValue <= 0
         )
           return null
-        return (rawValue / totalValue) * 100
+        // 记录总量，用于 tooltip 计算比例
+        if (!monthTotalMap.has(month)) {
+          monthTotalMap.set(month, totalValue)
+        }
+        return rawValue
       })
     }
   })
@@ -161,13 +172,20 @@ export function buildCountryShareChartOption(
           latestActualMonth && String(label) > formatMonthAxis(latestActualMonth)
             ? '预测区'
             : '历史区'
+
+        // 查找当前月份在 months 中的原始值（未 format 的 YYYY-MM 格式）
+        const monthIdx = months.findIndex((m: string) => formatMonthAxis(m) === String(label))
+        const rawMonth = monthIdx >= 0 ? months[monthIdx] : null
+        const monthTotal = rawMonth ? (monthTotalMap.get(rawMonth) ?? 0) : 0
+
         const lines = params
           .filter((item: TooltipParam) => item.value !== null && item.value !== undefined)
           .sort((a: TooltipParam, b: TooltipParam) => Number(b.value) - Number(a.value))
-          .map(
-            (item: TooltipParam) =>
-              `${item.marker}${item.seriesName}: ${formatDecimal(item.value as number)} %`
-          )
+          .map((item: TooltipParam) => {
+            const value = item.value as number
+            const percent = monthTotal > 0 ? (value / monthTotal) * 100 : 0
+            return `${item.marker}${item.seriesName}: ${percent.toFixed(1)}% (${formatDecimal(value)}万吨)`
+          })
         return [label, `阶段：${stage}`, ...lines].join('<br/>')
       }
     },
@@ -221,11 +239,10 @@ export function buildCountryShareChartOption(
     },
     yAxis: {
       type: 'value',
-      max: 100,
       axisLine: getAxisLineStyle(false),
       axisLabel: {
         ...getAxisLabelStyle(),
-        formatter: (value: number) => `${Math.round(value)}%`
+        formatter: (value: number) => `${formatDecimal(value)}万吨`
       },
       splitLine: getSplitLineStyle()
     },

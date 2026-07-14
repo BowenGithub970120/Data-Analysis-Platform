@@ -58,19 +58,18 @@ export function useMacroChartOptions(
       return l != null && u != null ? u - l : null
     })
 
-    // 食品/非食品CPI：实线覆盖到桥接点，虚线从预测起始点开始
-    // 虚线不含桥接点 — 避免 connectNulls 向前回溯连到历史期
+    // 食品/非食品CPI：实线覆盖到桥接点，虚线从桥接点开始（与实线共享桥接点实现无缝衔接）
     const foodActuals = points.map((p, i) =>
       bridgeIdx < 0 ? p.food_ring : i <= bridgeIdx ? p.food_ring : null
     )
     const foodForecasts = points.map((p, i) =>
-      bridgeIdx < 0 ? null : i >= forecastStartIdx ? p.food_ring : null
+      bridgeIdx < 0 ? null : i >= bridgeIdx ? p.food_ring : null
     )
     const nonfoodActuals = points.map((p, i) =>
       bridgeIdx < 0 ? p.nonfood_ring : i <= bridgeIdx ? p.nonfood_ring : null
     )
     const nonfoodForecasts = points.map((p, i) =>
-      bridgeIdx < 0 ? null : i >= forecastStartIdx ? p.nonfood_ring : null
+      bridgeIdx < 0 ? null : i >= bridgeIdx ? p.nonfood_ring : null
     )
 
     // ── 食品子项：分实际（实线）、拟合（细虚线）、预测（虚线），三个系列共用一个图例名控制 ──
@@ -346,13 +345,7 @@ export function useMacroChartOptions(
         [k + '拟合', [k, k + '预测']],
         [k + '预测', [k, k + '拟合']]
       ])
-    ),
-    // 食品CPI：实线 + 虚线联动
-    食品CPI: ['食品CPI预测'],
-    食品CPI预测: ['食品CPI'],
-    // 非食品CPI：实线 + 虚线联动
-    非食品CPI: ['非食品CPI预测'],
-    非食品CPI预测: ['非食品CPI']
+    )
   }
 
   /** 图例联动：点击组内任意系列同步切换组内所有系列 */

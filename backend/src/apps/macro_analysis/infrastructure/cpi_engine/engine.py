@@ -957,6 +957,9 @@ class CPICpiForecast:
                     import pandas as _pd
 
                     nf_se = _pd.Series(0.0, index=nf_pred.index)
+                # 强制对齐索引到 exog_fut（SARIMAX get_forecast 在提供 exog 时可能偏移预测索引）
+                nf_pred.index = exog_fut.index[:steps]
+                nf_se.index = exog_fut.index[:steps]
             else:
                 nf_pred = pd.Series(0.0, index=exog_fut.index[:steps])
                 nf_se = pd.Series(0.0, index=exog_fut.index[:steps])
@@ -1019,6 +1022,9 @@ class CPICpiForecast:
                     import pandas as _pd
 
                     nf_se = _pd.Series(0.0, index=nf_pred.index)
+                # 强制对齐索引到 exog_fut（SARIMAX get_forecast 在提供 exog 时可能偏移预测索引）
+                nf_pred.index = exog_fut.index[:steps]
+                nf_se.index = exog_fut.index[:steps]
             else:
                 nf_pred = pd.Series(0.0, index=exog_fut.index[:steps])
                 nf_se = pd.Series(0.0, index=exog_fut.index[:steps])
