@@ -60,8 +60,8 @@ class MacroForecastConfig:
     food_weight: float = 30.0
     # 训练窗口：None/0 表示使用全部历史数据；否则用最近 N 个月
     train_window_months: int | None = None
-    # 食品子项建模模式："sub_synthesis"（方案A） / "sub_exog"（方案B）
-    food_sub_mode: str = "sub_synthesis"
+    # 食品子项建模模式："hw_synthesis"（HW默认） / "sub_synthesis"（SARIMAX方案A） / "sub_exog"（方案B） / "staged"（分阶段）
+    food_sub_mode: str = "hw_synthesis"
 
 
 @dataclass

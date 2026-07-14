@@ -97,17 +97,19 @@ def predict_exog_future(
 
     # ---- 检查已发布的未来数据（从 data_raw 中提取） ----
     all_exog_cols = [k for k, v in exog_meta.items() if v["category"] not in ("spring", "endog")]
-    print("\n检查已发布的未来数据：")
+    logger.info("检查已发布的未来数据：")
     for col in all_exog_cols:
         if col in data_raw.columns:
             future_with_data = data_raw[data_raw.index > last_actual_date].index
             for date in future_with_data:
                 if date in fut_raw.index:
                     fut_raw.loc[date, col] = data_raw.loc[date, col]
-                    print(f"   变量{col}已发布{date.date()}的数据：{data_raw.loc[date, col]:.2f}")
+                    logger.info("   变量%s已发布%s的数据：%.2f", col, date.date(), data_raw.loc[date, col])
 
     # ---- 预测缺失的外生变量 ----
-    print("\n外生变量预测：")
+    logger.info("外生变量预测：")
+    success_cols: list[str] = []
+    fail_cols: list[str] = []
     for col in all_exog_cols:
         if col not in data_raw.columns:
             continue
@@ -117,10 +119,11 @@ def predict_exog_future(
         else:
             missing_dates = fut_raw[fut_raw[col].isna()].index
         if len(missing_dates) == 0:
-            print(f"   变量{col}：全部数据已发布，无需预测")
+            logger.info("   变量%s：全部数据已发布，无需预测", col)
+            success_cols.append(col)
             continue
 
-        print(f"   预测{col}（{len(missing_dates)}个月）...")
+        logger.info("   预测%s（%d个月）...", col, len(missing_dates))
 
         # 训练集：若设置窗口，仅用最近 N 个月
         series_full = data_raw[col].dropna()
@@ -129,42 +132,35 @@ def predict_exog_future(
         else:
             series_train = series_full
 
-        if col == "veg":
+        try:
             model = SARIMAX(
                 series_train,
-                order=(0, 1, 1),
-                seasonal_order=(0, 1, 0, 12),
+                order=(1, 1, 1),
+                seasonal_order=(1, 1, 0, 12),
                 enforce_stationarity=True,
                 enforce_invertibility=True,
             ).fit(disp=False)
-        else:
-            best_aic = float("inf")
-            best_model = None
-            for p in range(2):
-                for d in range(2):
-                    for q in range(2):
-                        for P in range(2):
-                            for D in range(2):
-                                for Q in range(2):
-                                    try:
-                                        m = SARIMAX(
-                                            series_train,
-                                            order=(p, d, q),
-                                            seasonal_order=(P, D, Q, 12),
-                                            enforce_stationarity=True,
-                                            enforce_invertibility=True,
-                                        ).fit(disp=False)
-                                        if m.aic < best_aic:
-                                            best_aic = m.aic
-                                            best_model = m
-                                    except Exception as _exc:
-                                        logger.exception("Suppressed error in exog_predictor")
-                                        continue
-            model = best_model
+        except Exception:
+            logger.error("外生变量 %s 的 SARIMAX(1,1,1)(1,0,0,12) 训练失败，尝试 fallback order", col)
+            try:
+                model = SARIMAX(
+                    series_train,
+                    order=(0, 1, 1),
+                    seasonal_order=(0, 1, 0, 12),
+                    enforce_stationarity=True,
+                    enforce_invertibility=True,
+                ).fit(disp=False)
+            except Exception:
+                logger.error("外生变量 %s 的 fallback SARIMAX 也失败，该变量将无预测值", col)
+                model = None
 
         if model is not None:
             pred = model.get_forecast(steps=len(missing_dates)).predicted_mean
             fut_raw.loc[missing_dates, col] = pred.values
+            success_cols.append(col)
+        else:
+            logger.error("外生变量 %s 的所有 SARIMAX 模型训练均失败，该变量将无预测值", col)
+            fail_cols.append(col)
 
     # ---- 构建最终外生变量 DataFrame（差分处理） ----
     fut_df = fut_raw[["spring_pre", "spring_dur", "spring_post"]].copy()
@@ -194,11 +190,14 @@ def predict_exog_future(
             gap_size = min(lag, len(fut_df))
             vals = fut_df[lag_col].values
             for i in range(gap_size):
-                if pd.isna(vals[i]):
+                if np.isnan(vals[i]):
                     vals[i] = hist.iloc[-(gap_size - i)]
             fut_df[lag_col] = vals
 
-    print("外生变量预测完成")
+    logger.info("外生变量预测完成：成功 %d/%d，失败 %d",
+                len(success_cols), len(success_cols) + len(fail_cols), len(fail_cols))
+    if fail_cols:
+        logger.error("以下外生变量预测失败: %s", fail_cols)
 
     # ── NaN/Inf 清洗 ──
     for col in fut_df.columns:
@@ -214,7 +213,7 @@ def predict_exog_future(
             if pd.notna(col_mean):
                 fut_df[col] = fut_df[col].fillna(col_mean)
             fut_df[col] = fut_df[col].fillna(0.0)
-            print(f"   ⚠ 外生变量 {col} 含 NaN/Inf，已自动填充")
+            logger.warning("   外生变量 %s 含 NaN/Inf，已自动填充", col)
 
     # 保存缓存
     if cache_dir:

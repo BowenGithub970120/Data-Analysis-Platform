@@ -21,6 +21,12 @@ from .interfaces import IMacroForecastEngine, IResultCache
 logger = logging.getLogger(__name__)
 
 
+def _get_sub_weight_cols() -> list[str]:
+    """获取子项权重列名列表（从 config 的 SUB_WEIGHT_TO_ENDOG 派生，避免硬编码重复）。"""
+    from backend.src.apps.macro_analysis.infrastructure.cpi_engine.config import SUB_WEIGHT_TO_ENDOG
+    return list(SUB_WEIGHT_TO_ENDOG.keys())
+
+
 def _clear_exog_cache(cache_dir: str) -> None:
     """清除外生变量缓存文件，防止旧缓存（数据过期/步数不匹配）污染预测。
 
@@ -46,16 +52,8 @@ class MacroAnalysisService:
         self._data_loaded = False
         self._result_cache = result_cache
 
-    # 子项权重列名列表（方案A sub_synthesis 模式用，对应 SUB_WEIGHT_TO_ENDOG）
-    _SUB_WEIGHT_COLS = [
-        "oil_weight",
-        "meat_weight",
-        "pork_weight",
-        "egg_weight",
-        "vegetable_weight",
-        "fruit_weight",
-        "aquatic_weight",
-    ]
+    # 子项权重列名列表（方案A sub_synthesis 模式用，从 config.SUB_WEIGHT_TO_ENDOG 派生）
+    _SUB_WEIGHT_COLS = _get_sub_weight_cols()
 
     def load_data(self, df: pd.DataFrame, weight_df: pd.DataFrame | None = None):
         """加载数据到预测引擎（自动处理 spring 缺失和权重列提取）"""
@@ -100,44 +98,15 @@ class MacroAnalysisService:
         self._data_loaded = True
 
     def _auto_spring(self, df: pd.DataFrame) -> pd.DataFrame:
-        """根据日期索引自动生成春节三因子（节前/节中/节后连续变量）"""
-        spring_dates = self._engine._SPRING_TABLE
-        spring_pre = pd.Series(0.0, index=df.index, dtype=float)
-        spring_dur = pd.Series(0.0, index=df.index, dtype=float)
-        spring_post = pd.Series(0.0, index=df.index, dtype=float)
-        for idx in df.index:
-            year = idx.year if hasattr(idx, "year") else pd.Timestamp(idx).year
-            spring_str = spring_dates.get(year)
-            if not spring_str:
-                continue
-            spring_day = pd.Timestamp(spring_str)
-            pre_start = spring_day - pd.DateOffset(days=14)
-            pre_end = spring_day - pd.DateOffset(days=1)
-            dur_start = spring_day
-            dur_end = spring_day + pd.DateOffset(days=6)
-            post_start = spring_day + pd.DateOffset(days=7)
-            post_end = spring_day + pd.DateOffset(days=25)
-            idx_ts = pd.Timestamp(idx)
+        """根据日期索引自动生成春节三因子（节前/节中/节后连续变量）。
 
-            # 计算该月落在各阶段的天数
-            def overlap_days(start, end, days_in_phase):
-                s = max(idx_ts, start)
-                e = min(idx_ts + pd.DateOffset(months=1) - pd.DateOffset(days=1), end)
-                if s > e:
-                    return 0.0
-                return min((e - s).days + 1, days_in_phase) / days_in_phase
-
-            spring_pre.at[idx] = overlap_days(pre_start, pre_end, 14)
-            spring_dur.at[idx] = overlap_days(dur_start, dur_end, 7)
-            spring_post.at[idx] = overlap_days(post_start, post_end, 19)
-        result = pd.DataFrame(
-            {
-                "spring_pre": spring_pre,
-                "spring_dur": spring_dur,
-                "spring_post": spring_post,
-            },
-            index=df.index,
+        直接调用 spring_factors.generate_spring_factors，避免代码重复。
+        """
+        from backend.src.apps.macro_analysis.infrastructure.cpi_engine.spring_factors import (
+            generate_spring_factors,
         )
+
+        result = generate_spring_factors(df.index)
         logger.info("已自动生成 spring_pre/spring_dur/spring_post 三因子（连续变量）")
         return result
 
@@ -258,8 +227,8 @@ class MacroAnalysisService:
                 engine.best_long_exog["food"] = config.long_food_exog
                 engine.best_long_exog["nonfood"] = config.long_nonfood_exog
             else:
-                engine.best_long_exog["food"] = config.short_food_exog
-                engine.best_long_exog["nonfood"] = config.short_nonfood_exog
+                engine.best_short_exog["food"] = config.short_food_exog
+                engine.best_short_exog["nonfood"] = config.short_nonfood_exog
             engine.best_short_exog["food"] = config.short_food_exog
             engine.best_short_exog["nonfood"] = config.short_nonfood_exog
 
@@ -291,24 +260,34 @@ class MacroAnalysisService:
         # ════════════════════════════════════════════════════════════
         #  训练模型（优先命中缓存）
         # ════════════════════════════════════════════════════════════
-        cache_key = engine.compute_cache_key({})
-        cache_hit = engine.load_model_cache(_cache_dir, cache_key)
-
-        if cache_hit:
-            logger.info("模型缓存命中，跳过训练 (key=%s...)", cache_key[:8])
-            # 模型缓存命中但数据可能已更新（新Excel上传），
-            # 清除旧外生缓存，确保 predict_exog_future 重新计算外生变量
-            _clear_exog_cache(_cache_dir)
-            # 方案A/B 缓存命中时仍需训练子项模型（缓存只存 food/nonfood SARIMAX）
-            if config.food_sub_mode in ("sub_synthesis", "sub_exog"):
-                if not engine.sub_best_orders:
-                    engine.grid_search_sub_orders()
-                if not engine.sub_models:
-                    engine.train_sub_models()
-        else:
-            logger.info("模型缓存未命中，开始训练 (key=%s...)", cache_key[:8])
+        # 分阶段（staged）模式：_staged_models 不可序列化，跳过缓存直接训练
+        if config.food_sub_mode in ("staged", "hw_synthesis"):
+            logger.info("%s 模式：跳过模型缓存，直接训练", config.food_sub_mode)
             engine.train_long_model(end_date=None)
-            engine.save_model_cache(_cache_dir, cache_key)
+        else:
+            cache_key = engine.compute_cache_key({})
+            cache_hit = engine.load_model_cache(_cache_dir, cache_key)
+
+            if cache_hit:
+                logger.info("模型缓存命中，跳过训练 (key=%s...)", cache_key[:8])
+                # 模型缓存命中但数据可能已更新（新Excel上传），
+                # 清除旧外生缓存，确保 predict_exog_future 重新计算外生变量
+                _clear_exog_cache(_cache_dir)
+                # 方案A/B 缓存命中时仍需训练子项模型（缓存只存 food/nonfood SARIMAX）
+                if config.food_sub_mode in ("sub_synthesis", "sub_exog"):
+                    if not engine.sub_best_orders:
+                        engine.grid_search_sub_orders()
+                    if not engine.sub_models:
+                        engine.train_sub_models()
+                elif config.food_sub_mode == "hw_synthesis":
+                    if not engine.hw_sub_params:
+                        engine.grid_search_hw_params()
+                    if not engine.hw_sub_models:
+                        engine.train_sub_models_hw()
+            else:
+                logger.info("模型缓存未命中，开始训练 (key=%s...)", cache_key[:8])
+                engine.train_long_model(end_date=None)
+                engine.save_model_cache(_cache_dir, cache_key)
 
         # 预测外生变量
         exog_fut = engine.predict_exog_future(steps=config.forecast_steps)
@@ -386,19 +365,33 @@ class MacroAnalysisService:
                     actual = float(val)
             # 预测期内有实际值的月份：将 forecast 同时写入 fitted，
             # 让CPI拟合值（绿线）与实际值（蓝线）对齐到同一日期范围
-            forecast_val = float(pred_df.loc[dt_idx, "cpi_ring"])
+            forecast_val_raw = pred_df.loc[dt_idx, "cpi_ring"]
+            if pd.isna(forecast_val_raw):
+                logger.warning("预测日期 %s 的 cpi_ring 为 NaN，跳过", dt_idx.strftime("%Y-%m-%d"))
+                continue
+            forecast_val = float(forecast_val_raw)
             fitted_val = None
             if dt_idx in fitted_df.index:
-                fitted_val = float(fitted_df.loc[dt_idx, "cpi_ring"])
+                fitted_raw = fitted_df.loc[dt_idx, "cpi_ring"]
+                if pd.notna(fitted_raw):
+                    fitted_val = float(fitted_raw)
+            # NaN 安全：food_ring / nonfood_ring / lower / upper 缺失时用 None 兜底
+            def _safe_float(key: str) -> float | None:
+                if key in pred_df.columns:
+                    v = pred_df.loc[dt_idx, key]
+                    if pd.notna(v):
+                        return float(v)
+                return None
+
             fp = ForecastPoint(
                 date=dt_idx.strftime("%Y-%m-%d"),
                 actual=actual,
                 fitted=fitted_val,
                 forecast=forecast_val,
-                food_ring=float(pred_df.loc[dt_idx, "food_ring"]),
-                nonfood_ring=float(pred_df.loc[dt_idx, "nonfood_ring"]),
-                lower=float(pred_df.loc[dt_idx, "lower"]),
-                upper=float(pred_df.loc[dt_idx, "upper"]),
+                food_ring=_safe_float("food_ring"),
+                nonfood_ring=_safe_float("nonfood_ring"),
+                lower=_safe_float("lower"),
+                upper=_safe_float("upper"),
             )
             forecast_points.append(fp)
 
@@ -432,13 +425,22 @@ class MacroAnalysisService:
             "food_veg_ring": "鲜菜",
             "food_fruit_ring": "鲜果",
             "food_aquatic_ring": "水产品",
+            "food_grain_ring": "粮食",
+            "food_dairy_ring": "奶类",
+            "food_tobacco_ring": "烟酒",
         }
         sub_item_forecasts = []
         sub_item_metrics_list = []
 
         try:
-            engine.grid_search_sub_orders()
-            engine.train_sub_models()
+            if engine.food_sub_mode == "hw_synthesis":
+                if not engine.hw_sub_params:
+                    engine.grid_search_hw_params()
+                if not engine.hw_sub_models:
+                    engine.train_sub_models_hw()
+            else:
+                engine.grid_search_sub_orders()
+                engine.train_sub_models()
 
             # 子项回溯评估
             eval_df = engine.eval_sub_items()
@@ -457,25 +459,48 @@ class MacroAnalysisService:
             sub_pred_df = engine.forecast_with_sub_items(steps=config.forecast_steps, exog_fut=exog_fut)
 
             # 历史拟合值
-            for endog_col, label in SUB_ENDOG_LABELS.items():
-                model = engine.sub_models.get(endog_col)
-                if model is None:
-                    continue
-                fv = model.fittedvalues
-                for dt_idx in fv.index:
-                    if dt_idx not in hist_data.index:
+            if engine.food_sub_mode == "hw_synthesis":
+                # HW 模式：从 hw_sub_models 提取 fittedvalues
+                for endog_col, label in SUB_ENDOG_LABELS.items():
+                    model = engine.hw_sub_models.get(endog_col)
+                    if model is None:
                         continue
-                    actual_val = hist_data.loc[dt_idx, endog_col] if endog_col in hist_data.columns else None
-                    if actual_val is not None and pd.isna(actual_val):
-                        actual_val = None
-                    sub_item_forecasts.append(
-                        SubItemForecastPoint(
-                            date=dt_idx.strftime("%Y-%m-%d"),
-                            sub_item=label,
-                            actual=float(actual_val) if actual_val is not None and pd.notna(actual_val) else None,
-                            fitted=float(fv.loc[dt_idx]) if dt_idx in fv.index else None,
+                    fv = model.fittedvalues
+                    for dt_idx in fv.index:
+                        if dt_idx not in hist_data.index:
+                            continue
+                        actual_val = hist_data.loc[dt_idx, endog_col] if endog_col in hist_data.columns else None
+                        if actual_val is not None and pd.isna(actual_val):
+                            actual_val = None
+                        sub_item_forecasts.append(
+                            SubItemForecastPoint(
+                                date=dt_idx.strftime("%Y-%m-%d"),
+                                sub_item=label,
+                                actual=float(actual_val) if actual_val is not None and pd.notna(actual_val) else None,
+                                fitted=float(fv.loc[dt_idx]) if dt_idx in fv.index else None,
+                            )
                         )
-                    )
+            else:
+                # SARIMAX 模式：从 sub_models 提取 fittedvalues
+                for endog_col, label in SUB_ENDOG_LABELS.items():
+                    model = engine.sub_models.get(endog_col)
+                    if model is None:
+                        continue
+                    fv = model.fittedvalues
+                    for dt_idx in fv.index:
+                        if dt_idx not in hist_data.index:
+                            continue
+                        actual_val = hist_data.loc[dt_idx, endog_col] if endog_col in hist_data.columns else None
+                        if actual_val is not None and pd.isna(actual_val):
+                            actual_val = None
+                        sub_item_forecasts.append(
+                            SubItemForecastPoint(
+                                date=dt_idx.strftime("%Y-%m-%d"),
+                                sub_item=label,
+                                actual=float(actual_val) if actual_val is not None and pd.notna(actual_val) else None,
+                                fitted=float(fv.loc[dt_idx]) if dt_idx in fv.index else None,
+                            )
+                        )
 
             # 未来预测
             for dt_idx in sub_pred_df.index:
@@ -496,6 +521,9 @@ class MacroAnalysisService:
         # 计算评估指标
         metrics = ModelMetrics()
 
+        # 从预测结果 DataFrame 的 attrs 中提取全年累计涨幅
+        annual_growth = pred_df.attrs.get("total_growth", None) if hasattr(pred_df, "attrs") else None
+
         report = ForecastReport(
             forecast=forecast_points,
             cpi_yoy=cpi_yoy,
@@ -505,6 +533,7 @@ class MacroAnalysisService:
             best_short_exog=best_short_exog or config.short_food_exog,
             food_model_coefficients=food_coefficients,
             nonfood_model_coefficients=nonfood_coefficients,
+            annual_growth=annual_growth,
             sub_item_forecasts=sub_item_forecasts,
             sub_item_metrics=sub_item_metrics_list if sub_item_metrics_list else None,
         )
