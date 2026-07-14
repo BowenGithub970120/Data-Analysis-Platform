@@ -1,6 +1,5 @@
-"""仪表盘 API 控制器"""
+﻿"""仪表盘 API 控制器"""
 
-from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Request
 

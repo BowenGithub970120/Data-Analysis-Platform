@@ -1,6 +1,5 @@
-"""大模型 Provider 配置 API 控制器"""
+﻿"""大模型 Provider 配置 API 控制器"""
 
-from __future__ import annotations
 
 import json as _json
 import logging

@@ -43,6 +43,9 @@ router = APIRouter(
 )
 
 # 依赖注入初始化 — api 层不直接依赖 infrastructure
+# 注意：以下模块级变量是设计上的有意单例模式（FastAPI 模块在进程内仅导入一次，
+# 且 CPICpiForecast 引擎为有状态实例，每个进程维护单一引擎实例可避免
+# 多实例间的状态不一致）。后续若需要多租户或多配置实例，可重构为工厂模式。
 _repository = get_repository()
 _service = get_service()
 _command_handler = create_command_handler(_service, _repository)
@@ -87,6 +90,19 @@ def _config_from_request(req: MacroRuntimeConfigRequest) -> MacroForecastConfig:
         train_window_months=req.train_window_months,
         food_sub_mode=req.food_sub_mode,
     )
+
+
+def _compute_overall_da(forecast_points: list) -> float | None:
+    """从 ForecastPoint 列表中汇总计算整体方向胜率"""
+    valid = [p for p in forecast_points if p.direction_correct is not None]
+    if not valid:
+        return None
+    return sum(1 for p in valid if p.direction_correct) / len(valid)
+
+
+def _compute_valid_count(forecast_points: list) -> int:
+    """计算有效方向判断的月份数"""
+    return sum(1 for p in forecast_points if p.direction_correct is not None)
 
 
 def _report_to_response(report) -> ForecastReportResponse:
@@ -154,6 +170,8 @@ def _report_to_response(report) -> ForecastReportResponse:
         annual_growth=report.annual_growth,
         sub_item_forecasts=[_sfp(p) for p in (report.sub_item_forecasts or [])],
         sub_item_metrics=[_sm(m) for m in (report.sub_item_metrics or [])] if report.sub_item_metrics else None,
+        direction_accuracy=_compute_overall_da(report.forecast),
+        valid_count=_compute_valid_count(report.forecast),
     )
 
 

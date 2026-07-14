@@ -1,7 +1,5 @@
 """期货折价现货模型 - Pydantic 请求/响应模型"""
 
-from __future__ import annotations
-
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 

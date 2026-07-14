@@ -1,6 +1,5 @@
-"""Ollama AI 聊天 API 控制器"""
+﻿"""Ollama AI 聊天 API 控制器"""
 
-from __future__ import annotations
 
 import json
 import logging

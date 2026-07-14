@@ -1,6 +1,5 @@
-"""宏观分析 Pydantic 请求/响应模型"""
+﻿"""宏观分析 Pydantic 请求/响应模型"""
 
-from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
@@ -99,20 +98,6 @@ class CoefficientRowSchema(BaseModel):
     significance: str
 
 
-class ForecastReportResponse(BaseModel):
-    forecast: list[ForecastPointSchema] = []
-    cpi_yoy: list[YoYPointSchema] = []
-    metrics: ModelMetricsSchema | None = None
-    candidate_rankings: list[CandidateRankingSchema] | None = None
-    best_long_exog: list[str] | None = None
-    best_short_exog: list[str] | None = None
-    food_model_coefficients: list[CoefficientRowSchema] = []
-    nonfood_model_coefficients: list[CoefficientRowSchema] = []
-    annual_growth: float | None = None
-    sub_item_forecasts: list[SubItemForecastPointSchema] = []
-    sub_item_metrics: list[SubItemMetricsSchema] | None = None
-
-
 class SubItemForecastPointSchema(BaseModel):
     """单个食品子项某月的预测点"""
 
@@ -128,6 +113,22 @@ class SubItemMetricsSchema(BaseModel):
 
     sub_item: str
     rmse: float | None = None
+    direction_accuracy: float | None = None
+    valid_count: int = 0
+
+
+class ForecastReportResponse(BaseModel):
+    forecast: list[ForecastPointSchema] = []
+    cpi_yoy: list[YoYPointSchema] = []
+    metrics: ModelMetricsSchema | None = None
+    candidate_rankings: list[CandidateRankingSchema] | None = None
+    best_long_exog: list[str] | None = None
+    best_short_exog: list[str] | None = None
+    food_model_coefficients: list[CoefficientRowSchema] = []
+    nonfood_model_coefficients: list[CoefficientRowSchema] = []
+    annual_growth: float | None = None
+    sub_item_forecasts: list[SubItemForecastPointSchema] = []
+    sub_item_metrics: list[SubItemMetricsSchema] | None = None
     direction_accuracy: float | None = None
     valid_count: int = 0
 

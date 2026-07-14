@@ -37,14 +37,16 @@ class ResultCache(IResultCache):
             return None
 
     def clear_model_cache(self) -> None:
-        """清除所有模型缓存文件"""
+        """清除所有模型缓存文件（保留预测结果缓存）"""
         if not _CACHE_DIR.exists():
             return
         try:
             for f in _CACHE_DIR.glob("*.pkl"):
+                if f.name == "latest_result.pkl":
+                    continue
                 f.unlink()
             for f in _CACHE_DIR.glob("*_meta.json"):
                 f.unlink()
-            logger.info("已清除旧模型缓存")
+            logger.info("已清除旧模型缓存（保留预测结果缓存）")
         except Exception as e:
             logger.warning("清除缓存失败: %s", e)

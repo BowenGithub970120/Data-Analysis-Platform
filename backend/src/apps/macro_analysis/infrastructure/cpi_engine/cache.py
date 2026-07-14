@@ -87,6 +87,12 @@ def save_model_cache(
     """
     cache_path = Path(cache_dir)
     cache_path.mkdir(parents=True, exist_ok=True)
+
+    # 显式检查：staged 模式下 model_food 为 None，不应序列化
+    if model_food is None:
+        logger.warning("save_model_cache: model_food 为 None（可能为 staged 模式），跳过序列化")
+        return
+
     with open(cache_path / f"{cache_key}_food.pkl", "wb") as f:
         pickle.dump(model_food, f)
     with open(cache_path / f"{cache_key}_nonfood.pkl", "wb") as f:
@@ -99,7 +105,7 @@ def save_model_cache(
         "nonfood_nobs": model_nonfood.nobs if model_nonfood else 0,
     }
     (cache_path / f"{cache_key}_meta.json").write_text(json.dumps(meta))
-    print(f"模型缓存已保存: {cache_path} / {cache_key}")
+    logger.info("模型缓存已保存: %s / %s", cache_path, cache_key)
 
 
 def load_model_cache(cache_dir: str, cache_key: str) -> tuple | None:
@@ -132,16 +138,16 @@ def load_model_cache(cache_dir: str, cache_key: str) -> tuple | None:
             model_nonfood = pickle.load(f)
         meta = json.loads(meta_file.read_text())
         train_end_date = pd.Timestamp(meta["train_end_date"]) if meta.get("train_end_date") else None
-        print(f"模型缓存命中: {cache_key}")
-        print(f"  食品模型 nobs={meta.get('food_nobs')}, 非食品模型 nobs={meta.get('nonfood_nobs')}")
+        logger.info("模型缓存命中: %s", cache_key)
+        logger.info("  食品模型 nobs=%s, 非食品模型 nobs=%s", meta.get('food_nobs'), meta.get('nonfood_nobs'))
         return model_food, model_nonfood, train_end_date
     except Exception as e:
-        print(f"模型缓存加载失败: {e}")
+        logger.error("模型缓存加载失败: %s", e)
         return None
 
 
 def clear_model_cache(cache_dir: str):
-    """清空模型缓存目录下的所有文件。
+    """清空模型缓存目录下的所有文件（含外生变量缓存）。
 
     Parameters
     ----------
@@ -155,7 +161,7 @@ def clear_model_cache(cache_dir: str):
         f.unlink()
     for f in cache_path.glob("*_meta.json"):
         f.unlink()
-    print(f"模型缓存已清空: {cache_path}")
+    logger.info("模型缓存已清空: %s", cache_path)
 
 
 def compute_exog_cache_key(
@@ -213,7 +219,7 @@ def save_exog_cache(cache_dir: str, cache_key: str, fut_df: pd.DataFrame):
     cache_file = cache_path / f"{cache_key}.pkl"
     with open(cache_file, "wb") as f:
         pickle.dump(fut_df, f)
-    print(f"外生变量缓存已保存: {cache_key[:8]}...")
+    logger.info("外生变量缓存已保存: %s...", cache_key[:8])
 
 
 def load_exog_cache(cache_dir: str, cache_key: str, required_steps: int = None) -> pd.DataFrame | None:
@@ -241,9 +247,9 @@ def load_exog_cache(cache_dir: str, cache_key: str, required_steps: int = None) 
         with open(cache_file, "rb") as f:
             result = pickle.load(f)
         if required_steps is not None and len(result) < required_steps:
-            print(f"外生缓存步数不足: 缓存 {len(result)} 行 < 需要 {required_steps} 步，视为未命中")
+            logger.info("外生缓存步数不足: 缓存 %d 行 < 需要 %d 步，视为未命中", len(result), required_steps)
             return None
-        print(f"外生变量缓存命中: {cache_key[:8]}...")
+        logger.info("外生变量缓存命中: %s...", cache_key[:8])
         return result
     except Exception as _exc:
         logger.exception("Suppressed error in cache")

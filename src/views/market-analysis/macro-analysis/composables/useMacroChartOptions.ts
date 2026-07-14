@@ -28,11 +28,11 @@ export function useMacroChartOptions(
     const dates = points.map((p) => p.date)
     const actuals = points.map((p) => p.actual)
 
-    // ── 预测起始点 = 第一个 lower != null 的点（有置信区间 = 预测期） ──
-    const forecastStartIdx = points.findIndex((p) => p.lower != null)
+    // ── 预测起始点 = 第一个 forecast != null 且 lower != null 的点 ──
+    const forecastStartIdx = points.findIndex((p) => p.forecast != null && p.lower != null)
     const bridgeIdx = forecastStartIdx > 0 ? forecastStartIdx - 1 : -1
 
-    // CPI 拟合值（绿线）：截断到桥接点（与食品/非食品子项逻辑一致）
+    // CPI 拟合值（绿线）：截断到桥接点
     const fitteds = points.map((p, i) =>
       bridgeIdx < 0 ? p.fitted : i <= bridgeIdx ? p.fitted : null
     )
@@ -45,9 +45,9 @@ export function useMacroChartOptions(
         }
       }
     }
-    // CPI 预测值（橙线虚线）：从桥接点开始，与拟合值在桥接点衔接
+    // CPI 预测值（橙线虚线）：从 forecastStartIdx 开始
     const forecasts = points.map((p, i) =>
-      bridgeIdx < 0 ? p.forecast : i >= bridgeIdx ? p.forecast : null
+      bridgeIdx < 0 ? p.forecast : i >= forecastStartIdx ? p.forecast : null
     )
     const lowers = points.map((p) => p.lower ?? p.forecast)
     // ECharts stack 模式下，上界 series 的值会叠加到下界上，
@@ -58,19 +58,19 @@ export function useMacroChartOptions(
       return l != null && u != null ? u - l : null
     })
 
-    // 历史期（含桥接点）显示实际值，预测期（含桥接点）显示预测值
-    // 桥接点同时在两条线中出现，确保视觉衔接
+    // 食品/非食品CPI：实线覆盖到桥接点，虚线从预测起始点开始
+    // 虚线不含桥接点 — 避免 connectNulls 向前回溯连到历史期
     const foodActuals = points.map((p, i) =>
       bridgeIdx < 0 ? p.food_ring : i <= bridgeIdx ? p.food_ring : null
     )
     const foodForecasts = points.map((p, i) =>
-      bridgeIdx < 0 ? null : i >= bridgeIdx ? p.food_ring : null
+      bridgeIdx < 0 ? null : i >= forecastStartIdx ? p.food_ring : null
     )
     const nonfoodActuals = points.map((p, i) =>
       bridgeIdx < 0 ? p.nonfood_ring : i <= bridgeIdx ? p.nonfood_ring : null
     )
     const nonfoodForecasts = points.map((p, i) =>
-      bridgeIdx < 0 ? null : i >= bridgeIdx ? p.nonfood_ring : null
+      bridgeIdx < 0 ? null : i >= forecastStartIdx ? p.nonfood_ring : null
     )
 
     // ── 食品子项：分实际（实线）、拟合（细虚线）、预测（虚线），三个系列共用一个图例名控制 ──
@@ -90,22 +90,14 @@ export function useMacroChartOptions(
       const fitArr = subItemFitDataMap[si.sub_item]
       const fcstArr = subItemFcstDataMap[si.sub_item]
       if (!actArr || !fitArr || !fcstArr) continue
-      // 历史期（含桥接点）：实际值
+      // 历史期（含桥接点）：实际值 + 拟合值
       if (bridgeIdx < 0 || idx <= bridgeIdx) {
         if (si.actual != null) actArr[idx] = si.actual
-      }
-      // 全历史期：拟合值
-      if (bridgeIdx < 0 || idx <= bridgeIdx) {
         if (si.fitted != null) fitArr[idx] = si.fitted
       }
-      // 预测期（桥接点之后）：forecast
-      if (bridgeIdx < 0 || idx > bridgeIdx) {
+      // 预测期（forecastStartIdx 起）：forecast，不含桥接点避免虚线回溯
+      if (bridgeIdx < 0 || idx >= forecastStartIdx) {
         if (si.forecast != null) fcstArr[idx] = si.forecast
-      }
-      // 桥接点：用 actual 作为桥梁，同时放入预测线，确保两条线在此连接
-      if (bridgeIdx >= 0 && idx === bridgeIdx) {
-        const bridgeVal = si.actual ?? si.fitted
-        if (bridgeVal != null) fcstArr[idx] = bridgeVal
       }
     }
 
@@ -345,21 +337,35 @@ export function useMacroChartOptions(
     return option
   })
 
-  /** 子项图例联动：点击基名同步切换拟合和预测系列 */
+  // ── 需要图例联动的系列组：点击基名 → 同步切换实线+虚线 ──
+  const LINKED_GROUPS: Record<string, string[]> = {
+    // 食品子项：基名 + 拟合 + 预测 三条线联动
+    ...Object.fromEntries(Object.keys(SUB_ITEM_COLORS).map((k) => [k, [k + '拟合', k + '预测']])),
+    ...Object.fromEntries(
+      Object.keys(SUB_ITEM_COLORS).flatMap((k) => [
+        [k + '拟合', [k, k + '预测']],
+        [k + '预测', [k, k + '拟合']]
+      ])
+    ),
+    // 食品CPI：实线 + 虚线联动
+    食品CPI: ['食品CPI预测'],
+    食品CPI预测: ['食品CPI'],
+    // 非食品CPI：实线 + 虚线联动
+    非食品CPI: ['非食品CPI预测'],
+    非食品CPI预测: ['非食品CPI']
+  }
+
+  /** 图例联动：点击组内任意系列同步切换组内所有系列 */
   function subItemLegendLink(params: any, chart: any) {
-    const baseNames = Object.keys(SUB_ITEM_COLORS)
     const name: string = params.name
-    if (baseNames.includes(name)) {
-      // 用户切换基名 → 同步切换拟合和预测变体
-      chart.setOption({
-        legend: {
-          selected: {
-            [name + '拟合']: params.selected[name],
-            [name + '预测']: params.selected[name]
-          }
-        }
-      })
+    const linked = LINKED_GROUPS[name]
+    if (!linked) return
+
+    const selected: Record<string, boolean> = {}
+    for (const s of linked) {
+      selected[s] = params.selected[name]
     }
+    chart.setOption({ legend: { selected } })
   }
 
   return { chartOption, subItemLegendLink }

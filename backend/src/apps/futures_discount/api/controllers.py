@@ -1,7 +1,5 @@
 """期货折价现货模型 - API 控制器"""
 
-from __future__ import annotations
-
 import logging
 
 from fastapi import APIRouter, Depends, Query

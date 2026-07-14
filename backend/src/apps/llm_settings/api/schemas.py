@@ -1,6 +1,5 @@
-"""大模型 Provider 配置 API Schema"""
+﻿"""大模型 Provider 配置 API Schema"""
 
-from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
