@@ -16,7 +16,6 @@ import csv
 import io
 import logging
 import sqlite3
-from typing import Any
 
 import requests
 

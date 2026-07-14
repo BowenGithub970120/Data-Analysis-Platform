@@ -32,11 +32,13 @@ class TestImports:
     def test_import_forecaster(self):
         """forecaster.py 应可正常导入，无 NameError / ImportError。"""
         from backend.src.apps.macro_analysis.infrastructure.cpi_engine import forecaster
+
         assert forecaster is not None
 
     def test_import_services(self):
         """domain/services.py 应可正常导入。"""
         from backend.src.apps.macro_analysis.domain import services
+
         assert services is not None
 
     def test_import_sub_synthesis_forecast(self):
@@ -44,6 +46,7 @@ class TestImports:
         from backend.src.apps.macro_analysis.infrastructure.cpi_engine.forecaster import (
             sub_synthesis_forecast,
         )
+
         assert callable(sub_synthesis_forecast)
 
     def test_import_all_public_functions(self):
@@ -57,6 +60,7 @@ class TestImports:
             get_predictions,
             sub_synthesis_forecast,
         )
+
         assert callable(_compute_cpi_yoy)
         assert callable(forecast_long_cpi)
         assert callable(forecast_short_single)
@@ -79,6 +83,7 @@ class TestNaNPropagationFix:
         from backend.src.apps.macro_analysis.infrastructure.cpi_engine.forecaster import (
             sub_synthesis_forecast,
         )
+
         return sub_synthesis_forecast
 
     def test_all_nan_column_excluded(self, sub_synthesis_forecast, caplog):
@@ -121,19 +126,13 @@ class TestNaNPropagationFix:
 
         # ── 断言 ──
         # food_ring 不应全为 NaN
-        assert not result["food_ring"].isna().all(), (
-            "BUG: food_ring 全为 NaN — NaN 传播未修复！"
-        )
+        assert not result["food_ring"].isna().all(), "BUG: food_ring 全为 NaN — NaN 传播未修复！"
 
         # food_ring 不应含任何 NaN
-        assert not result["food_ring"].isna().any(), (
-            f"BUG: food_ring 含 NaN 值: {result['food_ring'].tolist()}"
-        )
+        assert not result["food_ring"].isna().any(), f"BUG: food_ring 含 NaN 值: {result['food_ring'].tolist()}"
 
         # cpi_ring 不应全为 NaN
-        assert not result["cpi_ring"].isna().all(), (
-            "BUG: cpi_ring 全为 NaN — NaN 传播至最终结果！"
-        )
+        assert not result["cpi_ring"].isna().all(), "BUG: cpi_ring 全为 NaN — NaN 传播至最终结果！"
 
         # 日志应有警告信息（跳过全 NaN 的子项）
         warning_messages = [r.message for r in caplog.records if r.levelno >= logging.WARNING]
@@ -216,9 +215,7 @@ class TestNaNPropagationFix:
 
         # 部分 NaN 的列参与计算时，只有该列为 NaN 的月份 food_ring 会是 NaN
         # 这是预期行为（该月该子项无预测值）
-        assert not result["food_ring"].isna().all(), (
-            "BUG: 部分 NaN 列不应导致 food_ring 全为 NaN"
-        )
+        assert not result["food_ring"].isna().all(), "BUG: 部分 NaN 列不应导致 food_ring 全为 NaN"
 
     def test_all_columns_nan(self, sub_synthesis_forecast, caplog):
         """所有子项列全为 NaN 时，food_ring 应为 0（权重和为 0）。"""
@@ -267,9 +264,7 @@ class TestNaNPropagationFix:
         # 不应崩溃，food_ring 应仅由 food_oil_ring 驱动
         assert not result["food_ring"].isna().any()
         expected = sub_pred["food_oil_ring"] * 1.0  # 归一化：0.05/0.05 = 1.0
-        pd.testing.assert_series_equal(
-            result["food_ring"], expected, check_names=False, rtol=1e-10
-        )
+        pd.testing.assert_series_equal(result["food_ring"], expected, check_names=False, rtol=1e-10)
 
     def test_nonfood_pred_with_nan(self, sub_synthesis_forecast, caplog):
         """nonfood_pred 含 NaN 时应替换为 0，不传播 NaN。"""
@@ -286,9 +281,7 @@ class TestNaNPropagationFix:
         sub_weights = {"food_oil_ring": 0.05}
         nonfood_pred = pd.Series([0.1, np.nan, 0.2, np.nan], index=dates)
 
-        result = sub_synthesis_forecast(
-            sub_pred, sub_weights, food_weight_total=30.0, nonfood_pred=nonfood_pred
-        )
+        result = sub_synthesis_forecast(sub_pred, sub_weights, food_weight_total=30.0, nonfood_pred=nonfood_pred)
 
         # cpi_ring 不应含 NaN
         assert not result["cpi_ring"].isna().any(), (
@@ -320,18 +313,16 @@ class TestStagedModeCacheSkip:
         验证逻辑：当 config.food_sub_mode == 'staged' 时，
         代码走 '跳过模型缓存，直接训练' 分支，不调用 compute_cache_key。
         """
-        from backend.src.apps.macro_analysis.domain.services import MacroAnalysisService
-
         # 检查源代码是否包含分阶段跳过缓存的逻辑
         import inspect
 
+        from backend.src.apps.macro_analysis.domain.services import MacroAnalysisService
+
         source = inspect.getsource(MacroAnalysisService.run_forecast)
-        assert "food_sub_mode == \"staged\"" in source or "food_sub_mode == 'staged'" in source, (
+        assert 'food_sub_mode == "staged"' in source or "food_sub_mode == 'staged'" in source, (
             "BUG: services.py 中未检测到 staged 模式跳过缓存的逻辑"
         )
-        assert "跳过模型缓存" in source, (
-            "BUG: services.py 中缺少 staged 模式跳过缓存的日志"
-        )
+        assert "跳过模型缓存" in source, "BUG: services.py 中缺少 staged 模式跳过缓存的日志"
 
     def test_staged_mode_trains_directly(self):
         """验证 engine.train_long_model 在 staged 模式下不设置 model_food_long。
@@ -339,29 +330,27 @@ class TestStagedModeCacheSkip:
         staged 模式下：model_food_long 和 model_nonfood_long 应为 None，
         因为不需要缓存 SARIMAX 模型（分阶段模型存储在 _staged_models 中）。
         """
-        from backend.src.apps.macro_analysis.infrastructure.cpi_engine.engine import CPICpiForecast
-
         # 检查 train_long_model 中 staged 分支
         import inspect
 
+        from backend.src.apps.macro_analysis.infrastructure.cpi_engine.engine import CPICpiForecast
+
         source = inspect.getsource(CPICpiForecast.train_long_model)
-        assert "food_sub_mode == \"staged\"" in source or "food_sub_mode == 'staged'" in source, (
+        assert 'food_sub_mode == "staged"' in source or "food_sub_mode == 'staged'" in source, (
             "BUG: engine.py train_long_model 中未检测到 staged 分支"
         )
 
     def test_forecast_long_cpi_uses_staged_branch(self):
         """engine.forecast_long_cpi 在 staged 模式下应走 forecast_staged_cpi 路径。"""
-        from backend.src.apps.macro_analysis.infrastructure.cpi_engine.engine import CPICpiForecast
-
         import inspect
 
+        from backend.src.apps.macro_analysis.infrastructure.cpi_engine.engine import CPICpiForecast
+
         source = inspect.getsource(CPICpiForecast.forecast_long_cpi)
-        assert "food_sub_mode == \"staged\"" in source or "food_sub_mode == 'staged'" in source, (
+        assert 'food_sub_mode == "staged"' in source or "food_sub_mode == 'staged'" in source, (
             "BUG: engine.py forecast_long_cpi 中未检测到 staged 分支"
         )
-        assert "forecast_staged_cpi" in source, (
-            "BUG: staged 模式未调用 forecast_staged_cpi"
-        )
+        assert "forecast_staged_cpi" in source, "BUG: staged 模式未调用 forecast_staged_cpi"
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -418,18 +407,12 @@ class TestRegression:
         """验证 config.py 可正常导入，所有常量存在。"""
         from backend.src.apps.macro_analysis.infrastructure.cpi_engine.config import (
             BEST_LONG_EXOG,
-            BEST_SHORT_EXOG,
             EXOG_META,
             FOOD_CANDIDATE,
-            LONG_PARAMS,
             NONFOOD_CANDIDATE,
-            SHORT_PARAMS,
             SPRING_TABLE,
             STAGED_LONG_EXOG,
-            STAGED_SHORT_EXOG,
-            STAGED_WINDOW_CONFIG,
             SUB_ENDOG_MAP,
-            SUB_WEIGHT_TO_ENDOG,
         )
 
         assert isinstance(SPRING_TABLE, dict)
@@ -454,21 +437,29 @@ class TestRegression:
         fw = pd.Series([30.0, 30.0, 30.0])
 
         key1 = compute_cache_key(
-            data, fw, ["exog1"], ["exog2"],
-            {"food": {"order": (1, 0, 0), "seasonal_order": (0, 0, 0, 12)},
-             "nonfood": {"order": (1, 0, 0), "seasonal_order": (0, 0, 0, 12)}},
+            data,
+            fw,
+            ["exog1"],
+            ["exog2"],
+            {
+                "food": {"order": (1, 0, 0), "seasonal_order": (0, 0, 0, 12)},
+                "nonfood": {"order": (1, 0, 0), "seasonal_order": (0, 0, 0, 12)},
+            },
             food_sub_mode="sub_synthesis",
         )
         key2 = compute_cache_key(
-            data, fw, ["exog1"], ["exog2"],
-            {"food": {"order": (1, 0, 0), "seasonal_order": (0, 0, 0, 12)},
-             "nonfood": {"order": (1, 0, 0), "seasonal_order": (0, 0, 0, 12)}},
+            data,
+            fw,
+            ["exog1"],
+            ["exog2"],
+            {
+                "food": {"order": (1, 0, 0), "seasonal_order": (0, 0, 0, 12)},
+                "nonfood": {"order": (1, 0, 0), "seasonal_order": (0, 0, 0, 12)},
+            },
             food_sub_mode="staged",
         )
 
-        assert key1 != key2, (
-            f"BUG: food_sub_mode 不同但缓存键相同！{key1} == {key2}"
-        )
+        assert key1 != key2, f"BUG: food_sub_mode 不同但缓存键相同！{key1} == {key2}"
 
     def test_forecast_staged_cpi_nan_safety(self):
         """forecast_staged_cpi：全 NaN 预测时不应崩溃，应降级处理。"""
@@ -478,13 +469,21 @@ class TestRegression:
 
         # 构造最小化 staged_models
         dates = pd.date_range("2025-01-01", periods=6, freq="MS")
-        mock_model = type("MockModel", (), {
-            "get_forecast": lambda self, steps, exog: type("MockResult", (), {
-                "predicted_mean": type("MockPM", (), {"values": np.full(steps, np.nan)})(),
-                "summary_frame": lambda self: pd.DataFrame({0: [np.nan]*steps, 1: [np.nan]*steps}),
-            })(),
-            "fittedvalues": pd.Series([np.nan]*6, index=dates),
-        })()
+        mock_model = type(
+            "MockModel",
+            (),
+            {
+                "get_forecast": lambda self, steps, exog: type(
+                    "MockResult",
+                    (),
+                    {
+                        "predicted_mean": type("MockPM", (), {"values": np.full(steps, np.nan)})(),
+                        "summary_frame": lambda self: pd.DataFrame({0: [np.nan] * steps, 1: [np.nan] * steps}),
+                    },
+                )(),
+                "fittedvalues": pd.Series([np.nan] * 6, index=dates),
+            },
+        )()
 
         staged_models = {
             "model_long_food": mock_model,
@@ -497,29 +496,31 @@ class TestRegression:
         }
 
         fusion_weights = {"alpha_long": 0.6, "alpha_short": 0.4}
-        food_weight = pd.Series([30.0]*20, index=pd.date_range("2023-01-01", periods=20, freq="MS"))
+        food_weight = pd.Series([30.0] * 20, index=pd.date_range("2023-01-01", periods=20, freq="MS"))
         exog_fut = pd.DataFrame(
-            {"spring_pre": [0.0]*6, "spring_dur": [0.0]*6, "spring_post": [0.0]*6},
+            {"spring_pre": [0.0] * 6, "spring_dur": [0.0] * 6, "spring_post": [0.0] * 6},
             index=dates,
         )
         data = pd.DataFrame(
-            {"cpi_ring": [0.1]*20},
+            {"cpi_ring": [0.1] * 20},
             index=pd.date_range("2023-01-01", periods=20, freq="MS"),
         )
 
         # 不应抛出异常
         result = forecast_staged_cpi(
-            staged_models, fusion_weights, food_weight, steps=6,
-            exog_fut=exog_fut, data=data,
+            staged_models,
+            fusion_weights,
+            food_weight,
+            steps=6,
+            exog_fut=exog_fut,
+            data=data,
         )
 
         assert "food_ring" in result.columns
         assert "cpi_ring" in result.columns
         assert len(result) == 6
         # 降级后应全为 0（两个窗口都 NaN）
-        assert (result["cpi_ring"] == 0.0).all(), (
-            f"全 NaN 降级后 cpi_ring 应为 0，实际: {result['cpi_ring'].tolist()}"
-        )
+        assert (result["cpi_ring"] == 0.0).all(), f"全 NaN 降级后 cpi_ring 应为 0，实际: {result['cpi_ring'].tolist()}"
 
     def test_domain_services_run_forecast_staged_branch(self):
         """验证 services.py run_forecast 中 staged 分支的代码结构。"""
@@ -531,7 +532,7 @@ class TestRegression:
 
         # 关键检查点
         checks = [
-            ("food_sub_mode == \"staged\"", "staged 分支检测"),
+            ('food_sub_mode == "staged"', "staged 分支检测"),
             ("跳过模型缓存", "staged 跳过缓存日志"),
             ("直接训练", "staged 直接训练"),
         ]
@@ -606,9 +607,7 @@ class TestEdgeCases:
 
         # food_ring 应为两列的算术平均（权重相等，归一化后各 0.5）
         expected = (sub_pred["food_oil_ring"] + sub_pred["food_meat_ring"]) / 2
-        pd.testing.assert_series_equal(
-            result["food_ring"], expected, check_names=False, rtol=1e-10
-        )
+        pd.testing.assert_series_equal(result["food_ring"], expected, check_names=False, rtol=1e-10)
 
     def test_sub_synthesis_preserves_index(self):
         """sub_synthesis_forecast 应保持输入的 index。"""
@@ -641,6 +640,7 @@ class TestComputeCpiYoyBoundary:
         from backend.src.apps.macro_analysis.infrastructure.cpi_engine.forecaster import (
             _compute_cpi_yoy,
         )
+
         return _compute_cpi_yoy
 
     def test_nan_at_start_of_hist(self, _compute_cpi_yoy):
@@ -649,9 +649,7 @@ class TestComputeCpiYoyBoundary:
         ring_series = pd.Series([0.2, 0.3, 0.1], index=[0, 1, 2])
         result = _compute_cpi_yoy(ring_series, hist_ring, steps=3)
         assert len(result) == 3
-        assert not np.isnan(result).any(), (
-            f"开头的 NaN 应被 bfill 填充，结果不应含 NaN: {result}"
-        )
+        assert not np.isnan(result).any(), f"开头的 NaN 应被 bfill 填充，结果不应含 NaN: {result}"
 
     def test_nan_at_end_of_hist(self, _compute_cpi_yoy):
         """历史序列末尾有 NaN：bfill 无法后向填充，应被 ffill 处理。"""
@@ -659,9 +657,7 @@ class TestComputeCpiYoyBoundary:
         ring_series = pd.Series([0.2, 0.3, 0.1], index=[0, 1, 2])
         result = _compute_cpi_yoy(ring_series, hist_ring, steps=3)
         assert len(result) == 3
-        assert not np.isnan(result).any(), (
-            f"末尾的 NaN 应被 ffill 填充，结果不应含 NaN: {result}"
-        )
+        assert not np.isnan(result).any(), f"末尾的 NaN 应被 ffill 填充，结果不应含 NaN: {result}"
 
     def test_nan_at_both_ends(self, _compute_cpi_yoy):
         """历史序列两端都有 NaN：ffill+bfill 组合应能处理。"""
@@ -669,9 +665,7 @@ class TestComputeCpiYoyBoundary:
         ring_series = pd.Series([0.2, 0.3, 0.1], index=[0, 1, 2])
         result = _compute_cpi_yoy(ring_series, hist_ring, steps=3)
         assert len(result) == 3
-        assert not np.isnan(result).any(), (
-            f"两端的 NaN 应被 ffill+bfill 填充，结果不应含 NaN: {result}"
-        )
+        assert not np.isnan(result).any(), f"两端的 NaN 应被 ffill+bfill 填充，结果不应含 NaN: {result}"
 
     def test_all_nan_hist(self, _compute_cpi_yoy):
         """历史序列全为 NaN：ffill+bfill 无法填充，但不应崩溃。"""
@@ -680,9 +674,7 @@ class TestComputeCpiYoyBoundary:
         result = _compute_cpi_yoy(ring_series, hist_ring, steps=3)
         assert len(result) == 3
         # 全 NaN 的历史导致同比也为 NaN（无法计算连乘基准）
-        assert np.isnan(result).all(), (
-            f"全 NaN 历史应导致同比全为 NaN，实际: {result}"
-        )
+        assert np.isnan(result).all(), f"全 NaN 历史应导致同比全为 NaN，实际: {result}"
 
     def test_single_valid_value_hist(self, _compute_cpi_yoy):
         """历史序列仅一个有效值：ffill+bfill 将其传播到所有位置。"""
@@ -690,9 +682,7 @@ class TestComputeCpiYoyBoundary:
         ring_series = pd.Series([0.2, 0.3, 0.1], index=[0, 1, 2])
         result = _compute_cpi_yoy(ring_series, hist_ring, steps=3)
         assert len(result) == 3
-        assert not np.isnan(result).any(), (
-            f"单个有效值应被 ffill+bfill 传播，结果不应含 NaN: {result}"
-        )
+        assert not np.isnan(result).any(), f"单个有效值应被 ffill+bfill 传播，结果不应含 NaN: {result}"
 
     def test_no_nan_hist_unchanged(self, _compute_cpi_yoy):
         """无 NaN 的历史序列应保持不变（回归验证）。"""
@@ -700,6 +690,4 @@ class TestComputeCpiYoyBoundary:
         ring_series = pd.Series([0.2, 0.3, 0.1], index=[0, 1, 2])
         result = _compute_cpi_yoy(ring_series, hist_ring, steps=3)
         assert len(result) == 3
-        assert not np.isnan(result).any(), (
-            f"无 NaN 的历史应产生正常同比值: {result}"
-        )
+        assert not np.isnan(result).any(), f"无 NaN 的历史应产生正常同比值: {result}"

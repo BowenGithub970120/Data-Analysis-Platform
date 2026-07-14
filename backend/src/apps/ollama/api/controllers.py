@@ -1,5 +1,4 @@
-﻿"""Ollama AI 聊天 API 控制器"""
-
+"""Ollama AI 聊天 API 控制器"""
 
 import json
 import logging

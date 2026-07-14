@@ -1,17 +1,18 @@
 """临时脚本：直接运行 CPI 预测并输出结果，不依赖 HTTP 服务器"""
 
 import sys
-import os
-import json
 import traceback
 
 sys.path.insert(0, "C:/Users/Scarcity/Desktop/Data-analysis")
 
 from backend.src.apps.macro_analysis.api.controllers import (
-    _service, _repository, _command_handler, _report_to_response,
+    _command_handler,
+    _report_to_response,
+    _repository,
+    _service,
 )
-from backend.src.apps.macro_analysis.domain.entities import MacroForecastConfig
 from backend.src.apps.macro_analysis.application.commands import TrainAndForecastCommand
+from backend.src.apps.macro_analysis.domain.entities import MacroForecastConfig
 
 
 def run_forecast():

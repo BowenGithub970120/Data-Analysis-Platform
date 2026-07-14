@@ -6,14 +6,14 @@ the JS extractor uses, and asserts the output is NOT empty.
 Bug: the JS source reads r.value_2 as the date column, but the date is in
 r.value_1. value_2 actually holds the yield_4th value (e.g. '0.5477...').
 """
-import sqlite3
 import re
+import sqlite3
 
 con = sqlite3.connect('data/cattle_global/cattle_uruguay.db')
 cur = con.cursor()
 cur.execute('SELECT * FROM inac_weekly_dressing_grafico')
 cols = [d[0] for d in cur.description]
-rows = [dict(zip(cols, row)) for row in cur.fetchall()]
+rows = [dict(zip(cols, row, strict=False)) for row in cur.fetchall()]
 con.close()
 
 def num(v):
@@ -23,7 +23,7 @@ def num(v):
     s = str(v).strip()
     if not s: return 0
     try: return float(s.replace(',', ''))
-    except: return 0
+    except (ValueError, TypeError): return 0
 
 # === Mirror the buggy JS code (lines 2240-2252) ===
 out_buggy = []

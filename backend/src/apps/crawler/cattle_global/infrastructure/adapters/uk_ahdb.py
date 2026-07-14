@@ -288,9 +288,7 @@ async def fetch_uk_ahdb(source_db_path: str) -> dict[str, int]:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
-async def _download_with_retry(
-    session: aiohttp.ClientSession, url: str, key: str
-) -> bytes:
+async def _download_with_retry(session: aiohttp.ClientSession, url: str, key: str) -> bytes:
     """下载 Excel 文件，支持自动重试 3 次。"""
     last_err: Exception | None = None
     for attempt in range(1, MAX_RETRIES + 1):
@@ -298,23 +296,23 @@ async def _download_with_retry(
             async with session.get(url) as resp:
                 resp.raise_for_status()
                 content = await resp.read()
-                logger.debug(
-                    "AHDB %s: downloaded %d bytes (attempt %d)", key, len(content), attempt
-                )
+                logger.debug("AHDB %s: downloaded %d bytes (attempt %d)", key, len(content), attempt)
                 return content
         except (aiohttp.ClientError, asyncio.TimeoutError) as e:
             last_err = e
-            wait = min(2 ** attempt, 30)
+            wait = min(2**attempt, 30)
             logger.warning(
                 "AHDB %s: download attempt %d/%d failed: %s; retry in %ds",
-                key, attempt, MAX_RETRIES, e, wait,
+                key,
+                attempt,
+                MAX_RETRIES,
+                e,
+                wait,
             )
             if attempt < MAX_RETRIES:
                 await asyncio.sleep(wait)
 
-    raise RuntimeError(
-        f"AHDB {key}: download failed after {MAX_RETRIES} retries; last error: {last_err}"
-    )
+    raise RuntimeError(f"AHDB {key}: download failed after {MAX_RETRIES} retries; last error: {last_err}")
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -403,10 +401,7 @@ def _parse_deadweight_regional(filepath: str) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
 
     # 识别所有 regional series sheets
-    regional_sheets = [
-        s for s in wb.sheetnames
-        if s in REGIONAL_SHEET_BREED
-    ]
+    regional_sheets = [s for s in wb.sheetnames if s in REGIONAL_SHEET_BREED]
 
     if not regional_sheets:
         logger.warning("AHDB deadweight: no regional series sheets found in %s", wb.sheetnames)
@@ -456,14 +451,16 @@ def _parse_deadweight_regional(filepath: str) -> list[dict[str, Any]]:
 
             # Insert overall row (grade="ALL")
             if overall_price is not None:
-                rows.append({
-                    "date": date_str,
-                    "breed": breed_code,
-                    "europ_grade": "ALL",
-                    "region": region,
-                    "price_p_per_kg": overall_price,
-                    "head_count": overall_head,
-                })
+                rows.append(
+                    {
+                        "date": date_str,
+                        "breed": breed_code,
+                        "europ_grade": "ALL",
+                        "region": region,
+                        "price_p_per_kg": overall_price,
+                        "head_count": overall_head,
+                    }
+                )
 
             # Parse individual grade columns
             for grade_name, col_idx in grade_cols:
@@ -474,14 +471,16 @@ def _parse_deadweight_regional(filepath: str) -> list[dict[str, Any]]:
                 if price_val is None:
                     continue
 
-                rows.append({
-                    "date": date_str,
-                    "breed": breed_code,
-                    "europ_grade": grade_name,
-                    "region": region,
-                    "price_p_per_kg": price_val,
-                    "head_count": None,
-                })
+                rows.append(
+                    {
+                        "date": date_str,
+                        "breed": breed_code,
+                        "europ_grade": grade_name,
+                        "region": region,
+                        "price_p_per_kg": price_val,
+                        "head_count": None,
+                    }
+                )
 
     wb.close()
     logger.info("AHDB deadweight (regional): parsed %d rows", len(rows))
@@ -592,14 +591,16 @@ def _parse_gb_grid_series(wb: Any) -> list[dict[str, Any]]:
             if price_val is None and head_val is None:
                 continue
 
-            rows.append({
-                "date": date_str,
-                "breed": breed,
-                "europ_grade": grade_name,
-                "region": "GB",
-                "price_p_per_kg": price_val,
-                "head_count": head_val,
-            })
+            rows.append(
+                {
+                    "date": date_str,
+                    "breed": breed,
+                    "europ_grade": grade_name,
+                    "region": "GB",
+                    "price_p_per_kg": price_val,
+                    "head_count": head_val,
+                }
+            )
 
     logger.info("AHDB deadweight (GB grid): parsed %d rows", len(rows))
     return rows
@@ -611,9 +612,15 @@ def _parse_gb_grid_series(wb: Any) -> list[dict[str, Any]]:
 
 # 屠宰类别列映射
 SLAUGHTER_CATEGORIES = [
-    "Heifers", "Steers", "Young Bulls", "Adult Bulls",
-    "Cows", "Light Calves", "Heavy Calves",
-    "Sheep", "Pigs",
+    "Heifers",
+    "Steers",
+    "Young Bulls",
+    "Adult Bulls",
+    "Cows",
+    "Light Calves",
+    "Heavy Calves",
+    "Sheep",
+    "Pigs",
 ]
 
 
@@ -678,14 +685,16 @@ def _parse_slaughterings(filepath: str) -> list[dict[str, Any]]:
 
             category_code = BREED_MAP.get(cat_name, cat_name.upper().replace(" ", "_"))
 
-            rows.append({
-                "date": date_str,
-                "category": category_code,
-                "region": region,
-                "data_type": "slaughter",
-                "head_count": head_val,
-                "production_kt": None,
-            })
+            rows.append(
+                {
+                    "date": date_str,
+                    "category": category_code,
+                    "region": region,
+                    "data_type": "slaughter",
+                    "head_count": head_val,
+                    "production_kt": None,
+                }
+            )
 
     wb.close()
     logger.info("AHDB slaughterings (S Data): parsed %d rows", len(rows))
@@ -753,14 +762,16 @@ def _parse_slaughterings_production(filepath: str) -> list[dict[str, Any]]:
         if prod_val is None:
             continue
 
-        rows.append({
-            "date": date_str,
-            "category": "BEEF",
-            "region": "UK",
-            "data_type": "production",
-            "head_count": None,
-            "production_kt": prod_val,
-        })
+        rows.append(
+            {
+                "date": date_str,
+                "category": "BEEF",
+                "region": "UK",
+                "data_type": "production",
+                "head_count": None,
+                "production_kt": prod_val,
+            }
+        )
 
     wb.close()
     logger.info("AHDB slaughterings (P Data): parsed %d rows", len(rows))
@@ -828,12 +839,14 @@ def _parse_retail_prices(filepath: str) -> list[dict[str, Any]]:
             if price_val is None:
                 continue
 
-            rows.append({
-                "date": date_str,
-                "cut_name": cut_name,
-                "freq": "weekly",
-                "price_gbp_per_kg": price_val,
-            })
+            rows.append(
+                {
+                    "date": date_str,
+                    "cut_name": cut_name,
+                    "freq": "weekly",
+                    "price_gbp_per_kg": price_val,
+                }
+            )
 
     wb.close()
     logger.info("AHDB retail prices: parsed %d rows", len(rows))
@@ -845,9 +858,7 @@ def _parse_retail_prices(filepath: str) -> list[dict[str, Any]]:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
-def _insert_deadweight(
-    conn: sqlite3.Connection, rows: list[dict[str, Any]], freq: str, source_key: str
-) -> int:
+def _insert_deadweight(conn: sqlite3.Connection, rows: list[dict[str, Any]], freq: str, source_key: str) -> int:
     """批量写入 uk_deadweight_prices 表（INSERT OR REPLACE 去重）。"""
     if not rows:
         return 0
@@ -860,16 +871,18 @@ def _insert_deadweight(
     batch: list[tuple] = []
     count = 0
     for r in rows:
-        batch.append((
-            r["date"],
-            r["breed"],
-            r["europ_grade"],
-            r["region"],
-            freq,
-            r.get("price_p_per_kg"),
-            r.get("head_count"),
-            source_key,
-        ))
+        batch.append(
+            (
+                r["date"],
+                r["breed"],
+                r["europ_grade"],
+                r["region"],
+                freq,
+                r.get("price_p_per_kg"),
+                r.get("head_count"),
+                source_key,
+            )
+        )
         count += 1
 
         if len(batch) >= 500:
@@ -884,9 +897,7 @@ def _insert_deadweight(
     return count
 
 
-def _insert_slaughterings(
-    conn: sqlite3.Connection, rows: list[dict[str, Any]], data_type: str, source_key: str
-) -> int:
+def _insert_slaughterings(conn: sqlite3.Connection, rows: list[dict[str, Any]], data_type: str, source_key: str) -> int:
     """批量写入 uk_slaughterings 表。"""
     if not rows:
         return 0
@@ -899,15 +910,17 @@ def _insert_slaughterings(
     batch: list[tuple] = []
     count = 0
     for r in rows:
-        batch.append((
-            r["date"],
-            r["category"],
-            r["region"],
-            data_type,
-            r.get("head_count"),
-            r.get("production_kt"),
-            source_key,
-        ))
+        batch.append(
+            (
+                r["date"],
+                r["category"],
+                r["region"],
+                data_type,
+                r.get("head_count"),
+                r.get("production_kt"),
+                source_key,
+            )
+        )
         count += 1
 
         if len(batch) >= 500:
@@ -922,9 +935,7 @@ def _insert_slaughterings(
     return count
 
 
-def _insert_retail_prices(
-    conn: sqlite3.Connection, rows: list[dict[str, Any]], freq: str, source_key: str
-) -> int:
+def _insert_retail_prices(conn: sqlite3.Connection, rows: list[dict[str, Any]], freq: str, source_key: str) -> int:
     """批量写入 uk_retail_prices 表。"""
     if not rows:
         return 0
@@ -937,13 +948,15 @@ def _insert_retail_prices(
     batch: list[tuple] = []
     count = 0
     for r in rows:
-        batch.append((
-            r["date"],
-            r["cut_name"],
-            freq,
-            r.get("price_gbp_per_kg"),
-            source_key,
-        ))
+        batch.append(
+            (
+                r["date"],
+                r["cut_name"],
+                freq,
+                r.get("price_gbp_per_kg"),
+                source_key,
+            )
+        )
         count += 1
 
         if len(batch) >= 500:
@@ -1023,18 +1036,29 @@ def _build_date_from_month_year(month_label: Any, year_raw: Any) -> str | None:
 
     month_str = str(month_label).strip()
     month_abbr_map: dict[str, int] = {
-        "jan": 1, "january": 1,
-        "feb": 2, "february": 2,
-        "mar": 3, "march": 3,
-        "apr": 4, "april": 4,
+        "jan": 1,
+        "january": 1,
+        "feb": 2,
+        "february": 2,
+        "mar": 3,
+        "march": 3,
+        "apr": 4,
+        "april": 4,
         "may": 5,
-        "jun": 6, "june": 6,
-        "jul": 7, "july": 7,
-        "aug": 8, "august": 8,
-        "sep": 9, "september": 9,
-        "oct": 10, "october": 10,
-        "nov": 11, "november": 11,
-        "dec": 12, "december": 12,
+        "jun": 6,
+        "june": 6,
+        "jul": 7,
+        "july": 7,
+        "aug": 8,
+        "august": 8,
+        "sep": 9,
+        "september": 9,
+        "oct": 10,
+        "october": 10,
+        "nov": 11,
+        "november": 11,
+        "dec": 12,
+        "december": 12,
     }
 
     month_lower = month_str.lower()

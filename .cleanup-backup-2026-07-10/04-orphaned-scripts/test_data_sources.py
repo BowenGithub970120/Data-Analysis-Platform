@@ -18,12 +18,12 @@
 
 from __future__ import annotations
 
-import os
-import sys
 import json
-import urllib.request
-import urllib.error
+import os
 import ssl
+import sys
+import urllib.error
+import urllib.request
 from typing import Any
 
 # 忽略 SSL 证书验证（某些政府网站证书可能有问题）
@@ -310,7 +310,7 @@ def test_usda_nass() -> None:
                     {"records": n_records},
                 )
             else:
-                _record("USDA_NASS", True, f"API key valid but 0 records returned (may be normal)")
+                _record("USDA_NASS", True, "API key valid but 0 records returned (may be normal)")
         else:
             _record("USDA_NASS", False, f"HTTP {status}: {str(data)[:200]}")
     except Exception as e:

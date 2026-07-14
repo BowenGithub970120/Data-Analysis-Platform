@@ -2,9 +2,9 @@
 cattle_global 数据库第二轮修复脚本
 处理：重复表删除、列名清理、空表删除、旧表删除
 """
-import sqlite3
-import shutil
 import os
+import shutil
+import sqlite3
 from datetime import datetime
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -114,7 +114,7 @@ renames = {
 if rename_columns(argentina_db, "ipcva_production", renames):
     print(f"  RENAMED: ipcva_production cols: {renames}")
 else:
-    print(f"  SKIP: ipcva_production (no changes needed)")
+    print("  SKIP: ipcva_production (no changes needed)")
 
 # ============================================================
 # Phase 3: 删除已停更的旧表

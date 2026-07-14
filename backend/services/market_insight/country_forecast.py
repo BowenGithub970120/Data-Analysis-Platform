@@ -446,9 +446,7 @@ def _predict_single_country(
             model, split_idx_for_test, df[col_key]
         )
         # ── 训练集指标：从 model.predictions 中切训练集部分计算 ──
-        train_mape, train_mae, train_rmse = _split_train_metrics_from_backtest(
-            model, split_idx_for_test, df[col_key]
-        )
+        train_mape, train_mae, train_rmse = _split_train_metrics_from_backtest(model, split_idx_for_test, df[col_key])
 
         # 获取可用模型列表（供前端下拉）
         available_models = _get_available_models_for_country(df, col_key, runtime_config)
@@ -728,10 +726,16 @@ def run_top_down_benchmark(
             "model_selection_log": selection_log,
             "all_models_results": [
                 {
-                    "model_name": m.get("model_name", str(m)) if isinstance(m, dict) else getattr(m, "model_name", str(m)),
-                    "backtest_mape": m.get("backtest_mape") if isinstance(m, dict) else getattr(m, "backtest_mape", None),
+                    "model_name": m.get("model_name", str(m))
+                    if isinstance(m, dict)
+                    else getattr(m, "model_name", str(m)),
+                    "backtest_mape": m.get("backtest_mape")
+                    if isinstance(m, dict)
+                    else getattr(m, "backtest_mape", None),
                     "backtest_mae": m.get("backtest_mae") if isinstance(m, dict) else getattr(m, "backtest_mae", None),
-                    "backtest_rmse": m.get("backtest_rmse") if isinstance(m, dict) else getattr(m, "backtest_rmse", None),
+                    "backtest_rmse": m.get("backtest_rmse")
+                    if isinstance(m, dict)
+                    else getattr(m, "backtest_rmse", None),
                     "status": m.get("status", "unknown") if isinstance(m, dict) else getattr(m, "status", "unknown"),
                     "is_optimal": False,
                 }
@@ -775,14 +779,18 @@ def _build_model_selection_log(model: Any, all_models: list, model_key: str, mod
     if all_models:
         for m in all_models:
             if isinstance(m, dict):
-                log.append({
-                    "step": "cv_evaluation",
-                    "model": m.get("model_name", str(m)),
-                    "cv_mape": m.get("cv_mape"),
-                })
-    log.append({
-        "step": "selected",
-        "model": model_name,
-        "reason": f"CV MAPE 最优 (模型: {model_key})",
-    })
+                log.append(
+                    {
+                        "step": "cv_evaluation",
+                        "model": m.get("model_name", str(m)),
+                        "cv_mape": m.get("cv_mape"),
+                    }
+                )
+    log.append(
+        {
+            "step": "selected",
+            "model": model_name,
+            "reason": f"CV MAPE 最优 (模型: {model_key})",
+        }
+    )
     return log

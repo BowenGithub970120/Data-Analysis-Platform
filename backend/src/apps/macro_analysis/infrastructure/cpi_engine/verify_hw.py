@@ -22,6 +22,7 @@ logger = logging.getLogger(__name__)
 def verify():
     import numpy as np
     import pandas as pd
+
     from src.apps.macro_analysis.infrastructure.cpi_engine.config import (
         SUB_ENDOG_MAP,
         SUB_HW_DEFAULT_PARAMS,
@@ -80,11 +81,15 @@ def verify():
     logger.info("✓ 回溯评估: %d 子项有结果", len(eval_result))
 
     # 7. 网格搜索验证（仅测试一个子项，避免耗时）
-    gs_result = grid_search_hw_params(data, "food_pork_ring", {
-        "trend": ["add"],
-        "seasonal": ["add"],
-        "seasonal_periods": [12],
-    })
+    gs_result = grid_search_hw_params(
+        data,
+        "food_pork_ring",
+        {
+            "trend": ["add"],
+            "seasonal": ["add"],
+            "seasonal_periods": [12],
+        },
+    )
     assert isinstance(gs_result, dict)
     assert "bic" in gs_result
     logger.info("✓ 网格搜索: food_pork_ring BIC=%.2f", gs_result["bic"])

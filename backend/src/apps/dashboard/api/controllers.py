@@ -1,5 +1,4 @@
-﻿"""仪表盘 API 控制器"""
-
+"""仪表盘 API 控制器"""
 
 from fastapi import APIRouter, Depends, Request
 

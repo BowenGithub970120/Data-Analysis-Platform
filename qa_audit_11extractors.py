@@ -1,6 +1,7 @@
 """QA audit script: simulate all 11 new extractors and verify outputs > 0."""
-import sqlite3
 import re
+import sqlite3
+
 
 def num(v):
     if v is None:
@@ -10,14 +11,14 @@ def num(v):
             if v != v:  # NaN
                 return 0
             return float(v)
-        except:
+        except (ValueError, TypeError):
             return 0
     s = str(v).strip()
     if not s:
         return 0
     try:
         return float(s.replace(',', ''))
-    except:
+    except (ValueError, TypeError):
         return 0
 
 def tbl(tables, name):
@@ -50,7 +51,7 @@ URU_TABLES = [
 for t in URU_TABLES:
     cur.execute(f"SELECT * FROM {t}")
     cols = [d[0] for d in cur.description]
-    uru_tables[t] = [dict(zip(cols, row)) for row in cur.fetchall()]
+    uru_tables[t] = [dict(zip(cols, row, strict=False)) for row in cur.fetchall()]
 con_uru.close()
 
 # Load all USA tables
@@ -61,7 +62,7 @@ USA_TABLES = ['usda_dairy_milk_prod', 'usda_dairy_situation', 'usda_feeder_suppl
 for t in USA_TABLES:
     cur.execute(f"SELECT * FROM {t}")
     cols = [d[0] for d in cur.description]
-    usa_tables[t] = [dict(zip(cols, row)) for row in cur.fetchall()]
+    usa_tables[t] = [dict(zip(cols, row, strict=False)) for row in cur.fetchall()]
 con_usa.close()
 
 tables = {**uru_tables, **usa_tables}
@@ -139,7 +140,7 @@ def parse_num(v):
     s = str(v or '').replace(',', '').strip()
     try:
         return float(re.sub(r'[^0-9.-]', '', s))
-    except:
+    except (ValueError, TypeError):
         return 0
 
 out = []

@@ -77,10 +77,10 @@ class CPICpiForecast:
         self.food_sub_mode = "hybrid"  # 食品子项建模模式（由 services 层注入）
         self._staged_models = None  # 分阶段训练结果
         self._staged_fusion_weights = None  # 分阶段融合权重
-        self.hw_sub_models = {}   # {endog_col: HoltWintersResults | None}
-        self.hw_sub_params = {}   # {endog_col: {trend, seasonal, ...}}
-        self.sub_model_types = {}     # {endog_col: "sarimax" | "hw"} — hybrid 模式用
-        self.hybrid_sub_models = {}   # {endog_col: SARIMAX | HoltWinters | None} — hybrid 模式用
+        self.hw_sub_models = {}  # {endog_col: HoltWintersResults | None}
+        self.hw_sub_params = {}  # {endog_col: {trend, seasonal, ...}}
+        self.sub_model_types = {}  # {endog_col: "sarimax" | "hw"} — hybrid 模式用
+        self.hybrid_sub_models = {}  # {endog_col: SARIMAX | HoltWinters | None} — hybrid 模式用
 
     # ═══════════════════════════════════════════════════════════════
     #  数据加载与预处理
@@ -237,7 +237,10 @@ class CPICpiForecast:
             if r["order"]:
                 logger.info(
                     "  %-20s | order=%-12s | seasonal=%s | BIC=%.2f",
-                    col, str(r['order']), str(r['seasonal_order']), r['bic'],
+                    col,
+                    str(r["order"]),
+                    str(r["seasonal_order"]),
+                    r["bic"],
                 )
             else:
                 logger.info("  %-20s | 无有效模型", col)
@@ -292,19 +295,25 @@ class CPICpiForecast:
 
             dfs = []
             if sarimax_endog:
-                dfs.append(evaluate_sub_items(
-                    data=self.data,
-                    sub_orders=self.sub_best_orders,
-                    sub_endog_map={k: SUB_ENDOG_MAP.get(k) for k in sarimax_endog},
-                    start=start, end=end,
-                ))
+                dfs.append(
+                    evaluate_sub_items(
+                        data=self.data,
+                        sub_orders=self.sub_best_orders,
+                        sub_endog_map={k: SUB_ENDOG_MAP.get(k) for k in sarimax_endog},
+                        start=start,
+                        end=end,
+                    )
+                )
             if hw_endog:
-                dfs.append(eval_sub_items_hw(
-                    data=self.data,
-                    hw_models={k: self.hybrid_sub_models.get(k) for k in hw_endog},
-                    start=start, end=end,
-                    sub_endog_list=hw_endog,
-                ))
+                dfs.append(
+                    eval_sub_items_hw(
+                        data=self.data,
+                        hw_models={k: self.hybrid_sub_models.get(k) for k in hw_endog},
+                        start=start,
+                        end=end,
+                        sub_endog_list=hw_endog,
+                    )
+                )
 
             if dfs:
                 return _pd.concat(dfs, ignore_index=True)
@@ -363,7 +372,11 @@ class CPICpiForecast:
         for col, r in results.items():
             logger.info(
                 "  %-20s | BIC=%.2f | trend=%s | seasonal=%s | damped=%s",
-                col, r.get("bic", float('nan')), r.get("trend"), r.get("seasonal"), r.get("damped_trend"),
+                col,
+                r.get("bic", float("nan")),
+                r.get("trend"),
+                r.get("seasonal"),
+                r.get("damped_trend"),
             )
         logger.info("-" * 60)
 
@@ -600,7 +613,7 @@ class CPICpiForecast:
                     weights.append(alpha_short)
                 if weights:
                     w_sum = sum(weights)
-                    cpi_fv[dt] = sum(v * wt for v, wt in zip(vals, weights)) / w_sum
+                    cpi_fv[dt] = sum(v * wt for v, wt in zip(vals, weights, strict=False)) / w_sum
 
             # 融合后检查并记录跳过的 NaN 日期数
             nan_count_before = cpi_fv.isna().sum()
@@ -629,6 +642,7 @@ class CPICpiForecast:
                 return pd.DataFrame()
             nf_fv = self.model_nonfood_long.fittedvalues
             import numpy as np
+
             all_idx = nf_fv.index
             for fv in sub_fv_dict.values():
                 all_idx = all_idx.union(fv.index)
@@ -680,6 +694,7 @@ class CPICpiForecast:
 
             # 对齐索引：用 union
             import numpy as np
+
             all_idx = nf_fv.index
             for fv in sub_fv_dict.values():
                 all_idx = all_idx.union(fv.index)
@@ -716,7 +731,8 @@ class CPICpiForecast:
             result.index.name = "date"
             logger.info(
                 "HW 合成拟合值: %d 个月 | cpi_ring 均值=%.4f",
-                len(result), result["cpi_ring"].mean(),
+                len(result),
+                result["cpi_ring"].mean(),
             )
             return result
 
@@ -874,7 +890,11 @@ class CPICpiForecast:
                     nf_se = nf_pred_obj.summary_frame().iloc[:, 1]
                 except Exception:
                     import pandas as _pd
+
                     nf_se = _pd.Series(0.0, index=nf_pred.index)
+                # 强制对齐索引到 exog_fut（SARIMAX get_forecast 在提供 exog 时可能偏移预测索引）
+                nf_pred.index = exog_fut.index[:steps]
+                nf_se.index = exog_fut.index[:steps]
             else:
                 nf_pred = pd.Series(0.0, index=exog_fut.index[:steps])
                 nf_se = pd.Series(0.0, index=exog_fut.index[:steps])
@@ -907,8 +927,10 @@ class CPICpiForecast:
                 logger.info("Hybrid 子项预测汇总（未来 %d 期 | SARIMAX:%d HW:%d）:", steps, sarimax_n, hw_n)
                 for col in sub_cols:
                     vals = result[col].values
-                    mean_val = np.nanmean(vals) if len(vals) > 0 else float('nan')
-                    logger.info("  %-20s | 均值=%.4f | 范围=[%.4f, %.4f]", col, mean_val, np.nanmin(vals), np.nanmax(vals))
+                    mean_val = np.nanmean(vals) if len(vals) > 0 else float("nan")
+                    logger.info(
+                        "  %-20s | 均值=%.4f | 范围=[%.4f, %.4f]", col, mean_val, np.nanmin(vals), np.nanmax(vals)
+                    )
 
             return result
 
@@ -933,6 +955,7 @@ class CPICpiForecast:
                     nf_se = nf_pred_obj.summary_frame().iloc[:, 1]
                 except Exception:
                     import pandas as _pd
+
                     nf_se = _pd.Series(0.0, index=nf_pred.index)
             else:
                 nf_pred = pd.Series(0.0, index=exog_fut.index[:steps])
@@ -970,8 +993,10 @@ class CPICpiForecast:
                 logger.info("HW 子项预测汇总（未来 %d 期）:", steps)
                 for col in sub_cols:
                     vals = result[col].values
-                    mean_val = np.nanmean(vals) if len(vals) > 0 else float('nan')
-                    logger.info("  %-20s | 均值=%.4f | 范围=[%.4f, %.4f]", col, mean_val, np.nanmin(vals), np.nanmax(vals))
+                    mean_val = np.nanmean(vals) if len(vals) > 0 else float("nan")
+                    logger.info(
+                        "  %-20s | 均值=%.4f | 范围=[%.4f, %.4f]", col, mean_val, np.nanmin(vals), np.nanmax(vals)
+                    )
 
             return result
 

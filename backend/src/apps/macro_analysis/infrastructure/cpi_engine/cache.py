@@ -139,7 +139,7 @@ def load_model_cache(cache_dir: str, cache_key: str) -> tuple | None:
         meta = json.loads(meta_file.read_text())
         train_end_date = pd.Timestamp(meta["train_end_date"]) if meta.get("train_end_date") else None
         logger.info("模型缓存命中: %s", cache_key)
-        logger.info("  食品模型 nobs=%s, 非食品模型 nobs=%s", meta.get('food_nobs'), meta.get('nonfood_nobs'))
+        logger.info("  食品模型 nobs=%s, 非食品模型 nobs=%s", meta.get("food_nobs"), meta.get("nonfood_nobs"))
         return model_food, model_nonfood, train_end_date
     except Exception as e:
         logger.error("模型缓存加载失败: %s", e)

@@ -1,5 +1,6 @@
-import sqlite3, re, os
-from collections import defaultdict, Counter
+import sqlite3
+from collections import Counter, defaultdict
+
 
 def get_cols(src, t):
     try:
@@ -107,7 +108,7 @@ for src, tables in SOURCES.items():
         stats[cat] += 1
         buckets[cat].append(f'{src}.{t} ({n}r)')
 
-print(f'=== 产业链分类统计 ===\n')
+print('=== 产业链分类统计 ===\n')
 for cat in ['upstream','midstream','downstream']:
     label = {'upstream':'上游（饲料/原料/气候）','midstream':'中游（养殖/存栏/屠宰）','downstream':'下游（加工/价格/进出口）'}[cat]
     print(f'--- {label}: {stats[cat]} 张表 ---\n')

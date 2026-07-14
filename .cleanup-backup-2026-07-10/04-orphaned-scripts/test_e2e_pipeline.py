@@ -18,7 +18,6 @@
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import logging
 import os
 import sqlite3
@@ -158,8 +157,8 @@ async def test_01_env_config() -> TestResult:
     nass_key = os.environ.get("USDA_NASS_API_KEY", "").strip()
 
     details: dict[str, Any] = {
-        "FAO_API_TOKEN": "SET (length={})".format(len(fao_token)) if fao_token else "NOT SET",
-        "USDA_NASS_API_KEY": "SET (length={})".format(len(nass_key)) if nass_key else "NOT SET",
+        "FAO_API_TOKEN": f"SET (length={len(fao_token)})" if fao_token else "NOT SET",
+        "USDA_NASS_API_KEY": f"SET (length={len(nass_key)})" if nass_key else "NOT SET",
     }
 
     warnings = []
@@ -361,7 +360,7 @@ async def test_04_fao_api_call() -> TestResult:
                     )
                 elif http_status == 403:
                     result.fail(
-                        f"HTTP 403 Forbidden — FAO_API_TOKEN may lack required permissions"
+                        "HTTP 403 Forbidden — FAO_API_TOKEN may lack required permissions"
                     )
                 else:
                     result.fail(f"FAO API returned HTTP {http_status}")

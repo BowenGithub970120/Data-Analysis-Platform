@@ -1,8 +1,7 @@
 """cattle_global 全流程完整审计脚本"""
-import sqlite3
 import glob
 import os
-import sys
+import sqlite3
 
 DATA_DIR = os.path.dirname(os.path.abspath(__file__))
 

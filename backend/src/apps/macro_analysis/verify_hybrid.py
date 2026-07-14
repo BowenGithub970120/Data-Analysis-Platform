@@ -20,7 +20,6 @@ import sys
 import time
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 # ── 确保 backend 在 sys.path 中（使 src.apps... 可导入）──
@@ -61,6 +60,7 @@ def record(step: str, passed: bool, detail: str = ""):
 #  辅助：加载真实数据
 # ═══════════════════════════════════════════════════════════════
 
+
 def load_real_data():
     """使用 MacroSourceRepository 加载上传的宏观数据 Excel。"""
     data_path = PROJECT_ROOT.parent / "data" / "uploaded_macro_source.xlsx"
@@ -80,9 +80,15 @@ def load_real_data():
         return None, None
 
     # 构建 weight_df：从数据中提取权重列
-    weight_cols_in_data = ["food_weight", "pork_weight", "meat_weight",
-                           "egg_weight", "aquatic_weight", "vegetable_weight",
-                           "fruit_weight"]
+    weight_cols_in_data = [
+        "food_weight",
+        "pork_weight",
+        "meat_weight",
+        "egg_weight",
+        "aquatic_weight",
+        "vegetable_weight",
+        "fruit_weight",
+    ]
     weight_data = {}
     data_cols_to_drop = []
     for wc in weight_cols_in_data:
@@ -108,6 +114,7 @@ def load_real_data():
 # ═══════════════════════════════════════════════════════════════
 #  步骤 1: 训练流程验证
 # ═══════════════════════════════════════════════════════════════
+
 
 def verify_training():
     """验证 hybrid 模式训练流程。"""
@@ -157,7 +164,7 @@ def verify_training():
     # 验证 sub_model_types 非空
     try:
         assert engine.sub_model_types, "sub_model_types 为空"
-        assert len(engine.sub_model_types) > 0, f"sub_model_types 长度为 0"
+        assert len(engine.sub_model_types) > 0, "sub_model_types 长度为 0"
         record("1.4 sub_model_types 非空", True, f"{len(engine.sub_model_types)} 个子项")
     except AssertionError as e:
         record("1.4 sub_model_types 非空", False, str(e))
@@ -165,7 +172,7 @@ def verify_training():
     # 验证 hybrid_sub_models 非空
     try:
         assert engine.hybrid_sub_models, "hybrid_sub_models 为空"
-        assert len(engine.hybrid_sub_models) > 0, f"hybrid_sub_models 长度为 0"
+        assert len(engine.hybrid_sub_models) > 0, "hybrid_sub_models 长度为 0"
         record("1.5 hybrid_sub_models 非空", True, f"{len(engine.hybrid_sub_models)} 个子项")
     except AssertionError as e:
         record("1.5 hybrid_sub_models 非空", False, str(e))
@@ -191,6 +198,7 @@ def verify_training():
 # ═══════════════════════════════════════════════════════════════
 #  步骤 2: 预测流程验证
 # ═══════════════════════════════════════════════════════════════
+
 
 def verify_forecast(engine):
     """验证 hybrid 模式预测流程。"""
@@ -223,8 +231,11 @@ def verify_forecast(engine):
         cpi_ring_vals = pred_df["cpi_ring"].dropna()
         if len(cpi_ring_vals) > 0:
             in_range = ((cpi_ring_vals >= -2.0) & (cpi_ring_vals <= 2.0)).all()
-            record("2.3 cpi_ring 环比范围 [-2, +2]", in_range,
-                   f"min={cpi_ring_vals.min():.4f}, max={cpi_ring_vals.max():.4f}")
+            record(
+                "2.3 cpi_ring 环比范围 [-2, +2]",
+                in_range,
+                f"min={cpi_ring_vals.min():.4f}, max={cpi_ring_vals.max():.4f}",
+            )
         else:
             record("2.3 cpi_ring 环比范围", False, "cpi_ring 全为 NaN")
     except Exception as e:
@@ -235,8 +246,11 @@ def verify_forecast(engine):
         cpi_yoy_vals = pred_df["cpi_yoy"].dropna()
         if len(cpi_yoy_vals) > 0:
             in_range = ((cpi_yoy_vals >= -10.0) & (cpi_yoy_vals <= 10.0)).all()
-            record("2.4 cpi_yoy 同比范围 [-10, +10]", in_range,
-                   f"min={cpi_yoy_vals.min():.4f}, max={cpi_yoy_vals.max():.4f}")
+            record(
+                "2.4 cpi_yoy 同比范围 [-10, +10]",
+                in_range,
+                f"min={cpi_yoy_vals.min():.4f}, max={cpi_yoy_vals.max():.4f}",
+            )
         else:
             record("2.4 cpi_yoy 同比范围", False, "cpi_yoy 全为 NaN")
     except Exception as e:
@@ -246,8 +260,7 @@ def verify_forecast(engine):
     try:
         valid = pred_df[["cpi_ring", "lower", "upper"]].dropna()
         if len(valid) > 0:
-            order_ok = (valid["lower"] <= valid["cpi_ring"]).all() and \
-                       (valid["cpi_ring"] <= valid["upper"]).all()
+            order_ok = (valid["lower"] <= valid["cpi_ring"]).all() and (valid["cpi_ring"] <= valid["upper"]).all()
             record("2.5 lower <= cpi_ring <= upper", order_ok)
         else:
             record("2.5 lower <= cpi_ring <= upper", False, "无有效数据行")
@@ -260,8 +273,7 @@ def verify_forecast(engine):
         if col in pred_df.columns:
             vals = pred_df[col].dropna()
             if len(vals) > 0:
-                logger.info("  %-12s | mean=%.4f | min=%.4f | max=%.4f",
-                            col, vals.mean(), vals.min(), vals.max())
+                logger.info("  %-12s | mean=%.4f | min=%.4f | max=%.4f", col, vals.mean(), vals.min(), vals.max())
 
     return pred_df
 
@@ -269,6 +281,7 @@ def verify_forecast(engine):
 # ═══════════════════════════════════════════════════════════════
 #  步骤 3: 拟合值验证
 # ═══════════════════════════════════════════════════════════════
+
 
 def verify_fitted(engine):
     """验证 get_prediction 拟合值。"""
@@ -315,8 +328,13 @@ def verify_fitted(engine):
     # 打印拟合值统计
     cpi_vals = fitted_df["cpi_ring"].dropna()
     if len(cpi_vals) > 0:
-        logger.info("拟合值统计: mean=%.4f, std=%.4f, min=%.4f, max=%.4f",
-                    cpi_vals.mean(), cpi_vals.std(), cpi_vals.min(), cpi_vals.max())
+        logger.info(
+            "拟合值统计: mean=%.4f, std=%.4f, min=%.4f, max=%.4f",
+            cpi_vals.mean(),
+            cpi_vals.std(),
+            cpi_vals.min(),
+            cpi_vals.max(),
+        )
 
     return fitted_df
 
@@ -324,6 +342,7 @@ def verify_fitted(engine):
 # ═══════════════════════════════════════════════════════════════
 #  步骤 4: hw_synthesis deprecated 警告验证
 # ═══════════════════════════════════════════════════════════════
+
 
 def verify_hw_synthesis_deprecated():
     """验证 hw_synthesis 模式的 deprecated 警告。"""
@@ -350,12 +369,11 @@ def verify_hw_synthesis_deprecated():
 
     # 捕获日志
     import io
+
     log_stream = io.StringIO()
     handler = logging.StreamHandler(log_stream)
     handler.setLevel(logging.WARNING)
-    hw_logger = logging.getLogger(
-        "backend.src.apps.macro_analysis.infrastructure.cpi_engine.engine"
-    )
+    hw_logger = logging.getLogger("backend.src.apps.macro_analysis.infrastructure.cpi_engine.engine")
     hw_logger.addHandler(handler)
     original_level = hw_logger.level
     hw_logger.setLevel(logging.WARNING)
@@ -373,9 +391,7 @@ def verify_hw_synthesis_deprecated():
 
     # 检查 deprecated 警告
     try:
-        assert "hw_synthesis 模式已废弃" in log_output, (
-            f"未找到 deprecated 警告。日志内容: {log_output[:500]}"
-        )
+        assert "hw_synthesis 模式已废弃" in log_output, f"未找到 deprecated 警告。日志内容: {log_output[:500]}"
         record("4.2 hw_synthesis deprecated 警告", True)
     except AssertionError as e:
         record("4.2 hw_synthesis deprecated 警告", False, str(e))
@@ -384,6 +400,7 @@ def verify_hw_synthesis_deprecated():
 # ═══════════════════════════════════════════════════════════════
 #  步骤 5: Pytest 回归
 # ═══════════════════════════════════════════════════════════════
+
 
 def run_pytest_regression():
     """运行现有 CPI 相关测试。"""
@@ -398,10 +415,14 @@ def run_pytest_regression():
     python_exe = os.environ.get("PYTHON_EXE", sys.executable)
 
     cmd = [
-        python_exe, "-m", "pytest",
+        python_exe,
+        "-m",
+        "pytest",
         str(test_dir),
-        "-k", "cpi or test_forecaster or test_import",
-        "--tb=short", "-q",
+        "-k",
+        "cpi or test_forecaster or test_import",
+        "--tb=short",
+        "-q",
         "--timeout=300",
     ]
 
@@ -428,6 +449,7 @@ def run_pytest_regression():
                 logger.info("测试结果: %s", line.strip())
                 # 尝试解析数字
                 import re
+
                 p = re.search(r"(\d+)\s+passed", line)
                 f = re.search(r"(\d+)\s+failed", line)
                 if p:
@@ -450,6 +472,7 @@ def run_pytest_regression():
 # ═══════════════════════════════════════════════════════════════
 #  主流程
 # ═══════════════════════════════════════════════════════════════
+
 
 def main():
     logger.info("=" * 60)
@@ -479,9 +502,9 @@ def main():
     logger.info("=" * 60)
     logger.info("验证汇总报告")
     logger.info("=" * 60)
-    logger.info("总步骤: %d | 通过: %d | 失败: %d",
-                RESULTS["passed"] + RESULTS["failed"],
-                RESULTS["passed"], RESULTS["failed"])
+    logger.info(
+        "总步骤: %d | 通过: %d | 失败: %d", RESULTS["passed"] + RESULTS["failed"], RESULTS["passed"], RESULTS["failed"]
+    )
     logger.info("耗时: %.1f 秒", elapsed)
 
     if RESULTS["errors"]:

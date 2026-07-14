@@ -157,7 +157,7 @@ def forecast_long_cpi(
     logger.info("长期预测完成")
     logger.info("   预测期：%s 至 %s", res.index.min().date(), res.index.max().date())
     logger.info("   全年CPI环比连乘累计涨幅：%.2f%%", total_growth)
-    logger.info("   年末CPI同比预测：%.2f%%", res['cpi_yoy'].iloc[-1])
+    logger.info("   年末CPI同比预测：%.2f%%", res["cpi_yoy"].iloc[-1])
 
     # 将 total_growth 存入 DataFrame.attrs 供调用方提取
     res.attrs["total_growth"] = total_growth
@@ -352,14 +352,12 @@ def sub_synthesis_forecast(
     # 仅保留有预测值的子项权重，避免有权重但无预测值时稀释归一化
     # 同时排除整列为 NaN 的子项（模型训练失败导致），防止 NaN 传播到 food_ring
     effective_weights = {
-        col: w for col, w in sub_weights.items()
-        if col in sub_pred.columns and not sub_pred[col].isna().all()
+        col: w for col, w in sub_weights.items() if col in sub_pred.columns and not sub_pred[col].isna().all()
     }
     skipped = {
-        col: w for col, w in sub_weights.items()
-        if col not in sub_pred.columns or (
-            col in sub_pred.columns and sub_pred[col].isna().all()
-        )
+        col: w
+        for col, w in sub_weights.items()
+        if col not in sub_pred.columns or (col in sub_pred.columns and sub_pred[col].isna().all())
     }
     if skipped:
         logger.warning(
@@ -386,7 +384,7 @@ def sub_synthesis_forecast(
     fw = food_weight_total / 100.0
     if nonfood_pred is not None:
         # 防御性 NaN 处理：nonfood_pred 含 NaN 时用 0 替代
-        if hasattr(nonfood_pred, 'isna') and nonfood_pred.isna().any():
+        if hasattr(nonfood_pred, "isna") and nonfood_pred.isna().any():
             logger.warning("非食品预测含 %d 个 NaN，已替换为 0", nonfood_pred.isna().sum())
             nonfood_pred = nonfood_pred.copy()
             nonfood_pred = nonfood_pred.fillna(0.0)
@@ -455,6 +453,7 @@ def forecast_sub_items_hybrid(
             resolved_exog = exog_col
             if exog_col not in exog_fut.columns:
                 from .config import SUB_EXOG_FALLBACK
+
                 fallback = SUB_EXOG_FALLBACK.get(exog_col)
                 if fallback and fallback in exog_fut.columns:
                     resolved_exog = fallback
@@ -650,9 +649,7 @@ def forecast_staged_cpi(
     elif short_cpi_nan and not long_cpi_nan:
         combined_se = long_se
     elif not long_cpi_nan and not short_cpi_nan:
-        combined_se = np.sqrt(
-            (alpha_long * long_se) ** 2 + (alpha_short * short_se) ** 2
-        )
+        combined_se = np.sqrt((alpha_long * long_se) ** 2 + (alpha_short * short_se) ** 2)
     else:
         combined_se = np.zeros(steps)
     res["lower"] = res["cpi_ring"] - z * combined_se
@@ -671,7 +668,7 @@ def forecast_staged_cpi(
     logger.info("   预测期：%s 至 %s", res.index.min().date(), res.index.max().date())
     logger.info("   融合权重：长窗口 α=%.3f  短窗口 α=%.3f", alpha_long, alpha_short)
     logger.info("   全年CPI环比连乘累计涨幅：%.2f%%", total_growth)
-    logger.info("   年末CPI同比预测：%.2f%%", res['cpi_yoy'].iloc[-1])
+    logger.info("   年末CPI同比预测：%.2f%%", res["cpi_yoy"].iloc[-1])
 
     # 将 total_growth 存入 DataFrame.attrs 供调用方提取
     res.attrs["total_growth"] = total_growth

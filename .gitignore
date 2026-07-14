@@ -157,6 +157,8 @@ scripts/check_wechat_config.py
 # Backend runtime cache (computation results, not source)
 backend/data/cache/
 backend/data/cache/**/*
+backend/data/market_insight_user_states.json
+data/training_locks/
 
 # Root-level temp/one-off scripts
 /dump_argentina.py

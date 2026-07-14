@@ -115,10 +115,7 @@ def _build_covariance_matrix(
     for c in countries:
         errs = historical_errors.get(c, [])
         if len(errs) < _MIN_MINT_ERROR_MONTHS:
-            raise ValueError(
-                f"Country '{c}' 仅 {len(errs)} 个月回测残差，"
-                f"MinT 至少需要 {_MIN_MINT_ERROR_MONTHS} 个月"
-            )
+            raise ValueError(f"Country '{c}' 仅 {len(errs)} 个月回测残差，MinT 至少需要 {_MIN_MINT_ERROR_MONTHS} 个月")
         aligned.append(np.array(errs, dtype=np.float64))
         min_len = len(errs) if min_len is None else min(min_len, len(errs))
 
@@ -128,6 +125,20 @@ def _build_covariance_matrix(
 
     errors_matrix = np.column_stack(aligned)  # (T, n)
     cov = np.cov(errors_matrix, rowvar=False)  # (n, n)
+
+    # ── other_countries 协方差收缩 ──────────────────────────────
+    # other_countries 是"智利+玻利维亚+其他小国"的合计，非独立国家，
+    # 其与巴西/阿根廷等国的残差协方差没有直接经济意义。
+    # 将其协方差项收缩为 0（仅保留对角方差），避免虚假协方差污染 MinT 权重。
+    _OTHER_KEY = "other_countries"
+    if _OTHER_KEY in countries:
+        idx = countries.index(_OTHER_KEY)
+        cov_copy = cov.copy()
+        # 保留对角方差，将非对角项（该行/列的协方差）置 0
+        cov_copy[idx, :] = 0.0
+        cov_copy[:, idx] = 0.0
+        cov_copy[idx, idx] = cov[idx, idx]  # 恢复对角方差
+        return cov_copy
     return cov
 
 
@@ -302,11 +313,7 @@ def reconcile_mint(
     n = len(countries)
 
     # 检查每个国家的历史残差长度
-    short_countries = [
-        c
-        for c in countries
-        if len(historical_errors.get(c, [])) < _MIN_MINT_ERROR_MONTHS
-    ]
+    short_countries = [c for c in countries if len(historical_errors.get(c, [])) < _MIN_MINT_ERROR_MONTHS]
     if short_countries:
         return ReconciliationResult(
             algorithm="mint",

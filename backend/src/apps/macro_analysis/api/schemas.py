@@ -1,5 +1,4 @@
-﻿"""宏观分析 Pydantic 请求/响应模型"""
-
+"""宏观分析 Pydantic 请求/响应模型"""
 
 from pydantic import BaseModel, Field
 
@@ -52,7 +51,7 @@ class MacroRuntimeConfigRequest(BaseModel):
     # 训练窗口（单位：月）；0 或 null 表示使用全部历史数据；否则仅用最近 N 个月
     train_window_months: int | None = Field(None, ge=0, le=360)
     # 食品子项建模模式："sub_synthesis"=方案A（子项加权合成），"sub_exog"=方案B（子项预测值作为外生变量）
-    food_sub_mode: str = Field("sub_synthesis", pattern="^(sub_synthesis|sub_exog)$")
+    food_sub_mode: str = Field("hybrid", pattern="^(hybrid|sub_synthesis|sub_exog|staged|hw_synthesis)$")
 
 
 class ForecastPointSchema(BaseModel):

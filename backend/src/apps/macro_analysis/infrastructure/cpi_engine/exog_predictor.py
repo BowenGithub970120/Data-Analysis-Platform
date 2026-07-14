@@ -194,8 +194,9 @@ def predict_exog_future(
                     vals[i] = hist.iloc[-(gap_size - i)]
             fut_df[lag_col] = vals
 
-    logger.info("外生变量预测完成：成功 %d/%d，失败 %d",
-                len(success_cols), len(success_cols) + len(fail_cols), len(fail_cols))
+    logger.info(
+        "外生变量预测完成：成功 %d/%d，失败 %d", len(success_cols), len(success_cols) + len(fail_cols), len(fail_cols)
+    )
     if fail_cols:
         logger.error("以下外生变量预测失败: %s", fail_cols)
 

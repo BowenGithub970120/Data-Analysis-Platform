@@ -76,7 +76,11 @@ def train_single_hw(train_dt, endog_col, params):
         elapsed = time.time() - t0
         logger.info(
             "HW 训练完成 %s: AIC=%.2f BIC=%.2f 数据点=%d 耗时=%.1fs",
-            endog_col, model.aic, model.bic, len(endog), elapsed,
+            endog_col,
+            model.aic,
+            model.bic,
+            len(endog),
+            elapsed,
         )
         return model
     except Exception as e:
@@ -122,8 +126,10 @@ def train_sub_models_hw(data, sub_endog_list, hw_params):
         if model is not None:
             logger.info(
                 "  %-20s | AIC=%.2f BIC=%.2f | 数据点=%d",
-                endog_col, model.aic, model.bic,
-                len(model.fittedvalues) if hasattr(model, 'fittedvalues') else 0,
+                endog_col,
+                model.aic,
+                model.bic,
+                len(model.fittedvalues) if hasattr(model, "fittedvalues") else 0,
             )
     return models
 
@@ -225,7 +231,11 @@ def grid_search_hw_params(data, endog_col, param_grid):
 
     logger.info(
         "grid_search_hw_params: %s 最优 BIC=%.2f, trend=%s, seasonal=%s, damped=%s",
-        endog_col, best_result["bic"], best_result["trend"], best_result["seasonal"], best_result["damped_trend"],
+        endog_col,
+        best_result["bic"],
+        best_result["trend"],
+        best_result["seasonal"],
+        best_result["damped_trend"],
     )
     return best_result
 
@@ -275,11 +285,11 @@ def eval_sub_items_hw(data, hw_models, start, end, sub_endog_list=None):
         else:
             # 从已有模型提取参数用于滚动训练
             params = {
-                "trend": getattr(model.model, 'trend', 'add'),
-                "seasonal": getattr(model.model, 'seasonal', 'add'),
-                "seasonal_periods": getattr(model.model, 'seasonal_periods', 12),
-                "damped_trend": getattr(model.model, 'damped_trend', False),
-                "use_boxcox": getattr(model.model, 'use_boxcox', False),
+                "trend": getattr(model.model, "trend", "add"),
+                "seasonal": getattr(model.model, "seasonal", "add"),
+                "seasonal_periods": getattr(model.model, "seasonal_periods", 12),
+                "damped_trend": getattr(model.model, "damped_trend", False),
+                "use_boxcox": getattr(model.model, "use_boxcox", False),
             }
 
         preds = []
@@ -289,7 +299,7 @@ def eval_sub_items_hw(data, hw_models, start, end, sub_endog_list=None):
         date_range = pd.date_range(start=start_dt, end=end_dt, freq="MS")
         for dt in date_range:
             # 用 dt 之前的数据训练
-            train_data = data.loc[:dt - pd.DateOffset(months=1)]
+            train_data = data.loc[: dt - pd.DateOffset(months=1)]
             if len(train_data) < 24:
                 continue
 
@@ -313,33 +323,40 @@ def eval_sub_items_hw(data, hw_models, start, end, sub_endog_list=None):
 
         valid_count = len(preds)
         if valid_count == 0:
-            results.append({
-                "子项": endog_col,
-                "RMSE": np.nan,
-                "方向胜率": np.nan,
-                "有效预测数": 0,
-            })
+            results.append(
+                {
+                    "子项": endog_col,
+                    "RMSE": np.nan,
+                    "方向胜率": np.nan,
+                    "有效预测数": 0,
+                }
+            )
             continue
 
         # 计算 RMSE
         errors = np.array(preds) - np.array(actuals)
-        rmse = np.sqrt(np.mean(errors ** 2))
+        rmse = np.sqrt(np.mean(errors**2))
 
         # 计算方向胜率
         pred_signs = np.sign(np.array(preds))
         actual_signs = np.sign(np.array(actuals))
         direction_accuracy = np.mean(pred_signs == actual_signs)
 
-        results.append({
-            "子项": endog_col,
-            "RMSE": round(rmse, 4),
-            "方向胜率": round(direction_accuracy, 4),
-            "有效预测数": valid_count,
-        })
+        results.append(
+            {
+                "子项": endog_col,
+                "RMSE": round(rmse, 4),
+                "方向胜率": round(direction_accuracy, 4),
+                "有效预测数": valid_count,
+            }
+        )
 
         logger.info(
             "eval_sub_items_hw: %s RMSE=%.4f 方向胜率=%.2f%% 有效点=%d",
-            endog_col, rmse, direction_accuracy * 100, valid_count,
+            endog_col,
+            rmse,
+            direction_accuracy * 100,
+            valid_count,
         )
 
     # 汇总日志
@@ -349,7 +366,10 @@ def eval_sub_items_hw(data, hw_models, start, end, sub_endog_list=None):
         avg_da = np.mean([r["方向胜率"] for r in valid_results if not np.isnan(r["方向胜率"])])
         logger.info(
             "HW 回溯评估汇总: %d/%d 子项有效, 平均 RMSE=%.4f, 平均方向胜率=%.2f%%",
-            len(valid_results), len(results), avg_rmse, avg_da * 100,
+            len(valid_results),
+            len(results),
+            avg_rmse,
+            avg_da * 100,
         )
     else:
         logger.warning("HW 回溯评估: 无有效结果")

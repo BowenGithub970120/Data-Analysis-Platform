@@ -19,12 +19,12 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 import pandas as pd
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 
-from backend.core.auth import extract_ws_bearer_token, get_current_user
+from backend.core.auth import get_current_user
 from backend.core.auth import (
     get_current_user as _get_current_user,  # noqa: E402,F401  # 用于 /report 等需要"原样 dict"传递的端点
 )

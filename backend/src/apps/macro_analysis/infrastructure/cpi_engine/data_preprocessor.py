@@ -105,7 +105,7 @@ def check_stationarity(data: pd.DataFrame, alpha: float = 0.05) -> dict:
 
         adf_p = adfuller(ser)[1]
         stationarity[col] = adf_p < alpha
-        logger.info("   变量%s: %s (p=%.4f)", col, '平稳' if stationarity[col] else '非平稳', adf_p)
+        logger.info("   变量%s: %s (p=%.4f)", col, "平稳" if stationarity[col] else "非平稳", adf_p)
 
     return stationarity
 

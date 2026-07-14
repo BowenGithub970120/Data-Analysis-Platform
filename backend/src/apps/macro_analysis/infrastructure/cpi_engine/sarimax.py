@@ -98,7 +98,12 @@ def train_long_models(
         train_dt = data.loc[:end_date]
 
     logger.info("训练长期预测模型")
-    logger.info("   训练数据范围：%s 至 %s（共 %d 个月）", train_dt.index.min().date(), train_dt.index.max().date(), len(train_dt))
+    logger.info(
+        "   训练数据范围：%s 至 %s（共 %d 个月）",
+        train_dt.index.min().date(),
+        train_dt.index.max().date(),
+        len(train_dt),
+    )
 
     cpi_dates = train_dt["cpi_ring"].dropna().index
     train_end_date = cpi_dates.max() if len(cpi_dates) > 0 else train_dt.index.max()
@@ -193,7 +198,9 @@ def grid_search_order(
 
     combos = list(itertools.product(ps, ds, qs, Ps, Ds, Qs))
     total = len(combos)
-    logger.info("  网格搜索: %s | %d 个组合 (p∈%s d∈%s q∈%s P∈%s D∈%s Q∈%s s=%d)", endog_col, total, ps, ds, qs, Ps, Ds, Qs, s)
+    logger.info(
+        "  网格搜索: %s | %d 个组合 (p∈%s d∈%s q∈%s P∈%s D∈%s Q∈%s s=%d)", endog_col, total, ps, ds, qs, Ps, Ds, Qs, s
+    )
 
     exog = train_dt[exog_cols].dropna()
     endog = train_dt.loc[exog.index, endog_col]
@@ -360,7 +367,12 @@ def train_long_model_food_sub_exog(
         train_dt = data.loc[:end_date]
 
     logger.info("训练长期预测模型（方案B：子项外生变量）")
-    logger.info("   训练数据范围：%s 至 %s（共 %d 个月）", train_dt.index.min().date(), train_dt.index.max().date(), len(train_dt))
+    logger.info(
+        "   训练数据范围：%s 至 %s（共 %d 个月）",
+        train_dt.index.min().date(),
+        train_dt.index.max().date(),
+        len(train_dt),
+    )
 
     cpi_dates = train_dt["cpi_ring"].dropna().index
     train_end_date = cpi_dates.max() if len(cpi_dates) > 0 else train_dt.index.max()
@@ -543,7 +555,12 @@ def train_staged_models(
 
     logger.info("=" * 60)
     logger.info("分阶段训练 — 长窗口模型")
-    logger.info("   数据范围：%s ~ %s（共 %d 个月）", long_train.index.min().date(), long_train.index.max().date(), len(long_train))
+    logger.info(
+        "   数据范围：%s ~ %s（共 %d 个月）",
+        long_train.index.min().date(),
+        long_train.index.max().date(),
+        len(long_train),
+    )
     logger.info("   食品外生变量: %s", long_food_exog)
     logger.info("   非食品外生变量: %s", long_nonfood_exog)
     logger.info("=" * 60)
@@ -566,7 +583,12 @@ def train_staged_models(
 
     logger.info("=" * 60)
     logger.info("分阶段训练 — 短窗口模型")
-    logger.info("   数据范围：%s ~ %s（共 %d 个月）", short_train.index.min().date(), short_train.index.max().date(), len(short_train))
+    logger.info(
+        "   数据范围：%s ~ %s（共 %d 个月）",
+        short_train.index.min().date(),
+        short_train.index.max().date(),
+        len(short_train),
+    )
     logger.info("   食品外生变量: %s", short_food_exog)
     logger.info("   非食品外生变量: %s", short_nonfood_exog)
     logger.info("=" * 60)
@@ -653,8 +675,12 @@ def compute_staged_fusion_weights(
         try:
             lf_exog_vec = data.loc[[dt], long_exog["food"]]
             lnf_exog_vec = data.loc[[dt], long_exog["nonfood"]]
-            if (not lf_exog_vec.isna().any().any() and not lnf_exog_vec.isna().any().any()
-                    and long_food is not None and long_nf is not None):
+            if (
+                not lf_exog_vec.isna().any().any()
+                and not lnf_exog_vec.isna().any().any()
+                and long_food is not None
+                and long_nf is not None
+            ):
                 lf_p = long_food.get_forecast(1, exog=lf_exog_vec).predicted_mean.iloc[0]
                 lnf_p = long_nf.get_forecast(1, exog=lnf_exog_vec).predicted_mean.iloc[0]
                 pred_long = lf_p * w_mean + lnf_p * (1 - w_mean)
@@ -667,8 +693,12 @@ def compute_staged_fusion_weights(
         try:
             sf_exog_vec = data.loc[[dt], short_exog["food"]]
             snf_exog_vec = data.loc[[dt], short_exog["nonfood"]]
-            if (not sf_exog_vec.isna().any().any() and not snf_exog_vec.isna().any().any()
-                    and short_food is not None and short_nf is not None):
+            if (
+                not sf_exog_vec.isna().any().any()
+                and not snf_exog_vec.isna().any().any()
+                and short_food is not None
+                and short_nf is not None
+            ):
                 sf_p = short_food.get_forecast(1, exog=sf_exog_vec).predicted_mean.iloc[0]
                 snf_p = short_nf.get_forecast(1, exog=snf_exog_vec).predicted_mean.iloc[0]
                 pred_short = sf_p * w_mean + snf_p * (1 - w_mean)
@@ -849,7 +879,10 @@ def train_sub_models_hybrid(
     total = len(sub_endog_map)
     logger.info(
         "Hybrid 训练汇总: %d 子项 | SARIMAX: %d | HW: %d | 失败: %d",
-        total, sarimax_count, hw_count, failed_count,
+        total,
+        sarimax_count,
+        hw_count,
+        failed_count,
     )
 
     return models, model_types

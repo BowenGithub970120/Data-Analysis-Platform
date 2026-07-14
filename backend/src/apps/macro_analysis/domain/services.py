@@ -24,6 +24,7 @@ logger = logging.getLogger(__name__)
 def _get_sub_weight_cols() -> list[str]:
     """获取子项权重列名列表（从 config 的 SUB_WEIGHT_TO_ENDOG 派生，避免硬编码重复）。"""
     from backend.src.apps.macro_analysis.infrastructure.cpi_engine.config import SUB_WEIGHT_TO_ENDOG
+
     return list(SUB_WEIGHT_TO_ENDOG.keys())
 
 
@@ -375,6 +376,7 @@ class MacroAnalysisService:
                 fitted_raw = fitted_df.loc[dt_idx, "cpi_ring"]
                 if pd.notna(fitted_raw):
                     fitted_val = float(fitted_raw)
+
             # NaN 安全：food_ring / nonfood_ring / lower / upper 缺失时用 None 兜底
             def _safe_float(key: str) -> float | None:
                 if key in pred_df.columns:

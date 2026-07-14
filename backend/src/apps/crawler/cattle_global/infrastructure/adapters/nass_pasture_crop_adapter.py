@@ -17,7 +17,6 @@ from __future__ import annotations
 import logging
 import os
 import sqlite3
-from typing import Any
 
 import requests
 
@@ -29,12 +28,30 @@ NASS_API_BASE = "https://quickstats.nass.usda.gov/api/api_GET/"
 
 # 各州的FIPS代码（主要牧牛州优先）
 PASTURE_STATES = {
-    "TX": "Texas", "NE": "Nebraska", "KS": "Kansas", "OK": "Oklahoma",
-    "MO": "Missouri", "IA": "Iowa", "SD": "South Dakota", "MT": "Montana",
-    "CO": "Colorado", "WY": "Wyoming", "ND": "North Dakota", "MN": "Minnesota",
-    "AR": "Arkansas", "LA": "Louisiana", "MS": "Mississippi", "AL": "Alabama",
-    "FL": "Florida", "GA": "Georgia", "WI": "Wisconsin", "IL": "Illinois",
-    "IN": "Indiana", "OH": "Ohio", "KY": "Kentucky", "TN": "Tennessee",
+    "TX": "Texas",
+    "NE": "Nebraska",
+    "KS": "Kansas",
+    "OK": "Oklahoma",
+    "MO": "Missouri",
+    "IA": "Iowa",
+    "SD": "South Dakota",
+    "MT": "Montana",
+    "CO": "Colorado",
+    "WY": "Wyoming",
+    "ND": "North Dakota",
+    "MN": "Minnesota",
+    "AR": "Arkansas",
+    "LA": "Louisiana",
+    "MS": "Mississippi",
+    "AL": "Alabama",
+    "FL": "Florida",
+    "GA": "Georgia",
+    "WI": "Wisconsin",
+    "IL": "Illinois",
+    "IN": "Indiana",
+    "OH": "Ohio",
+    "KY": "Kentucky",
+    "TN": "Tennessee",
 }
 
 

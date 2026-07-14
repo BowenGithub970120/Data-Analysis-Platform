@@ -1,5 +1,4 @@
-﻿"""Ollama API 请求/响应模型"""
-
+"""Ollama API 请求/响应模型"""
 
 from pydantic import BaseModel, Field
 

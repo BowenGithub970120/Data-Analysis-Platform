@@ -129,9 +129,9 @@ SUB_ENDOG_MAP = {
     "food_veg_ring": "veg28",
     "food_fruit_ring": "fruit6",
     "food_aquatic_ring": "aquatic4",
-    "food_grain_ring": None,      # TODO: 粮食外生变量待确认
-    "food_dairy_ring": None,      # TODO: 奶类外生变量待确认
-    "food_tobacco_ring": None,    # TODO: 烟酒外生变量待确认
+    "food_grain_ring": None,  # TODO: 粮食外生变量待确认
+    "food_dairy_ring": None,  # TODO: 奶类外生变量待确认
+    "food_tobacco_ring": None,  # TODO: 烟酒外生变量待确认
 }
 
 # 子项权重列名 → 内生变量列名的映射（与 SUB_ENDOG_MAP 对应，但 key 是 weight_df 中的列名）
@@ -143,8 +143,8 @@ SUB_WEIGHT_TO_ENDOG = {
     "vegetable_weight": "food_veg_ring",
     "fruit_weight": "food_fruit_ring",
     "aquatic_weight": "food_aquatic_ring",
-    "grain_weight": "food_grain_ring",      # TODO: 待数据源确认
-    "dairy_weight": "food_dairy_ring",      # TODO: 待数据源确认
+    "grain_weight": "food_grain_ring",  # TODO: 待数据源确认
+    "dairy_weight": "food_dairy_ring",  # TODO: 待数据源确认
     "tobacco_weight": "food_tobacco_ring",  # TODO: 待数据源确认
 }
 
@@ -186,9 +186,9 @@ STAGED_SHORT_EXOG = {
 
 # 分阶段训练的窗口配置
 STAGED_WINDOW_CONFIG = {
-    "long_cut_date": "2009-07-01",   # 长窗口起点（non_food_ring 起始）
+    "long_cut_date": "2009-07-01",  # 长窗口起点（non_food_ring 起始）
     "short_cut_date": "2016-01-01",  # 短窗口起点（food_oil/meat 起始）
-    "eval_window_months": 36,        # 融合权重评估窗口（最近N个月回溯）
+    "eval_window_months": 36,  # 融合权重评估窗口（最近N个月回溯）
 }
 
 # ═══════════════════════════════════════════════════════════════

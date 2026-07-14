@@ -18,12 +18,10 @@
 
 from __future__ import annotations
 
-import os
 import re
 import sqlite3
 from datetime import datetime
 from pathlib import Path
-from typing import Any
 
 DB_DIR = Path(__file__).parent
 REPORT_PATH = DB_DIR / "audit_report_2026-07-07.md"

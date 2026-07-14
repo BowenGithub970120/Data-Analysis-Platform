@@ -7,9 +7,9 @@
 5. 删除空的 cattle_oecd.db
 """
 
-import sqlite3
 import os
 import shutil
+import sqlite3
 from datetime import datetime
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -189,7 +189,7 @@ def delete_duplicate_databases():
         os.makedirs(BACKUP_DIR, exist_ok=True)
         shutil.copy2(nz_dup, os.path.join(BACKUP_DIR, 'cattle_nz_1783372596.db'))
         os.remove(nz_dup)
-        print(f"  DELETED: cattle_nz_1783372596.db (duplicate of cattle_new_zealand.db)")
+        print("  DELETED: cattle_nz_1783372596.db (duplicate of cattle_new_zealand.db)")
         results.append('cattle_nz_1783372596.db')
     
     # 4b. cattle_oecd.db - 空库
@@ -211,10 +211,10 @@ def delete_duplicate_databases():
             os.makedirs(BACKUP_DIR, exist_ok=True)
             shutil.copy2(oecd, os.path.join(BACKUP_DIR, 'cattle_oecd.db'))
             os.remove(oecd)
-            print(f"  DELETED: cattle_oecd.db (empty database)")
+            print("  DELETED: cattle_oecd.db (empty database)")
             results.append('cattle_oecd.db')
         else:
-            print(f"  SKIP: cattle_oecd.db has data, not deleting")
+            print("  SKIP: cattle_oecd.db has data, not deleting")
     
     print(f"Duplicate/empty databases deleted: {len(results)}")
 

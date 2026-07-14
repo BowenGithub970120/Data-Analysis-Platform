@@ -764,7 +764,6 @@ def _build_market_insight_result(
             logger.warning("层次调和跳过：BU总量或各国预测数据不足")
             result["reconciliationResults"] = None
         else:
-
             # 获取历史残差数据（用于OLS和MinT）
             # 残差来自模型 hold-out backtest（不是纯 in-sample），对于 OLS 协方差估计是可接受的
             # 注：测试集残差只有 3-5 个点，远不够做 OLS（需要 N > K），因此优先用 backtest 残差
@@ -816,8 +815,7 @@ def _build_market_insight_result(
             )
             # ReconciliationResult 是 dataclass，用 asdict 转为 dict 后 JSON 序列化
             result["reconciliationResults"] = {
-                algo: _json_safe(asdict(r))
-                for algo, r in reconciliation_results.items()
+                algo: _json_safe(asdict(r)) for algo, r in reconciliation_results.items()
             }
     except Exception as e:
         logger.warning("层次调和失败（不影响主流程）: %s", e)

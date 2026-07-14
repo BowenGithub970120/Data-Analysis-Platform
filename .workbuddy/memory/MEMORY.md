@@ -29,6 +29,7 @@
 - **API 路径铁律**: 所有 API 前缀统一在 `app.config.ts` 的 `API_PREFIX` 常量管理，禁止任何文件硬编码 `/api/python/` 旧路径
 - 禁止 .ts 动态 import element-plus，一律静态 | Sass @use 子文件须自引依赖
 - WebSocket: 后端必须回传匹配 subprotocol，`extract_ws_bearer_token` 在 `backend/core/auth.py`
+- **FastAPI WebSocket 依赖铁律**: WebSocket 端点必须在独立 Router 中，禁止放在有 `dependencies=[Depends(get_current_user)]` 的 Router 里。`dependencies=[]` 无法覆盖路由级依赖中带 `request: Request` 参数的注入（FastAPI 已知行为），会导致 `HTTPBearer.__call__() missing request`
 - 菜单排序: 顶层路由必须有 `meta.order`(1-10) | ECharts: init 前检查 DOM 尺寸+ResizeObserver
 - 数据库迁移: 新增 ORM 列须有 `server_default`/`default` | Cache API 需 super_admin
 - 布局 flex 链: `.layout-content`→`.page-content`→`.art-full-height`→`.art-table-card`→`.art-table`→`.art-table__body-wrapper`，每层 flex-col + flex:1 + min-height:0
@@ -95,6 +96,10 @@
 - **Insight 数据源双模式**: preset(SQLite 9 指标) / custom(Excel 上传)，FeatureColumnTreeSelect.vue 子组件(272行) 树形选择特征列；预置 3 组(进口/到港/装船) 选父自动全选子；selected_feature_columns 后端持久化到 config.json
 - **FeatureColumnTreeSelect 动态树** ✅: 按 `ordered_fields_map` 递归构建，删除 3 个硬编码构建函数 ~120 行
 - **特征列树共享构建器** ✅: `useFeatureColumnTree.ts` 统一导出 `buildInsightFeatureColumnTree()`，FactorAnalysisPanel(ElTreeSelect)/FeatureColumnTreeSelect(ElTree)/季节分解(ElTreeSelect) 三处共用；季节性下拉由 `ElSelect` 改为 `ElTreeSelect` 按 `source_name` 分组
+- **Insight 预测模型审计修复 (2026-07-12)**: P3 router unreachable return删除；P1 models.py注释修正；P2 label_to_key改用注册器；P2 orchestrator 死字段(backtestRows/archiveRows/featurePool)删除；P2 failed_models注入get_last_failed_models()(此前始终为空) ；新增 registry.get_label_to_key_map()；未处理: market_sktime重叠(P0)、switchDisplayedModel残留(P1)、散落测试文件(P2)
+- **Insight 层次调和 (2026-07-13)**: 三种算法(比例/OLS/MinT)，前端radio切换+校准后预测列+绿色校准线，诊断卡片调和统计；`forecast_reconciliation` 表落库；`ReconciliationResult` dataclass 用 `asdict()` JSON序列化；`bu_total is None` 跳过调和
+- **Insight 合成国精简 (2026-07-13)**: Bottom-Up 9→7国，智利/玻利维亚归入 other_countries；`other_countries` 列由 `total_import - sum(6国)` 计算，天然包含小国数据
+- **FastAPI WebSocket 依赖铁律 (2026-07-13)**: `dependencies=[]` 无法覆盖路由级带 `request: Request` 的依赖 → WebSocket 端点必须放在独立 Router 中；`market_insight_ws_router.py` 从主 router 拆出
 
 ## 核心模块
 - factor_engine: 5子模块(86+8=94算子/AST沙箱)，RANK→MultiIndex 用.values提取
