@@ -612,6 +612,10 @@ class CPICpiForecast:
             cpi_fv.name = "cpi_ring"
             result = pd.DataFrame(cpi_fv)
             result.index.name = "date"
+            logger.info(
+                "HW 合成拟合值: %d 个月 | cpi_ring 均值=%.4f",
+                len(result), result["cpi_ring"].mean(),
+            )
             return result
 
         if self.food_sub_mode == "sub_synthesis" and self.model_food_long is None:
@@ -751,6 +755,8 @@ class CPICpiForecast:
 
         # ══ HW 合成：子项 Holt-Winters 加权合成 food_ring ══
         if self.food_sub_mode == "hw_synthesis":
+            import numpy as np
+
             from .forecaster import _compute_cpi_yoy, sub_synthesis_forecast
             from .hw_subitem import forecast_sub_items_hw
 
@@ -797,6 +803,15 @@ class CPICpiForecast:
             # 附加子项预测列
             for col in sub_pred.columns:
                 result[col] = sub_pred[col].values
+
+            # 子项预测汇总日志
+            sub_cols = [c for c in result.columns if c.startswith("food_") and c.endswith("_ring")]
+            if sub_cols:
+                logger.info("HW 子项预测汇总（未来 %d 期）:", steps)
+                for col in sub_cols:
+                    vals = result[col].values
+                    mean_val = np.nanmean(vals) if len(vals) > 0 else float('nan')
+                    logger.info("  %-20s | 均值=%.4f | 范围=[%.4f, %.4f]", col, mean_val, np.nanmin(vals), np.nanmax(vals))
 
             return result
 
@@ -867,7 +882,6 @@ class CPICpiForecast:
                     exog_fut[col] = sub_pred[col]
 
             # 临时替换 best_long_exog["food"] 为子项列名（防御性拷贝，避免修改实例状态）
-            saved_food_exog = list(self.best_long_exog["food"])
             food_exog_for_fc = self._sub_exog_cols
 
             try:

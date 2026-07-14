@@ -17,6 +17,26 @@ from .config import SUB_HW_DEFAULT_PARAMS
 logger = logging.getLogger(__name__)
 
 
+def export_sub_item_predictions(hw_models, steps, index=None):
+    """导出子项预测结果为 DataFrame，供前端/日志消费。
+
+    Parameters
+    ----------
+    hw_models : dict[str, HoltWintersResults | None]
+    steps : int
+    index : pd.Index, optional
+
+    Returns
+    -------
+    pd.DataFrame
+        列为 endog_col，index 为给定 index 或 range(steps)
+    """
+    result = forecast_sub_items_hw(hw_models, steps)
+    if index is not None:
+        result.index = index[:steps]
+    return result
+
+
 def train_single_hw(train_dt, endog_col, params):
     """训练单个子项的 Holt-Winters 模型。
 
@@ -93,6 +113,18 @@ def train_sub_models_hw(data, sub_endog_list, hw_params):
 
     success_count = sum(1 for m in models.values() if m is not None)
     logger.info("HW 子项模型训练完成: %d/%d 成功", success_count, len(sub_endog_list))
+    # 列出失败的子项
+    failed = [k for k, v in models.items() if v is None]
+    if failed:
+        logger.warning("HW 训练失败的子项 (%d): %s", len(failed), ", ".join(failed))
+    # 列出成功的子项及 AIC/BIC
+    for endog_col, model in models.items():
+        if model is not None:
+            logger.info(
+                "  %-20s | AIC=%.2f BIC=%.2f | 数据点=%d",
+                endog_col, model.aic, model.bic,
+                len(model.fittedvalues) if hasattr(model, 'fittedvalues') else 0,
+            )
     return models
 
 
@@ -222,7 +254,7 @@ def eval_sub_items_hw(data, hw_models, start, end, sub_endog_list=None):
     Returns
     -------
     pd.DataFrame
-        列: [endog_col, rmse, direction_accuracy, valid_count]
+        列: [子项, RMSE, 方向胜率, 有效预测数]
     """
     if sub_endog_list is None:
         sub_endog_list = list(hw_models.keys())
@@ -282,10 +314,10 @@ def eval_sub_items_hw(data, hw_models, start, end, sub_endog_list=None):
         valid_count = len(preds)
         if valid_count == 0:
             results.append({
-                "endog_col": endog_col,
-                "rmse": np.nan,
-                "direction_accuracy": np.nan,
-                "valid_count": 0,
+                "子项": endog_col,
+                "RMSE": np.nan,
+                "方向胜率": np.nan,
+                "有效预测数": 0,
             })
             continue
 
@@ -299,15 +331,27 @@ def eval_sub_items_hw(data, hw_models, start, end, sub_endog_list=None):
         direction_accuracy = np.mean(pred_signs == actual_signs)
 
         results.append({
-            "endog_col": endog_col,
-            "rmse": round(rmse, 4),
-            "direction_accuracy": round(direction_accuracy, 4),
-            "valid_count": valid_count,
+            "子项": endog_col,
+            "RMSE": round(rmse, 4),
+            "方向胜率": round(direction_accuracy, 4),
+            "有效预测数": valid_count,
         })
 
         logger.info(
             "eval_sub_items_hw: %s RMSE=%.4f 方向胜率=%.2f%% 有效点=%d",
             endog_col, rmse, direction_accuracy * 100, valid_count,
         )
+
+    # 汇总日志
+    valid_results = [r for r in results if r["有效预测数"] > 0]
+    if valid_results:
+        avg_rmse = np.mean([r["RMSE"] for r in valid_results if not np.isnan(r["RMSE"])])
+        avg_da = np.mean([r["方向胜率"] for r in valid_results if not np.isnan(r["方向胜率"])])
+        logger.info(
+            "HW 回溯评估汇总: %d/%d 子项有效, 平均 RMSE=%.4f, 平均方向胜率=%.2f%%",
+            len(valid_results), len(results), avg_rmse, avg_da * 100,
+        )
+    else:
+        logger.warning("HW 回溯评估: 无有效结果")
 
     return pd.DataFrame(results)
