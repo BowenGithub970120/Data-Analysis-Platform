@@ -429,9 +429,10 @@ def _predict_single_country(
         split_idx_for_test = len(df)
 
     try:
-        # ── 在全量 df 上回测，一次回测同时产出训练集和测试集指标 ──
+        # ── 仅用训练集做模型选择和回测，避免测试集数据影响模型选择 ──
+        train_df = df.iloc[:split_idx_for_test].copy()
         model, all_models, _, _ = choose_total_model(
-            df,  # 全量 df，避免二次回测
+            train_df,  # 仅训练集，防止测试集数据污染模型选择和外推方向
             model_mode=model_mode,
             runtime_config={**runtime_config, "train_mode": True},
             enabled_models=enabled_models,
