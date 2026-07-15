@@ -188,8 +188,9 @@ def _parse_pdf_and_insert(
 
     # 尝试 pdfplumber
     try:
-        import pdfplumber
         from io import BytesIO
+
+        import pdfplumber
 
         with pdfplumber.open(BytesIO(pdf_bytes)) as pdf:
             pages_text: list[str] = []
@@ -212,6 +213,7 @@ def _parse_pdf_and_insert(
     if not text:
         try:
             from io import BytesIO
+
             from PyPDF2 import PdfReader
 
             reader = PdfReader(BytesIO(pdf_bytes))

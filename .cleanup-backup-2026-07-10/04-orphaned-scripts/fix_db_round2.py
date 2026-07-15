@@ -56,7 +56,7 @@ def rename_columns(db_path, table_name, renames):
     
     # Build CREATE TABLE for new table
     col_defs = []
-    for orig_col, new_name in zip(cols, new_names):
+    for orig_col, new_name in zip(cols, new_names, strict=False):
         col_type = orig_col[2]
         not_null = "NOT NULL" if orig_col[3] else ""
         default = f"DEFAULT {orig_col[4]}" if orig_col[4] is not None else ""

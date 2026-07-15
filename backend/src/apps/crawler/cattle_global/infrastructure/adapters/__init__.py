@@ -42,13 +42,17 @@ from backend.src.apps.crawler.cattle_global.infrastructure.adapters.canada_adapt
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.climate_adapter import fetch_climate
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.comtrade_adapter import fetch_comtrade
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.ers_feed_grains_adapter import fetch_ers_feed_grains
-from backend.src.apps.crawler.cattle_global.infrastructure.adapters.ers_livestock_outlook_adapter import fetch_ers_livestock_outlook
+from backend.src.apps.crawler.cattle_global.infrastructure.adapters.ers_livestock_outlook_adapter import (
+    fetch_ers_livestock_outlook,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.eurostat_agri import fetch_eurostat_agri
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.eurostat_comext import fetch_eurostat_comext
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.eurostat_herds import fetch_eurostat_herds
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.mars_adapter import fetch_mars
-from backend.src.apps.crawler.cattle_global.infrastructure.adapters.nass_cattle_inventory_adapter import fetch_nass_cattle_inventory
+from backend.src.apps.crawler.cattle_global.infrastructure.adapters.nass_cattle_inventory_adapter import (
+    fetch_nass_cattle_inventory,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.nass_cold_storage_adapter import fetch_cold_storage
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.new_zealand_adapter import fetch_new_zealand
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.remaining_sources import fetch_fao

@@ -61,8 +61,23 @@ from backend.src.apps.crawler.cattle_global.api.china_beef import (
 from backend.src.apps.crawler.cattle_global.api.climate_extra import (
     router as climate_extra_router,
 )
+from backend.src.apps.crawler.cattle_global.api.cold_storage import (
+    router as cold_storage_router,
+)
 from backend.src.apps.crawler.cattle_global.api.cost_benefit import (
     router as cost_benefit_router,
+)
+from backend.src.apps.crawler.cattle_global.api.ers_feed_grains import (
+    router as ers_feed_grains_router,
+)
+from backend.src.apps.crawler.cattle_global.api.ers_livestock_outlook import (
+    router as ers_livestock_outlook_router,
+)
+from backend.src.apps.crawler.cattle_global.api.mars_market import (
+    router as mars_market_router,
+)
+from backend.src.apps.crawler.cattle_global.api.nass_cattle_inventory import (
+    router as nass_cattle_inventory_router,
 )
 from backend.src.apps.crawler.cattle_global.api.pagination_config import MAX_PAGE
 from backend.src.apps.crawler.cattle_global.api.sample_data import (
@@ -93,26 +108,11 @@ from backend.src.apps.crawler.cattle_global.api.schemas import (
     StopSourceResponse,
     TableSchemaResponse,
 )
-from backend.src.apps.crawler.cattle_global.api.usa_inventory_clean import (
-    router as usa_inventory_clean_router,
-)
-from backend.src.apps.crawler.cattle_global.api.cold_storage import (
-    router as cold_storage_router,
-)
-from backend.src.apps.crawler.cattle_global.api.ers_feed_grains import (
-    router as ers_feed_grains_router,
-)
-from backend.src.apps.crawler.cattle_global.api.ers_livestock_outlook import (
-    router as ers_livestock_outlook_router,
-)
-from backend.src.apps.crawler.cattle_global.api.mars_market import (
-    router as mars_market_router,
-)
-from backend.src.apps.crawler.cattle_global.api.nass_cattle_inventory import (
-    router as nass_cattle_inventory_router,
-)
 from backend.src.apps.crawler.cattle_global.api.us_drought import (
     router as us_drought_router,
+)
+from backend.src.apps.crawler.cattle_global.api.usa_inventory_clean import (
+    router as usa_inventory_clean_router,
 )
 from backend.src.apps.crawler.cattle_global.api.usda_market_price import (
     router as usda_market_price_router,

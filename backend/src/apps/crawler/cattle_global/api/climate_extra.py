@@ -22,11 +22,11 @@
 from __future__ import annotations
 
 import logging
-import sqlite3
 import os
+import sqlite3
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Query
 
 logger = logging.getLogger(__name__)
 

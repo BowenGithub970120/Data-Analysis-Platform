@@ -22,6 +22,7 @@ if str(_project_root) not in sys.path:
 import base64
 
 from beef_crawler.db_modules.wechat_db import get_wechat_config
+
 from services.exchange_service import ExchangeService
 
 config = get_wechat_config()

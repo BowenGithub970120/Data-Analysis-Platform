@@ -305,7 +305,7 @@ def get_table_data(db_path, table, limit=10000):
         cols = [r[1] for r in c.execute(f'PRAGMA table_info("{table}")').fetchall()]
         rows = c.execute(f'SELECT * FROM "{table}" LIMIT {limit}').fetchall()
         con.close()
-        return cols, [dict(zip(cols, r)) for r in rows]
+        return cols, [dict(zip(cols, r, strict=False)) for r in rows]
     except Exception:
         return [], []
 
@@ -498,7 +498,7 @@ def build_chart(records, time_field, value_fields, source_label, table_label, gr
         if not xs:
             continue
         # 排序
-        pairs = sorted(zip(xs, ys), key=lambda x: str(x[0]))
+        pairs = sorted(zip(xs, ys, strict=False), key=lambda x: str(x[0]))
         xs = [p[0] for p in pairs]
         ys = [p[1] for p in pairs]
         fig.add_trace(go.Scatter(
