@@ -26,9 +26,6 @@ class ClimateCollector(BaseCollector):
 
     _TABLES: list[str] = [
         "ao_aao",
-        "atl_sst",
-        "ea_wr",
-        "iod",
         "mei",
         "mjo_vp200",
         "nao",
@@ -37,7 +34,6 @@ class ClimateCollector(BaseCollector):
         "nino_weekly",
         "olr",
         "oni",
-        "pac_warmpool",
         "pdo",
         "qbo",
         "soi",
@@ -46,7 +42,7 @@ class ClimateCollector(BaseCollector):
         "tni",
         "whwp",
         "amo",  # P0: AMO 大西洋多年代际振荡
-        "mjo_rmm_daily",  # P0: BOM MJO RMM 日度相位
+        "omi_daily",  # P0: NOAA OMI daily (MJO index, table name is omi_daily)
         "nino34_bom",  # P0: BOM Relative Niño-3.4
     ]
     # NOTE: Dropped stale tables (data to 2022-2024):

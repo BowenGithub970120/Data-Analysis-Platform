@@ -99,14 +99,6 @@ CLIMATE_INDICES: list[dict[str, Any]] = [
         "url": "https://psl.noaa.gov/data/correlation/tni.data",
         "parser": "columnar_txt",
     },
-    {
-        "key": "pac_warmpool",
-        "table": "pac_warmpool",
-        "desc": "Pacific Warmpool SST",
-        "url": "https://psl.noaa.gov/data/correlation/wpac.data",
-        "parser": "columnar_txt",
-        "deprecated": True,  # NOAA PSL 改版后 404，暂无替代 URL，保留已有数据
-    },
     # ── 太平洋年代际 ──
     {
         "key": "pdo",
@@ -160,14 +152,10 @@ CLIMATE_INDICES: list[dict[str, Any]] = [
         "key": "iod",
         "table": "iod",
         "desc": "Indian Ocean Dipole",
-        # TODO: NOAA PSL 原 URL (https://psl.noaa.gov/data/correlation/dmi.data) 已 404。
-        # 需要找到替代数据源，例如：
-        #   - NOAA CPC: https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_update/dmi_monthly.txt
-        #   - BoM DMI: http://www.bom.gov.au/climate/enso/indices.shtml
-        # 当前保留已有历史数据，新数据需手动导入或更新 URL 后重新抓取。
-        "url": "https://psl.noaa.gov/data/correlation/dmi.data",
+        # NOAA PSL 新 URL (2025-07): HadISST1.1 DMI 月度时序
+        # 宽格式：year + 12 个月值，-9999 为缺测
+        "url": "https://psl.noaa.gov/data/timeseries/month/data/dmi.had.long.data",
         "parser": "columnar_txt",
-        "deprecated": True,  # 数据源 URL 失效，待更新
     },
     # ── 遥相关 ──
     {
@@ -254,6 +242,7 @@ _CLIMATE_PLACEHOLDERS = frozenset(
         -999.0,
         999.9,
         -999.9,
+        -9999.0,  # HadISST DMI 缺测占位符 (NOAA PSL)
     }
 )
 
@@ -345,6 +334,8 @@ async def fetch_climate(source_db_path: str) -> dict:
 
                     if not rows:
                         logger.warning("Climate %s: no data parsed", key)
+                        # 即使没有数据，也确保表结构存在（防止表从未创建）
+                        _ensure_climate_table_empty(conn, table_name)
                         conn.execute(
                             "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,0,datetime('now'))",
                             (SOURCE, key, "latest"),
@@ -627,7 +618,7 @@ def _parse_header_line(line: str) -> list[str]:
         "NINO3": "nino3",
         "NINO3.4": "nino34",
         "NINO4": "nino4",
-        "ANOM": "anomaly",
+        "ANOM": "anom",
         "VALUE": "value",
         "INDEX": "index",
         "PDO": "pdo",
@@ -674,6 +665,37 @@ def _parse_header_line(line: str) -> list[str]:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 数据库操作
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def _ensure_climate_table_empty(conn: sqlite3.Connection, table_name: str) -> None:
+    """确保气候指数表存在（无样本行时的最小建表）。
+
+    当数据源返回空数据时，我们无法从样本行推断列类型，因此创建一个
+    最小表结构（year, month, value），后续成功抓取时 _ensure_climate_table
+    会检测到表已存在并跳过重建。
+
+    Args:
+        conn: SQLite 连接。
+        table_name: 目标表名。
+    """
+    cursor = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+        (table_name,),
+    )
+    if cursor.fetchone():
+        return
+
+    col_defs = [
+        '"id" INTEGER PRIMARY KEY AUTOINCREMENT',
+        '"year" REAL',
+        '"month" REAL',
+        '"value" REAL',
+        'UNIQUE("year", "month")',
+    ]
+    create_sql = f'CREATE TABLE IF NOT EXISTS "{table_name}" ({", ".join(col_defs)})'
+    conn.execute(create_sql)
+    conn.commit()
+    logger.info("Climate: created empty table %s (no data yet)", table_name)
 
 
 def _ensure_climate_table(conn: sqlite3.Connection, table_name: str, sample: dict) -> None:

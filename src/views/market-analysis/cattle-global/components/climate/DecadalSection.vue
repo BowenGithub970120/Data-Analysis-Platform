@@ -166,7 +166,7 @@
         data: dates,
         axisLabel: {
           rotate: dates.length > 30 ? 45 : 0,
-          interval: (index: number) => Number(dates[index]) % 10 === 0
+          interval: (index: number) => Number(String(dates[index]).slice(0, 4)) % 10 === 0
         }
       },
       yAxis: { type: 'value', name: '℃' },

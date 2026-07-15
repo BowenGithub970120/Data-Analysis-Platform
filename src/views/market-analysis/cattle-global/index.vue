@@ -173,72 +173,38 @@
   }
 
   /**
-   * 将 DOM 树中所有 oklch() 颜色替换为浏览器解析后的 RGB 值
-   * 因为 html2canvas 不支持 oklch() 颜色函数
+   * html2canvas 不支持 CSS Color Level 4 颜色函数（如 oklch()、lch()、lab()）。
+   * 遍历 DOM 树，将所有元素的关键颜色属性强制固化为浏览器已解析的 RGB 值。
+   * 同时处理 ECharts SVG 元素的 fill/stroke 属性（可能以 SVG attribute 而非 CSS property 形式存在）。
    */
   function replaceOklchColors(root: HTMLElement): void {
     const allElements = root.querySelectorAll('*')
     const elements = [root, ...Array.from(allElements)] as HTMLElement[]
 
-    // 关键颜色属性 — 这些是最常见的承载颜色的 CSS 属性
-    const criticalProps = [
-      'color',
-      'background-color',
-      'border-color',
-      'border-top-color',
-      'border-right-color',
-      'border-bottom-color',
-      'border-left-color',
-      'fill',
-      'stroke',
-      'box-shadow',
-      'text-shadow'
-    ]
+    const colorStyleProps = ['color', 'background-color', 'fill', 'stroke', 'border-color']
 
-    // 第一步：检测克隆 DOM 的样式表中是否包含 oklch()
-    const styleElements = root.querySelectorAll('style')
-    let hasOklchInStyle = false
-    for (const styleEl of styleElements) {
-      if (styleEl.textContent?.includes('oklch(')) {
-        hasOklchInStyle = true
-        break
+    for (const el of elements) {
+      const cs = getComputedStyle(el)
+      for (const prop of colorStyleProps) {
+        const val = cs.getPropertyValue(prop)
+        if (val && val !== 'rgba(0, 0, 0, 0)' && val !== 'transparent') {
+          el.style.setProperty(prop, val)
+        }
       }
     }
 
-    // 外部样式表（cloneNode 后 link 标签仍引用原 href），总是可能存在 oklch
-    const linkElements = root.querySelectorAll('link[rel="stylesheet"]')
-    const hasExternalStyles = linkElements.length > 0
-
-    if (!hasOklchInStyle && !hasExternalStyles) {
-      // 没有 oklch 样式表，只处理 inline style 中直接出现的 oklch()
-      for (const htmlEl of elements) {
-        for (let i = htmlEl.style.length - 1; i >= 0; i--) {
-          const prop = htmlEl.style[i]
-          const val = htmlEl.style.getPropertyValue(prop)
-          if (val && val.includes('oklch(')) {
-            const computed = getComputedStyle(htmlEl)
-            const resolved = computed.getPropertyValue(prop)
-            if (resolved && !resolved.includes('oklch(')) {
-              htmlEl.style.setProperty(prop, resolved)
-            }
+    // ECharts 可能以 SVG attribute 形式设置 fill/stroke 包含 oklch
+    const svgEls = root.querySelectorAll('[fill], [stroke]')
+    for (const el of svgEls) {
+      for (const attr of ['fill', 'stroke'] as const) {
+        const attrVal = el.getAttribute(attr)
+        if (attrVal?.includes('oklch') || attrVal?.includes('lch(') || attrVal?.includes('lab(')) {
+          const cs = getComputedStyle(el as Element)
+          const resolved = cs.getPropertyValue(attr)
+          if (resolved && resolved !== 'rgba(0, 0, 0, 0)') {
+            el.setAttribute(attr, resolved)
           }
         }
-      }
-      return
-    }
-
-    // 第二步：样式表中包含 oklch()，对所有元素固化关键颜色属性
-    // 用 getComputedStyle 获取浏览器已解析的 RGB 值，写入 inline style 覆盖样式表声明
-    for (const htmlEl of elements) {
-      const computedStyle = getComputedStyle(htmlEl)
-
-      for (const prop of criticalProps) {
-        const computed = computedStyle.getPropertyValue(prop)
-        // 跳过空值、透明色（大量元素默认就是 transparent，无需固化）
-        if (!computed || computed === 'rgba(0, 0, 0, 0)' || computed === 'transparent') {
-          continue
-        }
-        htmlEl.style.setProperty(prop, computed)
       }
     }
   }
@@ -248,7 +214,6 @@
     if (!exportRef.value) {
       throw new Error('导出区域未找到')
     }
-    // 将 exportRef 扩展为包含其后兄弟节点（数据区 .cgv2-data-area）
     const wrapper = document.createElement('div')
     wrapper.style.position = 'absolute'
     wrapper.style.left = '-9999px'
@@ -259,7 +224,6 @@
     ).background
 
     const titleClone = exportRef.value.cloneNode(true) as HTMLElement
-    // 移除导出按钮本身，避免出现在截图中
     const exportBtn = titleClone.querySelector('.cgv2-export-dropdown')
     if (exportBtn) exportBtn.remove()
     wrapper.appendChild(titleClone)
@@ -267,12 +231,26 @@
     const dataArea = document.querySelector('.cattle-global-v2 .cgv2-data-area')
     if (dataArea) {
       const dataClone = dataArea.cloneNode(true) as HTMLElement
+      // cloneNode 不会复制 canvas 像素数据，需逐个补充
+      const srcCanvases = dataArea.querySelectorAll('canvas')
+      const dstCanvases = dataClone.querySelectorAll('canvas')
+      if (srcCanvases.length === dstCanvases.length) {
+        for (let i = 0; i < srcCanvases.length; i++) {
+          const src = srcCanvases[i]
+          const dst = dstCanvases[i]
+          dst.width = src.width
+          dst.height = src.height
+          const ctx = dst.getContext('2d')
+          if (ctx) {
+            ctx.drawImage(src, 0, 0)
+          }
+        }
+      }
       wrapper.appendChild(dataClone)
     }
 
     document.body.appendChild(wrapper)
 
-    // html2canvas 不支持 oklch()，预处理替换为 RGB
     replaceOklchColors(wrapper)
 
     try {

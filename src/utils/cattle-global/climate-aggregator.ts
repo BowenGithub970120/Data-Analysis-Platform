@@ -400,33 +400,19 @@ export async function aggregateClimateData(
     }
 
     // ── A1 ONI（季节→日期，DJF 跨年）──
-    // 源数据 oni.anom 字段实际为 Niño 3.4 区绝对 SST（~24~28℃），
-    // 行情需要的是相对 1991-2020 30 年基期的异常值（±2℃）。
-    // 在客户端按基期减出来，与 NOAA ONI 官方定义一致。
-    const ONI_BASE_START = 1991
-    const ONI_BASE_END = 2020
-    const oniRaw: ClimatePoint[] = []
+    // NOAA ONI 源数据 ANOM 列是 NOAA 官方计算的 Niño 3.4 区 SST 距平值（±2℃），
+    // 已经是相对 1991-2020 基期的异常值，无需客户端再做基期减法。
+    const oni: ClimatePoint[] = []
     for (const r of tbl(result, 'oni')) {
-      const month = SEASON_TO_MONTH[r.season]
+      const month = SEASON_TO_MONTH[r.seas]
       if (month && r.anom != null) {
-        const year = r.season === 'DJF' ? Number(r.year) - 1 : Number(r.year)
-        oniRaw.push({
+        const year = r.seas === 'DJF' ? Number(r.year) - 1 : Number(r.year)
+        oni.push({
           date: normDate(`${year}-${String(month).padStart(2, '0')}`),
           value: num(r.anom)
         })
       }
     }
-    const baseVals = oniRaw.filter((p) => {
-      const y = Number(p.date.slice(0, 4))
-      return y >= ONI_BASE_START && y <= ONI_BASE_END
-    })
-    const baseMean = baseVals.length
-      ? baseVals.reduce((s, p) => s + p.value, 0) / baseVals.length
-      : 0
-    const oni: ClimatePoint[] = oniRaw.map((p) => ({
-      date: p.date,
-      value: Number((p.value - baseMean).toFixed(2))
-    }))
 
     // ── A1b RONI（季节→日期，DJF 跨年）──
     // RONI 的 anom 字段已经是距平值（已去除热带平均并方差调整），
