@@ -172,6 +172,66 @@
     URL.revokeObjectURL(url)
   }
 
+  /**
+   * 将 DOM 树中所有 oklch() 颜色替换为浏览器解析后的 RGB 值
+   * 因为 html2canvas 不支持 oklch() 颜色函数
+   */
+  function replaceOklchColors(root: HTMLElement): void {
+    const allElements = root.querySelectorAll('*')
+    const elements = [root, ...Array.from(allElements)]
+    const colorProps = [
+      'color',
+      'background-color',
+      'background',
+      'border-color',
+      'border-top-color',
+      'border-right-color',
+      'border-bottom-color',
+      'border-left-color',
+      'fill',
+      'stroke',
+      'outline-color',
+      'box-shadow',
+      'text-shadow',
+      'text-decoration-color',
+      'caret-color',
+      'column-rule-color',
+      'accent-color',
+      'scrollbar-color'
+    ]
+
+    for (const el of elements) {
+      const htmlEl = el as HTMLElement
+
+      // 遍历 inline style 中已显式设置的属性
+      for (let i = htmlEl.style.length - 1; i >= 0; i--) {
+        const prop = htmlEl.style[i]
+        const val = htmlEl.style.getPropertyValue(prop)
+        if (val && val.includes('oklch(')) {
+          const computed = getComputedStyle(htmlEl)
+          const resolved = computed.getPropertyValue(prop)
+          if (resolved && !resolved.includes('oklch(')) {
+            htmlEl.style.setProperty(prop, resolved)
+          }
+        }
+      }
+
+      // 也检查 cssText（处理 style 属性一次性设置的情况）
+      if (htmlEl.style.cssText.includes('oklch(')) {
+        const computedStyle = getComputedStyle(htmlEl)
+        for (const cp of colorProps) {
+          const computed = computedStyle.getPropertyValue(cp)
+          if (computed && !computed.includes('oklch(') && computed !== 'rgba(0, 0, 0, 0)') {
+            const original = htmlEl.style.getPropertyValue(cp)
+            if (original && original.includes('oklch(')) {
+              htmlEl.style.setProperty(cp, computed)
+            }
+          }
+        }
+      }
+    }
+  }
+
   /** 获取截图用的 Canvas：截取 exportRef 区域（标题行 + 数据区） */
   async function captureExportCanvas(): Promise<HTMLCanvasElement> {
     if (!exportRef.value) {
@@ -200,6 +260,9 @@
     }
 
     document.body.appendChild(wrapper)
+
+    // html2canvas 不支持 oklch()，预处理替换为 RGB
+    replaceOklchColors(wrapper)
 
     try {
       const canvas = await html2canvas(wrapper, {
