@@ -538,7 +538,8 @@ class SqlDataQueryRepository(DataQueryRepository):
                     params.append(val)
             where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
 
-            # 日期范围过滤：自动检测 date/period/periodo/end_date/ref_date 等日期列
+            # 日期范围过滤：自动检测日期列
+            # 优先 date/period/periodo/end_date/ref_date 单列；若无，回退到 year+month 组合列
             if date_range and columns:
                 date_col = None
                 for candidate in ("date", "period", "periodo", "end_date", "ref_date"):
@@ -553,6 +554,33 @@ class SqlDataQueryRepository(DataQueryRepository):
                     if date_range.get("end"):
                         where_clauses.append(f'"{safe_date_col}" <= ?')
                         params.append(date_range["end"])
+                    where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
+                elif "year" in columns and "month" in columns:
+                    # 气候表等使用 year+month 分列存储（如 2024/6）
+                    safe_year = self._safe_column_name(columns, "year")
+                    safe_month = self._safe_column_name(columns, "month")
+                    if date_range.get("start"):
+                        start_year = int(date_range["start"][:4])
+                        start_month = int(date_range["start"][5:7]) if len(date_range["start"]) >= 7 else 1
+                        where_clauses.append(f'("{safe_year}" > ? OR ("{safe_year}" = ? AND "{safe_month}" >= ?))')
+                        params.extend([start_year, start_year, start_month])
+                    if date_range.get("end"):
+                        end_year = int(date_range["end"][:4])
+                        end_month = int(date_range["end"][5:7]) if len(date_range["end"]) >= 7 else 12
+                        where_clauses.append(f'("{safe_year}" < ? OR ("{safe_year}" = ? AND "{safe_month}" <= ?))')
+                        params.extend([end_year, end_year, end_month])
+                    where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
+                elif "year" in columns:
+                    # 仅 year 列（如 oni/roni 表）：按年份范围过滤
+                    safe_year = self._safe_column_name(columns, "year")
+                    if date_range.get("start"):
+                        start_year = int(date_range["start"][:4])
+                        where_clauses.append(f'"{safe_year}" >= ?')
+                        params.append(start_year)
+                    if date_range.get("end"):
+                        end_year = int(date_range["end"][:4])
+                        where_clauses.append(f'"{safe_year}" <= ?')
+                        params.append(end_year)
                     where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
 
             # 获取总行数（同样受 filter 影响，避免跨国源 total 报 75509 误导分页）
