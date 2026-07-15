@@ -168,3 +168,7 @@ data/training_locks/
 /backend/debug_fitted_gap.py
 /data/cattle_global/_classify_chain.py
 /data/cattle_global/cattle_*.db.bak_*
+
+# Temp diagnostic scripts
+backend/diagnose_forecast_*.py
+test/
