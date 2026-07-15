@@ -141,25 +141,25 @@ export const CLIMATE_META = {
   } as ChartMeta,
   iod: {
     frequency: '月度',
-    source: 'NOAA PSL',
+    source: 'NOAA CPC (ERSSTv5)',
     unit: '℃',
     interpretation:
-      'IOD（印度洋偶极子）= 西印度洋减东印度洋 SST 差。正 IOD（> +0.4）→ 澳洲东南部干旱、东非多雨；负 IOD（< -0.4）→ 澳洲湿润。正 IOD + 厄尔尼诺同时发生 = 澳洲牧区双重干旱打击。',
+      'DMI 月度指数（NOAA CPC ERSSTv5）= 印度洋偶极子月度均值。用于验证 IOD 周度指数的中长期趋势，不作为主分析依据。正 IOD（> +0.4）→ 澳洲东南部干旱；负 IOD（< -0.4）→ 澳洲湿润。',
     interpretLatest: (v: number | null) =>
       v == null
         ? ''
         : v > 0.4
-          ? '当前 IOD = ' + v.toFixed(2) + '，正相位（>+0.4），澳洲东南部偏旱。'
+          ? '当前月度 DMI = ' + v.toFixed(2) + '，正相位（>+0.4），验证周度 IOD 趋势。'
           : v < -0.4
-            ? '当前 IOD = ' + v.toFixed(2) + '，负相位（<-0.4），澳洲湿润。'
-            : '当前 IOD = ' + v.toFixed(2) + '，中性。'
+            ? '当前月度 DMI = ' + v.toFixed(2) + '，负相位（<-0.4），验证周度 IOD 趋势。'
+            : '当前月度 DMI = ' + v.toFixed(2) + '，中性。'
   } as ChartMeta,
   iodWeekly: {
     frequency: '周度',
     source: 'BOM (澳大利亚气象局)',
     unit: '℃',
     interpretation:
-      'IOD 周度指数（BOM）= 西印度洋减东印度洋 SST 差，基于每周更新的海温观测。比月度 DMI 更及时地反映印度洋偶极子的短期变化，适合监测 IOD 事件的起始和衰减过程。',
+      'IOD 周度指数（BOM，主分析数据源）= 基于每周更新的海温观测计算印度洋偶极子指数。比月度 DMI 更及时（快 2-3 周），适合监测 IOD 事件的起始、发展和衰减全过程。正 IOD → 澳洲干旱；负 IOD → 澳洲湿润。',
     interpretLatest: (v: number | null) =>
       v == null
         ? ''
@@ -1023,10 +1023,20 @@ export interface IodDiagnosis {
  * - 仅 5-11 月判定（12-4 月 Off-Season）
  */
 export function computeIodDiagnosis(data: ClimateData): IodDiagnosis | null {
-  const iodArr = data.iod ?? []
-  if (iodArr.length === 0) return null
+  // 优先用 BOM 周度 IOD（高频、更及时），月度 DMI 作为 fallback
+  const weeklyArr = data.iodWeekly ?? []
+  const monthlyArr = data.iod ?? []
 
-  const sorted = [...iodArr].sort((a, b) => b.date.localeCompare(a.date))
+  // 判断用哪个数据源：周度有数据且最新在 7 天内则用周度
+  const now = new Date()
+  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+  const useWeekly = weeklyArr.length > 0 && weeklyArr[weeklyArr.length - 1].date >= sevenDaysAgo
+
+  const arr = useWeekly ? weeklyArr : monthlyArr
+  const sourceLabel = useWeekly ? 'BOM 周度' : 'CPC 月度'
+  if (arr.length === 0) return null
+
+  const sorted = [...arr].sort((a, b) => b.date.localeCompare(a.date))
   const latest = sorted[0]
   const latestMonth = parseInt(latest.date.split('-')[1], 10)
   const isActiveSeason = latestMonth >= 5 && latestMonth <= 11
@@ -1037,7 +1047,7 @@ export function computeIodDiagnosis(data: ClimateData): IodDiagnosis | null {
       dmiValue: latest.value,
       consecutiveMonths: 0,
       isActiveSeason: false,
-      summary: `当前 ${latestMonth} 月不在 IOD 活动季（5-11 月），DMI=${latest.value.toFixed(2)}，暂不判定。`
+      summary: `当前 ${latestMonth} 月不在 IOD 活动季（5-11 月），${sourceLabel} IOD=${latest.value.toFixed(2)}，暂不判定。`
     }
   }
 
@@ -1080,7 +1090,7 @@ export function computeIodDiagnosis(data: ClimateData): IodDiagnosis | null {
     dmiValue: latest.value,
     consecutiveMonths,
     isActiveSeason: true,
-    summary: `IOD 相位：${phaseLabel}（DMI=${latest.value.toFixed(2)}，连续${consecutiveMonths}月）。${impact}`
+    summary: `IOD 相位：${phaseLabel}（${sourceLabel} IOD=${latest.value.toFixed(2)}，连续${consecutiveMonths}月）。${impact}`
   }
 }
 

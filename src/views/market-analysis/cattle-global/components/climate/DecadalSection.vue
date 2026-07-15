@@ -154,19 +154,33 @@
   const gistempAnnualOption = computed<EChartsCoreOption>(() => {
     const d = props.data.gistempAnnual
     if (!d.length) return {}
-    const dates = d.map((p) => p.date)
+    // 年度数据：x 轴用年份，tooltip 只显示年份
+    const years = d.map((p) => String(p.date).slice(0, 4))
     const jones = d.map((p) => p.jones)
     const dn = d.map((p) => p.dn)
     return {
       title: { text: '全球年均温度异常', left: 'center', textStyle: { fontSize: 14 } },
-      tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'cross' },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        formatter: (params: any) => {
+          const year = params[0]?.axisValue ?? ''
+
+          const lines = params.map(
+            (p: any) =>
+              `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${p.color};margin-right:6px;"></span>${p.seriesName}: ${p.value?.toFixed(2)}℃`
+          )
+          return `<strong>${year}年</strong><br/>${lines.join('<br/>')}`
+        }
+      },
       legend: { data: ['Jones 方法', 'DN 方法'], bottom: 30, textStyle: { fontSize: 11 } },
       xAxis: {
         type: 'category',
-        data: dates,
+        data: years,
         axisLabel: {
-          rotate: dates.length > 30 ? 45 : 0,
-          interval: (index: number) => Number(String(dates[index]).slice(0, 4)) % 10 === 0
+          rotate: years.length > 30 ? 45 : 0,
+          interval: (index: number) => Number(years[index]) % 10 === 0
         }
       },
       yAxis: { type: 'value', name: '℃' },

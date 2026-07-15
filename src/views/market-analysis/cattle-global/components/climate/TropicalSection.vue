@@ -90,20 +90,20 @@
         </ElSelect>
       </template>
     </ChartTableCard>
-    <!-- DMI 印度洋偶极子指数 -->
+    <!-- IOD 周度指数 (BOM) — 主分析 -->
     <ChartTableCard
-      title="DMI 印度洋偶极子指数"
-      :option="dmiOption"
-      :meta="CLIMATE_META.iod"
-      :latest-value="latestDmi"
-      height="320px"
-    />
-    <!-- IOD 周度指数 (BOM) -->
-    <ChartTableCard
-      title="IOD 周度指数 (BOM)"
+      title="IOD 周度指数 (BOM) — 主分析"
       :option="iodWeeklyOption"
       :meta="CLIMATE_META.iodWeekly"
       :latest-value="latestIodWeekly"
+      height="320px"
+    />
+    <!-- DMI 印度洋偶极子指数 (月度 · 验证参考) -->
+    <ChartTableCard
+      title="DMI 印度洋偶极子指数 (月度 · 验证参考)"
+      :option="dmiOption"
+      :meta="CLIMATE_META.iod"
+      :latest-value="latestDmi"
       height="320px"
     />
     <!-- TNI 热带尼诺指数 -->
