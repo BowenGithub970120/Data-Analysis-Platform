@@ -221,8 +221,7 @@ async def fetch_mars(source_db_path: str) -> dict[str, int]:
     api_key: str | None = _os.environ.get("MARS_API_KEY")
     if not api_key:
         logger.warning(
-            "MARS: MARS_API_KEY environment variable not set, "
-            "skipping all MARS downloads (graceful degradation)"
+            "MARS: MARS_API_KEY environment variable not set, skipping all MARS downloads (graceful degradation)"
         )
         return {"inserted": 0, "skipped": len(MARS_SLUGS), "errors": 0}
 

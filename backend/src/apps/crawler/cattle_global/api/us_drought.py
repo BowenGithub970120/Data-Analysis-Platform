@@ -45,9 +45,7 @@ async def get_us_drought(
         cur = conn.cursor()
 
         # 检查表是否存在
-        cur.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name='us_drought_monitor'"
-        )
+        cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='us_drought_monitor'")
         if cur.fetchone() is None:
             return {
                 "success": True,
@@ -87,18 +85,20 @@ async def get_us_drought(
 
         data: list[dict[str, Any]] = []
         for row in rows:
-            data.append({
-                "id": row["id"],
-                "week_start": row["week_start"] or "",
-                "week_end": row["week_end"] or "",
-                "drought_level": row["drought_level"] or "",
-                "area_pct": float(row["area_pct"] or 0),
-                "area_sqmi": float(row["area_sqmi"] or 0),
-                "total_area_pct": float(row["total_area_pct"] or 0),
-                "population_affected": int(row["population_affected"] or 0),
-                "source_url": row["source_url"] or "",
-                "fetched_at": row["fetched_at"] or "",
-            })
+            data.append(
+                {
+                    "id": row["id"],
+                    "week_start": row["week_start"] or "",
+                    "week_end": row["week_end"] or "",
+                    "drought_level": row["drought_level"] or "",
+                    "area_pct": float(row["area_pct"] or 0),
+                    "area_sqmi": float(row["area_sqmi"] or 0),
+                    "total_area_pct": float(row["total_area_pct"] or 0),
+                    "population_affected": int(row["population_affected"] or 0),
+                    "source_url": row["source_url"] or "",
+                    "fetched_at": row["fetched_at"] or "",
+                }
+            )
 
         # 按 drought_level 分组
         series_map: dict[str, list[dict[str, Any]]] = {}
@@ -108,10 +108,12 @@ async def get_us_drought(
             levels.add(level)
             if level not in series_map:
                 series_map[level] = []
-            series_map[level].append({
-                "date": item["week_start"],
-                "area_pct": item["area_pct"],
-            })
+            series_map[level].append(
+                {
+                    "date": item["week_start"],
+                    "area_pct": item["area_pct"],
+                }
+            )
 
         return {
             "success": True,

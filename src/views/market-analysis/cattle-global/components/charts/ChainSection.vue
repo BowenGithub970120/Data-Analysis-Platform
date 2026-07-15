@@ -69,6 +69,12 @@
       | 'tropical'
       | 'decadal'
       | 'teleconnection'
+      // v3: 五段式产业链新 ChainType
+      | 'feed'
+      | 'live-cattle'
+      | 'slaughter'
+      | 'beef-price'
+      | 'export'
     title: string
     /** 段内卡片数量（可选；不传则不显示"X 张图"徽标） */
     count?: number
@@ -110,7 +116,13 @@
     drought: '🏜️',
     tropical: '🌴',
     decadal: '🕰️',
-    teleconnection: '🔗'
+    teleconnection: '🔗',
+    // v3: 五段式产业链
+    feed: '🌿',
+    'live-cattle': '🐂',
+    slaughter: '🏭',
+    'beef-price': '💰',
+    export: '🚢'
   }
 
   const icon = props.icon || iconMap[props.chain] || '⛓'
@@ -265,6 +277,32 @@
       --chain-color: #3b82f6;
       --chain-bg: rgb(59 130 246 / 6%);
     }
+
+    // v3: 五段式产业链
+    &[data-chain='feed'] {
+      --chain-color: #22c55e;
+      --chain-bg: rgb(34 197 94 / 6%);
+    }
+
+    &[data-chain='live-cattle'] {
+      --chain-color: #f97316;
+      --chain-bg: rgb(249 115 22 / 6%);
+    }
+
+    &[data-chain='slaughter'] {
+      --chain-color: #3b82f6;
+      --chain-bg: rgb(59 130 246 / 6%);
+    }
+
+    &[data-chain='beef-price'] {
+      --chain-color: #eab308;
+      --chain-bg: rgb(234 179 8 / 6%);
+    }
+
+    &[data-chain='export'] {
+      --chain-color: #ef4444;
+      --chain-bg: rgb(239 68 68 / 6%);
+    }
   }
 
   .cgv2-chain-section__header {
@@ -349,9 +387,11 @@
   [data-chain='trade-flow'] .cgv2-chain-section__body,
   [data-chain='fao-supply'] .cgv2-chain-section__body,
   [data-chain='drought'] .cgv2-chain-section__body,
-  [data-chain='tropical'] .cgv2-chain-section__body,
-  [data-chain='decadal'] .cgv2-chain-section__body,
-  [data-chain='teleconnection'] .cgv2-chain-section__body {
+  [data-chain='feed'] .cgv2-chain-section__body,
+  [data-chain='live-cattle'] .cgv2-chain-section__body,
+  [data-chain='slaughter'] .cgv2-chain-section__body,
+  [data-chain='beef-price'] .cgv2-chain-section__body,
+  [data-chain='export'] .cgv2-chain-section__body {
     grid-template-columns: 1fr;
     overflow-x: auto;
   }

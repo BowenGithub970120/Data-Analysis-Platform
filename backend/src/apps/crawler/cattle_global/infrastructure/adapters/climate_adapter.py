@@ -4,7 +4,7 @@
 下载方式：HTTP 下载 .txt/.dat/.csv 文件 → 解析 → 写入源 DB。
 
 指数覆盖（共 18 表, 40+ 时间序列）：
-  ENSO 系列: nino_sst, nino_weekly, oni, soi, mei, tni, pac_warmpool
+  ENSO 系列: nino_sst, nino_weekly, oni, roni, soi, mei, tni, pac_warmpool
   太平洋年代际: pdo
   大西洋: nao, tna_tsa, whwp
   极地/平流层: ao_aao, qbo
@@ -66,6 +66,14 @@ CLIMATE_INDICES: list[dict[str, Any]] = [
         "desc": "Oceanic Niño Index 季度",
         "url": "https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt",
         "parser": "columnar_txt",
+    },
+    {
+        "key": "roni",
+        "table": "roni",
+        "desc": "Relative ONI (Niño 3.4 距平 − 热带平均距平, 方差调整)",
+        "url": "https://www.cpc.ncep.noaa.gov/data/indices/RONI.ascii.txt",
+        "parser": "columnar_txt",
+        "columns": ["season", "year", "anom"],
     },
     {
         "key": "soi",
@@ -329,7 +337,9 @@ async def fetch_climate(source_db_path: str) -> dict:
 
                     # 解析文本数据 (Bug 1: 自动检测宽/长格式)
                     rows = _parse_columnar_txt(
-                        text, key, idx.get("value_col", "value"),
+                        text,
+                        key,
+                        idx.get("value_col", "value"),
                         idx.get("columns"),
                     )
 
@@ -507,7 +517,9 @@ def _parse_nino_sst(text: str) -> list[dict[str, Any]]:
     return rows
 
 
-def _parse_columnar_txt(text: str, source_key: str, value_col: str = "value", columns: list[str] | None = None) -> list[dict[str, Any]]:
+def _parse_columnar_txt(
+    text: str, source_key: str, value_col: str = "value", columns: list[str] | None = None
+) -> list[dict[str, Any]]:
     """解析 NOAA 列式文本数据（空格/制表符分隔）。
 
     支持两种布局：
@@ -548,22 +560,27 @@ def _parse_columnar_txt(text: str, source_key: str, value_col: str = "value", co
     rows = []
 
     # 找到表头行（包含年份列的行）
-    header_idx = -1
-    for i, line in enumerate(lines):
-        if re.search(r"(YR|YEAR|year)[\s,]", line):
-            header_idx = i
-            break
-
-    if header_idx < 0:
-        # 无表头，尝试直接解析
-        if columns is not None:
-            header_cols = list(columns)
-        else:
-            header_cols = ["year", "month", "value"]
+    # 但如果 columns 参数显式指定，强制跳过表头检测（RONI 等自定义列名场景）
+    if columns is not None:
+        header_cols = list(columns)
+        header_idx = -1
         data_start = 0
+        # 跳过表头行（如果首行包含 YR/YEAR）
+        if re.search(r"(YR|YEAR|year)[\s,]", lines[0]) if lines else False:
+            data_start = 1
     else:
-        header_cols = _parse_header_line(lines[header_idx])
-        data_start = header_idx + 1
+        header_idx = -1
+        for i, line in enumerate(lines):
+            if re.search(r"(YR|YEAR|year)[\s,]", line):
+                header_idx = i
+                break
+
+        if header_idx < 0:
+            header_cols = ["year", "month", "value"]
+            data_start = 0
+        else:
+            header_cols = _parse_header_line(lines[header_idx])
+            data_start = header_idx + 1
 
     for line in lines[data_start:]:
         line = line.strip()
@@ -688,11 +705,14 @@ def _ensure_climate_table(conn: sqlite3.Connection, table_name: str, sample: dic
 
     # Bug 3: 确保 year+month(+day) 上有唯一约束，支持 UPSERT 增量覆盖
     # 日度数据（含 day 列）使用 (year, month, day) 去重，避免同月多条记录互相覆盖
+    # 季节数据（含 season 列，无 month 列）使用 (season, year) 去重（如 oni, roni）
     if "year" in sample and "month" in sample:
         if "day" in sample:
             col_defs.append('UNIQUE("year", "month", "day")')
         else:
             col_defs.append('UNIQUE("year", "month")')
+    elif "year" in sample and "season" in sample:
+        col_defs.append('UNIQUE("season", "year")')
 
     create_sql = f'CREATE TABLE IF NOT EXISTS "{table_name}" ({", ".join(col_defs)})'
     conn.execute(create_sql)
@@ -721,9 +741,12 @@ def _unique_columns(conn: sqlite3.Connection, table: str) -> list[str] | None:
         cols = [r[2] for r in cur2.fetchall()]
         if cols:
             candidates.append(cols)
-    # 优先选择 (year, month)
+    # 优先选择 (year, month) 或 (season, year)
     for cols in candidates:
         if set(cols) == {"year", "month"}:
+            return cols
+    for cols in candidates:
+        if set(cols) == {"season", "year"}:
             return cols
     return candidates[0] if candidates else None
 

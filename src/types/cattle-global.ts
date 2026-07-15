@@ -651,6 +651,8 @@ export interface EnsoDiagnosis {
   strength: 'Weak' | 'Moderate' | 'Strong' | 'Very Strong' | 'Super' | ''
   oniValue: number // 最近一个季节的 ONI 值
   oniQuarters: number // 当前相位的连续季度数
+  roniValue: number // 最近一个季节的 RONI 值（相对 ONI，已去趋势）
+  roniQuarters: number // RONI 当前相位的连续季度数
   soiValue: number // 最近月度 SOI
   meiValue: number // 最近双月 MEI
   nino34Anom: number // 最近 Niño-3.4 异常值
@@ -695,6 +697,8 @@ export interface ClimateData {
   // A. ENSO主信号
   /** A1 ONI 海洋尼诺指数（季节） */
   oni: ClimatePoint[]
+  /** A1b RONI 相对海洋尼诺指数（季节，距平已去趋势） */
+  roni: ClimatePoint[]
   /** A2 SOI 南方涛动指数（月度） */
   soi: ClimatePoint[]
   /** A2 SOI 三月滑动平均 */

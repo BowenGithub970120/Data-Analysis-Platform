@@ -42,6 +42,25 @@ export const CLIMATE_META = {
               '，处于拉尼娜状态（<-0.5）。澳洲/阿根廷偏湿，牧草丰产。'
             : '当前 ONI = ' + v.toFixed(2) + '，处于中性状态（-0.5~+0.5）。ENSO 无明显信号。'
   } as ChartMeta,
+  roni: {
+    frequency: '季节',
+    source: 'NOAA CPC',
+    unit: '℃',
+    interpretation:
+      'RONI（相对海洋尼诺指数）= Niño 3.4 区 SST 距平 − 热带平均(20°N~20°S) SST 距平，方差调整后与原始 Niño 3.4 一致。RONI 去除了全球变暖趋势对 ENSO 判断的干扰，2026年5月起替代 ONI 成为 NOAA 官方 ENSO 指数。RONI > +0.5 = 厄尔尼诺；RONI < -0.5 = 拉尼娜。',
+    interpretLatest: (v: number | null) =>
+      v == null
+        ? ''
+        : v > 0.5
+          ? '当前 RONI = ' +
+            v.toFixed(2) +
+            '，处于厄尔尼诺状态（>+0.5）。RONI 已去除全球变暖趋势，信号更纯粹。'
+          : v < -0.5
+            ? '当前 RONI = ' +
+              v.toFixed(2) +
+              '，处于拉尼娜状态（<-0.5）。RONI 已去除全球变暖趋势，信号更纯粹。'
+            : '当前 RONI = ' + v.toFixed(2) + '，处于中性状态（-0.5~+0.5）。'
+  } as ChartMeta,
   soi: {
     frequency: '月度',
     source: 'NOAA CPC',
@@ -284,6 +303,7 @@ export const CLIMATE_META = {
 
 const EMPTY_CLIMATE: ClimateData = {
   oni: [],
+  roni: [],
   soi: [],
   soi3m: [],
   mei: [],
@@ -407,6 +427,21 @@ export async function aggregateClimateData(
       date: p.date,
       value: Number((p.value - baseMean).toFixed(2))
     }))
+
+    // ── A1b RONI（季节→日期，DJF 跨年）──
+    // RONI 的 anom 字段已经是距平值（已去除热带平均并方差调整），
+    // 不需要再减去基期。直接映射为 ClimatePoint。
+    const roni: ClimatePoint[] = []
+    for (const r of tbl(result, 'roni')) {
+      const month = SEASON_TO_MONTH[r.season]
+      if (month && r.anom != null) {
+        const year = r.season === 'DJF' ? Number(r.year) - 1 : Number(r.year)
+        roni.push({
+          date: normDate(`${year}-${String(month).padStart(2, '0')}`),
+          value: num(r.anom)
+        })
+      }
+    }
 
     // ── A2 SOI / SOI 3M ──
     const soi: ClimatePoint[] = []
@@ -702,6 +737,7 @@ export async function aggregateClimateData(
 
     return {
       oni: sortByDate(oni),
+      roni: sortByDate(roni),
       soi: sortByDate(soi),
       soi3m: sortByDate(soi3m),
       mei: sortByDate(mei),
@@ -770,12 +806,14 @@ function calcMjoPhase(rmm1: number, rmm2: number): number {
 export function computeEnsoDiagnosis(data: ClimateData): EnsoDiagnosis {
   // ── 取最新值 ──
   const oniArr = data.oni ?? []
+  const roniArr = data.roni ?? []
   const soiArr = data.soi ?? []
   const meiArr = data.mei ?? []
   const ninoSstAnomArr = data.ninoSstAnom ?? []
   const nino34BomArr = data.nino34Bom ?? []
 
   const latestOni = oniArr.length > 0 ? oniArr[oniArr.length - 1].value : 0
+  const latestRoni = roniArr.length > 0 ? roniArr[roniArr.length - 1].value : 0
   const latestSoi = soiArr.length > 0 ? soiArr[soiArr.length - 1].value : 0
   const latestMei = meiArr.length > 0 ? meiArr[meiArr.length - 1].value : 0
   const latestNino34Anom =
@@ -811,6 +849,28 @@ export function computeEnsoDiagnosis(data: ClimateData): EnsoDiagnosis {
       }
       if (oniQuarters >= 5) {
         noaaPhase = 'La Niña'
+      }
+    }
+  }
+
+  // ── RONI 连续季度计数（与 ONI 相同阈值，用于交叉验证）──
+  let roniQuarters = 0
+  if (roniArr.length > 0) {
+    if (latestRoni >= oniThreshold) {
+      for (let i = roniArr.length - 1; i >= 0; i--) {
+        if (roniArr[i].value >= oniThreshold) {
+          roniQuarters++
+        } else {
+          break
+        }
+      }
+    } else if (latestRoni <= -oniThreshold) {
+      for (let i = roniArr.length - 1; i >= 0; i--) {
+        if (roniArr[i].value <= -oniThreshold) {
+          roniQuarters++
+        } else {
+          break
+        }
       }
     }
   }
@@ -874,6 +934,9 @@ export function computeEnsoDiagnosis(data: ClimateData): EnsoDiagnosis {
       if (bomPhase !== 'Neutral') {
         s += `，BOM 标准显示 ${bomPhase === 'El Niño' ? '厄尔尼诺' : '拉尼娜'}`
       }
+      if (roniArr.length > 0) {
+        s += `，RONI=${latestRoni.toFixed(2)}（已去趋势）`
+      }
       s += '，需持续监测。'
       return s
     }
@@ -902,6 +965,12 @@ export function computeEnsoDiagnosis(data: ClimateData): EnsoDiagnosis {
     } else {
       s += '。澳洲/阿根廷偏湿，牧草丰产。'
     }
+    // RONI 交叉验证提示
+    if (roniArr.length > 0) {
+      const roniDir =
+        latestRoni >= oniThreshold ? '厄尔尼诺' : latestRoni <= -oniThreshold ? '拉尼娜' : '中性'
+      s += ` RONI=${latestRoni.toFixed(2)}（${roniDir}，连续${roniQuarters}季）。`
+    }
     return s
   }
 
@@ -910,6 +979,8 @@ export function computeEnsoDiagnosis(data: ClimateData): EnsoDiagnosis {
     strength,
     oniValue: latestOni,
     oniQuarters,
+    roniValue: latestRoni,
+    roniQuarters,
     soiValue: latestSoi,
     meiValue: latestMei,
     nino34Anom: latestNino34Anom,

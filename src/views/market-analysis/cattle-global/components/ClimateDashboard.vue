@@ -8,42 +8,46 @@
   重构后 5 段（A/B/C/D/E）由配置数组声明，新增/删除/重排只改 1 个常量。
 -->
 <template>
-  <BaseDashboard
-    :data="data"
-    :loading="loading"
-    :error="error"
-    :sections="CLIMATE_CHAIN_SECTIONS"
-    :skeleton-rows="5"
-    empty-title="暂无气候数据"
-    empty-description="气候聚合数据暂不可用"
-    @retry="$emit('retry')"
-  >
-    <!-- 气候信号速查卡 — 透过 #impact 插槽注入（BaseDashboard 在 sections 之前渲染） -->
-    <template #impact>
-      <div class="cgv2-climate-impact">
-        <div class="cgv2-climate-impact__title">🌐 气候信号速查</div>
-        <div class="cgv2-climate-impact__grid">
-          <div v-for="item in signalItems" :key="item.name" class="cgv2-climate-impact__item">
-            <el-tag :type="item.tagType" size="small" effect="dark">{{ item.name }}</el-tag>
-            <span class="cgv2-climate-impact__status">{{ item.status }}</span>
-            <span class="cgv2-climate-impact__desc">{{ item.description }}</span>
+  <div class="climate-dashboard">
+    <ChainNavBar :sections="CLIMATE_CHAIN_SECTIONS" />
+    <BaseDashboard
+      :data="data"
+      :loading="loading"
+      :error="error"
+      :sections="CLIMATE_CHAIN_SECTIONS"
+      :skeleton-rows="5"
+      empty-title="暂无气候数据"
+      empty-description="气候聚合数据暂不可用"
+      @retry="$emit('retry')"
+    >
+      <!-- 气候信号速查卡 — 透过 #impact 插槽注入（BaseDashboard 在 sections 之前渲染） -->
+      <template #impact>
+        <div class="cgv2-climate-impact">
+          <div class="cgv2-climate-impact__title">🌐 气候信号速查</div>
+          <div class="cgv2-climate-impact__grid">
+            <div v-for="item in signalItems" :key="item.name" class="cgv2-climate-impact__item">
+              <el-tag :type="item.tagType" size="small" effect="dark">{{ item.name }}</el-tag>
+              <span class="cgv2-climate-impact__status">{{ item.status }}</span>
+              <span class="cgv2-climate-impact__desc">{{ item.description }}</span>
+            </div>
           </div>
         </div>
-      </div>
-    </template>
-  </BaseDashboard>
+      </template>
+    </BaseDashboard>
+  </div>
 </template>
 
 <script setup lang="ts">
   /**
-   * ClimateDashboard — 气候 5 段仪表盘（重构版）
+   * ClimateDashboard — 气候 6 段仪表盘（重构版）
    *
    * 4 状态 + 链段渲染 全部由 BaseDashboard + CLIMATE_CHAIN_SECTIONS 接管。
    * 影响传导速查卡 透过 #impact 插槽注入。
-   * 5 段默认状态：enso/amplifier/regional/background=展开，monitor=折叠。
+   * 6 段默认状态：overview/tropical/decadal/teleconnection=展开，monitor/analog=折叠。
    */
   import { computed } from 'vue'
   import BaseDashboard from './dashboard/BaseDashboard.vue'
+  import ChainNavBar from './dashboard/ChainNavBar.vue'
   import { CLIMATE_CHAIN_SECTIONS } from './dashboard/chain-sections'
   import {
     computeEnsoDiagnosis,

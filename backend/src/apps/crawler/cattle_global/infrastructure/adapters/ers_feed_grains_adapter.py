@@ -26,9 +26,7 @@ logger = logging.getLogger(__name__)
 # ━━━ 数据源配置 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 # USDA ERS Feed Grains Yearbook 公开 CSV 端点
-ERS_FEED_GRAINS_BASE_URL: str = (
-    "https://www.ers.usda.gov/webdocs/DataFiles/48748/FeedGrainsYearbookTables.csv"
-)
+ERS_FEED_GRAINS_BASE_URL: str = "https://www.ers.usda.gov/webdocs/DataFiles/48748/FeedGrainsYearbookTables.csv"
 
 # 关注的商品 + 指标
 FEED_GRAIN_COMMODITIES: list[str] = ["Corn", "Sorghum", "Barley", "Oats", "Wheat"]
@@ -190,7 +188,9 @@ def _parse_and_insert_feed_grains(
         col_lower = col_name.lower()
         if "commodity" in col_lower or "item" in col_lower or "crop" in col_lower:
             commodity_col_idx = idx
-        elif "metric" in col_lower or "attribute" in col_lower or "description" in col_lower or "unit_desc" in col_lower:
+        elif (
+            "metric" in col_lower or "attribute" in col_lower or "description" in col_lower or "unit_desc" in col_lower
+        ):
             if metric_col_idx == -1:
                 metric_col_idx = idx
         elif "unit" in col_lower:
@@ -217,7 +217,9 @@ def _parse_and_insert_feed_grains(
             padded_row.append("")
 
         commodity: str = (
-            padded_row[commodity_col_idx].strip() if commodity_col_idx >= 0 and commodity_col_idx < len(padded_row) else ""
+            padded_row[commodity_col_idx].strip()
+            if commodity_col_idx >= 0 and commodity_col_idx < len(padded_row)
+            else ""
         )
         metric: str = (
             padded_row[metric_col_idx].strip() if metric_col_idx >= 0 and metric_col_idx < len(padded_row) else ""
@@ -240,9 +242,7 @@ def _parse_and_insert_feed_grains(
                 metric = first_col
                 commodity = "Feed Grains"
 
-        unit: str = (
-            padded_row[unit_col_idx].strip() if unit_col_idx >= 0 and unit_col_idx < len(padded_row) else ""
-        )
+        unit: str = padded_row[unit_col_idx].strip() if unit_col_idx >= 0 and unit_col_idx < len(padded_row) else ""
         if not unit:
             unit = "Million bushels"
 

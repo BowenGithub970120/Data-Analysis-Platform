@@ -127,7 +127,7 @@ async def get_cftc_cot(
                    other_rept_long, other_rept_short,
                    nonrept_long, nonrept_short
             FROM cftc_cot
-            WHERE {' AND '.join(where)}
+            WHERE {" AND ".join(where)}
             ORDER BY report_date ASC
         """
         rows = _query_db(sql, tuple(params))
@@ -179,7 +179,7 @@ async def get_nass_pasture(
         SELECT state_code, state_name, year, week_ending,
                condition_class, value
         FROM nass_pasture_condition
-        WHERE {' AND '.join(where)}
+        WHERE {" AND ".join(where)}
         ORDER BY year ASC, week_ending ASC, condition_class ASC
     """
     rows = _query_db(sql, tuple(params))
@@ -235,7 +235,7 @@ async def get_nass_crop_progress(
         SELECT commodity, state_code, state_name, year, week_ending,
                stage, value
         FROM nass_crop_progress
-        WHERE {' AND '.join(where)}
+        WHERE {" AND ".join(where)}
         ORDER BY year ASC, week_ending ASC, stage ASC
     """
     rows = _query_db(sql, tuple(params))
@@ -281,7 +281,7 @@ async def get_pdsi(
         SELECT state, year, month, pdsi,
                (year || '-' || substr('0' || month, -2) || '-01') AS date
         FROM us_pdsi_state
-        WHERE {' AND '.join(where)}
+        WHERE {" AND ".join(where)}
         ORDER BY year ASC, month ASC
     """
     rows = _query_db(sql, tuple(params))
@@ -327,7 +327,7 @@ async def get_spei(
         SELECT region, year, month, spei,
                (year || '-' || substr('0' || month, -2) || '-01') AS date
         FROM pasture_spei
-        WHERE {' AND '.join(where)}
+        WHERE {" AND ".join(where)}
         ORDER BY year ASC, month ASC
     """
     rows = _query_db(sql, tuple(params))
@@ -373,7 +373,7 @@ async def get_ndvi(
         SELECT region, year, month, gwetprof, evland, t2m,
                (year || '-' || substr('0' || month, -2) || '-01') AS date
         FROM pasture_ndvi
-        WHERE {' AND '.join(where)}
+        WHERE {" AND ".join(where)}
         ORDER BY year ASC, month ASC
     """
     rows = _query_db(sql, tuple(params))

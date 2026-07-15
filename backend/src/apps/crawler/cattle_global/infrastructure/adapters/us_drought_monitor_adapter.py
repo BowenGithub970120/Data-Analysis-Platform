@@ -27,14 +27,10 @@ logger = logging.getLogger(__name__)
 
 # US Drought Monitor 公开 CSV 端点
 # 格式: https://droughtmonitor.unl.edu/data/csv/current/USDM_current.csv
-US_DROUGHT_CSV_URL: str = (
-    "https://droughtmonitor.unl.edu/DmData/DataDownload/Statistics/csv/USDMStatistics.csv"
-)
+US_DROUGHT_CSV_URL: str = "https://droughtmonitor.unl.edu/DmData/DataDownload/Statistics/csv/USDMStatistics.csv"
 
 # 备选 URL（更直接的当前数据）
-US_DROUGHT_CURRENT_URL: str = (
-    "https://droughtmonitor.unl.edu/data/csv/current/USDM_current.csv"
-)
+US_DROUGHT_CURRENT_URL: str = "https://droughtmonitor.unl.edu/data/csv/current/USDM_current.csv"
 
 # 干旱等级映射
 DROUGHT_LEVELS: dict[str, str] = {
@@ -139,10 +135,7 @@ async def fetch_us_drought(source_db_path: str) -> dict[str, int]:
                     logger.warning("US Drought: alt URL failed: %s", exc)
 
             if csv_text is None:
-                logger.warning(
-                    "US Drought: could not download CSV from any source, "
-                    "gracefully skipping"
-                )
+                logger.warning("US Drought: could not download CSV from any source, gracefully skipping")
                 return {"inserted": 0, "skipped": 0, "errors": 0}
 
             # 解析 CSV

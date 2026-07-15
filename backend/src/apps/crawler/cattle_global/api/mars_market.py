@@ -41,11 +41,13 @@ async def get_boxed_beef_cutout(
         cutout_names.add(name)
         if name not in series_map:
             series_map[name] = []
-        series_map[name].append({
-            "date": item["report_date"],
-            "value": item["price_dollars_per_cwt"],
-            "load_count": item["load_count"],
-        })
+        series_map[name].append(
+            {
+                "date": item["report_date"],
+                "value": item["price_dollars_per_cwt"],
+                "load_count": item["load_count"],
+            }
+        )
 
     return {
         "success": True,
@@ -81,12 +83,14 @@ async def get_feeder_cattle_prices(
         weight_classes.add(wc)
         if wc not in series_map:
             series_map[wc] = []
-        series_map[wc].append({
-            "date": item["report_date"],
-            "value": item["price_dollars_per_cwt"],
-            "head_count": item["head_count"],
-            "state": item["state"],
-        })
+        series_map[wc].append(
+            {
+                "date": item["report_date"],
+                "value": item["price_dollars_per_cwt"],
+                "head_count": item["head_count"],
+                "state": item["state"],
+            }
+        )
 
     return {
         "success": True,
@@ -122,12 +126,14 @@ async def get_hay_prices(
         hay_types.add(ht)
         if ht not in series_map:
             series_map[ht] = []
-        series_map[ht].append({
-            "date": item["report_date"],
-            "value": item["price_dollars_per_ton"],
-            "hay_class": item["hay_class"],
-            "region": item["region"],
-        })
+        series_map[ht].append(
+            {
+                "date": item["report_date"],
+                "value": item["price_dollars_per_ton"],
+                "hay_class": item["hay_class"],
+                "region": item["region"],
+            }
+        )
 
     return {
         "success": True,
@@ -162,11 +168,13 @@ async def get_weekly_slaughter(
         categories.add(cat)
         if cat not in series_map:
             series_map[cat] = []
-        series_map[cat].append({
-            "date": item["report_date"],
-            "value": item["head_count"],
-            "species": item["species"],
-        })
+        series_map[cat].append(
+            {
+                "date": item["report_date"],
+                "value": item["head_count"],
+                "species": item["species"],
+            }
+        )
 
     return {
         "success": True,
@@ -201,10 +209,12 @@ async def get_packer_margins(
         margin_types.add(mt)
         if mt not in series_map:
             series_map[mt] = []
-        series_map[mt].append({
-            "date": item["report_date"],
-            "value": item["price_dollars_per_head"],
-        })
+        series_map[mt].append(
+            {
+                "date": item["report_date"],
+                "value": item["price_dollars_per_head"],
+            }
+        )
 
     return {
         "success": True,
@@ -239,12 +249,14 @@ async def get_feedlot_cost(
         cost_types.add(ct)
         if ct not in series_map:
             series_map[ct] = []
-        series_map[ct].append({
-            "date": item["report_date"],
-            "value": item["cost_dollars_per_head"],
-            "value_per_cwt": item["cost_dollars_per_cwt"],
-            "cost_category": item["cost_category"],
-        })
+        series_map[ct].append(
+            {
+                "date": item["report_date"],
+                "value": item["cost_dollars_per_head"],
+                "value_per_cwt": item["cost_dollars_per_cwt"],
+                "cost_category": item["cost_category"],
+            }
+        )
 
     return {
         "success": True,

@@ -98,17 +98,25 @@ class MarsMarketDB:
 
             results: list[dict[str, Any]] = []
             for row in rows:
-                results.append({
-                    "report_date": row["report_date"],
-                    "cutout_name": row["cutout_name"],
-                    "cutout_type": row["cutout_type"] or "",
-                    "price_type": row["price_type"] or "cutout_value",
-                    "price_dollars_per_cwt": float(row["price_dollars_per_cwt"] or 0),
-                    "load_count": int(row["load_count"] or 0),
-                    "change_prev_day": float(row["change_prev_day"] or 0) if row["change_prev_day"] is not None else None,
-                    "change_week_ago": float(row["change_week_ago"] or 0) if row["change_week_ago"] is not None else None,
-                    "change_year_ago": float(row["change_year_ago"] or 0) if row["change_year_ago"] is not None else None,
-                })
+                results.append(
+                    {
+                        "report_date": row["report_date"],
+                        "cutout_name": row["cutout_name"],
+                        "cutout_type": row["cutout_type"] or "",
+                        "price_type": row["price_type"] or "cutout_value",
+                        "price_dollars_per_cwt": float(row["price_dollars_per_cwt"] or 0),
+                        "load_count": int(row["load_count"] or 0),
+                        "change_prev_day": float(row["change_prev_day"] or 0)
+                        if row["change_prev_day"] is not None
+                        else None,
+                        "change_week_ago": float(row["change_week_ago"] or 0)
+                        if row["change_week_ago"] is not None
+                        else None,
+                        "change_year_ago": float(row["change_year_ago"] or 0)
+                        if row["change_year_ago"] is not None
+                        else None,
+                    }
+                )
 
             return results
 
@@ -168,17 +176,25 @@ class MarsMarketDB:
 
             results: list[dict[str, Any]] = []
             for row in rows:
-                results.append({
-                    "report_date": row["report_date"],
-                    "state": row["state"] or "",
-                    "weight_class": row["weight_class"],
-                    "price_type": row["price_type"] or "weighted_avg",
-                    "price_dollars_per_cwt": float(row["price_dollars_per_cwt"] or 0),
-                    "head_count": int(row["head_count"] or 0),
-                    "change_prev_week": float(row["change_prev_week"] or 0) if row["change_prev_week"] is not None else None,
-                    "change_week_ago": float(row["change_week_ago"] or 0) if row["change_week_ago"] is not None else None,
-                    "change_year_ago": float(row["change_year_ago"] or 0) if row["change_year_ago"] is not None else None,
-                })
+                results.append(
+                    {
+                        "report_date": row["report_date"],
+                        "state": row["state"] or "",
+                        "weight_class": row["weight_class"],
+                        "price_type": row["price_type"] or "weighted_avg",
+                        "price_dollars_per_cwt": float(row["price_dollars_per_cwt"] or 0),
+                        "head_count": int(row["head_count"] or 0),
+                        "change_prev_week": float(row["change_prev_week"] or 0)
+                        if row["change_prev_week"] is not None
+                        else None,
+                        "change_week_ago": float(row["change_week_ago"] or 0)
+                        if row["change_week_ago"] is not None
+                        else None,
+                        "change_year_ago": float(row["change_year_ago"] or 0)
+                        if row["change_year_ago"] is not None
+                        else None,
+                    }
+                )
 
             return results
 
@@ -256,15 +272,21 @@ class MarsMarketDB:
 
             results: list[dict[str, Any]] = []
             for row in rows:
-                results.append({
-                    "report_date": row["report_date"],
-                    "hay_type": row["hay_type"] or "",
-                    "hay_class": row["hay_class"] or "",
-                    "region": row["region"] or "",
-                    "price_dollars_per_ton": float(row["price_dollars_per_ton"] or 0),
-                    "change_prev_week": float(row["change_prev_week"] or 0) if row["change_prev_week"] is not None else None,
-                    "change_prev_year": float(row["change_prev_year"] or 0) if row["change_prev_year"] is not None else None,
-                })
+                results.append(
+                    {
+                        "report_date": row["report_date"],
+                        "hay_type": row["hay_type"] or "",
+                        "hay_class": row["hay_class"] or "",
+                        "region": row["region"] or "",
+                        "price_dollars_per_ton": float(row["price_dollars_per_ton"] or 0),
+                        "change_prev_week": float(row["change_prev_week"] or 0)
+                        if row["change_prev_week"] is not None
+                        else None,
+                        "change_prev_year": float(row["change_prev_year"] or 0)
+                        if row["change_prev_year"] is not None
+                        else None,
+                    }
+                )
 
             return results
 
@@ -335,14 +357,20 @@ class MarsMarketDB:
 
             results: list[dict[str, Any]] = []
             for row in rows:
-                results.append({
-                    "report_date": row["report_date"],
-                    "species": row["species"] or "Cattle",
-                    "category": row["category"] or "",
-                    "head_count": int(row["head_count"] or 0),
-                    "change_prev_week": float(row["change_prev_week"] or 0) if row["change_prev_week"] is not None else None,
-                    "change_prev_year": float(row["change_prev_year"] or 0) if row["change_prev_year"] is not None else None,
-                })
+                results.append(
+                    {
+                        "report_date": row["report_date"],
+                        "species": row["species"] or "Cattle",
+                        "category": row["category"] or "",
+                        "head_count": int(row["head_count"] or 0),
+                        "change_prev_week": float(row["change_prev_week"] or 0)
+                        if row["change_prev_week"] is not None
+                        else None,
+                        "change_prev_year": float(row["change_prev_year"] or 0)
+                        if row["change_prev_year"] is not None
+                        else None,
+                    }
+                )
 
             return results
 
@@ -411,13 +439,19 @@ class MarsMarketDB:
 
             results: list[dict[str, Any]] = []
             for row in rows:
-                results.append({
-                    "report_date": row["report_date"],
-                    "margin_type": row["margin_type"] or "",
-                    "price_dollars_per_head": float(row["price_dollars_per_head"] or 0),
-                    "change_prev_week": float(row["change_prev_week"] or 0) if row["change_prev_week"] is not None else None,
-                    "change_prev_year": float(row["change_prev_year"] or 0) if row["change_prev_year"] is not None else None,
-                })
+                results.append(
+                    {
+                        "report_date": row["report_date"],
+                        "margin_type": row["margin_type"] or "",
+                        "price_dollars_per_head": float(row["price_dollars_per_head"] or 0),
+                        "change_prev_week": float(row["change_prev_week"] or 0)
+                        if row["change_prev_week"] is not None
+                        else None,
+                        "change_prev_year": float(row["change_prev_year"] or 0)
+                        if row["change_prev_year"] is not None
+                        else None,
+                    }
+                )
 
             return results
 
@@ -490,15 +524,21 @@ class MarsMarketDB:
 
             results: list[dict[str, Any]] = []
             for row in rows:
-                results.append({
-                    "report_date": row["report_date"],
-                    "cost_type": row["cost_type"] or "",
-                    "cost_category": row["cost_category"] or "",
-                    "cost_dollars_per_head": float(row["cost_dollars_per_head"] or 0),
-                    "cost_dollars_per_cwt": float(row["cost_dollars_per_cwt"] or 0),
-                    "change_prev_week": float(row["change_prev_week"] or 0) if row["change_prev_week"] is not None else None,
-                    "change_prev_year": float(row["change_prev_year"] or 0) if row["change_prev_year"] is not None else None,
-                })
+                results.append(
+                    {
+                        "report_date": row["report_date"],
+                        "cost_type": row["cost_type"] or "",
+                        "cost_category": row["cost_category"] or "",
+                        "cost_dollars_per_head": float(row["cost_dollars_per_head"] or 0),
+                        "cost_dollars_per_cwt": float(row["cost_dollars_per_cwt"] or 0),
+                        "change_prev_week": float(row["change_prev_week"] or 0)
+                        if row["change_prev_week"] is not None
+                        else None,
+                        "change_prev_year": float(row["change_prev_year"] or 0)
+                        if row["change_prev_year"] is not None
+                        else None,
+                    }
+                )
 
             return results
 

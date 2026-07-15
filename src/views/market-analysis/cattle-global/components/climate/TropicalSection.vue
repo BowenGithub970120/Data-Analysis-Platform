@@ -2,7 +2,7 @@
   <ChainSection
     chain="tropical"
     title="热带主驱动 — ENSO + IOD 联合诊断"
-    :count="9"
+    :count="10"
     :open="open"
     @update:open="$emit('update:open', $event)"
   >
@@ -42,6 +42,14 @@
       :option="oniOption"
       :meta="CLIMATE_META.oni"
       :latest-value="latestOni"
+      height="320px"
+    />
+    <!-- A1b RONI 相对海洋尼诺指数 -->
+    <ChartTableCard
+      title="RONI 相对海洋尼诺指数"
+      :option="roniOption"
+      :meta="CLIMATE_META.roni"
+      :latest-value="latestRoni"
       height="320px"
     />
     <!-- A2 SOI 南方涛动指数 -->
@@ -178,6 +186,10 @@
     const a = props.data.oni
     return a?.length ? a[a.length - 1].value : null
   })
+  const latestRoni = computed(() => {
+    const a = props.data.roni
+    return a?.length ? a[a.length - 1].value : null
+  })
   const latestSoi = computed(() => {
     const a = props.data.soi
     return a?.length ? a[a.length - 1].value : null
@@ -208,6 +220,14 @@
     buildSignedBarChart(props.data.oni, {
       title: 'ONI 海洋尼诺指数',
       meta: CLIMATE_META.oni,
+      threshold: 0.5,
+      yAxisLabel: 'SST异常 (℃)'
+    })
+  )
+  const roniOption = computed(() =>
+    buildSignedBarChart(props.data.roni, {
+      title: 'RONI 相对海洋尼诺指数',
+      meta: CLIMATE_META.roni,
       threshold: 0.5,
       yAxisLabel: 'SST异常 (℃)'
     })

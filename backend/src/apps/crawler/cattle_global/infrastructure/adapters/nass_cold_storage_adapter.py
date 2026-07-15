@@ -105,9 +105,7 @@ async def fetch_cold_storage(source_db_path: str) -> dict[str, int]:
                 commodity: str = commodity_info["commodity"]
                 desc: str = commodity_info["desc"]
 
-                logger.info(
-                    "NASS Cold Storage: fetching %s (%s)", commodity, desc
-                )
+                logger.info("NASS Cold Storage: fetching %s (%s)", commodity, desc)
 
                 try:
                     inserted, skipped, errors = await _fetch_cold_storage_commodity(
@@ -127,9 +125,7 @@ async def fetch_cold_storage(source_db_path: str) -> dict[str, int]:
                         errors,
                     )
                 except Exception as exc:
-                    logger.exception(
-                        "NASS Cold Storage %s: fetch failed: %s", commodity, exc
-                    )
+                    logger.exception("NASS Cold Storage %s: fetch failed: %s", commodity, exc)
                     total_errors += 1
 
     finally:
@@ -196,22 +192,16 @@ async def _fetch_cold_storage_commodity(
             except sqlite3.IntegrityError:
                 skipped += 1
             except Exception as exc:
-                logger.warning(
-                    "NASS Cold Storage: insert error for item: %s", exc
-                )
+                logger.warning("NASS Cold Storage: insert error for item: %s", exc)
                 errors += 1
 
         conn.commit()
 
     except aiohttp.ClientError as exc:
-        logger.warning(
-            "NASS Cold Storage: HTTP error for commodity %s: %s", commodity, exc
-        )
+        logger.warning("NASS Cold Storage: HTTP error for commodity %s: %s", commodity, exc)
         errors += 1
     except Exception as exc:
-        logger.warning(
-            "NASS Cold Storage: unexpected error for commodity %s: %s", commodity, exc
-        )
+        logger.warning("NASS Cold Storage: unexpected error for commodity %s: %s", commodity, exc)
         errors += 1
 
     return inserted, skipped, errors
@@ -255,9 +245,7 @@ def _insert_cold_storage(
     reference_period_desc: str = _safe_str(item.get("reference_period_desc", ""))
 
     if not year or not period_desc:
-        raise ValueError(
-            f"Missing required fields: year={year}, period_desc={period_desc}"
-        )
+        raise ValueError(f"Missing required fields: year={year}, period_desc={period_desc}")
 
     conn.execute(
         """

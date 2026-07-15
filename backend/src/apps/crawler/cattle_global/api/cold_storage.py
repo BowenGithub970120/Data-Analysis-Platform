@@ -45,9 +45,7 @@ async def get_cold_storage(
         cur = conn.cursor()
 
         # 检查表是否存在
-        cur.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name='nass_cold_storage'"
-        )
+        cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='nass_cold_storage'")
         if cur.fetchone() is None:
             return {
                 "success": True,
@@ -96,19 +94,21 @@ async def get_cold_storage(
 
         data: list[dict[str, Any]] = []
         for row in rows:
-            data.append({
-                "year": int(row["year"]),
-                "period_type": row["period_type"] or "MONTHLY",
-                "period_desc": row["period_desc"] or "",
-                "commodity_desc": row["commodity_desc"] or "",
-                "short_desc": row["short_desc"] or "",
-                "statisticcat_desc": row["statisticcat_desc"] or "STORAGE",
-                "unit_desc": row["unit_desc"] or "",
-                "value": float(row["value"] or 0),
-                "state_name": row["state_name"] or "US TOTAL",
-                "state_alpha": row["state_alpha"] or "US",
-                "reference_period_desc": row["reference_period_desc"] or "",
-            })
+            data.append(
+                {
+                    "year": int(row["year"]),
+                    "period_type": row["period_type"] or "MONTHLY",
+                    "period_desc": row["period_desc"] or "",
+                    "commodity_desc": row["commodity_desc"] or "",
+                    "short_desc": row["short_desc"] or "",
+                    "statisticcat_desc": row["statisticcat_desc"] or "STORAGE",
+                    "unit_desc": row["unit_desc"] or "",
+                    "value": float(row["value"] or 0),
+                    "state_name": row["state_name"] or "US TOTAL",
+                    "state_alpha": row["state_alpha"] or "US",
+                    "reference_period_desc": row["reference_period_desc"] or "",
+                }
+            )
 
         # 按 commodity_desc 分组
         series_map: dict[str, list[dict[str, Any]]] = {}
@@ -120,18 +120,29 @@ async def get_cold_storage(
                 series_map[comm] = []
             # 构建日期字符串 YYYY-MM (period_desc 如 "JAN", "FEB")
             month_map: dict[str, str] = {
-                "JAN": "01", "FEB": "02", "MAR": "03", "APR": "04",
-                "MAY": "05", "JUN": "06", "JUL": "07", "AUG": "08",
-                "SEP": "09", "OCT": "10", "NOV": "11", "DEC": "12",
+                "JAN": "01",
+                "FEB": "02",
+                "MAR": "03",
+                "APR": "04",
+                "MAY": "05",
+                "JUN": "06",
+                "JUL": "07",
+                "AUG": "08",
+                "SEP": "09",
+                "OCT": "10",
+                "NOV": "11",
+                "DEC": "12",
             }
             pd = item["period_desc"].upper()[:3]
             month = month_map.get(pd, "01")
             date_str = f"{item['year']}-{month}"
-            series_map[comm].append({
-                "date": date_str,
-                "value": item["value"],
-                "unit": item["unit_desc"],
-            })
+            series_map[comm].append(
+                {
+                    "date": date_str,
+                    "value": item["value"],
+                    "unit": item["unit_desc"],
+                }
+            )
 
         return {
             "success": True,

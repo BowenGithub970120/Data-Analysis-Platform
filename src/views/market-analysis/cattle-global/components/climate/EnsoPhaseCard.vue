@@ -17,17 +17,30 @@
     <div class="enso-phase-card__metrics">
       <div class="enso-phase-card__metric-card">
         <span class="enso-phase-card__metric-label">ONI</span>
-        <span class="enso-phase-card__metric-value" :style="{ color: oniColor }">{{ formatValue(diagnosis?.oniValue) }}</span>
+        <span class="enso-phase-card__metric-value" :style="{ color: oniColor }">{{
+          formatValue(diagnosis?.oniValue)
+        }}</span>
         <span class="enso-phase-card__metric-sub">{{ oniQuartersText }}</span>
       </div>
       <div class="enso-phase-card__metric-card">
+        <span class="enso-phase-card__metric-label">RONI</span>
+        <span class="enso-phase-card__metric-value" :style="{ color: roniColor }">{{
+          formatValue(diagnosis?.roniValue)
+        }}</span>
+        <span class="enso-phase-card__metric-sub">{{ roniQuartersText }}</span>
+      </div>
+      <div class="enso-phase-card__metric-card">
         <span class="enso-phase-card__metric-label">SOI</span>
-        <span class="enso-phase-card__metric-value" :style="{ color: soiColor }">{{ formatValue(diagnosis?.soiValue) }}</span>
+        <span class="enso-phase-card__metric-value" :style="{ color: soiColor }">{{
+          formatValue(diagnosis?.soiValue)
+        }}</span>
         <span class="enso-phase-card__metric-sub">{{ soiTrendIcon }}</span>
       </div>
       <div class="enso-phase-card__metric-card">
         <span class="enso-phase-card__metric-label">MEI</span>
-        <span class="enso-phase-card__metric-value" :style="{ color: meiColor }">{{ formatValue(diagnosis?.meiValue) }}</span>
+        <span class="enso-phase-card__metric-value" :style="{ color: meiColor }">{{
+          formatValue(diagnosis?.meiValue)
+        }}</span>
         <span class="enso-phase-card__metric-sub">{{ meiTrendIcon }}</span>
       </div>
     </div>
@@ -36,7 +49,9 @@
     <div v-if="diagnosis" class="enso-phase-card__footer">
       <el-tag :type="verificationTagType" size="small" effect="plain">
         <template v-if="diagnosis.verification === 'consistent'">✓ NOAA/BOM 一致</template>
-        <template v-else-if="diagnosis.verification === 'divergent'">⚠ BOM: {{ bomPhaseLabel }}</template>
+        <template v-else-if="diagnosis.verification === 'divergent'"
+          >⚠ BOM: {{ bomPhaseLabel }}</template
+        >
         <template v-else>均为中性</template>
       </el-tag>
       <span class="enso-phase-card__summary">{{ diagnosis.summary }}</span>
@@ -53,19 +68,38 @@
           <!-- 科学原理 -->
           <div class="enso-phase-card__science">
             <h4>科学原理</h4>
-            <p><strong>ONI（海洋尼诺指数）：</strong>基于 Niño-3.4 区域（5°N-5°S, 120°W-170°W）海表温度距平的三个月滑动平均值。NOAA/CPC 判定标准：ONI ≥ +0.5℃ 持续 5 个重叠季节 → 厄尔尼诺；ONI ≤ −0.5℃ → 拉尼娜。澳大利亚 BOM 使用 +0.8℃ / −0.8℃ 更严格阈值，因此 BOM 判定通常滞后于 NOAA。</p>
-            <p><strong>SOI（南方涛动指数）：</strong>塔希提与达尔文气压差标准化值，反映大气对 ENSO 的响应。SOI &lt; −7 持续 → 厄尔尼诺大气耦合确认；SOI &gt; +7 → 拉尼娜。</p>
-            <p><strong>MEI（多变量ENSO指数）：</strong>整合海平面气压、纬向/经向风、SST、OLR 五变量的综合指数，比 ONI 更全面反映海洋-大气耦合状态。</p>
+            <p
+              ><strong>ONI（海洋尼诺指数）：</strong>基于 Niño-3.4 区域（5°N-5°S,
+              120°W-170°W）海表温度距平的三个月滑动平均值。NOAA/CPC 判定标准：ONI ≥ +0.5℃ 持续 5
+              个重叠季节 → 厄尔尼诺；ONI ≤ −0.5℃ → 拉尼娜。澳大利亚 BOM 使用 +0.8℃ / −0.8℃
+              更严格阈值，因此 BOM 判定通常滞后于 NOAA。</p
+            >
+            <p
+              ><strong>SOI（南方涛动指数）：</strong>塔希提与达尔文气压差标准化值，反映大气对 ENSO
+              的响应。SOI &lt; −7 持续 → 厄尔尼诺大气耦合确认；SOI &gt; +7 → 拉尼娜。</p
+            >
+            <p
+              ><strong>MEI（多变量ENSO指数）：</strong>整合海平面气压、纬向/经向风、SST、OLR
+              五变量的综合指数，比 ONI 更全面反映海洋-大气耦合状态。</p
+            >
           </div>
           <!-- 畜牧业影响 -->
           <div class="enso-phase-card__impact">
             <h4>畜牧业影响</h4>
-            <p>厄尔尼诺 → 澳大利亚东部/东南亚干旱 → 牧草减产 → 饲料成本上升 → 肉牛出栏加速（短期供给增加后收紧）→ 中长期牛肉供给收缩。拉尼娜 → 澳洲降水偏多 → 牧草丰产 → 养殖成本下降，但洪涝风险增加。</p>
+            <p
+              >厄尔尼诺 → 澳大利亚东部/东南亚干旱 → 牧草减产 → 饲料成本上升 →
+              肉牛出栏加速（短期供给增加后收紧）→ 中长期牛肉供给收缩。拉尼娜 → 澳洲降水偏多 →
+              牧草丰产 → 养殖成本下降，但洪涝风险增加。</p
+            >
           </div>
           <!-- 历史案例 -->
           <div class="enso-phase-card__history">
             <h4>历史案例</h4>
-            <p>1997-98 超强厄尔尼诺：ONI 峰值 +2.4℃，澳大利亚东部严重干旱，牛肉产量下降 8%，全球饲料价格飙升。2015-16 超强厄尔尼诺：ONI 峰值 +2.6℃，东南亚干旱导致棕榈油/饲料原料价格大涨，澳洲肉牛存栏降至 20 年低点。</p>
+            <p
+              >1997-98 超强厄尔尼诺：ONI 峰值 +2.4℃，澳大利亚东部严重干旱，牛肉产量下降
+              8%，全球饲料价格飙升。2015-16 超强厄尔尼诺：ONI 峰值
+              +2.6℃，东南亚干旱导致棕榈油/饲料原料价格大涨，澳洲肉牛存栏降至 20 年低点。</p
+            >
           </div>
         </div>
       </el-collapse-item>
@@ -94,24 +128,39 @@
     const map: Record<string, string> = {
       'El Niño': 'El Niño 厄尔尼诺',
       'La Niña': 'La Niña 拉尼娜',
-      'Neutral': 'Neutral 中性'
+      Neutral: 'Neutral 中性'
     }
     return map[props.diagnosis.phase] ?? props.diagnosis.phase
   })
 
   const strengthLabel = computed(() => {
     if (!props.diagnosis?.strength) return ''
-    const map: Record<string, string> = { Weak: '弱', Moderate: '中等', Strong: '强', 'Very Strong': '很强', Super: '超强' }
+    const map: Record<string, string> = {
+      Weak: '弱',
+      Moderate: '中等',
+      Strong: '强',
+      'Very Strong': '很强',
+      Super: '超强'
+    }
     return map[props.diagnosis.strength] ?? props.diagnosis.strength
   })
 
   const bomPhaseLabel = computed(() => {
     if (!props.diagnosis) return ''
-    const map: Record<string, string> = { 'El Niño': '厄尔尼诺', 'La Niña': '拉尼娜', 'Neutral': '中性' }
+    const map: Record<string, string> = {
+      'El Niño': '厄尔尼诺',
+      'La Niña': '拉尼娜',
+      Neutral: '中性'
+    }
     return map[props.diagnosis.bomPhase] ?? props.diagnosis.bomPhase
   })
 
-  const oniQuartersText = computed(() => (props.diagnosis ? `连续 ${props.diagnosis.oniQuarters} 季` : ''))
+  const oniQuartersText = computed(() =>
+    props.diagnosis ? `连续 ${props.diagnosis.oniQuarters} 季` : ''
+  )
+  const roniQuartersText = computed(() =>
+    props.diagnosis ? `连续 ${props.diagnosis.roniQuarters} 季` : ''
+  )
 
   const cardTheme = computed(() => {
     if (!props.diagnosis) return 'neutral'
@@ -122,6 +171,12 @@
 
   const oniColor = computed(() => {
     const v = props.diagnosis?.oniValue ?? 0
+    if (v >= 0.5) return 'var(--art-error, #ef4444)'
+    if (v <= -0.5) return '#3b82f6'
+    return 'var(--text-muted, #9ca3af)'
+  })
+  const roniColor = computed(() => {
+    const v = props.diagnosis?.roniValue ?? 0
     if (v >= 0.5) return 'var(--art-error, #ef4444)'
     if (v <= -0.5) return '#3b82f6'
     return 'var(--text-muted, #9ca3af)'
@@ -237,23 +292,43 @@
 <style scoped>
   .enso-phase-card {
     margin-bottom: 8px;
-    border-radius: 8px;
-    background: var(--card-bg, rgba(255, 255, 255, 0.06));
+    background: var(--card-bg, rgb(255 255 255 / 6%));
     backdrop-filter: blur(12px);
-    border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
-    transition: background-color 0.4s ease, border-color 0.4s ease;
+    border: 1px solid var(--border-color, rgb(255 255 255 / 8%));
+    border-radius: 8px;
+    transition:
+      background-color 0.4s ease,
+      border-color 0.4s ease;
   }
+
   .enso-phase-card--elnino {
-    background: linear-gradient(135deg, rgba(239, 68, 68, 0.08) 0%, rgba(239, 68, 68, 0.02) 50%, var(--card-bg, rgba(255, 255, 255, 0.06)) 100%);
-    border-color: rgba(239, 68, 68, 0.2);
+    background: linear-gradient(
+      135deg,
+      rgb(239 68 68 / 8%) 0%,
+      rgb(239 68 68 / 2%) 50%,
+      var(--card-bg, rgb(255 255 255 / 6%)) 100%
+    );
+    border-color: rgb(239 68 68 / 20%);
   }
+
   .enso-phase-card--lanina {
-    background: linear-gradient(135deg, rgba(59, 130, 246, 0.08) 0%, rgba(59, 130, 246, 0.02) 50%, var(--card-bg, rgba(255, 255, 255, 0.06)) 100%);
-    border-color: rgba(59, 130, 246, 0.2);
+    background: linear-gradient(
+      135deg,
+      rgb(59 130 246 / 8%) 0%,
+      rgb(59 130 246 / 2%) 50%,
+      var(--card-bg, rgb(255 255 255 / 6%)) 100%
+    );
+    border-color: rgb(59 130 246 / 20%);
   }
+
   .enso-phase-card--neutral {
-    background: linear-gradient(135deg, rgba(156, 163, 175, 0.04) 0%, rgba(156, 163, 175, 0.01) 50%, var(--card-bg, rgba(255, 255, 255, 0.06)) 100%);
-    border-color: rgba(156, 163, 175, 0.12);
+    background: linear-gradient(
+      135deg,
+      rgb(156 163 175 / 4%) 0%,
+      rgb(156 163 175 / 1%) 50%,
+      var(--card-bg, rgb(255 255 255 / 6%)) 100%
+    );
+    border-color: rgb(156 163 175 / 12%);
   }
 
   :deep(.el-card__body) {
@@ -263,51 +338,65 @@
   /* ── 头部 ── */
   .enso-phase-card__header {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     margin-bottom: 12px;
   }
+
   .enso-phase-card__phase-label {
     font-size: 1.05rem;
     font-weight: 700;
-    letter-spacing: 0.02em;
-    color: var(--text-primary, #f1f5f9);
     line-height: 1.3;
+    color: var(--text-primary, #f1f5f9);
+    letter-spacing: 0.02em;
   }
-  .enso-phase-card--elnino .enso-phase-card__phase-label { color: #fca5a5; }
-  .enso-phase-card--lanina .enso-phase-card__phase-label { color: #93c5fd; }
-  .enso-phase-card--neutral .enso-phase-card__phase-label { color: var(--text-muted, #9ca3af); }
+
+  .enso-phase-card--elnino .enso-phase-card__phase-label {
+    color: #fca5a5;
+  }
+
+  .enso-phase-card--lanina .enso-phase-card__phase-label {
+    color: #93c5fd;
+  }
+
+  .enso-phase-card--neutral .enso-phase-card__phase-label {
+    color: var(--text-muted, #9ca3af);
+  }
 
   /* ── 指标区：grid 三列小卡片 ── */
   .enso-phase-card__metrics {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: 8px;
     margin-bottom: 12px;
   }
+
   .enso-phase-card__metric-card {
     display: flex;
     flex-direction: column;
-    align-items: center;
     gap: 2px;
+    align-items: center;
     padding: 8px 6px;
+    background: rgb(255 255 255 / 3%);
+    border: 1px solid var(--border-color, rgb(255 255 255 / 5%));
     border-radius: 8px;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid var(--border-color, rgba(255, 255, 255, 0.05));
   }
+
   .enso-phase-card__metric-label {
     font-size: 0.68rem;
     font-weight: 600;
+    color: var(--text-muted, #9ca3af);
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--text-muted, #9ca3af);
   }
+
   .enso-phase-card__metric-value {
     font-size: 1.1rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
   }
+
   .enso-phase-card__metric-sub {
     font-size: 0.65rem;
     color: var(--text-muted, #9ca3af);
@@ -316,24 +405,25 @@
   /* ── 底部：验证 + 摘要 单行 ── */
   .enso-phase-card__footer {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     padding-top: 8px;
-    border-top: 1px solid var(--border-color, rgba(255, 255, 255, 0.06));
     margin-bottom: 8px;
+    border-top: 1px solid var(--border-color, rgb(255 255 255 / 6%));
   }
+
   .enso-phase-card__summary {
+    flex: 1;
+    min-width: 0;
     font-size: 0.78rem;
     line-height: 1.4;
     color: var(--text-secondary, #cbd5e1);
-    flex: 1;
-    min-width: 0;
   }
 
   .enso-phase-card__empty {
-    text-align: center;
-    color: var(--text-muted, #9ca3af);
     font-size: 0.8rem;
+    color: var(--text-muted, #9ca3af);
+    text-align: center;
   }
 
   /* ── el-collapse 去边框透明背景 ── */
@@ -341,25 +431,28 @@
     margin-top: 0;
     border: none;
   }
+
   .enso-phase-card__collapse :deep(.el-collapse-item__header) {
     height: 36px;
-    line-height: 36px;
+    padding: 0 4px;
     font-size: 0.82rem;
     font-weight: 600;
+    line-height: 36px;
     color: var(--text-primary, #f1f5f9);
     background: transparent;
     border: none;
-    padding: 0 4px;
   }
+
   .enso-phase-card__collapse :deep(.el-collapse-item__wrap) {
     background: transparent;
     border: none;
   }
+
   .enso-phase-card__collapse :deep(.el-collapse-item__content) {
     padding: 0 4px 4px;
-    color: var(--text-secondary, #cbd5e1);
     font-size: 0.78rem;
     line-height: 1.55;
+    color: var(--text-secondary, #cbd5e1);
   }
 
   /* ── 解读区内部 ── */
@@ -368,30 +461,35 @@
     flex-direction: column;
     gap: 8px;
   }
+
   .enso-phase-card__knowledge h4 {
     margin: 0 0 4px;
     font-size: 0.8rem;
     font-weight: 600;
     color: var(--text-primary, #f1f5f9);
   }
+
   .enso-phase-card__knowledge p {
     margin: 0 0 3px;
   }
+
   .enso-phase-card__interpretation {
     padding: 8px 12px;
-    border-radius: 4px;
-    background: rgba(59, 130, 246, 0.05);
-    border-left: 3px solid rgba(59, 130, 246, 0.4);
     font-size: 0.78rem;
     line-height: 1.5;
     color: var(--text-primary, #f1f5f9);
+    background: rgb(59 130 246 / 5%);
+    border-left: 3px solid rgb(59 130 246 / 40%);
+    border-radius: 4px;
   }
+
   .enso-phase-card--elnino .enso-phase-card__interpretation {
-    background: rgba(239, 68, 68, 0.05);
-    border-left-color: rgba(239, 68, 68, 0.4);
+    background: rgb(239 68 68 / 5%);
+    border-left-color: rgb(239 68 68 / 40%);
   }
+
   .enso-phase-card--lanina .enso-phase-card__interpretation {
-    background: rgba(59, 130, 246, 0.05);
-    border-left-color: rgba(59, 130, 246, 0.4);
+    background: rgb(59 130 246 / 5%);
+    border-left-color: rgb(59 130 246 / 40%);
   }
 </style>

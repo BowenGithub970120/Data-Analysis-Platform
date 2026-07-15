@@ -34,7 +34,6 @@ import ArgentinaBeefPriceSection from '../argentina/ArgentinaBeefPriceSection.vu
 import ArgentinaTradeSection from '../argentina/ArgentinaTradeSection.vue'
 
 // ── 6 国通用 section 组件 (CountryDashboard 使用) ──
-import CountryKeyMetricTrend from '../sections/CountryKeyMetricTrend.vue'
 import CountryUpstreamSection from '../sections/CountryUpstreamSection.vue'
 import CountryMidstreamSection from '../sections/CountryMidstreamSection.vue'
 import CountryDownstreamSection from '../sections/CountryDownstreamSection.vue'
@@ -61,21 +60,12 @@ import NdviSection from '../../sections/global/NdviSection.vue'
 import ComtradeSection from '../../sections/global/ComtradeSection.vue'
 import FaoSection from '../../sections/global/FaoSection.vue'
 
-// ── Phase 1: USA 专属 section 组件 ──
-import CftcCotSection from '../../sections/us/CftcCotSection.vue'
-import NassPastureSection from '../../sections/us/NassPastureSection.vue'
-import NassCropProgressSection from '../../sections/us/NassCropProgressSection.vue'
-
-// ── Phase 2: USA MARS Boxed Beef + Feeder Cattle section 组件 ──
-import BoxedBeefCutoutSection from '../../sections/us/BoxedBeefCutoutSection.vue'
-import FeederCattleSection from '../../sections/us/FeederCattleSection.vue'
-
-// ── T03 P1: USA Cold Storage + Market Depth section 组件 ──
-import ColdStorageSection from '../../sections/us/ColdStorageSection.vue'
-import UsaMarketDepthSection from '../../sections/us/UsaMarketDepthSection.vue'
-
-// ── T05: USA 干旱监测 section 组件 ──
-import DroughtMonitorChart from '../../sections/us/DroughtMonitorChart.vue'
+// ── USA 5段 Composite 组件 ──
+import USAFeedComposite from '../us/USAFeedComposite.vue'
+import USALiveCattleComposite from '../us/USALiveCattleComposite.vue'
+import USASlaughterComposite from '../us/USASlaughterComposite.vue'
+import USABeefPriceComposite from '../us/USABeefPriceComposite.vue'
+import USAExportComposite from '../us/USAExportComposite.vue'
 
 /** 7 国 PS&D deep dive 国家清单(与后端 usda_psd.TARGET_COUNTRIES 保持一致) */
 import { TARGET_COUNTRIES_PSD } from '@/utils/cattle-global/global-target-countries'
@@ -115,6 +105,12 @@ export type ChainType =
   | 'tropical'
   | 'decadal'
   | 'teleconnection'
+  // v3: 五段式产业链
+  | 'feed'
+  | 'live-cattle'
+  | 'slaughter'
+  | 'beef-price'
+  | 'export'
 
 /**
  * 链段配置
@@ -132,6 +128,8 @@ export interface ChainSectionConfig {
   title: string
   defaultOpen: boolean
   component: Component
+  /** 可选的 props，传递给 section 组件 */
+  props?: Record<string, unknown>
 }
 
 /**
@@ -223,111 +221,274 @@ export const ARGENTINA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
 ])
 
 /**
- * 6 国通用（URU/USA/CAN/AUS/NZL/EUR）6 段（新增饲草段）
- * keyMetric → upstream → forage → midstream → downstream → trade
+ * Uruguay 5 段（v3 重组：S1饲料 → S2养殖 → S3屠宰 → S4消费 → S5出口）
  */
-export const COUNTRY_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
+export const URUGUAY_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
-    key: 'keyMetric',
-    chain: 'midstream',
-    title: '关键指标趋势',
+    key: 'feed',
+    chain: 'feed',
+    title: 'S1 饲料',
     defaultOpen: true,
-    component: CountryKeyMetricTrend
+    component: ForageSection,
+    props: { countryId: 'uruguay' }
   },
   {
-    key: 'upstream',
-    chain: 'upstream',
-    title: '上游 · 活牛价格与饲草',
+    key: 'live-cattle',
+    chain: 'live-cattle',
+    title: 'S2 养殖',
     defaultOpen: true,
-    component: CountryUpstreamSection
+    component: CountryUpstreamSection,
+    props: { mode: 'live-cattle', countryId: 'uruguay' }
   },
   {
-    key: 'forage',
-    chain: 'upstream',
-    title: '上游 · 饲草与饲料',
+    key: 'slaughter',
+    chain: 'slaughter',
+    title: 'S3 屠宰',
     defaultOpen: true,
-    component: ForageSection
-  },
-  // USA 专属：育肥牛拍卖 + CFTC 持仓（上游活牛相关）
-  {
-    key: 'feeder-cattle',
-    chain: 'feeder-cattle',
-    title: '上游 · 育肥牛拍卖价格（按重量段）',
-    defaultOpen: true,
-    component: FeederCattleSection
+    component: CountryMidstreamSection,
+    props: { countryId: 'uruguay' }
   },
   {
-    key: 'cftc-cot',
-    chain: 'cftc',
-    title: '上游 · CFTC COT 持仓报告',
+    key: 'beef-price',
+    chain: 'beef-price',
+    title: 'S4 消费',
     defaultOpen: true,
-    component: CftcCotSection
+    component: CountryDownstreamSection,
+    props: { countryId: 'uruguay' }
   },
   {
-    key: 'midstream',
-    chain: 'midstream',
-    title: '中游 · 屠宰 / 产量 / 存栏',
+    key: 'export',
+    chain: 'export',
+    title: 'S5 出口',
     defaultOpen: true,
-    component: CountryMidstreamSection
+    component: CountryTradeSection,
+    props: { countryId: 'uruguay' }
+  }
+])
+
+/**
+ * USA 5 段（v3 重组：S1饲料 → S2养殖 → S3屠宰 → S4消费 → S5出口）
+ * 使用 Composite 组件（T02 创建）
+ */
+export const USA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
+  {
+    key: 'feed',
+    chain: 'feed',
+    title: 'S1 饲料',
+    defaultOpen: true,
+    component: USAFeedComposite
   },
   {
-    key: 'downstream',
-    chain: 'downstream',
-    title: '下游 · 牛肉价格与库存',
+    key: 'live-cattle',
+    chain: 'live-cattle',
+    title: 'S2 养殖',
     defaultOpen: true,
-    component: CountryDownstreamSection
-  },
-  // USA 专属：Boxed Beef + Cold Storage（下游成品价格/库存）
-  {
-    key: 'boxed-beef',
-    chain: 'boxed-beef',
-    title: '下游 · Boxed Beef 分割肉价格',
-    defaultOpen: true,
-    component: BoxedBeefCutoutSection
+    component: USALiveCattleComposite
   },
   {
-    key: 'cold-storage',
-    chain: 'cold-storage',
-    title: '下游 · 冷库库存',
+    key: 'slaughter',
+    chain: 'slaughter',
+    title: 'S3 屠宰',
     defaultOpen: true,
-    component: ColdStorageSection
-  },
-  // USA 专属：市场深度（干草/屠宰/利润/育肥成本）
-  {
-    key: 'market-depth',
-    chain: 'market-depth',
-    title: '美国市场深度',
-    defaultOpen: true,
-    component: UsaMarketDepthSection
+    component: USASlaughterComposite
   },
   {
-    key: 'trade',
-    chain: 'downstream',
-    title: '出口快照',
+    key: 'beef-price',
+    chain: 'beef-price',
+    title: 'S4 消费',
     defaultOpen: true,
-    component: CountryTradeSection
-  },
-  // USA 专属：干旱与牧场
-  {
-    key: 'drought',
-    chain: 'drought',
-    title: '干旱与牧场 · 美国干旱监测',
-    defaultOpen: true,
-    component: DroughtMonitorChart
+    component: USABeefPriceComposite
   },
   {
-    key: 'nass-pasture',
-    chain: 'nass',
-    title: '干旱与牧场 · NASS 牧场状况',
+    key: 'export',
+    chain: 'export',
+    title: 'S5 出口',
     defaultOpen: true,
-    component: NassPastureSection
+    component: USAExportComposite
+  }
+])
+
+/**
+ * Canada 5 段（v3 重组：S1饲料 → S2养殖 → S3屠宰 → S4消费 → S5出口）
+ */
+export const CANADA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
+  {
+    key: 'feed',
+    chain: 'feed',
+    title: 'S1 饲料',
+    defaultOpen: true,
+    component: ForageSection,
+    props: { countryId: 'canada' }
   },
   {
-    key: 'nass-crop-progress',
-    chain: 'nass',
-    title: '干旱与牧场 · NASS 作物进度',
+    key: 'live-cattle',
+    chain: 'live-cattle',
+    title: 'S2 养殖',
     defaultOpen: true,
-    component: NassCropProgressSection
+    component: CountryUpstreamSection,
+    props: { mode: 'live-cattle', countryId: 'canada' }
+  },
+  {
+    key: 'slaughter',
+    chain: 'slaughter',
+    title: 'S3 屠宰',
+    defaultOpen: true,
+    component: CountryMidstreamSection,
+    props: { countryId: 'canada' }
+  },
+  {
+    key: 'beef-price',
+    chain: 'beef-price',
+    title: 'S4 消费',
+    defaultOpen: true,
+    component: CountryDownstreamSection,
+    props: { countryId: 'canada' }
+  },
+  {
+    key: 'export',
+    chain: 'export',
+    title: 'S5 出口',
+    defaultOpen: true,
+    component: CountryTradeSection,
+    props: { countryId: 'canada' }
+  }
+])
+
+/**
+ * Australia 5 段（v3 重组：S1饲料 → S2养殖 → S3屠宰 → S4消费 → S5出口）
+ */
+export const AUSTRALIA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
+  {
+    key: 'feed',
+    chain: 'feed',
+    title: 'S1 饲料',
+    defaultOpen: true,
+    component: ForageSection,
+    props: { countryId: 'australia' }
+  },
+  {
+    key: 'live-cattle',
+    chain: 'live-cattle',
+    title: 'S2 养殖',
+    defaultOpen: true,
+    component: CountryUpstreamSection,
+    props: { mode: 'live-cattle', countryId: 'australia' }
+  },
+  {
+    key: 'slaughter',
+    chain: 'slaughter',
+    title: 'S3 屠宰',
+    defaultOpen: true,
+    component: CountryMidstreamSection,
+    props: { countryId: 'australia' }
+  },
+  {
+    key: 'beef-price',
+    chain: 'beef-price',
+    title: 'S4 消费',
+    defaultOpen: true,
+    component: CountryDownstreamSection,
+    props: { countryId: 'australia' }
+  },
+  {
+    key: 'export',
+    chain: 'export',
+    title: 'S5 出口',
+    defaultOpen: true,
+    component: CountryTradeSection,
+    props: { countryId: 'australia' }
+  }
+])
+
+/**
+ * New Zealand 5 段（v3 重组：S1饲料 → S2养殖 → S3屠宰 → S4消费 → S5出口）
+ */
+export const NEW_ZEALAND_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
+  {
+    key: 'feed',
+    chain: 'feed',
+    title: 'S1 饲料',
+    defaultOpen: true,
+    component: ForageSection,
+    props: { countryId: 'new_zealand' }
+  },
+  {
+    key: 'live-cattle',
+    chain: 'live-cattle',
+    title: 'S2 养殖',
+    defaultOpen: true,
+    component: CountryUpstreamSection,
+    props: { mode: 'live-cattle', countryId: 'new_zealand' }
+  },
+  {
+    key: 'slaughter',
+    chain: 'slaughter',
+    title: 'S3 屠宰',
+    defaultOpen: true,
+    component: CountryMidstreamSection,
+    props: { countryId: 'new_zealand' }
+  },
+  {
+    key: 'beef-price',
+    chain: 'beef-price',
+    title: 'S4 消费',
+    defaultOpen: true,
+    component: CountryDownstreamSection,
+    props: { countryId: 'new_zealand' }
+  },
+  {
+    key: 'export',
+    chain: 'export',
+    title: 'S5 出口',
+    defaultOpen: true,
+    component: CountryTradeSection,
+    props: { countryId: 'new_zealand' }
+  }
+])
+
+/**
+ * Europe 5 段（v3 重组：S1饲料 → S2养殖 → S3屠宰 → S4消费 → S5出口）
+ */
+export const EUROPE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
+  {
+    key: 'feed',
+    chain: 'feed',
+    title: 'S1 饲料',
+    defaultOpen: true,
+    component: ForageSection,
+    props: { countryId: 'europe' }
+  },
+  {
+    key: 'live-cattle',
+    chain: 'live-cattle',
+    title: 'S2 养殖',
+    defaultOpen: true,
+    component: CountryUpstreamSection,
+    props: { mode: 'live-cattle', countryId: 'europe' }
+  },
+  {
+    key: 'slaughter',
+    chain: 'slaughter',
+    title: 'S3 屠宰',
+    defaultOpen: true,
+    component: CountryMidstreamSection,
+    props: { countryId: 'europe' }
+  },
+  {
+    key: 'beef-price',
+    chain: 'beef-price',
+    title: 'S4 消费',
+    defaultOpen: true,
+    component: CountryDownstreamSection,
+    props: { countryId: 'europe' }
+  },
+  {
+    key: 'export',
+    chain: 'export',
+    title: 'S5 出口',
+    defaultOpen: true,
+    component: CountryTradeSection,
+    props: { countryId: 'europe' }
   }
 ])
 

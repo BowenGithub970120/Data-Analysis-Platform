@@ -35,6 +35,7 @@ def _get_connection() -> sqlite3.Connection:
 
 # ━━━ 汇率获取 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+
 def _get_exchange_rate(conn: sqlite3.Connection, year: int) -> float:
     """从 exchange_rate 表获取指定年份的 USD→CNY 汇率。
 
@@ -128,9 +129,7 @@ class USDAMarketPriceDB:
         try:
             cur = conn.cursor()
 
-            where_clauses: list[str] = [
-                "strftime('%Y', report_begin_date) BETWEEN ? AND ?"
-            ]
+            where_clauses: list[str] = ["strftime('%Y', report_begin_date) BETWEEN ? AND ?"]
             params: list[Any] = [str(start_year), str(end_year)]
 
             if report_types:

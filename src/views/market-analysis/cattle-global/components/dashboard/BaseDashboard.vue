@@ -58,21 +58,23 @@
     <template v-else>
       <slot name="impact" :data="data" />
       <template v-for="section in sections" :key="section.key">
-        <slot
-          :name="`section-${section.key}`"
-          :data="data"
-          :open="openState[section.key] ?? section.defaultOpen"
-          :update-open="(v: boolean) => (openState[section.key] = v)"
-        >
-          <component
-            :is="section.component"
+        <div :id="`chain-section-${section.key}`">
+          <slot
+            :name="`section-${section.key}`"
             :data="data"
-            :country-id="countryId"
-            :loading="loading"
             :open="openState[section.key] ?? section.defaultOpen"
-            @update:open="openState[section.key] = $event"
-          />
-        </slot>
+            :update-open="(v: boolean) => (openState[section.key] = v)"
+          >
+            <component
+              :is="section.component"
+              :data="data"
+              :country-id="countryId"
+              :loading="loading"
+              :open="openState[section.key] ?? section.defaultOpen"
+              @update:open="openState[section.key] = $event"
+            />
+          </slot>
+        </div>
       </template>
     </template>
   </div>

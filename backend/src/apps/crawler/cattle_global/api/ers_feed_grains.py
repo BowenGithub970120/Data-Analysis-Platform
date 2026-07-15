@@ -46,9 +46,7 @@ async def get_ers_feed_grains(
         cur = conn.cursor()
 
         # 检查表是否存在
-        cur.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name='ers_feed_grains'"
-        )
+        cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='ers_feed_grains'")
         if cur.fetchone() is None:
             return {
                 "success": True,
@@ -90,16 +88,18 @@ async def get_ers_feed_grains(
 
         data: list[dict[str, Any]] = []
         for row in rows:
-            data.append({
-                "id": row["id"],
-                "commodity": row["commodity"] or "",
-                "metric": row["metric"] or "",
-                "unit": row["unit"] or "",
-                "year": int(row["year"]),
-                "value": float(row["value"] or 0),
-                "source_url": row["source_url"] or "",
-                "fetched_at": row["fetched_at"] or "",
-            })
+            data.append(
+                {
+                    "id": row["id"],
+                    "commodity": row["commodity"] or "",
+                    "metric": row["metric"] or "",
+                    "unit": row["unit"] or "",
+                    "year": int(row["year"]),
+                    "value": float(row["value"] or 0),
+                    "source_url": row["source_url"] or "",
+                    "fetched_at": row["fetched_at"] or "",
+                }
+            )
 
         # 按 commodity + metric 分组
         series_map: dict[str, list[dict[str, Any]]] = {}
@@ -113,11 +113,13 @@ async def get_ers_feed_grains(
             key = f"{comm} - {met}"
             if key not in series_map:
                 series_map[key] = []
-            series_map[key].append({
-                "year": item["year"],
-                "value": item["value"],
-                "unit": item["unit"],
-            })
+            series_map[key].append(
+                {
+                    "year": item["year"],
+                    "value": item["value"],
+                    "unit": item["unit"],
+                }
+            )
 
         return {
             "success": True,

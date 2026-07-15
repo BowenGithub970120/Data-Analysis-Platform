@@ -33,6 +33,7 @@
   import { useCattleGlobalStore } from '@/store/modules/cattle-global'
   import BrazilDashboard from '../BrazilDashboard.vue'
   import ArgentinaDashboard from '../ArgentinaDashboard.vue'
+  import USADashboard from '../USADashboard.vue'
   import CountryDashboard from '../CountryDashboard.vue'
   import ClimateDashboard from '../ClimateDashboard.vue'
   import GlobalDashboard from '../GlobalDashboard.vue'
@@ -44,12 +45,12 @@
   }>()
 
   // ── 路由表 ──
-  // 注：CountryDashboard 已通用化，6 国（URU/USA/CAN/AUS/NZL/EUR）都走它。
+  // 注：CountryDashboard 已通用化，5 国（URU/CAN/AUS/NZL/EUR）都走它。USA 独立为 USADashboard。
   const DASHBOARD_MAP: Record<string, any> = {
     brazil: BrazilDashboard,
     argentina: ArgentinaDashboard,
     uruguay: CountryDashboard,
-    usa: CountryDashboard,
+    usa: USADashboard,
     canada: CountryDashboard,
     australia: CountryDashboard,
     new_zealand: CountryDashboard,

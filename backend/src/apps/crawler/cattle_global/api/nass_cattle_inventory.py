@@ -46,9 +46,7 @@ async def get_nass_cattle_inventory(
         cur = conn.cursor()
 
         # 检查表是否存在
-        cur.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name='nass_cattle_inventory'"
-        )
+        cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='nass_cattle_inventory'")
         if cur.fetchone() is None:
             return {
                 "success": True,
@@ -89,21 +87,23 @@ async def get_nass_cattle_inventory(
 
         data: list[dict[str, Any]] = []
         for row in rows:
-            data.append({
-                "id": row["id"],
-                "year": int(row["year"]),
-                "period_type": row["period_type"] or "ANNUAL",
-                "period_desc": row["period_desc"] or "YEAR",
-                "commodity_desc": row["commodity_desc"] or "CATTLE",
-                "short_desc": row["short_desc"] or "",
-                "statisticcat_desc": row["statisticcat_desc"] or "",
-                "unit_desc": row["unit_desc"] or "",
-                "value": float(row["value"] or 0),
-                "state_name": row["state_name"] or "US TOTAL",
-                "state_alpha": row["state_alpha"] or "US",
-                "reference_period_desc": row["reference_period_desc"] or "",
-                "inserted_at": row["inserted_at"] or "",
-            })
+            data.append(
+                {
+                    "id": row["id"],
+                    "year": int(row["year"]),
+                    "period_type": row["period_type"] or "ANNUAL",
+                    "period_desc": row["period_desc"] or "YEAR",
+                    "commodity_desc": row["commodity_desc"] or "CATTLE",
+                    "short_desc": row["short_desc"] or "",
+                    "statisticcat_desc": row["statisticcat_desc"] or "",
+                    "unit_desc": row["unit_desc"] or "",
+                    "value": float(row["value"] or 0),
+                    "state_name": row["state_name"] or "US TOTAL",
+                    "state_alpha": row["state_alpha"] or "US",
+                    "reference_period_desc": row["reference_period_desc"] or "",
+                    "inserted_at": row["inserted_at"] or "",
+                }
+            )
 
         # 按 short_desc 分组
         series_map: dict[str, list[dict[str, Any]]] = {}
@@ -111,11 +111,13 @@ async def get_nass_cattle_inventory(
             desc = item["short_desc"]
             if desc not in series_map:
                 series_map[desc] = []
-            series_map[desc].append({
-                "year": item["year"],
-                "value": item["value"],
-                "unit": item["unit_desc"],
-            })
+            series_map[desc].append(
+                {
+                    "year": item["year"],
+                    "value": item["value"],
+                    "unit": item["unit_desc"],
+                }
+            )
 
         return {
             "success": True,

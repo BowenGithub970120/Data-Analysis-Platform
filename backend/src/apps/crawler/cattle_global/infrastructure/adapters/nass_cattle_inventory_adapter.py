@@ -141,9 +141,7 @@ async def fetch_nass_cattle_inventory(source_db_path: str) -> dict[str, int]:
                         errors,
                     )
                 except Exception as exc:
-                    logger.exception(
-                        "NASS Cattle Inventory %s: fetch failed: %s", label, exc
-                    )
+                    logger.exception("NASS Cattle Inventory %s: fetch failed: %s", label, exc)
                     total_errors += 1
 
     finally:
@@ -204,9 +202,7 @@ async def _fetch_cattle_inventory_query(
 
         results: list[dict[str, Any]] = data.get("data", [])
         if not results:
-            logger.info(
-                "NASS Cattle Inventory: no data for %s", short_desc_hint
-            )
+            logger.info("NASS Cattle Inventory: no data for %s", short_desc_hint)
             return inserted, skipped, errors
 
         for item in results:
@@ -216,22 +212,16 @@ async def _fetch_cattle_inventory_query(
             except sqlite3.IntegrityError:
                 skipped += 1
             except Exception as exc:
-                logger.warning(
-                    "NASS Cattle Inventory: insert error for item: %s", exc
-                )
+                logger.warning("NASS Cattle Inventory: insert error for item: %s", exc)
                 errors += 1
 
         conn.commit()
 
     except aiohttp.ClientError as exc:
-        logger.warning(
-            "NASS Cattle Inventory: HTTP error for %s: %s", short_desc_hint, exc
-        )
+        logger.warning("NASS Cattle Inventory: HTTP error for %s: %s", short_desc_hint, exc)
         errors += 1
     except Exception as exc:
-        logger.warning(
-            "NASS Cattle Inventory: unexpected error for %s: %s", short_desc_hint, exc
-        )
+        logger.warning("NASS Cattle Inventory: unexpected error for %s: %s", short_desc_hint, exc)
         errors += 1
 
     return inserted, skipped, errors
@@ -275,9 +265,7 @@ def _insert_cattle_inventory(
     reference_period_desc: str = _safe_str(item.get("reference_period_desc", ""))
 
     if not year or not period_desc:
-        raise ValueError(
-            f"Missing required fields: year={year}, period_desc={period_desc}"
-        )
+        raise ValueError(f"Missing required fields: year={year}, period_desc={period_desc}")
 
     conn.execute(
         """

@@ -29,9 +29,7 @@ logger = logging.getLogger(__name__)
 # ━━━ 数据源配置 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 # USDA ERS Livestock, Dairy, and Poultry Outlook 最新 PDF URL
-ERS_LIVESTOCK_OUTLOOK_URL: str = (
-    "https://www.ers.usda.gov/webdocs/outlooks/ldpm-372.pdf"
-)
+ERS_LIVESTOCK_OUTLOOK_URL: str = "https://www.ers.usda.gov/webdocs/outlooks/ldpm-372.pdf"
 
 # 备选 URL 列表
 ERS_LIVESTOCK_ALT_URLS: list[str] = [
@@ -137,10 +135,7 @@ async def fetch_ers_livestock_outlook(source_db_path: str) -> dict[str, int]:
                         continue
 
             if pdf_bytes is None:
-                logger.warning(
-                    "ERS Livestock Outlook: could not download PDF from any source, "
-                    "gracefully skipping"
-                )
+                logger.warning("ERS Livestock Outlook: could not download PDF from any source, gracefully skipping")
                 return {"inserted": 0, "skipped": 0, "errors": 0}
 
             # 解析 PDF
@@ -280,11 +275,11 @@ def _parse_pdf_and_insert(
                         value = _safe_float(num_str)
                         if value is not None and 0 < value < 100000:
                             unit: str = _guess_unit(category, line_lower)
-                            is_forecast: int = 1 if (
-                                "forecast" in line_lower
-                                or "projected" in line_lower
-                                or "estimate" in line_lower
-                            ) else 0
+                            is_forecast: int = (
+                                1
+                                if ("forecast" in line_lower or "projected" in line_lower or "estimate" in line_lower)
+                                else 0
+                            )
 
                             quarter: str = ""
                             if "q1" in line_lower or "first quarter" in line_lower:
@@ -327,9 +322,7 @@ def _parse_pdf_and_insert(
                             except sqlite3.IntegrityError:
                                 skipped += 1
                             except Exception as exc:
-                                logger.warning(
-                                    "ERS Livestock Outlook: insert error: %s", exc
-                                )
+                                logger.warning("ERS Livestock Outlook: insert error: %s", exc)
                                 errors += 1
                             break  # 每个 keyword 只匹配一次
 

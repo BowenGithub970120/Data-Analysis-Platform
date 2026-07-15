@@ -5,27 +5,30 @@
   B3 默认月份特殊逻辑：#section-downstream 插槽注入 ref，监听 data 变化初始化月份。
 -->
 <template>
-  <BaseDashboard
-    :data="data"
-    :loading="loading"
-    :error="error"
-    :sections="BRAZIL_CHAIN_SECTIONS"
-    country-id="brazil"
-    :skeleton-rows="8"
-    empty-title="暂无数据"
-    empty-description="巴西产业数据暂不可用"
-    @retry="$emit('retry')"
-  >
-    <!-- B3 期货默认月份：BaseDashboard 透过插槽注入 ref，让父组件能调用 liveCattleRef.initB3DefaultMonth -->
-    <template #section-upstream-live="{ data, open, updateOpen }">
-      <BrazilLiveCattleSection
-        ref="liveCattleRef"
-        :data="data"
-        :open="open"
-        @update:open="updateOpen"
-      />
-    </template>
-  </BaseDashboard>
+  <div class="brazil-dashboard">
+    <ChainNavBar :sections="BRAZIL_CHAIN_SECTIONS" />
+    <BaseDashboard
+      :data="data"
+      :loading="loading"
+      :error="error"
+      :sections="BRAZIL_CHAIN_SECTIONS"
+      country-id="brazil"
+      :skeleton-rows="8"
+      empty-title="暂无数据"
+      empty-description="巴西产业数据暂不可用"
+      @retry="$emit('retry')"
+    >
+      <!-- B3 期货默认月份：BaseDashboard 透过插槽注入 ref，让父组件能调用 liveCattleRef.initB3DefaultMonth -->
+      <template #section-upstream-live="{ data, open, updateOpen }">
+        <BrazilLiveCattleSection
+          ref="liveCattleRef"
+          :data="data"
+          :open="open"
+          @update:open="updateOpen"
+        />
+      </template>
+    </BaseDashboard>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -39,6 +42,7 @@
    */
   import { ref, watch, nextTick } from 'vue'
   import BaseDashboard from './dashboard/BaseDashboard.vue'
+  import ChainNavBar from './dashboard/ChainNavBar.vue'
   import { BRAZIL_CHAIN_SECTIONS } from './dashboard/chain-sections'
   import BrazilLiveCattleSection from './brazil/BrazilLiveCattleSection.vue'
 

@@ -5,17 +5,20 @@
   薄壳：所有渲染由 BaseDashboard 接管，无插槽覆盖。
 -->
 <template>
-  <BaseDashboard
-    :data="data"
-    :loading="loading"
-    :error="error"
-    :sections="ARGENTINA_CHAIN_SECTIONS"
-    country-id="argentina"
-    :skeleton-rows="8"
-    empty-title="暂无数据"
-    empty-description="阿根廷产业数据暂不可用"
-    @retry="$emit('retry')"
-  />
+  <div class="argentina-dashboard">
+    <ChainNavBar :sections="ARGENTINA_CHAIN_SECTIONS" />
+    <BaseDashboard
+      :data="data"
+      :loading="loading"
+      :error="error"
+      :sections="ARGENTINA_CHAIN_SECTIONS"
+      country-id="argentina"
+      :skeleton-rows="8"
+      empty-title="暂无数据"
+      empty-description="阿根廷产业数据暂不可用"
+      @retry="$emit('retry')"
+    />
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -26,6 +29,7 @@
    * 本组件无任何内部状态，纯薄壳。
    */
   import BaseDashboard from './dashboard/BaseDashboard.vue'
+  import ChainNavBar from './dashboard/ChainNavBar.vue'
   import { ARGENTINA_CHAIN_SECTIONS } from './dashboard/chain-sections'
 
   defineOptions({ name: 'ArgentinaDashboard' })

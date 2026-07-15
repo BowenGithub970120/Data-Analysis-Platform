@@ -45,9 +45,7 @@ async def get_ers_livestock_outlook(
         cur = conn.cursor()
 
         # 检查表是否存在
-        cur.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name='ers_livestock_outlook'"
-        )
+        cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='ers_livestock_outlook'")
         if cur.fetchone() is None:
             return {
                 "success": True,
@@ -86,18 +84,20 @@ async def get_ers_livestock_outlook(
 
         data: list[dict[str, Any]] = []
         for row in rows:
-            data.append({
-                "id": row["id"],
-                "category": row["category"] or "",
-                "metric": row["metric"] or "",
-                "unit": row["unit"] or "",
-                "year": int(row["year"]),
-                "quarter": row["quarter"] or "",
-                "value": float(row["value"] or 0),
-                "is_forecast": bool(row["is_forecast"]),
-                "source_url": row["source_url"] or "",
-                "fetched_at": row["fetched_at"] or "",
-            })
+            data.append(
+                {
+                    "id": row["id"],
+                    "category": row["category"] or "",
+                    "metric": row["metric"] or "",
+                    "unit": row["unit"] or "",
+                    "year": int(row["year"]),
+                    "quarter": row["quarter"] or "",
+                    "value": float(row["value"] or 0),
+                    "is_forecast": bool(row["is_forecast"]),
+                    "source_url": row["source_url"] or "",
+                    "fetched_at": row["fetched_at"] or "",
+                }
+            )
 
         # 按 category 分组
         series_map: dict[str, list[dict[str, Any]]] = {}
@@ -107,14 +107,16 @@ async def get_ers_livestock_outlook(
             categories.add(cat)
             if cat not in series_map:
                 series_map[cat] = []
-            series_map[cat].append({
-                "year": item["year"],
-                "quarter": item["quarter"],
-                "metric": item["metric"],
-                "value": item["value"],
-                "unit": item["unit"],
-                "is_forecast": item["is_forecast"],
-            })
+            series_map[cat].append(
+                {
+                    "year": item["year"],
+                    "quarter": item["quarter"],
+                    "metric": item["metric"],
+                    "value": item["value"],
+                    "unit": item["unit"],
+                    "is_forecast": item["is_forecast"],
+                }
+            )
 
         return {
             "success": True,
