@@ -112,15 +112,21 @@
   // ── 当前激活段 ──
   const activeKey = ref<string>('')
   const navbarRef = ref<HTMLElement | null>(null)
+  let scrollContainer: HTMLElement | null = null
 
   // ── 滚动到指定段 ──
   function scrollTo(key: string): void {
     const el = document.getElementById(`chain-section-${key}`)
     if (!el) return
-    // 计算 navbar 高度偏移（sticky navbar + 可能的全局 header）
     const navbarHeight = navbarRef.value?.offsetHeight || 44
-    const top = el.getBoundingClientRect().top + window.scrollY - navbarHeight - 12
-    window.scrollTo({ top, behavior: 'smooth' })
+
+    if (scrollContainer) {
+      const top = el.offsetTop - navbarHeight - 12
+      scrollContainer.scrollTo({ top, behavior: 'smooth' })
+    } else {
+      const top = el.getBoundingClientRect().top + window.scrollY - navbarHeight - 12
+      window.scrollTo({ top, behavior: 'smooth' })
+    }
     activeKey.value = key
   }
 
@@ -133,28 +139,30 @@
     const sectionKeys = props.sections.map((s) => s.key)
     if (sectionKeys.length === 0) return
 
-    observer = new IntersectionObserver(
-      (entries) => {
-        // 找出所有当前在视口中的 section
-        const visibleEntries = entries.filter((e) => e.isIntersecting)
-        if (visibleEntries.length === 0) return
+    const observerOptions: Record<string, unknown> = {
+      rootMargin: '-80px 0px -60% 0px',
+      threshold: [0, 0.1, 0.25, 0.5]
+    }
+    if (scrollContainer) {
+      observerOptions.root = scrollContainer
+    }
 
-        // 优先选择最靠近顶部的那个（intersectionRatio 最大的）
-        visibleEntries.sort((a, b) => b.intersectionRatio - a.intersectionRatio)
-        const topEntry = visibleEntries[0]
+    observer = new IntersectionObserver((entries) => {
+      // 找出所有当前在视口中的 section
+      const visibleEntries = entries.filter((e) => e.isIntersecting)
+      if (visibleEntries.length === 0) return
 
-        // 从 id 中提取 key：chain-section-{key}
-        const id = topEntry.target.id
-        const key = id.replace(/^chain-section-/, '')
-        if (key && sectionKeys.includes(key)) {
-          activeKey.value = key
-        }
-      },
-      {
-        rootMargin: '-80px 0px -60% 0px',
-        threshold: [0, 0.1, 0.25, 0.5]
+      // 优先选择最靠近顶部的那个（intersectionRatio 最大的）
+      visibleEntries.sort((a, b) => b.intersectionRatio - a.intersectionRatio)
+      const topEntry = visibleEntries[0]
+
+      // 从 id 中提取 key：chain-section-{key}
+      const id = topEntry.target.id
+      const key = id.replace(/^chain-section-/, '')
+      if (key && sectionKeys.includes(key)) {
+        activeKey.value = key
       }
-    )
+    }, observerOptions)
 
     // 观察每个 section 元素
     for (const key of sectionKeys) {
@@ -174,6 +182,8 @@
 
   // ── 生命周期 ──
   onMounted(() => {
+    // 查找实际滚动容器（项目使用 .page-content 作为滚动区域）
+    scrollContainer = navbarRef.value?.closest('.page-content') as HTMLElement | null
     // 延迟一帧，确保 DOM 渲染完成
     requestAnimationFrame(() => {
       setupObserver()
