@@ -46,6 +46,24 @@
         v-if="data?.usaExtended?.marketDepth?.feedlotCost?.length"
         :data="data.usaExtended.marketDepth.feedlotCost"
       />
+
+      <!-- ERS Feed Grains 饲料谷物 -->
+      <ErsFeedGrainsSection
+        v-if="data?.usaExtended?.ersFeedGrains?.length"
+        :data="data.usaExtended.ersFeedGrains"
+      />
+
+      <!-- ERS Livestock Outlook 牛肉展望 -->
+      <ErsLivestockOutlookSection
+        v-if="data?.usaExtended?.ersLivestockOutlook?.length"
+        :data="data.usaExtended.ersLivestockOutlook"
+      />
+
+      <!-- NASS Cattle Inventory 牛只存栏 -->
+      <NassCattleInventorySection
+        v-if="data?.usaExtended?.nassCattleInventory?.length"
+        :data="data.usaExtended.nassCattleInventory"
+      />
     </div>
   </ChainSection>
 </template>
@@ -58,6 +76,9 @@
   import DroughtMonitorChart from '../../sections/us/DroughtMonitorChart.vue'
   import HayPricesChart from '../../sections/us/HayPricesChart.vue'
   import FeedlotCostChart from '../../sections/us/FeedlotCostChart.vue'
+  import ErsFeedGrainsSection from '../../sections/us/ErsFeedGrainsSection.vue'
+  import ErsLivestockOutlookSection from '../../sections/us/ErsLivestockOutlookSection.vue'
+  import NassCattleInventorySection from '../../sections/us/NassCattleInventorySection.vue'
 
   defineOptions({ name: 'USAFeedComposite' })
 

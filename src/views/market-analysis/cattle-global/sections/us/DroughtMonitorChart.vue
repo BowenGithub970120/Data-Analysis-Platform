@@ -123,8 +123,10 @@
         textStyle: { color: 'var(--text-primary, #333)', fontSize: 12 },
         formatter: (params: any) => {
           if (!Array.isArray(params) || params.length === 0) return ''
-          const date = params[0].axisValue
-          let html = `<strong>${date}</strong><br/>`
+          const rawDate = params[0].axisValue
+          const parts = (rawDate || '').split('-')
+          const dateLabel = parts.length === 3 ? `${parts[0]}年${parts[1]}月${parts[2]}日` : rawDate
+          let html = `<strong>${dateLabel}</strong><br/>`
           for (const item of params) {
             html += `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${item.color};margin-right:6px;"></span>`
             html += `${item.seriesName}: ${item.value != null ? item.value.toFixed(1) + '%' : '-'}<br/>`
@@ -153,7 +155,11 @@
           color: 'var(--text-secondary, #666)',
           fontSize: 10,
           rotate: dates.length > 40 ? 45 : 0,
-          interval: Math.max(1, Math.floor(dates.length / 20))
+          interval: Math.max(1, Math.floor(dates.length / 20)),
+          formatter: (value: string) => {
+            const parts = value.split('-')
+            return parts.length === 3 ? `${parts[1]}-${parts[2]}` : value
+          }
         },
         axisLine: { lineStyle: { color: 'var(--border-color, #e0e0e0)' } }
       },

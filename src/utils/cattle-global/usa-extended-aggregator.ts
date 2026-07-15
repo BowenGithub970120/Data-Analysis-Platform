@@ -20,9 +20,12 @@ import type {
   WeeklySlaughterPoint,
   PackerMarginPoint,
   FeedlotCostPoint,
-  ColdStoragePoint
+  ColdStoragePoint,
+  ErsFeedGrainPoint,
+  ErsLivestockOutlookPoint,
+  NassCattleInventoryPoint
 } from '@/types/cattle-global'
-import { getCftcCot, getNassPasture, getNassCropProgress, getColdStorage } from '@/api/market/cattle-global'
+import { getCftcCot, getNassPasture, getNassCropProgress, getColdStorage, getErsFeedGrains, getErsLivestockOutlook, getNassCattleInventory } from '@/api/market/cattle-global'
 import {
   getBoxedBeefCutout,
   getFeederCattlePrices,
@@ -143,6 +146,28 @@ export async function aggregateUSAData(
     coldStorage = (coldStorageRes.value.data || []) as ColdStoragePoint[]
   }
 
+  // P2: ERS Feed Grains + ERS Livestock Outlook + NASS Cattle Inventory（并行）
+  const [ersFeedGrainsRes, ersLivestockOutlookRes, nassCattleInvRes] = await Promise.allSettled([
+    getErsFeedGrains({ start_year: dateStart ? parseInt(dateStart.slice(0, 4)) : undefined, end_year: dateEnd ? parseInt(dateEnd.slice(0, 4)) : undefined }),
+    getErsLivestockOutlook(),
+    getNassCattleInventory({ start_year: dateStart ? parseInt(dateStart.slice(0, 4)) : undefined, end_year: dateEnd ? parseInt(dateEnd.slice(0, 4)) : undefined })
+  ])
+
+  let ersFeedGrains: ErsFeedGrainPoint[] | null = null
+  if (ersFeedGrainsRes.status === 'fulfilled' && ersFeedGrainsRes.value?.success) {
+    ersFeedGrains = (ersFeedGrainsRes.value.data || []) as ErsFeedGrainPoint[]
+  }
+
+  let ersLivestockOutlook: ErsLivestockOutlookPoint[] | null = null
+  if (ersLivestockOutlookRes.status === 'fulfilled' && ersLivestockOutlookRes.value?.success) {
+    ersLivestockOutlook = (ersLivestockOutlookRes.value.data || []) as ErsLivestockOutlookPoint[]
+  }
+
+  let nassCattleInventory: NassCattleInventoryPoint[] | null = null
+  if (nassCattleInvRes.status === 'fulfilled' && nassCattleInvRes.value?.success) {
+    nassCattleInventory = (nassCattleInvRes.value.data || []) as NassCattleInventoryPoint[]
+  }
+
   return {
     cftcCot: cftcData,
     nassPasture,
@@ -155,6 +180,9 @@ export async function aggregateUSAData(
       weeklySlaughter,
       packerMargins,
       feedlotCost
-    }
+    },
+    ersFeedGrains,
+    ersLivestockOutlook,
+    nassCattleInventory
   }
 }

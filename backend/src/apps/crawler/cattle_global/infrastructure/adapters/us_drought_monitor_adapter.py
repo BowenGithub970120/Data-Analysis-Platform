@@ -1,21 +1,29 @@
 """US Drought Monitor 数据下载适配器。
 
-数据来源：US Drought Monitor (https://droughtmonitor.unl.edu)。
+数据来源：US Drought Monitor REST API (https://usdmdataservices.unl.edu)。
 拉取 D0-D4 各等级干旱面积百分比数据。
 
 写入 cattle_usa.db 的表 us_drought_monitor。
 
 环境变量：
-- 无需额外 API Key（公开 CSV 下载）
+- 无需额外 API Key（公开 REST API）
 
 迁移模式：遵循现有 adapter 的函数式模式（参考 nass_cold_storage_adapter.py）。
+
+2026-07-14 修复：
+- 旧 URL (droughtmonitor.unl.edu/DmData/...) 已 404，改用 USDA Drought Monitor REST API
+- 新端点: GET /api/USStatistics/GetDroughtSeverityStatisticsByAreaPercent
+- CSV 返回格式: Week,None,D0,D1,D2,D3,D4,D0-D4
+- Week 字段格式 YYYYMMDD，每行展开为 6 条记录
 """
 
 from __future__ import annotations
 
+import csv
 import logging
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from io import StringIO
 from pathlib import Path
 from typing import Any
 
@@ -25,21 +33,19 @@ logger = logging.getLogger(__name__)
 
 # ━━━ 数据源配置 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-# US Drought Monitor 公开 CSV 端点
-# 格式: https://droughtmonitor.unl.edu/data/csv/current/USDM_current.csv
-US_DROUGHT_CSV_URL: str = "https://droughtmonitor.unl.edu/DmData/DataDownload/Statistics/csv/USDMStatistics.csv"
-
-# 备选 URL（更直接的当前数据）
-US_DROUGHT_CURRENT_URL: str = "https://droughtmonitor.unl.edu/data/csv/current/USDM_current.csv"
+# USDA Drought Monitor REST API 端点（无需 API Key）
+US_DROUGHT_API_URL: str = (
+    "https://usdmdataservices.unl.edu/api/USStatistics/GetDroughtSeverityStatisticsByAreaPercent"
+)
 
 # 干旱等级映射
 DROUGHT_LEVELS: dict[str, str] = {
+    "None": "无干旱 (None)",
     "D0": "异常干燥 (Abnormally Dry)",
     "D1": "中度干旱 (Moderate Drought)",
     "D2": "严重干旱 (Severe Drought)",
     "D3": "极端干旱 (Extreme Drought)",
     "D4": "异常干旱 (Exceptional Drought)",
-    "None": "无干旱 (None)",
 }
 
 HTTP_TIMEOUT: int = 60
@@ -62,12 +68,39 @@ CREATE TABLE IF NOT EXISTS us_drought_monitor (
 )
 """
 
+# ━━━ API 参数构建 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def _build_api_params() -> dict[str, str]:
+    """构建 Drought Monitor API 请求参数。
+
+    动态生成日期范围：2000-01-01 到当前月份最后一天。
+    """
+    now = datetime.now()
+    end_date = now.strftime("%m/%d/%Y")
+    start_date = "1/1/2000"
+
+    return {
+        "aoi": "us",
+        "startdate": start_date,
+        "enddate": end_date,
+        "statisticsType": "1",
+    }
+
+
+def _build_api_url() -> str:
+    """构建完整的 API URL（含查询参数）。"""
+    params = _build_api_params()
+    # 手动拼接 URL，保持可读性
+    query_parts = [f"{k}={v}" for k, v in params.items()]
+    return US_DROUGHT_API_URL + "?" + "&".join(query_parts)
+
 
 # ━━━ 主函数 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
 async def fetch_us_drought(source_db_path: str) -> dict[str, int]:
-    """从 US Drought Monitor CSV 拉取干旱数据并写入源 DB。
+    """从 US Drought Monitor REST API 拉取干旱数据并写入源 DB。
 
     Args:
         source_db_path: 源 DB 路径（cattle_usa.db）
@@ -89,53 +122,35 @@ async def fetch_us_drought(source_db_path: str) -> dict[str, int]:
         conn.commit()
 
         timeout = aiohttp.ClientTimeout(total=HTTP_TIMEOUT)
+        headers = {"User-Agent": "cattle-global/1.0 (data collection bot)"}
 
-        async with aiohttp.ClientSession(timeout=timeout) as session:
+        api_url = _build_api_url()
+        logger.info("US Drought: fetching from REST API: %s...", api_url[:120])
+
+        async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
             csv_text: str | None = None
-            source_url: str = US_DROUGHT_CURRENT_URL
+            source_url: str = api_url
 
-            # 尝试主 URL（当前数据）
             try:
-                async with session.get(US_DROUGHT_CURRENT_URL) as resp:
+                async with session.get(api_url) as resp:
                     if resp.status == 200:
                         csv_text = await resp.text()
                         logger.info(
-                            "US Drought: downloaded CSV from %s (%d chars)",
-                            US_DROUGHT_CURRENT_URL,
+                            "US Drought: downloaded CSV from API (%d chars, status=%d)",
                             len(csv_text),
+                            resp.status,
                         )
                     else:
                         logger.warning(
-                            "US Drought: HTTP %d from %s",
+                            "US Drought: HTTP %d from API: %s",
                             resp.status,
-                            US_DROUGHT_CURRENT_URL,
+                            await resp.text()[:500],
                         )
             except aiohttp.ClientError as exc:
-                logger.warning("US Drought: primary URL failed: %s", exc)
-
-            # 备选 URL（历史统计）
-            if csv_text is None:
-                source_url = US_DROUGHT_CSV_URL
-                try:
-                    async with session.get(US_DROUGHT_CSV_URL) as resp:
-                        if resp.status == 200:
-                            csv_text = await resp.text()
-                            logger.info(
-                                "US Drought: downloaded CSV from alt %s (%d chars)",
-                                US_DROUGHT_CSV_URL,
-                                len(csv_text),
-                            )
-                        else:
-                            logger.warning(
-                                "US Drought: HTTP %d from %s",
-                                resp.status,
-                                US_DROUGHT_CSV_URL,
-                            )
-                except aiohttp.ClientError as exc:
-                    logger.warning("US Drought: alt URL failed: %s", exc)
+                logger.warning("US Drought: API request failed: %s", exc)
 
             if csv_text is None:
-                logger.warning("US Drought: could not download CSV from any source, gracefully skipping")
+                logger.warning("US Drought: could not download CSV from API, gracefully skipping")
                 return {"inserted": 0, "skipped": 0, "errors": 0}
 
             # 解析 CSV
@@ -168,18 +183,27 @@ def _parse_drought_csv_and_insert(
     csv_text: str,
     source_url: str,
 ) -> tuple[int, int, int]:
-    """解析 US Drought Monitor CSV 并逐行插入 us_drought_monitor 表。
+    """解析 US Drought Monitor REST API 返回的 CSV 并逐行插入 us_drought_monitor 表。
 
-    CSV 格式示例:
-    ReleaseDate,Week,Nothing,D0,D1,D2,D3,D4,D0-D4,...
-    2024-01-02,01/02/2024,45.2,25.3,15.1,8.2,4.1,2.1,54.8,...
+    CSV 实际格式（REST API 返回）:
+    MapDate,AreaOfInterest,None,D0,D1,D2,D3,D4,ValidStart,ValidEnd,StatisticFormatID
+    20260707,CONUS,33.10,66.90,47.20,29.99,11.23,0.96,2026-07-07,2026-07-13,1
+    20000104,Total,57.29,42.71,19.61,7.90,0.00,0.00,2000-01-04,2000-01-10,1
+
+    MapDate 格式: YYYYMMDD
+    ValidStart/ValidEnd 格式: YYYY-MM-DD（周范围）
+    AreaOfInterest: CONUS (本土48州) 或 Total (全美含阿拉斯加/夏威夷)
+
+    只取 AreaOfInterest=Total 的行（全美数据）。
+    每行 CSV 展开为 6 条记录（None/D0/D1/D2/D3/D4 各一条）:
+    - week_end = ValidEnd
+    - week_start = ValidStart
+    - area_pct = 对应等级列的值
+    - area_sqmi, total_area_pct, population_affected = 0（API 不返回这些字段）
 
     Returns:
         (inserted, skipped, errors)
     """
-    import csv
-    from io import StringIO
-
     inserted: int = 0
     skipped: int = 0
     errors: int = 0
@@ -195,45 +219,54 @@ def _parse_drought_csv_and_insert(
     header_lower: list[str] = [h.lower() for h in header]
 
     # 查找关键列索引
-    release_date_idx: int = -1
-    week_idx: int = -1
+    map_date_idx: int = -1
+    aoi_idx: int = -1
+    valid_start_idx: int = -1
+    valid_end_idx: int = -1
+    none_idx: int = -1
     d0_idx: int = -1
     d1_idx: int = -1
     d2_idx: int = -1
     d3_idx: int = -1
     d4_idx: int = -1
-    none_idx: int = -1
 
     for idx, col_name in enumerate(header_lower):
-        if "releasedate" in col_name or "release_date" in col_name or "validstart" in col_name:
-            release_date_idx = idx
-        elif "week" in col_name and week_idx == -1:
-            week_idx = idx
-        elif col_name == "nothing" or col_name == "none":
+        col_stripped = col_name.strip()
+        if col_stripped in ("mapdate", "week"):
+            map_date_idx = idx
+        elif col_stripped in ("areaofinterest", "aoi"):
+            aoi_idx = idx
+        elif col_stripped == "validstart":
+            valid_start_idx = idx
+        elif col_stripped == "validend":
+            valid_end_idx = idx
+        elif col_stripped == "none":
             none_idx = idx
-        elif col_name == "d0":
+        elif col_stripped == "d0":
             d0_idx = idx
-        elif col_name == "d1":
+        elif col_stripped == "d1":
             d1_idx = idx
-        elif col_name == "d2":
+        elif col_stripped == "d2":
             d2_idx = idx
-        elif col_name == "d3":
+        elif col_stripped == "d3":
             d3_idx = idx
-        elif col_name == "d4":
+        elif col_stripped == "d4":
             d4_idx = idx
 
-    # 如果按名称找不到，按位置推测
-    # 常见格式: MapDate, USDM, None, D0, D1, D2, D3, D4, D0-D4
-    if d0_idx == -1:
-        for idx, col_name in enumerate(header_lower):
-            if col_name == "usdm" and idx + 3 < len(header):
-                none_idx = idx + 1
-                d0_idx = idx + 2
-                d1_idx = idx + 3
-                d2_idx = idx + 4
-                d3_idx = idx + 5
-                d4_idx = idx + 6
-                break
+    # 如果按名称找不到，按标准位置推测：
+    # MapDate(0), AreaOfInterest(1), None(2), D0(3), D1(4), D2(5), D3(6), D4(7), ValidStart(8), ValidEnd(9)
+    if none_idx == -1 and len(header) >= 8:
+        map_date_idx = 0
+        aoi_idx = 1
+        none_idx = 2
+        d0_idx = 3
+        d1_idx = 4
+        d2_idx = 5
+        d3_idx = 6
+        d4_idx = 7
+        if len(header) >= 10:
+            valid_start_idx = 8
+            valid_end_idx = 9
 
     fetched_at: str = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -245,21 +278,30 @@ def _parse_drought_csv_and_insert(
         while len(padded_row) < len(header):
             padded_row.append("")
 
-        # 提取日期
+        # 过滤：只取 AreaOfInterest=Total（全美数据）
+        if aoi_idx >= 0 and aoi_idx < len(padded_row):
+            aoi_value = padded_row[aoi_idx].strip()
+            if aoi_value and aoi_value.lower() != "total":
+                continue
+
+        # 提取日期：优先用 ValidStart/ValidEnd，回退到 MapDate
         week_start: str = ""
         week_end: str = ""
 
-        if release_date_idx >= 0 and release_date_idx < len(padded_row):
-            week_start = padded_row[release_date_idx].strip()
-        elif week_idx >= 0 and week_idx < len(padded_row):
-            week_start = padded_row[week_idx].strip()
+        if valid_start_idx >= 0 and valid_start_idx < len(padded_row):
+            week_start = _normalize_date(padded_row[valid_start_idx].strip())
+        if valid_end_idx >= 0 and valid_end_idx < len(padded_row):
+            week_end = _normalize_date(padded_row[valid_end_idx].strip())
 
-        if not week_start:
+        # 如果没有 ValidStart/ValidEnd，从 MapDate 推算
+        if not week_end and map_date_idx >= 0 and map_date_idx < len(padded_row):
+            map_date_str = padded_row[map_date_idx].strip()
+            week_end = _normalize_date(map_date_str)
+        if not week_start and week_end:
+            week_start = _compute_week_start(week_end)
+
+        if not week_start or not week_end:
             continue
-
-        # 标准化日期格式
-        week_start = _normalize_date(week_start)
-        week_end = week_start  # 如果没有结束日期，使用同一天
 
         # 插入各干旱等级
         drought_indices: list[tuple[str, int]] = [
@@ -304,7 +346,8 @@ def _parse_drought_csv_and_insert(
                         fetched_at,
                     ),
                 )
-                if conn.total_changes > 0:
+                changes = conn.execute("SELECT changes()").fetchone()[0]
+                if changes > 0:
                     inserted += 1
                 else:
                     skipped += 1
@@ -328,7 +371,10 @@ def _parse_drought_csv_and_insert(
 
 
 def _normalize_date(date_str: str) -> str:
-    """标准化日期字符串为 YYYY-MM-DD 格式。"""
+    """标准化日期字符串为 YYYY-MM-DD 格式。
+
+    支持: YYYYMMDD, YYYY-MM-DD, MM/DD/YYYY
+    """
     import re
 
     date_str = date_str.strip()
@@ -347,6 +393,21 @@ def _normalize_date(date_str: str) -> str:
         return f"{date_str[:4]}-{date_str[4:6]}-{date_str[6:8]}"
 
     return date_str
+
+
+def _compute_week_start(week_end: str) -> str:
+    """根据 week_end (YYYY-MM-DD) 计算 week_start（week_end - 6 天）。"""
+    import re
+
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", week_end):
+        return week_end
+
+    try:
+        end_date = datetime.strptime(week_end, "%Y-%m-%d")
+        start_date = end_date - timedelta(days=6)
+        return start_date.strftime("%Y-%m-%d")
+    except (ValueError, TypeError):
+        return week_end
 
 
 def _safe_float(val: Any) -> float | None:

@@ -533,6 +533,7 @@ export const SCRIPT_KEY_TO_SOURCE: Readonly<Record<string, string>> = Object.fre
   ers_livestock_outlook: 'ers_livestock_outlook',
   nass_cattle_inventory: 'nass_cattle_inventory',
   us_drought: 'us_drought',
+  oecd: 'oecd',
 })
 
 /** 聚合类脚本（run_all / acquire_all），调用 fetch-all 端点。 */
@@ -737,7 +738,7 @@ export function createCattleGlobalLogWebSocket(
 
 // ── Cattle Global 类型定义 ──
 
-/** Cattle Global 脚本 Key（22 个可用 + 1 个保留 + 2026-07-11 新增 USDA PS&D + 6 个新采集器） */
+/** Cattle Global 脚本 Key（含 OECD 牛肉人均消费，与 _SOURCE_META 保持同步） */
 export type CattleGlobalScriptKey =
   | 'run_all'
   | 'acquire_all'
@@ -762,6 +763,7 @@ export type CattleGlobalScriptKey =
   | 'ers_feed_grains'
   | 'ers_livestock_outlook'
   | 'nass_cattle_inventory'
+  | 'oecd'
 
 /** 脚本运行状态 */
 export interface CattleGlobalStatus {
@@ -958,8 +960,6 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     badges: ['极低频'],
     order: 14
   },
-  // 注：oecd 于 2026-07-10 彻底从系统移除（cattle_oecd.db 已删除，后端 COLLECTOR_REGISTRY / _SOURCE_META 已清理）
-  // 2026-07-11：order 从 16 重排为 15（移除 oecd 后的 15 张卡片序号连续 1-15）
   {
     key: 'nass',
     displayName: '🇺🇸 USDA NASS',
@@ -1047,6 +1047,17 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     disabled: false,
     badges: ['需API Key', '极低频'],
     order: 19
+  },
+  {
+    key: 'oecd',
+    displayName: '🥩 OECD 牛肉人均消费',
+    scriptName: 'oecd/fetch.py',
+    targetDb: 'cattle_global.db',
+    estimatedDuration: '1-2min',
+    group: 'import',
+    disabled: false,
+    badges: ['OECD API'],
+    order: 20
   }
 ]
 

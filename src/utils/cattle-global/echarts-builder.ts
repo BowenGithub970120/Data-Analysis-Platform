@@ -1695,8 +1695,9 @@ export function buildDualAxisLineChart(
       axisPointer: { type: 'cross' },
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
-        const date = params[0].axisValue ?? ''
-        const lines = [`<strong>${date}</strong>`]
+        const rawDate = params[0].axisValue ?? ''
+        const tooltipDate = formatTooltipDate(rawDate, sortedLeft.map((d: any) => d.date))
+        const lines = [`<strong>${tooltipDate}</strong>`]
         for (const p of params) {
           if (p.value == null || isNaN(Number(p.value))) continue
           lines.push(`${p.marker} ${p.seriesName}: <strong>${formatTooltipValue(p.value)}</strong>`)
@@ -1827,7 +1828,18 @@ export function buildDualAxisMultiLineChart(
     title: buildTitle(title, meta),
     tooltip: {
       trigger: 'axis',
-      axisPointer: { type: 'cross' }
+      axisPointer: { type: 'cross' },
+      formatter: (params: any) => {
+        if (!Array.isArray(params) || !params.length) return ''
+        const rawDate = params[0].axisValue ?? ''
+        const tooltipDate = formatTooltipDate(rawDate, allDates)
+        const lines = [`<strong>${tooltipDate}</strong>`]
+        for (const p of params) {
+          if (p.value == null || isNaN(Number(p.value))) continue
+          lines.push(`${p.marker} ${p.seriesName}: <strong>${formatTooltipValue(p.value)}</strong>`)
+        }
+        return lines.join('<br/>')
+      }
     },
     legend: {
       data: allLegendData,
@@ -1908,9 +1920,10 @@ export function buildB3ContinuousChart(
       axisPointer: { type: 'cross' },
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
-        const date = params[0].axisValue ?? ''
-        const symbol = dateSymbolMap.get(date) || ''
-        const lines = [`<strong>${date}</strong>${symbol ? ` | 合约: ${symbol}` : ''}`]
+        const rawDate = params[0].axisValue ?? ''
+        const tooltipDate = formatTooltipDate(rawDate, xAxisData)
+        const symbol = dateSymbolMap.get(rawDate) || ''
+        const lines = [`<strong>${tooltipDate}</strong>${symbol ? ` | 合约: ${symbol}` : ''}`]
         for (const p of params) {
           if (p.seriesType === 'candlestick') {
             const d = p.data
@@ -1929,7 +1942,10 @@ export function buildB3ContinuousChart(
     xAxis: {
       type: 'category',
       data: xAxisData,
-      axisLabel: { rotate: xAxisData.length > 30 ? 45 : 0 }
+      axisLabel: {
+        rotate: xAxisData.length > 30 ? 45 : 0,
+        formatter: climateXAxisFormatter
+      }
     },
     yAxis: [
       {
@@ -1995,8 +2011,9 @@ export function buildStackedLineChart(
       axisPointer: { type: 'cross' },
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
-        const date = params[0].axisValue ?? ''
-        const lines = [`<strong>${date}</strong>`]
+        const rawDate = params[0].axisValue ?? ''
+        const tooltipDate = formatTooltipDate(rawDate, firstData.map((d: any) => d.date))
+        const lines = [`<strong>${tooltipDate}</strong>`]
         let total = 0
         for (const p of params) {
           if (p.value == null || isNaN(Number(p.value))) continue
@@ -2017,8 +2034,11 @@ export function buildStackedLineChart(
     },
     xAxis: {
       type: 'category',
-      data: firstData.map((d) => d.date),
-      axisLabel: { rotate: firstData.length > 30 ? 45 : 0 }
+      data: firstData.map((d: any) => d.date),
+      axisLabel: {
+        rotate: firstData.length > 30 ? 45 : 0,
+        formatter: climateXAxisFormatter
+      }
     },
     yAxis: {
       type: 'value',
@@ -2102,8 +2122,9 @@ export function buildCumulativeLineChart(
       axisPointer: { type: 'cross' },
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
-        const date = params[0].axisValue ?? ''
-        const lines = [`<strong>${date}</strong>`]
+        const rawDate = params[0].axisValue ?? ''
+        const tooltipDate = formatTooltipDate(rawDate, allDates)
+        const lines = [`<strong>${tooltipDate}</strong>`]
         for (const p of params) {
           if (p.value == null || isNaN(Number(p.value))) continue
           lines.push(
@@ -2122,7 +2143,10 @@ export function buildCumulativeLineChart(
     xAxis: {
       type: 'category',
       data: allDates,
-      axisLabel: { rotate: allDates.length > 30 ? 45 : 0 }
+      axisLabel: {
+        rotate: allDates.length > 30 ? 45 : 0,
+        formatter: climateXAxisFormatter
+      }
     },
     yAxis: {
       type: 'value',
@@ -2170,13 +2194,18 @@ export function buildSimpleLineChart(
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
         const p = params[0]
-        return `<strong>${p.axisValue}</strong><br/>${p.marker} <strong>${formatAxisValue(Number(p.value))}</strong>`
+        const rawDate = p.axisValue ?? ''
+        const tooltipDate = formatTooltipDate(rawDate, dates)
+        return `<strong>${tooltipDate}</strong><br/>${p.marker} <strong>${formatAxisValue(Number(p.value))}</strong>`
       }
     },
     xAxis: {
       type: 'category',
       data: dates,
-      axisLabel: { rotate: dates.length > 30 ? 45 : 0 }
+      axisLabel: {
+        rotate: dates.length > 30 ? 45 : 0,
+        formatter: climateXAxisFormatter
+      }
     },
     yAxis: {
       type: 'value',
