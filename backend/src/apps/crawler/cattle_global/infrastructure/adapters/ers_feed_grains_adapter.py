@@ -1,21 +1,31 @@
 """USDA ERS Feed Grains Yearbook 数据下载适配器。
 
-数据来源：USDA ERS Feed Grains Yearbook (CSV/XLSX)。
-拉取玉米、大豆、小麦的 Feed Use, Production, Stocks 数据。
+数据来源：USDA ERS Feed Grains Yearbook (CSV)。
+拉取玉米、高粱、大麦、燕麦的 Feed Use, Production, Stocks 等数据。
 
 写入 cattle_usa.db 的表 ers_feed_grains。
 
 环境变量：
-- 无需额外 API Key（公开 CSV/XLSX 下载）
+- 无需额外 API Key（公开 CSV 下载）
 
 迁移模式：遵循现有 adapter 的函数式模式（参考 nass_cold_storage_adapter.py）。
+
+2026-07-14 修复：
+- 旧 URL (ers.usda.gov/webdocs/DataFiles/48748/...) 已 404
+- 改为硬编码 CSV 直链下载
+- 列名映射更新: SC_Commodity_Desc → commodity, SC_Attribute_Desc → metric,
+  Amount → value, Year_ID → year
+- 仅取 SC_GeographyIndented_Desc == 'United States' 的行
 """
 
 from __future__ import annotations
 
+import asyncio
+import csv
 import logging
 import sqlite3
 from datetime import datetime, timezone
+from io import StringIO
 from pathlib import Path
 from typing import Any
 
@@ -25,23 +35,15 @@ logger = logging.getLogger(__name__)
 
 # ━━━ 数据源配置 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-# USDA ERS Feed Grains Yearbook 公开 CSV 端点
-ERS_FEED_GRAINS_BASE_URL: str = "https://www.ers.usda.gov/webdocs/DataFiles/48748/FeedGrainsYearbookTables.csv"
+# USDA ERS Feed Grains Yearbook CSV 直接下载链接（硬编码，ERS 更新版本号时需手动修改）
+ERS_FEED_GRAINS_CSV_URL: str = (
+    "https://www.ers.usda.gov/media/5766/feed-grains-yearbook-tables-all-years.csv?v=64701"
+)
 
-# 关注的商品 + 指标
-FEED_GRAIN_COMMODITIES: list[str] = ["Corn", "Sorghum", "Barley", "Oats", "Wheat"]
+# 关注的商品
+FEED_GRAIN_COMMODITIES: list[str] = ["Corn", "Sorghum", "Barley", "Oats"]
 
-# 关注的指标关键词（CSV 列名中的匹配）
-FEED_GRAIN_METRICS: list[str] = [
-    "Feed and residual use",
-    "Production",
-    "Ending stocks",
-    "Supply, total",
-    "Exports",
-    "Imports",
-]
-
-HTTP_TIMEOUT: int = 60
+HTTP_TIMEOUT: int = 900  # CSV 约 18MB，ERS 服务器很慢
 
 # ━━━ DDL ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -66,6 +68,12 @@ CREATE TABLE IF NOT EXISTS ers_feed_grains (
 async def fetch_ers_feed_grains(source_db_path: str) -> dict[str, int]:
     """从 USDA ERS Feed Grains Yearbook CSV 拉取饲料谷物数据并写入源 DB。
 
+    流程：
+    1. GET ERS 页面 HTML
+    2. 用 BeautifulSoup 提取 CSV 下载链接
+    3. 下载 CSV
+    4. 解析并写入源 DB
+
     Args:
         source_db_path: 源 DB 路径（cattle_usa.db）
 
@@ -85,42 +93,35 @@ async def fetch_ers_feed_grains(source_db_path: str) -> dict[str, int]:
         conn.execute(_ERS_FEED_GRAINS_DDL)
         conn.commit()
 
-        timeout = aiohttp.ClientTimeout(total=HTTP_TIMEOUT)
+        timeout = aiohttp.ClientTimeout(total=HTTP_TIMEOUT, connect=60, sock_read=None)
+        headers = {"User-Agent": "Mozilla/5.0 (compatible; cattle-global/1.0; +mailto:admin@example.com)"}
 
-        async with aiohttp.ClientSession(timeout=timeout) as session:
-            logger.info("ERS Feed Grains: fetching CSV from %s", ERS_FEED_GRAINS_BASE_URL)
+        csv_url = ERS_FEED_GRAINS_CSV_URL
 
+        async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
+            # 步骤 1：下载 CSV（直连硬编码链接）
             try:
-                async with session.get(ERS_FEED_GRAINS_BASE_URL) as resp:
+                async with session.get(csv_url) as resp:
                     if resp.status != 200:
-                        logger.warning(
-                            "ERS Feed Grains: HTTP %d from %s",
-                            resp.status,
-                            ERS_FEED_GRAINS_BASE_URL,
-                        )
+                        logger.warning("ERS Feed Grains: HTTP %d from %s", resp.status, csv_url)
                         total_errors += 1
-                        return {
-                            "inserted": 0,
-                            "skipped": 0,
-                            "errors": total_errors,
-                        }
+                        return {"inserted": 0, "skipped": 0, "errors": total_errors}
                     csv_text: str = await resp.text()
-
-                inserted, skipped, errors = _parse_and_insert_feed_grains(
-                    conn=conn,
-                    csv_text=csv_text,
-                    source_url=ERS_FEED_GRAINS_BASE_URL,
-                )
-                total_inserted += inserted
-                total_skipped += skipped
-                total_errors += errors
-
-            except aiohttp.ClientError as exc:
-                logger.warning("ERS Feed Grains: HTTP error: %s", exc)
+                    logger.info("ERS Feed Grains: downloaded CSV (%d chars)", len(csv_text))
+            except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
+                logger.warning("ERS Feed Grains: HTTP error downloading CSV: %s", exc)
                 total_errors += 1
-            except Exception as exc:
-                logger.exception("ERS Feed Grains: unexpected error: %s", exc)
-                total_errors += 1
+                return {"inserted": 0, "skipped": 0, "errors": total_errors}
+
+            # 步骤 2：解析并插入
+            inserted, skipped, errors = _parse_and_insert_feed_grains(
+                conn=conn,
+                csv_text=csv_text,
+                source_url=csv_url,
+            )
+            total_inserted += inserted
+            total_skipped += skipped
+            total_errors += errors
 
     finally:
         conn.close()
@@ -142,18 +143,163 @@ def _parse_and_insert_feed_grains(
     csv_text: str,
     source_url: str,
 ) -> tuple[int, int, int]:
-    """解析 CSV 文本并逐行插入 ers_feed_grains 表。
+    """解析 USDA ERS Feed Grains Yearbook CSV 并插入 ers_feed_grains 表。
 
-    解析 USDA ERS Feed Grains Yearbook CSV 格式：
-    - 第一行为列头
-    - 每行可能包含年份、商品、指标组合
+    新版 CSV 列名（ERS 2025+ 重构后）：
+    - SC_Commodity_Desc → commodity
+    - SC_Attribute_Desc → metric
+    - Amount → value
+    - Year_ID → year
+    - SC_GeographyIndented_Desc → 过滤 United States
+
+    只取 SC_GeographyIndented_Desc == 'United States' 的行。
+    只取关注的商品 (Corn, Sorghum, Barley, Oats)。
+    unit 默认 "Million bushels"。
 
     Returns:
         (inserted, skipped, errors)
     """
-    import csv
-    from io import StringIO
+    inserted: int = 0
+    skipped: int = 0
+    errors: int = 0
 
+    reader = csv.DictReader(StringIO(csv_text))
+    if reader.fieldnames is None:
+        logger.warning("ERS Feed Grains: CSV has no header, skipping")
+        return inserted, skipped, errors
+
+    # 检测 CSV 格式：新版 ERS 格式 vs 旧版格式
+    header_lower: list[str] = [h.lower().strip().strip('"') for h in reader.fieldnames]
+
+    # 新版格式: table_group, table_name, commodity_group, commodity, attribute, geography, year, ...
+    # 旧版格式: SC_Commodity_Desc, SC_Attribute_Desc, Year_ID, Amount, ...
+    is_new_format: bool = "commodity" in header_lower and "attribute" in header_lower and "geography" in header_lower
+    is_long_format: bool = is_new_format or any(
+        col in header_lower for col in ["year_id", "sc_commodity_desc", "sc_attribute_desc"]
+    )
+
+    fetched_at: str = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    if is_long_format:
+        inserted, skipped, errors = _parse_long_format(
+            conn=conn,
+            reader=reader,
+            header_lower=header_lower,
+            source_url=source_url,
+            fetched_at=fetched_at,
+        )
+    else:
+        # 回退到旧的宽格式解析（年份作为列头）
+        inserted, skipped, errors = _parse_wide_format(
+            conn=conn,
+            csv_text=csv_text,
+            source_url=source_url,
+            fetched_at=fetched_at,
+        )
+
+    conn.commit()
+    return inserted, skipped, errors
+
+
+def _parse_long_format(
+    conn: sqlite3.Connection,
+    reader: csv.DictReader,
+    header_lower: list[str],
+    source_url: str,
+    fetched_at: str,
+) -> tuple[int, int, int]:
+    """解析长格式 CSV（新版 ERS 格式）。
+
+    新版列名（2025+ ERS 重构后）:
+    commodity, attribute, geography, year, unit, amount
+
+    旧版列名（SC_ 前缀）:
+    SC_Commodity_Desc, SC_Attribute_Desc, SC_GeographyIndented_Desc, Year_ID, Amount
+    """
+    inserted: int = 0
+    skipped: int = 0
+    errors: int = 0
+
+    def get_col(row: dict[str, str], candidates: list[str]) -> str:
+        """从 row 中获取第一个匹配的候选列的值。"""
+        for candidate in candidates:
+            # 精确匹配
+            if candidate in row:
+                val = row[candidate]
+                if val:
+                    return val.strip().strip('"')
+            # 大小写不敏感匹配
+            for key in row:
+                if key.lower().strip() == candidate.lower().strip():
+                    val = row[key]
+                    if val:
+                        return val.strip().strip('"')
+        return ""
+
+    for row in reader:
+        commodity: str = get_col(row, ["commodity", "SC_Commodity_Desc", "Commodity_Desc", "Commodity"])
+        metric: str = get_col(row, ["attribute", "SC_Attribute_Desc", "Attribute_Desc", "Attribute"])
+        geography: str = get_col(row, ["geography", "SC_GeographyIndented_Desc", "Geography_Desc", "Geography"])
+        year_str: str = get_col(row, ["year", "Year_ID", "Year", "Marketing_Year"])
+        amount_str: str = get_col(row, ["amount", "Amount", "Value"])
+        unit: str = get_col(row, ["unit", "SC_Unit_Desc", "Unit_Desc", "Unit"])
+
+        # 过滤：仅 United States
+        if geography.lower() != "united states":
+            continue
+
+        # 过滤：仅关注的商品
+        if commodity not in FEED_GRAIN_COMMODITIES:
+            continue
+
+        # 解析年份
+        try:
+            year: int = int(year_str)
+        except (ValueError, TypeError):
+            continue
+
+        # 解析数值
+        value: float | None = _safe_float(amount_str)
+        if value is None:
+            continue
+
+        # 单位兜底
+        if not unit:
+            unit = "Million bushels"
+
+        try:
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO ers_feed_grains (
+                    commodity, metric, unit, year, value, source_url, fetched_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (commodity, metric, unit, year, value, source_url, fetched_at),
+            )
+            changes = conn.execute("SELECT changes()").fetchone()[0]
+            if changes > 0:
+                inserted += 1
+            else:
+                skipped += 1
+        except sqlite3.IntegrityError:
+            skipped += 1
+        except Exception as exc:
+            logger.warning("ERS Feed Grains: insert error: %s", exc)
+            errors += 1
+
+    return inserted, skipped, errors
+
+
+def _parse_wide_format(
+    conn: sqlite3.Connection,
+    csv_text: str,
+    source_url: str,
+    fetched_at: str,
+) -> tuple[int, int, int]:
+    """解析宽格式 CSV（旧版 ERS 格式，年份作为列头）。
+
+    回退逻辑，当新版长格式检测失败时使用。
+    """
     inserted: int = 0
     skipped: int = 0
     errors: int = 0
@@ -165,13 +311,11 @@ def _parse_and_insert_feed_grains(
         logger.warning("ERS Feed Grains: CSV has fewer than 2 rows, skipping")
         return inserted, skipped, errors
 
-    # 尝试解析列头，找到年份列和指标列
     header: list[str] = [h.strip() for h in rows[0]]
     year_col_indices: list[int] = []
     for idx, col_name in enumerate(header):
         col_lower = col_name.lower()
         if col_lower.startswith("20") or col_lower.startswith("19"):
-            # 列名本身是年份
             try:
                 int(col_name[:4])
                 year_col_indices.append(idx)
@@ -188,15 +332,12 @@ def _parse_and_insert_feed_grains(
         col_lower = col_name.lower()
         if "commodity" in col_lower or "item" in col_lower or "crop" in col_lower:
             commodity_col_idx = idx
-        elif (
-            "metric" in col_lower or "attribute" in col_lower or "description" in col_lower or "unit_desc" in col_lower
-        ):
+        elif "metric" in col_lower or "attribute" in col_lower or "description" in col_lower:
             if metric_col_idx == -1:
                 metric_col_idx = idx
         elif "unit" in col_lower:
             unit_col_idx = idx
 
-    # 如果找不到年份列，假设第一列为描述列，后续为年份
     if not year_col_indices:
         for idx in range(1, len(header)):
             try:
@@ -205,13 +346,10 @@ def _parse_and_insert_feed_grains(
             except (ValueError, IndexError):
                 pass
 
-    fetched_at: str = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
     for row in rows[1:]:
         if not row or all(cell.strip() == "" for cell in row):
             continue
 
-        # 填充到与 header 等长
         padded_row: list[str] = list(row)
         while len(padded_row) < len(header):
             padded_row.append("")
@@ -222,23 +360,21 @@ def _parse_and_insert_feed_grains(
             else ""
         )
         metric: str = (
-            padded_row[metric_col_idx].strip() if metric_col_idx >= 0 and metric_col_idx < len(padded_row) else ""
+            padded_row[metric_col_idx].strip()
+            if metric_col_idx >= 0 and metric_col_idx < len(padded_row)
+            else ""
         )
 
-        # 如果只有一列描述列，尝试从中解析
         if not commodity and not metric and len(padded_row) > 0:
             first_col = padded_row[0].strip()
-            # 尝试从描述列中拆分 commodity 和 metric
             for comm in FEED_GRAIN_COMMODITIES:
                 if comm.lower() in first_col.lower():
                     commodity = comm
-                    # 其余部分作为 metric
                     remaining = first_col.lower().replace(comm.lower(), "").strip(" ,-;:")
                     if remaining:
                         metric = remaining
                     break
             if not commodity:
-                # 回退：整个第一列作为 metric
                 metric = first_col
                 commodity = "Feed Grains"
 
@@ -246,7 +382,6 @@ def _parse_and_insert_feed_grains(
         if not unit:
             unit = "Million bushels"
 
-        # 遍历年份列
         for year_idx in year_col_indices:
             if year_idx >= len(padded_row):
                 continue
@@ -283,7 +418,6 @@ def _parse_and_insert_feed_grains(
                 logger.warning("ERS Feed Grains: insert error: %s", exc)
                 errors += 1
 
-    conn.commit()
     return inserted, skipped, errors
 
 
