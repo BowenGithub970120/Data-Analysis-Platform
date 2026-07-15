@@ -439,8 +439,8 @@ def _predict_single_country(
             model_params=used_params,
         )
 
-        # 直接使用传入的 horizon，不做强制覆盖（之前 max(horizon,12) 导致前后端行为不一致）
-        forecast_values = iterative_forecast(df, model, horizon, runtime_config)
+        # 用训练集做拟合预测，与 choose_total_model 数据口径一致，防止 SARIMA 全量重拟合导致外推发散
+        forecast_values = iterative_forecast(train_df, model, horizon, runtime_config)
 
         # ── 从 model.predictions 中切分训练集/测试集指标 ──
         test_mape, test_mae, test_rmse, test_size = _split_test_metrics_from_backtest(
