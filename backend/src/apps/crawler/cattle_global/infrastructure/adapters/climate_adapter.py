@@ -152,10 +152,14 @@ CLIMATE_INDICES: list[dict[str, Any]] = [
         "key": "iod",
         "table": "iod",
         "desc": "Indian Ocean Dipole",
-        # NOAA PSL 新 URL (2025-07): HadISST1.1 DMI 月度时序
-        # 宽格式：year + 12 个月值，-9999 为缺测
-        "url": "https://psl.noaa.gov/data/timeseries/month/data/dmi.had.long.data",
+        # NOAA CPC ERSSTv5 DMI (2025-07): NOAA PSL HadISST1.1 DMI 于 2025-04 停更。
+        # 切换至 CPC 持续更新的 ERSSTv5 DMI (基准期 1991-2020)。
+        # 长格式: year month WTIO SETIO DMI (5列无表头)。
+        # columns 指定 5 列映射: 第 3/4 列为辅助列 _wtio/_setio, 第 5 列 DMI → value。
+        "url": "https://www.cpc.ncep.noaa.gov/products/international/ocean_monitoring/IODMI/mnth.ersstv5.clim19912020.dmi_current.txt",
         "parser": "columnar_txt",
+        "value_col": "value",
+        "columns": ["year", "month", "_wtio", "_setio", "value"],
     },
     # ── 遥相关 ──
     {
