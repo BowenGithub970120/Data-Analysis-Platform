@@ -18,19 +18,15 @@
     empty-description="气候聚合数据暂不可用"
     @retry="$emit('retry')"
   >
-    <!-- 影响传导速查卡 — 透过 #impact 插槽注入（BaseDashboard 在 sections 之前渲染） -->
+    <!-- 气候信号速查卡 — 透过 #impact 插槽注入（BaseDashboard 在 sections 之前渲染） -->
     <template #impact>
       <div class="cgv2-climate-impact">
-        <div class="cgv2-climate-impact__title">气候信号 → 牧区影响 速查</div>
+        <div class="cgv2-climate-impact__title">🌐 气候信号速查</div>
         <div class="cgv2-climate-impact__grid">
-          <div
-            v-for="item in signalItems"
-            :key="item.name"
-            class="cgv2-climate-impact__item"
-          >
+          <div v-for="item in signalItems" :key="item.name" class="cgv2-climate-impact__item">
             <el-tag :type="item.tagType" size="small" effect="dark">{{ item.name }}</el-tag>
             <span class="cgv2-climate-impact__status">{{ item.status }}</span>
-            <span class="cgv2-climate-impact__region">{{ item.region }}</span>
+            <span class="cgv2-climate-impact__desc">{{ item.description }}</span>
           </div>
         </div>
       </div>
@@ -76,72 +72,70 @@
   interface SignalItem {
     name: string
     status: string
-    region: string
+    description: string
     tagType: 'danger' | 'warning' | 'primary' | 'info' | 'success'
   }
 
-  const signalItems = computed<SignalItem[]>(() => [
-    {
-      name: 'ENSO',
-      status: ensoDiag.value?.phase === 'El Niño'
-        ? '厄尔尼诺'
-        : ensoDiag.value?.phase === 'La Niña'
-          ? '拉尼娜'
-          : '中性',
-      region: '巴西南部 / 阿根廷 / 澳洲东部',
-      tagType: ensoDiag.value?.phase === 'El Niño'
-        ? 'danger'
-        : ensoDiag.value?.phase === 'La Niña'
-          ? 'primary'
-          : 'info'
-    },
-    {
-      name: 'IOD',
-      status: iodDiag.value?.phase === 'Positive IOD'
-        ? '正相位'
-        : iodDiag.value?.phase === 'Negative IOD'
-          ? '负相位'
-          : iodDiag.value?.phase === 'Off-Season'
-            ? '休眠期'
-            : '中性',
-      region: '澳洲全境 / 东非',
-      tagType: iodDiag.value?.phase === 'Positive IOD'
-        ? 'warning'
-        : iodDiag.value?.phase === 'Negative IOD'
-          ? 'primary'
-          : 'info'
-    },
-    {
-      name: 'PDO',
-      status: pdoDiag.value?.pdoPhase === 'Positive' ? '正相位' : pdoDiag.value?.pdoPhase === 'Negative' ? '负相位' : '无数据',
-      region: 'ENSO 放大/衰减',
-      tagType: pdoDiag.value?.pdoPhase === 'Positive' ? 'danger' : 'primary'
-    },
-    {
-      name: 'NAO/AO/AAO',
-      status: '遥相关',
-      region: '美国 / 欧洲 / 阿根廷',
-      tagType: 'info'
-    },
-    {
-      name: 'AMO',
-      status: pdoDiag.value?.amoPhase === 'Warm'
-        ? '暖相位'
-        : pdoDiag.value?.amoPhase === 'Cold'
-          ? '冷相位'
-          : '无数据',
-      region: '美国东部 / 巴西东北部（十年尺度）',
-      tagType: pdoDiag.value?.amoPhase === 'Warm' ? 'warning' : 'info'
-    },
-    {
-      name: 'MJO',
-      status: mjoDiag.value?.isActive
-        ? `相位${mjoDiag.value.currentPhase} 活跃`
-        : '弱MJO',
-      region: '澳洲北部 / 印尼 / 南美（30-60天脉冲）',
-      tagType: mjoDiag.value?.isActive ? 'warning' : 'info'
-    }
-  ])
+  const signalItems = computed<SignalItem[]>(() => {
+    const ensoPhase = ensoDiag.value?.phase
+    const iodPhase = iodDiag.value?.phase
+    const pdoPhase = pdoDiag.value?.pdoPhase
+    const amoPhase = pdoDiag.value?.amoPhase
+    const mjoActive = mjoDiag.value?.isActive
+    const mjoCurrPhase = mjoDiag.value?.currentPhase
+
+    return [
+      {
+        name: 'ENSO',
+        status: ensoPhase === 'El Niño' ? '厄尔尼诺' : ensoPhase === 'La Niña' ? '拉尼娜' : '中性',
+        description:
+          ensoPhase === 'El Niño'
+            ? '热带中东太平洋偏暖，Walker环流减弱'
+            : ensoPhase === 'La Niña'
+              ? '热带中东太平洋偏冷，Walker环流增强'
+              : 'ENSO中性状态，无显著异常',
+        tagType: ensoPhase === 'El Niño' ? 'danger' : ensoPhase === 'La Niña' ? 'primary' : 'info'
+      },
+      {
+        name: 'IOD',
+        status:
+          iodPhase === 'Positive IOD'
+            ? '正相位'
+            : iodPhase === 'Negative IOD'
+              ? '负相位'
+              : iodPhase === 'Off-Season'
+                ? '休眠期'
+                : '中性',
+        description:
+          iodPhase === 'Positive IOD'
+            ? '印度洋西部偏暖，东非降水偏多，印尼-澳洲降水偏少'
+            : iodPhase === 'Negative IOD'
+              ? '印度洋东部偏暖，印尼-澳洲降水偏多'
+              : iodPhase === 'Off-Season'
+                ? '5-11月为IOD活跃季，当前为休眠期'
+                : '印度洋偶极子中性',
+        tagType:
+          iodPhase === 'Positive IOD' ? 'warning' : iodPhase === 'Negative IOD' ? 'primary' : 'info'
+      },
+      {
+        name: 'PDO/AMO',
+        status:
+          pdoPhase && amoPhase
+            ? `${pdoPhase === 'Positive' ? '+' : '−'}PDO / ${amoPhase === 'Warm' ? '暖' : '冷'}AMO`
+            : '无数据',
+        description: pdoDiag.value?.combinedSignal || '年代际信号待计算',
+        tagType: pdoPhase === 'Positive' ? 'danger' : 'primary'
+      },
+      {
+        name: 'MJO',
+        status: mjoActive ? `相位${mjoCurrPhase} 活跃` : '弱MJO',
+        description: mjoActive
+          ? `热带对流活跃，30-60天脉冲扰动`
+          : 'MJO信号偏弱，热带对流无明显组织化传播',
+        tagType: mjoActive ? 'warning' : 'info'
+      }
+    ]
+  })
 </script>
 
 <style scoped lang="scss">
@@ -179,8 +173,9 @@
     color: var(--text-primary);
   }
 
-  .cgv2-climate-impact__region {
-    color: var(--text-secondary);
+  .cgv2-climate-impact__desc {
     margin-left: auto;
+    color: var(--text-secondary);
+    text-align: right;
   }
 </style>

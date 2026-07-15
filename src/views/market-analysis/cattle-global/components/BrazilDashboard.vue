@@ -16,9 +16,14 @@
     empty-description="巴西产业数据暂不可用"
     @retry="$emit('retry')"
   >
-    <!-- B3 期货默认月份：BaseDashboard 透过插槽注入 ref，让父组件能调用 downstreamRef.initB3DefaultMonth -->
-    <template #section-downstream="{ data, open, updateOpen }">
-      <BrazilDownstream ref="downstreamRef" :data="data" :open="open" @update:open="updateOpen" />
+    <!-- B3 期货默认月份：BaseDashboard 透过插槽注入 ref，让父组件能调用 liveCattleRef.initB3DefaultMonth -->
+    <template #section-upstream-live="{ data, open, updateOpen }">
+      <BrazilLiveCattleSection
+        ref="liveCattleRef"
+        :data="data"
+        :open="open"
+        @update:open="updateOpen"
+      />
     </template>
   </BaseDashboard>
 </template>
@@ -35,7 +40,7 @@
   import { ref, watch, nextTick } from 'vue'
   import BaseDashboard from './dashboard/BaseDashboard.vue'
   import { BRAZIL_CHAIN_SECTIONS } from './dashboard/chain-sections'
-  import BrazilDownstream from './brazil/BrazilDownstream.vue'
+  import BrazilLiveCattleSection from './brazil/BrazilLiveCattleSection.vue'
 
   defineOptions({ name: 'BrazilDashboard' })
 
@@ -50,7 +55,7 @@
   }>()
 
   // ── B3 默认月 ref（透过插槽向下传递） ──
-  const downstreamRef = ref<InstanceType<typeof BrazilDownstream> | null>(null)
+  const liveCattleRef = ref<InstanceType<typeof BrazilLiveCattleSection> | null>(null)
 
   // ── 数据变化时初始化 B3 默认月 ──
   watch(
@@ -58,7 +63,7 @@
     async (newData) => {
       if (newData) {
         await nextTick()
-        downstreamRef.value?.initB3DefaultMonth(newData)
+        liveCattleRef.value?.initB3DefaultMonth(newData)
       }
     }
   )

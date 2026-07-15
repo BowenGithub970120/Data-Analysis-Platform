@@ -582,21 +582,82 @@ export interface CountryAggregatedData {
   }
 }
 
+// ── 气候 Tab Section 重组 v2.0 新增类型 ──
+
+/** ENSO 相位枚举 */
+export type EnsoPhaseType = 'El Niño' | 'Neutral' | 'La Niña'
+
+/** IOD 相位枚举 */
+export type IodPhaseType = 'Positive' | 'Neutral' | 'Negative'
+
+/** 叠加态组合键：ENSO 相位 × IOD 相位的 9 种组合 */
+export type SuperpositionKey = `${EnsoPhaseType}_${IodPhaseType}`
+
+/** 气候效应等级 */
+export type ClimateEffectLevel =
+  | 'strong_enhance'
+  | 'enhance'
+  | 'neutral'
+  | 'suppress'
+  | 'strong_suppress'
+  | 'mixed'
+
+/** 气候叠加态效应 */
+export interface ClimateEffect {
+  level: ClimateEffectLevel
+  description: string
+}
+
+/** 叠加态诊断结果 */
+export interface SuperpositionDiagnosis {
+  key: SuperpositionKey
+  ensoPhase: EnsoPhaseType
+  iodPhase: IodPhaseType
+  oniValue: number
+  dmiValue: number
+  climateEffects: Record<string, ClimateEffect>
+  summary: string
+  historicalFrequency?: number | null
+  lastOccurrence?: number | null
+}
+
+/** 遥相关信号 */
+export interface TeleconnectionSignal {
+  name: 'AO' | 'NAO' | 'EAWR' | 'PNA'
+  phase: 'Positive' | 'Negative' | 'Neutral'
+  value: number
+  threshold: number
+  climateEffect: string
+}
+
+/** 遥相关综合诊断 */
+export interface TeleconnectionDiagnosis {
+  signals: TeleconnectionSignal[]
+  summary: string
+}
+
+/** 综合气候判断 */
+export interface ClimateJudgment {
+  mainText: string
+  confidence: 'high' | 'medium' | 'low'
+  keyDrivers: string[]
+}
+
 // ── ENSO 诊断 ──
 
 /** ENSO 状态诊断结果（NOAA + BOM 标准交叉验证） */
 export interface EnsoDiagnosis {
   phase: 'El Niño' | 'La Niña' | 'Neutral'
   strength: 'Weak' | 'Moderate' | 'Strong' | 'Very Strong' | 'Super' | ''
-  oniValue: number        // 最近一个季节的 ONI 值
-  oniQuarters: number     // 当前相位的连续季度数
-  soiValue: number        // 最近月度 SOI
-  meiValue: number        // 最近双月 MEI
-  nino34Anom: number      // 最近 Niño-3.4 异常值
-  nino34Bom: number       // BOM 标准 Relative Niño-3.4
-  bomPhase: 'El Niño' | 'La Niña' | 'Neutral'  // BOM 标准判定
-  verification: 'consistent' | 'divergent' | 'neutral'  // NOAA vs BOM 一致性
-  summary: string         // 一句话中文诊断摘要
+  oniValue: number // 最近一个季节的 ONI 值
+  oniQuarters: number // 当前相位的连续季度数
+  soiValue: number // 最近月度 SOI
+  meiValue: number // 最近双月 MEI
+  nino34Anom: number // 最近 Niño-3.4 异常值
+  nino34Bom: number // BOM 标准 Relative Niño-3.4
+  bomPhase: 'El Niño' | 'La Niña' | 'Neutral' // BOM 标准判定
+  verification: 'consistent' | 'divergent' | 'neutral' // NOAA vs BOM 一致性
+  summary: string // 一句话中文诊断摘要
 }
 
 // ── 气候数据 ──
@@ -612,8 +673,8 @@ export interface MjoRmmPoint {
   date: string
   rmm1: number
   rmm2: number
-  phase: number      // 1-8 MJO相位, 0=弱MJO
-  amplitude: number  // sqrt(rmm1²+rmm2²)
+  phase: number // 1-8 MJO相位, 0=弱MJO
+  amplitude: number // sqrt(rmm1²+rmm2²)
 }
 
 /** 多指标时间序列（用于多折线图） */
@@ -1179,7 +1240,7 @@ export interface USAExtendedData {
   boxedBeefCutout?: BoxedBeefPoint[] | null
   /** MARS Feeder Cattle 育肥牛拍卖价格（按 weight_class 分组） */
   feederCattleMkt?: FeederCattlePoint[] | null
-    /** NASS Cold Storage 冻肉库存 */
+  /** NASS Cold Storage 冻肉库存 */
   coldStorage?: ColdStoragePoint[] | null
   /** 美国干旱监测 D0-D4 六级数据 */
   droughtMonitor?: DroughtMonitorPoint[] | null

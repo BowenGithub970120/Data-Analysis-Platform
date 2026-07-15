@@ -5,7 +5,18 @@
  * 包含 CLIMATE_META / NINO_REGIONS 常量和 aggregateClimateData 函数。
  */
 
-import type { ChartMeta, ClimateData, ClimatePoint, EnsoDiagnosis, MjoRmmPoint } from '@/types/cattle-global'
+import type {
+  ChartMeta,
+  ClimateData,
+  ClimateEffect,
+  ClimateJudgment,
+  ClimatePoint,
+  EnsoDiagnosis,
+  MjoRmmPoint,
+  SuperpositionDiagnosis,
+  SuperpositionKey,
+  TeleconnectionDiagnosis
+} from '@/types/cattle-global'
 import { tbl, num, sortByDate, normDate, rowsToRecords } from './helpers'
 import { fetchAllPages } from './fetcher'
 import { getSourceTables } from '@/api/market/cattle-global'
@@ -769,8 +780,7 @@ export function computeEnsoDiagnosis(data: ClimateData): EnsoDiagnosis {
   const latestMei = meiArr.length > 0 ? meiArr[meiArr.length - 1].value : 0
   const latestNino34Anom =
     ninoSstAnomArr.length > 0 ? ninoSstAnomArr[ninoSstAnomArr.length - 1].nino34 : 0
-  const latestNino34Bom =
-    nino34BomArr.length > 0 ? nino34BomArr[nino34BomArr.length - 1].value : 0
+  const latestNino34Bom = nino34BomArr.length > 0 ? nino34BomArr[nino34BomArr.length - 1].value : 0
 
   // ── NOAA 标准：连续季度 ONI 判定 ──
   const oniThreshold = 0.5
@@ -952,22 +962,32 @@ export function computeIodDiagnosis(data: ClimateData): IodDiagnosis | null {
   // sorted is descending (latest first), iterate from index 0 to count consecutive recent months
   if (latest.value >= dmiThreshold) {
     for (let i = 0; i < sorted.length; i++) {
-      if (sorted[i].value >= dmiThreshold) { consecutiveMonths++ } else { break }
+      if (sorted[i].value >= dmiThreshold) {
+        consecutiveMonths++
+      } else {
+        break
+      }
     }
     if (consecutiveMonths >= 2) phase = 'Positive IOD'
   } else if (latest.value <= -dmiThreshold) {
     for (let i = 0; i < sorted.length; i++) {
-      if (sorted[i].value <= -dmiThreshold) { consecutiveMonths++ } else { break }
+      if (sorted[i].value <= -dmiThreshold) {
+        consecutiveMonths++
+      } else {
+        break
+      }
     }
     if (consecutiveMonths >= 2) phase = 'Negative IOD'
   }
 
-  const phaseLabel = phase === 'Positive IOD' ? '正 IOD' : phase === 'Negative IOD' ? '负 IOD' : '中性'
-  const impact = phase === 'Positive IOD'
-    ? '澳洲南部/东部降水偏少、偏旱，牧草生长受抑制。'
-    : phase === 'Negative IOD'
-      ? '澳洲降水偏多，牧草丰产有利。'
-      : '无明确 IOD 信号，印度洋偶极子处于中性。'
+  const phaseLabel =
+    phase === 'Positive IOD' ? '正 IOD' : phase === 'Negative IOD' ? '负 IOD' : '中性'
+  const impact =
+    phase === 'Positive IOD'
+      ? '澳洲南部/东部降水偏少、偏旱，牧草生长受抑制。'
+      : phase === 'Negative IOD'
+        ? '澳洲降水偏多，牧草丰产有利。'
+        : '无明确 IOD 信号，印度洋偶极子处于中性。'
 
   return {
     phase,
@@ -1005,7 +1025,8 @@ export function computePdoAmoDiagnosis(data: ClimateData): PdoAmoDiagnosis | nul
 
   let combinedSignal: string
   if (pdoPhase === 'Negative' && amoPhase === 'Warm') {
-    combinedSignal = '负 PDO 叠加 AMO 暖位相：北太平洋冷异常增强东亚冬季风，南美/澳洲牧区降水偏少风险升高。'
+    combinedSignal =
+      '负 PDO 叠加 AMO 暖位相：北太平洋冷异常增强东亚冬季风，南美/澳洲牧区降水偏少风险升高。'
   } else if (pdoPhase === 'Negative' && amoPhase === 'Cold') {
     combinedSignal = '负 PDO + AMO 冷位相：全球变暖信号偏弱，中纬度牧区偏冷偏干。'
   } else if (pdoPhase === 'Positive' && amoPhase === 'Warm') {
@@ -1032,8 +1053,14 @@ export interface MjoDiagnosis {
 }
 
 const MJO_PHASE_LABELS: Record<number, string> = {
-  1: '西非/大西洋', 2: '印度洋西部', 3: '印度洋东部', 4: '海洋大陆(印尼)',
-  5: '海洋大陆(澳洲北)', 6: '西太平洋', 7: '太平洋中部', 8: '东太平洋/南美'
+  1: '西非/大西洋',
+  2: '印度洋西部',
+  3: '印度洋东部',
+  4: '海洋大陆(印尼)',
+  5: '海洋大陆(澳洲北)',
+  6: '西太平洋',
+  7: '太平洋中部',
+  8: '东太平洋/南美'
 }
 
 const MJO_PASTORAL_IMPACT: Record<number, string> = {
@@ -1069,23 +1096,39 @@ export function computeMjoDiagnosis(data: ClimateData): MjoDiagnosis | null {
   }
 
   const phaseLabel = MJO_PHASE_LABELS[phase] || '弱MJO'
-  const pastoralImpact = isActive && phase > 0
-    ? MJO_PASTORAL_IMPACT[phase] || '暂无明确牧区影响'
-    : 'MJO 不活跃，无明确牧区影响信号'
+  const pastoralImpact =
+    isActive && phase > 0
+      ? MJO_PASTORAL_IMPACT[phase] || '暂无明确牧区影响'
+      : 'MJO 不活跃，无明确牧区影响信号'
 
-  const dirLabel = propagationDirection === 'eastward' ? '东传' : propagationDirection === 'westward' ? '西传' : '停滞'
+  const dirLabel =
+    propagationDirection === 'eastward'
+      ? '东传'
+      : propagationDirection === 'westward'
+        ? '西传'
+        : '停滞'
   const summary = isActive
     ? `MJO 活跃于相位${phase}（${phaseLabel}），振幅 ${amplitude.toFixed(2)}，${dirLabel}。${pastoralImpact}。`
     : `MJO 当前不活跃（振幅 ${amplitude.toFixed(2)}<1），热带季节内信号偏弱。`
 
-  return { currentPhase: phase, amplitude, rmm1: latest.rmm1, rmm2: latest.rmm2, phaseLabel, isActive, propagationDirection, pastoralImpact, summary }
+  return {
+    currentPhase: phase,
+    amplitude,
+    rmm1: latest.rmm1,
+    rmm2: latest.rmm2,
+    phaseLabel,
+    isActive,
+    propagationDirection,
+    pastoralImpact,
+    summary
+  }
 }
 
 // ── 历史事件对比器接口 ──
 
 export interface AnalogEvent {
   year: number
-  label: string       // "1997-98 超强厄尔尼诺"
+  label: string // "1997-98 超强厄尔尼诺"
   ensoType: 'El Niño' | 'La Niña'
   oniPeak: number
   oniPeakMonth: string
@@ -1097,7 +1140,7 @@ export interface AnalogEvent {
 
 export interface AnalogMatch {
   event: AnalogEvent
-  distance: number    // 欧式距离
+  distance: number // 欧式距离
   rank: 1 | 2 | 3
 }
 
@@ -1108,28 +1151,58 @@ export interface AnalogMatch {
  */
 const ANALOG_EVENTS: AnalogEvent[] = [
   {
-    year: 1997, label: '1997-98 超强厄尔尼诺', ensoType: 'El Niño', oniPeak: 2.4, oniPeakMonth: '1997-11',
-    iodType: 'Positive', dmiPeak: 1.6, mjoMeanAmplitude: 1.1,
+    year: 1997,
+    label: '1997-98 超强厄尔尼诺',
+    ensoType: 'El Niño',
+    oniPeak: 2.4,
+    oniPeakMonth: '1997-11',
+    iodType: 'Positive',
+    dmiPeak: 1.6,
+    mjoMeanAmplitude: 1.1,
     impactSummary: '澳洲东部大旱、巴西中南部干旱、阿根廷洪水。全球牛肉减产约3%，澳洲存栏下降5%。'
   },
   {
-    year: 2015, label: '2015-16 超强厄尔尼诺', ensoType: 'El Niño', oniPeak: 2.6, oniPeakMonth: '2015-12',
-    iodType: 'Positive', dmiPeak: 1.2, mjoMeanAmplitude: 1.2,
+    year: 2015,
+    label: '2015-16 超强厄尔尼诺',
+    ensoType: 'El Niño',
+    oniPeak: 2.6,
+    oniPeakMonth: '2015-12',
+    iodType: 'Positive',
+    dmiPeak: 1.2,
+    mjoMeanAmplitude: 1.2,
     impactSummary: '澳洲南部极端干旱、巴西南部降水偏少。澳洲牛肉出口增12%（去库存），巴西减产2%。'
   },
   {
-    year: 2023, label: '2023-24 强厄尔尼诺', ensoType: 'El Niño', oniPeak: 2.0, oniPeakMonth: '2023-11',
-    iodType: 'Positive', dmiPeak: 1.9, mjoMeanAmplitude: 1.3,
+    year: 2023,
+    label: '2023-24 强厄尔尼诺',
+    ensoType: 'El Niño',
+    oniPeak: 2.0,
+    oniPeakMonth: '2023-11',
+    iodType: 'Positive',
+    dmiPeak: 1.9,
+    mjoMeanAmplitude: 1.3,
     impactSummary: '澳洲北部干旱、阿根廷降水偏多。全球牛肉价格涨15%，澳洲存栏降至20年低点。'
   },
   {
-    year: 2019, label: '2019-20 弱厄尔尼诺+正IOD', ensoType: 'El Niño', oniPeak: 0.6, oniPeakMonth: '2019-02',
-    iodType: 'Positive', dmiPeak: 2.1, mjoMeanAmplitude: 0.9,
+    year: 2019,
+    label: '2019-20 弱厄尔尼诺+正IOD',
+    ensoType: 'El Niño',
+    oniPeak: 0.6,
+    oniPeakMonth: '2019-02',
+    iodType: 'Positive',
+    dmiPeak: 2.1,
+    mjoMeanAmplitude: 0.9,
     impactSummary: '正IOD主导，澳洲史上最严重山火季。澳洲牛肉减产4%，出口降8%。'
   },
   {
-    year: 2014, label: '2014-15 弱厄尔尼诺', ensoType: 'El Niño', oniPeak: 0.7, oniPeakMonth: '2014-12',
-    iodType: 'Neutral', dmiPeak: 0.3, mjoMeanAmplitude: 0.8,
+    year: 2014,
+    label: '2014-15 弱厄尔尼诺',
+    ensoType: 'El Niño',
+    oniPeak: 0.7,
+    oniPeakMonth: '2014-12',
+    iodType: 'Neutral',
+    dmiPeak: 0.3,
+    mjoMeanAmplitude: 0.8,
     impactSummary: '弱事件，澳洲降水接近正常。牛肉产量稳定，价格窄幅波动。'
   }
 ]
@@ -1148,17 +1221,17 @@ export function computeAnalogMatches(data: ClimateData): AnalogMatch[] {
 
   // 当前特征向量
   const currentOni = enso.oniValue
-  const currentSoi = enso.soiValue / 10  // SOI 范围 ~±30，归一化到 ~±3
+  const currentSoi = enso.soiValue / 10 // SOI 范围 ~±30，归一化到 ~±3
   const currentDmi = iod?.dmiValue ?? 0
   const currentMjoAmp = mjo.amplitude
 
   // 归一化参数（基于典型值范围）
-  const oniScale = 2.5   // ONI 范围 ~±2.5
-  const soiScale = 3.0   // SOI/10 范围 ~±3
-  const dmiScale = 2.0   // DMI 范围 ~±2
-  const mjoScale = 1.5   // MJO 振幅范围 ~0-2
+  const oniScale = 2.5 // ONI 范围 ~±2.5
+  const soiScale = 3.0 // SOI/10 范围 ~±3
+  const dmiScale = 2.0 // DMI 范围 ~±2
+  const mjoScale = 1.5 // MJO 振幅范围 ~0-2
 
-  const distances = ANALOG_EVENTS.map(event => {
+  const distances = ANALOG_EVENTS.map((event) => {
     const dOni = (currentOni - event.oniPeak) / oniScale
     const dSoi = (currentSoi - (event.ensoType === 'El Niño' ? -1.5 : 1.5)) / soiScale
     const dDmi = (currentDmi - event.dmiPeak) / dmiScale
@@ -1187,7 +1260,7 @@ export function computeAnalogMatches(data: ClimateData): AnalogMatch[] {
 export interface HistoricalAnalog {
   year: number
   label: string
-  similarity: number       // 0-100，越高越相似
+  similarity: number // 0-100，越高越相似
   ensoPhase: string
   oniPeak: number
   pdoPhase: string
@@ -1201,9 +1274,9 @@ export function computeHistoricalAnalogs(data: ClimateData): HistoricalAnalog[] 
   if (!matches.length) return []
 
   // 计算最大距离用于转换为相似度
-  const maxDist = Math.max(...matches.map(m => m.distance), 1)
+  const maxDist = Math.max(...matches.map((m) => m.distance), 1)
 
-  return matches.map(m => ({
+  return matches.map((m) => ({
     year: m.event.year,
     label: m.event.label,
     similarity: Math.max(0, 100 * (1 - m.distance / (maxDist * 1.5))),
@@ -1214,4 +1287,388 @@ export function computeHistoricalAnalogs(data: ClimateData): HistoricalAnalog[] 
     iodPhase: m.event.iodType,
     description: m.event.impactSummary
   }))
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// v2.0 气候 Tab 重组：叠加态诊断 + 综合判断 + 遥相关诊断
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * ENSO × IOD 叠加态效应映射表（9 种组合，纯气候描述）
+ *
+ * 每个组合包含 5 个区域的气候效应：
+ *   - tropical_pacific:     热带中东太平洋
+ *   - indian_ocean:          印度洋
+ *   - maritime_continent:    海洋大陆（印尼-澳洲北部）
+ *   - east_asia:             东亚
+ *   - north_america:         北美
+ */
+export const SUPERPOSITION_MAP: Record<SuperpositionKey, Record<string, ClimateEffect>> = {
+  'El Niño_Positive': {
+    tropical_pacific: {
+      level: 'strong_enhance',
+      description: '热带中东太平洋异常偏暖，Walker环流显著减弱'
+    },
+    indian_ocean: { level: 'enhance', description: '印度洋对流增强，印尼-澳洲区域下沉异常' },
+    maritime_continent: { level: 'strong_suppress', description: '海洋大陆降水显著偏少' },
+    east_asia: { level: 'suppress', description: '东亚冬季风偏弱，气温偏高' },
+    north_america: { level: 'enhance', description: '北美南部降水偏多，太平洋风暴路径偏南' }
+  },
+  'El Niño_Neutral': {
+    tropical_pacific: { level: 'enhance', description: '热带中东太平洋偏暖，IOD中性不叠加' },
+    indian_ocean: { level: 'neutral', description: '印度洋无明显偶极子信号' },
+    maritime_continent: { level: 'suppress', description: '海洋大陆降水偏少' },
+    east_asia: { level: 'neutral', description: '东亚无明显异常信号' },
+    north_america: { level: 'enhance', description: '北美南部降水偏多' }
+  },
+  'El Niño_Negative': {
+    tropical_pacific: {
+      level: 'enhance',
+      description: '热带中东太平洋偏暖，但负IOD部分抵消Walker环流异常'
+    },
+    indian_ocean: { level: 'suppress', description: '印度洋对流减弱，部分抵消El Niño效应' },
+    maritime_continent: {
+      level: 'neutral',
+      description: 'El Niño与负IOD效应部分抵消，降水接近正常'
+    },
+    east_asia: { level: 'neutral', description: '东亚信号不明确' },
+    north_america: { level: 'enhance', description: '北美南部降水偏多' }
+  },
+  'La Niña_Positive': {
+    tropical_pacific: {
+      level: 'suppress',
+      description: '热带中东太平洋偏冷，但正IOD部分抵消Walker环流增强'
+    },
+    indian_ocean: { level: 'enhance', description: '印度洋对流增强，部分抵消La Niña效应' },
+    maritime_continent: {
+      level: 'neutral',
+      description: 'La Niña与正IOD效应部分抵消，降水接近正常'
+    },
+    east_asia: { level: 'neutral', description: '东亚信号不明确' },
+    north_america: { level: 'suppress', description: '北美南部降水偏少' }
+  },
+  'La Niña_Neutral': {
+    tropical_pacific: { level: 'suppress', description: '热带中东太平洋偏冷，Walker环流增强' },
+    indian_ocean: { level: 'neutral', description: '印度洋无明显偶极子信号' },
+    maritime_continent: { level: 'enhance', description: '海洋大陆降水偏多' },
+    east_asia: { level: 'suppress', description: '东亚冬季风偏强，气温偏低' },
+    north_america: { level: 'suppress', description: '北美南部降水偏少' }
+  },
+  'La Niña_Negative': {
+    tropical_pacific: {
+      level: 'strong_suppress',
+      description: '热带中东太平洋显著偏冷，负IOD叠加增强Walker环流'
+    },
+    indian_ocean: { level: 'suppress', description: '印度洋对流减弱，增强La Niña效应' },
+    maritime_continent: {
+      level: 'strong_enhance',
+      description: '海洋大陆降水显著偏多，洪水风险升高'
+    },
+    east_asia: { level: 'strong_suppress', description: '东亚冬季风显著偏强，冷冬风险升高' },
+    north_america: { level: 'suppress', description: '北美南部降水偏少，干旱风险升高' }
+  },
+  Neutral_Positive: {
+    tropical_pacific: { level: 'neutral', description: 'ENSO中性，正IOD主导印度洋异常' },
+    indian_ocean: { level: 'enhance', description: '印度洋对流增强' },
+    maritime_continent: { level: 'suppress', description: '海洋大陆降水偏少' },
+    east_asia: { level: 'neutral', description: '东亚无明显异常信号' },
+    north_america: { level: 'neutral', description: '北美无明显异常信号' }
+  },
+  Neutral_Neutral: {
+    tropical_pacific: { level: 'neutral', description: '热带太平洋和印度洋均无明显异常信号' },
+    indian_ocean: { level: 'neutral', description: '印度洋状态正常' },
+    maritime_continent: { level: 'neutral', description: '海洋大陆降水正常' },
+    east_asia: { level: 'neutral', description: '东亚状态正常' },
+    north_america: { level: 'neutral', description: '北美状态正常' }
+  },
+  Neutral_Negative: {
+    tropical_pacific: { level: 'neutral', description: 'ENSO中性，负IOD主导印度洋异常' },
+    indian_ocean: { level: 'suppress', description: '印度洋对流减弱' },
+    maritime_continent: { level: 'enhance', description: '海洋大陆降水偏多' },
+    east_asia: { level: 'neutral', description: '东亚无明显异常信号' },
+    north_america: { level: 'neutral', description: '北美无明显异常信号' }
+  }
+}
+
+/**
+ * ENSO × IOD 叠加态诊断
+ *
+ * 将 computeEnsoDiagnosis 和 computeIodDiagnosis 的结果组合，
+ * 查 SUPERPOSITION_MAP 获取 5 个区域的气候叠加效应。
+ * IOD Off-Season 时 fallback 为 Neutral。
+ *
+ * @param ensoDiag - ENSO 诊断结果（来自 computeEnsoDiagnosis）
+ * @param iodDiag  - IOD 诊断结果（来自 computeIodDiagnosis）
+ * @returns SuperpositionDiagnosis 叠加态诊断结果
+ */
+export function computeSuperpositionDiagnosis(
+  ensoDiag: EnsoDiagnosis | null,
+  iodDiag: IodDiagnosis | null
+): SuperpositionDiagnosis | null {
+  if (!ensoDiag) return null
+
+  // ENSO 相位映射：'El Niño' | 'La Niña' | 'Neutral'
+  const ensoPhase = ensoDiag.phase
+
+  // IOD 相位映射：Off-Season → fallback 为 Neutral
+  let iodPhase: 'Positive' | 'Neutral' | 'Negative' = 'Neutral'
+  if (iodDiag) {
+    if (iodDiag.phase === 'Positive IOD') {
+      iodPhase = 'Positive'
+    } else if (iodDiag.phase === 'Negative IOD') {
+      iodPhase = 'Negative'
+    } else if (iodDiag.phase === 'Off-Season') {
+      // IOD Off-Season 时 fallback 为 Neutral
+      iodPhase = 'Neutral'
+    }
+    // 'Neutral' 保持默认
+  }
+
+  const key: SuperpositionKey = `${ensoPhase}_${iodPhase}`
+  const climateEffects = SUPERPOSITION_MAP[key] ?? SUPERPOSITION_MAP['Neutral_Neutral']
+
+  // 构建中文摘要
+  const ensoLabel =
+    ensoPhase === 'El Niño' ? '厄尔尼诺' : ensoPhase === 'La Niña' ? '拉尼娜' : 'ENSO中性'
+  const iodLabel = iodDiag
+    ? iodDiag.phase === 'Positive IOD'
+      ? '正IOD'
+      : iodDiag.phase === 'Negative IOD'
+        ? '负IOD'
+        : iodDiag.phase === 'Off-Season'
+          ? 'IOD非活动季（按中性处理）'
+          : 'IOD中性'
+    : 'IOD数据缺失'
+
+  const summary =
+    `当前叠加态：${ensoLabel} × ${iodLabel}。` +
+    Object.entries(climateEffects)
+      .map(([region, effect]) => {
+        const regionLabels: Record<string, string> = {
+          tropical_pacific: '热带太平洋',
+          indian_ocean: '印度洋',
+          maritime_continent: '海洋大陆',
+          east_asia: '东亚',
+          north_america: '北美'
+        }
+        return `${regionLabels[region] ?? region}：${effect.description}`
+      })
+      .join('；')
+
+  return {
+    key,
+    ensoPhase,
+    iodPhase,
+    oniValue: ensoDiag.oniValue,
+    dmiValue: iodDiag?.dmiValue ?? 0,
+    climateEffects,
+    summary
+  }
+}
+
+/**
+ * 综合气候判断（ENSO + IOD + PDO 三信号交叉验证）
+ *
+ * 置信度规则：
+ *   - 3/3 信号方向一致 → high
+ *   - 2/3 信号方向一致 → medium
+ *   - 其他（≤1/3 或无信号） → low
+ *
+ * @param ensoDiag - ENSO 诊断结果
+ * @param iodDiag  - IOD 诊断结果
+ * @param pdoDiag  - PDO/AMO 诊断结果
+ * @returns ClimateJudgment 综合气候判断
+ */
+export function computeClimateJudgment(
+  ensoDiag: EnsoDiagnosis | null,
+  iodDiag: IodDiagnosis | null,
+  pdoDiag: PdoAmoDiagnosis | null
+): ClimateJudgment {
+  const keyDrivers: string[] = []
+  const signals: Array<{ name: string; direction: 'warm' | 'cold' | 'neutral' }> = []
+
+  // 收集各信号方向
+  if (ensoDiag) {
+    const dir =
+      ensoDiag.phase === 'El Niño' ? 'warm' : ensoDiag.phase === 'La Niña' ? 'cold' : 'neutral'
+    signals.push({ name: 'ENSO', direction: dir })
+    if (ensoDiag.phase !== 'Neutral') {
+      keyDrivers.push(
+        `${ensoDiag.phase === 'El Niño' ? '厄尔尼诺' : '拉尼娜'}（ONI=${ensoDiag.oniValue.toFixed(2)}）`
+      )
+    }
+  }
+
+  if (iodDiag) {
+    const dir =
+      iodDiag.phase === 'Positive IOD'
+        ? 'warm'
+        : iodDiag.phase === 'Negative IOD'
+          ? 'cold'
+          : 'neutral'
+    signals.push({ name: 'IOD', direction: dir })
+    if (iodDiag.phase === 'Positive IOD' || iodDiag.phase === 'Negative IOD') {
+      keyDrivers.push(
+        `${iodDiag.phase === 'Positive IOD' ? '正IOD' : '负IOD'}（DMI=${iodDiag.dmiValue.toFixed(2)}）`
+      )
+    }
+  }
+
+  if (pdoDiag) {
+    const dir = pdoDiag.pdoPhase === 'Positive' ? 'warm' : 'cold'
+    signals.push({ name: 'PDO', direction: dir })
+    keyDrivers.push(
+      `PDO ${pdoDiag.pdoPhase === 'Positive' ? '正' : '负'}相位（${pdoDiag.pdoValue.toFixed(2)}）`
+    )
+  }
+
+  // 计算信号一致性
+  const activeSignals = signals.filter((s) => s.direction !== 'neutral')
+  let consistentCount = 0
+  if (activeSignals.length >= 2) {
+    // 统计多数方向
+    const warmCount = activeSignals.filter((s) => s.direction === 'warm').length
+    const coldCount = activeSignals.filter((s) => s.direction === 'cold').length
+    consistentCount = Math.max(warmCount, coldCount)
+  } else if (activeSignals.length === 1) {
+    consistentCount = 1
+  }
+
+  let confidence: 'high' | 'medium' | 'low'
+  if (consistentCount >= 3) {
+    confidence = 'high'
+  } else if (consistentCount >= 2) {
+    confidence = 'medium'
+  } else {
+    confidence = 'low'
+  }
+
+  // 生成主文本
+  let mainText: string
+  if (keyDrivers.length === 0) {
+    mainText = '当前各气候信号均处于中性状态，无明显异常驱动因素。全球牧区气候风险处于背景水平。'
+  } else {
+    const driverList = keyDrivers.join('、')
+    const confLabel =
+      confidence === 'high' ? '高度一致' : confidence === 'medium' ? '部分一致' : '信号分散'
+    mainText = `主要气候驱动因子：${driverList}。多信号${confLabel}，置信度${confidence === 'high' ? '高' : confidence === 'medium' ? '中等' : '偏低'}。`
+  }
+
+  return { mainText, confidence, keyDrivers }
+}
+
+/**
+ * 遥相关综合诊断
+ *
+ * 读取 AO/AAO、NAO、EA/WR、遥相关（PNA）最新值，
+ * 判定各信号相位（>0 = Positive，<0 = Negative），
+ * 多数投票生成综合 summary。
+ *
+ * @param data - 气候数据（需包含 aoAao / nao / eaWr / teleconn）
+ * @returns TeleconnectionDiagnosis 遥相关诊断结果
+ */
+export function computeTeleconnectionDiagnosis(data: ClimateData): TeleconnectionDiagnosis | null {
+  const aoAaoArr = data.aoAao ?? []
+  const naoArr = data.nao ?? []
+  const eaWrArr = data.eaWr ?? []
+  const teleconnArr = data.teleconn ?? []
+
+  // 如果没有遥相关数据，返回 null
+  if (
+    aoAaoArr.length === 0 &&
+    naoArr.length === 0 &&
+    eaWrArr.length === 0 &&
+    teleconnArr.length === 0
+  ) {
+    return null
+  }
+
+  // 取各信号最新值
+  const latestAo = aoAaoArr.length > 0 ? aoAaoArr[aoAaoArr.length - 1].ao : 0
+  const latestNao = naoArr.length > 0 ? naoArr[naoArr.length - 1].value : 0
+  const latestEaWr = eaWrArr.length > 0 ? eaWrArr[eaWrArr.length - 1].value : 0
+  const latestPna = teleconnArr.length > 0 ? teleconnArr[teleconnArr.length - 1].pna : 0
+
+  const signals: TeleconnectionDiagnosis['signals'] = [
+    {
+      name: 'AO',
+      phase: latestAo > 0 ? 'Positive' : latestAo < 0 ? 'Negative' : 'Neutral',
+      value: latestAo,
+      threshold: 0,
+      climateEffect:
+        latestAo > 0
+          ? '极地冷空气被锁住，中纬度偏暖，美国/欧洲牧区冬季偏暖'
+          : latestAo < 0
+            ? '冷空气南下风险，美国/欧洲/阿根廷可能出现寒潮，影响越冬牧草'
+            : '无明显AO信号'
+    },
+    {
+      name: 'NAO',
+      phase: latestNao > 0 ? 'Positive' : latestNao < 0 ? 'Negative' : 'Neutral',
+      value: latestNao,
+      threshold: 0,
+      climateEffect:
+        latestNao > 0
+          ? '美国东部/北欧暖湿，欧洲牧草生长季延长'
+          : latestNao < 0
+            ? '美国东部冷冬、欧洲干冷，饲料成本上升'
+            : '无明显NAO信号'
+    },
+    {
+      name: 'EAWR',
+      phase: latestEaWr > 0 ? 'Positive' : latestEaWr < 0 ? 'Negative' : 'Neutral',
+      value: latestEaWr,
+      threshold: 0,
+      climateEffect:
+        latestEaWr > 0
+          ? '西欧偏湿、俄罗斯偏旱，影响欧洲饲料谷物产区'
+          : latestEaWr < 0
+            ? '西欧偏旱、俄罗斯偏湿，黑海谷物产区利好'
+            : '无明显EA/WR信号'
+    },
+    {
+      name: 'PNA',
+      phase: latestPna > 0 ? 'Positive' : latestPna < 0 ? 'Negative' : 'Neutral',
+      value: latestPna,
+      threshold: 0,
+      climateEffect:
+        latestPna > 0
+          ? '北美西部高压脊，美国东南部偏冷，影响美国东南牧区'
+          : latestPna < 0
+            ? '北美西部低压槽，美国西北部偏湿冷'
+            : '无明显PNA信号'
+    }
+  ]
+
+  // 多数投票生成 summary
+  const activePhases = signals.filter((s) => s.phase !== 'Neutral')
+  const positiveCount = activePhases.filter((s) => s.phase === 'Positive').length
+  const negativeCount = activePhases.filter((s) => s.phase === 'Negative').length
+
+  let summary: string
+  if (activePhases.length === 0) {
+    summary =
+      '当前四大遥相关信号（AO/NAO/EAWR/PNA）均处于中性状态，无明显中高纬度大气环流异常。全球牧区气候风险处于背景水平。'
+  } else {
+    const dominant =
+      positiveCount > negativeCount
+        ? '正相位主导'
+        : negativeCount > positiveCount
+          ? '负相位主导'
+          : '正负相位均衡'
+    const activeList = activePhases
+      .map((s) => `${s.name}(${s.phase === 'Positive' ? '+' : '-'})`)
+      .join('、')
+    summary = `当前遥相关信号：${activeList} 活跃，${dominant}。`
+
+    if (positiveCount >= 3) {
+      summary += '多个正相位信号叠加，中纬度偏暖，美国/欧洲牧区冬季气温偏高，饲料成本压力减轻。'
+    } else if (negativeCount >= 3) {
+      summary += '多个负相位信号叠加，冷空气南下风险升高，需关注美国东部和欧洲牧区的寒潮风险。'
+    } else {
+      summary += '信号方向不一致，区域气候模式复杂，建议逐区域评估风险。'
+    }
+  }
+
+  return { signals, summary }
 }

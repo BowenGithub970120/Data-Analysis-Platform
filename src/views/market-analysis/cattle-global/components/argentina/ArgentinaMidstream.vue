@@ -1,7 +1,7 @@
 <template>
   <ChainSection
     chain="midstream"
-    title="中游 — 屠宰、生产与行业综合"
+    title="中游 — 屠宰与生产"
     :count="chartCount"
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"
@@ -41,7 +41,7 @@
         </el-radio-group>
       </template>
     </ChartTableCard>
-    <!-- B7a 行业结构：母牛占比（从 #7 提前到 #5，紧邻性别年龄分类） -->
+    <!-- B7a 行业结构：母牛占比 -->
     <ChartTableCard
       v-if="b7aHembrasOption"
       title="行业结构：母牛占比"
@@ -56,37 +56,6 @@
       :option="b3Option"
       height="300px"
     />
-    <ChartTableCard
-      v-if="b6Option"
-      title="表观消费量 + 人均消费"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: '千吨 / kg/人' }"
-      :option="b6Option"
-      height="380px"
-    />
-    <!-- B7b 出口价格与出口量（双轴：出口价 USD/kg + 出口量 吨） -->
-    <ChartTableCard
-      v-if="b7bOption"
-      title="出口价格与出口量"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: 'USD/kg / 吨' }"
-      :option="b7bOption"
-      height="400px"
-    />
-    <!-- B8a：IGMAG 价格指数（指数） -->
-    <ChartTableCard
-      v-if="b8aIgmagOption"
-      title="价格指数（IGMAG）"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: '指数' }"
-      :option="b8aIgmagOption"
-      height="380px"
-    />
-    <!-- B8b：分品类活牛价格（ARS/kg） -->
-    <ChartTableCard
-      v-if="b8bCattlePriceOption"
-      title="分品类活牛价格"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: 'ARS/kg' }"
-      :option="b8bCattlePriceOption"
-      height="380px"
-    />
   </ChainSection>
 </template>
 
@@ -94,7 +63,7 @@
   defineOptions({ name: 'ArgentinaMidstream' })
 
   import { ref, computed } from 'vue'
-  import type { ChartMeta, PricePoint, PriceSeries } from '@/types/cattle-global'
+  import type { ChartMeta, PriceSeries } from '@/types/cattle-global'
   import type { ArgentinaDashboardData } from '@/utils/cattle-global/argentina-data'
   import { buildPriceSeries } from '@/utils/cattle-global/argentina-data'
   import { SLAUGHTER_LABELS } from '@/utils/cattle-global/argentina-labels'
@@ -103,7 +72,6 @@
   import {
     buildMultiLineChart,
     buildStackedLineChart,
-    buildDualAxisLineChart,
     buildSimpleLineChart
   } from '@/utils/cattle-global/echarts-builder'
 
@@ -240,52 +208,7 @@
     })
   })
 
-  // B6: 消费量+人均
-  const b6Option = computed(() => {
-    const d = props.data
-    if (!d) return null
-    const ind = d.industryIndicators
-    const timeArrRaw: any[] = ind['period'] || []
-    const timeArr: string[] = timeArrRaw.map((t: any) => String(t || ''))
-    // 列名实际是 'MERCADO INTERNO / Consumo Aparente (en miles de toneladas res  c/hueso)'
-    // 和 'MERCADO INTERNO / Consumo per Capita (Kg./Hab.)'
-    const consumo =
-      ind['MERCADO INTERNO / Consumo Aparente (en miles de toneladas res  c/hueso)'] || []
-    const perCapita = ind['MERCADO INTERNO / Consumo per Capita (Kg./Hab.)'] || []
-
-    const validIdx = timeArr
-      .map((_, i) => i)
-      .filter((i) => !isNaN(consumo[i]) || !isNaN(perCapita[i]))
-    if (!validIdx.length) return null
-
-    const leftSeries: PriceSeries = {
-      name: '消费量(千吨)',
-      data: validIdx
-        .map((i) => ({ date: timeArr[i], value: consumo[i] }))
-        .filter((p) => !isNaN(p.value)),
-      unit: '千吨'
-    }
-    const rightSeries: PriceSeries = {
-      name: '人均(kg/人)',
-      data: validIdx
-        .map((i) => ({ date: timeArr[i], value: perCapita[i] }))
-        .filter((p) => !isNaN(p.value)),
-      unit: 'kg/人'
-    }
-
-    return buildDualAxisLineChart(
-      leftSeries.data,
-      rightSeries.data,
-      '消费量(千吨)',
-      '人均(kg/人)',
-      undefined,
-      undefined,
-      '千吨',
-      'kg/人',
-      { frequency: '月度', source: 'MAGyP', unit: '千吨 / kg/人' }
-    )
-  })
-
+  // DUAL_AXIS_IMPORT_REMOVED: b6/b7b 已移入 ArgentinaBeefPriceSection / ArgentinaTradeSection
   // B7a: 行业结构（母牛占比，%）
   const b7aHembrasOption = computed(() => {
     const d = props.data
@@ -316,84 +239,7 @@
     })
   })
 
-  // B7b: 出口价格与出口量（双轴：左轴出口价 USD/kg，右轴出口量 吨）
-  const b7bOption = computed(() => {
-    const d = props.data
-    if (!d) return null
-    const ind = d.industryIndicators
-    const timeArrRaw: unknown[] = ind['period'] || []
-    const timeArr: string[] = timeArrRaw.map((t: unknown) => String(t ?? ''))
-    if (!timeArr.length) return null
-
-    const exportPrecio = ind['NOVILLOS / Precio (Kg Vivo en Dólares)'] || []
-    const exportVol =
-      ind[
-        'EXPORTACION DE CARNE VACUNA / Volumen                 (en toneladas equivalentes  res con hueso)'
-      ] || []
-
-    const validIdx = timeArr
-      .map((_, i) => i)
-      .filter((i) => !isNaN(exportPrecio[i]) || !isNaN(exportVol[i]))
-    if (!validIdx.length) return null
-
-    const leftData: PricePoint[] = validIdx
-      .map((i) => ({ date: timeArr[i], value: exportPrecio[i] }))
-      .filter((p) => !isNaN(p.value))
-    const rightData: PricePoint[] = validIdx
-      .map((i) => ({ date: timeArr[i], value: exportVol[i] }))
-      .filter((p) => !isNaN(p.value))
-
-    return buildDualAxisLineChart(
-      leftData,
-      rightData,
-      '出口价(USD/kg)',
-      '出口量(吨)',
-      undefined,
-      undefined,
-      'USD/kg',
-      '吨',
-      { frequency: '月度', source: 'MAGyP', unit: 'USD/kg / 吨' }
-    )
-  })
-
-  // B8a: IGMAG 价格指数（指数，独立图）
-  const b8aIgmagOption = computed(() => {
-    const d = props.data
-    if (!d) return null
-    const ms = d.monthlySummaryData
-    const keys = ['IGMAG']
-    const series = buildPriceSeries(ms, 'Periodo', keys, {
-      IGMAG: 'MAG价格指数'
-    })
-    if (!series.length) return null
-    return buildMultiLineChart(series, 'MAG价格指数（IGMAG）', {
-      frequency: '月度',
-      source: 'MAGyP',
-      unit: '指数'
-    })
-  })
-
-  // B8b: 分品类活牛价格（ARS/kg，6 类独立图）
-  const b8bCattlePriceOption = computed(() => {
-    const d = props.data
-    if (!d) return null
-    const ms = d.monthlySummaryData
-    const keys = ['Novillos', 'Novillitos', 'Vacas', 'Vaquillonas', 'Toros', 'MEJ']
-    const series = buildPriceSeries(ms, 'Periodo', keys, {
-      Novillos: '阉公牛',
-      Novillitos: '小阉公牛',
-      Vacas: '母牛',
-      Vaquillonas: '青年母牛',
-      Toros: '公牛',
-      MEJ: '肉用幼牛'
-    })
-    if (!series.length) return null
-    return buildMultiLineChart(series, '分品类活牛价格', {
-      frequency: '月度',
-      source: 'MAGyP',
-      unit: 'ARS/kg'
-    })
-  })
+  // B7b 已移入 ArgentinaTradeSection
 
   const chartCount = computed(() => {
     let n = 0
@@ -402,11 +248,7 @@
     if (b1cOption.value) n++
     if (b2Option.value) n++
     if (b3Option.value) n++
-    if (b6Option.value) n++
     if (b7aHembrasOption.value) n++
-    if (b7bOption.value) n++
-    if (b8aIgmagOption.value) n++
-    if (b8bCattlePriceOption.value) n++
     return n
   })
 </script>

@@ -6,7 +6,7 @@
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"
   >
-    <!-- 图1：全国屠宰总量 + 胴体总重量双轴折线图 (原图5) -->
+    <!-- 图1：全国屠宰总量 + 胴体总重量双轴折线图 (M1 全国总量) -->
     <ChartTableCard
       v-if="chart5NationalDualOption"
       title="全国屠宰总量与胴体总重量趋势"
@@ -15,43 +15,7 @@
       height="360px"
     />
 
-    <!-- 图2：全国胴体均重趋势 (原图6) -->
-    <ChartTableCard
-      v-if="chart6AvgWeightOption"
-      title="全国胴体均重趋势"
-      :option="chart6AvgWeightOption"
-      :meta="{ frequency: '季度', source: 'IBGE', unit: 'kg/头' }"
-      height="360px"
-    />
-
-    <!-- 图3：分品类屠宰量（4 品类累计折线） (原图2) -->
-    <ChartTableCard
-      v-if="chart2Option"
-      title="分品类屠宰量（累计）"
-      :option="chart2Option"
-      :meta="{ frequency: '日度', source: 'IPEA', unit: '千头' }"
-      height="360px"
-    />
-
-    <!-- 图4：分品类屠宰重量 (原图3) -->
-    <ChartTableCard
-      v-if="chart3Option"
-      title="分品类屠宰重量"
-      :option="chart3Option"
-      :meta="{ frequency: '日度', source: 'IPEA', unit: '千吨' }"
-      height="360px"
-    />
-
-    <!-- 图5：各品类屠宰均重 (原图4) -->
-    <ChartTableCard
-      v-if="chart4Option"
-      title="各品类屠宰均重"
-      :option="chart4Option"
-      :meta="{ frequency: '日度', source: 'IPEA', unit: 'kg/头' }"
-      height="360px"
-    />
-
-    <!-- 图6：各州屠宰头数（绝对值/占比切换） (原图1a) -->
+    <!-- 图2：各州屠宰头数（宏观→微观分层，先各州再分类） -->
     <ChartTableCard
       v-if="chart1QuantityOption"
       :title="chart1Title"
@@ -72,7 +36,7 @@
       </template>
     </ChartTableCard>
 
-    <!-- 图7：各州胴体总重量 (原图1b) -->
+    <!-- 图3：各州胴体总重量 -->
     <ChartTableCard
       v-if="chart1WeightOption"
       :title="chart1WeightTitle"
@@ -93,7 +57,7 @@
       </template>
     </ChartTableCard>
 
-    <!-- 图8：各州屠宰场数 (原图1c) -->
+    <!-- 图4：各州屠宰场数 -->
     <ChartTableCard
       v-if="chart1UnitsOption"
       :title="chart1UnitsTitle"
@@ -113,6 +77,51 @@
         </el-radio-group>
       </template>
     </ChartTableCard>
+
+    <!-- 图5：全国胴体均重趋势 -->
+    <ChartTableCard
+      v-if="chart6AvgWeightOption"
+      title="全国胴体均重趋势"
+      :option="chart6AvgWeightOption"
+      :meta="{ frequency: '季度', source: 'IBGE', unit: 'kg/头' }"
+      height="360px"
+    />
+
+    <!-- 图6：分品类屠宰量（累计折线） -->
+    <ChartTableCard
+      v-if="chart2Option"
+      title="分品类屠宰量（累计）"
+      :option="chart2Option"
+      :meta="{ frequency: '日度', source: 'IPEA', unit: '千头' }"
+      height="360px"
+    />
+
+    <!-- 图7：分品类屠宰重量 -->
+    <ChartTableCard
+      v-if="chart3Option"
+      title="分品类屠宰重量"
+      :option="chart3Option"
+      :meta="{ frequency: '日度', source: 'IPEA', unit: '千吨' }"
+      height="360px"
+    />
+
+    <!-- 图8：各品类屠宰均重 -->
+    <ChartTableCard
+      v-if="chart4Option"
+      title="各品类屠宰均重"
+      :option="chart4Option"
+      :meta="{ frequency: '日度', source: 'IPEA', unit: 'kg/头' }"
+      height="360px"
+    />
+
+    <!-- 图9：犊牛 MS 体重（从下游移入，属于育肥阶段生产指标） -->
+    <ChartTableCard
+      v-if="cepeaBezerroPesoOption"
+      title="犊牛 MS 体重"
+      :option="cepeaBezerroPesoOption"
+      :meta="{ frequency: '日度', source: 'CEPEA', unit: 'kg' }"
+      height="360px"
+    />
   </ChainSection>
 </template>
 
@@ -126,7 +135,8 @@
   import {
     buildCumulativeLineChart,
     buildMultiLineChart,
-    buildStackedLineChart
+    buildStackedLineChart,
+    buildAreaChart
   } from '@/utils/cattle-global/echarts-builder'
 
   const props = defineProps<{
@@ -536,6 +546,18 @@
     }
   })
 
+  // ── 图9：犊牛 MS 体重（从原 BrazilDownstream 移入，属于育肥阶段生产指标）──
+
+  const cepeaBezerroPesoOption = computed(() => {
+    const d = props.data
+    if (!d || !d.cepeaBezerroPeso.length) return null
+    return buildAreaChart(d.cepeaBezerroPeso, 'CEPEA 犊牛 MS 体重', undefined, {
+      frequency: '日度',
+      source: 'CEPEA',
+      unit: 'kg'
+    })
+  })
+
   // ── 图表数量 ──
 
   const chartCount = computed(() => {
@@ -548,6 +570,7 @@
     if (chart4Option.value) n++
     if (chart5NationalDualOption.value) n++
     if (chart6AvgWeightOption.value) n++
+    if (cepeaBezerroPesoOption.value) n++
     return n
   })
 </script>

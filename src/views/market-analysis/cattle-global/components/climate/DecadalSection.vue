@@ -1,0 +1,240 @@
+<template>
+  <ChainSection
+    chain="decadal"
+    title="年代际背景 — PDO/AMO + 全球变暖"
+    :count="7"
+    :open="open"
+    @update:open="$emit('update:open', $event)"
+  >
+    <!-- PDO/AMO 诊断标签 -->
+    <PdoAmoLabel :diagnosis="pdoAmoDiagnosis" :loading="false" />
+
+    <!-- 全球年均温度异常趋势 -->
+    <ChartTableCard
+      title="全球年均温度异常趋势"
+      :option="gistempAnnualOption"
+      :meta="CLIMATE_META.gistempAnnual"
+      :latest-value="latestGistempAnnual"
+      height="360px"
+    />
+    <!-- NASA 全球温度异常 月度热力图 -->
+    <ChartTableCard
+      title="NASA 全球温度异常"
+      :option="gistempMonthlyOption"
+      :meta="CLIMATE_META.gistempMonthly"
+      :latest-value="latestGistempMonthly"
+      height="360px"
+    />
+    <!-- PDO 太平洋年代际振荡 -->
+    <ChartTableCard
+      title="PDO 太平洋年代际振荡"
+      :option="pdoOption"
+      :meta="CLIMATE_META.pdo"
+      :latest-value="latestPdo"
+      height="320px"
+    />
+    <!-- 太平洋暖池指数 -->
+    <ChartTableCard
+      title="太平洋暖池指数"
+      :option="pacWarmpoolOption"
+      :meta="CLIMATE_META.pacWarmpool"
+      :latest-value="latestPacWarmpool"
+      height="320px"
+    />
+    <!-- 西半球暖池面积异常 -->
+    <ChartTableCard
+      title="西半球暖池面积异常"
+      :option="whwpOption"
+      :meta="CLIMATE_META.whwp"
+      :latest-value="latestWhwp"
+      height="320px"
+    />
+    <!-- 大西洋SST异常 -->
+    <ChartTableCard
+      title="大西洋SST异常"
+      :option="atlSstOption"
+      :meta="CLIMATE_META.atlSst"
+      :latest-value="latestAtlSst"
+      height="320px"
+    />
+    <!-- 大西洋热带异常 TNA/TSA -->
+    <ChartTableCard
+      title="大西洋热带异常"
+      :option="tnaTsaOption"
+      :meta="CLIMATE_META.tnaTsa"
+      :latest-value="latestTnaTsa"
+      height="320px"
+    />
+  </ChainSection>
+</template>
+
+<script setup lang="ts">
+  /**
+   * DecadalSection — 年代际背景诊断（PDO/AMO + 全球温度 + 大西洋 SST）
+   * 1 张诊断卡 + 7 张图
+   */
+  defineOptions({ name: 'DecadalSection' })
+
+  import { computed } from 'vue'
+  import type { EChartsCoreOption } from 'echarts/core'
+  import {
+    buildAreaChart,
+    buildDualLineChart,
+    buildMultiLineChart,
+    buildMonthlyHeatmap
+  } from '@/utils/cattle-global/echarts-builder'
+  import { CLIMATE_META } from '@/utils/cattle-global/country-aggregator'
+  import { computePdoAmoDiagnosis } from '@/utils/cattle-global/climate-aggregator'
+  import type { PdoAmoDiagnosis } from '@/utils/cattle-global/climate-aggregator'
+  import ChainSection from './../charts/ChainSection.vue'
+  import ChartTableCard from '../../../_shared/ChartTableCard.vue'
+  import PdoAmoLabel from './PdoAmoLabel.vue'
+  import type { ClimateData } from '@/types/cattle-global'
+
+  const props = defineProps<{ data: ClimateData; open: boolean }>()
+  defineEmits<{ 'update:open': [v: boolean] }>()
+
+  // ── PDO/AMO 诊断 ──
+  const pdoAmoDiagnosis = computed<PdoAmoDiagnosis | null>(() => {
+    if (!props.data) return null
+    return computePdoAmoDiagnosis(props.data)
+  })
+
+  // ── 最新值 ──
+  const latestPdo = computed(() => {
+    const a = props.data.pdo
+    return a?.length ? a[a.length - 1].value : null
+  })
+  const latestPacWarmpool = computed(() => {
+    const a = props.data.pacWarmpool
+    return a?.length ? a[a.length - 1].value : null
+  })
+  const latestWhwp = computed(() => {
+    const a = props.data.whwp
+    return a?.length ? a[a.length - 1].value : null
+  })
+  const latestGistempMonthly = computed(() => {
+    const a = props.data?.gistempMonthly
+    return a?.length ? a[a.length - 1].value : null
+  })
+  const latestGistempAnnual = computed(() => {
+    const a = props.data?.gistempAnnual
+    return a?.length ? a[a.length - 1].jones : null
+  })
+  const latestAtlSst = computed(() => {
+    const a = props.data.atlSst
+    return a?.length ? a[a.length - 1].tropAnom : null
+  })
+  const latestTnaTsa = computed(() => {
+    const a = props.data.tnaTsa
+    return a?.length ? a[a.length - 1].tna : null
+  })
+
+  // ── 图表 options ──
+  const pdoOption = computed(() =>
+    buildAreaChart(props.data.pdo, 'PDO 指数', '#8b5cf6', CLIMATE_META.pdo)
+  )
+  const pacWarmpoolOption = computed(() =>
+    buildAreaChart(props.data.pacWarmpool, '暖池指数', '#3b82f6', CLIMATE_META.pacWarmpool)
+  )
+  const whwpOption = computed(() =>
+    buildAreaChart(props.data.whwp, '暖池面积异常', '#06b6d4', CLIMATE_META.whwp)
+  )
+
+  // 月度热力图
+  const gistempMonthlyOption = computed<EChartsCoreOption>(() =>
+    buildMonthlyHeatmap(
+      props.data.gistempMonthly,
+      'NASA GISTEMP 温度异常 (℃)',
+      CLIMATE_META.gistempMonthly
+    )
+  )
+
+  // 年均趋势
+  const gistempAnnualOption = computed<EChartsCoreOption>(() => {
+    const d = props.data.gistempAnnual
+    if (!d.length) return {}
+    const dates = d.map((p) => p.date)
+    const jones = d.map((p) => p.jones)
+    const dn = d.map((p) => p.dn)
+    return {
+      title: { text: '全球年均温度异常', left: 'center', textStyle: { fontSize: 14 } },
+      tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
+      legend: { data: ['Jones 方法', 'DN 方法'], bottom: 30, textStyle: { fontSize: 11 } },
+      xAxis: { type: 'category', data: dates, axisLabel: { rotate: dates.length > 30 ? 45 : 0 } },
+      yAxis: { type: 'value', name: '℃' },
+      series: [
+        {
+          name: 'Jones 方法',
+          type: 'line',
+          data: jones,
+          smooth: true,
+          symbol: 'none',
+          lineStyle: { width: 2, color: '#ef4444' },
+          itemStyle: { color: '#ef4444' },
+          markLine: {
+            symbol: 'none',
+            silent: true,
+            data: [
+              {
+                yAxis: 1.0,
+                lineStyle: { color: '#f59e0b', type: 'dashed' },
+                label: { formatter: '+1.0℃' }
+              },
+              {
+                yAxis: 1.5,
+                lineStyle: { color: '#dc2626', type: 'dashed' },
+                label: { formatter: '+1.5℃' }
+              }
+            ]
+          }
+        },
+        {
+          name: 'DN 方法',
+          type: 'line',
+          data: dn,
+          smooth: true,
+          symbol: 'none',
+          lineStyle: { width: 2, color: '#3b82f6' },
+          itemStyle: { color: '#3b82f6' }
+        }
+      ],
+      grid: { left: 60, right: 20, top: 40, bottom: 60, containLabel: true }
+    }
+  })
+
+  // 大西洋SST
+  const atlSstOption = computed(() => {
+    const series = [
+      {
+        name: '北大西洋异常',
+        data: props.data.atlSst.map((p) => ({ date: p.date, value: p.natlAnom })),
+        unit: '℃'
+      },
+      {
+        name: '南大西洋异常',
+        data: props.data.atlSst.map((p) => ({ date: p.date, value: p.satlAnom })),
+        unit: '℃'
+      },
+      {
+        name: '热带大西洋异常',
+        data: props.data.atlSst.map((p) => ({ date: p.date, value: p.tropAnom })),
+        unit: '℃'
+      }
+    ]
+    return buildMultiLineChart(series, '大西洋SST异常 (℃)', CLIMATE_META.atlSst)
+  })
+
+  // TNA/TSA
+  const tnaTsaOption = computed(() => {
+    const tna = props.data.tnaTsa.map((p) => ({ date: p.date, value: p.tna }))
+    const tsa = props.data.tnaTsa.map((p) => ({ date: p.date, value: p.tsa }))
+    return buildDualLineChart(
+      { name: 'TNA 北大西洋热带', data: tna },
+      { name: 'TSA 南大西洋热带', data: tsa },
+      '#ef4444',
+      '#f97316',
+      CLIMATE_META.tnaTsa
+    )
+  })
+</script>

@@ -44,6 +44,7 @@
       | 'upstream'
       | 'midstream'
       | 'downstream'
+      | 'trade'
       | 'enso'
       | 'amplifier'
       | 'regional'
@@ -65,6 +66,9 @@
       | 'trade-flow'
       | 'fao-supply'
       | 'drought'
+      | 'tropical'
+      | 'decadal'
+      | 'teleconnection'
     title: string
     /** 段内卡片数量（可选；不传则不显示"X 张图"徽标） */
     count?: number
@@ -103,7 +107,10 @@
     'market-depth': '📈',
     'trade-flow': '🚢',
     'fao-supply': '📋',
-    'drought': '🏜️'
+    drought: '🏜️',
+    tropical: '🌴',
+    decadal: '🕰️',
+    teleconnection: '🔗'
   }
 
   const icon = props.icon || iconMap[props.chain] || '⛓'
@@ -243,6 +250,21 @@
       --chain-color: #d97706;
       --chain-bg: rgb(217 119 6 / 6%);
     }
+
+    &[data-chain='tropical'] {
+      --chain-color: #ef4444;
+      --chain-bg: rgb(239 68 68 / 6%);
+    }
+
+    &[data-chain='decadal'] {
+      --chain-color: #8b5cf6;
+      --chain-bg: rgb(139 92 246 / 6%);
+    }
+
+    &[data-chain='teleconnection'] {
+      --chain-color: #3b82f6;
+      --chain-bg: rgb(59 130 246 / 6%);
+    }
   }
 
   .cgv2-chain-section__header {
@@ -326,7 +348,10 @@
   [data-chain='market-depth'] .cgv2-chain-section__body,
   [data-chain='trade-flow'] .cgv2-chain-section__body,
   [data-chain='fao-supply'] .cgv2-chain-section__body,
-  [data-chain='drought'] .cgv2-chain-section__body {
+  [data-chain='drought'] .cgv2-chain-section__body,
+  [data-chain='tropical'] .cgv2-chain-section__body,
+  [data-chain='decadal'] .cgv2-chain-section__body,
+  [data-chain='teleconnection'] .cgv2-chain-section__body {
     grid-template-columns: 1fr;
     overflow-x: auto;
   }

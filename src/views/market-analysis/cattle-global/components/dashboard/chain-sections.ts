@@ -21,15 +21,17 @@ import type { Component } from 'vue'
 import { markRaw } from 'vue'
 
 // ── Brazil 专属 section 组件 ──
-import BrazilUpstream from '../brazil/BrazilUpstream.vue'
+import BrazilLiveCattleSection from '../brazil/BrazilLiveCattleSection.vue'
 import BrazilMidstream from '../brazil/BrazilMidstream.vue'
-import BrazilDownstream from '../brazil/BrazilDownstream.vue'
+import BrazilBeefPriceSection from '../brazil/BrazilBeefPriceSection.vue'
+import BrazilTradeSection from '../brazil/BrazilTradeSection.vue'
 import ForageSection from '../forage/ForageSection.vue'
 
 // ── Argentina 专属 section 组件 ──
-import ArgentinaUpstream from '../argentina/ArgentinaUpstream.vue'
+import ArgentinaLiveCattleSection from '../argentina/ArgentinaLiveCattleSection.vue'
 import ArgentinaMidstream from '../argentina/ArgentinaMidstream.vue'
-import ArgentinaDownstream from '../argentina/ArgentinaDownstream.vue'
+import ArgentinaBeefPriceSection from '../argentina/ArgentinaBeefPriceSection.vue'
+import ArgentinaTradeSection from '../argentina/ArgentinaTradeSection.vue'
 
 // ── 6 国通用 section 组件 (CountryDashboard 使用) ──
 import CountryKeyMetricTrend from '../sections/CountryKeyMetricTrend.vue'
@@ -38,13 +40,11 @@ import CountryMidstreamSection from '../sections/CountryMidstreamSection.vue'
 import CountryDownstreamSection from '../sections/CountryDownstreamSection.vue'
 import CountryTradeSection from '../sections/CountryTradeSection.vue'
 
-// ── 气候 5+2 段 section 组件 ──
+// ── 气候 6 段 section 组件（v2.0 重组：概览/热带/年代际/遥相关/监测/类比）──
 import OverviewSection from '../climate/OverviewSection.vue'
-import EnsoSection from '../climate/EnsoSection.vue'
-import AmplifierSection from '../climate/AmplifierSection.vue'
-import IodSection from '../climate/IodSection.vue'
-import RegionalSection from '../climate/RegionalSection.vue'
-import BackgroundSection from '../climate/BackgroundSection.vue'
+import TropicalSection from '../climate/TropicalSection.vue'
+import DecadalSection from '../climate/DecadalSection.vue'
+import TeleconnectionSection from '../climate/TeleconnectionSection.vue'
 import MonitorSection from '../climate/MonitorSection.vue'
 import AnalogSection from '../climate/AnalogSection.vue'
 
@@ -111,6 +111,10 @@ export type ChainType =
   | 'trade-flow'
   | 'fao-supply'
   | 'drought'
+  // v2.0 气候 Tab 重组：热带 / 年代际 / 遥相关
+  | 'tropical'
+  | 'decadal'
+  | 'teleconnection'
 
 /**
  * 链段配置
@@ -134,13 +138,17 @@ export interface ChainSectionConfig {
  * Brazil 4 段（新增饲草段）
  * upstream → forage → midstream → downstream
  */
+/**
+ * Brazil 5 段（v3 重构：活牛→饲草→中游→牛肉→出口）
+ * upstream-live → forage → midstream → downstream-beef → trade
+ */
 export const BRAZIL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
-    key: 'upstream',
+    key: 'upstream-live',
     chain: 'upstream',
-    title: '上游 — 国际基准与贸易',
+    title: '上游 — 活牛与原材料',
     defaultOpen: true,
-    component: BrazilUpstream
+    component: BrazilLiveCattleSection
   },
   {
     key: 'forage',
@@ -157,25 +165,32 @@ export const BRAZIL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     component: BrazilMidstream
   },
   {
-    key: 'downstream',
+    key: 'downstream-beef',
     chain: 'downstream',
-    title: '下游 — 价格与期货',
+    title: '下游 — 牛肉价格与消费',
     defaultOpen: false,
-    component: BrazilDownstream
+    component: BrazilBeefPriceSection
+  },
+  {
+    key: 'trade',
+    chain: 'trade',
+    title: '出口快照',
+    defaultOpen: true,
+    component: BrazilTradeSection
   }
 ])
 
 /**
- * Argentina 4 段（新增饲草段）
- * upstream → forage → midstream → downstream
+ * Argentina 5 段（v3 重构：活牛→饲草→中游→牛肉→出口）
+ * upstream-live → forage → midstream → downstream-beef → trade
  */
 export const ARGENTINA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
-    key: 'upstream',
+    key: 'upstream-live',
     chain: 'upstream',
-    title: '上游 — 国际基准与贸易',
+    title: '上游 — 活牛与国际对比',
     defaultOpen: true,
-    component: ArgentinaUpstream
+    component: ArgentinaLiveCattleSection
   },
   {
     key: 'forage',
@@ -187,16 +202,23 @@ export const ARGENTINA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
     key: 'midstream',
     chain: 'midstream',
-    title: '中游 — 屠宰、生产与行业综合',
+    title: '中游 — 屠宰与生产',
     defaultOpen: true,
     component: ArgentinaMidstream
   },
   {
-    key: 'downstream',
+    key: 'downstream-beef',
     chain: 'downstream',
-    title: '下游 — 国内价格',
+    title: '下游 — 牛肉价格与消费',
     defaultOpen: false,
-    component: ArgentinaDownstream
+    component: ArgentinaBeefPriceSection
+  },
+  {
+    key: 'trade',
+    chain: 'trade',
+    title: '出口快照',
+    defaultOpen: true,
+    component: ArgentinaTradeSection
   }
 ])
 
@@ -215,7 +237,7 @@ export const COUNTRY_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
     key: 'upstream',
     chain: 'upstream',
-    title: '上游 · 国际基准与贸易',
+    title: '上游 · 活牛价格与饲草',
     defaultOpen: true,
     component: CountryUpstreamSection
   },
@@ -225,6 +247,21 @@ export const COUNTRY_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     title: '上游 · 饲草与饲料',
     defaultOpen: true,
     component: ForageSection
+  },
+  // USA 专属：育肥牛拍卖 + CFTC 持仓（上游活牛相关）
+  {
+    key: 'feeder-cattle',
+    chain: 'feeder-cattle',
+    title: '上游 · 育肥牛拍卖价格（按重量段）',
+    defaultOpen: true,
+    component: FeederCattleSection
+  },
+  {
+    key: 'cftc-cot',
+    chain: 'cftc',
+    title: '上游 · CFTC COT 持仓报告',
+    defaultOpen: true,
+    component: CftcCotSection
   },
   {
     key: 'midstream',
@@ -236,9 +273,32 @@ export const COUNTRY_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
     key: 'downstream',
     chain: 'downstream',
-    title: '下游 · 价格与期货',
+    title: '下游 · 牛肉价格与库存',
     defaultOpen: true,
     component: CountryDownstreamSection
+  },
+  // USA 专属：Boxed Beef + Cold Storage（下游成品价格/库存）
+  {
+    key: 'boxed-beef',
+    chain: 'boxed-beef',
+    title: '下游 · Boxed Beef 分割肉价格',
+    defaultOpen: true,
+    component: BoxedBeefCutoutSection
+  },
+  {
+    key: 'cold-storage',
+    chain: 'cold-storage',
+    title: '下游 · 冷库库存',
+    defaultOpen: true,
+    component: ColdStorageSection
+  },
+  // USA 专属：市场深度（干草/屠宰/利润/育肥成本）
+  {
+    key: 'market-depth',
+    chain: 'market-depth',
+    title: '美国市场深度',
+    defaultOpen: true,
+    component: UsaMarketDepthSection
   },
   {
     key: 'trade',
@@ -247,71 +307,33 @@ export const COUNTRY_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     defaultOpen: true,
     component: CountryTradeSection
   },
-  // Phase 1: USA 专属 Section（CFTC/NASS）
+  // USA 专属：干旱与牧场
   {
-    key: 'cftc-cot',
-    chain: 'cftc',
-    title: 'CFTC COT 持仓报告（Live Cattle + Feeder Cattle）',
+    key: 'drought',
+    chain: 'drought',
+    title: '干旱与牧场 · 美国干旱监测',
     defaultOpen: true,
-    component: CftcCotSection
+    component: DroughtMonitorChart
   },
   {
     key: 'nass-pasture',
     chain: 'nass',
-    title: 'NASS 牧场状况（24州 × 5级）',
+    title: '干旱与牧场 · NASS 牧场状况',
     defaultOpen: true,
     component: NassPastureSection
   },
   {
     key: 'nass-crop-progress',
     chain: 'nass',
-    title: 'NASS 作物进度（玉米/大豆）',
+    title: '干旱与牧场 · NASS 作物进度',
     defaultOpen: true,
     component: NassCropProgressSection
-  },
-  // Phase 2: MARS Boxed Beef + Feeder Cattle（USA 专属）
-  {
-    key: 'boxed-beef',
-    chain: 'boxed-beef',
-    title: 'Boxed Beef 分割肉价格（Choice/Select）',
-    defaultOpen: true,
-    component: BoxedBeefCutoutSection
-  },
-  {
-    key: 'feeder-cattle',
-    chain: 'feeder-cattle',
-    title: '育肥牛拍卖价格（按重量段）',
-    defaultOpen: true,
-    component: FeederCattleSection
-  },
-  // T03 P1: Cold Storage + Market Depth（USA 专属）
-  {
-    key: 'cold-storage',
-    chain: 'cold-storage',
-    title: '冷库库存（冻肉库存月度）',
-    defaultOpen: true,
-    component: ColdStorageSection
-  },
-  {
-    key: 'market-depth',
-    chain: 'market-depth',
-    title: '美国市场深度（干草/屠宰/利润/育肥成本）',
-    defaultOpen: true,
-    component: UsaMarketDepthSection
-  },
-  // T05: 美国干旱监测
-  {
-    key: 'drought',
-    chain: 'drought',
-    title: '美国干旱监测（D0-D4 六级）',
-    defaultOpen: true,
-    component: DroughtMonitorChart
   }
 ])
 
 /**
- * 气候 5 段（v3 重构，移除无数据的牧区/谷物段）
- * 背景 → 主信号 → 放大器 → 区域 → 监测
+ * 气候 6 段（v2.0 重组：概览 → 热带信号 → 年代际背景 → 遥相关 → 高频监测 → 历史类比）
+ * 移除 background/iod/regional/amplifier，新增 tropical/decadal/teleconnection
  */
 export const CLIMATE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
@@ -322,44 +344,30 @@ export const CLIMATE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     component: OverviewSection
   },
   {
-    key: 'background',
-    chain: 'background',
-    title: '背景 — 长期温度趋势',
+    key: 'tropical',
+    chain: 'tropical',
+    title: '热带信号 — ENSO + IOD 联合诊断',
     defaultOpen: true,
-    component: BackgroundSection
+    component: TropicalSection
   },
   {
-    key: 'enso',
-    chain: 'enso',
-    title: '主信号 — ENSO 状态判断',
+    key: 'decadal',
+    chain: 'decadal',
+    title: '年代际背景 — PDO / AMO',
     defaultOpen: true,
-    component: EnsoSection
+    component: DecadalSection
   },
   {
-    key: 'iod',
-    chain: 'iod',
-    title: 'IOD — 印度洋偶极子',
+    key: 'teleconnection',
+    chain: 'teleconnection',
+    title: '遥相关 — 全球气候模式联动',
     defaultOpen: true,
-    component: IodSection
-  },
-  {
-    key: 'amplifier',
-    chain: 'amplifier',
-    title: '放大器 — PDO / 暖池',
-    defaultOpen: true,
-    component: AmplifierSection
-  },
-  {
-    key: 'regional',
-    chain: 'regional',
-    title: '区域 — 牧区气候信号',
-    defaultOpen: true,
-    component: RegionalSection
+    component: TeleconnectionSection
   },
   {
     key: 'monitor',
     chain: 'monitor',
-    title: '监测 — MJO + 极端事件',
+    title: '高频监测 — MJO + 极端事件',
     defaultOpen: false,
     component: MonitorSection
   },
@@ -369,7 +377,7 @@ export const CLIMATE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     title: '历史事件对比器 — 相似气候年',
     defaultOpen: false,
     component: AnalogSection
-  },
+  }
 ])
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -448,19 +456,5 @@ export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     title: 'FAO 供需平衡',
     defaultOpen: true,
     component: FaoSection
-  }
-])
-
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// China Dashboard (Phase 1 新增 — 中国独立 Tab)
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-export const CHINA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
-  {
-    key: 'china',
-    chain: 'china',
-    title: '中国牛肉供需平衡表(公式引擎,2021-2029)',
-    defaultOpen: true,
-    component: ChinaBeefSection
   }
 ])
