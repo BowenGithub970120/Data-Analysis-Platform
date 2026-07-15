@@ -66,6 +66,7 @@ CLIMATE_INDICES: list[dict[str, Any]] = [
         "desc": "Oceanic Niño Index 季度",
         "url": "https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt",
         "parser": "columnar_txt",
+        "columns": ["season", "year", "total", "anom"],
     },
     {
         "key": "roni",

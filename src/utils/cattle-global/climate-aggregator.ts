@@ -356,7 +356,20 @@ const EMPTY_CLIMATE: ClimateData = {
 }
 
 /** 季节标签→月份映射（DJF 跨年用上一年的 12 月） */
-const SEASON_TO_MONTH: Record<string, number> = { DJF: 12, MAM: 3, JJA: 6, SON: 9 }
+const SEASON_TO_MONTH: Record<string, number> = {
+  DJF: 12,
+  JFM: 1,
+  FMA: 2,
+  MAM: 3,
+  AMJ: 4,
+  MJJ: 5,
+  JJA: 6,
+  JAS: 7,
+  ASO: 8,
+  SON: 9,
+  OND: 10,
+  NDJ: 11
+}
 
 /** Niño各区经度列表（用于 nino_weekly select） */
 export const NINO_REGIONS = [
@@ -420,9 +433,9 @@ export async function aggregateClimateData(
     // 已经是相对 1991-2020 基期的异常值，无需客户端再做基期减法。
     const oni: ClimatePoint[] = []
     for (const r of tbl(result, 'oni')) {
-      const month = SEASON_TO_MONTH[r.seas]
+      const month = SEASON_TO_MONTH[r.season]
       if (month && r.anom != null) {
-        const year = r.seas === 'DJF' ? Number(r.year) - 1 : Number(r.year)
+        const year = r.season === 'DJF' ? Number(r.year) - 1 : Number(r.year)
         oni.push({
           date: normDate(`${year}-${String(month).padStart(2, '0')}`),
           value: num(r.anom)

@@ -54,15 +54,6 @@
 </template>
 
 <script setup lang="ts">
-  /**
-   * Cattle Global 行情仪表盘 v3.0 — 架构统一版
-   *
-   * 重构点：
-   *   1. 4 个 Dashboard 统一通过 DashboardForTab 路由（数据/状态/重试 全部走 Pinia store）
-   *   2. 移除了 4 个 defineAsyncComponent + 手写加载逻辑
-   *   3. 切 Tab → 自动读 store 缓存；日期变化 → 触发 loadTabData(force)
-   *   4. 各 dashboard 通过 BaseDashboard 统一渲染 4 状态（loading/error/empty/data）
-   */
   defineOptions({ name: 'CattleGlobalChartsOverview' })
 
   import { ref, computed, onMounted, watch } from 'vue'
@@ -77,26 +68,18 @@
   import DashboardForTab from './components/dashboard/DashboardForTab.vue'
   import CattleGlobalHeader from './components/header/CattleGlobalHeader.vue'
   import { outerTabs } from './config/tabs'
-  // 副作用 import：触发 registerDashboardLoader 把 9 个 tab 的 loader 注册到 store
   import './components/dashboard/dashboard-loaders'
 
   const cattleStore = useCattleGlobalStore()
 
-  // ── 响应式状态 ──
-
   const activeTab = ref<OuterTabName>('brazil')
-  // 时间戳直接从 store 读（per-tab 缓存独立）
   const lastUpdated = computed(() => cattleStore.dashboardTimestamp[activeTab.value] ?? null)
 
-  // ── 全局日期范围 ──
-
-  /** 日期选择器的值（YYYY-MM 格式） */
   const DEFAULT_START = dayjs().subtract(3, 'year').startOf('month').format('YYYY-MM')
   const DEFAULT_END = dayjs().endOf('month').format('YYYY-MM')
 
   const dateRange = ref<[string, string] | null>(null)
 
-  /** 初始化日期范围：从 store 恢复，否则默认最近3年 */
   function initDateRange(): void {
     if (cattleStore.displayDateStart && cattleStore.displayDateEnd) {
       dateRange.value = [
@@ -120,7 +103,6 @@
     }
   }
 
-  // 日期范围变化 → 强制刷新当前 tab
   watch(
     () => [cattleStore.displayDateStart, cattleStore.displayDateEnd],
     () => {
@@ -128,7 +110,6 @@
     }
   )
 
-  // 当前 Tab 标签文案
   const activeTabLabel = computed(() => {
     const tab = outerTabs.find((t) => t.name === activeTab.value)
     return tab?.label ?? activeTab.value
@@ -141,26 +122,23 @@
 
   const isDataStale = computed(() => checkStale(lastUpdated.value, 1))
 
-  // ── 刷新当前 tab（强制重载） ──
-
   function refreshCurrentTab(): void {
     cattleStore.loadTabData(activeTab.value, { force: true })
   }
 
-  // ── 导出功能 ──
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // 导出功能
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  /** 导出区域 ref：包裹标题行 + 数据区（不含顶部导航） */
   const exportRef = ref<HTMLElement | null>(null)
   const isExporting = ref(false)
 
-  /** 生成导出文件名 */
   function buildExportFileName(ext: string): string {
     const tabLabel = activeTabLabel.value
     const dateStr = dayjs().format('YYYY-MM-DD')
     return `CattleGlobal_${tabLabel}_${dateStr}.${ext}`
   }
 
-  /** 通过 Blob URL 触发浏览器下载 */
   function triggerDownload(blob: Blob, fileName: string): void {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -172,230 +150,146 @@
     URL.revokeObjectURL(url)
   }
 
-  /**
-   * 用 Canvas 2D API 将任意 CSS 颜色字符串（包括 oklch/lch/lab/color-mix）解析为 RGB(A)。
-   * getComputedStyle 直接返回 oklch() 原文——Chrome 不做转换。
-   * 只有 Canvas ctx.fillStyle 能桥接 Color Level 4 → RGB。
-   */
-  function resolveColorToRgb(colorStr: string): string | null {
+  // ── oklch/lch/lab/color-mix → RGB 转换核心 ──
+
+  /** 共享 1×1 Canvas，All-in-one：读 oklch 写回 rgb，免创建 */
+  const _cv = document.createElement('canvas')
+  _cv.width = _cv.height = 1
+  const _cx = _cv.getContext('2d', { willReadFrequently: true })!
+
+  function toRgb(c: string): string {
     try {
-      const canvas = document.createElement('canvas')
-      canvas.width = 1
-      canvas.height = 1
-      const ctx = canvas.getContext('2d', { willReadFrequently: true })
-      if (!ctx) return null
-      ctx.fillStyle = colorStr
-      ctx.fillRect(0, 0, 1, 1)
-      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data
-      if (a === 255) return `rgb(${r}, ${g}, ${b})`
-      return `rgba(${r}, ${g}, ${b}, ${(a / 255).toFixed(3)})`
+      _cx.fillStyle = c
+      _cx.fillRect(0, 0, 1, 1)
+      const [r, g, b, a] = _cx.getImageData(0, 0, 1, 1).data
+      return a === 255 ? `rgb(${r},${g},${b})` : `rgba(${r},${g},${b},${(a / 255).toFixed(3)})`
     } catch {
-      return null
+      return c
     }
   }
 
-  const COLOR_4_RE = /(oklch|lch|lab|color-mix)\s*\(/i
+  /** 匹配 CSS Color Level 4 函数调用的 global regex */
+  const COLOR_4_RE = /(oklch|lch|lab|color-mix)\s*\([^)]*\)/gi
+  const COLOR_4_DETECT = /(oklch|lch|lab|color-mix)\s*\(/i
 
   /**
-   * html2canvas 内建 CSS 解析器不支持 CSS Color Level 4。
-   * 策略：用 Canvas API（原生支持）逐元素解析颜色 → 固化为 RGB inline style → 移除样式表。
+   * html2canvas 内部会 cloneNode，外部 sanitize 无效。
+   * 必须在 onclone 回调里处理 html2canvas 自己的克隆文档。
    */
-  function replaceOklchColors(root: HTMLElement): void {
-    const colorProps = ['color', 'background-color', 'fill', 'stroke', 'border-color']
-
-    const walk = (el: Element): void => {
-      if (!(el instanceof HTMLElement) && !(el instanceof SVGElement)) return
-      const cs = getComputedStyle(el as Element)
-      for (const prop of colorProps) {
-        const raw = cs.getPropertyValue(prop)
-        if (!raw || raw === 'rgba(0, 0, 0, 0)' || raw === 'transparent') continue
-        if (!COLOR_4_RE.test(raw)) continue
-        const resolved = resolveColorToRgb(raw)
-        if (resolved) {
-          ;(el as HTMLElement).style.setProperty(prop, resolved)
+  function sanitizeClone(clone: HTMLElement): void {
+    // 1) <style> 文本正则替换 oklch/lch/lab/color-mix → rgb
+    for (const s of clone.querySelectorAll('style')) {
+      if (s.textContent?.match(COLOR_4_DETECT)) {
+        s.textContent = s.textContent.replace(COLOR_4_RE, (m) => toRgb(m))
+      }
+    }
+    // 2) <link> 跨域删掉（少量）
+    clone.querySelectorAll('link[rel="stylesheet"]').forEach((l) => l.remove())
+    // 3) inline style + SVG attr
+    for (const el of clone.querySelectorAll('*')) {
+      if (!(el instanceof HTMLElement) && !(el instanceof SVGElement)) continue
+      for (const prop of ['color', 'background-color', 'fill', 'stroke'] as const) {
+        const v = el.style.getPropertyValue(prop)
+        if (v && COLOR_4_DETECT.test(v)) {
+          const rgb = toRgb(v)
+          if (rgb !== v) (el as HTMLElement).style.setProperty(prop, rgb)
         }
       }
-
-      // SVG attributes
       for (const attr of ['fill', 'stroke'] as const) {
-        const attrVal = el.getAttribute(attr)
-        if (attrVal && COLOR_4_RE.test(attrVal)) {
-          const resolved = resolveColorToRgb(attrVal)
-          if (resolved) el.setAttribute(attr, resolved)
+        const a = el.getAttribute(attr)
+        if (a && COLOR_4_DETECT.test(a)) {
+          const rgb = toRgb(a)
+          if (rgb !== a) el.setAttribute(attr, rgb)
         }
       }
-
-      for (const child of el.children) {
-        walk(child)
-      }
     }
-    walk(root)
-
-    // 颜色全部固化后删除样式表——html2canvas 碰到 oklch 静默空白不抛异常
-    root.querySelectorAll('style, link[rel="stylesheet"]').forEach((el) => el.remove())
   }
 
-  /** 获取截图用的 Canvas：截取 exportRef 区域（标题行 + 数据区） */
+  /** 获取截图用的 Canvas：截取 exportRef 区域 */
   async function captureExportCanvas(): Promise<HTMLCanvasElement> {
-    if (!exportRef.value) {
-      throw new Error('导出区域未找到')
-    }
-    const wrapper = document.createElement('div')
-    wrapper.style.position = 'absolute'
-    wrapper.style.left = '-9999px'
-    wrapper.style.top = '0'
-    wrapper.style.width = exportRef.value.offsetWidth + 'px'
-    wrapper.style.background = getComputedStyle(
-      document.querySelector('.cattle-global-v2') as HTMLElement
-    ).background
+    if (!exportRef.value) throw new Error('导出区域未找到')
 
-    const titleClone = exportRef.value.cloneNode(true) as HTMLElement
-    const exportBtn = titleClone.querySelector('.cgv2-export-dropdown')
-    if (exportBtn) exportBtn.remove()
-    wrapper.appendChild(titleClone)
+    const bg =
+      getComputedStyle(document.querySelector('.cattle-global-v2') as HTMLElement)
+        .backgroundColor || '#f5f7fa'
 
-    const dataArea = document.querySelector('.cattle-global-v2 .cgv2-data-area')
-    if (dataArea) {
-      const dataClone = dataArea.cloneNode(true) as HTMLElement
-      // cloneNode 不会复制 canvas 像素数据，需逐个补充
-      const srcCanvases = dataArea.querySelectorAll('canvas')
-      const dstCanvases = dataClone.querySelectorAll('canvas')
-      if (srcCanvases.length === dstCanvases.length) {
-        for (let i = 0; i < srcCanvases.length; i++) {
-          const src = srcCanvases[i]
-          const dst = dstCanvases[i]
-          dst.width = src.width
-          dst.height = src.height
-          const ctx = dst.getContext('2d')
-          if (ctx) {
-            ctx.drawImage(src, 0, 0)
-          }
-        }
+    // html2canvas 内部 cloneNode，sanitizeClone 通过 onclone 回调执行
+    const canvas = await html2canvas(exportRef.value, {
+      useCORS: true,
+      scale: 2,
+      backgroundColor: bg,
+      onclone: (clonedDoc: Document) => {
+        sanitizeClone(clonedDoc.documentElement)
       }
-      wrapper.appendChild(dataClone)
-    }
-
-    document.body.appendChild(wrapper)
-
-    replaceOklchColors(wrapper)
-
-    try {
-      const canvas = await html2canvas(wrapper, {
-        useCORS: true,
-        scale: 2,
-        backgroundColor:
-          getComputedStyle(document.querySelector('.cattle-global-v2') as HTMLElement)
-            .backgroundColor || '#f5f7fa'
-      })
-      return canvas
-    } finally {
-      document.body.removeChild(wrapper)
-    }
+    })
+    return canvas
   }
 
-  /** 导出为 PNG */
+  // ── 导出 ──
+
   async function exportToPng(): Promise<void> {
     const canvas = await captureExportCanvas()
-    const blob: Blob = await new Promise((resolve, reject) => {
-      canvas.toBlob((b) => {
-        if (b) resolve(b)
-        else reject(new Error('Canvas 转 Blob 失败'))
-      }, 'image/png')
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Canvas 转 Blob 失败'))), 'image/png')
     })
     triggerDownload(blob, buildExportFileName('png'))
   }
 
-  /** 导出为 PDF */
   async function exportToPdf(): Promise<void> {
     const canvas = await captureExportCanvas()
     const imgData = canvas.toDataURL('image/png')
-    const imgWidth = canvas.width
-    const imgHeight = canvas.height
+    const imgW = canvas.width
+    const imgH = canvas.height
 
-    // A4 横向：297mm x 210mm
     const pdf = new jsPDF({
-      orientation: imgWidth > imgHeight ? 'landscape' : 'portrait',
+      orientation: imgW > imgH ? 'landscape' : 'portrait',
       unit: 'mm'
     })
-    const pdfWidth = pdf.internal.pageSize.getWidth()
-    const pdfHeight = pdf.internal.pageSize.getHeight()
-    const ratio = Math.min(pdfWidth / (imgWidth * 0.264583), pdfHeight / (imgHeight * 0.264583))
-    const finalWidth = imgWidth * 0.264583 * ratio
-    const finalHeight = imgHeight * 0.264583 * ratio
-    const x = (pdfWidth - finalWidth) / 2
-    const y = (pdfHeight - finalHeight) / 2
-
-    pdf.addImage(imgData, 'PNG', x, y, finalWidth, finalHeight)
+    const pw = pdf.internal.pageSize.getWidth()
+    const ph = pdf.internal.pageSize.getHeight()
+    const ratio = Math.min(pw / (imgW * 0.264583), ph / (imgH * 0.264583))
+    const w = imgW * 0.264583 * ratio
+    const h = imgH * 0.264583 * ratio
+    pdf.addImage(imgData, 'PNG', (pw - w) / 2, (ph - h) / 2, w, h)
     pdf.save(buildExportFileName('pdf'))
   }
 
-  /** 导出为 HTML */
   function exportToHtml(): void {
     const dataArea = document.querySelector('.cattle-global-v2 .cgv2-data-area')
     if (!dataArea) {
       ElMessage.error('数据区域未找到，无法导出 HTML')
       return
     }
-
-    // cloneNode 然后移除所有样式表、固化颜色，确保独立 HTML 不依赖运行时 okclch 解析
     const clone = dataArea.cloneNode(true) as HTMLElement
-    replaceOklchColors(clone)
-    const htmlContent = clone.innerHTML
+    sanitizeClone(clone)
+    const html = clone.innerHTML
     const title = activeTabLabel.value
 
-    // 收集页面当前使用的样式表内容
-    const stylesheets = Array.from(document.styleSheets)
-      .map((sheet) => {
-        try {
-          return Array.from(sheet.cssRules)
-            .map((rule) => rule.cssText)
-            .join('\n')
-        } catch {
-          return ''
-        }
-      })
-      .filter(Boolean)
-      .join('\n')
-
-    const fullHtml = `<!DOCTYPE html>
+    const full = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cattle Global — ${title}</title>
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans SC", sans-serif;
-      background: #f5f7fa;
-      color: #303133;
-      padding: 24px;
-      line-height: 1.5;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Cattle Global — ${title}</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans SC",sans-serif;background:#f5f7fa;color:#303133;padding:24px;line-height:1.5}
+</style>
 </head>
 <body>
-  <h1 style="font-size: 22px; font-weight: 700; margin-bottom: 16px; color: #303133;">
-    Cattle Global — ${title}
-  </h1>
-  <p style="font-size: 12px; color: #909399; margin-bottom: 20px;">
-    导出时间：${dayjs().format('YYYY-MM-DD HH:mm:ss')}
-  </p>
-  <div class="cgv2-data-area">
-    ${htmlContent}
-  </div>
+<h1 style="font-size:22px;font-weight:700;margin-bottom:16px;color:#303133">Cattle Global — ${title}</h1>
+<p style="font-size:12px;color:#909399;margin-bottom:20px">导出时间：${dayjs().format('YYYY-MM-DD HH:mm:ss')}</p>
+<div class="cgv2-data-area">${html}</div>
 </body>
 </html>`
 
-    const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' })
+    const blob = new Blob([full], { type: 'text/html;charset=utf-8' })
     triggerDownload(blob, buildExportFileName('html'))
   }
 
-  /** 下拉菜单命令路由 */
   async function handleExportCommand(command: string): Promise<void> {
     if (isExporting.value) return
     isExporting.value = true
-
     try {
       switch (command) {
         case 'png':
@@ -421,17 +315,13 @@
     }
   }
 
-  // ── 首屏激活 ──
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
   onMounted(async () => {
     initDateRange()
-    // 预加载首个 tab（其余 tab 在用户切换时按需加载）
     await cattleStore.loadTabData(activeTab.value)
   })
 
-  // ── 响应 v-model 变化 ──
-  // activeTab 由 CattleGlobalHeader 通过 v-model:active-tab 驱动
-  // 监听 activeTab 变化以触发 store.loadTabData（不重复设置 ref）
   let lastActiveTab = activeTab.value
   watch(activeTab, (newVal) => {
     if (newVal === lastActiveTab) return
@@ -439,8 +329,6 @@
     cattleStore.loadTabData(newVal)
   })
 
-  // dateRange 由 CattleGlobalHeader 通过 v-model:date-range 驱动
-  // 监听 dateRange 变化以同步到 store
   watch(dateRange, (newVal) => {
     onDateRangeChange(newVal)
   })
@@ -455,8 +343,6 @@
     padding: 16px;
     background: var(--bg-secondary, #f5f7fa);
   }
-
-  // ── 数据区域 ──
 
   .cgv2-data-area {
     width: 100%;
@@ -486,8 +372,6 @@
     color: var(--text-muted);
   }
 
-  // ── 导出按钮 ──
-
   .cgv2-export-dropdown {
     flex-shrink: 0;
     margin-left: auto;
@@ -516,9 +400,7 @@
 </style>
 
 <style lang="scss">
-  // ── 日期选择器弹窗：贴近右边缘，避免遮挡内容 ──
   .cgv2-date-popper {
-    // 不做强制偏移，由 ElDatePicker 根据视口自动计算
-    // 保留此 class 以便后续定制
+    // 保留占位
   }
 </style>
