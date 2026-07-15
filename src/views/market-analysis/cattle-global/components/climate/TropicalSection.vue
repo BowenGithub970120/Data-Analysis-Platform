@@ -78,18 +78,12 @@
     />
     <!-- A5 Niño各区SST周度 -->
     <ChartTableCard
-      title="Niño各区SST"
+      title="Niño各区SST 周度"
       :option="ninoWeeklyOption"
       :meta="CLIMATE_META.ninoWeekly"
       :latest-value="latestNinoWeekly"
       height="320px"
-    >
-      <template #actions>
-        <ElSelect v-model="selectedRegion" size="small" style="width: 130px; margin-right: 6px">
-          <ElOption v-for="r in NINO_REGIONS" :key="r.key" :label="r.label" :value="r.key" />
-        </ElSelect>
-      </template>
-    </ChartTableCard>
+    />
     <!-- IOD 周度指数 (BOM) — 主分析 -->
     <ChartTableCard
       title="IOD 周度指数 (BOM) — 主分析"
@@ -124,7 +118,7 @@
    */
   defineOptions({ name: 'TropicalSection' })
 
-  import { ref, computed } from 'vue'
+  import { computed } from 'vue'
   import {
     buildAreaChart,
     buildMultiLineChart,
@@ -185,9 +179,6 @@
     }
     return map[level] || 'info'
   }
-
-  // ── A5 周度区域选择 ──
-  const selectedRegion = ref<(typeof NINO_REGIONS)[number]['key']>('nino34')
 
   // ── 最新值 ──
   const latestOni = computed(() => {
@@ -270,14 +261,12 @@
     return buildMultiLineChart(series, 'Niño各区SST异常 (℃)', CLIMATE_META.ninoSst)
   })
   const ninoWeeklyOption = computed(() => {
-    const k = selectedRegion.value
-    const label = NINO_REGIONS.find((r) => r.key === k)?.label ?? k
-    return buildAreaChart(
-      props.data.ninoWeekly.map((p) => ({ date: p.date, value: p[k] })),
-      `${label} 异常 (℃)`,
-      '#ef4444',
-      CLIMATE_META.ninoWeekly
-    )
+    const series = (['nino12', 'nino3', 'nino34', 'nino4'] as const).map((k) => ({
+      name: NINO_REGIONS.find((r) => r.key === k)?.label ?? k,
+      data: props.data.ninoWeekly.map((p) => ({ date: p.date, value: p[k] })),
+      unit: '℃'
+    }))
+    return buildMultiLineChart(series, 'Niño各区SST异常 周度 (℃)', CLIMATE_META.ninoWeekly)
   })
   const dmiOption = computed(() =>
     buildAreaChart(props.data.iod, 'DMI 指数', '#f97316', CLIMATE_META.iod)

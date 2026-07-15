@@ -205,7 +205,7 @@
     }
   }
 
-  /** 获取截图用的 Canvas：截取 exportRef 区域 */
+  /** 获取截图用的 Canvas：截取 exportRef 区域（标题行 + 数据区） */
   async function captureExportCanvas(): Promise<HTMLCanvasElement> {
     if (!exportRef.value) throw new Error('导出区域未找到')
 
@@ -213,16 +213,50 @@
       getComputedStyle(document.querySelector('.cattle-global-v2') as HTMLElement)
         .backgroundColor || '#f5f7fa'
 
-    // html2canvas 内部 cloneNode，sanitizeClone 通过 onclone 回调执行
-    const canvas = await html2canvas(exportRef.value, {
-      useCORS: true,
-      scale: 2,
-      backgroundColor: bg,
-      onclone: (clonedDoc: Document) => {
-        sanitizeClone(clonedDoc.documentElement)
+    // 先手写 wrapper 包裹标题+数据区，保证范围正确
+    const wrapper = document.createElement('div')
+    wrapper.style.background = bg
+
+    const titleClone = exportRef.value.cloneNode(true) as HTMLElement
+    const btn = titleClone.querySelector('.cgv2-export-dropdown')
+    if (btn) btn.remove()
+    wrapper.appendChild(titleClone)
+
+    const dataArea = document.querySelector('.cattle-global-v2 .cgv2-data-area')
+    if (dataArea) {
+      const dataClone = dataArea.cloneNode(true) as HTMLElement
+      // 补 canvas 像素
+      for (const src of dataArea.querySelectorAll('canvas')) {
+        const dst = dataClone.querySelectorAll('canvas')[0] // 简化：取第一个 canvas
+        const others = dataClone.querySelectorAll('canvas')
+        const idx = Array.from(dataArea.querySelectorAll('canvas')).indexOf(src)
+        const dstCanvas = others[idx]
+        if (dstCanvas) {
+          dstCanvas.width = src.width
+          dstCanvas.height = src.height
+          const ctx = dstCanvas.getContext('2d')
+          if (ctx) ctx.drawImage(src, 0, 0)
+        }
       }
-    })
-    return canvas
+      wrapper.appendChild(dataClone)
+    }
+
+    document.body.appendChild(wrapper)
+
+    // 用 html2canvas 的 onclone 回调在内部克隆上做 sanitize，不在外部 wrapper 上做
+    try {
+      const canvas = await html2canvas(wrapper, {
+        useCORS: true,
+        scale: 2,
+        backgroundColor: bg,
+        onclone: (clonedDoc: Document) => {
+          sanitizeClone(clonedDoc.documentElement)
+        }
+      })
+      return canvas
+    } finally {
+      document.body.removeChild(wrapper)
+    }
   }
 
   // ── 导出 ──
