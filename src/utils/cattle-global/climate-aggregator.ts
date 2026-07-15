@@ -339,14 +339,6 @@ const EMPTY_CLIMATE: ClimateData = {
   gistempAnnual: [],
   mjoVp200: [],
   olr: [],
-  // F. 牧区饲草生长条件
-  pasturePrecip: [],
-  pastureTemp: [],
-  pastureThi: [],
-  pastureSpei: [],
-  pastureNdvi: [],
-  // G. 谷物期货
-  grainFutures: [],
   // P0 新增
   amo: [],
   mjoRmm: [],
@@ -772,15 +764,7 @@ export async function aggregateClimateData(
       // P0 新增
       amo: sortByDate(amo),
       nino34Bom: sortByDate(nino34Bom),
-      mjoRmm: sortByDate(mjoRmm),
-      // F. 牧区饲草生长条件（暂留空数组，实际数据由 F1-F5 章节独立加载）
-      pasturePrecip: [],
-      pastureTemp: [],
-      pastureThi: [],
-      pastureSpei: [],
-      pastureNdvi: [],
-      // G. 谷物期货
-      grainFutures: []
+      mjoRmm: sortByDate(mjoRmm)
     }
   } catch {
     return { ...EMPTY_CLIMATE }

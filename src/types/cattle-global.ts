@@ -763,22 +763,6 @@ export interface ClimateData {
   mjoVp200: { date: string; axis: string; value: number }[]
   /** E2 OLR 射出长波辐射 */
   olr: ClimatePoint[]
-
-  // F. 牧区饲草生长条件
-  /** F1 8牧区月降水 */
-  pasturePrecip: { date: string; region: string; value: number }[]
-  /** F2 8牧区月均气温 */
-  pastureTemp: { date: string; region: string; value: number }[]
-  /** F3 8牧区热应激天数 */
-  pastureThi: { date: string; region: string; value: number }[]
-  /** F4 8牧区SPEI干旱指数 */
-  pastureSpei: { date: string; region: string; value: number }[]
-  /** F5 8牧区土壤湿度(植被代理) */
-  pastureNdvi: { date: string; region: string; value: number }[]
-
-  // G. 谷物期货
-  /** G1 CBOT玉米/大豆/小麦期货收盘价 */
-  grainFutures: { date: string; symbol: string; name: string; close: number }[]
 }
 
 // ── B3 期货连续合约组（BrazilDashboard 用） ──
