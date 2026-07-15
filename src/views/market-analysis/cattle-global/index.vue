@@ -178,11 +178,12 @@
    */
   function replaceOklchColors(root: HTMLElement): void {
     const allElements = root.querySelectorAll('*')
-    const elements = [root, ...Array.from(allElements)]
-    const colorProps = [
+    const elements = [root, ...Array.from(allElements)] as HTMLElement[]
+
+    // 关键颜色属性 — 这些是最常见的承载颜色的 CSS 属性
+    const criticalProps = [
       'color',
       'background-color',
-      'background',
       'border-color',
       'border-top-color',
       'border-right-color',
@@ -190,44 +191,54 @@
       'border-left-color',
       'fill',
       'stroke',
-      'outline-color',
       'box-shadow',
-      'text-shadow',
-      'text-decoration-color',
-      'caret-color',
-      'column-rule-color',
-      'accent-color',
-      'scrollbar-color'
+      'text-shadow'
     ]
 
-    for (const el of elements) {
-      const htmlEl = el as HTMLElement
-
-      // 遍历 inline style 中已显式设置的属性
-      for (let i = htmlEl.style.length - 1; i >= 0; i--) {
-        const prop = htmlEl.style[i]
-        const val = htmlEl.style.getPropertyValue(prop)
-        if (val && val.includes('oklch(')) {
-          const computed = getComputedStyle(htmlEl)
-          const resolved = computed.getPropertyValue(prop)
-          if (resolved && !resolved.includes('oklch(')) {
-            htmlEl.style.setProperty(prop, resolved)
-          }
-        }
+    // 第一步：检测克隆 DOM 的样式表中是否包含 oklch()
+    const styleElements = root.querySelectorAll('style')
+    let hasOklchInStyle = false
+    for (const styleEl of styleElements) {
+      if (styleEl.textContent?.includes('oklch(')) {
+        hasOklchInStyle = true
+        break
       }
+    }
 
-      // 也检查 cssText（处理 style 属性一次性设置的情况）
-      if (htmlEl.style.cssText.includes('oklch(')) {
-        const computedStyle = getComputedStyle(htmlEl)
-        for (const cp of colorProps) {
-          const computed = computedStyle.getPropertyValue(cp)
-          if (computed && !computed.includes('oklch(') && computed !== 'rgba(0, 0, 0, 0)') {
-            const original = htmlEl.style.getPropertyValue(cp)
-            if (original && original.includes('oklch(')) {
-              htmlEl.style.setProperty(cp, computed)
+    // 外部样式表（cloneNode 后 link 标签仍引用原 href），总是可能存在 oklch
+    const linkElements = root.querySelectorAll('link[rel="stylesheet"]')
+    const hasExternalStyles = linkElements.length > 0
+
+    if (!hasOklchInStyle && !hasExternalStyles) {
+      // 没有 oklch 样式表，只处理 inline style 中直接出现的 oklch()
+      for (const htmlEl of elements) {
+        for (let i = htmlEl.style.length - 1; i >= 0; i--) {
+          const prop = htmlEl.style[i]
+          const val = htmlEl.style.getPropertyValue(prop)
+          if (val && val.includes('oklch(')) {
+            const computed = getComputedStyle(htmlEl)
+            const resolved = computed.getPropertyValue(prop)
+            if (resolved && !resolved.includes('oklch(')) {
+              htmlEl.style.setProperty(prop, resolved)
             }
           }
         }
+      }
+      return
+    }
+
+    // 第二步：样式表中包含 oklch()，对所有元素固化关键颜色属性
+    // 用 getComputedStyle 获取浏览器已解析的 RGB 值，写入 inline style 覆盖样式表声明
+    for (const htmlEl of elements) {
+      const computedStyle = getComputedStyle(htmlEl)
+
+      for (const prop of criticalProps) {
+        const computed = computedStyle.getPropertyValue(prop)
+        // 跳过空值、透明色（大量元素默认就是 transparent，无需固化）
+        if (!computed || computed === 'rgba(0, 0, 0, 0)' || computed === 'transparent') {
+          continue
+        }
+        htmlEl.style.setProperty(prop, computed)
       }
     }
   }
