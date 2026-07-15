@@ -414,23 +414,23 @@ def _predict_single_country(
     if split_idx_for_test < min_train:
         split_idx_for_test = 0  # 0 表示退回到全量
 
+    # ── 数据泄露修复：数据太少时退回到全量 ──────────────────
+    if split_idx_for_test <= 0:
+        split_idx_for_test = len(df)
+
+    train_df = df.iloc[:split_idx_for_test].copy()
+
     optimized_params: dict[str, Any] | None = None
 
     # ── 参数最优化：网格搜索最优 (p,d,q)(P,D,Q) ──
+    # 用训练集做 CV，与 choose_total_model/iterative_forecast 数据口径统一
     if optimize and model_mode in ("auto", "recommended"):
-        optimized_params = _auto_tune_params(df, col_key, model_mode, runtime_config, model_params)
+        optimized_params = _auto_tune_params(train_df, col_key, model_mode, runtime_config, model_params)
 
     # 传递给 choose_total_model：optimized_params 优先，否则用 country_config 的手动参数
     used_params = optimized_params or model_params
 
-    # ── 数据泄露修复：预计算训练/测试分割点 ──────────────────
-    if split_idx_for_test <= 0:
-        # 数据太少无法分割，退回到全量（向后兼容旧行为）
-        split_idx_for_test = len(df)
-
     try:
-        # ── 仅用训练集做模型选择和回测，避免测试集数据影响模型选择 ──
-        train_df = df.iloc[:split_idx_for_test].copy()
         model, all_models, _, _ = choose_total_model(
             train_df,  # 仅训练集，防止测试集数据污染模型选择和外推方向
             model_mode=model_mode,
