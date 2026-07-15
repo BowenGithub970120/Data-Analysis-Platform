@@ -202,5 +202,34 @@ class ArimaModel(BaseInsightModel):
         except Exception:
             return float(series[-1])
 
+    def forecast_direct(
+        self,
+        original_values: list[float],
+        model_result: ModelResult,
+        runtime_config: dict[str, Any],
+        monthly_df: pd.DataFrame,
+        horizon: int,
+    ) -> list[float]:
+        """A 类：ARIMA 一次性外推 horizon 步。仅用真实历史值 fit 一次。"""
+        import warnings
+
+        p = int(model_result.diagnostics.get("order_p", 1))
+        d = int(model_result.diagnostics.get("order_d", 0))
+        q = int(model_result.diagnostics.get("order_q", 0))
+
+        series = np.array(original_values, dtype=float)
+
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                fitted_model = ARIMA(series, order=(p, d, q))
+                fitted = fitted_model.fit(method_kwargs={"maxiter": 500})
+            forecasts = fitted.forecast(steps=horizon)
+            return [float(v) for v in forecasts]
+        except Exception:
+            return self._fallback_recursive(
+                original_values, model_result, runtime_config, monthly_df, horizon
+            )
+
 
 # pre-commit test

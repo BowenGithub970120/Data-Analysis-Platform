@@ -155,3 +155,30 @@ class AutoregressiveModel(BaseInsightModel):
         alpha = float(model_result.diagnostics.get("alpha", 0.0))
         beta = float(model_result.diagnostics.get("beta", 0.0))
         return alpha + beta * values[-1]
+
+    def train_once(
+        self,
+        original_values: list[float],
+        model_result: ModelResult,
+        runtime_config: dict[str, Any],
+        monthly_df: pd.DataFrame,
+    ) -> Any:
+        """B 类：自回归模型训练即提取 alpha/beta 系数（从 diagnostics 中获取）。"""
+        alpha = float(model_result.diagnostics.get("alpha", 0.0))
+        beta = float(model_result.diagnostics.get("beta", 0.0))
+        return {"alpha": alpha, "beta": beta}
+
+    def predict_step(
+        self,
+        values: list[float],
+        model_result: ModelResult,
+        runtime_config: dict[str, Any],
+        monthly_df: pd.DataFrame,
+        trained: Any,
+    ) -> float:
+        """B 类：基于已训练系数预测一步（不 retrain）。"""
+        if trained is None:
+            return self.forecast_step(values, model_result, runtime_config, monthly_df)
+        alpha = float(trained.get("alpha", 0.0))
+        beta = float(trained.get("beta", 0.0))
+        return alpha + beta * values[-1]

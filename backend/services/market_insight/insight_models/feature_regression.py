@@ -225,3 +225,67 @@ class FeatureRegressionModel(BaseInsightModel):
         coeffs, _alpha, _score = ridge_fit(train_full[feature_cols].values, train_full[target_col].values)
         next_row = _make_next_feature_row(train_full, target_col, feature_cols, float(values[-1]))
         return _predict_with_coeffs(coeffs, next_row, feature_cols)
+
+    def train_once(
+        self,
+        original_values: list[float],
+        model_result: ModelResult,
+        runtime_config: dict[str, Any],
+        monthly_df: pd.DataFrame,
+    ) -> Any:
+        """B 类：仅用真实历史值训练一次 Ridge，返回 (coeffs, feature_cols, target_col)。"""
+        from backend.services.analysis_engine.ridge_utils import ridge_fit
+
+        from ..models import _build_feature_design
+
+        target_col = runtime_config.get("target_col", "total_import")
+
+        temp_df = pd.DataFrame(
+            {
+                "date": monthly_df["date"].dropna().iloc[:len(original_values)].reset_index(drop=True),
+                target_col: original_values,
+            }
+        )
+        design_df, feature_cols = _build_feature_design(temp_df, target_col, runtime_config)
+        train_full = design_df.dropna(subset=feature_cols + [target_col]).copy()
+
+        if train_full.empty:
+            return None
+
+        coeffs, _alpha, _score = ridge_fit(train_full[feature_cols].values, train_full[target_col].values)
+        return (coeffs, feature_cols, target_col)
+
+    def predict_step(
+        self,
+        values: list[float],
+        model_result: ModelResult,
+        runtime_config: dict[str, Any],
+        monthly_df: pd.DataFrame,
+        trained: Any,
+    ) -> float:
+        """B 类：基于已训练 Ridge 系数预测一步（不 retrain）。"""
+        from ..models import _build_feature_design, _make_next_feature_row, _predict_with_coeffs
+
+        if trained is None:
+            return self.forecast_step(values, model_result, runtime_config, monthly_df)
+
+        coeffs, feature_cols, target_col = trained
+
+        horizon_df = pd.DataFrame(
+            {
+                "date": pd.date_range(
+                    end=monthly_df["date"].dropna().iloc[-1] + pd.offsets.MonthEnd(1),
+                    periods=len(values),
+                    freq="M",
+                ),
+                target_col: values,
+            }
+        )
+        design_df, _ = _build_feature_design(horizon_df, target_col, runtime_config)
+        train_full = design_df.dropna(subset=feature_cols + [target_col]).copy()
+
+        if train_full.empty:
+            return float(values[-1])
+
+        next_row = _make_next_feature_row(train_full, target_col, feature_cols, float(values[-1]))
+        return _predict_with_coeffs(coeffs, next_row, feature_cols)

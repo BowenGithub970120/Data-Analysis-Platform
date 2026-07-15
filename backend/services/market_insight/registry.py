@@ -134,6 +134,67 @@ class BaseInsightModel(ABC):
         """判断当前数据是否满足该模型的运行条件。默认 True，子类可覆盖。"""
         return True
 
+    # ── 迭代预测新接口（三分类策略） ──────────────────────────────────────────
+
+    def forecast_direct(
+        self,
+        original_values: list[float],
+        model: Any,
+        runtime_config: dict[str, Any],
+        monthly_df: pd.DataFrame,
+        horizon: int,
+    ) -> list[float]:
+        """A 类（arima/bridge）：一次性外推 horizon 步。
+
+        默认回退到递归预测（子类应 override 以实现真正的一次性外推）。
+        """
+        return self._fallback_recursive(original_values, model, runtime_config, monthly_df, horizon)
+
+    def train_once(
+        self,
+        original_values: list[float],
+        model: Any,
+        runtime_config: dict[str, Any],
+        monthly_df: pd.DataFrame,
+    ) -> Any:
+        """B 类（ml/feature_regression/seasonal_regression/residual_regression/autoregressive）：
+        仅用真实历史值训练一次，返回训练结果（供 predict_step 使用）。
+
+        默认返回 None（子类 override）。
+        """
+        return None
+
+    def predict_step(
+        self,
+        values: list[float],
+        model: Any,
+        runtime_config: dict[str, Any],
+        monthly_df: pd.DataFrame,
+        trained: Any,
+    ) -> float:
+        """B 类：基于已训练模型预测一步（不 retrain）。
+
+        默认回退到 forecast_step（子类 override）。
+        """
+        return self.forecast_step(values, model, runtime_config, monthly_df)
+
+    def _fallback_recursive(
+        self,
+        original_values: list[float],
+        model: Any,
+        runtime_config: dict[str, Any],
+        monthly_df: pd.DataFrame,
+        horizon: int,
+    ) -> list[float]:
+        """回退到逐步递归预测（含非负约束）。"""
+        values = list(original_values)
+        outputs: list[float] = []
+        for _ in range(horizon):
+            forecast = self.forecast_step(values, model, runtime_config, monthly_df)
+            outputs.append(max(0.0, float(forecast)))
+            values.append(float(forecast))
+        return outputs
+
 
 # ── 自动发现注册器 ────────────────────────────────────────────────────────────
 class InsightRegistry:

@@ -402,3 +402,62 @@ class SarimaxModel(BaseInsightModel):
             return float(fitted.forecast(steps=1, exog=exog_data)[0])
         except Exception:
             return float(series[-1])
+
+    def forecast_direct(
+        self,
+        original_values: list[float],
+        model_result: ModelResult,
+        runtime_config: dict[str, Any],
+        monthly_df: pd.DataFrame,
+        horizon: int,
+    ) -> list[float]:
+        """A 类：SARIMAX 一次性外推 horizon 步。仅用真实历史值 fit 一次。
+
+        未来外生变量用最后一期已知值 repeat horizon 次。
+        """
+        import warnings
+
+        p = int(model_result.diagnostics.get("order_p", 1))
+        d = int(model_result.diagnostics.get("order_d", 0))
+        q = int(model_result.diagnostics.get("order_q", 0))
+        P = int(model_result.diagnostics.get("seasonal_P", 0))
+        D = int(model_result.diagnostics.get("seasonal_D", 0))
+        Q = int(model_result.diagnostics.get("seasonal_Q", 0))
+        s = int(model_result.diagnostics.get("seasonal_s", 12))
+        exog_cols = model_result.diagnostics.get("exog_columns", [])
+
+        series = np.array(original_values, dtype=float)
+
+        # 构建未来外生变量：最后一期 repeat horizon 次
+        future_exog = None
+        if exog_cols and monthly_df is not None:
+            exog_df = monthly_df[exog_cols].ffill().bfill()
+            if len(exog_df) > 0:
+                last_exog_row = exog_df.values[-1:]
+                future_exog = np.repeat(last_exog_row, horizon, axis=0)
+
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                # fit 只用真实历史值 + 对应的历史外生变量
+                historical_exog = None
+                if exog_cols and monthly_df is not None:
+                    exog_df = monthly_df[exog_cols].ffill().bfill()
+                    if len(exog_df) >= len(original_values):
+                        historical_exog = exog_df.values[:len(original_values)]
+
+                fitted_model = SARIMAX(
+                    series,
+                    exog=historical_exog,
+                    order=(p, d, q),
+                    seasonal_order=(P, D, Q, s),
+                    enforce_stationarity=False,
+                    enforce_invertibility=False,
+                )
+                fitted = fitted_model.fit(disp=False, maxiter=500)
+            forecasts = fitted.forecast(steps=horizon, exog=future_exog)
+            return [float(v) for v in forecasts]
+        except Exception:
+            return self._fallback_recursive(
+                original_values, model_result, runtime_config, monthly_df, horizon
+            )

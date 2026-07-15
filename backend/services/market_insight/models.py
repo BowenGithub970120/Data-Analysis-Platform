@@ -397,10 +397,10 @@ def choose_total_model(
     return selected, candidates, recommendations, recommended_model_mode
 
 
-def iterative_forecast(
+def _iterative_forecast_v1(
     monthly_df: pd.DataFrame, model: ModelResult, horizon: int, runtime_config: dict[str, Any]
 ) -> list[float]:
-    """通过注册器的 forecast_step 逐步预测，替代原来的 if/elif 分发。"""
+    """原有迭代预测逻辑（回退路径），通过注册器的 forecast_step 逐步预测。"""
     target_col = runtime_config.get("target_col", "total_import")
     values = monthly_df[target_col].dropna().tolist()
     outputs: list[float] = []
@@ -425,3 +425,92 @@ def iterative_forecast(
         outputs.append(values[-1])
         values.append(values[-1])
     return outputs
+
+
+def iterative_forecast(
+    monthly_df: pd.DataFrame, model: ModelResult, horizon: int, runtime_config: dict[str, Any]
+) -> list[float]:
+    """三分类迭代预测（v2）：根据模型 category 选择最优外推策略。
+
+    | 类型 | category | 策略 |
+    |------|----------|------|
+    | A: 一次性外推 | arima, bridge | fit 仅用真实历史值一次 → forecast(steps=horizon) |
+    | B: 递归预测   | ml, feature_regression, seasonal_regression, residual_regression, autoregressive | train 仅用真实历史值一次 → 每步 predict 递推（不 retrain） |
+    | C: 无状态     | seasonal_baseline, moving_average, ensemble, regression 等 | 保持原有逐步递归逻辑 |
+
+    回退开关：runtime_config["iterative_forecast_v2"] = False 走 v1 路径。
+    """
+    if not runtime_config:
+        runtime_config = {}
+
+    # 回退开关
+    use_v2 = runtime_config.get("iterative_forecast_v2", True)
+    if not use_v2:
+        return _iterative_forecast_v1(monthly_df, model, horizon, runtime_config)
+
+    target_col = runtime_config.get("target_col", "total_import")
+    model_name = model.model_name
+
+    # 获取模型 key（从 label 反向查找）
+    name_map = insight_registry.get_name_map()
+    reverse_map = {v: k for k, v in name_map.items()}
+    model_key = reverse_map.get(model_name)
+
+    if not model_key:
+        return _iterative_forecast_v1(monthly_df, model, horizon, runtime_config)
+
+    # 获取模型实例和 category
+    try:
+        instance = insight_registry.build(model_key)
+        category = getattr(instance, 'category', '')
+    except Exception:
+        return _iterative_forecast_v1(monthly_df, model, horizon, runtime_config)
+
+    # 真实历史值（不含预测值）
+    original_values = monthly_df[target_col].dropna().tolist()
+
+    def _clamp_nonneg(v: float) -> float:
+        return max(0.0, float(v))
+
+    try:
+        if category in ('arima', 'bridge'):
+            # === A 类：一次性外推 ===
+            forecasts = instance.forecast_direct(
+                original_values, model, runtime_config, monthly_df, horizon
+            )
+            return [_clamp_nonneg(v) for v in forecasts]
+
+        elif category in ('ml', 'feature_regression', 'seasonal_regression',
+                          'residual_regression', 'autoregressive'):
+            # === B 类：递归预测但不 retrain ===
+            trained = instance.train_once(
+                original_values, model, runtime_config, monthly_df
+            )
+            values = list(original_values)
+            outputs: list[float] = []
+            for _ in range(horizon):
+                pred = instance.predict_step(
+                    values, model, runtime_config, monthly_df, trained
+                )
+                pred = _clamp_nonneg(pred)
+                outputs.append(pred)
+                values.append(pred)
+            return outputs
+
+        else:
+            # === C 类：保持原有逐步递归逻辑 ===
+            values = list(original_values)
+            outputs: list[float] = []
+            for _ in range(horizon):
+                forecast = instance.forecast_step(values, model, runtime_config, monthly_df)
+                forecast = _clamp_nonneg(forecast)
+                outputs.append(float(forecast))
+                values.append(float(forecast))
+            return outputs
+
+    except Exception as e:
+        logger.warning(
+            "iterative_forecast v2 模型 %s (category=%s) 失败，回退到 v1：%s",
+            model_key, category, e,
+        )
+        return _iterative_forecast_v1(monthly_df, model, horizon, runtime_config)

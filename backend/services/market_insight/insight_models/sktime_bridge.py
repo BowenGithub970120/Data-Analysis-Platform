@@ -208,6 +208,33 @@ class SktimeBridgeModel(BaseInsightModel):
         artifacts, _ = _fit_and_get_fitted(y, sktime_model, runtime_config)
         return float(_predict_one(artifacts, sktime_model))
 
+    def forecast_direct(
+        self,
+        original_values: list[float],
+        model_result: ModelResult,
+        runtime_config: dict[str, Any],
+        monthly_df: pd.DataFrame,
+        horizon: int,
+    ) -> list[float]:
+        """A 类：Sktime 桥接一次性外推 horizon 步。仅用真实历史值 fit 一次。"""
+        from backend.services.sktime_integration.registry import sktime_registry
+
+        sktime_model = str(runtime_config.get("sktime_model", "ets"))
+        if sktime_model not in _AVAILABLE_KEYS:
+            sktime_model = "ets"
+
+        y = pd.Series(original_values, dtype=float)
+        params = _build_model_params(sktime_model, runtime_config)
+        model = sktime_registry.build(sktime_model)
+        try:
+            artifacts = model.fit(y, fh=list(range(1, horizon + 1)), params=params if params else None)
+            pred_series = model.predict(artifacts, fh=list(range(1, horizon + 1)))
+            return [float(v) for v in pred_series.values]
+        except Exception:
+            return self._fallback_recursive(
+                original_values, model_result, runtime_config, monthly_df, horizon
+            )
+
 
 # ── 内部工具 ──────────────────────────────────────────────────────────────────
 

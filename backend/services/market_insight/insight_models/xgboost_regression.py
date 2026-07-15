@@ -255,3 +255,79 @@ class XGBoostRegressionModel(BaseInsightModel):
         next_row = _make_next_feature_row(train_full, target_col, feature_cols, float(values[-1]))
         next_features = np.array([[next_row.get(c, 0.0) for c in feature_cols]])
         return float(model.predict(next_features)[0])
+
+    def train_once(
+        self,
+        original_values: list[float],
+        model_result: ModelResult,
+        runtime_config: dict[str, Any],
+        monthly_df: pd.DataFrame,
+    ) -> Any:
+        """B 类：仅用真实历史值训练一次 XGBoost，返回 (model, feature_config)。"""
+        from xgboost import XGBRegressor
+
+        from ..models import _build_feature_design
+
+        target_col = runtime_config.get("target_col", "total_import")
+        n_estimators = int(runtime_config.get("n_estimators") or 100)
+        max_depth = int(runtime_config.get("max_depth") or 3)
+        learning_rate = float(runtime_config.get("learning_rate") or 0.1)
+
+        # 用原始历史值构建特征矩阵
+        temp_df = pd.DataFrame(
+            {
+                "date": monthly_df["date"].dropna().iloc[:len(original_values)].reset_index(drop=True),
+                target_col: original_values,
+            }
+        )
+        design_df, feature_cols = _build_feature_design(temp_df, target_col, runtime_config)
+        train_full = design_df.dropna(subset=feature_cols + [target_col]).copy()
+
+        if train_full.empty:
+            return None
+
+        model = XGBRegressor(
+            n_estimators=n_estimators,
+            max_depth=max_depth,
+            learning_rate=learning_rate,
+            verbosity=0,
+            random_state=42,
+        )
+        model.fit(train_full[feature_cols].values, train_full[target_col].values)
+        return (model, feature_cols, target_col)
+
+    def predict_step(
+        self,
+        values: list[float],
+        model_result: ModelResult,
+        runtime_config: dict[str, Any],
+        monthly_df: pd.DataFrame,
+        trained: Any,
+    ) -> float:
+        """B 类：基于已训练 XGBoost 预测一步（不 retrain）。"""
+        from ..models import _build_feature_design, _make_next_feature_row
+
+        if trained is None:
+            return self.forecast_step(values, model_result, runtime_config, monthly_df)
+
+        trained_model, feature_cols, target_col = trained
+
+        horizon_df = pd.DataFrame(
+            {
+                "date": pd.date_range(
+                    end=monthly_df["date"].dropna().iloc[-1] + pd.offsets.MonthEnd(1),
+                    periods=len(values),
+                    freq="M",
+                ),
+                target_col: values,
+            }
+        )
+        design_df, _ = _build_feature_design(horizon_df, target_col, runtime_config)
+        train_full = design_df.dropna(subset=feature_cols + [target_col]).copy()
+
+        if train_full.empty:
+            return float(values[-1])
+
+        next_row = _make_next_feature_row(train_full, target_col, feature_cols, float(values[-1]))
+        next_features = np.array([[next_row.get(c, 0.0) for c in feature_cols]])
+        return float(trained_model.predict(next_features)[0])

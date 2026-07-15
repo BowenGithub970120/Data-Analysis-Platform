@@ -207,3 +207,73 @@ class ResidualCorrectedModel(BaseInsightModel):
                 )
             return base_forecast + base_correction
         return base_forecast
+
+    def train_once(
+        self,
+        original_values: list[float],
+        model_result: ModelResult,
+        runtime_config: dict[str, Any],
+        monthly_df: pd.DataFrame,
+    ) -> Any:
+        """B 类：仅用真实历史值训练一次基模型 + 残差修正，返回训练状态。"""
+        from .feature_regression import FeatureRegressionModel
+
+        # 训练基模型
+        base_trained = FeatureRegressionModel().train_once(
+            original_values, model_result, runtime_config, monthly_df
+        )
+
+        # 计算残差修正系数
+        residual_alpha = float(model_result.diagnostics.get("residual_alpha", 0.0))
+        residual_beta = float(model_result.diagnostics.get("residual_beta", 0.0))
+        residual_correction_applied = bool(model_result.diagnostics.get("residual_correction_applied", False))
+
+        return {
+            "base_trained": base_trained,
+            "residual_alpha": residual_alpha,
+            "residual_beta": residual_beta,
+            "residual_correction_applied": residual_correction_applied,
+            "bias_streak_detected": model_result.diagnostics.get("bias_streak_detected", False),
+            "bias_smoothing_factor": float(model_result.diagnostics.get("bias_smoothing_factor", 0.3)),
+            "last_residual": float(model_result.residuals.dropna().iloc[-1])
+            if len(model_result.residuals.dropna()) else 0.0,
+        }
+
+    def predict_step(
+        self,
+        values: list[float],
+        model_result: ModelResult,
+        runtime_config: dict[str, Any],
+        monthly_df: pd.DataFrame,
+        trained: Any,
+    ) -> float:
+        """B 类：基于已训练基模型 + 残差修正系数预测一步（不 retrain）。"""
+        from .feature_regression import FeatureRegressionModel
+
+        if trained is None:
+            return self.forecast_step(values, model_result, runtime_config, monthly_df)
+
+        # 用基模型的 predict_step 计算基础预测
+        base_forecast = FeatureRegressionModel().predict_step(
+            values, model_result, runtime_config, monthly_df,
+            trained.get("base_trained"),
+        )
+
+        if not trained.get("residual_correction_applied", False):
+            return base_forecast
+
+        residual_alpha = float(trained.get("residual_alpha", 0.0))
+        residual_beta = float(trained.get("residual_beta", 0.0))
+        last_residual = float(trained.get("last_residual", 0.0))
+        base_correction = residual_alpha + residual_beta * last_residual
+
+        if trained.get("bias_streak_detected", False):
+            from .bias_correction import exponential_smooth_correction
+
+            # 用单个残差值构造 streak
+            return base_forecast + exponential_smooth_correction(
+                base_correction=base_correction,
+                streak_residuals=[last_residual],
+                smoothing_factor=float(trained.get("bias_smoothing_factor", 0.3)),
+            )
+        return base_forecast + base_correction
