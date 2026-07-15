@@ -342,9 +342,6 @@ class _Settings(BaseSettings):
 
         Collector 基类通过此映射自动定位源 DB，
         无需各子类硬编码 settings.DB_PATH_XXX。
-
-        注意：OECD 已于 2026-07-10 彻底移除（DB 已删除，collector 已废弃）。
-        2026-07-11：同步移除残留的 DB_PATH_OWID 属性与 owid 映射项。
         """
         return {
             "argentina": self.DB_PATH_ARGENTINA,
@@ -375,6 +372,8 @@ class _Settings(BaseSettings):
             "us_drought": self.DB_PATH_USA,
             # T03 Phase 3: NASS Cold Storage → cattle_usa.db
             "cold_storage": self.DB_PATH_USA,
+            # OECD MEAT_CONSUMP → cattle_global.db
+            "oecd": self.DB_PATH_CATTLE_GLOBAL,
         }
 
     # ━━━ 缓存 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

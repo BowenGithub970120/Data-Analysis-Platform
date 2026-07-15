@@ -1,7 +1,9 @@
-"""13 个数据源采集器（OECD 已于 2026-07-10 彻底移除）。
+"""数据源采集器。
 
 每个采集器继承 BaseCollector，封装数据源特定的采集逻辑。
 统一接口：collect(**kwargs) → FetchResult。
+
+包含 OECD MEAT_CONSUMP 牛肉人均消费量采集器（oecd_collector）。
 """
 
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.argentina_collector import ArgentinaCollector
@@ -30,6 +32,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.nass_cold_
     NASSColdStorageCollector,
 )
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.new_zealand_collector import NewZealandCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.oecd_collector import OecdCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_ndvi_collector import PastureNDVICollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_pdsi_collector import PasturePDSCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_spei_collector import PastureSPEICollector
@@ -69,6 +72,7 @@ COLLECTOR_REGISTRY: dict[str, type] = {
     "ers_livestock_outlook": ERSLivestockOutlookCollector,
     "nass_cattle_inventory": NASSCattleInventoryCollector,
     "us_drought": USDroughtCollector,
+    "oecd": OecdCollector,
 }
 
 __all__ = [
@@ -88,6 +92,7 @@ __all__ = [
     "NASSCattleInventoryCollector",
     "NASSColdStorageCollector",
     "NewZealandCollector",
+    "OecdCollector",
     "PastureNDVICollector",
     "PasturePDSCollector",
     "PastureSPEICollector",

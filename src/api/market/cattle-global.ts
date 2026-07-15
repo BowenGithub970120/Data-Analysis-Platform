@@ -133,11 +133,10 @@ interface FetchAllResponse {
  * 前端应跳过这些源的数据采集/查询，并在 UI 中标记为"已废弃"。
  *
  * 注：
- * - oecd 于 2026-07-10 彻底从后端注册（COLLECTOR_REGISTRY/_SOURCE_META/DB_PATH_OECD 全清）。
  * - owid 后端从未注册（无 collector / 无 DB），不应出现在 DEPRECATED_SOURCES。
  */
 export const DEPRECATED_SOURCES: ReadonlySet<string> = new Set([
-  'oecd' // cattle_oecd.db 已删除，后端已清理注册
+  // 当前无已废弃的数据源
 ])
 
 /**
@@ -500,6 +499,97 @@ export function sampleUruguayWeeklyDressing(
   )
 }
 
+// ── P2: ERS Feed Grains + ERS Livestock Outlook + NASS Cattle Inventory ──
+
+/** ERS Feed Grains API 响应 */
+export interface ErsFeedGrainsResponse {
+  success: boolean
+  data: Array<{
+    id: number; commodity: string; metric: string; unit: string
+    year: number; value: number; source_url: string; fetched_at: string
+  }>
+  series: Record<string, Array<{ year: number; value: number; unit: string }>>
+  commodities: string[]
+  metrics: string[]
+  total: number
+}
+
+/** ERS Livestock Outlook API 响应 */
+export interface ErsLivestockOutlookResponse {
+  success: boolean
+  data: Array<{
+    id: number; category: string; metric: string; unit: string
+    year: number; quarter: string; value: number; is_forecast: boolean
+    source_url: string; fetched_at: string
+  }>
+  series: Record<string, Array<{ year: number; quarter: string; metric: string; value: number; unit: string; is_forecast: boolean }>>
+  categories: string[]
+  total: number
+}
+
+/** NASS Cattle Inventory API 响应 */
+export interface NassCattleInventoryResponse {
+  success: boolean
+  data: Array<{
+    id: number; year: number; period_type: string; period_desc: string
+    commodity_desc: string; short_desc: string; statisticcat_desc: string
+    unit_desc: string; value: number; state_name: string; state_alpha: string
+    reference_period_desc: string; inserted_at: string
+  }>
+  series: Record<string, Array<{ year: number; value: number; unit: string }>>
+  total: number
+}
+
+/**
+ * 获取 USDA ERS Feed Grains Yearbook 饲料谷物数据
+ * GET /api/v1/cattle-global/ers-feed-grains/
+ */
+export async function getErsFeedGrains(
+  params: { commodity?: string; metric?: string; start_year?: number; end_year?: number } = {}
+): Promise<ErsFeedGrainsResponse> {
+  return api.get<ErsFeedGrainsResponse>('/ers-feed-grains/', buildQuery(params as Record<string, unknown>))
+}
+
+/**
+ * 获取 USDA ERS Livestock Outlook 牛肉展望数据
+ * GET /api/v1/cattle-global/ers-livestock-outlook/
+ */
+export async function getErsLivestockOutlook(
+  params: { category?: string; year?: number; is_forecast?: number } = {}
+): Promise<ErsLivestockOutlookResponse> {
+  return api.get<ErsLivestockOutlookResponse>('/ers-livestock-outlook/', buildQuery(params as Record<string, unknown>))
+}
+
+/**
+ * 获取 USDA NASS Cattle Inventory 牛只存栏数据
+ * GET /api/v1/cattle-global/nass-cattle-inventory/
+ */
+export async function getNassCattleInventory(
+  params: { start_year?: number; end_year?: number; statisticcat_desc?: string } = {}
+): Promise<NassCattleInventoryResponse> {
+  return api.get<NassCattleInventoryResponse>('/nass-cattle-inventory/', buildQuery(params as Record<string, unknown>))
+}
+
+// ── OECD 牛肉人均消费量 API ──
+
+import type { OecdMeatConsumptionResponse } from '@/types/cattle-global'
+
+/**
+ * 获取 OECD-FAO 牛肉人均消费量数据（含历史+预测）
+ * GET /api/v1/cattle-global/oecd/meat-consumption
+ */
+export async function getOecdMeatConsumption(): Promise<OecdMeatConsumptionResponse> {
+  return api.get<OecdMeatConsumptionResponse>('/oecd/meat-consumption')
+}
+
+/**
+ * 触发 OECD MEAT_CONSUMP 数据采集
+ * POST /api/v1/cattle-global/oecd/fetch
+ */
+export async function fetchOecdData(): Promise<{ success: boolean; rows_inserted: number; error?: string }> {
+  return api.post<{ success: boolean; rows_inserted: number; error?: string }>('/oecd/fetch', {})
+}
+
 // ── 辅助函数 ────────────────────────────────────────────────────────────────────
 
 /**
@@ -511,9 +601,8 @@ function inferSourceType(source: string): string {
   if (isDeprecatedSource(source)) return 'deprecated'
 
   const climateSources = new Set(['climate'])
-  // 组织型数据源（comtrade / fao / mla / 未来 owid 重新引入时启用）
-  // 注：oecd 已于 2026-07-10 彻底从后端移除，不应再列在此处
-  const orgSources = new Set(['comtrade', 'fao', 'mla'])
+  // 组织型数据源（comtrade / fao / mla / oecd / 未来 owid 重新引入时启用）
+  const orgSources = new Set(['comtrade', 'fao', 'mla', 'oecd'])
   const countrySources = new Set([
     'argentina',
     'brazil',

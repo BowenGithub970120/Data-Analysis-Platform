@@ -79,6 +79,9 @@ from backend.src.apps.crawler.cattle_global.api.mars_market import (
 from backend.src.apps.crawler.cattle_global.api.nass_cattle_inventory import (
     router as nass_cattle_inventory_router,
 )
+from backend.src.apps.crawler.cattle_global.api.oecd_meat import (
+    router as oecd_meat_router,
+)
 from backend.src.apps.crawler.cattle_global.api.pagination_config import MAX_PAGE
 from backend.src.apps.crawler.cattle_global.api.sample_data import (
     australia_router as sample_australia_mla_router,
@@ -174,6 +177,8 @@ router.include_router(ers_feed_grains_router, prefix="/ers-feed-grains")
 router.include_router(ers_livestock_outlook_router, prefix="/ers-livestock-outlook")
 router.include_router(nass_cattle_inventory_router, prefix="/nass-cattle-inventory")
 router.include_router(us_drought_router, prefix="/us-drought")
+# OECD MEAT_CONSUMP 牛肉人均消费量
+router.include_router(oecd_meat_router, prefix="/oecd")
 
 # WebSocket 连接管理
 _active_ws_connections: set[WebSocket] = set()
@@ -230,10 +235,9 @@ def _build_service(session: Session) -> CattleGlobalDomainService:
 
 @router.get("/sources", response_model=AllStatusResponse)
 async def get_all_sources(db: Session = Depends(get_db)) -> AllStatusResponse:
-    """获取所有 12 个数据源的状态。
+    """获取所有数据源的状态。
 
     返回每个数据源的名称、国家、类型、表数量、总行数、最后采集时间等。
-    注意：oecd 数据源已移除。
     """
     service = _build_service(db)
     handler = GetAllStatusHandler(service)
@@ -298,7 +302,7 @@ async def fetch_all(
 ) -> FetchAllResponse:
     """批量采集数据源。
 
-    如果不指定 sourceNames，则采集所有 12 个数据源。
+    如果不指定 sourceNames，则采集所有数据源。
     采集在后台并行执行，通过 WebSocket 推送实时进度。
 
     Args:
@@ -450,7 +454,7 @@ async def get_stats(
 # 健康检查
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-# 所有 18 个数据源名称（与 _SOURCE_META 保持同步）
+# 所有数据源名称（与 _SOURCE_META 保持同步）
 ALL_SOURCES: list[str] = [
     "argentina",
     "brazil",
@@ -475,6 +479,7 @@ ALL_SOURCES: list[str] = [
     "ers_livestock_outlook",
     "nass_cattle_inventory",
     "us_drought",
+    "oecd",
 ]
 
 
@@ -482,7 +487,7 @@ ALL_SOURCES: list[str] = [
 async def get_all_sources_health(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """获取所有 17 个数据源的健康状态。
+    """获取所有数据源的健康状态。
 
     基于 crawl_log 表计算每个数据源的：
     - status: healthy / degraded / failed / unknown

@@ -1339,3 +1339,26 @@ export interface GlobalExtendedData {
   /** FAO 各国供需平衡数据 */
   faoSupplyDemand?: FaoSupplyDemandPoint[] | null
 }
+
+// ── OECD 牛肉人均消费量 (GlobalDashboard 顶端图表用, 2026-07 新增) ──
+
+/** OECD MEAT_CONSUMP 单条记录 */
+export interface OecdMeatConsumptionRecord {
+  id: number
+  country_code: string
+  country_name: string
+  year: number
+  value: number
+  is_forecast: boolean
+  created_at: string
+  updated_at: string
+}
+
+/** OECD MEAT_CONSUMP API 响应 */
+export interface OecdMeatConsumptionResponse {
+  success: boolean
+  data: OecdMeatConsumptionRecord[]
+  countries: string[]
+  years: number[]
+  total: number
+}
