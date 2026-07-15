@@ -69,6 +69,7 @@
   import ChainSection from '../../components/charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { NassPasturePoint } from '@/types/cattle-global'
+  import { makeTooltipFormatter, formatXAxisDate } from '@/utils/cattle-global/date-format'
 
   defineOptions({ name: 'NassPastureSection' })
 
@@ -102,10 +103,10 @@
   const CONDITION_ORDER = ['Very Poor', 'Poor', 'Fair', 'Good', 'Excellent']
   const CONDITION_COLORS: Record<string, string> = {
     'Very Poor': '#d73027',
-    'Poor': '#fc8d59',
-    'Fair': '#fee08b',
-    'Good': '#91cf60',
-    'Excellent': '#1a9850'
+    Poor: '#fc8d59',
+    Fair: '#fee08b',
+    Good: '#91cf60',
+    Excellent: '#1a9850'
   }
 
   const chartOption = computed<EChartsCoreOption | null>(() => {
@@ -156,7 +157,8 @@
         trigger: 'axis',
         backgroundColor: 'var(--default-box-color, #fff)',
         borderColor: 'var(--border-color, #e0e0e0)',
-        textStyle: { color: 'var(--text-primary, #333)', fontSize: 12 }
+        textStyle: { color: 'var(--text-primary, #333)', fontSize: 12 },
+        formatter: makeTooltipFormatter(weeks)
       },
       legend: {
         data: CONDITION_ORDER,
@@ -177,7 +179,8 @@
           color: 'var(--text-secondary, #666)',
           fontSize: 10,
           rotate: weeks.length > 40 ? 45 : 0,
-          interval: Math.max(1, Math.floor(weeks.length / 20))
+          interval: Math.max(1, Math.floor(weeks.length / 20)),
+          formatter: (value: string) => formatXAxisDate(value, weeks)
         },
         axisLine: { lineStyle: { color: 'var(--border-color, #e0e0e0)' } }
       },
@@ -207,8 +210,8 @@
 
   .state-selector {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     padding: 8px 0;
 
     .selector-label {
@@ -229,12 +232,12 @@
   }
 
   .error-text {
-    color: var(--el-color-danger, #f56c6c);
     font-size: 14px;
+    color: var(--el-color-danger, #f56c6c);
   }
 
   .empty-text {
-    color: var(--text-muted, #999);
     font-size: 14px;
+    color: var(--text-muted, #999);
   }
 </style>

@@ -58,6 +58,7 @@
   import ChainSection from '../../components/charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { CftcCotPoint } from '@/types/cattle-global'
+  import { makeTooltipFormatter, formatXAxisDate } from '@/utils/cattle-global/date-format'
 
   defineOptions({ name: 'CftcCotSection' })
 
@@ -96,7 +97,8 @@
         trigger: 'axis',
         backgroundColor: 'var(--default-box-color, #fff)',
         borderColor: 'var(--border-color, #e0e0e0)',
-        textStyle: { color: 'var(--text-primary, #333)', fontSize: 12 }
+        textStyle: { color: 'var(--text-primary, #333)', fontSize: 12 },
+        formatter: makeTooltipFormatter(dates)
       },
       legend: {
         data: ['Prod/Merc 净多', 'Managed Money 净多', 'Other Rept 净多'],
@@ -116,7 +118,8 @@
         axisLabel: {
           color: 'var(--text-secondary, #666)',
           fontSize: 11,
-          rotate: dates.length > 30 ? 45 : 0
+          rotate: dates.length > 30 ? 45 : 0,
+          formatter: (value: string) => formatXAxisDate(value, dates)
         },
         axisLine: { lineStyle: { color: 'var(--border-color, #e0e0e0)' } }
       },
@@ -188,12 +191,12 @@
   }
 
   .error-text {
-    color: var(--el-color-danger, #f56c6c);
     font-size: 14px;
+    color: var(--el-color-danger, #f56c6c);
   }
 
   .empty-text {
-    color: var(--text-muted, #999);
     font-size: 14px;
+    color: var(--text-muted, #999);
   }
 </style>

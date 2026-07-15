@@ -49,6 +49,7 @@
   import ChainSection from '../../components/charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { BoxedBeefPoint } from '@/types/cattle-global'
+  import { makeTooltipFormatter, formatXAxisDate } from '@/utils/cattle-global/date-format'
 
   defineOptions({ name: 'BoxedBeefCutoutSection' })
 
@@ -82,13 +83,20 @@
     }
 
     // 收集所有唯一日期（排序）
-    const allDates = Array.from(
-      new Set(props.data.map((p) => p.report_date))
-    ).sort()
+    const allDates = Array.from(new Set(props.data.map((p) => p.report_date))).sort()
 
     // 为每个 cutout_name 构建 series
     const cutoutNames = Array.from(groups.keys()).sort()
-    const colors = ['#3b82f6', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#ec4899', '#06b6d4', '#f97316']
+    const colors = [
+      '#3b82f6',
+      '#f59e0b',
+      '#10b981',
+      '#ef4444',
+      '#8b5cf6',
+      '#ec4899',
+      '#06b6d4',
+      '#f97316'
+    ]
 
     const series = cutoutNames.map((name, idx) => {
       const dateMap = groups.get(name)!
@@ -103,7 +111,10 @@
         areaStyle: {
           color: {
             type: 'linear' as const,
-            x: 0, y: 0, x2: 0, y2: 1,
+            x: 0,
+            y: 0,
+            x2: 0,
+            y2: 1,
             colorStops: [
               { offset: 0, color: colors[idx % colors.length] + '33' },
               { offset: 1, color: colors[idx % colors.length] + '05' }
@@ -118,7 +129,8 @@
         trigger: 'axis',
         backgroundColor: 'var(--default-box-color, #fff)',
         borderColor: 'var(--border-color, #e0e0e0)',
-        textStyle: { color: 'var(--text-primary, #333)', fontSize: 12 }
+        textStyle: { color: 'var(--text-primary, #333)', fontSize: 12 },
+        formatter: makeTooltipFormatter(allDates)
       },
       legend: {
         data: cutoutNames,
@@ -139,7 +151,8 @@
         axisLabel: {
           color: 'var(--text-secondary, #666)',
           fontSize: 11,
-          rotate: allDates.length > 30 ? 45 : 0
+          rotate: allDates.length > 30 ? 45 : 0,
+          formatter: (value: string) => formatXAxisDate(value, allDates)
         },
         axisLine: { lineStyle: { color: 'var(--border-color, #e0e0e0)' } }
       },
@@ -173,12 +186,12 @@
   }
 
   .error-text {
-    color: var(--el-color-danger, #f56c6c);
     font-size: 14px;
+    color: var(--el-color-danger, #f56c6c);
   }
 
   .empty-text {
-    color: var(--text-muted, #999);
     font-size: 14px;
+    color: var(--text-muted, #999);
   }
 </style>

@@ -104,6 +104,7 @@
   import ChainSection from '../../components/charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { NassCropProgressPoint } from '@/types/cattle-global'
+  import { makeTooltipFormatter, formatXAxisDate } from '@/utils/cattle-global/date-format'
 
   defineOptions({ name: 'NassCropProgressSection' })
 
@@ -135,7 +136,8 @@
   })
 
   const availableStages = computed(() => {
-    if (!props.data) return ['Planted', 'Emerging', 'Silking', 'Doughing', 'Dented', 'Mature', 'Harvested']
+    if (!props.data)
+      return ['Planted', 'Emerging', 'Silking', 'Doughing', 'Dented', 'Mature', 'Harvested']
     const commodityFiltered = props.data.filter((p) => p.commodity === selectedCommodity.value)
     const set = new Set<string>()
     for (const p of commodityFiltered) {
@@ -143,8 +145,16 @@
     }
     // 常见作物阶段排序
     const STAGE_ORDER = [
-      'Planted', 'Emerging', 'Silking', 'Doughing', 'Dented', 'Mature',
-      'Harvested', 'Blooming', 'Setting Pods', 'Dropping Leaves'
+      'Planted',
+      'Emerging',
+      'Silking',
+      'Doughing',
+      'Dented',
+      'Mature',
+      'Harvested',
+      'Blooming',
+      'Setting Pods',
+      'Dropping Leaves'
     ]
     const arr = Array.from(set).sort((a, b) => {
       const ia = STAGE_ORDER.indexOf(a)
@@ -168,7 +178,10 @@
 
   // 初始化默认值
   function initDefaults() {
-    if (availableCommodities.value.length > 0 && !availableCommodities.value.includes(selectedCommodity.value)) {
+    if (
+      availableCommodities.value.length > 0 &&
+      !availableCommodities.value.includes(selectedCommodity.value)
+    ) {
       selectedCommodity.value = availableCommodities.value[0]
     }
     if (availableStages.value.length > 0 && !availableStages.value.includes(selectedStage.value)) {
@@ -185,14 +198,14 @@
 
   // 阶段颜色映射
   const STAGE_COLORS: Record<string, string> = {
-    'Planted': '#10b981',
-    'Emerging': '#22c55e',
-    'Silking': '#f59e0b',
-    'Doughing': '#f97316',
-    'Dented': '#ef4444',
-    'Mature': '#8b5cf6',
-    'Harvested': '#3b82f6',
-    'Blooming': '#ec4899',
+    Planted: '#10b981',
+    Emerging: '#22c55e',
+    Silking: '#f59e0b',
+    Doughing: '#f97316',
+    Dented: '#ef4444',
+    Mature: '#8b5cf6',
+    Harvested: '#3b82f6',
+    Blooming: '#ec4899',
     'Setting Pods': '#14b8a6',
     'Dropping Leaves': '#6b7280'
   }
@@ -240,9 +253,21 @@
 
     // 配色方案
     const palette = [
-      '#3b82f6', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6',
-      '#ec4899', '#06b6d4', '#f97316', '#84cc16', '#14b8a6',
-      '#6366f1', '#d946ef', '#0ea5e9', '#e11d48', '#65a30d'
+      '#3b82f6',
+      '#ef4444',
+      '#10b981',
+      '#f59e0b',
+      '#8b5cf6',
+      '#ec4899',
+      '#06b6d4',
+      '#f97316',
+      '#84cc16',
+      '#14b8a6',
+      '#6366f1',
+      '#d946ef',
+      '#0ea5e9',
+      '#e11d48',
+      '#65a30d'
     ]
 
     const series = stateEntries.map(([stateName, weekMap], idx) => {
@@ -263,7 +288,8 @@
         trigger: 'axis',
         backgroundColor: 'var(--default-box-color, #fff)',
         borderColor: 'var(--border-color, #e0e0e0)',
-        textStyle: { color: 'var(--text-primary, #333)', fontSize: 12 }
+        textStyle: { color: 'var(--text-primary, #333)', fontSize: 12 },
+        formatter: makeTooltipFormatter(weeks)
       },
       legend: {
         type: 'scroll',
@@ -284,7 +310,8 @@
           color: 'var(--text-secondary, #666)',
           fontSize: 10,
           rotate: weeks.length > 30 ? 45 : 0,
-          interval: Math.max(1, Math.floor(weeks.length / 20))
+          interval: Math.max(1, Math.floor(weeks.length / 20)),
+          formatter: (value: string) => formatXAxisDate(value, weeks)
         },
         axisLine: { lineStyle: { color: 'var(--border-color, #e0e0e0)' } }
       },
@@ -319,15 +346,15 @@
 
   .crop-controls {
     display: flex;
-    align-items: center;
-    gap: 16px;
     flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
     padding: 4px 0;
 
     .control-group {
       display: flex;
-      align-items: center;
       gap: 6px;
+      align-items: center;
 
       .control-label {
         font-size: 13px;
@@ -348,12 +375,12 @@
   }
 
   .error-text {
-    color: var(--el-color-danger, #f56c6c);
     font-size: 14px;
+    color: var(--el-color-danger, #f56c6c);
   }
 
   .empty-text {
-    color: var(--text-muted, #999);
     font-size: 14px;
+    color: var(--text-muted, #999);
   }
 </style>

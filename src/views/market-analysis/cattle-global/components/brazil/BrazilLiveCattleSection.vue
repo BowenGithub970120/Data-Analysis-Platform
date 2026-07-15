@@ -74,6 +74,7 @@
     buildCandlestickChart,
     buildB3ContinuousChart
   } from '@/utils/cattle-global/echarts-builder'
+  import { makeTooltipFormatter, formatXAxisDate } from '@/utils/cattle-global/date-format'
 
   const props = defineProps<{
     data: BrazilAggregatedData
@@ -122,7 +123,11 @@
     })
 
     return {
-      tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'cross' },
+        formatter: makeTooltipFormatter(cepeaDates)
+      },
       legend: {
         data: ['CEPEA 活牛价格', 'IPEA 批发价指数'],
         bottom: 0,
@@ -132,7 +137,10 @@
       xAxis: {
         type: 'category',
         data: cepeaDates,
-        axisLabel: { rotate: cepeaDates.length > 30 ? 45 : 0 }
+        axisLabel: {
+          rotate: cepeaDates.length > 30 ? 45 : 0,
+          formatter: (value: string) => formatXAxisDate(value, cepeaDates)
+        }
       },
       yAxis: [
         {

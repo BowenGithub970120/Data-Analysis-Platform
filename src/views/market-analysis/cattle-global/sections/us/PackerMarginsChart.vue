@@ -20,6 +20,7 @@
   import type { EChartsCoreOption } from 'echarts/core'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { PackerMarginPoint } from '@/types/cattle-global'
+  import { makeTooltipFormatter, formatXAxisDate } from '@/utils/cattle-global/date-format'
 
   defineOptions({ name: 'PackerMarginsChart' })
 
@@ -57,7 +58,10 @@
         areaStyle: {
           color: {
             type: 'linear' as const,
-            x: 0, y: 0, x2: 0, y2: 1,
+            x: 0,
+            y: 0,
+            x2: 0,
+            y2: 1,
             colorStops: [
               { offset: 0, color: colors[idx % colors.length] + '33' },
               { offset: 1, color: colors[idx % colors.length] + '05' }
@@ -80,7 +84,8 @@
         trigger: 'axis',
         backgroundColor: 'var(--default-box-color, #fff)',
         borderColor: 'var(--border-color, #e0e0e0)',
-        textStyle: { color: 'var(--text-primary, #333)', fontSize: 12 }
+        textStyle: { color: 'var(--text-primary, #333)', fontSize: 12 },
+        formatter: makeTooltipFormatter(allDates)
       },
       legend: {
         data: marginTypes,
@@ -94,7 +99,8 @@
         axisLabel: {
           color: 'var(--text-secondary, #666)',
           fontSize: 11,
-          rotate: allDates.length > 30 ? 45 : 0
+          rotate: allDates.length > 30 ? 45 : 0,
+          formatter: (value: string) => formatXAxisDate(value, allDates)
         },
         axisLine: { lineStyle: { color: 'var(--border-color, #e0e0e0)' } }
       },

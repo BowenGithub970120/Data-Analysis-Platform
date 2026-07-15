@@ -48,6 +48,7 @@
   import ChainSection from '../../components/charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { ColdStoragePoint } from '@/types/cattle-global'
+  import { makeTooltipFormatter } from '@/utils/cattle-global/date-format'
 
   defineOptions({ name: 'ColdStorageSection' })
 
@@ -79,9 +80,18 @@
       }
       const periodDesc = point.period_desc || ''
       const monthMap: Record<string, string> = {
-        JAN: '01', FEB: '02', MAR: '03', APR: '04',
-        MAY: '05', JUN: '06', JUL: '07', AUG: '08',
-        SEP: '09', OCT: '10', NOV: '11', DEC: '12'
+        JAN: '01',
+        FEB: '02',
+        MAR: '03',
+        APR: '04',
+        MAY: '05',
+        JUN: '06',
+        JUL: '07',
+        AUG: '08',
+        SEP: '09',
+        OCT: '10',
+        NOV: '11',
+        DEC: '12'
       }
       const month = monthMap[periodDesc.toUpperCase().slice(0, 3)] || '01'
       const dateStr = `${point.year}-${month}`
@@ -90,15 +100,26 @@
 
     // 收集所有唯一日期（排序）
     const allDates = Array.from(
-      new Set(props.data.map((p) => {
-        const monthMap: Record<string, string> = {
-          JAN: '01', FEB: '02', MAR: '03', APR: '04',
-          MAY: '05', JUN: '06', JUL: '07', AUG: '08',
-          SEP: '09', OCT: '10', NOV: '11', DEC: '12'
-        }
-        const month = monthMap[(p.period_desc || '').toUpperCase().slice(0, 3)] || '01'
-        return `${p.year}-${month}`
-      }))
+      new Set(
+        props.data.map((p) => {
+          const monthMap: Record<string, string> = {
+            JAN: '01',
+            FEB: '02',
+            MAR: '03',
+            APR: '04',
+            MAY: '05',
+            JUN: '06',
+            JUL: '07',
+            AUG: '08',
+            SEP: '09',
+            OCT: '10',
+            NOV: '11',
+            DEC: '12'
+          }
+          const month = monthMap[(p.period_desc || '').toUpperCase().slice(0, 3)] || '01'
+          return `${p.year}-${month}`
+        })
+      )
     ).sort()
 
     const commodities = Array.from(groups.keys()).sort()
@@ -125,7 +146,8 @@
         backgroundColor: 'var(--default-box-color, #fff)',
         borderColor: 'var(--border-color, #e0e0e0)',
         textStyle: { color: 'var(--text-primary, #333)', fontSize: 12 },
-        axisPointer: { type: 'shadow' }
+        axisPointer: { type: 'shadow' },
+        formatter: makeTooltipFormatter(allDates)
       },
       legend: {
         data: commodities,
@@ -189,12 +211,12 @@
   }
 
   .error-text {
-    color: var(--el-color-danger, #f56c6c);
     font-size: 14px;
+    color: var(--el-color-danger, #f56c6c);
   }
 
   .empty-text {
-    color: var(--text-muted, #999);
     font-size: 14px;
+    color: var(--text-muted, #999);
   }
 </style>

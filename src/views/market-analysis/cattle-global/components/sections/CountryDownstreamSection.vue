@@ -125,6 +125,7 @@
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import CountryEmptyState from '../empty/CountryEmptyState.vue'
   import { buildMultiLineChart, buildStackedBarChart } from '@/utils/cattle-global/echarts-builder'
+  import { makeTooltipFormatter, formatXAxisDate } from '@/utils/cattle-global/date-format'
   import {
     MIDSTREAM_LABELS,
     DAIRY_ANNUAL_LABELS,
@@ -257,15 +258,7 @@
     return {
       tooltip: {
         trigger: 'axis',
-        formatter: (params: any[]) => {
-          let html = `<strong>${params[0].axisValue}</strong><br/>`
-          for (const p of params) {
-            if (p.value != null) {
-              html += `${p.marker} ${p.seriesName}: <strong>${p.value.toLocaleString()}</strong><br/>`
-            }
-          }
-          return html
-        }
+        formatter: makeTooltipFormatter(xData)
       },
       legend: { top: 10, data: series.map((s) => s.name) },
       grid: {
@@ -275,7 +268,14 @@
         top: 60,
         containLabel: true
       },
-      xAxis: { type: 'category', data: xData, boundaryGap: false },
+      xAxis: {
+        type: 'category',
+        data: xData,
+        boundaryGap: false,
+        axisLabel: {
+          formatter: (value: string) => formatXAxisDate(value, xData)
+        }
+      },
       yAxis,
       series
     }
