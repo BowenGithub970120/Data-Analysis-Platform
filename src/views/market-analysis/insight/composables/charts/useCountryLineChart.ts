@@ -16,6 +16,7 @@ import { SERIES_LABELS, COUNTRY_KEYS, type TooltipParam } from './chartUtils'
 import {
   buildSeriesTimeline,
   buildLineTriplet,
+  buildReconciliationLines,
   computeMaxForecastMonth,
   hasCountrySeriesData
 } from './chartUtils'
@@ -136,6 +137,74 @@ export function useCountryLineChart(
       }
     }
 
+    // ── 层次调和线（叠加到多国走势图）───────────────────────────
+    const reconciliationLines = (() => {
+      const results = store.reconciliationResults as Record<string, any> | null
+      const algo = (store.reconciliationAlgorithm || 'ols') as string
+      if (!results || !results[algo] || results[algo].status !== 'success') return []
+      const reconciledTotal = results[algo].reconciled_total as number | null
+      if (reconciledTotal == null) return []
+      const historyTotal = results[algo].reconciled_history_total as number[] | null | undefined
+      const historyMonths = results[algo].history_months as string[] | null | undefined
+      // 找到最后一个有实际值的月份
+      let buLastMonth = ''
+      if (store.forecastTimelineRows && store.forecastTimelineRows.length > 0) {
+        for (let i = store.forecastTimelineRows.length - 1; i >= 0; i--) {
+          if (store.forecastTimelineRows[i].actual_value != null) {
+            buLastMonth = store.forecastTimelineRows[i].month
+            break
+          }
+        }
+      }
+      if (!buLastMonth) buLastMonth = latestActualMonth
+      const forecastMonth =
+        currentTargetMonth || (months.length > 0 ? months[months.length - 1] : '')
+      if (
+        historyTotal &&
+        historyMonths &&
+        historyTotal.length > 0 &&
+        historyMonths.length === historyTotal.length
+      ) {
+        return buildReconciliationLines(
+          algo as any,
+          historyMonths,
+          historyTotal,
+          reconciledTotal,
+          buLastMonth,
+          forecastMonth
+        )
+      }
+      // 回退：仅在预测月显示一个校准点
+      const forecastData = totalTriplet[2]?.data as (number | null)[] | undefined
+      const forecastMonths = months.filter((_m: string, i: number) => {
+        return forecastData && i < forecastData.length && forecastData[i] !== null
+      })
+      const rcData = months.map((m: string) => {
+        const fIdx = forecastMonths.indexOf(m)
+        if (fIdx === forecastMonths.length - 1) return reconciledTotal
+        return null
+      })
+      const algoLabel = algo === 'proportional' ? '比例' : algo === 'ols' ? 'OLS' : 'MinT'
+      return [
+        {
+          name: `校准后总量 (${algoLabel})`,
+          type: 'line' as const,
+          data: rcData,
+          lineStyle: { type: 'dashed' as const, width: 2, color: '#10b981' },
+          itemStyle: { color: '#10b981' },
+          symbol: 'diamond',
+          symbolSize: 8,
+          showInLegend: true,
+          legendHoverLink: true,
+          z: 5,
+          tooltip: {
+            valueFormatter: (value: any) =>
+              value != null ? `${Number(value).toLocaleString('zh-CN')} 吨` : '-'
+          }
+        }
+      ]
+    })()
+
     // ── Legend 选中态 ────────────────────────────────────────────
     const legendSelected: Record<string, boolean> = {
       [SERIES_LABELS.total_import]: true,
@@ -144,6 +213,9 @@ export function useCountryLineChart(
     visibleCountryKeys.forEach((key) => {
       legendSelected[SERIES_LABELS[key]] = true
       legendSelected[`${SERIES_LABELS[key]}（预测）`] = true
+    })
+    reconciliationLines.forEach((line: any) => {
+      legendSelected[line.name] = true
     })
 
     // ── Tooltip ──────────────────────────────────────────────────
@@ -178,7 +250,8 @@ export function useCountryLineChart(
         data: [
           SERIES_LABELS.total_import,
           `${SERIES_LABELS.total_import}（预测）`,
-          ...visibleCountryKeys.flatMap((k) => [SERIES_LABELS[k], `${SERIES_LABELS[k]}（预测）`])
+          ...visibleCountryKeys.flatMap((k) => [SERIES_LABELS[k], `${SERIES_LABELS[k]}（预测）`]),
+          ...reconciliationLines.map((l: any) => l.name)
         ],
         selected: legendSelected
       },
@@ -219,6 +292,7 @@ export function useCountryLineChart(
       series: [
         ...totalTriplet,
         ...countryTriplets,
+        ...reconciliationLines,
         ...bootstrapSeries,
         // 预测区分界线（markLine）
         ...(latestActualMonth
@@ -282,6 +356,12 @@ export function useCountryLineChart(
 
   // ── 响应式刷新 ────────────────────────────────────────────────
   watch(monthsRef, () => refreshCountryLineChart(), { deep: false })
+
+  // 层次调和算法切换时也刷新
+  watch(
+    () => [store.reconciliationAlgorithm, JSON.stringify(store.reconciliationResults)],
+    () => refreshCountryLineChart()
+  )
 
   // ── 清理 ──────────────────────────────────────────────────────
   onUnmounted(() => {

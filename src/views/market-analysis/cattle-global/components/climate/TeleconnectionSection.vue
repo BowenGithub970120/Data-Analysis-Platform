@@ -105,17 +105,14 @@
     const a = props.data.aoAao
     return a?.length ? a[a.length - 1].ao : null
   })
-  const latestNao = computed(() => {
-    const a = props.data.nao
-    return a?.length ? a[a.length - 1].value : null
-  })
-  const latestEaWr = computed(() => {
-    const a = props.data.eaWr
-    return a?.length ? a[a.length - 1].value : null
-  })
+  const maxDateItem = <T extends { date: string }>(arr?: T[]): T | null =>
+    arr?.length ? arr.reduce((a, b) => (a.date > b.date ? a : b)) : null
+
+  const latestNao = computed(() => maxDateItem(props.data.nao)?.value ?? null)
+  const latestEaWr = computed(() => maxDateItem(props.data.eaWr)?.value ?? null)
   const latestTeleconn = computed(() => {
     const a = props.data.teleconn
-    return a?.length ? a[a.length - 1].pna : null
+    return a?.length ? a.reduce((x, y) => (x.date > y.date ? x : y)).pna : null
   })
 
   // ── 图表 options ──

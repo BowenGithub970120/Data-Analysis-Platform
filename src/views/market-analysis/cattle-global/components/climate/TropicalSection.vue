@@ -70,7 +70,7 @@
     />
     <!-- A4 Niño各区SST月度 -->
     <ChartTableCard
-      title="Niño各区SST"
+      title="Niño各区SST 月度"
       :option="ninoSstAnomOption"
       :meta="CLIMATE_META.ninoSst"
       :latest-value="latestNinoSst"
@@ -180,39 +180,24 @@
     return map[level] || 'info'
   }
 
-  // ── 最新值 ──
-  const latestOni = computed(() => {
-    const a = props.data.oni
-    return a?.length ? a[a.length - 1].value : null
-  })
-  const latestRoni = computed(() => {
-    const a = props.data.roni
-    return a?.length ? a[a.length - 1].value : null
-  })
-  const latestSoi = computed(() => {
-    const a = props.data.soi
-    return a?.length ? a[a.length - 1].value : null
-  })
-  const latestMei = computed(() => {
-    const a = props.data.mei
-    return a?.length ? a[a.length - 1].value : null
-  })
+  // ── 最新值（取 date 最大的那条，防御数据空洞）──
+  const maxDateItem = <T extends { date: string }>(arr?: T[]): T | null =>
+    arr?.length ? arr.reduce((a, b) => (a.date > b.date ? a : b)) : null
+
+  const latestOni = computed(() => maxDateItem(props.data.oni)?.value ?? null)
+  const latestRoni = computed(() => maxDateItem(props.data.roni)?.value ?? null)
+  const latestSoi = computed(() => maxDateItem(props.data.soi)?.value ?? null)
+  const latestMei = computed(() => maxDateItem(props.data.mei)?.value ?? null)
   const latestNinoSst = computed(() => {
     const a = props.data.ninoSstAnom
-    return a?.length ? a[a.length - 1].nino34 : null
+    return a?.length ? a.reduce((x, y) => (x.date > y.date ? x : y)).nino34 : null
   })
   const latestNinoWeekly = computed(() => {
     const a = props.data.ninoWeekly
-    return a?.length ? a[a.length - 1].nino34 : null
+    return a?.length ? a.reduce((x, y) => (x.date > y.date ? x : y)).nino34 : null
   })
-  const latestDmi = computed(() => {
-    const a = props.data.iod
-    return a?.length ? a[a.length - 1].value : null
-  })
-  const latestTni = computed(() => {
-    const a = props.data.tni
-    return a?.length ? a[a.length - 1].value : null
-  })
+  const latestDmi = computed(() => maxDateItem(props.data.iod)?.value ?? null)
+  const latestTni = computed(() => maxDateItem(props.data.tni)?.value ?? null)
 
   // ── 图表 options ──
   const oniOption = computed(() =>

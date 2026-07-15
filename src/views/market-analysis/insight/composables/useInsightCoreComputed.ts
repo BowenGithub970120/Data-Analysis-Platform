@@ -196,14 +196,52 @@ export function useInsightCoreComputed(externals: CoreExternals) {
     }
   })
 
+  // ── 层次调和：中文国家名 → 英文 key 映射 ────────────────────────
+  const COUNTRY_NAME_TO_KEY: Record<string, string> = {
+    巴西: 'brazil',
+    阿根廷: 'argentina',
+    澳大利亚: 'australia',
+    乌拉圭: 'uruguay',
+    其他国家: 'other_countries',
+    新西兰: 'new_zealand',
+    美国: 'usa'
+  }
+
+  // ── 当前选中算法的调和结果（优先于原始 forecast）───────────────
+  const activeReconciliationResult = computed(() => {
+    const results = store.reconciliationResults as Record<string, any> | null
+    const algo = (store.reconciliationAlgorithm || 'ols') as string
+    if (!results || !results[algo] || results[algo].status !== 'success') return null
+    return results[algo]
+  })
+
+  const effectiveCountryForecast = computed(() => {
+    const rc = activeReconciliationResult.value
+    if (rc?.reconciled_forecasts) {
+      const mapped: Record<string, number> = {}
+      for (const [cnName, value] of Object.entries(rc.reconciled_forecasts)) {
+        const key = COUNTRY_NAME_TO_KEY[cnName]
+        if (key) mapped[key] = Number(value)
+      }
+      if (Object.keys(mapped).length > 0) return mapped
+    }
+    return (store.summary?.country_forecast || {}) as Record<string, number>
+  })
+
+  const effectiveTotalForecast = computed(() => {
+    const rc = activeReconciliationResult.value
+    if (rc?.reconciled_total != null) return Number(rc.reconciled_total)
+    return Number(store.summary?.total_forecast || 0)
+  })
+
   // ── 国家 / 排名 ───────────────────────────────────────────────
   const countryForecastRanking = computed(() =>
-    Object.entries(store.summary?.country_forecast || {})
+    Object.entries(effectiveCountryForecast.value)
       .filter(([, value]) => typeof value === 'number')
       .sort((a, b) => Number(b[1]) - Number(a[1]))
       .map(([key, value], index) => {
         const numericValue = Number(value)
-        const total = Number(store.summary?.total_forecast || 0)
+        const total = effectiveTotalForecast.value
         return {
           rank: index + 1,
           key,
@@ -214,7 +252,7 @@ export function useInsightCoreComputed(externals: CoreExternals) {
       })
   )
   const topCountryShareSummary = computed(() => {
-    const totalValue = Number(store.summary?.total_forecast || 0)
+    const totalValue = effectiveTotalForecast.value
     const rankingMap = new Map(countryForecastRanking.value.map((item) => [item.key, item]))
     return COUNTRY_SUMMARY_ORDER.filter((key) => key !== 'total_import').map(
       (key, displayIndex) => {

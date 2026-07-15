@@ -100,34 +100,27 @@
     return computePdoAmoDiagnosis(props.data)
   })
 
-  // ── 最新值 ──
-  const latestPdo = computed(() => {
-    const a = props.data.pdo
-    return a?.length ? a[a.length - 1].value : null
-  })
-  const latestPacWarmpool = computed(() => {
-    const a = props.data.pacWarmpool
-    return a?.length ? a[a.length - 1].value : null
-  })
-  const latestWhwp = computed(() => {
-    const a = props.data.whwp
-    return a?.length ? a[a.length - 1].value : null
-  })
-  const latestGistempMonthly = computed(() => {
-    const a = props.data?.gistempMonthly
-    return a?.length ? a[a.length - 1].value : null
-  })
+  // ── 取 date 最大的那条（防御空洞，不依赖数组末尾）──
+  const maxDateItem = <T extends { date: string }>(arr?: T[]): T | null =>
+    arr?.length ? arr.reduce((a, b) => (a.date > b.date ? a : b)) : null
+
+  const latestPdo = computed(() => maxDateItem(props.data.pdo)?.value ?? null)
+  const latestPacWarmpool = computed(() => maxDateItem(props.data.pacWarmpool)?.value ?? null)
+  const latestWhwp = computed(() => maxDateItem(props.data.whwp)?.value ?? null)
+  const latestGistempMonthly = computed(
+    () => maxDateItem(props.data?.gistempMonthly)?.value ?? null
+  )
   const latestGistempAnnual = computed(() => {
     const a = props.data?.gistempAnnual
-    return a?.length ? a[a.length - 1].jones : null
+    return a?.length ? a.reduce((x, y) => (x.date > y.date ? x : y)).jones : null
   })
   const latestAtlSst = computed(() => {
     const a = props.data.atlSst
-    return a?.length ? a[a.length - 1].tropAnom : null
+    return a?.length ? a.reduce((x, y) => (x.date > y.date ? x : y)).tropAnom : null
   })
   const latestTnaTsa = computed(() => {
     const a = props.data.tnaTsa
-    return a?.length ? a[a.length - 1].tna : null
+    return a?.length ? a.reduce((x, y) => (x.date > y.date ? x : y)).tna : null
   })
 
   // ── 图表 options ──
