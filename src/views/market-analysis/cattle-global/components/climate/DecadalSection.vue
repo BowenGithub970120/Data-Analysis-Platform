@@ -161,7 +161,14 @@
       title: { text: '全球年均温度异常', left: 'center', textStyle: { fontSize: 14 } },
       tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
       legend: { data: ['Jones 方法', 'DN 方法'], bottom: 30, textStyle: { fontSize: 11 } },
-      xAxis: { type: 'category', data: dates, axisLabel: { rotate: dates.length > 30 ? 45 : 0 } },
+      xAxis: {
+        type: 'category',
+        data: dates,
+        axisLabel: {
+          rotate: dates.length > 30 ? 45 : 0,
+          interval: (index: number) => Number(dates[index]) % 10 === 0
+        }
+      },
       yAxis: { type: 'value', name: '℃' },
       series: [
         {

@@ -265,7 +265,7 @@
 
   const viewMode = ref<'chart' | 'table'>('chart')
   const showModal = ref(false)
-  const showInterpretation = ref(false)
+  const showInterpretation = ref(true)
   const modalContainerRef = ref<HTMLElement>()
   let modalChart: echarts.ECharts | null = null
 

@@ -529,14 +529,14 @@ export const CLIMATE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     key: 'monitor',
     chain: 'monitor',
     title: '高频监测 — MJO + 极端事件',
-    defaultOpen: false,
+    defaultOpen: true,
     component: MonitorSection
   },
   {
     key: 'analog',
     chain: 'analog',
     title: '历史事件对比器 — 相似气候年',
-    defaultOpen: false,
+    defaultOpen: true,
     component: AnalogSection
   }
 ])
