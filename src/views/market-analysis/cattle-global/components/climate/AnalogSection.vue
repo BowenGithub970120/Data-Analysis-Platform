@@ -6,7 +6,13 @@
     :open="open"
     @update:open="$emit('update:open', $event)"
   >
-    <div v-if="matches.length > 0" class="analog-section">
+    <!-- 加载中 -->
+    <div v-if="loading" class="analog-section__loading">
+      <el-skeleton :rows="3" animated />
+    </div>
+
+    <!-- 有匹配结果 -->
+    <div v-else-if="matches.length > 0" class="analog-section">
       <div class="analog-section__summary">
         基于 ONI / SOI / DMI / PDO / MJO 五维特征匹配，当前气候状态与以下历史年份最相似：
       </div>
@@ -77,20 +83,45 @@
 <script setup lang="ts">
   defineOptions({ name: 'AnalogSection' })
 
-  import { computed } from 'vue'
-  import { computeAnalogMatches } from '@/utils/cattle-global/climate-aggregator'
+  import { ref, computed, watchEffect } from 'vue'
+  import {
+    computeAnalogMatches,
+    aggregateClimateData
+  } from '@/utils/cattle-global/climate-aggregator'
   import ChainSection from './../charts/ChainSection.vue'
   import type { ClimateData } from '@/types/cattle-global'
 
   const props = defineProps<{ data: ClimateData; open: boolean }>()
   defineEmits<{ 'update:open': [v: boolean] }>()
 
-  const matches = computed(() => computeAnalogMatches(props.data))
+  // 独立加载全量气候数据（不带 dateRange），确保 extractEventFeatures 能命中 1997/2015 等历史年份
+  const fullData = ref<ClimateData | null>(null)
+  const loading = ref(false)
+
+  watchEffect(async () => {
+    if (!props.open) return
+    if (fullData.value) return
+    loading.value = true
+    try {
+      fullData.value = await aggregateClimateData()
+    } finally {
+      loading.value = false
+    }
+  })
+
+  const matches = computed(() => {
+    const source = fullData.value ?? props.data
+    return computeAnalogMatches(source)
+  })
 </script>
 
 <style scoped>
   .analog-section {
     margin-bottom: 8px;
+  }
+
+  .analog-section__loading {
+    padding: 16px 0;
   }
 
   .analog-section__summary {
