@@ -701,12 +701,8 @@ export interface ClimateData {
   roni: ClimatePoint[]
   /** A2 SOI 南方涛动指数（月度） */
   soi: ClimatePoint[]
-  /** A2 SOI 三月滑动平均 */
-  soi3m: ClimatePoint[]
   /** A3 MEI 多变量ENSO指数 */
   mei: ClimatePoint[]
-  /** A4 Niño各区SST（原始值）多折线 */
-  ninoSst: { date: string; nino12: number; nino3: number; nino34: number; nino4: number }[]
   /** A4 Niño各区SST（异常值）多折线 */
   ninoSstAnom: { date: string; nino12: number; nino3: number; nino34: number; nino4: number }[]
   /** A5 Niño各区SST（周度） */
@@ -1257,6 +1253,55 @@ export interface USAExtendedData {
     packerMargins?: PackerMarginPoint[] | null
     feedlotCost?: FeedlotCostPoint[] | null
   } | null
+  /** ERS Feed Grains Yearbook 饲料谷物数据 */
+  ersFeedGrains?: ErsFeedGrainPoint[] | null
+  /** ERS Livestock Outlook 牛肉展望数据 */
+  ersLivestockOutlook?: ErsLivestockOutlookPoint[] | null
+  /** NASS Cattle Inventory 牛只存栏数据 */
+  nassCattleInventory?: NassCattleInventoryPoint[] | null
+}
+
+/** ERS Feed Grains Yearbook 饲料谷物数据点 */
+export interface ErsFeedGrainPoint {
+  id: number
+  commodity: string
+  metric: string
+  unit: string
+  year: number
+  value: number
+  source_url: string
+  fetched_at: string
+}
+
+/** ERS Livestock Outlook 牛肉展望数据点 */
+export interface ErsLivestockOutlookPoint {
+  id: number
+  category: string
+  metric: string
+  unit: string
+  year: number
+  quarter: string
+  value: number
+  is_forecast: boolean
+  source_url: string
+  fetched_at: string
+}
+
+/** NASS Cattle Inventory 牛只存栏数据点 */
+export interface NassCattleInventoryPoint {
+  id: number
+  year: number
+  period_type: string
+  period_desc: string
+  commodity_desc: string
+  short_desc: string
+  statisticcat_desc: string
+  unit_desc: string
+  value: number
+  state_name: string
+  state_alpha: string
+  reference_period_desc: string
+  inserted_at: string
 }
 
 /** COMTRADE 贸易流向数据点（桑基图用） */

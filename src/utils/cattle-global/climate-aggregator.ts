@@ -320,9 +320,7 @@ const EMPTY_CLIMATE: ClimateData = {
   oni: [],
   roni: [],
   soi: [],
-  soi3m: [],
   mei: [],
-  ninoSst: [],
   ninoSstAnom: [],
   ninoWeekly: [],
   pdo: [],
@@ -458,14 +456,12 @@ export async function aggregateClimateData(
       }
     }
 
-    // ── A2 SOI / SOI 3M ──
+    // ── A2 SOI ──
     const soi: ClimatePoint[] = []
-    const soi3m: ClimatePoint[] = []
     for (const r of tbl(result, 'soi')) {
       if (r.year == null || r.month == null) continue
       const d = normDate(`${r.year}-${String(r.month).padStart(2, '0')}`)
       if (r.soi != null) soi.push({ date: d, value: num(r.soi) })
-      if (r.soi_3m != null) soi3m.push({ date: d, value: num(r.soi_3m) })
     }
 
     // ── A3 MEI ──
@@ -478,14 +474,7 @@ export async function aggregateClimateData(
       })
     }
 
-    // ── A4 Niño 各区SST（月度，原始+异常） ──
-    const ninoSst: {
-      date: string
-      nino12: number
-      nino3: number
-      nino34: number
-      nino4: number
-    }[] = []
+    // ── A4 Niño 各区SST（月度，异常值） ──
     const ninoSstAnom: {
       date: string
       nino12: number
@@ -496,11 +485,6 @@ export async function aggregateClimateData(
     for (const r of tbl(result, 'nino_sst')) {
       if (r.year == null || r.month == null) continue
       const d = normDate(`${r.year}-${String(r.month).padStart(2, '0')}`)
-      const nino12 = num(r.nino12)
-      const nino3 = num(r.nino3)
-      const nino34 = num(r.nino34)
-      const nino4 = num(r.nino4)
-      ninoSst.push({ date: d, nino12, nino3, nino34, nino4 })
       ninoSstAnom.push({
         date: d,
         nino12: num(r.nino12_anom),
@@ -766,9 +750,7 @@ export async function aggregateClimateData(
       oni: sortByDate(oni),
       roni: sortByDate(roni),
       soi: sortByDate(soi),
-      soi3m: sortByDate(soi3m),
       mei: sortByDate(mei),
-      ninoSst: sortByDate(ninoSst),
       ninoSstAnom: sortByDate(ninoSstAnom),
       ninoWeekly: sortByDate(ninoWeekly),
       pdo: sortByDate(pdo),
