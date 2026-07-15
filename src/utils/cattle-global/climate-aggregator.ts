@@ -154,6 +154,21 @@ export const CLIMATE_META = {
             ? '当前 IOD = ' + v.toFixed(2) + '，负相位（<-0.4），澳洲湿润。'
             : '当前 IOD = ' + v.toFixed(2) + '，中性。'
   } as ChartMeta,
+  iodWeekly: {
+    frequency: '周度',
+    source: 'BOM (澳大利亚气象局)',
+    unit: '℃',
+    interpretation:
+      'IOD 周度指数（BOM）= 西印度洋减东印度洋 SST 差，基于每周更新的海温观测。比月度 DMI 更及时地反映印度洋偶极子的短期变化，适合监测 IOD 事件的起始和衰减过程。',
+    interpretLatest: (v: number | null) =>
+      v == null
+        ? ''
+        : v > 0.4
+          ? '当前 IOD = ' + v.toFixed(2) + '，正相位（>+0.4），澳洲东南部偏旱。'
+          : v < -0.4
+            ? '当前 IOD = ' + v.toFixed(2) + '，负相位（<-0.4），澳洲湿润。'
+            : '当前 IOD = ' + v.toFixed(2) + '，中性。'
+  } as ChartMeta,
   aoAao: {
     frequency: '月度',
     source: 'NOAA CPC',
@@ -314,6 +329,7 @@ const EMPTY_CLIMATE: ClimateData = {
   pacWarmpool: [],
   whwp: [],
   iod: [],
+  iodWeekly: [],
   aoAao: [],
   nao: [],
   eaWr: [],
@@ -539,6 +555,18 @@ export async function aggregateClimateData(
       })
     }
 
+    // ── C1b IOD 周度 (BOM) ──
+    const iodWeekly: ClimatePoint[] = []
+    for (const r of tbl(result, 'iod_weekly')) {
+      if (r.year == null || r.month == null || r.day == null) continue
+      iodWeekly.push({
+        date: normDate(
+          `${r.year}-${String(r.month).padStart(2, '0')}-${String(r.day).padStart(2, '0')}`
+        ),
+        value: num(r.value)
+      })
+    }
+
     // ── C2 AO/AAO ──
     const aoAao: { date: string; ao: number; aao: number }[] = []
     for (const r of tbl(result, 'ao_aao')) {
@@ -734,6 +762,7 @@ export async function aggregateClimateData(
       pacWarmpool: sortByDate(pacWarmpool),
       whwp: sortByDate(whwp),
       iod: sortByDate(iod),
+      iodWeekly: sortByDate(iodWeekly),
       aoAao: sortByDate(aoAao),
       nao: sortByDate(nao),
       eaWr: sortByDate(eaWr),

@@ -721,8 +721,10 @@ export interface ClimateData {
   whwp: ClimatePoint[]
 
   // C. 区域冲击
-  /** C1 IOD 印度洋偶极子 */
+  /** C1 IOD 印度洋偶极子（月度） */
   iod: ClimatePoint[]
+  /** C1b IOD 印度洋偶极子（周度 BOM） */
+  iodWeekly: ClimatePoint[]
   /** C2 AO/AAO */
   aoAao: { date: string; ao: number; aao: number }[]
   /** C3 NAO */

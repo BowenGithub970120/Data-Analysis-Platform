@@ -98,6 +98,14 @@
       :latest-value="latestDmi"
       height="320px"
     />
+    <!-- IOD 周度指数 (BOM) -->
+    <ChartTableCard
+      title="IOD 周度指数 (BOM)"
+      :option="iodWeeklyOption"
+      :meta="CLIMATE_META.iodWeekly"
+      :latest-value="latestIodWeekly"
+      height="320px"
+    />
     <!-- TNI 热带尼诺指数 -->
     <ChartTableCard
       title="TNI 热带尼诺指数"
@@ -274,6 +282,13 @@
   const dmiOption = computed(() =>
     buildAreaChart(props.data.iod, 'DMI 指数', '#f97316', CLIMATE_META.iod)
   )
+  const iodWeeklyOption = computed(() =>
+    buildAreaChart(props.data.iodWeekly, 'IOD 周度指数', '#fb923c', CLIMATE_META.iodWeekly)
+  )
+  const latestIodWeekly = computed(() => {
+    const arr = props.data.iodWeekly
+    return arr.length > 0 ? arr[arr.length - 1].value : null
+  })
   const tniOption = computed(() =>
     buildAreaChart(props.data.tni, 'TNI 指数', '#a855f7', CLIMATE_META.tni)
   )

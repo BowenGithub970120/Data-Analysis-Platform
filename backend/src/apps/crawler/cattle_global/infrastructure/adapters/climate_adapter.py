@@ -8,7 +8,7 @@
   太平洋年代际: pdo
   大西洋: nao, tna_tsa, whwp
   极地/平流层: ao_aao, qbo
-  印度洋/非洲: iod
+  印度洋/非洲: iod, iod_weekly(BOM周度)
   遥相关: teleconn(PNA,WP,EP/NP), ea_wr
   MJO: mjo_vp200
   辐射: olr
@@ -160,6 +160,15 @@ CLIMATE_INDICES: list[dict[str, Any]] = [
         "parser": "columnar_txt",
         "value_col": "value",
         "columns": ["year", "month", "_wtio", "_setio", "value"],
+    },
+    {
+        "key": "iod_weekly",
+        "table": "iod_weekly",
+        "desc": "Indian Ocean Dipole Weekly (BOM)",
+        # BOM 周度 IOD 指数 (2008-07 至今)，每周一更新
+        # CSV 格式: start_date,end_date,value (YYYYMMDD,YYYYMMDD,float)
+        "url": "https://www.bom.gov.au/clim_data/IDCK000072/iod_1.txt",
+        "parser": "csv_weekly",
     },
     # ── 遥相关 ──
     {
@@ -329,12 +338,16 @@ async def fetch_climate(source_db_path: str) -> dict:
                         text = await resp.text()
 
                     # 解析文本数据 (Bug 1: 自动检测宽/长格式)
-                    rows = _parse_columnar_txt(
-                        text,
-                        key,
-                        idx.get("value_col", "value"),
-                        idx.get("columns"),
-                    )
+                    parser = idx.get("parser", "columnar_txt")
+                    if parser == "csv_weekly":
+                        rows = _parse_csv_weekly(text, key)
+                    else:
+                        rows = _parse_columnar_txt(
+                            text,
+                            key,
+                            idx.get("value_col", "value"),
+                            idx.get("columns"),
+                        )
 
                     if not rows:
                         logger.warning("Climate %s: no data parsed", key)
@@ -604,6 +617,52 @@ def _parse_columnar_txt(
         if row:
             rows.append(row)
 
+    return rows
+
+
+def _parse_csv_weekly(text: str, key: str) -> list[dict]:
+    """解析 BOM 周度 IOD CSV 格式。
+
+    CSV 格式: start_date,end_date,value
+    例如: 20080728,20080803,0.01
+
+    返回: [{year, month, day, week_start, week_end, value}, ...]
+    以 end_date 的年月日作为主时间字段。
+    """
+    rows = []
+    for line in text.strip().split("\n"):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split(",")
+        if len(parts) < 3:
+            continue
+        try:
+            start_str = parts[0].strip()
+            end_str = parts[1].strip()
+            val = float(parts[2].strip())
+        except (ValueError, IndexError):
+            continue
+
+        # 解析 end_date (YYYYMMDD)
+        if len(end_str) != 8 or not end_str.isdigit():
+            continue
+        year = int(end_str[0:4])
+        month = int(end_str[4:6])
+        day = int(end_str[6:8])
+
+        rows.append(
+            {
+                "year": year,
+                "month": month,
+                "day": day,
+                "week_start": start_str,
+                "week_end": end_str,
+                "value": val,
+            }
+        )
+
+    logger.info("Climate %s: parsed %d weekly rows from CSV", key, len(rows))
     return rows
 
 

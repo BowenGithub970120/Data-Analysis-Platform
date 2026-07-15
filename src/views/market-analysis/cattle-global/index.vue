@@ -173,40 +173,66 @@
   }
 
   /**
-   * html2canvas 不支持 CSS Color Level 4 颜色函数（如 oklch()、lch()、lab()）。
-   * 遍历 DOM 树，将所有元素的关键颜色属性强制固化为浏览器已解析的 RGB 值。
-   * 同时处理 ECharts SVG 元素的 fill/stroke 属性（可能以 SVG attribute 而非 CSS property 形式存在）。
+   * 用 Canvas 2D API 将任意 CSS 颜色字符串（包括 oklch/lch/lab/color-mix）解析为 RGB(A)。
+   * getComputedStyle 直接返回 oklch() 原文——Chrome 不做转换。
+   * 只有 Canvas ctx.fillStyle 能桥接 Color Level 4 → RGB。
+   */
+  function resolveColorToRgb(colorStr: string): string | null {
+    try {
+      const canvas = document.createElement('canvas')
+      canvas.width = 1
+      canvas.height = 1
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })
+      if (!ctx) return null
+      ctx.fillStyle = colorStr
+      ctx.fillRect(0, 0, 1, 1)
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data
+      if (a === 255) return `rgb(${r}, ${g}, ${b})`
+      return `rgba(${r}, ${g}, ${b}, ${(a / 255).toFixed(3)})`
+    } catch {
+      return null
+    }
+  }
+
+  const COLOR_4_RE = /(oklch|lch|lab|color-mix)\s*\(/i
+
+  /**
+   * html2canvas 内建 CSS 解析器不支持 CSS Color Level 4。
+   * 策略：用 Canvas API（原生支持）逐元素解析颜色 → 固化为 RGB inline style → 移除样式表。
    */
   function replaceOklchColors(root: HTMLElement): void {
-    const allElements = root.querySelectorAll('*')
-    const elements = [root, ...Array.from(allElements)] as HTMLElement[]
+    const colorProps = ['color', 'background-color', 'fill', 'stroke', 'border-color']
 
-    const colorStyleProps = ['color', 'background-color', 'fill', 'stroke', 'border-color']
-
-    for (const el of elements) {
-      const cs = getComputedStyle(el)
-      for (const prop of colorStyleProps) {
-        const val = cs.getPropertyValue(prop)
-        if (val && val !== 'rgba(0, 0, 0, 0)' && val !== 'transparent') {
-          el.style.setProperty(prop, val)
+    const walk = (el: Element): void => {
+      if (!(el instanceof HTMLElement) && !(el instanceof SVGElement)) return
+      const cs = getComputedStyle(el as Element)
+      for (const prop of colorProps) {
+        const raw = cs.getPropertyValue(prop)
+        if (!raw || raw === 'rgba(0, 0, 0, 0)' || raw === 'transparent') continue
+        if (!COLOR_4_RE.test(raw)) continue
+        const resolved = resolveColorToRgb(raw)
+        if (resolved) {
+          ;(el as HTMLElement).style.setProperty(prop, resolved)
         }
       }
-    }
 
-    // ECharts 可能以 SVG attribute 形式设置 fill/stroke 包含 oklch
-    const svgEls = root.querySelectorAll('[fill], [stroke]')
-    for (const el of svgEls) {
+      // SVG attributes
       for (const attr of ['fill', 'stroke'] as const) {
         const attrVal = el.getAttribute(attr)
-        if (attrVal?.includes('oklch') || attrVal?.includes('lch(') || attrVal?.includes('lab(')) {
-          const cs = getComputedStyle(el as Element)
-          const resolved = cs.getPropertyValue(attr)
-          if (resolved && resolved !== 'rgba(0, 0, 0, 0)') {
-            el.setAttribute(attr, resolved)
-          }
+        if (attrVal && COLOR_4_RE.test(attrVal)) {
+          const resolved = resolveColorToRgb(attrVal)
+          if (resolved) el.setAttribute(attr, resolved)
         }
       }
+
+      for (const child of el.children) {
+        walk(child)
+      }
     }
+    walk(root)
+
+    // 颜色全部固化后删除样式表——html2canvas 碰到 oklch 静默空白不抛异常
+    root.querySelectorAll('style, link[rel="stylesheet"]').forEach((el) => el.remove())
   }
 
   /** 获取截图用的 Canvas：截取 exportRef 区域（标题行 + 数据区） */
@@ -311,7 +337,10 @@
       return
     }
 
-    const htmlContent = dataArea.innerHTML
+    // cloneNode 然后移除所有样式表、固化颜色，确保独立 HTML 不依赖运行时 okclch 解析
+    const clone = dataArea.cloneNode(true) as HTMLElement
+    replaceOklchColors(clone)
+    const htmlContent = clone.innerHTML
     const title = activeTabLabel.value
 
     // 收集页面当前使用的样式表内容
@@ -335,7 +364,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Cattle Global — ${title}</title>
   <style>
-    /* 基础重置 */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans SC", sans-serif;
@@ -344,8 +372,6 @@
       padding: 24px;
       line-height: 1.5;
     }
-    /* 继承页面样式 */
-    ${stylesheets}
   </style>
 </head>
 <body>
