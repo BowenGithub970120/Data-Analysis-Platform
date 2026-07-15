@@ -22,7 +22,7 @@ from backend.services.market_insight.registry import insight_registry
 def _make_monthly_df(n: int = 36, target_col: str = "total_import", seed: int = 42) -> pd.DataFrame:
     """构造模拟月度数据。"""
     rng = np.random.default_rng(seed)
-    dates = pd.date_range("2020-01-01", periods=n, freq="ME")
+    dates = pd.date_range("2020-01-01", periods=n, freq="M")
     values = rng.normal(100, 15, n).clip(min=10)
     df = pd.DataFrame({"date": dates, target_col: values})
     # 添加 arrive_actual 列（用于 arrive_regression 等模型）

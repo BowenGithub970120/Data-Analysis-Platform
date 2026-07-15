@@ -16,7 +16,14 @@ from __future__ import annotations
 
 import logging
 import math
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import as_completed
+
+# Windows 兼容：ProcessPoolExecutor → ThreadPoolExecutor
+import platform as _platform
+if _platform.system() == 'Windows':
+    from concurrent.futures import ThreadPoolExecutor as ProcessPoolExecutor
+else:
+    from concurrent.futures import ProcessPoolExecutor
 from typing import Any
 
 import numpy as np
@@ -405,6 +412,9 @@ def _iterative_forecast_v1(
     values = monthly_df[target_col].dropna().tolist()
     outputs: list[float] = []
 
+    def _clamp(v: float) -> float:
+        return max(0.0, float(v))
+
     name_map = insight_registry.get_name_map()
     reverse_map = {v: k for k, v in name_map.items()}
     model_key = reverse_map.get(model.model_name)
@@ -414,16 +424,16 @@ def _iterative_forecast_v1(
             instance = insight_registry.build(model_key)
             for _ in range(horizon):
                 forecast = instance.forecast_step(values, model, runtime_config, monthly_df)
-                outputs.append(float(forecast))
-                values.append(float(forecast))
+                outputs.append(_clamp(float(forecast)))
+                values.append(_clamp(float(forecast)))
             return outputs
         except Exception as e:
             logging.getLogger(__name__).warning(f"注册器模型 {model_key} 迭代预测失败，回退到简单递推：{e}")
 
     # Fallback: 简单递推（不依赖注册器）
     for _ in range(horizon):
-        outputs.append(values[-1])
-        values.append(values[-1])
+        outputs.append(_clamp(values[-1]))
+        values.append(_clamp(values[-1]))
     return outputs
 
 

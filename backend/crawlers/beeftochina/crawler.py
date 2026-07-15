@@ -812,8 +812,8 @@ class BeefToChinaCrawler:
                     clicked = False
                     if go_forward:
                         for btn in nav_buttons:
-                            aria_label = (btn.get_attribute("aria-label") or "").lower()
-                            if "next" in aria_label or "下一年" in aria_label:
+                            title = (btn.get_attribute("title") or "").lower()
+                            if "year" in title and "next" in title:
                                 driver.execute_script("arguments[0].click();", btn)
                                 clicked = True
                                 current_y += 1
@@ -821,8 +821,8 @@ class BeefToChinaCrawler:
                                 break
                     else:
                         for btn in nav_buttons:
-                            aria_label = (btn.get_attribute("aria-label") or "").lower()
-                            if "prev" in aria_label or "上一年" in aria_label:
+                            title = (btn.get_attribute("title") or "").lower()
+                            if "year" in title and "prev" in title:
                                 driver.execute_script("arguments[0].click();", btn)
                                 clicked = True
                                 current_y -= 1
@@ -856,11 +856,14 @@ class BeefToChinaCrawler:
                     # Comment restored (encoding fix)
                     nav_buttons = self._find_nav_buttons(driver)
 
+                    # Phase 2 独立判断翻月方向（不依赖 Phase 1 的 go_forward）
+                    go_forward_month = target_m > current_m
+
                     clicked = False
-                    if go_forward:
+                    if go_forward_month:
                         for btn in nav_buttons:
-                            aria_label = (btn.get_attribute("aria-label") or "").lower()
-                            if "next" in aria_label or "下个月" in aria_label:
+                            title = (btn.get_attribute("title") or "").lower()
+                            if "month" in title and "next" in title:
                                 driver.execute_script("arguments[0].click();", btn)
                                 clicked = True
                                 current_m += 1
@@ -871,8 +874,8 @@ class BeefToChinaCrawler:
                                 break
                     else:
                         for btn in nav_buttons:
-                            aria_label = (btn.get_attribute("aria-label") or "").lower()
-                            if "prev" in aria_label or "上个月" in aria_label:
+                            title = (btn.get_attribute("title") or "").lower()
+                            if "month" in title and "prev" in title:
                                 driver.execute_script("arguments[0].click();", btn)
                                 clicked = True
                                 current_m -= 1
