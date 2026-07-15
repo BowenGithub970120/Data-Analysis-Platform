@@ -2,7 +2,7 @@
   <ChainSection
     chain="overview"
     title="信号速览 — 多尺度气候驱动"
-    :count="5"
+    :count="4"
     :open="open"
     @update:open="$emit('update:open', $event)"
   >
@@ -227,7 +227,7 @@
 <style scoped>
   .overview-section__cards {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 16px;
     margin-bottom: 16px;
   }
