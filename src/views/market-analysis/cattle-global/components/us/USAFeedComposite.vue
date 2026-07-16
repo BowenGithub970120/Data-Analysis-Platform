@@ -4,12 +4,7 @@
   + DroughtMonitorChart + FeedlotCostChart
 -->
 <template>
-  <ChainSection
-    chain="feed"
-    title="S1 饲料 — 饲草/作物/干旱/饲料成本"
-    :open="open"
-    @update:open="$emit('update:open', $event)"
-  >
+  <div v-if="data?.usaExtended" class="cgv2-chain-section">
     <div class="usa-feed-composite">
       <!-- FAO 饲料原料价格（通用 ForageSection） -->
       <ForageSection v-if="data" :data="data" :country-id="countryId || 'usa'" :open="true" />
@@ -52,11 +47,10 @@
         :data="data.usaExtended.nassCattleInventory"
       />
     </div>
-  </ChainSection>
+  </div>
 </template>
 
 <script setup lang="ts">
-  import ChainSection from '../charts/ChainSection.vue'
   import ForageSection from '../forage/ForageSection.vue'
   import NassCropProgressSection from '../../sections/us/NassCropProgressSection.vue'
   import DroughtMonitorChart from '../../sections/us/DroughtMonitorChart.vue'
@@ -71,11 +65,6 @@
     data?: any
     countryId?: string
     loading?: boolean
-    open?: boolean
-  }>()
-
-  defineEmits<{
-    'update:open': [value: boolean]
   }>()
 </script>
 

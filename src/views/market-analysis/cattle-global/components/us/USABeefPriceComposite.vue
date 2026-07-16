@@ -3,12 +3,7 @@
   合并3个子图：CountryDownstreamSection + BoxedBeefCutoutSection + ColdStorageSection
 -->
 <template>
-  <ChainSection
-    chain="beef-price"
-    title="S4 消费 — 牛肉价格/分割肉/冷库库存"
-    :open="open"
-    @update:open="$emit('update:open', $event)"
-  >
+  <div v-if="data?.usaExtended" class="cgv2-chain-section">
     <div class="usa-beef-price-composite">
       <!-- 下游牛肉价格/期货（通用组件） -->
       <CountryDownstreamSection
@@ -36,11 +31,10 @@
         :open="true"
       />
     </div>
-  </ChainSection>
+  </div>
 </template>
 
 <script setup lang="ts">
-  import ChainSection from '../charts/ChainSection.vue'
   import CountryDownstreamSection from '../sections/CountryDownstreamSection.vue'
   import BoxedBeefCutoutSection from '../../sections/us/BoxedBeefCutoutSection.vue'
   import ColdStorageSection from '../../sections/us/ColdStorageSection.vue'
@@ -51,11 +45,6 @@
     data?: any
     countryId?: string
     loading?: boolean
-    open?: boolean
-  }>()
-
-  defineEmits<{
-    'update:open': [value: boolean]
   }>()
 </script>
 

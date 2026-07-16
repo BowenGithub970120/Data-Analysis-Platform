@@ -3,12 +3,7 @@
   合并2个子图：CountryMidstreamSection + WeeklySlaughterChart
 -->
 <template>
-  <ChainSection
-    chain="slaughter"
-    title="S3 屠宰 — 屠宰量/胴体/利润率"
-    :open="open"
-    @update:open="$emit('update:open', $event)"
-  >
+  <div v-if="data?.usaExtended" class="cgv2-chain-section">
     <div class="usa-slaughter-composite">
       <!-- 中游屠宰/产量/存栏（通用组件） -->
       <CountryMidstreamSection
@@ -26,11 +21,10 @@
         :data="data.usaExtended.marketDepth.weeklySlaughter"
       />
     </div>
-  </ChainSection>
+  </div>
 </template>
 
 <script setup lang="ts">
-  import ChainSection from '../charts/ChainSection.vue'
   import CountryMidstreamSection from '../sections/CountryMidstreamSection.vue'
   import WeeklySlaughterChart from '../../sections/us/WeeklySlaughterChart.vue'
 
@@ -40,11 +34,6 @@
     data?: any
     countryId?: string
     loading?: boolean
-    open?: boolean
-  }>()
-
-  defineEmits<{
-    'update:open': [value: boolean]
   }>()
 </script>
 

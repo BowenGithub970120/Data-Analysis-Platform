@@ -3,12 +3,7 @@
   合并2个子图：CountryTradeSection + UsaMarketDepthSection
 -->
 <template>
-  <ChainSection
-    chain="export"
-    title="S5 出口 — 贸易快照/市场深度"
-    :open="open"
-    @update:open="$emit('update:open', $event)"
-  >
+  <div v-if="data?.usaExtended" class="cgv2-chain-section">
     <div class="usa-export-composite">
       <!-- 出口快照（通用组件） -->
       <CountryTradeSection
@@ -28,11 +23,10 @@
         :open="true"
       />
     </div>
-  </ChainSection>
+  </div>
 </template>
 
 <script setup lang="ts">
-  import ChainSection from '../charts/ChainSection.vue'
   import CountryTradeSection from '../sections/CountryTradeSection.vue'
   import UsaMarketDepthSection from '../../sections/us/UsaMarketDepthSection.vue'
 
@@ -42,11 +36,6 @@
     data?: any
     countryId?: string
     loading?: boolean
-    open?: boolean
-  }>()
-
-  defineEmits<{
-    'update:open': [value: boolean]
   }>()
 </script>
 

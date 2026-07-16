@@ -3,12 +3,7 @@
   合并2个子图：FeederCattleSection + CftcCotSection
 -->
 <template>
-  <ChainSection
-    chain="live-cattle"
-    title="S2 养殖 — 育肥牛/CFTC持仓"
-    :open="open"
-    @update:open="$emit('update:open', $event)"
-  >
+  <div v-if="data?.usaExtended" class="cgv2-chain-section">
     <div class="usa-live-cattle-composite">
       <!-- 育肥牛拍卖 -->
       <FeederCattleSection
@@ -26,11 +21,10 @@
         :open="true"
       />
     </div>
-  </ChainSection>
+  </div>
 </template>
 
 <script setup lang="ts">
-  import ChainSection from '../charts/ChainSection.vue'
   import FeederCattleSection from '../../sections/us/FeederCattleSection.vue'
   import CftcCotSection from '../../sections/us/CftcCotSection.vue'
 
@@ -40,11 +34,6 @@
     data?: any
     countryId?: string
     loading?: boolean
-    open?: boolean
-  }>()
-
-  defineEmits<{
-    'update:open': [value: boolean]
   }>()
 </script>
 
