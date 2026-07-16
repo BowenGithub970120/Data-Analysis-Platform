@@ -27,7 +27,12 @@
           style="width: 160px"
           clearable
         >
-          <el-option v-for="cat in availableCategories" :key="cat" :label="cat" :value="cat" />
+          <el-option
+            v-for="cat in availableCategories"
+            :key="cat"
+            :label="MLA_YARDING_CATEGORY_LABELS[cat] || cat"
+            :value="cat"
+          />
         </el-select>
       </template>
     </ChartTableCard>
@@ -48,7 +53,12 @@
           style="width: 140px"
           clearable
         >
-          <el-option v-for="st in availableStates" :key="st" :label="st" :value="st" />
+          <el-option
+            v-for="st in availableStates"
+            :key="st"
+            :label="MLA_STATE_LABELS[st] || st"
+            :value="st"
+          />
         </el-select>
       </template>
     </ChartTableCard>
@@ -69,7 +79,11 @@
 
   import { ref, computed, watch } from 'vue'
   import type { AustraliaDashboardData } from '@/utils/cattle-global/australia-data'
-  import { MLA_SALEYARD_LABELS, MLA_STATE_LABELS } from '@/utils/cattle-global/australia-labels'
+  import {
+    MLA_SALEYARD_LABELS,
+    MLA_STATE_LABELS,
+    MLA_YARDING_CATEGORY_LABELS
+  } from '@/utils/cattle-global/australia-labels'
   import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
   import { buildGroupedBarChart, buildMultiLineChart } from '@/utils/cattle-global/echarts-builder'
@@ -175,7 +189,14 @@
     const labels = categories.map((c) => MLA_STATE_LABELS[c] || c)
     return buildGroupedBarChart(
       labels,
-      [{ name: selectedCategory.value || '全部类别', data }],
+      [
+        {
+          name: selectedCategory.value
+            ? MLA_YARDING_CATEGORY_LABELS[selectedCategory.value] || selectedCategory.value
+            : '全部类别',
+          data
+        }
+      ],
       '各州拍卖场交易量',
       '头',
       { frequency: '月度', source: 'MLA', unit: '头' }
@@ -213,7 +234,7 @@
         return false
       })
       .map(([cat, dm]) => ({
-        name: cat,
+        name: MLA_YARDING_CATEGORY_LABELS[cat] || cat,
         data: dates.map((dt) => ({
           date: dt,
           value: dm.get(dt) || 0

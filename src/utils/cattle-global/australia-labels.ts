@@ -97,6 +97,13 @@ export const MLA_TRANX_TYPE_LABELS: Record<string, string> = {
   export: '出口'
 }
 
+/** 拍卖场类别（category_desc）→ 中文 */
+export const MLA_YARDING_CATEGORY_LABELS: Record<string, string> = {
+  Cattle: '牛',
+  Sheep: '绵羊',
+  Lamb: '羔羊'
+}
+
 /** MLA 牛种类别（category）→ 中文 */
 export const MLA_CATEGORY_LABELS: Record<string, string> = {
   Cattle: '牛',
