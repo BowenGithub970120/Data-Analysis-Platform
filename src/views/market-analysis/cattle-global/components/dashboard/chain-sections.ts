@@ -53,7 +53,6 @@ import ChinaBeefSection from '../global/ChinaBeefSection.vue'
 
 // ── Phase 1: 全球气候指数 section 组件 ──
 import PdsiSection from '../../sections/global/PdsiSection.vue'
-import SpeiSection from '../../sections/global/SpeiSection.vue'
 import NdviSection from '../../sections/global/NdviSection.vue'
 
 // ── T05: 全球贸易流向 section 组件 ──
@@ -571,26 +570,34 @@ export const PASTURE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
     key: 'pdsi',
     chain: 'drought',
-    title: 'PDSI 干旱指数（美国18州）',
-    navLabel: 'PDSI',
+    title: '水分与干旱',
+    navLabel: '干旱',
     defaultOpen: true,
-    component: PdsiSection
+    component: PdsiSection // fallback, overridden by PastureDashboard slot
   },
   {
-    key: 'spei',
+    key: 'weather',
     chain: 'drought',
-    title: 'SPEI 标准化降水蒸散指数（8牧区）',
-    navLabel: 'SPEI',
+    title: '温度与热应激',
+    navLabel: '热应激',
     defaultOpen: true,
-    component: SpeiSection
+    component: PdsiSection // fallback
   },
   {
     key: 'ndvi',
     chain: 'drought',
-    title: '牧区植被指数（8牧区土壤湿度/蒸散/温度）',
-    navLabel: 'NDVI',
+    title: '牧草生长',
+    navLabel: '牧草',
     defaultOpen: true,
-    component: NdviSection
+    component: NdviSection // fallback
+  },
+  {
+    key: 'nass',
+    chain: 'drought',
+    title: '美国牧场状况 (NASS)',
+    navLabel: 'NASS',
+    defaultOpen: false,
+    component: PdsiSection // fallback
   }
 ])
 

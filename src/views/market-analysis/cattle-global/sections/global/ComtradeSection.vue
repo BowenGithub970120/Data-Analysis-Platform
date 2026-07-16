@@ -56,28 +56,34 @@
   /**
    * 构建桑基图：Reporter → Partner 贸易流
    *
-   * 桑基图要求 DAG（有向无环图），所以必须：
-   * 1. 过滤自环（reporter === partner）
+   * 桑基图要求 DAG（有向无环图），处理流程：
+   * 1. 过滤脏数据（自环、Partner-XXX编码）
    * 2. 对双向贸易只保留贸易额更大的方向
+   * 3. DFS 检测并打破长度 ≥3 的环（移除环中贸易额最小的边）
+   * 4. Top N 截断（保留贸易额最大的 35 条边，避免图表过密）
    */
   const chartOption = computed<EChartsCoreOption>(() => {
     if (!props.data || props.data.length === 0) {
       return {} as EChartsCoreOption
     }
 
-    // ── 第一步：聚合 + 过滤自环 ──
-    // 先按 reporter→partner 聚合 value_usd 总和
+    // ── 第一步：聚合 + 过滤脏数据 ──
+    // 只过滤自环和 Partner-XXX 编码
     const rawMap = new Map<string, number>()
     for (const point of props.data) {
       const reporter = point.reporter.trim()
       const partner = point.partner.trim()
       if (!reporter || !partner) continue
       if (reporter === partner) continue // 过滤自环
+
+      // 过滤 Partner-XXX 编码（数据质量问题：UN COMTRADE 未映射的国家代码）
+      if (reporter.startsWith('Partner-') || partner.startsWith('Partner-')) continue
+
       const key = `${reporter}→${partner}`
       rawMap.set(key, (rawMap.get(key) ?? 0) + point.value_usd)
     }
 
-    // ── 第二步：去环 — 对每对双向边只保留更大的方向 ──
+    // ── 第二步：去双向边 — 对每对双向边只保留更大的方向 ──
     const processed = new Set<string>() // 已处理过的国家对
     const deduped = new Map<string, number>()
 
@@ -103,13 +109,89 @@
       }
     }
 
-    if (deduped.size === 0) return {} as EChartsCoreOption
+    // ── 第三步：DFS 检测并打破长度 ≥3 的环 ──
+    // 第二步只能消除 A↔B 双向边，无法处理 A→B→C→A 这种多跳环。
+    // 用拓扑排序思想：检测每个环，移除环中贸易额最小的边。
+    function breakAllCycles(edges: Map<string, number>): Map<string, number> {
+      // 构建邻接表：src → [{tgt, key, value}]
+      const adj = new Map<string, { tgt: string; key: string; value: number }[]>()
+      const edgeList: { src: string; tgt: string; key: string; value: number }[] = []
 
-    // ── 第三步：构建节点和链接 ──
+      for (const [key, value] of edges) {
+        const [src, tgt] = key.split('→')
+        const entry = { src, tgt, key, value }
+        edgeList.push(entry)
+        if (!adj.has(src)) adj.set(src, [])
+        adj.get(src)!.push(entry)
+      }
+
+      // DFS 找环，收集环中所有边
+      const WHITE = 0,
+        GRAY = 1,
+        BLACK = 2
+      const nodeColor = new Map<string, number>()
+      const cycles: { edges: { key: string; value: number }[] }[] = []
+
+      function dfsFindCycles(node: string, pathEdges: { key: string; value: number }[]) {
+        nodeColor.set(node, GRAY)
+        const neighbors = adj.get(node) || []
+        for (const edge of neighbors) {
+          const tgtColor = nodeColor.get(edge.tgt) ?? WHITE
+          if (tgtColor === GRAY) {
+            // 找到环：从 pathEdges 中找到从 edge.tgt 开始的边
+            const cycleStartIdx = pathEdges.findIndex((e) => e.key.startsWith(edge.tgt + '→'))
+            if (cycleStartIdx >= 0) {
+              const cycleEdges = pathEdges.slice(cycleStartIdx).concat({
+                key: edge.key,
+                value: edge.value
+              })
+              cycles.push({ edges: cycleEdges })
+            }
+          } else if (tgtColor === WHITE) {
+            dfsFindCycles(edge.tgt, [...pathEdges, { key: edge.key, value: edge.value }])
+          }
+        }
+        nodeColor.set(node, BLACK)
+      }
+
+      for (const node of adj.keys()) {
+        if ((nodeColor.get(node) ?? WHITE) === WHITE) {
+          dfsFindCycles(node, [])
+        }
+      }
+
+      if (cycles.length === 0) return edges
+
+      // 对每个环，移除其中贸易额最小的边
+      const result = new Map(edges)
+      for (const cycle of cycles) {
+        // 按 value 升序排列，移除最小的
+        cycle.edges.sort((a, b) => a.value - b.value)
+        const toRemove = cycle.edges[0]
+        result.delete(toRemove.key)
+      }
+
+      return result
+    }
+
+    const acyclicEdges = breakAllCycles(deduped)
+
+    if (acyclicEdges.size === 0) return {} as EChartsCoreOption
+
+    // ── 第四步：Top N 截断 — 只保留贸易额最大的 N 条边 ──
+    // 236 国家 + 1083 条边太密，只展示核心贸易流（Top 30 覆盖约 55% 总贸易额）
+    const MAX_EDGES = 35
+    let topEdges = acyclicEdges
+    if (acyclicEdges.size > MAX_EDGES) {
+      const sorted = Array.from(acyclicEdges.entries()).sort((a, b) => b[1] - a[1])
+      topEdges = new Map(sorted.slice(0, MAX_EDGES))
+    }
+
+    // ── 第五步：构建节点和链接 ──
     const reporterSet = new Set<string>()
     const partnerSet = new Set<string>()
 
-    for (const key of deduped.keys()) {
+    for (const key of topEdges.keys()) {
       const [src, tgt] = key.split('→')
       reporterSet.add(src)
       partnerSet.add(tgt)
@@ -125,12 +207,12 @@
       ...partnersOnly.map((name) => ({ name, itemStyle: { color: '#10b981' } }))
     ]
 
-    const links = Array.from(deduped.entries()).map(([key, value]) => {
+    const links = Array.from(topEdges.entries()).map(([key, value]) => {
       const [source, target] = key.split('→')
       return { source, target, value: Math.round(value) }
     })
 
-    // ── 第四步：按贸易额降序排列 links（大额连线渲染在底层，视觉更清晰）──
+    // ── 第六步：按贸易额降序排列 links（大额连线渲染在底层，视觉更清晰）──
     links.sort((a, b) => b.value - a.value)
 
     return {

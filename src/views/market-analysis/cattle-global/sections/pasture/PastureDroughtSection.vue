@@ -56,13 +56,22 @@
         :title="`${indicatorConfig[indicator]?.label || indicator} — ${regionLabel}`"
         :meta="{
           frequency: '月度',
-          source: 'ERA5-Land / Copernicus',
+          source: indicator === 'spei' ? 'ERA5-Land / SPEIbase' : 'ERA5-Land / Copernicus',
           unit: indicatorConfig[indicator]?.unit || ''
         }"
         :option="getIndicatorOption(indicator)!"
         height="380px"
       />
     </template>
+
+    <!-- SPEI 数据覆盖范围提示 -->
+    <div
+      v-if="activeIndicators.includes('spei') && speiData && speiData.length > 0"
+      class="spei-info-banner"
+    >
+      <span class="info-icon">⚠️</span>
+      <span>SPEI 数据仅覆盖 4/8 牧区（巴西、阿根廷、澳大利亚），其他牧区暂无数据</span>
+    </div>
 
     <div v-if="activeIndicators.length === 0" class="section-empty">
       <span class="empty-text">请至少选择一个指标</span>
@@ -75,12 +84,13 @@
   import type { EChartsCoreOption } from 'echarts/core'
   import ChainSection from '../../components/charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
-  import type { PastureDroughtPoint } from '@/types/cattle-global'
+  import type { PastureDroughtPoint, PastureSpeiPoint } from '@/types/cattle-global'
 
   defineOptions({ name: 'PastureDroughtSection' })
 
   const props = defineProps<{
     data?: PastureDroughtPoint[] | null
+    speiData?: PastureSpeiPoint[] | null
     open: boolean
   }>()
 
@@ -88,27 +98,33 @@
     (e: 'update:open', value: boolean): void
   }>()
 
-  type IndicatorKey = 'droughtScore' | 'precipAnomaly' | 'tempAnomaly'
+  type IndicatorKey = 'droughtScore' | 'precipAnomaly' | 'tempAnomaly' | 'spei'
 
   const INDICATOR_OPTIONS = [
     { value: 'droughtScore' as IndicatorKey, label: '干旱指数' },
     { value: 'precipAnomaly' as IndicatorKey, label: '降水异常' },
-    { value: 'tempAnomaly' as IndicatorKey, label: '温度异常' }
+    { value: 'tempAnomaly' as IndicatorKey, label: '温度异常' },
+    { value: 'spei' as IndicatorKey, label: 'SPEI (4牧区)' }
   ] as const
 
   const indicatorConfig: Record<IndicatorKey, { label: string; unit: string }> = {
     droughtScore: { label: '干旱指数', unit: '指数' },
     precipAnomaly: { label: '降水异常', unit: 'mm' },
-    tempAnomaly: { label: '温度异常', unit: '°C' }
+    tempAnomaly: { label: '温度异常', unit: '°C' },
+    spei: { label: 'SPEI', unit: '指数' }
   }
 
   const activeIndicators = ref<IndicatorKey[]>(['droughtScore', 'precipAnomaly', 'tempAnomaly'])
   const selectedRegions = ref<string[]>([])
 
+  // SPEI 仅覆盖的 4 个牧区
+  const SPEI_REGIONS = ['巴西南部', '巴西中西部', '阿根廷潘帕斯', '澳大利亚东部']
+
   const availableRegions = computed(() => {
-    if (!props.data) return []
+    const sourceData = activeIndicators.value.includes('spei') ? props.speiData : props.data
+    if (!sourceData) return []
     const set = new Set<string>()
-    for (const p of props.data) {
+    for (const p of sourceData) {
       set.add(p.region)
     }
     return Array.from(set).sort()
@@ -144,7 +160,9 @@
   ]
 
   function getIndicatorOption(indicator: IndicatorKey): EChartsCoreOption | null {
-    if (!props.data || props.data.length === 0) return null
+    // SPEI 使用独立数据源
+    const sourceData = indicator === 'spei' ? props.speiData : props.data
+    if (!sourceData || sourceData.length === 0) return null
 
     const targetRegions =
       selectedRegions.value.length > 0 ? selectedRegions.value : availableRegions.value
@@ -153,12 +171,16 @@
 
     // 为每个区域构建时间序列
     const regionDateMap = new Map<string, Map<string, number[]>>()
-    for (const p of props.data) {
+    for (const p of sourceData) {
       if (!targetRegions.includes(p.region)) continue
       if (!regionDateMap.has(p.region)) regionDateMap.set(p.region, new Map())
       const dateMap = regionDateMap.get(p.region)!
       if (!dateMap.has(p.date)) dateMap.set(p.date, [])
-      dateMap.get(p.date)!.push(p[indicator] as number)
+      const val =
+        indicator === 'spei'
+          ? (p as PastureSpeiPoint).spei
+          : ((p as PastureDroughtPoint)[indicator as keyof PastureDroughtPoint] as number)
+      dateMap.get(p.date)!.push(val)
     }
 
     // 收集所有日期并排序
@@ -200,7 +222,12 @@
           let html = `<div style="font-weight:600;margin-bottom:4px">${date}</div>`
           for (const item of params) {
             const val = typeof item.data === 'number' ? item.data.toFixed(3) : '--'
-            html += `<div style="margin-top:2px">${item.marker} ${item.seriesName}：${val} ${config.unit}</div>`
+            let suffix = ''
+            if (indicator === 'spei' && typeof item.data === 'number') {
+              const severity = getSpeiSeverity(item.data)
+              suffix = ` (${severity})`
+            }
+            html += `<div style="margin-top:2px">${item.marker} ${item.seriesName}：${val} ${config.unit}${suffix}</div>`
           }
           return html
         }
@@ -234,6 +261,18 @@
       },
       series
     } as EChartsCoreOption
+  }
+
+  function getSpeiSeverity(spei: number): string {
+    if (spei <= -2.0) return '极端干旱'
+    if (spei <= -1.5) return '严重干旱'
+    if (spei <= -1.0) return '中度干旱'
+    if (spei <= -0.5) return '轻微干旱'
+    if (spei <= 0.5) return '正常'
+    if (spei <= 1.0) return '轻微湿润'
+    if (spei <= 1.5) return '中度湿润'
+    if (spei <= 2.0) return '严重湿润'
+    return '极端湿润'
   }
 
   function onFilterChange() {
@@ -275,5 +314,24 @@
   .empty-text {
     font-size: 14px;
     color: var(--text-muted, #999);
+  }
+
+  .spei-info-banner {
+    display: flex;
+    grid-column: 1 / -1;
+    gap: 6px;
+    align-items: center;
+    padding: 8px 12px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--text-warning, #92400e);
+    background: var(--bg-warning-soft, #fffbeb);
+    border: 1px solid var(--border-warning, #fcd34d);
+    border-radius: 6px;
+
+    .info-icon {
+      flex-shrink: 0;
+      font-size: 14px;
+    }
   }
 </style>

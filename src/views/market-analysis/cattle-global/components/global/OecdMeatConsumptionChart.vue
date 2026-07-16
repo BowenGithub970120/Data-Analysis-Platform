@@ -95,11 +95,14 @@
       const displayName = meta?.name ?? code
 
       // 历史数据（实线）
+      // 注意：xAxis 是 category 类型，data 元素是字符串年份。
+      // series data 使用 [xValue, yValue] 格式时，xValue 必须与 xAxis.data 中的类别名精确匹配。
+      // r.year 是 number，需转为 String 以匹配 allYears.map(String) 的类别名。
       if (historical.length > 0) {
         series.push({
           name: displayName,
           type: 'line',
-          data: historical.map((r) => [r.year, r.value]),
+          data: historical.map((r) => [String(r.year), r.value]),
           smooth: true,
           symbol: 'circle',
           symbolSize: 4,
@@ -111,9 +114,9 @@
       // 预测数据（虚线），从最后一个历史点连接
       if (forecast.length > 0) {
         const lastHist = historical.length > 0 ? historical[historical.length - 1] : null
-        const forecastData: [number, number][] = []
-        if (lastHist) forecastData.push([lastHist.year, lastHist.value])
-        forecastData.push(...forecast.map((r) => [r.year, r.value] as [number, number]))
+        const forecastData: [string, number][] = []
+        if (lastHist) forecastData.push([String(lastHist.year), lastHist.value])
+        forecastData.push(...forecast.map((r) => [String(r.year), r.value] as [string, number]))
 
         series.push({
           name: displayName,

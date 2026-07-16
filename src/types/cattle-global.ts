@@ -778,6 +778,8 @@ export interface ClimateData {
   pastureWeatherDaily: PastureWeatherDailyPoint[]
   /** F7 牧区月度天气 */
   pastureWeatherMonthly: PastureWeatherMonthlyPoint[]
+  /** F8 NASS 美国牧场状况评级 */
+  nassPastureCondition?: NassPastureConditionPoint[]
 }
 
 // ── B3 期货连续合约组（BrazilDashboard 用） ──
@@ -1378,6 +1380,15 @@ export interface PastureWeatherMonthlyPoint {
   precipSum: number
   humidityMean: number
   thiDaysGt72: number // 月内 THI > 72 的天数（热应激指标）
+}
+
+/** NASS 美国牧场状况评级（USDA 官方周度数据） */
+export interface NassPastureConditionPoint {
+  date: string // week_ending
+  stateCode: string // state_code (e.g. 'TX', 'US')
+  stateName: string // state_name (e.g. 'Texas')
+  conditionClass: string // EXCELLENT | GOOD | FAIR | POOR | VERY_POOR
+  value: number // 百分比
 }
 
 // ── OECD 牛肉人均消费量 (GlobalDashboard 顶端图表用, 2026-07 新增) ──

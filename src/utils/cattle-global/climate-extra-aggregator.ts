@@ -13,7 +13,8 @@ import type {
   PastureNdviPoint,
   PastureSpeiPoint,
   PastureWeatherDailyPoint,
-  PastureWeatherMonthlyPoint
+  PastureWeatherMonthlyPoint,
+  NassPastureConditionPoint
 } from '@/types/cattle-global'
 
 /**
@@ -151,4 +152,22 @@ export function extractPastureWeatherMonthly(
       thiDaysGt72: Number(row.thi_days_gt72)
     }))
     .sort((a, b) => a.date.localeCompare(b.date) || a.region.localeCompare(b.region))
+}
+
+/**
+ * 从 nass_pasture_condition 表构建 NassPastureConditionPoint[]
+ * 表字段: id, state_code, state_name, year, week_ending, condition_class, value
+ */
+export function extractNassPastureCondition(
+  rows: Record<string, unknown>[]
+): NassPastureConditionPoint[] {
+  return rows
+    .map((row) => ({
+      date: row.week_ending as string,
+      stateCode: row.state_code as string,
+      stateName: (row.state_name as string) || '',
+      conditionClass: row.condition_class as string,
+      value: Number(row.value)
+    }))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.stateCode.localeCompare(b.stateCode))
 }
