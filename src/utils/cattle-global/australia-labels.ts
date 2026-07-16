@@ -6,6 +6,28 @@
 
 /** MLA 活牛价格指标 → 中文 */
 export const MLA_INDICATOR_LABELS: Record<string, string> = {
+  // 核心牛指标
+  'Eastern Young Cattle Indicator': '东部幼牛指标 (EYCI)',
+  'Western Young Cattle Indicator': '西部幼牛指标 (WYCI)',
+  'Online Young Cattle Indicator': '线上幼牛指标 (OYCI)',
+  'National Young Cattle Indicator': '全国幼牛指标 (NYCI)',
+  'National Feeder Steer Indicator': '全国育肥阉牛指标',
+  'National Heavy Steer Indicator': '全国重型阉牛指标',
+  'National Processor Cow Indicator': '全国加工母牛指标',
+  'National Feeder Heifer Indicator': '全国育肥小母牛指标',
+  'National Heavy Dairy Cow Indicator': '全国重型乳用母牛指标',
+  'National Restocker Yearling Steer Indicator': '全国补栏一岁阉牛指标',
+  'National Restocker Yearling Heifer Indicator': '全国补栏一岁小母牛指标',
+  // 非牛指标（不显示但保留翻译）
+  'National Trade Lamb Indicator': '全国贸易羔羊指标',
+  'National Restocker Lamb Indicator': '全国补栏羔羊指标',
+  'National Mutton Indicator': '全国羊肉指标',
+  'National Light Lamb Indicator': '全国轻型羔羊指标',
+  'National Heavy Lamb Indicator': '全国重型羔羊指标',
+  'National Merino Lamb Indicator': '全国美利奴羔羊指标',
+  'Online Lamb Indicator': '线上羔羊指标',
+  'Online Sheep Indicator': '线上绵羊指标',
+  // 短名兼容
   EYCI: '东部幼牛指标 (EYCI)',
   WYCI: '西部幼牛指标 (WYCI)',
   NRSI: '全国育肥牛指标 (NRSI)',
@@ -106,10 +128,14 @@ export const MLA_YARDING_CATEGORY_LABELS: Record<string, string> = {
 
 /** MLA 牛种类别（category）→ 中文 */
 export const MLA_CATEGORY_LABELS: Record<string, string> = {
+  // 牛类
   Cattle: '牛',
   Calves: '犊牛',
+  'Cattle (Excl. Calves)': '牛（不含犊牛）',
   'Cattle (excl. calves)': '牛（不含犊牛）',
+  'Bulls, Bullocks And Steers': '公牛/阉牛',
   'Bulls, bullocks and steers': '公牛/阉牛',
+  'Cows And Heifers': '母牛/小母牛',
   'Cows and heifers': '母牛/小母牛',
   Bull: '公牛',
   Cow: '母牛',
@@ -117,7 +143,13 @@ export const MLA_CATEGORY_LABELS: Record<string, string> = {
   Heifer: '小母牛',
   Vealer: '犊牛',
   'Yearling Steer': '一岁阉牛',
-  'Yearling Heifer': '一岁小母牛'
+  'Yearling Heifer': '一岁小母牛',
+  // 非牛类（不显示但保留翻译）
+  Sheep: '绵羊',
+  Pigs: '猪',
+  Lambs: '羔羊',
+  Chickens: '鸡',
+  'Total Red Meat': '红肉总计'
 }
 
 /** MLA 屠宰类型（report_type）→ 中文 */

@@ -104,6 +104,27 @@ function extractMlaSlaughterProd(raw: any[]): {
 
     const reportType = String(row.report_type || '').trim()
     const category = String(row.category || 'Other').trim()
+
+    // 只保留牛类（排除 Sheep/Pigs/Lambs/Chickens/Total Red Meat）
+    const CATTLE_CATEGORIES = new Set([
+      'Cattle',
+      'Calves',
+      'Cattle (Excl. Calves)',
+      'Cattle (excl. calves)',
+      'Bulls, Bullocks And Steers',
+      'Bulls, bullocks and steers',
+      'Cows And Heifers',
+      'Cows and heifers',
+      'Bull',
+      'Cow',
+      'Steer',
+      'Heifer',
+      'Vealer',
+      'Yearling Steer',
+      'Yearling Heifer'
+    ])
+    if (!CATTLE_CATEGORIES.has(category)) continue
+
     const value = Number(row.value_amt)
     if (isNaN(value)) continue
 
@@ -284,6 +305,20 @@ export async function loadAustraliaDashboardData(
   for (const row of report5Raw) {
     const indicator: string | undefined = row.indicator_desc || row.indicator
     if (!indicator) continue
+
+    // 只保留牛类指标（排除 Lamb/Mutton/Sheep）
+    const NON_CATTLE_INDICATORS = new Set([
+      'National Trade Lamb Indicator',
+      'National Restocker Lamb Indicator',
+      'National Mutton Indicator',
+      'National Light Lamb Indicator',
+      'National Heavy Lamb Indicator',
+      'National Merino Lamb Indicator',
+      'Online Lamb Indicator',
+      'Online Sheep Indicator'
+    ])
+    if (NON_CATTLE_INDICATORS.has(indicator)) continue
+
     const dateStr: string = String(row.calendar_date || row.date || '')
     const val = Number(row.indicator_value)
     if (!dateStr || isNaN(val)) continue
