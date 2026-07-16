@@ -89,8 +89,8 @@ async def get_cftc_cot(
         }
     """
     commodity_map = {
-        "live_cattle": "057642",
-        "feeder_cattle": "061641",
+        "live_cattle": "057",
+        "feeder_cattle": "061",
     }
 
     result: dict[str, list[dict]] = {}
@@ -113,7 +113,7 @@ async def get_cftc_cot(
                    managed_money_long, managed_money_short,
                    prod_merc_long, prod_merc_short,
                    other_rept_long, other_rept_short,
-                   nonrept_long, nonrept_short
+                   total_long, total_short
             FROM cftc_cot
             WHERE {" AND ".join(where)}
             ORDER BY report_date ASC
