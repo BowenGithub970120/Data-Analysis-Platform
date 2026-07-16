@@ -209,7 +209,7 @@ async def get_pdsi(
     if states:
         state_list = [s.strip().upper() for s in states.split(",") if s.strip()]
         placeholders = ",".join("?" for _ in state_list)
-        where.append(f"state IN ({placeholders})")
+        where.append(f"state_code IN ({placeholders})")
         params.extend(state_list)
 
     if start:
@@ -220,7 +220,7 @@ async def get_pdsi(
         params.append(int(end))
 
     sql = f"""
-        SELECT state, year, month, pdsi,
+        SELECT state_name AS state, year, month, pdsi,
                (year || '-' || substr('0' || month, -2) || '-01') AS date
         FROM us_pdsi_state
         WHERE {" AND ".join(where)}
@@ -312,7 +312,10 @@ async def get_ndvi(
         params.append(int(end))
 
     sql = f"""
-        SELECT region, year, month, gwetprof, evland, t2m,
+        SELECT region, year, month,
+               soil_moisture AS gwetprof,
+               evapotranspiration AS evland,
+               temp AS t2m,
                (year || '-' || substr('0' || month, -2) || '-01') AS date
         FROM pasture_ndvi
         WHERE {" AND ".join(where)}

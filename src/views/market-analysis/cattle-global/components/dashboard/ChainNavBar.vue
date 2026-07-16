@@ -79,7 +79,6 @@
     'balance-sheet': '📊',
     'climate-index': '🌍',
     'trade-flow': '🚢',
-    'fao-supply': '📋',
     cftc: '📊',
     nass: '🌾',
     'boxed-beef': '🥩',
@@ -346,6 +345,14 @@
     &.chain-navbar__btn--analog {
       background: #a855f7;
       border-color: #a855f7;
+    }
+
+    // 全球仪表盘
+    &.chain-navbar__btn--china,
+    &.chain-navbar__btn--balance-sheet,
+    &.chain-navbar__btn--trade-flow {
+      background: #ef4444;
+      border-color: #ef4444;
     }
   }
 

@@ -1,24 +1,25 @@
 <!--
-  AustraliaNlrsSlaughterSection — NLRS 屠宰 Section (MLA Report 10)
+  AustraliaNlrsSlaughterSection — NLRS 屠宰（纯内容组件，不含 ChainSection 包裹）
 
-  图表: 堆叠柱状图 — 按州 × 物种的屠宰量
+  图表: 2 个堆叠柱状图 — 按州拆分：牛（Cattle）和犊牛（Calves）
+
+  由 AustraliaSlaughterComposite 组合使用。
 -->
 <template>
-  <ChainSection
-    chain="slaughter"
-    title="NLRS 屠宰"
-    :count="chartCount"
-    :open="open"
-    @update:open="(v: boolean) => emit('update:open', v)"
-  >
-    <ChartTableCard
-      v-if="stackedOption"
-      title="NLRS 屠宰量（按州 × 物种）"
-      :meta="{ frequency: '月度', source: 'MLA', unit: '头' }"
-      :option="stackedOption"
-      height="420px"
-    />
-  </ChainSection>
+  <ChartTableCard
+    v-if="cattleOption"
+    title="NLRS 屠宰量（牛）"
+    :meta="{ frequency: '月度', source: 'MLA', unit: '头' }"
+    :option="cattleOption"
+    height="420px"
+  />
+  <ChartTableCard
+    v-if="calvesOption"
+    title="NLRS 屠宰量（犊牛）"
+    :meta="{ frequency: '月度', source: 'MLA', unit: '头' }"
+    :option="calvesOption"
+    height="420px"
+  />
 </template>
 
 <script setup lang="ts">
@@ -26,48 +27,53 @@
 
   import { computed } from 'vue'
   import type { AustraliaDashboardData } from '@/utils/cattle-global/australia-data'
-  import { MLA_STATE_LABELS, MLA_SPECIES_LABELS } from '@/utils/cattle-global/australia-labels'
-  import ChainSection from '../charts/ChainSection.vue'
+  import { MLA_STATE_LABELS } from '@/utils/cattle-global/australia-labels'
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
   import { buildStackedBarChart } from '@/utils/cattle-global/echarts-builder'
 
   const props = defineProps<{
     data: AustraliaDashboardData
-    open: boolean
   }>()
 
-  const emit = defineEmits<{
-    'update:open': [v: boolean]
-  }>()
-
-  const chartCount = computed(() => {
-    return stackedOption.value ? 1 : 0
-  })
-
-  // ── 翻译 categories: key 格式为 "STATE_Species" → "州名_物种名" ──
-  function translateNlrsCategories(
-    items: typeof props.data.nlrsSlaughter
+  // ── 过滤指定物种的数据，翻译 state → 中文 ──
+  function filterSpecies(
+    items: typeof props.data.nlrsSlaughter,
+    speciesId: string
   ): typeof props.data.nlrsSlaughter {
     return items.map((item) => {
-      const translated: Record<string, number> = {}
+      const filtered: Record<string, number> = {}
       for (const [key, val] of Object.entries(item.categories)) {
         const parts = key.split('_')
         const stateCode = parts[0]
-        const speciesId = parts.slice(1).join('_')
-        const stateLabel = MLA_STATE_LABELS[stateCode] || stateCode
-        const speciesLabel = MLA_SPECIES_LABELS[speciesId] || speciesId
-        translated[`${stateLabel}·${speciesLabel}`] = val
+        const species = parts.slice(1).join('_')
+        if (species !== speciesId) continue
+        filtered[MLA_STATE_LABELS[stateCode] || stateCode] = val
       }
-      return { date: item.date, categories: translated }
+      return { date: item.date, categories: filtered }
     })
   }
 
-  // ── 堆叠柱状图 ──
-  const stackedOption = computed(() => {
+  // ── 牛（Cattle）堆叠柱状图 ──
+  const cattleOption = computed(() => {
     const d = props.data
-    if (!d || !d.nlrsSlaughter?.length) return null
-    const translated = translateNlrsCategories(d.nlrsSlaughter)
-    return buildStackedBarChart(translated, {
+    if (!d?.nlrsSlaughter?.length) return null
+    const cattleData = filterSpecies(d.nlrsSlaughter, 'Cattle')
+    // 检查是否有数据
+    if (cattleData.every((item) => Object.keys(item.categories).length === 0)) return null
+    return buildStackedBarChart(cattleData, {
+      frequency: '月度',
+      source: 'MLA',
+      unit: '头'
+    })
+  })
+
+  // ── 犊牛（Calves）堆叠柱状图 ──
+  const calvesOption = computed(() => {
+    const d = props.data
+    if (!d?.nlrsSlaughter?.length) return null
+    const calvesData = filterSpecies(d.nlrsSlaughter, 'Calves')
+    if (calvesData.every((item) => Object.keys(item.categories).length === 0)) return null
+    return buildStackedBarChart(calvesData, {
       frequency: '月度',
       source: 'MLA',
       unit: '头'

@@ -1,7 +1,7 @@
 <template>
   <ChainSection
     chain="midstream"
-    title="中游 · 屠宰 / 产量 / 存栏"
+    :title="chainTitle || '中游 · 屠宰 / 产量 / 存栏'"
     :count="chartCount"
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"
@@ -48,7 +48,7 @@
   import CountryEmptyState from '../empty/CountryEmptyState.vue'
   import { useMidstreamCards } from '../../composables/use-midstream-cards'
 
-  const props = defineProps<CountrySectionProps & { open: boolean }>()
+  const props = defineProps<CountrySectionProps & { open: boolean; chainTitle?: string }>()
 
   defineEmits<{
     'update:open': [v: boolean]

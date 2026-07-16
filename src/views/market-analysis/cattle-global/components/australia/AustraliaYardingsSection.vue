@@ -1,77 +1,72 @@
 <!--
-  AustraliaYardingsSection — 澳洲拍卖场交易量 Section
+  AustraliaYardingsSection — 澳洲拍卖场交易量（纯内容组件，不含 ChainSection 包裹）
+
   图表：拍卖场 × 州 × 类别分组柱状图
   支持州筛选 + 类别筛选
+
+  由 AustraliaExportComposite 组合使用。
 -->
 <template>
-  <ChainSection
-    chain="slaughter"
-    title="拍卖场交易"
-    :count="chartCount"
-    :open="open"
-    @update:open="(v: boolean) => emit('update:open', v)"
+  <!-- 1. 按州分组柱状图 -->
+  <ChartTableCard
+    v-if="stateBarOption"
+    title="各州拍卖场交易量"
+    :meta="{ frequency: '月度', source: 'MLA', unit: '头' }"
+    :option="stateBarOption"
+    height="380px"
   >
-    <!-- 1. 按州分组柱状图 -->
-    <ChartTableCard
-      v-if="stateBarOption"
-      title="各州拍卖场交易量"
-      :meta="{ frequency: '月度', source: 'MLA', unit: '头' }"
-      :option="stateBarOption"
-      height="380px"
-    >
-      <template #actions>
-        <el-select
-          v-model="selectedCategory"
-          size="small"
-          placeholder="选择类别"
-          style="width: 160px"
-          clearable
-        >
-          <el-option
-            v-for="cat in availableCategories"
-            :key="cat"
-            :label="MLA_YARDING_CATEGORY_LABELS[cat] || cat"
-            :value="cat"
-          />
-        </el-select>
-      </template>
-    </ChartTableCard>
+    <template #actions>
+      <el-select
+        v-model="selectedCategory"
+        size="small"
+        placeholder="选择类别"
+        style="width: 160px"
+        clearable
+      >
+        <el-option
+          v-for="cat in availableCategories"
+          :key="cat"
+          :label="MLA_YARDING_CATEGORY_LABELS[cat] || cat"
+          :value="cat"
+        />
+      </el-select>
+    </template>
+  </ChartTableCard>
 
-    <!-- 2. 按拍卖场分组柱状图 -->
-    <ChartTableCard
-      v-if="saleyardBarOption"
-      title="各拍卖场交易量"
-      :meta="{ frequency: '月度', source: 'MLA', unit: '头' }"
-      :option="saleyardBarOption"
-      height="380px"
-    >
-      <template #actions>
-        <el-select
-          v-model="selectedState"
-          size="small"
-          placeholder="选择州"
-          style="width: 140px"
-          clearable
-        >
-          <el-option
-            v-for="st in availableStates"
-            :key="st"
-            :label="MLA_STATE_LABELS[st] || st"
-            :value="st"
-          />
-        </el-select>
-      </template>
-    </ChartTableCard>
+  <!-- 2. 按拍卖场分组柱状图 -->
+  <ChartTableCard
+    v-if="saleyardBarOption"
+    title="各拍卖场交易量"
+    :meta="{ frequency: '月度', source: 'MLA', unit: '头' }"
+    :option="saleyardBarOption"
+    height="380px"
+  >
+    <template #actions>
+      <el-select
+        v-model="selectedState"
+        size="small"
+        placeholder="选择州"
+        style="width: 140px"
+        clearable
+      >
+        <el-option
+          v-for="st in availableStates"
+          :key="st"
+          :label="MLA_STATE_LABELS[st] || st"
+          :value="st"
+        />
+      </el-select>
+    </template>
+  </ChartTableCard>
 
-    <!-- 3. 时间序列折线图 -->
-    <ChartTableCard
-      v-if="timeSeriesOption"
-      title="拍卖场交易量趋势"
-      :meta="{ frequency: '月度', source: 'MLA', unit: '头' }"
-      :option="timeSeriesOption"
-      height="380px"
-    />
-  </ChainSection>
+  <!-- 3. 时间序列折线图 -->
+  <ChartTableCard
+    v-if="timeSeriesOption"
+    title="拍卖场交易量趋势"
+    :meta="{ frequency: '月度', source: 'MLA', unit: '头' }"
+    :option="timeSeriesOption"
+    height="380px"
+  />
 </template>
 
 <script setup lang="ts">
@@ -84,17 +79,11 @@
     MLA_STATE_LABELS,
     MLA_YARDING_CATEGORY_LABELS
   } from '@/utils/cattle-global/australia-labels'
-  import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
   import { buildGroupedBarChart, buildMultiLineChart } from '@/utils/cattle-global/echarts-builder'
 
   const props = defineProps<{
     data: AustraliaDashboardData
-    open: boolean
-  }>()
-
-  const emit = defineEmits<{
-    'update:open': [v: boolean]
   }>()
 
   // ── 响应式状态 ──
@@ -125,14 +114,6 @@
     },
     { immediate: true }
   )
-
-  const chartCount = computed(() => {
-    let n = 0
-    if (stateBarOption.value) n++
-    if (saleyardBarOption.value) n++
-    if (timeSeriesOption.value) n++
-    return n
-  })
 
   // ── 聚合辅助：按 state 聚合 headCount ──
   function aggregateByState(

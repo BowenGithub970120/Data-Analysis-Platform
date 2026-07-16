@@ -1,7 +1,7 @@
 <template>
   <ChainSection
     chain="upstream"
-    title="上游 · 国际基准与贸易"
+    :title="chainTitle || '上游 · 国际基准与贸易'"
     :count="chartCount"
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"
@@ -87,7 +87,7 @@
     buildMultiLineChart
   } from '@/utils/cattle-global/echarts-builder'
 
-  const props = defineProps<CountrySectionProps & { open: boolean }>()
+  const props = defineProps<CountrySectionProps & { open: boolean; chainTitle?: string }>()
 
   defineEmits<{
     'update:open': [v: boolean]

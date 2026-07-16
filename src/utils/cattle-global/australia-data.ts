@@ -104,6 +104,10 @@ function extractMlaSlaughterProd(raw: any[]): {
 
     const reportType = String(row.report_type || '').trim()
     const category = String(row.category || 'Other').trim()
+    const locationId = String(row.location_id || '').trim()
+
+    // 排除 Australia 合计行（避免与各州数据重复堆叠）
+    if (locationId === 'Australia') continue
 
     // 只保留牛类（排除 Sheep/Pigs/Lambs/Chickens/Total Red Meat）
     const CATTLE_CATEGORIES = new Set([

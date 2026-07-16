@@ -15,9 +15,14 @@
  *   - 单国失败 → fallback 空结构 + warning(不阻塞其他)
  *   - 中国失败 → 抛错(中国是核心板块)
  */
-import type { GlobalAggregatedData, CountryBalanceSheet, GlobalExtendedData } from '@/types/cattle-global'
+import type {
+  GlobalAggregatedData,
+  CountryBalanceSheet,
+  GlobalExtendedData,
+  ComtradeFlowPoint
+} from '@/types/cattle-global'
 import { getCountryBalanceSheet, getChinaTableData, getChinaKpi } from '@/api/market/global-balance'
-import { getPdsi, getSpei, getNdvi } from '@/api/market/cattle-global'
+import { getPdsi, getSpei, getNdvi, getTableData } from '@/api/market/cattle-global'
 import { TARGET_COUNTRIES_PSD } from './global-target-countries'
 
 export async function aggregateGlobalData(
@@ -80,11 +85,70 @@ export async function aggregateGlobalData(
     warnings.push(`气候指数数据加载失败: ${e instanceof Error ? e.message : String(e)}`)
   }
 
+  // ── 5. Comtrade 贸易流向数据 ──
+  let comtradeFlows: ComtradeFlowPoint[] | null = null
+  try {
+    // BUGFIX: 桑基图需要 reporter→partner 流向数据
+    // comtrade_trade 只有 reporter 信息（无 partner），改用 comtrade_trade_by_partner 表
+    const comtradeRes = await getTableData('comtrade', 'comtrade_trade_by_partner', 1, 50000)
+
+    // getTableData 返回 QueryResult，rows 是 any[][]（二维数组），需结合 columns 重建对象
+    const comtradeCols = comtradeRes.columns.map((c) => c.name)
+
+    // ── Comtrade by_partner: 正确映射 reporter + partner ──
+    comtradeFlows = (comtradeRes.rows || []).map((row: any[]) => {
+      const obj = Object.fromEntries(comtradeCols.map((col, i) => [col, row[i]]))
+      const rawFlow = obj.flow
+      let flow: 'import' | 'export'
+      // rawFlow 可能是数字(1/2)、完整单词("import"/"export")、或 Comtrade 单字母码("M"/"X")
+      if (
+        rawFlow === 1 ||
+        rawFlow === '1' ||
+        rawFlow === 'import' ||
+        rawFlow === 'Import' ||
+        rawFlow === 'M'
+      ) {
+        flow = 'import'
+      } else if (
+        rawFlow === 2 ||
+        rawFlow === '2' ||
+        rawFlow === 'export' ||
+        rawFlow === 'Export' ||
+        rawFlow === 'X'
+      ) {
+        flow = 'export'
+      } else {
+        flow = 'import' // fallback
+      }
+      return {
+        reporter: obj.reporter_name || '',
+        partner: obj.partner_name_cn || obj.partner_name_en || '',
+        commodity: String(obj.hs_code || ''),
+        flow,
+        value_usd: Number(obj.value_usd || 0),
+        netweight_kg: Number(obj.qty_kg || 0),
+        year: Number(obj.year || 0),
+        month: 0 // 该表无 month 列
+      } as ComtradeFlowPoint
+    })
+
+    if (comtradeFlows.length === 0) comtradeFlows = null
+  } catch (e: unknown) {
+    warnings.push(`Comtrade 数据加载失败: ${e instanceof Error ? e.message : String(e)}`)
+  }
+
+  // 将 Comtrade 合并到 extended
+  const finalExtended: GlobalExtendedData = {
+    ...extended,
+    comtradeFlows,
+    faoSupplyDemand: null
+  }
+
   return {
     countries,
     chinaTable,
     chinaKpi,
     warnings,
-    extended
+    extended: finalExtended
   }
 }

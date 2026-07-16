@@ -47,10 +47,6 @@ import TeleconnectionSection from '../climate/TeleconnectionSection.vue'
 import MonitorSection from '../climate/MonitorSection.vue'
 import AnalogSection from '../climate/AnalogSection.vue'
 
-// ── 气候扩展 section（T04：牧区干旱 / 牧区天气）──
-import PastureDroughtSection from '../climate/PastureDroughtSection.vue'
-import PastureWeatherSection from '../climate/PastureWeatherSection.vue'
-
 // ── 全球供需 dashboard section 组件 (2026-07-11 新增) ──
 import BalanceSheetSection from '../global/BalanceSheetSection.vue'
 import ChinaBeefSection from '../global/ChinaBeefSection.vue'
@@ -60,9 +56,8 @@ import PdsiSection from '../../sections/global/PdsiSection.vue'
 import SpeiSection from '../../sections/global/SpeiSection.vue'
 import NdviSection from '../../sections/global/NdviSection.vue'
 
-// ── T05: 全球贸易流向 + FAO 供需 section 组件 ──
+// ── T05: 全球贸易流向 section 组件 ──
 import ComtradeSection from '../../sections/global/ComtradeSection.vue'
-import FaoSection from '../../sections/global/FaoSection.vue'
 
 // ── USA 5段 Composite 组件 ──
 import USAFeedComposite from '../us/USAFeedComposite.vue'
@@ -71,13 +66,11 @@ import USASlaughterComposite from '../us/USASlaughterComposite.vue'
 import USABeefPriceComposite from '../us/USABeefPriceComposite.vue'
 import USAExportComposite from '../us/USAExportComposite.vue'
 
-// ── Australia MLA 专属 section 组件 ──
-import AustraliaLiveCattlePricesSection from '../australia/AustraliaLiveCattlePricesSection.vue'
-import AustraliaExportsSection from '../australia/AustraliaExportsSection.vue'
-import AustraliaYardingsSection from '../australia/AustraliaYardingsSection.vue'
-import AustraliaSlaughterProdSection from '../australia/AustraliaSlaughterProdSection.vue'
-import AustraliaGlobalCattleSection from '../australia/AustraliaGlobalCattleSection.vue'
-import AustraliaNlrsSlaughterSection from '../australia/AustraliaNlrsSlaughterSection.vue'
+// ── Australia Composite 组件（合并通用 + MLA 数据源）──
+import AustraliaLiveCattleComposite from '../australia/AustraliaLiveCattleComposite.vue'
+import AustraliaSlaughterComposite from '../australia/AustraliaSlaughterComposite.vue'
+import AustraliaBeefPriceComposite from '../australia/AustraliaBeefPriceComposite.vue'
+import AustraliaExportComposite from '../australia/AustraliaExportComposite.vue'
 
 /** 7 国 PS&D deep dive 国家清单(与后端 usda_psd.TARGET_COUNTRIES 保持一致) */
 import { TARGET_COUNTRIES_PSD } from '@/utils/cattle-global/global-target-countries'
@@ -111,7 +104,6 @@ export type ChainType =
   | 'market-depth'
   // T05: 贸易流向 / FAO 供需 / 干旱监测
   | 'trade-flow'
-  | 'fao-supply'
   | 'drought'
   // v2.0 气候 Tab 重组：热带 / 年代际 / 遥相关
   | 'tropical'
@@ -365,13 +357,10 @@ export const CANADA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
 ])
 
 /**
- * Australia 5 段（合并通用 + MLA 数据源）
+ * Australia 5 段（v3 重组：使用 Composite 组件合并通用 + MLA 数据源）
  *
- * 每个段有 1-3 个 section 组件：
- *   - 通用 section（ForageSection/CountryUpstreamSection/...）：data 为 countryData 顶层
- *   - MLA section（AustraliaXxxSection）：data 为 countryData.mlaData，通过 dataKey: 'mlaData' 指定
- *
- * ChainNavBar 使用 groupByChain 去重，同一 chain 值的多个 section 合并为一个导航按钮。
+ * 每个 Composite 组件内部用一个 ChainSection 包裹，同时渲染通用 section 的子图 + MLA section 的子图。
+ * 数据通过 countryData 顶层传入（含 mlaData 字段），Composite 组件内部自行提取 data.mlaData。
  * 段序：S1饲料 → S2养殖(+MLA活牛价格) → S3屠宰(+MLA屠宰产量+NLRS) → S4消费(+MLA全球牛价) → S5出口(+MLA出口流向+拍卖场)
  */
 export const AUSTRALIA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
@@ -390,16 +379,8 @@ export const AUSTRALIA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     title: 'S2 养殖',
     navLabel: 'S2 养殖',
     defaultOpen: true,
-    component: CountryUpstreamSection,
-    props: { mode: 'live-cattle', countryId: 'australia' }
-  },
-  {
-    key: 'live-cattle-mla',
-    chain: 'live-cattle',
-    title: '活牛价格（MLA）',
-    defaultOpen: true,
-    component: AustraliaLiveCattlePricesSection,
-    props: { dataKey: 'mlaData' }
+    component: AustraliaLiveCattleComposite,
+    props: { countryId: 'australia' }
   },
   {
     key: 'slaughter',
@@ -407,24 +388,8 @@ export const AUSTRALIA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     title: 'S3 屠宰',
     navLabel: 'S3 屠宰',
     defaultOpen: true,
-    component: CountryMidstreamSection,
+    component: AustraliaSlaughterComposite,
     props: { countryId: 'australia' }
-  },
-  {
-    key: 'slaughter-mla',
-    chain: 'slaughter',
-    title: '屠宰与产量（MLA）',
-    defaultOpen: true,
-    component: AustraliaSlaughterProdSection,
-    props: { dataKey: 'mlaData' }
-  },
-  {
-    key: 'nlrs-slaughter',
-    chain: 'slaughter',
-    title: 'NLRS 屠宰（MLA）',
-    defaultOpen: true,
-    component: AustraliaNlrsSlaughterSection,
-    props: { dataKey: 'mlaData' }
   },
   {
     key: 'beef-price',
@@ -432,16 +397,8 @@ export const AUSTRALIA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     title: 'S4 消费',
     navLabel: 'S4 消费',
     defaultOpen: true,
-    component: CountryDownstreamSection,
+    component: AustraliaBeefPriceComposite,
     props: { countryId: 'australia' }
-  },
-  {
-    key: 'global-cattle',
-    chain: 'beef-price',
-    title: '全球牛价对比（MLA）',
-    defaultOpen: true,
-    component: AustraliaGlobalCattleSection,
-    props: { dataKey: 'mlaData' }
   },
   {
     key: 'export',
@@ -449,24 +406,8 @@ export const AUSTRALIA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     title: 'S5 出口',
     navLabel: 'S5 出口',
     defaultOpen: true,
-    component: CountryTradeSection,
+    component: AustraliaExportComposite,
     props: { countryId: 'australia' }
-  },
-  {
-    key: 'exports-mla',
-    chain: 'export',
-    title: '出口流向（MLA）',
-    defaultOpen: true,
-    component: AustraliaExportsSection,
-    props: { dataKey: 'mlaData' }
-  },
-  {
-    key: 'yardings',
-    chain: 'export',
-    title: '拍卖场交易（MLA）',
-    defaultOpen: true,
-    component: AustraliaYardingsSection,
-    props: { dataKey: 'mlaData' }
   }
 ])
 
@@ -623,22 +564,33 @@ export const CLIMATE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
 // Pasture Dashboard (牧区分析, 2026-07 从气候 Tab 独立)
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+/**
+ * 牧区分析 3 段（链类型 drought，2列布局与巴西 Tab 一致）
+ */
 export const PASTURE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
-    key: 'pasture-drought',
-    chain: 'climate-index',
-    title: '牧区干旱 — 干旱指数 / NDVI / SPEI',
-    navLabel: '牧区干旱',
+    key: 'pdsi',
+    chain: 'drought',
+    title: 'PDSI 干旱指数（美国18州）',
+    navLabel: 'PDSI',
     defaultOpen: true,
-    component: PastureDroughtSection
+    component: PdsiSection
   },
   {
-    key: 'pasture-weather',
-    chain: 'climate-index',
-    title: '牧区天气 — 日度 / 月度观测',
-    navLabel: '牧区天气',
+    key: 'spei',
+    chain: 'drought',
+    title: 'SPEI 标准化降水蒸散指数（8牧区）',
+    navLabel: 'SPEI',
     defaultOpen: true,
-    component: PastureWeatherSection
+    component: SpeiSection
+  },
+  {
+    key: 'ndvi',
+    chain: 'drought',
+    title: '牧区植被指数（8牧区土壤湿度/蒸散/温度）',
+    navLabel: 'NDVI',
+    defaultOpen: true,
+    component: NdviSection
   }
 ])
 
@@ -683,32 +635,7 @@ export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
           component: BalanceSheetSection
         }) satisfies ChainSectionConfig
     ),
-  // Phase 1: 全球气候指数 Section
-  {
-    key: 'pdsi',
-    chain: 'climate-index',
-    title: 'PDSI 干旱指数（美国18州）',
-    navLabel: 'PDSI',
-    defaultOpen: true,
-    component: PdsiSection
-  },
-  {
-    key: 'spei',
-    chain: 'climate-index',
-    title: 'SPEI 标准化降水蒸散指数（8牧区）',
-    navLabel: 'SPEI',
-    defaultOpen: true,
-    component: SpeiSection
-  },
-  {
-    key: 'ndvi',
-    chain: 'climate-index',
-    title: '牧区植被指数（8牧区土壤湿度/蒸散/温度）',
-    navLabel: 'NDVI',
-    defaultOpen: true,
-    component: NdviSection
-  },
-  // T05: 全球贸易流向 + FAO 供需
+  // T05: 全球贸易流向
   {
     key: 'comtrade',
     chain: 'trade-flow',
@@ -716,13 +643,5 @@ export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     navLabel: '贸易流向',
     defaultOpen: true,
     component: ComtradeSection
-  },
-  {
-    key: 'fao-supply',
-    chain: 'fao-supply',
-    title: 'FAO 供需平衡',
-    navLabel: 'FAO供需',
-    defaultOpen: true,
-    component: FaoSection
   }
 ])

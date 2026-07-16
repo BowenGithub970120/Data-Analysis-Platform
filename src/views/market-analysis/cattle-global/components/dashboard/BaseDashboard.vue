@@ -71,6 +71,7 @@
               :country-id="countryId"
               :loading="loading"
               :open="openState[section.key] ?? section.defaultOpen"
+              v-bind="section.props"
               @update:open="openState[section.key] = $event"
             />
           </slot>

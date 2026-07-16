@@ -1,53 +1,48 @@
 <!--
-  AustraliaExportsSection — 澳洲出口流向 Section
+  AustraliaExportsSection — 澳洲出口流向（纯内容组件，不含 ChainSection 包裹）
+
   图表：出口目的国 × 肉种类别堆叠面积图 / 多线图
   支持目的国筛选（Top 10 / 全部）
+
+  由 AustraliaExportComposite 组合使用。
 -->
 <template>
-  <ChainSection
-    chain="export"
-    title="出口流向"
-    :count="chartCount"
-    :open="open"
-    @update:open="(v: boolean) => emit('update:open', v)"
+  <!-- 1. 出口目的国堆叠面积图 -->
+  <ChartTableCard
+    v-if="stackedChartOption"
+    title="出口目的国 × 肉种类别"
+    :meta="{ frequency: '月度', source: 'MLA', unit: '吨' }"
+    :option="stackedChartOption"
+    height="420px"
   >
-    <!-- 1. 出口目的国堆叠面积图 -->
-    <ChartTableCard
-      v-if="stackedChartOption"
-      title="出口目的国 × 肉种类别"
-      :meta="{ frequency: '月度', source: 'MLA', unit: '吨' }"
-      :option="stackedChartOption"
-      height="420px"
-    >
-      <template #actions>
-        <el-select
-          v-model="selectedCountries"
-          multiple
-          collapse-tags
-          collapse-tags-tooltip
-          size="small"
-          placeholder="选择目的国"
-          style="width: 240px"
-        >
-          <el-option
-            v-for="c in availableCountries"
-            :key="c"
-            :label="MLA_COUNTRY_LABELS[c] || c"
-            :value="c"
-          />
-        </el-select>
-      </template>
-    </ChartTableCard>
+    <template #actions>
+      <el-select
+        v-model="selectedCountries"
+        multiple
+        collapse-tags
+        collapse-tags-tooltip
+        size="small"
+        placeholder="选择目的国"
+        style="width: 240px"
+      >
+        <el-option
+          v-for="c in availableCountries"
+          :key="c"
+          :label="MLA_COUNTRY_LABELS[c] || c"
+          :value="c"
+        />
+      </el-select>
+    </template>
+  </ChartTableCard>
 
-    <!-- 2. 按肉种类别分组的多线图 -->
-    <ChartTableCard
-      v-if="meatTypeChartOption"
-      title="肉种类别出口趋势"
-      :meta="{ frequency: '月度', source: 'MLA', unit: '吨' }"
-      :option="meatTypeChartOption"
-      height="380px"
-    />
-  </ChainSection>
+  <!-- 2. 按肉种类别分组的多线图 -->
+  <ChartTableCard
+    v-if="meatTypeChartOption"
+    title="肉种类别出口趋势"
+    :meta="{ frequency: '月度', source: 'MLA', unit: '吨' }"
+    :option="meatTypeChartOption"
+    height="380px"
+  />
 </template>
 
 <script setup lang="ts">
@@ -56,17 +51,11 @@
   import { ref, computed, watch } from 'vue'
   import type { AustraliaDashboardData } from '@/utils/cattle-global/australia-data'
   import { MLA_COUNTRY_LABELS, MLA_MEAT_TYPE_LABELS } from '@/utils/cattle-global/australia-labels'
-  import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
   import { buildMultiLineChart } from '@/utils/cattle-global/echarts-builder'
 
   const props = defineProps<{
     data: AustraliaDashboardData
-    open: boolean
-  }>()
-
-  const emit = defineEmits<{
-    'update:open': [v: boolean]
   }>()
 
   // ── 响应式状态 ──
@@ -87,13 +76,6 @@
     },
     { immediate: true }
   )
-
-  const chartCount = computed(() => {
-    let n = 0
-    if (stackedChartOption.value) n++
-    if (meatTypeChartOption.value) n++
-    return n
-  })
 
   // ── 聚合辅助：按 date+country 聚合 weightAmt ──
   function aggregateByCountryAndDate(

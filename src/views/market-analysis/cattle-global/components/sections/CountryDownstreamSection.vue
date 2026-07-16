@@ -1,7 +1,7 @@
 <template>
   <ChainSection
     chain="downstream"
-    title="下游 · 价格与期货"
+    :title="chainTitle || '下游 · 价格与期货'"
     :count="chartCount"
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"
@@ -133,7 +133,7 @@
     DAIRY_SUPPLY_LABELS
   } from '@/utils/cattle-global/midstream-labels'
 
-  const props = defineProps<CountrySectionProps & { open: boolean }>()
+  const props = defineProps<CountrySectionProps & { open: boolean; chainTitle?: string }>()
 
   defineEmits<{
     'update:open': [v: boolean]

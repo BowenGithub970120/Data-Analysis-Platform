@@ -16,7 +16,34 @@
       empty-title="暂无牧区数据"
       empty-description="牧区干旱和天气数据暂不可用"
       @retry="$emit('retry')"
-    />
+    >
+      <!-- 牧区干旱指数（8牧区 droughtScore / precipAnomaly / tempAnomaly） -->
+      <template #section-pdsi="{ open, updateOpen }">
+        <PastureDroughtSection
+          :data="data?.pastureDrought ?? null"
+          :open="open"
+          @update:open="updateOpen"
+        />
+      </template>
+
+      <!-- SPEI 标准化降水蒸散指数（8牧区） -->
+      <template #section-spei="{ open, updateOpen }">
+        <PastureSpeiSection
+          :data="data?.pastureSpei ?? null"
+          :open="open"
+          @update:open="updateOpen"
+        />
+      </template>
+
+      <!-- NDVI 牧区植被指数（8牧区） -->
+      <template #section-ndvi="{ open, updateOpen }">
+        <PastureNdviSection
+          :data="data?.pastureNdvi ?? null"
+          :open="open"
+          @update:open="updateOpen"
+        />
+      </template>
+    </BaseDashboard>
   </div>
 </template>
 
@@ -30,6 +57,9 @@
   import BaseDashboard from './dashboard/BaseDashboard.vue'
   import ChainNavBar from './dashboard/ChainNavBar.vue'
   import { PASTURE_CHAIN_SECTIONS } from './dashboard/chain-sections'
+  import PastureDroughtSection from '../sections/pasture/PastureDroughtSection.vue'
+  import PastureSpeiSection from '../sections/pasture/PastureSpeiSection.vue'
+  import PastureNdviSection from '../sections/pasture/PastureNdviSection.vue'
 
   defineOptions({ name: 'PastureDashboard' })
 

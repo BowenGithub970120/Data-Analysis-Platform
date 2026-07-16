@@ -1,7 +1,7 @@
 <template>
   <ChainSection
     chain="downstream"
-    title="出口快照"
+    :title="chainTitle || '出口快照'"
     :count="chartCount"
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"
@@ -101,7 +101,9 @@
     buildGlobalBarOption
   } from '@/utils/cattle-global/echarts-builder'
 
-  const props = defineProps<CountrySectionProps & { open: boolean; topN?: number }>()
+  const props = defineProps<
+    CountrySectionProps & { open: boolean; topN?: number; chainTitle?: string }
+  >()
 
   defineEmits<{
     'update:open': [v: boolean]

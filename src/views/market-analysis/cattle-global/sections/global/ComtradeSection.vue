@@ -4,7 +4,7 @@
   展示 UN COMTRADE 牛肉贸易流向桑基图：Reporter → Partner 贸易流。
   桑基图节点为 Reporter/Partner 国家，连线粗细反映贸易额（value_usd）。
 
-  数据源：后端 /api/v1/cattle-global/comtrade/flows
+  数据源：global-aggregator.ts → getTableData('comtrade', 'comtrade_trade_by_partner')
 -->
 <template>
   <ChainSection
@@ -12,33 +12,18 @@
     title="牛肉贸易流向"
     :count="hasData ? 1 : 0"
     :open="open"
-    @update:open="(v: boolean) => $emit('update:open', v)"
+    @update:open="(v: boolean) => emit('update:open', v)"
   >
     <div class="comtrade-section-content">
-      <!-- 加载态 -->
-      <div v-if="loading" class="section-loading">
-        <el-skeleton :rows="4" animated />
-      </div>
-
-      <!-- 错误态 -->
-      <div v-else-if="error" class="section-error">
-        <span class="error-text">数据加载失败: {{ error }}</span>
-      </div>
-
-      <!-- 空态 -->
-      <div v-else-if="!hasData" class="section-empty">
-        <span class="empty-text">暂无牛肉贸易流向数据</span>
-      </div>
-
-      <!-- 数据态 -->
-      <template v-else>
-        <ChartTableCard
-          title="牛肉贸易流向（桑基图）"
-          :meta="{ frequency: '年度', source: 'UN COMTRADE', unit: 'USD' }"
-          :option="chartOption"
-          height="500px"
-        />
-      </template>
+      <ChartTableCard
+        title="牛肉贸易流向（桑基图）"
+        :option="chartOption"
+        :loading="loading"
+        :error="error"
+        height="700px"
+        :meta="{ frequency: '年度', source: 'UN COMTRADE', unit: 'USD' }"
+        @retry="emit('retry')"
+      />
     </div>
   </ChainSection>
 </template>
@@ -59,55 +44,106 @@
     open: boolean
   }>()
 
-  defineEmits<{
+  const emit = defineEmits<{
     (e: 'update:open', value: boolean): void
+    (e: 'retry'): void
   }>()
 
   const hasData = computed(() => {
     return props.data && props.data.length > 0
   })
 
-  /** 构建桑基图：Reporter → Partner 贸易流 */
-  const chartOption = computed<EChartsCoreOption | null>(() => {
-    if (!props.data || props.data.length === 0) return null
+  /**
+   * 构建桑基图：Reporter → Partner 贸易流
+   *
+   * 桑基图要求 DAG（有向无环图），所以必须：
+   * 1. 过滤自环（reporter === partner）
+   * 2. 对双向贸易只保留贸易额更大的方向
+   */
+  const chartOption = computed<EChartsCoreOption>(() => {
+    if (!props.data || props.data.length === 0) {
+      return {} as EChartsCoreOption
+    }
 
-    // 聚合 Reporter → Partner 的贸易额（取 value_usd 总和）
-    const flowMap = new Map<string, number>()
+    // ── 第一步：聚合 + 过滤自环 ──
+    // 先按 reporter→partner 聚合 value_usd 总和
+    const rawMap = new Map<string, number>()
+    for (const point of props.data) {
+      const reporter = point.reporter.trim()
+      const partner = point.partner.trim()
+      if (!reporter || !partner) continue
+      if (reporter === partner) continue // 过滤自环
+      const key = `${reporter}→${partner}`
+      rawMap.set(key, (rawMap.get(key) ?? 0) + point.value_usd)
+    }
+
+    // ── 第二步：去环 — 对每对双向边只保留更大的方向 ──
+    const processed = new Set<string>() // 已处理过的国家对
+    const deduped = new Map<string, number>()
+
+    for (const [key, value] of rawMap) {
+      const [src, tgt] = key.split('→')
+      const reverseKey = `${tgt}→${src}`
+      const pairKey = [src, tgt].sort().join('↔')
+
+      if (processed.has(pairKey)) continue
+
+      const reverseVal = rawMap.get(reverseKey) ?? 0
+      if (reverseVal > 0) {
+        // 双向边：保留值更大的方向
+        processed.add(pairKey)
+        if (value >= reverseVal) {
+          deduped.set(key, value)
+        } else {
+          deduped.set(reverseKey, reverseVal)
+        }
+      } else {
+        // 单向边：直接保留
+        deduped.set(key, value)
+      }
+    }
+
+    if (deduped.size === 0) return {} as EChartsCoreOption
+
+    // ── 第三步：构建节点和链接 ──
     const reporterSet = new Set<string>()
     const partnerSet = new Set<string>()
 
-    for (const point of props.data) {
-      const key = `${point.reporter}→${point.partner}`
-      flowMap.set(key, (flowMap.get(key) ?? 0) + point.value_usd)
-      reporterSet.add(point.reporter)
-      partnerSet.add(point.partner)
+    for (const key of deduped.keys()) {
+      const [src, tgt] = key.split('→')
+      reporterSet.add(src)
+      partnerSet.add(tgt)
     }
 
-    // 构建节点列表：Reporter 在前，Partner 在后
+    // 去重：同时是 reporter 和 partner 的国家只保留一次（reporter 优先）
     const reporters = Array.from(reporterSet).sort()
-    const partners = Array.from(partnerSet).sort()
+    const partnersOnly = Array.from(partnerSet)
+      .filter((p) => !reporterSet.has(p))
+      .sort()
     const nodes = [
       ...reporters.map((name) => ({ name, itemStyle: { color: '#3b82f6' } })),
-      ...partners.map((name) => ({ name, itemStyle: { color: '#10b981' } }))
+      ...partnersOnly.map((name) => ({ name, itemStyle: { color: '#10b981' } }))
     ]
 
-    // 构建链接列表
-    const links: Array<{ source: string; target: string; value: number }> = []
-    for (const [key, value] of flowMap.entries()) {
+    const links = Array.from(deduped.entries()).map(([key, value]) => {
       const [source, target] = key.split('→')
-      links.push({ source, target, value: Math.round(value) })
-    }
+      return { source, target, value: Math.round(value) }
+    })
+
+    // ── 第四步：按贸易额降序排列 links（大额连线渲染在底层，视觉更清晰）──
+    links.sort((a, b) => b.value - a.value)
 
     return {
       tooltip: {
         trigger: 'item',
         triggerOn: 'mousemove',
         backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--border-color, #e0e0e0)',
-        textStyle: { color: 'var(--text-primary, #333)', fontSize: 12 },
+        borderColor: 'var(--art-gray-300, #e6eaeb)',
+        textStyle: { color: 'var(--text-primary, #323251)', fontSize: 12 },
         formatter: (params: any) => {
           if (params.dataType === 'edge') {
-            return `${params.data.source} → ${params.data.target}<br/>贸易额: $${params.data.value?.toLocaleString() ?? '-'}`
+            const val = params.data.value?.toLocaleString?.() ?? params.data.value ?? '-'
+            return `<b>${params.data.source}</b> → <b>${params.data.target}</b><br/>贸易额: $${val}`
           }
           return `${params.name}`
         }
@@ -116,17 +152,15 @@
         {
           type: 'sankey',
           layout: 'none',
-          emphasis: {
-            focus: 'adjacency'
-          },
+          emphasis: { focus: 'adjacency' },
           nodeAlign: 'left',
-          layoutIterations: 32,
+          layoutIterations: 0,
           data: nodes,
-          links: links,
+          links,
           label: {
             show: true,
             position: 'right',
-            color: 'var(--text-primary, #333)',
+            color: 'var(--text-primary, #323251)',
             fontSize: 11
           },
           lineStyle: {
@@ -145,25 +179,5 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-  }
-
-  .section-loading,
-  .section-error,
-  .section-empty {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 200px;
-    padding: 24px;
-  }
-
-  .error-text {
-    color: var(--el-color-danger, #f56c6c);
-    font-size: 14px;
-  }
-
-  .empty-text {
-    color: var(--text-muted, #999);
-    font-size: 14px;
   }
 </style>

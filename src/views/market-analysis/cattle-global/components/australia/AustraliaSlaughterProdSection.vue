@@ -1,36 +1,30 @@
 <!--
-  AustraliaSlaughterProdSection — 澳洲屠宰与产量 Section (MLA Report 3)
+  AustraliaSlaughterProdSection — 澳洲屠宰与产量（纯内容组件，不含 ChainSection 包裹）
 
   图表:
     1. 屠宰量堆叠柱状图（按牛种类别 category 分堆）
     2. 产量堆叠柱状图（按牛种类别 category 分堆）
+
+  由 AustraliaSlaughterComposite 组合使用。
 -->
 <template>
-  <ChainSection
-    chain="slaughter"
-    title="屠宰与产量"
-    :count="chartCount"
-    :open="open"
-    @update:open="(v: boolean) => emit('update:open', v)"
-  >
-    <!-- 1. 屠宰量堆叠柱状图 -->
-    <ChartTableCard
-      v-if="slaughterOption"
-      title="屠宰量（按牛种类别）"
-      :meta="{ frequency: '月度', source: 'MLA', unit: '头' }"
-      :option="slaughterOption"
-      height="400px"
-    />
+  <!-- 1. 屠宰量堆叠柱状图 -->
+  <ChartTableCard
+    v-if="slaughterOption"
+    title="屠宰量（按牛种类别）"
+    :meta="{ frequency: '月度', source: 'MLA', unit: '头' }"
+    :option="slaughterOption"
+    height="400px"
+  />
 
-    <!-- 2. 产量堆叠柱状图 -->
-    <ChartTableCard
-      v-if="productionOption"
-      title="产量（按牛种类别）"
-      :meta="{ frequency: '月度', source: 'MLA', unit: '吨' }"
-      :option="productionOption"
-      height="400px"
-    />
-  </ChainSection>
+  <!-- 2. 产量堆叠柱状图 -->
+  <ChartTableCard
+    v-if="productionOption"
+    title="产量（按牛种类别）"
+    :meta="{ frequency: '月度', source: 'MLA', unit: '吨' }"
+    :option="productionOption"
+    height="400px"
+  />
 </template>
 
 <script setup lang="ts">
@@ -39,25 +33,12 @@
   import { computed } from 'vue'
   import type { AustraliaDashboardData } from '@/utils/cattle-global/australia-data'
   import { MLA_CATEGORY_LABELS } from '@/utils/cattle-global/australia-labels'
-  import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
   import { buildStackedBarChart } from '@/utils/cattle-global/echarts-builder'
 
   const props = defineProps<{
     data: AustraliaDashboardData
-    open: boolean
   }>()
-
-  const emit = defineEmits<{
-    'update:open': [v: boolean]
-  }>()
-
-  const chartCount = computed(() => {
-    let n = 0
-    if (slaughterOption.value) n++
-    if (productionOption.value) n++
-    return n
-  })
 
   // ── 翻译 categories ──
   function translateCategories(
