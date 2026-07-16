@@ -96,3 +96,72 @@ export const MLA_TRANX_TYPE_LABELS: Record<string, string> = {
   store: '育肥',
   export: '出口'
 }
+
+/** MLA 牛种类别（category）→ 中文 */
+export const MLA_CATEGORY_LABELS: Record<string, string> = {
+  Cattle: '牛',
+  Calves: '犊牛',
+  'Cattle (excl. calves)': '牛（不含犊牛）',
+  'Bulls, bullocks and steers': '公牛/阉牛',
+  'Cows and heifers': '母牛/小母牛',
+  Bull: '公牛',
+  Cow: '母牛',
+  Steer: '阉牛',
+  Heifer: '小母牛',
+  Vealer: '犊牛',
+  'Yearling Steer': '一岁阉牛',
+  'Yearling Heifer': '一岁小母牛'
+}
+
+/** MLA 屠宰类型（report_type）→ 中文 */
+export const MLA_SLAUGHTER_TYPE_LABELS: Record<string, string> = {
+  屠宰: '屠宰量',
+  产量: '产量'
+}
+
+/** 全球牛价 ISO 国家码 → 中文 */
+export const ISO_COUNTRY_LABELS: Record<string, string> = {
+  AU: '澳大利亚',
+  US: '美国',
+  CA: '加拿大',
+  NZ: '新西兰',
+  BR: '巴西',
+  AR: '阿根廷',
+  UY: '乌拉圭',
+  EU: '欧盟',
+  CN: '中国',
+  JP: '日本',
+  KR: '韩国',
+  IN: '印度',
+  ID: '印度尼西亚',
+  VN: '越南',
+  MY: '马来西亚',
+  PH: '菲律宾',
+  TH: '泰国',
+  SG: '新加坡',
+  SA: '沙特阿拉伯',
+  AE: '阿联酋',
+  GB: '英国',
+  NL: '荷兰',
+  FR: '法国',
+  DE: '德国',
+  IT: '意大利',
+  MX: '墨西哥',
+  CL: '智利',
+  PY: '巴拉圭',
+  ZA: '南非',
+  RU: '俄罗斯',
+  TW: '中国台湾',
+  HK: '中国香港'
+}
+
+/** NLRS 物种（species_id）→ 中文 */
+export const MLA_SPECIES_LABELS: Record<string, string> = {
+  Bovine: '牛',
+  Cattle: '牛',
+  BOV: '牛',
+  Ovine: '羊',
+  OVI: '羊',
+  Caprine: '山羊',
+  CAP: '山羊'
+}

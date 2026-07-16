@@ -1,17 +1,20 @@
 /**
  * Australia Dashboard — 数据加载与转换逻辑
  *
- * 从 AustraliaDashboard 的数据层，处理 MLA 4 张表：
+ * 从 AustraliaDashboard 的数据层，处理 MLA 7 张表：
  *   - mla_report5_indicators_by_indicator — 活牛现货价格指标（19 个指标，日度）
  *   - mla_report6_indicators_by_saleyard — 拍卖场×指标价格（采样 Top 5）
  *   - mla_report1_exports — 出口目的国明细
  *   - mla_report4_yardings — 拍卖场交易量
+ *   - mla_report3_slaughter_prod — 屠宰与产量
+ *   - mla_report7_global_cattle — 全球牛价对比
+ *   - mla_report10_nlrs_slaughter — NLRS 屠宰
  *
  * MLA 表通过 fetchCountryTables('australia') 自动加载，key 格式为 `mla__{table}`。
  * 大表 mla_report6 通过 sampleAustraliaMlaSaleyard 采样接口获取。
  */
 
-import type { PricePoint } from '@/types/cattle-global'
+import type { PricePoint, PriceSeries, ProductionStackItem } from '@/types/cattle-global'
 import { fetchCountryTables } from './fetcher'
 import { sampleAustraliaMlaSaleyard } from '@/api/market/cattle-global'
 
@@ -26,6 +29,19 @@ export interface AustraliaDashboardData {
   exportsByCountry: AustraliaExportRow[]
   /** 拍卖场交易量数据（原始行数组） */
   yardings: AustraliaYardingRow[]
+  /** 屠宰与产量堆叠数据（report3） */
+  slaughterProd: {
+    slaughter: ProductionStackItem[]
+    production: ProductionStackItem[]
+  }
+  /** 全球牛价对比（report7） */
+  globalCattle: {
+    series: PriceSeries[]
+    indicator: string
+    unit: string
+  }
+  /** NLRS 屠宰堆叠数据（report10） */
+  nlrsSlaughter: ProductionStackItem[]
 }
 
 /** 出口流向行 */
@@ -62,6 +78,178 @@ const filterByDate = (
     if (dateEnd && d > dateEnd) return false
     return true
   })
+}
+
+// ── Report 3: 屠宰与产量 extractor ──
+
+/**
+ * 从 mla_report3_slaughter_prod 提取屠宰与产量数据
+ *
+ * 字段: report_date, report_type, category, location_id, unit_of_measure, value_amt
+ * - report_type 区分 "屠宰" vs "产量"
+ * - category 是牛种类别（如 Cattle, Calves 等）
+ * - location_id 是州
+ */
+function extractMlaSlaughterProd(raw: any[]): {
+  slaughter: ProductionStackItem[]
+  production: ProductionStackItem[]
+} {
+  // 按 (report_type, report_date) 聚合 → { category → value }
+  const slaughterMap = new Map<string, Record<string, number>>()
+  const productionMap = new Map<string, Record<string, number>>()
+
+  for (const row of raw) {
+    const date = String(row.report_date || row.date || '').slice(0, 10)
+    if (!date) continue
+
+    const reportType = String(row.report_type || '').trim()
+    const category = String(row.category || 'Other').trim()
+    const value = Number(row.value_amt)
+    if (isNaN(value)) continue
+
+    const targetMap = reportType === '屠宰' ? slaughterMap : productionMap
+
+    if (!targetMap.has(date)) {
+      targetMap.set(date, {})
+    }
+    const entry = targetMap.get(date)!
+    entry[category] = (entry[category] || 0) + value
+  }
+
+  const mapToItems = (m: Map<string, Record<string, number>>): ProductionStackItem[] => {
+    const items: ProductionStackItem[] = []
+    for (const [date, categories] of m) {
+      items.push({ date, categories })
+    }
+    items.sort((a, b) => a.date.localeCompare(b.date))
+    return items
+  }
+
+  return {
+    slaughter: mapToItems(slaughterMap),
+    production: mapToItems(productionMap)
+  }
+}
+
+// ── Report 7: 全球牛价对比 extractor ──
+
+/**
+ * 从 mla_report7_global_cattle 提取全球牛价对比数据
+ *
+ * 字段: indicator_date, species_id, country_code, indicator_desc,
+ *       indicator_units, indicator_value, currency_code
+ */
+function extractMlaGlobalCattle(raw: any[]): {
+  series: PriceSeries[]
+  indicator: string
+  unit: string
+} {
+  // 按 (country_code, indicator_desc) 分组聚合
+  const byCountryAndIndicator = new Map<string, Map<string, PricePoint[]>>()
+  const indicatorSet = new Set<string>()
+
+  for (const row of raw) {
+    const date = String(row.indicator_date || row.date || '').slice(0, 10)
+    if (!date) continue
+
+    const countryCode = String(row.country_code || '').trim()
+    const indicatorDesc = String(row.indicator_desc || '').trim()
+    const value = Number(row.indicator_value)
+
+    if (!countryCode || !indicatorDesc || isNaN(value)) continue
+    indicatorSet.add(indicatorDesc)
+
+    if (!byCountryAndIndicator.has(countryCode)) {
+      byCountryAndIndicator.set(countryCode, new Map())
+    }
+    const indMap = byCountryAndIndicator.get(countryCode)!
+    if (!indMap.has(indicatorDesc)) {
+      indMap.set(indicatorDesc, [])
+    }
+    indMap.get(indicatorDesc)!.push({ date, value })
+  }
+
+  // 选择第一个 indicator_desc 作为默认
+  const indicator = indicatorSet.size > 0 ? [...indicatorSet][0] : ''
+  // 提取单位
+  let unit = ''
+  for (const row of raw) {
+    if (String(row.indicator_desc || '').trim() === indicator) {
+      unit = String(row.indicator_units || '')
+      break
+    }
+  }
+
+  // 按 indicator 过滤后构建 series
+  const series: PriceSeries[] = []
+  for (const [countryCode, indMap] of byCountryAndIndicator) {
+    const points = indMap.get(indicator)
+    if (!points || !points.length) continue
+    // 去重（同一日期可能有多条）
+    const deduped = new Map<string, number>()
+    for (const p of points) {
+      deduped.set(p.date, p.value)
+    }
+    const data: PricePoint[] = []
+    for (const [d, v] of deduped) {
+      data.push({ date: d, value: v })
+    }
+    data.sort((a, b) => a.date.localeCompare(b.date))
+    series.push({
+      name: countryCode,
+      data,
+      unit,
+      frequency: '月度',
+      source: 'MLA'
+    })
+  }
+
+  return { series, indicator, unit }
+}
+
+// ── Report 10: NLRS 屠宰 extractor ──
+
+/**
+ * 从 mla_report10_nlrs_slaughter 提取 NLRS 屠宰数据
+ *
+ * 字段: result_date, contributor_state_id, species_id, slaughter_count
+ */
+function extractMlaNlrsSlaughter(raw: any[]): ProductionStackItem[] {
+  // 按 (result_date, contributor_state_id) 聚合 → { species_id → slaughter_count }
+  const byDateState = new Map<string, Map<string, Record<string, number>>>()
+
+  for (const row of raw) {
+    const date = String(row.result_date || row.date || '').slice(0, 10)
+    if (!date) continue
+
+    const state = String(row.contributor_state_id || '').trim()
+    const species = String(row.species_id || 'Other').trim()
+    const count = Number(row.slaughter_count)
+    if (!state || isNaN(count)) continue
+
+    if (!byDateState.has(date)) {
+      byDateState.set(date, new Map())
+    }
+    const stateMap = byDateState.get(date)!
+    if (!stateMap.has(state)) {
+      stateMap.set(state, {})
+    }
+    stateMap.get(state)![species] = (stateMap.get(state)![species] || 0) + count
+  }
+
+  // 平铺为 ProductionStackItem：date + categories = { "NSW_Bovine": 123, "QLD_Bovine": 456, ... }
+  const items: ProductionStackItem[] = []
+  for (const [date, stateMap] of byDateState) {
+    const categories: Record<string, number> = {}
+    for (const [state, speciesMap] of stateMap) {
+      for (const [species, count] of Object.entries(speciesMap)) {
+        categories[`${state}_${species}`] = count
+      }
+    }
+    items.push({ date, categories })
+  }
+  items.sort((a, b) => a.date.localeCompare(b.date))
+  return items
 }
 
 // ── 主加载函数 ──
@@ -152,5 +340,25 @@ export async function loadAustraliaDashboardData(
     headCount: Number(row.head_count || 0)
   }))
 
-  return { liveCattleIndicators, saleyardPrices, exportsByCountry, yardings }
+  // 7. 处理 mla_report3_slaughter_prod: 屠宰与产量
+  const report3Raw: any[] = data['mla__mla_report3_slaughter_prod'] || []
+  const slaughterProd = extractMlaSlaughterProd(report3Raw)
+
+  // 8. 处理 mla_report7_global_cattle: 全球牛价对比
+  const report7Raw: any[] = data['mla__mla_report7_global_cattle'] || []
+  const globalCattle = extractMlaGlobalCattle(report7Raw)
+
+  // 9. 处理 mla_report10_nlrs_slaughter: NLRS 屠宰
+  const report10Raw: any[] = data['mla__mla_report10_nlrs_slaughter'] || []
+  const nlrsSlaughter = extractMlaNlrsSlaughter(report10Raw)
+
+  return {
+    liveCattleIndicators,
+    saleyardPrices,
+    exportsByCountry,
+    yardings,
+    slaughterProd,
+    globalCattle,
+    nlrsSlaughter
+  }
 }

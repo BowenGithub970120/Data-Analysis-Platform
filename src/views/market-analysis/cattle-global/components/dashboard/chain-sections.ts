@@ -75,6 +75,9 @@ import USAExportComposite from '../us/USAExportComposite.vue'
 import AustraliaLiveCattlePricesSection from '../australia/AustraliaLiveCattlePricesSection.vue'
 import AustraliaExportsSection from '../australia/AustraliaExportsSection.vue'
 import AustraliaYardingsSection from '../australia/AustraliaYardingsSection.vue'
+import AustraliaSlaughterProdSection from '../australia/AustraliaSlaughterProdSection.vue'
+import AustraliaGlobalCattleSection from '../australia/AustraliaGlobalCattleSection.vue'
+import AustraliaNlrsSlaughterSection from '../australia/AustraliaNlrsSlaughterSection.vue'
 
 /** 7 国 PS&D deep dive 国家清单(与后端 usda_psd.TARGET_COUNTRIES 保持一致) */
 import { TARGET_COUNTRIES_PSD } from '@/utils/cattle-global/global-target-countries'
@@ -408,11 +411,11 @@ export const AUSTRALIA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
 ])
 
 /**
- * Australia MLA 独立 Dashboard（活牛价格 / 出口流向 / 拍卖场交易）
+ * Australia MLA 独立 Dashboard（活牛价格 / 屠宰与产量 / 出口流向 / 拍卖场交易 / 全球牛价 / NLRS 屠宰）
  *
  * 与 5 段式 AUSTRALIA_CHAIN_SECTIONS 分离：
  *   - AUSTRALIA_CHAIN_SECTIONS: CountryDashboard 的 5 段通用配置
- *   - AUSTRALIA_MLA_CHAIN_SECTIONS: AustraliaDashboard 的 MLA 专属 3 段配置
+ *   - AUSTRALIA_MLA_CHAIN_SECTIONS: AustraliaDashboard 的 MLA 专属 6 段配置
  */
 export const AUSTRALIA_MLA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
@@ -421,6 +424,13 @@ export const AUSTRALIA_MLA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     title: '活牛价格',
     defaultOpen: true,
     component: AustraliaLiveCattlePricesSection
+  },
+  {
+    key: 'slaughter-prod',
+    chain: 'slaughter',
+    title: '屠宰与产量',
+    defaultOpen: true,
+    component: AustraliaSlaughterProdSection
   },
   {
     key: 'exports',
@@ -435,6 +445,20 @@ export const AUSTRALIA_MLA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     title: '拍卖场交易',
     defaultOpen: true,
     component: AustraliaYardingsSection
+  },
+  {
+    key: 'global-cattle',
+    chain: 'beef-price',
+    title: '全球牛价对比',
+    defaultOpen: true,
+    component: AustraliaGlobalCattleSection
+  },
+  {
+    key: 'nlrs-slaughter',
+    chain: 'slaughter',
+    title: 'NLRS 屠宰',
+    defaultOpen: true,
+    component: AustraliaNlrsSlaughterSection
   }
 ])
 
