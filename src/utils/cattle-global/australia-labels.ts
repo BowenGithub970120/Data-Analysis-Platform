@@ -159,9 +159,13 @@ export const ISO_COUNTRY_LABELS: Record<string, string> = {
 export const MLA_SPECIES_LABELS: Record<string, string> = {
   Bovine: '牛',
   Cattle: '牛',
+  Calves: '犊牛',
   BOV: '牛',
   Ovine: '羊',
+  Sheep: '绵羊',
+  Lambs: '羔羊',
   OVI: '羊',
   Caprine: '山羊',
+  Goat: '山羊',
   CAP: '山羊'
 }

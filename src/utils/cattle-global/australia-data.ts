@@ -224,6 +224,11 @@ function extractMlaNlrsSlaughter(raw: any[]): ProductionStackItem[] {
 
     const state = String(row.contributor_state_id || '').trim()
     const species = String(row.species_id || 'Other').trim()
+
+    // 只保留牛产品（Cattle + Calves）
+    const CATTLE_SPECIES = new Set(['Cattle', 'Calves', 'Bovine', 'BOV'])
+    if (!CATTLE_SPECIES.has(species)) continue
+
     const count = Number(row.slaughter_count)
     if (!state || isNaN(count)) continue
 
