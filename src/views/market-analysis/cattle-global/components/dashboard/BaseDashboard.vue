@@ -67,7 +67,7 @@
           >
             <component
               :is="section.component"
-              :data="data"
+              :data="sectionData(section)"
               :country-id="countryId"
               :loading="loading"
               :open="openState[section.key] ?? section.defaultOpen"
@@ -141,6 +141,22 @@
 
   // ── 链段展开状态 ──
   const openState = reactive<Record<string, boolean>>({})
+
+  /**
+   * 计算 section 的 data prop
+   *
+   * 如果 section.props.dataKey 指定了数据子路径（如 'mlaData'），
+   * 则传递 data[dataKey] 而非完整 data。用于 Australia 合并场景：
+   *   - 通用 section 收到 countryData 顶层
+   *   - MLA section 收到 countryData.mlaData
+   */
+  function sectionData(section: ChainSectionConfig): unknown {
+    const dataKey = section.props?.dataKey as string | undefined
+    if (dataKey && props.data && typeof props.data === 'object') {
+      return (props.data as Record<string, unknown>)[dataKey] ?? null
+    }
+    return props.data
+  }
 
   // sections 变化时重置 openState（用 defaultOpen 初始化）
   watch(

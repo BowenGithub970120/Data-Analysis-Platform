@@ -42,9 +42,18 @@
 
   defineOptions({ name: 'ChainNavBar' })
 
-  const props = defineProps<{
-    sections: ChainSectionConfig[]
-  }>()
+  const props = withDefaults(
+    defineProps<{
+      sections: ChainSectionConfig[]
+      /**
+       * 按 chain 分组去重导航项。
+       * 当为 true 时，同一 chain 值的多个 section 只显示第一个（作为导航按钮），
+       * 点击滚动到该 chain 的第一个 section。用于 Australia 合并场景。
+       */
+      groupByChain?: boolean
+    }>(),
+    { groupByChain: false }
+  )
 
   // ── 图标映射（与 ChainSection.vue 的 iconMap 保持一致） ──
   const iconMap: Record<string, string> = {
@@ -96,7 +105,16 @@
   }
 
   const navItems = computed<NavItem[]>(() => {
-    return props.sections.map((s) => {
+    const seenChains = new Set<string>()
+    const filtered = props.groupByChain
+      ? props.sections.filter((s) => {
+          if (seenChains.has(s.chain)) return false
+          seenChains.add(s.chain)
+          return true
+        })
+      : props.sections
+
+    return filtered.map((s) => {
       // 优先使用 navLabel，否则从 title 提取简短标签
       const label =
         s.navLabel || (s.title.length <= 8 ? s.title : s.title.split(' — ')[0] || s.title)

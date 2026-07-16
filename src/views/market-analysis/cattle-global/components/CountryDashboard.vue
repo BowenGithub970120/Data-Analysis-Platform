@@ -7,7 +7,7 @@
 -->
 <template>
   <div class="country-dashboard">
-    <ChainNavBar :sections="countrySections" />
+    <ChainNavBar :sections="countrySections" :group-by-chain="countryId === 'australia'" />
     <BaseDashboard
       :data="data"
       :loading="loading"

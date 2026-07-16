@@ -365,13 +365,21 @@ export const CANADA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
 ])
 
 /**
- * Australia 5 段（v3 重组：S1饲料 → S2养殖 → S3屠宰 → S4消费 → S5出口）
+ * Australia 5 段（合并通用 + MLA 数据源）
+ *
+ * 每个段有 1-3 个 section 组件：
+ *   - 通用 section（ForageSection/CountryUpstreamSection/...）：data 为 countryData 顶层
+ *   - MLA section（AustraliaXxxSection）：data 为 countryData.mlaData，通过 dataKey: 'mlaData' 指定
+ *
+ * ChainNavBar 使用 groupByChain 去重，同一 chain 值的多个 section 合并为一个导航按钮。
+ * 段序：S1饲料 → S2养殖(+MLA活牛价格) → S3屠宰(+MLA屠宰产量+NLRS) → S4消费(+MLA全球牛价) → S5出口(+MLA出口流向+拍卖场)
  */
 export const AUSTRALIA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
     key: 'feed',
     chain: 'feed',
     title: 'S1 饲料',
+    navLabel: 'S1 饲料',
     defaultOpen: true,
     component: ForageSection,
     props: { countryId: 'australia' }
@@ -380,88 +388,90 @@ export const AUSTRALIA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     key: 'live-cattle',
     chain: 'live-cattle',
     title: 'S2 养殖',
+    navLabel: 'S2 养殖',
     defaultOpen: true,
     component: CountryUpstreamSection,
     props: { mode: 'live-cattle', countryId: 'australia' }
   },
   {
+    key: 'live-cattle-mla',
+    chain: 'live-cattle',
+    title: '活牛价格（MLA）',
+    defaultOpen: true,
+    component: AustraliaLiveCattlePricesSection,
+    props: { dataKey: 'mlaData' }
+  },
+  {
     key: 'slaughter',
     chain: 'slaughter',
     title: 'S3 屠宰',
+    navLabel: 'S3 屠宰',
     defaultOpen: true,
     component: CountryMidstreamSection,
     props: { countryId: 'australia' }
   },
   {
+    key: 'slaughter-mla',
+    chain: 'slaughter',
+    title: '屠宰与产量（MLA）',
+    defaultOpen: true,
+    component: AustraliaSlaughterProdSection,
+    props: { dataKey: 'mlaData' }
+  },
+  {
+    key: 'nlrs-slaughter',
+    chain: 'slaughter',
+    title: 'NLRS 屠宰（MLA）',
+    defaultOpen: true,
+    component: AustraliaNlrsSlaughterSection,
+    props: { dataKey: 'mlaData' }
+  },
+  {
     key: 'beef-price',
     chain: 'beef-price',
     title: 'S4 消费',
+    navLabel: 'S4 消费',
     defaultOpen: true,
     component: CountryDownstreamSection,
     props: { countryId: 'australia' }
   },
   {
+    key: 'global-cattle',
+    chain: 'beef-price',
+    title: '全球牛价对比（MLA）',
+    defaultOpen: true,
+    component: AustraliaGlobalCattleSection,
+    props: { dataKey: 'mlaData' }
+  },
+  {
     key: 'export',
     chain: 'export',
     title: 'S5 出口',
+    navLabel: 'S5 出口',
     defaultOpen: true,
     component: CountryTradeSection,
     props: { countryId: 'australia' }
+  },
+  {
+    key: 'exports-mla',
+    chain: 'export',
+    title: '出口流向（MLA）',
+    defaultOpen: true,
+    component: AustraliaExportsSection,
+    props: { dataKey: 'mlaData' }
+  },
+  {
+    key: 'yardings',
+    chain: 'export',
+    title: '拍卖场交易（MLA）',
+    defaultOpen: true,
+    component: AustraliaYardingsSection,
+    props: { dataKey: 'mlaData' }
   }
 ])
 
 /**
- * Australia MLA 独立 Dashboard（活牛价格 / 屠宰与产量 / 出口流向 / 拍卖场交易 / 全球牛价 / NLRS 屠宰）
- *
- * 与 5 段式 AUSTRALIA_CHAIN_SECTIONS 分离：
- *   - AUSTRALIA_CHAIN_SECTIONS: CountryDashboard 的 5 段通用配置
- *   - AUSTRALIA_MLA_CHAIN_SECTIONS: AustraliaDashboard 的 MLA 专属 6 段配置
- */
-export const AUSTRALIA_MLA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
-  {
-    key: 'live-cattle-prices',
-    chain: 'live-cattle',
-    title: '活牛价格',
-    defaultOpen: true,
-    component: AustraliaLiveCattlePricesSection
-  },
-  {
-    key: 'slaughter-prod',
-    chain: 'slaughter',
-    title: '屠宰与产量',
-    defaultOpen: true,
-    component: AustraliaSlaughterProdSection
-  },
-  {
-    key: 'exports',
-    chain: 'export',
-    title: '出口流向',
-    defaultOpen: true,
-    component: AustraliaExportsSection
-  },
-  {
-    key: 'yardings',
-    chain: 'slaughter',
-    title: '拍卖场交易',
-    defaultOpen: true,
-    component: AustraliaYardingsSection
-  },
-  {
-    key: 'global-cattle',
-    chain: 'beef-price',
-    title: '全球牛价对比',
-    defaultOpen: true,
-    component: AustraliaGlobalCattleSection
-  },
-  {
-    key: 'nlrs-slaughter',
-    chain: 'slaughter',
-    title: 'NLRS 屠宰',
-    defaultOpen: true,
-    component: AustraliaNlrsSlaughterSection
-  }
-])
-
+ * Australia MLA 独立 Dashboard（已废弃 — 2026-01 合并到 AUSTRALIA_CHAIN_SECTIONS）
 /**
  * New Zealand 5 段（v3 重组：S1饲料 → S2养殖 → S3屠宰 → S4消费 → S5出口）
  */

@@ -35,7 +35,6 @@
   import ArgentinaDashboard from '../ArgentinaDashboard.vue'
   import USADashboard from '../USADashboard.vue'
   import CountryDashboard from '../CountryDashboard.vue'
-  import AustraliaDashboard from '../australia/AustraliaDashboard.vue'
   import ClimateDashboard from '../ClimateDashboard.vue'
   import GlobalDashboard from '../GlobalDashboard.vue'
   import PastureDashboard from '../PastureDashboard.vue'
@@ -55,7 +54,7 @@
     uruguay: CountryDashboard,
     usa: USADashboard,
     canada: CountryDashboard,
-    australia: AustraliaDashboard,
+    australia: CountryDashboard,
     new_zealand: CountryDashboard,
     europe: CountryDashboard,
     climate: ClimateDashboard,
