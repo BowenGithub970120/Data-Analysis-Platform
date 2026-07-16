@@ -55,7 +55,6 @@ _PROJECT_FIELD_LABELS = {
     "avg_price": "均价",
     "index_value": "指数",
     "volume": "成交量",
-    "inventory": "库存",
     "import_volume": "进口量",
     "value": "数值",
 }

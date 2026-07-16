@@ -64,7 +64,6 @@ DB_SCHEMA_MAP = {
     "roujiaosuo_products.db": "roujiaosuo",
     "beef_cattle.db": "beef_cattle",
     "customer_management.db": "customer",
-    "inventory_management.db": "inventory",
     "market_insight.db": "market_insight",
     "base_data.db": "base_data",
 }

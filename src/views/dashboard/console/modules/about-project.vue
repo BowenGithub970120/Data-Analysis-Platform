@@ -32,7 +32,6 @@
   const linkList = [
     { label: '量化分析', route: '/quant-analysis' },
     { label: '行情分析', route: '/market-analysis' },
-    { label: '库存分析', route: '/inventory-analysis' },
     { label: '监控管理', route: '/monitor' }
   ]
 

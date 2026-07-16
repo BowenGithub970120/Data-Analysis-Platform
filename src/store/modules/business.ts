@@ -47,7 +47,6 @@ export interface SystemSettings {
 
 export interface CachedData {
   products: Record<string, unknown>[]
-  inventory: Record<string, unknown>[]
   statistics: Record<string, unknown> | Date | null
   lastUpdate: Date | null
 }
@@ -87,7 +86,6 @@ export const useBusinessStore = defineStore(
 
     const cachedData = reactive<CachedData>({
       products: [],
-      inventory: [],
       statistics: null,
       lastUpdate: null
     })
@@ -215,7 +213,6 @@ export const useBusinessStore = defineStore(
      */
     const clearCache = () => {
       cachedData.products = []
-      cachedData.inventory = []
       cachedData.statistics = null
       cachedData.lastUpdate = null
     }

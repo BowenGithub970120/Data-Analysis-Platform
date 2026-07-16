@@ -248,12 +248,6 @@
       "businessAnalysis": "业务分析",
       "riskManagement": "风险管理"
     },
-    "inventoryAnalysis": {
-      "title": "库存分析",
-      "scale": "库存规模",
-      "structure": "库存结构",
-      "location": "库存区位"
-    },
     "marketAnalysis": {
       "title": "市场分析",
       "overview": "行情概览",

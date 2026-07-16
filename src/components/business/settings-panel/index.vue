@@ -218,7 +218,7 @@
   // 缓存大小
   const cacheSize = computed(() => {
     const cache = businessStore.cachedData
-    const size = cache.products.length + cache.inventory.length + (cache.statistics ? 1 : 0)
+    const size = cache.products.length + (cache.statistics ? 1 : 0)
     return size > 0 ? `${size} 项` : '无缓存'
   })
 

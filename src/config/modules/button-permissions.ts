@@ -44,7 +44,6 @@ const BUTTON_LABEL_MAP: Record<string, string> = {
   'market-data': '行情数据',
   'business-analysis': '经营分析',
   'customer-analysis': '客户分析',
-  'inventory-analysis': '库存分析',
   'quant-analysis': '量化分析'
 }
 
@@ -465,36 +464,6 @@ const BUTTON_PERMISSION_CONFIG: UnifiedButtonPermissionModule[] = [
     ]
   },
   {
-    key: 'inventory-analysis',
-    label: '库存分析',
-    groups: [
-      {
-        key: 'inventory-analysis:scale',
-        label: '库存规模',
-        buttons: [
-          { key: 'inventory-analysis:scale:refresh', label: '刷新', icon: 'ri:refresh-line' },
-          { key: 'inventory-analysis:scale:export', label: '导出', icon: 'ri:download-line' }
-        ]
-      },
-      {
-        key: 'inventory-analysis:structure',
-        label: '库存结构',
-        buttons: [
-          { key: 'inventory-analysis:structure:refresh', label: '刷新', icon: 'ri:refresh-line' },
-          { key: 'inventory-analysis:structure:export', label: '导出', icon: 'ri:download-line' }
-        ]
-      },
-      {
-        key: 'inventory-analysis:location',
-        label: '库存库龄',
-        buttons: [
-          { key: 'inventory-analysis:location:refresh', label: '刷新', icon: 'ri:refresh-line' },
-          { key: 'inventory-analysis:location:export', label: '导出', icon: 'ri:download-line' }
-        ]
-      }
-    ]
-  },
-  {
     key: 'quant-analysis',
     label: '量化分析',
     groups: [
@@ -618,7 +587,6 @@ const BUTTON_PERMISSION_ROLE_MAPPINGS: UnifiedButtonPermissionRoleMapping[] = [
   { moduleKey: 'market-analysis', roles: ['R_SUPER', 'R_ADMIN'] },
   { moduleKey: 'business-analysis', roles: ['R_SUPER', 'R_ADMIN'] },
   { moduleKey: 'customer-analysis', roles: ['R_SUPER', 'R_ADMIN'] },
-  { moduleKey: 'inventory-analysis', roles: ['R_SUPER', 'R_ADMIN'] },
   { moduleKey: 'quant-analysis', roles: ['R_SUPER', 'R_ADMIN'] }
 ]
 

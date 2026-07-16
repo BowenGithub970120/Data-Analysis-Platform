@@ -234,10 +234,6 @@ class _Settings(BaseSettings):
         return self.DB_DIR / "customer_management.db"
 
     @property
-    def DB_PATH_INVENTORY(self) -> Path:
-        return self.DB_DIR / "inventory_management.db"
-
-    @property
     def DB_PATH_MARKET_INSIGHT(self) -> Path:
         return self.DB_DIR / "market_insight.db"
 

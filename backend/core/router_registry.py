@@ -159,7 +159,6 @@ _LEGACY_ROUTER_MODULES: list[str] = [
     "backend.routers.system.base_data_router",
     "backend.routers.system.cache",
     "backend.routers.system.dict_router",
-    "backend.routers.system.drill_down",
     "backend.routers.system.easyxt",
     "backend.routers.system.health",
     "backend.routers.system.log_viewer",
@@ -182,7 +181,6 @@ _DDD_ROUTER_MODULES: list[str] = [
     "backend.src.apps.dashboard.api.controllers",
     "backend.src.apps.datacenter.api.controllers",
     "backend.src.apps.iam.api.controllers",
-    "backend.src.apps.inventory.api.controllers",
     "backend.src.apps.market_data.api.controllers",
     "backend.src.apps.market_data.api.market_price_controller",
     "backend.src.apps.market_data.api.macro_data_controller",
@@ -220,11 +218,6 @@ _ROUTER_OVERRIDES: dict[tuple[str, str], dict[str, str]] = {
     # cache.protected_router (renamed from `router` in cache.py): 无 prefix
     ("backend.routers.system.cache", "protected_router"): {
         "prefix": "/api/v1/cache",
-        "domain": "System",
-    },
-    # drill_down: 无 prefix
-    ("backend.routers.system.drill_down", "router"): {
-        "prefix": "/api/v1/drill-down",
         "domain": "System",
     },
     # log_viewer: 无 prefix
@@ -302,7 +295,6 @@ _DOMAIN_FROM_PATH: dict[str, str] = {
     "dashboard": "Dashboard",
     "datacenter": "Datacenter",
     "iam": "IAM",
-    "inventory": "Inventory",
     "market_data": "MarketData",
     "monitor": "Monitor",
     "scheduler": "Scheduler",

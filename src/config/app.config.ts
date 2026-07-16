@@ -106,8 +106,6 @@ export const API_PREFIX = {
   MARKET_SKTIME: '/api/v1/market-sktime',
   /** 市场数据 */
   MARKET_DATA: '/api/v1/market-data',
-  /** 库存分析 */
-  INVENTORY: '/api/v1/inventory',
   /** 利润分析 */
   PROFIT: '/api/v1/business/profit',
   /** 文章管理 */

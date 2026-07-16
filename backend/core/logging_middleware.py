@@ -71,7 +71,6 @@ class LoggingMiddleware(BaseHTTPMiddleware):
             "department": "部门管理",
             "role": "角色管理",
             "dict": "字典管理",
-            "inventory": "资产管理",
             "profit": "收益分析",
             "break-even": " BreakEven分析",
             "report": "报表管理",
