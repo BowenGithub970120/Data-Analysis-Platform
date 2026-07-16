@@ -400,37 +400,7 @@ export function useMidstreamCards(
       })
     })
 
-    // USA 4 + 3
-    o.push({
-      k: 'a1',
-      has: c('wholesalePrices'),
-      // 修复: 标题"Beef/Veal"但 extractWholesalePrices 只 filter Beef（Veal 表中无数据）
-      // 改为"Beef"避免误导
-      t: '批发价多线（Beef，4 类）',
-      m: M.USAW,
-      h: '360px',
-      o: computed(() =>
-        buildMultiLineChart(
-          d.extended.wholesalePrices.map((s) => ({ name: t(s.name), data: s.data, unit: s.unit })),
-          '批发价多线（Beef）'
-        )
-      )
-    })
-
-    o.push({
-      k: 'a2',
-      has: c('meatStats'),
-      t: '冷库库存（Beef）',
-      m: M.USAM,
-      h: '360px',
-      o: computed(() =>
-        buildMultiLineChart(
-          d.extended.meatStats.map((s) => ({ name: t(s.name), data: s.data, unit: s.unit })),
-          '冷库库存（Beef）'
-        )
-      )
-    })
-
+    // USA 2 + 3
     o.push({
       k: 'a3',
       has: c('cattleFeeding'),

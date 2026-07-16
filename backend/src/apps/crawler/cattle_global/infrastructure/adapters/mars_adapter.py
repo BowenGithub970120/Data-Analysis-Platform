@@ -240,8 +240,7 @@ async def fetch_mars(source_db_path: str) -> dict[str, int]:
 
         if empty_tables:
             logger.info(
-                "MARS: %d tables still empty after API fetch: %s. "
-                "Falling back to ERS XLSX data.",
+                "MARS: %d tables still empty after API fetch: %s. Falling back to ERS XLSX data.",
                 len(empty_tables),
                 ", ".join(empty_tables),
             )
@@ -311,7 +310,10 @@ async def _fetch_v1_with_key(
                 total_errors += errors
                 logger.info(
                     "MARS v1.2 %s: inserted=%d, skipped=%d, errors=%d",
-                    slug, inserted, skipped, errors,
+                    slug,
+                    inserted,
+                    skipped,
+                    errors,
                 )
             except Exception as exc:
                 logger.exception("MARS v1.2 %s: fetch failed: %s", slug, exc)
@@ -347,17 +349,13 @@ async def _fetch_v3_public_metadata(conn: sqlite3.Connection) -> tuple[int, int,
             url = f"{MARS_PUBLIC_BASE_URL}/listPublishedReports?format=json"
             async with session.get(url) as resp:
                 if resp.status != 200:
-                    logger.warning(
-                        "MARS v3.1 public: HTTP %d — public API unavailable", resp.status
-                    )
+                    logger.warning("MARS v3.1 public: HTTP %d — public API unavailable", resp.status)
                     return 0, 0, 1
 
                 data: dict[str, Any] = await resp.json()
 
             reports: list[dict[str, Any]] = data.get("reports", [])
-            logger.info(
-                "MARS v3.1 public: found %d reports in today's listing", len(reports)
-            )
+            logger.info("MARS v3.1 public: found %d reports in today's listing", len(reports))
 
             # 检查我们关心的 slug 是否出现在今日报告中
             our_slugs: set[str] = {s["slug"] for s in MARS_SLUGS}
@@ -379,12 +377,12 @@ async def _fetch_v3_public_metadata(conn: sqlite3.Connection) -> tuple[int, int,
             if not_found:
                 logger.info(
                     "MARS v3.1: %d slugs not in today's listing: %s",
-                    len(not_found), ", ".join(sorted(not_found)),
+                    len(not_found),
+                    ", ".join(sorted(not_found)),
                 )
 
             logger.info(
-                "MARS v3.1: structured data not available without API key. "
-                "Will use ERS XLSX fallback for actual data."
+                "MARS v3.1: structured data not available without API key. Will use ERS XLSX fallback for actual data."
             )
 
     except aiohttp.ClientError as exc:
@@ -538,11 +536,21 @@ def _insert_boxed_beef(
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
-            report_date, slug_id, slug_name, report_title, published_at,
-            report_begin_date, report_end_date,
-            cutout_name, cutout_type, price_type,
-            price, load_count,
-            change_prev_day, change_week_ago, change_year_ago,
+            report_date,
+            slug_id,
+            slug_name,
+            report_title,
+            published_at,
+            report_begin_date,
+            report_end_date,
+            cutout_name,
+            cutout_type,
+            price_type,
+            price,
+            load_count,
+            change_prev_day,
+            change_week_ago,
+            change_year_ago,
         ),
     )
 
@@ -584,11 +592,21 @@ def _insert_feeder_cattle(
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
-            report_date, slug_id, slug_name, report_title, published_at,
-            report_begin_date, report_end_date,
-            state, weight_class, price_type,
-            price, head_count,
-            change_prev_week, change_week_ago, change_year_ago,
+            report_date,
+            slug_id,
+            slug_name,
+            report_title,
+            published_at,
+            report_begin_date,
+            report_end_date,
+            state,
+            weight_class,
+            price_type,
+            price,
+            head_count,
+            change_prev_week,
+            change_week_ago,
+            change_year_ago,
         ),
     )
 
@@ -625,10 +643,18 @@ def _insert_weekly_slaughter(
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
-            report_date, slug_id, slug_name, report_title, published_at,
-            report_begin_date, report_end_date,
-            species, category, head_count,
-            change_prev_week, change_prev_year,
+            report_date,
+            slug_id,
+            slug_name,
+            report_title,
+            published_at,
+            report_begin_date,
+            report_end_date,
+            species,
+            category,
+            head_count,
+            change_prev_week,
+            change_prev_year,
         ),
     )
 
@@ -667,11 +693,19 @@ def _insert_feedlot_cost(
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
-            report_date, slug_id, slug_name, report_title, published_at,
-            report_begin_date, report_end_date,
-            cost_type, cost_category,
-            cost_per_head, cost_per_cwt,
-            change_prev_week, change_prev_year,
+            report_date,
+            slug_id,
+            slug_name,
+            report_title,
+            published_at,
+            report_begin_date,
+            report_end_date,
+            cost_type,
+            cost_category,
+            cost_per_head,
+            cost_per_cwt,
+            change_prev_week,
+            change_prev_year,
         ),
     )
 

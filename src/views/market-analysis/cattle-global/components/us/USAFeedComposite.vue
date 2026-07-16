@@ -1,7 +1,7 @@
 <!--
   USAFeedComposite — 美国 S1 饲料段 Composite
-  合并4个子图：ForageSection + NassCropProgressSection
-  + DroughtMonitorChart + FeedlotCostChart
+  合并5个子图：ForageSection + NassCropProgressSection
+  + DroughtMonitorChart + FeedlotCostChart + ErsFeedGrainsSection
 -->
 <template>
   <div v-if="data?.usaExtended" class="cgv2-chain-section">
@@ -34,18 +34,6 @@
         v-if="data?.usaExtended?.ersFeedGrains?.length"
         :data="data.usaExtended.ersFeedGrains"
       />
-
-      <!-- ERS Livestock Outlook 牛肉展望 -->
-      <ErsLivestockOutlookSection
-        v-if="data?.usaExtended?.ersLivestockOutlook?.length"
-        :data="data.usaExtended.ersLivestockOutlook"
-      />
-
-      <!-- NASS Cattle Inventory 牛只存栏 -->
-      <NassCattleInventorySection
-        v-if="data?.usaExtended?.nassCattleInventory?.length"
-        :data="data.usaExtended.nassCattleInventory"
-      />
     </div>
   </div>
 </template>
@@ -56,8 +44,6 @@
   import DroughtMonitorChart from '../../sections/us/DroughtMonitorChart.vue'
   import FeedlotCostChart from '../../sections/us/FeedlotCostChart.vue'
   import ErsFeedGrainsSection from '../../sections/us/ErsFeedGrainsSection.vue'
-  import ErsLivestockOutlookSection from '../../sections/us/ErsLivestockOutlookSection.vue'
-  import NassCattleInventorySection from '../../sections/us/NassCattleInventorySection.vue'
 
   defineOptions({ name: 'USAFeedComposite' })
 

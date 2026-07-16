@@ -207,7 +207,7 @@ class SeasonalTrendModel(BaseInsightModel):
 
         temp_df = pd.DataFrame(
             {
-                "date": monthly_df["date"].dropna().iloc[:len(original_values)].reset_index(drop=True),
+                "date": monthly_df["date"].dropna().iloc[: len(original_values)].reset_index(drop=True),
                 target_col: original_values,
             }
         )

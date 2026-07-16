@@ -34,9 +34,7 @@ logger = logging.getLogger(__name__)
 # ━━━ 数据源配置 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 # USDA Drought Monitor REST API 端点（无需 API Key）
-US_DROUGHT_API_URL: str = (
-    "https://usdmdataservices.unl.edu/api/USStatistics/GetDroughtSeverityStatisticsByAreaPercent"
-)
+US_DROUGHT_API_URL: str = "https://usdmdataservices.unl.edu/api/USStatistics/GetDroughtSeverityStatisticsByAreaPercent"
 
 # 干旱等级映射
 DROUGHT_LEVELS: dict[str, str] = {

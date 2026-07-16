@@ -1,7 +1,7 @@
 <template>
   <ChainSection
-    chain="trade"
-    title="出口快照"
+    chain="export"
+    title="S5 出口"
     :count="chartCount"
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"

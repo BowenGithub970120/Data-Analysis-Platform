@@ -5,8 +5,8 @@
 -->
 <template>
   <ChainSection
-    chain="downstream"
-    title="下游 — 牛肉价格与消费"
+    chain="beef-price"
+    title="S4 消费"
     :count="chartCount"
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"

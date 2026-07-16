@@ -186,6 +186,8 @@ def ensure_tables_exist() -> None:
 
 async def populate_climate_nino34_bom() -> bool:
     """通过 climate_adapter 拉取 nino34_bom 数据。"""
+    import aiohttp
+
     from backend.src.apps.crawler.cattle_global.infrastructure.adapters.climate_adapter import (
         CLIMATE_INDICES,
         SOURCE,
@@ -193,7 +195,6 @@ async def populate_climate_nino34_bom() -> bool:
         _insert_climate_rows,
         _parse_columnar_txt,
     )
-    import aiohttp
 
     db_path = str(_DATA_DIR / "cattle_climate.db")
     idx_entry = next((i for i in CLIMATE_INDICES if i["key"] == "nino34_bom"), None)
@@ -309,10 +310,10 @@ async def populate_climate_tables() -> None:
         elif tbl == "nass_crop_progress":
             # Populated by NASS Crop collector
             try:
+                from backend.db.engine import SessionLocal
                 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.nass_pasture_crop_collector import (
                     NASSPastureCropCollector,
                 )
-                from backend.db.engine import SessionLocal
                 session = SessionLocal()
                 try:
                     collector = NASSPastureCropCollector(session)

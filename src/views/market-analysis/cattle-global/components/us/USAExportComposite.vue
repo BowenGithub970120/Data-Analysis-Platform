@@ -1,6 +1,7 @@
 <!--
   USAExportComposite — 美国 S5 出口段 Composite
-  合并2个子图：CountryTradeSection + UsaMarketDepthSection
+  包含：CountryTradeSection（出口快照）
+  注：UsaMarketDepthSection 已移除，其图表（WeeklySlaughter / FeedlotCost）与 S1/S3 段重复
 -->
 <template>
   <div v-if="data?.usaExtended" class="cgv2-chain-section">
@@ -14,21 +15,12 @@
         :loading="loading"
         :open="true"
       />
-
-      <!-- 市场深度（WeeklySlaughter / FeedlotCost） -->
-      <UsaMarketDepthSection
-        v-if="data?.usaExtended?.marketDepth"
-        :data="data.usaExtended.marketDepth"
-        :loading="loading"
-        :open="true"
-      />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
   import CountryTradeSection from '../sections/CountryTradeSection.vue'
-  import UsaMarketDepthSection from '../../sections/us/UsaMarketDepthSection.vue'
 
   defineOptions({ name: 'USAExportComposite' })
 

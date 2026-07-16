@@ -219,9 +219,7 @@ class ResidualCorrectedModel(BaseInsightModel):
         from .feature_regression import FeatureRegressionModel
 
         # 训练基模型
-        base_trained = FeatureRegressionModel().train_once(
-            original_values, model_result, runtime_config, monthly_df
-        )
+        base_trained = FeatureRegressionModel().train_once(original_values, model_result, runtime_config, monthly_df)
 
         # 计算残差修正系数
         residual_alpha = float(model_result.diagnostics.get("residual_alpha", 0.0))
@@ -236,7 +234,8 @@ class ResidualCorrectedModel(BaseInsightModel):
             "bias_streak_detected": model_result.diagnostics.get("bias_streak_detected", False),
             "bias_smoothing_factor": float(model_result.diagnostics.get("bias_smoothing_factor", 0.3)),
             "last_residual": float(model_result.residuals.dropna().iloc[-1])
-            if len(model_result.residuals.dropna()) else 0.0,
+            if len(model_result.residuals.dropna())
+            else 0.0,
         }
 
     def predict_step(
@@ -255,7 +254,10 @@ class ResidualCorrectedModel(BaseInsightModel):
 
         # 用基模型的 predict_step 计算基础预测
         base_forecast = FeatureRegressionModel().predict_step(
-            values, model_result, runtime_config, monthly_df,
+            values,
+            model_result,
+            runtime_config,
+            monthly_df,
             trained.get("base_trained"),
         )
 

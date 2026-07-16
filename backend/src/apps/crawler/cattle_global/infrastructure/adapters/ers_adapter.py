@@ -120,7 +120,10 @@ async def fetch_ers(source_db_path: str) -> dict[str, int]:
                     total_errors += err
                     logger.info(
                         "ERS %s: inserted=%d, skipped=%d, errors=%d",
-                        name, ins, skp, err,
+                        name,
+                        ins,
+                        skp,
+                        err,
                     )
 
                 except Exception as exc:
@@ -132,7 +135,9 @@ async def fetch_ers(source_db_path: str) -> dict[str, int]:
 
     logger.info(
         "ERS fetch complete: inserted=%d, skipped=%d, errors=%d",
-        total_inserted, total_skipped, total_errors,
+        total_inserted,
+        total_skipped,
+        total_errors,
     )
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
 
@@ -554,9 +559,18 @@ def _parse_slaughter_period(label: str) -> str | None:
 
     # 格式: "May-2026" or "Jan-May 2026"
     month_map: dict[str, str] = {
-        "jan": "01", "feb": "02", "mar": "03", "apr": "04",
-        "may": "05", "jun": "06", "jul": "07", "aug": "08",
-        "sep": "09", "oct": "10", "nov": "11", "dec": "12",
+        "jan": "01",
+        "feb": "02",
+        "mar": "03",
+        "apr": "04",
+        "may": "05",
+        "jun": "06",
+        "jul": "07",
+        "aug": "08",
+        "sep": "09",
+        "oct": "10",
+        "nov": "11",
+        "dec": "12",
     }
 
     # "May-2026"
@@ -590,8 +604,8 @@ def _ensure_mars_tables(conn: sqlite3.Connection) -> None:
     from backend.src.apps.crawler.cattle_global.infrastructure.adapters.mars_adapter import (
         _MARS_BOXED_BEEF_DDL,
         _MARS_FEEDER_CATTLE_DDL,
-        _MARS_WEEKLY_SLAUGHTER_DDL,
         _MARS_FEEDLOT_COST_DDL,
+        _MARS_WEEKLY_SLAUGHTER_DDL,
     )
 
     conn.execute(_MARS_BOXED_BEEF_DDL)

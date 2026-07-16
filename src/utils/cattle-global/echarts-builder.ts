@@ -83,6 +83,7 @@ const SERIES_EMPHASIS = { focus: 'series' as const }
 /** 给 series 数组统一注入 emphasis（防止 ECharts 5 默认 dim 导致单系列线消失） */
 function injectEmphasis(series: any[] | undefined): any[] {
   if (!series) return []
+  if (series.length <= 1) return series // 单系列不需要 emphasis，避免 hover 时视觉异常
   return series.map((s) => (s ? { ...s, emphasis: s.emphasis ?? SERIES_EMPHASIS } : s))
 }
 
@@ -658,7 +659,11 @@ export function buildAreaChart(
         formatter: climateXAxisFormatter
       }
     },
-    yAxis: { type: 'value', axisLabel: { formatter: (v: number) => formatAxisValue(v) } },
+    yAxis: {
+      type: 'value',
+      scale: true,
+      axisLabel: { formatter: (v: number) => formatAxisValue(v) }
+    },
     series: injectEmphasis([
       {
         name: title || '',
@@ -1207,6 +1212,7 @@ export function buildMultiLineChart(
   function buildYAxis(axisUnit: string): any {
     return {
       type: 'value',
+      scale: true,
       name: undefined,
       nameTextStyle: { fontSize: 11, color: '#888' },
       axisLabel: {
@@ -1696,7 +1702,10 @@ export function buildDualAxisLineChart(
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
         const rawDate = params[0].axisValue ?? ''
-        const tooltipDate = formatTooltipDate(rawDate, sortedLeft.map((d: any) => d.date))
+        const tooltipDate = formatTooltipDate(
+          rawDate,
+          sortedLeft.map((d: any) => d.date)
+        )
         const lines = [`<strong>${tooltipDate}</strong>`]
         for (const p of params) {
           if (p.value == null || isNaN(Number(p.value))) continue
@@ -2012,7 +2021,10 @@ export function buildStackedLineChart(
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
         const rawDate = params[0].axisValue ?? ''
-        const tooltipDate = formatTooltipDate(rawDate, firstData.map((d: any) => d.date))
+        const tooltipDate = formatTooltipDate(
+          rawDate,
+          firstData.map((d: any) => d.date)
+        )
         const lines = [`<strong>${tooltipDate}</strong>`]
         let total = 0
         for (const p of params) {

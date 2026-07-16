@@ -341,7 +341,7 @@ class ArimaxModel(BaseInsightModel):
                 future_exog = np.repeat(last_exog_row, horizon, axis=0)
                 # 历史外生变量对齐 original_values 长度
                 if len(exog_df) >= len(original_values):
-                    historical_exog = exog_df.values[:len(original_values)]
+                    historical_exog = exog_df.values[: len(original_values)]
 
         try:
             with warnings.catch_warnings():
@@ -357,6 +357,4 @@ class ArimaxModel(BaseInsightModel):
             forecasts = fitted.forecast(steps=horizon, exog=future_exog)
             return [float(v) for v in forecasts]
         except Exception:
-            return self._fallback_recursive(
-                original_values, model_result, runtime_config, monthly_df, horizon
-            )
+            return self._fallback_recursive(original_values, model_result, runtime_config, monthly_df, horizon)

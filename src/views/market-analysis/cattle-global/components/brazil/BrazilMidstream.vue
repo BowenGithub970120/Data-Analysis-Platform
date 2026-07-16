@@ -1,7 +1,7 @@
 <template>
   <ChainSection
-    chain="midstream"
-    title="中游 — 屠宰与生产"
+    chain="slaughter"
+    title="S3 屠宰"
     :count="chartCount"
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"
@@ -87,10 +87,10 @@
       height="360px"
     />
 
-    <!-- 图6：分品类屠宰量（累计折线） -->
+    <!-- 图6：分品类屠宰头数 -->
     <ChartTableCard
       v-if="chart2Option"
-      title="分品类屠宰量（累计）"
+      title="分品类屠宰头数"
       :option="chart2Option"
       :meta="{ frequency: '日度', source: 'IPEA', unit: '千头' }"
       height="360px"
@@ -133,7 +133,6 @@
   import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
   import {
-    buildCumulativeLineChart,
     buildMultiLineChart,
     buildStackedLineChart,
     buildAreaChart
@@ -175,7 +174,7 @@
   const chart1Title = computed(() => {
     const freqLabel = frequencyLabels[slaughterFrequency.quantity]
     const modeLabel = slaughterMode.quantity === 'share' ? '占比' : ''
-    return `各州屠宰量${modeLabel}（堆积，分州合计≈全国趋势） — ${freqLabel}`
+    return `各州屠宰量${modeLabel}`
   })
 
   const chart1Meta = computed(() => {
@@ -221,7 +220,7 @@
   const chart1WeightTitle = computed(() => {
     const freqLabel = frequencyLabels[slaughterFrequency.weight]
     const modeLabel = slaughterMode.weight === 'share' ? '占比' : ''
-    return `各州胴体总重量${modeLabel}（堆积，分州合计≈全国趋势） — ${freqLabel}`
+    return `各州胴体总重量${modeLabel}`
   })
 
   const chart1WeightMeta = computed(() => {
@@ -267,7 +266,7 @@
   const chart1UnitsTitle = computed(() => {
     const freqLabel = frequencyLabels[slaughterFrequency.units]
     const modeLabel = slaughterMode.units === 'share' ? '占比' : ''
-    return `各州屠宰场数${modeLabel}（堆积，分州合计≈全国趋势） — ${freqLabel}`
+    return `各州屠宰场数${modeLabel}`
   })
 
   const chart1UnitsMeta = computed(() => {
@@ -308,12 +307,12 @@
     return buildStackedLineChart(series, chart1UnitsTitle.value, meta)
   })
 
-  // ── 图2：分品类屠宰量（4 品类累计折线） ──
+  // ── 图2：分品类屠宰头数（4 品类折线） ──
 
   const chart2Option = computed(() => {
     const d = props.data
     if (!d || !d.categoryQuantity.length) return null
-    return buildCumulativeLineChart(d.categoryQuantity, '分品类屠宰量（累计）', {
+    return buildMultiLineChart(d.categoryQuantity, '分品类屠宰头数', {
       frequency: '日度',
       source: 'IPEA',
       unit: '千头'

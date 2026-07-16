@@ -143,88 +143,84 @@ export interface ChainSectionConfig {
 }
 
 /**
- * Brazil 4 段（新增饲草段）
- * upstream → forage → midstream → downstream
- */
-/**
- * Brazil 5 段（v3 重构：活牛→饲草→中游→牛肉→出口）
- * upstream-live → forage → midstream → downstream-beef → trade
+ * Brazil 5 段（v3 对齐：S1饲料 → S2养殖 → S3屠宰 → S4消费 → S5出口）
  */
 export const BRAZIL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
-    key: 'upstream-live',
-    chain: 'upstream',
-    title: '上游 — 活牛与原材料',
+    key: 'feed',
+    chain: 'feed',
+    title: 'S1 饲料',
+    defaultOpen: true,
+    component: ForageSection,
+    props: { countryId: 'brazil' }
+  },
+  {
+    key: 'live-cattle',
+    chain: 'live-cattle',
+    title: 'S2 养殖',
     defaultOpen: true,
     component: BrazilLiveCattleSection
   },
   {
-    key: 'forage',
-    chain: 'upstream',
-    title: '上游 — 饲草与饲料',
-    defaultOpen: true,
-    component: ForageSection
-  },
-  {
-    key: 'midstream',
-    chain: 'midstream',
-    title: '中游 — 屠宰与生产',
+    key: 'slaughter',
+    chain: 'slaughter',
+    title: 'S3 屠宰',
     defaultOpen: true,
     component: BrazilMidstream
   },
   {
-    key: 'downstream-beef',
-    chain: 'downstream',
-    title: '下游 — 牛肉价格与消费',
+    key: 'beef-price',
+    chain: 'beef-price',
+    title: 'S4 消费',
     defaultOpen: false,
     component: BrazilBeefPriceSection
   },
   {
-    key: 'trade',
-    chain: 'trade',
-    title: '出口快照',
+    key: 'export',
+    chain: 'export',
+    title: 'S5 出口',
     defaultOpen: true,
     component: BrazilTradeSection
   }
 ])
 
 /**
- * Argentina 5 段（v3 重构：活牛→饲草→中游→牛肉→出口）
- * upstream-live → forage → midstream → downstream-beef → trade
+ * Argentina 5 段（v3 对齐：S1饲料 → S2养殖 → S3屠宰 → S4消费 → S5出口）
  */
 export const ARGENTINA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
-    key: 'upstream-live',
-    chain: 'upstream',
-    title: '上游 — 活牛与国际对比',
+    key: 'feed',
+    chain: 'feed',
+    title: 'S1 饲料',
+    defaultOpen: true,
+    component: ForageSection,
+    props: { countryId: 'argentina' }
+  },
+  {
+    key: 'live-cattle',
+    chain: 'live-cattle',
+    title: 'S2 养殖',
     defaultOpen: true,
     component: ArgentinaLiveCattleSection
   },
   {
-    key: 'forage',
-    chain: 'upstream',
-    title: '上游 — 饲草与饲料',
-    defaultOpen: true,
-    component: ForageSection
-  },
-  {
-    key: 'midstream',
-    chain: 'midstream',
-    title: '中游 — 屠宰与生产',
+    key: 'slaughter',
+    chain: 'slaughter',
+    title: 'S3 屠宰',
     defaultOpen: true,
     component: ArgentinaMidstream
   },
   {
-    key: 'downstream-beef',
-    chain: 'downstream',
-    title: '下游 — 牛肉价格与消费',
+    key: 'beef-price',
+    chain: 'beef-price',
+    title: 'S4 消费',
     defaultOpen: false,
     component: ArgentinaBeefPriceSection
   },
   {
-    key: 'trade',
-    chain: 'trade',
-    title: '出口快照',
+    key: 'export',
+    chain: 'export',
+    title: 'S5 出口',
     defaultOpen: true,
     component: ArgentinaTradeSection
   }

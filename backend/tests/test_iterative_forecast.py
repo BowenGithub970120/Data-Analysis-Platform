@@ -19,6 +19,7 @@ from backend.services.market_insight.registry import insight_registry
 
 # ── 测试 fixtures ──────────────────────────────────────────────────────────────
 
+
 def _make_monthly_df(n: int = 36, target_col: str = "total_import", seed: int = 42) -> pd.DataFrame:
     """构造模拟月度数据。"""
     rng = np.random.default_rng(seed)
@@ -41,22 +42,31 @@ def _make_model_result(model_key: str) -> ModelResult:
 
     # 为 ARIMA 族模型添加必要参数
     if model_key in ("arima", "sarima", "arimax", "sarimax"):
-        diagnostics.update({
-            "order_p": 1, "order_d": 0, "order_q": 0,
-            "seasonal_P": 0, "seasonal_D": 0, "seasonal_Q": 0,
-            "seasonal_s": 12,
-            "exog_columns": [],
-            "uses_autoregression": True,
-            "coefficients": [],
-        })
+        diagnostics.update(
+            {
+                "order_p": 1,
+                "order_d": 0,
+                "order_q": 0,
+                "seasonal_P": 0,
+                "seasonal_D": 0,
+                "seasonal_Q": 0,
+                "seasonal_s": 12,
+                "exog_columns": [],
+                "uses_autoregression": True,
+                "coefficients": [],
+            }
+        )
 
     # 为 autoregressive 添加系数
     if model_key == "autoregressive":
-        diagnostics.update({
-            "alpha": 10.0, "beta": 0.85,
-            "uses_autoregression": True,
-            "coefficients": [],
-        })
+        diagnostics.update(
+            {
+                "alpha": 10.0,
+                "beta": 0.85,
+                "uses_autoregression": True,
+                "coefficients": [],
+            }
+        )
 
     return ModelResult(
         model_name=label,
@@ -326,6 +336,7 @@ class TestV1V2Consistency:
     def test_v2_same_signature(self):
         """v2 保持与 v1 相同的函数签名。"""
         import inspect
+
         sig_v1 = inspect.signature(_iterative_forecast_v1)
         sig_v2 = inspect.signature(iterative_forecast)
         # 参数名和顺序应一致

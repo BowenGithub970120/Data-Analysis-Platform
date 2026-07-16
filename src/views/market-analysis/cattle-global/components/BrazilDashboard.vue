@@ -2,7 +2,7 @@
   BrazilDashboard — 巴西专属产业仪表盘（重构版 · chain-sections 配置驱动）
 
   使用 BaseDashboard + BRAZIL_CHAIN_SECTIONS 配置。
-  B3 默认月份特殊逻辑：#section-downstream 插槽注入 ref，监听 data 变化初始化月份。
+  B3 默认月份特殊逻辑：#section-live-cattle 插槽注入 ref，监听 data 变化初始化月份。
 -->
 <template>
   <div class="brazil-dashboard">
@@ -19,7 +19,7 @@
       @retry="$emit('retry')"
     >
       <!-- B3 期货默认月份：BaseDashboard 透过插槽注入 ref，让父组件能调用 liveCattleRef.initB3DefaultMonth -->
-      <template #section-upstream-live="{ data, open, updateOpen }">
+      <template #section-live-cattle="{ data, open, updateOpen }">
         <BrazilLiveCattleSection
           ref="liveCattleRef"
           :data="data"
@@ -37,7 +37,7 @@
    *
    * 重构点：
    *   - 4 状态 + 链段渲染全部由 BaseDashboard + BRAZIL_CHAIN_SECTIONS 接管
-   *   - B3 默认月通过 #section-downstream 插槽注入 downstreamRef，
+   *   - B3 默认月通过 #section-live-cattle 插槽注入 downstreamRef，
    *     在 watch(() => props.data) 时调用 initB3DefaultMonth(data) 初始化
    */
   import { ref, watch, nextTick } from 'vue'

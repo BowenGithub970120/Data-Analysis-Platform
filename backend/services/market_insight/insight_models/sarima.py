@@ -351,6 +351,4 @@ class SarimaModel(BaseInsightModel):
             forecasts = fitted.forecast(steps=horizon)
             return [float(v) for v in forecasts]
         except Exception:
-            return self._fallback_recursive(
-                original_values, model_result, runtime_config, monthly_df, horizon
-            )
+            return self._fallback_recursive(original_values, model_result, runtime_config, monthly_df, horizon)

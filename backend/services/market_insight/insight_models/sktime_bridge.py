@@ -231,9 +231,7 @@ class SktimeBridgeModel(BaseInsightModel):
             pred_series = model.predict(artifacts, fh=list(range(1, horizon + 1)))
             return [float(v) for v in pred_series.values]
         except Exception:
-            return self._fallback_recursive(
-                original_values, model_result, runtime_config, monthly_df, horizon
-            )
+            return self._fallback_recursive(original_values, model_result, runtime_config, monthly_df, horizon)
 
 
 # ── 内部工具 ──────────────────────────────────────────────────────────────────

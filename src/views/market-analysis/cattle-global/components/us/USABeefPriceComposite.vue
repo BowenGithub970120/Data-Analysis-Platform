@@ -1,6 +1,6 @@
 <!--
   USABeefPriceComposite — 美国 S4 消费段 Composite
-  合并3个子图：CountryDownstreamSection + BoxedBeefCutoutSection + ColdStorageSection
+  合并4个子图：CountryDownstreamSection + BoxedBeefCutoutSection + ColdStorageSection + ErsLivestockOutlookSection
 -->
 <template>
   <div v-if="data?.usaExtended" class="cgv2-chain-section">
@@ -30,6 +30,14 @@
         :loading="loading"
         :open="true"
       />
+
+      <!-- ERS Livestock Outlook 牛肉展望 -->
+      <ErsLivestockOutlookSection
+        v-if="data?.usaExtended?.ersLivestockOutlook?.length"
+        :data="data.usaExtended.ersLivestockOutlook"
+        :loading="loading"
+        :open="true"
+      />
     </div>
   </div>
 </template>
@@ -38,6 +46,7 @@
   import CountryDownstreamSection from '../sections/CountryDownstreamSection.vue'
   import BoxedBeefCutoutSection from '../../sections/us/BoxedBeefCutoutSection.vue'
   import ColdStorageSection from '../../sections/us/ColdStorageSection.vue'
+  import ErsLivestockOutlookSection from '../../sections/us/ErsLivestockOutlookSection.vue'
 
   defineOptions({ name: 'USABeefPriceComposite' })
 

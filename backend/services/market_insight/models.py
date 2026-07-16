@@ -20,7 +20,8 @@ from concurrent.futures import as_completed
 
 # Windows 兼容：ProcessPoolExecutor → ThreadPoolExecutor
 import platform as _platform
-if _platform.system() == 'Windows':
+
+if _platform.system() == "Windows":
     from concurrent.futures import ThreadPoolExecutor as ProcessPoolExecutor
 else:
     from concurrent.futures import ProcessPoolExecutor
@@ -77,20 +78,27 @@ def choose_candidate_models(
     models: dict[str, ModelResult] = {}
 
     # 并发执行所有模型回测（模型间完全独立，无状态共享）
-    logger.info("choose_candidate_models: 开始回测 %d 个模型 (workers=%d)", 
-                len(eligible_keys), min(4, max(1, len(eligible_keys))))
+    logger.info(
+        "choose_candidate_models: 开始回测 %d 个模型 (workers=%d)",
+        len(eligible_keys),
+        min(4, max(1, len(eligible_keys))),
+    )
     with ProcessPoolExecutor(max_workers=min(4, max(1, len(eligible_keys)))) as executor:
         futures: dict[Any, str] = {}
         for key in eligible_keys:
             instance = insight_registry.build(key)
             futures[executor.submit(instance.backtest, monthly_df, target_col, runtime_config)] = key
-        completed = 0
-        for future in as_completed(futures):
+        for i, future in enumerate(as_completed(futures), 1):
             key = futures[future]
-            completed += 1
             try:
-                models[key] = future.result()
-                logger.info("  [%d/%d] %s 回测完成", completed, len(eligible_keys), key)
+                result = future.result()
+                # 非负截断：forecast 字段强制 >=0（物理上进口量不可能为负）
+                result.forecast = max(0.0, float(result.forecast))
+                # predictions 序列也截断（防止前端图表展示负值）
+                if result.predictions is not None and len(result.predictions) > 0:
+                    result.predictions = result.predictions.clip(lower=0.0)
+                models[key] = result
+                logger.info("  [%d/%d] %s 回测完成", i, len(eligible_keys), key)
             except Exception as exc:
                 # 升级为 ERROR 级别，便于排障；同时记录到全局失败集合
                 _LAST_FAILED_MODELS.add(key)
@@ -477,7 +485,7 @@ def iterative_forecast(
     # 获取模型实例和 category
     try:
         instance = insight_registry.build(model_key)
-        category = getattr(instance, 'category', '')
+        category = getattr(instance, "category", "")
     except Exception:
         return _iterative_forecast_v1(monthly_df, model, horizon, runtime_config)
 
@@ -488,25 +496,18 @@ def iterative_forecast(
         return max(0.0, float(v))
 
     try:
-        if category in ('arima', 'bridge'):
+        if category in ("arima", "bridge"):
             # === A 类：一次性外推 ===
-            forecasts = instance.forecast_direct(
-                original_values, model, runtime_config, monthly_df, horizon
-            )
+            forecasts = instance.forecast_direct(original_values, model, runtime_config, monthly_df, horizon)
             return [_clamp_nonneg(v) for v in forecasts]
 
-        elif category in ('ml', 'feature_regression', 'seasonal_regression',
-                          'residual_regression', 'autoregressive'):
+        elif category in ("ml", "feature_regression", "seasonal_regression", "residual_regression", "autoregressive"):
             # === B 类：递归预测但不 retrain ===
-            trained = instance.train_once(
-                original_values, model, runtime_config, monthly_df
-            )
+            trained = instance.train_once(original_values, model, runtime_config, monthly_df)
             values = list(original_values)
             outputs: list[float] = []
             for _ in range(horizon):
-                pred = instance.predict_step(
-                    values, model, runtime_config, monthly_df, trained
-                )
+                pred = instance.predict_step(values, model, runtime_config, monthly_df, trained)
                 pred = _clamp_nonneg(pred)
                 outputs.append(pred)
                 values.append(pred)
@@ -526,6 +527,8 @@ def iterative_forecast(
     except Exception as e:
         logger.warning(
             "iterative_forecast v2 模型 %s (category=%s) 失败，回退到 v1：%s",
-            model_key, category, e,
+            model_key,
+            category,
+            e,
         )
         return _iterative_forecast_v1(monthly_df, model, horizon, runtime_config)

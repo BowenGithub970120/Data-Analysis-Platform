@@ -1,7 +1,7 @@
 <template>
   <ChainSection
-    chain="upstream"
-    title="上游 — 活牛与国际对比"
+    chain="live-cattle"
+    title="S2 养殖"
     :count="chartCount"
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"

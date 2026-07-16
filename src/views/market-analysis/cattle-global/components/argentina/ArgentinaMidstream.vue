@@ -1,7 +1,7 @@
 <template>
   <ChainSection
-    chain="midstream"
-    title="中游 — 屠宰与生产"
+    chain="slaughter"
+    title="S3 屠宰"
     :count="chartCount"
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"

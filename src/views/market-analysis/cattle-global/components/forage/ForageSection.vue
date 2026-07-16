@@ -13,8 +13,8 @@
 -->
 <template>
   <ChainSection
-    chain="upstream"
-    title="上游 — 饲草与饲料"
+    chain="feed"
+    title="S1 饲料"
     :count="chartCount"
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"

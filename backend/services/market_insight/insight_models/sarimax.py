@@ -444,7 +444,7 @@ class SarimaxModel(BaseInsightModel):
                 if exog_cols and monthly_df is not None:
                     exog_df = monthly_df[exog_cols].ffill().bfill()
                     if len(exog_df) >= len(original_values):
-                        historical_exog = exog_df.values[:len(original_values)]
+                        historical_exog = exog_df.values[: len(original_values)]
 
                 fitted_model = SARIMAX(
                     series,
@@ -458,6 +458,4 @@ class SarimaxModel(BaseInsightModel):
             forecasts = fitted.forecast(steps=horizon, exog=future_exog)
             return [float(v) for v in forecasts]
         except Exception:
-            return self._fallback_recursive(
-                original_values, model_result, runtime_config, monthly_df, horizon
-            )
+            return self._fallback_recursive(original_values, model_result, runtime_config, monthly_df, horizon)

@@ -276,7 +276,7 @@ class XGBoostRegressionModel(BaseInsightModel):
         # 用原始历史值构建特征矩阵
         temp_df = pd.DataFrame(
             {
-                "date": monthly_df["date"].dropna().iloc[:len(original_values)].reset_index(drop=True),
+                "date": monthly_df["date"].dropna().iloc[: len(original_values)].reset_index(drop=True),
                 target_col: original_values,
             }
         )

@@ -39,9 +39,7 @@ logger = logging.getLogger(__name__)
 # ━━━ 数据源配置 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 # USDA ERS Livestock Domestic Data 页面
-ERS_LIVESTOCK_PAGE_URL: str = (
-    "https://www.ers.usda.gov/data-products/livestock-and-meat-domestic-data/"
-)
+ERS_LIVESTOCK_PAGE_URL: str = "https://www.ers.usda.gov/data-products/livestock-and-meat-domestic-data/"
 
 # 关注的牛肉指标关键词
 BEEF_KEYWORDS: dict[str, list[str]] = {
@@ -117,8 +115,7 @@ async def fetch_ers_livestock_outlook(source_db_path: str) -> dict[str, int]:
 
             if download_url is None:
                 logger.warning(
-                    "ERS Livestock Outlook: could not find download link on page, "
-                    "gracefully degrading to empty result"
+                    "ERS Livestock Outlook: could not find download link on page, gracefully degrading to empty result"
                 )
                 conn.close()
                 return {"inserted": 0, "skipped": 0, "errors": 0}
@@ -467,10 +464,7 @@ def _parse_csv_and_insert(
     csv_name_lower = csv_name.lower()
 
     # 只处理牛肉相关的 CSV
-    beef_related = any(
-        kw in csv_name_lower
-        for kw in ["meatstat", "livestockprice", "meatsd", "wholesaleprice"]
-    )
+    beef_related = any(kw in csv_name_lower for kw in ["meatstat", "livestockprice", "meatsd", "wholesaleprice"])
     if not beef_related:
         logger.debug("ERS Livestock Outlook: skipping non-beef CSV: %s", csv_name)
         return inserted, skipped, errors

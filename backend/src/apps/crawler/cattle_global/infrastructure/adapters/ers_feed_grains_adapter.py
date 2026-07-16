@@ -40,9 +40,7 @@ logger = logging.getLogger(__name__)
 # ━━━ 数据源配置 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 # USDA ERS Feed Grains Yearbook CSV 直接下载链接（硬编码，ERS 更新版本号时需手动修改）
-ERS_FEED_GRAINS_CSV_URL: str = (
-    "https://www.ers.usda.gov/media/5766/feed-grains-yearbook-tables-all-years.csv?v=64701"
-)
+ERS_FEED_GRAINS_CSV_URL: str = "https://www.ers.usda.gov/media/5766/feed-grains-yearbook-tables-all-years.csv?v=64701"
 
 # 关注的商品
 FEED_GRAIN_COMMODITIES: list[str] = ["Corn", "Sorghum", "Barley", "Oats"]
@@ -102,9 +100,7 @@ async def fetch_ers_feed_grains(source_db_path: str) -> dict[str, int]:
         # 使用 requests 而非 aiohttp：aiohttp 在此 ERS 服务器上持续超时
         # curl 和 requests 均可在 6-7 秒内完成下载
         try:
-            csv_text = await asyncio.to_thread(
-                _download_csv_sync, csv_url, HTTP_TIMEOUT
-            )
+            csv_text = await asyncio.to_thread(_download_csv_sync, csv_url, HTTP_TIMEOUT)
             logger.info("ERS Feed Grains: downloaded CSV (%d chars)", len(csv_text))
         except Exception as exc:
             logger.warning("ERS Feed Grains: HTTP error downloading CSV: %s", exc)
@@ -358,9 +354,7 @@ def _parse_wide_format(
             else ""
         )
         metric: str = (
-            padded_row[metric_col_idx].strip()
-            if metric_col_idx >= 0 and metric_col_idx < len(padded_row)
-            else ""
+            padded_row[metric_col_idx].strip() if metric_col_idx >= 0 and metric_col_idx < len(padded_row) else ""
         )
 
         if not commodity and not metric and len(padded_row) > 0:

@@ -221,13 +221,14 @@ async def _fetch_cattle_inventory_query(
 
         # 客户端过滤：short_desc 中包含 filter_keywords
         filtered: list[dict[str, Any]] = [
-            item for item in results
-            if filter_keywords in str(item.get("short_desc", ""))
+            item for item in results if filter_keywords in str(item.get("short_desc", ""))
         ]
 
         logger.info(
             "NASS Cattle Inventory: %d total, %d after filter '%s'",
-            len(results), len(filtered), filter_keywords,
+            len(results),
+            len(filtered),
+            filter_keywords,
         )
 
         for item in filtered:

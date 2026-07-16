@@ -192,7 +192,7 @@ class BaseInsightModel(ABC):
         for _ in range(horizon):
             forecast = self.forecast_step(values, model, runtime_config, monthly_df)
             outputs.append(max(0.0, float(forecast)))
-            values.append(float(forecast))
+            values.append(max(0.0, float(forecast)))
         return outputs
 
 

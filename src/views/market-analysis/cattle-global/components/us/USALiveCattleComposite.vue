@@ -1,6 +1,6 @@
 <!--
   USALiveCattleComposite — 美国 S2 养殖段 Composite
-  合并2个子图：FeederCattleSection + CftcCotSection
+  合并3个子图：FeederCattleSection + CftcCotSection + NassCattleInventorySection
 -->
 <template>
   <div v-if="data?.usaExtended" class="cgv2-chain-section">
@@ -20,6 +20,14 @@
         :loading="loading"
         :open="true"
       />
+
+      <!-- NASS Cattle Inventory 牛只存栏 -->
+      <NassCattleInventorySection
+        v-if="data?.usaExtended?.nassCattleInventory?.length"
+        :data="data.usaExtended.nassCattleInventory"
+        :loading="loading"
+        :open="true"
+      />
     </div>
   </div>
 </template>
@@ -27,6 +35,7 @@
 <script setup lang="ts">
   import FeederCattleSection from '../../sections/us/FeederCattleSection.vue'
   import CftcCotSection from '../../sections/us/CftcCotSection.vue'
+  import NassCattleInventorySection from '../../sections/us/NassCattleInventorySection.vue'
 
   defineOptions({ name: 'USALiveCattleComposite' })
 
