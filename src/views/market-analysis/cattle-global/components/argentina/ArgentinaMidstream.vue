@@ -56,6 +56,21 @@
       :option="b3Option"
       height="300px"
     />
+    <!-- B4: 产量变化趋势（ipcva_production） -->
+    <ChartTableCard
+      v-if="b4Option"
+      title="产量变化趋势"
+      :meta="{ frequency: '月度', source: 'IPCVA', unit: '变幅 / 头' }"
+      :option="b4Option"
+      height="360px"
+    >
+      <template #actions>
+        <div v-if="b4Indicator" class="production-indicator">
+          <span class="indicator-label">最新统计总头数：</span>
+          <span class="indicator-value">{{ b4Indicator }}</span>
+        </div>
+      </template>
+    </ChartTableCard>
   </ChainSection>
 </template>
 
@@ -208,6 +223,50 @@
     })
   })
 
+  // B4: 产量变化趋势（ipcva_production）
+  const b4Option = computed(() => {
+    const d = props.data
+    if (!d) return null
+    const pd = d.ipcvaProductionData
+    const timeArrRaw: unknown[] = pd['period'] || []
+    const timeArr: string[] = timeArrRaw.map((t: unknown) => String(t ?? ''))
+    if (!timeArr.length) return null
+
+    const variacion = pd['variacion_produccion'] || []
+    const validIdx = timeArr.map((_, i) => i).filter((i) => !isNaN(variacion[i]))
+    if (!validIdx.length) return null
+
+    const series: PriceSeries[] = [
+      {
+        name: '产量变化量',
+        data: validIdx
+          .map((i) => ({ date: timeArr[i], value: variacion[i] }))
+          .filter((p) => !isNaN(p.value)),
+        unit: '变幅'
+      }
+    ]
+    return buildMultiLineChart(series, '产量变化趋势', {
+      frequency: '月度',
+      source: 'IPCVA',
+      unit: '变幅'
+    })
+  })
+
+  /** B4 指标卡：最新统计总头数 */
+  const b4Indicator = computed(() => {
+    const d = props.data
+    if (!d) return null
+    const pd = d.ipcvaProductionData
+    const participacion = pd['participacion_categoria_total'] || []
+    // 取最后一个非NaN值
+    for (let i = participacion.length - 1; i >= 0; i--) {
+      if (!isNaN(participacion[i])) {
+        return Number(participacion[i]).toLocaleString('en-US') + ' 头'
+      }
+    }
+    return null
+  })
+
   // DUAL_AXIS_IMPORT_REMOVED: b6/b7b 已移入 ArgentinaBeefPriceSection / ArgentinaTradeSection
   // B7a: 行业结构（母牛占比，%）
   const b7aHembrasOption = computed(() => {
@@ -248,6 +307,7 @@
     if (b1cOption.value) n++
     if (b2Option.value) n++
     if (b3Option.value) n++
+    if (b4Option.value) n++
     if (b7aHembrasOption.value) n++
     return n
   })

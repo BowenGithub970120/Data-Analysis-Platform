@@ -82,7 +82,15 @@
   }>()
 
   // ── 响应式状态 ──
-  const c4SelectedSeries = ref<string[]>(['asado', 'lomo', 'nalga', 'bife_angosto', 'pollo_entero'])
+  const c4SelectedSeries = ref<string[]>([
+    'asado',
+    'lomo',
+    'nalga',
+    'bife_angosto',
+    'cuadril',
+    'paleta',
+    'carne_picada'
+  ])
   const c4AvailableSeries = ref<string[]>([])
 
   watch(

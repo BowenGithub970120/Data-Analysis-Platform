@@ -35,6 +35,7 @@ export interface ArgentinaDashboardData {
   ipcvaGanchoData: Record<string, any[]>
   ipcvaPieData: Record<string, any[]>
   ipcvaConsumerData: Record<string, any[]>
+  ipcvaProductionData: Record<string, any[]>
   mercosurPriceData: Record<string, any[]>
   intlPriceData: Record<string, any[]>
 }
@@ -222,6 +223,7 @@ export async function loadArgentinaDataViaAggregator(
     ipcvaGanchoData: {},
     ipcvaPieData: {},
     ipcvaConsumerData: {},
+    ipcvaProductionData: {},
     mercosurPriceData: {},
     intlPriceData: {}
   }
@@ -269,6 +271,9 @@ export async function loadArgentinaDataViaAggregator(
 
   const consumerRows = allTables['ipcva_consumer_prices']
   if (consumerRows?.length) data.ipcvaConsumerData = rowsToRecord(consumerRows, 'period')
+
+  const productionRows = allTables['ipcva_production']
+  if (productionRows?.length) data.ipcvaProductionData = rowsToRecord(productionRows, 'period')
 
   // ── 跨国表映射 ──
   // fetchCrossSourceData 的 key 格式：cattle_{sourceDb}__{tableName}
@@ -354,6 +359,12 @@ export async function loadArgentinaDataViaAggregator(
   data.ipcvaPieData = filterRecordByDateRange(data.ipcvaPieData, dateStart, dateEnd, 'date')
   data.ipcvaConsumerData = filterRecordByDateRange(
     data.ipcvaConsumerData,
+    dateStart,
+    dateEnd,
+    'period'
+  )
+  data.ipcvaProductionData = filterRecordByDateRange(
+    data.ipcvaProductionData,
     dateStart,
     dateEnd,
     'period'

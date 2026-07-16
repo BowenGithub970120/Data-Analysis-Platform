@@ -39,7 +39,7 @@
       height="380px"
     />
 
-    <!-- 3. C3: 活体价格 3 视图 -->
+    <!-- 3. C3: 活体价格 — 按重量/产地/国际参照 三种视图 -->
     <ChartTableCard
       v-if="c3Option"
       :title="c3Title"
@@ -53,6 +53,33 @@
           <el-radio-button value="origin">按产地</el-radio-button>
           <el-radio-button value="intl">国际参照</el-radio-button>
         </el-radio-group>
+        <el-select
+          v-if="c3Tab !== 'intl'"
+          v-model="c3ViewMode"
+          size="small"
+          style="width: 120px; margin-left: 8px"
+        >
+          <el-option label="全部" value="all" />
+          <el-option label="Top 10" value="top10" />
+          <el-option label="自定义" value="custom" />
+        </el-select>
+        <el-select
+          v-if="c3Tab !== 'intl' && c3ViewMode === 'custom'"
+          v-model="c3SelectedSeries"
+          multiple
+          collapse-tags
+          collapse-tags-tooltip
+          size="small"
+          placeholder="选择系列"
+          style="width: 220px; margin-left: 8px"
+        >
+          <el-option
+            v-for="s in c3AvailableSeries"
+            :key="s"
+            :label="PIE_LABELS[s] || s"
+            :value="s"
+          />
+        </el-select>
       </template>
     </ChartTableCard>
 
@@ -65,14 +92,20 @@
       height="380px"
     >
       <template #actions>
+        <el-select v-model="c2ViewMode" size="small" style="width: 120px">
+          <el-option label="全部" value="all" />
+          <el-option label="Top 10" value="top10" />
+          <el-option label="自定义" value="custom" />
+        </el-select>
         <el-select
+          v-if="c2ViewMode === 'custom'"
           v-model="c2SelectedSeries"
           multiple
           collapse-tags
           collapse-tags-tooltip
           size="small"
           placeholder="选择品类"
-          style="width: 220px"
+          style="width: 220px; margin-left: 8px"
         >
           <el-option
             v-for="s in c2AvailableSeries"
@@ -148,7 +181,11 @@
     'consumo_420_440kg'
   ])
   const c2AvailableSeries = ref<string[]>([])
+  const c2ViewMode = ref<'all' | 'top10' | 'custom'>('all')
   const c3Tab = ref<'weight' | 'origin' | 'intl'>('weight')
+  const c3ViewMode = ref<'all' | 'top10' | 'custom'>('all')
+  const c3SelectedSeries = ref<string[]>([])
+  const c3AvailableSeries = ref<string[]>([])
 
   // 同步可用系列列表
   watch(
@@ -157,6 +194,11 @@
       if (!d) return
       const gd = d.ipcvaGanchoData
       c2AvailableSeries.value = Object.keys(gd).filter(
+        (k) =>
+          k !== 'date' && !k.startsWith('id') && !k.startsWith('row_') && !k.startsWith('crawled')
+      )
+      const pd = d.ipcvaPieData
+      c3AvailableSeries.value = Object.keys(pd).filter(
         (k) =>
           k !== 'date' && !k.startsWith('id') && !k.startsWith('row_') && !k.startsWith('crawled')
       )
@@ -245,6 +287,35 @@
     return labels[c3Tab.value] || '活体价格'
   })
 
+  /** 根据 viewMode 过滤 keys */
+  function filterKeysByViewMode(
+    allKeys: string[],
+    mode: 'all' | 'top10' | 'custom',
+    selectedKeys: string[],
+    pd: Record<string, any[]>
+  ): string[] {
+    if (mode === 'custom') {
+      return selectedKeys.filter((k) => allKeys.includes(k))
+    }
+    if (mode === 'top10') {
+      // 按最新非NaN值排序取Top10
+      const scored = allKeys.map((k) => {
+        const arr = pd[k] || []
+        let lastVal = NaN
+        for (let i = arr.length - 1; i >= 0; i--) {
+          if (!isNaN(arr[i])) {
+            lastVal = arr[i]
+            break
+          }
+        }
+        return { key: k, value: lastVal }
+      })
+      scored.sort((a, b) => b.value - a.value)
+      return scored.slice(0, 10).map((s) => s.key)
+    }
+    return allKeys
+  }
+
   const c3Option = computed(() => {
     const d = props.data
     if (!d) return null
@@ -255,30 +326,37 @@
     )
 
     // 分组
-    const weightKeys = allKeys.filter((k) => /kg|kilo|peso|liviano|pesado/i.test(k))
+    const weightKeys = allKeys.filter((k) =>
+      /kg|kilo|peso|liviano|pesado|ternero|menos|mas_|^[0-9]/.test(k)
+    )
     const originKeys = allKeys.filter((k) =>
-      /provincia|buenos|cordoba|santa_fe|entre_rios|la_pampa/i.test(k)
+      /provincia|buenos|cordoba|santa_fe|entre_rios|la_pampa/.test(k)
     )
     const intlKeys = allKeys.filter((k) => /uruguay|paraguay|brasil|chile|eeuu/i.test(k))
 
-    let keys: string[]
+    let baseKeys: string[]
     switch (c3Tab.value) {
       case 'weight':
-        keys = weightKeys.length ? weightKeys : allKeys.slice(0, 5)
+        baseKeys = weightKeys.length ? weightKeys : allKeys
         break
       case 'origin':
-        keys = originKeys.length ? originKeys : allKeys.slice(5, 13)
+        baseKeys = originKeys.length ? originKeys : allKeys
         break
       case 'intl':
-        keys = intlKeys.length ? intlKeys : allKeys.slice(13, 18)
+        baseKeys = intlKeys.length ? intlKeys : allKeys.slice(13, 18)
         break
     }
 
-    const series = buildPriceSeries(pd, 'date', keys.slice(0, 8), PIE_LABELS)
+    // Apply view mode filter (not for intl tab)
+    const keys =
+      c3Tab.value === 'intl'
+        ? baseKeys
+        : filterKeysByViewMode(baseKeys, c3ViewMode.value, c3SelectedSeries.value, pd)
+
+    const series = buildPriceSeries(pd, 'date', keys, PIE_LABELS)
     if (!series.length) return null
 
     // intl tab 特殊处理：Argentina=ARS/kg + 海外=USD/kg 单位混合
-    // 修复：Argentina 单独左轴，主海外指标单独右轴
     if (c3Tab.value === 'intl') {
       const isArgSeries = (s: PriceSeries) => s.name.includes('阿根廷') || /argentina/i.test(s.name)
       const arsSeries = series.find(isArgSeries)
@@ -300,7 +378,6 @@
           }
         )
       }
-      // 如果只有 Argentina 没有海外数据，走单图
       if (arsSeries && usdSeriesList.length === 0) {
         return buildMultiLineChart([arsSeries], c3Title.value, {
           frequency: '日度',
@@ -308,7 +385,6 @@
           unit: 'ARS/kg (活体)'
         })
       }
-      // 如果只有海外没有 Argentina
       if (!arsSeries && usdSeriesList.length > 0) {
         return buildMultiLineChart(usdSeriesList, c3Title.value, {
           frequency: '日度',
@@ -325,7 +401,7 @@
     })
   })
 
-  // ── 4. C2: 屠钩价格（日度，品类多选） ──
+  // ── 4. C2: 屠钩价格（日度，品类多选 + 视图模式） ──
   const c2Option = computed(() => {
     const d = props.data
     if (!d) return null
@@ -334,10 +410,33 @@
       (k) =>
         k !== 'date' && !k.startsWith('id') && !k.startsWith('row_') && !k.startsWith('crawled')
     )
-    const selected = c2SelectedSeries.value.filter((s) => allKeys.includes(s))
-    if (!selected.length) return null
 
-    const series = buildPriceSeries(gd, 'date', selected, GANCHO_LABELS)
+    let keys: string[]
+    if (c2ViewMode.value === 'custom') {
+      keys = c2SelectedSeries.value.filter((s) => allKeys.includes(s))
+    } else if (c2ViewMode.value === 'top10') {
+      // 按最新非NaN值排序取Top10
+      const timeArr = gd['date'] || []
+      const scored = allKeys.map((k) => {
+        const arr = gd[k] || []
+        let lastVal = NaN
+        for (let i = arr.length - 1; i >= 0; i--) {
+          if (!isNaN(arr[i])) {
+            lastVal = arr[i]
+            break
+          }
+        }
+        return { key: k, value: lastVal }
+      })
+      scored.sort((a, b) => b.value - a.value)
+      keys = scored.slice(0, 10).map((s) => s.key)
+    } else {
+      keys = allKeys
+    }
+
+    if (!keys.length) return null
+
+    const series = buildPriceSeries(gd, 'date', keys, GANCHO_LABELS)
     if (!series.length) return null
     return buildMultiLineChart(series, '屠钩价格', {
       frequency: '日度',
