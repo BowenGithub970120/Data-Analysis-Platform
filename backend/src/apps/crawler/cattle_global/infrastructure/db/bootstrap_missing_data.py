@@ -260,7 +260,7 @@ async def populate_climate_tables() -> None:
     conn = sqlite3.connect(db_path)
     needs_population: list[str] = []
     for tbl in ["nino34_bom", "pasture_spei", "pasture_drought_index",
-                "nass_crop_progress", "nass_pasture_condition", "us_pdsi_state"]:
+                "nass_crop_progress", "us_pdsi_state"]:
         cur = conn.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name=?", (tbl,)
         )
@@ -306,8 +306,8 @@ async def populate_climate_tables() -> None:
             except Exception as exc:
                 logger.error("pasture_weather/drought_index: %s", exc)
 
-        elif tbl in ("nass_crop_progress", "nass_pasture_condition"):
-            # These are populated by NASS Pasture/Crop collector
+        elif tbl == "nass_crop_progress":
+            # Populated by NASS Crop collector
             try:
                 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.nass_pasture_crop_collector import (
                     NASSPastureCropCollector,

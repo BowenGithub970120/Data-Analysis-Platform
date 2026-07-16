@@ -12,7 +12,6 @@
 import type {
   USAExtendedData,
   CftcCotPoint,
-  NassPasturePoint,
   NassCropProgressPoint,
   BoxedBeefPoint,
   FeederCattlePoint,
@@ -23,7 +22,14 @@ import type {
   ErsLivestockOutlookPoint,
   NassCattleInventoryPoint
 } from '@/types/cattle-global'
-import { getCftcCot, getNassPasture, getNassCropProgress, getColdStorage, getErsFeedGrains, getErsLivestockOutlook, getNassCattleInventory } from '@/api/market/cattle-global'
+import {
+  getCftcCot,
+  getNassCropProgress,
+  getColdStorage,
+  getErsFeedGrains,
+  getErsLivestockOutlook,
+  getNassCattleInventory
+} from '@/api/market/cattle-global'
 import {
   getBoxedBeefCutout,
   getFeederCattlePrices,
@@ -47,10 +53,9 @@ export async function aggregateUSAData(
     end: dateEnd || undefined
   }
 
-  // 并行拉取 3 个 Phase 1 数据源
-  const [cftcRes, pastureRes, cropRes] = await Promise.allSettled([
+  // 并行拉取 2 个 Phase 1 数据源
+  const [cftcRes, cropRes] = await Promise.allSettled([
     getCftcCot(params),
-    getNassPasture({ ...params, start: dateStart?.slice(0, 4), end: dateEnd?.slice(0, 4) }),
     getNassCropProgress({ ...params, start: dateStart?.slice(0, 4), end: dateEnd?.slice(0, 4) })
   ])
 
@@ -61,12 +66,11 @@ export async function aggregateUSAData(
   ])
 
   // T03 P1: MARS 2 产品（Weekly Slaughter / Feedlot Cost）+ Cold Storage
-  const [weeklySlaughterRes, feedlotCostRes, coldStorageRes] =
-    await Promise.allSettled([
-      getWeeklySlaughter({ start: dateStart || undefined, end: dateEnd || undefined }),
-      getFeedlotCost({ start: dateStart || undefined, end: dateEnd || undefined }),
-      getColdStorage({ start: dateStart?.slice(0, 4), end: dateEnd?.slice(0, 4) })
-    ])
+  const [weeklySlaughterRes, feedlotCostRes, coldStorageRes] = await Promise.allSettled([
+    getWeeklySlaughter({ start: dateStart || undefined, end: dateEnd || undefined }),
+    getFeedlotCost({ start: dateStart || undefined, end: dateEnd || undefined }),
+    getColdStorage({ start: dateStart?.slice(0, 4), end: dateEnd?.slice(0, 4) })
+  ])
 
   // CFTC COT 数据
   let cftcData: { liveCattle: CftcCotPoint[]; feederCattle: CftcCotPoint[] } = {
@@ -84,12 +88,6 @@ export async function aggregateUSAData(
       // 单 commodity 返回
       cftcData = { liveCattle: raw as CftcCotPoint[], feederCattle: [] }
     }
-  }
-
-  // NASS 牧场状况
-  let nassPasture: NassPasturePoint[] = []
-  if (pastureRes.status === 'fulfilled' && pastureRes.value?.success) {
-    nassPasture = (pastureRes.value.data || []) as NassPasturePoint[]
   }
 
   // NASS 作物进度
@@ -130,9 +128,15 @@ export async function aggregateUSAData(
 
   // P2: ERS Feed Grains + ERS Livestock Outlook + NASS Cattle Inventory（并行）
   const [ersFeedGrainsRes, ersLivestockOutlookRes, nassCattleInvRes] = await Promise.allSettled([
-    getErsFeedGrains({ start_year: dateStart ? parseInt(dateStart.slice(0, 4)) : undefined, end_year: dateEnd ? parseInt(dateEnd.slice(0, 4)) : undefined }),
+    getErsFeedGrains({
+      start_year: dateStart ? parseInt(dateStart.slice(0, 4)) : undefined,
+      end_year: dateEnd ? parseInt(dateEnd.slice(0, 4)) : undefined
+    }),
     getErsLivestockOutlook(),
-    getNassCattleInventory({ start_year: dateStart ? parseInt(dateStart.slice(0, 4)) : undefined, end_year: dateEnd ? parseInt(dateEnd.slice(0, 4)) : undefined })
+    getNassCattleInventory({
+      start_year: dateStart ? parseInt(dateStart.slice(0, 4)) : undefined,
+      end_year: dateEnd ? parseInt(dateEnd.slice(0, 4)) : undefined
+    })
   ])
 
   let ersFeedGrains: ErsFeedGrainPoint[] | null = null
@@ -152,7 +156,6 @@ export async function aggregateUSAData(
 
   return {
     cftcCot: cftcData,
-    nassPasture,
     nassCropProgress,
     boxedBeefCutout,
     feederCattleMkt,

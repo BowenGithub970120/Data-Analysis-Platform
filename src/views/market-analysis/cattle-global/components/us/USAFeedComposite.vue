@@ -1,6 +1,6 @@
 <!--
   USAFeedComposite — 美国 S1 饲料段 Composite
-  合并5个子图：ForageSection + NassPastureSection + NassCropProgressSection
+  合并4个子图：ForageSection + NassCropProgressSection
   + DroughtMonitorChart + FeedlotCostChart
 -->
 <template>
@@ -13,13 +13,6 @@
     <div class="usa-feed-composite">
       <!-- FAO 饲料原料价格（通用 ForageSection） -->
       <ForageSection v-if="data" :data="data" :country-id="countryId || 'usa'" :open="true" />
-
-      <!-- NASS 牧场状况 -->
-      <NassPastureSection
-        v-if="data?.usaExtended?.nassPasture"
-        :data="data.usaExtended.nassPasture"
-        :open="true"
-      />
 
       <!-- NASS 作物进度 -->
       <NassCropProgressSection
@@ -65,7 +58,6 @@
 <script setup lang="ts">
   import ChainSection from '../charts/ChainSection.vue'
   import ForageSection from '../forage/ForageSection.vue'
-  import NassPastureSection from '../../sections/us/NassPastureSection.vue'
   import NassCropProgressSection from '../../sections/us/NassCropProgressSection.vue'
   import DroughtMonitorChart from '../../sections/us/DroughtMonitorChart.vue'
   import FeedlotCostChart from '../../sections/us/FeedlotCostChart.vue'

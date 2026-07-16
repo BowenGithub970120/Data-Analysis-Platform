@@ -47,6 +47,11 @@ import TeleconnectionSection from '../climate/TeleconnectionSection.vue'
 import MonitorSection from '../climate/MonitorSection.vue'
 import AnalogSection from '../climate/AnalogSection.vue'
 
+// ── 气候扩展 section（T04：谷物期货 / 牧区干旱 / 牧区天气）──
+import GrainFuturesSection from '../climate/GrainFuturesSection.vue'
+import PastureDroughtSection from '../climate/PastureDroughtSection.vue'
+import PastureWeatherSection from '../climate/PastureWeatherSection.vue'
+
 // ── 全球供需 dashboard section 组件 (2026-07-11 新增) ──
 import BalanceSheetSection from '../global/BalanceSheetSection.vue'
 import ChinaBeefSection from '../global/ChinaBeefSection.vue'
@@ -574,6 +579,27 @@ export const CLIMATE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     title: '历史事件对比器 — 相似气候年',
     defaultOpen: true,
     component: AnalogSection
+  },
+  {
+    key: 'grain-futures',
+    chain: 'climate-index',
+    title: '谷物期货 — 玉米/小麦/大豆',
+    defaultOpen: true,
+    component: GrainFuturesSection
+  },
+  {
+    key: 'pasture-drought',
+    chain: 'climate-index',
+    title: '牧区干旱 — 干旱指数 / NDVI / SPEI',
+    defaultOpen: true,
+    component: PastureDroughtSection
+  },
+  {
+    key: 'pasture-weather',
+    chain: 'climate-index',
+    title: '牧区天气 — 日度 / 月度观测',
+    defaultOpen: true,
+    component: PastureWeatherSection
   }
 ])
 

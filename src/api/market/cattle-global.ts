@@ -372,7 +372,10 @@ export interface ColdStorageResponse {
 export async function getColdStorage(
   params: { start?: string; end?: string; commodity?: string } = {}
 ): Promise<ColdStorageResponse> {
-  return api.get<ColdStorageResponse>('/cold-storage/', buildQuery(params as Record<string, unknown>))
+  return api.get<ColdStorageResponse>(
+    '/cold-storage/',
+    buildQuery(params as Record<string, unknown>)
+  )
 }
 
 /**
@@ -382,17 +385,10 @@ export async function getColdStorage(
 export async function getCftcCot(
   params: { commodity?: string; start?: string; end?: string } = {}
 ): Promise<ClimateExtraResponse> {
-  return api.get<ClimateExtraResponse>('/climate/cftc-cot', buildQuery(params as Record<string, unknown>))
-}
-
-/**
- * 获取 NASS 牧场状况数据
- * GET /api/v1/cattle-global/climate/nass-pasture
- */
-export async function getNassPasture(
-  params: { states?: string; start?: string; end?: string } = {}
-): Promise<ClimateExtraResponse> {
-  return api.get<ClimateExtraResponse>('/climate/nass-pasture', buildQuery(params as Record<string, unknown>))
+  return api.get<ClimateExtraResponse>(
+    '/climate/cftc-cot',
+    buildQuery(params as Record<string, unknown>)
+  )
 }
 
 /**
@@ -402,7 +398,10 @@ export async function getNassPasture(
 export async function getNassCropProgress(
   params: { commodity?: string; stage?: string; states?: string; start?: string; end?: string } = {}
 ): Promise<ClimateExtraResponse> {
-  return api.get<ClimateExtraResponse>('/climate/nass-crop', buildQuery(params as Record<string, unknown>))
+  return api.get<ClimateExtraResponse>(
+    '/climate/nass-crop',
+    buildQuery(params as Record<string, unknown>)
+  )
 }
 
 /**
@@ -412,7 +411,10 @@ export async function getNassCropProgress(
 export async function getPdsi(
   params: { states?: string; start?: string; end?: string } = {}
 ): Promise<ClimateExtraResponse> {
-  return api.get<ClimateExtraResponse>('/climate/pdsi', buildQuery(params as Record<string, unknown>))
+  return api.get<ClimateExtraResponse>(
+    '/climate/pdsi',
+    buildQuery(params as Record<string, unknown>)
+  )
 }
 
 /**
@@ -422,7 +424,10 @@ export async function getPdsi(
 export async function getSpei(
   params: { regions?: string; start?: string; end?: string } = {}
 ): Promise<ClimateExtraResponse> {
-  return api.get<ClimateExtraResponse>('/climate/spei', buildQuery(params as Record<string, unknown>))
+  return api.get<ClimateExtraResponse>(
+    '/climate/spei',
+    buildQuery(params as Record<string, unknown>)
+  )
 }
 
 /**
@@ -432,7 +437,10 @@ export async function getSpei(
 export async function getNdvi(
   params: { regions?: string; start?: string; end?: string } = {}
 ): Promise<ClimateExtraResponse> {
-  return api.get<ClimateExtraResponse>('/climate/ndvi', buildQuery(params as Record<string, unknown>))
+  return api.get<ClimateExtraResponse>(
+    '/climate/ndvi',
+    buildQuery(params as Record<string, unknown>)
+  )
 }
 
 // ── CP2 T04: 4 个采样接口（架构 §4.2 + 7.1） ────────────────────────────────
@@ -505,8 +513,14 @@ export function sampleUruguayWeeklyDressing(
 export interface ErsFeedGrainsResponse {
   success: boolean
   data: Array<{
-    id: number; commodity: string; metric: string; unit: string
-    year: number; value: number; source_url: string; fetched_at: string
+    id: number
+    commodity: string
+    metric: string
+    unit: string
+    year: number
+    value: number
+    source_url: string
+    fetched_at: string
   }>
   series: Record<string, Array<{ year: number; value: number; unit: string }>>
   commodities: string[]
@@ -518,11 +532,28 @@ export interface ErsFeedGrainsResponse {
 export interface ErsLivestockOutlookResponse {
   success: boolean
   data: Array<{
-    id: number; category: string; metric: string; unit: string
-    year: number; quarter: string; value: number; is_forecast: boolean
-    source_url: string; fetched_at: string
+    id: number
+    category: string
+    metric: string
+    unit: string
+    year: number
+    quarter: string
+    value: number
+    is_forecast: boolean
+    source_url: string
+    fetched_at: string
   }>
-  series: Record<string, Array<{ year: number; quarter: string; metric: string; value: number; unit: string; is_forecast: boolean }>>
+  series: Record<
+    string,
+    Array<{
+      year: number
+      quarter: string
+      metric: string
+      value: number
+      unit: string
+      is_forecast: boolean
+    }>
+  >
   categories: string[]
   total: number
 }
@@ -531,10 +562,19 @@ export interface ErsLivestockOutlookResponse {
 export interface NassCattleInventoryResponse {
   success: boolean
   data: Array<{
-    id: number; year: number; period_type: string; period_desc: string
-    commodity_desc: string; short_desc: string; statisticcat_desc: string
-    unit_desc: string; value: number; state_name: string; state_alpha: string
-    reference_period_desc: string; inserted_at: string
+    id: number
+    year: number
+    period_type: string
+    period_desc: string
+    commodity_desc: string
+    short_desc: string
+    statisticcat_desc: string
+    unit_desc: string
+    value: number
+    state_name: string
+    state_alpha: string
+    reference_period_desc: string
+    inserted_at: string
   }>
   series: Record<string, Array<{ year: number; value: number; unit: string }>>
   total: number
@@ -547,7 +587,10 @@ export interface NassCattleInventoryResponse {
 export async function getErsFeedGrains(
   params: { commodity?: string; metric?: string; start_year?: number; end_year?: number } = {}
 ): Promise<ErsFeedGrainsResponse> {
-  return api.get<ErsFeedGrainsResponse>('/ers-feed-grains/', buildQuery(params as Record<string, unknown>))
+  return api.get<ErsFeedGrainsResponse>(
+    '/ers-feed-grains/',
+    buildQuery(params as Record<string, unknown>)
+  )
 }
 
 /**
@@ -557,7 +600,10 @@ export async function getErsFeedGrains(
 export async function getErsLivestockOutlook(
   params: { category?: string; year?: number; is_forecast?: number } = {}
 ): Promise<ErsLivestockOutlookResponse> {
-  return api.get<ErsLivestockOutlookResponse>('/ers-livestock-outlook/', buildQuery(params as Record<string, unknown>))
+  return api.get<ErsLivestockOutlookResponse>(
+    '/ers-livestock-outlook/',
+    buildQuery(params as Record<string, unknown>)
+  )
 }
 
 /**
@@ -567,7 +613,10 @@ export async function getErsLivestockOutlook(
 export async function getNassCattleInventory(
   params: { start_year?: number; end_year?: number; statisticcat_desc?: string } = {}
 ): Promise<NassCattleInventoryResponse> {
-  return api.get<NassCattleInventoryResponse>('/nass-cattle-inventory/', buildQuery(params as Record<string, unknown>))
+  return api.get<NassCattleInventoryResponse>(
+    '/nass-cattle-inventory/',
+    buildQuery(params as Record<string, unknown>)
+  )
 }
 
 // ── OECD 牛肉人均消费量 API ──
@@ -586,7 +635,11 @@ export async function getOecdMeatConsumption(): Promise<OecdMeatConsumptionRespo
  * 触发 OECD MEAT_CONSUMP 数据采集
  * POST /api/v1/cattle-global/oecd/fetch
  */
-export async function fetchOecdData(): Promise<{ success: boolean; rows_inserted: number; error?: string }> {
+export async function fetchOecdData(): Promise<{
+  success: boolean
+  rows_inserted: number
+  error?: string
+}> {
   return api.post<{ success: boolean; rows_inserted: number; error?: string }>('/oecd/fetch', {})
 }
 

@@ -322,6 +322,69 @@ export const CLIMATE_META = {
       'MJO（热带季节内振荡）OMI 指数（OLR MJO Index）。BOM RMM 已于 2024-02 停更，改用 NOAA PSL OMI。OMI(PC2)≈RMM(PC1), -OMI(PC1)≈RMM(PC2)。振幅 >1 为活跃 MJO。相位 4-6 → 澳洲北部/印尼降水偏多；相位 8-1 → 南美降水偏多。是 30-60 天尺度的牧区降水短期预测核心工具。',
     interpretLatest: (v: number | null) =>
       v == null ? '' : '当前 MJO 振幅 = ' + v.toFixed(2) + '。'
+  } as ChartMeta,
+  // ── F. 扩展数据 Meta ──
+  grainFutures: {
+    frequency: '日度',
+    source: 'CBOT (CME Group)',
+    unit: '美分/蒲式耳',
+    interpretation:
+      '谷物期货连续合约 K 线（玉米 ZC / 小麦 ZW / 大豆 ZS）。谷物价格直接影响饲料成本，进而传导至牛肉生产成本。玉米-大豆比价反映饲料配方替代空间。',
+    interpretLatest: (v: number | null) =>
+      v == null ? '' : '最新收盘价 = ' + v.toFixed(2) + ' 美分/蒲式耳。'
+  } as ChartMeta,
+  qbo: {
+    frequency: '月度',
+    source: 'NOAA PSL',
+    unit: 'm/s',
+    interpretation:
+      'QBO（准两年振荡）= 赤道平流层纬向风的约 28 个月周期。东风相位（负值）→ 北大西洋飓风活跃，影响美国东南部牧区；西风相位（正值）→ 飓风抑制。',
+    interpretLatest: (v: number | null) =>
+      v == null ? '' : '当前 QBO 30hPa = ' + v.toFixed(2) + ' m/s。'
+  } as ChartMeta,
+  pastureDrought: {
+    frequency: '月度',
+    source: 'ERA5 / 牧区干旱指数模型',
+    unit: '指数',
+    interpretation:
+      '牧区干旱指数 = 综合降水异常 + 温度异常 + 土壤水分亏缺。指数越高 = 干旱越严重。正值区 → 牧草产量承压，牛只增重减缓。按牧区（region）分组展示。',
+    interpretLatest: (v: number | null) =>
+      v == null ? '' : '当前牧区干旱指数 = ' + v.toFixed(2) + '。'
+  } as ChartMeta,
+  pastureNdvi: {
+    frequency: '月度',
+    source: 'MODIS / ERA5',
+    unit: '指数',
+    interpretation:
+      '牧区 NDVI 植被指数 = 卫星遥感归一化植被指数。高值（>0.6）= 植被茂盛/牧草丰产；低值（<0.3）= 植被稀疏/干旱。辅助判断牧区牧草生长状况。',
+    interpretLatest: (v: number | null) =>
+      v == null ? '' : '当前牧区土壤湿度 = ' + v.toFixed(2) + '。'
+  } as ChartMeta,
+  pastureSpei: {
+    frequency: '月度',
+    source: 'ERA5 / SPEI 模型',
+    unit: '指数',
+    interpretation:
+      'SPEI（标准化降水蒸散指数）= 综合考虑降水和潜在蒸散的水分平衡指数。SPEI < -1 = 干旱；SPEI > +1 = 湿润。1/3/6/12 月尺度分别对应短期/中期/长期干旱监测。',
+    interpretLatest: (v: number | null) => (v == null ? '' : '当前 SPEI = ' + v.toFixed(2) + '。')
+  } as ChartMeta,
+  pastureWeatherDaily: {
+    frequency: '日度',
+    source: 'ERA5 / GFS',
+    unit: '℃ / mm / %',
+    interpretation:
+      '牧区日度天气观测 = 平均温度 + 降水量 + 平均湿度。用于短期牧区天气监测和极端事件预警。高温+低湿 → 热应激风险；连续降水 → 洪涝/泥泞风险。',
+    interpretLatest: (v: number | null) =>
+      v == null ? '' : '当前日平均温度 = ' + v.toFixed(1) + '℃。'
+  } as ChartMeta,
+  pastureWeatherMonthly: {
+    frequency: '月度',
+    source: 'ERA5 / GFS 聚合',
+    unit: '℃ / mm / 天',
+    interpretation:
+      '牧区月度天气聚合 = 月均温度 + 月降水总量 + THI>72 天数。THI（温湿指数）> 72 的天数反映当月热应激强度，直接影响牛只采食量和增重。THI>72 天数 > 15 天 → 显著减产风险。',
+    interpretLatest: (v: number | null) =>
+      v == null ? '' : '当前月均温度 = ' + v.toFixed(1) + '℃。'
   } as ChartMeta
 }
 

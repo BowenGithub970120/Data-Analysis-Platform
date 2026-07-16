@@ -4,7 +4,6 @@
 
 数据源：
   - cattle_climate.db / cftc_cot        → CFTC COT 持仓报告
-  - cattle_climate.db / nass_pasture_condition → NASS 牧场状况
   - cattle_climate.db / nass_crop_progress     → NASS 作物进度
   - cattle_climate.db / us_pdsi_state    → PDSI 干旱指数
   - cattle_climate.db / pasture_spei     → SPEI 标准化降水蒸散指数
@@ -12,7 +11,6 @@
 
 端点（父 router 前缀 /api/v1/cattle-global）：
   GET /climate/cftc-cot       → CFTC COT 持仓数据
-  GET /climate/nass-pasture   → NASS 牧场状况
   GET /climate/nass-crop      → NASS 作物进度
   GET /climate/pdsi           → PDSI 干旱指数
   GET /climate/spei           → SPEI 数据
@@ -128,52 +126,6 @@ async def get_cftc_cot(
         return {"success": True, "data": result[commodity]}
 
     return {"success": True, "data": result}
-
-
-# ═══════════════════════════════════════════════════════════════════════════
-# NASS 牧场状况
-# ═══════════════════════════════════════════════════════════════════════════
-
-
-@router.get("/nass-pasture")
-async def get_nass_pasture(
-    states: str | None = Query(None, description="州代码，逗号分隔（如 TX,NE,KS）"),
-    start: str | None = Query(None, description="起始年份 YYYY"),
-    end: str | None = Query(None, description="结束年份 YYYY"),
-) -> dict[str, Any]:
-    """获取 NASS 牧场状况数据。
-
-    Returns:
-        {
-            success: true,
-            data: [{state_code, state_name, year, week_ending, condition_class, value}]
-        }
-    """
-    where = ["1=1"]
-    params: list[Any] = []
-
-    if states:
-        state_list = [s.strip().upper() for s in states.split(",") if s.strip()]
-        placeholders = ",".join("?" for _ in state_list)
-        where.append(f"state_code IN ({placeholders})")
-        params.extend(state_list)
-
-    if start:
-        where.append("year >= ?")
-        params.append(int(start))
-    if end:
-        where.append("year <= ?")
-        params.append(int(end))
-
-    sql = f"""
-        SELECT state_code, state_name, year, week_ending,
-               condition_class, value
-        FROM nass_pasture_condition
-        WHERE {" AND ".join(where)}
-        ORDER BY year ASC, week_ending ASC, condition_class ASC
-    """
-    rows = _query_db(sql, tuple(params))
-    return {"success": True, "data": rows}
 
 
 # ═══════════════════════════════════════════════════════════════════════════

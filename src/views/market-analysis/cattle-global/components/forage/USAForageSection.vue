@@ -65,19 +65,6 @@
       height="360px"
     />
 
-    <!-- US-F6: 玉米/大豆价比 -->
-    <ChartTableCard
-      v-if="cornSoyRatioOption"
-      title="玉米/大豆价比趋势"
-      :meta="{ frequency: '年度', source: 'FAO', unit: '价比' }"
-      :option="cornSoyRatioOption"
-      height="300px"
-    >
-      <template #actions>
-        <span class="forage-hint">价比&lt;2.0=蛋白饲料便宜 → 育肥利润改善</span>
-      </template>
-    </ChartTableCard>
-
     <!-- US-F7: 干草价格（含在feedPrices中，若usda_livestock_prices有Hay则额外展示） -->
     <ChartTableCard
       v-if="hayPriceOption"
@@ -111,7 +98,6 @@
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
   import {
     buildMultiLineChart,
-    buildSimpleLineChart,
     buildStackedBarChart,
     buildDualLineChart
   } from '@/utils/cattle-global/echarts-builder'
@@ -219,33 +205,6 @@
     })
   })
 
-  // ── US-F6: 玉米/大豆价比 ──
-  const cornSoyRatioOption = computed(() => {
-    const series = props.data?.extended?.foragePriceUsd ?? []
-    if (!series.length) return null
-    const corn = series.find((s: PriceSeries) => s.name === '玉米')
-    const soy = series.find((s: PriceSeries) => s.name === '大豆')
-    if (!corn || !soy) return null
-
-    const soyMap = new Map<string, number>()
-    for (const p of soy.data) {
-      if (p.value > 0) soyMap.set(p.date, p.value)
-    }
-    const ratioData: { date: string; value: number }[] = []
-    for (const p of corn.data) {
-      const soyPrice = soyMap.get(p.date)
-      if (soyPrice && soyPrice > 0 && p.value > 0) {
-        ratioData.push({ date: p.date, value: Number((p.value / soyPrice).toFixed(4)) })
-      }
-    }
-    if (ratioData.length < 2) return null
-    return buildSimpleLineChart(ratioData, '玉米/大豆价比', {
-      frequency: '年度',
-      source: 'FAO',
-      unit: '价比'
-    })
-  })
-
   // ── US-F7: 干草价格(从feedPrices中提取Alfalfa hay) ──
   const hayPriceOption = computed(() => {
     const haySeries = cattleFeeding.value.filter(
@@ -305,7 +264,6 @@
     if (costPerCwtOption.value) n++
     if (profitOption.value) n++
     if (faoForageOption.value) n++
-    if (cornSoyRatioOption.value) n++
     if (hayPriceOption.value) n++
     if (pdsiOption.value) n++
     return n

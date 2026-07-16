@@ -37,19 +37,6 @@
       height="360px"
     />
 
-    <!-- 图3：玉米/大豆价比趋势 -->
-    <ChartTableCard
-      v-if="cornSoyRatioOption"
-      title="玉米/大豆价比趋势"
-      :meta="{ frequency: '年度', source: 'FAO', unit: '价比' }"
-      :option="cornSoyRatioOption"
-      height="300px"
-    >
-      <template #actions>
-        <span class="forage-hint">价比&lt;2.0=蛋白饲料便宜 → 育肥利润改善</span>
-      </template>
-    </ChartTableCard>
-
     <!-- 图4（加拿大专属）：玉米/大豆播种面积 -->
     <ChartTableCard
       v-if="canadaCropAcreageOption"
@@ -68,7 +55,7 @@
   import type { PriceSeries } from '@/types/cattle-global'
   import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
-  import { buildMultiLineChart, buildSimpleLineChart } from '@/utils/cattle-global/echarts-builder'
+  import { buildMultiLineChart } from '@/utils/cattle-global/echarts-builder'
 
   const props = defineProps<{
     /** 聚合后的数据（含 foragePriceUsd / foragePricePpi） */
@@ -134,38 +121,6 @@
     })
   })
 
-  // ── 图3：玉米/大豆价比 ──
-  const cornSoyRatioOption = computed(() => {
-    const series = foragePriceUsd.value
-    if (!series.length) return null
-
-    // 找到玉米和大豆的 PriceSeries
-    const corn = series.find((s) => s.name === '玉米' || s.name === 'Maize (corn)')
-    const soy = series.find((s) => s.name === '大豆' || s.name === 'Soya beans')
-    if (!corn || !soy) return null
-
-    // 按年份对齐计算价比
-    const soyMap = new Map<string, number>()
-    for (const p of soy.data) {
-      if (p.value > 0) soyMap.set(p.date, p.value)
-    }
-
-    const ratioData: { date: string; value: number }[] = []
-    for (const p of corn.data) {
-      const soyPrice = soyMap.get(p.date)
-      if (soyPrice && soyPrice > 0 && p.value > 0) {
-        ratioData.push({ date: p.date, value: Number((p.value / soyPrice).toFixed(4)) })
-      }
-    }
-
-    if (ratioData.length < 2) return null
-    return buildSimpleLineChart(ratioData, '玉米/大豆价比', {
-      frequency: '年度',
-      source: 'FAO',
-      unit: '价比'
-    })
-  })
-
   // ── 图4（加拿大专属）：玉米/大豆播种面积 ──
   const canadaCropAcreageOption = computed(() => {
     if (props.countryId !== 'canada') return null
@@ -184,7 +139,6 @@
     let n = 0
     if (foragePriceOption.value) n++
     if (foragePpiOption.value) n++
-    if (cornSoyRatioOption.value) n++
     if (canadaCropAcreageOption.value) n++
     return n
   })
