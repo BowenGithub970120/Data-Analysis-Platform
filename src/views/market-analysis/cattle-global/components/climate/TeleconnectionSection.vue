@@ -2,7 +2,7 @@
   <ChainSection
     chain="teleconnection"
     title="遥相关传导 — 大气桥接"
-    :count="5"
+    :count="6"
     :open="open"
     @update:open="$emit('update:open', $event)"
   >
@@ -69,13 +69,21 @@
       :latest-value="latestTeleconn"
       height="320px"
     />
+    <!-- QBO 准两年振荡 -->
+    <ChartTableCard
+      title="QBO 准两年振荡"
+      :option="qboOption"
+      :meta="CLIMATE_META.qbo"
+      :latest-value="latestQbo"
+      height="320px"
+    />
   </ChainSection>
 </template>
 
 <script setup lang="ts">
   /**
-   * TeleconnectionSection — 遥相关传导诊断（AO/NAO/EAWR/PNA）
-   * 1 张综合判断卡 + 4 张图
+   * TeleconnectionSection — 遥相关传导诊断（AO/NAO/EAWR/PNA/QBO）
+   * 1 张综合判断卡 + 5 张图
    */
   defineOptions({ name: 'TeleconnectionSection' })
 
@@ -152,6 +160,27 @@
       }
     ]
     return buildMultiLineChart(series, '北半球遥相关模式', CLIMATE_META.teleconn)
+  })
+
+  // ── QBO 准两年振荡 ──
+  const latestQbo = computed(() => {
+    const a = props.data.qbo
+    return a?.length ? a[a.length - 1].qbo30 : null
+  })
+  const qboOption = computed(() => {
+    const series = [
+      {
+        name: 'QBO 30hPa',
+        data: props.data.qbo.map((p) => ({ date: p.date, value: p.qbo30 })),
+        unit: 'm/s'
+      },
+      {
+        name: 'QBO 50hPa',
+        data: props.data.qbo.map((p) => ({ date: p.date, value: p.qbo50 })),
+        unit: 'm/s'
+      }
+    ]
+    return buildMultiLineChart(series, 'QBO 准两年振荡', CLIMATE_META.qbo)
   })
 </script>
 
