@@ -45,6 +45,25 @@ export interface AustraliaYardingRow {
   headCount: number
 }
 
+// ── 工具函数 ──
+
+/** 客户端日期过滤：保留 dateField 值在 [dateStart, dateEnd] 范围内的行 */
+const filterByDate = (
+  rows: any[],
+  dateStart?: string | null,
+  dateEnd?: string | null,
+  dateField = 'calendar_date'
+): any[] => {
+  if (!dateStart && !dateEnd) return rows
+  return rows.filter((row) => {
+    const d = String(row[dateField] || row.date || '')
+    if (!d) return false
+    if (dateStart && d < dateStart) return false
+    if (dateEnd && d > dateEnd) return false
+    return true
+  })
+}
+
 // ── 主加载函数 ──
 
 export async function loadAustraliaDashboardData(
@@ -58,9 +77,14 @@ export async function loadAustraliaDashboardData(
 
   // 2. 从 result 中取 MLA 表数据
   //    key 格式: mla__mla_report1_exports, mla__mla_report4_yardings, mla__mla_report5_indicators_by_indicator
-  const report1Raw: any[] = data['mla__mla_report1_exports'] || []
-  const report4Raw: any[] = data['mla__mla_report4_yardings'] || []
-  const report5Raw: any[] = data['mla__mla_report5_indicators_by_indicator'] || []
+  let report1Raw: any[] = data['mla__mla_report1_exports'] || []
+  let report4Raw: any[] = data['mla__mla_report4_yardings'] || []
+  let report5Raw: any[] = data['mla__mla_report5_indicators_by_indicator'] || []
+
+  // 对 report1/report4/report5 应用日期过滤
+  report1Raw = filterByDate(report1Raw, dateStart, dateEnd, 'result_date')
+  report4Raw = filterByDate(report4Raw, dateStart, dateEnd, 'report_date')
+  report5Raw = filterByDate(report5Raw, dateStart, dateEnd, 'calendar_date')
 
   // 3. 处理 mla_report5: 按 indicator 分组 → PricePoint[]
   const liveCattleIndicators: Record<string, PricePoint[]> = {}
@@ -86,7 +110,7 @@ export async function loadAustraliaDashboardData(
   // 4. 调用 sampleAustraliaMlaSaleyard 获取 Top 5 拍卖场数据
   const saleyardPrices: Record<string, PricePoint[]> = {}
   try {
-    const saleyardData = await sampleAustraliaMlaSaleyard({ topN: 5 })
+    const saleyardData = await sampleAustraliaMlaSaleyard({ topN: 500, indicator: 'EYCI' })
     const rows: any[] = saleyardData.data || saleyardData || []
     for (const row of rows) {
       const saleyardId: string = String(row.saleyard_id || '')
