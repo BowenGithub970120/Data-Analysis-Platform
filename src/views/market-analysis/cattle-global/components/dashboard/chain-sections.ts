@@ -67,6 +67,11 @@ import USASlaughterComposite from '../us/USASlaughterComposite.vue'
 import USABeefPriceComposite from '../us/USABeefPriceComposite.vue'
 import USAExportComposite from '../us/USAExportComposite.vue'
 
+// ── Australia MLA 专属 section 组件 ──
+import AustraliaLiveCattlePricesSection from '../australia/AustraliaLiveCattlePricesSection.vue'
+import AustraliaExportsSection from '../australia/AustraliaExportsSection.vue'
+import AustraliaYardingsSection from '../australia/AustraliaYardingsSection.vue'
+
 /** 7 国 PS&D deep dive 国家清单(与后端 usda_psd.TARGET_COUNTRIES 保持一致) */
 import { TARGET_COUNTRIES_PSD } from '@/utils/cattle-global/global-target-countries'
 
@@ -397,6 +402,37 @@ export const AUSTRALIA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     defaultOpen: true,
     component: CountryTradeSection,
     props: { countryId: 'australia' }
+  }
+])
+
+/**
+ * Australia MLA 独立 Dashboard（活牛价格 / 出口流向 / 拍卖场交易）
+ *
+ * 与 5 段式 AUSTRALIA_CHAIN_SECTIONS 分离：
+ *   - AUSTRALIA_CHAIN_SECTIONS: CountryDashboard 的 5 段通用配置
+ *   - AUSTRALIA_MLA_CHAIN_SECTIONS: AustraliaDashboard 的 MLA 专属 3 段配置
+ */
+export const AUSTRALIA_MLA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
+  {
+    key: 'live-cattle-prices',
+    chain: 'live-cattle',
+    title: '活牛价格',
+    defaultOpen: true,
+    component: AustraliaLiveCattlePricesSection
+  },
+  {
+    key: 'exports',
+    chain: 'export',
+    title: '出口流向',
+    defaultOpen: true,
+    component: AustraliaExportsSection
+  },
+  {
+    key: 'yardings',
+    chain: 'slaughter',
+    title: '拍卖场交易',
+    defaultOpen: true,
+    component: AustraliaYardingsSection
   }
 ])
 

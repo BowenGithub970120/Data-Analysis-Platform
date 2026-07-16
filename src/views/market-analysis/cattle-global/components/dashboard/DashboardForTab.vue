@@ -35,6 +35,7 @@
   import ArgentinaDashboard from '../ArgentinaDashboard.vue'
   import USADashboard from '../USADashboard.vue'
   import CountryDashboard from '../CountryDashboard.vue'
+  import AustraliaDashboard from '../australia/AustraliaDashboard.vue'
   import ClimateDashboard from '../ClimateDashboard.vue'
   import GlobalDashboard from '../GlobalDashboard.vue'
 
@@ -45,14 +46,15 @@
   }>()
 
   // ── 路由表 ──
-  // 注：CountryDashboard 已通用化，5 国（URU/CAN/AUS/NZL/EUR）都走它。USA 独立为 USADashboard。
+  // 注：CountryDashboard 已通用化，4 国（URU/CAN/NZL/EUR）都走它。
+  // USA 独立为 USADashboard。Australia 独立为 AustraliaDashboard（MLA 数据源）。
   const DASHBOARD_MAP: Record<string, any> = {
     brazil: BrazilDashboard,
     argentina: ArgentinaDashboard,
     uruguay: CountryDashboard,
     usa: USADashboard,
     canada: CountryDashboard,
-    australia: CountryDashboard,
+    australia: AustraliaDashboard,
     new_zealand: CountryDashboard,
     europe: CountryDashboard,
     climate: ClimateDashboard,

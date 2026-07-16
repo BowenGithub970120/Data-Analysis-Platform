@@ -1,0 +1,132 @@
+/**
+ * Australia Dashboard — 数据加载与转换逻辑
+ *
+ * 从 AustraliaDashboard 的数据层，处理 MLA 4 张表：
+ *   - mla_report5_indicators_by_indicator — 活牛现货价格指标（19 个指标，日度）
+ *   - mla_report6_indicators_by_saleyard — 拍卖场×指标价格（采样 Top 5）
+ *   - mla_report1_exports — 出口目的国明细
+ *   - mla_report4_yardings — 拍卖场交易量
+ *
+ * MLA 表通过 fetchCountryTables('australia') 自动加载，key 格式为 `mla__{table}`。
+ * 大表 mla_report6 通过 sampleAustraliaMlaSaleyard 采样接口获取。
+ */
+
+import type { PricePoint } from '@/types/cattle-global'
+import { fetchCountryTables } from './fetcher'
+import { sampleAustraliaMlaSaleyard } from '@/api/market/cattle-global'
+
+// ── 类型 ──
+
+export interface AustraliaDashboardData {
+  /** 活牛价格指标，按 indicator_desc 分组的 PricePoint[] */
+  liveCattleIndicators: Record<string, PricePoint[]>
+  /** 拍卖场×指标价格，key 格式: `{saleyard_id}_{indicator_desc}` */
+  saleyardPrices: Record<string, PricePoint[]>
+  /** 出口流向数据（原始行数组） */
+  exportsByCountry: AustraliaExportRow[]
+  /** 拍卖场交易量数据（原始行数组） */
+  yardings: AustraliaYardingRow[]
+}
+
+/** 出口流向行 */
+export interface AustraliaExportRow {
+  date: string
+  country: string
+  meatType: string
+  weightAmt: number
+}
+
+/** 拍卖场交易量行 */
+export interface AustraliaYardingRow {
+  date: string
+  category: string
+  state: string
+  saleyard: string
+  headCount: number
+}
+
+// ── 主加载函数 ──
+
+export async function loadAustraliaDashboardData(
+  dateStart?: string | null,
+  dateEnd?: string | null
+): Promise<AustraliaDashboardData> {
+  // 1. 调用 fetchCountryTables('australia')
+  //    这会自动加载 cattle_australia.db + cattle_mla.db（通过 mla__ 前缀机制）
+  const result = await fetchCountryTables('australia')
+  const data: Record<string, any[]> = result.data || {}
+
+  // 2. 从 result 中取 MLA 表数据
+  //    key 格式: mla__mla_report1_exports, mla__mla_report4_yardings, mla__mla_report5_indicators_by_indicator
+  const report1Raw: any[] = data['mla__mla_report1_exports'] || []
+  const report4Raw: any[] = data['mla__mla_report4_yardings'] || []
+  const report5Raw: any[] = data['mla__mla_report5_indicators_by_indicator'] || []
+
+  // 3. 处理 mla_report5: 按 indicator 分组 → PricePoint[]
+  const liveCattleIndicators: Record<string, PricePoint[]> = {}
+  for (const row of report5Raw) {
+    const indicator: string | undefined = row.indicator_desc || row.indicator
+    if (!indicator) continue
+    const dateStr: string = String(row.calendar_date || row.date || '')
+    const val = Number(row.indicator_value)
+    if (!dateStr || isNaN(val)) continue
+    if (!liveCattleIndicators[indicator]) {
+      liveCattleIndicators[indicator] = []
+    }
+    liveCattleIndicators[indicator].push({
+      date: dateStr,
+      value: val
+    })
+  }
+  // 排序每个 indicator 的序列
+  for (const key of Object.keys(liveCattleIndicators)) {
+    liveCattleIndicators[key].sort((a, b) => a.date.localeCompare(b.date))
+  }
+
+  // 4. 调用 sampleAustraliaMlaSaleyard 获取 Top 5 拍卖场数据
+  const saleyardPrices: Record<string, PricePoint[]> = {}
+  try {
+    const saleyardData = await sampleAustraliaMlaSaleyard({ topN: 5 })
+    const rows: any[] = saleyardData.data || saleyardData || []
+    for (const row of rows) {
+      const saleyardId: string = String(row.saleyard_id || '')
+      const indicatorDesc: string = String(row.indicator_desc || '')
+      if (!saleyardId || !indicatorDesc) continue
+      const dateStr: string = String(row.calendar_date || row.date || '')
+      const val = Number(row.indicator_value)
+      if (!dateStr || isNaN(val)) continue
+      const key = `${saleyardId}_${indicatorDesc}`
+      if (!saleyardPrices[key]) {
+        saleyardPrices[key] = []
+      }
+      saleyardPrices[key].push({
+        date: dateStr,
+        value: val
+      })
+    }
+    for (const key of Object.keys(saleyardPrices)) {
+      saleyardPrices[key].sort((a, b) => a.date.localeCompare(b.date))
+    }
+  } catch {
+    // 采样 API 可能不可用，静默失败
+  }
+
+  // 5. 处理 mla_report1_exports: 出口流向
+  const exportsByCountry: AustraliaExportRow[] = report1Raw.map((row: any) => ({
+    date: String(row.result_date || row.date || ''),
+    country: String(row.country_desc || ''),
+    meatType: String(row.meat_type_group_desc || ''),
+    weightAmt: Number(row.weight_amt || 0)
+  }))
+
+  // 6. 处理 mla_report4_yardings: 拍卖场交易量
+  const yardings: AustraliaYardingRow[] = report4Raw.map((row: any) => ({
+    date: String(row.report_date || row.date || ''),
+    category: String(row.category_desc || ''),
+    state: String(row.state_id || ''),
+    saleyard: String(row.saleyard_id || ''),
+    headCount: Number(row.head_count || 0)
+  }))
+
+  return { liveCattleIndicators, saleyardPrices, exportsByCountry, yardings }
+}

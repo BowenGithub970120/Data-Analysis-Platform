@@ -10,6 +10,7 @@ import { registerDashboardLoader } from '@/store/modules/cattle-global'
 import type { OuterTabName } from '@/types/cattle-global'
 import { aggregateBrazilData } from '@/utils/cattle-global/country-aggregator'
 import { loadArgentinaDataViaAggregator } from '@/utils/cattle-global/argentina-data'
+import { loadAustraliaDashboardData } from '@/utils/cattle-global/australia-data'
 import {
   aggregateCountryData,
   aggregateClimateData,
@@ -37,6 +38,18 @@ for (const cid of countryIds) {
       ])
       if (usaExtended) {
         ;(countryData as any).usaExtended = usaExtended
+      }
+      return countryData
+    })
+  } else if (cid === 'australia') {
+    // Australia: 通用聚合 + MLA 专属数据
+    registerDashboardLoader(cid, async (s, e) => {
+      const [countryData, mlaData] = await Promise.all([
+        aggregateCountryData(cid, s, e),
+        loadAustraliaDashboardData(s, e).catch(() => null)
+      ])
+      if (mlaData) {
+        ;(countryData as any).mlaData = mlaData
       }
       return countryData
     })
