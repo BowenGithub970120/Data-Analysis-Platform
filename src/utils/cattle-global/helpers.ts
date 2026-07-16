@@ -94,10 +94,12 @@ export function detectFrequency(dates: string[]): DateFrequency {
       yearSet.add(s)
     }
   }
-  // 关键修复 1：年度数据被 normDate 写成 YYYY-01-01（如 comtrade 贸易流 16 年）
-  //   特征：monthSet.size === 1 && monthSet.has('01') && yearSet.size >= 5
+  // 关键修复 1：年度数据被 normDate 写成 YYYY-01-01（如 comtrade 贸易流、FAO 价格）
+  //   特征：monthSet.size === 1 && monthSet.has('01') && yearSet.size >= 2
   //   → 应识别为 year 而非 quarter
-  if (monthSet.size === 1 && monthSet.has('01') && yearSet.size >= 5 && day === 0 && month === 0) {
+  //   threshold 从 5 降到 2：部分国家/品类只有 3-4 年数据（如阿根廷饲料价格），
+  //   此时 yearSet.size=3，5 的阈值导致漏判为 quarter
+  if (monthSet.size === 1 && monthSet.has('01') && yearSet.size >= 2 && day === 0 && month === 0) {
     return 'year'
   }
   // 关键修复 2：当日期落在 YYYY-{01,04,07,10}-01 但实际是月度数据（月份集合 > 4 种）时，
@@ -116,6 +118,15 @@ export function detectFrequency(dates: string[]): DateFrequency {
       return chooseFrequency(day, trueMonth, trueQuarter, year)
     }
   }
+
+  // 关键修复 3：当 day 数量显著（≥20%）时，说明是日度/周度数据，
+  //   不应被误判为 quarter。例：NZ 周度屠宰数据中 10月/1月/4月/7月的周数据
+  //   因为 day=01 落在季度月份而被误判为 quarter，但实际 day 数量占优。
+  //   修复：当 day 占比 ≥ 20% 且 quarter 占比 < 50% 时，优先识别为 day。
+  if (day > 0 && day / total >= 0.2 && quarter / total < 0.5) {
+    return 'day'
+  }
+
   return chooseFrequency(day, month, quarter, year)
 }
 

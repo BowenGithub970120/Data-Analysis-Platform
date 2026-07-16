@@ -20,7 +20,6 @@
 - uruguay_adapter      — 乌拉圭 INAC 爬虫 (Playwright)
 - climate_adapter      — 全球气候/海洋指数 (18 表, 40+ 时序)
 - remaining_sources    — FAO
-- uk_ahdb              — 英国 AHDB Excel 下载+解析 (5 文件, 3 表)
 - mars_adapter         — USDA AMS MARS API (6 Slug)
 - nass_cold_storage_adapter — USDA NASS Cold Storage API
 
@@ -56,7 +55,6 @@ from backend.src.apps.crawler.cattle_global.infrastructure.adapters.nass_cattle_
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.nass_cold_storage_adapter import fetch_cold_storage
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.new_zealand_adapter import fetch_new_zealand
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.remaining_sources import fetch_fao
-from backend.src.apps.crawler.cattle_global.infrastructure.adapters.uk_ahdb import fetch_uk_ahdb
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.uruguay_adapter import fetch_uruguay
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.us_drought_monitor_adapter import fetch_us_drought
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.usa_adapter import fetch_usa
@@ -82,7 +80,6 @@ __all__ = [
     "fetch_nass_cattle_inventory",
     "fetch_new_zealand",
     "fetch_uruguay",
-    "fetch_uk_ahdb",
     "fetch_us_drought",
     "fetch_usa",
     "HttpClient",

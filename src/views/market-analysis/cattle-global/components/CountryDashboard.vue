@@ -61,8 +61,7 @@
       canada: CANADA_CHAIN_SECTIONS,
       australia: AUSTRALIA_CHAIN_SECTIONS,
       new_zealand: NEW_ZEALAND_CHAIN_SECTIONS,
-      europe: EUROPE_CHAIN_SECTIONS,
-      uk: EUROPE_CHAIN_SECTIONS // UK 暂时复用欧洲配置
+      europe: EUROPE_CHAIN_SECTIONS
     }
     return map[props.countryId] || URUGUAY_CHAIN_SECTIONS
   })
@@ -74,8 +73,7 @@
       canada: '加拿大暂无数据',
       australia: '澳大利亚暂无数据',
       new_zealand: '新西兰暂无数据',
-      europe: '欧盟暂无数据',
-      uk: '英国暂无数据'
+      europe: '欧盟暂无数据'
     }
     return map[props.countryId] || '暂无数据'
   })

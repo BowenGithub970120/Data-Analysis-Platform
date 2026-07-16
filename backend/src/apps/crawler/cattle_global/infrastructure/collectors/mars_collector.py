@@ -18,8 +18,8 @@ logger = logging.getLogger(__name__)
 class MARSCollector(BaseCollector):
     """USDA MARS 市场数据采集器。
 
-    从 MARS API 拉取 Boxed Beef Cutout + Feeder Cattle + Hay Prices +
-    Weekly Slaughter + Packer Margins + Feedlot Cost 数据，
+    从 MARS API 拉取 Boxed Beef Cutout + Feeder Cattle +
+    Weekly Slaughter + Feedlot Cost 数据，
     写入 cattle_usa.db（与 USA 共用 DB）。
     """
 
@@ -29,9 +29,7 @@ class MARSCollector(BaseCollector):
     _TABLES: list[str] = [
         "mars_boxed_beef",
         "mars_feeder_cattle",
-        "mars_hay_prices",
         "mars_weekly_slaughter",
-        "mars_packer_margins",
         "mars_feedlot_cost",
     ]
 

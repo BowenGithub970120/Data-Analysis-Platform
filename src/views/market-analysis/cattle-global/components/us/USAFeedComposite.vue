@@ -1,7 +1,7 @@
 <!--
   USAFeedComposite — 美国 S1 饲料段 Composite
-  合并6个子图：ForageSection + NassPastureSection + NassCropProgressSection
-  + DroughtMonitorChart + HayPricesChart + FeedlotCostChart
+  合并5个子图：ForageSection + NassPastureSection + NassCropProgressSection
+  + DroughtMonitorChart + FeedlotCostChart
 -->
 <template>
   <ChainSection
@@ -33,12 +33,6 @@
         v-if="data?.usaExtended?.drought"
         :data="data.usaExtended.drought"
         :open="true"
-      />
-
-      <!-- 干草价格 -->
-      <HayPricesChart
-        v-if="data?.usaExtended?.marketDepth?.hayPrices?.length"
-        :data="data.usaExtended.marketDepth.hayPrices"
       />
 
       <!-- 育肥成本 -->
@@ -74,7 +68,6 @@
   import NassPastureSection from '../../sections/us/NassPastureSection.vue'
   import NassCropProgressSection from '../../sections/us/NassCropProgressSection.vue'
   import DroughtMonitorChart from '../../sections/us/DroughtMonitorChart.vue'
-  import HayPricesChart from '../../sections/us/HayPricesChart.vue'
   import FeedlotCostChart from '../../sections/us/FeedlotCostChart.vue'
   import ErsFeedGrainsSection from '../../sections/us/ErsFeedGrainsSection.vue'
   import ErsLivestockOutlookSection from '../../sections/us/ErsLivestockOutlookSection.vue'

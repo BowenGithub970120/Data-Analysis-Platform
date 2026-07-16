@@ -333,10 +333,6 @@ class _Settings(BaseSettings):
         return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_mla.db"
 
     @property
-    def DB_PATH_UK(self) -> Path:
-        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_uk.db"
-
-    @property
     def DB_PATHS(self) -> dict[str, Path]:
         """数据源名称 → 源 DB 路径映射。
 
@@ -356,7 +352,6 @@ class _Settings(BaseSettings):
             "comtrade": self.DB_PATH_COMTRADE,
             "fao": self.DB_PATH_FAO,
             "mla": self.DB_PATH_MLA,
-            "uk": self.DB_PATH_UK,
             # MARS 数据属于美国市场，与 USA 共用 cattle_usa.db
             "mars": self.DB_PATH_MARS,
             # 新增：写入 cattle_climate.db
@@ -372,6 +367,9 @@ class _Settings(BaseSettings):
             "us_drought": self.DB_PATH_USA,
             # T03 Phase 3: NASS Cold Storage → cattle_usa.db
             "cold_storage": self.DB_PATH_USA,
+            # CFTC COT + NASS Pasture/Crop → cattle_climate.db
+            "cftc_cot": self.DB_PATH_CLIMATE,
+            "nass_pasture_crop": self.DB_PATH_CLIMATE,
             # OECD MEAT_CONSUMP → cattle_global.db
             "oecd": self.DB_PATH_CATTLE_GLOBAL,
         }

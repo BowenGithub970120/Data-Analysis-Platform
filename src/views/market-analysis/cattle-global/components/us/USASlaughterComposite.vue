@@ -1,6 +1,6 @@
 <!--
   USASlaughterComposite — 美国 S3 屠宰段 Composite
-  合并3个子图：CountryMidstreamSection + WeeklySlaughterChart + PackerMarginsChart
+  合并2个子图：CountryMidstreamSection + WeeklySlaughterChart
 -->
 <template>
   <ChainSection
@@ -25,12 +25,6 @@
         v-if="data?.usaExtended?.marketDepth?.weeklySlaughter?.length"
         :data="data.usaExtended.marketDepth.weeklySlaughter"
       />
-
-      <!-- 包装厂利润 -->
-      <PackerMarginsChart
-        v-if="data?.usaExtended?.marketDepth?.packerMargins?.length"
-        :data="data.usaExtended.marketDepth.packerMargins"
-      />
     </div>
   </ChainSection>
 </template>
@@ -39,7 +33,6 @@
   import ChainSection from '../charts/ChainSection.vue'
   import CountryMidstreamSection from '../sections/CountryMidstreamSection.vue'
   import WeeklySlaughterChart from '../../sections/us/WeeklySlaughterChart.vue'
-  import PackerMarginsChart from '../../sections/us/PackerMarginsChart.vue'
 
   defineOptions({ name: 'USASlaughterComposite' })
 

@@ -20,7 +20,7 @@
         :open="true"
       />
 
-      <!-- 市场深度（HayPrices / WeeklySlaughter / PackerMargins / FeedlotCost） -->
+      <!-- 市场深度（WeeklySlaughter / FeedlotCost） -->
       <UsaMarketDepthSection
         v-if="data?.usaExtended?.marketDepth"
         :data="data.usaExtended.marketDepth"

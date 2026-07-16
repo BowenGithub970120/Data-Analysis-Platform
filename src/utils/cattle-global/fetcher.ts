@@ -22,8 +22,7 @@ export const COUNTRY_DB_MAP: Record<CountryId, string> = {
   canada: 'canada',
   australia: 'australia',
   new_zealand: 'new_zealand',
-  europe: 'europe',
-  uk: 'uk'
+  europe: 'europe'
 }
 
 // ── 跨国源过滤配置 ──
@@ -122,16 +121,6 @@ export const CROSS_SOURCE_FILTERS: Record<CountryId, CrossSourceFilter[]> = {
       value: 'EU27'
     }
   ],
-  uk: [
-    { sourceDb: 'comtrade', tableName: 'comtrade_trade', column: 'reporter_iso', value: '826' },
-    {
-      sourceDb: 'comtrade',
-      tableName: 'comtrade_trade_by_partner',
-      column: 'reporter_iso',
-      value: '826'
-    },
-    { sourceDb: 'fao', tableName: 'fao_prices', column: 'area', value: 'United Kingdom' }
-  ]
 }
 
 // ── 各国家各指标的 ChartMeta 映射 ──
@@ -210,14 +199,6 @@ export const COUNTRY_META_MAP: Record<CountryId, CountryMetaSet> = {
     production: { frequency: '年度', source: 'Eurostat', unit: '吨' },
     trade: { frequency: '年度', source: 'UN Comtrade', unit: 'USD' }
   },
-  uk: {
-    price: { frequency: '月度', source: 'AHDB', unit: 'GBP/kg' },
-    slaughter: { frequency: '月度', source: 'AHDB', unit: '头' },
-    futures: { frequency: '日度', source: 'B3交易所', unit: 'BRL/arroba' },
-    inventory: { frequency: '年度', source: 'AHDB', unit: '头' },
-    production: { frequency: '年度', source: 'AHDB', unit: '吨' },
-    trade: { frequency: '年度', source: 'UN Comtrade', unit: 'USD' }
-  }
 }
 
 // ── 获取表数据（带清洗，智能分页：最多4页=2000行，避免大表性能问题）──

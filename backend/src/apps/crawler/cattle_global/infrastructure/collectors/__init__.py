@@ -10,6 +10,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.argentina_
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.australia_collector import AustraliaCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.brazil_collector import BrazilCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.canada_collector import CanadaCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.cftc_cot_collector import CFTCCOTCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.climate_collector import ClimateCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.comtrade_collector import ComtradeCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.ers_feed_grains_collector import (
@@ -31,6 +32,9 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.nass_cattl
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.nass_cold_storage_collector import (
     NASSColdStorageCollector,
 )
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.nass_pasture_crop_collector import (
+    NASSPastureCropCollector,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.new_zealand_collector import NewZealandCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.oecd_collector import OecdCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_ndvi_collector import PastureNDVICollector
@@ -39,7 +43,6 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_sp
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_weather_collector import (
     PastureWeatherCollector,
 )
-from backend.src.apps.crawler.cattle_global.infrastructure.collectors.uk_collector import UKCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.uruguay_collector import UruguayCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.us_drought_collector import (
     USDroughtCollector,
@@ -56,7 +59,6 @@ COLLECTOR_REGISTRY: dict[str, type] = {
     "europe": EuropeCollector,
     "new_zealand": NewZealandCollector,
     "uruguay": UruguayCollector,
-    "uk": UKCollector,
     "climate": ClimateCollector,
     "comtrade": ComtradeCollector,
     "fao": FAOCollector,
@@ -67,6 +69,8 @@ COLLECTOR_REGISTRY: dict[str, type] = {
     "pasture_pdsi": PasturePDSCollector,
     "pasture_spei": PastureSPEICollector,
     "pasture_ndvi": PastureNDVICollector,
+    "cftc_cot": CFTCCOTCollector,
+    "nass_pasture_crop": NASSPastureCropCollector,
     "cold_storage": NASSColdStorageCollector,
     "ers_feed_grains": ERSFeedGrainsCollector,
     "ers_livestock_outlook": ERSLivestockOutlookCollector,
@@ -80,6 +84,7 @@ __all__ = [
     "AustraliaCollector",
     "BrazilCollector",
     "CanadaCollector",
+    "CFTCCOTCollector",
     "ClimateCollector",
     "ComtradeCollector",
     "ERSFeedGrainsCollector",
@@ -91,6 +96,7 @@ __all__ = [
     "MARSCollector",
     "NASSCattleInventoryCollector",
     "NASSColdStorageCollector",
+    "NASSPastureCropCollector",
     "NewZealandCollector",
     "OecdCollector",
     "PastureNDVICollector",
@@ -98,7 +104,6 @@ __all__ = [
     "PastureSPEICollector",
     "PastureWeatherCollector",
     "UruguayCollector",
-    "UKCollector",
     "USDroughtCollector",
     "USACollector",
     "COLLECTOR_REGISTRY",

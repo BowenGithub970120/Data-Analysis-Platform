@@ -526,7 +526,6 @@ export const SCRIPT_KEY_TO_SOURCE: Readonly<Record<string, string>> = Object.fre
   state_climate: 'climate',
   fao: 'fao',
   nass: 'usa',
-  uk: 'uk',
   mars: 'mars',
   cold_storage: 'cold_storage',
   ers_feed_grains: 'ers_feed_grains',
@@ -755,7 +754,6 @@ export type CattleGlobalScriptKey =
   | 'state_climate'
   | 'fao'
   | 'nass'
-  | 'uk'
   | 'usda_psd'
   | 'mars'
   | 'cold_storage'
@@ -880,17 +878,6 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     disabled: false,
     badges: [],
     order: 8
-  },
-  {
-    key: 'uk',
-    displayName: '🇬🇧 英国',
-    scriptName: 'uk/ahdb_prices.py',
-    targetDb: 'cattle_uk.db',
-    estimatedDuration: '1-3min',
-    group: 'core',
-    disabled: false,
-    badges: [],
-    order: 8.5
   },
   // 气候数据更新（group: 'climate'）
   {

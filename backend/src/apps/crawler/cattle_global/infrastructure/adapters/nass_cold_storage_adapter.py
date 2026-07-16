@@ -8,7 +8,11 @@
 环境变量：
 - USDA_NASS_API_KEY: USDA NASS Quick Stats API 密钥（必须，否则 WARNING 跳过）
 
-迁移模式：遵循现有 adapter 的函数式模式（参考 usa_adapter.py）。
+修复说明（2026-07-16）：
+  NASS Quick Stats API 的 short_desc 参数需要**精确匹配**，不能模糊搜索。
+  Cold Storage 的正确 short_desc 格式为：
+    "{COMMODITY}, COLD STORAGE, FROZEN - STOCKS, MEASURED IN LB"
+  之前的代码使用 "COLD STORAGE" 作为 short_desc 导致返回空数据。
 """
 
 from __future__ import annotations
@@ -28,12 +32,28 @@ logger = logging.getLogger(__name__)
 NASS_BASE_URL: str = "https://quickstats.nass.usda.gov/api/api_GET"
 
 # Cold Storage 查询参数
-# short_desc 包含 "COLD STORAGE" 关键词, commodity_desc = "BEEF" / "PORK" 等
+# short_desc 必须精确匹配 NASS 中的字符串
 COLD_STORAGE_COMMODITIES: list[dict[str, str]] = [
-    {"commodity": "BEEF", "desc": "牛肉冻品库存"},
-    {"commodity": "PORK", "desc": "猪肉冻品库存"},
-    {"commodity": "TURKEYS", "desc": "火鸡冻品库存"},
-    {"commodity": "CHICKENS", "desc": "鸡肉冻品库存"},
+    {
+        "commodity": "BEEF",
+        "desc": "牛肉冻品库存",
+        "short_desc": "BEEF, COLD STORAGE, FROZEN - STOCKS, MEASURED IN LB",
+    },
+    {
+        "commodity": "PORK",
+        "desc": "猪肉冻品库存",
+        "short_desc": "PORK, COLD STORAGE, FROZEN - STOCKS, MEASURED IN LB",
+    },
+    {
+        "commodity": "TURKEYS",
+        "desc": "火鸡冻品库存",
+        "short_desc": "TURKEYS, COLD STORAGE, FROZEN - STOCKS, MEASURED IN LB",
+    },
+    {
+        "commodity": "CHICKENS",
+        "desc": "鸡肉冻品库存",
+        "short_desc": "CHICKENS, COLD STORAGE, FROZEN - STOCKS, MEASURED IN LB",
+    },
 ]
 
 # ━━━ DDL ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -55,6 +75,11 @@ CREATE TABLE IF NOT EXISTS nass_cold_storage (
     inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
     UNIQUE(year, period_desc, commodity_desc, short_desc, statisticcat_desc, state_name)
 )
+"""
+
+# Migration: if the table was created with an old schema, drop and recreate it.
+_NASS_COLD_STORAGE_MIGRATION: str = """
+DROP TABLE IF EXISTS nass_cold_storage;
 """
 
 
@@ -94,7 +119,16 @@ async def fetch_cold_storage(source_db_path: str) -> dict[str, int]:
     conn.row_factory = sqlite3.Row
 
     try:
-        # 确保表存在
+        # Check if the table has the old schema (no period_type column).
+        # If so, drop and recreate with the correct schema.
+        cursor = conn.execute("PRAGMA table_info('nass_cold_storage')")
+        columns = [row[1] for row in cursor.fetchall()]
+        if columns and "period_type" not in columns:
+            logger.info("NASS Cold Storage: old table schema detected, migrating...")
+            conn.execute(_NASS_COLD_STORAGE_MIGRATION)
+            conn.commit()
+
+        # 确保表存在（正确 schema）
         conn.execute(_NASS_COLD_STORAGE_DDL)
         conn.commit()
 
@@ -104,6 +138,7 @@ async def fetch_cold_storage(source_db_path: str) -> dict[str, int]:
             for commodity_info in COLD_STORAGE_COMMODITIES:
                 commodity: str = commodity_info["commodity"]
                 desc: str = commodity_info["desc"]
+                short_desc: str = commodity_info["short_desc"]
 
                 logger.info("NASS Cold Storage: fetching %s (%s)", commodity, desc)
 
@@ -112,6 +147,7 @@ async def fetch_cold_storage(source_db_path: str) -> dict[str, int]:
                         session=session,
                         api_key=api_key,
                         commodity=commodity,
+                        short_desc=short_desc,
                         conn=conn,
                     )
                     total_inserted += inserted
@@ -147,6 +183,7 @@ async def _fetch_cold_storage_commodity(
     session: aiohttp.ClientSession,
     api_key: str,
     commodity: str,
+    short_desc: str,
     conn: sqlite3.Connection,
 ) -> tuple[int, int, int]:
     """拉取单个 commodity 的 Cold Storage 数据。
@@ -158,11 +195,13 @@ async def _fetch_cold_storage_commodity(
     skipped: int = 0
     errors: int = 0
 
-    # NASS Quick Stats 参数
+    # NASS Quick Stats 参数（short_desc 必须精确匹配）
     params: dict[str, str] = {
         "key": api_key,
+        "source_desc": "SURVEY",
+        "sector_desc": "ANIMALS & PRODUCTS",
         "commodity_desc": commodity,
-        "short_desc": "COLD STORAGE",
+        "short_desc": short_desc,
         "format": "JSON",
     }
 
@@ -216,36 +255,46 @@ def _insert_cold_storage(
 ) -> None:
     """插入一条 Cold Storage 记录。
 
-    NASS Quick Stats API 返回格式示例:
+    NASS Quick Stats API 实际返回格式（Cold Storage 数据集）:
     {
-        "year": "2024",
-        "period_type": "MONTHLY",
-        "period_desc": "JAN",
+        "year": 2026,
+        "freq_desc": "POINT IN TIME",
+        "reference_period_desc": "END OF JAN",   # 实际周期描述
+        "begin_code": "01",                        # 月份编码
         "commodity_desc": "BEEF",
-        "short_desc": "BEEF, COLD STORAGE - STOCKS, MEASURED IN LB",
-        "statisticcat_desc": "STORAGE",
+        "short_desc": "BEEF, COLD STORAGE, FROZEN - STOCKS, MEASURED IN LB",
+        "statisticcat_desc": "STOCKS",             # 实际值为 STOCKS 不是 STORAGE
         "unit_desc": "LB",
-        "Value": "450000000",
+        "Value": "427,337,000",                    # 逗号分隔数字
         "state_name": "US TOTAL",
         "state_alpha": "US",
-        "reference_period_desc": "END OF JAN",
+        "location_desc": "US TOTAL",
         ...
     }
+
+    注意：NASS Cold Storage API 的 period_desc 字段始终为空字符串，
+    实际周期信息存储在 reference_period_desc（如 "END OF JAN"）和 begin_code 中。
     """
     year: int = _safe_int(item.get("year", 0))
-    period_type: str = _safe_str(item.get("period_type", "MONTHLY"))
+    # NASS Cold Storage API: period_desc is always empty; use reference_period_desc
+    period_type: str = _safe_str(item.get("freq_desc", "POINT IN TIME"))
     period_desc: str = _safe_str(item.get("period_desc", ""))
+    reference_period_desc: str = _safe_str(item.get("reference_period_desc", ""))
+    # Use reference_period_desc as the effective period descriptor
+    effective_period: str = period_desc if period_desc else reference_period_desc
+    if not effective_period:
+        effective_period = _safe_str(item.get("begin_code", ""))
+
     commodity_desc: str = _safe_str(item.get("commodity_desc", ""))
     short_desc: str = _safe_str(item.get("short_desc", ""))
-    statisticcat_desc: str = _safe_str(item.get("statisticcat_desc", "STORAGE"))
+    statisticcat_desc: str = _safe_str(item.get("statisticcat_desc", "STOCKS"))
     unit_desc: str = _safe_str(item.get("unit_desc", ""))
     value: float | None = _safe_float(item.get("Value"))
     state_name: str = _safe_str(item.get("state_name", "US TOTAL"))
     state_alpha: str = _safe_str(item.get("state_alpha", "US"))
-    reference_period_desc: str = _safe_str(item.get("reference_period_desc", ""))
 
-    if not year or not period_desc:
-        raise ValueError(f"Missing required fields: year={year}, period_desc={period_desc}")
+    if not year:
+        raise ValueError(f"Missing required field: year={year}")
 
     conn.execute(
         """
@@ -260,7 +309,7 @@ def _insert_cold_storage(
         (
             year,
             period_type,
-            period_desc,
+            effective_period,
             commodity_desc,
             short_desc,
             statisticcat_desc,
@@ -284,11 +333,13 @@ def _safe_str(val: Any) -> str:
 
 
 def _safe_float(val: Any) -> float | None:
-    """安全转换为浮点数。"""
+    """安全转换为浮点数，支持逗号分隔的数字格式（如 "427,337,000"）。"""
     if val is None:
         return None
     try:
-        return float(val)
+        # Remove commas from formatted numbers (e.g., "427,337,000" → 427337000.0)
+        cleaned = str(val).replace(",", "").strip()
+        return float(cleaned)
     except (TypeError, ValueError):
         return None
 

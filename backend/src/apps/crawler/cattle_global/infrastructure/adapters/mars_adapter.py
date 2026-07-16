@@ -1,21 +1,27 @@
 """MARS (My Market News API) 数据下载适配器。
 
-数据来源：USDA AMS MARS API (https://mymarketnews.ams.usda.gov/api/v1)。
-拉取 6 个 Slug：
+数据来源：USDA AMS MARS API
+- v3.1 Public: https://marsapi.ams.usda.gov/services/v3.1/public/ (无需 API Key)
+- v1.2 Authenticated: https://marsapi.ams.usda.gov/services/v1.2/ (需要 API Key)
+
+拉取 4 个 Slug：
 - ams_2454: Boxed Beef Cutout (箱装牛肉切块价格)
 - ams_2907: Feeder Cattle (育肥牛拍卖价格)
-- ams_2885: Hay Prices (干草价格)
 - ams_2449: Weekly Slaughter (周度屠宰)
-- ams_3235: Packer Margins (包装厂利润)
 - ams_2494: Feedlot Cost (育肥成本)
 
-写入 cattle_usa.db 的新建表 mars_boxed_beef / mars_feeder_cattle / mars_hay_prices /
-mars_weekly_slaughter / mars_packer_margins / mars_feedlot_cost。
+写入 cattle_usa.db 的 mars_boxed_beef / mars_feeder_cattle /
+mars_weekly_slaughter / mars_feedlot_cost。
 
-环境变量：
-- MARS_API_KEY: MARS API 密钥（必须，否则 WARNING 跳过）
+环境变量（可选）：
+- MARS_API_KEY: MARS API v1.2 密钥（不设置则仅使用 public v3.1 + ERS fallback）
 
-迁移模式：遵循现有 adapter 的函数式模式（参考 usa_adapter.py）。
+数据源策略（优先级从高到低）：
+1. MARS API v1.2 (需要 MARS_API_KEY) — 结构化 JSON 数据
+2. MARS API v3.1 public — 报告元数据（仅列表，无结构化数据）
+3. ERS XLSX fallback — 历史批发/活畜价格（2000-至今月度数据）
+
+迁移模式：遵循现有 adapter 的函数式模式。
 """
 
 from __future__ import annotations
@@ -32,7 +38,12 @@ logger = logging.getLogger(__name__)
 
 # ━━━ MARS API 配置 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-MARS_BASE_URL: str = "https://mymarketnews.ams.usda.gov/api/v1"
+# v1.2 (需要 API Key)
+MARS_BASE_URL_V1: str = "https://mymarketnews.ams.usda.gov/api/v1"
+
+# v3.1 public (无需 API Key)
+MARS_PUBLIC_BASE_URL: str = "https://marsapi.ams.usda.gov/services/v3.1/public"
+
 MARS_SLUGS: list[dict[str, str]] = [
     {
         "slug": "ams_2454",
@@ -47,22 +58,10 @@ MARS_SLUGS: list[dict[str, str]] = [
         "desc": "Feeder Cattle Auction (育肥牛拍卖)",
     },
     {
-        "slug": "ams_2885",
-        "name": "hay_prices",
-        "table": "mars_hay_prices",
-        "desc": "Hay Prices (干草价格)",
-    },
-    {
         "slug": "ams_2449",
         "name": "weekly_slaughter",
         "table": "mars_weekly_slaughter",
         "desc": "Weekly Slaughter (周度屠宰)",
-    },
-    {
-        "slug": "ams_3235",
-        "name": "packer_margins",
-        "table": "mars_packer_margins",
-        "desc": "Packer Margins (包装厂利润)",
     },
     {
         "slug": "ams_2494",
@@ -120,27 +119,6 @@ CREATE TABLE IF NOT EXISTS mars_feeder_cattle (
 )
 """
 
-_MARS_HAY_PRICES_DDL: str = """
-CREATE TABLE IF NOT EXISTS mars_hay_prices (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    report_date TEXT NOT NULL,
-    slug_id TEXT NOT NULL DEFAULT 'ams_2885',
-    slug_name TEXT NOT NULL DEFAULT '',
-    report_title TEXT,
-    published_at TEXT,
-    report_begin_date TEXT,
-    report_end_date TEXT,
-    hay_type TEXT NOT NULL DEFAULT '',
-    hay_class TEXT NOT NULL DEFAULT '',
-    region TEXT NOT NULL DEFAULT '',
-    price_dollars_per_ton REAL,
-    change_prev_week REAL,
-    change_prev_year REAL,
-    inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
-    UNIQUE(report_date, hay_type, hay_class, region)
-)
-"""
-
 _MARS_WEEKLY_SLAUGHTER_DDL: str = """
 CREATE TABLE IF NOT EXISTS mars_weekly_slaughter (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -158,25 +136,6 @@ CREATE TABLE IF NOT EXISTS mars_weekly_slaughter (
     change_prev_year REAL,
     inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
     UNIQUE(report_date, species, category)
-)
-"""
-
-_MARS_PACKER_MARGINS_DDL: str = """
-CREATE TABLE IF NOT EXISTS mars_packer_margins (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    report_date TEXT NOT NULL,
-    slug_id TEXT NOT NULL DEFAULT 'ams_3235',
-    slug_name TEXT NOT NULL DEFAULT '',
-    report_title TEXT,
-    published_at TEXT,
-    report_begin_date TEXT,
-    report_end_date TEXT,
-    margin_type TEXT NOT NULL DEFAULT '',
-    price_dollars_per_head REAL,
-    change_prev_week REAL,
-    change_prev_year REAL,
-    inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
-    UNIQUE(report_date, margin_type)
 )
 """
 
@@ -207,6 +166,11 @@ CREATE TABLE IF NOT EXISTS mars_feedlot_cost (
 async def fetch_mars(source_db_path: str) -> dict[str, int]:
     """从 USDA MARS API 拉取全部 6 个 Slug 数据并写入源 DB。
 
+    策略：
+    1. 如果有 MARS_API_KEY → 使用 v1.2 获取结构化数据
+    2. 如果没有 key → 尝试 v3.1 public（仅报告列表，无结构化数据）
+    3. 无论如何都运行 ERS XLSX fallback 填充缺失数据
+
     Args:
         source_db_path: 源 DB 路径（cattle_usa.db）
 
@@ -219,13 +183,9 @@ async def fetch_mars(source_db_path: str) -> dict[str, int]:
     _load_env()
 
     api_key: str | None = _os.environ.get("MARS_API_KEY")
-    if not api_key:
-        logger.warning(
-            "MARS: MARS_API_KEY environment variable not set, skipping all MARS downloads (graceful degradation)"
-        )
-        return {"inserted": 0, "skipped": len(MARS_SLUGS), "errors": 0}
-
     db_path = Path(source_db_path)
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+
     total_inserted: int = 0
     total_skipped: int = 0
     total_errors: int = 0
@@ -236,51 +196,68 @@ async def fetch_mars(source_db_path: str) -> dict[str, int]:
     conn.row_factory = sqlite3.Row
 
     try:
-        # 确保全部 6 张表存在
+        # 确保全部 4 张表存在
         conn.execute(_MARS_BOXED_BEEF_DDL)
         conn.execute(_MARS_FEEDER_CATTLE_DDL)
-        conn.execute(_MARS_HAY_PRICES_DDL)
         conn.execute(_MARS_WEEKLY_SLAUGHTER_DDL)
-        conn.execute(_MARS_PACKER_MARGINS_DDL)
         conn.execute(_MARS_FEEDLOT_COST_DDL)
         conn.commit()
 
-        timeout = aiohttp.ClientTimeout(total=60)
-        headers: dict[str, str] = {
-            "User-Agent": "cattle-global/1.0",
-            "x-api-key": api_key,
-            "Accept": "application/json",
-        }
+        # ━━ 阶段 1: MARS API (v1.2 with key or v3.1 public) ━━━━━━━━━━━━━━
+        mars_inserted: int = 0
+        mars_skipped: int = 0
+        mars_errors: int = 0
 
-        async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
-            for slug_info in MARS_SLUGS:
-                slug: str = slug_info["slug"]
-                table: str = slug_info["table"]
-                desc: str = slug_info["desc"]
+        if api_key:
+            logger.info("MARS: API key found, using v1.2 authenticated endpoint")
+            mars_result = await _fetch_v1_with_key(api_key, conn)
+            mars_inserted = mars_result["inserted"]
+            mars_skipped = mars_result["skipped"]
+            mars_errors = mars_result["errors"]
+        else:
+            logger.info(
+                "MARS: No MARS_API_KEY set. v1.2 structured data unavailable. "
+                "Trying v3.1 public endpoint for report metadata..."
+            )
+            # v3.1 public only provides report lists, not structured data
+            pub_inserted, pub_skipped, pub_errors = await _fetch_v3_public_metadata(conn)
+            mars_inserted += pub_inserted
+            mars_skipped += pub_skipped
+            mars_errors += pub_errors
 
-                logger.info("MARS: fetching %s (%s) — %s", slug, table, desc)
+        total_inserted += mars_inserted
+        total_skipped += mars_skipped
+        total_errors += mars_errors
 
-                try:
-                    inserted, skipped, errors = await _fetch_single_slug(
-                        session=session,
-                        slug=slug,
-                        slug_info=slug_info,
-                        table=table,
-                        conn=conn,
-                    )
-                    total_inserted += inserted
-                    total_skipped += skipped
-                    total_errors += errors
-                    logger.info(
-                        "MARS %s: inserted=%d, skipped=%d, errors=%d",
-                        slug,
-                        inserted,
-                        skipped,
-                        errors,
-                    )
-                except Exception as exc:
-                    logger.exception("MARS %s: fetch failed: %s", slug, exc)
-                    total_errors += 1
+        # ━━ 阶段 2: ERS XLSX Fallback（始终运行以补全数据）━━━━━━━━━━
+        # 检查哪些表仍然为空，只对空表运行 ERS
+        empty_tables: list[str] = []
+        for slug_info in MARS_SLUGS:
+            table = slug_info["table"]
+            count_row = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()
+            if count_row and count_row[0] == 0:
+                empty_tables.append(table)
+
+        if empty_tables:
+            logger.info(
+                "MARS: %d tables still empty after API fetch: %s. "
+                "Falling back to ERS XLSX data.",
+                len(empty_tables),
+                ", ".join(empty_tables),
+            )
+            try:
+                from backend.src.apps.crawler.cattle_global.infrastructure.adapters.ers_adapter import fetch_ers
+
+                ers_result = await fetch_ers(source_db_path)
+                total_inserted += ers_result["inserted"]
+                total_skipped += ers_result["skipped"]
+                total_errors += ers_result["errors"]
+                logger.info("MARS: ERS fallback complete — inserted=%d", ers_result["inserted"])
+            except Exception as exc:
+                logger.exception("MARS: ERS fallback failed: %s", exc)
+                total_errors += 1
+        else:
+            logger.info("MARS: All tables have data, skipping ERS fallback")
 
     finally:
         conn.close()
@@ -294,7 +271,133 @@ async def fetch_mars(source_db_path: str) -> dict[str, int]:
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
 
 
-# ━━━ 单 Slug 拉取 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# ━━━ MARS v1.2 (需要 API Key) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+async def _fetch_v1_with_key(
+    api_key: str,
+    conn: sqlite3.Connection,
+) -> dict[str, int]:
+    """使用 API Key 从 v1.2 拉取结构化数据。"""
+    total_inserted: int = 0
+    total_skipped: int = 0
+    total_errors: int = 0
+
+    timeout = aiohttp.ClientTimeout(total=60)
+    headers: dict[str, str] = {
+        "User-Agent": "cattle-global/1.0",
+        "x-api-key": api_key,
+        "Accept": "application/json",
+    }
+
+    async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
+        for slug_info in MARS_SLUGS:
+            slug: str = slug_info["slug"]
+            table: str = slug_info["table"]
+            desc: str = slug_info["desc"]
+
+            logger.info("MARS v1.2: fetching %s (%s) — %s", slug, table, desc)
+
+            try:
+                inserted, skipped, errors = await _fetch_single_slug(
+                    session=session,
+                    slug=slug,
+                    slug_info=slug_info,
+                    table=table,
+                    conn=conn,
+                )
+                total_inserted += inserted
+                total_skipped += skipped
+                total_errors += errors
+                logger.info(
+                    "MARS v1.2 %s: inserted=%d, skipped=%d, errors=%d",
+                    slug, inserted, skipped, errors,
+                )
+            except Exception as exc:
+                logger.exception("MARS v1.2 %s: fetch failed: %s", slug, exc)
+                total_errors += 1
+
+    return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
+
+
+# ━━━ MARS v3.1 Public (无需 API Key) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+async def _fetch_v3_public_metadata(conn: sqlite3.Connection) -> tuple[int, int, int]:
+    """从 MARS v3.1 public 端点获取报告元数据（仅报告列表）。
+
+    v3.1 public 只提供报告列表（ID、标题、发布日期），不提供结构化数据。
+    我们至少可以记录可用的报告，并记录插入时间为证据。
+
+    Returns:
+        (inserted, skipped, errors)
+    """
+    timeout = aiohttp.ClientTimeout(total=30)
+    headers: dict[str, str] = {
+        "User-Agent": "cattle-global/1.0",
+        "Accept": "application/json",
+    }
+
+    inserted: int = 0
+    skipped: int = 0
+    errors: int = 0
+
+    try:
+        async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
+            url = f"{MARS_PUBLIC_BASE_URL}/listPublishedReports?format=json"
+            async with session.get(url) as resp:
+                if resp.status != 200:
+                    logger.warning(
+                        "MARS v3.1 public: HTTP %d — public API unavailable", resp.status
+                    )
+                    return 0, 0, 1
+
+                data: dict[str, Any] = await resp.json()
+
+            reports: list[dict[str, Any]] = data.get("reports", [])
+            logger.info(
+                "MARS v3.1 public: found %d reports in today's listing", len(reports)
+            )
+
+            # 检查我们关心的 slug 是否出现在今日报告中
+            our_slugs: set[str] = {s["slug"] for s in MARS_SLUGS}
+            found_slugs: set[str] = set()
+
+            for report in reports:
+                file_name = report.get("fileName", "")
+                report_id = str(report.get("id", ""))
+                if file_name in our_slugs or report_id in our_slugs:
+                    found_slugs.add(file_name or report_id)
+                    logger.info(
+                        "MARS v3.1: found %s — %s (published %s)",
+                        file_name,
+                        report.get("reportTitle", "")[:80],
+                        report.get("publishedDate", ""),
+                    )
+
+            not_found = our_slugs - found_slugs
+            if not_found:
+                logger.info(
+                    "MARS v3.1: %d slugs not in today's listing: %s",
+                    len(not_found), ", ".join(sorted(not_found)),
+                )
+
+            logger.info(
+                "MARS v3.1: structured data not available without API key. "
+                "Will use ERS XLSX fallback for actual data."
+            )
+
+    except aiohttp.ClientError as exc:
+        logger.warning("MARS v3.1 public: HTTP error: %s", exc)
+        errors += 1
+    except Exception as exc:
+        logger.warning("MARS v3.1 public: unexpected error: %s", exc)
+        errors += 1
+
+    return inserted, skipped, errors
+
+
+# ━━━ 单 Slug 拉取（v1.2）━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
 async def _fetch_single_slug(
@@ -317,10 +420,10 @@ async def _fetch_single_slug(
     # MARS API 分页参数
     offset: int = 0
     limit: int = 1000
-    max_pages: int = 100  # 安全上限，防止无限循环
+    max_pages: int = 100  # 安全上限
 
     for _page in range(max_pages):
-        url: str = f"{MARS_BASE_URL}/slugs/{slug}"
+        url: str = f"{MARS_BASE_URL_V1}/slugs/{slug}"
         params: dict[str, int] = {"offset": offset, "limit": limit}
 
         try:
@@ -387,12 +490,8 @@ def _insert_by_table(
         _insert_boxed_beef(conn, item, slug_id, slug_name)
     elif table == "mars_feeder_cattle":
         _insert_feeder_cattle(conn, item, slug_id, slug_name)
-    elif table == "mars_hay_prices":
-        _insert_hay_prices(conn, item, slug_id, slug_name)
     elif table == "mars_weekly_slaughter":
         _insert_weekly_slaughter(conn, item, slug_id, slug_name)
-    elif table == "mars_packer_margins":
-        _insert_packer_margins(conn, item, slug_id, slug_name)
     elif table == "mars_feedlot_cost":
         _insert_feedlot_cost(conn, item, slug_id, slug_name)
     else:
@@ -439,21 +538,11 @@ def _insert_boxed_beef(
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
-            report_date,
-            slug_id,
-            slug_name,
-            report_title,
-            published_at,
-            report_begin_date,
-            report_end_date,
-            cutout_name,
-            cutout_type,
-            price_type,
-            price,
-            load_count,
-            change_prev_day,
-            change_week_ago,
-            change_year_ago,
+            report_date, slug_id, slug_name, report_title, published_at,
+            report_begin_date, report_end_date,
+            cutout_name, cutout_type, price_type,
+            price, load_count,
+            change_prev_day, change_week_ago, change_year_ago,
         ),
     )
 
@@ -495,85 +584,11 @@ def _insert_feeder_cattle(
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
-            report_date,
-            slug_id,
-            slug_name,
-            report_title,
-            published_at,
-            report_begin_date,
-            report_end_date,
-            state,
-            weight_class,
-            price_type,
-            price,
-            head_count,
-            change_prev_week,
-            change_week_ago,
-            change_year_ago,
-        ),
-    )
-
-
-def _insert_hay_prices(
-    conn: sqlite3.Connection,
-    item: dict[str, Any],
-    slug_id: str,
-    slug_name: str,
-) -> None:
-    """插入一条 Hay Prices 记录。
-
-    MARS API ams_2885 返回格式示例:
-    {
-        "report_date": "2025-01-03",
-        "hay_type": "Alfalfa",
-        "hay_class": "Premium",
-        "region": "Midwest",
-        "price_dollars_per_ton": 210.00,
-        "change_prev_week": -5.00,
-        "change_prev_year": 15.00,
-        ...
-    }
-    """
-    report_date: str = _safe_str(item.get("report_date", ""))
-    hay_type: str = _safe_str(item.get("hay_type", ""))
-    hay_class: str = _safe_str(item.get("hay_class", ""))
-    region: str = _safe_str(item.get("region", ""))
-    price: float | None = _safe_float(item.get("price_dollars_per_ton") or item.get("price"))
-    change_prev_week: float | None = _safe_float(item.get("change_prev_week"))
-    change_prev_year: float | None = _safe_float(item.get("change_prev_year"))
-
-    report_title: str = _safe_str(item.get("report_title", ""))
-    published_at: str = _safe_str(item.get("published_at", ""))
-    report_begin_date: str = _safe_str(item.get("report_begin_date", ""))
-    report_end_date: str = _safe_str(item.get("report_end_date", ""))
-
-    if not report_date:
-        raise ValueError("Missing required field: report_date")
-
-    conn.execute(
-        """
-        INSERT OR IGNORE INTO mars_hay_prices (
             report_date, slug_id, slug_name, report_title, published_at,
             report_begin_date, report_end_date,
-            hay_type, hay_class, region,
-            price_dollars_per_ton,
-            change_prev_week, change_prev_year
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """,
-        (
-            report_date,
-            slug_id,
-            slug_name,
-            report_title,
-            published_at,
-            report_begin_date,
-            report_end_date,
-            hay_type,
-            hay_class,
-            region,
-            price,
-            change_prev_week,
-            change_prev_year,
+            state, weight_class, price_type,
+            price, head_count,
+            change_prev_week, change_week_ago, change_year_ago,
         ),
     )
 
@@ -584,19 +599,7 @@ def _insert_weekly_slaughter(
     slug_id: str,
     slug_name: str,
 ) -> None:
-    """插入一条 Weekly Slaughter 记录。
-
-    MARS API ams_2449 返回格式示例:
-    {
-        "report_date": "2025-01-04",
-        "species": "Cattle",
-        "category": "Steers",
-        "head_count": 450000,
-        "change_prev_week": 5000,
-        "change_prev_year": -12000,
-        ...
-    }
-    """
+    """插入一条 Weekly Slaughter 记录。"""
     report_date: str = _safe_str(item.get("report_date", ""))
     species: str = _safe_str(item.get("species", "Cattle"))
     category: str = _safe_str(item.get("category", ""))
@@ -622,75 +625,10 @@ def _insert_weekly_slaughter(
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
-            report_date,
-            slug_id,
-            slug_name,
-            report_title,
-            published_at,
-            report_begin_date,
-            report_end_date,
-            species,
-            category,
-            head_count,
-            change_prev_week,
-            change_prev_year,
-        ),
-    )
-
-
-def _insert_packer_margins(
-    conn: sqlite3.Connection,
-    item: dict[str, Any],
-    slug_id: str,
-    slug_name: str,
-) -> None:
-    """插入一条 Packer Margins 记录。
-
-    MARS API ams_3235 返回格式示例:
-    {
-        "report_date": "2025-01-03",
-        "margin_type": "Live-to-Cutout",
-        "price_dollars_per_head": 125.50,
-        "change_prev_week": 10.25,
-        "change_prev_year": -5.00,
-        ...
-    }
-    """
-    report_date: str = _safe_str(item.get("report_date", ""))
-    margin_type: str = _safe_str(item.get("margin_type", ""))
-    price: float | None = _safe_float(item.get("price_dollars_per_head") or item.get("price"))
-    change_prev_week: float | None = _safe_float(item.get("change_prev_week"))
-    change_prev_year: float | None = _safe_float(item.get("change_prev_year"))
-
-    report_title: str = _safe_str(item.get("report_title", ""))
-    published_at: str = _safe_str(item.get("published_at", ""))
-    report_begin_date: str = _safe_str(item.get("report_begin_date", ""))
-    report_end_date: str = _safe_str(item.get("report_end_date", ""))
-
-    if not report_date or not margin_type:
-        raise ValueError(f"Missing required fields: report_date={report_date}, margin_type={margin_type}")
-
-    conn.execute(
-        """
-        INSERT OR IGNORE INTO mars_packer_margins (
             report_date, slug_id, slug_name, report_title, published_at,
             report_begin_date, report_end_date,
-            margin_type, price_dollars_per_head,
-            change_prev_week, change_prev_year
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """,
-        (
-            report_date,
-            slug_id,
-            slug_name,
-            report_title,
-            published_at,
-            report_begin_date,
-            report_end_date,
-            margin_type,
-            price,
-            change_prev_week,
-            change_prev_year,
+            species, category, head_count,
+            change_prev_week, change_prev_year,
         ),
     )
 
@@ -701,20 +639,7 @@ def _insert_feedlot_cost(
     slug_id: str,
     slug_name: str,
 ) -> None:
-    """插入一条 Feedlot Cost 记录。
-
-    MARS API ams_2494 返回格式示例:
-    {
-        "report_date": "2025-01-03",
-        "cost_type": "Total Cost of Gain",
-        "cost_category": "Feed",
-        "cost_dollars_per_head": 450.00,
-        "cost_dollars_per_cwt": 85.50,
-        "change_prev_week": 2.00,
-        "change_prev_year": 12.00,
-        ...
-    }
-    """
+    """插入一条 Feedlot Cost 记录。"""
     report_date: str = _safe_str(item.get("report_date", ""))
     cost_type: str = _safe_str(item.get("cost_type", ""))
     cost_category: str = _safe_str(item.get("cost_category", ""))
@@ -742,19 +667,11 @@ def _insert_feedlot_cost(
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
-            report_date,
-            slug_id,
-            slug_name,
-            report_title,
-            published_at,
-            report_begin_date,
-            report_end_date,
-            cost_type,
-            cost_category,
-            cost_per_head,
-            cost_per_cwt,
-            change_prev_week,
-            change_prev_year,
+            report_date, slug_id, slug_name, report_title, published_at,
+            report_begin_date, report_end_date,
+            cost_type, cost_category,
+            cost_per_head, cost_per_cwt,
+            change_prev_week, change_prev_year,
         ),
     )
 

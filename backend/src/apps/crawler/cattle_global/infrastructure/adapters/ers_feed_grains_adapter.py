@@ -16,6 +16,10 @@
 - 列名映射更新: SC_Commodity_Desc → commodity, SC_Attribute_Desc → metric,
   Amount → value, Year_ID → year
 - 仅取 SC_GeographyIndented_Desc == 'United States' 的行
+
+2026-07-15 修复：
+- aiohttp 在 ERS 服务器上持续超时（curl/requests 6.7s 可下载）
+- 改为 requests + asyncio.to_thread 确保可靠下载
 """
 
 from __future__ import annotations
@@ -29,7 +33,7 @@ from io import StringIO
 from pathlib import Path
 from typing import Any
 
-import aiohttp
+import requests
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +47,7 @@ ERS_FEED_GRAINS_CSV_URL: str = (
 # 关注的商品
 FEED_GRAIN_COMMODITIES: list[str] = ["Corn", "Sorghum", "Barley", "Oats"]
 
-HTTP_TIMEOUT: int = 900  # CSV 约 18MB，ERS 服务器很慢
+HTTP_TIMEOUT: int = 120  # requests 库下载 18MB CSV 约 7 秒，120s 足够
 
 # ━━━ DDL ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -93,35 +97,29 @@ async def fetch_ers_feed_grains(source_db_path: str) -> dict[str, int]:
         conn.execute(_ERS_FEED_GRAINS_DDL)
         conn.commit()
 
-        timeout = aiohttp.ClientTimeout(total=HTTP_TIMEOUT, connect=60, sock_read=None)
-        headers = {"User-Agent": "Mozilla/5.0 (compatible; cattle-global/1.0; +mailto:admin@example.com)"}
-
         csv_url = ERS_FEED_GRAINS_CSV_URL
 
-        async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
-            # 步骤 1：下载 CSV（直连硬编码链接）
-            try:
-                async with session.get(csv_url) as resp:
-                    if resp.status != 200:
-                        logger.warning("ERS Feed Grains: HTTP %d from %s", resp.status, csv_url)
-                        total_errors += 1
-                        return {"inserted": 0, "skipped": 0, "errors": total_errors}
-                    csv_text: str = await resp.text()
-                    logger.info("ERS Feed Grains: downloaded CSV (%d chars)", len(csv_text))
-            except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
-                logger.warning("ERS Feed Grains: HTTP error downloading CSV: %s", exc)
-                total_errors += 1
-                return {"inserted": 0, "skipped": 0, "errors": total_errors}
-
-            # 步骤 2：解析并插入
-            inserted, skipped, errors = _parse_and_insert_feed_grains(
-                conn=conn,
-                csv_text=csv_text,
-                source_url=csv_url,
+        # 使用 requests 而非 aiohttp：aiohttp 在此 ERS 服务器上持续超时
+        # curl 和 requests 均可在 6-7 秒内完成下载
+        try:
+            csv_text = await asyncio.to_thread(
+                _download_csv_sync, csv_url, HTTP_TIMEOUT
             )
-            total_inserted += inserted
-            total_skipped += skipped
-            total_errors += errors
+            logger.info("ERS Feed Grains: downloaded CSV (%d chars)", len(csv_text))
+        except Exception as exc:
+            logger.warning("ERS Feed Grains: HTTP error downloading CSV: %s", exc)
+            total_errors += 1
+            return {"inserted": 0, "skipped": 0, "errors": total_errors}
+
+        # 步骤 2：解析并插入
+        inserted, skipped, errors = _parse_and_insert_feed_grains(
+            conn=conn,
+            csv_text=csv_text,
+            source_url=csv_url,
+        )
+        total_inserted += inserted
+        total_skipped += skipped
+        total_errors += errors
 
     finally:
         conn.close()
@@ -433,3 +431,25 @@ def _safe_float(val: Any) -> float | None:
         return float(cleaned)
     except (TypeError, ValueError):
         return None
+
+
+def _download_csv_sync(url: str, timeout: int) -> str:
+    """同步下载 CSV（用于 asyncio.to_thread）。
+
+    使用 requests 而非 aiohttp，因为 aiohttp 在 ERS 服务器上持续超时，
+    而 curl 和 requests 均可在 6-7 秒内完成 18MB CSV 下载。
+
+    Args:
+        url: CSV 下载 URL
+        timeout: 请求超时（秒）
+
+    Returns:
+        CSV 文本内容
+
+    Raises:
+        requests.RequestException: 下载失败
+    """
+    headers = {"User-Agent": "Mozilla/5.0 (compatible; cattle-global/1.0)"}
+    resp = requests.get(url, timeout=timeout, headers=headers)
+    resp.raise_for_status()
+    return resp.text

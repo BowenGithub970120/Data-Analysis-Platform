@@ -351,13 +351,10 @@ async def fetch_climate(source_db_path: str) -> dict:
                         )
 
                     if not rows:
-                        logger.warning("Climate %s: no data parsed", key)
-                        # 即使没有数据，也确保表结构存在（防止表从未创建）
+                        logger.warning("Climate %s: no data parsed — NOT marking as completed", key)
+                        # 确保表结构存在（防止表从未创建），但不标记 fetch_state 为已完成，
+                        # 以便后续重试时能再次尝试抓取数据。
                         _ensure_climate_table_empty(conn, table_name)
-                        conn.execute(
-                            "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,0,datetime('now'))",
-                            (SOURCE, key, "latest"),
-                        )
                         conn.commit()
                         continue
 

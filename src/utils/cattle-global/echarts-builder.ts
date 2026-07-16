@@ -2034,7 +2034,7 @@ export function buildStackedLineChart(
     },
     xAxis: {
       type: 'category',
-      data: firstData.map((d: any) => d.date),
+      data: formatXAxisLabels(firstData.map((d: any) => d.date)),
       axisLabel: {
         rotate: firstData.length > 30 ? 45 : 0,
         formatter: climateXAxisFormatter

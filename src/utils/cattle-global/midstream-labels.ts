@@ -319,7 +319,7 @@ export const MIDSTREAM_META = {
   USAD: { frequency: '年度', source: 'USDA', unit: '多单位（千头/百万磅/美元）' },
   USAFE: { frequency: '年度', source: 'USDA', unit: '千头' },
   CA: { frequency: '月度', source: 'StatCan', unit: 'CAD' },
-  AUSM: { frequency: '季度', source: 'MLA', unit: '吨' },
+  AUSM: { frequency: '月度', source: 'MLA', unit: '吨' },
   AUSP: { frequency: '季度', source: 'ABS', unit: '指数' },
   NZ: { frequency: '周度', source: 'NZ MPI', unit: '头' },
   EUM: { frequency: '月度', source: 'Eurostat', unit: '吨' },

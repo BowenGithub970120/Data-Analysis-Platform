@@ -1,14 +1,12 @@
 /**
  * MARS 市场数据 API 层
  * =====================
- * 封装 USDA AMS MARS 6 个 Slug 数据查询接口。
+ * 封装 USDA AMS MARS 4 个 Slug 数据查询接口。
  *
  * 端点映射：
  *   GET /boxed-beef/cutout        → getBoxedBeefCutout(params)
  *   GET /feeder-cattle/prices     → getFeederCattlePrices(params)
- *   GET /hay-prices               → getHayPrices(params)
  *   GET /weekly-slaughter         → getWeeklySlaughter(params)
- *   GET /packer-margins           → getPackerMargins(params)
  *   GET /feedlot-cost             → getFeedlotCost(params)
  */
 
@@ -78,34 +76,6 @@ export interface FeederCattlePricesResponse {
   total: number
 }
 
-/** 单条 Hay Prices 数据点 */
-export interface HayPriceItem {
-  report_date: string
-  hay_type: string
-  hay_class: string
-  region: string
-  price_dollars_per_ton: number
-  change_prev_week: number | null
-  change_prev_year: number | null
-}
-
-/** 分组后的 Hay Prices series 点 */
-export interface HayPriceSeriesPoint {
-  date: string
-  value: number
-  hay_class: string
-  region: string
-}
-
-/** Hay Prices API 响应 */
-export interface HayPricesResponse {
-  success: boolean
-  data: HayPriceItem[]
-  series: Record<string, HayPriceSeriesPoint[]>
-  hay_types: string[]
-  total: number
-}
-
 /** 单条 Weekly Slaughter 数据点 */
 export interface WeeklySlaughterItem {
   report_date: string
@@ -129,30 +99,6 @@ export interface WeeklySlaughterResponse {
   data: WeeklySlaughterItem[]
   series: Record<string, WeeklySlaughterSeriesPoint[]>
   categories: string[]
-  total: number
-}
-
-/** 单条 Packer Margins 数据点 */
-export interface PackerMarginItem {
-  report_date: string
-  margin_type: string
-  price_dollars_per_head: number
-  change_prev_week: number | null
-  change_prev_year: number | null
-}
-
-/** 分组后的 Packer Margins series 点 */
-export interface PackerMarginSeriesPoint {
-  date: string
-  value: number
-}
-
-/** Packer Margins API 响应 */
-export interface PackerMarginsResponse {
-  success: boolean
-  data: PackerMarginItem[]
-  series: Record<string, PackerMarginSeriesPoint[]>
-  margin_types: string[]
   total: number
 }
 
@@ -214,20 +160,6 @@ export async function getFeederCattlePrices(
 }
 
 /**
- * 获取 USDA MARS Hay Prices 干草价格
- * GET /api/v1/cattle-global/hay-prices
- */
-export async function getHayPrices(
-  params: { start?: string; end?: string; hay_type?: string } = {}
-): Promise<HayPricesResponse> {
-  const query: Record<string, string> = {}
-  if (params.start) query.start = params.start
-  if (params.end) query.end = params.end
-  if (params.hay_type) query.hay_type = params.hay_type
-  return api.get<HayPricesResponse>('/hay-prices', query)
-}
-
-/**
  * 获取 USDA MARS Weekly Slaughter 周度屠宰数据
  * GET /api/v1/cattle-global/weekly-slaughter
  */
@@ -238,19 +170,6 @@ export async function getWeeklySlaughter(
   if (params.start) query.start = params.start
   if (params.end) query.end = params.end
   return api.get<WeeklySlaughterResponse>('/weekly-slaughter', query)
-}
-
-/**
- * 获取 USDA MARS Packer Margins 包装厂利润数据
- * GET /api/v1/cattle-global/packer-margins
- */
-export async function getPackerMargins(
-  params: { start?: string; end?: string } = {}
-): Promise<PackerMarginsResponse> {
-  const query: Record<string, string> = {}
-  if (params.start) query.start = params.start
-  if (params.end) query.end = params.end
-  return api.get<PackerMarginsResponse>('/packer-margins', query)
 }
 
 /**

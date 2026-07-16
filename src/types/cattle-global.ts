@@ -1,6 +1,6 @@
 // ── 国家/地区标识 ──
 
-/** 8 个目标国家的 source 标识 */
+/** 7 个目标国家的 source 标识 */
 export type CountryId =
   | 'brazil'
   | 'argentina'
@@ -10,7 +10,6 @@ export type CountryId =
   | 'australia'
   | 'new_zealand'
   | 'europe'
-  | 'uk'
 
 /** 外层 Tab 名称 */
 export type OuterTabName = CountryId | 'climate' | 'global' | 'china'
@@ -1158,32 +1157,12 @@ export interface FeederCattlePoint {
   change_year_ago: number | null
 }
 
-/** MARS Hay Prices 干草价格数据点 */
-export interface HayPricePoint {
-  report_date: string
-  hay_type: string
-  hay_class: string
-  region: string
-  price_dollars_per_ton: number
-  change_prev_week: number | null
-  change_prev_year: number | null
-}
-
 /** MARS Weekly Slaughter 周度屠宰数据点 */
 export interface WeeklySlaughterPoint {
   report_date: string
   species: string
   category: string
   head_count: number
-  change_prev_week: number | null
-  change_prev_year: number | null
-}
-
-/** MARS Packer Margins 包装厂利润数据点 */
-export interface PackerMarginPoint {
-  report_date: string
-  margin_type: string
-  price_dollars_per_head: number
   change_prev_week: number | null
   change_prev_year: number | null
 }
@@ -1230,11 +1209,9 @@ export interface USAExtendedData {
   coldStorage?: ColdStoragePoint[] | null
   /** 美国干旱监测 D0-D4 六级数据 */
   droughtMonitor?: DroughtMonitorPoint[] | null
-  /** MARS P1 市场深度（Hay Prices / Weekly Slaughter / Packer Margins / Feedlot Cost） */
+  /** MARS P1 市场深度（Weekly Slaughter / Feedlot Cost） */
   marketDepth?: {
-    hayPrices?: HayPricePoint[] | null
     weeklySlaughter?: WeeklySlaughterPoint[] | null
-    packerMargins?: PackerMarginPoint[] | null
     feedlotCost?: FeedlotCostPoint[] | null
   } | null
   /** ERS Feed Grains Yearbook 饲料谷物数据 */

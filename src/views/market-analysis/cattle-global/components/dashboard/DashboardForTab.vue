@@ -55,7 +55,6 @@
     australia: CountryDashboard,
     new_zealand: CountryDashboard,
     europe: CountryDashboard,
-    uk: CountryDashboard,
     climate: ClimateDashboard,
     global: GlobalDashboard
   }

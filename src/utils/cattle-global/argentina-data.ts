@@ -12,6 +12,7 @@ import { fetchCountryTables, fetchCrossSourceData } from './fetcher'
 import { resolveFaoItemName } from '@/utils/cattle-global/fao-item-dict'
 import { resolveComtradeItemName } from '@/utils/cattle-global/comtrade-item-dict'
 import { filterByDateRange, filterRecordByDateRange } from './date-filter'
+import { normDate } from './helpers'
 
 // ── 类型 ──
 
@@ -101,16 +102,25 @@ export function buildPriceSeries(
 
 // ── 跨国数据构建 ──
 
-/** 构建FAO价格序列（不过滤，保留所有品种） */
+/** 构建FAO价格序列（不过滤，保留所有品种）
+ *  v2: 添加归一化匹配 —— 当精确匹配无结果时，尝试去除空格、括号等差异后匹配
+ */
 function buildFaoPriceSeriesRaw(rows: any[], element: string): PriceSeries[] {
-  const filtered = rows.filter((r: any) => r.element === element)
+  // 归一化比较函数：去除多余空格、统一括号
+  const norm = (s: string) => s.replace(/\s+/g, ' ').replace(/（/g, '(').replace(/）/g, ')').trim()
+  const normElement = norm(element)
+  const filtered = rows.filter((r: any) => {
+    if (r.element === element) return true
+    // 回退：归一化后匹配（处理空格/括号差异）
+    return norm(String(r.element || '')) === normElement
+  })
   const itemMap = new Map<string, { date: string; value: number }[]>()
   for (const r of filtered) {
     if (r.value === null || r.value === undefined) continue
     const item = String(r.item || '')
     const year = String(r.year || '')
     if (!itemMap.has(item)) itemMap.set(item, [])
-    itemMap.get(item)!.push({ date: year, value: Number(r.value) })
+    itemMap.get(item)!.push({ date: normDate(year), value: Number(r.value) })
   }
   return Array.from(itemMap.entries())
     .map(([name, data]) => ({
@@ -131,7 +141,7 @@ export function buildFaoPriceSeries(rows: any[], element: string): PriceSeries[]
     const item = String(r.item || '')
     const year = String(r.year || '')
     if (!itemMap.has(item)) itemMap.set(item, [])
-    itemMap.get(item)!.push({ date: year, value: Number(r.value) })
+    itemMap.get(item)!.push({ date: normDate(year), value: Number(r.value) })
   }
   return (
     Array.from(itemMap.entries())

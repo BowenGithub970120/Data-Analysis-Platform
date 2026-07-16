@@ -62,9 +62,7 @@
     collect(sources.ersLivestockOutlook)
     collect(sources.nassCattleInventory)
     if (sources.marketDepth) {
-      collect(sources.marketDepth.hayPrices)
       collect(sources.marketDepth.weeklySlaughter)
-      collect(sources.marketDepth.packerMargins)
       collect(sources.marketDepth.feedlotCost)
     }
     if (timestamps.length === 0) return null

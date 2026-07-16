@@ -760,7 +760,7 @@ export function useMidstreamCards(
         }
         return buildStackedBarChart(
           Object.entries(m).map(([date, cats]) => ({ date, categories: cats })),
-          { frequency: '季度', source: 'MLA', unit: '头' }
+          { frequency: '月度', source: 'MLA', unit: '头' }
         )
       })
     })

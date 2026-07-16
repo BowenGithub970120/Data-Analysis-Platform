@@ -77,15 +77,20 @@ def choose_candidate_models(
     models: dict[str, ModelResult] = {}
 
     # 并发执行所有模型回测（模型间完全独立，无状态共享）
+    logger.info("choose_candidate_models: 开始回测 %d 个模型 (workers=%d)", 
+                len(eligible_keys), min(4, max(1, len(eligible_keys))))
     with ProcessPoolExecutor(max_workers=min(4, max(1, len(eligible_keys)))) as executor:
         futures: dict[Any, str] = {}
         for key in eligible_keys:
             instance = insight_registry.build(key)
             futures[executor.submit(instance.backtest, monthly_df, target_col, runtime_config)] = key
+        completed = 0
         for future in as_completed(futures):
             key = futures[future]
+            completed += 1
             try:
                 models[key] = future.result()
+                logger.info("  [%d/%d] %s 回测完成", completed, len(eligible_keys), key)
             except Exception as exc:
                 # 升级为 ERROR 级别，便于排障；同时记录到全局失败集合
                 _LAST_FAILED_MODELS.add(key)

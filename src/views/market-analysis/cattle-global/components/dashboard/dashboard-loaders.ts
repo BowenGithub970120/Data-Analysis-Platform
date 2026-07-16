@@ -17,7 +17,7 @@ import {
 } from '@/utils/cattle-global/country-aggregator'
 import { aggregateGlobalData } from '@/utils/cattle-global/global-aggregator'
 
-// ── 8 个国家 + climate + global ──
+// ── 7 个国家 + climate + global ──
 
 registerDashboardLoader('brazil', aggregateBrazilData)
 registerDashboardLoader(
@@ -25,7 +25,7 @@ registerDashboardLoader(
   loadArgentinaDataViaAggregator as (s: string | null, e: string | null) => Promise<any>
 )
 
-const countryIds = ['uruguay', 'usa', 'canada', 'australia', 'new_zealand', 'europe', 'uk'] as const
+const countryIds = ['uruguay', 'usa', 'canada', 'australia', 'new_zealand', 'europe'] as const
 
 for (const cid of countryIds) {
   if (cid === 'usa') {

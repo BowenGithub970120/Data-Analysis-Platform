@@ -1,7 +1,7 @@
 """NCEI PDSI 牧区干旱指数采集适配器。
 
-数据来源：NCEI Climate at a Glance API
-API：https://www.ncei.noaa.gov/access/monitoring/climate-at-a-glance/statewide/time-series
+数据来源：NCDC Climate at a Glance (CAG) API
+API：https://www.ncdc.noaa.gov/cag/statewide/time-series/{cag_code}-pdsi-all-1-1895-2026.json
 采集方式：HTTP API → JSON → 解析 → 写入 cattle_climate.db
 
 注意：PDSI仅覆盖美国本土各州。8个牧区中只有 us_central 能直接使用。
@@ -16,10 +16,14 @@ API：https://www.ncei.noaa.gov/access/monitoring/climate-at-a-glance/statewide/
   CO(科罗拉多), WY(怀俄明), ND(北达科他), MN(明尼苏达),
   AR(阿肯色), LA(路易斯安那), MS(密西西比), AL(阿拉巴马),
   FL(佛罗里达), GA(佐治亚)
+
+NCDC CAG 州代码：按州名字母顺序排列
+  01=Alabama, ..., 48=Wyoming
 """
 
 from __future__ import annotations
 
+import json as _json
 import logging
 import re
 import sqlite3
@@ -31,10 +35,25 @@ logger = logging.getLogger(__name__)
 SOURCE = "pasture_pdsi"
 TIMEOUT = 30
 
-# 美国18个主要养牛州的FIPS代码
-# NCEI CAG API 使用 3位 state ID（不是FIPS，是字母排序后的序号）
-# 但 NCEI 的 statewide/time-series API 使用 state 参数为 2字母缩写
-US_CATTLE_STATES = [
+# ━━━ NCDC CAG 州代码映射（按字母顺序）━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# NCDC CAG API 使用数字代码，按州名字母顺序排列
+# 01=Alabama, 02=Arizona, ..., 48=Wyoming
+
+_CAG_STATE_CODES: dict[str, str] = {
+    "AL": "01", "AZ": "02", "AR": "03", "CA": "04", "CO": "05",
+    "CT": "06", "DE": "07", "FL": "08", "GA": "09", "ID": "10",
+    "IL": "11", "IN": "12", "IA": "13", "KS": "14", "KY": "15",
+    "LA": "16", "ME": "17", "MD": "18", "MA": "19", "MI": "20",
+    "MN": "21", "MS": "22", "MO": "23", "MT": "24", "NE": "25",
+    "NV": "26", "NH": "27", "NJ": "28", "NM": "29", "NY": "30",
+    "NC": "31", "ND": "32", "OH": "33", "OK": "34", "OR": "35",
+    "PA": "36", "RI": "37", "SC": "38", "SD": "39", "TN": "40",
+    "TX": "41", "UT": "42", "VT": "43", "VA": "44", "WA": "45",
+    "WV": "46", "WI": "47", "WY": "48",
+}
+
+# 美国18个主要养牛州
+US_CATTLE_STATES: list[dict[str, str]] = [
     {"code": "TX", "name": "Texas"},
     {"code": "NE", "name": "Nebraska"},
     {"code": "KS", "name": "Kansas"},
@@ -55,14 +74,13 @@ US_CATTLE_STATES = [
     {"code": "GA", "name": "Georgia"},
 ]
 
-# NCEI CAG API base URL
-# 格式: https://www.ncei.noaa.gov/access/monitoring/climate-at-a-glance/statewide/time-series
-# 参数: state=TX&pid=pdsi&ts=1&mo=1&em=12&yr=1895&ey=2026
-API_BASE = "https://www.ncei.noaa.gov/access/monitoring/climate-at-a-glance/statewide/time-series"
+# NCDC CAG API base URL（v1 JSON API）
+# 格式: https://www.ncdc.noaa.gov/cag/statewide/time-series/{cag_code}-pdsi-all-{start_month}-{start_year}-{end_year}.json
+API_BASE = "https://www.ncdc.noaa.gov/cag/statewide/time-series"
 
 
 async def fetch_pasture_pdsi(source_db_path: str) -> dict:
-    """从 NCEI 下载美国各州PDSI数据并写入源 DB。
+    """从 NCDC CAG 下载美国各州PDSI数据并写入源 DB。
 
     Args:
         source_db_path: 源 DB 路径（cattle_climate.db）
@@ -107,6 +125,13 @@ async def fetch_pasture_pdsi(source_db_path: str) -> dict:
                 state_code = state["code"]
                 state_name = state["name"]
 
+                # 获取 CAG 数字代码
+                cag_code = _CAG_STATE_CODES.get(state_code)
+                if cag_code is None:
+                    logger.warning("PDSI: unknown state code %s, skipping", state_code)
+                    total_errors += 1
+                    continue
+
                 # 增量检查
                 cur = conn.execute(
                     "SELECT MAX(year), MAX(month) FROM us_pdsi_state WHERE state_code=?",
@@ -118,21 +143,13 @@ async def fetch_pasture_pdsi(source_db_path: str) -> dict:
                     start_year = last[0]
 
                 try:
-                    logger.info("PDSI: fetching %s (%s)", state_code, state_name)
+                    logger.info("PDSI: fetching %s (%s) via CAG code %s", state_code, state_name, cag_code)
 
-                    # NCEI CAG API 返回 JSON
-                    params = {
-                        "state": state_code,
-                        "pid": "pdsi",
-                        "ts": "1",  # 月度
-                        "mo": "1",
-                        "em": "12",
-                        "yr": str(start_year),
-                        "ey": "2026",
-                        "output": "json",
-                    }
+                    # NCDC CAG API URL 格式：
+                    # /statewide/time-series/{cag_code}-pdsi-all-{start_month}-{start_year}-{end_year}.json
+                    url = f"{API_BASE}/{cag_code}-pdsi-all-1-{start_year}-2026.json"
 
-                    async with session.get(API_BASE, params=params) as resp:
+                    async with session.get(url) as resp:
                         if resp.status != 200:
                             logger.warning("PDSI %s: HTTP %d", state_code, resp.status)
                             total_errors += 1
@@ -140,16 +157,12 @@ async def fetch_pasture_pdsi(source_db_path: str) -> dict:
 
                         text = await resp.text()
 
-                    # NCEI 返回的可能是 HTML 或 JSON，需要解析
-                    # 尝试 JSON 解析
-                    import json
-
+                    # 解析 JSON
                     try:
-                        data = json.loads(text)
-                    except json.JSONDecodeError:
-                        # 可能是旧版 HTML 页面，需要用正则提取数据
+                        data = _json.loads(text)
+                    except _json.JSONDecodeError:
                         logger.warning(
-                            "PDSI %s: response is not JSON (likely HTML), trying regex extraction",
+                            "PDSI %s: response is not JSON, trying regex extraction",
                             state_code,
                         )
                         count = _parse_pdsi_html(text, conn, state_code, state_name)
@@ -159,8 +172,8 @@ async def fetch_pasture_pdsi(source_db_path: str) -> dict:
                         total_inserted += count
                         continue
 
-                    # JSON 格式解析
-                    count = _parse_pdsi_json(data, conn, state_code, state_name)
+                    # NCDC CAG JSON 格式: {"description": {...}, "data": {"189501": {"value": 0.32}, ...}}
+                    count = _parse_pdsi_cag_json(data, conn, state_code, state_name)
                     conn.commit()
                     total_inserted += count
                     logger.info("PDSI %s: %d rows", state_code, count)
@@ -181,11 +194,68 @@ async def fetch_pasture_pdsi(source_db_path: str) -> dict:
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
 
 
-def _parse_pdsi_json(data: dict, conn: sqlite3.Connection, state_code: str, state_name: str) -> int:
-    """解析 NCEI CAG JSON 格式的 PDSI 数据。"""
+def _parse_pdsi_cag_json(data: dict, conn: sqlite3.Connection, state_code: str, state_name: str) -> int:
+    """解析 NCDC CAG JSON 格式的 PDSI 数据。
+
+    NCDC CAG API 返回格式:
+    {
+        "description": {"title": "Texas Palmer Drought Severity Index (PDSI)"},
+        "data": {
+            "189501": {"value": 0.32},
+            "189502": {"value": 0.95},
+            ...
+        }
+    }
+    """
     count = 0
-    # NCEI CAG JSON 格式: {"data": [{"date": "189501", "value": "-0.3"}, ...]}
-    # 或类似结构
+    series = data.get("data", {})
+    if not isinstance(series, dict):
+        logger.warning("PDSI %s: unexpected data format: %s", state_code, type(series))
+        return 0
+
+    for date_str, item in series.items():
+        if not isinstance(item, dict):
+            continue
+        value = item.get("value")
+        if value is None:
+            continue
+
+        date_str = str(date_str)
+        if len(date_str) < 6:
+            continue
+
+        try:
+            year = int(date_str[:4])
+            month = int(date_str[4:6])
+        except (ValueError, IndexError):
+            continue
+
+        if not (1 <= month <= 12):
+            continue
+
+        try:
+            pdsi = float(value)
+        except (ValueError, TypeError):
+            continue
+
+        conn.execute(
+            """
+            INSERT INTO us_pdsi_state (state_code, state_name, year, month, pdsi)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(state_code, year, month) DO UPDATE SET
+                pdsi=excluded.pdsi,
+                state_name=excluded.state_name
+            """,
+            (state_code, state_name, year, month, pdsi),
+        )
+        count += 1
+
+    return count
+
+
+def _parse_pdsi_json(data: dict, conn: sqlite3.Connection, state_code: str, state_name: str) -> int:
+    """解析旧版 NCEI CAG JSON 格式（保留兼容）。"""
+    count = 0
     series = data.get("data", data.get("series", []))
     if isinstance(series, list):
         for item in series:
@@ -193,7 +263,6 @@ def _parse_pdsi_json(data: dict, conn: sqlite3.Connection, state_code: str, stat
             value = item.get("value")
             if not date_str or value is None:
                 continue
-            # date 格式: "189501" → year=1895, month=1
             if len(date_str) >= 6:
                 year = int(date_str[:4])
                 month = int(date_str[4:6])
@@ -211,7 +280,6 @@ def _parse_pdsi_json(data: dict, conn: sqlite3.Connection, state_code: str, stat
                     )
                     count += 1
     elif isinstance(series, dict):
-        # 另一种格式: {"189501": "-0.3", "189502": "0.1", ...}
         for date_str, value in series.items():
             if not value or value == "-99.9" or value == "M":
                 continue
@@ -239,24 +307,19 @@ def _parse_pdsi_json(data: dict, conn: sqlite3.Connection, state_code: str, stat
 
 
 def _parse_pdsi_html(text: str, conn: sqlite3.Connection, state_code: str, state_name: str) -> int:
-    """从 NCEI CAG HTML 页面中提取 PDSI 数据（回退方案）。"""
+    """从 HTML 页面中提取 PDSI 数据（回退方案）。"""
     count = 0
-    # NCEI HTML 中的数据通常在 <script> 标签里有 JSON
-    # 或在表格行中有年月和值
-    # 尝试提取 JSON 数据块
     json_match = re.search(r"var\s+data\s*=\s*(\[.*?\]);", text, re.DOTALL)
     if json_match:
         try:
-            import json
-
-            data = json.loads(json_match.group(1))
+            data = _json.loads(json_match.group(1))
             count = _parse_pdsi_json({"data": data}, conn, state_code, state_name)
         except Exception:
             pass
 
     if count == 0:
         logger.warning(
-            "PDSI %s: could not extract data from HTML response. NCEI API may have changed format.",
+            "PDSI %s: could not extract data from HTML response. NCDC CAG API may have changed format.",
             state_code,
         )
     return count

@@ -28,38 +28,28 @@ from typing import Any
 
 from fastapi import APIRouter, Query
 
+from backend.core.config import settings
+
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/climate", tags=["Cattle Global 气候额外数据"])
 
-# ── DB 路径 ──
-_CLIMATE_DB_PATH = os.path.join(
-    os.path.dirname(__file__), "..", "..", "..", "..", "..", "..", "db", "cattle_climate.db"
-)
-
-# 规范化 DB 路径
-_CLIMATE_DB_PATH = os.path.abspath(_CLIMATE_DB_PATH)
-
 
 def _resolve_db_path() -> str:
-    """解析 climate DB 路径，支持多种位置回退。"""
-    candidates = [
-        _CLIMATE_DB_PATH,
-        os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "db", "cattle_climate.db"),
-    ]
-    # 也尝试从当前工作目录找
+    """解析 climate DB 路径，优先使用 settings.DB_PATH_CLIMATE。"""
+    from pathlib import Path
+
+    # 优先使用配置路径
+    configured = str(settings.DB_PATH_CLIMATE)
+    if Path(configured).exists():
+        return configured
+
+    # 回退：os.walk 查找
     for root, _, files in os.walk(os.getcwd()):
         if "cattle_climate.db" in files and "cattle_global" in root:
-            candidates.insert(0, os.path.join(root, "cattle_climate.db"))
-            break
+            return os.path.join(root, "cattle_climate.db")
 
-    for p in candidates:
-        p = os.path.abspath(p)
-        if os.path.exists(p):
-            return p
-
-    # 返回默认路径（让 sqlite 报错）
-    return os.path.abspath(_CLIMATE_DB_PATH)
+    return configured
 
 
 def _query_db(sql: str, params: tuple = ()) -> list[dict[str, Any]]:

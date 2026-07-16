@@ -8,7 +8,7 @@
 import { computed } from 'vue'
 import type { CountryId, OuterTabConfig } from '@/types/cattle-global'
 
-/** 全部外层 Tab 配置（9 个国家 + 中国 + 气候 + 全球供需平衡表） */
+/** 全部外层 Tab 配置（8 个国家 + 气候 + 全球供需平衡表） */
 export const outerTabs: OuterTabConfig[] = [
   { name: 'brazil', label: '巴西', shortLabel: '巴西', countryId: 'brazil', hasSubTabs: true },
   {
@@ -48,7 +48,6 @@ export const outerTabs: OuterTabConfig[] = [
     hasSubTabs: true
   },
   { name: 'europe', label: '欧盟', shortLabel: '欧盟', countryId: 'europe', hasSubTabs: true },
-  { name: 'uk', label: '英国', shortLabel: '英国', countryId: 'uk', hasSubTabs: true },
   { name: 'climate', label: '气候分析', shortLabel: '气候', countryId: null, hasSubTabs: false },
   {
     name: 'global',
@@ -74,6 +73,5 @@ export const countryFlagMap: Record<CountryId, string> = {
   canada: '🇨🇦',
   australia: '🇦🇺',
   new_zealand: '🇳🇿',
-  europe: '🇪🇺',
-  uk: '🇬🇧'
+  europe: '🇪🇺'
 }

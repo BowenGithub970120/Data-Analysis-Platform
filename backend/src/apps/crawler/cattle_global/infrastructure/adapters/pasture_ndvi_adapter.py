@@ -124,7 +124,7 @@ async def fetch_pasture_ndvi(source_db_path: str) -> dict:
                         "longitude": str(region["lon"]),
                         "latitude": str(region["lat"]),
                         "start": str(start_year),
-                        "end": "2026",
+                        "end": "2025",  # NASA POWER 数据仅到 2025-12-31
                         "format": "JSON",
                     }
 
@@ -150,8 +150,8 @@ async def fetch_pasture_ndvi(source_db_path: str) -> dict:
 
                     count = 0
                     for date_key, value in gwetprof.items():
-                        # NASA POWER月度格式: "20140115" → year=2014, month=01
-                        if len(date_key) >= 8:
+                        # NASA POWER月度格式: "202001" (YYYYMM, 6 chars)
+                        if len(date_key) >= 6:
                             year = int(date_key[:4])
                             month = int(date_key[4:6])
                             if not (1 <= month <= 12):

@@ -168,6 +168,16 @@ _SOURCE_META: dict[str, dict[str, Any]] = {
         "source_type": DataSourceType.API,
         "source_dir": "oecd",
     },
+    "cftc_cot": {
+        "country": "United States",
+        "source_type": DataSourceType.CSV_DOWNLOAD,
+        "source_dir": "cftc_cot",
+    },
+    "nass_pasture_crop": {
+        "country": "United States",
+        "source_type": DataSourceType.API,
+        "source_dir": "nass_pasture_crop",
+    },
 }
 
 

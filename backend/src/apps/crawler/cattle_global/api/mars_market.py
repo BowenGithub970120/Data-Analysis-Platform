@@ -1,6 +1,6 @@
 """MARS 市场数据 API —— FastAPI 路由。
 
-提供 USDA AMS MARS 6 个 Slug 数据查询接口。
+提供 USDA AMS MARS 4 个 Slug 数据查询接口。
 端点由父 router include_router 时添加 prefix。
 """
 
@@ -101,49 +101,6 @@ async def get_feeder_cattle_prices(
     }
 
 
-# ━━━ 干草价格 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-
-@router.get("/hay-prices")
-async def get_hay_prices(
-    start: str | None = Query(None, description="起始日期（YYYY-MM-DD）"),
-    end: str | None = Query(None, description="结束日期（YYYY-MM-DD）"),
-    hay_type: str | None = Query(None, description="干草类型过滤，如 'Alfalfa'"),
-) -> dict[str, Any]:
-    """查询 USDA MARS Hay Prices 干草价格。
-
-    返回按干草类型分组的加权价格序列（$/ton）。
-
-    数据来源：mars_hay_prices 表（cattle_usa.db）。
-    """
-    data = _db.get_hay_prices(start=start, end=end, hay_type=hay_type)
-
-    # 按 hay_type 分组
-    series_map: dict[str, list[dict[str, Any]]] = {}
-    hay_types: set[str] = set()
-    for item in data:
-        ht = item["hay_type"]
-        hay_types.add(ht)
-        if ht not in series_map:
-            series_map[ht] = []
-        series_map[ht].append(
-            {
-                "date": item["report_date"],
-                "value": item["price_dollars_per_ton"],
-                "hay_class": item["hay_class"],
-                "region": item["region"],
-            }
-        )
-
-    return {
-        "success": True,
-        "data": data,
-        "series": {ht: series_map[ht] for ht in sorted(hay_types)},
-        "hay_types": sorted(hay_types),
-        "total": len(data),
-    }
-
-
 # ━━━ 周度屠宰 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
@@ -181,46 +138,6 @@ async def get_weekly_slaughter(
         "data": data,
         "series": {cat: series_map[cat] for cat in sorted(categories)},
         "categories": sorted(categories),
-        "total": len(data),
-    }
-
-
-# ━━━ 包装厂利润 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-
-@router.get("/packer-margins")
-async def get_packer_margins(
-    start: str | None = Query(None, description="起始日期（YYYY-MM-DD）"),
-    end: str | None = Query(None, description="结束日期（YYYY-MM-DD）"),
-) -> dict[str, Any]:
-    """查询 USDA MARS Packer Margins 包装厂利润数据。
-
-    返回按利润类型分组的包装厂利润序列（$/head）。
-
-    数据来源：mars_packer_margins 表（cattle_usa.db）。
-    """
-    data = _db.get_packer_margins(start=start, end=end)
-
-    # 按 margin_type 分组
-    series_map: dict[str, list[dict[str, Any]]] = {}
-    margin_types: set[str] = set()
-    for item in data:
-        mt = item["margin_type"]
-        margin_types.add(mt)
-        if mt not in series_map:
-            series_map[mt] = []
-        series_map[mt].append(
-            {
-                "date": item["report_date"],
-                "value": item["price_dollars_per_head"],
-            }
-        )
-
-    return {
-        "success": True,
-        "data": data,
-        "series": {mt: series_map[mt] for mt in sorted(margin_types)},
-        "margin_types": sorted(margin_types),
         "total": len(data),
     }
 

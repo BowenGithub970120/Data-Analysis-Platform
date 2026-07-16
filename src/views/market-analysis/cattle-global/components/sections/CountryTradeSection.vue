@@ -217,8 +217,6 @@
         return '出口目的国 Top 15（新西兰 2024）'
       case 'europe':
         return '出口目的国 Top 15（EU27 2024）'
-      case 'uk':
-        return '出口目的国 Top 15（英国 2024）'
       case 'uruguay':
         return '出口目的地分布（乌拉圭 INAC）'
       case 'argentina':

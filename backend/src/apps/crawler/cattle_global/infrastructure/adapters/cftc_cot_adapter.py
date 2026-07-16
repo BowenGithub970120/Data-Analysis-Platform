@@ -1,13 +1,20 @@
 """CFTC COT 持仓报告采集适配器。
 
 数据来源：CFTC Commitments of Traders (COT) Disaggregated Futures
-CSV下载：https://www.cftc.gov/dea/futures/disaggregated_fut.htm
 频率：每周五下午发布，覆盖截止到周二的数据
 
-活牛期货：commodity_code = "057642" (Live Cattle)
-育肥牛期货：commodity_code = "061641" (Feeder Cattle)
+活牛期货：commodity_code = "057" (Live Cattle, CSV中为 "057 " 含尾随空格)
+育肥牛期货：commodity_code = "061" (Feeder Cattle, CSV中为 "061 " 含尾随空格)
 
 输出表：cattle_climate.db / cftc_cot
+
+2026-07-15 修复：
+- CFTC 旧 URL (dea_fut_disaggregated_xls_2026.zip_data_csv.csv) → 404
+- 改为新 URL (fut_disagg_txt_2026.zip) — ZIP 内包含 f_year.txt (CSV)
+- 列名更新: Report_Date_as_MM_DD_YYYY → Report_Date_as_YYYY-MM-DD
+- FuturesOnly_or_Combined → FutOnly_or_Combined
+- CFTC commodity codes 修复：新格式为 3 字符 + 尾随空格 ("057 " → "057")
+- FutOnly_or_Combined 值修复："FUT ONLY" → "FutOnly"
 """
 
 from __future__ import annotations
@@ -16,27 +23,36 @@ import csv
 import io
 import logging
 import sqlite3
+import zipfile
 
-import requests
+import aiohttp
 
 logger = logging.getLogger(__name__)
 
 SOURCE = "cftc_cot"
 
+# CFTC commodity codes in the new format are 3-char with trailing space
+# ("057 " for Live Cattle, "061 " for Feeder Cattle)
+# The adapter strips and matches against these canonical 3-char codes
 CFTC_FUTURES = {
-    "057642": "Live Cattle",
-    "061641": "Feeder Cattle",
+    "057": "Live Cattle",
+    "061": "Feeder Cattle",
 }
 
-# CFTC 年度CSV下载URL（当前年份累积数据）
-CFTC_CSV_URL = "https://www.cftc.gov/files/dea/history/dea_fut_disaggregated_xls_2026.zip_data_csv.csv"
+# CFTC 年度 CSV 下载 URL（ZIP 压缩包，内含 f_year.txt）
+CFTC_ZIP_URL = "https://www.cftc.gov/files/dea/history/fut_disagg_txt_2026.zip"
 
 
 async def fetch_cftc_cot(source_db_path: str) -> dict:
-    """从CFTC下载COT持仓数据并写入源DB。
+    """从 CFTC 下载 COT 持仓数据并写入源 DB。
+
+    新流程：
+    1. 下载 ZIP 压缩包
+    2. 解压 f_year.txt
+    3. 解析 CSV 并写入 cftc_cot 表
 
     Args:
-        source_db_path: 源DB路径（cattle_climate.db）
+        source_db_path: 源 DB 路径（cattle_climate.db）
 
     Returns:
         {"inserted": int, "skipped": int, "errors": int}
@@ -69,25 +85,34 @@ async def fetch_cftc_cot(source_db_path: str) -> dict:
             UNIQUE(report_date, commodity_code)
         )
     """)
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS fetch_state (
-            source TEXT, dataset TEXT, slice_key TEXT,
-            completed INTEGER DEFAULT 0, row_count INTEGER DEFAULT 0,
-            updated_at TEXT,
-            PRIMARY KEY (source, dataset, slice_key)
-        )
-    """)
     conn.commit()
 
     try:
-        logger.info("CFTC COT: downloading %s", CFTC_CSV_URL)
-        resp = requests.get(CFTC_CSV_URL, timeout=60)
-        if resp.status_code != 200:
-            logger.error("CFTC COT: HTTP %d", resp.status_code)
-            conn.close()
-            return {"inserted": 0, "skipped": 1, "errors": 0}
+        logger.info("CFTC COT: downloading %s", CFTC_ZIP_URL)
 
-        csv_text = resp.text
+        timeout = aiohttp.ClientTimeout(total=60, connect=30)
+        headers = {"User-Agent": "Mozilla/5.0 (compatible; cattle-global/1.0)"}
+
+        async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
+            async with session.get(CFTC_ZIP_URL) as resp:
+                if resp.status != 200:
+                    logger.error("CFTC COT: HTTP %d from %s", resp.status, CFTC_ZIP_URL)
+                    conn.close()
+                    return {"inserted": 0, "skipped": 0, "errors": 1}
+                zip_data = await resp.read()
+
+        # 解压 ZIP，读取 f_year.txt
+        with zipfile.ZipFile(io.BytesIO(zip_data)) as zf:
+            csv_filename = "f_year.txt"
+            if csv_filename not in zf.namelist():
+                # 回退：使用 ZIP 中第一个文件
+                csv_filename = zf.namelist()[0]
+                logger.info("CFTC COT: using %s from ZIP", csv_filename)
+            csv_text = zf.read(csv_filename).decode("utf-8", errors="replace")
+
+        logger.info("CFTC COT: downloaded ZIP (%d bytes), CSV (%d chars)", len(zip_data), len(csv_text))
+
+        # 解析 CSV
         reader = csv.DictReader(io.StringIO(csv_text))
 
         count = 0
@@ -95,28 +120,20 @@ async def fetch_cftc_cot(source_db_path: str) -> dict:
 
         for row in reader:
             # 只处理活牛和育肥牛
+            # CFTC commodity codes are 3-char with trailing space: "057 ", "061 "
             comm_code = row.get("CFTC_Commodity_Code", "").strip().strip('"')
             if comm_code not in CFTC_FUTURES:
                 continue
 
-            # 只处理 "FUT ONLY" 行（不是 "FUT+OPT" 合并行）
-            fut_opt = row.get("FuturesOnly_or_Combined", "").strip().strip('"')
-            if fut_opt != "FUT ONLY":
+            # 只处理 "FutOnly" 行（不是 "FutPlusOption" 合并行）
+            fut_opt = row.get("FutOnly_or_Combined", "").strip().strip('"')
+            if fut_opt != "FutOnly":
                 continue
 
-            report_date = row.get("Report_Date_as_MM_DD_YYYY", "").strip().strip('"')
+            # 新版格式：Report_Date_as_YYYY-MM-DD (已是 ISO 格式)
+            report_date = row.get("Report_Date_as_YYYY-MM-DD", "").strip().strip('"')
             if not report_date:
                 continue
-
-            try:
-                parts = report_date.split("/")
-                if len(parts) == 3:
-                    yy = parts[2]
-                    mm = parts[0].zfill(2)
-                    dd = parts[1].zfill(2)
-                    report_date = f"{yy}-{mm}-{dd}"
-            except Exception:
-                pass
 
             key = (report_date, comm_code)
             if key in seen:
@@ -164,13 +181,13 @@ async def fetch_cftc_cot(source_db_path: str) -> dict:
                     get_float("Prod_Merc_Positions_Short_All"),
                     get_float("M_Money_Positions_Long_All"),
                     get_float("M_Money_Positions_Short_All"),
-                    get_float("M_Money_Spread_All"),
+                    get_float("M_Money_Positions_Spread_All"),
                     get_float("Other_Rept_Positions_Long_All"),
                     get_float("Other_Rept_Positions_Short_All"),
                     get_float("Tot_Rept_Positions_Long_All"),
                     get_float("Tot_Rept_Positions_Short_All"),
                     get_float("Conc_Gross_LE_4_TDR_Long_All"),
-                    get_float("Conc_Gross_SE_4_TDR_Short_All"),
+                    get_float("Conc_Gross_LE_4_TDR_Short_All"),
                 ),
             )
             count += 1

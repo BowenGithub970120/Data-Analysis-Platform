@@ -9,10 +9,18 @@
 - USDA_NASS_API_KEY: USDA NASS Quick Stats API 密钥（必须，否则 WARNING 跳过）
 
 迁移模式：遵循现有 adapter 的函数式模式（参考 nass_cold_storage_adapter.py）。
+
+2026-07-15 修复：
+- 移除 short_desc API 参数（NASS API 需要完全匹配，改为客户端过滤）
+- 查询从 4 个合并为 2 个（INVENTORY + PRODUCTION）
+- INVENTORY 查询改用 requests + asyncio.to_thread（NASS 服务器响应极慢，
+  实测 aiohttp 600s total 仍超时；requests 的超时机制更可靠）
+- 添加 year__GE=2000 + year__LE=2025 限制减少返回数据量
 """
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os as _os
 import sqlite3
@@ -20,6 +28,7 @@ from pathlib import Path
 from typing import Any
 
 import aiohttp
+import requests
 
 logger = logging.getLogger(__name__)
 
@@ -28,30 +37,21 @@ logger = logging.getLogger(__name__)
 NASS_BASE_URL: str = "https://quickstats.nass.usda.gov/api/api_GET"
 
 # Cattle Inventory 查询配置
+# NASS API 的 short_desc 参数需要完全匹配，因此改为先拉取全量数据再客户端过滤。
+# 只做 2 个 API 调用（INVENTORY + PRODUCTION），然后客户端按关键词过滤。
+# filter_keywords 会在 short_desc 中进行子串匹配。
 CATTLE_INVENTORY_QUERIES: list[dict[str, str]] = [
     {
         "commodity_desc": "CATTLE",
         "statisticcat_desc": "INVENTORY",
-        "short_desc_hint": "CATTLE, INVENTORY",
+        "filter_keywords": "INVENTORY",
         "label": "牛只存栏 (Inventory)",
     },
     {
         "commodity_desc": "CATTLE",
         "statisticcat_desc": "PRODUCTION",
-        "short_desc_hint": "CALF CROP",
-        "label": "犊牛产量 (Calf Crop)",
-    },
-    {
-        "commodity_desc": "CATTLE",
-        "statisticcat_desc": "INVENTORY",
-        "short_desc_hint": "COW INVENTORY",
-        "label": "母牛存栏 (Cow Inventory)",
-    },
-    {
-        "commodity_desc": "CATTLE",
-        "statisticcat_desc": "INVENTORY",
-        "short_desc_hint": "CATTLE ON FEED",
-        "label": "育肥牛存栏 (Cattle on Feed)",
+        "filter_keywords": "PRODUCTION",
+        "label": "牛肉产量 (Production)",
     },
 ]
 
@@ -115,7 +115,9 @@ async def fetch_nass_cattle_inventory(source_db_path: str) -> dict[str, int]:
         conn.execute(_NASS_CATTLE_INVENTORY_DDL)
         conn.commit()
 
-        timeout = aiohttp.ClientTimeout(total=60)
+        # NASS INVENTORY 查询返回 2.7MB JSON，服务器响应极慢（实测 >300s）
+        # 使用 total=600 + sock_read=300 确保有足够时间读取完整响应
+        timeout = aiohttp.ClientTimeout(total=600, connect=60, sock_read=300)
 
         async with aiohttp.ClientSession(timeout=timeout) as session:
             for query_info in CATTLE_INVENTORY_QUERIES:
@@ -167,6 +169,12 @@ async def _fetch_cattle_inventory_query(
 ) -> tuple[int, int, int]:
     """拉取单个 Cattle Inventory 查询的数据。
 
+    不再使用 short_desc 参数（NASS API 需要完全匹配），
+    而是拉取 commodity_desc + statisticcat_desc 的全量数据后客户端过滤。
+
+    INVENTORY 查询返回 ~2.7MB JSON，NASS 服务器响应极慢（实测 >10min），
+    使用 requests + asyncio.to_thread 替代 aiohttp 以避免超时。
+
     Returns:
         (inserted, skipped, errors)
     """
@@ -176,36 +184,53 @@ async def _fetch_cattle_inventory_query(
 
     commodity_desc: str = query_info["commodity_desc"]
     statisticcat_desc: str = query_info["statisticcat_desc"]
-    short_desc_hint: str = query_info["short_desc_hint"]
+    filter_keywords: str = query_info["filter_keywords"]
 
     params: dict[str, str] = {
         "key": api_key,
         "commodity_desc": commodity_desc,
         "statisticcat_desc": statisticcat_desc,
-        "short_desc": short_desc_hint,
         "format": "JSON",
         "state_alpha": "US",
+        "year__GE": "2000",
+        "year__LE": "2025",
     }
 
     try:
-        async with session.get(NASS_BASE_URL, params=params) as resp:
-            if resp.status != 200:
-                logger.warning(
-                    "NASS Cattle Inventory: HTTP %d for %s",
-                    resp.status,
-                    short_desc_hint,
-                )
-                errors += 1
-                return inserted, skipped, errors
-
-            data: dict[str, Any] = await resp.json()
+        # INVENTORY 查询使用 requests（NASS 服务器响应极慢，aiohttp 超时）
+        # PRODUCTION 等小查询继续使用 aiohttp
+        if statisticcat_desc == "INVENTORY":
+            data = await asyncio.to_thread(_fetch_nass_sync, NASS_BASE_URL, params)
+        else:
+            async with session.get(NASS_BASE_URL, params=params) as resp:
+                if resp.status != 200:
+                    logger.warning(
+                        "NASS Cattle Inventory: HTTP %d for %s / %s",
+                        resp.status,
+                        commodity_desc,
+                        statisticcat_desc,
+                    )
+                    errors += 1
+                    return inserted, skipped, errors
+                data = await resp.json()
 
         results: list[dict[str, Any]] = data.get("data", [])
         if not results:
-            logger.info("NASS Cattle Inventory: no data for %s", short_desc_hint)
+            logger.info("NASS Cattle Inventory: no data for %s / %s", commodity_desc, statisticcat_desc)
             return inserted, skipped, errors
 
-        for item in results:
+        # 客户端过滤：short_desc 中包含 filter_keywords
+        filtered: list[dict[str, Any]] = [
+            item for item in results
+            if filter_keywords in str(item.get("short_desc", ""))
+        ]
+
+        logger.info(
+            "NASS Cattle Inventory: %d total, %d after filter '%s'",
+            len(results), len(filtered), filter_keywords,
+        )
+
+        for item in filtered:
             try:
                 _insert_cattle_inventory(conn, item)
                 inserted += 1
@@ -218,13 +243,26 @@ async def _fetch_cattle_inventory_query(
         conn.commit()
 
     except aiohttp.ClientError as exc:
-        logger.warning("NASS Cattle Inventory: HTTP error for %s: %s", short_desc_hint, exc)
+        logger.warning("NASS Cattle Inventory: HTTP error for %s/%s: %s", commodity_desc, statisticcat_desc, exc)
         errors += 1
     except Exception as exc:
-        logger.warning("NASS Cattle Inventory: unexpected error for %s: %s", short_desc_hint, exc)
+        logger.warning("NASS Cattle Inventory: unexpected error for %s/%s: %s", commodity_desc, statisticcat_desc, exc)
         errors += 1
 
     return inserted, skipped, errors
+
+
+def _fetch_nass_sync(url: str, params: dict[str, str]) -> dict[str, Any]:
+    """同步请求 NASS API（用于 asyncio.to_thread）。
+
+    NASS INVENTORY 查询返回 2.7MB JSON，服务器响应极慢（实测 >10min），
+    使用 requests 库的超时机制更可靠。
+    """
+    import json
+
+    resp = requests.get(url, params=params, timeout=600)
+    resp.raise_for_status()
+    return json.loads(resp.text)
 
 
 # ━━━ 数据插入 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

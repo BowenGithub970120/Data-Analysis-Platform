@@ -16,9 +16,7 @@ import type {
   NassCropProgressPoint,
   BoxedBeefPoint,
   FeederCattlePoint,
-  HayPricePoint,
   WeeklySlaughterPoint,
-  PackerMarginPoint,
   FeedlotCostPoint,
   ColdStoragePoint,
   ErsFeedGrainPoint,
@@ -29,9 +27,7 @@ import { getCftcCot, getNassPasture, getNassCropProgress, getColdStorage, getErs
 import {
   getBoxedBeefCutout,
   getFeederCattlePrices,
-  getHayPrices,
   getWeeklySlaughter,
-  getPackerMargins,
   getFeedlotCost
 } from '@/api/market/mars-market'
 
@@ -64,12 +60,10 @@ export async function aggregateUSAData(
     getFeederCattlePrices({ start: dateStart || undefined, end: dateEnd || undefined })
   ])
 
-  // T03 P1: MARS 4 产品（Hay Prices / Weekly Slaughter / Packer Margins / Feedlot Cost）+ Cold Storage
-  const [hayPricesRes, weeklySlaughterRes, packerMarginsRes, feedlotCostRes, coldStorageRes] =
+  // T03 P1: MARS 2 产品（Weekly Slaughter / Feedlot Cost）+ Cold Storage
+  const [weeklySlaughterRes, feedlotCostRes, coldStorageRes] =
     await Promise.allSettled([
-      getHayPrices({ start: dateStart || undefined, end: dateEnd || undefined }),
       getWeeklySlaughter({ start: dateStart || undefined, end: dateEnd || undefined }),
-      getPackerMargins({ start: dateStart || undefined, end: dateEnd || undefined }),
       getFeedlotCost({ start: dateStart || undefined, end: dateEnd || undefined }),
       getColdStorage({ start: dateStart?.slice(0, 4), end: dateEnd?.slice(0, 4) })
     ])
@@ -116,22 +110,10 @@ export async function aggregateUSAData(
     feederCattleMkt = (feederCattleRes.value.data || []) as FeederCattlePoint[]
   }
 
-  // T03 P1: MARS Hay Prices
-  let hayPrices: HayPricePoint[] | null = null
-  if (hayPricesRes.status === 'fulfilled' && hayPricesRes.value?.success) {
-    hayPrices = (hayPricesRes.value.data || []) as HayPricePoint[]
-  }
-
   // T03 P1: MARS Weekly Slaughter
   let weeklySlaughter: WeeklySlaughterPoint[] | null = null
   if (weeklySlaughterRes.status === 'fulfilled' && weeklySlaughterRes.value?.success) {
     weeklySlaughter = (weeklySlaughterRes.value.data || []) as WeeklySlaughterPoint[]
-  }
-
-  // T03 P1: MARS Packer Margins
-  let packerMargins: PackerMarginPoint[] | null = null
-  if (packerMarginsRes.status === 'fulfilled' && packerMarginsRes.value?.success) {
-    packerMargins = (packerMarginsRes.value.data || []) as PackerMarginPoint[]
   }
 
   // T03 P1: MARS Feedlot Cost
@@ -176,9 +158,7 @@ export async function aggregateUSAData(
     feederCattleMkt,
     coldStorage,
     marketDepth: {
-      hayPrices,
       weeklySlaughter,
-      packerMargins,
       feedlotCost
     },
     ersFeedGrains,

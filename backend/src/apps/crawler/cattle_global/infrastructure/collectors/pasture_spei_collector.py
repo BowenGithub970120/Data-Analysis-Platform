@@ -37,17 +37,19 @@ class PastureSPEICollector(BaseCollector):
             result = await fetch_pasture_spei(self._source_db_path)
 
             return FetchResult(
-                source=self.source_name,
-                inserted=result.get("inserted", 0),
-                skipped=result.get("skipped", 0),
-                errors=result.get("errors", 0),
+                source_name=self.source_name,
+                table_name="pasture_spei",
+                rows_inserted=result.get("inserted", 0),
+                rows_skipped=result.get("skipped", 0),
+                rows_errors=result.get("errors", 0),
+                success=(result.get("errors", 0) == 0),
             )
         except Exception as exc:
             logger.exception("PastureSPEICollector: %s", exc)
             return FetchResult(
-                source=self.source_name,
-                inserted=0,
-                skipped=0,
-                errors=1,
-                error_message=str(exc),
+                source_name=self.source_name,
+                table_name="pasture_spei",
+                rows_inserted=0,
+                rows_errors=1,
+                success=False,
             )
