@@ -762,6 +762,22 @@ export interface ClimateData {
   mjoVp200: { date: string; axis: string; value: number }[]
   /** E2 OLR 射出长波辐射 */
   olr: ClimatePoint[]
+
+  // F. 扩展数据（谷物期货 / QBO / 牧区干旱 / 牧区天气）
+  /** F1 谷物期货（玉米/小麦/大豆） */
+  grainFutures: GrainFuturesSeries[]
+  /** F2 QBO 准两年振荡 */
+  qbo: QboPoint[]
+  /** F3 牧区干旱指数 */
+  pastureDrought: PastureDroughtPoint[]
+  /** F4 牧区 NDVI */
+  pastureNdvi: PastureNdviPoint[]
+  /** F5 牧区 SPEI */
+  pastureSpei: PastureSpeiPoint[]
+  /** F6 牧区日度天气 */
+  pastureWeatherDaily: PastureWeatherDailyPoint[]
+  /** F7 牧区月度天气 */
+  pastureWeatherMonthly: PastureWeatherMonthlyPoint[]
 }
 
 // ── B3 期货连续合约组（BrazilDashboard 用） ──
@@ -1081,16 +1097,6 @@ export interface CftcCotPoint {
   other_rept_short: number
 }
 
-/** NASS 牧场状况数据点 */
-export interface NassPasturePoint {
-  state_code: string
-  state_name: string
-  year: number
-  week_ending: string
-  condition_class: string
-  value: number
-}
-
 /** NASS 作物进度数据点 */
 export interface NassCropProgressPoint {
   commodity: string
@@ -1199,7 +1205,6 @@ export interface USAExtendedData {
     liveCattle: CftcCotPoint[]
     feederCattle: CftcCotPoint[]
   }
-  nassPasture: NassPasturePoint[]
   nassCropProgress: NassCropProgressPoint[]
   /** MARS Boxed Beef Cutout 分割肉价格（按 cutout_name 分组） */
   boxedBeefCutout?: BoxedBeefPoint[] | null
@@ -1315,6 +1320,64 @@ export interface GlobalExtendedData {
   comtradeFlows?: ComtradeFlowPoint[] | null
   /** FAO 各国供需平衡数据 */
   faoSupplyDemand?: FaoSupplyDemandPoint[] | null
+}
+
+// ═══ 谷物期货 ═══
+export interface GrainFuturesSeries {
+  symbol: string // 'ZC'(玉米) | 'ZW'(小麦) | 'ZS'(大豆)
+  symbolName: string // '玉米' | '小麦' | '大豆'
+  ohlc: OHLCPoint[] // K 线数据
+  closeLine: PricePoint[] // 收盘价折线
+}
+
+// ═══ QBO ═══
+export interface QboPoint {
+  date: string
+  qbo30: number // 30hPa 层
+  qbo50: number // 50hPa 层
+}
+
+// ═══ 牧区干旱 ═══
+export interface PastureDroughtPoint {
+  date: string
+  region: string
+  droughtScore: number
+  precipAnomaly: number
+  tempAnomaly: number
+}
+
+export interface PastureNdviPoint {
+  date: string
+  region: string
+  soilMoisture: number
+  evapotranspiration: number
+  temp: number
+}
+
+export interface PastureSpeiPoint {
+  date: string
+  region: string
+  spei: number
+  pet: number
+  waterBalance: number
+}
+
+// ═══ 牧区天气 ═══
+export interface PastureWeatherDailyPoint {
+  date: string
+  region: string
+  tempMean: number
+  precipSum: number
+  humidityMean: number
+}
+
+export interface PastureWeatherMonthlyPoint {
+  date: string
+  region: string
+  tempMean: number
+  precipSum: number
+  humidityMean: number
+  thiDaysGt72: number // 月内 THI > 72 的天数（热应激指标）
 }
 
 // ── OECD 牛肉人均消费量 (GlobalDashboard 顶端图表用, 2026-07 新增) ──

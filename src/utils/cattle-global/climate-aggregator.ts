@@ -20,6 +20,15 @@ import type {
 import { tbl, num, sortByDate, normDate, rowsToRecords } from './helpers'
 import { fetchAllPages } from './fetcher'
 import { getSourceTables } from '@/api/market/cattle-global'
+import {
+  extractGrainFutures,
+  extractQbo,
+  extractPastureDrought,
+  extractPastureNdvi,
+  extractPastureSpei,
+  extractPastureWeatherDaily,
+  extractPastureWeatherMonthly
+} from './climate-extra-aggregator'
 
 /** 气候图表元数据 */
 export const CLIMATE_META = {
@@ -342,7 +351,15 @@ const EMPTY_CLIMATE: ClimateData = {
   // P0 新增
   amo: [],
   mjoRmm: [],
-  nino34Bom: []
+  nino34Bom: [],
+  // F. 扩展数据
+  grainFutures: [],
+  qbo: [],
+  pastureDrought: [],
+  pastureNdvi: [],
+  pastureSpei: [],
+  pastureWeatherDaily: [],
+  pastureWeatherMonthly: []
 }
 
 /** 季节标签→月份映射（DJF 跨年用上一年的 12 月） */
@@ -764,7 +781,15 @@ export async function aggregateClimateData(
       // P0 新增
       amo: sortByDate(amo),
       nino34Bom: sortByDate(nino34Bom),
-      mjoRmm: sortByDate(mjoRmm)
+      mjoRmm: sortByDate(mjoRmm),
+      // F. 扩展数据
+      grainFutures: extractGrainFutures(tbl(result, 'grain_futures')),
+      qbo: extractQbo(tbl(result, 'qbo')),
+      pastureDrought: extractPastureDrought(tbl(result, 'pasture_drought_index')),
+      pastureNdvi: extractPastureNdvi(tbl(result, 'pasture_ndvi')),
+      pastureSpei: extractPastureSpei(tbl(result, 'pasture_spei')),
+      pastureWeatherDaily: extractPastureWeatherDaily(tbl(result, 'pasture_weather_daily')),
+      pastureWeatherMonthly: extractPastureWeatherMonthly(tbl(result, 'pasture_weather_monthly'))
     }
   } catch {
     return { ...EMPTY_CLIMATE }
