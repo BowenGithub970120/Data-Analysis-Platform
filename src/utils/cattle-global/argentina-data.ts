@@ -287,6 +287,14 @@ export async function loadArgentinaDataViaAggregator(
     // ── 饲料原料价格（玉米/大豆/小麦/大麦/燕麦/高粱）──
     const FORAGE_ITEMS = ['Maize (corn)', 'Soya beans', 'Wheat', 'Barley', 'Oats', 'Sorghum']
     const forageRows = faoRows.filter((r: any) => FORAGE_ITEMS.includes(r.item))
+
+    // 诊断：当阿根廷FAO饲料价格数据为空时，打印实际可用的item名称
+    if (forageRows.length === 0) {
+      console.warn(
+        '[Argentina Feed] No FAO forage price data for Argentina. Available items:',
+        faoRows.map((r: any) => r.item || r.item_name)
+      )
+    }
     data.foragePriceUsd = buildFaoPriceSeriesRaw(forageRows, 'Producer Price (USD/tonne)')
     data.foragePricePpi = buildFaoPriceSeriesRaw(
       forageRows,

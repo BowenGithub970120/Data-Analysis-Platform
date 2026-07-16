@@ -41,6 +41,7 @@
           {{ countryFlagMap[tab.name as CountryId] }}
         </span>
         <span v-else-if="tab.name === 'climate'" class="cgh-tab-btn__icon">🌤️</span>
+        <span v-else-if="tab.name === 'pasture'" class="cgh-tab-btn__icon">🌿</span>
         <span v-else-if="tab.name === 'global'" class="cgh-tab-btn__icon">🌍</span>
         <span class="cgh-tab-btn__label">{{ tab.shortLabel }}</span>
       </button>

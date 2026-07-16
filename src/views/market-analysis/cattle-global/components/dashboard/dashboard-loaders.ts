@@ -30,14 +30,22 @@ const countryIds = ['uruguay', 'usa', 'canada', 'australia', 'new_zealand', 'eur
 
 for (const cid of countryIds) {
   if (cid === 'usa') {
-    // USA 额外拉取 CFTC/NASS 扩展数据
+    // USA 额外拉取 CFTC/NASS 扩展数据 + 谷物期货
     registerDashboardLoader(cid, async (s, e) => {
-      const [countryData, usaExtended] = await Promise.all([
+      const [countryData, usaExtended, climateData] = await Promise.all([
         aggregateCountryData(cid, s, e),
-        aggregateUSAData(s, e).catch(() => null)
+        aggregateUSAData(s, e).catch(() => null),
+        aggregateClimateData(s && e ? { start: s, end: e } : undefined).catch(() => null)
       ])
       if (usaExtended) {
         ;(countryData as any).usaExtended = usaExtended
+      }
+      // 将谷物期货数据挂到 usaExtended 上，供 USAFeedComposite 中的 GrainFuturesSection 使用
+      if (climateData?.grainFutures?.length) {
+        if (!(countryData as any).usaExtended) {
+          ;(countryData as any).usaExtended = {}
+        }
+        ;(countryData as any).usaExtended.grainFutures = climateData.grainFutures
       }
       return countryData
     })
@@ -67,8 +75,14 @@ registerDashboardLoader('climate', async (s, e) => {
 // 全球供需平衡表 (2026-07-11 新增)
 registerDashboardLoader('global', (s, e) => aggregateGlobalData(s, e))
 
+// 牧区分析 Tab（从气候 Tab 独立，复用 aggregateClimateData）
+registerDashboardLoader('pasture', async (s, e) => {
+  const range = s && e ? { start: s, end: e } : undefined
+  return aggregateClimateData(range)
+})
+
 /** 调试用：列出所有已注册 loader */
 export function getRegisteredLoaders(): OuterTabName[] {
   // 通过 import * 间接获取；这里直接列出
-  return ['brazil', 'argentina', ...countryIds, 'climate', 'global']
+  return ['brazil', 'argentina', ...countryIds, 'climate', 'global', 'pasture']
 }

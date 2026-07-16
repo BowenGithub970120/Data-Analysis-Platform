@@ -97,8 +97,9 @@
 
   const navItems = computed<NavItem[]>(() => {
     return props.sections.map((s) => {
-      // 从 title 提取简短标签（如 "S1 饲料" → "S1饲料"，或直接用 title）
-      const label = s.title.length <= 8 ? s.title : s.title.split(' — ')[0] || s.title
+      // 优先使用 navLabel，否则从 title 提取简短标签
+      const label =
+        s.navLabel || (s.title.length <= 8 ? s.title : s.title.split(' — ')[0] || s.title)
       return {
         key: s.key,
         chain: s.chain,

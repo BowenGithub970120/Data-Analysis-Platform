@@ -38,6 +38,7 @@
   import AustraliaDashboard from '../australia/AustraliaDashboard.vue'
   import ClimateDashboard from '../ClimateDashboard.vue'
   import GlobalDashboard from '../GlobalDashboard.vue'
+  import PastureDashboard from '../PastureDashboard.vue'
 
   defineOptions({ name: 'DashboardForTab' })
 
@@ -58,7 +59,8 @@
     new_zealand: CountryDashboard,
     europe: CountryDashboard,
     climate: ClimateDashboard,
-    global: GlobalDashboard
+    global: GlobalDashboard,
+    pasture: PastureDashboard
   }
 
   const dashboardComponent = computed(() => DASHBOARD_MAP[props.tab] || null)
@@ -72,7 +74,7 @@
   // ── countryId 透传 ──
   // Brazil/Argentina tab 名即为 countryId；Country tabs 同理；Climate/Global 无 countryId。
   const countryId = computed<string | null>(() => {
-    if (props.tab === 'climate' || props.tab === 'global') return null
+    if (props.tab === 'climate' || props.tab === 'global' || props.tab === 'pasture') return null
     return props.tab
   })
 

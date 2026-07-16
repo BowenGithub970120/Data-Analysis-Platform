@@ -49,6 +49,7 @@ export const outerTabs: OuterTabConfig[] = [
   },
   { name: 'europe', label: '欧盟', shortLabel: '欧盟', countryId: 'europe', hasSubTabs: true },
   { name: 'climate', label: '气候分析', shortLabel: '气候', countryId: null, hasSubTabs: false },
+  { name: 'pasture', label: '牧区分析', shortLabel: '牧区', countryId: null, hasSubTabs: false },
   {
     name: 'global',
     label: '全球供需平衡表',

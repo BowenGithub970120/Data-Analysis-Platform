@@ -83,7 +83,7 @@ const SERIES_EMPHASIS = { focus: 'series' as const }
 /** 给 series 数组统一注入 emphasis（防止 ECharts 5 默认 dim 导致单系列线消失） */
 function injectEmphasis(series: any[] | undefined): any[] {
   if (!series) return []
-  if (series.length <= 1) return series // 单系列不需要 emphasis，避免 hover 时视觉异常
+  if (series.length <= 2) return series // 单/双系列不需要 emphasis，避免 hover 时视觉异常
   return series.map((s) => (s ? { ...s, emphasis: s.emphasis ?? SERIES_EMPHASIS } : s))
 }
 
@@ -2221,6 +2221,7 @@ export function buildSimpleLineChart(
     },
     yAxis: {
       type: 'value',
+      scale: true,
       axisLabel: { formatter: (v: number) => formatAxisValue(v) }
     },
     series: injectEmphasis([

@@ -1,7 +1,7 @@
 <!--
   USAFeedComposite — 美国 S1 饲料段 Composite
-  合并5个子图：ForageSection + NassCropProgressSection
-  + DroughtMonitorChart + FeedlotCostChart + ErsFeedGrainsSection
+  合并6个子图：ForageSection + NassCropProgressSection
+  + DroughtMonitorChart + FeedlotCostChart + ErsFeedGrainsSection + GrainFuturesSection
 -->
 <template>
   <div v-if="data?.usaExtended" class="cgv2-chain-section">
@@ -34,6 +34,13 @@
         v-if="data?.usaExtended?.ersFeedGrains?.length"
         :data="data.usaExtended.ersFeedGrains"
       />
+
+      <!-- 谷物期货 — 玉米/小麦/大豆 -->
+      <GrainFuturesSection
+        v-if="data?.usaExtended?.grainFutures?.length"
+        :data="{ grainFutures: data.usaExtended.grainFutures } as any"
+        :open="true"
+      />
     </div>
   </div>
 </template>
@@ -44,6 +51,7 @@
   import DroughtMonitorChart from '../../sections/us/DroughtMonitorChart.vue'
   import FeedlotCostChart from '../../sections/us/FeedlotCostChart.vue'
   import ErsFeedGrainsSection from '../../sections/us/ErsFeedGrainsSection.vue'
+  import GrainFuturesSection from '../climate/GrainFuturesSection.vue'
 
   defineOptions({ name: 'USAFeedComposite' })
 

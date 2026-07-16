@@ -47,8 +47,7 @@ import TeleconnectionSection from '../climate/TeleconnectionSection.vue'
 import MonitorSection from '../climate/MonitorSection.vue'
 import AnalogSection from '../climate/AnalogSection.vue'
 
-// ── 气候扩展 section（T04：谷物期货 / 牧区干旱 / 牧区天气）──
-import GrainFuturesSection from '../climate/GrainFuturesSection.vue'
+// ── 气候扩展 section（T04：牧区干旱 / 牧区天气）──
 import PastureDroughtSection from '../climate/PastureDroughtSection.vue'
 import PastureWeatherSection from '../climate/PastureWeatherSection.vue'
 
@@ -136,6 +135,8 @@ export interface ChainSectionConfig {
   key: string
   chain: ChainType
   title: string
+  /** 导航栏短标签，不填则从 title 截取 */
+  navLabel?: string
   defaultOpen: boolean
   component: Component
   /** 可选的 props，传递给 section 组件 */
@@ -538,6 +539,7 @@ export const CLIMATE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     key: 'overview',
     chain: 'overview',
     title: '信号速览 — 多尺度气候驱动',
+    navLabel: '信号速览',
     defaultOpen: true,
     component: OverviewSection
   },
@@ -545,6 +547,7 @@ export const CLIMATE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     key: 'tropical',
     chain: 'tropical',
     title: '热带信号 — ENSO + IOD 联合诊断',
+    navLabel: '热带信号',
     defaultOpen: true,
     component: TropicalSection
   },
@@ -552,6 +555,7 @@ export const CLIMATE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     key: 'decadal',
     chain: 'decadal',
     title: '年代际背景 — PDO / AMO',
+    navLabel: '年代际背景',
     defaultOpen: true,
     component: DecadalSection
   },
@@ -559,6 +563,7 @@ export const CLIMATE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     key: 'teleconnection',
     chain: 'teleconnection',
     title: '遥相关 — 全球气候模式联动',
+    navLabel: '遥相关',
     defaultOpen: true,
     component: TeleconnectionSection
   },
@@ -566,6 +571,7 @@ export const CLIMATE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     key: 'monitor',
     chain: 'monitor',
     title: '高频监测 — MJO + 极端事件',
+    navLabel: '高频监测',
     defaultOpen: true,
     component: MonitorSection
   },
@@ -573,20 +579,22 @@ export const CLIMATE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     key: 'analog',
     chain: 'analog',
     title: '历史事件对比器 — 相似气候年',
+    navLabel: '历史类比',
     defaultOpen: true,
     component: AnalogSection
-  },
-  {
-    key: 'grain-futures',
-    chain: 'climate-index',
-    title: '谷物期货 — 玉米/小麦/大豆',
-    defaultOpen: true,
-    component: GrainFuturesSection
-  },
+  }
+])
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Pasture Dashboard (牧区分析, 2026-07 从气候 Tab 独立)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+export const PASTURE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
     key: 'pasture-drought',
     chain: 'climate-index',
     title: '牧区干旱 — 干旱指数 / NDVI / SPEI',
+    navLabel: '牧区干旱',
     defaultOpen: true,
     component: PastureDroughtSection
   },
@@ -594,6 +602,7 @@ export const CLIMATE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     key: 'pasture-weather',
     chain: 'climate-index',
     title: '牧区天气 — 日度 / 月度观测',
+    navLabel: '牧区天气',
     defaultOpen: true,
     component: PastureWeatherSection
   }
@@ -624,6 +633,7 @@ export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     key: 'china',
     chain: 'china',
     title: '中国牛肉供需平衡表(公式引擎,2021-2029)',
+    navLabel: '中国',
     defaultOpen: true,
     component: ChinaBeefSection
   },
@@ -644,6 +654,7 @@ export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     key: 'pdsi',
     chain: 'climate-index',
     title: 'PDSI 干旱指数（美国18州）',
+    navLabel: 'PDSI',
     defaultOpen: true,
     component: PdsiSection
   },
@@ -651,6 +662,7 @@ export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     key: 'spei',
     chain: 'climate-index',
     title: 'SPEI 标准化降水蒸散指数（8牧区）',
+    navLabel: 'SPEI',
     defaultOpen: true,
     component: SpeiSection
   },
@@ -658,6 +670,7 @@ export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     key: 'ndvi',
     chain: 'climate-index',
     title: '牧区植被指数（8牧区土壤湿度/蒸散/温度）',
+    navLabel: 'NDVI',
     defaultOpen: true,
     component: NdviSection
   },
@@ -666,6 +679,7 @@ export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     key: 'comtrade',
     chain: 'trade-flow',
     title: '牛肉贸易流向',
+    navLabel: '贸易流向',
     defaultOpen: true,
     component: ComtradeSection
   },
@@ -673,6 +687,7 @@ export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     key: 'fao-supply',
     chain: 'fao-supply',
     title: 'FAO 供需平衡',
+    navLabel: 'FAO供需',
     defaultOpen: true,
     component: FaoSection
   }

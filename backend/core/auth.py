@@ -633,6 +633,11 @@ class AuthMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         path = request.url.path
 
+        # WebSocket 升级请求：BaseHTTPMiddleware 不应处理 WS 握手（会读取 request.body 导致 hang）
+        # WebSocket 端点自行处理鉴权（通过 extract_ws_bearer_token）
+        if request.headers.get("upgrade", "").lower() == "websocket":
+            return await call_next(request)
+
         # 允许预检请求通过
         if request.method == "OPTIONS":
             return await call_next(request)

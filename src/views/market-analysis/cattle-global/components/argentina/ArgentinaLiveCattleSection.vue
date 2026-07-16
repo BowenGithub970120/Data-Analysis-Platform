@@ -469,7 +469,11 @@
     const mp = d.mercosurPriceData
     const keys = Object.keys(mp).filter(
       (k) =>
-        k !== 'period' && !k.startsWith('id') && !k.startsWith('row_') && !k.startsWith('crawled')
+        k !== 'period' &&
+        !k.startsWith('id') &&
+        !k.startsWith('row_') &&
+        !k.startsWith('crawled') &&
+        !k.startsWith('normalized_')
     )
     const series = buildPriceSeries(mp, 'period', keys, {
       Argentina: '阿根廷',
@@ -494,7 +498,11 @@
     const ip = d.intlPriceData
     const keys = Object.keys(ip).filter(
       (k) =>
-        k !== 'period' && !k.startsWith('id') && !k.startsWith('row_') && !k.startsWith('crawled')
+        k !== 'period' &&
+        !k.startsWith('id') &&
+        !k.startsWith('row_') &&
+        !k.startsWith('crawled') &&
+        !k.startsWith('normalized_')
     )
     const series = buildPriceSeries(ip, 'period', keys, {
       'EE.UU / Novillo Choice': '美国阉公牛(Choice)',

@@ -30,7 +30,7 @@
     ],
     "chart_focus": "total",
     "chart_metric_mode": "level",
-    "chart_show_fitted_lines": 0,
+    "chart_show_fitted_lines": 1,
     "chart_show_country_share": 1,
     "backtest_horizon": 18,
     "country_share_window": 12,
@@ -70,41 +70,13 @@
     "target_series_label": "总进口量",
     "chart_show_forecast_band": 0,
     "model_mode": "arima",
-    "history_window": 36,
+    "history_window": 18,
     "mape_decay_enabled": 1,
-    "mape_decay_rate": 0.75,
+    "mape_decay_rate": 0.85,
     "mape_segment_windows": [
       3,
       6
     ],
-    "mape_show_trend_signal": 1,
-    "model_params": {
-      "max_p": 2,
-      "max_d": 1,
-      "max_q": 2,
-      "max_P": 1,
-      "max_D": 1,
-      "max_Q": 1,
-      "seasonal_period": 12,
-      "trend_window": 6,
-      "lag": 2,
-      "n_estimators": 100,
-      "max_depth": 3,
-      "learning_rate": 0.1,
-      "feature_lag_options": [
-        1,
-        2,
-        3,
-        6,
-        12
-      ],
-      "feature_calendar_enabled": 1,
-      "residual_correction_enabled": 1
-    },
-    "target_month": "2026-06",
-    "backcast_targets": [
-      "2026-03",
-      "2026-04"
-    ]
+    "mape_show_trend_signal": 1
   }
 }
