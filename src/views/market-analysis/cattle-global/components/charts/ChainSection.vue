@@ -374,24 +374,12 @@
     grid-column: 1 / -1;
   }
 
-  // balance-sheet / china / cftc / nass / climate-index / boxed-beef / feeder-cattle / cold-storage / market-depth 链段使用单列布局
+  // 以下链段使用单列布局（仅保留非 USA 子 Section 的 chain type）
   [data-chain='balance-sheet'] .cgv2-chain-section__body,
   [data-chain='china'] .cgv2-chain-section__body,
-  [data-chain='cftc'] .cgv2-chain-section__body,
-  [data-chain='nass'] .cgv2-chain-section__body,
   [data-chain='climate-index'] .cgv2-chain-section__body,
-  [data-chain='boxed-beef'] .cgv2-chain-section__body,
-  [data-chain='feeder-cattle'] .cgv2-chain-section__body,
-  [data-chain='cold-storage'] .cgv2-chain-section__body,
-  [data-chain='market-depth'] .cgv2-chain-section__body,
   [data-chain='trade-flow'] .cgv2-chain-section__body,
-  [data-chain='fao-supply'] .cgv2-chain-section__body,
-  [data-chain='drought'] .cgv2-chain-section__body,
-  [data-chain='feed'] .cgv2-chain-section__body,
-  [data-chain='live-cattle'] .cgv2-chain-section__body,
-  [data-chain='slaughter'] .cgv2-chain-section__body,
-  [data-chain='beef-price'] .cgv2-chain-section__body,
-  [data-chain='export'] .cgv2-chain-section__body {
+  [data-chain='fao-supply'] .cgv2-chain-section__body {
     grid-template-columns: 1fr;
     overflow-x: auto;
   }
