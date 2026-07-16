@@ -110,7 +110,12 @@
     'Steers 35-65 percent Choice': '公牛 35-65% Choice 级',
     'Steers 65-80 percent Choice': '公牛 65-80% Choice 级',
     'Heifers: medium and large #1 450-500 pounds': '母牛 中大号 #1 450-500 磅',
-    'Heifers: medium and large #1 700-750 pounds': '母牛 中大号 #1 700-750 磅'
+    'Heifers: medium and large #1 700-750 pounds': '母牛 中大号 #1 700-750 磅',
+    // 加拿大饲料作物
+    Barley: '大麦',
+    'Canola (including rapeseed)': '油菜籽（含菜籽）',
+    'Corn for grain': '籽粒玉米',
+    Soybeans: '大豆'
   }
 
   function tPrice(s: string): string {
@@ -161,7 +166,13 @@
   // 加拿大上游：饲料作物 + 种子压榨（只有 canada 数据时才有值）
   const hasCropAcreage = computed(() => (props.data.extended?.canadaCropAcreage?.length ?? 0) > 0)
   const cropAcreageOption = computed(() =>
-    buildMultiLineChart(props.data.extended?.canadaCropAcreage ?? [], '饲料作物种植面积')
+    buildMultiLineChart(
+      (props.data.extended?.canadaCropAcreage ?? []).map((s) => ({
+        ...s,
+        name: tPrice(s.name)
+      })),
+      '饲料作物种植面积'
+    )
   )
   const hasSeedCrush = computed(() => (props.data.extended?.canadaSeedCrush?.length ?? 0) > 0)
   const seedCrushOption = computed(() =>

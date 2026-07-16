@@ -27,18 +27,30 @@ export const MLA_INDICATOR_LABELS: Record<string, string> = {
   'Heavy Bull': '重型公牛'
 }
 
-/** MLA 拍卖场 ID → 名称 */
+/** MLA 拍卖场 ID → 中文名称 */
 export const MLA_SALEYARD_LABELS: Record<string, string> = {
-  FOR: 'Forbes',
-  ADP: 'Adelaide',
-  SHE: 'Shepparton',
-  DUB: 'Dubbo',
-  WAG: 'Wagga Wagga',
-  TAM: 'Tamworth',
-  CAS: 'Casino',
-  GUN: 'Gunnedah',
-  CTL: 'Central Tablelands',
-  NLR: 'Northern Rivers'
+  FOR: '福布斯',
+  ADP: '阿德莱德',
+  SHE: '谢珀顿',
+  DUB: '达博',
+  WAG: '沃加沃加',
+  TAM: '塔姆沃思',
+  CAS: '卡西诺',
+  GUN: '冈尼达',
+  CTL: '中央台地',
+  NLR: '北部河流'
+}
+
+/** MLA 州名缩写 → 中文 */
+export const MLA_STATE_LABELS: Record<string, string> = {
+  NSW: '新南威尔士州',
+  VIC: '维多利亚州',
+  QLD: '昆士兰州',
+  SA: '南澳大利亚州',
+  WA: '西澳大利亚州',
+  TAS: '塔斯马尼亚州',
+  NT: '北领地',
+  ACT: '澳大利亚首都领地'
 }
 
 /** MLA 出口目的国 → 中文 */

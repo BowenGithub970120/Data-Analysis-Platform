@@ -69,7 +69,7 @@
 
   import { ref, computed, watch } from 'vue'
   import type { AustraliaDashboardData } from '@/utils/cattle-global/australia-data'
-  import { MLA_SALEYARD_LABELS } from '@/utils/cattle-global/australia-labels'
+  import { MLA_SALEYARD_LABELS, MLA_STATE_LABELS } from '@/utils/cattle-global/australia-labels'
   import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
   import { buildGroupedBarChart, buildMultiLineChart } from '@/utils/cattle-global/echarts-builder'
@@ -172,8 +172,9 @@
     if (!agg.size) return null
     const categories = Array.from(agg.keys()).sort()
     const data = categories.map((c) => agg.get(c) || 0)
+    const labels = categories.map((c) => MLA_STATE_LABELS[c] || c)
     return buildGroupedBarChart(
-      categories,
+      labels,
       [{ name: selectedCategory.value || '全部类别', data }],
       '各州拍卖场交易量',
       '头',

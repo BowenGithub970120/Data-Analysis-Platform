@@ -675,7 +675,7 @@ export function useMidstreamCards(
         buildStackedBarChart(
           d.extended.nzSlaughterByTypeAndArea.map((r) => ({
             date: r.date,
-            categories: r.categories
+            categories: Object.fromEntries(Object.entries(r.categories).map(([k, v]) => [t(k), v]))
           })),
           { frequency: '周度', source: 'NZ MPI', unit: '头' }
         )

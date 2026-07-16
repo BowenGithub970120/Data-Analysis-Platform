@@ -166,7 +166,14 @@
     'UNION EUROPEA': '欧盟',
     USMCA: '美墨加协定区'
   }
-  const tCountry = (n: string) => COUNTRY_NAME_MAP[n] || SENASA_RUBRO_MAP[n] || n
+  const PRODUCTO_MAP: Record<string, string> = {
+    'Carne bovina': '牛肉',
+    'Producto carnico bovino': '牛肉产品',
+    Menudencias: '内脏',
+    Despojos: '杂碎',
+    Otros: '其他'
+  }
+  const tCountry = (n: string) => COUNTRY_NAME_MAP[n] || SENASA_RUBRO_MAP[n] || PRODUCTO_MAP[n] || n
   const tMercado = (n: string) => MERCADO_MAP[n] || n
 
   // 乌拉圭元数据

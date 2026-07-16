@@ -250,7 +250,10 @@ export const MIDSTREAM_LABELS: Record<string, string> = {
   'Total Disappearance': '总消费',
   'Total Production': '总产量',
   'Total Supply': '总供应',
-  'U.S. Population': '美国人口'
+  'U.S. Population': '美国人口',
+  // 加拿大中游
+  'Total supply of cattle': '牛总供给',
+  'Total disposition of cattle': '牛总处置量'
 }
 
 /** USDA 奶业年度 data_item 中英翻译 */
