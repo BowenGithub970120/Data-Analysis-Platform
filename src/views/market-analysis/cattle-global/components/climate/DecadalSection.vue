@@ -31,7 +31,7 @@
       :option="pdoOption"
       :meta="CLIMATE_META.pdo"
       :latest-value="latestPdo"
-      height="320px"
+      height="360px"
     />
     <!-- 太平洋暖池指数 -->
     <ChartTableCard
@@ -39,7 +39,7 @@
       :option="pacWarmpoolOption"
       :meta="CLIMATE_META.pacWarmpool"
       :latest-value="latestPacWarmpool"
-      height="320px"
+      height="360px"
     />
     <!-- 西半球暖池面积异常 -->
     <ChartTableCard
@@ -47,7 +47,7 @@
       :option="whwpOption"
       :meta="CLIMATE_META.whwp"
       :latest-value="latestWhwp"
-      height="320px"
+      height="360px"
     />
     <!-- 大西洋SST异常 -->
     <ChartTableCard
@@ -55,7 +55,7 @@
       :option="atlSstOption"
       :meta="CLIMATE_META.atlSst"
       :latest-value="latestAtlSst"
-      height="320px"
+      height="360px"
     />
     <!-- 大西洋热带异常 TNA/TSA -->
     <ChartTableCard
@@ -63,7 +63,7 @@
       :option="tnaTsaOption"
       :meta="CLIMATE_META.tnaTsa"
       :latest-value="latestTnaTsa"
-      height="320px"
+      height="360px"
     />
   </ChainSection>
 </template>

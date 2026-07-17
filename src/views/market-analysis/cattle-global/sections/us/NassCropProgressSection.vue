@@ -1,8 +1,10 @@
 <!--
-  NassCropProgressSection — NASS 作物进度 Section (Phase 1)
+  NassCropProgressSection — NASS 作物进度 Section (Phase 2)
 
-  展示美国各州玉米/大豆的种植进度（Planted/Emerging/Silking/Doughing 等阶段）。
-  折线图 + 作物选择器 + 阶段选择器。
+  展示美国各州玉米/大豆的种植进度。
+  支持双模式切换：
+  - "按州对比"：单阶段 × 多州折线图（Phase 1 逻辑）
+  - "按阶段趋势"：多阶段 × 州均值折线图（从 PastureCropProgressSection 迁移）
 
   数据源：后端 /api/v1/cattle-global/climate/nass-crop
 -->
@@ -32,79 +34,182 @@
 
       <!-- 数据态 -->
       <template v-else>
+        <!-- 模式切换 -->
         <div class="crop-controls">
           <div class="control-group">
-            <span class="control-label">作物：</span>
-            <el-select
-              v-model="selectedCommodity"
-              size="small"
-              style="width: 160px"
-              @change="onFilterChange"
-            >
-              <el-option
-                v-for="commodity in availableCommodities"
-                :key="commodity"
-                :label="commodity"
-                :value="commodity"
-              />
-            </el-select>
-          </div>
-          <div class="control-group">
-            <span class="control-label">阶段：</span>
-            <el-select
-              v-model="selectedStage"
-              size="small"
-              style="width: 200px"
-              @change="onFilterChange"
-            >
-              <el-option
-                v-for="stage in availableStages"
-                :key="stage"
-                :label="stage"
-                :value="stage"
-              />
-            </el-select>
-          </div>
-          <div class="control-group">
-            <span class="control-label">年份：</span>
-            <el-select
-              v-model="selectedYear"
-              size="small"
-              style="width: 120px"
-              clearable
-              @change="onFilterChange"
-            >
-              <el-option
-                v-for="year in availableYears"
-                :key="year"
-                :label="String(year)"
-                :value="year"
-              />
-            </el-select>
+            <span class="control-label">模式：</span>
+            <el-radio-group v-model="viewMode" size="small" @change="onFilterChange">
+              <el-radio-button value="by_state">按州对比</el-radio-button>
+              <el-radio-button value="by_stage">按阶段趋势</el-radio-button>
+            </el-radio-group>
           </div>
         </div>
-        <ChartTableCard
-          v-if="chartOption"
-          :title="chartTitle"
-          :meta="{ frequency: '周度', source: 'USDA NASS', unit: '%' }"
-          :option="chartOption"
-          height="420px"
-        />
-        <div v-else class="section-empty">
-          <span class="empty-text">当前筛选条件下无数据</span>
-        </div>
+
+        <!-- 按州对比模式 -->
+        <template v-if="viewMode === 'by_state'">
+          <div class="crop-controls">
+            <div class="control-group">
+              <span class="control-label">作物：</span>
+              <el-select
+                v-model="selectedCommodity"
+                size="small"
+                style="width: 160px"
+                @change="onFilterChange"
+              >
+                <el-option
+                  v-for="commodity in availableCommodities"
+                  :key="commodity"
+                  :label="commodity"
+                  :value="commodity"
+                />
+              </el-select>
+            </div>
+            <div class="control-group">
+              <span class="control-label">阶段：</span>
+              <el-select
+                v-model="selectedStage"
+                size="small"
+                style="width: 200px"
+                @change="onFilterChange"
+              >
+                <el-option
+                  v-for="stage in availableStages"
+                  :key="stage"
+                  :label="stage"
+                  :value="stage"
+                />
+              </el-select>
+            </div>
+            <div class="control-group">
+              <span class="control-label">年份：</span>
+              <el-select
+                v-model="selectedYear"
+                size="small"
+                style="width: 120px"
+                clearable
+                @change="onFilterChange"
+              >
+                <el-option
+                  v-for="year in availableYears"
+                  :key="year"
+                  :label="String(year)"
+                  :value="year"
+                />
+              </el-select>
+            </div>
+          </div>
+          <ChartTableCard
+            v-if="byStateChartOption"
+            :title="byStateChartTitle"
+            :meta="{ frequency: '周度', source: 'USDA NASS', unit: '%' }"
+            :option="byStateChartOption"
+            height="420px"
+          />
+          <div v-else class="section-empty">
+            <span class="empty-text">当前筛选条件下无数据</span>
+          </div>
+        </template>
+
+        <!-- 按阶段趋势模式 -->
+        <template v-else>
+          <div class="crop-controls">
+            <div class="control-group">
+              <span class="control-label">品种：</span>
+              <el-radio-group v-model="selectedCommodity" size="small" @change="onFilterChange">
+                <el-radio-button v-for="c in availableCommodities" :key="c" :label="c" :value="c">
+                  {{ COMMODITY_LABELS[c] || c }}
+                </el-radio-button>
+              </el-radio-group>
+            </div>
+            <div class="control-group">
+              <span class="control-label">州：</span>
+              <el-select
+                v-model="selectedStates"
+                multiple
+                collapse-tags
+                collapse-tags-tooltip
+                placeholder="全部州"
+                size="small"
+                style="width: 320px"
+                @change="onFilterChange"
+              >
+                <el-option
+                  v-for="state in stateOptions"
+                  :key="state.value"
+                  :label="state.label"
+                  :value="state.value"
+                />
+              </el-select>
+            </div>
+            <div class="control-group">
+              <span class="control-label">阶段：</span>
+              <el-select
+                v-model="selectedStages"
+                multiple
+                collapse-tags
+                collapse-tags-tooltip
+                placeholder="主要阶段"
+                size="small"
+                style="width: 320px"
+                @change="onFilterChange"
+              >
+                <el-option
+                  v-for="stage in stageOptions"
+                  :key="stage"
+                  :label="STAGE_LABELS[stage] || stage"
+                  :value="stage"
+                />
+              </el-select>
+            </div>
+            <div class="control-group">
+              <span class="control-label">年份：</span>
+              <el-select
+                v-model="selectedYear"
+                size="small"
+                style="width: 120px"
+                clearable
+                @change="onFilterChange"
+              >
+                <el-option
+                  v-for="year in availableYears"
+                  :key="year"
+                  :label="String(year)"
+                  :value="year"
+                />
+              </el-select>
+            </div>
+          </div>
+          <ChartTableCard
+            v-if="byStageChartOption"
+            :title="byStageChartTitle"
+            :meta="{ frequency: '周度', source: 'USDA NASS', unit: '%' }"
+            :option="byStageChartOption"
+            height="420px"
+          />
+          <div v-else class="section-empty">
+            <span class="empty-text">当前筛选条件下无数据</span>
+          </div>
+        </template>
       </template>
     </div>
   </ChainSection>
 </template>
 
 <script setup lang="ts">
-  import { ref, computed } from 'vue'
+  import { ref, computed, watch } from 'vue'
   import type { EChartsCoreOption } from 'echarts/core'
   import ChainSection from '../../components/charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { NassCropProgressPoint } from '@/types/cattle-global'
   import { makeTooltipFormatter, formatXAxisDate } from '@/utils/cattle-global/date-format'
+  import {
+    STAGE_LABELS,
+    COMMODITY_LABELS,
+    STAGE_COLORS,
+    MAIN_STAGES,
+    STAGE_ORDER,
+    US_STATE_LABELS
+  } from './crop-progress-labels'
 
   defineOptions({ name: 'NassCropProgressSection' })
 
@@ -119,10 +224,21 @@
     (e: 'update:open', value: boolean): void
   }>()
 
+  // ============ 模式 ============
+  const viewMode = ref<'by_state' | 'by_stage'>('by_state')
+
+  // ============ 共享筛选器 ============
   const selectedCommodity = ref<string>('Corn')
-  const selectedStage = ref<string>('Planted')
   const selectedYear = ref<number | ''>('')
 
+  // ============ 按州对比模式专用 ============
+  const selectedStage = ref<string>('Planted')
+
+  // ============ 按阶段趋势模式专用 ============
+  const selectedStates = ref<string[]>([])
+  const selectedStages = ref<string[]>([])
+
+  // ============ 基础派生 ============
   const hasData = computed(() => props.data && props.data.length > 0)
 
   const availableCommodities = computed(() => {
@@ -135,27 +251,30 @@
     return arr.length > 0 ? arr : ['Corn', 'Soybeans']
   })
 
+  const availableYears = computed(() => {
+    if (!props.data) return []
+    const set = new Set<number>()
+    for (const p of props.data) {
+      set.add(p.year)
+    }
+    return Array.from(set).sort((a, b) => b - a)
+  })
+
+  /** 按州对比：当前品种下的所有阶段 */
   const availableStages = computed(() => {
     if (!props.data)
-      return ['Planted', 'Emerging', 'Silking', 'Doughing', 'Dented', 'Mature', 'Harvested']
+      return STAGE_ORDER.filter(
+        (s) =>
+          !s.includes('_RATING') &&
+          !s.includes('GOOD') &&
+          !s.includes('FAIR') &&
+          !s.includes('POOR')
+      )
     const commodityFiltered = props.data.filter((p) => p.commodity === selectedCommodity.value)
     const set = new Set<string>()
     for (const p of commodityFiltered) {
       set.add(p.stage)
     }
-    // 常见作物阶段排序
-    const STAGE_ORDER = [
-      'Planted',
-      'Emerging',
-      'Silking',
-      'Doughing',
-      'Dented',
-      'Mature',
-      'Harvested',
-      'Blooming',
-      'Setting Pods',
-      'Dropping Leaves'
-    ]
     const arr = Array.from(set).sort((a, b) => {
       const ia = STAGE_ORDER.indexOf(a)
       const ib = STAGE_ORDER.indexOf(b)
@@ -167,57 +286,88 @@
     return arr
   })
 
-  const availableYears = computed(() => {
+  /** 按阶段趋势：品种过滤后的数据 */
+  const filteredByCommodity = computed(() => {
     if (!props.data) return []
-    const set = new Set<number>()
-    for (const p of props.data) {
-      set.add(p.year)
-    }
-    return Array.from(set).sort((a, b) => b - a)
+    return props.data.filter((p) => p.commodity === selectedCommodity.value)
   })
 
-  // 初始化默认值
+  /** 按阶段趋势：州选项（从数据中提取唯一 state_name，去重，中文标签） */
+  const stateOptions = computed(() => {
+    const seen = new Set<string>()
+    const options: { value: string; label: string }[] = []
+    for (const p of filteredByCommodity.value) {
+      if (!p.state_name || seen.has(p.state_name)) continue
+      seen.add(p.state_name)
+      options.push({
+        value: p.state_name,
+        label: US_STATE_LABELS[p.state_name] || `${p.state_code} ${p.state_name}`
+      })
+    }
+    return options.sort((a, b) => a.label.localeCompare(b.label))
+  })
+
+  /** 按阶段趋势：阶段选项（从数据中提取唯一 stage，中文标签） */
+  const stageOptions = computed(() => {
+    const set = new Set<string>()
+    for (const p of filteredByCommodity.value) {
+      set.add(p.stage)
+    }
+    return Array.from(set).sort((a, b) => {
+      const ia = STAGE_ORDER.indexOf(a)
+      const ib = STAGE_ORDER.indexOf(b)
+      if (ia >= 0 && ib >= 0) return ia - ib
+      if (ia >= 0) return -1
+      if (ib >= 0) return 1
+      return a.localeCompare(b)
+    })
+  })
+
+  // ============ 默认值初始化 ============
   function initDefaults() {
+    // 共享：品种默认
     if (
       availableCommodities.value.length > 0 &&
       !availableCommodities.value.includes(selectedCommodity.value)
     ) {
       selectedCommodity.value = availableCommodities.value[0]
     }
+    // 按州对比：阶段默认
     if (availableStages.value.length > 0 && !availableStages.value.includes(selectedStage.value)) {
       selectedStage.value = availableStages.value[0]
     }
+    // 年份默认
     if (selectedYear.value && !availableYears.value.includes(selectedYear.value as number)) {
       selectedYear.value = ''
     }
+    // 按阶段趋势：阶段默认（MAIN_STAGES ∩ 可用）
+    if (selectedStages.value.length === 0 && stageOptions.value.length > 0) {
+      const mainAvailable = MAIN_STAGES.filter((s) => stageOptions.value.includes(s))
+      if (mainAvailable.length > 0) {
+        selectedStages.value = [...mainAvailable]
+      }
+    }
   }
+
   // 数据就绪后初始化默认值
-  if (hasData.value) {
-    initDefaults()
-  }
+  watch(
+    () => hasData.value,
+    (ready) => {
+      if (ready) initDefaults()
+    },
+    { immediate: true }
+  )
 
-  // 阶段颜色映射
-  const STAGE_COLORS: Record<string, string> = {
-    Planted: '#10b981',
-    Emerging: '#22c55e',
-    Silking: '#f59e0b',
-    Doughing: '#f97316',
-    Dented: '#ef4444',
-    Mature: '#8b5cf6',
-    Harvested: '#3b82f6',
-    Blooming: '#ec4899',
-    'Setting Pods': '#14b8a6',
-    'Dropping Leaves': '#6b7280'
-  }
-
-  const chartTitle = computed(() => {
+  // ============ 按州对比图表 ============
+  const byStateChartTitle = computed(() => {
     const parts = [selectedCommodity.value, selectedStage.value]
     if (selectedYear.value) parts.push(String(selectedYear.value))
     return parts.join(' · ')
   })
 
-  const chartOption = computed<EChartsCoreOption | null>(() => {
+  const byStateChartOption = computed<EChartsCoreOption | null>(() => {
     if (!props.data || props.data.length === 0) return null
+    if (viewMode.value !== 'by_state') return null
 
     // 过滤数据
     let filtered = props.data.filter(
@@ -246,7 +396,7 @@
     }
     const weeks = Array.from(allWeeks).sort()
 
-    // 按数据量排序，Top 15 州 + 全国平均
+    // 按数据量排序，Top 15 州
     const stateEntries = Array.from(stateMap.entries())
       .sort((a, b) => b[1].size - a[1].size)
       .slice(0, 15)
@@ -332,6 +482,145 @@
     } as EChartsCoreOption
   })
 
+  // ============ 按阶段趋势图表 ============
+  const byStageChartTitle = computed(() => {
+    const parts = [COMMODITY_LABELS[selectedCommodity.value] || selectedCommodity.value]
+    parts.push(stateLabel.value)
+    if (selectedYear.value) parts.push(String(selectedYear.value))
+    return parts.join(' · ')
+  })
+
+  const stateLabel = computed(() => {
+    if (selectedStates.value.length === 0) return '全美均值'
+    if (selectedStates.value.length <= 3) {
+      return selectedStates.value.map((s) => US_STATE_LABELS[s] || s).join(', ')
+    }
+    return `${selectedStates.value.length} 个州`
+  })
+
+  const byStageChartOption = computed<EChartsCoreOption | null>(() => {
+    if (viewMode.value !== 'by_stage') return null
+    if (filteredByCommodity.value.length === 0) return null
+
+    // 确定目标州
+    const targetStates =
+      selectedStates.value.length > 0
+        ? selectedStates.value
+        : stateOptions.value.map((s) => s.value)
+
+    // 确定目标阶段：用户选择 > MAIN_STAGES ∩ 可用 > 全部可用
+    let targetStages: string[]
+    if (selectedStages.value.length > 0) {
+      targetStages = selectedStages.value
+    } else {
+      const mainAvailable = MAIN_STAGES.filter((s) => stageOptions.value.includes(s))
+      targetStages = mainAvailable.length > 0 ? mainAvailable : stageOptions.value
+    }
+
+    // 按年份过滤
+    let dataSlice = filteredByCommodity.value
+    if (selectedYear.value) {
+      dataSlice = dataSlice.filter((p) => p.year === selectedYear.value)
+    }
+
+    if (dataSlice.length === 0) return null
+
+    // 按 (stage, week_ending) 聚合所有选定州的均值
+    // stageDateMap: stage -> week_ending -> values[]
+    const stageDateMap = new Map<string, Map<string, number[]>>()
+    for (const p of dataSlice) {
+      if (!targetStates.includes(p.state_name)) continue
+      if (!targetStages.includes(p.stage)) continue
+      if (!stageDateMap.has(p.stage)) stageDateMap.set(p.stage, new Map())
+      const dateMap = stageDateMap.get(p.stage)!
+      if (!dateMap.has(p.week_ending)) dateMap.set(p.week_ending, [])
+      dateMap.get(p.week_ending)!.push(p.value)
+    }
+
+    // 收集所有 week_ending 并排序
+    const allDates = new Set<string>()
+    for (const [, dateMap] of stageDateMap) {
+      for (const d of dateMap.keys()) allDates.add(d)
+    }
+    const dates = Array.from(allDates).sort()
+    const isMultiYear = dates.length > 52
+
+    // 构建 series：每个阶段一条折线（州均值）
+    const series = targetStages.map((stage) => {
+      const dateMap = stageDateMap.get(stage)
+      const data = dates.map((d) => {
+        const vals = dateMap?.get(d)
+        if (!vals || vals.length === 0) return null
+        return vals.reduce((a, b) => a + b, 0) / vals.length
+      })
+      const color = STAGE_COLORS[stage] || '#94a3b8'
+      return {
+        name: STAGE_LABELS[stage] || stage,
+        type: 'line',
+        data,
+        smooth: true,
+        symbol: 'none',
+        lineStyle: { width: 1.5, color }
+      }
+    })
+
+    return {
+      tooltip: {
+        trigger: 'axis',
+        backgroundColor: 'var(--default-box-color, #fff)',
+        borderColor: 'var(--border-color, #e0e0e0)',
+        textStyle: { color: 'var(--text-primary, #333)', fontSize: 12 },
+        formatter: (params: any) => {
+          if (!Array.isArray(params) || params.length === 0) return ''
+          const date = params[0].axisValue
+          let html = `<div style="font-weight:600;margin-bottom:4px">${date}</div>`
+          for (const item of params) {
+            const val = typeof item.data === 'number' ? item.data.toFixed(1) : '--'
+            html += `<div style="margin-top:2px">${item.marker} ${item.seriesName}：${val}%</div>`
+          }
+          return html
+        }
+      },
+      legend: {
+        type: 'scroll',
+        bottom: 0,
+        textStyle: { color: 'var(--text-secondary, #666)', fontSize: 11 }
+      },
+      grid: isMultiYear
+        ? { left: '3%', right: '4%', bottom: 80, top: 40, containLabel: true }
+        : { left: '3%', right: '4%', bottom: '3%', top: 40, containLabel: true },
+      ...(isMultiYear
+        ? { dataZoom: [{ type: 'slider', bottom: 30, height: 16 }, { type: 'inside' }] }
+        : {}),
+      xAxis: {
+        type: 'category',
+        data: dates,
+        axisLabel: {
+          color: 'var(--text-secondary, #666)',
+          fontSize: 10,
+          rotate: dates.length > 40 ? 45 : 0,
+          interval: Math.max(1, Math.floor(dates.length / 20)),
+          formatter: (value: string) => formatXAxisDate(value, dates)
+        },
+        axisLine: { lineStyle: { color: 'var(--border-color, #e0e0e0)' } }
+      },
+      yAxis: {
+        type: 'value',
+        name: '%',
+        min: 0,
+        max: 100,
+        nameTextStyle: { color: 'var(--text-secondary, #666)', fontSize: 11 },
+        axisLabel: {
+          color: 'var(--text-secondary, #666)',
+          fontSize: 11,
+          formatter: (v: number) => v + '%'
+        },
+        splitLine: { lineStyle: { color: 'var(--border-color-light, #f0f0f0)' } }
+      },
+      series
+    } as EChartsCoreOption
+  })
+
   function onFilterChange() {
     // 触发 computed 重新计算
   }
@@ -342,6 +631,10 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
+  }
+
+  .crop-view-mode {
+    padding: 4px 0;
   }
 
   .crop-controls {

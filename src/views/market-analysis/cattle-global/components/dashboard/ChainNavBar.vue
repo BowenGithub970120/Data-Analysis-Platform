@@ -39,30 +39,20 @@
    */
   import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
   import type { ChainSectionConfig } from './chain-sections'
-  import { CHAIN_TYPES } from '../../constants'
 
   defineOptions({ name: 'ChainNavBar' })
 
-  const props = withDefaults(
-    defineProps<{
-      sections: ChainSectionConfig[]
-      /**
-       * 按 chain 分组去重导航项。
-       * 当为 true 时，同一 chain 值的多个 section 只显示第一个（作为导航按钮），
-       * 点击滚动到该 chain 的第一个 section。用于 Australia 合并场景。
-       */
-      groupByChain?: boolean
-    }>(),
-    { groupByChain: false }
-  )
+  const props = defineProps<{
+    sections: ChainSectionConfig[]
+  }>()
 
   // ── 图标映射（与 ChainSection.vue 的 iconMap 保持一致） ──
   const iconMap: Record<string, string> = {
-    [CHAIN_TYPES.FEED]: '🌿',
-    [CHAIN_TYPES.LIVE_CATTLE]: '🐂',
-    [CHAIN_TYPES.SLAUGHTER]: '🏭',
-    [CHAIN_TYPES.BEEF_PRICE]: '💰',
-    [CHAIN_TYPES.EXPORT]: '🚢',
+    feed: '🌿',
+    'live-cattle': '🐂',
+    slaughter: '🏭',
+    'beef-price': '💰',
+    export: '🚢',
     // 巴西/阿根廷 五段（仍用旧 ChainType 值）
     upstream: '🔼',
     midstream: '🏭',
@@ -80,6 +70,7 @@
     'balance-sheet': '📊',
     'climate-index': '🌍',
     'trade-flow': '🚢',
+    'fao-supply': '📋',
     cftc: '📊',
     nass: '🌾',
     'boxed-beef': '🥩',
@@ -105,19 +96,9 @@
   }
 
   const navItems = computed<NavItem[]>(() => {
-    const seenChains = new Set<string>()
-    const filtered = props.groupByChain
-      ? props.sections.filter((s) => {
-          if (seenChains.has(s.chain)) return false
-          seenChains.add(s.chain)
-          return true
-        })
-      : props.sections
-
-    return filtered.map((s) => {
-      // 优先使用 navLabel，否则从 title 提取简短标签
-      const label =
-        s.navLabel || (s.title.length <= 8 ? s.title : s.title.split(' — ')[0] || s.title)
+    return props.sections.map((s) => {
+      // 从 title 提取简短标签（如 "S1 饲料" → "S1饲料"，或直接用 title）
+      const label = s.title.length <= 8 ? s.title : s.title.split(' — ')[0] || s.title
       return {
         key: s.key,
         chain: s.chain,
@@ -158,7 +139,7 @@
     const sectionKeys = props.sections.map((s) => s.key)
     if (sectionKeys.length === 0) return
 
-    const observerOptions: Record<string, unknown> = {
+    const observerOptions: IntersectionObserverInit = {
       rootMargin: '-80px 0px -60% 0px',
       threshold: [0, 0.1, 0.25, 0.5]
     }
@@ -166,22 +147,25 @@
       observerOptions.root = scrollContainer
     }
 
-    observer = new IntersectionObserver((entries) => {
-      // 找出所有当前在视口中的 section
-      const visibleEntries = entries.filter((e) => e.isIntersecting)
-      if (visibleEntries.length === 0) return
+    observer = new IntersectionObserver(
+      (entries) => {
+        // 找出所有当前在视口中的 section
+        const visibleEntries = entries.filter((e) => e.isIntersecting)
+        if (visibleEntries.length === 0) return
 
-      // 优先选择最靠近顶部的那个（intersectionRatio 最大的）
-      visibleEntries.sort((a, b) => b.intersectionRatio - a.intersectionRatio)
-      const topEntry = visibleEntries[0]
+        // 优先选择最靠近顶部的那个（intersectionRatio 最大的）
+        visibleEntries.sort((a, b) => b.intersectionRatio - a.intersectionRatio)
+        const topEntry = visibleEntries[0]
 
-      // 从 id 中提取 key：chain-section-{key}
-      const id = topEntry.target.id
-      const key = id.replace(/^chain-section-/, '')
-      if (key && sectionKeys.includes(key)) {
-        activeKey.value = key
-      }
-    }, observerOptions)
+        // 从 id 中提取 key：chain-section-{key}
+        const id = topEntry.target.id
+        const key = id.replace(/^chain-section-/, '')
+        if (key && sectionKeys.includes(key)) {
+          activeKey.value = key
+        }
+      },
+      observerOptions
+    )
 
     // 观察每个 section 元素
     for (const key of sectionKeys) {
@@ -346,20 +330,6 @@
     &.chain-navbar__btn--analog {
       background: #a855f7;
       border-color: #a855f7;
-    }
-
-    // 牧区 Tab
-    &.chain-navbar__btn--drought {
-      background: #d97706;
-      border-color: #d97706;
-    }
-
-    // 全球仪表盘
-    &.chain-navbar__btn--china,
-    &.chain-navbar__btn--balance-sheet,
-    &.chain-navbar__btn--trade-flow {
-      background: #ef4444;
-      border-color: #ef4444;
     }
   }
 
