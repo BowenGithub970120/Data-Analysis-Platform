@@ -229,7 +229,7 @@
         type: 'value',
         name: config.unit,
         axisLabel: {
-          formatter: (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 2 })
+          formatter: (v: number) => v.toLocaleString('zh-CN', { maximumFractionDigits: 2 })
         }
       },
       series
