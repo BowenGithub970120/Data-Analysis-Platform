@@ -15,6 +15,7 @@ import { ref, computed } from 'vue'
 import { createRawApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
 import { useCattleGlobalStore } from '@/store/modules/cattle-global'
+import type { OuterTabName } from '@/types/cattle-global'
 
 /** 中国牛肉平衡表配置 API */
 const configApi = createRawApi(API_PREFIX.CATTLE_GLOBAL)
@@ -114,12 +115,10 @@ export function useChinaBeefConfig() {
         JSON.stringify(localTheoreticalCullRates.value)
       )
       originalCarcassWeights.value = JSON.parse(JSON.stringify(localCarcassWeights.value))
-      originalForecastGrowthRates.value = JSON.parse(
-        JSON.stringify(localForecastGrowthRates.value)
-      )
+      originalForecastGrowthRates.value = JSON.parse(JSON.stringify(localForecastGrowthRates.value))
       // 强制重新加载 global tab 数据以反映新配置
       const store = useCattleGlobalStore()
-      await store.loadTabData('global-supply-demand', { force: true })
+      await store.loadTabData('global-supply-demand' as OuterTabName, { force: true })
     } catch (err) {
       console.error('[ChinaBeefSection] applyConfig failed:', err)
     }
@@ -127,13 +126,9 @@ export function useChinaBeefConfig() {
 
   /** 重置：恢复到上次从后端拉取的值 */
   function resetConfig(): void {
-    localTheoreticalCullRates.value = JSON.parse(
-      JSON.stringify(originalTheoreticalCullRates.value)
-    )
+    localTheoreticalCullRates.value = JSON.parse(JSON.stringify(originalTheoreticalCullRates.value))
     localCarcassWeights.value = JSON.parse(JSON.stringify(originalCarcassWeights.value))
-    localForecastGrowthRates.value = JSON.parse(
-      JSON.stringify(originalForecastGrowthRates.value)
-    )
+    localForecastGrowthRates.value = JSON.parse(JSON.stringify(originalForecastGrowthRates.value))
   }
 
   // ── 派生 ──

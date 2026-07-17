@@ -18,7 +18,7 @@
     <!-- CFTC COT 持仓报告 -->
     <CftcCotSection
       v-if="data?.usaExtended?.cftcCot !== undefined || loading"
-      :data="data.usaExtended.cftcCot"
+      :data="data?.usaExtended?.cftcCot"
       :loading="loading"
       :error="error"
       :open="true"

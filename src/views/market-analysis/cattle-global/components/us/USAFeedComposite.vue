@@ -27,7 +27,7 @@
     <!-- 育肥成本 -->
     <FeedlotCostChart
       v-if="data?.usaExtended?.marketDepth?.feedlotCost !== undefined || loading"
-      :data="data.usaExtended.marketDepth.feedlotCost"
+      :data="data?.usaExtended?.marketDepth?.feedlotCost"
       :loading="loading"
       :error="error"
       :open="true"
@@ -36,7 +36,7 @@
     <!-- ERS Feed Grains 饲料谷物 -->
     <ErsFeedGrainsSection
       v-if="data?.usaExtended?.ersFeedGrains?.length"
-      :data="data.usaExtended.ersFeedGrains"
+      :data="data?.usaExtended?.ersFeedGrains"
       :loading="loading"
       :error="error"
       :open="true"

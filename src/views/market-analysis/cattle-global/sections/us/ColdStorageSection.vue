@@ -28,7 +28,7 @@
       <ChartTableCard
         title="冻肉库存月度数据（按商品）"
         :meta="{ frequency: '月度', source: 'USDA NASS Quick Stats', unit: '磅 (LB)' }"
-        :option="chartOption"
+        :option="chartOption || {}"
         height="400px"
         :hide-interpretation="true"
       />

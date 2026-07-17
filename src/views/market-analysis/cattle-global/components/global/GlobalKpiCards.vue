@@ -12,8 +12,8 @@
       </div>
       <div class="cgv2-global-kpi__meta">
         {{ kpi.meta }}
-        <span v-if="kpi.manualStatus" class="cgv2-global-kpi__manual-tag">{{
-          kpi.manualStatus
+        <span v-if="(kpi as any).manualStatus" class="cgv2-global-kpi__manual-tag">{{
+          (kpi as any).manualStatus
         }}</span>
       </div>
     </div>

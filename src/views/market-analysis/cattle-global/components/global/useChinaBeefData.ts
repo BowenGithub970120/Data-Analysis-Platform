@@ -18,8 +18,26 @@ import type { ChinaTableRow, ChinaBeefTableData } from '@/types/cattle-global'
 
 /** 中国牛肉供需平衡表年份范围配置（前端唯一真相来源） */
 export const CHINA_BEEF_YEARS: readonly string[] = [
-  '2010', '2011', '2012', '2013', '2014', '2015', '2016', '2017', '2018', '2019',
-  '2020', '2021', '2022', '2023', '2024', '2025', '2026', '2027', '2028', '2029'
+  '2010',
+  '2011',
+  '2012',
+  '2013',
+  '2014',
+  '2015',
+  '2016',
+  '2017',
+  '2018',
+  '2019',
+  '2020',
+  '2021',
+  '2022',
+  '2023',
+  '2024',
+  '2025',
+  '2026',
+  '2027',
+  '2028',
+  '2029'
 ]
 
 export type TabKey =
@@ -98,7 +116,7 @@ export function useChinaBeefData(options: UseChinaBeefDataOptions) {
 
   /** 当前 Tab 的行数据 */
   const activeRows = computed<ChinaTableRow[]>(() => {
-    return (chinaTable.value?.[activeTab.value] ?? []) as ChinaTableRow[]
+    return ((chinaTable.value as any)?.[activeTab.value] ?? []) as ChinaTableRow[]
   })
 
   /** 带行数统计的 Tab 列表 */

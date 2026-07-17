@@ -29,7 +29,7 @@
       <ChartTableCard
         title="分割肉价格（$/cwt）"
         :meta="{ frequency: '周度', source: 'USDA AMS MARS', unit: '$/cwt' }"
-        :option="chartOption"
+        :option="chartOption || {}"
         height="400px"
         :hide-interpretation="true"
       />

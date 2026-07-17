@@ -598,7 +598,13 @@ export async function getErsFeedGrains(
  * GET /api/v1/cattle-global/ers-livestock-outlook/
  */
 export async function getErsLivestockOutlook(
-  params: { category?: string; year?: number; is_forecast?: number } = {}
+  params: {
+    category?: string
+    year?: number
+    is_forecast?: number
+    start_year?: number
+    end_year?: number
+  } = {}
 ): Promise<ErsLivestockOutlookResponse> {
   return api.get<ErsLivestockOutlookResponse>(
     '/ers-livestock-outlook/',

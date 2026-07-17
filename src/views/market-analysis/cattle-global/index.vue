@@ -104,11 +104,7 @@
     let maxDate: string | null = null
 
     // 遍历 overview.priceTrend 等常见日期字段
-    const dateFields = [
-      data?.overview?.priceTrend,
-      data?.price?.prices,
-      data?.production?.area,
-    ]
+    const dateFields = [data?.overview?.priceTrend, data?.price?.prices, data?.production?.area]
     for (const arr of dateFields) {
       if (!Array.isArray(arr) || arr.length === 0) continue
       for (const item of arr) {
@@ -219,15 +215,15 @@
    */
   function sanitizeClone(clone: HTMLElement): void {
     // 1) <style> 文本正则替换 oklch/lch/lab/color-mix → rgb
-    for (const s of clone.querySelectorAll('style')) {
+    for (const s of Array.from(clone.querySelectorAll('style'))) {
       if (s.textContent?.match(COLOR_4_DETECT)) {
-        s.textContent = s.textContent.replace(COLOR_4_RE, (m) => toRgb(m))
+        s.textContent = s.textContent.replace(COLOR_4_RE, (m: string) => toRgb(m))
       }
     }
     // 2) <link> 跨域删掉（少量）
     clone.querySelectorAll('link[rel="stylesheet"]').forEach((l) => l.remove())
     // 3) inline style + SVG attr
-    for (const el of clone.querySelectorAll('*')) {
+    for (const el of Array.from(clone.querySelectorAll('*'))) {
       if (!(el instanceof HTMLElement) && !(el instanceof SVGElement)) continue
       for (const prop of ['color', 'background-color', 'fill', 'stroke'] as const) {
         const v = el.style.getPropertyValue(prop)
@@ -267,7 +263,7 @@
     if (dataArea) {
       const dataClone = dataArea.cloneNode(true) as HTMLElement
       // 补 canvas 像素
-      for (const src of dataArea.querySelectorAll('canvas')) {
+      for (const src of Array.from(dataArea.querySelectorAll('canvas'))) {
         const dst = dataClone.querySelectorAll('canvas')[0] // 简化：取第一个 canvas
         const others = dataClone.querySelectorAll('canvas')
         const idx = Array.from(dataArea.querySelectorAll('canvas')).indexOf(src)

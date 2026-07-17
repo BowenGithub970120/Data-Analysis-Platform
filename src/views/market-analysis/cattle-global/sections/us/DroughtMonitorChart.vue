@@ -34,7 +34,7 @@
       <ChartTableCard
         title="美国干旱面积百分比（D0-D4 六级堆叠）"
         :meta="{ frequency: '周度', source: 'U.S. Drought Monitor', unit: '% 面积' }"
-        :option="chartOption"
+        :option="chartOption || {}"
         height="420px"
         :hide-interpretation="true"
       />

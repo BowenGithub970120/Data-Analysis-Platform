@@ -232,7 +232,7 @@ export function useBalanceSheetData(
   const yoyList = computed(() => calcYoy(sortedBeef.value))
   const validationList = computed(() => {
     if (!props().data) return []
-    return validateBalance(props().data.country.code, sortedBeef.value)
+    return validateBalance(props().data?.country?.code ?? '', sortedBeef.value)
   })
 
   // ── 映射辅助 ──

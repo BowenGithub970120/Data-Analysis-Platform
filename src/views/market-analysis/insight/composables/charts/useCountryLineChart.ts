@@ -74,8 +74,7 @@ export function useCountryLineChart(
     const months = allMonths.filter((m) => timelineMonthSet.has(m))
 
     const totalTriplet = buildLineTriplet('total_import', months, totalTimeline, {
-      lineWidth: 3.5,
-      showArea: true
+      lineWidth: 3.5
     })
 
     const forecastData0 = totalTriplet[2]?.data as (number | null)[] | undefined

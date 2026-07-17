@@ -35,7 +35,7 @@
         <ChartTableCard
           title="各国存栏/产量对比"
           :meta="{ frequency: '年度', source: 'FAO', unit: '吨 / kg' }"
-          :option="chartOption"
+          :option="chartOption || {}"
           height="420px"
         />
       </template>
@@ -218,12 +218,12 @@
   }
 
   .error-text {
-    color: var(--el-color-danger, #f56c6c);
     font-size: 14px;
+    color: var(--el-color-danger, #f56c6c);
   }
 
   .empty-text {
-    color: var(--text-muted, #999);
     font-size: 14px;
+    color: var(--text-muted, #999);
   }
 </style>
