@@ -29,8 +29,7 @@ import {
   extractPastureWeatherDaily,
   extractPastureWeatherMonthly,
   extractNassPastureCondition,
-  extractUsPdsiState,
-  extractNassCropProgress
+  extractUsPdsiState
 } from './climate-extra-aggregator'
 
 /** 气候图表元数据 */
@@ -427,8 +426,7 @@ const EMPTY_CLIMATE: ClimateData = {
   pastureWeatherDaily: [],
   pastureWeatherMonthly: [],
   nassPastureCondition: [],
-  pdsiState: [],
-  nassCropProgress: []
+  pdsiState: []
 }
 
 /** 季节标签→月份映射（DJF 跨年用上一年的 12 月） */
@@ -860,8 +858,7 @@ export async function aggregateClimateData(
       pastureWeatherDaily: extractPastureWeatherDaily(tbl(result, 'pasture_weather_daily')),
       pastureWeatherMonthly: extractPastureWeatherMonthly(tbl(result, 'pasture_weather_monthly')),
       nassPastureCondition: extractNassPastureCondition(tbl(result, 'nass_pasture_condition')),
-      pdsiState: extractUsPdsiState(tbl(result, 'us_pdsi_state')),
-      nassCropProgress: extractNassCropProgress(tbl(result, 'nass_crop_progress'))
+      pdsiState: extractUsPdsiState(tbl(result, 'us_pdsi_state'))
     }
   } catch {
     return { ...EMPTY_CLIMATE }

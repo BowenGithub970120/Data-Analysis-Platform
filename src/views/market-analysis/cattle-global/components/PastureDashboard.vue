@@ -63,15 +63,6 @@
           @update:open="updateOpen"
         />
       </template>
-
-      <!-- NASS 玉米/大豆种植进度 -->
-      <template #section-crop_progress="{ open, updateOpen }">
-        <PastureCropProgressSection
-          :data="data?.nassCropProgress ?? null"
-          :open="open"
-          @update:open="updateOpen"
-        />
-      </template>
     </BaseDashboard>
   </div>
 </template>
@@ -92,7 +83,6 @@
   import PastureWeatherSection from '../sections/pasture/PastureWeatherSection.vue'
   import PastureNassSection from '../sections/pasture/PastureNassSection.vue'
   import PasturePdsiSection from '../sections/pasture/PasturePdsiSection.vue'
-  import PastureCropProgressSection from '../sections/pasture/PastureCropProgressSection.vue'
 
   defineOptions({ name: 'PastureDashboard' })
 
