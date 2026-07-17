@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+from datetime import datetime
 
 import aiohttp
 
@@ -124,7 +125,7 @@ async def fetch_pasture_ndvi(source_db_path: str) -> dict:
                         "longitude": str(region["lon"]),
                         "latitude": str(region["lat"]),
                         "start": str(start_year),
-                        "end": "2025",  # NASA POWER 数据仅到 2025-12-31
+                        "end": str(datetime.now().year),
                         "format": "JSON",
                     }
 

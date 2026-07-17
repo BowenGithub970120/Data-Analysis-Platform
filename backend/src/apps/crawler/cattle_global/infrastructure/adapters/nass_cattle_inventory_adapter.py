@@ -24,6 +24,7 @@ import asyncio
 import logging
 import os as _os
 import sqlite3
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -193,7 +194,7 @@ async def _fetch_cattle_inventory_query(
         "format": "JSON",
         "state_alpha": "US",
         "year__GE": "2000",
-        "year__LE": "2025",
+        "year__LE": str(datetime.now().year),
     }
 
     try:

@@ -4,7 +4,7 @@
   外层包裹1个 ChainSection("屠宰与加工")，对齐 NavBar。
 -->
 <template>
-  <ChainSection chain="slaughter" title="屠宰与加工" :count="subChartCount" :open="true">
+  <ChainSection chain="slaughter" title="S3 屠宰与加工" :count="subChartCount" :open="true">
     <!-- 中游屠宰/产量/存栏（通用组件） -->
     <CountryMidstreamSection
       v-if="data"

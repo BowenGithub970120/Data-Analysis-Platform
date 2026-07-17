@@ -180,13 +180,11 @@ class VersionManager {
     // 清理旧的单一存储结构
     if (oldSysKey) {
       localStorage.removeItem(oldSysKey)
-      console.info(`[Upgrade] 已清理旧存储: ${oldSysKey}`)
     }
 
     // 清理旧版本的分离存储
     oldVersionKeys.forEach((key) => {
       localStorage.removeItem(key)
-      console.info(`[Upgrade] 已清理旧存储: ${key}`)
     })
   }
 
@@ -196,7 +194,6 @@ class VersionManager {
   private performLogout(): void {
     try {
       useUserStore().logOut()
-      console.info('[Upgrade] 已执行升级后登出')
     } catch (error) {
       console.error('[Upgrade] 升级后登出失败:', error)
     }
@@ -232,7 +229,7 @@ class VersionManager {
         this.performLogout()
       }
 
-      console.info(`[Upgrade] 升级完成: ${storedVersion} → ${StorageConfig.CURRENT_VERSION}`)
+      // 升级完成
     } catch (error) {
       console.error('[Upgrade] 系统升级处理失败:', error)
     }
@@ -244,7 +241,6 @@ class VersionManager {
   async processUpgrade(): Promise<void> {
     // 跳过特定版本
     if (this.shouldSkipUpgrade()) {
-      console.debug('[Upgrade] 跳过版本升级检查')
       return
     }
 
@@ -253,13 +249,11 @@ class VersionManager {
     // 首次访问处理
     if (this.isFirstVisit(storedVersion)) {
       this.setStoredVersion(StorageConfig.CURRENT_VERSION)
-      // console.info('[Upgrade] 首次访问，已设置当前版本')
       return
     }
 
     // 版本相同，无需升级
     if (this.isSameVersion(storedVersion!)) {
-      // console.debug('[Upgrade] 版本相同，无需升级')
       return
     }
 
@@ -267,7 +261,6 @@ class VersionManager {
     const legacyStorage = this.findLegacyStorage()
     if (!legacyStorage.oldSysKey && legacyStorage.oldVersionKeys.length === 0) {
       this.setStoredVersion(StorageConfig.CURRENT_VERSION)
-      console.info('[Upgrade] 无旧数据，已更新版本号')
       return
     }
 

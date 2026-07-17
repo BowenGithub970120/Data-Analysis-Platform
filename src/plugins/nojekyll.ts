@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 // plugins/nojekyll.ts
 import fs from 'fs'
 import path from 'path'
@@ -19,7 +18,7 @@ export function createNoJekyllPlugin(outDir: string = 'docs') {
 
       // 创建 .nojekyll 文件
       fs.writeFileSync(nojekyllPath, '')
-      console.log(`✅ Created .nojekyll file in ${outDir}/ for GitHub Pages`)
+      // .nojekyll file created for GitHub Pages
     }
   }
 }

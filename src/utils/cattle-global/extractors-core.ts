@@ -1329,9 +1329,9 @@ export function extractInventoryByCountry(
       break
     }
     case 'australia': {
-      // aus_slaughter_v2 state 维度
+      // aus_slaughter_v2 state 维度（排除 Australia 全国总计行，避免与各州数据重复）
       const t = tbl(tables, 'aus_slaughter_v2').filter(
-        (r) => r.lstock_slaught === 'Cattle (excl. calves)'
+        (r) => r.lstock_slaught === 'Cattle (excl. calves)' && r.state !== 'Australia'
       )
       for (const r of t) {
         result.push({

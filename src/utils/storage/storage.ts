@@ -138,13 +138,11 @@ class StorageCompatibilityManager {
     try {
       // 优先检查新版本存储结构
       if (this.hasCurrentVersionStorage()) {
-        // console.debug('[Storage] 发现当前版本存储数据')
         return true
       }
 
       // 检查是否有任何版本的存储数据
       if (this.hasAnyVersionStorage()) {
-        // console.debug('[Storage] 发现其他版本存储数据，可能需要迁移')
         return true
       }
 
@@ -158,7 +156,6 @@ class StorageCompatibilityManager {
           return false
         }
         // 首次访问或访问静态路由，不需要登出
-        // console.debug('[Storage] 未发现存储数据，首次访问或访问静态路由')
         return true
       }
 
@@ -204,7 +201,6 @@ class StorageCompatibilityManager {
       const isEmpty = this.isStorageEmpty()
 
       if (isValid || isEmpty) {
-        // console.debug('[Storage] 存储兼容性检查通过')
         return true
       }
 

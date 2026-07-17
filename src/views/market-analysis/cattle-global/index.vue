@@ -94,6 +94,46 @@
     }
   }
 
+  /** 从已加载的 tab 数据中提取实际日期范围并更新 dateRange */
+  function syncDateRangeFromData(): void {
+    const data = cattleStore.dashboardData[activeTab.value] as Record<string, any> | undefined
+    if (!data) return
+
+    // 尝试从通用数据结构中提取日期范围
+    let minDate: string | null = null
+    let maxDate: string | null = null
+
+    // 遍历 overview.priceTrend 等常见日期字段
+    const dateFields = [
+      data?.overview?.priceTrend,
+      data?.price?.prices,
+      data?.production?.area,
+    ]
+    for (const arr of dateFields) {
+      if (!Array.isArray(arr) || arr.length === 0) continue
+      for (const item of arr) {
+        const d = item?.date || item?.report_date || item?.year
+        if (!d) continue
+        const dateStr = typeof d === 'number' ? String(d) : d
+        if (!minDate || dateStr < minDate) minDate = dateStr
+        if (!maxDate || dateStr > maxDate) maxDate = dateStr
+      }
+    }
+
+    if (minDate && maxDate) {
+      // 将提取的日期格式化为 YYYY-MM
+      const fmtMin = dayjs(minDate).startOf('month').format('YYYY-MM')
+      const fmtMax = dayjs(maxDate).endOf('month').format('YYYY-MM')
+      const current = dateRange.value
+      if (!current || current[0] !== fmtMin || current[1] !== fmtMax) {
+        dateRange.value = [fmtMin, fmtMax]
+        // 同步到 store（但不触发 watch 的 force reload，因为数据刚加载完）
+        cattleStore.displayDateStart = dayjs(fmtMin).startOf('month').format('YYYY-MM-DD')
+        cattleStore.displayDateEnd = dayjs(fmtMax).endOf('month').format('YYYY-MM-DD')
+      }
+    }
+  }
+
   function onDateRangeChange(val: [string, string] | null): void {
     if (val && val.length === 2) {
       cattleStore.displayDateStart = dayjs(val[0]).startOf('month').format('YYYY-MM-DD')
@@ -367,6 +407,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
   watch(dateRange, (newVal) => {
     onDateRangeChange(newVal)
   })
+
+  // 数据加载后同步日期范围到选择器
+  watch(
+    () => cattleStore.dashboardData[activeTab.value],
+    () => {
+      syncDateRangeFromData()
+    }
+  )
 </script>
 
 <style scoped lang="scss">

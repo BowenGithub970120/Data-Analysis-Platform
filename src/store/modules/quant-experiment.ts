@@ -21,7 +21,6 @@ export const useQuantExperimentStore = defineStore(
       try {
         experimentList.value = await repo.listExperiments()
       } catch (error: unknown) {
-        console.error('[quant-experiment->fetchExperiments] error:', error)
         experimentList.value = []
       } finally {
         loading.value = false
@@ -34,7 +33,6 @@ export const useQuantExperimentStore = defineStore(
         currentExperiment.value = await repo.getExperiment(id)
         return currentExperiment.value
       } catch (error: unknown) {
-        console.error('[quant-experiment->fetchExperiment] error:', error)
         currentExperiment.value = null
         return null
       } finally {

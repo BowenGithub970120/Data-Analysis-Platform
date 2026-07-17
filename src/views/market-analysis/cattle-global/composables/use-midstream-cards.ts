@@ -718,7 +718,7 @@ export function useMidstreamCards(
     o.push({
       k: 'au5',
       has: (d.midstream.inventoryByCountry?.length ?? 0) > 0 && countryId === 'australia',
-      t: 'AUS 屠宰按州（9 州 Cattle (excl. calves)）',
+      t: '澳大利亚屠宰按州（不含犊牛）',
       m: M.AUSM,
       h: '400px',
       o: computed(() => {

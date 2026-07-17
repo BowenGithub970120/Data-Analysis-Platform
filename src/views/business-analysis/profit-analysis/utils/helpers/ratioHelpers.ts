@@ -29,7 +29,7 @@ interface ItemWithRatio {
  * ```typescript
  * const payments = [{ ratio: 30 }, { ratio: 40 }]
  * const remaining = calculateRemainingRatio(payments, 'ratio')
- * console.log(remaining) // 输出: 30
+ * // remaining === 30
  * ```
  *
  * @example
@@ -37,7 +37,7 @@ interface ItemWithRatio {
  * // 比例超过100%的情况
  * const payments = [{ ratio: 60 }, { ratio: 50 }]
  * const remaining = calculateRemainingRatio(payments, 'ratio')
- * console.log(remaining) // 输出: 0
+ * // remaining === 0
  * ```
  */
 export function calculateRemainingRatio(
@@ -66,7 +66,7 @@ export function calculateRemainingRatio(
  * ```typescript
  * const payments = [{ ratio: 30 }, { ratio: 40 }]
  * const defaultRatio = calculateDefaultRatio(payments, 'ratio')
- * console.log(defaultRatio) // 输出: 30
+ * // defaultRatio === 30
  * ```
  *
  * @example
@@ -74,7 +74,7 @@ export function calculateRemainingRatio(
  * // 没有剩余比例的情况
  * const payments = [{ ratio: 60 }, { ratio: 40 }]
  * const defaultRatio = calculateDefaultRatio(payments, 'ratio')
- * console.log(defaultRatio) // 输出: null
+ * // defaultRatio === null
  * ```
  */
 export function calculateDefaultRatio(

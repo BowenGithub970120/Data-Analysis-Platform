@@ -156,7 +156,7 @@ export async function getWechatConfig(): Promise<BeefResponse<Record<string, unk
   try {
     return await get<BeefResponse<Record<string, unknown>>>('/wechat/config')
   } catch (error) {
-    console.error('[beef-cattle->getWechatConfig] request failed:', error)
+
     return { code: -1, data: undefined }
   }
 }
@@ -166,7 +166,7 @@ export async function saveWechatConfig(cookie: string, token: string): Promise<B
   try {
     return await post<BeefResponse>('/wechat/config', { cookie, token })
   } catch (error) {
-    console.error('[beef-cattle->saveWechatConfig] request failed:', error)
+
     return { code: -1 }
   }
 }
@@ -176,7 +176,7 @@ export async function testWechatConfig(): Promise<BeefResponse> {
   try {
     return await post<BeefResponse>('/wechat/test')
   } catch (error) {
-    console.error('[beef-cattle->testWechatConfig] request failed:', error)
+
     return { code: -1 }
   }
 }
@@ -204,7 +204,7 @@ export async function deleteWechatAccount(id: string | number): Promise<{ code: 
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     return res.json()
   } catch (error) {
-    console.error('[beef-cattle->res] request failed:', error)
+
     return { code: -1 }
   }
 }
@@ -214,7 +214,7 @@ export async function toggleWechatAccount(id: number, enabled: boolean): Promise
   try {
     return await post<BeefResponse>(`/wechat/accounts/${id}/toggle`, { enabled })
   } catch (error) {
-    console.error('[beef-cattle->toggleWechatAccount] request failed:', error)
+
     return { code: -1 }
   }
 }
@@ -240,7 +240,7 @@ export async function getFilterGroups(): Promise<{ code: number; data: FilterCon
     const res = await get<BeefResponse<FilterConfig[]>>('/filter/groups')
     return { code: res.code, data: res.data ?? [] }
   } catch (error) {
-    console.error('[beef-cattle->res] request failed:', error)
+
     return { code: -1, data: [] }
   }
 }
@@ -250,7 +250,7 @@ export async function getFilterRules(): Promise<BeefResponse<Record<string, unkn
   try {
     return await get<BeefResponse<Record<string, unknown>>>('/filter/spiders')
   } catch (error) {
-    console.error('[beef-cattle->getFilterRules] request failed:', error)
+
     return { code: -1, data: { configs: [], all_groups: [] } as unknown as Record<string, unknown> }
   }
 }
@@ -260,7 +260,7 @@ export async function createFilterGroup(data: Record<string, unknown>): Promise<
   try {
     return await post<BeefResponse>('/filter/groups', data)
   } catch (error) {
-    console.error('[beef-cattle->createFilterGroup] request failed:', error)
+
     return { code: -1 }
   }
 }
@@ -279,7 +279,7 @@ export async function updateFilterGroup(
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     return res.json()
   } catch (error) {
-    console.error('[beef-cattle->res] request failed:', error)
+
     return { code: -1 }
   }
 }
@@ -291,7 +291,7 @@ export async function deleteFilterGroup(id: number): Promise<{ code: number }> {
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     return res.json()
   } catch (error) {
-    console.error('[beef-cattle->res] request failed:', error)
+
     return { code: -1 }
   }
 }
@@ -310,7 +310,7 @@ export async function updateSpiderFilterConfig(
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     return res.json()
   } catch (error) {
-    console.error('[beef-cattle->res] request failed:', error)
+
     return { code: -1 }
   }
 }
@@ -320,7 +320,7 @@ export async function previewFilter(title: string, spiderName?: string): Promise
   try {
     return await post<BeefResponse>('/filter/preview', { title, spider_name: spiderName ?? '' })
   } catch (error) {
-    console.error('[beef-cattle->previewFilter] request failed:', error)
+
     return { code: -1 }
   }
 }
@@ -330,7 +330,7 @@ export async function getAiClassifierStatus(): Promise<BeefResponse> {
   try {
     return await get<BeefResponse>('/filter/ai/status')
   } catch (error) {
-    console.error('[beef-cattle->getAiClassifierStatus] request failed:', error)
+
     return { code: -1, data: undefined }
   }
 }
@@ -340,7 +340,7 @@ export async function saveAiConfig(config: Record<string, unknown>): Promise<Bee
   try {
     return await post<BeefResponse>('/filter/ai/config', config)
   } catch (error) {
-    console.error('[beef-cattle->saveAiConfig] request failed:', error)
+
     return { code: -1 }
   }
 }
@@ -350,7 +350,7 @@ export async function testAiClassifier(title: string): Promise<BeefResponse> {
   try {
     return await post<BeefResponse>('/filter/ai/test', { title })
   } catch (error) {
-    console.error('[beef-cattle->testAiClassifier] request failed:', error)
+
     return { code: -1 }
   }
 }
@@ -427,7 +427,7 @@ export async function batchDeleteArticles(
   try {
     return await post('/beef/articles/batch-delete', { ids })
   } catch (error) {
-    console.error('[beef-cattle->batchDeleteArticles] request failed:', error)
+
     return { code: -1 }
   }
 }
@@ -440,7 +440,7 @@ export async function getFilterOptions(): Promise<{
   try {
     return await get('/beef/articles/filter-options')
   } catch (error) {
-    console.error('[beef-cattle->getFilterOptions] request failed:', error)
+
     return { code: -1, data: { source: [], category: [], product_type: [] } }
   }
 }
@@ -582,7 +582,7 @@ export async function getSpiderSchedules(): Promise<{ code: number; data: Spider
     const res = await get<BeefResponse<SpiderConfig[]>>('/article-crawler/schedule/spiders')
     return { code: res.code, data: res.data ?? [] }
   } catch (error) {
-    console.error('[beef-cattle->res] request failed:', error)
+
     return { code: -1, data: [] }
   }
 }
@@ -599,7 +599,7 @@ export async function updateSpiderSchedule(
       interval_hours: intervalHours
     })
   } catch (error) {
-    console.error('[beef-cattle->updateSpiderSchedule] request failed:', error)
+
     return { code: -1 }
   }
 }
@@ -611,7 +611,7 @@ export async function initSpiderSchedules(defaultHours = 6): Promise<{ code: num
       default_interval_hours: defaultHours
     })
   } catch (error) {
-    console.error('[beef-cattle->initSpiderSchedules] request failed:', error)
+
     return { code: -1 }
   }
 }
@@ -626,7 +626,7 @@ export async function getTranslateStatus(): Promise<{
       '/translate/status'
     )
   } catch (error) {
-    console.error('[beef-cattle->getTranslateStatus] request failed:', error)
+
     return { code: -1, data: { configured: false, baidu: false, tencent: false } }
   }
 }
@@ -653,7 +653,7 @@ export async function getTranslateConfig(): Promise<{
       }>
     >('/translate/config')
   } catch (error) {
-    console.error('[beef-cattle->getTranslateConfig] request failed:', error)
+
     return { code: -1 }
   }
 }
@@ -665,7 +665,7 @@ export async function saveTranslateConfig(
   try {
     return await post<BeefResponse>('/translate/config', data)
   } catch (error) {
-    console.error('[beef-cattle->saveTranslateConfig] request failed:', error)
+
     return { code: -1, msg: '保存失败' }
   }
 }

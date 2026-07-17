@@ -127,15 +127,15 @@ export function extractExportByProducto(
   tables: Record<string, any[]>
 ): import('@/types/cattle-global').ExportByProductoItem[] {
   if (countryId !== 'uruguay') return []
-  // 改：返回月度时间序列（n1 = 顶层产品，如 "Carne bovina" / "Producto carnico bovino"）
+  // 使用 n4（最细粒度）作为产品分类，共 10 类（如 "Carnes chicas"、"Cuarto o corte..." 等）
+  // 翻译由 CountryTradeSection.vue 的 PRODUCTO_MAP 统一处理
   const t = tbl(tables, 'inac_exportacion_producto')
   const byDate: Record<string, Record<string, number>> = {}
   for (const r of t) {
     const yr = num(r.year)
     const mo = num(r.month)
     if (!yr || !mo) continue
-    // n1 是顶层产品分类（4 类常见：Carne bovina / Producto carnico bovino / Otros）
-    const cat = r.n1 || r.n2 || r.n3 || r.n4 || 'Otros'
+    const cat = r.n4 || r.n3 || r.n2 || r.n1 || 'Otros'
     const dk = normDate(`${yr}-${String(mo).padStart(2, '0')}`)
     if (!byDate[dk]) byDate[dk] = {}
     byDate[dk][cat] = (byDate[dk][cat] || 0) + num(r.usd_mil)

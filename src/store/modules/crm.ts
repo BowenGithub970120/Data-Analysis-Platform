@@ -95,7 +95,6 @@ export const useCrmStore = defineStore('crm', () => {
         pagination.total_pages = Math.ceil(res.total / pagination.page_size)
       }
     } catch (e) {
-      console.error('[crm] fetchCustomers error:', e)
       customers.value = []
     } finally {
       loading.value = false
@@ -109,7 +108,6 @@ export const useCrmStore = defineStore('crm', () => {
       const res = await repo.fetchCustomerById(id)
       return res || null
     } catch (e) {
-      console.error('[crm] fetchCustomerById error:', e)
       return null
     } finally {
       loading.value = false
@@ -127,7 +125,6 @@ export const useCrmStore = defineStore('crm', () => {
       if (newCustomer) customers.value.unshift(newCustomer)
       return newCustomer
     } catch (e) {
-      console.error('[crm] createCustomer error:', e)
       return null
     } finally {
       loading.value = false
@@ -149,7 +146,6 @@ export const useCrmStore = defineStore('crm', () => {
       }
       return updatedCustomer
     } catch (e) {
-      console.error('[crm] updateCustomer error:', e)
       return null
     } finally {
       loading.value = false
@@ -164,7 +160,6 @@ export const useCrmStore = defineStore('crm', () => {
       customers.value = customers.value.filter((c) => c.id !== id)
       return true
     } catch (e) {
-      console.error('[crm] deleteCustomer error:', e)
       return false
     } finally {
       loading.value = false
@@ -183,7 +178,6 @@ export const useCrmStore = defineStore('crm', () => {
         pagination.total_pages = Math.ceil(res.total / pagination.page_size)
       }
     } catch (e) {
-      console.error('[crm] fetchContacts error:', e)
       contacts.value = []
     } finally {
       loading.value = false
@@ -197,7 +191,6 @@ export const useCrmStore = defineStore('crm', () => {
       const res = await repo.fetchContactById(id)
       return res
     } catch (e) {
-      console.error('[crm] fetchContactById error:', e)
       return null
     } finally {
       loading.value = false
@@ -215,7 +208,6 @@ export const useCrmStore = defineStore('crm', () => {
       contacts.value.unshift(newContact)
       return newContact
     } catch (e) {
-      console.error('[crm] createContact error:', e)
       return null
     } finally {
       loading.value = false
@@ -237,7 +229,6 @@ export const useCrmStore = defineStore('crm', () => {
       }
       return updatedContact
     } catch (e) {
-      console.error('[crm] updateContact error:', e)
       return null
     } finally {
       loading.value = false
@@ -252,7 +243,6 @@ export const useCrmStore = defineStore('crm', () => {
       contacts.value = contacts.value.filter((c) => c.id !== id)
       return true
     } catch (e) {
-      console.error('[crm] deleteContact error:', e)
       return false
     } finally {
       loading.value = false
@@ -266,7 +256,6 @@ export const useCrmStore = defineStore('crm', () => {
       const res = await repo.fetchCategories()
       categories.value = res || []
     } catch (e) {
-      console.error('[crm] fetchCategories error:', e)
       categories.value = []
     } finally {
       loading.value = false
@@ -285,7 +274,6 @@ export const useCrmStore = defineStore('crm', () => {
       categories.value.unshift(newCategory)
       return newCategory
     } catch (e) {
-      console.error('[crm] createCategory error:', e)
       return null
     } finally {
       loading.value = false
@@ -307,7 +295,6 @@ export const useCrmStore = defineStore('crm', () => {
       }
       return updatedCategory
     } catch (e) {
-      console.error('[crm] updateCategory error:', e)
       return null
     } finally {
       loading.value = false
@@ -322,7 +309,6 @@ export const useCrmStore = defineStore('crm', () => {
       categories.value = categories.value.filter((c) => c.id !== id)
       return true
     } catch (e) {
-      console.error('[crm] deleteCategory error:', e)
       return false
     } finally {
       loading.value = false

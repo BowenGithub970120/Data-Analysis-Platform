@@ -62,14 +62,7 @@
       chart = echarts.init(containerRef.value)
       if (props.option && Object.keys(props.option).length > 0) {
         // 初始化用 notMerge: true 确保干净状态
-        console.log('[EChartsWrapper] initChart setOption', JSON.stringify({
-          xAxisType: (props.option as any).xAxis?.type,
-          seriesLen: (props.option as any).series?.length,
-          firstSeriesType: (props.option as any).series?.[0]?.type,
-          firstSeriesDataLen: (props.option as any).series?.[0]?.data?.length,
-        }))
         chart.setOption(cloneOption(props.option), true)
-        console.log('[EChartsWrapper] initChart setOption OK, canvas count:', containerRef.value?.querySelectorAll('canvas').length)
         lastOptionFingerprint = computeFingerprint(props.option)
         lastSeriesKey = computeSeriesKey(props.option)
       }

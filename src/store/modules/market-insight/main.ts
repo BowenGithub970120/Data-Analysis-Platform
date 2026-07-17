@@ -298,7 +298,6 @@ export const useMarketInsightStore = defineStore(
         }
         diagnosticsBootstrap.value = data
       } catch (err) {
-        console.error('[market-insight] loadBootstrap 异常:', err)
       } finally {
         diagnosticsBootstrapLoading.value = false
       }
@@ -320,7 +319,6 @@ export const useMarketInsightStore = defineStore(
       if (availableColumns.value.length > 0) return // 已加载则跳过
       const { data, error } = await getMarketInsightAvailableColumns()
       if (error) {
-        console.error('[market-insight] 加载可用特征列失败:', error)
         return
       }
       availableColumns.value = data ?? []
@@ -330,7 +328,6 @@ export const useMarketInsightStore = defineStore(
       if (!forceRefresh && featureColumnSchema.value?.feature_tree?.length) return
       const { data, error } = await getMarketInsightFeatureColumnSchema()
       if (error) {
-        console.error('[market-insight] 加载特征列 schema 失败:', error)
         return
       }
       featureColumnSchema.value = data
@@ -346,7 +343,6 @@ export const useMarketInsightStore = defineStore(
         if (error || !data) return
         modelResults.value = data
       } catch (error: unknown) {
-        console.error('[main->seedModelResults] error:', error)
         // 静默失败，不影响页面
       }
     }

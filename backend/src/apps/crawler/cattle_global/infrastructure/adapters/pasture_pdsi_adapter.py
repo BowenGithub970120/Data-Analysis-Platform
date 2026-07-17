@@ -26,6 +26,7 @@ import json as _json
 import logging
 import re
 import sqlite3
+from datetime import datetime
 
 import aiohttp
 
@@ -181,7 +182,7 @@ async def fetch_pasture_pdsi(source_db_path: str) -> dict:
 
                     # NCDC CAG API URL 格式：
                     # /statewide/time-series/{cag_code}-pdsi-all-{start_month}-{start_year}-{end_year}.json
-                    url = f"{API_BASE}/{cag_code}-pdsi-all-1-{start_year}-2026.json"
+                    url = f"{API_BASE}/{cag_code}-pdsi-all-1-{start_year}-{datetime.now().year}.json"
 
                     async with session.get(url) as resp:
                         if resp.status != 200:

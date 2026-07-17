@@ -135,7 +135,7 @@ export async function loadRolesFromDatabase(supabaseClient: {
     }
 
     if (updatedCount > 0) {
-      console.info(`[ROLES] 已从数据库加载 ${updatedCount} 个角色配置`)
+      // 已从数据库加载角色配置
     } else {
       console.warn(
         '[ROLES] 数据库中未匹配到已知角色代码（R_SUPER/R_ADMIN/R_USER），请核对 roles 表数据'

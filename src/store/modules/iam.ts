@@ -57,7 +57,6 @@ export const useIamStore = defineStore(
         isAuthenticated.value = true
         return res
       } catch (e) {
-        console.error('[iam] login error:', e)
         throw e
       } finally {
         loading.value = false
@@ -70,7 +69,6 @@ export const useIamStore = defineStore(
       try {
         await repo.logout()
       } catch (e) {
-        console.error('[iam] logout error:', e)
       } finally {
         currentUser.value = null
         isAuthenticated.value = false
@@ -86,7 +84,6 @@ export const useIamStore = defineStore(
         const res = await repo.register(params)
         return res
       } catch (e) {
-        console.error('[iam] register error:', e)
         throw e
       } finally {
         loading.value = false
@@ -103,7 +100,6 @@ export const useIamStore = defineStore(
         isAuthenticated.value = true
         return res
       } catch (e) {
-        console.error('[iam] fetchCurrentUser error:', e)
         // Token 可能已过期，清除状态
         token.value = ''
         isAuthenticated.value = false
@@ -121,7 +117,6 @@ export const useIamStore = defineStore(
         users.value = res.data || []
         return res
       } catch (e) {
-        console.error('[iam] fetchUsers error:', e)
         throw e
       } finally {
         loading.value = false
@@ -135,7 +130,6 @@ export const useIamStore = defineStore(
         const res = await repo.fetchUserById(userId)
         return res
       } catch (e) {
-        console.error('[iam] fetchUserById error:', e)
         throw e
       } finally {
         loading.value = false
@@ -149,7 +143,6 @@ export const useIamStore = defineStore(
         const res = await repo.createUser(params)
         return res
       } catch (e) {
-        console.error('[iam] createUser error:', e)
         throw e
       } finally {
         loading.value = false
@@ -167,7 +160,6 @@ export const useIamStore = defineStore(
         }
         return res
       } catch (e) {
-        console.error('[iam] updateUser error:', e)
         throw e
       } finally {
         loading.value = false
@@ -183,7 +175,6 @@ export const useIamStore = defineStore(
         users.value = users.value.filter((u) => u.id !== userId)
         return res
       } catch (e) {
-        console.error('[iam] deleteUser error:', e)
         throw e
       } finally {
         loading.value = false
@@ -198,7 +189,6 @@ export const useIamStore = defineStore(
         roles.value = res
         return res
       } catch (e) {
-        console.error('[iam] fetchRoles error:', e)
         throw e
       } finally {
         loading.value = false
@@ -213,7 +203,6 @@ export const useIamStore = defineStore(
         permissions.value = res
         return res
       } catch (e) {
-        console.error('[iam] fetchPermissions error:', e)
         throw e
       } finally {
         loading.value = false
@@ -227,7 +216,6 @@ export const useIamStore = defineStore(
         const res = await repo.assignRole(params.userId, params.roleId)
         return res
       } catch (e) {
-        console.error('[iam] assignRole error:', e)
         throw e
       } finally {
         loading.value = false
@@ -241,7 +229,6 @@ export const useIamStore = defineStore(
         const res = await repo.revokeRole(userId, roleId)
         return res
       } catch (e) {
-        console.error('[iam] revokeRole error:', e)
         throw e
       } finally {
         loading.value = false

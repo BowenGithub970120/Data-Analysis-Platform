@@ -222,15 +222,16 @@
 
     &:hover {
       color: var(--art-primary, #5b8def);
-      background: var(--art-primary-10, rgb(91 141 239 / 10%));
-      border-color: var(--art-primary, #5b8def);
+      background: rgb(91 141 239 / 8%);
+      border-color: rgb(91 141 239 / 30%);
     }
 
     &--active {
       font-weight: 600;
-      color: var(--art-primary, #5b8def);
-      background: var(--art-primary-10, rgb(91 141 239 / 10%));
+      color: #fff;
+      background: var(--art-primary, #5b8def);
       border-color: var(--art-primary, #5b8def);
+      box-shadow: 0 2px 6px rgb(91 141 239 / 25%);
     }
   }
 

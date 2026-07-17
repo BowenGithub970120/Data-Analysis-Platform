@@ -24,7 +24,6 @@
  *   <div v-highlight>
  *     <pre><code class="language-javascript">
  *       const hello = 'world';
- *       console.log(hello);
  *     </code></pre>
  *   </div>
  * </template>

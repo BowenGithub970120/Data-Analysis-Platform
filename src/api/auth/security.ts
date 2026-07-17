@@ -73,8 +73,7 @@ export async function fetchLoginLogsList(params?: {
       startTime: params?.startTime,
       endTime: params?.endTime
     })
-  } catch (error) {
-    console.error('[security->size] request failed:', error)
+  } catch {
     return { records: [], total: 0, current, size }
   }
 }

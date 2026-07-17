@@ -176,7 +176,6 @@ export const useQuantBacktestStore = defineStore(
       try {
         await repo.deleteBacktestRecord(id)
       } catch (error: unknown) {
-        console.error('[quant-backtest->deleteBacktestRecord] error:', error)
         // 静默降级：本地删除成功即可
       }
     }
@@ -196,7 +195,6 @@ export const useQuantBacktestStore = defineStore(
         backtestHistory.value = remoteList.slice(0, MAX_BACKTEST_HISTORY)
         return remoteList
       } catch (error: unknown) {
-        console.error('[quant-backtest->remoteList] error:', error)
         return backtestHistory.value
       }
     }
@@ -236,7 +234,6 @@ export const useQuantBacktestStore = defineStore(
           note: record.note
         })
       } catch (error: unknown) {
-        console.error('[quant-backtest->unknown] error:', error)
         // 后端 API 不可用时静默降级
       }
     }

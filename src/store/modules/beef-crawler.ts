@@ -143,7 +143,6 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
       stats.categories = data.categories ?? []
       stats.sources = data.sources ?? []
     } catch (error: unknown) {
-      console.error('[beef-crawler->data] error:', error)
     }
   }
 
@@ -164,7 +163,6 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
         message: data.message ?? data.msg ?? ''
       })
     } catch (error: unknown) {
-      console.error('[beef-crawler->data] error:', error)
     }
   }
 
@@ -181,7 +179,6 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
         spider_progress: data.spider_progress ?? {}
       })
     } catch (error: unknown) {
-      console.error('[beef-crawler->data] error:', error)
     }
   }
 
@@ -197,7 +194,6 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
       )
       if (logs.value.length > 500) logs.value = logs.value.slice(-500)
     } catch (error: unknown) {
-      console.error('[beef-crawler->data] error:', error)
     }
   }
 
@@ -208,7 +204,6 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
       Object.assign(schedulerConfig, data)
       scheduleEnabled.value = data.enabled ?? false
     } catch (error: unknown) {
-      console.error('[beef-crawler->data] error:', error)
     }
   }
 
@@ -224,7 +219,6 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
       }
       return result
     } catch (error: unknown) {
-      console.error('[beef-crawler->result] error:', error)
       return { code: -1, data: null, msg: '保存失败' }
     }
   }
@@ -234,7 +228,6 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
     try {
       return await repo.startCrawl(params)
     } catch (error: unknown) {
-      console.error('[beef-crawler->triggerCrawl] error:', error)
       return { code: -1, data: null, msg: '启动失败' }
     }
   }
@@ -244,7 +237,6 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
     try {
       return await repo.abortCrawl()
     } catch (error: unknown) {
-      console.error('[beef-crawler->stopCrawl] error:', error)
       return { code: -1, data: null, msg: '停止失败' }
     }
   }

@@ -132,7 +132,6 @@ export const useDataCenterStore = defineStore('datacenter', () => {
         pagination.total_pages = Math.ceil(data.total / pagination.page_size)
       }
     } catch (error) {
-      console.error('Failed to fetch data sources:', error)
       dataSources.value = []
     } finally {
       loading.value = false
@@ -146,7 +145,6 @@ export const useDataCenterStore = defineStore('datacenter', () => {
       const data = await repo.fetchDataSourceById(id)
       return data
     } catch (error) {
-      console.error('Failed to fetch data source by id:', error)
       return null
     } finally {
       loading.value = false
@@ -161,7 +159,6 @@ export const useDataCenterStore = defineStore('datacenter', () => {
       await fetchDataSources()
       return { code: 0, data, msg: '创建成功' }
     } catch (error) {
-      console.error('Failed to create data source:', error)
       return { code: -1, data: null, msg: '创建失败' }
     } finally {
       loading.value = false
@@ -176,7 +173,6 @@ export const useDataCenterStore = defineStore('datacenter', () => {
       await fetchDataSources()
       return { code: 0, data, msg: '更新成功' }
     } catch (error) {
-      console.error('Failed to update data source:', error)
       return { code: -1, data: null, msg: '更新失败' }
     } finally {
       loading.value = false
@@ -191,7 +187,6 @@ export const useDataCenterStore = defineStore('datacenter', () => {
       await fetchDataSources()
       return { code: 0, data, msg: '删除成功' }
     } catch (error) {
-      console.error('Failed to delete data source:', error)
       return { code: -1, data: null, msg: '删除失败' }
     } finally {
       loading.value = false
@@ -209,7 +204,6 @@ export const useDataCenterStore = defineStore('datacenter', () => {
         pagination.total_pages = Math.ceil(data.total / pagination.page_size)
       }
     } catch (error) {
-      console.error('Failed to fetch data tables:', error)
       dataTables.value = []
     } finally {
       loading.value = false
@@ -223,7 +217,6 @@ export const useDataCenterStore = defineStore('datacenter', () => {
       const data = await repo.fetchDataTableById(id)
       return data
     } catch (error) {
-      console.error('Failed to fetch data table by id:', error)
       return null
     } finally {
       loading.value = false
@@ -239,7 +232,6 @@ export const useDataCenterStore = defineStore('datacenter', () => {
       await fetchDataTables()
       return { code: 0, data, msg: '创建成功' }
     } catch (error) {
-      console.error('Failed to create data table:', error)
       return { code: -1, data: null, msg: '创建失败' }
     } finally {
       loading.value = false
@@ -255,7 +247,6 @@ export const useDataCenterStore = defineStore('datacenter', () => {
       await fetchDataTables()
       return { code: 0, data, msg: '更新成功' }
     } catch (error) {
-      console.error('Failed to update data table:', error)
       return { code: -1, data: null, msg: '更新失败' }
     } finally {
       loading.value = false
@@ -270,7 +261,6 @@ export const useDataCenterStore = defineStore('datacenter', () => {
       await fetchDataTables()
       return { code: 0, data, msg: '删除成功' }
     } catch (error) {
-      console.error('Failed to delete data table:', error)
       return { code: -1, data: null, msg: '删除失败' }
     } finally {
       loading.value = false
@@ -288,7 +278,6 @@ export const useDataCenterStore = defineStore('datacenter', () => {
         pagination.total_pages = Math.ceil(data.total / pagination.page_size)
       }
     } catch (error) {
-      console.error('Failed to fetch sync tasks:', error)
       syncTasks.value = []
     } finally {
       loading.value = false
@@ -303,7 +292,6 @@ export const useDataCenterStore = defineStore('datacenter', () => {
       await fetchSyncTasks()
       return { code: 0, data, msg: '创建成功' }
     } catch (error) {
-      console.error('Failed to create sync task:', error)
       return { code: -1, data: null, msg: '创建失败' }
     } finally {
       loading.value = false
@@ -318,7 +306,6 @@ export const useDataCenterStore = defineStore('datacenter', () => {
       await fetchSyncTasks()
       return { code: 0, data, msg: '更新成功' }
     } catch (error) {
-      console.error('Failed to update sync task:', error)
       return { code: -1, data: null, msg: '更新失败' }
     } finally {
       loading.value = false
@@ -333,7 +320,6 @@ export const useDataCenterStore = defineStore('datacenter', () => {
       await fetchSyncTasks()
       return { code: 0, data, msg: '任务已触发' }
     } catch (error) {
-      console.error('Failed to run sync task:', error)
       return { code: -1, data: null, msg: '触发失败' }
     } finally {
       loading.value = false

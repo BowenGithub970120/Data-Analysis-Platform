@@ -53,7 +53,6 @@ export const useQuantWorkflowStore = defineStore(
       try {
         workflowList.value = await repo.listWorkflows()
       } catch (error: unknown) {
-        console.error('[quant-workflow->fetchWorkflows] error:', error)
         workflowList.value = []
       } finally {
         loading.value = false
@@ -95,7 +94,6 @@ export const useQuantWorkflowStore = defineStore(
       try {
         runStatus.value = await repo.getWorkflowRun(runId)
       } catch (error: unknown) {
-        console.error('[quant-workflow->fetchWorkflowRun] error:', error)
         runStatus.value = null
       }
     }
@@ -108,7 +106,6 @@ export const useQuantWorkflowStore = defineStore(
       try {
         nodeTypes.value = await repo.listNodeTypes()
       } catch (error: unknown) {
-        console.error('[quant-workflow->loadNodeTypes] error:', error)
         // 后端可能尚未实现此接口，静默忽略
         nodeTypes.value = []
       }

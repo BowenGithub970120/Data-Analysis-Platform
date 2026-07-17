@@ -46,7 +46,7 @@
   import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
   import {
-    buildCumulativeLineChart,
+    buildMultiLineChart,
     buildAreaChart,
     buildDualAxisLineChart
   } from '@/utils/cattle-global/echarts-builder'
@@ -63,8 +63,8 @@
   // A3: COMTRADE 出口
   const comtradeExportOption = computed(() => {
     if (!props.data?.comtradeExport.length) return null
-    // 累计折线图：按品类逐年累计出口金额
-    return buildCumulativeLineChart(props.data.comtradeExport, '', {
+    // 多线折线图：按品类展示每年出口金额（后端数据为各年独立值，非累计值）
+    return buildMultiLineChart(props.data.comtradeExport, '', {
       frequency: '年度',
       source: 'UN Comtrade',
       unit: 'USD'
@@ -74,8 +74,8 @@
   // A4: COMTRADE 进口
   const comtradeImportOption = computed(() => {
     if (!props.data?.comtradeImport.length) return null
-    // 累计折线图：按品类逐年累计进口金额
-    return buildCumulativeLineChart(props.data.comtradeImport, '', {
+    // 多线折线图：按品类展示每年进口金额（后端数据为各年独立值，非累计值）
+    return buildMultiLineChart(props.data.comtradeImport, '', {
       frequency: '年度',
       source: 'UN Comtrade',
       unit: 'USD'

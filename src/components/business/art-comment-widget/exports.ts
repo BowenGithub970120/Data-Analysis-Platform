@@ -36,11 +36,11 @@
  * ])
  *
  * const handleSubmit = (form) => {
- *   console.log('发布评论', form)
+ *   // 发布评论逻辑
  * }
  *
  * const handleReply = (commentId, author, content) => {
- *   console.log('回复评论', commentId, author, content)
+ *   // 回复评论逻辑
  * }
  * </script>
  * ```

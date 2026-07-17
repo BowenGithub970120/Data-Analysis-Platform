@@ -5,7 +5,7 @@
   （NASS 存栏3个子图已删除 — NASS API 对 INVENTORY 类查询返回的 Value 全为 NULL，无可用数据）
 -->
 <template>
-  <ChainSection chain="live-cattle" title="养殖与存栏" :count="subChartCount" :open="true">
+  <ChainSection chain="live-cattle" title="S2 养殖与存栏" :count="subChartCount" :open="true">
     <!-- 育肥牛拍卖 -->
     <FeederCattleSection
       v-if="data?.usaExtended?.feederCattleMkt"

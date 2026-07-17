@@ -54,8 +54,7 @@ export async function fetchOnlineUsers(params?: {
       user_email: params?.user_email,
       status: params?.status
     })
-  } catch (error) {
-    console.error('[monitor->size] request failed:', error)
+  } catch {
     return { records: [], total: 0, current, size }
   }
 }
@@ -125,8 +124,7 @@ export async function fetchOperationLogs(params?: {
       startTime: params?.startTime,
       endTime: params?.endTime
     })
-  } catch (error) {
-    console.error('[monitor->size] request failed:', error)
+  } catch {
     return { records: [], total: 0, current, size }
   }
 }
@@ -186,8 +184,7 @@ export async function fetchLoginLogs(params?: {
       startTime: params?.startTime,
       endTime: params?.endTime
     })
-  } catch (error) {
-    console.error('[monitor->size] request failed:', error)
+  } catch {
     return { records: [], total: 0, current, size }
   }
 }
@@ -228,8 +225,7 @@ export async function fetchSystemLogs(params?: {
       startTime: params?.startTime,
       endTime: params?.endTime
     })
-  } catch (error) {
-    console.error('[monitor->size] request failed:', error)
+  } catch {
     return { records: [], total: 0, current, size }
   }
 }
@@ -487,8 +483,7 @@ export async function fetchHealthCheck(): Promise<HealthCheck> {
     const { error } = await supabase.from('app_users').select('id', { count: 'exact', head: true })
     const latency = Date.now() - start
     return { status: error ? 'degraded' : 'ok', database: !error, latency }
-  } catch (error) {
-    console.error('[monitor->latency] request failed:', error)
+  } catch {
     return { status: 'error', database: false, latency: 0 }
   }
 }

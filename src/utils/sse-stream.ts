@@ -11,18 +11,11 @@
  * - 断点续传（Last-Event-ID）
  *
  * 用法：
- * ```ts
- * const controller = await createSSEStream<MyEvent>(url, body, {
- *   onMessage: (e) => console.log(e),
- *   onResult: (r) => console.log('result', r),
- *   onProgress: (p) => console.log(`${p}%`),
- *   onError: (err) => console.error(err),
- *   onDone: () => console.log('done'),
- * }, {
- *   connectTimeout: 15000,
- *   idleTimeout: 120000
- * })
- * // 取消
+ * ```
+ * const controller = await createSSEStream(url, body, {
+ *   onMessage: (e) => {}, onResult: (r) => {},
+ *   onProgress: (p) => {}, onError: (err) => {}, onDone: () => {}
+ * }, { connectTimeout: 15000, idleTimeout: 120000 })
  * await controller.cancel()
  * ```
  */

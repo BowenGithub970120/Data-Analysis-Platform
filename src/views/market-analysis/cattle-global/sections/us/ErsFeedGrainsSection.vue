@@ -42,6 +42,15 @@
 
   defineOptions({ name: 'ErsFeedGrainsSection' })
 
+  const COMMODITY_CN: Record<string, string> = {
+    'Corn': '玉米',
+    'Sorghum': '高粱',
+    'Barley': '大麦',
+    'Oats': '燕麦',
+    'Wheat': '小麦',
+    'Soybeans': '大豆',
+  }
+
   const props = defineProps<{
     data?: ErsFeedGrainPoint[] | null
     loading?: boolean
@@ -82,7 +91,7 @@
           return point ? point.value : null
         })
         return {
-          name: comm,
+          name: COMMODITY_CN[comm] || comm,
           type: 'bar' as const,
           data,
           itemStyle: { color: colors[idx % colors.length], borderRadius: [4, 4, 0, 0] }
@@ -154,7 +163,7 @@
       const yearMap = groups.get(comm)!
       const data = years.map((yr) => yearMap.get(yr) ?? null)
       return {
-        name: comm,
+        name: COMMODITY_CN[comm] || comm,
         type: 'bar' as const,
         data,
         itemStyle: { color: colors[idx % colors.length], borderRadius: [4, 4, 0, 0] }

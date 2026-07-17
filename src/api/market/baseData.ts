@@ -60,8 +60,7 @@ export async function getCountryPaymentDays(country: string): Promise<number> {
   try {
     const data = await baseDataGet(`/countries/${encodeURIComponent(country)}`)
     return data?.default_payment_days ?? 0
-  } catch (error) {
-    console.error('[baseData->data] request failed:', error)
+  } catch {
     return 0
   }
 }
@@ -87,8 +86,7 @@ export async function getVatRateByCategory(category: string): Promise<number> {
     const data = await baseDataGet('/products', { product_name: category })
     const rows = normalizeRows<{ vat_rate?: number }>(data)
     return rows[0]?.vat_rate ?? 0.09
-  } catch (error) {
-    console.error('[baseData->rows] request failed:', error)
+  } catch {
     return 0.09
   }
 }
@@ -131,8 +129,7 @@ export async function getPaymentBanks(): Promise<PaymentBankItem[]> {
     const data = await baseDataGet('/payment-banks')
     const rows = normalizeRows<{ bank_name: string }>(data)
     return rows.map((r) => ({ name: r.bank_name, enabled: true }))
-  } catch (error) {
-    console.error('[baseData->rows] request failed:', error)
+  } catch {
     const fallbackData = await baseDataGet('/banks')
     const fallbackRows = normalizeRows<{ bank_name: string }>(fallbackData)
     return fallbackRows.map((r) => ({ name: r.bank_name, enabled: true }))
@@ -149,8 +146,7 @@ export async function getBankFeeInfo(bankName: string): Promise<BankFeeInfo> {
       电报费: row?.telegram_fee ?? 0,
       优惠点差: row?.discount_spread ?? 0
     }
-  } catch (error) {
-    console.error('[baseData->row] request failed:', error)
+  } catch {
     return { 费率: 0.001, 最低: 0, 最高: 0, 电报费: 0, 优惠点差: 0 }
   }
 }
@@ -177,8 +173,7 @@ export async function getTaxRates(
       tariff_rate: row?.tariff_rate ?? 0.12,
       vat_rate: row?.vat_rate ?? 0.09
     }
-  } catch (error) {
-    console.error('[baseData->row] request failed:', error)
+  } catch {
     return { tariff_rate: 0.12, vat_rate: 0.09 }
   }
 }
@@ -206,8 +201,7 @@ export async function getCustomerPenaltyRate(customerName: string): Promise<numb
   try {
     const data = await baseDataGet(`/customers/${encodeURIComponent(customerName)}`)
     return data?.default_penalty_rate ?? 0
-  } catch (error) {
-    console.error('[baseData->data] request failed:', error)
+  } catch {
     return 0
   }
 }

@@ -100,7 +100,7 @@
   <ChainSection
     v-else
     chain="downstream"
-    :title="chainTitle || '下游 · 价格与期货'"
+    :title="chainTitle || '下游 · 消费与价格'"
     :count="chartCount"
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"

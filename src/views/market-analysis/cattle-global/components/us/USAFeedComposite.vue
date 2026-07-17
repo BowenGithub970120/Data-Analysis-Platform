@@ -1,11 +1,11 @@
 <!--
   USAFeedComposite — 美国 S1 饲料段 Composite
-  合并6个子图：ForageSection + NassCropProgressSection
+  合并5个子图：ForageSection
   + DroughtMonitorChart + FeedlotCostChart + ErsFeedGrainsSection + GrainFuturesSection
   外层包裹1个 ChainSection("饲料与投入品")，对齐 NavBar。
 -->
 <template>
-  <ChainSection chain="feed" title="饲料与投入品" :count="subChartCount" :open="true">
+  <ChainSection chain="feed" title="S1 饲料与投入品" :count="subChartCount" :open="true">
     <!-- FAO 饲料原料价格（通用 ForageSection） -->
     <ForageSection
       v-if="data"
@@ -13,15 +13,6 @@
       :country-id="countryId || 'usa'"
       :open="true"
       :embedded="true"
-    />
-
-    <!-- NASS 作物进度 -->
-    <NassCropProgressSection
-      v-if="data?.usaExtended?.nassCropProgress !== undefined || loading"
-      :data="data.usaExtended.nassCropProgress"
-      :loading="loading"
-      :error="error"
-      :open="true"
     />
 
     <!-- 干旱监测 -->
@@ -64,7 +55,6 @@
   import { computed } from 'vue'
   import ChainSection from '../charts/ChainSection.vue'
   import ForageSection from '../forage/ForageSection.vue'
-  import NassCropProgressSection from '../../sections/us/NassCropProgressSection.vue'
   import DroughtMonitorChart from '../../sections/us/DroughtMonitorChart.vue'
   import FeedlotCostChart from '../../sections/us/FeedlotCostChart.vue'
   import ErsFeedGrainsSection from '../../sections/us/ErsFeedGrainsSection.vue'
@@ -97,7 +87,6 @@
     let count = 0
     const ext = props.data?.usaExtended
     if (props.data) count++ // ForageSection
-    if (ext?.nassCropProgress !== undefined) count++
     if (ext?.drought?.length) count++
     if (ext?.marketDepth?.feedlotCost !== undefined) count++
     if (ext?.ersFeedGrains?.length) count++

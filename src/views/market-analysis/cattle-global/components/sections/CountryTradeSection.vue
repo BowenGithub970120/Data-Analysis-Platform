@@ -74,7 +74,7 @@
   <ChainSection
     v-else
     chain="downstream"
-    :title="chainTitle || '出口快照'"
+    :title="chainTitle || '贸易 · 出口流向'"
     :count="chartCount"
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"
@@ -242,8 +242,30 @@
     USMCA: '美墨加协定区'
   }
   const PRODUCTO_MAP: Record<string, string> = {
+    // ── n1 层级 ──
     'Carne bovina': '牛肉',
     'Producto carnico bovino': '牛肉产品',
+    // ── n2 层级 ──
+    Refrigerada: '冷藏',
+    // ── n3 层级 ──
+    Congelada: '冷冻',
+    Congelado: '冷冻',
+    Enfriada: '冷鲜',
+    'Cocido-congelado': '熟制冷冻',
+    Conserva: '罐装',
+    'Humedad controlada': '控湿',
+    // ── n4 层级 ──
+    'Canal, media canal, cuarto compensado, cuarto combinado con hueso': '胴体/半胴体/四分体(带骨)',
+    'Canal, media canal, cuarto compensado, cuarto combinado sin hueso': '胴体/半胴体/四分体(去骨)',
+    'Carnes chicas': '小块肉',
+    'Cuarto o corte del delantero con hueso': '前部四分体/切块(带骨)',
+    'Cuarto o corte del delantero sin hueso': '前部四分体/切块(去骨)',
+    'Cuarto o corte del trasero con hueso': '后部四分体/切块(带骨)',
+    'Cuarto o corte del trasero sin hueso': '后部四分体/切块(去骨)',
+    Generico: '通用',
+    'Otras carnes con hueso': '其他带骨肉',
+    'Otras carnes sin hueso': '其他去骨肉',
+    // ── 通用 ──
     Menudencias: '内脏',
     Despojos: '杂碎',
     Otros: '其他'

@@ -274,7 +274,7 @@ function createGenericCountrySections(countryId: string): ChainSectionConfig[] {
       title: 'S2 养殖',
       defaultOpen: true,
       component: CountryUpstreamSection,
-      props: { mode: SECTION_KEYS.LIVE_CATTLE, countryId }
+      props: { mode: SECTION_KEYS.LIVE_CATTLE, countryId, chainTitle: 'S2 养殖' }
     },
     {
       key: SECTION_KEYS.SLAUGHTER,
@@ -282,7 +282,7 @@ function createGenericCountrySections(countryId: string): ChainSectionConfig[] {
       title: 'S3 屠宰',
       defaultOpen: true,
       component: CountryMidstreamSection,
-      props: { countryId }
+      props: { countryId, chainTitle: 'S3 屠宰' }
     },
     {
       key: SECTION_KEYS.BEEF_PRICE,
@@ -290,7 +290,7 @@ function createGenericCountrySections(countryId: string): ChainSectionConfig[] {
       title: 'S4 消费',
       defaultOpen: true,
       component: CountryDownstreamSection,
-      props: { countryId }
+      props: { countryId, chainTitle: 'S4 消费' }
     },
     {
       key: SECTION_KEYS.EXPORT,
@@ -298,7 +298,7 @@ function createGenericCountrySections(countryId: string): ChainSectionConfig[] {
       title: 'S5 出口',
       defaultOpen: true,
       component: CountryTradeSection,
-      props: { countryId }
+      props: { countryId, chainTitle: 'S5 出口' }
     }
   ])
 }

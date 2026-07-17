@@ -5,7 +5,7 @@
   注：UsaMarketDepthSection 已移除，其图表（WeeklySlaughter / FeedlotCost）与 S1/S3 段重复
 -->
 <template>
-  <ChainSection chain="export" title="出口贸易" :count="data ? 1 : 0" :open="true">
+  <ChainSection chain="export" title="S5 出口贸易" :count="data ? 1 : 0" :open="true">
     <!-- 出口快照（通用组件） -->
     <CountryTradeSection
       v-if="data"

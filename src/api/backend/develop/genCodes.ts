@@ -223,8 +223,7 @@ export async function fetchGenCodesSelects(): Promise<GenCodeSelects> {
   try {
     const data = await api.get<GenCodeSelects>('/selects')
     return { ...STATIC_SELECTS, ...(data || {}) }
-  } catch (error) {
-    console.error('[genCodes->data] request failed:', error)
+  } catch {
     return STATIC_SELECTS
   }
 }

@@ -101,7 +101,6 @@ async function getDashboardMetrics(): Promise<DashboardMetricsResponse | null> {
   try {
     return await fetchDashboardMetrics()
   } catch (error) {
-    console.error('[dashboard->getDashboardMetrics] request failed:', error)
     return null
   }
 }
@@ -110,8 +109,7 @@ async function getDashboardMetrics(): Promise<DashboardMetricsResponse | null> {
 async function getSchedulerStatus(): Promise<SchedulerStatus | null> {
   try {
     return await schedulerApi.get<SchedulerStatus>('/status')
-  } catch (error) {
-    console.error('[dashboard->getSchedulerStatus] request failed:', error)
+  } catch {
     return null
   }
 }
@@ -121,8 +119,7 @@ async function getStrategyCount(): Promise<number> {
   try {
     const res = await strategyApi.get<{ total?: number }>('/', { page: '1', page_size: '1' })
     return res?.total ?? 0
-  } catch (error) {
-    console.error('[dashboard->res] request failed:', error)
+  } catch {
     return 0
   }
 }
@@ -132,8 +129,7 @@ async function getBacktestCount(): Promise<number> {
   try {
     const res = await backtestApi.get<{ total?: number }>('/', { page: '1', page_size: '1' })
     return res?.total ?? 0
-  } catch (error) {
-    console.error('[dashboard->res] request failed:', error)
+  } catch {
     return 0
   }
 }
@@ -149,8 +145,7 @@ async function getFactorCount(): Promise<number> {
       '/registry-stats'
     )
     return json?.data?.total_count ?? json?.total_count ?? 0
-  } catch (error) {
-    console.error('[dashboard->json] request failed:', error)
+  } catch {
     return 0
   }
 }
@@ -163,8 +158,7 @@ async function getDataSourceStats(): Promise<{ total: number; active: number }> 
       page_size: '1'
     })
     return { total: res?.total ?? 0, active: res?.total ?? 0 }
-  } catch (error) {
-    console.error('[dashboard->res] request failed:', error)
+  } catch {
     return { total: 0, active: 0 }
   }
 }
@@ -185,8 +179,7 @@ async function getRecentAlerts(): Promise<RecentEvent[]> {
       message: String(item.alert_name ?? item.rule_name ?? '系统告警'),
       detail: String(item.description ?? item.message ?? '')
     }))
-  } catch (error) {
-    console.error('[dashboard->records] request failed:', error)
+  } catch {
     return []
   }
 }
@@ -211,8 +204,7 @@ async function getRecentBacktests(): Promise<RecentEvent[]> {
       message: `回测: ${String(item.strategy_name ?? item.name ?? '未知策略')}`,
       detail: `状态: ${String(item.status ?? 'unknown')}`
     }))
-  } catch (error) {
-    console.error('[dashboard->items] request failed:', error)
+  } catch {
     return []
   }
 }
@@ -326,8 +318,7 @@ export async function fetchCircuitBreakers(): Promise<CircuitBreakerState[]> {
   try {
     const metrics = await getDashboardMetrics()
     return metrics?.circuit_breaker ?? []
-  } catch (error) {
-    console.error('[dashboard->metrics] request failed:', error)
+  } catch {
     return []
   }
 }
