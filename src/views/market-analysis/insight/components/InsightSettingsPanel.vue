@@ -19,7 +19,6 @@
           :active="activeGroups.includes('country')"
           @toggle="toggleGroup('country')"
         />
-        <FactorSection :active="activeGroups.includes('factor')" @toggle="toggleGroup('factor')" />
       </div>
 
       <!-- 底部操作栏 -->
@@ -45,7 +44,6 @@
   import SeasonalSection from './settings-sections/SeasonalSection.vue'
   import MapeSection from './settings-sections/MapeSection.vue'
   import CountrySection from './settings-sections/CountrySection.vue'
-  import FactorSection from './settings-sections/FactorSection.vue'
 
   const store = useMarketInsightStore()
   const modelStore = useMarketInsightModelStore()
@@ -54,7 +52,7 @@
   const emit = defineEmits<{ saved: [] }>()
 
   // ── 折叠组状态 ─────────────────────────────────
-  const activeGroups = ref<string[]>(['forecast', 'country', 'factor'])
+  const activeGroups = ref<string[]>(['forecast', 'country'])
 
   const toggleGroup = (name: string) => {
     const idx = activeGroups.value.indexOf(name)

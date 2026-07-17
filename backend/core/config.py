@@ -365,7 +365,7 @@ class _Settings(BaseSettings):
             "cold_storage": self.DB_PATH_USA,
             # CFTC COT + NASS Pasture/Crop → cattle_climate.db
             "cftc_cot": self.DB_PATH_CLIMATE,
-            "nass_pasture_crop": self.DB_PATH_CLIMATE,
+            "nass_pasture_crop": self.DB_PATH_USA,
             # OECD MEAT_CONSUMP → cattle_global.db
             "oecd": self.DB_PATH_CATTLE_GLOBAL,
         }

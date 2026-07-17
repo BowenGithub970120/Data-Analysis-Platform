@@ -69,7 +69,7 @@ def _config_hash(runtime_config: dict[str, Any]) -> str:
     model_keys = {
         "min_train_size",
         "backtest_horizon",
-        "rolling_mean_window",
+        # "rolling_mean_window",  # 已随 RollingMean 模型移除
         "seasonal_period",
         "seasonal_model",
         "feature_lag_options",

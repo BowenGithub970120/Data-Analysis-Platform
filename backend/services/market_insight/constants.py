@@ -65,7 +65,7 @@ DEFAULT_EXCEL_PATH = os.getenv("MARKET_INSIGHT_EXCEL_PATH", "")
 
 DEFAULT_RUNTIME_CONFIG: dict[str, Any] = {
     "min_train_size": 12,
-    "rolling_mean_window": 6,
+    # rolling_mean_window 已随 RollingMean 模型移除
     "seasonal_period": 12,
     "residual_correction_enabled": True,
     "ensemble_max_models": 4,

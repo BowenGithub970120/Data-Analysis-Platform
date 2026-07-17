@@ -527,13 +527,6 @@ export const PASTURE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     title: '美国 PDSI 干旱指数（13养牛州）',
     defaultOpen: false,
     component: PdsiSection // fallback
-  },
-  {
-    key: 'crop_progress',
-    chain: 'drought',
-    title: '玉米/大豆种植进度',
-    defaultOpen: false,
-    component: NdviSection // fallback
   }
 ])
 

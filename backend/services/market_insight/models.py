@@ -157,12 +157,7 @@ def build_model_recommendations(
         if model.diagnostics.get("white_noise_pass") == 1:
             score += 8.0
             reasons.append("残差更接近白噪声")
-        if key == "seasonal_naive" and seasonal_strength >= 0.45:
-            score += 10.0
-            reasons.append("历史月度季节性较强")
-        if key == "rolling_mean" and seasonal_strength < 0.35:
-            score += 6.0
-            reasons.append("近期波动更适合平滑估计")
+        # seasonal_naive 和 rolling_mean 已于 v1.x 移除
         if key == "autoregressive" and trend_strength >= 0.2:
             score += 7.0
             reasons.append("自身节奏延续性较明显")

@@ -49,7 +49,7 @@ class BaseInsightModel(ABC):
     """所有 Insight 预测模型的基类。
 
     子类必须设置:
-        model_key: str      -- 英文唯一标识（如 "seasonal_naive"）
+        model_key: str      -- 英文唯一标识（如 "autoregressive"）
         label: str          -- 中文显示名（如 "季节性朴素"）
         category: str       -- 分类（如 "baseline", "regression", "ensemble"）
         uses_autoregression: bool

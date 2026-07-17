@@ -74,11 +74,6 @@ export const useMarketInsightStore = defineStore(
     const residualCorrectionEnabled = ref(true)
     const ensembleMaxModels = ref(4)
 
-    // ── 因子分析参数 ──────────────────────────────────────────────
-    const factorMethod = ref<'pca' | 'famd'>('pca')
-    const factorNComponents = ref(3)
-    const factorRotation = ref<'none' | 'varimax'>('varimax')
-
     // ── Bottom-Up 汇总策略 ───────────────────────────────────────
     const bottomUpAggregation = ref<'sum' | 'weighted_avg'>('sum')
 
@@ -431,10 +426,6 @@ export const useMarketInsightStore = defineStore(
       // 模型核心参数
       residualCorrectionEnabled,
       ensembleMaxModels,
-      // 因子分析参数
-      factorMethod,
-      factorNComponents,
-      factorRotation,
       // Bottom-Up
       bottomUpAggregation,
       // 可选列表
@@ -549,9 +540,6 @@ export const useMarketInsightStore = defineStore(
         'mapeShowTrendSignal',
         'residualCorrectionEnabled',
         'ensembleMaxModels',
-        'factorMethod',
-        'factorNComponents',
-        'factorRotation',
         'bottomUpAggregation',
         'enabledModels',
         'countryModels',

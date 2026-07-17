@@ -32,7 +32,7 @@ def _coef(
 
 
 def info_coefficients(name: str, value: float = 0.0) -> list[Coefficient]:
-    """无真正回归系数的模型（seasonal_naive / rolling_mean / anomaly_detection）占位条目"""
+    """无真正回归系数的模型（anomaly_detection 等）占位条目"""
     return [_coef(name, value, 0.0, "info")]
 
 

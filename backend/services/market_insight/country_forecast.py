@@ -43,7 +43,7 @@ _COUNTRY_COL_KEY_MAP = {
 # 数据稀疏的国家，限制候选模型（避免 ARIMA/SARIMA 在短序列上崩溃）
 # 智利、玻利维亚已归入 other_countries
 _LIGHTWEAVE_COUNTRIES: set[str] = set()
-_LIGHTWEAVE_MODELS = {"seasonal_naive", "rolling_mean", "autoregressive"}
+_LIGHTWEAVE_MODELS = {"autoregressive"}
 
 
 @dataclass

@@ -639,9 +639,7 @@ def _build_market_insight_result(
             "target_month": forecast_start_month,
             "seasonal_period": seasonal_period,
             "min_train_size": int(runtime_config.get("min_train_size") or DEFAULT_RUNTIME_CONFIG["min_train_size"]),
-            "rolling_mean_window": int(
-                runtime_config.get("rolling_mean_window") or DEFAULT_RUNTIME_CONFIG["rolling_mean_window"]
-            ),
+            # rolling_mean_window 已随 RollingMean 模型移除
             "residual_correction_enabled": bool(
                 runtime_config.get("residual_correction_enabled", DEFAULT_RUNTIME_CONFIG["residual_correction_enabled"])
             ),

@@ -15,13 +15,30 @@
     @update:open="(v: boolean) => emit('update:open', v)"
   >
     <div class="comtrade-section-content">
+      <!-- 年份选择器 + 元信息 -->
+      <div class="comtrade-section-header">
+        <div class="comtrade-section-header__year">
+          <span class="comtrade-section-header__label">年度</span>
+          <el-select
+            v-model="selectedYear"
+            size="small"
+            style="width: 120px"
+            @change="onYearChange"
+          >
+            <el-option v-for="y in availableYears" :key="y" :label="`${y} 年`" :value="y" />
+          </el-select>
+        </div>
+        <span class="comtrade-section-header__meta">
+          {{ filteredCount }} 条贸易流 | 来源: UN COMTRADE | 单位: USD
+        </span>
+      </div>
+
       <ChartTableCard
         title="牛肉贸易流向（桑基图）"
         :option="chartOption"
         :loading="loading"
         :error="error"
         height="700px"
-        :meta="{ frequency: '年度', source: 'UN COMTRADE', unit: 'USD' }"
         @retry="emit('retry')"
       />
     </div>
@@ -29,7 +46,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed } from 'vue'
+  import { computed, ref, watch } from 'vue'
   import type { EChartsCoreOption } from 'echarts/core'
   import ChainSection from '../../components/charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
@@ -49,9 +66,46 @@
     (e: 'retry'): void
   }>()
 
-  const hasData = computed(() => {
-    return props.data && props.data.length > 0
+  // ── 年份筛选 ──
+  const selectedYear = ref<number | null>(null)
+
+  const availableYears = computed<number[]>(() => {
+    if (!props.data || props.data.length === 0) return []
+    const years = new Set<number>()
+    for (const p of props.data) {
+      if (p.year) years.add(p.year)
+    }
+    return Array.from(years).sort((a, b) => b - a) // 最新年份在前
   })
+
+  // 默认选中最新年份
+  watch(
+    availableYears,
+    (years) => {
+      if (
+        years.length > 0 &&
+        (selectedYear.value === null || !years.includes(selectedYear.value))
+      ) {
+        selectedYear.value = years[0]
+      }
+    },
+    { immediate: true }
+  )
+
+  function onYearChange(_year: number) {
+    // 年份变更后 chartOption 自动重算
+  }
+
+  /** 按选中年份过滤后的数据 */
+  const filteredData = computed<ComtradeFlowPoint[]>(() => {
+    if (!props.data || props.data.length === 0) return []
+    if (selectedYear.value === null) return props.data
+    return props.data.filter((p) => p.year === selectedYear.value)
+  })
+
+  const filteredCount = computed(() => filteredData.value.length)
+
+  const hasData = computed(() => filteredData.value.length > 0)
 
   /**
    * 构建桑基图：Reporter → Partner 贸易流
@@ -63,14 +117,14 @@
    * 4. Top N 截断（保留贸易额最大的 35 条边，避免图表过密）
    */
   const chartOption = computed<EChartsCoreOption>(() => {
-    if (!props.data || props.data.length === 0) {
+    if (!filteredData.value || filteredData.value.length === 0) {
       return {} as EChartsCoreOption
     }
 
     // ── 第一步：聚合 + 过滤脏数据 ──
     // 只过滤自环和 Partner-XXX 编码
     const rawMap = new Map<string, number>()
-    for (const point of props.data) {
+    for (const point of filteredData.value) {
       const reporter = point.reporter.trim()
       const partner = point.partner.trim()
       if (!reporter || !partner) continue
@@ -261,5 +315,29 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
+  }
+
+  .comtrade-section-header {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    padding: 0 4px;
+
+    &__year {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    &__label {
+      font-size: 13px;
+      color: var(--text-secondary, #666);
+      white-space: nowrap;
+    }
+
+    &__meta {
+      font-size: 12px;
+      color: var(--text-muted, #999);
+    }
   }
 </style>

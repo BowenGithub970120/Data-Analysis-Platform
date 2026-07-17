@@ -4,7 +4,7 @@
 
 数据源：
   - cattle_climate.db / cftc_cot        → CFTC COT 持仓报告
-  - cattle_climate.db / nass_crop_progress     → NASS 作物进度
+  - cattle_usa.db / nass_crop_progress  → NASS 作物进度
   - cattle_climate.db / us_pdsi_state    → PDSI 干旱指数
   - cattle_climate.db / pasture_spei     → SPEI 标准化降水蒸散指数
   - cattle_climate.db / pasture_ndvi     → NDVI 牧区植被指数
@@ -33,16 +33,23 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/climate", tags=["Cattle Global 气候额外数据"])
 
 
-def _resolve_db_path() -> str:
-    """解析 climate DB 路径，优先使用 settings.DB_PATH_CLIMATE。"""
+def _resolve_db_path(source: str | None = None) -> str:
+    """解析 DB 路径，通过 settings.DB_PATHS 按数据源名称查找。
+
+    向后兼容：未指定 source 时默认使用 settings.DB_PATH_CLIMATE。
+    """
     from pathlib import Path
 
-    # 优先使用配置路径
-    configured = str(settings.DB_PATH_CLIMATE)
+    if source:
+        # 通过 DB_PATHS 映射查找（如 nass_pasture_crop → cattle_usa.db）
+        configured = str(settings.DB_PATHS.get(source, settings.DB_PATH_CLIMATE))
+    else:
+        configured = str(settings.DB_PATH_CLIMATE)
+
     if Path(configured).exists():
         return configured
 
-    # 回退：os.walk 查找
+    # 回退：os.walk 查找（兼容旧路径）
     for root, _, files in os.walk(os.getcwd()):
         if "cattle_climate.db" in files and "cattle_global" in root:
             return os.path.join(root, "cattle_climate.db")
@@ -50,11 +57,18 @@ def _resolve_db_path() -> str:
     return configured
 
 
-def _query_db(sql: str, params: tuple = ()) -> list[dict[str, Any]]:
-    """执行只读查询并返回字典列表。"""
-    db_path = _resolve_db_path()
+def _query_db(sql: str, params: tuple = (), source: str | None = None) -> list[dict[str, Any]]:
+    """执行只读查询并返回字典列表。
+
+    Args:
+        sql: SQL 查询语句
+        params: 查询参数
+        source: 数据源名称（如 "nass_pasture_crop"），用于解析 DB 路径。
+                未指定时默认使用 settings.DB_PATH_CLIMATE。
+    """
+    db_path = _resolve_db_path(source)
     if not os.path.exists(db_path):
-        logger.warning("Climate DB not found at %s", db_path)
+        logger.warning("DB not found at %s (source=%s)", db_path, source or "climate")
         return []
 
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
@@ -180,7 +194,7 @@ async def get_nass_crop_progress(
         WHERE {" AND ".join(where)}
         ORDER BY year ASC, week_ending ASC, stage ASC
     """
-    rows = _query_db(sql, tuple(params))
+    rows = _query_db(sql, tuple(params), source="nass_pasture_crop")
     return {"success": True, "data": rows}
 
 

@@ -53,15 +53,12 @@ class HybridEnsembleModel(BaseInsightModel):
 
     def backtest(self, monthly_df: pd.DataFrame, target_col: str, runtime_config: dict[str, Any]) -> ModelResult:
         from .autoregressive import AutoregressiveModel
-        from .rolling_mean import RollingMeanModel
-        from .seasonal_naive import SeasonalNaiveModel
         from .seasonal_trend import SeasonalTrendModel
 
         # 基模型都把 start_idx 设为 0，所以集成预测天然覆盖整个训练集区间
         # （不再依赖 backtest_horizon，区间由 history_window 控制）
+        # seasonal_naive 和 rolling_mean 已于 v1.x 移除（极简基线，几乎永不被选中）
         base_models = {
-            "seasonal_naive": SeasonalNaiveModel().backtest(monthly_df, target_col, runtime_config),
-            "rolling_mean": RollingMeanModel().backtest(monthly_df, target_col, runtime_config),
             "autoregressive": AutoregressiveModel().backtest(monthly_df, target_col, runtime_config),
             "seasonal_trend": SeasonalTrendModel().backtest(monthly_df, target_col, runtime_config),
         }
