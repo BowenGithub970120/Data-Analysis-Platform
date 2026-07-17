@@ -169,6 +169,24 @@ export interface PastureWeatherMonthlyPoint {
   thiDaysGt72: number // 月内 THI > 72 的天数（热应激指标）
 }
 
+// ═══ PDSI 干旱指数 ═══
+export interface PdsiStatePoint {
+  date: string // YYYY-MM
+  stateCode: string
+  stateName: string
+  pdsi: number
+}
+
+// ═══ NASS 种植进度 ═══
+export interface PastureCropProgressPoint {
+  date: string // week_ending
+  commodity: string // CORN | SOYBEANS
+  stateCode: string
+  stateName: string
+  stage: string // PLANTED | EMERGED | GOOD_EXCELLENT | ...
+  value: number
+}
+
 /** NASS 美国牧场状况评级（USDA 官方周度数据） */
 export interface NassPastureConditionPoint {
   date: string // week_ending
@@ -268,4 +286,8 @@ export interface ClimateData {
   pastureWeatherMonthly: PastureWeatherMonthlyPoint[]
   /** F8 NASS 美国牧场状况评级 */
   nassPastureCondition?: NassPastureConditionPoint[]
+  /** F9 美国州级 PDSI 干旱指数 */
+  pdsiState: PdsiStatePoint[]
+  /** F10 NASS 玉米/大豆种植进度 */
+  nassCropProgress: PastureCropProgressPoint[]
 }

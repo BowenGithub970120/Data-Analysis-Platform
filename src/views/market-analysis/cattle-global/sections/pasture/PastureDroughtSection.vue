@@ -3,12 +3,13 @@
 
   展示全球8大牧区的干旱指数（droughtScore）、降水异常（precipAnomaly）、
   温度异常（tempAnomaly）三个指标。
-  折线图 + 牧区选择器，直接消费 PastureDroughtPoint[]。
+  SPEI 指标支持切换 SPEI / PET（潜在蒸散）/ 水分平衡（waterBalance）。
+  折线图 + 牧区选择器，直接消费 PastureDroughtPoint[] / PastureSpeiPoint[]。
 -->
 <template>
   <ChainSection
     chain="drought"
-    title="牧区干旱指数"
+    title="水分与干旱"
     :count="activeIndicators.length"
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"
@@ -51,12 +52,36 @@
 
     <!-- 为每个激活的指标渲染一张图 -->
     <template v-for="indicator in activeIndicators" :key="indicator">
+      <!-- SPEI 指标特殊处理：支持切换 SPEI/PET/水分平衡 -->
+      <template v-if="indicator === 'spei'">
+        <div class="spei-sub-control">
+          <span class="control-label">SPEI 子指标：</span>
+          <el-radio-group v-model="speiSubMode" size="small" @change="onFilterChange">
+            <el-radio-button label="spei">SPEI</el-radio-button>
+            <el-radio-button label="pet">PET（潜在蒸散）</el-radio-button>
+            <el-radio-button label="waterBalance">水分平衡</el-radio-button>
+          </el-radio-group>
+        </div>
+        <ChartTableCard
+          v-if="getIndicatorOption('spei')"
+          :title="`${speiSubConfig.label} — ${regionLabel}`"
+          :meta="{
+            frequency: '月度',
+            source: 'ERA5-Land / SPEIbase',
+            unit: speiSubConfig.unit
+          }"
+          :option="getIndicatorOption('spei')!"
+          height="380px"
+        />
+      </template>
+
+      <!-- 非 SPEI 指标正常渲染 -->
       <ChartTableCard
-        v-if="getIndicatorOption(indicator)"
+        v-else-if="getIndicatorOption(indicator)"
         :title="`${indicatorConfig[indicator]?.label || indicator} — ${regionLabel}`"
         :meta="{
           frequency: '月度',
-          source: indicator === 'spei' ? 'ERA5-Land / SPEIbase' : 'ERA5-Land / Copernicus',
+          source: 'ERA5-Land / Copernicus',
           unit: indicatorConfig[indicator]?.unit || ''
         }"
         :option="getIndicatorOption(indicator)!"
@@ -114,6 +139,18 @@
     spei: { label: 'SPEI', unit: '指数' }
   }
 
+  // ── SPEI 子模式切换 ──
+  type SpeiSubMode = 'spei' | 'pet' | 'waterBalance'
+  const speiSubMode = ref<SpeiSubMode>('spei')
+
+  const SPEI_SUB_CONFIG: Record<SpeiSubMode, { label: string; unit: string }> = {
+    spei: { label: 'SPEI（标准化降水蒸散指数）', unit: '指数' },
+    pet: { label: 'PET（潜在蒸散）', unit: 'mm' },
+    waterBalance: { label: '水分平衡', unit: 'mm' }
+  }
+
+  const speiSubConfig = computed(() => SPEI_SUB_CONFIG[speiSubMode.value])
+
   const activeIndicators = ref<IndicatorKey[]>(['droughtScore', 'precipAnomaly', 'tempAnomaly'])
   const selectedRegions = ref<string[]>([])
 
@@ -136,7 +173,7 @@
     return `${selectedRegions.value.length} 个牧区`
   })
 
-  // 牧区配色：使用 CSS 变量引用，配合 fallback 硬编码值
+  // 牧区配色
   const REGION_COLORS: Record<string, string> = {
     北美大平原: '#3b82f6',
     北美中西部: '#6366f1',
@@ -176,10 +213,12 @@
       if (!regionDateMap.has(p.region)) regionDateMap.set(p.region, new Map())
       const dateMap = regionDateMap.get(p.region)!
       if (!dateMap.has(p.date)) dateMap.set(p.date, [])
-      const val =
-        indicator === 'spei'
-          ? (p as PastureSpeiPoint).spei
-          : ((p as PastureDroughtPoint)[indicator as keyof PastureDroughtPoint] as number)
+      let val: number
+      if (indicator === 'spei') {
+        val = (p as PastureSpeiPoint)[speiSubMode.value]
+      } else {
+        val = (p as PastureDroughtPoint)[indicator as keyof PastureDroughtPoint] as number
+      }
       dateMap.get(p.date)!.push(val)
     }
 
@@ -193,7 +232,7 @@
     const dates = Array.from(allDates).sort()
     const isMultiYear = dates.length > 24
 
-    const config = indicatorConfig[indicator]
+    const config = indicator === 'spei' ? speiSubConfig.value : indicatorConfig[indicator]
 
     const series = targetRegions.map((region, idx) => {
       const dateMap = regionDateMap.get(region)
@@ -223,7 +262,11 @@
           for (const item of params) {
             const val = typeof item.data === 'number' ? item.data.toFixed(3) : '--'
             let suffix = ''
-            if (indicator === 'spei' && typeof item.data === 'number') {
+            if (
+              indicator === 'spei' &&
+              speiSubMode.value === 'spei' &&
+              typeof item.data === 'number'
+            ) {
               const severity = getSpeiSeverity(item.data)
               suffix = ` (${severity})`
             }
@@ -299,6 +342,20 @@
         color: var(--text-secondary, #666);
         white-space: nowrap;
       }
+    }
+  }
+
+  .spei-sub-control {
+    display: flex;
+    grid-column: 1 / -1;
+    gap: 6px;
+    align-items: center;
+    padding: 4px 0;
+
+    .control-label {
+      font-size: 13px;
+      color: var(--text-secondary, #666);
+      white-space: nowrap;
     }
   }
 

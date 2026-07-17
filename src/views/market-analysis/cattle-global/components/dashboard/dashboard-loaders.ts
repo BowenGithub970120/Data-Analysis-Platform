@@ -88,11 +88,15 @@ registerDashboardLoader(TAB_KEYS.PASTURE, async (s, e) => {
 
 /** 调试用：列出所有已注册 loader */
 export function getRegisteredLoaders(): OuterTabName[] {
-  // 通过 import * 间接获取；这里直接列出
   return [
     TAB_KEYS.BRAZIL,
     TAB_KEYS.ARGENTINA,
-    ...countryIds,
+    TAB_KEYS.URUGUAY,
+    TAB_KEYS.USA,
+    TAB_KEYS.CANADA,
+    TAB_KEYS.AUSTRALIA,
+    TAB_KEYS.NEW_ZEALAND,
+    TAB_KEYS.EUROPE,
     TAB_KEYS.CLIMATE,
     TAB_KEYS.GLOBAL,
     TAB_KEYS.PASTURE

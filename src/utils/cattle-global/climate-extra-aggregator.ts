@@ -14,7 +14,9 @@ import type {
   PastureSpeiPoint,
   PastureWeatherDailyPoint,
   PastureWeatherMonthlyPoint,
-  NassPastureConditionPoint
+  NassPastureConditionPoint,
+  PdsiStatePoint,
+  PastureCropProgressPoint
 } from '@/types/cattle-global'
 
 /**
@@ -167,6 +169,40 @@ export function extractNassPastureCondition(
       stateCode: row.state_code as string,
       stateName: (row.state_name as string) || '',
       conditionClass: row.condition_class as string,
+      value: Number(row.value)
+    }))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.stateCode.localeCompare(b.stateCode))
+}
+
+/**
+ * 从 us_pdsi_state 表构建 PdsiStatePoint[]
+ * 表字段: id, state_code, state_name, year, month, pdsi
+ */
+export function extractUsPdsiState(rows: Record<string, unknown>[]): PdsiStatePoint[] {
+  return rows
+    .map((row) => ({
+      date: `${row.year}-${String(row.month).padStart(2, '0')}`,
+      stateCode: row.state_code as string,
+      stateName: (row.state_name as string) || '',
+      pdsi: Number(row.pdsi)
+    }))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.stateCode.localeCompare(b.stateCode))
+}
+
+/**
+ * 从 nass_crop_progress 表构建 PastureCropProgressPoint[]
+ * 表字段: id, commodity, state_code, state_name, year, week_ending, stage, value
+ */
+export function extractNassCropProgress(
+  rows: Record<string, unknown>[]
+): PastureCropProgressPoint[] {
+  return rows
+    .map((row) => ({
+      date: row.week_ending as string,
+      commodity: row.commodity as string,
+      stateCode: row.state_code as string,
+      stateName: (row.state_name as string) || '',
+      stage: row.stage as string,
       value: Number(row.value)
     }))
     .sort((a, b) => a.date.localeCompare(b.date) || a.stateCode.localeCompare(b.stateCode))

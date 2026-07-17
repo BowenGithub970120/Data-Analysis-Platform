@@ -8,7 +8,7 @@
 <template>
   <ChainSection
     chain="drought"
-    title="牧区植被/气象指数"
+    title="土壤与蒸散"
     :count="activeIndicators.length"
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"

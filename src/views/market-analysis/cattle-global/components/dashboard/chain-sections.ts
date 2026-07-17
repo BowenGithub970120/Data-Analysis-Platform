@@ -497,7 +497,6 @@ export const PASTURE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     key: 'pdsi',
     chain: 'drought',
     title: '水分与干旱',
-    navLabel: '干旱',
     defaultOpen: true,
     component: PdsiSection // fallback, overridden by PastureDashboard slot
   },
@@ -505,15 +504,13 @@ export const PASTURE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     key: 'weather',
     chain: 'drought',
     title: '温度与热应激',
-    navLabel: '热应激',
     defaultOpen: true,
     component: PdsiSection // fallback
   },
   {
     key: 'ndvi',
     chain: 'drought',
-    title: '牧草生长',
-    navLabel: '牧草',
+    title: '土壤与蒸散',
     defaultOpen: true,
     component: NdviSection // fallback
   },
@@ -521,9 +518,22 @@ export const PASTURE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     key: 'nass',
     chain: 'drought',
     title: '美国牧场状况 (NASS)',
-    navLabel: 'NASS',
     defaultOpen: false,
     component: PdsiSection // fallback
+  },
+  {
+    key: 'pdsi_state',
+    chain: 'drought',
+    title: '美国 PDSI 干旱指数（13养牛州）',
+    defaultOpen: false,
+    component: PdsiSection // fallback
+  },
+  {
+    key: 'crop_progress',
+    chain: 'drought',
+    title: '玉米/大豆种植进度',
+    defaultOpen: false,
+    component: NdviSection // fallback
   }
 ])
 

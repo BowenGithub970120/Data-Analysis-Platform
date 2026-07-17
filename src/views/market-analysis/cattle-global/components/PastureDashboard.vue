@@ -27,16 +27,17 @@
         />
       </template>
 
-      <!-- 温度与热应激（8牧区 tempMean / thiDaysGt72 / humidityMean） -->
+      <!-- 温度与热应激（8牧区 tempMean / thiDaysGt72 / humidityMean / precipSum）+ 日度天气 -->
       <template #section-weather="{ open, updateOpen }">
         <PastureWeatherSection
           :data="data?.pastureWeatherMonthly ?? null"
+          :daily-data="data?.pastureWeatherDaily ?? null"
           :open="open"
           @update:open="updateOpen"
         />
       </template>
 
-      <!-- NDVI 牧区植被指数（8牧区） -->
+      <!-- NDVI → 土壤与蒸散（8牧区） -->
       <template #section-ndvi="{ open, updateOpen }">
         <PastureNdviSection
           :data="data?.pastureNdvi ?? null"
@@ -49,6 +50,24 @@
       <template #section-nass="{ open, updateOpen }">
         <PastureNassSection
           :data="data?.nassPastureCondition ?? null"
+          :open="open"
+          @update:open="updateOpen"
+        />
+      </template>
+
+      <!-- PDSI 美国州级干旱指数 -->
+      <template #section-pdsi_state="{ open, updateOpen }">
+        <PasturePdsiSection
+          :data="data?.pdsiState ?? null"
+          :open="open"
+          @update:open="updateOpen"
+        />
+      </template>
+
+      <!-- NASS 玉米/大豆种植进度 -->
+      <template #section-crop_progress="{ open, updateOpen }">
+        <PastureCropProgressSection
+          :data="data?.nassCropProgress ?? null"
           :open="open"
           @update:open="updateOpen"
         />
@@ -72,6 +91,8 @@
   import PastureNdviSection from '../sections/pasture/PastureNdviSection.vue'
   import PastureWeatherSection from '../sections/pasture/PastureWeatherSection.vue'
   import PastureNassSection from '../sections/pasture/PastureNassSection.vue'
+  import PasturePdsiSection from '../sections/pasture/PasturePdsiSection.vue'
+  import PastureCropProgressSection from '../sections/pasture/PastureCropProgressSection.vue'
 
   defineOptions({ name: 'PastureDashboard' })
 

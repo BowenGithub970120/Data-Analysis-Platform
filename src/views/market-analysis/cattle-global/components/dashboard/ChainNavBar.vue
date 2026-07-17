@@ -348,6 +348,12 @@
       border-color: #a855f7;
     }
 
+    // 牧区 Tab
+    &.chain-navbar__btn--drought {
+      background: #d97706;
+      border-color: #d97706;
+    }
+
     // 全球仪表盘
     &.chain-navbar__btn--china,
     &.chain-navbar__btn--balance-sheet,
