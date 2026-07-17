@@ -18,34 +18,55 @@
  */
 
 import type { Component } from 'vue'
-import { markRaw } from 'vue'
+import { defineAsyncComponent, markRaw } from 'vue'
+import { TAB_KEYS, SECTION_KEYS, CHAIN_TYPES } from '../../constants'
 
-// ── Brazil 专属 section 组件 ──
-import BrazilLiveCattleSection from '../brazil/BrazilLiveCattleSection.vue'
-import BrazilMidstream from '../brazil/BrazilMidstream.vue'
-import BrazilBeefPriceSection from '../brazil/BrazilBeefPriceSection.vue'
-import BrazilTradeSection from '../brazil/BrazilTradeSection.vue'
-import ForageSection from '../forage/ForageSection.vue'
+// ── Brazil 专属 section 组件（lazy-load）──
+const BrazilLiveCattleSection = defineAsyncComponent(
+  () => import('../brazil/BrazilLiveCattleSection.vue')
+)
+const BrazilMidstream = defineAsyncComponent(() => import('../brazil/BrazilMidstream.vue'))
+const BrazilBeefPriceSection = defineAsyncComponent(
+  () => import('../brazil/BrazilBeefPriceSection.vue')
+)
+const BrazilTradeSection = defineAsyncComponent(() => import('../brazil/BrazilTradeSection.vue'))
+const ForageSection = defineAsyncComponent(() => import('../forage/ForageSection.vue'))
 
-// ── Argentina 专属 section 组件 ──
-import ArgentinaLiveCattleSection from '../argentina/ArgentinaLiveCattleSection.vue'
-import ArgentinaMidstream from '../argentina/ArgentinaMidstream.vue'
-import ArgentinaBeefPriceSection from '../argentina/ArgentinaBeefPriceSection.vue'
-import ArgentinaTradeSection from '../argentina/ArgentinaTradeSection.vue'
+// ── Argentina 专属 section 组件（lazy-load）──
+const ArgentinaLiveCattleSection = defineAsyncComponent(
+  () => import('../argentina/ArgentinaLiveCattleSection.vue')
+)
+const ArgentinaMidstream = defineAsyncComponent(() => import('../argentina/ArgentinaMidstream.vue'))
+const ArgentinaBeefPriceSection = defineAsyncComponent(
+  () => import('../argentina/ArgentinaBeefPriceSection.vue')
+)
+const ArgentinaTradeSection = defineAsyncComponent(
+  () => import('../argentina/ArgentinaTradeSection.vue')
+)
 
-// ── 6 国通用 section 组件 (CountryDashboard 使用) ──
-import CountryUpstreamSection from '../sections/CountryUpstreamSection.vue'
-import CountryMidstreamSection from '../sections/CountryMidstreamSection.vue'
-import CountryDownstreamSection from '../sections/CountryDownstreamSection.vue'
-import CountryTradeSection from '../sections/CountryTradeSection.vue'
+// ── 6 国通用 section 组件 (CountryDashboard 使用, lazy-load) ──
+const CountryUpstreamSection = defineAsyncComponent(
+  () => import('../sections/CountryUpstreamSection.vue')
+)
+const CountryMidstreamSection = defineAsyncComponent(
+  () => import('../sections/CountryMidstreamSection.vue')
+)
+const CountryDownstreamSection = defineAsyncComponent(
+  () => import('../sections/CountryDownstreamSection.vue')
+)
+const CountryTradeSection = defineAsyncComponent(
+  () => import('../sections/CountryTradeSection.vue')
+)
 
-// ── 气候 6 段 section 组件（v2.0 重组：概览/热带/年代际/遥相关/监测/类比）──
-import OverviewSection from '../climate/OverviewSection.vue'
-import TropicalSection from '../climate/TropicalSection.vue'
-import DecadalSection from '../climate/DecadalSection.vue'
-import TeleconnectionSection from '../climate/TeleconnectionSection.vue'
-import MonitorSection from '../climate/MonitorSection.vue'
-import AnalogSection from '../climate/AnalogSection.vue'
+// ── 气候 6 段 section 组件（v2.0 重组：概览/热带/年代际/遥相关/监测/类比, lazy-load）──
+const OverviewSection = defineAsyncComponent(() => import('../climate/OverviewSection.vue'))
+const TropicalSection = defineAsyncComponent(() => import('../climate/TropicalSection.vue'))
+const DecadalSection = defineAsyncComponent(() => import('../climate/DecadalSection.vue'))
+const TeleconnectionSection = defineAsyncComponent(
+  () => import('../climate/TeleconnectionSection.vue')
+)
+const MonitorSection = defineAsyncComponent(() => import('../climate/MonitorSection.vue'))
+const AnalogSection = defineAsyncComponent(() => import('../climate/AnalogSection.vue'))
 
 // ── 全球供需 dashboard section 组件 (2026-07-11 新增) ──
 import BalanceSheetSection from '../global/BalanceSheetSection.vue'
@@ -58,18 +79,28 @@ import NdviSection from '../../sections/global/NdviSection.vue'
 // ── T05: 全球贸易流向 section 组件 ──
 import ComtradeSection from '../../sections/global/ComtradeSection.vue'
 
-// ── USA 5段 Composite 组件 ──
-import USAFeedComposite from '../us/USAFeedComposite.vue'
-import USALiveCattleComposite from '../us/USALiveCattleComposite.vue'
-import USASlaughterComposite from '../us/USASlaughterComposite.vue'
-import USABeefPriceComposite from '../us/USABeefPriceComposite.vue'
-import USAExportComposite from '../us/USAExportComposite.vue'
+// ── USA 5段 Composite 组件（lazy-load）──
+const USAFeedComposite = defineAsyncComponent(() => import('../us/USAFeedComposite.vue'))
+const USALiveCattleComposite = defineAsyncComponent(
+  () => import('../us/USALiveCattleComposite.vue')
+)
+const USASlaughterComposite = defineAsyncComponent(() => import('../us/USASlaughterComposite.vue'))
+const USABeefPriceComposite = defineAsyncComponent(() => import('../us/USABeefPriceComposite.vue'))
+const USAExportComposite = defineAsyncComponent(() => import('../us/USAExportComposite.vue'))
 
-// ── Australia Composite 组件（合并通用 + MLA 数据源）──
-import AustraliaLiveCattleComposite from '../australia/AustraliaLiveCattleComposite.vue'
-import AustraliaSlaughterComposite from '../australia/AustraliaSlaughterComposite.vue'
-import AustraliaBeefPriceComposite from '../australia/AustraliaBeefPriceComposite.vue'
-import AustraliaExportComposite from '../australia/AustraliaExportComposite.vue'
+// ── Australia Composite 组件（合并通用 + MLA 数据源, lazy-load）──
+const AustraliaLiveCattleComposite = defineAsyncComponent(
+  () => import('../australia/AustraliaLiveCattleComposite.vue')
+)
+const AustraliaSlaughterComposite = defineAsyncComponent(
+  () => import('../australia/AustraliaSlaughterComposite.vue')
+)
+const AustraliaBeefPriceComposite = defineAsyncComponent(
+  () => import('../australia/AustraliaBeefPriceComposite.vue')
+)
+const AustraliaExportComposite = defineAsyncComponent(
+  () => import('../australia/AustraliaExportComposite.vue')
+)
 
 /** 7 国 PS&D deep dive 国家清单(与后端 usda_psd.TARGET_COUNTRIES 保持一致) */
 import { TARGET_COUNTRIES_PSD } from '@/utils/cattle-global/global-target-countries'
@@ -142,37 +173,37 @@ export interface ChainSectionConfig {
  */
 export const BRAZIL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
-    key: 'feed',
-    chain: 'feed',
+    key: SECTION_KEYS.FEED,
+    chain: CHAIN_TYPES.FEED,
     title: 'S1 饲料',
     defaultOpen: true,
     component: ForageSection,
-    props: { countryId: 'brazil' }
+    props: { countryId: TAB_KEYS.BRAZIL }
   },
   {
-    key: 'live-cattle',
-    chain: 'live-cattle',
+    key: SECTION_KEYS.LIVE_CATTLE,
+    chain: CHAIN_TYPES.LIVE_CATTLE,
     title: 'S2 养殖',
     defaultOpen: true,
     component: BrazilLiveCattleSection
   },
   {
-    key: 'slaughter',
-    chain: 'slaughter',
+    key: SECTION_KEYS.SLAUGHTER,
+    chain: CHAIN_TYPES.SLAUGHTER,
     title: 'S3 屠宰',
     defaultOpen: true,
     component: BrazilMidstream
   },
   {
-    key: 'beef-price',
-    chain: 'beef-price',
+    key: SECTION_KEYS.BEEF_PRICE,
+    chain: CHAIN_TYPES.BEEF_PRICE,
     title: 'S4 消费',
     defaultOpen: false,
     component: BrazilBeefPriceSection
   },
   {
-    key: 'export',
-    chain: 'export',
+    key: SECTION_KEYS.EXPORT,
+    chain: CHAIN_TYPES.EXPORT,
     title: 'S5 出口',
     defaultOpen: true,
     component: BrazilTradeSection
@@ -184,37 +215,37 @@ export const BRAZIL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
  */
 export const ARGENTINA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
-    key: 'feed',
-    chain: 'feed',
+    key: SECTION_KEYS.FEED,
+    chain: CHAIN_TYPES.FEED,
     title: 'S1 饲料',
     defaultOpen: true,
     component: ForageSection,
-    props: { countryId: 'argentina' }
+    props: { countryId: TAB_KEYS.ARGENTINA }
   },
   {
-    key: 'live-cattle',
-    chain: 'live-cattle',
+    key: SECTION_KEYS.LIVE_CATTLE,
+    chain: CHAIN_TYPES.LIVE_CATTLE,
     title: 'S2 养殖',
     defaultOpen: true,
     component: ArgentinaLiveCattleSection
   },
   {
-    key: 'slaughter',
-    chain: 'slaughter',
+    key: SECTION_KEYS.SLAUGHTER,
+    chain: CHAIN_TYPES.SLAUGHTER,
     title: 'S3 屠宰',
     defaultOpen: true,
     component: ArgentinaMidstream
   },
   {
-    key: 'beef-price',
-    chain: 'beef-price',
+    key: SECTION_KEYS.BEEF_PRICE,
+    chain: CHAIN_TYPES.BEEF_PRICE,
     title: 'S4 消费',
     defaultOpen: false,
     component: ArgentinaBeefPriceSection
   },
   {
-    key: 'export',
-    chain: 'export',
+    key: SECTION_KEYS.EXPORT,
+    chain: CHAIN_TYPES.EXPORT,
     title: 'S5 出口',
     defaultOpen: true,
     component: ArgentinaTradeSection
@@ -222,50 +253,62 @@ export const ARGENTINA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
 ])
 
 /**
+ * 工厂函数：生成使用通用 CountrySection 组件的 5 段式国家链段配置
+ *
+ * 适用于 Uruguay / Canada / New Zealand / Europe 等使用相同组件结构的国家。
+ * 与 Brazil / Argentina / USA / Australia 不同，后者使用各自的专属 Composite 组件。
+ */
+function createGenericCountrySections(countryId: string): ChainSectionConfig[] {
+  return markRaw([
+    {
+      key: SECTION_KEYS.FEED,
+      chain: CHAIN_TYPES.FEED as ChainType,
+      title: 'S1 饲料',
+      defaultOpen: true,
+      component: ForageSection,
+      props: { countryId }
+    },
+    {
+      key: SECTION_KEYS.LIVE_CATTLE,
+      chain: CHAIN_TYPES.LIVE_CATTLE as ChainType,
+      title: 'S2 养殖',
+      defaultOpen: true,
+      component: CountryUpstreamSection,
+      props: { mode: SECTION_KEYS.LIVE_CATTLE, countryId }
+    },
+    {
+      key: SECTION_KEYS.SLAUGHTER,
+      chain: CHAIN_TYPES.SLAUGHTER as ChainType,
+      title: 'S3 屠宰',
+      defaultOpen: true,
+      component: CountryMidstreamSection,
+      props: { countryId }
+    },
+    {
+      key: SECTION_KEYS.BEEF_PRICE,
+      chain: CHAIN_TYPES.BEEF_PRICE as ChainType,
+      title: 'S4 消费',
+      defaultOpen: true,
+      component: CountryDownstreamSection,
+      props: { countryId }
+    },
+    {
+      key: SECTION_KEYS.EXPORT,
+      chain: CHAIN_TYPES.EXPORT as ChainType,
+      title: 'S5 出口',
+      defaultOpen: true,
+      component: CountryTradeSection,
+      props: { countryId }
+    }
+  ])
+}
+
+/**
  * Uruguay 5 段（v3 重组：S1饲料 → S2养殖 → S3屠宰 → S4消费 → S5出口）
  */
-export const URUGUAY_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
-  {
-    key: 'feed',
-    chain: 'feed',
-    title: 'S1 饲料',
-    defaultOpen: true,
-    component: ForageSection,
-    props: { countryId: 'uruguay' }
-  },
-  {
-    key: 'live-cattle',
-    chain: 'live-cattle',
-    title: 'S2 养殖',
-    defaultOpen: true,
-    component: CountryUpstreamSection,
-    props: { mode: 'live-cattle', countryId: 'uruguay' }
-  },
-  {
-    key: 'slaughter',
-    chain: 'slaughter',
-    title: 'S3 屠宰',
-    defaultOpen: true,
-    component: CountryMidstreamSection,
-    props: { countryId: 'uruguay' }
-  },
-  {
-    key: 'beef-price',
-    chain: 'beef-price',
-    title: 'S4 消费',
-    defaultOpen: true,
-    component: CountryDownstreamSection,
-    props: { countryId: 'uruguay' }
-  },
-  {
-    key: 'export',
-    chain: 'export',
-    title: 'S5 出口',
-    defaultOpen: true,
-    component: CountryTradeSection,
-    props: { countryId: 'uruguay' }
-  }
-])
+export const URUGUAY_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCountrySections(
+  TAB_KEYS.URUGUAY
+)
 
 /**
  * USA 5 段（v3 重组：S1饲料 → S2养殖 → S3屠宰 → S4消费 → S5出口）
@@ -273,36 +316,36 @@ export const URUGUAY_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
  */
 export const USA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
-    key: 'feed',
-    chain: 'feed',
+    key: SECTION_KEYS.FEED,
+    chain: CHAIN_TYPES.FEED,
     title: 'S1 饲料',
     defaultOpen: true,
     component: USAFeedComposite
   },
   {
-    key: 'live-cattle',
-    chain: 'live-cattle',
+    key: SECTION_KEYS.LIVE_CATTLE,
+    chain: CHAIN_TYPES.LIVE_CATTLE,
     title: 'S2 养殖',
     defaultOpen: true,
     component: USALiveCattleComposite
   },
   {
-    key: 'slaughter',
-    chain: 'slaughter',
+    key: SECTION_KEYS.SLAUGHTER,
+    chain: CHAIN_TYPES.SLAUGHTER,
     title: 'S3 屠宰',
     defaultOpen: true,
     component: USASlaughterComposite
   },
   {
-    key: 'beef-price',
-    chain: 'beef-price',
+    key: SECTION_KEYS.BEEF_PRICE,
+    chain: CHAIN_TYPES.BEEF_PRICE,
     title: 'S4 消费',
     defaultOpen: true,
     component: USABeefPriceComposite
   },
   {
-    key: 'export',
-    chain: 'export',
+    key: SECTION_KEYS.EXPORT,
+    chain: CHAIN_TYPES.EXPORT,
     title: 'S5 出口',
     defaultOpen: true,
     component: USAExportComposite
@@ -312,48 +355,9 @@ export const USA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
 /**
  * Canada 5 段（v3 重组：S1饲料 → S2养殖 → S3屠宰 → S4消费 → S5出口）
  */
-export const CANADA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
-  {
-    key: 'feed',
-    chain: 'feed',
-    title: 'S1 饲料',
-    defaultOpen: true,
-    component: ForageSection,
-    props: { countryId: 'canada' }
-  },
-  {
-    key: 'live-cattle',
-    chain: 'live-cattle',
-    title: 'S2 养殖',
-    defaultOpen: true,
-    component: CountryUpstreamSection,
-    props: { mode: 'live-cattle', countryId: 'canada' }
-  },
-  {
-    key: 'slaughter',
-    chain: 'slaughter',
-    title: 'S3 屠宰',
-    defaultOpen: true,
-    component: CountryMidstreamSection,
-    props: { countryId: 'canada' }
-  },
-  {
-    key: 'beef-price',
-    chain: 'beef-price',
-    title: 'S4 消费',
-    defaultOpen: true,
-    component: CountryDownstreamSection,
-    props: { countryId: 'canada' }
-  },
-  {
-    key: 'export',
-    chain: 'export',
-    title: 'S5 出口',
-    defaultOpen: true,
-    component: CountryTradeSection,
-    props: { countryId: 'canada' }
-  }
-])
+export const CANADA_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCountrySections(
+  TAB_KEYS.CANADA
+)
 
 /**
  * Australia 5 段（v3 重组：使用 Composite 组件合并通用 + MLA 数据源）
@@ -364,49 +368,49 @@ export const CANADA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
  */
 export const AUSTRALIA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
-    key: 'feed',
-    chain: 'feed',
+    key: SECTION_KEYS.FEED,
+    chain: CHAIN_TYPES.FEED,
     title: 'S1 饲料',
     navLabel: 'S1 饲料',
     defaultOpen: true,
     component: ForageSection,
-    props: { countryId: 'australia' }
+    props: { countryId: TAB_KEYS.AUSTRALIA }
   },
   {
-    key: 'live-cattle',
-    chain: 'live-cattle',
+    key: SECTION_KEYS.LIVE_CATTLE,
+    chain: CHAIN_TYPES.LIVE_CATTLE,
     title: 'S2 养殖',
     navLabel: 'S2 养殖',
     defaultOpen: true,
     component: AustraliaLiveCattleComposite,
-    props: { countryId: 'australia' }
+    props: { countryId: TAB_KEYS.AUSTRALIA }
   },
   {
-    key: 'slaughter',
-    chain: 'slaughter',
+    key: SECTION_KEYS.SLAUGHTER,
+    chain: CHAIN_TYPES.SLAUGHTER,
     title: 'S3 屠宰',
     navLabel: 'S3 屠宰',
     defaultOpen: true,
     component: AustraliaSlaughterComposite,
-    props: { countryId: 'australia' }
+    props: { countryId: TAB_KEYS.AUSTRALIA }
   },
   {
-    key: 'beef-price',
-    chain: 'beef-price',
+    key: SECTION_KEYS.BEEF_PRICE,
+    chain: CHAIN_TYPES.BEEF_PRICE,
     title: 'S4 消费',
     navLabel: 'S4 消费',
     defaultOpen: true,
     component: AustraliaBeefPriceComposite,
-    props: { countryId: 'australia' }
+    props: { countryId: TAB_KEYS.AUSTRALIA }
   },
   {
-    key: 'export',
-    chain: 'export',
+    key: SECTION_KEYS.EXPORT,
+    chain: CHAIN_TYPES.EXPORT,
     title: 'S5 出口',
     navLabel: 'S5 出口',
     defaultOpen: true,
     component: AustraliaExportComposite,
-    props: { countryId: 'australia' }
+    props: { countryId: TAB_KEYS.AUSTRALIA }
   }
 ])
 
@@ -415,94 +419,16 @@ export const AUSTRALIA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
 /**
  * New Zealand 5 段（v3 重组：S1饲料 → S2养殖 → S3屠宰 → S4消费 → S5出口）
  */
-export const NEW_ZEALAND_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
-  {
-    key: 'feed',
-    chain: 'feed',
-    title: 'S1 饲料',
-    defaultOpen: true,
-    component: ForageSection,
-    props: { countryId: 'new_zealand' }
-  },
-  {
-    key: 'live-cattle',
-    chain: 'live-cattle',
-    title: 'S2 养殖',
-    defaultOpen: true,
-    component: CountryUpstreamSection,
-    props: { mode: 'live-cattle', countryId: 'new_zealand' }
-  },
-  {
-    key: 'slaughter',
-    chain: 'slaughter',
-    title: 'S3 屠宰',
-    defaultOpen: true,
-    component: CountryMidstreamSection,
-    props: { countryId: 'new_zealand' }
-  },
-  {
-    key: 'beef-price',
-    chain: 'beef-price',
-    title: 'S4 消费',
-    defaultOpen: true,
-    component: CountryDownstreamSection,
-    props: { countryId: 'new_zealand' }
-  },
-  {
-    key: 'export',
-    chain: 'export',
-    title: 'S5 出口',
-    defaultOpen: true,
-    component: CountryTradeSection,
-    props: { countryId: 'new_zealand' }
-  }
-])
+export const NEW_ZEALAND_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCountrySections(
+  TAB_KEYS.NEW_ZEALAND
+)
 
 /**
  * Europe 5 段（v3 重组：S1饲料 → S2养殖 → S3屠宰 → S4消费 → S5出口）
  */
-export const EUROPE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
-  {
-    key: 'feed',
-    chain: 'feed',
-    title: 'S1 饲料',
-    defaultOpen: true,
-    component: ForageSection,
-    props: { countryId: 'europe' }
-  },
-  {
-    key: 'live-cattle',
-    chain: 'live-cattle',
-    title: 'S2 养殖',
-    defaultOpen: true,
-    component: CountryUpstreamSection,
-    props: { mode: 'live-cattle', countryId: 'europe' }
-  },
-  {
-    key: 'slaughter',
-    chain: 'slaughter',
-    title: 'S3 屠宰',
-    defaultOpen: true,
-    component: CountryMidstreamSection,
-    props: { countryId: 'europe' }
-  },
-  {
-    key: 'beef-price',
-    chain: 'beef-price',
-    title: 'S4 消费',
-    defaultOpen: true,
-    component: CountryDownstreamSection,
-    props: { countryId: 'europe' }
-  },
-  {
-    key: 'export',
-    chain: 'export',
-    title: 'S5 出口',
-    defaultOpen: true,
-    component: CountryTradeSection,
-    props: { countryId: 'europe' }
-  }
-])
+export const EUROPE_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCountrySections(
+  TAB_KEYS.EUROPE
+)
 
 /**
  * 气候 6 段（v2.0 重组：概览 → 热带信号 → 年代际背景 → 遥相关 → 高频监测 → 历史类比）

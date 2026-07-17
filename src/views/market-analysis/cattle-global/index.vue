@@ -14,7 +14,7 @@
       <div class="cgv2-page-title__left">
         <h2 class="cgv2-page-title__text">{{ activeTabLabel }}</h2>
         <span v-if="isCountryTab" class="cgv2-page-title__meta">国家 / 地区概览</span>
-        <span v-else-if="activeTab === 'climate'" class="cgv2-page-title__meta"
+        <span v-else-if="activeTab === TAB_KEYS.CLIMATE" class="cgv2-page-title__meta"
           >气候与 ENSO 指标</span
         >
       </div>
@@ -68,11 +68,12 @@
   import DashboardForTab from './components/dashboard/DashboardForTab.vue'
   import CattleGlobalHeader from './components/header/CattleGlobalHeader.vue'
   import { outerTabs } from './config/tabs'
+  import { TAB_KEYS } from './constants'
   import './components/dashboard/dashboard-loaders'
 
   const cattleStore = useCattleGlobalStore()
 
-  const activeTab = ref<OuterTabName>('brazil')
+  const activeTab = ref<OuterTabName>(TAB_KEYS.BRAZIL)
   const lastUpdated = computed(() => cattleStore.dashboardTimestamp[activeTab.value] ?? null)
 
   const DEFAULT_START = dayjs().subtract(3, 'year').startOf('month').format('YYYY-MM')

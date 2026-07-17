@@ -32,6 +32,7 @@
   defineOptions({ name: 'AustraliaLiveCattleComposite' })
 
   import { computed } from 'vue'
+  import type { CountryAggregatedData } from '@/types/cattle-global'
   import type { AustraliaDashboardData } from '@/utils/cattle-global/australia-data'
   import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
@@ -39,7 +40,7 @@
   import { buildAreaChart } from '@/utils/cattle-global/echarts-builder'
 
   const props = defineProps<{
-    data: any // countryData 顶层（含 overview/price/trade + mlaData）
+    data: CountryAggregatedData & { mlaData?: AustraliaDashboardData | null }
     countryId: string
     loading?: boolean
     open: boolean

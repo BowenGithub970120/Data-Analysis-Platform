@@ -52,11 +52,25 @@
   import FeedlotCostChart from '../../sections/us/FeedlotCostChart.vue'
   import ErsFeedGrainsSection from '../../sections/us/ErsFeedGrainsSection.vue'
   import GrainFuturesSection from '../climate/GrainFuturesSection.vue'
+  import type {
+    CountryAggregatedData,
+    USAExtendedData,
+    DroughtMonitorPoint,
+    GrainFuturesSeries
+  } from '@/types/cattle-global'
+
+  /** USA 饲料段数据：通用聚合 + USA 扩展（含动态注入的 drought/grainFutures） */
+  type USAFeedData = CountryAggregatedData & {
+    usaExtended?: USAExtendedData & {
+      drought?: DroughtMonitorPoint[]
+      grainFutures?: GrainFuturesSeries[]
+    }
+  }
 
   defineOptions({ name: 'USAFeedComposite' })
 
   defineProps<{
-    data?: any
+    data?: USAFeedData
     countryId?: string
     loading?: boolean
   }>()

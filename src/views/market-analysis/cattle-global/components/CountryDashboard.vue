@@ -40,11 +40,12 @@
     EUROPE_CHAIN_SECTIONS
   } from './dashboard/chain-sections'
   import type { ChainSectionConfig } from './dashboard/chain-sections'
+  import type { CountryAggregatedData } from '@/types/cattle-global'
 
   defineOptions({ name: 'CountryDashboard' })
 
   const props = defineProps<{
-    data: any
+    data: CountryAggregatedData
     countryId: string
     loading: boolean
     error: string | null

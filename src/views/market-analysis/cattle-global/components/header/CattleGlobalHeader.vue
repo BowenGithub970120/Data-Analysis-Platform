@@ -40,9 +40,9 @@
         <span v-if="countryFlagMap[tab.name as CountryId]" class="cgh-tab-btn__icon">
           {{ countryFlagMap[tab.name as CountryId] }}
         </span>
-        <span v-else-if="tab.name === 'climate'" class="cgh-tab-btn__icon">🌤️</span>
-        <span v-else-if="tab.name === 'pasture'" class="cgh-tab-btn__icon">🌿</span>
-        <span v-else-if="tab.name === 'global'" class="cgh-tab-btn__icon">🌍</span>
+        <span v-else-if="tab.name === TAB_KEYS.CLIMATE" class="cgh-tab-btn__icon">🌤️</span>
+        <span v-else-if="tab.name === TAB_KEYS.PASTURE" class="cgh-tab-btn__icon">🌿</span>
+        <span v-else-if="tab.name === TAB_KEYS.GLOBAL" class="cgh-tab-btn__icon">🌍</span>
         <span class="cgh-tab-btn__label">{{ tab.shortLabel }}</span>
       </button>
     </nav>
@@ -113,6 +113,7 @@
   import type { CountryId } from '@/types/cattle-global'
   import { formatRelativeTime } from '@/utils/cattle-global/formatters'
   import { outerTabs, countryTabs, specialTabs, countryFlagMap } from '../../config/tabs'
+  import { TAB_KEYS } from '../../constants'
 
   defineOptions({ name: 'CattleGlobalHeader' })
 

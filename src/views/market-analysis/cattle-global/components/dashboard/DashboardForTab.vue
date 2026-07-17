@@ -28,9 +28,10 @@
    *   3. index.vue 的 outerTabs 加一项
    * 无需修改本组件其他代码。
    */
-  import { computed } from 'vue'
+  import { computed, type Component } from 'vue'
   import type { OuterTabName } from '@/types/cattle-global'
   import { useCattleGlobalStore } from '@/store/modules/cattle-global'
+  import { TAB_KEYS } from '../../constants'
   import BrazilDashboard from '../BrazilDashboard.vue'
   import ArgentinaDashboard from '../ArgentinaDashboard.vue'
   import USADashboard from '../USADashboard.vue'
@@ -48,18 +49,18 @@
   // ── 路由表 ──
   // 注：CountryDashboard 已通用化，4 国（URU/CAN/NZL/EUR）都走它。
   // USA 独立为 USADashboard。Australia 独立为 AustraliaDashboard（MLA 数据源）。
-  const DASHBOARD_MAP: Record<string, any> = {
-    brazil: BrazilDashboard,
-    argentina: ArgentinaDashboard,
-    uruguay: CountryDashboard,
-    usa: USADashboard,
-    canada: CountryDashboard,
-    australia: CountryDashboard,
-    new_zealand: CountryDashboard,
-    europe: CountryDashboard,
-    climate: ClimateDashboard,
-    global: GlobalDashboard,
-    pasture: PastureDashboard
+  const DASHBOARD_MAP: Record<string, Component> = {
+    [TAB_KEYS.BRAZIL]: BrazilDashboard,
+    [TAB_KEYS.ARGENTINA]: ArgentinaDashboard,
+    [TAB_KEYS.URUGUAY]: CountryDashboard,
+    [TAB_KEYS.USA]: USADashboard,
+    [TAB_KEYS.CANADA]: CountryDashboard,
+    [TAB_KEYS.AUSTRALIA]: CountryDashboard,
+    [TAB_KEYS.NEW_ZEALAND]: CountryDashboard,
+    [TAB_KEYS.EUROPE]: CountryDashboard,
+    [TAB_KEYS.CLIMATE]: ClimateDashboard,
+    [TAB_KEYS.GLOBAL]: GlobalDashboard,
+    [TAB_KEYS.PASTURE]: PastureDashboard
   }
 
   const dashboardComponent = computed(() => DASHBOARD_MAP[props.tab] || null)
@@ -73,7 +74,12 @@
   // ── countryId 透传 ──
   // Brazil/Argentina tab 名即为 countryId；Country tabs 同理；Climate/Global 无 countryId。
   const countryId = computed<string | null>(() => {
-    if (props.tab === 'climate' || props.tab === 'global' || props.tab === 'pasture') return null
+    if (
+      props.tab === TAB_KEYS.CLIMATE ||
+      props.tab === TAB_KEYS.GLOBAL ||
+      props.tab === TAB_KEYS.PASTURE
+    )
+      return null
     return props.tab
   })
 

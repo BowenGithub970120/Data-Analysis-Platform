@@ -55,11 +55,12 @@
     computePdoAmoDiagnosis,
     computeMjoDiagnosis
   } from '@/utils/cattle-global/climate-aggregator'
+  import type { ClimateData } from '@/types/cattle-global'
 
   defineOptions({ name: 'ClimateDashboard' })
 
   const props = defineProps<{
-    data: any
+    data: ClimateData
     loading: boolean
     error: string | null
   }>()

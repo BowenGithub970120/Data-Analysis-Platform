@@ -19,10 +19,10 @@
       @retry="$emit('retry')"
     >
       <!-- B3 期货默认月份：BaseDashboard 透过插槽注入 ref，让父组件能调用 liveCattleRef.initB3DefaultMonth -->
-      <template #section-live-cattle="{ data, open, updateOpen }">
+      <template #section-live-cattle="{ open, updateOpen }">
         <BrazilLiveCattleSection
           ref="liveCattleRef"
-          :data="data"
+          :data="props.data"
           :open="open"
           @update:open="updateOpen"
         />
@@ -45,11 +45,12 @@
   import ChainNavBar from './dashboard/ChainNavBar.vue'
   import { BRAZIL_CHAIN_SECTIONS } from './dashboard/chain-sections'
   import BrazilLiveCattleSection from './brazil/BrazilLiveCattleSection.vue'
+  import type { BrazilAggregatedData } from '@/types/cattle-global'
 
   defineOptions({ name: 'BrazilDashboard' })
 
   const props = defineProps<{
-    data: any
+    data: BrazilAggregatedData
     loading: boolean
     error: string | null
   }>()

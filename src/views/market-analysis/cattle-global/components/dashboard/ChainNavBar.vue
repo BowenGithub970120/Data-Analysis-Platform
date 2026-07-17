@@ -39,6 +39,7 @@
    */
   import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
   import type { ChainSectionConfig } from './chain-sections'
+  import { CHAIN_TYPES } from '../../constants'
 
   defineOptions({ name: 'ChainNavBar' })
 
@@ -57,11 +58,11 @@
 
   // ── 图标映射（与 ChainSection.vue 的 iconMap 保持一致） ──
   const iconMap: Record<string, string> = {
-    feed: '🌿',
-    'live-cattle': '🐂',
-    slaughter: '🏭',
-    'beef-price': '💰',
-    export: '🚢',
+    [CHAIN_TYPES.FEED]: '🌿',
+    [CHAIN_TYPES.LIVE_CATTLE]: '🐂',
+    [CHAIN_TYPES.SLAUGHTER]: '🏭',
+    [CHAIN_TYPES.BEEF_PRICE]: '💰',
+    [CHAIN_TYPES.EXPORT]: '🚢',
     // 巴西/阿根廷 五段（仍用旧 ChainType 值）
     upstream: '🔼',
     midstream: '🏭',

@@ -34,7 +34,7 @@
   defineOptions({ name: 'AustraliaBeefPriceComposite' })
 
   import { computed } from 'vue'
-  import type { PriceSeries } from '@/types/cattle-global'
+  import type { PriceSeries, CountryAggregatedData } from '@/types/cattle-global'
   import type { AustraliaDashboardData } from '@/utils/cattle-global/australia-data'
   import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
@@ -75,7 +75,7 @@
   }
 
   const props = defineProps<{
-    data: any
+    data: CountryAggregatedData & { mlaData?: AustraliaDashboardData | null }
     countryId: string
     loading?: boolean
     open: boolean

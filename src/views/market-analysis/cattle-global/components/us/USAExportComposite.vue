@@ -21,11 +21,12 @@
 
 <script setup lang="ts">
   import CountryTradeSection from '../sections/CountryTradeSection.vue'
+  import type { CountryAggregatedData } from '@/types/cattle-global'
 
   defineOptions({ name: 'USAExportComposite' })
 
   defineProps<{
-    data?: any
+    data?: CountryAggregatedData
     countryId?: string
     loading?: boolean
   }>()

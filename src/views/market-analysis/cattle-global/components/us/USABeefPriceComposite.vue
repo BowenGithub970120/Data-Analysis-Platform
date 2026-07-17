@@ -47,11 +47,12 @@
   import BoxedBeefCutoutSection from '../../sections/us/BoxedBeefCutoutSection.vue'
   import ColdStorageSection from '../../sections/us/ColdStorageSection.vue'
   import ErsLivestockOutlookSection from '../../sections/us/ErsLivestockOutlookSection.vue'
+  import type { CountryAggregatedData } from '@/types/cattle-global'
 
   defineOptions({ name: 'USABeefPriceComposite' })
 
   defineProps<{
-    data?: any
+    data?: CountryAggregatedData
     countryId?: string
     loading?: boolean
   }>()

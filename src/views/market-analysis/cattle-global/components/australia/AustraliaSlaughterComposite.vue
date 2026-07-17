@@ -31,7 +31,7 @@
   defineOptions({ name: 'AustraliaSlaughterComposite' })
 
   import { computed } from 'vue'
-  import type { CountryId } from '@/types/cattle-global'
+  import type { CountryId, CountryAggregatedData } from '@/types/cattle-global'
   import type { AustraliaDashboardData } from '@/utils/cattle-global/australia-data'
   import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
@@ -40,7 +40,7 @@
   import { useMidstreamCards } from '../../composables/use-midstream-cards'
 
   const props = defineProps<{
-    data: any
+    data: CountryAggregatedData & { mlaData?: AustraliaDashboardData | null }
     countryId: string
     loading?: boolean
     open: boolean

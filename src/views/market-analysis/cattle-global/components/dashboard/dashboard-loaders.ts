@@ -8,6 +8,7 @@
  */
 import { registerDashboardLoader } from '@/store/modules/cattle-global'
 import type { OuterTabName } from '@/types/cattle-global'
+import { TAB_KEYS } from '../../constants'
 import { aggregateBrazilData } from '@/utils/cattle-global/country-aggregator'
 import { loadArgentinaDataViaAggregator } from '@/utils/cattle-global/argentina-data'
 import { loadAustraliaDashboardData } from '@/utils/cattle-global/australia-data'
@@ -20,16 +21,20 @@ import { aggregateGlobalData } from '@/utils/cattle-global/global-aggregator'
 
 // ── 7 个国家 + climate + global ──
 
-registerDashboardLoader('brazil', aggregateBrazilData)
-registerDashboardLoader(
-  'argentina',
-  loadArgentinaDataViaAggregator as (s: string | null, e: string | null) => Promise<any>
-)
+registerDashboardLoader(TAB_KEYS.BRAZIL, aggregateBrazilData)
+registerDashboardLoader(TAB_KEYS.ARGENTINA, loadArgentinaDataViaAggregator)
 
-const countryIds = ['uruguay', 'usa', 'canada', 'australia', 'new_zealand', 'europe'] as const
+const countryIds = [
+  TAB_KEYS.URUGUAY,
+  TAB_KEYS.USA,
+  TAB_KEYS.CANADA,
+  TAB_KEYS.AUSTRALIA,
+  TAB_KEYS.NEW_ZEALAND,
+  TAB_KEYS.EUROPE
+] as const
 
 for (const cid of countryIds) {
-  if (cid === 'usa') {
+  if (cid === TAB_KEYS.USA) {
     // USA 额外拉取 CFTC/NASS 扩展数据 + 谷物期货
     registerDashboardLoader(cid, async (s, e) => {
       const [countryData, usaExtended, climateData] = await Promise.all([
@@ -49,7 +54,7 @@ for (const cid of countryIds) {
       }
       return countryData
     })
-  } else if (cid === 'australia') {
+  } else if (cid === TAB_KEYS.AUSTRALIA) {
     // Australia: 通用聚合 + MLA 专属数据
     registerDashboardLoader(cid, async (s, e) => {
       const [countryData, mlaData] = await Promise.all([
@@ -66,17 +71,17 @@ for (const cid of countryIds) {
   }
 }
 
-registerDashboardLoader('climate', async (s, e) => {
+registerDashboardLoader(TAB_KEYS.CLIMATE, async (s, e) => {
   // aggregateClimateData 期望 { start, end } | undefined，转换 null → undefined
   const range = s && e ? { start: s, end: e } : undefined
   return aggregateClimateData(range)
 })
 
 // 全球供需平衡表 (2026-07-11 新增)
-registerDashboardLoader('global', (s, e) => aggregateGlobalData(s, e))
+registerDashboardLoader(TAB_KEYS.GLOBAL, (s, e) => aggregateGlobalData(s, e))
 
 // 牧区分析 Tab（从气候 Tab 独立，复用 aggregateClimateData）
-registerDashboardLoader('pasture', async (s, e) => {
+registerDashboardLoader(TAB_KEYS.PASTURE, async (s, e) => {
   const range = s && e ? { start: s, end: e } : undefined
   return aggregateClimateData(range)
 })
@@ -84,5 +89,12 @@ registerDashboardLoader('pasture', async (s, e) => {
 /** 调试用：列出所有已注册 loader */
 export function getRegisteredLoaders(): OuterTabName[] {
   // 通过 import * 间接获取；这里直接列出
-  return ['brazil', 'argentina', ...countryIds, 'climate', 'global', 'pasture']
+  return [
+    TAB_KEYS.BRAZIL,
+    TAB_KEYS.ARGENTINA,
+    ...countryIds,
+    TAB_KEYS.CLIMATE,
+    TAB_KEYS.GLOBAL,
+    TAB_KEYS.PASTURE
+  ]
 }

@@ -96,13 +96,25 @@
   import { reactive, watch } from 'vue'
   import EmptyState from '@/views/market-analysis/_shared/EmptyState.vue'
   import type { ChainSectionConfig } from './chain-sections'
+  import type {
+    CountryAggregatedData,
+    BrazilAggregatedData,
+    ClimateData,
+    GlobalAggregatedData
+  } from '@/types/cattle-global'
+
+  type BaseDashboardData =
+    | CountryAggregatedData
+    | BrazilAggregatedData
+    | ClimateData
+    | GlobalAggregatedData
 
   defineOptions({ name: 'BaseDashboard' })
 
   const props = withDefaults(
     defineProps<{
       /** 聚合数据；null/'' 视为无数据 */
-      data?: any
+      data?: BaseDashboardData
       /** 是否加载中 */
       loading?: boolean
       /** 错误信息（null/'' 表示无错） */
@@ -123,7 +135,7 @@
       errorDescription?: string
     }>(),
     {
-      data: null,
+      data: undefined,
       loading: false,
       error: null,
       sections: () => [],
@@ -154,7 +166,7 @@
   function sectionData(section: ChainSectionConfig): unknown {
     const dataKey = section.props?.dataKey as string | undefined
     if (dataKey && props.data && typeof props.data === 'object') {
-      return (props.data as Record<string, unknown>)[dataKey] ?? null
+      return (props.data as unknown as Record<string, unknown>)[dataKey] ?? null
     }
     return props.data
   }

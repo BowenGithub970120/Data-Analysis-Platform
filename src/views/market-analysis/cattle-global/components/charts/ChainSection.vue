@@ -37,6 +37,8 @@
    *     <ChartTableCard ... />
    *   </ChainSection>
    */
+  import { CHAIN_TYPES } from '../../constants'
+
   defineOptions({ name: 'ChainSection' })
 
   interface Props {
@@ -118,11 +120,11 @@
     decadal: '🕰️',
     teleconnection: '🔗',
     // v3: 五段式产业链
-    feed: '🌿',
-    'live-cattle': '🐂',
-    slaughter: '🏭',
-    'beef-price': '💰',
-    export: '🚢'
+    [CHAIN_TYPES.FEED]: '🌿',
+    [CHAIN_TYPES.LIVE_CATTLE]: '🐂',
+    [CHAIN_TYPES.SLAUGHTER]: '🏭',
+    [CHAIN_TYPES.BEEF_PRICE]: '💰',
+    [CHAIN_TYPES.EXPORT]: '🚢'
   }
 
   const icon = props.icon || iconMap[props.chain] || '⛓'

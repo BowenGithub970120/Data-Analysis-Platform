@@ -7,9 +7,7 @@
 -->
 <template>
   <div class="usa-dashboard">
-    <div class="usa-dashboard__timestamp" v-if="lastUpdated">
-      最近更新：{{ lastUpdated }}
-    </div>
+    <div v-if="lastUpdated" class="usa-dashboard__timestamp"> 最近更新：{{ lastUpdated }} </div>
     <ChainNavBar :sections="USA_CHAIN_SECTIONS" />
     <BaseDashboard
       :data="data"
@@ -30,11 +28,12 @@
   import BaseDashboard from './dashboard/BaseDashboard.vue'
   import ChainNavBar from './dashboard/ChainNavBar.vue'
   import { USA_CHAIN_SECTIONS } from './dashboard/chain-sections'
+  import type { CountryAggregatedData } from '@/types/cattle-global'
 
   defineOptions({ name: 'USADashboard' })
 
   const props = defineProps<{
-    data?: any
+    data?: CountryAggregatedData
     loading?: boolean
     error?: string | null
   }>()
@@ -74,10 +73,11 @@
   .usa-dashboard {
     position: relative;
   }
+
   .usa-dashboard__timestamp {
-    text-align: right;
+    padding: 4px 16px 0;
     font-size: 12px;
     color: var(--text-muted, #999);
-    padding: 4px 16px 0;
+    text-align: right;
   }
 </style>

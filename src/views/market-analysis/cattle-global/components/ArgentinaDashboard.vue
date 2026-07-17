@@ -31,11 +31,12 @@
   import BaseDashboard from './dashboard/BaseDashboard.vue'
   import ChainNavBar from './dashboard/ChainNavBar.vue'
   import { ARGENTINA_CHAIN_SECTIONS } from './dashboard/chain-sections'
+  import type { CountryAggregatedData } from '@/types/cattle-global'
 
   defineOptions({ name: 'ArgentinaDashboard' })
 
   defineProps<{
-    data: any
+    data: CountryAggregatedData
     loading: boolean
     error: string | null
   }>()

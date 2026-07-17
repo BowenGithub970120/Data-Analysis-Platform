@@ -27,11 +27,12 @@
 <script setup lang="ts">
   import CountryMidstreamSection from '../sections/CountryMidstreamSection.vue'
   import WeeklySlaughterChart from '../../sections/us/WeeklySlaughterChart.vue'
+  import type { CountryAggregatedData } from '@/types/cattle-global'
 
   defineOptions({ name: 'USASlaughterComposite' })
 
   defineProps<{
-    data?: any
+    data?: CountryAggregatedData
     countryId?: string
     loading?: boolean
   }>()

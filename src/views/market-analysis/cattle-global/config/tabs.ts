@@ -7,51 +7,82 @@
 
 import { computed } from 'vue'
 import type { CountryId, OuterTabConfig } from '@/types/cattle-global'
+import { TAB_KEYS } from '../constants'
 
 /** 全部外层 Tab 配置（8 个国家 + 气候 + 全球供需平衡表） */
 export const outerTabs: OuterTabConfig[] = [
-  { name: 'brazil', label: '巴西', shortLabel: '巴西', countryId: 'brazil', hasSubTabs: true },
   {
-    name: 'argentina',
+    name: TAB_KEYS.BRAZIL,
+    label: '巴西',
+    shortLabel: '巴西',
+    countryId: TAB_KEYS.BRAZIL,
+    hasSubTabs: true
+  },
+  {
+    name: TAB_KEYS.ARGENTINA,
     label: '阿根廷',
     shortLabel: '阿根廷',
-    countryId: 'argentina',
+    countryId: TAB_KEYS.ARGENTINA,
     hasSubTabs: true
   },
   {
-    name: 'uruguay',
+    name: TAB_KEYS.URUGUAY,
     label: '乌拉圭',
     shortLabel: '乌拉圭',
-    countryId: 'uruguay',
+    countryId: TAB_KEYS.URUGUAY,
     hasSubTabs: true
   },
-  { name: 'usa', label: '美国', shortLabel: '美国', countryId: 'usa', hasSubTabs: true },
   {
-    name: 'canada',
+    name: TAB_KEYS.USA,
+    label: '美国',
+    shortLabel: '美国',
+    countryId: TAB_KEYS.USA,
+    hasSubTabs: true
+  },
+  {
+    name: TAB_KEYS.CANADA,
     label: '加拿大',
     shortLabel: '加拿大',
-    countryId: 'canada',
+    countryId: TAB_KEYS.CANADA,
     hasSubTabs: true
   },
   {
-    name: 'australia',
+    name: TAB_KEYS.AUSTRALIA,
     label: '澳大利亚',
     shortLabel: '澳大利亚',
-    countryId: 'australia',
+    countryId: TAB_KEYS.AUSTRALIA,
     hasSubTabs: true
   },
   {
-    name: 'new_zealand',
+    name: TAB_KEYS.NEW_ZEALAND,
     label: '新西兰',
     shortLabel: '新西兰',
-    countryId: 'new_zealand',
+    countryId: TAB_KEYS.NEW_ZEALAND,
     hasSubTabs: true
   },
-  { name: 'europe', label: '欧盟', shortLabel: '欧盟', countryId: 'europe', hasSubTabs: true },
-  { name: 'climate', label: '气候分析', shortLabel: '气候', countryId: null, hasSubTabs: false },
-  { name: 'pasture', label: '牧区分析', shortLabel: '牧区', countryId: null, hasSubTabs: false },
   {
-    name: 'global',
+    name: TAB_KEYS.EUROPE,
+    label: '欧盟',
+    shortLabel: '欧盟',
+    countryId: TAB_KEYS.EUROPE,
+    hasSubTabs: true
+  },
+  {
+    name: TAB_KEYS.CLIMATE,
+    label: '气候分析',
+    shortLabel: '气候',
+    countryId: null,
+    hasSubTabs: false
+  },
+  {
+    name: TAB_KEYS.PASTURE,
+    label: '牧区分析',
+    shortLabel: '牧区',
+    countryId: null,
+    hasSubTabs: false
+  },
+  {
+    name: TAB_KEYS.GLOBAL,
     label: '全球供需平衡表',
     shortLabel: '全球供需平衡表',
     countryId: null,
@@ -67,12 +98,12 @@ export const specialTabs = computed(() => outerTabs.filter((t) => t.countryId ==
 
 /** 国家 Tab 的国旗 emoji 映射 */
 export const countryFlagMap: Record<CountryId, string> = {
-  brazil: '🇧🇷',
-  argentina: '🇦🇷',
-  uruguay: '🇺🇾',
-  usa: '🇺🇸',
-  canada: '🇨🇦',
-  australia: '🇦🇺',
-  new_zealand: '🇳🇿',
-  europe: '🇪🇺'
+  [TAB_KEYS.BRAZIL]: '🇧🇷',
+  [TAB_KEYS.ARGENTINA]: '🇦🇷',
+  [TAB_KEYS.URUGUAY]: '🇺🇾',
+  [TAB_KEYS.USA]: '🇺🇸',
+  [TAB_KEYS.CANADA]: '🇨🇦',
+  [TAB_KEYS.AUSTRALIA]: '🇦🇺',
+  [TAB_KEYS.NEW_ZEALAND]: '🇳🇿',
+  [TAB_KEYS.EUROPE]: '🇪🇺'
 }

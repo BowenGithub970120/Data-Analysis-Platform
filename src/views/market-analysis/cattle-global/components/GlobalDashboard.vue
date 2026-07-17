@@ -73,7 +73,7 @@
 
     <ChainNavBar :sections="GLOBAL_CHAIN_SECTIONS" />
 
-    <BaseDashboard :data="data" :loading="loading" :error="error" :sections="sections">
+    <BaseDashboard :data="data ?? undefined" :loading="loading" :error="error" :sections="sections">
       <template
         v-for="(countryName, code) in TARGET_COUNTRIES_PSD"
         :key="code"

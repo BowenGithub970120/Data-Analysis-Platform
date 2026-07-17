@@ -36,11 +36,12 @@
   import FeederCattleSection from '../../sections/us/FeederCattleSection.vue'
   import CftcCotSection from '../../sections/us/CftcCotSection.vue'
   import NassCattleInventorySection from '../../sections/us/NassCattleInventorySection.vue'
+  import type { CountryAggregatedData } from '@/types/cattle-global'
 
   defineOptions({ name: 'USALiveCattleComposite' })
 
   defineProps<{
-    data?: any
+    data?: CountryAggregatedData
     countryId?: string
     loading?: boolean
   }>()

@@ -61,6 +61,7 @@
   defineOptions({ name: 'AustraliaExportComposite' })
 
   import { computed } from 'vue'
+  import type { CountryAggregatedData } from '@/types/cattle-global'
   import type { AustraliaDashboardData } from '@/utils/cattle-global/australia-data'
   import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
@@ -119,7 +120,7 @@
   const AUS_META = { frequency: '年度', source: 'UN Comtrade', unit: 'USD' }
 
   const props = defineProps<{
-    data: any
+    data: CountryAggregatedData & { mlaData?: AustraliaDashboardData | null }
     countryId: string
     loading?: boolean
     open: boolean
