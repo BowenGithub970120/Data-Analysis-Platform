@@ -1,5 +1,31 @@
 <template>
+  <div v-if="embedded" class="cgv2-cs-midstream">
+    <template v-for="c in cards" :key="c.k">
+      <ChartTableCard
+        v-if="c.has"
+        :title="c.t"
+        :option="c.o.value"
+        :meta="c.m"
+        :loading="loading"
+        :height="c.h"
+        class="cgv2-cs-midstream__card"
+      >
+        <template v-if="c.k === 'u2'" #actions>
+          <el-switch
+            v-model="showU2PreviousYear"
+            active-text="含上年对比"
+            inactive-text="仅当年"
+            size="small"
+          />
+        </template>
+      </ChartTableCard>
+      <div v-else-if="c.e" class="cgv2-cs-midstream__empty-cell"
+        ><CountryEmptyState :variant="c.e.v" :meta="c.e.m"
+      /></div>
+    </template>
+  </div>
   <ChainSection
+    v-else
     chain="midstream"
     :title="chainTitle || '中游 · 屠宰 / 产量 / 存栏'"
     :count="chartCount"
@@ -48,7 +74,9 @@
   import CountryEmptyState from '../empty/CountryEmptyState.vue'
   import { useMidstreamCards } from '../../composables/use-midstream-cards'
 
-  const props = defineProps<CountrySectionProps & { open: boolean; chainTitle?: string }>()
+  const props = defineProps<
+    CountrySectionProps & { open: boolean; chainTitle?: string; embedded?: boolean }
+  >()
 
   defineEmits<{
     'update:open': [v: boolean]

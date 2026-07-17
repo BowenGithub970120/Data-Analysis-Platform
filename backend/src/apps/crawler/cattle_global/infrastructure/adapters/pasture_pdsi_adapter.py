@@ -10,12 +10,11 @@ API：https://www.ncdc.noaa.gov/cag/statewide/time-series/{cag_code}-pdsi-all-1-
 输出表：cattle_climate.db / us_pdsi_state
   state, year, month, pdsi
 
-覆盖范围：美国18个主要养牛州
-  TX(德克萨斯), NE(内布拉斯加), KS(堪萨斯), OK(俄克拉荷马),
-  MO(密苏里), IA(爱荷华), SD(南达科他), MT(蒙大拿),
-  CO(科罗拉多), WY(怀俄明), ND(北达科他), MN(明尼苏达),
-  AR(阿肯色), LA(路易斯安那), MS(密西西比), AL(阿拉巴马),
-  FL(佛罗里达), GA(佐治亚)
+覆盖范围：美国15个主要养牛州
+  TX(德克萨斯), OK(俄克拉荷马), MO(密苏里), NE(内布拉斯加),
+  SD(南达科他), KS(堪萨斯), MT(蒙大拿), KY(肯塔基),
+  FL(佛罗里达), ND(北达科他), AR(阿肯色), TN(田纳西),
+  IA(爱荷华), CO(科罗拉多), WY(怀俄明)
 
 NCDC CAG 州代码：按州名字母顺序排列
   01=Alabama, ..., 48=Wyoming
@@ -90,26 +89,23 @@ _CAG_STATE_CODES: dict[str, str] = {
     "WY": "48",
 }
 
-# 美国18个主要养牛州
+# 美国15个主要养牛州（统一列表，与前端/USDA NASS 州保持一致）
 US_CATTLE_STATES: list[dict[str, str]] = [
     {"code": "TX", "name": "Texas"},
-    {"code": "NE", "name": "Nebraska"},
-    {"code": "KS", "name": "Kansas"},
     {"code": "OK", "name": "Oklahoma"},
     {"code": "MO", "name": "Missouri"},
-    {"code": "IA", "name": "Iowa"},
+    {"code": "NE", "name": "Nebraska"},
     {"code": "SD", "name": "South Dakota"},
+    {"code": "KS", "name": "Kansas"},
     {"code": "MT", "name": "Montana"},
+    {"code": "KY", "name": "Kentucky"},
+    {"code": "FL", "name": "Florida"},
+    {"code": "ND", "name": "North Dakota"},
+    {"code": "AR", "name": "Arkansas"},
+    {"code": "TN", "name": "Tennessee"},
+    {"code": "IA", "name": "Iowa"},
     {"code": "CO", "name": "Colorado"},
     {"code": "WY", "name": "Wyoming"},
-    {"code": "ND", "name": "North Dakota"},
-    {"code": "MN", "name": "Minnesota"},
-    {"code": "AR", "name": "Arkansas"},
-    {"code": "LA", "name": "Louisiana"},
-    {"code": "MS", "name": "Mississippi"},
-    {"code": "AL", "name": "Alabama"},
-    {"code": "FL", "name": "Florida"},
-    {"code": "GA", "name": "Georgia"},
 ]
 
 # NCDC CAG API base URL（v1 JSON API）

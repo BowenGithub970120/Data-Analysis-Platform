@@ -485,9 +485,8 @@ export async function aggregateClimateData(
       if (table.startsWith('_meta') || table === 'fetch_state' || table === 'sqlite_sequence')
         continue
       try {
-        // 统一 pageSize=10000 单页拿全（气候表最大 3538 行，避免白名单遗漏导致截断）
-        // 带 dateRange 时后端 SQL 已过滤，1 页即可
-        const pageSize = 10000
+        // 统一 pageSize=50000（后端上限），nass_pasture_condition ~86k 行需 2 页，其他表 1 页即可
+        const pageSize = 50000
         const { columns, rows } = await fetchAllPages(
           'climate',
           table,

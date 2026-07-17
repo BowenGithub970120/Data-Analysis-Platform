@@ -7,201 +7,195 @@
   - "按阶段趋势"：多阶段 × 州均值折线图（从 PastureCropProgressSection 迁移）
 
   数据源：后端 /api/v1/cattle-global/climate/nass-crop
+  不再自行包裹 ChainSection，由父 Composite 统一包裹。
 -->
 <template>
-  <ChainSection
-    chain="nass"
-    title="NASS 作物进度"
-    :count="hasData ? 1 : 0"
-    :open="open"
-    @update:open="(v: boolean) => $emit('update:open', v)"
-  >
-    <div class="nass-crop-section-content">
-      <!-- 加载态 -->
-      <div v-if="loading" class="section-loading">
-        <el-skeleton :rows="4" animated />
+  <div class="nass-crop-section-content" style="display: contents">
+    <!-- 加载态 -->
+    <div v-if="loading" class="section-loading">
+      <el-skeleton :rows="4" animated />
+    </div>
+
+    <!-- 错误态 -->
+    <div v-else-if="error" class="section-error">
+      <span class="error-text">数据加载失败: {{ error }}</span>
+    </div>
+
+    <!-- 空态 -->
+    <div v-else-if="!hasData" class="section-empty">
+      <span class="empty-text">暂无 NASS 作物进度数据</span>
+    </div>
+
+    <!-- 数据态 -->
+    <template v-else>
+      <!-- 模式切换 -->
+      <div class="crop-controls">
+        <div class="control-group">
+          <span class="control-label">模式：</span>
+          <el-radio-group v-model="viewMode" size="small" @change="onFilterChange">
+            <el-radio-button value="by_state">按州对比</el-radio-button>
+            <el-radio-button value="by_stage">按阶段趋势</el-radio-button>
+          </el-radio-group>
+        </div>
       </div>
 
-      <!-- 错误态 -->
-      <div v-else-if="error" class="section-error">
-        <span class="error-text">数据加载失败: {{ error }}</span>
-      </div>
-
-      <!-- 空态 -->
-      <div v-else-if="!hasData" class="section-empty">
-        <span class="empty-text">暂无 NASS 作物进度数据</span>
-      </div>
-
-      <!-- 数据态 -->
-      <template v-else>
-        <!-- 模式切换 -->
+      <!-- 按州对比模式 -->
+      <template v-if="viewMode === 'by_state'">
         <div class="crop-controls">
           <div class="control-group">
-            <span class="control-label">模式：</span>
-            <el-radio-group v-model="viewMode" size="small" @change="onFilterChange">
-              <el-radio-button value="by_state">按州对比</el-radio-button>
-              <el-radio-button value="by_stage">按阶段趋势</el-radio-button>
-            </el-radio-group>
+            <span class="control-label">作物：</span>
+            <el-select
+              v-model="selectedCommodity"
+              size="small"
+              style="width: 160px"
+              @change="onFilterChange"
+            >
+              <el-option
+                v-for="commodity in availableCommodities"
+                :key="commodity"
+                :label="commodity"
+                :value="commodity"
+              />
+            </el-select>
+          </div>
+          <div class="control-group">
+            <span class="control-label">阶段：</span>
+            <el-select
+              v-model="selectedStage"
+              size="small"
+              style="width: 200px"
+              @change="onFilterChange"
+            >
+              <el-option
+                v-for="stage in availableStages"
+                :key="stage"
+                :label="stage"
+                :value="stage"
+              />
+            </el-select>
+          </div>
+          <div class="control-group">
+            <span class="control-label">年份：</span>
+            <el-select
+              v-model="selectedYear"
+              size="small"
+              style="width: 120px"
+              clearable
+              @change="onFilterChange"
+            >
+              <el-option
+                v-for="year in availableYears"
+                :key="year"
+                :label="String(year)"
+                :value="year"
+              />
+            </el-select>
           </div>
         </div>
-
-        <!-- 按州对比模式 -->
-        <template v-if="viewMode === 'by_state'">
-          <div class="crop-controls">
-            <div class="control-group">
-              <span class="control-label">作物：</span>
-              <el-select
-                v-model="selectedCommodity"
-                size="small"
-                style="width: 160px"
-                @change="onFilterChange"
-              >
-                <el-option
-                  v-for="commodity in availableCommodities"
-                  :key="commodity"
-                  :label="commodity"
-                  :value="commodity"
-                />
-              </el-select>
-            </div>
-            <div class="control-group">
-              <span class="control-label">阶段：</span>
-              <el-select
-                v-model="selectedStage"
-                size="small"
-                style="width: 200px"
-                @change="onFilterChange"
-              >
-                <el-option
-                  v-for="stage in availableStages"
-                  :key="stage"
-                  :label="stage"
-                  :value="stage"
-                />
-              </el-select>
-            </div>
-            <div class="control-group">
-              <span class="control-label">年份：</span>
-              <el-select
-                v-model="selectedYear"
-                size="small"
-                style="width: 120px"
-                clearable
-                @change="onFilterChange"
-              >
-                <el-option
-                  v-for="year in availableYears"
-                  :key="year"
-                  :label="String(year)"
-                  :value="year"
-                />
-              </el-select>
-            </div>
-          </div>
-          <ChartTableCard
-            v-if="byStateChartOption"
-            :title="byStateChartTitle"
-            :meta="{ frequency: '周度', source: 'USDA NASS', unit: '%' }"
-            :option="byStateChartOption"
-            height="420px"
-          />
-          <div v-else class="section-empty">
-            <span class="empty-text">当前筛选条件下无数据</span>
-          </div>
-        </template>
-
-        <!-- 按阶段趋势模式 -->
-        <template v-else>
-          <div class="crop-controls">
-            <div class="control-group">
-              <span class="control-label">品种：</span>
-              <el-radio-group v-model="selectedCommodity" size="small" @change="onFilterChange">
-                <el-radio-button v-for="c in availableCommodities" :key="c" :label="c" :value="c">
-                  {{ COMMODITY_LABELS[c] || c }}
-                </el-radio-button>
-              </el-radio-group>
-            </div>
-            <div class="control-group">
-              <span class="control-label">州：</span>
-              <el-select
-                v-model="selectedStates"
-                multiple
-                collapse-tags
-                collapse-tags-tooltip
-                placeholder="全部州"
-                size="small"
-                style="width: 320px"
-                @change="onFilterChange"
-              >
-                <el-option
-                  v-for="state in stateOptions"
-                  :key="state.value"
-                  :label="state.label"
-                  :value="state.value"
-                />
-              </el-select>
-            </div>
-            <div class="control-group">
-              <span class="control-label">阶段：</span>
-              <el-select
-                v-model="selectedStages"
-                multiple
-                collapse-tags
-                collapse-tags-tooltip
-                placeholder="主要阶段"
-                size="small"
-                style="width: 320px"
-                @change="onFilterChange"
-              >
-                <el-option
-                  v-for="stage in stageOptions"
-                  :key="stage"
-                  :label="STAGE_LABELS[stage] || stage"
-                  :value="stage"
-                />
-              </el-select>
-            </div>
-            <div class="control-group">
-              <span class="control-label">年份：</span>
-              <el-select
-                v-model="selectedYear"
-                size="small"
-                style="width: 120px"
-                clearable
-                @change="onFilterChange"
-              >
-                <el-option
-                  v-for="year in availableYears"
-                  :key="year"
-                  :label="String(year)"
-                  :value="year"
-                />
-              </el-select>
-            </div>
-          </div>
-          <ChartTableCard
-            v-if="byStageChartOption"
-            :title="byStageChartTitle"
-            :meta="{ frequency: '周度', source: 'USDA NASS', unit: '%' }"
-            :option="byStageChartOption"
-            height="420px"
-          />
-          <div v-else class="section-empty">
-            <span class="empty-text">当前筛选条件下无数据</span>
-          </div>
-        </template>
+        <ChartTableCard
+          v-if="byStateChartOption"
+          :title="byStateChartTitle"
+          :meta="{ frequency: '周度', source: 'USDA NASS', unit: '%' }"
+          :option="byStateChartOption"
+          height="420px"
+          :hide-interpretation="true"
+        />
+        <div v-else class="section-empty">
+          <span class="empty-text">当前筛选条件下无数据</span>
+        </div>
       </template>
-    </div>
-  </ChainSection>
+
+      <!-- 按阶段趋势模式 -->
+      <template v-else>
+        <div class="crop-controls">
+          <div class="control-group">
+            <span class="control-label">品种：</span>
+            <el-radio-group v-model="selectedCommodity" size="small" @change="onFilterChange">
+              <el-radio-button v-for="c in availableCommodities" :key="c" :label="c" :value="c">
+                {{ COMMODITY_LABELS[c] || c }}
+              </el-radio-button>
+            </el-radio-group>
+          </div>
+          <div class="control-group">
+            <span class="control-label">州：</span>
+            <el-select
+              v-model="selectedStates"
+              multiple
+              collapse-tags
+              collapse-tags-tooltip
+              placeholder="全部州"
+              size="small"
+              style="width: 320px"
+              @change="onFilterChange"
+            >
+              <el-option
+                v-for="state in stateOptions"
+                :key="state.value"
+                :label="state.label"
+                :value="state.value"
+              />
+            </el-select>
+          </div>
+          <div class="control-group">
+            <span class="control-label">阶段：</span>
+            <el-select
+              v-model="selectedStages"
+              multiple
+              collapse-tags
+              collapse-tags-tooltip
+              placeholder="主要阶段"
+              size="small"
+              style="width: 320px"
+              @change="onFilterChange"
+            >
+              <el-option
+                v-for="stage in stageOptions"
+                :key="stage"
+                :label="STAGE_LABELS[stage] || stage"
+                :value="stage"
+              />
+            </el-select>
+          </div>
+          <div class="control-group">
+            <span class="control-label">年份：</span>
+            <el-select
+              v-model="selectedYear"
+              size="small"
+              style="width: 120px"
+              clearable
+              @change="onFilterChange"
+            >
+              <el-option
+                v-for="year in availableYears"
+                :key="year"
+                :label="String(year)"
+                :value="year"
+              />
+            </el-select>
+          </div>
+        </div>
+        <ChartTableCard
+          v-if="byStageChartOption"
+          :title="byStageChartTitle"
+          :meta="{ frequency: '周度', source: 'USDA NASS', unit: '%' }"
+          :option="byStageChartOption"
+          height="420px"
+          :hide-interpretation="true"
+        />
+        <div v-else class="section-empty">
+          <span class="empty-text">当前筛选条件下无数据</span>
+        </div>
+      </template>
+    </template>
+  </div>
 </template>
 
 <script setup lang="ts">
   import { ref, computed, watch } from 'vue'
   import type { EChartsCoreOption } from 'echarts/core'
-  import ChainSection from '../../components/charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { NassCropProgressPoint } from '@/types/cattle-global'
-  import { makeTooltipFormatter, formatXAxisDate } from '@/utils/cattle-global/date-format'
+  import { formatXAxisDate } from '@/utils/cattle-global/date-format'
   import {
     STAGE_LABELS,
     COMMODITY_LABELS,
@@ -218,10 +212,6 @@
     loading?: boolean
     error?: string | null
     open: boolean
-  }>()
-
-  defineEmits<{
-    (e: 'update:open', value: boolean): void
   }>()
 
   // ============ 模式 ============
@@ -401,23 +391,23 @@
       .sort((a, b) => b[1].size - a[1].size)
       .slice(0, 15)
 
-    // 配色方案
+    // 统一配色
     const palette = [
-      '#3b82f6',
-      '#ef4444',
-      '#10b981',
-      '#f59e0b',
+      '#5470c6',
+      '#91cc75',
+      '#fac858',
+      '#ee6666',
+      '#73c0de',
+      '#3ba272',
+      '#fc8452',
+      '#9a60b4',
+      '#ea7ccc',
+      '#c1232b',
       '#8b5cf6',
       '#ec4899',
       '#06b6d4',
       '#f97316',
-      '#84cc16',
-      '#14b8a6',
-      '#6366f1',
-      '#d946ef',
-      '#0ea5e9',
-      '#e11d48',
-      '#65a30d'
+      '#84cc16'
     ]
 
     const series = stateEntries.map(([stateName, weekMap], idx) => {
@@ -437,47 +427,60 @@
       tooltip: {
         trigger: 'axis',
         backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--border-color, #e0e0e0)',
-        textStyle: { color: 'var(--text-primary, #333)', fontSize: 12 },
-        formatter: makeTooltipFormatter(weeks)
+        borderColor: 'var(--art-gray-300, #e6eaeb)',
+        textStyle: { color: 'var(--text-primary, #323251)', fontSize: 12 },
+        formatter: (params: any) => {
+          const items = Array.isArray(params) ? params : [params]
+          if (items.length === 0) return ''
+          const dateLabel = formatXAxisDate(items[0].axisValue, weeks)
+          let html = `<div style="font-weight:bold;margin-bottom:4px">${dateLabel}</div>`
+          for (const p of items) {
+            html += `<div style="margin:2px 0">${p.marker} ${p.seriesName}: <strong>${p.value != null ? p.value.toFixed(1) + '%' : '-'}</strong></div>`
+          }
+          return html
+        }
       },
       legend: {
         type: 'scroll',
-        top: 0,
-        textStyle: { color: 'var(--text-secondary, #666)', fontSize: 11 }
+        bottom: 34,
+        icon: 'circle',
+        itemWidth: 8,
+        itemHeight: 8,
+        itemGap: 14,
+        textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
       },
-      grid: {
-        left: '3%',
-        right: '4%',
-        bottom: '3%',
-        top: 40,
-        containLabel: true
-      },
+      grid: { left: 48, right: 24, top: 48, bottom: 68 },
       xAxis: {
         type: 'category',
         data: weeks,
         axisLabel: {
-          color: 'var(--text-secondary, #666)',
           fontSize: 10,
+          color: 'var(--text-secondary, #7987a1)',
           rotate: weeks.length > 30 ? 45 : 0,
           interval: Math.max(1, Math.floor(weeks.length / 20)),
           formatter: (value: string) => formatXAxisDate(value, weeks)
         },
-        axisLine: { lineStyle: { color: 'var(--border-color, #e0e0e0)' } }
+        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
+        splitLine: { show: false }
       },
       yAxis: {
         type: 'value',
         name: '%',
         min: 0,
         max: 100,
-        nameTextStyle: { color: 'var(--text-secondary, #666)', fontSize: 11 },
+        nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
         axisLabel: {
-          color: 'var(--text-secondary, #666)',
           fontSize: 11,
+          color: 'var(--text-secondary, #7987a1)',
           formatter: '{value}%'
         },
-        splitLine: { lineStyle: { color: 'var(--border-color-light, #f0f0f0)' } }
+        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
+        splitLine: { show: false }
       },
+      dataZoom: [
+        { type: 'slider', start: 0, end: 100, bottom: 4, height: 16 },
+        { type: 'inside', start: 0, end: 100 }
+      ],
       series
     } as EChartsCoreOption
   })
@@ -526,7 +529,6 @@
     if (dataSlice.length === 0) return null
 
     // 按 (stage, week_ending) 聚合所有选定州的均值
-    // stageDateMap: stage -> week_ending -> values[]
     const stageDateMap = new Map<string, Map<string, number[]>>()
     for (const p of dataSlice) {
       if (!targetStates.includes(p.state_name)) continue
@@ -568,8 +570,8 @@
       tooltip: {
         trigger: 'axis',
         backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--border-color, #e0e0e0)',
-        textStyle: { color: 'var(--text-primary, #333)', fontSize: 12 },
+        borderColor: 'var(--art-gray-300, #e6eaeb)',
+        textStyle: { color: 'var(--text-primary, #323251)', fontSize: 12 },
         formatter: (params: any) => {
           if (!Array.isArray(params) || params.length === 0) return ''
           const date = params[0].axisValue
@@ -583,12 +585,16 @@
       },
       legend: {
         type: 'scroll',
-        bottom: 0,
-        textStyle: { color: 'var(--text-secondary, #666)', fontSize: 11 }
+        bottom: 34,
+        icon: 'circle',
+        itemWidth: 8,
+        itemHeight: 8,
+        itemGap: 14,
+        textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
       },
       grid: isMultiYear
-        ? { left: '3%', right: '4%', bottom: 80, top: 40, containLabel: true }
-        : { left: '3%', right: '4%', bottom: '3%', top: 40, containLabel: true },
+        ? { left: 48, right: 24, bottom: 80, top: 48 }
+        : { left: 48, right: 24, bottom: 68, top: 48 },
       ...(isMultiYear
         ? { dataZoom: [{ type: 'slider', bottom: 30, height: 16 }, { type: 'inside' }] }
         : {}),
@@ -596,26 +602,28 @@
         type: 'category',
         data: dates,
         axisLabel: {
-          color: 'var(--text-secondary, #666)',
           fontSize: 10,
+          color: 'var(--text-secondary, #7987a1)',
           rotate: dates.length > 40 ? 45 : 0,
           interval: Math.max(1, Math.floor(dates.length / 20)),
           formatter: (value: string) => formatXAxisDate(value, dates)
         },
-        axisLine: { lineStyle: { color: 'var(--border-color, #e0e0e0)' } }
+        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
+        splitLine: { show: false }
       },
       yAxis: {
         type: 'value',
         name: '%',
         min: 0,
         max: 100,
-        nameTextStyle: { color: 'var(--text-secondary, #666)', fontSize: 11 },
+        nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
         axisLabel: {
-          color: 'var(--text-secondary, #666)',
           fontSize: 11,
+          color: 'var(--text-secondary, #7987a1)',
           formatter: (v: number) => v + '%'
         },
-        splitLine: { lineStyle: { color: 'var(--border-color-light, #f0f0f0)' } }
+        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
+        splitLine: { show: false }
       },
       series
     } as EChartsCoreOption

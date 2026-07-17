@@ -177,17 +177,6 @@ export interface PdsiStatePoint {
   pdsi: number
 }
 
-// ═══ NASS 种植进度 ═══
-/** @deprecated 已迁移到美国 Tab 的 NassCropProgressSection，使用 country.ts 的 NassCropProgressPoint */
-export interface PastureCropProgressPoint {
-  date: string // week_ending
-  commodity: string // CORN | SOYBEANS
-  stateCode: string
-  stateName: string
-  stage: string // PLANTED | EMERGED | GOOD_EXCELLENT | ...
-  value: number
-}
-
 /** NASS 美国牧场状况评级（USDA 官方周度数据） */
 export interface NassPastureConditionPoint {
   date: string // week_ending
@@ -289,6 +278,4 @@ export interface ClimateData {
   nassPastureCondition?: NassPastureConditionPoint[]
   /** F9 美国州级 PDSI 干旱指数 */
   pdsiState: PdsiStatePoint[]
-  /** @deprecated 已迁移到美国 Tab 的 NassCropProgressSection，使用 country.ts 的 NassCropProgressPoint */
-  nassCropProgress?: PastureCropProgressPoint[]
 }

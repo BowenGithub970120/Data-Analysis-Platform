@@ -6,59 +6,53 @@
   - 图表2: Feeder Cattle — 同上
 
   数据源：后端 /api/v1/cattle-global/climate/cftc-cot
+  不再自行包裹 ChainSection，由父 Composite 统一包裹。
 -->
 <template>
-  <ChainSection
-    chain="cftc"
-    title="CFTC COT 持仓报告"
-    :count="hasData ? 2 : 0"
-    :open="open"
-    @update:open="(v: boolean) => $emit('update:open', v)"
-  >
-    <div class="cftc-section-content">
-      <!-- 加载态 -->
-      <div v-if="loading" class="section-loading">
-        <el-skeleton :rows="4" animated />
-      </div>
-
-      <!-- 错误态 -->
-      <div v-else-if="error" class="section-error">
-        <span class="error-text">数据加载失败: {{ error }}</span>
-      </div>
-
-      <!-- 空态 -->
-      <div v-else-if="!hasData" class="section-empty">
-        <span class="empty-text">暂无 CFTC COT 持仓数据</span>
-      </div>
-
-      <!-- 数据态 -->
-      <template v-else>
-        <ChartTableCard
-          v-if="liveCattleOption"
-          title="Live Cattle 持仓（净多 = Long - Short）"
-          :meta="{ frequency: '周度', source: 'CFTC', unit: '合约张数' }"
-          :option="liveCattleOption"
-          height="400px"
-        />
-        <ChartTableCard
-          v-if="feederCattleOption"
-          title="Feeder Cattle 持仓（净多 = Long - Short）"
-          :meta="{ frequency: '周度', source: 'CFTC', unit: '合约张数' }"
-          :option="feederCattleOption"
-          height="400px"
-        />
-      </template>
+  <div class="cftc-section-content" style="display: contents">
+    <!-- 加载态 -->
+    <div v-if="loading" class="section-loading">
+      <el-skeleton :rows="4" animated />
     </div>
-  </ChainSection>
+
+    <!-- 错误态 -->
+    <div v-else-if="error" class="section-error">
+      <span class="error-text">数据加载失败: {{ error }}</span>
+    </div>
+
+    <!-- 空态 -->
+    <div v-else-if="!hasData" class="section-empty">
+      <span class="empty-text">暂无 CFTC COT 持仓数据</span>
+    </div>
+
+    <!-- 数据态 -->
+    <template v-else>
+      <ChartTableCard
+        v-if="liveCattleOption"
+        title="Live Cattle 持仓（净多 = Long - Short）"
+        :meta="{ frequency: '周度', source: 'CFTC', unit: '合约张数' }"
+        :option="liveCattleOption"
+        height="400px"
+        :hide-interpretation="true"
+      />
+      <ChartTableCard
+        v-if="feederCattleOption"
+        title="Feeder Cattle 持仓（净多 = Long - Short）"
+        :meta="{ frequency: '周度', source: 'CFTC', unit: '合约张数' }"
+        :option="feederCattleOption"
+        height="400px"
+        :hide-interpretation="true"
+      />
+    </template>
+  </div>
 </template>
 
 <script setup lang="ts">
   import { computed } from 'vue'
   import type { EChartsCoreOption } from 'echarts/core'
-  import ChainSection from '../../components/charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { CftcCotPoint } from '@/types/cattle-global'
-  import { makeTooltipFormatter, formatXAxisDate } from '@/utils/cattle-global/date-format'
+  import { formatTooltipDate, formatXAxisDate } from '@/utils/cattle-global/date-format'
 
   defineOptions({ name: 'CftcCotSection' })
 
@@ -69,10 +63,6 @@
     open: boolean
   }>()
 
-  defineEmits<{
-    (e: 'update:open', value: boolean): void
-  }>()
-
   const hasData = computed(() => {
     return (
       (props.data?.liveCattle && props.data.liveCattle.length > 0) ||
@@ -80,7 +70,28 @@
     )
   })
 
-  function buildCotOption(points: CftcCotPoint[], title: string): EChartsCoreOption | null {
+  /** 合约张数中文格式化 */
+  function formatContracts(v: number): string {
+    const abs = Math.abs(v)
+    if (abs >= 1e6) return `${(v / 1e6).toFixed(1)}M张`
+    if (abs >= 1e3) return `${(v / 1e3).toFixed(1)}K张`
+    return `${v}张`
+  }
+
+  const colors = [
+    '#5470c6',
+    '#91cc75',
+    '#fac858',
+    '#ee6666',
+    '#73c0de',
+    '#3ba272',
+    '#fc8452',
+    '#9a60b4',
+    '#ea7ccc',
+    '#c1232b'
+  ]
+
+  function buildCotOption(points: CftcCotPoint[]): EChartsCoreOption | null {
     if (!points || points.length === 0) return null
 
     const dates = points.map((p) => p.report_date)
@@ -92,84 +103,94 @@
     )
     const otherReptNet = points.map((p) => (p.other_rept_long || 0) - (p.other_rept_short || 0))
 
+    const seriesConfig: Array<{
+      name: string
+      data: number[]
+      color: string
+      dashed?: boolean
+    }> = [
+      { name: '生产/贸易商净多', data: prodMercNet, color: colors[0] },
+      { name: '管理基金净多', data: managedMoneyNet, color: colors[1] },
+      { name: '其他报告净多', data: otherReptNet, color: colors[2], dashed: true }
+    ]
+
     return {
       tooltip: {
         trigger: 'axis',
         backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--border-color, #e0e0e0)',
-        textStyle: { color: 'var(--text-primary, #333)', fontSize: 12 },
-        formatter: makeTooltipFormatter(dates)
+        borderColor: 'var(--art-gray-300, #e6eaeb)',
+        textStyle: { color: 'var(--text-primary, #323251)' },
+        formatter: (params: any) => {
+          const items = Array.isArray(params) ? params : [params]
+          if (items.length === 0) return ''
+          const dateLabel = formatTooltipDate(items[0].axisValue)
+          let html = `<div style="font-weight:bold;margin-bottom:4px">${dateLabel}</div>`
+          for (const p of items) {
+            const marker = p.marker || ''
+            const name = p.seriesName || ''
+            const val = p.value != null ? p.value : ''
+            const displayVal = typeof val === 'number' ? formatContracts(val) : val
+            html += `<div style="margin:2px 0">${marker} ${name}: <strong>${displayVal}</strong></div>`
+          }
+          return html
+        }
       },
       legend: {
-        data: ['Prod/Merc 净多', 'Managed Money 净多', 'Other Rept 净多'],
-        top: 0,
-        textStyle: { color: 'var(--text-secondary, #666)', fontSize: 12 }
+        bottom: 34,
+        type: 'plain',
+        icon: 'circle',
+        itemWidth: 8,
+        itemHeight: 8,
+        itemGap: 14,
+        textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
       },
-      grid: {
-        left: '3%',
-        right: '4%',
-        bottom: '3%',
-        top: 40,
-        containLabel: true
-      },
+      grid: { left: 48, right: 24, top: 48, bottom: 68 },
       xAxis: {
         type: 'category',
         data: dates,
         axisLabel: {
-          color: 'var(--text-secondary, #666)',
           fontSize: 11,
+          color: 'var(--text-secondary, #7987a1)',
           rotate: dates.length > 30 ? 45 : 0,
           formatter: (value: string) => formatXAxisDate(value, dates)
         },
-        axisLine: { lineStyle: { color: 'var(--border-color, #e0e0e0)' } }
+        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
+        splitLine: { show: false }
       },
       yAxis: {
         type: 'value',
         name: '净多持仓（合约张数）',
-        nameTextStyle: { color: 'var(--text-secondary, #666)', fontSize: 11 },
-        axisLabel: { color: 'var(--text-secondary, #666)', fontSize: 11 },
-        splitLine: { lineStyle: { color: 'var(--border-color-light, #f0f0f0)' } }
+        nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
+        axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
+        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
+        splitLine: { show: false }
       },
-      series: [
-        {
-          name: 'Prod/Merc 净多',
-          type: 'line',
-          data: prodMercNet,
-          smooth: true,
-          symbol: 'none',
-          lineStyle: { width: 2, color: '#10b981' },
-          areaStyle: { color: 'rgba(16, 185, 129, 0.08)' }
-        },
-        {
-          name: 'Managed Money 净多',
-          type: 'line',
-          data: managedMoneyNet,
-          smooth: true,
-          symbol: 'none',
-          lineStyle: { width: 2, color: '#3b82f6' },
-          areaStyle: { color: 'rgba(59, 130, 246, 0.08)' }
-        },
-        {
-          name: 'Other Rept 净多',
-          type: 'line',
-          data: otherReptNet,
-          smooth: true,
-          symbol: 'none',
-          lineStyle: { width: 2, color: '#f59e0b', type: 'dashed' },
-          areaStyle: { color: 'rgba(245, 158, 11, 0.05)' }
+      dataZoom: [
+        { type: 'slider', start: 0, end: 100, bottom: 4, height: 16 },
+        { type: 'inside', start: 0, end: 100 }
+      ],
+      series: seriesConfig.map((sc) => ({
+        name: sc.name,
+        type: 'line',
+        data: sc.data,
+        smooth: true,
+        symbol: 'none',
+        lineStyle: { width: 2, color: sc.color, type: sc.dashed ? 'dashed' : 'solid' },
+        areaStyle: {
+          color: sc.color + '14'
         }
-      ]
+      }))
     } as EChartsCoreOption
   }
 
   const liveCattleOption = computed(() => {
     if (!props.data?.liveCattle) return null
-    return buildCotOption(props.data.liveCattle, 'Live Cattle')
+    return buildCotOption(props.data.liveCattle)
   })
 
   const feederCattleOption = computed(() => {
     if (!props.data?.feederCattle) return null
-    return buildCotOption(props.data.feederCattle, 'Feeder Cattle')
+    return buildCotOption(props.data.feederCattle)
   })
 </script>
 

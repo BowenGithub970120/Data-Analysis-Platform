@@ -1,5 +1,78 @@
 <template>
+  <div v-if="embedded" class="cgv2-cs-trade">
+    <!-- 卡片 1：进出口贸易流 -->
+    <ChartTableCard
+      v-if="data.trade.mixed.length > 0"
+      title="进出口贸易流"
+      :option="mixedOption"
+      :meta="tradeMixedMetaNz"
+      :loading="loading"
+      height="360px"
+    />
+    <!-- 卡片 2：出口目的地分布（仅在有本地贸易伙伴表的国家显示；无数据不显示空状态） -->
+    <ChartTableCard
+      v-if="data.trade.partners.length > 0"
+      :title="partnersTitle"
+      :option="partnersOption"
+      :meta="tradePartnersMetaNz"
+      :loading="loading"
+      height="360px"
+    />
+    <!-- 卡片 3：净出口额 -->
+    <ChartTableCard
+      v-if="data.trade.netTrade.length > 0"
+      title="净出口额"
+      :option="netTradeOption"
+      :meta="tradeNetTradeMetaNz"
+      :loading="loading"
+      height="360px"
+    />
+    <!-- 卡片 4：出口月度演变（按品类 USD 千） -->
+    <ChartTableCard
+      v-if="data.extended.exportEvolucion.length > 0"
+      title="出口月度演变"
+      :option="evolucionOption"
+      :meta="UY_EVO_META"
+      :loading="loading"
+      height="360px"
+    />
+    <!-- CP5: 乌拉圭专属 3 张（出口按大洲/产品/出口商） -->
+    <ChartTableCard
+      v-if="data.extended.exportByMercado.length > 0"
+      title="出口按大洲"
+      :option="mercadoOption"
+      :meta="UY_META"
+      :loading="loading"
+      height="360px"
+    />
+    <ChartTableCard
+      v-if="data.extended.exportByProducto.length > 0"
+      title="出口按产品"
+      :option="productoOption"
+      :meta="UY_META"
+      :loading="loading"
+      height="400px"
+    />
+    <ChartTableCard
+      v-if="data.extended.exportByExporter.length > 0"
+      title="出口商 Top 15"
+      :option="exporterOption"
+      :meta="UY_META"
+      :loading="loading"
+      height="400px"
+    />
+    <!-- AUS 专属：出口按 HS 码（年度堆叠） -->
+    <ChartTableCard
+      v-if="data.extended.ausExportByHsCode.length > 0"
+      title="出口按品类"
+      :option="ausExportByHsCodeOption"
+      :meta="AUS_META"
+      :loading="loading"
+      height="400px"
+    />
+  </div>
   <ChainSection
+    v-else
     chain="downstream"
     :title="chainTitle || '出口快照'"
     :count="chartCount"
@@ -102,7 +175,7 @@
   } from '@/utils/cattle-global/echarts-builder'
 
   const props = defineProps<
-    CountrySectionProps & { open: boolean; topN?: number; chainTitle?: string }
+    CountrySectionProps & { open: boolean; topN?: number; chainTitle?: string; embedded?: boolean }
   >()
 
   defineEmits<{

@@ -111,7 +111,8 @@
       v-if="
         (meta?.interpretation || (meta?.interpretLatest && latestValue != null)) &&
         !loading &&
-        !error
+        !error &&
+        !hideInterpretation
       "
       v-show="viewMode === 'chart'"
       class="mac-chart-card__interpretation"
@@ -249,6 +250,8 @@
       chartEvents?: Record<string, (params: any, chart?: any) => void>
       /** 最新数据值，用于动态解读 */
       latestValue?: number | null
+      /** 隐藏指标解读面板 */
+      hideInterpretation?: boolean
     }>(),
     {
       loading: false,
@@ -257,7 +260,8 @@
       meta: undefined,
       badge: '',
       chartEvents: undefined,
-      latestValue: null
+      latestValue: null,
+      hideInterpretation: false
     }
   )
 

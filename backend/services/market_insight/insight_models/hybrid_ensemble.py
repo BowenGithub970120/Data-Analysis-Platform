@@ -1,18 +1,60 @@
 """
 混合集成模型：按历史回测误差倒数加权，融合多模型结果以降低单模型偏差
+
+基模型通过注册表动态发现：所有注册的预测模型（排除自身、元模型和包装器）
+均自动作为候选基模型参与集成。
 """
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
 from ..constants import DEFAULT_RUNTIME_CONFIG, ModelResult
-from ..registry import BaseInsightModel
+from ..registry import BaseInsightModel, insight_registry
 from ..stats import calc_mae, calc_mape, calc_rmse, ljung_box_test
 from .diagnostics_coefficients import extract_ensemble_weights
+
+logger = logging.getLogger(__name__)
+
+# 不应作为基模型的 key（元模型 / 包装器 / 自身）
+_NON_BASE_MODEL_KEYS: frozenset[str] = frozenset(
+    {
+        "hybrid_ensemble",
+        "anomaly_detection",
+        "residual_corrected_regression",
+        "bias_correction",
+        "diagnostics_coefficients",
+    }
+)
+
+
+def _get_base_model_keys() -> list[str]:
+    """从注册表动态获取所有可用的预测模型 key，排除元模型/包装器/自身。"""
+    try:
+        all_models = insight_registry.list_models()
+    except Exception:
+        logger.warning("无法获取注册表模型列表，回退到最小基模型集合")
+        return ["autoregressive", "seasonal_trend"]
+
+    base_keys: list[str] = []
+    for entry in all_models:
+        if entry.key in _NON_BASE_MODEL_KEYS:
+            continue
+        if entry.category in ("meta", "wrapper", "diagnostics"):
+            continue
+        if entry.model_cls is None:
+            continue
+        base_keys.append(entry.key)
+
+    # 兜底：至少保证有两个基模型（如果注册表有足够模型）
+    if len(base_keys) < 2:
+        logger.warning("注册表中可用基模型不足（%d 个），集成效果可能受限", len(base_keys))
+
+    return base_keys
 
 
 class HybridEnsembleModel(BaseInsightModel):
@@ -52,23 +94,42 @@ class HybridEnsembleModel(BaseInsightModel):
         return monthly_df[target_col].notna().sum() >= max(min_train_size, 24)
 
     def backtest(self, monthly_df: pd.DataFrame, target_col: str, runtime_config: dict[str, Any]) -> ModelResult:
-        from .autoregressive import AutoregressiveModel
-        from .seasonal_trend import SeasonalTrendModel
+        # 动态发现所有注册的预测模型作为基模型
+        base_keys = _get_base_model_keys()
+        base_models: dict[str, ModelResult] = {}
 
-        # 基模型都把 start_idx 设为 0，所以集成预测天然覆盖整个训练集区间
-        # （不再依赖 backtest_horizon，区间由 history_window 控制）
-        # seasonal_naive 和 rolling_mean 已于 v1.x 移除（极简基线，几乎永不被选中）
-        base_models = {
-            "autoregressive": AutoregressiveModel().backtest(monthly_df, target_col, runtime_config),
-            "seasonal_trend": SeasonalTrendModel().backtest(monthly_df, target_col, runtime_config),
-        }
+        for key in base_keys:
+            try:
+                instance = insight_registry.build(key)
+                result = instance.backtest(monthly_df, target_col, runtime_config)
+                base_models[key] = result
+            except Exception:
+                logger.warning("集成基模型 %s 回测失败，已跳过", key, exc_info=True)
+                continue
+
+        if not base_models:
+            # 极端回退：至少尝试 autoregressive 和 seasonal_trend
+            from .autoregressive import AutoregressiveModel
+            from .seasonal_trend import SeasonalTrendModel
+
+            for name, cls in [
+                ("autoregressive", AutoregressiveModel),
+                ("seasonal_trend", SeasonalTrendModel),
+            ]:
+                try:
+                    base_models[name] = cls().backtest(monthly_df, target_col, runtime_config)
+                except Exception:
+                    continue
+
         valid_models = [model for model in base_models.values() if not np.isnan(model.backtest_mape)]
         if not valid_models:
             raise ValueError("混合集成缺少可用基模型")
+
         ensemble_max_models = max(2, int(runtime_config.get("ensemble_max_models") or 4))
         valid_models = sorted(valid_models, key=lambda item: (item.backtest_mape, item.backtest_rmse))[
             :ensemble_max_models
         ]
+
         weights = np.array([1.0 / max(model.backtest_mape, 0.1) for model in valid_models], dtype=float)
         weights = weights / weights.sum()
         actual_index = monthly_df[["date", target_col]].dropna().set_index("date")[target_col].index

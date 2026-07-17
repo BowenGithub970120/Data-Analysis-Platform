@@ -70,6 +70,7 @@
               :data="sectionData(section)"
               :country-id="countryId"
               :loading="loading"
+              :error="error"
               :open="openState[section.key] ?? section.defaultOpen"
               v-bind="section.props"
               @update:open="openState[section.key] = $event"

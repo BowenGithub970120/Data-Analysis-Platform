@@ -385,7 +385,12 @@ class SarimaxModel(BaseInsightModel):
         if exog_cols and monthly_df is not None:
             exog_df = monthly_df[exog_cols].ffill().bfill()
             if len(exog_df) > 0:
-                exog_data = exog_df.values[-1:]
+                n_series = len(series)
+                if len(exog_df) >= n_series:
+                    exog_data = exog_df.values[:n_series]
+                else:
+                    pad_rows = n_series - len(exog_df)
+                    exog_data = np.vstack([exog_df.values, np.repeat(exog_df.values[-1:], pad_rows, axis=0)])
 
         try:
             with warnings.catch_warnings():
@@ -399,7 +404,8 @@ class SarimaxModel(BaseInsightModel):
                     enforce_invertibility=False,
                 )
                 fitted = model.fit(disp=False, maxiter=500)
-            return float(fitted.forecast(steps=1, exog=exog_data)[0])
+            next_exog = exog_data[-1:] if exog_data is not None else None
+            return float(fitted.forecast(steps=1, exog=next_exog)[0])
         except Exception:
             return float(series[-1])
 

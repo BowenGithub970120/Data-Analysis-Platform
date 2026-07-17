@@ -132,6 +132,19 @@ _CLIMATE_MISSING_TABLES: dict[str, str] = {
             UNIQUE(region, year, month)
         )
     """,
+    "nass_pasture_condition": """
+        CREATE TABLE IF NOT EXISTS nass_pasture_condition (
+            state_code TEXT,
+            state_name TEXT,
+            week_ending TEXT,
+            condition_class TEXT,
+            condition_pct REAL,
+            year INTEGER,
+            data_type TEXT,
+            inserted_at TEXT DEFAULT (datetime('now')),
+            UNIQUE(state_code, week_ending, condition_class)
+        )
+    """,
 }
 
 _GLOBAL_MISSING_TABLES: dict[str, str] = {
@@ -261,7 +274,7 @@ async def populate_climate_tables() -> None:
     conn = sqlite3.connect(db_path)
     needs_population: list[str] = []
     for tbl in ["nino34_bom", "pasture_spei", "pasture_drought_index",
-                "nass_crop_progress", "us_pdsi_state"]:
+                "nass_crop_progress", "nass_pasture_condition", "us_pdsi_state"]:
         cur = conn.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name=?", (tbl,)
         )
@@ -324,6 +337,24 @@ async def populate_climate_tables() -> None:
                     session.close()
             except Exception as exc:
                 logger.error("nass_pasture_crop: %s", exc)
+
+        elif tbl == "nass_pasture_condition":
+            # Populated by NASS Pasture Condition collector
+            try:
+                from backend.db.engine import SessionLocal
+                from backend.src.apps.crawler.cattle_global.infrastructure.collectors.nass_pasture_condition_collector import (
+                    NASSPastureConditionCollector,
+                )
+                session = SessionLocal()
+                try:
+                    collector = NASSPastureConditionCollector(session)
+                    result = await collector.collect(full_refresh=True)
+                    logger.info("nass_pasture_condition: inserted=%d, skipped=%d, errors=%d, success=%s",
+                                result.rows_inserted, result.rows_skipped, result.rows_errors, result.success)
+                finally:
+                    session.close()
+            except Exception as exc:
+                logger.error("nass_pasture_condition: %s", exc)
 
         elif tbl == "us_pdsi_state":
             try:

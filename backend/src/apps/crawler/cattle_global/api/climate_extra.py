@@ -3,7 +3,7 @@
 为前端 Section 提供已有数据源（CFTC/NASS/PDSI/SPEI/NDVI）的查询端点。
 
 数据源：
-  - cattle_climate.db / cftc_cot        → CFTC COT 持仓报告
+  - cattle_usa.db / cftc_cot            → CFTC COT 持仓报告
   - cattle_usa.db / nass_crop_progress  → NASS 作物进度
   - cattle_climate.db / us_pdsi_state    → PDSI 干旱指数
   - cattle_climate.db / pasture_spei     → SPEI 标准化降水蒸散指数
@@ -132,7 +132,7 @@ async def get_cftc_cot(
             WHERE {" AND ".join(where)}
             ORDER BY report_date ASC
         """
-        rows = _query_db(sql, tuple(params))
+        rows = _query_db(sql, tuple(params), source="cftc_cot")
         result[name] = rows
 
     # 如果指定了单个 commodity，直接返回对应数组

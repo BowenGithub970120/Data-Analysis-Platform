@@ -92,11 +92,6 @@ def choose_candidate_models(
             key = futures[future]
             try:
                 result = future.result()
-                # 非负截断：forecast 字段强制 >=0（物理上进口量不可能为负）
-                result.forecast = max(0.0, float(result.forecast))
-                # predictions 序列也截断（防止前端图表展示负值）
-                if result.predictions is not None and len(result.predictions) > 0:
-                    result.predictions = result.predictions.clip(lower=0.0)
                 models[key] = result
                 logger.info("  [%d/%d] %s 回测完成", i, len(eligible_keys), key)
             except Exception as exc:
@@ -142,9 +137,6 @@ def build_model_recommendations(
         float(abs(total_series.autocorr(seasonal_period))) if len(total_series) > seasonal_period else 0.0
     )
     trend_strength = float(abs(total_series.diff().dropna().autocorr(1))) if len(total_series.dropna()) > 6 else 0.0
-    arrive_coverage = 0.0
-    if "arrive_actual" in monthly_df.columns:
-        arrive_coverage = float(monthly_df["arrive_actual"].notna().mean())
     scored_rows: list[dict[str, Any]] = []
     for key, model in candidates_map.items():
         score = 0.0
@@ -170,9 +162,6 @@ def build_model_recommendations(
         if key == "residual_corrected_regression":
             score += 14.0
             reasons.append("在特征工程回归基础上继续修正系统性偏差")
-        if key == "arrive_regression" and arrive_coverage >= 0.7:
-            score += 9.0
-            reasons.append("到港链路覆盖较完整")
         if key == "hybrid_ensemble":
             score += 12.0
             reasons.append("融合多模型结果以降低单模型偏差")
@@ -420,9 +409,6 @@ def _iterative_forecast_v1(
     values = monthly_df[target_col].dropna().tolist()
     outputs: list[float] = []
 
-    def _clamp(v: float) -> float:
-        return max(0.0, float(v))
-
     name_map = insight_registry.get_name_map()
     reverse_map = {v: k for k, v in name_map.items()}
     model_key = reverse_map.get(model.model_name)
@@ -432,16 +418,16 @@ def _iterative_forecast_v1(
             instance = insight_registry.build(model_key)
             for _ in range(horizon):
                 forecast = instance.forecast_step(values, model, runtime_config, monthly_df)
-                outputs.append(_clamp(float(forecast)))
-                values.append(_clamp(float(forecast)))
+                outputs.append(float(forecast))
+                values.append(float(forecast))
             return outputs
         except Exception as e:
             logging.getLogger(__name__).warning(f"注册器模型 {model_key} 迭代预测失败，回退到简单递推：{e}")
 
     # Fallback: 简单递推（不依赖注册器）
     for _ in range(horizon):
-        outputs.append(_clamp(values[-1]))
-        values.append(_clamp(values[-1]))
+        outputs.append(values[-1])
+        values.append(values[-1])
     return outputs
 
 
@@ -487,14 +473,11 @@ def iterative_forecast(
     # 真实历史值（不含预测值）
     original_values = monthly_df[target_col].dropna().tolist()
 
-    def _clamp_nonneg(v: float) -> float:
-        return max(0.0, float(v))
-
     try:
         if category in ("arima", "bridge"):
             # === A 类：一次性外推 ===
             forecasts = instance.forecast_direct(original_values, model, runtime_config, monthly_df, horizon)
-            return [_clamp_nonneg(v) for v in forecasts]
+            return forecasts
 
         elif category in ("ml", "feature_regression", "seasonal_regression", "residual_regression", "autoregressive"):
             # === B 类：递归预测但不 retrain ===
@@ -503,7 +486,6 @@ def iterative_forecast(
             outputs: list[float] = []
             for _ in range(horizon):
                 pred = instance.predict_step(values, model, runtime_config, monthly_df, trained)
-                pred = _clamp_nonneg(pred)
                 outputs.append(pred)
                 values.append(pred)
             return outputs
@@ -514,7 +496,6 @@ def iterative_forecast(
             outputs: list[float] = []
             for _ in range(horizon):
                 forecast = instance.forecast_step(values, model, runtime_config, monthly_df)
-                forecast = _clamp_nonneg(forecast)
                 outputs.append(float(forecast))
                 values.append(float(forecast))
             return outputs

@@ -27,7 +27,7 @@
           <el-option
             v-for="state in availableStates"
             :key="state.code"
-            :label="`${state.code} - ${state.name}`"
+            :label="`${state.name} (${state.code})`"
             :value="state.code"
           />
         </el-select>
@@ -37,6 +37,7 @@
     <ChartTableCard
       v-if="chartOption"
       title="牧场状况评级分布"
+      badge="原始数据"
       :meta="{
         frequency: '周度',
         source: 'USDA NASS',
@@ -58,6 +59,7 @@
   import ChainSection from '../../components/charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { NassPastureConditionPoint } from '@/types/cattle-global'
+  import { US_CATTLE_STATE_NAMES as STATE_NAMES } from '@/utils/cattle-global/constants'
 
   defineOptions({ name: 'PastureNassSection' })
 
@@ -81,7 +83,11 @@
       }
     }
     return Array.from(map.entries())
-      .map(([code, name]) => ({ code, name }))
+      .filter(([code]) => code in STATE_NAMES)
+      .map(([code, name]) => ({
+        code,
+        name: STATE_NAMES[code] || name
+      }))
       .sort((a, b) => a.code.localeCompare(b.code))
   })
 

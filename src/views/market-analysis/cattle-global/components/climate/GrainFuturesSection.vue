@@ -1,11 +1,5 @@
 <template>
-  <ChainSection
-    chain="climate-index"
-    title="谷物期货 — 玉米/小麦/大豆 连续合约"
-    :count="grainFutures.length"
-    :open="open"
-    @update:open="$emit('update:open', $event)"
-  >
+  <div class="grain-futures-section-content" style="display: contents">
     <div v-if="grainFutures.length === 0" class="grain-futures-section__empty">
       暂无谷物期货数据
     </div>
@@ -22,10 +16,11 @@
           :meta="CLIMATE_META.grainFutures"
           :latest-value="getLatestClose(grain)"
           height="380px"
+          :hide-interpretation="true"
         />
       </div>
     </template>
-  </ChainSection>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -33,19 +28,18 @@
    * GrainFuturesSection — 谷物期货 OHLC K线 + 收盘价折线
    *
    * 每个品种（玉米/小麦/大豆）一张 OHLC 图 + 收盘价折线叠加。
+   * 不再自行包裹 ChainSection，由父 Composite 统一包裹。
    */
   defineOptions({ name: 'GrainFuturesSection' })
 
   import { computed } from 'vue'
   import { buildCandlestickChart } from '@/utils/cattle-global/echarts-builder'
   import { CLIMATE_META } from '@/utils/cattle-global/country-aggregator'
-  import ChainSection from './../charts/ChainSection.vue'
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
   import type { ClimateData, GrainFuturesSeries } from '@/types/cattle-global'
   import type { EChartsCoreOption } from 'echarts/core'
 
   const props = defineProps<{ data: ClimateData; open: boolean }>()
-  defineEmits<{ 'update:open': [v: boolean] }>()
 
   const grainFutures = computed<GrainFuturesSeries[]>(() => {
     return props.data?.grainFutures ?? []
@@ -69,6 +63,12 @@
 </script>
 
 <style scoped>
+  .grain-futures-section-content {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
   .grain-futures-section__symbol-card {
     margin-bottom: 16px;
   }

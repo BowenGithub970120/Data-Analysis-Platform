@@ -1,7 +1,7 @@
 <!--
   PasturePdsiSection — 美国 PDSI 干旱指数 Section
 
-  展示美国 13 个主要养牛州的 PDSI（帕默尔干旱指数）月度时间序列。
+  展示美国 15 个主要养牛州的 PDSI（帕默尔干旱指数）月度时间序列。
   PDSI 是干旱黄金标准指标，范围 -10 ~ +10：
     ≤ -4.0  极端干旱
     -3.99 ~ -3.0  严重干旱
@@ -18,7 +18,7 @@
 <template>
   <ChainSection
     chain="drought"
-    title="美国 PDSI 干旱指数（13养牛州）"
+    title="美国 PDSI 干旱指数（15养牛州）"
     :count="1"
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"
@@ -49,6 +49,7 @@
     <ChartTableCard
       v-if="pdsiOption"
       :title="`PDSI 干旱指数 — ${stateLabel}`"
+      badge="原始数据"
       :meta="{
         frequency: '月度',
         source: 'NOAA NCEI / USDA',
@@ -70,6 +71,7 @@
   import ChainSection from '../../components/charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { PdsiStatePoint } from '@/types/cattle-global'
+  import { US_CATTLE_STATE_NAMES as STATE_NAMES } from '@/utils/cattle-global/constants'
 
   defineOptions({ name: 'PasturePdsiSection' })
 
@@ -83,23 +85,6 @@
   }>()
 
   const selectedStates = ref<string[]>([])
-
-  // 13 养牛州完整列表（从数据库 DISTINCT state_name 核实）
-  const STATE_NAMES: Record<string, string> = {
-    IA: '爱荷华',
-    KS: '堪萨斯',
-    MN: '明尼苏达',
-    NE: '内布拉斯加',
-    SD: '南达科他',
-    ND: '北达科他',
-    MT: '蒙大拿',
-    TX: '德克萨斯',
-    OK: '俄克拉荷马',
-    MO: '密苏里',
-    MS: '密西西比',
-    LA: '路易斯安那',
-    WY: '怀俄明'
-  }
 
   const availableStates = computed(() => {
     if (!props.data) return []
@@ -121,18 +106,20 @@
 
   const STATE_COLORS: Record<string, string> = {
     TX: '#ef4444',
-    KS: '#f59e0b',
-    NE: '#10b981',
-    IA: '#3b82f6',
-    MN: '#6366f1',
-    SD: '#8b5cf6',
-    ND: '#ec4899',
-    MT: '#06b6d4',
     OK: '#f97316',
     MO: '#84cc16',
-    MS: '#14b8a6',
-    LA: '#a855f7',
-    WY: '#eab308'
+    NE: '#10b981',
+    SD: '#8b5cf6',
+    KS: '#f59e0b',
+    MT: '#06b6d4',
+    KY: '#6366f1',
+    FL: '#ec4899',
+    ND: '#14b8a6',
+    AR: '#a855f7',
+    TN: '#eab308',
+    IA: '#3b82f6',
+    CO: '#64748b',
+    WY: '#d946ef'
   }
 
   const DEFAULT_PALETTE = [

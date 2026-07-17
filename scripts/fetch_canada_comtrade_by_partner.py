@@ -83,7 +83,7 @@ PARTNER_CN = {
     "Iceland": "冰岛", "Estonia": "爱沙尼亚", "Latvia": "拉脱维亚",
     "Lithuania": "立陶宛", "Slovakia": "斯洛伐克", "Slovenia": "斯洛文尼亚",
     "Bulgaria": "保加利亚", "Croatia": "克罗地亚", "Serbia": "塞尔维亚",
-    "Romania": "罗马尼亚", "Ukraine": "乌克兰", "Belarus": "白俄罗斯"
+    "Ukraine": "乌克兰", "Belarus": "白俄罗斯"
 }
 
 HS_CODES = {

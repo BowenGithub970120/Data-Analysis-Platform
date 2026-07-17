@@ -186,13 +186,13 @@ class BaseInsightModel(ABC):
         monthly_df: pd.DataFrame,
         horizon: int,
     ) -> list[float]:
-        """回退到逐步递归预测（含非负约束）。"""
+        """回退到逐步递归预测。"""
         values = list(original_values)
         outputs: list[float] = []
         for _ in range(horizon):
             forecast = self.forecast_step(values, model, runtime_config, monthly_df)
-            outputs.append(max(0.0, float(forecast)))
-            values.append(max(0.0, float(forecast)))
+            outputs.append(float(forecast))
+            values.append(float(forecast))
         return outputs
 
 

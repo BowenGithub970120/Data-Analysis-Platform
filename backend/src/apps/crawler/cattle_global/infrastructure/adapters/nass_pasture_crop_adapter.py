@@ -224,7 +224,167 @@ async def _fetch_crop_progress(
     return total_count
 
 
+# ━━━ 牧草状况采集 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+async def fetch_nass_pasture_condition(source_db_path: str) -> dict:
+    """从 USDA NASS Quick Stats API 拉取牧草状况数据。
+
+    commodity_desc=PASTURELAND, statisticcat_desc=CONDITION,
+    freq_desc=WEEKLY, year 范围 2016-2026.
+
+    Returns:
+        {"inserted": int, "skipped": int, "errors": int}
+    """
+    total_inserted = 0
+    total_errors = 0
+
+    # 确保 .env 已加载
+    from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import _load_env
+
+    _load_env()
+
+    api_key = os.environ.get("USDA_NASS_API_KEY", "")
+    if not api_key:
+        logger.error("NASS Pasture Condition: USDA_NASS_API_KEY not set")
+        return {"inserted": 0, "skipped": 0, "errors": 1}
+
+    conn = sqlite3.connect(source_db_path)
+    conn.execute("PRAGMA journal_mode=WAL")
+
+    # 建表（幂等）
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS nass_pasture_condition (
+            state_code TEXT,
+            state_name TEXT,
+            week_ending TEXT,
+            condition_class TEXT,
+            condition_pct REAL,
+            year INTEGER,
+            data_type TEXT,
+            inserted_at TEXT DEFAULT (datetime('now')),
+            UNIQUE(state_code, week_ending, condition_class)
+        )
+    """)
+    conn.commit()
+
+    timeout = aiohttp.ClientTimeout(total=300, connect=30)
+    headers = {"User-Agent": "Mozilla/5.0 (compatible; cattle-global/1.0)"}
+
+    async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
+        try:
+            inserted = await _fetch_pasture_condition(session, conn, api_key)
+            total_inserted += inserted
+        except Exception as exc:
+            logger.error("NASS Pasture Condition: %s", exc)
+            total_errors += 1
+
+    conn.close()
+    return {"inserted": total_inserted, "skipped": 0, "errors": total_errors}
+
+
+async def _fetch_pasture_condition(session: aiohttp.ClientSession, conn: sqlite3.Connection, api_key: str) -> int:
+    """拉取牧草状况数据（每周各州牧草优良率）。
+
+    NASS API: commodity_desc=PASTURELAND, statisticcat_desc=CONDITION,
+    freq_desc=WEEKLY.
+
+    Returns:
+        插入行数
+    """
+    total_count = 0
+    for year in range(2016, 2027):
+        params = {
+            "key": api_key,
+            "commodity_desc": "PASTURELAND",
+            "statisticcat_desc": "CONDITION",
+            "year": str(year),
+            "freq_desc": "WEEKLY",
+            "format": "JSON",
+        }
+
+        try:
+            async with session.get(NASS_API_BASE, params=params) as resp:
+                if resp.status != 200:
+                    logger.warning("NASS Pasture Condition %d: HTTP %d", year, resp.status)
+                    continue
+                data = await resp.json()
+                results = data.get("data", [])
+
+            count = 0
+            for row in results:
+                if not isinstance(row, dict):
+                    continue
+                state = row.get("state_alpha", "")
+                if not state:
+                    continue
+
+                week = row.get("week_ending", "")
+                condition_class = row.get("unit_desc", "")
+                value_str = row.get("Value", "")
+
+                if not week or not condition_class:
+                    continue
+
+                try:
+                    value = float(str(value_str).replace(",", ""))
+                except (ValueError, TypeError):
+                    continue
+
+                # 从 short_desc 提取 data_type 描述
+                short_desc = row.get("short_desc", "")
+                data_type = _extract_pasture_condition_type(short_desc)
+
+                conn.execute(
+                    """
+                    INSERT INTO nass_pasture_condition
+                    (state_code, state_name, week_ending, condition_class, condition_pct, year, data_type)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(state_code, week_ending, condition_class) DO UPDATE SET
+                        condition_pct=excluded.condition_pct,
+                        state_name=excluded.state_name,
+                        year=excluded.year,
+                        data_type=excluded.data_type,
+                        inserted_at=datetime('now')
+                    """,
+                    (
+                        state,
+                        PASTURE_STATES.get(state, ""),
+                        week,
+                        condition_class,
+                        value,
+                        year,
+                        data_type,
+                    ),
+                )
+                count += 1
+
+            conn.commit()
+            total_count += count
+            logger.info("NASS Pasture Condition %d: %d rows", year, count)
+
+        except Exception as exc:
+            logger.warning("NASS Pasture Condition %d: %s", year, exc)
+            continue
+
+    return total_count
+
+
 # ━━━ 辅助函数 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def _extract_pasture_condition_type(short_desc: str) -> str:
+    """从 short_desc 提取牧草状况分类描述。
+
+    格式: "PASTURELAND - CONDITION, MEASURED IN PCT FAIR" → "FAIR"
+    格式: "PASTURELAND - CONDITION, MEASURED IN PCT GOOD" → "GOOD"
+    """
+    import re
+
+    match = re.search(r"MEASURED IN PCT (.+)$", short_desc, re.IGNORECASE)
+    if match:
+        return match.group(1).strip().upper()
+    return ""
 
 
 def _extract_crop_stage(short_desc: str) -> str:

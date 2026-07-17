@@ -42,7 +42,7 @@
           <el-option
             v-for="region in availableRegions"
             :key="region"
-            :label="region"
+            :label="REGION_NAME_MAP[region] || region"
             :value="region"
           />
         </el-select>
@@ -54,6 +54,7 @@
       <ChartTableCard
         v-if="getIndicatorOption(indicator)"
         :title="`${indicatorConfig[indicator]?.label || indicator} — ${regionLabel}`"
+        badge="原始数据"
         :meta="{
           frequency: '月度',
           source: 'ERA5-Land / Copernicus',
@@ -76,6 +77,7 @@
   import ChainSection from '../../components/charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { PastureNdviPoint } from '@/types/cattle-global'
+  import { REGION_NAME_MAP } from '@/utils/cattle-global/constants'
 
   defineOptions({ name: 'PastureNdviSection' })
 
@@ -116,20 +118,21 @@
 
   const regionLabel = computed(() => {
     if (selectedRegions.value.length === 0) return '全部牧区均值'
-    if (selectedRegions.value.length <= 3) return selectedRegions.value.join(', ')
-    return `${selectedRegions.value.length} 个牧区`
+    const labels = selectedRegions.value.map((r) => REGION_NAME_MAP[r] || r)
+    if (labels.length <= 3) return labels.join(', ')
+    return `${labels.length} 个牧区`
   })
 
-  // 牧区配色：使用 CSS 变量引用
+  // 牧区配色：使用英文键名（与数据库一致），展示时通过 REGION_NAME_MAP 转中文
   const REGION_COLORS: Record<string, string> = {
-    北美大平原: '#3b82f6',
-    北美中西部: '#6366f1',
-    巴西南部: '#10b981',
-    巴西中西部: '#059669',
-    阿根廷潘帕斯: '#f59e0b',
-    澳大利亚东部: '#ef4444',
-    澳大利亚南部: '#dc2626',
-    欧洲西部: '#8b5cf6'
+    us_central: '#3b82f6',
+    brazil_cerrado: '#10b981',
+    argentina_pampas: '#f59e0b',
+    australia_qld: '#ef4444',
+    australia_nsw: '#8b5cf6',
+    europe_france: '#ec4899',
+    uruguay: '#06b6d4',
+    paraguay: '#84cc16'
   }
 
   const DEFAULT_PALETTE = [
@@ -182,7 +185,7 @@
       })
       const color = REGION_COLORS[region] || DEFAULT_PALETTE[idx % DEFAULT_PALETTE.length]
       return {
-        name: region,
+        name: REGION_NAME_MAP[region] || region,
         type: 'line',
         data,
         smooth: true,

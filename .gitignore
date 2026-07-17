@@ -69,6 +69,7 @@ backend/db/
 backend/market_insight.db
 backend/services/库存管理.db
 database/data/
+!database/data/market_insight_config.json
 database/unified.db
 database/rag_index.json
 data/market_insight.db

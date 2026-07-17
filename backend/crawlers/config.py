@@ -69,7 +69,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "schedule": ["09:30", "12:30", "15:30", "18:30"],
         "keyword": "",
         "limit": 0,
-        "page_size": 500,
+        "page_size": 20,
         "category": [1, 2, 3, 4, 5, 6, 7, 8],
     },
     "niuxiaohao": {

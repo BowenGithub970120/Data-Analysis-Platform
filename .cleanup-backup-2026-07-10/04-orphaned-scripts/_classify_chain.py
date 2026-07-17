@@ -10,7 +10,7 @@ def get_cols(src, t):
         n = c.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
         con.close()
         return cols, n
-    except: return [], 0
+    except Exception: return [], 0
 
 UPSTREAM = ['feed','grain','corn','soy','meal','crop','acreage','climate','weather',
             'temperature','gistemp','oni','soi','nao','iod','pdo','mei','mjo','aao',

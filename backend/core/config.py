@@ -363,9 +363,10 @@ class _Settings(BaseSettings):
             "us_drought": self.DB_PATH_USA,
             # T03 Phase 3: NASS Cold Storage → cattle_usa.db
             "cold_storage": self.DB_PATH_USA,
-            # CFTC COT + NASS Pasture/Crop → cattle_climate.db
-            "cftc_cot": self.DB_PATH_CLIMATE,
+            # NASS Pasture/Crop → cattle_usa.db
+            "cftc_cot": self.DB_PATH_USA,
             "nass_pasture_crop": self.DB_PATH_USA,
+            "nass_pasture_condition": self.DB_PATH_USA,
             # OECD MEAT_CONSUMP → cattle_global.db
             "oecd": self.DB_PATH_CATTLE_GLOBAL,
         }

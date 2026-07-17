@@ -132,7 +132,10 @@ export async function aggregateUSAData(
       start_year: dateStart ? parseInt(dateStart.slice(0, 4)) : undefined,
       end_year: dateEnd ? parseInt(dateEnd.slice(0, 4)) : undefined
     }),
-    getErsLivestockOutlook(),
+    getErsLivestockOutlook({
+      start_year: dateStart ? parseInt(dateStart.slice(0, 4)) : undefined,
+      end_year: dateEnd ? parseInt(dateEnd.slice(0, 4)) : undefined
+    }),
     getNassCattleInventory({
       start_year: dateStart ? parseInt(dateStart.slice(0, 4)) : undefined,
       end_year: dateEnd ? parseInt(dateEnd.slice(0, 4)) : undefined

@@ -15,8 +15,7 @@ import type {
   PastureWeatherDailyPoint,
   PastureWeatherMonthlyPoint,
   NassPastureConditionPoint,
-  PdsiStatePoint,
-  PastureCropProgressPoint
+  PdsiStatePoint
 } from '@/types/cattle-global'
 
 /**
@@ -185,25 +184,6 @@ export function extractUsPdsiState(rows: Record<string, unknown>[]): PdsiStatePo
       stateCode: row.state_code as string,
       stateName: (row.state_name as string) || '',
       pdsi: Number(row.pdsi)
-    }))
-    .sort((a, b) => a.date.localeCompare(b.date) || a.stateCode.localeCompare(b.stateCode))
-}
-
-/**
- * 从 nass_crop_progress 表构建 PastureCropProgressPoint[]
- * 表字段: id, commodity, state_code, state_name, year, week_ending, stage, value
- */
-export function extractNassCropProgress(
-  rows: Record<string, unknown>[]
-): PastureCropProgressPoint[] {
-  return rows
-    .map((row) => ({
-      date: row.week_ending as string,
-      commodity: row.commodity as string,
-      stateCode: row.state_code as string,
-      stateName: (row.state_name as string) || '',
-      stage: row.stage as string,
-      value: Number(row.value)
     }))
     .sort((a, b) => a.date.localeCompare(b.date) || a.stateCode.localeCompare(b.stateCode))
 }

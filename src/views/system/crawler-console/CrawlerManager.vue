@@ -664,7 +664,7 @@
       await startCrawler('mooket_macro', {
         keyword: macroConfig?.keyword || '',
         limit: macroConfig?.limit ?? 0,
-        page_size: macroConfig?.page_size ?? 500,
+        page_size: macroConfig?.page_size ?? 20,
         category: [1, 2, 3, 4, 5, 6, 7, 8]
       })
       ElMessage.success('牧集宏观数据同步任务已启动')

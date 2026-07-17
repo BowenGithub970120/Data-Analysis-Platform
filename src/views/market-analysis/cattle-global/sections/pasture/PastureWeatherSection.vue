@@ -50,7 +50,7 @@
           <el-option
             v-for="region in availableRegions"
             :key="region"
-            :label="region"
+            :label="REGION_NAME_MAP[region] || region"
             :value="region"
           />
         </el-select>
@@ -62,6 +62,7 @@
       <ChartTableCard
         v-if="getIndicatorOption(indicator)"
         :title="`${(currentIndicatorConfig as Record<string, { label: string; unit: string }>)[indicator]?.label || indicator} — ${regionLabel}`"
+        badge="分析计算"
         :meta="{
           frequency: granularity === 'daily' ? '日度' : '月度',
           source: 'ERA5 / GFS',
@@ -86,6 +87,7 @@
   import ChainSection from '../../components/charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { PastureWeatherMonthlyPoint, PastureWeatherDailyPoint } from '@/types/cattle-global'
+  import { REGION_NAME_MAP } from '@/utils/cattle-global/constants'
 
   defineOptions({ name: 'PastureWeatherSection' })
 
@@ -185,20 +187,21 @@
 
   const regionLabel = computed(() => {
     if (selectedRegions.value.length === 0) return '全部牧区均值'
-    if (selectedRegions.value.length <= 3) return selectedRegions.value.join(', ')
+    const labels = selectedRegions.value.map((r) => REGION_NAME_MAP[r] || r)
+    if (selectedRegions.value.length <= 3) return labels.join(', ')
     return `${selectedRegions.value.length} 个牧区`
   })
 
-  // 牧区配色
+  // 牧区配色：使用英文键名（与数据库一致），展示时通过 REGION_NAME_MAP 转中文
   const REGION_COLORS: Record<string, string> = {
-    北美大平原: '#3b82f6',
-    北美中西部: '#6366f1',
-    巴西南部: '#10b981',
-    巴西中西部: '#059669',
-    阿根廷潘帕斯: '#f59e0b',
-    澳大利亚东部: '#ef4444',
-    澳大利亚南部: '#dc2626',
-    欧洲西部: '#8b5cf6'
+    brazil_cerrado: '#10b981',
+    argentina_pampas: '#f59e0b',
+    australia_qld: '#ef4444',
+    australia_nsw: '#dc2626',
+    us_central: '#3b82f6',
+    uruguay: '#8b5cf6',
+    paraguay: '#ec4899',
+    europe_france: '#06b6d4'
   }
 
   const DEFAULT_PALETTE = [
@@ -255,7 +258,7 @@
       })
       const color = REGION_COLORS[region] || DEFAULT_PALETTE[idx % DEFAULT_PALETTE.length]
       return {
-        name: region,
+        name: REGION_NAME_MAP[region] || region,
         type: 'line',
         data,
         smooth: true,

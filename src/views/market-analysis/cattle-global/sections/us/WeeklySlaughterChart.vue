@@ -1,18 +1,36 @@
 <!--
-  WeeklySlaughterChart — 周度屠宰双轴图 (T03 P1)
+  WeeklySlaughterChart — 周度屠宰堆积折线图 (T03 P1)
 
-  展示按类别（Steers/Heifers/Cows 等）分组的屠宰头数（柱状图，左轴）
-  和同比变化率（折线图，右轴）。
-
-  数据由父组件 UsaMarketDepthSection 预处理后传入。
+  展示按类别（Steers/Heifers/Cows 等）分组的屠宰头数堆积折线图。
+  不再自行包裹 ChainSection，由父 Composite 统一包裹。
 -->
 <template>
-  <ChartTableCard
-    title="周度屠宰（按类别）"
-    :meta="{ frequency: '周度', source: 'USDA AMS MARS', unit: '头' }"
-    :option="chartOption"
-    height="380px"
-  />
+  <div class="weekly-slaughter-section-content" style="display: contents">
+    <!-- 加载态 -->
+    <div v-if="loading" class="section-loading">
+      <el-skeleton :rows="4" animated />
+    </div>
+
+    <!-- 错误态 -->
+    <div v-else-if="error" class="section-error">
+      <span class="error-text">数据加载失败: {{ error }}</span>
+    </div>
+
+    <!-- 空态 -->
+    <div v-else-if="!hasData" class="section-empty">
+      <span class="empty-text">暂无周度屠宰数据</span>
+    </div>
+
+    <!-- 数据态 -->
+    <ChartTableCard
+      v-else
+      title="周度屠宰（按类别）"
+      :meta="{ frequency: '周度', source: 'USDA AMS MARS', unit: '头' }"
+      :option="chartOption"
+      height="380px"
+      :hide-interpretation="true"
+    />
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -20,16 +38,43 @@
   import type { EChartsCoreOption } from 'echarts/core'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { WeeklySlaughterPoint } from '@/types/cattle-global'
-  import { makeTooltipFormatter, formatXAxisDate } from '@/utils/cattle-global/date-format'
+  import { formatTooltipDate, formatXAxisDate } from '@/utils/cattle-global/date-format'
 
   defineOptions({ name: 'WeeklySlaughterChart' })
 
   const props = defineProps<{
-    data: WeeklySlaughterPoint[]
+    data?: WeeklySlaughterPoint[] | null
+    loading?: boolean
+    error?: string | null
+    open: boolean
   }>()
 
-  const chartOption = computed<EChartsCoreOption | null>(() => {
-    if (!props.data || props.data.length === 0) return null
+  const hasData = computed(() => {
+    return props.data && props.data.length > 0
+  })
+
+  /** 将 category 英文映射为中文 */
+  const CATEGORY_CN: Record<string, string> = {
+    Steers: '阉牛',
+    Heifers: '母犊牛',
+    Cows: '母牛',
+    Bulls: '公牛',
+    'Total Cattle': '总计'
+  }
+
+  function translateCategory(cat: string): string {
+    return CATEGORY_CN[cat] || cat
+  }
+
+  /** 屠宰头数中文格式化 */
+  function formatHeadCount(v: number): string {
+    if (v >= 1e6) return `${(v / 1e6).toFixed(1)}M头`
+    if (v >= 1e3) return `${(v / 1e3).toFixed(1)}K头`
+    return `${v}头`
+  }
+
+  const chartOption = computed<EChartsCoreOption>(() => {
+    if (!props.data || props.data.length === 0) return {} as EChartsCoreOption
 
     // 按 category 分组
     const groups = new Map<string, Map<string, number>>()
@@ -43,22 +88,35 @@
 
     const allDates = Array.from(new Set(props.data.map((p) => p.report_date))).sort()
     const categories = Array.from(groups.keys()).sort()
-    const colors = ['#3b82f6', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6']
+    const colors = [
+      '#5470c6',
+      '#91cc75',
+      '#fac858',
+      '#ee6666',
+      '#73c0de',
+      '#3ba272',
+      '#fc8452',
+      '#9a60b4',
+      '#ea7ccc',
+      '#c1232b'
+    ]
 
-    // 左侧柱状图（head_count）
-    const barSeries = categories.map((cat, idx) => {
+    // 堆积折线图（line + stack）
+    const lineSeries = categories.map((cat, idx) => {
       const dateMap = groups.get(cat)!
       const data = allDates.map((d) => dateMap.get(d) ?? null)
       return {
-        name: cat,
-        type: 'bar' as const,
+        name: translateCategory(cat),
+        type: 'line' as const,
         data,
-        barMaxWidth: 16,
-        itemStyle: {
-          color: colors[idx % colors.length],
-          borderRadius: [2, 2, 0, 0]
-        },
-        yAxisIndex: 0
+        smooth: true,
+        symbol: 'none' as const,
+        lineStyle: { width: 2, color: colors[idx % colors.length] },
+        itemStyle: { color: colors[idx % colors.length] },
+        stack: 'total',
+        areaStyle: {
+          color: colors[idx % colors.length] + '22'
+        }
       }
     })
 
@@ -66,47 +124,94 @@
       tooltip: {
         trigger: 'axis',
         backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--border-color, #e0e0e0)',
-        textStyle: { color: 'var(--text-primary, #333)', fontSize: 12 },
-        axisPointer: { type: 'shadow' },
-        formatter: makeTooltipFormatter(allDates)
+        borderColor: 'var(--art-gray-300, #e6eaeb)',
+        textStyle: { color: 'var(--text-primary, #323251)' },
+        formatter: (params: any) => {
+          const items = Array.isArray(params) ? params : [params]
+          if (items.length === 0) return ''
+          const dateLabel = formatTooltipDate(items[0].axisValue)
+          let html = `<div style="font-weight:bold;margin-bottom:4px">${dateLabel}</div>`
+          for (const p of items) {
+            const marker = p.marker || ''
+            const name = p.seriesName || ''
+            const val = p.value != null ? p.value : ''
+            const displayVal = typeof val === 'number' ? formatHeadCount(val) : val
+            html += `<div style="margin:2px 0">${marker} ${name}: <strong>${displayVal}</strong></div>`
+          }
+          return html
+        }
       },
       legend: {
-        data: categories,
-        top: 0,
-        textStyle: { color: 'var(--text-secondary, #666)', fontSize: 12 },
-        type: 'scroll'
+        bottom: 40,
+        type: 'plain',
+        icon: 'circle',
+        itemWidth: 8,
+        itemHeight: 8,
+        itemGap: 14,
+        textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
       },
-      grid: { left: '3%', right: '4%', bottom: '3%', top: 40, containLabel: true },
+      grid: { left: 48, right: 24, top: 48, bottom: 80 },
       xAxis: {
         type: 'category',
         data: allDates,
         axisLabel: {
-          color: 'var(--text-secondary, #666)',
           fontSize: 11,
+          color: 'var(--text-secondary, #7987a1)',
           rotate: allDates.length > 30 ? 45 : 0,
           formatter: (value: string) => formatXAxisDate(value, allDates)
         },
-        axisLine: { lineStyle: { color: 'var(--border-color, #e0e0e0)' } }
+        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
+        splitLine: { show: false }
       },
-      yAxis: [
-        {
-          type: 'value',
-          name: '头',
-          nameTextStyle: { color: 'var(--text-secondary, #666)', fontSize: 11 },
-          axisLabel: {
-            color: 'var(--text-secondary, #666)',
-            fontSize: 11,
-            formatter: (val: number) => {
-              if (val >= 1e6) return (val / 1e6).toFixed(1) + 'M'
-              if (val >= 1e3) return (val / 1e3).toFixed(1) + 'K'
-              return val.toString()
-            }
-          },
-          splitLine: { lineStyle: { color: 'var(--border-color-light, #f0f0f0)' } }
-        }
+      yAxis: {
+        type: 'value',
+        name: '头',
+        nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
+        axisLabel: {
+          fontSize: 11,
+          color: 'var(--text-secondary, #7987a1)',
+          formatter: (val: number) => {
+            if (val >= 1e6) return (val / 1e6).toFixed(1) + 'M'
+            if (val >= 1e3) return (val / 1e3).toFixed(1) + 'K'
+            return val.toString()
+          }
+        },
+        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
+        splitLine: { show: false }
+      },
+      dataZoom: [
+        { type: 'slider', start: 0, end: 100, bottom: 4, height: 16 },
+        { type: 'inside', start: 0, end: 100 }
       ],
-      series: barSeries
+      series: lineSeries
     } as EChartsCoreOption
   })
 </script>
+
+<style scoped lang="scss">
+  .weekly-slaughter-section-content {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .section-loading,
+  .section-error,
+  .section-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 200px;
+    padding: 24px;
+  }
+
+  .error-text {
+    font-size: 14px;
+    color: var(--el-color-danger, #f56c6c);
+  }
+
+  .empty-text {
+    font-size: 14px;
+    color: var(--text-muted, #999);
+  }
+</style>

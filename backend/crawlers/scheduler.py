@@ -482,7 +482,7 @@ class CrawlerScheduler:
 
     # ── 牧集宏观数据同步 ─────────────────────────────────────
     def start_mooket_macro_sync(
-        self, keyword: str = "", limit: int = 0, page_size: int = 500, category: list[int] | None = None
+        self, keyword: str = "", limit: int = 0, page_size: int = 20, category: list[int] | None = None
     ) -> bool:
         with self._status_lock:
             if self._status["mooket_macro"]["running"]:
@@ -565,7 +565,7 @@ class CrawlerScheduler:
         if mm_cfg.get("enabled", False):
             macro_keyword = (mm_cfg.get("keyword") or "").strip()
             macro_limit = int(mm_cfg.get("limit", 0) or 0)
-            macro_page_size = int(mm_cfg.get("page_size", 500) or 500)
+            macro_page_size = int(mm_cfg.get("page_size", 20) or 20)
             macro_category = mm_cfg.get("category") or [1, 2, 3, 4, 5, 6, 7, 8]
             for t in mm_cfg.get("schedule", ["09:30", "12:30", "15:30", "18:30"]):
                 schedule.every().day.at(t).do(

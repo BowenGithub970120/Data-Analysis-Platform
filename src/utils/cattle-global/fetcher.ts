@@ -120,7 +120,7 @@ export const CROSS_SOURCE_FILTERS: Record<CountryId, CrossSourceFilter[]> = {
       column: 'reporter_name',
       value: 'EU27'
     }
-  ],
+  ]
 }
 
 // ── 各国家各指标的 ChartMeta 映射 ──
@@ -198,7 +198,7 @@ export const COUNTRY_META_MAP: Record<CountryId, CountryMetaSet> = {
     inventory: { frequency: '年度', source: 'Eurostat', unit: '头' },
     production: { frequency: '年度', source: 'Eurostat', unit: '吨' },
     trade: { frequency: '年度', source: 'UN Comtrade', unit: 'USD' }
-  },
+  }
 }
 
 // ── 获取表数据（带清洗，智能分页：最多4页=2000行，避免大表性能问题）──
@@ -242,7 +242,11 @@ export async function fetchAllPages(
   // 跨国源带 filter 时，后端 SQL 已 WHERE 过滤，单页即可拿全；
   // 本国表 pageSizeOverride=10000 时也单页拿全；
   // 否则走原 4*500=2000 分页（仅适合 ≤2000 行的小表）
-  const effectiveMaxPages = filter || pageSizeOverride === 10000 ? 1 : maxPages
+  const effectiveMaxPages = filter
+    ? 1
+    : pageSizeOverride != null && pageSizeOverride >= 50000
+      ? 999
+      : maxPages
 
   do {
     const queryResult = await getTableData(source, table, page, pageSize, filter, dateRange)

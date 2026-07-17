@@ -271,7 +271,7 @@ class CrawlerProcessService:
             ok = crawler_scheduler.start_mooket_macro_sync(
                 keyword=(kwargs.get("keyword") or "").strip(),
                 limit=kwargs.get("limit") or 0,
-                page_size=kwargs.get("page_size") or 500,
+                page_size=kwargs.get("page_size") or 20,
                 category=kwargs.get("category"),
             )
         elif name == "wechat_price":

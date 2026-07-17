@@ -514,16 +514,12 @@ def build_chart(records, time_field, value_fields, source_label, table_label, gr
     # x 轴标签格式按颗粒度
     if granularity == "year":
         title_suffix = "（年度：YYYY）"
-        tickformat = ""
     elif granularity == "month":
         title_suffix = "（月度：YYYY-MM）"
-        tickformat = ""
     elif granularity == "day":
         title_suffix = "（日度：YYYY-MM-DD）"
-        tickformat = ""
     elif granularity == "week":
         title_suffix = "（周度：周起始日）"
-        tickformat = ""
     else:
         title_suffix = ""
 
@@ -656,7 +652,6 @@ def main():
                 if not rows:
                     continue
                 rows.sort(key=lambda x: x[0])
-                xs = [r[0] for r in rows]
                 series_by_field = defaultdict(list)
                 for x, r in rows:
                     for vf in value_fields:
@@ -710,7 +705,6 @@ def main():
                 if not rows:
                     continue
                 rows.sort(key=lambda x: x[0])
-                xs = [r[0] for r in rows]
                 series_by_field = defaultdict(list)
                 for x, r in rows:
                     for vf in value_fields:
@@ -758,7 +752,6 @@ def main():
                 if not rows:
                     continue
                 rows.sort(key=lambda x: x[0])
-                xs = [r[0] for r in rows]
                 series_by_field = defaultdict(list)
                 for x, r in rows:
                     for vf in value_fields:

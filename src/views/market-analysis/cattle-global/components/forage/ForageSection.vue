@@ -12,7 +12,39 @@
     - 6国通用：在COUNTRY_CHAIN_SECTIONS中注册
 -->
 <template>
+  <div v-if="embedded" class="forage-embedded">
+    <!-- 图1：饲料原料生产者价格 (USD/tonne) -->
+    <ChartTableCard
+      v-if="foragePriceOption"
+      :title="`${countryLabel}饲料原料生产者价格`"
+      :meta="{ frequency: '年度', source: 'FAO', unit: 'USD/tonne' }"
+      :option="foragePriceOption"
+      height="360px"
+      :hide-interpretation="true"
+    />
+
+    <!-- 图2：饲料原料生产者价格指数 (PPI) -->
+    <ChartTableCard
+      v-if="foragePpiOption"
+      :title="`${countryLabel}饲料原料价格指数 (PPI)`"
+      :meta="{ frequency: '年度', source: 'FAO', unit: 'PPI (2014-2016=100)' }"
+      :option="foragePpiOption"
+      height="360px"
+      :hide-interpretation="true"
+    />
+
+    <!-- 图4（加拿大专属）：玉米/大豆播种面积 -->
+    <ChartTableCard
+      v-if="canadaCropAcreageOption"
+      title="饲料作物播种面积（加拿大）"
+      :meta="{ frequency: '年度', source: 'StatCan', unit: '英亩' }"
+      :option="canadaCropAcreageOption"
+      height="360px"
+      :hide-interpretation="true"
+    />
+  </div>
   <ChainSection
+    v-else
     chain="feed"
     title="S1 饲料"
     :count="chartCount"
@@ -64,6 +96,8 @@
     countryId?: string
     /** 段折叠状态 */
     open: boolean
+    /** 嵌入模式：不包裹 ChainSection */
+    embedded?: boolean
   }>()
 
   defineEmits<{
@@ -145,6 +179,11 @@
 </script>
 
 <style scoped lang="scss">
+  // 嵌入模式：使用 display: contents 让子 ChartTableCard 穿透到父 grid
+  .forage-embedded {
+    display: contents;
+  }
+
   .forage-hint {
     font-size: 11px;
     color: var(--text-muted);

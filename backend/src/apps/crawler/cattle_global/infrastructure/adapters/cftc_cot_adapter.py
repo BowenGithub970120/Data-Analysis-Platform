@@ -6,7 +6,7 @@
 活牛期货：commodity_code = "057" (Live Cattle, CSV中为 "057 " 含尾随空格)
 育肥牛期货：commodity_code = "061" (Feeder Cattle, CSV中为 "061 " 含尾随空格)
 
-输出表：cattle_climate.db / cftc_cot
+输出表：cattle_usa.db / cftc_cot
 
 2026-07-15 修复：
 - CFTC 旧 URL (dea_fut_disaggregated_xls_2026.zip_data_csv.csv) → 404
@@ -52,7 +52,7 @@ async def fetch_cftc_cot(source_db_path: str) -> dict:
     3. 解析 CSV 并写入 cftc_cot 表
 
     Args:
-        source_db_path: 源 DB 路径（cattle_climate.db）
+        source_db_path: 源 DB 路径（cattle_usa.db）
 
     Returns:
         {"inserted": int, "skipped": int, "errors": int}

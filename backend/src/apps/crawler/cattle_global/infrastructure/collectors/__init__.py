@@ -32,6 +32,9 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.nass_cattl
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.nass_cold_storage_collector import (
     NASSColdStorageCollector,
 )
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.nass_pasture_condition_collector import (
+    NASSPastureConditionCollector,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.nass_pasture_crop_collector import (
     NASSPastureCropCollector,
 )
@@ -71,6 +74,7 @@ COLLECTOR_REGISTRY: dict[str, type] = {
     "pasture_ndvi": PastureNDVICollector,
     "cftc_cot": CFTCCOTCollector,
     "nass_pasture_crop": NASSPastureCropCollector,
+    "nass_pasture_condition": NASSPastureConditionCollector,
     "cold_storage": NASSColdStorageCollector,
     "ers_feed_grains": ERSFeedGrainsCollector,
     "ers_livestock_outlook": ERSLivestockOutlookCollector,
@@ -96,6 +100,7 @@ __all__ = [
     "MARSCollector",
     "NASSCattleInventoryCollector",
     "NASSColdStorageCollector",
+    "NASSPastureConditionCollector",
     "NASSPastureCropCollector",
     "NewZealandCollector",
     "OecdCollector",

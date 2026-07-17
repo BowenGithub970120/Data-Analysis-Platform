@@ -3,14 +3,35 @@
 
   展示玉米/高粱/大麦/燕麦饲料用量，按 commodity 分组堆叠柱状图。
   数据由 usa-extended-aggregator 拉取后传入。
+  不再自行包裹 ChainSection，由父 Composite 统一包裹。
 -->
 <template>
-  <ChartTableCard
-    title="饲料谷物年度用量（按品种）"
-    :meta="{ frequency: '年度', source: 'USDA ERS Feed Grains Yearbook', unit: '百万蒲式耳' }"
-    :option="chartOption"
-    height="380px"
-  />
+  <div class="ers-feed-grains-section-content" style="display: contents">
+    <!-- 加载态 -->
+    <div v-if="loading" class="section-loading">
+      <el-skeleton :rows="4" animated />
+    </div>
+
+    <!-- 错误态 -->
+    <div v-else-if="error" class="section-error">
+      <span class="error-text">数据加载失败: {{ error }}</span>
+    </div>
+
+    <!-- 空态 -->
+    <div v-else-if="!hasData" class="section-empty">
+      <span class="empty-text">暂无饲料谷物数据</span>
+    </div>
+
+    <!-- 数据态 -->
+    <ChartTableCard
+      v-else
+      title="饲料谷物年度用量（按品种）"
+      :meta="{ frequency: '年度', source: 'USDA ERS Feed Grains Yearbook', unit: '百万蒲式耳' }"
+      :option="chartOption"
+      height="380px"
+      :hide-interpretation="true"
+    />
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -18,16 +39,35 @@
   import type { EChartsCoreOption } from 'echarts/core'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { ErsFeedGrainPoint } from '@/types/cattle-global'
-  import { makeTooltipFormatter } from '@/utils/cattle-global/date-format'
 
   defineOptions({ name: 'ErsFeedGrainsSection' })
 
   const props = defineProps<{
-    data: ErsFeedGrainPoint[]
+    data?: ErsFeedGrainPoint[] | null
+    loading?: boolean
+    error?: string | null
+    open: boolean
   }>()
 
-  const chartOption = computed<EChartsCoreOption | null>(() => {
-    if (!props.data || props.data.length === 0) return null
+  const hasData = computed(() => {
+    return props.data && props.data.length > 0
+  })
+
+  const chartOption = computed<EChartsCoreOption>(() => {
+    if (!props.data || props.data.length === 0) return {} as EChartsCoreOption
+
+    const colors = [
+      '#5470c6',
+      '#91cc75',
+      '#fac858',
+      '#ee6666',
+      '#73c0de',
+      '#3ba272',
+      '#fc8452',
+      '#9a60b4',
+      '#ea7ccc',
+      '#c1232b'
+    ]
 
     // 过滤出 "Feed and residual use" 指标，按 commodity 分组
     const feedData = props.data.filter((p) => p.metric.includes('Feed'))
@@ -35,11 +75,10 @@
       // 如果没有 Feed 指标，展示所有数据按 commodity+metric 分组
       const allCommodities = Array.from(new Set(props.data.map((p) => p.commodity))).sort()
       const allYears = Array.from(new Set(props.data.map((p) => p.year))).sort()
-      const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4']
 
       const series = allCommodities.map((comm, idx) => {
         const data = allYears.map((yr) => {
-          const point = props.data.find((p) => p.commodity === comm && p.year === yr)
+          const point = props.data!.find((p) => p.commodity === comm && p.year === yr)
           return point ? point.value : null
         })
         return {
@@ -54,29 +93,47 @@
         tooltip: {
           trigger: 'axis',
           backgroundColor: 'var(--default-box-color, #fff)',
-          borderColor: 'var(--border-color, #e0e0e0)',
-          textStyle: { color: 'var(--text-primary, #333)', fontSize: 12 },
-          formatter: makeTooltipFormatter(allYears.map(String))
+          borderColor: 'var(--art-gray-300, #e6eaeb)',
+          textStyle: { color: 'var(--text-primary, #323251)', fontSize: 12 },
+          formatter: (params: any) => {
+            const items = Array.isArray(params) ? params : [params]
+            if (items.length === 0) return ''
+            let html = `<div style="font-weight:bold;margin-bottom:4px">${items[0].axisValue}年</div>`
+            for (const p of items) {
+              html += `<div style="margin:2px 0">${p.marker} ${p.seriesName}: <strong>${p.value != null ? p.value.toFixed(1) : '-'}</strong></div>`
+            }
+            return html
+          }
         },
         legend: {
-          data: allCommodities,
-          top: 0,
-          textStyle: { color: 'var(--text-secondary, #666)', fontSize: 12 }
+          bottom: 34,
+          type: 'plain',
+          icon: 'circle',
+          itemWidth: 8,
+          itemHeight: 8,
+          itemGap: 14,
+          textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
         },
-        grid: { left: '3%', right: '4%', bottom: '3%', top: 40, containLabel: true },
+        grid: { left: 48, right: 24, top: 48, bottom: 68 },
         xAxis: {
           type: 'category',
           data: allYears.map(String),
-          axisLabel: { color: 'var(--text-secondary, #666)', fontSize: 11 },
-          axisLine: { lineStyle: { color: 'var(--border-color, #e0e0e0)' } }
+          axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
+          axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
+          splitLine: { show: false }
         },
         yAxis: {
           type: 'value',
           name: '百万蒲式耳',
-          nameTextStyle: { color: 'var(--text-secondary, #666)', fontSize: 11 },
-          axisLabel: { color: 'var(--text-secondary, #666)', fontSize: 11 },
-          splitLine: { lineStyle: { color: 'var(--border-color-light, #f0f0f0)' } }
+          nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
+          axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
+          axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
+          splitLine: { show: false }
         },
+        dataZoom: [
+          { type: 'slider', start: 0, end: 100, bottom: 4, height: 16 },
+          { type: 'inside', start: 0, end: 100 }
+        ],
         series
       } as EChartsCoreOption
     }
@@ -92,7 +149,6 @@
 
     const commodities = Array.from(groups.keys()).sort()
     const years = Array.from(yearsSet).sort()
-    const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4']
 
     const series = commodities.map((comm, idx) => {
       const yearMap = groups.get(comm)!
@@ -109,30 +165,76 @@
       tooltip: {
         trigger: 'axis',
         backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--border-color, #e0e0e0)',
-        textStyle: { color: 'var(--text-primary, #333)', fontSize: 12 },
-        formatter: makeTooltipFormatter(years.map(String))
+        borderColor: 'var(--art-gray-300, #e6eaeb)',
+        textStyle: { color: 'var(--text-primary, #323251)', fontSize: 12 },
+        formatter: (params: any) => {
+          const items = Array.isArray(params) ? params : [params]
+          if (items.length === 0) return ''
+          let html = `<div style="font-weight:bold;margin-bottom:4px">${items[0].axisValue}年</div>`
+          for (const p of items) {
+            html += `<div style="margin:2px 0">${p.marker} ${p.seriesName}: <strong>${p.value != null ? p.value.toFixed(1) : '-'}</strong></div>`
+          }
+          return html
+        }
       },
       legend: {
-        data: commodities,
-        top: 0,
-        textStyle: { color: 'var(--text-secondary, #666)', fontSize: 12 }
+        bottom: 34,
+        type: 'plain',
+        icon: 'circle',
+        itemWidth: 8,
+        itemHeight: 8,
+        itemGap: 14,
+        textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
       },
-      grid: { left: '3%', right: '4%', bottom: '3%', top: 40, containLabel: true },
+      grid: { left: 48, right: 24, top: 48, bottom: 68 },
       xAxis: {
         type: 'category',
         data: years.map(String),
-        axisLabel: { color: 'var(--text-secondary, #666)', fontSize: 11 },
-        axisLine: { lineStyle: { color: 'var(--border-color, #e0e0e0)' } }
+        axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
+        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
+        splitLine: { show: false }
       },
       yAxis: {
         type: 'value',
         name: '百万蒲式耳',
-        nameTextStyle: { color: 'var(--text-secondary, #666)', fontSize: 11 },
-        axisLabel: { color: 'var(--text-secondary, #666)', fontSize: 11 },
-        splitLine: { lineStyle: { color: 'var(--border-color-light, #f0f0f0)' } }
+        nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
+        axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
+        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
+        splitLine: { show: false }
       },
+      dataZoom: [
+        { type: 'slider', start: 0, end: 100, bottom: 4, height: 16 },
+        { type: 'inside', start: 0, end: 100 }
+      ],
       series
     } as EChartsCoreOption
   })
 </script>
+
+<style scoped lang="scss">
+  .ers-feed-grains-section-content {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .section-loading,
+  .section-error,
+  .section-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 200px;
+    padding: 24px;
+  }
+
+  .error-text {
+    font-size: 14px;
+    color: var(--el-color-danger, #f56c6c);
+  }
+
+  .empty-text {
+    font-size: 14px;
+    color: var(--text-muted, #999);
+  }
+</style>

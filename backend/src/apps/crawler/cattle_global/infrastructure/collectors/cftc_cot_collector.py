@@ -1,7 +1,7 @@
 """CFTC COT 持仓报告采集器。
 
 数据来源：CFTC Commitments of Traders (COT) Disaggregated Futures
-采集方式：CSV 下载 → 解析 → 写入 cattle_climate.db
+采集方式：CSV 下载 → 解析 → 写入 cattle_usa.db
 输出表：cftc_cot
 """
 
@@ -20,7 +20,7 @@ class CFTCCOTCollector(BaseCollector):
     """CFTC COT 持仓报告采集器。
 
     从 CFTC 下载活牛和育肥牛期货的 COT 持仓数据，
-    写入 cattle_climate.db。
+    写入 cattle_usa.db。
     """
 
     source_name: str = "cftc_cot"

@@ -1,45 +1,52 @@
 <!--
   USASlaughterComposite — 美国 S3 屠宰段 Composite
   合并2个子图：CountryMidstreamSection + WeeklySlaughterChart
+  外层包裹1个 ChainSection("屠宰与加工")，对齐 NavBar。
 -->
 <template>
-  <div v-if="data?.usaExtended" class="cgv2-chain-section">
-    <div class="usa-slaughter-composite">
-      <!-- 中游屠宰/产量/存栏（通用组件） -->
-      <CountryMidstreamSection
-        v-if="data"
-        :data="data"
-        :country-id="(countryId as any) || 'usa'"
-        :sub-tab="'midstream' as any"
-        :loading="loading"
-        :open="true"
-      />
+  <ChainSection chain="slaughter" title="屠宰与加工" :count="subChartCount" :open="true">
+    <!-- 中游屠宰/产量/存栏（通用组件） -->
+    <CountryMidstreamSection
+      v-if="data"
+      :data="data"
+      :country-id="(countryId as any) || 'usa'"
+      :sub-tab="'midstream' as any"
+      :loading="loading"
+      :open="true"
+      :embedded="true"
+    />
 
-      <!-- 周度屠宰 -->
-      <WeeklySlaughterChart
-        v-if="data?.usaExtended?.marketDepth?.weeklySlaughter?.length"
-        :data="data.usaExtended.marketDepth.weeklySlaughter"
-      />
-    </div>
-  </div>
+    <!-- 周度屠宰 -->
+    <WeeklySlaughterChart
+      v-if="data?.usaExtended?.marketDepth?.weeklySlaughter?.length"
+      :data="data.usaExtended.marketDepth.weeklySlaughter"
+      :loading="loading"
+      :error="error"
+      :open="true"
+    />
+  </ChainSection>
 </template>
 
 <script setup lang="ts">
+  import { computed } from 'vue'
+  import ChainSection from '../charts/ChainSection.vue'
   import CountryMidstreamSection from '../sections/CountryMidstreamSection.vue'
   import WeeklySlaughterChart from '../../sections/us/WeeklySlaughterChart.vue'
   import type { CountryAggregatedData } from '@/types/cattle-global'
 
   defineOptions({ name: 'USASlaughterComposite' })
 
-  defineProps<{
+  const props = defineProps<{
     data?: CountryAggregatedData
     countryId?: string
     loading?: boolean
+    error?: string | null
   }>()
-</script>
 
-<style scoped lang="scss">
-  .usa-slaughter-composite {
-    display: contents;
-  }
-</style>
+  const subChartCount = computed(() => {
+    let count = 0
+    if (props.data) count++ // CountryMidstreamSection
+    if (props.data?.usaExtended?.marketDepth?.weeklySlaughter?.length) count++
+    return count
+  })
+</script>

@@ -10,48 +10,41 @@
   - None: 无干旱
 
   数据源：后端 /api/v1/cattle-global/drought/monitor
+  不再自行包裹 ChainSection，由父 Composite 统一包裹。
 -->
 <template>
-  <ChainSection
-    chain="drought"
-    title="美国干旱监测"
-    :count="hasData ? 1 : 0"
-    :open="open"
-    @update:open="(v: boolean) => $emit('update:open', v)"
-  >
-    <div class="drought-section-content">
-      <!-- 加载态 -->
-      <div v-if="loading" class="section-loading">
-        <el-skeleton :rows="4" animated />
-      </div>
-
-      <!-- 错误态 -->
-      <div v-else-if="error" class="section-error">
-        <span class="error-text">数据加载失败: {{ error }}</span>
-      </div>
-
-      <!-- 空态 -->
-      <div v-else-if="!hasData" class="section-empty">
-        <span class="empty-text">暂无美国干旱监测数据</span>
-      </div>
-
-      <!-- 数据态 -->
-      <template v-else>
-        <ChartTableCard
-          title="美国干旱面积百分比（D0-D4 六级堆叠）"
-          :meta="{ frequency: '周度', source: 'U.S. Drought Monitor', unit: '% 面积' }"
-          :option="chartOption"
-          height="420px"
-        />
-      </template>
+  <div class="drought-section-content" style="display: contents">
+    <!-- 加载态 -->
+    <div v-if="loading" class="section-loading">
+      <el-skeleton :rows="4" animated />
     </div>
-  </ChainSection>
+
+    <!-- 错误态 -->
+    <div v-else-if="error" class="section-error">
+      <span class="error-text">数据加载失败: {{ error }}</span>
+    </div>
+
+    <!-- 空态 -->
+    <div v-else-if="!hasData" class="section-empty">
+      <span class="empty-text">暂无美国干旱监测数据</span>
+    </div>
+
+    <!-- 数据态 -->
+    <template v-else>
+      <ChartTableCard
+        title="美国干旱面积百分比（D0-D4 六级堆叠）"
+        :meta="{ frequency: '周度', source: 'U.S. Drought Monitor', unit: '% 面积' }"
+        :option="chartOption"
+        height="420px"
+        :hide-interpretation="true"
+      />
+    </template>
+  </div>
 </template>
 
 <script setup lang="ts">
   import { computed } from 'vue'
   import type { EChartsCoreOption } from 'echarts/core'
-  import ChainSection from '../../components/charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { DroughtMonitorPoint } from '@/types/cattle-global'
 
@@ -64,10 +57,6 @@
     open: boolean
   }>()
 
-  defineEmits<{
-    (e: 'update:open', value: boolean): void
-  }>()
-
   const hasData = computed(() => {
     return props.data && props.data.length > 0
   })
@@ -77,9 +66,7 @@
     if (!props.data || props.data.length === 0) return null
 
     // 按日期排序
-    const sorted = [...props.data].sort(
-      (a, b) => a.date.localeCompare(b.date)
-    )
+    const sorted = [...props.data].sort((a, b) => a.date.localeCompare(b.date))
 
     const dates = sorted.map((p) => p.date)
 
@@ -119,8 +106,8 @@
       tooltip: {
         trigger: 'axis',
         backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--border-color, #e0e0e0)',
-        textStyle: { color: 'var(--text-primary, #333)', fontSize: 12 },
+        borderColor: 'var(--art-gray-300, #e6eaeb)',
+        textStyle: { color: 'var(--text-primary, #323251)', fontSize: 12 },
         formatter: (params: any) => {
           if (!Array.isArray(params) || params.length === 0) return ''
           const rawDate = params[0].axisValue
@@ -135,25 +122,22 @@
         }
       },
       legend: {
-        data: levels.map((l) => l.name),
-        top: 0,
-        textStyle: { color: 'var(--text-secondary, #666)', fontSize: 11 },
-        type: 'scroll'
+        bottom: 34,
+        type: 'plain',
+        icon: 'circle',
+        itemWidth: 8,
+        itemHeight: 8,
+        itemGap: 14,
+        textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
       },
-      grid: {
-        left: '3%',
-        right: '4%',
-        bottom: '3%',
-        top: 40,
-        containLabel: true
-      },
+      grid: { left: 48, right: 24, top: 48, bottom: 68 },
       xAxis: {
         type: 'category',
         data: dates,
         boundaryGap: false,
         axisLabel: {
-          color: 'var(--text-secondary, #666)',
           fontSize: 10,
+          color: 'var(--text-secondary, #7987a1)',
           rotate: dates.length > 40 ? 45 : 0,
           interval: Math.max(1, Math.floor(dates.length / 20)),
           formatter: (value: string) => {
@@ -161,20 +145,26 @@
             return parts.length === 3 ? `${parts[1]}-${parts[2]}` : value
           }
         },
-        axisLine: { lineStyle: { color: 'var(--border-color, #e0e0e0)' } }
+        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
+        splitLine: { show: false }
       },
       yAxis: {
         type: 'value',
         name: '%',
         max: 100,
-        nameTextStyle: { color: 'var(--text-secondary, #666)', fontSize: 11 },
+        nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
         axisLabel: {
-          color: 'var(--text-secondary, #666)',
           fontSize: 11,
+          color: 'var(--text-secondary, #7987a1)',
           formatter: '{value}%'
         },
-        splitLine: { lineStyle: { color: 'var(--border-color-light, #f0f0f0)' } }
+        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
+        splitLine: { show: false }
       },
+      dataZoom: [
+        { type: 'slider', start: 0, end: 100, bottom: 4, height: 16 },
+        { type: 'inside', start: 0, end: 100 }
+      ],
       series
     } as EChartsCoreOption
   })
@@ -198,12 +188,12 @@
   }
 
   .error-text {
-    color: var(--el-color-danger, #f56c6c);
     font-size: 14px;
+    color: var(--el-color-danger, #f56c6c);
   }
 
   .empty-text {
-    color: var(--text-muted, #999);
     font-size: 14px;
+    color: var(--text-muted, #999);
   }
 </style>
