@@ -1,15 +1,51 @@
 // ── 国家/地区标识 ──
 
-/** 7 个目标国家的 source 标识 */
-export type CountryId =
-  | 'brazil'
-  | 'argentina'
-  | 'uruguay'
-  | 'usa'
-  | 'canada'
-  | 'australia'
-  | 'new_zealand'
-  | 'europe'
+/** 8 个目标国家的 source 标识（单一真相来源） */
+export const COUNTRY_IDS = [
+  'brazil',
+  'argentina',
+  'uruguay',
+  'usa',
+  'canada',
+  'australia',
+  'new_zealand',
+  'europe'
+] as const
+
+/** 8 个目标国家的 source 标识类型（从 COUNTRY_IDS 数组推导） */
+export type CountryId = (typeof COUNTRY_IDS)[number]
+
+// ── 数据源分类常量（单一真相来源） ──
+
+/** 气候类数据源 */
+export const CLIMATE_SOURCES = ['climate'] as const
+
+/** 组织型数据源（跨国机构） */
+export const ORG_SOURCES = ['comtrade', 'fao', 'mla', 'oecd'] as const
+
+/**
+ * 扩展国家数据源：非 CountryId 但后端 COLLECTOR_REGISTRY 中作为数据源存在的国家/地区。
+ * 这些不在 8 个核心目标国家之列，但后端有独立的采集器。
+ */
+export const EXTENDED_COUNTRY_SOURCES = [
+  'bolivia',
+  'chile',
+  'paraguay',
+  'india',
+  'china',
+  'japan',
+  'south_korea'
+] as const
+
+/** 所有 cattle-global 数据源标识的并集 */
+export const ALL_CATTLE_SOURCES = [
+  ...COUNTRY_IDS,
+  ...CLIMATE_SOURCES,
+  ...ORG_SOURCES,
+  ...EXTENDED_COUNTRY_SOURCES
+] as const
+
+// ── 外层/内层 Tab 类型 ──
 
 /** 外层 Tab 名称 */
 export type OuterTabName = CountryId | 'climate' | 'global' | 'china' | 'pasture'
@@ -24,6 +60,7 @@ export interface OuterTabConfig {
   label: string
   /** 移动端短标签（用于横向滚动标签栏） */
   shortLabel?: string
+  /** 所属国家标识（非国家 Tab 为 null） */
   countryId: CountryId | null
   hasSubTabs: boolean
 }

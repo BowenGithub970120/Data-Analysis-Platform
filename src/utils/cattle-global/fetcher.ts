@@ -26,6 +26,11 @@ export const COUNTRY_DB_MAP: Record<CountryId, string> = {
 }
 
 // ── 跨国源过滤配置 ──
+//
+// CROSS_SOURCE_FILTERS 过滤值由后端数据库内容决定，与前端 UI 显示无关。
+// reporter_name 等字段的值来自数据源原始数据（如 COMTRADE 用中文国名、FAO 用英文国名），
+// 欧洲在 COMTRADE 中使用 'EU27' 标识。
+// 这些值仅用于后端 SQL WHERE 过滤，不参与前端展示逻辑。
 
 export interface CrossSourceFilter {
   sourceDb: string

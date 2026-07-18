@@ -1,16 +1,19 @@
-// Tab keys — 与 OuterTabName 类型保持同步
+import { COUNTRY_IDS } from '@/types/cattle-global'
+
+// Tab keys — 从 COUNTRY_IDS 推导（单一真相来源），外加非国家 Tab
+// 注：COUNTRY_IDS 顺序 = ['brazil','argentina','uruguay','usa','canada','australia','new_zealand','europe']
 export const TAB_KEYS = {
-  BRAZIL: 'brazil',
-  ARGENTINA: 'argentina',
-  URUGUAY: 'uruguay',
-  USA: 'usa',
-  CANADA: 'canada',
-  AUSTRALIA: 'australia',
-  NEW_ZEALAND: 'new_zealand',
-  EUROPE: 'europe',
-  CLIMATE: 'climate',
-  GLOBAL: 'global',
-  PASTURE: 'pasture'
+  BRAZIL: COUNTRY_IDS[0],
+  ARGENTINA: COUNTRY_IDS[1],
+  URUGUAY: COUNTRY_IDS[2],
+  USA: COUNTRY_IDS[3],
+  CANADA: COUNTRY_IDS[4],
+  AUSTRALIA: COUNTRY_IDS[5],
+  NEW_ZEALAND: COUNTRY_IDS[6],
+  EUROPE: COUNTRY_IDS[7],
+  CLIMATE: 'climate' as const,
+  GLOBAL: 'global' as const,
+  PASTURE: 'pasture' as const
 } as const
 
 // Section keys — 产业链段标识
