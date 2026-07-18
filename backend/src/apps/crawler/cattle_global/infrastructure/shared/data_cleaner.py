@@ -13,15 +13,16 @@ from __future__ import annotations
 import re
 from datetime import datetime
 
-
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 规则 #1: USDA 屠宰表 — 跳过列名被标题行污染的行
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+
 def clean_usda_slaughter(rows: list[dict]) -> list[dict]:
     """过滤 usda_livestock_slaughter 表中列名被标题行污染的行。"""
     return [
-        row for row in rows
+        row
+        for row in rows
         if not (
             (row.get("1") is not None and _is_nonnumeric(row.get("1")))
             or (row.get("t") is not None and _is_nonnumeric(row.get("t")))
@@ -34,6 +35,7 @@ def clean_usda_slaughter(rows: list[dict]) -> list[dict]:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 _NZ_SLAUGHTER_NUMERIC_COLS = {"thisperiod", "lastperiod", "thiscumulative", "lastcumulative"}
+
 
 def cast_nz_slaughter_values(rows: list[dict]) -> list[dict]:
     """将新西兰周度屠宰的文本数值列转为数字。"""
@@ -51,6 +53,7 @@ def cast_nz_slaughter_values(rows: list[dict]) -> list[dict]:
 # 规则 #3: FAO 价格 — TEXT value → number
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+
 def cast_fao_price_value(rows: list[dict]) -> list[dict]:
     """将 FAO 价格的文本 value 列转为数字。"""
     for row in rows:
@@ -65,6 +68,7 @@ def cast_fao_price_value(rows: list[dict]) -> list[dict]:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 规则 #4: 欧盟牛群存栏 — geo/animals 为空时过滤
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 
 def fix_euro_cattle_herds(rows: list[dict]) -> list[dict]:
     """过滤欧盟牛群存栏中 geo 和 animals 都为空的行，并 cast value 为数字。"""
@@ -87,9 +91,20 @@ def fix_euro_cattle_herds(rows: list[dict]) -> list[dict]:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 _ARG_NON_NUMERIC_COLS = {
-    "id", "row_hash", "crawled_at", "period", "Mes", "Ano", "year", "month",
-    "Periodo", "periodo", "periodo_es", "mes_anio",
+    "id",
+    "row_hash",
+    "crawled_at",
+    "period",
+    "Mes",
+    "Ano",
+    "year",
+    "month",
+    "Periodo",
+    "periodo",
+    "periodo_es",
+    "mes_anio",
 }
+
 
 def cast_arg_slaughter_values(rows: list[dict]) -> list[dict]:
     """将阿根廷屠宰/magyp 表中所有数值列从 TEXT 转为 number。"""
@@ -105,6 +120,7 @@ def cast_arg_slaughter_values(rows: list[dict]) -> list[dict]:
                     row[key] = 0.0
     return rows
 
+
 # 别名，保持命名一致性
 cast_magyp_values = cast_arg_slaughter_values
 
@@ -113,24 +129,20 @@ cast_magyp_values = cast_arg_slaughter_values
 # 规则 #6: 乌拉圭 INAC 周度屠宰 — 前 4-5 行西班牙语标题行过滤
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+
 def clean_inac_weekly_slaughter(rows: list[dict]) -> list[dict]:
     """过滤乌拉圭 INAC 周度屠宰中的西班牙语标题行。"""
-    return [
-        row for row in rows
-        if re.match(r"^\d{4}-\d{2}-\d{2}", str(row.get("start_date", "")).strip())
-    ]
+    return [row for row in rows if re.match(r"^\d{4}-\d{2}-\d{2}", str(row.get("start_date", "")).strip())]
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 规则 #7: 乌拉圭 INAC dressing DCP3 — 前 4 行西班牙语标题
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+
 def clean_inac_weekly_dressing(rows: list[dict]) -> list[dict]:
     """过滤乌拉圭 INAC dressing DCP3 中的西班牙语标题行。"""
-    return [
-        row for row in rows
-        if re.match(r"^\d{4}-\d{2}-\d{2}", str(row.get("start_date", "")).strip())
-    ]
+    return [row for row in rows if re.match(r"^\d{4}-\d{2}-\d{2}", str(row.get("start_date", "")).strip())]
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -139,6 +151,7 @@ def clean_inac_weekly_dressing(rows: list[dict]) -> list[dict]:
 
 _IBGE_PERIOD_KEYS = {"period", "trimestre", "Periodo", "TRIMESTRE"}
 _IBGE_PERIOD_RE = re.compile(r"^(\d+)[ºª°]?\s*trimestre\s+(\d{4})$", re.IGNORECASE)
+
 
 def clean_brazil_ibge_period(rows: list[dict]) -> list[dict]:
     """将巴西 IBGE period 字段从 '1º trimestre 1997' 转为 '1997-Q1'。"""
@@ -156,6 +169,7 @@ def clean_brazil_ibge_period(rows: list[dict]) -> list[dict]:
 # 规则 #9: 新西兰 livestock — year 字段是 "As at June 30 1994" 文本
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+
 def clean_nz_livestock_year(rows: list[dict]) -> list[dict]:
     """从新西兰 livestock 的 year 字段提取四位年份数字。"""
     for row in rows:
@@ -171,8 +185,12 @@ def clean_nz_livestock_year(rows: list[dict]) -> list[dict]:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 _USDA_DAIRY_QUARTER_MAP = {
-    "JAN-MAR": "01", "APR-JUN": "04", "JUL-SEP": "07", "OCT-DEC": "10",
+    "JAN-MAR": "01",
+    "APR-JUN": "04",
+    "JUL-SEP": "07",
+    "OCT-DEC": "10",
 }
+
 
 def clean_usda_dairy_period(rows: list[dict]) -> list[dict]:
     """将 USDA dairy 表中分散的年/期/时间段拼接为统一 date 列。"""
@@ -208,12 +226,14 @@ def clean_usda_dairy_period(rows: list[dict]) -> list[dict]:
 
 _USDA_VALID_ROW_TYPES = {"d"}
 
+
 def clean_usda_slaughter_html_residue(rows: list[dict]) -> list[dict]:
     """过滤 USDA slaughter 表中的 HTML 残渣行（仅保留 row_type='d'）。"""
     return [
-        row for row in rows
-        if str(row.get("row_type", "")).strip() in ("",) or
-           str(row.get("row_type", "")).strip() in _USDA_VALID_ROW_TYPES
+        row
+        for row in rows
+        if str(row.get("row_type", "")).strip() in ("",)
+        or str(row.get("row_type", "")).strip() in _USDA_VALID_ROW_TYPES
     ]
 
 
@@ -228,6 +248,7 @@ _STATCAN_SURVEY_MONTH = {
     "at july 1": "07",
     "annual": "01",
 }
+
 
 def clean_statcan_survey_date(rows: list[dict]) -> list[dict]:
     """将加拿大 StatCan 的 REF_DATE + Survey_date 拼接为标准 date。"""
@@ -256,6 +277,7 @@ def clean_statcan_survey_date(rows: list[dict]) -> list[dict]:
 # 规则 #14: 美国 USDA dairy_cows_state — year/value 文本 cast + date
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+
 def clean_usda_dairy_cows_state(rows: list[dict]) -> list[dict]:
     """清洗 USDA dairy_cows_state: value cast, year trim, 添加 date。"""
     for row in rows:
@@ -274,6 +296,7 @@ def clean_usda_dairy_cows_state(rows: list[dict]) -> list[dict]:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 规则 #15: 美国 USDA dairy_situation — year + period + timeperiod_id 拼接
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 
 def clean_usda_dairy_situation(rows: list[dict]) -> list[dict]:
     """清洗 USDA dairy_situation: Value cast, 添加 date。"""
@@ -302,6 +325,7 @@ def clean_usda_dairy_situation(rows: list[dict]) -> list[dict]:
 # 规则 #16: 美国 USDA *_supply / *_herd / *_feeding — text 数值列 cast + date
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+
 def cast_usda_text_number(rows: list[dict]) -> list[dict]:
     """清洗 USDA supply/herd/feeding: amount/value cast, 添加 date。"""
     for row in rows:
@@ -329,8 +353,13 @@ def cast_usda_text_number(rows: list[dict]) -> list[dict]:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 _INAC_PRECIOS_NUMERIC_COLS = {
-    "precio_actual", "precio_anterior", "value", "usd_mensual", "usd_acumulado",
+    "precio_actual",
+    "precio_anterior",
+    "value",
+    "usd_mensual",
+    "usd_acumulado",
 }
+
 
 def clean_inac_precios(rows: list[dict]) -> list[dict]:
     """清洗乌拉圭 inac_precios: variacao 百分比文本 + 数值列 cast。"""
@@ -356,10 +385,20 @@ def clean_inac_precios(rows: list[dict]) -> list[dict]:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 _EURO_MONTH_PERIOD = {
-    "january": 1, "february": 2, "march": 3, "april": 4,
-    "may": 5, "june": 6, "july": 7, "august": 8,
-    "september": 9, "october": 10, "november": 11, "december": 12,
+    "january": 1,
+    "february": 2,
+    "march": 3,
+    "april": 4,
+    "may": 5,
+    "june": 6,
+    "july": 7,
+    "august": 8,
+    "september": 9,
+    "october": 10,
+    "november": 11,
+    "december": 12,
 }
+
 
 def clean_euro_month_period(rows: list[dict]) -> list[dict]:
     """将欧洲 month_period 从 'May-June' 转为 YYYY-MM-01。"""
@@ -381,6 +420,7 @@ def clean_euro_month_period(rows: list[dict]) -> list[dict]:
 # 规则 #19: 欧洲数据 date 列统一
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+
 def clean_euro_annual_to_date(rows: list[dict]) -> list[dict]:
     """统一欧洲数据表的 date 列。"""
     for row in rows:
@@ -398,16 +438,38 @@ def clean_euro_annual_to_date(rows: list[dict]) -> list[dict]:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 _NASS_MONTH_MAP = {
-    "JAN": 1, "FEB": 2, "MAR": 3, "APR": 4, "MAY": 5, "JUN": 6,
-    "JUL": 7, "AUG": 8, "SEP": 9, "OCT": 10, "NOV": 11, "DEC": 12,
+    "JAN": 1,
+    "FEB": 2,
+    "MAR": 3,
+    "APR": 4,
+    "MAY": 5,
+    "JUN": 6,
+    "JUL": 7,
+    "AUG": 8,
+    "SEP": 9,
+    "OCT": 10,
+    "NOV": 11,
+    "DEC": 12,
 }
 _NASS_QUARTER_MAP = {
-    "FIRST OF JAN": 1, "FIRST OF FEB": 2, "FIRST OF MAR": 3,
-    "FIRST OF APR": 4, "FIRST OF MAY": 5, "FIRST OF JUN": 6,
-    "FIRST OF JUL": 7, "FIRST OF AUG": 8, "FIRST OF SEP": 9,
-    "FIRST OF OCT": 10, "FIRST OF NOV": 11, "FIRST OF DEC": 12,
-    "END OF DEC": 12, "END OF JUN": 6, "END OF MAR": 3, "END OF SEP": 9,
+    "FIRST OF JAN": 1,
+    "FIRST OF FEB": 2,
+    "FIRST OF MAR": 3,
+    "FIRST OF APR": 4,
+    "FIRST OF MAY": 5,
+    "FIRST OF JUN": 6,
+    "FIRST OF JUL": 7,
+    "FIRST OF AUG": 8,
+    "FIRST OF SEP": 9,
+    "FIRST OF OCT": 10,
+    "FIRST OF NOV": 11,
+    "FIRST OF DEC": 12,
+    "END OF DEC": 12,
+    "END OF JUN": 6,
+    "END OF MAR": 3,
+    "END OF SEP": 9,
 }
+
 
 def clean_nass_value(rows: list[dict]) -> list[dict]:
     """清洗 NASS Value: 千分位逗号去除 + freq_desc 日期拼接。"""
@@ -453,6 +515,7 @@ _FAO_ELEMENT_MAP = {
     "Producer Price Index (2014-2016 = 100)": "index",
 }
 
+
 def clean_fao_element(rows: list[dict]) -> list[dict]:
     """归一化 FAO element 字段 + value cast + 添加 date。"""
     for row in rows:
@@ -476,17 +539,20 @@ def clean_fao_element(rows: list[dict]) -> list[dict]:
 # 规则 #22: 乌拉圭 inac_exportacion_evolucion 未来月份占位过滤
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+
 def clean_inac_exportacion_evolucion(rows: list[dict]) -> list[dict]:
     """过滤乌拉圭 inac_exportacion_evolucion 中的未来月份占位行。"""
     now = datetime.now()
     current_year = now.year
     current_month = now.month
     return [
-        row for row in rows
+        row
+        for row in rows
         if not (
-            (int(row.get("ano", 0) or 0) > current_year
-             or (int(row.get("ano", 0) or 0) == current_year
-                 and int(row.get("mes", 0) or 0) > current_month))
+            (
+                int(row.get("ano", 0) or 0) > current_year
+                or (int(row.get("ano", 0) or 0) == current_year and int(row.get("mes", 0) or 0) > current_month)
+            )
             and float(row.get("total_usd_mil", 0) or 0) == 0
         )
     ]
@@ -536,8 +602,16 @@ _ARG_MAGYP_COLUMN_MAP = {
 }
 
 _ARG_MAGYP_NON_NUMERIC_NORM = {
-    "period", "row_hash", "crawled_at", "year", "month", "mes_anio", "periodo", "periodo_es",
+    "period",
+    "row_hash",
+    "crawled_at",
+    "year",
+    "month",
+    "mes_anio",
+    "periodo",
+    "periodo_es",
 }
+
 
 def clean_arg_magyp_columns(rows: list[dict]) -> list[dict]:
     """将阿根廷 magyp 表的西语长列名映射为 normalized_* 英文短名。"""
@@ -647,6 +721,7 @@ def apply_cleaning(source_db: str, table_name: str, rows: list[dict]) -> list[di
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 辅助函数
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 
 def _is_nonnumeric(val) -> bool:
     """检查值是否为非数字（字符串无法解析为数字）。"""

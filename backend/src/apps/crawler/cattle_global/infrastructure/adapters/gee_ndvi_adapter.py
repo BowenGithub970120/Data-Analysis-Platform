@@ -21,7 +21,6 @@
 
 from __future__ import annotations
 
-import json
 import logging
 import os
 import sqlite3
@@ -111,9 +110,7 @@ async def fetch_gee_ndvi(source_db_path: str) -> dict:
 
     # 使用 NASA POWER API 逐牧区获取数据
     # 参数：GWETPROF(剖面土壤湿度), EVPTRNS(蒸散发), T2M(2m气温), PRECTOTCORR(降水)
-    params_template = (
-        "GWETPROF,EVPTRNS,T2M,PRECTOTCORR,ALLSKY_SFC_SW_DWN"
-    )
+    params_template = "GWETPROF,EVPTRNS,T2M,PRECTOTCORR,ALLSKY_SFC_SW_DWN"
     total_inserted = 0
     total_errors = 0
 
@@ -184,8 +181,10 @@ async def fetch_gee_ndvi(source_db_path: str) -> dict:
                                     evapotranspiration, temperature, precipitation)
                                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
                                 (
-                                    region, formatted_date,
-                                    round(ndvi_proxy, 4), round(evi_proxy, 4),
+                                    region,
+                                    formatted_date,
+                                    round(ndvi_proxy, 4),
+                                    round(evi_proxy, 4),
                                     round(sm, 2) if sm > 0 else None,
                                     round(et, 2) if et > 0 else None,
                                     round(temp, 2) if temp != -999 else None,
@@ -200,7 +199,9 @@ async def fetch_gee_ndvi(source_db_path: str) -> dict:
                     total_inserted += region_inserted
                     logger.info(
                         "GEE NDVI: %s — %d rows (GWETPROF=%d)",
-                        region, region_inserted, len(gwetprof),
+                        region,
+                        region_inserted,
+                        len(gwetprof),
                     )
 
                     # API 限流：每请求间隔 0.5 秒

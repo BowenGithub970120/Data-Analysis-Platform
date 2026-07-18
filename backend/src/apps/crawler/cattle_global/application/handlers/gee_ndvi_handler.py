@@ -133,7 +133,8 @@ class GeeNdviHandler:
             conn.row_factory = sqlite3.Row
 
             # 各牧区最新 NDVI + 30 日均值
-            cur = conn.execute("""
+            cur = conn.execute(
+                """
                 SELECT
                     region,
                     date,
@@ -148,7 +149,8 @@ class GeeNdviHandler:
                 FROM gee_ndvi
                 WHERE date = (SELECT MAX(date) FROM gee_ndvi WHERE region = g.region)
                 ORDER BY region
-            """.replace("g.region", "gee_ndvi.region"))
+            """.replace("g.region", "gee_ndvi.region")
+            )
             rows = [dict(row) for row in cur.fetchall()]
             conn.close()
 

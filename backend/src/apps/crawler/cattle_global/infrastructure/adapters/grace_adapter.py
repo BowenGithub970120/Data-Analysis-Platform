@@ -41,7 +41,13 @@ REGION_COORDS = {
 # 本地 CSV 路径
 _GRACE_CSV = os.path.join(
     os.path.dirname(__file__),
-    "..", "..", "..", "..", "..", "data", "grace",
+    "..",
+    "..",
+    "..",
+    "..",
+    "..",
+    "data",
+    "grace",
     "GRCTellus.JPL.200204_202501.GLOBAL.RL06.1M.MSCNv03CRI.csv",
 )
 

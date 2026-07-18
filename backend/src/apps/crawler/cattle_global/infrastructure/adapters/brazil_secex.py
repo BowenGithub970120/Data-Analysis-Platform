@@ -88,7 +88,6 @@ _RENAME_MAP = {
     "urf": "customs_office_es",  # 海关（文本）
     "year": "year",
     "monthNumber": "month",
-    "flow": "flow_es",
 }
 
 # 按 flow 区分的 metrics
@@ -226,14 +225,9 @@ async def fetch_brazil_secex(
                             df["hs6"] = df["ncm"].str[:6]
                         else:
                             df["hs6"] = ""
-                        df["flow_zh"] = df.get("flow_es", pd.Series()).map(
-                            {
-                                "export": "出口",
-                                "import": "进口",
-                                "re-export": "再出口",
-                                "re-import": "再进口",
-                            }
-                        )
+                        # flow 不在 API 响应中，从请求参数注入
+                        df["flow_es"] = flow
+                        df["flow_zh"] = "出口" if flow == "export" else "进口"
 
                         n = 0
                         for _, row in df.iterrows():

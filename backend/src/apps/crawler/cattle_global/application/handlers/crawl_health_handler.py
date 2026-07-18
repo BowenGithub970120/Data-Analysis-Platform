@@ -14,10 +14,10 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors import ALL_SOURCES
 from backend.src.apps.crawler.cattle_global.infrastructure.repositories.crawl_log_repository import (
     CrawlLogRepository,
 )
-from backend.src.apps.crawler.cattle_global.infrastructure.collectors import ALL_SOURCES
 
 logger = logging.getLogger(__name__)
 

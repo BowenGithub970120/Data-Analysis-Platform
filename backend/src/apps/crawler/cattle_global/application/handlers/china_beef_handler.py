@@ -7,7 +7,7 @@ clean application-layer interface, so the API route does not import infrastructu
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from backend.src.apps.crawler.cattle_global.infrastructure.services.china_beef_calculator import (

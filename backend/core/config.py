@@ -262,6 +262,16 @@ class _Settings(BaseSettings):
         return self.DB_DIR / "global_psd.db"
 
     @property
+    def DB_PATH_SHIPPING_FREIGHT(self) -> Path:
+        """海运运价模块独立数据库。
+
+        路径: backend/database/data/shipping_freight.db
+        表: shipping_routes / shipping_prices / shipping_crawl_logs
+        存储全球海运运价指数数据（CICFI/XSIC/FBX/WCI/SEARATES/BDI）。
+        """
+        return self.DB_DIR / "shipping_freight.db"
+
+    @property
     def CATTLE_GLOBAL_SOURCE_DIR(self) -> Path:
         """14 个源 SQLite 数据库所在目录（迁移/反射时读取）。"""
         return _PROJECT_ROOT / "data" / "cattle_global"

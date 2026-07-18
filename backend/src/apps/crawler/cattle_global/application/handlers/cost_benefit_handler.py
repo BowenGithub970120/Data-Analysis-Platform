@@ -47,9 +47,7 @@ class CostBenefitHandler:
         Args:
             excel_path: Path to the Excel file; if empty, uses the default path.
         """
-        self._excel_path: Path = Path(
-            excel_path
-        ) if excel_path else Path(r"C:\Users\Scarcity\Desktop\牛肉-国内.xlsx")
+        self._excel_path: Path = Path(excel_path) if excel_path else Path(r"C:\Users\Scarcity\Desktop\牛肉-国内.xlsx")
 
     def _get_parse_result(self) -> ParseResult:
         """Get parse result with thread-safe caching.
@@ -107,9 +105,7 @@ class CostBenefitHandler:
             indicators = CATEGORY_MAP.get(cat_key, [])
             categories[cat_key] = {
                 "name": cat_name,
-                "indicators": [
-                    {"name": name, "unit": unit} for name, unit, _col in indicators
-                ],
+                "indicators": [{"name": name, "unit": unit} for name, unit, _col in indicators],
             }
 
         # Build data list

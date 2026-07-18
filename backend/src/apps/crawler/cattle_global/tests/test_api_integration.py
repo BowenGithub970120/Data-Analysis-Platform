@@ -12,7 +12,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 from fastapi import FastAPI
@@ -128,7 +128,12 @@ def _mock_tables_result() -> dict:
     return {
         "tables": [
             {"source": "usa", "table": "nass_cold_storage", "fullName": "usa.nass_cold_storage", "rowCount": 12000},
-            {"source": "usa", "table": "nass_cattle_inventory", "fullName": "usa.nass_cattle_inventory", "rowCount": 5000},
+            {
+                "source": "usa",
+                "table": "nass_cattle_inventory",
+                "fullName": "usa.nass_cattle_inventory",
+                "rowCount": 5000,
+            },
         ],
         "total": 2,
         "error": None,
@@ -236,18 +241,12 @@ class TestDataEndpoint:
 
     def test_query_data_with_date_filter(self, client: TestClient) -> None:
         """GET /data 接受 date_start 和 date_end 过滤参数。"""
-        resp = client.get(
-            "/api/v1/cattle-global/data/usa/nass_cold_storage"
-            "?date_start=2024-01-01&date_end=2024-12-31"
-        )
+        resp = client.get("/api/v1/cattle-global/data/usa/nass_cold_storage?date_start=2024-01-01&date_end=2024-12-31")
         assert resp.status_code != 500
 
     def test_query_data_with_filter_column(self, client: TestClient) -> None:
         """GET /data 接受 filter_column 和 filter_value 过滤参数。"""
-        resp = client.get(
-            "/api/v1/cattle-global/data/fao/meat_production"
-            "?filter_column=area&filter_value=Brazil"
-        )
+        resp = client.get("/api/v1/cattle-global/data/fao/meat_production?filter_column=area&filter_value=Brazil")
         assert resp.status_code != 500
 
     def test_invalid_table_returns_gracefully(self, client: TestClient) -> None:

@@ -60,7 +60,5 @@ class OecdMeatHandler:
         """
         service = self._build_service(session)
         handler = FetchSourceHandler(service)
-        result = await handler.handle(
-            FetchSourceCommand(source_name="oecd", full_refresh=True)
-        )
+        result = await handler.handle(FetchSourceCommand(source_name="oecd", full_refresh=True))
         return result

@@ -19,7 +19,6 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from backend.src.apps.crawler.cattle_global.api.schemas import ApiResponse
-
 from backend.src.apps.crawler.cattle_global.application.handlers.balance_sheet_handler import (
     BalanceSheetHandler,
 )

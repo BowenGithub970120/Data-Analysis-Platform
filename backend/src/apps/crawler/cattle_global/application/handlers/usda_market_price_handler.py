@@ -65,9 +65,7 @@ class USDAMarketPriceHandler:
             USDAMarketPriceResponse,
         )
 
-        prices = self._db.get_prices(
-            query.start_year, query.end_year, query.report_types
-        )
+        prices = self._db.get_prices(query.start_year, query.end_year, query.report_types)
         all_types = self._db.get_report_types()
 
         return {

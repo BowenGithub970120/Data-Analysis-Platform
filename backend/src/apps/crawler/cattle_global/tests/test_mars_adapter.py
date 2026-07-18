@@ -31,7 +31,6 @@ from backend.src.apps.crawler.cattle_global.infrastructure.adapters.mars_adapter
     _safe_str,
 )
 
-
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # Fixtures
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -372,9 +371,7 @@ class TestInsertBoxedBeef:
         }
         _insert_boxed_beef(conn, item, "ams_2454", "LM_XB459")
         conn.commit()
-        cur = conn.execute(
-            "SELECT price_dollars_per_cwt FROM mars_boxed_beef WHERE cutout_name='Select'"
-        )
+        cur = conn.execute("SELECT price_dollars_per_cwt FROM mars_boxed_beef WHERE cutout_name='Select'")
         assert cur.fetchone()[0] is None
 
 
@@ -409,9 +406,7 @@ class TestInsertFeederCattle:
         }
         _insert_feeder_cattle(conn, item, "ams_2907", "LM_XB460")
         conn.commit()
-        cur = conn.execute(
-            "SELECT state FROM mars_feeder_cattle WHERE weight_class='500-550 lbs'"
-        )
+        cur = conn.execute("SELECT state FROM mars_feeder_cattle WHERE weight_class='500-550 lbs'")
         assert cur.fetchone()[0] == ""
 
 

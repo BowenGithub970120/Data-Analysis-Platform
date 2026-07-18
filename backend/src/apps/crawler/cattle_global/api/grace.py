@@ -7,9 +7,9 @@ from typing import Any
 
 from fastapi import APIRouter, Query
 
+from backend.core.config import settings
 from backend.src.apps.crawler.cattle_global.api.schemas import ApiResponse
 from backend.src.apps.crawler.cattle_global.application.handlers.grace_handler import GraceHandler
-from backend.core.config import settings
 
 logger = logging.getLogger(__name__)
 

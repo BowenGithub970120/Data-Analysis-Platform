@@ -351,14 +351,12 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         Returns:
             清洗的行数（0 表示无清洗规则或无变更）
         """
-        from backend.src.apps.crawler.cattle_global.infrastructure.shared.data_cleaner import (
-            apply_cleaning,
-        )
-
         # 先检查是否有适用的清洗规则（快速路径：不读取数据）
         from backend.src.apps.crawler.cattle_global.infrastructure.shared.data_cleaner import (
             CLEANING_RULES,
+            apply_cleaning,
         )
+
         has_rules = any(
             rule_source == self.source_name and rule_table == table_name
             for rule_source, rule_table, _ in CLEANING_RULES

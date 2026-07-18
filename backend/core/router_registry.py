@@ -193,6 +193,7 @@ _DDD_ROUTER_MODULES: list[str] = [
     "backend.src.apps.futures_discount.api.controllers",
     "backend.src.apps.ollama.api.controllers",
     "backend.src.apps.llm_settings.api.controllers",
+    "backend.src.apps.shipping.api.router",
 ]
 
 
@@ -304,6 +305,7 @@ _DOMAIN_FROM_PATH: dict[str, str] = {
     "futures_discount": "FuturesDiscount",
     "ollama": "Ollama",
     "llm_settings": "LLMSettings",
+    "shipping": "Shipping",
 }
 
 

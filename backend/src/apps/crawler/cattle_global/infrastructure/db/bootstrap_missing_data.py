@@ -273,11 +273,15 @@ async def populate_climate_tables() -> None:
     # 检查哪些表需要填充
     conn = sqlite3.connect(db_path)
     needs_population: list[str] = []
-    for tbl in ["nino34_bom", "pasture_spei", "pasture_drought_index",
-                "nass_crop_progress", "nass_pasture_condition", "us_pdsi_state"]:
-        cur = conn.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name=?", (tbl,)
-        )
+    for tbl in [
+        "nino34_bom",
+        "pasture_spei",
+        "pasture_drought_index",
+        "nass_crop_progress",
+        "nass_pasture_condition",
+        "us_pdsi_state",
+    ]:
+        cur = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name=?", (tbl,))
         if cur.fetchone():
             cnt = conn.execute(f'SELECT COUNT(*) FROM "{tbl}"').fetchone()[0]
             if cnt == 0:
@@ -302,9 +306,14 @@ async def populate_climate_tables() -> None:
                 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.pasture_spei_adapter import (
                     fetch_pasture_spei,
                 )
+
                 result = await fetch_pasture_spei(db_path)
-                logger.info("pasture_spei: inserted=%d, skipped=%d, errors=%d",
-                            result.get("inserted", 0), result.get("skipped", 0), result.get("errors", 0))
+                logger.info(
+                    "pasture_spei: inserted=%d, skipped=%d, errors=%d",
+                    result.get("inserted", 0),
+                    result.get("skipped", 0),
+                    result.get("errors", 0),
+                )
             except Exception as exc:
                 logger.error("pasture_spei: %s", exc)
 
@@ -314,9 +323,14 @@ async def populate_climate_tables() -> None:
                 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.pasture_weather_adapter import (
                     fetch_pasture_weather,
                 )
+
                 result = await fetch_pasture_weather(db_path)
-                logger.info("pasture_weather (incl. drought_index): inserted=%d, skipped=%d, errors=%d",
-                            result.get("inserted", 0), result.get("skipped", 0), result.get("errors", 0))
+                logger.info(
+                    "pasture_weather (incl. drought_index): inserted=%d, skipped=%d, errors=%d",
+                    result.get("inserted", 0),
+                    result.get("skipped", 0),
+                    result.get("errors", 0),
+                )
             except Exception as exc:
                 logger.error("pasture_weather/drought_index: %s", exc)
 
@@ -327,12 +341,18 @@ async def populate_climate_tables() -> None:
                 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.nass_pasture_crop_collector import (
                     NASSPastureCropCollector,
                 )
+
                 session = SessionLocal()
                 try:
                     collector = NASSPastureCropCollector(session)
                     result = await collector.collect(full_refresh=True)
-                    logger.info("nass_pasture_crop: inserted=%d, skipped=%d, errors=%d, success=%s",
-                                result.rows_inserted, result.rows_skipped, result.rows_errors, result.success)
+                    logger.info(
+                        "nass_pasture_crop: inserted=%d, skipped=%d, errors=%d, success=%s",
+                        result.rows_inserted,
+                        result.rows_skipped,
+                        result.rows_errors,
+                        result.success,
+                    )
                 finally:
                     session.close()
             except Exception as exc:
@@ -345,12 +365,18 @@ async def populate_climate_tables() -> None:
                 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.nass_pasture_condition_collector import (
                     NASSPastureConditionCollector,
                 )
+
                 session = SessionLocal()
                 try:
                     collector = NASSPastureConditionCollector(session)
                     result = await collector.collect(full_refresh=True)
-                    logger.info("nass_pasture_condition: inserted=%d, skipped=%d, errors=%d, success=%s",
-                                result.rows_inserted, result.rows_skipped, result.rows_errors, result.success)
+                    logger.info(
+                        "nass_pasture_condition: inserted=%d, skipped=%d, errors=%d, success=%s",
+                        result.rows_inserted,
+                        result.rows_skipped,
+                        result.rows_errors,
+                        result.success,
+                    )
                 finally:
                     session.close()
             except Exception as exc:
@@ -361,9 +387,14 @@ async def populate_climate_tables() -> None:
                 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.pasture_pdsi_adapter import (
                     fetch_pasture_pdsi,
                 )
+
                 result = await fetch_pasture_pdsi(db_path)
-                logger.info("us_pdsi_state: inserted=%d, skipped=%d, errors=%d",
-                            result.get("inserted", 0), result.get("skipped", 0), result.get("errors", 0))
+                logger.info(
+                    "us_pdsi_state: inserted=%d, skipped=%d, errors=%d",
+                    result.get("inserted", 0),
+                    result.get("skipped", 0),
+                    result.get("errors", 0),
+                )
             except Exception as exc:
                 logger.error("us_pdsi_state: %s", exc)
 
@@ -373,17 +404,17 @@ async def populate_usa_tables() -> None:
     db_path = str(_DATA_DIR / "cattle_usa.db")
 
     tables_to_populate = [
-        "mars_boxed_beef", "mars_feeder_cattle",
-        "mars_weekly_slaughter", "mars_feedlot_cost",
+        "mars_boxed_beef",
+        "mars_feeder_cattle",
+        "mars_weekly_slaughter",
+        "mars_feedlot_cost",
         "nass_cold_storage",
     ]
 
     conn = sqlite3.connect(db_path)
     needs_population: list[str] = []
     for tbl in tables_to_populate:
-        cur = conn.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name=?", (tbl,)
-        )
+        cur = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name=?", (tbl,))
         if cur.fetchone():
             cnt = conn.execute(f'SELECT COUNT(*) FROM "{tbl}"').fetchone()[0]
             if cnt == 0:
@@ -400,9 +431,14 @@ async def populate_usa_tables() -> None:
                 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.mars_adapter import (
                     fetch_mars,
                 )
+
                 result = await fetch_mars(db_path)
-                logger.info("mars (all tables): inserted=%d, skipped=%d, errors=%d",
-                            result.get("inserted", 0), result.get("skipped", 0), result.get("errors", 0))
+                logger.info(
+                    "mars (all tables): inserted=%d, skipped=%d, errors=%d",
+                    result.get("inserted", 0),
+                    result.get("skipped", 0),
+                    result.get("errors", 0),
+                )
                 break  # fetch_mars populates all 4 tables at once
             except Exception as exc:
                 logger.error("mars: %s", exc)
@@ -413,9 +449,14 @@ async def populate_usa_tables() -> None:
                 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.nass_cold_storage_adapter import (
                     fetch_cold_storage,
                 )
+
                 result = await fetch_cold_storage(db_path)
-                logger.info("nass_cold_storage: inserted=%d, skipped=%d, errors=%d",
-                            result.get("inserted", 0), result.get("skipped", 0), result.get("errors", 0))
+                logger.info(
+                    "nass_cold_storage: inserted=%d, skipped=%d, errors=%d",
+                    result.get("inserted", 0),
+                    result.get("skipped", 0),
+                    result.get("errors", 0),
+                )
             except Exception as exc:
                 logger.error("nass_cold_storage: %s", exc)
 
@@ -429,6 +470,7 @@ async def populate_oecd_table() -> None:
         from backend.src.apps.crawler.cattle_global.infrastructure.collectors.oecd_collector import (
             _fetch_oecd_meat_consumption,
         )
+
         count = await _fetch_oecd_meat_consumption(db_path)
         logger.info("oecd_meat_consumption: %d rows written", count)
     except Exception as exc:
@@ -457,7 +499,8 @@ def print_summary() -> None:
 
         conn = sqlite3.connect(str(db_path))
         tables = [
-            r[0] for r in conn.execute(
+            r[0]
+            for r in conn.execute(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' "
                 "AND name != 'fetch_state' ORDER BY name"
             ).fetchall()

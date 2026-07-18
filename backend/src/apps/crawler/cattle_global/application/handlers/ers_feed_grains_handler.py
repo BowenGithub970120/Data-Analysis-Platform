@@ -65,9 +65,7 @@ class ERSFeedGrainsHandler:
             cur = conn.cursor()
 
             # Check table existence
-            cur.execute(
-                "SELECT name FROM sqlite_master WHERE type='table' AND name='ers_feed_grains'"
-            )
+            cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='ers_feed_grains'")
             if cur.fetchone() is None:
                 return {
                     "success": True,

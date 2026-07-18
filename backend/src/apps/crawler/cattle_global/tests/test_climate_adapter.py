@@ -13,8 +13,6 @@
 
 from __future__ import annotations
 
-import pytest
-
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.climate_adapter import (
     _is_placeholder,
     _is_wide_data_line,
@@ -23,7 +21,6 @@ from backend.src.apps.crawler.cattle_global.infrastructure.adapters.climate_adap
     _parse_nino_sst,
     _parse_wide_txt,
 )
-
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # _is_placeholder
@@ -111,10 +108,21 @@ class TestIsWideDataLine:
         assert _is_wide_data_line(["2024"] + ["25.5"] * 11) is False  # 12 tokens total
 
     def test_header_line_fails(self) -> None:
-        """"Year Jan Feb Mar ..." 表头行不应被识别为数据行。"""
+        """ "Year Jan Feb Mar ..." 表头行不应被识别为数据行。"""
         parts = [
-            "Year", "Jan", "Feb", "Mar", "Apr", "May",
-            "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+            "Year",
+            "Jan",
+            "Feb",
+            "Mar",
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Oct",
+            "Nov",
+            "Dec",
         ]
         assert _is_wide_data_line(parts) is False
 
@@ -306,12 +314,7 @@ class TestParseColumnarTxt:
 
     def test_parses_long_format_with_header(self) -> None:
         """解析带表头的长格式数据。"""
-        text = (
-            "YR MON  value\n"
-            "2024 1  26.5\n"
-            "2024 2  27.0\n"
-            "2024 3  28.1"
-        )
+        text = "YR MON  value\n2024 1  26.5\n2024 2  27.0\n2024 3  28.1"
         rows = _parse_columnar_txt(text, "test_key", "value")
         assert len(rows) == 3
         assert rows[0]["year"] == 2024
@@ -320,10 +323,7 @@ class TestParseColumnarTxt:
 
     def test_parses_long_format_without_header(self) -> None:
         """无表头时长格式默认使用 year/month/value 列名。"""
-        text = (
-            "2024 1  26.5\n"
-            "2024 2  27.0"
-        )
+        text = "2024 1  26.5\n2024 2  27.0"
         rows = _parse_columnar_txt(text, "test_key", "value")
         assert len(rows) == 2
         assert rows[0]["year"] == 2024
@@ -331,23 +331,13 @@ class TestParseColumnarTxt:
 
     def test_parses_oni_format_with_explicit_columns(self) -> None:
         """ONI 格式（season year total anom）使用显式 columns。"""
-        text = (
-            "YR SEAS  total  anom\n"
-            "DJF 2024  26.5  0.8\n"
-            "JFM 2024  26.3  0.6"
-        )
-        rows = _parse_columnar_txt(
-            text, "oni", "value", columns=["season", "year", "total", "anom"]
-        )
+        text = "YR SEAS  total  anom\nDJF 2024  26.5  0.8\nJFM 2024  26.3  0.6"
+        rows = _parse_columnar_txt(text, "oni", "value", columns=["season", "year", "total", "anom"])
         assert len(rows) == 2
 
     def test_parses_soi_format(self) -> None:
         """SOI 格式：年 月 值。"""
-        text = (
-            "2024 1  -0.5\n"
-            "2024 2  0.3\n"
-            "2024 3  1.2"
-        )
+        text = "2024 1  -0.5\n2024 2  0.3\n2024 3  1.2"
         rows = _parse_columnar_txt(text, "soi", "value")
         assert len(rows) == 3
         # 默认无表头时列名为 year, month, value
@@ -355,12 +345,7 @@ class TestParseColumnarTxt:
 
     def test_skips_comment_lines(self) -> None:
         """跳过 # 和 --- 开头的注释行。"""
-        text = (
-            "# SOI data from NOAA\n"
-            "---\n"
-            "2024 1  -0.5\n"
-            "2024 2  0.3"
-        )
+        text = "# SOI data from NOAA\n---\n2024 1  -0.5\n2024 2  0.3"
         rows = _parse_columnar_txt(text, "soi", "soi")
         assert len(rows) == 2
 

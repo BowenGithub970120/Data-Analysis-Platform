@@ -163,4 +163,11 @@ class GraceHandler:
 
         except Exception as exc:
             logger.exception("GraceHandler.get_tws_trend: %s", exc)
-            return {"success": False, "data": [], "region": region, "slope_cm_per_year": None, "total": 0, "error": str(exc)}
+            return {
+                "success": False,
+                "data": [],
+                "region": region,
+                "slope_cm_per_year": None,
+                "total": 0,
+                "error": str(exc),
+            }

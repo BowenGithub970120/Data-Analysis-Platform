@@ -113,7 +113,6 @@ from backend.src.apps.crawler.cattle_global.api.schemas import (
     FetchSourceResponse,
     ListTablesResponse,
     PaginatedData,
-    QueryDataResponse,
     SourceStatusResponse,
     StatsResponse,
     StopSourceResponse,
@@ -435,7 +434,6 @@ async def get_stats(
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 # 从 COLLECTOR_REGISTRY 推导，确保与 infrastructure 一致
-from backend.src.apps.crawler.cattle_global.infrastructure.collectors import ALL_SOURCES
 
 
 @router.get("/sources/health")

@@ -73,9 +73,7 @@ class SampleDataHandler:
                 "sampleNote": query.note,
             }
         except Exception as exc:
-            logger.exception(
-                "Sample query failed: %s/%s", query.source_name, query.table_name
-            )
+            logger.exception("Sample query failed: %s/%s", query.source_name, query.table_name)
             return {
                 "data": [],
                 "total": 0,

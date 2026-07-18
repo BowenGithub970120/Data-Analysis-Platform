@@ -21,6 +21,8 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.ers_livest
 )
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.europe_collector import EuropeCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.fao_collector import FAOCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.gee_ndvi_collector import GeeNdviCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.grace_collector import GraceCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.grain_futures_collector import (
     GrainFuturesCollector,
 )
@@ -43,6 +45,9 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.oecd_colle
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_ndvi_collector import PastureNDVICollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_pdsi_collector import PasturePDSCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_spei_collector import PastureSPEICollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_weather_125_collector import (
+    PastureWeather125Collector,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_weather_collector import (
     PastureWeatherCollector,
 )
@@ -51,11 +56,6 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.us_drought
     USDroughtCollector,
 )
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.usa_collector import USACollector
-from backend.src.apps.crawler.cattle_global.infrastructure.collectors.gee_ndvi_collector import GeeNdviCollector
-from backend.src.apps.crawler.cattle_global.infrastructure.collectors.grace_collector import GraceCollector
-from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_weather_125_collector import (
-    PastureWeather125Collector,
-)
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.wasde_collector import WasdeCollector
 
 # 采集器名称 → 类映射，方便动态查找

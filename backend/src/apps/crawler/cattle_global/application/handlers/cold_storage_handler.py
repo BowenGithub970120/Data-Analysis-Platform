@@ -62,9 +62,7 @@ class ColdStorageHandler:
             cur = conn.cursor()
 
             # Check table existence
-            cur.execute(
-                "SELECT name FROM sqlite_master WHERE type='table' AND name='nass_cold_storage'"
-            )
+            cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='nass_cold_storage'")
             if cur.fetchone() is None:
                 return {
                     "success": True,
@@ -139,9 +137,18 @@ class ColdStorageHandler:
                     series_map[comm] = []
                 # Build date string YYYY-MM (period_desc like "JAN", "FEB")
                 month_map: dict[str, str] = {
-                    "JAN": "01", "FEB": "02", "MAR": "03", "APR": "04",
-                    "MAY": "05", "JUN": "06", "JUL": "07", "AUG": "08",
-                    "SEP": "09", "OCT": "10", "NOV": "11", "DEC": "12",
+                    "JAN": "01",
+                    "FEB": "02",
+                    "MAR": "03",
+                    "APR": "04",
+                    "MAY": "05",
+                    "JUN": "06",
+                    "JUL": "07",
+                    "AUG": "08",
+                    "SEP": "09",
+                    "OCT": "10",
+                    "NOV": "11",
+                    "DEC": "12",
                 }
                 pd = item["period_desc"].upper()[:3]
                 month = month_map.get(pd, "01")

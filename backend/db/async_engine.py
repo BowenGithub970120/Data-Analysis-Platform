@@ -38,6 +38,11 @@ logger = logging.getLogger(__name__)
 _async_engine: AsyncEngine | None = None
 _async_session_factory: async_sessionmaker[AsyncSession] | None = None
 
+# ━━━ 多数据库异步引擎缓存 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 用于支持独立 SQLite 数据库的异步引擎（如 shipping_freight.db）
+_multi_async_engines: dict[str, AsyncEngine] = {}
+_multi_async_factories: dict[str, async_sessionmaker[AsyncSession]] = {}
+
 
 def _build_async_url(url: str) -> str:
     """
@@ -138,6 +143,13 @@ async def close_async_engine() -> None:
         _async_engine = None
         _async_session_factory = None
 
+    # 关闭所有多数据库引擎
+    for db_path, engine in _multi_async_engines.items():
+        logger.info("[AsyncDB] Disposing multi-db engine: %s", db_path)
+        await engine.dispose()
+    _multi_async_engines.clear()
+    _multi_async_factories.clear()
+
 
 # ━━━ 连接池状态 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -167,29 +179,93 @@ def get_async_pool_stats() -> dict:
 # ━━━ FastAPI 依赖注入 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
-async def get_async_db() -> AsyncGenerator[AsyncSession, None]:
+def _get_or_create_async_engine_for_db(db_path: str) -> tuple[AsyncEngine, async_sessionmaker[AsyncSession]]:
+    """为指定数据库路径获取或创建异步引擎和会话工厂。
+
+    使用多数据库缓存字典，每个独立 SQLite 文件一个引擎实例。
+
+    Args:
+        db_path: 数据库文件路径（如 "/path/to/shipping_freight.db"）
+
+    Returns:
+        (AsyncEngine, async_sessionmaker) 元组
     """
-    FastAPI 依赖注入：每个请求一个独立异步会话
+    if db_path not in _multi_async_engines:
+        async_url = f"sqlite+aiosqlite:///{db_path}"
+        engine = create_async_engine(
+            async_url,
+            echo=settings.DEBUG,
+            pool_pre_ping=True,
+            connect_args={"check_same_thread": False},
+        )
+        factory = async_sessionmaker(
+            bind=engine,
+            class_=AsyncSession,
+            expire_on_commit=False,
+            autoflush=False,
+            autocommit=False,
+        )
+        _multi_async_engines[db_path] = engine
+        _multi_async_factories[db_path] = factory
+        logger.info("[AsyncDB] 已创建独立异步引擎: %s", db_path)
+
+    return _multi_async_engines[db_path], _multi_async_factories[db_path]
+
+
+async def get_async_db(db_name: str = "") -> AsyncGenerator[AsyncSession, None]:
+    """
+    FastAPI 依赖注入：每个请求一个独立异步会话。
+
+    支持多数据库：
+    - 不传 db_name：使用默认主数据库（settings.DATABASE_URL）
+    - 传入 db_name：查找 settings.DB_PATH_XXX 属性获取独立 SQLite 路径
 
     用法：
         from fastapi import Depends
         from backend.db.async_engine import get_async_db
 
+        # 默认数据库
         @router.get("/items")
         async def get_items(db: AsyncSession = Depends(get_async_db)):
-            result = await db.execute(select(Item))
-            return result.scalars().all()
+            ...
+
+        # 指定独立数据库
+        @router.get("/shipping/routes")
+        async def get_routes(db: AsyncSession = Depends(lambda: get_async_db("shipping_freight"))):
+            ...
 
     注意：
         - 会话在请求结束时自动关闭
         - 如需手动控制事务，请使用 @asynccontextmanager 包装
     """
-    factory = get_async_session_factory()
-    async with factory() as session:
-        try:
-            yield session
-        finally:
-            await session.close()
+    if db_name:
+        # 使用独立数据库（如 shipping_freight）
+        attr_name = f"DB_PATH_{db_name.upper()}"
+        db_path = getattr(settings, attr_name, None)
+        if db_path is None:
+            logger.error("[AsyncDB] 未找到数据库配置: %s (attr=%s)", db_name, attr_name)
+            raise ValueError(f"未知数据库: {db_name}")
+
+        # 确保路径是 Path 对象
+        from pathlib import Path as _Path
+        db_path_str = str(db_path) if isinstance(db_path, _Path) else db_path
+        db_path_obj = _Path(db_path_str)
+        db_path_obj.parent.mkdir(parents=True, exist_ok=True)
+
+        engine, factory = _get_or_create_async_engine_for_db(db_path_str)
+        async with factory() as session:
+            try:
+                yield session
+            finally:
+                await session.close()
+    else:
+        # 默认主数据库
+        factory = get_async_session_factory()
+        async with factory() as session:
+            try:
+                yield session
+            finally:
+                await session.close()
 
 
 # ━━━ 上下文管理器 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

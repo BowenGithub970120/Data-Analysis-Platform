@@ -16,7 +16,6 @@ import datetime
 import sqlite3
 import tempfile
 from pathlib import Path
-from typing import Any
 
 import openpyxl
 import pytest
@@ -29,7 +28,6 @@ from backend.src.apps.crawler.cattle_global.infrastructure.adapters.ers_adapter 
     _parse_wholesale_prices,
     _safe_float,
 )
-
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # Fixtures
@@ -135,10 +133,10 @@ def meat_stats_xlsx() -> Path:
         ws.cell(row=4, column=1, value="May-2024")
         ws.cell(row=4, column=2, value=2500.0)  # Cattle total (in 1000s)
         ws.cell(row=4, column=3, value=1300.0)  # Steers
-        ws.cell(row=4, column=4, value=800.0)   # Heifers
-        ws.cell(row=4, column=5, value=250.0)   # Beef cows
-        ws.cell(row=4, column=6, value=100.0)   # Dairy cows
-        ws.cell(row=4, column=7, value=50.0)    # Bulls
+        ws.cell(row=4, column=4, value=800.0)  # Heifers
+        ws.cell(row=4, column=5, value=250.0)  # Beef cows
+        ws.cell(row=4, column=6, value=100.0)  # Dairy cows
+        ws.cell(row=4, column=7, value=50.0)  # Bulls
         # Row 5: range period
         ws.cell(row=5, column=1, value="Jan-May 2024")
         ws.cell(row=5, column=2, value=12000.0)
@@ -181,7 +179,7 @@ class TestSafeFloat:
         assert _safe_float(None) is None
 
     def test_returns_none_for_na_string(self) -> None:
-        """"NA" 字符串返回 None。"""
+        """ "NA" 字符串返回 None。"""
         assert _safe_float("NA") is None
         assert _safe_float("na") is None
 
@@ -229,27 +227,27 @@ class TestParseSlaughterPeriod:
         assert _parse_slaughter_period("2024-01-15") == "2024-01-15"
 
     def test_parses_month_year_format(self) -> None:
-        """"May-2026" → "2026-05-01"。"""
+        """ "May-2026" → "2026-05-01"。"""
         assert _parse_slaughter_period("May-2026") == "2026-05-01"
 
     def test_parses_jan_year(self) -> None:
-        """"Jan-2024" → "2024-01-01"。"""
+        """ "Jan-2024" → "2024-01-01"。"""
         assert _parse_slaughter_period("Jan-2024") == "2024-01-01"
 
     def test_parses_dec_year(self) -> None:
-        """"Dec-2024" → "2024-12-01"。"""
+        """ "Dec-2024" → "2024-12-01"。"""
         assert _parse_slaughter_period("Dec-2024") == "2024-12-01"
 
     def test_parses_range_period_uses_end_month(self) -> None:
-        """"Jan-May 2026" → "2026-05-01"（使用结束月份）。"""
+        """ "Jan-May 2026" → "2026-05-01"（使用结束月份）。"""
         assert _parse_slaughter_period("Jan-May 2026") == "2026-05-01"
 
     def test_parses_range_across_year(self) -> None:
-        """"Nov-Jan 2024" → "2024-01-01"。"""
+        """ "Nov-Jan 2024" → "2024-01-01"。"""
         assert _parse_slaughter_period("Nov-Jan 2024") == "2024-01-01"
 
     def test_parses_year_only(self) -> None:
-        """"2024" → "2024-01-01"。"""
+        """ "2024" → "2024-01-01"。"""
         assert _parse_slaughter_period("2024") == "2024-01-01"
 
     def test_parses_case_insensitive_month(self) -> None:
@@ -272,10 +270,18 @@ class TestParseSlaughterPeriod:
     def test_parses_all_months(self) -> None:
         """所有 12 个月的缩写都能解析。"""
         for abbr, expected in [
-            ("Jan", "01"), ("Feb", "02"), ("Mar", "03"),
-            ("Apr", "04"), ("May", "05"), ("Jun", "06"),
-            ("Jul", "07"), ("Aug", "08"), ("Sep", "09"),
-            ("Oct", "10"), ("Nov", "11"), ("Dec", "12"),
+            ("Jan", "01"),
+            ("Feb", "02"),
+            ("Mar", "03"),
+            ("Apr", "04"),
+            ("May", "05"),
+            ("Jun", "06"),
+            ("Jul", "07"),
+            ("Aug", "08"),
+            ("Sep", "09"),
+            ("Oct", "10"),
+            ("Nov", "11"),
+            ("Dec", "12"),
         ]:
             result = _parse_slaughter_period(f"{abbr}-2024")
             assert result == f"2024-{expected}-01", f"Failed for {abbr}"
@@ -292,31 +298,23 @@ class TestParseWholesalePrices:
     将 Choice/Select/Boneless 列写入 mars_boxed_beef。
     """
 
-    def test_parses_choice_select_and_boneless(
-        self, conn: sqlite3.Connection, wholesale_xlsx: Path
-    ) -> None:
+    def test_parses_choice_select_and_boneless(self, conn: sqlite3.Connection, wholesale_xlsx: Path) -> None:
         """解析 Choice、Select、Boneless 三列。"""
         inserted, skipped, errors = _parse_wholesale_prices(conn, wholesale_xlsx)
         # 2 rows × 3 columns = 6 inserts
         assert inserted == 6
         assert errors == 0
 
-    def test_inserted_data_has_correct_cutout_names(
-        self, conn: sqlite3.Connection, wholesale_xlsx: Path
-    ) -> None:
+    def test_inserted_data_has_correct_cutout_names(self, conn: sqlite3.Connection, wholesale_xlsx: Path) -> None:
         """验证插入的 cutout_name 值正确。"""
         _parse_wholesale_prices(conn, wholesale_xlsx)
-        cur = conn.execute(
-            "SELECT DISTINCT cutout_name FROM mars_boxed_beef ORDER BY cutout_name"
-        )
+        cur = conn.execute("SELECT DISTINCT cutout_name FROM mars_boxed_beef ORDER BY cutout_name")
         names = [row[0] for row in cur.fetchall()]
         assert "Choice" in names
         assert "Select" in names
         assert "Boneless Beef 90% Fresh" in names
 
-    def test_inserted_data_has_correct_prices(
-        self, conn: sqlite3.Connection, wholesale_xlsx: Path
-    ) -> None:
+    def test_inserted_data_has_correct_prices(self, conn: sqlite3.Connection, wholesale_xlsx: Path) -> None:
         """验证插入的价格值正确。"""
         _parse_wholesale_prices(conn, wholesale_xlsx)
         cur = conn.execute(
@@ -328,18 +326,14 @@ class TestParseWholesalePrices:
         assert rows["Select"] == 280.3
         assert rows["Boneless Beef 90% Fresh"] == 310.0
 
-    def test_uses_ers_wholesale_slug_id(
-        self, conn: sqlite3.Connection, wholesale_xlsx: Path
-    ) -> None:
+    def test_uses_ers_wholesale_slug_id(self, conn: sqlite3.Connection, wholesale_xlsx: Path) -> None:
         """验证使用 ERS 来源标识而非 MARS API slug。"""
         _parse_wholesale_prices(conn, wholesale_xlsx)
         cur = conn.execute("SELECT DISTINCT slug_id FROM mars_boxed_beef")
         slug_ids = {row[0] for row in cur.fetchall()}
         assert "ers_wholesale" in slug_ids
 
-    def test_idempotent_on_second_run(
-        self, conn: sqlite3.Connection, wholesale_xlsx: Path
-    ) -> None:
+    def test_idempotent_on_second_run(self, conn: sqlite3.Connection, wholesale_xlsx: Path) -> None:
         """第二次运行不重复插入（INSERT OR IGNORE）。"""
         i1, s1, e1 = _parse_wholesale_prices(conn, wholesale_xlsx)
         i2, s2, e2 = _parse_wholesale_prices(conn, wholesale_xlsx)
@@ -363,43 +357,31 @@ class TestParseLivestockPrices:
     steer 价格列写入 mars_feedlot_cost。
     """
 
-    def test_inserts_feeder_cattle_records(
-        self, conn: sqlite3.Connection, livestock_xlsx: Path
-    ) -> None:
+    def test_inserts_feeder_cattle_records(self, conn: sqlite3.Connection, livestock_xlsx: Path) -> None:
         """5 个重量等级列写入 mars_feeder_cattle。"""
         inserted, skipped, errors = _parse_livestock_prices(conn, livestock_xlsx)
         # 1 row × 5 feeder columns = 5 feeder + 1 row × 2 feedlot = 2 feedlot
         assert inserted >= 5
         assert errors == 0
 
-    def test_feeder_cattle_has_weight_classes(
-        self, conn: sqlite3.Connection, livestock_xlsx: Path
-    ) -> None:
+    def test_feeder_cattle_has_weight_classes(self, conn: sqlite3.Connection, livestock_xlsx: Path) -> None:
         """验证重量等级列正确。"""
         _parse_livestock_prices(conn, livestock_xlsx)
-        cur = conn.execute(
-            "SELECT DISTINCT weight_class FROM mars_feeder_cattle ORDER BY weight_class"
-        )
+        cur = conn.execute("SELECT DISTINCT weight_class FROM mars_feeder_cattle ORDER BY weight_class")
         classes = [row[0] for row in cur.fetchall()]
         assert "Steers 500-550 lbs" in classes
         assert "Steers 600-650 lbs" in classes
         assert "Heifers 450-500 lbs" in classes
 
-    def test_inserts_feedlot_cost_records(
-        self, conn: sqlite3.Connection, livestock_xlsx: Path
-    ) -> None:
+    def test_inserts_feedlot_cost_records(self, conn: sqlite3.Connection, livestock_xlsx: Path) -> None:
         """TX/OK/NM 和 NE steer 价格写入 mars_feedlot_cost。"""
         _parse_livestock_prices(conn, livestock_xlsx)
-        cur = conn.execute(
-            "SELECT DISTINCT cost_type FROM mars_feedlot_cost ORDER BY cost_type"
-        )
+        cur = conn.execute("SELECT DISTINCT cost_type FROM mars_feedlot_cost ORDER BY cost_type")
         cost_types = [row[0] for row in cur.fetchall()]
         assert "TX/OK/NM Steers 35-65% Choice" in cost_types
         assert "NE Steers 65-80% Choice" in cost_types
 
-    def test_feedlot_cost_has_correct_slug(
-        self, conn: sqlite3.Connection, livestock_xlsx: Path
-    ) -> None:
+    def test_feedlot_cost_has_correct_slug(self, conn: sqlite3.Connection, livestock_xlsx: Path) -> None:
         """验证 ERS 来源标识。"""
         _parse_livestock_prices(conn, livestock_xlsx)
         cur = conn.execute("SELECT DISTINCT slug_id FROM mars_feeder_cattle")
@@ -418,22 +400,16 @@ class TestParseMeatStatistics:
     将屠宰数量列写入 mars_weekly_slaughter。
     """
 
-    def test_inserts_slaughter_records(
-        self, conn: sqlite3.Connection, meat_stats_xlsx: Path
-    ) -> None:
+    def test_inserts_slaughter_records(self, conn: sqlite3.Connection, meat_stats_xlsx: Path) -> None:
         """6 个屠宰类别 × 2 行 = 12 条记录。"""
         inserted, skipped, errors = _parse_meat_statistics(conn, meat_stats_xlsx)
         assert inserted >= 6
         assert errors == 0
 
-    def test_slaughter_categories_are_correct(
-        self, conn: sqlite3.Connection, meat_stats_xlsx: Path
-    ) -> None:
+    def test_slaughter_categories_are_correct(self, conn: sqlite3.Connection, meat_stats_xlsx: Path) -> None:
         """验证屠宰类别列正确。"""
         _parse_meat_statistics(conn, meat_stats_xlsx)
-        cur = conn.execute(
-            "SELECT DISTINCT category FROM mars_weekly_slaughter ORDER BY category"
-        )
+        cur = conn.execute("SELECT DISTINCT category FROM mars_weekly_slaughter ORDER BY category")
         categories = [row[0] for row in cur.fetchall()]
         assert "Cattle Total" in categories
         assert "Steers" in categories
@@ -442,20 +418,14 @@ class TestParseMeatStatistics:
         assert "Dairy Cows" in categories
         assert "Bulls and Stags" in categories
 
-    def test_slaughter_species_is_cattle(
-        self, conn: sqlite3.Connection, meat_stats_xlsx: Path
-    ) -> None:
+    def test_slaughter_species_is_cattle(self, conn: sqlite3.Connection, meat_stats_xlsx: Path) -> None:
         """所有记录的 species 字段为 'Cattle'。"""
         _parse_meat_statistics(conn, meat_stats_xlsx)
-        cur = conn.execute(
-            "SELECT DISTINCT species FROM mars_weekly_slaughter"
-        )
+        cur = conn.execute("SELECT DISTINCT species FROM mars_weekly_slaughter")
         species = [row[0] for row in cur.fetchall()]
         assert species == ["Cattle"]
 
-    def test_head_count_multiplied_by_1000(
-        self, conn: sqlite3.Connection, meat_stats_xlsx: Path
-    ) -> None:
+    def test_head_count_multiplied_by_1000(self, conn: sqlite3.Connection, meat_stats_xlsx: Path) -> None:
         """head_count 被乘以 1000（源数据单位为千头）。"""
         _parse_meat_statistics(conn, meat_stats_xlsx)
         cur = conn.execute(
@@ -467,9 +437,7 @@ class TestParseMeatStatistics:
         # 2500.0 × 1000 = 2,500,000
         assert row[1] == 2_500_000
 
-    def test_uses_ers_meat_stats_slug(
-        self, conn: sqlite3.Connection, meat_stats_xlsx: Path
-    ) -> None:
+    def test_uses_ers_meat_stats_slug(self, conn: sqlite3.Connection, meat_stats_xlsx: Path) -> None:
         """验证 ERS 来源标识。"""
         _parse_meat_statistics(conn, meat_stats_xlsx)
         cur = conn.execute("SELECT DISTINCT slug_id FROM mars_weekly_slaughter")

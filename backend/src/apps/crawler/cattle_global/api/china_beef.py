@@ -23,7 +23,6 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 
 from backend.src.apps.crawler.cattle_global.api.schemas import ApiResponse
-
 from backend.src.apps.crawler.cattle_global.application.handlers.china_beef_handler import (
     ChinaBeefConfigUpdate,
     ChinaBeefHandler,

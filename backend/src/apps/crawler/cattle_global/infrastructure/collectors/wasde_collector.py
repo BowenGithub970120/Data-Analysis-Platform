@@ -79,7 +79,13 @@ class WasdeCollector(BaseCollector):
                                 value=excluded.value,
                                 unit=excluded.unit
                             """,
-                            (row["date"], row["commodity"], row["metric"], float(row["value"]) if row["value"] else None, row.get("unit", "")),
+                            (
+                                row["date"],
+                                row["commodity"],
+                                row["metric"],
+                                float(row["value"]) if row["value"] else None,
+                                row.get("unit", ""),
+                            ),
                         )
                         count += 1
                     except Exception as exc:

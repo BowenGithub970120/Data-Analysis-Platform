@@ -364,7 +364,9 @@ def run_all_checks():
     for key, expected_val in expected_ratios.items():
         actual_val = THEORETICAL_CULL_RATES.get(key, {}).get(test_year)
         if actual_val != expected_val:
-            c5_failures.append(f"  ✗ THEORETICAL_CULL_RATES['{key}']['{test_year}'] = {actual_val}, expected = {expected_val}")
+            c5_failures.append(
+                f"  ✗ THEORETICAL_CULL_RATES['{key}']['{test_year}'] = {actual_val}, expected = {expected_val}"
+            )
         else:
             print(f"  ✓ THEORETICAL_CULL_RATES['{key}']['{test_year}'] = {actual_val}")
 

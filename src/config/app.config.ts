@@ -137,5 +137,7 @@ export const API_PREFIX = {
   /** 大模型 API 设置 */
   LLM: '/api/v1/llm',
   /** Cattle Global 数据查询 API（DDD 重构后的新接口） */
-  CATTLE_GLOBAL: '/api/v1/cattle-global'
+  CATTLE_GLOBAL: '/api/v1/cattle-global',
+  /** 海运运价数据采集与查询 API */
+  SHIPPING: '/api/v1/shipping'
 } as const

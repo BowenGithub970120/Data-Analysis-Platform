@@ -30,6 +30,8 @@ backend.db.models — DB 层 SQLAlchemy ORM 模型
 from backend.db.models.alert import AlertEvent, AlertRule  # noqa: F401
 from backend.db.models.backtest import BacktestHistory  # noqa: F401
 from backend.db.models.backtest_ddd import Backtest, BacktestOrder, BacktestPosition  # noqa: F401
+from backend.db.models.cattle_global.checkpoint import CrawlCheckpointORM  # noqa: F401
+from backend.db.models.crawl_log import CrawlLogORM  # noqa: F401
 from backend.db.models.exchange import ExchangeAccountORM  # noqa: F401
 from backend.db.models.experiment import ExperimentORM, ExperimentResultORM  # noqa: F401
 from backend.db.models.live_trade import QuantStrategyPosition, QuantStrategyTrade  # noqa: F401
@@ -54,10 +56,11 @@ from backend.db.models.notification import (  # noqa: F401
 )
 from backend.db.models.paper_trade import PaperAccount, PaperOrder, PaperPosition  # noqa: F401
 from backend.db.models.prompt_template import PromptTemplate  # noqa: F401
+from backend.db.models.reconciliation import ForecastReconciliation  # noqa: F401
+from backend.db.models.shipping.shipping_crawl_log import ShippingCrawlLogORM  # noqa: F401
+from backend.db.models.shipping.shipping_price import ShippingPriceORM  # noqa: F401
+from backend.db.models.shipping.shipping_route import ShippingRouteORM  # noqa: F401
 from backend.db.models.strategy import Strategy, StrategyVersion  # noqa: F401
 from backend.db.models.workflow import WorkflowNodeOutputORM, WorkflowORM, WorkflowRunORM  # noqa: F401
 from backend.db.models.workflow_log import WorkflowLogORM  # noqa: F401
-from backend.db.models.cattle_global.checkpoint import CrawlCheckpointORM  # noqa: F401
-from backend.db.models.crawl_log import CrawlLogORM  # noqa: F401
-from backend.db.models.reconciliation import ForecastReconciliation  # noqa: F401
 from backend.modules.factor_engine.models.factor_definition import FactorDefinition  # noqa: F401

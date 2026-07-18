@@ -95,9 +95,7 @@ class BalanceSheetHandler:
         countries = {c["iso_code"]: c for c in self._repo.list_countries()}
         if iso not in countries:
             available = sorted(countries.keys())
-            raise ValueError(
-                f"Country '{country_code}' not in target list. Available: {available}"
-            )
+            raise ValueError(f"Country '{country_code}' not in target list. Available: {available}")
         country_meta = countries[iso]
 
         # 2. Get commodity metadata

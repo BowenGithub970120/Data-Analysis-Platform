@@ -7,6 +7,7 @@
 - API Gateway 1.1.0: JWT+IP限流+IAM；统一DB `database/data/unified.db`；21业务DB
 - `backend/models/` = Pydantic DTO（API层），`backend/db/models/` = SQLAlchemy ORM（DB层）
 - Legacy→DDD 双轨制: 旧模块永久保留，新业务进 `backend/src/apps/<domain>/`
+- **shipping_freight 模块**: 独立DB `database/data/shipping_freight.db`，路由 `/api/v1/shipping`，前端 `src/views/market-analysis/shipping/`，菜单: 行情分析>海运运价(order:9)。采集器: CICFI(周四)/XSI-C(每日)/FBX(每日)，3级降级策略。7国→中国运价看板(KPI卡片+趋势图+排行表)
 
 ## 用户偏好
 - 中文沟通，简短直接；微创补丁，拒绝重复逻辑；先读代码再给方案；一次性多阶段执行

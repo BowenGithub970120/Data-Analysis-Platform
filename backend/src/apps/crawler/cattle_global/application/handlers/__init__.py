@@ -79,6 +79,7 @@ def build_service(
 
     # 注册 WebSocket 进度推送(如果提供了回调)
     if ws_broadcast_fn is not None:
+
         def _ws_progress(source_name: str, status: str, message: str) -> None:
             ws_broadcast_fn(
                 {

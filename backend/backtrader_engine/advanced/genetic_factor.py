@@ -149,8 +149,8 @@ def evaluate_expression_safely(expression: str, data: pd.DataFrame) -> pd.Series
 
     local_dict = {col: data[col] for col in PRIMITIVES}
     local_dict["ts_mean"] = lambda s, w: s.rolling(window=w, min_periods=1).mean() if hasattr(s, "rolling") else s
-    local_dict["ts_std"] = (
-        lambda s, w: s.rolling(window=w, min_periods=1).std().fillna(0) if hasattr(s, "rolling") else s
+    local_dict["ts_std"] = lambda s, w: (
+        s.rolling(window=w, min_periods=1).std().fillna(0) if hasattr(s, "rolling") else s
     )
 
     try:

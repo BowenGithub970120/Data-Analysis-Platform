@@ -36,7 +36,5 @@ async def get_cold_storage(
 
     数据来源：nass_cold_storage 表（cattle_usa.db）。
     """
-    result = _cold_storage_handler.handle(
-        ColdStorageQuery(start=start, end=end, commodity=commodity)
-    )
+    result = _cold_storage_handler.handle(ColdStorageQuery(start=start, end=end, commodity=commodity))
     return ApiResponse(success=result["success"], data=result)

@@ -58,7 +58,6 @@ PASTURE_125_POINTS: list[dict] = [
     {"point_id": "BR-23", "region": "brazil_cerrado", "lat": -17.0, "lon": -49.5, "label": "巴西塞拉多-10"},
     {"point_id": "BR-24", "region": "brazil_pantanal", "lat": -20.0, "lon": -55.0, "label": "巴西潘塔纳尔-5"},
     {"point_id": "BR-25", "region": "brazil_south", "lat": -30.0, "lon": -55.0, "label": "巴西南部草原-10"},
-
     # ── 阿根廷 Pampas + Chaco + Patagonia (20点) ──
     {"point_id": "AR-01", "region": "argentina_pampas", "lat": -34.0, "lon": -62.0, "label": "阿根廷潘帕斯-1"},
     {"point_id": "AR-02", "region": "argentina_pampas", "lat": -33.5, "lon": -61.0, "label": "阿根廷潘帕斯-2"},
@@ -80,7 +79,6 @@ PASTURE_125_POINTS: list[dict] = [
     {"point_id": "AR-18", "region": "argentina_patagonia", "lat": -44.0, "lon": -67.0, "label": "阿根廷巴塔哥尼亚-3"},
     {"point_id": "AR-19", "region": "argentina_pampas", "lat": -31.0, "lon": -60.0, "label": "阿根廷潘帕斯-11"},
     {"point_id": "AR-20", "region": "argentina_pampas", "lat": -39.0, "lon": -63.0, "label": "阿根廷潘帕斯-12"},
-
     # ── 澳大利亚 QLD + NSW + VIC + WA (25点) ──
     {"point_id": "AU-01", "region": "australia_qld", "lat": -22.0, "lon": 144.0, "label": "澳大利亚昆士兰-1"},
     {"point_id": "AU-02", "region": "australia_qld", "lat": -21.5, "lon": 145.0, "label": "澳大利亚昆士兰-2"},
@@ -107,7 +105,6 @@ PASTURE_125_POINTS: list[dict] = [
     {"point_id": "AU-23", "region": "australia_vic", "lat": -39.0, "lon": 142.0, "label": "澳大利亚维多利亚-5"},
     {"point_id": "AU-24", "region": "australia_wa", "lat": -34.0, "lon": 119.0, "label": "澳大利亚西澳-5"},
     {"point_id": "AU-25", "region": "australia_qld", "lat": -18.0, "lon": 143.0, "label": "澳大利亚昆士兰-8"},
-
     # ── 美国 Central Plains + Corn Belt + Southeast (25点) ──
     {"point_id": "US-01", "region": "us_central", "lat": 37.0, "lon": -98.0, "label": "美国中部平原-1"},
     {"point_id": "US-02", "region": "us_central", "lat": 38.0, "lon": -97.0, "label": "美国中部平原-2"},
@@ -134,7 +131,6 @@ PASTURE_125_POINTS: list[dict] = [
     {"point_id": "US-23", "region": "us_central", "lat": 32.0, "lon": -103.0, "label": "美国中部平原-10"},
     {"point_id": "US-24", "region": "us_corn_belt", "lat": 37.5, "lon": -94.0, "label": "美国玉米带-9"},
     {"point_id": "US-25", "region": "us_southeast", "lat": 30.0, "lon": -82.0, "label": "美国东南-6"},
-
     # ── 乌拉圭/巴拉圭 (10点) ──
     {"point_id": "UP-01", "region": "uruguay", "lat": -33.0, "lon": -56.0, "label": "乌拉圭-1"},
     {"point_id": "UP-02", "region": "uruguay", "lat": -32.0, "lon": -55.0, "label": "乌拉圭-2"},
@@ -146,7 +142,6 @@ PASTURE_125_POINTS: list[dict] = [
     {"point_id": "UP-08", "region": "paraguay", "lat": -24.0, "lon": -59.0, "label": "巴拉圭-3"},
     {"point_id": "UP-09", "region": "paraguay", "lat": -21.5, "lon": -56.5, "label": "巴拉圭-4"},
     {"point_id": "UP-10", "region": "paraguay", "lat": -25.0, "lon": -57.5, "label": "巴拉圭-5"},
-
     # ── 欧洲 法国 + 爱尔兰 + 德国 (10点) ──
     {"point_id": "EU-01", "region": "europe_france", "lat": 47.0, "lon": 2.0, "label": "欧洲法国-1"},
     {"point_id": "EU-02", "region": "europe_france", "lat": 46.0, "lon": 3.0, "label": "欧洲法国-2"},
@@ -158,7 +153,6 @@ PASTURE_125_POINTS: list[dict] = [
     {"point_id": "EU-08", "region": "europe_germany", "lat": 51.0, "lon": 9.0, "label": "欧洲德国-1"},
     {"point_id": "EU-09", "region": "europe_germany", "lat": 50.0, "lon": 10.0, "label": "欧洲德国-2"},
     {"point_id": "EU-10", "region": "europe_germany", "lat": 52.0, "lon": 8.0, "label": "欧洲德国-3"},
-
     # ── 新西兰 (10点) ──
     {"point_id": "NZ-01", "region": "new_zealand", "lat": -39.0, "lon": 175.0, "label": "新西兰北岛-1"},
     {"point_id": "NZ-02", "region": "new_zealand", "lat": -38.0, "lon": 176.0, "label": "新西兰北岛-2"},
@@ -216,7 +210,7 @@ async def fetch_pasture_weather_125(source_db_path: str) -> dict:
 
     # 分 5 批次，每批 25 点
     batch_size = 25
-    batches = [PASTURE_125_POINTS[i:i + batch_size] for i in range(0, len(PASTURE_125_POINTS), batch_size)]
+    batches = [PASTURE_125_POINTS[i : i + batch_size] for i in range(0, len(PASTURE_125_POINTS), batch_size)]
 
     # 时间范围：最近 5 年
     end_date = datetime.utcnow()
@@ -248,9 +242,7 @@ async def fetch_pasture_weather_125(source_db_path: str) -> dict:
                         API_URL, params=params, timeout=aiohttp.ClientTimeout(total=TIMEOUT)
                     ) as resp:
                         if resp.status != 200:
-                            logger.warning(
-                                "PastureWeather125: %s returned %d", point["point_id"], resp.status
-                            )
+                            logger.warning("PastureWeather125: %s returned %d", point["point_id"], resp.status)
                             total_errors += 1
                             continue
 
@@ -292,10 +284,18 @@ async def fetch_pasture_weather_125(source_db_path: str) -> dict:
                                         precip_sum, humidity_mean, wind_speed, thi)
                                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                                     (
-                                        point["point_id"], point["region"],
-                                        point["lat"], point["lon"],
-                                        date_str, temp, temp_max, temp_min,
-                                        precip, humidity, wind, thi,
+                                        point["point_id"],
+                                        point["region"],
+                                        point["lat"],
+                                        point["lon"],
+                                        date_str,
+                                        temp,
+                                        temp_max,
+                                        temp_min,
+                                        precip,
+                                        humidity,
+                                        wind,
+                                        thi,
                                     ),
                                 )
                                 point_inserted += 1
@@ -304,9 +304,7 @@ async def fetch_pasture_weather_125(source_db_path: str) -> dict:
 
                         conn.commit()
                         total_inserted += point_inserted
-                        logger.debug(
-                            "PastureWeather125: %s — %d rows", point["point_id"], point_inserted
-                        )
+                        logger.debug("PastureWeather125: %s — %d rows", point["point_id"], point_inserted)
 
                 except asyncio.TimeoutError:
                     logger.warning("PastureWeather125: %s timeout", point["point_id"])
@@ -322,6 +320,7 @@ async def fetch_pasture_weather_125(source_db_path: str) -> dict:
     conn.close()
     logger.info(
         "PastureWeather125: done — %d inserted, %d errors",
-        total_inserted, total_errors,
+        total_inserted,
+        total_errors,
     )
     return {"inserted": total_inserted, "skipped": 0, "errors": total_errors}
