@@ -759,6 +759,7 @@ export type CattleGlobalScriptKey =
   | 'comtrade'
   | 'australia'
   | 'argentina'
+  | 'brazil'
   | 'climate'
   | 'drought'
   | 'spei'
@@ -770,6 +771,7 @@ export type CattleGlobalScriptKey =
   | 'mars'
   | 'cold_storage'
   | 'us_drought'
+  | 'uruguay'
   | 'ers_feed_grains'
   | 'ers_livestock_outlook'
   | 'nass_cattle_inventory'
@@ -1338,6 +1340,28 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     disabled: false,
     badges: [],
     order: 43
+  },
+  {
+    key: 'brazil',
+    displayName: '🇧🇷 巴西',
+    scriptName: 'brazil_collector.py',
+    targetDb: 'cattle_brazil.db',
+    estimatedDuration: '3-8min',
+    group: 'core',
+    disabled: false,
+    badges: [],
+    order: 44
+  },
+  {
+    key: 'uruguay',
+    displayName: '🇺🇾 乌拉圭',
+    scriptName: 'uruguay_collector.py',
+    targetDb: 'cattle_uruguay.db',
+    estimatedDuration: '2-5min',
+    group: 'core',
+    disabled: false,
+    badges: [],
+    order: 45
   }
 ]
 
@@ -1348,19 +1372,7 @@ export interface CattleGlobalUnreachableSource {
   reason: string
 }
 
-export const CATTLE_GLOBAL_UNREACHABLE: CattleGlobalUnreachableSource[] = [
-  { key: 'brazil', displayName: '🇧🇷 巴西 SECEX', reason: 'SECEX API 已阻断' },
-  {
-    key: 'uruguay',
-    displayName: '🇺🇾 乌拉圭 INAC',
-    reason: '需人工登录，无自动化方案'
-  },
-  {
-    key: 'mla',
-    displayName: '🇦🇺 MLA 澳大利亚',
-    reason: 'Cloudflare 防护阻断'
-  }
-]
+export const CATTLE_GLOBAL_UNREACHABLE: CattleGlobalUnreachableSource[] = []
 
 // ═══════════════════════════════════════════════════════════════
 // Cattle Global DDD API（DDD 重构后的新接口）

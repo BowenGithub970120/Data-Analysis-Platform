@@ -191,7 +191,7 @@
     </div>
 
     <!-- 不可达源 -->
-    <div class="cg-panel__unreachable">
+    <div v-if="unreachableSources.length > 0" class="cg-panel__unreachable">
       <div class="cg-panel__unreachable-header">
         <span class="cg-panel__unreachable-title">🚫 不可达数据源</span>
         <span class="cg-panel__unreachable-count">{{ unreachableSources.length }} 个</span>
