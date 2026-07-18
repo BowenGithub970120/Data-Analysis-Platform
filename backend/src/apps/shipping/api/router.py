@@ -35,6 +35,8 @@ async def _get_shipping_db() -> AsyncSession:
     """获取 shipping_freight 独立数据库的异步会话。"""
     async for session in get_async_db("shipping_freight"):
         yield session
+
+
 from backend.src.apps.shipping.application.commands import CrawlCommand
 from backend.src.apps.shipping.application.handlers import (
     CrawlCommandHandler,
@@ -86,7 +88,10 @@ def _build_repo(db: AsyncSession) -> SqlShippingRepository:
 
 @router.get("/routes", response_model=ApiResponse)
 async def get_routes(
-    source: str | None = Query(None, description="按数据来源筛选（CICFI/XSIC/FBX/WCI/SEARATES/BDI/SCFI/CCFI/SIGNAL_OCEAN/COMPASS_MARITIME/NEW_CONTEX/HARPEX/BDTI）"),
+    source: str | None = Query(
+        None,
+        description="按数据来源筛选（CICFI/XSIC/FBX/WCI/SEARATES/BDI/SCFI/CCFI/SIGNAL_OCEAN/COMPASS_MARITIME/NEW_CONTEX/HARPEX/BDTI）",
+    ),
     db: AsyncSession = Depends(_get_shipping_db),
 ) -> ApiResponse:
     """获取航线列表。
@@ -225,9 +230,19 @@ async def trigger_crawl(
     try:
         # 校验 source 是否合法
         valid_sources = {
-            "CICFI", "XSIC", "FBX", "WCI", "SEARATES", "BDI",
-            "SCFI", "CCFI", "SIGNAL_OCEAN", "COMPASS_MARITIME",
-            "NEW_CONTEX", "HARPEX", "BDTI",
+            "CICFI",
+            "XSIC",
+            "FBX",
+            "WCI",
+            "SEARATES",
+            "BDI",
+            "SCFI",
+            "CCFI",
+            "SIGNAL_OCEAN",
+            "COMPASS_MARITIME",
+            "NEW_CONTEX",
+            "HARPEX",
+            "BDTI",
         }
         if source.upper() not in valid_sources:
             return ApiResponse(

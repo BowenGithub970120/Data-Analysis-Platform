@@ -15,7 +15,7 @@ from datetime import date as date_type
 from bs4 import BeautifulSoup
 
 from backend.src.apps.shipping.domain.value_objects import DataSource
-from backend.src.apps.shipping.infrastructure.collectors.base import BaseCollector
+from backend.src.apps.shipping.infrastructure.base_collector import BaseCollector
 
 logger = logging.getLogger(__name__)
 
@@ -145,18 +145,12 @@ class NewContexCollector(BaseCollector):
         try:
             records = self._parse_html(html)
             if records:
-                logger.info(
-                    "[NEW_CONTEX] 采集完成，共 %d 条记录", len(records)
-                )
+                logger.info("[NEW_CONTEX] 采集完成，共 %d 条记录", len(records))
                 return records
 
-            logger.warning(
-                "[NEW_CONTEX] HTML 解析未获得有效数据，尝试文本降级..."
-            )
+            logger.warning("[NEW_CONTEX] HTML 解析未获得有效数据，尝试文本降级...")
             records = self._parse_text_fallback(html)
-            logger.info(
-                "[NEW_CONTEX] 文本降级完成，共 %d 条记录", len(records)
-            )
+            logger.info("[NEW_CONTEX] 文本降级完成，共 %d 条记录", len(records))
             return records
         except Exception as exc:
             logger.error("[NEW_CONTEX] 解析失败: %s", exc)
@@ -208,13 +202,15 @@ class NewContexCollector(BaseCollector):
                 if index_value is None:
                     continue
 
-                records.append({
-                    "route_code": route_code,
-                    "price_date": today_str,
-                    "index_value": index_value,
-                    "prev_value": prev_value,
-                    "change_pct": change_pct,
-                })
+                records.append(
+                    {
+                        "route_code": route_code,
+                        "price_date": today_str,
+                        "index_value": index_value,
+                        "prev_value": prev_value,
+                        "change_pct": change_pct,
+                    }
+                )
 
         return records
 
@@ -247,13 +243,15 @@ class NewContexCollector(BaseCollector):
                             numbers.append(val)
 
                     if numbers:
-                        records.append({
-                            "route_code": route_code,
-                            "price_date": today_str,
-                            "index_value": numbers[0],
-                            "prev_value": numbers[1] if len(numbers) > 1 else None,
-                            "change_pct": numbers[2] if len(numbers) > 2 else None,
-                        })
+                        records.append(
+                            {
+                                "route_code": route_code,
+                                "price_date": today_str,
+                                "index_value": numbers[0],
+                                "prev_value": numbers[1] if len(numbers) > 1 else None,
+                                "change_pct": numbers[2] if len(numbers) > 2 else None,
+                            }
+                        )
                     break
 
         return records

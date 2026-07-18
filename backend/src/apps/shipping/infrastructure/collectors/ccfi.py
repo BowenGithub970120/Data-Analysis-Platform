@@ -12,7 +12,7 @@ import logging
 from datetime import date as date_type
 
 from backend.src.apps.shipping.domain.value_objects import DataSource
-from backend.src.apps.shipping.infrastructure.collectors.base import BaseCollector
+from backend.src.apps.shipping.infrastructure.base_collector import BaseCollector
 
 logger = logging.getLogger(__name__)
 

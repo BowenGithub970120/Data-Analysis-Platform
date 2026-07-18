@@ -21,7 +21,7 @@ from typing import Any
 
 from backend.src.apps.shipping.domain.repositories import ShippingRepository
 from backend.src.apps.shipping.domain.value_objects import DataSource
-from backend.src.apps.shipping.infrastructure.collectors.base import BaseCollector
+from backend.src.apps.shipping.infrastructure.base_collector import BaseCollector
 from backend.src.apps.shipping.infrastructure.collectors.cicfi import CicfiCollector
 from backend.src.apps.shipping.infrastructure.collectors.fbx import FbxCollector
 from backend.src.apps.shipping.infrastructure.collectors.xsic import XsicCollector
@@ -37,9 +37,7 @@ __all__ = [
 ]
 
 
-def _lazy_import(
-    module_name: str, class_name: str, repository: ShippingRepository
-) -> BaseCollector:
+def _lazy_import(module_name: str, class_name: str, repository: ShippingRepository) -> BaseCollector:
     """延迟导入并实例化采集器。
 
     当采集器文件尚未创建时，捕获 ImportError 并给出有意义的错误信息。
@@ -66,10 +64,7 @@ def _lazy_import(
             class_name,
             exc,
         )
-        raise ImportError(
-            f"数据采集器 '{class_name}' 尚未实现。"
-            f"模块 '{module_name}' 导入失败: {exc}"
-        ) from exc
+        raise ImportError(f"数据采集器 '{class_name}' 尚未实现。模块 '{module_name}' 导入失败: {exc}") from exc
     except AttributeError as exc:
         logger.error(
             "模块 '%s' 中未找到采集器类 '%s': %s",
@@ -77,10 +72,7 @@ def _lazy_import(
             class_name,
             exc,
         )
-        raise ImportError(
-            f"数据采集器 '{class_name}' 尚未实现。"
-            f"模块 '{module_name}' 中未找到该类: {exc}"
-        ) from exc
+        raise ImportError(f"数据采集器 '{class_name}' 尚未实现。模块 '{module_name}' 中未找到该类: {exc}") from exc
 
 
 def get_collector(source: str, repository: ShippingRepository) -> BaseCollector:
@@ -151,9 +143,6 @@ def get_collector(source: str, repository: ShippingRepository) -> BaseCollector:
 
     if source_upper not in collector_map:
         supported = ", ".join(sorted(collector_map.keys()))
-        raise ValueError(
-            f"数据来源 '{source_upper}' 无效。"
-            f"当前支持: {supported}"
-        )
+        raise ValueError(f"数据来源 '{source_upper}' 无效。当前支持: {supported}")
 
     return collector_map[source_upper](repository)

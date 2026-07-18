@@ -43,6 +43,9 @@
         <span v-else-if="tab.name === TAB_KEYS.CLIMATE" class="cgh-tab-btn__icon">🌤️</span>
         <span v-else-if="tab.name === TAB_KEYS.PASTURE" class="cgh-tab-btn__icon">🌿</span>
         <span v-else-if="tab.name === TAB_KEYS.GLOBAL" class="cgh-tab-btn__icon">🌍</span>
+        <span v-else-if="tab.name === TAB_KEYS.SHIPPING" class="cgh-tab-btn__icon">
+          <i class="ri-ship-line"></i>
+        </span>
         <span class="cgh-tab-btn__label">{{ tab.shortLabel }}</span>
       </button>
     </nav>

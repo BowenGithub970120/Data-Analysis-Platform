@@ -137,10 +137,7 @@ async def _crawl_task(source: str) -> str:
 
                 await session.commit()
 
-                summary = (
-                    f"[{source}] 采集完成: status={result['status']}, "
-                    f"records={result['records_count']}"
-                )
+                summary = f"[{source}] 采集完成: status={result['status']}, records={result['records_count']}"
                 logger.info("[Shipping Scheduler] %s", summary)
                 return summary
 
@@ -159,9 +156,7 @@ async def _crawl_task(source: str) -> str:
                     await repo.save_crawl_log(log)
                     await session.commit()
                 except Exception as log_exc:
-                    logger.error(
-                        "[Shipping Scheduler] 无法写入失败日志: %s", log_exc
-                    )
+                    logger.error("[Shipping Scheduler] 无法写入失败日志: %s", log_exc)
 
                 error_msg = f"[{source}] 采集失败: {exc}"
                 logger.error("[Shipping Scheduler] %s", error_msg)
@@ -230,9 +225,7 @@ def remove_shipping_scheduler(scheduler: AsyncIOScheduler) -> None:
     for config in _SCHEDULE_CONFIG.values():
         try:
             scheduler.remove_job(config["job_id"])
-            logger.info(
-                "[Shipping Scheduler] 已移除任务: %s", config["job_id"]
-            )
+            logger.info("[Shipping Scheduler] 已移除任务: %s", config["job_id"])
         except Exception as exc:
             logger.debug(
                 "[Shipping Scheduler] 移除任务 %s 时出错（可忽略）: %s",
