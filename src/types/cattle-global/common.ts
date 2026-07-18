@@ -48,7 +48,7 @@ export const ALL_CATTLE_SOURCES = [
 // ── 外层/内层 Tab 类型 ──
 
 /** 外层 Tab 名称 */
-export type OuterTabName = CountryId | 'climate' | 'global' | 'china' | 'pasture'
+export type OuterTabName = CountryId | 'climate' | 'global' | 'china' | 'pasture' | 'shipping'
 
 /** 内层子 Tab 名称（产业链段维度：上游/中游/下游/出口） */
 export type SubTabName = 'upstream' | 'midstream' | 'downstream' | 'trade'

@@ -94,3 +94,15 @@ export interface ShippingApiResponse<T> {
   data: T
   error: string | null
 }
+
+// ── Dashboard 聚合数据类型（用于 cattle-global ShippingDashboard）──────────
+
+/** 运价看板聚合数据（ShippingDashboard 的 data prop 类型） */
+export interface ShippingDashboardData {
+  /** 最新运价（KPI 卡片数据） */
+  latestPrices: LatestPrice[]
+  /** 航线列表 */
+  routes: ShippingRoute[]
+  /** 概览统计 */
+  stats: ShippingStats | null
+}

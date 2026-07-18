@@ -13,6 +13,7 @@ import type { ClimateData } from '@/types/cattle-global/climate'
 import type { GlobalAggregatedData } from '@/types/cattle-global/global'
 import type { ArgentinaDashboardData } from '@/utils/cattle-global/argentina-data'
 import type { AustraliaDashboardData } from '@/utils/cattle-global/australia-data'
+import type { ShippingDashboardData } from '@/types/shipping'
 
 /**
  * Dashboard 数据联合类型 —— 各 Tab loader 返回的具体类型之一。
@@ -31,10 +32,14 @@ export type DashboardData =
   | AustraliaDashboardData
   | ClimateData
   | GlobalAggregatedData
+  | ShippingDashboardData
   | null
 
 /** Tab loader 函数签名 */
-export type DashboardLoader = (dateStart: string | null, dateEnd: string | null) => Promise<DashboardData>
+export type DashboardLoader = (
+  dateStart: string | null,
+  dateEnd: string | null
+) => Promise<DashboardData>
 
 /** loader 注册表（由 dashboard-loaders.ts 在运行时注入，避免循环依赖） */
 const _loaderRegistry = new Map<OuterTabName, DashboardLoader>()

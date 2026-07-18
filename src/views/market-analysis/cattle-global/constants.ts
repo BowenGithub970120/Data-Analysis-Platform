@@ -13,7 +13,8 @@ export const TAB_KEYS = {
   EUROPE: COUNTRY_IDS[7],
   CLIMATE: 'climate' as const,
   GLOBAL: 'global' as const,
-  PASTURE: 'pasture' as const
+  PASTURE: 'pasture' as const,
+  SHIPPING: 'shipping' as const
 } as const
 
 // Section keys — 产业链段标识

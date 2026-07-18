@@ -19,6 +19,8 @@ import {
   aggregateUSAData
 } from '@/utils/cattle-global/country-aggregator'
 import { aggregateGlobalData } from '@/utils/cattle-global/global-aggregator'
+import { getLatestPrices, getRoutes, getStats } from '@/api/market/shipping'
+import type { ShippingDashboardData } from '@/types/shipping'
 
 // ── 7 个国家 + climate + global ──
 
@@ -89,6 +91,16 @@ registerDashboardLoader(TAB_KEYS.PASTURE, async (s, e) => {
   return aggregateClimateData(range)
 })
 
+// 海运运价 Tab (2026-07-18 新增)
+registerDashboardLoader(TAB_KEYS.SHIPPING, async (_s, _e): Promise<ShippingDashboardData> => {
+  const [latestPrices, routes, stats] = await Promise.all([
+    getLatestPrices(),
+    getRoutes(),
+    getStats()
+  ])
+  return { latestPrices, routes, stats }
+})
+
 /** 调试用：列出所有已注册 loader */
 export function getRegisteredLoaders(): OuterTabName[] {
   return [
@@ -102,6 +114,7 @@ export function getRegisteredLoaders(): OuterTabName[] {
     TAB_KEYS.EUROPE,
     TAB_KEYS.CLIMATE,
     TAB_KEYS.GLOBAL,
-    TAB_KEYS.PASTURE
+    TAB_KEYS.PASTURE,
+    TAB_KEYS.SHIPPING
   ]
 }

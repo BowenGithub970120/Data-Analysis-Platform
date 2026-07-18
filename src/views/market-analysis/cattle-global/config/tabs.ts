@@ -87,6 +87,13 @@ export const outerTabs: OuterTabConfig[] = [
     shortLabel: '全球供需平衡表',
     countryId: null,
     hasSubTabs: false
+  },
+  {
+    name: TAB_KEYS.SHIPPING,
+    label: '海运运价',
+    shortLabel: '海运',
+    countryId: null,
+    hasSubTabs: false
   }
 ]
 

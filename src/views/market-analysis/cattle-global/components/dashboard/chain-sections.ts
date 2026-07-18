@@ -74,6 +74,11 @@ import ChinaBeefSection from '../global/ChinaBeefSection.vue'
 // ── P0: WASDE 供需报告 section (2026-07-17 新增) ──
 import WasdeSection from '../../sections/global/WasdeSection.vue'
 
+// ── 海运运价 section 组件（lazy-load）──
+const ShippingOverviewSection = defineAsyncComponent(
+  () => import('../shipping/ShippingOverviewSection.vue')
+)
+
 // ── Phase 1: 全球气候指数 section 组件 ──
 import PdsiSection from '../../sections/global/PdsiSection.vue'
 import NdviSection from '../../sections/global/NdviSection.vue'
@@ -588,5 +593,22 @@ export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     navLabel: '贸易流向',
     defaultOpen: true,
     component: ComtradeSection
+  }
+])
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Shipping Dashboard (海运运价, 2026-07-18 新增)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+/**
+ * 海运运价看板 (1 段: 运价概览)
+ */
+export const SHIPPING_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
+  {
+    key: 'overview',
+    chain: 'overview',
+    title: '运价看板',
+    defaultOpen: true,
+    component: ShippingOverviewSection
   }
 ])

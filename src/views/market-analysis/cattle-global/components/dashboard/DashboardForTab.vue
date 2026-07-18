@@ -39,6 +39,7 @@
   import ClimateDashboard from '../ClimateDashboard.vue'
   import GlobalDashboard from '../GlobalDashboard.vue'
   import PastureDashboard from '../PastureDashboard.vue'
+  import ShippingDashboard from '../ShippingDashboard.vue'
 
   defineOptions({ name: 'DashboardForTab' })
 
@@ -60,7 +61,8 @@
     [TAB_KEYS.EUROPE]: CountryDashboard,
     [TAB_KEYS.CLIMATE]: ClimateDashboard,
     [TAB_KEYS.GLOBAL]: GlobalDashboard,
-    [TAB_KEYS.PASTURE]: PastureDashboard
+    [TAB_KEYS.PASTURE]: PastureDashboard,
+    [TAB_KEYS.SHIPPING]: ShippingDashboard
   }
 
   const dashboardComponent = computed(() => DASHBOARD_MAP[props.tab] || null)
@@ -77,7 +79,8 @@
     if (
       props.tab === TAB_KEYS.CLIMATE ||
       props.tab === TAB_KEYS.GLOBAL ||
-      props.tab === TAB_KEYS.PASTURE
+      props.tab === TAB_KEYS.PASTURE ||
+      props.tab === TAB_KEYS.SHIPPING
     )
       return null
     return props.tab
