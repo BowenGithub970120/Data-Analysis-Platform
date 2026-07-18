@@ -221,9 +221,7 @@ class ScfiCollector(BaseCollector):
         # 解析 HTML 表格
         try:
             records = self._parse_scfi_html(html)
-            logger.info(
-                "[SCFI] 采集完成，共 %d 条记录", len(records)
-            )
+            logger.info("[SCFI] 采集完成，共 %d 条记录", len(records))
             return records
         except Exception as exc:
             logger.error("[SCFI] HTML 解析失败: %s", exc)
@@ -295,13 +293,15 @@ class ScfiCollector(BaseCollector):
             if index_value is None:
                 continue
 
-            records.append({
-                "route_code": route_code,
-                "price_date": today_str,
-                "index_value": index_value,
-                "prev_value": prev_value,
-                "change_pct": change_pct,
-            })
+            records.append(
+                {
+                    "route_code": route_code,
+                    "price_date": today_str,
+                    "index_value": index_value,
+                    "prev_value": prev_value,
+                    "change_pct": change_pct,
+                }
+            )
 
         return records
 
@@ -324,11 +324,7 @@ class ScfiCollector(BaseCollector):
         for tag in soup(["script", "style", "meta", "link"]):
             tag.decompose()
 
-        text_lines = [
-            line.strip()
-            for line in soup.get_text(separator="\n").splitlines()
-            if line.strip()
-        ]
+        text_lines = [line.strip() for line in soup.get_text(separator="\n").splitlines() if line.strip()]
 
         # 尝试在文本行中查找航线名称和数值
         for line in text_lines:
@@ -342,13 +338,15 @@ class ScfiCollector(BaseCollector):
                             numbers.append(val)
 
                     if len(numbers) >= 1:
-                        records.append({
-                            "route_code": route_code,
-                            "price_date": today_str,
-                            "index_value": numbers[0],
-                            "prev_value": numbers[1] if len(numbers) > 1 else None,
-                            "change_pct": numbers[2] if len(numbers) > 2 else None,
-                        })
+                        records.append(
+                            {
+                                "route_code": route_code,
+                                "price_date": today_str,
+                                "index_value": numbers[0],
+                                "prev_value": numbers[1] if len(numbers) > 1 else None,
+                                "change_pct": numbers[2] if len(numbers) > 2 else None,
+                            }
+                        )
                     break
 
         return records
