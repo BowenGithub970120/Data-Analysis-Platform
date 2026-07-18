@@ -370,6 +370,8 @@ export interface CountryAggregatedData {
   weeklyDressing?: WeeklyDressingItem[] | null
   /** Phase 1: USA 专属扩展数据（CFTC/NASS） */
   usaExtended?: USAExtendedData | null
+  /** 澳大利亚 MLA 专属数据（仅 Australia Tab，其他国 null） */
+  mlaData?: Record<string, unknown> | null
   /** CP5 T08.1: 6 国 tab 补全字段 — 所有字段本国 DB 缺则 []/null，绝不混用跨源兜底 */
   extended: {
     /** 屠宰按年龄（乌拉圭 inac_faena_edad）*/
@@ -664,6 +666,8 @@ export interface USAExtendedData {
   ersLivestockOutlook?: ErsLivestockOutlookPoint[] | null
   /** NASS Cattle Inventory 牛只存栏数据 */
   nassCattleInventory?: NassCattleInventoryPoint[] | null
+  /** 谷物期货数据（玉米/小麦/大豆，从 climate.db 拉取，供 USAFeedComposite 使用） */
+  grainFutures?: GrainFuturesSeries[]
 }
 
 /** COMTRADE 贸易流向数据点（桑基图用） */

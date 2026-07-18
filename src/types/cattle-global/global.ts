@@ -231,3 +231,20 @@ export interface OecdMeatConsumptionResponse {
   years: number[]
   total: number
 }
+
+// ── Global 组件 Props 类型（GlobalDashboard 子组件用）──
+
+/** GlobalProductionSection / GlobalStocksSection / GlobalTradeSection 的 data prop */
+export interface GlobalSectionData {
+  balance?: {
+    countries: Array<{ code: string; name: string }>
+    years: string[]
+    metrics: Array<{ code: string; name: string; unit: string }>
+    data: Record<string, Record<string, Record<string, number>>>
+  }
+}
+
+/** GlobalKpiCards 的 data prop */
+export interface GlobalKpiData {
+  chinaKpi?: ChinaBeefKpi
+}

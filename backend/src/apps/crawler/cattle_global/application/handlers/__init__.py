@@ -2,12 +2,18 @@
 
 Handler 是命令/查询的执行者，委托给领域服务完成实际业务逻辑。
 Handler 不包含业务规则，只做编排和适配。
+
+同时提供 build_service() 工厂函数,封装 infrastructure 层依赖注入,
+供 api 层使用。
 """
 
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timezone
 from typing import Any
+
+from sqlalchemy.orm import Session
 
 from backend.src.apps.crawler.cattle_global.application.commands import (
     FetchAllCommand,
@@ -24,8 +30,69 @@ from backend.src.apps.crawler.cattle_global.application.queries import (
 )
 from backend.src.apps.crawler.cattle_global.domain.entities import FetchTask
 from backend.src.apps.crawler.cattle_global.domain.services import CattleGlobalDomainService
+from backend.src.apps.crawler.cattle_global.infrastructure.repositories import (
+    SqlCrawlCheckpointRepository,
+    SqlDataQueryRepository,
+    SqlDataSourceRepository,
+    SqlFetchTaskRepository,
+)
 
 logger = logging.getLogger(__name__)
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 工厂函数：构建领域服务(封装 infrastructure 依赖注入)
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def build_service(
+    session: Session,
+    ws_broadcast_fn: Any = None,
+) -> CattleGlobalDomainService:
+    """从 Session 构建完整的领域服务。
+
+    注入 4 个仓储实现，注册 WebSocket 进度回调。
+
+    SqlDataQueryRepository 不再需要 Session 参数用于数据查询
+    （改为 sqlite3 直连源 DB），但保留 Session 用于 get_stats()
+    中读取 crawl_checkpoint 表。
+
+    Args:
+        session: SQLAlchemy Session
+        ws_broadcast_fn: 可选的 WebSocket 广播回调函数
+
+    Returns:
+        配置好的 CattleGlobalDomainService 实例
+    """
+    source_repo = SqlDataSourceRepository(session)
+    task_repo = SqlFetchTaskRepository(session)
+    checkpoint_repo = SqlCrawlCheckpointRepository(session)
+    query_repo = SqlDataQueryRepository(session=session)
+
+    service = CattleGlobalDomainService(
+        session=session,
+        source_repo=source_repo,
+        task_repo=task_repo,
+        checkpoint_repo=checkpoint_repo,
+        query_repo=query_repo,
+    )
+
+    # 注册 WebSocket 进度推送(如果提供了回调)
+    if ws_broadcast_fn is not None:
+        def _ws_progress(source_name: str, status: str, message: str) -> None:
+            ws_broadcast_fn(
+                {
+                    "type": "progress",
+                    "sourceName": source_name,
+                    "status": status,
+                    "message": message,
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                }
+            )
+
+        service.on_progress(_ws_progress)
+
+    return service
 
 
 class FetchSourceHandler:

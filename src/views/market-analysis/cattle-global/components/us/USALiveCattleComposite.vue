@@ -1,6 +1,6 @@
 <!--
   USALiveCattleComposite — 美国 S2 养殖段 Composite
-  合并2个子图：FeederCattleSection + CftcCotSection
+  合并3个子图：FeederCattleSection + CftcCotSection + ErsLivestockOutlookSection
   外层包裹1个 ChainSection("养殖与存栏")，对齐 NavBar。
   （NASS 存栏3个子图已删除 — NASS API 对 INVENTORY 类查询返回的 Value 全为 NULL，无可用数据）
 -->
@@ -23,6 +23,15 @@
       :error="error"
       :open="true"
     />
+
+    <!-- ERS Livestock Outlook 牛肉供需展望 -->
+    <ErsLivestockOutlookSection
+      v-if="data?.usaExtended?.ersLivestockOutlook?.length"
+      :data="data.usaExtended.ersLivestockOutlook"
+      :loading="loading"
+      :error="error"
+      :open="true"
+    />
   </ChainSection>
 </template>
 
@@ -31,6 +40,7 @@
   import ChainSection from '../charts/ChainSection.vue'
   import FeederCattleSection from '../../sections/us/FeederCattleSection.vue'
   import CftcCotSection from '../../sections/us/CftcCotSection.vue'
+  import ErsLivestockOutlookSection from '../../sections/us/ErsLivestockOutlookSection.vue'
   import type { CountryAggregatedData } from '@/types/cattle-global'
 
   defineOptions({ name: 'USALiveCattleComposite' })
@@ -47,6 +57,7 @@
     const ext = props.data?.usaExtended
     if (ext?.feederCattleMkt) count++
     if (ext?.cftcCot !== undefined) count++
+    if (ext?.ersLivestockOutlook?.length) count++
     return count
   })
 </script>

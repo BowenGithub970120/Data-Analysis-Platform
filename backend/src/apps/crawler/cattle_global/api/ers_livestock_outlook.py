@@ -13,6 +13,7 @@ from typing import Any
 from fastapi import APIRouter, Query
 
 from backend.core.config import settings
+from backend.src.apps.crawler.cattle_global.api.schemas import ApiResponse
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +34,7 @@ async def get_ers_livestock_outlook(
     category: str | None = Query(None, description="分类过滤: production, consumption, exports, imports, prices"),
     year: int | None = Query(None, description="年份过滤"),
     is_forecast: int | None = Query(None, description="是否预测: 1=预测, 0=实际"),
-) -> dict[str, Any]:
+) -> ApiResponse[dict[str, Any]]:
     """查询 USDA ERS Livestock, Dairy, and Poultry Outlook 牛肉预测数据。
 
     返回牛肉产量、消费、出口、进口的预测与实际数据。
@@ -47,13 +48,15 @@ async def get_ers_livestock_outlook(
         # 检查表是否存在
         cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='ers_livestock_outlook'")
         if cur.fetchone() is None:
-            return {
-                "success": True,
-                "data": [],
-                "series": {},
-                "categories": [],
-                "total": 0,
-            }
+            return ApiResponse(
+                success=True,
+                data={
+                    "data": [],
+                    "series": {},
+                    "categories": [],
+                    "total": 0,
+                },
+            )
 
         where_clauses: list[str] = []
         params: list[Any] = []
@@ -118,22 +121,26 @@ async def get_ers_livestock_outlook(
                 }
             )
 
-        return {
-            "success": True,
-            "data": data,
-            "series": series_map,
-            "categories": sorted(categories),
-            "total": len(data),
-        }
+        return ApiResponse(
+            success=True,
+            data={
+                "data": data,
+                "series": series_map,
+                "categories": sorted(categories),
+                "total": len(data),
+            },
+        )
 
     except sqlite3.OperationalError as exc:
         logger.warning("Failed to query ers_livestock_outlook: %s", exc)
-        return {
-            "success": True,
-            "data": [],
-            "series": {},
-            "categories": [],
-            "total": 0,
-        }
+        return ApiResponse(
+            success=True,
+            data={
+                "data": [],
+                "series": {},
+                "categories": [],
+                "total": 0,
+            },
+        )
     finally:
         conn.close()

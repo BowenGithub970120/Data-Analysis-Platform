@@ -31,13 +31,15 @@ class TestDataSourceType:
         """确保所有采集类型值已定义。"""
         assert DataSourceType.API == "api"
         assert DataSourceType.CSV_DOWNLOAD == "csv_download"
+        assert DataSourceType.XLSX_DOWNLOAD == "xlsx_download"
+        assert DataSourceType.PDF_DOWNLOAD == "pdf_download"
         assert DataSourceType.WEB_SCRAPE == "web_scrape"
         assert DataSourceType.MANUAL_IMPORT == "manual_import"
 
     def test_iterates_all_members(self) -> None:
         """确保可以遍历所有成员。"""
         members = list(DataSourceType)
-        assert len(members) == 4
+        assert len(members) == 6
 
     def test_is_str_enum(self) -> None:
         """确保是字符串枚举（可以直接字符串比较）。"""

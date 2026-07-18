@@ -13,6 +13,7 @@ from typing import Any
 from fastapi import APIRouter, Query
 
 from backend.core.config import settings
+from backend.src.apps.crawler.cattle_global.api.schemas import ApiResponse
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +34,7 @@ async def get_us_drought(
     drought_level: str | None = Query(None, description="干旱等级: D0, D1, D2, D3, D4, None"),
     start_date: str | None = Query(None, description="起始日期 (YYYY-MM-DD)"),
     end_date: str | None = Query(None, description="结束日期 (YYYY-MM-DD)"),
-) -> dict[str, Any]:
+) -> ApiResponse[dict[str, Any]]:
     """查询 US Drought Monitor 干旱监测数据。
 
     返回 D0-D4 各等级干旱面积百分比时间序列。
@@ -47,13 +48,15 @@ async def get_us_drought(
         # 检查表是否存在
         cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='us_drought_monitor'")
         if cur.fetchone() is None:
-            return {
-                "success": True,
-                "data": [],
-                "series": {},
-                "levels": [],
-                "total": 0,
-            }
+            return ApiResponse(
+                success=True,
+                data={
+                    "data": [],
+                    "series": {},
+                    "levels": [],
+                    "total": 0,
+                },
+            )
 
         where_clauses: list[str] = []
         params: list[Any] = []
@@ -115,22 +118,26 @@ async def get_us_drought(
                 }
             )
 
-        return {
-            "success": True,
-            "data": data,
-            "series": series_map,
-            "levels": sorted(levels),
-            "total": len(data),
-        }
+        return ApiResponse(
+            success=True,
+            data={
+                "data": data,
+                "series": series_map,
+                "levels": sorted(levels),
+                "total": len(data),
+            },
+        )
 
     except sqlite3.OperationalError as exc:
         logger.warning("Failed to query us_drought_monitor: %s", exc)
-        return {
-            "success": True,
-            "data": [],
-            "series": {},
-            "levels": [],
-            "total": 0,
-        }
+        return ApiResponse(
+            success=True,
+            data={
+                "data": [],
+                "series": {},
+                "levels": [],
+                "total": 0,
+            },
+        )
     finally:
         conn.close()

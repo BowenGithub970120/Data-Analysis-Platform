@@ -1,0 +1,125 @@
+/**
+ * use-inventory-charts.ts — 存栏/库存相关图表卡片构建
+ *
+ * 从 use-midstream-cards.ts 拆分，包含存栏、库存、供需分类相关图表逻辑。
+ */
+
+import { computed, type ComputedRef } from 'vue'
+import type { CountryAggregatedData, CountryId } from '@/types/cattle-global'
+import {
+  buildAreaChart,
+  buildDualLineChart,
+  buildMultiLineChart,
+  buildStackedBarChart
+} from '@/utils/cattle-global/echarts-builder'
+import { type MidstreamCard, t, M } from './use-midstream-shared'
+
+export function useInventoryCards(
+  countryId: CountryId,
+  data: CountryAggregatedData
+): { cards: ComputedRef<MidstreamCard[]> } {
+  const cards = computed(() => {
+    const d = data
+
+    const o: MidstreamCard[] = []
+
+    // b2: 存栏趋势
+    if (d.overview.inventory.length > 0) {
+      o.push({
+        k: 'b2',
+        has: true,
+        t: '存栏趋势',
+        m: d.overview.inventoryMeta,
+        h: '360px',
+        o: computed(() =>
+          buildAreaChart(
+            d.overview.inventory.map((r) => ({ date: r.date, value: r.inventory })),
+            '存栏趋势'
+          )
+        )
+      })
+    }
+
+    // b5: 三线交叉验证
+    o.push({
+      k: 'b5',
+      has: d.production.dualLine.length >= 1 && countryId !== 'uruguay',
+      t:
+        d.production.dualLine.length === 3
+          ? '屠宰量 / 产量 / 存栏量（三线对比）'
+          : d.production.dualLine.length === 2
+            ? `${d.production.dualLine[0].name} / ${d.production.dualLine[1].name}（双线对比）`
+            : `${d.production.dualLine[0]?.name || '屠宰量'}（单指标）`,
+      m: d.production.dualLineMeta,
+      h: '360px',
+      o: computed(() => {
+        const dl = d.production.dualLine
+        if (dl.length === 0) return {}
+        if (dl.length === 1) return buildDualLineChart(dl[0], { name: '', data: [] })
+        if (dl.length === 2) return buildDualLineChart(dl[0], dl[1])
+        return buildMultiLineChart(
+          dl.map((s) => ({ name: s.name, data: s.data, unit: (s as any).unit || '头' })),
+          '屠宰量/产量/存栏量'
+        )
+      })
+    })
+
+    // b3: 分类屠宰量 / 牛肉供需分类
+    o.push({
+      k: 'b3',
+      has: d.production.stacked.length > 0,
+      t: countryId === 'usa' ? '牛肉供需分类（产量/消费/库存）' : '分类屠宰量',
+      m: d.production.stackedMeta,
+      h: '360px',
+      o: computed(() =>
+        buildStackedBarChart(
+          d.production.stacked.map((r) => ({
+            date: r.date,
+            categories: Object.fromEntries(Object.entries(r.categories).map(([k, v]) => [t(k), v]))
+          }))
+        )
+      )
+    })
+
+    // a4: 年初牛只存栏
+    o.push({
+      k: 'a4',
+      has: data.extended.heifersHerd?.length > 0,
+      t: '年初牛只存栏（按类目，绝对值）',
+      m: M.USAI,
+      h: '360px',
+      o: computed(() => {
+        const groups = new Map<string, { date: string; value: number }[]>()
+        for (const r of d.extended.heifersHerd) {
+          const unit = (r as any).unit || '未知单位'
+          if (!unit.includes('head') && !unit.includes('Head')) continue
+          const key = `${t(r.attribute)}（${unit}）`
+          if (!groups.has(key)) groups.set(key, [])
+          groups.get(key)!.push({ date: r.date, value: r.value })
+        }
+        const entries = Array.from(groups.entries()).slice(0, 6)
+        const s = entries.map(([name, data]) => ({ name, data, unit: '千头' }))
+        return buildMultiLineChart(s, '年初牛只存栏（按类目）')
+      })
+    })
+
+    // eu3: EU 牛存栏 v1
+    o.push({
+      k: 'eu3',
+      has: data.extended.euroCattleHerdsV1?.length > 0,
+      t: 'EU 牛存栏 v1（25 国 · 按年）',
+      m: M.EUM,
+      h: '400px',
+      o: computed(() =>
+        buildStackedBarChart(
+          d.extended.euroCattleHerdsV1.map((r) => ({ date: r.date, categories: r.categories })),
+          { frequency: '年度', source: 'Eurostat', unit: '头' }
+        )
+      )
+    })
+
+    return o
+  })
+
+  return { cards }
+}

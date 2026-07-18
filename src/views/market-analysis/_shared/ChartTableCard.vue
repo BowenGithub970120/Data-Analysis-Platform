@@ -14,6 +14,11 @@
         </div>
       </div>
 
+      <!-- 标题右侧扩展区（slot） -->
+      <div class="mac-chart-card__title-extra">
+        <slot name="title-extra" />
+      </div>
+
       <!-- 浮在卡片内的按钮区（hover 显隐） -->
       <div class="mac-chart-card__actions">
         <!-- 图表/表格切换 -->
@@ -536,6 +541,14 @@
     background: var(--bg-secondary, #f5f7fa);
     border: 1px solid var(--default-border, #ebeef5);
     border-radius: var(--radius-sm, 4px);
+  }
+
+  .mac-chart-card__title-extra {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-left: auto;
+    margin-right: 8px;
   }
 
   .mac-chart-card__actions {

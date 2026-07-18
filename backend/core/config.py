@@ -266,11 +266,6 @@ class _Settings(BaseSettings):
         """14 个源 SQLite 数据库所在目录（迁移/反射时读取）。"""
         return _PROJECT_ROOT / "data" / "cattle_global"
 
-    @property
-    def CATTLE_GLOBAL_USE_DDD_MODE(self) -> bool:
-        """Feature Flag：是否启用 Cattle Global DDD 重构模式。"""
-        return os.environ.get("CATTLE_GLOBAL_USE_DDD_MODE", "false").lower() == "true"
-
     # 各数据源的独立 DB 路径（反射/迁移用）
     @property
     def DB_PATH_ARGENTINA(self) -> Path:
@@ -369,6 +364,14 @@ class _Settings(BaseSettings):
             "nass_pasture_condition": self.DB_PATH_USA,
             # OECD MEAT_CONSUMP → cattle_global.db
             "oecd": self.DB_PATH_CATTLE_GLOBAL,
+            # WASDE 月度供需报告 → cattle_climate.db
+            "wasde": self.DB_PATH_CLIMATE,
+            # GEE NDVI → cattle_climate.db
+            "gee_ndvi": self.DB_PATH_CLIMATE,
+            # GRACE 地下水 → cattle_climate.db
+            "grace": self.DB_PATH_CLIMATE,
+            # 牧场气象125点 → cattle_climate.db
+            "pasture_weather_125": self.DB_PATH_CLIMATE,
         }
 
     # ━━━ 缓存 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

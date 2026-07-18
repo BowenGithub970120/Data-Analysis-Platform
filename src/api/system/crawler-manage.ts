@@ -533,6 +533,18 @@ export const SCRIPT_KEY_TO_SOURCE: Readonly<Record<string, string>> = Object.fre
   nass_cattle_inventory: 'nass_cattle_inventory',
   us_drought: 'us_drought',
   oecd: 'oecd',
+  gee_ndvi: 'gee_ndvi',
+  grace: 'grace',
+  wasde: 'wasde',
+  uk: 'uk',
+  cftc_cot: 'cftc_cot',
+  grain_futures: 'grain_futures',
+  nass_pasture_crop: 'nass_pasture_crop',
+  pasture_weather: 'pasture_weather',
+  pasture_weather_125: 'pasture_weather_125',
+  pasture_ndvi: 'pasture_ndvi',
+  pasture_pdsi: 'pasture_pdsi',
+  pasture_spei: 'pasture_spei',
 })
 
 /** 聚合类脚本（run_all / acquire_all），调用 fetch-all 端点。 */
@@ -762,6 +774,18 @@ export type CattleGlobalScriptKey =
   | 'ers_livestock_outlook'
   | 'nass_cattle_inventory'
   | 'oecd'
+  | 'gee_ndvi'
+  | 'grace'
+  | 'wasde'
+  | 'uk'
+  | 'cftc_cot'
+  | 'grain_futures'
+  | 'nass_pasture_crop'
+  | 'pasture_weather'
+  | 'pasture_weather_125'
+  | 'pasture_ndvi'
+  | 'pasture_pdsi'
+  | 'pasture_spei'
 
 /** 脚本运行状态 */
 export interface CattleGlobalStatus {
@@ -1045,6 +1069,142 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     disabled: false,
     badges: ['OECD API'],
     order: 20
+  },
+  // GEE NDVI 卫星植被指数（牧区 Tab）
+  {
+    key: 'gee_ndvi',
+    displayName: '🛰️ GEE NDVI 卫星植被指数',
+    scriptName: 'gee_ndvi/fetch.py',
+    targetDb: 'cattle_climate.db',
+    estimatedDuration: '5-15min',
+    group: 'climate',
+    disabled: false,
+    badges: ['GEE API'],
+    order: 21
+  },
+  // GRACE 地下水储量异常（牧区 Tab）
+  {
+    key: 'grace',
+    displayName: '💧 GRACE 地下水储量异常',
+    scriptName: 'grace/fetch.py',
+    targetDb: 'cattle_climate.db',
+    estimatedDuration: '5-15min',
+    group: 'climate',
+    disabled: false,
+    badges: ['GRACE API'],
+    order: 22
+  },
+  // WASDE 月度供需报告（气候 Tab 谷物期货）
+  {
+    key: 'wasde',
+    displayName: '📊 WASDE 月度供需报告',
+    scriptName: 'wasde/fetch.py',
+    targetDb: 'cattle_climate.db',
+    estimatedDuration: '2-5min',
+    group: 'import',
+    disabled: false,
+    badges: ['USDA API'],
+    order: 23
+  },
+  // 新增 9 个 Cattle Global 数据源卡片
+  {
+    key: 'uk',
+    displayName: '🇬🇧 英国',
+    scriptName: 'uk/fetch.py',
+    targetDb: 'cattle_global.db',
+    estimatedDuration: '2-5min',
+    group: 'core',
+    disabled: false,
+    badges: [],
+    order: 24
+  },
+  {
+    key: 'cftc_cot',
+    displayName: '📈 CFTC 持仓报告',
+    scriptName: 'cftc_cot/fetch.py',
+    targetDb: 'cattle_usa.db',
+    estimatedDuration: '2-5min',
+    group: 'core',
+    disabled: false,
+    badges: ['CFTC API'],
+    order: 25
+  },
+  {
+    key: 'grain_futures',
+    displayName: '🌾 谷物期货价格',
+    scriptName: 'grain_futures/fetch.py',
+    targetDb: 'cattle_climate.db',
+    estimatedDuration: '1-3min',
+    group: 'climate',
+    disabled: false,
+    badges: [],
+    order: 26
+  },
+  {
+    key: 'nass_pasture_crop',
+    displayName: '🌱 NASS 牧草种植进度',
+    scriptName: 'nass_pasture_crop/fetch.py',
+    targetDb: 'cattle_usa.db',
+    estimatedDuration: '1-3min',
+    group: 'climate',
+    disabled: false,
+    badges: ['需API Key'],
+    order: 27
+  },
+  {
+    key: 'pasture_weather',
+    displayName: '🌤️ 牧区天气 (16点)',
+    scriptName: 'pasture_weather/fetch.py',
+    targetDb: 'cattle_climate.db',
+    estimatedDuration: '5-15min',
+    group: 'climate',
+    disabled: false,
+    badges: ['Open-Meteo'],
+    order: 28
+  },
+  {
+    key: 'pasture_weather_125',
+    displayName: '🌤️ 牧区天气 (125点)',
+    scriptName: 'pasture_weather_125/fetch.py',
+    targetDb: 'cattle_climate.db',
+    estimatedDuration: '10-30min',
+    group: 'climate',
+    disabled: false,
+    badges: ['Open-Meteo', '可能限流'],
+    order: 29
+  },
+  {
+    key: 'pasture_ndvi',
+    displayName: '🛰️ 牧区 NDVI 植被指数',
+    scriptName: 'pasture_ndvi/fetch.py',
+    targetDb: 'cattle_climate.db',
+    estimatedDuration: '5-15min',
+    group: 'climate',
+    disabled: false,
+    badges: ['NASA POWER'],
+    order: 30
+  },
+  {
+    key: 'pasture_pdsi',
+    displayName: '🏜️ 牧区 PDSI 干旱指数',
+    scriptName: 'pasture_pdsi/fetch.py',
+    targetDb: 'cattle_climate.db',
+    estimatedDuration: '5-15min',
+    group: 'climate',
+    disabled: false,
+    badges: ['Open-Meteo'],
+    order: 31
+  },
+  {
+    key: 'pasture_spei',
+    displayName: '💧 牧区 SPEI 标准化降水蒸散指数',
+    scriptName: 'pasture_spei/fetch.py',
+    targetDb: 'cattle_climate.db',
+    estimatedDuration: '5-30min',
+    group: 'climate',
+    disabled: false,
+    badges: ['需netCDF4'],
+    order: 32
   }
 ]
 

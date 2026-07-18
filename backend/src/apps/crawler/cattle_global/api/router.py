@@ -73,6 +73,12 @@ from backend.src.apps.crawler.cattle_global.api.ers_feed_grains import (
 from backend.src.apps.crawler.cattle_global.api.ers_livestock_outlook import (
     router as ers_livestock_outlook_router,
 )
+from backend.src.apps.crawler.cattle_global.api.gee_ndvi import (
+    router as gee_ndvi_router,
+)
+from backend.src.apps.crawler.cattle_global.api.grace import (
+    router as grace_router,
+)
 from backend.src.apps.crawler.cattle_global.api.mars_market import (
     router as mars_market_router,
 )
@@ -97,6 +103,7 @@ from backend.src.apps.crawler.cattle_global.api.sample_data import (
 )
 from backend.src.apps.crawler.cattle_global.api.schemas import (
     AllStatusResponse,
+    ApiResponse,
     CrawlLogItem,
     CrawlLogsClearResponse,
     CrawlLogsResponse,
@@ -105,6 +112,7 @@ from backend.src.apps.crawler.cattle_global.api.schemas import (
     FetchSourceRequest,
     FetchSourceResponse,
     ListTablesResponse,
+    PaginatedData,
     QueryDataResponse,
     SourceStatusResponse,
     StatsResponse,
@@ -120,6 +128,9 @@ from backend.src.apps.crawler.cattle_global.api.usa_inventory_clean import (
 from backend.src.apps.crawler.cattle_global.api.usda_market_price import (
     router as usda_market_price_router,
 )
+from backend.src.apps.crawler.cattle_global.api.wasde import (
+    router as wasde_router,
+)
 from backend.src.apps.crawler.cattle_global.application.commands import (
     FetchAllCommand,
     FetchSourceCommand,
@@ -132,6 +143,10 @@ from backend.src.apps.crawler.cattle_global.application.handlers import (
     GetSourceStatusHandler,
     QueryDataHandler,
     StopSourceHandler,
+    build_service,
+)
+from backend.src.apps.crawler.cattle_global.application.handlers.crawl_health_handler import (
+    CrawlHealthHandler,
 )
 from backend.src.apps.crawler.cattle_global.application.queries import (
     GetAllStatusQuery,
@@ -140,16 +155,6 @@ from backend.src.apps.crawler.cattle_global.application.queries import (
     GetTableSchemaQuery,
     ListTablesQuery,
     QueryDataQuery,
-)
-from backend.src.apps.crawler.cattle_global.domain.services import CattleGlobalDomainService
-from backend.src.apps.crawler.cattle_global.infrastructure.repositories import (
-    SqlCrawlCheckpointRepository,
-    SqlDataQueryRepository,
-    SqlDataSourceRepository,
-    SqlFetchTaskRepository,
-)
-from backend.src.apps.crawler.cattle_global.infrastructure.repositories.crawl_log_repository import (
-    CrawlLogRepository,
 )
 
 logger = logging.getLogger(__name__)
@@ -179,6 +184,12 @@ router.include_router(nass_cattle_inventory_router, prefix="/nass-cattle-invento
 router.include_router(us_drought_router, prefix="/us-drought")
 # OECD MEAT_CONSUMP 牛肉人均消费量
 router.include_router(oecd_meat_router, prefix="/oecd")
+# WASDE 月度供需报告
+router.include_router(wasde_router)
+# GEE NDVI 植被指数
+router.include_router(gee_ndvi_router)
+# GRACE 地下水储量
+router.include_router(grace_router)
 
 # WebSocket 连接管理
 _active_ws_connections: set[WebSocket] = set()
@@ -189,43 +200,9 @@ _active_ws_connections: set[WebSocket] = set()
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
-def _build_service(session: Session) -> CattleGlobalDomainService:
-    """从 Session 构建完整的领域服务。
-
-    注入 4 个仓储实现，注册 WebSocket 进度回调。
-
-    SqlDataQueryRepository 不再需要 Session 参数用于数据查询
-    （改为 sqlite3 直连源 DB），但保留 Session 用于 get_stats()
-    中读取 crawl_checkpoint 表。
-    """
-    source_repo = SqlDataSourceRepository(session)
-    task_repo = SqlFetchTaskRepository(session)
-    checkpoint_repo = SqlCrawlCheckpointRepository(session)
-    query_repo = SqlDataQueryRepository(session=session)
-
-    service = CattleGlobalDomainService(
-        session=session,
-        source_repo=source_repo,
-        task_repo=task_repo,
-        checkpoint_repo=checkpoint_repo,
-        query_repo=query_repo,
-    )
-
-    # 注册 WebSocket 进度推送
-    def _ws_progress(source_name: str, status: str, message: str) -> None:
-        _broadcast_ws(
-            {
-                "type": "progress",
-                "sourceName": source_name,
-                "status": status,
-                "message": message,
-                "timestamp": datetime.now(timezone.utc).isoformat(),
-            }
-        )
-
-    service.on_progress(_ws_progress)
-
-    return service
+def _build_service(session: Session):
+    """从 Session 构建完整的领域服务(委托给 application handler 工厂)。"""
+    return build_service(session, ws_broadcast_fn=_broadcast_ws)
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -337,7 +314,7 @@ async def stop_source(
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
-@router.get("/data/{source_name}/{table_name}", response_model=QueryDataResponse)
+@router.get("/data/{source_name}/{table_name}")
 async def query_data(
     source_name: str,
     table_name: str,
@@ -354,7 +331,7 @@ async def query_data(
     date_start: str | None = Query(None, description="日期范围起始（YYYY-MM-DD）"),
     date_end: str | None = Query(None, description="日期范围结束（YYYY-MM-DD）"),
     db: Session = Depends(get_db),
-) -> QueryDataResponse:
+) -> ApiResponse[PaginatedData]:
     """分页查询指定数据源表的数据。
 
     Args:
@@ -391,11 +368,14 @@ async def query_data(
             date_range=date_range,
         )
     )
-    return QueryDataResponse(
-        rows=result.get("rows", []),
-        total=result.get("total", 0),
-        page=result.get("page", page),
-        pageSize=result.get("page_size", page_size),
+    return ApiResponse(
+        success=True,
+        data=PaginatedData(
+            rows=result.get("rows", []),
+            total=result.get("total", 0),
+            page=result.get("page", page),
+            page_size=result.get("page_size", page_size),
+        ),
         error=result.get("error"),
     )
 
@@ -454,42 +434,14 @@ async def get_stats(
 # 健康检查
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-# 所有数据源名称（与 _SOURCE_META 保持同步）
-ALL_SOURCES: list[str] = [
-    "argentina",
-    "brazil",
-    "usa",
-    "australia",
-    "canada",
-    "europe",
-    "new_zealand",
-    "uruguay",
-    "uk",
-    "climate",
-    "comtrade",
-    "fao",
-    "mla",
-    "mars",
-    "cold_storage",
-    "cftc_cot",
-    "nass_pasture_crop",
-    "grain_futures",
-    "pasture_weather",
-    "pasture_pdsi",
-    "pasture_spei",
-    "pasture_ndvi",
-    "ers_feed_grains",
-    "ers_livestock_outlook",
-    "nass_cattle_inventory",
-    "us_drought",
-    "oecd",
-]
+# 从 COLLECTOR_REGISTRY 推导，确保与 infrastructure 一致
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors import ALL_SOURCES
 
 
 @router.get("/sources/health")
 async def get_all_sources_health(
     db: Session = Depends(get_db),
-) -> dict[str, Any]:
+) -> ApiResponse[dict[str, Any]]:
     """获取所有数据源的健康状态。
 
     基于 crawl_log 表计算每个数据源的：
@@ -505,40 +457,16 @@ async def get_all_sources_health(
             "summary": {"healthy": N, "degraded": N, "failed": N, "unknown": N}
         }
     """
-    repo = CrawlLogRepository(db)
-    sources: list[dict[str, Any]] = []
-    summary: dict[str, int] = {"healthy": 0, "degraded": 0, "failed": 0, "unknown": 0}
-
-    for source_name in ALL_SOURCES:
-        try:
-            stats = await repo.get_health_stats(source_name)
-            sources.append(stats)
-            status = stats.get("status", "unknown")
-            if status in summary:
-                summary[status] += 1
-        except Exception as exc:
-            logger.warning("Failed to get health stats for %s: %s", source_name, exc)
-            sources.append(
-                {
-                    "name": source_name,
-                    "status": "unknown",
-                    "latest_date": None,
-                    "rows_total": 0,
-                    "last_collect_at": None,
-                    "recent_success_rate": 0.0,
-                    "errors": [str(exc)],
-                }
-            )
-            summary["unknown"] += 1
-
-    return {"sources": sources, "summary": summary}
+    handler = CrawlHealthHandler(db)
+    result = await handler.get_all_sources_health()
+    return ApiResponse(success=True, data=result)
 
 
 @router.get("/sources/{source_name}/health")
 async def get_source_health(
     source_name: str,
     db: Session = Depends(get_db),
-) -> dict[str, Any]:
+) -> ApiResponse[dict[str, Any]]:
     """获取单个数据源的详细健康信息。
 
     包含健康统计 + 最近 10 条采集日志。
@@ -558,33 +486,17 @@ async def get_source_health(
             "recent_logs": [...]
         }
     """
-    if source_name not in ALL_SOURCES:
+    if not CrawlHealthHandler.is_known_source(source_name):
         raise HTTPException(
             status_code=404,
-            detail=f"Unknown source: {source_name}. Available: {', '.join(ALL_SOURCES)}",
+            detail=f"Unknown source: {source_name}. Available: {', '.join(CrawlHealthHandler.get_all_source_names())}",
         )
 
-    repo = CrawlLogRepository(db)
+    handler = CrawlHealthHandler(db)
 
     try:
-        stats = await repo.get_health_stats(source_name)
-
-        # 附加最近的采集日志
-        recent_logs = await repo.get_recent_logs(source_name, limit=10)
-        stats["recent_logs"] = [
-            {
-                "id": log.id,
-                "table_name": log.table_name,
-                "status": log.status.value if log.status else "unknown",
-                "rows_inserted": log.rows_inserted,
-                "started_at": log.started_at.isoformat() if log.started_at else None,
-                "completed_at": log.completed_at.isoformat() if log.completed_at else None,
-                "error_message": log.error_message,
-            }
-            for log in recent_logs
-        ]
-
-        return stats
+        stats = await handler.get_source_health(source_name)
+        return ApiResponse(success=True, data=stats)
 
     except Exception as exc:
         logger.exception("Failed to get health stats for %s", source_name)
@@ -720,15 +632,15 @@ async def get_crawl_logs(
     Returns:
         { sourceName, logs: [CrawlLogItem...], total }
     """
-    if source_name not in ALL_SOURCES:
+    if not CrawlHealthHandler.is_known_source(source_name):
         raise HTTPException(
             status_code=404,
-            detail=f"Unknown source: {source_name}. Available: {', '.join(ALL_SOURCES)}",
+            detail=f"Unknown source: {source_name}. Available: {', '.join(CrawlHealthHandler.get_all_source_names())}",
         )
 
-    repo = CrawlLogRepository(db)
+    handler = CrawlHealthHandler(db)
     try:
-        records = await repo.get_recent_logs(source_name, limit=limit)
+        records = await handler.get_crawl_logs(source_name, limit=limit)
         logs = [
             CrawlLogItem(
                 id=rec.id,
@@ -767,15 +679,15 @@ async def clear_crawl_logs(
     Returns:
         { sourceName, deleted: N, success: true }
     """
-    if source_name not in ALL_SOURCES:
+    if not CrawlHealthHandler.is_known_source(source_name):
         raise HTTPException(
             status_code=404,
-            detail=f"Unknown source: {source_name}. Available: {', '.join(ALL_SOURCES)}",
+            detail=f"Unknown source: {source_name}. Available: {', '.join(CrawlHealthHandler.get_all_source_names())}",
         )
 
-    repo = CrawlLogRepository(db)
+    handler = CrawlHealthHandler(db)
     try:
-        deleted = await repo.delete_logs(source_name)
+        deleted = await handler.clear_crawl_logs(source_name)
         return CrawlLogsClearResponse(sourceName=source_name, deleted=deleted, success=True)
     except Exception as exc:
         logger.exception("Failed to clear crawl logs for %s", source_name)

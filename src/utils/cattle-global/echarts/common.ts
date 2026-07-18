@@ -1,0 +1,256 @@
+/**
+ * ECharts 共享基础配置（常量、辅助函数、类型）
+ * ===============================================
+ * 从 echarts-builder.ts 提取，供各图表模块引用。
+ * 不依赖任何子模块，子模块单向依赖本文件。
+ */
+
+import type { EChartsCoreOption } from 'echarts/core'
+import type { ChartMeta, PricePoint, OHLCPoint } from '@/types/cattle-global'
+import { detectFrequency, formatDateLabel } from '../country-aggregator'
+
+// ═══════════════════════════════════════════════════════════════
+// 类型定义
+// ═══════════════════════════════════════════════════════════════
+
+/**
+ * B3 连续合约组（PR-2 引入，用于 B3 期货 K 线 + 成交量右轴图）
+ */
+export interface B3ContractGroup {
+  monthCode: string
+  label: string
+  ohlc: OHLCPoint[]
+  volume: PricePoint[]
+  contractPoints: Array<{ date: string; symbol: string }>
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 常量
+// ═══════════════════════════════════════════════════════════════
+
+/** 列名前缀剥离列表（大小写不敏感） */
+export const STRIP_PREFIXES: string[] = ['brl_', 'usd_', 'magyp_', 'eur_', 'cny_', 'jpy_', 'aud_', 'nzd_']
+
+/** ECharts series emphasis 默认配置 */
+export const SERIES_EMPHASIS = { focus: 'series' as const }
+
+/** 默认 Grid 配置 */
+export const DEFAULT_GRID = { top: 40, right: 20, bottom: 30, left: 50, containLabel: true } as const
+
+/** 含 dataZoom 的 Grid 配置 */
+export const ZOOM_GRID = { top: 40, right: 20, bottom: 80, left: 50, containLabel: true } as const
+
+/** 迷你图 Grid 配置 */
+export const MINI_GRID = { top: 10, right: 10, bottom: 10, left: 10 } as const
+
+/** 低饱和度多系列调色板 */
+export const PALETTE = [
+  '#5B8FF9', '#85A5FF', '#B4C6FF',
+  '#5AD8A6', '#87E8DE', '#B5F5EC',
+  '#F6903D', '#FFBA7C', '#FFE0C7',
+  '#9270CA', '#B49FDF', '#D8C5F4',
+  '#6DC284', '#95DEA3', '#C6EBD3',
+  '#F66C6C', '#FF9F9F', '#FFD8D8',
+  '#F6BD16', '#FAD870', '#FFF1C4'
+] as const
+
+/** 月份名到索引映射 */
+export const MONTH_NAME_TO_IDX: Record<string, number> = {
+  jan: 0, january: 0, feb: 1, february: 1, mar: 2, march: 2,
+  apr: 3, april: 3, may: 4, jun: 5, june: 5,
+  jul: 6, july: 6, aug: 7, august: 7, sep: 8, sept: 8, september: 8,
+  oct: 9, october: 9, nov: 10, november: 10, dec: 11, december: 11
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 辅助函数
+// ═══════════════════════════════════════════════════════════════
+
+/** 给 series 数组统一注入 emphasis */
+export function injectEmphasis(series: any[] | undefined): any[] {
+  if (!series) return []
+  if (series.length <= 2) return series
+  return series.map((s) => (s ? { ...s, emphasis: s.emphasis ?? SERIES_EMPHASIS } : s))
+}
+
+/** 根据数据日期范围创建近 10 年的 dataZoom 配置 */
+export function createDataZoom(dates: string[]): Array<Record<string, unknown>> {
+  if (dates.length === 0) {
+    return [
+      { type: 'slider', start: 0, end: 100, bottom: 30, height: 16 },
+      { type: 'inside', start: 0, end: 100 }
+    ]
+  }
+  const parsed = dates.map((d) => new Date(d).getTime()).filter((t) => !isNaN(t))
+  if (parsed.length === 0) {
+    return [
+      { type: 'slider', start: 0, end: 100, bottom: 30, height: 16 },
+      { type: 'inside', start: 0, end: 100 }
+    ]
+  }
+  const maxDate = Math.max(...parsed)
+  const tenYearsAgo = maxDate - 10 * 365.25 * 24 * 60 * 60 * 1000
+  let startIdx = 0
+  for (let i = 0; i < parsed.length; i++) {
+    if (parsed[i] >= tenYearsAgo) {
+      startIdx = i
+      break
+    }
+  }
+  const startPercent = Math.round((startIdx / (parsed.length - 1)) * 100)
+  return [
+    { type: 'slider', start: Math.min(startPercent, 100), end: 100, bottom: 30, height: 16 },
+    { type: 'inside', start: Math.min(startPercent, 100), end: 100 }
+  ]
+}
+
+/** 涨跌色令牌（通过 CSS 变量支持主题切换） */
+export function cssVar(name: string, fallback: string): string {
+  if (typeof document === 'undefined') return fallback
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
+}
+
+/** 数值格式化（千分位） */
+export function formatAxisValue(v: number): string {
+  if (v == null || isNaN(v)) return ''
+  return v.toLocaleString('en-US', { maximumFractionDigits: 2 })
+}
+
+/** tooltip 数值格式化（千分位，null safe） */
+export function formatTooltipValue(v: unknown): string {
+  if (v == null || v === '') return '--'
+  const n = Number(v)
+  if (isNaN(n)) return '--'
+  return n.toLocaleString('en-US', { maximumFractionDigits: 2 })
+}
+
+/** 根据数据频率格式化 xAxis label */
+export function formatXAxisLabels(dates: string[]): string[] {
+  const freq = detectFrequency(dates)
+  if (freq === 'day') return dates
+  return dates.map((d) => formatDateLabel(d, freq))
+}
+
+/** tooltip 显示的日期标签 */
+export function formatTooltipDate(d: string, dates: string[]): string {
+  if (!d) return ''
+  const freq = detectFrequency(dates)
+  return formatDateLabel(d, freq)
+}
+
+/** 将 ChartMeta 转换为 title.subtext 文本 */
+export function metaToSubtext(meta?: ChartMeta): string | undefined {
+  if (!meta) return undefined
+  return `频率: ${meta.frequency} | 数据源: ${meta.source} | 单位: ${meta.unit}`
+}
+
+/** 构建标题（当前不写入 option，保留向后兼容） */
+export function buildTitle(_title?: string, _meta?: ChartMeta): EChartsCoreOption['title'] {
+  return undefined
+}
+
+/** 剥离列名前缀，生成更友好的系列名称 */
+export function formatSeriesName(rawName: string): string {
+  let name = rawName
+  for (const prefix of STRIP_PREFIXES) {
+    if (name.toLowerCase().startsWith(prefix)) {
+      name = name.slice(prefix.length)
+      break
+    }
+  }
+  return name
+    .split('_')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ')
+}
+
+/** 安全解析日期值 */
+export function parseDateValue(value: unknown): Date | null {
+  if (value === null || value === undefined) return null
+  if (value instanceof Date) {
+    return isNaN(value.getTime()) ? null : value
+  }
+  const str = String(value).trim()
+  if (!str) return null
+  const isoDate = new Date(str)
+  if (!isNaN(isoDate.getTime())) return isoDate
+  if (/^\d{4}$/.test(str)) return new Date(Number(str), 0, 1)
+  const monthMatch = str.match(/^(\d{4})-?(\d{2})$/)
+  if (monthMatch) return new Date(Number(monthMatch[1]), Number(monthMatch[2]) - 1, 1)
+  const quarterMatch = str.match(/^(\d{4})[-\s]?Q([1-4])$/i)
+  if (quarterMatch) {
+    const year = Number(quarterMatch[1])
+    const q = Number(quarterMatch[2])
+    return new Date(year, (q - 1) * 3, 1)
+  }
+  const qReverseMatch = str.match(/^Q([1-4])[-\s]?(\d{4})$/i)
+  if (qReverseMatch) {
+    const q = Number(qReverseMatch[1])
+    const year = Number(qReverseMatch[2])
+    return new Date(year, (q - 1) * 3, 1)
+  }
+  const ptQuarterMatch = str.match(/^(\d+)[ºª°]?\s*trimestre\s+(\d{4})$/i)
+  if (ptQuarterMatch) {
+    const q = Number(ptQuarterMatch[1])
+    const year = Number(ptQuarterMatch[2])
+    if (q >= 1 && q <= 4) return new Date(year, (q - 1) * 3, 1)
+  }
+  const asAtMatch = str.match(/^as\s+at\s+(\w+)\s+(\d{1,2}),?\s+(\d{4})$/i)
+  if (asAtMatch) {
+    const monthName = asAtMatch[1].toLowerCase()
+    const day = Number(asAtMatch[2])
+    const year = Number(asAtMatch[3])
+    const monthIdx = MONTH_NAME_TO_IDX[monthName]
+    if (monthIdx !== undefined) return new Date(year, monthIdx, day)
+  }
+  return null
+}
+
+/** 从二维数组中提取指定列索引的数据 */
+export function extractColumnData(
+  rows: any[][],
+  colIndex: number
+): Array<{ value: unknown; rowIndex: number }> {
+  return rows.map((row, rowIndex) => ({
+    value: row[colIndex] ?? null,
+    rowIndex
+  }))
+}
+
+/** 按时间列排序行数据 */
+export function sortByTime(timeData: Array<{ value: unknown; rowIndex: number }>): number[] {
+  return timeData
+    .map((item, idx) => ({ item, idx }))
+    .sort((a, b) => {
+      const dateA = parseDateValue(a.item.value)
+      const dateB = parseDateValue(b.item.value)
+      if (dateA && dateB) return dateA.getTime() - dateB.getTime()
+      if (dateA) return -1
+      if (dateB) return 1
+      return 0
+    })
+    .map((entry) => entry.item.rowIndex)
+}
+
+/** 气候图表 xAxis label formatter */
+export function climateXAxisFormatter(value: string): string {
+  if (!value) return ''
+  if (value.endsWith('-01-01') || /^\d{4}$/.test(value)) {
+    return value.slice(0, 4)
+  }
+  return value.slice(0, 7)
+}
+
+/** 根据数据频率返回 ECharts xAxis label 格式化函数 */
+export function makeFrequencyLabelFormatter(frequency?: string): (value: string) => string {
+  return (value: string) => {
+    if (frequency === '年度') return value.slice(0, 4)
+    if (frequency === '季度') {
+      const m = parseInt(value.slice(5, 7)) || 1
+      return `${value.slice(0, 4)}Q${Math.ceil(m / 3)}`
+    }
+    if (frequency === '月度') return value.slice(0, 7)
+    if (frequency === '日度') return value.slice(5, 10)
+    return value
+  }
+}

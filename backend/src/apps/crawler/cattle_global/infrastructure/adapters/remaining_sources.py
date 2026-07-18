@@ -1,8 +1,8 @@
-"""FAO 数据获取适配器（OECD 已于 2026-07-10 彻底移除）。
+"""FAO 数据获取适配器（OECD 已复用为牛肉人均消费采集器）。
 
 数据源状态：
 - FAOSTAT: cattle_fao.db 已填充，API: https://fenixservices.fao.org/faostat/api/v1/
-- OECD: 已移除（cattle_oecd.db 已删除，SDMX API 适配器代码保留在 git 历史中）
+- OECD: 已复用为牛肉人均消费采集器（OECD SDMX API → oecd_meat_consumption 表）
 
 迁移自 cattle_global/src/import/import_fao_*.py。
 """

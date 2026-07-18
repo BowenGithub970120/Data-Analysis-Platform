@@ -64,5 +64,4 @@ def mock_settings(monkeypatch):
 
     monkeypatch.setattr(cfg_mod.settings, "DEBUG", True)
     monkeypatch.setattr(cfg_mod.settings, "LOG_LEVEL", "DEBUG")
-    monkeypatch.setenv("CATTLE_GLOBAL_USE_DDD_MODE", "true")
     return cfg_mod.settings

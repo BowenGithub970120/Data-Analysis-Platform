@@ -13,6 +13,7 @@ from typing import Any
 from fastapi import APIRouter, Query
 
 from backend.core.config import settings
+from backend.src.apps.crawler.cattle_global.api.schemas import ApiResponse
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +34,7 @@ async def get_nass_cattle_inventory(
     start_year: int | None = Query(None, description="起始年份"),
     end_year: int | None = Query(None, description="结束年份"),
     statisticcat_desc: str | None = Query(None, description="统计类别: INVENTORY, PRODUCTION"),
-) -> dict[str, Any]:
+) -> ApiResponse[dict[str, Any]]:
     """查询 USDA NASS Cattle Inventory 牛只存栏与犊牛产量数据。
 
     返回牛只存栏 (Inventory)、犊牛产量 (Calf Crop)、母牛存栏 (Cow Inventory)、
@@ -48,12 +49,14 @@ async def get_nass_cattle_inventory(
         # 检查表是否存在
         cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='nass_cattle_inventory'")
         if cur.fetchone() is None:
-            return {
-                "success": True,
-                "data": [],
-                "series": {},
-                "total": 0,
-            }
+            return ApiResponse(
+                success=True,
+                data={
+                    "data": [],
+                    "series": {},
+                    "total": 0,
+                },
+            )
 
         where_clauses: list[str] = []
         params: list[Any] = []
@@ -119,20 +122,24 @@ async def get_nass_cattle_inventory(
                 }
             )
 
-        return {
-            "success": True,
-            "data": data,
-            "series": series_map,
-            "total": len(data),
-        }
+        return ApiResponse(
+            success=True,
+            data={
+                "data": data,
+                "series": series_map,
+                "total": len(data),
+            },
+        )
 
     except sqlite3.OperationalError as exc:
         logger.warning("Failed to query nass_cattle_inventory: %s", exc)
-        return {
-            "success": True,
-            "data": [],
-            "series": {},
-            "total": 0,
-        }
+        return ApiResponse(
+            success=True,
+            data={
+                "data": [],
+                "series": {},
+                "total": 0,
+            },
+        )
     finally:
         conn.close()

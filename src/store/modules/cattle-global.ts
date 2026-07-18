@@ -7,9 +7,34 @@
 import { defineStore } from 'pinia'
 import { ref, reactive } from 'vue'
 import type { OuterTabName } from '@/types/cattle-global'
+import type { BrazilAggregatedData } from '@/types/cattle-global/brazil'
+import type { CountryAggregatedData } from '@/types/cattle-global/country'
+import type { ClimateData } from '@/types/cattle-global/climate'
+import type { GlobalAggregatedData } from '@/types/cattle-global/global'
+import type { ArgentinaDashboardData } from '@/utils/cattle-global/argentina-data'
+import type { AustraliaDashboardData } from '@/utils/cattle-global/australia-data'
+
+/**
+ * Dashboard 数据联合类型 —— 各 Tab loader 返回的具体类型之一。
+ *
+ * - ArgentinaDashboardData: 阿根廷 Tab
+ * - BrazilAggregatedData: 巴西 Tab
+ * - CountryAggregatedData: 乌拉圭/美国/加拿大/澳大利亚/新西兰/欧盟 Tab
+ * - ClimateData: 气候 / 牧区 Tab
+ * - GlobalAggregatedData: 全球供需平衡表 Tab
+ * - null: 加载失败或未加载
+ */
+export type DashboardData =
+  | ArgentinaDashboardData
+  | BrazilAggregatedData
+  | CountryAggregatedData
+  | AustraliaDashboardData
+  | ClimateData
+  | GlobalAggregatedData
+  | null
 
 /** Tab loader 函数签名 */
-export type DashboardLoader = (dateStart: string | null, dateEnd: string | null) => Promise<any>
+export type DashboardLoader = (dateStart: string | null, dateEnd: string | null) => Promise<DashboardData>
 
 /** loader 注册表（由 dashboard-loaders.ts 在运行时注入，避免循环依赖） */
 const _loaderRegistry = new Map<OuterTabName, DashboardLoader>()
@@ -29,7 +54,7 @@ export const useCattleGlobalStore = defineStore(
 
     // ── 各 Tab 数据状态（按 tab 缓存） ──
 
-    const dashboardData = reactive<Partial<Record<OuterTabName, any>>>({})
+    const dashboardData = reactive<Partial<Record<OuterTabName, DashboardData>>>({})
     const dashboardLoading = reactive<Partial<Record<OuterTabName, boolean>>>({})
     const dashboardError = reactive<Partial<Record<OuterTabName, string | null>>>({})
     const dashboardTimestamp = reactive<Partial<Record<OuterTabName, string | null>>>({})

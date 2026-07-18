@@ -154,11 +154,11 @@ class TestNetLossApiOutput:
     @pytest.fixture(scope="class")
     def table_data(self):
         """构建表数据。"""
-        from backend.src.apps.crawler.cattle_global.api.china_beef import (
-            _build_china_table_data,
+        from backend.src.apps.crawler.cattle_global.application.handlers.china_beef_handler import (
+            ChinaBeefHandler,
         )
 
-        return _build_china_table_data()
+        return ChinaBeefHandler()._build_china_table_data()
 
     @pytest.fixture(scope="class")
     def net_loss_row(self, table_data):
@@ -491,11 +491,11 @@ class TestActualSlaughterApiRow:
 
     @pytest.fixture(scope="class")
     def table_data(self):
-        from backend.src.apps.crawler.cattle_global.api.china_beef import (
-            _build_china_table_data,
+        from backend.src.apps.crawler.cattle_global.application.handlers.china_beef_handler import (
+            ChinaBeefHandler,
         )
 
-        return _build_china_table_data()
+        return ChinaBeefHandler()._build_china_table_data()
 
     @pytest.fixture(scope="class")
     def slaughter_row(self, table_data):

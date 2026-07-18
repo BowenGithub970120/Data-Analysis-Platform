@@ -16,14 +16,19 @@
   多州折线图 + 州选择器 + 干旱/湿润阈值参考线。
 -->
 <template>
-  <ChainSection
-    chain="drought"
-    title="美国 PDSI 干旱指数（15养牛州）"
-    :count="1"
-    :open="open"
-    @update:open="(v: boolean) => $emit('update:open', v)"
+  <ChartTableCard
+    v-if="pdsiOption"
+    :title="`PDSI 干旱指数 — ${stateLabel}`"
+    badge="原始数据"
+    :meta="{
+      frequency: '月度',
+      source: 'NOAA NCEI / USDA',
+      unit: '指数'
+    }"
+    :option="pdsiOption"
+    height="380px"
   >
-    <div class="pasture-pdsi-controls">
+    <template #title-extra>
       <div class="control-group">
         <span class="control-label">州：</span>
         <el-select
@@ -33,7 +38,7 @@
           collapse-tags-tooltip
           placeholder="全部养牛州"
           size="small"
-          style="width: 420px"
+          style="width: 320px"
           @change="onFilterChange"
         >
           <el-option
@@ -44,31 +49,17 @@
           />
         </el-select>
       </div>
-    </div>
+    </template>
+  </ChartTableCard>
 
-    <ChartTableCard
-      v-if="pdsiOption"
-      :title="`PDSI 干旱指数 — ${stateLabel}`"
-      badge="原始数据"
-      :meta="{
-        frequency: '月度',
-        source: 'NOAA NCEI / USDA',
-        unit: '指数'
-      }"
-      :option="pdsiOption"
-      height="420px"
-    />
-
-    <div v-else class="section-empty">
-      <span class="empty-text">暂无 PDSI 数据</span>
-    </div>
-  </ChainSection>
+  <div v-else class="section-empty">
+    <span class="empty-text">暂无 PDSI 数据</span>
+  </div>
 </template>
 
 <script setup lang="ts">
   import { ref, computed } from 'vue'
   import type { EChartsCoreOption } from 'echarts/core'
-  import ChainSection from '../../components/charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { PdsiStatePoint } from '@/types/cattle-global'
   import { US_CATTLE_STATE_NAMES as STATE_NAMES } from '@/utils/cattle-global/constants'
@@ -77,11 +68,6 @@
 
   const props = defineProps<{
     data?: PdsiStatePoint[] | null
-    open: boolean
-  }>()
-
-  defineEmits<{
-    (e: 'update:open', value: boolean): void
   }>()
 
   const selectedStates = ref<string[]>([])
@@ -280,30 +266,20 @@
 </script>
 
 <style scoped lang="scss">
-  .pasture-pdsi-controls {
+  .control-group {
     display: flex;
-    flex-wrap: wrap;
-    grid-column: 1 / -1;
-    gap: 16px;
+    gap: 6px;
     align-items: center;
-    padding: 4px 0;
 
-    .control-group {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-
-      .control-label {
-        font-size: 13px;
-        color: var(--text-secondary, #666);
-        white-space: nowrap;
-      }
+    .control-label {
+      font-size: 13px;
+      color: var(--text-secondary, #666);
+      white-space: nowrap;
     }
   }
 
   .section-empty {
     display: flex;
-    grid-column: 1 / -1;
     align-items: center;
     justify-content: center;
     min-height: 200px;

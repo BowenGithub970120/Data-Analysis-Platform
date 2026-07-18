@@ -36,6 +36,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from backend.db.engine import get_db
+from backend.src.apps.crawler.cattle_global.api.schemas import ApiResponse
 
 logger = logging.getLogger(__name__)
 
@@ -83,7 +84,7 @@ def _parse_nass_inventory_row(value: str) -> dict[str, Any] | None:
 
 
 @router.post("/refresh")
-async def refresh_inventory(db: Session = Depends(get_db)) -> dict[str, Any]:
+async def refresh_inventory(db: Session = Depends(get_db)) -> ApiResponse[dict[str, Any]]:
     """重新解析 usda_cattle_all_inventory，输出清理版到 usda_cattle_inventory_clean。
 
     数据流：
@@ -105,7 +106,7 @@ async def refresh_inventory(db: Session = Depends(get_db)) -> dict[str, Any]:
                 cleaned.append(parsed)
 
         if not cleaned:
-            return {"success": False, "message": "无法解析任何 NASS 行", "rows": 0}
+            return ApiResponse(success=False, data=None, error="无法解析任何 NASS 行")
 
         # 写清理表
         db.execute(text("DROP TABLE IF EXISTS usda_cattle_inventory_clean"))
@@ -130,11 +131,13 @@ async def refresh_inventory(db: Session = Depends(get_db)) -> dict[str, Any]:
             )
         db.commit()
         logger.info("Refreshed usda_cattle_inventory_clean with %d rows", len(cleaned))
-        return {
-            "success": True,
-            "rows": len(cleaned),
-            "sample": cleaned[:5],
-        }
+        return ApiResponse(
+            success=True,
+            data={
+                "rows": len(cleaned),
+                "sample": cleaned[:5],
+            },
+        )
     except HTTPException:
         raise
     except Exception as exc:
@@ -143,7 +146,7 @@ async def refresh_inventory(db: Session = Depends(get_db)) -> dict[str, Any]:
 
 
 @router.get("/clean")
-async def get_clean_inventory(db: Session = Depends(get_db)) -> dict[str, Any]:
+async def get_clean_inventory(db: Session = Depends(get_db)) -> ApiResponse[dict[str, Any]]:
     """读 usda_cattle_inventory_clean 清理后的牛存栏数据。"""
     try:
         rows = db.execute(
@@ -152,18 +155,21 @@ async def get_clean_inventory(db: Session = Depends(get_db)) -> dict[str, Any]:
                 "ORDER BY year DESC, head_count DESC"
             )
         ).fetchall()
-        return {
-            "rows": [
-                {
-                    "category": r[0],
-                    "year": r[1],
-                    "head_count": r[2],
-                    "unit": r[3],
-                }
-                for r in rows
-            ],
-            "total": len(rows),
-        }
+        return ApiResponse(
+            success=True,
+            data={
+                "rows": [
+                    {
+                        "category": r[0],
+                        "year": r[1],
+                        "head_count": r[2],
+                        "unit": r[3],
+                    }
+                    for r in rows
+                ],
+                "total": len(rows),
+            },
+        )
     except Exception as exc:
         logger.exception("get_clean_inventory failed")
         raise HTTPException(status_code=500, detail=str(exc)) from exc

@@ -3,7 +3,7 @@
 每个数据源的 API/下载逻辑封装为独立 adapter，
 通过 BaseCollector._fetch_external() 钩子调用。
 
-已迁移数据源（18 个 adapter，OECD 已于 2026-07-10 移除）：
+已迁移数据源（18 个 adapter，OECD 已复用为牛肉人均消费采集器）：
 - brazil_secex         — 巴西 SECEX REST API (HS编码+年月切片)
 - brazil_cepea         — 巴西 CEPEA 活牛价格 XLS
 - eurostat_agri        — Eurostat 农业统计 (肉类产量/屠宰/牛奶)

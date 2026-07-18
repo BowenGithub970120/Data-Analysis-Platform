@@ -61,7 +61,7 @@
   import type { CountrySectionProps } from './country-section-types'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import CountryEmptyState from '../empty/CountryEmptyState.vue'
-  import { buildStackedBarChart } from '@/utils/cattle-global/echarts-builder'
+  import { buildStackedBarChart, buildAreaChart } from '@/utils/cattle-global/echarts-builder'
   import { MIDSTREAM_LABELS } from '@/utils/cattle-global/midstream-labels'
 
   const props = defineProps<CountrySectionProps>()
@@ -160,8 +160,6 @@
 
   // ── 图1：总存栏（与 CountryMidstreamSection 图2 一致）──
   const totalOption = computed(() => {
-    // 复用 buildAreaChart
-    const { buildAreaChart } = require('@/utils/cattle-global/echarts-builder') as any
     return buildAreaChart(
       props.data.overview.inventory.map((r) => ({ date: r.date, value: r.inventory })),
       '存栏趋势'

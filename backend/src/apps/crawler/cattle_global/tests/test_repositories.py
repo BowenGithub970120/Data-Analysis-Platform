@@ -49,11 +49,11 @@ class TestSqlDataSourceRepository:
         assert ds is None
 
     @pytest.mark.asyncio
-    async def test_get_all_returns_12_sources(self, session: Session) -> None:
-        """get_all() 应返回所有 12 个数据源（OECD 已于 2026-07-10 移除）。"""
+    async def test_get_all_returns_27_sources(self, session: Session) -> None:
+        """get_all() 应返回所有 27 个数据源。"""
         repo = SqlDataSourceRepository(session)
         sources = await repo.get_all()
-        assert len(sources) == 12
+        assert len(sources) == 27
         names = {s.name for s in sources}
         assert "argentina" in names
         assert "brazil" in names
@@ -67,7 +67,6 @@ class TestSqlDataSourceRepository:
         assert "comtrade" in names
         assert "fao" in names
         assert "mla" in names
-        assert "owid" not in names
 
     @pytest.mark.asyncio
     async def test_get_by_name_usa_is_api_type(self, session: Session) -> None:
@@ -289,29 +288,31 @@ class TestSqlDataQueryRepository:
         assert isinstance(stats["total_rows"], int)
 
     def test_safe_table_name_valid(self, session: Session) -> None:
-        """_safe_table_name() 对合法输入应返回正确完整表名。"""
+        """_safe_table_name() 对合法输入应返回清理后的表名。"""
         repo = SqlDataQueryRepository(session)
-        result = repo._safe_table_name("argentina", "senasa_cattle_inventory")
-        assert result == "argentina_senasa_cattle_inventory"
+        result = repo._safe_table_name("senasa_cattle_inventory")
+        assert result == "senasa_cattle_inventory"
 
-    def test_safe_table_name_invalid_source(self, session: Session) -> None:
-        """_safe_table_name() 对未知源应抛出 ValueError。"""
+    def test_safe_table_name_strips_injection_chars(self, session: Session) -> None:
+        """_safe_table_name() 应过滤 SQL 注入字符（双引号、分号等）。"""
         repo = SqlDataQueryRepository(session)
-        with pytest.raises(ValueError, match="Unknown source"):
-            repo._safe_table_name("hacker", "test")
+        result = repo._safe_table_name('test"; DROP TABLE users;--')
+        # 注入字符应被移除
+        assert '"' not in result
+        assert ";" not in result
 
     def test_safe_table_name_sql_injection_prevented(self, session: Session) -> None:
         """_safe_table_name() 应过滤 SQL 注入字符。"""
         repo = SqlDataQueryRepository(session)
-        result = repo._safe_table_name("argentina", 'test"; DROP TABLE users;--')
+        result = repo._safe_table_name('test"; DROP TABLE users;--')
         # 注入字符应被移除
-        assert '"' not in result.split("_", 1)[1]
+        assert '"' not in result
         assert ";" not in result
 
     def test_safe_table_name_single_quote_removed(self, session: Session) -> None:
         """_safe_table_name() 应移除单引号。"""
         repo = SqlDataQueryRepository(session)
-        result = repo._safe_table_name("usa", "nass_cattle_on_feed'")
+        result = repo._safe_table_name("nass_cattle_on_feed'")
         assert "'" not in result
 
     def test_safe_column_name_valid(self, session: Session) -> None:

@@ -29,8 +29,9 @@
   defineOptions({ name: 'GlobalKpiCards' })
 
   import { computed } from 'vue'
+  import type { GlobalKpiData } from '@/types/cattle-global'
 
-  const props = defineProps<{ data: any }>()
+  const props = defineProps<{ data: GlobalKpiData }>()
 
   const kpi = computed(() => props.data?.chinaKpi)
 

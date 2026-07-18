@@ -35,12 +35,13 @@
   defineOptions({ name: 'GlobalTradeSection' })
 
   import { computed } from 'vue'
+  import type { GlobalSectionData } from '@/types/cattle-global'
   import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '@views/market-analysis/_shared/ChartTableCard.vue'
   import EmptyState from '@views/market-analysis/_shared/EmptyState.vue'
   import { buildMultiLineChart } from '@/utils/cattle-global/echarts-builder'
 
-  const props = defineProps<{ data: any; open: boolean }>()
+  const props = defineProps<{ data: GlobalSectionData; open: boolean }>()
   defineEmits<{ 'update:open': [v: boolean] }>()
 
   const balance = computed(() => props.data?.balance)
@@ -70,13 +71,15 @@
     const series = countries.value
       .map((c: any) => ({
         name: c.name,
-        data: years.value.map((y) => ({
-          date: y,
-          value: balance.value?.data?.[c.code]?.[metricCode]?.[y] ?? null
-        })),
+        data: years.value
+          .map((y) => ({
+            date: y,
+            value: balance.value?.data?.[c.code]?.[metricCode]?.[y] ?? null
+          }))
+          .filter((d) => d.value != null) as Array<{ date: string; value: number }>,
         unit
       }))
-      .filter((s: any) => s.data.some((d: any) => d.value != null))
+      .filter((s: any) => s.data.length > 0)
 
     return buildMultiLineChart(series)
   }

@@ -30,8 +30,8 @@ class TestBaseCollector:
         collector_cls = COLLECTOR_REGISTRY["argentina"]
         assert issubclass(collector_cls, BaseCollector)
 
-    def test_all_13_collectors_in_registry(self) -> None:
-        """所有 13 个采集器都应在 COLLECTOR_REGISTRY 中。"""
+    def test_all_27_collectors_in_registry(self) -> None:
+        """所有 27 个采集器都应在 COLLECTOR_REGISTRY 中。"""
         expected = {
             "argentina",
             "brazil",
@@ -45,6 +45,21 @@ class TestBaseCollector:
             "comtrade",
             "fao",
             "mla",
+            "mars",
+            "grain_futures",
+            "pasture_weather",
+            "pasture_pdsi",
+            "pasture_spei",
+            "pasture_ndvi",
+            "cftc_cot",
+            "nass_pasture_crop",
+            "nass_pasture_condition",
+            "cold_storage",
+            "ers_feed_grains",
+            "ers_livestock_outlook",
+            "nass_cattle_inventory",
+            "us_drought",
+            "oecd",
         }
         registered = set(COLLECTOR_REGISTRY.keys())
         assert registered == expected
@@ -116,7 +131,7 @@ class TestCheckpointManagement:
         await collector.save_checkpoint(
             table_name="test_table",
             last_key="2026-01-01",
-            rows_added=100,
+            total_rows=100,
             extra_state='{"ok": true}',
         )
 
@@ -130,16 +145,16 @@ class TestCheckpointManagement:
         assert cp.last_fetched is not None
 
     @pytest.mark.asyncio
-    async def test_save_checkpoint_accumulates_rows(self, session: Session) -> None:
-        """多次 save_checkpoint() 累计 total_rows。"""
+    async def test_save_checkpoint_sets_rows(self, session: Session) -> None:
+        """多次 save_checkpoint() 设置 total_rows 为最后一次的值（非累加）。"""
         collector = self._make_collector(session)
 
-        await collector.save_checkpoint("acc_table", rows_added=50)
-        await collector.save_checkpoint("acc_table", rows_added=30)
+        await collector.save_checkpoint("acc_table", total_rows=50)
+        await collector.save_checkpoint("acc_table", total_rows=30)
 
         cp = await collector.get_checkpoint("acc_table")
         assert cp is not None
-        assert cp.total_rows == 80
+        assert cp.total_rows == 30
 
     @pytest.mark.asyncio
     async def test_full_table_name(self, session: Session) -> None:

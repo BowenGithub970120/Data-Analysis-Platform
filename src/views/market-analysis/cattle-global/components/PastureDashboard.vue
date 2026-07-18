@@ -2,7 +2,7 @@
   PastureDashboard — 牧区分析仪表盘（从气候 Tab 独立）
 
   使用 BaseDashboard + PASTURE_CHAIN_SECTIONS 配置。
-  包含：牧区干旱（干旱指数/SPEI）+ 牧区天气（温度与热应激）+ NDVI + NASS
+  包含：水分与干旱 + 温度与热应激 + 土壤与蒸散 + 美国牧场状况(NASS)（4段）
 -->
 <template>
   <div class="pasture-dashboard">
@@ -17,14 +17,23 @@
       empty-description="牧区干旱和天气数据暂不可用"
       @retry="$emit('retry')"
     >
-      <!-- 牧区干旱指数（8牧区 droughtScore / precipAnomaly / tempAnomaly）+ SPEI -->
+      <!-- 水分与干旱（8牧区 droughtScore / precipAnomaly / tempAnomaly + SPEI + GRACE 地下水 + 美国 PDSI 干旱指数） -->
       <template #section-pdsi="{ open, updateOpen }">
         <PastureDroughtSection
           :data="data?.pastureDrought ?? null"
           :spei-data="data?.pastureSpei ?? null"
           :open="open"
           @update:open="updateOpen"
-        />
+        >
+          <template #grace>
+            <PastureGraceSection />
+          </template>
+          <template #pdsi>
+            <PasturePdsiSection
+              :data="data?.pdsiState ?? null"
+            />
+          </template>
+        </PastureDroughtSection>
       </template>
 
       <!-- 温度与热应激（8牧区 tempMean / thiDaysGt72 / humidityMean / precipSum）+ 日度天气 -->
@@ -37,28 +46,23 @@
         />
       </template>
 
-      <!-- NDVI → 土壤与蒸散（8牧区） -->
+      <!-- 土壤与蒸散（8牧区 NDVI + GEE 卫星 NDVI 植被指数） -->
       <template #section-ndvi="{ open, updateOpen }">
         <PastureNdviSection
           :data="data?.pastureNdvi ?? null"
           :open="open"
           @update:open="updateOpen"
-        />
+        >
+          <template #ndvi-gee>
+            <PastureNdviGeeSection />
+          </template>
+        </PastureNdviSection>
       </template>
 
       <!-- NASS 美国牧场状况评级 -->
       <template #section-nass="{ open, updateOpen }">
         <PastureNassSection
           :data="data?.nassPastureCondition ?? null"
-          :open="open"
-          @update:open="updateOpen"
-        />
-      </template>
-
-      <!-- PDSI 美国州级干旱指数 -->
-      <template #section-pdsi_state="{ open, updateOpen }">
-        <PasturePdsiSection
-          :data="data?.pdsiState ?? null"
           :open="open"
           @update:open="updateOpen"
         />
@@ -80,6 +84,8 @@
   import { PASTURE_CHAIN_SECTIONS } from './dashboard/chain-sections'
   import PastureDroughtSection from '../sections/pasture/PastureDroughtSection.vue'
   import PastureNdviSection from '../sections/pasture/PastureNdviSection.vue'
+  import PastureNdviGeeSection from '../sections/pasture/PastureNdviGeeSection.vue'
+  import PastureGraceSection from '../sections/pasture/PastureGraceSection.vue'
   import PastureWeatherSection from '../sections/pasture/PastureWeatherSection.vue'
   import PastureNassSection from '../sections/pasture/PastureNassSection.vue'
   import PasturePdsiSection from '../sections/pasture/PasturePdsiSection.vue'
@@ -101,4 +107,5 @@
   .pasture-dashboard {
     position: relative;
   }
+
 </style>

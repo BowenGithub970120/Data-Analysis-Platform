@@ -67,10 +67,12 @@ const TeleconnectionSection = defineAsyncComponent(
 )
 const MonitorSection = defineAsyncComponent(() => import('../climate/MonitorSection.vue'))
 const AnalogSection = defineAsyncComponent(() => import('../climate/AnalogSection.vue'))
-
 // ── 全球供需 dashboard section 组件 (2026-07-11 新增) ──
 import BalanceSheetSection from '../global/BalanceSheetSection.vue'
 import ChinaBeefSection from '../global/ChinaBeefSection.vue'
+
+// ── P0: WASDE 供需报告 section (2026-07-17 新增) ──
+import WasdeSection from '../../sections/global/WasdeSection.vue'
 
 // ── Phase 1: 全球气候指数 section 组件 ──
 import PdsiSection from '../../sections/global/PdsiSection.vue'
@@ -490,7 +492,12 @@ export const CLIMATE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 /**
- * 牧区分析 3 段（链类型 drought，2列布局与巴西 Tab 一致）
+ * 牧区分析 4 段（链类型 drought，2列布局与巴西 Tab 一致）
+ *
+ *   - pdsi: 水分与干旱（含 GRACE 地下水 + 美国 PDSI 干旱指数）
+ *   - weather: 温度与热应激
+ *   - ndvi: 土壤与蒸散（含 GEE 卫星 NDVI 植被指数）
+ *   - nass: 美国牧场状况 (NASS)
  */
 export const PASTURE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
@@ -512,19 +519,12 @@ export const PASTURE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     chain: 'drought',
     title: '土壤与蒸散',
     defaultOpen: true,
-    component: NdviSection // fallback
+    component: NdviSection // fallback, overridden by PastureDashboard slot
   },
   {
     key: 'nass',
     chain: 'drought',
     title: '美国牧场状况 (NASS)',
-    defaultOpen: false,
-    component: PdsiSection // fallback
-  },
-  {
-    key: 'pdsi_state',
-    chain: 'drought',
-    title: '美国 PDSI 干旱指数（13养牛州）',
     defaultOpen: false,
     component: PdsiSection // fallback
   }
@@ -571,6 +571,15 @@ export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
           component: BalanceSheetSection
         }) satisfies ChainSectionConfig
     ),
+  // P0: WASDE 月度供需报告
+  {
+    key: 'wasde',
+    chain: 'balance-sheet' as ChainType,
+    title: 'USDA WASDE 月度供需报告',
+    navLabel: 'WASDE',
+    defaultOpen: false,
+    component: WasdeSection
+  },
   // T05: 全球贸易流向
   {
     key: 'comtrade',

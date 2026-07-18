@@ -22,6 +22,21 @@ const api = createRawApi(API_PREFIX.CATTLE_GLOBAL)
 
 // ── 类型定义 ────────────────────────────────────────────────────────────────────
 
+/** 统一 API 响应格式（P1-1） */
+interface ApiResponse<T> {
+  success: boolean
+  data: T | null
+  error?: string
+}
+
+/** 分页数据容器（P1-1） */
+interface PaginatedData {
+  rows: Record<string, unknown>[]
+  total: number
+  page: number
+  page_size: number
+}
+
 /** 数据源信息 */
 export interface SourceInfo {
   source: string
@@ -86,16 +101,6 @@ interface TablesResponse {
 interface SchemaResponse {
   columns: { name: string; type: string; dtype?: string }[]
   rowCount: number
-  error?: string | null
-}
-
-/** 数据查询响应（后端 DDD CGDDDQueryResult 映射） */
-interface DataResponse {
-  rows: Record<string, unknown>[]
-  columns?: { name: string; type: string }[]
-  total: number
-  page: number
-  pageSize: number
   error?: string | null
 }
 
@@ -268,26 +273,33 @@ export async function getTableData(
   }
   const [schemaRes, dataRes] = await Promise.all([
     api.get<SchemaResponse>(`/schema/${encodeURIComponent(source)}/${encodeURIComponent(table)}`),
-    api.get<DataResponse>(
+    api.get<ApiResponse<PaginatedData>>(
       `/data/${encodeURIComponent(source)}/${encodeURIComponent(table)}`,
       queryParams
     )
   ])
 
-  // 使用 Schema 的列信息（或数据响应中自带的 columns）
-  const columns: { name: string; type: string }[] = dataRes.columns ?? schemaRes.columns ?? []
+  // P1-1: 解包统一 API 响应格式 {success, data: PaginatedData, error?}
+  const apiResp = dataRes as ApiResponse<PaginatedData>
+  if (!apiResp.success || apiResp.error) {
+    throw new Error(apiResp.error || '数据查询失败')
+  }
+  const paginated = apiResp.data ?? { rows: [], total: 0, page: 1, page_size: pageSize }
+
+  // 使用 Schema 的列信息
+  const columns: { name: string; type: string }[] = schemaRes.columns ?? []
 
   // 将对象行 [{col1: v1, col2: v2}, ...] 转换为二维数组 [[v1, v2], ...]
-  const rows: any[][] = (dataRes.rows ?? []).map((rowObj) =>
+  const rows: any[][] = (paginated.rows ?? []).map((rowObj) =>
     columns.map((col) => (rowObj as Record<string, unknown>)[col.name] ?? null)
   )
 
   return {
     columns,
     rows,
-    total: dataRes.total ?? 0,
-    page: dataRes.page ?? page,
-    pageSize: dataRes.pageSize ?? pageSize
+    total: paginated.total ?? 0,
+    page: paginated.page ?? page,
+    pageSize: paginated.page_size ?? pageSize
   }
 }
 
@@ -649,6 +661,92 @@ export async function fetchOecdData(): Promise<{
   return api.post<{ success: boolean; rows_inserted: number; error?: string }>('/oecd/fetch', {})
 }
 
+// ── WASDE 供需报告 API ─────────────────────────────────────────────────────────
+
+import type {
+  WasdeDataPoint,
+  WasdeStockToUsePoint,
+  WasdeApiResponse
+} from '@/types/cattle-global/wasde'
+
+/** WASDE 品种列表响应 */
+interface WasdeCommoditiesData {
+  commodities: string[]
+}
+
+/** WASDE 指标列表响应 */
+interface WasdeMetricsData {
+  commodity: string
+  metrics: string[]
+}
+
+/** WASDE 数据查询响应 */
+interface WasdeDataQueryData {
+  data: WasdeDataPoint[]
+  commodities: string[]
+  metrics: string[]
+  total: number
+}
+
+/** WASDE 库存消费比响应 */
+interface WasdeStockToUseData {
+  data: WasdeStockToUsePoint[]
+  commodity: string
+  total: number
+}
+
+/**
+ * 获取 WASDE 已采集的品种列表
+ * GET /wasde/commodities
+ */
+export async function getWasdeCommodities(): Promise<string[]> {
+  const res = await api.get<WasdeApiResponse<WasdeCommoditiesData>>('/wasde/commodities')
+  return res.data?.commodities ?? []
+}
+
+/**
+ * 获取指定品种的指标列表
+ * GET /wasde/metrics/{commodity}
+ */
+export async function getWasdeMetrics(commodity: string): Promise<string[]> {
+  const res = await api.get<WasdeApiResponse<WasdeMetricsData>>(
+    `/wasde/metrics/${encodeURIComponent(commodity)}`
+  )
+  return res.data?.metrics ?? []
+}
+
+/**
+ * 查询 WASDE 供需数据
+ * GET /wasde/data
+ */
+export async function getWasdeData(
+  params: {
+    commodity?: string
+    metric?: string
+    start_date?: string
+    end_date?: string
+  } = {}
+): Promise<WasdeDataPoint[]> {
+  const res = await api.get<WasdeApiResponse<WasdeDataQueryData>>(
+    '/wasde/data',
+    buildQuery(params as Record<string, unknown>)
+  )
+  if (!res.success || !res.data) return []
+  return res.data.data ?? []
+}
+
+/**
+ * 获取 WASDE 库存消费比
+ * GET /wasde/stock-to-use/{commodity}
+ */
+export async function getWasdeStockToUse(commodity: string): Promise<WasdeStockToUsePoint[]> {
+  const res = await api.get<WasdeApiResponse<WasdeStockToUseData>>(
+    `/wasde/stock-to-use/${encodeURIComponent(commodity)}`
+  )
+  if (!res.success || !res.data) return []
+  return res.data.data ?? []
+}
+
 // ── 辅助函数 ────────────────────────────────────────────────────────────────────
 
 /**
@@ -684,4 +782,94 @@ function inferSourceType(source: string): string {
   if (orgSources.has(source)) return 'scraper'
   if (countrySources.has(source)) return 'api'
   return 'batch'
+}
+
+// ── GEE NDVI ─────────────────────────────────────────────────────────────────────
+
+/**
+ * 获取 NDVI 牧区列表
+ * GET /gee-ndvi/regions
+ */
+export async function getNdviRegions(): Promise<string[]> {
+  const res = await api.get<{ success: boolean; data: { regions: string[] } }>('/gee-ndvi/regions')
+  if (!res.success || !res.data) return []
+  return res.data.regions ?? []
+}
+
+/**
+ * 查询 NDVI 时序数据
+ * GET /gee-ndvi/series
+ */
+export async function getNdviSeries(params: {
+  region?: string
+  start_date?: string
+  end_date?: string
+} = {}): Promise<Record<string, unknown>[]> {
+  const res = await api.get<{ success: boolean; data: { data: Record<string, unknown>[] } }>(
+    '/gee-ndvi/series',
+    buildQuery(params as Record<string, unknown>)
+  )
+  if (!res.success || !res.data) return []
+  return res.data.data ?? []
+}
+
+/**
+ * 获取 NDVI 汇总统计
+ * GET /gee-ndvi/summary
+ */
+export async function getNdviSummary(): Promise<Record<string, unknown>[]> {
+  const res = await api.get<{ success: boolean; data: { data: Record<string, unknown>[] } }>('/gee-ndvi/summary')
+  if (!res.success || !res.data) return []
+  return res.data.data ?? []
+}
+
+// ── GRACE ─────────────────────────────────────────────────────────────────────────
+
+/**
+ * 获取 GRACE 牧区列表
+ * GET /grace/regions
+ */
+export async function getGraceRegions(): Promise<string[]> {
+  const res = await api.get<{ success: boolean; data: { regions: string[] } }>('/grace/regions')
+  if (!res.success || !res.data) return []
+  return res.data.regions ?? []
+}
+
+/**
+ * 查询 TWS 异常时序数据
+ * GET /grace/series
+ */
+export async function getGraceSeries(params: {
+  region?: string
+  start_date?: string
+  end_date?: string
+} = {}): Promise<Record<string, unknown>[]> {
+  const res = await api.get<{ success: boolean; data: { data: Record<string, unknown>[] } }>(
+    '/grace/series',
+    buildQuery(params as Record<string, unknown>)
+  )
+  if (!res.success || !res.data) return []
+  return res.data.data ?? []
+}
+
+/**
+ * 获取 TWS 汇总统计
+ * GET /grace/summary
+ */
+export async function getGraceSummary(): Promise<Record<string, unknown>[]> {
+  const res = await api.get<{ success: boolean; data: { data: Record<string, unknown>[] } }>('/grace/summary')
+  if (!res.success || !res.data) return []
+  return res.data.data ?? []
+}
+
+/**
+ * 获取 TWS 趋势
+ * GET /grace/trend/{region}
+ */
+export async function getGraceTrend(region: string, months = 60): Promise<Record<string, unknown>> {
+  const res = await api.get<{ success: boolean; data: Record<string, unknown> }>(
+    `/grace/trend/${encodeURIComponent(region)}?months=${months}`
+  )
+  if (!res.success || !res.data) return {}
+  return res.data
 }

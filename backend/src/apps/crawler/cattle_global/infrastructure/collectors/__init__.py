@@ -51,6 +51,12 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.us_drought
     USDroughtCollector,
 )
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.usa_collector import USACollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.gee_ndvi_collector import GeeNdviCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.grace_collector import GraceCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_weather_125_collector import (
+    PastureWeather125Collector,
+)
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.wasde_collector import WasdeCollector
 
 # 采集器名称 → 类映射，方便动态查找
 COLLECTOR_REGISTRY: dict[str, type] = {
@@ -81,7 +87,14 @@ COLLECTOR_REGISTRY: dict[str, type] = {
     "nass_cattle_inventory": NASSCattleInventoryCollector,
     "us_drought": USDroughtCollector,
     "oecd": OecdCollector,
+    "wasde": WasdeCollector,
+    "gee_ndvi": GeeNdviCollector,
+    "grace": GraceCollector,
+    "pasture_weather_125": PastureWeather125Collector,
 }
+
+# 从 COLLECTOR_REGISTRY 推导 ALL_SOURCES，确保唯一权威来源
+ALL_SOURCES: list[str] = list(COLLECTOR_REGISTRY.keys())
 
 __all__ = [
     "ArgentinaCollector",
@@ -111,5 +124,10 @@ __all__ = [
     "UruguayCollector",
     "USDroughtCollector",
     "USACollector",
+    "WasdeCollector",
+    "GeeNdviCollector",
+    "GraceCollector",
+    "PastureWeather125Collector",
     "COLLECTOR_REGISTRY",
+    "ALL_SOURCES",
 ]

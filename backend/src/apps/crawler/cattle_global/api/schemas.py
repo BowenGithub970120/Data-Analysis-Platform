@@ -3,9 +3,43 @@
 遵循项目现有约定：camelCase 字段命名（如 publishTime、sourceType）。
 """
 
-from typing import Any
+from typing import Any, Generic, TypeVar
 
 from pydantic import BaseModel, Field
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 统一 API 响应格式（P1-1）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+T = TypeVar("T")
+
+
+class ApiResponse(BaseModel, Generic[T]):
+    """统一 API 响应格式。
+
+    所有 Cattle Global 端点必须使用此格式包裹返回值。
+
+    Fields:
+        success: 请求是否成功
+        data: 响应数据（泛型）
+        error: 错误信息（仅 success=False 时有值）
+    """
+
+    success: bool = True
+    data: T | None = None
+    error: str | None = None
+
+
+class PaginatedData(BaseModel):
+    """分页数据容器。
+
+    用于 /data/{source}/{table} 端点的分页响应。
+    """
+
+    rows: list[dict[str, Any]] = Field(default_factory=list)
+    total: int = 0
+    page: int = 1
+    page_size: int = 50
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 数据源状态

@@ -18,6 +18,7 @@
   import ChainNavBar from './dashboard/ChainNavBar.vue'
   import BalanceSheetSection from './global/BalanceSheetSection.vue'
   import ChinaBeefSection from './global/ChinaBeefSection.vue'
+  import WasdeSection from '../sections/global/WasdeSection.vue'
   import OecdMeatConsumptionChart from './global/OecdMeatConsumptionChart.vue'
   import { GLOBAL_CHAIN_SECTIONS } from './dashboard/chain-sections'
   import {
@@ -101,6 +102,11 @@
           @update:open="updateOpen"
           @update:selected-period="(v: string) => (selectedPeriod = v as PeriodOption)"
         />
+      </template>
+
+      <!-- P0: WASDE 月度供需报告 -->
+      <template #section-wasde="{ open, updateOpen }">
+        <WasdeSection />
       </template>
 
       <!-- T05: 牛肉贸易流向 -->

@@ -649,11 +649,23 @@ export async function aggregateBrazilData(
       cepeaBezerroPeso.push({ date: d, value: num(r.peso_kg) })
     }
   }
+  // 向前填充：将值为0的数据点替换为前一个非零值，避免远期价等数据骤降骤升
+  const forwardFillZeros = (points: PricePoint[]): PricePoint[] => {
+    let lastNonZero: number | null = null
+    return points.map((p) => {
+      if (p.value === 0 && lastNonZero != null) {
+        return { ...p, value: lastNonZero }
+      }
+      if (p.value !== 0) lastNonZero = p.value
+      return p
+    })
+  }
+
   for (const [name, data] of brlByInd) {
     if (data.length > 30)
       cepeaMultiPriceBrl.push({
         name: CEPEA_INDICATOR_ZH[name] || name,
-        data: sortByDate(data),
+        data: forwardFillZeros(sortByDate(data)),
         unit: 'BRL/arroba',
         frequency: '日度',
         source: 'CEPEA'
@@ -663,7 +675,7 @@ export async function aggregateBrazilData(
     if (data.length > 30)
       cepeaMultiPriceUsd.push({
         name: CEPEA_INDICATOR_ZH[name] || name,
-        data: sortByDate(data),
+        data: forwardFillZeros(sortByDate(data)),
         unit: 'USD/arroba',
         frequency: '日度',
         source: 'CEPEA'

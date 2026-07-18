@@ -287,6 +287,18 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
                     success=True,
                 )
 
+            # ━━━ 数据清洗（P1-5：从 data-cleaner.ts 迁移到后端）━━━━
+            # 在 adapter 写入源 DB 后、更新 checkpoint 前执行清洗。
+            # 清洗规则定义在 infrastructure/shared/data_cleaner.py。
+            cleaned_count = self._clean_source_table(src_conn, table_name)
+            if cleaned_count > 0:
+                logger.debug(
+                    "%s: cleaned %d rows in table '%s'",
+                    self.source_name,
+                    cleaned_count,
+                    table_name,
+                )
+
             # 读取最新数据以确定增量位置
             # 按 inc_col 降序取最后一行，获取最新 key
             row = src_conn.execute(
@@ -309,7 +321,7 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
             await self.save_checkpoint(
                 table_name,
                 last_key=new_key,
-                rows_added=row_count,
+                total_rows=row_count,
             )
 
         return FetchResult(
@@ -318,6 +330,100 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
             rows_inserted=0,  # _fetch_external 已写入，此处不计数
             success=True,
         )
+
+    # ━━━ 数据清洗（P1-5：从前端 data-cleaner.ts 迁移）━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    def _clean_source_table(self, src_conn: sqlite3.Connection, table_name: str) -> int:
+        """对源 DB 中的表应用数据清洗规则。
+
+        清洗规则定义在 infrastructure/shared/data_cleaner.py。
+        如果 (source_name, table_name) 没有匹配的规则，此方法为空操作。
+
+        清洗流程：
+        1. 读取表中所有行
+        2. 应用 apply_cleaning()
+        3. 如果有变更，删除旧行并重新写入
+
+        Args:
+            src_conn: 源 DB 的 sqlite3 连接
+            table_name: 表名
+
+        Returns:
+            清洗的行数（0 表示无清洗规则或无变更）
+        """
+        from backend.src.apps.crawler.cattle_global.infrastructure.shared.data_cleaner import (
+            apply_cleaning,
+        )
+
+        # 先检查是否有适用的清洗规则（快速路径：不读取数据）
+        from backend.src.apps.crawler.cattle_global.infrastructure.shared.data_cleaner import (
+            CLEANING_RULES,
+        )
+        has_rules = any(
+            rule_source == self.source_name and rule_table == table_name
+            for rule_source, rule_table, _ in CLEANING_RULES
+        )
+        if not has_rules:
+            return 0
+
+        # 读取所有行
+        src_conn.row_factory = sqlite3.Row
+        rows_raw = src_conn.execute(f'SELECT * FROM "{table_name}"').fetchall()
+        if not rows_raw:
+            return 0
+
+        # 转换为 dict 列表
+        rows: list[dict] = [dict(r) for r in rows_raw]
+
+        # 应用清洗
+        cleaned = apply_cleaning(self.source_name, table_name, rows)
+
+        # 检查是否有变更（简单比较行数 + 首行关键字段）
+        if len(cleaned) != len(rows_raw):
+            # 行数变化 → 有过滤
+            pass
+        else:
+            # 行数相同，检查首行是否有新增字段（如 date, normalized_*）
+            if rows and cleaned:
+                orig_keys = set(rows[0].keys())
+                cleaned_keys = set(cleaned[0].keys())
+                if orig_keys == cleaned_keys:
+                    # 没有新增列，数据未变
+                    return 0
+
+        # 有变更：先收集列名（以清洗后第一行的 keys 为准）
+        if not cleaned:
+            # 所有行都被过滤掉了
+            src_conn.execute(f'DELETE FROM "{table_name}"')
+            src_conn.commit()
+            return len(rows_raw)
+
+        columns = list(cleaned[0].keys())
+        col_names = ", ".join(f'"{c}"' for c in columns)
+        placeholders = ", ".join("?" for _ in columns)
+
+        # 在事务中替换
+        src_conn.execute("BEGIN")
+        try:
+            src_conn.execute(f'DELETE FROM "{table_name}"')
+            for row in cleaned:
+                values = [row.get(c) for c in columns]
+                src_conn.execute(
+                    f'INSERT INTO "{table_name}" ({col_names}) VALUES ({placeholders})',
+                    values,
+                )
+            src_conn.commit()
+        except Exception:
+            src_conn.rollback()
+            raise
+
+        logger.info(
+            "%s: cleaned %d rows in table '%s'",
+            self.source_name,
+            len(cleaned),
+            table_name,
+        )
+        return len(cleaned)
 
     # ━━━ 增量 WHERE 构建 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -372,7 +478,7 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         self,
         table_name: str,
         last_key: str | None = None,
-        rows_added: int = 0,
+        total_rows: int = 0,
         extra_state: str | None = None,
     ) -> None:
         """保存（新增或更新）采集断点。
@@ -380,7 +486,7 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         Args:
             table_name: 表名（不含 source 前缀）
             last_key: 最后采集的关键字
-            rows_added: 本次新增行数（改为设置 total_rows 而非累加）
+            total_rows: 源 DB 当前行数（绝对值，非累加）
             extra_state: 额外状态 JSON
         """
         orm = (
@@ -400,7 +506,7 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         if last_key is not None:
             orm.last_key = last_key
         orm.last_fetched = datetime.now(timezone.utc)
-        orm.total_rows = rows_added  # 直接设置而非累加（反映源 DB 当前行数）
+        orm.total_rows = total_rows  # 直接设置而非累加（反映源 DB 当前行数）
         if extra_state is not None:
             orm.extra_state = extra_state
         orm.incremental_column = self._incremental_column

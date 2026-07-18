@@ -9,6 +9,8 @@
 集成到 /system/crawler-console 菜单的 Cattle Global 数据源卡片:
   后端路由: /api/v1/cattle-global/balance-sheet/admin/*
   前端卡片: CATTLE_GLOBAL_CARDS['usda_psd']
+
+DDD 分层: api → application/handlers → infrastructure
 """
 
 from __future__ import annotations
@@ -18,21 +20,16 @@ import logging
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from backend.src.apps.crawler.cattle_global.infrastructure.db.global_psd_db import (
-    get_db_path,
-    init_schema,
-)
-from backend.src.apps.crawler.cattle_global.infrastructure.db.global_psd_repository import (
-    GlobalPsdRepository,
-)
-from backend.src.apps.crawler.cattle_global.infrastructure.db.usda_psd_puller import (
-    ConfigurationError,
-    UsdaPsdPuller,
+from backend.src.apps.crawler.cattle_global.application.handlers.balance_sheet_admin_handler import (
+    BalanceSheetAdminHandler,
 )
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/balance-sheet/admin", tags=["global-balance-sheet-admin"])
+
+# 全局 Handler 实例(无状态,可复用)
+_admin_handler = BalanceSheetAdminHandler()
 
 
 # ━━━ Response Schemas ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -121,10 +118,9 @@ class StatusResponse(BaseModel):
     summary="手动触发拉取 10 国（非中国）USDA FAS PS&D 数据",
 )
 async def trigger_pull(req: PullRequest) -> PullResponse:
-    init_schema()
-    puller = UsdaPsdPuller()
+    ConfigurationError = _admin_handler.get_configuration_error_type()
     try:
-        result = await puller.pull_all(trigger=req.trigger, countries=req.countries)
+        result = await _admin_handler.trigger_pull(trigger=req.trigger, countries=req.countries)
     except ConfigurationError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
@@ -147,22 +143,15 @@ async def trigger_pull(req: PullRequest) -> PullResponse:
     summary="查询最近拉取状态 + 全局概览",
 )
 async def get_status() -> StatusResponse:
-    init_schema()
-    repo = GlobalPsdRepository()
-    latest = repo.get_latest_pull_log()
-    summary = repo.get_all_summary()
-
-    # 检查 API key 是否配置
-    import os
-
-    api_key = os.environ.get("USDA_FAS_API_KEY", "").strip()
-    api_key_configured = bool(api_key)
+    result = _admin_handler.get_status()
+    latest = result["latest"]
+    summary = result["summary"]
 
     return StatusResponse(
         latest=PullLogEntry(**latest) if latest else None,
         summary=AllSummary(**summary),
-        db_path=str(get_db_path()),
-        api_key_configured=api_key_configured,
+        db_path=result["db_path"],
+        api_key_configured=result["api_key_configured"],
     )
 
 
@@ -172,9 +161,7 @@ async def get_status() -> StatusResponse:
     summary="查询最近 N 条拉取日志",
 )
 async def get_logs(limit: int = 20) -> list[PullLogEntry]:
-    init_schema()
-    repo = GlobalPsdRepository()
-    logs = repo.get_pull_log(limit=limit)
+    logs = _admin_handler.get_logs(limit=limit)
     return [PullLogEntry(**log) for log in logs]
 
 
@@ -185,10 +172,8 @@ async def get_logs(limit: int = 20) -> list[PullLogEntry]:
 )
 async def get_country_summary(country_code: str) -> CountrySummary:
     iso = country_code.upper()
-    init_schema()
-    repo = GlobalPsdRepository()
-    countries = {c["iso_code"] for c in repo.list_countries()}
-    if iso not in countries:
-        raise HTTPException(status_code=404, detail=f"Country '{country_code}' not in target list")
-    summary = repo.get_count_summary(iso)
-    return CountrySummary(iso=iso, **summary)
+    try:
+        summary = _admin_handler.get_country_summary(iso)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return CountrySummary(**summary)

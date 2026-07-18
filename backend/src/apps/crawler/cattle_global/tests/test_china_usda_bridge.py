@@ -460,11 +460,11 @@ class TestFormulaAnnotations:
     @pytest.fixture(scope="class")
     def table_data(self):
         """构建一次表数据，所有测试共享。"""
-        from backend.src.apps.crawler.cattle_global.api.china_beef import (
-            _build_china_table_data,
+        from backend.src.apps.crawler.cattle_global.application.handlers.china_beef_handler import (
+            ChinaBeefHandler,
         )
 
-        return _build_china_table_data()
+        return ChinaBeefHandler()._build_china_table_data()
 
     def _find_row(self, table_data, section: str, label: str) -> dict:
         """在指定段中查找指定 label 的行。"""

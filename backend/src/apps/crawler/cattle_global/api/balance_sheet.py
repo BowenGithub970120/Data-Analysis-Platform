@@ -18,20 +18,17 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from backend.src.apps.crawler.cattle_global.infrastructure.db.global_psd_db import (
-    get_db_path,
-    init_schema,
-)
-from backend.src.apps.crawler.cattle_global.infrastructure.db.global_psd_repository import (
-    GlobalPsdRepository,
-)
-from backend.src.apps.crawler.cattle_global.infrastructure.services.balance_sheet.data_source import (
-    build_raw_balance_sheet_from_db,
+from backend.src.apps.crawler.cattle_global.api.schemas import ApiResponse
+
+from backend.src.apps.crawler.cattle_global.application.handlers.balance_sheet_handler import (
+    BalanceSheetHandler,
 )
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/balance-sheet", tags=["global-balance-sheet"])
+
+_balance_sheet_handler = BalanceSheetHandler()
 
 
 class CountryListItem(BaseModel):
@@ -67,78 +64,59 @@ class CountryBalanceSheet(BaseModel):
 
 @router.get(
     "/countries",
-    response_model=CountryListResponse,
+    response_model=ApiResponse[CountryListResponse],
     summary="列出 10 个目标国家(USDA FAS PS&D 覆盖范围)",
 )
-async def list_balance_sheet_countries() -> CountryListResponse:
-    init_schema()
-    repo = GlobalPsdRepository()
-    countries = repo.list_countries()
-    return CountryListResponse(
-        countries=[
-            CountryListItem(
-                code=c["iso_code"],
-                name=c["name_zh"],
-                nameEn=c["name_en"],
-                region=c["region"],
-                isEU=bool(c["is_eu"]),
-            )
-            for c in countries
-        ],
-        dbPath=str(get_db_path()),
-        total=len(countries),
+async def list_balance_sheet_countries() -> ApiResponse[CountryListResponse]:
+    result = _balance_sheet_handler.handle_list_countries()
+    data = result["data"]
+    return ApiResponse(
+        success=True,
+        data=CountryListResponse(
+            countries=[
+                CountryListItem(
+                    code=c["code"],
+                    name=c["name"],
+                    nameEn=c["nameEn"],
+                    region=c["region"],
+                    isEU=bool(c["isEU"]),
+                )
+                for c in data["countries"]
+            ],
+            dbPath=data["dbPath"],
+            total=data["total"],
+        ),
     )
 
 
 @router.get(
     "/{country_code}",
-    response_model=CountryBalanceSheet,
+    response_model=ApiResponse[CountryBalanceSheet],
     summary="获取某国原始 PS&D 数据(无派生,前端实时计算)",
 )
-async def get_balance_sheet(country_code: str) -> CountryBalanceSheet:
-    iso = country_code.upper()
-    init_schema()
-    repo = GlobalPsdRepository()
+async def get_balance_sheet(country_code: str) -> ApiResponse[CountryBalanceSheet]:
+    try:
+        result = _balance_sheet_handler.handle_get_country(country_code)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
 
-    # 1. 校验国家
-    countries = {c["iso_code"]: c for c in repo.list_countries()}
-    if iso not in countries:
-        raise HTTPException(
-            status_code=404,
-            detail=f"Country '{country_code}' not in target list. Available: {sorted(countries.keys())}",
-        )
-    country_meta = countries[iso]
-
-    # 2. 取商品元数据
-    commodities = repo.list_commodities()
-    if not commodities:
-        raise HTTPException(status_code=500, detail="No commodities in DB (run admin pull first)")
-    commodity = commodities[0]
-
-    # 3. 读牛肉原始数据 (0111000)
-    raw_records = build_raw_balance_sheet_from_db(iso)
-    years = sorted({r.year for r in raw_records}, reverse=True)
-
-    # 4. 读活牛原始数据 (0011000)
-    from backend.src.apps.crawler.cattle_global.infrastructure.services.balance_sheet.cattle_data_source import (
-        build_cattle_balance_sheet_from_db,
-    )
-
-    cattle_records = build_cattle_balance_sheet_from_db(iso)
-
-    return CountryBalanceSheet(
-        country=CountryListItem(
-            code=country_meta["iso_code"],
-            name=country_meta["name_zh"],
-            nameEn=country_meta["name_en"],
-            region=country_meta["region"],
-            isEU=bool(country_meta["is_eu"]),
+    data = result["data"]
+    return ApiResponse(
+        success=True,
+        data=CountryBalanceSheet(
+            country=CountryListItem(
+                code=data["country"]["code"],
+                name=data["country"]["name"],
+                nameEn=data["country"]["nameEn"],
+                region=data["country"]["region"],
+                isEU=bool(data["country"]["isEU"]),
+            ),
+            years=data["years"],
+            beef=data["beef"],
+            cattle=data["cattle"],
+            commodity=data["commodity"],
+            source=data["source"],
+            dbPath=data["dbPath"],
+            note=data["note"],
         ),
-        years=years,
-        beef=[r.to_dict() for r in raw_records],
-        cattle=[r.to_dict() for r in cattle_records],
-        commodity=commodity,
-        source="USDA FAS PS&D (stored in SQLite, computed on frontend)",
-        dbPath=str(get_db_path()),
-        note="",
     )

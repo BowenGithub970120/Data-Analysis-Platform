@@ -23,8 +23,9 @@ from backend.src.apps.crawler.cattle_global.api.pagination_config import (
     SAMPLE_TOP_N_LIMIT,
 )
 from backend.src.apps.crawler.cattle_global.api.schemas import SampleResponse
-from backend.src.apps.crawler.cattle_global.infrastructure.repositories import (
-    SqlDataQueryRepository,
+from backend.src.apps.crawler.cattle_global.application.handlers.sample_data_handler import (
+    SampleDataHandler,
+    SampleDataQuery,
 )
 
 logger = logging.getLogger(__name__)
@@ -39,17 +40,26 @@ async def _query_sample(
     note: str,
 ) -> SampleResponse:
     """统一采样查询：按 filters 切片，单表 TopN。"""
-    repo = SqlDataQueryRepository(session=db)
+    handler = SampleDataHandler(session=db)
     try:
-        result = await repo.query_table(
-            source_name=source_name,
-            table_name=table_name,
-            filters=filters or None,
-            page=1,
-            page_size=topN,
+        result = await handler.handle(
+            SampleDataQuery(
+                source_name=source_name,
+                table_name=table_name,
+                filters=filters or None,
+                top_n=topN,
+                note=note,
+            )
         )
-        rows = result.get("rows", [])
-        return SampleResponse(data=rows, total=result.get("total", 0), sampleNote=note)
+        if result.get("error"):
+            raise HTTPException(status_code=500, detail=result["error"])
+        return SampleResponse(
+            data=result.get("data", []),
+            total=result.get("total", 0),
+            sampleNote=result.get("sampleNote", note),
+        )
+    except HTTPException:
+        raise
     except Exception as exc:
         logger.exception("sample query failed: %s/%s", source_name, table_name)
         raise HTTPException(status_code=500, detail=str(exc)) from exc

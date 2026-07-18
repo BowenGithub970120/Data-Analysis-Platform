@@ -27,6 +27,7 @@ from typing import Any
 from fastapi import APIRouter, Query
 
 from backend.core.config import settings
+from backend.src.apps.crawler.cattle_global.api.schemas import ApiResponse
 
 logger = logging.getLogger(__name__)
 
@@ -90,7 +91,7 @@ async def get_cftc_cot(
     commodity: str | None = Query(None, description="商品代码: live_cattle | feeder_cattle"),
     start: str | None = Query(None, description="起始日期 YYYY-MM-DD"),
     end: str | None = Query(None, description="结束日期 YYYY-MM-DD"),
-) -> dict[str, Any]:
+) -> ApiResponse[dict[str, Any]]:
     """获取 CFTC COT 持仓报告数据。
 
     Returns:
@@ -137,9 +138,9 @@ async def get_cftc_cot(
 
     # 如果指定了单个 commodity，直接返回对应数组
     if commodity and commodity in result:
-        return {"success": True, "data": result[commodity]}
+        return ApiResponse(success=True, data=result[commodity])
 
-    return {"success": True, "data": result}
+    return ApiResponse(success=True, data=result)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -154,7 +155,7 @@ async def get_nass_crop_progress(
     states: str | None = Query(None, description="州代码，逗号分隔"),
     start: str | None = Query(None, description="起始年份"),
     end: str | None = Query(None, description="结束年份"),
-) -> dict[str, Any]:
+) -> ApiResponse[dict[str, Any]]:
     """获取 NASS 作物进度数据。
 
     Returns:
@@ -195,7 +196,7 @@ async def get_nass_crop_progress(
         ORDER BY year ASC, week_ending ASC, stage ASC
     """
     rows = _query_db(sql, tuple(params), source="nass_pasture_crop")
-    return {"success": True, "data": rows}
+    return ApiResponse(success=True, data=rows)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -208,7 +209,7 @@ async def get_pdsi(
     states: str | None = Query(None, description="州代码，逗号分隔"),
     start: str | None = Query(None, description="起始年份"),
     end: str | None = Query(None, description="结束年份"),
-) -> dict[str, Any]:
+) -> ApiResponse[dict[str, Any]]:
     """获取 PDSI 干旱指数数据。
 
     Returns:
@@ -241,7 +242,7 @@ async def get_pdsi(
         ORDER BY year ASC, month ASC
     """
     rows = _query_db(sql, tuple(params))
-    return {"success": True, "data": rows}
+    return ApiResponse(success=True, data=rows)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -254,7 +255,7 @@ async def get_spei(
     regions: str | None = Query(None, description="牧区名，逗号分隔"),
     start: str | None = Query(None, description="起始年份"),
     end: str | None = Query(None, description="结束年份"),
-) -> dict[str, Any]:
+) -> ApiResponse[dict[str, Any]]:
     """获取 SPEI 标准化降水蒸散指数数据。
 
     Returns:
@@ -287,7 +288,7 @@ async def get_spei(
         ORDER BY year ASC, month ASC
     """
     rows = _query_db(sql, tuple(params))
-    return {"success": True, "data": rows}
+    return ApiResponse(success=True, data=rows)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -300,7 +301,7 @@ async def get_ndvi(
     regions: str | None = Query(None, description="牧区名，逗号分隔"),
     start: str | None = Query(None, description="起始年份"),
     end: str | None = Query(None, description="结束年份"),
-) -> dict[str, Any]:
+) -> ApiResponse[dict[str, Any]]:
     """获取 NDVI 牧区植被指数数据。
 
     Returns:
@@ -336,4 +337,4 @@ async def get_ndvi(
         ORDER BY year ASC, month ASC
     """
     rows = _query_db(sql, tuple(params))
-    return {"success": True, "data": rows}
+    return ApiResponse(success=True, data=rows)

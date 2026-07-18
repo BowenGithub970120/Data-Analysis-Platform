@@ -8,6 +8,7 @@
  */
 import { registerDashboardLoader } from '@/store/modules/cattle-global'
 import type { OuterTabName } from '@/types/cattle-global'
+import type { CountryAggregatedData } from '@/types/cattle-global/country'
 import { TAB_KEYS } from '../../constants'
 import { aggregateBrazilData } from '@/utils/cattle-global/country-aggregator'
 import { loadArgentinaDataViaAggregator } from '@/utils/cattle-global/argentina-data'
@@ -42,17 +43,18 @@ for (const cid of countryIds) {
         aggregateUSAData(s, e).catch(() => null),
         aggregateClimateData(s && e ? { start: s, end: e } : undefined).catch(() => null)
       ])
+      const data = countryData as CountryAggregatedData
       if (usaExtended) {
-        ;(countryData as any).usaExtended = usaExtended
+        data.usaExtended = usaExtended
       }
       // 将谷物期货数据挂到 usaExtended 上，供 USAFeedComposite 中的 GrainFuturesSection 使用
       if (climateData?.grainFutures?.length) {
-        if (!(countryData as any).usaExtended) {
-          ;(countryData as any).usaExtended = {}
+        if (!data.usaExtended) {
+          data.usaExtended = {} as NonNullable<CountryAggregatedData['usaExtended']>
         }
-        ;(countryData as any).usaExtended.grainFutures = climateData.grainFutures
+        data.usaExtended.grainFutures = climateData.grainFutures
       }
-      return countryData
+      return data
     })
   } else if (cid === TAB_KEYS.AUSTRALIA) {
     // Australia: 通用聚合 + MLA 专属数据
@@ -61,10 +63,11 @@ for (const cid of countryIds) {
         aggregateCountryData(cid, s, e),
         loadAustraliaDashboardData(s, e).catch(() => null)
       ])
+      const data = countryData as CountryAggregatedData
       if (mlaData) {
-        ;(countryData as any).mlaData = mlaData
+        data.mlaData = mlaData as unknown as Record<string, unknown>
       }
-      return countryData
+      return data
     })
   } else {
     registerDashboardLoader(cid, (s, e) => aggregateCountryData(cid, s, e))

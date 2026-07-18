@@ -68,6 +68,8 @@
     <div v-if="activeIndicators.length === 0" class="section-empty">
       <span class="empty-text">请至少选择一个指标</span>
     </div>
+
+    <slot name="ndvi-gee" />
   </ChainSection>
 </template>
 

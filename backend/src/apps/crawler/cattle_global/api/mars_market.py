@@ -9,12 +9,53 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Query
+from pydantic import BaseModel, Field
 
+from backend.src.apps.crawler.cattle_global.api.schemas import ApiResponse
 from backend.src.apps.crawler.cattle_global.db.mars_market_db import MarsMarketDB
 
 router = APIRouter(tags=["MARS 市场数据"])
 
 _db = MarsMarketDB()
+
+
+# ━━━ 数据容器模型 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+class BoxedBeefData(BaseModel):
+    """箱装牛肉分割肉价格数据容器。"""
+
+    items: list[dict[str, Any]] = Field(default_factory=list)
+    series: dict[str, list[dict[str, Any]]] = Field(default_factory=dict)
+    cutout_names: list[str] = Field(default_factory=list)
+    total: int = 0
+
+
+class FeederCattleData(BaseModel):
+    """育肥牛拍卖价格数据容器。"""
+
+    items: list[dict[str, Any]] = Field(default_factory=list)
+    series: dict[str, list[dict[str, Any]]] = Field(default_factory=dict)
+    weight_classes: list[str] = Field(default_factory=list)
+    total: int = 0
+
+
+class WeeklySlaughterData(BaseModel):
+    """周度屠宰数据容器。"""
+
+    items: list[dict[str, Any]] = Field(default_factory=list)
+    series: dict[str, list[dict[str, Any]]] = Field(default_factory=dict)
+    categories: list[str] = Field(default_factory=list)
+    total: int = 0
+
+
+class FeedlotCostData(BaseModel):
+    """育肥成本数据容器。"""
+
+    items: list[dict[str, Any]] = Field(default_factory=list)
+    series: dict[str, list[dict[str, Any]]] = Field(default_factory=dict)
+    cost_types: list[str] = Field(default_factory=list)
+    total: int = 0
 
 
 # ━━━ 箱装牛肉分割肉价格 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -24,7 +65,7 @@ _db = MarsMarketDB()
 async def get_boxed_beef_cutout(
     start: str | None = Query(None, description="起始日期（YYYY-MM-DD）"),
     end: str | None = Query(None, description="结束日期（YYYY-MM-DD）"),
-) -> dict[str, Any]:
+) -> ApiResponse[BoxedBeefData]:
     """查询 USDA MARS Boxed Beef Cutout 分割肉价格。
 
     返回 Choice/Select 等各分割部位的 cutout_value 价格序列（$/cwt）。
@@ -49,13 +90,15 @@ async def get_boxed_beef_cutout(
             }
         )
 
-    return {
-        "success": True,
-        "data": data,
-        "series": {name: series_map[name] for name in sorted(cutout_names)},
-        "cutout_names": sorted(cutout_names),
-        "total": len(data),
-    }
+    return ApiResponse(
+        success=True,
+        data=BoxedBeefData(
+            items=data,
+            series={name: series_map[name] for name in sorted(cutout_names)},
+            cutout_names=sorted(cutout_names),
+            total=len(data),
+        ),
+    )
 
 
 # ━━━ 育肥牛拍卖价格 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -66,7 +109,7 @@ async def get_feeder_cattle_prices(
     start: str | None = Query(None, description="起始日期（YYYY-MM-DD）"),
     end: str | None = Query(None, description="结束日期（YYYY-MM-DD）"),
     weight_class: str | None = Query(None, description="重量段过滤，如 '600-700 lbs'"),
-) -> dict[str, Any]:
+) -> ApiResponse[FeederCattleData]:
     """查询 USDA MARS Feeder Cattle 育肥牛拍卖价格。
 
     返回按重量段分组的加权均价序列（$/cwt）。
@@ -92,13 +135,15 @@ async def get_feeder_cattle_prices(
             }
         )
 
-    return {
-        "success": True,
-        "data": data,
-        "series": {wc: series_map[wc] for wc in sorted(weight_classes)},
-        "weight_classes": sorted(weight_classes),
-        "total": len(data),
-    }
+    return ApiResponse(
+        success=True,
+        data=FeederCattleData(
+            items=data,
+            series={wc: series_map[wc] for wc in sorted(weight_classes)},
+            weight_classes=sorted(weight_classes),
+            total=len(data),
+        ),
+    )
 
 
 # ━━━ 周度屠宰 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -108,7 +153,7 @@ async def get_feeder_cattle_prices(
 async def get_weekly_slaughter(
     start: str | None = Query(None, description="起始日期（YYYY-MM-DD）"),
     end: str | None = Query(None, description="结束日期（YYYY-MM-DD）"),
-) -> dict[str, Any]:
+) -> ApiResponse[WeeklySlaughterData]:
     """查询 USDA MARS Weekly Slaughter 周度屠宰数据。
 
     返回按物种/类别分组的周度屠宰头数序列。
@@ -133,13 +178,15 @@ async def get_weekly_slaughter(
             }
         )
 
-    return {
-        "success": True,
-        "data": data,
-        "series": {cat: series_map[cat] for cat in sorted(categories)},
-        "categories": sorted(categories),
-        "total": len(data),
-    }
+    return ApiResponse(
+        success=True,
+        data=WeeklySlaughterData(
+            items=data,
+            series={cat: series_map[cat] for cat in sorted(categories)},
+            categories=sorted(categories),
+            total=len(data),
+        ),
+    )
 
 
 # ━━━ 育肥成本 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -149,7 +196,7 @@ async def get_weekly_slaughter(
 async def get_feedlot_cost(
     start: str | None = Query(None, description="起始日期（YYYY-MM-DD）"),
     end: str | None = Query(None, description="结束日期（YYYY-MM-DD）"),
-) -> dict[str, Any]:
+) -> ApiResponse[FeedlotCostData]:
     """查询 USDA MARS Feedlot Cost 育肥成本数据。
 
     返回按成本类型分组的育肥成本序列（$/head 和 $/cwt）。
@@ -175,10 +222,12 @@ async def get_feedlot_cost(
             }
         )
 
-    return {
-        "success": True,
-        "data": data,
-        "series": {ct: series_map[ct] for ct in sorted(cost_types)},
-        "cost_types": sorted(cost_types),
-        "total": len(data),
-    }
+    return ApiResponse(
+        success=True,
+        data=FeedlotCostData(
+            items=data,
+            series={ct: series_map[ct] for ct in sorted(cost_types)},
+            cost_types=sorted(cost_types),
+            total=len(data),
+        ),
+    )

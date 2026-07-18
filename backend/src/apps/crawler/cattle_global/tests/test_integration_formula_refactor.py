@@ -35,8 +35,8 @@ from backend.src.apps.crawler.cattle_global.infrastructure.services.china_beef_c
     calculate_all,
 )
 from backend.src.apps.crawler.cattle_global.infrastructure.services.china_beef_config import (
-    CULLING_RATIOS,
     FORECAST_GROWTH_RATES,
+    THEORETICAL_CULL_RATES,
 )
 from backend.src.apps.crawler.cattle_global.infrastructure.services.china_beef_inputs import (
     get_inputs_with_usda_overrides,
@@ -348,22 +348,25 @@ def run_all_checks():
 
     c5_failures = []
 
-    # 验证 calculator 中使用的 6 个比率与 CULLING_RATIOS 一致
+    # 验证 calculator 中使用的 6 个比率与 THEORETICAL_CULL_RATES 一致
+    # THEORETICAL_CULL_RATES 为逐年嵌套 dict，取 2021 年值验证
+    test_year = "2021"
     expected_ratios = {
         "CALF_RATE": 0.55,
         "NORMAL_CULL_RATE": 0.10,
-        "HEIFER_BULL_RATE": 0.50,
+        "HEIFER_RATE": 0.50,
+        "BULL_RATE": 0.50,
         "DAIRY_CULL_RATE": 0.20,
         "BEEF_CULL_RATE": 0.25,
         "FATTENING_OUT_RATE": 0.65,
     }
 
     for key, expected_val in expected_ratios.items():
-        actual_val = CULLING_RATIOS.get(key)
+        actual_val = THEORETICAL_CULL_RATES.get(key, {}).get(test_year)
         if actual_val != expected_val:
-            c5_failures.append(f"  ✗ CULLING_RATIOS['{key}'] = {actual_val}, expected = {expected_val}")
+            c5_failures.append(f"  ✗ THEORETICAL_CULL_RATES['{key}']['{test_year}'] = {actual_val}, expected = {expected_val}")
         else:
-            print(f"  ✓ CULLING_RATIOS['{key}'] = {actual_val}")
+            print(f"  ✓ THEORETICAL_CULL_RATES['{key}']['{test_year}'] = {actual_val}")
 
     # 通过实际计算验证比率被正确使用
     # 使用 2021 年数据验证
@@ -371,28 +374,28 @@ def run_all_checks():
     c_2021 = calc["2021"]
 
     # 理论新生犊牛奶用 = 期初奶用母牛存栏 × CALF_RATE
-    expected_calf_dairy = inp_2021.期初奶用母牛存栏 * CULLING_RATIOS["CALF_RATE"]
+    expected_calf_dairy = inp_2021.期初奶用母牛存栏 * THEORETICAL_CULL_RATES["CALF_RATE"][test_year]
     if not approx_eq(c_2021.理论新生犊牛奶用, expected_calf_dairy):
         c5_failures.append(f"  ✗ 理论新生犊牛奶用={c_2021.理论新生犊牛奶用}, 公式值={expected_calf_dairy}")
     else:
         print(f"  ✓ 理论新生犊牛奶用 = 奶用母牛 × CALF_RATE = {c_2021.理论新生犊牛奶用}")
 
     # 理论奶用母牛淘汰 = 期初奶用母牛存栏 × DAIRY_CULL_RATE
-    expected_dairy_cull = inp_2021.期初奶用母牛存栏 * CULLING_RATIOS["DAIRY_CULL_RATE"]
+    expected_dairy_cull = inp_2021.期初奶用母牛存栏 * THEORETICAL_CULL_RATES["DAIRY_CULL_RATE"][test_year]
     if not approx_eq(c_2021.理论奶用母牛淘汰, expected_dairy_cull):
         c5_failures.append(f"  ✗ 理论奶用母牛淘汰={c_2021.理论奶用母牛淘汰}, 公式值={expected_dairy_cull}")
     else:
         print(f"  ✓ 理论奶用母牛淘汰 = 奶用母牛 × DAIRY_CULL_RATE = {c_2021.理论奶用母牛淘汰}")
 
     # 理论肉用母牛淘汰 = 期初肉用母牛存栏 × BEEF_CULL_RATE
-    expected_beef_cull = inp_2021.期初肉用母牛存栏 * CULLING_RATIOS["BEEF_CULL_RATE"]
+    expected_beef_cull = inp_2021.期初肉用母牛存栏 * THEORETICAL_CULL_RATES["BEEF_CULL_RATE"][test_year]
     if not approx_eq(c_2021.理论肉用母牛淘汰, expected_beef_cull):
         c5_failures.append(f"  ✗ 理论肉用母牛淘汰={c_2021.理论肉用母牛淘汰}, 公式值={expected_beef_cull}")
     else:
         print(f"  ✓ 理论肉用母牛淘汰 = 肉用母牛 × BEEF_CULL_RATE = {c_2021.理论肉用母牛淘汰}")
 
     # 理论育肥公牛出栏 = 期初育肥公牛存栏 × FATTENING_OUT_RATE
-    expected_fat_out = inp_2021.期初育肥公牛存栏 * CULLING_RATIOS["FATTENING_OUT_RATE"]
+    expected_fat_out = inp_2021.期初育肥公牛存栏 * THEORETICAL_CULL_RATES["FATTENING_OUT_RATE"][test_year]
     if not approx_eq(c_2021.理论育肥公牛出栏, expected_fat_out):
         c5_failures.append(f"  ✗ 理论育肥公牛出栏={c_2021.理论育肥公牛出栏}, 公式值={expected_fat_out}")
     else:
@@ -414,11 +417,11 @@ def run_all_checks():
 
     c6_failures = []
 
-    from backend.src.apps.crawler.cattle_global.api.china_beef import (
-        _build_china_table_data,
+    from backend.src.apps.crawler.cattle_global.application.handlers.china_beef_handler import (
+        ChinaBeefHandler,
     )
 
-    table_data = _build_china_table_data()
+    table_data = ChinaBeefHandler()._build_china_table_data()
 
     # 6a: 供需缺口行 isCalculated=true, formula 包含 "牛肉总产量"
     found_gap_row = None
