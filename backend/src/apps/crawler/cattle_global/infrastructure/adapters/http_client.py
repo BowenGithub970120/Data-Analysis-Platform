@@ -131,8 +131,8 @@ class HttpClient:
             except (aiohttp.ClientError, TransientError, asyncio.TimeoutError) as e:
                 last_err = e
                 attempt += 1
-                # 429 needs ~10s; use 12s base with exponential growth capped at 60s
-                wait = min(12 * attempt, 60)
+                # SECEX API needs ~30-60s between requests; use 60s base
+                wait = min(60 * attempt, 120)
                 logger.warning(
                     "HTTP %s %s attempt %d/%d failed: %s; retry in %ds",
                     method,

@@ -54,6 +54,10 @@
 - API: `src/api/market/cattle-global.ts` | Store: `src/store/modules/cattle-global.ts` | Types: `src/types/cattle-global.ts`
 - 既有审计报告: `cattle-global-端到端审计报告.md`、`cattle-global-图表审计报告.md`
 
+## 巴西SECEX数据采集
+- 2026-07-18: 修复API 403 (commit 35134f5, 8ee2b14) — 改用POST /general新版格式, 10s间隔
+- 2026-07-19: 分批采集进行中 — 2018(14388)/2019(10989)/2020(4279)完成, 2021跑中(task rdGsCA), 剩余2022-2025
+
 ## 当前状态
 - vue-tsc: 349 errors | pytest: 6327✅/516skipped | vitest: 1095✅ | 前端any: 744→129(↓83%)
 - 分支: develop | 版本: 3.0.1 | Phase 0-8+因子分析+宏观重构 全部完成 ✅

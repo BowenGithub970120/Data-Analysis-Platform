@@ -116,7 +116,7 @@ async def fetch_brazil_secex(
         end_year = datetime.now().year
 
     client = HttpClient(
-        delay=4.0,
+        delay=30.0,
         max_retries=5,
         timeout=60,
         extra_headers={

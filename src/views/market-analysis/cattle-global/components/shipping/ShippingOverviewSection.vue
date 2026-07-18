@@ -38,9 +38,9 @@
    */
   import { computed } from 'vue'
   import ChainSection from '../charts/ChainSection.vue'
-  import KpiCards from '@/views/market-analysis/shipping/components/KpiCards.vue'
-  import TrendChart from '@/views/market-analysis/shipping/components/TrendChart.vue'
-  import RankingTable from '@/views/market-analysis/shipping/components/RankingTable.vue'
+  import KpiCards from './KpiCards.vue'
+  import TrendChart from './TrendChart.vue'
+  import RankingTable from './RankingTable.vue'
   import type {
     ShippingDashboardData,
     LatestPrice,
