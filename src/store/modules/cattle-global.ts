@@ -49,6 +49,11 @@ export function registerDashboardLoader(tab: OuterTabName, loader: DashboardLoad
   _loaderRegistry.set(tab, loader)
 }
 
+/** @internal 仅用于测试断言 */
+export function __getRegistry(): Array<{ tab: string; loader: DashboardLoader }> {
+  return Array.from(_loaderRegistry.entries()).map(([tab, loader]) => ({ tab, loader }))
+}
+
 export const useCattleGlobalStore = defineStore(
   'cattleGlobal',
   () => {

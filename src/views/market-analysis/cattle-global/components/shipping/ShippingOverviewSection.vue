@@ -12,8 +12,8 @@
 -->
 <template>
   <ChainSection
+    chain="trade-flow"
     title="海运运价看板"
-    icon="ri-ship-line"
     :open="open"
     @update:open="emit('update:open', $event)"
   >
@@ -37,7 +37,7 @@
    * 数据流: store.dashboardData['shipping'] → ShippingDashboard → BaseDashboard → 本组件
    */
   import { computed } from 'vue'
-  import ChainSection from '../dashboard/ChainSection.vue'
+  import ChainSection from '../charts/ChainSection.vue'
   import KpiCards from '@/views/market-analysis/shipping/components/KpiCards.vue'
   import TrendChart from '@/views/market-analysis/shipping/components/TrendChart.vue'
   import RankingTable from '@/views/market-analysis/shipping/components/RankingTable.vue'

@@ -42,9 +42,7 @@ vi.mock('@/store/modules/cattle-global', () => {
 // ── Import after mocks are set up ─────────────────────────────────────────────
 
 import { __getRegistry } from '@/store/modules/cattle-global'
-import {
-  getRegisteredLoaders
-} from '@/views/market-analysis/cattle-global/components/dashboard/dashboard-loaders'
+import { getRegisteredLoaders } from '@/views/market-analysis/cattle-global/components/dashboard/dashboard-loaders'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -55,29 +53,41 @@ function getTabs(): Array<{ tab: string; loader: Function }> {
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
 function getLoader(tabName: string): Function | undefined {
-  return getTabs().find(r => r.tab === tabName)?.loader
+  return getTabs().find((r) => r.tab === tabName)?.loader
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('dashboard-loaders registry', () => {
   describe('registration completeness', () => {
-    it('should register all 11 tabs', () => {
-      expect(getTabs()).toHaveLength(11)
+    it('should register all 12 tabs', () => {
+      expect(getTabs()).toHaveLength(12)
     })
 
     it('should include all expected tab keys', () => {
-      const tabs = getTabs().map(r => r.tab).sort()
+      const tabs = getTabs()
+        .map((r) => r.tab)
+        .sort()
       const expected = [
-        'argentina', 'australia', 'brazil', 'canada', 'climate',
-        'europe', 'global', 'new_zealand', 'pasture', 'uruguay', 'usa'
+        'argentina',
+        'australia',
+        'brazil',
+        'canada',
+        'climate',
+        'europe',
+        'global',
+        'new_zealand',
+        'pasture',
+        'shipping',
+        'uruguay',
+        'usa'
       ].sort()
 
       expect(tabs).toEqual(expected)
     })
 
     it('should have unique tab keys (no duplicates)', () => {
-      const tabs = getTabs().map(r => r.tab)
+      const tabs = getTabs().map((r) => r.tab)
       const unique = new Set(tabs)
       expect(unique.size).toBe(tabs.length)
     })
@@ -112,17 +122,27 @@ describe('dashboard-loaders registry', () => {
   })
 
   describe('getRegisteredLoaders helper', () => {
-    it('should return array of 11 tab names', () => {
+    it('should return array of 12 tab names', () => {
       const loaders = getRegisteredLoaders()
-      expect(loaders).toHaveLength(11)
+      expect(loaders).toHaveLength(12)
       expect(Array.isArray(loaders)).toBe(true)
     })
 
     it('should include all expected tabs', () => {
       const loaders = getRegisteredLoaders()
       const expected = [
-        'brazil', 'argentina', 'uruguay', 'usa', 'canada',
-        'australia', 'new_zealand', 'europe', 'climate', 'global', 'pasture'
+        'brazil',
+        'argentina',
+        'uruguay',
+        'usa',
+        'canada',
+        'australia',
+        'new_zealand',
+        'europe',
+        'climate',
+        'global',
+        'pasture',
+        'shipping'
       ]
       for (const tab of expected) {
         expect(loaders).toContain(tab)
@@ -186,6 +206,12 @@ describe('dashboard-loaders registry', () => {
       expect(loader).toBeDefined()
       expect(typeof loader).toBe('function')
     })
+
+    it('should register shipping loader', () => {
+      const loader = getLoader('shipping')
+      expect(loader).toBeDefined()
+      expect(typeof loader).toBe('function')
+    })
   })
 
   describe('registry structure integrity', () => {
@@ -213,8 +239,18 @@ describe('dashboard-loaders registry', () => {
 
     it('should not register unknown/extra tabs', () => {
       const validTabs = [
-        'brazil', 'argentina', 'uruguay', 'usa', 'canada',
-        'australia', 'new_zealand', 'europe', 'climate', 'global', 'pasture'
+        'brazil',
+        'argentina',
+        'uruguay',
+        'usa',
+        'canada',
+        'australia',
+        'new_zealand',
+        'europe',
+        'climate',
+        'global',
+        'pasture',
+        'shipping'
       ]
       for (const { tab } of getTabs()) {
         expect(validTabs).toContain(tab)
