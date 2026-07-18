@@ -27,6 +27,9 @@ class HttpClient:
         data = await client.get_json("https://api.example.com/data")
         text = await client.get_text("https://example.com/page")
         raw  = await client.get_bytes("https://example.com/file.csv")
+
+    会话管理：内部复用同一个 ClientSession 以提高效率。
+    调用方在完成所有请求后应调用 await client.close() 释放资源。
     """
 
     def __init__(
@@ -35,67 +38,137 @@ class HttpClient:
         max_retries: int = 5,
         timeout: float = 30,
         user_agent: str = "cattle-global/1.0",
+        extra_headers: dict | None = None,
     ) -> None:
         self.delay = delay
         self.max_retries = max_retries
         self.timeout = aiohttp.ClientTimeout(total=timeout)
         self.user_agent = user_agent
+        self.extra_headers = extra_headers or {}
+        self._session: aiohttp.ClientSession | None = None
+        self._headers: dict | None = None
+
+    async def _ensure_session(self) -> aiohttp.ClientSession:
+        """延迟创建并缓存 ClientSession。"""
+        if self._session is None or self._session.closed:
+            connector = aiohttp.TCPConnector(limit=1, force_close=False, enable_cleanup_closed=True)
+            self._headers = {"User-Agent": self.user_agent}
+            self._headers.update(self.extra_headers)
+            self._session = aiohttp.ClientSession(
+                timeout=self.timeout,
+                headers=self._headers,
+                connector=connector,
+            )
+        return self._session
+
+    async def close(self) -> None:
+        """关闭内部 session（调用方在不再使用时调用）。"""
+        if self._session and not self._session.closed:
+            await self._session.close()
+            self._session = None
+
+    def __del__(self) -> None:
+        """Fallback: try to close the session synchronously on GC."""
+        if self._session and not self._session.closed:
+            try:
+                loop = asyncio.get_event_loop()
+                if loop.is_running():
+                    loop.create_task(self._session.close())
+                else:
+                    loop.run_until_complete(self._session.close())
+            except Exception:
+                pass
 
     async def get_text(self, url: str, params: dict | None = None) -> str:
-        r = await self._request("GET", url, params=params)
-        return await r.text()
+        return await self._request_body("GET", url, params=params, as_text=True)
 
     async def get_json(self, url: str, params: dict | None = None) -> Any:
-        r = await self._request("GET", url, params=params)
-        return await r.json()
+        return await self._request_body("GET", url, params=params, as_json=True)
 
     async def get_bytes(self, url: str, params: dict | None = None) -> bytes:
-        r = await self._request("GET", url, params=params)
-        return await r.read()
+        return await self._request_body("GET", url, params=params, as_bytes=True)
 
     async def post_json(self, url: str, params: dict | None = None, json_body: dict | None = None) -> Any:
-        r = await self._request("POST", url, params=params, json_body=json_body)
-        return await r.json()
+        return await self._request_body("POST", url, params=params, json_body=json_body, as_json=True)
 
-    async def _request(
+    async def _request_body(
         self,
         method: str,
         url: str,
         params: dict | None = None,
         json_body: dict | None = None,
-    ) -> aiohttp.ClientResponse:
-        headers = {"User-Agent": self.user_agent}
+        as_text: bool = False,
+        as_json: bool = False,
+        as_bytes: bool = False,
+    ) -> Any:
+        """Execute request with retry and return the parsed body.
+
+        Reads the response body while the session/response context is still
+        open, then returns the parsed result. This avoids the "Connection
+        closed" issue when returning a ClientResponse that has already been
+        released by its context manager.
+        """
         attempt = 0
         last_err: Exception | None = None
 
         while attempt < self.max_retries:
+            session = await self._ensure_session()
             try:
-                async with aiohttp.ClientSession(timeout=self.timeout, headers=headers) as session:
-                    if method == "GET":
-                        async with session.get(url, params=params) as r:
-                            await self._check_status(r, url)
-                            await asyncio.sleep(self.delay)
-                            return r
-                    elif method == "POST":
-                        async with session.post(url, params=params, json=json_body) as r:
-                            await self._check_status(r, url)
-                            await asyncio.sleep(self.delay)
-                            return r
-                    else:
-                        raise ValueError(f"Unsupported method: {method}")
+                if method == "GET":
+                    async with session.get(url, params=params) as r:
+                        await self._check_status(r, url)
+                        body = await self._read_body(r, as_text, as_json, as_bytes)
+                elif method == "POST":
+                    async with session.post(url, params=params, json=json_body) as r:
+                        await self._check_status(r, url)
+                        body = await self._read_body(r, as_text, as_json, as_bytes)
+                else:
+                    raise ValueError(f"Unsupported method: {method}")
+
+                await asyncio.sleep(self.delay)
+                return body
+
             except (aiohttp.ClientError, TransientError, asyncio.TimeoutError) as e:
                 last_err = e
                 attempt += 1
-                wait = min(2**attempt, 30)
+                # 429 needs ~10s; use 12s base with exponential growth capped at 60s
+                wait = min(12 * attempt, 60)
                 logger.warning(
-                    "HTTP %s %s attempt %d/%d failed: %s; retry in %ds", method, url, attempt, self.max_retries, e, wait
+                    "HTTP %s %s attempt %d/%d failed: %s; retry in %ds",
+                    method,
+                    url,
+                    attempt,
+                    self.max_retries,
+                    e,
+                    wait,
                 )
+                # On connection errors, recreate the session
+                if isinstance(e, aiohttp.ClientConnectionError):
+                    await self.close()
                 await asyncio.sleep(wait)
 
         raise RuntimeError(f"Failed after {self.max_retries} retries: {url}; last={last_err}")
 
     @staticmethod
+    async def _read_body(
+        r: aiohttp.ClientResponse,
+        as_text: bool,
+        as_json: bool,
+        as_bytes: bool,
+    ) -> Any:
+        if as_text:
+            return await r.text()
+        if as_json:
+            return await r.json()
+        if as_bytes:
+            return await r.read()
+        raise ValueError("No body reader specified")
+
+    @staticmethod
     async def _check_status(r: aiohttp.ClientResponse, url: str) -> None:
-        if r.status in (429, 500, 502, 503, 504):
+        if r.status in (500, 502, 503, 504):
             raise TransientError(f"HTTP {r.status} for {url}")
+        if r.status == 429:
+            # Rate limited — raise with hint to wait longer
+            raise TransientError(f"HTTP 429 (rate limited) for {url}")
         r.raise_for_status()

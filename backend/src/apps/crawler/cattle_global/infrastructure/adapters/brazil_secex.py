@@ -1,7 +1,13 @@
 """巴西 SECEX Comex Stat 数据获取适配器。
 
-API: https://api-comexstat.mdic.gov.br
+API: https://api-comexstat.mdic.gov.br (POST /general)
 无需 API Key。
+
+请求格式参考 comexr R 包 v0.3.0 (2026-05-21):
+  - POST /general with JSON body: flow, monthDetail, period, filters, details, metrics
+  - metricFreight/metricInsurance/metricCIF 仅 import 可用
+  - metricStatistic 仅 export 可用（import 可选）
+  - 旧格式 /general/{flow}/{year} 已废弃，返回 HTTP 403
 
 迁移自 cattle_global/src/brazil/api.py + fetch_trade.py。
 """
@@ -61,21 +67,33 @@ CATTLE_NCM8 = [
 ]
 
 # 巴西 SECEX 响应列映射
+# API v0.3.0 响应中:
+#   - "ncm" = NCM 描述文本（如 "Carnes desossadas..."），不再返回编码
+#   - "coNcm" = NCM 编码（如 "02013000"）
+#   - "country" = 国家名称文本（如 "Paraguai"），不再是数字编码
+#   - "state" = 州名文本（如 "Minas Gerais"），不再是缩写
+#   - "via" = 运输方式文本（如 "RODOVIARIA"）
+#   - "urf" = 海关单位文本（如 "0917500 - ALF - FOZ DO IGUACU"）
 _RENAME_MAP = {
-    "ncm": "ncm",
-    "state": "state_es",
-    "country": "country_code",
+    "coNcm": "ncm",  # NCM 编码在 coNcm 字段
+    "ncm": "ncm_desc",  # NCM 描述文本
+    "state": "state_es",  # 州名（文本）
+    "country": "country_es",  # 国家名称（文本）
     "metricFOB": "value_usd",
     "metricKG": "weight_kg",
     "metricFreight": "freight_usd",
     "metricInsurance": "insurance_usd",
-    "metricQuantity": "qty_stat",
-    "via": "transport_es",
-    "urf": "customs_office_es",
+    "metricStatistic": "qty_stat",
+    "via": "transport_es",  # 运输方式（文本）
+    "urf": "customs_office_es",  # 海关（文本）
     "year": "year",
     "monthNumber": "month",
     "flow": "flow_es",
 }
+
+# 按 flow 区分的 metrics
+_METRICS_EXPORT = ["metricFOB", "metricKG", "metricStatistic"]
+_METRICS_IMPORT = ["metricFOB", "metricKG", "metricFreight", "metricInsurance"]
 
 
 async def fetch_brazil_secex(
@@ -98,7 +116,15 @@ async def fetch_brazil_secex(
     if end_year is None:
         end_year = datetime.now().year
 
-    client = HttpClient(delay=1.0, max_retries=5, timeout=60)
+    client = HttpClient(
+        delay=4.0,
+        max_retries=5,
+        timeout=60,
+        extra_headers={
+            "Referer": "https://comexstat.mdic.gov.br/",
+            "Origin": "https://comexstat.mdic.gov.br",
+        },
+    )
     conn = sqlite3.connect(source_db_path)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=OFF")
@@ -110,6 +136,28 @@ async def fetch_brazil_secex(
             completed INTEGER DEFAULT 0, row_count INTEGER DEFAULT 0,
             updated_at TEXT,
             PRIMARY KEY (source, dataset, slice_key)
+        )
+    """)
+    # 确保 secex_trade 表存在
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS secex_trade (
+            ncm TEXT,
+            hs6 TEXT,
+            state_es TEXT,
+            transport_es TEXT,
+            customs_office_es TEXT,
+            country_es TEXT,
+            flow_es TEXT,
+            flow_zh TEXT,
+            year INTEGER,
+            month INTEGER,
+            period TEXT,
+            value_usd REAL,
+            weight_kg REAL,
+            qty_stat REAL,
+            freight_usd REAL,
+            insurance_usd REAL,
+            row_hash TEXT
         )
     """)
     conn.commit()
@@ -135,11 +183,26 @@ async def fetch_brazil_secex(
                         continue
 
                     try:
+                        # API v0.3.0: POST /general with JSON body
+                        # metricFreight/metricInsurance only for import
+                        # metricStatistic only for export
+                        period_str = f"{yr}-{mo:02d}"
+                        metrics = _METRICS_EXPORT if flow == "export" else _METRICS_IMPORT
                         payload = await client.post_json(
-                            f"{BASE_URL}/general/{flow}/{yr}",
+                            f"{BASE_URL}/general",
                             json_body={
-                                "month": [str(mo)],
-                                "ncm": [ncm],
+                                "flow": flow,
+                                "monthDetail": True,
+                                "period": {"from": period_str, "to": period_str},
+                                "filters": [{"filter": "ncm", "values": [ncm]}],
+                                "details": [
+                                    "ncm",
+                                    "country",
+                                    "state",
+                                    "via",
+                                    "urf",
+                                ],
+                                "metrics": metrics,
                             },
                         )
 
@@ -158,8 +221,12 @@ async def fetch_brazil_secex(
                         df = pd.DataFrame(rows)
                         df = df.rename(columns={k: v for k, v in _RENAME_MAP.items() if k in df.columns})
                         df["period"] = df["year"].astype(str) + "-" + df["month"].astype(str).str.zfill(2)
-                        df["hs6"] = df["ncm"].str[:6]
-                        df["flow_zh"] = df["flow_es"].map(
+                        # ncm 现在来自 coNcm（编码），hs6 取前 6 位
+                        if "ncm" in df.columns:
+                            df["hs6"] = df["ncm"].str[:6]
+                        else:
+                            df["hs6"] = ""
+                        df["flow_zh"] = df.get("flow_es", pd.Series()).map(
                             {
                                 "export": "出口",
                                 "import": "进口",
@@ -176,7 +243,7 @@ async def fetch_brazil_secex(
                                 "state_es": row.get("state_es"),
                                 "transport_es": row.get("transport_es"),
                                 "customs_office_es": row.get("customs_office_es"),
-                                "country_es": row.get("country_code"),
+                                "country_es": row.get("country_es"),
                                 "flow_es": row.get("flow_es"),
                                 "flow_zh": row.get("flow_zh"),
                                 "year": int(row.get("year", 0)),
@@ -207,6 +274,7 @@ async def fetch_brazil_secex(
                         total_errors += 1
 
     conn.close()
+    await client.close()
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
 
 
@@ -220,7 +288,6 @@ def _upsert_row(conn, table: str, row: dict) -> None:
 
     keys = list(row.keys())
     placeholders = ",".join("?" * len(keys))
-    ",".join(f'"{k}=excluded."{k}"' for k in keys if k != "row_hash")
     cols = ",".join(f'"{k}"' for k in keys)
 
     conn.execute(
