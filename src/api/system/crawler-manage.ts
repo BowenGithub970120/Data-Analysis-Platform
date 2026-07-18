@@ -544,7 +544,7 @@ export const SCRIPT_KEY_TO_SOURCE: Readonly<Record<string, string>> = Object.fre
   pasture_weather_125: 'pasture_weather_125',
   pasture_ndvi: 'pasture_ndvi',
   pasture_pdsi: 'pasture_pdsi',
-  pasture_spei: 'pasture_spei',
+  pasture_spei: 'pasture_spei'
 })
 
 /** 聚合类脚本（run_all / acquire_all），调用 fetch-all 端点。 */
@@ -786,6 +786,17 @@ export type CattleGlobalScriptKey =
   | 'pasture_ndvi'
   | 'pasture_pdsi'
   | 'pasture_spei'
+  | 'scfi'
+  | 'ccfi'
+  | 'cicfi'
+  | 'xsi_c'
+  | 'fbx'
+  | 'signal_ocean'
+  | 'compass_maritime'
+  | 'new_contex'
+  | 'harpex'
+  | 'bdi'
+  | 'bdti'
 
 /** 脚本运行状态 */
 export interface CattleGlobalStatus {
@@ -804,7 +815,7 @@ export interface CattleGlobalCardConfig {
   scriptName: string // 如 "europe/fetch_agri.py"
   targetDb: string // 如 "cattle_europe.db"
   estimatedDuration: string // 如 "2-5min"
-  group: 'core' | 'climate' | 'import'
+  group: 'core' | 'climate' | 'import' | 'shipping'
   disabled: boolean
   disabledReason?: string
   badges: string[] // 如 ["需VPN:127.0.0.1:17891"]
@@ -1205,6 +1216,128 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     disabled: false,
     badges: ['需netCDF4'],
     order: 32
+  },
+  // 海运运价数据源（group: 'shipping'）
+  {
+    key: 'scfi',
+    displayName: '🚢 SCFI 上海出口集装箱运价',
+    scriptName: 'scfi.py',
+    targetDb: 'shipping_freight.db',
+    estimatedDuration: '1-3min',
+    group: 'shipping',
+    disabled: false,
+    badges: [],
+    order: 33
+  },
+  {
+    key: 'ccfi',
+    displayName: '📦 CCFI 中国出口集装箱运价',
+    scriptName: 'ccfi.py',
+    targetDb: 'shipping_freight.db',
+    estimatedDuration: '1-3min',
+    group: 'shipping',
+    disabled: false,
+    badges: [],
+    order: 34
+  },
+  {
+    key: 'cicfi',
+    displayName: '📥 CICFI 中国进口集装箱运价',
+    scriptName: 'cicfi.py',
+    targetDb: 'shipping_freight.db',
+    estimatedDuration: '1-2min',
+    group: 'shipping',
+    disabled: false,
+    badges: [],
+    order: 35
+  },
+  {
+    key: 'xsi_c',
+    displayName: '📊 XSI-C Xeneta集装箱指数',
+    scriptName: 'xsic.py',
+    targetDb: 'shipping_freight.db',
+    estimatedDuration: '2-5min',
+    group: 'shipping',
+    disabled: false,
+    badges: ['可能JS渲染'],
+    order: 36
+  },
+  {
+    key: 'fbx',
+    displayName: '💹 FBX 波罗的海货运指数',
+    scriptName: 'fbx.py',
+    targetDb: 'shipping_freight.db',
+    estimatedDuration: '2-5min',
+    group: 'shipping',
+    disabled: false,
+    badges: ['可能需登录'],
+    order: 37
+  },
+  {
+    key: 'signal_ocean',
+    displayName: '🛳️ Signal Ocean 运价',
+    scriptName: 'signal_ocean.py',
+    targetDb: 'shipping_freight.db',
+    estimatedDuration: '2-5min',
+    group: 'shipping',
+    disabled: false,
+    badges: [],
+    order: 38
+  },
+  {
+    key: 'compass_maritime',
+    displayName: '🧭 Compass Maritime 运价',
+    scriptName: 'compass_maritime.py',
+    targetDb: 'shipping_freight.db',
+    estimatedDuration: '3-8min',
+    group: 'shipping',
+    disabled: false,
+    badges: ['PDF解析'],
+    order: 39
+  },
+  {
+    key: 'new_contex',
+    displayName: '📋 New ConTex 集装箱租船',
+    scriptName: 'new_contex.py',
+    targetDb: 'shipping_freight.db',
+    estimatedDuration: '1-3min',
+    group: 'shipping',
+    disabled: false,
+    badges: [],
+    order: 40
+  },
+  {
+    key: 'harpex',
+    displayName: '⚓ HARPEX 集装箱租船',
+    scriptName: 'harpex.py',
+    targetDb: 'shipping_freight.db',
+    estimatedDuration: '1-3min',
+    group: 'shipping',
+    disabled: false,
+    badges: [],
+    order: 41
+  },
+  {
+    key: 'bdi',
+    displayName: '🏗️ BDI 波罗的海干散货',
+    scriptName: 'bdi.py',
+    targetDb: 'shipping_freight.db',
+    estimatedDuration: '1-3min',
+    group: 'shipping',
+    disabled: false,
+    badges: [],
+    order: 42
+  },
+  {
+    key: 'bdti',
+    displayName: '🛢️ BDTI 波罗的海原油运价',
+    scriptName: 'bdti.py',
+    targetDb: 'shipping_freight.db',
+    estimatedDuration: '1-2min',
+    group: 'shipping',
+    disabled: false,
+    badges: [],
+    order: 43
   }
 ]
 

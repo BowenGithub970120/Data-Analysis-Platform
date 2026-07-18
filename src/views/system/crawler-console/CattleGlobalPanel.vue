@@ -5,7 +5,7 @@
       <div>
         <h2 class="cg-panel__title">🌍 Cattle Global 数据源</h2>
         <p class="cg-panel__subtitle"
-          >{{ CATTLE_GLOBAL_CARDS.length }} 个可用脚本 ·
+          >{{ CATTLE_GLOBAL_CARDS.length }} 个可用脚本 · {{ shippingCards.length }} 个海运 ·
           {{ CATTLE_GLOBAL_UNREACHABLE.length }} 个不可达源 · 状态自动刷新</p
         >
       </div>
@@ -153,6 +153,41 @@
           />
         </div>
       </div>
+
+      <!-- 海运运价 -->
+      <div class="cg-panel__group">
+        <button class="cg-panel__group-header" @click="toggleGroup('shipping')">
+          <svg
+            class="cg-panel__chevron"
+            :class="{ 'is-open': expandedGroups.shipping }"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+          <span class="cg-panel__group-title">🚢 海运运价数据</span>
+          <span class="cg-panel__group-count">{{ shippingCards.length }} 脚本</span>
+        </button>
+        <div v-show="expandedGroups.shipping" class="cg-panel__group-body">
+          <CattleGlobalCard
+            v-for="card in shippingCards"
+            :key="card.key"
+            :config="card"
+            :status="statusMap[card.key] ?? null"
+            :ddd-status="isDDDMode ? (dddStatusMap[card.key] ?? null) : null"
+            :is-ddd-mode="isDDDMode"
+            @start="onStart"
+            @stop="onStop"
+            @clear-logs="onClearLogs"
+          />
+        </div>
+      </div>
     </div>
 
     <!-- 不可达源 -->
@@ -235,16 +270,20 @@
   const importCards = computed(() =>
     CATTLE_GLOBAL_CARDS.filter((c) => c.group === 'import').sort((a, b) => a.order - b.order)
   )
+  const shippingCards = computed(() =>
+    CATTLE_GLOBAL_CARDS.filter((c) => c.group === 'shipping').sort((a, b) => a.order - b.order)
+  )
   const unreachableSources = CATTLE_GLOBAL_UNREACHABLE
 
   // ── 折叠状态 ──
   const expandedGroups = reactive({
     core: true,
     climate: false,
-    import: false
+    import: false,
+    shipping: false
   })
 
-  function toggleGroup(group: 'core' | 'climate' | 'import') {
+  function toggleGroup(group: 'core' | 'climate' | 'import' | 'shipping') {
     expandedGroups[group] = !expandedGroups[group]
   }
 
