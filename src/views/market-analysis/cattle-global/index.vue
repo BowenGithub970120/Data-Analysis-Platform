@@ -113,16 +113,36 @@
     let minDate: string | null = null
     let maxDate: string | null = null
 
-    // 遍历 overview.priceTrend 等常见日期字段
-    const dateFields = [data?.overview?.priceTrend, data?.price?.prices, data?.production?.area]
-    for (const arr of dateFields) {
-      if (!Array.isArray(arr) || arr.length === 0) continue
-      for (const item of arr) {
-        const d = item?.date || item?.report_date || item?.year
-        if (!d) continue
-        const dateStr = typeof d === 'number' ? String(d) : d
-        if (!minDate || dateStr < minDate) minDate = dateStr
-        if (!maxDate || dateStr > maxDate) maxDate = dateStr
+    // ── 海运Tab特殊处理：从 sections 中提取各 series 的日期 ──
+    if (activeTab.value === TAB_KEYS.SHIPPING && data?.sections) {
+      const sections = data.sections as Record<string, { series?: Array<{ data?: Array<{ date: string }> }> }>
+      for (const secKey of Object.keys(sections)) {
+        const sec = sections[secKey]
+        if (!sec?.series) continue
+        for (const s of sec.series) {
+          if (!s?.data?.length) continue
+          for (const pt of s.data) {
+            const d = pt?.date
+            if (!d) continue
+            if (!minDate || d < minDate) minDate = d
+            if (!maxDate || d > maxDate) maxDate = d
+          }
+        }
+      }
+    }
+
+    // 遍历 overview.priceTrend 等常见日期字段（非海运Tab）
+    if (!minDate) {
+      const dateFields = [data?.overview?.priceTrend, data?.price?.prices, data?.production?.area]
+      for (const arr of dateFields) {
+        if (!Array.isArray(arr) || arr.length === 0) continue
+        for (const item of arr) {
+          const d = item?.date || item?.report_date || item?.year
+          if (!d) continue
+          const dateStr = typeof d === 'number' ? String(d) : d
+          if (!minDate || dateStr < minDate) minDate = dateStr
+          if (!maxDate || dateStr > maxDate) maxDate = dateStr
+        }
       }
     }
 

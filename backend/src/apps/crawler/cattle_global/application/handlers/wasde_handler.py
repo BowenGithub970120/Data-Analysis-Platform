@@ -17,6 +17,27 @@ class WasdeHandler:
 
     def __init__(self, source_db_path: str) -> None:
         self._source_db_path = source_db_path
+        self._ensure_tables()
+
+    def _ensure_tables(self) -> None:
+        """确保 wasde_data 表存在（兼容采集器未运行过的场景）。"""
+        try:
+            conn = sqlite3.connect(self._source_db_path)
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS wasde_data (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    date TEXT NOT NULL,
+                    commodity TEXT NOT NULL,
+                    metric TEXT NOT NULL,
+                    value REAL,
+                    unit TEXT,
+                    UNIQUE(date, commodity, metric)
+                )
+            """)
+            conn.commit()
+            conn.close()
+        except Exception as exc:
+            logger.warning("WasdeHandler._ensure_tables: %s", exc)
 
     def get_commodities(self) -> list[str]:
         """获取已采集的品种列表。"""

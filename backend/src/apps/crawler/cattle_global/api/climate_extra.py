@@ -58,8 +58,87 @@ def _resolve_db_path(source: str | None = None) -> str:
     return configured
 
 
+# 表结构定义：当表不存在时自动创建（避免 no such table 500 错误）
+_TABLE_DEFS: dict[str, str] = {
+    "cftc_cot": """
+        CREATE TABLE IF NOT EXISTS cftc_cot (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            report_date TEXT NOT NULL,
+            commodity_code TEXT NOT NULL,
+            commodity_name TEXT,
+            managed_money_long INTEGER, managed_money_short INTEGER,
+            prod_merc_long INTEGER, prod_merc_short INTEGER,
+            other_rept_long INTEGER, other_rept_short INTEGER,
+            total_long INTEGER, total_short INTEGER,
+            UNIQUE(report_date, commodity_code)
+        )
+    """,
+    "nass_crop_progress": """
+        CREATE TABLE IF NOT EXISTS nass_crop_progress (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            commodity TEXT NOT NULL,
+            state_code TEXT NOT NULL,
+            state_name TEXT,
+            year INTEGER NOT NULL,
+            week_ending TEXT,
+            stage TEXT NOT NULL,
+            value REAL,
+            UNIQUE(commodity, state_code, year, week_ending, stage)
+        )
+    """,
+    "us_pdsi_state": """
+        CREATE TABLE IF NOT EXISTS us_pdsi_state (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            state_code TEXT NOT NULL,
+            state_name TEXT,
+            year INTEGER NOT NULL,
+            month INTEGER NOT NULL,
+            pdsi REAL,
+            UNIQUE(state_code, year, month)
+        )
+    """,
+    "pasture_spei": """
+        CREATE TABLE IF NOT EXISTS pasture_spei (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            region TEXT NOT NULL,
+            year INTEGER NOT NULL,
+            month INTEGER NOT NULL,
+            spei REAL,
+            UNIQUE(region, year, month)
+        )
+    """,
+    "pasture_ndvi": """
+        CREATE TABLE IF NOT EXISTS pasture_ndvi (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            region TEXT NOT NULL,
+            year INTEGER NOT NULL,
+            month INTEGER NOT NULL,
+            soil_moisture REAL,
+            evapotranspiration REAL,
+            temp REAL,
+            UNIQUE(region, year, month)
+        )
+    """,
+}
+
+
+def _ensure_tables(db_path: str, table_names: list[str]) -> None:
+    """确保目标表存在（无副作用，已存在则跳过）。"""
+    conn = sqlite3.connect(db_path)
+    try:
+        for name in table_names:
+            ddl = _TABLE_DEFS.get(name)
+            if ddl:
+                conn.execute(ddl)
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def _query_db(sql: str, params: tuple = (), source: str | None = None) -> list[dict[str, Any]]:
     """执行只读查询并返回字典列表。
+
+    会自动确保查询涉及的表存在（避免 no such table 500 错误）。
 
     Args:
         sql: SQL 查询语句
@@ -67,10 +146,17 @@ def _query_db(sql: str, params: tuple = (), source: str | None = None) -> list[d
         source: 数据源名称（如 "nass_pasture_crop"），用于解析 DB 路径。
                 未指定时默认使用 settings.DB_PATH_CLIMATE。
     """
+    import re
+
     db_path = _resolve_db_path(source)
     if not os.path.exists(db_path):
         logger.warning("DB not found at %s (source=%s)", db_path, source or "climate")
         return []
+
+    # 提取 SQL 中的表名并确保表存在
+    table_matches = re.findall(r'\bFROM\s+(\w+)', sql, re.IGNORECASE)
+    table_matches += re.findall(r'\bJOIN\s+(\w+)', sql, re.IGNORECASE)
+    _ensure_tables(db_path, table_matches)
 
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row

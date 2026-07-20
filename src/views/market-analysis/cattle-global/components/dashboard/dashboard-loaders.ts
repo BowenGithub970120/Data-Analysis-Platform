@@ -92,7 +92,7 @@ registerDashboardLoader(TAB_KEYS.PASTURE, async (s, e) => {
 })
 
 // 海运运价 Tab (2026-07-18 新增, V2 Section-based 重构)
-registerDashboardLoader(TAB_KEYS.SHIPPING, async (_s, _e): Promise<ShippingDashboardDataV2> => {
+registerDashboardLoader(TAB_KEYS.SHIPPING, async (s, e): Promise<ShippingDashboardDataV2> => {
   const sectionKeys: ShippingSectionKey[] = [
     'global-dry-bulk',
     'china-europe',
@@ -100,8 +100,12 @@ registerDashboardLoader(TAB_KEYS.SHIPPING, async (_s, _e): Promise<ShippingDashb
     'other-routes'
   ]
 
+  // 将 YYYY-MM-DD 转为 YYYY-MM-DD 格式（已经是，直接透传；s/e 为 null 时传 undefined）
+  const dateStart = s ?? undefined
+  const dateEnd = e ?? undefined
+
   const results = await Promise.all(
-    sectionKeys.map((key) => getShippingSectionData(key))
+    sectionKeys.map((key) => getShippingSectionData(key, dateStart, dateEnd))
   )
 
   const sections = {} as Record<ShippingSectionKey, ShippingDashboardDataV2['sections'][ShippingSectionKey]>
