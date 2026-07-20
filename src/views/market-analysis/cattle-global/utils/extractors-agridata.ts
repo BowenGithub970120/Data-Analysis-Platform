@@ -109,54 +109,43 @@ function groupByMemberState<
 // ── 公开 extractor 函数 ──
 
 /**
- * 从 Agridata 牛肉价格数据中提取活牛价格（product_category = 'liveAnimals'）。
+ * 从 Agridata 牛肉价格数据中提取活牛价格（Young bulls 品类）。
  *
- * 对应 S2 养殖段 —— CountryUpstreamSection 的价格趋势堆积图。
+ * 对应 S2 养殖段 —— CountryUpstreamSection 的价格趋势多线图。
  * 按 member_state_code 分组，每个成员国一条折线。
  *
+ * 注：Agridata /api/beef/prices 返回的 product_category 为具体牛只类型
+ *（Young bulls / Cows / Heifers / Steers / Bulls 等），非 liveAnimals/carcasses
+ * 枚举。选择 Young bulls 作为代表性活牛价格指标。
+ *
  * @param data - Agridata 牛肉价格原始数据
- * @returns PriceSeries 数组（可直接用于 buildStackedLineChart）
+ * @returns PriceSeries 数组（可直接用于 buildMultiLineChart）
  */
 export function extractAgridataLivePrices(data: AgridataBeefPrice[]): PriceSeries[] {
   if (!data || data.length === 0) return []
 
-  const liveAnimals = data.filter((d) => d.product_category === 'liveAnimals')
+  const youngBulls = data.filter((d) => d.product_category === 'Young bulls')
 
-  if (liveAnimals.length === 0) return []
+  if (youngBulls.length === 0) return []
 
-  const series = groupByMemberState(liveAnimals)
+  const series = groupByMemberState(youngBulls)
   return toPriceSeries(series, '€/100Kg', 'Agridata EU', '周度')
 }
 
 /**
- * 从 Agridata 牛肉价格数据中提取胴体价格（product_category = 'carcasses'）。
+ * 从 Agridata 牛肉价格数据中提取胴体价格。
  *
- * 对应 S3 屠宰段 —— CountryMidstreamSection 的价格堆积图。
- * 默认显示 "Adult male indicative price"（成年公牛指示性价格），
- * 若该产品无数据则回退到所有 carcasses 数据。
+ * 对应 S3 屠宰段 —— CountryMidstreamSection 的价格多线图。
+ *
+ * 注：Agridata 仅 /api/beef/prices 提供牛只（live animals）价格，没有独立胴体
+ *（carcasses）价格端点。当前数据集中不存在 carcasses 品类，因此本函数返回
+ * 空数组。后续若接入欧盟其他胴体价格数据源，可在此扩展。
  *
  * @param data - Agridata 牛肉价格原始数据
- * @param preferredProduct - 优先显示的产品名，默认 "Adult male indicative price"
- * @returns PriceSeries 数组
+ * @returns 当前恒为空数组
  */
-export function extractAgridataCarcassPrices(
-  data: AgridataBeefPrice[],
-  preferredProduct: string = 'Adult male indicative price'
-): PriceSeries[] {
-  if (!data || data.length === 0) return []
-
-  const carcasses = data.filter((d) => d.product_category === 'carcasses')
-
-  if (carcasses.length === 0) return []
-
-  // 优先使用指定产品名，若该产品有数据则按产品筛选
-  const preferredData = carcasses.filter((d) => d.product_name === preferredProduct)
-
-  const source = preferredData.length > 0 ? preferredData : carcasses
-  const productLabel = preferredData.length > 0 ? preferredProduct : 'carcasses (all)'
-
-  const series = groupByMemberState(source)
-  return toPriceSeries(series, '€/100Kg', `Agridata EU — ${productLabel}`, '周度')
+export function extractAgridataCarcassPrices(_data: AgridataBeefPrice[]): PriceSeries[] {
+  return []
 }
 
 /**
