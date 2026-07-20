@@ -18,6 +18,7 @@ import { tbl, num, sortByDate, normDate } from './helpers'
 import { fetchCountryTables, fetchCrossSourceData } from './fetcher'
 import { resolveFaoItemName } from './fao-item-dict'
 import { filterByDateRange } from './date-filter'
+import { getSecexTradeSummary } from '@/api/market/cattle-global'
 
 /** 巴西州名缩写 → 中文翻译 */
 const BRAZIL_STATE_NAMES_ZH: Record<string, string> = {
@@ -86,6 +87,26 @@ const CEPEA_INDICATOR_ZH: Record<string, string> = {
   'Bezerro MS Preço': '南马托格罗索犊牛价格',
   'Bezerro MS Peso': '南马托格罗索犊牛体重',
   'Bezerro SP': '圣保罗犊牛价格'
+}
+
+/** SECEX HS6 编码 → 中文名称映射 */
+const SECEX_HS6_LABELS: Record<string, string> = {
+  '010221': '活牛(种用)',
+  '010229': '活牛(非种用)',
+  '010231': '活水牛(种用)',
+  '010239': '活水牛(其他)',
+  '010290': '活牛(其他品种)',
+  '020110': '鲜冷牛肉(胴体)',
+  '020120': '鲜冷牛肉(带骨)',
+  '020130': '鲜冷牛肉(去骨)',
+  '020210': '冻牛肉(胴体)',
+  '020220': '冻牛肉(带骨)',
+  '020230': '冻牛肉(去骨)',
+  '020610': '鲜冷牛杂碎',
+  '020621': '冻牛舌',
+  '020622': '冻牛肝',
+  '020629': '冻牛杂碎(其他)',
+  '160250': '牛肉罐头/制品'
 }
 
 /** 取 IPEA 月度表数据（refdate, value）→ PricePoint[]，按日期升序 */
@@ -341,6 +362,114 @@ function buildB3ContinuousByMonth(
     })
   }
   return result
+}
+
+/**
+ * 聚合 SECEX 月度贸易数据
+ *
+ * 从后端 API 获取按 period/hs6/flow 聚合后的数据，
+ * 按 HS6 分组生成 PriceSeries[]，并计算净出口。
+ *
+ * @param dateStart - 可选日期范围起始
+ * @param dateEnd - 可选日期范围结束
+ * @returns { secexExport, secexImport, secexNetTrade }
+ */
+async function aggregateSecexData(
+  dateStart?: string | null,
+  dateEnd?: string | null
+): Promise<{
+  secexExport: PriceSeries[]
+  secexImport: PriceSeries[]
+  secexNetTrade: PriceSeries[]
+}> {
+  try {
+    const rows = await getSecexTradeSummary({
+      country: 'brazil',
+      date_start: dateStart ?? undefined,
+      date_end: dateEnd ?? undefined
+    })
+
+    if (!rows.length) {
+      return { secexExport: [], secexImport: [], secexNetTrade: [] }
+    }
+
+    // 按 hs6_label + flow 分组
+    const exportByHs6 = new Map<string, PricePoint[]>()
+    const importByHs6 = new Map<string, PricePoint[]>()
+
+    for (const row of rows) {
+      const label = SECEX_HS6_LABELS[row.hs6] || row.hs6
+      const point: PricePoint = { date: row.period, value: row.total_usd }
+
+      if (row.flow === 'export') {
+        if (!exportByHs6.has(label)) exportByHs6.set(label, [])
+        exportByHs6.get(label)!.push(point)
+      } else if (row.flow === 'import') {
+        if (!importByHs6.has(label)) importByHs6.set(label, [])
+        importByHs6.get(label)!.push(point)
+      }
+    }
+
+    // 生成 PriceSeries（按 hs6 分组）
+    const secexExport: PriceSeries[] = []
+    for (const [name, data] of exportByHs6) {
+      if (data.length > 0) {
+        secexExport.push({
+          name,
+          data: sortByDate(data),
+          unit: '',
+          frequency: '月度',
+          source: 'SECEX'
+        })
+      }
+    }
+
+    const secexImport: PriceSeries[] = []
+    for (const [name, data] of importByHs6) {
+      if (data.length > 0) {
+        secexImport.push({
+          name,
+          data: sortByDate(data),
+          unit: '',
+          frequency: '月度',
+          source: 'SECEX'
+        })
+      }
+    }
+
+    // 计算净出口：按 period 对齐 export 和 import 的总额
+    const netByPeriod = new Map<string, { exp: number; imp: number }>()
+    for (const row of rows) {
+      if (!netByPeriod.has(row.period)) {
+        netByPeriod.set(row.period, { exp: 0, imp: 0 })
+      }
+      const slot = netByPeriod.get(row.period)!
+      if (row.flow === 'export') slot.exp += row.total_usd
+      else if (row.flow === 'import') slot.imp += row.total_usd
+    }
+
+    const netData: PricePoint[] = []
+    for (const [period, v] of netByPeriod) {
+      netData.push({ date: period, value: v.exp - v.imp })
+    }
+
+    const secexNetTrade: PriceSeries[] =
+      netData.length > 0
+        ? [
+            {
+              name: '净出口',
+              data: sortByDate(netData),
+              unit: 'USD',
+              frequency: '月度',
+              source: 'SECEX'
+            }
+          ]
+        : []
+
+    return { secexExport, secexImport, secexNetTrade }
+  } catch {
+    return { secexExport: [], secexImport: [], secexNetTrade: [] }
+  }
 }
 
 /**
@@ -704,6 +833,12 @@ export async function aggregateBrazilData(
   // 同月连续合约（按月份代码聚合同月所有年份合约，拼接为一条跨年 K 线）
   const b3ContinuousByMonth = buildB3ContinuousByMonth(b3ContractGroups)
 
+  // ── 10. SECEX 月度贸易数据 ──
+  const { secexExport, secexImport, secexNetTrade } = await aggregateSecexData(
+    dateStart,
+    dateEnd
+  )
+
   return {
     warnings,
     faoPriceUsd: faoPriceUsd.map((s) => ({
@@ -734,6 +869,9 @@ export async function aggregateBrazilData(
       ...s,
       data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
     })),
+    secexExport,
+    secexImport,
+    secexNetTrade,
     stateSlaughterQuantity: stateSlaughterQuantity.map((s) => ({
       ...s,
       data: filterByDateRange(s.data, dateStart, dateEnd, 'date')

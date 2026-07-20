@@ -69,6 +69,8 @@ from backend.src.apps.crawler.cattle_global.api.us_drought import (
 from backend.src.apps.crawler.cattle_global.api.usda_market_price import (
     router as usda_market_price_router,
 )
+# T03: Shipping 路由（挂载在 cattle_global /shipping 前缀下）
+from backend.src.apps.crawler.cattle_global.shipping.api import router as shipping_router
 
 __all__ = [
     "router",
@@ -88,4 +90,5 @@ __all__ = [
     "sample_uruguay_dressing_router",
     "us_drought_router",
     "usda_market_price_router",
+    "shipping_router",
 ]

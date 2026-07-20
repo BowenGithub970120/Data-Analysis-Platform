@@ -115,6 +115,7 @@ async def fetch_brazil_secex(
     if end_year is None:
         end_year = datetime.now().year
 
+    # SECEX API 限流严格(429)，原 delay=10s 易触发；延长至30s提升成功率
     client = HttpClient(
         delay=30.0,
         max_retries=5,
@@ -164,6 +165,7 @@ async def fetch_brazil_secex(
     total_inserted = 0
     total_skipped = 0
     total_errors = 0
+    consecutive_failures = 0
 
     for yr in range(start_year, end_year + 1):
         for mo in range(1, 13):
@@ -207,13 +209,13 @@ async def fetch_brazil_secex(
 
                         rows = payload.get("data", {}).get("list", [])
                         if not rows:
-                            conn.execute(
-                                "INSERT INTO fetch_state(source,dataset,slice_key,completed,row_count,updated_at) "
-                                "VALUES(?,?,?,1,0,datetime('now')) "
-                                "ON CONFLICT(source,dataset,slice_key) DO UPDATE SET completed=1,row_count=0,updated_at=datetime('now')",
-                                ("secex_brazil", "general", slice_key),
+                            # HTTP 200 但空 list：可能是该 NCM 当月确无贸易，也可能是
+                            # 限流返回的假空响应。为杜绝"假完成"漏采，不标记 completed，
+                            # 留待后续重跑复核。空响应不计入连续失败（真无数据不该触发熔断）。
+                            logger.debug(
+                                "secex %d-%02d %s %s: empty response, deferring (not marked complete)",
+                                yr, mo, ncm, flow,
                             )
-                            conn.commit()
                             total_skipped += 1
                             continue
 
@@ -260,12 +262,21 @@ async def fetch_brazil_secex(
                         )
                         conn.commit()
                         total_inserted += n
+                        consecutive_failures = 0
 
                         logger.debug("secex %d-%02d %s %s: %d rows", yr, mo, ncm, flow, n)
 
                     except Exception as e:
                         logger.warning("secex %d-%02d %s %s failed: %s", yr, mo, ncm, flow, e)
                         total_errors += 1
+                        consecutive_failures += 1
+                        if consecutive_failures >= 5:
+                            logger.warning(
+                                "连续 %d 次失败，疑似 SECEX 限流；暂停 30 分钟自愈后继续",
+                                consecutive_failures,
+                            )
+                            await asyncio.sleep(1800)
+                            consecutive_failures = 0
 
     conn.close()
     await client.close()

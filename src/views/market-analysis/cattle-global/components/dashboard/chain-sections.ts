@@ -74,9 +74,18 @@ import ChinaBeefSection from '../global/ChinaBeefSection.vue'
 // ── P0: WASDE 供需报告 section (2026-07-17 新增) ──
 import WasdeSection from '../../sections/global/WasdeSection.vue'
 
-// ── 海运运价 section 组件（lazy-load）──
-const ShippingOverviewSection = defineAsyncComponent(
-  () => import('../shipping/ShippingOverviewSection.vue')
+// ── 海运运价 section 组件（lazy-load, V2 四个Section）──
+const GlobalDryBulkSection = defineAsyncComponent(
+  () => import('../shipping/GlobalDryBulkSection.vue')
+)
+const ChinaEuropeSection = defineAsyncComponent(
+  () => import('../shipping/ChinaEuropeSection.vue')
+)
+const ChinaUSSection = defineAsyncComponent(
+  () => import('../shipping/ChinaUSSection.vue')
+)
+const OtherRoutesSection = defineAsyncComponent(
+  () => import('../shipping/OtherRoutesSection.vue')
 )
 
 // ── Phase 1: 全球气候指数 section 组件 ──
@@ -601,14 +610,35 @@ export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 /**
- * 海运运价看板 (1 段: 运价概览)
+ * 海运运价看板 V2 (4 个 Section: 全球干散货 / 中-欧 / 中-美 / 其他航线)
  */
 export const SHIPPING_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
-    key: 'overview',
+    key: 'global-dry-bulk',
     chain: 'overview',
-    title: '运价看板',
+    title: 'S1 全球干散货 — 波罗的海指数+CDFI',
     defaultOpen: true,
-    component: ShippingOverviewSection
+    component: GlobalDryBulkSection
+  },
+  {
+    key: 'china-europe',
+    chain: 'trade-flow',
+    title: 'S2 中-欧航线 — 进口+出口+期货',
+    defaultOpen: true,
+    component: ChinaEuropeSection
+  },
+  {
+    key: 'china-us',
+    chain: 'trade-flow',
+    title: 'S3 中-美航线 — 进口+出口运价',
+    defaultOpen: true,
+    component: ChinaUSSection
+  },
+  {
+    key: 'other-routes',
+    chain: 'trade-flow',
+    title: 'S4 其他航线 — 南美/澳新/日韩/东南亚/非洲',
+    defaultOpen: true,
+    component: OtherRoutesSection
   }
 ])

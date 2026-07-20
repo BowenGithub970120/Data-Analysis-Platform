@@ -84,7 +84,7 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
 
     # ━━━ 构造 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-    def __init__(self, db_session: Session) -> None:
+    def __init__(self, db_session: Session | None = None) -> None:
         self._session = db_session
 
     # ━━━ 外部数据获取钩子（子类可覆盖）━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -454,6 +454,8 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         Returns:
             CrawlCheckpoint 或 None（首次采集）
         """
+        if self._session is None:
+            return None
         orm = (
             self._session.query(CrawlCheckpointORM)
             .filter_by(source_name=self.source_name, table_name=table_name)
@@ -487,6 +489,8 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
             total_rows: 源 DB 当前行数（绝对值，非累加）
             extra_state: 额外状态 JSON
         """
+        if self._session is None:
+            return
         orm = (
             self._session.query(CrawlCheckpointORM)
             .filter_by(source_name=self.source_name, table_name=table_name)

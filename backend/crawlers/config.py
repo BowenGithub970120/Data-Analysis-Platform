@@ -157,6 +157,16 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "tencent_secret_id": "",
         "tencent_secret_key": "",
     },
+    "cattle_global": {
+        "enabled": False,
+        "sources": {
+            "cicfi": {"schedule": "weekly", "day": "thursday", "time": "09:00", "enabled": True},
+            "scfi": {"schedule": "weekly", "day": "friday", "time": "15:30", "enabled": True},
+            "ccfi": {"schedule": "weekly", "day": "friday", "time": "15:35", "enabled": True},
+            "bdi": {"schedule": "daily", "time": "09:00", "enabled": True},
+            "bdti": {"schedule": "daily", "time": "09:05", "enabled": True},
+        },
+    },
 }
 
 

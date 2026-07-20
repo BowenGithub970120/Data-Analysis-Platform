@@ -13,7 +13,7 @@ import type { ClimateData } from '@/types/cattle-global/climate'
 import type { GlobalAggregatedData } from '@/types/cattle-global/global'
 import type { ArgentinaDashboardData } from '@/utils/cattle-global/argentina-data'
 import type { AustraliaDashboardData } from '@/utils/cattle-global/australia-data'
-import type { ShippingDashboardData } from '@/types/shipping'
+import type { ShippingDashboardData, ShippingDashboardDataV2 } from '@/types/shipping'
 
 /**
  * Dashboard 数据联合类型 —— 各 Tab loader 返回的具体类型之一。
@@ -23,6 +23,7 @@ import type { ShippingDashboardData } from '@/types/shipping'
  * - CountryAggregatedData: 乌拉圭/美国/加拿大/澳大利亚/新西兰/欧盟 Tab
  * - ClimateData: 气候 / 牧区 Tab
  * - GlobalAggregatedData: 全球供需平衡表 Tab
+ * - ShippingDashboardData / ShippingDashboardDataV2: 海运运价 Tab
  * - null: 加载失败或未加载
  */
 export type DashboardData =
@@ -33,6 +34,7 @@ export type DashboardData =
   | ClimateData
   | GlobalAggregatedData
   | ShippingDashboardData
+  | ShippingDashboardDataV2
   | null
 
 /** Tab loader 函数签名 */

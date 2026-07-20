@@ -838,6 +838,9 @@ class CrawlerScheduler:
             "sunday": 6,
         }
 
+        # Shipping 数据源名称（用于路由到 _run_shipping_fetch）
+        _shipping_sources: set[str] = {"cicfi", "scfi", "ccfi", "bdi", "bdti"}
+
         registered = 0
         for source_name, source_cfg in sources_cfg.items():
             if not source_cfg.get("enabled", True):
@@ -846,9 +849,16 @@ class CrawlerScheduler:
             schedule_type = source_cfg.get("schedule", "daily")
             job_time = source_cfg.get("time", "09:00")
 
+            # 选择 job 函数：shipping 源用 _run_shipping_fetch，否则用 _run_cattle_job
+            is_shipping = source_name.lower() in _shipping_sources
+            if is_shipping:
+                job_func = self._run_shipping_fetch
+            else:
+                job_func = self._run_cattle_job
+
             try:
                 if schedule_type == "daily":
-                    schedule.every().day.at(job_time).do(self._run_cattle_job, source_name=source_name)
+                    schedule.every().day.at(job_time).do(job_func, source_name=source_name)
                     logger.info("Cattle Global daily job: %s at %s", source_name, job_time)
                     registered += 1
 
@@ -857,7 +867,7 @@ class CrawlerScheduler:
                     _day_num = day_map.get(day_name.lower(), 0)
                     job = schedule.every()
                     job = getattr(job, day_name.lower())
-                    job.at(job_time).do(self._run_cattle_job, source_name=source_name)
+                    job.at(job_time).do(job_func, source_name=source_name)
                     logger.info(
                         "Cattle Global weekly job: %s every %s at %s",
                         source_name,
@@ -868,7 +878,7 @@ class CrawlerScheduler:
 
                 elif schedule_type == "monthly":
                     day_of_month = source_cfg.get("day_of_month", 1)
-                    _schedule_monthly_cattle_job(source_name, day_of_month, job_time, self._run_cattle_job)
+                    _schedule_monthly_cattle_job(source_name, day_of_month, job_time, job_func)
                     logger.info(
                         "Cattle Global monthly job: %s day %d at %s",
                         source_name,
@@ -888,6 +898,91 @@ class CrawlerScheduler:
                 logger.error("Cattle Global failed to register job for %s: %s", source_name, exc)
 
         logger.info("Cattle Global registered %d scheduled jobs", registered)
+
+    def _run_shipping_fetch(self, source_name: str) -> None:
+        """执行单个 Shipping 数据源采集任务（通过 cattle_global Collector）。
+
+        流程：
+        1. 记录开始日志
+        2. 通过 COLLECTOR_REGISTRY 获取对应采集器
+        3. 执行采集并记录结果
+        4. 异常时 logging.ERROR
+        """
+        import asyncio
+
+        started_at = datetime.utcnow()
+        self._append_log(f"shipping:{source_name}", f"Starting fetch for {source_name}")
+        logger.info("Shipping: starting fetch for %s", source_name)
+
+        rows_inserted = 0
+        error_message: str | None = None
+        status = "success"
+
+        try:
+            result = asyncio.run(self._run_shipping_async(source_name))
+            rows_inserted = result.get("rows_inserted", 0)
+            status = result.get("status", "success")
+            error_message = result.get("error")
+
+            completed_at = datetime.utcnow()
+            duration = (completed_at - started_at).total_seconds()
+            self._append_log(
+                f"shipping:{source_name}",
+                f"Completed: {rows_inserted} rows, {duration:.1f}s",
+            )
+            logger.info(
+                "Shipping: fetch completed for %s: %d rows, %.1fs",
+                source_name,
+                rows_inserted,
+                duration,
+            )
+
+        except Exception as exc:
+            completed_at = datetime.utcnow()
+            status = "failed"
+            error_message = str(exc)
+            logger.exception("Shipping: fetch failed for %s", source_name)
+            self._append_log(
+                f"shipping:{source_name}",
+                f"Failed: {type(exc).__name__}: {exc}",
+            )
+
+    async def _run_shipping_async(self, source_name: str) -> dict:
+        """异步执行 Shipping 数据采集（通过 cattle_global Collector）。
+
+        从 COLLECTOR_REGISTRY 获取对应采集器，调用 _fetch_external 完成采集。
+
+        Args:
+            source_name: 数据源名称（小写，如 cicfi/scfi/ccfi/bdi/bdti）
+
+        Returns:
+            {"status": str, "rows_inserted": int, "error": str | None}
+        """
+        from backend.src.apps.crawler.cattle_global.shipping.infrastructure.collectors import COLLECTOR_REGISTRY
+
+        if source_name not in COLLECTOR_REGISTRY:
+            return {
+                "status": "failed",
+                "rows_inserted": 0,
+                "error": f"Unknown shipping source: {source_name}",
+            }
+
+        try:
+            collector_cls = COLLECTOR_REGISTRY[source_name]
+            collector = collector_cls()
+            fetch_result = await collector._fetch_external(full_refresh=False)
+
+            return {
+                "status": "success" if fetch_result.success else "failed",
+                "rows_inserted": fetch_result.rows_inserted,
+                "error": None if fetch_result.success else f"{fetch_result.rows_errors} errors",
+            }
+        except Exception as exc:
+            return {
+                "status": "failed",
+                "rows_inserted": 0,
+                "error": str(exc),
+            }
 
     def _run_cattle_job(self, source_name: str) -> None:
         """执行单个 Cattle Global 数据源采集任务。

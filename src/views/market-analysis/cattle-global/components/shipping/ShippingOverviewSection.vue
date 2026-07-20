@@ -65,24 +65,9 @@
     return props.data?.latestPrices ?? []
   })
 
-  // ── 趋势图：prices 需要 ShippingPrice[]，这里从 latestPrices 衍生（仅 KPI 卡片的路线） ──
-  // 注：TrendChart 需要真实的历史运价数据 (ShippingPrice[])，而非 LatestPrice[]。
-  //     当前 loader 只加载了 latestPrices + routes + stats。
-  //     如需完整趋势图，loader 需额外调用 getPrices() 拉取历史数据。
-  //     此处先传空数组，后续可扩展。
+  // ── 趋势图：直接透传历史运价数据 ──
   const trendPrices = computed<ShippingPrice[]>(() => {
-    // 将 LatestPrice 映射为 ShippingPrice 格式（单点数据，用于简化展示）
-    return (props.data?.latestPrices ?? []).map((p) => ({
-      routeId: p.routeId,
-      routeCode: p.routeCode,
-      routeName: p.routeName,
-      source: p.source,
-      priceDate: p.priceDate,
-      indexValue: p.indexValue,
-      prevValue: p.prevValue,
-      changePct: p.changePct,
-      unit: p.unit
-    }))
+    return props.data?.prices ?? []
   })
 
   const routes = computed<ShippingRoute[]>(() => {

@@ -101,6 +101,9 @@ from backend.src.apps.crawler.cattle_global.api.sample_data import (
 from backend.src.apps.crawler.cattle_global.api.sample_data import (
     usa_router as sample_usa_nass_router,
 )
+from backend.src.apps.crawler.cattle_global.api.secex_router import (
+    router as secex_router,
+)
 from backend.src.apps.crawler.cattle_global.api.schemas import (
     AllStatusResponse,
     ApiResponse,
@@ -189,6 +192,14 @@ router.include_router(wasde_router)
 router.include_router(gee_ndvi_router)
 # GRACE 地下水储量
 router.include_router(grace_router)
+# SECEX 巴西月度贸易数据
+router.include_router(secex_router)
+# T03: Shipping 海运运价路由（从独立 /api/v1/shipping 迁移至 /api/v1/cattle-global/shipping）
+from backend.src.apps.crawler.cattle_global.shipping.api import router as shipping_router
+from backend.src.apps.crawler.cattle_global.shipping.api import excel_router as shipping_excel_router
+
+router.include_router(shipping_router, prefix="/shipping")
+router.include_router(shipping_excel_router, prefix="/shipping")
 
 # WebSocket 连接管理
 _active_ws_connections: set[WebSocket] = set()

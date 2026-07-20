@@ -60,6 +60,8 @@ const API = {
   GRACE_SERIES: '/grace/series',
   GRACE_SUMMARY: '/grace/summary',
   GRACE_TREND: (region: string) => `/grace/trend/${region}`,
+  // SECEX 月度贸易数据
+  SECEX_TRADE_SUMMARY: '/secex/trade-summary',
   // 采样端点
   SAMPLE_USA_NASS: '/usa/nass-cattle-data/sample',
   SAMPLE_EUROPE_MEAT: '/europe/meat-prod/sample',
@@ -784,6 +786,36 @@ export async function getWasdeData(
 export async function getWasdeStockToUse(commodity: string): Promise<WasdeStockToUsePoint[]> {
   const res = await api.get<WasdeApiResponse<WasdeStockToUseData>>(
     API.WASDE_STOCK_TO_USE(commodity)
+  )
+  if (!res.success || !res.data) return []
+  return res.data.data ?? []
+}
+
+// ── SECEX 月度贸易数据 ─────────────────────────────────────────────────────────
+
+/** SECEX trade-summary 响应中的单行数据 */
+export interface SecexTradeRow {
+  period: string
+  hs6: string
+  flow: string
+  total_usd: number
+}
+
+/** SECEX trade-summary API 响应 */
+export interface SecexTradeSummaryResponse {
+  data: SecexTradeRow[]
+}
+
+/**
+ * 获取 SECEX 巴西月度贸易汇总数据
+ * GET /api/v1/cattle-global/secex/trade-summary
+ */
+export async function getSecexTradeSummary(
+  params: { country?: string; date_start?: string; date_end?: string } = {}
+): Promise<SecexTradeRow[]> {
+  const res = await api.get<ApiResponse<SecexTradeSummaryResponse>>(
+    API.SECEX_TRADE_SUMMARY,
+    buildQuery(params as Record<string, unknown>)
   )
   if (!res.success || !res.data) return []
   return res.data.data ?? []

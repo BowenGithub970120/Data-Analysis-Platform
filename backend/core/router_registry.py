@@ -193,7 +193,6 @@ _DDD_ROUTER_MODULES: list[str] = [
     "backend.src.apps.futures_discount.api.controllers",
     "backend.src.apps.ollama.api.controllers",
     "backend.src.apps.llm_settings.api.controllers",
-    "backend.src.apps.shipping.api.router",
 ]
 
 

@@ -34,6 +34,30 @@
       :option="comtradeBeefNetTradeOption"
       height="360px"
     />
+    <!-- SECEX 月度出口额 堆叠面积图 -->
+    <ChartTableCard
+      v-if="secexExportOption"
+      title="巴西牛肉月度出口额（SECEX）"
+      :meta="{ frequency: '月度', source: 'SECEX', unit: 'USD' }"
+      :option="secexExportOption"
+      height="360px"
+    />
+    <!-- SECEX 月度进口额 堆叠面积图 -->
+    <ChartTableCard
+      v-if="secexImportOption"
+      title="巴西牛肉月度进口额（SECEX）"
+      :meta="{ frequency: '月度', source: 'SECEX', unit: 'USD' }"
+      :option="secexImportOption"
+      height="360px"
+    />
+    <!-- SECEX 月度净出口 面积折线图 -->
+    <ChartTableCard
+      v-if="secexNetTradeOption"
+      title="巴西牛肉月度净出口（SECEX）"
+      :meta="{ frequency: '月度', source: 'SECEX', unit: 'USD' }"
+      :option="secexNetTradeOption"
+      height="360px"
+    />
   </ChainSection>
 </template>
 
@@ -87,11 +111,46 @@
     })
   })
 
+  const secexExportOption = computed(() => {
+    const d = props.data
+    if (!d || !d.secexExport?.length) return null
+    return buildStackedLineChart(d.secexExport, '', {
+      frequency: '月度',
+      source: 'SECEX',
+      unit: 'USD'
+    })
+  })
+
+  const secexImportOption = computed(() => {
+    const d = props.data
+    if (!d || !d.secexImport?.length) return null
+    return buildStackedLineChart(d.secexImport, '', {
+      frequency: '月度',
+      source: 'SECEX',
+      unit: 'USD'
+    })
+  })
+
+  const secexNetTradeOption = computed(() => {
+    const d = props.data
+    if (!d || !d.secexNetTrade?.length) return null
+    const series = d.secexNetTrade[0]
+    if (!series?.data?.length) return null
+    return buildAreaChart(series.data, '', undefined, {
+      frequency: '月度',
+      source: 'SECEX',
+      unit: 'USD'
+    })
+  })
+
   const chartCount = computed(() => {
     let n = 0
     if (comtradeBeefExportOption.value) n++
     if (comtradeBeefImportOption.value) n++
     if (comtradeBeefNetTradeOption.value) n++
+    if (secexExportOption.value) n++
+    if (secexImportOption.value) n++
+    if (secexNetTradeOption.value) n++
     return n
   })
 </script>

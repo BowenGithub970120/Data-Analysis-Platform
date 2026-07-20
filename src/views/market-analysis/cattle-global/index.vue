@@ -18,6 +18,17 @@
           >气候与 ENSO 指标</span
         >
       </div>
+      <el-button
+        v-if="activeTab === TAB_KEYS.SHIPPING"
+        :icon="Upload"
+        :loading="isInitializing"
+        size="small"
+        type="default"
+        class="cgv2-init-btn"
+        @click="handleInitShipping"
+      >
+        更新数据
+      </el-button>
       <el-dropdown
         trigger="click"
         :disabled="isExporting"
@@ -58,7 +69,8 @@
 
   import { ref, computed, onMounted, watch } from 'vue'
   import dayjs from 'dayjs'
-  import { Download, PictureFilled, Document, Memo } from '@element-plus/icons-vue'
+  import { Download, Upload, PictureFilled, Document, Memo } from '@element-plus/icons-vue'
+  import { ElMessage } from 'element-plus'
   import type { OuterTabName } from '@/types/cattle-global'
   import { isDataStale as checkStale } from '@/utils/cattle-global/formatters'
   import { useCattleGlobalStore } from '@/store/modules/cattle-global'
@@ -169,6 +181,26 @@
   const { isExporting, handleExportCommand } = useExport(exportRef, () => activeTabLabel.value)
 
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // 海运数据初始化（一键入库）
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  const isInitializing = ref(false)
+
+  async function handleInitShipping(): Promise<void> {
+    isInitializing.value = true
+    try {
+      const { initShippingData } = await import('@/api/market/shipping')
+      await initShippingData()
+      ElMessage.success('海运数据更新成功')
+    } catch (error: any) {
+      const msg = error?.message || '海运数据更新失败'
+      ElMessage.error(msg)
+    } finally {
+      isInitializing.value = false
+    }
+  }
+
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
   onMounted(async () => {
     initDateRange()
@@ -236,6 +268,11 @@
   .cgv2-export-dropdown {
     flex-shrink: 0;
     margin-left: auto;
+  }
+
+  .cgv2-init-btn {
+    flex-shrink: 0;
+    margin-right: 8px;
   }
 
   .cgv2-export-icon {

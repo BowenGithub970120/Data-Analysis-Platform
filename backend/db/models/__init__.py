@@ -57,9 +57,10 @@ from backend.db.models.notification import (  # noqa: F401
 from backend.db.models.paper_trade import PaperAccount, PaperOrder, PaperPosition  # noqa: F401
 from backend.db.models.prompt_template import PromptTemplate  # noqa: F401
 from backend.db.models.reconciliation import ForecastReconciliation  # noqa: F401
-from backend.db.models.shipping.shipping_crawl_log import ShippingCrawlLogORM  # noqa: F401
-from backend.db.models.shipping.shipping_price import ShippingPriceORM  # noqa: F401
-from backend.db.models.shipping.shipping_route import ShippingRouteORM  # noqa: F401
+# Shipping ORM 已迁移至 backend/src/apps/crawler/cattle_global/shipping/db/models.py
+# from backend.db.models.shipping.shipping_crawl_log import ShippingCrawlLogORM  # noqa: F401
+# from backend.db.models.shipping.shipping_price import ShippingPriceORM  # noqa: F401
+# from backend.db.models.shipping.shipping_route import ShippingRouteORM  # noqa: F401
 from backend.db.models.strategy import Strategy, StrategyVersion  # noqa: F401
 from backend.db.models.workflow import WorkflowNodeOutputORM, WorkflowORM, WorkflowRunORM  # noqa: F401
 from backend.db.models.workflow_log import WorkflowLogORM  # noqa: F401

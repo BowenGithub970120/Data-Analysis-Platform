@@ -50,9 +50,26 @@
 
 ## Cattle-Global 模块
 - 前端: `src/views/market-analysis/cattle-global/` ~100+ Vue文件，多国Dashboard(Brazil/Argentina/Australia/USA/Global/Climate/Pasture)
-- 后端: `backend/src/apps/crawler/cattle_global/` DDD结构 + 多DB(cattle_global/cattle_climate/cattle_usa/cattle_fao)
+- 后端: `backend/src/apps/crawler/cattle_global/` DDD结构 + 多DB
 - API: `src/api/market/cattle-global.ts` | Store: `src/store/modules/cattle-global.ts` | Types: `src/types/cattle-global.ts`
 - 既有审计报告: `cattle-global-端到端审计报告.md`、`cattle-global-图表审计报告.md`
+
+### 数据资产盘点（2026-07-20 实测，已落库 `data/cattle_global/`）
+- **SECEX 贸易(牛肉产业链-贸易环)**: `cattle_brazil.db.secex_trade` — 34个NCM8位×2flow，按hs6聚合。非全量SECEX，仅牛肉产业链(活牛/牛肉/杂碎/制品/生皮)
+- **牛产业链上游/下游(远比SECEX丰富，已落库)**:
+  - `cattle_brazil.db`: cepea_precos(CEPEA价格:活牛/牛肉/饲料), ibge_slaughter_*(IBGE屠宰月/州), ipea_abate12_*(IPEA屠宰细分), b3_bgi_futures(B3活牛期货)
+  - `cattle_usa.db`(47表): usda_cattle_inventory/cows/heifers/steers/feeding(存栏/母牛/后备/阉牛/育肥), usda_cattle_slaughter/usda_slaughter_*(屠宰), nass_cold_storage(冷库), usda_livestock_prices/wholesale_prices(价格), usda_dairy_*(乳制品), mars_*(欧盟气象:boxbeef/feeder/feedlot), ers_feed_grains/ers_livestock_outlook(饲料谷物/畜牧展望), nass_cattle_inventory/cold_storage(NASS普查), grain_futures隐含于climate
+  - `cattle_fao.db`(7表): fao_production_crops_livestock_*(FAO全球生产:作物+畜牧), fao_prices(FAO价格)
+- **天气气候字段(用户重点关注，已落库 `cattle_climate.db` 39表)**:
+  - 牧场天气: pasture_weather_daily/monthly/125(日/月/0.125°网格)
+  - 植被指数: pasture_ndvi / gee_ndvi(牧场健康)
+  - 干旱: pasture_spei(SPEI标准化降水蒸散), pasture_pdsi/us_pdsi_state(Palmer), pasture_drought_index, us_drought_monitor(美国干旱监测)
+  - 水文: grace_tws(GRACE陆地水储量)
+  - 牧场条件: nass_pasture_condition, nass_crop_progress(玉米/大豆进度=饲料)
+  - 气候遥相关指数: nino34_bom/nino_sst/oni(ENSO), pdo, iod(印度洋偶极), amo, nao, soi, mei, mjo, qbo, ao_aao, ea_wr, tna_tsa, tni, roni, whwp, atl_sst, pac_warmpool, teleconn
+  - 温度: nasa_gistemp | 对流: olr/omi_daily
+- **采集器/适配器**: `infrastructure/adapters/` 含 40+ 数据源(py:气候climate/pasture_*/us_drought/grace/gee_ndvi/mars/usda_psd/wasde/nass_*/ers_*/cftc_cot/grain_futures/cepea/comtrade/eurostat_*/各国牛业)
+- 注: SECEX仅是"贸易出口"一环；上下游(养殖/屠宰/存栏/价格/饲料/期货)+气候(NDVI/SPEI/PDSI/干旱/遥相关)数据已全部落库，规模远大于SECEX。前端Climate/Pasture Dashboard已存在，其余牛业表多在后端的DB层(待确认前端集成度)
 
 ## 巴西SECEX数据采集
 - 2026-07-18: 修复API 403 (commit 35134f5, 8ee2b14) — 改用POST /general新版格式, 10s间隔

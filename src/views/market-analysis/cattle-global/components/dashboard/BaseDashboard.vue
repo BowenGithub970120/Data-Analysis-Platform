@@ -103,7 +103,7 @@
     ClimateData,
     GlobalAggregatedData
   } from '@/types/cattle-global'
-  import type { ShippingDashboardData } from '@/types/shipping'
+  import type { ShippingDashboardData, ShippingDashboardDataV2 } from '@/types/shipping'
 
   type BaseDashboardData =
     | CountryAggregatedData
@@ -111,6 +111,7 @@
     | ClimateData
     | GlobalAggregatedData
     | ShippingDashboardData
+    | ShippingDashboardDataV2
 
   defineOptions({ name: 'BaseDashboard' })
 

@@ -83,9 +83,6 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # 注册旧版调度任务（爬虫、健康检查）到 APScheduler
     _register_legacy_tasks(_scheduler_engine)
 
-    # 注册海运运价采集定时任务
-    _register_shipping_scheduler(_scheduler_engine)
-
     # 启动调度器
     _scheduler_engine.start()
     logger.info("[OK] APScheduler 调度器已启动")
@@ -148,24 +145,6 @@ def _register_legacy_tasks(engine: "APSchedulerEngine") -> None:
     engine.register_task_func("run_crawler_scheduler", _crawler_scheduler_task)
     engine.register_task_func("run_health_check", _health_check_task)
     logger.info("已注册旧版调度任务到 APScheduler")
-
-
-def _register_shipping_scheduler(engine: "APSchedulerEngine") -> None:
-    """注册海运运价采集定时任务到 APScheduler。
-
-    直接调用 scheduler.py 中的 setup_shipping_scheduler，
-    传入底层 AsyncIOScheduler 实例。
-    """
-    try:
-        from backend.src.apps.shipping.infrastructure.scheduler import (
-            setup_shipping_scheduler,
-        )
-
-        # APSchedulerEngine 内部的 _scheduler 是 AsyncIOScheduler 实例
-        setup_shipping_scheduler(engine._scheduler)
-        logger.info("[OK] 海运运价采集定时任务已注册")
-    except Exception as exc:
-        logger.warning("海运运价采集定时任务注册失败（可跳过）: %s", exc)
 
 
 async def _crawler_scheduler_task() -> str:

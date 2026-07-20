@@ -47,6 +47,13 @@ export interface BrazilAggregatedData {
   comtradeBeefExport: PriceSeries[]
   comtradeBeefImport: PriceSeries[]
   comtradeBeefNetTrade: PriceSeries[]
+  // ── SECEX 月度贸易数据 ──
+  /** SECEX 按 HS6 分类的月度出口额 */
+  secexExport: PriceSeries[]
+  /** SECEX 按 HS6 分类的月度进口额 */
+  secexImport: PriceSeries[]
+  /** SECEX 月度净出口（export - import） */
+  secexNetTrade: PriceSeries[]
   // ── 上游：饲草与饲料 ──
   /** FAO 饲料原料价格（玉米/大豆/小麦等，USD/tonne） */
   foragePriceUsd: PriceSeries[]
