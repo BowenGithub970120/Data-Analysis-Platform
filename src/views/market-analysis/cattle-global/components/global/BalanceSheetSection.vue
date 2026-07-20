@@ -139,7 +139,8 @@
   /** DB 无数据(当前商品为空) */
   const hasNoData = computed(() => {
     if (!props.data) return false
-    const records = activeCommodity.value === 'beef' ? props.data.beef : (props.data.cattle ?? [])
+    const records =
+      activeCommodity.value === 'beef' ? (props.data.beef ?? []) : (props.data.cattle ?? [])
     return records.length === 0
   })
 
@@ -148,10 +149,7 @@
 
   // ━━━ 数据预处理（composable） ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  const {
-    years,
-    tableRows
-  } = useBalanceSheetData(
+  const { years, tableRows } = useBalanceSheetData(
     () => ({
       data: props.data,
       countryCode: props.countryCode,
@@ -162,17 +160,8 @@
 
   // ━━━ Modal（composable） ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  const {
-    modalVisible,
-    modalTitle,
-    chartRef,
-    openSparklineModal,
-    initModalChart,
-    closeModal
-  } = useBalanceSheetModal(
-    () => props.title,
-    years
-  )
+  const { modalVisible, modalTitle, chartRef, openSparklineModal, initModalChart, closeModal } =
+    useBalanceSheetModal(() => props.title, years)
 
   // ━━━ 事件 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
