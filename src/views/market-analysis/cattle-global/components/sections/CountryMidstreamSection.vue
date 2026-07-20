@@ -73,7 +73,7 @@
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import CountryEmptyState from '../empty/CountryEmptyState.vue'
   import { useMidstreamCards } from '../../composables/use-midstream-cards'
-  import { buildStackedLineChart } from '@/utils/cattle-global/echarts-builder'
+  import { buildMultiLineChart } from '@/utils/cattle-global/echarts-builder'
 
   const props = defineProps<
     CountrySectionProps & { open: boolean; chainTitle?: string; embedded?: boolean }
@@ -89,12 +89,12 @@
     props.loading
   )
 
-  // EU 专属：Agridata 胴体价格堆积图（S3 屠宰段，27 成员国）
+  // EU 专属：Agridata 胴体价格多线图（S3 屠宰段，27 成员国）
   const hasAgridataCarcassPrices = computed(
     () => (props.data.extended?.agridataCarcassPrices?.length ?? 0) > 0
   )
   const agridataCarcassPricesOption = computed(() =>
-    buildStackedLineChart(
+    buildMultiLineChart(
       props.data.extended?.agridataCarcassPrices ?? [],
       'EU 胴体价格（Agridata）'
     )
