@@ -97,7 +97,8 @@ export function buildMultiLineChart(
     return {
       name: s.name,
       data: allDates.map((d) => valueMap.get(d) ?? null),
-      unit: s.unit || ''
+      unit: s.unit || '',
+      frequency: s.frequency || ''
     }
   })
 
@@ -149,7 +150,12 @@ export function buildMultiLineChart(
         if (!Array.isArray(params) || !params.length) return ''
         const rawDate = params[0].axisValue ?? ''
         const tooltipDate = formatTooltipDate(rawDate, allDatesRaw)
-        const lines = [`<strong>${tooltipDate}</strong>`]
+        // 从第一个 series 读取频率信息（若存在则追加到日期后）
+        const freq = seriesWithFullData[0]?.frequency || ''
+        const dateLine = freq
+          ? `<strong>${tooltipDate}（${freq}）</strong>`
+          : `<strong>${tooltipDate}</strong>`
+        const lines = [dateLine]
         for (const p of params) {
           if (p.value == null || isNaN(Number(p.value))) continue
           lines.push(`${p.marker} ${p.seriesName}: <strong>${formatTooltipValue(p.value)}</strong>`)
@@ -290,7 +296,12 @@ export function buildStackedLineChart(
           rawDate,
           firstData.map((d: any) => d.date)
         )
-        const lines = [`<strong>${tooltipDate}</strong>`]
+        // 从第一个 series 读取频率信息（若存在则追加到日期后）
+        const freq = series[0]?.frequency || ''
+        const dateLine = freq
+          ? `<strong>${tooltipDate}（${freq}）</strong>`
+          : `<strong>${tooltipDate}</strong>`
+        const lines = [dateLine]
         let total = 0
         for (const p of params) {
           if (p.value == null || isNaN(Number(p.value))) continue

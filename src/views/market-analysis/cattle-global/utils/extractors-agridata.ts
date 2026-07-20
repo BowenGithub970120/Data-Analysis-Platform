@@ -20,6 +20,39 @@ import type {
   AgridataStackedSeries
 } from '@/types/agridata-eu'
 
+// ── EU 成员国代码 → 中文国名映射 ──
+
+/** 27 个欧盟成员国的代码到中文国名映射表 */
+const EU_MEMBER_STATE_NAMES: Record<string, string> = {
+  AT: '奥地利',
+  BE: '比利时',
+  BG: '保加利亚',
+  HR: '克罗地亚',
+  CY: '塞浦路斯',
+  CZ: '捷克',
+  DK: '丹麦',
+  EE: '爱沙尼亚',
+  FI: '芬兰',
+  FR: '法国',
+  DE: '德国',
+  EL: '希腊',
+  HU: '匈牙利',
+  IE: '爱尔兰',
+  IT: '意大利',
+  LV: '拉脱维亚',
+  LT: '立陶宛',
+  LU: '卢森堡',
+  MT: '马耳他',
+  NL: '荷兰',
+  PL: '波兰',
+  PT: '葡萄牙',
+  RO: '罗马尼亚',
+  SK: '斯洛伐克',
+  SI: '斯洛文尼亚',
+  ES: '西班牙',
+  SE: '瑞典'
+}
+
 // ── 内部辅助 ──
 
 /**
@@ -61,13 +94,16 @@ function groupByMemberState<
   }
 
   return Array.from(stateMap.entries())
-    .map(([name, dateMap]) => ({
-      name,
-      data: Array.from(dateMap.entries())
-        .sort((a, b) => a[0].localeCompare(b[0]))
-        .map(([date, price]): [string, number] => [date, price])
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name))
+    .map(([code, dateMap]) => {
+      const name = EU_MEMBER_STATE_NAMES[code] ?? code
+      return {
+        name,
+        data: Array.from(dateMap.entries())
+          .sort((a, b) => a[0].localeCompare(b[0]))
+          .map(([date, price]): [string, number] => [date, price])
+      }
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
 }
 
 // ── 公开 extractor 函数 ──
