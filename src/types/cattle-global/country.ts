@@ -460,6 +460,12 @@ export interface CountryAggregatedData {
     foragePricePpi: PriceSeries[]
     /** USA 各州PDSI干旱指数（从climate.db拉取） */
     usaPdsi: { date: string; state: string; value: number }[]
+    /** Agridata EU 活牛价格（27 成员国堆积图，仅 europe 有值） */
+    agridataLivePrices?: PriceSeries[]
+    /** Agridata EU 胴体价格（27 成员国堆积图，仅 europe 有值） */
+    agridataCarcassPrices?: PriceSeries[]
+    /** Agridata EU 谷物价格（27 成员国堆积图，仅 europe 有值） */
+    agridataCereals?: PriceSeries[]
   }
 }
 

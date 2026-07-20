@@ -544,7 +544,8 @@ export const SCRIPT_KEY_TO_SOURCE: Readonly<Record<string, string>> = Object.fre
   pasture_weather_125: 'pasture_weather_125',
   pasture_ndvi: 'pasture_ndvi',
   pasture_pdsi: 'pasture_pdsi',
-  pasture_spei: 'pasture_spei'
+  pasture_spei: 'pasture_spei',
+  agridata: 'agridata'
 })
 
 /** 聚合类脚本（run_all / acquire_all），调用 fetch-all 端点。 */
@@ -799,6 +800,7 @@ export type CattleGlobalScriptKey =
   | 'harpex'
   | 'bdi'
   | 'bdti'
+  | 'agridata'
 
 /** 脚本运行状态 */
 export interface CattleGlobalStatus {
@@ -1362,6 +1364,18 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     disabled: false,
     badges: [],
     order: 45
+  },
+  // Agridata 欧盟价格采集（P0）
+  {
+    key: 'agridata',
+    displayName: '🇪🇺 Agridata 欧盟价格',
+    scriptName: 'agridata_collector.py',
+    targetDb: 'cattle_europe.db',
+    estimatedDuration: '3-8min',
+    group: 'core',
+    disabled: false,
+    badges: ['EU API', '限流429'],
+    order: 46
   }
 ]
 

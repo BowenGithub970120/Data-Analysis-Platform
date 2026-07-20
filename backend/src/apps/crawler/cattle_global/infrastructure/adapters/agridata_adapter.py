@@ -1,0 +1,759 @@
+"""欧盟 Agridata API 数据获取适配器。
+
+API: https://api.tech.ec.europa.eu/agrifood
+无需 API Key。
+
+支持端点（P0）：
+- /api/beef/prices — 牛肉价格
+- /api/cereal/prices — 谷物价格（注意：单数 cereal）
+
+P1/P2 预留端点（已实现但暂不调用）：
+- /api/pigmeat/prices
+- /api/sheepAndGoat/prices
+- /api/dairy/prices
+- /api/rawMilk/prices
+- /api/taxud/weeklyData/import
+
+数据清洗规则：
+- 日期格式：dd/mm/yyyy → YYYY-MM-DD
+- 价格格式："€178,63" → 178.63（欧洲小数点逗号）
+- 过滤 price == null 的记录
+- member_state_code 保持 API 原始值（如 "EU", "DE", "FR"）
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import re
+import sqlite3
+from typing import Any
+
+from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
+
+logger = logging.getLogger(__name__)
+
+AGRI_DATA_BASE_URL = "https://api.tech.ec.europa.eu/agrifood"
+
+# 默认请求间隔（秒），避免触发限流
+DEFAULT_DELAY = 2.0
+
+# 429 限流最大重试次数
+MAX_RATE_LIMIT_RETRIES = 5
+
+
+class AgridataAdapter:
+    """Agridata API 适配器 —— HTTP 调用 + 数据清洗 + 写入 SQLite。
+
+    Usage:
+        client = HttpClient(delay=2.0, max_retries=5, timeout=30)
+        adapter = AgridataAdapter(client)
+        result = await adapter.fetch_beef_prices("/path/to/cattle_europe.db")
+        await client.close()
+    """
+
+    def __init__(self, http_client: HttpClient) -> None:
+        self._client = http_client
+        self._base_url: str = AGRI_DATA_BASE_URL
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # P0 公共方法
+    # ═══════════════════════════════════════════════════════════════════════════
+
+    async def fetch_beef_prices(self, db_path: str, full_refresh: bool = False) -> dict[str, int]:
+        """拉取牛肉价格，写入 agridata_beef_prices 表。
+
+        API: /api/beef/prices
+        遍历 liveAnimals + carcasses 两个类别。
+
+        Args:
+            db_path: SQLite 数据库路径
+            full_refresh: 是否全量刷新
+
+        Returns:
+            {"inserted": N, "skipped": M, "errors": E}
+        """
+        return await self._fetch_endpoint(
+            endpoint="/api/beef/prices",
+            db_path=db_path,
+            table_name="agridata_beef_prices",
+            full_refresh=full_refresh,
+        )
+
+    async def fetch_cereal_prices(self, db_path: str, full_refresh: bool = False) -> dict[str, int]:
+        """拉取谷物价格，写入 agridata_cereal_prices 表。
+
+        API: /api/cereal/prices（注意：单数 cereal）
+
+        Args:
+            db_path: SQLite 数据库路径
+            full_refresh: 是否全量刷新
+
+        Returns:
+            {"inserted": N, "skipped": M, "errors": E}
+        """
+        return await self._fetch_endpoint(
+            endpoint="/api/cereal/prices",
+            db_path=db_path,
+            table_name="agridata_cereal_prices",
+            full_refresh=full_refresh,
+        )
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # P1 预留方法（已实现，暂不调用）
+    # ═══════════════════════════════════════════════════════════════════════════
+
+    async def fetch_pigmeat_prices(self, db_path: str, full_refresh: bool = False) -> dict[str, int]:
+        """拉取猪肉价格，写入 agridata_pigmeat_prices 表（P1 预留）。
+
+        API: /api/pigmeat/prices
+        """
+        return await self._fetch_endpoint(
+            endpoint="/api/pigmeat/prices",
+            db_path=db_path,
+            table_name="agridata_pigmeat_prices",
+            full_refresh=full_refresh,
+        )
+
+    async def fetch_sheep_prices(self, db_path: str, full_refresh: bool = False) -> dict[str, int]:
+        """拉取羊肉价格，写入 agridata_sheep_prices 表（P1 预留）。
+
+        API: /api/sheepAndGoat/prices
+        """
+        return await self._fetch_endpoint(
+            endpoint="/api/sheepAndGoat/prices",
+            db_path=db_path,
+            table_name="agridata_sheep_prices",
+            full_refresh=full_refresh,
+        )
+
+    async def fetch_dairy_prices(self, db_path: str, full_refresh: bool = False) -> dict[str, int]:
+        """拉取乳制品价格，写入 agridata_dairy_prices 表（P2 预留）。
+
+        API: /api/dairy/prices
+        """
+        return await self._fetch_endpoint(
+            endpoint="/api/dairy/prices",
+            db_path=db_path,
+            table_name="agridata_dairy_prices",
+            full_refresh=full_refresh,
+        )
+
+    async def fetch_raw_milk_prices(self, db_path: str, full_refresh: bool = False) -> dict[str, int]:
+        """拉取原奶价格，写入 agridata_raw_milk_prices 表（P2 预留）。
+
+        API: /api/rawMilk/prices
+        """
+        return await self._fetch_endpoint(
+            endpoint="/api/rawMilk/prices",
+            db_path=db_path,
+            table_name="agridata_raw_milk_prices",
+            full_refresh=full_refresh,
+        )
+
+    async def fetch_taxud_data(self, db_path: str, full_refresh: bool = False) -> dict[str, int]:
+        """拉取海关进口周数据，写入 agridata_taxud_import 表（P2 预留）。
+
+        API: /api/taxud/weeklyData/import
+        """
+        return await self._fetch_endpoint(
+            endpoint="/api/taxud/weeklyData/import",
+            db_path=db_path,
+            table_name="agridata_taxud_import",
+            full_refresh=full_refresh,
+        )
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # 内部私有方法
+    # ═══════════════════════════════════════════════════════════════════════════
+
+    async def _fetch_endpoint(
+        self,
+        endpoint: str,
+        db_path: str,
+        table_name: str,
+        full_refresh: bool = False,
+        extra_params_fn: callable | None = None,
+    ) -> dict[str, int]:
+        """通用分页拉取 + 写入逻辑。
+
+        遍历 API 分页，清洗数据，写入目标表。
+
+        Args:
+            endpoint: API 端点路径（如 /api/beef/prices）
+            db_path: SQLite 数据库路径
+            table_name: 目标表名
+            full_refresh: 是否全量刷新
+            extra_params_fn: 可选，返回额外查询参数的函数
+
+        Returns:
+            {"inserted": N, "skipped": M, "errors": E}
+        """
+        url: str = f"{self._base_url}{endpoint}"
+        total_inserted: int = 0
+        total_skipped: int = 0
+        total_errors: int = 0
+        page: int = 0
+
+        # 连接数据库，确保表存在
+        conn: sqlite3.Connection = sqlite3.connect(db_path)
+        try:
+            self._ensure_table(conn, table_name)
+
+            # 全量刷新时清空表
+            if full_refresh:
+                conn.execute(f'DELETE FROM "{table_name}"')
+                conn.commit()
+                logger.info("Agridata: full refresh — cleared table '%s'", table_name)
+
+            while True:
+                params: dict[str, Any] = {
+                    "page": page,
+                    "beginDate": "01/01/2010",
+                    "endDate": "01/07/2026",
+                }
+
+                # 应用额外的查询参数（如 beef 的 categories）
+                if extra_params_fn is not None:
+                    params.update(extra_params_fn())
+
+                logger.debug(
+                    "Agridata: fetching %s page=%d params=%s",
+                    endpoint,
+                    page,
+                    params,
+                )
+
+                try:
+                    data = await self._fetch_with_rate_limit(url, params)
+                except Exception as e:
+                    logger.exception(
+                        "Agridata: failed to fetch %s page=%d: %s",
+                        endpoint,
+                        page,
+                        e,
+                    )
+                    total_errors += 1
+                    break
+
+                # 提取数据行
+                rows_raw: list[dict[str, Any]] = self._extract_data_rows(data, endpoint)
+                if not rows_raw:
+                    logger.debug(
+                        "Agridata: no more data at %s page=%d",
+                        endpoint,
+                        page,
+                    )
+                    break
+
+                # 清洗并写入
+                clean_rows: list[dict[str, Any]] = []
+                for row in rows_raw:
+                    cleaned: dict[str, Any] | None = self._clean_row(row, table_name)
+                    if cleaned is not None:
+                        clean_rows.append(cleaned)
+                    else:
+                        total_skipped += 1
+
+                if clean_rows:
+                    inserted: int = self._upsert_rows(conn, table_name, clean_rows)
+                    total_inserted += inserted
+
+                logger.info(
+                    "Agridata: %s page=%d — cleaned=%d, inserted=%d",
+                    endpoint,
+                    page,
+                    len(clean_rows),
+                    inserted if clean_rows else 0,
+                )
+
+                # 检查是否有下一页
+                if not self._has_next_page(data):
+                    break
+
+                page += 1
+                await asyncio.sleep(DEFAULT_DELAY)
+
+        finally:
+            conn.close()
+
+        logger.info(
+            "Agridata: %s → %s — inserted=%d, skipped=%d, errors=%d",
+            endpoint,
+            table_name,
+            total_inserted,
+            total_skipped,
+            total_errors,
+        )
+        return {
+            "inserted": total_inserted,
+            "skipped": total_skipped,
+            "errors": total_errors,
+        }
+
+    async def _fetch_with_rate_limit(
+        self,
+        url: str,
+        params: dict[str, Any],
+    ) -> Any:
+        """带 429 限流处理的 HTTP GET JSON 请求。
+
+        API 返回 429 时有 nextAccessTime 字段，等待指定秒数后重试。
+
+        Args:
+            url: 请求 URL
+            params: 查询参数
+
+        Returns:
+            解析后的 JSON 数据
+        """
+        for attempt in range(MAX_RATE_LIMIT_RETRIES):
+            try:
+                return await self._client.get_json(url, params=params)
+            except Exception as e:
+                # 检查是否是 429 错误（通过错误信息匹配）
+                err_msg: str = str(e).lower()
+                if "429" in err_msg and attempt < MAX_RATE_LIMIT_RETRIES - 1:
+                    # HttpClient 在 429 时抛出 TransientError，重试已由 HttpClient 处理。
+                    # 但如果需要 nextAccessTime 级别的等待，在此处理。
+                    wait_sec: float = 60.0 * (attempt + 1)
+                    logger.warning(
+                        "Agridata: 429 rate limited for %s, waiting %.0fs (attempt %d/%d)",
+                        url,
+                        wait_sec,
+                        attempt + 1,
+                        MAX_RATE_LIMIT_RETRIES,
+                    )
+                    await asyncio.sleep(wait_sec)
+                else:
+                    raise
+
+        raise RuntimeError(f"Agridata: max rate-limit retries ({MAX_RATE_LIMIT_RETRIES}) exceeded for {url}")
+
+    def _extract_data_rows(self, data: Any, endpoint: str) -> list[dict[str, Any]]:
+        """从 API 响应中提取数据行列表。
+
+        适配不同的 API 响应结构：
+        - 标准格式: {"data": [...], "total": N}
+        - 分页格式: {"content": [...], "totalElements": N}
+
+        Args:
+            data: API 响应 JSON
+            endpoint: API 端点（用于日志）
+
+        Returns:
+            数据行列表
+        """
+        if isinstance(data, list):
+            return data
+        if isinstance(data, dict):
+            # 尝试常见的数据字段名
+            for key in ("data", "content", "results", "items"):
+                if key in data and isinstance(data[key], list):
+                    return data[key]
+        logger.warning("Agridata: unexpected response structure from %s: %s", endpoint, type(data).__name__)
+        return []
+
+    def _has_next_page(self, data: Any) -> bool:
+        """判断 API 响应是否有下一页。
+
+        Args:
+            data: API 响应 JSON
+
+        Returns:
+            是否有下一页
+        """
+        if isinstance(data, dict):
+            # 检查各种分页字段
+            if "nextPage" in data:
+                return data["nextPage"] is not None
+            if "hasNext" in data:
+                return bool(data["hasNext"])
+            if "totalPages" in data and "page" in data:
+                current: int = int(data.get("page", 0))
+                total: int = int(data.get("totalPages", 0))
+                return current < total - 1
+            if "totalElements" in data and "number" in data and "size" in data:
+                number: int = int(data.get("number", 0))
+                size: int = int(data.get("size", 0))
+                total_elements: int = int(data.get("totalElements", 0))
+                return (number + 1) * size < total_elements
+        return False
+
+    def _clean_row(self, row: dict[str, Any], table_name: str) -> dict[str, Any] | None:
+        """清洗单行数据。
+
+        1. 过滤 price == null 的记录
+        2. 日期格式转换 dd/mm/yyyy → YYYY-MM-DD
+        3. 价格格式转换 "€178,63" → 178.63
+
+        Args:
+            row: 原始数据行
+            table_name: 目标表名
+
+        Returns:
+            清洗后的行，如果应被过滤则返回 None
+        """
+        # 提取价格
+        raw_price: Any = row.get("price")
+        price: float | None = self._clean_price(raw_price)
+
+        # 过滤 null 价格
+        if price is None:
+            return None
+
+        # 日期转换
+        begin_date_raw: str | None = row.get("beginDate") or row.get("begin_date")
+        end_date_raw: str | None = row.get("endDate") or row.get("end_date")
+
+        begin_date: str | None = self._parse_date(begin_date_raw) if begin_date_raw else None
+        end_date: str | None = self._parse_date(end_date_raw) if end_date_raw else None
+
+        # 如果没有 begin_date，跳过
+        if begin_date is None:
+            logger.debug("Agridata: skipping row with unparseable beginDate: %s", begin_date_raw)
+            return None
+
+        # 构建清洗后行
+        cleaned: dict[str, Any] = {
+            "member_state_code": str(row.get("memberStateCode", row.get("member_state_code", ""))),
+            "member_state_name": str(row.get("memberStateName", row.get("member_state_name", "")) or ""),
+            "begin_date": begin_date,
+            "end_date": end_date,
+            "price": price,
+        }
+
+        # 根据表类型添加特定字段
+        if table_name in ("agridata_beef_prices", "agridata_pigmeat_prices", "agridata_sheep_prices"):
+            cleaned["product_category"] = str(
+                row.get("productCategory", row.get("category", row.get("product_category", "")))
+            )
+            cleaned["product_name"] = str(
+                row.get("productName", row.get("product", row.get("product_name", "")))
+            )
+        elif table_name == "agridata_cereal_prices":
+            cleaned["product_name"] = str(
+                row.get("productName", row.get("product", row.get("product_name", "")))
+            )
+            cleaned["market_name"] = str(row.get("marketName") or row.get("market") or row.get("market_name") or "")
+            cleaned["stage_name"] = str(row.get("stageName") or row.get("stage") or row.get("stage_name") or "")
+            cleaned["week_number"] = row.get("weekNumber", row.get("week_number"))
+        elif table_name in ("agridata_dairy_prices", "agridata_raw_milk_prices"):
+            cleaned["product_name"] = str(
+                row.get("productName", row.get("product", row.get("product_name", "")))
+            )
+        elif table_name == "agridata_taxud_import":
+            cleaned["product_name"] = str(
+                row.get("productName", row.get("product", row.get("product_name", "")))
+            )
+            cleaned["partner_country"] = str(
+                row.get("partnerCountry") or row.get("partner_country") or ""
+            )
+
+        return cleaned
+
+    @staticmethod
+    def _parse_date(ddmmyyyy: str) -> str | None:
+        """日期格式转换：dd/mm/yyyy → YYYY-MM-DD。
+
+        Args:
+            ddmmyyyy: dd/mm/yyyy 格式日期字符串
+
+        Returns:
+            YYYY-MM-DD 格式字符串，解析失败返回 None
+        """
+        if not ddmmyyyy or not isinstance(ddmmyyyy, str):
+            return None
+
+        # 尝试 dd/mm/yyyy 格式
+        match = re.match(r"^(\d{1,2})/(\d{1,2})/(\d{4})$", ddmmyyyy.strip())
+        if match:
+            day: str = match.group(1).zfill(2)
+            month: str = match.group(2).zfill(2)
+            year: str = match.group(3)
+            return f"{year}-{month}-{day}"
+
+        # 尝试已经是 YYYY-MM-DD 格式
+        match2 = re.match(r"^(\d{4})-(\d{2})-(\d{2})$", ddmmyyyy.strip())
+        if match2:
+            return ddmmyyyy.strip()
+
+        # 尝试 yyyy-mm-dd hh:mm:ss 格式
+        match3 = re.match(r"^(\d{4})-(\d{2})-(\d{2})", ddmmyyyy.strip())
+        if match3:
+            return f"{match3.group(1)}-{match3.group(2)}-{match3.group(3)}"
+
+        logger.debug("Agridata: unparseable date format: '%s'", ddmmyyyy)
+        return None
+
+    @staticmethod
+    def _clean_price(raw_price: Any) -> float | None:
+        """价格清洗：处理欧洲逗号小数点格式。
+
+        支持格式：
+        - "€178,63" → 178.63
+        - "178.63" → 178.63
+        - "178,63" → 178.63
+        - 178.63 → 178.63
+        - null / None / "" → None
+
+        Args:
+            raw_price: 原始价格值
+
+        Returns:
+            浮点数价格，无效/空值时返回 None
+        """
+        if raw_price is None:
+            return None
+
+        if isinstance(raw_price, (int, float)):
+            return float(raw_price)
+
+        if not isinstance(raw_price, str):
+            return None
+
+        s: str = raw_price.strip()
+        if not s:
+            return None
+
+        # 移除欧元符号和空格
+        s = s.replace("€", "").replace("EUR", "").replace(" ", "").strip()
+        if not s:
+            return None
+
+        # 检查是否包含逗号（欧洲小数格式）
+        if "," in s:
+            # 如果同时有逗号和点号，逗号是千位分隔符，点号是小数点
+            # 例如 "1,234.56" → 1234.56
+            if "." in s:
+                s = s.replace(",", "")
+            else:
+                # 仅逗号：可能是 "178,63" → 178.63 或 "1,234" → 1234
+                # 启发式：如果逗号后正好有 2 位数字，视为小数点
+                if re.match(r"^-?\d+,\d{2}$", s):
+                    s = s.replace(",", ".")
+                else:
+                    # 逗号后不是 2 位，可能是千位分隔符
+                    s = s.replace(",", "")
+
+        try:
+            return float(s)
+        except (ValueError, TypeError):
+            logger.debug("Agridata: unparseable price value: '%s'", raw_price)
+            return None
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # 数据库操作
+    # ═══════════════════════════════════════════════════════════════════════════
+
+    @staticmethod
+    def _ensure_table(conn: sqlite3.Connection, table_name: str) -> None:
+        """建表（CREATE TABLE IF NOT EXISTS）。
+
+        根据表名选择对应的 DDL。
+
+        Args:
+            conn: SQLite 连接
+            table_name: 目标表名
+        """
+        ddl_map: dict[str, str] = {
+            "agridata_beef_prices": """
+                CREATE TABLE IF NOT EXISTS agridata_beef_prices (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    member_state_code TEXT NOT NULL,
+                    member_state_name TEXT,
+                    product_category TEXT NOT NULL,
+                    product_name TEXT NOT NULL,
+                    begin_date TEXT NOT NULL,
+                    end_date TEXT,
+                    price REAL NOT NULL,
+                    price_currency TEXT DEFAULT 'EUR',
+                    price_unit TEXT DEFAULT '€/100Kg',
+                    created_at TEXT DEFAULT (datetime('now')),
+                    UNIQUE(member_state_code, begin_date, product_category, product_name)
+                );
+                CREATE INDEX IF NOT EXISTS idx_agridata_beef_date
+                    ON agridata_beef_prices(member_state_code, begin_date);
+                CREATE INDEX IF NOT EXISTS idx_agridata_beef_category
+                    ON agridata_beef_prices(product_category, product_name);
+            """,
+            "agridata_cereal_prices": """
+                CREATE TABLE IF NOT EXISTS agridata_cereal_prices (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    member_state_code TEXT NOT NULL,
+                    member_state_name TEXT,
+                    product_name TEXT NOT NULL,
+                    begin_date TEXT NOT NULL,
+                    end_date TEXT,
+                    price REAL NOT NULL,
+                    price_currency TEXT DEFAULT 'EUR',
+                    price_unit TEXT DEFAULT '€/tonne',
+                    market_name TEXT,
+                    stage_name TEXT,
+                    week_number INTEGER,
+                    created_at TEXT DEFAULT (datetime('now')),
+                    UNIQUE(member_state_code, begin_date, product_name, market_name, stage_name)
+                );
+                CREATE INDEX IF NOT EXISTS idx_agridata_cereal_date
+                    ON agridata_cereal_prices(member_state_code, begin_date);
+            """,
+            "agridata_pigmeat_prices": """
+                CREATE TABLE IF NOT EXISTS agridata_pigmeat_prices (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    member_state_code TEXT NOT NULL,
+                    member_state_name TEXT,
+                    product_category TEXT NOT NULL,
+                    product_name TEXT NOT NULL,
+                    begin_date TEXT NOT NULL,
+                    end_date TEXT,
+                    price REAL NOT NULL,
+                    price_currency TEXT DEFAULT 'EUR',
+                    price_unit TEXT DEFAULT '€/100Kg',
+                    created_at TEXT DEFAULT (datetime('now')),
+                    UNIQUE(member_state_code, begin_date, product_category, product_name)
+                );
+            """,
+            "agridata_sheep_prices": """
+                CREATE TABLE IF NOT EXISTS agridata_sheep_prices (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    member_state_code TEXT NOT NULL,
+                    member_state_name TEXT,
+                    product_category TEXT NOT NULL,
+                    product_name TEXT NOT NULL,
+                    begin_date TEXT NOT NULL,
+                    end_date TEXT,
+                    price REAL NOT NULL,
+                    price_currency TEXT DEFAULT 'EUR',
+                    price_unit TEXT DEFAULT '€/100Kg',
+                    created_at TEXT DEFAULT (datetime('now')),
+                    UNIQUE(member_state_code, begin_date, product_category, product_name)
+                );
+            """,
+            "agridata_dairy_prices": """
+                CREATE TABLE IF NOT EXISTS agridata_dairy_prices (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    member_state_code TEXT NOT NULL,
+                    member_state_name TEXT,
+                    product_name TEXT NOT NULL,
+                    begin_date TEXT NOT NULL,
+                    end_date TEXT,
+                    price REAL NOT NULL,
+                    price_currency TEXT DEFAULT 'EUR',
+                    price_unit TEXT DEFAULT '€/100Kg',
+                    created_at TEXT DEFAULT (datetime('now')),
+                    UNIQUE(member_state_code, begin_date, product_name)
+                );
+            """,
+            "agridata_raw_milk_prices": """
+                CREATE TABLE IF NOT EXISTS agridata_raw_milk_prices (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    member_state_code TEXT NOT NULL,
+                    member_state_name TEXT,
+                    product_name TEXT NOT NULL,
+                    begin_date TEXT NOT NULL,
+                    end_date TEXT,
+                    price REAL NOT NULL,
+                    price_currency TEXT DEFAULT 'EUR',
+                    price_unit TEXT DEFAULT '€/100Kg',
+                    created_at TEXT DEFAULT (datetime('now')),
+                    UNIQUE(member_state_code, begin_date, product_name)
+                );
+            """,
+            "agridata_taxud_import": """
+                CREATE TABLE IF NOT EXISTS agridata_taxud_import (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    member_state_code TEXT NOT NULL,
+                    member_state_name TEXT,
+                    product_name TEXT NOT NULL,
+                    partner_country TEXT,
+                    begin_date TEXT NOT NULL,
+                    end_date TEXT,
+                    price REAL NOT NULL,
+                    price_currency TEXT DEFAULT 'EUR',
+                    created_at TEXT DEFAULT (datetime('now')),
+                    UNIQUE(member_state_code, begin_date, product_name, partner_country)
+                );
+            """,
+        }
+
+        ddl: str | None = ddl_map.get(table_name)
+        if ddl is None:
+            # 通用建表（fallback）
+            logger.warning(
+                "Agridata: no DDL for table '%s', using generic schema",
+                table_name,
+            )
+            ddl = f"""
+                CREATE TABLE IF NOT EXISTS "{table_name}" (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    member_state_code TEXT NOT NULL,
+                    member_state_name TEXT,
+                    begin_date TEXT NOT NULL,
+                    end_date TEXT,
+                    price REAL NOT NULL,
+                    created_at TEXT DEFAULT (datetime('now')),
+                    UNIQUE(member_state_code, begin_date)
+                );
+            """
+
+        conn.executescript(ddl)
+        conn.commit()
+
+    @staticmethod
+    def _upsert_rows(
+        conn: sqlite3.Connection,
+        table_name: str,
+        rows: list[dict[str, Any]],
+    ) -> int:
+        """批量 INSERT OR REPLACE 写入。
+
+        使用 INSERT OR REPLACE 处理 UNIQUE 约束冲突，自动更新已有记录。
+
+        Args:
+            conn: SQLite 连接
+            table_name: 目标表名
+            rows: 待写入的行列表
+
+        Returns:
+            成功写入的行数
+        """
+        if not rows:
+            return 0
+
+        # 收集所有列名（以第一行的 keys 为准）
+        columns: list[str] = list(rows[0].keys())
+        col_names: str = ", ".join(f'"{c}"' for c in columns)
+        placeholders: str = ", ".join("?" for _ in columns)
+
+        sql: str = f'INSERT OR REPLACE INTO "{table_name}" ({col_names}) VALUES ({placeholders})'
+
+        inserted: int = 0
+        try:
+            conn.execute("BEGIN")
+            for row in rows:
+                values: list[Any] = [row.get(c) for c in columns]
+                conn.execute(sql, values)
+                inserted += 1
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+
+        return inserted
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # Beef 专用参数
+    # ═══════════════════════════════════════════════════════════════════════════
+
+    @staticmethod
+    def _beef_extra_params() -> dict[str, Any]:
+        """Beef 端点的额外查询参数。
+
+        同时拉取 liveAnimals 和 carcasses 两个类别。
+
+        Returns:
+            额外查询参数字典
+        """
+        return {
+            "categories": "liveAnimals,carcasses",
+        }

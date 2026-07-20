@@ -382,6 +382,8 @@ class _Settings(BaseSettings):
             "grace": self.DB_PATH_CLIMATE,
             # 牧场气象125点 → cattle_climate.db
             "pasture_weather_125": self.DB_PATH_CLIMATE,
+            # Agridata EU 价格 → cattle_europe.db（与 Eurostat 共用）
+            "agridata": self.DB_PATH_EUROPE,
         }
 
     # ━━━ 缓存 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

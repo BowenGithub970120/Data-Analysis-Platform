@@ -1,0 +1,137 @@
+"""Agridata 数据采集器。
+
+从 Agridata API（api.tech.ec.europa.eu/agrifood）采集欧盟牛肉和谷物价格数据。
+继承 BaseCollector，source_name="agridata"。
+
+P0 阶段：
+- fetch_beef_prices() → agridata_beef_prices
+- fetch_cereal_prices() → agridata_cereal_prices
+
+P1 预留（_TABLES 已注册，_fetch_external 暂不调用）：
+- agridata_pigmeat_prices
+- agridata_sheep_prices
+"""
+
+from __future__ import annotations
+
+import logging
+
+from backend.src.apps.crawler.cattle_global.domain.entities import FetchResult
+from backend.src.apps.crawler.cattle_global.domain.value_objects import DataSourceType
+from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
+from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import BaseCollector
+
+logger = logging.getLogger(__name__)
+
+
+class AgridataCollector(BaseCollector):
+    """Agridata API 数据采集器。
+
+    从 Agridata API 采集欧盟牛肉/谷物/猪肉/羊肉价格数据。
+    数据写入 cattle_europe.db（与 Eurostat 共用）。
+    """
+
+    source_name: str = "agridata"
+    source_type: DataSourceType = DataSourceType.API
+
+    _TABLES: list[str] = [
+        "agridata_beef_prices",       # P0
+        "agridata_cereal_prices",     # P0
+        "agridata_pigmeat_prices",    # P1 预留
+        "agridata_sheep_prices",      # P1 预留
+    ]
+
+    # 增量列：使用 begin_date 作为 checkpoint 键
+    @property
+    def _incremental_column(self) -> str:
+        return "begin_date"
+
+    async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
+        """依次调用 Adapter 方法拉取数据。
+
+        P0 阶段只调用 fetch_beef_prices() + fetch_cereal_prices()。
+
+        Args:
+            full_refresh: 是否全量刷新
+
+        Returns:
+            FetchResult
+        """
+        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.agridata_adapter import (
+            AgridataAdapter,
+        )
+
+        client = HttpClient(delay=2.0, max_retries=5, timeout=30)
+        adapter = AgridataAdapter(client)
+        db_path: str = self._source_db_path
+
+        total_inserted: int = 0
+        total_skipped: int = 0
+        total_errors: int = 0
+
+        try:
+            # ━━━ P0: 牛肉价格 ━━━
+            logger.info("AgridataCollector: fetching beef prices...")
+            try:
+                result = await adapter.fetch_beef_prices(db_path, full_refresh=full_refresh)
+                total_inserted += result["inserted"]
+                total_skipped += result["skipped"]
+                total_errors += result["errors"]
+                logger.info(
+                    "AgridataCollector: beef prices done — inserted=%d, skipped=%d, errors=%d",
+                    result["inserted"],
+                    result["skipped"],
+                    result["errors"],
+                )
+            except Exception as e:
+                logger.exception("AgridataCollector: beef prices fetch failed: %s", e)
+                total_errors += 1
+
+            # ━━━ P0: 谷物价格 ━━━
+            logger.info("AgridataCollector: fetching cereal prices...")
+            try:
+                result = await adapter.fetch_cereal_prices(db_path, full_refresh=full_refresh)
+                total_inserted += result["inserted"]
+                total_skipped += result["skipped"]
+                total_errors += result["errors"]
+                logger.info(
+                    "AgridataCollector: cereal prices done — inserted=%d, skipped=%d, errors=%d",
+                    result["inserted"],
+                    result["skipped"],
+                    result["errors"],
+                )
+            except Exception as e:
+                logger.exception("AgridataCollector: cereal prices fetch failed: %s", e)
+                total_errors += 1
+
+            # ━━━ P1 预留：猪肉价格（暂不调用）━━━
+            # try:
+            #     result = await adapter.fetch_pigmeat_prices(db_path, full_refresh=full_refresh)
+            #     total_inserted += result["inserted"]
+            #     total_skipped += result["skipped"]
+            #     total_errors += result["errors"]
+            # except Exception as e:
+            #     logger.exception("AgridataCollector: pigmeat prices fetch failed: %s", e)
+            #     total_errors += 1
+
+            # ━━━ P1 预留：羊肉价格（暂不调用）━━━
+            # try:
+            #     result = await adapter.fetch_sheep_prices(db_path, full_refresh=full_refresh)
+            #     total_inserted += result["inserted"]
+            #     total_skipped += result["skipped"]
+            #     total_errors += result["errors"]
+            # except Exception as e:
+            #     logger.exception("AgridataCollector: sheep prices fetch failed: %s", e)
+            #     total_errors += 1
+
+        finally:
+            await client.close()
+
+        return FetchResult(
+            source_name=self.source_name,
+            table_name="external",
+            rows_inserted=total_inserted,
+            rows_skipped=total_skipped,
+            rows_errors=total_errors,
+            success=(total_errors == 0),
+        )

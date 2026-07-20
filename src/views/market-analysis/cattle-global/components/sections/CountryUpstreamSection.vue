@@ -8,14 +8,26 @@
   >
     <div class="cgv2-cs-upstream">
       <ChartTableCard
-        v-if="hasPriceTrend && countryId !== 'new_zealand' && countryId !== 'europe'"
+        v-if="hasPriceTrend && countryId !== 'new_zealand'"
         title="国际价格趋势（牛肉指数）"
         :option="priceTrendOption"
         :meta="priceTrendMetaWithoutUnit"
         :loading="loading"
         height="360px"
       />
-      <CountryEmptyState v-else-if="false" :variant="priceTrendEmptyVariant" />
+      <!-- EU 专属：Agridata 活牛价格堆积图（27 成员国）替代国际价格趋势 -->
+      <ChartTableCard
+        v-if="countryId === 'europe' && hasAgridataLivePrices"
+        title="EU 活牛价格（Agridata 周度）"
+        :option="agridataLivePricesOption"
+        :meta="agridataLivePricesMeta"
+        :loading="loading"
+        height="360px"
+      />
+      <CountryEmptyState
+        v-else-if="countryId === 'new_zealand'"
+        :variant="priceTrendEmptyVariant"
+      />
       <ChartTableCard
         v-if="
           hasTrade &&
@@ -125,8 +137,9 @@
   // 图1：FAO 价格趋势（面积折线）— EU/NZ 等无本地价格表的国家返回空数组
   const hasPriceTrend = computed(() => props.data.overview.priceTrend.length > 0)
   // EU/NZ 没有价格数据是设计上无独立采集计划（不是采集失败/未覆盖）
+  // EU 现在通过 Agridata 提供活牛价格堆积图，不再显示空态
   const priceTrendEmptyVariant = computed(() =>
-    props.countryId === 'europe' || props.countryId === 'new_zealand' ? 'no-plan' : 'db-missing'
+    props.countryId === 'new_zealand' ? 'no-plan' : 'db-missing'
   )
   // NZ 上游价格趋势不显示单位（设计决策：无独立价格数据源）
   const priceTrendMetaWithoutUnit = computed(() => {
@@ -139,6 +152,15 @@
   const priceTrendOption = computed(() =>
     buildAreaChart(props.data.overview.priceTrend, '国际价格趋势')
   )
+
+  // EU 专属：Agridata 活牛价格堆积图（S2 养殖段，27 成员国）
+  const hasAgridataLivePrices = computed(
+    () => (props.data.extended?.agridataLivePrices?.length ?? 0) > 0
+  )
+  const agridataLivePricesOption = computed(() =>
+    buildMultiLineChart(props.data.extended?.agridataLivePrices ?? [], 'EU 活牛价格（Agridata）')
+  )
+  const agridataLivePricesMeta = { frequency: '周度', source: 'Agridata EU', unit: '€/100Kg' }
 
   // 图2/3：贸易流（无过滤条数，series 拼接）
   const hasTrade = computed(() => props.data.trade.mixed.length > 0)
@@ -183,9 +205,10 @@
   // 图表数量（与模板 v-if 条件保持一致：hasXxx + countryId 过滤）
   const chartCount = computed(() => {
     let n = 0
-    // 图1：国际价格趋势 — 排除 NZ/EU
-    if (hasPriceTrend.value && props.countryId !== 'new_zealand' && props.countryId !== 'europe')
-      n++
+    // 图1：国际价格趋势 — 排除 NZ
+    if (hasPriceTrend.value && props.countryId !== 'new_zealand') n++
+    // 图1b：EU Agridata 活牛价格堆积图
+    if (props.countryId === 'europe' && hasAgridataLivePrices.value) n++
     // 图2：进出口贸易流 — 排除 URU/USA/CAN/AUS/NZ/EU
     if (
       hasTrade.value &&

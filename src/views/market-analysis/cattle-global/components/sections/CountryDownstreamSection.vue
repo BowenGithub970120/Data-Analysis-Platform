@@ -18,12 +18,11 @@
       :loading="loading"
       height="360px"
     />
-    <!-- 卡片 4（非 Canada）：基础分类价格多线 — 按 unit 分组（NZ/EU 无独立采集计划，不显示） -->
+    <!-- 卡片 4（非 Canada）：基础分类价格多线 — 按 unit 分组（NZ 无独立采集计划，不显示） -->
     <template
       v-if="
         countryId !== 'canada' &&
         countryId !== 'new_zealand' &&
-        countryId !== 'europe' &&
         Object.values(multiLineUnitGroups).filter((g) => g.length > 0).length > 0
       "
     >
@@ -124,12 +123,11 @@
         :loading="loading"
         height="360px"
       />
-      <!-- 卡片 4（非 Canada）：基础分类价格多线 — 按 unit 分组（NZ/EU 无独立采集计划，不显示） -->
+      <!-- 卡片 4（非 Canada）：基础分类价格多线 — 按 unit 分组（NZ 无独立采集计划，不显示） -->
       <template
         v-if="
           countryId !== 'canada' &&
           countryId !== 'new_zealand' &&
-          countryId !== 'europe' &&
           Object.values(multiLineUnitGroups).filter((g) => g.length > 0).length > 0
         "
       >

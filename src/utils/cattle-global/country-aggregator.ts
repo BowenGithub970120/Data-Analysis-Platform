@@ -13,7 +13,7 @@
  * 确保所有外部消费者的 import 路径不变。
  */
 
-import type { CountryId, CountryAggregatedData } from '@/types/cattle-global'
+import type { CountryId, CountryAggregatedData, PriceSeries } from '@/types/cattle-global'
 import { fetchCountryTables, fetchCrossSourceData, COUNTRY_META_MAP } from './fetcher'
 import { filterByDateRange } from './date-filter'
 import {
@@ -84,6 +84,11 @@ import {
   extractCountryPrices,
   extractMidstreamInventory
 } from './country-aggregator-midstream'
+import {
+  extractAgridataLivePricesFromTables,
+  extractAgridataCarcassPricesFromTables,
+  extractAgridataCerealsFromTables
+} from '@/views/market-analysis/cattle-global/utils/extractors-agridata'
 
 // ── Re-export ──
 
@@ -267,9 +272,45 @@ export async function aggregateCountryData(
       nzSlaughterByTypeAndArea: extractNzSlaughterByTypeAndArea(countryId, allTables),
       euroCattleHerdsV1: extractEuroCattleHerdsV1(countryId, allTables),
       ausExportByHsCode: extractAusExportByHsCode(countryId, allTables),
-      foragePriceUsd: extractForagePriceUsd(countryId, allTables),
+      foragePriceUsd:
+        countryId === 'europe'
+          ? filterByDateRange(
+              extractAgridataCerealsFromTables(allTables, 'Feed wheat'),
+              dateStart,
+              dateEnd,
+              'date'
+            )
+          : extractForagePriceUsd(countryId, allTables),
       foragePricePpi: extractForagePricePpi(countryId, allTables),
-      usaPdsi: extractUsaPdsi(countryId, allTables)
+      usaPdsi: extractUsaPdsi(countryId, allTables),
+      // Agridata EU 数据（仅 europe 有值，其他国家为 []）
+      agridataLivePrices:
+        countryId === 'europe'
+          ? filterByDateRange(
+              extractAgridataLivePricesFromTables(allTables),
+              dateStart,
+              dateEnd,
+              'date'
+            )
+          : ([] as PriceSeries[]),
+      agridataCarcassPrices:
+        countryId === 'europe'
+          ? filterByDateRange(
+              extractAgridataCarcassPricesFromTables(allTables),
+              dateStart,
+              dateEnd,
+              'date'
+            )
+          : ([] as PriceSeries[]),
+      agridataCereals:
+        countryId === 'europe'
+          ? filterByDateRange(
+              extractAgridataCerealsFromTables(allTables),
+              dateStart,
+              dateEnd,
+              'date'
+            )
+          : ([] as PriceSeries[])
     }
   }
 

@@ -6,6 +6,7 @@
 包含 OECD MEAT_CONSUMP 牛肉人均消费量采集器（oecd_collector）。
 """
 
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.agridata_collector import AgridataCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.argentina_collector import ArgentinaCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.australia_collector import AustraliaCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.brazil_collector import BrazilCollector
@@ -60,6 +61,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.wasde_coll
 
 # 采集器名称 → 类映射，方便动态查找
 COLLECTOR_REGISTRY: dict[str, type] = {
+    "agridata": AgridataCollector,
     "argentina": ArgentinaCollector,
     "brazil": BrazilCollector,
     "usa": USACollector,
@@ -97,6 +99,7 @@ COLLECTOR_REGISTRY: dict[str, type] = {
 ALL_SOURCES: list[str] = list(COLLECTOR_REGISTRY.keys())
 
 __all__ = [
+    "AgridataCollector",
     "ArgentinaCollector",
     "AustraliaCollector",
     "BrazilCollector",

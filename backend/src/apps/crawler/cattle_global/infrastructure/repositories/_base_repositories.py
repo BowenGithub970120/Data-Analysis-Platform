@@ -178,6 +178,11 @@ _SOURCE_META: dict[str, dict[str, Any]] = {
         "source_type": DataSourceType.API,
         "source_dir": "nass_pasture_crop",
     },
+    "agridata": {
+        "country": "Europe",
+        "source_type": DataSourceType.API,
+        "source_dir": "agridata",
+    },
 }
 
 
