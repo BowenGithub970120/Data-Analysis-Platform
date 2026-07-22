@@ -231,7 +231,9 @@ class SqlDataSourceRepository(DataSourceRepository):
             if result:
                 last_fetched = result.get("last_fetched")
                 table_count = result.get("cnt", 0) or 0
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in _base_repositories")
+
             pass
 
         return DataSource(
@@ -740,7 +742,9 @@ class SqlDataQueryRepository(DataQueryRepository):
                 )
                 if cp and cp.last_fetched:
                     last_updated = cp.last_fetched.isoformat()
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in _base_repositories")
+
                 pass
 
         return {

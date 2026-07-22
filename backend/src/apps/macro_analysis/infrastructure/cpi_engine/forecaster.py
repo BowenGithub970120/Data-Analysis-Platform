@@ -304,7 +304,9 @@ def forecast_sub_items(
         try:
             pred = model.get_forecast(steps, exog=exog_fut[exog_cols]).predicted_mean
             result[endog_col] = pred.values
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in forecaster")
+
             result[endog_col] = np.nan
 
     return result
@@ -549,7 +551,9 @@ def forecast_staged_cpi(
         lf_pred = pd.Series(lf_raw.predicted_mean.values[:steps], index=fut_idx)
         try:
             lf_se = pd.Series(lf_raw.summary_frame().iloc[:steps, 1].values, index=fut_idx)
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in forecaster")
+
             lf_se = pd.Series(0.0, index=fut_idx)
     else:
         lf_pred = pd.Series(0.0, index=fut_idx)
@@ -560,7 +564,9 @@ def forecast_staged_cpi(
         lnf_pred = pd.Series(lnf_raw.predicted_mean.values[:steps], index=fut_idx)
         try:
             lnf_se = pd.Series(lnf_raw.summary_frame().iloc[:steps, 1].values, index=fut_idx)
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in forecaster")
+
             lnf_se = pd.Series(0.0, index=fut_idx)
     else:
         lnf_pred = pd.Series(0.0, index=fut_idx)
@@ -578,7 +584,9 @@ def forecast_staged_cpi(
         sf_pred = pd.Series(sf_raw.predicted_mean.values[:steps], index=fut_idx)
         try:
             sf_se = pd.Series(sf_raw.summary_frame().iloc[:steps, 1].values, index=fut_idx)
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in forecaster")
+
             sf_se = pd.Series(0.0, index=fut_idx)
     else:
         sf_pred = pd.Series(0.0, index=fut_idx)
@@ -589,7 +597,9 @@ def forecast_staged_cpi(
         snf_pred = pd.Series(snf_raw.predicted_mean.values[:steps], index=fut_idx)
         try:
             snf_se = pd.Series(snf_raw.summary_frame().iloc[:steps, 1].values, index=fut_idx)
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in forecaster")
+
             snf_se = pd.Series(0.0, index=fut_idx)
     else:
         snf_pred = pd.Series(0.0, index=fut_idx)

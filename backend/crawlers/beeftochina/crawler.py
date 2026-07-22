@@ -367,7 +367,9 @@ class BeefToChinaCrawler:
                 m = re.search(r"(\d+)\.", result.stdout)
                 if m:
                     chrome_major = int(m.group(1))
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in crawler")
+
                 pass
 
         # 选择策略：优先完全匹配主版本，否则用最新缓存版本
@@ -557,7 +559,9 @@ class BeefToChinaCrawler:
                 pass
 
             return True
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in crawler")
+
             self._log("Operation completed.")  # encoding fix
             return False
 
@@ -608,7 +612,9 @@ class BeefToChinaCrawler:
                     EC.element_to_be_clickable((By.CSS_SELECTOR, "div.login-five div.hand"))
                 )
                 self._log("[OK] 找到登录按钮 (div.login-five div.hand)")
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in crawler")
+
                 self._log("登录按钮主选择器未命中，按文本回退查找...")
                 btn = self._wait(driver, 10).until(
                     EC.element_to_be_clickable(
@@ -705,7 +711,9 @@ class BeefToChinaCrawler:
                 date_label = date_picker.find_element(By.CSS_SELECTOR, "label")
                 current_date_text = date_label.text
                 self._log(f"[SET-DATE] 当前日期: {current_date_text}")
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in crawler")
+
                 self._log("Operation completed.")  # encoding fix
                 return False
 
@@ -937,7 +945,9 @@ class BeefToChinaCrawler:
                     except TimeoutException:
                         self._log("[SET-DATE] target_cell直接点击也触发页面导航超时")
                         _click_ok = True
-                    except Exception:
+                    except Exception as e:
+                        logger.exception("Unexpected error in crawler")
+
                         pass
                     self._log(f"[SET-DATE] 已点击日期单元格(JavaScript), click_ok={_click_ok}")
 
@@ -945,7 +955,9 @@ class BeefToChinaCrawler:
                 try:
                     driver.set_page_load_timeout(_saved_page_timeout)
                     self._log(f"[SET-DATE] page_load_timeout恢复为{_saved_page_timeout}s")
-                except Exception:
+                except Exception as e:
+                    logger.exception("Unexpected error in crawler")
+
                     pass
 
                 time.sleep(1.5)
@@ -1009,14 +1021,19 @@ class BeefToChinaCrawler:
             # 点击页面其他地方关闭下拉菜单
             try:
                 driver.execute_script("document.body.click();")
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in crawler")
+
                 pass
             time.sleep(0.5)
 
             self._log("Operation completed.")  # encoding fix
             return False
 
-        except Exception:
+        except Exception as e:
+
+            logger.exception("Unexpected error in crawler")
+
             self._log("Operation completed.")  # encoding fix
             return False
 
@@ -1240,7 +1257,9 @@ class BeefToChinaCrawler:
                                         plant_no_container = pn
                                         self._log(f"    [DEBUG-LOOP-{idx}] 兜底找到显示的plant-no容器")
                                         break
-                            except Exception:
+                            except Exception as e:
+                                logger.exception("Unexpected error in crawler")
+
                                 self._log("Operation completed.")  # encoding fix
 
                         if plant_no_container:
@@ -1268,7 +1287,9 @@ class BeefToChinaCrawler:
                         else:
                             chosen_records = direct_records
                             self._log("Operation completed.")  # encoding fix
-                    except Exception:
+                    except Exception as e:
+                        logger.exception("Unexpected error in crawler")
+
                         self._log("Operation completed.")  # encoding fix
                         chosen_records = direct_records
                 else:

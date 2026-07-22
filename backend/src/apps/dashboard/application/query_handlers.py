@@ -35,7 +35,9 @@ async def get_dashboard_overview(user_id: str) -> dict:
             "by_status": _count_by_status(strategies),
             "recent": strategies[:5],
         }
-    except Exception:
+    except Exception as e:
+        logger.exception("Unexpected error in query_handlers")
+
         logger.warning("Dashboard: 策略统计失败", exc_info=True)
 
     # ── 模拟交易统计 ──
@@ -48,7 +50,9 @@ async def get_dashboard_overview(user_id: str) -> dict:
             "total_positions": total_positions,
             "total_pnl": round(total_pnl, 2),
         }
-    except Exception:
+    except Exception as e:
+        logger.exception("Unexpected error in query_handlers")
+
         logger.warning("Dashboard: 模拟交易统计失败", exc_info=True)
 
     # ── 回测统计 ──
@@ -60,7 +64,9 @@ async def get_dashboard_overview(user_id: str) -> dict:
             "total_runs": len(bt_data),
             "recent": _summarize_backtests(bt_data[:5]),
         }
-    except Exception:
+    except Exception as e:
+        logger.exception("Unexpected error in query_handlers")
+
         logger.warning("Dashboard: 回测统计失败", exc_info=True)
 
     # ── 通知统计 ──
@@ -72,7 +78,9 @@ async def get_dashboard_overview(user_id: str) -> dict:
             "total_configs": len(configs),
             "recent_signals": [],  # 信号日志需额外查询
         }
-    except Exception:
+    except Exception as e:
+        logger.exception("Unexpected error in query_handlers")
+
         logger.warning("Dashboard: 通知统计失败", exc_info=True)
 
     return overview

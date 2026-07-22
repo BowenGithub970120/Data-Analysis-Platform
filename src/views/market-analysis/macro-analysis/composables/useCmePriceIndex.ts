@@ -32,7 +32,7 @@ export function useCmePriceIndex() {
       if (res.error) throw new Error(res.error)
 
       records.value = res.data || []
-    } catch (e: any) {
+    } catch (e: unknown) {
       error.value = e.message || '获取 CME 数据失败'
       ElMessage.error(error.value)
     } finally {
@@ -48,7 +48,7 @@ export function useCmePriceIndex() {
 
       ElMessage.success(`上传成功，共导入/更新 ${res.data?.rowCount || 0} 条数据`)
       notifyUploadComplete() // 通知 CEPEA 也刷新
-    } catch (e: any) {
+    } catch (e: unknown) {
       ElMessage.error(e.message || '上传失败')
     } finally {
       uploadLoading.value = false

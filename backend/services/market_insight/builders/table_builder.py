@@ -34,7 +34,9 @@ def _safe_mbe(model: ModelResult, actual_series: pd.Series) -> float | None:
         pred_aligned = pred.loc[common_idx]
         value = calc_mbe(actual_aligned, pred_aligned)
         return None if (value is None or np.isnan(value)) else float(value)
-    except Exception:
+    except Exception as e:
+        logger.exception("Unexpected error in table_builder")
+
         return None
 
 
@@ -51,7 +53,9 @@ def _safe_peak_deviation(model: ModelResult, actual_series: pd.Series) -> float 
         pred_aligned = pred.loc[common_idx]
         value = calc_peak_deviation(actual_aligned, pred_aligned)
         return None if (value is None or np.isnan(value)) else float(value)
-    except Exception:
+    except Exception as e:
+        logger.exception("Unexpected error in table_builder")
+
         return None
 
 

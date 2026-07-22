@@ -493,7 +493,9 @@ class RedisRateLimiter:
         if self._client is not None:
             try:
                 self._client.close()
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in rate_limit")
+
                 pass
         logger.info("[RateLimiter] Redis 后端已停止")
 
@@ -656,7 +658,9 @@ class RateLimitMiddleware:
         try:
             _remaining, _ = _limiter.get_remaining(_key)
             _remaining_bytes = str(_remaining).encode()
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in rate_limit")
+
             _remaining_bytes = b"0"
 
         async def send_with_headers(message):

@@ -223,7 +223,9 @@ def grid_search_order(
                 best_aic = model.aic
                 best_order = order
                 best_seasonal = seasonal_order
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in sarimax")
+
             pass
 
         if (i + 1) % 24 == 0 or i == total - 1:
@@ -484,7 +486,9 @@ def generate_sub_item_forecasts(
                 try:
                     pred = model.get_forecast(1, exog=exog_vec).predicted_mean.iloc[0]
                     pred_series.loc[dt] = pred
-                except Exception:
+                except Exception as e:
+                    logger.exception("Unexpected error in sarimax")
+
                     continue
 
         result[endog_col] = pred_series
@@ -686,7 +690,9 @@ def compute_staged_fusion_weights(
                 pred_long = lf_p * w_mean + lnf_p * (1 - w_mean)
             else:
                 pred_long = None
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in sarimax")
+
             pred_long = None
 
         # 短窗口预测
@@ -704,7 +710,9 @@ def compute_staged_fusion_weights(
                 pred_short = sf_p * w_mean + snf_p * (1 - w_mean)
             else:
                 pred_short = None
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in sarimax")
+
             pred_short = None
 
         if pred_long is not None and pred_short is not None:

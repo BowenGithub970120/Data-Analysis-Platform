@@ -329,7 +329,9 @@ async def ws_logs(websocket: WebSocket, name: str):
 
     except WebSocketDisconnect:
         logger.debug("ws_logs client disconnected: %s", name)
-    except Exception:
+    except Exception as e:
+        logger.exception("Unexpected error in controllers_process")
+
         logger.exception("Unhandled error in ws_logs for %s", name)
     finally:
         with contextlib.suppress(Exception):
@@ -362,7 +364,9 @@ def list_mini_programs(_: dict = Depends(get_current_user)):
                 }
             )
         return {"data": items}
-    except Exception:
+    except Exception as e:
+        logger.exception("Unexpected error in controllers_process")
+
         return {"data": []}
 
 

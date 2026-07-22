@@ -15,6 +15,9 @@ from ..registry import BaseInsightModel
 from ..stats import calc_mae, calc_mape, calc_rmse, ljung_box_test, regression_diagnostics
 from .diagnostics_coefficients import extract_ridge_univariate_coefficients
 
+import logging
+logger = logging.getLogger(__name__)
+
 
 class AutoregressiveModel(BaseInsightModel):
     model_key = "autoregressive"
@@ -77,7 +80,9 @@ class AutoregressiveModel(BaseInsightModel):
                 # 修复滞后错觉：使用当期的真实值进行拟合，而不是用滞后值预测当期
                 # 这样拟合线反映的是模型在全量数据上的拟合效果，而不是滚动预测效果
                 preds.append((test["date"], alpha + beta * test[target_col]))
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in autoregressive")
+
                 preds.append((test["date"], first_value))
 
         # 重新计算全量拟合线

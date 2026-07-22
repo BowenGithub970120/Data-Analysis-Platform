@@ -45,7 +45,9 @@ async def _get_shipping_db() -> AsyncSession:
         try:
             yield session
             await session.commit()
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in excel_upload")
+
             await session.rollback()
             raise
 

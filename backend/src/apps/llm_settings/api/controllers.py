@@ -659,7 +659,9 @@ async def list_all_unified_models(db: Session = Depends(get_db)):
                     resp = await client.get(f"{p.base_url}/api/tags")
                     resp.raise_for_status()
                     models = [m["name"] for m in resp.json().get("models", [])]
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in controllers")
+
                 pass
         elif p.provider_type in ("openai_compat", "anthropic"):
             # OpenAI 兼容 / Anthropic — 跳过未配置 Key 的
@@ -674,7 +676,9 @@ async def list_all_unified_models(db: Session = Depends(get_db)):
                     resp = await client.get(_api_url(base, "models"), headers=headers)
                     if resp.status_code == 200:
                         models = [m["id"] for m in resp.json().get("data", [])]
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in controllers")
+
                 pass
 
         if models:
@@ -830,7 +834,9 @@ async def _openai_compat_stream(base: str, req: UnifiedChatRequest, api_key: str
     if extra_headers_str:
         try:
             headers.update(_json.loads(extra_headers_str))
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in controllers")
+
             pass
 
     payload = {

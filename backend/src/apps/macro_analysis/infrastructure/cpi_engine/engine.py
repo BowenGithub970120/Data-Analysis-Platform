@@ -888,7 +888,9 @@ class CPICpiForecast:
                 nf_pred = nf_pred_obj.predicted_mean
                 try:
                     nf_se = nf_pred_obj.summary_frame().iloc[:, 1]
-                except Exception:
+                except Exception as e:
+                    logger.exception("Unexpected error in engine")
+
                     import pandas as _pd
 
                     nf_se = _pd.Series(0.0, index=nf_pred.index)
@@ -953,7 +955,9 @@ class CPICpiForecast:
                 nf_pred = nf_pred_obj.predicted_mean
                 try:
                     nf_se = nf_pred_obj.summary_frame().iloc[:, 1]
-                except Exception:
+                except Exception as e:
+                    logger.exception("Unexpected error in engine")
+
                     import pandas as _pd
 
                     nf_se = _pd.Series(0.0, index=nf_pred.index)
@@ -1018,7 +1022,9 @@ class CPICpiForecast:
                 nf_pred = nf_pred_obj.predicted_mean
                 try:
                     nf_se = nf_pred_obj.summary_frame().iloc[:, 1]
-                except Exception:
+                except Exception as e:
+                    logger.exception("Unexpected error in engine")
+
                     import pandas as _pd
 
                     nf_se = _pd.Series(0.0, index=nf_pred.index)

@@ -67,7 +67,9 @@ class MooketMacroClient:
             return text
         try:
             return json.loads(text)
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in mooket_macro_data")
+
             return text
 
     @staticmethod
@@ -117,7 +119,9 @@ class MooketMacroClient:
                     continue
                 try:
                     parsed = json.loads(item)
-                except Exception:
+                except Exception as e:
+                    logger.exception("Unexpected error in mooket_macro_data")
+
                     continue
                 if isinstance(parsed, dict) and any(
                     k in parsed

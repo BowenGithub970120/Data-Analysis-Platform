@@ -85,7 +85,9 @@ class CokuaiCrawler(BaseMiniProgramCrawler):
             if row and row[0]:
                 return str(row[0])
             return None
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in cokuai_crawler")
+
             return None
 
     def fetch_prices(self, **kwargs):

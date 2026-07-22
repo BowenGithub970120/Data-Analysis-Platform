@@ -148,7 +148,9 @@ class AuthService:
                     return None
 
             return payload
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in services")
+
             return None
 
     @staticmethod

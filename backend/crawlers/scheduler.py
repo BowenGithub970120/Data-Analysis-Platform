@@ -476,7 +476,9 @@ class CrawlerScheduler:
             proc.terminate()
             try:
                 proc.wait(timeout=10)
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in scheduler")
+
                 proc.kill()
             self._append_log("wechat_price", "公众号价格爬虫已停止")
 
@@ -1177,7 +1179,9 @@ class CrawlerScheduler:
                 "last_update": last,
                 "wechat_oa": 0,
             }
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in scheduler")
+
             pass
 
         # wechat_oa DB 统计
@@ -1188,7 +1192,9 @@ class CrawlerScheduler:
             ).fetchone()[0]
             oa_conn.close()
             stats["wechat_oa"] = oa_count
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in scheduler")
+
             pass
 
         return stats

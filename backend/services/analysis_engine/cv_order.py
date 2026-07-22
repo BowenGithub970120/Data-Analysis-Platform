@@ -88,7 +88,9 @@ def cv_select_arima_order(
                 rmse = float(np.sqrt(np.mean((test_series - forecast) ** 2)))
                 if not np.isnan(rmse) and not np.isinf(rmse):
                     rmses.append(rmse)
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in cv_order")
+
                 continue
 
         if rmses:
@@ -178,7 +180,9 @@ def cv_select_sarima_order(
                 rmse = float(np.sqrt(np.mean((test_series - forecast) ** 2)))
                 if not np.isnan(rmse) and not np.isinf(rmse):
                     rmses.append(rmse)
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in cv_order")
+
                 continue
 
         if rmses:
@@ -263,7 +267,9 @@ def cv_select_sarimax_order(
                 rmse = float(np.sqrt(np.mean((test_series - forecast) ** 2)))
                 if not np.isnan(rmse) and not np.isinf(rmse):
                     rmses.append(rmse)
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in cv_order")
+
                 continue
 
         if rmses:

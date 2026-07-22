@@ -45,8 +45,8 @@ export function useMarketPriceTab() {
   const loadDistinctOptions = async () => {
     try {
       distinctOptions.value = await getMarketPriceDistinct()
-    } catch (error: any) {
-      ElMessage.error(error.message || '获取筛选项失败')
+    } catch (error: unknown) {
+      ElMessage.error(error instanceof Error ? error.message : '获取筛选项失败')
     }
   }
 
@@ -96,8 +96,8 @@ export function useMarketPriceTab() {
       const res = await getMarketPrices(params)
       data.value = res.data
       total.value = res.total
-    } catch (error: any) {
-      ElMessage.error(error.message || '获取数据失败')
+    } catch (error: unknown) {
+      ElMessage.error(error instanceof Error ? error.message : '获取数据失败')
     } finally {
       loading.value = false
     }

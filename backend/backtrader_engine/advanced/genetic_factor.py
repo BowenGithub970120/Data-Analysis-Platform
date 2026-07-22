@@ -158,7 +158,9 @@ def evaluate_expression_safely(expression: str, data: pd.DataFrame) -> pd.Series
         if not isinstance(result, pd.Series):
             return None
         return result.fillna(0)
-    except Exception:
+    except Exception as e:
+        logger.exception("Unexpected error in genetic_factor")
+
         return None
 
 
@@ -174,7 +176,9 @@ def compute_ic(factor: pd.Series, forward_returns: pd.Series) -> float:
         return 0.0
     try:
         return float(df["f"].corr(df["r"]))
-    except Exception:
+    except Exception as e:
+        logger.exception("Unexpected error in genetic_factor")
+
         return 0.0
 
 

@@ -183,7 +183,9 @@ def _migrate_unique_with_product_category(conn):
         # 回滚迁移，确保不丢数据
         try:
             conn.rollback()
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in monitor_db")
+
             pass
 
 
@@ -574,7 +576,9 @@ def get_monitor_filter_options() -> dict:
                     cifer_china_reg_nos.add(china_reg_no)
                 if local_reg_no:
                     cifer_local_reg_nos.add(local_reg_no)
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in monitor_db")
+
                 continue
 
         cifer_china_reg_nos = sorted(cifer_china_reg_nos)

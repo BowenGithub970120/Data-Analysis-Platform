@@ -234,7 +234,9 @@ def choose_total_model(
         """
         try:
             instance = insight_registry.build(model_key)
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in models")
+
             return float(candidates_map[model_key].backtest_mape)
 
         target_col = augmented_config.get("target_col", "total_import")
@@ -261,7 +263,9 @@ def choose_total_model(
                 actual_val = float(test_actual.iloc[0])
                 if actual_val != 0:
                     cv_mapes.append(abs(actual_val - pred_val) / abs(actual_val) * 100)
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in models")
+
                 continue
 
         if not cv_mapes:
@@ -336,7 +340,9 @@ def choose_total_model(
                             best_model.diagnostics["_smape_warn"] = (
                                 f"SMAPE={best_smape:.1f}% > {SMAPE_DEGRADED_THRESHOLD}%，MAPE可能因近零值被低估"
                             )
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in models")
+
             pass  # SMAPE 非致命
 
         # ── P3: Ljung-Box 残差检验（p<0.05 → 残差有结构，预测区间不可靠）──
@@ -354,7 +360,9 @@ def choose_total_model(
                         best_model.diagnostics["_lb_warn"] = (
                             f"Ljung-Box p={_lb_pvalue:.4f} < 0.05，残差存在自相关结构，预测置信区间可能偏窄"
                         )
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in models")
+
             pass  # Ljung-Box 非致命
 
         # ── P1: Bonferroni 多重比较校正 ──
@@ -467,7 +475,9 @@ def iterative_forecast(
     try:
         instance = insight_registry.build(model_key)
         category = getattr(instance, "category", "")
-    except Exception:
+    except Exception as e:
+        logger.exception("Unexpected error in models")
+
         return _iterative_forecast_v1(monthly_df, model, horizon, runtime_config)
 
     # 真实历史值（不含预测值）

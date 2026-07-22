@@ -56,14 +56,20 @@ async def ws_training_progress(websocket: WebSocket):
             except WebSocketDisconnect:
                 logger.info("WS training-progress: 客户端断开 since_id=%d", since_id)
                 break
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in market_insight_ws_router")
+
                 logger.exception("WS training-progress 推送异常")
                 try:
                     await websocket.send_json({"type": "error", "data": {"message": "进度查询异常"}})
-                except Exception:
+                except Exception as e:
+                    logger.exception("Unexpected error in market_insight_ws_router")
+
                     break
                 await asyncio.sleep(5)
     except WebSocketDisconnect:
         logger.info("WS training-progress: 连接阶段断开")
-    except Exception:
+    except Exception as e:
+        logger.exception("Unexpected error in market_insight_ws_router")
+
         logger.exception("WS training-progress: 未预期的异常 user=%s", user_id)

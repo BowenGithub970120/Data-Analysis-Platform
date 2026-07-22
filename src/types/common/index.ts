@@ -92,3 +92,7 @@ export type Environment = 'development' | 'production' | 'test'
 
 // 弹窗类型
 export type DialogType = 'add' | 'edit'
+
+// JSON 字典类型（替代 Record<string, any>，用于 API 响应等动态数据）
+export type JsonDict = Record<string, unknown>
+export type QueryParams = Record<string, unknown>

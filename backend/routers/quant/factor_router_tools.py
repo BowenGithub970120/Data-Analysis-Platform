@@ -64,7 +64,9 @@ async def get_industry_classification():
                         if code.isdigit() and len(code) == 6:
                             suffix = ".SH" if code[0] in ("6",) else ".SZ" if code[0] in ("0", "3") else ".BJ"
                             mapping[f"{code}{suffix}"] = sector_name
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in factor_router_tools")
+
                 continue
         return mapping
 
@@ -137,7 +139,9 @@ async def get_registry_source(factor_name: str):
         try:
             source_code = Path(meta.file_path).read_text(encoding="utf-8")
             code_type = "Python"
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in factor_router_tools")
+
             logger.exception("读取因子源码失败")
             source_code = ""
     # 退回到公式

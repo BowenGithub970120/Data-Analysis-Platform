@@ -565,8 +565,8 @@
         return
       }
       exportToCsv(allData, allData.length)
-    } catch (error: any) {
-      ElMessage.error(error.message || '获取全量数据失败')
+    } catch (error: unknown) {
+      ElMessage.error(error instanceof Error ? error.message : '获取全量数据失败')
     }
   }
 

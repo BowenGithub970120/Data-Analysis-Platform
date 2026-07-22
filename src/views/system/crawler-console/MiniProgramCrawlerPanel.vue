@@ -318,7 +318,7 @@
       await updateCrawlerConfig(fullConfig)
       ElMessage.success('配置已保存')
       showConfigDialog.value = false
-    } catch (e: any) {
+    } catch (e: unknown) {
       ElMessage.error(e.message || '保存失败')
     } finally {
       saving.value = false
@@ -390,7 +390,7 @@
       } else {
         ElMessage.warning(res.message || '启动失败')
       }
-    } catch (e: any) {
+    } catch (e: unknown) {
       ElMessage.error(e.message || '启动失败')
     }
   }
@@ -401,7 +401,7 @@
       if (res.success) {
         ElMessage.success(`${mp.name} 爬虫已停止`)
       }
-    } catch (e: any) {
+    } catch (e: unknown) {
       ElMessage.error(e.message || '停止失败')
     }
   }
@@ -415,7 +415,7 @@
         running.value = false
         runningMpId.value = null
       }
-    } catch (e: any) {
+    } catch (e: unknown) {
       ElMessage.error(e.message || '停止失败')
     }
   }

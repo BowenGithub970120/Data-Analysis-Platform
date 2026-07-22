@@ -374,8 +374,9 @@ class MacroSourceRepository(IMacroSourceRepository):
                     if dt > pd.Timestamp("1980-01-01") and dt < pd.Timestamp("2100-01-01"):
                         best_data_start = i
                         break
-                except Exception:
-                    # 正常：频率/单位等元数据行不是日期，跳过
+                except Exception as e:# 正常：频率/单位等元数据行不是日期，跳过
+                    logger.exception("Unexpected error in repositories")
+
                     pass
 
         df = raw.iloc[best_data_start:].copy()

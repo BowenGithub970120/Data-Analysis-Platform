@@ -229,6 +229,9 @@ try:
         process.crawl(cls)
         logger.info(f"[ScrapySingle] 开始运行: {spider_key}")
         process.start(stop_after_crawl=True)
+        # 从 process.crawlers 获取 stats
+        # 注意: Scrapy 2.x 中 stop_after_crawl=True 后 crawlers 可能被清空
+        # 回退到默认输出
         print(json.dumps({"status": "ok"}))
 
 except Exception as e:

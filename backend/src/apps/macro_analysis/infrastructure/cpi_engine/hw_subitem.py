@@ -222,7 +222,9 @@ def grid_search_hw_params(data, endog_col, param_grid):
                     "bic": model.bic,
                     "aic": model.aic,
                 }
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in hw_subitem")
+
             continue
 
     if best_result is None:
@@ -312,7 +314,9 @@ def eval_sub_items_hw(data, hw_models, start, end, sub_endog_list=None):
 
             try:
                 pred_val = single_model.forecast(1).values[0]
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in hw_subitem")
+
                 continue
 
             if dt in data.index:

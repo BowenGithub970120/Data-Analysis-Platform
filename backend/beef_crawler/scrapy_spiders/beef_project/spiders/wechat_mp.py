@@ -234,7 +234,7 @@ class WechatMpScrapySpider(scrapy.Spider):
         # 关键词过滤：检查标题和摘要是否与牛肉产业链相关
         digest = msg.get("digest", "").strip()
         check_text = (title + " " + digest).lower()
-        if not is_beef_related_zh(check_text):
+        if not is_beef_related_zh(check_text, skip_filter=False):
             logger.debug(f"[wechat_mp] 跳过无关文章: {title[:30]}...")
             return None
 

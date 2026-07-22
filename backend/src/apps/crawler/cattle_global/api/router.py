@@ -576,7 +576,9 @@ async def ws_progress(websocket: WebSocket) -> None:
                             "timestamp": datetime.now(timezone.utc).isoformat(),
                         }
                     )
-                except Exception:
+                except Exception as e:
+                    logger.exception("Unexpected error in router")
+
                     break
 
     except WebSocketDisconnect:
@@ -600,7 +602,9 @@ def _broadcast_ws(message: dict[str, Any]) -> None:
         try:
             # 使用 create_task 非阻塞发送
             asyncio.create_task(_ws_send(ws, message, disconnected))
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in router")
+
             disconnected.add(ws)
     _active_ws_connections.difference_update(disconnected)
 
@@ -613,7 +617,9 @@ async def _ws_send(
     """异步发送单条 WebSocket 消息。"""
     try:
         await ws.send_json(message)
-    except Exception:
+    except Exception as e:
+        logger.exception("Unexpected error in router")
+
         disconnected.add(ws)
 
 

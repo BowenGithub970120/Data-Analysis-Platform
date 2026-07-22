@@ -76,7 +76,9 @@ def _get_preset_available_target_columns() -> list[dict[str, Any]]:
 
     try:
         conn = sqlite3.connect(str(db_path), timeout=30)
-    except Exception:
+    except Exception as e:
+        logger.exception("Unexpected error in available_columns")
+
         logger.exception("Suppressed error in available_columns")
         return []
 
@@ -164,7 +166,9 @@ def _get_custom_available_target_columns() -> list[dict[str, Any]]:
         raw = read_ifind_raw(excel_path)
         full_df = build_dataset(raw)
         mapping = pick_columns(full_df)
-    except Exception:
+    except Exception as e:
+        logger.exception("Unexpected error in available_columns")
+
         logger.exception("Suppressed error in available_columns")
         return []
 

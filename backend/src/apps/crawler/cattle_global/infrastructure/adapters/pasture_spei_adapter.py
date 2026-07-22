@@ -203,7 +203,9 @@ def _thornthwaite_pet(temps: list[float | None], months: list[int], lat_abs: flo
             else:
                 omega = math.acos(cos_omega)
                 N = 2 * math.degrees(omega) / 15
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in pasture_spei_adapter")
+
             N = 12  # 默认值
 
         if t > 0 and I > 0:

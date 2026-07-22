@@ -467,7 +467,9 @@ def _predict_single_country(
             if hasattr(model, "predictions") and model.predictions is not None:
                 _pred = model.predictions.dropna().astype(float)
                 predictions_list = [float(v) for v in _pred.values.tolist()]
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in country_forecast")
+
             pass  # 非致命：residuals/predictions 缺失不影响预测值
 
         # 构建所有模型评估结果（用于诊断Tab展示所有模型对比）

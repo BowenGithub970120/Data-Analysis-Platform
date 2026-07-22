@@ -209,7 +209,9 @@ class ArimaxModel(BaseInsightModel):
                     )
                     fitted = model.fit(disp=False, maxiter=500)
                 preds[dates[i]] = float(fitted.forecast(steps=1, exog=test_exog)[0])
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in arimax")
+
                 preds[dates[i]] = float(train_endog[-1]) if len(train_endog) > 0 else float(series[0])
 
         pred_series = pd.Series(preds, name="pred")
@@ -231,7 +233,9 @@ class ArimaxModel(BaseInsightModel):
             # 外推：使用最后一行的外生变量
             last_exog = exog_data[-1:].copy()
             forecast = float(final_fitted.forecast(steps=1, exog=last_exog)[0])
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in arimax")
+
             forecast = float(series[-1])
 
         diagnostics = {
@@ -255,7 +259,9 @@ class ArimaxModel(BaseInsightModel):
         if "final_fitted" in locals() and final_fitted is not None:
             try:
                 diagnostics["coefficients"] = extract_arima_coefficients(final_fitted, exog_columns=exog_cols)
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in arimax")
+
                 pass
         diagnostics.setdefault("coefficients", [])
 
@@ -315,7 +321,9 @@ class ArimaxModel(BaseInsightModel):
                 fitted = model.fit(disp=False, maxiter=500)
             next_exog = exog_data[-1:] if exog_data is not None else None
             return float(fitted.forecast(steps=1, exog=next_exog)[0])
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in arimax")
+
             return float(series[-1])
 
     def forecast_direct(
@@ -364,5 +372,7 @@ class ArimaxModel(BaseInsightModel):
                 fitted = fitted_model.fit(disp=False, maxiter=500)
             forecasts = fitted.forecast(steps=horizon, exog=future_exog)
             return [float(v) for v in forecasts]
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in arimax")
+
             return self._fallback_recursive(original_values, model_result, runtime_config, monthly_df, horizon)

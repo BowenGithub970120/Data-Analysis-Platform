@@ -601,7 +601,7 @@
 
       uploadDialogVisible.value = false
       loadData()
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('上传导入失败:', err)
       const msg = err?.message || String(err)
       ElMessage.error(`导入失败：${msg}`)

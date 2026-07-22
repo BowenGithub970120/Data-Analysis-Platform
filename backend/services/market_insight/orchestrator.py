@@ -388,7 +388,9 @@ def _build_market_insight_result(
                     total_model=_synthetic_model,
                     actual_series=_actual,
                 )
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in orchestrator")
+
                 logger.exception("国家 %s 深度诊断构建失败", _cr.country_label)
 
     # ── Fix #9: 时间轴与置信区间（Bootstrap 替代简单±10%）──────────────────
@@ -435,7 +437,9 @@ def _build_market_insight_result(
                     "bootstrap_n_iterations": int(_bs.get("n_iterations", 200)),
                 }
                 _bootstrap_done = True
-    except Exception:
+    except Exception as e:
+        logger.exception("Unexpected error in orchestrator")
+
         logger.exception("Bootstrap CI 计算失败，回退至简单±10%")
 
     if not _bootstrap_done:
@@ -581,7 +585,9 @@ def _build_market_insight_result(
                     for _key in _missing_labels:
                         if _key not in _source_labels:
                             _source_labels[_key] = _key
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in orchestrator")
+
             logger.exception("Suppressed error in result_builder")
             for _key in _missing_labels:
                 _source_labels[_key] = _key
@@ -830,7 +836,9 @@ def _build_market_insight_result(
                             if country_history:
                                 n_hist = len(next(iter(country_history.values())))
                                 td_history = [float(v) for v in td_preds.values[-n_hist:]]
-                except Exception:
+                except Exception as e:
+                    logger.exception("Unexpected error in orchestrator")
+
                     pass
 
             reconciliation_results = run_all_reconciliations(

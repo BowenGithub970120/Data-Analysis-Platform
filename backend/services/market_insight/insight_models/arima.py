@@ -126,7 +126,9 @@ class ArimaModel(BaseInsightModel):
                     model = ARIMA(train_series, order=order)
                     fitted = model.fit(method_kwargs={"maxiter": 500})
                 preds[dates[i]] = float(fitted.forecast(steps=1)[0])
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in arima")
+
                 preds[dates[i]] = float(train_series[-1]) if len(train_series) > 0 else float(series[0])
 
         pred_series = pd.Series(preds, name="pred")
@@ -140,7 +142,9 @@ class ArimaModel(BaseInsightModel):
                 final_model = ARIMA(series, order=order)
                 final_fitted = final_model.fit(method_kwargs={"maxiter": 500})
             forecast = float(final_fitted.forecast(steps=1)[0])
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in arima")
+
             forecast = float(series[-1])
 
         diagnostics = {
@@ -160,7 +164,9 @@ class ArimaModel(BaseInsightModel):
         if "final_fitted" in locals() and final_fitted is not None:
             try:
                 diagnostics["coefficients"] = extract_arima_coefficients(final_fitted)
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in arima")
+
                 pass
         diagnostics.setdefault("coefficients", [])
 
@@ -199,7 +205,9 @@ class ArimaModel(BaseInsightModel):
                 model = ARIMA(series, order=(p, d, q))
                 fitted = model.fit(method_kwargs={"maxiter": 500})
             return float(fitted.forecast(steps=1)[0])
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in arima")
+
             return float(series[-1])
 
     def forecast_direct(
@@ -226,7 +234,9 @@ class ArimaModel(BaseInsightModel):
                 fitted = fitted_model.fit(method_kwargs={"maxiter": 500})
             forecasts = fitted.forecast(steps=horizon)
             return [float(v) for v in forecasts]
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in arima")
+
             return self._fallback_recursive(original_values, model_result, runtime_config, monthly_df, horizon)
 
 

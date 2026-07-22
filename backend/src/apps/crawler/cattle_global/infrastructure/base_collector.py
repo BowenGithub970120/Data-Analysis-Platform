@@ -411,7 +411,9 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
                     values,
                 )
             src_conn.commit()
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in base_collector")
+
             src_conn.rollback()
             raise
 

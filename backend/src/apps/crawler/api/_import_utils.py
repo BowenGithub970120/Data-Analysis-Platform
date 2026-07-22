@@ -6,6 +6,9 @@ wechat_prices 和 wechat_oa_prices 共用。
 import json
 from typing import Any
 
+import logging
+logger = logging.getLogger(__name__)
+
 # wechat_miniapp_prices 全部列（与 base_crawler._insert_price 一致）
 WECHAT_PRICE_COLUMNS: list[str] = [
     "source_miniapp",
@@ -182,7 +185,9 @@ def coerce_value(col: str, val: Any) -> Any:
     try:
         if isinstance(val, float) and val != val:  # NaN
             return None
-    except Exception:
+    except Exception as e:
+        logger.exception("Unexpected error in _import_utils")
+
         pass
     if isinstance(val, str):
         s = val.strip()

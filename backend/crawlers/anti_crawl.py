@@ -484,7 +484,9 @@ class AntiCrawlSession:
         data = {}
         try:
             data = resp.json()
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in anti_crawl")
+
             pass
 
         if resp.status_code != 200:

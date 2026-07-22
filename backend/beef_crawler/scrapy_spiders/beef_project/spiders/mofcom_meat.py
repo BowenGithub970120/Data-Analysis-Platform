@@ -37,7 +37,8 @@ API_PARAMS = {
     "pageId": "64c5d9c696d94d53b0b7d47869814eb1",
 }
 
-MEAT_KEYWORDS = ["肉"]
+# 关键词过滤已全局放开（beef_keywords.py skip_filter=True），此处保留空列表供兼容
+MEAT_KEYWORDS = []
 # 增加文章数限制，支持全量爬取
 MAX_ARTICLES = 500  # 默认上限（调度器会通过 _per_spider_limit 覆盖）
 
@@ -115,8 +116,6 @@ class MofcomMeatScrapySpider(BeefBaseMixin, scrapy.Spider):
             title = a.get("title", "") or a.get_text(strip=True)
             href = a.get("href", "")
 
-            if not any(kw in title for kw in MEAT_KEYWORDS):
-                continue
             if not href or href.startswith("#") or href.startswith("javascript"):
                 continue
 

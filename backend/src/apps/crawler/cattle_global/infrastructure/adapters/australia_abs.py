@@ -122,7 +122,9 @@ async def fetch_australia_abs(source_db_path: str) -> dict:
                 try:
                     data = await client.get_json(f"{ABS_BASE}/data/ABS,{df_id},{ver}/all?format=jsondata")
                     break
-                except Exception:
+                except Exception as e:
+                    logger.exception("Unexpected error in australia_abs")
+
                     logger.debug("abs %s ver %s failed", df_id, ver)
                     continue
 

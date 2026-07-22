@@ -505,7 +505,9 @@ def _insert_rows(conn: sqlite3.Connection, table: str, rows: list[dict]) -> int:
                 values,
             )
             count += 1
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in uruguay_adapter")
+
             pass
 
     conn.commit()

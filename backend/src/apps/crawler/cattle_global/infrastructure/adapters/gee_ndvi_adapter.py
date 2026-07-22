@@ -192,7 +192,9 @@ async def fetch_gee_ndvi(source_db_path: str) -> dict:
                                 ),
                             )
                             region_inserted += 1
-                        except Exception:
+                        except Exception as e:
+                            logger.exception("Unexpected error in gee_ndvi_adapter")
+
                             continue
 
                     conn.commit()

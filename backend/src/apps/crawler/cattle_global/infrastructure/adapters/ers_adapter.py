@@ -251,7 +251,9 @@ def _parse_wholesale_prices(
                     inserted += 1
                 else:
                     skipped += 1
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in ers_adapter")
+
                 errors += 1
 
         # Select (column C)
@@ -280,7 +282,9 @@ def _parse_wholesale_prices(
                     inserted += 1
                 else:
                     skipped += 1
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in ers_adapter")
+
                 errors += 1
 
         # Boneless 90% fresh (column D)
@@ -309,7 +313,9 @@ def _parse_wholesale_prices(
                     inserted += 1
                 else:
                     skipped += 1
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in ers_adapter")
+
                 errors += 1
 
         # Commit every 12 rows (yearly batches)
@@ -410,7 +416,9 @@ def _parse_livestock_prices(
                         inserted += 1
                     else:
                         skipped += 1
-                except Exception:
+                except Exception as e:
+                    logger.exception("Unexpected error in ers_adapter")
+
                     errors += 1
 
         # ━━ Feedlot Cost (steer prices as proxy) ━━━━━━━━━━
@@ -439,7 +447,9 @@ def _parse_livestock_prices(
                         inserted += 1
                     else:
                         skipped += 1
-                except Exception:
+                except Exception as e:
+                    logger.exception("Unexpected error in ers_adapter")
+
                     errors += 1
 
         if row_idx % 12 == 0:
@@ -524,7 +534,9 @@ def _parse_meat_statistics(
                         inserted += 1
                     else:
                         skipped += 1
-                except Exception:
+                except Exception as e:
+                    logger.exception("Unexpected error in ers_adapter")
+
                     errors += 1
 
         if row_idx % 12 == 0:

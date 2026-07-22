@@ -83,14 +83,16 @@ export function useSupabase() {
     if (error) {
       const responseJson = await response?.json?.()
       let message = String(
-        (responseJson?.error || (error as any)?.message) ?? JSON.stringify(error)
+        (responseJson?.error || (error instanceof Error ? error.message : undefined)) ?? JSON.stringify(error)
       )
       // 用户管理的新增/删除/初始化密码依赖 Edge Function；角色/菜单管理不依赖
       if (message.includes('Failed to send a request to the Edge Function')) {
         message =
           '请求失败：Edge Function 未部署或网络异常。用户管理的新增用户、删除用户、初始化密码需部署 sync-user 与 admin_reset_password（见 supabase/README-SETUP.md 第四节）；用户列表与编辑用户不依赖。角色管理、菜单管理不依赖 Edge Function，若在角色/菜单页出现请检查网络或 VITE_SUPABASE_URL。'
         try {
-          ;(error as any).message = message
+          if (error instanceof Error) {
+            error.message = message
+          }
         } catch (_) {}
       }
       if (showMessage || showErrorMessage) {

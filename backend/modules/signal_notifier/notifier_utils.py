@@ -50,7 +50,9 @@ def _shorten(s: str, limit: int = 4000) -> str:
 def _fmt_float(value: Any, *, max_decimals: int = 10) -> str:
     try:
         v = float(value or 0.0)
-    except Exception:
+    except Exception as e:
+        logger.exception("Unexpected error in notifier_utils")
+
         logger.exception("Suppressed error in notifier")
         v = 0.0
     s = f"{v:.{int(max_decimals)}f}"
@@ -97,13 +99,17 @@ def _build_webhook_text(payload: dict[str, Any]) -> tuple[str, str]:
         ref_price = float(order.get("ref_price") or 0)
         if ref_price > 0:
             body_lines.append(f"\u4ef7\u683c: {_fmt_float(ref_price)}")
-    except Exception:
+    except Exception as e:
+        logger.exception("Unexpected error in notifier_utils")
+
         pass
     try:
         stake = float(order.get("stake_amount") or 0)
         if stake > 0:
             body_lines.append(f"\u91d1\u989d: {_fmt_float(stake)}")
-    except Exception:
+    except Exception as e:
+        logger.exception("Unexpected error in notifier_utils")
+
         pass
     ts_iso = str(p.get("timestamp_iso") or "").strip()
     if ts_iso:
@@ -165,7 +171,9 @@ def _check_vendor_response(dialect: str, status_code: int, text: str) -> tuple[b
             return True, ""
         try:
             obj = json.loads(body)
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in notifier_utils")
+
             return True, ""
         code = obj.get("code", obj.get("errcode", obj.get("StatusCode")))
         if code in (0, "0", None):
@@ -196,7 +204,9 @@ def _safe_json(value: Any) -> dict[str, Any]:
         try:
             obj = json.loads(value)
             return obj if isinstance(obj, dict) else {}
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in notifier_utils")
+
             return {}
     return {}
 
@@ -225,5 +235,7 @@ def _utc_ts_to_user_display(now: int, user_timezone: str) -> tuple[str, str, str
     try:
         dt = datetime.fromtimestamp(int(now), tz=timezone.utc).astimezone(ZoneInfo(utz))
         return iso, dt.strftime("%Y-%m-%d %H:%M:%S"), f"Time ({utz})"
-    except Exception:
+    except Exception as e:
+        logger.exception("Unexpected error in notifier_utils")
+
         return iso, iso, "Time (UTC)"

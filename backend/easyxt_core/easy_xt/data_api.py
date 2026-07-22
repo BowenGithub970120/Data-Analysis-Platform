@@ -19,8 +19,11 @@ xtdata.download_history_data2() 和 download_history_data() 方法在并发调�
 import os
 import sys
 import threading  # 添加线程锁支持
+import logging
 from datetime import datetime, timedelta
 from typing import Optional, Union
+
+logger = logging.getLogger(__name__)
 
 import pandas as pd
 
@@ -1098,8 +1101,8 @@ class DataAPI:
                 for code in codes:
                     try:
                         self.xt.subscribe_quote(code, period='tick')
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        logger.exception(f"Failed to subscribe quote for {code}")
 
                 # 再次获取完整tick
                 tick_data = self.xt.get_full_tick(codes)

@@ -39,8 +39,8 @@ export function useMooketMacroTab() {
   const loadDistinctOptions = async () => {
     try {
       distinctOptions.value = await getMarketPriceDistinct()
-    } catch (error: any) {
-      ElMessage.error(error.message || '获取筛选项失败')
+    } catch (error: unknown) {
+      ElMessage.error(error instanceof Error ? error.message : '获取筛选项失败')
     }
   }
 
@@ -68,8 +68,8 @@ export function useMooketMacroTab() {
       const res = await getMacroData(params)
       data.value = res.data
       total.value = res.total
-    } catch (error: any) {
-      ElMessage.error(error.message || '获取数据失败')
+    } catch (error: unknown) {
+      ElMessage.error(error instanceof Error ? error.message : '获取数据失败')
     } finally {
       loading.value = false
     }
@@ -140,9 +140,9 @@ export function useMooketMacroTab() {
       await syncMacroData({})
       ElMessage.success('同步成功')
       loadData()
-    } catch (e: any) {
+    } catch (e: unknown) {
       if (e !== 'cancel') {
-        ElMessage.error(e.message || '同步失败')
+        ElMessage.error(e instanceof Error ? e.message : '同步失败')
       }
     } finally {
       loading.value = false

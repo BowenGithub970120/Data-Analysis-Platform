@@ -76,7 +76,9 @@ class HttpClient:
                     loop.create_task(self._session.close())
                 else:
                     loop.run_until_complete(self._session.close())
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in http_client")
+
                 pass
 
     async def get_text(self, url: str, params: dict | None = None) -> str:

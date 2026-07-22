@@ -308,35 +308,46 @@ KEYWORDS_ES = [
 # ─────────────────────────────────────────────────────────────
 
 
-def is_beef_related_zh(text: str) -> bool:
-    """判断中文文本是否与牛肉产业链相关"""
+def is_beef_related_zh(text: str, skip_filter: bool = True) -> bool:
+    """判断中文文本是否与牛肉产业链相关。skip_filter=True 时全放行（用于已限定栏目的爬虫）。"""
+    if skip_filter:
+        return True
     return any(kw in text for kw in KEYWORDS_ZH)
 
 
-def is_beef_related_en(text: str) -> bool:
-    """判断英文文本是否与牛肉产业链相关（不区分大小写）"""
+def is_beef_related_en(text: str, skip_filter: bool = True) -> bool:
+    """判断英文文本是否与牛肉产业链相关（不区分大小写）。skip_filter=True 时全放行。"""
+    if skip_filter:
+        return True
     t = text.lower()
     return any(kw in t for kw in KEYWORDS_EN)
 
 
-def is_beef_related_pt(text: str) -> bool:
-    """判断葡语文本是否与牛肉产业链相关（不区分大小写）"""
+def is_beef_related_pt(text: str, skip_filter: bool = True) -> bool:
+    """判断葡语文本是否与牛肉产业链相关（不区分大小写）。skip_filter=True 时全放行。"""
+    if skip_filter:
+        return True
     t = text.lower()
     return any(kw in t for kw in KEYWORDS_PT)
 
 
-def is_beef_related_es(text: str) -> bool:
-    """判断西班牙语文本是否与牛肉产业链相关（不区分大小写）"""
+def is_beef_related_es(text: str, skip_filter: bool = True) -> bool:
+    """判断西班牙语文本是否与牛肉产业链相关（不区分大小写）。skip_filter=True 时全放行。"""
+    if skip_filter:
+        return True
     t = text.lower()
     return any(kw in t for kw in KEYWORDS_ES)
 
 
-def is_beef_related(text: str) -> bool:
+def is_beef_related(text: str, skip_filter: bool = True) -> bool:
     """
     多语言联合判断：任意一种语言匹配即返回 True。
     适用于混合语言场景，或不确定文本语言时使用。
+    skip_filter=True 时全放行。
     """
-    return is_beef_related_zh(text) or is_beef_related_en(text) or is_beef_related_pt(text) or is_beef_related_es(text)
+    if skip_filter:
+        return True
+    return is_beef_related_zh(text, skip_filter=False) or is_beef_related_en(text, skip_filter=False) or is_beef_related_pt(text, skip_filter=False) or is_beef_related_es(text, skip_filter=False)
 
 
 _INVALID_URL_PATTERNS = (

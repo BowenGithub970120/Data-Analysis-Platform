@@ -30,6 +30,9 @@ from pathlib import Path
 import pandas as pd
 import requests
 
+import logging
+logger = logging.getLogger(__name__)
+
 # ============================================================
 # 默认关键词（前端不配时使用）
 # 公众号名单完全由前端配置传入，不再硬编码
@@ -59,7 +62,9 @@ def load_crawled_urls(state_file: Path) -> set:
             with open(state_file, encoding="utf-8") as f:
                 data = json.load(f)
                 return set(data.get("crawled_urls", []))
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in wechat_price_crawler")
+
             pass
     return set()
 
@@ -243,7 +248,9 @@ def fetch_articles(fakeid, token, headers, max_articles=DEFAULT_MAX_ARTICLES, af
             try:
                 pub_date = datetime.fromtimestamp(create_time).strftime("%Y-%m-%d")
                 pub_datetime = datetime.fromtimestamp(create_time).date()
-            except Exception:
+            except Exception as e:
+                logger.exception("Unexpected error in wechat_price_crawler")
+
                 pub_date = ""
                 pub_datetime = None
 
@@ -469,7 +476,9 @@ if __name__ == "__main__":
                             max_len = length
                 ws.column_dimensions[col_letter].width = min(max_len + 2, 80)
         wb.save(output_path)
-    except Exception:
+    except Exception as e:
+        logger.exception("Unexpected error in wechat_price_crawler")
+
         pass
 
     # 增量模式：保存状态

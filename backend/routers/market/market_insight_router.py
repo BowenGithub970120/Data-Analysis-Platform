@@ -771,7 +771,9 @@ def _load_state_from_disk(user_id: str) -> dict | None:
             return None
         all_states = json.loads(_STATE_FILE.read_text(encoding="utf-8"))
         return all_states.get(user_id)
-    except Exception:
+    except Exception as e:
+        logger.exception("Unexpected error in market_insight_router")
+
         return None
 
 
@@ -784,7 +786,9 @@ def _save_state_to_disk(user_id: str, state: dict) -> None:
             all_states = json.loads(_STATE_FILE.read_text(encoding="utf-8"))
         all_states[user_id] = state
         _STATE_FILE.write_text(json.dumps(all_states, ensure_ascii=False, default=str), encoding="utf-8")
-    except Exception:
+    except Exception as e:
+        logger.exception("Unexpected error in market_insight_router")
+
         pass  # 落盘失败不影响主流程
 
 

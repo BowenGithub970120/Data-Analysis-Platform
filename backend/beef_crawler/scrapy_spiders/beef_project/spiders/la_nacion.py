@@ -24,21 +24,8 @@ MAX_PAGES = 3
 # 控制详情抓取数量，避免长时间超时
 MAX_ARTICLES = 60
 
-KEYWORDS = [
-    "carne",
-    "vacuno",
-    "bovino",
-    "ganado",
-    "ternero",
-    "novillo",
-    "vaca",
-    "hacienda",
-    "beef",
-    "cattle",
-    "cerdo",
-    "porcino",
-    "pork",
-]
+# 关键词过滤已全局放开，保留空列表供兼容
+KEYWORDS = []
 
 _DATE_RE = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
 
@@ -198,5 +185,4 @@ class LaNacionScrapySpider(BeefBaseMixin, scrapy.Spider):
         )
 
     def _is_relevant(self, text: str) -> bool:
-        text_lower = text.lower()
-        return any(k in text_lower for k in KEYWORDS)
+        return True  # 关键词过滤已全放开，仅保留栏目路径过滤

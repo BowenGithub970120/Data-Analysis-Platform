@@ -24,25 +24,8 @@ LIST_URL = f"{BASE_URL}/economia/campo/"
 # 增加文章数限制，支持全量爬取
 MAX_ARTICLES = 500  # 默认上限（调度器会通过 _per_spider_limit 覆盖）
 
-KEYWORDS = [
-    "carne",
-    "vacuno",
-    "bovino",
-    "ganado",
-    "ternero",
-    "novillo",
-    "vaca",
-    "hacienda",
-    "beef",
-    "cattle",
-    "cerdo",
-    "porcino",
-    "pork",
-    "carniceria",
-    "frigorífico",
-    "frigorifico",
-    "exportacion carne",
-]
+# 关键词过滤已全局放开，保留空列表供兼容
+KEYWORDS = []
 
 _ISO_DATE_RE = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
 
@@ -184,5 +167,4 @@ class InfobaeScrapySpider(BeefBaseMixin, scrapy.Spider):
         )
 
     def _is_relevant(self, text: str) -> bool:
-        text_lower = text.lower()
-        return any(k in text_lower for k in KEYWORDS)
+        return True  # 关键词过滤已全放开，仅保留栏目路径过滤

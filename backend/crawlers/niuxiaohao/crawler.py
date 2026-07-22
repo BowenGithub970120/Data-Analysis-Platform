@@ -341,7 +341,9 @@ class NiuxiaohaoCrawler:
                     if resp2 and resp2 is not _BUDGET_EXHAUSTED and resp2.status_code == 200:
                         try:
                             return resp2.json()
-                        except Exception:
+                        except Exception as e:
+                            logger.exception("Unexpected error in crawler")
+
                             return None
             return None
         if resp.status_code != 200:

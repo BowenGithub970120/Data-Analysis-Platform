@@ -173,7 +173,9 @@ class BaseMiniProgramCrawler(ABC):
             )
             conn.commit()
             conn.close()
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in base_crawler")
+
             pass
 
     # ---- 统计 ----
@@ -198,7 +200,9 @@ class BaseMiniProgramCrawler(ABC):
             ).fetchone()[0]
             conn.close()
             return {"total": total, "today": today, "last_update": last}
-        except Exception:
+        except Exception as e:
+            logger.exception("Unexpected error in base_crawler")
+
             return {"total": 0, "today": 0, "last_update": None}
 
     def get_logs(self, limit: int = 200) -> list[str]:

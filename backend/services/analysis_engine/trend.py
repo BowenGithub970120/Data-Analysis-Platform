@@ -9,6 +9,9 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+import logging
+logger = logging.getLogger(__name__)
+
 
 def calc_linear_trend(series: pd.Series) -> tuple[float, float]:
     """
@@ -90,8 +93,9 @@ def calc_acf(series: pd.Series, nlags: int = 20) -> list[float]:
         values = _acf(s, nlags=effective_nlags, fft=False)
         # _acf returns values for lags 0..nlags; drop lag-0
         return [float(v) for v in values[1:]]
-    except Exception:
-        # 回退：pandas 逐 lag 计算
+    except Exception as e:# 回退：pandas 逐 lag 计算
+        logger.exception("Unexpected error in trend")
+
         result: list[float] = []
         for lag in range(1, effective_nlags + 1):
             if len(s) <= lag + 1:
@@ -117,8 +121,9 @@ def calc_pacf(series: pd.Series, nlags: int = 20) -> list[float]:
 
         values = _pacf(s, nlags=effective_nlags, method="yw")
         return [float(v) for v in values[1:]]
-    except Exception:
-        # 回退：返回 NaN 占位
+    except Exception as e:# 回退：返回 NaN 占位
+        logger.exception("Unexpected error in trend")
+
         return [np.nan] * effective_nlags
 
 
