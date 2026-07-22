@@ -10,8 +10,8 @@ PUBLIC_SKTIME_PERMISSIONS: set[str] = {"sktime:view"}
 
 
 ROLE_PERMISSIONS: dict[str, set[str]] = {
-    # r_super：超级管理员，拥有全部权限（包括未来新增的所有权限）
-    "r_super": {
+    # R_SUPER：超级管理员，拥有全部权限（包括未来新增的所有权限）
+    "R_SUPER": {
         "sktime:view",
         "sktime:train",
         "sktime:predict",
@@ -32,7 +32,7 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         "sktime:template:save",
     },
     "viewer": {"sktime:view"},
-    "super_admin": {
+    "SUPER_ADMIN": {
         "sktime:view",
         "sktime:train",
         "sktime:predict",
@@ -41,10 +41,10 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
     },
 }
 
-# r_super 拥有当前已定义的全部权限（用于权限检查兜底）
+# R_SUPER 拥有当前已定义的全部权限（用于权限检查兜底）
 _ALL_KNOWN_PERMISSIONS: frozenset[str] = frozenset().union(*ROLE_PERMISSIONS.values())
-# 确保 r_super 真的拥有全部权限（动态合并）
-ROLE_PERMISSIONS["r_super"] = _ALL_KNOWN_PERMISSIONS
+# 确保 R_SUPER 真的拥有全部权限（动态合并）
+ROLE_PERMISSIONS["R_SUPER"] = _ALL_KNOWN_PERMISSIONS
 
 
 def _normalize_user(user: dict[str, Any]) -> dict[str, Any]:
@@ -91,7 +91,7 @@ def check_sktime_permission(permission: str):
             return {
                 "user_id": "dev-user",
                 "tenant_id": None,
-                "roles": ["r_super"],
+                "roles": ["R_SUPER"],
             }
 
         return dev_bypass

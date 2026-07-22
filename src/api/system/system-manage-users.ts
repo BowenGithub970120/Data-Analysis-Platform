@@ -23,8 +23,8 @@ type DbUserRow = Record<string, unknown> & {
   role_id?: string
   dept_id?: string
   remark?: string
-  create_time?: string
-  update_time?: string
+  created_at?: string
+  updated_at?: string
   roles?: unknown
   departments?: unknown
 }
@@ -116,7 +116,7 @@ export async function fetchGetUserList(params: Api.SystemManage.UserSearchParams
     `,
       { count: 'exact' }
     )
-    .order('create_time', { ascending: false })
+    .order('created_at', { ascending: false })
     .range(from, to)
 
   if (userName && userName.trim()) {
@@ -252,8 +252,8 @@ export async function addUser(params: Api.SystemManage.UserListItem) {
       status: status || '1',
       role_id: roleId || null,
       remark: remark || null,
-      create_time: new Date().toISOString(),
-      update_time: new Date().toISOString()
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
     }
 
     const { error: dbError } = await supabase.from('app_users').insert(insertPayload)
@@ -295,7 +295,7 @@ export async function editUser(params: Api.SystemManage.UserListItem) {
   ] as const
 
   const raw = keysToSnakeDeep<Record<string, unknown>>(params as unknown as Record<string, unknown>)
-  const updatePayload: Record<string, unknown> = { update_time: new Date().toISOString() }
+  const updatePayload: Record<string, unknown> = { updated_at: new Date().toISOString() }
   allowed.forEach((key) => {
     if (raw[key] !== undefined) {
       updatePayload[key] = raw[key]

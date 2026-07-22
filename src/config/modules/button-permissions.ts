@@ -20,7 +20,6 @@ export interface UnifiedButtonPermissionModule {
 }
 
 const defaultButtonIcon = 'ri:checkbox-blank-circle-line'
-const BUTTON_AUTH_KEY_PATTERN = /^([a-z0-9-]+(?::[a-zA-Z][\w-]*)+)$/
 const BUTTON_LABEL_MAP: Record<string, string> = {
   article: '文章管理',
   'article:list': '文章列表',
@@ -28,11 +27,11 @@ const BUTTON_LABEL_MAP: Record<string, string> = {
   'article:tag': '标签管理',
   'article:recycle': '回收站',
   system: '系统管理',
-  'system:role': '角色管理',
-  'system:user': '用户管理',
-  'system:menu': '菜单管理',
-  'system:dept': '部门管理',
-  'system:notification': '通知管理',
+  'iam:role': '角色管理',
+  'iam:user': '用户管理',
+  'iam:menu': '菜单管理',
+  'iam:dept': '部门管理',
+  'iam:notification': '通知管理',
   data: '数据中心',
   'data:dict': '字典管理',
   'data:basedata': '基础数据',
@@ -42,9 +41,280 @@ const BUTTON_LABEL_MAP: Record<string, string> = {
   'monitor:logs': '日志管理',
   'market-analysis': '市场分析',
   'market-data': '行情数据',
+  'market-analysis:customs-database': '海关数据库',
   'business-analysis': '经营分析',
   'customer-analysis': '客户分析',
   'quant-analysis': '量化分析'
+}
+
+// ============================================================
+// 默认按钮动作集 — 每个页面默认拥有 add/edit/delete/export
+// ============================================================
+const DEFAULT_ACTIONS = ['add', 'edit', 'delete', 'export'] as const
+
+// ============================================================
+// AUTH_MARK_META — 特殊按钮的 label/icon 元数据
+// 默认 add/edit/delete/export 自动推断，不在此声明
+// ============================================================
+interface AuthMarkExtraAction {
+  label: string
+  icon: string
+}
+
+const AUTH_MARK_META: Record<
+  string,
+  {
+    label?: string
+    icon?: string
+    extraActions?: Record<string, AuthMarkExtraAction>
+  }
+> = {
+  'iam:role': {
+    extraActions: {
+      assign_menu: { label: '分配菜单', icon: 'ri:menu-2-line' },
+      assign_button: { label: '分配按钮', icon: 'ri:key-2-line' },
+      assign_user: { label: '分配用户', icon: 'ri:user-add-line' },
+      operation: { label: '操作列', icon: 'ri:menu-line' }
+    }
+  },
+  'iam:user': {
+    extraActions: {
+      resetPassword: { label: '重置密码', icon: 'ri:lock-password-line' },
+      operation: { label: '操作列', icon: 'ri:menu-line' }
+    }
+  },
+  'iam:menu': {
+    extraActions: {
+      operation: { label: '操作列', icon: 'ri:menu-line' }
+    }
+  },
+  'iam:dept': {
+    extraActions: {
+      operation: { label: '操作列', icon: 'ri:menu-line' }
+    }
+  },
+  'iam:notification': {
+    extraActions: {
+      clear: { label: '清空通知', icon: 'ri:delete-bin-line' },
+      operation: { label: '操作列', icon: 'ri:menu-line' }
+    }
+  },
+  'monitor:ip': {
+    extraActions: {
+      operation: { label: '操作列', icon: 'ri:menu-line' }
+    }
+  },
+  'monitor:logs': {
+    extraActions: {
+      clear: { label: '清空日志', icon: 'ri:delete-bin-line' },
+      view: { label: '查看详情', icon: 'ri:eye-line' },
+      operation: { label: '操作列', icon: 'ri:menu-line' }
+    }
+  },
+  'monitor:online-users': {
+    extraActions: {
+      forceLogout: { label: '强制下线', icon: 'ri:logout-box-r-line' },
+      operation: { label: '操作列', icon: 'ri:menu-line' }
+    }
+  },
+  'data:dict': {
+    extraActions: {
+      batchDelete: { label: '批量删除字典', icon: 'ri:delete-bin-line' },
+      operation: { label: '操作列', icon: 'ri:menu-line' }
+    }
+  },
+  'data:basedata': {
+    extraActions: {
+      addTab: { label: '新增Tab', icon: 'ri:add-line' },
+      editTab: { label: '编辑Tab', icon: 'ri:edit-line' },
+      deleteTab: { label: '删除Tab', icon: 'ri:delete-bin-line' },
+      manage: { label: '管理Tab', icon: 'ri:settings-line' },
+      operation: { label: '操作列', icon: 'ri:menu-line' }
+    }
+  },
+  'article:recycle': {
+    extraActions: {
+      restore: { label: '恢复文章', icon: 'ri:arrow-go-back-line' },
+      clear: { label: '清空回收站', icon: 'ri:delete-bin-line' },
+      operation: { label: '操作列', icon: 'ri:menu-line' }
+    }
+  },
+  'business-analysis:profit-analysis': {
+    extraActions: {
+      import: { label: '导入', icon: 'ri:upload-line' },
+      'export-detail': { label: '导出明细', icon: 'ri:download-line' },
+      operation: { label: '操作列', icon: 'ri:menu-line' }
+    }
+  },
+  'business-analysis:break-even-analysis': {
+    extraActions: {
+      import: { label: '导入', icon: 'ri:upload-line' },
+      operation: { label: '操作列', icon: 'ri:menu-line' }
+    }
+  },
+  'customer-analysis:basic-info': {
+    extraActions: {
+      import: { label: '导入', icon: 'ri:upload-line' },
+      operation: { label: '操作列', icon: 'ri:menu-line' }
+    }
+  },
+  'customer-analysis:business-analysis': {
+    extraActions: {
+      import: { label: '导入', icon: 'ri:upload-line' },
+      operation: { label: '操作列', icon: 'ri:menu-line' }
+    }
+  },
+  'customer-analysis:risk-management': {
+    extraActions: {
+      import: { label: '导入', icon: 'ri:upload-line' },
+      operation: { label: '操作列', icon: 'ri:menu-line' }
+    }
+  },
+  'quant-analysis:strategy': {
+    extraActions: {
+      operation: { label: '操作列', icon: 'ri:menu-line' },
+      copy: { label: '复制策略', icon: 'ri:file-copy-line' },
+      import: { label: '导入', icon: 'ri:upload-line' },
+      'export-template': { label: '导出模板', icon: 'ri:download-line' }
+    }
+  },
+  'quant-analysis:backtest-hub': {
+    extraActions: {
+      operation: { label: '操作列', icon: 'ri:menu-line' },
+      stop: { label: '停止回测', icon: 'ri:stop-line' },
+      'view-log': { label: '查看日志', icon: 'ri:file-list-line' }
+    }
+  },
+  'quant-analysis:factor': {
+    extraActions: {
+      operation: { label: '操作列', icon: 'ri:menu-line' }
+    }
+  },
+  'quant-analysis:paper-trade': {
+    extraActions: {
+      operation: { label: '操作列', icon: 'ri:menu-line' },
+      start: { label: '启动交易', icon: 'ri:play-line' },
+      stop: { label: '停止交易', icon: 'ri:stop-line' },
+      reset: { label: '重置账户', icon: 'ri:refresh-line' }
+    }
+  },
+  'quant-analysis:monitor': {
+    extraActions: {
+      operation: { label: '操作列', icon: 'ri:menu-line' }
+    }
+  },
+  'system:crawler-console': {
+    extraActions: {
+      start: { label: '启动', icon: 'ri:play-line' },
+      stop: { label: '停止', icon: 'ri:stop-line' },
+      restart: { label: '重启', icon: 'ri:refresh-line' },
+      'view-log': { label: '查看日志', icon: 'ri:file-list-line' },
+      operation: { label: '操作列', icon: 'ri:menu-line' }
+    }
+  },
+  'system:user-center': {
+    extraActions: {
+      operation: { label: '操作列', icon: 'ri:menu-line' }
+    }
+  }
+}
+
+// ============================================================
+// deriveButtonKeysFromAuthMark — 从页面级 authMark 推导按钮权限码
+// ============================================================
+function deriveButtonKeysFromAuthMark(
+  authMark: string,
+  extraActions?: string[],
+  excludeActions?: string[]
+): string[] {
+  const baseActions = DEFAULT_ACTIONS.filter((a) => !excludeActions?.includes(a))
+  const allActions = [...new Set([...baseActions, ...(extraActions || [])])]
+  return allActions.map((action) => `${authMark}:${action}`)
+}
+
+// ============================================================
+// 从路由树收集 authMark + authActions + authExcludeActions
+// ============================================================
+interface RouteAuthMarkInfo {
+  authMark: string
+  authActions?: string[]
+  authExcludeActions?: string[]
+}
+
+function collectAuthMarkInfosFromRoutes(routes: AppRouteRecord[]): RouteAuthMarkInfo[] {
+  const result: RouteAuthMarkInfo[] = []
+  const seen = new Set<string>()
+
+  const walk = (items: AppRouteRecord[]) => {
+    items.forEach((item) => {
+      if (item.meta?.authMark) {
+        const authMark = item.meta.authMark
+        if (!seen.has(authMark)) {
+          seen.add(authMark)
+          result.push({
+            authMark,
+            authActions: item.meta.authActions,
+            authExcludeActions: item.meta.authExcludeActions
+          })
+        }
+      }
+      if (item.children?.length) {
+        walk(item.children)
+      }
+    })
+  }
+
+  walk(routes)
+  return result
+}
+
+// ============================================================
+// buildButtonPermissionConfig — 从路由 authMark 自动构建配置
+// ============================================================
+function buildButtonPermissionConfigFromRoutes(): UnifiedButtonPermissionModule[] {
+  const authMarkInfos = collectAuthMarkInfosFromRoutes(routeModules)
+
+  const moduleMap = new Map<string, UnifiedButtonPermissionModule>()
+
+  authMarkInfos.forEach(({ authMark, authActions, authExcludeActions }) => {
+    const segments = authMark.split(':')
+    const moduleKey = segments.length >= 2 ? segments.slice(0, 2).join(':') : segments[0]
+    const groupKey = authMark
+
+    // 推导按钮权限码
+    const buttonKeys = deriveButtonKeysFromAuthMark(authMark, authActions, authExcludeActions)
+
+    if (!moduleMap.has(moduleKey)) {
+      moduleMap.set(moduleKey, {
+        key: moduleKey,
+        label: inferDisplayLabel(moduleKey, moduleKey),
+        groups: []
+      })
+    }
+
+    const module = moduleMap.get(moduleKey)!
+    let group = module.groups.find((g) => g.key === groupKey)
+    if (!group) {
+      group = {
+        key: groupKey,
+        label: inferDisplayLabel(groupKey, groupKey),
+        buttons: []
+      }
+      module.groups.push(group)
+    }
+
+    buttonKeys.forEach((buttonKey) => {
+      if (!group!.buttons.some((b) => b.key === buttonKey)) {
+        group!.buttons.push({
+          key: buttonKey,
+          label: inferButtonLabelFromAuthKey(buttonKey),
+          icon: inferButtonIconFromAuthKey(buttonKey)
+        })
+      }
+    })
+  })
+
+  return Array.from(moduleMap.values())
 }
 
 const BUTTON_PERMISSION_CONFIG: UnifiedButtonPermissionModule[] = [
@@ -96,59 +366,59 @@ const BUTTON_PERMISSION_CONFIG: UnifiedButtonPermissionModule[] = [
     label: '系统管理',
     groups: [
       {
-        key: 'system:role',
+        key: 'iam:role',
         label: '角色管理',
         buttons: [
-          { key: 'system:role:add', label: '新增角色', icon: 'ri:add-line' },
-          { key: 'system:role:edit', label: '编辑角色', icon: 'ri:edit-line' },
-          { key: 'system:role:delete', label: '删除角色', icon: 'ri:delete-bin-line' },
-          { key: 'system:role:assign_menu', label: '分配菜单', icon: 'ri:menu-2-line' },
-          { key: 'system:role:assign_button', label: '分配按钮', icon: 'ri:key-2-line' },
-          { key: 'system:role:assign_user', label: '分配用户', icon: 'ri:user-add-line' },
-          { key: 'system:role:operation', label: '操作列', icon: 'ri:menu-line' }
+          { key: 'iam:role:add', label: '新增角色', icon: 'ri:add-line' },
+          { key: 'iam:role:edit', label: '编辑角色', icon: 'ri:edit-line' },
+          { key: 'iam:role:delete', label: '删除角色', icon: 'ri:delete-bin-line' },
+          { key: 'iam:role:assign_menu', label: '分配菜单', icon: 'ri:menu-2-line' },
+          { key: 'iam:role:assign_button', label: '分配按钮', icon: 'ri:key-2-line' },
+          { key: 'iam:role:assign_user', label: '分配用户', icon: 'ri:user-add-line' },
+          { key: 'iam:role:operation', label: '操作列', icon: 'ri:menu-line' }
         ]
       },
       {
-        key: 'system:user',
+        key: 'iam:user',
         label: '用户管理',
         buttons: [
-          { key: 'system:user:add', label: '新增用户', icon: 'ri:user-add-line' },
-          { key: 'system:user:edit', label: '编辑用户', icon: 'ri:edit-line' },
-          { key: 'system:user:delete', label: '删除用户', icon: 'ri:delete-bin-line' },
-          { key: 'system:user:resetPassword', label: '重置密码', icon: 'ri:lock-password-line' },
-          { key: 'system:user:operation', label: '操作列', icon: 'ri:menu-line' }
+          { key: 'iam:user:add', label: '新增用户', icon: 'ri:user-add-line' },
+          { key: 'iam:user:edit', label: '编辑用户', icon: 'ri:edit-line' },
+          { key: 'iam:user:delete', label: '删除用户', icon: 'ri:delete-bin-line' },
+          { key: 'iam:user:resetPassword', label: '重置密码', icon: 'ri:lock-password-line' },
+          { key: 'iam:user:operation', label: '操作列', icon: 'ri:menu-line' }
         ]
       },
       {
-        key: 'system:menu',
+        key: 'iam:menu',
         label: '菜单管理',
         buttons: [
-          { key: 'system:menu:add', label: '添加菜单', icon: 'ri:add-line' },
-          { key: 'system:menu:edit', label: '编辑菜单', icon: 'ri:edit-line' },
-          { key: 'system:menu:delete', label: '删除菜单', icon: 'ri:delete-bin-line' },
-          { key: 'system:menu:sync', label: '同步菜单', icon: 'ri:refresh-line' },
-          { key: 'system:menu:operation', label: '操作列', icon: 'ri:menu-line' }
+          { key: 'iam:menu:add', label: '添加菜单', icon: 'ri:add-line' },
+          { key: 'iam:menu:edit', label: '编辑菜单', icon: 'ri:edit-line' },
+          { key: 'iam:menu:delete', label: '删除菜单', icon: 'ri:delete-bin-line' },
+          { key: 'iam:menu:sync', label: '同步菜单', icon: 'ri:refresh-line' },
+          { key: 'iam:menu:operation', label: '操作列', icon: 'ri:menu-line' }
         ]
       },
       {
-        key: 'system:dept',
+        key: 'iam:dept',
         label: '部门管理',
         buttons: [
-          { key: 'system:dept:add', label: '新增部门', icon: 'ri:add-line' },
-          { key: 'system:dept:edit', label: '编辑部门', icon: 'ri:edit-line' },
-          { key: 'system:dept:delete', label: '删除部门', icon: 'ri:delete-bin-line' },
-          { key: 'system:dept:operation', label: '操作列', icon: 'ri:menu-line' }
+          { key: 'iam:dept:add', label: '新增部门', icon: 'ri:add-line' },
+          { key: 'iam:dept:edit', label: '编辑部门', icon: 'ri:edit-line' },
+          { key: 'iam:dept:delete', label: '删除部门', icon: 'ri:delete-bin-line' },
+          { key: 'iam:dept:operation', label: '操作列', icon: 'ri:menu-line' }
         ]
       },
       {
-        key: 'system:notification',
+        key: 'iam:notification',
         label: '通知管理',
         buttons: [
-          { key: 'system:notification:add', label: '发布通知', icon: 'ri:notification-line' },
-          { key: 'system:notification:edit', label: '编辑通知', icon: 'ri:edit-line' },
-          { key: 'system:notification:delete', label: '删除通知', icon: 'ri:delete-bin-line' },
-          { key: 'system:notification:clear', label: '清空通知', icon: 'ri:delete-bin-line' },
-          { key: 'system:notification:operation', label: '操作列', icon: 'ri:menu-line' }
+          { key: 'iam:notification:add', label: '发布通知', icon: 'ri:notification-line' },
+          { key: 'iam:notification:edit', label: '编辑通知', icon: 'ri:edit-line' },
+          { key: 'iam:notification:delete', label: '删除通知', icon: 'ri:delete-bin-line' },
+          { key: 'iam:notification:clear', label: '清空通知', icon: 'ri:delete-bin-line' },
+          { key: 'iam:notification:operation', label: '操作列', icon: 'ri:menu-line' }
         ]
       },
       {
@@ -261,6 +531,7 @@ const BUTTON_PERMISSION_CONFIG: UnifiedButtonPermissionModule[] = [
         buttons: [
           { key: 'monitor:logs:export', label: '导出日志', icon: 'ri:download-line' },
           { key: 'monitor:logs:clear', label: '清空日志', icon: 'ri:delete-bin-line' },
+          { key: 'monitor:logs:view', label: '查看详情', icon: 'ri:eye-line' },
           { key: 'monitor:logs:operation', label: '操作列', icon: 'ri:menu-line' }
         ]
       },
@@ -349,6 +620,18 @@ const BUTTON_PERMISSION_CONFIG: UnifiedButtonPermissionModule[] = [
         buttons: [
           { key: 'market-analysis:overview:refresh', label: '刷新', icon: 'ri:refresh-line' },
           { key: 'market-analysis:overview:export', label: '导出', icon: 'ri:download-line' }
+        ]
+      },
+      {
+        key: 'market-analysis:customs-database',
+        label: '海关数据库',
+        buttons: [
+          {
+            key: 'market-analysis:customs-database:manage',
+            label: '管理',
+            icon: 'ri:settings-line'
+          },
+          { key: 'market-analysis:customs-database:search', label: '查询', icon: 'ri:search-line' }
         ]
       }
     ]
@@ -603,15 +886,6 @@ function inferRolesFromRoutePath(pathKey: string): string[] {
   return matched?.roles || []
 }
 
-function inferModuleKeyFromAuthKey(authKey: string): string {
-  return authKey.split(':')[0] || authKey
-}
-
-function inferGroupKeyFromAuthKey(authKey: string): string {
-  const segments = authKey.split(':')
-  return segments.length > 2 ? segments.slice(0, -1).join(':') : authKey
-}
-
 function inferDisplayLabel(key: string, fallback: string): string {
   return BUTTON_LABEL_MAP[key] || fallback
 }
@@ -652,7 +926,21 @@ function inferButtonLabelFromAction(action: string): string {
     optimization: '优化',
     trade: '交易',
     cancel: '撤单',
-    forceLogout: '强制下线'
+    forceLogout: '强制下线',
+    batchDelete: '批量删除',
+    addTab: '新增Tab',
+    editTab: '编辑Tab',
+    deleteTab: '删除Tab',
+    restore: '恢复',
+    'export-detail': '导出明细',
+    copy: '复制',
+    'export-template': '导出模板',
+    'view-log': '查看日志',
+    start: '启动',
+    restart: '重启',
+    generate: '生成',
+    connect: '连接',
+    disconnect: '断开'
   }
 
   if (actionLabelMap[action]) {
@@ -708,7 +996,21 @@ function inferButtonIconFromAction(action: string): string {
     optimization: 'ri:settings-4-line',
     trade: 'ri:exchange-dollar-line',
     cancel: 'ri:close-line',
-    forceLogout: 'ri:logout-box-r-line'
+    forceLogout: 'ri:logout-box-r-line',
+    batchDelete: 'ri:delete-bin-line',
+    addTab: 'ri:add-line',
+    editTab: 'ri:edit-line',
+    deleteTab: 'ri:delete-bin-line',
+    restore: 'ri:arrow-go-back-line',
+    'export-detail': 'ri:download-line',
+    copy: 'ri:file-copy-line',
+    'export-template': 'ri:download-line',
+    'view-log': 'ri:file-list-line',
+    start: 'ri:play-line',
+    restart: 'ri:refresh-line',
+    generate: 'ri:file-code-line',
+    connect: 'ri:link',
+    disconnect: 'ri:link-unlink'
   }
 
   return iconMap[action] || defaultButtonIcon
@@ -722,22 +1024,13 @@ function inferButtonIconFromAuthKey(authKey: string): string {
 
 function collectButtonPermissionKeysFromRoutes(routes: AppRouteRecord[]): string[] {
   const collected = new Set<string>()
+  const authMarkInfos = collectAuthMarkInfosFromRoutes(routes)
 
-  const walk = (items: AppRouteRecord[]) => {
-    items.forEach((item) => {
-      if (item.meta?.authMark && BUTTON_AUTH_KEY_PATTERN.test(item.meta.authMark)) {
-        collected.add(item.meta.authMark)
-      }
-      if (item.name && BUTTON_AUTH_KEY_PATTERN.test(item.name)) {
-        collected.add(item.name)
-      }
-      if (item.children?.length) {
-        walk(item.children)
-      }
-    })
-  }
+  authMarkInfos.forEach(({ authMark, authActions, authExcludeActions }) => {
+    const buttonKeys = deriveButtonKeysFromAuthMark(authMark, authActions, authExcludeActions)
+    buttonKeys.forEach((key) => collected.add(key))
+  })
 
-  walk(routes)
   return Array.from(collected)
 }
 
@@ -756,115 +1049,69 @@ function collectButtonPermissionKeys(): string[] {
   )
 }
 
-function getConfiguredButtonKeyMap() {
-  const buttonToGroupMap = new Map<string, { moduleKey: string; groupKey: string }>()
-
-  BUTTON_PERMISSION_CONFIG.forEach((module) => {
-    module.groups.forEach((group) => {
-      group.buttons.forEach((button) => {
-        buttonToGroupMap.set(button.key, {
-          moduleKey: module.key,
-          groupKey: group.key
-        })
-      })
-    })
-  })
-
-  return buttonToGroupMap
-}
-
 function buildAutoButtonPermissionModules(): UnifiedButtonPermissionModule[] {
-  const moduleMap = new Map<string, UnifiedButtonPermissionModule>()
-  const configuredButtonKeyMap = getConfiguredButtonKeyMap()
-
-  collectButtonPermissionKeys().forEach((authKey) => {
-    if (configuredButtonKeyMap.has(authKey)) {
-      return
-    }
-
-    const moduleKey = inferModuleKeyFromAuthKey(authKey)
-    const groupKey = inferGroupKeyFromAuthKey(authKey)
-    const moduleLabel = inferDisplayLabel(moduleKey, moduleKey)
-    const groupLabel = inferDisplayLabel(groupKey, groupKey)
-
-    if (!moduleMap.has(moduleKey)) {
-      moduleMap.set(moduleKey, {
-        key: moduleKey,
-        label: moduleLabel,
-        groups: []
-      })
-    }
-
-    const module = moduleMap.get(moduleKey)!
-    let group = module.groups.find((item) => item.key === groupKey)
-    if (!group) {
-      group = {
-        key: groupKey,
-        label: groupLabel,
-        buttons: []
-      }
-      module.groups.push(group)
-    }
-
-    if (!group.buttons.some((button) => button.key === authKey)) {
-      group.buttons.push({
-        key: authKey,
-        label: inferButtonLabelFromAuthKey(authKey),
-        icon: inferButtonIconFromAuthKey(authKey)
-      })
-    }
-  })
-
-  return Array.from(moduleMap.values())
+  return buildButtonPermissionConfigFromRoutes()
 }
 
 function mergeButtonPermissionModules(
-  baseModules: UnifiedButtonPermissionModule[],
-  runtimeModules: UnifiedButtonPermissionModule[]
+  autoModules: UnifiedButtonPermissionModule[],
+  staticModules: UnifiedButtonPermissionModule[]
 ): UnifiedButtonPermissionModule[] {
   const moduleMap = new Map<string, UnifiedButtonPermissionModule>()
 
-  const ensureModule = (module: UnifiedButtonPermissionModule) => {
-    if (!moduleMap.has(module.key)) {
-      moduleMap.set(module.key, {
-        key: module.key,
-        label: module.label,
+  // 先加载自动发现的模块
+  autoModules.forEach((mod) => {
+    moduleMap.set(mod.key, {
+      key: mod.key,
+      label: mod.label,
+      groups: mod.groups.map((g) => ({
+        key: g.key,
+        label: g.label,
+        buttons: [...g.buttons]
+      }))
+    })
+  })
+
+  // 用静态配置覆盖/补充（静态配置优先级更高）
+  staticModules.forEach((staticMod) => {
+    if (!moduleMap.has(staticMod.key)) {
+      moduleMap.set(staticMod.key, {
+        key: staticMod.key,
+        label: staticMod.label,
         groups: []
       })
     }
-    return moduleMap.get(module.key)!
-  }
 
-  const mergeModule = (module: UnifiedButtonPermissionModule) => {
-    const targetModule = ensureModule(module)
+    const targetModule = moduleMap.get(staticMod.key)!
 
-    module.groups.forEach((group) => {
-      let targetGroup = targetModule.groups.find((item) => item.key === group.key)
+    staticMod.groups.forEach((staticGroup) => {
+      let targetGroup = targetModule.groups.find((g) => g.key === staticGroup.key)
       if (!targetGroup) {
         targetGroup = {
-          key: group.key,
-          label: group.label,
+          key: staticGroup.key,
+          label: staticGroup.label,
           buttons: []
         }
         targetModule.groups.push(targetGroup)
       }
 
-      group.buttons.forEach((button) => {
-        if (!targetGroup!.buttons.some((item) => item.key === button.key)) {
+      staticGroup.buttons.forEach((button) => {
+        const existingIdx = targetGroup!.buttons.findIndex((b) => b.key === button.key)
+        if (existingIdx >= 0) {
+          // 静态配置覆盖 label/icon
+          targetGroup!.buttons[existingIdx] = { ...button }
+        } else {
           targetGroup!.buttons.push({ ...button })
         }
       })
     })
-  }
-
-  baseModules.forEach(mergeModule)
-  runtimeModules.forEach(mergeModule)
+  })
 
   return Array.from(moduleMap.values())
 }
 
 function getMergedButtonPermissionConfig(): UnifiedButtonPermissionModule[] {
-  return mergeButtonPermissionModules(BUTTON_PERMISSION_CONFIG, buildAutoButtonPermissionModules())
+  return mergeButtonPermissionModules(buildAutoButtonPermissionModules(), BUTTON_PERMISSION_CONFIG)
 }
 
 export function getAutoDiscoveredButtonPermissions(): string[] {
@@ -984,3 +1231,6 @@ export function createRuntimeButtonPermissionRouteRecords(): AppRouteRecord[] {
     }))
   }))
 }
+
+// 导出 AUTH_MARK_META 供外部使用（如 AuthButton 组件）
+export { AUTH_MARK_META, deriveButtonKeysFromAuthMark }

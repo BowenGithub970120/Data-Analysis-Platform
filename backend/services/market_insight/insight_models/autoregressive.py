@@ -77,27 +77,26 @@ class AutoregressiveModel(BaseInsightModel):
                 coeffs, _alpha_ridge, _score = ridge_fit(x, y)
                 alpha = float(coeffs[0])
                 beta = float(coeffs[1]) if len(coeffs) > 1 else 0.0
-                # 修复滞后错觉：使用当期的真实值进行拟合，而不是用滞后值预测当期
-                # 这样拟合线反映的是模型在全量数据上的拟合效果，而不是滚动预测效果
-                preds.append((test["date"], alpha + beta * test[target_col]))
+                # 滚动预测：用训练集最后一行的滞后值（即上一期实际值）预测当期
+                # train[target_col].iloc[-1] 是训练集中最近一期的实际值，
+                # 用它作为 lag_value 来滚动预测 test 点，避免数据泄漏
+                preds.append((test["date"], alpha + beta * train[target_col].iloc[-1]))
             except Exception as e:
-                logger.exception("Unexpected error in autoregressive")
+                logger.warning("Unexpected error in autoregressive: %s", e)
 
                 preds.append((test["date"], first_value))
 
-        # 重新计算全量拟合线
+        # 使用滚动回测预测值作为 fitted values（非全量拟合，避免数据泄漏）
+        backtest_dates = [d for d, _ in preds]
+        backtest_vals = [v for _, v in preds]
+        pred_series = pd.Series(backtest_vals, index=pd.DatetimeIndex(backtest_dates), name="pred")
+
+        # 用全量数据计算最终系数（仅用于预测下一步，不用于拟合线）
         x_full = df["lag_value"].values.reshape(-1, 1)
         y_full = df[target_col].values
         coeffs_full, best_alpha_full, cv_score_full = ridge_fit(x_full, y_full)
         alpha = float(coeffs_full[0])
         beta = float(coeffs_full[1]) if len(coeffs_full) > 1 else 0.0
-
-        # 使用全量系数和当期真实值计算拟合线，消除滞后错觉
-        # 注意：为了让拟合线覆盖所有历史月份，我们使用 monthly_df 的全量数据进行计算
-        # 即使某些早期月份没有 lag_value，我们也可以用当期真实值计算拟合值
-        full_actual = monthly_df[["date", target_col]].dropna().copy()
-        fitted_values = alpha + beta * full_actual[target_col]
-        pred_series = pd.Series(fitted_values.values, index=full_actual["date"], name="pred")
 
         actual = df.set_index("date")[target_col]
         residuals = actual - pred_series

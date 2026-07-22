@@ -58,6 +58,10 @@ export interface RouteMeta extends Record<string | number | symbol, unknown> {
   isAuthButton?: boolean
   /** 权限标识 */
   authMark?: string
+  /** 自定义按钮动作（超出默认 add/edit/delete/export 的） */
+  authActions?: string[]
+  /** 排除的默认按钮动作 */
+  authExcludeActions?: string[]
   /** 父级路径 */
   parentPath?: string
   /** 菜单排序权重（升序，无 order 排末尾） */

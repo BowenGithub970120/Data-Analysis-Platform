@@ -187,7 +187,7 @@ class SarimaModel(BaseInsightModel):
         s = int(model_params.get("seasonal_period", 12))
 
         df = monthly_df[["date", target_col]].dropna().copy()
-        series = df[target_col].values
+        series = np.asarray(df[target_col].values, dtype=float).ravel()
         dates = df["date"].values
 
         # 自动定阶
@@ -205,6 +205,10 @@ class SarimaModel(BaseInsightModel):
         preds: dict[Any, float] = {}
         for i in range(start_idx, len(series)):
             train_series = series[:i]
+            # 防御：空序列直接跳过，用 series[0] 作为预测值
+            if len(train_series) == 0:
+                preds[dates[i]] = float(series[0]) if len(series) > 0 else 0.0
+                continue
             try:
                 with warnings.catch_warnings():
                     warnings.simplefilter("ignore")
@@ -218,7 +222,7 @@ class SarimaModel(BaseInsightModel):
                     fitted = model.fit(disp=False, maxiter=500)
                 preds[dates[i]] = float(fitted.forecast(steps=1)[0])
             except Exception as e:
-                logger.exception("Unexpected error in sarima")
+                logger.warning("Unexpected error in sarima: %s", e)
 
                 preds[dates[i]] = float(train_series[-1]) if len(train_series) > 0 else float(series[0])
 
@@ -240,7 +244,7 @@ class SarimaModel(BaseInsightModel):
                 final_fitted = final_model.fit(disp=False, maxiter=500)
             forecast = float(final_fitted.forecast(steps=1)[0])
         except Exception as e:
-            logger.exception("Unexpected error in sarima")
+            logger.warning("Unexpected error in sarima: %s", e)
 
             forecast = float(series[-1])
 
@@ -272,7 +276,7 @@ class SarimaModel(BaseInsightModel):
             try:
                 diagnostics["coefficients"] = extract_arima_coefficients(final_fitted)
             except Exception as e:
-                logger.exception("Unexpected error in sarima")
+                logger.warning("Unexpected error in sarima: %s", e)
 
                 pass
         diagnostics.setdefault("coefficients", [])
@@ -320,7 +324,7 @@ class SarimaModel(BaseInsightModel):
                 fitted = model.fit(disp=False, maxiter=500)
             return float(fitted.forecast(steps=1)[0])
         except Exception as e:
-            logger.exception("Unexpected error in sarima")
+            logger.warning("Unexpected error in sarima: %s", e)
 
             return float(series[-1])
 
@@ -359,6 +363,6 @@ class SarimaModel(BaseInsightModel):
             forecasts = fitted.forecast(steps=horizon)
             return [float(v) for v in forecasts]
         except Exception as e:
-            logger.exception("Unexpected error in sarima")
+            logger.warning("Unexpected error in sarima: %s", e)
 
             return self._fallback_recursive(original_values, model_result, runtime_config, monthly_df, horizon)

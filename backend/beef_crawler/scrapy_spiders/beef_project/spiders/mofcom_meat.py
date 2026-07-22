@@ -54,7 +54,9 @@ class MofcomMeatScrapySpider(BeefBaseMixin, scrapy.Spider):
     custom_settings = {
         "DOWNLOAD_DELAY": 1.5,
         "CONCURRENT_REQUESTS": 2,
-        "DOWNLOAD_TIMEOUT": 20,
+        "DOWNLOAD_TIMEOUT": 30,
+        "RETRY_TIMES": 2,
+        "RETRY_HTTP_CODES": [500, 502, 503, 504, 408],
     }
 
     def __init__(self, *args, **kwargs):
@@ -79,6 +81,7 @@ class MofcomMeatScrapySpider(BeefBaseMixin, scrapy.Spider):
                 "Accept-Language": "zh-CN,zh;q=0.9",
                 "Referer": LIST_URL,
                 "X-Requested-With": "XMLHttpRequest",
+                "Connection": "keep-alive",
             },
         )
 
@@ -188,6 +191,7 @@ class MofcomMeatScrapySpider(BeefBaseMixin, scrapy.Spider):
                             "Accept-Language": "zh-CN,zh;q=0.9",
                             "Referer": LIST_URL,
                             "X-Requested-With": "XMLHttpRequest",
+                            "Connection": "keep-alive",
                         },
                         dont_filter=True,
                     )

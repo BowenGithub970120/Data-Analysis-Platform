@@ -51,6 +51,19 @@ class BatchDeleteRequest(BaseModel):
     ids: list[int]
 
 
+class UpdateArticleRequest(BaseModel):
+    """更新文章请求"""
+
+    title: str | None = None
+    content: str | None = None
+    source: str | None = None
+    url: str | None = None
+    publish_time: str | None = None
+    category: str | None = None
+    product_type: str | None = None
+    metadata: dict | None = None
+
+
 # ── FastAPI 路由 ───────────────────────────────────────────────────
 router = APIRouter(prefix="/api/v1/beef/articles", tags=["beef-articles"], dependencies=[Depends(get_current_user)])
 
@@ -122,6 +135,19 @@ async def batch_delete_articles_endpoint(body: BatchDeleteRequest, cache=Depends
 async def get_categories():
     """获取文章分类列表"""
     return success(data=beef_service.get_categories())
+
+
+@router.put("/{article_id}")
+async def update_article_endpoint(article_id: int, body: UpdateArticleRequest, cache=Depends(get_cache_manager_dep)):
+    """更新文章"""
+    updated = beef_service.update_article(article_id, body.model_dump(exclude_none=True))
+    if not updated:
+        return not_found(message="文章不存在")
+    # 缓存失效：清除文章列表和统计相关缓存命名空间
+    cache.clear_namespace("get_articles")
+    cache.clear_namespace("get_stats_endpoint")
+    cache.delete("articles_stats")  # 也清服务层缓存
+    return success(data={"updated": True})
 
 
 @router.delete("/{article_id}")

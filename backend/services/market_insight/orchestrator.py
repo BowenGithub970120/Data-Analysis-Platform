@@ -19,6 +19,7 @@ from .config import (
 )
 from .constants import (
     BOTTOM_UP_COUNTRY_LABELS,
+    COUNTRY_CONFIG,
     COUNTRY_LABELS,
     DEFAULT_RUNTIME_CONFIG,
     ModelResult,
@@ -389,9 +390,8 @@ def _build_market_insight_result(
                     actual_series=_actual,
                 )
             except Exception as e:
-                logger.exception("Unexpected error in orchestrator")
-
-                logger.exception("国家 %s 深度诊断构建失败", _cr.country_label)
+                logger.error("Unexpected error in orchestrator: %s", e)
+                logger.warning("国家 %s 深度诊断构建失败", _cr.country_label)
 
     # ── Fix #9: 时间轴与置信区间（Bootstrap 替代简单±10%）──────────────────
     latest_date = monthly_df["date"].dropna().max()
@@ -438,9 +438,8 @@ def _build_market_insight_result(
                 }
                 _bootstrap_done = True
     except Exception as e:
-        logger.exception("Unexpected error in orchestrator")
-
-        logger.exception("Bootstrap CI 计算失败，回退至简单±10%")
+        logger.error("Unexpected error in orchestrator: %s", e)
+        logger.warning("Bootstrap CI 计算失败，回退至简单±10%")
 
     if not _bootstrap_done:
         _bootstrap_done = False
@@ -478,18 +477,13 @@ def _build_market_insight_result(
     )
 
     # ── 数据展示（保持不变）──────────────────────────────────────────
+    _country_labels = {k: f"{v['label']}进口数量" for k, v in COUNTRY_CONFIG.items()}
     safe_mapping = _build_safe_dynamic_mapping(
         monthly_df,
         {
             target_col: target_series_label,
             "arrive_actual": "到港当期值合计",
-            "brazil": "巴西进口数量",
-            "argentina": "阿根廷进口数量",
-            "uruguay": "乌拉圭进口数量",
-            "usa": "美国进口数量",
-            "australia": "澳大利亚进口数量",
-            "new_zealand": "新西兰进口数量",
-            "other_countries": "其他国家进口数量",
+            **_country_labels,
         },
     )
     history_rows = build_history_table(monthly_df, history_window, target_col)
@@ -586,9 +580,8 @@ def _build_market_insight_result(
                         if _key not in _source_labels:
                             _source_labels[_key] = _key
         except Exception as e:
-            logger.exception("Unexpected error in orchestrator")
-
-            logger.exception("Suppressed error in result_builder")
+            logger.error("Unexpected error in orchestrator: %s", e)
+            logger.warning("Suppressed error in result_builder")
             for _key in _missing_labels:
                 _source_labels[_key] = _key
     seasonal_decomposition_map: dict[str, Any] = {
@@ -837,8 +830,7 @@ def _build_market_insight_result(
                                 n_hist = len(next(iter(country_history.values())))
                                 td_history = [float(v) for v in td_preds.values[-n_hist:]]
                 except Exception as e:
-                    logger.exception("Unexpected error in orchestrator")
-
+                    logger.error("Unexpected error in orchestrator: %s", e)
                     pass
 
             reconciliation_results = run_all_reconciliations(
@@ -1036,7 +1028,7 @@ def _log_performance_async(
                     if np.isnan(seasonal_strength):
                         seasonal_strength = None
                 except Exception as _exc:
-                    logger.exception("Suppressed error in result_builder")
+                    logger.warning("Suppressed error in result_builder: %s", _exc)
                     pass
 
         def _write() -> None:
@@ -1051,5 +1043,5 @@ def _log_performance_async(
 
         threading.Thread(target=_write, daemon=True).start()
     except Exception as _exc:
-        logger.exception("Suppressed error in result_builder")
+        logger.warning("Suppressed error in result_builder: %s", _exc)
         pass

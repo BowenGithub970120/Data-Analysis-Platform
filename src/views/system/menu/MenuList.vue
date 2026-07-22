@@ -30,9 +30,9 @@
 
     <ArtTableHeader
       :columns="columnChecks"
-      @update:columns="$emit('update:columnChecks', $event)"
       :show-zebra="false"
       :loading="loading"
+      @update:columns="$emit('update:columnChecks', $event)"
       @refresh="$emit('refresh')"
     >
       <template #left>
@@ -86,30 +86,30 @@
             <template v-else-if="row.type === 'button'">
               <ArtButtonTable
                 type="edit"
-                permission="system:menu:edit"
+                permission="iam:menu:edit"
                 @click="$emit('editAuth', row)"
               />
               <ArtButtonTable
                 type="delete"
-                permission="system:menu:delete"
+                permission="iam:menu:delete"
                 @click="$emit('deleteMenu', row)"
               />
             </template>
             <template v-else>
               <ArtButtonTable
                 type="add"
-                permission="system:menu:add"
+                permission="iam:menu:add"
                 title="新增权限"
                 @click="$emit('addAuth', row)"
               />
               <ArtButtonTable
                 type="edit"
-                permission="system:menu:edit"
+                permission="iam:menu:edit"
                 @click="$emit('editMenu', row)"
               />
               <ArtButtonTable
                 type="delete"
-                permission="system:menu:delete"
+                permission="iam:menu:delete"
                 @click="$emit('deleteMenu', row)"
               />
             </template>
@@ -119,7 +119,13 @@
     </div>
 
     <!-- 差异检查弹窗 -->
-    <ElDialog :model-value="diffDialogVisible" @update:model-value="$emit('update:diffDialogVisible', $event)" title="前后端菜单差异对比" width="800px" align-center>
+    <ElDialog
+      :model-value="diffDialogVisible"
+      title="前后端菜单差异对比"
+      width="800px"
+      align-center
+      @update:model-value="$emit('update:diffDialogVisible', $event)"
+    >
       <div v-if="diffData" class="diff-dialog-content">
         <div class="stats-row">
           <div class="stat-item">
@@ -194,163 +200,163 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
-import { ref } from 'vue'
-import { formatMenuTitle } from '@/utils/router'
-import ArtButtonTable from '@/components/core/forms/art-button-table/index.vue'
-import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue'
-import type { AppRouteRecord } from '@/types/router'
+  // @ts-nocheck
+  import { ref } from 'vue'
+  import { formatMenuTitle } from '@/utils/router'
+  import ArtButtonTable from '@/components/core/forms/art-button-table/index.vue'
+  import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue'
+  import type { AppRouteRecord } from '@/types/router'
 
-defineOptions({ name: 'MenuList' })
+  defineOptions({ name: 'MenuList' })
 
-defineProps<{
-  isFromFrontendRoutes: boolean
-  loading: boolean
-  syncing: boolean
-  loadingDatabase: boolean
-  isExpanded: boolean
-  columnChecks: any
-  columns: any[]
-  filteredTableData: AppRouteRecord[]
-  diffDialogVisible: boolean
-  diffData: {
-    frontendCount: number
-    backendCount: number
-    diffCount: number
-    frontendOnly: AppRouteRecord[]
-    backendOnly: AppRouteRecord[]
-  } | null
-}>()
+  defineProps<{
+    isFromFrontendRoutes: boolean
+    loading: boolean
+    syncing: boolean
+    loadingDatabase: boolean
+    isExpanded: boolean
+    columnChecks: any
+    columns: any[]
+    filteredTableData: AppRouteRecord[]
+    diffDialogVisible: boolean
+    diffData: {
+      frontendCount: number
+      backendCount: number
+      diffCount: number
+      frontendOnly: AppRouteRecord[]
+      backendOnly: AppRouteRecord[]
+    } | null
+  }>()
 
-defineEmits<{
-  'update:columnChecks': [value: any]
-  'update:diffDialogVisible': [value: boolean]
-  refresh: []
-  checkAndSync: []
-  loadFromDatabase: []
-  loadFrontendRoutes: []
-  addMenu: []
-  toggleExpand: []
-  editMenu: [row: AppRouteRecord]
-  editAuth: [row: AppRouteRecord]
-  addAuth: [row: AppRouteRecord]
-  deleteMenu: [row: AppRouteRecord]
-  syncAfterCheck: []
-}>()
+  defineEmits<{
+    'update:columnChecks': [value: any]
+    'update:diffDialogVisible': [value: boolean]
+    refresh: []
+    checkAndSync: []
+    loadFromDatabase: []
+    loadFrontendRoutes: []
+    addMenu: []
+    toggleExpand: []
+    editMenu: [row: AppRouteRecord]
+    editAuth: [row: AppRouteRecord]
+    addAuth: [row: AppRouteRecord]
+    deleteMenu: [row: AppRouteRecord]
+    syncAfterCheck: []
+  }>()
 
-const tableRef = ref()
+  const tableRef = ref()
 
-defineExpose({ tableRef })
+  defineExpose({ tableRef })
 </script>
 
 <style scoped lang="scss">
-.menu-list {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  overflow: hidden;
-}
-
-.table-wrapper {
-  flex: 1;
-  margin-bottom: 20px;
-  overflow: auto;
-}
-
-.diff-dialog-content {
-  .stats-row {
+  .menu-list {
     display: flex;
-    gap: 20px;
-    justify-content: space-around;
+    flex: 1;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .table-wrapper {
+    flex: 1;
     margin-bottom: 20px;
+    overflow: auto;
+  }
 
-    .stat-item {
-      text-align: center;
+  .diff-dialog-content {
+    .stats-row {
+      display: flex;
+      gap: 20px;
+      justify-content: space-around;
+      margin-bottom: 20px;
 
-      .stat-label {
-        font-size: 14px;
-        color: var(--el-text-color-secondary);
-      }
+      .stat-item {
+        text-align: center;
 
-      .stat-value {
-        margin-left: 8px;
-        font-size: 24px;
-        font-weight: 600;
-        color: var(--el-text-color-primary);
+        .stat-label {
+          font-size: 14px;
+          color: var(--el-text-color-secondary);
+        }
 
-        &.text-danger {
-          color: var(--el-color-danger);
+        .stat-value {
+          margin-left: 8px;
+          font-size: 24px;
+          font-weight: 600;
+          color: var(--el-text-color-primary);
+
+          &.text-danger {
+            color: var(--el-color-danger);
+          }
         }
       }
     }
-  }
 
-  .diff-section {
-    margin-bottom: 24px;
+    .diff-section {
+      margin-bottom: 24px;
 
-    .diff-title {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      margin-bottom: 12px;
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--el-text-color-primary);
-    }
-
-    .diff-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      max-height: 300px;
-      overflow-y: auto;
-    }
-
-    .diff-item {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-      padding: 12px;
-      background: var(--el-fill-color-light);
-      border-radius: 6px;
-
-      .item-icon {
-        font-size: 18px;
-        color: var(--el-color-primary);
-      }
-
-      .item-title {
-        font-weight: 500;
+      .diff-title {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 12px;
+        font-size: 16px;
+        font-weight: 600;
         color: var(--el-text-color-primary);
       }
 
-      .item-path {
-        margin-left: auto;
-        font-family: var(--font-mono);
-        font-size: 12px;
-        color: var(--el-text-color-secondary);
+      .diff-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-height: 300px;
+        overflow-y: auto;
+      }
+
+      .diff-item {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 12px;
+        background: var(--el-fill-color-light);
+        border-radius: 6px;
+
+        .item-icon {
+          font-size: 18px;
+          color: var(--el-color-primary);
+        }
+
+        .item-title {
+          font-weight: 500;
+          color: var(--el-text-color-primary);
+        }
+
+        .item-path {
+          margin-left: auto;
+          font-family: var(--font-mono);
+          font-size: 12px;
+          color: var(--el-text-color-secondary);
+        }
+      }
+    }
+
+    .no-diff {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+
+      .success-icon {
+        font-size: 64px;
+        color: var(--el-color-success);
+      }
+
+      .success-text {
+        font-size: 18px;
+        font-weight: 600;
+        color: var(--el-color-success);
       }
     }
   }
-
-  .no-diff {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    align-items: center;
-    justify-content: center;
-    padding: 40px;
-
-    .success-icon {
-      font-size: 64px;
-      color: var(--el-color-success);
-    }
-
-    .success-text {
-      font-size: 18px;
-      font-weight: 600;
-      color: var(--el-color-success);
-    }
-  }
-}
 </style>

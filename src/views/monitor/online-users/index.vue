@@ -127,6 +127,7 @@
               h(ArtButtonTable, {
                 type: 'delete',
                 text: '强制下线',
+                permission: 'monitor:online-users:forceLogout',
                 onClick: () => handleForceOffline(row)
               })
             ])

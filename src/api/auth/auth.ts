@@ -201,7 +201,7 @@ export async function updateCurrentUserProfile(profile: {
   if (userError || !user) return { error: new Error('用户未登录') }
   // Supabase update() 要求与表结构完全匹配的类型，动态字段构造必须使用 any
 
-  const updatePayload: Record<string, unknown> = { update_time: new Date().toISOString() }
+  const updatePayload: Record<string, unknown> = { updated_at: new Date().toISOString() }
   if (profile.userName !== undefined) updatePayload.user_name = profile.userName
   if (profile.nickName !== undefined) updatePayload.nick_name = profile.nickName
   if (profile.userPhone !== undefined) updatePayload.user_phone = profile.userPhone
@@ -239,9 +239,14 @@ export async function updatePassword(newPassword: string) {
  * 配套 trigger：deliverables/perm_migration.sql 4.2/4.3
  *   维护 sys_user_button_permissions 用户级权限快照
  */
-export async function refreshUserButtonPermissions(): Promise<{ data: unknown; error: Error | null }> {
+export async function refreshUserButtonPermissions(): Promise<{
+  data: unknown
+  error: Error | null
+}> {
   try {
-    const { data: { session } } = await supabase.auth.getSession()
+    const {
+      data: { session }
+    } = await supabase.auth.getSession()
     if (!session?.access_token) {
       return { data: null, error: new Error('未登录，无需刷新权限') }
     }

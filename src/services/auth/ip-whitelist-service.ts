@@ -25,8 +25,8 @@ export interface IPWhitelistItem {
   description?: string
   enabled: boolean
   created_by?: string
-  create_time?: string
-  update_time?: string
+  created_at?: string
+  updated_at?: string
 }
 
 export class IPWhitelistService {
@@ -225,7 +225,7 @@ export class IPWhitelistService {
       let query = supabase
         .from('ip_whitelist')
         .select('*', { count: 'exact' })
-        .order('create_time', { ascending: false })
+        .order('created_at', { ascending: false })
         .range(from, to)
 
       // 只有当 ip_address 有值且不为空字符串时才添加过滤
@@ -301,7 +301,7 @@ export class IPWhitelistService {
           ip_address: item.ip_address,
           description: item.description,
           enabled: item.enabled,
-          update_time: new Date().toISOString()
+          updated_at: new Date().toISOString()
         })
         .eq('id', id)
 

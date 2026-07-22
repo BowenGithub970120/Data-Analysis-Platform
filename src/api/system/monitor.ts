@@ -278,7 +278,7 @@ export async function fetchIpWhitelist(params?: {
     if (params?.ip_address) q = q.ilike('ip_address', `%${params.ip_address}%`)
     if (params?.enabled !== undefined && params?.enabled !== null)
       q = q.eq('enabled', params.enabled)
-    return q.order('create_time', { ascending: false }).range(from, to)
+    return q.order('created_at', { ascending: false }).range(from, to)
   })()
   if (error) return { records: [], total: 0, current, size }
   return { records: data ?? [], total: count ?? 0, current, size }
@@ -356,7 +356,7 @@ export async function fetchDepartmentsList(params?: {
   let query = supabase.from('departments').select('*', { count: 'exact' })
   if (params?.deptName) query = query.ilike('dept_name', `%${params.deptName}%`)
   if (params?.status) query = query.eq('status', params.status)
-  const { data, error, count } = await query.order('create_time', { ascending: false })
+  const { data, error, count } = await query.order('created_at', { ascending: false })
   if (error) throw error
   // 将 snake_case 字段映射为驼峰以匹配前端接口
   const mapped = (data ?? []).map((item) => ({
@@ -371,8 +371,8 @@ export async function fetchDepartmentsList(params?: {
     status: item.status ?? '1',
     description: item.description,
     enabled: item.enabled,
-    createTime: item.create_time,
-    createdAt: item.create_time
+    createTime: item.created_at,
+    createdAt: item.created_at
   })) as Department[]
   return { data: mapped, total: count ?? 0 }
 }

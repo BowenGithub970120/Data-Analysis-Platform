@@ -107,7 +107,7 @@ export class UserInfoService {
         'des'
       ]
       const updateData: Record<string, any> = {
-        update_time: new Date().toISOString()
+        updated_at: new Date().toISOString()
       }
 
       Object.entries(params).forEach(([key, value]) => {

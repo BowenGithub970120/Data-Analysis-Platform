@@ -78,9 +78,11 @@ class GloboRuralScrapySpider(BeefBaseMixin, scrapy.Spider):
     MAX_ARTICLES = MAX_ARTICLES
 
     custom_settings = {
-        "DOWNLOAD_DELAY": 1.5,
+        "DOWNLOAD_DELAY": 2.0,
         "CONCURRENT_REQUESTS": 2,
-        "DOWNLOAD_TIMEOUT": 25,
+        "DOWNLOAD_TIMEOUT": 45,
+        "RETRY_TIMES": 2,
+        "RETRY_HTTP_CODES": [500, 502, 503, 504, 408],
     }
 
     _UA = (

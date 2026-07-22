@@ -17,11 +17,11 @@ logger = logging.getLogger(__name__)
 
 # ── 默认数据库路径（与原 Router 中硬编码路径一致）──────────
 _DEFAULT_DB_DIR = Path(__file__).resolve().parents[2] / "database" / "data"
-_DEFAULT_DB_PATH = str(_DEFAULT_DB_DIR / "beef_cattle.db")
+_DEFAULT_DB_PATH = str(_DEFAULT_DB_DIR / "beef_cattle_articles.db")
 
 
 class BeefService:
-    """牛肉爬虫模块数据库服务，统一管理 beef_cattle.db 的所有读写操作。"""
+    """牛肉爬虫模块数据库服务，统一管理 beef_cattle_articles.db 的所有读写操作。"""
 
     def __init__(self, db_path: str | None = None):
         self.db_path = db_path or _DEFAULT_DB_PATH
@@ -66,7 +66,7 @@ class BeefService:
         sort_by = sort_by if sort_by in allowed_sort else "publish_time"
         order = order if order in allowed_order else "desc"
 
-        conditions = []
+        conditions = ["is_junk = 0"]
         params = []
 
         if keyword:
@@ -133,7 +133,7 @@ class BeefService:
     def get_all_sources(self) -> list:
         with contextlib.closing(self._get_conn()) as conn:
             rows = conn.execute(
-                "SELECT source FROM articles WHERE source != '' GROUP BY source ORDER BY COUNT(*) DESC"
+                "SELECT source FROM articles WHERE source != '' AND is_junk = 0 GROUP BY source ORDER BY COUNT(*) DESC"
             ).fetchall()
         return [r["source"] for r in rows]
 
@@ -142,19 +142,19 @@ class BeefService:
             sources = [
                 r["source"]
                 for r in conn.execute(
-                    "SELECT source FROM articles WHERE source != '' GROUP BY source ORDER BY COUNT(*) DESC"
+                    "SELECT source FROM articles WHERE source != '' AND is_junk = 0 GROUP BY source ORDER BY COUNT(*) DESC"
                 ).fetchall()
             ]
             categories = [
                 r["category"]
                 for r in conn.execute(
-                    "SELECT DISTINCT category FROM articles WHERE category != '' ORDER BY category"
+                    "SELECT DISTINCT category FROM articles WHERE category != '' AND is_junk = 0 ORDER BY category"
                 ).fetchall()
             ]
             product_types = [
                 r["product_type"]
                 for r in conn.execute(
-                    "SELECT DISTINCT product_type FROM articles WHERE product_type != '' ORDER BY product_type"
+                    "SELECT DISTINCT product_type FROM articles WHERE product_type != '' AND is_junk = 0 ORDER BY product_type"
                 ).fetchall()
             ]
         return {"source": sources, "category": categories, "product_type": product_types}
@@ -167,16 +167,16 @@ class BeefService:
 
         with contextlib.closing(self._get_conn()) as conn:
             c = conn.cursor()
-            total = c.execute("SELECT COUNT(*) AS cnt FROM articles").fetchone()["cnt"]
+            total = c.execute("SELECT COUNT(*) AS cnt FROM articles WHERE is_junk = 0").fetchone()["cnt"]
             today = datetime.now().strftime("%Y-%m-%d")
             today_new = c.execute(
-                "SELECT COUNT(*) AS cnt FROM articles WHERE crawl_time LIKE ?", (f"{today}%",)
+                "SELECT COUNT(*) AS cnt FROM articles WHERE crawl_time LIKE ? AND is_junk = 0", (f"{today}%",)
             ).fetchone()["cnt"]
             sources_rows = c.execute(
-                "SELECT source, COUNT(*) AS cnt FROM articles GROUP BY source ORDER BY cnt DESC"
+                "SELECT source, COUNT(*) AS cnt FROM articles WHERE is_junk = 0 GROUP BY source ORDER BY cnt DESC"
             ).fetchall()
             categories_rows = c.execute(
-                "SELECT category, COUNT(*) AS cnt FROM articles GROUP BY category ORDER BY cnt DESC"
+                "SELECT category, COUNT(*) AS cnt FROM articles WHERE is_junk = 0 GROUP BY category ORDER BY cnt DESC"
             ).fetchall()
             last_crawl_row = c.execute("SELECT crawl_time FROM articles ORDER BY crawl_time DESC LIMIT 1").fetchone()
 
@@ -191,6 +191,23 @@ class BeefService:
         if cache_manager is not None:
             cache_manager.set("articles_stats", result, ttl=60)
         return result
+
+    def update_article(self, article_id: int, data: dict) -> bool:
+        """更新文章字段"""
+        if not data:
+            return False
+        set_clauses = []
+        values = []
+        for key, val in data.items():
+            set_clauses.append(f"{key}=?")
+            values.append(val)
+        values.append(article_id)
+        sql = f"UPDATE articles SET {', '.join(set_clauses)} WHERE id=?"
+        with contextlib.closing(self._get_conn()) as conn:
+            c = conn.cursor()
+            c.execute(sql, values)
+            conn.commit()
+            return c.rowcount > 0
 
     def delete_article(self, article_id: int, cache_manager=None) -> bool:
         if cache_manager is not None:
@@ -216,14 +233,14 @@ class BeefService:
     def get_categories(self) -> list:
         with contextlib.closing(self._get_conn()) as conn:
             rows = conn.execute(
-                "SELECT DISTINCT category AS name FROM articles WHERE category != '' ORDER BY category"
+                "SELECT DISTINCT category AS name FROM articles WHERE category != '' AND is_junk = 0 ORDER BY category"
             ).fetchall()
         return [{"id": str(i), "name": r["name"]} for i, r in enumerate(rows)]
 
     def get_tags(self) -> list:
         with contextlib.closing(self._get_conn()) as conn:
             rows = conn.execute(
-                "SELECT DISTINCT source AS name FROM articles WHERE source != '' ORDER BY source"
+                "SELECT DISTINCT source AS name FROM articles WHERE source != '' AND is_junk = 0 ORDER BY source"
             ).fetchall()
         return [{"id": str(i), "name": r["name"]} for i, r in enumerate(rows)]
 

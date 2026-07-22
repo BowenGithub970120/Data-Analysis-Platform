@@ -281,7 +281,11 @@
         return h('span', { style: { color: '#909399', fontSize: '12px' } }, '无权限')
       }
       return h('div', { class: 'flex items-center' }, [
-        h(ArtButtonTable, { type: 'delete', permission: '', onClick: () => handleDelete(row) })
+        h(ArtButtonTable, {
+          type: 'delete',
+          permission: 'market-data:delete',
+          onClick: () => handleDelete(row)
+        })
       ])
     }
   }

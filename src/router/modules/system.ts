@@ -19,7 +19,10 @@ export const systemRoutes: AppRouteRecord = {
         title: 'menus.system.user',
         icon: 'ri:user-settings-line',
         keepAlive: true,
-        roles: ['R_SUPER', 'R_ADMIN']
+        roles: ['R_SUPER', 'R_ADMIN'],
+        authMark: 'iam:user',
+        authActions: ['resetPassword', 'operation'],
+        authExcludeActions: ['export']
       }
     },
     {
@@ -30,7 +33,10 @@ export const systemRoutes: AppRouteRecord = {
         title: 'menus.system.role',
         icon: 'ri:shield-user-line',
         keepAlive: true,
-        roles: ['R_SUPER', 'R_ADMIN']
+        roles: ['R_SUPER', 'R_ADMIN'],
+        authMark: 'iam:role',
+        authActions: ['assign_menu', 'assign_button', 'assign_user', 'operation'],
+        authExcludeActions: ['export']
       }
     },
     {
@@ -41,7 +47,9 @@ export const systemRoutes: AppRouteRecord = {
         title: 'menus.system.menu',
         icon: 'ri:menu-line',
         keepAlive: true,
-        roles: ['R_SUPER', 'R_ADMIN']
+        roles: ['R_SUPER', 'R_ADMIN'],
+        authMark: 'iam:menu',
+        authActions: ['operation']
       }
     },
     {
@@ -52,7 +60,9 @@ export const systemRoutes: AppRouteRecord = {
         title: 'menus.system.departments',
         icon: 'ri:organization-chart',
         keepAlive: true,
-        roles: ['R_SUPER', 'R_ADMIN']
+        roles: ['R_SUPER', 'R_ADMIN'],
+        authMark: 'iam:dept',
+        authActions: ['operation']
       }
     },
     {
@@ -63,7 +73,10 @@ export const systemRoutes: AppRouteRecord = {
         title: 'menus.system.notification',
         icon: 'ri:notification-3-line',
         keepAlive: true,
-        roles: ['R_SUPER', 'R_ADMIN']
+        roles: ['R_SUPER', 'R_ADMIN'],
+        authMark: 'iam:notification',
+        authActions: ['clear', 'operation'],
+        authExcludeActions: ['export']
       }
     },
     {
@@ -75,7 +88,9 @@ export const systemRoutes: AppRouteRecord = {
         icon: 'ri:radar-line',
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'system:crawler-console',
+        authActions: ['start', 'stop', 'restart', 'view-log', 'operation']
       }
     },
     {
@@ -86,7 +101,9 @@ export const systemRoutes: AppRouteRecord = {
         title: 'menus.system.userCenter',
         icon: 'ri:user-heart-line',
         isHide: true,
-        keepAlive: true
+        keepAlive: true,
+        authMark: 'system:user-center',
+        authActions: ['operation']
       }
     },
     {
@@ -97,7 +114,9 @@ export const systemRoutes: AppRouteRecord = {
         title: 'menus.system.codeGenerator',
         icon: 'ri:file-code-line',
         keepAlive: true,
-        roles: ['R_SUPER', 'R_ADMIN']
+        roles: ['R_SUPER', 'R_ADMIN'],
+        authMark: 'system:gen-codes',
+        authActions: ['generate', 'operation']
       }
     },
     {
@@ -109,7 +128,9 @@ export const systemRoutes: AppRouteRecord = {
         icon: 'ri:robot-2-line',
         order: 7.5,
         keepAlive: true,
-        roles: ['R_SUPER', 'R_ADMIN']
+        roles: ['R_SUPER', 'R_ADMIN'],
+        authMark: 'system:llm-settings',
+        authActions: ['operation']
       }
     }
   ]

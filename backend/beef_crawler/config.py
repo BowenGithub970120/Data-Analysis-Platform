@@ -16,16 +16,24 @@ try:
 except ImportError:
     _central = None  # type: ignore[assignment]
 
-# 加载 .env 文件（如果存在）
-env_path = Path(__file__).parent.parent / ".env"
-if env_path.exists():
-    try:
-        from dotenv import load_dotenv
+# 加载 .env 文件，按优先级覆盖：backend/.env → backend/.env.local → 项目根/.env.local
+# 项目根目录的 .env.local 包含百度翻译密钥等全局配置
+_env_dir = Path(__file__).parent.parent  # backend/
+_env_files = [
+    _env_dir / ".env",
+    _env_dir / ".env.local",
+    _env_dir.parent / ".env.local",  # 项目根目录
+]
+for _env_path in _env_files:
+    if _env_path.exists():
+        try:
+            from dotenv import load_dotenv
 
-        load_dotenv(env_path)
-    except ImportError:
-        # python-dotenv 未安装，忽略
-        pass
+            load_dotenv(_env_path, override=True)
+            logger.debug(f"已加载环境变量文件: {_env_path}")
+        except ImportError:
+            # python-dotenv 未安装，忽略
+            pass
 
 # beef_crawler 包所在目录（backend/beef_crawler）
 _CRAWLER_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -34,7 +42,7 @@ BASE_DIR = os.path.dirname(os.path.dirname(_CRAWLER_DIR))
 
 # 数据库路径：与 backend/utils/db_path.py 保持一致，使用绝对路径
 _DATABASE_DIR = os.getenv("DATABASE_DIR", os.path.join(BASE_DIR, "database", "data"))
-DB_PATH = os.path.join(_DATABASE_DIR, "beef_cattle.db")
+DB_PATH = os.path.join(_DATABASE_DIR, "beef_cattle_articles.db")
 
 # Flask 配置（可通过环境变量覆盖：BEEF_HOST / BEEF_PORT）
 # BEEF_CRAWLER_PORT 已在 settings 中定义，此处兼容旧代码路径

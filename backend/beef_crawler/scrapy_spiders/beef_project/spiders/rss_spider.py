@@ -543,7 +543,7 @@ class RssBeefSpider(scrapy.Spider):
                 meta={
                     "cfg": cfg,
                     "dont_verify_ssl": True,
-                    "download_timeout": 45,  # 单个源45秒超时
+                    "download_timeout": 60,  # 单个源60秒超时
                 },
                 headers={
                     "User-Agent": _COMMON_UA,
@@ -565,7 +565,7 @@ class RssBeefSpider(scrapy.Spider):
                 meta={
                     "cfg": cfg,
                     "dont_verify_ssl": True,
-                    "download_timeout": 45,  # 单个源45秒超时
+                    "download_timeout": 60,  # 单个源60秒超时
                     **extra_meta,
                 },
                 headers={
@@ -816,7 +816,7 @@ class RssBeefSpider(scrapy.Spider):
                             meta={
                                 "cfg": cfg,
                                 "dont_verify_ssl": True,
-                                "download_timeout": 45,  # 翻页请求也设置45秒超时
+                                "download_timeout": 60,  # 翻页请求也设置60秒超时
                                 **extra_meta,
                             },
                             headers={

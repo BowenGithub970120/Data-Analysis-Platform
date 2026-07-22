@@ -19,7 +19,8 @@ export const monitorRoutes: AppRouteRecord = {
         title: 'menus.monitor.serverMonitor',
         icon: 'ri:server-line',
         keepAlive: true,
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'monitor:server-monitor'
       }
     },
     {
@@ -30,7 +31,10 @@ export const monitorRoutes: AppRouteRecord = {
         title: 'menus.monitor.onlineUsers',
         icon: 'ri:user-line',
         keepAlive: true,
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'monitor:online-users',
+        authActions: ['forceLogout', 'operation'],
+        authExcludeActions: ['export']
       }
     },
     {
@@ -41,7 +45,9 @@ export const monitorRoutes: AppRouteRecord = {
         title: 'menus.monitor.logs',
         icon: 'ri:file-list-line',
         keepAlive: true,
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'monitor:logs',
+        authActions: ['clear', 'view', 'operation']
       }
     },
     {
@@ -52,7 +58,10 @@ export const monitorRoutes: AppRouteRecord = {
         title: 'menus.monitor.ipWhitelist',
         icon: 'ri:shield-check-line',
         keepAlive: true,
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'monitor:ip',
+        authActions: ['operation'],
+        authExcludeActions: ['export']
       }
     },
     {
@@ -62,7 +71,8 @@ export const monitorRoutes: AppRouteRecord = {
       meta: {
         title: 'menus.monitor.cache',
         icon: 'ri:database-2-line',
-        keepAlive: true
+        keepAlive: true,
+        authMark: 'monitor:cache'
       }
     },
     {
@@ -73,7 +83,8 @@ export const monitorRoutes: AppRouteRecord = {
         title: 'menus.monitor.job',
         icon: 'ri:timer-2-line',
         keepAlive: true,
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'monitor:job'
       }
     }
   ]

@@ -29,8 +29,8 @@ interface AppUserResponse {
   avatar?: string | null
   role_id?: string | null
   dept_id?: string | null
-  create_time?: string | null
-  update_time?: string | null
+  created_at?: string | null
+  updated_at?: string | null
   roles?:
     | { role_code?: string | null; role_name?: string | null }
     | Array<{ role_code?: string | null; role_name?: string | null }>
@@ -58,8 +58,8 @@ function userResponseTransformer(data: AppUserResponse): Record<string, unknown>
     avatar: data.avatar ?? '',
     roleId: data.role_id ?? '',
     deptId: data.dept_id ?? '',
-    createTime: data.create_time ?? '',
-    updateTime: data.update_time ?? '',
+    createTime: data.created_at ?? '',
+    updateTime: data.updated_at ?? '',
     roles: roleCodes
   }
 }

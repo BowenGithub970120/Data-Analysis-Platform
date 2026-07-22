@@ -33,7 +33,8 @@ def db_path(tmp_path):
             publish_time TEXT,
             crawl_time TEXT,
             product_type TEXT,
-            created_at TEXT
+            created_at TEXT,
+            is_junk INTEGER DEFAULT 0
         )
     """)
 

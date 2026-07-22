@@ -227,19 +227,10 @@ def _calculate_market_insight_from_sqlite(
 
     if target_month and not _is_valid_target_month(target_month):
         raise ValueError(f"目标月份不在可选范围内：{target_month}")
+    from .constants import REAL_COUNTRY_KEYS
+
     monthly_df["year_month"] = monthly_df["date"].dt.to_period("M")
-    country_cols = [
-        col
-        for col in (
-            "brazil",
-            "argentina",
-            "uruguay",
-            "usa",
-            "australia",
-            "new_zealand",
-        )
-        if col in monthly_df.columns
-    ]
+    country_cols = [col for col in REAL_COUNTRY_KEYS if col in monthly_df.columns]
     monthly_df["country_sum"] = (
         monthly_df[country_cols].sum(axis=1, min_count=1) if country_cols else pd.Series(np.nan, index=monthly_df.index)
     )

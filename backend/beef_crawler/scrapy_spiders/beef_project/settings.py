@@ -40,9 +40,9 @@ DOWNLOADER_MIDDLEWARES = {
 
 # ── Pipeline（启用顺序）──────────────────────────────────────
 # 注意：数字越小越先执行
-# 1. 标题过滤 -> 2. 去重 -> 3. PDF链接提取 -> 4. 翻译 -> 5. 入库
+# 1. 去重 -> 2. PDF链接提取 -> 3. 翻译 -> 4. 入库
+# TitleFilterPipeline 已移除（2026-07-22），改用 LLM 智能过滤（llm_classifier.py + is_junk）
 ITEM_PIPELINES = {
-    "beef_crawler.scrapy_spiders.beef_project.pipelines.TitleFilterPipeline": 50,
     "beef_crawler.scrapy_spiders.beef_project.pipelines.DuplicateFilterPipeline": 100,
     "beef_crawler.scrapy_spiders.beef_project.pipelines.PDFLinkPipeline": 150,
     "beef_crawler.scrapy_spiders.beef_project.pipelines.TranslatePipeline": 200,

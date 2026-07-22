@@ -128,10 +128,12 @@
         return h('div', { class: 'flex gap-2' }, [
           h(ArtButtonTable, {
             type: 'edit',
+            permission: 'article:category:edit',
             onClick: () => handleEditCategory(row)
           }),
           h(ArtButtonTable, {
             type: 'delete',
+            permission: 'article:category:delete',
             onClick: () => handleDeleteCategory(row)
           })
         ])
@@ -202,10 +204,12 @@
         return h('div', { class: 'flex gap-2 justify-center' }, [
           h(ArtButtonTable, {
             type: 'edit',
+            permission: 'article:tag:edit',
             onClick: () => handleEditTag(row)
           }),
           h(ArtButtonTable, {
             type: 'delete',
+            permission: 'article:tag:delete',
             onClick: () => handleDeleteTag(row)
           })
         ])

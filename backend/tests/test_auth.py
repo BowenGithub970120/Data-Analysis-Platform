@@ -154,7 +154,7 @@ class TestGetCurrentUser:
         ):
             user = await get_current_user(request=mock_request, credentials=None)
             assert user["sub"] == "dev-user"
-            assert user["role"] == "r_super"  # 本地开发注入 r_super 超级管理员
+            assert user["role"] == "R_SUPER"  # 本地开发注入 R_SUPER 超级管理员
 
     @pytest.mark.asyncio
     async def test_auth_mode(self):

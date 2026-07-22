@@ -62,6 +62,7 @@ export const useArticlesStore = defineStore('beef-articles', () => {
         keyword: filters.keyword || undefined,
         source: filters.source || undefined,
         category: filters.category || undefined,
+        product_type: filters.product_type || undefined,
         date_from: filters.date_from || undefined,
         date_to: filters.date_to || undefined
       })

@@ -1,9 +1,5 @@
 {
-  "data_source_mode": "custom",
   "excel_path": "C:\\Users\\Scarcity\\Desktop\\Data-analysis\\database\\data\\market_insight_uploads\\market_insight_source.xlsx",
-  "target_col": "total_import",
-  "target_label": "总计",
-  "selected_feature_columns": [],
   "runtime_config": {
     "min_train_size": 24,
     "seasonal_period": 12,
@@ -81,11 +77,6 @@
       3,
       6
     ],
-    "mape_show_trend_signal": 1,
-    "target_month": "2026-06",
-    "backcast_targets": [
-      "2026-03",
-      "2026-04"
-    ]
+    "mape_show_trend_signal": 1
   }
 }

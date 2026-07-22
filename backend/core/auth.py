@@ -116,7 +116,7 @@ if _SKIP_AUTH_IN_DEV:
     logger.warning(
         "[WARN]  [WARN]  [WARN]  本地开发模式：localhost/127.0.0.1 请求跳过鉴权（AUTH_SKIP_AUTH_IN_DEV=1）[WARN]  [WARN]  [WARN]"
         "\n   仅限来自本机的请求（pnpm dev → Vite 代理），局域网/公网 IP 请求仍需完整鉴权。"
-        "\n   本地请求注入 r_super 超级管理员角色（拥有全部权限）。"
+        "\n   本地请求注入 R_SUPER 超级管理员角色（拥有全部权限）。"
         "\n   生产环境（APP_ENV=production）下此配置无效。"
     )
 
@@ -646,13 +646,13 @@ class AuthMiddleware(BaseHTTPMiddleware):
         # 仅当请求来自本地（localhost/127.0.0.1）且 AUTH_SKIP_AUTH_IN_DEV=1 时跳过鉴权
         # 局域网/公网请求不享受豁免，始终强制鉴权
         if _SKIP_AUTH_IN_DEV and _is_localhost_request(request):
-            # 为请求注入超级管理员模拟用户，含 r_super 角色（拥有全部权限）
+            # 为请求注入超级管理员模拟用户，含 R_SUPER 角色（拥有全部权限）
             if not hasattr(request.state, "current_user"):
                 request.state.current_user = {
                     "sub": "dev-user",
                     "email": "dev@example.com",
-                    "role": "r_super",
-                    "app_metadata": {"role": "r_super"},
+                    "role": "R_SUPER",
+                    "app_metadata": {"role": "R_SUPER"},
                 }
             if not hasattr(request.state, "user_id"):
                 request.state.user_id = "dev-user"
@@ -696,16 +696,16 @@ async def get_current_user(
     仅在 AuthMiddleware 被绕过（如独立子应用或测试）时才执行独立验证。
 
     本地开发豁免：请求来自 localhost 且 AUTH_SKIP_AUTH_IN_DEV=1 时，
-    返回 r_super 超级管理员模拟用户（拥有全部权限）。
+    返回 R_SUPER 超级管理员模拟用户（拥有全部权限）。
     局域网/公网请求不享受豁免，始终强制鉴权。
     """
-    # 本地开发模式跳过鉴权：返回 r_super 超级管理员模拟用户
+    # 本地开发模式跳过鉴权：返回 R_SUPER 超级管理员模拟用户
     if _SKIP_AUTH_IN_DEV and _is_localhost_request(request):
         return {
             "sub": "dev-user",
             "email": "dev@example.com",
-            "role": "r_super",
-            "app_metadata": {"role": "r_super"},
+            "role": "R_SUPER",
+            "app_metadata": {"role": "R_SUPER"},
         }
 
     # 优先复用 AuthMiddleware 已验证的 request.state 缓存（避免重复 JWT 验证）
@@ -727,8 +727,8 @@ async def get_current_super_user(
     app_metadata = current_user.get("app_metadata", {})
     user_role_in_meta = app_metadata.get("role", "") if isinstance(app_metadata, dict) else ""
 
-    allowed_roles = {"super_admin", "service_role", "r_super"}
-    if user_role.lower() not in allowed_roles and user_role_in_meta.lower() not in allowed_roles:
+    allowed_roles = {"SUPER_ADMIN", "SERVICE_ROLE", "R_SUPER"}
+    if user_role.upper() not in allowed_roles and user_role_in_meta.upper() not in allowed_roles:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="权限不足：此操作仅允许超级管理员执行",

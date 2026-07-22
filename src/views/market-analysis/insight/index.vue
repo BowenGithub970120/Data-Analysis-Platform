@@ -29,6 +29,14 @@
               <span v-if="store.trainingActive" class="training-dot"></span>
               {{ store.trainingActive ? '训练中…' : '训练模型' }}
             </button>
+            <button
+              class="settings-trigger settings-trigger--clear-cache"
+              type="button"
+              :disabled="store.trainingActive"
+              @click.prevent="clearCache"
+            >
+              清除缓存
+            </button>
             <span
               v-if="
                 !store.trainingActive &&
@@ -292,6 +300,8 @@
   import { useInsightCharts } from './composables/useInsightCharts'
   import { useInsightActions } from './composables/useInsightActions'
   import { useInsightLifecycle } from './composables/useInsightLifecycle'
+  import { clearUserState } from '@/api/market/market-insight-state'
+  import { ElMessage } from 'element-plus'
   import InsightOverviewTab from './components/InsightOverviewTab.vue'
   import InsightDiagnosticTab from './components/InsightDiagnosticTab.vue'
   import InsightSettingsPanel from './components/InsightSettingsPanel.vue'
@@ -351,6 +361,17 @@
     formatters: { buildMonthRangeFromList } as any
   })
 
+  // ── 清除缓存 ──────────────────────────────────────────────────
+  const clearCache = async () => {
+    try {
+      await clearUserState()
+      ElMessage.success('缓存已清除，下次进入将重新训练')
+      window.location.reload()
+    } catch {
+      ElMessage.error('清除缓存失败')
+    }
+  }
+
   // ── 设置面板保存后 ────────────────────────────────────────────
   const onSettingsSaved = () => actionsModule.onSettingsSaved()
 
@@ -383,6 +404,17 @@
       background: var(--color-error, #e74c3c);
       border-radius: 50%;
       animation: train-pulse 1.2s ease-in-out infinite;
+    }
+  }
+
+  .settings-trigger--clear-cache {
+    color: var(--art-text-secondary);
+    background: transparent;
+    border: 1px dashed var(--art-text-secondary);
+
+    &:hover {
+      color: var(--art-warning);
+      border-color: var(--art-warning);
     }
   }
 

@@ -9,7 +9,7 @@
 
 设计：
   - 默认放行（不强制新接口 403），靠 perm_lint.py CI 闸门强制新增
-  - 超级管理员（role_code in {r_super, super_admin, service_role}）直接放行
+  - 超级管理员（role_code in {R_SUPER, SUPER_ADMIN, SERVICE_ROLE}）直接放行
   - 业务权限数据走 Supabase sys_role_button_permissions
   - 5 分钟内存缓存（避免每次 RPC 一次）
 """
@@ -29,8 +29,8 @@ logger = logging.getLogger(__name__)
 
 # ── 常量 ──────────────────────────────────────────────────────────────────────
 
-# 角色码大小写不敏感，存为小写比较
-SUPER_ROLE_CODES: set[str] = {"r_super", "super_admin", "service_role"}
+# 角色码统一使用大写；在提取角色码时做 .upper() 归一化，兼容 Supabase JWT 传入小写
+SUPER_ROLE_CODES: set[str] = {"R_SUPER", "SUPER_ADMIN", "SERVICE_ROLE"}
 
 # 5 分钟缓存 TTL
 CACHE_TTL_SECONDS: int = 5 * 60
@@ -43,38 +43,442 @@ CACHE_TTL_SECONDS: int = 5 * 60
 # 启动时由 sync_perm_registry.py 同步（也可直接 import 此模块后手动 register_perm）
 # 内置一份最小子集用于开发期；sync 工具会覆盖/补充
 PERM_REGISTRY: dict[str, dict[str, Any]] = {
-    # iam 域
-    "iam:auth:refreshPerms": {
-        "code": "iam:auth:refreshPerms",
-        "domain": "iam",
-        "resource": "auth",
-        "action": "refreshPerms",
-        "method": "POST",
-        "path": "/api/v1/iam/auth/refresh-perms",
-    },
+    # ── iam 域（身份与访问管理） ────────────────────────────────────────────
     "iam:api:login": {
-        "code": "iam:api:login",
-        "domain": "iam",
-        "resource": "api",
-        "action": "login",
-        "method": "POST",
-        "path": "/api/v1/iam/auth/login",
+        "code": "iam:api:login", "domain": "iam", "resource": "api", "action": "login",
+        "method": "POST", "path": "/api/v1/iam/auth/login",
     },
-    "iam:user:add": {
-        "code": "iam:user:add",
-        "domain": "iam",
-        "resource": "user",
-        "action": "add",
-        "method": "POST",
-        "path": "/api/v1/iam/users",
+    "iam:auth:refreshPerms": {
+        "code": "iam:auth:refreshPerms", "domain": "iam", "resource": "auth", "action": "refreshPerms",
+        "method": "POST", "path": "/api/v1/iam/auth/refresh-perms",
+    },
+    "iam:field-perm:add": {
+        "code": "iam:field-perm:add", "domain": "iam", "resource": "field-perm", "action": "add",
+        "method": "POST", "path": "/api/v1/iam/field-permissions",
+    },
+    "iam:field-perm:batchSave": {
+        "code": "iam:field-perm:batchSave", "domain": "iam", "resource": "field-perm", "action": "batchSave",
+        "method": "POST", "path": "/api/v1/iam/field-permissions/batch",
+    },
+    "iam:field-perm:delete": {
+        "code": "iam:field-perm:delete", "domain": "iam", "resource": "field-perm", "action": "delete",
+        "method": "DELETE", "path": "/api/v1/iam/field-permissions",
+    },
+    "iam:field-perm:edit": {
+        "code": "iam:field-perm:edit", "domain": "iam", "resource": "field-perm", "action": "edit",
+        "method": "PUT", "path": "/api/v1/iam/field-permissions",
+    },
+    "iam:permission:add": {
+        "code": "iam:permission:add", "domain": "iam", "resource": "permission", "action": "add",
+        "method": "POST", "path": "/api/v1/iam/permissions",
+    },
+    "iam:permission:delete": {
+        "code": "iam:permission:delete", "domain": "iam", "resource": "permission", "action": "delete",
+        "method": "DELETE", "path": "/api/v1/iam/permissions",
+    },
+    "iam:permission:edit": {
+        "code": "iam:permission:edit", "domain": "iam", "resource": "permission", "action": "edit",
+        "method": "PUT", "path": "/api/v1/iam/permissions",
     },
     "iam:role:add": {
-        "code": "iam:role:add",
-        "domain": "iam",
-        "resource": "role",
-        "action": "add",
-        "method": "POST",
-        "path": "/api/v1/iam/roles",
+        "code": "iam:role:add", "domain": "iam", "resource": "role", "action": "add",
+        "method": "POST", "path": "/api/v1/iam/roles",
+    },
+    "iam:role:assignPermissionToRole": {
+        "code": "iam:role:assignPermissionToRole", "domain": "iam", "resource": "role", "action": "assignPermissionToRole",
+        "method": "POST", "path": "/api/v1/iam/roles/assign-permission",
+    },
+    "iam:role:delete": {
+        "code": "iam:role:delete", "domain": "iam", "resource": "role", "action": "delete",
+        "method": "DELETE", "path": "/api/v1/iam/roles",
+    },
+    "iam:role:edit": {
+        "code": "iam:role:edit", "domain": "iam", "resource": "role", "action": "edit",
+        "method": "PUT", "path": "/api/v1/iam/roles",
+    },
+    "iam:user:add": {
+        "code": "iam:user:add", "domain": "iam", "resource": "user", "action": "add",
+        "method": "POST", "path": "/api/v1/iam/users",
+    },
+    "iam:user:assignRole": {
+        "code": "iam:user:assignRole", "domain": "iam", "resource": "user", "action": "assignRole",
+        "method": "POST", "path": "/api/v1/iam/users/assign-role",
+    },
+    "iam:user:delete": {
+        "code": "iam:user:delete", "domain": "iam", "resource": "user", "action": "delete",
+        "method": "DELETE", "path": "/api/v1/iam/users",
+    },
+    "iam:user:edit": {
+        "code": "iam:user:edit", "domain": "iam", "resource": "user", "action": "edit",
+        "method": "PUT", "path": "/api/v1/iam/users",
+    },
+
+    # ── article 域（文章管理） ───────────────────────────────────────────────
+    "article:article:add": {
+        "code": "article:article:add", "domain": "article", "resource": "article", "action": "add",
+        "method": "POST", "path": "/api/v1/articles",
+    },
+    "article:article:archive": {
+        "code": "article:article:archive", "domain": "article", "resource": "article", "action": "archive",
+        "method": "POST", "path": "/api/v1/articles/archive",
+    },
+    "article:article:delete": {
+        "code": "article:article:delete", "domain": "article", "resource": "article", "action": "delete",
+        "method": "DELETE", "path": "/api/v1/articles",
+    },
+    "article:article:edit": {
+        "code": "article:article:edit", "domain": "article", "resource": "article", "action": "edit",
+        "method": "PUT", "path": "/api/v1/articles",
+    },
+    "article:article:publish": {
+        "code": "article:article:publish", "domain": "article", "resource": "article", "action": "publish",
+        "method": "POST", "path": "/api/v1/articles/publish",
+    },
+    "article:category:add": {
+        "code": "article:category:add", "domain": "article", "resource": "category", "action": "add",
+        "method": "POST", "path": "/api/v1/article-categories",
+    },
+    "article:category:delete": {
+        "code": "article:category:delete", "domain": "article", "resource": "category", "action": "delete",
+        "method": "DELETE", "path": "/api/v1/article-categories",
+    },
+    "article:category:disable": {
+        "code": "article:category:disable", "domain": "article", "resource": "category", "action": "disable",
+        "method": "POST", "path": "/api/v1/article-categories/disable",
+    },
+    "article:category:edit": {
+        "code": "article:category:edit", "domain": "article", "resource": "category", "action": "edit",
+        "method": "PUT", "path": "/api/v1/article-categories",
+    },
+    "article:category:enable": {
+        "code": "article:category:enable", "domain": "article", "resource": "category", "action": "enable",
+        "method": "POST", "path": "/api/v1/article-categories/enable",
+    },
+
+    # ── backtest 域（回测） ──────────────────────────────────────────────────
+    "backtest:backtest:add": {
+        "code": "backtest:backtest:add", "domain": "backtest", "resource": "backtest", "action": "add",
+        "method": "POST", "path": "/api/v1/backtest",
+    },
+    "backtest:backtest:cancel": {
+        "code": "backtest:backtest:cancel", "domain": "backtest", "resource": "backtest", "action": "cancel",
+        "method": "POST", "path": "/api/v1/backtest/cancel",
+    },
+    "backtest:backtest:delete": {
+        "code": "backtest:backtest:delete", "domain": "backtest", "resource": "backtest", "action": "delete",
+        "method": "DELETE", "path": "/api/v1/backtest",
+    },
+    "backtest:backtest:run": {
+        "code": "backtest:backtest:run", "domain": "backtest", "resource": "backtest", "action": "run",
+        "method": "POST", "path": "/api/v1/backtest/run",
+    },
+
+    # ── business 域（业务管理） ──────────────────────────────────────────────
+    "business:business:add": {
+        "code": "business:business:add", "domain": "business", "resource": "business", "action": "add",
+        "method": "POST", "path": "/api/v1/business",
+    },
+    "business:business:delete": {
+        "code": "business:business:delete", "domain": "business", "resource": "business", "action": "delete",
+        "method": "DELETE", "path": "/api/v1/business",
+    },
+    "business:business:edit": {
+        "code": "business:business:edit", "domain": "business", "resource": "business", "action": "edit",
+        "method": "PUT", "path": "/api/v1/business",
+    },
+    "business:draft:delete": {
+        "code": "business:draft:delete", "domain": "business", "resource": "draft", "action": "delete",
+        "method": "DELETE", "path": "/api/v1/business/draft",
+    },
+    "business:draft:save": {
+        "code": "business:draft:save", "domain": "business", "resource": "draft", "action": "save",
+        "method": "POST", "path": "/api/v1/business/draft",
+    },
+
+    # ── code_generator 域（代码生成器） ──────────────────────────────────────
+    "code_generator:api:add": {
+        "code": "code_generator:api:add", "domain": "code_generator", "resource": "api", "action": "add",
+        "method": "POST", "path": "/api/v1/code-generator",
+    },
+    "code_generator:api:build": {
+        "code": "code_generator:api:build", "domain": "code_generator", "resource": "api", "action": "build",
+        "method": "POST", "path": "/api/v1/code-generator/build",
+    },
+    "code_generator:api:delete": {
+        "code": "code_generator:api:delete", "domain": "code_generator", "resource": "api", "action": "delete",
+        "method": "DELETE", "path": "/api/v1/code-generator",
+    },
+    "code_generator:api:executeDDL": {
+        "code": "code_generator:api:executeDDL", "domain": "code_generator", "resource": "api", "action": "executeDDL",
+        "method": "POST", "path": "/api/v1/code-generator/execute-ddl",
+    },
+    "code_generator:api:preview": {
+        "code": "code_generator:api:preview", "domain": "code_generator", "resource": "api", "action": "preview",
+        "method": "POST", "path": "/api/v1/code-generator/preview",
+    },
+    "code_generator:api:save": {
+        "code": "code_generator:api:save", "domain": "code_generator", "resource": "api", "action": "save",
+        "method": "POST", "path": "/api/v1/code-generator/save",
+    },
+    "code_generator:api:syncFields": {
+        "code": "code_generator:api:syncFields", "domain": "code_generator", "resource": "api", "action": "syncFields",
+        "method": "POST", "path": "/api/v1/code-generator/sync-fields",
+    },
+
+    # ── crawler 域（爬虫管理） ───────────────────────────────────────────────
+    "crawler:api:add": {
+        "code": "crawler:api:add", "domain": "crawler", "resource": "api", "action": "add",
+        "method": "POST", "path": "/api/v1/crawler",
+    },
+    "crawler:api:batchDelete": {
+        "code": "crawler:api:batchDelete", "domain": "crawler", "resource": "api", "action": "batchDelete",
+        "method": "POST", "path": "/api/v1/crawler/batch-delete",
+    },
+    "crawler:api:capture": {
+        "code": "crawler:api:capture", "domain": "crawler", "resource": "api", "action": "capture",
+        "method": "POST", "path": "/api/v1/crawler/capture",
+    },
+    "crawler:api:delete": {
+        "code": "crawler:api:delete", "domain": "crawler", "resource": "api", "action": "delete",
+        "method": "DELETE", "path": "/api/v1/crawler",
+    },
+    "crawler:api:disable": {
+        "code": "crawler:api:disable", "domain": "crawler", "resource": "api", "action": "disable",
+        "method": "POST", "path": "/api/v1/crawler/disable",
+    },
+    "crawler:api:edit": {
+        "code": "crawler:api:edit", "domain": "crawler", "resource": "api", "action": "edit",
+        "method": "PUT", "path": "/api/v1/crawler",
+    },
+    "crawler:api:enable": {
+        "code": "crawler:api:enable", "domain": "crawler", "resource": "api", "action": "enable",
+        "method": "POST", "path": "/api/v1/crawler/enable",
+    },
+    "crawler:api:import": {
+        "code": "crawler:api:import", "domain": "crawler", "resource": "api", "action": "import",
+        "method": "POST", "path": "/api/v1/crawler/import",
+    },
+    "crawler:api:login": {
+        "code": "crawler:api:login", "domain": "crawler", "resource": "api", "action": "login",
+        "method": "POST", "path": "/api/v1/crawler/login",
+    },
+    "crawler:api:manual": {
+        "code": "crawler:api:manual", "domain": "crawler", "resource": "api", "action": "manual",
+        "method": "POST", "path": "/api/v1/crawler/manual",
+    },
+    "crawler:api:openBrowser": {
+        "code": "crawler:api:openBrowser", "domain": "crawler", "resource": "api", "action": "openBrowser",
+        "method": "POST", "path": "/api/v1/crawler/open-browser",
+    },
+    "crawler:api:qrcode": {
+        "code": "crawler:api:qrcode", "domain": "crawler", "resource": "api", "action": "qrcode",
+        "method": "POST", "path": "/api/v1/crawler/qrcode",
+    },
+    "crawler:api:request": {
+        "code": "crawler:api:request", "domain": "crawler", "resource": "api", "action": "request",
+        "method": "POST", "path": "/api/v1/crawler/request",
+    },
+    "crawler:api:start": {
+        "code": "crawler:api:start", "domain": "crawler", "resource": "api", "action": "start",
+        "method": "POST", "path": "/api/v1/crawler/start",
+    },
+    "crawler:api:stop": {
+        "code": "crawler:api:stop", "domain": "crawler", "resource": "api", "action": "stop",
+        "method": "POST", "path": "/api/v1/crawler/stop",
+    },
+
+    # ── crm 域（客户关系管理） ───────────────────────────────────────────────
+    "crm:api:add": {
+        "code": "crm:api:add", "domain": "crm", "resource": "api", "action": "add",
+        "method": "POST", "path": "/api/v1/crm",
+    },
+    "crm:api:delete": {
+        "code": "crm:api:delete", "domain": "crm", "resource": "api", "action": "delete",
+        "method": "DELETE", "path": "/api/v1/crm",
+    },
+    "crm:api:disable": {
+        "code": "crm:api:disable", "domain": "crm", "resource": "api", "action": "disable",
+        "method": "POST", "path": "/api/v1/crm/disable",
+    },
+    "crm:api:edit": {
+        "code": "crm:api:edit", "domain": "crm", "resource": "api", "action": "edit",
+        "method": "PUT", "path": "/api/v1/crm",
+    },
+    "crm:api:enable": {
+        "code": "crm:api:enable", "domain": "crm", "resource": "api", "action": "enable",
+        "method": "POST", "path": "/api/v1/crm/enable",
+    },
+
+    # ── datacenter 域（数据中心） ────────────────────────────────────────────
+    "datacenter:api:activate": {
+        "code": "datacenter:api:activate", "domain": "datacenter", "resource": "api", "action": "activate",
+        "method": "POST", "path": "/api/v1/datacenter/activate",
+    },
+    "datacenter:api:add": {
+        "code": "datacenter:api:add", "domain": "datacenter", "resource": "api", "action": "add",
+        "method": "POST", "path": "/api/v1/datacenter",
+    },
+    "datacenter:api:complete": {
+        "code": "datacenter:api:complete", "domain": "datacenter", "resource": "api", "action": "complete",
+        "method": "POST", "path": "/api/v1/datacenter/complete",
+    },
+    "datacenter:api:deactivate": {
+        "code": "datacenter:api:deactivate", "domain": "datacenter", "resource": "api", "action": "deactivate",
+        "method": "POST", "path": "/api/v1/datacenter/deactivate",
+    },
+    "datacenter:api:delete": {
+        "code": "datacenter:api:delete", "domain": "datacenter", "resource": "api", "action": "delete",
+        "method": "DELETE", "path": "/api/v1/datacenter",
+    },
+    "datacenter:api:edit": {
+        "code": "datacenter:api:edit", "domain": "datacenter", "resource": "api", "action": "edit",
+        "method": "PUT", "path": "/api/v1/datacenter",
+    },
+    "datacenter:api:fail": {
+        "code": "datacenter:api:fail", "domain": "datacenter", "resource": "api", "action": "fail",
+        "method": "POST", "path": "/api/v1/datacenter/fail",
+    },
+    "datacenter:api:start": {
+        "code": "datacenter:api:start", "domain": "datacenter", "resource": "api", "action": "start",
+        "method": "POST", "path": "/api/v1/datacenter/start",
+    },
+
+    # ── futures_discount 域（期货贴水） ──────────────────────────────────────
+    "futures_discount:api:calculate": {
+        "code": "futures_discount:api:calculate", "domain": "futures_discount", "resource": "api", "action": "calculate",
+        "method": "POST", "path": "/api/v1/futures-discount/calculate",
+    },
+
+    # ── llm_settings 域（LLM 配置） ──────────────────────────────────────────
+    "llm_settings:api:add": {
+        "code": "llm_settings:api:add", "domain": "llm_settings", "resource": "api", "action": "add",
+        "method": "POST", "path": "/api/v1/llm-settings",
+    },
+    "llm_settings:api:delete": {
+        "code": "llm_settings:api:delete", "domain": "llm_settings", "resource": "api", "action": "delete",
+        "method": "DELETE", "path": "/api/v1/llm-settings",
+    },
+    "llm_settings:api:edit": {
+        "code": "llm_settings:api:edit", "domain": "llm_settings", "resource": "api", "action": "edit",
+        "method": "PUT", "path": "/api/v1/llm-settings",
+    },
+    "llm_settings:api:test": {
+        "code": "llm_settings:api:test", "domain": "llm_settings", "resource": "api", "action": "test",
+        "method": "POST", "path": "/api/v1/llm-settings/test",
+    },
+    "llm_settings:api:unified": {
+        "code": "llm_settings:api:unified", "domain": "llm_settings", "resource": "api", "action": "unified",
+        "method": "POST", "path": "/api/v1/llm-settings/unified",
+    },
+
+    # ── macro_analysis 域（宏观分析） ────────────────────────────────────────
+    "macro_analysis:api:save": {
+        "code": "macro_analysis:api:save", "domain": "macro_analysis", "resource": "api", "action": "save",
+        "method": "POST", "path": "/api/v1/macro-analysis/save",
+    },
+    "macro_analysis:api:upload": {
+        "code": "macro_analysis:api:upload", "domain": "macro_analysis", "resource": "api", "action": "upload",
+        "method": "POST", "path": "/api/v1/macro-analysis/upload",
+    },
+
+    # ── market_data 域（行情数据） ───────────────────────────────────────────
+    "market_data:api:add": {
+        "code": "market_data:api:add", "domain": "market_data", "resource": "api", "action": "add",
+        "method": "POST", "path": "/api/v1/market-data",
+    },
+
+    # ── monitor 域（监控） ───────────────────────────────────────────────────
+    "monitor:api:add": {
+        "code": "monitor:api:add", "domain": "monitor", "resource": "api", "action": "add",
+        "method": "POST", "path": "/api/v1/monitor",
+    },
+    "monitor:api:record": {
+        "code": "monitor:api:record", "domain": "monitor", "resource": "api", "action": "record",
+        "method": "POST", "path": "/api/v1/monitor/record",
+    },
+
+    # ── ollama 域（Ollama AI） ───────────────────────────────────────────────
+    "ollama:api:chat": {
+        "code": "ollama:api:chat", "domain": "ollama", "resource": "api", "action": "chat",
+        "method": "POST", "path": "/api/v1/ollama/chat",
+    },
+    "ollama:api:openai": {
+        "code": "ollama:api:openai", "domain": "ollama", "resource": "api", "action": "openai",
+        "method": "POST", "path": "/api/v1/ollama/openai",
+    },
+    "ollama:api:preload": {
+        "code": "ollama:api:preload", "domain": "ollama", "resource": "api", "action": "preload",
+        "method": "POST", "path": "/api/v1/ollama/preload",
+    },
+    "ollama:api:unload": {
+        "code": "ollama:api:unload", "domain": "ollama", "resource": "api", "action": "unload",
+        "method": "POST", "path": "/api/v1/ollama/unload",
+    },
+
+    # ── scheduler 域（调度器） ───────────────────────────────────────────────
+    "scheduler:api:add": {
+        "code": "scheduler:api:add", "domain": "scheduler", "resource": "api", "action": "add",
+        "method": "POST", "path": "/api/v1/scheduler",
+    },
+    "scheduler:api:delete": {
+        "code": "scheduler:api:delete", "domain": "scheduler", "resource": "api", "action": "delete",
+        "method": "DELETE", "path": "/api/v1/scheduler",
+    },
+    "scheduler:api:edit": {
+        "code": "scheduler:api:edit", "domain": "scheduler", "resource": "api", "action": "edit",
+        "method": "PUT", "path": "/api/v1/scheduler",
+    },
+    "scheduler:api:pause": {
+        "code": "scheduler:api:pause", "domain": "scheduler", "resource": "api", "action": "pause",
+        "method": "POST", "path": "/api/v1/scheduler/pause",
+    },
+    "scheduler:api:resume": {
+        "code": "scheduler:api:resume", "domain": "scheduler", "resource": "api", "action": "resume",
+        "method": "POST", "path": "/api/v1/scheduler/resume",
+    },
+    "scheduler:api:run": {
+        "code": "scheduler:api:run", "domain": "scheduler", "resource": "api", "action": "run",
+        "method": "POST", "path": "/api/v1/scheduler/run",
+    },
+    "scheduler:api:start": {
+        "code": "scheduler:api:start", "domain": "scheduler", "resource": "api", "action": "start",
+        "method": "POST", "path": "/api/v1/scheduler/start",
+    },
+    "scheduler:api:stop": {
+        "code": "scheduler:api:stop", "domain": "scheduler", "resource": "api", "action": "stop",
+        "method": "POST", "path": "/api/v1/scheduler/stop",
+    },
+
+    # ── strategies 域（策略管理） ────────────────────────────────────────────
+    "strategies:strategy:activate": {
+        "code": "strategies:strategy:activate", "domain": "strategies", "resource": "strategy", "action": "activate",
+        "method": "POST", "path": "/api/v1/strategies/activate",
+    },
+    "strategies:strategy:add": {
+        "code": "strategies:strategy:add", "domain": "strategies", "resource": "strategy", "action": "add",
+        "method": "POST", "path": "/api/v1/strategies",
+    },
+    "strategies:strategy:delete": {
+        "code": "strategies:strategy:delete", "domain": "strategies", "resource": "strategy", "action": "delete",
+        "method": "DELETE", "path": "/api/v1/strategies",
+    },
+    "strategies:strategy:edit": {
+        "code": "strategies:strategy:edit", "domain": "strategies", "resource": "strategy", "action": "edit",
+        "method": "PUT", "path": "/api/v1/strategies",
+    },
+    "strategies:strategy:pause": {
+        "code": "strategies:strategy:pause", "domain": "strategies", "resource": "strategy", "action": "pause",
+        "method": "POST", "path": "/api/v1/strategies/pause",
+    },
+    "strategies:strategy:promote": {
+        "code": "strategies:strategy:promote", "domain": "strategies", "resource": "strategy", "action": "promote",
+        "method": "POST", "path": "/api/v1/strategies/promote",
+    },
+
+    # ── trading 域（交易） ───────────────────────────────────────────────────
+    "trading:order:add": {
+        "code": "trading:order:add", "domain": "trading", "resource": "order", "action": "add",
+        "method": "POST", "path": "/api/v1/trading/orders",
     },
 }
 
@@ -160,7 +564,7 @@ def _is_super(user: Any) -> bool:
     rc = _extract_role_code(user)
     if not rc:
         return False
-    return str(rc).lower() in SUPER_ROLE_CODES
+    return str(rc).upper() in SUPER_ROLE_CODES
 
 
 # ── 业务权限查询 ──────────────────────────────────────────────────────────────
@@ -234,7 +638,7 @@ def _get_supabase_client() -> Any:
 #   - perm_key 已注册且角色命中 → 200
 # 设计原因：存量 148 个写接口不能"一夜 403"，靠 perm_lint.py --strict 在 CI 闸门
 # 强制新接口必须挂装饰器；存量通过 T1.x 阶段逐批补齐。
-DEFAULT_ALLOW_UNREGISTERED: bool = True
+DEFAULT_ALLOW_UNREGISTERED: bool = False
 
 
 def _warn_unregistered_perm(perm: str) -> None:

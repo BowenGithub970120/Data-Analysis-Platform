@@ -950,6 +950,32 @@ def save_user_state(
     return {"data": {"saved": True}}
 
 
+@router.delete("/user-state")
+def clear_user_state(current_user=Depends(_get_current_user)):
+    """清除当前用户的 Insight 缓存（内存 + 磁盘文件）。"""
+    user_id = current_user.get("sub") or current_user.get("user_id") or current_user.get("id")
+    if not user_id:
+        return {"ok": False, "deleted": False, "error": "无法识别用户身份"}
+
+    # 从内存缓存中删除
+    _state_cache.delete(str(user_id))
+
+    # 从磁盘文件中删除该用户条目
+    try:
+        if _STATE_FILE.exists():
+            all_states: dict = json.loads(_STATE_FILE.read_text(encoding="utf-8"))
+            if str(user_id) in all_states:
+                del all_states[str(user_id)]
+                _STATE_FILE.write_text(
+                    json.dumps(all_states, ensure_ascii=False, default=str),
+                    encoding="utf-8",
+                )
+    except Exception as e:
+        logger.exception("Unexpected error in market_insight_router")
+
+    return {"ok": True, "deleted": True}
+
+
 @router.get("/brazil-export-chart")
 def get_brazil_export_chart(current_user=Depends(_get_current_user)):
     """返回巴西牛肉出口时间序列（出口数量 + 出口单价），供海外市场分析双轴折线图使用。"""

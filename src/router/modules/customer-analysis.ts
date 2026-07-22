@@ -29,7 +29,9 @@ export const customerAnalysisRoutes: AppRouteRecord = {
         keepAlive: true,
         isHide: true,
         roles: ['R_SUPER', 'R_ADMIN'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'customer-analysis:basic-info',
+        authActions: ['import', 'operation']
       }
     },
     {
@@ -42,7 +44,9 @@ export const customerAnalysisRoutes: AppRouteRecord = {
         keepAlive: true,
         isHide: true,
         roles: ['R_SUPER', 'R_ADMIN'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'customer-analysis:business-analysis',
+        authActions: ['import', 'operation']
       }
     },
     {
@@ -55,7 +59,9 @@ export const customerAnalysisRoutes: AppRouteRecord = {
         keepAlive: true,
         isHide: true,
         roles: ['R_SUPER', 'R_ADMIN'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'customer-analysis:risk-management',
+        authActions: ['import', 'operation']
       }
     }
   ]

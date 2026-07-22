@@ -68,7 +68,7 @@ class FegasacruzScrapySpider(BeefBaseMixin, scrapy.Spider):
                 url,
                 callback=self.parse_list,
                 meta={"dont_verify_ssl": True},
-                headers=self._get_default_headers(),
+                headers=self._get_default_headers(extra={"Accept-Encoding": "gzip, deflate"}),
             )
 
     # ── 列表页 ────────────────────────────────────────────────
@@ -76,7 +76,9 @@ class FegasacruzScrapySpider(BeefBaseMixin, scrapy.Spider):
         if self._count >= self._get_max_articles():
             return
 
-        soup = BeautifulSoup(response.text, "html.parser")
+        # 确保响应是文本（publiagro.com.bo 可能返回二进制/gzip压缩响应）
+        text = self._ensure_text(response)
+        soup = BeautifulSoup(text, "html.parser")
         seen = set()
         found = 0
 
@@ -147,16 +149,30 @@ class FegasacruzScrapySpider(BeefBaseMixin, scrapy.Spider):
                         next_url,
                         callback=self.parse_list,
                         meta={"dont_verify_ssl": True},
-                        headers=self._get_default_headers(),
+                        headers=self._get_default_headers(extra={"Accept-Encoding": "gzip, deflate"}),
                     )
 
     # ── 详情页 ────────────────────────────────────────────────
+    @staticmethod
+    def _ensure_text(response) -> str:
+        """确保响应体被解码为文本（处理 gzip 压缩 / 二进制响应）"""
+        if hasattr(response, 'text'):
+            return response.text
+        import gzip as _gzip
+        body = response.body or b""
+        try:
+            body = _gzip.decompress(body)
+        except Exception:
+            pass
+        return body.decode('utf-8', errors='replace')
+
     def parse_detail(self, response):
         title = response.meta.get("title", "")
         pub_time = response.meta.get("pub_time", "")
         summary_fb = response.meta.get("summary_es", "")
 
-        soup = BeautifulSoup(response.text, "html.parser")
+        text = self._ensure_text(response)
+        soup = BeautifulSoup(text, "html.parser")
 
         # 提取正文摘要
         summary = ""

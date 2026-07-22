@@ -17,6 +17,7 @@ from backend.services.analysis_engine.cv_order import cv_select_sarima_order
 from ..constants import DEFAULT_RUNTIME_CONFIG, ModelResult
 from ..registry import BaseInsightModel
 from ..stats import calc_mae, calc_mape, calc_rmse, ljung_box_test
+from ._exog_utils import get_exog_columns
 from .diagnostics_coefficients import extract_arima_coefficients
 
 logger = logging.getLogger(__name__)
@@ -116,58 +117,6 @@ class SarimaxModel(BaseInsightModel):
             ]
         }
 
-    def _get_exog_columns(self, monthly_df: pd.DataFrame, target_col: str, runtime_config: dict[str, Any]) -> list[str]:
-        # other_countries 是小国合计，无对应的国别外生变量
-        if target_col == "other_countries":
-            return []
-        selected = runtime_config.get("selected_feature_columns", [])
-        if selected:
-            return [c for c in selected if c in monthly_df.columns and c != target_col]
-        skip_prefixes = ("date", "month", "year")
-        # P1: 排除前瞻性预报列（含有未来月份信息，导致评估泄露）
-        # 用 in 而非 endswith，因为 shipment_forecast_next_brazil 后缀是 _brazil
-        skip_substrings = ("_forecast_next", "_forecast_phase_next")
-        country_related: list[tuple[str, float]] = []
-        other: list[tuple[str, float]] = []
-        # 从 target_col 提取国别关键词（如 "brazil" → 匹配含 "brazil" 的列）
-        # 同时尝试匹配中文名（如 "巴西"）对应的英文 key 变体
-        country_keywords = {target_col.lower()}
-        # 常见别名映射（处理 target_col 与列名中的关键词不完全一致的情况）
-        _ALIAS_MAP: dict[str, list[str]] = {
-            "new_zealand": ["new_zealand", "new zealand"],
-            "usa": ["usa", "united_states", "united states"],
-        }
-        for alias in _ALIAS_MAP.get(target_col.lower(), []):
-            country_keywords.add(alias)
-        for col in monthly_df.columns:
-            if col == target_col:
-                continue
-            if any(str(col).lower().startswith(p) for p in skip_prefixes):
-                continue
-            if any(s in str(col).lower() for s in skip_substrings):
-                continue
-            if not pd.api.types.is_numeric_dtype(monthly_df[col]):
-                continue
-            coverage = monthly_df[col].notna().mean()
-            if coverage < 0.5:
-                continue
-            col_lower = str(col).lower()
-            is_related = any(kw in col_lower for kw in country_keywords)
-            entry = (str(col), coverage)
-            if is_related:
-                country_related.append(entry)
-            else:
-                other.append(entry)
-        # 按覆盖率降序排列：国别相关优先，不够再补其他
-        country_related.sort(key=lambda x: -x[1])
-        other.sort(key=lambda x: -x[1])
-        # 不设上限：使用全部国别相关列，不够再补其他列
-        result = [c for c, _ in country_related]
-        # 保底：如果没有任何国别相关列（如 other_countries），回退到最多4个
-        if not result:
-            result = [c for c, _ in other[:4]]
-        return result
-
     def _auto_order(
         self,
         endog: np.ndarray,
@@ -246,7 +195,7 @@ class SarimaxModel(BaseInsightModel):
         max_Q = int(model_params.get("max_Q", 1))
         s = int(model_params.get("seasonal_period", 12))
 
-        exog_cols = self._get_exog_columns(monthly_df, target_col, runtime_config)
+        exog_cols = get_exog_columns(monthly_df, target_col, runtime_config)
 
         if exog_cols:
             df = monthly_df[["date", target_col] + exog_cols].copy()
@@ -257,7 +206,7 @@ class SarimaxModel(BaseInsightModel):
             exog_data = None
 
         df = df.dropna(subset=[target_col]).copy()
-        series = df[target_col].values
+        series = np.asarray(df[target_col].values, dtype=float).ravel()
         dates = df["date"].values
 
         # 自动定阶
@@ -274,6 +223,10 @@ class SarimaxModel(BaseInsightModel):
         preds: dict[Any, float] = {}
         for i in range(start_idx, len(series)):
             train_endog = series[:i]
+            # 防御：空序列直接跳过，用 series[0] 作为预测值
+            if len(train_endog) == 0:
+                preds[dates[i]] = float(series[0]) if len(series) > 0 else 0.0
+                continue
             train_exog = exog_data[:i] if exog_data is not None else None
             test_exog = exog_data[i : i + 1] if exog_data is not None else None
             try:
@@ -290,7 +243,7 @@ class SarimaxModel(BaseInsightModel):
                     fitted = model.fit(disp=False, maxiter=500)
                 preds[dates[i]] = float(fitted.forecast(steps=1, exog=test_exog)[0])
             except Exception as e:
-                logger.exception("Unexpected error in sarimax")
+                logger.warning("Unexpected error in sarimax: %s", e)
 
                 preds[dates[i]] = float(train_endog[-1]) if len(train_endog) > 0 else float(series[0])
 
@@ -314,7 +267,7 @@ class SarimaxModel(BaseInsightModel):
             last_exog = exog_data[-1:] if exog_data is not None else None
             forecast = float(final_fitted.forecast(steps=1, exog=last_exog)[0])
         except Exception as e:
-            logger.exception("Unexpected error in sarimax")
+            logger.warning("Unexpected error in sarimax: %s", e)
 
             forecast = float(series[-1])
 
@@ -348,7 +301,7 @@ class SarimaxModel(BaseInsightModel):
             try:
                 diagnostics["coefficients"] = extract_arima_coefficients(final_fitted, exog_columns=exog_cols)
             except Exception as e:
-                logger.exception("Unexpected error in sarimax")
+                logger.warning("Unexpected error in sarimax: %s", e)
 
                 pass
         diagnostics.setdefault("coefficients", [])
@@ -413,7 +366,7 @@ class SarimaxModel(BaseInsightModel):
             next_exog = exog_data[-1:] if exog_data is not None else None
             return float(fitted.forecast(steps=1, exog=next_exog)[0])
         except Exception as e:
-            logger.exception("Unexpected error in sarimax")
+            logger.warning("Unexpected error in sarimax: %s", e)
 
             return float(series[-1])
 
@@ -472,6 +425,6 @@ class SarimaxModel(BaseInsightModel):
             forecasts = fitted.forecast(steps=horizon, exog=future_exog)
             return [float(v) for v in forecasts]
         except Exception as e:
-            logger.exception("Unexpected error in sarimax")
+            logger.warning("Unexpected error in sarimax: %s", e)
 
             return self._fallback_recursive(original_values, model_result, runtime_config, monthly_df, horizon)

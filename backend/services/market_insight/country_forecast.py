@@ -22,26 +22,13 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from .constants import BOTTOM_UP_COUNTRIES, BOTTOM_UP_COUNTRY_LABELS, ModelResult, TopDownBenchmarkResult  # noqa: F401
+from .constants import BOTTOM_UP_COUNTRIES, BOTTOM_UP_COUNTRY_LABELS, COUNTRY_CONFIG, ModelResult, TopDownBenchmarkResult  # noqa: F401
 from .models import choose_total_model, iterative_forecast
 from .registry import insight_registry
 
 logger = logging.getLogger(__name__)
 
-# ── 汇易网 region_name → col_key 映射（与 training_feature_plan._COUNTRY_ALIAS 对齐）──
-# 智利、玻利维亚已归入 other_countries，不再单独建模
-_COUNTRY_COL_KEY_MAP = {
-    "brazil": "brazil",
-    "argentina": "argentina",
-    "uruguay": "uruguay",
-    "australia": "australia",
-    "new_zealand": "new_zealand",
-    "usa": "usa",
-    "other_countries": "other_countries",
-}
-
-# 数据稀疏的国家，限制候选模型（避免 ARIMA/SARIMA 在短序列上崩溃）
-# 智利、玻利维亚已归入 other_countries
+# ── 数据稀疏的国家，限制候选模型（避免 ARIMA/SARIMA 在短序列上崩溃）──
 _LIGHTWEAVE_COUNTRIES: set[str] = set()
 _LIGHTWEAVE_MODELS = {"autoregressive"}
 
@@ -312,7 +299,7 @@ def _predict_single_country(
 ) -> CountryForecastResult:
     """对单个国家执行预测。"""
 
-    col_key = _COUNTRY_COL_KEY_MAP.get(country_key, country_key)
+    col_key = country_key
     country_label = BOTTOM_UP_COUNTRY_LABELS.get(country_key, country_key)
 
     # 裁剪到 history_window 窗口（与合计层一致）
@@ -597,7 +584,7 @@ def run_bottom_up_forecast(
                 results[country_key] = CountryForecastResult(
                     country_key=country_key,
                     country_label=BOTTOM_UP_COUNTRY_LABELS.get(country_key, country_key),
-                    col_key=_COUNTRY_COL_KEY_MAP.get(country_key, country_key),
+                    col_key=country_key,
                     model_name="—",
                     model_key="—",
                     forecast_value=0.0,

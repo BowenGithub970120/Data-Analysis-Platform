@@ -182,7 +182,7 @@ def query_articles(
     order_col = ORDER_COLUMNS.get(sort_by, "publish_time")
     order_dir = "DESC" if order == "desc" else "ASC"
 
-    conditions = []
+    conditions = ["is_junk = 0"]
     params = []
 
     if keyword:
@@ -231,7 +231,7 @@ def get_all_sources() -> list:
     """获取数据库中所有来源名称（去重，按文章数降序）"""
     with get_conn() as conn:
         rows = conn.execute(
-            "SELECT source FROM articles WHERE source != '' GROUP BY source ORDER BY COUNT(*) DESC"
+            "SELECT source FROM articles WHERE source != '' AND is_junk = 0 GROUP BY source ORDER BY COUNT(*) DESC"
         ).fetchall()
         return [r["source"] for r in rows]
 
@@ -242,19 +242,19 @@ def get_filter_options() -> dict:
         sources = [
             r[0]
             for r in conn.execute(
-                "SELECT source FROM articles WHERE source != '' GROUP BY source ORDER BY COUNT(*) DESC"
+                "SELECT source FROM articles WHERE source != '' AND is_junk = 0 GROUP BY source ORDER BY COUNT(*) DESC"
             ).fetchall()
         ]
         categories = [
             r[0]
             for r in conn.execute(
-                "SELECT DISTINCT category FROM articles WHERE category != '' ORDER BY category"
+                "SELECT DISTINCT category FROM articles WHERE category != '' AND is_junk = 0 ORDER BY category"
             ).fetchall()
         ]
         product_types = [
             r[0]
             for r in conn.execute(
-                "SELECT DISTINCT product_type FROM articles WHERE product_type != '' ORDER BY product_type"
+                "SELECT DISTINCT product_type FROM articles WHERE product_type != '' AND is_junk = 0 ORDER BY product_type"
             ).fetchall()
         ]
     return {"source": sources, "category": categories, "product_type": product_types}
@@ -272,12 +272,12 @@ def get_stats():
 
     with get_conn() as conn:
         c = conn.cursor()
-        total = c.execute("SELECT COUNT(*) FROM articles").fetchone()[0]
+        total = c.execute("SELECT COUNT(*) FROM articles WHERE is_junk = 0").fetchone()[0]
         today = datetime.now().strftime("%Y-%m-%d")
-        today_new = c.execute("SELECT COUNT(*) FROM articles WHERE crawl_time LIKE ?", (f"{today}%",)).fetchone()[0]
-        sources = c.execute("SELECT source, COUNT(*) AS cnt FROM articles GROUP BY source ORDER BY cnt DESC").fetchall()
+        today_new = c.execute("SELECT COUNT(*) FROM articles WHERE crawl_time LIKE ? AND is_junk = 0", (f"{today}%",)).fetchone()[0]
+        sources = c.execute("SELECT source, COUNT(*) AS cnt FROM articles WHERE is_junk = 0 GROUP BY source ORDER BY cnt DESC").fetchall()
         categories = c.execute(
-            "SELECT category, COUNT(*) AS cnt FROM articles GROUP BY category ORDER BY cnt DESC"
+            "SELECT category, COUNT(*) AS cnt FROM articles WHERE is_junk = 0 GROUP BY category ORDER BY cnt DESC"
         ).fetchall()
         last_crawl = c.execute("SELECT crawl_time FROM articles ORDER BY crawl_time DESC LIMIT 1").fetchone()
 

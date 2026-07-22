@@ -20,7 +20,8 @@ export const articleRoutes: AppRouteRecord = {
         icon: 'ri:file-list-3-line',
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'article'
       }
     },
     {
@@ -33,7 +34,8 @@ export const articleRoutes: AppRouteRecord = {
         isHide: true, // 隐藏路由，不在菜单中显示
         keepAlive: false,
         roles: ['R_SUPER', 'R_ADMIN'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'article'
       }
     },
     {
@@ -45,7 +47,8 @@ export const articleRoutes: AppRouteRecord = {
         icon: 'ri:send-plane-line',
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'article'
       }
     },
     {
@@ -57,7 +60,8 @@ export const articleRoutes: AppRouteRecord = {
         icon: 'ri:file-edit-line',
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'article:content'
       }
     },
     {
@@ -68,7 +72,8 @@ export const articleRoutes: AppRouteRecord = {
         title: 'menus.article.statistics',
         icon: 'ri:bar-chart-grouped-line',
         keepAlive: true,
-        roles: ['R_SUPER', 'R_ADMIN']
+        roles: ['R_SUPER', 'R_ADMIN'],
+        authMark: 'article:statistics'
       }
     },
     {
@@ -80,7 +85,9 @@ export const articleRoutes: AppRouteRecord = {
         icon: 'ri:delete-bin-line',
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'article:recycle',
+        authActions: ['restore', 'clear', 'operation']
       }
     }
   ]

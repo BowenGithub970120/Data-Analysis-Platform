@@ -93,12 +93,12 @@ logger = logging.getLogger(__name__)
 
 
 def _is_admin(user: dict[str, Any]) -> bool:
-    """判断是否为管理员"""
+    """判断是否为管理员（归一化为大写后比较）"""
     app_meta = user.get("app_metadata", {})
     role = app_meta.get("role", "") if isinstance(app_meta, dict) else ""
     if not role:
         role = user.get("role", "") or ""
-    return bool(role.strip() in _ADMIN_ROLE_CODES)
+    return bool(role.strip().upper() in _ADMIN_ROLE_CODES)
 
 
 # Module-level lazy singletons for repository instances (避免每次请求重建)
@@ -713,8 +713,28 @@ def get_my_field_perms(
 
     根据用户角色合并字段权限。
     超级用户（R_SUPER）返回所有字段可编辑。
+
+    角色提取优先级：
+    1. app_metadata.iam_roles（IAM token 产出的角色列表）
+    2. _user.roles（dev bypass / 旧 token 兼容）
+    3. app_metadata.role（单角色字符串）
+    4. _user.role（Supabase 原生角色）
     """
-    roles = _user.get("roles", [])
+    # 提取用户角色（归一化为大写列表）
+    app_meta = _user.get("app_metadata", {}) if isinstance(_user.get("app_metadata"), dict) else {}
+    iam_roles = app_meta.get("iam_roles", [])
+    if isinstance(iam_roles, str):
+        iam_roles = [iam_roles]
+    roles = iam_roles or _user.get("roles", []) or []
+    if isinstance(roles, str):
+        roles = [roles]
+    # 如果上面都没拿到，尝试从单角色字段提取
+    if not roles:
+        single_role = app_meta.get("role", "") or _user.get("role", "") or ""
+        if single_role:
+            roles = [single_role]
+    # 归一化为大写
+    roles = [str(r).strip().upper() for r in roles if r]
 
     # 超级用户拥有所有权限
     if "R_SUPER" in roles:

@@ -20,7 +20,9 @@ export const dashboardRoutes: AppRouteRecord = {
         icon: 'ri:dashboard-3-line',
         keepAlive: false,
         fixedTab: true,
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'dashboard',
+        authExcludeActions: ['add', 'edit', 'delete', 'export']
       }
     }
   ]

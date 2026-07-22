@@ -25,14 +25,14 @@
             <ElButton type="primary" @click="handleSearch">查询</ElButton>
             <ElButton
               v-ripple
-              v-auth="'system:notification:add'"
+              v-auth="'iam:notification:add'"
               type="success"
               @click="showDialog('add')"
             >
               <ArtSvgIcon icon="ri:add-line" class="mr-1" />
               发布通知
             </ElButton>
-            <ElButton v-auth="'system:notification:clear'" type="danger" @click="handleClearAll"
+            <ElButton v-auth="'iam:notification:clear'" type="danger" @click="handleClearAll"
               >清空所有通知</ElButton
             >
           </ElSpace>
@@ -76,12 +76,12 @@
           <template #default="{ row }">
             <ArtButtonTable
               type="edit"
-              permission="system:notification:edit"
+              permission="iam:notification:edit"
               @click="showDialog('edit', row)"
             />
             <ArtButtonTable
               type="delete"
-              permission="system:notification:delete"
+              permission="iam:notification:delete"
               @click="handleDelete(row)"
             />
           </template>

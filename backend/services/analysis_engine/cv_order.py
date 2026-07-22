@@ -48,6 +48,9 @@ def cv_select_arima_order(
     Returns:
         (p, d, q) 最优阶数
     """
+    # 防御：确保 series 是 1-D 数组（pandas .values 在单行时可能返回 0-d）
+    series = np.asarray(series, dtype=float).ravel()
+
     n = len(series)
 
     if n < 10 or len(candidate_orders) == 0:
@@ -77,6 +80,10 @@ def cv_select_arima_order(
                 continue
 
             train_series = series[:train_end]
+            # 防御：空序列直接跳过
+            if len(train_series) == 0:
+                continue
+            train_series = np.asarray(train_series, dtype=float).ravel()
             test_series = series[train_end : train_end + test_size]
 
             try:
@@ -89,7 +96,7 @@ def cv_select_arima_order(
                 if not np.isnan(rmse) and not np.isinf(rmse):
                     rmses.append(rmse)
             except Exception as e:
-                logger.exception("Unexpected error in cv_order")
+                logger.warning("cv_order ARIMA fit failed: %s", e)
 
                 continue
 
@@ -133,6 +140,12 @@ def cv_select_sarima_order(
     if fallback_order is None:
         fallback_order = ((1, 0, 0), CV_FALLBACK_SEASONAL_ORDER)
 
+    # 防御：确保 series 是 1-D 数组（pandas .values 在单行时可能返回 0-d）
+    series = np.asarray(series, dtype=float).ravel()
+    if series.ndim != 1:
+        logger.warning("cv_select_sarima_order: series.ndim=%d → fallback", series.ndim)
+        return fallback_order
+
     n = len(series)
 
     if n < 12 or len(candidate_orders) == 0:
@@ -163,6 +176,10 @@ def cv_select_sarima_order(
                 continue
 
             train_series = series[:train_end]
+            # 防御：空序列或0-d数组直接跳过
+            if len(train_series) == 0:
+                continue
+            train_series = np.asarray(train_series, dtype=float).ravel()
             test_series = series[train_end : train_end + test_size]
 
             try:
@@ -181,7 +198,7 @@ def cv_select_sarima_order(
                 if not np.isnan(rmse) and not np.isinf(rmse):
                     rmses.append(rmse)
             except Exception as e:
-                logger.exception("Unexpected error in cv_order")
+                logger.warning("cv_order SARIMA fit failed: %s", e)
 
                 continue
 
@@ -217,6 +234,12 @@ def cv_select_sarimax_order(
     if fallback_order is None:
         fallback_order = ((1, 0, 0), CV_FALLBACK_SEASONAL_ORDER)
 
+    # 防御：确保 series 是 1-D 数组（pandas .values 在单行时可能返回 0-d）
+    series = np.asarray(series, dtype=float).ravel()
+    if series.ndim != 1:
+        logger.warning("cv_select_sarima_order: series.ndim=%d → fallback", series.ndim)
+        return fallback_order
+
     n = len(series)
 
     if n < 12 or len(candidate_orders) == 0:
@@ -247,6 +270,10 @@ def cv_select_sarimax_order(
                 continue
 
             train_series = series[:train_end]
+            # 防御：空序列或0-d数组直接跳过
+            if len(train_series) == 0:
+                continue
+            train_series = np.asarray(train_series, dtype=float).ravel()
             test_series = series[train_end : train_end + test_size]
             train_exog = exog[:train_end] if exog is not None else None
             test_exog = exog[train_end : train_end + test_size] if exog is not None else None
@@ -268,7 +295,7 @@ def cv_select_sarimax_order(
                 if not np.isnan(rmse) and not np.isinf(rmse):
                     rmses.append(rmse)
             except Exception as e:
-                logger.exception("Unexpected error in cv_order")
+                logger.warning("cv_order SARIMAX fit failed: %s", e)
 
                 continue
 

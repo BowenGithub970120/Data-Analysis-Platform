@@ -20,7 +20,9 @@ export const businessAnalysisRoutes: AppRouteRecord = {
         icon: 'ri:money-dollar-circle-line',
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'business-analysis:profit-analysis',
+        authActions: ['import', 'export-detail', 'operation']
       }
     },
     {
@@ -32,7 +34,9 @@ export const businessAnalysisRoutes: AppRouteRecord = {
         icon: 'ri:calculator-line',
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'business-analysis:break-even-analysis',
+        authActions: ['import', 'operation']
       }
     }
   ]

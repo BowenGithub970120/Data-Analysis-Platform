@@ -13,8 +13,7 @@ import {
   filterByHistoryWindow,
   buildLineTriplet,
   buildSeriesTimeline,
-  hasCountrySeriesData,
-  buildReconciliationLines
+  hasCountrySeriesData
 } from './chartUtils'
 
 export function buildCombinedChartOption(
@@ -138,105 +137,15 @@ export function buildCombinedChartOption(
     ]
   })()
 
-  // 层次调和：校准后预测线（叠加到总量趋势图）
-  // v2: 双线 — 历史拟合值虚线 + 未来预测点
-  const reconciliationLines = (() => {
-    const results = store.reconciliationResults as Record<string, any> | null
-    const algo = (store.reconciliationAlgorithm || 'ols') as string
-    if (!results || !results[algo] || results[algo].status !== 'success') return []
-
-    const reconciledForecasts = results[algo].reconciled_forecasts as Record<string, number>
-    if (!reconciledForecasts || Object.keys(reconciledForecasts).length === 0) return []
-
-    const reconciledTotal = results[algo].reconciled_total as number
-    if (reconciledTotal == null) return []
-
-    const historyTotal = results[algo].reconciled_history_total as number[] | null | undefined
-    const historyMonths = results[algo].history_months as string[] | null | undefined
-
-    // 找到 buLastMonth：forecastTimelineRows 中最后一个 actual_value 非 null 的月份
-    let buLastMonth = ''
-    if (store.forecastTimelineRows && store.forecastTimelineRows.length > 0) {
-      for (let i = store.forecastTimelineRows.length - 1; i >= 0; i--) {
-        const row = store.forecastTimelineRows[i]
-        if (row.actual_value != null) {
-          buLastMonth = row.month
-          break
-        }
-      }
-    }
-    // 回退：使用 latestActualMonth
-    if (!buLastMonth) {
-      buLastMonth = latestActualMonth
-    }
-
-    // 找到预测目标月份
-    const forecastMonth = currentTargetMonth || (months.length > 0 ? months[months.length - 1] : '')
-
-    if (
-      historyTotal &&
-      historyMonths &&
-      historyTotal.length > 0 &&
-      historyMonths.length === historyTotal.length
-    ) {
-      return buildReconciliationLines(
-        algo as any,
-        historyMonths,
-        historyTotal,
-        reconciledTotal,
-        buLastMonth,
-        forecastMonth
-      )
-    }
-
-    // 回退：无历史调和数据，仅在最后一个预测月放置校准值
-    const forecastData = totalTriplet[2]?.data as (number | null)[] | undefined
-    const forecastMonths = months.filter((m: string, i: number) => {
-      return forecastData && i < forecastData.length && forecastData[i] !== null
-    })
-
-    const rcData = months.map((m: string) => {
-      const fIdx = forecastMonths.indexOf(m)
-      if (fIdx === forecastMonths.length - 1) {
-        return reconciledTotal
-      }
-      return null
-    })
-
-    const algoLabel = algo === 'proportional' ? '比例' : algo === 'ols' ? 'OLS' : 'MinT'
-
-    return [
-      {
-        name: `校准后总量 (${algoLabel})`,
-        type: 'line' as const,
-        data: rcData,
-        lineStyle: { type: 'dashed' as const, width: 2, color: '#10b981' },
-        itemStyle: { color: '#10b981' },
-        symbol: 'diamond',
-        symbolSize: 8,
-        showInLegend: true,
-        legendHoverLink: true,
-        z: 5,
-        tooltip: {
-          valueFormatter: (value: any) =>
-            value != null ? `${Number(value).toLocaleString('zh-CN')} 吨` : '-'
-        }
-      }
-    ]
-  })()
-
   const legendSelected: Record<string, boolean> = {
     [SERIES_LABELS.total_import]: true,
     [`${SERIES_LABELS.total_import}（预测）`]: store.chartShowFittedLines,
     ...(store.topDownTotalTimeline && store.topDownTotalTimeline.length > 0
       ? { '总量独立预测（基准）': true }
-      : {}),
-    ...(reconciliationLines.length > 0 ? { [reconciliationLines[0].name]: true } : {}),
-    ...(reconciliationLines.length > 1 ? { [reconciliationLines[1].name]: true } : {})
+      : {})
   }
   visibleCountryKeys.forEach((key) => {
     legendSelected[SERIES_LABELS[key]] = true
-    // 各国拟合/预测线共享同名图例，默认根据开关状态显示
     legendSelected[`${SERIES_LABELS[key]}（预测）`] = store.chartShowFittedLines
   })
 
@@ -271,7 +180,6 @@ export function buildCombinedChartOption(
         ...(store.topDownTotalTimeline && store.topDownTotalTimeline.length > 0
           ? ['总量独立预测（基准）']
           : []),
-        ...(reconciliationLines.length > 0 ? reconciliationLines.map((s: any) => s.name) : []),
         ...visibleCountryKeys.flatMap((k) => [SERIES_LABELS[k], `${SERIES_LABELS[k]}（预测）`])
       ],
       selected: legendSelected
@@ -329,7 +237,6 @@ export function buildCombinedChartOption(
     series: [
       ...totalTriplet,
       ...topDownBenchmarkLine,
-      ...reconciliationLines,
       ...countryTriplets,
       ...(latestActualMonth
         ? [

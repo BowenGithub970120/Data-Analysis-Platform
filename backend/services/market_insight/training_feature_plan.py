@@ -87,13 +87,12 @@ _TRAINING_ORDERED_FIELDS_MAP = {
     "汇易网": ["metric_name", "region_scope"],
     "巴西海关": ["metric_name", "region_name"],
 }
-_COUNTRY_ALIAS = {
-    "巴西": "brazil",
-    "阿根廷": "argentina",
-    "乌拉圭": "uruguay",
-    "美国": "usa",
-    "澳大利亚": "australia",
-    "新西兰": "new_zealand",
+from .constants import COUNTRY_CONFIG
+
+_COUNTRY_ALIAS: dict[str, str] = {
+    # 核心6国：从 COUNTRY_CONFIG 自动生成（中文label → country_key）
+    **{v["label"]: k for k, v in COUNTRY_CONFIG.items() if k != "other_countries"},
+    # 额外别名：玻利维亚/智利归入 other_countries 前的遗留映射
     "玻利维亚": "huiyi_country_玻利维亚",
     "多民族玻利维亚国": "huiyi_country_玻利维亚",
     "智利": "huiyi_country_智利",
@@ -703,6 +702,33 @@ def _build_training_artifacts() -> tuple[
                     "display_label": meta.get("country_key", ""),
                     "coverage_ratio": round(float(_coverage_ratio(series)), 4),
                     "training_rule": meta.get("training_rule", "自下而上特征"),
+                },
+                series,
+            )
+
+        # ── 供给端外生特征注入 ────────────────────────────────────────
+        # 6国供给端数据（SECEX/IBGE/MAGyP/INAC/MLA/NZ slaughter/USDA）
+        from .cattle_feature_bridge import get_cattle_feature_columns, load_cattle_supply_features
+
+        cattle_features = load_cattle_supply_features(date_index)
+        cattle_meta = {m["col_key"]: m for m in get_cattle_feature_columns()}
+        for col_key, series in cattle_features.items():
+            if col_key in series_map:
+                continue
+            meta = cattle_meta.get(col_key, {})
+            register_column(
+                {
+                    "col_key": col_key,
+                    "col_label": meta.get("col_label", col_key),
+                    "source": meta.get("source", "供给端"),
+                    "product_category": "",
+                    "metric_name": "",
+                    "caliber": "",
+                    "region_name": meta.get("country_key", ""),
+                    "region_scope": "country",
+                    "display_label": meta.get("country_key", ""),
+                    "coverage_ratio": round(float(_coverage_ratio(series)), 4),
+                    "training_rule": meta.get("training_rule", "供给端外生特征"),
                 },
                 series,
             )

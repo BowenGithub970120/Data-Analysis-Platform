@@ -538,30 +538,12 @@ export const useMarketInsightStore = defineStore(
         'ensembleMaxModels',
         'bottomUpAggregation',
         'enabledModels',
-        'countryModels',
-        // ── 训练结果持久化（刷新页面不丢失）──────────────
-        'summary',
-        'backcastRows',
-        'forecastTimelineRows',
-        'totalSeriesRows',
-        'countryStructureRows',
-        'seasonalDecompositionMap',
-        'forecastInterval',
-        'biasReviewPreview',
-        'modelResults',
-        'modelDetailMap',
-        'modelDiagnostics',
-        'insightControls',
-        'availableModels',
-        'countryModelDetailMap',
-        'countryDiagnosticsMap',
-        'bottomUpTotalForecast',
-        'bottomUpTotalTimeline',
-        'topDownTotalForecast',
-        'topDownTotalTimeline',
-        'topDownModelDetail',
-        'reconciliationResults',
-        'reconciliationAlgorithm'
+        'countryModels'
+        // ── 训练结果不再缓存到 localStorage ────────────
+        // 原因：localStorage 与后端 /user-state 双重缓存导致用户看到旧训练数据。
+        // 现在训练结果仅通过 loadUserState() 从后端加载（afterHydrate + loadInsightCache），
+        // 不再写入 localStorage，确保每次进入页面都从后端获取最新数据。
+        // 保留字段：用户偏好设置（modelMode / historyWindow / chartShowFittedLines 等）
       ],
       afterHydrate(ctx: any) {
         // 一次性迁移：旧用户 localStorage 可能缓存了 mapeDecayEnabled=false（旧默认值）

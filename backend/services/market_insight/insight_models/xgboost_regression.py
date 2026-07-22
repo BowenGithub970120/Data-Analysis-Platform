@@ -136,11 +136,12 @@ class XGBoostRegressionModel(BaseInsightModel):
                 random_state=42,
             )
             model.fit(train[feature_cols].values, train[target_col].values)
-            # 修复滞后错觉：在历史区间，我们希望看到的是模型对当期数据的拟合能力
-            # 因此这里不再使用滚动预测（用 t-1 预测 t），而是直接计算全量数据的拟合值
-            pass
+            # 滚动预测：用截止当前点的模型预测下一个点
+            test_features = test[feature_cols].fillna(0).values
+            pred_val = float(model.predict(test_features)[0])
+            preds.append((test.iloc[0]["date"], pred_val))
 
-        # 用全量数据训练最终模型
+        # 用全量数据训练最终模型（仅用于预测下一步，不用于拟合线）
         train_full = design_df.dropna(subset=feature_cols + [target_col]).copy()
         if train_full.empty:
             raw_series = monthly_df[["date", target_col]].dropna().copy()
@@ -167,14 +168,10 @@ class XGBoostRegressionModel(BaseInsightModel):
         )
         final_model.fit(train_full[feature_cols].values, train_full[target_col].values)
 
-        # 使用全量模型计算拟合值，消除滞后错觉
-        # 注意：为了让拟合线覆盖所有历史月份，我们使用 design_df 的全量数据
-        full_design = design_df.dropna(subset=[target_col]).copy()
-
-        # 填充缺失特征（用均值或 0）以便 XGBoost 预测
-        filled_features = full_design[feature_cols].fillna(0).values
-        fitted_values = final_model.predict(filled_features)
-        pred_series = pd.Series(fitted_values, index=full_design["date"], name="pred", dtype=float)
+        # 使用滚动回测预测值作为 fitted values（非全量拟合，避免数据泄漏）
+        backtest_dates = [d for d, _ in preds]
+        backtest_vals = [v for _, v in preds]
+        pred_series = pd.Series(backtest_vals, index=pd.DatetimeIndex(backtest_dates), name="pred", dtype=float)
 
         actual = (
             design_df[["date", target_col]]

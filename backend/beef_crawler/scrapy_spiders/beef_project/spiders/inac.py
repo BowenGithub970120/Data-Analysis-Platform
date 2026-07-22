@@ -32,9 +32,11 @@ from beef_crawler.scrapy_spiders.beef_project.utils import parse_date_multi
 logger = logging.getLogger(__name__)
 
 BASE_URL = "https://www.inac.uy"
-# 新闻中心
-NEWS_URL = "https://www.inac.uy/innovaportal/v/3303/10/innova.front/noticias.html"
-# 市场指标（precios）
+# 2026-07 更新: 原 innovaportal 动态页面已无法直接抓取（Java Portal 动态加载）
+# 改用 INAC 可用的静态存档页面入口
+# 新闻存档: /innovaportal/v/26801/37/innova.bs/noticias
+# 市场指标: /innovaportal/v/5488/10/innova.front/indicadores-del-mercado.html (可能仍为动态)
+NEWS_URL = "https://www.inac.uy/innovaportal/v/26801/37/innova.bs/noticias"
 MARKET_URL = "https://www.inac.uy/innovaportal/v/5488/10/innova.front/indicadores-del-mercado.html"
 
 # 增加文章数限制，支持全量爬取

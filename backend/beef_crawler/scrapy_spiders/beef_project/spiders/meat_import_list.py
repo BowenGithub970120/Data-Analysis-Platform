@@ -42,9 +42,11 @@ class MeatImportListSpider(scrapy.Spider):
     LIST_URL = "http://43.248.49.223/AP_NameListSearchMeat.aspx?type=%E8%82%89%E7%B1%BB"
 
     custom_settings = {
-        "DOWNLOAD_DELAY": 2.0,
+        "DOWNLOAD_DELAY": 3.0,
         "CONCURRENT_REQUESTS": 1,
-        "DOWNLOAD_TIMEOUT": 60,
+        "DOWNLOAD_TIMEOUT": 90,
+        "RETRY_TIMES": 3,
+        "RETRY_HTTP_CODES": [500, 502, 503, 504, 408],
     }
 
     _UA = (

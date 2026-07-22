@@ -37,7 +37,7 @@ export type Database = {
           address: string | null
           auth_user_id: string | null
           avatar: string | null
-          create_time: string | null
+          created_at: string | null
           dept_id: string | null
           des: string | null
           id: string
@@ -47,7 +47,7 @@ export type Database = {
           roles: Json | null
           status: string | null
           tags: string[] | null
-          update_time: string | null
+          updated_at: string | null
           user_email: string
           user_gender: string | null
           user_name: string
@@ -57,7 +57,7 @@ export type Database = {
           address?: string | null
           auth_user_id?: string | null
           avatar?: string | null
-          create_time?: string | null
+          created_at?: string | null
           dept_id?: string | null
           des?: string | null
           id?: string
@@ -67,7 +67,7 @@ export type Database = {
           roles?: Json | null
           status?: string | null
           tags?: string[] | null
-          update_time?: string | null
+          updated_at?: string | null
           user_email: string
           user_gender?: string | null
           user_name: string
@@ -77,7 +77,7 @@ export type Database = {
           address?: string | null
           auth_user_id?: string | null
           avatar?: string | null
-          create_time?: string | null
+          created_at?: string | null
           dept_id?: string | null
           des?: string | null
           id?: string
@@ -87,7 +87,7 @@ export type Database = {
           roles?: Json | null
           status?: string | null
           tags?: string[] | null
-          update_time?: string | null
+          updated_at?: string | null
           user_email?: string
           user_gender?: string | null
           user_name?: string
@@ -114,7 +114,7 @@ export type Database = {
         Row: {
           bucket_name: string | null
           business_id: string | null
-          create_time: string | null
+          created_at: string | null
           description: string | null
           file_name: string
           file_path: string
@@ -125,14 +125,14 @@ export type Database = {
           module: string | null
           status: string | null
           storage_type: string | null
-          update_time: string | null
+          updated_at: string | null
           user_email: string | null
           user_id: string | null
         }
         Insert: {
           bucket_name?: string | null
           business_id?: string | null
-          create_time?: string | null
+          created_at?: string | null
           description?: string | null
           file_name: string
           file_path: string
@@ -143,14 +143,14 @@ export type Database = {
           module?: string | null
           status?: string | null
           storage_type?: string | null
-          update_time?: string | null
+          updated_at?: string | null
           user_email?: string | null
           user_id?: string | null
         }
         Update: {
           bucket_name?: string | null
           business_id?: string | null
-          create_time?: string | null
+          created_at?: string | null
           description?: string | null
           file_name?: string
           file_path?: string
@@ -161,7 +161,7 @@ export type Database = {
           module?: string | null
           status?: string | null
           storage_type?: string | null
-          update_time?: string | null
+          updated_at?: string | null
           user_email?: string | null
           user_id?: string | null
         }
@@ -202,7 +202,6 @@ export type Database = {
       }
       departments: {
         Row: {
-          create_time: string | null
           created_at: string | null
           created_by: string | null
           dept_code: string | null
@@ -216,12 +215,10 @@ export type Database = {
           phone: string | null
           sort: number | null
           status: string | null
-          update_time: string | null
           updated_at: string | null
           updated_by: string | null
         }
         Insert: {
-          create_time?: string | null
           created_at?: string | null
           created_by?: string | null
           dept_code?: string | null
@@ -235,12 +232,10 @@ export type Database = {
           phone?: string | null
           sort?: number | null
           status?: string | null
-          update_time?: string | null
           updated_at?: string | null
           updated_by?: string | null
         }
         Update: {
-          create_time?: string | null
           created_at?: string | null
           created_by?: string | null
           dept_code?: string | null
@@ -254,221 +249,42 @@ export type Database = {
           phone?: string | null
           sort?: number | null
           status?: string | null
-          update_time?: string | null
           updated_at?: string | null
           updated_by?: string | null
         }
         Relationships: []
       }
-      dict: {
-        Row: {
-          code: string
-          color: string | null
-          create_time: string | null
-          i18n_scope: string | null
-          id: string
-          label: string
-          remark: string | null
-          sort: number | null
-          status: string | null
-          type_id: string
-          update_time: string | null
-          value: string
-        }
-        Insert: {
-          code: string
-          color?: string | null
-          create_time?: string | null
-          i18n_scope?: string | null
-          id?: string
-          label: string
-          remark?: string | null
-          sort?: number | null
-          status?: string | null
-          type_id: string
-          update_time?: string | null
-          value: string
-        }
-        Update: {
-          code?: string
-          color?: string | null
-          create_time?: string | null
-          i18n_scope?: string | null
-          id?: string
-          label?: string
-          remark?: string | null
-          sort?: number | null
-          status?: string | null
-          type_id?: string
-          update_time?: string | null
-          value?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'dict_type_id_fkey'
-            columns: ['type_id']
-            isOneToOne: false
-            referencedRelation: 'dict_type'
-            referencedColumns: ['id']
-          }
-        ]
-      }
-      dict_items: {
-        Row: {
-          code: string
-          color: string | null
-          create_by: string | null
-          created_at: string
-          i18n: string | null
-          i18n_scope: string | null
-          id: string
-          label: string | null
-          name: string
-          remark: string | null
-          sort: number
-          status: string
-          type_id: string | null
-          update_by: string | null
-          updated_at: string
-          value: string | null
-        }
-        Insert: {
-          code: string
-          color?: string | null
-          create_by?: string | null
-          created_at?: string
-          i18n?: string | null
-          i18n_scope?: string | null
-          id?: string
-          label?: string | null
-          name: string
-          remark?: string | null
-          sort?: number
-          status?: string
-          type_id?: string | null
-          update_by?: string | null
-          updated_at?: string
-          value?: string | null
-        }
-        Update: {
-          code?: string
-          color?: string | null
-          create_by?: string | null
-          created_at?: string
-          i18n?: string | null
-          i18n_scope?: string | null
-          id?: string
-          label?: string | null
-          name?: string
-          remark?: string | null
-          sort?: number
-          status?: string
-          type_id?: string | null
-          update_by?: string | null
-          updated_at?: string
-          value?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'dict_items_type_id_fkey'
-            columns: ['type_id']
-            isOneToOne: false
-            referencedRelation: 'dict_types'
-            referencedColumns: ['id']
-          }
-        ]
-      }
-      dict_type: {
-        Row: {
-          code: string
-          create_time: string | null
-          id: string
-          name: string
-          remark: string | null
-          status: string | null
-          update_time: string | null
-        }
-        Insert: {
-          code: string
-          create_time?: string | null
-          id?: string
-          name: string
-          remark?: string | null
-          status?: string | null
-          update_time?: string | null
-        }
-        Update: {
-          code?: string
-          create_time?: string | null
-          id?: string
-          name?: string
-          remark?: string | null
-          status?: string | null
-          update_time?: string | null
-        }
-        Relationships: []
-      }
-      dict_types: {
-        Row: {
-          code: string
-          created_at: string
-          id: string
-          name: string
-          remark: string | null
-          status: string
-          updated_at: string
-        }
-        Insert: {
-          code: string
-          created_at?: string
-          id?: string
-          name: string
-          remark?: string | null
-          status?: string
-          updated_at?: string
-        }
-        Update: {
-          code?: string
-          created_at?: string
-          id?: string
-          name?: string
-          remark?: string | null
-          status?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
       ip_whitelist: {
         Row: {
-          create_time: string | null
+          created_at: string | null
           created_by: string | null
           description: string | null
           enabled: boolean | null
           id: string
           ip_address: string
-          update_time: string | null
+          updated_at: string | null
           updated_by: string | null
           user_email: string | null
         }
         Insert: {
-          create_time?: string | null
+          created_at?: string | null
           created_by?: string | null
           description?: string | null
           enabled?: boolean | null
           id?: string
           ip_address: string
-          update_time?: string | null
+          updated_at?: string | null
           updated_by?: string | null
           user_email?: string | null
         }
         Update: {
-          create_time?: string | null
+          created_at?: string | null
           created_by?: string | null
           description?: string | null
           enabled?: boolean | null
           id?: string
           ip_address?: string
-          update_time?: string | null
+          updated_at?: string | null
           updated_by?: string | null
           user_email?: string | null
         }
@@ -668,34 +484,34 @@ export type Database = {
       }
       roles: {
         Row: {
-          create_time: string | null
+          created_at: string | null
           description: string | null
           enabled: boolean | null
           id: string
           role_code: string
           role_name: string
           role_type: string
-          update_time: string | null
+          updated_at: string | null
         }
         Insert: {
-          create_time?: string | null
+          created_at?: string | null
           description?: string | null
           enabled?: boolean | null
           id?: string
           role_code: string
           role_name: string
           role_type: string
-          update_time?: string | null
+          updated_at?: string | null
         }
         Update: {
-          create_time?: string | null
+          created_at?: string | null
           description?: string | null
           enabled?: boolean | null
           id?: string
           role_code?: string
           role_name?: string
           role_type?: string
-          update_time?: string | null
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -750,7 +566,6 @@ export type Database = {
       sys_menu: {
         Row: {
           component: string | null
-          create_time: string | null
           created_at: string | null
           created_by: string | null
           id: string
@@ -761,13 +576,11 @@ export type Database = {
           sort: number | null
           status: number | null
           type: string | null
-          update_time: string | null
           updated_at: string | null
           updated_by: string | null
         }
         Insert: {
           component?: string | null
-          create_time?: string | null
           created_at?: string | null
           created_by?: string | null
           id: string
@@ -778,13 +591,11 @@ export type Database = {
           sort?: number | null
           status?: number | null
           type?: string | null
-          update_time?: string | null
           updated_at?: string | null
           updated_by?: string | null
         }
         Update: {
           component?: string | null
-          create_time?: string | null
           created_at?: string | null
           created_by?: string | null
           id?: string
@@ -795,7 +606,6 @@ export type Database = {
           sort?: number | null
           status?: number | null
           type?: string | null
-          update_time?: string | null
           updated_at?: string | null
           updated_by?: string | null
         }
@@ -827,19 +637,19 @@ export type Database = {
       }
       sys_role_menu: {
         Row: {
-          create_time: string | null
+          created_at: string | null
           id: string
           menu_id: string
           role_id: string
         }
         Insert: {
-          create_time?: string | null
+          created_at?: string | null
           id?: string
           menu_id: string
           role_id: string
         }
         Update: {
-          create_time?: string | null
+          created_at?: string | null
           id?: string
           menu_id?: string
           role_id?: string

@@ -23,9 +23,9 @@ export interface IPWhitelistItem {
   ipAddress?: string
   description?: string
   enabled?: boolean
-  /** @deprecated 使用 create_time */
+  /** @deprecated 使用 created_at */
   createTime?: string
-  create_time?: string
+  created_at?: string
 }
 
 export interface LoginLogItem {

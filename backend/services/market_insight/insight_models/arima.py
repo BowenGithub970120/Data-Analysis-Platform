@@ -127,7 +127,7 @@ class ArimaModel(BaseInsightModel):
                     fitted = model.fit(method_kwargs={"maxiter": 500})
                 preds[dates[i]] = float(fitted.forecast(steps=1)[0])
             except Exception as e:
-                logger.exception("Unexpected error in arima")
+                logger.warning("Unexpected error in arima: %s", e)
 
                 preds[dates[i]] = float(train_series[-1]) if len(train_series) > 0 else float(series[0])
 
@@ -143,7 +143,7 @@ class ArimaModel(BaseInsightModel):
                 final_fitted = final_model.fit(method_kwargs={"maxiter": 500})
             forecast = float(final_fitted.forecast(steps=1)[0])
         except Exception as e:
-            logger.exception("Unexpected error in arima")
+            logger.warning("Unexpected error in arima: %s", e)
 
             forecast = float(series[-1])
 
@@ -165,7 +165,7 @@ class ArimaModel(BaseInsightModel):
             try:
                 diagnostics["coefficients"] = extract_arima_coefficients(final_fitted)
             except Exception as e:
-                logger.exception("Unexpected error in arima")
+                logger.warning("Unexpected error in arima: %s", e)
 
                 pass
         diagnostics.setdefault("coefficients", [])
@@ -206,7 +206,7 @@ class ArimaModel(BaseInsightModel):
                 fitted = model.fit(method_kwargs={"maxiter": 500})
             return float(fitted.forecast(steps=1)[0])
         except Exception as e:
-            logger.exception("Unexpected error in arima")
+            logger.warning("Unexpected error in arima: %s", e)
 
             return float(series[-1])
 
@@ -235,7 +235,7 @@ class ArimaModel(BaseInsightModel):
             forecasts = fitted.forecast(steps=horizon)
             return [float(v) for v in forecasts]
         except Exception as e:
-            logger.exception("Unexpected error in arima")
+            logger.warning("Unexpected error in arima: %s", e)
 
             return self._fallback_recursive(original_values, model_result, runtime_config, monthly_df, horizon)
 

@@ -18,7 +18,7 @@
             v-if="batchDeleting"
             class="w-3.5 h-3.5 border-2 border-danger/40 border-t-danger rounded-full animate-spin"
           ></span>
-          <Delete v-else :size="14" />
+          <Delete v-else :size="14" class="w-3.5 h-3.5" />
           删除选中（{{ selectedIds.length }}）
         </button>
         <!-- 爬取控制已移至数据概览页面 -->
@@ -30,7 +30,10 @@
       <div class="flex flex-wrap gap-3 items-center">
         <!-- 关键词搜索 -->
         <div class="relative flex-1 min-w-[200px]">
-          <Search class="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" :size="14" />
+          <Search
+            class="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted w-3.5 h-3.5"
+            :size="14"
+          />
           <input
             v-model="store.filters.keyword"
             placeholder="搜索标题或摘要..."
@@ -98,7 +101,7 @@
           class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-bg-panel border border-white/8 text-text-secondary text-xs hover:text-text-primary hover:border-primary/40 transition-all cursor-pointer"
           @click="toggleOrder"
         >
-          <Sort :size="13" />
+          <Sort :size="13" class="w-[13px] h-[13px]" />
           {{ store.filters.order === 'desc' ? '降序' : '升序' }}
         </button>
       </div>
@@ -106,7 +109,7 @@
       <!-- 第二行：发布时间范围 -->
       <div class="flex flex-wrap gap-3 items-center mt-3">
         <span class="text-text-muted text-xs whitespace-nowrap flex items-center gap-1">
-          <Calendar :size="13" />
+          <Calendar :size="13" class="w-[13px] h-[13px]" />
           发布时间
         </span>
         <input

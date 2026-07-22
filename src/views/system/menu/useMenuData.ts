@@ -227,9 +227,7 @@ export function useMenuData() {
       label: '更新时间',
       width: 170,
       formatter: (row: AppRouteRecord) =>
-        formatWithDayjs(
-          (row as any)?.updateTime ?? (row as any)?.update_time ?? (row as any)?.updatedAt
-        ) || '-'
+        formatWithDayjs((row as any)?.updateTime ?? (row as any)?.updatedAt) || '-'
     },
     {
       prop: 'operation',

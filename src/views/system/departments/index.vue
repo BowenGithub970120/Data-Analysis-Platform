@@ -114,14 +114,17 @@
               h(ArtButtonTable, {
                 type: 'add',
                 text: '新增',
+                permission: 'iam:dept:add',
                 onClick: () => handleAddChild(row)
               }),
               h(ArtButtonTable, {
                 type: 'edit',
+                permission: 'iam:dept:edit',
                 onClick: () => handleEdit(row)
               }),
               h(ArtButtonTable, {
                 type: 'delete',
+                permission: 'iam:dept:delete',
                 onClick: () => handleDelete(row)
               })
             ])

@@ -56,8 +56,8 @@ def iam_client():
 _SUPER_USER_PAYLOAD = {
     "sub": "super-001",
     "email": "admin@example.com",
-    "role": "super_admin",
-    "app_metadata": {"role": "super_admin"},
+    "role": "SUPER_ADMIN",
+    "app_metadata": {"role": "SUPER_ADMIN"},
 }
 
 _NORMAL_USER_PAYLOAD = {
@@ -70,15 +70,15 @@ _NORMAL_USER_PAYLOAD = {
 _SERVICE_ROLE_PAYLOAD = {
     "sub": "service-001",
     "email": "service@example.com",
-    "role": "service_role",
-    "app_metadata": {"role": "service_role"},
+    "role": "SERVICE_ROLE",
+    "app_metadata": {"role": "SERVICE_ROLE"},
 }
 
 _R_SUPER_PAYLOAD = {
     "sub": "rsuper-001",
     "email": "rsuper@example.com",
-    "role": "r_super",
-    "app_metadata": {"role": "r_super"},
+    "role": "R_SUPER",
+    "app_metadata": {"role": "R_SUPER"},
 }
 
 
@@ -218,7 +218,7 @@ class TestRoleMetadataVariants:
             "sub": "meta-admin",
             "email": "admin2@example.com",
             "role": "authenticated",  # role 字段不是管理员
-            "app_metadata": {"role": "super_admin"},  # 但 metadata 中是
+            "app_metadata": {"role": "SUPER_ADMIN"},  # 但 metadata 中是
         }
         with (
             patch("backend.core.auth._SKIP_AUTH_IN_DEV", False),

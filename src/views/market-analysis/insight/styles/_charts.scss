@@ -35,11 +35,14 @@
 
   .dual-chart-layout {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
 
   .dual-chart-panel {
+    min-width: 0;
     padding: 14px;
+    overflow: hidden;
     background: var(--el-bg-color, #fff);
     border: 1px solid var(--el-border-color-lighter, #ebeef5);
     border-radius: var(--radius-lg);
@@ -47,6 +50,7 @@
 
   .dual-chart-panel__head {
     display: flex;
+    flex-wrap: wrap;
     gap: 12px;
     align-items: flex-start;
     justify-content: space-between;

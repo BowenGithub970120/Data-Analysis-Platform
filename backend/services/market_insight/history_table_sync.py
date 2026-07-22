@@ -219,6 +219,12 @@ def _sync_sheet_to_long_table(conn: sqlite3.Connection, excel_path: Path, sheet_
                 rows_to_insert,
             )
         except sqlite3.IntegrityError as exc:
+            logger.warning(
+                "批量 INSERT OR REPLACE 遇到 UNIQUE 约束冲突（共 %d 行），将逐行重试: %s",
+                len(rows_to_insert),
+                exc,
+            )
+            conflict_count = 0
             for r in rows_to_insert:
                 try:
                     conn.execute(
@@ -229,13 +235,18 @@ def _sync_sheet_to_long_table(conn: sqlite3.Connection, excel_path: Path, sheet_
                         r,
                     )
                 except sqlite3.IntegrityError as inner_exc:
-                    raise RuntimeError(
-                        f"海关总署/商务部同步冲突: field_name={r[10]!r}, "
-                        f"date={r[0]}, source={r[1]}, product={r[2]}, metric={r[3]}, "
-                        f"caliber={r[4]}, trade_mode={r[5]!r}, region_name={r[6]!r}, "
-                        f"value={r[8]}; original error: {inner_exc}"
-                    ) from inner_exc
-            raise exc
+                    conflict_count += 1
+                    logger.warning(
+                        "逐行 INSERT 遇到 UNIQUE 约束冲突: field_name=%r, "
+                        "date=%s, source=%s, product=%s, metric=%s, "
+                        "caliber=%s, trade_mode=%r, region_name=%r, "
+                        "value=%s; error: %s",
+                        r[10], r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[8], inner_exc,
+                    )
+            if conflict_count == len(rows_to_insert):
+                raise RuntimeError(
+                    f"海关总署/商务部同步: 全部 {len(rows_to_insert)} 行均因 UNIQUE 约束冲突而失败"
+                ) from exc
     return len(rows_to_insert)
 
 

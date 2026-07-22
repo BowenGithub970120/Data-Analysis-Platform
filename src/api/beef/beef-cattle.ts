@@ -156,7 +156,6 @@ export async function getWechatConfig(): Promise<BeefResponse<Record<string, unk
   try {
     return await get<BeefResponse<Record<string, unknown>>>('/wechat/config')
   } catch (error) {
-
     return { code: -1, data: undefined }
   }
 }
@@ -166,7 +165,6 @@ export async function saveWechatConfig(cookie: string, token: string): Promise<B
   try {
     return await post<BeefResponse>('/wechat/config', { cookie, token })
   } catch (error) {
-
     return { code: -1 }
   }
 }
@@ -176,7 +174,6 @@ export async function testWechatConfig(): Promise<BeefResponse> {
   try {
     return await post<BeefResponse>('/wechat/test')
   } catch (error) {
-
     return { code: -1 }
   }
 }
@@ -204,7 +201,6 @@ export async function deleteWechatAccount(id: string | number): Promise<{ code: 
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     return res.json()
   } catch (error) {
-
     return { code: -1 }
   }
 }
@@ -214,7 +210,6 @@ export async function toggleWechatAccount(id: number, enabled: boolean): Promise
   try {
     return await post<BeefResponse>(`/wechat/accounts/${id}/toggle`, { enabled })
   } catch (error) {
-
     return { code: -1 }
   }
 }
@@ -240,7 +235,6 @@ export async function getFilterGroups(): Promise<{ code: number; data: FilterCon
     const res = await get<BeefResponse<FilterConfig[]>>('/filter/groups')
     return { code: res.code, data: res.data ?? [] }
   } catch (error) {
-
     return { code: -1, data: [] }
   }
 }
@@ -250,7 +244,6 @@ export async function getFilterRules(): Promise<BeefResponse<Record<string, unkn
   try {
     return await get<BeefResponse<Record<string, unknown>>>('/filter/spiders')
   } catch (error) {
-
     return { code: -1, data: { configs: [], all_groups: [] } as unknown as Record<string, unknown> }
   }
 }
@@ -260,7 +253,6 @@ export async function createFilterGroup(data: Record<string, unknown>): Promise<
   try {
     return await post<BeefResponse>('/filter/groups', data)
   } catch (error) {
-
     return { code: -1 }
   }
 }
@@ -279,7 +271,6 @@ export async function updateFilterGroup(
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     return res.json()
   } catch (error) {
-
     return { code: -1 }
   }
 }
@@ -291,7 +282,6 @@ export async function deleteFilterGroup(id: number): Promise<{ code: number }> {
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     return res.json()
   } catch (error) {
-
     return { code: -1 }
   }
 }
@@ -310,7 +300,6 @@ export async function updateSpiderFilterConfig(
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     return res.json()
   } catch (error) {
-
     return { code: -1 }
   }
 }
@@ -320,7 +309,6 @@ export async function previewFilter(title: string, spiderName?: string): Promise
   try {
     return await post<BeefResponse>('/filter/preview', { title, spider_name: spiderName ?? '' })
   } catch (error) {
-
     return { code: -1 }
   }
 }
@@ -330,7 +318,6 @@ export async function getAiClassifierStatus(): Promise<BeefResponse> {
   try {
     return await get<BeefResponse>('/filter/ai/status')
   } catch (error) {
-
     return { code: -1, data: undefined }
   }
 }
@@ -340,7 +327,6 @@ export async function saveAiConfig(config: Record<string, unknown>): Promise<Bee
   try {
     return await post<BeefResponse>('/filter/ai/config', config)
   } catch (error) {
-
     return { code: -1 }
   }
 }
@@ -350,7 +336,6 @@ export async function testAiClassifier(title: string): Promise<BeefResponse> {
   try {
     return await post<BeefResponse>('/filter/ai/test', { title })
   } catch (error) {
-
     return { code: -1 }
   }
 }
@@ -393,6 +378,7 @@ export async function fetchBeefArticles(params?: {
   keyword?: string
   source?: string
   category?: string
+  product_type?: string
   date_from?: string
   date_to?: string
 }): Promise<{ list: BeefArticle[]; total: number }> {
@@ -403,6 +389,7 @@ export async function fetchBeefArticles(params?: {
   if (p.keyword) qs.set('keyword', p.keyword)
   if (p.source) qs.set('source', p.source)
   if (p.category) qs.set('category', p.category)
+  if (p.product_type) qs.set('product_type', p.product_type)
   if (p.date_from) qs.set('date_from', p.date_from)
   if (p.date_to) qs.set('date_to', p.date_to)
   const query = qs.toString() ? `?${qs.toString()}` : ''
@@ -427,7 +414,6 @@ export async function batchDeleteArticles(
   try {
     return await post('/beef/articles/batch-delete', { ids })
   } catch (error) {
-
     return { code: -1 }
   }
 }
@@ -440,7 +426,6 @@ export async function getFilterOptions(): Promise<{
   try {
     return await get('/beef/articles/filter-options')
   } catch (error) {
-
     return { code: -1, data: { source: [], category: [], product_type: [] } }
   }
 }
@@ -582,7 +567,6 @@ export async function getSpiderSchedules(): Promise<{ code: number; data: Spider
     const res = await get<BeefResponse<SpiderConfig[]>>('/article-crawler/schedule/spiders')
     return { code: res.code, data: res.data ?? [] }
   } catch (error) {
-
     return { code: -1, data: [] }
   }
 }
@@ -599,7 +583,6 @@ export async function updateSpiderSchedule(
       interval_hours: intervalHours
     })
   } catch (error) {
-
     return { code: -1 }
   }
 }
@@ -611,7 +594,6 @@ export async function initSpiderSchedules(defaultHours = 6): Promise<{ code: num
       default_interval_hours: defaultHours
     })
   } catch (error) {
-
     return { code: -1 }
   }
 }
@@ -626,7 +608,6 @@ export async function getTranslateStatus(): Promise<{
       '/translate/status'
     )
   } catch (error) {
-
     return { code: -1, data: { configured: false, baidu: false, tencent: false } }
   }
 }
@@ -653,7 +634,6 @@ export async function getTranslateConfig(): Promise<{
       }>
     >('/translate/config')
   } catch (error) {
-
     return { code: -1 }
   }
 }
@@ -665,7 +645,6 @@ export async function saveTranslateConfig(
   try {
     return await post<BeefResponse>('/translate/config', data)
   } catch (error) {
-
     return { code: -1, msg: '保存失败' }
   }
 }

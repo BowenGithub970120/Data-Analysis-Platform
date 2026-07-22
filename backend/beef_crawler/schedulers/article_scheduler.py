@@ -435,6 +435,28 @@ def _run_scrapy_subprocess(timeout: int = 1200) -> dict:
             logger.warning(f"[ArticleScheduler] Spider 执行失败: {spider_name} -> {result.get('error', '')}")
             continue
 
+    # ── LLM 智能过滤：爬虫入库后自动触发 ──
+    _MIN_NEW_ARTICLES_FOR_LLM_FILTER: int = 5
+    if total_new >= _MIN_NEW_ARTICLES_FOR_LLM_FILTER:
+        try:
+            logger.info(
+                "[ArticleScheduler] 本轮新增 %d 篇文章（>=%d），触发 LLM 智能过滤...",
+                total_new,
+                _MIN_NEW_ARTICLES_FOR_LLM_FILTER,
+            )
+            _run_llm_filter_post_crawl()
+        except Exception as _llm_exc:
+            logger.warning(
+                "[ArticleScheduler] LLM 智能过滤失败（不影响爬虫主流程）: %s",
+                _llm_exc,
+            )
+    else:
+        logger.info(
+            "[ArticleScheduler] 本轮新增 %d 篇文章（<%d），跳过 LLM 智能过滤",
+            total_new,
+            _MIN_NEW_ARTICLES_FOR_LLM_FILTER,
+        )
+
     db.finish_crawl_progress()
     try:
         from beef_crawler.redis_bridge import publish_crawl_progress
@@ -678,3 +700,48 @@ def start_scheduler(enabled: bool, interval_hours: int):
 def shutdown_scheduler():
     if _scheduler.running:
         _scheduler.shutdown(wait=False)
+
+
+# ── LLM 智能过滤（爬虫后置 Hook）─────────────────────────────────────
+
+
+def _run_llm_filter_post_crawl() -> None:
+    """
+    在爬虫完成后调用 LLM 智能过滤。
+
+    导入 scripts/llm_filter_articles.py 的 run_filter()，
+    对本轮新入库的文章进行相关性判断，不相关的标记 is_junk=1。
+
+    仅处理最近 1 天（today）的文章，与爬虫实际入库时间窗口对齐。
+    不设 limit，由 run_filter 内部查询所有 pending 文章。
+    """
+    import sys as _sys
+
+    # 将 scripts/ 目录加入 sys.path 以便 import
+    _script_dir = os.path.join(_PROJECT_ROOT, "scripts")
+    if _script_dir not in _sys.path:
+        _sys.path.insert(0, _script_dir)
+
+    from llm_filter_articles import run_filter as _llm_run_filter
+
+    from beef_crawler.config import DB_PATH
+
+    logger.info("[ArticleScheduler] LLM 智能过滤开始, db=%s", DB_PATH)
+
+    _stats = _llm_run_filter(
+        db_path=DB_PATH,
+        days=1,          # 只处理今天入库的
+        limit=None,      # 不限制数量
+        process_all=False,
+        dry_run=False,
+    )
+
+    logger.info(
+        "[ArticleScheduler] LLM 智能过滤完成: "
+        "total=%d, relevant=%d, junk=%d, errors=%d, marked=%d",
+        _stats["total"],
+        _stats["relevant"],
+        _stats["junk"],
+        _stats["errors"],
+        _stats["marked"],
+    )

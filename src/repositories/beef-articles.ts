@@ -13,6 +13,7 @@ export interface ArticleFetchParams {
   keyword?: string
   source?: string
   category?: string
+  product_type?: string
   date_from?: string
   date_to?: string
 }

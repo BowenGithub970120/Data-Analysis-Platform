@@ -146,17 +146,13 @@ export function buildLineTriplet(
   const forecastData = months.map((m, i) => {
     const p = pointMap.get(m)
     if (!p || p.forecast === null || p.forecast === undefined) return null
-    return bridgeIdx < 0 ? null : i >= bridgeIdx ? p.forecast : null
+    return bridgeIdx < 0 ? null : i > bridgeIdx ? p.forecast : null
   })
 
-  // 强制桥接点对齐
-  if (bridgeIdx >= 0) {
-    const bridgePoint = pointMap.get(months[bridgeIdx])
-    if (bridgePoint && bridgePoint.actual !== null && bridgePoint.actual !== undefined) {
-      fittedData[bridgeIdx] = bridgePoint.actual
-      forecastData[bridgeIdx] = bridgePoint.actual
-    }
-  }
+  // 桥接点（实际值最后一期）仅有拟合值，无预测值
+  // fittedData[bridgeIdx] = forecast（拟合线覆盖到桥接点）
+  // forecastData[bridgeIdx] = null（预测线从桥接点之后开始，即 i > bridgeIdx）
+  // 视觉上桥接点拟合值和实际值可能有微小差异，但这是正确的行为（拟合值 ≠ 实际值）
 
   const actualSeries: SeriesItem = {
     name: label,
@@ -170,13 +166,15 @@ export function buildLineTriplet(
     data: actualData
   }
 
+  const fittedLabel = `${label}（拟合）`
   const forecastLabel = `${label}（预测）`
   const fittedSeries: SeriesItem = {
-    name: forecastLabel,
+    name: fittedLabel,
     type: 'line',
     smooth: true,
     showSymbol: false,
     connectNulls: true,
+    showInLegend: false,
     lineStyle: { width: lineWidth, color: fittedColor },
     itemStyle: { color: fittedColor },
     emphasis: { focus: 'series' },

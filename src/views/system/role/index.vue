@@ -19,7 +19,7 @@
     <ElCard class="art-table-card" shadow="never">
       <ArtTableHeader v-model:columns="columns" :loading="loading" @refresh="loadList">
         <template #left>
-          <AuthButton type="primary" perm="system:role:add" @click="onAdd">新增角色</AuthButton>
+          <AuthButton type="primary" perm="iam:role:add" @click="onAdd">新增角色</AuthButton>
         </template>
       </ArtTableHeader>
 
@@ -33,31 +33,23 @@
       >
         <template #action="{ row }">
           <div class="art-action-cell">
-            <AuthButton link type="primary" perm="system:role:edit" @click="onEdit(row)"
+            <AuthButton link type="primary" perm="iam:role:edit" @click="onEdit(row)"
               >编辑</AuthButton
             >
-            <AuthButton
-              link
-              type="primary"
-              perm="system:role:assign_menu"
-              @click="onAssignMenu(row)"
+            <AuthButton link type="primary" perm="iam:role:assign_menu" @click="onAssignMenu(row)"
               >分配菜单</AuthButton
             >
             <AuthButton
               link
               type="primary"
-              perm="system:role:assign_button"
+              perm="iam:role:assign_button"
               @click="onAssignButton(row)"
               >分配按钮</AuthButton
             >
-            <AuthButton
-              link
-              type="warning"
-              perm="system:role:assign_user"
-              @click="onAssignUser(row)"
+            <AuthButton link type="warning" perm="iam:role:assign_user" @click="onAssignUser(row)"
               >分配用户</AuthButton
             >
-            <AuthButton link type="danger" perm="system:role:delete" @click="onDelete(row)"
+            <AuthButton link type="danger" perm="iam:role:delete" @click="onDelete(row)"
               >删除</AuthButton
             >
           </div>
@@ -118,6 +110,7 @@
     enabled: boolean
     user_count?: number
     created_at?: string
+    updated_at?: string
     // 兼容 RoleListItem 字段（camelCase）以便透传给 role-edit-dialog
     id?: string
     roleName?: string
@@ -153,10 +146,10 @@
       formatter: (row: any) => (row.enabled ? '启用' : '禁用')
     },
     {
-      prop: 'createTime',
+      prop: 'createdAt',
       label: '创建时间',
       width: 180,
-      formatter: (row: any) => formatTime(row.createTime)
+      formatter: (row: any) => formatTime(row.createdAt)
     },
     { prop: 'action', label: '操作', width: 380, fixed: 'right', useSlot: true }
   ])

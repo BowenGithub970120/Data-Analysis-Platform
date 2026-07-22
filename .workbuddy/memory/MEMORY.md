@@ -35,6 +35,14 @@
 - 前端: `AuthButton.vue`(无权限移除DOM) + `user.ts` store 拉取 buttonPermissions
 - 文档: `docs/PERMISSIONS.md` + `docs/ROLE_MANAGEMENT_USER_GUIDE.md`
 
+### 按钮权限自动发现（方案C，2026-07-22）
+- **authMark 为页面级标识**：路由 `meta.authMark: 'iam:role'`（非按钮级）
+- **默认按钮集**：add/edit/delete/export 自动生成
+- **特殊按钮**：路由 `meta.authActions: ['assign_menu', ...]` 声明；排除默认用 `authExcludeActions`
+- **AuthButton action 模式**：`<AuthButton action="add" />` 自动从 `useRoute().meta.authMark` 拼接完整权限码
+- **向后兼容**：`perm="iam:role:add"` / `v-auth="'iam:role:add'"` 全路径写法继续有效
+- **新增页面**：只需在路由加 `authMark`，按钮权限自动生成，无需手动改 button-permissions.ts
+
 ## 数据源与因子分析
 - DataAPI 降级链: `_build_chain()`+`_execute_chain()`，`_DEFAULT_CHAIN=["easy_xt","xtquant","xqshare","akshare","tushare"]`
 - 统一因子管理: `backend/factors/` (builtin/alpha101/alpha191/custom)，`UnifiedFactorRegistry` 自动发现+按需加载

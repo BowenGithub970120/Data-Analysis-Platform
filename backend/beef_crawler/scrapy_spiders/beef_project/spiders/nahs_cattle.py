@@ -170,12 +170,18 @@ class NahsCattleScrapySpider(BeefBaseMixin, scrapy.Spider):
             with contextlib.suppress(Exception):
                 body = gzip.decompress(body)
 
-        for encoding in ("utf-8", "gb18030", response.encoding or ""):
-            if not encoding:
-                continue
+        # 从 Content-Type 推断编码（Scrapy 2.x Response 没有 encoding 属性）
+        content_type = response.headers.get("Content-Type", b"")
+        if isinstance(content_type, bytes):
+            content_type = content_type.decode("utf-8", errors="ignore")
+        charset_match = re.search(r"charset=([^\s;]+)", content_type, re.IGNORECASE)
+        encodings = ["utf-8", "gb18030"]
+        if charset_match:
+            encodings.insert(0, charset_match.group(1))
+
+        for encoding in encodings:
             try:
                 return body.decode(encoding, errors="replace")
-            except Exception as _exc:
-                logger.exception("Suppressed error in nahs_cattle")
+            except Exception:
                 continue
-        return response.text
+        return body.decode("utf-8", errors="replace")

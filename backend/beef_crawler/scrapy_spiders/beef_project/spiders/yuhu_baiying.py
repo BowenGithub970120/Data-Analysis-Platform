@@ -48,9 +48,10 @@ class YuhuBaiyingScrapySpider(scrapy.Spider):
         self._seen_urls = set()
 
     custom_settings = {
-        "DOWNLOAD_DELAY": 1.0,
+        "DOWNLOAD_DELAY": 1.5,
         "CONCURRENT_REQUESTS": 2,
-        "DOWNLOAD_TIMEOUT": 20,
+        "DOWNLOAD_TIMEOUT": 45,
+        "RETRY_TIMES": 2,
     }
 
     def start_requests(self):

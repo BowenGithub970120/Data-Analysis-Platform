@@ -22,7 +22,9 @@ export const marketAnalysisRoutes: AppRouteRecord = {
         keepAlive: true,
         isHide: true,
         roles: ['R_SUPER', 'R_ADMIN'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'market-analysis:overview',
+        authExcludeActions: ['add', 'edit', 'delete', 'export']
       }
     },
     {
@@ -35,7 +37,8 @@ export const marketAnalysisRoutes: AppRouteRecord = {
         order: 2,
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'market-analysis:market-data'
       }
     },
     {
@@ -48,7 +51,8 @@ export const marketAnalysisRoutes: AppRouteRecord = {
         order: 3,
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'market-analysis:macro-analysis'
       }
     },
     {
@@ -61,7 +65,8 @@ export const marketAnalysisRoutes: AppRouteRecord = {
         order: 4,
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'market-analysis:insight'
       }
     },
     {
@@ -74,7 +79,8 @@ export const marketAnalysisRoutes: AppRouteRecord = {
         order: 5,
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'market-analysis:sktime'
       }
     },
     {
@@ -87,7 +93,8 @@ export const marketAnalysisRoutes: AppRouteRecord = {
         order: 6,
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'market-analysis:beef-articles'
       }
     },
     {
@@ -104,7 +111,8 @@ export const marketAnalysisRoutes: AppRouteRecord = {
         link: import.meta.env.VITE_DATAEASE_URL || '',
         keepAlive: false,
         roles: ['R_SUPER', 'R_ADMIN'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'market-analysis:bi-visualization'
       }
     },
     {
@@ -117,7 +125,8 @@ export const marketAnalysisRoutes: AppRouteRecord = {
         order: 8,
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'market-analysis:cattle-global'
       }
     }
   ]

@@ -20,7 +20,9 @@ export const dataCenterRoutes: AppRouteRecord = {
         icon: 'ri:database-2-line',
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'data:basedata',
+        authActions: ['addTab', 'editTab', 'deleteTab', 'manage', 'operation']
       }
     },
     {
@@ -32,7 +34,9 @@ export const dataCenterRoutes: AppRouteRecord = {
         icon: 'ri:book-2-line',
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'data:dict',
+        authActions: ['batchDelete', 'operation']
       }
     },
     {
@@ -44,7 +48,8 @@ export const dataCenterRoutes: AppRouteRecord = {
         icon: 'ri:terminal-box-line',
         keepAlive: true,
         roles: ['R_SUPER'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'data:sql-console'
       }
     },
     {
@@ -56,7 +61,8 @@ export const dataCenterRoutes: AppRouteRecord = {
         icon: 'ri:attachment-2',
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'data:attachment'
       }
     }
   ]

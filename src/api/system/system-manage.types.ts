@@ -13,10 +13,10 @@ export interface RoleItem {
   role_type?: string
   description?: string
   enabled?: boolean
-  create_time?: string
-  createTime?: string
-  update_time?: string
-  updateTime?: string
+  created_at?: string
+  createdAt?: string
+  updated_at?: string
+  updatedAt?: string
 }
 
 /** 菜单信息（数据库行） */
@@ -32,8 +32,8 @@ export interface MenuItem {
   parent_id?: string | null
   parent?: MenuItem | null
   children?: MenuItem[]
-  create_time?: string
-  update_time?: string
+  created_at?: string
+  updated_at?: string
   [key: string]: unknown
 }
 

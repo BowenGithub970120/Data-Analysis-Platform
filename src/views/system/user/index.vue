@@ -13,7 +13,7 @@
       <ArtTableHeader v-model:columns="columnChecks" :loading="loading" @refresh="refreshData">
         <template #left>
           <ElSpace wrap>
-            <ElButton v-ripple v-auth="'system:user:add'" @click="showDialog('add')"
+            <ElButton v-ripple v-auth="'iam:user:add'" @click="showDialog('add')"
               >新增用户</ElButton
             >
           </ElSpace>
@@ -228,7 +228,7 @@
                     [
                       h(ArtButtonTable, {
                         type: 'edit',
-                        permission: 'system:user:edit',
+                        permission: 'iam:user:edit',
                         onClick: () => showDialog('edit', row)
                       }),
                       h(ArtButtonMore, {
@@ -240,20 +240,20 @@
                               key: 'assignRoles',
                               label: '赋予角色',
                               icon: 'ri-user-add-line',
-                              auth: 'system:user:edit'
+                              auth: 'iam:user:edit'
                             },
                             {
                               key: 'reset',
                               label: '初始化密码',
                               icon: 'ri-user-received-line',
-                              auth: 'system:user:resetPassword'
+                              auth: 'iam:user:resetPassword'
                             },
                             {
                               key: 'delete',
                               label: '删除用户',
                               icon: 'ri:delete-bin-4-line',
                               color: '#f56c6c',
-                              auth: 'system:user:delete'
+                              auth: 'iam:user:delete'
                             }
                           ]
                           if (info.email === row.userEmail) {

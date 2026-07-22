@@ -75,7 +75,7 @@ class BlsScrapySpider(scrapy.Spider):
     custom_settings = {
         "DOWNLOAD_DELAY": 2.0,
         "CONCURRENT_REQUESTS": 1,
-        "DOWNLOAD_TIMEOUT": 20,
+        "DOWNLOAD_TIMEOUT": 30,
     }
 
     def start_requests(self):
@@ -83,7 +83,13 @@ class BlsScrapySpider(scrapy.Spider):
             yield scrapy.Request(
                 report["url"],
                 callback=self.parse_report,
-                meta={"report": report, "custom_ua": True},
+                meta={
+                    "report": report,
+                    "custom_ua": True,
+                    "dont_verify_ssl": True,
+                    "use_curl_cffi": True,
+                    "impersonate": "chrome124",
+                },
                 headers=BLS_HEADERS,
             )
 

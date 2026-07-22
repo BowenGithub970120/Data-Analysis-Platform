@@ -72,13 +72,16 @@ async def save_translate_config(request: Request):
 
     try:
         import beef_crawler.config as _bc_cfg
+        import beef_crawler.translator as _bc_trans
 
         importlib.reload(_bc_cfg)
+        importlib.reload(_bc_trans)
+        logger.info("翻译配置热加载完成: config + translator 均已 reload")
     except Exception as _exc:
-        logger.exception("Suppressed error in translate")
+        logger.exception("翻译配置热加载失败")
         pass
 
-    return success(data={"msg": "翻译配置已保存", "engine": trans["engine"]})
+    return success(data={"msg": "翻译配置已保存，即时生效", "engine": trans["engine"]})
 
 
 @router.post("/test")

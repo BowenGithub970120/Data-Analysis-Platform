@@ -74,8 +74,7 @@ class UsdaFasScrapySpider(BeefBaseMixin, scrapy.Spider):
         self._load_crawl_state()
 
     def start_requests(self):
-        # 检查代理是否需要
-        use_proxy = self._check_proxy_needed()
+        use_proxy = bool(self._proxy)  # 有代理就用，没有就直连
         max_articles = self._get_max_articles()
 
         for page in range(self.MAX_PAGES):
@@ -90,12 +89,12 @@ class UsdaFasScrapySpider(BeefBaseMixin, scrapy.Spider):
             meta = {
                 "use_curl_cffi": True,
                 "custom_ua": True,
-                "impersonate": "chrome120",
+                "impersonate": "chrome124",
                 "page": page,
                 "dont_verify_ssl": True,
             }
 
-            if use_proxy and self._proxy:
+            if use_proxy:
                 meta["proxies"] = self._proxy
 
             yield scrapy.Request(
@@ -105,14 +104,6 @@ class UsdaFasScrapySpider(BeefBaseMixin, scrapy.Spider):
                 headers={"User-Agent": self._UA},
                 dont_filter=False,
             )
-
-    def _check_proxy_needed(self) -> bool:
-        """检查当前是否存在可用代理配置"""
-        if self._proxy:
-            logger.info(f"[{self.name}] 检测到可用代理配置，使用代理爬取")
-            return True
-        logger.warning(f"[{self.name}] 未检测到可用代理配置，将尝试直连")
-        return False
 
     def parse_list(self, response):
         """解析列表页，提取报告卡片（带异常处理）"""
@@ -151,7 +142,7 @@ class UsdaFasScrapySpider(BeefBaseMixin, scrapy.Spider):
                 meta = {
                     "use_curl_cffi": True,
                     "custom_ua": True,
-                    "impersonate": "chrome120",
+                    "impersonate": "chrome124",
                     "item_data": item_data,
                     "dont_verify_ssl": True,
                 }

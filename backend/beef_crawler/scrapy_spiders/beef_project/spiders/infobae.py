@@ -40,7 +40,8 @@ class InfobaeScrapySpider(BeefBaseMixin, scrapy.Spider):
     custom_settings = {
         "DOWNLOAD_DELAY": 2.0,
         "CONCURRENT_REQUESTS": 2,
-        "DOWNLOAD_TIMEOUT": 20,
+        "DOWNLOAD_TIMEOUT": 45,
+        "RETRY_TIMES": 2,
     }
 
     def __init__(self, *args, **kwargs):

@@ -44,7 +44,8 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         group: 'overview',
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
         keepAlive: false,
-      },
+        authMark: 'quant-analysis:dashboard'
+      }
     },
     // ── P0-1: 数据中心 ──
     {
@@ -58,7 +59,8 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         group: 'research',
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
         keepAlive: false,
-      },
+        authMark: 'quant-analysis:data-center'
+      }
     },
     // ── ① 策略研发 ─────────────────────────
     // P1-3: 策略模板库（软隐藏：内嵌到策略研究抽屉）
@@ -74,7 +76,8 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         isHide: true,
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
         keepAlive: false,
-      },
+        authMark: 'quant-analysis:strategy-template'
+      }
     },
     {
       path: 'strategy',
@@ -87,7 +90,9 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         group: 'research',
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'quant-analysis:strategy',
+        authActions: ['operation', 'copy', 'import', 'export-template']
       }
     },
     {
@@ -102,7 +107,9 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         keepAlive: true,
         keepAliveExclude: true,
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'quant-analysis:factor',
+        authActions: ['operation']
       }
     },
     {
@@ -116,7 +123,8 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         group: 'research',
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'quant-analysis:market-regime'
       }
     },
     // ── ② 回测验证 ─────────────────────────
@@ -132,7 +140,9 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         keepAlive: true,
         keepAliveExclude: true,
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'quant-analysis:backtest-hub',
+        authActions: ['operation', 'stop', 'view-log']
       }
     },
     {
@@ -147,7 +157,8 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         isHide: true,
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'quant-analysis:workflow'
       }
     },
     {
@@ -162,7 +173,8 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         isHide: true,
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'quant-analysis:experiment'
       }
     },
     // P0-2: 绩效分析（放在回测验证分组末尾）
@@ -177,7 +189,8 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         group: 'validation',
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
         keepAlive: false,
-      },
+        authMark: 'quant-analysis:performance'
+      }
     },
     // P2-1: 策略工作台（替代 workflow + experiment）
     {
@@ -191,7 +204,8 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         group: 'validation',
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
         keepAlive: false,
-      },
+        authMark: 'quant-analysis:strategy-workbench'
+      }
     },
     // ── ③ 实盘执行 ─────────────────────────
     // 交易管理（新增 P0：合并 模拟|实盘|风控 三 Tab）
@@ -206,7 +220,8 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         group: 'trading',
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
         keepAlive: false,
-      },
+        authMark: 'quant-analysis:trading'
+      }
     },
     // P2-3: 模拟交易（软隐藏：合并到交易管理）
     {
@@ -221,7 +236,9 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         isHide: true,
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
         keepAlive: false,
-      },
+        authMark: 'quant-analysis:paper-trade',
+        authActions: ['operation', 'start', 'stop', 'reset']
+      }
     },
     {
       path: 'live-trading',
@@ -234,7 +251,8 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         group: 'trading',
         isHide: true,
         keepAlive: true,
-        roles: ['R_SUPER', 'R_ADMIN']
+        roles: ['R_SUPER', 'R_ADMIN'],
+        authMark: 'quant-analysis:live-trading'
       }
     },
     {
@@ -248,7 +266,9 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         group: 'trading',
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
-        pageWrapperClass: 'is-full-width'
+        pageWrapperClass: 'is-full-width',
+        authMark: 'quant-analysis:monitor',
+        authActions: ['operation']
       }
     }
   ]

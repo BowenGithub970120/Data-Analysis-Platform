@@ -13,44 +13,28 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-# ── 国家展示顺序 ──
-COUNTRY_ORDER = [
-    "brazil",
-    "argentina",
-    "uruguay",
-    "new_zealand",
-    "australia",
-    "usa",
-    "other_countries",  # 智利、玻利维亚等小国归入其他国家
-]
-
-# ── 自下而上分国预测的7国列表（智利、玻利维亚归入 other_countries）──
-BOTTOM_UP_COUNTRIES = [
-    "brazil",
-    "argentina",
-    "uruguay",
-    "australia",
-    "new_zealand",
-    "usa",
-    "other_countries",
-]
-BOTTOM_UP_COUNTRY_LABELS = {
-    "brazil": "巴西",
-    "argentina": "阿根廷",
-    "uruguay": "乌拉圭",
-    "australia": "澳大利亚",
-    "new_zealand": "新西兰",
-    "usa": "美国",
-    "other_countries": "其他国家",
+# ── 国家配置（唯一真相来源，所有模块从这里引用）──
+# 新增国家只需在这里加一行，所有下游模块自动生效。
+COUNTRY_CONFIG: dict[str, dict[str, str]] = {
+    "brazil":       {"label": "巴西",       "label_en": "Brazil"},
+    "argentina":    {"label": "阿根廷",     "label_en": "Argentina"},
+    "uruguay":      {"label": "乌拉圭",     "label_en": "Uruguay"},
+    "australia":    {"label": "澳大利亚",   "label_en": "Australia"},
+    "new_zealand":  {"label": "新西兰",     "label_en": "New Zealand"},
+    "usa":          {"label": "美国",       "label_en": "USA"},
+    "other_countries": {"label": "其他国家", "label_en": "Other Countries"},
 }
+# 仅含实体国家（不含 other_countries），用于6国求和等场景
+REAL_COUNTRY_KEYS = [k for k in COUNTRY_CONFIG if k != "other_countries"]
+
+# ── 国家展示顺序 ──
+COUNTRY_ORDER = list(COUNTRY_CONFIG.keys())
+
+# ── 自下而上分国预测的7国列表 ──
+BOTTOM_UP_COUNTRIES = list(COUNTRY_CONFIG.keys())
+BOTTOM_UP_COUNTRY_LABELS = {k: v["label"] for k, v in COUNTRY_CONFIG.items()}
 COUNTRY_LABELS = {
-    "brazil": "巴西",
-    "argentina": "阿根廷",
-    "uruguay": "乌拉圭",
-    "new_zealand": "新西兰",
-    "australia": "澳大利亚",
-    "usa": "美国",
-    "other_countries": "其他国家",
+    **BOTTOM_UP_COUNTRY_LABELS,
     "total_import": "总计",
 }
 warnings.filterwarnings("ignore", category=UserWarning)

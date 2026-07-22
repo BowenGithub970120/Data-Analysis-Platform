@@ -12,9 +12,10 @@
   backend.src.apps.crawler.cattle_global.api.router 直接发现。
 """
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
 from backend.core.auth import get_current_user  # noqa: F401  # 向后兼容
+from backend.core.app_state import get_cache_manager as get_cache_manager_dep
 from backend.core.permissions import require_perm_async
 
 from ..application.command_handlers import ArticleCommandHandler
@@ -174,7 +175,7 @@ async def create_article(request: ArticleCreateRequest):
 
 @router.put("/articles/{article_id}")
 @require_perm_async("article:article:edit")
-async def update_article(article_id: int, request: ArticleUpdateRequest):
+async def update_article(article_id: int, request: ArticleUpdateRequest, cache=Depends(get_cache_manager_dep)):
     """更新文章"""
     command = UpdateArticleCommand(
         article_id=article_id,
@@ -191,6 +192,10 @@ async def update_article(article_id: int, request: ArticleUpdateRequest):
     result = handler.handle_update(command)
     if not result.get("success"):
         raise HTTPException(status_code=404, detail=result.get("error", "文章不存在"))
+    # 缓存失效：清除文章列表和统计相关缓存
+    cache.clear_namespace("get_articles")
+    cache.clear_namespace("get_stats_endpoint")
+    cache.delete("articles_stats")
     return result
 
 

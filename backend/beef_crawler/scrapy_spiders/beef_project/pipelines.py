@@ -20,39 +20,6 @@ logger = logging.getLogger(__name__)
 _translate_lock = threading.Lock()
 
 
-class TitleFilterPipeline:
-    """
-    标题过滤 Pipeline：
-    - 基于标题判断文章是否与牛肉市场信息相关
-    - 过滤广告/推广/不相关内容
-    - 支持多语言关键词匹配
-    """
-
-    def process_item(self, item, spider):
-        adapter = ItemAdapter(item)
-
-        # 监听爬虫数据不做标题过滤
-        from beef_crawler.spider_registry import is_monitor_spider
-
-        if is_monitor_spider(spider.name):
-            return item
-
-        # 检查标题相关性（对所有来源生效，传入 spider_name 使用爬虫专属规则）
-        title = adapter.get("title", "")
-        if title:
-            from beef_crawler.processors.content_filter import filter_article
-
-            article_dict = {"title": title}
-            keep, reason = filter_article(article_dict, spider_name=spider.name)
-
-            if not keep:
-                from scrapy.exceptions import DropItem
-
-                raise DropItem(f"[TitleFilter] {reason}: {title[:50]}...")
-
-        return item
-
-
 class TranslatePipeline:
     """
     自动翻译 Pipeline：

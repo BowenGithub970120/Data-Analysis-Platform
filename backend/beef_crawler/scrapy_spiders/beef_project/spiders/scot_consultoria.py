@@ -26,6 +26,7 @@ from bs4 import BeautifulSoup
 from beef_crawler.scrapy_spiders.beef_project.beef_keywords import is_beef_related_es, is_beef_related_pt
 from beef_crawler.scrapy_spiders.beef_project.items import ArticleItem
 from beef_crawler.scrapy_spiders.beef_project.spiders._base import BeefBaseMixin
+from beef_crawler.proxy_config import get_proxy_for_spider
 
 logger = logging.getLogger(__name__)
 
@@ -146,6 +147,11 @@ class ScotConsultoriaScrapySpider(BeefBaseMixin, scrapy.Spider):
         self._count = 0
         # 爬取条数限制（由调度器通过 spider_opened 信号设置）
         self._per_spider_limit = self.MAX_ARTICLES
+        # 代理支持
+        self._proxy_url = None
+        proxy = get_proxy_for_spider(self.name)
+        if proxy:
+            self._proxy_url = proxy.get("https") or proxy.get("http")
 
     def start_requests(self):
         """生成翻页请求"""
@@ -156,14 +162,18 @@ class ScotConsultoriaScrapySpider(BeefBaseMixin, scrapy.Spider):
 
             url = f"{LIST_URL}?{urlencode(params)}"
 
+            meta = {
+                "custom_ua": True,
+                "dont_verify_ssl": True,
+                "page": page,
+            }
+            if self._proxy_url:
+                meta["proxy"] = self._proxy_url
+
             yield scrapy.Request(
                 url,
                 callback=self.parse_list,
-                meta={
-                    "custom_ua": True,
-                    "dont_verify_ssl": True,
-                    "page": page,
-                },
+                meta=meta,
                 headers={
                     "User-Agent": self._UA,
                     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -178,7 +188,8 @@ class ScotConsultoriaScrapySpider(BeefBaseMixin, scrapy.Spider):
         if self._count >= self._get_max_articles():
             return
 
-        soup = BeautifulSoup(response.text, "html.parser")
+        text = self._ensure_text(response)
+        soup = BeautifulSoup(text, "html.parser")
 
         # 尝试多种选择器来定位新闻项（兼容站点改版后的 DOM）
         news_selectors = [
@@ -328,6 +339,19 @@ class ScotConsultoriaScrapySpider(BeefBaseMixin, scrapy.Spider):
         # 如果没有找到相关内容，提前结束爬取
         if not found and response.meta["page"] > 1:
             self.crawler.engine.close_spider(self, "no more relevant content")
+
+    @staticmethod
+    def _ensure_text(response) -> str:
+        """确保响应体被解码为文本（处理 gzip 压缩 / 二进制响应）"""
+        if hasattr(response, 'text'):
+            return response.text
+        import gzip as _gzip
+        body = response.body or b""
+        try:
+            body = _gzip.decompress(body)
+        except Exception:
+            pass
+        return body.decode('utf-8', errors='replace')
 
     def closed(self, reason):
         """爬虫关闭时的日志记录"""

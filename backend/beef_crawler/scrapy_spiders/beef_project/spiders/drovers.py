@@ -35,11 +35,10 @@ from beef_crawler.scrapy_spiders.beef_project.spiders._base import BeefBaseMixin
 logger = logging.getLogger(__name__)
 
 BASE_URL = "https://www.drovers.com"
-# Drovers beef 分类列表页
-LIST_URL = "https://www.drovers.com/type/beef"
-LIST_PAGE_TPL = "https://www.drovers.com/type/beef?page={page}"
+# Drovers 已从 /type/beef 改版为 /news（SPA渲染）
+LIST_URL = "https://www.drovers.com/news"
 
-MAX_PAGES = 30
+MAX_PAGES = 5  # SPA 只有有限页面
 MAX_ARTICLES = 300
 MAX_CONSECUTIVE_OLD_PAGES = 2
 MAX_CONSECUTIVE_EMPTY_PAGES = 2
@@ -61,7 +60,7 @@ class DroversScrapySpider(BeefBaseMixin, scrapy.Spider):
     custom_settings = {
         "DOWNLOAD_DELAY": 1.5,
         "CONCURRENT_REQUESTS": 2,
-        "DOWNLOAD_TIMEOUT": 25,
+        "DOWNLOAD_TIMEOUT": 30,
     }
 
     @classmethod
@@ -95,7 +94,7 @@ class DroversScrapySpider(BeefBaseMixin, scrapy.Spider):
             if self._stop_pagination:
                 logger.info(f"[{self.name}] 已命中增量收口条件，停止继续翻页")
                 break
-            url = LIST_URL if page == 0 else LIST_PAGE_TPL.format(page=page)
+            url = LIST_URL if page == 0 else f"{LIST_URL}?page={page}"
             yield scrapy.Request(
                 url,
                 callback=self.parse_list,
@@ -103,6 +102,8 @@ class DroversScrapySpider(BeefBaseMixin, scrapy.Spider):
                 meta={
                     "dont_verify_ssl": True,
                     "page": page,
+                    "use_curl_cffi": True,
+                    "impersonate": "chrome124",
                 },
                 headers=self._get_default_headers(referer=BASE_URL + "/"),
             )

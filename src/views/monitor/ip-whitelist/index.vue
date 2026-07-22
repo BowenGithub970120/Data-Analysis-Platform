@@ -138,10 +138,10 @@
             })
         },
         {
-          prop: 'create_time',
+          prop: 'created_at',
           label: '创建时间',
           width: 180,
-          formatter: (row: IPWhitelistItem) => formatWithDayjs(row.create_time)
+          formatter: (row: IPWhitelistItem) => formatWithDayjs(row.created_at)
         },
         {
           prop: 'operation',
