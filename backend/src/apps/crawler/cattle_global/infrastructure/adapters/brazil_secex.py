@@ -14,6 +14,7 @@ API: https://api-comexstat.mdic.gov.br (POST /general)
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import datetime
 

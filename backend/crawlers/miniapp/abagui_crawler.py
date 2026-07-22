@@ -89,7 +89,7 @@ class AbaguiCrawler(BaseMiniProgramCrawler):
             if row and row[0]:
                 return str(row[0])
             return None
-        except Exception as e:
+        except Exception:
             logger.exception("Unexpected error in abagui_crawler")
 
             return None

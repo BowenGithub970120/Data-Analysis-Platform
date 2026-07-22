@@ -204,7 +204,7 @@ class MooketCrawler(MooketPageCrawlerMixin):
                 base_url = "https://web.mooket.com"
                 try:
                     await page.goto(base_url, wait_until="domcontentloaded", timeout=20000)
-                except Exception as e:
+                except Exception:
                     logger.exception("Unexpected error in mooket_crawler")
 
                     pass  # 主页可能重定向，忽略超时
@@ -536,7 +536,7 @@ class MooketCrawler(MooketPageCrawlerMixin):
                             if await page.locator(sel).count() > 0:
                                 need_login = True
                                 break
-                        except Exception as e:
+                        except Exception:
                             logger.exception("Unexpected error in mooket_crawler")
 
                             continue

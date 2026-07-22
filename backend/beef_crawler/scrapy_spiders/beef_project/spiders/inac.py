@@ -102,7 +102,7 @@ class InacScrapySpider(BeefBaseMixin, scrapy.Spider):
             if re.match(r"^\d{4}$", text):
                 year_links.append((full_url, category))
         if not year_links:
-            logger.warning(f"[inac] 存档页未找到年份链接")
+            logger.warning("[inac] 存档页未找到年份链接")
             return
         logger.info(f"[inac] 存档页找到 {len(year_links)} 个年份入口")
         for y_url, cat in year_links:

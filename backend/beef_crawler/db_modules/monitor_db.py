@@ -576,7 +576,7 @@ def get_monitor_filter_options() -> dict:
                     cifer_china_reg_nos.add(china_reg_no)
                 if local_reg_no:
                     cifer_local_reg_nos.add(local_reg_no)
-            except Exception as e:
+            except Exception:
                 logger.exception("Unexpected error in monitor_db")
 
                 continue

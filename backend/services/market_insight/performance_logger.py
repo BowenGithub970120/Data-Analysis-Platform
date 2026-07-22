@@ -11,9 +11,13 @@ import hashlib
 import json
 import logging
 import sqlite3
+import threading
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+
+import numpy as np
+import pandas as pd
 
 from .constants import MARKET_INSIGHT_DB_FILE, ModelResult
 
@@ -124,3 +128,45 @@ def log_model_performance(
         conn.close()
     except Exception as _exc:
         logger.exception("model_performance_log 写入失败（不影响主流程）")
+
+
+def log_performance_async(
+    total_model: ModelResult,
+    target_col: str,
+    actual_series: pd.Series,
+    series_diags: list[Any],
+    runtime_config: dict[str, Any],
+) -> None:
+    """提取诊断指标，写入 model_performance_log（异常静默）。"""
+    try:
+        main_diag = series_diags[0] if series_diags else None
+        data_points = int(actual_series.notna().sum()) if actual_series is not None else 0
+        seasonal_strength: float | None = None
+        trend_strength: float | None = None
+        if main_diag is not None:
+            trend_strength = float(main_diag.trend_r2) if not np.isnan(main_diag.trend_r2) else None
+            # 用一阶自相关近似季节性强度
+            s = actual_series.dropna()
+            if len(s) >= 14:
+                try:
+                    seasonal_strength = float(abs(s.autocorr(lag=12)))
+                    if np.isnan(seasonal_strength):
+                        seasonal_strength = None
+                except Exception as _exc:
+                    logger.warning("Suppressed error in performance_logger: %s", _exc)
+                    pass
+
+        def _write() -> None:
+            log_model_performance(
+                model=total_model,
+                target_col=target_col,
+                data_points=data_points,
+                seasonal_strength=seasonal_strength,
+                trend_strength=trend_strength,
+                runtime_config=runtime_config,
+            )
+
+        threading.Thread(target=_write, daemon=True).start()
+    except Exception as _exc:
+        logger.warning("Suppressed error in performance_logger: %s", _exc)
+        pass

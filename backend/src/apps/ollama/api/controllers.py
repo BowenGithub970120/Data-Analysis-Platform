@@ -54,7 +54,7 @@ def _log_usage_sync(
             db.commit()
         finally:
             db.close()
-    except Exception as e:
+    except Exception:
         logger.exception("Unexpected error in controllers")
 
         logger.warning("写入使用日志失败", exc_info=True)
@@ -459,7 +459,7 @@ async def _web_search(query: str) -> str:
 
         return "\n".join(parts)
 
-    except Exception as e:
+    except Exception:
 
         logger.exception("Unexpected error in controllers")
 
@@ -612,7 +612,7 @@ async def list_all_models():
             )
             for m in data.get("models", [])
         ]
-    except Exception as e:
+    except Exception:
         logger.exception("Unexpected error in controllers")
 
         pass
@@ -623,7 +623,7 @@ async def list_all_models():
 
         raw = await _list()
         openai_models = raw
-    except Exception as e:
+    except Exception:
         logger.exception("Unexpected error in controllers")
 
         pass

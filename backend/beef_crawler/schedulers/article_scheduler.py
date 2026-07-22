@@ -718,7 +718,8 @@ def _run_llm_filter_post_crawl() -> None:
     import sys as _sys
 
     # 将 scripts/ 目录加入 sys.path 以便 import
-    _script_dir = os.path.join(_PROJECT_ROOT, "scripts")
+    # _PROJECT_ROOT 指向 backend/，scripts/ 在项目根目录（上一级）
+    _script_dir = os.path.join(os.path.dirname(_PROJECT_ROOT), "scripts")
     if _script_dir not in _sys.path:
         _sys.path.insert(0, _script_dir)
 

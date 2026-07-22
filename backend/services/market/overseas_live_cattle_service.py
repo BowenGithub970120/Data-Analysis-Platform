@@ -69,7 +69,7 @@ def query_cepea_prices(start_date: str | None = None, end_date: str | None = Non
         conn.close()
 
         return [dict(row) for row in rows]
-    except Exception as e:
+    except Exception:
         logger.exception("Unexpected error in overseas_live_cattle_service")
 
         logger.exception("Failed to query CEPEA prices")
@@ -131,7 +131,7 @@ def query_cme_prices(start_date: str | None = None, end_date: str | None = None)
         conn.close()
 
         return [dict(row) for row in rows]
-    except Exception as e:
+    except Exception:
         logger.exception("Unexpected error in overseas_live_cattle_service")
 
         logger.exception("Failed to query CME prices")

@@ -140,7 +140,7 @@ def predict_exog_future(
                 enforce_stationarity=True,
                 enforce_invertibility=True,
             ).fit(disp=False)
-        except Exception as e:
+        except Exception:
             logger.exception("Unexpected error in exog_predictor")
 
             logger.error("外生变量 %s 的 SARIMAX(1,1,1)(1,0,0,12) 训练失败，尝试 fallback order", col)
@@ -152,7 +152,7 @@ def predict_exog_future(
                     enforce_stationarity=True,
                     enforce_invertibility=True,
                 ).fit(disp=False)
-            except Exception as e:
+            except Exception:
                 logger.exception("Unexpected error in exog_predictor")
 
                 logger.error("外生变量 %s 的 fallback SARIMAX 也失败，该变量将无预测值", col)

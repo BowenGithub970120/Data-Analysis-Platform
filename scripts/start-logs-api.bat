@@ -1,5 +1,5 @@
 @echo off
-cd /d "C:\Users\Scarcity\Desktop\art-supabase-pro-master\server"
+cd /d "C:\Users\Scarcity\Desktop\Data-analysis\server"
 start /min "ArtLogsApi" node logs-api.js
 
 

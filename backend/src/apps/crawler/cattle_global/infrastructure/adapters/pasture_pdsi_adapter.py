@@ -349,7 +349,7 @@ def _parse_pdsi_html(text: str, conn: sqlite3.Connection, state_code: str, state
         try:
             data = _json.loads(json_match.group(1))
             count = _parse_pdsi_json({"data": data}, conn, state_code, state_name)
-        except Exception as e:
+        except Exception:
             logger.exception("Unexpected error in pasture_pdsi_adapter")
 
             pass

@@ -493,7 +493,7 @@ class RedisRateLimiter:
         if self._client is not None:
             try:
                 self._client.close()
-            except Exception as e:
+            except Exception:
                 logger.exception("Unexpected error in rate_limit")
 
                 pass
@@ -658,7 +658,7 @@ class RateLimitMiddleware:
         try:
             _remaining, _ = _limiter.get_remaining(_key)
             _remaining_bytes = str(_remaining).encode()
-        except Exception as e:
+        except Exception:
             logger.exception("Unexpected error in rate_limit")
 
             _remaining_bytes = b"0"

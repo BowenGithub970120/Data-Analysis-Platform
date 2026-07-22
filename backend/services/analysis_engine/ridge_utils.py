@@ -97,7 +97,7 @@ def ridge_fit(
             tscv = TimeSeriesSplit(n_splits=actual_splits)
             scores = cross_val_score(pipe, x, y, cv=tscv, scoring="neg_mean_squared_error")
             score = float(np.mean(scores))
-        except Exception as e:# CV 失败 → fit + in-sample neg_mse
+        except Exception:# CV 失败 → fit + in-sample neg_mse
             logger.exception("Unexpected error in ridge_utils")
 
             try:
@@ -105,7 +105,7 @@ def ridge_fit(
                 pred = pipe.predict(x)
                 mse = float(np.mean((y - pred) ** 2))
                 score = -mse
-            except Exception as e:
+            except Exception:
                 logger.exception("Unexpected error in ridge_utils")
 
                 score = -np.inf

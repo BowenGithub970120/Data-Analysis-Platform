@@ -6,12 +6,12 @@
   python beef_crawler/batch_crawl_verify.py           # 强制全量（默认清除增量状态）
   python beef_crawler/batch_crawl_verify.py --dry-run  # 只统计不清除
 """
-import sys
-import os
-import io
-import time
-import json
 import argparse
+import io
+import json
+import os
+import sys
+import time
 from datetime import datetime
 
 # 修复 Windows GBK 编码问题
@@ -20,8 +20,8 @@ sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8')
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from beef_crawler.spider_registry import ARTICLE_SPIDER_NAMES
 from beef_crawler.scrapy_spiders.runner import run_spider
+from beef_crawler.spider_registry import ARTICLE_SPIDER_NAMES
 
 # 排除公众号爬虫
 EXCLUDE = {"wechat_mp"}
@@ -39,7 +39,7 @@ LOG_FILE = os.path.join(OUTPUT_DIR, "batch_crawl_detail.log")
 def clear_crawl_state(spider_name: str):
     """清除指定爬虫的增量状态，强制全量采集"""
     try:
-        from beef_crawler.db_modules.system_db import get_spider_crawl_state, update_spider_crawl_state
+        from beef_crawler.db_modules.system_db import get_spider_crawl_state
         state = get_spider_crawl_state(spider_name)
         if state and state.get("last_article_date"):
             # 将 last_article_date 设为空字符串来重置增量状态
@@ -63,7 +63,7 @@ def main():
 
     force_full = not args.dry_run
 
-    print(f"=== 批量爬取验证 v5 ===")
+    print("=== 批量爬取验证 v5 ===")
     print(f"总计 {len(SPIDERS)} 个资讯爬虫（已排除 wechat_mp）")
     print(f"每个爬虫超时: {PER_SPIDER_TIMEOUT}s")
     print(f"强制全量: {'是' if force_full else '否（保留增量状态）'}")
@@ -147,14 +147,14 @@ def main():
             json.dump(summary, f, ensure_ascii=False, indent=2)
 
     # 汇总
-    print(f"\n=== 完成 ===")
+    print("\n=== 完成 ===")
     print(f"成功: {ok_count}/{len(SPIDERS)}")
     print(f"失败: {fail_count}/{len(SPIDERS)}")
     print(f"总文章数: {total_articles}")
     print(f"结束时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
 
     if fail_count > 0:
-        print(f"\n=== 失败列表 ===")
+        print("\n=== 失败列表 ===")
         for name, r in results.items():
             if r["status"] != "ok":
                 print(f"  {name}: {r['error'][:200]}")

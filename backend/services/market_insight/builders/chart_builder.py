@@ -19,7 +19,7 @@ def build_forecast_timeline(
     target_col: str = "total_import",
     target_label: str = "总计",
 ) -> list[dict[str, Any]]:
-    from ..orchestrator import allocate_country_forecast  # 延迟导入避免循环
+    from .._orchestrator_utils import allocate_country_forecast  # 延迟导入避免循环
 
     rows: list[dict[str, Any]] = []
     start_period = pd.Period(target_month, freq="M")

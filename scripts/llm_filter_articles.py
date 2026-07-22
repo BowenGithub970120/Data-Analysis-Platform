@@ -178,7 +178,7 @@ def run_filter(
         logger.error(
             "请确认 backend/beef_crawler/llm_classifier.py 存在且路径正确"
         )
-        sys.exit(1)
+        return {"total": 0, "relevant": 0, "junk": 0, "errors": 0, "marked": 0}
 
     # 确保 is_junk 列存在
     ensure_is_junk_column(db_path)

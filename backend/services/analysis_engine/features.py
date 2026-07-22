@@ -7,12 +7,12 @@ analysis_engine.features — 时间序列特征工程（纯函数）
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
-import logging
 logger = logging.getLogger(__name__)
 
 # 默认特征配置（与 Insight DEFAULT_RUNTIME_CONFIG 保持一致）
@@ -42,7 +42,7 @@ def safe_linear_fit(x: np.ndarray, y: np.ndarray) -> np.ndarray:
             # 秩亏：回退到最小二乘伪逆
             coef = np.linalg.pinv(x_aug) @ y
         return coef
-    except Exception as e:
+    except Exception:
         logger.exception("Unexpected error in features")
 
         n_feat = x.shape[1] if x.ndim > 1 else 1
@@ -87,7 +87,7 @@ def _adf_test(series: pd.Series) -> tuple[float, float]:
 
             result = adfuller(clean, maxlag=min(4, len(clean) // 4), autolag="AIC")
             return (float(result[0]), float(result[1]))  # statistic, p_value
-    except Exception as e:
+    except Exception:
         logger.exception("Unexpected error in features")
 
         return (0.0, 1.0)
@@ -173,7 +173,7 @@ def _select_features_vif(
         X_sub = X[remaining]
         try:
             vif_values = [variance_inflation_factor(X_sub.values, i) for i in range(X_sub.shape[1])]
-        except Exception as e:
+        except Exception:
             logger.exception("Unexpected error in features")
 
             break  # 数值问题，停止筛选
@@ -222,7 +222,7 @@ def _select_features_lasso(
         nonzero_mask = np.abs(lasso.coef_) > 1e-8
         selected = [col for col, keep in zip(feature_cols, nonzero_mask, strict=False) if keep]
         return selected if len(selected) >= 1 else feature_cols
-    except Exception as e:
+    except Exception:
         logger.exception("Unexpected error in features")
 
         return feature_cols  # Lasso 失败时回退到原始特征集

@@ -101,9 +101,6 @@ from backend.src.apps.crawler.cattle_global.api.sample_data import (
 from backend.src.apps.crawler.cattle_global.api.sample_data import (
     usa_router as sample_usa_nass_router,
 )
-from backend.src.apps.crawler.cattle_global.api.secex_router import (
-    router as secex_router,
-)
 from backend.src.apps.crawler.cattle_global.api.schemas import (
     AllStatusResponse,
     ApiResponse,
@@ -120,6 +117,9 @@ from backend.src.apps.crawler.cattle_global.api.schemas import (
     StatsResponse,
     StopSourceResponse,
     TableSchemaResponse,
+)
+from backend.src.apps.crawler.cattle_global.api.secex_router import (
+    router as secex_router,
 )
 from backend.src.apps.crawler.cattle_global.api.us_drought import (
     router as us_drought_router,
@@ -195,8 +195,8 @@ router.include_router(grace_router)
 # SECEX 巴西月度贸易数据
 router.include_router(secex_router)
 # T03: Shipping 海运运价路由（从独立 /api/v1/shipping 迁移至 /api/v1/cattle-global/shipping）
-from backend.src.apps.crawler.cattle_global.shipping.api import router as shipping_router
 from backend.src.apps.crawler.cattle_global.shipping.api import excel_router as shipping_excel_router
+from backend.src.apps.crawler.cattle_global.shipping.api import router as shipping_router
 
 router.include_router(shipping_router, prefix="/shipping")
 router.include_router(shipping_excel_router, prefix="/shipping")
@@ -576,7 +576,7 @@ async def ws_progress(websocket: WebSocket) -> None:
                             "timestamp": datetime.now(timezone.utc).isoformat(),
                         }
                     )
-                except Exception as e:
+                except Exception:
                     logger.exception("Unexpected error in router")
 
                     break
@@ -602,7 +602,7 @@ def _broadcast_ws(message: dict[str, Any]) -> None:
         try:
             # 使用 create_task 非阻塞发送
             asyncio.create_task(_ws_send(ws, message, disconnected))
-        except Exception as e:
+        except Exception:
             logger.exception("Unexpected error in router")
 
             disconnected.add(ws)
@@ -617,7 +617,7 @@ async def _ws_send(
     """异步发送单条 WebSocket 消息。"""
     try:
         await ws.send_json(message)
-    except Exception as e:
+    except Exception:
         logger.exception("Unexpected error in router")
 
         disconnected.add(ws)

@@ -3,6 +3,8 @@
 包含：格兰杰预筛选、互斥约束、缺失列过滤、三维排名、基准模型评估。
 """
 
+import logging
+
 import numpy as np
 import pandas as pd
 from statsmodels.tsa.statespace.sarimax import SARIMAX
@@ -11,7 +13,6 @@ from .config import get_base_name
 from .granger import granger_filter
 from .sarimax import train_single_sarimax
 
-import logging
 logger = logging.getLogger(__name__)
 
 
@@ -402,7 +403,7 @@ def evaluate_sub_items(
                     continue
                 try:
                     pred = m.get_forecast(1, exog=exog_vec).predicted_mean.iloc[0]
-                except Exception as e:
+                except Exception:
                     logger.exception("Unexpected error in evaluator")
 
                     continue

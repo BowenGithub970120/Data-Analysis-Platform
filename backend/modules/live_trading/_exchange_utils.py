@@ -17,7 +17,7 @@ def to_dec(x: Any) -> Decimal:
     """安全地将任意值转换为 Decimal。"""
     try:
         return Decimal(str(x))
-    except Exception as e:
+    except Exception:
         logger.exception("Unexpected error in _exchange_utils")
 
         logger.exception("to_dec failed")
@@ -51,7 +51,7 @@ def dec_str(d: Decimal, max_decimals: int = 18, strict_precision: int | None = N
                 if "." in s:
                     s = s.rstrip("0").rstrip(".")
                 return s if s else "0"
-            except Exception as e:
+            except Exception:
                 logger.exception("Unexpected error in _exchange_utils")
 
                 logger.exception("dec_str strict_precision failed")
@@ -61,7 +61,7 @@ def dec_str(d: Decimal, max_decimals: int = 18, strict_precision: int | None = N
         if "." in s:
             s = s.rstrip("0").rstrip(".")
         return s if s else "0"
-    except Exception as e:
+    except Exception:
         logger.exception("Unexpected error in _exchange_utils")
 
         logger.exception("dec_str failed")
@@ -77,7 +77,7 @@ def dec_str(d: Decimal, max_decimals: int = 18, strict_precision: int | None = N
                         if "." in s:
                             s = s.rstrip("0").rstrip(".")
                         return s if s else "0"
-                except Exception as e:
+                except Exception:
                     logger.exception("Unexpected error in _exchange_utils")
 
                     pass
@@ -85,7 +85,7 @@ def dec_str(d: Decimal, max_decimals: int = 18, strict_precision: int | None = N
             if "." in s:
                 s = s.rstrip("0").rstrip(".")
             return s if s else "0"
-        except Exception as e:
+        except Exception:
             logger.exception("Unexpected error in _exchange_utils")
 
             s = str(d)
@@ -100,14 +100,14 @@ def dec_str(d: Decimal, max_decimals: int = 18, strict_precision: int | None = N
                                 if "." in s:
                                     s = s.rstrip("0").rstrip(".")
                                 return s if s else "0"
-                        except Exception as e:
+                        except Exception:
                             logger.exception("Unexpected error in _exchange_utils")
 
                             pass
                     s = format(f, f".{max_decimals}f")
                     if "." in s:
                         s = s.rstrip("0").rstrip(".")
-                except Exception as e:
+                except Exception:
                     logger.exception("Unexpected error in _exchange_utils")
 
                     pass
@@ -122,7 +122,7 @@ def floor_to_step(value: Decimal, step: Decimal) -> Decimal:
         return Decimal("0")
     try:
         st = Decimal(step)
-    except Exception as e:
+    except Exception:
         logger.exception("Unexpected error in _exchange_utils")
 
         logger.exception("floor_to_step failed")
@@ -132,7 +132,7 @@ def floor_to_step(value: Decimal, step: Decimal) -> Decimal:
     try:
         n = (value / st).to_integral_value(rounding=ROUND_DOWN)
         return n * st
-    except Exception as e:
+    except Exception:
         logger.exception("Unexpected error in _exchange_utils")
 
         logger.exception("floor_to_step failed")

@@ -76,7 +76,7 @@ class HttpClient:
                     loop.create_task(self._session.close())
                 else:
                     loop.run_until_complete(self._session.close())
-            except Exception as e:
+            except Exception:
                 logger.exception("Unexpected error in http_client")
 
                 pass

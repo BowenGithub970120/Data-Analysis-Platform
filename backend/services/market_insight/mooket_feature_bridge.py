@@ -109,7 +109,7 @@ def load_mooket_monthly_features(
 
     try:
         conn = sqlite3.connect(str(MOOKET_DB_FILE), timeout=30)
-    except Exception as e:
+    except Exception:
         logger.exception("Unexpected error in mooket_feature_bridge")
 
         logger.exception("牧集 DB 连接失败")

@@ -1,6 +1,5 @@
 """Crawler health check — runs each spider in a subprocess with timeout."""
 import subprocess
-import sys
 
 PYTHON = r"C:/ML/.venv/Scripts/python.exe"
 CWD = r"C:/Users/Scarcity/Desktop/Data-analysis/backend"
@@ -57,7 +56,7 @@ try:
     print("RESULT|%s|%d|%d|%s" % (SPIDER_NAME, Counter.items, Counter.errors, Counter.err_msg))
 except Exception as e:
     print("RESULT|%s|-1|%d|%s" % (SPIDER_NAME, Counter.errors, str(e)[:120]))
-''' % (name, name, name, name, name, name)
+''' % (name, name, name, name, name, name)  # noqa: F509
 
     try:
         r = subprocess.run(

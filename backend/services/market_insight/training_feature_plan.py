@@ -8,7 +8,6 @@
 
 from __future__ import annotations
 
-import re
 import sqlite3
 from collections import defaultdict
 from typing import Any
@@ -110,9 +109,7 @@ def _normalize_col_label(metric_name: str, caliber: str, display_label: str) -> 
     return "｜".join(parts)
 
 
-def _extract_hs_digits(product: str | None) -> str:
-    matched = re.search(r"[（(](\d{4,8})[）)]", str(product or ""))
-    return matched.group(1) if matched else ""
+from ._orchestrator_utils import _extract_hs_digits
 
 
 def _load_long_df(conn: sqlite3.Connection) -> pd.DataFrame:

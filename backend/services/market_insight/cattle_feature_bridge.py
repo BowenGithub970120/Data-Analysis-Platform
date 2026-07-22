@@ -20,11 +20,9 @@ from __future__ import annotations
 import logging
 import re
 import sqlite3
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 import pandas as pd
 
 logger = logging.getLogger(__name__)
@@ -240,7 +238,7 @@ def _parse_season_week(date_index_unused: pd.DatetimeIndex, season_col, week_col
     第1周 = 10月第一周
     """
     dates = []
-    for s, w in zip(season_col, week_col):
+    for s, w in zip(season_col, week_col, strict=False):
         if pd.isna(s) or pd.isna(w):
             dates.append(pd.NaT)
             continue

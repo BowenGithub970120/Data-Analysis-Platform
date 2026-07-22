@@ -735,7 +735,7 @@ class AgridataAdapter:
                 conn.execute(sql, values)
                 inserted += 1
             conn.commit()
-        except Exception as e:
+        except Exception:
             logger.exception("Unexpected error in agridata_adapter")
 
             conn.rollback()

@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 import pandas as pd
@@ -15,7 +16,6 @@ from ..registry import BaseInsightModel
 from ..stats import calc_mae, calc_mape, calc_rmse, ljung_box_test, regression_diagnostics
 from .diagnostics_coefficients import extract_ridge_univariate_coefficients
 
-import logging
 logger = logging.getLogger(__name__)
 
 

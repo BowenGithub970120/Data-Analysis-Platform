@@ -1,5 +1,8 @@
 """Crawler health check — multiprocessing with timeout, simple and reliable."""
-import sys, os, json, multiprocessing, time
+import multiprocessing
+import os
+import sys
+import time
 
 spiders = [
     'bls', 'drovers', 'fegasacruz', 'globo_rural', 'inac',
@@ -19,9 +22,9 @@ def run_one(name):
     try:
         sys.path.insert(0, '.')
         os.environ['SCRAPY_SETTINGS_MODULE'] = 'beef_crawler.scrapy_spiders.beef_project.settings'
+        from scrapy import signals
         from scrapy.crawler import CrawlerProcess
         from scrapy.utils.project import get_project_settings
-        from scrapy import signals
 
         settings = get_project_settings()
         settings.set('LOG_LEVEL', 'ERROR')

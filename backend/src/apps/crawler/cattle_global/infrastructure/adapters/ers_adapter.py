@@ -251,7 +251,7 @@ def _parse_wholesale_prices(
                     inserted += 1
                 else:
                     skipped += 1
-            except Exception as e:
+            except Exception:
                 logger.exception("Unexpected error in ers_adapter")
 
                 errors += 1
@@ -282,7 +282,7 @@ def _parse_wholesale_prices(
                     inserted += 1
                 else:
                     skipped += 1
-            except Exception as e:
+            except Exception:
                 logger.exception("Unexpected error in ers_adapter")
 
                 errors += 1
@@ -313,7 +313,7 @@ def _parse_wholesale_prices(
                     inserted += 1
                 else:
                     skipped += 1
-            except Exception as e:
+            except Exception:
                 logger.exception("Unexpected error in ers_adapter")
 
                 errors += 1
@@ -416,7 +416,7 @@ def _parse_livestock_prices(
                         inserted += 1
                     else:
                         skipped += 1
-                except Exception as e:
+                except Exception:
                     logger.exception("Unexpected error in ers_adapter")
 
                     errors += 1
@@ -447,7 +447,7 @@ def _parse_livestock_prices(
                         inserted += 1
                     else:
                         skipped += 1
-                except Exception as e:
+                except Exception:
                     logger.exception("Unexpected error in ers_adapter")
 
                     errors += 1
@@ -534,7 +534,7 @@ def _parse_meat_statistics(
                         inserted += 1
                     else:
                         skipped += 1
-                except Exception as e:
+                except Exception:
                     logger.exception("Unexpected error in ers_adapter")
 
                     errors += 1

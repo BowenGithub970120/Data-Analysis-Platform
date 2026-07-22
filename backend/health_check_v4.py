@@ -1,10 +1,13 @@
 """Crawler health check v4 — inline single-process, short timeouts."""
-import sys, os, signal
+import os
+import signal
+import sys
+
 sys.path.insert(0, '.')
 os.environ['SCRAPY_SETTINGS_MODULE'] = 'beef_crawler.scrapy_spiders.beef_project.settings'
+from scrapy import signals
 from scrapy.crawler import CrawlerProcess
 from scrapy.utils.project import get_project_settings
-from scrapy import signals
 
 spiders = [
     'bls', 'drovers', 'fegasacruz', 'globo_rural', 'inac',

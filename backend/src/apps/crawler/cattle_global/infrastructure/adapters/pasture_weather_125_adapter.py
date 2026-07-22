@@ -299,7 +299,7 @@ async def fetch_pasture_weather_125(source_db_path: str) -> dict:
                                     ),
                                 )
                                 point_inserted += 1
-                            except Exception as e:
+                            except Exception:
                                 logger.exception("Unexpected error in pasture_weather_125_adapter")
 
                                 continue

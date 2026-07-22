@@ -8,7 +8,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from sqlalchemy.orm import Session
@@ -22,7 +22,6 @@ from backend.src.apps.crawler.cattle_global.shipping.infrastructure.collectors.b
 from backend.src.apps.crawler.cattle_global.shipping.infrastructure.collectors.ccfi_collector import CcfiCollector
 from backend.src.apps.crawler.cattle_global.shipping.infrastructure.collectors.cicfi_collector import CicfiCollector
 from backend.src.apps.crawler.cattle_global.shipping.infrastructure.collectors.scfi_collector import ScfiCollector
-
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # COLLECTOR_REGISTRY 测试

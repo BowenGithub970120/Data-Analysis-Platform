@@ -14,11 +14,11 @@ from backend.src.apps.crawler.cattle_global.shipping.infrastructure.adapters imp
     fetch_scfi,
 )
 from backend.src.apps.crawler.cattle_global.shipping.infrastructure.collectors import (
+    COLLECTOR_REGISTRY,
     BdiCollector,
     BdtiCollector,
     CcfiCollector,
     CicfiCollector,
-    COLLECTOR_REGISTRY,
     ScfiCollector,
 )
 from backend.src.apps.crawler.cattle_global.shipping.infrastructure.repositories import SqlShippingRepository

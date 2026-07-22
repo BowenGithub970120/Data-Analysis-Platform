@@ -92,14 +92,7 @@ _CUSTOMS_TRADE_MODES = {
     "其他贸易",
 }
 
-SHEET_NAME_ALIASES = {
-    "海关": "海关总署",
-}
-
-
-def _normalize_sheet_name(sheet_name: str | None) -> str:
-    text = str(sheet_name or "").strip()
-    return SHEET_NAME_ALIASES.get(text, text)
+from ._orchestrator_utils import SHEET_NAME_ALIASES, _normalize_sheet_name  # noqa: F401
 
 
 def _normalize_label_text(value: str) -> str:

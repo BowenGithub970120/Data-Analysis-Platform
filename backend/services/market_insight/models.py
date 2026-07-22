@@ -220,7 +220,6 @@ def choose_total_model(
         raise ValueError("当前数据条件下没有可用的预测模型，请检查数据完整性")
     recommendations = build_model_recommendations(monthly_df, candidates_map, target_col)
     recommended_model_mode = recommendations[0]["value"] if recommendations else None
-    name_map = insight_registry.get_name_map()  # noqa: F841
 
     def _rolling_cv_evaluate(
         model_key: str,
@@ -234,7 +233,7 @@ def choose_total_model(
         """
         try:
             instance = insight_registry.build(model_key)
-        except Exception as e:
+        except Exception:
             logger.exception("Unexpected error in models")
 
             return float(candidates_map[model_key].backtest_mape)
@@ -263,7 +262,7 @@ def choose_total_model(
                 actual_val = float(test_actual.iloc[0])
                 if actual_val != 0:
                     cv_mapes.append(abs(actual_val - pred_val) / abs(actual_val) * 100)
-            except Exception as e:
+            except Exception:
                 logger.exception("Unexpected error in models")
 
                 continue
@@ -340,7 +339,7 @@ def choose_total_model(
                             best_model.diagnostics["_smape_warn"] = (
                                 f"SMAPE={best_smape:.1f}% > {SMAPE_DEGRADED_THRESHOLD}%，MAPE可能因近零值被低估"
                             )
-        except Exception as e:
+        except Exception:
             logger.exception("Unexpected error in models")
 
             pass  # SMAPE 非致命
@@ -360,7 +359,7 @@ def choose_total_model(
                         best_model.diagnostics["_lb_warn"] = (
                             f"Ljung-Box p={_lb_pvalue:.4f} < 0.05，残差存在自相关结构，预测置信区间可能偏窄"
                         )
-        except Exception as e:
+        except Exception:
             logger.exception("Unexpected error in models")
 
             pass  # Ljung-Box 非致命
@@ -475,7 +474,7 @@ def iterative_forecast(
     try:
         instance = insight_registry.build(model_key)
         category = getattr(instance, "category", "")
-    except Exception as e:
+    except Exception:
         logger.exception("Unexpected error in models")
 
         return _iterative_forecast_v1(monthly_df, model, horizon, runtime_config)

@@ -328,3 +328,18 @@ insight_registry = InsightRegistry()
 def register_insight_model(model_cls: type[BaseInsightModel]) -> type[BaseInsightModel]:
     """便捷装饰器，用于手动注册。"""
     return insight_registry.register(model_cls)
+
+
+def get_insight_name_map() -> dict[str, str]:
+    """从注册器获取 key→label 映射（含 auto/recommended 外的所有注册模型）。"""
+    return insight_registry.get_name_map()
+
+
+def build_available_models() -> list[dict[str, str]]:
+    """从注册器构建可用模型列表，替代硬编码 MODEL_NAME_MAP。"""
+    model_entries = insight_registry.list_models()
+    return [
+        {"label": "自动优选", "value": "auto"},
+        {"label": "系统推荐", "value": "recommended"},
+        *[{"label": m.label, "value": m.key} for m in model_entries],
+    ]

@@ -373,7 +373,7 @@ class CrawlerProcessService:
                 "today": 0,
                 "last_update": status.get("last_run"),
             }
-        except Exception as e:
+        except Exception:
             logger.exception("Unexpected error in services")
 
             return {"total": 0, "today": 0, "last_update": None}
@@ -398,7 +398,7 @@ class CrawlerProcessService:
                 "today": today,
                 "last_update": None,
             }
-        except Exception as e:
+        except Exception:
             logger.exception("Unexpected error in services")
 
             return {"total": 0, "today": 0, "last_update": None}

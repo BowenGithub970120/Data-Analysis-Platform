@@ -119,7 +119,7 @@ class CattleGlobalDomainService:
         for cb in self._progress_callbacks:
             try:
                 cb(source_name, status, message)
-            except Exception as e:
+            except Exception:
                 logger.exception("Unexpected error in services")
 
                 logger.warning("Progress callback failed for %s", source_name, exc_info=True)

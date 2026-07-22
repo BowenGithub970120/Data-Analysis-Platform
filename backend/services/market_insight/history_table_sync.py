@@ -12,6 +12,7 @@ from typing import Any
 
 import pandas as pd
 
+from ._orchestrator_utils import _normalize_sheet_name
 from .config import set_market_insight_source_config
 from .constants import CONFIG_FILE, MARKET_INSIGHT_DB_FILE
 
@@ -24,10 +25,6 @@ SOURCE_TABLES = {
     "巴西海关": "brazil_customs",
 }
 
-SHEET_NAME_ALIASES = {
-    "海关": "海关总署",
-}
-
 CALIBER_KEYWORDS = {
     "当期值",
     "下月预报",
@@ -37,11 +34,6 @@ CALIBER_KEYWORDS = {
     "累计值",
     "去年同比",
 }
-
-
-def _normalize_sheet_name(sheet_name: str | None) -> str:
-    text = str(sheet_name or "").strip()
-    return SHEET_NAME_ALIASES.get(text, text)
 
 
 def _get_market_insight_db_path() -> Path:

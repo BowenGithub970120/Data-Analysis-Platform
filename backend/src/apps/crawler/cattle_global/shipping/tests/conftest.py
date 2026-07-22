@@ -144,7 +144,6 @@ def db_path(memory_db: sqlite3.Connection, tmp_path) -> str:
     而内存数据库不支持文件路径。此 fixture 将内存 DB
     复制到临时文件供 adapter 使用。
     """
-    import shutil
 
     db_file = tmp_path / "shipping_freight.db"
 

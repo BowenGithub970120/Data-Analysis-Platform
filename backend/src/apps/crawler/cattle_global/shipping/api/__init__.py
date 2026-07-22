@@ -7,8 +7,8 @@
 - schemas: 请求/响应 Pydantic DTO
 """
 
-from backend.src.apps.crawler.cattle_global.shipping.api.router import router
 from backend.src.apps.crawler.cattle_global.shipping.api.excel_upload import excel_router
+from backend.src.apps.crawler.cattle_global.shipping.api.router import router
 
 __all__ = [
     "router",

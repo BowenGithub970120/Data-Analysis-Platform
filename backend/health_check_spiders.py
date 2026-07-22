@@ -1,5 +1,6 @@
 """爬虫健康检查 - 逐个独立运行，记录 item 数量"""
-import sys, os, subprocess
+import subprocess
+import sys
 
 sys.path.insert(0, ".")
 

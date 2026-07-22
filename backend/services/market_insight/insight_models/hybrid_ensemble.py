@@ -36,7 +36,7 @@ def _get_base_model_keys() -> list[str]:
     """从注册表动态获取所有可用的预测模型 key，排除元模型/包装器/自身。"""
     try:
         all_models = insight_registry.list_models()
-    except Exception as e:
+    except Exception:
         logger.exception("Unexpected error in hybrid_ensemble")
 
         logger.warning("无法获取注册表模型列表，回退到最小基模型集合")
@@ -105,7 +105,7 @@ class HybridEnsembleModel(BaseInsightModel):
                 instance = insight_registry.build(key)
                 result = instance.backtest(monthly_df, target_col, runtime_config)
                 base_models[key] = result
-            except Exception as e:
+            except Exception:
                 logger.exception("Unexpected error in hybrid_ensemble")
 
                 logger.warning("集成基模型 %s 回测失败，已跳过", key, exc_info=True)
@@ -122,7 +122,7 @@ class HybridEnsembleModel(BaseInsightModel):
             ]:
                 try:
                     base_models[name] = cls().backtest(monthly_df, target_col, runtime_config)
-                except Exception as e:
+                except Exception:
                     logger.exception("Unexpected error in hybrid_ensemble")
 
                     continue

@@ -3,9 +3,9 @@
 
 $taskName = 'ArtLogsApi'
 $nodePath = (Get-Command node).Source
-$scriptPath = 'C:\Users\Scarcity\Desktop\art-supabase-pro-master\server\logs-api.js'
-$workDir = 'C:\Users\Scarcity\Desktop\art-supabase-pro-master\server'
-$logFile = 'C:\Users\Scarcity\Desktop\art-supabase-pro-master\server\logs-api.log'
+$scriptPath = 'C:\Users\Scarcity\Desktop\Data-analysis\server\logs-api.js'
+$workDir = 'C:\Users\Scarcity\Desktop\Data-analysis\server'
+$logFile = 'C:\Users\Scarcity\Desktop\Data-analysis\server\logs-api.log'
 
 # 删除已有任务（如果存在）
 Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue

@@ -41,7 +41,7 @@ def init_article_db():
                 c.execute(f"ALTER TABLE articles ADD COLUMN {safe_identifier(col)} {col_type} DEFAULT {default}")
             except (sqlite3.OperationalError, _SAOperationalError):
                 pass  # 列已存在，正常情况
-            except Exception as e:
+            except Exception:
                 logger.exception("Unexpected error in article_db")
 
                 logger.error("Failed to add column %s to articles table", col, exc_info=True)
@@ -59,7 +59,7 @@ def init_article_db():
                 SELECT id, title, COALESCE(summary,''), COALESCE(source,'') FROM articles
                 WHERE id NOT IN (SELECT rowid FROM articles_fts)
             """)
-        except Exception as e:
+        except Exception:
             logger.exception("Unexpected error in article_db")
 
             logger.error("Failed to sync FTS5 index for articles", exc_info=True)
@@ -68,7 +68,7 @@ def init_article_db():
         try:
             c.execute("CREATE INDEX IF NOT EXISTS idx_articles_publish_time ON articles(publish_time)")
             c.execute("CREATE INDEX IF NOT EXISTS idx_articles_crawl_time ON articles(crawl_time)")
-        except Exception as e:
+        except Exception:
             logger.exception("Unexpected error in article_db")
 
             logger.error("Failed to create indexes for articles table", exc_info=True)
@@ -144,7 +144,7 @@ def insert_article(article: dict) -> bool:
                 )
             except sqlite3.OperationalError:
                 logger.warning("FTS5 insert skipped for article id=%s (index may not exist)", new_id)
-            except Exception as e:
+            except Exception:
                 logger.exception("Unexpected error in article_db")
 
                 logger.error("FTS5 insert failed for article id=%s", new_id, exc_info=True)

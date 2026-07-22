@@ -476,7 +476,7 @@ class CrawlerScheduler:
             proc.terminate()
             try:
                 proc.wait(timeout=10)
-            except Exception as e:
+            except Exception:
                 logger.exception("Unexpected error in scheduler")
 
                 proc.kill()
@@ -917,14 +917,10 @@ class CrawlerScheduler:
         logger.info("Shipping: starting fetch for %s", source_name)
 
         rows_inserted = 0
-        error_message: str | None = None
-        status = "success"
 
         try:
             result = asyncio.run(self._run_shipping_async(source_name))
             rows_inserted = result.get("rows_inserted", 0)
-            status = result.get("status", "success")
-            error_message = result.get("error")
 
             completed_at = datetime.utcnow()
             duration = (completed_at - started_at).total_seconds()
@@ -940,9 +936,7 @@ class CrawlerScheduler:
             )
 
         except Exception as exc:
-            completed_at = datetime.utcnow()
-            status = "failed"
-            error_message = str(exc)
+            datetime.utcnow()  # completed_at
             logger.exception("Shipping: fetch failed for %s", source_name)
             self._append_log(
                 f"shipping:{source_name}",
@@ -1179,7 +1173,7 @@ class CrawlerScheduler:
                 "last_update": last,
                 "wechat_oa": 0,
             }
-        except Exception as e:
+        except Exception:
             logger.exception("Unexpected error in scheduler")
 
             pass
@@ -1192,7 +1186,7 @@ class CrawlerScheduler:
             ).fetchone()[0]
             oa_conn.close()
             stats["wechat_oa"] = oa_count
-        except Exception as e:
+        except Exception:
             logger.exception("Unexpected error in scheduler")
 
             pass

@@ -14,7 +14,7 @@ from __future__ import annotations
 import logging
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date
 
 from backend.src.apps.crawler.cattle_global.shipping.domain.entities import (
     ShippingPrice,
@@ -25,7 +25,6 @@ from backend.src.apps.crawler.cattle_global.shipping.infrastructure.excel_parser
     parse_excel,
 )
 from backend.src.apps.crawler.cattle_global.shipping.infrastructure.indicator_registry import (
-    SCFIS_INDICATOR_NAMES,
     IndicatorMeta,
     lookup,
 )

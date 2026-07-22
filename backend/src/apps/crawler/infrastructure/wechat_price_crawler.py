@@ -21,6 +21,7 @@ DDD架构位置：backend/src/apps/crawler/infrastructure/wechat_price_crawler.p
 
 import argparse
 import json
+import logging
 import random
 import sys
 import time
@@ -30,7 +31,6 @@ from pathlib import Path
 import pandas as pd
 import requests
 
-import logging
 logger = logging.getLogger(__name__)
 
 # ============================================================
@@ -62,7 +62,7 @@ def load_crawled_urls(state_file: Path) -> set:
             with open(state_file, encoding="utf-8") as f:
                 data = json.load(f)
                 return set(data.get("crawled_urls", []))
-        except Exception as e:
+        except Exception:
             logger.exception("Unexpected error in wechat_price_crawler")
 
             pass
@@ -248,7 +248,7 @@ def fetch_articles(fakeid, token, headers, max_articles=DEFAULT_MAX_ARTICLES, af
             try:
                 pub_date = datetime.fromtimestamp(create_time).strftime("%Y-%m-%d")
                 pub_datetime = datetime.fromtimestamp(create_time).date()
-            except Exception as e:
+            except Exception:
                 logger.exception("Unexpected error in wechat_price_crawler")
 
                 pub_date = ""
@@ -476,7 +476,7 @@ if __name__ == "__main__":
                             max_len = length
                 ws.column_dimensions[col_letter].width = min(max_len + 2, 80)
         wb.save(output_path)
-    except Exception as e:
+    except Exception:
         logger.exception("Unexpected error in wechat_price_crawler")
 
         pass

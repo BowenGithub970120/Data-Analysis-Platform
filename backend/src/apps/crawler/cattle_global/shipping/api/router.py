@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import logging
 from datetime import date
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,7 +30,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.db.async_engine import get_async_db
 from backend.src.apps.crawler.cattle_global.shipping.api.schemas import (
     ApiResponse,
-    ScfisFuturesSchema,
     ShippingSectionDataSchema,
 )
 
@@ -44,9 +44,7 @@ async def _get_shipping_db() -> AsyncSession:
         yield session
 
 
-from backend.src.apps.crawler.cattle_global.shipping.application.commands import CrawlCommand
 from backend.src.apps.crawler.cattle_global.shipping.application.handlers import (
-    CrawlCommandHandler,
     PriceQueryHandler,
     RouteQueryHandler,
 )
@@ -58,8 +56,8 @@ from backend.src.apps.crawler.cattle_global.shipping.application.queries import 
     GetRoutesQuery,
     GetStatsQuery,
 )
-from backend.src.apps.crawler.cattle_global.shipping.infrastructure.repositories import SqlShippingRepository
 from backend.src.apps.crawler.cattle_global.shipping.infrastructure.indicator_registry import get_section_sources
+from backend.src.apps.crawler.cattle_global.shipping.infrastructure.repositories import SqlShippingRepository
 
 logger = logging.getLogger(__name__)
 

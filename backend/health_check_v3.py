@@ -1,8 +1,7 @@
 """Crawler health check — runs each spider in a subprocess with timeout.
 Uses JSON to avoid shell escaping issues."""
-import subprocess
-import sys
 import json
+import subprocess
 
 PYTHON = r"C:/ML/.venv/Scripts/python.exe"
 CWD = r"C:/Users/Scarcity/Desktop/Data-analysis/backend"

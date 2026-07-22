@@ -227,7 +227,7 @@ def _call_api(messages: list[dict[str, str]]) -> str:
 
     try:
         data: dict[str, Any] = resp.json()
-    except json.JSONDecodeError as e:
+    except json.JSONDecodeError:
         raise RuntimeError(f"API 返回非 JSON: {resp.text[:200]}")
 
     choices: list[dict[str, Any]] = data.get("choices", [])

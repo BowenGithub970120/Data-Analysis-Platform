@@ -48,10 +48,7 @@ def _is_summary_region(region_name: str | None) -> bool:
     return value == "合计" or value == "待确定" or value.startswith("待确定")
 
 
-def _extract_hs_digits(product: str | None) -> str:
-    value = str(product or "").strip()
-    matched = re.search(r"[（(](\d{4,8})[）)]", value)
-    return matched.group(1) if matched else ""
+from ._orchestrator_utils import _extract_hs_digits
 
 
 def _sort_values(values: list[str]) -> list[str]:
@@ -76,7 +73,7 @@ def _get_preset_available_target_columns() -> list[dict[str, Any]]:
 
     try:
         conn = sqlite3.connect(str(db_path), timeout=30)
-    except Exception as e:
+    except Exception:
         logger.exception("Unexpected error in available_columns")
 
         logger.exception("Suppressed error in available_columns")
@@ -166,7 +163,7 @@ def _get_custom_available_target_columns() -> list[dict[str, Any]]:
         raw = read_ifind_raw(excel_path)
         full_df = build_dataset(raw)
         mapping = pick_columns(full_df)
-    except Exception as e:
+    except Exception:
         logger.exception("Unexpected error in available_columns")
 
         logger.exception("Suppressed error in available_columns")

@@ -37,7 +37,7 @@ for _env_path in _env_files:
 
 # beef_crawler 包所在目录（backend/beef_crawler）
 _CRAWLER_DIR = os.path.dirname(os.path.abspath(__file__))
-# 项目根目录（art-supabase-pro-master）= beef_crawler 往上两级
+# 项目根目录（Data-analysis）= beef_crawler 往上两级
 BASE_DIR = os.path.dirname(os.path.dirname(_CRAWLER_DIR))
 
 # 数据库路径：与 backend/utils/db_path.py 保持一致，使用绝对路径

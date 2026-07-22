@@ -6,6 +6,7 @@ Market Insight 结果构建器 — 重导出模块
   本文件保留为兼容层，重导出所有公开函数，避免修改 __init__.py 及其他调用方。
 """
 
+from ._orchestrator_utils import allocate_country_forecast  # noqa: F401
 from .builders.chart_builder import (  # noqa: F401
     build_country_line_rows,
     build_default_backcast_targets,
@@ -32,6 +33,5 @@ from .builders.version_builder import (  # noqa: F401
 )
 from .orchestrator import (  # noqa: F401
     _build_market_insight_result,
-    allocate_country_forecast,
     calculate_market_insight,
 )

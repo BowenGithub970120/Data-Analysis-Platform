@@ -175,7 +175,7 @@ def _parse_cepea_xls(data: bytes, source_key: str) -> list[dict[str, Any]]:
     try:
         # CEPEA 通常用 .xls 格式（xlrd 引擎）
         raw = pd.read_excel(tmp_path, engine="xlrd", header=None)
-    except Exception as e:
+    except Exception:
         logger.exception("Unexpected error in brazil_cepea")
 
         try:
@@ -262,7 +262,7 @@ def _insert_rows(conn: sqlite3.Connection, table: str, rows: list[dict]) -> int:
                 values,
             )
             count += 1
-        except Exception as e:
+        except Exception:
             logger.exception("Unexpected error in brazil_cepea")
 
             pass

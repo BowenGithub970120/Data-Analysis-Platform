@@ -18,7 +18,6 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 测试用 HTML fixture
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -160,7 +159,9 @@ class TestCicfiAdapter:
             mock_client = mock_client_cls.return_value.__aenter__.return_value
             mock_client.get.return_value = mock_response
 
-            from backend.src.apps.crawler.cattle_global.shipping.infrastructure.adapters.cicfi_adapter import fetch_cicfi
+            from backend.src.apps.crawler.cattle_global.shipping.infrastructure.adapters.cicfi_adapter import (
+                fetch_cicfi,
+            )
 
             result = await fetch_cicfi(db_path)
 
@@ -203,7 +204,9 @@ class TestCicfiAdapter:
             mock_client = mock_client_cls.return_value.__aenter__.return_value
             mock_client.get.return_value = mock_response
 
-            from backend.src.apps.crawler.cattle_global.shipping.infrastructure.adapters.cicfi_adapter import fetch_cicfi
+            from backend.src.apps.crawler.cattle_global.shipping.infrastructure.adapters.cicfi_adapter import (
+                fetch_cicfi,
+            )
 
             result = await fetch_cicfi(db_path)
 
@@ -240,7 +243,9 @@ class TestCicfiAdapter:
 
             mock_client.get.side_effect = httpx.RequestError("Connection refused")
 
-            from backend.src.apps.crawler.cattle_global.shipping.infrastructure.adapters.cicfi_adapter import fetch_cicfi
+            from backend.src.apps.crawler.cattle_global.shipping.infrastructure.adapters.cicfi_adapter import (
+                fetch_cicfi,
+            )
 
             result = await fetch_cicfi(db_path)
 

@@ -51,7 +51,7 @@ async def upload_cepea_data(file: UploadFile = File(...)):
                         try:
                             dt_tuple = xlrd.xldate_as_tuple(date_val, book.datemode)
                             parsed_date = datetime(*dt_tuple).strftime("%Y-%m-%d")
-                        except Exception as e:
+                        except Exception:
                             logger.exception("Unexpected error in overseas_live_cattle_controller")
 
                             continue

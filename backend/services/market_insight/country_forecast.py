@@ -22,7 +22,13 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from .constants import BOTTOM_UP_COUNTRIES, BOTTOM_UP_COUNTRY_LABELS, COUNTRY_CONFIG, ModelResult, TopDownBenchmarkResult  # noqa: F401
+from .constants import (  # noqa: F401
+    BOTTOM_UP_COUNTRIES,
+    BOTTOM_UP_COUNTRY_LABELS,
+    COUNTRY_CONFIG,
+    ModelResult,
+    TopDownBenchmarkResult,
+)
 from .models import choose_total_model, iterative_forecast
 from .registry import insight_registry
 
@@ -454,7 +460,7 @@ def _predict_single_country(
             if hasattr(model, "predictions") and model.predictions is not None:
                 _pred = model.predictions.dropna().astype(float)
                 predictions_list = [float(v) for v in _pred.values.tolist()]
-        except Exception as e:
+        except Exception:
             logger.exception("Unexpected error in country_forecast")
 
             pass  # 非致命：residuals/predictions 缺失不影响预测值

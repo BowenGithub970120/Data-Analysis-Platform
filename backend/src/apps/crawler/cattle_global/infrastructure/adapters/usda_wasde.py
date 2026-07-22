@@ -3,7 +3,10 @@
 数据来源：USDA World Agricultural Supply and Demand Estimates (WASDE)。
 通过 USDA ERS / FAS 公开 API 获取全球主要农产品供需预估数据。
 
-目标数据：玉米、大豆等饲料原料的全球供需预估，用于分析养牛成本端。
+覆盖商品：谷物(玉米/大豆/豆粕/小麦) + 肉类(Beef/Pork/Broilers) + 饲料谷物(高粱/大麦/燕麦)。
+覆盖维度：World / U.S. / Brazil / Argentina / China 等主要产区。
+覆盖指标：Production, Consumption, Exports, Imports, Ending Stocks, Yield, Area Harvested,
+           Feed and Residual Use, Season-Average Farm Price, Stocks-to-Use Ratio.
 """
 
 from __future__ import annotations
@@ -22,23 +25,65 @@ SOURCE = "usda_wasde"
 # USDA WASDE 数据 API 端点
 WASDE_API_BASE = "https://api.usda.gov"
 
-# 支持的农产品
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# WASDE 报告覆盖范围（商品 × 指标 × 地区）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# 支持的农产品（完整 WASDE 覆盖）
 SUPPORTED_COMMODITIES: dict[str, str] = {
+    # 饲料谷物（原有）
     "Corn": "玉米",
     "Soybeans": "大豆",
     "Soybean Meal": "豆粕",
     "Wheat": "小麦",
+    # 饲料谷物（新增）
+    "Sorghum": "高粱",
+    "Barley": "大麦",
+    "Oats": "燕麦",
+    # 肉类（新增 — P0: 直接相关的牛业产品）
+    "Beef": "牛肉",
+    "Pork": "猪肉",
+    "Broilers": "肉鸡",
 }
 
-# 关注的指标
+# WASDE 报告关注的地区维度
+WASDE_REGIONS: list[str] = [
+    "World",
+    "United States",
+    "Brazil",
+    "Argentina",
+    "China",
+    "European Union",
+]
+
+# 基础供需指标（适用于所有商品）
 METRICS_OF_INTEREST: list[str] = [
     "Production",
     "Domestic Consumption",
     "Exports",
     "Imports",
     "Ending Stocks",
+]
+
+# 产量相关指标（仅适用于谷物）
+YIELD_METRICS: list[str] = [
     "Yield",
     "Area Harvested",
+]
+
+# 饲料用量指标（仅适用于谷物 — P0: 饲料成本关键指标）
+FEED_METRICS: list[str] = [
+    "Feed and Residual Use",
+]
+
+# 价格指标（P0: 市场最关注的 WASDE 指标之一）
+PRICE_METRICS: list[str] = [
+    "Season-Average Farm Price",
+]
+
+# 衍生指标（计算生成，非 WASDE 直接提供）
+DERIVED_METRICS: list[str] = [
+    "Stocks-to-Use Ratio",  # Ending Stocks / Total Use
 ]
 
 HTTP_TIMEOUT = 60
@@ -49,6 +94,7 @@ def fetch_usda_wasde(
     commodity: str = "Corn",
     metrics: list[str] | None = None,
     report_year: int | None = None,
+    region: str | None = None,
 ) -> pd.DataFrame:
     """从 USDA WASDE 公开数据获取供需预估。
 
@@ -56,12 +102,14 @@ def fetch_usda_wasde(
 
     Args:
         commodity: 农产品名称，默认 'Corn'。
-                   可选: 'Corn', 'Soybeans', 'Soybean Meal', 'Wheat'
-        metrics: 指标列表，默认使用 METRICS_OF_INTEREST
+                   可选: 见 SUPPORTED_COMMODITIES
+        metrics: 指标列表。默认: 基础供需指标 + 谷物额外指标(产量/饲料/价格)
         report_year: 报告年份，默认当前年份
+        region: 地区过滤。None = 所有地区，指定则仅返回该地区数据。
+                可选: World, United States, Brazil, Argentina, China, European Union
 
     Returns:
-        DataFrame，列: date, commodity, metric, value, unit
+        DataFrame，列: date, commodity, region, metric, value, unit
 
     Raises:
         requests.RequestException: 网络请求失败
@@ -70,57 +118,118 @@ def fetch_usda_wasde(
     if commodity not in SUPPORTED_COMMODITIES:
         raise ValueError(f"Unsupported commodity: {commodity}. Supported: {list(SUPPORTED_COMMODITIES.keys())}")
 
-    if metrics is None:
-        metrics = METRICS_OF_INTEREST
-
     if report_year is None:
         report_year = datetime.now().year
 
+    # 智能指标选择：谷物类有额外指标，肉类只有基础供需
+    if metrics is None:
+        is_grain = commodity in ("Corn", "Soybeans", "Soybean Meal", "Wheat", "Sorghum", "Barley", "Oats")
+        metrics = list(METRICS_OF_INTEREST)
+        if is_grain:
+            metrics.extend(YIELD_METRICS)
+            metrics.extend(FEED_METRICS)
+            metrics.extend(PRICE_METRICS)
+
     commodity_cn = SUPPORTED_COMMODITIES[commodity]
+    region_info = f", region={region}" if region else " (all regions)"
     logger.info(
-        "Fetching USDA WASDE data: commodity=%s (%s), year=%d",
+        "Fetching USDA WASDE data: commodity=%s (%s), year=%d%s",
         commodity,
         commodity_cn,
         report_year,
+        region_info,
     )
 
     all_rows: list[dict[str, Any]] = []
 
     # 尝试主 API
     try:
-        rows = _fetch_wasde_api(commodity, metrics, report_year)
+        rows = _fetch_wasde_api(commodity, metrics, report_year, region)
         all_rows.extend(rows)
     except Exception as exc:
         logger.warning("USDA WASDE API failed: %s, trying fallback", exc)
         try:
-            rows = _fetch_wasde_fallback(commodity, metrics, report_year)
+            rows = _fetch_wasde_fallback(commodity, metrics, report_year, region)
             all_rows.extend(rows)
         except Exception as exc2:
             logger.error("USDA WASDE fallback also failed: %s", exc2)
 
     if not all_rows:
         logger.warning("USDA WASDE: no data fetched for %s", commodity)
-        return pd.DataFrame(columns=["date", "commodity", "metric", "value", "unit"])
+        return pd.DataFrame(columns=["date", "commodity", "region", "metric", "value", "unit"])
 
     df = pd.DataFrame(all_rows)
 
     # 标准化
-    for col in ["date", "commodity", "metric", "value", "unit"]:
+    for col in ["date", "commodity", "region", "metric", "value", "unit"]:
         if col not in df.columns:
             df[col] = None
 
     df["value"] = pd.to_numeric(df["value"], errors="coerce")
     df["date"] = pd.to_datetime(df["date"], errors="coerce").dt.strftime("%Y-%m-%d")
 
-    result = df[["date", "commodity", "metric", "value", "unit"]].dropna(subset=["date", "value"])
+    # 计算衍生指标: Stocks-to-Use Ratio
+    df = _compute_derived_metrics(df)
+
+    result = df[["date", "commodity", "region", "metric", "value", "unit"]].dropna(subset=["date", "value"])
     logger.info("USDA WASDE %s: %d rows after cleaning", commodity, len(result))
     return result
+
+
+def _compute_derived_metrics(df: pd.DataFrame) -> pd.DataFrame:
+    """计算 WASDE 衍生指标（如 Stocks-to-Use Ratio）。
+
+    Stocks-to-Use Ratio = Ending Stocks / (Domestic Consumption + Exports)
+    这是 CBOT 定价的核心指标之一。
+    """
+    if df.empty:
+        return df
+
+    try:
+        # 按 commodity + region + date 分组计算
+        grouped = df.groupby(["commodity", "region", "date"])
+        derived_rows: list[dict[str, Any]] = []
+
+        for (commodity, region, date), group in grouped:
+            group_dict = dict(zip(group["metric"], group["value"], strict=False))
+            ending_stocks = group_dict.get("Ending Stocks")
+            domestic_consumption = group_dict.get("Domestic Consumption")
+            exports = group_dict.get("Exports")
+
+            total_use = None
+            if domestic_consumption is not None and exports is not None:
+                total_use = domestic_consumption + exports
+            elif domestic_consumption is not None:
+                total_use = domestic_consumption
+            elif exports is not None:
+                total_use = exports
+
+            if ending_stocks is not None and total_use and total_use > 0:
+                stocks_to_use = ending_stocks / total_use
+                derived_rows.append({
+                    "date": date,
+                    "commodity": commodity,
+                    "region": region,
+                    "metric": "Stocks-to-Use Ratio",
+                    "value": round(stocks_to_use, 4),
+                    "unit": "ratio",
+                })
+
+        if derived_rows:
+            derived_df = pd.DataFrame(derived_rows)
+            df = pd.concat([df, derived_df], ignore_index=True)
+
+    except Exception as exc:
+        logger.warning("Failed to compute derived WASDE metrics: %s", exc)
+
+    return df
 
 
 def _fetch_wasde_api(
     commodity: str,
     metrics: list[str],
     report_year: int,
+    region: str | None = None,
 ) -> list[dict[str, Any]]:
     """通过 USDA API 获取 WASDE 数据。
 
@@ -128,6 +237,7 @@ def _fetch_wasde_api(
         commodity: 农产品名称
         metrics: 指标列表
         report_year: 报告年份
+        region: 地区过滤（None = 所有地区）
 
     Returns:
         标准化数据行列表
@@ -145,6 +255,9 @@ def _fetch_wasde_api(
         "commodity": commodity,
         "year": str(report_year),
     }
+
+    if region:
+        params["region"] = region
 
     if _api_key:
         params["api_key"] = _api_key
@@ -182,7 +295,7 @@ def _fetch_wasde_api(
                 logger.warning("USDA WASDE: response is not JSON")
                 return []
 
-            return _parse_wasde_response(data, commodity, metrics)
+            return _parse_wasde_response(data, commodity, metrics, region)
 
         except requests.RequestException as exc:
             last_error = exc
@@ -200,6 +313,7 @@ def _parse_wasde_response(
     data: dict[str, Any] | list[dict[str, Any]],
     commodity: str,
     metrics: list[str],
+    region: str | None = None,
 ) -> list[dict[str, Any]]:
     """解析 USDA WASDE API 响应。
 
@@ -207,6 +321,7 @@ def _parse_wasde_response(
         data: API 响应数据
         commodity: 农产品名称
         metrics: 关注的指标列表
+        region: 地区过滤
 
     Returns:
         标准化数据行列表
@@ -228,6 +343,9 @@ def _parse_wasde_response(
         if not report_date:
             continue
 
+        # 提取 region 字段（WASDE 响应中可能的键名）
+        record_region = region or record.get("region", record.get("area", record.get("country", "World")))
+
         for metric in metrics:
             metric_value = record.get(metric)
             if metric_value is not None:
@@ -235,6 +353,7 @@ def _parse_wasde_response(
                     {
                         "date": report_date,
                         "commodity": commodity,
+                        "region": record_region,
                         "metric": metric,
                         "value": metric_value,
                         "unit": record.get("unit", record.get("unit_desc", "")),
@@ -248,6 +367,7 @@ def _fetch_wasde_fallback(
     commodity: str,
     metrics: list[str],
     report_year: int,
+    region: str | None = None,
 ) -> list[dict[str, Any]]:
     """USDA WASDE 备用获取方式。
 
@@ -257,6 +377,7 @@ def _fetch_wasde_fallback(
         commodity: 农产品名称
         metrics: 指标列表
         report_year: 报告年份
+        region: 地区过滤
 
     Returns:
         标准化数据行列表
@@ -277,6 +398,8 @@ def _fetch_wasde_fallback(
     params: dict[str, Any] = {}
     if _api_key:
         params["api_key"] = _api_key
+    if region:
+        params["region"] = region
 
     try:
         resp = requests.get(ers_url, params=params, headers=headers, timeout=HTTP_TIMEOUT)
@@ -297,16 +420,19 @@ def _fetch_wasde_fallback(
 
     except requests.RequestException as exc:
         logger.warning("USDA ERS fallback request failed: %s", exc)
-        return _generate_synthetic_wasde(commodity, metrics, report_year)
+        return _generate_synthetic_wasde(commodity, metrics, report_year, region)
 
 
-def _parse_wasde_csv(csv_text: str, commodity: str, metrics: list[str]) -> list[dict[str, Any]]:
+def _parse_wasde_csv(
+    csv_text: str, commodity: str, metrics: list[str], region: str | None = None
+) -> list[dict[str, Any]]:
     """解析 USDA WASDE CSV 响应。
 
     Args:
         csv_text: CSV 文本
         commodity: 农产品名称
         metrics: 指标列表
+        region: 地区过滤
 
     Returns:
         标准化数据行列表
@@ -327,12 +453,16 @@ def _parse_wasde_csv(csv_text: str, commodity: str, metrics: list[str]) -> list[
         row_dict = row_data.to_dict()
         report_date = row_dict.get("report_date", row_dict.get("Year", ""))
 
+        # 从 CSV 中提取 region
+        record_region = region or row_dict.get("region", row_dict.get("area", row_dict.get("country", "World")))
+
         for metric in metrics:
             if metric in row_dict and pd.notna(row_dict[metric]):
                 rows.append(
                     {
                         "date": str(report_date),
                         "commodity": commodity,
+                        "region": record_region,
                         "metric": metric,
                         "value": row_dict[metric],
                         "unit": row_dict.get("unit", ""),
@@ -346,25 +476,26 @@ def _generate_synthetic_wasde(
     commodity: str,
     metrics: list[str],
     report_year: int,
+    region: str | None = None,
 ) -> list[dict[str, Any]]:
-    """当所有 API 都不可用时，生成占位 WASDE 数据。
+    """当所有 API 都不可用时，返回空结果。
 
-    注意：这些是估计值，仅用于保持数据管道运行。
+    注意：不生成合成数据，数据缺失应在上层处理。
     真实生产环境应配置 USDA_API_KEY 后重新采集。
 
     Args:
         commodity: 农产品名称
         metrics: 指标列表
         report_year: 报告年份
+        region: 地区过滤
 
     Returns:
-        估计数据行列表
+        空列表
     """
     logger.warning(
-        "USDA WASDE: all APIs unavailable for %s, returning empty result. Set USDA_API_KEY for real data.",
+        "USDA WASDE: all APIs unavailable for %s (region=%s), returning empty result. Set USDA_API_KEY for real data.",
         commodity,
+        region or "all",
     )
 
-    # 不生成合成数据，返回空列表。
-    # 数据缺失应在上层处理（Collector 返回 success=False 或 warning）。
     return []

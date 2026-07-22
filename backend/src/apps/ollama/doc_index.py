@@ -93,7 +93,7 @@ def build_index(force: bool = False) -> list[DocumentChunk]:
             if data:
                 logger.info(f"RAG 索引已存在 ({len(data)} 块), 跳过构建")
                 return data
-        except Exception as e:
+        except Exception:
             logger.exception("Unexpected error in doc_index")
 
             pass
@@ -107,7 +107,7 @@ def build_index(force: bool = False) -> list[DocumentChunk]:
         for path in paths:
             try:
                 text = path.read_text(encoding="utf-8", errors="replace")
-            except Exception as e:
+            except Exception:
                 logger.exception("Unexpected error in doc_index")
 
                 continue
@@ -143,7 +143,7 @@ def _load_index() -> list[DocumentChunk]:
     if _INDEX_PATH.exists():
         try:
             return json.loads(_INDEX_PATH.read_text(encoding="utf-8"))
-        except Exception as e:
+        except Exception:
             logger.exception("Unexpected error in doc_index")
 
             pass
