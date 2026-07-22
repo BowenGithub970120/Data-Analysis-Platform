@@ -114,6 +114,8 @@ class GloboRuralScrapySpider(BeefBaseMixin, scrapy.Spider):
         if proxy:
             self._proxy_url = proxy.get("https") or proxy.get("http")
         self._load_crawl_state()
+        # 强制全量模式：增量模式会因 _last_crawl_date 过旧而误过滤所有文章
+        self._incremental_mode = False
 
     def start_requests(self):
         max_articles = self._get_max_articles()

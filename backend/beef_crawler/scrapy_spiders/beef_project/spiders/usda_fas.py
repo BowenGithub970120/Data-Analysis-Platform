@@ -72,6 +72,8 @@ class UsdaFasScrapySpider(BeefBaseMixin, scrapy.Spider):
         self._per_spider_limit = self.MAX_ARTICLES
         self._proxy = get_proxy_for_spider(self.name)
         self._load_crawl_state()
+        # 强制全量模式：增量模式会因 _last_crawl_date 过旧而误过滤所有文章
+        self._incremental_mode = False
 
     def start_requests(self):
         use_proxy = bool(self._proxy)  # 有代理就用，没有就直连

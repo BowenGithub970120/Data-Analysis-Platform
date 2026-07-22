@@ -75,21 +75,31 @@ class BlsScrapySpider(scrapy.Spider):
     custom_settings = {
         "DOWNLOAD_DELAY": 2.0,
         "CONCURRENT_REQUESTS": 1,
-        "DOWNLOAD_TIMEOUT": 30,
+        "DOWNLOAD_TIMEOUT": 45,
+        "RETRY_TIMES": 3,
     }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from beef_crawler.proxy_config import get_proxy_for_spider
+        proxy = get_proxy_for_spider(self.name)
+        self._proxy_url = proxy.get("https") or proxy.get("http") if proxy else None
 
     def start_requests(self):
         for report in REPORTS:
+            meta = {
+                "report": report,
+                "custom_ua": True,
+                "dont_verify_ssl": True,
+                "use_curl_cffi": True,
+                "impersonate": "chrome124",
+            }
+            if self._proxy_url:
+                meta["proxy"] = self._proxy_url
             yield scrapy.Request(
                 report["url"],
                 callback=self.parse_report,
-                meta={
-                    "report": report,
-                    "custom_ua": True,
-                    "dont_verify_ssl": True,
-                    "use_curl_cffi": True,
-                    "impersonate": "chrome124",
-                },
+                meta=meta,
                 headers=BLS_HEADERS,
             )
 

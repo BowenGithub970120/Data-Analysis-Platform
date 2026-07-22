@@ -82,14 +82,19 @@ class FegasacruzScrapySpider(BeefBaseMixin, scrapy.Spider):
         seen = set()
         found = 0
 
-        # publiagro 是 WordPress，文章卡片用 article 或 h2.entry-title
-        for card in soup.select("article"):
+        # publiagro.com.bo 不使用 <article> 标签，文章以 h2/h3 标题链接呈现
+        # 选择器策略：先尝试 h3 a（首页结构），再回退到更宽泛的匹配
+        card_candidates = []
+        for sel in ["h3 a", "h2 a", ".entry-title a", "article a"]:
+            found_cards = soup.select(sel)
+            if found_cards:
+                card_candidates = found_cards
+                break
+
+        for a in card_candidates:
             if self._count >= self._get_max_articles():
                 break
 
-            a = card.select_one("h2 a, h3 a, .entry-title a")
-            if not a:
-                continue
             title = a.get_text(strip=True)
             href = a.get("href", "")
             if not title or not href:
@@ -112,15 +117,19 @@ class FegasacruzScrapySpider(BeefBaseMixin, scrapy.Spider):
 
             # 日期（列表页直接读）
             pub_time = ""
-            time_el = card.select_one("time[datetime]")
-            if time_el:
-                pub_time = parse_date_multi(time_el.get("datetime", "") or time_el.get_text())
+            parent = a.find_parent(["div", "article", "li"])
+            if parent:
+                time_el = parent.select_one("time[datetime]")
+                if time_el:
+                    pub_time = parse_date_multi(time_el.get("datetime", "") or time_el.get_text())
             if not pub_time:
                 pub_time = datetime.now().strftime("%Y-%m-%d")
 
             # 摘要（列表页）
-            summ_el = card.select_one(".entry-summary, .excerpt, p")
-            summary_es = summ_el.get_text(strip=True)[:200] if summ_el else ""
+            summary_es = ""
+            if parent:
+                summ_el = parent.select_one(".entry-summary, .excerpt, p")
+                summary_es = summ_el.get_text(strip=True)[:200] if summ_el else ""
 
             self._count += 1
             found += 1
