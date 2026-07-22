@@ -118,8 +118,8 @@ export function useWasdeData(): UseWasdeDataReturn {
     try {
       const data = await getWasdeData({ commodity: selectedCommodity.value })
       wasdeData.value = data
-    } catch (e: any) {
-      error.value = e?.message ?? 'WASDE 数据加载失败'
+    } catch (e: unknown) {
+      error.value = e instanceof Error ? e.message : 'WASDE 数据加载失败'
       wasdeData.value = []
     } finally {
       loading.value = false

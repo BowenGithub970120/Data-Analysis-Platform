@@ -50,7 +50,7 @@ describe('COUNTRY_DB_MAP', () => {
 
 describe('CROSS_SOURCE_FILTERS', () => {
   it('should have filters for all 8 countries', () => {
-    const countries = ['brazil', 'argentina', 'uruguay', 'usa', 'canada', 'australia', 'new_zealand', 'europe']
+    const countries = ['brazil', 'argentina', 'uruguay', 'usa', 'canada', 'australia', 'new_zealand', 'europe'] as const
     for (const c of countries) {
       expect(CROSS_SOURCE_FILTERS[c]).toBeDefined()
       expect(Array.isArray(CROSS_SOURCE_FILTERS[c])).toBe(true)
@@ -65,7 +65,7 @@ describe('CROSS_SOURCE_FILTERS', () => {
   })
 
   it('should have fao_prices filter for brazil/argentina/uruguay/usa/canada/australia/nz', () => {
-    const faoCountries = ['brazil', 'argentina', 'uruguay', 'usa', 'canada', 'australia', 'new_zealand']
+    const faoCountries = ['brazil', 'argentina', 'uruguay', 'usa', 'canada', 'australia', 'new_zealand'] as const
     for (const c of faoCountries) {
       const hasFao = CROSS_SOURCE_FILTERS[c].some((f) => f.sourceDb === 'fao')
       expect(hasFao).toBe(true)
@@ -77,7 +77,7 @@ describe('CROSS_SOURCE_FILTERS', () => {
 
 describe('COUNTRY_META_MAP', () => {
   it('should have meta for all 8 countries', () => {
-    const countries = ['brazil', 'argentina', 'uruguay', 'usa', 'canada', 'australia', 'new_zealand', 'europe']
+    const countries = ['brazil', 'argentina', 'uruguay', 'usa', 'canada', 'australia', 'new_zealand', 'europe'] as const
     for (const c of countries) {
       expect(COUNTRY_META_MAP[c]).toBeDefined()
     }

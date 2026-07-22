@@ -91,8 +91,8 @@ export const useCattleGlobalStore = defineStore(
       try {
         dashboardData[tab] = await loader(displayDateStart.value, displayDateEnd.value)
         dashboardTimestamp[tab] = new Date().toISOString()
-      } catch (e: any) {
-        dashboardError[tab] = e?.message || '数据加载失败'
+      } catch (e: unknown) {
+        dashboardError[tab] = e instanceof Error ? e.message : '数据加载失败'
         dashboardData[tab] = null
       } finally {
         dashboardLoading[tab] = false

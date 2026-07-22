@@ -255,7 +255,7 @@ describe('aggregateCountryData', () => {
   it('should accept null dateStart and dateEnd', async () => {
     await aggregateCountryData('argentina', null, null)
 
-    expect(result => result.countryId).toBeDefined()
+    expect((result: any) => result.countryId).toBeDefined()
   })
 
   it('should work for different country IDs', async () => {

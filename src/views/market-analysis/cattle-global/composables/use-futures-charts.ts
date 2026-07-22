@@ -206,8 +206,8 @@ export function useFuturesCharts() {
         close: row[result.columns.findIndex((c: any) => c.name === 'close')],
         volume: row[result.columns.findIndex((c: any) => c.name === 'volume')],
       }))
-    } catch (e: any) {
-      error.value = e?.message ?? '获取期货数据失败'
+    } catch (e: unknown) {
+      error.value = e instanceof Error ? e.message : '获取期货数据失败'
     } finally {
       loading.value = false
     }

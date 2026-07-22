@@ -18,8 +18,8 @@ export interface AgridataBeefPrice {
   member_state_code: string
   /** 成员国名称，如 "European Union", "Germany" */
   member_state_name: string
-  /** 产品类别：'liveAnimals' 活牛 / 'carcasses' 胴体 */
-  product_category: 'liveAnimals' | 'carcasses'
+  /** 产品类别：'liveAnimals' 活牛 / 'carcasses' 胴体 / 'Young bulls' 等细分 */
+  product_category: string
   /** 产品名称，如 "Adult male indicative price", "Young cattle" */
   product_name: string
   /** 价格起始日期 (YYYY-MM-DD) */
