@@ -39,8 +39,8 @@
       border
       stripe
       height="420"
-      @selection-change="onSelectionChange"
       class="ru-table"
+      @selection-change="onSelectionChange"
     >
       <ElTableColumn type="selection" width="48" />
       <ElTableColumn prop="user_name" label="用户名" min-width="140" />
@@ -74,217 +74,244 @@
 </template>
 
 <script setup lang="ts">
-/**
- * 角色↔用户 双向分配对话框
- *
- * Props:
- *   - mode: 'role2user' | 'user2role'，决定 API 路径
- *   - roleId: 当前操作的 role_id（mode=role2user 时使用）
- *   - userId: 当前操作的 user_id（mode=user2role 时使用）
- *   - roleCode: 用于高亮显示「当前角色」标签
- *
- * 数据流：
- *  1. onOpen → 加载全量用户 + 当前已关联的 user_id
- *  2. 用户勾选 → 本地状态变化
- *  3. onSave → 调用后端批量接口，写入 sys_role_user（同时触发 trg 同步 app_users.roles 数组）
- *
- * 关键设计：
- *  - 双向复用：通过 mode 切换 API，前端代码不重复
- *  - sys_role_user 与 app_users.roles 数组由 trigger 自动同步（见 perm_migration.sql）
- */
-import { ref, computed, nextTick } from "vue";
-import {
-  ElDialog,
-  ElTable,
-  ElTableColumn,
-  ElButton,
-  ElInput,
-  ElTag,
-  ElMessage,
-} from "element-plus";
-import { fetchGetUserList } from "@/api/system/system-manage-users";
-import { supabase } from "@/plugins/supabase";
-import ArtSvgIcon from "@/components/core/base/art-svg-icon/index.vue";
+  /**
+   * 角色↔用户 双向分配对话框
+   *
+   * Props:
+   *   - mode: 'role2user' | 'user2role'，决定 API 路径
+   *   - roleId: 当前操作的 role_id（mode=role2user 时使用）
+   *   - userId: 当前操作的 user_id（mode=user2role 时使用）
+   *   - roleCode: 用于高亮显示「当前角色」标签
+   *
+   * 数据流：
+   *  1. onOpen → 加载全量用户 + 当前已关联的 user_id
+   *  2. 用户勾选 → 本地状态变化
+   *  3. onSave → 调用后端批量接口，写入 sys_role_user（同时触发 trg 同步 app_users.roles 数组）
+   *
+   * 关键设计：
+   *  - 双向复用：通过 mode 切换 API，前端代码不重复
+   *  - sys_role_user 与 app_users.roles 数组由 trigger 自动同步（见 perm_migration.sql）
+   */
+  import { ref, computed, nextTick } from 'vue'
+  import {
+    ElDialog,
+    ElTable,
+    ElTableColumn,
+    ElButton,
+    ElInput,
+    ElTag,
+    ElMessage
+  } from 'element-plus'
+  import { fetchGetUserList } from '@/api/system/system-manage-users'
+  import { supabase } from '@/plugins/supabase'
+  import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue'
 
-interface UserItem {
-  auth_user_id: string;
-  user_name: string;
-  email: string;
-  department?: string;
-  current_role_codes?: string[];
-}
-
-const props = defineProps<{
-  modelValue: boolean;
-  mode: "role2user" | "user2role";
-  roleId?: string;
-  userId?: string;
-  roleCode?: string;
-}>();
-
-const emit = defineEmits<{
-  (e: "update:modelValue", v: boolean): void;
-  (e: "saved"): void;
-}>();
-
-const visible = computed({
-  get: () => props.modelValue,
-  set: (v) => emit("update:modelValue", v),
-});
-
-const title = computed<string>(() =>
-  props.mode === "role2user" ? "分配用户" : "分配角色",
-);
-
-const keyword = ref<string>("");
-const allUsers = ref<UserItem[]>([]);
-const preSelectedIds = ref<Set<string>>(new Set());
-const selectedRows = ref<UserItem[]>([]);
-const saving = ref<boolean>(false);
-
-const tableRef = ref<InstanceType<typeof ElTable>>();
-
-const filteredUsers = computed<UserItem[]>(() => {
-  if (!keyword.value) return allUsers.value;
-  const kw = keyword.value.toLowerCase();
-  return allUsers.value.filter(
-    (u) =>
-      u.user_name?.toLowerCase().includes(kw) ||
-      u.email?.toLowerCase().includes(kw),
-  );
-});
-
-const selectedCount = computed<number>(() => selectedRows.value.length);
-
-function onSelectionChange(rows: UserItem[]): void {
-  selectedRows.value = rows;
-}
-
-async function onOpen(): Promise<void> {
-  keyword.value = "";
-  try {
-    // 复用现有 fetchGetUserList（带分页，从 0 拉前 500 行）
-    const res = await fetchGetUserList({ from: 0, to: 499 } as any);
-    const raw = (res.data || []) as any[];
-    allUsers.value = raw.map((u) => {
-      // app_users.roles 是 jsonb，存 [{roleCode, roleName}, ...]
-      const rolesArr = Array.isArray(u.roles) ? (u.roles as any[]) : [];
-      return {
-        auth_user_id: u.authUserId || u.auth_user_id,
-        user_name: u.userName || u.user_name,
-        email: u.userEmail || u.email,
-        department: u.deptName || u.department,
-        current_role_codes: rolesArr.map((r) => r?.roleCode).filter(Boolean),
-        current_role_objects: rolesArr, // 保留原数组，保存时直接读写
-      };
-    });
-    preSelectedIds.value = new Set(
-      allUsers.value
-        .filter((u) => (u.current_role_codes || []).includes(props.roleCode || ""))
-        .map((u) => u.auth_user_id),
-    );
-    await nextTick();
-    if (tableRef.value && preSelectedIds.value.size > 0) {
-      allUsers.value.forEach((u) => {
-        if (preSelectedIds.value.has(u.auth_user_id)) {
-          tableRef.value?.toggleRowSelection(u, true);
-        }
-      });
-    }
-  } catch (err) {
-    console.error("[role-assign-users-dialog] load failed:", err);
-    ElMessage.error("加载用户失败");
+  interface UserItem {
+    auth_user_id: string
+    user_name: string
+    email: string
+    department?: string
+    current_role_codes?: string[]
+    /** 用户在 sys_role_user 中的 role_id 集合，用于保存时计算增删 */
+    current_role_ids?: Set<string>
   }
-}
 
-function onClose(): void {
-  visible.value = false;
-}
+  const props = defineProps<{
+    modelValue: boolean
+    mode: 'role2user' | 'user2role'
+    roleId?: string
+    userId?: string
+    roleCode?: string
+  }>()
 
-async function onSave(): Promise<void> {
-  saving.value = true;
-  try {
-    // 反查角色 code + name（jsonb 数组存 {roleCode, roleName} 对象）
-    const { data: roleRow } = await supabase
-      .from("roles")
-      .select("id, role_code, role_name")
-      .eq("id", props.roleId!)
-      .single();
-    if (!roleRow) {
-      ElMessage.error("角色不存在");
-      return;
-    }
-    const roleCode = (roleRow as any).role_code as string;
-    const roleName = (roleRow as any).role_name as string;
-    const roleObj = { roleCode, roleName };
+  const emit = defineEmits<{
+    (e: 'update:modelValue', v: boolean): void
+    (e: 'saved'): void
+  }>()
 
-    // 已勾选 = 加；未勾选 = 移除
-    const toAdd = selectedRows.value;
-    const toRemove = allUsers.value.filter(
-      (u) =>
-        preSelectedIds.value.has(u.auth_user_id) &&
-        !selectedRows.value.find((s) => s.auth_user_id === u.auth_user_id),
-    );
+  const visible = computed({
+    get: () => props.modelValue,
+    set: (v) => emit('update:modelValue', v)
+  })
 
-    // 写 jsonb 数组（与项目现状一致：[{roleCode, roleName}, ...]）
-    for (const u of toAdd) {
-      const cur = ((u.current_role_codes as string[]) || []).slice();
-      if (!cur.includes(roleCode)) {
-        // 实际写整个 roleObj，current_role_codes 仅用于预选显示
-        const fullRoles = ((u as any).current_role_objects || []) as any[];
-        if (!fullRoles.find((r) => r?.roleCode === roleCode)) {
-          fullRoles.push(roleObj);
+  const title = computed<string>(() => (props.mode === 'role2user' ? '分配用户' : '分配角色'))
+
+  const keyword = ref<string>('')
+  const allUsers = ref<UserItem[]>([])
+  const preSelectedIds = ref<Set<string>>(new Set())
+  const selectedRows = ref<UserItem[]>([])
+  const saving = ref<boolean>(false)
+
+  const tableRef = ref<InstanceType<typeof ElTable>>()
+
+  const filteredUsers = computed<UserItem[]>(() => {
+    if (!keyword.value) return allUsers.value
+    const kw = keyword.value.toLowerCase()
+    return allUsers.value.filter(
+      (u) => u.user_name?.toLowerCase().includes(kw) || u.email?.toLowerCase().includes(kw)
+    )
+  })
+
+  const selectedCount = computed<number>(() => selectedRows.value.length)
+
+  function onSelectionChange(rows: UserItem[]): void {
+    selectedRows.value = rows
+  }
+
+  async function onOpen(): Promise<void> {
+    keyword.value = ''
+    try {
+      // 1. 加载全量用户列表（复用现有 fetchGetUserList）
+      const res = await fetchGetUserList({ from: 0, to: 499 } as any)
+      const raw = (res.data || []) as any[]
+      const userIds: string[] = raw.map((u: any) => u.authUserId || u.auth_user_id).filter(Boolean)
+
+      // 2. 批量查询 sys_role_user 获取所有用户的角色关联
+
+      const { data: roleUserRows } = (await (supabase
+        .from('sys_role_user' as any)
+        .select('user_id, role_id, roles!inner(role_code)')
+        .in('user_id', userIds) as unknown)) as { data: any[] | null; error: any }
+
+      // 构建 user_id → { role_id set, role_code[] } 的映射
+      const userRoleMap = new Map<string, { roleIds: Set<string>; roleCodes: string[] }>()
+      for (const row of (roleUserRows as any[]) || []) {
+        const uid = row.user_id as string
+        const roleId = row.role_id as string
+        const roleCode = (row.roles as any)?.role_code as string
+        if (!userRoleMap.has(uid)) {
+          userRoleMap.set(uid, { roleIds: new Set(), roleCodes: [] })
         }
-        await supabase
-          .from("app_users")
-          .update({ roles: fullRoles } as any)
-          .eq("auth_user_id", u.auth_user_id);
+        const entry = userRoleMap.get(uid)!
+        entry.roleIds.add(roleId)
+        if (roleCode && !entry.roleCodes.includes(roleCode)) {
+          entry.roleCodes.push(roleCode)
+        }
       }
+
+      // 3. 组装 UserItem
+      allUsers.value = raw.map((u: any) => {
+        const uid = u.authUserId || u.auth_user_id
+        const roleInfo = userRoleMap.get(uid)
+        return {
+          auth_user_id: uid,
+          user_name: u.userName || u.user_name,
+          email: u.userEmail || u.email,
+          department: u.deptName || u.department,
+          current_role_codes: roleInfo?.roleCodes || [],
+          current_role_ids: roleInfo?.roleIds || new Set()
+        }
+      })
+
+      // 4. 预选：当前 roleCode 匹配的用户
+      preSelectedIds.value = new Set(
+        allUsers.value
+          .filter((u) => (u.current_role_codes || []).includes(props.roleCode || ''))
+          .map((u) => u.auth_user_id)
+      )
+      await nextTick()
+      if (tableRef.value && preSelectedIds.value.size > 0) {
+        allUsers.value.forEach((u) => {
+          if (preSelectedIds.value.has(u.auth_user_id)) {
+            tableRef.value?.toggleRowSelection(u, true)
+          }
+        })
+      }
+    } catch (err) {
+      console.error('[role-assign-users-dialog] load failed:', err)
+      ElMessage.error('加载用户失败')
     }
-    for (const u of toRemove) {
-      const fullRoles = ((u as any).current_role_objects || []) as any[];
-      const next = fullRoles.filter((r) => r?.roleCode !== roleCode);
-      await supabase
-        .from("app_users")
-        .update({ roles: next } as any)
-        .eq("auth_user_id", u.auth_user_id);
-    }
-    ElMessage.success(`已更新 ${toAdd.length + toRemove.length} 个用户`);
-    emit("saved");
-    onClose();
-  } catch (err) {
-    console.error("[role-assign-users-dialog] save failed:", err);
-    ElMessage.error("保存失败");
-  } finally {
-    saving.value = false;
   }
-}
+
+  function onClose(): void {
+    visible.value = false
+  }
+
+  async function onSave(): Promise<void> {
+    saving.value = true
+    try {
+      if (!props.roleId) {
+        ElMessage.error('缺少角色 ID')
+        return
+      }
+
+      // 已勾选 = 加角色；已预选但未勾选 = 移除角色
+      const selectedIds = new Set(selectedRows.value.map((s) => s.auth_user_id))
+      const toAdd = selectedRows.value.filter((u) => !preSelectedIds.value.has(u.auth_user_id))
+      const toRemove = allUsers.value.filter(
+        (u) => preSelectedIds.value.has(u.auth_user_id) && !selectedIds.has(u.auth_user_id)
+      )
+
+      // 为 toAdd 用户插入 sys_role_user 行（跳过已有关联的）
+      if (toAdd.length > 0) {
+        const addInserts: { user_id: string; role_id: string }[] = []
+        for (const u of toAdd) {
+          if (!u.current_role_ids?.has(props.roleId)) {
+            addInserts.push({ user_id: u.auth_user_id, role_id: props.roleId })
+          }
+        }
+        if (addInserts.length > 0) {
+          const { error: insertErr } = (await (supabase
+            .from('sys_role_user' as any)
+            .insert(addInserts) as unknown)) as { error: any }
+          if (insertErr) throw insertErr
+        }
+      }
+
+      // 为 toRemove 用户删除 sys_role_user 行
+      if (toRemove.length > 0) {
+        const removeUserIds = toRemove.map((u) => u.auth_user_id)
+
+        const { error: deleteErr } = (await (supabase
+          .from('sys_role_user' as any)
+          .delete()
+          .eq('role_id', props.roleId)
+          .in('user_id', removeUserIds) as unknown)) as { error: any }
+        if (deleteErr) throw deleteErr
+      }
+
+      ElMessage.success(`已更新 ${toAdd.length + toRemove.length} 个用户`)
+      emit('saved')
+      onClose()
+    } catch (err) {
+      console.error('[role-assign-users-dialog] save failed:', err)
+      ElMessage.error('保存失败')
+    } finally {
+      saving.value = false
+    }
+  }
 </script>
 
 <style scoped lang="scss">
-.ru-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-.ru-search {
-  flex: 1;
-}
-.ru-counter {
-  font-size: 13px;
-  color: var(--text-secondary, #606266);
-  b {
-    color: var(--el-color-primary, #409eff);
+  .ru-toolbar {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 12px;
   }
-}
-.ru-table {
-  width: 100%;
-}
-.ru-role-tag {
-  margin-right: 4px;
-}
-.ru-muted {
-  color: var(--text-muted, #c0c4cc);
-}
+
+  .ru-search {
+    flex: 1;
+  }
+
+  .ru-counter {
+    font-size: 13px;
+    color: var(--text-secondary, #606266);
+
+    b {
+      color: var(--el-color-primary, #409eff);
+    }
+  }
+
+  .ru-table {
+    width: 100%;
+  }
+
+  .ru-role-tag {
+    margin-right: 4px;
+  }
+
+  .ru-muted {
+    color: var(--text-muted, #c0c4cc);
+  }
 </style>
