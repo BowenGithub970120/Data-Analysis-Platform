@@ -447,6 +447,67 @@ export const EUROPE_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCountryS
 )
 
 /**
+ * 工厂函数：生成仅含贸易流向 section 的最小化链段配置
+ *
+ * 适用于只有 Comtrade 贸易数据的新增国家（Mexico / Paraguay / India / Japan / Korea / South Africa）。
+ * 与 createGenericCountrySections 不同，该函数不包含饲料/养殖/屠宰/消费段。
+ */
+function createTradeOnlyCountrySections(countryId: string): ChainSectionConfig[] {
+  return markRaw([
+    {
+      key: 'trade-flow',
+      chain: 'trade-flow' as ChainType,
+      title: 'S5 出口',
+      defaultOpen: true,
+      component: CountryTradeSection,
+      props: { countryId, chainTitle: 'S5 出口' }
+    }
+  ])
+}
+
+/**
+ * Mexico 贸易段（仅 Comtrade 数据）
+ */
+export const MEXICO_CHAIN_SECTIONS: ChainSectionConfig[] = createTradeOnlyCountrySections(
+  TAB_KEYS.MEXICO
+)
+
+/**
+ * Paraguay 贸易段（仅 Comtrade 数据）
+ */
+export const PARAGUAY_CHAIN_SECTIONS: ChainSectionConfig[] = createTradeOnlyCountrySections(
+  TAB_KEYS.PARAGUAY
+)
+
+/**
+ * India 贸易段（仅 Comtrade 数据）
+ */
+export const INDIA_CHAIN_SECTIONS: ChainSectionConfig[] = createTradeOnlyCountrySections(
+  TAB_KEYS.INDIA
+)
+
+/**
+ * Japan 贸易段（仅 Comtrade 数据）
+ */
+export const JAPAN_CHAIN_SECTIONS: ChainSectionConfig[] = createTradeOnlyCountrySections(
+  TAB_KEYS.JAPAN
+)
+
+/**
+ * Korea 贸易段（仅 Comtrade 数据）
+ */
+export const KOREA_CHAIN_SECTIONS: ChainSectionConfig[] = createTradeOnlyCountrySections(
+  TAB_KEYS.KOREA
+)
+
+/**
+ * South Africa 贸易段（仅 Comtrade 数据）
+ */
+export const SOUTH_AFRICA_CHAIN_SECTIONS: ChainSectionConfig[] = createTradeOnlyCountrySections(
+  TAB_KEYS.SOUTH_AFRICA
+)
+
+/**
  * 气候 6 段（v2.0 重组：概览 → 热带信号 → 年代际背景 → 遥相关 → 高频监测 → 历史类比）
  * 移除 background/iod/regional/amplifier，新增 tropical/decadal/teleconnection
  */

@@ -73,7 +73,8 @@ export function useCountryLineChart(
     const months = allMonths.filter((m) => timelineMonthSet.has(m))
 
     const totalTriplet = buildLineTriplet('total_import', months, totalTimeline, {
-      lineWidth: 3.5
+      lineWidth: 3.5,
+      showFitted: store.chartShowFittedLines
     })
 
     const forecastData0 = totalTriplet[2]?.data as (number | null)[] | undefined
@@ -97,7 +98,10 @@ export function useCountryLineChart(
       )
       const timelineSet = new Set(timeline.map((p) => p.month))
       const alignedMonths = months.filter((m) => timelineSet.has(m))
-      return buildLineTriplet(key, alignedMonths, timeline, { lineWidth: 2 })
+      return buildLineTriplet(key, alignedMonths, timeline, {
+        lineWidth: 2,
+        showFitted: store.chartShowFittedLines
+      })
     })
 
     // ── DataZoom ────────────────────────────────────────────────
@@ -280,7 +284,11 @@ export function useCountryLineChart(
   }
 
   // ── 响应式刷新 ────────────────────────────────────────────────
-  watch(monthsRef, () => refreshCountryLineChart(), { deep: false })
+  watch(
+    [monthsRef, () => store.chartShowFittedLines],
+    () => refreshCountryLineChart(),
+    { deep: false }
+  )
 
   // ── 清理 ──────────────────────────────────────────────────────
   onUnmounted(() => {

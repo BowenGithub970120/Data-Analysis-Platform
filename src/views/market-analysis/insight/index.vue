@@ -9,6 +9,13 @@
             <button
               class="settings-trigger"
               type="button"
+              @click="store.exogDialogVisible = true"
+            >
+              查看外部变量
+            </button>
+            <button
+              class="settings-trigger"
+              type="button"
               @click="store.settingsPanelVisible = true"
             >
               统一设置
@@ -288,6 +295,9 @@
 
       <!-- 统一设置面板（合并预测设置 + 季节设置 + 运行参数） -->
       <InsightSettingsPanel v-model:visible="store.settingsPanelVisible" @saved="onSettingsSaved" />
+
+      <!-- 外部变量查看弹窗 -->
+      <ExogVariablesDialog />
     </div>
   </div>
 </template>
@@ -305,6 +315,7 @@
   import InsightOverviewTab from './components/InsightOverviewTab.vue'
   import InsightDiagnosticTab from './components/InsightDiagnosticTab.vue'
   import InsightSettingsPanel from './components/InsightSettingsPanel.vue'
+  import ExogVariablesDialog from './components/ExogVariablesDialog.vue'
 
   defineOptions({ name: 'MarketInsight' })
 

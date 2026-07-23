@@ -318,6 +318,30 @@ class _Settings(BaseSettings):
         return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_uruguay.db"
 
     @property
+    def DB_PATH_MEXICO(self) -> Path:
+        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_mexico.db"
+
+    @property
+    def DB_PATH_PARAGUAY(self) -> Path:
+        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_paraguay.db"
+
+    @property
+    def DB_PATH_INDIA(self) -> Path:
+        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_india.db"
+
+    @property
+    def DB_PATH_JAPAN(self) -> Path:
+        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_japan.db"
+
+    @property
+    def DB_PATH_KOREA(self) -> Path:
+        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_korea.db"
+
+    @property
+    def DB_PATH_SOUTH_AFRICA(self) -> Path:
+        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_south_africa.db"
+
+    @property
     def DB_PATH_CLIMATE(self) -> Path:
         return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_climate.db"
 
@@ -384,6 +408,23 @@ class _Settings(BaseSettings):
             "pasture_weather_125": self.DB_PATH_CLIMATE,
             # Agridata EU 价格 → cattle_europe.db（与 Eurostat 共用）
             "agridata": self.DB_PATH_EUROPE,
+            # Phase 1: AMS LMR 活牛强制报告价格 → cattle_usa.db
+            "ams_lmr": self.DB_PATH_MARS,
+            # Phase 1: World Bank Pink Sheet → cattle_climate.db
+            "wb_pink_sheet": self.DB_PATH_CLIMATE,
+            # Phase 1: IMF WEO 宏观 → cattle_global.db
+            "imf_weo": self.DB_PATH_CATTLE_GLOBAL,
+            # Phase 2: FAS GATS 贸易 → cattle_usa.db
+            "fas_gats": self.DB_PATH_USA,
+            # Phase 2: FAS PSD Wrapper → cattle_global.db (由 GlobalPsdRepository 管理)
+            "fas_psd": self.DB_PATH_CATTLE_GLOBAL,
+            # Phase 3: 6 个新国家独立 DB
+            "mexico": self.DB_PATH_MEXICO,
+            "paraguay": self.DB_PATH_PARAGUAY,
+            "india": self.DB_PATH_INDIA,
+            "japan": self.DB_PATH_JAPAN,
+            "korea": self.DB_PATH_KOREA,
+            "south_africa": self.DB_PATH_SOUTH_AFRICA,
         }
 
     # ━━━ 缓存 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

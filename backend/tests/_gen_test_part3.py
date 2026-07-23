@@ -1,7 +1,9 @@
 #!/usr/bin/env python
 """Generate and append additional sktime tests to the test file."""
 
-TEST_FILE = "c:/Users/Scarcity/Desktop/art-supabase-pro-master/backend/tests/test_services_sktime_boost.py"
+from pathlib import Path
+
+TEST_FILE = str(Path(__file__).resolve().parent / "test_services_sktime_boost.py")
 
 content = ""
 content += "\n\n"

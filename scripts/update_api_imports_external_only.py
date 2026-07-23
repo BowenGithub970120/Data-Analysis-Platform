@@ -6,7 +6,7 @@
 
 from pathlib import Path
 
-base_path = Path(r"c:\Users\Scarcity\Desktop\art-supabase-pro-master\src")
+base_path = Path(__file__).resolve().parent.parent / "src"
 
 # 检查 api 目录中的文件是否仍然在根目录
 api_path = base_path / "api"

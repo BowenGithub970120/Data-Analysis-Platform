@@ -370,6 +370,8 @@ export interface CountryModelDetail {
   residuals?: number[] | null
   /** 模型预测值（供诊断Tab深度图表） */
   predictions?: number[] | null
+  /** 最优模型使用的外部变量列名列表（仅 ARIMAX/SARIMAX 有值） */
+  exog_columns?: string[]
 }
 
 export interface MarketInsightBacktestRow {

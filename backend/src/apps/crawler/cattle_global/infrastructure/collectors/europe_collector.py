@@ -28,7 +28,11 @@ class EuropeCollector(BaseCollector):
         "euro_meat_prod",
         "euro_milk",
         "euro_slaughter",
+        "euro_price_idx",
+        "euro_crop_price",
+        "euro_meat_balance",
     ]
+    # NOTE: v2.1 新增表: euro_price_idx (牛肉价格指数), euro_crop_price (饲料原料价格)
     # NOTE: Dropped tables (dimension tables not needed, stale data, or adapter not implemented):
     # euro_animal_dim, euro_cattle_herds, euro_dairy_dim, euro_fatprot,
     # euro_geo_dim, euro_meat_dim, euro_milk_price, euro_pig_herds

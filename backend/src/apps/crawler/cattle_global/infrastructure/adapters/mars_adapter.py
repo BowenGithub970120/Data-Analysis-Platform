@@ -4,14 +4,18 @@
 - v3.1 Public: https://marsapi.ams.usda.gov/services/v3.1/public/ (无需 API Key)
 - v1.2 Authenticated: https://marsapi.ams.usda.gov/services/v1.2/ (需要 API Key)
 
-拉取 4 个 Slug：
+拉取 8 个 Slug（v2.1 从 4 个扩展到 8 个）：
 - ams_2454: Boxed Beef Cutout (箱装牛肉切块价格)
-- ams_2907: Feeder Cattle (育肥牛拍卖价格)
+- ams_2455: National Weekly Boxed Beef Cutout & Boxed Beef Cuts (按切块细分: Chuck/Round/Loin/Rib + Choice/Select)
+- ams_2907: Feeder Cattle Auction (育肥牛拍卖价格)
+- ams_2458: National Weekly Feeder & Stocker Cattle Summary (按体重段育肥牛)
 - ams_2449: Weekly Slaughter (周度屠宰)
+- ams_2495: National Weekly Direct Slaughter Cattle (直接屠宰牛交易)
 - ams_2494: Feedlot Cost (育肥成本)
+- ams_2460: National Daily Cattle & Beef Summary (每日活牛交易汇总)
 
 写入 cattle_usa.db 的 mars_boxed_beef / mars_feeder_cattle /
-mars_weekly_slaughter / mars_feedlot_cost。
+mars_weekly_slaughter / mars_feedlot_cost + mars_direct_slaughter / mars_daily_summary。
 
 环境变量（可选）：
 - MARS_API_KEY: MARS API v1.2 密钥（不设置则仅使用 public v3.1 + ERS fallback）
@@ -52,10 +56,22 @@ MARS_SLUGS: list[dict[str, str]] = [
         "desc": "Boxed Beef Cutout (箱装牛肉切块)",
     },
     {
+        "slug": "ams_2455",
+        "name": "boxed_beef_cuts",
+        "table": "mars_boxed_beef",
+        "desc": "National Weekly Boxed Beef Cutout & Boxed Beef Cuts (按切块细分: Choice/Select + Chuck/Round/Loin/Rib)",
+    },
+    {
         "slug": "ams_2907",
         "name": "feeder_cattle",
         "table": "mars_feeder_cattle",
         "desc": "Feeder Cattle Auction (育肥牛拍卖)",
+    },
+    {
+        "slug": "ams_2458",
+        "name": "feeder_stocker",
+        "table": "mars_feeder_cattle",
+        "desc": "National Weekly Feeder & Stocker Cattle Summary (按体重段育肥牛)",
     },
     {
         "slug": "ams_2449",
@@ -64,10 +80,22 @@ MARS_SLUGS: list[dict[str, str]] = [
         "desc": "Weekly Slaughter (周度屠宰)",
     },
     {
+        "slug": "ams_2495",
+        "name": "direct_slaughter",
+        "table": "mars_direct_slaughter",
+        "desc": "National Weekly Direct Slaughter Cattle (直接屠宰牛交易)",
+    },
+    {
         "slug": "ams_2494",
         "name": "feedlot_cost",
         "table": "mars_feedlot_cost",
         "desc": "Feedlot Cost (育肥成本)",
+    },
+    {
+        "slug": "ams_2460",
+        "name": "daily_summary",
+        "table": "mars_daily_summary",
+        "desc": "National Daily Cattle & Beef Summary (每日活牛交易汇总)",
     },
 ]
 
@@ -160,6 +188,50 @@ CREATE TABLE IF NOT EXISTS mars_feedlot_cost (
 )
 """
 
+# v2.1 新增表: Direct Slaughter (直接屠宰牛交易)
+_MARS_DIRECT_SLAUGHTER_DDL: str = """
+CREATE TABLE IF NOT EXISTS mars_direct_slaughter (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    report_date TEXT NOT NULL,
+    slug_id TEXT NOT NULL DEFAULT 'ams_2495',
+    slug_name TEXT NOT NULL DEFAULT '',
+    report_title TEXT,
+    published_at TEXT,
+    report_begin_date TEXT,
+    report_end_date TEXT,
+    category TEXT NOT NULL DEFAULT '',
+    price_type TEXT NOT NULL DEFAULT '',
+    price_dollars_per_cwt REAL,
+    head_count INTEGER DEFAULT 0,
+    avg_weight_lbs REAL,
+    change_prev_week REAL,
+    change_prev_year REAL,
+    inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(report_date, category, price_type)
+)
+"""
+
+# v2.1 新增表: Daily Summary (每日活牛交易汇总)
+_MARS_DAILY_SUMMARY_DDL: str = """
+CREATE TABLE IF NOT EXISTS mars_daily_summary (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    report_date TEXT NOT NULL,
+    slug_id TEXT NOT NULL DEFAULT 'ams_2460',
+    slug_name TEXT NOT NULL DEFAULT '',
+    report_title TEXT,
+    published_at TEXT,
+    report_begin_date TEXT,
+    report_end_date TEXT,
+    category TEXT NOT NULL DEFAULT '',
+    state TEXT NOT NULL DEFAULT '',
+    head_count INTEGER DEFAULT 0,
+    avg_price_dollars_per_cwt REAL,
+    avg_weight_lbs REAL,
+    inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(report_date, category, state)
+)
+"""
+
 # ━━━ 主函数 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
@@ -196,11 +268,13 @@ async def fetch_mars(source_db_path: str) -> dict[str, int]:
     conn.row_factory = sqlite3.Row
 
     try:
-        # 确保全部 4 张表存在
+        # 确保全部表存在（含 v2.1 新增表）
         conn.execute(_MARS_BOXED_BEEF_DDL)
         conn.execute(_MARS_FEEDER_CATTLE_DDL)
         conn.execute(_MARS_WEEKLY_SLAUGHTER_DDL)
         conn.execute(_MARS_FEEDLOT_COST_DDL)
+        conn.execute(_MARS_DIRECT_SLAUGHTER_DDL)
+        conn.execute(_MARS_DAILY_SUMMARY_DDL)
         conn.commit()
 
         # ━━ 阶段 1: MARS API (v1.2 with key or v3.1 public) ━━━━━━━━━━━━━━
@@ -492,6 +566,10 @@ def _insert_by_table(
         _insert_weekly_slaughter(conn, item, slug_id, slug_name)
     elif table == "mars_feedlot_cost":
         _insert_feedlot_cost(conn, item, slug_id, slug_name)
+    elif table == "mars_direct_slaughter":
+        _insert_direct_slaughter(conn, item, slug_id, slug_name)
+    elif table == "mars_daily_summary":
+        _insert_daily_summary(conn, item, slug_id, slug_name)
     else:
         logger.warning("MARS: unknown table %s, skipping insert", table)
 
@@ -706,6 +784,90 @@ def _insert_feedlot_cost(
             cost_per_cwt,
             change_prev_week,
             change_prev_year,
+        ),
+    )
+
+
+# v2.1 新增: Direct Slaughter 插入
+def _insert_direct_slaughter(
+    conn: sqlite3.Connection,
+    item: dict[str, Any],
+    slug_id: str,
+    slug_name: str,
+) -> None:
+    """插入一条 Direct Slaughter Cattle 记录。"""
+    report_date: str = _safe_str(item.get("report_date", ""))
+    category: str = _safe_str(item.get("category", "") or item.get("class", ""))
+    price_type: str = _safe_str(item.get("price_type", "") or item.get("type", ""))
+    price: float | None = _safe_float(item.get("price_dollars_per_cwt") or item.get("price"))
+    head_count: int = _safe_int(item.get("head_count", 0))
+    avg_weight: float | None = _safe_float(item.get("avg_weight_lbs") or item.get("avg_weight"))
+    change_prev_week: float | None = _safe_float(item.get("change_prev_week"))
+    change_prev_year: float | None = _safe_float(item.get("change_prev_year"))
+
+    report_title: str = _safe_str(item.get("report_title", ""))
+    published_at: str = _safe_str(item.get("published_at", ""))
+    report_begin_date: str = _safe_str(item.get("report_begin_date", ""))
+    report_end_date: str = _safe_str(item.get("report_end_date", ""))
+
+    if not report_date or not category:
+        raise ValueError(f"Missing required fields: report_date={report_date}, category={category}")
+
+    conn.execute(
+        """
+        INSERT OR IGNORE INTO mars_direct_slaughter (
+            report_date, slug_id, slug_name, report_title, published_at,
+            report_begin_date, report_end_date,
+            category, price_type,
+            price_dollars_per_cwt, head_count, avg_weight_lbs,
+            change_prev_week, change_prev_year
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            report_date, slug_id, slug_name, report_title, published_at,
+            report_begin_date, report_end_date,
+            category, price_type, price, head_count, avg_weight,
+            change_prev_week, change_prev_year,
+        ),
+    )
+
+
+# v2.1 新增: Daily Summary 插入
+def _insert_daily_summary(
+    conn: sqlite3.Connection,
+    item: dict[str, Any],
+    slug_id: str,
+    slug_name: str,
+) -> None:
+    """插入一条 Daily Cattle & Beef Summary 记录。"""
+    report_date: str = _safe_str(item.get("report_date", ""))
+    category: str = _safe_str(item.get("category", "") or item.get("report_type", ""))
+    state: str = _safe_str(item.get("state", ""))
+    head_count: int = _safe_int(item.get("head_count", 0))
+    avg_price: float | None = _safe_float(item.get("avg_price_dollars_per_cwt") or item.get("avg_price"))
+    avg_weight: float | None = _safe_float(item.get("avg_weight_lbs") or item.get("avg_weight"))
+
+    report_title: str = _safe_str(item.get("report_title", ""))
+    published_at: str = _safe_str(item.get("published_at", ""))
+    report_begin_date: str = _safe_str(item.get("report_begin_date", ""))
+    report_end_date: str = _safe_str(item.get("report_end_date", ""))
+
+    if not report_date or not category:
+        raise ValueError(f"Missing required fields: report_date={report_date}, category={category}")
+
+    conn.execute(
+        """
+        INSERT OR IGNORE INTO mars_daily_summary (
+            report_date, slug_id, slug_name, report_title, published_at,
+            report_begin_date, report_end_date,
+            category, state,
+            head_count, avg_price_dollars_per_cwt, avg_weight_lbs
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            report_date, slug_id, slug_name, report_title, published_at,
+            report_begin_date, report_end_date,
+            category, state, head_count, avg_price, avg_weight,
         ),
     )
 

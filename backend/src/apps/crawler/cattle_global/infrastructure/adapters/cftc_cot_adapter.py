@@ -1,20 +1,27 @@
 """CFTC COT 持仓报告采集适配器。
 
-数据来源：CFTC Commitments of Traders (COT) Disaggregated Futures
+数据来源：CFTC Commitments of Traders (COT) Reports
 频率：每周五下午发布，覆盖截止到周二的数据
 
-活牛期货：commodity_code = "057" (Live Cattle, CSV中为 "057 " 含尾随空格)
-育肥牛期货：commodity_code = "061" (Feeder Cattle, CSV中为 "061 " 含尾随空格)
+报告类型：
+- Disaggregated Futures (fut_disagg): 按交易者类型拆分 (Producer/Merchant, Managed Money, Other)
+- Legacy Futures (fut_legacy): 传统分类 (Commercial, Non-Commercial, Non-Reportable)
+- Futures+Options Combined (FutPlusOption): 期货+期权合并持仓
+
+活牛期货：commodity_code = "057" (Live Cattle)
+育肥牛期货：commodity_code = "061" (Feeder Cattle)
 
 输出表：cattle_usa.db / cftc_cot
 
 2026-07-15 修复：
-- CFTC 旧 URL (dea_fut_disaggregated_xls_2026.zip_data_csv.csv) → 404
-- 改为新 URL (fut_disagg_txt_2026.zip) — ZIP 内包含 f_year.txt (CSV)
-- 列名更新: Report_Date_as_MM_DD_YYYY → Report_Date_as_YYYY-MM-DD
-- FuturesOnly_or_Combined → FutOnly_or_Combined
-- CFTC commodity codes 修复：新格式为 3 字符 + 尾随空格 ("057 " → "057")
-- FutOnly_or_Combined 值修复："FUT ONLY" → "FutOnly"
+- CFTC 旧 URL → 404，改为新 URL (fut_disagg_txt_2026.zip)
+- 列名更新 + commodity codes 修复
+
+2026-07-22 增强：
+- +FutPlusOption 合并行采集 (新增 report_type 字段区分 FutOnly/FutPlusOption)
+- +Legacy COT 报告 (fut_legacy_txt) 并行采集
+- +Open Interest 周变化 (open_interest, change_oi)
+- DDL 含迁移逻辑: 新增列 + 更新 UNIQUE 约束
 """
 
 from __future__ import annotations
@@ -31,16 +38,15 @@ logger = logging.getLogger(__name__)
 
 SOURCE = "cftc_cot"
 
-# CFTC commodity codes in the new format are 3-char with trailing space
-# ("057 " for Live Cattle, "061 " for Feeder Cattle)
-# The adapter strips and matches against these canonical 3-char codes
+# CFTC commodity codes
 CFTC_FUTURES = {
     "057": "Live Cattle",
     "061": "Feeder Cattle",
 }
 
-# CFTC 年度 CSV 下载 URL（ZIP 压缩包，内含 f_year.txt）
-CFTC_ZIP_URL = "https://www.cftc.gov/files/dea/history/fut_disagg_txt_2026.zip"
+# CFTC 年度 ZIP 下载 URL
+CFTC_DISAGG_URL = "https://www.cftc.gov/files/dea/history/fut_disagg_txt_2026.zip"
+CFTC_LEGACY_URL = "https://www.cftc.gov/files/dea/history/fut_legacy_txt_2026.zip"
 
 
 async def fetch_cftc_cot(source_db_path: str) -> dict:
@@ -71,6 +77,8 @@ async def fetch_cftc_cot(source_db_path: str) -> dict:
             report_date TEXT NOT NULL,
             commodity_code TEXT NOT NULL,
             commodity_name TEXT,
+            report_type TEXT NOT NULL DEFAULT 'FutOnly',
+            source_report TEXT NOT NULL DEFAULT 'disaggregated',
             prod_merc_long REAL,
             prod_merc_short REAL,
             managed_money_long REAL,
@@ -80,86 +88,122 @@ async def fetch_cftc_cot(source_db_path: str) -> dict:
             other_rept_short REAL,
             total_long REAL,
             total_short REAL,
+            open_interest REAL,
+            change_oi REAL,
             conc_gross_le4_long REAL,
             conc_gross_se4_short REAL,
-            UNIQUE(report_date, commodity_code)
+            UNIQUE(report_date, commodity_code, report_type, source_report)
         )
     """)
+    # 迁移：为旧表添加可能缺失的列
+    _migrate_cftc_cot_schema(conn)
     conn.commit()
 
     try:
-        logger.info("CFTC COT: downloading %s", CFTC_ZIP_URL)
-
         timeout = aiohttp.ClientTimeout(total=60, connect=30)
         headers = {"User-Agent": "Mozilla/5.0 (compatible; cattle-global/1.0)"}
 
         async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
-            async with session.get(CFTC_ZIP_URL) as resp:
-                if resp.status != 200:
-                    logger.error("CFTC COT: HTTP %d from %s", resp.status, CFTC_ZIP_URL)
-                    conn.close()
-                    return {"inserted": 0, "skipped": 0, "errors": 1}
-                zip_data = await resp.read()
+            # 1. Disaggregated 报告 (FutOnly + FutPlusOption)
+            total_inserted += await _fetch_cftc_zip(
+                session, conn, CFTC_DISAGG_URL, "disaggregated"
+            )
+            # 2. Legacy 报告 (Commercial/Non-Commercial 分类)
+            total_inserted += await _fetch_cftc_zip(
+                session, conn, CFTC_LEGACY_URL, "legacy"
+            )
 
-        # 解压 ZIP，读取 f_year.txt
-        with zipfile.ZipFile(io.BytesIO(zip_data)) as zf:
-            csv_filename = "f_year.txt"
-            if csv_filename not in zf.namelist():
-                # 回退：使用 ZIP 中第一个文件
-                csv_filename = zf.namelist()[0]
-                logger.info("CFTC COT: using %s from ZIP", csv_filename)
-            csv_text = zf.read(csv_filename).decode("utf-8", errors="replace")
+    except Exception as exc:
+        logger.exception("CFTC COT: %s", exc)
+        total_errors += 1
 
-        logger.info("CFTC COT: downloaded ZIP (%d bytes), CSV (%d chars)", len(zip_data), len(csv_text))
+    finally:
+        conn.close()
 
-        # 解析 CSV
-        reader = csv.DictReader(io.StringIO(csv_text))
+    return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
 
-        count = 0
-        seen = set()
 
-        for row in reader:
-            # 只处理活牛和育肥牛
-            # CFTC commodity codes are 3-char with trailing space: "057 ", "061 "
-            comm_code = row.get("CFTC_Commodity_Code", "").strip().strip('"')
-            if comm_code not in CFTC_FUTURES:
+async def _fetch_cftc_zip(
+    session: aiohttp.ClientSession,
+    conn: sqlite3.Connection,
+    url: str,
+    source_report: str,
+) -> int:
+    """下载并解析一个 CFTC ZIP 文件，写入 cftc_cot 表。
+
+    Args:
+        session: aiohttp 会话
+        conn: SQLite 连接
+        url: CFTC ZIP 下载 URL
+        source_report: 报告来源标识 ("disaggregated" | "legacy")
+
+    Returns:
+        成功写入的行数
+    """
+    logger.info("CFTC COT [%s]: downloading %s", source_report, url)
+
+    async with session.get(url) as resp:
+        if resp.status != 200:
+            logger.warning("CFTC COT [%s]: HTTP %d", source_report, resp.status)
+            return 0
+        zip_data = await resp.read()
+
+    with zipfile.ZipFile(io.BytesIO(zip_data)) as zf:
+        csv_filename = "f_year.txt"
+        if csv_filename not in zf.namelist():
+            csv_filename = zf.namelist()[0]
+            logger.info("CFTC COT [%s]: using %s from ZIP", source_report, csv_filename)
+        csv_text = zf.read(csv_filename).decode("utf-8", errors="replace")
+
+    logger.info(
+        "CFTC COT [%s]: downloaded ZIP (%d bytes), CSV (%d chars)",
+        source_report, len(zip_data), len(csv_text),
+    )
+
+    reader = csv.DictReader(io.StringIO(csv_text))
+    count = 0
+    seen = set()
+
+    for row in reader:
+        comm_code = row.get("CFTC_Commodity_Code", "").strip().strip('"')
+        if comm_code not in CFTC_FUTURES:
+            continue
+
+        report_date = row.get("Report_Date_as_YYYY-MM-DD", "").strip().strip('"')
+        if not report_date:
+            continue
+
+        if source_report == "disaggregated":
+            parsed = _parse_disaggregated_row(row, report_date, comm_code)
+        else:
+            parsed = _parse_legacy_row(row, report_date, comm_code)
+
+        if parsed is None:
+            continue
+
+        # 采集 FutOnly 和 FutPlusOption 两种类型
+        for report_type in ("FutOnly", "FutPlusOption"):
+            row_data = parsed(report_type)
+            if row_data is None:
                 continue
 
-            # 只处理 "FutOnly" 行（不是 "FutPlusOption" 合并行）
-            fut_opt = row.get("FutOnly_or_Combined", "").strip().strip('"')
-            if fut_opt != "FutOnly":
-                continue
-
-            # 新版格式：Report_Date_as_YYYY-MM-DD (已是 ISO 格式)
-            report_date = row.get("Report_Date_as_YYYY-MM-DD", "").strip().strip('"')
-            if not report_date:
-                continue
-
-            key = (report_date, comm_code)
+            key = (report_date, comm_code, report_type, source_report)
             if key in seen:
                 continue
             seen.add(key)
 
-            def get_float(field: str) -> float | None:
-                v = row.get(field, "").strip().strip('"').replace(",", "")
-                if not v:
-                    return None
-                try:
-                    return float(v)
-                except (ValueError, TypeError):
-                    return None
-
             conn.execute(
                 """
                 INSERT INTO cftc_cot
-                (report_date, commodity_code, commodity_name,
+                (report_date, commodity_code, commodity_name, report_type, source_report,
                  prod_merc_long, prod_merc_short,
                  managed_money_long, managed_money_short, managed_money_spread,
                  other_rept_long, other_rept_short,
-                 total_long, total_short,
+                 total_long, total_short, open_interest, change_oi,
                  conc_gross_le4_long, conc_gross_se4_short)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(report_date, commodity_code) DO UPDATE SET
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(report_date, commodity_code, report_type, source_report)
+                DO UPDATE SET
                     commodity_name=excluded.commodity_name,
                     prod_merc_long=excluded.prod_merc_long,
                     prod_merc_short=excluded.prod_merc_short,
@@ -170,6 +214,8 @@ async def fetch_cftc_cot(source_db_path: str) -> dict:
                     other_rept_short=excluded.other_rept_short,
                     total_long=excluded.total_long,
                     total_short=excluded.total_short,
+                    open_interest=excluded.open_interest,
+                    change_oi=excluded.change_oi,
                     conc_gross_le4_long=excluded.conc_gross_le4_long,
                     conc_gross_se4_short=excluded.conc_gross_se4_short
                 """,
@@ -177,30 +223,126 @@ async def fetch_cftc_cot(source_db_path: str) -> dict:
                     report_date,
                     comm_code,
                     CFTC_FUTURES[comm_code],
-                    get_float("Prod_Merc_Positions_Long_All"),
-                    get_float("Prod_Merc_Positions_Short_All"),
-                    get_float("M_Money_Positions_Long_All"),
-                    get_float("M_Money_Positions_Short_All"),
-                    get_float("M_Money_Positions_Spread_All"),
-                    get_float("Other_Rept_Positions_Long_All"),
-                    get_float("Other_Rept_Positions_Short_All"),
-                    get_float("Tot_Rept_Positions_Long_All"),
-                    get_float("Tot_Rept_Positions_Short_All"),
-                    get_float("Conc_Gross_LE_4_TDR_Long_All"),
-                    get_float("Conc_Gross_LE_4_TDR_Short_All"),
+                    report_type,
+                    source_report,
+                    row_data.get("prod_merc_long"),
+                    row_data.get("prod_merc_short"),
+                    row_data.get("managed_money_long"),
+                    row_data.get("managed_money_short"),
+                    row_data.get("managed_money_spread"),
+                    row_data.get("other_rept_long"),
+                    row_data.get("other_rept_short"),
+                    row_data.get("total_long"),
+                    row_data.get("total_short"),
+                    row_data.get("open_interest"),
+                    row_data.get("change_oi"),
+                    row_data.get("conc_gross_le4_long"),
+                    row_data.get("conc_gross_se4_short"),
                 ),
             )
             count += 1
 
-        conn.commit()
-        total_inserted = count
-        logger.info("CFTC COT: %d rows inserted", count)
+    conn.commit()
+    logger.info("CFTC COT [%s]: %d rows inserted", source_report, count)
+    return count
 
-    except Exception as exc:
-        logger.exception("CFTC COT: %s", exc)
-        total_errors += 1
 
-    finally:
-        conn.close()
+def _get_float(row: dict, field: str) -> float | None:
+    """从 CSV 行中提取浮点值。"""
+    v = row.get(field, "").strip().strip('"').replace(",", "")
+    if not v:
+        return None
+    try:
+        return float(v)
+    except (ValueError, TypeError):
+        return None
 
-    return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
+
+def _parse_disaggregated_row(
+    row: dict, report_date: str, comm_code: str
+) -> callable | None:
+    """构建 Disaggregated 报告的解析闭包。
+
+    返回一个函数: f(report_type: str) -> dict | None
+    Disaggregated 报告列名: Prod_Merc_*, M_Money_*, Other_Rept_*
+    """
+    def parse(report_type: str) -> dict | None:
+        fut_opt = row.get("FutOnly_or_Combined", "").strip().strip('"')
+        expected = "FutOnly" if report_type == "FutOnly" else "FutPlusOption"
+        if fut_opt != expected:
+            return None
+
+        return {
+            "prod_merc_long": _get_float(row, "Prod_Merc_Positions_Long_All"),
+            "prod_merc_short": _get_float(row, "Prod_Merc_Positions_Short_All"),
+            "managed_money_long": _get_float(row, "M_Money_Positions_Long_All"),
+            "managed_money_short": _get_float(row, "M_Money_Positions_Short_All"),
+            "managed_money_spread": _get_float(row, "M_Money_Positions_Spread_All"),
+            "other_rept_long": _get_float(row, "Other_Rept_Positions_Long_All"),
+            "other_rept_short": _get_float(row, "Other_Rept_Positions_Short_All"),
+            "total_long": _get_float(row, "Tot_Rept_Positions_Long_All"),
+            "total_short": _get_float(row, "Tot_Rept_Positions_Short_All"),
+            "open_interest": _get_float(row, "Open_Interest_All"),
+            "change_oi": _get_float(row, "Change_in_Open_Interest_All"),
+            "conc_gross_le4_long": _get_float(row, "Conc_Gross_LE_4_TDR_Long_All"),
+            "conc_gross_se4_short": _get_float(row, "Conc_Gross_LE_4_TDR_Short_All"),
+        }
+    return parse
+
+
+def _parse_legacy_row(
+    row: dict, report_date: str, comm_code: str
+) -> callable | None:
+    """构建 Legacy COT 报告的解析闭包。
+
+    Legacy 报告分类: Commercial (映射到 prod_merc), Non-Commercial (映射到 managed_money),
+    Non-Reportable (映射到 other_rept)。
+
+    注意: Legacy 报告没有 Spread 列，managed_money_spread 始终为 NULL。
+    """
+    def parse(report_type: str) -> dict | None:
+        # Legacy 报告没有 FutOnly/FutPlusOption 区分
+        if report_type != "FutOnly":
+            return None
+
+        # Legacy 列名映射:
+        # Commercial → Producer/Merchant (prod_merc)
+        # Non-Commercial → Managed Money
+        # Non-Reportable → Other Reportables
+        return {
+            "prod_merc_long": _get_float(row, "Commercial_Long_All"),
+            "prod_merc_short": _get_float(row, "Commercial_Short_All"),
+            "managed_money_long": _get_float(row, "NonComm_Long_All"),
+            "managed_money_short": _get_float(row, "NonComm_Short_All"),
+            "managed_money_spread": _get_float(row, "NonComm_Spread_All"),
+            "other_rept_long": _get_float(row, "NonRept_Long_All"),
+            "other_rept_short": _get_float(row, "NonRept_Short_All"),
+            "total_long": _get_float(row, "Tot_Rept_Positions_Long_All"),
+            "total_short": _get_float(row, "Tot_Rept_Positions_Short_All"),
+            "open_interest": _get_float(row, "Open_Interest_All"),
+            "change_oi": _get_float(row, "Change_in_Open_Interest_All"),
+            "conc_gross_le4_long": _get_float(row, "Conc_Gross_LE_4_TDR_Long_All"),
+            "conc_gross_se4_short": _get_float(row, "Conc_Gross_LE_4_TDR_Short_All"),
+        }
+    return parse
+
+
+def _migrate_cftc_cot_schema(conn: sqlite3.Connection) -> None:
+    """为旧版 cftc_cot 表添加可能缺失的列 (report_type, source_report, open_interest, change_oi)。"""
+    cur = conn.execute("PRAGMA table_info(cftc_cot)")
+    existing_cols = {row[1] for row in cur.fetchall()}
+
+    migrations = [
+        ("report_type", "TEXT NOT NULL DEFAULT 'FutOnly'"),
+        ("source_report", "TEXT NOT NULL DEFAULT 'disaggregated'"),
+        ("open_interest", "REAL"),
+        ("change_oi", "REAL"),
+    ]
+
+    for col_name, col_def in migrations:
+        if col_name not in existing_cols:
+            try:
+                conn.execute(f"ALTER TABLE cftc_cot ADD COLUMN {col_name} {col_def}")
+                logger.info("CFTC COT migration: added column %s", col_name)
+            except Exception as exc:
+                logger.warning("CFTC COT migration: failed to add column %s: %s", col_name, exc)

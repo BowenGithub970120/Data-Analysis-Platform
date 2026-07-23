@@ -26,6 +26,7 @@ class CanadaCollector(BaseCollector):
     source_type: DataSourceType = DataSourceType.CSV_DOWNLOAD
 
     _TABLES: list[str] = [
+        "aafc_supply_glance",
         "statcan_cattle_inventory",
         "statcan_cattle_supply_disp",
         "statcan_crop_acreage",
@@ -45,24 +46,41 @@ class CanadaCollector(BaseCollector):
     # statcan_livestock_farm_output (1920-2024)
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
-        """从 StatCan 下载 CSV 数据并写入源 DB。"""
-        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.canada_adapter import fetch_canada
+        """从 StatCan + AAFC 下载数据并写入源 DB。"""
+        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.canada_adapter import (
+            fetch_canada,
+            fetch_aafc_supply_glance,
+        )
 
+        total_inserted = 0
+        total_skipped = 0
+        total_errors = 0
+
+        # StatCan
         try:
             result = await fetch_canada(self._source_db_path)
-            return FetchResult(
-                source_name=self.source_name,
-                table_name="external",
-                rows_inserted=result["inserted"],
-                rows_skipped=result["skipped"],
-                rows_errors=result["errors"],
-                success=(result["errors"] == 0),
-            )
+            total_inserted += result["inserted"]
+            total_skipped += result["skipped"]
+            total_errors += result["errors"]
         except Exception as e:
             logger.exception("StatCan fetch failed: %s", e)
-            return FetchResult(
-                source_name=self.source_name,
-                table_name="external",
-                rows_inserted=0,
-                success=False,
-            )
+            total_errors += 1
+
+        # AAFC Supply Glance
+        try:
+            result = await fetch_aafc_supply_glance(self._source_db_path)
+            total_inserted += result["inserted"]
+            total_skipped += result["skipped"]
+            total_errors += result["errors"]
+        except Exception as e:
+            logger.exception("AAFC Supply Glance fetch failed: %s", e)
+            total_errors += 1
+
+        return FetchResult(
+            source_name=self.source_name,
+            table_name="external",
+            rows_inserted=total_inserted,
+            rows_skipped=total_skipped,
+            rows_errors=total_errors,
+            success=(total_errors == 0),
+        )

@@ -22,7 +22,13 @@ export const COUNTRY_DB_MAP: Record<CountryId, string> = {
   canada: 'canada',
   australia: 'australia',
   new_zealand: 'new_zealand',
-  europe: 'europe'
+  europe: 'europe',
+  mexico: 'mexico',
+  paraguay: 'paraguay',
+  india: 'india',
+  japan: 'japan',
+  korea: 'korea',
+  south_africa: 'south_africa'
 }
 
 // ── 跨国源过滤配置 ──
@@ -125,6 +131,60 @@ export const CROSS_SOURCE_FILTERS: Record<CountryId, CrossSourceFilter[]> = {
       column: 'reporter_name',
       value: 'EU27'
     }
+  ],
+  mexico: [
+    { sourceDb: 'comtrade', tableName: 'comtrade_trade', column: 'reporter_name', value: '墨西哥' },
+    {
+      sourceDb: 'comtrade',
+      tableName: 'comtrade_trade_by_partner',
+      column: 'reporter_name',
+      value: '墨西哥'
+    }
+  ],
+  paraguay: [
+    { sourceDb: 'comtrade', tableName: 'comtrade_trade', column: 'reporter_name', value: '巴拉圭' },
+    {
+      sourceDb: 'comtrade',
+      tableName: 'comtrade_trade_by_partner',
+      column: 'reporter_name',
+      value: '巴拉圭'
+    }
+  ],
+  india: [
+    { sourceDb: 'comtrade', tableName: 'comtrade_trade', column: 'reporter_name', value: '印度' },
+    {
+      sourceDb: 'comtrade',
+      tableName: 'comtrade_trade_by_partner',
+      column: 'reporter_name',
+      value: '印度'
+    }
+  ],
+  japan: [
+    { sourceDb: 'comtrade', tableName: 'comtrade_trade', column: 'reporter_name', value: '日本' },
+    {
+      sourceDb: 'comtrade',
+      tableName: 'comtrade_trade_by_partner',
+      column: 'reporter_name',
+      value: '日本'
+    }
+  ],
+  korea: [
+    { sourceDb: 'comtrade', tableName: 'comtrade_trade', column: 'reporter_name', value: '韩国' },
+    {
+      sourceDb: 'comtrade',
+      tableName: 'comtrade_trade_by_partner',
+      column: 'reporter_name',
+      value: '韩国'
+    }
+  ],
+  south_africa: [
+    { sourceDb: 'comtrade', tableName: 'comtrade_trade', column: 'reporter_name', value: '南非' },
+    {
+      sourceDb: 'comtrade',
+      tableName: 'comtrade_trade_by_partner',
+      column: 'reporter_name',
+      value: '南非'
+    }
   ]
 }
 
@@ -203,6 +263,54 @@ export const COUNTRY_META_MAP: Record<CountryId, CountryMetaSet> = {
     inventory: { frequency: '年度', source: 'Eurostat', unit: '头' },
     production: { frequency: '年度', source: 'Eurostat', unit: '吨' },
     trade: { frequency: '年度', source: 'UN Comtrade', unit: 'USD' }
+  },
+  mexico: {
+    price: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    slaughter: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    futures: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    inventory: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    production: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    trade: { frequency: '月度', source: 'COMTRADE', unit: '吨' }
+  },
+  paraguay: {
+    price: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    slaughter: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    futures: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    inventory: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    production: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    trade: { frequency: '月度', source: 'COMTRADE', unit: '吨' }
+  },
+  india: {
+    price: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    slaughter: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    futures: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    inventory: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    production: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    trade: { frequency: '月度', source: 'COMTRADE', unit: '吨' }
+  },
+  japan: {
+    price: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    slaughter: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    futures: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    inventory: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    production: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    trade: { frequency: '月度', source: 'COMTRADE', unit: '吨' }
+  },
+  korea: {
+    price: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    slaughter: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    futures: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    inventory: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    production: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    trade: { frequency: '月度', source: 'COMTRADE', unit: '吨' }
+  },
+  south_africa: {
+    price: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    slaughter: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    futures: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    inventory: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    production: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    trade: { frequency: '月度', source: 'COMTRADE', unit: '吨' }
   }
 }
 

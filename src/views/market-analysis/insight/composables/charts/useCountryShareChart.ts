@@ -184,7 +184,7 @@ export function buildCountryShareChartOption(
           .map((item: TooltipParam) => {
             const value = item.value as number
             const percent = monthTotal > 0 ? (value / monthTotal) * 100 : 0
-            return `${item.marker}${item.seriesName}: ${percent.toFixed(1)}% (${formatDecimal(value)}万吨)`
+            return `${item.marker}${item.seriesName}: ${percent.toFixed(1)}% (${formatDecimal(value)}吨)`
           })
         return [label, `阶段：${stage}`, ...lines].join('<br/>')
       }
@@ -242,7 +242,7 @@ export function buildCountryShareChartOption(
       axisLine: getAxisLineStyle(false),
       axisLabel: {
         ...getAxisLabelStyle(),
-        formatter: (value: number) => `${formatDecimal(value)}万吨`
+        formatter: (value: number) => `${formatDecimal(value)}吨`
       },
       splitLine: getSplitLineStyle()
     },

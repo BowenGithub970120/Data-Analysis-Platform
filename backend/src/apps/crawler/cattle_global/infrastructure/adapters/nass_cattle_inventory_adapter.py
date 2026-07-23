@@ -56,10 +56,46 @@ CATTLE_INVENTORY_QUERIES: list[dict[str, str]] = [
     },
 ]
 
+# v2.2 新增: Cattle on Feed 查询
+CATTLE_ON_FEED_QUERIES: list[dict[str, str]] = [
+    {
+        "commodity_desc": "CATTLE",
+        "statisticcat_desc": "INVENTORY",
+        "filter_keywords": "CATTLE, ON FEED",
+        "label": "育肥牛存栏 (Cattle on Feed)",
+    },
+    {
+        "commodity_desc": "CATTLE",
+        "statisticcat_desc": "INVENTORY",
+        "filter_keywords": "CATTLE, (EXCL CALVES) ON FEED",
+        "label": "育肥牛存栏-不含犊牛 (Cattle excl Calves on Feed)",
+    },
+]
+
 # ━━━ DDL ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 _NASS_CATTLE_INVENTORY_DDL: str = """
 CREATE TABLE IF NOT EXISTS nass_cattle_inventory (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    year INTEGER NOT NULL,
+    period_type TEXT NOT NULL DEFAULT 'ANNUAL',
+    period_desc TEXT NOT NULL DEFAULT 'YEAR',
+    commodity_desc TEXT NOT NULL DEFAULT 'CATTLE',
+    short_desc TEXT NOT NULL,
+    statisticcat_desc TEXT NOT NULL,
+    unit_desc TEXT NOT NULL DEFAULT '',
+    value REAL,
+    state_name TEXT NOT NULL DEFAULT 'US TOTAL',
+    state_alpha TEXT NOT NULL DEFAULT 'US',
+    reference_period_desc TEXT NOT NULL DEFAULT '',
+    inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(year, period_desc, commodity_desc, short_desc, statisticcat_desc, state_name)
+)
+"""
+
+# v2.2 新增: Cattle on Feed 表
+_NASS_CATTLE_ON_FEED_DDL: str = """
+CREATE TABLE IF NOT EXISTS nass_cattle_on_feed (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     year INTEGER NOT NULL,
     period_type TEXT NOT NULL DEFAULT 'ANNUAL',
@@ -114,6 +150,7 @@ async def fetch_nass_cattle_inventory(source_db_path: str) -> dict[str, int]:
 
     try:
         conn.execute(_NASS_CATTLE_INVENTORY_DDL)
+        conn.execute(_NASS_CATTLE_ON_FEED_DDL)
         conn.commit()
 
         # NASS INVENTORY 查询返回 2.7MB JSON，服务器响应极慢（实测 >300s）
@@ -145,6 +182,28 @@ async def fetch_nass_cattle_inventory(source_db_path: str) -> dict[str, int]:
                     )
                 except Exception as exc:
                     logger.exception("NASS Cattle Inventory %s: fetch failed: %s", label, exc)
+                    total_errors += 1
+
+            # v2.2: Cattle on Feed 查询
+            for query_info in CATTLE_ON_FEED_QUERIES:
+                label: str = query_info["label"]
+                logger.info("NASS Cattle on Feed: fetching %s", label)
+                try:
+                    inserted, skipped, errors = await _fetch_cattle_on_feed_query(
+                        session=session,
+                        api_key=api_key,
+                        query_info=query_info,
+                        conn=conn,
+                    )
+                    total_inserted += inserted
+                    total_skipped += skipped
+                    total_errors += errors
+                    logger.info(
+                        "NASS Cattle on Feed %s: inserted=%d, skipped=%d, errors=%d",
+                        label, inserted, skipped, errors,
+                    )
+                except Exception as exc:
+                    logger.exception("NASS Cattle on Feed %s: fetch failed: %s", label, exc)
                     total_errors += 1
 
     finally:
@@ -252,6 +311,108 @@ async def _fetch_cattle_inventory_query(
         errors += 1
 
     return inserted, skipped, errors
+
+
+# v2.2: Cattle on Feed 查询
+async def _fetch_cattle_on_feed_query(
+    session: aiohttp.ClientSession,
+    api_key: str,
+    query_info: dict[str, str],
+    conn: sqlite3.Connection,
+) -> tuple[int, int, int]:
+    """拉取 Cattle on Feed 数据并写入 nass_cattle_on_feed 表。"""
+    inserted: int = 0
+    skipped: int = 0
+    errors: int = 0
+
+    commodity_desc: str = query_info["commodity_desc"]
+    statisticcat_desc: str = query_info["statisticcat_desc"]
+    filter_keywords: str = query_info["filter_keywords"]
+
+    params: dict[str, str] = {
+        "key": api_key,
+        "commodity_desc": commodity_desc,
+        "statisticcat_desc": statisticcat_desc,
+        "format": "JSON",
+        "state_alpha": "US",
+        "year__GE": "2000",
+        "year__LE": str(datetime.now().year),
+    }
+
+    try:
+        data = await asyncio.to_thread(_fetch_nass_sync, NASS_BASE_URL, params)
+
+        results: list[dict[str, Any]] = data.get("data", [])
+        if not results:
+            logger.info("NASS Cattle on Feed: no data for %s", filter_keywords)
+            return inserted, skipped, errors
+
+        filtered: list[dict[str, Any]] = [
+            item for item in results if filter_keywords in str(item.get("short_desc", ""))
+        ]
+
+        logger.info(
+            "NASS Cattle on Feed: %d total, %d after filter '%s'",
+            len(results), len(filtered), filter_keywords,
+        )
+
+        for item in filtered:
+            try:
+                _insert_cattle_on_feed(conn, item)
+                inserted += 1
+            except sqlite3.IntegrityError:
+                skipped += 1
+            except Exception as exc:
+                logger.warning("NASS Cattle on Feed: insert error: %s", exc)
+                errors += 1
+
+        conn.commit()
+
+    except Exception as exc:
+        logger.warning("NASS Cattle on Feed: error for %s: %s", filter_keywords, exc)
+        errors += 1
+
+    return inserted, skipped, errors
+
+
+def _insert_cattle_on_feed(
+    conn: sqlite3.Connection,
+    item: dict[str, Any],
+) -> None:
+    """插入一条 Cattle on Feed 记录。"""
+    year: int = _safe_int(item.get("year", 0))
+    period_type: str = _safe_str(item.get("period_type", "ANNUAL"))
+    period_desc: str = _safe_str(item.get("period_desc", "YEAR"))
+    commodity_desc: str = _safe_str(item.get("commodity_desc", "CATTLE"))
+    short_desc: str = _safe_str(item.get("short_desc", ""))
+    statisticcat_desc: str = _safe_str(item.get("statisticcat_desc", ""))
+    unit_desc: str = _safe_str(item.get("unit_desc", ""))
+    value: float | None = _safe_float(item.get("Value"))
+    state_name: str = _safe_str(item.get("state_name", "US TOTAL"))
+    state_alpha: str = _safe_str(item.get("state_alpha", "US"))
+    reference_period_desc: str = _safe_str(item.get("reference_period_desc", ""))
+
+    if not year or not period_desc:
+        raise ValueError(f"Missing required fields: year={year}, period_desc={period_desc}")
+
+    conn.execute(
+        """
+        INSERT OR IGNORE INTO nass_cattle_on_feed (
+            year, period_type, period_desc,
+            commodity_desc, short_desc, statisticcat_desc,
+            unit_desc, value,
+            state_name, state_alpha,
+            reference_period_desc
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            year, period_type, period_desc,
+            commodity_desc, short_desc, statisticcat_desc,
+            unit_desc, value,
+            state_name, state_alpha,
+            reference_period_desc,
+        ),
+    )
 
 
 def _fetch_nass_sync(url: str, params: dict[str, str]) -> dict[str, Any]:

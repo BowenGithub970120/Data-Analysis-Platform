@@ -48,8 +48,8 @@
   }>()
 
   // ── 路由表 ──
-  // 注：CountryDashboard 已通用化，4 国（URU/CAN/NZL/EUR）都走它。
-  // USA 独立为 USADashboard。Australia 独立为 AustraliaDashboard（MLA 数据源）。
+  // 注：CountryDashboard 已通用化，10 国（URU/CAN/AUS/NZL/EUR/MEX/PAR/IND/JPN/KOR/ZAF）都走它。
+  // USA 独立为 USADashboard。Brazil/Argentina 各独立。
   const DASHBOARD_MAP: Record<string, Component> = {
     [TAB_KEYS.BRAZIL]: BrazilDashboard,
     [TAB_KEYS.ARGENTINA]: ArgentinaDashboard,
@@ -59,6 +59,12 @@
     [TAB_KEYS.AUSTRALIA]: CountryDashboard,
     [TAB_KEYS.NEW_ZEALAND]: CountryDashboard,
     [TAB_KEYS.EUROPE]: CountryDashboard,
+    [TAB_KEYS.MEXICO]: CountryDashboard,
+    [TAB_KEYS.PARAGUAY]: CountryDashboard,
+    [TAB_KEYS.INDIA]: CountryDashboard,
+    [TAB_KEYS.JAPAN]: CountryDashboard,
+    [TAB_KEYS.KOREA]: CountryDashboard,
+    [TAB_KEYS.SOUTH_AFRICA]: CountryDashboard,
     [TAB_KEYS.CLIMATE]: ClimateDashboard,
     [TAB_KEYS.GLOBAL]: GlobalDashboard,
     [TAB_KEYS.PASTURE]: PastureDashboard,

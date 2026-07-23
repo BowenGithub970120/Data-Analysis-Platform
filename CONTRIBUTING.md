@@ -35,7 +35,7 @@
 ```bash
 # 1. 克隆项目
 git clone <repo-url>
-cd art-supabase-pro-master
+cd Data-analysis
 
 # 2. 安装前端依赖
 pnpm install
@@ -72,7 +72,7 @@ pnpm dev:python     # 后端 FastAPI :8002
 ## 项目结构
 
 ```
-art-supabase-pro-master/
+Data-analysis/
 ├── src/                     # 前端源码（Vue 3 + TypeScript）
 │   ├── api/                 # API 层（按模块划分）
 │   ├── views/               # 页面组件

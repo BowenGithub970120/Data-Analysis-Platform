@@ -22,7 +22,7 @@ class AnomalyDetectionModel(BaseInsightModel):
     category = "diagnostics"
     description = "基于 STL 分解残差的异常值检测，适合识别异常进出口波动"
     uses_autoregression = False
-    auto_register = True
+    auto_register = False  # 不作为预测模型，仅用于诊断展示
     scenario_tags: list[str] = ["anomaly", "diagnostics", "outlier", "short_term"]
     preferred_sample_range: dict[str, int] = {"min": 12, "max": 200}
     recommended_for: list[str] = ["total_import", "beef_arrive", "beef_shipment"]

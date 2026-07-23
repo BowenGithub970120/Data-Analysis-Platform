@@ -60,7 +60,24 @@ export const SCRIPT_KEY_TO_SOURCE: Readonly<Record<string, string>> = Object.fre
   pasture_ndvi: 'pasture_ndvi',
   pasture_pdsi: 'pasture_pdsi',
   pasture_spei: 'pasture_spei',
-  agridata: 'agridata'
+  agridata: 'agridata',
+  // ── 新增 adapter (2026-07-22) ──
+  ams_lmr: 'ams_lmr',
+  wb_pink_sheet: 'wb_pink_sheet',
+  imf_weo: 'imf_weo',
+  fas_gats: 'fas_gats',
+  fas_psd: 'fas_psd',
+  mexico: 'mexico',
+  paraguay: 'paraguay',
+  india: 'india',
+  japan: 'japan',
+  korea: 'korea',
+  south_africa: 'south_africa',
+  mla: 'mla',
+  nass_pasture_condition: 'nass_pasture_condition',
+  usa: 'usa',
+  brazil: 'brazil',
+  uruguay: 'uruguay',
 })
 
 /** 聚合类脚本（run_all / acquire_all），调用 fetch-all 端点。 */
@@ -317,6 +334,21 @@ export type CattleGlobalScriptKey =
   | 'bdi'
   | 'bdti'
   | 'agridata'
+  // ── 新增 adapter (2026-07-22) ──
+  | 'ams_lmr'
+  | 'wb_pink_sheet'
+  | 'imf_weo'
+  | 'fas_gats'
+  | 'fas_psd'
+  | 'mexico'
+  | 'paraguay'
+  | 'india'
+  | 'japan'
+  | 'korea'
+  | 'south_africa'
+  | 'mla'
+  | 'nass_pasture_condition'
+  | 'usa'
 
 /** 脚本运行状态 */
 export interface CattleGlobalStatus {
@@ -892,7 +924,186 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     disabled: false,
     badges: ['EU API', '限流429'],
     order: 46
-  }
+  },
+  // ── 新增 Adapter 卡片 (2026-07-22) ──
+  // 核心数据更新 — 新增国家/数据源
+  {
+    key: 'usa',
+    displayName: '🇺🇸 美国 (USA Collector)',
+    scriptName: 'usa_collector.py',
+    targetDb: 'cattle_usa.db',
+    estimatedDuration: '5-15min',
+    group: 'core',
+    disabled: false,
+    badges: ['需API Key'],
+    order: 47
+  },
+  {
+    key: 'brazil',
+    displayName: '🇧🇷 巴西 (Brazil Collector)',
+    scriptName: 'brazil_collector.py',
+    targetDb: 'cattle_brazil.db',
+    estimatedDuration: '3-8min',
+    group: 'core',
+    disabled: false,
+    badges: [],
+    order: 48
+  },
+  {
+    key: 'uruguay',
+    displayName: '🇺🇾 乌拉圭 (Uruguay Collector)',
+    scriptName: 'uruguay_collector.py',
+    targetDb: 'cattle_uruguay.db',
+    estimatedDuration: '2-5min',
+    group: 'core',
+    disabled: false,
+    badges: [],
+    order: 49
+  },
+  {
+    key: 'mexico',
+    displayName: '🇲🇽 墨西哥 (Comtrade)',
+    scriptName: 'mexico_senasica.py',
+    targetDb: 'cattle_global.db',
+    estimatedDuration: '2-5min',
+    group: 'core',
+    disabled: false,
+    badges: ['UN Comtrade'],
+    order: 50
+  },
+  {
+    key: 'paraguay',
+    displayName: '🇵🇾 巴拉圭 (Comtrade)',
+    scriptName: 'paraguay_senacsa.py',
+    targetDb: 'cattle_global.db',
+    estimatedDuration: '2-5min',
+    group: 'core',
+    disabled: false,
+    badges: ['UN Comtrade'],
+    order: 51
+  },
+  {
+    key: 'india',
+    displayName: '🇮🇳 印度 (Comtrade)',
+    scriptName: 'india_apeda.py',
+    targetDb: 'cattle_global.db',
+    estimatedDuration: '2-5min',
+    group: 'core',
+    disabled: false,
+    badges: ['UN Comtrade'],
+    order: 52
+  },
+  {
+    key: 'japan',
+    displayName: '🇯🇵 日本 (Comtrade)',
+    scriptName: 'japan_maff.py',
+    targetDb: 'cattle_global.db',
+    estimatedDuration: '2-5min',
+    group: 'core',
+    disabled: false,
+    badges: ['UN Comtrade'],
+    order: 53
+  },
+  {
+    key: 'korea',
+    displayName: '🇰🇷 韩国 (Comtrade)',
+    scriptName: 'korea_krei.py',
+    targetDb: 'cattle_global.db',
+    estimatedDuration: '2-5min',
+    group: 'core',
+    disabled: false,
+    badges: ['UN Comtrade'],
+    order: 54
+  },
+  {
+    key: 'south_africa',
+    displayName: '🇿🇦 南非 (Comtrade)',
+    scriptName: 'south_africa_daff.py',
+    targetDb: 'cattle_global.db',
+    estimatedDuration: '2-5min',
+    group: 'core',
+    disabled: false,
+    badges: ['UN Comtrade'],
+    order: 55
+  },
+  // 全球数据 — 新增宏观经济/贸易数据源
+  {
+    key: 'ams_lmr',
+    displayName: '🥩 USDA AMS 活牛市场报告',
+    scriptName: 'usda_ams_lmr.py',
+    targetDb: 'cattle_usa.db',
+    estimatedDuration: '1-3min',
+    group: 'core',
+    disabled: false,
+    badges: ['需VPN:127.0.0.1:17891'],
+    order: 56
+  },
+  {
+    key: 'wb_pink_sheet',
+    displayName: '🏦 World Bank 商品价格',
+    scriptName: 'wb_pink_sheet.py',
+    targetDb: 'cattle_global.db',
+    estimatedDuration: '1-2min',
+    group: 'core',
+    disabled: false,
+    badges: ['XLSX解析'],
+    order: 57
+  },
+  {
+    key: 'imf_weo',
+    displayName: '🌐 IMF WEO 宏观经济',
+    scriptName: 'imf_weo.py',
+    targetDb: 'cattle_global.db',
+    estimatedDuration: '1-3min',
+    group: 'core',
+    disabled: false,
+    badges: ['IMF API'],
+    order: 58
+  },
+  {
+    key: 'fas_gats',
+    displayName: '📊 USDA FAS GATS 牛肉贸易',
+    scriptName: 'fas_gats.py',
+    targetDb: 'cattle_global.db',
+    estimatedDuration: '3-8min',
+    group: 'core',
+    disabled: false,
+    badges: ['UN Comtrade', '需API Key(FAS)'],
+    order: 59
+  },
+  {
+    key: 'fas_psd',
+    displayName: '🌍 USDA FAS PSD 供需',
+    scriptName: 'fas_psd.py',
+    targetDb: 'cattle_global.db',
+    estimatedDuration: '2-5min',
+    group: 'core',
+    disabled: false,
+    badges: ['USDA API'],
+    order: 60
+  },
+  {
+    key: 'mla',
+    displayName: '🐂 MLA 澳大利亚活牛指标',
+    scriptName: 'mla_collector.py',
+    targetDb: 'cattle_australia.db',
+    estimatedDuration: '2-5min',
+    group: 'core',
+    disabled: false,
+    badges: ['MLA API'],
+    order: 61
+  },
+  {
+    key: 'nass_pasture_condition',
+    displayName: '🌿 NASS 牧场状况',
+    scriptName: 'nass_pasture_condition.py',
+    targetDb: 'cattle_usa.db',
+    estimatedDuration: '1-3min',
+    group: 'climate',
+    disabled: false,
+    badges: ['需API Key'],
+    order: 62
+  },
 ]
 
 /** 不可达数据源（仅前端展示，无后端接口） */

@@ -228,6 +228,22 @@ def _ensure_mla_tables(conn: sqlite3.Connection) -> None:
             indicator_id INTEGER PRIMARY KEY, indicator_desc TEXT,
             species_id TEXT, indicator_units TEXT
         );
+        -- v2.2: 拍卖市场价格明细
+        CREATE TABLE IF NOT EXISTS mla_saleyard_prices (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            date TEXT NOT NULL,
+            saleyard_id TEXT,
+            saleyard_name TEXT,
+            category TEXT,
+            species TEXT,
+            indicator_desc TEXT,
+            price_cents_per_kg REAL,
+            price_dollars_per_head REAL,
+            head_count INTEGER,
+            avg_weight_kg REAL,
+            inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
+            UNIQUE(date, saleyard_id, category, indicator_desc)
+        );
     """)
 
 

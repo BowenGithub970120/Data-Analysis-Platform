@@ -74,6 +74,7 @@ class CountryForecastResult:
     test_mae: float | None = None  # 留出测试集 MAE（样本外）
     test_rmse: float | None = None  # 留出测试集 RMSE（样本外）
     test_size: int = 0  # 测试集月数
+    exog_columns: list[str] | None = None  # 最优模型使用的外部变量列名列表
 
 
 @dataclass
@@ -450,6 +451,16 @@ def _predict_single_country(
         reverse_map = {v: k for k, v in name_map.items()}
         model_key = reverse_map.get(model.model_name, model.model_name)
 
+        # 提取最优模型使用的外部变量列（仅 ARIMAX/SARIMAX 有 exog_columns）
+        exog_columns: list[str] | None = None
+        try:
+            _diag = getattr(model, "diagnostics", {}) or {}
+            _exog = _diag.get("exog_columns", [])
+            if isinstance(_exog, list) and _exog:
+                exog_columns = [str(c) for c in _exog]
+        except Exception:
+            exog_columns = None
+
         # 捕获模型残差与预测值（供诊断Tab深度图表：直方图/ACF/PACF/相空间）
         residuals_list: list[float] | None = None
         predictions_list: list[float] | None = None
@@ -514,6 +525,7 @@ def _predict_single_country(
             test_mae=test_mae,
             test_rmse=test_rmse,
             test_size=test_size,
+            exog_columns=exog_columns,
         )
 
     except Exception as exc:
@@ -655,6 +667,7 @@ def run_bottom_up_forecast(
             "degraded": result.degraded,
             "close_runner_up": result.close_runner_up,
             "cv_mape_gap": result.cv_mape_gap,
+            "exog_columns": result.exog_columns or [],
         }
 
     return BottomUpResult(

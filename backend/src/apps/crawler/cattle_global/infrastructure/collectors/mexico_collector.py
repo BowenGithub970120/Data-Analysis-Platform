@@ -1,0 +1,31 @@
+"""Mexico 数据采集器。数据来源：SENASICA / SIAP。"""
+
+from __future__ import annotations
+
+import logging
+
+from backend.src.apps.crawler.cattle_global.domain.entities import FetchResult
+from backend.src.apps.crawler.cattle_global.domain.value_objects import DataSourceType
+from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import BaseCollector
+
+logger = logging.getLogger(__name__)
+
+
+class MexicoCollector(BaseCollector):
+    source_name: str = "mexico"
+    source_type: DataSourceType = DataSourceType.CSV_DOWNLOAD
+    _TABLES: list[str] = ["mexico_slaughter", "mexico_exports"]
+
+    async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
+        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.mexico_senasica import fetch_mexico
+
+        try:
+            result = await fetch_mexico(self._source_db_path)
+            return FetchResult(
+                source_name=self.source_name, table_name="external",
+                rows_inserted=result["inserted"], rows_skipped=result["skipped"],
+                rows_errors=result["errors"], success=(result["errors"] == 0),
+            )
+        except Exception as e:
+            logger.exception("Mexico fetch failed: %s", e)
+            return FetchResult(source_name=self.source_name, table_name="external", rows_inserted=0, success=False)

@@ -2,7 +2,7 @@ import json
 import sys
 from pathlib import Path
 
-ROOT = Path(r"c:/Users/Scarcity/Desktop/art-supabase-pro-master")
+ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
 from backend.services.market_insight_service import get_market_insight_history_table  # noqa: E402

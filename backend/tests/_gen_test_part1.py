@@ -1,7 +1,9 @@
 #!/usr/bin/env python
 """Generate the full test_services_sktime_boost.py"""
 
-output_path = r"c:\Users\Scarcity\Desktop\art-supabase-pro-master\backend\tests\test_services_sktime_boost.py"
+from pathlib import Path
+
+output_path = str(Path(__file__).resolve().parent / "test_services_sktime_boost.py")
 
 content = r'''
 """

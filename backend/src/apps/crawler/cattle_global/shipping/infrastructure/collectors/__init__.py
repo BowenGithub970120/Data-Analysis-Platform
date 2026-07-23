@@ -3,12 +3,13 @@
 每个采集器继承 BaseCollector，封装数据源特定的采集逻辑。
 统一接口：collect(**kwargs) → FetchResult。
 
-包含 5 个海运运价指数采集器：
+包含 6 个海运运价指数采集器：
 - CicfiCollector  — CICFI 中国进口集装箱运价指数
 - ScfiCollector   — SCFI 上海出口集装箱运价指数
 - CcfiCollector   — CCFI 中国出口集装箱运价指数
 - BdiCollector    — BDI 波罗的海干散货运价指数
 - BdtiCollector   — BDTI 波罗的海油轮运价指数
+- WciCollector    — WCI Drewry 世界集装箱运价指数（含冷藏集装箱）
 """
 
 from backend.src.apps.crawler.cattle_global.shipping.infrastructure.collectors.bdi_collector import BdiCollector
@@ -16,6 +17,7 @@ from backend.src.apps.crawler.cattle_global.shipping.infrastructure.collectors.b
 from backend.src.apps.crawler.cattle_global.shipping.infrastructure.collectors.ccfi_collector import CcfiCollector
 from backend.src.apps.crawler.cattle_global.shipping.infrastructure.collectors.cicfi_collector import CicfiCollector
 from backend.src.apps.crawler.cattle_global.shipping.infrastructure.collectors.scfi_collector import ScfiCollector
+from backend.src.apps.crawler.cattle_global.shipping.infrastructure.collectors.wci_collector import WciCollector
 
 # 采集器名称 → 类映射
 COLLECTOR_REGISTRY: dict[str, type] = {
@@ -24,6 +26,7 @@ COLLECTOR_REGISTRY: dict[str, type] = {
     "ccfi": CcfiCollector,
     "bdi": BdiCollector,
     "bdti": BdtiCollector,
+    "wci": WciCollector,
 }
 
 
@@ -58,6 +61,7 @@ __all__ = [
     "CcfiCollector",
     "BdiCollector",
     "BdtiCollector",
+    "WciCollector",
     "COLLECTOR_REGISTRY",
     "get_collector",
 ]

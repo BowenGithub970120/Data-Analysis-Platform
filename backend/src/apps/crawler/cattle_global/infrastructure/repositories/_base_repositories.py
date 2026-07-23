@@ -39,7 +39,7 @@ from backend.src.apps.crawler.cattle_global.domain.value_objects import (
 logger = logging.getLogger(__name__)
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# 25 数据源元数据（硬编码映射，不依赖数据库表）
+# 44 数据源元数据（硬编码映射，不依赖数据库表）
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 _SOURCE_META: dict[str, dict[str, Any]] = {
@@ -182,6 +182,90 @@ _SOURCE_META: dict[str, dict[str, Any]] = {
         "country": "Europe",
         "source_type": DataSourceType.API,
         "source_dir": "agridata",
+    },
+    # ━━━ Phase 1: 新增核心宏观/价格数据源 ━━━
+    "ams_lmr": {
+        "country": "United States",
+        "source_type": DataSourceType.API,
+        "source_dir": "usa",
+    },
+    "wb_pink_sheet": {
+        "country": "Global",
+        "source_type": DataSourceType.XLSX_DOWNLOAD,
+        "source_dir": "wb_pink_sheet",
+    },
+    "imf_weo": {
+        "country": "Global",
+        "source_type": DataSourceType.API,
+        "source_dir": "imf_weo",
+    },
+    # ━━━ Phase 2: 贸易 + PSD + 增强 ━━━
+    "fas_gats": {
+        "country": "Global",
+        "source_type": DataSourceType.API,
+        "source_dir": "fas_gats",
+    },
+    "fas_psd": {
+        "country": "Global",
+        "source_type": DataSourceType.API,
+        "source_dir": "fas_psd",
+    },
+    # ━━━ Phase 3: 6 个新国家 ━━━
+    "mexico": {
+        "country": "Mexico",
+        "source_type": DataSourceType.CSV_DOWNLOAD,
+        "source_dir": "mexico",
+    },
+    "paraguay": {
+        "country": "Paraguay",
+        "source_type": DataSourceType.CSV_DOWNLOAD,
+        "source_dir": "paraguay",
+    },
+    "india": {
+        "country": "India",
+        "source_type": DataSourceType.CSV_DOWNLOAD,
+        "source_dir": "india",
+    },
+    "japan": {
+        "country": "Japan",
+        "source_type": DataSourceType.CSV_DOWNLOAD,
+        "source_dir": "japan",
+    },
+    "korea": {
+        "country": "South Korea",
+        "source_type": DataSourceType.CSV_DOWNLOAD,
+        "source_dir": "korea",
+    },
+    "south_africa": {
+        "country": "South Africa",
+        "source_type": DataSourceType.CSV_DOWNLOAD,
+        "source_dir": "south_africa",
+    },
+    # ━━━ 之前遗漏的采集器（COLLECTOR_REGISTRY 中存在但 _SOURCE_META 缺失）━━━
+    "wasde": {
+        "country": "United States",
+        "source_type": DataSourceType.API,
+        "source_dir": "wasde",
+    },
+    "nass_pasture_condition": {
+        "country": "United States",
+        "source_type": DataSourceType.API,
+        "source_dir": "nass_pasture_condition",
+    },
+    "pasture_weather_125": {
+        "country": "Global",
+        "source_type": DataSourceType.API,
+        "source_dir": "pasture_weather_125",
+    },
+    "gee_ndvi": {
+        "country": "Global",
+        "source_type": DataSourceType.API,
+        "source_dir": "gee_ndvi",
+    },
+    "grace": {
+        "country": "Global",
+        "source_type": DataSourceType.API,
+        "source_dir": "grace",
     },
 }
 

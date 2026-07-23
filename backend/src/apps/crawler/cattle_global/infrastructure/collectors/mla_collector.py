@@ -36,9 +36,11 @@ class MLACollector(BaseCollector):
         "mla_report9_us_import",
         "mla_reports_index",
         "mla_saleyards",
+        "mla_saleyard_prices",
     ]
     # NOTE: Dropped stale table:
     # mla_report2_herd (2015-16~2021-22)
+    # v2.2 新增: mla_saleyard_prices — 拍卖市场价格明细
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
         """从外部数据源拉取数据并写入源 DB。"""

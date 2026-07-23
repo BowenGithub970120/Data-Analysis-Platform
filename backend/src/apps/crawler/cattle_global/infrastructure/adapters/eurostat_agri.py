@@ -151,6 +151,11 @@ async def fetch_eurostat_agri(source_db_path: str) -> dict:
         ("apro_mk_cola", "euro_milk"),
         ("apro_mk_fatprot", "euro_fatprot"),
         ("agr_r_milkpr", "euro_milk_price"),
+        # v2.1 新增: 价格指数
+        ("apri_pi20_outa", "euro_price_idx"),  # 农产品价格指数 (含牛肉/饲料)
+        ("apri_ap_crpouta", "euro_crop_price"),  # 农作物价格 (玉米/小麦/大豆等饲料原料)
+        # v2.2 新增: 肉类供需平衡表
+        ("apro_mt_pann", "euro_meat_balance"),  # 肉类供需平衡 (产量+国内使用+自给率)
     ]
 
     for ds, table in datasets:
@@ -246,6 +251,69 @@ async def fetch_eurostat_agri(source_db_path: str) -> dict:
                         "geo_es": geo,
                         "year": year,
                         "month": month,
+                        "period": ts,
+                        "value": _sfloat(v),
+                    }
+
+                # v2.1 新增: 农产品价格指数 (apri_pi20_outa)
+                elif ds == "apri_pi20_outa":
+                    price_item = _code(idxs, codes, "price") if "price" in codes else _code(idxs, codes, "pricind")
+                    ts = _label(idxs, labels, "time")
+                    year = month = 0
+                    if "M" in ts:
+                        parts = ts.split("M")
+                        year = int(parts[0])
+                        month = int(parts[1])
+                    elif ts.isdigit():
+                        year = int(ts)
+                    record = {
+                        "price_item_es": price_item,
+                        "unit": _code(idxs, codes, "unit"),
+                        "geo_es": geo,
+                        "year": year,
+                        "month": month,
+                        "period": ts,
+                        "value": _sfloat(v),
+                    }
+
+                # v2.1 新增: 农作物价格 (apri_ap_crpouta) — 饲料原料
+                elif ds == "apri_ap_crpouta":
+                    crop_item = _code(idxs, codes, "crop") if "crop" in codes else _code(idxs, codes, "prod_agr")
+                    ts = _label(idxs, labels, "time")
+                    year = month = 0
+                    if "M" in ts:
+                        parts = ts.split("M")
+                        year = int(parts[0])
+                        month = int(parts[1])
+                    elif ts.isdigit():
+                        year = int(ts)
+                    record = {
+                        "crop_item_es": crop_item,
+                        "unit": _code(idxs, codes, "unit"),
+                        "geo_es": geo,
+                        "year": year,
+                        "month": month,
+                        "period": ts,
+                        "value": _sfloat(v),
+                    }
+
+                # v2.2 新增: 肉类供需平衡 (apro_mt_pann)
+                elif ds == "apro_mt_pann":
+                    meat_item = _code(idxs, codes, "meatitem") if "meatitem" in codes else _code(idxs, codes, "meat")
+                    # 仅关注牛肉相关
+                    if "bovine" not in meat_item.lower() and "beef" not in meat_item.lower() and "B1000" not in meat_item:
+                        continue
+                    balance_item = _code(idxs, codes, "indic_ag") if "indic_ag" in codes else ""
+                    ts = _label(idxs, labels, "time")
+                    year = int(ts) if ts.isdigit() else 0
+                    if year < 2000 or year > 2026:
+                        continue
+                    record = {
+                        "meat_item_es": meat_item,
+                        "balance_item_es": balance_item,
+                        "unit": _code(idxs, codes, "unit"),
+                        "geo_es": geo,
+                        "year": year,
                         "period": ts,
                         "value": _sfloat(v),
                     }

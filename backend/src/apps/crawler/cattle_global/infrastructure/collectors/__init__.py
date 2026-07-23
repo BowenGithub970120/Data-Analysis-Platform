@@ -7,6 +7,7 @@
 """
 
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.agridata_collector import AgridataCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.ams_lmr_collector import AMSLMRCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.argentina_collector import ArgentinaCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.australia_collector import AustraliaCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.brazil_collector import BrazilCollector
@@ -22,12 +23,19 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.ers_livest
 )
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.europe_collector import EuropeCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.fao_collector import FAOCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.fas_gats_collector import FASGATSCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.fas_psd_collector import FASPSDCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.gee_ndvi_collector import GeeNdviCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.grace_collector import GraceCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.grain_futures_collector import (
     GrainFuturesCollector,
 )
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.imf_weo_collector import IMFWEOCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.india_collector import IndiaCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.japan_collector import JapanCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.korea_collector import KoreaCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.mars_collector import MARSCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.mexico_collector import MexicoCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.mla_collector import MLACollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.nass_cattle_inventory_collector import (
     NASSCattleInventoryCollector,
@@ -44,6 +52,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.nass_pastu
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.new_zealand_collector import NewZealandCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.oecd_collector import OecdCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_ndvi_collector import PastureNDVICollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.paraguay_collector import ParaguayCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_pdsi_collector import PasturePDSCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_spei_collector import PastureSPEICollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_weather_125_collector import (
@@ -52,16 +61,19 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_we
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_weather_collector import (
     PastureWeatherCollector,
 )
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.south_africa_collector import SouthAfricaCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.uruguay_collector import UruguayCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.us_drought_collector import (
     USDroughtCollector,
 )
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.usa_collector import USACollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.wasde_collector import WasdeCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.wb_pink_sheet_collector import WBPinkSheetCollector
 
 # 采集器名称 → 类映射，方便动态查找
 COLLECTOR_REGISTRY: dict[str, type] = {
     "agridata": AgridataCollector,
+    "ams_lmr": AMSLMRCollector,
     "argentina": ArgentinaCollector,
     "brazil": BrazilCollector,
     "usa": USACollector,
@@ -73,13 +85,22 @@ COLLECTOR_REGISTRY: dict[str, type] = {
     "climate": ClimateCollector,
     "comtrade": ComtradeCollector,
     "fao": FAOCollector,
+    "fas_gats": FASGATSCollector,
+    "fas_psd": FASPSDCollector,
     "mla": MLACollector,
     "mars": MARSCollector,
+    "mexico": MexicoCollector,
     "grain_futures": GrainFuturesCollector,
+    "imf_weo": IMFWEOCollector,
+    "india": IndiaCollector,
+    "japan": JapanCollector,
+    "korea": KoreaCollector,
     "pasture_weather": PastureWeatherCollector,
     "pasture_pdsi": PasturePDSCollector,
     "pasture_spei": PastureSPEICollector,
     "pasture_ndvi": PastureNDVICollector,
+    "paraguay": ParaguayCollector,
+    "south_africa": SouthAfricaCollector,
     "cftc_cot": CFTCCOTCollector,
     "nass_pasture_crop": NASSPastureCropCollector,
     "nass_pasture_condition": NASSPastureConditionCollector,
@@ -90,6 +111,7 @@ COLLECTOR_REGISTRY: dict[str, type] = {
     "us_drought": USDroughtCollector,
     "oecd": OecdCollector,
     "wasde": WasdeCollector,
+    "wb_pink_sheet": WBPinkSheetCollector,
     "gee_ndvi": GeeNdviCollector,
     "grace": GraceCollector,
     "pasture_weather_125": PastureWeather125Collector,
@@ -100,6 +122,7 @@ ALL_SOURCES: list[str] = list(COLLECTOR_REGISTRY.keys())
 
 __all__ = [
     "AgridataCollector",
+    "AMSLMRCollector",
     "ArgentinaCollector",
     "AustraliaCollector",
     "BrazilCollector",
@@ -111,7 +134,14 @@ __all__ = [
     "ERSLivestockOutlookCollector",
     "EuropeCollector",
     "FAOCollector",
+    "FASGATSCollector",
+    "FASPSDCollector",
     "GrainFuturesCollector",
+    "IMFWEOCollector",
+    "IndiaCollector",
+    "JapanCollector",
+    "KoreaCollector",
+    "MexicoCollector",
     "MLACollector",
     "MARSCollector",
     "NASSCattleInventoryCollector",
@@ -120,14 +150,17 @@ __all__ = [
     "NASSPastureCropCollector",
     "NewZealandCollector",
     "OecdCollector",
+    "ParaguayCollector",
     "PastureNDVICollector",
     "PasturePDSCollector",
     "PastureSPEICollector",
     "PastureWeatherCollector",
+    "SouthAfricaCollector",
     "UruguayCollector",
     "USDroughtCollector",
     "USACollector",
     "WasdeCollector",
+    "WBPinkSheetCollector",
     "GeeNdviCollector",
     "GraceCollector",
     "PastureWeather125Collector",

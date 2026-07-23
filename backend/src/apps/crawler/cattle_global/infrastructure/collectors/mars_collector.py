@@ -31,6 +31,8 @@ class MARSCollector(BaseCollector):
         "mars_feeder_cattle",
         "mars_weekly_slaughter",
         "mars_feedlot_cost",
+        "mars_direct_slaughter",
+        "mars_daily_summary",
     ]
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:

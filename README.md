@@ -1,4 +1,4 @@
-# art-supabase-pro-master
+# Data-analysis
 
 Modern data analysis platform built with Vue 3, TypeScript, Element Plus, FastAPI, Supabase, SQLite/PostgreSQL, and quant/crawler services.
 
@@ -348,16 +348,16 @@ docker compose -f docker-compose.monitoring.yml up -d
 
 ### 部署冒烟测试
 
-参见 [artifacts/deployment-smoke-test.md](file:///c:/Users/Scarcity/Desktop/art-supabase-pro-master/artifacts/deployment-smoke-test.md) 获取部署后的轻量级检查清单，验证前端、后端和选定的 API 路由。
+参见 [artifacts/deployment-smoke-test.md](artifacts/deployment-smoke-test.md) 获取部署后的轻量级检查清单，验证前端、后端和选定的 API 路由。
 
 ---
 
 ## 文档
 
-- **代码 Wiki**：[CODE_WIKI.md](file:///c:/Users/Scarcity/Desktop/art-supabase-pro-master/CODE_WIKI.md) - 完整的项目文档，包含架构、模块、API 等
+- **代码 Wiki**：[CODE_WIKI.md](CODE_WIKI.md) - 完整的项目文档，包含架构、模块、API 等
 - **架构决策**：[docs/ADR/](docs/ADR/) - 8 个 ADR（架构决策记录）
 - **调试陷阱**：[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) - 前端图表、pandas、pytest 高频踩坑
-- **部署清单**：[artifacts/deployment-smoke-test.md](file:///c:/Users/Scarcity/Desktop/art-supabase-pro-master/artifacts/deployment-smoke-test.md)
+- **部署清单**：[artifacts/deployment-smoke-test.md](artifacts/deployment-smoke-test.md)
 - **运维手册**：[docs/OPS_RUNBOOK.md](docs/OPS_RUNBOOK.md)
 - **故障排查**：[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)
 

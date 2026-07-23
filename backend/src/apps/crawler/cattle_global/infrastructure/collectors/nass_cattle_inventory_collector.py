@@ -27,6 +27,7 @@ class NASSCattleInventoryCollector(BaseCollector):
 
     _TABLES: list[str] = [
         "nass_cattle_inventory",
+        "nass_cattle_on_feed",
     ]
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:

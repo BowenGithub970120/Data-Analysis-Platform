@@ -144,15 +144,11 @@ export function buildLineTriplet(
   })
 
   const forecastData = months.map((m, i) => {
+    if (i === bridgeIdx) return null // 桥接点置 null，由 connectNulls 跳过连接前后
     const p = pointMap.get(m)
     if (!p || p.forecast === null || p.forecast === undefined) return null
     return bridgeIdx < 0 ? null : i > bridgeIdx ? p.forecast : null
   })
-
-  // 桥接点（实际值最后一期）仅有拟合值，无预测值
-  // fittedData[bridgeIdx] = forecast（拟合线覆盖到桥接点）
-  // forecastData[bridgeIdx] = null（预测线从桥接点之后开始，即 i > bridgeIdx）
-  // 视觉上桥接点拟合值和实际值可能有微小差异，但这是正确的行为（拟合值 ≠ 实际值）
 
   const actualSeries: SeriesItem = {
     name: label,

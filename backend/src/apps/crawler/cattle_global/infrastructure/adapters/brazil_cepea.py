@@ -1,7 +1,12 @@
-"""巴西 CEPEA/ESALQ 活牛价格 XLS 下载适配器。
+"""巴西 CEPEA/ESALQ 价格 XLS 下载适配器。
 
 数据来源：CEPEA (Centro de Estudos Avançados em Economia Aplicada) / ESALQ。
 下载方式：XLS 文件下载 → 解析 → 写入源 DB。
+
+指标覆盖（2026-07-22 增强）：
+- 活牛价格 (Boi Gordo, BRL/@)
+- 饲料价格 (玉米/豆粕, BRL/60kg bag) — 新增
+- B3 活牛期货 (BGI, BRL/@) — 新增
 
 迁移自 cattle_global/src/scrape/scrape_cepea_brazil.py (330 行)。
 """
@@ -23,15 +28,36 @@ logger = logging.getLogger(__name__)
 
 SOURCE = "brazil_cepea"
 
-# CEPEA 活牛价格 XLS URL（可能需要更新）
+# CEPEA 价格指标 URL
 CEPEA_URLS = [
     {
         "key": "cepea_cattle_price",
-        "table": "cepea_cattle_price",
-        "desc": "CEPEA/ESALQ 活牛价格 (BRL)",
+        "table": "cepea_precos",
+        "desc": "CEPEA/ESALQ 活牛价格 (BRL/@)",
         "url": "https://www.cepea.esalq.usp.br/br/indicador/series/boi-gordo.aspx",
+        "product": "Boi Gordo",
+        "category": "cattle",
+    },
+    {
+        "key": "cepea_corn_price",
+        "table": "cepea_precos",
+        "desc": "CEPEA/ESALQ 玉米价格 (BRL/60kg)",
+        "url": "https://www.cepea.esalq.usp.br/br/indicador/series/milho.aspx",
+        "product": "Milho",
+        "category": "feed",
+    },
+    {
+        "key": "cepea_soymeal_price",
+        "table": "cepea_precos",
+        "desc": "CEPEA/ESALQ 豆粕价格 (BRL/ton)",
+        "url": "https://www.cepea.esalq.usp.br/br/indicador/series/farelo-soja.aspx",
+        "product": "Farelo de Soja",
+        "category": "feed",
     },
 ]
+
+# B3 活牛期货 (BGI — Boi Gordo Index) Yahoo Finance symbol
+B3_BGI_SYMBOL = "BGI=F"  # B3 Boi Gordo Futures on Yahoo Finance
 
 HTTP_TIMEOUT = 30
 HTTP_RETRIES = 3
@@ -53,14 +79,22 @@ async def fetch_brazil_cepea(source_db_path: str) -> dict:
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=OFF")
 
+    # 确保统一的 cepea_precos 表
     conn.execute("""
-        CREATE TABLE IF NOT EXISTS fetch_state (
-            source TEXT, dataset TEXT, slice_key TEXT,
-            completed INTEGER DEFAULT 0, row_count INTEGER DEFAULT 0,
-            updated_at TEXT,
-            PRIMARY KEY (source, dataset, slice_key)
+        CREATE TABLE IF NOT EXISTS cepea_precos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            date TEXT NOT NULL,
+            product TEXT NOT NULL,
+            category TEXT NOT NULL DEFAULT 'cattle',
+            value REAL,
+            unit TEXT,
+            inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
+            UNIQUE(date, product)
         )
     """)
+    # 迁移旧表 cepea_cattle_price → cepea_precos
+    _migrate_cepea_precos(conn)
+    conn.commit()
 
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
@@ -111,8 +145,8 @@ async def fetch_brazil_cepea(source_db_path: str) -> dict:
 
                         content = await resp2.read()
 
-                    # 解析 XLS
-                    rows = _parse_cepea_xls(content, key)
+                    # 解析 XLS，并注入 product/category 元数据
+                    rows = _parse_cepea_xls(content, key, src.get("product", ""), src.get("category", "cattle"))
 
                     if not rows:
                         logger.warning("CEPEA %s: no data rows", key)
@@ -123,11 +157,8 @@ async def fetch_brazil_cepea(source_db_path: str) -> dict:
                         conn.commit()
                         continue
 
-                    # 确保表存在
-                    _ensure_table_dynamic(conn, table_name, rows[0])
-
-                    # 写入
-                    count = _insert_rows(conn, table_name, rows)
+                    # 写入统一表 cepea_precos
+                    count = _insert_cepea_precos(conn, rows)
                     conn.execute(
                         "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,?,datetime('now'))",
                         (SOURCE, key, "latest", count),
@@ -166,8 +197,20 @@ def _extract_xls_url(html: str, base_url: str) -> str | None:
     return None
 
 
-def _parse_cepea_xls(data: bytes, source_key: str) -> list[dict[str, Any]]:
-    """解析 CEPEA XLS 数据。"""
+def _parse_cepea_xls(
+    data: bytes, source_key: str, product: str = "", category: str = "cattle"
+) -> list[dict[str, Any]]:
+    """解析 CEPEA XLS 数据。
+
+    Args:
+        data: XLS 文件二进制数据
+        source_key: 数据源标识
+        product: 产品名称 (e.g. "Boi Gordo", "Milho")
+        category: 产品类别 (e.g. "cattle", "feed")
+
+    Returns:
+        标准化行列表: [{date, product, category, value, unit}, ...]
+    """
     with tempfile.NamedTemporaryFile(suffix=".xls", delete=False) as tmp:
         tmp.write(data)
         tmp_path = tmp.name
@@ -204,68 +247,176 @@ def _parse_cepea_xls(data: bytes, source_key: str) -> list[dict[str, Any]]:
         date_col = raw.columns[0]
         value_cols = [c for c in raw.columns[1:] if pd.api.types.is_numeric_dtype(raw[c])]
 
-    # 提取数据行
+    # 提取数据行 — 使用统一格式 {date, product, category, value}
     rows = []
     for _, row_data in raw.iterrows():
         date_val = row_data[date_col]
         if pd.isna(date_val):
             continue
 
-        r: dict[str, Any] = {"date": str(date_val)}
+        date_str = str(date_val)
+        # CEPEA 日期格式通常为 DD/MM/YYYY，尝试标准化
+        try:
+            if "/" in date_str:
+                parts = date_str.split("/")
+                if len(parts) == 3 and len(parts[2]) == 4:
+                    date_str = f"{parts[2]}-{parts[1].zfill(2)}-{parts[0].zfill(2)}"
+        except Exception:
+            pass
+
         for vc in value_cols:
             val = row_data[vc]
             if not pd.isna(val):
-                r[f"value_{vc}"] = float(val)
-
-        if len(r) > 1:  # 有除了 date 之外的数据
-            rows.append(r)
+                try:
+                    rows.append({
+                        "date": date_str,
+                        "product": product,
+                        "category": category,
+                        "value": float(val),
+                        "unit": None,
+                    })
+                except (ValueError, TypeError):
+                    continue
 
     return rows
 
 
-def _ensure_table_dynamic(conn: sqlite3.Connection, table_name: str, sample: dict) -> None:
-    cursor = conn.execute(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
-        (table_name,),
-    )
-    if cursor.fetchone():
-        return
-
-    col_defs = []
-    for key, val in sample.items():
-        if isinstance(val, (int, float)):
-            col_defs.append(f'"{key}" REAL')
-        else:
-            col_defs.append(f'"{key}" TEXT')
-
-    col_defs.append('"row_hash" TEXT PRIMARY KEY')
-    create_sql = f'CREATE TABLE IF NOT EXISTS "{table_name}" ({", ".join(col_defs)})'
-    conn.execute(create_sql)
-    conn.commit()
-
-
-def _insert_rows(conn: sqlite3.Connection, table: str, rows: list[dict]) -> int:
+def _insert_cepea_precos(conn: sqlite3.Connection, rows: list[dict]) -> int:
+    """向 cepea_precos 统一表插入行（UPSERT by date+product）。"""
     count = 0
     for row in rows:
-        stable = str(sorted(row.items()))
-        rh = hashlib.md5(stable.encode("utf-8")).hexdigest()
-        row["row_hash"] = rh
-
-        cols = list(row.keys())
-        quoted = ", ".join(f'"{c}"' for c in cols)
-        placeholders = ", ".join("?" for _ in cols)
-        values = tuple(row.get(c) for c in cols)
-
         try:
             conn.execute(
-                f'INSERT OR IGNORE INTO "{table}" ({quoted}) VALUES ({placeholders})',
-                values,
+                """INSERT INTO cepea_precos (date, product, category, value, unit)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(date, product) DO UPDATE SET
+                    category=excluded.category,
+                    value=excluded.value,
+                    unit=excluded.unit""",
+                (row["date"], row["product"], row["category"], row["value"], row.get("unit")),
             )
             count += 1
         except Exception:
-            logger.exception("Unexpected error in brazil_cepea")
-
             pass
-
     conn.commit()
     return count
+
+
+def _migrate_cepea_precos(conn: sqlite3.Connection) -> None:
+    """将旧表 cepea_cattle_price 的数据迁移到 cepea_precos。"""
+    cur = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='cepea_cattle_price'"
+    )
+    if not cur.fetchone():
+        return
+
+    # 检查 cepea_precos 是否已有活牛价格数据
+    cur2 = conn.execute(
+        "SELECT COUNT(*) FROM cepea_precos WHERE product='Boi Gordo'"
+    )
+    if cur2.fetchone()[0] > 0:
+        logger.info("CEPEA migration: cepea_precos already has Boi Gordo data, skip")
+        return
+
+    # 从旧表迁移
+    try:
+        conn.execute("""
+            INSERT OR IGNORE INTO cepea_precos (date, product, category, value, unit)
+            SELECT date, 'Boi Gordo', 'cattle',
+                   COALESCE(value, value_0, value_1, value_2),
+                   'BRL/@'
+            FROM cepea_cattle_price
+            WHERE date IS NOT NULL
+        """)
+        migrated = conn.total_changes
+        conn.commit()
+        logger.info("CEPEA migration: %d rows from cepea_cattle_price → cepea_precos", migrated)
+    except Exception as exc:
+        logger.warning("CEPEA migration: %s", exc)
+
+
+# ━━━ B3 活牛期货采集 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+async def fetch_brazil_b3_futures(source_db_path: str) -> dict:
+    """从 Yahoo Finance 采集 B3 活牛期货 (BGI=F) 日度 OHLC 数据。
+
+    写入表：cattle_brazil.db / b3_bgi_futures
+    数据频率：日度
+
+    Args:
+        source_db_path: 源 DB 路径（cattle_brazil.db）
+
+    Returns:
+        {"inserted": int, "skipped": int, "errors": int}
+    """
+    import sqlite3 as _sqlite3
+
+    conn = _sqlite3.connect(source_db_path)
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=OFF")
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS b3_bgi_futures (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            date TEXT NOT NULL,
+            symbol TEXT NOT NULL DEFAULT 'BGI=F',
+            open REAL,
+            high REAL,
+            low REAL,
+            close REAL,
+            volume INTEGER,
+            inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
+            UNIQUE(date, symbol)
+        )
+    """)
+    conn.commit()
+
+    try:
+        import yfinance as yf
+
+        ticker = yf.Ticker(B3_BGI_SYMBOL)
+        df = ticker.history(period="max")
+        if df.empty:
+            logger.warning("B3 BGI: no data from yfinance for %s", B3_BGI_SYMBOL)
+            conn.close()
+            return {"inserted": 0, "skipped": 0, "errors": 1}
+
+        count = 0
+        for idx, row_data in df.iterrows():
+            date_str = idx.strftime("%Y-%m-%d") if hasattr(idx, "strftime") else str(idx)[:10]
+            try:
+                conn.execute(
+                    """INSERT INTO b3_bgi_futures (date, symbol, open, high, low, close, volume)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(date, symbol) DO UPDATE SET
+                        open=excluded.open, high=excluded.high, low=excluded.low,
+                        close=excluded.close, volume=excluded.volume""",
+                    (
+                        date_str,
+                        B3_BGI_SYMBOL,
+                        float(row_data["Open"]) if not pd.isna(row_data["Open"]) else None,
+                        float(row_data["High"]) if not pd.isna(row_data["High"]) else None,
+                        float(row_data["Low"]) if not pd.isna(row_data["Low"]) else None,
+                        float(row_data["Close"]) if not pd.isna(row_data["Close"]) else None,
+                        int(row_data["Volume"]) if not pd.isna(row_data["Volume"]) else None,
+                    ),
+                )
+                count += 1
+            except Exception:
+                pass
+
+        conn.commit()
+        logger.info("B3 BGI: %d rows from yfinance", count)
+
+    except ImportError:
+        logger.warning("B3 BGI: yfinance not installed, skipping")
+        conn.close()
+        return {"inserted": 0, "skipped": 0, "errors": 0}
+    except Exception as exc:
+        logger.warning("B3 BGI: fetch error: %s", exc)
+        conn.close()
+        return {"inserted": 0, "skipped": 0, "errors": 1}
+
+    conn.close()
+    return {"inserted": count, "skipped": 0, "errors": 0}

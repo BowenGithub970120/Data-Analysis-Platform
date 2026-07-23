@@ -4,7 +4,7 @@
 
 ### 1.1 项目简介
 
-**项目名称**：art-supabase-pro-master  
+**项目名称**：Data-analysis  
 **项目定位**：现代化数据分析平台，集成量化分析、市场数据爬取、牛肉信息系统等功能。
 
 **后端架构**：**混合架构模式**
@@ -109,7 +109,7 @@
 ### 2.2 目录结构
 
 ```
-art-supabase-pro-master/
+Data-analysis/
 ├── backend/                    # Python 后端
 │   ├── core/                  # 核心模块（配置、鉴权、中间件）
 │   ├── db/                    # 数据库模型与引擎
@@ -1018,7 +1018,7 @@ pnpm commit
 
 ### 13.1 项目概述
 
-**项目名称**：art-supabase-pro-master  
+**项目名称**：Data-analysis  
 **项目定位**：现代化数据分析平台，集成量化分析、市场数据爬取、牛肉信息系统等功能。
 
 **技术栈**：Vue 3 + TypeScript + FastAPI + Supabase + SQLite/PostgreSQL
@@ -1208,7 +1208,7 @@ pnpm commit
 ---
 
 _评审日期：2026-05-29_  
-_评审范围：art-supabase-pro-master 项目_
+_评审范围：Data-analysis 项目_
 
 ---
 

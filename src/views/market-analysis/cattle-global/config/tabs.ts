@@ -68,6 +68,48 @@ export const outerTabs: OuterTabConfig[] = [
     hasSubTabs: true
   },
   {
+    name: TAB_KEYS.MEXICO,
+    label: '墨西哥',
+    shortLabel: '墨西哥',
+    countryId: TAB_KEYS.MEXICO,
+    hasSubTabs: true
+  },
+  {
+    name: TAB_KEYS.PARAGUAY,
+    label: '巴拉圭',
+    shortLabel: '巴拉圭',
+    countryId: TAB_KEYS.PARAGUAY,
+    hasSubTabs: true
+  },
+  {
+    name: TAB_KEYS.INDIA,
+    label: '印度',
+    shortLabel: '印度',
+    countryId: TAB_KEYS.INDIA,
+    hasSubTabs: true
+  },
+  {
+    name: TAB_KEYS.JAPAN,
+    label: '日本',
+    shortLabel: '日本',
+    countryId: TAB_KEYS.JAPAN,
+    hasSubTabs: true
+  },
+  {
+    name: TAB_KEYS.KOREA,
+    label: '韩国',
+    shortLabel: '韩国',
+    countryId: TAB_KEYS.KOREA,
+    hasSubTabs: true
+  },
+  {
+    name: TAB_KEYS.SOUTH_AFRICA,
+    label: '南非',
+    shortLabel: '南非',
+    countryId: TAB_KEYS.SOUTH_AFRICA,
+    hasSubTabs: true
+  },
+  {
     name: TAB_KEYS.CLIMATE,
     label: '气候分析',
     shortLabel: '气候',
@@ -112,5 +154,11 @@ export const countryFlagMap: Record<CountryId, string> = {
   [TAB_KEYS.CANADA]: '🇨🇦',
   [TAB_KEYS.AUSTRALIA]: '🇦🇺',
   [TAB_KEYS.NEW_ZEALAND]: '🇳🇿',
-  [TAB_KEYS.EUROPE]: '🇪🇺'
+  [TAB_KEYS.EUROPE]: '🇪🇺',
+  [TAB_KEYS.MEXICO]: '🇲🇽',
+  [TAB_KEYS.PARAGUAY]: '🇵🇾',
+  [TAB_KEYS.INDIA]: '🇮🇳',
+  [TAB_KEYS.JAPAN]: '🇯🇵',
+  [TAB_KEYS.KOREA]: '🇰🇷',
+  [TAB_KEYS.SOUTH_AFRICA]: '🇿🇦'
 }

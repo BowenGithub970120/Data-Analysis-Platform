@@ -235,6 +235,14 @@ CLIMATE_INDICES: list[dict[str, Any]] = [
         "url": "https://psl.noaa.gov/data/correlation/nina34.data",
         "parser": "columnar_txt",
     },
+    # ── 全球温度 ──
+    {
+        "key": "nasa_gistemp",
+        "table": "nasa_gistemp",
+        "desc": "NASA GISTEMP v4 Global Mean Temperature Anomaly (monthly, 1880-present)",
+        "url": "https://data.giss.nasa.gov/gistemp/tabledata_v4/GLB.Ts+dSST.csv",
+        "parser": "gistemp_csv",
+    },
 ]
 
 # 跳过类型（HTML 页面或超大数据集，需要特殊处理）
@@ -342,6 +350,8 @@ async def fetch_climate(source_db_path: str) -> dict:
                     parser = idx.get("parser", "columnar_txt")
                     if parser == "csv_weekly":
                         rows = _parse_csv_weekly(text, key)
+                    elif parser == "gistemp_csv":
+                        rows = _parse_gistemp_csv(text, key)
                     else:
                         rows = _parse_columnar_txt(
                             text,
@@ -661,6 +671,78 @@ def _parse_csv_weekly(text: str, key: str) -> list[dict]:
         )
 
     logger.info("Climate %s: parsed %d weekly rows from CSV", key, len(rows))
+    return rows
+
+
+def _parse_gistemp_csv(text: str, key: str) -> list[dict[str, Any]]:
+    """解析 NASA GISTEMP v4 CSV 格式。
+
+    CSV 格式 (GLB.Ts+dSST.csv):
+      第一行: 表头 "Year,Jan,Feb,...,Dec,J-D,D-N,..."
+      后续行: "1880,-0.17,-0.24,...,-0.11,-0.19,-0.18,..."
+
+    我们只提取 Year + 12 个月份的 J-D (January-December) 均值列，
+    忽略 D-N (DJF-N) 季节列。
+
+    返回: [{year, month, value}, ...]，每月一行。
+    """
+    import csv
+    import io as _io
+
+    rows: list[dict[str, Any]] = []
+    reader = csv.reader(_io.StringIO(text))
+
+    # 找到表头行（以 "Year" 开头）
+    header = None
+    for line in reader:
+        if line and line[0].strip() == "Year":
+            header = [h.strip() for h in line]
+            break
+
+    if not header:
+        logger.warning("Climate %s: could not find GISTEMP header row", key)
+        return rows
+
+    # 月份列名映射: Jan→1, Feb→2, ...
+    month_map = {
+        "Jan": 1, "Feb": 2, "Mar": 3, "Apr": 4,
+        "May": 5, "Jun": 6, "Jul": 7, "Aug": 8,
+        "Sep": 9, "Oct": 10, "Nov": 11, "Dec": 12,
+    }
+
+    # 找到各月份的列索引
+    month_cols: dict[int, int] = {}
+    for i, h in enumerate(header):
+        if h in month_map:
+            month_cols[i] = month_map[h]
+
+    if not month_cols:
+        logger.warning("Climate %s: no month columns found in GISTEMP header: %s", key, header)
+        return rows
+
+    # 解析数据行
+    for line in reader:
+        if not line or len(line) < 2:
+            continue
+        try:
+            year = int(line[0].strip())
+        except (ValueError, IndexError):
+            continue
+
+        for col_idx, month in month_cols.items():
+            if col_idx >= len(line):
+                continue
+            val_str = line[col_idx].strip()
+            if not val_str or val_str in ("***", "****", "NaN", ""):
+                continue
+            try:
+                value = float(val_str)
+            except ValueError:
+                continue
+
+            rows.append({"year": year, "month": month, "value": value})
+
+    logger.info("Climate %s: parsed %d monthly rows from GISTEMP CSV", key, len(rows))
     return rows
 
 

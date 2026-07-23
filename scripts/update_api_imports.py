@@ -6,7 +6,7 @@
 
 from pathlib import Path
 
-base_path = Path(r"c:\Users\Scarcity\Desktop\art-supabase-pro-master\src")
+base_path = Path(__file__).resolve().parent.parent / "src"
 
 # 定义替换规则
 replacements = {

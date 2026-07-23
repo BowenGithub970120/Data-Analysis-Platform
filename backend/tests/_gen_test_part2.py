@@ -1,7 +1,9 @@
 #!/usr/bin/env python
 """Part 2: registry, forecast, backtest tests"""
 
-path = r"c:\Users\Scarcity\Desktop\art-supabase-pro-master\backend\tests\test_services_sktime_boost.py"
+from pathlib import Path
+
+path = str(Path(__file__).resolve().parent / "test_services_sktime_boost.py")
 
 part2 = """
 

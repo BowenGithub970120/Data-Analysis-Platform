@@ -9,7 +9,13 @@ export const COUNTRY_IDS = [
   'canada',
   'australia',
   'new_zealand',
-  'europe'
+  'europe',
+  'mexico',
+  'paraguay',
+  'india',
+  'japan',
+  'korea',
+  'south_africa'
 ] as const
 
 /** 8 个目标国家的 source 标识类型（从 COUNTRY_IDS 数组推导） */
@@ -30,11 +36,7 @@ export const ORG_SOURCES = ['comtrade', 'fao', 'mla', 'oecd'] as const
 export const EXTENDED_COUNTRY_SOURCES = [
   'bolivia',
   'chile',
-  'paraguay',
-  'india',
-  'china',
-  'japan',
-  'south_korea'
+  'china'
 ] as const
 
 /** 所有 cattle-global 数据源标识的并集 */

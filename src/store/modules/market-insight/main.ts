@@ -49,6 +49,7 @@ export const useMarketInsightStore = defineStore(
     const seasonalDrawerVisible = ref(false)
     const settingsPanelVisible = ref(false)
     const versionDialogVisible = ref(false)
+    const exogDialogVisible = ref(false)
 
     // ── 参数控制 ────────────────────────────────────────────────────
     const modelMode = ref('自动优选')
@@ -402,6 +403,7 @@ export const useMarketInsightStore = defineStore(
       seasonalDrawerVisible,
       settingsPanelVisible,
       versionDialogVisible,
+      exogDialogVisible,
       // 参数
       modelMode,
       chartShowFittedLines,

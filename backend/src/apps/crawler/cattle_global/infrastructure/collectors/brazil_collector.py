@@ -41,12 +41,13 @@ class BrazilCollector(BaseCollector):
         "ipea_deral12_prbgo12",
         "ipea_ifs12_beefb12",
     ]
-    # NOTE: Dropped tables (adapter not implemented):
-    # cepea_meta, ibge_slaughter_quarterly
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
-        """从 SECEX API + CEPEA 拉取巴西数据并写入源 DB。"""
-        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.brazil_cepea import fetch_brazil_cepea
+        """从 SECEX API + CEPEA + B3 拉取巴西数据并写入源 DB。"""
+        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.brazil_cepea import (
+            fetch_brazil_cepea,
+            fetch_brazil_b3_futures,
+        )
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.brazil_secex import fetch_brazil_secex
 
         total_inserted = 0
@@ -63,7 +64,7 @@ class BrazilCollector(BaseCollector):
             logger.exception("Brazil SECEX fetch failed: %s", e)
             total_errors += 1
 
-        # CEPEA
+        # CEPEA (活牛价格 + 饲料价格)
         try:
             result = await fetch_brazil_cepea(self._source_db_path)
             total_inserted += result["inserted"]
@@ -71,6 +72,16 @@ class BrazilCollector(BaseCollector):
             total_errors += result["errors"]
         except Exception as e:
             logger.exception("CEPEA fetch failed: %s", e)
+            total_errors += 1
+
+        # B3 活牛期货
+        try:
+            result = await fetch_brazil_b3_futures(self._source_db_path)
+            total_inserted += result["inserted"]
+            total_skipped += result["skipped"]
+            total_errors += result["errors"]
+        except Exception as e:
+            logger.exception("B3 futures fetch failed: %s", e)
             total_errors += 1
 
         return FetchResult(

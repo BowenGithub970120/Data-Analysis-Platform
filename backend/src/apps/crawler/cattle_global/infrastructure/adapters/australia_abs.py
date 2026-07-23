@@ -1,9 +1,14 @@
 """澳大利亚 ABS SDMX 数据获取适配器。
 
-API: https://api.data.abs.gov.au
-无需 API Key。
+API: https://data.api.abs.gov.au/rest/ (v2024.11+ 新版 SDMX 2.1)
+无需 API Key（公开 Beta）。
 
 迁移自 cattle_global/src/australia/fetch_cattle.py。
+
+v2.1 更新:
+- ABS API URL 从旧版 api.data.abs.gov.au 迁移到新版 data.api.abs.gov.au/rest/
+- 更新版本号尝试逻辑（SDMX 2.1 标准版本）
+- 废弃 dataflow ID 仍保留 DEPRECATED_FLOWS 标记，等待 ABS catalog 确认新 ID
 
 注意：以下 dataflow ID 在 ABS API 中可能已更新或废弃：
 - MERCH_EXP: 商品出口(SITC) — 可能已重命名为 MERCH_EXPTRADE 或类似
@@ -14,7 +19,7 @@ API: https://api.data.abs.gov.au
 - BOP_GOODS: 国际收支货物 — 可能已更新为 BOP_GOODS_SERVICES
 
 这些 dataflow 在 v1 尝试中返回 0 行数据。如果后续 v2 重试也无法获取数据，
-则标记为 deprecated 并记录 WARNING。
+则标记为 deprecated 并记录 WARNING。可通过 ABS Data Explorer 查询最新 dataflow ID。
 """
 
 from __future__ import annotations
@@ -25,7 +30,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client 
 
 logger = logging.getLogger(__name__)
 
-ABS_BASE = "https://api.data.abs.gov.au"
+ABS_BASE = "https://data.api.abs.gov.au/rest"
 
 # 可能已废弃的 dataflow ID —— v1 返回 0 行
 # 这些 dataflow 在 ABS SDMX API 中可能已更名或迁移
@@ -116,15 +121,13 @@ async def fetch_australia_abs(source_db_path: str) -> dict:
         table_suffix = "_v2" if slice_ver == "v2" else ""
 
         try:
-            # 尝试不同版本格式
+            # 尝试不同版本格式（SDMX 2.1 标准）
             data = None
-            for ver in ["1.0.0", "1.0", "2.0.0", "2.0"]:
+            for ver in ["1.0.0", "2.0.0", "1.0", "2.0", "latest"]:
                 try:
                     data = await client.get_json(f"{ABS_BASE}/data/ABS,{df_id},{ver}/all?format=jsondata")
                     break
                 except Exception:
-                    logger.exception("Unexpected error in australia_abs")
-
                     logger.debug("abs %s ver %s failed", df_id, ver)
                     continue
 
