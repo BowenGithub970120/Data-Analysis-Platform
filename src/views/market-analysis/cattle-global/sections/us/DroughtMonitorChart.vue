@@ -118,6 +118,19 @@
             html += `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${item.color};margin-right:6px;"></span>`
             html += `${item.seriesName}: ${item.value != null ? item.value.toFixed(1) + '%' : '-'}<br/>`
           }
+          // 附加元数据（受影响人口/面积）
+          const rawData = sorted[params[0]?.dataIndex]
+          if (rawData) {
+            if (rawData.population_affected != null) {
+              html += `<div style="margin-top:4px;font-size:11px;color:var(--text-secondary)">受影响人口: ${(rawData.population_affected / 10000).toFixed(1)} 万人</div>`
+            }
+            if (rawData.area_sqmi != null) {
+              html += `<div style="font-size:11px;color:var(--text-secondary)">受影响面积: ${rawData.area_sqmi.toLocaleString()} sq mi</div>`
+            }
+            if (rawData.total_area_pct != null) {
+              html += `<div style="font-size:11px;color:var(--text-secondary)">总面积占比: ${rawData.total_area_pct.toFixed(1)}%</div>`
+            }
+          }
           return html
         }
       },

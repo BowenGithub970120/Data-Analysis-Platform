@@ -22,33 +22,68 @@
     height="380px"
     :option="ndviChartOption"
     :loading="false"
-    :meta="{ frequency: '每日', source: 'NASA POWER (MODIS代理)', unit: '0-1' }"
-    title="GEE 卫星 NDVI 植被指数"
+    :meta="currentMetricMeta"
+    title="GEE 卫星多维环境指标"
     badge="GEE NDVI"
   >
     <template #title-extra>
-      <el-select
-        v-model="selectedRegion"
-        placeholder="选择牧区"
-        size="small"
-        style="width: 180px"
-        @change="onRegionChange"
-      >
-        <el-option v-for="r in regions" :key="r.value" :label="r.label" :value="r.value" />
-      </el-select>
+      <div class="gee-controls">
+        <el-select
+          v-model="selectedRegion"
+          placeholder="选择牧区"
+          size="small"
+          style="width: 180px"
+          @change="onRegionChange"
+        >
+          <el-option v-for="r in regions" :key="r.value" :label="r.label" :value="r.value" />
+        </el-select>
+        <el-select
+          v-model="selectedMetric"
+          placeholder="选择指标"
+          size="small"
+          style="width: 140px; margin-left: 8px"
+          @change="onMetricChange"
+        >
+          <el-option
+            v-for="(meta, key) in geeMetricMeta"
+            :key="key"
+            :label="meta.label"
+            :value="key"
+          />
+        </el-select>
+      </div>
     </template>
   </ChartTableCard>
 </template>
 
 <script setup lang="ts">
-  import { onMounted } from 'vue'
+  import { computed, onMounted, ref } from 'vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import { usePastureHealth } from '../../composables/usePastureHealth'
 
   defineOptions({ name: 'PastureNdviGeeSection' })
 
-  const { loading, error, ndviChartOption, selectedRegion, fetchAll, selectRegion } =
-    usePastureHealth()
+  const {
+    loading,
+    error,
+    ndviChartOption,
+    selectedRegion,
+    selectedGeeMetric,
+    geeMetricMeta,
+    fetchAll,
+    selectRegion
+  } = usePastureHealth()
+
+  const selectedMetric = ref(selectedGeeMetric.value)
+
+  const currentMetricMeta = computed(() => {
+    const meta = geeMetricMeta[selectedMetric.value]
+    return {
+      frequency: '每日',
+      source: 'NASA POWER (MODIS代理)',
+      unit: meta?.unit || '0-1'
+    }
+  })
 
   const regions = [
     { value: 'brazil_cerrado', label: '巴西塞拉多' },
@@ -65,6 +100,10 @@
     selectRegion(region)
   }
 
+  function onMetricChange(metric: string) {
+    selectedGeeMetric.value = metric as typeof selectedGeeMetric.value
+  }
+
   onMounted(() => {
     fetchAll()
   })
@@ -78,4 +117,9 @@
     color: var(--text-secondary);
   }
 
+  .gee-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
 </style>

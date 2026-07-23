@@ -603,6 +603,12 @@ export interface DroughtMonitorPoint {
   d0: number
   /** None — 无干旱 */
   none: number
+  /** 受影响人口（万人） */
+  population_affected?: number
+  /** 受干旱影响总面积（平方英里） */
+  area_sqmi?: number
+  /** 受干旱影响总面积占比（%） */
+  total_area_pct?: number
 }
 
 /** ERS Feed Grains Yearbook 饲料谷物数据点 */

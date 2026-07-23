@@ -2,7 +2,7 @@
   <ChainSection
     chain="tropical"
     title="热带主驱动 — ENSO + IOD 联合诊断"
-    :count="10"
+    :count="11"
     :open="open"
     @update:open="$emit('update:open', $event)"
   >
@@ -108,13 +108,21 @@
       :latest-value="latestTni"
       height="320px"
     />
+    <!-- BOM Niño-3.4 SST (澳大利亚气象局) -->
+    <ChartTableCard
+      title="Niño-3.4 SST (BOM) — 澳大利亚气象局"
+      :option="nino34BomOption"
+      :meta="CLIMATE_META.nino34Bom"
+      :latest-value="latestNino34Bom"
+      height="320px"
+    />
   </ChainSection>
 </template>
 
 <script setup lang="ts">
   /**
    * TropicalSection — 热带主驱动诊断（ENSO + IOD 联合）
-   * 3 张诊断卡（ENSO/IOD/叠加态）+ 8 张图（ONI/SOI/MEI/Niño SST 月/Niño SST 周/DMI/TNI）
+   * 3 张诊断卡（ENSO/IOD/叠加态）+ 9 张图（ONI/SOI/MEI/Niño SST 月/Niño SST 周/DMI/TNI/BOM Niño-3.4）
    */
   defineOptions({ name: 'TropicalSection' })
 
@@ -198,6 +206,7 @@
   })
   const latestDmi = computed(() => maxDateItem(props.data.iod)?.value ?? null)
   const latestTni = computed(() => maxDateItem(props.data.tni)?.value ?? null)
+  const latestNino34Bom = computed(() => maxDateItem(props.data.nino34Bom)?.value ?? null)
 
   // ── 图表 options ──
   const oniOption = computed(() =>
@@ -265,6 +274,9 @@
   })
   const tniOption = computed(() =>
     buildAreaChart(props.data.tni, 'TNI 指数', '#a855f7', CLIMATE_META.tni)
+  )
+  const nino34BomOption = computed(() =>
+    buildAreaChart(props.data.nino34Bom, 'Niño-3.4 SST (BOM)', '#dc2626', CLIMATE_META.nino34Bom)
   )
 </script>
 

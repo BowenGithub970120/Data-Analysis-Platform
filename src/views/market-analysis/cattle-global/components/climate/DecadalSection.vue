@@ -2,27 +2,19 @@
   <ChainSection
     chain="decadal"
     title="年代际背景 — PDO/AMO + 全球变暖"
-    :count="7"
+    :count="8"
     :open="open"
     @update:open="$emit('update:open', $event)"
   >
     <!-- PDO/AMO 诊断标签 -->
     <PdoAmoLabel :diagnosis="pdoAmoDiagnosis" :loading="false" />
 
-    <!-- 全球年均温度异常趋势 -->
+    <!-- AMO 大西洋多年代际振荡 -->
     <ChartTableCard
-      title="全球年均温度异常趋势"
-      :option="gistempAnnualOption"
-      :meta="CLIMATE_META.gistempAnnual"
-      :latest-value="latestGistempAnnual"
-      height="360px"
-    />
-    <!-- NASA 全球温度异常 月度热力图 -->
-    <ChartTableCard
-      title="NASA 全球温度异常"
-      :option="gistempMonthlyOption"
-      :meta="CLIMATE_META.gistempMonthly"
-      :latest-value="latestGistempMonthly"
+      title="AMO 大西洋多年代际振荡"
+      :option="amoOption"
+      :meta="CLIMATE_META.amo"
+      :latest-value="latestAmo"
       height="360px"
     />
     <!-- PDO 太平洋年代际振荡 -->
@@ -71,7 +63,7 @@
 <script setup lang="ts">
   /**
    * DecadalSection — 年代际背景诊断（PDO/AMO + 全球温度 + 大西洋 SST）
-   * 1 张诊断卡 + 7 张图
+   * 1 张诊断卡 + 8 张图
    */
   defineOptions({ name: 'DecadalSection' })
 
@@ -105,6 +97,7 @@
     arr?.length ? arr.reduce((a, b) => (a.date > b.date ? a : b)) : null
 
   const latestPdo = computed(() => maxDateItem(props.data.pdo)?.value ?? null)
+  const latestAmo = computed(() => maxDateItem(props.data.amo)?.value ?? null)
   const latestPacWarmpool = computed(() => maxDateItem(props.data.pacWarmpool)?.value ?? null)
   const latestWhwp = computed(() => maxDateItem(props.data.whwp)?.value ?? null)
   const latestGistempMonthly = computed(
@@ -124,6 +117,9 @@
   })
 
   // ── 图表 options ──
+  const amoOption = computed(() =>
+    buildAreaChart(props.data.amo, 'AMO 指数', '#e67e22', CLIMATE_META.amo)
+  )
   const pdoOption = computed(() =>
     buildAreaChart(props.data.pdo, 'PDO 指数', '#8b5cf6', CLIMATE_META.pdo)
   )
