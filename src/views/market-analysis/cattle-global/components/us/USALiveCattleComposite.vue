@@ -1,11 +1,19 @@
 <!--
   USALiveCattleComposite — 美国 S2 养殖段 Composite
-  合并3个子图：FeederCattleSection + CftcCotSection + ErsLivestockOutlookSection
+  合并4个子图：UsdaInventorySection + FeederCattleSection + CftcCotSection + ErsLivestockOutlookSection
   外层包裹1个 ChainSection("养殖与存栏")，对齐 NavBar。
-  （NASS 存栏3个子图已删除 — NASS API 对 INVENTORY 类查询返回的 Value 全为 NULL，无可用数据）
 -->
 <template>
   <ChainSection chain="live-cattle" title="S2 养殖与存栏" :count="subChartCount" :open="true">
+    <!-- USDA 存栏结构综合图（基于 nass_cattle_data） -->
+    <UsdaInventorySection
+      v-if="data"
+      :data="data"
+      :loading="loading"
+      :error="error"
+      :open="true"
+    />
+
     <!-- 育肥牛拍卖 -->
     <FeederCattleSection
       v-if="data?.usaExtended?.feederCattleMkt"
@@ -38,6 +46,7 @@
 <script setup lang="ts">
   import { computed } from 'vue'
   import ChainSection from '../charts/ChainSection.vue'
+  import UsdaInventorySection from '../../sections/us/UsdaInventorySection.vue'
   import FeederCattleSection from '../../sections/us/FeederCattleSection.vue'
   import CftcCotSection from '../../sections/us/CftcCotSection.vue'
   import ErsLivestockOutlookSection from '../../sections/us/ErsLivestockOutlookSection.vue'
@@ -54,6 +63,7 @@
 
   const subChartCount = computed(() => {
     let count = 0
+    if (props.data) count++ // UsdaInventorySection
     const ext = props.data?.usaExtended
     if (ext?.feederCattleMkt) count++
     if (ext?.cftcCot !== undefined) count++

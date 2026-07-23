@@ -17,6 +17,7 @@ export const TAB_KEYS = {
   JAPAN: COUNTRY_IDS[11],
   KOREA: COUNTRY_IDS[12],
   SOUTH_AFRICA: COUNTRY_IDS[13],
+  UK: COUNTRY_IDS[14],
   CLIMATE: 'climate' as const,
   GLOBAL: 'global' as const,
   PASTURE: 'pasture' as const,

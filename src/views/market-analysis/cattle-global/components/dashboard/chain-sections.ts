@@ -74,6 +74,9 @@ import ChinaBeefSection from '../global/ChinaBeefSection.vue'
 // ── P0: WASDE 供需报告 section (2026-07-17 新增) ──
 import WasdeSection from '../../sections/global/WasdeSection.vue'
 
+// ── 宏观经济 section (2026-07-23 新增) ──
+import MacroSection from '../../sections/global/MacroSection.vue'
+
 // ── 海运运价 section 组件（lazy-load, V2 四个Section）──
 const GlobalDryBulkSection = defineAsyncComponent(
   () => import('../shipping/GlobalDryBulkSection.vue')
@@ -466,45 +469,52 @@ function createTradeOnlyCountrySections(countryId: string): ChainSectionConfig[]
 }
 
 /**
- * Mexico 贸易段（仅 Comtrade 数据）
+ * Mexico 5 段（v3 升级：从 trade-only → 完整 5 段，本国表数据填充 S2-S4）
  */
-export const MEXICO_CHAIN_SECTIONS: ChainSectionConfig[] = createTradeOnlyCountrySections(
+export const MEXICO_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCountrySections(
   TAB_KEYS.MEXICO
 )
 
 /**
- * Paraguay 贸易段（仅 Comtrade 数据）
+ * Paraguay 5 段（v3 升级：从 trade-only → 完整 5 段）
  */
-export const PARAGUAY_CHAIN_SECTIONS: ChainSectionConfig[] = createTradeOnlyCountrySections(
+export const PARAGUAY_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCountrySections(
   TAB_KEYS.PARAGUAY
 )
 
 /**
- * India 贸易段（仅 Comtrade 数据）
+ * India 5 段（v3 升级：从 trade-only → 完整 5 段）
  */
-export const INDIA_CHAIN_SECTIONS: ChainSectionConfig[] = createTradeOnlyCountrySections(
+export const INDIA_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCountrySections(
   TAB_KEYS.INDIA
 )
 
 /**
- * Japan 贸易段（仅 Comtrade 数据）
+ * Japan 5 段（v3 升级：从 trade-only → 完整 5 段）
  */
-export const JAPAN_CHAIN_SECTIONS: ChainSectionConfig[] = createTradeOnlyCountrySections(
+export const JAPAN_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCountrySections(
   TAB_KEYS.JAPAN
 )
 
 /**
- * Korea 贸易段（仅 Comtrade 数据）
+ * Korea 5 段（v3 升级：从 trade-only → 完整 5 段）
  */
-export const KOREA_CHAIN_SECTIONS: ChainSectionConfig[] = createTradeOnlyCountrySections(
+export const KOREA_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCountrySections(
   TAB_KEYS.KOREA
 )
 
 /**
- * South Africa 贸易段（仅 Comtrade 数据）
+ * South Africa 5 段（v3 升级：从 trade-only → 完整 5 段）
  */
-export const SOUTH_AFRICA_CHAIN_SECTIONS: ChainSectionConfig[] = createTradeOnlyCountrySections(
+export const SOUTH_AFRICA_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCountrySections(
   TAB_KEYS.SOUTH_AFRICA
+)
+
+/**
+ * UK 5 段（v3 新增：cattle_uk.db 3 张表）
+ */
+export const UK_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCountrySections(
+  TAB_KEYS.UK
 )
 
 /**
@@ -661,6 +671,15 @@ export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     navLabel: 'WASDE',
     defaultOpen: false,
     component: WasdeSection
+  },
+  // 宏观经济（世界银行大宗商品 + IMF GDP + FAS 贸易流）
+  {
+    key: 'macro',
+    chain: 'overview',
+    title: '宏观经济',
+    navLabel: '宏观经济',
+    defaultOpen: false,
+    component: MacroSection
   },
   // T05: 全球贸易流向
   {

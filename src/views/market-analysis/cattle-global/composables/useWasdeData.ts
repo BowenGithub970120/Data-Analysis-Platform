@@ -117,7 +117,8 @@ export function useWasdeData(): UseWasdeDataReturn {
     error.value = null
     try {
       const data = await getWasdeData({ commodity: selectedCommodity.value })
-      wasdeData.value = data
+      // 默认只展示全球总计 (region='World') 数据
+      wasdeData.value = data.filter((d) => !d.region || d.region === 'World')
     } catch (e: unknown) {
       error.value = e instanceof Error ? e.message : 'WASDE 数据加载失败'
       wasdeData.value = []

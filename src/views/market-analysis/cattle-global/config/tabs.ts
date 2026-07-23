@@ -110,6 +110,13 @@ export const outerTabs: OuterTabConfig[] = [
     hasSubTabs: true
   },
   {
+    name: TAB_KEYS.UK,
+    label: '英国',
+    shortLabel: '英国',
+    countryId: TAB_KEYS.UK,
+    hasSubTabs: true
+  },
+  {
     name: TAB_KEYS.CLIMATE,
     label: '气候分析',
     shortLabel: '气候',
@@ -160,5 +167,6 @@ export const countryFlagMap: Record<CountryId, string> = {
   [TAB_KEYS.INDIA]: '🇮🇳',
   [TAB_KEYS.JAPAN]: '🇯🇵',
   [TAB_KEYS.KOREA]: '🇰🇷',
-  [TAB_KEYS.SOUTH_AFRICA]: '🇿🇦'
+  [TAB_KEYS.SOUTH_AFRICA]: '🇿🇦',
+  [TAB_KEYS.UK]: '🇬🇧'
 }

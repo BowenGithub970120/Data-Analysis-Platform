@@ -28,10 +28,11 @@ class WasdeHandler:
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     date TEXT NOT NULL,
                     commodity TEXT NOT NULL,
+                    region TEXT NOT NULL DEFAULT 'World',
                     metric TEXT NOT NULL,
                     value REAL,
                     unit TEXT,
-                    UNIQUE(date, commodity, metric)
+                    UNIQUE(date, commodity, region, metric)
                 )
             """)
             conn.commit()
@@ -88,7 +89,7 @@ class WasdeHandler:
             conn = sqlite3.connect(self._source_db_path)
             conn.row_factory = sqlite3.Row
 
-            query = "SELECT date, commodity, metric, value, unit FROM wasde_data WHERE 1=1"
+            query = "SELECT date, commodity, region, metric, value, unit FROM wasde_data WHERE 1=1"
             params: list[Any] = []
 
             if commodity:
@@ -142,16 +143,16 @@ class WasdeHandler:
             conn = sqlite3.connect(self._source_db_path)
             conn.row_factory = sqlite3.Row
 
-            # 获取 Ending Stocks
+            # 获取 Ending Stocks (全球总计)
             cur_stocks = conn.execute(
-                "SELECT date, value FROM wasde_data WHERE commodity=? AND metric='Ending Stocks' ORDER BY date",
+                "SELECT date, value FROM wasde_data WHERE commodity=? AND metric='Ending Stocks' AND region='World' ORDER BY date",
                 (commodity,),
             )
             stocks = {row["date"]: row["value"] for row in cur_stocks.fetchall()}
 
-            # 获取 Domestic Consumption
+            # 获取 Domestic Consumption (全球总计)
             cur_cons = conn.execute(
-                "SELECT date, value FROM wasde_data WHERE commodity=? AND metric='Domestic Consumption' ORDER BY date",
+                "SELECT date, value FROM wasde_data WHERE commodity=? AND metric='Domestic Consumption' AND region='World' ORDER BY date",
                 (commodity,),
             )
             cons = {row["date"]: row["value"] for row in cur_cons.fetchall()}

@@ -28,7 +28,8 @@ export const COUNTRY_DB_MAP: Record<CountryId, string> = {
   india: 'india',
   japan: 'japan',
   korea: 'korea',
-  south_africa: 'south_africa'
+  south_africa: 'south_africa',
+  uk: 'uk'
 }
 
 // ── 跨国源过滤配置 ──
@@ -185,6 +186,15 @@ export const CROSS_SOURCE_FILTERS: Record<CountryId, CrossSourceFilter[]> = {
       column: 'reporter_name',
       value: '南非'
     }
+  ],
+  uk: [
+    { sourceDb: 'comtrade', tableName: 'comtrade_trade', column: 'reporter_name', value: '英国' },
+    {
+      sourceDb: 'comtrade',
+      tableName: 'comtrade_trade_by_partner',
+      column: 'reporter_name',
+      value: '英国'
+    }
   ]
 }
 
@@ -311,6 +321,14 @@ export const COUNTRY_META_MAP: Record<CountryId, CountryMetaSet> = {
     inventory: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
     production: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
     trade: { frequency: '月度', source: 'COMTRADE', unit: '吨' }
+  },
+  uk: {
+    price: { frequency: '周度', source: 'AHDB/ONS', unit: 'GBP/kg' },
+    slaughter: { frequency: '月度', source: 'DEFRA', unit: '头' },
+    futures: { frequency: '日度', source: 'ICE', unit: 'GBP/kg' },
+    inventory: { frequency: '年度', source: 'DEFRA', unit: '头' },
+    production: { frequency: '月度', source: 'DEFRA', unit: '吨' },
+    trade: { frequency: '年度', source: 'UN Comtrade', unit: 'USD' }
   }
 }
 

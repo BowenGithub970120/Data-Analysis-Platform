@@ -19,6 +19,7 @@
   import BalanceSheetSection from './global/BalanceSheetSection.vue'
   import ChinaBeefSection from './global/ChinaBeefSection.vue'
   import WasdeSection from '../sections/global/WasdeSection.vue'
+  import MacroSection from '../sections/global/MacroSection.vue'
   import OecdMeatConsumptionChart from './global/OecdMeatConsumptionChart.vue'
   import { GLOBAL_CHAIN_SECTIONS } from './dashboard/chain-sections'
   import {
@@ -107,6 +108,11 @@
       <!-- P0: WASDE 月度供需报告 -->
       <template #section-wasde="{ open, updateOpen }">
         <WasdeSection />
+      </template>
+
+      <!-- 宏观经济 -->
+      <template #section-macro="{ open, updateOpen }">
+        <MacroSection />
       </template>
 
       <!-- T05: 牛肉贸易流向 -->

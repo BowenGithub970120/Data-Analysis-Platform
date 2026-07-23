@@ -65,6 +65,7 @@
     [TAB_KEYS.JAPAN]: CountryDashboard,
     [TAB_KEYS.KOREA]: CountryDashboard,
     [TAB_KEYS.SOUTH_AFRICA]: CountryDashboard,
+    [TAB_KEYS.UK]: CountryDashboard,
     [TAB_KEYS.CLIMATE]: ClimateDashboard,
     [TAB_KEYS.GLOBAL]: GlobalDashboard,
     [TAB_KEYS.PASTURE]: PastureDashboard,

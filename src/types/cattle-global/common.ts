@@ -15,7 +15,8 @@ export const COUNTRY_IDS = [
   'india',
   'japan',
   'korea',
-  'south_africa'
+  'south_africa',
+  'uk'
 ] as const
 
 /** 8 个目标国家的 source 标识类型（从 COUNTRY_IDS 数组推导） */

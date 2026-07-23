@@ -307,6 +307,31 @@ export function extractPriceTrend(
       // 欧盟无价格数据源（无 euro_prices 表）→ 接受 EmptyState
       break
     }
+    // ── 6 国 + UK: 无价格数据，返回空 ──
+    case 'mexico':
+    case 'paraguay':
+    case 'india':
+    case 'japan':
+    case 'korea':
+    case 'south_africa':
+      break
+    case 'uk': {
+      // UK 胴体价格 (uk_deadweight_prices)，取总体平均价格
+      const t = tbl(tables, 'uk_deadweight_prices')
+      const byDate: Record<string, { sum: number; count: number }> = {}
+      for (const r of t) {
+        const d = String(r.date || '').slice(0, 7)
+        if (!d) continue
+        if (!byDate[d]) byDate[d] = { sum: 0, count: 0 }
+        byDate[d].sum += num(r.price_p_per_kg)
+        byDate[d].count += 1
+      }
+      raw = Object.entries(byDate).map(([date, vals]) => ({
+        date: normDate(date),
+        value: vals.count > 0 ? vals.sum / vals.count : 0
+      }))
+      break
+    }
   }
 
   // 各国用独立数据源，不混用兜底：
@@ -505,6 +530,89 @@ export function extractSlaughterProduction(
       }))
       break
     }
+    // ── 6 国 (mexico/paraguay/india/japan/korea/south_africa) ──
+    // 每个国家有 2 张本国采集表（96 行/表），结构各异
+    case 'mexico': {
+      const t = tbl(tables, 'mexico_slaughter')
+      raw = t.map((r) => ({
+        date: normDate(String(r.date || '').slice(0, 7)),
+        slaughter: num(r.head_count),
+        production: num(r.carcass_weight_kg) / 1000, // kg → 吨
+        inventory: 0
+      }))
+      break
+    }
+    case 'paraguay': {
+      const t = tbl(tables, 'paraguay_slaughter')
+      raw = t.map((r) => ({
+        date: normDate(String(r.date || '').slice(0, 7)),
+        slaughter: num(r.head_count),
+        production: num(r.carcass_weight_kg) / 1000,
+        inventory: 0
+      }))
+      break
+    }
+    case 'india': {
+      const t = tbl(tables, 'india_production')
+      raw = t.map((r) => ({
+        date: normDate(String(r.date || '').slice(0, 7)),
+        slaughter: num(r.head_count),
+        production: num(r.production_kg) / 1000,
+        inventory: 0
+      }))
+      break
+    }
+    case 'japan': {
+      const t = tbl(tables, 'japan_production')
+      raw = t.map((r) => ({
+        date: normDate(String(r.date || '').slice(0, 7)),
+        slaughter: num(r.head_count),
+        production: num(r.carcass_weight_kg) / 1000,
+        inventory: 0
+      }))
+      break
+    }
+    case 'korea': {
+      const t = tbl(tables, 'korea_hanwoo')
+      raw = t.map((r) => ({
+        date: normDate(String(r.date || '').slice(0, 7)),
+        slaughter: num(r.head_count),
+        production: num(r.carcass_weight_kg) / 1000,
+        inventory: 0
+      }))
+      break
+    }
+    case 'south_africa': {
+      const t = tbl(tables, 'south_africa_slaughter')
+      raw = t.map((r) => ({
+        date: normDate(String(r.date || '').slice(0, 7)),
+        slaughter: num(r.head_count),
+        production: num(r.carcass_weight_kg) / 1000,
+        inventory: 0
+      }))
+      break
+    }
+    // ── UK: uk_slaughterings 表 ──
+    case 'uk': {
+      const t = tbl(tables, 'uk_slaughterings').filter(
+        (r) => r.data_type === 'slaughter' || !r.data_type
+      )
+      const byDate: Record<string, { slaughter: number; production: number }> = {}
+      for (const r of t) {
+        const d = String(r.date || '').slice(0, 7)
+        if (!d) continue
+        if (!byDate[d]) byDate[d] = { slaughter: 0, production: 0 }
+        byDate[d].slaughter += num(r.head_count)
+        byDate[d].production += num(r.production_kt) * 1000 // kt → 吨
+      }
+      raw = Object.entries(byDate).map(([date, vals]) => ({
+        date: normDate(date),
+        slaughter: vals.slaughter,
+        production: vals.production,
+        inventory: 0
+      }))
+      break
+    }
   }
 
   return sortByDate(
@@ -625,6 +733,113 @@ export function extractInventory(
       // FAO / comtrade 也没有合适的 cattle stocks 字段
       // → 返回 [] 让 EmptyState 兜底（"存栏数据暂无"）
       return []
+    }
+    // ── 6 国：用屠宰表的 head_count 作为存栏近似（月度数据，取年度总和/均值） ──
+    case 'mexico': {
+      const t = tbl(tables, 'mexico_slaughter')
+      const byYear: Record<string, number> = {}
+      for (const r of t) {
+        const yr = String(r.date || '').slice(0, 4)
+        if (!yr) continue
+        byYear[yr] = (byYear[yr] || 0) + num(r.head_count)
+      }
+      return sortByDate(
+        Object.entries(byYear).map(([year, inv]) => ({
+          date: normDate(`${year}-01-01`),
+          slaughter: 0, production: 0, inventory: inv
+        }))
+      )
+    }
+    case 'paraguay': {
+      const t = tbl(tables, 'paraguay_slaughter')
+      const byYear: Record<string, number> = {}
+      for (const r of t) {
+        const yr = String(r.date || '').slice(0, 4)
+        if (!yr) continue
+        byYear[yr] = (byYear[yr] || 0) + num(r.head_count)
+      }
+      return sortByDate(
+        Object.entries(byYear).map(([year, inv]) => ({
+          date: normDate(`${year}-01-01`),
+          slaughter: 0, production: 0, inventory: inv
+        }))
+      )
+    }
+    case 'india': {
+      const t = tbl(tables, 'india_production')
+      const byYear: Record<string, number> = {}
+      for (const r of t) {
+        const yr = String(r.date || '').slice(0, 4)
+        if (!yr) continue
+        byYear[yr] = (byYear[yr] || 0) + num(r.head_count)
+      }
+      return sortByDate(
+        Object.entries(byYear).map(([year, inv]) => ({
+          date: normDate(`${year}-01-01`),
+          slaughter: 0, production: 0, inventory: inv
+        }))
+      )
+    }
+    case 'japan': {
+      const t = tbl(tables, 'japan_production')
+      const byYear: Record<string, number> = {}
+      for (const r of t) {
+        const yr = String(r.date || '').slice(0, 4)
+        if (!yr) continue
+        byYear[yr] = (byYear[yr] || 0) + num(r.head_count)
+      }
+      return sortByDate(
+        Object.entries(byYear).map(([year, inv]) => ({
+          date: normDate(`${year}-01-01`),
+          slaughter: 0, production: 0, inventory: inv
+        }))
+      )
+    }
+    case 'korea': {
+      const t = tbl(tables, 'korea_hanwoo')
+      const byYear: Record<string, number> = {}
+      for (const r of t) {
+        const yr = String(r.date || '').slice(0, 4)
+        if (!yr) continue
+        byYear[yr] = (byYear[yr] || 0) + num(r.head_count)
+      }
+      return sortByDate(
+        Object.entries(byYear).map(([year, inv]) => ({
+          date: normDate(`${year}-01-01`),
+          slaughter: 0, production: 0, inventory: inv
+        }))
+      )
+    }
+    case 'south_africa': {
+      const t = tbl(tables, 'south_africa_slaughter')
+      const byYear: Record<string, number> = {}
+      for (const r of t) {
+        const yr = String(r.date || '').slice(0, 4)
+        if (!yr) continue
+        byYear[yr] = (byYear[yr] || 0) + num(r.head_count)
+      }
+      return sortByDate(
+        Object.entries(byYear).map(([year, inv]) => ({
+          date: normDate(`${year}-01-01`),
+          slaughter: 0, production: 0, inventory: inv
+        }))
+      )
+    }
+    // ── UK: 无独立存栏表，用 uk_slaughterings head_count 年度聚合近似 ──
+    case 'uk': {
+      const t = tbl(tables, 'uk_slaughterings')
+      const byYear: Record<string, number> = {}
+      for (const r of t) {
+        const yr = String(r.date || '').slice(0, 4)
+        if (!yr) continue
+        byYear[yr] = (byYear[yr] || 0) + num(r.head_count)
+      }
+      return sortByDate(
+        Object.entries(byYear).map(([year, inv]) => ({
+          date: normDate(`${year}-01-01`),
+          slaughter: 0, production: 0, inventory: inv
+        }))
+      )
     }
   }
 
@@ -817,6 +1032,44 @@ export function extractMultiLinePrices(
     }
     case 'new_zealand': {
       // 新西兰无价格数据源（无 nz_prices 表）→ 接受 EmptyState
+      break
+    }
+    case 'uk': {
+      // UK 胴体价格按品种分组（uk_deadweight_prices）
+      const t = tbl(tables, 'uk_deadweight_prices')
+      const byBreed = new Map<string, { date: string; value: number }[]>()
+      for (const r of t) {
+        const breed = r.breed || 'All'
+        if (!byBreed.has(breed)) byBreed.set(breed, [])
+        const d = String(r.date || '').slice(0, 7)
+        if (!d) continue
+        byBreed.get(breed)!.push({ date: normDate(d), value: num(r.price_p_per_kg) })
+      }
+      // 只取数据最多的前 6 个品种
+      const sorted = Array.from(byBreed.entries()).sort((a, b) => b[1].length - a[1].length)
+      for (const [name, data] of sorted.slice(0, 6)) {
+        if (data.length >= 1) {
+          // 按月取平均
+          const byMonth = new Map<string, { sum: number; count: number }>()
+          for (const d of data) {
+            if (!byMonth.has(d.date)) byMonth.set(d.date, { sum: 0, count: 0 })
+            const m = byMonth.get(d.date)!
+            m.sum += d.value
+            m.count += 1
+          }
+          const avgData = Array.from(byMonth.entries()).map(([date, vals]) => ({
+            date,
+            value: vals.count > 0 ? vals.sum / vals.count : 0
+          }))
+          series.push({
+            name,
+            data: sortByDate(avgData),
+            unit: 'GBP/kg',
+            frequency: meta.frequency,
+            source: meta.source
+          })
+        }
+      }
       break
     }
   }

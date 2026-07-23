@@ -39,7 +39,8 @@ const countryIds = [
   TAB_KEYS.INDIA,
   TAB_KEYS.JAPAN,
   TAB_KEYS.KOREA,
-  TAB_KEYS.SOUTH_AFRICA
+  TAB_KEYS.SOUTH_AFRICA,
+  TAB_KEYS.UK
 ] as const
 
 for (const cid of countryIds) {
@@ -142,6 +143,7 @@ export function getRegisteredLoaders(): OuterTabName[] {
     TAB_KEYS.JAPAN,
     TAB_KEYS.KOREA,
     TAB_KEYS.SOUTH_AFRICA,
+    TAB_KEYS.UK,
     TAB_KEYS.CLIMATE,
     TAB_KEYS.GLOBAL,
     TAB_KEYS.PASTURE,

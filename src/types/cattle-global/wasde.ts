@@ -9,6 +9,7 @@
 export interface WasdeDataPoint {
   date: string
   commodity: string
+  region?: string
   metric: string
   value: number
   unit: string
