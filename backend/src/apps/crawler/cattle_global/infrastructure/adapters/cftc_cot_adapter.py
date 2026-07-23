@@ -335,8 +335,11 @@ def _migrate_cftc_cot_schema(conn: sqlite3.Connection) -> None:
     migrations = [
         ("report_type", "TEXT NOT NULL DEFAULT 'FutOnly'"),
         ("source_report", "TEXT NOT NULL DEFAULT 'disaggregated'"),
+        ("managed_money_spread", "REAL"),
         ("open_interest", "REAL"),
         ("change_oi", "REAL"),
+        ("conc_gross_le4_long", "REAL"),
+        ("conc_gross_se4_short", "REAL"),
     ]
 
     for col_name, col_def in migrations:

@@ -68,12 +68,7 @@ const API = {
   SAMPLE_USA_NASS: '/usa/nass-cattle-data/sample',
   SAMPLE_EUROPE_MEAT: '/europe/meat-prod/sample',
   SAMPLE_AUSTRALIA_MLA: '/australia/mla-saleyard/sample',
-  SAMPLE_URUGUAY_DRESSING: '/uruguay/weekly-dressing/sample',
-  // D2: Agridata 奶制品端点
-  AGRIDATA_DAIRY_PRICES: '/agridata/dairy-prices',
-  AGRIDATA_RAW_MILK_PRICES: '/agridata/raw-milk-prices',
-  // D4: 通用贸易端点
-  TRADE_DATA: '/trade/data'
+  SAMPLE_URUGUAY_DRESSING: '/uruguay/weekly-dressing/sample'
 } as const
 
 // ── 类型定义 ────────────────────────────────────────────────────────────────────
@@ -1130,87 +1125,5 @@ export async function getGraceTrend(region: string, months = 60): Promise<Record
     `${API.GRACE_TREND(region)}?months=${months}`
   )
   if (!res.success || !res.data) return {}
-  return res.data
-}
-
-// ── D2: Agridata 奶制品 API ────────────────────────────────────────────────────
-
-/** 奶制品价格 API 响应 */
-interface DairyPricesResponse {
-  data: Record<string, unknown>[]
-  total: number
-}
-
-/**
- * 获取 Agridata 奶制品价格数据
- * GET /api/v1/cattle-global/agridata/dairy-prices
- */
-export async function getDairyPrices(
-  params: {
-    member_state_code?: string
-    product_name?: string
-    start?: string
-    end?: string
-    limit?: number
-    offset?: number
-  } = {}
-): Promise<{ data: Record<string, unknown>[]; total: number }> {
-  const res = await api.get<ApiResponse<DairyPricesResponse>>(
-    API.AGRIDATA_DAIRY_PRICES,
-    buildQuery(params as Record<string, unknown>)
-  )
-  if (!res.success || !res.data) return { data: [], total: 0 }
-  return res.data
-}
-
-/**
- * 获取 Agridata 原料奶价格数据
- * GET /api/v1/cattle-global/agridata/raw-milk-prices
- */
-export async function getRawMilkPrices(
-  params: {
-    member_state_code?: string
-    product_name?: string
-    start?: string
-    end?: string
-    limit?: number
-    offset?: number
-  } = {}
-): Promise<{ data: Record<string, unknown>[]; total: number }> {
-  const res = await api.get<ApiResponse<DairyPricesResponse>>(
-    API.AGRIDATA_RAW_MILK_PRICES,
-    buildQuery(params as Record<string, unknown>)
-  )
-  if (!res.success || !res.data) return { data: [], total: 0 }
-  return res.data
-}
-
-// ── D4: 通用贸易 API ───────────────────────────────────────────────────────────
-
-/** 贸易数据 API 响应 */
-interface TradeDataResponse {
-  data: Record<string, unknown>[]
-  total: number
-}
-
-/**
- * 获取 6 国贸易数据
- * GET /api/v1/cattle-global/trade/data?table={table_name}
- *
- * @param table - 表名: india_exports | japan_imports | korea_imports | mexico_exports | paraguay_exports | south_africa_exports
- * @param params - 可选日期范围和分页
- */
-export async function getCountryTrade(
-  table: string,
-  params: { start?: string; end?: string; limit?: number; offset?: number } = {}
-): Promise<{ data: Record<string, unknown>[]; total: number }> {
-  const queryParams: Record<string, string | number> = { table }
-  if (params.start) queryParams.start = params.start
-  if (params.end) queryParams.end = params.end
-  if (params.limit) queryParams.limit = params.limit
-  if (params.offset) queryParams.offset = params.offset
-
-  const res = await api.get<ApiResponse<TradeDataResponse>>(API.TRADE_DATA, queryParams)
-  if (!res.success || !res.data) return { data: [], total: 0 }
   return res.data
 }

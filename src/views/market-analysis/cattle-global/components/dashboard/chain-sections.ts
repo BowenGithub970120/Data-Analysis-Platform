@@ -95,9 +95,6 @@ import ComtradeSection from '../../sections/global/ComtradeSection.vue'
 // ── T05: FAO 供需平衡 section 组件 ──
 import FaoSection from '../../sections/global/FaoSection.vue'
 
-// ── D4: 全球贸易 section 组件 ──
-import GlobalTradeSection from '../../sections/global/GlobalTradeSection.vue'
-
 // ── USA 5段 Composite 组件（lazy-load）──
 const USAFeedComposite = defineAsyncComponent(() => import('../us/USAFeedComposite.vue'))
 const USALiveCattleComposite = defineAsyncComponent(
@@ -443,82 +440,12 @@ export const NEW_ZEALAND_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCou
   TAB_KEYS.NEW_ZEALAND
 )
 
-// ── EU 专属 section 组件（lazy-load）──
-const AgridataBeefSection = defineAsyncComponent(
-  () => import('../../sections/eu/AgridataBeefSection.vue')
-)
-const AgridataDairySection = defineAsyncComponent(
-  () => import('../../sections/eu/AgridataDairySection.vue')
-)
-
 /**
- * Europe 5+1 段（v3 重组 + Agridata 牛肉价格）
- *
- * S1饲料 → S2养殖 → S2b Agridata牛肉价格 → S3屠宰 → S4消费 → S5出口
- *
- * AgridataBeefSection 为自取数据组件（不依赖 store/aggregator），
- * 展示 EU 成员国活牛/胴体价格周度数据。
+ * Europe 5 段（v3 重组：S1饲料 → S2养殖 → S3屠宰 → S4消费 → S5出口）
  */
-export const EUROPE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
-  {
-    key: SECTION_KEYS.FEED,
-    chain: CHAIN_TYPES.FEED as ChainType,
-    title: 'S1 饲料',
-    defaultOpen: true,
-    component: ForageSection,
-    props: { countryId: TAB_KEYS.EUROPE }
-  },
-  {
-    key: SECTION_KEYS.LIVE_CATTLE,
-    chain: CHAIN_TYPES.LIVE_CATTLE as ChainType,
-    title: 'S2 养殖',
-    defaultOpen: true,
-    component: CountryUpstreamSection,
-    props: { mode: SECTION_KEYS.LIVE_CATTLE, countryId: TAB_KEYS.EUROPE, chainTitle: 'S2 养殖' }
-  },
-  {
-    key: 'agridata-beef',
-    chain: CHAIN_TYPES.BEEF_PRICE as ChainType,
-    title: 'Agridata 牛肉价格',
-    navLabel: 'Agridata牛肉',
-    defaultOpen: true,
-    component: AgridataBeefSection,
-    props: { countryId: TAB_KEYS.EUROPE }
-  },
-  {
-    key: 'agridata-dairy',
-    chain: CHAIN_TYPES.BEEF_PRICE as ChainType,
-    title: 'Agridata 奶制品价格',
-    navLabel: 'Agridata奶制品',
-    defaultOpen: false,
-    component: AgridataDairySection,
-    props: { countryId: TAB_KEYS.EUROPE }
-  },
-  {
-    key: SECTION_KEYS.SLAUGHTER,
-    chain: CHAIN_TYPES.SLAUGHTER as ChainType,
-    title: 'S3 屠宰',
-    defaultOpen: true,
-    component: CountryMidstreamSection,
-    props: { countryId: TAB_KEYS.EUROPE, chainTitle: 'S3 屠宰' }
-  },
-  {
-    key: SECTION_KEYS.BEEF_PRICE,
-    chain: CHAIN_TYPES.BEEF_PRICE as ChainType,
-    title: 'S4 消费',
-    defaultOpen: true,
-    component: CountryDownstreamSection,
-    props: { countryId: TAB_KEYS.EUROPE, chainTitle: 'S4 消费' }
-  },
-  {
-    key: SECTION_KEYS.EXPORT,
-    chain: CHAIN_TYPES.EXPORT as ChainType,
-    title: 'S5 出口',
-    defaultOpen: true,
-    component: CountryTradeSection,
-    props: { countryId: TAB_KEYS.EUROPE, chainTitle: 'S5 出口' }
-  }
-])
+export const EUROPE_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCountrySections(
+  TAB_KEYS.EUROPE
+)
 
 /**
  * 工厂函数：生成仅含贸易流向 section 的最小化链段配置
@@ -767,15 +694,6 @@ export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     navLabel: 'FAO供需',
     defaultOpen: false,
     component: FaoSection
-  },
-  // D4: 全球贸易（6 国）
-  {
-    key: 'global-trade',
-    chain: 'trade-flow',
-    title: '全球贸易数据',
-    navLabel: '全球贸易',
-    defaultOpen: true,
-    component: GlobalTradeSection
   }
 ])
 

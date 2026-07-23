@@ -162,9 +162,7 @@ async def get_drought_monitor(
         cur = conn.cursor()
 
         # 检查表是否存在
-        cur.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name='us_drought_monitor'"
-        )
+        cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='us_drought_monitor'")
         if cur.fetchone() is None:
             return ApiResponse(success=True, data=[])
 

@@ -36,9 +36,19 @@ def _get_fao_connection() -> sqlite3.Connection:
 
 # 目标国家列表（与前端 FaoSection 展示一致）
 TARGET_FAO_COUNTRIES = [
-    "Argentina", "Australia", "Brazil", "Canada", "China, mainland",
-    "India", "Japan", "Mexico", "New Zealand", "Paraguay",
-    "Republic of Korea", "South Africa", "United States of America",
+    "Argentina",
+    "Australia",
+    "Brazil",
+    "Canada",
+    "China, mainland",
+    "India",
+    "Japan",
+    "Mexico",
+    "New Zealand",
+    "Paraguay",
+    "Republic of Korea",
+    "South Africa",
+    "United States of America",
     "Uruguay",
 ]
 
