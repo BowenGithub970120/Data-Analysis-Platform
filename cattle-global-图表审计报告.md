@@ -259,8 +259,8 @@ cattle-global
 | AU3 | AUS 屠宰量 vs 肉产量（双轴）          | ✅                            |
 | AU4 | AUS 屠宰按牛只类型（4 类）            | ✅                            |
 | AU5 | AUS 屠宰按州（9 州）                  | ✅                            |
-| NZ1 | 周度屠宰（按类型）                    | ✅                            |
-| NZ2 | NZL 周度屠宰（按类型）                | ✅                            |
+| NZ1 | 周度屠宰                              | ✅                            |
+| NZ2 | NZL 周度屠宰                          | ✅                            |
 | EU1 | EU 肉品产量（按 meat × unit 分组）    | ✅（按 (meat, unit) 分组）    |
 | EU2 | EU 牛奶产量（按 product × unit 分组） | ✅（按 (product, unit) 分组） |
 | EU3 | EU 牛存栏 v1（25 国·按年）            | ✅                            |

@@ -199,8 +199,8 @@
 
   .abf-error,
   .abf-empty {
-    grid-column: 1 / -1;
     display: flex;
+    grid-column: 1 / -1;
     align-items: center;
     justify-content: center;
     min-height: 300px;

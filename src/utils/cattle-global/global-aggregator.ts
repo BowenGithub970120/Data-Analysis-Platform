@@ -27,7 +27,13 @@ import type {
   FaoSupplyDemandPoint
 } from '@/types/cattle-global'
 import { getCountryBalanceSheet, getChinaTableData, getChinaKpi } from '@/api/market/global-balance'
-import { getPdsi, getSpei, getNdvi, getTableData, getFaoSupplyDemand } from '@/api/market/cattle-global'
+import {
+  getPdsi,
+  getSpei,
+  getNdvi,
+  getTableData,
+  getFaoSupplyDemand
+} from '@/api/market/cattle-global'
 import { TARGET_COUNTRIES_PSD } from './global-target-countries'
 
 /**

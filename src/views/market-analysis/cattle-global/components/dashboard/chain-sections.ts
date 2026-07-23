@@ -81,15 +81,9 @@ import MacroSection from '../../sections/global/MacroSection.vue'
 const GlobalDryBulkSection = defineAsyncComponent(
   () => import('../shipping/GlobalDryBulkSection.vue')
 )
-const ChinaEuropeSection = defineAsyncComponent(
-  () => import('../shipping/ChinaEuropeSection.vue')
-)
-const ChinaUSSection = defineAsyncComponent(
-  () => import('../shipping/ChinaUSSection.vue')
-)
-const OtherRoutesSection = defineAsyncComponent(
-  () => import('../shipping/OtherRoutesSection.vue')
-)
+const ChinaEuropeSection = defineAsyncComponent(() => import('../shipping/ChinaEuropeSection.vue'))
+const ChinaUSSection = defineAsyncComponent(() => import('../shipping/ChinaUSSection.vue'))
+const OtherRoutesSection = defineAsyncComponent(() => import('../shipping/OtherRoutesSection.vue'))
 
 // ── Phase 1: 全球气候指数 section 组件 ──
 import PdsiSection from '../../sections/global/PdsiSection.vue'
@@ -575,9 +569,7 @@ export const SOUTH_AFRICA_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCo
 /**
  * UK 5 段（v3 新增：cattle_uk.db 3 张表）
  */
-export const UK_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCountrySections(
-  TAB_KEYS.UK
-)
+export const UK_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCountrySections(TAB_KEYS.UK)
 
 /**
  * 气候 6 段（v2.0 重组：概览 → 热带信号 → 年代际背景 → 遥相关 → 高频监测 → 历史类比）

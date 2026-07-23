@@ -90,7 +90,20 @@
     if (!props.data || props.data.length === 0) return null
 
     // 按 cutout_name 分组，同时保留 load_count 和变化率字段
-    const groups = new Map<string, Map<string, { price: number; loadCount: number; changePrevDay: number | null; changeWeekAgo: number | null; changeYearAgo: number | null; cutoutType: string }>>()
+    const groups = new Map<
+      string,
+      Map<
+        string,
+        {
+          price: number
+          loadCount: number
+          changePrevDay: number | null
+          changeWeekAgo: number | null
+          changeYearAgo: number | null
+          cutoutType: string
+        }
+      >
+    >()
     for (const point of props.data) {
       const name = point.cutout_name || 'Unknown'
       if (!groups.has(name)) {
@@ -128,7 +141,16 @@
       const dateMap = groups.get(name)!
       const data = allDates.map((d) => {
         const agg = dateMap.get(d)
-        return agg ? { value: agg.price, loadCount: agg.loadCount, changePrevDay: agg.changePrevDay, changeWeekAgo: agg.changeWeekAgo, changeYearAgo: agg.changeYearAgo, cutoutType: agg.cutoutType } : null
+        return agg
+          ? {
+              value: agg.price,
+              loadCount: agg.loadCount,
+              changePrevDay: agg.changePrevDay,
+              changeWeekAgo: agg.changeWeekAgo,
+              changeYearAgo: agg.changeYearAgo,
+              cutoutType: agg.cutoutType
+            }
+          : null
       })
       const color = colors[idx % colors.length]
       return {
@@ -169,7 +191,7 @@
             const marker = p.marker || ''
             const name = p.seriesName || ''
             const pt = p.value && typeof p.value === 'object' ? p.value : null
-            const rawVal = pt ? pt.value : (p.value != null ? p.value : '')
+            const rawVal = pt ? pt.value : p.value != null ? p.value : ''
             const displayVal = typeof rawVal === 'number' ? `$${rawVal.toFixed(2)}/cwt` : rawVal
             html += `<div style="margin:2px 0">${marker} ${name}: <strong>${displayVal}</strong></div>`
             if (pt) {

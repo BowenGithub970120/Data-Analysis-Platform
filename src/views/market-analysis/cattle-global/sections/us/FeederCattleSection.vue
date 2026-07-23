@@ -85,7 +85,20 @@
 
     // 按 weight_class 分组（取全国加权均价，state 聚合后按日期平均）
     // 同时保留 head_count 和变化率字段（取第一个非空值）
-    const groups = new Map<string, Map<string, { sum: number; count: number; headCount: number; changePrevWeek: number | null; changeWeekAgo: number | null; changeYearAgo: number | null }>>()
+    const groups = new Map<
+      string,
+      Map<
+        string,
+        {
+          sum: number
+          count: number
+          headCount: number
+          changePrevWeek: number | null
+          changeWeekAgo: number | null
+          changeYearAgo: number | null
+        }
+      >
+    >()
     for (const point of props.data) {
       const wc = point.weight_class || 'Unknown'
       if (!groups.has(wc)) {
@@ -94,15 +107,25 @@
       const dateMap = groups.get(wc)!
       const date = point.report_date
       if (!dateMap.has(date)) {
-        dateMap.set(date, { sum: 0, count: 0, headCount: 0, changePrevWeek: null, changeWeekAgo: null, changeYearAgo: null })
+        dateMap.set(date, {
+          sum: 0,
+          count: 0,
+          headCount: 0,
+          changePrevWeek: null,
+          changeWeekAgo: null,
+          changeYearAgo: null
+        })
       }
       const agg = dateMap.get(date)!
       agg.sum += point.price_dollars_per_cwt
       agg.count += 1
       agg.headCount += point.head_count
-      if (agg.changePrevWeek == null && point.change_prev_week != null) agg.changePrevWeek = point.change_prev_week
-      if (agg.changeWeekAgo == null && point.change_week_ago != null) agg.changeWeekAgo = point.change_week_ago
-      if (agg.changeYearAgo == null && point.change_year_ago != null) agg.changeYearAgo = point.change_year_ago
+      if (agg.changePrevWeek == null && point.change_prev_week != null)
+        agg.changePrevWeek = point.change_prev_week
+      if (agg.changeWeekAgo == null && point.change_week_ago != null)
+        agg.changeWeekAgo = point.change_week_ago
+      if (agg.changeYearAgo == null && point.change_year_ago != null)
+        agg.changeYearAgo = point.change_year_ago
     }
 
     // 收集所有唯一日期（排序）
@@ -175,7 +198,7 @@
             const marker = p.marker || ''
             const name = p.seriesName || ''
             const pt = p.value && typeof p.value === 'object' ? p.value : null
-            const rawVal = pt ? pt.value : (p.value != null ? p.value : '')
+            const rawVal = pt ? pt.value : p.value != null ? p.value : ''
             const displayVal = typeof rawVal === 'number' ? `$${rawVal.toFixed(2)}/cwt` : rawVal
             html += `<div style="margin:2px 0">${marker} ${name}: <strong>${displayVal}</strong></div>`
             if (pt) {

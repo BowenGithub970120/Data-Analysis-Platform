@@ -128,8 +128,16 @@
   }
 
   const COLORS = [
-    '#5470c6', '#91cc75', '#fac858', '#ee6666', '#73c0de',
-    '#3ba272', '#fc8452', '#9a60b4', '#ea7ccc', '#c1232b'
+    '#5470c6',
+    '#91cc75',
+    '#fac858',
+    '#ee6666',
+    '#73c0de',
+    '#3ba272',
+    '#fc8452',
+    '#9a60b4',
+    '#ea7ccc',
+    '#c1232b'
   ]
 
   /** 图表1: 按 cattle_type 分组的 avg_price_cwt 折线图 */
@@ -166,7 +174,7 @@
           for (const p of items) {
             const marker = p.marker || ''
             const name = p.seriesName || ''
-            const val = p.value != null ? `$${(Number(p.value)).toFixed(2)}` : '-'
+            const val = p.value != null ? `$${Number(p.value).toFixed(2)}` : '-'
             html += `<div style="margin:2px 0">${marker} ${name}: <strong>${val}</strong></div>`
           }
           return html
@@ -174,15 +182,20 @@
       },
       legend: {
         bottom: 40,
-        type: 'plain', icon: 'circle',
-        itemWidth: 8, itemHeight: 8, itemGap: 14,
+        type: 'plain',
+        icon: 'circle',
+        itemWidth: 8,
+        itemHeight: 8,
+        itemGap: 14,
         textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
       },
       grid: { left: 48, right: 24, top: 48, bottom: 80 },
       xAxis: {
-        type: 'category', data: dates,
+        type: 'category',
+        data: dates,
         axisLabel: {
-          fontSize: 11, color: 'var(--text-secondary, #7987a1)',
+          fontSize: 11,
+          color: 'var(--text-secondary, #7987a1)',
           rotate: dates.length > 30 ? 45 : 0,
           formatter: (value: string) => formatXAxisDate(value, dates)
         },
@@ -190,7 +203,8 @@
         splitLine: { show: false }
       },
       yAxis: {
-        type: 'value', name: '$/cwt',
+        type: 'value',
+        name: '$/cwt',
         nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
         axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
         axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
@@ -246,15 +260,20 @@
       },
       legend: {
         bottom: 40,
-        type: 'plain', icon: 'circle',
-        itemWidth: 8, itemHeight: 8, itemGap: 14,
+        type: 'plain',
+        icon: 'circle',
+        itemWidth: 8,
+        itemHeight: 8,
+        itemGap: 14,
         textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
       },
       grid: { left: 48, right: 24, top: 48, bottom: 80 },
       xAxis: {
-        type: 'category', data: dates,
+        type: 'category',
+        data: dates,
         axisLabel: {
-          fontSize: 11, color: 'var(--text-secondary, #7987a1)',
+          fontSize: 11,
+          color: 'var(--text-secondary, #7987a1)',
           rotate: dates.length > 30 ? 45 : 0,
           formatter: (value: string) => formatXAxisDate(value, dates)
         },
@@ -262,7 +281,8 @@
         splitLine: { show: false }
       },
       yAxis: {
-        type: 'value', name: 'lbs',
+        type: 'value',
+        name: 'lbs',
         nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
         axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
         axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
@@ -320,15 +340,20 @@
       },
       legend: {
         bottom: 40,
-        type: 'plain', icon: 'circle',
-        itemWidth: 8, itemHeight: 8, itemGap: 14,
+        type: 'plain',
+        icon: 'circle',
+        itemWidth: 8,
+        itemHeight: 8,
+        itemGap: 14,
         textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
       },
       grid: { left: 48, right: 24, top: 48, bottom: 80 },
       xAxis: {
-        type: 'category', data: dates,
+        type: 'category',
+        data: dates,
         axisLabel: {
-          fontSize: 11, color: 'var(--text-secondary, #7987a1)',
+          fontSize: 11,
+          color: 'var(--text-secondary, #7987a1)',
           rotate: dates.length > 30 ? 45 : 0,
           formatter: (value: string) => formatXAxisDate(value, dates)
         },
@@ -336,10 +361,12 @@
         splitLine: { show: false }
       },
       yAxis: {
-        type: 'value', name: '头',
+        type: 'value',
+        name: '头',
         nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
         axisLabel: {
-          fontSize: 11, color: 'var(--text-secondary, #7987a1)',
+          fontSize: 11,
+          color: 'var(--text-secondary, #7987a1)',
           formatter: (val: number) => {
             if (val >= 1e6) return (val / 1e6).toFixed(1) + 'M'
             if (val >= 1e3) return (val / 1e3).toFixed(1) + 'K'

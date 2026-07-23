@@ -67,9 +67,7 @@
         :class="{ collapsed: detailCollapsed }"
         @click="detailCollapsed = !detailCollapsed"
       >
-        <span class="trade-detail-title">
-          贸易明细（NCM 8位 × 运输方式 × 海关口岸）
-        </span>
+        <span class="trade-detail-title"> 贸易明细（NCM 8位 × 运输方式 × 海关口岸） </span>
         <span class="trade-detail-toggle">{{ detailCollapsed ? '▶ 展开' : '▼ 收起' }}</span>
       </div>
 
@@ -267,8 +265,16 @@
   })
 
   const COLORS = [
-    '#5470c6', '#91cc75', '#fac858', '#ee6666', '#73c0de',
-    '#3ba272', '#fc8452', '#9a60b4', '#ea7ccc', '#c1232b'
+    '#5470c6',
+    '#91cc75',
+    '#fac858',
+    '#ee6666',
+    '#73c0de',
+    '#3ba272',
+    '#fc8452',
+    '#9a60b4',
+    '#ea7ccc',
+    '#c1232b'
   ]
 
   /** 运输方式分布饼图：按 transport_es 分组统计 trade value */
@@ -279,8 +285,7 @@
       const key = row.transport_es || 'Unknown'
       agg.set(key, (agg.get(key) || 0) + (row.value_usd || 0))
     }
-    const entries = Array.from(agg.entries())
-      .sort((a, b) => b[1] - a[1])
+    const entries = Array.from(agg.entries()).sort((a, b) => b[1] - a[1])
     if (entries.length === 0) return null
 
     return {
@@ -295,8 +300,11 @@
       },
       legend: {
         bottom: 8,
-        type: 'plain', icon: 'circle',
-        itemWidth: 8, itemHeight: 8, itemGap: 14,
+        type: 'plain',
+        icon: 'circle',
+        itemWidth: 8,
+        itemHeight: 8,
+        itemGap: 14,
         textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
       },
       series: [
@@ -353,10 +361,12 @@
       },
       grid: { left: 140, right: 48, top: 24, bottom: 32 },
       xAxis: {
-        type: 'value', name: 'USD',
+        type: 'value',
+        name: 'USD',
         nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
         axisLabel: {
-          fontSize: 11, color: 'var(--text-secondary, #7987a1)',
+          fontSize: 11,
+          color: 'var(--text-secondary, #7987a1)',
           formatter: (val: number) => {
             if (val >= 1e9) return (val / 1e9).toFixed(1) + 'B'
             if (val >= 1e6) return (val / 1e6).toFixed(1) + 'M'
@@ -368,7 +378,8 @@
         splitLine: { show: false }
       },
       yAxis: {
-        type: 'category', data: names,
+        type: 'category',
+        data: names,
         axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
         axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
         splitLine: { show: false }
@@ -431,16 +442,21 @@
       },
       legend: {
         bottom: 8,
-        type: 'plain', icon: 'circle',
-        itemWidth: 8, itemHeight: 8, itemGap: 14,
+        type: 'plain',
+        icon: 'circle',
+        itemWidth: 8,
+        itemHeight: 8,
+        itemGap: 14,
         textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
       },
       grid: { left: 64, right: 32, top: 48, bottom: 56 },
       xAxis: {
-        type: 'value', name: '重量 (kg)',
+        type: 'value',
+        name: '重量 (kg)',
         nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
         axisLabel: {
-          fontSize: 11, color: 'var(--text-secondary, #7987a1)',
+          fontSize: 11,
+          color: 'var(--text-secondary, #7987a1)',
           formatter: (val: number) => {
             if (val >= 1e6) return (val / 1e6).toFixed(1) + 'M'
             if (val >= 1e3) return (val / 1e3).toFixed(1) + 'K'
@@ -451,10 +467,12 @@
         splitLine: { show: false }
       },
       yAxis: {
-        type: 'value', name: '金额 (USD)',
+        type: 'value',
+        name: '金额 (USD)',
         nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
         axisLabel: {
-          fontSize: 11, color: 'var(--text-secondary, #7987a1)',
+          fontSize: 11,
+          color: 'var(--text-secondary, #7987a1)',
           formatter: (val: number) => {
             if (val >= 1e6) return (val / 1e6).toFixed(1) + 'M'
             if (val >= 1e3) return (val / 1e3).toFixed(1) + 'K'
@@ -505,7 +523,10 @@
           for (const p of items) {
             const marker = p.marker || ''
             const name = p.seriesName || ''
-            const val = p.value != null ? '$' + Number(p.value).toLocaleString(undefined, { maximumFractionDigits: 0 }) : '-'
+            const val =
+              p.value != null
+                ? '$' + Number(p.value).toLocaleString(undefined, { maximumFractionDigits: 0 })
+                : '-'
             html += `<div style="margin:2px 0">${marker} ${name}: <strong>${val}</strong></div>`
           }
           return html
@@ -513,15 +534,20 @@
       },
       legend: {
         bottom: 34,
-        type: 'plain', icon: 'circle',
-        itemWidth: 8, itemHeight: 8, itemGap: 14,
+        type: 'plain',
+        icon: 'circle',
+        itemWidth: 8,
+        itemHeight: 8,
+        itemGap: 14,
         textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
       },
       grid: { left: 56, right: 24, top: 48, bottom: 68 },
       xAxis: {
-        type: 'category', data: months,
+        type: 'category',
+        data: months,
         axisLabel: {
-          fontSize: 11, color: 'var(--text-secondary, #7987a1)',
+          fontSize: 11,
+          color: 'var(--text-secondary, #7987a1)',
           rotate: months.length > 30 ? 45 : 0,
           formatter: (value: string) => formatXAxisDate(value, months)
         },
@@ -529,10 +555,12 @@
         splitLine: { show: false }
       },
       yAxis: {
-        type: 'value', name: 'USD',
+        type: 'value',
+        name: 'USD',
         nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
         axisLabel: {
-          fontSize: 11, color: 'var(--text-secondary, #7987a1)',
+          fontSize: 11,
+          color: 'var(--text-secondary, #7987a1)',
           formatter: (val: number) => {
             if (val >= 1e6) return (val / 1e6).toFixed(1) + 'M'
             if (val >= 1e3) return (val / 1e3).toFixed(1) + 'K'
@@ -573,9 +601,9 @@
 <style scoped lang="scss">
   .trade-detail-section {
     margin-top: 8px;
+    overflow: hidden;
     border: 1px solid var(--art-gray-200, #e6eaeb);
     border-radius: 8px;
-    overflow: hidden;
   }
 
   .trade-detail-header {

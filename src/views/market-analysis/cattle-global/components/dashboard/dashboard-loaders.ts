@@ -119,7 +119,10 @@ registerDashboardLoader(TAB_KEYS.SHIPPING, async (s, e): Promise<ShippingDashboa
     sectionKeys.map((key) => getShippingSectionData(key, dateStart, dateEnd))
   )
 
-  const sections = {} as Record<ShippingSectionKey, ShippingDashboardDataV2['sections'][ShippingSectionKey]>
+  const sections = {} as Record<
+    ShippingSectionKey,
+    ShippingDashboardDataV2['sections'][ShippingSectionKey]
+  >
   results.forEach((data, i) => {
     sections[sectionKeys[i]] = data
   })

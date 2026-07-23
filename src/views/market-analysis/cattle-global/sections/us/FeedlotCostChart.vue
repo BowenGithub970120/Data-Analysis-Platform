@@ -26,8 +26,8 @@
     <!-- 数据态 -->
     <ChartTableCard
       v-else
-        title="育肥成本（$/cwt + $/head）"
-        :meta="{ frequency: '周度', source: 'USDA AMS MARS', unit: '$/cwt + $/head' }"
+      title="育肥成本（$/cwt + $/head）"
+      :meta="{ frequency: '周度', source: 'USDA AMS MARS', unit: '$/cwt + $/head' }"
       :option="chartOption"
       height="380px"
       :hide-interpretation="true"
@@ -59,7 +59,19 @@
     if (!props.data || props.data.length === 0) return {} as EChartsCoreOption
 
     // 按 cost_type 分组，同时保留原始字段用于 tooltip
-    const groups = new Map<string, Map<string, { perHead: number; perCwt: number; costCategory: string; changePrevWeek: number | null; changePrevYear: number | null }>>()
+    const groups = new Map<
+      string,
+      Map<
+        string,
+        {
+          perHead: number
+          perCwt: number
+          costCategory: string
+          changePrevWeek: number | null
+          changePrevYear: number | null
+        }
+      >
+    >()
     for (const point of props.data) {
       const ct = point.cost_type || 'Unknown'
       if (!groups.has(ct)) {
@@ -98,7 +110,15 @@
       const dateMap = groups.get(ct)!
       const data = allDates.map((d) => {
         const agg = dateMap.get(d)
-        return agg ? { value: agg.perCwt, perHead: agg.perHead, costCategory: agg.costCategory, changePrevWeek: agg.changePrevWeek, changePrevYear: agg.changePrevYear } : null
+        return agg
+          ? {
+              value: agg.perCwt,
+              perHead: agg.perHead,
+              costCategory: agg.costCategory,
+              changePrevWeek: agg.changePrevWeek,
+              changePrevYear: agg.changePrevYear
+            }
+          : null
       })
       return {
         name: ct + ' ($/cwt)',
@@ -116,7 +136,15 @@
       const dateMap = groups.get(ct)!
       const data = allDates.map((d) => {
         const agg = dateMap.get(d)
-        return agg ? { value: agg.perHead, perHead: agg.perHead, costCategory: agg.costCategory, changePrevWeek: agg.changePrevWeek, changePrevYear: agg.changePrevYear } : null
+        return agg
+          ? {
+              value: agg.perHead,
+              perHead: agg.perHead,
+              costCategory: agg.costCategory,
+              changePrevWeek: agg.changePrevWeek,
+              changePrevYear: agg.changePrevYear
+            }
+          : null
       })
       return {
         name: ct + ' ($/head)',
@@ -143,7 +171,8 @@
           for (const p of items) {
             const marker = p.marker || ''
             const name = p.seriesName || ''
-            const rawVal = p.value != null ? (typeof p.value === 'object' ? p.value.value : p.value) : ''
+            const rawVal =
+              p.value != null ? (typeof p.value === 'object' ? p.value.value : p.value) : ''
             const displayVal = typeof rawVal === 'number' ? `$${rawVal.toFixed(2)}` : rawVal
             html += `<div style="margin:2px 0">${marker} ${name}: <strong>${displayVal}</strong></div>`
             // 展示变化率（仅 $/cwt 系列，避免重复）

@@ -1269,10 +1269,7 @@ export function extractUsaPdsi(
 // AMS LMR 提取器（从 API 响应提取，非 DB 表）
 // ═══════════════════════════════════════════════════════════════════════════
 
-import type {
-  AmsLmrCattlePricePoint,
-  AmsLmrBoxedBeefPoint
-} from '@/types/cattle-global'
+import type { AmsLmrCattlePricePoint, AmsLmrBoxedBeefPoint } from '@/types/cattle-global'
 import type { AmsLmrCattlePriceRow, AmsLmrBoxedBeefRow } from '@/api/market/cattle-global'
 
 /**

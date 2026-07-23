@@ -77,7 +77,18 @@
     if (!props.data || props.data.length === 0) return {} as EChartsCoreOption
 
     // 按 category 分组，同时保留 species 和变化率字段
-    const groups = new Map<string, Map<string, { headCount: number; species: string; changePrevWeek: number | null; changePrevYear: number | null }>>()
+    const groups = new Map<
+      string,
+      Map<
+        string,
+        {
+          headCount: number
+          species: string
+          changePrevWeek: number | null
+          changePrevYear: number | null
+        }
+      >
+    >()
     for (const point of props.data) {
       const cat = point.category || 'Unknown'
       if (!groups.has(cat)) {
@@ -111,7 +122,14 @@
       const dateMap = groups.get(cat)!
       const data = allDates.map((d) => {
         const agg = dateMap.get(d)
-        return agg ? { value: agg.headCount, species: agg.species, changePrevWeek: agg.changePrevWeek, changePrevYear: agg.changePrevYear } : null
+        return agg
+          ? {
+              value: agg.headCount,
+              species: agg.species,
+              changePrevWeek: agg.changePrevWeek,
+              changePrevYear: agg.changePrevYear
+            }
+          : null
       })
       return {
         name: translateCategory(cat),
@@ -143,7 +161,7 @@
             const marker = p.marker || ''
             const name = p.seriesName || ''
             const pt = p.value && typeof p.value === 'object' ? p.value : null
-            const rawVal = pt ? pt.value : (p.value != null ? p.value : '')
+            const rawVal = pt ? pt.value : p.value != null ? p.value : ''
             const displayVal = typeof rawVal === 'number' ? formatHeadCount(rawVal) : rawVal
             html += `<div style="margin:2px 0">${marker} ${name}: <strong>${displayVal}</strong></div>`
             if (pt) {

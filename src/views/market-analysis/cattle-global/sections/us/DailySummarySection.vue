@@ -98,15 +98,20 @@
   })
 
   const COLORS = [
-    '#5470c6', '#91cc75', '#fac858', '#ee6666', '#73c0de',
-    '#3ba272', '#fc8452', '#9a60b4', '#ea7ccc', '#c1232b'
+    '#5470c6',
+    '#91cc75',
+    '#fac858',
+    '#ee6666',
+    '#73c0de',
+    '#3ba272',
+    '#fc8452',
+    '#9a60b4',
+    '#ea7ccc',
+    '#c1232b'
   ]
 
   /** 按 metric 过滤并分组数据 */
-  function filterByMetric(
-    data: DailySummaryRow[],
-    metric: string
-  ): DailySummaryRow[] {
+  function filterByMetric(data: DailySummaryRow[], metric: string): DailySummaryRow[] {
     return data.filter((r) => r.metric === metric)
   }
 
@@ -176,9 +181,11 @@
       },
       grid: { left: 100, right: 48, top: 48, bottom: 60 },
       xAxis: {
-        type: 'category', data: dates,
+        type: 'category',
+        data: dates,
         axisLabel: {
-          fontSize: 10, color: 'var(--text-secondary, #7987a1)',
+          fontSize: 10,
+          color: 'var(--text-secondary, #7987a1)',
           rotate: dates.length > 30 ? 45 : 0,
           formatter: (value: string) => formatXAxisDate(value, dates)
         },
@@ -186,7 +193,8 @@
         splitLine: { show: false }
       },
       yAxis: {
-        type: 'category', data: regions,
+        type: 'category',
+        data: regions,
         axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
         axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
         splitLine: { show: false }
@@ -283,15 +291,20 @@
       },
       legend: {
         bottom: 40,
-        type: 'plain', icon: 'circle',
-        itemWidth: 8, itemHeight: 8, itemGap: 14,
+        type: 'plain',
+        icon: 'circle',
+        itemWidth: 8,
+        itemHeight: 8,
+        itemGap: 14,
         textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
       },
       grid: { left: 48, right: 24, top: 48, bottom: 80 },
       xAxis: {
-        type: 'category', data: dates,
+        type: 'category',
+        data: dates,
         axisLabel: {
-          fontSize: 10, color: 'var(--text-secondary, #7987a1)',
+          fontSize: 10,
+          color: 'var(--text-secondary, #7987a1)',
           rotate: dates.length > 30 ? 45 : 0,
           formatter: (value: string) => formatXAxisDate(value, dates)
         },
@@ -299,10 +312,12 @@
         splitLine: { show: false }
       },
       yAxis: {
-        type: 'value', name: '头',
+        type: 'value',
+        name: '头',
         nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
         axisLabel: {
-          fontSize: 11, color: 'var(--text-secondary, #7987a1)',
+          fontSize: 11,
+          color: 'var(--text-secondary, #7987a1)',
           formatter: (val: number) => {
             if (val >= 1e6) return (val / 1e6).toFixed(1) + 'M'
             if (val >= 1e3) return (val / 1e3).toFixed(1) + 'K'
@@ -382,15 +397,20 @@
       },
       legend: {
         bottom: 40,
-        type: 'plain', icon: 'circle',
-        itemWidth: 8, itemHeight: 8, itemGap: 14,
+        type: 'plain',
+        icon: 'circle',
+        itemWidth: 8,
+        itemHeight: 8,
+        itemGap: 14,
         textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
       },
       grid: { left: 48, right: 24, top: 48, bottom: 80 },
       xAxis: {
-        type: 'category', data: dates,
+        type: 'category',
+        data: dates,
         axisLabel: {
-          fontSize: 11, color: 'var(--text-secondary, #7987a1)',
+          fontSize: 11,
+          color: 'var(--text-secondary, #7987a1)',
           rotate: dates.length > 30 ? 45 : 0,
           formatter: (value: string) => formatXAxisDate(value, dates)
         },
@@ -398,7 +418,8 @@
         splitLine: { show: false }
       },
       yAxis: {
-        type: 'value', name: 'lbs',
+        type: 'value',
+        name: 'lbs',
         nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
         axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
         axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
