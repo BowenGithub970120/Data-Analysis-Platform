@@ -29,13 +29,28 @@ export interface B3ContractGroup {
 // ═══════════════════════════════════════════════════════════════
 
 /** 列名前缀剥离列表（大小写不敏感） */
-export const STRIP_PREFIXES: string[] = ['brl_', 'usd_', 'magyp_', 'eur_', 'cny_', 'jpy_', 'aud_', 'nzd_']
+export const STRIP_PREFIXES: string[] = [
+  'brl_',
+  'usd_',
+  'magyp_',
+  'eur_',
+  'cny_',
+  'jpy_',
+  'aud_',
+  'nzd_'
+]
 
 /** ECharts series emphasis 默认配置 */
 export const SERIES_EMPHASIS = { focus: 'series' as const }
 
 /** 默认 Grid 配置 */
-export const DEFAULT_GRID = { top: 40, right: 20, bottom: 30, left: 50, containLabel: true } as const
+export const DEFAULT_GRID = {
+  top: 40,
+  right: 20,
+  bottom: 30,
+  left: 50,
+  containLabel: true
+} as const
 
 /** 含 dataZoom 的 Grid 配置 */
 export const ZOOM_GRID = { top: 40, right: 20, bottom: 80, left: 50, containLabel: true } as const
@@ -45,21 +60,55 @@ export const MINI_GRID = { top: 10, right: 10, bottom: 10, left: 10 } as const
 
 /** 低饱和度多系列调色板 */
 export const PALETTE = [
-  '#5B8FF9', '#85A5FF', '#B4C6FF',
-  '#5AD8A6', '#87E8DE', '#B5F5EC',
-  '#F6903D', '#FFBA7C', '#FFE0C7',
-  '#9270CA', '#B49FDF', '#D8C5F4',
-  '#6DC284', '#95DEA3', '#C6EBD3',
-  '#F66C6C', '#FF9F9F', '#FFD8D8',
-  '#F6BD16', '#FAD870', '#FFF1C4'
+  '#5B8FF9',
+  '#85A5FF',
+  '#B4C6FF',
+  '#5AD8A6',
+  '#87E8DE',
+  '#B5F5EC',
+  '#F6903D',
+  '#FFBA7C',
+  '#FFE0C7',
+  '#9270CA',
+  '#B49FDF',
+  '#D8C5F4',
+  '#6DC284',
+  '#95DEA3',
+  '#C6EBD3',
+  '#F66C6C',
+  '#FF9F9F',
+  '#FFD8D8',
+  '#F6BD16',
+  '#FAD870',
+  '#FFF1C4'
 ] as const
 
 /** 月份名到索引映射 */
 export const MONTH_NAME_TO_IDX: Record<string, number> = {
-  jan: 0, january: 0, feb: 1, february: 1, mar: 2, march: 2,
-  apr: 3, april: 3, may: 4, jun: 5, june: 5,
-  jul: 6, july: 6, aug: 7, august: 7, sep: 8, sept: 8, september: 8,
-  oct: 9, october: 9, nov: 10, november: 10, dec: 11, december: 11
+  jan: 0,
+  january: 0,
+  feb: 1,
+  february: 1,
+  mar: 2,
+  march: 2,
+  apr: 3,
+  april: 3,
+  may: 4,
+  jun: 5,
+  june: 5,
+  jul: 6,
+  july: 6,
+  aug: 7,
+  august: 7,
+  sep: 8,
+  sept: 8,
+  september: 8,
+  oct: 9,
+  october: 9,
+  nov: 10,
+  november: 10,
+  dec: 11,
+  december: 11
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -232,12 +281,40 @@ export function sortByTime(timeData: Array<{ value: unknown; rowIndex: number }>
     .map((entry) => entry.item.rowIndex)
 }
 
-/** 气候图表 xAxis label formatter */
+/**
+ * xAxis label formatter — 根据值格式自动判断精度
+ *
+ * 输入值来自 formatXAxisLabels 的结果，已是按频率格式化好的标签：
+ *   - YYYY-MM-DD → 日度 → 保留完整日期
+ *   - YYYY-MM    → 月度 → 保留 YYYY-MM
+ *   - YYYY       → 年度 → 保留 YYYY
+ *   - YYYY-QN    → 季度 → 保留 YYYY-QN（formatXAxisLabels 已转换好）
+ *
+ * 历史兼容：YYYY-MM-DD 中全年只有 01-01 一种日期的 → 视为年度（YYYY）
+ */
 export function climateXAxisFormatter(value: string): string {
   if (!value) return ''
-  if (value.endsWith('-01-01') || /^\d{4}$/.test(value)) {
-    return value.slice(0, 4)
+
+  // 已经是纯年份：直接返回
+  if (/^\d{4}$/.test(value)) return value
+
+  // 已经是 YYYY-QN 格式：直接返回
+  if (/^\d{4}-Q[1-4]$/.test(value)) return value
+
+  // YYYY-MM-DD 完整日期
+  const fullMatch = value.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  if (fullMatch) {
+    const [, y, mm, dd] = fullMatch
+    // 只有 01-01 → 大概率是年度数据被 normDate 写成了 YYYY-01-01
+    if (mm === '01' && dd === '01') return y
+    // 其他：完整日期 → 保留 YYYY-MM-DD
+    return value
   }
+
+  // YYYY-MM 格式：保留
+  if (/^\d{4}-\d{2}$/.test(value)) return value
+
+  // 兜底：slice(0, 7) 历史行为
   return value.slice(0, 7)
 }
 
