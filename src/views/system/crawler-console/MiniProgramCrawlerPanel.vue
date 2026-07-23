@@ -17,16 +17,20 @@
       <!-- 统一控制行 -->
       <div class="flex gap-2">
         <button
-          class="flex-1 py-2 rounded-lg text-xs font-medium transition-all"
-          :class="
-            running
-              ? 'bg-danger/15 text-danger border border-danger/30 hover:bg-danger/25'
-              : 'bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25'
-          "
+          v-if="running"
+          v-auth="'system:crawler-console:control'"
+          class="flex-1 py-2 rounded-lg text-xs font-medium transition-all bg-danger/15 text-danger border border-danger/30 hover:bg-danger/25"
           @click="handleToggle"
         >
-          <span v-if="running">⏹ 停止全部</span>
-          <span v-else>▶ 立即爬取全部</span>
+          ⏹ 停止全部
+        </button>
+        <button
+          v-else
+          v-auth="'system:crawler-console:control'"
+          class="flex-1 py-2 rounded-lg text-xs font-medium transition-all bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25"
+          @click="handleToggle"
+        >
+          ▶ 立即爬取全部
         </button>
         <button
           class="px-3 py-2 rounded-lg text-xs text-text-muted border border-[var(--art-gray-600)]/30 hover:border-[var(--art-gray-600)]/50 hover:text-[var(--art-gray-600)] transition-all"
@@ -82,16 +86,21 @@
               {{ runningMpId === mp.id ? '运行中' : '空闲' }}
             </span>
             <button
-              class="text-xs px-2 py-1 rounded transition-all"
-              :class="
-                runningMpId === mp.id
-                  ? 'bg-danger/15 text-danger border border-danger/30 hover:bg-danger/25'
-                  : 'bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25'
-              "
-              :disabled="!!runningMpId && runningMpId !== mp.id"
-              @click="runningMpId === mp.id ? handleStopMp(mp) : handleStartOne(mp)"
+              v-if="runningMpId === mp.id"
+              v-auth="'system:crawler-console:control'"
+              class="text-xs px-2 py-1 rounded transition-all bg-danger/15 text-danger border border-danger/30 hover:bg-danger/25"
+              @click="handleStopMp(mp)"
             >
-              {{ runningMpId === mp.id ? '⏹' : '▶' }}
+              ⏹
+            </button>
+            <button
+              v-else
+              v-auth="'system:crawler-console:control'"
+              class="text-xs px-2 py-1 rounded transition-all bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25"
+              :disabled="!!runningMpId && runningMpId !== mp.id"
+              @click="handleStartOne(mp)"
+            >
+              ▶
             </button>
           </div>
         </div>

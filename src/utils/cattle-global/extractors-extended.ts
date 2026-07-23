@@ -891,6 +891,47 @@ export function extractAnnualSlaughterByDept(
   return out.sort((a, b) => a.date.localeCompare(b.date))
 }
 
+/** 44b. URU 年度屠宰按省份 pivot（inac_annual_slaughter_tabla_din_mica_1）*/
+export function extractSlaughterByDeptPivot(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').ProductionStackItem[] {
+  if (countryId !== 'uruguay') return []
+  const t = tbl(tables, 'inac_annual_slaughter_tabla_din_mica_1')
+  // 跳过 header rows（id <= 6），row 7 是列头
+  const dataRows = t.filter((r) => {
+    const col = String(r.col || '')
+    return col !== 'Depto' && col !== 'Total general' && col !== ''
+  })
+  if (!dataRows.length) return []
+  // 从 row 7 读取年份列头
+  const headerRow = t.find((r) => String(r.col || '') === 'Depto')
+  if (!headerRow) return []
+  const years: string[] = []
+  for (let i = 1; i <= 24; i++) {
+    const yr = String(headerRow[`col_${i}`] || '').replace('.0', '')
+    if (yr.match(/^\d{4}$/)) years.push(yr)
+  }
+  // 按年份构建堆叠数据
+  const byYear = new Map<string, Record<string, number>>()
+  for (const row of dataRows) {
+    const dept = String(row.col || '').trim()
+    if (!dept) continue
+    for (let i = 1; i <= years.length; i++) {
+      const yr = years[i - 1]
+      const val = num(row[`col_${i}`])
+      if (!val) continue
+      if (!byYear.has(yr)) byYear.set(yr, {})
+      byYear.get(yr)![dept] = (byYear.get(yr)![dept] || 0) + val
+    }
+  }
+  const out: import('@/types/cattle-global').ProductionStackItem[] = []
+  for (const [yr, depts] of byYear) {
+    out.push({ date: normDate(`${yr}-01-01`), categories: depts })
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date))
+}
+
 /** 45. USA 奶业多指标（usda_dairy_milk_prod — 5 data_item）*/
 export function extractDairyMilkProd(
   countryId: import('@/types/cattle-global').CountryId,

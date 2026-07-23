@@ -46,10 +46,11 @@
               <span class="sr-panel__kbd-hints">
                 <kbd>Ctrl</kbd>+<kbd>S</kbd> <kbd>Ctrl</kbd>+<kbd>N</kbd>
               </span>
-              <button class="sr-action-btn" type="button" @click="crudCreateStrategy">
+              <button v-auth="'quant:strategy:add'" class="sr-action-btn" type="button" @click="crudCreateStrategy">
                 <i class="ri-add-line"></i><span>新建</span>
               </button>
               <button
+                v-auth="'quant:strategy:reset'"
                 class="sr-action-btn sr-action-btn--ghost"
                 type="button"
                 :disabled="!hasChanges"
@@ -58,6 +59,7 @@
                 <i class="ri-restart-line"></i><span>重置</span>
               </button>
               <button
+                v-auth="'quant:strategy:save'"
                 class="sr-action-btn sr-action-btn--primary"
                 type="button"
                 :disabled="!draft.name.trim()"

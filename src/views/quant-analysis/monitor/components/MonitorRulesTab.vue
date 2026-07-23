@@ -2,9 +2,9 @@
   <div class="mon-section glass-card">
     <div class="mon-section__header">
       <h2><i class="ri-alarm-warning-line"></i> 告警规则</h2>
-      <el-button type="primary" size="small" @click="$emit('open-create-dialog')">
+      <AuthButton type="primary" size="small" action="add" @click="$emit('open-create-dialog')">
         <i class="ri-add-line"></i> 新建规则
-      </el-button>
+      </AuthButton>
     </div>
 
     <QuantEmptyState v-if="loadingRules" type="loading" />
@@ -73,7 +73,7 @@
               </el-button>
             </el-tooltip>
             <el-tooltip content="编辑">
-              <el-button size="small" text @click="$emit('open-edit-dialog', row)">
+              <el-button v-auth="'quant:monitor:edit'" size="small" text @click="$emit('open-edit-dialog', row)">
                 <i class="ri-edit-line"></i>
               </el-button>
             </el-tooltip>
@@ -84,7 +84,7 @@
             </el-tooltip>
             <el-popconfirm title="确定删除此规则？" @confirm="$emit('delete-rule', String(row.id))">
               <template #reference>
-                <el-button size="small" text type="danger" @click.stop>
+                <el-button v-auth="'quant:monitor:delete'" size="small" text type="danger" @click.stop>
                   <i class="ri-delete-bin-line"></i>
                 </el-button>
               </template>

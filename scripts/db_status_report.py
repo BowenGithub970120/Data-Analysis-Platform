@@ -3,8 +3,8 @@
 分析所有 .db 文件，检查引用一致性。
 """
 import re
-from pathlib import Path
 from collections import defaultdict
+from pathlib import Path
 
 PROJECT_ROOT = Path(r"C:\Users\Scarcity\Desktop\Data-analysis")
 BACKEND_ROOT = PROJECT_ROOT / "backend"
@@ -29,7 +29,7 @@ def find_db_refs_in_code():
         if parts & {"library", "alembic", "__pycache__"}:
             continue
         try:
-            with open(pyfile, "r", encoding="utf-8") as f:
+            with open(pyfile, encoding="utf-8") as f:
                 content = f.read()
         except:
             continue
@@ -69,7 +69,7 @@ def main():
     existing = {r.name for r, _ in dbs}
     orphan_refs = {k: v for k, v in refs.items() if k not in existing}
     if orphan_refs:
-        print(f"\n⚠️ 代码引用但文件不存在的数据库:")
+        print("\n⚠️ 代码引用但文件不存在的数据库:")
         for name, files in orphan_refs.items():
             print(f"  {name}: {files}")
 
@@ -79,7 +79,7 @@ def main():
         name_dirs[rel.name].append(str(rel.parent))
     dup_names = {k: v for k, v in name_dirs.items() if len(v) > 1}
     if dup_names:
-        print(f"\n⚠️ 同名数据库在不同目录:")
+        print("\n⚠️ 同名数据库在不同目录:")
         for name, dirs in dup_names.items():
             print(f"  {name}: {dirs}")
 

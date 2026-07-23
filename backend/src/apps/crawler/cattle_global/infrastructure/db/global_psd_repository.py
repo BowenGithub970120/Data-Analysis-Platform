@@ -178,7 +178,7 @@ class GlobalPsdRepository:
 
             conn.commit()
             return inserted, updated
-        except Exception as e:
+        except Exception:
             logger.exception("Unexpected error in global_psd_repository")
 
             conn.rollback()

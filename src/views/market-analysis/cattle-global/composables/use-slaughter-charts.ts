@@ -216,6 +216,18 @@ export function useSlaughterCards(
       })
     })
 
+    // u12: 年度屠宰按省份 pivot（inac_annual_slaughter_tabla_din_mica_1）
+    o.push({
+      k: 'u12',
+      has: c('slaughterByDeptPivot'),
+      t: '年度屠宰按省份分布（牛，19 省堆叠，1991-至今）',
+      m: M.UY,
+      h: '360px',
+      o: computed(() =>
+        buildStackedBarChart(d.extended.slaughterByDeptPivot, M.UY)
+      )
+    })
+
     // a8: USA 屠宰按年
     o.push({
       k: 'a8',

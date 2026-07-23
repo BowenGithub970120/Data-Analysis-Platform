@@ -13,9 +13,9 @@
         <el-tag type="warning" size="small" effect="dark" style="margin-top: 6px">Beta</el-tag>
       </template>
       <template #actions>
-        <el-button type="primary" @click="openAccountDialog">
+        <AuthButton type="primary" action="add" @click="openAccountDialog">
           <i class="ri-add-line"></i> 添加账户
-        </el-button>
+        </AuthButton>
         <el-button @click="refreshAll">
           <i class="ri-refresh-line"></i> 刷新
         </el-button>

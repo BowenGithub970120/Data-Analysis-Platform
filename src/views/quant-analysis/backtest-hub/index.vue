@@ -55,9 +55,9 @@
       >
         <el-option v-for="t in templates" :key="t.id" :label="t.name" :value="t.id" />
       </el-select>
-      <el-button size="small" text type="primary" @click="templateManager.openSaveDialog()">
+      <AuthButton size="small" text type="primary" action="save-template" @click="templateManager.openSaveDialog()">
         <i class="ri-save-line"></i> 保存为模板
-      </el-button>
+      </AuthButton>
     </div>
 
     <div class="bh-ops-row">

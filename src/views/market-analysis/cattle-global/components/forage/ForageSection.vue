@@ -42,6 +42,16 @@
       height="360px"
       :hide-interpretation="true"
     />
+
+    <!-- 图5（EU专属）：Agridata 谷物价格 — 按品种分线 -->
+    <ChartTableCard
+      v-if="euCerealOption"
+      title="EU 谷物价格（Agridata）"
+      :meta="{ frequency: '周度', source: 'Agridata EU', unit: '€/tonne' }"
+      :option="euCerealOption"
+      height="400px"
+      :hide-interpretation="true"
+    />
   </div>
   <ChainSection
     v-else
@@ -76,6 +86,16 @@
       :meta="{ frequency: '年度', source: 'StatCan', unit: '英亩' }"
       :option="canadaCropAcreageOption"
       height="360px"
+    />
+
+    <!-- 图5（EU专属）：Agridata 谷物价格 — 按品种分线 -->
+    <ChartTableCard
+      v-if="euCerealOption"
+      title="EU 谷物价格（Agridata）"
+      :meta="{ frequency: '周度', source: 'Agridata EU', unit: '€/tonne' }"
+      :option="euCerealOption"
+      height="400px"
+      :hide-interpretation="true"
     />
   </ChainSection>
 </template>
@@ -168,12 +188,29 @@
     })
   })
 
+  // ── 图5（EU专属）：Agridata 谷物价格 ──
+  const EU_MAJOR_STATES = ['德国', '法国', '意大利', '西班牙', '荷兰', '波兰']
+  const euCerealOption = computed(() => {
+    if (props.countryId !== 'europe') return null
+    const cereals = props.data?.extended?.agridataCereals as PriceSeries[] | undefined
+    if (!cereals || !cereals.length) return null
+    // Filter to major member states only for readability
+    const filtered = cereals.filter((s) => EU_MAJOR_STATES.includes(s.name))
+    if (!filtered.length) return null
+    return buildMultiLineChart(filtered, 'EU 谷物价格（主要成员国）', {
+      frequency: '周度',
+      source: 'Agridata EU',
+      unit: '€/tonne'
+    })
+  })
+
   // ── 图表数量 ──
   const chartCount = computed(() => {
     let n = 0
     if (foragePriceOption.value) n++
     if (foragePpiOption.value) n++
     if (canadaCropAcreageOption.value) n++
+    if (euCerealOption.value) n++
     return n
   })
 </script>

@@ -78,16 +78,20 @@
 
         <div class="flex gap-2">
           <button
-            class="flex-1 py-2 rounded-lg text-xs font-medium transition-all"
-            :class="
-              status.cifer?.running
-                ? 'bg-danger/15 text-danger border border-danger/30 hover:bg-danger/25'
-                : 'bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25'
-            "
-            @click="status.cifer?.running ? handleStop('cifer') : handleStart('cifer')"
+            v-if="status.cifer?.running"
+            v-auth="'system:crawler-console:control'"
+            class="flex-1 py-2 rounded-lg text-xs font-medium transition-all bg-danger/15 text-danger border border-danger/30 hover:bg-danger/25"
+            @click="handleStop('cifer')"
           >
-            <span v-if="status.cifer?.running">⏹ 停止</span>
-            <span v-else>▶ 立即爬取</span>
+            ⏹ 停止
+          </button>
+          <button
+            v-else
+            v-auth="'system:crawler-console:control'"
+            class="flex-1 py-2 rounded-lg text-xs font-medium transition-all bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25"
+            @click="handleStart('cifer')"
+          >
+            ▶ 立即爬取
           </button>
           <button
             class="px-3 py-2 rounded-lg text-xs text-text-muted border border-[var(--art-gray-600)]/30 hover:border-[var(--art-gray-600)]/50 hover:text-[var(--art-gray-600)] transition-all"
@@ -162,16 +166,20 @@
 
         <div class="flex gap-2">
           <button
-            class="flex-1 py-2 rounded-lg text-xs font-medium transition-all"
-            :class="
-              status.meat?.running
-                ? 'bg-danger/15 text-danger border border-danger/30 hover:bg-danger/25'
-                : 'bg-warning/15 text-warning border border-warning/30 hover:bg-warning/25'
-            "
-            @click="status.meat?.running ? handleStop('meat') : handleStart('meat')"
+            v-if="status.meat?.running"
+            v-auth="'system:crawler-console:control'"
+            class="flex-1 py-2 rounded-lg text-xs font-medium transition-all bg-danger/15 text-danger border border-danger/30 hover:bg-danger/25"
+            @click="handleStop('meat')"
           >
-            <span v-if="status.meat?.running">⏹ 停止</span>
-            <span v-else>▶ 立即爬取</span>
+            ⏹ 停止
+          </button>
+          <button
+            v-else
+            v-auth="'system:crawler-console:control'"
+            class="flex-1 py-2 rounded-lg text-xs font-medium transition-all bg-warning/15 text-warning border border-warning/30 hover:bg-warning/25"
+            @click="handleStart('meat')"
+          >
+            ▶ 立即爬取
           </button>
           <button
             class="px-3 py-2 rounded-lg text-xs text-text-muted border border-[var(--art-gray-600)]/30 hover:border-[var(--art-gray-600)]/50 hover:text-[var(--art-gray-600)] transition-all"

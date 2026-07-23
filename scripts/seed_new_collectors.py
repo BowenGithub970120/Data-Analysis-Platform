@@ -13,10 +13,9 @@
 from __future__ import annotations
 
 import logging
+import random
 import sqlite3
 import sys
-import os
-import random
 from pathlib import Path
 
 # 设置 path

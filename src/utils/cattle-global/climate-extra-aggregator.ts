@@ -14,6 +14,7 @@ import type {
   PastureSpeiPoint,
   PastureWeatherDailyPoint,
   PastureWeatherMonthlyPoint,
+  PastureWeather125Point,
   NassPastureConditionPoint,
   PdsiStatePoint
 } from '@/types/cattle-global'
@@ -186,4 +187,32 @@ export function extractUsPdsiState(rows: Record<string, unknown>[]): PdsiStatePo
       pdsi: Number(row.pdsi)
     }))
     .sort((a, b) => a.date.localeCompare(b.date) || a.stateCode.localeCompare(b.stateCode))
+}
+
+/**
+ * 从 pasture_weather_125 表构建 PastureWeather125Point[]
+ * 表字段: id, point_id, region, lat, lon, date,
+ *         temp_mean, temp_max, temp_min, precip_sum,
+ *         humidity_mean, wind_speed, thi, source
+ */
+export function extractPastureWeather125(
+  rows: Record<string, unknown>[]
+): PastureWeather125Point[] {
+  return rows
+    .map((row) => ({
+      date: row.date as string,
+      pointId: row.point_id as string,
+      region: row.region as string,
+      lat: Number(row.lat),
+      lon: Number(row.lon),
+      tempMean: Number(row.temp_mean),
+      tempMax: Number(row.temp_max),
+      tempMin: Number(row.temp_min),
+      precipSum: Number(row.precip_sum),
+      humidityMean: Number(row.humidity_mean),
+      windSpeed: Number(row.wind_speed),
+      thi: Number(row.thi),
+      source: row.source as string
+    }))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.region.localeCompare(b.region))
 }

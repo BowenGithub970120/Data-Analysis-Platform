@@ -23,7 +23,8 @@ import {
   extractPastureWeatherDaily,
   extractPastureWeatherMonthly,
   extractNassPastureCondition,
-  extractUsPdsiState
+  extractUsPdsiState,
+  extractPastureWeather125
 } from '../climate-extra-aggregator'
 
 /** 气候图表元数据 */
@@ -419,6 +420,7 @@ const EMPTY_CLIMATE: ClimateData = {
   pastureSpei: [],
   pastureWeatherDaily: [],
   pastureWeatherMonthly: [],
+  pastureWeather125: [],
   nassPastureCondition: [],
   pdsiState: []
 }
@@ -863,6 +865,7 @@ export async function aggregateClimateData(
       pastureSpei: extractPastureSpei(tbl(result, 'pasture_spei')),
       pastureWeatherDaily: extractPastureWeatherDaily(tbl(result, 'pasture_weather_daily')),
       pastureWeatherMonthly: extractPastureWeatherMonthly(tbl(result, 'pasture_weather_monthly')),
+      pastureWeather125: extractPastureWeather125(tbl(result, 'pasture_weather_125')),
       nassPastureCondition: extractNassPastureCondition(tbl(result, 'nass_pasture_condition')),
       pdsiState: extractUsPdsiState(tbl(result, 'us_pdsi_state'))
     }

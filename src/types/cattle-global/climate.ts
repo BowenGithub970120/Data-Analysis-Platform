@@ -169,6 +169,23 @@ export interface PastureWeatherMonthlyPoint {
   thiDaysGt72: number // 月内 THI > 72 的天数（热应激指标）
 }
 
+/** 125km 网格天气点 */
+export interface PastureWeather125Point {
+  date: string
+  pointId: string
+  region: string
+  lat: number
+  lon: number
+  tempMean: number
+  tempMax: number
+  tempMin: number
+  precipSum: number
+  humidityMean: number
+  windSpeed: number
+  thi: number
+  source: string
+}
+
 // ═══ PDSI 干旱指数 ═══
 export interface PdsiStatePoint {
   date: string // YYYY-MM
@@ -274,8 +291,10 @@ export interface ClimateData {
   pastureWeatherDaily: PastureWeatherDailyPoint[]
   /** F7 牧区月度天气 */
   pastureWeatherMonthly: PastureWeatherMonthlyPoint[]
-  /** F8 NASS 美国牧场状况评级 */
+  /** F8 125km 网格天气（日度，Brazil Cerrado/Pantanal + New Zealand） */
+  pastureWeather125: PastureWeather125Point[]
+  /** F9 NASS 美国牧场状况评级 */
   nassPastureCondition?: NassPastureConditionPoint[]
-  /** F9 美国州级 PDSI 干旱指数 */
+  /** F10 美国州级 PDSI 干旱指数 */
   pdsiState: PdsiStatePoint[]
 }

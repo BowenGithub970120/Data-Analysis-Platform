@@ -602,6 +602,13 @@ export const PASTURE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     title: '美国牧场状况 (NASS)',
     defaultOpen: false,
     component: PdsiSection // fallback
+  },
+  {
+    key: 'weather125',
+    chain: 'drought',
+    title: '125km 网格天气',
+    defaultOpen: false,
+    component: PdsiSection // fallback, overridden by PastureDashboard slot
   }
 ])
 

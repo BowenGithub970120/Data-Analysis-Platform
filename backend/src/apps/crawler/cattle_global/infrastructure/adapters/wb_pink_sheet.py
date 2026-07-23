@@ -156,8 +156,9 @@ def _parse_and_insert(conn: sqlite3.Connection, xlsx_data: bytes) -> tuple[int, 
         (inserted, skipped, errors)
     """
     try:
-        from openpyxl import load_workbook
         from io import BytesIO
+
+        from openpyxl import load_workbook
     except ImportError:
         logger.error("WB Pink Sheet: openpyxl not installed, cannot parse XLSX")
         return 0, 0, 1

@@ -13,7 +13,6 @@
 
 import sqlite3
 import sys
-import time
 from pathlib import Path
 
 # 将 backend 加入 sys.path
@@ -101,7 +100,7 @@ def main():
     # 输出统计
     print()
     print("=" * 60)
-    print(f"批量翻译完成！")
+    print("批量翻译完成！")
     print(f"  总外文标题: {total}")
     print(f"  成功翻译:   {translated}")
     print(f"  跳过(已中文/降级): {skipped}")

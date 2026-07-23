@@ -48,8 +48,8 @@ class CanadaCollector(BaseCollector):
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
         """从 StatCan + AAFC 下载数据并写入源 DB。"""
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.canada_adapter import (
-            fetch_canada,
             fetch_aafc_supply_glance,
+            fetch_canada,
         )
 
         total_inserted = 0

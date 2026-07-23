@@ -1,5 +1,8 @@
 """抓取 2026 年巴西 SECEX 数据 — 使用项目 Python 调用 adapter。"""
-import asyncio, sys, os, logging
+import asyncio
+import logging
+import os
+import sys
 from pathlib import Path
 
 project_root = Path(__file__).resolve().parent.parent
@@ -16,7 +19,7 @@ DB_PATH = str(project_root / "data" / "cattle_global" / "cattle_brazil.db")
 
 async def main():
     print(f"[2026 SECEX] DB: {DB_PATH}", flush=True)
-    print(f"[2026 SECEX] delay=10s (adapter 已修改), 开始抓取 2026 年数据...", flush=True)
+    print("[2026 SECEX] delay=10s (adapter 已修改), 开始抓取 2026 年数据...", flush=True)
 
     result = await fetch_brazil_secex(
         source_db_path=DB_PATH,

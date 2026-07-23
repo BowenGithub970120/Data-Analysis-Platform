@@ -11,35 +11,36 @@
         <el-tag type="warning" size="small" effect="dark" style="margin-top: 6px">Beta</el-tag>
       </template>
       <template #actions>
-        <el-button type="primary" @click="saveCurrentWorkflow">
+        <AuthButton type="primary" action="save" @click="saveCurrentWorkflow">
           <i class="ri-save-line"></i> 保存
-        </el-button>
-        <el-button :loading="isValidating" @click="validateCurrentWorkflow">
+        </AuthButton>
+        <AuthButton :loading="isValidating" action="validate" @click="validateCurrentWorkflow">
           <i class="ri-shield-check-line"></i> 校验
-        </el-button>
-        <el-button
+        </AuthButton>
+        <AuthButton
           type="success"
           :loading="store.loading || isRunning"
           :disabled="isRunning"
+          action="run"
           @click="runCurrentWorkflow"
         >
           <i class="ri-play-line"></i> 运行
-        </el-button>
-        <el-button v-if="isRunning" type="danger" size="default" @click="cancelRun">
+        </AuthButton>
+        <AuthButton v-if="isRunning" type="danger" size="default" action="stop" @click="cancelRun">
           <i class="ri-stop-circle-line"></i> 停止
-        </el-button>
-        <el-button type="warning" :disabled="!canSendToExperiment" @click="sendToExperiment">
+        </AuthButton>
+        <AuthButton type="warning" :disabled="!canSendToExperiment" action="send-to-experiment" @click="sendToExperiment">
           <i class="ri-test-tube-line"></i> 发送到实验管道
-        </el-button>
+        </AuthButton>
         <el-button @click="showRunHistory = true"> <i class="ri-history-line"></i> 历史 </el-button>
         <el-dropdown trigger="click">
           <el-button> <i class="ri-more-fill"></i> 更多 </el-button>
           <template #dropdown>
             <el-dropdown-menu>
-              <el-dropdown-item @click="copyCurrentWorkflow">
+              <el-dropdown-item v-auth="'quant:workflow:copy'" @click="copyCurrentWorkflow">
                 <i class="ri-file-copy-line"></i> 复制工作流
               </el-dropdown-item>
-              <el-dropdown-item @click="saveCurrentAsTemplate">
+              <el-dropdown-item v-auth="'quant:workflow:save'" @click="saveCurrentAsTemplate">
                 <i class="ri-archive-line"></i> 保存为模板
               </el-dropdown-item>
               <el-dropdown-item @click="loadTemplates">
@@ -48,7 +49,7 @@
             </el-dropdown-menu>
           </template>
         </el-dropdown>
-        <el-button @click="clearCanvas"> <i class="ri-delete-bin-line"></i> 清空 </el-button>
+        <el-button v-auth="'quant:workflow:clear'" @click="clearCanvas"> <i class="ri-delete-bin-line"></i> 清空 </el-button>
       </template>
     </PageHeader>
 

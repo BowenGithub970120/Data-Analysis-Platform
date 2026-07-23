@@ -18,8 +18,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 async def run_fetch(start_year: int = 2018, end_year: int | None = None, test_mode: bool = False):
     import time
-    from backend.src.apps.crawler.cattle_global.infrastructure.adapters.brazil_secex import fetch_brazil_secex
+
     from backend.core.config import settings
+    from backend.src.apps.crawler.cattle_global.infrastructure.adapters.brazil_secex import fetch_brazil_secex
 
     db_path = str(settings.DB_PATH_BRAZIL)
     print(f"DB: {db_path}")
@@ -32,11 +33,11 @@ async def run_fetch(start_year: int = 2018, end_year: int | None = None, test_mo
         return
 
     t0 = time.time()
-    print(f"\n开始采集...")
+    print("\n开始采集...")
     result = await fetch_brazil_secex(db_path, start_year=start_year, end_year=end_year)
     elapsed = time.time() - t0
 
-    print(f"\n=== 采集完成 ===")
+    print("\n=== 采集完成 ===")
     print(f"  新插入: {result['inserted']:,d}")
     print(f"  跳过:   {result['skipped']:,d}")
     print(f"  错误:   {result['errors']}")
@@ -45,11 +46,17 @@ async def run_fetch(start_year: int = 2018, end_year: int | None = None, test_mo
 
 async def _test_single(db_path: str, ncm: str, year: int, month: int, flow: str) -> dict:
     import sqlite3
+
     import pandas as pd
-    from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
+
     from backend.src.apps.crawler.cattle_global.infrastructure.adapters.brazil_secex import (
-        BASE_URL, _METRICS_EXPORT, _METRICS_IMPORT, _RENAME_MAP, _upsert_row,
+        _METRICS_EXPORT,
+        _METRICS_IMPORT,
+        _RENAME_MAP,
+        BASE_URL,
+        _upsert_row,
     )
+    from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
 
     client = HttpClient(delay=10.0, max_retries=5, timeout=60)
     period_str = f"{year}-{month:02d}"

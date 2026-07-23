@@ -26,6 +26,15 @@
 
       <!-- MLA 部分：全球牛价对比 -->
       <AustraliaGlobalCattleSection v-if="mlaData" :data="mlaData" />
+
+      <!-- MLA 部分：US 国内市场 -->
+      <ChartTableCard
+        v-if="usDomesticOption"
+        title="MLA 美国国内市场"
+        :option="usDomesticOption"
+        :meta="US_DOMESTIC_META"
+        height="360px"
+      />
     </div>
   </ChainSection>
 </template>
@@ -115,11 +124,24 @@
   // ── MLA 数据 ──
   const mlaData = computed<AustraliaDashboardData | null>(() => props.data?.mlaData ?? null)
 
+  // ── MLA US 国内市场 ──
+  const US_DOMESTIC_META = { frequency: '周度', source: 'MLA', unit: 'US c/lb' }
+
+  const usDomesticOption = computed(() => {
+    const series = mlaData.value?.usDomesticSeries
+    if (!series?.length) return null
+    return buildMultiLineChart(
+      series.map((s) => ({ name: s.name, data: s.data, unit: s.unit })),
+      'MLA 美国国内市场'
+    )
+  })
+
   // ── 图表计数 ──
   const chartCount = computed(() => {
     let n = 0
     n += Object.values(multiLineUnitGroups.value).filter((g) => g.length > 0).length
     if (mlaData.value?.globalCattle?.series?.length) n++
+    if (mlaData.value?.usDomesticSeries?.length) n++
     return n
   })
 </script>

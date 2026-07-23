@@ -10,7 +10,7 @@
         >
       </div>
       <div class="cg-panel__header-right">
-        <button class="cg-panel__fetch-all-btn" :disabled="fetchAllLoading" @click="handleFetchAll">
+        <button v-auth="'system:crawler-console:fetch-all'" class="cg-panel__fetch-all-btn" :disabled="fetchAllLoading" @click="handleFetchAll">
           <svg
             v-if="fetchAllLoading"
             class="cg-panel__spinner"

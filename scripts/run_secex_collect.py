@@ -16,7 +16,6 @@ import os
 import random
 import sys
 import time
-from datetime import datetime
 from pathlib import Path
 
 # 确保项目根目录在 sys.path
@@ -47,18 +46,19 @@ MAX_RETRIES = 3
 
 async def main():
     """主采集流程。"""
+    import sqlite3
+
+    import aiohttp
+    import pandas as pd
+
     from backend.src.apps.crawler.cattle_global.infrastructure.adapters.brazil_secex import (
-        CATTLE_NCM8,
         _METRICS_EXPORT,
         _METRICS_IMPORT,
         _RENAME_MAP,
-        _upsert_row,
         BASE_URL,
+        CATTLE_NCM8,
+        _upsert_row,
     )
-    from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
-    import aiohttp
-    import sqlite3
-    import pandas as pd
 
     start_year = 2018
     end_year = 2020  # 先跑三年验证可行性

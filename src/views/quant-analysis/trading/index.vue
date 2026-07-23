@@ -14,9 +14,9 @@
       <div v-if="activeTab === 'paper'" class="trading-tab glass-card">
         <div class="trading-tab__header">
           <h3><i class="ri-computer-line"></i> 模拟交易账户</h3>
-          <el-button size="small" type="primary" @click="$router.push('/quant-analysis/paper-trade')">
+          <AuthButton size="small" type="primary" action="add" @click="$router.push('/quant-analysis/paper-trade')">
             <i class="ri-add-line"></i> 创建模拟账户
-          </el-button>
+          </AuthButton>
         </div>
 
         <QuantEmptyState

@@ -4,10 +4,10 @@
 输出每个 DB 的所有表和行数。
 """
 
-import sqlite3
-import os
-import sys
 import json
+import os
+import sqlite3
+import sys
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'cattle_global')
 
@@ -101,7 +101,7 @@ def main():
     # 输出 JSON 以便进一步处理
     with open(os.path.join(DATA_DIR, '..', 'db_analysis.json'), 'w') as f:
         json.dump(all_results, f, indent=2, default=str)
-    print(f"\nJSON output written to data/db_analysis.json")
+    print("\nJSON output written to data/db_analysis.json")
 
 if __name__ == '__main__':
     main()

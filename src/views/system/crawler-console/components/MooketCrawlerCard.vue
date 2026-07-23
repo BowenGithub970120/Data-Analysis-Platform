@@ -47,56 +47,62 @@
     <div class="flex gap-2">
       <!-- 牛肉按钮：可独立启动/停止 -->
       <button
-        class="flex-1 py-2 rounded-lg text-xs font-medium transition-all"
-        :class="
-          status.mooket?.running && mooketRunningCategory === '牛'
-            ? 'bg-danger/15 text-danger border border-danger/30 hover:bg-danger/25'
-            : 'bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25'
-        "
+        v-if="status.mooket?.running && mooketRunningCategory === '牛'"
+        v-auth="'system:crawler-console:stop'"
+        class="flex-1 py-2 rounded-lg text-xs font-medium transition-all bg-danger/15 text-danger border border-danger/30 hover:bg-danger/25"
         :disabled="mooketStopping && mooketRunningCategory !== '牛'"
-        @click="
-          status.mooket?.running && mooketRunningCategory === '牛'
-            ? $emit('stop', 'mooket')
-            : $emit('start', 'mooket', '牛')
-        "
+        @click="$emit('stop', 'mooket')"
       >
         <span v-if="mooketStopping && mooketRunningCategory === '牛'">⏳ 停止中...</span>
-        <span v-else-if="status.mooket?.running && mooketRunningCategory === '牛'">⏹ 停止</span>
-        <span v-else>🐂 爬取牛肉</span>
+        <span v-else>⏹ 停止</span>
+      </button>
+      <button
+        v-else
+        v-auth="'system:crawler-console:start'"
+        class="flex-1 py-2 rounded-lg text-xs font-medium transition-all bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25"
+        @click="$emit('start', 'mooket', '牛')"
+      >
+        🐂 爬取牛肉
       </button>
       <!-- 猪肉按钮：可独立启动/停止 -->
       <button
-        class="flex-1 py-2 rounded-lg text-xs font-medium transition-all"
-        :class="
-          status.mooket?.running && mooketRunningCategory === '猪'
-            ? 'bg-danger/15 text-danger border border-danger/30 hover:bg-danger/25'
-            : 'bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25'
-        "
+        v-if="status.mooket?.running && mooketRunningCategory === '猪'"
+        v-auth="'system:crawler-console:stop'"
+        class="flex-1 py-2 rounded-lg text-xs font-medium transition-all bg-danger/15 text-danger border border-danger/30 hover:bg-danger/25"
         :disabled="mooketStopping && mooketRunningCategory !== '猪'"
-        @click="
-          status.mooket?.running && mooketRunningCategory === '猪'
-            ? $emit('stop', 'mooket')
-            : $emit('start', 'mooket', '猪')
-        "
+        @click="$emit('stop', 'mooket')"
       >
         <span v-if="mooketStopping && mooketRunningCategory === '猪'">⏳ 停止中...</span>
-        <span v-else-if="status.mooket?.running && mooketRunningCategory === '猪'">⏹ 停止</span>
-        <span v-else>🐖 爬取猪肉</span>
+        <span v-else>⏹ 停止</span>
       </button>
       <button
-        class="flex-1 py-2 rounded-lg text-xs font-medium transition-all"
-        :class="
-          status.mooket_macro?.running
-            ? 'bg-danger/15 text-danger border border-danger/30 hover:bg-danger/25'
-            : 'bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25'
-        "
+        v-else
+        v-auth="'system:crawler-console:start'"
+        class="flex-1 py-2 rounded-lg text-xs font-medium transition-all bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25"
+        @click="$emit('start', 'mooket', '猪')"
+      >
+        🐖 爬取猪肉
+      </button>
+      <button
+        v-if="status.mooket_macro?.running"
+        v-auth="'system:crawler-console:sync'"
+        class="flex-1 py-2 rounded-lg text-xs font-medium transition-all bg-danger/15 text-danger border border-danger/30 hover:bg-danger/25"
         :disabled="status.mooket?.running"
         @click="$emit('toggleMacro')"
       >
-        <span v-if="status.mooket_macro?.running">⏹ 停止宏观</span>
-        <span v-else>🌐 爬取宏观</span>
+        ⏹ 停止宏观
       </button>
       <button
+        v-else
+        v-auth="'system:crawler-console:sync'"
+        class="flex-1 py-2 rounded-lg text-xs font-medium transition-all bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25"
+        :disabled="status.mooket?.running"
+        @click="$emit('toggleMacro')"
+      >
+        🌐 爬取宏观
+      </button>
+      <button
+        v-auth="'system:crawler-console:auth'"
         class="px-3 py-2 rounded-lg text-xs text-warning border border-warning/30 hover:border-warning/50 transition-all"
         @click="$emit('openLoginDialog')"
       >
@@ -129,6 +135,7 @@
       </div>
       <button
         v-if="mooketAuthStatus.has_auth"
+        v-auth="'system:crawler-console:auth'"
         class="text-xs text-danger/70 hover:text-danger transition-colors"
         :disabled="clearingMooketAuth"
         @click="$emit('clearAuth')"

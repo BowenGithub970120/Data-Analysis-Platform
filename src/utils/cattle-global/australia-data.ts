@@ -42,6 +42,10 @@ export interface AustraliaDashboardData {
   }
   /** NLRS 屠宰堆叠数据（report10） */
   nlrsSlaughter: ProductionStackItem[]
+  /** MLA US 进口流向数据（report9, 按 indicator_name 分组的 PriceSeries） */
+  usImportSeries: PriceSeries[]
+  /** MLA US 国内市场数据（report8, 按 indicator_name 分组的 PriceSeries） */
+  usDomesticSeries: PriceSeries[]
 }
 
 /** 出口流向行 */
@@ -282,6 +286,105 @@ function extractMlaNlrsSlaughter(raw: any[]): ProductionStackItem[] {
   return items
 }
 
+// ── Report 9: US Import extractor ──
+
+/**
+ * 从 mla_report9_us_import 提取 US 进口流向价格数据
+ *
+ * 字段: indicator_name, indicator_date, indicator_units, indicator_value
+ * 按 indicator_name 分组，每个 indicator 一条 PriceSeries 折线
+ */
+function extractMlaUsImport(raw: any[]): PriceSeries[] {
+  if (!raw || !raw.length) return []
+
+  // 按 indicator_name 分组
+  const byIndicator = new Map<string, PricePoint[]>()
+  for (const row of raw) {
+    const name = String(row.indicator_name || '').trim()
+    const date = String(row.indicator_date || '').trim()
+    const value = Number(row.indicator_value)
+    const unit = String(row.indicator_units || 'US c/lb')
+
+    if (!name || !date || isNaN(value)) continue
+
+    if (!byIndicator.has(name)) {
+      byIndicator.set(name, [])
+    }
+    byIndicator.get(name)!.push({ date, value })
+  }
+
+  const series: PriceSeries[] = []
+  for (const [name, points] of byIndicator) {
+    // 去重排序
+    const deduped = new Map<string, number>()
+    for (const p of points) {
+      deduped.set(p.date, p.value)
+    }
+    const data: PricePoint[] = []
+    for (const [d, v] of deduped) {
+      data.push({ date: d, value: v })
+    }
+    data.sort((a, b) => a.date.localeCompare(b.date))
+    series.push({
+      name,
+      data,
+      unit: 'US c/lb',
+      frequency: '周度',
+      source: 'MLA'
+    })
+  }
+
+  return series
+}
+
+// ── Report 8: US Domestic extractor ──
+
+/**
+ * 从 mla_report8_us_domestic 提取 US 国内市场数据
+ *
+ * 字段: indicator_name, indicator_date, indicator_units, indicator_value
+ * 按 indicator_name 分组
+ */
+function extractMlaUsDomestic(raw: any[]): PriceSeries[] {
+  if (!raw || !raw.length) return []
+
+  const byIndicator = new Map<string, PricePoint[]>()
+  for (const row of raw) {
+    const name = String(row.indicator_name || '').trim()
+    const date = String(row.indicator_date || '').trim()
+    const value = Number(row.indicator_value)
+
+    if (!name || !date || isNaN(value)) continue
+
+    if (!byIndicator.has(name)) {
+      byIndicator.set(name, [])
+    }
+    byIndicator.get(name)!.push({ date, value })
+  }
+
+  const series: PriceSeries[] = []
+  for (const [name, points] of byIndicator) {
+    const deduped = new Map<string, number>()
+    for (const p of points) {
+      deduped.set(p.date, p.value)
+    }
+    const data: PricePoint[] = []
+    for (const [d, v] of deduped) {
+      data.push({ date: d, value: v })
+    }
+    data.sort((a, b) => a.date.localeCompare(b.date))
+    series.push({
+      name,
+      data,
+      unit: 'US c/lb',
+      frequency: '周度',
+      source: 'MLA'
+    })
+  }
+
+  return series
+}
+
 // ── 主加载函数 ──
 
 export async function loadAustraliaDashboardData(
@@ -396,6 +499,14 @@ export async function loadAustraliaDashboardData(
   const report10Raw: any[] = data['mla__mla_report10_nlrs_slaughter'] || []
   const nlrsSlaughter = extractMlaNlrsSlaughter(report10Raw)
 
+  // 10. 处理 mla_report9_us_import: US 进口流向价格
+  const report9Raw: any[] = data['mla__mla_report9_us_import'] || []
+  const usImportSeries = extractMlaUsImport(report9Raw)
+
+  // 11. 处理 mla_report8_us_domestic: US 国内市场
+  const report8Raw: any[] = data['mla__mla_report8_us_domestic'] || []
+  const usDomesticSeries = extractMlaUsDomestic(report8Raw)
+
   return {
     liveCattleIndicators,
     saleyardPrices,
@@ -403,6 +514,8 @@ export async function loadAustraliaDashboardData(
     yardings,
     slaughterProd,
     globalCattle,
-    nlrsSlaughter
+    nlrsSlaughter,
+    usImportSeries,
+    usDomesticSeries
   }
 }

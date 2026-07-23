@@ -124,9 +124,9 @@
       <div class="mon-notif-zone__header">
         <h3><i class="ri-notification-3-line"></i> 策略通知配置</h3>
         <span class="mon-notif-zone__hint">绑定策略信号到通知渠道</span>
-        <el-button type="primary" size="small" @click="$emit('open-ntf-config-dialog')">
+        <AuthButton type="primary" size="small" action="add" @click="$emit('open-ntf-config-dialog')">
           <i class="ri-add-line"></i> 新建
-        </el-button>
+        </AuthButton>
       </div>
 
       <QuantEmptyState v-if="loadingNtfConfigs" type="loading" />

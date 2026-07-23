@@ -34,7 +34,9 @@ async def run_adapter(source: str, db_path: str) -> dict[str, int]:
     """动态加载并运行指定数据源的 adapter。"""
     match source:
         case "cicfi":
-            from backend.src.apps.crawler.cattle_global.shipping.infrastructure.adapters.cicfi_adapter import fetch_cicfi
+            from backend.src.apps.crawler.cattle_global.shipping.infrastructure.adapters.cicfi_adapter import (
+                fetch_cicfi,
+            )
             return await fetch_cicfi(db_path)
         case "scfi":
             from backend.src.apps.crawler.cattle_global.shipping.infrastructure.adapters.scfi_adapter import fetch_scfi

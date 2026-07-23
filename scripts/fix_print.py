@@ -7,11 +7,10 @@
 - 无 logger → 添加 logging import + logger 定义，然后替换
 - 保留 [OK]/[WARN]/[ERROR] 等前缀语义映射到正确的日志级别
 """
-import os
 import re
 import shutil
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
 
 BACKEND_ROOT = Path(r"C:\Users\Scarcity\Desktop\Data-analysis\backend")
 BACKUP_ROOT = Path(r"C:\Users\Scarcity\Desktop\db_backup_2026-07-21\code_fix_print")
@@ -145,7 +144,7 @@ def fix_print_in_file(content: str, filepath: Path) -> tuple[str, int]:
 
 def process_file(filepath: Path):
     try:
-        with open(filepath, "r", encoding="utf-8") as f:
+        with open(filepath, encoding="utf-8") as f:
             content = f.read()
 
         # Check if file has print statements (skip docstring prints)
@@ -194,7 +193,7 @@ def main():
             print(f"  [SKIP] {rel} (not found)")
 
     print("\n" + "=" * 60)
-    print(f"修复完成:")
+    print("修复完成:")
     print(f"  修改文件数: {stats['files_modified']}")
     print(f"  应用修复数: {stats['fixes_applied']}")
     print(f"  错误数:     {len(stats['errors'])}")

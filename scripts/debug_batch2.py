@@ -19,7 +19,6 @@ print("当前 EXCHANGE_ENCRYPTION_KEY:", os.environ.get("EXCHANGE_ENCRYPTION_KEY
 
 import requests
 from beef_crawler.db_modules.wechat_db import get_wechat_config
-
 from services.exchange_service import ExchangeService
 
 config = get_wechat_config()

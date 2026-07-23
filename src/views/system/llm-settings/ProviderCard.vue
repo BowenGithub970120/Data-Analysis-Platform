@@ -104,7 +104,7 @@
 
         <div class="card-actions">
           <div class="actions-left">
-            <ElButton size="small" :loading="testingId === p.id" @click.stop="$emit('test', p)">
+            <ElButton size="small" :loading="testingId === p.id" v-auth="'llm:provider:test'" @click.stop="$emit('test', p)">
               <i class="ri-plug-line mr-1" />测试连接
             </ElButton>
             <Transition name="fade">
@@ -120,7 +120,7 @@
           </div>
           <div class="actions-right">
             <ElButton size="small" @click.stop="$emit('cancel', p)">取消</ElButton>
-            <ElButton size="small" type="primary" @click.stop="$emit('save', p)">
+            <ElButton size="small" type="primary" v-auth="'llm:provider:save'" @click.stop="$emit('save', p)">
               <i class="ri-save-line mr-1" />保存
             </ElButton>
           </div>

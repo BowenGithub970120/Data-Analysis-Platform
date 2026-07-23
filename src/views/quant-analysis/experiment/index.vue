@@ -11,9 +11,9 @@
         <el-tag type="warning" size="small" effect="dark" style="margin-top: 6px">Beta</el-tag>
       </template>
       <template #actions>
-        <el-button type="primary" @click="openCreateDialog">
+        <AuthButton type="primary" action="add" @click="openCreateDialog">
           <i class="ri-add-line"></i> 新建实验
-        </el-button>
+        </AuthButton>
         <el-button type="warning" @click="aiPipelineDialogVisible = true">
           <i class="ri-robot-line"></i> AI Pipeline
         </el-button>
@@ -140,7 +140,7 @@
             </el-button>
             <el-popconfirm title="确定删除此实验？" @confirm="deleteExperiment(row.id)">
               <template #reference>
-                <el-button size="small" text type="danger">
+                <el-button v-auth="'quant:experiment:delete'" size="small" text type="danger">
                   <i class="ri-delete-bin-line"></i>
                 </el-button>
               </template>

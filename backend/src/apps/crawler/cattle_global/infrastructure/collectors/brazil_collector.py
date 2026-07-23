@@ -45,8 +45,8 @@ class BrazilCollector(BaseCollector):
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
         """从 SECEX API + CEPEA + B3 拉取巴西数据并写入源 DB。"""
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.brazil_cepea import (
-            fetch_brazil_cepea,
             fetch_brazil_b3_futures,
+            fetch_brazil_cepea,
         )
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.brazil_secex import fetch_brazil_secex
 

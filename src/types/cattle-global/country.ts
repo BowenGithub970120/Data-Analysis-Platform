@@ -437,6 +437,8 @@ export interface CountryAggregatedData {
     weeklyDressingGrafico: WeeklyDressingGraficoItem[]
     /** URU 年度屠宰按部门（3 表合一 1991-至今）*/
     annualSlaughterByDept: AnnualSlaughterByDeptItem[]
+    /** URU 年度屠宰按省份 pivot（inac_annual_slaughter_tabla_din_mica_1 反透视）*/
+    slaughterByDeptPivot: ProductionStackItem[]
     /** USA 奶业多指标（usda_dairy_milk_prod）*/
     dairyMilkProd: DairyMilkProdItem[]
     /** USA 奶业状况（usda_dairy_situation）*/

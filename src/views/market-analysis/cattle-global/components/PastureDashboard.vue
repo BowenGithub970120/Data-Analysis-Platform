@@ -67,6 +67,15 @@
           @update:open="updateOpen"
         />
       </template>
+
+      <!-- 125km 网格天气 -->
+      <template #section-weather125="{ open, updateOpen }">
+        <PastureWeather125Section
+          :data="data?.pastureWeather125 ?? null"
+          :open="open"
+          @update:open="updateOpen"
+        />
+      </template>
     </BaseDashboard>
   </div>
 </template>
@@ -89,6 +98,7 @@
   import PastureWeatherSection from '../sections/pasture/PastureWeatherSection.vue'
   import PastureNassSection from '../sections/pasture/PastureNassSection.vue'
   import PasturePdsiSection from '../sections/pasture/PasturePdsiSection.vue'
+  import PastureWeather125Section from '../sections/pasture/PastureWeather125Section.vue'
 
   defineOptions({ name: 'PastureDashboard' })
 

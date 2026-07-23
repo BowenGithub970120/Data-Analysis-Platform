@@ -4,8 +4,8 @@
 """
 import re
 import shutil
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
 
 BACKEND_ROOT = Path(r"C:\Users\Scarcity\Desktop\Data-analysis\backend")
 BACKUP_ROOT = Path(r"C:\Users\Scarcity\Desktop\db_backup_2026-07-21\code_fix_print")
@@ -171,7 +171,7 @@ def replace_print_in_content(content):
 
 def process_file(filepath):
     try:
-        with open(filepath, "r", encoding="utf-8") as f:
+        with open(filepath, encoding="utf-8") as f:
             content = f.read()
 
         # Quick check: any print() calls?
@@ -220,7 +220,7 @@ def main():
             print(f"  [SKIP] {rel} (not found)")
 
     print("\n" + "=" * 60)
-    print(f"修复完成:")
+    print("修复完成:")
     print(f"  修改文件数: {stats['files_modified']}")
     print(f"  应用修复数: {stats['fixes_applied']}")
     print(f"  错误数:     {len(stats['errors'])}")

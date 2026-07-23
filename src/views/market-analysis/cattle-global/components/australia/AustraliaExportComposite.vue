@@ -51,6 +51,15 @@
       <!-- MLA 部分：出口目的国 × 肉种类别 + 肉种类别出口趋势 -->
       <AustraliaExportsSection v-if="mlaData" :data="mlaData" />
 
+      <!-- MLA 部分：US 进口流向价格 -->
+      <ChartTableCard
+        v-if="usImportOption"
+        title="MLA 美国进口流向价格"
+        :option="usImportOption"
+        :meta="US_IMPORT_META"
+        height="360px"
+      />
+
       <!-- MLA 部分：拍卖场交易量 -->
       <AustraliaYardingsSection v-if="mlaData" :data="mlaData" />
     </div>
@@ -118,6 +127,7 @@
   const tCountry = (n: string) => COUNTRY_NAME_MAP[n] || n
 
   const AUS_META = { frequency: '年度', source: 'UN Comtrade', unit: 'USD' }
+  const US_IMPORT_META = { frequency: '周度', source: 'MLA', unit: 'US c/lb' }
 
   const props = defineProps<{
     data: CountryAggregatedData & { mlaData?: AustraliaDashboardData | null }
@@ -173,6 +183,16 @@
   // ── MLA 数据 ──
   const mlaData = computed<AustraliaDashboardData | null>(() => props.data?.mlaData ?? null)
 
+  // ── MLA US 进口流向 ──
+  const usImportOption = computed(() => {
+    const series = mlaData.value?.usImportSeries
+    if (!series?.length) return null
+    return buildMultiLineChart(
+      series.map((s) => ({ name: s.name, data: s.data, unit: s.unit })),
+      'MLA 美国进口流向价格'
+    )
+  })
+
   // ── 图表计数 ──
   const chartCount = computed(() => {
     let n = 0
@@ -181,6 +201,7 @@
     if (props.data?.trade?.netTrade?.length > 0) n++
     if (props.data?.extended?.ausExportByHsCode?.length > 0) n++
     if (mlaData.value) n += 5 // exports(2) + yardings(3)
+    if (mlaData.value?.usImportSeries?.length) n++
     return n
   })
 </script>

@@ -3,7 +3,7 @@
   <div class="preview-panel">
     <!-- 操作栏 -->
     <div class="preview-actions">
-      <ElButton type="primary" :loading="previewLoading" @click="handlePreview">
+      <ElButton type="primary" :loading="previewLoading" v-auth="'gen-codes:preview'" @click="handlePreview">
         <ArtSvgIcon icon="ri:eye-line" class="text-sm mr-1.5" />
         预览代码
       </ElButton>
@@ -11,6 +11,7 @@
         type="success"
         :loading="buildLoading"
         :disabled="!previewFiles.length"
+        v-auth="'gen-codes:generate'"
         @click="handleBuild"
       >
         <ArtSvgIcon icon="ri:rocket-line" class="text-sm mr-1.5" />

@@ -6,11 +6,10 @@
 1. `except Exception:` → `except Exception as e:` + 在 except 块首行插入 `logger.exception("...")`
 2. 如果文件已有 logger 导入，使用已有 logger；否则添加 `import logging; logger = logging.getLogger(__name__)`
 """
-import os
 import re
 import shutil
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
 
 BACKEND_ROOT = Path(r"C:\Users\Scarcity\Desktop\Data-analysis\backend")
 BACKUP_ROOT = Path(r"C:\Users\Scarcity\Desktop\db_backup_2026-07-21\code_fix_except")
@@ -84,7 +83,7 @@ def fix_except_no_as(content: str, filepath: Path) -> tuple[str, int]:
 def process_file(filepath: Path):
     """Process a single Python file."""
     try:
-        with open(filepath, "r", encoding="utf-8") as f:
+        with open(filepath, encoding="utf-8") as f:
             content = f.read()
 
         # Check if file has bare except Exception:
@@ -139,7 +138,7 @@ def main():
 
     # Summary
     print("\n" + "=" * 60)
-    print(f"修复完成:")
+    print("修复完成:")
     print(f"  修改文件数: {stats['files_modified']}")
     print(f"  应用修复数: {stats['fixes_applied']}")
     print(f"  错误数:     {len(stats['errors'])}")

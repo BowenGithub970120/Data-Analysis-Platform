@@ -51,8 +51,8 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.nass_pastu
 )
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.new_zealand_collector import NewZealandCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.oecd_collector import OecdCollector
-from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_ndvi_collector import PastureNDVICollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.paraguay_collector import ParaguayCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_ndvi_collector import PastureNDVICollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_pdsi_collector import PasturePDSCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_spei_collector import PastureSPEICollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_weather_125_collector import (
@@ -68,7 +68,9 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.us_drought
 )
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.usa_collector import USACollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.wasde_collector import WasdeCollector
-from backend.src.apps.crawler.cattle_global.infrastructure.collectors.wb_pink_sheet_collector import WBPinkSheetCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.wb_pink_sheet_collector import (
+    WBPinkSheetCollector,
+)
 
 # 采集器名称 → 类映射，方便动态查找
 COLLECTOR_REGISTRY: dict[str, type] = {

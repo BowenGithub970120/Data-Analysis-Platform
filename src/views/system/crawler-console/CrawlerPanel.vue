@@ -6,6 +6,7 @@
         <p class="text-xs text-text-muted mt-0.5">资讯源、公众号与来源分布统一控制</p>
       </div>
       <button
+        v-auth="'system:crawler-console:refresh'"
         class="text-xs text-text-muted hover:text-primary transition-colors px-2 py-1 rounded"
         @click="refreshConsole"
       >
@@ -60,16 +61,20 @@
 
         <div class="flex gap-2 mb-3">
           <button
-            class="flex-1 py-2 rounded-lg text-xs font-medium transition-all"
-            :class="
-              store.crawlStatus.running
-                ? 'bg-danger/15 text-danger border border-danger/30 hover:bg-danger/25'
-                : 'bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25'
-            "
-            @click="store.crawlStatus.running ? handleStopCrawl() : handleCrawl()"
+            v-if="store.crawlStatus.running"
+            v-auth="'system:crawler-console:stop'"
+            class="flex-1 py-2 rounded-lg text-xs font-medium transition-all bg-danger/15 text-danger border border-danger/30 hover:bg-danger/25"
+            @click="handleStopCrawl()"
           >
-            <span v-if="store.crawlStatus.running">⏹ 取消</span>
-            <span v-else>▶ 立即爬取</span>
+            ⏹ 取消
+          </button>
+          <button
+            v-else
+            v-auth="'system:crawler-console:start'"
+            class="flex-1 py-2 rounded-lg text-xs font-medium transition-all bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25"
+            @click="handleCrawl()"
+          >
+            ▶ 立即爬取
           </button>
           <button
             class="px-3 py-2 rounded-lg text-xs text-text-muted border border-[var(--art-gray-600)]/30 hover:border-[var(--art-gray-600)]/50 hover:text-[var(--art-gray-600)] transition-all"

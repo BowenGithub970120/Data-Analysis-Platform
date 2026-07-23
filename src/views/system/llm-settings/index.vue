@@ -10,8 +10,8 @@
         </div>
       </div>
       <div class="header-actions">
-        <ElButton v-if="hasUnsavedChanges" size="default" @click="discardAll"><i class="ri-restart-line mr-1" />放弃更改</ElButton>
-        <ElButton v-if="hasUnsavedChanges" type="primary" size="default" :loading="saving" @click="saveAll"><i class="ri-save-line mr-1" />保存所有更改</ElButton>
+        <ElButton v-if="hasUnsavedChanges" size="default" v-auth="'llm:settings:discard'" @click="discardAll"><i class="ri-restart-line mr-1" />放弃更改</ElButton>
+        <ElButton v-if="hasUnsavedChanges" type="primary" size="default" :loading="saving" v-auth="'llm:settings:save'" @click="saveAll"><i class="ri-save-line mr-1" />保存所有更改</ElButton>
       </div>
     </div>
 
@@ -22,7 +22,7 @@
           <h2 class="section-title">Provider 配置</h2>
           <span class="section-subtitle">管理大模型接口凭证</span>
         </div>
-        <ElButton type="primary" size="default" @click="addProvider"><i class="ri-add-line mr-1" />添加 Provider</ElButton>
+        <AuthButton type="primary" size="default" action="add" @click="addProvider"><i class="ri-add-line mr-1" />添加 Provider</AuthButton>
       </div>
 
       <div v-if="providers.length === 0 && !loading" class="empty-state">
@@ -82,7 +82,7 @@
           <h2 class="section-title">Prompt 模板</h2>
           <span class="section-subtitle">预置 / 自定义 System Prompt，元澈对话时快速切换角色</span>
         </div>
-        <ElButton size="default" type="primary" @click="addPrompt"><i class="ri-add-line mr-1" />新增模板</ElButton>
+        <AuthButton size="default" type="primary" perm="llm:prompt:add" @click="addPrompt"><i class="ri-add-line mr-1" />新增模板</AuthButton>
       </div>
       <PromptManager
         :prompts="prompts"
@@ -117,6 +117,7 @@
   import ProviderCard from './ProviderCard.vue'
   import UsageStats from './UsageStats.vue'
   import PromptManager from './PromptManager.vue'
+  import AuthButton from '@/components/AuthButton.vue'
 
   // ─── Provider 状态 ────────────────
   const loading = ref(false), saving = ref(false)

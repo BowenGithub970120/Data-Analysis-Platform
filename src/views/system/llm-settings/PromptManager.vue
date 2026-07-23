@@ -8,9 +8,9 @@
         </div>
         <div class="prompt-card-body">{{ pt.content?.slice(0, 120) }}{{ pt.content?.length > 120 ? '...' : '' }}</div>
         <div class="prompt-card-actions">
-          <ElButton v-if="!pt.isBuiltin" size="small" text type="primary" @click="$emit('edit', pt)">编辑</ElButton>
-          <ElButton v-if="!pt.isBuiltin" size="small" text type="danger" @click="$emit('delete', pt)">删除</ElButton>
-          <ElButton size="small" text @click="$emit('preview', pt)">预览</ElButton>
+          <ElButton v-if="!pt.isBuiltin" size="small" text type="primary" v-auth="'llm:prompt:edit'" @click="$emit('edit', pt)">编辑</ElButton>
+          <ElButton v-if="!pt.isBuiltin" size="small" text type="danger" v-auth="'llm:prompt:delete'" @click="$emit('delete', pt)">删除</ElButton>
+          <ElButton size="small" text v-auth="'llm:prompt:preview'" @click="$emit('preview', pt)">预览</ElButton>
         </div>
       </div>
     </div>

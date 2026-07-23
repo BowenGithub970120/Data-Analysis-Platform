@@ -45,11 +45,11 @@
       </ElTableColumn>
       <ElTableColumn label="操作" width="180" fixed="right">
         <template #default="{ row }">
-          <ElButton size="small" type="primary" link @click="handleSelect(row)">
+          <ElButton size="small" type="primary" link v-auth="'gen-codes:history:select'" @click="handleSelect(row)">
             <ArtSvgIcon icon="ri:settings-3-line" class="text-sm mr-1" />
             继续配置
           </ElButton>
-          <ElButton size="small" type="danger" link @click="handleDelete(row)">
+          <ElButton size="small" type="danger" link v-auth="'gen-codes:history:delete'" @click="handleDelete(row)">
             <ArtSvgIcon icon="ri:delete-bin-line" class="text-sm mr-1" />
             删除
           </ElButton>

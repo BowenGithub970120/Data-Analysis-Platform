@@ -41,6 +41,28 @@
         </el-radio-group>
       </template>
     </ChartTableCard>
+    <!-- B8: MAGyP 月度摘要 — 牛类别价格趋势（月度, ARS/kg） -->
+    <ChartTableCard
+      v-if="b8MonthlySummaryOption"
+      title="MAGyP 月度摘要 — 牛类别价格趋势"
+      :meta="{ frequency: '月度', source: 'MAGyP', unit: 'ARS/kg' }"
+      :option="b8MonthlySummaryOption"
+      height="400px"
+    >
+      <template #actions>
+        <div v-if="b8LatestKpis.length" class="monthly-summary-kpis">
+          <span
+            v-for="kpi in b8LatestKpis"
+            :key="kpi.label"
+            class="kpi-chip"
+            :class="`kpi-chip--${kpi.trend}`"
+          >
+            {{ kpi.label }}: <strong>{{ kpi.value }}</strong> ARS/kg
+          </span>
+        </div>
+      </template>
+    </ChartTableCard>
+
     <!-- B7a 行业结构：母牛占比 -->
     <ChartTableCard
       v-if="b7aHembrasOption"
@@ -300,6 +322,126 @@
 
   // B7b 已移入 ArgentinaTradeSection
 
+  // B8: MAGyP 月度摘要 — 牛类别价格趋势
+  const MONTHLY_CATEGORY_LABELS: Record<string, string> = {
+    IGMAG: '综合价格指数',
+    Novillos: '公牛',
+    Novillitos: '小公牛',
+    Vacas: '母牛',
+    Vaquillonas: '青年母牛',
+    Terneros: '犊牛',
+    Terneras: '母犊牛',
+    Toros: '种公牛',
+    MEJ: '其他'
+  }
+
+  const b8MonthlySummaryOption = computed(() => {
+    const d = props.data
+    if (!d) return null
+    const ms = d.monthlySummaryData
+    const timeArr = ms['Periodo'] || []
+    if (!timeArr.length) return null
+
+    // 构建 year-month 标签 (Periodo is year, need to derive month from position)
+    const series: PriceSeries[] = []
+    const categories = Object.keys(MONTHLY_CATEGORY_LABELS)
+
+    // rowsToRecord creates parallel arrays by key. Periodo is year string.
+    // Each year has 12 monthly rows in the raw data.
+    // We use period (YYYY-MM) from the original row index to build proper time labels.
+    // But rowsToRecord strips period from the result... we only have Periodo (year).
+    // Let's use sequential index with year prefix as approximation.
+    // Actually, the raw data has period='2016-01', Periodo='2016'.
+    // We need to reconstruct YYYY-MM from the original data.
+    // For now, use the timeKey 'Periodo' as-is (year labels), averaging monthly values per year.
+    // Better: use index-based month reconstruction.
+
+    for (const cat of categories) {
+      const values = ms[cat]
+      if (!values || values.length === 0) continue
+
+      // Reconstruct date labels: 12 rows per year, starting from first year-month
+      // We have Periodo (year) and need month. Use index % 12 for month.
+      const data: { date: string; value: number }[] = []
+      for (let i = 0; i < timeArr.length; i++) {
+        const year = timeArr[i]
+        if (!year) continue
+        const month = (i % 12) + 1
+        const date = `${year}-${String(month).padStart(2, '0')}`
+        const v = values[i]
+        if (!isNaN(v)) {
+          data.push({ date, value: v })
+        }
+      }
+
+      if (data.length > 0) {
+        series.push({
+          name: MONTHLY_CATEGORY_LABELS[cat] || cat,
+          data,
+          unit: 'ARS/kg'
+        })
+      }
+    }
+
+    if (!series.length) return null
+    return buildMultiLineChart(series, '牛类别价格', {
+      frequency: '月度',
+      source: 'MAGyP',
+      unit: 'ARS/kg'
+    })
+  })
+
+  /** B8 最新月度 KPI 摘要 */
+  interface MonthlyKpiChip {
+    label: string
+    value: string
+    trend: 'up' | 'down' | 'flat'
+  }
+  const b8LatestKpis = computed<MonthlyKpiChip[]>(() => {
+    const d = props.data
+    if (!d) return []
+    const ms = d.monthlySummaryData
+    const timeArr = ms['Periodo'] || []
+    if (!timeArr.length) return []
+
+    const categories = ['IGMAG', 'Novillos', 'Vacas', 'Novillitos', 'Vaquillonas', 'Toros']
+    const result: MonthlyKpiChip[] = []
+
+    for (const cat of categories) {
+      const values = ms[cat]
+      if (!values || values.length === 0) continue
+
+      // 取最后有效值
+      let latest = NaN
+      let prev = NaN
+      for (let i = values.length - 1; i >= 0; i--) {
+        if (!isNaN(values[i])) {
+          if (isNaN(latest)) {
+            latest = values[i]
+          } else if (isNaN(prev)) {
+            prev = values[i]
+            break
+          }
+        }
+      }
+
+      if (!isNaN(latest)) {
+        let trend: 'up' | 'down' | 'flat' = 'flat'
+        if (!isNaN(prev)) {
+          if (latest > prev) trend = 'up'
+          else if (latest < prev) trend = 'down'
+        }
+        result.push({
+          label: MONTHLY_CATEGORY_LABELS[cat] || cat,
+          value: latest.toFixed(2),
+          trend
+        })
+      }
+    }
+
+    return result
+  })
+
   const chartCount = computed(() => {
     let n = 0
     if (b1aOption.value) n++
@@ -308,7 +450,60 @@
     if (b2Option.value) n++
     if (b3Option.value) n++
     if (b4Option.value) n++
+    if (b8MonthlySummaryOption.value) n++
     if (b7aHembrasOption.value) n++
     return n
   })
 </script>
+
+<style scoped lang="scss">
+  .monthly-summary-kpis {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .kpi-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px 8px;
+    font-size: 11px;
+    border-radius: 4px;
+    background: var(--bg-secondary, #f5f7fa);
+    color: var(--text-secondary, #666);
+    border: 1px solid var(--default-border, #ebeef5);
+
+    strong {
+      color: var(--text-primary, #303133);
+    }
+  }
+
+  .kpi-chip--up {
+    border-left: 2px solid var(--art-success, #22c55e);
+  }
+
+  .kpi-chip--down {
+    border-left: 2px solid var(--art-error, #ef4444);
+  }
+
+  .kpi-chip--flat {
+    border-left: 2px solid var(--default-border, #ebeef5);
+  }
+
+  .production-indicator {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+
+    .indicator-label {
+      color: var(--text-muted, #909399);
+    }
+
+    .indicator-value {
+      font-weight: 600;
+      color: var(--art-primary, #5b8def);
+    }
+  }
+</style>

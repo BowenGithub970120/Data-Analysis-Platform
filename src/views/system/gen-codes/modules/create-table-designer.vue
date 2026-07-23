@@ -20,11 +20,11 @@
         字段列表
       </h4>
       <div class="designer-toolbar__actions">
-        <ElButton size="small" @click="addCommonFields">
+        <ElButton size="small" v-auth="'gen-codes:table:add-field'" @click="addCommonFields">
           <ArtSvgIcon icon="ri:flashlight-line" class="text-sm mr-1" />
           添加公共字段
         </ElButton>
-        <ElButton size="small" type="primary" @click="addColumn">
+        <ElButton size="small" type="primary" v-auth="'gen-codes:table:add-field'" @click="addColumn">
           <ArtSvgIcon icon="ri:add-line" class="text-sm mr-1" />
           添加字段
         </ElButton>
@@ -119,7 +119,7 @@
     </ElTable>
 
     <div class="designer-footer">
-      <ElButton type="primary" :loading="loading" @click="handleCreate">
+      <ElButton type="primary" :loading="loading" v-auth="'gen-codes:table:create'" @click="handleCreate">
         <ArtSvgIcon icon="ri:database-2-line" class="text-sm mr-1.5" />
         创建数据表
       </ElButton>

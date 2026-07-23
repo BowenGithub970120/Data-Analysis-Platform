@@ -22,7 +22,6 @@ logger = logging.getLogger(__name__)
 def verify():
     import numpy as np
     import pandas as pd
-
     from src.apps.macro_analysis.infrastructure.cpi_engine.config import (
         SUB_ENDOG_MAP,
         SUB_HW_DEFAULT_PARAMS,
