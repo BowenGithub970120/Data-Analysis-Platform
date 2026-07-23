@@ -66,11 +66,18 @@ _TABLE_DEFS: dict[str, str] = {
             report_date TEXT NOT NULL,
             commodity_code TEXT NOT NULL,
             commodity_name TEXT,
+            report_type TEXT NOT NULL DEFAULT 'FutOnly',
+            source_report TEXT NOT NULL DEFAULT 'disaggregated',
             managed_money_long INTEGER, managed_money_short INTEGER,
+            managed_money_spread REAL,
             prod_merc_long INTEGER, prod_merc_short INTEGER,
             other_rept_long INTEGER, other_rept_short INTEGER,
             total_long INTEGER, total_short INTEGER,
-            UNIQUE(report_date, commodity_code)
+            open_interest REAL,
+            change_oi REAL,
+            conc_gross_le4_long REAL,
+            conc_gross_se4_short REAL,
+            UNIQUE(report_date, commodity_code, report_type, source_report)
         )
     """,
     "nass_crop_progress": """
@@ -135,6 +142,43 @@ def _ensure_tables(db_path: str, table_names: list[str]) -> None:
         conn.close()
 
 
+def _migrate_cftc_cot_schema(db_path: str) -> None:
+    """为旧版 cftc_cot 表添加可能缺失的列。
+
+    旧表可能缺少 C1 新增的 7 个字段：
+    managed_money_spread, open_interest, change_oi,
+    conc_gross_le4_long, conc_gross_se4_short, report_type, source_report
+    """
+    if not os.path.exists(db_path):
+        return
+
+    conn = sqlite3.connect(db_path)
+    try:
+        cur = conn.execute("PRAGMA table_info(cftc_cot)")
+        existing_cols = {row[1] for row in cur.fetchall()}
+
+        migrations = [
+            ("managed_money_spread", "REAL"),
+            ("open_interest", "REAL"),
+            ("change_oi", "REAL"),
+            ("conc_gross_le4_long", "REAL"),
+            ("conc_gross_se4_short", "REAL"),
+            ("report_type", "TEXT NOT NULL DEFAULT 'FutOnly'"),
+            ("source_report", "TEXT NOT NULL DEFAULT 'disaggregated'"),
+        ]
+
+        for col_name, col_def in migrations:
+            if col_name not in existing_cols:
+                try:
+                    conn.execute(f"ALTER TABLE cftc_cot ADD COLUMN {col_name} {col_def}")
+                    logger.info("CFTC COT migration: added column %s", col_name)
+                except Exception as exc:
+                    logger.warning("CFTC COT migration: failed to add column %s: %s", col_name, exc)
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def _query_db(sql: str, params: tuple = (), source: str | None = None) -> list[dict[str, Any]]:
     """执行只读查询并返回字典列表。
 
@@ -154,9 +198,13 @@ def _query_db(sql: str, params: tuple = (), source: str | None = None) -> list[d
         return []
 
     # 提取 SQL 中的表名并确保表存在
-    table_matches = re.findall(r'\bFROM\s+(\w+)', sql, re.IGNORECASE)
-    table_matches += re.findall(r'\bJOIN\s+(\w+)', sql, re.IGNORECASE)
+    table_matches = re.findall(r"\bFROM\s+(\w+)", sql, re.IGNORECASE)
+    table_matches += re.findall(r"\bJOIN\s+(\w+)", sql, re.IGNORECASE)
     _ensure_tables(db_path, table_matches)
+
+    # 对 cftc_cot 表自动执行 schema 迁移（补充旧表缺失的列）
+    if "cftc_cot" in table_matches:
+        _migrate_cftc_cot_schema(db_path)
 
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row

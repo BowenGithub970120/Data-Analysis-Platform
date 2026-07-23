@@ -36,8 +36,7 @@ const API = {
   TABLE_DATA: (source: string, table: string) => `/data/${source}/${table}`,
   FETCH: (source: string) => `/fetch/${source}`,
   FETCH_ALL: '/fetch-all',
-  CROSS_SOURCE: (sourceDb: string, tableName: string) =>
-    `/cross-source/${sourceDb}/${tableName}`,
+  CROSS_SOURCE: (sourceDb: string, tableName: string) => `/cross-source/${sourceDb}/${tableName}`,
   COLD_STORAGE: '/cold-storage/',
   CFTC_COT: '/climate/cftc-cot',
   NASS_CROP: '/climate/nass-crop',
@@ -69,7 +68,12 @@ const API = {
   SAMPLE_USA_NASS: '/usa/nass-cattle-data/sample',
   SAMPLE_EUROPE_MEAT: '/europe/meat-prod/sample',
   SAMPLE_AUSTRALIA_MLA: '/australia/mla-saleyard/sample',
-  SAMPLE_URUGUAY_DRESSING: '/uruguay/weekly-dressing/sample'
+  SAMPLE_URUGUAY_DRESSING: '/uruguay/weekly-dressing/sample',
+  // D2: Agridata 奶制品端点
+  AGRIDATA_DAIRY_PRICES: '/agridata/dairy-prices',
+  AGRIDATA_RAW_MILK_PRICES: '/agridata/raw-milk-prices',
+  // D4: 通用贸易端点
+  TRADE_DATA: '/trade/data'
 } as const
 
 // ── 类型定义 ────────────────────────────────────────────────────────────────────
@@ -386,10 +390,10 @@ export async function getCrossSourceData(
   tableName: string,
   filter: { column: string; value: string }
 ): Promise<any[]> {
-  const res = await api.get<{ data: any[] }>(
-    API.CROSS_SOURCE(sourceDb, tableName),
-    { filter_column: filter.column, filter_value: filter.value }
-  )
+  const res = await api.get<{ data: any[] }>(API.CROSS_SOURCE(sourceDb, tableName), {
+    filter_column: filter.column,
+    filter_value: filter.value
+  })
   return res.data ?? []
 }
 
@@ -444,10 +448,7 @@ export async function getColdStorage(
 export async function getCftcCot(
   params: { commodity?: string; start?: string; end?: string } = {}
 ): Promise<ClimateExtraResponse> {
-  return api.get<ClimateExtraResponse>(
-    API.CFTC_COT,
-    buildQuery(params as Record<string, unknown>)
-  )
+  return api.get<ClimateExtraResponse>(API.CFTC_COT, buildQuery(params as Record<string, unknown>))
 }
 
 /**
@@ -457,10 +458,7 @@ export async function getCftcCot(
 export async function getNassCropProgress(
   params: { commodity?: string; stage?: string; states?: string; start?: string; end?: string } = {}
 ): Promise<ClimateExtraResponse> {
-  return api.get<ClimateExtraResponse>(
-    API.NASS_CROP,
-    buildQuery(params as Record<string, unknown>)
-  )
+  return api.get<ClimateExtraResponse>(API.NASS_CROP, buildQuery(params as Record<string, unknown>))
 }
 
 /**
@@ -470,10 +468,7 @@ export async function getNassCropProgress(
 export async function getPdsi(
   params: { states?: string; start?: string; end?: string } = {}
 ): Promise<ClimateExtraResponse> {
-  return api.get<ClimateExtraResponse>(
-    API.PDSI,
-    buildQuery(params as Record<string, unknown>)
-  )
+  return api.get<ClimateExtraResponse>(API.PDSI, buildQuery(params as Record<string, unknown>))
 }
 
 /**
@@ -483,10 +478,7 @@ export async function getPdsi(
 export async function getSpei(
   params: { regions?: string; start?: string; end?: string } = {}
 ): Promise<ClimateExtraResponse> {
-  return api.get<ClimateExtraResponse>(
-    API.SPEI,
-    buildQuery(params as Record<string, unknown>)
-  )
+  return api.get<ClimateExtraResponse>(API.SPEI, buildQuery(params as Record<string, unknown>))
 }
 
 /**
@@ -496,10 +488,7 @@ export async function getSpei(
 export async function getNdvi(
   params: { regions?: string; start?: string; end?: string } = {}
 ): Promise<ClimateExtraResponse> {
-  return api.get<ClimateExtraResponse>(
-    API.NDVI,
-    buildQuery(params as Record<string, unknown>)
-  )
+  return api.get<ClimateExtraResponse>(API.NDVI, buildQuery(params as Record<string, unknown>))
 }
 
 // ── CP2 T04: 4 个采样接口（架构 §4.2 + 7.1） ────────────────────────────────
@@ -787,9 +776,7 @@ export async function getWasdeCommodities(): Promise<string[]> {
  * GET /wasde/metrics/{commodity}
  */
 export async function getWasdeMetrics(commodity: string): Promise<string[]> {
-  const res = await api.get<WasdeApiResponse<WasdeMetricsData>>(
-    API.WASDE_METRICS(commodity)
-  )
+  const res = await api.get<WasdeApiResponse<WasdeMetricsData>>(API.WASDE_METRICS(commodity))
   return res.data?.metrics ?? []
 }
 
@@ -1064,11 +1051,13 @@ export async function getNdviRegions(): Promise<string[]> {
  * 查询 NDVI 时序数据
  * GET /gee-ndvi/series
  */
-export async function getNdviSeries(params: {
-  region?: string
-  start_date?: string
-  end_date?: string
-} = {}): Promise<Record<string, unknown>[]> {
+export async function getNdviSeries(
+  params: {
+    region?: string
+    start_date?: string
+    end_date?: string
+  } = {}
+): Promise<Record<string, unknown>[]> {
   const res = await api.get<{ success: boolean; data: { data: Record<string, unknown>[] } }>(
     API.GEE_NDVI_SERIES,
     buildQuery(params as Record<string, unknown>)
@@ -1082,7 +1071,9 @@ export async function getNdviSeries(params: {
  * GET /gee-ndvi/summary
  */
 export async function getNdviSummary(): Promise<Record<string, unknown>[]> {
-  const res = await api.get<{ success: boolean; data: { data: Record<string, unknown>[] } }>(API.GEE_NDVI_SUMMARY)
+  const res = await api.get<{ success: boolean; data: { data: Record<string, unknown>[] } }>(
+    API.GEE_NDVI_SUMMARY
+  )
   if (!res.success || !res.data) return []
   return res.data.data ?? []
 }
@@ -1103,11 +1094,13 @@ export async function getGraceRegions(): Promise<string[]> {
  * 查询 TWS 异常时序数据
  * GET /grace/series
  */
-export async function getGraceSeries(params: {
-  region?: string
-  start_date?: string
-  end_date?: string
-} = {}): Promise<Record<string, unknown>[]> {
+export async function getGraceSeries(
+  params: {
+    region?: string
+    start_date?: string
+    end_date?: string
+  } = {}
+): Promise<Record<string, unknown>[]> {
   const res = await api.get<{ success: boolean; data: { data: Record<string, unknown>[] } }>(
     API.GRACE_SERIES,
     buildQuery(params as Record<string, unknown>)
@@ -1121,7 +1114,9 @@ export async function getGraceSeries(params: {
  * GET /grace/summary
  */
 export async function getGraceSummary(): Promise<Record<string, unknown>[]> {
-  const res = await api.get<{ success: boolean; data: { data: Record<string, unknown>[] } }>(API.GRACE_SUMMARY)
+  const res = await api.get<{ success: boolean; data: { data: Record<string, unknown>[] } }>(
+    API.GRACE_SUMMARY
+  )
   if (!res.success || !res.data) return []
   return res.data.data ?? []
 }
@@ -1135,5 +1130,87 @@ export async function getGraceTrend(region: string, months = 60): Promise<Record
     `${API.GRACE_TREND(region)}?months=${months}`
   )
   if (!res.success || !res.data) return {}
+  return res.data
+}
+
+// ── D2: Agridata 奶制品 API ────────────────────────────────────────────────────
+
+/** 奶制品价格 API 响应 */
+interface DairyPricesResponse {
+  data: Record<string, unknown>[]
+  total: number
+}
+
+/**
+ * 获取 Agridata 奶制品价格数据
+ * GET /api/v1/cattle-global/agridata/dairy-prices
+ */
+export async function getDairyPrices(
+  params: {
+    member_state_code?: string
+    product_name?: string
+    start?: string
+    end?: string
+    limit?: number
+    offset?: number
+  } = {}
+): Promise<{ data: Record<string, unknown>[]; total: number }> {
+  const res = await api.get<ApiResponse<DairyPricesResponse>>(
+    API.AGRIDATA_DAIRY_PRICES,
+    buildQuery(params as Record<string, unknown>)
+  )
+  if (!res.success || !res.data) return { data: [], total: 0 }
+  return res.data
+}
+
+/**
+ * 获取 Agridata 原料奶价格数据
+ * GET /api/v1/cattle-global/agridata/raw-milk-prices
+ */
+export async function getRawMilkPrices(
+  params: {
+    member_state_code?: string
+    product_name?: string
+    start?: string
+    end?: string
+    limit?: number
+    offset?: number
+  } = {}
+): Promise<{ data: Record<string, unknown>[]; total: number }> {
+  const res = await api.get<ApiResponse<DairyPricesResponse>>(
+    API.AGRIDATA_RAW_MILK_PRICES,
+    buildQuery(params as Record<string, unknown>)
+  )
+  if (!res.success || !res.data) return { data: [], total: 0 }
+  return res.data
+}
+
+// ── D4: 通用贸易 API ───────────────────────────────────────────────────────────
+
+/** 贸易数据 API 响应 */
+interface TradeDataResponse {
+  data: Record<string, unknown>[]
+  total: number
+}
+
+/**
+ * 获取 6 国贸易数据
+ * GET /api/v1/cattle-global/trade/data?table={table_name}
+ *
+ * @param table - 表名: india_exports | japan_imports | korea_imports | mexico_exports | paraguay_exports | south_africa_exports
+ * @param params - 可选日期范围和分页
+ */
+export async function getCountryTrade(
+  table: string,
+  params: { start?: string; end?: string; limit?: number; offset?: number } = {}
+): Promise<{ data: Record<string, unknown>[]; total: number }> {
+  const queryParams: Record<string, string | number> = { table }
+  if (params.start) queryParams.start = params.start
+  if (params.end) queryParams.end = params.end
+  if (params.limit) queryParams.limit = params.limit
+  if (params.offset) queryParams.offset = params.offset
+
+  const res = await api.get<ApiResponse<TradeDataResponse>>(API.TRADE_DATA, queryParams)
+  if (!res.success || !res.data) return { data: [], total: 0 }
   return res.data
 }

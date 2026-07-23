@@ -13,7 +13,12 @@
 
 import { createRawApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
-import type { AgridataBeefPrice, AgridataCerealPrice } from '@/types/agridata-eu'
+import type {
+  AgridataBeefPrice,
+  AgridataCerealPrice,
+  AgridataDairyPrice,
+  AgridataRawMilkPrice
+} from '@/types/agridata-eu'
 
 const api = createRawApi(API_PREFIX.CATTLE_GLOBAL)
 
@@ -26,7 +31,11 @@ const API = {
   /** 牛肉价格表 */
   BEEF_PRICES: `/data/${AGRIDATA_SOURCE}/agridata_beef_prices`,
   /** 谷物价格表（注意：后端表名是单数 cereal，非复数 cereals） */
-  CEREALS_PRICES: `/data/${AGRIDATA_SOURCE}/agridata_cereal_prices`
+  CEREALS_PRICES: `/data/${AGRIDATA_SOURCE}/agridata_cereal_prices`,
+  /** D2: 奶制品价格 */
+  DAIRY_PRICES: '/agridata/dairy-prices',
+  /** D2: 原料奶价格 */
+  RAW_MILK_PRICES: '/agridata/raw-milk-prices'
 } as const
 
 // ── 内部类型 ──
@@ -224,6 +233,60 @@ export async function getAgridataCerealPricesAll(
     })
     if (rows.length === 0) break
     allRows.push(...rows)
+    if (rows.length < pageSize) break
+  }
+
+  return allRows
+}
+
+// ── D2: 奶制品 API 函数 ──
+
+/** 奶制品价格后端响应 */
+interface DairyApiResponse {
+  data: Record<string, unknown>[]
+  total: number
+}
+
+/**
+ * 获取 Agridata 奶制品价格全量数据。
+ * GET /api/v1/cattle-global/agridata/dairy-prices
+ */
+export async function getDairyPricesAll(maxPages: number = 4): Promise<AgridataDairyPrice[]> {
+  const allRows: AgridataDairyPrice[] = []
+  const pageSize = 5000
+
+  for (let page = 0; page < maxPages; page++) {
+    const res = await api.get<ApiResponse<DairyApiResponse>>(API.DAIRY_PRICES, {
+      limit: pageSize,
+      offset: page * pageSize
+    })
+    if (!res.success || !res.data) break
+    const rows = res.data.data ?? []
+    if (rows.length === 0) break
+    allRows.push(...(rows as unknown as AgridataDairyPrice[]))
+    if (rows.length < pageSize) break
+  }
+
+  return allRows
+}
+
+/**
+ * 获取 Agridata 原料奶价格全量数据。
+ * GET /api/v1/cattle-global/agridata/raw-milk-prices
+ */
+export async function getRawMilkPricesAll(maxPages: number = 4): Promise<AgridataRawMilkPrice[]> {
+  const allRows: AgridataRawMilkPrice[] = []
+  const pageSize = 5000
+
+  for (let page = 0; page < maxPages; page++) {
+    const res = await api.get<ApiResponse<DairyApiResponse>>(API.RAW_MILK_PRICES, {
+      limit: pageSize,
+      offset: page * pageSize
+    })
+    if (!res.success || !res.data) break
+    const rows = res.data.data ?? []
+    if (rows.length === 0) break
+    allRows.push(...(rows as unknown as AgridataRawMilkPrice[]))
     if (rows.length < pageSize) break
   }
 

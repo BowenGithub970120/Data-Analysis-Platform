@@ -49,6 +49,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSock
 from sqlalchemy.orm import Session
 
 from backend.db.engine import get_db
+from backend.src.apps.crawler.cattle_global.api.agridata_extra import (
+    router as agridata_extra_router,
+)
+from backend.src.apps.crawler.cattle_global.api.ams_lmr import (
+    router as ams_lmr_router,
+)
 from backend.src.apps.crawler.cattle_global.api.balance_sheet import (
     router as balance_sheet_router,
 )
@@ -73,6 +79,9 @@ from backend.src.apps.crawler.cattle_global.api.ers_feed_grains import (
 from backend.src.apps.crawler.cattle_global.api.ers_livestock_outlook import (
     router as ers_livestock_outlook_router,
 )
+from backend.src.apps.crawler.cattle_global.api.fao_router import (
+    router as fao_router,
+)
 from backend.src.apps.crawler.cattle_global.api.gee_ndvi import (
     router as gee_ndvi_router,
 )
@@ -81,9 +90,6 @@ from backend.src.apps.crawler.cattle_global.api.grace import (
 )
 from backend.src.apps.crawler.cattle_global.api.mars_market import (
     router as mars_market_router,
-)
-from backend.src.apps.crawler.cattle_global.api.ams_lmr import (
-    router as ams_lmr_router,
 )
 from backend.src.apps.crawler.cattle_global.api.nass_cattle_inventory import (
     router as nass_cattle_inventory_router,
@@ -121,11 +127,11 @@ from backend.src.apps.crawler.cattle_global.api.schemas import (
     StopSourceResponse,
     TableSchemaResponse,
 )
-from backend.src.apps.crawler.cattle_global.api.fao_router import (
-    router as fao_router,
-)
 from backend.src.apps.crawler.cattle_global.api.secex_router import (
     router as secex_router,
+)
+from backend.src.apps.crawler.cattle_global.api.trade_router import (
+    router as trade_router,
 )
 from backend.src.apps.crawler.cattle_global.api.us_drought import (
     router as us_drought_router,
@@ -203,6 +209,10 @@ router.include_router(grace_router)
 router.include_router(secex_router)
 # FAO 供需平衡数据
 router.include_router(fao_router)
+# D2: Agridata 奶制品端点
+router.include_router(agridata_extra_router)
+# D4: 通用贸易端点
+router.include_router(trade_router)
 # T03: Shipping 海运运价路由（从独立 /api/v1/shipping 迁移至 /api/v1/cattle-global/shipping）
 from backend.src.apps.crawler.cattle_global.shipping.api import excel_router as shipping_excel_router
 from backend.src.apps.crawler.cattle_global.shipping.api import router as shipping_router

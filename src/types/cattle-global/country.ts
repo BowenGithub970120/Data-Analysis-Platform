@@ -488,6 +488,13 @@ export interface CftcCotPoint {
   prod_merc_short: number
   other_rept_long: number
   other_rept_short: number
+  managed_money_spread?: number
+  open_interest?: number
+  change_oi?: number
+  conc_gross_le4_long?: number
+  conc_gross_se4_short?: number
+  report_type?: string
+  source_report?: string
 }
 
 /** NASS 作物进度数据点 */
@@ -756,4 +763,16 @@ export interface FaoSupplyDemandPoint {
   domestic_supply_tonnes: number
   stock_variation_tonnes: number
   per_capita_kg: number
+}
+
+/** D4 全球贸易数据记录（6 国通用） */
+export interface CountryTradeRecord {
+  id?: number
+  report_date: string
+  partner_country?: string
+  commodity?: string
+  value?: number
+  quantity_kg?: number
+  currency?: string
+  flow?: string
 }

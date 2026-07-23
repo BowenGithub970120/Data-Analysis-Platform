@@ -127,3 +127,63 @@ export interface AgridataApiResponse<T> {
   data: T[]
   total: number
 }
+
+// ── D2: 奶制品价格数据点 ──
+
+/** Agridata 奶制品价格单条记录 */
+export interface AgridataDairyPrice {
+  id?: number
+  /** 价格日期 (YYYY-MM-DD)，对应后端 begin_date */
+  report_date: string
+  /** 产品名称，如 "Butter", "Skimmed milk powder", "Cheddar" */
+  product_name: string
+  /** 价格（€/100Kg），对应后端 price */
+  price_eur_per_100kg?: number
+  /** 后端原始价格字段 */
+  price?: number
+  /** 成员国代码 */
+  country?: string
+  /** 成员国代码（后端原始字段） */
+  member_state_code?: string
+  /** 成员国名称 */
+  member_state_name?: string
+  /** 单位 */
+  unit?: string
+  /** 价格单位（后端原始字段） */
+  price_unit?: string
+  /** 后端 begin_date */
+  begin_date?: string
+  /** 后端 end_date */
+  end_date?: string | null
+}
+
+/** Agridata 原料奶价格单条记录 */
+export interface AgridataRawMilkPrice {
+  id?: number
+  /** 价格日期 (YYYY-MM-DD)，对应后端 begin_date */
+  report_date: string
+  /** 成员国代码/名称 */
+  country: string
+  /** 价格（€/100Kg），对应后端 price */
+  price_eur_per_100kg?: number
+  /** 后端原始价格字段 */
+  price?: number
+  /** 是否为有机奶 */
+  organic?: boolean
+  /** 脂肪含量 (%) */
+  fat_content?: number
+  /** 蛋白质含量 (%) */
+  protein_content?: number
+  /** 成员国代码（后端原始字段） */
+  member_state_code?: string
+  /** 成员国名称 */
+  member_state_name?: string
+  /** 产品名称 */
+  product_name?: string
+  /** 价格单位（后端原始字段） */
+  price_unit?: string
+  /** 后端 begin_date */
+  begin_date?: string
+  /** 后端 end_date */
+  end_date?: string | null
+}

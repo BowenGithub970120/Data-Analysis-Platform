@@ -95,6 +95,9 @@ import ComtradeSection from '../../sections/global/ComtradeSection.vue'
 // ── T05: FAO 供需平衡 section 组件 ──
 import FaoSection from '../../sections/global/FaoSection.vue'
 
+// ── D4: 全球贸易 section 组件 ──
+import GlobalTradeSection from '../../sections/global/GlobalTradeSection.vue'
+
 // ── USA 5段 Composite 组件（lazy-load）──
 const USAFeedComposite = defineAsyncComponent(() => import('../us/USAFeedComposite.vue'))
 const USALiveCattleComposite = defineAsyncComponent(
@@ -444,6 +447,9 @@ export const NEW_ZEALAND_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCou
 const AgridataBeefSection = defineAsyncComponent(
   () => import('../../sections/eu/AgridataBeefSection.vue')
 )
+const AgridataDairySection = defineAsyncComponent(
+  () => import('../../sections/eu/AgridataDairySection.vue')
+)
 
 /**
  * Europe 5+1 段（v3 重组 + Agridata 牛肉价格）
@@ -477,6 +483,15 @@ export const EUROPE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     navLabel: 'Agridata牛肉',
     defaultOpen: true,
     component: AgridataBeefSection,
+    props: { countryId: TAB_KEYS.EUROPE }
+  },
+  {
+    key: 'agridata-dairy',
+    chain: CHAIN_TYPES.BEEF_PRICE as ChainType,
+    title: 'Agridata 奶制品价格',
+    navLabel: 'Agridata奶制品',
+    defaultOpen: false,
+    component: AgridataDairySection,
     props: { countryId: TAB_KEYS.EUROPE }
   },
   {
@@ -752,6 +767,15 @@ export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     navLabel: 'FAO供需',
     defaultOpen: false,
     component: FaoSection
+  },
+  // D4: 全球贸易（6 国）
+  {
+    key: 'global-trade',
+    chain: 'trade-flow',
+    title: '全球贸易数据',
+    navLabel: '全球贸易',
+    defaultOpen: true,
+    component: GlobalTradeSection
   }
 ])
 
