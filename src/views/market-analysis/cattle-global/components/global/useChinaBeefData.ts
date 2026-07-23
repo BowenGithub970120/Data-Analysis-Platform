@@ -116,15 +116,21 @@ export function useChinaBeefData(options: UseChinaBeefDataOptions) {
 
   /** 当前 Tab 的行数据 */
   const activeRows = computed<ChinaTableRow[]>(() => {
-    return ((chinaTable.value as any)?.[activeTab.value] ?? []) as ChinaTableRow[]
+    if (!chinaTable.value) return []
+    const raw = (chinaTable.value as any)?.[activeTab.value]
+    return Array.isArray(raw) ? (raw as ChinaTableRow[]) : []
   })
 
   /** 带行数统计的 Tab 列表 */
   const tabsWithCount = computed(() =>
-    TAB_CONFIG.map((t) => ({
-      ...t,
-      rowCount: t.key === 'costBenefit' ? 0 : (chinaTable.value?.[t.key] ?? []).length
-    }))
+    TAB_CONFIG.map((t) => {
+      let rowCount = 0
+      if (t.key !== 'costBenefit' && chinaTable.value) {
+        const raw = chinaTable.value[t.key]
+        rowCount = Array.isArray(raw) ? raw.length : 0
+      }
+      return { ...t, rowCount }
+    })
   )
 
   return {

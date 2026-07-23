@@ -5,12 +5,17 @@
    * 展示 10 个主要国家的人均牛肉消费量（含历史+预测数据）。
    * 历史年份为实线，预测年份为虚线。
    * 自带数据获取逻辑（调用 getOecdMeatConsumption API）。
+   *
+   * 2026-07 加固：
+   *   - records 空数组不再视为错误，显示空态提示 + 数据采集按钮
+   *   - chartOption 空数据时返回 null（而非 {}），避免 ECharts "Can't get DOM width or height"
+   *   - 添加手动触发数据采集功能
    */
   import { ref, computed, onMounted } from 'vue'
   import type { EChartsCoreOption } from 'echarts/core'
   import type { OecdMeatConsumptionRecord } from '@/types/cattle-global'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
-  import { getOecdMeatConsumption } from '@/api/market/cattle-global'
+  import { getOecdMeatConsumption, fetchOecdData } from '@/api/market/cattle-global'
 
   defineOptions({ name: 'OecdMeatConsumptionChart' })
 
@@ -32,24 +37,64 @@
   const rawData = ref<OecdMeatConsumptionRecord[] | null>(null)
   const loading = ref(false)
   const error = ref<string | null>(null)
+  const isEmpty = ref(false)
+  const fetchingOecd = ref(false)
+  const fetchMessage = ref<string | null>(null)
 
   async function loadData() {
     loading.value = true
     error.value = null
+    isEmpty.value = false
+    fetchMessage.value = null
     try {
-      const res: any = await getOecdMeatConsumption()
+      const res = await getOecdMeatConsumption()
       // 后端返回 {success, data: {records, countries, years, total}}
       // createRawApi 的 parseRawResponse 直接返回 res.json()
-      const records = Array.isArray(res?.data?.records) ? res.data.records : (Array.isArray(res?.data) ? res.data : null)
-      if (Array.isArray(records) && records.length > 0) {
-        rawData.value = records
-      } else {
-        error.value = '暂无 OECD 牛肉人均消费量数据'
+      const records = Array.isArray(res?.data?.records)
+        ? res.data.records
+        : Array.isArray(res?.data)
+          ? res.data
+          : null
+
+      if (records === null) {
+        // API 返回格式异常（既没有 data.records 也没有 data 数组）
+        error.value = '数据格式异常，请稍后重试'
+        return
       }
+
+      if (records.length === 0) {
+        // records 为空数组 → 数据尚未采集，显示空态而非错误
+        isEmpty.value = true
+        rawData.value = null
+        return
+      }
+
+      rawData.value = records
     } catch (err: any) {
       error.value = `OECD 数据加载失败: ${err?.message ?? String(err)}`
     } finally {
       loading.value = false
+    }
+  }
+
+  /** 手动触发 OECD 数据采集 */
+  async function triggerFetchOecdData() {
+    fetchingOecd.value = true
+    fetchMessage.value = null
+    error.value = null
+    try {
+      const result = await fetchOecdData()
+      if (result.success) {
+        fetchMessage.value = `数据采集成功，已插入 ${result.rows_inserted} 条记录`
+        // 采集成功后自动重新加载数据
+        await loadData()
+      } else {
+        fetchMessage.value = `数据采集失败: ${result.error ?? '未知错误'}`
+      }
+    } catch (err: any) {
+      fetchMessage.value = `数据采集请求失败: ${err?.message ?? String(err)}`
+    } finally {
+      fetchingOecd.value = false
     }
   }
 
@@ -58,9 +103,9 @@
   })
 
   // ── 构建 ECharts 配置 ──
-  const chartOption = computed<EChartsCoreOption>(() => {
+  const chartOption = computed<EChartsCoreOption | null>(() => {
     if (!rawData.value || rawData.value.length === 0) {
-      return {} as EChartsCoreOption
+      return null
     }
 
     const records = rawData.value
@@ -95,9 +140,6 @@
       const displayName = meta?.name ?? code
 
       // 历史数据（实线）
-      // 注意：xAxis 是 category 类型，data 元素是字符串年份。
-      // series data 使用 [xValue, yValue] 格式时，xValue 必须与 xAxis.data 中的类别名精确匹配。
-      // r.year 是 number，需转为 String 以匹配 allYears.map(String) 的类别名。
       if (historical.length > 0) {
         series.push({
           name: displayName,
@@ -189,19 +231,43 @@
       series
     }
   })
+
+  // ── 传给 ChartTableCard 的 error / option ──
+  // 空数据时用 error 属性展示空态（而非返回空 {} 导致 ECharts 报错）
+  const displayError = computed<string | null>(() => {
+    if (error.value) return error.value
+    if (isEmpty.value) return 'OECD-FAO 数据尚未采集，请先触发数据采集'
+    if (fetchMessage.value) return fetchMessage.value
+    return null
+  })
+
+  const displayOption = computed<EChartsCoreOption>(() => {
+    return chartOption.value ?? ({} as EChartsCoreOption)
+  })
 </script>
 
 <template>
   <div class="oecd-meat-chart">
     <ChartTableCard
       title="OECD-FAO 牛肉人均消费量"
-      :option="chartOption"
-      :loading="loading"
-      :error="error"
+      :option="displayOption"
+      :loading="loading || fetchingOecd"
+      :error="displayError"
       height="420px"
       :meta="{ frequency: '年度', source: 'OECD-FAO', unit: 'kg/人' }"
       @retry="loadData"
-    />
+    >
+      <!-- 空态时显示数据采集按钮 -->
+      <template v-if="isEmpty" #title-extra>
+        <button
+          class="oecd-fetch-btn"
+          :disabled="fetchingOecd"
+          @click.stop="triggerFetchOecdData"
+        >
+          {{ fetchingOecd ? '采集中...' : '触发数据采集' }}
+        </button>
+      </template>
+    </ChartTableCard>
   </div>
 </template>
 
@@ -209,5 +275,28 @@
   .oecd-meat-chart {
     position: relative;
     width: 100%;
+  }
+
+  .oecd-fetch-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #fff;
+    cursor: pointer;
+    background: var(--art-primary, #5b8def);
+    border: none;
+    border-radius: 4px;
+    transition: opacity 0.2s;
+
+    &:hover:not(:disabled) {
+      opacity: 0.85;
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
   }
 </style>

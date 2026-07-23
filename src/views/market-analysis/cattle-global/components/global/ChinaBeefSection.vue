@@ -80,9 +80,19 @@
         :filtered-years="filteredYears && filteredYears.length > 0 ? filteredYears : undefined"
       />
 
+      <!-- 加载中状态 -->
+      <div v-if="dataLoading && activeTab !== 'costBenefit'" class="cgv2-china-beef__empty">
+        <span class="cgv2-china-beef__empty-text">正在加载数据...</span>
+      </div>
+
+      <!-- 无数据状态 -->
+      <div v-else-if="noData && activeTab !== 'costBenefit'" class="cgv2-china-beef__empty">
+        <span class="cgv2-china-beef__empty-text">暂无中国供需平衡表数据</span>
+      </div>
+
       <!-- 公式表（4 个公式 Tab） -->
       <ChinaBeefFormulaTable
-        v-if="activeTab !== 'costBenefit'"
+        v-else-if="activeTab !== 'costBenefit'"
         :years="years"
         :rows="activeRows"
         :is-forecast-year="isForecastYear"
@@ -119,7 +129,7 @@
    */
   defineOptions({ name: 'ChinaBeefSection' })
 
-  import { ref, computed, onMounted } from 'vue'
+  import { ref, computed, onMounted, watch } from 'vue'
   import ChainSection from '../charts/ChainSection.vue'
   import CostBenefitTable from './CostBenefitTable.vue'
   import ChinaBeefConfigPanel from './ChinaBeefConfigPanel.vue'
@@ -172,12 +182,37 @@
 
   // ── 数据处理 composable ──
   const chinaTable = computed(() => props.data?.chinaTable ?? null)
+
+  /** 数据加载状态：data 为 null/undefined 且 chinaTable 为空时视为加载中 */
+  const dataLoading = ref(true)
+
+  /** 监听 data 变化以更新加载状态 */
+  watch(
+    () => props.data,
+    (newVal) => {
+      if (newVal != null) {
+        dataLoading.value = false
+      }
+    },
+    { immediate: true }
+  )
+
   const filteredYearsRef = computed(() => props.filteredYears)
 
   const { years, activeRows, tabsWithCount } = useChinaBeefData({
     chinaTable,
     activeTab,
     filteredYears: filteredYearsRef
+  })
+
+  /** 是否有数据可展示 */
+  const hasData = computed(() => {
+    return years.value.length > 0 && activeRows.value.length > 0
+  })
+
+  /** 是否完全无数据（非加载中） */
+  const noData = computed(() => {
+    return !dataLoading.value && chinaTable.value === null
   })
 
   // ── Modal composable ──
@@ -269,5 +304,18 @@
     font-size: 12px;
     color: var(--text-muted);
     white-space: nowrap;
+  }
+
+  // ── 空态 / 加载态 ──
+  .cgv2-china-beef__empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 16px;
+  }
+
+  .cgv2-china-beef__empty-text {
+    font-size: 14px;
+    color: var(--text-secondary, #7987a1);
   }
 </style>

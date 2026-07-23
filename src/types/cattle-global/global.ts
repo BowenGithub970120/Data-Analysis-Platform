@@ -226,10 +226,12 @@ export interface OecdMeatConsumptionRecord {
 /** OECD MEAT_CONSUMP API 响应 */
 export interface OecdMeatConsumptionResponse {
   success: boolean
-  data: OecdMeatConsumptionRecord[]
-  countries: string[]
-  years: number[]
-  total: number
+  data: {
+    records: OecdMeatConsumptionRecord[]
+    countries: string[]
+    years: number[]
+    total: number
+  }
 }
 
 // ── Global 组件 Props 类型（GlobalDashboard 子组件用）──
