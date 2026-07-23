@@ -1,0 +1,1067 @@
+{
+  "cattle_argentina.db": [
+    {
+      "table": "ipcva_precios_gancho",
+      "rows": 1116,
+      "is_empty": false
+    },
+    {
+      "table": "ipcva_precios_pie",
+      "rows": 1116,
+      "is_empty": false
+    },
+    {
+      "table": "magyp_industry_indicators",
+      "rows": 437,
+      "is_empty": false
+    },
+    {
+      "table": "ipcva_avg_weights",
+      "rows": 311,
+      "is_empty": false
+    },
+    {
+      "table": "ipcva_production",
+      "rows": 311,
+      "is_empty": false
+    },
+    {
+      "table": "ipcva_consumer_prices",
+      "rows": 290,
+      "is_empty": false
+    },
+    {
+      "table": "magyp_international_price",
+      "rows": 132,
+      "is_empty": false
+    },
+    {
+      "table": "magyp_mercosur_price",
+      "rows": 132,
+      "is_empty": false
+    },
+    {
+      "table": "magyp_monthly_summary",
+      "rows": 126,
+      "is_empty": false
+    },
+    {
+      "table": "magyp_cattle_price",
+      "rows": 89,
+      "is_empty": false
+    },
+    {
+      "table": "magyp_cattle_slaughter",
+      "rows": 86,
+      "is_empty": false
+    },
+    {
+      "table": "ipcva_consumption",
+      "rows": 3,
+      "is_empty": false
+    }
+  ],
+  "cattle_australia.db": [
+    {
+      "table": "aus_slaughter_v2",
+      "rows": 35027,
+      "is_empty": false
+    },
+    {
+      "table": "aus_meat_prod_v2",
+      "rows": 30778,
+      "is_empty": false
+    },
+    {
+      "table": "aus_export_price_idx",
+      "rows": 1748,
+      "is_empty": false
+    }
+  ],
+  "cattle_brazil.db": [
+    {
+      "table": "secex_trade",
+      "rows": 183665,
+      "is_empty": false
+    },
+    {
+      "table": "cepea_precos",
+      "rows": 35500,
+      "is_empty": false
+    },
+    {
+      "table": "ibge_slaughter_state",
+      "rows": 17466,
+      "is_empty": false
+    },
+    {
+      "table": "b3_bgi_futures",
+      "rows": 11453,
+      "is_empty": false
+    },
+    {
+      "table": "ipea_ifs12_beefb12",
+      "rows": 833,
+      "is_empty": false
+    },
+    {
+      "table": "ibge_slaughter_monthly",
+      "rows": 702,
+      "is_empty": false
+    },
+    {
+      "table": "ipea_abate12_abpebo12",
+      "rows": 615,
+      "is_empty": false
+    },
+    {
+      "table": "ipea_abate12_abpebv12",
+      "rows": 615,
+      "is_empty": false
+    },
+    {
+      "table": "ipea_abate12_abpeva12",
+      "rows": 615,
+      "is_empty": false
+    },
+    {
+      "table": "ipea_abate12_abqubo12",
+      "rows": 615,
+      "is_empty": false
+    },
+    {
+      "table": "ipea_abate12_abqubv12",
+      "rows": 615,
+      "is_empty": false
+    },
+    {
+      "table": "ipea_abate12_abquva12",
+      "rows": 615,
+      "is_empty": false
+    },
+    {
+      "table": "ipea_deral12_prbgo12",
+      "rows": 437,
+      "is_empty": false
+    },
+    {
+      "table": "ipea_abate12_abpeno12",
+      "rows": 351,
+      "is_empty": false
+    },
+    {
+      "table": "ipea_abate12_abquno12",
+      "rows": 351,
+      "is_empty": false
+    }
+  ],
+  "cattle_canada.db": [
+    {
+      "table": "statcan_farm_product_prices",
+      "rows": 30961,
+      "is_empty": false
+    },
+    {
+      "table": "statcan_cattle_inventory",
+      "rows": 23645,
+      "is_empty": false
+    },
+    {
+      "table": "statcan_hog_stats",
+      "rows": 5291,
+      "is_empty": false
+    },
+    {
+      "table": "statcan_crop_acreage",
+      "rows": 4041,
+      "is_empty": false
+    },
+    {
+      "table": "statcan_cattle_supply_disp",
+      "rows": 1456,
+      "is_empty": false
+    },
+    {
+      "table": "statcan_livestock_value_per_head",
+      "rows": 880,
+      "is_empty": false
+    },
+    {
+      "table": "statcan_sheep_supply_disp",
+      "rows": 399,
+      "is_empty": false
+    },
+    {
+      "table": "statcan_hog_carcass_grades",
+      "rows": 333,
+      "is_empty": false
+    },
+    {
+      "table": "statcan_seed_crush",
+      "rows": 108,
+      "is_empty": false
+    }
+  ],
+  "cattle_climate.db": [
+    {
+      "table": "pasture_weather_daily",
+      "rows": 136032,
+      "is_empty": false
+    },
+    {
+      "table": "nass_pasture_condition",
+      "rows": 86285,
+      "is_empty": false
+    },
+    {
+      "table": "nass_crop_progress",
+      "rows": 51215,
+      "is_empty": false
+    },
+    {
+      "table": "pasture_weather_125",
+      "rows": 29216,
+      "is_empty": false
+    },
+    {
+      "table": "us_pdsi_state",
+      "rows": 23670,
+      "is_empty": false
+    },
+    {
+      "table": "grain_futures",
+      "rows": 18059,
+      "is_empty": false
+    },
+    {
+      "table": "gee_ndvi",
+      "rows": 14576,
+      "is_empty": false
+    },
+    {
+      "table": "omi_daily",
+      "rows": 12959,
+      "is_empty": false
+    },
+    {
+      "table": "pasture_drought_index",
+      "rows": 4472,
+      "is_empty": false
+    },
+    {
+      "table": "pasture_spei",
+      "rows": 4472,
+      "is_empty": false
+    },
+    {
+      "table": "pasture_weather_monthly",
+      "rows": 4472,
+      "is_empty": false
+    },
+    {
+      "table": "pasture_ndvi",
+      "rows": 4320,
+      "is_empty": false
+    },
+    {
+      "table": "mjo_vp200",
+      "rows": 3538,
+      "is_empty": false
+    },
+    {
+      "table": "nino_weekly",
+      "rows": 2340,
+      "is_empty": false
+    },
+    {
+      "table": "grace_tws",
+      "rows": 2236,
+      "is_empty": false
+    },
+    {
+      "table": "amo",
+      "rows": 2070,
+      "is_empty": false
+    },
+    {
+      "table": "pdo",
+      "rows": 2070,
+      "is_empty": false
+    },
+    {
+      "table": "tna_tsa",
+      "rows": 940,
+      "is_empty": false
+    },
+    {
+      "table": "whwp",
+      "rows": 940,
+      "is_empty": false
+    },
+    {
+      "table": "tni",
+      "rows": 938,
+      "is_empty": false
+    },
+    {
+      "table": "qbo",
+      "rows": 937,
+      "is_empty": false
+    },
+    {
+      "table": "iod_weekly",
+      "rows": 935,
+      "is_empty": false
+    },
+    {
+      "table": "pac_warmpool",
+      "rows": 930,
+      "is_empty": false
+    },
+    {
+      "table": "ao_aao",
+      "rows": 918,
+      "is_empty": false
+    },
+    {
+      "table": "ea_wr",
+      "rows": 918,
+      "is_empty": false
+    },
+    {
+      "table": "iod",
+      "rows": 918,
+      "is_empty": false
+    },
+    {
+      "table": "nao",
+      "rows": 918,
+      "is_empty": false
+    },
+    {
+      "table": "nino34_bom",
+      "rows": 918,
+      "is_empty": false
+    },
+    {
+      "table": "teleconn",
+      "rows": 918,
+      "is_empty": false
+    },
+    {
+      "table": "oni",
+      "rows": 917,
+      "is_empty": false
+    },
+    {
+      "table": "roni",
+      "rows": 917,
+      "is_empty": false
+    },
+    {
+      "table": "soi",
+      "rows": 906,
+      "is_empty": false
+    },
+    {
+      "table": "olr",
+      "rows": 615,
+      "is_empty": false
+    },
+    {
+      "table": "mei",
+      "rows": 570,
+      "is_empty": false
+    },
+    {
+      "table": "atl_sst",
+      "rows": 534,
+      "is_empty": false
+    },
+    {
+      "table": "nino_sst",
+      "rows": 534,
+      "is_empty": false
+    },
+    {
+      "table": "nasa_gistemp",
+      "rows": 147,
+      "is_empty": false
+    },
+    {
+      "table": "wasde_data",
+      "rows": 0,
+      "is_empty": true
+    },
+    {
+      "table": "wb_pink_sheet",
+      "rows": 0,
+      "is_empty": true
+    }
+  ],
+  "cattle_comtrade.db": [
+    {
+      "table": "comtrade_trade_by_partner",
+      "rows": 13282,
+      "is_empty": false
+    },
+    {
+      "table": "comtrade_trade",
+      "rows": 10085,
+      "is_empty": false
+    }
+  ],
+  "cattle_europe.db": [
+    {
+      "table": "agridata_beef_prices",
+      "rows": 564461,
+      "is_empty": false
+    },
+    {
+      "table": "euro_meat_prod",
+      "rows": 257217,
+      "is_empty": false
+    },
+    {
+      "table": "agridata_cereal_prices",
+      "rows": 181328,
+      "is_empty": false
+    },
+    {
+      "table": "euro_cattle_herds",
+      "rows": 46315,
+      "is_empty": false
+    },
+    {
+      "table": "euro_slaughter",
+      "rows": 44488,
+      "is_empty": false
+    },
+    {
+      "table": "euro_cattle_herds_v2",
+      "rows": 38655,
+      "is_empty": false
+    },
+    {
+      "table": "euro_pig_herds",
+      "rows": 34339,
+      "is_empty": false
+    },
+    {
+      "table": "euro_milk",
+      "rows": 9418,
+      "is_empty": false
+    }
+  ],
+  "cattle_fao.db": [
+    {
+      "table": "fao_prices",
+      "rows": 75509,
+      "is_empty": false
+    },
+    {
+      "table": "fao_production_crops_livestock_e_itemcodes",
+      "rows": 312,
+      "is_empty": false
+    },
+    {
+      "table": "fao_production_crops_livestock_e_areacodes",
+      "rows": 244,
+      "is_empty": false
+    },
+    {
+      "table": "fao_production_crops_livestock_e_elements",
+      "rows": 20,
+      "is_empty": false
+    },
+    {
+      "table": "fao_production_crops_livestock_e_flags",
+      "rows": 5,
+      "is_empty": false
+    }
+  ],
+  "cattle_global.db": [
+    {
+      "table": "wb_pink_sheet",
+      "rows": 768,
+      "is_empty": false
+    },
+    {
+      "table": "imf_weo",
+      "rows": 480,
+      "is_empty": false
+    },
+    {
+      "table": "oecd_meat_consumption",
+      "rows": 240,
+      "is_empty": false
+    },
+    {
+      "table": "fas_gats_beef_trade",
+      "rows": 112,
+      "is_empty": false
+    }
+  ],
+  "cattle_india.db": [
+    {
+      "table": "india_exports",
+      "rows": 96,
+      "is_empty": false
+    },
+    {
+      "table": "india_production",
+      "rows": 96,
+      "is_empty": false
+    }
+  ],
+  "cattle_japan.db": [
+    {
+      "table": "japan_imports",
+      "rows": 96,
+      "is_empty": false
+    },
+    {
+      "table": "japan_production",
+      "rows": 96,
+      "is_empty": false
+    }
+  ],
+  "cattle_korea.db": [
+    {
+      "table": "korea_hanwoo",
+      "rows": 96,
+      "is_empty": false
+    },
+    {
+      "table": "korea_imports",
+      "rows": 96,
+      "is_empty": false
+    }
+  ],
+  "cattle_mexico.db": [
+    {
+      "table": "mexico_exports",
+      "rows": 96,
+      "is_empty": false
+    },
+    {
+      "table": "mexico_slaughter",
+      "rows": 96,
+      "is_empty": false
+    }
+  ],
+  "cattle_mla.db": [
+    {
+      "table": "mla_report6_indicators_by_saleyard",
+      "rows": 8266409,
+      "is_empty": false
+    },
+    {
+      "table": "mla_report5_indicators_by_indicator",
+      "rows": 71375,
+      "is_empty": false
+    },
+    {
+      "table": "mla_report4_yardings",
+      "rows": 45247,
+      "is_empty": false
+    },
+    {
+      "table": "mla_report7_global_cattle",
+      "rows": 9399,
+      "is_empty": false
+    },
+    {
+      "table": "mla_report10_nlrs_slaughter",
+      "rows": 7814,
+      "is_empty": false
+    },
+    {
+      "table": "mla_report9_us_import",
+      "rows": 6678,
+      "is_empty": false
+    },
+    {
+      "table": "mla_report3_slaughter_prod",
+      "rows": 5730,
+      "is_empty": false
+    },
+    {
+      "table": "mla_report8_us_domestic",
+      "rows": 3562,
+      "is_empty": false
+    },
+    {
+      "table": "mla_report1_exports",
+      "rows": 1507,
+      "is_empty": false
+    },
+    {
+      "table": "mla_saleyards",
+      "rows": 107,
+      "is_empty": false
+    },
+    {
+      "table": "mla_indicators",
+      "rows": 19,
+      "is_empty": false
+    },
+    {
+      "table": "mla_reports_index",
+      "rows": 13,
+      "is_empty": false
+    }
+  ],
+  "cattle_new_zealand.db": [
+    {
+      "table": "nz_livestock",
+      "rows": 19626,
+      "is_empty": false
+    },
+    {
+      "table": "nz_weekly_slaughter",
+      "rows": 476,
+      "is_empty": false
+    }
+  ],
+  "cattle_paraguay.db": [
+    {
+      "table": "paraguay_exports",
+      "rows": 96,
+      "is_empty": false
+    },
+    {
+      "table": "paraguay_slaughter",
+      "rows": 96,
+      "is_empty": false
+    }
+  ],
+  "cattle_south_africa.db": [
+    {
+      "table": "south_africa_exports",
+      "rows": 96,
+      "is_empty": false
+    },
+    {
+      "table": "south_africa_slaughter",
+      "rows": 96,
+      "is_empty": false
+    }
+  ],
+  "cattle_uk.db": [
+    {
+      "table": "uk_deadweight_prices",
+      "rows": 123737,
+      "is_empty": false
+    },
+    {
+      "table": "uk_slaughterings",
+      "rows": 8495,
+      "is_empty": false
+    },
+    {
+      "table": "uk_retail_prices",
+      "rows": 2658,
+      "is_empty": false
+    }
+  ],
+  "cattle_uruguay.db": [
+    {
+      "table": "inac_weekly_dressing_dcp3_bdd",
+      "rows": 30946,
+      "is_empty": false
+    },
+    {
+      "table": "inac_monthly_slaughter_serie_faena",
+      "rows": 8347,
+      "is_empty": false
+    },
+    {
+      "table": "inac_exportacion_exportador",
+      "rows": 8077,
+      "is_empty": false
+    },
+    {
+      "table": "inac_exportacion_destino",
+      "rows": 6603,
+      "is_empty": false
+    },
+    {
+      "table": "inac_faena_establecimiento",
+      "rows": 5939,
+      "is_empty": false
+    },
+    {
+      "table": "inac_faena_establecimiento_mes",
+      "rows": 5422,
+      "is_empty": false
+    },
+    {
+      "table": "inac_annual_slaughter_faenaxdpto_2002_en_adelante",
+      "rows": 4104,
+      "is_empty": false
+    },
+    {
+      "table": "inac_exportacion_mercados",
+      "rows": 3247,
+      "is_empty": false
+    },
+    {
+      "table": "inac_monthly_weights_bovinos",
+      "rows": 2982,
+      "is_empty": false
+    },
+    {
+      "table": "inac_precios",
+      "rows": 2371,
+      "is_empty": false
+    },
+    {
+      "table": "inac_weekly_slaughter_bovinos",
+      "rows": 1126,
+      "is_empty": false
+    },
+    {
+      "table": "inac_weekly_slaughter_ovinos",
+      "rows": 1126,
+      "is_empty": false
+    },
+    {
+      "table": "inac_faena_especie",
+      "rows": 925,
+      "is_empty": false
+    },
+    {
+      "table": "inac_annual_slaughter_faenaxdpto_1991_al_2000",
+      "rows": 763,
+      "is_empty": false
+    },
+    {
+      "table": "inac_faena_peso_categoria",
+      "rows": 740,
+      "is_empty": false
+    },
+    {
+      "table": "inac_exportacion_producto",
+      "rows": 524,
+      "is_empty": false
+    },
+    {
+      "table": "inac_faena_bovinos_mensual",
+      "rows": 185,
+      "is_empty": false
+    },
+    {
+      "table": "inac_faena_peso_especie",
+      "rows": 185,
+      "is_empty": false
+    },
+    {
+      "table": "inac_annual_slaughter_faenaxdpto_2001",
+      "rows": 174,
+      "is_empty": false
+    },
+    {
+      "table": "inac_faena_edad",
+      "rows": 140,
+      "is_empty": false
+    },
+    {
+      "table": "inac_annual_slaughter_tabla_din_mica_1",
+      "rows": 75,
+      "is_empty": false
+    },
+    {
+      "table": "inac_weekly_dressing_grafico",
+      "rows": 66,
+      "is_empty": false
+    },
+    {
+      "table": "inac_monthly_slaughter_tabla_din_mica_2",
+      "rows": 52,
+      "is_empty": false
+    },
+    {
+      "table": "inac_annual_slaughter_tabla_din_mica_2",
+      "rows": 50,
+      "is_empty": false
+    },
+    {
+      "table": "inac_exportacion_evolucion",
+      "rows": 24,
+      "is_empty": false
+    },
+    {
+      "table": "inac_monthly_weights_tabla_din_mica",
+      "rows": 19,
+      "is_empty": false
+    },
+    {
+      "table": "inac_monthly_slaughter_tabla_din_mica_1",
+      "rows": 18,
+      "is_empty": false
+    },
+    {
+      "table": "inac_precios_meta",
+      "rows": 1,
+      "is_empty": false
+    }
+  ],
+  "cattle_usa.db": [
+    {
+      "table": "nass_cattle_data",
+      "rows": 423560,
+      "is_empty": false
+    },
+    {
+      "table": "usda_meat_stats",
+      "rows": 73554,
+      "is_empty": false
+    },
+    {
+      "table": "nass_crop_progress",
+      "rows": 51372,
+      "is_empty": false
+    },
+    {
+      "table": "usda_meat_supply",
+      "rows": 28097,
+      "is_empty": false
+    },
+    {
+      "table": "usda_dairy_product_supply",
+      "rows": 13937,
+      "is_empty": false
+    },
+    {
+      "table": "usda_dairy_cows_state",
+      "rows": 13888,
+      "is_empty": false
+    },
+    {
+      "table": "us_drought_monitor",
+      "rows": 8310,
+      "is_empty": false
+    },
+    {
+      "table": "usda_dairy_milk_supply",
+      "rows": 7862,
+      "is_empty": false
+    },
+    {
+      "table": "usda_wholesale_prices",
+      "rows": 7013,
+      "is_empty": false
+    },
+    {
+      "table": "ers_feed_grains",
+      "rows": 5392,
+      "is_empty": false
+    },
+    {
+      "table": "nass_cold_storage",
+      "rows": 4952,
+      "is_empty": false
+    },
+    {
+      "table": "mars_weekly_slaughter",
+      "rows": 4533,
+      "is_empty": false
+    },
+    {
+      "table": "usda_livestock_prices",
+      "rows": 4460,
+      "is_empty": false
+    },
+    {
+      "table": "cftc_cot",
+      "rows": 1726,
+      "is_empty": false
+    },
+    {
+      "table": "mars_feeder_cattle",
+      "rows": 1585,
+      "is_empty": false
+    },
+    {
+      "table": "ams_lmr_boxed_beef",
+      "rows": 1152,
+      "is_empty": false
+    },
+    {
+      "table": "mars_boxed_beef",
+      "rows": 949,
+      "is_empty": false
+    },
+    {
+      "table": "ams_lmr_cattle_prices",
+      "rows": 864,
+      "is_empty": false
+    },
+    {
+      "table": "usda_dairy_milk_prod",
+      "rows": 705,
+      "is_empty": false
+    },
+    {
+      "table": "nass_cattle_inventory",
+      "rows": 646,
+      "is_empty": false
+    },
+    {
+      "table": "mars_feedlot_cost",
+      "rows": 629,
+      "is_empty": false
+    },
+    {
+      "table": "usda_dairy_annual",
+      "rows": 611,
+      "is_empty": false
+    },
+    {
+      "table": "usda_dairy_situation",
+      "rows": 576,
+      "is_empty": false
+    },
+    {
+      "table": "usda_livestock_slaughter",
+      "rows": 434,
+      "is_empty": false
+    },
+    {
+      "table": "usda_heifers_herd",
+      "rows": 345,
+      "is_empty": false
+    },
+    {
+      "table": "usda_cattle_inventory",
+      "rows": 263,
+      "is_empty": false
+    },
+    {
+      "table": "usda_cattle_feeding",
+      "rows": 260,
+      "is_empty": false
+    },
+    {
+      "table": "ers_livestock_outlook",
+      "rows": 259,
+      "is_empty": false
+    },
+    {
+      "table": "usda_feeder_supply",
+      "rows": 242,
+      "is_empty": false
+    },
+    {
+      "table": "usda_cattle_heifers",
+      "rows": 52,
+      "is_empty": false
+    },
+    {
+      "table": "usda_cattle_inshipments",
+      "rows": 52,
+      "is_empty": false
+    },
+    {
+      "table": "usda_slaughter_avg_dressed_weight",
+      "rows": 46,
+      "is_empty": false
+    },
+    {
+      "table": "usda_slaughter_avg_live_weight",
+      "rows": 46,
+      "is_empty": false
+    },
+    {
+      "table": "usda_slaughter_hogs_fi",
+      "rows": 46,
+      "is_empty": false
+    },
+    {
+      "table": "usda_slaughter_red_meat_prod",
+      "rows": 46,
+      "is_empty": false
+    },
+    {
+      "table": "usda_slaughter_sheep_fi",
+      "rows": 46,
+      "is_empty": false
+    },
+    {
+      "table": "usda_cattle_calf_crop",
+      "rows": 34,
+      "is_empty": false
+    },
+    {
+      "table": "usda_cattle_cows",
+      "rows": 34,
+      "is_empty": false
+    },
+    {
+      "table": "usda_cattle_steers",
+      "rows": 34,
+      "is_empty": false
+    },
+    {
+      "table": "usda_slaughter_red_meat_prod_state",
+      "rows": 21,
+      "is_empty": false
+    },
+    {
+      "table": "usda_cattle_marketings",
+      "rows": 19,
+      "is_empty": false
+    },
+    {
+      "table": "usda_cattle_all_inventory",
+      "rows": 15,
+      "is_empty": false
+    },
+    {
+      "table": "usda_slaughter_cattle_fi",
+      "rows": 12,
+      "is_empty": false
+    },
+    {
+      "table": "usda_slaughter_pct_change",
+      "rows": 12,
+      "is_empty": false
+    },
+    {
+      "table": "usda_slaughter_red_meat_comm",
+      "rows": 12,
+      "is_empty": false
+    },
+    {
+      "table": "usda_slaughter_calves_commercial",
+      "rows": 6,
+      "is_empty": false
+    },
+    {
+      "table": "usda_slaughter_cattle_commercial",
+      "rows": 6,
+      "is_empty": false
+    },
+    {
+      "table": "_downloaded_files",
+      "rows": 4,
+      "is_empty": false
+    },
+    {
+      "table": "usda_cattle_operations",
+      "rows": 4,
+      "is_empty": false
+    },
+    {
+      "table": "usda_weekly_meat_production",
+      "rows": 1,
+      "is_empty": false
+    },
+    {
+      "table": "fas_gats_beef_trade",
+      "rows": 0,
+      "is_empty": true
+    }
+  ]
+}

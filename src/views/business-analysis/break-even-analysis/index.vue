@@ -10,9 +10,9 @@
       <div class="sidebar">
         <div class="sidebar-header">
           <h3>方案列表</h3>
-          <el-button type="primary" size="small" @click="createNewScenario">
+          <AuthButton type="primary" size="small" action="add" @click="createNewScenario">
             <el-icon><Plus /></el-icon>新建
-          </el-button>
+          </AuthButton>
         </div>
         <div class="scenario-list">
           <div
@@ -24,15 +24,16 @@
           >
             <div class="scenario-name">{{ scenario.name }}</div>
             <div class="scenario-date">{{ formatDate(scenario.created_at) }}</div>
-            <el-button
+            <AuthButton
               type="danger"
               link
               size="small"
               class="delete-btn"
+              action="delete"
               @click.stop="handleDelete(scenario)"
             >
               <el-icon><Delete /></el-icon>
-            </el-button>
+            </AuthButton>
           </div>
           <el-empty v-if="scenarios.length === 0" description="暂无方案" />
         </div>
@@ -46,15 +47,15 @@
             <div class="card-header">
               <span>参数配置</span>
               <div class="header-actions">
-                <el-button type="success" @click="exportData">
+                <AuthButton type="success" action="export" @click="exportData">
                   <el-icon><Download /></el-icon>导出数据
-                </el-button>
-                <el-button type="primary" :loading="saving" @click="saveScenario">
+                </AuthButton>
+                <AuthButton type="primary" :loading="saving" action="save" @click="saveScenario">
                   <el-icon><Check /></el-icon>保存方案
-                </el-button>
-                <el-button @click="resetForm">
+                </AuthButton>
+                <AuthButton action="reset" @click="resetForm">
                   <el-icon><RefreshRight /></el-icon>重置
-                </el-button>
+                </AuthButton>
               </div>
             </div>
           </template>
@@ -304,6 +305,7 @@
   } from '@/api/business/break-even-analysis'
   import BreakEvenCharts from './components/BreakEvenCharts.vue'
   import BaseParamsForm from './components/BaseParamsForm.vue'
+  import AuthButton from '@/components/AuthButton.vue'
 
   // 当前激活的标签页
   const activeTab = ref('base')

@@ -192,10 +192,19 @@
       <div ref="modalChartRef" class="lazy-chart__modal-body" />
       <template #footer>
         <div class="lazy-chart__modal-footer">
-          <ElButton size="small" @click="exportImage(true)">
+          <ElButton
+            v-auth="'market-analysis:macro-analysis'"
+            size="small"
+            @click="exportImage(true)"
+          >
             <i class="ri:image-line" style="margin-right: 4px" />下载图片
           </ElButton>
-          <ElButton v-if="chartData.length" size="small" @click="exportCsv">
+          <ElButton
+            v-if="chartData.length"
+            v-auth="'market-analysis:macro-analysis'"
+            size="small"
+            @click="exportCsv"
+          >
             <i class="ri:file-excel-2-line" style="margin-right: 4px" />下载数据(CSV)
           </ElButton>
           <ElButton type="primary" size="small" @click="expandVisible = false">关闭</ElButton>

@@ -195,7 +195,14 @@
 
     <template #footer>
       <el-button @click="emit('update:modelValue', false)">取消</el-button>
-      <el-button type="primary" :disabled="!canConfirm" @click="onConfirm"> 确认导入 </el-button>
+      <el-button
+        v-auth="'market-analysis:sktime:import'"
+        type="primary"
+        :disabled="!canConfirm"
+        @click="onConfirm"
+      >
+        确认导入
+      </el-button>
     </template>
   </el-dialog>
 </template>

@@ -4,7 +4,13 @@
     <div class="art-custom-card">
       <div class="sktime-card-header">
         <h3>📊 数据源选择</h3>
-        <el-button type="primary" plain size="small" @click="showDataInput = true">
+        <el-button
+          v-auth="'market-analysis:sktime:import'"
+          type="primary"
+          plain
+          size="small"
+          @click="showDataInput = true"
+        >
           <el-icon><Setting /></el-icon>
           配置数据
         </el-button>

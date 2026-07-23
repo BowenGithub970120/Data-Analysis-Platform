@@ -28,7 +28,6 @@ KEYWORDS = ["肉", "农产品批发价格200指数", "畜产品", "畜"]
 # 增加页数和文章数限制，支持全量爬取
 MAX_ARTICLES = 500  # 默认上限（调度器会通过 _per_spider_limit 覆盖）
 PAGE_SIZE = 50
-MAX_PAGES = 20  # 原值: 5
 
 
 class MoaDataScrapySpider(BeefBaseMixin, scrapy.Spider):
@@ -53,7 +52,8 @@ class MoaDataScrapySpider(BeefBaseMixin, scrapy.Spider):
         self._per_spider_limit = MAX_ARTICLES
 
     def start_requests(self):
-        for page in range(1, MAX_PAGES + 1):
+        page = 1
+        while self._count < self._get_max_articles():
             body = f"currentPage={page}&pageSize={PAGE_SIZE}&type=&keyword=&sortField=&sortType="
             yield scrapy.Request(
                 API_MESSAGES,
@@ -72,6 +72,7 @@ class MoaDataScrapySpider(BeefBaseMixin, scrapy.Spider):
                 },
                 dont_filter=True,  # POST 请求默认不过滤，显式声明
             )
+            page += 1
 
     def parse_page(self, response):
         if self._count >= self._get_max_articles():

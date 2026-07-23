@@ -18,26 +18,33 @@
           >气候与 ENSO 指标</span
         >
       </div>
-      <el-button
+      <AuthButton
         v-if="activeTab === TAB_KEYS.SHIPPING"
         :icon="Upload"
         :loading="isInitializing"
         size="small"
         type="default"
         class="cgv2-init-btn"
+        action="update"
         @click="handleInitShipping"
       >
         更新数据
-      </el-button>
+      </AuthButton>
       <el-dropdown
         trigger="click"
         :disabled="isExporting"
         class="cgv2-export-dropdown"
         @command="handleExportCommand"
       >
-        <el-button :icon="Download" :loading="isExporting" size="default" type="default">
+        <AuthButton
+          :icon="Download"
+          :loading="isExporting"
+          size="default"
+          type="default"
+          action="export"
+        >
           {{ isExporting ? '导出中...' : '导出' }}
-        </el-button>
+        </AuthButton>
         <template #dropdown>
           <el-dropdown-menu>
             <el-dropdown-item command="png">
@@ -76,6 +83,7 @@
   import { useCattleGlobalStore } from '@/store/modules/cattle-global'
   import DashboardForTab from './components/dashboard/DashboardForTab.vue'
   import CattleGlobalHeader from './components/header/CattleGlobalHeader.vue'
+  import AuthButton from '@/components/AuthButton.vue'
   import { outerTabs } from './config/tabs'
   import { TAB_KEYS } from './constants'
   import './components/dashboard/dashboard-loaders'
@@ -115,7 +123,10 @@
 
     // ── 海运Tab特殊处理：从 sections 中提取各 series 的日期 ──
     if (activeTab.value === TAB_KEYS.SHIPPING && data?.sections) {
-      const sections = data.sections as Record<string, { series?: Array<{ data?: Array<{ date: string }> }> }>
+      const sections = data.sections as Record<
+        string,
+        { series?: Array<{ data?: Array<{ date: string }> }> }
+      >
       for (const secKey of Object.keys(sections)) {
         const sec = sections[secKey]
         if (!sec?.series) continue

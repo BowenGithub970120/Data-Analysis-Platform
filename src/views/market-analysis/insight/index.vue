@@ -6,11 +6,7 @@
         <div class="hero-one-liner">
           <span>{{ executiveSummary }}</span>
           <div class="hero-action-chips">
-            <button
-              class="settings-trigger"
-              type="button"
-              @click="store.exogDialogVisible = true"
-            >
+            <button class="settings-trigger" type="button" @click="store.exogDialogVisible = true">
               查看外部变量
             </button>
             <button
@@ -28,6 +24,7 @@
               版本管理
             </button>
             <button
+              v-auth="'market-analysis:insight:train'"
               class="settings-trigger settings-trigger--train"
               type="button"
               :disabled="store.trainingActive"
@@ -37,6 +34,7 @@
               {{ store.trainingActive ? '训练中…' : '训练模型' }}
             </button>
             <button
+              v-auth="'market-analysis:insight:clear'"
               class="settings-trigger settings-trigger--clear-cache"
               type="button"
               :disabled="store.trainingActive"
@@ -234,15 +232,16 @@
               </div>
             </div>
             <div class="version-draft-card__actions">
-              <ElButton
+              <AuthButton
                 type="primary"
                 size="small"
+                action="save"
                 :disabled="!store.forecastVersion"
                 :loading="store.savingVersion"
                 @click="actionsModule.saveCurrentVersion"
               >
                 保存当前版本
-              </ElButton>
+              </AuthButton>
               <span class="version-draft-card__hint">保存后会立即出现在下方版本列表。</span>
             </div>
           </section>
@@ -312,6 +311,7 @@
   import { useInsightLifecycle } from './composables/useInsightLifecycle'
   import { clearUserState } from '@/api/market/market-insight-state'
   import { ElMessage } from 'element-plus'
+  import AuthButton from '@/components/AuthButton.vue'
   import InsightOverviewTab from './components/InsightOverviewTab.vue'
   import InsightDiagnosticTab from './components/InsightDiagnosticTab.vue'
   import InsightSettingsPanel from './components/InsightSettingsPanel.vue'

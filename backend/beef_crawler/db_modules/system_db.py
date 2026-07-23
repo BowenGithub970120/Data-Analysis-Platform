@@ -198,7 +198,7 @@ def get_scheduler_config() -> dict:
             return {
                 "enabled": bool(row["enabled"]),
                 "interval_hours": int(row["interval_hours"] or 6),
-                "global_limit": int(row["global_limit"] or 30),
+                "global_limit": int(row["global_limit"] or 200),
                 "per_spider_limits": {k: int(v) for k, v in raw_limits.items()},
                 "show_limit_settings": bool(row["show_limit_settings"]),
                 "show_spider_schedules": bool(row["show_spider_schedules"]),
@@ -209,7 +209,7 @@ def get_scheduler_config() -> dict:
         return {
             "enabled": False,
             "interval_hours": 6,
-            "global_limit": 30,
+            "global_limit": 200,
             "per_spider_limits": {},
             "show_limit_settings": False,
             "show_spider_schedules": False,

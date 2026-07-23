@@ -3,10 +3,10 @@
   <div class="profit-analysis-page">
     <div class="page-header">
       <h2>利润分析</h2>
-      <ElButton type="primary" @click="handleCreate">
+      <AuthButton type="primary" action="add" @click="handleCreate">
         <i class="ri-add-line"></i>
         新建业务
-      </ElButton>
+      </AuthButton>
     </div>
 
     <!-- 标签页：已提交 / 草稿 -->
@@ -57,10 +57,10 @@
                 </div>
               </ElTooltip>
 
-              <ElButton v-ripple type="info" plain @click="handleExportDialog">
+              <AuthButton v-ripple type="info" plain action="export" @click="handleExportDialog">
                 <ArtSvgIcon icon="ri:download-line" class="mr-1" />
                 导出数据
-              </ElButton>
+              </AuthButton>
             </ElSpace>
           </template>
         </ArtTableHeader>
@@ -164,6 +164,7 @@
   import ComprehensiveAnalysisChart from './components/ComprehensiveAnalysisChart.vue'
   import ProfitTable from './components/ProfitTable.vue'
   import ExportDialog from './components/ExportDialog.vue'
+  import AuthButton from '@/components/AuthButton.vue'
   import { useUserStore } from '@/store/modules/user'
   import { useTableStore } from '@/store/modules/table'
   import { storeToRefs } from '@/store'

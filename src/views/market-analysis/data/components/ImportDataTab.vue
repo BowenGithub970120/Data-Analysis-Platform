@@ -96,12 +96,24 @@
     <ArtTableHeader v-model:columns="columnConfigs" :loading="loading" @refresh="loadData">
       <template #left>
         <ElSpace wrap>
-          <ElButton v-ripple type="primary" @click="uploadDialogVisible = true">
+          <AuthButton
+            v-ripple
+            type="primary"
+            page-auth-mark="market-analysis:market-data"
+            action="upload"
+            @click="uploadDialogVisible = true"
+          >
             <ArtSvgIcon icon="ri:upload-2-line" class="mr-1" />上传文件
-          </ElButton>
-          <ElButton v-ripple type="success" @click="handleExport">
+          </AuthButton>
+          <AuthButton
+            v-ripple
+            type="success"
+            page-auth-mark="market-analysis:market-data"
+            action="export"
+            @click="handleExport"
+          >
             <ArtSvgIcon icon="ri:download-line" class="mr-1" />导出数据
-          </ElButton>
+          </AuthButton>
           <ElTag v-if="currentSheet" effect="plain" type="info">
             {{ currentSheet.column_count }}列 · {{ currentSheet.data_row_count }}行
           </ElTag>
@@ -186,6 +198,7 @@
   import { storeToRefs } from '@/store'
   import { UploadFilled } from '@element-plus/icons-vue'
   import { ElMessage } from '@/utils/element'
+  import AuthButton from '@/components/AuthButton.vue'
   import { useSettingStore } from '@/store/modules/setting'
   import {
     analyzeMarketInsightExcel,

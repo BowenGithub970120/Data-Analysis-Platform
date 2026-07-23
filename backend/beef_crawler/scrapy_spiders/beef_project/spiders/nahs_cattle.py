@@ -27,9 +27,7 @@ from beef_crawler.scrapy_spiders.beef_project.spiders._base import BeefBaseMixin
 logger = logging.getLogger(__name__)
 
 BASE_URL = "https://www.nahs.org.cn"
-# 放开上限，依靠分页结束停止
-MAX_PAGES = 60
-MAX_ARTICLES = 20000
+MAX_ARTICLES = 500
 
 # 旧 SECTIONS 中 xxfb/zxxx/ 已 404，替换为以下两个有效栏目
 SECTIONS = [
@@ -78,9 +76,8 @@ class NahsCattleScrapySpider(BeefBaseMixin, scrapy.Spider):
 
     def start_requests(self):
         for sec_name, sec_url in SECTIONS:
-            for page in range(1, MAX_PAGES + 1):
-                if self._count >= self._get_max_articles():
-                    return
+            page = 1
+            while self._count < self._get_max_articles():
                 url = sec_url if page == 1 else f"{sec_url}index_{page - 1}.htm"
                 yield scrapy.Request(
                     url,
@@ -98,6 +95,7 @@ class NahsCattleScrapySpider(BeefBaseMixin, scrapy.Spider):
                         "Referer": BASE_URL,
                     },
                 )
+                page += 1
 
     def parse_list(self, response):
         """解析栏目列表页"""

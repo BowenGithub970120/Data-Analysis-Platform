@@ -2,7 +2,7 @@
 USDA FAS (fas.usda.gov) Scrapy Spider
 
 爬取策略：
-  1. 列表页翻页（&page=N），每页约5篇，最多 MAX_PAGES 页
+  1. 列表页翻页（&page=N），直至达到文章上限或无更多内容
   2. 列表页提取报告卡片（.c-view__row > .c-card），含标题、日期、摘要
   3. 进入摘要页提取真实报告链接（gain.fas.usda.gov / PDF）
   4. 标题和摘要通过 TranslatePipeline 翻译为中文
@@ -41,8 +41,7 @@ class UsdaFasScrapySpider(BeefBaseMixin, scrapy.Spider):
     BASE_URL = "https://www.fas.usda.gov"
     LIST_URL = "https://www.fas.usda.gov/data/search?recent_report_type=All&commodity=Beef+and+Veal"
 
-    MAX_PAGES = 120
-    MAX_ARTICLES = 20000
+    MAX_ARTICLES = 500
 
     custom_settings = {
         "DOWNLOAD_DELAY": 2.0,
@@ -78,11 +77,9 @@ class UsdaFasScrapySpider(BeefBaseMixin, scrapy.Spider):
     def start_requests(self):
         use_proxy = bool(self._proxy)  # 有代理就用，没有就直连
         max_articles = self._get_max_articles()
+        page = 0
 
-        for page in range(self.MAX_PAGES):
-            if self._article_count >= max_articles:
-                logger.info(f"[{self.name}] 已达到限制数量 {max_articles}，停止翻页")
-                break
+        while self._article_count < max_articles:
             if self._stop_pagination:
                 logger.info(f"[{self.name}] 已命中增量收口条件，停止继续翻页")
                 break
@@ -106,6 +103,7 @@ class UsdaFasScrapySpider(BeefBaseMixin, scrapy.Spider):
                 headers={"User-Agent": self._UA},
                 dont_filter=False,
             )
+            page += 1
 
     def parse_list(self, response):
         """解析列表页，提取报告卡片（带异常处理）"""

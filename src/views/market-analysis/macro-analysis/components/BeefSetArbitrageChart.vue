@@ -202,10 +202,18 @@
       <div ref="modalContainerRef" class="lazy-chart__modal-body" style="height: 60vh" />
       <template #footer>
         <div class="lazy-chart__modal-footer">
-          <ElButton size="small" @click="downloadModalImage">
+          <ElButton
+            v-auth="'market-analysis:macro-analysis'"
+            size="small"
+            @click="downloadModalImage"
+          >
             <i class="ri:image-line" style="margin-right: 4px" />下载图片
           </ElButton>
-          <ElButton size="small" @click="downloadModalCSV">
+          <ElButton
+            v-auth="'market-analysis:macro-analysis'"
+            size="small"
+            @click="downloadModalCSV"
+          >
             <i class="ri:file-excel-2-line" style="margin-right: 4px" />下载数据(CSV)
           </ElButton>
           <ElButton type="primary" size="small" @click="showModal = false">关闭</ElButton>

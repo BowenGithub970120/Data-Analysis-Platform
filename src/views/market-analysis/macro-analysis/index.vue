@@ -33,12 +33,12 @@
         <div v-if="cpiTabReady" class="beef-import-toolbar">
           <span class="beef-import-toolbar-title">国内市场分析</span>
           <ElDropdown trigger="click" @command="handleCpiExport">
-            <ElButton type="primary" size="small">
+            <AuthButton type="primary" size="small" action="export">
               <i class="ri:download-line" style="margin-right: 4px" />导出<ElIcon
                 class="el-icon--right"
                 ><ArrowDown
               /></ElIcon>
-            </ElButton>
+            </AuthButton>
             <template #dropdown>
               <ElDropdownMenu>
                 <ElDropdownItem command="image"
@@ -130,6 +130,7 @@
   import html2canvas from 'html2canvas'
   import { ElMessage } from '@/utils/element'
   import { ArrowDown } from '@element-plus/icons-vue'
+  import AuthButton from '@/components/AuthButton.vue'
 
   import type { TabPaneName } from 'element-plus'
 

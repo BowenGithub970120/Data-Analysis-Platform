@@ -360,12 +360,35 @@
     <!-- 操作列 -->
     <ElTableColumn label="操作" min-width="200" align="center">
       <template #default="{ row }">
-        <ElButton type="primary" size="small" text @click="emit('edit', row)">编辑</ElButton>
-        <ElButton type="danger" size="small" text @click="emit('delete', row)">删除</ElButton>
-        <ElButton type="success" size="small" text @click="emit('analyze', row)">
+        <AuthButton
+          type="primary"
+          size="small"
+          text
+          page-auth-mark="business-analysis:profit-analysis"
+          action="edit"
+          @click="emit('edit', row)"
+          >编辑</AuthButton
+        >
+        <AuthButton
+          type="danger"
+          size="small"
+          text
+          page-auth-mark="business-analysis:profit-analysis"
+          action="delete"
+          @click="emit('delete', row)"
+          >删除</AuthButton
+        >
+        <AuthButton
+          type="success"
+          size="small"
+          text
+          page-auth-mark="business-analysis:profit-analysis"
+          action="analyze"
+          @click="emit('analyze', row)"
+        >
           <i class="ri-bar-chart-line"></i>
           分析
-        </ElButton>
+        </AuthButton>
       </template>
     </ElTableColumn>
   </ElTable>
@@ -374,6 +397,7 @@
 <script setup lang="ts">
   import { ref, computed } from 'vue'
   import type { ComponentSize } from '@/utils/element'
+  import AuthButton from '@/components/AuthButton.vue'
 
   /** 列检查项类型 */
   interface ColumnCheck {

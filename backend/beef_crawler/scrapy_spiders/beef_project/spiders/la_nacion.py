@@ -20,9 +20,8 @@ logger = logging.getLogger(__name__)
 
 BASE_URL = "https://www.lanacion.com.ar"
 LIST_URL = f"{BASE_URL}/economia/campo/"
-MAX_PAGES = 3
 # 控制详情抓取数量，避免长时间超时
-MAX_ARTICLES = 60
+MAX_ARTICLES = 200
 
 # 关键词过滤已全局放开，保留空列表供兼容
 KEYWORDS = []
@@ -51,9 +50,8 @@ class LaNacionScrapySpider(BeefBaseMixin, scrapy.Spider):
         self._per_spider_limit = MAX_ARTICLES
 
     def start_requests(self):
-        for page in range(1, MAX_PAGES + 1):
-            if self._count >= self._get_max_articles():
-                break
+        page = 1
+        while self._count < self._get_max_articles():
             url = LIST_URL if page == 1 else f"{LIST_URL}?page={page}"
             yield scrapy.Request(
                 url,
@@ -64,6 +62,7 @@ class LaNacionScrapySpider(BeefBaseMixin, scrapy.Spider):
                     "Accept-Language": "es-AR,es;q=0.9",
                 },
             )
+            page += 1
 
     def parse_list(self, response):
         """解析列表页，提取 /economia/campo/ 下的文章链接"""

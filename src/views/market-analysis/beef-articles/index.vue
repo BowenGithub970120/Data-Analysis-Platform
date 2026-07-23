@@ -10,6 +10,7 @@
         <!-- 批量删除（有选中时显示） -->
         <button
           v-if="selectedIds.length > 0"
+          v-auth="'market-analysis:beef-articles:delete'"
           class="flex items-center gap-2 px-4 py-2 rounded-lg bg-danger/15 text-danger text-sm font-medium hover:bg-danger/25 transition-all duration-200 cursor-pointer border border-danger/30"
           :disabled="batchDeleting"
           @click="handleBatchDelete"

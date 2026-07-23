@@ -69,7 +69,7 @@
               <el-input-number
                 v-model="localConfig.global_limit"
                 :min="10"
-                :max="5000"
+                :max="1000"
                 :step="10"
                 class="w-full"
                 @change="handleGlobalLimitChange"
@@ -90,7 +90,7 @@
                   <el-input-number
                     :model-value="localConfig.per_spider_limits?.[spider.key]"
                     :min="1"
-                    :max="5000"
+                    :max="1000"
                     :placeholder="`${localConfig.global_limit}`"
                     size="small"
                     style="width: 110px"

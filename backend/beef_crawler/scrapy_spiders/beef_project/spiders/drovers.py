@@ -5,7 +5,7 @@ Drovers（美国）肉牛新闻 Scrapy Spider
 频道：Beef 分类（/type/beef/）
 
 爬取策略：
-  1. 从列表页翻页抓取，最多 MAX_PAGES 页
+  1. 从列表页翻页抓取，直至达到文章上限或无更多内容
   2. 进入详情页提取 JSON-LD 结构化数据（优先）或 BS4 解析
   3. 英文关键词过滤
   4. TranslatePipeline 负责翻译标题和摘要
@@ -38,7 +38,6 @@ BASE_URL = "https://www.drovers.com"
 # Drovers 已从 /type/beef 改版为 /news（SPA渲染）
 LIST_URL = "https://www.drovers.com/news"
 
-MAX_PAGES = 5  # SPA 只有有限页面
 MAX_ARTICLES = 300
 MAX_CONSECUTIVE_OLD_PAGES = 2
 MAX_CONSECUTIVE_EMPTY_PAGES = 2
@@ -54,7 +53,6 @@ class DroversScrapySpider(BeefBaseMixin, scrapy.Spider):
     source = "Drovers（美国）"
     category = "新闻"
 
-    MAX_PAGES = MAX_PAGES
     MAX_ARTICLES = MAX_ARTICLES
 
     custom_settings = {
@@ -90,7 +88,8 @@ class DroversScrapySpider(BeefBaseMixin, scrapy.Spider):
 
     # ── 入口 ────────────────────────────────────────────────
     def start_requests(self):
-        for page in range(0, self.MAX_PAGES):
+        page = 0
+        while self._count < self._get_max_articles():
             if self._stop_pagination:
                 logger.info(f"[{self.name}] 已命中增量收口条件，停止继续翻页")
                 break

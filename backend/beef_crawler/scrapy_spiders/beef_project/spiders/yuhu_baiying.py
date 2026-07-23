@@ -26,7 +26,6 @@ CHANNELS = [
     },
 ]
 
-MAX_PAGES = 20
 MAX_ARTICLES_PER_CHANNEL = 100
 _DATE_RE = re.compile(r"(\d{4})[/-](\d{1,2})[/-](\d{1,2})")
 
@@ -56,9 +55,8 @@ class YuhuBaiyingScrapySpider(scrapy.Spider):
 
     def start_requests(self):
         for ch in CHANNELS:
-            for page in range(1, MAX_PAGES + 1):
-                if len(self._seen_urls) >= self._get_max_articles_per_channel():
-                    return
+            page = 1
+            while len(self._seen_urls) < self._get_max_articles_per_channel():
                 url = f"{ch['list_url']}&p={page}"
                 yield scrapy.Request(
                     url,
@@ -73,6 +71,7 @@ class YuhuBaiyingScrapySpider(scrapy.Spider):
                         "Accept-Language": "zh-CN,zh;q=0.9",
                     },
                 )
+                page += 1
 
     def parse_list(self, response):
         """解析列表页，提取文章 URL"""

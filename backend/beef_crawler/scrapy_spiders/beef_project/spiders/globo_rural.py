@@ -2,7 +2,7 @@
 Globo Rural - Boi 栏目 Scrapy Spider
 
 爬取策略：
-  1. 翻页抓取列表（?page=N），最多 MAX_PAGES 页
+  1. 翻页抓取列表（?page=N），直至达到文章上限或无更多内容
   2. 列表页直接提取标题、日期、摘要（无需进详情页）
   3. 葡语/西语关键词过滤
   4. TranslatePipeline 负责翻译标题和摘要
@@ -31,7 +31,6 @@ from beef_crawler.scrapy_spiders.beef_project.spiders._base import BeefBaseMixin
 
 logger = logging.getLogger(__name__)
 
-MAX_PAGES = 30
 MAX_ARTICLES = 300
 MAX_CONSECUTIVE_OLD_PAGES = 2
 MAX_CONSECUTIVE_EMPTY_PAGES = 2
@@ -74,7 +73,6 @@ class GloboRuralScrapySpider(BeefBaseMixin, scrapy.Spider):
     source = "Globo Rural（巴西）"
     category = "新闻"
 
-    MAX_PAGES = MAX_PAGES
     MAX_ARTICLES = MAX_ARTICLES
 
     custom_settings = {
@@ -119,9 +117,8 @@ class GloboRuralScrapySpider(BeefBaseMixin, scrapy.Spider):
 
     def start_requests(self):
         max_articles = self._get_max_articles()
-        for page in range(1, self.MAX_PAGES + 1):
-            if self._count >= max_articles:
-                break
+        page = 1
+        while self._count < max_articles:
             if self._stop_pagination:
                 logger.info(f"[{self.name}] 已命中增量收口条件，停止继续翻页")
                 break
@@ -165,7 +162,7 @@ class GloboRuralScrapySpider(BeefBaseMixin, scrapy.Spider):
             if self._count >= self._get_max_articles():
                 break
 
-            a = card.select_one("h2 a, h3 a, a[href*='/boi/'], a[href*='/pecuaria/']")
+            a = card.select_one("h2 a, h3 a, a[href*='/pecuaria/']")
             if not a:
                 continue
 
@@ -181,13 +178,9 @@ class GloboRuralScrapySpider(BeefBaseMixin, scrapy.Spider):
             if not title:
                 continue
 
-            url_lower = url.lower()
             title_lower = title.lower()
             is_cattle = (
-                "/boi/" in url_lower
-                or "/bovino" in url_lower
-                or "/pecuaria" in url_lower
-                or is_beef_related_pt(title_lower)
+                is_beef_related_pt(title_lower)
                 or is_beef_related_es(title_lower)
             )
             if not is_cattle:

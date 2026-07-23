@@ -29,9 +29,8 @@ logger = logging.getLogger(__name__)
 BASE_WEB = "https://pfsc.agri.cn"
 BASE_API = "https://pfsc.agri.cn/api"
 
-MAX_ARTICLES = 600  # 默认总上限（调度器会通过 _per_spider_limit 覆盖）
+MAX_ARTICLES = 300  # 默认总上限（调度器会通过 _per_spider_limit 覆盖）
 PAGE_SIZE = 20
-MAX_PAGES = 200
 
 
 def _safe_date(raw: str) -> str:
@@ -180,9 +179,9 @@ class PfscAnalysisReportSpider(BeefBaseMixin, scrapy.Spider):
         if self._counts[key] >= per_type_limit:
             return
 
-        total_pages = min(MAX_PAGES, math.ceil(total_count / PAGE_SIZE) if total_count else 1)
+        total_pages = math.ceil(total_count / PAGE_SIZE) if total_count else 1
         next_page = page_num + 1
-        if next_page <= total_pages:
+        if next_page <= total_pages and self._counts[key] < per_type_limit:
             if cfg["method"] == "GET":
                 next_url = f"{cfg['url']}?pageNum={next_page}&pageSize={PAGE_SIZE}&pageable=true"
                 yield scrapy.Request(

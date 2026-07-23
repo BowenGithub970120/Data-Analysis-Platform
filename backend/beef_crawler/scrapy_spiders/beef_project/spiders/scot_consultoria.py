@@ -2,7 +2,7 @@
 Scot Consultoria - 巴西农业咨询公司新闻爬虫
 
 爬取策略：
-  1. 翻页抓取列表（/noticias/todas-noticias/?ref=smn&page=N），最多 MAX_PAGES 页
+  1. 翻页抓取列表（/noticias/todas-noticias/?ref=smn&page=N），直至达到文章上限或无更多内容
   2. 列表页直接提取标题、日期、摘要（无需进详情页）
   3. 葡语关键词过滤，只保留与牛、猪和畜牧业相关的内容
   4. TranslatePipeline 负责翻译标题和摘要
@@ -126,8 +126,6 @@ class ScotConsultoriaScrapySpider(BeefBaseMixin, scrapy.Spider):
     source = "Scot Consultoria（巴西）"
     category = "市场分析"
 
-    # 增加页数和文章数限制，支持全量爬取
-    MAX_PAGES = 50  # 原值: 5
     MAX_ARTICLES = 500  # 默认上限（调度器会通过 _per_spider_limit 覆盖）
 
     custom_settings = {
@@ -155,7 +153,8 @@ class ScotConsultoriaScrapySpider(BeefBaseMixin, scrapy.Spider):
 
     def start_requests(self):
         """生成翻页请求"""
-        for page in range(1, self.MAX_PAGES + 1):
+        page = 1
+        while self._count < self._get_max_articles():
             params = {"ref": "smn"}
             if page > 1:
                 params["page"] = page
@@ -182,6 +181,7 @@ class ScotConsultoriaScrapySpider(BeefBaseMixin, scrapy.Spider):
                     "Accept-Encoding": "gzip, deflate, br",
                 },
             )
+            page += 1
 
     def parse_list(self, response):
         """解析新闻列表页"""

@@ -2,7 +2,7 @@
 MLA 澳大利亚肉类与畜牧业 Scrapy Spider
 
 爬取策略：
-  1. 翻页抓取列表（?page=N），最多 MAX_PAGES 页
+  1. 翻页抓取列表（?page=N），直至达到文章上限或无更多内容
   2. 每篇文章进入详情页提取完整摘要 + 精确发布时间
   3. 英文关键词过滤
   4. TranslatePipeline 负责翻译标题和摘要
@@ -38,8 +38,6 @@ class MlaScrapySpider(BeefBaseMixin, scrapy.Spider):
     source = "MLA澳大利亚肉类与畜牧业"
     category = "行业资讯"
 
-    # 控制全量翻页深度，优先避免超时
-    MAX_PAGES = 40
     MAX_ARTICLES = 200
 
     custom_settings = {
@@ -66,9 +64,8 @@ class MlaScrapySpider(BeefBaseMixin, scrapy.Spider):
         self._per_spider_limit = self.MAX_ARTICLES
 
     def start_requests(self):
-        for page in range(1, self.MAX_PAGES + 1):
-            if self._count >= self._get_max_articles():
-                break
+        page = 1
+        while self._count < self._get_max_articles():
             url = LIST_BASE if page == 1 else LIST_PAGE_TPL.format(page=page)
             yield scrapy.Request(
                 url,
@@ -76,6 +73,7 @@ class MlaScrapySpider(BeefBaseMixin, scrapy.Spider):
                 meta={"custom_ua": True, "dont_verify_ssl": True, "page": page},
                 headers=self._LIST_HEADERS,
             )
+            page += 1
 
     def parse_list(self, response):
         """解析列表页，提取文章链接"""

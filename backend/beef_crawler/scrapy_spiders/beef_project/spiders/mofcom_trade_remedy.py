@@ -34,8 +34,7 @@ BASE_URL = "https://trb.mofcom.gov.cn"
 INDEX_URL = f"{BASE_URL}/myjjdc/index.html"
 API_URL = f"{BASE_URL}/api-gateway/jpaas-publish-server/front/page/build/unit"
 PAGE_SIZE = 15
-MAX_PAGES = 20  # 20页 × 15 = 300篇，覆盖大部分资讯
-MAX_ARTICLES = 60
+MAX_ARTICLES = 300
 _DATE_RE = re.compile(r"(20\d{2})[-/.年](\d{1,2})[-/.月](\d{1,2})")
 
 # API 固定参数（从页面 unitbuild.js 调用中提取）
@@ -83,8 +82,6 @@ class MofcomTradeRemedySpider(BeefBaseMixin, scrapy.Spider):
         if self._scheduled_count >= self._get_max_articles():
             return
         self._current_page += 1
-        if self._current_page > MAX_PAGES:
-            return
 
         params = dict(_API_QUERY_DATA)
         params["paramJson"] = json.dumps({"pageNo": self._current_page, "pageSize": PAGE_SIZE})

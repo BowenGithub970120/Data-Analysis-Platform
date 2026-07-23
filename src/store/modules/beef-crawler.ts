@@ -110,7 +110,7 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
   const schedulerConfig = reactive<SchedulerConfig>({
     enabled: false,
     interval_hours: 6,
-    global_limit: 10,
+    global_limit: 200,
     per_spider_limits: {},
     show_limit_settings: false,
     show_spider_schedules: false,
@@ -142,8 +142,7 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
       stats.last_crawl_time = data.last_crawl_time ?? ''
       stats.categories = data.categories ?? []
       stats.sources = data.sources ?? []
-    } catch (error: unknown) {
-    }
+    } catch (error: unknown) {}
   }
 
   /** 获取资讯爬虫运行状态 */
@@ -162,8 +161,7 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
         start_error: data.start_error ?? null,
         message: data.message ?? data.msg ?? ''
       })
-    } catch (error: unknown) {
-    }
+    } catch (error: unknown) {}
   }
 
   /** 获取爬取进度详情 */
@@ -178,8 +176,7 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
         current_spider: data.current_spider ?? '',
         spider_progress: data.spider_progress ?? {}
       })
-    } catch (error: unknown) {
-    }
+    } catch (error: unknown) {}
   }
 
   /** 获取爬取日志 */
@@ -193,8 +190,7 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
           : `[${l.time ?? l.created_at ?? ''}] ${l.message ?? l.msg ?? JSON.stringify(l)}`
       )
       if (logs.value.length > 500) logs.value = logs.value.slice(-500)
-    } catch (error: unknown) {
-    }
+    } catch (error: unknown) {}
   }
 
   /** 获取调度配置 */
@@ -203,8 +199,7 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
       const data: any = await repo.getScheduleConfig()
       Object.assign(schedulerConfig, data)
       scheduleEnabled.value = data.enabled ?? false
-    } catch (error: unknown) {
-    }
+    } catch (error: unknown) {}
   }
 
   /** 保存调度配置 */

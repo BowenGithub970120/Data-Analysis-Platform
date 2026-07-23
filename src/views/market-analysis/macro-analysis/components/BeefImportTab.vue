@@ -4,11 +4,16 @@
     <div class="beef-import-toolbar">
       <span class="beef-import-toolbar-title">牛肉进口数据分析</span>
       <ElDropdown trigger="click" @command="handleExport">
-        <ElButton type="primary" size="small" :disabled="!charts.exportReady.value">
+        <AuthButton
+          type="primary"
+          size="small"
+          action="export"
+          :disabled="!charts.exportReady.value"
+        >
           <i class="ri:download-line" style="margin-right: 4px" />导出<ElIcon class="el-icon--right"
             ><ArrowDown
           /></ElIcon>
-        </ElButton>
+        </AuthButton>
         <template #dropdown>
           <ElDropdownMenu>
             <ElDropdownItem command="image"
@@ -328,6 +333,7 @@
   import SettingsPanel from '../futures-discount/components/SettingsPanel.vue'
   import { ElMessage } from '@/utils/element'
   import { ArrowDown } from '@element-plus/icons-vue'
+  import AuthButton from '@/components/AuthButton.vue'
   import dayjs from 'dayjs'
   import html2canvas from 'html2canvas'
 

@@ -4,11 +4,16 @@
     <div class="beef-toolbar">
       <span class="beef-toolbar-title">海外市场分析</span>
       <ElDropdown trigger="click" @command="handleExport">
-        <ElButton type="primary" size="small" :disabled="!analysis.exportReady.value">
+        <AuthButton
+          type="primary"
+          size="small"
+          action="export"
+          :disabled="!analysis.exportReady.value"
+        >
           <i class="ri:download-line" style="margin-right: 4px" />导出<ElIcon class="el-icon--right"
             ><ArrowDown
           /></ElIcon>
-        </ElButton>
+        </AuthButton>
         <template #dropdown>
           <ElDropdownMenu>
             <ElDropdownItem command="image"
@@ -99,6 +104,7 @@
   import html2canvas from 'html2canvas'
   import { ElMessage } from '@/utils/element'
   import { ArrowDown } from '@element-plus/icons-vue'
+  import AuthButton from '@/components/AuthButton.vue'
 
   const analysis = useBeefMarketAnalysis()
 

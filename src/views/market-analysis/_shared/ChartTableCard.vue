@@ -185,12 +185,25 @@
       <div ref="modalContainerRef" class="mac-chart-card__modal-body" />
       <template #footer>
         <div class="mac-chart-card__modal-footer">
-          <ElButton size="small" @click="downloadModalImage">
+          <AuthButton
+            size="small"
+            :page-auth-mark="pageAuthMark || undefined"
+            :perm="pageAuthMark ? undefined : 'market-analysis:charts:download'"
+            action="download"
+            @click="downloadModalImage"
+          >
             <i class="ri:image-line" style="margin-right: 4px" />下载图片
-          </ElButton>
-          <ElButton v-if="canHaveTable" size="small" @click="downloadModalCSV">
+          </AuthButton>
+          <AuthButton
+            v-if="canHaveTable"
+            size="small"
+            :page-auth-mark="pageAuthMark || undefined"
+            :perm="pageAuthMark ? undefined : 'market-analysis:charts:export'"
+            action="export"
+            @click="downloadModalCSV"
+          >
             <i class="ri:file-excel-2-line" style="margin-right: 4px" />下载数据(CSV)
-          </ElButton>
+          </AuthButton>
           <ElButton type="primary" size="small" @click="showModal = false">关闭</ElButton>
         </div>
       </template>
@@ -224,6 +237,7 @@
   import dayjs from 'dayjs'
   import EChartsWrapper from './EChartsWrapper.vue'
   import EmptyState from './EmptyState.vue'
+  import AuthButton from '@/components/AuthButton.vue'
 
   interface TableColumn {
     key: string
@@ -257,6 +271,8 @@
       latestValue?: number | null
       /** 隐藏指标解读面板 */
       hideInterpretation?: boolean
+      /** 显式指定页面 authMark（用于跨页面复用组件时的权限控制） */
+      pageAuthMark?: string
     }>(),
     {
       loading: false,
@@ -547,8 +563,8 @@
     display: flex;
     gap: 8px;
     align-items: center;
-    margin-left: auto;
     margin-right: 8px;
+    margin-left: auto;
   }
 
   .mac-chart-card__actions {

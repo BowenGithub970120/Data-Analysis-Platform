@@ -17,7 +17,11 @@
               <el-option label="RMSE" value="rmse" />
               <el-option label="MAE" value="mae" />
             </el-select>
-            <el-button size="small" @click="exportLeaderboard">
+            <el-button
+              v-auth="'market-analysis:sktime:export'"
+              size="small"
+              @click="exportLeaderboard"
+            >
               <el-icon><Download /></el-icon>
               导出 CSV
             </el-button>
@@ -145,17 +149,29 @@
       <el-tab-pane label="💾 导出" name="export">
         <div class="drawer-tab-content">
           <div class="export-grid">
-            <button class="export-btn" @click="exportLeaderboard">
+            <button
+              v-auth="'market-analysis:sktime:export'"
+              class="export-btn"
+              @click="exportLeaderboard"
+            >
               <span class="export-btn__icon">📊</span>
               <strong>排行榜 CSV</strong>
               <small>所有模型的评估指标</small>
             </button>
-            <button class="export-btn" @click="exportForecast">
+            <button
+              v-auth="'market-analysis:sktime:export'"
+              class="export-btn"
+              @click="exportForecast"
+            >
               <span class="export-btn__icon">📈</span>
               <strong>预测结果</strong>
               <small>时间戳 + 预测值 + 置信区间</small>
             </button>
-            <button class="export-btn" @click="exportDiagnostics">
+            <button
+              v-auth="'market-analysis:sktime:export'"
+              class="export-btn"
+              @click="exportDiagnostics"
+            >
               <span class="export-btn__icon">🔬</span>
               <strong>诊断报告</strong>
               <small>数据质量与模型诊断</small>
