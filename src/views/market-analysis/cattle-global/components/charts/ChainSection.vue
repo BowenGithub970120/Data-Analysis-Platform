@@ -376,14 +376,19 @@
     grid-column: 1 / -1;
   }
 
-  // 以下链段使用单列布局（仅保留非 USA 子 Section 的 chain type）
+  // 以下链段使用单列布局（海运 trade-flow 用默认 2 列，其余保持单列）
   [data-chain='balance-sheet'] .cgv2-chain-section__body,
   [data-chain='china'] .cgv2-chain-section__body,
   [data-chain='climate-index'] .cgv2-chain-section__body,
-  [data-chain='trade-flow'] .cgv2-chain-section__body,
   [data-chain='fao-supply'] .cgv2-chain-section__body {
     grid-template-columns: 1fr;
     overflow-x: auto;
+  }
+
+  // 海运运价段：双列布局（trade-flow chain），每个 ChartTableCard 宽度默认已适配
+  // 单图时占满整行由 :only-child 规则控制
+  [data-chain='trade-flow'] .cgv2-chain-section__body {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   @media (width <= 1023.98px) {
