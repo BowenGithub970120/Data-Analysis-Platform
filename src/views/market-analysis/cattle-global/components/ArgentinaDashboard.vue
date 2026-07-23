@@ -36,7 +36,7 @@
   defineOptions({ name: 'ArgentinaDashboard' })
 
   defineProps<{
-    data: CountryAggregatedData
+    data: CountryAggregatedData | null
     loading: boolean
     error: string | null
   }>()

@@ -60,7 +60,7 @@
   defineOptions({ name: 'ClimateDashboard' })
 
   const props = defineProps<{
-    data: ClimateData
+    data: ClimateData | null
     loading: boolean
     error: string | null
   }>()
@@ -69,10 +69,10 @@
     (e: 'retry'): void
   }>()
 
-  const ensoDiag = computed(() => computeEnsoDiagnosis(props.data))
-  const iodDiag = computed(() => computeIodDiagnosis(props.data))
-  const pdoDiag = computed(() => computePdoAmoDiagnosis(props.data))
-  const mjoDiag = computed(() => computeMjoDiagnosis(props.data))
+  const ensoDiag = computed(() => computeEnsoDiagnosis(props.data as ClimateData))
+  const iodDiag = computed(() => computeIodDiagnosis(props.data as ClimateData))
+  const pdoDiag = computed(() => computePdoAmoDiagnosis(props.data as ClimateData))
+  const mjoDiag = computed(() => computeMjoDiagnosis(props.data as ClimateData))
 
   interface SignalItem {
     name: string

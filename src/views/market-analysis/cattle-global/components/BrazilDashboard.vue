@@ -50,7 +50,7 @@
   defineOptions({ name: 'BrazilDashboard' })
 
   const props = defineProps<{
-    data: BrazilAggregatedData
+    data: BrazilAggregatedData | null
     loading: boolean
     error: string | null
   }>()

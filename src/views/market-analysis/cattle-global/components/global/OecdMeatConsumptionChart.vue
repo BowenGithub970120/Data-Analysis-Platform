@@ -38,11 +38,11 @@
     error.value = null
     try {
       const res: any = await getOecdMeatConsumption()
-      // parseRawResponse 返回 res.json() 即完整的 {success, data, countries, years, total}
-      // 需要从 .data 字段提取数组
-      const arr = Array.isArray(res) ? res : (res?.data ?? res?.result ?? null)
-      if (Array.isArray(arr) && arr.length > 0) {
-        rawData.value = arr
+      // 后端返回 {success, data: {records, countries, years, total}}
+      // createRawApi 的 parseRawResponse 直接返回 res.json()
+      const records = Array.isArray(res?.data?.records) ? res.data.records : (Array.isArray(res?.data) ? res.data : null)
+      if (Array.isArray(records) && records.length > 0) {
+        rawData.value = records
       } else {
         error.value = '暂无 OECD 牛肉人均消费量数据'
       }

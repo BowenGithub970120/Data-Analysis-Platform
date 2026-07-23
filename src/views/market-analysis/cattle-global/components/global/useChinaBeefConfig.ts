@@ -78,12 +78,15 @@ export function useChinaBeefConfig() {
         carcassWeights: Record<string, number>
         forecastGrowthRates: Record<string, Record<string, number>>
       }>('/china/config')
-      localTheoreticalCullRates.value = JSON.parse(JSON.stringify(data.theoreticalCullRates))
-      originalTheoreticalCullRates.value = JSON.parse(JSON.stringify(data.theoreticalCullRates))
-      localCarcassWeights.value = JSON.parse(JSON.stringify(data.carcassWeights))
-      originalCarcassWeights.value = JSON.parse(JSON.stringify(data.carcassWeights))
-      localForecastGrowthRates.value = JSON.parse(JSON.stringify(data.forecastGrowthRates))
-      originalForecastGrowthRates.value = JSON.parse(JSON.stringify(data.forecastGrowthRates))
+      // 安全赋值：API 可能返回 undefined 或缺少字段
+      const safeClone = (v: unknown) =>
+        v != null ? JSON.parse(JSON.stringify(v)) : {}
+      localTheoreticalCullRates.value = safeClone(data?.theoreticalCullRates)
+      originalTheoreticalCullRates.value = safeClone(data?.theoreticalCullRates)
+      localCarcassWeights.value = safeClone(data?.carcassWeights)
+      originalCarcassWeights.value = safeClone(data?.carcassWeights)
+      localForecastGrowthRates.value = safeClone(data?.forecastGrowthRates)
+      originalForecastGrowthRates.value = safeClone(data?.forecastGrowthRates)
     } catch (err) {
       console.error('[ChinaBeefSection] fetchConfig failed:', err)
     }

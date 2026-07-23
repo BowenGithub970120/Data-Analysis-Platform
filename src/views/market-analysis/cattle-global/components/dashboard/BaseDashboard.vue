@@ -112,6 +112,7 @@
     | GlobalAggregatedData
     | ShippingDashboardData
     | ShippingDashboardDataV2
+    | null
 
   defineOptions({ name: 'BaseDashboard' })
 

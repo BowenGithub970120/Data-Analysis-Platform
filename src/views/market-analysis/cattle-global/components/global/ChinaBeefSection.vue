@@ -171,7 +171,7 @@
   })
 
   // ── 数据处理 composable ──
-  const chinaTable = computed(() => props.data?.chinaTable)
+  const chinaTable = computed(() => props.data?.chinaTable ?? null)
   const filteredYearsRef = computed(() => props.filteredYears)
 
   const { years, activeRows, tabsWithCount } = useChinaBeefData({

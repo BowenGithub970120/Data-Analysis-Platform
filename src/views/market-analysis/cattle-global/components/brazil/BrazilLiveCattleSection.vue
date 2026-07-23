@@ -77,7 +77,7 @@
   import { makeTooltipFormatter, formatXAxisDate } from '@/utils/cattle-global/date-format'
 
   const props = defineProps<{
-    data: BrazilAggregatedData
+    data: BrazilAggregatedData | null
     open: boolean
   }>()
 
@@ -250,7 +250,8 @@
   })
 
   defineExpose({
-    initB3DefaultMonth(data: BrazilAggregatedData) {
+    initB3DefaultMonth(data: BrazilAggregatedData | null) {
+      if (!data) return
       if (data.b3ContinuousByMonth?.length > 0) {
         let best = data.b3ContinuousByMonth[0]
         let bestVol = best.volume.reduce((sum: number, p: any) => sum + p.value, 0)

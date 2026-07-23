@@ -51,7 +51,7 @@
   defineOptions({ name: 'CountryDashboard' })
 
   const props = defineProps<{
-    data: CountryAggregatedData
+    data: CountryAggregatedData | null
     countryId: string
     loading: boolean
     error: string | null
