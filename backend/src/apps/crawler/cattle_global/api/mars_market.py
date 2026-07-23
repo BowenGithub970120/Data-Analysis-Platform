@@ -231,3 +231,113 @@ async def get_feedlot_cost(
             total=len(data),
         ),
     )
+
+
+# ━━━ 直接屠宰牛交易（v2.1 新增） ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+class DirectSlaughterData(BaseModel):
+    """直接屠宰牛交易数据容器。"""
+
+    items: list[dict[str, Any]] = Field(default_factory=list)
+    series: dict[str, list[dict[str, Any]]] = Field(default_factory=dict)
+    categories: list[str] = Field(default_factory=list)
+    total: int = 0
+
+
+@router.get("/direct-slaughter")
+async def get_direct_slaughter(
+    start: str | None = Query(None, description="起始日期（YYYY-MM-DD）"),
+    end: str | None = Query(None, description="结束日期（YYYY-MM-DD）"),
+    category: str | None = Query(None, description="类别筛选"),
+) -> ApiResponse[DirectSlaughterData]:
+    """查询 USDA MARS Direct Slaughter 直接屠宰牛交易数据。
+
+    返回按类别分组的交易价格序列（$/cwt）、头数和均重。
+
+    数据来源：mars_direct_slaughter 表（cattle_usa.db）。
+    """
+    data = _db.get_direct_slaughter(start=start, end=end, category=category)
+
+    series_map: dict[str, list[dict[str, Any]]] = {}
+    categories: set[str] = set()
+    for item in data:
+        cat = item["category"]
+        categories.add(cat)
+        if cat not in series_map:
+            series_map[cat] = []
+        series_map[cat].append(
+            {
+                "date": item["report_date"],
+                "price": item["price_dollars_per_cwt"],
+                "head_count": item["head_count"],
+                "avg_weight_lbs": item["avg_weight_lbs"],
+                "price_type": item["price_type"],
+                "change_prev_week": item.get("change_prev_week"),
+                "change_prev_year": item.get("change_prev_year"),
+            }
+        )
+
+    return ApiResponse(
+        success=True,
+        data=DirectSlaughterData(
+            items=data,
+            series={cat: series_map[cat] for cat in sorted(categories)},
+            categories=sorted(categories),
+            total=len(data),
+        ),
+    )
+
+
+# ━━━ 每日活牛交易汇总（v2.1 新增） ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+class DailySummaryData(BaseModel):
+    """每日活牛交易汇总数据容器。"""
+
+    items: list[dict[str, Any]] = Field(default_factory=list)
+    series: dict[str, list[dict[str, Any]]] = Field(default_factory=dict)
+    states: list[str] = Field(default_factory=list)
+    total: int = 0
+
+
+@router.get("/daily-summary")
+async def get_daily_summary(
+    start: str | None = Query(None, description="起始日期（YYYY-MM-DD）"),
+    end: str | None = Query(None, description="结束日期（YYYY-MM-DD）"),
+    state: str | None = Query(None, description="州筛选"),
+) -> ApiResponse[DailySummaryData]:
+    """查询 USDA MARS Daily Summary 每日活牛交易汇总数据。
+
+    返回按州分组的日交易头数、均价（$/cwt）和均重。
+
+    数据来源：mars_daily_summary 表（cattle_usa.db）。
+    """
+    data = _db.get_daily_summary(start=start, end=end, state=state)
+
+    series_map: dict[str, list[dict[str, Any]]] = {}
+    states: set[str] = set()
+    for item in data:
+        st = item["state"]
+        states.add(st)
+        if st not in series_map:
+            series_map[st] = []
+        series_map[st].append(
+            {
+                "date": item["report_date"],
+                "category": item["category"],
+                "head_count": item["head_count"],
+                "avg_price": item["avg_price_dollars_per_cwt"],
+                "avg_weight_lbs": item["avg_weight_lbs"],
+            }
+        )
+
+    return ApiResponse(
+        success=True,
+        data=DailySummaryData(
+            items=data,
+            series={st: series_map[st] for st in sorted(states)},
+            states=sorted(states),
+            total=len(data),
+        ),
+    )

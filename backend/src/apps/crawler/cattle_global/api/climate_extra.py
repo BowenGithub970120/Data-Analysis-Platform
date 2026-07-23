@@ -212,9 +212,13 @@ async def get_cftc_cot(
         sql = f"""
             SELECT report_date, commodity_code, commodity_name,
                    managed_money_long, managed_money_short,
+                   managed_money_spread,
                    prod_merc_long, prod_merc_short,
                    other_rept_long, other_rept_short,
-                   total_long, total_short
+                   total_long, total_short,
+                   open_interest, change_oi,
+                   conc_gross_le4_long, conc_gross_se4_short,
+                   report_type, source_report
             FROM cftc_cot
             WHERE {" AND ".join(where)}
             ORDER BY report_date ASC

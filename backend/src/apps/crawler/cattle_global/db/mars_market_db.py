@@ -372,3 +372,183 @@ class MarsMarketDB:
             return []
         finally:
             conn.close()
+
+    # ━━━ 直接屠宰牛交易（v2.1 新增） ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    def get_direct_slaughter(
+        self,
+        start: str | None = None,
+        end: str | None = None,
+        category: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """查询直接屠宰牛交易数据（mars_direct_slaughter 表）。
+
+        Args:
+            start: 起始日期（YYYY-MM-DD）
+            end: 结束日期（YYYY-MM-DD）
+            category: 类别筛选（可选）
+
+        Returns:
+            [
+                {
+                    "report_date": "2024-01-05",
+                    "category": "Live Steer",
+                    "price_type": "Negotiated",
+                    "price_dollars_per_cwt": 175.50,
+                    "head_count": 12000,
+                    "avg_weight_lbs": 1450,
+                    "change_prev_week": -2.50,
+                    "change_prev_year": 8.00,
+                },
+                ...
+            ]
+        """
+        conn = _get_connection()
+        try:
+            cur = conn.cursor()
+
+            where_clauses: list[str] = []
+            params: list[Any] = []
+
+            if start:
+                where_clauses.append("report_date >= ?")
+                params.append(start)
+            if end:
+                where_clauses.append("report_date <= ?")
+                params.append(end)
+            if category:
+                where_clauses.append("category = ?")
+                params.append(category)
+
+            where_sql = " AND ".join(where_clauses) if where_clauses else "1=1"
+
+            cur.execute(
+                f"""
+                SELECT
+                    report_date,
+                    category,
+                    price_type,
+                    price_dollars_per_cwt,
+                    head_count,
+                    avg_weight_lbs,
+                    change_prev_week,
+                    change_prev_year
+                FROM mars_direct_slaughter
+                WHERE {where_sql}
+                ORDER BY report_date, category, price_type
+                """,
+                params,
+            )
+            rows = cur.fetchall()
+
+            results: list[dict[str, Any]] = []
+            for row in rows:
+                results.append(
+                    {
+                        "report_date": row["report_date"],
+                        "category": row["category"] or "",
+                        "price_type": row["price_type"] or "",
+                        "price_dollars_per_cwt": float(row["price_dollars_per_cwt"] or 0),
+                        "head_count": int(row["head_count"] or 0),
+                        "avg_weight_lbs": float(row["avg_weight_lbs"] or 0),
+                        "change_prev_week": float(row["change_prev_week"] or 0)
+                        if row["change_prev_week"] is not None
+                        else None,
+                        "change_prev_year": float(row["change_prev_year"] or 0)
+                        if row["change_prev_year"] is not None
+                        else None,
+                    }
+                )
+
+            return results
+
+        except sqlite3.OperationalError as exc:
+            logger.warning("Failed to query mars_direct_slaughter: %s", exc)
+            return []
+        finally:
+            conn.close()
+
+    # ━━━ 每日活牛交易汇总（v2.1 新增） ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    def get_daily_summary(
+        self,
+        start: str | None = None,
+        end: str | None = None,
+        state: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """查询每日活牛交易汇总数据（mars_daily_summary 表）。
+
+        Args:
+            start: 起始日期（YYYY-MM-DD）
+            end: 结束日期（YYYY-MM-DD）
+            state: 州筛选（可选）
+
+        Returns:
+            [
+                {
+                    "report_date": "2024-01-05",
+                    "category": "Slaughter Cattle",
+                    "state": "TX",
+                    "head_count": 8500,
+                    "avg_price_dollars_per_cwt": 178.25,
+                    "avg_weight_lbs": 1420,
+                },
+                ...
+            ]
+        """
+        conn = _get_connection()
+        try:
+            cur = conn.cursor()
+
+            where_clauses: list[str] = []
+            params: list[Any] = []
+
+            if start:
+                where_clauses.append("report_date >= ?")
+                params.append(start)
+            if end:
+                where_clauses.append("report_date <= ?")
+                params.append(end)
+            if state:
+                where_clauses.append("state = ?")
+                params.append(state)
+
+            where_sql = " AND ".join(where_clauses) if where_clauses else "1=1"
+
+            cur.execute(
+                f"""
+                SELECT
+                    report_date,
+                    category,
+                    state,
+                    head_count,
+                    avg_price_dollars_per_cwt,
+                    avg_weight_lbs
+                FROM mars_daily_summary
+                WHERE {where_sql}
+                ORDER BY report_date, category, state
+                """,
+                params,
+            )
+            rows = cur.fetchall()
+
+            results: list[dict[str, Any]] = []
+            for row in rows:
+                results.append(
+                    {
+                        "report_date": row["report_date"],
+                        "category": row["category"] or "",
+                        "state": row["state"] or "",
+                        "head_count": int(row["head_count"] or 0),
+                        "avg_price_dollars_per_cwt": float(row["avg_price_dollars_per_cwt"] or 0),
+                        "avg_weight_lbs": float(row["avg_weight_lbs"] or 0),
+                    }
+                )
+
+            return results
+
+        except sqlite3.OperationalError as exc:
+            logger.warning("Failed to query mars_daily_summary: %s", exc)
+            return []
+        finally:
+            conn.close()

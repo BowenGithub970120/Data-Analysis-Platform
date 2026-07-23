@@ -82,6 +82,9 @@ from backend.src.apps.crawler.cattle_global.api.grace import (
 from backend.src.apps.crawler.cattle_global.api.mars_market import (
     router as mars_market_router,
 )
+from backend.src.apps.crawler.cattle_global.api.ams_lmr import (
+    router as ams_lmr_router,
+)
 from backend.src.apps.crawler.cattle_global.api.nass_cattle_inventory import (
     router as nass_cattle_inventory_router,
 )
@@ -176,6 +179,7 @@ router.include_router(climate_extra_router)
 router.include_router(balance_sheet_admin_router)
 router.include_router(balance_sheet_router)
 router.include_router(mars_market_router)
+router.include_router(ams_lmr_router, prefix="/ams-lmr")
 router.include_router(cold_storage_router, prefix="/cold-storage")
 router.include_router(usda_market_price_router)
 router.include_router(cost_benefit_router)

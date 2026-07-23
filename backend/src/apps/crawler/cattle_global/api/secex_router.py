@@ -99,3 +99,91 @@ async def secex_trade_summary(
     except Exception as exc:
         logger.exception("SECEX trade-summary 查询失败")
         return ApiResponse(success=False, data={"data": []}, error=str(exc))
+
+
+@router.get("/trade-detail")
+async def secex_trade_detail(
+    country: str = Query("brazil", description="国家标识（目前仅支持 brazil）"),
+    date_start: str | None = Query(None, description="起始月份（YYYY-MM）"),
+    date_end: str | None = Query(None, description="结束月份（YYYY-MM）"),
+    hs6: str | None = Query(None, description="HS6 编码筛选"),
+    flow: str | None = Query(None, description="流向筛选: Export | Import"),
+    limit: int = Query(10000, description="返回行数上限", ge=1, le=100000),
+    offset: int = Query(0, description="偏移量", ge=0),
+) -> ApiResponse[dict[str, Any]]:
+    """查询 SECEX 贸易明细数据（含 NCM 8 位、州、运输方式、重量、运费等）。
+
+    与 /trade-summary 不同，本端点返回原始明细字段（非聚合），
+    适用于下钻分析和明细表展示。
+
+    Args:
+        country: 国家标识
+        date_start: 起始月份
+        date_end: 结束月份
+        hs6: HS6 编码筛选
+        flow: 流向筛选
+        limit: 行数上限
+        offset: 偏移量
+
+    Returns:
+        { success: true, data: { data: [...], total: N } }
+    """
+    if country != "brazil":
+        return ApiResponse(
+            success=False,
+            data={"data": [], "total": 0},
+            error=f"不支持的国家: {country}",
+        )
+
+    try:
+        db_path = _get_db_path()
+    except FileNotFoundError as e:
+        return ApiResponse(success=False, data={"data": [], "total": 0}, error=str(e))
+
+    try:
+        conn = sqlite3.connect(db_path)
+        conn.row_factory = sqlite3.Row
+        cur = conn.cursor()
+
+        where_clauses: list[str] = []
+        params: list[Any] = []
+
+        if date_start:
+            where_clauses.append("period >= ?")
+            params.append(date_start)
+        if date_end:
+            where_clauses.append("period <= ?")
+            params.append(date_end)
+        if hs6:
+            where_clauses.append("hs6 = ?")
+            params.append(hs6)
+        if flow:
+            where_clauses.append("flow_es = ?")
+            params.append(flow)
+
+        where_sql = " AND ".join(where_clauses) if where_clauses else "1=1"
+
+        # 查总数
+        cur.execute(f"SELECT COUNT(*) as cnt FROM secex_trade WHERE {where_sql}", params)
+        total = cur.fetchone()["cnt"]
+
+        # 查明细
+        sql = f"""
+            SELECT period, hs6, ncm, flow_es AS flow, flow_zh,
+                   state_es, transport_es, customs_office_es,
+                   value_usd, weight_kg, qty_stat,
+                   freight_usd, insurance_usd
+            FROM secex_trade
+            WHERE {where_sql}
+            ORDER BY period DESC, hs6, ncm
+            LIMIT ? OFFSET ?
+        """
+        cur.execute(sql, params + [limit, offset])
+        rows: list[dict[str, Any]] = [dict(r) for r in cur.fetchall()]
+        conn.close()
+
+        return ApiResponse(success=True, data={"data": rows, "total": total})
+
+    except Exception as exc:
+        logger.exception("SECEX trade-detail 查询失败")
+        return ApiResponse(success=False, data={"data": [], "total": 0}, error=str(exc))

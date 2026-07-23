@@ -68,12 +68,78 @@
       contractPoints
     }
 
-    return buildB3ContinuousChart(
+    const baseOption = buildB3ContinuousChart(
       group,
       { frequency: '日度', source: 'SCFIS', unit: '指数点' },
       '指数点',
       '手'
     )
+
+    if (!baseOption) return null
+
+    // 叠加 settle（结算价）虚线
+    const settleData = sorted
+      .filter((p) => p.settle != null)
+      .map((p) => [p.tradeDate, p.settle as number] as [string, number])
+
+    const openInterestData = sorted
+      .filter((p) => p.openInterest != null)
+      .map((p) => [p.tradeDate, p.openInterest] as [string, number])
+
+    if (settleData.length > 0 || openInterestData.length > 0) {
+      const seriesArr = Array.isArray((baseOption as any).series)
+        ? [...(baseOption as any).series]
+        : []
+
+      if (settleData.length > 0) {
+        seriesArr.push({
+          name: '结算价',
+          type: 'line',
+          data: settleData,
+          smooth: false,
+          lineStyle: { type: 'dashed', width: 1.5, color: '#e6b422' },
+          itemStyle: { color: '#e6b422' },
+          symbol: 'none',
+          yAxisIndex: 0,
+          z: 1
+        })
+      }
+
+      if (openInterestData.length > 0) {
+        seriesArr.push({
+          name: '持仓量(手)',
+          type: 'line',
+          data: openInterestData,
+          smooth: false,
+          lineStyle: { width: 1.5, color: '#67c23a' },
+          itemStyle: { color: '#67c23a' },
+          symbol: 'none',
+          yAxisIndex: 2,
+          z: 1
+        })
+
+        // 确保第三根 y 轴存在
+        const yAxisArr = Array.isArray((baseOption as any).yAxis)
+          ? [...(baseOption as any).yAxis]
+          : [(baseOption as any).yAxis]
+        if (yAxisArr.length < 3) {
+          yAxisArr.push({
+            type: 'value',
+            name: '持仓量(手)',
+            nameTextStyle: { color: '#67c23a' },
+            axisLabel: { color: '#67c23a' },
+            splitLine: { show: false },
+            position: 'right',
+            offset: 60
+          })
+          ;(baseOption as any).yAxis = yAxisArr
+        }
+      }
+
+      ;(baseOption as any).series = seriesArr
+    }
+
+    return baseOption
   })
 </script>
 
