@@ -53,12 +53,23 @@
       </ElSpace>
 
       <ElSpace wrap>
-        <ElButton type="danger" plain :disabled="!namespaceFilter" @click="handleClearNamespace">
+        <AuthButton
+          type="danger"
+          plain
+          perm="monitor:cache:clear-namespace"
+          :disabled="!namespaceFilter"
+          @click="handleClearNamespace"
+        >
           清除命名空间
-        </ElButton>
-        <ElButton type="danger" :loading="clearing" @click="handleClearAll">
+        </AuthButton>
+        <AuthButton
+          type="danger"
+          perm="monitor:cache:clear-all"
+          :loading="clearing"
+          @click="handleClearAll"
+        >
           清空全部缓存
-        </ElButton>
+        </AuthButton>
         <ElButton :loading="loading" @click="refreshData">
           <ElIcon><Refresh /></ElIcon>
         </ElButton>
@@ -103,6 +114,7 @@
 <script setup lang="tsx">
   import { ElMessageBox, ElTag, ElMessage } from 'element-plus'
   import { Refresh } from '@element-plus/icons-vue'
+  import AuthButton from '@/components/AuthButton.vue'
   import type { ColumnOption } from '@/types'
   import cacheApi, { type CacheStats, type CacheKeyItem } from '@/api/monitor/cache'
 

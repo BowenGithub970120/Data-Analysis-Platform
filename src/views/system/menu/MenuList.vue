@@ -36,17 +36,24 @@
       @refresh="$emit('refresh')"
     >
       <template #left>
-        <ElButton v-ripple type="primary" :loading="syncing" @click="$emit('checkAndSync')">
+        <AuthButton
+          v-ripple
+          type="primary"
+          perm="iam:menu:sync"
+          :loading="syncing"
+          @click="$emit('checkAndSync')"
+        >
           <template #icon>
             <ArtSvgIcon icon="ri:refresh-line" />
           </template>
           检查并同步
-        </ElButton>
-        <ElButton
+        </AuthButton>
+        <AuthButton
           v-if="isFromFrontendRoutes"
           v-ripple
           type="success"
           plain
+          perm="iam:menu:view-db"
           :loading="loadingDatabase"
           @click="$emit('loadFromDatabase')"
         >
@@ -54,14 +61,23 @@
             <ArtSvgIcon icon="ri:database-2-line" />
           </template>
           查看数据库菜单
-        </ElButton>
-        <ElButton v-else v-ripple type="info" plain @click="$emit('loadFrontendRoutes')">
+        </AuthButton>
+        <AuthButton
+          v-else
+          v-ripple
+          type="info"
+          plain
+          perm="iam:menu:view-frontend"
+          @click="$emit('loadFrontendRoutes')"
+        >
           <template #icon>
             <ArtSvgIcon icon="ri:code-line" />
           </template>
           查看前端路由
-        </ElButton>
-        <ElButton v-ripple type="primary" plain @click="$emit('addMenu')"> 添加菜单 </ElButton>
+        </AuthButton>
+        <AuthButton v-ripple type="primary" plain action="add" @click="$emit('addMenu')">
+          添加菜单
+        </AuthButton>
         <ElButton v-ripple @click="$emit('toggleExpand')">
           {{ isExpanded ? '收起' : '展开' }}
         </ElButton>
@@ -204,6 +220,7 @@
   import { ref } from 'vue'
   import { formatMenuTitle } from '@/utils/router'
   import ArtButtonTable from '@/components/core/forms/art-button-table/index.vue'
+  import AuthButton from '@/components/AuthButton.vue'
   import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue'
   import type { AppRouteRecord } from '@/types/router'
 

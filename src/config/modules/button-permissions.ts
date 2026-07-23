@@ -358,6 +358,14 @@ const BUTTON_PERMISSION_CONFIG: UnifiedButtonPermissionModule[] = [
           { key: 'article:recycle:restore', label: '恢复文章', icon: 'ri:arrow-go-back-line' },
           { key: 'article:recycle:delete', label: '永久删除', icon: 'ri:delete-bin-line' }
         ]
+      },
+      {
+        key: 'article:detail',
+        label: '文章详情',
+        buttons: [
+          { key: 'article:detail:edit', label: '编辑文章', icon: 'ri:edit-line' },
+          { key: 'article:detail:export-pdf', label: '导出PDF', icon: 'ri:file-pdf-line' }
+        ]
       }
     ]
   },
@@ -397,6 +405,12 @@ const BUTTON_PERMISSION_CONFIG: UnifiedButtonPermissionModule[] = [
           { key: 'iam:menu:edit', label: '编辑菜单', icon: 'ri:edit-line' },
           { key: 'iam:menu:delete', label: '删除菜单', icon: 'ri:delete-bin-line' },
           { key: 'iam:menu:sync', label: '同步菜单', icon: 'ri:refresh-line' },
+          { key: 'iam:menu:view-db', label: '查看数据库菜单', icon: 'ri:database-2-line' },
+          {
+            key: 'iam:menu:view-frontend',
+            label: '查看前端路由',
+            icon: 'ri:code-line'
+          },
           { key: 'iam:menu:operation', label: '操作列', icon: 'ri:menu-line' }
         ]
       },
@@ -425,10 +439,17 @@ const BUTTON_PERMISSION_CONFIG: UnifiedButtonPermissionModule[] = [
         key: 'system:crawler-console',
         label: '爬虫控制台',
         buttons: [
+          { key: 'system:crawler-console:start', label: '启动爬虫', icon: 'ri:play-line' },
+          { key: 'system:crawler-console:stop', label: '停止爬虫', icon: 'ri:stop-line' },
+          { key: 'system:crawler-console:refresh', label: '刷新', icon: 'ri:refresh-line' },
+          { key: 'system:crawler-console:fetch-all', label: '获取全部', icon: 'ri:download-line' },
+          { key: 'system:crawler-console:config', label: '配置', icon: 'ri:settings-line' },
+          { key: 'system:crawler-console:control', label: '控制', icon: 'ri:remote-control-line' },
+          { key: 'system:crawler-console:auth', label: '认证', icon: 'ri:key-2-line' },
+          { key: 'system:crawler-console:sync', label: '同步', icon: 'ri:refresh-line' },
           { key: 'system:crawler-console:manage', label: '管理', icon: 'ri:settings-line' },
           { key: 'system:crawler-console:edit', label: '编辑', icon: 'ri:edit-line' },
           { key: 'system:crawler-console:save', label: '保存', icon: 'ri:save-line' },
-          { key: 'system:crawler-console:sync', label: '同步', icon: 'ri:refresh-line' },
           { key: 'system:crawler-console:upload', label: '上传', icon: 'ri:upload-line' },
           { key: 'system:crawler-console:export', label: '导出', icon: 'ri:download-line' },
           { key: 'system:crawler-console:clear', label: '清空', icon: 'ri:delete-bin-line' },
@@ -564,6 +585,40 @@ const BUTTON_PERMISSION_CONFIG: UnifiedButtonPermissionModule[] = [
           { key: 'monitor:system-logs:export', label: '导出日志', icon: 'ri:download-line' },
           { key: 'monitor:system-logs:clear', label: '清空日志', icon: 'ri:delete-bin-line' },
           { key: 'monitor:system-logs:operation', label: '操作列', icon: 'ri:menu-line' }
+        ]
+      },
+      {
+        key: 'monitor:job',
+        label: '定时任务',
+        buttons: [
+          { key: 'monitor:job:add', label: '新建任务', icon: 'ri:add-line' },
+          { key: 'monitor:job:edit', label: '编辑任务', icon: 'ri:edit-line' },
+          { key: 'monitor:job:delete', label: '删除任务', icon: 'ri:delete-bin-line' },
+          { key: 'monitor:job:start', label: '启动任务', icon: 'ri:play-line' },
+          { key: 'monitor:job:pause', label: '暂停任务', icon: 'ri:pause-line' },
+          { key: 'monitor:job:run', label: '立即执行', icon: 'ri:play-circle-line' },
+          {
+            key: 'monitor:job:start-scheduler',
+            label: '启动调度器',
+            icon: 'ri:play-line'
+          },
+          {
+            key: 'monitor:job:stop-scheduler',
+            label: '停止调度器',
+            icon: 'ri:stop-line'
+          }
+        ]
+      },
+      {
+        key: 'monitor:cache',
+        label: '缓存管理',
+        buttons: [
+          {
+            key: 'monitor:cache:clear-namespace',
+            label: '清除命名空间',
+            icon: 'ri:delete-bin-line'
+          },
+          { key: 'monitor:cache:clear-all', label: '清空全部缓存', icon: 'ri:delete-bin-line' }
         ]
       },
       {

@@ -14,24 +14,26 @@
       <ArtTableHeader :loading="loading" @refresh="fetchData">
         <template #left>
           <ElSpace wrap>
-            <ElButton type="primary" @click="handleCreate">新建任务</ElButton>
-            <ElButton
+            <AuthButton type="primary" action="add" @click="handleCreate">新建任务</AuthButton>
+            <AuthButton
               v-if="schedulerStatus === 'stopped'"
               type="success"
+              perm="monitor:job:start-scheduler"
               :loading="schedulerLoading"
               @click="handleToggleScheduler('start')"
             >
               启动调度器
-            </ElButton>
-            <ElButton
+            </AuthButton>
+            <AuthButton
               v-else
               type="danger"
               plain
+              perm="monitor:job:stop-scheduler"
               :loading="schedulerLoading"
               @click="handleToggleScheduler('stop')"
             >
               停止调度器
-            </ElButton>
+            </AuthButton>
           </ElSpace>
         </template>
       </ArtTableHeader>
@@ -77,35 +79,48 @@
         <ElTableColumn label="操作" width="260" fixed="right">
           <template #default="{ row }">
             <ElSpace :size="4" wrap>
-              <ElButton
+              <AuthButton
                 v-if="row.status === 'paused' || row.status === 'pending'"
                 type="success"
                 link
                 size="small"
+                action="start"
                 @click.stop="handleControl(row, 'start')"
-                >启动</ElButton
+                >启动</AuthButton
               >
-              <ElButton
+              <AuthButton
                 v-if="row.status === 'running'"
                 type="warning"
                 link
                 size="small"
+                action="pause"
                 @click.stop="handleControl(row, 'pause')"
-                >暂停</ElButton
+                >暂停</AuthButton
               >
-              <ElButton
+              <AuthButton
                 v-if="row.status === 'running'"
                 type="info"
                 link
                 size="small"
+                perm="monitor:job:run"
                 @click.stop="handleControl(row, 'run')"
-                >立即执行</ElButton
+                >立即执行</AuthButton
               >
-              <ElButton type="primary" link size="small" @click.stop="handleEdit(row)"
-                >编辑</ElButton
+              <AuthButton
+                type="primary"
+                link
+                size="small"
+                action="edit"
+                @click.stop="handleEdit(row)"
+                >编辑</AuthButton
               >
-              <ElButton type="danger" link size="small" @click.stop="handleDelete(row)"
-                >删除</ElButton
+              <AuthButton
+                type="danger"
+                link
+                size="small"
+                action="delete"
+                @click.stop="handleDelete(row)"
+                >删除</AuthButton
               >
             </ElSpace>
           </template>
@@ -182,6 +197,7 @@
   } from 'element-plus'
   import { schedulerApi, type ScheduledTask, type TaskLog } from '@/api/system/scheduler'
   import ArtTableHeader from '@/components/core/tables/art-table-header/index.vue'
+  import AuthButton from '@/components/AuthButton.vue'
   import TaskFormDialog from './modules/task-form-dialog.vue'
   import dayjs from 'dayjs'
 

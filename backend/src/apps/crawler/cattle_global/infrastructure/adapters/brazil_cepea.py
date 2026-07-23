@@ -106,7 +106,7 @@ async def fetch_brazil_cepea(source_db_path: str) -> dict:
         async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
             for src in CEPEA_URLS:
                 key = src["key"]
-                table_name = src["table"]
+                _table_name = src["table"]
 
                 cur = conn.execute(
                     "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
@@ -196,9 +196,7 @@ def _extract_xls_url(html: str, base_url: str) -> str | None:
     return None
 
 
-def _parse_cepea_xls(
-    data: bytes, source_key: str, product: str = "", category: str = "cattle"
-) -> list[dict[str, Any]]:
+def _parse_cepea_xls(data: bytes, source_key: str, product: str = "", category: str = "cattle") -> list[dict[str, Any]]:
     """解析 CEPEA XLS 数据。
 
     Args:
@@ -267,13 +265,15 @@ def _parse_cepea_xls(
             val = row_data[vc]
             if not pd.isna(val):
                 try:
-                    rows.append({
-                        "date": date_str,
-                        "product": product,
-                        "category": category,
-                        "value": float(val),
-                        "unit": None,
-                    })
+                    rows.append(
+                        {
+                            "date": date_str,
+                            "product": product,
+                            "category": category,
+                            "value": float(val),
+                            "unit": None,
+                        }
+                    )
                 except (ValueError, TypeError):
                     continue
 
@@ -303,16 +303,12 @@ def _insert_cepea_precos(conn: sqlite3.Connection, rows: list[dict]) -> int:
 
 def _migrate_cepea_precos(conn: sqlite3.Connection) -> None:
     """将旧表 cepea_cattle_price 的数据迁移到 cepea_precos。"""
-    cur = conn.execute(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name='cepea_cattle_price'"
-    )
+    cur = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='cepea_cattle_price'")
     if not cur.fetchone():
         return
 
     # 检查 cepea_precos 是否已有活牛价格数据
-    cur2 = conn.execute(
-        "SELECT COUNT(*) FROM cepea_precos WHERE product='Boi Gordo'"
-    )
+    cur2 = conn.execute("SELECT COUNT(*) FROM cepea_precos WHERE product='Boi Gordo'")
     if cur2.fetchone()[0] > 0:
         logger.info("CEPEA migration: cepea_precos already has Boi Gordo data, skip")
         return

@@ -15,14 +15,18 @@
             <span class="header-title">文章详情</span>
           </div>
           <div class="flex items-center gap-2">
-            <ElButton v-if="canEdit" type="primary" @click="handleEdit">
+            <ElButton v-if="canEdit" v-auth="'article:edit'" type="primary" @click="handleEdit">
               <ArtSvgIcon icon="ri:edit-line" class="mr-1" />
               编辑
             </ElButton>
-            <ElButton :loading="exporting" @click="handleExportPDF">
+            <AuthButton
+              perm="article:detail:export-pdf"
+              :loading="exporting"
+              @click="handleExportPDF"
+            >
               <ArtSvgIcon icon="ri:file-pdf-line" class="mr-1" />
               导出PDF
-            </ElButton>
+            </AuthButton>
           </div>
         </div>
       </template>
@@ -123,6 +127,7 @@
     type ArticleComment
   } from '@/api/beef/article-sqlite'
   import { useUserStore } from '@/store/modules/user'
+  import AuthButton from '@/components/AuthButton.vue'
   import ArticleComments from './components/ArticleComments.vue'
 
   defineOptions({ name: 'ArticleDetail' })

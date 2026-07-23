@@ -7,7 +7,9 @@
       <ArtTableHeader v-model:columns="columnChecks" :loading="loading" @refresh="refreshData">
         <template #left>
           <ElSpace wrap>
-            <ElButton v-ripple type="primary" plain @click="handleAdd">新增部门</ElButton>
+            <AuthButton v-ripple type="primary" plain action="add" @click="handleAdd"
+              >新增部门</AuthButton
+            >
             <ElButton v-ripple @click="handleExpandAll">展开/折叠</ElButton>
           </ElSpace>
         </template>
@@ -36,6 +38,7 @@
   import DepartmentDialog from './modules/department-dialog.vue'
   import { fetchDepartmentsList, deleteDepartment, type Department } from '@/api/system/monitor'
   import ArtButtonTable from '@/components/core/forms/art-button-table/index.vue'
+  import AuthButton from '@/components/AuthButton.vue'
   import DictTag from '@/components/common/DictTag.vue'
   import { ElMessageBox } from '@/utils/element'
   import { type ColumnOption } from '@/types'

@@ -9,7 +9,14 @@
           <ArtTableHeader :loading="categoryLoading" @refresh="loadCategories">
             <template #left>
               <ElSpace wrap>
-                <ElButton v-ripple type="primary" @click="handleAddCategory"> 新增分类 </ElButton>
+                <AuthButton
+                  v-ripple
+                  type="primary"
+                  perm="article:category:add"
+                  @click="handleAddCategory"
+                >
+                  新增分类
+                </AuthButton>
               </ElSpace>
             </template>
           </ArtTableHeader>
@@ -32,7 +39,9 @@
           <ArtTableHeader :loading="tagLoading" @refresh="loadTags">
             <template #left>
               <ElSpace wrap>
-                <ElButton v-ripple type="primary" @click="handleAddTag"> 新增标签 </ElButton>
+                <AuthButton v-ripple type="primary" perm="article:tag:add" @click="handleAddTag">
+                  新增标签
+                </AuthButton>
               </ElSpace>
             </template>
           </ArtTableHeader>
@@ -66,6 +75,7 @@
   import { ref, onMounted, h } from 'vue'
   import { ElMessage, ElMessageBox, ElTag } from 'element-plus'
   import ArtButtonTable from '@/components/core/forms/art-button-table/index.vue'
+  import AuthButton from '@/components/AuthButton.vue'
   import {
     fetchArticleCategories,
     deleteCategory,
