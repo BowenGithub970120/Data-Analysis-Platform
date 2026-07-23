@@ -14,7 +14,7 @@
     <!-- A1：FAO 牛肉产业生产者价格 (USD/tonne) -->
     <ChartTableCard
       v-if="faoPriceUsdOption"
-      title="牛肉生产者价格（FAO）"
+      title="牛肉生产者价格"
       :meta="{ frequency: '年度', source: 'FAO', unit: 'USD/tonne' }"
       :option="faoPriceUsdOption"
       height="360px"

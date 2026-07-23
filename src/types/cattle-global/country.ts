@@ -468,6 +468,10 @@ export interface CountryAggregatedData {
     agridataCarcassPrices?: PriceSeries[]
     /** Agridata EU 谷物价格（27 成员国堆积图，仅 europe 有值） */
     agridataCereals?: PriceSeries[]
+    /** AMS LMR 活牛价格（仅 USA 有值） */
+    amsLmrCattlePrices?: AmsLmrCattlePricePoint[]
+    /** AMS LMR 盒装牛肉价格（仅 USA 有值） */
+    amsLmrBoxedBeef?: AmsLmrBoxedBeefPoint[]
   }
 }
 
@@ -524,6 +528,46 @@ export interface NdviPoint {
   gwetprof: number
   evland: number
   t2m: number
+}
+
+/** AMS LMR 活牛价格数据点 */
+export interface AmsLmrCattlePricePoint {
+  date: string
+  /** 质量等级: Prime/Choice/Select */
+  quality_grade: string
+  /** 体重范围 */
+  weight_range: string
+  /** 交易类型 */
+  trade_type: string
+  /** 价格类型 */
+  price_type: string
+  /** 均价($/cwt) */
+  avg_price_cwt: number
+  /** 平均屠宰率(%) */
+  avg_dress_pct: number
+  /** 头数 */
+  head_count: number
+  /** 地区 */
+  region: string
+}
+
+/** AMS LMR 盒装牛肉价格数据点 */
+export interface AmsLmrBoxedBeefPoint {
+  date: string
+  /** 质量等级 */
+  quality_grade: string
+  /** 切割类型 */
+  cut_type: string
+  /** 装运量 */
+  load_count: number
+  /** 均价($/cwt) */
+  avg_price_cwt: number
+  /** 周环比变化 */
+  change_prev_week: number
+  /** 同比变化 */
+  change_prev_year: number
+  /** 地区 */
+  region: string
 }
 
 /** MARS Boxed Beef 分割肉价格数据点 */
@@ -669,6 +713,8 @@ export interface USAExtendedData {
   coldStorage?: ColdStoragePoint[] | null
   /** 美国干旱监测 D0-D4 六级数据 */
   droughtMonitor?: DroughtMonitorPoint[] | null
+  /** 干旱监测数据别名（供 USAFeedComposite.drought 消费，由 loader 从 droughtMonitor 映射） */
+  drought?: DroughtMonitorPoint[] | null
   /** MARS P1 市场深度（Weekly Slaughter / Feedlot Cost） */
   marketDepth?: {
     weeklySlaughter?: WeeklySlaughterPoint[] | null
@@ -682,6 +728,10 @@ export interface USAExtendedData {
   nassCattleInventory?: NassCattleInventoryPoint[] | null
   /** 谷物期货数据（玉米/小麦/大豆，从 climate.db 拉取，供 USAFeedComposite 使用） */
   grainFutures?: GrainFuturesSeries[]
+  /** AMS LMR 活牛价格 */
+  amsLmrCattlePrices?: AmsLmrCattlePricePoint[] | null
+  /** AMS LMR 盒装牛肉价格 */
+  amsLmrBoxedBeef?: AmsLmrBoxedBeefPoint[] | null
 }
 
 /** COMTRADE 贸易流向数据点（桑基图用） */

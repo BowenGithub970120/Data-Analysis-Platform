@@ -49,6 +49,8 @@ const API = {
   NASS_CATTLE_INVENTORY: '/nass-cattle-inventory/',
   OECD_MEAT: '/oecd/meat-consumption',
   OECD_FETCH: '/oecd/fetch',
+  /** FAO 供需平衡数据 */
+  FAO_SUPPLY_DEMAND: '/fao/supply-demand',
   WASDE_COMMODITIES: '/wasde/commodities',
   WASDE_METRICS: (commodity: string) => `/wasde/metrics/${commodity}`,
   WASDE_DATA: '/wasde/data',
@@ -62,6 +64,7 @@ const API = {
   GRACE_TREND: (region: string) => `/grace/trend/${region}`,
   // SECEX 月度贸易数据
   SECEX_TRADE_SUMMARY: '/secex/trade-summary',
+  SECEX_TRADE_DETAIL: '/secex/trade-detail',
   // 采样端点
   SAMPLE_USA_NASS: '/usa/nass-cattle-data/sample',
   SAMPLE_EUROPE_MEAT: '/europe/meat-prod/sample',
@@ -705,6 +708,37 @@ export async function fetchOecdData(): Promise<{
   return api.post<{ success: boolean; rows_inserted: number; error?: string }>(API.OECD_FETCH, {})
 }
 
+// ── FAO 供需平衡 API ──────────────────────────────────────────────────────────
+
+import type { FaoSupplyDemandPoint } from '@/types/cattle-global'
+
+/** FAO 供需平衡 API 响应 */
+interface FaoSupplyDemandResponse {
+  success: boolean
+  data: FaoSupplyDemandPoint[]
+}
+
+/**
+ * 获取 FAO 各国牛肉供需平衡数据
+ * GET /api/v1/cattle-global/fao/supply-demand
+ *
+ * @param params - 可选年份范围 { start_year?, end_year? }
+ * @returns FaoSupplyDemandPoint 数组
+ */
+export async function getFaoSupplyDemand(
+  params: { start_year?: number; end_year?: number } = {}
+): Promise<FaoSupplyDemandPoint[]> {
+  const queryParams: Record<string, string | number> = {}
+  if (params.start_year !== undefined) queryParams.start_year = params.start_year
+  if (params.end_year !== undefined) queryParams.end_year = params.end_year
+  const res = await api.get<FaoSupplyDemandResponse>(
+    API.FAO_SUPPLY_DEMAND,
+    buildQuery(params as Record<string, unknown>)
+  )
+  if (!res.success || !res.data) return []
+  return res.data
+}
+
 // ── WASDE 供需报告 API ─────────────────────────────────────────────────────────
 
 import type {
@@ -819,6 +853,176 @@ export async function getSecexTradeSummary(
   )
   if (!res.success || !res.data) return []
   return res.data.data ?? []
+}
+
+// ── SECEX 贸易明细 API ──────────────────────────────────────────────────────────
+
+/** SECEX trade-detail 查询参数 */
+export interface SecexTradeDetailParams {
+  /** NCM 编码（HS8 级别），可选 */
+  ncm?: string
+  /** 巴西州名缩写，可选 */
+  state?: string
+  /** 贸易流向：export | import，可选 */
+  flow?: string
+  /** 起始日期 YYYY-MM-DD，可选 */
+  start_date?: string
+  /** 截止日期 YYYY-MM-DD，可选 */
+  end_date?: string
+  /** 页码，默认 1 */
+  page?: number
+  /** 每页条数，默认 20 */
+  page_size?: number
+}
+
+/** SECEX trade-detail 响应中的单行数据 */
+export interface SecexTradeDetailRow {
+  period: string
+  hs6: string
+  ncm: string
+  flow_es: string
+  flow_zh: string
+  state_es: string
+  transport_es: string
+  customs_office_es: string
+  value_usd: number
+  weight_kg: number
+  qty_stat: number
+  freight_usd: number
+  insurance_usd: number
+}
+
+/** SECEX trade-detail API 分页响应 */
+export interface SecexTradeDetailResponse {
+  rows: SecexTradeDetailRow[]
+  total: number
+  page: number
+  page_size: number
+}
+
+/**
+ * 获取 SECEX 巴西贸易明细数据（分页、可筛选）
+ * GET /api/v1/cattle-global/secex/trade-detail
+ */
+export async function getSecexTradeDetail(
+  params: SecexTradeDetailParams = {}
+): Promise<SecexTradeDetailResponse> {
+  const res = await api.get<ApiResponse<SecexTradeDetailResponse>>(
+    API.SECEX_TRADE_DETAIL,
+    buildQuery(params as Record<string, unknown>)
+  )
+  if (!res.success || !res.data) {
+    return { rows: [], total: 0, page: params.page ?? 1, page_size: params.page_size ?? 20 }
+  }
+  return res.data
+}
+
+// ── US Drought Monitor ───────────────────────────────────────────────────────────
+
+/** 干旱监测数据行（与后端 /us-drought/monitor 返回格式匹配） */
+export interface DroughtMonitorRow {
+  date: string
+  d0: number
+  d1: number
+  d2: number
+  d3: number
+  d4: number
+  none: number
+  population_affected?: number
+  area_sqmi?: number
+  total_area_pct?: number
+}
+
+/** US Drought Monitor API 路径 */
+const DROUGHT = {
+  MONITOR: '/us-drought/monitor'
+} as const
+
+/**
+ * 获取 US Drought Monitor 干旱监测数据（按日期透视）
+ * GET /api/v1/cattle-global/us-drought/monitor
+ *
+ * @param params - 可选日期范围 { start_date?, end_date? }
+ * @returns DroughtMonitorRow 数组
+ */
+export async function getDroughtMonitor(
+  params: { start_date?: string; end_date?: string } = {}
+): Promise<DroughtMonitorRow[]> {
+  const res = await api.get<ApiResponse<DroughtMonitorRow[]>>(
+    DROUGHT.MONITOR,
+    buildQuery(params as Record<string, unknown>)
+  )
+  if (!res.success || !res.data) return []
+  return res.data
+}
+
+// ── AMS LMR 活牛与盒装牛肉价格 API ──────────────────────────────────────────
+
+/** AMS LMR 活牛价格数据行 */
+export interface AmsLmrCattlePriceRow {
+  date: string
+  quality_grade: string
+  weight_range: string
+  trade_type: string
+  price_type: string
+  avg_price_cwt: number
+  avg_dress_pct: number
+  head_count: number
+  region: string
+}
+
+/** AMS LMR 盒装牛肉价格数据行 */
+export interface AmsLmrBoxedBeefRow {
+  date: string
+  quality_grade: string
+  cut_type: string
+  load_count: number
+  avg_price_cwt: number
+  change_prev_week: number
+  change_prev_year: number
+  region: string
+}
+
+/** AMS LMR API 路径 */
+const AMS_LMR = {
+  CATTLE_PRICES: '/ams-lmr/cattle-prices',
+  BOXED_BEEF: '/ams-lmr/boxed-beef'
+} as const
+
+/**
+ * 获取 AMS LMR 活牛价格数据
+ * GET /api/v1/cattle-global/ams-lmr/cattle-prices
+ *
+ * @param params - 可选日期范围 { start_date?, end_date? }
+ * @returns 活牛价格数据数组
+ */
+export async function getAmsLmrCattlePrices(
+  params: { start_date?: string; end_date?: string } = {}
+): Promise<AmsLmrCattlePriceRow[]> {
+  const res = await api.get<ApiResponse<AmsLmrCattlePriceRow[]>>(
+    AMS_LMR.CATTLE_PRICES,
+    buildQuery(params as Record<string, unknown>)
+  )
+  if (!res.success || !res.data) return []
+  return res.data
+}
+
+/**
+ * 获取 AMS LMR 盒装牛肉价格数据
+ * GET /api/v1/cattle-global/ams-lmr/boxed-beef
+ *
+ * @param params - 可选日期范围 { start_date?, end_date? }
+ * @returns 盒装牛肉价格数据数组
+ */
+export async function getAmsLmrBoxedBeef(
+  params: { start_date?: string; end_date?: string } = {}
+): Promise<AmsLmrBoxedBeefRow[]> {
+  const res = await api.get<ApiResponse<AmsLmrBoxedBeefRow[]>>(
+    AMS_LMR.BOXED_BEEF,
+    buildQuery(params as Record<string, unknown>)
+  )
+  if (!res.success || !res.data) return []
+  return res.data
 }
 
 // ── 辅助函数 ────────────────────────────────────────────────────────────────────

@@ -30,7 +30,7 @@
     <!-- C4：零售部位价格（从 ArgentinaDownstream 移入，唯一真正的下游成品价格） -->
     <ChartTableCard
       v-if="c4Option"
-      title="零售部位价格(月度)"
+      title="零售部位价格"
       :meta="{ frequency: '月度', source: 'IPCVA', unit: 'ARS/kg (INDEC 零售)' }"
       :option="c4Option"
       height="380px"

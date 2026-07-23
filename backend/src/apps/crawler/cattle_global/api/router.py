@@ -121,6 +121,9 @@ from backend.src.apps.crawler.cattle_global.api.schemas import (
     StopSourceResponse,
     TableSchemaResponse,
 )
+from backend.src.apps.crawler.cattle_global.api.fao_router import (
+    router as fao_router,
+)
 from backend.src.apps.crawler.cattle_global.api.secex_router import (
     router as secex_router,
 )
@@ -198,6 +201,8 @@ router.include_router(gee_ndvi_router)
 router.include_router(grace_router)
 # SECEX 巴西月度贸易数据
 router.include_router(secex_router)
+# FAO 供需平衡数据
+router.include_router(fao_router)
 # T03: Shipping 海运运价路由（从独立 /api/v1/shipping 迁移至 /api/v1/cattle-global/shipping）
 from backend.src.apps.crawler.cattle_global.shipping.api import excel_router as shipping_excel_router
 from backend.src.apps.crawler.cattle_global.shipping.api import router as shipping_router

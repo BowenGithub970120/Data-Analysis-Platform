@@ -83,7 +83,7 @@ export function useSlaughterCards(
     o.push({
       k: 'u2',
       has: c('slaughterByEspecie'),
-      t: '屠宰按物种（Bovinos，含上年对比）',
+      t: '屠宰按物种（Bovinos）',
       m: M.UY,
       h: '360px',
       o: computed(() => {
@@ -151,7 +151,7 @@ export function useSlaughterCards(
     o.push({
       k: 'u7',
       has: c('slaughterSerieFaena'),
-      t: '屠宰序列（牛，按屠宰场×月，Top 10）',
+      t: '屠宰序列（牛，按屠宰场，Top 10）',
       m: M.UY,
       h: '360px',
       o: computed(() =>
@@ -220,12 +220,10 @@ export function useSlaughterCards(
     o.push({
       k: 'u12',
       has: c('slaughterByDeptPivot'),
-      t: '年度屠宰按省份分布（牛，19 省堆叠，1991-至今）',
+      t: '年度屠宰按省份分布（牛）',
       m: M.UY,
       h: '360px',
-      o: computed(() =>
-        buildStackedBarChart(d.extended.slaughterByDeptPivot, M.UY)
-      )
+      o: computed(() => buildStackedBarChart(d.extended.slaughterByDeptPivot, M.UY))
     })
 
     // a8: USA 屠宰按年
@@ -246,11 +244,11 @@ export function useSlaughterCards(
       )
     })
 
-    // nz1: 周度屠宰（按类型）
+    // nz1: 周度屠宰
     o.push({
       k: 'nz1',
       has: c('nzSlaughterByType'),
-      t: '周度屠宰（按类型）',
+      t: '周度屠宰',
       m: { ...M.NZ, unit: '' },
       h: '360px',
       o: computed(() => {
@@ -261,7 +259,7 @@ export function useSlaughterCards(
         )
         const s = []
         for (const [k, dd] of m) s.push({ name: t(k), data: dd, unit: '头' })
-        return buildMultiLineChart(s.slice(0, 6), '周度屠宰（按类型）')
+        return buildMultiLineChart(s.slice(0, 6), '周度屠宰')
       })
     })
 
@@ -269,7 +267,7 @@ export function useSlaughterCards(
     o.push({
       k: 'nz2',
       has: c('nzSlaughterByTypeAndArea'),
-      t: 'NZL 周度屠宰（按类型）',
+      t: 'NZL 周度屠宰',
       m: { ...M.NZ, unit: '' },
       h: '360px',
       o: computed(() =>
@@ -304,7 +302,7 @@ export function useSlaughterCards(
     o.push({
       k: 'au4',
       has: c('slaughterByAge') && d.extended.slaughterByAge.length > 0 && countryId === 'australia',
-      t: 'AUS 屠宰按牛只类型（4 类）',
+      t: 'AUS 屠宰按牛只类型',
       m: M.AUSM,
       h: '360px',
       o: computed(() => {

@@ -49,18 +49,6 @@
       :option="b8MonthlySummaryOption"
       height="400px"
     >
-      <template #actions>
-        <div v-if="b8LatestKpis.length" class="monthly-summary-kpis">
-          <span
-            v-for="kpi in b8LatestKpis"
-            :key="kpi.label"
-            class="kpi-chip"
-            :class="`kpi-chip--${kpi.trend}`"
-          >
-            {{ kpi.label }}: <strong>{{ kpi.value }}</strong> ARS/kg
-          </span>
-        </div>
-      </template>
     </ChartTableCard>
 
     <!-- B7a 行业结构：母牛占比 -->
@@ -465,14 +453,14 @@
 
   .kpi-chip {
     display: inline-flex;
-    align-items: center;
     gap: 2px;
+    align-items: center;
     padding: 2px 8px;
     font-size: 11px;
-    border-radius: 4px;
-    background: var(--bg-secondary, #f5f7fa);
     color: var(--text-secondary, #666);
+    background: var(--bg-secondary, #f5f7fa);
     border: 1px solid var(--default-border, #ebeef5);
+    border-radius: 4px;
 
     strong {
       color: var(--text-primary, #303133);
@@ -493,8 +481,8 @@
 
   .production-indicator {
     display: flex;
-    align-items: center;
     gap: 4px;
+    align-items: center;
     font-size: 13px;
 
     .indicator-label {

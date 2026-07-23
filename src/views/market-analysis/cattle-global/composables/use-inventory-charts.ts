@@ -46,10 +46,10 @@ export function useInventoryCards(
       has: d.production.dualLine.length >= 1 && countryId !== 'uruguay',
       t:
         d.production.dualLine.length === 3
-          ? '屠宰量 / 产量 / 存栏量（三线对比）'
+          ? '屠宰量 / 产量 / 存栏量'
           : d.production.dualLine.length === 2
             ? `${d.production.dualLine[0].name} / ${d.production.dualLine[1].name}（双线对比）`
-            : `${d.production.dualLine[0]?.name || '屠宰量'}（单指标）`,
+            : `${d.production.dualLine[0]?.name || '屠宰量'}`,
       m: d.production.dualLineMeta,
       h: '360px',
       o: computed(() => {

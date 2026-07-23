@@ -29,6 +29,8 @@
   import type { GlobalAggregatedData } from '@/types/cattle-global'
   // T05: 全球贸易流向 Section
   import ComtradeSection from '../sections/global/ComtradeSection.vue'
+  // T05: FAO 供需平衡 Section
+  import FaoSection from '../sections/global/FaoSection.vue'
 
   defineOptions({ name: 'GlobalDashboard' })
 
@@ -119,6 +121,17 @@
       <template #section-comtrade="{ open, updateOpen }">
         <ComtradeSection
           :data="data?.extended?.comtradeFlows ?? null"
+          :loading="loading"
+          :error="error"
+          :open="open"
+          @update:open="updateOpen"
+        />
+      </template>
+
+      <!-- T05: FAO 供需平衡 -->
+      <template #section-fao-supply="{ open, updateOpen }">
+        <FaoSection
+          :data="data?.extended?.faoSupplyDemand ?? null"
           :loading="loading"
           :error="error"
           :open="open"

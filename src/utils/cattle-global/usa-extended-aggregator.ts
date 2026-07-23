@@ -20,7 +20,10 @@ import type {
   ColdStoragePoint,
   ErsFeedGrainPoint,
   ErsLivestockOutlookPoint,
-  NassCattleInventoryPoint
+  NassCattleInventoryPoint,
+  AmsLmrCattlePricePoint,
+  AmsLmrBoxedBeefPoint,
+  DroughtMonitorPoint
 } from '@/types/cattle-global'
 import {
   getCftcCot,
@@ -28,7 +31,10 @@ import {
   getColdStorage,
   getErsFeedGrains,
   getErsLivestockOutlook,
-  getNassCattleInventory
+  getNassCattleInventory,
+  getAmsLmrCattlePrices,
+  getAmsLmrBoxedBeef,
+  getDroughtMonitor
 } from '@/api/market/cattle-global'
 import {
   getBoxedBeefCutout,
@@ -157,6 +163,69 @@ export async function aggregateUSAData(
     nassCattleInventory = (nassCattleInvRes.value.data || []) as NassCattleInventoryPoint[]
   }
 
+  // AMS LMR: 活牛价格 + 盒装牛肉价格 + 干旱监测（并行）
+  const amsParams = {
+    start_date: dateStart || undefined,
+    end_date: dateEnd || undefined
+  }
+  const [amsLmrCattleRes, amsLmrBoxedRes, droughtMonitorRes] = await Promise.allSettled([
+    getAmsLmrCattlePrices(amsParams),
+    getAmsLmrBoxedBeef(amsParams),
+    getDroughtMonitor({ start_date: dateStart || undefined, end_date: dateEnd || undefined })
+  ])
+
+  let amsLmrCattlePrices: AmsLmrCattlePricePoint[] | null = null
+  if (amsLmrCattleRes.status === 'fulfilled') {
+    const raw = amsLmrCattleRes.value
+    if (raw && raw.length > 0) {
+      amsLmrCattlePrices = raw.map((row) => ({
+        date: row.date,
+        quality_grade: row.quality_grade || '',
+        weight_range: row.weight_range || '',
+        trade_type: row.trade_type || '',
+        price_type: row.price_type || '',
+        avg_price_cwt: Number(row.avg_price_cwt) || 0,
+        avg_dress_pct: Number(row.avg_dress_pct) || 0,
+        head_count: Number(row.head_count) || 0,
+        region: row.region || ''
+      })) as AmsLmrCattlePricePoint[]
+    }
+  }
+
+  let amsLmrBoxedBeef: AmsLmrBoxedBeefPoint[] | null = null
+  if (amsLmrBoxedRes.status === 'fulfilled') {
+    const raw = amsLmrBoxedRes.value
+    if (raw && raw.length > 0) {
+      amsLmrBoxedBeef = raw.map((row) => ({
+        date: row.date,
+        quality_grade: row.quality_grade || '',
+        cut_type: row.cut_type || '',
+        load_count: Number(row.load_count) || 0,
+        avg_price_cwt: Number(row.avg_price_cwt) || 0,
+        change_prev_week: Number(row.change_prev_week) || 0,
+        change_prev_year: Number(row.change_prev_year) || 0,
+        region: row.region || ''
+      })) as AmsLmrBoxedBeefPoint[]
+    }
+  }
+
+  // US Drought Monitor
+  let droughtMonitor: DroughtMonitorPoint[] | null = null
+  if (droughtMonitorRes.status === 'fulfilled' && droughtMonitorRes.value?.length > 0) {
+    droughtMonitor = droughtMonitorRes.value.map((row) => ({
+      date: row.date,
+      d0: Number(row.d0) || 0,
+      d1: Number(row.d1) || 0,
+      d2: Number(row.d2) || 0,
+      d3: Number(row.d3) || 0,
+      d4: Number(row.d4) || 0,
+      none: Number(row.none) || 0,
+      population_affected: Number(row.population_affected) || 0,
+      area_sqmi: Number(row.area_sqmi) || 0,
+      total_area_pct: Number(row.total_area_pct) || 0
+    })) as DroughtMonitorPoint[]
+  }
+
   return {
     cftcCot: cftcData,
     nassCropProgress,
@@ -169,6 +238,9 @@ export async function aggregateUSAData(
     },
     ersFeedGrains,
     ersLivestockOutlook,
-    nassCattleInventory
+    nassCattleInventory,
+    amsLmrCattlePrices,
+    amsLmrBoxedBeef,
+    droughtMonitor
   }
 }

@@ -26,8 +26,8 @@
     <!-- 数据态 -->
     <ChartTableCard
       v-else
-      title="育肥成本（$/cwt）"
-      :meta="{ frequency: '周度', source: 'USDA AMS MARS', unit: '$/cwt' }"
+        title="育肥成本（$/cwt + $/head）"
+        :meta="{ frequency: '周度', source: 'USDA AMS MARS', unit: '$/cwt + $/head' }"
       :option="chartOption"
       height="380px"
       :hide-interpretation="true"
@@ -58,8 +58,8 @@
   const chartOption = computed<EChartsCoreOption>(() => {
     if (!props.data || props.data.length === 0) return {} as EChartsCoreOption
 
-    // 按 cost_type 分组
-    const groups = new Map<string, Map<string, { perHead: number; perCwt: number }>>()
+    // 按 cost_type 分组，同时保留原始字段用于 tooltip
+    const groups = new Map<string, Map<string, { perHead: number; perCwt: number; costCategory: string; changePrevWeek: number | null; changePrevYear: number | null }>>()
     for (const point of props.data) {
       const ct = point.cost_type || 'Unknown'
       if (!groups.has(ct)) {
@@ -70,7 +70,10 @@
       if (!dateMap.has(date)) {
         dateMap.set(date, {
           perHead: point.cost_dollars_per_head,
-          perCwt: point.cost_dollars_per_cwt
+          perCwt: point.cost_dollars_per_cwt,
+          costCategory: point.cost_category,
+          changePrevWeek: point.change_prev_week,
+          changePrevYear: point.change_prev_year
         })
       }
     }
@@ -95,7 +98,7 @@
       const dateMap = groups.get(ct)!
       const data = allDates.map((d) => {
         const agg = dateMap.get(d)
-        return agg ? agg.perCwt : null
+        return agg ? { value: agg.perCwt, perHead: agg.perHead, costCategory: agg.costCategory, changePrevWeek: agg.changePrevWeek, changePrevYear: agg.changePrevYear } : null
       })
       return {
         name: ct + ' ($/cwt)',
@@ -105,6 +108,24 @@
         symbol: 'none' as const,
         lineStyle: { width: 2, color: colors[idx % colors.length] },
         yAxisIndex: 0
+      }
+    })
+
+    // 右侧 Y 轴：$/head 虚线系列
+    const headSeries = costTypes.map((ct, idx) => {
+      const dateMap = groups.get(ct)!
+      const data = allDates.map((d) => {
+        const agg = dateMap.get(d)
+        return agg ? { value: agg.perHead, perHead: agg.perHead, costCategory: agg.costCategory, changePrevWeek: agg.changePrevWeek, changePrevYear: agg.changePrevYear } : null
+      })
+      return {
+        name: ct + ' ($/head)',
+        type: 'line' as const,
+        data,
+        smooth: true,
+        symbol: 'none' as const,
+        lineStyle: { width: 1.5, color: colors[idx % colors.length], type: 'dashed' as const },
+        yAxisIndex: 1
       }
     })
 
@@ -122,9 +143,28 @@
           for (const p of items) {
             const marker = p.marker || ''
             const name = p.seriesName || ''
-            const val = p.value != null ? p.value : ''
-            const displayVal = typeof val === 'number' ? `$${val.toFixed(2)}` : val
+            const rawVal = p.value != null ? (typeof p.value === 'object' ? p.value.value : p.value) : ''
+            const displayVal = typeof rawVal === 'number' ? `$${rawVal.toFixed(2)}` : rawVal
             html += `<div style="margin:2px 0">${marker} ${name}: <strong>${displayVal}</strong></div>`
+            // 展示变化率（仅 $/cwt 系列，避免重复）
+            if (name.includes('$/cwt')) {
+              const pt = p.value && typeof p.value === 'object' ? p.value : null
+              if (pt) {
+                if (pt.costCategory) {
+                  html += `<div style="margin-left:14px;font-size:11px;color:var(--text-secondary,#7987a1)">类别: ${pt.costCategory}</div>`
+                }
+                if (pt.changePrevWeek != null) {
+                  const sign = pt.changePrevWeek >= 0 ? '+' : ''
+                  const color = pt.changePrevWeek >= 0 ? '#e34d59' : '#00a870'
+                  html += `<div style="margin-left:14px;font-size:11px;color:${color}">周环比: ${sign}${pt.changePrevWeek.toFixed(2)}</div>`
+                }
+                if (pt.changePrevYear != null) {
+                  const sign = pt.changePrevYear >= 0 ? '+' : ''
+                  const color = pt.changePrevYear >= 0 ? '#e34d59' : '#00a870'
+                  html += `<div style="margin-left:14px;font-size:11px;color:${color}">同比: ${sign}${pt.changePrevYear.toFixed(2)}</div>`
+                }
+              }
+            }
           }
           return html
         }
@@ -138,7 +178,7 @@
         itemGap: 14,
         textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
       },
-      grid: { left: 48, right: 24, top: 48, bottom: 68 },
+      grid: { left: 48, right: 60, top: 48, bottom: 68 },
       xAxis: {
         type: 'category',
         data: allDates,
@@ -151,19 +191,29 @@
         axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
         splitLine: { show: false }
       },
-      yAxis: {
-        type: 'value',
-        name: '$/cwt',
-        nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
-      },
+      yAxis: [
+        {
+          type: 'value',
+          name: '$/cwt',
+          nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
+          axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
+          axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
+          splitLine: { show: false }
+        },
+        {
+          type: 'value',
+          name: '$/head',
+          nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
+          axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
+          axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
+          splitLine: { show: false }
+        }
+      ],
       dataZoom: [
         { type: 'slider', start: 0, end: 100, bottom: 4, height: 16 },
         { type: 'inside', start: 0, end: 100 }
       ],
-      series
+      series: [...series, ...headSeries]
     } as EChartsCoreOption
   })
 </script>

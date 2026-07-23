@@ -89,14 +89,21 @@
   const chartOption = computed<EChartsCoreOption | null>(() => {
     if (!props.data || props.data.length === 0) return null
 
-    // 按 cutout_name 分组
-    const groups = new Map<string, Map<string, number>>()
+    // 按 cutout_name 分组，同时保留 load_count 和变化率字段
+    const groups = new Map<string, Map<string, { price: number; loadCount: number; changePrevDay: number | null; changeWeekAgo: number | null; changeYearAgo: number | null; cutoutType: string }>>()
     for (const point of props.data) {
       const name = point.cutout_name || 'Unknown'
       if (!groups.has(name)) {
         groups.set(name, new Map())
       }
-      groups.get(name)!.set(point.report_date, point.price_dollars_per_cwt)
+      groups.get(name)!.set(point.report_date, {
+        price: point.price_dollars_per_cwt,
+        loadCount: point.load_count,
+        changePrevDay: point.change_prev_day,
+        changeWeekAgo: point.change_week_ago,
+        changeYearAgo: point.change_year_ago,
+        cutoutType: point.cutout_type
+      })
     }
 
     // 收集所有唯一日期（排序）
@@ -119,7 +126,10 @@
 
     const series = cutoutNames.map((name, idx) => {
       const dateMap = groups.get(name)!
-      const data = allDates.map((d) => dateMap.get(d) ?? null)
+      const data = allDates.map((d) => {
+        const agg = dateMap.get(d)
+        return agg ? { value: agg.price, loadCount: agg.loadCount, changePrevDay: agg.changePrevDay, changeWeekAgo: agg.changeWeekAgo, changeYearAgo: agg.changeYearAgo, cutoutType: agg.cutoutType } : null
+      })
       const color = colors[idx % colors.length]
       return {
         name: translateCutoutName(name),
@@ -158,9 +168,33 @@
           for (const p of items) {
             const marker = p.marker || ''
             const name = p.seriesName || ''
-            const val = p.value != null ? p.value : ''
-            const displayVal = typeof val === 'number' ? `$${val.toFixed(2)}/cwt` : val
+            const pt = p.value && typeof p.value === 'object' ? p.value : null
+            const rawVal = pt ? pt.value : (p.value != null ? p.value : '')
+            const displayVal = typeof rawVal === 'number' ? `$${rawVal.toFixed(2)}/cwt` : rawVal
             html += `<div style="margin:2px 0">${marker} ${name}: <strong>${displayVal}</strong></div>`
+            if (pt) {
+              if (pt.cutoutType) {
+                html += `<div style="margin-left:14px;font-size:11px;color:var(--text-secondary,#7987a1)">类型: ${pt.cutoutType}</div>`
+              }
+              if (pt.loadCount != null) {
+                html += `<div style="margin-left:14px;font-size:11px;color:var(--text-secondary,#7987a1)">装运量: ${pt.loadCount}</div>`
+              }
+              if (pt.changePrevDay != null) {
+                const sign = pt.changePrevDay >= 0 ? '+' : ''
+                const color = pt.changePrevDay >= 0 ? '#e34d59' : '#00a870'
+                html += `<div style="margin-left:14px;font-size:11px;color:${color}">日环比: ${sign}${pt.changePrevDay.toFixed(2)}</div>`
+              }
+              if (pt.changeWeekAgo != null) {
+                const sign = pt.changeWeekAgo >= 0 ? '+' : ''
+                const color = pt.changeWeekAgo >= 0 ? '#e34d59' : '#00a870'
+                html += `<div style="margin-left:14px;font-size:11px;color:${color}">周同比: ${sign}${pt.changeWeekAgo.toFixed(2)}</div>`
+              }
+              if (pt.changeYearAgo != null) {
+                const sign = pt.changeYearAgo >= 0 ? '+' : ''
+                const color = pt.changeYearAgo >= 0 ? '#e34d59' : '#00a870'
+                html += `<div style="margin-left:14px;font-size:11px;color:${color}">年同比: ${sign}${pt.changeYearAgo.toFixed(2)}</div>`
+              }
+            }
           }
           return html
         }

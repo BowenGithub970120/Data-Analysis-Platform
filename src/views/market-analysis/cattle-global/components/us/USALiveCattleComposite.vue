@@ -1,18 +1,13 @@
 <!--
   USALiveCattleComposite — 美国 S2 养殖段 Composite
   合并4个子图：UsdaInventorySection + FeederCattleSection + CftcCotSection + ErsLivestockOutlookSection
+  + DirectSlaughterSection + DailySummarySection
   外层包裹1个 ChainSection("养殖与存栏")，对齐 NavBar。
 -->
 <template>
   <ChainSection chain="live-cattle" title="S2 养殖与存栏" :count="subChartCount" :open="true">
     <!-- USDA 存栏结构综合图（基于 nass_cattle_data） -->
-    <UsdaInventorySection
-      v-if="data"
-      :data="data"
-      :loading="loading"
-      :error="error"
-      :open="true"
-    />
+    <UsdaInventorySection v-if="data" :data="data" :loading="loading" :error="error" :open="true" />
 
     <!-- 育肥牛拍卖 -->
     <FeederCattleSection
@@ -40,6 +35,24 @@
       :error="error"
       :open="true"
     />
+
+    <!-- S6 期货市场（独立模块，放在养殖Section内） -->
+    <FuturesSection />
+
+    <!-- AMS LMR 活牛与盒装牛肉价格 -->
+    <AmsLmrSection
+      v-if="data?.usaExtended?.amsLmrCattlePrices || data?.usaExtended?.amsLmrBoxedBeef || loading"
+      :cattle-prices="data?.usaExtended?.amsLmrCattlePrices"
+      :boxed-beef="data?.usaExtended?.amsLmrBoxedBeef"
+      :loading="loading"
+      :error="error"
+    />
+
+    <!-- MARS Direct Slaughter 直销屠宰数据（自取数据，始终展示） -->
+    <DirectSlaughterSection />
+
+    <!-- MARS Daily Summary 每日汇总数据（自取数据，始终展示） -->
+    <DailySummarySection />
   </ChainSection>
 </template>
 
@@ -50,6 +63,10 @@
   import FeederCattleSection from '../../sections/us/FeederCattleSection.vue'
   import CftcCotSection from '../../sections/us/CftcCotSection.vue'
   import ErsLivestockOutlookSection from '../../sections/us/ErsLivestockOutlookSection.vue'
+  import FuturesSection from './FuturesSection.vue'
+  import AmsLmrSection from './AmsLmrSection.vue'
+  import DirectSlaughterSection from '../../sections/us/DirectSlaughterSection.vue'
+  import DailySummarySection from '../../sections/us/DailySummarySection.vue'
   import type { CountryAggregatedData } from '@/types/cattle-global'
 
   defineOptions({ name: 'USALiveCattleComposite' })
@@ -68,6 +85,10 @@
     if (ext?.feederCattleMkt) count++
     if (ext?.cftcCot !== undefined) count++
     if (ext?.ersLivestockOutlook?.length) count++
+    count++ // S6 期货市场（始终展示）
+    if (ext?.amsLmrCattlePrices || ext?.amsLmrBoxedBeef) count++ // AMS LMR
+    count++ // Direct Slaughter（自取数据，始终展示）
+    count++ // Daily Summary（自取数据，始终展示）
     return count
   })
 </script>

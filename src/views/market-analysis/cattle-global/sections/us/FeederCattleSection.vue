@@ -84,7 +84,8 @@
     if (!props.data || props.data.length === 0) return null
 
     // 按 weight_class 分组（取全国加权均价，state 聚合后按日期平均）
-    const groups = new Map<string, Map<string, { sum: number; count: number }>>()
+    // 同时保留 head_count 和变化率字段（取第一个非空值）
+    const groups = new Map<string, Map<string, { sum: number; count: number; headCount: number; changePrevWeek: number | null; changeWeekAgo: number | null; changeYearAgo: number | null }>>()
     for (const point of props.data) {
       const wc = point.weight_class || 'Unknown'
       if (!groups.has(wc)) {
@@ -93,11 +94,15 @@
       const dateMap = groups.get(wc)!
       const date = point.report_date
       if (!dateMap.has(date)) {
-        dateMap.set(date, { sum: 0, count: 0 })
+        dateMap.set(date, { sum: 0, count: 0, headCount: 0, changePrevWeek: null, changeWeekAgo: null, changeYearAgo: null })
       }
       const agg = dateMap.get(date)!
       agg.sum += point.price_dollars_per_cwt
       agg.count += 1
+      agg.headCount += point.head_count
+      if (agg.changePrevWeek == null && point.change_prev_week != null) agg.changePrevWeek = point.change_prev_week
+      if (agg.changeWeekAgo == null && point.change_week_ago != null) agg.changeWeekAgo = point.change_week_ago
+      if (agg.changeYearAgo == null && point.change_year_ago != null) agg.changeYearAgo = point.change_year_ago
     }
 
     // 收集所有唯一日期（排序）
@@ -123,7 +128,13 @@
       const data = allDates.map((d) => {
         const agg = dateMap.get(d)
         if (!agg || agg.count === 0) return null
-        return +(agg.sum / agg.count).toFixed(2)
+        return {
+          value: +(agg.sum / agg.count).toFixed(2),
+          headCount: agg.headCount,
+          changePrevWeek: agg.changePrevWeek,
+          changeWeekAgo: agg.changeWeekAgo,
+          changeYearAgo: agg.changeYearAgo
+        }
       })
       const color = colors[idx % colors.length]
       return {
@@ -163,9 +174,30 @@
           for (const p of items) {
             const marker = p.marker || ''
             const name = p.seriesName || ''
-            const val = p.value != null ? p.value : ''
-            const displayVal = typeof val === 'number' ? `$${val.toFixed(2)}/cwt` : val
+            const pt = p.value && typeof p.value === 'object' ? p.value : null
+            const rawVal = pt ? pt.value : (p.value != null ? p.value : '')
+            const displayVal = typeof rawVal === 'number' ? `$${rawVal.toFixed(2)}/cwt` : rawVal
             html += `<div style="margin:2px 0">${marker} ${name}: <strong>${displayVal}</strong></div>`
+            if (pt) {
+              if (pt.headCount != null && pt.headCount > 0) {
+                html += `<div style="margin-left:14px;font-size:11px;color:var(--text-secondary,#7987a1)">交易量: ${pt.headCount.toLocaleString()}头</div>`
+              }
+              if (pt.changePrevWeek != null) {
+                const sign = pt.changePrevWeek >= 0 ? '+' : ''
+                const color = pt.changePrevWeek >= 0 ? '#e34d59' : '#00a870'
+                html += `<div style="margin-left:14px;font-size:11px;color:${color}">周环比: ${sign}${pt.changePrevWeek.toFixed(2)}</div>`
+              }
+              if (pt.changeWeekAgo != null) {
+                const sign = pt.changeWeekAgo >= 0 ? '+' : ''
+                const color = pt.changeWeekAgo >= 0 ? '#e34d59' : '#00a870'
+                html += `<div style="margin-left:14px;font-size:11px;color:${color}">周同比: ${sign}${pt.changeWeekAgo.toFixed(2)}</div>`
+              }
+              if (pt.changeYearAgo != null) {
+                const sign = pt.changeYearAgo >= 0 ? '+' : ''
+                const color = pt.changeYearAgo >= 0 ? '#e34d59' : '#00a870'
+                html += `<div style="margin-left:14px;font-size:11px;color:${color}">年同比: ${sign}${pt.changeYearAgo.toFixed(2)}</div>`
+              }
+            }
           }
           return html
         }

@@ -20,7 +20,7 @@
   <!-- 2. 产量堆叠柱状图 -->
   <ChartTableCard
     v-if="productionOption"
-    title="产量（按牛种类别）"
+    title="牛产量"
     :meta="{ frequency: '月度', source: 'MLA', unit: '吨' }"
     :option="productionOption"
     height="400px"

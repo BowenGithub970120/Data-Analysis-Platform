@@ -45,7 +45,7 @@ const countryIds = [
 
 for (const cid of countryIds) {
   if (cid === TAB_KEYS.USA) {
-    // USA 额外拉取 CFTC/NASS 扩展数据 + 谷物期货
+    // USA 额外拉取 CFTC/NASS 扩展数据 + 谷物期货 + 干旱监测
     registerDashboardLoader(cid, async (s, e) => {
       const [countryData, usaExtended, climateData] = await Promise.all([
         aggregateCountryData(cid, s, e),
@@ -55,6 +55,10 @@ for (const cid of countryIds) {
       const data = countryData as CountryAggregatedData
       if (usaExtended) {
         data.usaExtended = usaExtended
+        // 将 droughtMonitor 映射到 usaExtended.drought，供 USAFeedComposite 消费
+        if (usaExtended.droughtMonitor?.length) {
+          data.usaExtended.drought = usaExtended.droughtMonitor
+        }
       }
       // 将谷物期货数据挂到 usaExtended 上，供 USAFeedComposite 中的 GrainFuturesSection 使用
       if (climateData?.grainFutures?.length) {

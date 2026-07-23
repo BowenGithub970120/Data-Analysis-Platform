@@ -23,7 +23,7 @@ export function useProductionCards(
     o.push({
       k: 'u3a',
       has: c('pesoCategoria'),
-      t: '屠宰按重量（Bovinos 按类别，活重 kg）',
+      t: '屠宰按重量（Bovinos，活重 kg）',
       m: M.UYW,
       h: '360px',
       o: computed(() => {
@@ -61,7 +61,7 @@ export function useProductionCards(
     o.push({
       k: 'u8',
       has: c('monthlyWeightsBovinos'),
-      t: '月度牛只体重（按类别，阉牛/母牛/犊牛/公牛，活重 kg）',
+      t: '月度牛只体重（阉牛/母牛/犊牛/公牛，活重）',
       m: M.UYW,
       h: '360px',
       o: computed(() => {
@@ -176,7 +176,7 @@ export function useProductionCards(
     o.push({
       k: 'au1',
       has: c('stateMeatProd'),
-      t: '州肉品产量（Beef）',
+      t: '州肉品产量',
       m: M.AUSM,
       h: '360px',
       o: computed(() => {
@@ -207,7 +207,7 @@ export function useProductionCards(
         )
         const s = []
         for (const [i, dd] of m) s.push({ name: i, data: dd, unit: '指数' })
-        return buildMultiLineChart(s.slice(0, 6), '出口价格指数（多指标）')
+        return buildMultiLineChart(s.slice(0, 6), '出口价格指数')
       })
     })
 
@@ -215,7 +215,7 @@ export function useProductionCards(
     o.push({
       k: 'eu1',
       has: c('euroMeatProd'),
-      t: 'EU 肉品产量（按 (meat, unit) 分组）',
+      t: 'EU 肉品产量',
       m: M.EUM,
       h: '360px',
       o: computed(() => {
@@ -243,7 +243,7 @@ export function useProductionCards(
     o.push({
       k: 'eu2',
       has: c('euroMilk'),
-      t: 'EU 牛奶产量（按 (product, unit) 分组）',
+      t: 'EU 牛奶产量',
       m: M.EUMK,
       h: '360px',
       o: computed(() => {

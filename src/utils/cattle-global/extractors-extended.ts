@@ -1264,3 +1264,58 @@ export function extractUsaPdsi(
   }
   return sortByDate(out)
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// AMS LMR 提取器（从 API 响应提取，非 DB 表）
+// ═══════════════════════════════════════════════════════════════════════════
+
+import type {
+  AmsLmrCattlePricePoint,
+  AmsLmrBoxedBeefPoint
+} from '@/types/cattle-global'
+import type { AmsLmrCattlePriceRow, AmsLmrBoxedBeefRow } from '@/api/market/cattle-global'
+
+/**
+ * 57. AMS LMR 活牛价格提取器
+ * 从 API 响应（AmsLmrCattlePriceRow[]）映射为类型化数据点。
+ * 仅 USA 调用，其他国返回 []。
+ */
+export function extractAmsLmrCattlePrices(
+  data: AmsLmrCattlePriceRow[] | null | undefined,
+  countryId: import('@/types/cattle-global').CountryId
+): AmsLmrCattlePricePoint[] {
+  if (countryId !== 'usa' || !data || !data.length) return []
+  return data.map((row) => ({
+    date: normDate(row.date),
+    quality_grade: row.quality_grade || '',
+    weight_range: row.weight_range || '',
+    trade_type: row.trade_type || '',
+    price_type: row.price_type || '',
+    avg_price_cwt: num(row.avg_price_cwt),
+    avg_dress_pct: num(row.avg_dress_pct),
+    head_count: num(row.head_count),
+    region: row.region || ''
+  }))
+}
+
+/**
+ * 58. AMS LMR 盒装牛肉价格提取器
+ * 从 API 响应（AmsLmrBoxedBeefRow[]）映射为类型化数据点。
+ * 仅 USA 调用，其他国返回 []。
+ */
+export function extractAmsLmrBoxedBeef(
+  data: AmsLmrBoxedBeefRow[] | null | undefined,
+  countryId: import('@/types/cattle-global').CountryId
+): AmsLmrBoxedBeefPoint[] {
+  if (countryId !== 'usa' || !data || !data.length) return []
+  return data.map((row) => ({
+    date: normDate(row.date),
+    quality_grade: row.quality_grade || '',
+    cut_type: row.cut_type || '',
+    load_count: num(row.load_count),
+    avg_price_cwt: num(row.avg_price_cwt),
+    change_prev_week: num(row.change_prev_week),
+    change_prev_year: num(row.change_prev_year),
+    region: row.region || ''
+  }))
+}

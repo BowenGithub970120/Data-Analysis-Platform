@@ -76,14 +76,19 @@
   const chartOption = computed<EChartsCoreOption>(() => {
     if (!props.data || props.data.length === 0) return {} as EChartsCoreOption
 
-    // 按 category 分组
-    const groups = new Map<string, Map<string, number>>()
+    // 按 category 分组，同时保留 species 和变化率字段
+    const groups = new Map<string, Map<string, { headCount: number; species: string; changePrevWeek: number | null; changePrevYear: number | null }>>()
     for (const point of props.data) {
       const cat = point.category || 'Unknown'
       if (!groups.has(cat)) {
         groups.set(cat, new Map())
       }
-      groups.get(cat)!.set(point.report_date, point.head_count)
+      groups.get(cat)!.set(point.report_date, {
+        headCount: point.head_count,
+        species: point.species,
+        changePrevWeek: point.change_prev_week,
+        changePrevYear: point.change_prev_year
+      })
     }
 
     const allDates = Array.from(new Set(props.data.map((p) => p.report_date))).sort()
@@ -104,7 +109,10 @@
     // 堆积折线图（line + stack）
     const lineSeries = categories.map((cat, idx) => {
       const dateMap = groups.get(cat)!
-      const data = allDates.map((d) => dateMap.get(d) ?? null)
+      const data = allDates.map((d) => {
+        const agg = dateMap.get(d)
+        return agg ? { value: agg.headCount, species: agg.species, changePrevWeek: agg.changePrevWeek, changePrevYear: agg.changePrevYear } : null
+      })
       return {
         name: translateCategory(cat),
         type: 'line' as const,
@@ -134,9 +142,25 @@
           for (const p of items) {
             const marker = p.marker || ''
             const name = p.seriesName || ''
-            const val = p.value != null ? p.value : ''
-            const displayVal = typeof val === 'number' ? formatHeadCount(val) : val
+            const pt = p.value && typeof p.value === 'object' ? p.value : null
+            const rawVal = pt ? pt.value : (p.value != null ? p.value : '')
+            const displayVal = typeof rawVal === 'number' ? formatHeadCount(rawVal) : rawVal
             html += `<div style="margin:2px 0">${marker} ${name}: <strong>${displayVal}</strong></div>`
+            if (pt) {
+              if (pt.species) {
+                html += `<div style="margin-left:14px;font-size:11px;color:var(--text-secondary,#7987a1)">品种: ${pt.species}</div>`
+              }
+              if (pt.changePrevWeek != null) {
+                const sign = pt.changePrevWeek >= 0 ? '+' : ''
+                const color = pt.changePrevWeek >= 0 ? '#e34d59' : '#00a870'
+                html += `<div style="margin-left:14px;font-size:11px;color:${color}">周环比: ${sign}${formatHeadCount(pt.changePrevWeek)}</div>`
+              }
+              if (pt.changePrevYear != null) {
+                const sign = pt.changePrevYear >= 0 ? '+' : ''
+                const color = pt.changePrevYear >= 0 ? '#e34d59' : '#00a870'
+                html += `<div style="margin-left:14px;font-size:11px;color:${color}">同比: ${sign}${formatHeadCount(pt.changePrevYear)}</div>`
+              }
+            }
           }
           return html
         }

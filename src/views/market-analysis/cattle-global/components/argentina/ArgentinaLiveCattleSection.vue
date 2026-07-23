@@ -86,7 +86,7 @@
     <!-- 4. C2: 屠钩价格 -->
     <ChartTableCard
       v-if="c2Option"
-      title="屠钩价格(日度)"
+      title="屠钩价格"
       :meta="{ frequency: '日度', source: 'IPCVA', unit: 'ARS/kg (活重参考)' }"
       :option="c2Option"
       height="380px"

@@ -21,7 +21,7 @@
     <!-- D2：CEPEA BRL 多指标 -->
     <ChartTableCard
       v-if="cepeaPrecosBrlOption"
-      title="CEPEA 活牛价格（BRL/arroba）"
+      title="CEPEA 活牛价格"
       :option="cepeaPrecosBrlOption"
       :meta="{ frequency: '日度', source: 'CEPEA', unit: 'BRL/arroba' }"
       height="360px"
@@ -29,7 +29,7 @@
     <!-- D3：CEPEA USD 多指标 -->
     <ChartTableCard
       v-if="cepeaPrecosUsdOption"
-      title="CEPEA 活牛价格（USD/arroba）"
+      title="CEPEA 活牛价格"
       :option="cepeaPrecosUsdOption"
       :meta="{ frequency: '日度', source: 'CEPEA', unit: 'USD/arroba' }"
       height="360px"

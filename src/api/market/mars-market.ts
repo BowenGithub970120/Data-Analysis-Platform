@@ -1,13 +1,15 @@
 /**
  * MARS 市场数据 API 层
  * =====================
- * 封装 USDA AMS MARS 4 个 Slug 数据查询接口。
+ * 封装 USDA AMS MARS 6 个 Slug 数据查询接口。
  *
  * 端点映射：
- *   GET /boxed-beef/cutout        → getBoxedBeefCutout(params)
- *   GET /feeder-cattle/prices     → getFeederCattlePrices(params)
- *   GET /weekly-slaughter         → getWeeklySlaughter(params)
- *   GET /feedlot-cost             → getFeedlotCost(params)
+ *   GET /boxed-beef/cutout            → getBoxedBeefCutout(params)
+ *   GET /feeder-cattle/prices         → getFeederCattlePrices(params)
+ *   GET /weekly-slaughter             → getWeeklySlaughter(params)
+ *   GET /feedlot-cost                 → getFeedlotCost(params)
+ *   GET /mars-market/direct-slaughter → getDirectSlaughter(params)
+ *   GET /mars-market/daily-summary    → getDailySummary(params)
  */
 
 import { createRawApi } from '@/utils/http/api-base'
@@ -183,4 +185,65 @@ export async function getFeedlotCost(
   if (params.start) query.start = params.start
   if (params.end) query.end = params.end
   return api.get<FeedlotCostResponse>('/feedlot-cost', query)
+}
+
+/** 单条 Direct Slaughter 直销屠宰数据点 */
+export interface DirectSlaughterRow {
+  date: string
+  region: string
+  cattle_type: string
+  head_count: number
+  avg_weight_lbs: number
+  avg_price_cwt: number
+  quality_grade: string
+}
+
+/** Direct Slaughter API 响应 */
+export interface DirectSlaughterResponse {
+  success: boolean
+  data: DirectSlaughterRow[]
+  total: number
+}
+
+/** 单条 Daily Summary 每日汇总数据点 */
+export interface DailySummaryRow {
+  date: string
+  category: string
+  metric: string
+  value: number
+  unit: string
+  region: string
+}
+
+/** Daily Summary API 响应 */
+export interface DailySummaryResponse {
+  success: boolean
+  data: DailySummaryRow[]
+  total: number
+}
+
+/**
+ * 获取 USDA MARS Direct Slaughter 直销屠宰数据
+ * GET /api/v1/cattle-global/mars-market/direct-slaughter
+ */
+export async function getDirectSlaughter(
+  params: { start_date?: string; end_date?: string } = {}
+): Promise<DirectSlaughterResponse> {
+  const query: Record<string, string> = {}
+  if (params.start_date) query.start_date = params.start_date
+  if (params.end_date) query.end_date = params.end_date
+  return api.get<DirectSlaughterResponse>('/mars-market/direct-slaughter', query)
+}
+
+/**
+ * 获取 USDA MARS Daily Summary 每日汇总数据
+ * GET /api/v1/cattle-global/mars-market/daily-summary
+ */
+export async function getDailySummary(
+  params: { start_date?: string; end_date?: string } = {}
+): Promise<DailySummaryResponse> {
+  const query: Record<string, string> = {}
+  if (params.start_date) query.start_date = params.start_date
+  if (params.end_date) query.end_date = params.end_date
+  return api.get<DailySummaryResponse>('/mars-market/daily-summary', query)
 }

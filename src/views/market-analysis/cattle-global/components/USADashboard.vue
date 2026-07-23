@@ -3,8 +3,7 @@
 
   使用 BaseDashboard + USA_CHAIN_SECTIONS 配置。
   薄壳：所有渲染由 BaseDashboard 接管，无插槽覆盖。
-  5段：S1饲料 → S2养殖 → S3屠宰 → S4消费 → S5出口
-  + S6 期货市场（独立模块，不参与产业链联动）
+  5段：S1饲料 → S2养殖(含S6期货市场) → S3屠宰 → S4消费 → S5出口
 -->
 <template>
   <div class="usa-dashboard">
@@ -20,8 +19,6 @@
       empty-description="美国产业数据暂不可用"
       @retry="$emit('retry')"
     />
-    <!-- S6 期货市场（独立模块） -->
-    <FuturesSection />
   </div>
 </template>
 
@@ -29,7 +26,6 @@
   import BaseDashboard from './dashboard/BaseDashboard.vue'
   import ChainNavBar from './dashboard/ChainNavBar.vue'
   import { USA_CHAIN_SECTIONS } from './dashboard/chain-sections'
-  import FuturesSection from './us/FuturesSection.vue'
   import type { CountryAggregatedData } from '@/types/cattle-global'
 
   defineOptions({ name: 'USADashboard' })

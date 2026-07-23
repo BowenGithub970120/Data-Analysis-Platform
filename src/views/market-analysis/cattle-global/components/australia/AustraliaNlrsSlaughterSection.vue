@@ -8,7 +8,7 @@
 <template>
   <ChartTableCard
     v-if="cattleOption"
-    title="NLRS 屠宰量（牛）"
+    title="NLRS 屠宰量"
     :meta="{ frequency: '月度', source: 'MLA', unit: '头' }"
     :option="cattleOption"
     height="420px"

@@ -46,7 +46,7 @@
     <!-- 图5（EU专属）：Agridata 谷物价格 — 按品种分线 -->
     <ChartTableCard
       v-if="euCerealOption"
-      title="EU 谷物价格（Agridata）"
+      title="EU 谷物价格"
       :meta="{ frequency: '周度', source: 'Agridata EU', unit: '€/tonne' }"
       :option="euCerealOption"
       height="400px"
@@ -91,7 +91,7 @@
     <!-- 图5（EU专属）：Agridata 谷物价格 — 按品种分线 -->
     <ChartTableCard
       v-if="euCerealOption"
-      title="EU 谷物价格（Agridata）"
+      title="EU 谷物价格"
       :meta="{ frequency: '周度', source: 'Agridata EU', unit: '€/tonne' }"
       :option="euCerealOption"
       height="400px"

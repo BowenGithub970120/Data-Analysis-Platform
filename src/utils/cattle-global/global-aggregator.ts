@@ -23,10 +23,11 @@ import type {
   GlobalAggregatedData,
   CountryBalanceSheet,
   GlobalExtendedData,
-  ComtradeFlowPoint
+  ComtradeFlowPoint,
+  FaoSupplyDemandPoint
 } from '@/types/cattle-global'
 import { getCountryBalanceSheet, getChinaTableData, getChinaKpi } from '@/api/market/global-balance'
-import { getPdsi, getSpei, getNdvi, getTableData } from '@/api/market/cattle-global'
+import { getPdsi, getSpei, getNdvi, getTableData, getFaoSupplyDemand } from '@/api/market/cattle-global'
 import { TARGET_COUNTRIES_PSD } from './global-target-countries'
 
 /**
@@ -178,11 +179,20 @@ export async function aggregateGlobalData(
     warnings.push(`Comtrade 数据加载失败: ${e instanceof Error ? e.message : String(e)}`)
   }
 
+  // ── 6. FAO 供需平衡数据 ──
+  let faoSupplyDemand: FaoSupplyDemandPoint[] | null = null
+  try {
+    const faoData = await getFaoSupplyDemand()
+    faoSupplyDemand = faoData.length > 0 ? faoData : null
+  } catch (e: unknown) {
+    warnings.push(`FAO 供需平衡数据加载失败: ${e instanceof Error ? e.message : String(e)}`)
+  }
+
   // 将 Comtrade 合并到 extended
   const finalExtended: GlobalExtendedData = {
     ...extended,
     comtradeFlows,
-    faoSupplyDemand: null
+    faoSupplyDemand
   }
 
   return {
