@@ -177,7 +177,7 @@ async def get_cftc_cot(
     commodity: str | None = Query(None, description="商品代码: live_cattle | feeder_cattle"),
     start: str | None = Query(None, description="起始日期 YYYY-MM-DD"),
     end: str | None = Query(None, description="结束日期 YYYY-MM-DD"),
-) -> ApiResponse[dict[str, Any]]:
+) -> ApiResponse[Any]:
     """获取 CFTC COT 持仓报告数据。
 
     Returns:
@@ -241,7 +241,7 @@ async def get_nass_crop_progress(
     states: str | None = Query(None, description="州代码，逗号分隔"),
     start: str | None = Query(None, description="起始年份"),
     end: str | None = Query(None, description="结束年份"),
-) -> ApiResponse[dict[str, Any]]:
+) -> ApiResponse[list[dict[str, Any]]]:
     """获取 NASS 作物进度数据。
 
     Returns:
@@ -267,12 +267,12 @@ async def get_nass_crop_progress(
         where.append(f"state_code IN ({placeholders})")
         params.extend(state_list)
 
-    if start:
+    if start is not None and str(start):
         where.append("year >= ?")
-        params.append(int(start))
-    if end:
+        params.append(int(str(start)))
+    if end is not None and str(end):
         where.append("year <= ?")
-        params.append(int(end))
+        params.append(int(str(end)))
 
     sql = f"""
         SELECT commodity, state_code, state_name, year, week_ending,
@@ -295,7 +295,7 @@ async def get_pdsi(
     states: str | None = Query(None, description="州代码，逗号分隔"),
     start: str | None = Query(None, description="起始年份"),
     end: str | None = Query(None, description="结束年份"),
-) -> ApiResponse[dict[str, Any]]:
+) -> ApiResponse[list[dict[str, Any]]]:
     """获取 PDSI 干旱指数数据。
 
     Returns:
@@ -307,18 +307,19 @@ async def get_pdsi(
     where = ["1=1"]
     params: list[Any] = []
 
-    if states:
-        state_list = [s.strip().upper() for s in states.split(",") if s.strip()]
+    if states is not None and str(states):
+        states_str = str(states)
+        state_list = [s.strip().upper() for s in states_str.split(",") if s.strip()]
         placeholders = ",".join("?" for _ in state_list)
         where.append(f"state_code IN ({placeholders})")
         params.extend(state_list)
 
-    if start:
+    if start is not None and str(start):
         where.append("year >= ?")
-        params.append(int(start))
-    if end:
+        params.append(int(str(start)))
+    if end is not None and str(end):
         where.append("year <= ?")
-        params.append(int(end))
+        params.append(int(str(end)))
 
     sql = f"""
         SELECT state_name AS state, year, month, pdsi,
@@ -341,7 +342,7 @@ async def get_spei(
     regions: str | None = Query(None, description="牧区名，逗号分隔"),
     start: str | None = Query(None, description="起始年份"),
     end: str | None = Query(None, description="结束年份"),
-) -> ApiResponse[dict[str, Any]]:
+) -> ApiResponse[list[dict[str, Any]]]:
     """获取 SPEI 标准化降水蒸散指数数据。
 
     Returns:
@@ -353,18 +354,19 @@ async def get_spei(
     where = ["1=1"]
     params: list[Any] = []
 
-    if regions:
-        region_list = [r.strip() for r in regions.split(",") if r.strip()]
+    if regions is not None and str(regions):
+        regions_str = str(regions)
+        region_list = [r.strip() for r in regions_str.split(",") if r.strip()]
         placeholders = ",".join("?" for _ in region_list)
         where.append(f"region IN ({placeholders})")
         params.extend(region_list)
 
-    if start:
+    if start is not None and str(start):
         where.append("year >= ?")
-        params.append(int(start))
-    if end:
+        params.append(int(str(start)))
+    if end is not None and str(end):
         where.append("year <= ?")
-        params.append(int(end))
+        params.append(int(str(end)))
 
     sql = f"""
         SELECT region, year, month, spei,
@@ -387,7 +389,7 @@ async def get_ndvi(
     regions: str | None = Query(None, description="牧区名，逗号分隔"),
     start: str | None = Query(None, description="起始年份"),
     end: str | None = Query(None, description="结束年份"),
-) -> ApiResponse[dict[str, Any]]:
+) -> ApiResponse[list[dict[str, Any]]]:
     """获取 NDVI 牧区植被指数数据。
 
     Returns:
@@ -399,18 +401,19 @@ async def get_ndvi(
     where = ["1=1"]
     params: list[Any] = []
 
-    if regions:
-        region_list = [r.strip() for r in regions.split(",") if r.strip()]
+    if regions is not None and str(regions):
+        regions_str = str(regions)
+        region_list = [r.strip() for r in regions_str.split(",") if r.strip()]
         placeholders = ",".join("?" for _ in region_list)
         where.append(f"region IN ({placeholders})")
         params.extend(region_list)
 
-    if start:
+    if start is not None and str(start):
         where.append("year >= ?")
-        params.append(int(start))
-    if end:
+        params.append(int(str(start)))
+    if end is not None and str(end):
         where.append("year <= ?")
-        params.append(int(end))
+        params.append(int(str(end)))
 
     sql = f"""
         SELECT region, year, month,

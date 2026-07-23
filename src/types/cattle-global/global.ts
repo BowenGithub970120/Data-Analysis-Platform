@@ -199,10 +199,10 @@ export interface GlobalExtendedData {
 export interface GlobalAggregatedData {
   /** 11 国单国供需平衡表(由 aggregator 内部 11 个 API 并行拉取,2026-07-11 升级) */
   countries: Record<string, CountryBalanceSheet>
-  /** 中国 4 段公式表 */
-  chinaTable: ChinaBeefTableData
-  /** 中国 KPI 卡片 */
-  chinaKpi: ChinaBeefKpi
+  /** 中国 4 段公式表 (API 失败时为 null) */
+  chinaTable: ChinaBeefTableData | null
+  /** 中国 KPI 卡片 (API 失败时为 null) */
+  chinaKpi: ChinaBeefKpi | null
   /** 数据加载告警(供 BaseDashboard 展示) */
   warnings: string[]
   /** Phase 1: PDSI/SPEI/NDVI 扩展数据 */

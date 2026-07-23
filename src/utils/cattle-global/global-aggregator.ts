@@ -13,7 +13,11 @@
  *
  * 失败策略:
  *   - 单国失败 → fallback 空结构 + warning(不阻塞其他)
- *   - 中国失败 → 抛错(中国是核心板块)
+ *   - 中国失败 → chinaTable/chinaKpi 降级为 null + warning(不阻塞 Dashboard)
+ *
+ * 安全加固(2026-07):
+ *   - 中国板块改用 Promise.allSettled,单个 API 失败不导致整体崩溃
+ *   - Climate API 已使用 Promise.allSettled(原本即如此)
  */
 import type {
   GlobalAggregatedData,
@@ -25,6 +29,16 @@ import { getCountryBalanceSheet, getChinaTableData, getChinaKpi } from '@/api/ma
 import { getPdsi, getSpei, getNdvi, getTableData } from '@/api/market/cattle-global'
 import { TARGET_COUNTRIES_PSD } from './global-target-countries'
 
+/**
+ * 聚合全球供需平衡表 + 中国 4 段公式表 + 气候/贸易扩展数据。
+ *
+ * 所有子 API 调用均独立降级:单个失败不影响其他板块,
+ * 失败信息收集到 warnings 数组供前端展示。
+ *
+ * @param dateStart 可选日期范围起始(YYYY-MM-DD)
+ * @param dateEnd 可选日期范围结束(YYYY-MM-DD)
+ * @returns 聚合后的全局数据,含 countries/chinaTable/chinaKpi/warnings/extended
+ */
 export async function aggregateGlobalData(
   dateStart: string | null = null,
   dateEnd: string | null = null
@@ -57,8 +71,35 @@ export async function aggregateGlobalData(
   )
   const countries: Record<string, CountryBalanceSheet> = Object.fromEntries(countryResults)
 
-  // ── 2 + 3. 中国(并行,任一失败抛错) ──
-  const [chinaTable, chinaKpi] = await Promise.all([getChinaTableData(), getChinaKpi()])
+  // ── 2 + 3. 中国板块数据(并行,任一失败降级为 null,不阻塞 Dashboard) ──
+  // 使用 Promise.allSettled 确保单个 API 失败不影响另一个
+  let chinaTable: GlobalAggregatedData['chinaTable'] = null
+  let chinaKpi: GlobalAggregatedData['chinaKpi'] = null
+
+  const [chinaTableResult, chinaKpiResult] = await Promise.allSettled([
+    getChinaTableData(),
+    getChinaKpi()
+  ])
+
+  if (chinaTableResult.status === 'fulfilled') {
+    chinaTable = chinaTableResult.value
+  } else {
+    const msg =
+      chinaTableResult.reason instanceof Error
+        ? chinaTableResult.reason.message
+        : String(chinaTableResult.reason)
+    warnings.push(`中国供需平衡表数据加载失败: ${msg}`)
+  }
+
+  if (chinaKpiResult.status === 'fulfilled') {
+    chinaKpi = chinaKpiResult.value
+  } else {
+    const msg =
+      chinaKpiResult.reason instanceof Error
+        ? chinaKpiResult.reason.message
+        : String(chinaKpiResult.reason)
+    warnings.push(`中国关键指标数据加载失败: ${msg}`)
+  }
 
   // ── 4. Phase 1: 全球气候指数 (PDSI/SPEI/NDVI) ──
   const climateParams = {
