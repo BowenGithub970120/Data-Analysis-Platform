@@ -9,7 +9,9 @@
  */
 
 /**
- * 按日期范围过滤时间序列数组（PricePoint / OHLCPoint / CalendarHeatmapPoint 等）
+ * 客户端日期过滤（兜底层）。
+ * 后端 SQL 已做精确日期过滤，此处用 YYYY-MM 粗粒度二次过滤确保一致性。
+ * 用于 aggregator 中对 API 返回数据做最终裁剪。
  *
  * @param items 时间序列数组，每个元素需包含指定的日期字段
  * @param dateStart YYYY-MM 格式起始日期，null/undefined 表示不限制

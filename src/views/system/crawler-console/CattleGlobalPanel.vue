@@ -10,7 +10,12 @@
         >
       </div>
       <div class="cg-panel__header-right">
-        <button v-auth="'system:crawler-console:fetch-all'" class="cg-panel__fetch-all-btn" :disabled="fetchAllLoading" @click="handleFetchAll">
+        <button
+          v-auth="'system:crawler-console:fetch-all'"
+          class="cg-panel__fetch-all-btn"
+          :disabled="fetchAllLoading"
+          @click="handleFetchAll"
+        >
           <svg
             v-if="fetchAllLoading"
             class="cg-panel__spinner"
@@ -219,12 +224,18 @@
     type CattleGlobalStatus,
     type CGDDDSourceStatus
   } from '@/api/system/crawler-manage'
+  import { CRAWLER_POLL_INTERVAL_MS } from '@/composables/useCrawlerPolling'
   import CattleGlobalCard from './components/CattleGlobalCard.vue'
 
   defineOptions({ name: 'CattleGlobalPanel' })
 
   // ── Feature Flag ──
   const isDDDMode = ref(isCGDDDMode())
+
+  // ── WebSocket 连接状态 ──
+  // 当任一 CG 脚本的 WebSocket 处于 OPEN 状态时设为 true，
+  // 此时跳过轮询以避免双重更新机制。由外部（CrawlerManager）按需设置。
+  const wsConnected = ref(false)
 
   // ── DDD 模式状态 ──
   const dddStatusMap = ref<Record<string, CGDDDSourceStatus>>({})
@@ -249,7 +260,11 @@
   function startDDDPolling() {
     dddPolling.value = true
     fetchDDDStatus()
-    dddPollTimer = setInterval(fetchDDDStatus, 5000)
+    dddPollTimer = setInterval(() => {
+      // WebSocket 已连接时跳过轮询，避免双重机制
+      if (wsConnected.value) return
+      fetchDDDStatus()
+    }, CRAWLER_POLL_INTERVAL_MS)
   }
 
   function stopDDDPolling() {
@@ -303,7 +318,11 @@
   function startPolling() {
     polling.value = true
     fetchStatus()
-    pollTimer = setInterval(fetchStatus, 5000)
+    pollTimer = setInterval(() => {
+      // WebSocket 已连接时跳过轮询，避免双重机制
+      if (wsConnected.value) return
+      fetchStatus()
+    }, CRAWLER_POLL_INTERVAL_MS)
   }
 
   function stopPolling() {

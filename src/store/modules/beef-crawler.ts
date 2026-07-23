@@ -142,7 +142,9 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
       stats.last_crawl_time = data.last_crawl_time ?? ''
       stats.categories = data.categories ?? []
       stats.sources = data.sources ?? []
-    } catch (error: unknown) {}
+    } catch (error: unknown) {
+      console.error('[fetchStats] failed:', error)
+    }
   }
 
   /** 获取资讯爬虫运行状态 */
@@ -161,7 +163,9 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
         start_error: data.start_error ?? null,
         message: data.message ?? data.msg ?? ''
       })
-    } catch (error: unknown) {}
+    } catch (error: unknown) {
+      console.error('[fetchStatus] failed:', error)
+    }
   }
 
   /** 获取爬取进度详情 */
@@ -176,7 +180,9 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
         current_spider: data.current_spider ?? '',
         spider_progress: data.spider_progress ?? {}
       })
-    } catch (error: unknown) {}
+    } catch (error: unknown) {
+      console.error('[fetchCrawlProgress] failed:', error)
+    }
   }
 
   /** 获取爬取日志 */
@@ -190,7 +196,9 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
           : `[${l.time ?? l.created_at ?? ''}] ${l.message ?? l.msg ?? JSON.stringify(l)}`
       )
       if (logs.value.length > 500) logs.value = logs.value.slice(-500)
-    } catch (error: unknown) {}
+    } catch (error: unknown) {
+      console.error('[fetchLogs] failed:', error)
+    }
   }
 
   /** 获取调度配置 */
@@ -199,7 +207,9 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
       const data: any = await repo.getScheduleConfig()
       Object.assign(schedulerConfig, data)
       scheduleEnabled.value = data.enabled ?? false
-    } catch (error: unknown) {}
+    } catch (error: unknown) {
+      console.error('[fetchSchedulerConfig] failed:', error)
+    }
   }
 
   /** 保存调度配置 */

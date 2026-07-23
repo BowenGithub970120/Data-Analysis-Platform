@@ -1,5 +1,8 @@
 import { ref, onUnmounted } from 'vue'
 
+/** 统一的爬虫轮询间隔（毫秒），资讯爬虫和 CG 面板共用 5 秒 */
+export const CRAWLER_POLL_INTERVAL_MS = 5000
+
 export interface SpiderProgressEntry {
   status?: string
   start_time?: string
@@ -113,7 +116,7 @@ export function useCrawlerPolling(
       await onPollTick?.()
       // Note: crawl-end detection is handled in onPollTick's caller
       // (the component checks store.crawlStatus.running and calls stopPolling)
-    }, 1000)
+    }, CRAWLER_POLL_INTERVAL_MS)
   }
 
   function stopPolling() {

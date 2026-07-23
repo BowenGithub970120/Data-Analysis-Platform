@@ -56,6 +56,9 @@ export function __getRegistry(): Array<{ tab: string; loader: DashboardLoader }>
   return Array.from(_loaderRegistry.entries()).map(([tab, loader]) => ({ tab, loader }))
 }
 
+/** 缓存 TTL：5 分钟，超时后自动失效走正常加载流程 */
+const CACHE_TTL_MS = 5 * 60 * 1000
+
 export const useCattleGlobalStore = defineStore(
   'cattleGlobal',
   () => {
@@ -78,7 +81,18 @@ export const useCattleGlobalStore = defineStore(
      * - 加载期间 dashboardLoading[tab] = true，错误信息写入 dashboardError[tab]
      */
     async function loadTabData(tab: OuterTabName, opts: { force?: boolean } = {}): Promise<void> {
-      if (!opts.force && dashboardData[tab] != null) return
+      // 缓存存在时检查 TTL，超时则置 null 使其走正常加载流程
+      if (!opts.force && dashboardData[tab] != null) {
+        const ts = dashboardTimestamp[tab]
+        if (ts) {
+          const age = Date.now() - new Date(ts).getTime()
+          if (age < CACHE_TTL_MS) return
+          // TTL 过期：清除缓存，走下方正常加载
+          dashboardData[tab] = null
+        } else {
+          return
+        }
+      }
 
       const loader = _loaderRegistry.get(tab)
       if (!loader) {

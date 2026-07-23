@@ -1,3 +1,13 @@
+/**
+ * @deprecated 已委托 DDD API，仅保留兼容层。待后端旧路径下线后移除。
+ *
+ * 2026-07-10 清理：
+ * - 老端点 /api/v1/crawler/cattle_global/* 已废弃（后端 services 抛 NotImplementedError）
+ * - 以下 6 个老方法（startCattleGlobalScript/stop/getStatus/getAllStatus/getLogs/clearLogs
+ *   及 createCattleGlobalLogWebSocket）改为内部调用 DDD API，保留同名签名供现有
+ *   Vue 组件无修改使用。
+ * - CattleGlobalScriptKey → DDD sourceName 通过 SCRIPT_KEY_TO_SOURCE 映射。
+ */
 import { authFetch } from '@/utils/http/auth-fetch'
 import { getBalanceSheetStatus } from '@/api/market/global-balance'
 import {
@@ -10,14 +20,6 @@ import {
 } from './cattle-global-ddd'
 import type { CrawlLogsResult, CrawlLogsClearResult, CGDDDWSMessage } from './cattle-global-ddd'
 import { formatCrawlLogLine, CG_DDD_BASE } from './cattle-global-ddd'
-
-// 2026-07-10 清理：
-// - 老端点 /api/v1/crawler/cattle_global/* 已废弃（后端 services 抛 NotImplementedError）
-// - 以下 6 个老方法（startCattleGlobalScript/stop/getStatus/getAllStatus/getLogs/clearLogs
-//   及 createCattleGlobalLogWebSocket）改为内部调用 DDD API，保留同名签名供现有
-//   Vue 组件无修改使用。
-// - CattleGlobalScriptKey → DDD sourceName 通过 SCRIPT_KEY_TO_SOURCE 映射。
-// ═══════════════════════════════════════════════════════════════
 
 /**
  * 老脚本 Key → DDD sourceName 映射表。
@@ -77,7 +79,7 @@ export const SCRIPT_KEY_TO_SOURCE: Readonly<Record<string, string>> = Object.fre
   nass_pasture_condition: 'nass_pasture_condition',
   usa: 'usa',
   brazil: 'brazil',
-  uruguay: 'uruguay',
+  uruguay: 'uruguay'
 })
 
 /** 聚合类脚本（run_all / acquire_all），调用 fetch-all 端点。 */
@@ -1103,7 +1105,7 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     disabled: false,
     badges: ['需API Key'],
     order: 62
-  },
+  }
 ]
 
 /** 不可达数据源（仅前端展示，无后端接口） */
