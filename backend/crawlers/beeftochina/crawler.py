@@ -776,6 +776,35 @@ class BeefToChinaCrawler:
                         self._log(f"[SET-DATE] JS重试点击失败: {e2}")
 
             if not dropdown_opened:
+                # 首次点击失败后，刷新页面重新加载日历控件（解决tab切换后BootstrapVue datepicker状态异常的问题）
+                self._log("[SET-DATE] 日历未打开，刷新页面重试...")
+                driver.get(self.DATA_URL)
+                time.sleep(3.0)
+
+                try:
+                    date_picker = driver.find_element(By.CSS_SELECTOR, "div.b-form-datepicker")
+                except Exception:
+                    self._log("[SET-DATE] 刷新后仍找不到日期控件")
+                    driver.execute_script("document.body.click();")
+                    return False
+
+                cal_btn = date_picker.find_element(By.CSS_SELECTOR, "button")
+                btn_id = cal_btn.get_attribute("id")
+                self._log(f"[SET-DATE] 重试: 点击日历图标按钮 (id={btn_id})...")
+                driver.execute_script("arguments[0].click();", cal_btn)
+                time.sleep(1.0)
+
+                # 再次检查日历是否打开
+                try:
+                    WebDriverWait(driver, 8).until(
+                        EC.presence_of_element_located((By.CSS_SELECTOR, "div.dropdown-menu.show"))
+                    )
+                    dropdown_opened = True
+                    self._log("[SET-DATE] 刷新后日历打开成功")
+                except Exception:
+                    self._log("[SET-DATE] 刷新后日历仍无法打开")
+
+            if not dropdown_opened:
                 self._log("Operation completed.")  # encoding fix
                 driver.execute_script("document.body.click();")
                 return False
@@ -930,7 +959,7 @@ class BeefToChinaCrawler:
                     if "disabled" in (span.get_attribute("class") or "").lower():
                         self._log("Operation completed.")  # encoding fix
                         driver.execute_script("document.body.click();")
-                        return False
+                        return False  # finally 会执行，timeout 会被恢复
                     driver.execute_script("arguments[0].click();", span)
                     _click_ok = True
                     self._log("[SET-DATE] 已点击日期单元格(JavaScript)")
@@ -950,15 +979,15 @@ class BeefToChinaCrawler:
 
                         pass
                     self._log(f"[SET-DATE] 已点击日期单元格(JavaScript), click_ok={_click_ok}")
+                finally:
+                    # 无论成功失败都恢复原始 timeout（修复 disabled 路径 timeout 泄漏）
+                    try:
+                        driver.set_page_load_timeout(_saved_page_timeout)
+                        self._log(f"[SET-DATE] page_load_timeout恢复为{_saved_page_timeout}s")
+                    except Exception:
+                        logger.exception("Unexpected error in crawler")
 
-                # 恢复原始page_load_timeout
-                try:
-                    driver.set_page_load_timeout(_saved_page_timeout)
-                    self._log(f"[SET-DATE] page_load_timeout恢复为{_saved_page_timeout}s")
-                except Exception:
-                    logger.exception("Unexpected error in crawler")
-
-                    pass
+                        pass
 
                 time.sleep(1.5)
 
@@ -1453,69 +1482,93 @@ class BeefToChinaCrawler:
                     self._log("爬虫收到停止信号")
                     break
 
-                self._log(f"爬取日期: {date}")
+                day_records: list[dict] = []  # 当天爬到的记录
 
-                # Comment restored (encoding fix)
-                date_ok = self._set_date(driver, date)
-                if not date_ok:
-                    self._log("Operation completed.")  # encoding fix
-                    continue
+                try:
+                    self._log(f"爬取日期: {date}")
 
-                # Comment restored (encoding fix)
-                self._click_tab(driver, "现货")
-                self._click_feeding(driver, "草饲")
-                spot_date = self._read_page_date(driver, date)
-                if spot_date != date:
-                    self._log("Operation completed.")  # encoding fix
-                    self._set_date(driver, date)
+                    date_ok = self._set_date(driver, date)
+                    if not date_ok:
+                        self._log(f"日期设置失败，跳过 {date}")
+                        continue
+
+                    # 现货-草饲
+                    self._click_tab(driver, "现货")
+                    self._click_feeding(driver, "草饲")
                     spot_date = self._read_page_date(driver, date)
-                self._log(f"  现货-草饲 页面日期: {spot_date}")
-                records = self._scrape_spot(driver, spot_date, "草饲")
-                all_records.extend(records)
-                self._log("Operation completed.")  # encoding fix
-
-                # Comment restored (encoding fix)
-                self._click_feeding(driver, "谷饲")
-                feeding_date = self._read_page_date(driver, date)
-                if feeding_date != date:
-                    self._log("Operation completed.")  # encoding fix
-                    adjusted = self._set_date(driver, date)
-                    if adjusted:
-                        feeding_date = self._read_page_date(driver, date)
+                    if spot_date != date:
+                        self._log(f"现货-草饲页面日期={spot_date}不匹配，尝试重新设置日期")
+                        self._set_date(driver, date)
+                        spot_date = self._read_page_date(driver, date)
+                    if spot_date == date:
+                        self._log(f"  现货-草饲 页面日期: {spot_date}")
+                        records = self._scrape_spot(driver, spot_date, "草饲")
+                        day_records.extend(records)
                     else:
-                        pass  # encoding fix
-                if feeding_date == date:
-                    self._log(f"  现货-谷饲 页面日期: {feeding_date}")
-                    records = self._scrape_spot(driver, feeding_date, "谷饲")
-                    all_records.extend(records)
-                    self._log("Operation completed.")  # encoding fix
-                else:
-                    self._log("Operation completed.")  # encoding fix
+                        self._log(f"现货-草饲日期不匹配({spot_date}!={date})，跳过")
 
-                # Comment restored (encoding fix)
-                self._click_tab(driver, "期货")
-                future_date = self._read_page_date(driver, date)
-                if future_date != date:
-                    self._log("Operation completed.")  # encoding fix
-                    self._set_date(driver, date)
-                    future_date = self._read_page_date(driver, date)
-                self._log(f"  期货 页面日期: {future_date}")
-                if future_date == date:
-                    records = self._scrape_futures(driver, future_date)
-                    all_records.extend(records)
-                    self._log("Operation completed.")  # encoding fix
-                else:
-                    self._log("Operation completed.")  # encoding fix
+                    # 现货-谷饲（带重试，最多3次）
+                    feeding_date = ""
+                    for attempt in range(3):
+                        self._click_feeding(driver, "谷饲")
+                        feeding_date = self._read_page_date(driver, date)
+                        if feeding_date == date:
+                            break
+                        # 日期不对，尝试 _set_date 修复（可能重载页面导致 tab 丢失，下次循环会重新点击）
+                        self._set_date(driver, date)
+                        feeding_date = self._read_page_date(driver, date)
+                        if feeding_date == date:
+                            break
+                        self._log(f"谷饲第{attempt+1}次尝试失败，日期={feeding_date}")
+                        time.sleep(1)
+                    if feeding_date == date:
+                        self._log(f"  现货-谷饲 页面日期: {feeding_date}")
+                        records = self._scrape_spot(driver, feeding_date, "谷饲")
+                        day_records.extend(records)
+                    else:
+                        self._log(f"谷饲数据获取失败，跳过 (date={date})")
 
-                # Comment restored (encoding fix)
-                self._click_tab(driver, "现货")
-                self._click_feeding(driver, "草饲")
+                    # 期货（带重试，最多3次）
+                    future_date = ""
+                    for attempt in range(3):
+                        self._click_tab(driver, "期货")
+                        future_date = self._read_page_date(driver, date)
+                        if future_date == date:
+                            break
+                        self._set_date(driver, date)
+                        future_date = self._read_page_date(driver, date)
+                        if future_date == date:
+                            break
+                        self._log(f"期货第{attempt+1}次尝试失败，日期={future_date}")
+                        time.sleep(1)
+                    if future_date == date:
+                        self._log(f"  期货 页面日期: {future_date}")
+                        records = self._scrape_futures(driver, future_date)
+                        day_records.extend(records)
+                    else:
+                        self._log(f"期货数据获取失败，跳过 (date={date})")
 
-            self._save_records(self._dedupe_records(all_records))
-            self._log("Operation completed.")  # encoding fix
+                    # 切回现货-草饲（为下一天准备）
+                    self._click_tab(driver, "现货")
+                    self._click_feeding(driver, "草饲")
+
+                except Exception as e:
+                    self._log(f"[ERROR] 日期 {date} 爬取异常: {e}")
+                    logger.exception(f"爬取日期 {date} 异常")
+
+                # 每天增量保存（即使异常也保存当天已爬到的数据）
+                if day_records:
+                    all_records.extend(day_records)
+                    saved = self._save_records(self._dedupe_records(day_records))
+                    self._log(f"  当天保存 {saved} 条记录")
+
+            # 最终保存（处理可能剩余的记录）
+            if all_records:
+                self._save_records(self._dedupe_records(all_records))
+            self._log("所有日期爬取完成")
             dup_removed = self._dedup_db()
             if dup_removed:
-                self._log("Operation completed.")  # encoding fix
+                self._log(f"数据库去重完成，删除 {dup_removed} 条重复记录")
             return self.get_stats()
         finally:
             self._driver = None

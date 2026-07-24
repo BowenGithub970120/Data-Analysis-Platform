@@ -432,8 +432,6 @@ export const AUSTRALIA_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
 ])
 
 /**
- * Australia MLA 独立 Dashboard（已废弃 — 2026-01 合并到 AUSTRALIA_CHAIN_SECTIONS）
-/**
  * New Zealand 5 段（v3 重组：S1饲料 → S2养殖 → S3屠宰 → S4消费 → S5出口）
  */
 export const NEW_ZEALAND_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCountrySections(

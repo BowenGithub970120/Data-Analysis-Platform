@@ -4,7 +4,7 @@
  * 2026-07-10 清理：
  * - 老端点 /api/v1/crawler/cattle_global/* 已废弃（后端 services 抛 NotImplementedError）
  * - 以下 6 个老方法（startCattleGlobalScript/stop/getStatus/getAllStatus/getLogs/clearLogs
- *   及 createCattleGlobalLogWebSocket）改为内部调用 DDD API，保留同名签名供现有
+ *   ）改为内部调用 DDD API，保留同名签名供现有
  *   Vue 组件无修改使用。
  * - CattleGlobalScriptKey → DDD sourceName 通过 SCRIPT_KEY_TO_SOURCE 映射。
  */
@@ -109,8 +109,8 @@ export async function startCattleGlobalScript(
   if (AGGREGATE_SCRIPT_KEYS.has(scriptKey)) {
     const r = await startCGDDDFetchAll()
     return {
-      success: r.success,
-      message: r.success ? `已发起全量采集：${r.succeeded}/${r.total} 成功` : r.error || '启动失败'
+      success: r.status === 'started',
+      message: r.status === 'started' ? `已发起全量采集：0/${r.totalSources} 成功` : '启动失败'
     }
   }
   const source = mapScriptKeyToSource(scriptKey)
@@ -176,35 +176,6 @@ export async function getCattleGlobalAllStatus(): Promise<Record<string, CattleG
   return out
 }
 
-/** 获取单个脚本状态（DDD 等价：GET /sources/{sourceName}）。 */
-export async function getCattleGlobalStatus(scriptKey: string): Promise<CattleGlobalStatus> {
-  if (scriptKey === 'usda_psd') {
-    const s = await getBalanceSheetStatus()
-    const latest = s.latest
-    return {
-      running: false,
-      last_run: latest?.pull_at ?? null,
-      last_duration: latest?.duration_seconds ?? null,
-      last_result: latest?.status === 'success' ? { returncode: 0 } : null,
-      start_error: latest?.error_message ?? null,
-      pid: null
-    }
-  }
-  const source = mapScriptKeyToSource(scriptKey)
-  if (!source) {
-    throw makeApiError('[cattle-global-api]', 404, `/status/${scriptKey}`, `未知脚本: ${scriptKey}`)
-  }
-  const src = await fetchCGDDDSourceStatus(source)
-  return {
-    running: src.status === 'running',
-    last_run: src.lastFetched ?? null,
-    last_duration: null,
-    last_result: src.tableCount > 0 ? { returncode: 0 } : null,
-    start_error: null,
-    pid: null
-  }
-}
-
 /** 获取采集日志（DDD 等价：GET /logs/{sourceName} → string[] 格式）。 */
 export async function getCattleGlobalLogs(scriptKey: string, limit = 200): Promise<string[]> {
   const source = mapScriptKeyToSource(scriptKey)
@@ -231,62 +202,10 @@ export async function clearCattleGlobalLogs(scriptKey: string): Promise<{ succes
 
 /**
  * 创建 WebSocket 连接（DDD 等价：连接 /ws/progress，过滤匹配 sourceName 的消息）。
- *
- * 注意：DDD /ws/progress 是全局推送（同进程所有 source 的进度都广播到该 socket），
- * 客户端需按 sourceName 字段自行过滤。
- */
-export function createCattleGlobalLogWebSocket(
-  scriptKey: string,
-  token: string,
-  onMessage: (data: { log?: string; status?: CattleGlobalStatus }) => void,
-  onClose?: (event: CloseEvent) => void,
-  onError?: (event: Event) => void
-): WebSocket {
-  const source = mapScriptKeyToSource(scriptKey)
-  const protocol = location.protocol === 'https:' ? 'wss' : 'ws'
-  const wsUrl = `${protocol}://${location.host}${CG_DDD_BASE}/ws/progress`
-  const ws = token ? new WebSocket(wsUrl, [`bearer.${token}`]) : new WebSocket(wsUrl)
-  ws.onmessage = (e) => {
-    try {
-      const msg = JSON.parse(e.data) as CGDDDWSMessage
-      // 过滤非本 source 的消息（heartbeat/connected/pong 透传）
-      if (
-        source &&
-        msg.sourceName &&
-        msg.sourceName !== source &&
-        msg.type !== 'connected' &&
-        msg.type !== 'heartbeat' &&
-        msg.type !== 'pong'
-      ) {
-        return
-      }
-      onMessage({
-        log: msg.message || msg.type,
-        status: msg.sourceName
-          ? {
-              running: msg.status === 'running',
-              last_run: msg.timestamp,
-              last_duration: null,
-              last_result: null,
-              start_error: msg.status === 'error' ? msg.message : null,
-              pid: null
-            }
-          : undefined
-      })
-    } catch (error) {
-      console.error('[cattle-global-ws] error:', error)
-    }
-  }
-  ws.onerror = (e) => onError?.(e)
-  ws.onclose = (e) => onClose?.(e)
-  return ws
-}
-
 // ── Cattle Global 类型定义 ──
 
-/** Cattle Global 脚本 Key（含 OECD 牛肉人均消费，与 _SOURCE_META 保持同步） */
+/** Cattle Global 脚本 Key（与 COLLECTOR_REGISTRY 保持同步） */
 export type CattleGlobalScriptKey =
-  | 'run_all'
   | 'run_all'
   | 'acquire_all'
   | 'europe'
@@ -893,29 +812,7 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     badges: [],
     order: 43
   },
-  {
-    key: 'brazil',
-    displayName: '🇧🇷 巴西',
-    scriptName: 'brazil_collector.py',
-    targetDb: 'cattle_brazil.db',
-    estimatedDuration: '3-8min',
-    group: 'core',
-    disabled: false,
-    badges: [],
-    order: 44
-  },
-  {
-    key: 'uruguay',
-    displayName: '🇺🇾 乌拉圭',
-    scriptName: 'uruguay_collector.py',
-    targetDb: 'cattle_uruguay.db',
-    estimatedDuration: '2-5min',
-    group: 'core',
-    disabled: false,
-    badges: [],
-    order: 45
-  },
-  // Agridata 欧盟价格采集（P0）
+// Agridata 欧盟价格采集（P0）
   {
     key: 'agridata',
     displayName: '🇪🇺 Agridata 欧盟价格',
@@ -1107,15 +1004,6 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     order: 62
   }
 ]
-
-/** 不可达数据源（仅前端展示，无后端接口） */
-export interface CattleGlobalUnreachableSource {
-  key: string
-  displayName: string
-  reason: string
-}
-
-export const CATTLE_GLOBAL_UNREACHABLE: CattleGlobalUnreachableSource[] = []
 
 // ═══════════════════════════════════════════════════════════════
 // Cattle Global DDD API（DDD 重构后的新接口）

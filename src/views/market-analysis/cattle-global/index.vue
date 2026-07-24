@@ -113,9 +113,15 @@
   }
 
   /** 从已加载的 tab 数据中提取实际日期范围并更新 dateRange */
+  const _isSyncingDateRange = ref(false)
+
   function syncDateRangeFromData(): void {
+    _isSyncingDateRange.value = true
     const data = cattleStore.dashboardData[activeTab.value] as Record<string, any> | undefined
-    if (!data) return
+    if (!data) {
+      _isSyncingDateRange.value = false
+      return
+    }
 
     // 尝试从通用数据结构中提取日期范围
     let minDate: string | null = null
@@ -164,9 +170,10 @@
       const current = dateRange.value
       if (!current || current[0] !== fmtMin || current[1] !== fmtMax) {
         dateRange.value = [fmtMin, fmtMax]
-        // 同步到 store（但不触发 watch 的 force reload，因为数据刚加载完）
+        // 同步到 store（跳过 watch 的 force reload，因为数据刚加载完）
         cattleStore.displayDateStart = dayjs(fmtMin).startOf('month').format('YYYY-MM-DD')
         cattleStore.displayDateEnd = dayjs(fmtMax).endOf('month').format('YYYY-MM-DD')
+        _isSyncingDateRange.value = false
       }
     }
   }
@@ -184,6 +191,7 @@
   watch(
     () => [cattleStore.displayDateStart, cattleStore.displayDateEnd],
     () => {
+      if (_isSyncingDateRange.value) return
       cattleStore.loadTabData(activeTab.value, { force: true })
     }
   )

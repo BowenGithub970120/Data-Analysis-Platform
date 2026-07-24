@@ -6,18 +6,18 @@
         <h2 class="cg-panel__title">🌍 Cattle Global 数据源</h2>
         <p class="cg-panel__subtitle"
           >{{ CATTLE_GLOBAL_CARDS.length }} 个可用脚本 · {{ shippingCards.length }} 个海运 ·
-          {{ CATTLE_GLOBAL_UNREACHABLE.length }} 个不可达源 · 状态自动刷新</p
+          状态自动刷新</p
         >
       </div>
       <div class="cg-panel__header-right">
         <button
           v-auth="'system:crawler-console:fetch-all'"
           class="cg-panel__fetch-all-btn"
-          :disabled="fetchAllLoading"
+          :disabled="fetchAllLoading || isFetchAllRunning"
           @click="handleFetchAll"
         >
           <svg
-            v-if="fetchAllLoading"
+            v-if="fetchAllLoading || isFetchAllRunning"
             class="cg-panel__spinner"
             width="14"
             height="14"
@@ -43,8 +43,14 @@
           >
             <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
           </svg>
-          <span>{{ fetchAllLoading ? '采集中...' : '一键采集全部' }}</span>
+          <span>{{ fetchAllLoading || isFetchAllRunning ? '采集中...' : '一键采集全部' }}</span>
         </button>
+        <span
+          v-if="isFetchAllRunning && fetchAllProgress.total > 0"
+          class="cg-panel__fetch-all-progress"
+        >
+          {{ fetchAllProgress.completed }}/{{ fetchAllProgress.total }}
+        </span>
         <div class="cg-panel__refresh">
           <span class="cg-panel__refresh-dot" :class="{ 'is-pulse': polling }" />
           <span class="cg-panel__refresh-text">{{ polling ? '轮询中' : '已停止' }}</span>
@@ -194,20 +200,6 @@
         </div>
       </div>
     </div>
-
-    <!-- 不可达源 -->
-    <div v-if="unreachableSources.length > 0" class="cg-panel__unreachable">
-      <div class="cg-panel__unreachable-header">
-        <span class="cg-panel__unreachable-title">🚫 不可达数据源</span>
-        <span class="cg-panel__unreachable-count">{{ unreachableSources.length }} 个</span>
-      </div>
-      <div class="cg-panel__unreachable-list">
-        <div v-for="src in unreachableSources" :key="src.key" class="cg-panel__unreachable-item">
-          <span class="cg-panel__unreachable-name">{{ src.displayName }}</span>
-          <span class="cg-panel__unreachable-reason">{{ src.reason }}</span>
-        </div>
-      </div>
-    </div>
   </div>
 </template>
 
@@ -217,12 +209,16 @@
   import {
     getCattleGlobalAllStatus,
     CATTLE_GLOBAL_CARDS,
-    CATTLE_GLOBAL_UNREACHABLE,
     isCGDDDMode,
     fetchCGDDDSources,
     startCGDDDFetchAll,
+    getFetchAllStatus,
+    createCGProgressWS,
     type CattleGlobalStatus,
-    type CGDDDSourceStatus
+    type CGDDDSourceStatus,
+    type FetchAllStartResponse,
+    type AllCompletedMessage,
+    type SourceProgressItem
   } from '@/api/system/crawler-manage'
   import { CRAWLER_POLL_INTERVAL_MS } from '@/composables/useCrawlerPolling'
   import CattleGlobalCard from './components/CattleGlobalCard.vue'
@@ -288,9 +284,8 @@
   const shippingCards = computed(() =>
     CATTLE_GLOBAL_CARDS.filter((c) => c.group === 'shipping').sort((a, b) => a.order - b.order)
   )
-  const unreachableSources = CATTLE_GLOBAL_UNREACHABLE
 
-  // ── 折叠状态 ──
+    // ── 折叠状态 ──
   const expandedGroups = reactive({
     core: true,
     climate: false,
@@ -342,6 +337,15 @@
   })
 
   onUnmounted(() => {
+    // 清理 WebSocket 连接，防止组件卸载后回调触发
+    if (progressWS) {
+      progressWS.close()
+      progressWS = null
+    }
+    if (fetchAllTimeout) {
+      clearTimeout(fetchAllTimeout)
+      fetchAllTimeout = null
+    }
     if (isDDDMode.value) {
       stopDDDPolling()
     } else {
@@ -349,37 +353,137 @@
     }
   })
 
-  // ── 一键采集全部 ──
+  // ── 一键采集全部（WebSocket 驱动，Fire-and-forget 模式）──
+
   const fetchAllLoading = ref(false)
 
+  /** 单个数据源的采集进度映射（sourceName → SourceProgressItem）。 */
+  const sourceProgressMap = ref<Record<string, SourceProgressItem>>({})
+
+  /** 当前采集任务的 jobId，null 表示没有任务在运行。 */
+  const fetchAllJobId = ref<string | null>(null)
+
+  /** 采集总体进度计数。 */
+  const fetchAllProgress = ref({ completed: 0, total: 0, succeeded: 0, failed: 0 })
+
+  /** WebSocket 连接实例。 */
+  let progressWS: WebSocket | null = null
+
+  /** 30s 兜底定时器：若 WS 断连或超时未收到 all_completed，自动恢复按钮。 */
+  let fetchAllTimeout: ReturnType<typeof setTimeout> | null = null
+
+  /** 是否正在执行一键采集（按钮禁用条件）。 */
+  const isFetchAllRunning = computed(() => fetchAllJobId.value !== null)
+
+  /** 清除采集状态（关闭 WS、清除定时器、重置状态）。 */
+  function resetFetchAllState() {
+    if (fetchAllTimeout) {
+      clearTimeout(fetchAllTimeout)
+      fetchAllTimeout = null
+    }
+    if (progressWS) {
+      progressWS.close()
+      progressWS = null
+    }
+    fetchAllLoading.value = false
+    fetchAllJobId.value = null
+  }
+
   async function handleFetchAll() {
-    if (fetchAllLoading.value) return
+    if (fetchAllLoading.value || fetchAllJobId.value) return
 
     fetchAllLoading.value = true
+    sourceProgressMap.value = {}
+    fetchAllProgress.value = { completed: 0, total: 0, succeeded: 0, failed: 0 }
+
+    // 30s 兜底超时：若 WS 断连或后端未推送 all_completed，自动恢复按钮
+    fetchAllTimeout = setTimeout(() => {
+      if (fetchAllJobId.value) {
+        console.warn('[CG Panel] 采集超时（30s），自动恢复按钮')
+        // 尝试用 HTTP 轮询获取最终状态
+        getFetchAllStatus(fetchAllJobId.value)
+          .then((jobStatus) => {
+            if (jobStatus.status === 'completed') {
+              fetchAllProgress.value = {
+                completed: jobStatus.completed,
+                total: jobStatus.total,
+                succeeded: jobStatus.succeeded,
+                failed: jobStatus.failed
+              }
+            }
+          })
+          .catch(() => { /* 静默 */ })
+        resetFetchAllState()
+      }
+    }, 30_000)
+
     try {
-      const result = await startCGDDDFetchAll()
-      if (result.success) {
-        if (result.failed > 0) {
-          ElMessage.warning(
-            `采集完成：${result.succeeded}/${result.total} 成功，${result.failed} 失败`
-          )
-        } else {
-          ElMessage.success(`采集完成：${result.succeeded}/${result.total} 成功`)
+      // 先建立 WebSocket 连接（确保不丢消息）
+      progressWS = createCGProgressWS(
+        // onProgress: 更新单个 source 的进度
+        (msg) => {
+          sourceProgressMap.value = {
+            ...sourceProgressMap.value,
+            [msg.sourceName]: {
+              sourceName: msg.sourceName,
+              status: msg.status,
+              message: msg.message || '',
+              timestamp: msg.timestamp || ''
+            }
+          }
+        },
+        // onAllCompleted: 全部完成
+        (msg) => {
+          fetchAllProgress.value = {
+            completed: msg.total,
+            total: msg.total,
+            succeeded: msg.succeeded,
+            failed: msg.failed
+          }
+          // 完成提示
+          if (msg.failed > 0) {
+            ElMessage.warning(
+              `采集完成：${msg.succeeded}/${msg.total} 成功，${msg.failed} 失败`
+            )
+          } else {
+            ElMessage.success(`采集完成：${msg.succeeded}/${msg.total} 成功`)
+          }
+          // 清理 WS 和状态
+          resetFetchAllState()
+          // 刷新数据源列表
+          if (isDDDMode.value) {
+            fetchDDDStatus()
+          } else {
+            fetchStatus()
+          }
+        },
+        // onError
+        (event) => {
+          console.error('[CG Panel] WS 错误:', event)
+        },
+        // onClose
+        (event) => {
+          if (event.code !== 1000) {
+            console.warn('[CG Panel] WS 异常关闭:', event.code, event.reason)
+          }
         }
+      )
+
+      // 调用 fire-and-forget API（立即返回 job_id）
+      const result: FetchAllStartResponse = await startCGDDDFetchAll()
+      fetchAllJobId.value = result.jobId
+      fetchAllProgress.value.total = result.totalSources
+      // 注意：fetchAllLoading 保持 true，由 WS 回调或超时兜底来恢复
+    } catch (error: unknown) {
+      console.error('[CG Panel] 一键采集全部失败:', error)
+      resetFetchAllState()
+
+      const err = error as { status?: number; response?: { data?: { detail?: string } }; message?: string }
+      if (err?.status === 409) {
+        ElMessage.warning(err?.response?.data?.detail || '已有采集任务在运行')
       } else {
-        ElMessage.error(result.error || '采集失败')
+        ElMessage.error('启动采集失败: ' + (err?.message || '未知错误'))
       }
-      // 采集完成后刷新 DDD 状态
-      if (isDDDMode.value) {
-        await fetchDDDStatus()
-      } else {
-        await fetchStatus()
-      }
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : '网络错误，请稍后重试'
-      ElMessage.error(msg)
-    } finally {
-      fetchAllLoading.value = false
     }
   }
 
@@ -483,6 +587,17 @@
     }
   }
 
+  .cg-panel__fetch-all-progress {
+    flex-shrink: 0;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--art-primary, #409eff);
+    background: var(--art-bg-elevated, rgb(255 255 255 / 5%));
+    border: 1px solid var(--art-border, rgb(255 255 255 / 10%));
+    border-radius: 999px;
+  }
+
   .cg-panel__refresh {
     display: flex;
     flex-shrink: 0;
@@ -582,56 +697,4 @@
     padding: 4px 10px 10px;
   }
 
-  /* ── 不可达源 ── */
-  .cg-panel__unreachable {
-    padding: 12px 14px;
-    background: color-mix(in srgb, var(--text-muted) 3%, transparent);
-    border: 1px solid color-mix(in srgb, var(--text-muted) 12%, transparent);
-    border-radius: var(--radius-lg);
-  }
-
-  .cg-panel__unreachable-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 8px;
-  }
-
-  .cg-panel__unreachable-title {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--text-muted);
-  }
-
-  .cg-panel__unreachable-count {
-    font-size: 10px;
-    color: var(--text-muted);
-  }
-
-  .cg-panel__unreachable-list {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .cg-panel__unreachable-item {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-    justify-content: space-between;
-    padding: 6px 10px;
-    background: var(--art-bg-panel, rgb(255 255 255 / 2%));
-    border-radius: 6px;
-  }
-
-  .cg-panel__unreachable-name {
-    font-size: 12px;
-    color: var(--text-secondary);
-  }
-
-  .cg-panel__unreachable-reason {
-    font-size: 11px;
-    color: var(--text-muted);
-    text-align: right;
-  }
 </style>

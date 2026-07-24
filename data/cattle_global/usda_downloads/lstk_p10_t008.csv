@@ -1,0 +1,64 @@
+8,"t","Livestock Slaughter: Released April 23, 2026, by the National Agricultural Statistics Service (NASS), Agricultural Statistics Board, United States Department of Agriculture (USDA)."
+8,"t","Commercial Sheep and Lamb Slaughter – States and United States: March 2025 and 2026"
+8,"t","[Data may not add to totals due to rounding]"
+8,"h","","","","","","",""
+8,"h","","Slaughtered","Slaughtered","Total live weight","Total live weight","Average live weight","Average live weight"
+8,"h","State","","","","","",""
+8,"h","","2025","2026","2025","2026","2025","2026"
+8,"h","","","","","","",""
+8,"u","","(1,000 head)","(1,000 head)","(1,000 pounds)","(1,000 pounds)","(pounds)","(pounds)"
+8,"d","Alabama","(Y)",0.1,"(X)",6,"(X)",82
+8,"d","Alaska","(Y)","(Y)","(X)","(X)","(X)","(X)"
+8,"d","Arizona",0.7,"(D)",76,"(D)",108,"(D)"
+8,"d","Arkansas",0.1,0.1,9,17,106,114
+8,"d","California",21.9,20.7,3474,3059,159,148
+8,"d","Colorado",42.7,40.5,7566,6835,177,169
+8,"d","Delaware-Maryland",1.8,1.7,174,166,97,100
+8,"d","Florida",3.8,2.7,188,137,49,51
+8,"d","Georgia",3.5,3.9,199,253,57,66
+8,"d","Hawaii",0.2,0.1,25,10,137,129
+8,"d","",,,,,,
+8,"d","Idaho",0.2,0.2,32,26,166,155
+8,"d","Illinois",6.3,6.3,543,504,87,80
+8,"d","Indiana",6.0,5.7,613,585,103,103
+8,"d","Iowa",0.2,0.1,19,13,117,104
+8,"d","Kansas",0.3,0.3,31,27,103,97
+8,"d","Kentucky",0.9,0.9,94,98,109,115
+8,"d","Louisiana",1.0,1.0,62,55,61,58
+8,"d","Michigan","(D)","(D)","(D)","(D)","(D)","(D)"
+8,"d","Minnesota",0.6,0.8,48,58,75,77
+8,"d","Mississippi",0.3,0.2,26,17,76,79
+8,"d","",,,,,,
+8,"d","Missouri",2.0,1.9,151,138,76,74
+8,"d","Montana",0.3,0.3,36,44,134,134
+8,"d","Nebraska",0.1,0.1,6,10,116,107
+8,"d","Nevada","(D)","(D)","(D)","(D)","(D)","(D)"
+8,"d","New England 1/",5.0,4.0,499,394,99,99
+8,"d","New Jersey",15.5,18.1,1266,1630,81,90
+8,"d","New Mexico",0.5,0.7,72,96,145,147
+8,"d","New York",6.4,7.4,660,742,103,101
+8,"d","North Carolina",5.4,6.7,330,425,61,64
+8,"d","North Dakota","(Y)",0.1,"(X)",8,"(X)",135
+8,"d","",,,,,,
+8,"d","Ohio",5.9,5.0,904,764,154,154
+8,"d","Oklahoma","(D)","(D)","(D)","(D)","(D)","(D)"
+8,"d","Oregon",4.6,5.6,787,887,170,160
+8,"d","Pennsylvania",11.9,11.9,1259,1248,106,105
+8,"d","South Carolina","(D)","(D)","(D)","(D)","(D)","(D)"
+8,"d","South Dakota",0.1,0.2,16,17,119,113
+8,"d","Tennessee","(D)",1.4,"(D)",122,"(D)",89
+8,"d","Texas",24.7,20.6,2663,1579,108,77
+8,"d","Utah",1.2,1.3,168,170,137,135
+8,"d","Virginia",1.4,0.9,101,66,73,74
+8,"d","",,,,,,
+8,"d","Washington",0.9,0.8,119,114,133,136
+8,"d","West Virginia","(D)","(D)","(D)","(D)","(D)","(D)"
+8,"d","Wisconsin",0.7,0.9,75,74,104,85
+8,"d","Wyoming",0.1,0.1,12,13,139,148
+8,"d","",,,,,,
+8,"d","United States",199.4,197.2,25268,23773,127,121
+8,"c",""
+8,"f","(D)  Withheld to avoid disclosing data for individual operations."
+8,"f","(X)  Not applicable."
+8,"f","(Y)  Less than level of precision shown."
+8,"f","1/ New England includes Connecticut, Maine, Massachusetts, New Hampshire, Rhode Island, and Vermont."

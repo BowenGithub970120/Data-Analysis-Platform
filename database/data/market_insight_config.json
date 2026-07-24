@@ -29,7 +29,7 @@
     ],
     "chart_focus": "total",
     "chart_metric_mode": "level",
-    "chart_show_fitted_lines": 0,
+    "chart_show_fitted_lines": 1,
     "chart_show_country_share": 1,
     "rolling_mean_window": 6,
     "backtest_horizon": 18,

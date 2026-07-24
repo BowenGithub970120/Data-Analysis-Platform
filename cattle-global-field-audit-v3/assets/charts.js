@@ -1,18 +1,18 @@
 // assets/charts.js — Cattle Global Field Audit v3.0 Chart Logic
-(function () {
-  var style = getComputedStyle(document.documentElement);
-  var accent = style.getPropertyValue('--accent').trim();
-  var accent2 = style.getPropertyValue('--accent2').trim();
-  var ink = style.getPropertyValue('--ink').trim();
-  var muted = style.getPropertyValue('--muted').trim();
-  var rule = style.getPropertyValue('--rule').trim();
-  var bg2 = style.getPropertyValue('--bg2').trim();
-  var bg3 = style.getPropertyValue('--bg3').trim();
-  var green = style.getPropertyValue('--green').trim();
-  var red = style.getPropertyValue('--red').trim();
+;(function () {
+  let style = getComputedStyle(document.documentElement)
+  let accent = style.getPropertyValue('--accent').trim()
+  let accent2 = style.getPropertyValue('--accent2').trim()
+  let ink = style.getPropertyValue('--ink').trim()
+  let muted = style.getPropertyValue('--muted').trim()
+  let rule = style.getPropertyValue('--rule').trim()
+  let bg2 = style.getPropertyValue('--bg2').trim()
+  let bg3 = style.getPropertyValue('--bg3').trim()
+  let green = style.getPropertyValue('--green').trim()
+  let red = style.getPropertyValue('--red').trim()
 
   // ── Chart 1: 各领域未展示字段与可补充数据源数量分布 ──
-  var chart1 = echarts.init(document.getElementById('chart-summary'), null, { renderer: 'svg' });
+  let chart1 = echarts.init(document.getElementById('chart-summary'), null, { renderer: 'svg' })
   chart1.setOption({
     animation: false,
     tooltip: {
@@ -52,8 +52,8 @@
         data: [6, 5, 2],
         itemStyle: {
           color: function (params) {
-            var colors = [red, accent2, accent];
-            return colors[params.dataIndex];
+            let colors = [red, accent2, accent]
+            return colors[params.dataIndex]
           },
           borderRadius: [4, 4, 0, 0]
         },
@@ -72,8 +72,8 @@
         data: [5, 2, 2],
         itemStyle: {
           color: function (params) {
-            var colors = [red + '88', accent2 + '88', accent + '88'];
-            return colors[params.dataIndex];
+            let colors = [red + '88', accent2 + '88', accent + '88']
+            return colors[params.dataIndex]
           },
           borderRadius: [4, 4, 0, 0]
         },
@@ -87,11 +87,13 @@
         }
       }
     ]
-  });
-  window.addEventListener('resize', function () { chart1.resize(); });
+  })
+  window.addEventListener('resize', function () {
+    chart1.resize()
+  })
 
   // ── Chart 2: 数据就绪状态分布 ──
-  var chart2 = echarts.init(document.getElementById('chart-readiness'), null, { renderer: 'svg' });
+  let chart2 = echarts.init(document.getElementById('chart-readiness'), null, { renderer: 'svg' })
   chart2.setOption({
     animation: false,
     tooltip: {
@@ -132,6 +134,8 @@
         }
       }
     ]
-  });
-  window.addEventListener('resize', function () { chart2.resize(); });
-})();
+  })
+  window.addEventListener('resize', function () {
+    chart2.resize()
+  })
+})()

@@ -376,7 +376,7 @@ export async function fetchAllPages(
   const effectiveMaxPages = filter
     ? 1
     : pageSizeOverride != null && pageSizeOverride >= 50000
-      ? 999
+      ? 8  // 对齐后端 MAX_PAGE=8，避免请求第 9 页被拒
       : maxPages
 
   do {

@@ -7,12 +7,8 @@
  * 通过 authFetch 自动携带 JWT、401 重试、refreshSession 兜底。
  *
  * 端点映射：
- *   GET  /sources                              → getSources()
  *   GET  /sources/:source/tables               → getSourceTables()
- *   GET  /schema/:source/:table                → getTableSchema()
  *   GET  /data/:source/:table?page=&page_size= → getTableData()
- *   POST /fetch/:source                        → fetchSource()
- *   POST /fetch-all                            → fetchAllSources()
  */
 
 import { createRawApi } from '@/utils/http/api-base'
@@ -26,6 +22,11 @@ import {
 } from '@/types/cattle-global'
 
 const api = createRawApi(API_PREFIX.CATTLE_GLOBAL)
+
+/** 已废弃数据源集合（当前为空，保留用于 fetcher.ts 兼容）。 */
+export const DEPRECATED_SOURCES: ReadonlySet<string> = new Set()
+
+export const isDeprecatedSource = (source: string): boolean => DEPRECATED_SOURCES.has(source)
 
 // ── API 路径常量（单一真相来源） ──────────────────────────────────────────────
 
@@ -183,73 +184,6 @@ interface FetchAllResponse {
 // ── API 函数 ────────────────────────────────────────────────────────────────────
 
 /**
- * 已废弃的数据源集合。
- *
- * 后端 COLLECTOR_REGISTRY 中 _TABLES=[] 且对应 DB 文件已删除的源。
- * 前端应跳过这些源的数据采集/查询，并在 UI 中标记为"已废弃"。
- *
- * 注：
- * - owid 后端从未注册（无 collector / 无 DB），不应出现在 DEPRECATED_SOURCES。
- */
-export const DEPRECATED_SOURCES: ReadonlySet<string> = new Set([
-  // 当前无已废弃的数据源
-])
-
-/**
- * 判断数据源是否已废弃。
- *
- * @param source - 数据源标识
- * @returns 是否已废弃
- */
-export function isDeprecatedSource(source: string): boolean {
-  return DEPRECATED_SOURCES.has(source)
-}
-
-/**
- * 获取所有数据源列表
- *
- * @returns 数据源信息数组
- */
-export async function getSources(): Promise<SourceInfo[]> {
-  const res = await api.get<SourcesResponse>(API.SOURCES)
-  const rawList = res.data ?? []
-
-  // 后端返回的 tableCount/totalRows 可能为 0，从 tables 数组重新计算
-  // displayName 后端未返回，用 source 首字母大写作为显示名
-  return rawList.map((item) => {
-    const tables = item.tables ?? []
-    const tableCount = tables.length
-    const totalRows = tables.reduce((sum, t) => sum + (t.rows ?? 0), 0)
-    const lastFetched =
-      tables
-        .map((t) => t.lastFetched)
-        .filter(Boolean)
-        .sort()
-        .reverse()[0] ?? item.lastFetched
-
-    // 根据 source 名称推断 sourceType（后端未返回有效 sourceType）
-    const inferredType = inferSourceType(item.source)
-    // 推断 displayName
-    const displayName =
-      item.source.charAt(0).toUpperCase() + item.source.slice(1).replace(/_/g, ' ')
-    // 标记已废弃的数据源
-    const deprecated = isDeprecatedSource(item.source)
-
-    return {
-      source: item.source,
-      displayName,
-      country: item.country ?? '',
-      sourceType: item.sourceType || inferredType,
-      tableCount,
-      totalRows,
-      lastFetched,
-      status: deprecated ? 'deprecated' : (item.status ?? 'idle'),
-      deprecated
-    }
-  })
-}
-
-/**
  * 获取指定数据源下的所有表名
  *
  * 后端没有独立的 /sources/:source/tables 端点，表列表在 /sources/:source 的
@@ -261,24 +195,6 @@ export async function getSources(): Promise<SourceInfo[]> {
 export async function getSourceTables(source: string): Promise<string[]> {
   const res = await api.get<RawSourceItem>(API.SOURCE_TABLES(source))
   return (res.tables ?? []).map((t) => t.table)
-}
-
-/**
- * 获取指定表的 Schema 元信息
- *
- * @param source - 数据源标识
- * @param table - 表名
- * @returns 表元信息（列定义、行数）
- */
-export async function getTableSchema(source: string, table: string): Promise<TableMeta> {
-  const res = await api.get<SchemaResponse>(API.TABLE_SCHEMA(source, table))
-
-  return {
-    source,
-    table,
-    rowCount: res.rowCount ?? 0,
-    columns: res.columns ?? []
-  }
 }
 
 /**
@@ -347,49 +263,6 @@ export async function getTableData(
     page: paginated.page ?? page,
     pageSize: paginated.page_size ?? pageSize
   }
-}
-
-/**
- * 触发单个数据源的数据采集（异步，后台执行）
- *
- * @param source - 数据源标识
- * @returns 采集任务信息
- */
-export async function fetchSource(source: string): Promise<FetchResponse> {
-  return api.post<FetchResponse>(API.FETCH(source), {})
-}
-
-/**
- * 触发所有（或指定）数据源的数据采集（异步，后台执行）
- *
- * @param sourceNames - 可选，指定要采集的数据源列表；不传则采集全部
- * @returns 批量采集结果
- */
-export async function fetchAllSources(sourceNames?: string[]): Promise<FetchAllResponse> {
-  return api.post<FetchAllResponse>(API.FETCH_ALL, {
-    sourceNames: sourceNames ?? []
-  })
-}
-
-/**
- * 查询跨国数据源中属于特定国家的数据
- * 用于从 COMTRADE/FAO/MLA 等全球源中按国家标识过滤
- *
- * @param sourceDb - 数据源数据库标识（如 "comtrade", "fao"）
- * @param tableName - 表名
- * @param filter - 过滤条件 { column: 列名, value: 过滤值 }
- * @returns 过滤后的数据行数组
- */
-export async function getCrossSourceData(
-  sourceDb: string,
-  tableName: string,
-  filter: { column: string; value: string }
-): Promise<any[]> {
-  const res = await api.get<{ data: any[] }>(API.CROSS_SOURCE(sourceDb, tableName), {
-    filter_column: filter.column,
-    filter_value: filter.value
-  })
-  return res.data ?? []
 }
 
 // ── Phase 1: 气候额外数据 API ──

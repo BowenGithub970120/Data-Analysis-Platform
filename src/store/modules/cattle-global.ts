@@ -90,7 +90,8 @@ export const useCattleGlobalStore = defineStore(
           // TTL 过期：清除缓存，走下方正常加载
           dashboardData[tab] = null
         } else {
-          return
+          // 无 timestamp 的旧缓存视为过期，需重新加载
+          dashboardData[tab] = null
         }
       }
 
