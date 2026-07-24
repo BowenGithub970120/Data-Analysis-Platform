@@ -2,7 +2,7 @@
 
 CattleGlobalDomainService 是 Cattle Global DDD 模式的业务编排中心：
 - fetch_source: 对单个数据源执行采集
-- fetch_all: 对所有 14 个数据源并行采集
+- fetch_all: 对所有数据源并行采集
 - get_source_status: 查询单个数据源状态
 - get_all_status: 查询所有数据源状态
 - query_data: 查询已采集的数据
@@ -13,6 +13,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -30,6 +31,10 @@ from backend.src.apps.crawler.cattle_global.domain.repositories import (
 from backend.src.apps.crawler.cattle_global.domain.value_objects import FetchStatus
 from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import BaseCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors import COLLECTOR_REGISTRY
+from backend.src.apps.crawler.cattle_global.infrastructure.repositories._base_repositories import (
+    _SOURCE_META,
+    DataSourceType,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -62,9 +67,11 @@ def _isoformat(value: Any) -> str | None:
     """
     if value is None:
         return None
-    if hasattr(value, "isoformat"):
+    if isinstance(value, (datetime, date)):
         return value.isoformat()
-    return str(value)
+    if isinstance(value, str):
+        return value
+    return None
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -100,8 +107,8 @@ class CattleGlobalDomainService:
         self._query_repo = query_repo
         # 采集进度回调（WebSocket 推送用）
         self._progress_callbacks: list[callable] = []
-        # 并发控制：最多同时采集 3 个数据源
-        self._semaphore: asyncio.Semaphore = asyncio.Semaphore(3)
+        # 并发控制：按 source_type 分类，API 源低并发，下载源高并发
+        self._semaphores: dict[str, asyncio.Semaphore] = {}
         # 停止信号：{source_name: asyncio.Event}
         self._stop_events: dict[str, asyncio.Event] = {}
 
@@ -123,6 +130,28 @@ class CattleGlobalDomainService:
                 logger.exception("Unexpected error in services")
 
                 logger.warning("Progress callback failed for %s", source_name, exc_info=True)
+
+    # ━━━ 并发控制 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    def _get_semaphore(self, source_name: str) -> asyncio.Semaphore:
+        """根据数据源类型获取对应的并发信号量。
+
+        API 源（rate limit 敏感）: Semaphore(2)
+        CSV/XLSX 下载源（I/O bound）: Semaphore(5)
+        默认: Semaphore(3)
+        """
+        meta = _SOURCE_META.get(source_name, {})
+        source_type = meta.get("source_type")
+
+        if source_type not in self._semaphores:
+            if source_type == DataSourceType.API:
+                self._semaphores[source_type] = asyncio.Semaphore(2)
+            elif source_type in (DataSourceType.CSV_DOWNLOAD, DataSourceType.XLSX_DOWNLOAD):
+                self._semaphores[source_type] = asyncio.Semaphore(5)
+            else:
+                self._semaphores[source_type] = asyncio.Semaphore(3)
+
+        return self._semaphores[source_type]
 
     # ━━━ 数据源管理 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -189,7 +218,7 @@ class CattleGlobalDomainService:
         }
 
     async def get_all_status(self) -> list[dict[str, Any]]:
-        """查询所有 14 个数据源的状态。
+        """查询所有数据源的状态。
 
         Returns:
             状态字典列表
@@ -280,7 +309,7 @@ class CattleGlobalDomainService:
         # 执行采集
         try:
             collector: BaseCollector = collector_cls(self._session)
-            result: FetchResult = await collector.collect(full_refresh=full_refresh)
+            result: FetchResult = await collector.collect(full_refresh=full_refresh, stop_event=stop_event)
 
             task.complete(rows_fetched=result.rows_inserted)
             await self._task_repo.save(task)
@@ -323,14 +352,17 @@ class CattleGlobalDomainService:
         source_names: list[str] | None = None,
         *,
         full_refresh: bool = False,
+        progress_callback: callable | None = None,
     ) -> dict[str, FetchTask]:
         """对所有（或指定）数据源并行采集。
 
-        使用 asyncio.Semaphore(3) 限制并发数，避免资源耗尽。
+        使用按 source_type 分类的信号量限制并发数。
 
         Args:
-            source_names: 要采集的数据源名称列表，None 表示全部 14 个
+            source_names: 要采集的数据源名称列表，None 表示全部
             full_refresh: 是否全量刷新（忽略 checkpoint）
+            progress_callback: 可选进度回调，签名 (source_name, status, message) -> None
+                用于 fire-and-forget 模式向 JobManager 报告进度
 
         Returns:
             {source_name: FetchTask, ...}
@@ -346,8 +378,21 @@ class CattleGlobalDomainService:
 
         async def _fetch_one(name: str) -> FetchTask:
             """信号量包裹的单个数据源采集。"""
-            async with self._semaphore:
-                return await self.fetch_source(name, full_refresh=full_refresh)
+            async with self._get_semaphore(name):
+                if progress_callback:
+                    try:
+                        progress_callback(name, "running", f"Starting {name}")
+                    except Exception:
+                        pass
+                task = await self.fetch_source(name, full_refresh=full_refresh)
+                if progress_callback:
+                    status = "completed" if task.status == FetchStatus.COMPLETED else "failed"
+                    msg = task.error_message or f"OK: {task.rows_fetched} rows"
+                    try:
+                        progress_callback(name, status, msg)
+                    except Exception:
+                        pass
+                return task
 
         # 并行执行，但不使用 asyncio.gather 直接 await（允许部分失败）
         tasks_map: dict[str, asyncio.Task[FetchTask]] = {}
@@ -360,6 +405,11 @@ class CattleGlobalDomainService:
                 results[name] = await task
             except Exception as exc:
                 logger.exception("fetch_all: %s failed with exception", name)
+                if progress_callback:
+                    try:
+                        progress_callback(name, "failed", str(exc))
+                    except Exception:
+                        pass
                 # 创建一个失败的 FetchTask
                 failed_task = FetchTask(
                     task_id=f"{name}:error:{uuid.uuid4().hex[:8]}",

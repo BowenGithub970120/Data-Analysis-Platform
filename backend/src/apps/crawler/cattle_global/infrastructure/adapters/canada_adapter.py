@@ -96,7 +96,7 @@ def _ensure_table(conn: sqlite3.Connection, table_name: str, sample_row: dict) -
     logger.info("Created table: %s (%d columns)", table_name, len(cols))
 
 
-async def fetch_canada(source_db_path: str) -> dict:
+async def fetch_canada(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 StatCan 下载 CSV ZIP 数据并写入源 DB。
 
     通过 VPN 代理访问 StatCan，逐表下载 ZIP → 解析 CSV → 写入 SQLite。
@@ -143,15 +143,16 @@ async def fetch_canada(source_db_path: str) -> dict:
             for pid, info in TABLES.items():
                 tname = info["name"]
 
-                # 检查增量完成标记
-                cur = conn.execute(
-                    "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
-                    (SOURCE, str(pid), "full"),
-                )
-                row = cur.fetchone()
-                if row and row[0]:
-                    logger.debug("StatCan %s (%s): already fetched, skipping", tname, info["desc"])
-                    continue
+                # 检查增量完成标记（full_refresh 时跳过）
+                if not full_refresh:
+                    cur = conn.execute(
+                        "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
+                        (SOURCE, str(pid), "full"),
+                    )
+                    row = cur.fetchone()
+                    if row and row[0]:
+                        logger.debug("StatCan %s (%s): already fetched, skipping", tname, info["desc"])
+                        continue
 
                 logger.info("StatCan %s (%s): fetching PID=%d", tname, info["desc"], pid)
                 url = f"{BASE_URL}/{pid}-eng.zip"
@@ -269,7 +270,7 @@ AAFC_SUPPLY_GLANCE_URL = (
 )
 
 
-async def fetch_aafc_supply_glance(source_db_path: str) -> dict:
+async def fetch_aafc_supply_glance(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 cdnbeefperforms.ca 下载 AAFC Beef Supply at a Glance 月度 Excel 报告。
 
     数据内容：加拿大牛肉供给全景（屠宰量、胴体分级、出口/进口、库存等月度汇总）。

@@ -78,7 +78,7 @@ NASS_FILES = [
 ]
 
 
-async def fetch_usa(source_db_path: str) -> dict:
+async def fetch_usa(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 USDA 下载 ERS + NASS 数据并写入源 DB。
 
     下载 ZIP/XLSX 文件到临时目录 → 解压 → 写入源 DB 文件列表记录。
@@ -111,6 +111,12 @@ async def fetch_usa(source_db_path: str) -> dict:
 
     conn = sqlite3.connect(source_db_path)
     conn.execute("PRAGMA journal_mode=WAL")
+
+    # full_refresh: 清空已下载文件记录，强制重新下载
+    if full_refresh:
+        conn.execute("DELETE FROM _downloaded_files")
+        conn.commit()
+        logger.info("USDA: full_refresh enabled, cleared download history")
 
     # 确保文件记录表
     conn.execute("""

@@ -14,6 +14,7 @@ import json
 import logging
 import os as _os
 import sqlite3
+from datetime import datetime as _datetime
 from pathlib import Path
 from typing import Any
 
@@ -60,7 +61,7 @@ _ISO2_TO_M49: dict[str, int] = {
 }
 
 
-async def fetch_india(source_db_path: str) -> dict[str, int]:
+async def fetch_india(source_db_path: str, full_refresh: bool = False) -> dict[str, int]:
     from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import _load_env
 
     _load_env()
@@ -77,6 +78,13 @@ async def fetch_india(source_db_path: str) -> dict[str, int]:
         conn.execute(_INDIA_EXPORTS_DDL)
         conn.execute(_INDIA_PRODUCTION_DDL)
         conn.commit()
+
+        # full_refresh: 清空表，强制重新写入
+        if full_refresh:
+            conn.execute("DELETE FROM india_exports")
+            conn.execute("DELETE FROM india_production")
+            conn.commit()
+            logger.info("India: full_refresh enabled, cleared tables")
 
         timeout = aiohttp.ClientTimeout(total=60)
         headers = {"User-Agent": "cattle-global/1.0", "Accept": "application/json"}
@@ -130,7 +138,7 @@ async def _fetch_comtrade(
         "partnerCode": str(partner_m49),
         "cmdCode": hs_code,
         "flowCode": "X",
-        "period": "2024",
+        "period": str(_datetime.now().year),
     }
 
     async with session.get(url, params=params, proxy=proxy_url) as resp:

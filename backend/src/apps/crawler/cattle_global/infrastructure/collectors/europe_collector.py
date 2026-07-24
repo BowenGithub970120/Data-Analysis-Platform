@@ -53,7 +53,7 @@ class EuropeCollector(BaseCollector):
 
         # Agri
         try:
-            result = await fetch_eurostat_agri(self._source_db_path)
+            result = await fetch_eurostat_agri(self._source_db_path, full_refresh=full_refresh)
             total_inserted += result["inserted"]
             total_skipped += result["skipped"]
             total_errors += result["errors"]
@@ -63,7 +63,7 @@ class EuropeCollector(BaseCollector):
 
         # Comext (beef trade)
         try:
-            result = await fetch_eurostat_comext(self._source_db_path)
+            result = await fetch_eurostat_comext(self._source_db_path, full_refresh=full_refresh)
             total_inserted += result["inserted"]
             total_skipped += result["skipped"]
             total_errors += result["errors"]
@@ -73,7 +73,7 @@ class EuropeCollector(BaseCollector):
 
         # Herds
         try:
-            result = await fetch_eurostat_herds(self._source_db_path)
+            result = await fetch_eurostat_herds(self._source_db_path, full_refresh=full_refresh)
             total_inserted += result["inserted"]
             total_skipped += result["skipped"]
             total_errors += result["errors"]

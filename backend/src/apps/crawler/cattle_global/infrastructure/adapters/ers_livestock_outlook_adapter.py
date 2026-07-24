@@ -74,7 +74,7 @@ CREATE TABLE IF NOT EXISTS ers_livestock_outlook (
 # ━━━ 主函数 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
-async def fetch_ers_livestock_outlook(source_db_path: str) -> dict[str, int]:
+async def fetch_ers_livestock_outlook(source_db_path: str, full_refresh: bool = False) -> dict[str, int]:
     """从 USDA ERS Livestock Domestic Data 拉取牛肉预测数据并写入源 DB。
 
     流程：
@@ -97,6 +97,12 @@ async def fetch_ers_livestock_outlook(source_db_path: str) -> dict[str, int]:
     conn = sqlite3.connect(str(db_path))
     conn.execute("PRAGMA journal_mode=WAL")
     conn.row_factory = sqlite3.Row
+
+    # full_refresh: 清空表，强制重新写入
+    if full_refresh:
+        conn.execute("DELETE FROM ers_livestock_outlook")
+        conn.commit()
+        logger.info("ERS Livestock Outlook: full_refresh enabled, cleared table")
 
     try:
         conn.execute(_ERS_LIVESTOCK_OUTLOOK_DDL)

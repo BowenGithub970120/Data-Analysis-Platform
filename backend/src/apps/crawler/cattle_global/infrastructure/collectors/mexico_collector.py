@@ -20,7 +20,7 @@ class MexicoCollector(BaseCollector):
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.mexico_senasica import fetch_mexico
 
         try:
-            result = await fetch_mexico(self._source_db_path)
+            result = await fetch_mexico(self._source_db_path, full_refresh=full_refresh)
             return FetchResult(
                 source_name=self.source_name, table_name="external",
                 rows_inserted=result["inserted"], rows_skipped=result["skipped"],

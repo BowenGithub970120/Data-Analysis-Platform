@@ -57,12 +57,14 @@ class UsdaPsdPuller:
         *,
         trigger: str = "manual",
         countries: list[str] | None = None,
+        full_refresh: bool = False,
     ) -> dict[str, Any]:
         """拉取 10 国（非中国,默认）或指定国家的 PS&D 数据,写入独立 DB。
 
         Args:
             trigger: 触发来源标签('manual' / 'admin' / 'cron' / 'cli')
             countries: 国家 ISO 代码列表,None 时使用 TARGET_COUNTRIES 全部 10 国（非中国）
+            full_refresh: True 时清空已有数据后重新拉取
 
         Returns:
             {
@@ -81,6 +83,11 @@ class UsdaPsdPuller:
 
         target = countries or list(TARGET_COUNTRIES.keys())
         start = time.time()
+
+        if full_refresh:
+            for commodity_code in ALL_COMMODITY_CODES:
+                self._repo.delete_all(commodity_code)
+            logger.info("USDA PSD: full_refresh — cleared all existing psd_data")
         total_inserted = 0
         total_updated = 0
         succeeded_countries: list[str] = []

@@ -61,7 +61,7 @@ class ArgentinaCollector(BaseCollector):
 
         # MAGyP
         try:
-            result = await fetch_argentina_magyp(self._source_db_path)
+            result = await fetch_argentina_magyp(self._source_db_path, full_refresh=full_refresh)
             total_inserted += result["inserted"]
             total_skipped += result["skipped"]
             total_errors += result["errors"]
@@ -71,7 +71,7 @@ class ArgentinaCollector(BaseCollector):
 
         # IPCVA (Agrositio)
         try:
-            result = await fetch_argentina_ipcva(self._source_db_path)
+            result = await fetch_argentina_ipcva(self._source_db_path, full_refresh=full_refresh)
             total_inserted += result["inserted"]
             total_skipped += result["skipped"]
             total_errors += result["errors"]

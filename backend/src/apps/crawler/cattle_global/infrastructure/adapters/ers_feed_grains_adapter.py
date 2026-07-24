@@ -67,7 +67,7 @@ CREATE TABLE IF NOT EXISTS ers_feed_grains (
 # ━━━ 主函数 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
-async def fetch_ers_feed_grains(source_db_path: str) -> dict[str, int]:
+async def fetch_ers_feed_grains(source_db_path: str, full_refresh: bool = False) -> dict[str, int]:
     """从 USDA ERS Feed Grains Yearbook CSV 拉取饲料谷物数据并写入源 DB。
 
     流程：
@@ -90,6 +90,12 @@ async def fetch_ers_feed_grains(source_db_path: str) -> dict[str, int]:
     conn = sqlite3.connect(str(db_path))
     conn.execute("PRAGMA journal_mode=WAL")
     conn.row_factory = sqlite3.Row
+
+    # full_refresh: 清空表，强制重新写入
+    if full_refresh:
+        conn.execute("DELETE FROM ers_feed_grains")
+        conn.commit()
+        logger.info("ERS Feed Grains: full_refresh enabled, cleared table")
 
     try:
         conn.execute(_ERS_FEED_GRAINS_DDL)

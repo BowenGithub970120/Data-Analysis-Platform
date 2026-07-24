@@ -82,6 +82,26 @@ class GlobalPsdRepository:
 
     # ━━━ 原始数据 upsert / 查询 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+    def delete_all(self, commodity_code: str = "0111000") -> int:
+        """清空指定商品的全部原始记录（用于 full_refresh）。
+
+        Args:
+            commodity_code: 商品代码(默认 0111000 = Beef and Veal)
+
+        Returns:
+            删除的行数
+        """
+        self._ensure_init()
+        conn = get_connection()
+        try:
+            cur = conn.cursor()
+            cur.execute("DELETE FROM psd_raw WHERE commodity_code = ?", (commodity_code,))
+            deleted = cur.rowcount
+            conn.commit()
+            return deleted
+        finally:
+            conn.close()
+
     def upsert_raw(
         self,
         records: list[dict[str, Any]],

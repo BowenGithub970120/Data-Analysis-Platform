@@ -87,7 +87,7 @@ def _sfloat(val: Any) -> float | None:
         return None
 
 
-async def fetch_eurostat_comext(source_db_path: str) -> dict:
+async def fetch_eurostat_comext(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 Eurostat Comext 拉取牛肉贸易数据并写入源 DB。
 
     DS-045409 结构：
@@ -117,19 +117,20 @@ async def fetch_eurostat_comext(source_db_path: str) -> dict:
         )
     """)
 
-    # 检查增量
-    cur = conn.execute(
-        "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
-        (SOURCE, DATASET, "all"),
-    )
-    row = cur.fetchone()
-    if row and row[0]:
-        logger.info("Eurostat Comext %s: already fetched, skipping", DATASET)
-        conn.close()
-        return {"inserted": 0, "skipped": 0, "errors": 0}
+    # 检查增量（full_refresh 时跳过）
+    if not full_refresh:
+        cur = conn.execute(
+            "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
+            (SOURCE, DATASET, "all"),
+        )
+        row = cur.fetchone()
+        if row and row[0]:
+            logger.info("Eurostat Comext %s: already fetched, skipping", DATASET)
+            conn.close()
+            return {"inserted": 0, "skipped": 0, "errors": 0}
 
     logger.info("Eurostat Comext: fetching %s structure...", DATASET)
-    timeout = aiohttp.ClientTimeout(total=120)
+    timeout = aiohttp.ClientTimeout(total=600)
 
     try:
         async with aiohttp.ClientSession(timeout=timeout) as session:

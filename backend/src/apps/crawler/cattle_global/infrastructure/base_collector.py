@@ -1,4 +1,4 @@
-"""数据采集器基类 —— 所有 14 个数据源采集器的抽象基类。
+"""数据采集器基类 —— 所有 43 个数据源采集器的抽象基类。
 
 提供统一接口：
 - collect() —— 默认实现：遍历 _TABLES，调用 _collect_table()
@@ -38,9 +38,9 @@ logger = logging.getLogger(__name__)
 class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可选覆盖
     """数据采集器基类。
 
-    所有 14 个数据源采集器继承此类，统一：
+    所有 43 个数据源采集器继承此类，统一：
     - 源 DB 定位（_source_db_path → settings.DB_PATHS）
-    - 增量采集逻辑（_collect_table + _build_incremental_where）
+    - 增量采集逻辑（_collect_table）
     - 断点管理（save_checkpoint / get_checkpoint）
     - 错误处理模式
 
@@ -135,6 +135,7 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
 
         table_name = str(kwargs.get("table_name", "all"))
         full_refresh = bool(kwargs.get("full_refresh", False))
+        stop_event = kwargs.get("stop_event")  # asyncio.Event | None
 
         _start_time = _time.time()
         logger.info(
@@ -144,8 +145,28 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
             full_refresh,
         )
 
-        # 阶段 1：从外部拉取数据 → 写入源 DB
-        external_result = await self._fetch_external(full_refresh=full_refresh)
+        # 阶段 1：从外部拉取数据 → 写入源 DB（600s 超时保护）
+        try:
+            external_result = await asyncio.wait_for(
+                self._fetch_external(full_refresh=full_refresh),
+                timeout=600.0,
+            )
+        except asyncio.TimeoutError:
+            _elapsed = _time.time() - _start_time
+            logger.error(
+                "%s: _fetch_external timed out after 600s (%.2fs)",
+                self.source_name,
+                _elapsed,
+            )
+            return FetchResult(
+                source_name=self.source_name,
+                table_name="all",
+                rows_inserted=0,
+                rows_skipped=0,
+                rows_errors=1,
+                success=False,
+                error_message="External fetch timed out after 600 seconds",
+            )
 
         if not external_result.success:
             _elapsed = _time.time() - _start_time
@@ -158,7 +179,7 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
 
         # 阶段 2：遍历表，验证源 DB 并更新 checkpoint
         if table_name != "all":
-            result = await self._collect_table(table_name, full_refresh=full_refresh)
+            result = await self._collect_table(table_name, full_refresh=full_refresh, stop_event=stop_event)
             _elapsed = _time.time() - _start_time
             logger.info(
                 "Collector [%s]: completed single table '%s' — inserted=%d, skipped=%d, errors=%d (%.2fs)",
@@ -178,7 +199,7 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         total.duration_seconds += external_result.duration_seconds
 
         for tbl in self._TABLES:
-            r = await self._collect_table(tbl, full_refresh=full_refresh)
+            r = await self._collect_table(tbl, full_refresh=full_refresh, stop_event=stop_event)
             total.rows_inserted += r.rows_inserted
             total.rows_skipped += r.rows_skipped
             total.rows_errors += r.rows_errors
@@ -253,7 +274,12 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         if checkpoint is not None:
             inc_col = checkpoint.incremental_column or self._incremental_column
             if not full_refresh:
-                pass
+                # 增量模式：adapter 层根据 checkpoint.last_key 过滤源数据，
+                # collector 读取 adapter 已过滤后的输出。
+                logger.debug(
+                    "%s: incremental mode for table '%s', last_key=%s",
+                    self.source_name, table_name, checkpoint.last_key,
+                )
 
         # 连接源 DB 并验证表存在 + 读取最新数据
         src_conn = sqlite3.connect(src_db)
@@ -425,26 +451,6 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         )
         return len(cleaned)
 
-    # ━━━ 增量 WHERE 构建 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-    def _build_incremental_where(self, checkpoint: CrawlCheckpoint | None) -> tuple[str, dict[str, object]]:
-        """根据 checkpoint 构建增量 WHERE 子句。
-
-        Args:
-            checkpoint: 采集检查点，None 表示全量
-
-        Returns:
-            (where_clause, params) —— 如 ("WHERE \"date\" > :_inc_key", {"_inc_key": "2024-01-01"})
-            无 checkpoint 时返回 ("", {})
-        """
-        if checkpoint is None or checkpoint.last_key is None:
-            return ("", {})
-
-        col = checkpoint.incremental_column or self._incremental_column
-        clause = f'WHERE "{col}" > :_inc_key'
-        params: dict[str, object] = {"_inc_key": checkpoint.last_key}
-        return (clause, params)
-
     # ━━━ 断点管理 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
     async def get_checkpoint(self, table_name: str) -> CrawlCheckpoint | None:
@@ -524,8 +530,4 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
             last_key,
         )
 
-    # ━━━ 工具方法 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-    def _full_table(self, table_name: str) -> str:
-        """返回完整表名 {source}_{table_name}（保留兼容性）。"""
-        return f"{self.source_name}_{table_name}"
+    # ━━━ Checkpoint 处理 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

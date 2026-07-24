@@ -61,7 +61,7 @@ class AgridataCollector(BaseCollector):
             AgridataAdapter,
         )
 
-        client = HttpClient(delay=2.0, max_retries=5, timeout=30)
+        client = HttpClient(delay=2.0, max_retries=5, timeout=600)
         adapter = AgridataAdapter(client)
         db_path: str = self._source_db_path
 

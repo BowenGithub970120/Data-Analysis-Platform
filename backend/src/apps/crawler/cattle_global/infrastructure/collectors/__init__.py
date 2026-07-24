@@ -3,7 +3,7 @@
 每个采集器继承 BaseCollector，封装数据源特定的采集逻辑。
 统一接口：collect(**kwargs) → FetchResult。
 
-包含 OECD MEAT_CONSUMP 牛肉人均消费量采集器（oecd_collector）。
+包含 43 个数据源采集器。
 """
 
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.agridata_collector import AgridataCollector

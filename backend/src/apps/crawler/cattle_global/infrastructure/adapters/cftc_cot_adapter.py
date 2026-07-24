@@ -49,7 +49,7 @@ CFTC_DISAGG_URL = "https://www.cftc.gov/files/dea/history/fut_disagg_txt_2026.zi
 CFTC_LEGACY_URL = "https://www.cftc.gov/files/dea/history/fut_legacy_txt_2026.zip"
 
 
-async def fetch_cftc_cot(source_db_path: str) -> dict:
+async def fetch_cftc_cot(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 CFTC 下载 COT 持仓数据并写入源 DB。
 
     新流程：
@@ -70,6 +70,12 @@ async def fetch_cftc_cot(source_db_path: str) -> dict:
     conn = sqlite3.connect(source_db_path)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=OFF")
+
+    # full_refresh: 清空表，强制重新写入
+    if full_refresh:
+        conn.execute("DELETE FROM cftc_cot")
+        conn.commit()
+        logger.info("CFTC COT: full_refresh enabled, cleared table")
 
     conn.execute("""
         CREATE TABLE IF NOT EXISTS cftc_cot (

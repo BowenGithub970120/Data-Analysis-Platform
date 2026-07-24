@@ -53,7 +53,7 @@ MONTH_KEYS = {"mes", "month"}
 DATE_KEYS = {"fecha", "date", "periodo"}
 
 
-async def fetch_argentina_magyp(source_db_path: str) -> dict:
+async def fetch_argentina_magyp(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 MAGyP 下载并解析 Excel 数据写入源 DB。
 
     流程：逐源下载 Excel → 解析多级表头 → 提取数据行 → 写入 SQLite。
@@ -104,15 +104,16 @@ async def fetch_argentina_magyp(source_db_path: str) -> dict:
                 key = src["key"]
                 table_name = src["table"]
 
-                # 检查增量
-                cur = conn.execute(
-                    "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
-                    (SOURCE, key, "latest"),
-                )
-                row = cur.fetchone()
-                if row and row[0]:
-                    logger.debug("MAGyP %s: already fetched, skip", key)
-                    continue
+                # 检查增量（full_refresh 时跳过）
+                if not full_refresh:
+                    cur = conn.execute(
+                        "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
+                        (SOURCE, key, "latest"),
+                    )
+                    row = cur.fetchone()
+                    if row and row[0]:
+                        logger.debug("MAGyP %s: already fetched, skip", key)
+                        continue
 
                 logger.info("MAGyP: downloading %s (%s)", key, src["cn_name"])
                 url = src["url"]

@@ -59,7 +59,7 @@ class UruguayCollector(BaseCollector):
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.uruguay_adapter import fetch_uruguay
 
         try:
-            result = await fetch_uruguay(self._source_db_path)
+            result = await fetch_uruguay(self._source_db_path, full_refresh=full_refresh)
             return FetchResult(
                 source_name=self.source_name,
                 table_name="external",

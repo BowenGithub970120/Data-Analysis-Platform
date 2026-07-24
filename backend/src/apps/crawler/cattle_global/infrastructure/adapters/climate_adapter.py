@@ -269,7 +269,7 @@ _CLIMATE_PLACEHOLDERS = frozenset(
 )
 
 
-async def fetch_climate(source_db_path: str) -> dict:
+async def fetch_climate(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 NOAA/NCEP 下载气候指数数据并写入源 DB。
 
     逐指数下载 .txt/.dat 文件 → 解析列式数据 → 写入 SQLite。
@@ -323,16 +323,17 @@ async def fetch_climate(source_db_path: str) -> dict:
                     total_skipped += 1
                     continue
 
-                # 检查增量
-                cur = conn.execute(
-                    "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
-                    (SOURCE, key, "latest"),
-                )
-                row = cur.fetchone()
-                if row and row[0]:
-                    logger.debug("Climate %s: already fetched, skip", key)
-                    total_skipped += 1
-                    continue
+                # 检查增量（full_refresh 时跳过）
+                if not full_refresh:
+                    cur = conn.execute(
+                        "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
+                        (SOURCE, key, "latest"),
+                    )
+                    row = cur.fetchone()
+                    if row and row[0]:
+                        logger.debug("Climate %s: already fetched, skip", key)
+                        total_skipped += 1
+                        continue
 
                 logger.info("Climate: fetching %s (%s)", key, idx["desc"])
                 url = idx["url"]

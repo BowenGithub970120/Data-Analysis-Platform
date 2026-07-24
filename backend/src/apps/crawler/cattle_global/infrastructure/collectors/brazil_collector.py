@@ -56,7 +56,7 @@ class BrazilCollector(BaseCollector):
 
         # SECEX
         try:
-            result = await fetch_brazil_secex(self._source_db_path)
+            result = await fetch_brazil_secex(self._source_db_path, full_refresh=full_refresh)
             total_inserted += result["inserted"]
             total_skipped += result["skipped"]
             total_errors += result["errors"]
@@ -66,7 +66,7 @@ class BrazilCollector(BaseCollector):
 
         # CEPEA (活牛价格 + 饲料价格)
         try:
-            result = await fetch_brazil_cepea(self._source_db_path)
+            result = await fetch_brazil_cepea(self._source_db_path, full_refresh=full_refresh)
             total_inserted += result["inserted"]
             total_skipped += result["skipped"]
             total_errors += result["errors"]
@@ -76,7 +76,7 @@ class BrazilCollector(BaseCollector):
 
         # B3 活牛期货
         try:
-            result = await fetch_brazil_b3_futures(self._source_db_path)
+            result = await fetch_brazil_b3_futures(self._source_db_path, full_refresh=full_refresh)
             total_inserted += result["inserted"]
             total_skipped += result["skipped"]
             total_errors += result["errors"]

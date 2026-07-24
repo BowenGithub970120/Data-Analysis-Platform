@@ -20,7 +20,7 @@ class ParaguayCollector(BaseCollector):
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.paraguay_senacsa import fetch_paraguay
 
         try:
-            result = await fetch_paraguay(self._source_db_path)
+            result = await fetch_paraguay(self._source_db_path, full_refresh=full_refresh)
             return FetchResult(
                 source_name=self.source_name, table_name="external",
                 rows_inserted=result["inserted"], rows_skipped=result["skipped"],

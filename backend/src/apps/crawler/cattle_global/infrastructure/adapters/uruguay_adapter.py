@@ -207,7 +207,7 @@ PANEL_TABLE_MAP: dict[str, str] = {
 }
 
 
-async def fetch_uruguay(source_db_path: str) -> dict:
+async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 INAC 爬取乌拉圭牛数据并写入源 DB。
 
     需要 Playwright 依赖。如果不可用，返回占位结果。
@@ -263,14 +263,15 @@ async def fetch_uruguay(source_db_path: str) -> dict:
                 panel_key = f"EXPO_P{panel_id}"
                 table_name = PANEL_TABLE_MAP.get(panel_key, f"expo_p{panel_id}")
 
-                cur = conn.execute(
-                    "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
-                    (SOURCE, panel_key, "latest"),
-                )
-                row = cur.fetchone()
-                if row and row[0]:
-                    logger.debug("INAC %s: already fetched, skip", panel_key)
-                    continue
+                if not full_refresh:
+                    cur = conn.execute(
+                        "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
+                        (SOURCE, panel_key, "latest"),
+                    )
+                    row = cur.fetchone()
+                    if row and row[0]:
+                        logger.debug("INAC %s: already fetched, skip", panel_key)
+                        continue
 
                 logger.info("INAC: scraping %s", panel_key)
                 try:
@@ -308,14 +309,15 @@ async def fetch_uruguay(source_db_path: str) -> dict:
                 panel_key = f"FAENA_P{panel_id}"
                 table_name = PANEL_TABLE_MAP.get(panel_key, f"faena_p{panel_id}")
 
-                cur = conn.execute(
-                    "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
-                    (SOURCE, panel_key, "latest"),
-                )
-                row = cur.fetchone()
-                if row and row[0]:
-                    logger.debug("INAC %s: already fetched, skip", panel_key)
-                    continue
+                if not full_refresh:
+                    cur = conn.execute(
+                        "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
+                        (SOURCE, panel_key, "latest"),
+                    )
+                    row = cur.fetchone()
+                    if row and row[0]:
+                        logger.debug("INAC %s: already fetched, skip", panel_key)
+                        continue
 
                 logger.info("INAC: scraping %s", panel_key)
                 try:
@@ -368,7 +370,7 @@ async def _download_xlsx(cookies: dict, cmdaction: str) -> bytes | None:
     async with aiohttp.ClientSession(headers={"User-Agent": UA}) as session:
         url = f"{API_URL}?cmdaction={cmdaction}&format=xlsx"
         try:
-            async with session.get(url, cookies=cookies, timeout=aiohttp.ClientTimeout(total=30)) as resp:
+            async with session.get(url, cookies=cookies, timeout=aiohttp.ClientTimeout(total=600)) as resp:
                 if resp.status != 200:
                     logger.warning("INAC download %s: HTTP %d", cmdaction, resp.status)
                     return None

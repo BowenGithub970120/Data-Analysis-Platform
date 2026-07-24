@@ -58,7 +58,7 @@ class CanadaCollector(BaseCollector):
 
         # StatCan
         try:
-            result = await fetch_canada(self._source_db_path)
+            result = await fetch_canada(self._source_db_path, full_refresh=full_refresh)
             total_inserted += result["inserted"]
             total_skipped += result["skipped"]
             total_errors += result["errors"]
@@ -68,7 +68,7 @@ class CanadaCollector(BaseCollector):
 
         # AAFC Supply Glance
         try:
-            result = await fetch_aafc_supply_glance(self._source_db_path)
+            result = await fetch_aafc_supply_glance(self._source_db_path, full_refresh=full_refresh)
             total_inserted += result["inserted"]
             total_skipped += result["skipped"]
             total_errors += result["errors"]

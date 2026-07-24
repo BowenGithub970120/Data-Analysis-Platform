@@ -9,10 +9,12 @@ Handler 不包含业务规则，只做编排和适配。
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import datetime, timezone
 from typing import Any
 
+from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from backend.src.apps.crawler.cattle_global.application.commands import (
@@ -81,9 +83,16 @@ def build_service(
     if ws_broadcast_fn is not None:
 
         def _ws_progress(source_name: str, status: str, message: str) -> None:
+            # 映射 status → type，让前端能区分 progress/completed/error
+            if status in ("completed", "done"):
+                msg_type = "completed"
+            elif status in ("failed", "error"):
+                msg_type = "error"
+            else:
+                msg_type = "progress"
             ws_broadcast_fn(
                 {
-                    "type": "progress",
+                    "type": msg_type,
                     "sourceName": source_name,
                     "status": status,
                     "message": message,
@@ -223,6 +232,136 @@ class FetchAllHandler:
                 "tasks": [],
                 "error": str(exc),
             }
+
+    async def handle_async(
+        self,
+        *,
+        ws_broadcast_fn: callable | None = None,
+        full_refresh: bool = False,
+    ) -> tuple[str, int]:
+        """Fire-and-forget 模式：创建 job，启动后台任务，立即返回 (job_id, 0)。
+
+        后台任务内部完成：
+        1. 调用 source_repo.get_all() 获取数据源（避免 DB 查询阻塞 HTTP 响应）
+        2. 更新 job.total 为实际数量
+        3. 执行 fetch_all(progress_callback=...) 实际采集
+        4. mark_completed + WebSocket 推送 all_completed
+
+        Args:
+            ws_broadcast_fn: WebSocket 广播回调，用于推送 all_completed 消息
+            full_refresh: 是否全量刷新（忽略 checkpoint / fetch_state）
+
+        Returns:
+            (job_id, 0) — total 在后台任务中异步更新，返回 0 占位
+
+        Raises:
+            HTTPException(409): 已有采集任务正在运行
+        """
+        from backend.src.apps.crawler.cattle_global.application.job_manager import (
+            get_job_manager,
+        )
+
+        jm = get_job_manager()
+
+        # 并发控制：检查是否有正在运行的 job
+        is_running, existing_job_id = await jm.is_any_running()
+        if is_running:
+            raise HTTPException(
+                status_code=409,
+                detail=f"已有采集任务正在运行 (job_id={existing_job_id})，请等待完成后再试",
+            )
+
+        # 创建 job（total=0 占位，后台任务中异步更新真实值）
+        job = await jm.create_job(total=0)
+        job_id = job.job_id
+
+        # 进度回调：将每个 source 的进度写入 JobManager
+        def _on_progress(source_name: str, status: str, message: str) -> None:
+            try:
+                loop = asyncio.get_running_loop()
+                loop.create_task(jm.update_source(job_id, source_name, status, message))
+            except RuntimeError:
+                pass
+
+        # 后台任务 —— 创建独立 DB session 和 domain service，不依赖 HTTP 请求 scope
+        async def _background_fetch() -> None:
+            # 创建独立的 DB session（后台任务生命周期独立于 HTTP 请求）
+            from backend.db.engine import SessionLocal
+
+            bg_session = SessionLocal()
+            try:
+                # Step 1: 构建独立的 domain service
+                bg_service = build_service(bg_session)
+
+                # Step 2: 获取启用的数据源列表
+                sources = await bg_service._source_repo.get_all()  # noqa: SLF001
+                enabled_names = [s.name for s in sources if s.enabled]
+                total = len(enabled_names)
+
+                # Step 3: 更新 job.total 为实际数量
+                async with jm._lock:  # noqa: SLF001
+                    job.total = total
+
+                if total == 0:
+                    await jm.mark_completed(job_id, 0, 0)
+                    if ws_broadcast_fn:
+                        ws_broadcast_fn({
+                            "type": "all_completed",
+                            "jobId": job_id,
+                            "succeeded": 0,
+                            "failed": 0,
+                            "total": 0,
+                            "timestamp": datetime.now(timezone.utc).isoformat(),
+                        })
+                    return
+
+                # Step 4: 执行实际采集
+                result = await bg_service.fetch_all(
+                    source_names=enabled_names,
+                    full_refresh=full_refresh,
+                    progress_callback=_on_progress,
+                )
+                succeeded = sum(1 for t in result.values() if t.status.value == "completed")
+                failed = sum(1 for t in result.values() if t.status.value == "failed")
+                await jm.mark_completed(job_id, succeeded, failed)
+
+                # Step 5: WebSocket 推送 all_completed
+                if ws_broadcast_fn:
+                    try:
+                        ws_broadcast_fn({
+                            "type": "all_completed",
+                            "jobId": job_id,
+                            "succeeded": succeeded,
+                            "failed": failed,
+                            "total": total,
+                            "timestamp": datetime.now(timezone.utc).isoformat(),
+                        })
+                    except Exception:
+                        logger.exception("Failed to broadcast all_completed")
+            except Exception as exc:
+                logger.exception("Background fetch_all failed")
+                await jm.mark_completed(job_id, 0, job.total)
+                if ws_broadcast_fn:
+                    try:
+                        ws_broadcast_fn({
+                            "type": "all_completed",
+                            "jobId": job_id,
+                            "succeeded": 0,
+                            "failed": job.total,
+                            "total": job.total,
+                            "timestamp": datetime.now(timezone.utc).isoformat(),
+                            "error": str(exc),
+                        })
+                    except Exception:
+                        pass
+            finally:
+                bg_session.close()
+
+        # 启动后台任务
+        task = asyncio.create_task(_background_fetch(), name=f"fetch_all_{job_id}")
+        job.background_task = task
+
+        return job_id, 0
 
 
 class GetSourceStatusHandler:

@@ -5,7 +5,7 @@
 
 from typing import Any, Generic, TypeVar
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 统一 API 响应格式（P1-1）
@@ -52,19 +52,24 @@ class TableStatusItem(BaseModel):
 
     table: str = ""
     rows: int = 0
-    lastFetched: str | None = None
+    lastFetched: str | None = Field(default=None, alias="last_fetched")
 
 
 class SourceStatusResponse(BaseModel):
-    """单数据源状态响应。"""
+    """单数据源状态响应。
+
+    兼容后端服务返回的 snake_case 字典（source_type, last_fetched, table_count, total_rows）。
+    """
+
+    model_config = ConfigDict(populate_by_name=True)
 
     source: str = ""
     country: str = ""
-    sourceType: str = ""
+    sourceType: str = Field(default="", alias="source_type")
     enabled: bool = True
-    lastFetched: str | None = None
-    tableCount: int = 0
-    totalRows: int = 0
+    lastFetched: str | None = Field(default=None, alias="last_fetched")
+    tableCount: int = Field(default=0, alias="table_count")
+    totalRows: int = Field(default=0, alias="total_rows")
     status: str = "idle"
     tables: list[TableStatusItem] = Field(default_factory=list)
     error: str | None = None
@@ -277,3 +282,50 @@ class SampleResponse(BaseModel):
     total: int = 0
     sampleNote: str = ""
     aggregated: dict[str, Any] | None = None
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# Fire-and-forget 模式：一键采集全部（2026-07-11 新增）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+class SourceProgressSchema(BaseModel):
+    """单个数据源的采集进度（API 响应用）。
+
+    对应 JobState.sources 中的 SourceProgress dataclass，
+    但以 Pydantic model 暴露给 API 层。
+    """
+
+    sourceName: str = ""
+    status: str = ""  # "running" | "completed" | "failed"
+    message: str = ""
+    timestamp: str = ""
+
+
+class FetchAllStartResponse(BaseModel):
+    """POST /fetch-all fire-and-forget 响应。
+
+    创建后台采集任务后立即返回，不等待完成。
+    """
+
+    status: str = ""  # "started"
+    jobId: str = ""
+    totalSources: int = 0
+    message: str = ""
+
+
+class JobStatusResponse(BaseModel):
+    """GET /fetch-all/status/{job_id} 响应。
+
+    前端通过轮询此端点获取实时采集进度。
+    """
+
+    jobId: str = ""
+    status: str = ""  # "running" | "completed"
+    total: int = 0
+    succeeded: int = 0
+    failed: int = 0
+    completed: int = 0
+    startedAt: str = ""
+    completedAt: str = ""
+    sources: list[SourceProgressSchema] = Field(default_factory=list)

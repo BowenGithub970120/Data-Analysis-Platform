@@ -49,7 +49,7 @@ HTTP_RETRIES = 3
 HTTP_DELAY = 2
 
 
-async def fetch_argentina_ipcva(source_db_path: str) -> dict:
+async def fetch_argentina_ipcva(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 IPCVA Agrositio 解析 HTML 表格数据并写入源 DB。
 
     逐页面下载 HTML → 用 BeautifulSoup 解析表格 → 写入 SQLite。
@@ -95,16 +95,17 @@ async def fetch_argentina_ipcva(source_db_path: str) -> dict:
     try:
         async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
             for table_name, url_path in IPCVA_PAGES.items():
-                # 检查增量
-                cur = conn.execute(
-                    "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
-                    (SOURCE, table_name, "latest"),
-                )
-                row = cur.fetchone()
-                if row and row[0]:
-                    logger.debug("IPCVA %s: already fetched, skip", table_name)
-                    total_skipped += 1
-                    continue
+                # 检查增量（full_refresh 时跳过）
+                if not full_refresh:
+                    cur = conn.execute(
+                        "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
+                        (SOURCE, table_name, "latest"),
+                    )
+                    row = cur.fetchone()
+                    if row and row[0]:
+                        logger.debug("IPCVA %s: already fetched, skip", table_name)
+                        total_skipped += 1
+                        continue
 
                 url = f"{IPCVA_BASE_URL}{url_path}"
                 logger.info("IPCVA: fetching %s from %s", table_name, url)

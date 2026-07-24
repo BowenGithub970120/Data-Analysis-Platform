@@ -172,7 +172,7 @@ TARGET_COUNTRIES: dict[str, str] = {
     "CH": "中国",
 }
 
-HTTP_TIMEOUT = 60
+HTTP_TIMEOUT = 600
 HTTP_RETRIES = 3
 
 

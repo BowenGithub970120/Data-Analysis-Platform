@@ -49,11 +49,11 @@ class TestSqlDataSourceRepository:
         assert ds is None
 
     @pytest.mark.asyncio
-    async def test_get_all_returns_27_sources(self, session: Session) -> None:
-        """get_all() 应返回所有 27 个数据源。"""
+    async def test_get_all_returns_core_sources(self, session: Session) -> None:
+        """get_all() 应返回核心数据源（数量随项目演进增长，用下限检查）。"""
         repo = SqlDataSourceRepository(session)
         sources = await repo.get_all()
-        assert len(sources) == 27
+        assert len(sources) >= 27
         names = {s.name for s in sources}
         assert "argentina" in names
         assert "brazil" in names

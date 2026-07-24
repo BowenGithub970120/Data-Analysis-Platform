@@ -30,8 +30,8 @@ class TestBaseCollector:
         collector_cls = COLLECTOR_REGISTRY["argentina"]
         assert issubclass(collector_cls, BaseCollector)
 
-    def test_all_27_collectors_in_registry(self) -> None:
-        """所有 27 个采集器都应在 COLLECTOR_REGISTRY 中。"""
+    def test_all_core_collectors_in_registry(self) -> None:
+        """核心采集器都应在 COLLECTOR_REGISTRY 中（数量随项目演进增长，用子集检查）。"""
         expected = {
             "argentina",
             "brazil",
@@ -62,7 +62,7 @@ class TestBaseCollector:
             "oecd",
         }
         registered = set(COLLECTOR_REGISTRY.keys())
-        assert registered == expected
+        assert expected.issubset(registered), f"Missing collectors: {expected - registered}"
 
     def test_argentina_collector_instantiate(self, session: Session) -> None:
         """ArgentinaCollector 应能正常实例化。"""
@@ -156,8 +156,3 @@ class TestCheckpointManagement:
         assert cp is not None
         assert cp.total_rows == 30
 
-    @pytest.mark.asyncio
-    async def test_full_table_name(self, session: Session) -> None:
-        """_full_table() 应返回正确的完整表名。"""
-        collector = self._make_collector(session)
-        assert collector._full_table("my_table") == "test_source_my_table"

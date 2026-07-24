@@ -42,7 +42,7 @@ class AustraliaCollector(BaseCollector):
 
         # ABS
         try:
-            result = await fetch_australia_abs(self._source_db_path)
+            result = await fetch_australia_abs(self._source_db_path, full_refresh=full_refresh)
             total_inserted += result["inserted"]
             total_skipped += result["skipped"]
             total_errors += result["errors"]
@@ -52,7 +52,7 @@ class AustraliaCollector(BaseCollector):
 
         # MLA
         try:
-            result = await fetch_australia_mla(self._source_db_path)
+            result = await fetch_australia_mla(self._source_db_path, full_refresh=full_refresh)
             total_inserted += result["inserted"]
             total_skipped += result["skipped"]
             total_errors += result["errors"]

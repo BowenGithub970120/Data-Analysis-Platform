@@ -46,7 +46,7 @@ class AgridataAdapter:
     """Agridata API 适配器 —— HTTP 调用 + 数据清洗 + 写入 SQLite。
 
     Usage:
-        client = HttpClient(delay=2.0, max_retries=5, timeout=30)
+        client = HttpClient(delay=2.0, max_retries=5, timeout=600)
         adapter = AgridataAdapter(client)
         result = await adapter.fetch_beef_prices("/path/to/cattle_europe.db")
         await client.close()

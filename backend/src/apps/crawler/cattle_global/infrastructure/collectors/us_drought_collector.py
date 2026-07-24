@@ -43,7 +43,7 @@ class USDroughtCollector(BaseCollector):
         )
 
         try:
-            result: dict[str, int] = await fetch_us_drought(self._source_db_path)
+            result: dict[str, int] = await fetch_us_drought(self._source_db_path, full_refresh=full_refresh)
             return FetchResult(
                 source_name=self.source_name,
                 table_name="external",

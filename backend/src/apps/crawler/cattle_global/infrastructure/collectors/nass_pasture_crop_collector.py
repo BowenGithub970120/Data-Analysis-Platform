@@ -44,7 +44,7 @@ class NASSPastureCropCollector(BaseCollector):
         )
 
         try:
-            result: dict[str, int] = await fetch_nass_crop_progress(self._source_db_path)
+            result: dict[str, int] = await fetch_nass_crop_progress(self._source_db_path, full_refresh=full_refresh)
             return FetchResult(
                 source_name=self.source_name,
                 table_name="external",

@@ -115,7 +115,7 @@ def _label(idx_dict: dict, labels: dict, dim_id: str) -> str:
     return labels.get(dim_id, {}).get(str(idx_dict.get(dim_id, 0)), "?")
 
 
-async def fetch_eurostat_agri(source_db_path: str) -> dict:
+async def fetch_eurostat_agri(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 Eurostat API 拉取牛肉/屠宰/乳制品数据并写入源 DB。
 
     Args:
@@ -126,7 +126,7 @@ async def fetch_eurostat_agri(source_db_path: str) -> dict:
     """
     import sqlite3
 
-    client = HttpClient(delay=1.0, max_retries=3, timeout=120)
+    client = HttpClient(delay=1.0, max_retries=3, timeout=600)
     conn = sqlite3.connect(source_db_path)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=OFF")
@@ -159,7 +159,7 @@ async def fetch_eurostat_agri(source_db_path: str) -> dict:
     ]
 
     for ds, table in datasets:
-        if _slice_done(conn, SOURCE, ds, ds):
+        if not full_refresh and _slice_done(conn, SOURCE, ds, ds):
             logger.debug("eurostat %s: skip", ds)
             total_skipped += 1
             continue

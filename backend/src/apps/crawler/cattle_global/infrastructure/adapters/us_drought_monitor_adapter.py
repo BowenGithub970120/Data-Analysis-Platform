@@ -97,7 +97,7 @@ def _build_api_url() -> str:
 # ━━━ 主函数 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
-async def fetch_us_drought(source_db_path: str) -> dict[str, int]:
+async def fetch_us_drought(source_db_path: str, full_refresh: bool = False) -> dict[str, int]:
     """从 US Drought Monitor REST API 拉取干旱数据并写入源 DB。
 
     Args:
@@ -114,6 +114,12 @@ async def fetch_us_drought(source_db_path: str) -> dict[str, int]:
     conn = sqlite3.connect(str(db_path))
     conn.execute("PRAGMA journal_mode=WAL")
     conn.row_factory = sqlite3.Row
+
+    # full_refresh: 清空表，强制重新写入
+    if full_refresh:
+        conn.execute("DELETE FROM us_drought_monitor")
+        conn.commit()
+        logger.info("US Drought: full_refresh enabled, cleared table")
 
     try:
         conn.execute(_US_DROUGHT_MONITOR_DDL)

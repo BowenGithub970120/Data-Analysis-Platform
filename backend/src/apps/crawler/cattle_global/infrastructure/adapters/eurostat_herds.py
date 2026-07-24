@@ -36,7 +36,7 @@ DATASETS = {
 }
 
 
-async def fetch_eurostat_herds(source_db_path: str) -> dict:
+async def fetch_eurostat_herds(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 Eurostat 拉取牛群/猪群存栏数据并写入源 DB。
 
     Args:
@@ -61,22 +61,23 @@ async def fetch_eurostat_herds(source_db_path: str) -> dict:
 
     total_inserted = 0
     total_errors = 0
-    timeout = aiohttp.ClientTimeout(total=120)
+    timeout = aiohttp.ClientTimeout(total=600)
 
     try:
         async with aiohttp.ClientSession(timeout=timeout) as session:
             for code, info in DATASETS.items():
                 tname = info["name"]
 
-                # 检查增量
-                cur = conn.execute(
-                    "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
-                    (SOURCE, code, "all"),
-                )
-                row = cur.fetchone()
-                if row and row[0]:
-                    logger.debug("Eurostat herds %s: already fetched, skip", code)
-                    continue
+                # 检查增量（full_refresh 时跳过）
+                if not full_refresh:
+                    cur = conn.execute(
+                        "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
+                        (SOURCE, code, "all"),
+                    )
+                    row = cur.fetchone()
+                    if row and row[0]:
+                        logger.debug("Eurostat herds %s: already fetched, skip", code)
+                        continue
 
                 logger.info("Eurostat herds: fetching %s (%s)", code, info["desc"])
                 url = f"{API_BASE}/{code}"

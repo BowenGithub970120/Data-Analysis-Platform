@@ -54,7 +54,7 @@ API_URL = "https://power.larc.nasa.gov/api/temporal/monthly/point"
 PARAMETERS = "GWETPROF,EVLAND,T2M"
 
 
-async def fetch_pasture_ndvi(source_db_path: str) -> dict:
+async def fetch_pasture_ndvi(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 NASA POWER 下载牧区植被代理数据并写入源 DB。
 
     Args:
@@ -100,15 +100,18 @@ async def fetch_pasture_ndvi(source_db_path: str) -> dict:
             for region in PASTURE_REGIONS:
                 region_name = region["name"]
 
-                # 增量检查
-                cur = conn.execute(
-                    "SELECT MAX(year), MAX(month) FROM pasture_ndvi WHERE region=?",
-                    (region_name,),
-                )
-                last = cur.fetchone()
-                start_year = 1981
-                if last and last[0]:
-                    start_year = last[0]
+                # 增量检查（full_refresh 时从头开始）
+                if full_refresh:
+                    start_year = 1981
+                else:
+                    cur = conn.execute(
+                        "SELECT MAX(year), MAX(month) FROM pasture_ndvi WHERE region=?",
+                        (region_name,),
+                    )
+                    last = cur.fetchone()
+                    start_year = 1981
+                    if last and last[0]:
+                        start_year = last[0]
 
                 try:
                     logger.info(

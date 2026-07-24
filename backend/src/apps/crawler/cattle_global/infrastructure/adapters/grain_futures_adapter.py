@@ -42,7 +42,7 @@ FUTURES_SYMBOLS = {
 }
 
 
-async def fetch_grain_futures(source_db_path: str) -> dict:
+async def fetch_grain_futures(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 yfinance 下载谷物期货数据并写入源 DB。
 
     Args:
@@ -92,11 +92,13 @@ async def fetch_grain_futures(source_db_path: str) -> dict:
         try:
             logger.info("Grain futures: fetching %s (%s)", symbol, name)
 
-            # 获取最近1年的数据（增量采集：检查最后日期）
-            cur = conn.execute("SELECT MAX(date) FROM grain_futures WHERE symbol=?", (symbol,))
-            last_date = cur.fetchone()[0]
-
-            start_date = last_date or "2020-01-01"
+            # 获取最近1年的数据（增量采集：检查最后日期；full_refresh 时从头开始）
+            if full_refresh:
+                start_date = "2020-01-01"
+            else:
+                cur = conn.execute("SELECT MAX(date) FROM grain_futures WHERE symbol=?", (symbol,))
+                last_date = cur.fetchone()[0]
+                start_date = last_date or "2020-01-01"
             # yfinance 的 start 参数是 inclusive 的，如果 last_date 已存在，
             # 从 last_date 开始会重新获取那天数据（UPSERT 覆盖，没问题）
 

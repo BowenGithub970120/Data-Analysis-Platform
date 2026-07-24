@@ -39,7 +39,7 @@ from backend.src.apps.crawler.cattle_global.domain.value_objects import (
 logger = logging.getLogger(__name__)
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# 44 数据源元数据（硬编码映射，不依赖数据库表）
+# 43 数据源元数据（硬编码映射，不依赖数据库表）
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 _SOURCE_META: dict[str, dict[str, Any]] = {
@@ -102,11 +102,6 @@ _SOURCE_META: dict[str, dict[str, Any]] = {
         "country": "Australia",
         "source_type": DataSourceType.CSV_DOWNLOAD,
         "source_dir": "mla",
-    },
-    "uk": {
-        "country": "United Kingdom",
-        "source_type": DataSourceType.XLSX_DOWNLOAD,
-        "source_dir": "uk",
     },
     "grain_futures": {
         "country": "Global",

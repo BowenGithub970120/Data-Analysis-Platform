@@ -40,7 +40,7 @@ class FASPSDCollector(BaseCollector):
 
         try:
             puller = UsdaPsdPuller()
-            result: dict = await puller.pull_all(trigger="collector")
+            result: dict = await puller.pull_all(trigger="collector", full_refresh=full_refresh)
 
             status = result.get("status", "failed")
             success = status in ("success", "partial")

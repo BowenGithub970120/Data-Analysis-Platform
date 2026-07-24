@@ -34,7 +34,7 @@ class NewZealandCollector(BaseCollector):
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.new_zealand_adapter import fetch_new_zealand
 
         try:
-            result = await fetch_new_zealand(self._source_db_path)
+            result = await fetch_new_zealand(self._source_db_path, full_refresh=full_refresh)
             return FetchResult(
                 source_name=self.source_name,
                 table_name="external",

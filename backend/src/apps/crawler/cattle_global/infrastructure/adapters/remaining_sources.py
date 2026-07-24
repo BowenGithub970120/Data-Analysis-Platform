@@ -55,12 +55,12 @@ FAO_AREA_CODES = [
     "234",  # Uruguay
 ]
 
-FAO_HTTP_TIMEOUT = 120
+FAO_HTTP_TIMEOUT = 600
 FAO_HTTP_RETRIES = 3
 FAO_PAGE_SIZE = 500
 
 
-async def fetch_fao(source_db_path: str) -> dict:
+async def fetch_fao(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 FAOSTAT API v1 拉取牛肉相关数据写入源 DB。
 
     使用 aiohttp 异步请求，流式解析 JSON。
@@ -123,16 +123,17 @@ async def fetch_fao(source_db_path: str) -> dict:
             for domain_code, description in FAO_DOMAINS.items():
                 table_name = f"faostat_{domain_code.lower()}"
 
-                # 检查增量
-                cur = conn.execute(
-                    "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
-                    (SOURCE, domain_code, "latest"),
-                )
-                row = cur.fetchone()
-                if row and row[0]:
-                    logger.debug("FAO %s: already fetched, skip", domain_code)
-                    total_skipped += 1
-                    continue
+                # 检查增量（full_refresh 时跳过）
+                if not full_refresh:
+                    cur = conn.execute(
+                        "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
+                        (SOURCE, domain_code, "latest"),
+                    )
+                    row = cur.fetchone()
+                    if row and row[0]:
+                        logger.debug("FAO %s: already fetched, skip", domain_code)
+                        total_skipped += 1
+                        continue
 
                 logger.info("FAO: fetching domain %s (%s)", domain_code, description)
 

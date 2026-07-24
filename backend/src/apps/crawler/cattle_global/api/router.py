@@ -117,11 +117,13 @@ from backend.src.apps.crawler.cattle_global.api.schemas import (
     CrawlLogsClearResponse,
     CrawlLogsResponse,
     FetchAllRequest,
-    FetchAllResponse,
+    FetchAllStartResponse,
     FetchSourceRequest,
     FetchSourceResponse,
+    JobStatusResponse,
     ListTablesResponse,
     PaginatedData,
+    SourceProgressSchema,
     SourceStatusResponse,
     StatsResponse,
     StopSourceResponse,
@@ -146,7 +148,6 @@ from backend.src.apps.crawler.cattle_global.api.wasde import (
     router as wasde_router,
 )
 from backend.src.apps.crawler.cattle_global.application.commands import (
-    FetchAllCommand,
     FetchSourceCommand,
     StopSourceCommand,
 )
@@ -161,6 +162,9 @@ from backend.src.apps.crawler.cattle_global.application.handlers import (
 )
 from backend.src.apps.crawler.cattle_global.application.handlers.crawl_health_handler import (
     CrawlHealthHandler,
+)
+from backend.src.apps.crawler.cattle_global.application.job_manager import (
+    get_job_manager,
 )
 from backend.src.apps.crawler.cattle_global.application.queries import (
     GetAllStatusQuery,
@@ -301,25 +305,73 @@ async def fetch_source(
     return FetchSourceResponse(**result)
 
 
-@router.post("/fetch-all", response_model=FetchAllResponse)
+@router.post("/fetch-all", response_model=FetchAllStartResponse, status_code=202)
 async def fetch_all(
     request: FetchAllRequest | None = None,
     db: Session = Depends(get_db),
-) -> FetchAllResponse:
-    """批量采集数据源。
+) -> FetchAllStartResponse:
+    """一键采集全部数据（fire-and-forget 模式）。
 
-    如果不指定 sourceNames，则采集所有数据源。
-    采集在后台并行执行，通过 WebSocket 推送实时进度。
+    立即返回 job_id，采集在后台执行，进度通过 WebSocket 推送。
+    并发控制：同一时间只允许一个 job 运行。
 
-    Args:
-        request: 可选，指定要采集的数据源列表
+    Returns:
+        FetchAllStartResponse with job_id for status polling
     """
-    source_names = request.sourceNames if request else []
-    full_refresh = request.fullRefresh if request else False
     service = _build_service(db)
     handler = FetchAllHandler(service)
-    result = await handler.handle(FetchAllCommand(source_names=source_names, full_refresh=full_refresh))
-    return FetchAllResponse(**result)
+    full_refresh = request.fullRefresh if request else False
+    try:
+        job_id, total = await handler.handle_async(
+            ws_broadcast_fn=_broadcast_ws,
+            full_refresh=full_refresh,
+        )
+        return FetchAllStartResponse(
+            status="started",
+            jobId=job_id,
+            totalSources=total,
+            message=f"已启动全量采集 (job_id={job_id})，进度请通过 WebSocket 监听或轮询 /fetch-all/status/{job_id}",
+        )
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("fetch_all fire-and-forget failed")
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@router.get("/fetch-all/status/{job_id}", response_model=JobStatusResponse)
+async def get_fetch_all_status(job_id: str) -> JobStatusResponse:
+    """查询 fetch-all job 的状态。
+
+    前端通过轮询此端点获取实时采集进度（配合 WebSocket 推送）。
+
+    Args:
+        job_id: 采集任务的唯一 ID（由 POST /fetch-all 返回）
+    """
+    jm = get_job_manager()
+    job = await jm.get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail=f"Job {job_id} 不存在")
+
+    return JobStatusResponse(
+        jobId=job.job_id,
+        status=job.status,
+        total=job.total,
+        succeeded=job.succeeded,
+        failed=job.failed,
+        completed=job.completed,
+        startedAt=job.started_at,
+        completedAt=job.completed_at,
+        sources=[
+            SourceProgressSchema(
+                sourceName=s.source_name,
+                status=s.status,
+                message=s.message,
+                timestamp=s.timestamp,
+            )
+            for s in job.sources.values()
+        ],
+    )
 
 
 @router.post("/stop/{source_name}", response_model=StopSourceResponse)

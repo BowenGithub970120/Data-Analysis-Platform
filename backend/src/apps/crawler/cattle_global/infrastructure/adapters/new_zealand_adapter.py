@@ -42,7 +42,7 @@ CATTLE_KEYWORDS = [
 ]
 
 
-async def fetch_new_zealand(source_db_path: str) -> dict:
+async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 Stats NZ 拉取牛相关数据并写入源 DB。
 
     流程：
@@ -116,15 +116,16 @@ async def fetch_new_zealand(source_db_path: str) -> dict:
             for df_id, desc in cattle_flows:
                 tname = "nz_" + re.sub(r"[^a-z0-9_]", "_", df_id.lower())
 
-                # 检查增量
-                cur = conn.execute(
-                    "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
-                    (SOURCE, df_id, "v1"),
-                )
-                row = cur.fetchone()
-                if row and row[0]:
-                    logger.debug("Stats NZ %s: already fetched, skip", df_id)
-                    continue
+                # 检查增量（full_refresh 时跳过）
+                if not full_refresh:
+                    cur = conn.execute(
+                        "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
+                        (SOURCE, df_id, "v1"),
+                    )
+                    row = cur.fetchone()
+                    if row and row[0]:
+                        logger.debug("Stats NZ %s: already fetched, skip", df_id)
+                        continue
 
                 logger.info("Stats NZ: fetching %s - %s", df_id, desc[:60])
                 url = f"{BASE_URL}data/STATSNZ,{df_id},1.0/all?format=jsondata"

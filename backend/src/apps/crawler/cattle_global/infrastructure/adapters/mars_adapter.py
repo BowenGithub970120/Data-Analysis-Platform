@@ -235,7 +235,7 @@ CREATE TABLE IF NOT EXISTS mars_daily_summary (
 # ━━━ 主函数 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
-async def fetch_mars(source_db_path: str) -> dict[str, int]:
+async def fetch_mars(source_db_path: str, full_refresh: bool = False) -> dict[str, int]:
     """从 USDA MARS API 拉取全部 6 个 Slug 数据并写入源 DB。
 
     策略：
@@ -266,6 +266,14 @@ async def fetch_mars(source_db_path: str) -> dict[str, int]:
     conn = sqlite3.connect(str(db_path))
     conn.execute("PRAGMA journal_mode=WAL")
     conn.row_factory = sqlite3.Row
+
+    # full_refresh: 清空所有 MARS 表，强制重新写入
+    if full_refresh:
+        for tbl in ("mars_boxed_beef", "mars_feeder_cattle", "mars_weekly_slaughter",
+                     "mars_feedlot_cost", "mars_direct_slaughter", "mars_daily_summary"):
+            conn.execute(f"DELETE FROM {tbl}")
+        conn.commit()
+        logger.info("MARS: full_refresh enabled, cleared all tables")
 
     try:
         # 确保全部表存在（含 v2.1 新增表）

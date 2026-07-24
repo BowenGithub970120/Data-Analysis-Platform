@@ -20,7 +20,7 @@ class JapanCollector(BaseCollector):
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.japan_maff import fetch_japan
 
         try:
-            result = await fetch_japan(self._source_db_path)
+            result = await fetch_japan(self._source_db_path, full_refresh=full_refresh)
             return FetchResult(
                 source_name=self.source_name, table_name="external",
                 rows_inserted=result["inserted"], rows_skipped=result["skipped"],

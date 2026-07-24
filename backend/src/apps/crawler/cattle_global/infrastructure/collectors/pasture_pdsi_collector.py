@@ -33,7 +33,7 @@ class PasturePDSCollector(BaseCollector):
         )
 
         try:
-            result = await fetch_pasture_pdsi(self._source_db_path)
+            result = await fetch_pasture_pdsi(self._source_db_path, full_refresh=full_refresh)
 
             return FetchResult(
                 source_name=self.source_name,

@@ -1,10 +1,15 @@
-"""澳大利亚 MLA (Meat & Livestock Australia) Statistics API 数据获取适配器。
+"""澳大利亚 MLA (Meat & Livestock Australia) Statistics API v2 数据获取适配器。
 
-数据来源：MLA Statistics API。
+数据来源：MLA Statistics API v2。
 API 方式：REST JSON，无需 API Key。
-端点：13 个 report 端点 + saleyards + indicators。
+端点路径：/report/{id}（v2），/indicator，/saleyard。
 
-迁移自 cattle_global/src/australia/mla/fetch_mla_api.py。
+v2 变更：
+- URL 路径从 /statistics/api/report/{id} 迁移到 /report/{id}
+- 参数体系从按年分片改为按日期范围查询（fromDate/toDate）
+- 响应结构包含分页（每页100行），字段 "total number rows" 和 "data"
+- report2 保留 year 参数
+- report6 从 skip 改为按 indicator 逐个拉取
 """
 
 from __future__ import annotations
@@ -12,52 +17,127 @@ from __future__ import annotations
 import asyncio
 import logging
 import sqlite3
-from datetime import date
+from collections.abc import AsyncIterator
+from datetime import date, datetime, timedelta
 from typing import Any
 
 import aiohttp
 
 logger = logging.getLogger(__name__)
 
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 常量
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 SOURCE = "australia_mla"
 BASE_URL = "https://api-mlastatistics.mla.com.au"
 DELAY = 1.5  # 请求间隔（避免限流）
 MAX_RETRIES = 3
-START_YEAR = 2015
+START_DATE = "2015-01-01"
 
 # 澳大利亚州列表
 STATES = ["NSW", "SA", "VIC", "QLD", "WA", "TAS"]
 
+# 各 report 需要的枚举值
+REPORT2_CATEGORIES = ["Cattle", "Sheep", "Goats", "Pigs"]
+REPORT4_CATEGORIES = ["Cattle", "Sheep", "Goats", "Pigs"]
+REPORT7_COUNTRIES = ["AUS", "USA"]
+REPORT10_SPECIES = ["Cattle", "Sheep"]
+
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# 13 个 report 端点
+# Report 配置（v2）
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-REPORTS = [
-    {"id": 1, "name": "report1_exports", "desc": "红肉出口", "shard_by": "year"},
-    {"id": 2, "name": "report2_herd", "desc": "畜群存栏", "shard_by": "year_state"},
-    {"id": 3, "name": "report3_slaughter_prod", "desc": "屠宰与产量", "shard_by": "year"},
-    {"id": 4, "name": "report4_saleyard_arrivals", "desc": "交易市场到货", "shard_by": "year_category"},
-    {"id": 5, "name": "report5_indicator_prices", "desc": "指标价格-按指标", "shard_by": "year_indicator"},
-    {"id": 6, "name": "report6_prices_by_market", "desc": "指标价格-按市场", "shard_by": "skip"},
-    {"id": 7, "name": "report7_global_prices", "desc": "全球牛价(AUS/USA)", "shard_by": "year_country"},
-    {"id": 8, "name": "report8_us_domestic", "desc": "美国国内牛价", "shard_by": "year"},
-    {"id": 9, "name": "report9_us_import", "desc": "美国进口肉价", "shard_by": "year"},
-    {"id": 10, "name": "report10_nlrs_slaughter", "desc": "NLRS屠宰", "shard_by": "year_state_species"},
+REPORTS_V2 = [
+    {
+        "id": 1,
+        "name": "report1_exports",
+        "desc": "红肉出口",
+        "param_mode": "date_range",
+        "date_field": "result_date",
+    },
+    {
+        "id": 2,
+        "name": "report2_herd",
+        "desc": "畜群存栏",
+        "param_mode": "year_state",
+        "date_field": "financial_year",
+    },
+    {
+        "id": 3,
+        "name": "report3_slaughter_prod",
+        "desc": "屠宰与产量",
+        "param_mode": "date_range",
+        "date_field": "report_date",
+    },
+    {
+        "id": 4,
+        "name": "report4_saleyard_arrivals",
+        "desc": "交易市场到货",
+        "param_mode": "date_range_category",
+        "date_field": "report_date",
+    },
+    {
+        "id": 5,
+        "name": "report5_indicator_prices",
+        "desc": "指标价格-按指标",
+        "param_mode": "date_range_indicator",
+        "date_field": "calendar_date",
+    },
+    {
+        "id": 6,
+        "name": "report6_prices_by_market",
+        "desc": "指标价格-按市场",
+        "param_mode": "indicator_saleyard",
+        "date_field": "calendar_date",
+    },
+    {
+        "id": 7,
+        "name": "report7_global_prices",
+        "desc": "全球牛价(AUS/USA)",
+        "param_mode": "date_range_country",
+        "date_field": "indicator_date",
+    },
+    {
+        "id": 8,
+        "name": "report8_us_domestic",
+        "desc": "美国国内牛价",
+        "param_mode": "date_range",
+        "date_field": "indicator_date",
+    },
+    {
+        "id": 9,
+        "name": "report9_us_import",
+        "desc": "美国进口肉价",
+        "param_mode": "date_range",
+        "date_field": "indicator_date",
+    },
+    {
+        "id": 10,
+        "name": "report10_nlrs_slaughter",
+        "desc": "NLRS屠宰",
+        "param_mode": "date_range_state_species",
+        "date_field": "result_date",
+    },
 ]
 
 
-async def fetch_australia_mla(source_db_path: str) -> dict:
-    """从 MLA Statistics API 拉取全部数据并写入源 DB。
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 主入口
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-    按年分片请求以避免超时，增量模式通过 fetch_state 表跳过已完成分片。
+
+async def fetch_australia_mla(source_db_path: str) -> dict:
+    """从 MLA Statistics API v2 拉取全部数据并写入源 DB。
+
+    按日期范围查询并分页获取，增量模式通过 fetch_state_v2 表跳过已完成窗口。
 
     Args:
         source_db_path: 源 DB 路径（cattle_mla.db）
 
     Returns:
-        {"inserted": int, "skipped": int, "errors": int}
+        {"inserted": int, "errors": int}
     """
-    end_year = date.today().year
     total_inserted = 0
     total_errors = 0
 
@@ -65,134 +145,467 @@ async def fetch_australia_mla(source_db_path: str) -> dict:
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=OFF")
 
-    # 确保元数据表
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS fetch_state (
-            source TEXT, dataset TEXT, slice_key TEXT,
-            completed INTEGER DEFAULT 0, row_count INTEGER DEFAULT 0,
-            updated_at TEXT,
-            PRIMARY KEY (source, dataset, slice_key)
-        )
-    """)
-
-    # 确保业务表（避免首次 INSERT 时表不存在）
+    _migrate_fetch_state(conn)
     _ensure_mla_tables(conn)
 
+    today_str = date.today().isoformat()
     timeout = aiohttp.ClientTimeout(total=120)
 
     try:
         async with aiohttp.ClientSession(timeout=timeout) as session:
-            for report in REPORTS:
-                if report["shard_by"] == "skip":
-                    logger.info("MLA report %d (%s): skip (too many shards)", report["id"], report["desc"])
+            # 先拉取元数据（indicators、saleyards、reports_index）
+            await _fetch_metadata(session, conn)
+
+            for report in REPORTS_V2:
+                report_id = report["id"]
+                report_name = report["name"]
+                report_desc = report["desc"]
+                param_mode = report["param_mode"]
+                date_field = report["date_field"]
+
+                logger.info("MLA v2 report %d: %s (mode=%s)", report_id, report_desc, param_mode)
+
+                from_date, to_date = _resolve_date_window(conn, report_id, param_mode, today_str)
+
+                if from_date > to_date:
+                    logger.info(
+                        "MLA v2 report %d: no new data (from=%s > to=%s), skip",
+                        report_id, from_date, to_date,
+                    )
                     continue
 
-                logger.info("MLA report %d: %s", report["id"], report["desc"])
+                async for params, label in _iter_report_params(report, conn, from_date, to_date, session):
+                    # 检查是否已完成
+                    check_from = str(params.get("fromDate", from_date))
+                    check_to = str(params.get("toDate", to_date))
+                    if param_mode == "year_state":
+                        check_from = str(params.get("year", ""))
+                        check_to = str(params.get("year", ""))
 
-                for year in range(START_YEAR, end_year + 1):
-                    shards = _get_shards(report["shard_by"], year)
+                    cur = conn.execute(
+                        "SELECT completed FROM fetch_state_v2 "
+                        "WHERE source=? AND report_id=? AND from_date=? AND to_date=?",
+                        (SOURCE, report_id, check_from, check_to),
+                    )
+                    row = cur.fetchone()
+                    if row and row[0]:
+                        logger.debug("MLA v2 r%d %s: already completed, skip", report_id, label)
+                        continue
 
-                    for shard_key in shards:
-                        chunk_key = f"{year}_{shard_key}"
-
-                        # 检查增量
-                        cur = conn.execute(
-                            "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
-                            (SOURCE, str(report["id"]), chunk_key),
-                        )
-                        row = cur.fetchone()
-                        if row and row[0]:
-                            continue
-
-                        params = _build_params(report["id"], year, shard_key)
-                        url = f"{BASE_URL}/statistics/api/report/{report['id']}"
-
-                        try:
-                            async with session.get(url, params=params) as resp:
-                                if resp.status != 200:
-                                    logger.warning(
-                                        "MLA r%d y%d %s: HTTP %d", report["id"], year, shard_key, resp.status
-                                    )
-                                    conn.execute(
-                                        "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,0,datetime('now'))",
-                                        (SOURCE, str(report["id"]), chunk_key),
-                                    )
-                                    conn.commit()
-                                    continue
-
-                                data: list[dict[str, Any]] = await resp.json()
-
-                            if not data:
-                                conn.execute(
-                                    "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,0,datetime('now'))",
-                                    (SOURCE, str(report["id"]), chunk_key),
-                                )
-                                conn.commit()
-                                continue
-
-                            count = _insert_report_data(conn, report["name"], data)
-                            conn.execute(
-                                "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,?,datetime('now'))",
-                                (SOURCE, str(report["id"]), chunk_key, count),
-                            )
-                            conn.commit()
-                            total_inserted += count
-                            logger.debug("MLA r%d y%d %s: %d rows", report["id"], year, shard_key, count)
-
-                        except Exception as exc:
-                            logger.error("MLA r%d y%d %s: %s", report["id"], year, shard_key, exc)
-                            total_errors += 1
-
-                        await asyncio.sleep(DELAY)
+                    result = await _fetch_report_pages(
+                        session, conn, report_id, report_name, params, label, date_field,
+                    )
+                    total_inserted += result["inserted"]
+                    total_errors += result["errors"]
 
     finally:
         conn.close()
 
-    logger.info("MLA fetch complete: inserted=%d, errors=%d", total_inserted, total_errors)
-    return {"inserted": total_inserted, "skipped": 0, "errors": total_errors}
+    logger.info("MLA v2 fetch complete: inserted=%d, errors=%d", total_inserted, total_errors)
+    return {"inserted": total_inserted, "errors": total_errors}
 
 
-def _get_shards(shard_type: str, year: int) -> list[str]:
-    """根据分片类型返回分片键列表。"""
-    if shard_type == "year":
-        return [""]
-    elif shard_type == "year_state":
-        return STATES
-    elif shard_type == "year_category":
-        return ["Cattle", "Sheep", "Goats", "Pigs"]
-    elif shard_type == "year_indicator":
-        return [str(i) for i in range(1, 51)]  # indicator IDs 1-50
-    elif shard_type == "year_country":
-        return ["AUS", "USA"]
-    elif shard_type == "year_state_species":
-        return [f"{state}_{sp}" for state in STATES for sp in ["Cattle", "Sheep"]]
-    return [""]
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 数据库迁移
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
-def _build_params(report_id: int, year: int, shard_key: str) -> dict:
-    """根据 report 类型构建查询参数。"""
-    params: dict[str, Any] = {"year": year}
-    if shard_key in STATES:
-        params["state"] = shard_key
-    elif shard_key in ("Cattle", "Sheep", "Goats", "Pigs"):
-        params["category"] = shard_key
-    elif shard_key.isdigit():
-        params["indicator_id"] = int(shard_key)
-    elif shard_key in ("AUS", "USA"):
-        params["country"] = shard_key
-    elif "_" in shard_key:
-        state, species = shard_key.split("_", 1)
-        params["state"] = state
-        params["species"] = species
-    return params
+def _migrate_fetch_state(conn: sqlite3.Connection) -> None:
+    """迁移 fetch_state 表：旧表改名备份，创建新表 fetch_state_v2。
+
+    Args:
+        conn: SQLite 连接
+    """
+    # 检查 v2 表是否已存在
+    cur = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='fetch_state_v2'"
+    )
+    if cur.fetchone():
+        logger.info("fetch_state_v2 already exists, skip migration")
+        return
+
+    # 检查旧表是否存在，存在则重命名
+    cur = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='fetch_state'"
+    )
+    if cur.fetchone():
+        logger.info("Renaming fetch_state to fetch_state_v1_backup")
+        conn.execute("ALTER TABLE fetch_state RENAME TO fetch_state_v1_backup")
+        conn.commit()
+
+    # 创建 v2 表
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS fetch_state_v2 (
+            source      TEXT NOT NULL DEFAULT 'australia_mla',
+            report_id   INTEGER NOT NULL,
+            from_date   TEXT,
+            to_date     TEXT,
+            completed   INTEGER DEFAULT 0,
+            row_count   INTEGER DEFAULT 0,
+            last_data_date TEXT,
+            updated_at  TEXT,
+            PRIMARY KEY (source, report_id, from_date, to_date)
+        )
+    """)
+    conn.commit()
+    logger.info("fetch_state_v2 created")
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 日期窗口
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def _resolve_date_window(
+    conn: sqlite3.Connection,
+    report_id: int,
+    param_mode: str,
+    today_str: str,
+) -> tuple[str, str]:
+    """根据增量状态解析日期窗口。
+
+    - 无历史记录：返回 (START_DATE, today_str) 首次全量
+    - 有历史记录：返回 (last_data_date + 1 day, today_str) 增量
+    - year_state 模式（report2）：永远返回 (START_DATE, today_str)，不参与日期增量
+
+    Args:
+        conn: SQLite 连接
+        report_id: report ID
+        param_mode: 参数模式
+        today_str: 今天的 ISO 日期字符串
+
+    Returns:
+        (from_date, to_date) 元组
+    """
+    if param_mode == "year_state":
+        return (START_DATE, today_str)
+
+    cur = conn.execute(
+        "SELECT MAX(last_data_date) FROM fetch_state_v2 "
+        "WHERE report_id=? AND completed=1 AND last_data_date IS NOT NULL",
+        (report_id,),
+    )
+    row = cur.fetchone()
+    last_date = row[0] if row and row[0] else None
+
+    if last_date is None:
+        logger.info("MLA v2 report %d: no prior data, full fetch from %s", report_id, START_DATE)
+        return (START_DATE, today_str)
+
+    # 从最后日期 + 1 天开始增量
+    try:
+        last_dt = datetime.strptime(last_date, "%Y-%m-%d")
+        next_dt = last_dt + timedelta(days=1)
+        from_date = next_dt.strftime("%Y-%m-%d")
+    except ValueError:
+        logger.warning("MLA v2 report %d: invalid last_data_date=%r, fallback to full", report_id, last_date)
+        return (START_DATE, today_str)
+
+    logger.info(
+        "MLA v2 report %d: incremental fetch from %s to %s",
+        report_id, from_date, today_str,
+    )
+    return (from_date, today_str)
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 参数迭代器
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+async def _iter_report_params(
+    report_config: dict,
+    conn: sqlite3.Connection,
+    from_date: str,
+    to_date: str,
+    session: aiohttp.ClientSession,
+) -> AsyncIterator[tuple[dict, str]]:
+    """根据 param_mode 生成 (params_dict, label) 元组的异步迭代器。
+
+    Args:
+        report_config: report 配置字典
+        conn: SQLite 连接
+        from_date: 起始日期
+        to_date: 结束日期
+        session: aiohttp 会话（用于 indicator 列表拉取）
+
+    Yields:
+        (params_dict, label) 元组
+    """
+    report_id = report_config["id"]
+    param_mode = report_config["param_mode"]
+
+    if param_mode == "date_range":
+        # report 1, 3, 8, 9: 只用 fromDate/toDate
+        yield ({"fromDate": from_date, "toDate": to_date}, f"fromDate={from_date}")
+
+    elif param_mode == "date_range_category":
+        # report 4: category 必填 + fromDate/toDate 可选
+        for category in REPORT4_CATEGORIES:
+            yield (
+                {"category": category, "fromDate": from_date, "toDate": to_date},
+                f"cat={category}",
+            )
+
+    elif param_mode == "date_range_indicator":
+        # report 5: indicatorID 必填 + fromDate/toDate 可选
+        indicator_ids = await _get_indicator_ids(conn, session)
+        for ind_id in indicator_ids:
+            yield (
+                {"indicatorID": str(ind_id), "fromDate": from_date, "toDate": to_date},
+                f"ind={ind_id}",
+            )
+
+    elif param_mode == "date_range_country":
+        # report 7: countryID 必填 + fromDate/toDate 可选
+        for country in REPORT7_COUNTRIES:
+            yield (
+                {"countryID": country, "fromDate": from_date, "toDate": to_date},
+                f"ctry={country}",
+            )
+
+    elif param_mode == "date_range_state_species":
+        # report 10: stateID 必填 + species 必填 + fromDate/toDate 可选
+        for state in STATES:
+            for species in REPORT10_SPECIES:
+                yield (
+                    {"stateID": state, "species": species, "fromDate": from_date, "toDate": to_date},
+                    f"{state}_{species}",
+                )
+
+    elif param_mode == "year_state":
+        # report 2: 仍用 year+stateID（不参与日期增量）
+        current_year = date.today().year
+        for year in range(2015, current_year + 1):
+            for state in STATES:
+                yield (
+                    {"year": year, "stateID": state},
+                    f"y{year}_{state}",
+                )
+
+    elif param_mode == "indicator_saleyard":
+        # report 6: indicatorID 必填 + fromDate/toDate 可选
+        indicator_ids = await _get_indicator_ids(conn, session)
+        for ind_id in indicator_ids:
+            yield (
+                {"indicatorID": str(ind_id), "fromDate": from_date, "toDate": to_date},
+                f"ind={ind_id}",
+            )
+
+    else:
+        logger.warning("MLA v2 report %d: unknown param_mode=%r", report_id, param_mode)
+
+
+async def _get_indicator_ids(
+    conn: sqlite3.Connection,
+    session: aiohttp.ClientSession,
+) -> list[int]:
+    """从 indicators 表读取 indicator_id 列表；表为空则从 API 拉取。
+
+    Args:
+        conn: SQLite 连接
+        session: aiohttp 会话
+
+    Returns:
+        indicator_id 整数列表
+    """
+    cur = conn.execute("SELECT indicator_id FROM indicators ORDER BY indicator_id")
+    rows = cur.fetchall()
+    if rows:
+        return [int(r[0]) for r in rows]
+
+    # 表为空，从 API 拉取
+    logger.info("indicators table empty, fetching from API")
+    url = f"{BASE_URL}/indicator"
+    try:
+        async with session.get(url) as resp:
+            if resp.status == 200:
+                data: list[dict[str, Any]] = await resp.json()
+                _insert_report_data(conn, "indicators", data)
+                conn.commit()
+                return [int(row.get("indicator_id", 0)) for row in data]
+            else:
+                logger.warning("Failed to fetch indicators: HTTP %d", resp.status)
+    except Exception as exc:
+        logger.error("Failed to fetch indicators: %s", exc)
+
+    return []
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 核心分页函数
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+async def _fetch_report_pages(
+    session: aiohttp.ClientSession,
+    conn: sqlite3.Connection,
+    report_id: int,
+    report_name: str,
+    params: dict,
+    label: str,
+    date_field: str,
+) -> dict:
+    """分页拉取单个参数组合的全部数据。
+
+    每页100行，循环翻页直到数据不足一页或达到 total_rows。
+
+    Args:
+        session: aiohttp 会话
+        conn: SQLite 连接
+        report_id: report ID
+        report_name: report 表名
+        params: 查询参数字典（不含 page）
+        label: 日志标签
+        date_field: 响应数据中日期字段名
+
+    Returns:
+        {"inserted": int, "errors": int}
+    """
+    page = 1
+    total_inserted = 0
+    errors = 0
+    all_data: list[dict[str, Any]] = []
+
+    # 确定 fetch_state 的 from_date / to_date
+    fs_from_date = str(params.get("fromDate", params.get("year", "")))
+    fs_to_date = str(params.get("toDate", params.get("year", "")))
+
+    url = f"{BASE_URL}/report/{report_id}"
+
+    while True:
+        params_with_page: dict[str, Any] = {**params, "page": page}
+
+        try:
+            async with session.get(url, params=params_with_page) as resp:
+                if resp.status != 200:
+                    logger.warning(
+                        "MLA v2 r%d %s page=%d: HTTP %d",
+                        report_id, label, page, resp.status,
+                    )
+                    errors += 1
+                    # HTTP 错误不写 fetch_state，标记为未完成
+                    break
+
+                response: dict[str, Any] = await resp.json()
+
+            data: list[dict[str, Any]] = response.get("data", [])
+            total_rows: int = response.get("total number rows", 0)
+
+            if not data:
+                break
+
+            count = _insert_report_data(conn, report_name, data)
+            total_inserted += count
+            all_data.extend(data)
+
+            logger.debug(
+                "MLA v2 r%d %s page=%d: %d rows (total_rows=%d)",
+                report_id, label, page, len(data), total_rows,
+            )
+
+            # 判断是否拉完
+            if len(data) < 100 or page * 100 >= total_rows:
+                break
+
+            page += 1
+            await asyncio.sleep(DELAY)
+
+        except aiohttp.ClientError as exc:
+            logger.error("MLA v2 r%d %s page=%d: network error: %s", report_id, label, page, exc)
+            errors += 1
+            break
+        except Exception as exc:
+            logger.error("MLA v2 r%d %s page=%d: %s", report_id, label, page, exc)
+            errors += 1
+            break
+
+    # 计算 last_data_date
+    last_data_date: str | None = None
+    for row in all_data:
+        val = row.get(date_field)
+        if val is not None and str(val).strip():
+            val_str = str(val).strip()
+            if last_data_date is None or val_str > last_data_date:
+                last_data_date = val_str
+
+    # 写入 fetch_state_v2
+    # 如果没有 HTTP 错误（errors == 0），标记为 completed=1
+    completed = 1 if errors == 0 else 0
+    conn.execute(
+        "INSERT OR REPLACE INTO fetch_state_v2 "
+        "(source, report_id, from_date, to_date, completed, row_count, last_data_date, updated_at) "
+        "VALUES (?,?,?,?,?,?,?,datetime('now'))",
+        (SOURCE, report_id, fs_from_date, fs_to_date, completed, total_inserted, last_data_date),
+    )
+    conn.commit()
+
+    return {"inserted": total_inserted, "errors": errors}
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 元数据拉取
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+async def _fetch_metadata(
+    session: aiohttp.ClientSession,
+    conn: sqlite3.Connection,
+) -> None:
+    """拉取辅助元数据端点：indicators、saleyards、reports_index。
+
+    Args:
+        session: aiohttp 会话
+        conn: SQLite 连接
+    """
+    metadata_endpoints = [
+        ("/indicator", "indicators"),
+        ("/saleyard", "saleyards"),
+        ("/report", "reports_index"),
+    ]
+
+    for endpoint, table in metadata_endpoints:
+        url = f"{BASE_URL}{endpoint}"
+        try:
+            async with session.get(url) as resp:
+                if resp.status == 200:
+                    data: list[dict[str, Any]] = await resp.json()
+                    if data:
+                        # 对于 indicators/saleyards，使用 INSERT OR REPLACE
+                        # 先清空再插入（简单策略）
+                        conn.execute(f"DELETE FROM \"{table}\"")
+                        _insert_report_data(conn, table, data)
+                        conn.commit()
+                        logger.info("MLA v2 metadata %s: %d rows", table, len(data))
+                else:
+                    logger.warning("MLA v2 metadata %s: HTTP %d", endpoint, resp.status)
+        except Exception as exc:
+            logger.error("MLA v2 metadata %s: %s", endpoint, exc)
+
+        await asyncio.sleep(DELAY)
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 数据写入（保持与旧版兼容）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
 def _insert_report_data(conn: sqlite3.Connection, table: str, rows: list[dict]) -> int:
-    """将 MLA API 返回的行写入 SQLite 表。"""
+    """将 MLA API 返回的行写入 SQLite 表。
+
+    自动建表（基于第一行结构），批量 INSERT。
+
+    Args:
+        conn: SQLite 连接
+        table: 目标表名
+        rows: 数据行列表
+
+    Returns:
+        实际写入的行数
+    """
     if not rows:
         return 0
 
-    # 自动建表（基于第一行结构）
     sample = rows[0]
     cols = list(sample.keys())
     _ensure_table_dynamic(conn, table, cols, sample)
@@ -247,8 +660,20 @@ def _ensure_mla_tables(conn: sqlite3.Connection) -> None:
     """)
 
 
-def _ensure_table_dynamic(conn: sqlite3.Connection, table_name: str, cols: list[str], sample: dict) -> None:
-    """基于样本数据动态建表。"""
+def _ensure_table_dynamic(
+    conn: sqlite3.Connection,
+    table_name: str,
+    cols: list[str],
+    sample: dict,
+) -> None:
+    """基于样本数据动态建表。
+
+    Args:
+        conn: SQLite 连接
+        table_name: 表名
+        cols: 列名列表
+        sample: 样本行（用于推断列类型）
+    """
     cursor = conn.execute(
         "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
         (table_name,),
@@ -269,7 +694,20 @@ def _ensure_table_dynamic(conn: sqlite3.Connection, table_name: str, cols: list[
     conn.commit()
 
 
-def _batch_insert(conn: sqlite3.Connection, table: str, cols: list[str], rows: list[tuple]) -> None:
+def _batch_insert(
+    conn: sqlite3.Connection,
+    table: str,
+    cols: list[str],
+    rows: list[tuple],
+) -> None:
+    """批量插入数据行。
+
+    Args:
+        conn: SQLite 连接
+        table: 目标表名
+        cols: 列名列表
+        rows: 值元组列表
+    """
     quoted = ", ".join(f'"{c}"' for c in cols)
     placeholders = ", ".join("?" for _ in cols)
     conn.executemany(
