@@ -229,7 +229,7 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck
+  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   defineOptions({ name: 'QuantBacktest' })
   import { computed, onMounted, ref, nextTick, watch, onBeforeUnmount } from 'vue'
   import { useRouter, useRoute } from 'vue-router'

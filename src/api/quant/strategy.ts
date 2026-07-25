@@ -1,4 +1,4 @@
-// @ts-nocheck
+// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * 量化策略管理 API（前端客户端）
  * 对接后端 /api/v1/strategy/* 路由

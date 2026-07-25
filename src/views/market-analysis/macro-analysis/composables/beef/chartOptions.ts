@@ -1,4 +1,4 @@
-// @ts-nocheck
+// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * ECharts 图表配置生成器（主题、空图、基座）
  * 完全继承 CPI 折线图的样式基准。

@@ -606,6 +606,8 @@ class MooketPageCrawlerMixin:
                     )
                     all_prices.extend(prices)
                     self._log(f"[{total_idx}/{len(products)}] SKU={sku_code} 抓取价格 {len(prices)} 条")
+                    # SKU 间随机等待，模拟正常用户浏览节奏（2~6 秒）
+                    await asyncio.sleep(jitter(4.0, 2.0))
                 except Exception as e:
                     self._log(f"SKU={sku_code} 抓取失败，已跳过: {e}")
 

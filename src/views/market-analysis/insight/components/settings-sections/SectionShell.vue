@@ -1,4 +1,3 @@
-@ts-nocheck
 <template>
   <div class="settings-section" :class="{ 'is-open': active }">
     <div class="settings-section__header" @click="$emit('toggle')">

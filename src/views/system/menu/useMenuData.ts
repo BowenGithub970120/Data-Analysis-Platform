@@ -1,4 +1,4 @@
-// @ts-nocheck
+// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 import { nextTick, ref, reactive, computed } from 'vue'
 import { formatMenuTitle } from '@/utils/router'
 import { useTableColumns, useAppMode } from '@/hooks'

@@ -14,7 +14,7 @@ import asyncio
 import logging
 import uuid
 from datetime import date, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy.orm import Session
 
@@ -29,12 +29,9 @@ from backend.src.apps.crawler.cattle_global.domain.repositories import (
     FetchTaskRepository,
 )
 from backend.src.apps.crawler.cattle_global.domain.value_objects import FetchStatus
-from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import BaseCollector
-from backend.src.apps.crawler.cattle_global.infrastructure.collectors import COLLECTOR_REGISTRY
-from backend.src.apps.crawler.cattle_global.infrastructure.repositories._base_repositories import (
-    _SOURCE_META,
-    DataSourceType,
-)
+
+if TYPE_CHECKING:
+    from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import BaseCollector
 
 logger = logging.getLogger(__name__)
 
@@ -140,6 +137,12 @@ class CattleGlobalDomainService:
         CSV/XLSX 下载源（I/O bound）: Semaphore(5)
         默认: Semaphore(3)
         """
+        # 延迟导入，避免 domain → infrastructure 模块级依赖
+        from backend.src.apps.crawler.cattle_global.infrastructure.repositories._base_repositories import (
+            _SOURCE_META,
+            DataSourceType,
+        )
+
         meta = _SOURCE_META.get(source_name, {})
         source_type = meta.get("source_type")
 
@@ -286,7 +289,9 @@ class CattleGlobalDomainService:
         if not ds.enabled:
             raise ValueError(f"Data source '{resolved_name}' is disabled")
 
-        # 获取采集器类
+        # 获取采集器类（延迟导入，避免 domain → infrastructure 模块级依赖）
+        from backend.src.apps.crawler.cattle_global.infrastructure.collectors import COLLECTOR_REGISTRY
+
         collector_cls = COLLECTOR_REGISTRY.get(resolved_name)
         if collector_cls is None:
             raise ValueError(f"No collector registered for source: {resolved_name}")

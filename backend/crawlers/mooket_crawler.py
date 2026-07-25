@@ -45,6 +45,10 @@ from backend.crawlers.stealth_utils import (  # noqa: E402
     build_stealth_launch_args,
     human_click,
     jitter,
+    random_locale,
+    random_timezone,
+    random_ua,
+    random_viewport,
 )
 from backend.utils.db_path import get_db_path  # noqa: E402
 
@@ -164,6 +168,12 @@ class MooketCrawler(MooketPageCrawlerMixin):
         prices: list[dict] = []
         self._log(f"牧集爬虫启动 | 并发={self.concurrency} 超时={self.timeout}s 分类={self.product_category or '全部'}")
 
+        # 每次爬取任务入口处随机化浏览器指纹（UA / Viewport / Timezone / Locale）
+        self._task_ua = random_ua()
+        self._task_viewport = random_viewport()
+        self._task_timezone = random_timezone()
+        self._task_locale = random_locale()
+
         # 通过 PlaywrightManager 启动（含重试 + NODE_OPTIONS 清理 + ProactorEventLoop）
         try:
             pw = await self._pw_manager.start_playwright()
@@ -191,7 +201,12 @@ class MooketCrawler(MooketPageCrawlerMixin):
 
             browser = await pw.chromium.launch(**launch_opts)
             self._browser = browser
-            ctx_opts = build_stealth_context_opts()
+            ctx_opts = build_stealth_context_opts(
+                ua=self._task_ua,
+                viewport=self._task_viewport,
+                timezone=self._task_timezone,
+                locale=self._task_locale,
+            )
             context = await browser.new_context(**ctx_opts)
             await context.add_init_script(STEALTH_INIT_SCRIPT)
             context.set_default_timeout(self.timeout * 1000)
@@ -630,6 +645,9 @@ class MooketCrawler(MooketPageCrawlerMixin):
                     "Content-Type": "application/json",
                     "Referer": "https://web.mooket.com/",
                     "Origin": "https://web.mooket.com",
+                    "Sec-Ch-Ua": '"Chromium";v="126", "Google Chrome";v="126", "Not?A_Brand";v="99"',
+                    "Sec-Ch-Ua-Mobile": "?0",
+                    "Sec-Ch-Ua-Platform": '"Windows"',
                 },
             )
             data = resp.json()
@@ -646,6 +664,9 @@ class MooketCrawler(MooketPageCrawlerMixin):
                 headers={
                     "Referer": "https://web.mooket.com/",
                     "Origin": "https://web.mooket.com",
+                    "Sec-Ch-Ua": '"Chromium";v="126", "Google Chrome";v="126", "Not?A_Brand";v="99"',
+                    "Sec-Ch-Ua-Mobile": "?0",
+                    "Sec-Ch-Ua-Platform": '"Windows"',
                 },
             )
             return resp.json()
@@ -661,6 +682,9 @@ class MooketCrawler(MooketPageCrawlerMixin):
                     "Content-Type": "application/json",
                     "Referer": "https://web.mooket.com/",
                     "Origin": "https://web.mooket.com",
+                    "Sec-Ch-Ua": '"Chromium";v="126", "Google Chrome";v="126", "Not?A_Brand";v="99"',
+                    "Sec-Ch-Ua-Mobile": "?0",
+                    "Sec-Ch-Ua-Platform": '"Windows"',
                 },
             )
             return resp.json()

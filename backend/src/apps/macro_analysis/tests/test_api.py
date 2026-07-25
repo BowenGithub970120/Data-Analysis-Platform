@@ -1,5 +1,7 @@
 """macro_analysis API 端点冒烟测试"""
 
+# ⚠️ 冒烟测试占位符 — 仅验证路由可访问性，待补充业务逻辑测试
+
 import pytest
 from httpx import ASGITransport, AsyncClient
 

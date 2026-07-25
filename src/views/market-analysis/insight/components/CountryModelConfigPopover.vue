@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  // @ts-nocheck
+  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   /**
    * CountryModelConfigPopover — 单国模型配置弹出面板
    *

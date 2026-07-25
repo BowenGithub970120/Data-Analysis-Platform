@@ -1,4 +1,4 @@
-// @ts-nocheck
+// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * 共享状态子 Store — 量化分析跨模块共享状态
  *

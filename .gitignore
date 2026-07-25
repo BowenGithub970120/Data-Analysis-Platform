@@ -65,7 +65,7 @@ backend/coverage.json
 *.db-shm
 *.db-wal
 backend/database/
-backend/db/
+backend/db/*.db
 backend/market_insight.db
 backend/services/库存管理.db
 database/data/

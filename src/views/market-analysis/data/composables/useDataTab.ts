@@ -1,4 +1,4 @@
-// @ts-nocheck
+// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 import { ref, computed, watch, h, type Ref, type ComputedRef } from 'vue'
 import { storeToRefs } from '@/store'
 import { useDebounceFn } from '@vueuse/core'

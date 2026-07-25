@@ -18,6 +18,7 @@ _easyxt_client = None
 
 
 def _preferred_python_executable() -> str:
+    # FIXME: 建议改用 sys.executable 替代硬编码路径，当前保留降级逻辑兼容旧环境
     venv_python = "C:/ML/.venv/Scripts/python.exe"
     if os.path.exists(venv_python):
         return venv_python

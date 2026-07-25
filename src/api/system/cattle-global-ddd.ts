@@ -1,60 +1,55 @@
 import { authFetch } from '@/utils/http/auth-fetch'
+import type {
+  CGDDDTableStatus,
+  CGDDDSourceStatus,
+  CGDDDAllStatus,
+  CGDDDCrawlLogItem,
+  CrawlLogsResult,
+  CrawlLogsClearResult,
+  CGDDDFetchTask,
+  CGDDDFetchResult,
+  FetchAllStartResponse,
+  JobStatusResponse,
+  SourceProgressItem,
+  CGDDDFetchAllResult,
+  CGDDDQueryRow,
+  CGDDDQueryResult,
+  CGDDDTableColumn,
+  CGDDDTableSchema,
+  CGDDDTableListItem,
+  CGDDDListTablesResult,
+  CGDDDStats,
+  CGDDDWSMessage,
+  AllCompletedMessage,
+  CGWSMessage
+} from '@/types/cattle-global'
+
+export type {
+  CGDDDTableStatus,
+  CGDDDSourceStatus,
+  CGDDDAllStatus,
+  CGDDDCrawlLogItem,
+  CrawlLogsResult,
+  CrawlLogsClearResult,
+  CGDDDFetchTask,
+  CGDDDFetchResult,
+  FetchAllStartResponse,
+  JobStatusResponse,
+  SourceProgressItem,
+  CGDDDFetchAllResult,
+  CGDDDQueryRow,
+  CGDDDQueryResult,
+  CGDDDTableColumn,
+  CGDDDTableSchema,
+  CGDDDTableListItem,
+  CGDDDListTablesResult,
+  CGDDDStats,
+  CGDDDWSMessage,
+  AllCompletedMessage,
+  CGWSMessage
+}
 
 export const CG_DDD_BASE = '/api/v1/cattle-global'
-
-// ── DDD TypeScript 类型（与 Pydantic DTO 对应）──
-
-export interface CGDDDTableStatus {
-  table: string
-  rows: number
-  lastFetched: string | null
-}
-
-export interface CGDDDSourceStatus {
-  source: string
-  country: string
-  sourceType: string
-  enabled: boolean
-  lastFetched: string | null
-  tableCount: number
-  totalRows: number
-  status: string
-  tables: CGDDDTableStatus[]
-  error?: string | null
-}
-
-export interface CGDDDAllStatus {
-  success: boolean
-  data: CGDDDSourceStatus[]
-  total: number
-  error?: string | null
-}
-
-/** 采集日志条目（DDD CrawlLogItem 对应）。 */
-export interface CGDDDCrawlLogItem {
-  id: number
-  sourceName: string
-  tableName: string
-  status: string
-  rowsInserted: number
-  startedAt: string | null
-  completedAt: string | null
-  errorMessage: string | null
-}
-
-/** 采集日志列表响应。 */
-export interface CrawlLogsResult {
-  sourceName: string
-  logs: CGDDDCrawlLogItem[]
-  total: number
-}
-
-/** 采集日志清空响应。 */
-export interface CrawlLogsClearResult {
-  sourceName: string
-  deleted: number
-  success: boolean
-}
 
 /** 把单条采集日志格式化为 UI 文本行（供老 getCattleGlobalLogs 返回 string[]）。 */
 export function formatCrawlLogLine(item: CGDDDCrawlLogItem): string {
@@ -65,133 +60,6 @@ export function formatCrawlLogLine(item: CGDDDCrawlLogItem): string {
   }
   return `${head} ${item.tableName} (${item.rowsInserted} rows)`
 }
-
-export interface CGDDDFetchTask {
-  sourceName: string
-  status: string
-  rowsFetched: number
-  error: string | null
-}
-
-export interface CGDDDFetchResult {
-  success: boolean
-  taskId: string
-  sourceName: string
-  status: string
-  rowsFetched: number
-  error: string | null
-}
-
-// ── Fire-and-forget: FetchAll 启动响应（不再阻塞等待全部完成）──
-
-/** POST /fetch-all 启动后立即返回的响应体。 */
-export interface FetchAllStartResponse {
-  status: string
-  jobId: string
-  totalSources: number
-  message: string
-}
-
-/** GET /fetch-all/status/{jobId} 的轮询响应体。 */
-export interface JobStatusResponse {
-  jobId: string
-  status: string // "running" | "completed"
-  total: number
-  succeeded: number
-  failed: number
-  completed: number
-  startedAt: string
-  completedAt: string
-  sources: SourceProgressItem[]
-}
-
-/** 单个数据源的采集进度条目。 */
-export interface SourceProgressItem {
-  sourceName: string
-  status: string // "running" | "completed" | "failed"
-  message: string
-  timestamp: string
-}
-
-// ── 保留旧类型（兼容下游仍引用的代码）──
-
-/** @deprecated 使用 FetchAllStartResponse + JobStatusResponse 替代。 */
-export interface CGDDDFetchAllResult {
-  success: boolean
-  total: number
-  succeeded: number
-  failed: number
-  tasks: CGDDDFetchTask[]
-  error?: string | null
-}
-
-export interface CGDDDQueryRow {
-  [key: string]: unknown
-}
-
-export interface CGDDDQueryResult {
-  rows: CGDDDQueryRow[]
-  total: number
-  page: number
-  pageSize: number
-  error?: string | null
-}
-
-export interface CGDDDTableColumn {
-  name: string
-  type: string
-}
-
-export interface CGDDDTableSchema {
-  columns: CGDDDTableColumn[]
-  rowCount: number
-  error?: string | null
-}
-
-export interface CGDDDTableListItem {
-  source: string
-  table: string
-  fullName: string
-  rowCount: number
-}
-
-export interface CGDDDListTablesResult {
-  tables: CGDDDTableListItem[]
-  total: number
-  error?: string | null
-}
-
-export interface CGDDDStats {
-  totalSources: number
-  totalTables: number
-  totalRows: number
-  lastUpdated: string | null
-  error?: string | null
-}
-
-// ── WebSocket 消息类型 ──
-
-/** 单个数据源的进度消息（现有类型）。 */
-export interface CGDDDWSMessage {
-  type: 'progress' | 'completed' | 'error' | 'connected' | 'heartbeat' | 'pong'
-  sourceName: string
-  status: string
-  message: string
-  timestamp: string
-}
-
-/** 全部采集完成的通知消息（WebSocket 推送）。 */
-export interface AllCompletedMessage {
-  type: 'all_completed'
-  jobId: string
-  succeeded: number
-  failed: number
-  total: number
-  timestamp: string
-}
-
-/** WebSocket 消息联合类型。 */
-export type CGWSMessage = CGDDDWSMessage | AllCompletedMessage
 
 // ── DDD API 辅助函数 ──
 

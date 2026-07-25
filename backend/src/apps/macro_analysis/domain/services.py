@@ -1,5 +1,10 @@
 """宏观分析领域服务 — 封装 CPI 预测引擎（DIP 依赖倒置，通过端口注入基础设施）"""
 
+# TODO: 消除 domain → infrastructure 延迟导入（已知技术债）
+# L26: _get_sub_weight_cols() 延迟导入 SUB_WEIGHT_TO_ENDOG
+# L106: _auto_spring() 延迟导入 generate_spring_factors
+# 计划在 MacroAnalysisService 构造函数中通过 IMacroForecastEngine 端口注入
+
 import logging
 from pathlib import Path
 

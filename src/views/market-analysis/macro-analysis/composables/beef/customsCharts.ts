@@ -1,4 +1,4 @@
-// @ts-nocheck
+// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * 海关总署 4 段子图 computed（全品类总量 / 分贸易方式 / 大类 / 分省份）
  */

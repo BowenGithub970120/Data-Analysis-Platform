@@ -33,7 +33,7 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck
+  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { ref, computed, onMounted, defineAsyncComponent, h } from 'vue'
   import { ElMessage, ElInput, ElAlert } from 'element-plus'
   import { fetchDatabaseMetadata } from '@/api/other/data-center'

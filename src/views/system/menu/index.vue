@@ -54,7 +54,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
+// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 import { ref, onMounted, nextTick } from 'vue'
 import ArtButtonTable from '@/components/core/forms/art-button-table/index.vue'
 import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue'

@@ -1,4 +1,4 @@
-// @ts-nocheck
+// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * Quant Exchange Repository — 交易所对接领域数据访问层
  * 封装 @/api/quant/exchange 调用，解耦 Store 与 API 直连

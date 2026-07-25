@@ -1,8 +1,10 @@
 """Crawler health check — runs each spider in a subprocess with timeout."""
 import subprocess
+import sys
+from pathlib import Path
 
-PYTHON = r"C:/ML/.venv/Scripts/python.exe"
-CWD = r"C:/Users/Scarcity/Desktop/Data-analysis/backend"
+PYTHON = sys.executable
+CWD = str(Path(__file__).parent)
 
 spiders = [
     'bls', 'drovers', 'fegasacruz', 'globo_rural', 'inac',

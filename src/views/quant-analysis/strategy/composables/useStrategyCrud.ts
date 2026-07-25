@@ -1,4 +1,4 @@
-// @ts-nocheck
+// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 import { ref, computed, nextTick, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from '@/utils/element'
 import { useRouter } from 'vue-router'

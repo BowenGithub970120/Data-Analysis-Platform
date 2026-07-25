@@ -1,4 +1,4 @@
-// @ts-nocheck
+// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 import { computed, type Ref } from 'vue'
 import type { ForecastPoint, SubItemForecastPoint } from '@/api/market/macro-analysis'
 import type { EChartsOption } from 'echarts'

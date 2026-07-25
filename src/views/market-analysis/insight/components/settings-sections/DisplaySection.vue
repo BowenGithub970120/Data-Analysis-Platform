@@ -1,4 +1,3 @@
-@ts-nocheck
 <template>
   <SectionShell title="显示偏好" badge="5 项" :active="active" @toggle="$emit('toggle')">
     <div class="drawer-guide">调整图表展示方式，不影响预测计算结果。</div>

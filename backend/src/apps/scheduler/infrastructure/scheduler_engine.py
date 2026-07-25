@@ -437,7 +437,7 @@ def backup_database() -> str:
 
     try:
         project_root = _get_project_root()
-        data_dir = project_root / "database" / "data"
+        data_dir = project_root / "backend" / "db"
         backup_dir = project_root / "database" / "backups"
         backup_dir.mkdir(exist_ok=True)
 

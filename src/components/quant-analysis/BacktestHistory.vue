@@ -138,7 +138,7 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck
+  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { computed, ref, onMounted, watch } from 'vue'
   import { ElMessage, ElMessageBox } from '@/utils/element'
   import { useQuantDataSourceStore } from '@/store/modules/quant-datasource'

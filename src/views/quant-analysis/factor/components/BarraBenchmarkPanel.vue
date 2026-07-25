@@ -102,7 +102,7 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck
+  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { ref, computed, watch, onMounted, nextTick } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { factorApi } from '@/api/quant/factor'

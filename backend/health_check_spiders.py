@@ -1,8 +1,11 @@
 """爬虫健康检查 - 逐个独立运行，记录 item 数量"""
 import subprocess
 import sys
+from pathlib import Path
 
 sys.path.insert(0, ".")
+
+CWD = str(Path(__file__).parent)
 
 spiders = [
     'bls', 'drovers', 'fegasacruz', 'globo_rural', 'inac',
@@ -49,7 +52,7 @@ print(f"RESULT:{name}:{{count[0]}}:{{errors[0]}}")
         r = subprocess.run(
             [sys.executable, '-c', code],
             capture_output=True, text=True, timeout=60,
-            cwd='C:/Users/Scarcity/Desktop/Data-analysis/backend'
+            cwd=CWD
         )
         found = False
         for line in r.stdout.strip().split('\n'):

@@ -1,4 +1,4 @@
-// @ts-nocheck
+// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * diagnosticOptions.ts
  * 单模型诊断图表 ECharts option 构建函数（9个）

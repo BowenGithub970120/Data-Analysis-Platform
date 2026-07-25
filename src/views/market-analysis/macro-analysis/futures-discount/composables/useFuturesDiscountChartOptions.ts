@@ -1,4 +1,4 @@
-// @ts-nocheck
+// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 import { computed, type Ref } from 'vue'
 import type { SpotConvertedPoint } from '@/api/market/futures-discount'
 import type { EChartsOption } from 'echarts'

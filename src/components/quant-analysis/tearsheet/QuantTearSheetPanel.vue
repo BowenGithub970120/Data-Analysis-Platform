@@ -340,7 +340,7 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck
+  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { echarts } from '@/plugins/echarts'
   import { ref, watch, nextTick, onUnmounted, computed } from 'vue'
   import { ElMessage } from '@/utils/element'

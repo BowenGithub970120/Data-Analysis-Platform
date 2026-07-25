@@ -1,4 +1,4 @@
-// @ts-nocheck
+// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * useMonitorNotifications — 告警与通知页面的通知配置/信号日志逻辑
  * 从 monitor/index.vue 抽出，管理通知渠道 CRUD + 策略通知绑定 + 信号日志

@@ -185,15 +185,23 @@ def build_stealth_context_opts(
     包含指纹随机化和反检测 header。
     注意：platform 参数 Playwright 不支持，通过 UA 字符串隐式携带即可。
 
-    ⭐ 修复（2026-04-05）：使用稳定的默认参数，避免随机参数导致页面渲染不稳定
-    ⭐ 修复（2026-04-05）：移除 extra_http_headers，因为它会导致牧集网站 API 请求失败
+    如果调用方传了参数就用传参值，否则在函数入口随机选取并保持整个配置一致。
     """
+    # 在入口处随机选取指纹参数，保证整个上下文配置一致（不会每个字段各随机一次导致指纹矛盾）
+    if viewport is None:
+        viewport = random_viewport()
+    if ua is None:
+        ua = random_ua()
+    if timezone is None:
+        timezone = random_timezone()
+    if locale is None:
+        locale = random_locale()
+
     return {
-        "viewport": viewport or {"width": 1600, "height": 900},  # 固定 viewport
-        "user_agent": ua
-        or "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",  # 固定 Windows Chrome UA
-        "timezone_id": timezone or "Asia/Shanghai",  # 固定时区
-        "locale": locale or "zh-CN",  # 固定 locale
+        "viewport": viewport,
+        "user_agent": ua,
+        "timezone_id": timezone,
+        "locale": locale,
         # extra_http_headers 已移除，因为会导致牧集 API 请求失败
     }
 
@@ -251,6 +259,61 @@ STEALTH_INIT_SCRIPT: str = """
     const iframe = document.querySelector('iframe[name="__playwright_automation__"]');
     if (iframe) iframe.remove();
   } catch(e) {}
+
+  // 8. Canvas 指纹干扰（轻量噪声注入）
+  const origToDataURL = HTMLCanvasElement.prototype.toDataURL;
+  HTMLCanvasElement.prototype.toDataURL = function() {
+    try {
+      const ctx = this.getContext('2d', {willReadFrequently: true});
+      if (ctx) {
+        const imgData = ctx.getImageData(0, 0, 3, 3);
+        for (let i = 0; i < imgData.data.length; i += 12) {
+          imgData.data[i] = imgData.data[i] ^ 1;
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+    } catch(e) {}
+    return origToDataURL.apply(this, arguments);
+  };
+  const origToBlob = HTMLCanvasElement.prototype.toBlob;
+  HTMLCanvasElement.prototype.toBlob = function() {
+    try {
+      const ctx = this.getContext('2d', {willReadFrequently: true});
+      if (ctx) {
+        const imgData = ctx.getImageData(0, 0, 3, 3);
+        for (let i = 0; i < imgData.data.length; i += 12) {
+          imgData.data[i] = imgData.data[i] ^ 1;
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+    } catch(e) {}
+    return origToBlob.apply(this, arguments);
+  };
+
+  // 9. 覆盖 navigator.hardwareConcurrency（真实机器常见值）
+  const hwValues = [4, 8, 12, 16];
+  Object.defineProperty(navigator, 'hardwareConcurrency', {
+    get: () => hwValues[Math.floor(Math.random() * hwValues.length)],
+    configurable: true,
+  });
+
+  // 10. 覆盖 navigator.deviceMemory（与 hardwareConcurrency 匹配）
+  Object.defineProperty(navigator, 'deviceMemory', {
+    get: () => [4, 8][Math.floor(Math.random() * 2)],
+    configurable: true,
+  });
+
+  // 11. 保持 screen.availWidth/availHeight 与 window.outerWidth/outerHeight 一致
+  const _outerW = window.outerWidth || screen.width;
+  const _outerH = window.outerHeight || screen.height;
+  Object.defineProperty(screen, 'availWidth', {
+    get: () => _outerW,
+    configurable: true,
+  });
+  Object.defineProperty(screen, 'availHeight', {
+    get: () => _outerH - 40,
+    configurable: true,
+  });
 }
 """
 

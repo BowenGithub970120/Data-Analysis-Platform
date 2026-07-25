@@ -51,6 +51,54 @@ except ImportError:  # pragma: no cover
 logger = logging.getLogger(__name__)
 
 
+class HumanLike:
+    """模拟人类操作：随机延迟 + 鼠标移动轨迹"""
+
+    def __init__(self):
+        import random as _random
+        self._rng = _random.Random()
+
+    def jitter(self, base: float, pct: float = 0.30) -> float:
+        """在 base * (1±pct) 范围内返回随机秒数"""
+        return base * (1.0 + self._rng.uniform(-pct, pct))
+
+    def sleep(self, base: float, pct: float = 0.30):
+        """带随机抖动的 sleep"""
+        import time
+        time.sleep(self.jitter(base, pct))
+
+    def move_and_click(self, driver, element):
+        """先模拟鼠标移动到元素附近，微调后再点击"""
+        from selenium.webdriver.common.action_chains import ActionChains
+        import time as _time
+        # 获取元素位置和尺寸
+        x = element.location['x']
+        y = element.location['y']
+        w = element.size['width']
+        h = element.size['height']
+        # 随机偏移：在元素中心 ±30% 范围内随机落点
+        offset_x = int(w * self._rng.uniform(-0.3, 0.3))
+        offset_y = int(h * self._rng.uniform(-0.3, 0.3))
+        target_x = x + w // 2 + offset_x
+        target_y = y + h // 2 + offset_y
+        # 先移到元素附近（偏移一些像素模拟不精确移动）
+        near_x = target_x + self._rng.randint(-5, 5)
+        near_y = target_y + self._rng.randint(-5, 5)
+        chain = ActionChains(driver)
+        chain.move_by_offset(near_x, near_y)
+        chain.perform()
+        _time.sleep(self._rng.uniform(0.05, 0.15))
+        # 微调到目标位置
+        chain = ActionChains(driver)
+        chain.move_by_offset(target_x - near_x, target_y - near_y)
+        chain.perform()
+        _time.sleep(self._rng.uniform(0.02, 0.08))
+        # 点击
+        chain = ActionChains(driver)
+        chain.click()
+        chain.perform()
+
+
 class BeefToChinaCrawler:
     LOGIN_URL = "https://www.beeftochina.com.cn/cn/login"
     DATA_URL = "https://www.beeftochina.com.cn/cn/BTCPrice"
@@ -80,6 +128,7 @@ class BeefToChinaCrawler:
         self.implicit_wait = max(0, min(implicit_wait, 60))
         self.log_callback = log_callback
         self.stop_flag = False
+        self.human = HumanLike()
         self._driver = None
         # cookie_file 固定指向爬虫模块目录（与 update_cookies.py 同目录）
         # Comment restored (encoding fix)
@@ -465,7 +514,7 @@ class BeefToChinaCrawler:
                 # Comment restored (encoding fix)
                 self._log("正在访问登录页以建立域上下文...")
                 driver.get(self.LOGIN_URL)
-                time.sleep(2)
+                self.human.sleep(2)
 
                 # 第二步：注入 Cookies（如有）
                 if cookies:
@@ -492,7 +541,7 @@ class BeefToChinaCrawler:
                 # Comment restored (encoding fix)
                 self._log("Operation completed.")  # encoding fix
                 driver.get(self.DATA_URL)
-                time.sleep(3)
+                self.human.sleep(3)
 
                 # Comment restored (encoding fix)
                 current_url = driver.current_url
@@ -500,7 +549,7 @@ class BeefToChinaCrawler:
                 if "/BTCInfo" in current_url:
                     self._log("Operation completed.")  # encoding fix
                     driver.get(self.DATA_URL)
-                    time.sleep(3)
+                    self.human.sleep(3)
                     current_url = driver.current_url
                     self._log(f"[LOAD-COOKIE] 重新导航后URL: {current_url}")
 
@@ -514,7 +563,7 @@ class BeefToChinaCrawler:
             else:
                 # Comment restored (encoding fix)
                 driver.get(self.LOGIN_URL)
-                time.sleep(1)
+                self.human.sleep(1)
                 for c in auth_data:
                     cookie = dict(c)
                     if "expiry" in cookie:
@@ -522,7 +571,7 @@ class BeefToChinaCrawler:
                     with contextlib.suppress(Exception):
                         driver.add_cookie(cookie)
                 driver.get(self.DATA_URL)
-                time.sleep(2)
+                self.human.sleep(2)
                 self._log("Operation completed.")  # encoding fix
                 return "login" not in driver.current_url.lower()
         except Exception as e:
@@ -572,7 +621,7 @@ class BeefToChinaCrawler:
             self._log("Operation completed.")  # encoding fix
             driver.get(self.LOGIN_URL)
             self._log("Operation completed.")  # encoding fix
-            time.sleep(3)
+            self.human.sleep(3)
             self._log("查找登录表单元素...")
 
             # 兼容历史/新版登录页 placeholder 差异（"账号" / "用户名"）
@@ -629,16 +678,16 @@ class BeefToChinaCrawler:
             # 输入账号密码
             u.clear()
             u.send_keys(self.username)
-            time.sleep(0.5)
+            self.human.sleep(0.5)
 
             p.clear()
             p.send_keys(self.password)
-            time.sleep(1)
+            self.human.sleep(1)
 
             self._log("点击登录按钮...")
-            driver.execute_script("arguments[0].click();", btn)
+            self.human.move_and_click(driver, btn)
             self._log("等待登录响应...")
-            time.sleep(5)
+            self.human.sleep(5)
 
             if "login" not in driver.current_url.lower():
                 self._log("[OK] 登录成功")
@@ -701,7 +750,7 @@ class BeefToChinaCrawler:
             if "/BTCInfo" in current_url:
                 self._log("Operation completed.")  # encoding fix
                 driver.get(self.DATA_URL)
-                time.sleep(3.0)
+                self.human.sleep(3.0)
                 current_url = driver.current_url
                 self._log(f"[SET-DATE] 重新导航后URL: {current_url}")
 
@@ -737,8 +786,8 @@ class BeefToChinaCrawler:
                 cal_btn = date_picker.find_element(By.CSS_SELECTOR, "button")
                 btn_id = cal_btn.get_attribute("id")
                 self._log(f"[SET-DATE] 点击日历图标按钮 (id={btn_id})...")
-                driver.execute_script("arguments[0].click();", cal_btn)
-                time.sleep(1.0)
+                self.human.move_and_click(driver, cal_btn)
+                self.human.sleep(1.0)
             except Exception as e:
                 self._log(f"[SET-DATE] 点击日历按钮失败: {e}")
                 return False
@@ -763,8 +812,8 @@ class BeefToChinaCrawler:
                     self._log("[SET-DATE] 尝试用JS重重点击日历按钮...")
                     try:
                         btn_reloaded = driver.find_element(By.CSS_SELECTOR, "div.b-form-datepicker button")
-                        driver.execute_script("arguments[0].click();", btn_reloaded)
-                        time.sleep(2.0)
+                        self.human.move_and_click(driver, btn_reloaded)
+                        self.human.sleep(2.0)
                         dropdown_status_after = driver.execute_script("""
                             var dropdown = document.querySelector('div.dropdown-menu');
                             return dropdown ? (dropdown.classList.contains('show') ? 'opened' : 'closed') : 'not-found';
@@ -776,40 +825,11 @@ class BeefToChinaCrawler:
                         self._log(f"[SET-DATE] JS重试点击失败: {e2}")
 
             if not dropdown_opened:
-                # 首次点击失败后，刷新页面重新加载日历控件（解决tab切换后BootstrapVue datepicker状态异常的问题）
-                self._log("[SET-DATE] 日历未打开，刷新页面重试...")
-                driver.get(self.DATA_URL)
-                time.sleep(3.0)
-
-                try:
-                    date_picker = driver.find_element(By.CSS_SELECTOR, "div.b-form-datepicker")
-                except Exception:
-                    self._log("[SET-DATE] 刷新后仍找不到日期控件")
-                    driver.execute_script("document.body.click();")
-                    return False
-
-                cal_btn = date_picker.find_element(By.CSS_SELECTOR, "button")
-                btn_id = cal_btn.get_attribute("id")
-                self._log(f"[SET-DATE] 重试: 点击日历图标按钮 (id={btn_id})...")
-                driver.execute_script("arguments[0].click();", cal_btn)
-                time.sleep(1.0)
-
-                # 再次检查日历是否打开
-                try:
-                    WebDriverWait(driver, 8).until(
-                        EC.presence_of_element_located((By.CSS_SELECTOR, "div.dropdown-menu.show"))
-                    )
-                    dropdown_opened = True
-                    self._log("[SET-DATE] 刷新后日历打开成功")
-                except Exception:
-                    self._log("[SET-DATE] 刷新后日历仍无法打开")
-
-            if not dropdown_opened:
-                self._log("Operation completed.")  # encoding fix
+                self._log("[SET-DATE] 日历未打开，需刷新页面")
                 driver.execute_script("document.body.click();")
-                return False
+                return False  # 返回False让_run_sync处理页面刷新+重试
 
-            time.sleep(0.5)
+            self.human.sleep(0.5)
 
             # Comment restored (encoding fix)
             try:
@@ -851,7 +871,7 @@ class BeefToChinaCrawler:
                         for btn in nav_buttons:
                             title = (btn.get_attribute("title") or "").lower()
                             if "year" in title and "next" in title:
-                                driver.execute_script("arguments[0].click();", btn)
+                                self.human.move_and_click(driver, btn)
                                 clicked = True
                                 current_y += 1
                                 self._log(f"[SET-DATE] Phase 1: 翻到下一年 → {current_y}")
@@ -860,7 +880,7 @@ class BeefToChinaCrawler:
                         for btn in nav_buttons:
                             title = (btn.get_attribute("title") or "").lower()
                             if "year" in title and "prev" in title:
-                                driver.execute_script("arguments[0].click();", btn)
+                                self.human.move_and_click(driver, btn)
                                 clicked = True
                                 current_y -= 1
                                 self._log("Operation completed.")  # encoding fix
@@ -870,7 +890,7 @@ class BeefToChinaCrawler:
                         self._log("[SET-DATE] [WARN] Phase 1: 找不到年导航按钮")
                         break
 
-                    time.sleep(0.5)
+                    self.human.sleep(0.5)
 
                     # 重新读取当前视图年月
                     current_y, current_m = self._read_caption_month(driver)
@@ -901,7 +921,7 @@ class BeefToChinaCrawler:
                         for btn in nav_buttons:
                             title = (btn.get_attribute("title") or "").lower()
                             if "month" in title and "next" in title:
-                                driver.execute_script("arguments[0].click();", btn)
+                                self.human.move_and_click(driver, btn)
                                 clicked = True
                                 current_m += 1
                                 if current_m > 12:
@@ -913,7 +933,7 @@ class BeefToChinaCrawler:
                         for btn in nav_buttons:
                             title = (btn.get_attribute("title") or "").lower()
                             if "month" in title and "prev" in title:
-                                driver.execute_script("arguments[0].click();", btn)
+                                self.human.move_and_click(driver, btn)
                                 clicked = True
                                 current_m -= 1
                                 if current_m < 1:
@@ -926,7 +946,7 @@ class BeefToChinaCrawler:
                         self._log("[SET-DATE] [WARN] Phase 2: 找不到月导航按钮")
                         break
 
-                    time.sleep(0.5)
+                    self.human.sleep(0.5)
 
                     # 重新读取当前视图年月
                     current_y, current_m = self._read_caption_month(driver)
@@ -960,7 +980,7 @@ class BeefToChinaCrawler:
                         self._log("Operation completed.")  # encoding fix
                         driver.execute_script("document.body.click();")
                         return False  # finally 会执行，timeout 会被恢复
-                    driver.execute_script("arguments[0].click();", span)
+                    self.human.move_and_click(driver, span)
                     _click_ok = True
                     self._log("[SET-DATE] 已点击日期单元格(JavaScript)")
                 except TimeoutException:
@@ -969,7 +989,7 @@ class BeefToChinaCrawler:
                 except Exception as _exc:
                     logger.debug("Suppressed error in crawler")
                     try:
-                        driver.execute_script("arguments[0].click();", target_cell)
+                        self.human.move_and_click(driver, target_cell)
                         _click_ok = True
                     except TimeoutException:
                         self._log("[SET-DATE] target_cell直接点击也触发页面导航超时")
@@ -989,7 +1009,7 @@ class BeefToChinaCrawler:
 
                         pass
 
-                time.sleep(1.5)
+                self.human.sleep(1.5)
 
                 # 如果页面URL变了(点击触发了导航)，重新导航回数据页
                 try:
@@ -997,7 +1017,7 @@ class BeefToChinaCrawler:
                     if current_url_after != url_before_click and "/BTCPrice" not in current_url_after:
                         self._log(f"[SET-DATE] 页面已跳转至 {current_url_after}，重新导航回数据页...")
                         driver.get(self.DATA_URL)
-                        time.sleep(3.0)
+                        self.human.sleep(3.0)
                         self._log(f"[SET-DATE] 已重新导航回 {self.DATA_URL}")
                         return False  # 日期设置可能未生效，返回False让外层重试
                 except Exception as e:
@@ -1054,7 +1074,7 @@ class BeefToChinaCrawler:
                 logger.exception("Unexpected error in crawler")
 
                 pass
-            time.sleep(0.5)
+            self.human.sleep(0.5)
 
             self._log("Operation completed.")  # encoding fix
             return False
@@ -1073,9 +1093,9 @@ class BeefToChinaCrawler:
             txt = self._normalize_text(t.text)
             self._log(f'      [DEBUG-TAB-{i}] 文本="{txt}"')
             if txt == name:
-                driver.execute_script("arguments[0].click();", t)
+                self.human.move_and_click(driver, t)
                 self._log("Operation completed.")  # encoding fix
-                # encoding fix:                 time.sleep(3)  # 增加等待时间,确保页面切换和数据加??
+                # encoding fix:                 self.human.sleep(3)  # 增加等待时间,确保页面切换和数据加??
                 self._log(f"Tab {name} 切换完成")
                 return True
         self._log("Operation completed.")  # encoding fix
@@ -1109,9 +1129,9 @@ class BeefToChinaCrawler:
         if not matched:
             self._log("Operation completed.")  # encoding fix
             return False
-        driver.execute_script("arguments[0].click();", matched[0])
+        self.human.move_and_click(driver, matched[0])
         self._log("Operation completed.")  # encoding fix
-        time.sleep(3)  # 增加等待时间,确保数据重新加载
+        self.human.sleep(3)  # 增加等待时间,确保数据重新加载
         self._log(f"饲养方式 {feeding} 切换完成")
         return True
 
@@ -1204,7 +1224,7 @@ class BeefToChinaCrawler:
         records = []
 
         # 等待确保DOM完全加载
-        time.sleep(2)
+        self.human.sleep(2)
 
         # Comment restored (encoding fix)
         if feeding == "草饲":
@@ -1260,10 +1280,10 @@ class BeefToChinaCrawler:
                             "arguments[0].scrollIntoView({behavior: 'instant', block: 'center', inline: 'center'});",
                             dropdown_button,
                         )
-                        time.sleep(0.3)
+                        self.human.sleep(0.3)
 
                         # Comment restored (encoding fix)
-                        driver.execute_script("arguments[0].click();", dropdown_button)
+                        self.human.move_and_click(driver, dropdown_button)
                         self._log("Operation completed.")  # encoding fix
 
                         # Comment restored (encoding fix)
@@ -1329,7 +1349,7 @@ class BeefToChinaCrawler:
                 records.extend(chosen_records)
 
                 # Comment restored (encoding fix)
-                time.sleep(0.3)
+                self.human.sleep(0.3)
         else:
             # Comment restored (encoding fix)
             self._log("Operation completed.")  # encoding fix
@@ -1367,7 +1387,7 @@ class BeefToChinaCrawler:
                     self._log(f"    [DEBUG-LOOP-{idx}] 提取直出价格失败: {e}")
 
                 # Comment restored (encoding fix)
-                time.sleep(0.3)
+                self.human.sleep(0.3)
 
         # Comment restored (encoding fix)
         try:
@@ -1470,11 +1490,11 @@ class BeefToChinaCrawler:
                 self._log("导航到数据页...")
                 driver.get(self.DATA_URL)
                 self._log("Operation completed.")  # encoding fix
-                time.sleep(3)
+                self.human.sleep(3)
             else:
                 # Comment restored (encoding fix)
                 self._log("[OK] 认证有效，等待数据页加载...")
-                time.sleep(2)
+                self.human.sleep(2)
 
             all_records: list[dict] = []
             for date in dates:
@@ -1489,8 +1509,19 @@ class BeefToChinaCrawler:
 
                     date_ok = self._set_date(driver, date)
                     if not date_ok:
-                        self._log(f"日期设置失败，跳过 {date}")
-                        continue
+                        # _set_date失败通常是因为页面DOM状态异常（tab切换累积）
+                        # 刷新页面重建所有组件，然后重试同一天
+                        self._log(f"日期设置失败，刷新页面重试 {date}...")
+                        try:
+                            driver.get(self.DATA_URL)
+                            self.human.sleep(3.0)
+                            date_ok = self._set_date(driver, date)
+                        except Exception as refresh_err:
+                            self._log(f"刷新页面异常: {refresh_err}")
+                            date_ok = False
+                        if not date_ok:
+                            self._log(f"刷新后日期设置仍失败，跳过 {date}")
+                            continue
 
                     # 现货-草饲
                     self._click_tab(driver, "现货")
@@ -1520,7 +1551,7 @@ class BeefToChinaCrawler:
                         if feeding_date == date:
                             break
                         self._log(f"谷饲第{attempt+1}次尝试失败，日期={feeding_date}")
-                        time.sleep(1)
+                        self.human.sleep(1)
                     if feeding_date == date:
                         self._log(f"  现货-谷饲 页面日期: {feeding_date}")
                         records = self._scrape_spot(driver, feeding_date, "谷饲")
@@ -1540,7 +1571,7 @@ class BeefToChinaCrawler:
                         if future_date == date:
                             break
                         self._log(f"期货第{attempt+1}次尝试失败，日期={future_date}")
-                        time.sleep(1)
+                        self.human.sleep(1)
                     if future_date == date:
                         self._log(f"  期货 页面日期: {future_date}")
                         records = self._scrape_futures(driver, future_date)

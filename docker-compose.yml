@@ -70,7 +70,7 @@ services:
       - BACKEND_PORT=8002
       - PYTHONUNBUFFERED=1
       # Redis（连接同一网络的 redis 服务）
-      - REDIS_URL=redis://redis:6379/0
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/0
       - CACHE_ENABLE=true
       - CACHE_TTL=300
       - CACHE_REDIS_TTL=3600

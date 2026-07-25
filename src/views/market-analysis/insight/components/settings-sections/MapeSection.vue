@@ -1,4 +1,3 @@
-@ts-nocheck
 <template>
   <SectionShell title="MAPE 评估" badge="4 项" :active="active" @toggle="$emit('toggle')">
     <div class="drawer-guide">配置衰减MAPE与分段时间窗，更精准地衡量近期预测能力。</div>

@@ -307,7 +307,7 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck
+  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { reactive, computed, watch, ref } from 'vue'
   import type { SchedulerConfig } from '@/store/modules/beef-crawler'
   import WechatPanel from './WechatPanel.vue'

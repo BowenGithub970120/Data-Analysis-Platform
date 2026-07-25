@@ -1,4 +1,4 @@
-// @ts-nocheck
+// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * useExperimentList — 实验列表 CRUD + 分页 + 搜索 + 从策略/工作流导入
  * P1-3: 明确定位为多策略批量对比平台，只支持从策略库或工作流导入

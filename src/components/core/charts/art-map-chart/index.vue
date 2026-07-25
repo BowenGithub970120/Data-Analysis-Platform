@@ -9,7 +9,7 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck
+  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { echarts, type EChartsCoreOption } from '@/plugins/echarts'
   import { useChart, useChartComponent } from '@/hooks'
   import type { MapChartProps } from '@/types/component/chart'

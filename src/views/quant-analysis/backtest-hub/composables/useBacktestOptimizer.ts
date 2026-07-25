@@ -1,4 +1,4 @@
-// @ts-nocheck
+// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * useBacktestOptimizer
  * 职责：参数优化完整逻辑（行构建、预览、执行流式优化、结果分析、敏感度、鲁棒性）

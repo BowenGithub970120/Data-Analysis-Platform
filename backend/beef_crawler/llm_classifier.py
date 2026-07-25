@@ -24,7 +24,13 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 # ── API 配置 ────────────────────────────────────
-_API_KEY: str = "sk-jrqimcxbymbarevfrikdpnadecnvkinghscyjotktmeefiec"
+try:
+    from beef_crawler.config import SILICONFLOW_API_KEY as _API_KEY
+except ImportError:
+    import os
+    _API_KEY: str = os.getenv("SILICONFLOW_API_KEY", "")
+if not _API_KEY:
+    raise RuntimeError("SILICONFLOW_API_KEY 未配置，请检查环境变量或 backend/.env.local")
 _API_ENDPOINT: str = "https://api.siliconflow.cn/v1/chat/completions"
 _MODEL: str = "Qwen/Qwen2.5-7B-Instruct"
 _TIMEOUT: int = 15

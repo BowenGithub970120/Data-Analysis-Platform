@@ -1,4 +1,4 @@
-// @ts-nocheck
+// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * 回测子 Store — 管理回测历史、回测任务、回测记录 CRUD、导出
  *

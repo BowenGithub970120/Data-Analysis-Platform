@@ -1,4 +1,4 @@
-// @ts-nocheck
+// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * 认证相关 API
  * 基于 Supabase Auth 实现登录、注册、登出等功能

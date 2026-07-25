@@ -1,4 +1,4 @@
-// @ts-nocheck
+// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 // ── useMultiFactor.ts ─────────────────────────────────────────────────────
 // 多因子分析 composable（状态 + 操作）
 // 合并原 PortfolioAnalysis + AlphalensAnalysis + FactorCorrelation 的全部数据和操作

@@ -161,7 +161,7 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck
+  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { ref, computed, onMounted, nextTick, watch, onBeforeUnmount } from 'vue'
   import { CircleCheck, Warning } from '@element-plus/icons-vue'
   import { echarts } from '@/plugins/echarts'

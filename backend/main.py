@@ -21,7 +21,6 @@ import sys
 sys.dont_write_bytecode = True
 
 import os
-import sys
 
 # 确保项目根目录和 backend 目录都在 path 中
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

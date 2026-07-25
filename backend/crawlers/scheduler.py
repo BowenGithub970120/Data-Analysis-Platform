@@ -4,6 +4,7 @@
 """
 
 import logging
+import random
 import sqlite3
 import threading
 import time
@@ -560,8 +561,12 @@ class CrawlerScheduler:
         m_cfg = cfg.get("mooket", {})
         if m_cfg.get("enabled", True):
             for t in m_cfg.get("schedule", ["09:00", "12:00", "15:00", "18:00"]):
-                schedule.every().day.at(t).do(self.start_mooket)
-                logger.info(f"牧集定时任务: {t}")
+                # 分钟数随机偏移（保持大致时间在9/12/15/18点附近）
+                hour = int(t.split(":")[0])
+                random_minute = random.randint(0, 59)
+                random_time = f"{hour:02d}:{random_minute:02d}"
+                schedule.every().day.at(random_time).do(self.start_mooket)
+                logger.info(f"牧集定时任务: {random_time}（原计划 {t}）")
 
         mm_cfg = cfg.get("mooket_macro", {})
         if mm_cfg.get("enabled", False):
