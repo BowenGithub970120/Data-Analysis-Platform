@@ -1,13 +1,19 @@
 /**
- * 核心 extractors（8 国 switch-case，15 个函数）
+ * 核心 extractors（8 国核心图表，15 个函数）
  * ===================
  * 从 country-aggregator.ts 拆分而来。
+ *
+ * 职责边界：覆盖 8 个国家面板的 KPI / 价格趋势 / 屠宰 / 存栏 / 贸易等核心视图。
+ *          CP5 / CP6 补全 + 国别专属 extractor 见 extractors-extended.ts。
+ *
  * 包含 extractKpis / extractKpiSparkline / extractPriceTrend / extractSlaughterProduction /
  * extractInventory / extractMultiLinePrices / extractOhlc / extractCalendarHeatmap /
  * extractStackedSlaughter / extractProductionArea / extractDualLine / extractTradeFlow /
  * _extractComtradePartnersForReporter / extractTradePartners / extractInventoryByCategory /
  * extractInventoryByCountry / extractNetTrade / extractAusExportByHsCode /
  * extractUruguayWeeklyDressing
+ *
+ * @see extractors-extended.ts — CP5 / CP6 补全与国别专属 extractor
  */
 
 import type {
@@ -746,7 +752,9 @@ export function extractInventory(
       return sortByDate(
         Object.entries(byYear).map(([year, inv]) => ({
           date: normDate(`${year}-01-01`),
-          slaughter: 0, production: 0, inventory: inv
+          slaughter: 0,
+          production: 0,
+          inventory: inv
         }))
       )
     }
@@ -761,7 +769,9 @@ export function extractInventory(
       return sortByDate(
         Object.entries(byYear).map(([year, inv]) => ({
           date: normDate(`${year}-01-01`),
-          slaughter: 0, production: 0, inventory: inv
+          slaughter: 0,
+          production: 0,
+          inventory: inv
         }))
       )
     }
@@ -776,7 +786,9 @@ export function extractInventory(
       return sortByDate(
         Object.entries(byYear).map(([year, inv]) => ({
           date: normDate(`${year}-01-01`),
-          slaughter: 0, production: 0, inventory: inv
+          slaughter: 0,
+          production: 0,
+          inventory: inv
         }))
       )
     }
@@ -791,7 +803,9 @@ export function extractInventory(
       return sortByDate(
         Object.entries(byYear).map(([year, inv]) => ({
           date: normDate(`${year}-01-01`),
-          slaughter: 0, production: 0, inventory: inv
+          slaughter: 0,
+          production: 0,
+          inventory: inv
         }))
       )
     }
@@ -806,7 +820,9 @@ export function extractInventory(
       return sortByDate(
         Object.entries(byYear).map(([year, inv]) => ({
           date: normDate(`${year}-01-01`),
-          slaughter: 0, production: 0, inventory: inv
+          slaughter: 0,
+          production: 0,
+          inventory: inv
         }))
       )
     }
@@ -821,7 +837,9 @@ export function extractInventory(
       return sortByDate(
         Object.entries(byYear).map(([year, inv]) => ({
           date: normDate(`${year}-01-01`),
-          slaughter: 0, production: 0, inventory: inv
+          slaughter: 0,
+          production: 0,
+          inventory: inv
         }))
       )
     }
@@ -837,7 +855,9 @@ export function extractInventory(
       return sortByDate(
         Object.entries(byYear).map(([year, inv]) => ({
           date: normDate(`${year}-01-01`),
-          slaughter: 0, production: 0, inventory: inv
+          slaughter: 0,
+          production: 0,
+          inventory: inv
         }))
       )
     }

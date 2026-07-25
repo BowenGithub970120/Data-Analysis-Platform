@@ -1,8 +1,15 @@
 /**
- * Extended extractors（CP5/CP6 补全的 35 个函数）
+ * Extended extractors（CP5/CP6 补全 + 国别专属，35 个函数）
  * ===================
  * 从 country-aggregator.ts 拆分而来。
+ *
+ * 职责边界：CP5 T08.1 / CP6 T09.1 补全与国别专属 extractor（屠宰按龄/物种/屠宰场/产品/出口商/
+ *          体重/奶业/批发价/育肥/州级/饲料价格/PDSI干旱/AMS LMR 等）。
+ *          8 国核心图表（KPI / 价格 / 屠宰 / 存栏 / 贸易）见 extractors-core.ts。
+ *
  * 包含所有 CP5 T08.1 / CP6 T09.1 的 extract 函数（编号 16-54）。
+ *
+ * @see extractors-core.ts — 8 国核心图表
  */
 
 import type { PriceSeries, ProductionStackItem } from '@/types/cattle-global'
@@ -826,8 +833,15 @@ export function extractWeeklySlaughterBovinos(
 /** 43. URU 周度出肉率（inac_weekly_dressing_grafico 2013-至今 60+ 周）*/
 /**
  * 43b. URU 周度出肉率（按月聚合自 inac_weekly_dressing_dcp3_bdd — 含 Novillos+Vacas 头数与 4th/3rd yield）
+ *
  * 修复：旧版用 inac_weekly_dressing_grafico（仅 2013-09 ~ 2014-11 旧快照，无近期数据）
- *       现改用主表 dcp3_bdd（2013-至今 30K 行），按 (year, month) 聚合
+ *       现改用主表 dcp3_bdd（2013-至今 30K 行），按 (year, month) 聚合。
+ *
+ * @note 与 extractors-core.ts 中的 extractUruguayWeeklyDressing 读取同一张表
+ *       `inac_weekly_dressing_dcp3_bdd`，但语义不同：
+ *       - 本函数（extended）：按头数加权平均出肉率（yield4th/yield3rd 乘以 head_count 加权）
+ *       - core 中 extractUruguayWeeklyDressing：简单平均（逐行直接平均，不按头数加权）
+ *       两者产出的 yield4th/yield3rd 数值不同，不可互换。修改本函数时需同步检查 core 侧是否受影响。
  */
 export function extractWeeklyDressingGrafico(
   countryId: import('@/types/cattle-global').CountryId,
