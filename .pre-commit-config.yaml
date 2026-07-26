@@ -33,3 +33,21 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+
+      # ── 安全扫描钩子 ──────────────────────────────────────────────
+      # 防止硬编码私钥、API Key、Token 等凭据提交到仓库
+      - id: detect-private-key
+        name: "Detect Private Keys"
+        description: "Scan staged files for hardcoded private keys (RSA/DSA/EC/SSH/PGP)"
+        entry: python scripts/detect_private_keys.py
+        language: system
+        pass_filenames: true
+
+      # 防止提交超大文件（>5MB），避免仓库膨胀
+      - id: check-added-large-files
+        name: "Check Added Large Files"
+        description: "Prevent files larger than 5MB from being committed"
+        entry: python scripts/check_large_files.py
+        language: system
+        pass_filenames: true
+        stages: [pre-commit]

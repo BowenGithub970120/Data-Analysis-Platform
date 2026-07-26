@@ -163,6 +163,7 @@
   import SourceDistributionCard from './components/SourceDistributionCard.vue'
   import CrawlerPanelSettings from './CrawlerPanelSettings.vue'
   import { useCrawlProgress } from '@/composables/useCrawlProgress'
+  import { useCrawlerSchedules } from './composables/useCrawlerSchedules'
   import api, { type SpiderConfig } from '@/api/beef/beef-cattle'
   import {
     SPIDER_REGISTRY,
@@ -171,6 +172,7 @@
     SPIDER_COLORS
   } from '@/utils/crawler-registry'
   import { calcDuration, formatDuration, useCrawlerPolling } from '@/composables/useCrawlerPolling'
+  import { useCrawlerTranslate, type TranslateConfigData } from './composables/useCrawlerTranslate'
 
   // ========= 类型定义 =========
   interface SpiderProgressInfo {
@@ -190,28 +192,18 @@
     }
   }
 
-  interface TranslateConfigData {
-    engine: string
-    baidu_app_id: string
-    baidu_secret: string
-    tencent_secret_id: string
-    tencent_secret_key: string
-  }
-
   // ========= 状态 =========
   const store = useCrawlerStore()
   const crawlProgress = store.crawlProgress
 
-  // ========= 翻译配置状态 =========
-  const translateStatus = ref<'loading' | 'configured' | 'not_configured'>('loading')
-
-  const translateConfig = ref<TranslateConfigData>({
-    engine: 'baidu',
-    baidu_app_id: '',
-    baidu_secret: '',
-    tencent_secret_id: '',
-    tencent_secret_key: ''
-  })
+  // ========= 翻译配置（提取到 composable） =========
+  const {
+    translateStatus,
+    translateConfig,
+    checkTranslateStatus,
+    fetchTranslateConfig,
+    saveTranslateConfig
+  } = useCrawlerTranslate()
 
   const settingsRef = ref<InstanceType<typeof CrawlerPanelSettings> | null>(null)
   const showDetailProgress = ref(false)
@@ -283,18 +275,14 @@
     return 'text-danger'
   })
 
-  // ========= 定时配置 =========
-  const spiderSchedules = ref<
-    Array<{
-      spider_name: string
-      spider_title: string
-      enabled: boolean
-      interval_hours: number
-      last_run_time: string | null
-    }>
-  >([])
-
-  const spiderList = SPIDER_REGISTRY
+  // ========= 定时配置（外提到 useCrawlerSchedules composable） =========
+  const {
+    spiderSchedules,
+    spiderList,
+    loadSpiderSchedules,
+    updateSpiderSchedule,
+    initSpiderSchedules
+  } = useCrawlerSchedules()
 
   // ========= 刷新 =========
   async function refreshConsole() {
@@ -447,107 +435,11 @@
     }
   }
 
-  async function loadSpiderSchedules() {
-    try {
-      const res = await api.getSpiderSchedules()
-      if (res.code === 200) {
-        const articleSpiderKeys = new Set(spiderList.map((s) => s.key))
-        spiderSchedules.value = ((res.data || []) as Record<string, unknown>[])
-          .filter((s: Record<string, unknown>) =>
-            articleSpiderKeys.has((s.spider_name as string) || '')
-          )
-          .map((s: Record<string, unknown>) => ({
-            spider_name: (s.spider_name as string) || '',
-            spider_title: (s.name as string) || (s.spider_name as string) || '',
-            enabled: !!(s.enabled ?? false),
-            interval_hours: (s.interval_hours as number) ?? (s.intervalHours as number) ?? 6,
-            last_run_time: (s.last_run as string) || null
-          }))
-      }
-    } catch (e) {
-      console.error('加载爬虫定时配置失败:', e)
-    }
-  }
+  // loadSpiderSchedules / updateSpiderSchedule / initSpiderSchedules 已外提到 useCrawlerSchedules composable
 
-  async function updateSpiderSchedule(spider: {
-    spider_name: string
-    enabled: boolean
-    interval_hours: number
-  }) {
-    try {
-      const res = await api.updateSpiderSchedule(
-        spider.spider_name,
-        spider.enabled,
-        spider.interval_hours
-      )
-      if (res.code !== 0) {
-        ElMessage.warning((res as { msg?: string }).msg || '更新失败')
-      }
-    } catch (e) {
-      console.error('更新爬虫定时配置失败:', e)
-      ElMessage.error('更新失败')
-    }
-  }
-
-  async function initSpiderSchedules() {
-    try {
-      const res = await api.initSpiderSchedules(6)
-      if (res.code === 200) {
-        ElMessage.success('已初始化信息源配置')
-        loadSpiderSchedules()
-      } else {
-        ElMessage.warning((res as { msg?: string }).msg || '初始化失败')
-      }
-    } catch (e) {
-      console.error('初始化爬虫定时配置失败:', e)
-      ElMessage.error('初始化失败')
-    }
-  }
-
-  // ========= 翻译配置 =========
-  async function checkTranslateStatus() {
-    try {
-      const res = await api.getTranslateStatus()
-      translateStatus.value = res.data?.configured ? 'configured' : 'not_configured'
-    } catch (error: unknown) {
-      console.error('[CrawlerPanel->res] error:', error)
-      translateStatus.value = 'loading'
-    }
-  }
-
-  async function fetchTranslateConfig() {
-    try {
-      const res = await api.getTranslateConfig()
-      if (res.code === 200 && res.data) {
-        translateConfig.value = {
-          engine: res.data.engine || 'baidu',
-          baidu_app_id: res.data.baidu_app_id || '',
-          baidu_secret: res.data.baidu_secret || '',
-          tencent_secret_id: res.data.tencent_secret_id || '',
-          tencent_secret_key: res.data.tencent_secret_key || ''
-        }
-      }
-    } catch (error: unknown) {
-      console.error('[CrawlerPanel->res] error:', error)
-    }
-  }
-
+  // ========= 翻译配置（委托给 composable） =========
   async function handleSaveTranslateConfig(config: TranslateConfigData) {
-    try {
-      const res = await api.saveTranslateConfig(config as unknown as Record<string, unknown>)
-      const success = res.code === 200
-      settingsRef.value?.setTranslateSaveResult(
-        success,
-        success ? '翻译密钥已保存，即时生效' : res.msg || '保存失败'
-      )
-      if (success) {
-        translateConfig.value = { ...config }
-        await checkTranslateStatus()
-      }
-    } catch (error: unknown) {
-      console.error('[CrawlerPanel->success] error:', error)
-      settingsRef.value?.setTranslateSaveResult(false, '保存失败，请检查网络')
-    }
+    await saveTranslateConfig(config)
   }
 
   // ========= 生命周期 =========
@@ -797,7 +689,7 @@
       radial-gradient(circle at top right, rgb(102 126 234 / 18%), transparent 38%);
     border-color: rgb(161 150 176 / 16%);
     box-shadow:
-      inset 0 1px 0 rgba(255,255,255,0.04),
+      inset 0 1px 0 rgb(255 255 255 / 4%),
       var(--shadow-xl);
   }
 
@@ -874,7 +766,7 @@
   html.dark .runtime-focus-card {
     background: rgb(5 7 13 / 34%);
     border-color: rgb(255 255 255 / 6%);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 4%);
   }
 
   html.dark .runtime-stat-card--success {
