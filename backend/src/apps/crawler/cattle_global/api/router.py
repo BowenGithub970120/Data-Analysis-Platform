@@ -48,6 +48,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
 from sqlalchemy.orm import Session
 
+from backend.core.auth import extract_ws_bearer_token, get_current_user, validate_websocket_token_or_raise
 from backend.db.engine import get_db
 from backend.src.apps.crawler.cattle_global.api.agridata_extra import (
     router as agridata_extra_router,
@@ -177,7 +178,9 @@ from backend.src.apps.crawler.cattle_global.application.queries import (
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1/cattle-global", tags=["Cattle Global 数据采集"])
+from backend.src.apps import ROUTER_PREFIX
+
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/cattle-global", tags=["Cattle Global 数据采集"], dependencies=[Depends(get_current_user)])
 
 # 注册 CP2 4 个采样路由（架构 §4.2 + 7.1）
 router.include_router(sample_usa_nass_router)
@@ -222,7 +225,7 @@ from backend.src.apps.crawler.cattle_global.shipping.api import excel_router as 
 from backend.src.apps.crawler.cattle_global.shipping.api import router as shipping_router
 
 router.include_router(shipping_router, prefix="/shipping")
-router.include_router(shipping_excel_router, prefix="/shipping")
+router.include_router(shipping_excel_router, prefix="/shipping/excel")
 
 # WebSocket 连接管理
 _active_ws_connections: set[WebSocket] = set()
@@ -605,6 +608,15 @@ async def ws_progress(websocket: WebSocket) -> None:
         "timestamp": "2026-01-01T00:00:00+00:00"
     }
     """
+    token = extract_ws_bearer_token(websocket)
+    if not token:
+        await websocket.accept()
+        await websocket.close(code=4001, reason="Missing token")
+        return
+    if not await validate_websocket_token_or_raise(websocket, token):
+        await websocket.accept()
+        await websocket.close(code=4001, reason="Invalid token")
+        return
     await websocket.accept()
     _active_ws_connections.add(websocket)
 
@@ -660,23 +672,23 @@ async def ws_progress(websocket: WebSocket) -> None:
         _active_ws_connections.discard(websocket)
 
 
-def _broadcast_ws(message: dict[str, Any]) -> None:
+async def _broadcast_ws(message: dict[str, Any]) -> None:
     """向所有已连接的 WebSocket 客户端广播消息。
 
-    使用 asyncio.create_task 异步发送，不阻塞调用方。
+    使用 asyncio.gather 等待所有发送完成后统一清理断连，
+    避免 create_task + difference_update 的时序缺陷导致死连接累积。
 
     Args:
         message: 要发送的消息字典
     """
     disconnected: set[WebSocket] = set()
-    for ws in _active_ws_connections:
-        try:
-            # 使用 create_task 非阻塞发送
-            asyncio.create_task(_ws_send(ws, message, disconnected))
-        except Exception:
-            logger.exception("Unexpected error in router")
+    tasks = []
+    for ws in list(_active_ws_connections):
+        tasks.append(_ws_send(ws, message, disconnected))
 
-            disconnected.add(ws)
+    if tasks:
+        await asyncio.gather(*tasks, return_exceptions=True)
+
     _active_ws_connections.difference_update(disconnected)
 
 
@@ -689,8 +701,6 @@ async def _ws_send(
     try:
         await ws.send_json(message)
     except Exception:
-        logger.exception("Unexpected error in router")
-
         disconnected.add(ws)
 
 
