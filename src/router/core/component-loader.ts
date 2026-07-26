@@ -16,7 +16,27 @@ export class ComponentLoader {
     this.modules = import.meta.glob('../../views/**/*.vue')
   }
 
+  /**
+   * 路径安全校验白名单 — 仅允许 views/ 目录下的合法组件路径
+   * 禁止 ../ 路径遍历、禁止绝对路径、禁止空路径
+   */
+  private validatePath(path: string): void {
+    if (!path || !path.trim()) {
+      throw new Error('[ComponentLoader] 组件路径为空')
+    }
+    // 禁止路径遍历 (../ 或 ..\\)
+    if (/\.\./.test(path)) {
+      throw new Error(`[ComponentLoader] 禁止路径遍历: ${path}`)
+    }
+    // 禁止绝对路径
+    if (/^[a-zA-Z]:[/\\]/.test(path) || path.startsWith('/')) {
+      throw new Error(`[ComponentLoader] 禁止绝对路径: ${path}`)
+    }
+  }
+
   private normalizePath(path: string): string {
+    this.validatePath(path)
+
     let normalized = path.trim().replace(/\\/g, '/').replace(/\/+/g, '/')
 
     normalized = normalized.replace(/^\/src\/views/, '')
@@ -50,10 +70,14 @@ export class ComponentLoader {
     const module = this.modules[fullPath] || this.modules[fullPathWithIndex]
 
     if (!module) {
-      console.error(
-        `[ComponentLoader] 未找到组件: ${componentPath}，尝试过的路径: ${fullPath} 和 ${fullPathWithIndex}`
-      )
-      console.error('[ComponentLoader] 可用的模块路径:', Object.keys(this.modules))
+      if (import.meta.env.DEV) {
+        console.error(
+          `[ComponentLoader] 未找到组件: ${componentPath}，尝试过的路径: ${fullPath} 和 ${fullPathWithIndex}`
+        )
+        console.error('[ComponentLoader] 可用的模块路径:', Object.keys(this.modules))
+      } else {
+        console.warn(`[ComponentLoader] 组件未找到: ${componentPath}`)
+      }
       return this.createErrorComponent(componentPath)
     }
 

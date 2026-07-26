@@ -47,7 +47,9 @@ class BacktraderAdapter:
     def _get_engine(self) -> Any:
         """获取或延迟创建 BacktraderEngine 实例"""
         if self._engine is None:
-            from backend.src.apps.backtest.infrastructure.alphalens_engine import BacktraderEngine  # type: ignore[attr-defined]
+            from backend.src.apps.backtest.infrastructure.alphalens_engine import (
+                BacktraderEngine,  # type: ignore[attr-defined]
+            )
 
             self._engine = BacktraderEngine()
         return self._engine

@@ -157,7 +157,7 @@ class ForecastReport:
         return asdict(self)
 
     @classmethod
-    def from_dict(cls, d: dict) -> "ForecastReport":
+    def from_dict(cls, d: dict) -> ForecastReport:
         """从字典反序列化 ForecastReport"""
         return cls(
             forecast=[ForecastPoint(**p) for p in d.get("forecast", [])],

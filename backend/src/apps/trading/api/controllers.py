@@ -4,13 +4,12 @@ from fastapi import APIRouter, Depends
 
 from backend.core.auth import get_current_user
 from backend.core.permissions import require_perm_async
+from backend.src.apps import ROUTER_PREFIX
 
 from ..application.commands import CreateOrderCommand
 from ..application.queries import ListOrdersQuery, ListPositionsQuery
 from ..infrastructure.repositories import InMemoryOrderRepository, InMemoryPositionRepository
 from .schemas import OrderCreate, OrderResponse, PositionResponse
-
-from backend.src.apps import ROUTER_PREFIX
 
 router = APIRouter(prefix=f"{ROUTER_PREFIX}/trading", tags=["交易"], dependencies=[Depends(get_current_user)])
 

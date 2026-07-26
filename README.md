@@ -15,6 +15,7 @@ Modern data analysis platform built with Vue 3 + TypeScript + Element Plus + Pin
 - **系统管理**：认证鉴权（IAM）、缓存管理、日志监控、任务调度（APScheduler）
 
 **技术架构**：
+
 - **混合后端架构**：FastAPI (8002) + Flask (5000) + Supabase BaaS
 - **前端**：Vue 3 + TypeScript + Element Plus + Pinia
 - **数据库**：SQLite (开发) / PostgreSQL (生产) — 统一 DB `database/data/unified.db` + 21 个业务 DB
@@ -54,23 +55,27 @@ pnpm dev:portable
 ```
 
 **访问地址**：
+
 - 前端：http://localhost:5173
 - 后端 API (FastAPI)：http://localhost:8002
 - 后端 API (Flask)：http://localhost:5000
 - 后端文档 (FastAPI)：http://localhost:8002/docs
 
 **说明**：
+
 - `pnpm dev` 脚本保留用于原始的本地 Windows 虚拟环境路径
 - 在新机器或 CI 环境上请使用 `pnpm dev:portable`
 
 ### 单独启动
 
 **前端开发**：
+
 ```bash
 pnpm dev:frontend
 ```
 
 **后端开发**：
+
 ```bash
 python -m uvicorn backend.main:app --reload --port 8002
 ```
@@ -108,7 +113,7 @@ pnpm dev:python:portable  # 便携版后端
 **重要生产环境变量**：
 
 | 变量名 | 必填 | 说明 |
-|--------|------|------|
+| --- | --- | --- |
 | `APP_ENV` | 否 | 运行环境 (development/production)，默认 development |
 | `SUPABASE_URL` | 生产环境是 | Supabase 项目 URL |
 | `SUPABASE_ANON_KEY` | 是 | 匿名公钥 |
@@ -121,6 +126,7 @@ pnpm dev:python:portable  # 便携版后端
 ### 安全说明
 
 **不要提交**以下文件到版本控制：
+
 - `.env`、`.env.local`、生产环境文件
 - 本地数据库文件（`database/data/*.db`）
 - 生成的模型文件
@@ -132,49 +138,49 @@ pnpm dev:python:portable  # 便携版后端
 
 ### 前端
 
-| 技术 | 版本 | 说明 |
-|------|------|------|
-| Vue | ^3.5.21 | 前端框架 |
-| TypeScript | ~5.6.3 | 类型安全 |
-| Element Plus | 2.11.2 | UI 组件库 |
-| Pinia | ^3.0.3 | 状态管理 |
-| Vue Router | ^4.5.1 | 路由管理 |
-| ECharts | ^6.0.0 | 图表库 |
+| 技术                  | 版本    | 说明            |
+| --------------------- | ------- | --------------- |
+| Vue                   | ^3.5.21 | 前端框架        |
+| TypeScript            | ~5.6.3  | 类型安全        |
+| Element Plus          | 2.11.2  | UI 组件库       |
+| Pinia                 | ^3.0.3  | 状态管理        |
+| Vue Router            | ^4.5.1  | 路由管理        |
+| ECharts               | ^6.0.0  | 图表库          |
 | @supabase/supabase-js | ^2.88.0 | Supabase 客户端 |
-| Vite | ^7.1.5 | 构建工具 |
+| Vite                  | ^7.1.5  | 构建工具        |
 
 ### 后端
 
-| 技术 | 说明 |
-|------|------|
-| FastAPI | 主 Web 框架 (8002) |
-| Flask | 辅助 Web 框架 (5000) |
-| SQLAlchemy | ORM |
-| Pydantic Settings | 配置管理 |
-| python-dotenv | 环境变量加载 |
-| PyJWT | JWT 验证 |
-| cryptography | 加密 |
-| pandas | 数据分析 |
-| numpy | 数值计算 |
-| APScheduler | 任务调度 |
+| 技术              | 说明                 |
+| ----------------- | -------------------- |
+| FastAPI           | 主 Web 框架 (8002)   |
+| Flask             | 辅助 Web 框架 (5000) |
+| SQLAlchemy        | ORM                  |
+| Pydantic Settings | 配置管理             |
+| python-dotenv     | 环境变量加载         |
+| PyJWT             | JWT 验证             |
+| cryptography      | 加密                 |
+| pandas            | 数据分析             |
+| numpy             | 数值计算             |
+| APScheduler       | 任务调度             |
 
 ### 量化相关
 
-| 技术 | 说明 |
-|------|------|
-| Backtrader | 策略回测引擎 |
-| Alphalens | 因子分析引擎 |
-| akshare | 免费行情数据源 |
-| sktime | 时间序列分析 |
-| EasyXT | 统一行情与交易接口 |
+| 技术       | 说明               |
+| ---------- | ------------------ |
+| Backtrader | 策略回测引擎       |
+| Alphalens  | 因子分析引擎       |
+| akshare    | 免费行情数据源     |
+| sktime     | 时间序列分析       |
+| EasyXT     | 统一行情与交易接口 |
 
 ### 运维
 
-| 技术 | 说明 |
-|------|------|
-| Docker | 容器化 |
+| 技术           | 说明     |
+| -------------- | -------- |
+| Docker         | 容器化   |
 | Docker Compose | 容器编排 |
-| GitHub Actions | CI/CD |
+| GitHub Actions | CI/CD    |
 
 ---
 
@@ -379,6 +385,7 @@ python -m pytest backend/tests --cov=backend --cov-report=html
 ### CI/CD
 
 GitHub Actions 自动执行：
+
 - 前端 lint/type/build 检查
 - 后端 lint/format/security/test 检查
 - npm audit 安全扫描
@@ -407,35 +414,35 @@ docker compose -f docker-compose.monitoring.yml up -d
 
 ### 部署冒烟测试
 
-参见 [artifacts/deployment-smoke-test.md](artifacts/deployment-smoke-test.md) 获取部署后的轻量级检查清单，验证前端、后端和选定的 API 路由。
+参见 [docs/runbooks/deployment-smoke-test.md](docs/runbooks/deployment-smoke-test.md) 获取部署后的轻量级检查清单，验证前端、后端和选定的 API 路由。
 
 ---
 
 ## 文档
 
-- **代码 Wiki**：[CODE_WIKI.md](CODE_WIKI.md) - 完整的项目文档，包含架构、模块、API 等
-- **架构决策**：[docs/ADR/](docs/ADR/) - 8 个 ADR（架构决策记录）
-- **调试陷阱**：[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) - 前端图表、pandas、pytest 高频踩坑
-- **部署清单**：[artifacts/deployment-smoke-test.md](artifacts/deployment-smoke-test.md)
-- **运维手册**：[docs/OPS_RUNBOOK.md](docs/OPS_RUNBOOK.md)
-- **故障排查**：[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)
+- **文档中心**：[docs/README.md](docs/README.md) — 项目唯一文档入口，含场景化导航
+- **架构决策**：[docs/ADR/](docs/ADR/) — 19 个 ADR（架构决策记录）
+- **调试陷阱**：[docs/runbooks/troubleshooting.md](docs/runbooks/troubleshooting.md) — 前端图表、pandas、pytest 高频踩坑
+- **部署清单**：[docs/runbooks/deployment-smoke-test.md](docs/runbooks/deployment-smoke-test.md)
+- **运维手册**：[docs/runbooks/ops-runbook.md](docs/runbooks/ops-runbook.md)
 
 ---
+
 ## 数据库路径规范
 
 项目使用 22 个 SQLite 数据库，按用途分布在不同路径下：
 
-| 路径 | 用途 |
-|------|------|
-| `database/data/` | 主业务数据库（unified.db, market_prices.db, mooket_products.db 等） |
-| `data/app/` | 应用数据 |
-| `data/crawler/` | 爬虫数据 |
-| `data/cattle_global/` | 全球牛肉数据 |
-| `data/scheduler/` | 调度器数据 |
-| `data/training_locks/` | 训练锁文件 |
-| `data/ers_downloads/` | ERS 下载文件 |
+| 路径                   | 用途                                                                |
+| ---------------------- | ------------------------------------------------------------------- |
+| `database/data/`       | 主业务数据库（unified.db, market_prices.db, mooket_products.db 等） |
+| `data/app/`            | 应用数据                                                            |
+| `data/crawler/`        | 爬虫数据                                                            |
+| `data/cattle_global/`  | 全球牛肉数据                                                        |
+| `data/scheduler/`      | 调度器数据                                                          |
+| `data/training_locks/` | 训练锁文件                                                          |
+| `data/ers_downloads/`  | ERS 下载文件                                                        |
 
-核心数据库清单见 [docs/db-inventory.md](docs/db-inventory.md)。
+核心数据库清单见 [docs/database/db-inventory.md](docs/database/db-inventory.md)。
 
 > 禁止将 `.db`、`.db-wal`、`.db-shm` 文件提交到版本控制。
 
@@ -457,7 +464,7 @@ docker compose -f docker-compose.monitoring.yml up -d
 - [ ] **Docker 部署**：`docker compose -f docker-compose.yml up -d` 拉起 backend + frontend + redis
 - [ ] **监控栈**：`docker compose -f docker-compose.monitoring.yml up -d` 拉起 Prometheus + Grafana
 
-> 任何一步失败请优先查看 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) 与 [docs/OPS_RUNBOOK.md](docs/OPS_RUNBOOK.md)。
+> 任何一步失败请优先查看 [docs/runbooks/troubleshooting.md](docs/runbooks/troubleshooting.md) 与 [docs/runbooks/ops-runbook.md](docs/runbooks/ops-runbook.md)。
 
 ---
 

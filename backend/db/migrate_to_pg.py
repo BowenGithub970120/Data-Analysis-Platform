@@ -28,6 +28,7 @@ SQLite → PostgreSQL 数据迁移工具
     - 数据类型映射：TEXT → TEXT/VARCHAR, INTEGER → INTEGER/BIGINT, REAL → DOUBLE PRECISION
 """
 import logging
+
 logger = logging.getLogger(__name__)
 
 

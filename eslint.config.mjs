@@ -10,6 +10,12 @@ import pluginVue from 'eslint-plugin-vue'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
+// 导入本地自定义规则
+import routeNameConvention from './eslint-local-rules/route-name-convention.js'
+import requireRouteMetaFields from './eslint-local-rules/require-route-meta-fields.js'
+import noHardcodedApiInRoute from './eslint-local-rules/no-hardcoded-api-in-route.js'
+import routeOrderUnique from './eslint-local-rules/route-order-unique.js'
+
 // 使用 import.meta.url 获取当前模块的路径
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -113,6 +119,26 @@ export default [
       'deliverables/**',
       'src/views/system/gen-codes/**'
     ]
+  },
+  // 路由模块自定义规则
+  {
+    files: ['src/router/modules/**/*.ts'],
+    plugins: {
+      'local-rules': {
+        rules: {
+          'require-route-meta-fields': requireRouteMetaFields,
+          'no-hardcoded-api-in-route': noHardcodedApiInRoute,
+          'route-order-unique': routeOrderUnique,
+          'route-name-convention': routeNameConvention
+        }
+      }
+    },
+    rules: {
+      'local-rules/require-route-meta-fields': 'warn',
+      'local-rules/no-hardcoded-api-in-route': 'error',
+      'local-rules/route-order-unique': 'error',
+      'local-rules/route-name-convention': 'warn'
+    }
   },
   // prettier 配置
   eslintPluginPrettierRecommended

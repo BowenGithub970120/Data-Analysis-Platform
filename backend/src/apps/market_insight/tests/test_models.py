@@ -5,8 +5,6 @@
 
 from __future__ import annotations
 
-import math
-
 import numpy as np
 import pandas as pd
 import pytest
@@ -31,7 +29,6 @@ from backend.src.apps.market_insight.domain.registry import (
     get_insight_name_map,
     insight_registry,
 )
-
 
 # ── ModelResult ──────────────────────────────────────────────────────────────
 
@@ -185,11 +182,11 @@ class TestCountryConfig:
 
     def test_country_order_matches_config(self):
         """COUNTRY_ORDER 应等于 COUNTRY_CONFIG 的键列表。"""
-        assert COUNTRY_ORDER == list(COUNTRY_CONFIG.keys())
+        assert list(COUNTRY_CONFIG.keys()) == COUNTRY_ORDER
 
     def test_bottom_up_countries_matches_config(self):
         """BOTTOM_UP_COUNTRIES 应等于 COUNTRY_CONFIG 的键列表。"""
-        assert BOTTOM_UP_COUNTRIES == list(COUNTRY_CONFIG.keys())
+        assert list(COUNTRY_CONFIG.keys()) == BOTTOM_UP_COUNTRIES
 
     def test_country_labels_includes_total(self):
         """COUNTRY_LABELS 应额外包含 total_import。"""
@@ -500,7 +497,8 @@ class TestInsightRegistry:
                 ...
 
         registry.register(_EligModel1)
-        eligible = registry.get_eligible_models(pd.DataFrame(), "col", {})
+        # 提供包含 target_col 的 DataFrame，避免其他已注册模型的 is_eligible 抛出 KeyError
+        eligible = registry.get_eligible_models(pd.DataFrame({"col": [1.0] * 30}), "col", {})
         assert "elig_1" in eligible
 
 

@@ -8,8 +8,6 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from typing import Union
-
 
 # QMT支持的数据周期 - 基于xtdata官方文档v2023-01-31
 SUPPORTED_PERIODS: dict[str, str] = {
@@ -68,7 +66,7 @@ def auto_time_range(days: int = 10) -> tuple[str, str]:
     return start_time, end_time
 
 
-def validate_stock_codes(codes: Union[str, list[str]]) -> tuple[bool, str]:
+def validate_stock_codes(codes: str | list[str]) -> tuple[bool, str]:
     """验证股票代码有效性"""
     if isinstance(codes, str):
         codes = [codes]

@@ -4,7 +4,10 @@ from unittest.mock import patch
 
 import pytest
 
-from backend.src.apps.market_data.infrastructure.market_insight_service import MarketInsightService, get_market_insight_service
+from backend.src.apps.market_data.infrastructure.market_insight_service import (
+    MarketInsightService,
+    get_market_insight_service,
+)
 
 
 class TestMarketInsightService:

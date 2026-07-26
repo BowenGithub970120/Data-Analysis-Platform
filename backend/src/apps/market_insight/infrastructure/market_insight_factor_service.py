@@ -13,19 +13,19 @@ import prince
 
 logger = logging.getLogger(__name__)
 
+from backend.src.apps.market_insight.infrastructure.data_sources.available_columns import (
+    get_col_key_to_field_map,
+)
+from backend.src.apps.market_insight.infrastructure.data_sources.history_table import (
+    _infer_region_scope,
+    _read_history_table_from_sqlite,
+)
 from backend.src.apps.market_insight.infrastructure.data_sources.history_table_parse import (
     METRIC_KEYWORDS,
     _parse_history_field_name,
 )
 from backend.src.apps.market_insight.infrastructure.data_sources.history_table_pivot import (
     SOURCE_TABLES,
-)
-from backend.src.apps.market_insight.infrastructure.data_sources.history_table import (
-    _read_history_table_from_sqlite,
-    _infer_region_scope,
-)
-from backend.src.apps.market_insight.infrastructure.data_sources.available_columns import (
-    get_col_key_to_field_map,
 )
 
 # 指标显示名称映射

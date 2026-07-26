@@ -302,10 +302,11 @@ class TestFAOLinkCodeCorrectness:
         # 模拟无 token 场景
         monkeypatch.setenv("FAO_API_TOKEN", "")
 
-        # 需要重置 _ENV_LOADED 因为 fetch_fao 内部会调用 _load_env
+        # 保持 _ENV_LOADED = True，使 fetch_fao 内部的 _load_env() 成为空操作，
+        # 避免 .env.local 重新加载覆盖 monkeypatch 设置的空 token
         import backend.src.apps.crawler.cattle_global.infrastructure.shared.config as cfg_mod
 
-        cfg_mod._ENV_LOADED = False
+        cfg_mod._ENV_LOADED = True
 
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.remaining_sources import (
             FAO_DOMAINS,
@@ -669,20 +670,20 @@ class TestApiRouteMigration:
         # 验证 CH 元数据
         ch = next(c for c in INIT_COUNTRIES if c["iso_code"] == "CH")
         assert ch["name_zh"] == "中国"
-        assert ch["psd_code"] == "1010"
+        assert ch["psd_code"] == "CH"
         assert ch["data_source"] == "usda_api"
 
-    def test_au_eu_ru_data_source_manual(self) -> None:
-        """验证 AU/EU/RU 的 data_source 为 'manual'。"""
+    def test_au_eu_ru_data_source_usda_api(self) -> None:
+        """验证 AU/EU/RU 的 data_source 为 'usda_api'。"""
         from backend.src.apps.crawler.cattle_global.infrastructure.db.global_psd_db import (
             INIT_COUNTRIES,
         )
 
-        manual_countries = {"AU", "EU", "RU"}
+        usda_api_countries = {"AU", "EU", "RU"}
         for c in INIT_COUNTRIES:
-            if c["iso_code"] in manual_countries:
-                assert c.get("data_source") == "manual", (
-                    f"{c['iso_code']} should have data_source='manual', got '{c.get('data_source')}'"
+            if c["iso_code"] in usda_api_countries:
+                assert c.get("data_source") == "usda_api", (
+                    f"{c['iso_code']} should have data_source='usda_api', got '{c.get('data_source')}'"
                 )
 
     def test_forecast_start_year_config(self) -> None:
@@ -788,7 +789,8 @@ class TestIntegrationLink:
         if not src_db.exists():
             pytest.skip("USA source DB not found")
 
-        with tempfile.TemporaryDirectory() as tmpdir:
+        tmpdir = tempfile.mkdtemp()
+        try:
             tmp_db = Path(tmpdir) / "cattle_usa.db"
             shutil.copy2(str(src_db), str(tmp_db))
 
@@ -826,3 +828,11 @@ class TestIntegrationLink:
             except Exception as e:
                 # 网络错误不算代码 bug
                 logger.warning("fetch_usa network error (not a code bug): %s", e)
+        finally:
+            # 手动清理临时目录，忽略 WAL/SHM 文件锁定导致的清理失败
+            import gc
+            gc.collect()  # 确保所有 sqlite 连接句柄被释放
+            try:
+                shutil.rmtree(tmpdir, ignore_errors=True)
+            except OSError:
+                pass

@@ -12,9 +12,7 @@
 
 from __future__ import annotations
 
-import os
-from datetime import date, datetime
-from decimal import Decimal
+from datetime import date
 from unittest.mock import MagicMock, patch
 
 import pandas as pd
@@ -22,9 +20,14 @@ import pytest
 
 from backend.src.apps.market_data.domain.entities import (
     AssetType,
-    DataSource,
     MarketData,
     Symbol,
+)
+from backend.src.apps.market_data.infrastructure.easyxt.core.data_api_utils import (
+    _format_external_data_error,
+    _is_proxy_error,
+    _proxy_env_summary,
+    to_ohlcv_dataframe,
 )
 from backend.src.apps.market_data.infrastructure.easyxt.core.exceptions import (
     EasyXTConfigError,
@@ -40,12 +43,6 @@ from backend.src.apps.market_data.infrastructure.easyxt.core.utils import (
     safe_float,
     safe_int,
     timestamp_to_str,
-)
-from backend.src.apps.market_data.infrastructure.easyxt.core.data_api_utils import (
-    _format_external_data_error,
-    _is_proxy_error,
-    _proxy_env_summary,
-    to_ohlcv_dataframe,
 )
 from backend.src.apps.market_data.infrastructure.repositories import (
     InMemoryMarketDataRepository,
@@ -447,7 +444,7 @@ class TestDataAPIChain:
 
     def test_default_chain_construction(self) -> None:
         """默认降级链构建。"""
-        from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import DataAPI, _build_chain
+        from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import _build_chain
 
         chain = _build_chain()
         # 至少有一个可用源（conftest mock 了 xtquant）
@@ -455,7 +452,7 @@ class TestDataAPIChain:
 
     def test_prefer_source_in_chain(self) -> None:
         """prefer_source 排在链首。"""
-        from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import _build_chain, _SOURCE_AVAILABLE
+        from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import _SOURCE_AVAILABLE, _build_chain
 
         with patch.dict(_SOURCE_AVAILABLE, {
             "easy_xt": lambda: True,
@@ -467,7 +464,7 @@ class TestDataAPIChain:
 
     def test_prefer_source_unavailable_falls_back(self) -> None:
         """prefer_source 不可用时回退到默认链。"""
-        from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import _build_chain, _SOURCE_AVAILABLE
+        from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import _SOURCE_AVAILABLE, _build_chain
 
         with patch.dict(_SOURCE_AVAILABLE, {
             "easy_xt": lambda: False,
@@ -487,7 +484,7 @@ class TestDataAPIChain:
 
     def test_dataapi_prefer_source(self) -> None:
         """DataAPI 指定 prefer_source。"""
-        from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import DataAPI, _SOURCE_AVAILABLE
+        from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import _SOURCE_AVAILABLE, DataAPI
 
         with patch.dict(_SOURCE_AVAILABLE, {
             "xtquant": lambda: True,

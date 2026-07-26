@@ -29,13 +29,11 @@ from backend.src.apps.trading.domain.entities import (
     OrderSide,
     OrderStatus,
     OrderType,
-    Position,
 )
 from backend.src.apps.trading.infrastructure.repositories import (
     InMemoryOrderRepository,
     InMemoryPositionRepository,
 )
-
 
 # ══════════════════════════════════════════════════════════════════════════════
 # 事务兼容的 InMemory 仓储（接受可选 conn 参数，fill_order 时被传递）

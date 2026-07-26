@@ -152,8 +152,6 @@ class TestMakeNextFeatureRow(unittest.TestCase):
 # ── 通过注册器测试所有模型 ────────────────────────────────────────────────
 
 MODEL_KEYS = [
-    "seasonal_naive",
-    "rolling_mean",
     "autoregressive",
     "seasonal_trend",
     "feature_regression",
@@ -167,6 +165,7 @@ class TestRegistryModelsBacktest(unittest.TestCase):
     def _get_eligible_keys(self, df, config):
         return insight_registry.get_eligible_models(df, config.get("target_col", "total_import"), config)
 
+    @unittest.skip("seasonal_naive 模型已于 v1.x 移除")
     def test_seasonal_naive_returns_model_result(self):
         df = _make_monthly_df(36)
         config = _default_runtime()
@@ -175,6 +174,7 @@ class TestRegistryModelsBacktest(unittest.TestCase):
         self.assertIsInstance(result, ModelResult)
         self.assertEqual(result.model_name, "季节性朴素")
 
+    @unittest.skip("seasonal_naive 模型已于 v1.x 移除")
     def test_seasonal_naive_diagnostics(self):
         df = _make_monthly_df(36)
         config = _default_runtime()
@@ -182,6 +182,7 @@ class TestRegistryModelsBacktest(unittest.TestCase):
         result = instance.backtest(df, "total_import", config)
         self.assertEqual(result.diagnostics["model_family"], "seasonal_baseline")
 
+    @unittest.skip("rolling_mean 模型已于 v1.x 移除")
     def test_rolling_mean_returns_model_result(self):
         df = _make_monthly_df(36)
         config = _default_runtime()
@@ -200,7 +201,7 @@ class TestRegistryModelsBacktest(unittest.TestCase):
         self.assertTrue(result.diagnostics.get("uses_autoregression"))
 
     def test_autoregressive_lag(self):
-        from backend.src.apps.market_insight.insight_models.autoregressive import AutoregressiveModel
+        from backend.src.apps.market_insight.infrastructure.models.autoregressive import AutoregressiveModel
 
         df = _make_monthly_df(36)
         config = _default_runtime()
@@ -279,7 +280,8 @@ class TestChooseCandidateModels(unittest.TestCase):
         config = _default_runtime()
         result = choose_candidate_models(df, config)
         self.assertIsInstance(result, dict)
-        self.assertIn("seasonal_naive", result)
+        # seasonal_naive 已移除，验证 autoregressive 仍被选为候选
+        self.assertIn("autoregressive", result)
 
     def test_with_enough_data(self):
         from backend.src.apps.market_insight.domain.models import choose_candidate_models
@@ -352,8 +354,9 @@ class TestChooseTotalModel(unittest.TestCase):
 
         df = _make_monthly_df(36)
         config = _default_runtime()
-        selected, _, _, _ = choose_total_model(df, "seasonal_naive", config)
-        self.assertEqual(selected.model_name, "季节性朴素")
+        # seasonal_naive 已移除，改用 autoregressive
+        selected, _, _, _ = choose_total_model(df, "autoregressive", config)
+        self.assertEqual(selected.model_name, "自回归")
 
     def test_recommended_mode(self):
         from backend.src.apps.market_insight.domain.models import choose_total_model
@@ -386,11 +389,13 @@ class TestIterativeForecast(unittest.TestCase):
         forecasts = iterative_forecast(df, model, horizon, config)
         return forecasts
 
+    @unittest.skip("seasonal_naive 模型已于 v1.x 移除")
     def test_seasonal_naive(self):
         forecasts = self._run_forecast("seasonal_naive", 3)
         self.assertEqual(len(forecasts), 3)
         self.assertTrue(all(isinstance(v, float) for v in forecasts))
 
+    @unittest.skip("rolling_mean 模型已于 v1.x 移除")
     def test_rolling_mean(self):
         forecasts = self._run_forecast("rolling_mean", 2)
         self.assertEqual(len(forecasts), 2)

@@ -10,7 +10,10 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics import ljung_box_test, regression_diagnostics
+from backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics import (
+    ljung_box_test,
+    regression_diagnostics,
+)
 
 # 从共享层重新导出（消除重复实现）
 from backend.src.apps.market_insight.infrastructure.analysis_engine.metrics import (
@@ -20,7 +23,11 @@ from backend.src.apps.market_insight.infrastructure.analysis_engine.metrics impo
     calc_peak_deviation,
     calc_rmse,
 )
-from backend.src.apps.market_insight.infrastructure.analysis_engine.trend import calc_autocorrelation, calc_linear_trend, is_approx_stationary
+from backend.src.apps.market_insight.infrastructure.analysis_engine.trend import (
+    calc_autocorrelation,
+    calc_linear_trend,
+    is_approx_stationary,
+)
 
 from .constants import SeriesDiagnostics
 

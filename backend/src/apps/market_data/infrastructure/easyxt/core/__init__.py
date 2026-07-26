@@ -39,7 +39,10 @@ EasyXT 核心库适配模块
     - 不安装 xtquant 时，仅可用数据查询的模拟/备用数据源模式
 """
 
-from backend.src.apps.market_data.infrastructure.easyxt.core.api import EasyXT, EasyXTClient  # 统一 API 入口（EasyXTClient 是别名）
+from backend.src.apps.market_data.infrastructure.easyxt.core.api import (  # 统一 API 入口（EasyXTClient 是别名）
+    EasyXT,
+    EasyXTClient,
+)
 from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import DataAPI
 
 # 新增模块导出

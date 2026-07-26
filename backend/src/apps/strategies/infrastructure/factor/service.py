@@ -22,8 +22,16 @@ from backend.src.apps.strategies.infrastructure.factor.analysis import (
     run_real_factor_series,
     run_single_tear_sheet,
 )
-from backend.src.apps.strategies.infrastructure.factor.combination import run_factor_loadings, run_factor_score, run_suitability_check
-from backend.src.apps.strategies.infrastructure.factor.executor import exec_python_factor, register_custom_factor, sync_factor_to_file
+from backend.src.apps.strategies.infrastructure.factor.combination import (
+    run_factor_loadings,
+    run_factor_score,
+    run_suitability_check,
+)
+from backend.src.apps.strategies.infrastructure.factor.executor import (
+    exec_python_factor,
+    register_custom_factor,
+    sync_factor_to_file,
+)
 from backend.src.apps.strategies.infrastructure.factor.pdf_export import export_factor_pdf
 from backend.src.apps.strategies.infrastructure.factor.utils import safe_float
 
@@ -267,7 +275,11 @@ class FactorService:
 
     def test_formula(self, formula: str, asset_class: str = "stock", code_type: str = "公式") -> dict[str, Any]:
         """测试因子公式：AST 安全校验 + 演示数据评估 + IC 统计。"""
-        from backend.src.apps.strategies.infrastructure.factor_engine.generate.ast_sandbox import ASTSandboxError, check_class_code, check_formula
+        from backend.src.apps.strategies.infrastructure.factor_engine.generate.ast_sandbox import (
+            ASTSandboxError,
+            check_class_code,
+            check_formula,
+        )
         from backend.src.apps.strategies.infrastructure.factor_engine.operators.registry import FULL_REGISTRY
 
         if code_type == "Python":
@@ -317,7 +329,9 @@ class FactorService:
             if code_type == "Python":
                 factor_values = exec_python_factor(formula, asset_df)
             else:
-                from backend.src.apps.strategies.infrastructure.factor_engine.generate.formula_engine import FormulaEngine
+                from backend.src.apps.strategies.infrastructure.factor_engine.generate.formula_engine import (
+                    FormulaEngine,
+                )
 
                 engine = FormulaEngine()
                 factor_values = engine.eval(asset_df, formula)

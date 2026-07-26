@@ -14,6 +14,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from backend.core.auth import get_current_user
 from backend.routers.market.market_insight_router import (
     SaveForecastVersionPayload,
     SaveRuntimeConfigPayload,
@@ -25,8 +26,6 @@ from backend.routers.market.market_insight_router import (
 from backend.src.apps.market_data.infrastructure.market_insight_service import (
     get_market_insight_service,
 )
-from backend.core.auth import get_current_user
-
 
 # ── Pydantic 请求模型测试 ────────────────────────────────────────────────────
 

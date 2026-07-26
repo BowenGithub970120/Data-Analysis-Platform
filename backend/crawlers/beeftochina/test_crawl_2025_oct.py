@@ -1,6 +1,7 @@
 """测试脚本：爬取2025年10月工作日数据（跳过周末+国庆假期）"""
-import sys
 import os
+import sys
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 

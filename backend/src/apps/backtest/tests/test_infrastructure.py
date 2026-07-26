@@ -10,7 +10,7 @@
 - backtest_execution.py (313行, 8%覆盖)
 """
 
-from datetime import date, datetime
+from datetime import date
 from unittest.mock import MagicMock, patch
 
 import numpy as np
@@ -18,9 +18,9 @@ import pandas as pd
 import pytest
 
 from backend.src.apps.backtest.infrastructure.alphalens_engine import (
+    FACTOR_CATALOG,
     AlphalensEngine,
     AlphalensError,
-    FACTOR_CATALOG,
     _alpha001,
     _alpha002,
     _alpha003,
@@ -36,19 +36,16 @@ from backend.src.apps.backtest.infrastructure.alphalens_engine import (
     _prepare_factor_series,
     _prepare_prices_wide,
     compute_builtin_factor,
-    get_builtin_factor_catalog,
     get_alphalens_engine,
+    get_builtin_factor_catalog,
 )
 from backend.src.apps.backtest.infrastructure.backtest_execution import (
-    apply_benchmark_metrics,
-    build_engine_result_payload,
-    build_strategy_feeds,
-    build_strategy_class,
-    execute_backtest_sync,
     _collect_strategy_params,
     _extract_sub_params,
     _normalize_strategy_id,
     _resolve_strategy_data_contract,
+    apply_benchmark_metrics,
+    build_engine_result_payload,
 )
 from backend.src.apps.backtest.infrastructure.repositories import (
     SQLAlchemyBacktestRepository,
@@ -57,6 +54,28 @@ from backend.src.apps.backtest.infrastructure.repositories import (
     _to_entity,
     _to_model,
 )
+
+
+# ── 防止 importlib.reload 导致类身份不一致 ────────────────────────────────────
+# 根因：backend/tests/test_alphalens_engine.py 中的
+# test_resolve_alphalens_dir_candidates_exist 调用 importlib.reload(alphalens_engine)，
+# 使模块 __dict__ 中的 AlphalensError 被替换为新类对象。
+# 本文件在 collection 时通过顶层 import 拿到的 AlphalensError 是旧对象，
+# 而被测函数运行时从模块 __dict__ 查找到的是新对象，
+# 导致 pytest.raises(旧 AlphalensError) 无法捕获新对象抛出的异常。
+# 修复：在每个测试前重新从当前模块获取最新引用。
+@pytest.fixture(autouse=True)
+def _rebind_alphalens_symbols():
+    import backend.src.apps.backtest.infrastructure.alphalens_engine as _ae
+
+    global AlphalensError, AlphalensEngine
+    global _normalize_dates, _prepare_prices_wide, _prepare_factor_series, _clean_alphalens_inputs
+    AlphalensError = _ae.AlphalensError
+    AlphalensEngine = _ae.AlphalensEngine
+    _normalize_dates = _ae._normalize_dates
+    _prepare_prices_wide = _ae._prepare_prices_wide
+    _prepare_factor_series = _ae._prepare_factor_series
+    _clean_alphalens_inputs = _ae._clean_alphalens_inputs
 
 
 # ══════════════════════════════════════════════════════════════════════════════

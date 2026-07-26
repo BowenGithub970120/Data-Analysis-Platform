@@ -3,7 +3,7 @@ Alpha101因子元数据
 包含因子的公式、说明和解释
 """
 
-from .metadata import ALPHA101_METADATA, ALPHA191_METADATA, ALL_FACTORS_METADATA
+from .metadata import ALL_FACTORS_METADATA
 
 
 def get_factor_info(factor_name: str) -> dict:

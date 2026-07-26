@@ -94,7 +94,7 @@ def map_print_to_logger(line: str) -> tuple[str, str]:
     content = line.strip()
 
     # Map based on prefix patterns
-    lowered = content.lower()
+    content.lower()
 
     # Error patterns
     if any(kw in content for kw in ["[ERROR]", "[FAIL]", "[ERR]", "失败", "错误", "异常"]):

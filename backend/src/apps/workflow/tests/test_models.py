@@ -8,8 +8,11 @@ from __future__ import annotations
 
 import pandas as pd
 import pytest
-from pydantic import BaseModel
 
+from backend.src.apps.workflow.infrastructure.nodes.formula_node import (
+    FormulaInputModel,
+    FormulaOutputModel,
+)
 from backend.src.apps.workflow.infrastructure.nodes.merge_lists import (
     MergeListsInputModel,
     MergeListsOutputModel,
@@ -18,20 +21,15 @@ from backend.src.apps.workflow.infrastructure.nodes.merge_to_list import (
     MergeToListInputModel,
     MergeToListOutputModel,
 )
-from backend.src.apps.workflow.infrastructure.nodes.formula_node import (
-    FormulaInputModel,
-    FormulaOutputModel,
-)
-from backend.src.apps.workflow.infrastructure.nodes.read_csv_node import (
-    ReadCSVInput,
-    ReadCSVOutput,
-)
 from backend.src.apps.workflow.infrastructure.nodes.models.common_models import (
     FeatureModel,
     MLModel,
     MLOutputModel,
 )
-
+from backend.src.apps.workflow.infrastructure.nodes.read_csv_node import (
+    ReadCSVInput,
+    ReadCSVOutput,
+)
 
 # ── common_models ────────────────────────────────────────────────────────────
 

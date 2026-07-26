@@ -226,7 +226,8 @@ class InsightRegistry:
     def autodiscover(self) -> None:
         if self._discovered:
             return
-        models_dir = Path(__file__).resolve().parent / "insight_models"
+        # 模型实现位于 infrastructure/models/ 目录（从 domain/ 向上回到 market_insight/ 再进入 infrastructure/models）
+        models_dir = Path(__file__).resolve().parent.parent / "infrastructure" / "models"
         if not models_dir.exists():
             self._discovered = True
             return
@@ -236,7 +237,7 @@ class InsightRegistry:
             if file.stem.startswith("_") or file.stem in _SKIP_STEMS:
                 continue
             try:
-                module = import_module(f"backend.src.apps.market_insight.insight_models.{file.stem}")
+                module = import_module(f"backend.src.apps.market_insight.infrastructure.models.{file.stem}")
             except ModuleNotFoundError as exc:
                 logger.warning("Skip insight model module %s (missing dependency): %s", file.stem, exc)
                 continue

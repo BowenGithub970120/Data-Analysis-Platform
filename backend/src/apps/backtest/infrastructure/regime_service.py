@@ -12,8 +12,8 @@ from datetime import datetime, timedelta
 
 import pandas as pd
 
-from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import DataAPI
 from backend.src.apps.backtest.infrastructure.experiment.regime import MarketRegimeService
+from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import DataAPI
 
 logger = logging.getLogger(__name__)
 

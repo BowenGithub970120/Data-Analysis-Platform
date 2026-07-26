@@ -17,7 +17,10 @@ from backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors impor
     list_available_factors,
     register_factor,
 )
-from backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors.base import AlphaFactorBase, SimpleAlphaFactor
+from backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors.base import (
+    AlphaFactorBase,
+    SimpleAlphaFactor,
+)
 from backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors.calculator import (
     FactorCalculator,
     calculate_factor,
@@ -704,7 +707,9 @@ class TestAlphaFactorComputation:
 
 class TestAlphaNeutralization:
     def test_import_class(self):
-        from backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors.neutralization import FactorNeutralizer
+        from backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors.neutralization import (
+            FactorNeutralizer,
+        )
 
         assert FactorNeutralizer is not None
 

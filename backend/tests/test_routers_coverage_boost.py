@@ -712,7 +712,7 @@ class TestMarketDataV2Router:
     def test_get_distinct_field(self, client_and_mock):
         client, svc = client_and_mock
         svc.get_distinct_field.return_value = {"success": True, "data": ["A", "B"]}
-        r = client.get("/api/v1/market-data/distinct/source")
+        r = client.get("/api/v1/market-data/distinct/产地")
         assert r.status_code == 200
 
     def test_get_statistics(self, client_and_mock):
@@ -974,12 +974,13 @@ class TestRealtimeRouter:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# 7. TestDrillDownRouter
+# 7. TestDrillDownRouter (REMOVED: backend.routers.system.drill_down 已删除)
+#    完整备份见 _backup/tests/test_routers_coverage_boost.py
 # ═══════════════════════════════════════════════════════════════════════════════
 
 
-class TestDrillDownRouter:
-    """Tests for backend/routers/system/drill_down.py (7 endpoints)."""
+class _RemovedTestDrillDownRouter:
+    """Tests for backend/routers/system/drill_down.py (7 endpoints). [REMOVED]"""
 
     @pytest.fixture
     def client_app(self):

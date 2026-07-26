@@ -31,7 +31,7 @@ def find_db_refs_in_code():
         try:
             with open(pyfile, encoding="utf-8") as f:
                 content = f.read()
-        except:
+        except Exception:
             continue
         for m in re.finditer(r'["\']([^"\']+\.db)["\']', content):
             dbname = m.group(1)

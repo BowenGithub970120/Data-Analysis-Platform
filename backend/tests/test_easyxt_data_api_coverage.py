@@ -8,13 +8,13 @@ EasyXT Data API 覆盖率测试
 其余 API 端点测试需配合 Supabase 集成测试环境运行。
 """
 
-import pytest
 
 from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import (
     _format_external_data_error,
     _is_proxy_error,
     _proxy_env_summary,
 )
+
 
 class TestDataApiBase:
     def test_is_proxy_error_recognizes_proxy_keywords(self):

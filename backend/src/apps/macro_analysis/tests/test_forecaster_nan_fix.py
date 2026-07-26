@@ -310,8 +310,12 @@ class TestStagedModeCacheSkip:
     def test_staged_mode_skips_cache_in_services(self):
         """services.py 中 run_forecast：food_sub_mode='staged' 时应跳过缓存。
 
-        验证逻辑：当 config.food_sub_mode == 'staged' 时，
+        验证逻辑：当 config.food_sub_mode 为 'staged' 时，
         代码走 '跳过模型缓存，直接训练' 分支，不调用 compute_cache_key。
+
+        实际实现将 staged 与其他不可序列化模式（hw_synthesis/hybrid）归为一组，
+        使用 `config.food_sub_mode in ("staged", ...)` 元组成员判断，
+        因此这里同时兼容 `== "staged"` 直接比较与 `in ("staged"` 成员判断两种写法。
         """
         # 检查源代码是否包含分阶段跳过缓存的逻辑
         import inspect
@@ -319,9 +323,12 @@ class TestStagedModeCacheSkip:
         from backend.src.apps.macro_analysis.domain.services import MacroAnalysisService
 
         source = inspect.getsource(MacroAnalysisService.run_forecast)
-        assert 'food_sub_mode == "staged"' in source or "food_sub_mode == 'staged'" in source, (
-            "BUG: services.py 中未检测到 staged 模式跳过缓存的逻辑"
-        )
+        assert (
+            'food_sub_mode == "staged"' in source
+            or "food_sub_mode == 'staged'" in source
+            or 'food_sub_mode in ("staged"' in source
+            or "food_sub_mode in ('staged'" in source
+        ), "BUG: services.py 中未检测到 staged 模式跳过缓存的逻辑"
         assert "跳过模型缓存" in source, "BUG: services.py 中缺少 staged 模式跳过缓存的日志"
 
     def test_staged_mode_trains_directly(self):
@@ -531,13 +538,24 @@ class TestRegression:
         source = inspect.getsource(MacroAnalysisService.run_forecast)
 
         # 关键检查点
-        checks = [
-            ('food_sub_mode == "staged"', "staged 分支检测"),
+        # 实际实现：config.food_sub_mode in ("staged", "hw_synthesis", "hybrid")
+        # 同时兼容 == 直接比较 与 in 元组成员判断 两种写法
+        staged_branch_found = (
+            'food_sub_mode == "staged"' in source
+            or "food_sub_mode == 'staged'" in source
+            or 'food_sub_mode in ("staged"' in source
+            or "food_sub_mode in ('staged'" in source
+        )
+        assert staged_branch_found, (
+            "services.py 缺少 staged 分支检测: "
+            "'food_sub_mode == \"staged\"' 或等价的 in (\"staged\" ...) 写法"
+        )
+
+        # 其余必须命中的字面量
+        for pattern, desc in [
             ("跳过模型缓存", "staged 跳过缓存日志"),
             ("直接训练", "staged 直接训练"),
-        ]
-
-        for pattern, desc in checks:
+        ]:
             assert pattern in source, f"services.py 缺少 {desc}: '{pattern}'"
 
 

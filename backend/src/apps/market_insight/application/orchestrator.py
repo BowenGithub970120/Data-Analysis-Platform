@@ -20,6 +20,7 @@ from ..domain.constants import (
     ModelResult,
     SeriesDiagnostics,
 )
+from ..domain.stats import calc_series_diagnostics
 from ..infrastructure.data_sources.excel_parser import (
     build_dataset,
     get_unused_excel_columns,
@@ -30,13 +31,12 @@ from ..infrastructure.data_sources.excel_parser import (
     read_ifind_raw,
     summarize_data_quality,
 )
-from ..domain.stats import calc_series_diagnostics
 
 logger = logging.getLogger(__name__)
 
+from ..domain.registry import get_insight_name_map
 from ._orchestrator_utils import allocate_country_forecast
 from ._result_assembler import assemble_result
-from ..domain.registry import get_insight_name_map
 
 
 def _build_market_insight_result(
@@ -248,9 +248,9 @@ def calculate_market_insight(
     country_models: dict[str, Any] | None = None,
     progress_callback: Callable[[int, int, str], None] | None = None,
 ) -> dict[str, Any]:
-    from ._insight_pipeline import _calculate_market_insight_from_sqlite
     from ..infrastructure.data_sources.history_table_pivot import _get_available_history_sheets
     from ..infrastructure.data_sources.history_table_sync import _get_market_insight_db_path
+    from ._insight_pipeline import _calculate_market_insight_from_sqlite
 
     # Bottom-Up: country_models 为 None 时自动生成 9 国 auto 配置
     if country_models is None:

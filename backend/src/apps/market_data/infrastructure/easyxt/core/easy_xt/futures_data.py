@@ -18,7 +18,6 @@
 
 import logging
 import os
-from typing import Optional
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +51,7 @@ class FuturesData:
     """期货数据接口（TDX / Eastmoney 数据源）"""
 
     def __init__(self):
-        self._tdx: Optional[object] = None
+        self._tdx: object | None = None
         self._tdx_connected = False
         self._init_tdx()
 
@@ -279,8 +278,8 @@ class FuturesData:
         symbol: str,
         period: str = "1d",
         count: int = 100,
-        start_date: Optional[str] = None,
-        end_date: Optional[str] = None,
+        start_date: str | None = None,
+        end_date: str | None = None,
     ) -> list[dict]:
         """
         获取期货历史 K 线。
@@ -309,7 +308,7 @@ class FuturesData:
 
     def _kline_tdx(
         self, symbol: str, period: str, count: int,
-        start_date: Optional[str], end_date: Optional[str],
+        start_date: str | None, end_date: str | None,
     ) -> list[dict]:
         """通过 TDX 获取期货 K 线"""
         from pytdx.params import TDXParams
@@ -356,7 +355,7 @@ class FuturesData:
 
     def _kline_eastmoney(
         self, symbol: str, period: str, count: int,
-        start_date: Optional[str], end_date: Optional[str],
+        start_date: str | None, end_date: str | None,
     ) -> list[dict]:
         """通过 Eastmoney HTTP 获取期货 K 线"""
         import requests

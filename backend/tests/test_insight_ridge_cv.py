@@ -70,43 +70,43 @@ class TestImports:
         """autoregressive 模型正确 import ridge_fit"""
 
         # 验证模块级别导入存在
-        import backend.src.apps.market_insight.insight_models.autoregressive as mod
+        import backend.src.apps.market_insight.infrastructure.models.autoregressive as mod
 
         assert hasattr(mod, "ridge_fit") or True  # 函数级导入验证
 
     def test_feature_regression_imports_ridge_fit(self):
         """feature_regression 模型正确 import ridge_fit"""
-        from backend.src.apps.market_insight.insight_models.feature_regression import FeatureRegressionModel
+        from backend.src.apps.market_insight.infrastructure.models.feature_regression import FeatureRegressionModel
 
         assert FeatureRegressionModel is not None
 
     def test_residual_corrected_imports_ridge_fit(self):
         """residual_corrected 模型正确 import ridge_fit"""
-        from backend.src.apps.market_insight.insight_models.residual_corrected import ResidualCorrectedModel
+        from backend.src.apps.market_insight.infrastructure.models.residual_corrected import ResidualCorrectedModel
 
         assert ResidualCorrectedModel is not None
 
     def test_arima_imports_cv_order(self):
         """arima 模型正确 import cv_select_arima_order"""
-        from backend.src.apps.market_insight.insight_models.arima import ArimaModel
+        from backend.src.apps.market_insight.infrastructure.models.arima import ArimaModel
 
         assert ArimaModel is not None
 
     def test_arimax_imports_cv_order(self):
         """arimax 模型正确 import cv_select_arima_order"""
-        from backend.src.apps.market_insight.insight_models.arimax import ArimaxModel
+        from backend.src.apps.market_insight.infrastructure.models.arimax import ArimaxModel
 
         assert ArimaxModel is not None
 
     def test_sarima_imports_cv_order(self):
         """sarima 模型正确 import cv_select_sarima_order"""
-        from backend.src.apps.market_insight.insight_models.sarima import SarimaModel
+        from backend.src.apps.market_insight.infrastructure.models.sarima import SarimaModel
 
         assert SarimaModel is not None
 
     def test_sarimax_imports_cv_order(self):
         """sarimax 模型正确 import cv_select_sarima_order"""
-        from backend.src.apps.market_insight.insight_models.sarimax import SarimaxModel
+        from backend.src.apps.market_insight.infrastructure.models.sarimax import SarimaxModel
 
         assert SarimaxModel is not None
 
@@ -469,9 +469,9 @@ class TestModelAPISignatures:
 
     def test_ols_model_signatures(self):
         """3 个 OLS 模型的 backtest()/forecast_step() 签名不变"""
-        from backend.src.apps.market_insight.insight_models.autoregressive import AutoregressiveModel
-        from backend.src.apps.market_insight.insight_models.feature_regression import FeatureRegressionModel
-        from backend.src.apps.market_insight.insight_models.residual_corrected import ResidualCorrectedModel
+        from backend.src.apps.market_insight.infrastructure.models.autoregressive import AutoregressiveModel
+        from backend.src.apps.market_insight.infrastructure.models.feature_regression import FeatureRegressionModel
+        from backend.src.apps.market_insight.infrastructure.models.residual_corrected import ResidualCorrectedModel
 
         models = [
             AutoregressiveModel(),
@@ -492,10 +492,10 @@ class TestModelAPISignatures:
 
     def test_arima_model_signatures(self):
         """4 个 ARIMA 模型的 backtest()/forecast_step() 签名不变"""
-        from backend.src.apps.market_insight.insight_models.arima import ArimaModel
-        from backend.src.apps.market_insight.insight_models.arimax import ArimaxModel
-        from backend.src.apps.market_insight.insight_models.sarima import SarimaModel
-        from backend.src.apps.market_insight.insight_models.sarimax import SarimaxModel
+        from backend.src.apps.market_insight.infrastructure.models.arima import ArimaModel
+        from backend.src.apps.market_insight.infrastructure.models.arimax import ArimaxModel
+        from backend.src.apps.market_insight.infrastructure.models.sarima import SarimaModel
+        from backend.src.apps.market_insight.infrastructure.models.sarimax import SarimaxModel
 
         models = [
             ArimaModel(),
@@ -522,7 +522,7 @@ class TestModelResultFields:
     def test_modelresult_has_seven_core_fields(self):
         """ModelResult 7 字段: model_name, forecast, backtest_mape, backtest_mae,
         backtest_rmse, predictions, residuals"""
-        from backend.src.apps.market_insight.constants import ModelResult
+        from backend.src.apps.market_insight.domain.constants import ModelResult
 
         core_fields = [
             "model_name",
@@ -540,7 +540,7 @@ class TestModelResultFields:
 
     def test_modelresult_diagnostics_field(self):
         """ModelResult 包含 diagnostics 字段"""
-        from backend.src.apps.market_insight.constants import ModelResult
+        from backend.src.apps.market_insight.domain.constants import ModelResult
 
         field_names = {f.name for f in fields(ModelResult)}
         assert "diagnostics" in field_names
@@ -592,7 +592,7 @@ class TestOLSModelIntegration:
 
     def test_autoregressive_end_to_end(self, monthly_df, runtime_config):
         """AutoregressiveModel backtest() → forecast_step() 端到端"""
-        from backend.src.apps.market_insight.insight_models.autoregressive import AutoregressiveModel
+        from backend.src.apps.market_insight.infrastructure.models.autoregressive import AutoregressiveModel
 
         model = AutoregressiveModel(lag=2)
         result = model.backtest(monthly_df, "total_import", runtime_config)
@@ -623,7 +623,7 @@ class TestOLSModelIntegration:
 
     def test_feature_regression_end_to_end(self, monthly_df, runtime_config):
         """FeatureRegressionModel backtest() → forecast_step() 端到端"""
-        from backend.src.apps.market_insight.insight_models.feature_regression import FeatureRegressionModel
+        from backend.src.apps.market_insight.infrastructure.models.feature_regression import FeatureRegressionModel
 
         model = FeatureRegressionModel()
         result = model.backtest(monthly_df, "total_import", runtime_config)
@@ -675,7 +675,7 @@ class TestARIMAModelIntegration:
 
     def test_arima_end_to_end(self, monthly_df, runtime_config):
         """ArimaModel backtest() → forecast_step() 端到端"""
-        from backend.src.apps.market_insight.insight_models.arima import ArimaModel
+        from backend.src.apps.market_insight.infrastructure.models.arima import ArimaModel
 
         model = ArimaModel()
         result = model.backtest(monthly_df, "total_import", runtime_config)
@@ -706,7 +706,7 @@ class TestARIMAModelIntegration:
 
     def test_sarima_end_to_end(self, monthly_df, runtime_config):
         """SarimaModel backtest() → forecast_step() 端到端"""
-        from backend.src.apps.market_insight.insight_models.sarima import SarimaModel
+        from backend.src.apps.market_insight.infrastructure.models.sarima import SarimaModel
 
         model = SarimaModel()
         sarima_config = {

@@ -10,6 +10,7 @@
 
 import { ref, onBeforeUnmount } from 'vue'
 import { ElMessage } from '@/utils/element'
+import { API_PREFIX } from '@/config/app.config'
 import { useQuantExperimentStore } from '@/store/modules/quant-experiment'
 import { authFetch } from '@/utils/http/auth-fetch'
 import type { AiPipelinePayload, RunProgress, ExperimentStatus } from '../types'
@@ -109,7 +110,7 @@ export function useExperimentRun() {
   /** 尝试 SSE 监听实验进度 */
   function startSSE(experimentId: string) {
     // 构建 SSE URL（使用同源路径，浏览器自动携带 cookie）
-    const sseUrl = `/api/v1/experiment/${experimentId}/progress`
+    const sseUrl = `${API_PREFIX.EXPERIMENT}/${experimentId}/progress`
 
     try {
       eventSource = new EventSource(sseUrl)

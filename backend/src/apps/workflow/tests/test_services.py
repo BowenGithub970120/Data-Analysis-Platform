@@ -9,13 +9,9 @@ from __future__ import annotations
 from contextlib import contextmanager
 from unittest.mock import MagicMock, patch
 
-import pytest
-
 from backend.src.apps.workflow.infrastructure.workflow_service import (
     WorkflowService,
-    _per_user_running,
 )
-
 
 # ── 辅助：mock get_sync_session 上下文管理器 ─────────────────────────────────
 
@@ -494,7 +490,7 @@ class TestListWorkflowLogs:
         with mock_workflow_session() as session:
             mock_run = MagicMock()
             session.query.return_value.filter.return_value.first.return_value = mock_run
-            mock_query = MagicMock()
+            MagicMock()
             # Second query call for logs
             session.query.return_value.filter.return_value.order_by.return_value.count.return_value = 2
             session.query.return_value.filter.return_value.order_by.return_value.offset.return_value.limit.return_value.all.return_value = [

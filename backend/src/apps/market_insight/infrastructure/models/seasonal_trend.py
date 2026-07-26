@@ -174,7 +174,12 @@ class SeasonalTrendModel(BaseInsightModel):
         monthly_df: pd.DataFrame,
     ) -> float:
         # 季节趋势回归需要重建设计矩阵，委托给 _feature_forecast_step
-        from ...domain.models import _build_feature_design, _make_next_feature_row, _predict_with_coeffs, _safe_linear_fit
+        from ...domain.models import (
+            _build_feature_design,
+            _make_next_feature_row,
+            _predict_with_coeffs,
+            _safe_linear_fit,
+        )
 
         target_col = runtime_config.get("target_col", "total_import")
         horizon_df = pd.DataFrame(

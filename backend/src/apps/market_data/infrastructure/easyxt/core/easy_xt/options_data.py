@@ -17,7 +17,6 @@
 """
 
 import logging
-from typing import Optional
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +49,7 @@ class OptionsData:
     """期权数据接口（TDX / Eastmoney 数据源）"""
 
     def __init__(self):
-        self._tdx: Optional[object] = None
+        self._tdx: object | None = None
         self._tdx_connected = False
         self._init_tdx()
 
@@ -97,7 +96,7 @@ class OptionsData:
     # ── 合约列表 ─────────────────────────────────────────────────
     def get_list(
         self,
-        underlying: Optional[str] = None,
+        underlying: str | None = None,
         option_type: str = "ALL",
     ) -> list[dict]:
         """
@@ -122,7 +121,7 @@ class OptionsData:
             logger.error("[OptionsData] Eastmoney 获取列表失败: %s", e)
             return []
 
-    def _list_tdx(self, underlying: Optional[str], option_type: str) -> list[dict]:
+    def _list_tdx(self, underlying: str | None, option_type: str) -> list[dict]:
         """通过 TDX 获取期权合约列表"""
         # 期权在 TDX 中属于上海市场 (market=1)
         if not self._tdx:
@@ -155,7 +154,7 @@ class OptionsData:
                 result.append(parsed)
         return result
 
-    def _list_eastmoney(self, underlying: Optional[str], option_type: str) -> list[dict]:
+    def _list_eastmoney(self, underlying: str | None, option_type: str) -> list[dict]:
         """通过 Eastmoney HTTP 获取期权合约列表"""
         import requests
 
@@ -315,8 +314,8 @@ class OptionsData:
         symbol: str,
         period: str = "1d",
         count: int = 100,
-        start_date: Optional[str] = None,
-        end_date: Optional[str] = None,
+        start_date: str | None = None,
+        end_date: str | None = None,
     ) -> list[dict]:
         """
         获取期权历史 K 线。
@@ -345,7 +344,7 @@ class OptionsData:
 
     def _kline_tdx(
         self, symbol: str, period: str, count: int,
-        start_date: Optional[str], end_date: Optional[str],
+        start_date: str | None, end_date: str | None,
     ) -> list[dict]:
         """通过 TDX 获取期权 K 线"""
         from pytdx.params import TDXParams
@@ -388,7 +387,7 @@ class OptionsData:
 
     def _kline_eastmoney(
         self, symbol: str, period: str, count: int,
-        start_date: Optional[str], end_date: Optional[str],
+        start_date: str | None, end_date: str | None,
     ) -> list[dict]:
         """通过 Eastmoney HTTP 获取期权 K 线"""
         import requests

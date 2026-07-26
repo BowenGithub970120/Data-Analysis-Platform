@@ -98,8 +98,8 @@ def _start_monitor_scheduler() -> None:
 
         # 启动前清理残留的 running 状态（后端重启后旧进程已死，但 DB 里 running 仍为 1）
         with contextlib.suppress(Exception):
-            from beef_crawler.db_modules.monitor_db import reset_monitor_progress
             from beef_crawler.db_modules import get_conn
+            from beef_crawler.db_modules.monitor_db import reset_monitor_progress
 
             # 确保 monitor_progress 表存在（ORM init_all_tables 可能尚未执行）
             with get_conn() as conn:

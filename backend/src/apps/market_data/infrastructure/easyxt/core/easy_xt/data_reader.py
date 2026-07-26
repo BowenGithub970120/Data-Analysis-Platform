@@ -6,7 +6,6 @@ DuckDB数据读取器 — 与原始 data_api.py 完全兼容
 from __future__ import annotations
 
 import logging
-from typing import Optional
 
 logger = logging.getLogger(__name__)
 
@@ -78,7 +77,7 @@ class DuckDBDataReader:
             # 检查数据量
             count = self.conn.execute("SELECT COUNT(*) FROM stock_daily").fetchone()[0]
             if count == 0:
-                logger.info(f"[WARN] stock_daily 表存在但数据为空（0 条记录），请先下载日线数据")
+                logger.info("[WARN] stock_daily 表存在但数据为空（0 条记录），请先下载日线数据")
             else:
                 date_range = self.conn.execute(
                     "SELECT MIN(date), MAX(date), COUNT(DISTINCT stock_code) FROM stock_daily"
@@ -88,7 +87,7 @@ class DuckDBDataReader:
         except Exception as e:
             logger.warning(f"[WARN] 检查数据表失败: {e}")
 
-    def get_stock_list(self, limit: Optional[int] = None) -> list[str]:
+    def get_stock_list(self, limit: int | None = None) -> list[str]:
         """
         获取数据库中的股票列表
 
@@ -112,7 +111,7 @@ class DuckDBDataReader:
             logger.warning(f"[ERROR] 获取股票列表失败: {e}")
             return []
 
-    def get_market_data(self, stock_list: list[str], start_date: str, end_date: Optional[str] = None) -> pd.DataFrame:
+    def get_market_data(self, stock_list: list[str], start_date: str, end_date: str | None = None) -> pd.DataFrame:
         """
         批量读取市场数据
 
@@ -153,13 +152,13 @@ class DuckDBDataReader:
         except Exception as e:
             err_msg = str(e)
             if 'stock_daily' in err_msg and 'does not exist' in err_msg:
-                logger.warning(f"[ERROR] 数据查询失败: stock_daily 表不存在")
+                logger.warning("[ERROR] 数据查询失败: stock_daily 表不存在")
                 logger.info("        请先下载日线数据: python run_gui.py → Tushare下载 → 勾选「日线行情」")
             else:
                 logger.warning(f"[ERROR] 数据查询失败: {e}")
             return pd.DataFrame()
 
-    def get_stock_info(self, stock_code: str) -> Optional[dict]:
+    def get_stock_info(self, stock_code: str) -> dict | None:
         """
         获取股票基本信息
 

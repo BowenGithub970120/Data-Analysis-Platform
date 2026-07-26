@@ -141,7 +141,6 @@ async def main():
                             continue
 
                         # --- API 请求（带重试）---
-                        success = False
                         for attempt in range(1, MAX_RETRIES + 1):
                             try:
                                 period_str = f"{yr}-{mo:02d}"

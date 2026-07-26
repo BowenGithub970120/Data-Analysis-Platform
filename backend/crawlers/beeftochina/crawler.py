@@ -72,7 +72,6 @@ class HumanLike:
 
     def sleep(self, base: float, pct: float = 0.30):
         """带随机抖动的 sleep"""
-        import time
         time.sleep(self.jitter(base, pct))
 
 

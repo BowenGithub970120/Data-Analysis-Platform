@@ -7,6 +7,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from backend.core.auth import get_current_user
 from backend.core.permissions import require_perm
 
+# 创建路由器
+from backend.src.apps import ROUTER_PREFIX
+
 from ..application.command_handlers import (
     CategoryCommandHandler,
     ContactCommandHandler,
@@ -52,9 +55,6 @@ from .schemas import (
     CustomerCreate,
     CustomerUpdate,
 )
-
-# 创建路由器
-from backend.src.apps import ROUTER_PREFIX
 
 router = APIRouter(prefix=f"{ROUTER_PREFIX}/crm", tags=["CRM 客户管理"])
 

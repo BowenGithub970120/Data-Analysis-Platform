@@ -19,7 +19,6 @@ from backend.src.apps.backtest.application.commands import (
     OptimizeBacktestCommand,
     RunBacktestCommand,
 )
-from backend.src.apps.backtest.application.query_handlers import BacktestQueryHandler
 from backend.src.apps.backtest.application.queries import (
     CompareBacktestsQuery,
     GetBacktestEquityCurveQuery,
@@ -27,9 +26,9 @@ from backend.src.apps.backtest.application.queries import (
     GetBacktestTradesQuery,
     ListBacktestsQuery,
 )
+from backend.src.apps.backtest.application.query_handlers import BacktestQueryHandler
 from backend.src.apps.backtest.domain.entities import Backtest, BacktestStatus
 from backend.src.apps.backtest.domain.services import BacktestService
-
 
 # ══════════════════════════════════════════════════════════════════════════════
 # 命令对象测试

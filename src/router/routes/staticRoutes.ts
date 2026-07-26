@@ -49,6 +49,13 @@ export const staticRoutes: AppRouteRecordRaw[] = [
     component: () => import('@views/auth/privacy-policy/index.vue'),
     meta: { title: '隐私政策', isHideTab: true }
   },
+  // Chunk 加载失败错误提示页面（路由懒加载失败时的降级页面）
+  {
+    path: '/chunk-error',
+    name: 'ChunkLoadError',
+    component: () => import('@views/error/ChunkLoadError.vue'),
+    meta: { title: '页面加载失败', isHide: true, isHideTab: true }
+  },
   {
     path: '/403',
     name: 'Exception403',

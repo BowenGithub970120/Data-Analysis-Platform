@@ -53,7 +53,10 @@ class TestConditionOrder:
 
     def test_condition_order_init(self):
         """测试条件单初始化"""
-        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import ConditionOrder, ConditionType
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import (
+            ConditionOrder,
+            ConditionType,
+        )
 
         order = ConditionOrder(
             symbol="000001.SZ", condition_type=ConditionType.STOP_LOSS.value, trigger_price=10.0, volume=1000
@@ -68,7 +71,10 @@ class TestConditionOrder:
 
     def test_condition_order_to_dict(self):
         """测试条件单转字典"""
-        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import ConditionOrder, ConditionType
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import (
+            ConditionOrder,
+            ConditionType,
+        )
 
         order = ConditionOrder(
             symbol="000001.SZ", condition_type=ConditionType.STOP_LOSS.value, trigger_price=10.0, volume=1000
@@ -82,7 +88,10 @@ class TestConditionOrder:
 
     def test_condition_order_with_trailing(self):
         """测试追踪止损条件单"""
-        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import ConditionOrder, ConditionType
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import (
+            ConditionOrder,
+            ConditionType,
+        )
 
         order = ConditionOrder(
             symbol="000001.SZ",

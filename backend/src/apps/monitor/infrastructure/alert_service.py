@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import logging
 
-from backend.src.apps.monitor.infrastructure.alert_engine.rule_evaluator import RuleEvaluator
 from backend.repositories.alert_repository import AlertRepository
+from backend.src.apps.monitor.infrastructure.alert_engine.rule_evaluator import RuleEvaluator
 
 logger = logging.getLogger(__name__)
 

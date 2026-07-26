@@ -7,6 +7,7 @@
 厂号清洗: 按产地对照 CIFER 注册表规范化，自动提取品牌，多厂号拆行
 """
 import logging
+
 logger = logging.getLogger(__name__)
 
 
@@ -15,12 +16,12 @@ import json
 import logging
 import os
 import re
-
-from backend.core.masking import mask_phone
 import sqlite3
 import sys
 from datetime import datetime
 from pathlib import Path
+
+from backend.core.masking import mask_phone
 
 # 共享反爬模块
 from backend.crawlers.anti_crawl import (

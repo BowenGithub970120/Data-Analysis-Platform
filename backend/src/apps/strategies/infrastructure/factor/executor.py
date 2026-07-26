@@ -186,7 +186,9 @@ def register_custom_factor(name: str, code: str, code_type: str) -> None:
             category = "custom"
 
             def compute(self, df: pd.DataFrame) -> pd.Series:
-                from backend.src.apps.strategies.infrastructure.factor_engine.generate.formula_engine import FormulaEngine
+                from backend.src.apps.strategies.infrastructure.factor_engine.generate.formula_engine import (
+                    FormulaEngine,
+                )
 
                 engine = FormulaEngine()
                 return engine.eval(df, self._formula)

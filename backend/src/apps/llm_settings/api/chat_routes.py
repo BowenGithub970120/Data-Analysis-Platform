@@ -4,7 +4,7 @@ import json as _json
 import logging
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -12,9 +12,9 @@ from sqlalchemy import select
 from backend.core.permissions import require_perm_async
 from backend.db.engine import SessionLocal
 from backend.db.models.llm_provider import LLMProvider
+from backend.src.apps import ROUTER_PREFIX
 from backend.src.shared.common import DECRYPT_FAILED_MSG as _DECRYPT_FAILED_MSG
 from backend.src.shared.common import decrypt_api_key
-from backend.src.apps import ROUTER_PREFIX
 
 from ._shared import _api_url
 

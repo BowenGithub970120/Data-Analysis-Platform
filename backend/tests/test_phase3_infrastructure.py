@@ -310,10 +310,12 @@ class TestRequestTimingMiddleware:
         # 验证指标存在（通过 /metrics 端点不会自动生效，检查计数器）
 
         # 从默认 registry 采样
+        # 注意: prometheus_client 会将 Counter 名字的 _total 后缀从 metric.name 中去除，
+        # 但 sample.name 仍然保留 _total 后缀。
         metrics_text = ""
         for metric in REGISTRY.collect():
-            if metric.name == "app_request_count_total":
-                for sample in metric.samples:
+            for sample in metric.samples:
+                if "app_request_count" in sample.name:
                     metrics_text += f"{sample.name}{sample.labels} = {sample.value}\n"
 
         # 验证至少收集到了指标（不检查具体值，确保指标基础设施正常工作）

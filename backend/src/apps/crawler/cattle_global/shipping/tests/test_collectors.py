@@ -1,6 +1,6 @@
 """Shipping Collector 单元测试。
 
-测试 5 个 Collector 的编排逻辑：
+测试 6 个 Collector 的编排逻辑：
 - 验证 source_name, source_type, _TABLES 设置正确
 - 验证 _fetch_external() 正确委托给 adapter
 - 验证 COLLECTOR_REGISTRY 注册完整性
@@ -31,15 +31,15 @@ from backend.src.apps.crawler.cattle_global.shipping.infrastructure.collectors.s
 class TestCollectorRegistry:
     """COLLECTOR_REGISTRY 注册完整性验证。"""
 
-    def test_all_5_shipping_collectors_registered(self) -> None:
-        """所有 5 个 shipping 采集器应在 COLLECTOR_REGISTRY 中。"""
-        expected = {"cicfi", "scfi", "ccfi", "bdi", "bdti"}
+    def test_all_6_shipping_collectors_registered(self) -> None:
+        """所有 6 个 shipping 采集器应在 COLLECTOR_REGISTRY 中。"""
+        expected = {"cicfi", "scfi", "ccfi", "bdi", "bdti", "wci"}
         registered = set(COLLECTOR_REGISTRY.keys())
         assert registered == expected, f"Expected {expected}, got {registered}"
 
     def test_all_collectors_subclass_base(self) -> None:
         """所有注册的 shipping 采集器应是 BaseCollector 的子类。"""
-        for name in ["cicfi", "scfi", "ccfi", "bdi", "bdti"]:
+        for name in ["cicfi", "scfi", "ccfi", "bdi", "bdti", "wci"]:
             collector_cls = COLLECTOR_REGISTRY[name]
             assert issubclass(collector_cls, BaseCollector), (
                 f"{name} collector is not a BaseCollector subclass"

@@ -194,7 +194,9 @@ class UnifiedFactorRegistry:
         这些因子通过元数据注册，由 FormulaEngine 按公式计算。
         """
         try:
-            from backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors.metadata import ALL_FACTORS_METADATA
+            from backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors.metadata import (
+                ALL_FACTORS_METADATA,
+            )
 
             all_meta: dict[str, dict] = ALL_FACTORS_METADATA
             for key, info in all_meta.items():
@@ -264,7 +266,9 @@ class UnifiedFactorRegistry:
         # ② 公式模式（FormulaEngine）
         if meta.formula and meta.code_type == "公式":
             try:
-                from backend.src.apps.strategies.infrastructure.factor_engine.generate.formula_engine import FormulaEngine
+                from backend.src.apps.strategies.infrastructure.factor_engine.generate.formula_engine import (
+                    FormulaEngine,
+                )
 
                 engine = FormulaEngine()
                 result = engine.eval(df, meta.formula)
@@ -331,7 +335,9 @@ class UnifiedFactorRegistry:
         # ③ 用户自定义（DB）
         try:
             from backend.db.engine import get_sync_session
-            from backend.src.apps.strategies.infrastructure.factor_engine.models.factor_definition import FactorDefinition
+            from backend.src.apps.strategies.infrastructure.factor_engine.models.factor_definition import (
+                FactorDefinition,
+            )
 
             with get_sync_session() as session:
                 row = session.query(FactorDefinition).filter(FactorDefinition.name == factor_name).first()
@@ -339,7 +345,9 @@ class UnifiedFactorRegistry:
                     code = row.code or ""
                     code_type = row.code_type or "公式"
                     if code_type == "公式" and code:
-                        from backend.src.apps.strategies.infrastructure.factor_engine.generate.formula_engine import FormulaEngine
+                        from backend.src.apps.strategies.infrastructure.factor_engine.generate.formula_engine import (
+                            FormulaEngine,
+                        )
 
                         engine = FormulaEngine()
                         result = engine.eval(df, code)

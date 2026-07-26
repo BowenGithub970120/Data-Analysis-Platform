@@ -18,8 +18,9 @@ from datetime import datetime
 from typing import Any
 
 import httpx
-from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 from bs4 import BeautifulSoup
+
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
 

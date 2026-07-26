@@ -11,8 +11,6 @@ Crawler Domain Services 覆盖率测试
 
 from datetime import datetime
 
-import pytest
-
 
 class TestArticleFilterService:
     """文章过滤服务测试"""

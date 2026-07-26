@@ -15,7 +15,7 @@ import asyncio
 import json
 import threading
 import time
-from unittest.mock import MagicMock, PropertyMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -25,7 +25,6 @@ from backend.core.cache import (
     MemoryCache,
     RedisCache,
 )
-
 
 # ══════════════════════════════════════════════════════════════════════════════
 # CACHE_TTL_PROFILES 分级配置测试
@@ -659,6 +658,14 @@ class TestCacheManagerNamespace:
 class TestAsyncCachedDecorator:
     """async_cached 异步缓存装饰器测试"""
 
+    @pytest.fixture(autouse=True)
+    def _event_loop(self):
+        """为每个测试创建独立的事件循环，兼容 Python 3.10+"""
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        yield loop
+        loop.close()
+
     def test_async_cached_caches_result(self):
         """异步函数结果被缓存"""
         cm = CacheManager(config={"cache": {"enable_cache": True}})
@@ -671,13 +678,14 @@ class TestAsyncCachedDecorator:
             call_count += 1
             return f"result_{key}"
 
+        loop = asyncio.get_event_loop()
         # 第一次调用
-        result1 = asyncio.get_event_loop().run_until_complete(async_func(key="test"))
+        result1 = loop.run_until_complete(async_func(key="test"))
         assert result1 == "result_test"
         assert call_count == 1
 
         # 第二次调用（缓存命中）
-        result2 = asyncio.get_event_loop().run_until_complete(async_func(key="test"))
+        result2 = loop.run_until_complete(async_func(key="test"))
         assert result2 == "result_test"
         assert call_count == 1  # 未增加
 
@@ -693,8 +701,9 @@ class TestAsyncCachedDecorator:
             call_count += 1
             return f"result_{param}"
 
-        r1 = asyncio.get_event_loop().run_until_complete(async_func(param="a"))
-        r2 = asyncio.get_event_loop().run_until_complete(async_func(param="b"))
+        loop = asyncio.get_event_loop()
+        r1 = loop.run_until_complete(async_func(param="a"))
+        r2 = loop.run_until_complete(async_func(param="b"))
         assert r1 == "result_a"
         assert r2 == "result_b"
         assert call_count == 2
@@ -711,8 +720,9 @@ class TestAsyncCachedDecorator:
             call_count += 1
             return f"result_{key}"
 
-        r1 = asyncio.get_event_loop().run_until_complete(async_func(key="test"))
-        r2 = asyncio.get_event_loop().run_until_complete(async_func(key="test"))
+        loop = asyncio.get_event_loop()
+        loop.run_until_complete(async_func(key="test"))
+        loop.run_until_complete(async_func(key="test"))
         assert call_count == 2  # 每次都执行
 
     def test_async_cached_preserves_metadata(self):
@@ -739,8 +749,9 @@ class TestAsyncCachedDecorator:
             call_count += 1
             return 42
 
-        r1 = asyncio.get_event_loop().run_until_complete(some_async_func())
-        r2 = asyncio.get_event_loop().run_until_complete(some_async_func())
+        loop = asyncio.get_event_loop()
+        r1 = loop.run_until_complete(some_async_func())
+        r2 = loop.run_until_complete(some_async_func())
         assert r1 == 42
         assert r2 == 42
         assert call_count == 1
@@ -757,8 +768,9 @@ class TestAsyncCachedDecorator:
             call_count += 1
             return None
 
-        asyncio.get_event_loop().run_until_complete(returns_none_async(key="test"))
-        asyncio.get_event_loop().run_until_complete(returns_none_async(key="test"))
+        loop = asyncio.get_event_loop()
+        loop.run_until_complete(returns_none_async(key="test"))
+        loop.run_until_complete(returns_none_async(key="test"))
         assert call_count == 2  # None 不被缓存
 
 

@@ -10,6 +10,7 @@
     python backend/scripts/init_shipping_db.py
 """
 import logging
+
 logger = logging.getLogger(__name__)
 
 

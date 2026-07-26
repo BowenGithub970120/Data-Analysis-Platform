@@ -8,12 +8,9 @@ from __future__ import annotations
 import importlib
 import logging
 import os
-from datetime import datetime
-from typing import Any, Callable
+from typing import Any
 
 import pandas as pd
-
-from backend.src.apps.market_data.infrastructure.easyxt.core.exceptions import EasyXTConnectionError, EasyXTDataError
 
 logger = logging.getLogger(__name__)
 

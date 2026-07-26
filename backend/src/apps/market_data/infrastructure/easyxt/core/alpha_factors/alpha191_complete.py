@@ -142,7 +142,9 @@ def create_alpha_factor_class(alpha_num: int, category: str = "mixed"):
         @property
         def description(self) -> str:
             try:
-                from backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors.factor_metadata import ALPHA191_METADATA  # noqa: E402
+                from backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors.factor_metadata import (
+                    ALPHA191_METADATA,  # noqa: E402
+                )
 
                 meta = ALPHA191_METADATA.get(f"alpha{self._alpha_num:03d}", {})
                 return meta.get("description", "")
@@ -153,7 +155,9 @@ def create_alpha_factor_class(alpha_num: int, category: str = "mixed"):
         @property
         def formula(self) -> str:
             try:
-                from backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors.factor_metadata import ALPHA191_METADATA  # noqa: E402
+                from backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors.factor_metadata import (
+                    ALPHA191_METADATA,  # noqa: E402
+                )
 
                 meta = ALPHA191_METADATA.get(f"alpha{self._alpha_num:03d}", {})
                 return meta.get("formula", "")

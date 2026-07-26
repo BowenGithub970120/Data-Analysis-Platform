@@ -7,11 +7,15 @@ vi.mock('@/api/market/market-data', () => ({
 vi.mock('@/api/beef/beefo-data', () => ({
   getBeefoChinaProducts: vi.fn().mockResolvedValue({ data: [{ date: '2025-01-01', 价格: 38.5 }] })
 }))
-vi.mock('@/api/other/mooket-data', () => ({
-  getMooketPrices: vi
+// 修正：适配器实际从 @/api/market/market-price 导入 getMarketPrices，
+// 从 @/api/market/macro-data 导入 getMacroData（而非旧路径 @/api/other/mooket-data）
+vi.mock('@/api/market/market-price', () => ({
+  getMarketPrices: vi
     .fn()
-    .mockResolvedValue({ data: [{ date: '2025-01-01', spot_price: 42.3, currency_type: 'USD' }] }),
-  getMooketMacroData: vi
+    .mockResolvedValue({ data: [{ date: '2025-01-01', price: 42.3, currency_type: 'USD' }] })
+}))
+vi.mock('@/api/market/macro-data', () => ({
+  getMacroData: vi
     .fn()
     .mockResolvedValue({ data: [{ date: '2025-01-01', metric_value: 105.2, unit: '万吨' }] })
 }))
@@ -253,10 +257,10 @@ describe('adapter accessor functions', () => {
       expect(adapter.getDate({})).toBe('')
     })
 
-    it('should get price from spot_price or 价格', () => {
-      expect(adapter.getPrice({ spot_price: 42.3 })).toBe(42.3)
+    it('should get price from price or 价格', () => {
+      expect(adapter.getPrice({ price: 42.3 })).toBe(42.3)
       expect(adapter.getPrice({ 价格: 38.0 })).toBe(38.0)
-      expect(adapter.getPrice({ spot_price: 42.3, 价格: 38.0 })).toBe(42.3) // spot_price first
+      expect(adapter.getPrice({ price: 42.3, 价格: 38.0 })).toBe(42.3) // price first
       expect(adapter.getPrice({})).toBe(0)
     })
 
@@ -275,7 +279,7 @@ describe('adapter accessor functions', () => {
     it('should load data via API', async () => {
       const result = await adapter.loadData({})
       expect(result.data).toHaveLength(1)
-      expect(result.data[0].spot_price).toBe(42.3)
+      expect(result.data[0].price).toBe(42.3)
     })
   })
 

@@ -4,6 +4,7 @@
  */
 import { ref } from 'vue'
 import { ElMessage } from '@/utils/element'
+import { API_PREFIX } from '@/config/app.config'
 import {
   getMarketInsightReport,
   getTrainingProgress,
@@ -186,7 +187,7 @@ export function runTraining(refreshCharts: () => Promise<void>): () => Promise<v
         /^https?:/,
         window.location.protocol === 'https:' ? 'wss:' : 'ws:'
       )
-      return `${wsBase}/api/v1/market-insight/ws/training-progress`
+      return `${wsBase}${API_PREFIX.MARKET_INSIGHT}/ws/training-progress`
     }
 
     const getAuthToken = async (): Promise<string | null> => {

@@ -2,14 +2,10 @@
 
 从 test_backtrader_misc_boost.py 拆分而来（原文件 2489 行，按功能模块拆分）。
 """
-import asyncio
 import logging
-from datetime import datetime
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-import numpy as np
-import pandas as pd
 import pytest
 
 logger = logging.getLogger(__name__)

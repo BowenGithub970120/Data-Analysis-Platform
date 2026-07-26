@@ -18,10 +18,10 @@ import pandas as pd
 from pydantic import BaseModel, Field, field_validator
 
 from backend.src.apps.strategies.infrastructure.factor_engine.analysis import FactorAnalyzer
-from backend.src.apps.workflow.infrastructure.nodes._factor_utils import detect_factor_cols
 from backend.src.apps.workflow.infrastructure.engine.base_node import BaseWorkNode
 from backend.src.apps.workflow.infrastructure.engine.ui_control import ui
 from backend.src.apps.workflow.infrastructure.engine.work_node_registry import work_node
+from backend.src.apps.workflow.infrastructure.nodes._factor_utils import detect_factor_cols
 
 logger = logging.getLogger(__name__)
 

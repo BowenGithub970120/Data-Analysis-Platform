@@ -45,7 +45,7 @@ class TestLjungBoxTest:
             # 这里直接验证 fallback 逻辑的输出结构
             import types
 
-            diag_path = Path(__file__).resolve().parent.parent / "services" / "analysis_engine" / "diagnostics.py"
+            diag_path = Path(__file__).resolve().parent.parent / "src" / "apps" / "market_insight" / "infrastructure" / "analysis_engine" / "diagnostics.py"
             with open(diag_path, encoding="utf-8") as _f:
                 code = _f.read()
             mod = types.ModuleType("diag_fallback_test")

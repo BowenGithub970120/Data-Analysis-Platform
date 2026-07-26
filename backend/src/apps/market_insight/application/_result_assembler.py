@@ -17,6 +17,17 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from ..domain.constants import (
+    BOTTOM_UP_COUNTRY_LABELS,
+    COUNTRY_CONFIG,
+    COUNTRY_LABELS,
+    DEFAULT_RUNTIME_CONFIG,
+    ModelResult,
+    SeriesDiagnostics,
+    TopDownBenchmarkResult,
+    _json_safe,
+)
+from ..domain.models import get_last_failed_models
 from ..infrastructure.builders.chart_builder import (
     build_country_line_rows,
     build_default_backcast_targets,
@@ -30,17 +41,6 @@ from ..infrastructure.builders.table_builder import (
     build_forecast_breakdown_rows,
     build_history_table,
 )
-from ..domain.constants import (
-    BOTTOM_UP_COUNTRY_LABELS,
-    COUNTRY_CONFIG,
-    COUNTRY_LABELS,
-    DEFAULT_RUNTIME_CONFIG,
-    ModelResult,
-    SeriesDiagnostics,
-    TopDownBenchmarkResult,
-    _json_safe,
-)
-from ..domain.models import get_last_failed_models
 from ..infrastructure.performance_logger import log_performance_async
 from .reconciliation import run_all_reconciliations
 
@@ -211,7 +211,9 @@ def _build_forecast_interval(
         "confidence_level": confidence_level,
     }
     try:
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics import bootstrap_residuals as _bs_residuals
+        from backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics import (
+            bootstrap_residuals as _bs_residuals,
+        )
 
         _residuals_list: list[float] = []
         for _cr in bu_result.country_results.values():

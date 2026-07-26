@@ -20,8 +20,9 @@ EasyXT 数据 API 封装
 
 import logging
 import os
+from collections.abc import Callable
 from datetime import datetime
-from typing import Any, Callable
+from typing import Any
 
 import pandas as pd
 
@@ -35,7 +36,12 @@ from backend.src.apps.market_data.infrastructure.easyxt.core.data_api_utils impo
     to_ohlcv_dataframe,
 )
 from backend.src.apps.market_data.infrastructure.easyxt.core.exceptions import EasyXTConnectionError, EasyXTDataError
-from backend.src.apps.market_data.infrastructure.easyxt.core.utils import clean_market_data, format_symbol, parse_period, safe_float
+from backend.src.apps.market_data.infrastructure.easyxt.core.utils import (
+    clean_market_data,
+    format_symbol,
+    parse_period,
+    safe_float,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -73,7 +79,9 @@ if _XQSHARE_AVAILABLE:
 # ── easy_xt 适配层可用性检测 ──────────────────────────────────────────────────
 _EASY_XT_AVAILABLE = False
 try:
-    from backend.src.apps.market_data.infrastructure.easyxt.core.easy_xt_adapter import is_available as _easy_xt_is_available
+    from backend.src.apps.market_data.infrastructure.easyxt.core.easy_xt_adapter import (
+        is_available as _easy_xt_is_available,
+    )
 
     _EASY_XT_AVAILABLE = _easy_xt_is_available()
 except ImportError:
@@ -768,7 +776,9 @@ class DataAPI:
         通过 easy_xt_adapter → easy_xt.futures_data，adapter 内部自带 akshare fallback。
         """
         try:
-            from backend.src.apps.market_data.infrastructure.easyxt.core.easy_xt_adapter._futures import get_futures_list as _get
+            from backend.src.apps.market_data.infrastructure.easyxt.core.easy_xt_adapter._futures import (
+                get_futures_list as _get,
+            )
 
             return _get(category)
         except Exception as e:
@@ -781,7 +791,9 @@ class DataAPI:
         通过 easy_xt_adapter → easy_xt.futures_data，adapter 内部自带 akshare fallback。
         """
         try:
-            from backend.src.apps.market_data.infrastructure.easyxt.core.easy_xt_adapter._futures import get_futures_quote as _get
+            from backend.src.apps.market_data.infrastructure.easyxt.core.easy_xt_adapter._futures import (
+                get_futures_quote as _get,
+            )
 
             return _get(symbols)
         except Exception as e:
@@ -801,7 +813,9 @@ class DataAPI:
         通过 easy_xt_adapter → easy_xt.futures_data，adapter 内部自带 akshare fallback。
         """
         try:
-            from backend.src.apps.market_data.infrastructure.easyxt.core.easy_xt_adapter._futures import get_futures_kline as _get
+            from backend.src.apps.market_data.infrastructure.easyxt.core.easy_xt_adapter._futures import (
+                get_futures_kline as _get,
+            )
 
             return _get(symbol, period, count, start_date, end_date)
         except Exception as e:
@@ -818,7 +832,9 @@ class DataAPI:
         优先通过 easy_xt_adapter → easy_xt.options_data。
         """
         try:
-            from backend.src.apps.market_data.infrastructure.easyxt.core.easy_xt_adapter._options import get_option_underlying_list as _get
+            from backend.src.apps.market_data.infrastructure.easyxt.core.easy_xt_adapter._options import (
+                get_option_underlying_list as _get,
+            )
 
             return _get()
         except Exception as e:
@@ -835,7 +851,9 @@ class DataAPI:
         dedate 用于到期月过滤（透传到结果过滤）。
         """
         try:
-            from backend.src.apps.market_data.infrastructure.easyxt.core.easy_xt_adapter._options import get_option_list as _get
+            from backend.src.apps.market_data.infrastructure.easyxt.core.easy_xt_adapter._options import (
+                get_option_list as _get,
+            )
 
             results = _get(underlying, opt_type)
             if dedate and results:
@@ -851,7 +869,9 @@ class DataAPI:
         优先通过 easy_xt_adapter → easy_xt.options_data。
         """
         try:
-            from backend.src.apps.market_data.infrastructure.easyxt.core.easy_xt_adapter._options import get_option_quote as _get
+            from backend.src.apps.market_data.infrastructure.easyxt.core.easy_xt_adapter._options import (
+                get_option_quote as _get,
+            )
 
             return _get(symbols)
         except Exception as e:
@@ -871,7 +891,9 @@ class DataAPI:
         优先通过 easy_xt_adapter → easy_xt.options_data。
         """
         try:
-            from backend.src.apps.market_data.infrastructure.easyxt.core.easy_xt_adapter._options import get_option_kline as _get
+            from backend.src.apps.market_data.infrastructure.easyxt.core.easy_xt_adapter._options import (
+                get_option_kline as _get,
+            )
 
             return _get(symbol, period, count, start_date, end_date)
         except Exception as e:

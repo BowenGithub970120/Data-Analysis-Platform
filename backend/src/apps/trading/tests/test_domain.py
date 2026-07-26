@@ -8,9 +8,7 @@
 - infrastructure/repositories.py (InMemory 仓储实现)
 """
 
-from datetime import datetime
 from decimal import Decimal
-from unittest.mock import MagicMock
 
 import pytest
 
@@ -35,7 +33,6 @@ from backend.src.apps.trading.infrastructure.repositories import (
     InMemoryOrderRepository,
     InMemoryPositionRepository,
 )
-
 
 # ══════════════════════════════════════════════════════════════════════════════
 # 枚举测试

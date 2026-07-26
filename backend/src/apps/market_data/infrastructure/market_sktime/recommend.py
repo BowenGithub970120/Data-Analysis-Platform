@@ -12,7 +12,11 @@ from typing import Any
 
 import pandas as pd
 
-from backend.src.apps.market_data.infrastructure.market_sktime.registry import LATEST_PREPROCESS, MODEL_REGISTRY, PREDICTION_REGISTRY
+from backend.src.apps.market_data.infrastructure.market_sktime.registry import (
+    LATEST_PREPROCESS,
+    MODEL_REGISTRY,
+    PREDICTION_REGISTRY,
+)
 from backend.src.apps.market_data.infrastructure.sktime_integration.registry import sktime_registry
 
 logger = logging.getLogger(__name__)

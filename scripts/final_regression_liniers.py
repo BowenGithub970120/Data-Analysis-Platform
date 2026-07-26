@@ -146,11 +146,11 @@ async def main():
         issues.append(f"Collection had {result['errors']} errors")
 
     if issues:
-        print(f"❌ IS_PASS: NO")
+        print("❌ IS_PASS: NO")
         for i in issues:
             print(f"   → {i}")
     else:
-        print(f"✅ IS_PASS: YES — All checks passed")
+        print("✅ IS_PASS: YES — All checks passed")
         print(f"   Collected {count} rows, fetch_state OK")
 
 

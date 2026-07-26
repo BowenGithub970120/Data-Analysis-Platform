@@ -8,6 +8,7 @@
 from fastapi import APIRouter, HTTPException
 
 from backend.core.permissions import require_perm_async
+from backend.src.apps import ROUTER_PREFIX
 
 from ..application.command_handlers import CrawlTaskCommandHandler
 from ..application.commands import (
@@ -19,8 +20,6 @@ from ..application.queries import GetCrawlTasksQuery
 from ..application.query_handlers import CrawlTaskQueryHandler
 from . import controllers as _ctrl
 from .schemas import CrawlTaskCreateRequest, CrawlTaskListResponse, CrawlTaskStatusUpdateRequest
-
-from backend.src.apps import ROUTER_PREFIX
 
 router = APIRouter(prefix=f"{ROUTER_PREFIX}/crawler", tags=["爬虫管理"])
 

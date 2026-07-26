@@ -1190,7 +1190,7 @@ class TestMarketDataV2Router:
     def test_get_distinct_field(self, client):
         c, svc = client
         svc.get_distinct_field.return_value = {"success": True, "data": ["A", "B"]}
-        resp = c.get("/api/v1/market-data/distinct/category")
+        resp = c.get("/api/v1/market-data/distinct/产品分类")
         assert resp.status_code == 200
 
     def test_get_statistics(self, client):
@@ -1354,7 +1354,7 @@ class TestMarketInsightRouter:
 
     def test_get_models(self, client):
         c, svc = client
-        with patch("backend.src.apps.market_insight.registry.insight_registry") as reg:
+        with patch("backend.src.apps.market_insight.domain.registry.insight_registry") as reg:
             reg.autodiscover = MagicMock()
             reg.list_models.return_value = []
             resp = c.get("/api/v1/market-insight/models")
@@ -1363,7 +1363,7 @@ class TestMarketInsightRouter:
 
     def test_get_model_schema(self, client):
         c, svc = client
-        with patch("backend.src.apps.market_insight.registry.insight_registry") as reg:
+        with patch("backend.src.apps.market_insight.domain.registry.insight_registry") as reg:
             reg.autodiscover = MagicMock()
             reg.get_schema.return_value = {"params": []}
             resp = c.get("/api/v1/market-insight/models/prophet/schema")
@@ -1371,7 +1371,7 @@ class TestMarketInsightRouter:
 
     def test_get_model_schema_not_found(self, client):
         c, svc = client
-        with patch("backend.src.apps.market_insight.registry.insight_registry") as reg:
+        with patch("backend.src.apps.market_insight.domain.registry.insight_registry") as reg:
             reg.autodiscover = MagicMock()
             reg.get_schema.side_effect = KeyError("not found")
             resp = c.get("/api/v1/market-insight/models/nonexistent/schema")
@@ -1431,7 +1431,7 @@ class TestMarketInsightRouter:
         resp = c.get("/api/v1/market-insight/source-config")
         assert resp.status_code == 200
         body = resp.json()
-        assert body["data"]["target_col"] == "total"
+        assert body["data"]["last_synced_at"] == "2025-01-01"
 
     def test_get_source_config_exception(self, client):
         c, svc = client

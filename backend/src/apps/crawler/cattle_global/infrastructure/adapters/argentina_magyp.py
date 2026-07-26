@@ -23,10 +23,10 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
-
 import aiohttp
 import pandas as pd
+
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
 

@@ -19,7 +19,6 @@ from backend.src.apps.trading.infrastructure.repositories import (
     InMemoryPositionRepository,
 )
 
-
 # ══════════════════════════════════════════════════════════════════════════════
 # 文本修复辅助函数测试
 # ══════════════════════════════════════════════════════════════════════════════
@@ -429,7 +428,17 @@ class TestGetAllEngineMetrics:
 
     def test_with_mock_engine(self):
         """有 mock 引擎时返回指标"""
+        import sys
+
         original_engines = pts._engines.copy()
+        # 保存并清理被 test_services_trade_boost 污染的 sys.modules 条目，
+        # 确保 get_all_engine_metrics 内的 isinstance 检查使用真实的 PortfolioManager
+        # （test_services_trade_boost 在模块级将 paper_trade_engine 替换为 MagicMock，
+        #  其 PortfolioManager 没有 total_equity 属性，导致 AttributeError）
+        _saved_pte_modules = {}
+        for _key in list(sys.modules.keys()):
+            if "paper_trade_engine" in _key:
+                _saved_pte_modules[_key] = sys.modules.pop(_key)
         try:
             # 使用真实的 PortfolioManager 实例（get_all_engine_metrics 会做 isinstance 检查）
             from backend.src.apps.trading.infrastructure.paper_trade_engine import PortfolioManager
@@ -454,6 +463,8 @@ class TestGetAllEngineMetrics:
         finally:
             pts._engines.clear()
             pts._engines.update(original_engines)
+            # 恢复 sys.modules，避免影响后续测试
+            sys.modules.update(_saved_pte_modules)
 
 
 class TestGetMetric:
@@ -567,7 +578,7 @@ class TestCreateAccount:
 
         mock_db.refresh = MagicMock(side_effect=mock_refresh)
 
-        result = pts.create_account(
+        pts.create_account(
             user_id="user-001",
             name="新账户",
             initial_cash=100000.0,

@@ -8,6 +8,7 @@
 from fastapi import APIRouter, HTTPException
 
 from backend.core.permissions import require_perm_async
+from backend.src.apps import ROUTER_PREFIX
 
 from ..application.command_handlers import DataSourceCommandHandler
 from ..application.commands import (
@@ -21,8 +22,6 @@ from ..application.queries import GetDataSourcesQuery
 from ..application.query_handlers import DataSourceQueryHandler
 from . import controllers as _ctrl
 from .schemas import DataSourceCreateRequest, DataSourceListResponse, DataSourceUpdateRequest
-
-from backend.src.apps import ROUTER_PREFIX
 
 router = APIRouter(prefix=f"{ROUTER_PREFIX}/crawler", tags=["爬虫管理"])
 

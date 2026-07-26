@@ -387,7 +387,9 @@ class TestLogsRepositoryWithTempDB(unittest.TestCase):
         self._insert_login_log({"user_email": "target@example.com"})
         self._insert_login_log({"user_email": "other@example.com"})
 
-        logs, total = self.repo.list_login_logs(user_email="target")
+        # list_login_logs 对 user_email 做 SHA-256 哈希后精确匹配，
+        # 因此需要传入完整邮箱地址而非部分关键字。
+        logs, total = self.repo.list_login_logs(user_email="target@example.com")
         assert total == 1
 
     def test_list_login_logs_filter_by_ip(self):

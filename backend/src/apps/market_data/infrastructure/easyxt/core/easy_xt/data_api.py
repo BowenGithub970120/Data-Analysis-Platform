@@ -17,14 +17,14 @@ xtdata.download_history_data2() 和 download_history_data() 方法在并发调�
 这样可以确保即使在并发场景下，也能正常工作，不会导致卡死。
 """
 import logging
+
 logger = logging.getLogger(__name__)
 
+import logging
 import os
 import sys
 import threading  # 添加线程锁支持
-import logging
 from datetime import datetime, timedelta
-from typing import Optional, Union
 
 logger = logging.getLogger(__name__)
 
@@ -91,18 +91,8 @@ if not (xt_available or TDX_AVAILABLE or EASTMONEY_AVAILABLE):
     logger.info("  - 或使用 TDX/Eastmoney (可用于回测)")
 
 import time
-from datetime import datetime, timedelta
-from typing import Optional
-
-import pandas as pd
 
 from .config import config
-from .data_types import ConnectionError, DataError
-from .utils import ErrorHandler, StockCodeUtils, TimeUtils
-
-
-# ── DuckDBDataReader（提取到 data_reader.py）─────────────────────────────────
-from .data_reader import DuckDBDataReader  # noqa: F401
 
 # ── 模块级常量与工具函数（提取到 constants.py）───────────────────────────────
 from .constants import (  # noqa: F401
@@ -114,6 +104,12 @@ from .constants import (  # noqa: F401
     validate_period,
     validate_stock_codes,
 )
+
+# ── DuckDBDataReader（提取到 data_reader.py）─────────────────────────────────
+from .data_reader import DuckDBDataReader  # noqa: F401
+from .data_types import ConnectionError, DataError
+from .utils import ErrorHandler, StockCodeUtils, TimeUtils
+
 
 class DataAPI:
     """数据API封装类 - 支持多数据源自动降级"""
@@ -258,12 +254,12 @@ class DataAPI:
 
     @ErrorHandler.handle_api_error
     def get_price(self,
-                  codes: Union[str, list[str]],
-                  start: Optional[str] = None,
-                  end: Optional[str] = None,
+                  codes: str | list[str],
+                  start: str | None = None,
+                  end: str | None = None,
                   period: str = '1d',
-                  count: Optional[int] = None,
-                  fields: Optional[list[str]] = None,
+                  count: int | None = None,
+                  fields: list[str] | None = None,
                   adjust: str = 'front') -> pd.DataFrame:
         """
         获取股票价格数据 - 支持多数据源自动降级
@@ -622,7 +618,7 @@ class DataAPI:
         codes = StockCodeUtils.normalize_codes(codes)
 
         # 处理时间参数
-        from datetime import datetime, timedelta
+        from datetime import datetime
         if count:
             end_date = TimeUtils.normalize_date(end) if end else datetime.now().strftime('%Y%m%d')
             start_date = None
@@ -776,7 +772,7 @@ class DataAPI:
         codes = StockCodeUtils.normalize_codes(codes)
 
         # 处理时间参数
-        from datetime import datetime, timedelta
+        from datetime import datetime
         # 处理空字符串的情况
         start_clean = start if start and start.strip() else None
         end_clean = end if end and end.strip() else None
@@ -901,7 +897,7 @@ class DataAPI:
             raise DataError(f"获取Eastmoney价格数据失败: {str(e)}")
 
     @ErrorHandler.handle_api_error
-    def get_current_price(self, codes: Union[str, list[str]]) -> pd.DataFrame:
+    def get_current_price(self, codes: str | list[str]) -> pd.DataFrame:
         """
         获取当前价格（实时行情）
         
@@ -955,7 +951,7 @@ class DataAPI:
             raise DataError(f"获取实时价格失败: {str(e)}")
 
     @ErrorHandler.handle_api_error
-    def get_order_book(self, codes: Union[str, list[str]]) -> pd.DataFrame:
+    def get_order_book(self, codes: str | list[str]) -> pd.DataFrame:
         """
         获取五档行情数据（买卖盘口）
 
@@ -1065,7 +1061,7 @@ class DataAPI:
             raise DataError(f"获取五档行情失败: {str(e)}")
 
     @ErrorHandler.handle_api_error
-    def get_l2_quote(self, codes: Union[str, list[str]]) -> dict[str, dict]:
+    def get_l2_quote(self, codes: str | list[str]) -> dict[str, dict]:
         """
         获取Level2五档行情数据（专用接口）
 
@@ -1104,7 +1100,7 @@ class DataAPI:
                 for code in codes:
                     try:
                         self.xt.subscribe_quote(code, period='tick')
-                    except Exception as e:
+                    except Exception:
                         logger.exception(f"Failed to subscribe quote for {code}")
 
                 # 再次获取完整tick
@@ -1143,10 +1139,10 @@ class DataAPI:
 
     @ErrorHandler.handle_api_error
     def get_financial_data(self, 
-                          codes: Union[str, list[str]], 
-                          tables: Optional[list[str]] = None,
-                          start: Optional[str] = None, 
-                          end: Optional[str] = None,
+                          codes: str | list[str], 
+                          tables: list[str] | None = None,
+                          start: str | None = None, 
+                          end: str | None = None,
                           report_type: str = 'report_time') -> dict[str, dict[str, pd.DataFrame]]:
         """
         获取财务数据
@@ -1200,7 +1196,7 @@ class DataAPI:
             raise DataError(f"获取财务数据失败: {str(e)}")
 
     @ErrorHandler.handle_api_error
-    def get_stock_list(self, sector: Optional[str] = None) -> list[str]:
+    def get_stock_list(self, sector: str | None = None) -> list[str]:
         """
         获取股票列表
 
@@ -1263,8 +1259,8 @@ class DataAPI:
     @ErrorHandler.handle_api_error
     def get_trading_dates(self, 
                          market: str = 'SH', 
-                         start: Optional[str] = None, 
-                         end: Optional[str] = None,
+                         start: str | None = None, 
+                         end: str | None = None,
                          count: int = -1) -> list[str]:
         """
         获取交易日列表
@@ -1306,10 +1302,10 @@ class DataAPI:
             raise DataError(f"获取交易日失败: {str(e)}")
 
     def download_data(self, 
-                     codes: Union[str, list[str]], 
+                     codes: str | list[str], 
                      period: str = '1d',
-                     start: Optional[str] = None, 
-                     end: Optional[str] = None) -> bool:
+                     start: str | None = None, 
+                     end: str | None = None) -> bool:
         """
         下载历史数据到本地
         
@@ -1348,7 +1344,7 @@ class DataAPI:
             raise DataError(f"下载数据失败: {str(e)}")
 
     def download_history_data_batch(self, 
-                                  stock_list: Union[str, list[str]], 
+                                  stock_list: str | list[str], 
                                   period: str = '1d',
                                   start_time: str = '',
                                   end_time: str = '') -> dict[str, bool]:
@@ -1450,12 +1446,12 @@ class DataAPI:
 
     @ErrorHandler.handle_api_error
     def get_price_robust(self, 
-                        codes: Union[str, list[str]], 
-                        start: Optional[str] = None, 
-                        end: Optional[str] = None, 
+                        codes: str | list[str], 
+                        start: str | None = None, 
+                        end: str | None = None, 
                         period: str = '1d',
-                        count: Optional[int] = None,
-                        fields: Optional[list[str]] = None,
+                        count: int | None = None,
+                        fields: list[str] | None = None,
                         adjust: str = 'front',
                         max_retries: int = 3) -> pd.DataFrame:
         """
@@ -1709,9 +1705,9 @@ class DataAPI:
 
     @ErrorHandler.handle_api_error
     def subscribe_quote(self,
-                        codes: Union[str, list[str]],
+                        codes: str | list[str],
                         period: str = 'tick',
-                        callback: Optional[callable] = None) -> int:
+                        callback: callable | None = None) -> int:
         """
         订阅行情数据
 
@@ -1752,8 +1748,8 @@ class DataAPI:
 
     @ErrorHandler.handle_api_error
     def subscribe_whole_quote(self,
-                             codes: Union[str, list[str]],
-                             callback: Optional[callable] = None) -> int:
+                             codes: str | list[str],
+                             callback: callable | None = None) -> int:
         """
         订阅全推行情数据
 
@@ -1787,7 +1783,7 @@ class DataAPI:
             if seq_id > 0:
                 logger.info(f"  订阅成功，订阅号: {seq_id}")
             else:
-                logger.warning(f"  订阅失败")
+                logger.warning("  订阅失败")
             return seq_id
         except Exception as e:
             ErrorHandler.log_error(f"订阅全推行情失败: {str(e)}")
@@ -1848,6 +1844,6 @@ class DataAPI:
         except Exception as e:
             # 连接断开会抛出异常
             if '连接断开' in str(e) or 'is_connected' in str(e):
-                logger.warning(f"\n[FAIL] 行情服务连接断开")
+                logger.warning("\n[FAIL] 行情服务连接断开")
             else:
                 logger.warning(f"\n[FAIL] 运行出错: {e}")

@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from backend.core.auth import get_current_user
 from backend.core.logs import save_login_log
-from backend.core.masking import hash_email, mask_email
+from backend.core.masking import mask_email
 from backend.core.middleware.rate_limit import login_rate_limit_dependency
 from backend.core.permissions import require_perm
 

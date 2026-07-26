@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import argparse
 import re
-import sys
 from pathlib import Path
 
 # 匹配 print 调用的正则（排除注释行和已注释的 print）

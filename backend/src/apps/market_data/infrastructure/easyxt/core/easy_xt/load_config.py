@@ -1,4 +1,5 @@
 import logging
+
 logger = logging.getLogger(__name__)
 
 """
@@ -9,10 +10,10 @@ logger = logging.getLogger(__name__)
 import json
 import os
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 
-def load_unified_config() -> Optional[dict[str, Any]]:
+def load_unified_config() -> dict[str, Any] | None:
     """
     加载统一配置文件
 
@@ -42,7 +43,7 @@ def load_unified_config() -> Optional[dict[str, Any]]:
     for config_path in possible_paths:
         if config_path.exists():
             try:
-                with open(config_path, 'r', encoding='utf-8') as f:
+                with open(config_path, encoding='utf-8') as f:
                     config_data = json.load(f)
                 logger.info(f"[OK] Successfully loaded unified config: {config_path}")
                 return config_data

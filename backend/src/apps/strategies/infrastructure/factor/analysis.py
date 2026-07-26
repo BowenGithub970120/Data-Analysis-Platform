@@ -14,8 +14,17 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from backend.src.apps.strategies.infrastructure.factor.engine_adapter import build_prices_and_factors, get_factor_engine_and_api
-from backend.src.apps.strategies.infrastructure.factor.utils import FALLBACK_SH, FALLBACK_SZ, compute_quality_score, safe_float, score_to_grade
+from backend.src.apps.strategies.infrastructure.factor.engine_adapter import (
+    build_prices_and_factors,
+    get_factor_engine_and_api,
+)
+from backend.src.apps.strategies.infrastructure.factor.utils import (
+    FALLBACK_SH,
+    FALLBACK_SZ,
+    compute_quality_score,
+    safe_float,
+    score_to_grade,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -93,8 +102,8 @@ def run_single_tear_sheet(
     """
     单标的因子回测：自动拉取同市场对标标的构建截面，走标准 Alphalens 管线。
     """
-    from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import DataAPI
     from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensError, get_alphalens_engine
+    from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import DataAPI
 
     source = source or "akshare"
 

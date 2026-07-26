@@ -21,7 +21,6 @@ FastAPI 全局异常处理器 — 统一异常处理入口
 """
 
 import logging
-import traceback
 from typing import Any
 
 from fastapi import FastAPI, Request

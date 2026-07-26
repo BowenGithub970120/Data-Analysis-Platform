@@ -26,7 +26,11 @@ _DEFAULT_INITIAL_CASH = 1_000_000.0
 
 def _build_engine():
     """构建一个独立的撮合引擎实例"""
-    from backend.src.apps.trading.infrastructure.paper_trade_engine import MatchingEngine, OrderManager, PortfolioManager
+    from backend.src.apps.trading.infrastructure.paper_trade_engine import (
+        MatchingEngine,
+        OrderManager,
+        PortfolioManager,
+    )
 
     order_mgr = OrderManager()
     portfolio_mgr = PortfolioManager(

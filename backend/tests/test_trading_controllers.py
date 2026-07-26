@@ -157,22 +157,24 @@ class TestTradingSchemasValidation:
         assert order.order_type == order_type
 
     def test_order_quantity_positive(self):
-        """测试订单数量可以接受任何整数"""
-        # Pydantic v2 默认不验证负数，这里测试正常行为
-        order = OrderCreate(
-            symbol="000001.SZ",
-            side="buy",
-            quantity=-100,  # 虽然不合理，但Pydantic不自动拦截
-        )
-        assert order.quantity == -100
+        """测试订单数量必须为正数 - 负数应触发验证错误"""
+        from pydantic import ValidationError
+
+        with pytest.raises(ValidationError):
+            OrderCreate(
+                symbol="000001.SZ",
+                side="buy",
+                quantity=-100,  # gt=0 约束应拦截负数
+            )
 
     def test_order_price_non_negative(self):
-        """测试订单价格可以接受任何正数"""
-        # Pydantic v2 默认不验证负数，这里测试正常行为
-        order = OrderCreate(
-            symbol="000001.SZ",
-            side="buy",
-            quantity=100,
-            price=-10.0,  # 虽然不合理，但Pydantic不自动拦截
-        )
-        assert order.price == -10.0
+        """测试订单价格必须为非负数 - 负数应触发验证错误"""
+        from pydantic import ValidationError
+
+        with pytest.raises(ValidationError):
+            OrderCreate(
+                symbol="000001.SZ",
+                side="buy",
+                quantity=100,
+                price=-10.0,  # ge=0 约束应拦截负数
+            )

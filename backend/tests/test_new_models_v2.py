@@ -20,9 +20,9 @@ logger = __import__("logging").getLogger(__name__)
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from backend.src.apps.market_data.infrastructure.sktime_integration.registry import sktime_registry
 from backend.src.apps.market_insight.domain.constants import DEFAULT_RUNTIME_CONFIG, ModelResult
 from backend.src.apps.market_insight.domain.registry import insight_registry
-from backend.src.apps.market_data.infrastructure.sktime_integration.registry import sktime_registry
 
 
 def _tbats_available() -> bool:
@@ -294,6 +294,13 @@ class TestAnomalyDetectionModel:
     @pytest.fixture(autouse=True)
     def setup_registry(self):
         insight_registry.autodiscover()
+        # anomaly_detection 设置了 auto_register=False（仅用于诊断展示），
+        # 需要手动注册以验证其功能
+        from backend.src.apps.market_insight.infrastructure.models.anomaly_detection import (
+            AnomalyDetectionModel,
+        )
+
+        insight_registry.register(AnomalyDetectionModel)
 
     def test_registered(self):
         models = insight_registry.list_models()
@@ -359,6 +366,7 @@ class TestAnomalyDetectionModel:
 # ── SktimeBridgeModel 桥接 ARIMA/SARIMA ─────────────────────────────────
 
 
+@pytest.mark.skip(reason="sktime_bridge 模型已移除，不再支持 Insight 侧桥接 ARIMA/SARIMA 预测")
 class TestSktimeBridgeArima:
     """SktimeBridgeModel 桥接 ARIMA/SARIMA"""
 

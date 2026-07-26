@@ -6,7 +6,7 @@ EasyXT 市场数据适配层 (DDD: market_data/infrastructure/easyxt)
 策略模块 (strategies): 网格交易、趋势跟踪、条件单
 """
 
-from .core import EasyXT, EasyXTClient, DataAPI
+from .core import DataAPI, EasyXT, EasyXTClient
 from .strategies import BaseStrategy, StrategySignal, StrategyStatus
 
 __all__ = [

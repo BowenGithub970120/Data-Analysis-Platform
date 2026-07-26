@@ -1060,8 +1060,8 @@ class TestGetAllEngineMetrics:
         assert isinstance(result, dict)
 
     def test_get_metrics_single_engine(self):
-        from backend.src.apps.trading.infrastructure.paper_trade_engine import PortfolioManager
         from backend.src.apps.trading.infrastructure import paper_trade_service
+        from backend.src.apps.trading.infrastructure.paper_trade_engine import PortfolioManager
         from backend.src.apps.trading.infrastructure.paper_trade_service import get_all_engine_metrics
 
         paper_trade_service._engines.clear()
@@ -1712,11 +1712,13 @@ class TestConstantsExtra:
         assert "brazil" in _IMPORT_DATA_FIELD_ALIASES
 
     def test_db_paths_exist(self):
-        from backend.src.apps.market_data.infrastructure.market_data_adapter import BEEFO_DB_PATH, MOOKET_DB_PATH, ROUJIAOSUO_DB_PATH
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import (
+            MARKET_PRICES_DB_PATH,
+            ROUJIAOSUO_DB_PATH,
+        )
 
         assert isinstance(ROUJIAOSUO_DB_PATH, str)
-        assert isinstance(BEEFO_DB_PATH, str)
-        assert isinstance(MOOKET_DB_PATH, str)
+        assert isinstance(MARKET_PRICES_DB_PATH, str)
 
 
 # ══════════════════════════════════════════════════════════════════════════════════
@@ -2766,8 +2768,8 @@ class TestEdgeCases:
                 submit_order("user-001", "acct-valerr", "000001.SZ", "buy", "limit", 100, price=-1)
 
     def test_get_all_engine_metrics_multiple_engines(self):
-        from backend.src.apps.trading.infrastructure.paper_trade_engine import PortfolioManager
         from backend.src.apps.trading.infrastructure import paper_trade_service
+        from backend.src.apps.trading.infrastructure.paper_trade_engine import PortfolioManager
         from backend.src.apps.trading.infrastructure.paper_trade_service import get_all_engine_metrics
 
         paper_trade_service._engines.clear()

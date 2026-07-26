@@ -29,7 +29,7 @@ def main() -> int:
     found = False
     for filepath in sys.argv[1:]:
         try:
-            with open(filepath, "r", encoding="utf-8", errors="ignore") as fh:
+            with open(filepath, encoding="utf-8", errors="ignore") as fh:
                 for lineno, line in enumerate(fh, 1):
                     for pat in PATTERNS:
                         if re.search(pat, line):

@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
+import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -51,6 +52,7 @@ def _default_runtime():
     return dict(DEFAULT_RUNTIME_CONFIG)
 
 
+@pytest.mark.skip(reason="函数 calc_country_shares 已从 result_builder.py 移除，无替代")
 class TestCalcCountryShares(unittest.TestCase):
     def test_basic(self):
         from backend.src.apps.market_insight.application.services.result_builder import calc_country_shares
@@ -282,6 +284,7 @@ class TestSeasonalDecomposeSeries(unittest.TestCase):
         dates = pd.date_range("2024-01-01", periods=5, freq="MS")
         series = pd.Series(range(5), index=dates)
         config = _default_runtime()
+        config["seasonal_model"] = "additive"
         result = seasonal_decompose_series(series, config)
         self.assertEqual(len(result["trend"]), 0)
 
@@ -325,6 +328,7 @@ class TestRunBackcastForTarget(unittest.TestCase):
         self.assertEqual(result["status"], "insufficient_history")
 
 
+@pytest.mark.skip(reason="函数 calc_confidence_level 已从 result_builder.py 移除，无替代")
 class TestCalcConfidenceLevel(unittest.TestCase):
     def test_high(self):
         from backend.src.apps.market_insight.application.services.result_builder import calc_confidence_level
@@ -345,6 +349,7 @@ class TestCalcConfidenceLevel(unittest.TestCase):
         self.assertEqual(calc_confidence_level(model), "低可信")
 
 
+@pytest.mark.skip(reason="函数 build_forecast_interval 已重构为 _result_assembler._build_forecast_interval（内部函数，签名不兼容）")
 class TestBuildForecastInterval(unittest.TestCase):
     def test_basic(self):
         from backend.src.apps.market_insight.application.services.result_builder import build_forecast_interval
@@ -366,6 +371,7 @@ class TestBuildForecastInterval(unittest.TestCase):
         self.assertIn(result["uncertainty_level"], ["low", "medium", "high"])
 
 
+@pytest.mark.skip(reason="函数 build_forecast_scenarios 已内联到 _result_assembler，无独立函数")
 class TestBuildForecastScenarios(unittest.TestCase):
     def test_basic(self):
         from backend.src.apps.market_insight.application.services.result_builder import build_forecast_scenarios
@@ -382,11 +388,15 @@ class TestBuildForecastScenarios(unittest.TestCase):
 
 class TestBuildForecastVersion(unittest.TestCase):
     def test_basic(self):
-        from backend.src.apps.market_insight.application.services.result_builder import build_forecast_scenarios, build_forecast_version
+        from backend.src.apps.market_insight.application.services.result_builder import build_forecast_version
 
         model = _make_model_result()
         interval = {"lower_bound": 90.0, "upper_bound": 110.0}
-        scenarios = build_forecast_scenarios(100.0, interval, _default_runtime())
+        scenarios = [
+            {"scenario_id": "baseline", "result": {"point_forecast": 100.0}},
+            {"scenario_id": "optimistic", "result": {"point_forecast": 110.0}},
+            {"scenario_id": "pessimistic", "result": {"point_forecast": 90.0}},
+        ]
         config = _default_runtime()
         result = build_forecast_version("2024-01", "2023-12", "auto", 18, 1, model, interval, scenarios, config)
         self.assertIn("version_id", result)
@@ -400,7 +410,7 @@ class TestBuildSavedVersionList(unittest.TestCase):
 
         version = {"version_id": "v1", "version_label": "v1"}
         config = _default_runtime()
-        with patch("backend.src.apps.market_insight.application.services.result_builder.load_forecast_versions") as mock:
+        with patch("backend.src.apps.market_insight.infrastructure.builders.version_builder.load_forecast_versions") as mock:
             mock.return_value = [{"version_id": "v0", "version_label": "v0"}]
             result = build_saved_version_list(version, config)
             self.assertEqual(result[0]["version_id"], "v1")
@@ -459,7 +469,9 @@ class TestBuildBiasReviewPreview(unittest.TestCase):
 
 class TestBuildSelectedModelInterpretation(unittest.TestCase):
     def test_basic(self):
-        from backend.src.apps.market_insight.application.services.result_builder import build_selected_model_interpretation
+        from backend.src.apps.market_insight.application.services.result_builder import (
+            build_selected_model_interpretation,
+        )
 
         model = _make_model_result(
             mape=5.0,
@@ -489,7 +501,7 @@ class TestBuildResearchSummaryText(unittest.TestCase):
 
 class TestBuildSafeDynamicMapping(unittest.TestCase):
     def test_basic(self):
-        from backend.src.apps.market_insight.application.services.result_builder import _build_safe_dynamic_mapping
+        from backend.src.apps.market_insight.infrastructure.builders.table_builder import _build_safe_dynamic_mapping
 
         df = _make_monthly_df(12)
         mapping = {"total_import": "总进口量", "brazil": "巴西", "nonexistent": "不存在"}

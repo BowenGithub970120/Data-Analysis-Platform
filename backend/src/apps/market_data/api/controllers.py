@@ -16,6 +16,7 @@ from fastapi import APIRouter, Depends
 
 from backend.core.auth import get_current_user
 from backend.core.permissions import require_perm_async
+from backend.src.apps import ROUTER_PREFIX
 
 from ..application.commands import SaveMarketDataCommand
 from ..application.queries import ListMarketDataQuery
@@ -26,8 +27,6 @@ from .schemas import (
     MarketDataCreate,
     MarketDataResponse,
 )
-
-from backend.src.apps import ROUTER_PREFIX
 
 market_data_router = APIRouter(
     prefix=f"{ROUTER_PREFIX}/market-data/data", tags=["市场数据"], dependencies=[Depends(get_current_user)]

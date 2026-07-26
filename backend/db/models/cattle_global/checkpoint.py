@@ -5,7 +5,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import String, Text, DateTime, Integer
+from sqlalchemy import DateTime, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.db.base import Base

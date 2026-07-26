@@ -155,11 +155,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0  # 获取完整历史用于对比
+          fetch-depth: 0 # 获取完整历史用于对比
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.10"
+          python-version: '3.10'
 
       - name: Install dependencies
         run: |
@@ -292,3 +292,42 @@ jobs:
             }
 
             console.log(`✅ PR 大小: ${label} (${totalChanges} 行变更)`);
+
+  # ━━━ 路由完整性检查 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  route-integrity:
+    runs-on: ubuntu-latest
+    name: Route Integrity Check
+    if: |
+      always() &&
+      (github.event.action == 'opened' || github.event.action == 'synchronize' || github.event.action == 'reopened')
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Check if route/locale files changed
+        id: paths
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data: files } = await github.rest.pulls.listFiles({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.issue.number
+            });
+            const routeChanged = files.some(f =>
+              f.filename.startsWith('src/router/') || f.filename.startsWith('src/locales/')
+            );
+            core.setOutput('route_changed', routeChanged);
+            if (!routeChanged) {
+              console.log('⏭️ No route or locale files changed — skipping route integrity check');
+            }
+
+      - uses: actions/setup-node@v4
+        if: steps.paths.outputs.route_changed == 'true'
+        with:
+          node-version: 22
+
+      - name: Run route integrity check
+        if: steps.paths.outputs.route_changed == 'true'
+        run: node scripts/route-integrity-check.mjs

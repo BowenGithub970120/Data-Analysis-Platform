@@ -4,6 +4,7 @@
  */
 import { ref, computed } from 'vue'
 import { ElMessage } from '@/utils/element'
+import { API_PREFIX } from '@/config/app.config'
 import {
   quantMonitorApi,
   type CircuitBreakerInfo,
@@ -14,9 +15,7 @@ export function useMonitorBreakers() {
   const breakers = ref<CircuitBreakerInfo[]>([])
   const breakerLoading = ref(false)
 
-  const breakerOpenCount = computed(
-    () => breakers.value.filter((b) => b.state === 'OPEN').length
-  )
+  const breakerOpenCount = computed(() => breakers.value.filter((b) => b.state === 'OPEN').length)
 
   function breakerStateTagType(
     state: CircuitBreakerState
@@ -62,7 +61,7 @@ export function useMonitorBreakers() {
   async function triggerBreaker(name: string) {
     try {
       const res = await fetch(
-        `/api/v1/monitor/circuit-breaker/${encodeURIComponent(name)}/trigger`,
+        `${API_PREFIX.MONITOR}/circuit-breaker/${encodeURIComponent(name)}/trigger`,
         { method: 'POST' }
       )
       if (res.ok) {
@@ -80,7 +79,7 @@ export function useMonitorBreakers() {
   async function resetBreaker(name: string) {
     try {
       const res = await fetch(
-        `/api/v1/monitor/circuit-breaker/${encodeURIComponent(name)}/reset`,
+        `${API_PREFIX.MONITOR}/circuit-breaker/${encodeURIComponent(name)}/reset`,
         { method: 'POST' }
       )
       if (res.ok) {

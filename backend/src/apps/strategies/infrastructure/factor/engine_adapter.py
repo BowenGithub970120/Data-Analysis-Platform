@@ -66,8 +66,12 @@ def get_factor_engine_and_api(source: str | None = None):
             # ③ 查用户自定义因子（factor_definitions 表）
             try:
                 from backend.db.engine import get_sync_session
-                from backend.src.apps.strategies.infrastructure.factor_engine.generate.formula_engine import FormulaEngine
-                from backend.src.apps.strategies.infrastructure.factor_engine.models.factor_definition import FactorDefinition
+                from backend.src.apps.strategies.infrastructure.factor_engine.generate.formula_engine import (
+                    FormulaEngine,
+                )
+                from backend.src.apps.strategies.infrastructure.factor_engine.models.factor_definition import (
+                    FactorDefinition,
+                )
 
                 with get_sync_session() as session:
                     row = session.query(FactorDefinition).filter(FactorDefinition.name == factor_name).first()

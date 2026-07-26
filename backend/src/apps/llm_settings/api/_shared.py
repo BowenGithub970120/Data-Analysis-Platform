@@ -3,8 +3,6 @@
 import logging
 import re as _re
 
-from backend.src.shared.common import DECRYPT_FAILED_MSG as _DECRYPT_FAILED_MSG
-
 logger = logging.getLogger(__name__)
 
 _SENTINEL_KEEP = "__KEEP__"

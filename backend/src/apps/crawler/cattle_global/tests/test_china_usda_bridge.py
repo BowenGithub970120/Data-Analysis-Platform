@@ -24,6 +24,10 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent.parent.paren
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from backend.src.apps.crawler.cattle_global.infrastructure.db.global_psd_db import (
+    get_db_path,
+    init_schema,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.services.china_beef_calculator import (
     YearInput,
 )
@@ -93,7 +97,9 @@ class TestLoadUsdaCattleOverrides:
         """损失量 = USDA attr_id=172 直接读取值（修复后不再从 total_supply - total_distribution 推导）。"""
         import sqlite3
 
-        db_path = PROJECT_ROOT / "database" / "data" / "global_psd.db"
+        # 使用 settings.DB_PATH_GLOBAL_PSD（与 repository 一致），并确保 schema 已初始化
+        db_path = get_db_path()
+        init_schema(db_path)
         conn = sqlite3.connect(str(db_path))
         conn.row_factory = sqlite3.Row
 
@@ -155,7 +161,9 @@ class TestLoadUsdaCattleOverrides:
         """期初存栏总量应与 DB 中 attr_id=20 的值一致。"""
         import sqlite3
 
-        db_path = PROJECT_ROOT / "database" / "data" / "global_psd.db"
+        # 使用 settings.DB_PATH_GLOBAL_PSD（与 repository 一致），并确保 schema 已初始化
+        db_path = get_db_path()
+        init_schema(db_path)
         conn = sqlite3.connect(str(db_path))
         conn.row_factory = sqlite3.Row
 

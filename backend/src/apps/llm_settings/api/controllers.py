@@ -9,12 +9,10 @@ router_registry 通过 import 此模块自动发现所有 APIRouter 实例。
 """
 
 # 子路由 import（router_registry 自动发现所有 APIRouter 实例）
-from .provider_routes import router as provider_router  # noqa: F401
-from .usage_prompt_routes import router as usage_prompt_router  # noqa: F401
-from .chat_routes import router as chat_router  # noqa: F401
-
 # 向后兼容：导出共享工具
 from ._shared import _SENTINEL_KEEP, _api_url, _mask_key  # noqa: F401
+from .chat_routes import UnifiedChatRequest, unified_chat, unified_chat_stream  # noqa: F401
+from .chat_routes import router as chat_router  # noqa: F401
 
 # 向后兼容：导出所有符号
 from .provider_routes import (  # noqa: F401
@@ -27,6 +25,7 @@ from .provider_routes import (  # noqa: F401
     test_connection,
     update_provider,
 )
+from .provider_routes import router as provider_router  # noqa: F401
 from .usage_prompt_routes import (  # noqa: F401
     _seed_builtin_prompts,
     create_prompt,
@@ -40,4 +39,4 @@ from .usage_prompt_routes import (  # noqa: F401
     usage_logs,
     usage_summary,
 )
-from .chat_routes import UnifiedChatRequest, unified_chat, unified_chat_stream  # noqa: F401
+from .usage_prompt_routes import router as usage_prompt_router  # noqa: F401

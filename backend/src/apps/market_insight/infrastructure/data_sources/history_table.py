@@ -247,29 +247,3 @@ def get_brazil_export_timeseries() -> dict[str, Any]:
 
 
 # ── 向后兼容：从子模块 re-export 私有函数（测试引用） ──
-from .history_table_parse import (  # noqa: E402
-    _normalize_label_text,
-    _format_customs_product_display,
-    _strip_customs_product_code,
-    _parse_mofcom_field,
-    _parse_huiyi_field,
-    _parse_customs_field,
-    _parse_history_field_name,
-)
-from .history_table_pivot import (  # noqa: E402
-    _sort_pivot_columns,
-    _infer_unit_from_meta,
-    _get_available_history_sheets,
-    _get_pivot_dimension,
-    _build_history_filter_options_long,
-    _build_history_sheet_payload,
-)
-from .history_table_sync import (  # noqa: E402
-    _ensure_long_table,
-    _normalize_series_dates,
-    _read_sheet_raw,
-    _get_header_row_index,
-    _build_raw_headers,
-    _sync_sheet_to_long_table,
-    _infer_region_scope,
-)

@@ -7,9 +7,7 @@
 from __future__ import annotations
 
 from datetime import date
-from unittest.mock import MagicMock, call
-
-import pytest
+from unittest.mock import MagicMock
 
 from backend.src.apps.market_data.application.command_handlers import MarketDataCommandHandler
 from backend.src.apps.market_data.application.commands import (
@@ -17,7 +15,6 @@ from backend.src.apps.market_data.application.commands import (
     SaveMarketDataCommand,
     SaveSymbolCommand,
 )
-from backend.src.apps.market_data.application.query_handlers import MarketDataQueryHandler
 from backend.src.apps.market_data.application.queries import (
     GetLatestPriceQuery,
     GetMarketDataQuery,
@@ -25,6 +22,7 @@ from backend.src.apps.market_data.application.queries import (
     ListMarketDataQuery,
     ListSymbolsQuery,
 )
+from backend.src.apps.market_data.application.query_handlers import MarketDataQueryHandler
 from backend.src.apps.market_data.domain.entities import (
     AssetType,
     DataSource,

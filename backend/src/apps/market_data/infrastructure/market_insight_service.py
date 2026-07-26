@@ -11,9 +11,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from backend.src.apps.market_insight.domain.constants import (
-    MARKET_INSIGHT_DB_FILE,
-    _json_safe,
+from backend.src.apps.market_insight.application.orchestrator import (
+    calculate_market_insight,
 )
 from backend.src.apps.market_insight.domain.config import (
     delete_market_insight_forecast_version,
@@ -23,25 +22,20 @@ from backend.src.apps.market_insight.domain.config import (
     set_market_insight_runtime_config,
     update_market_insight_target_config,
 )
-from backend.src.apps.market_insight.domain.registry import insight_registry
-from backend.src.apps.market_insight.application.orchestrator import (
-    calculate_market_insight,
+from backend.src.apps.market_insight.domain.constants import (
+    MARKET_INSIGHT_DB_FILE,
 )
+from backend.src.apps.market_insight.domain.registry import insight_registry
 from backend.src.apps.market_insight.infrastructure.data_sources.available_columns import (
     get_available_target_columns,
     get_feature_column_schema,
 )
 from backend.src.apps.market_insight.infrastructure.data_sources.history_table import (
-    _read_history_table_from_sqlite,
     analyze_excel_structure,
     get_market_insight_source_config_public,
 )
 from backend.src.apps.market_insight.infrastructure.data_sources.history_table_pivot import (
     get_market_insight_history_table,
-)
-from backend.src.apps.market_insight.infrastructure.data_sources.history_table_parse import (
-    _parse_huiyi_field,
-    _parse_mofcom_field,
 )
 from backend.src.apps.market_insight.infrastructure.data_sources.history_table_sync import (
     sync_market_insight_excel_to_sqlite,

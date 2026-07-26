@@ -8,9 +8,8 @@
 - repositories.py (InMemory 仓储实现)
 """
 
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal
-from unittest.mock import MagicMock
 
 import pytest
 
@@ -41,7 +40,6 @@ from backend.src.apps.backtest.domain.value_objects import (
     Commission,
     Percent,
 )
-
 
 # ══════════════════════════════════════════════════════════════════════════════
 # 枚举测试

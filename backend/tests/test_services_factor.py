@@ -60,7 +60,7 @@ class TestRunRealFactorSeries:
 
     def test_run_real_factor_series_insufficient_symbols(self):
         """Test run_real_factor_series with < 2 symbols raises"""
-        from backend.src.apps.strategies.infrastructure.factor_service import run_real_factor_series
+        from backend.src.apps.strategies.infrastructure.factor.analysis import run_real_factor_series
 
         with pytest.raises(ValueError, match="至少需要 2 个有效标的"):
             run_real_factor_series(["000001.SZ"], "1d", 100, "factor")
@@ -160,7 +160,7 @@ class TestExportFactorPDF:
 
     def test_export_factor_pdf_basic(self):
         """Test export_factor_pdf generates PDF"""
-        from backend.src.apps.strategies.infrastructure.factor_service import export_factor_pdf
+        from backend.src.apps.strategies.infrastructure.factor.pdf_export import export_factor_pdf
 
         result = export_factor_pdf(factor_name="test_factor", symbol="000001.SZ", period="1d")
 
@@ -170,7 +170,7 @@ class TestExportFactorPDF:
 
     def test_export_factor_pdf_with_ic_stats(self):
         """Test export_factor_pdf includes IC stats"""
-        from backend.src.apps.strategies.infrastructure.factor_service import export_factor_pdf
+        from backend.src.apps.strategies.infrastructure.factor.pdf_export import export_factor_pdf
 
         result = export_factor_pdf(
             factor_name="test_factor", symbol="000001.SZ", period="1d", ic_stats={"ic_mean": 0.05, "ic_ir": 1.2}
@@ -181,7 +181,7 @@ class TestExportFactorPDF:
 
     def test_export_factor_pdf_with_factor_stats(self):
         """Test export_factor_pdf includes factor stats"""
-        from backend.src.apps.strategies.infrastructure.factor_service import export_factor_pdf
+        from backend.src.apps.strategies.infrastructure.factor.pdf_export import export_factor_pdf
 
         result = export_factor_pdf(
             factor_name="test_factor",
@@ -194,7 +194,7 @@ class TestExportFactorPDF:
 
     def test_export_factor_pdf_with_ic_series(self):
         """Test export_factor_pdf includes IC series"""
-        from backend.src.apps.strategies.infrastructure.factor_service import export_factor_pdf
+        from backend.src.apps.strategies.infrastructure.factor.pdf_export import export_factor_pdf
 
         result = export_factor_pdf(
             factor_name="test_factor", symbol="000001.SZ", period="1d", ic_series=[0.05, 0.06, 0.04, 0.07, 0.08]

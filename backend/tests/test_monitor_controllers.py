@@ -2,7 +2,7 @@
 
 import os
 from contextlib import ExitStack
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -14,6 +14,21 @@ from backend.src.apps.monitor.infrastructure.repositories import SqliteAlertRepo
 
 # 模拟认证用户
 _MOCK_USER = {"sub": "test", "email": "test@test.com", "role": "admin", "app_metadata": {"role": "admin"}}
+
+
+@pytest.fixture(autouse=True)
+def _bypass_perm_check():
+    """绕过 @require_perm_async 装饰器的权限校验（TestClient 调用路由时无真实用户上下文）。
+
+    与 backend/tests/test_src_apps_boost.py 中的处理方式保持一致。
+    """
+    perm_patch = patch(
+        "backend.core.permissions.check_perm_or_raise_async",
+        new_callable=AsyncMock,
+    )
+    perm_patch.start()
+    yield
+    perm_patch.stop()
 
 
 @pytest.fixture(autouse=True)

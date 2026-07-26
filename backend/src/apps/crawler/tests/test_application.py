@@ -6,10 +6,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from unittest.mock import MagicMock
-
-import pytest
 
 from backend.src.apps.crawler.application.command_handlers import (
     ArticleCommandHandler,
@@ -30,11 +27,6 @@ from backend.src.apps.crawler.application.commands import (
     UpdateCrawlTaskStatusCommand,
     UpdateDataSourceCommand,
 )
-from backend.src.apps.crawler.application.query_handlers import (
-    ArticleQueryHandler,
-    CrawlTaskQueryHandler,
-    DataSourceQueryHandler,
-)
 from backend.src.apps.crawler.application.queries import (
     GetArticleByIdQuery,
     GetArticlesQuery,
@@ -45,6 +37,11 @@ from backend.src.apps.crawler.application.queries import (
     GetFilterOptionsQuery,
     GetSourcesQuery,
     GetStatsQuery,
+)
+from backend.src.apps.crawler.application.query_handlers import (
+    ArticleQueryHandler,
+    CrawlTaskQueryHandler,
+    DataSourceQueryHandler,
 )
 from backend.src.apps.crawler.domain.entities import Article, CrawlTask, DataSource
 

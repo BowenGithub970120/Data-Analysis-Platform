@@ -1,11 +1,12 @@
 """补谷饲数据脚本：只抓2025年10月每天的现货-谷饲数据（跳过已存在的）"""
-import sys
 import os
+import sys
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 
+
 from crawler import BeefToChinaCrawler
-import sqlite3
 
 DB_PATH = os.path.join(
     os.path.dirname(os.path.abspath(__file__)),
@@ -64,7 +65,7 @@ try:
         crawler._log(f"补谷饲: {date}")
 
         if not crawler._ensure_logged_in(driver):
-            crawler._log(f"[FAIL] 登录态丢失，终止")
+            crawler._log("[FAIL] 登录态丢失，终止")
             break
 
         # 设置日期

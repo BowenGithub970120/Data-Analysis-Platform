@@ -370,7 +370,9 @@ class BacktestService:
         委托给 backtest_execution._collect_strategy_params 统一处理。
         （2026-06-06 重构：消除两处重复实现，收敛到唯一源）
         """
-        from backend.src.apps.backtest.infrastructure.backtest_execution import _collect_strategy_params as _exec_collect
+        from backend.src.apps.backtest.infrastructure.backtest_execution import (
+            _collect_strategy_params as _exec_collect,
+        )
 
         return _exec_collect(request)
 

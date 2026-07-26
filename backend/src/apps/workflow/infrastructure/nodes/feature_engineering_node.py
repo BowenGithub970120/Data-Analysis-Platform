@@ -11,10 +11,10 @@
 
 from pydantic import BaseModel, Field
 
-from backend.src.apps.workflow.infrastructure.nodes.models.common_models import FeatureModel
 from backend.src.apps.workflow.infrastructure.engine.base_node import BaseWorkNode
 from backend.src.apps.workflow.infrastructure.engine.ui_control import ui
 from backend.src.apps.workflow.infrastructure.engine.work_node_registry import work_node
+from backend.src.apps.workflow.infrastructure.nodes.models.common_models import FeatureModel
 
 
 @ui(

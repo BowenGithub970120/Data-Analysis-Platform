@@ -22,6 +22,11 @@ vi.mock('@/utils/cattle-global/australia-data', () => ({
   loadAustraliaDashboardData: vi.fn(async () => ({ type: 'mla' }))
 }))
 
+// Mock 海运运价 API，避免测试中发起真实 HTTP 请求
+vi.mock('@/api/market/shipping', () => ({
+  getShippingSectionData: vi.fn(async () => ({ prices: [], lastUpdate: '' }))
+}))
+
 // ── Store mock — records registrations into module-scoped array ──────────────
 // The array is created inside the factory to avoid TDZ issues with vitest hoisting
 
@@ -60,8 +65,8 @@ function getLoader(tabName: string): Function | undefined {
 
 describe('dashboard-loaders registry', () => {
   describe('registration completeness', () => {
-    it('should register all 12 tabs', () => {
-      expect(getTabs()).toHaveLength(12)
+    it('should register all 19 tabs', () => {
+      expect(getTabs()).toHaveLength(19)
     })
 
     it('should include all expected tab keys', () => {
@@ -76,9 +81,16 @@ describe('dashboard-loaders registry', () => {
         'climate',
         'europe',
         'global',
+        'india',
+        'japan',
+        'korea',
+        'mexico',
         'new_zealand',
+        'paraguay',
         'pasture',
         'shipping',
+        'south_africa',
+        'uk',
         'uruguay',
         'usa'
       ].sort()
@@ -122,9 +134,9 @@ describe('dashboard-loaders registry', () => {
   })
 
   describe('getRegisteredLoaders helper', () => {
-    it('should return array of 12 tab names', () => {
+    it('should return array of 19 tab names', () => {
       const loaders = getRegisteredLoaders()
-      expect(loaders).toHaveLength(12)
+      expect(loaders).toHaveLength(19)
       expect(Array.isArray(loaders)).toBe(true)
     })
 
@@ -139,6 +151,13 @@ describe('dashboard-loaders registry', () => {
         'australia',
         'new_zealand',
         'europe',
+        'mexico',
+        'paraguay',
+        'india',
+        'japan',
+        'korea',
+        'south_africa',
+        'uk',
         'climate',
         'global',
         'pasture',
@@ -182,7 +201,19 @@ describe('dashboard-loaders registry', () => {
     })
 
     it('should register standard country loaders', () => {
-      for (const tab of ['uruguay', 'canada', 'new_zealand', 'europe']) {
+      for (const tab of [
+        'uruguay',
+        'canada',
+        'new_zealand',
+        'europe',
+        'mexico',
+        'paraguay',
+        'india',
+        'japan',
+        'korea',
+        'south_africa',
+        'uk'
+      ]) {
         const loader = getLoader(tab)
         expect(loader).toBeDefined()
         expect(typeof loader).toBe('function')
@@ -247,6 +278,13 @@ describe('dashboard-loaders registry', () => {
         'australia',
         'new_zealand',
         'europe',
+        'mexico',
+        'paraguay',
+        'india',
+        'japan',
+        'korea',
+        'south_africa',
+        'uk',
         'climate',
         'global',
         'pasture',

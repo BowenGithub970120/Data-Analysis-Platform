@@ -200,13 +200,13 @@ describe('utils/sys/upgrade', () => {
   // processUpgrade - no legacy data
   // ═══════════════════════════════════════════
   describe('processUpgrade - no legacy data', () => {
-    it('no legacy keys -> update version + info log', async () => {
+    it('no legacy keys -> update version only (no info log)', async () => {
       sc.CURRENT_VERSION = '2.0.0'
       dataStore['__app_version__'] = '1.0.0'
       await systemUpgrade()
       expect(dataStore['__app_version__']).toBe('2.0.0')
       expect(mockElNotification).not.toHaveBeenCalled()
-      expect(mockConsoleInfo).toHaveBeenCalledWith('[Upgrade] 无旧数据，已更新版本号')
+      // processUpgrade 不再调用 console.info（重构后仅设置版本号并返回）
     })
   })
 
@@ -233,7 +233,7 @@ describe('utils/sys/upgrade', () => {
   // processUpgrade - full upgrade (no relogin)
   // ═══════════════════════════════════════════
   describe('processUpgrade - full upgrade (no relogin)', () => {
-    it('notification + version update + cleanup + info log', async () => {
+    it('notification + version update + cleanup', async () => {
       sc.CURRENT_VERSION = '2.0.0'
       dataStore['__app_version__'] = '1.0.0'
       dataStore['sys-v0.9.0-user'] = 'old_user'
@@ -266,9 +266,8 @@ describe('utils/sys/upgrade', () => {
       expect(dataStore['sys-v0.9.0-user']).toBeUndefined()
       expect(dataStore['sys-v0.9.0-setting']).toBeUndefined()
       expect(mockLogOut).not.toHaveBeenCalled()
-      expect(mockConsoleInfo).toHaveBeenCalledWith('[Upgrade] 升级完成: 1.0.0 → 2.0.0')
-      expect(mockConsoleInfo).toHaveBeenCalledWith('[Upgrade] 已清理旧存储: sys-v0.9.0-user')
-      expect(mockConsoleInfo).toHaveBeenCalledWith('[Upgrade] 已清理旧存储: sys-v0.9.0-setting')
+      // executeUpgrade 重构后不再调用 console.info 记录升级完成/清理日志
+      expect(mockConsoleInfo).not.toHaveBeenCalled()
 
       vi.useRealTimers()
     })
@@ -301,7 +300,7 @@ describe('utils/sys/upgrade', () => {
       expect(dataStore['__app_version__']).toBe('3.0.0')
       expect(dataStore['sys-v0.9.0-user']).toBeUndefined()
       expect(mockLogOut).toHaveBeenCalledTimes(1)
-      expect(mockConsoleInfo).toHaveBeenCalledWith('[Upgrade] 已执行升级后登出')
+      // performLogout 重构后不再调用 console.info 记录登出日志
 
       vi.useRealTimers()
     })
@@ -383,7 +382,7 @@ describe('utils/sys/upgrade', () => {
       vi.advanceTimersByTime(30)
 
       expect(dataStore['sys-v0.9.0']).toBeUndefined()
-      expect(mockConsoleInfo).toHaveBeenCalledWith('[Upgrade] 已清理旧存储: sys-v0.9.0')
+      // cleanupLegacyData 重构后不再调用 console.info 记录清理日志
       vi.useRealTimers()
     })
 

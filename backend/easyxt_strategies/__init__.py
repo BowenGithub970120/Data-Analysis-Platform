@@ -13,7 +13,11 @@ warnings.warn(
     stacklevel=2,
 )
 
-from backend.src.apps.market_data.infrastructure.easyxt.strategies.base import BaseStrategy, StrategySignal, StrategyStatus
+from backend.src.apps.market_data.infrastructure.easyxt.strategies.base import (
+    BaseStrategy,
+    StrategySignal,
+    StrategyStatus,
+)
 from backend.src.apps.market_data.infrastructure.easyxt.strategies.conditional_order import ConditionalOrderManager
 from backend.src.apps.market_data.infrastructure.easyxt.strategies.grid_trading import GridTradingStrategy
 from backend.src.apps.market_data.infrastructure.easyxt.strategies.trend_following import (

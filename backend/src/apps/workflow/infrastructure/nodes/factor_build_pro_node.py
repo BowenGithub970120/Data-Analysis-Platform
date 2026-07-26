@@ -28,12 +28,15 @@ from backend.src.apps.strategies.infrastructure.factor_engine.generate import (
     FactorGenerator,
     FormulaEngine,
 )
-from backend.src.apps.strategies.infrastructure.factor_engine.generate.ast_sandbox import check_class_code, check_formula
-from backend.src.apps.workflow.infrastructure.nodes._factor_utils import detect_factor_cols, try_get_sample_market_data
-from backend.src.apps.workflow.infrastructure.nodes._validators import validate_date_format, validate_date_range
+from backend.src.apps.strategies.infrastructure.factor_engine.generate.ast_sandbox import (
+    check_class_code,
+    check_formula,
+)
 from backend.src.apps.workflow.infrastructure.engine.base_node import BaseWorkNode
 from backend.src.apps.workflow.infrastructure.engine.ui_control import ui
 from backend.src.apps.workflow.infrastructure.engine.work_node_registry import work_node
+from backend.src.apps.workflow.infrastructure.nodes._factor_utils import detect_factor_cols, try_get_sample_market_data
+from backend.src.apps.workflow.infrastructure.nodes._validators import validate_date_format, validate_date_range
 
 logger = logging.getLogger(__name__)
 

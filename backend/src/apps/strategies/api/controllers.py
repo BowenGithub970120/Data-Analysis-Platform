@@ -6,13 +6,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from backend.core.auth import get_current_user
 from backend.core.permissions import require_perm_async
+from backend.src.apps import ROUTER_PREFIX
 
 from ..domain.entities import StrategyType
 from ..domain.services import StrategyService
 from ..infrastructure.repositories import InMemoryStrategyRepository
 from .schemas import StrategyCreate, StrategyListResponse, StrategyPromote, StrategyResponse, StrategyUpdate
-
-from backend.src.apps import ROUTER_PREFIX
 
 router = APIRouter(prefix=f"{ROUTER_PREFIX}/strategies", tags=["策略管理"], dependencies=[Depends(get_current_user)])
 

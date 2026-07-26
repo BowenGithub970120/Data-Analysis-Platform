@@ -5,10 +5,9 @@ from fastapi import APIRouter, Depends, Request
 from backend.core.auth import get_current_user
 from backend.core.helpers import extract_user_id as _user_id
 from backend.core.responses import success
+from backend.src.apps import ROUTER_PREFIX
 
 from ..application.query_handlers import get_dashboard_overview
-
-from backend.src.apps import ROUTER_PREFIX
 
 router = APIRouter(
     prefix=f"{ROUTER_PREFIX}/quant/dashboard",

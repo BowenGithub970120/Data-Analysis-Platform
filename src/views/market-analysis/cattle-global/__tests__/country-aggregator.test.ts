@@ -43,84 +43,88 @@ vi.mock('@/utils/cattle-global/date-filter', () => ({
 
 // Mock all extractors to return predictable test data
 vi.mock('@/utils/cattle-global/extractors-core', () => ({
-  extractKpis: vi.fn(() => ([
+  extractKpis: vi.fn(() => [
     { label: '牛肉价格', value: 25.5, unit: 'R$/@', yoy: 0.15 },
     { label: '屠宰量', value: 250000, unit: '头', yoy: -0.03 }
-  ])),
-  extractPriceTrend: vi.fn(() => ([
+  ]),
+  extractPriceTrend: vi.fn(() => [
     { date: '2024-01-15', value: 250, label: 'Jan' },
     { date: '2024-02-15', value: 260, label: 'Feb' }
-  ])),
-  extractSlaughterProduction: vi.fn(() => ([
-    { period: '2024-01', value: 180000, label: 'Jan' }
-  ])),
-  extractInventory: vi.fn(() => ([
-    { period: '2024-01', value: 2000000, label: 'Jan' }
-  ])),
-  extractMultiLinePrices: vi.fn(() => ([])),
-  extractOhlc: vi.fn(() => ([])),
-  extractCalendarHeatmap: vi.fn(() => ([])),
-  extractStackedSlaughter: vi.fn(() => ([])),
-  extractProductionArea: vi.fn(() => ([])),
-  extractDualLine: vi.fn(() => ([])),
-  extractTradeFlow: vi.fn(() => ([])),
-  extractTradePartners: vi.fn(() => ([])),
-  extractNetTrade: vi.fn(() => ([])),
-  extractInventoryByCategory: vi.fn(() => ([])),
-  extractInventoryByCountry: vi.fn(() => ([])),
-  extractAusExportByHsCode: vi.fn(() => ([])),
-  extractUruguayWeeklyDressing: vi.fn(() => ([]))
+  ]),
+  extractSlaughterProduction: vi.fn(() => [{ period: '2024-01', value: 180000, label: 'Jan' }]),
+  extractInventory: vi.fn(() => [{ period: '2024-01', value: 2000000, label: 'Jan' }]),
+  extractMultiLinePrices: vi.fn(() => []),
+  extractOhlc: vi.fn(() => []),
+  extractCalendarHeatmap: vi.fn(() => []),
+  extractStackedSlaughter: vi.fn(() => []),
+  extractProductionArea: vi.fn(() => []),
+  extractDualLine: vi.fn(() => []),
+  extractTradeFlow: vi.fn(() => []),
+  extractTradePartners: vi.fn(() => []),
+  extractNetTrade: vi.fn(() => []),
+  extractInventoryByCategory: vi.fn(() => []),
+  extractInventoryByCountry: vi.fn(() => []),
+  extractAusExportByHsCode: vi.fn(() => []),
+  extractUruguayWeeklyDressing: vi.fn(() => [])
 }))
 
 vi.mock('@/utils/cattle-global/extractors-extended', () => ({
-  extractSlaughterByAge: vi.fn(() => ([])),
-  extractSlaughterByEspecie: vi.fn(() => ([])),
-  extractPesoCategoria: vi.fn(() => ([])),
-  extractExportByMercado: vi.fn(() => ([])),
-  extractExportByProducto: vi.fn(() => ([])),
-  extractExportByExporter: vi.fn(() => ([])),
-  extractExportEvolucion: vi.fn(() => ([])),
-  extractFarmPrices: vi.fn(() => ([])),
-  extractCanadaLivestockValue: vi.fn(() => ([])),
-  extractCanadaCropAcreage: vi.fn(() => ([])),
-  extractCanadaSeedCrush: vi.fn(() => ([])),
-  extractDairyAnnual: vi.fn(() => ([])),
-  extractDairyByState: vi.fn(() => ([])),
-  extractDairySupply: vi.fn(() => ([])),
-  extractWholesalePrices: vi.fn(() => ([])),
-  extractMeatStats: vi.fn(() => ([])),
-  extractCattleFeeding: vi.fn(() => ([])),
-  extractHeifersHerd: vi.fn(() => ([])),
-  extractStateMeatProd: vi.fn(() => ([])),
-  extractAusExportPriceIdx: vi.fn(() => ([])),
-  extractNzSlaughterByType: vi.fn(() => ([])),
-  extractEuroMeatProd: vi.fn(() => ([])),
-  extractEuroMilk: vi.fn(() => ([])),
-  extractSlaughterByEstablishment: vi.fn(() => ([])),
-  extractSlaughterByEstablecimientoMes: vi.fn(() => ([])),
-  extractPesoEspecie: vi.fn(() => ([])),
-  extractSlaughterSerieFaena: vi.fn(() => ([])),
-  extractMonthlyWeightsBovinos: vi.fn(() => ([])),
-  extractWeeklySlaughterBovinos: vi.fn(() => ([])),
-  extractWeeklyDressingGrafico: vi.fn(() => ([])),
-  extractAnnualSlaughterByDept: vi.fn(() => ([])),
-  extractDairyMilkProd: vi.fn(() => ([])),
-  extractDairySituation: vi.fn(() => ([])),
-  extractFeederSupply: vi.fn(() => ([])),
-  extractUsaSlaughterByYear: vi.fn(() => ([])),
-  extractAusSlaughterVsMeat: vi.fn(() => ([])),
-  extractNzSlaughterByTypeAndArea: vi.fn(() => ([])),
-  extractEuroCattleHerdsV1: vi.fn(() => ([])),
-  extractForagePriceUsd: vi.fn(() => ([])),
-  extractForagePricePpi: vi.fn(() => ([])),
-  extractUsaPdsi: vi.fn(() => ([]))
+  extractSlaughterByAge: vi.fn(() => []),
+  extractSlaughterByEspecie: vi.fn(() => []),
+  extractPesoCategoria: vi.fn(() => []),
+  extractExportByMercado: vi.fn(() => []),
+  extractExportByProducto: vi.fn(() => []),
+  extractExportByExporter: vi.fn(() => []),
+  extractExportEvolucion: vi.fn(() => []),
+  extractFarmPrices: vi.fn(() => []),
+  extractCanadaLivestockValue: vi.fn(() => []),
+  extractCanadaCropAcreage: vi.fn(() => []),
+  extractCanadaSeedCrush: vi.fn(() => []),
+  extractDairyAnnual: vi.fn(() => []),
+  extractDairyByState: vi.fn(() => []),
+  extractDairySupply: vi.fn(() => []),
+  extractWholesalePrices: vi.fn(() => []),
+  extractMeatStats: vi.fn(() => []),
+  extractCattleFeeding: vi.fn(() => []),
+  extractHeifersHerd: vi.fn(() => []),
+  extractStateMeatProd: vi.fn(() => []),
+  extractAusExportPriceIdx: vi.fn(() => []),
+  extractNzSlaughterByType: vi.fn(() => []),
+  extractEuroMeatProd: vi.fn(() => []),
+  extractEuroMilk: vi.fn(() => []),
+  extractSlaughterByEstablishment: vi.fn(() => []),
+  extractSlaughterByEstablecimientoMes: vi.fn(() => []),
+  extractPesoEspecie: vi.fn(() => []),
+  extractSlaughterSerieFaena: vi.fn(() => []),
+  extractMonthlyWeightsBovinos: vi.fn(() => []),
+  extractWeeklySlaughterBovinos: vi.fn(() => []),
+  extractWeeklyDressingGrafico: vi.fn(() => []),
+  extractAnnualSlaughterByDept: vi.fn(() => []),
+  extractSlaughterByDeptPivot: vi.fn(() => []),
+  extractDairyMilkProd: vi.fn(() => []),
+  extractDairySituation: vi.fn(() => []),
+  extractFeederSupply: vi.fn(() => []),
+  extractUsaSlaughterByYear: vi.fn(() => []),
+  extractAusSlaughterVsMeat: vi.fn(() => []),
+  extractNzSlaughterByTypeAndArea: vi.fn(() => []),
+  extractEuroCattleHerdsV1: vi.fn(() => []),
+  extractForagePriceUsd: vi.fn(() => []),
+  extractForagePricePpi: vi.fn(() => []),
+  extractUsaPdsi: vi.fn(() => [])
 }))
 
 vi.mock('@/utils/cattle-global/country-aggregator-midstream', () => ({
-  extractSlaughterDetail: vi.fn(() => ([])),
-  extractWeekly: vi.fn(() => ([])),
-  extractCountryPrices: vi.fn(() => ([])),
-  extractMidstreamInventory: vi.fn(() => ([]))
+  extractSlaughterDetail: vi.fn(() => []),
+  extractWeekly: vi.fn(() => []),
+  extractCountryPrices: vi.fn(() => []),
+  extractMidstreamInventory: vi.fn(() => [])
+}))
+
+// Mock Agridata EU 提取器（country-aggregator.ts 顶部导入了此模块）
+vi.mock('@/views/market-analysis/cattle-global/utils/extractors-agridata', () => ({
+  extractAgridataLivePricesFromTables: vi.fn(() => []),
+  extractAgridataCarcassPricesFromTables: vi.fn(() => []),
+  extractAgridataCerealsFromTables: vi.fn(() => [])
 }))
 
 import { fetchCountryTables, fetchCrossSourceData } from '@/utils/cattle-global/fetcher'

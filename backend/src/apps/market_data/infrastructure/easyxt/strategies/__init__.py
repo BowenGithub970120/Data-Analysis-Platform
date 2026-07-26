@@ -11,7 +11,11 @@ EasyXT 实盘策略模块
 - adapters: 第三方策略迁移适配器
 """
 
-from backend.src.apps.market_data.infrastructure.easyxt.strategies.base import BaseStrategy, StrategySignal, StrategyStatus
+from backend.src.apps.market_data.infrastructure.easyxt.strategies.base import (
+    BaseStrategy,
+    StrategySignal,
+    StrategyStatus,
+)
 
 # 导入条件单管理
 from backend.src.apps.market_data.infrastructure.easyxt.strategies.conditional_order import ConditionalOrderManager

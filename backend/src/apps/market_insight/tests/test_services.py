@@ -14,13 +14,10 @@ import pytest
 
 from backend.src.apps.market_insight.domain.constants import ModelResult
 from backend.src.apps.market_insight.domain.models import (
-    _LAST_FAILED_MODELS,
-    _iterative_forecast_v1,
     build_model_recommendations,
     get_last_failed_models,
     iterative_forecast,
 )
-
 
 # ── build_model_recommendations ──────────────────────────────────────────────
 

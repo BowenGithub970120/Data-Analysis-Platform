@@ -128,7 +128,7 @@ async def main():
     if issues:
         print(f"❌ IS_PASS: NO — Issues: {'; '.join(issues)}")
     else:
-        print(f"✅ IS_PASS: YES — All checks passed")
+        print("✅ IS_PASS: YES — All checks passed")
 
 
 if __name__ == "__main__":

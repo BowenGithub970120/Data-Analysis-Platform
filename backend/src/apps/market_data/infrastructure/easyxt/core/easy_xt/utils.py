@@ -4,7 +4,7 @@
 import logging
 import re
 from datetime import datetime, timedelta
-from typing import Any, Union
+from typing import Any
 
 import pandas as pd
 
@@ -55,7 +55,7 @@ class StockCodeUtils:
         return code
 
     @staticmethod
-    def normalize_codes(codes: Union[str, list[str]]) -> list[str]:
+    def normalize_codes(codes: str | list[str]) -> list[str]:
         """批量标准化股票代码
 
         Args:
@@ -93,7 +93,7 @@ class TimeUtils:
     """时间处理工具"""
 
     @staticmethod
-    def normalize_date(date_input: Union[str, datetime, int, None]) -> str:
+    def normalize_date(date_input: str | datetime | int | None) -> str:
         """
         标准化日期格式为YYYYMMDD
         支持多种输入格式

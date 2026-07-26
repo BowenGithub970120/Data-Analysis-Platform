@@ -5,7 +5,7 @@ EasyXT类型定义模块
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
-from typing import Any, Literal, Optional, Protocol, TypedDict, Union
+from typing import Any, Literal, Protocol, TypedDict
 
 import pandas as pd
 
@@ -158,18 +158,18 @@ class DataProvider(Protocol):
 
     def get_price_data(
         self, 
-        codes: Union[StockCode, list[StockCode]], 
+        codes: StockCode | list[StockCode], 
         period: PeriodType,
-        start: Optional[str] = None,
-        end: Optional[str] = None,
-        count: Optional[int] = None
+        start: str | None = None,
+        end: str | None = None,
+        count: int | None = None
     ) -> pd.DataFrame:
         """获取价格数据"""
         ...
 
     def get_realtime_quote(
         self, 
-        codes: Union[StockCode, list[StockCode]]
+        codes: StockCode | list[StockCode]
     ) -> list[QuoteData]:
         """获取实时行情"""
         ...
@@ -185,7 +185,7 @@ class TradeProvider(Protocol):
         volume: int,
         price: float,
         price_type: PriceType
-    ) -> Optional[OrderId]:
+    ) -> OrderId | None:
         """下单"""
         ...
 
@@ -244,12 +244,12 @@ class ApiResponse:
     success: bool
     message: str
     data: Any = None
-    error_code: Optional[str] = None
+    error_code: str | None = None
 
 @dataclass
 class OrderResponse(ApiResponse):
     """下单响应"""
-    order_id: Optional[OrderId] = None
+    order_id: OrderId | None = None
 
 @dataclass
 class QueryResponse(ApiResponse):
@@ -262,7 +262,7 @@ class QueryResponse(ApiResponse):
 
 class EasyXTError(Exception):
     """EasyXT基础异常"""
-    def __init__(self, message: str, error_code: Optional[str] = None):
+    def __init__(self, message: str, error_code: str | None = None):
         super().__init__(message)
         self.error_code = error_code
 
@@ -294,7 +294,7 @@ def validate_stock_code(code: str) -> bool:
     pattern = r'^[0-9]{6}\.(SH|SZ|BJ)$'
     return bool(re.match(pattern, code))
 
-def normalize_period(period: Union[str, Period]) -> str:
+def normalize_period(period: str | Period) -> str:
     """标准化周期参数"""
     if isinstance(period, Period):
         return period.value

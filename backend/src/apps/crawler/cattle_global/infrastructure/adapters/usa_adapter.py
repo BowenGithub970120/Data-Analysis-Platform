@@ -171,7 +171,10 @@ async def fetch_usa(source_db_path: str, full_refresh: bool = False) -> dict:
 
                         content = await resp.read()
 
-                    ext = Path(f["url"]).suffix or ".bin"
+                    # 使用 urlparse 去除 URL 查询参数（?v=xxx），避免 Windows 非法文件名
+                    from urllib.parse import urlparse
+
+                    ext = Path(urlparse(f["url"]).path).suffix or ".bin"
                     local_path = download_dir / f"{f['key']}{ext}"
                     local_path.write_bytes(content)
 

@@ -135,9 +135,11 @@ class TestMarketInsightRouter:
 
 
 # ── beeftochina_data_router 测试 ───────────────────────────────────────────────────
+# NOTE: TestBeefoDataRouter 已移除（引用已删除的 backend.routers.market.beeftochina_data_router）
+# 完整备份见 _backup/tests/test_routers_market.py
 
 
-class TestBeefoDataRouter:
+class _RemovedTestBeefoDataRouter:
     """测试 beeftochina_data_router 端点"""
 
     SAMPLE_PRODUCTS = [

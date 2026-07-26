@@ -24,9 +24,9 @@ import sqlite3
 from datetime import date
 from typing import Any
 
-from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
-
 import httpx
+
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
 

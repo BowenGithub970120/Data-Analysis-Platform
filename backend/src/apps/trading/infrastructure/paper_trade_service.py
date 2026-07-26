@@ -212,8 +212,17 @@ def _sync_positions(db, account_id: str) -> None:
 
 
 def _restore_engine_from_db(db, account_id: str, initial_cash: float):
-    from backend.src.apps.trading.infrastructure.paper_trade_engine import MatchingEngine, OrderManager, PortfolioManager
-    from backend.src.apps.trading.infrastructure.paper_trade_engine.order_manager import Order, OrderSide, OrderStatus, OrderType
+    from backend.src.apps.trading.infrastructure.paper_trade_engine import (
+        MatchingEngine,
+        OrderManager,
+        PortfolioManager,
+    )
+    from backend.src.apps.trading.infrastructure.paper_trade_engine.order_manager import (
+        Order,
+        OrderSide,
+        OrderStatus,
+        OrderType,
+    )
     from backend.src.apps.trading.infrastructure.paper_trade_engine.portfolio_manager import Position
 
     pm = PortfolioManager(account_id=account_id, initial_cash=initial_cash)
@@ -269,7 +278,11 @@ def _get_or_create_engine(account_id: str, initial_cash: float = 100000):
             if acct:
                 return _restore_engine_from_db(db, account_id, initial_cash)
 
-        from backend.src.apps.trading.infrastructure.paper_trade_engine import MatchingEngine, OrderManager, PortfolioManager
+        from backend.src.apps.trading.infrastructure.paper_trade_engine import (
+            MatchingEngine,
+            OrderManager,
+            PortfolioManager,
+        )
 
         pm = PortfolioManager(account_id=account_id, initial_cash=initial_cash)
         om = OrderManager()

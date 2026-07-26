@@ -2,11 +2,12 @@
 EasyXT配置管理
 """
 import logging
+
 logger = logging.getLogger(__name__)
 
 
 import os
-from typing import Any, Optional
+from typing import Any
 
 from .load_config import update_config_with_unified_settings
 from .qmt_paths import QMT_POSSIBLE_PATHS, QMT_SIMULATED_KEYWORDS, QMT_USERDATA_SUBPATH
@@ -46,7 +47,7 @@ class Config:
             }
         }
 
-    def _detect_qmt_path(self) -> Optional[str]:
+    def _detect_qmt_path(self) -> str | None:
         """自动检测QMT安装路径（仅模拟盘）- 仅在配置路径无效时调用"""
         # 优先检测包含"模拟"或"mini"关键词的路径（模拟盘）
         for path in self.settings['qmt']['possible_paths']:
@@ -65,11 +66,11 @@ class Config:
         logger.info("💡 提示：当前只检测模拟盘路径，如需使用实盘路径请手动设置")
         return None
 
-    def get_qmt_path(self) -> Optional[str]:
+    def get_qmt_path(self) -> str | None:
         """获取QMT安装路径"""
         return self.settings['qmt']['detected_path']
 
-    def get_userdata_path(self) -> Optional[str]:
+    def get_userdata_path(self) -> str | None:
         """获取用户数据路径"""
         return self.settings['trade']['userdata_path']
 

@@ -243,6 +243,7 @@
   import dayjs from 'dayjs'
   import { useButtonPermission } from '@/hooks'
   import { useDataTab, type ColumnConfig } from '../composables/useDataTab'
+  import { API_PREFIX } from '@/config/app.config'
 
   defineOptions({ name: 'WechatOATab' })
 
@@ -306,7 +307,7 @@
     if (params.sort_by) query.set('sort_by', params.sort_by)
     if (params.sort_order) query.set('sort_order', params.sort_order)
 
-    const res = await authFetch(`/api/v1/crawler/process/wechat-oa-prices?${query}`)
+    const res = await authFetch(`${API_PREFIX.CRAWLER_PROCESS}/wechat-oa-prices?${query}`)
     if (!res.ok) throw new Error('获取数据失败')
     const json = await res.json()
     return { data: json.data?.list ?? [], total: json.data?.total ?? 0 }
@@ -512,7 +513,7 @@
   // ---- 加载筛选选项 ----
   async function loadFilterOptions() {
     const { authFetch } = await import('@/utils/http/auth-fetch')
-    const res = await authFetch('/api/v1/crawler/process/wechat-oa-prices/distinct')
+    const res = await authFetch(`${API_PREFIX.CRAWLER_PROCESS}/wechat-oa-prices/distinct`)
     if (!res.ok) return
     const json = await res.json()
     const data = json.data || {}
@@ -562,7 +563,7 @@
       const params = new URLSearchParams()
       if (uploadSource.value) params.set('source', uploadSource.value)
 
-      const url = `/api/v1/crawler/process/wechat-oa-prices/import${params.toString() ? '?' + params.toString() : ''}`
+      const url = `${API_PREFIX.CRAWLER_PROCESS}/wechat-oa-prices/import${params.toString() ? '?' + params.toString() : ''}`
       const res = await authFetch(url, {
         method: 'POST',
         body: form

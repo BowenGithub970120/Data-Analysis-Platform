@@ -35,7 +35,9 @@ def client(mock_session: MagicMock) -> TestClient:
 
     通过 dependency_overrides 注入 mock Session，
     让路由真实处理请求，但数据层被 mock 隔离。
+    同时绕过认证中间件（router 级别依赖 get_current_user）。
     """
+    from backend.core.auth import get_current_user
     from backend.db.engine import get_db
     from backend.src.apps.crawler.cattle_global.api.router import (
         router as cg_router,
@@ -46,6 +48,18 @@ def client(mock_session: MagicMock) -> TestClient:
 
     # Override get_db dependency → 注入 mock Session
     app.dependency_overrides[get_db] = lambda: mock_session
+
+    # Override get_current_user → 绕过认证（router 级别声明了
+    # dependencies=[Depends(get_current_user)]，不 override 会返回 401）
+    async def _fake_user() -> dict:
+        return {
+            "sub": "test-user",
+            "email": "test@example.com",
+            "role": "R_SUPER",
+            "app_metadata": {"role": "R_SUPER"},
+        }
+
+    app.dependency_overrides[get_current_user] = _fake_user
 
     return TestClient(app)
 

@@ -26,10 +26,10 @@ from backend.src.apps.strategies.infrastructure.factor_engine.generate import (
     ASTSandboxError,
     FactorGenerator,
 )
-from backend.src.apps.workflow.infrastructure.nodes._factor_utils import detect_factor_cols, try_get_sample_market_data
 from backend.src.apps.workflow.infrastructure.engine.base_node import BaseWorkNode
 from backend.src.apps.workflow.infrastructure.engine.ui_control import ui
 from backend.src.apps.workflow.infrastructure.engine.work_node_registry import work_node
+from backend.src.apps.workflow.infrastructure.nodes._factor_utils import detect_factor_cols, try_get_sample_market_data
 
 logger = logging.getLogger(__name__)
 

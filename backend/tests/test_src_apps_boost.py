@@ -7,7 +7,7 @@ and API controllers (mocked services).
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -1680,6 +1680,13 @@ class TestCrawlerAPIControllers:
             p = patch.object(ctrl_mod, attr)
             p.start()
             self.patches.append(p)
+        # 绕过 @require_perm_async 装饰器的权限校验（控制器函数直接调用时无 user 上下文）
+        perm_patch = patch(
+            "backend.core.permissions.check_perm_or_raise_async",
+            new_callable=AsyncMock,
+        )
+        perm_patch.start()
+        self.patches.append(perm_patch)
         yield
         for p in self.patches:
             p.stop()

@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, Query
 from backend.core.auth import get_current_user
 from backend.core.permissions import require_perm
 from backend.core.safe_api import safe_api_call
+from backend.src.apps import ROUTER_PREFIX
 
 from ..application.command_handlers import CodeGenCommandHandler
 from ..application.commands import (
@@ -43,8 +44,6 @@ from .schemas import (
     SaveConfigRequest,
     SyncFieldsRequest,
 )
-
-from backend.src.apps import ROUTER_PREFIX
 
 code_gen_router = APIRouter(prefix=f"{ROUTER_PREFIX}/code-gen", tags=["代码生成器"], dependencies=[Depends(get_current_user)])
 

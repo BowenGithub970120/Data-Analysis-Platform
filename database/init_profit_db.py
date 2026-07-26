@@ -4,7 +4,6 @@
 支持幂等执行（重复运行安全，会自动迁移旧数据库）
 """
 
-import os
 import sqlite3
 import sys
 from pathlib import Path

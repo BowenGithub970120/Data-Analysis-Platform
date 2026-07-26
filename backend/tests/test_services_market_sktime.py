@@ -608,12 +608,18 @@ class TestMarketSktimeService:
 
     def test_market_sktime_facade_alias(self):
         """Test MarketSktimeFacade is alias for MarketSktimeService"""
-        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeFacade, MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import (
+            MarketSktimeFacade,
+            MarketSktimeService,
+        )
 
         assert MarketSktimeFacade is MarketSktimeService
 
     def test_market_sktime_service_singleton(self):
         """Test market_sktime_service singleton instance"""
-        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService, market_sktime_service
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import (
+            MarketSktimeService,
+            market_sktime_service,
+        )
 
         assert isinstance(market_sktime_service, MarketSktimeService)

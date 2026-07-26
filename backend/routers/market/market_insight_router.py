@@ -1103,8 +1103,10 @@ def get_diagnostics_bootstrap(
     前置条件：用户已完成至少一次模型训练且 /user-state 中含有
     modelDiagnostics（含 residuals + prediction_*）。
     """
-    from backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics import bootstrap_residuals as _bootstrap
     from backend.src.apps.market_insight.domain.constants import _json_safe
+    from backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics import (
+        bootstrap_residuals as _bootstrap,
+    )
 
     user_id = current_user.get("sub") or current_user.get("user_id") or current_user.get("id")
     if not user_id:
@@ -1157,7 +1159,9 @@ def get_diagnostics_bootstrap(
     # ── 调用 Bootstrap ──────────────────────────────────────────────
     try:
         if recursive:
-            from backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics import bootstrap_residuals_ar1 as _bootstrap_ar1
+            from backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics import (
+                bootstrap_residuals_ar1 as _bootstrap_ar1,
+            )
 
             result = _bootstrap_ar1(
                 residuals=residuals,

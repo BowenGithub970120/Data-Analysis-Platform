@@ -12,7 +12,6 @@ from unittest.mock import MagicMock
 
 import pytest
 
-
 # ── mock xtquant 模块 ──────────────────────────────────────────────────────────
 # easyxt/core/data_api_utils.py 在模块加载时尝试 importlib.import_module("xtquant.xtdata")。
 # 在无 QMT 环境下 xtquant 不存在，虽然代码有 try/except 兜底，

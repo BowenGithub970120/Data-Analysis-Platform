@@ -8,8 +8,14 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from backend.src.apps.strategies.infrastructure.factor_engine.analysis.ic_analyzer import calc_ic_series, calc_ic_summary
-from backend.src.apps.strategies.infrastructure.factor_engine.analysis.ic_autocorr import _simple_acf, calc_ic_autocorrelation
+from backend.src.apps.strategies.infrastructure.factor_engine.analysis.ic_analyzer import (
+    calc_ic_series,
+    calc_ic_summary,
+)
+from backend.src.apps.strategies.infrastructure.factor_engine.analysis.ic_autocorr import (
+    _simple_acf,
+    calc_ic_autocorrelation,
+)
 from backend.src.apps.strategies.infrastructure.factor_engine.analysis.ic_decay import calc_ic_decay, calc_pct_lag
 
 

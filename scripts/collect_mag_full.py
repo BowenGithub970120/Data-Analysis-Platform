@@ -17,7 +17,6 @@ from __future__ import annotations
 import asyncio
 import logging
 import sys
-import traceback
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -29,7 +28,6 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.argentina_mag import (
     DATA_SOURCES,
-    MAG_BASE_URL,
     SOURCE,
     _build_url_params,
     _ensure_table_dynamic,
