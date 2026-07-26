@@ -231,7 +231,7 @@
               <el-table-column prop="icWinRate" label="IC胜率(%)" width="120" />
               <el-table-column label="操作" width="80">
                 <template #default="{ row }">
-                  <el-button size="small" text type="primary" @click="handleViewFactorIC(row)">
+                  <el-button size="small" text type="primary" @click="handleViewFactorIC((row as any))">
                     查看
                   </el-button>
                 </template>

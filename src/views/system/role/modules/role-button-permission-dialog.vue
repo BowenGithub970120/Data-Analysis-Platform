@@ -77,7 +77,7 @@
           </ElTableColumn>
           <ElTableColumn label="说明" min-width="160">
             <template #default="{ row }">
-              <span>{{ formatPermDesc(row) }}</span>
+              <span>{{ formatPermDesc((row as any)) }}</span>
             </template>
           </ElTableColumn>
         </ElTable>
@@ -181,7 +181,7 @@
   const saving = ref<boolean>(false)
 
   const menuTreeRef = ref<InstanceType<typeof ElTree>>()
-  const tableRef = ref<InstanceType<typeof ElTable>>()
+  const tableRef = ref<any>()
 
   const allActions = computed<string[]>(() => {
     return [...new Set(allPerms.value.map((p) => p.action))].sort()

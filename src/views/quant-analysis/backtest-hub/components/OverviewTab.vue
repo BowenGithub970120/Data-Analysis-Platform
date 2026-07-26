@@ -73,7 +73,7 @@
         <el-table-column prop="sharpeRatio" label="夏普比率" width="110" />
         <el-table-column label="查看详情" width="100">
           <template #default="{ row }">
-            <el-button size="small" text type="primary" @click="emit('focusResult', row)"
+            <el-button size="small" text type="primary" @click="emit('focusResult', (row as any))"
               >查看</el-button
             >
           </template>

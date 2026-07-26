@@ -38,7 +38,7 @@
               v-if="canPromote(row.stage, 'paper')"
               size="small"
               type="primary"
-              @click="handlePromote(row, 'paper')"
+              @click="handlePromote((row as any), 'paper')"
             >
               晋级 → 模拟
             </el-button>
@@ -46,7 +46,7 @@
               v-if="canPromote(row.stage, 'live')"
               size="small"
               type="success"
-              @click="handlePromote(row, 'live')"
+              @click="handlePromote((row as any), 'live')"
             >
               晋级 → 实盘
             </el-button>

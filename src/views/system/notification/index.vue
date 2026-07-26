@@ -77,12 +77,12 @@
             <ArtButtonTable
               type="edit"
               permission="iam:notification:edit"
-              @click="showDialog('edit', row)"
+              @click="showDialog('edit', (row as any))"
             />
             <ArtButtonTable
               type="delete"
               permission="iam:notification:delete"
-              @click="handleDelete(row)"
+              @click="handleDelete((row as any))"
             />
           </template>
         </ElTableColumn>

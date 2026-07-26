@@ -132,10 +132,10 @@
         </el-table-column>
         <el-table-column label="操作" width="160" fixed="right">
           <template #default="{ row }">
-            <el-button size="small" text @click="viewDetail(row)">
+            <el-button size="small" text @click="viewDetail((row as any))">
               <i class="ri-file-info-line"></i> 详情
             </el-button>
-            <el-button size="small" text @click="viewResult(row)">
+            <el-button size="small" text @click="viewResult((row as any))">
               <i class="ri-eye-line"></i> 结果
             </el-button>
             <el-popconfirm title="确定删除此实验？" @confirm="deleteExperiment(row.id)">

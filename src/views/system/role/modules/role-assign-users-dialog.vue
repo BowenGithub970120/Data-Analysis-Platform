@@ -142,7 +142,7 @@
   const selectedRows = ref<UserItem[]>([])
   const saving = ref<boolean>(false)
 
-  const tableRef = ref<InstanceType<typeof ElTable>>()
+  const tableRef = ref<any>()
 
   const filteredUsers = computed<UserItem[]>(() => {
     if (!keyword.value) return allUsers.value

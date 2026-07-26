@@ -33,23 +33,23 @@
       >
         <template #action="{ row }">
           <div class="art-action-cell">
-            <AuthButton link type="primary" perm="iam:role:edit" @click="onEdit(row)"
+            <AuthButton link type="primary" perm="iam:role:edit" @click="onEdit((row as any))"
               >编辑</AuthButton
             >
-            <AuthButton link type="primary" perm="iam:role:assign_menu" @click="onAssignMenu(row)"
+            <AuthButton link type="primary" perm="iam:role:assign_menu" @click="onAssignMenu((row as any))"
               >分配菜单</AuthButton
             >
             <AuthButton
               link
               type="primary"
               perm="iam:role:assign_button"
-              @click="onAssignButton(row)"
+              @click="onAssignButton((row as any))"
               >分配按钮</AuthButton
             >
-            <AuthButton link type="warning" perm="iam:role:assign_user" @click="onAssignUser(row)"
+            <AuthButton link type="warning" perm="iam:role:assign_user" @click="onAssignUser((row as any))"
               >分配用户</AuthButton
             >
-            <AuthButton link type="danger" perm="iam:role:delete" @click="onDelete(row)"
+            <AuthButton link type="danger" perm="iam:role:delete" @click="onDelete((row as any))"
               >删除</AuthButton
             >
           </div>

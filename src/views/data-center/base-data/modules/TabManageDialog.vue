@@ -38,7 +38,7 @@
             type="primary"
             size="small"
             text
-            @click="$emit('edit', row)"
+            @click="$emit('edit', (row as any))"
           >
             <ArtSvgIcon icon="ri:edit-line" />
             编辑
@@ -48,7 +48,7 @@
             type="danger"
             size="small"
             text
-            @click="handleDelete(row)"
+            @click="handleDelete((row as any))"
           >
             <ArtSvgIcon icon="ri:delete-bin-line" />
             删除
@@ -61,7 +61,7 @@
 
 <script setup lang="ts">
   import { ElMessage, ElMessageBox } from '@/utils/element'
-  import { getAccessToken } from '@/services/auth/authService'
+  import { getAccessToken } from '@/services/auth/auth-service'
   import { API_PREFIX } from '@/config/app.config'
 
   defineOptions({ name: 'TabManageDialog' })

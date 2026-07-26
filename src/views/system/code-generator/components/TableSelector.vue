@@ -37,7 +37,7 @@
       <el-table-column prop="table_comment" label="说明" min-width="200" />
       <el-table-column label="操作" width="120" align="center">
         <template #default="{ row }">
-          <el-button type="primary" size="small" link @click.stop="$emit('select', row)">
+          <el-button type="primary" size="small" link @click.stop="$emit('select', (row as any))">
             选择
           </el-button>
         </template>

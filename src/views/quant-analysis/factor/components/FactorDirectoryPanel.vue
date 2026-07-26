@@ -144,7 +144,7 @@
               link
               size="small"
               :disabled="!row.implemented"
-              @click="handleOpenInEditor(row)"
+              @click="handleOpenInEditor((row as any))"
             >
               <i class="ri-code-s-slash-line"></i> 编辑
             </el-button>
