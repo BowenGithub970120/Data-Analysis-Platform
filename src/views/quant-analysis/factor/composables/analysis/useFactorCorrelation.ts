@@ -13,12 +13,8 @@ import {
   renderCorrelationHeatmap,
   clearCorrelationChart
 } from './useAlphaCharts'
-import {
-  multiResolvedSymbols,
-  alphaResolvedSymbols,
-  multiParams,
-  activeAsset
-} from './useMultiFactor'
+import { multiResolvedSymbols, alphaResolvedSymbols, multiParams } from './useMultiFactor'
+import { activeAsset } from '../core/useFactorState'
 
 const factorStore = useQuantFactorStore()
 

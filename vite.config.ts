@@ -148,6 +148,7 @@ export default ({ mode }: { mode: string }) => {
         ignored: [
           '**/backend/**',
           '**/database/**',
+          '**/deliverables/**',
           '**/logs/**',
           '**/coverage/**',
           '**/htmlcov/**',
@@ -190,8 +191,9 @@ export default ({ mode }: { mode: string }) => {
       sourcemap: false,
       terserOptions: {
         compress: {
-          // 生产环境去除 console
-          drop_console: true,
+          // 生产环境去除 console.log/debug/info，保留 console.error/warn
+          drop_console: false,
+          pure_funcs: ['console.log', 'console.debug', 'console.info'],
           // 生产环境去除 debugger
           drop_debugger: true
         }
@@ -322,7 +324,6 @@ export default ({ mode }: { mode: string }) => {
         'echarts/components',
         'echarts/renderers',
         'dayjs',
-        'axios',
         'nprogress',
         '@vueuse/core'
       ],
