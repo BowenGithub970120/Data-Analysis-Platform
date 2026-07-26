@@ -7,11 +7,13 @@ import { ref, computed, watch } from 'vue'
 import type { PriceSeries } from '@/types/cattle-global'
 import type { ArgentinaDashboardData } from '@/utils/cattle-global/argentina-data'
 import { buildPriceSeries } from '@/utils/cattle-global/argentina-data'
-import { GANCHO_LABELS, PIE_LABELS } from '@/utils/cattle-global/argentina-labels'
+import { GANCHO_LABELS, PIE_LABELS, MAG_CATEGORIA_LABELS, MAG_PROVINCIA_LABELS } from '@/utils/cattle-global/argentina-labels'
 import {
   buildMultiLineChart,
   buildDualAxisLineChart,
-  buildSimpleLineChart
+  buildSimpleLineChart,
+  buildStackedBarChart,
+  buildBarChart
 } from '@/utils/cattle-global/echarts-builder'
 
 export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData) {
@@ -304,6 +306,235 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     })
   })
 
+  // ── 8. MAG KPI 卡片 ──
+  const magKpiCards = computed(() => {
+    const d = data()
+    if (!d) return []
+    const td = d.magTotalesCabezasData
+    const igd = d.magIgmagData
+
+    const cards: { label: string; value: string; sub?: string }[] = []
+
+    // 总头数
+    const cabArr = td['cab_ingresadas'] || td['cabezas_ingresadas'] || []
+    const lastCab = _lastValid(cabArr)
+    if (lastCab !== null) {
+      cards.push({ label: '当日入场头数', value: _fmtInt(lastCab), sub: '头' })
+    }
+
+    // 总金额
+    const impArr = td['importe'] || []
+    const lastImp = _lastValid(impArr)
+    if (lastImp !== null) {
+      cards.push({ label: '当日总金额', value: _fmtCurrency(lastImp), sub: 'ARS' })
+    }
+
+    // INMAG
+    const inmagArr = td['i_n_m_a_g'] || td['inmag'] || []
+    const lastInmag = _lastValid(inmagArr)
+    if (lastInmag !== null) {
+      cards.push({ label: 'INMAG 指数', value: lastInmag.toFixed(2) })
+    }
+
+    // IGMAG
+    const igmagArr = igd['i_g_m_a_g'] || igd['igmag'] || []
+    const lastIgmag = _lastValid(igmagArr)
+    if (lastIgmag !== null) {
+      const variacionArr = igd['variacion'] || []
+      const variacionIdx = igmagArr.length - 1
+      cards.push({
+        label: 'IGMAG 指数',
+        value: lastIgmag.toFixed(2),
+        sub: variacionArr[variacionIdx] ? `变动: ${variacionArr[variacionIdx]}` : undefined
+      })
+    }
+
+    return cards
+  })
+
+  // ── MAG-2: 6大品类均价柱状图 ──
+  const magCategoriaOption = computed(() => {
+    const d = data()
+    if (!d) return null
+    const cd = d.magCategoriaData
+
+    // MAG precios_categoria 表结构：每行一个品类，列包括 categoria, precios_promedio 等
+    // rowsToRecord 按列聚合：cd['categoria'] = ['NOVILLOS Esp.Joven + 430', ...], cd['precios_promedio'] = [4453.273, ...]
+    const catArr = (cd['categoria'] || cd['categoría'] || []) as unknown as string[]
+    const promArr = (cd['precios_promedio'] || cd['promedio'] || []) as number[]
+
+    if (!catArr.length || !promArr.length) return null
+
+    // 按6大品类聚合（取非小计行的最新值）
+    const categoryMap: Record<string, number> = {}
+    const mainCategories = ['NOVILLOS', 'NOVILLITOS', 'VAQUILLONAS', 'VACAS', 'TOROS', 'MEJ']
+
+    for (let i = catArr.length - 1; i >= 0; i--) {
+      const cat = String(catArr[i] || '').toUpperCase()
+      const val = promArr[i]
+      if (isNaN(val)) continue
+
+      for (const mc of mainCategories) {
+        if (cat.startsWith(mc) && !(mc in categoryMap)) {
+          // 跳过小计行（含 ------- 的）
+          if (!String(catArr[i] || '').includes('---')) {
+            categoryMap[mc] = val
+          }
+          break
+        }
+      }
+    }
+
+    const categories: string[] = []
+    const values: number[] = []
+    for (const mc of mainCategories) {
+      if (mc in categoryMap) {
+        categories.push(MAG_CATEGORIA_LABELS[mc] || mc)
+        values.push(categoryMap[mc])
+      }
+    }
+
+    if (!categories.length) return null
+
+    const series = [{
+      name: '均价',
+      data: values.map((v, i) => ({ date: categories[i], value: v })),
+      unit: 'ARS/kg'
+    }]
+    return buildBarChart(series, 'MAG 6大品类均价', {
+      frequency: '日度', source: 'MAG', unit: 'ARS/kg'
+    })
+  })
+
+  // ── MAG-3: 牛只流动堆积柱状图 ──
+  const magMovimientosOption = computed(() => {
+    const d = data()
+    if (!d) return null
+    const md = d.magMovimientosData
+
+    // MAG movimientos 表：每行是一个概念（Entrada, Faena, Invernada 等）
+    // 列包括 col(概念标签), en_pie, muertos, caidos 等
+    const labelArr = (md['col'] || []) as unknown as string[]
+    const enPieArr = md['en_pie'] as number[] | undefined
+    const muertosArr = md['muertos'] as number[] | undefined
+    const caidosArr = md['caídos'] as number[] | undefined
+
+    if (!labelArr.length) return null
+
+    // 构建每个概念的数据点
+    const series: { name: string; data: { date: string; value: number }[]; unit: string }[] = []
+
+    const flowMap: Record<string, string> = {
+      'entrada': '入场',
+      'faena': '屠宰',
+      'invernada': '育肥',
+    }
+
+    for (let i = 0; i < labelArr.length; i++) {
+      const label = String(labelArr[i] || '').toLowerCase()
+      let flowName = ''
+      for (const [key, cnName] of Object.entries(flowMap)) {
+        if (label.includes(key)) {
+          flowName = cnName
+          break
+        }
+      }
+      if (!flowName) continue
+
+      // 使用 en_pie 列作为主值
+      const val = enPieArr ? enPieArr[i] : NaN
+      if (!isNaN(val) && val > 0) {
+        // 查找是否已有同名 series
+        let s = series.find((x) => x.name === flowName)
+        if (!s) {
+          s = { name: flowName, data: [], unit: '头' }
+          series.push(s)
+        }
+        s.data.push({ date: String(labelArr[i] || ''), value: val })
+      }
+    }
+
+    if (!series.length) return null
+    return buildStackedBarChart(series, {
+      frequency: '日度', source: 'MAG', unit: '头'
+    })
+  })
+
+  // ── MAG-4: 省份入场分布饼图 ──
+  const magProvinciaOption = computed(() => {
+    const d = data()
+    if (!d) return null
+    const pd = d.magEntradaProvinciaData
+
+    const provKeys = Object.keys(pd).filter(
+      (k) => k !== 'fecha' && k !== 'id' && !k.startsWith('row_') && !k.startsWith('crawled')
+    )
+
+    // 尝试使用 total 或 en_pie 列
+    const valKey = provKeys.find((k) => k.includes('total') && !k.includes('porcentaje')) || provKeys[0]
+    const provKey = provKeys.find((k) => k.includes('provincia')) || 'provincia'
+
+    const provArr = (pd[provKey] || []) as unknown as string[]
+    const valArr = pd[valKey] as number[] | undefined
+
+    if (!provArr.length || !valArr) return null
+
+    const pieData = provArr
+      .map((name, i) => ({
+        name: MAG_PROVINCIA_LABELS[name] || name,
+        value: valArr[i] || 0
+      }))
+      .filter((p) => p.value > 0 && p.name)
+      .sort((a, b) => b.value - a.value)
+
+    if (!pieData.length) return null
+
+    return {
+      tooltip: { trigger: 'item', formatter: '{b}: {c} 头 ({d}%)' },
+      legend: {
+        type: 'scroll',
+        orient: 'vertical',
+        right: 10,
+        top: 40,
+        bottom: 20,
+        textStyle: { color: '#94a3b8', fontSize: 11 }
+      },
+      series: [{
+        type: 'pie',
+        radius: ['40%', '70%'],
+        center: ['35%', '55%'],
+        avoidLabelOverlap: false,
+        itemStyle: { borderRadius: 4, borderColor: 'transparent', borderWidth: 2 },
+        label: { show: false },
+        emphasis: {
+          label: { show: true, fontSize: 14, fontWeight: 'bold' }
+        },
+        data: pieData
+      }]
+    }
+  })
+
+  // ── 辅助函数 ──
+  function _lastValid(arr: number[] | undefined): number | null {
+    if (!arr || !arr.length) return null
+    for (let i = arr.length - 1; i >= 0; i--) {
+      if (!isNaN(arr[i]) && arr[i] !== null && arr[i] !== undefined) return arr[i]
+    }
+    return null
+  }
+
+  function _fmtInt(n: number): string {
+    return n >= 1e6 ? (n / 1e6).toFixed(1) + 'M'
+      : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K'
+      : n.toLocaleString('en-US')
+  }
+
+  function _fmtCurrency(n: number): string {
+    if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B'
+    if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M'
+    return n.toLocaleString('en-US', { maximumFractionDigits: 0 })
+  }
+
   // ── 图表数量 ──
   const chartCount = computed(() => {
     let n = 0
@@ -314,6 +545,10 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     if (b8aIgmagOption.value) n++
     if (c5Option.value) n++
     if (c6Option.value) n++
+    if (magKpiCards.value.length) n++
+    if (magCategoriaOption.value) n++
+    if (magMovimientosOption.value) n++
+    if (magProvinciaOption.value) n++
     return n
   })
 
@@ -334,6 +569,10 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     b8aIgmagOption,
     c5Option,
     c6Option,
+    magKpiCards,
+    magCategoriaOption,
+    magMovimientosOption,
+    magProvinciaOption,
     chartCount,
     PIE_LABELS,
     GANCHO_LABELS
