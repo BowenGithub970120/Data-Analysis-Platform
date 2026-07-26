@@ -131,7 +131,7 @@
 
   const loading = ref(false)
 
-  const form = reactive<MenuFormData & { type: 'folder' | 'menu' | 'button' }>({
+  let form = reactive<MenuFormData & { type: 'folder' | 'menu' | 'button' }>({
     type: 'menu',
     parentId: '',
     name: '',

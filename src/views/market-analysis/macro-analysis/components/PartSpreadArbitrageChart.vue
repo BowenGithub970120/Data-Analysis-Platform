@@ -40,6 +40,45 @@
       </div>
 
       <div class="filter-item">
+        <span class="filter-label">供货类型</span>
+        <ElSelect
+          v-model="supplyTypes"
+          placeholder="全部"
+          size="small"
+          multiple
+          collapse-tags
+          collapse-tags-tooltip
+          clearable
+          style="width: 140px"
+        >
+          <ElOption
+            v-for="s in availableSupplyTypes"
+            :key="s"
+            :label="s || '未标注'"
+            :value="s"
+          />
+        </ElSelect>
+      </div>
+
+      <div class="filter-item">
+        <span class="filter-label">饲养方式</span>
+        <ElSelect
+          v-model="feedingMode"
+          placeholder="全部"
+          size="small"
+          clearable
+          style="width: 130px"
+        >
+          <ElOption
+            v-for="f in availableFeedingModes"
+            :key="f"
+            :label="f || '未标注'"
+            :value="f"
+          />
+        </ElSelect>
+      </div>
+
+      <div class="filter-item">
         <span class="filter-label">部位</span>
         <ElSelect
           v-model="part"
@@ -229,9 +268,13 @@
     isFilterReady,
     allDataSources,
     availableOrigins,
+    availableSupplyTypes,
+    availableFeedingModes,
     availableParts,
     dataSources,
     origins,
+    supplyTypes,
+    feedingMode,
     part,
     activeFactoryCodes,
     chartData

@@ -91,7 +91,7 @@
     loadWhitelistConfig()
   })
 
-  const form = ref({
+  let form = ref({
     ip_address: '',
     enabled: undefined
   })

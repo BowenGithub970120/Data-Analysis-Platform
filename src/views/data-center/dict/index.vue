@@ -71,7 +71,7 @@
   const dictDialogRef = ref()
 
   // 表单搜索初始值
-  const form = ref<Partial<DictListItem>>({
+  let form = ref<Partial<DictListItem>>({
     label: '',
     code: '',
     i18nScope: '',

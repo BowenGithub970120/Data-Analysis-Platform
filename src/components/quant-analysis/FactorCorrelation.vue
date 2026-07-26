@@ -510,10 +510,18 @@
     min-height: 420px;
     padding: 14px;
     background:
-      radial-gradient(circle at top, rgb(96 165 250 / 14%), transparent 48%),
-      linear-gradient(160deg, rgb(15 23 42 / 90%), rgb(15 23 42 / 72%));
+      radial-gradient(circle at top, rgb(59 130 246 / 6%), transparent 48%),
+      linear-gradient(160deg, rgb(248 250 252 / 96%), rgb(241 245 249 / 92%));
+    border: 1px solid rgb(148 163 184 / 14%);
     border-radius: var(--radius-xl);
     box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+
+    html.dark & {
+      background:
+        radial-gradient(circle at top, rgb(96 165 250 / 14%), transparent 48%),
+        linear-gradient(160deg, rgb(15 23 42 / 90%), rgb(15 23 42 / 72%));
+      border-color: rgb(148 163 184 / 10%);
+    }
   }
 
   .correlation-sidecar {
@@ -532,8 +540,13 @@
   .correlation-sidecar__block {
     min-height: 0;
     padding: 16px;
-    background: linear-gradient(180deg, rgb(15 23 42 / 24%), rgb(15 23 42 / 14%));
+    background: rgb(248 250 252 / 60%);
     border: 1px solid rgb(148 163 184 / 12%);
+
+    html.dark & {
+      background: linear-gradient(180deg, rgb(15 23 42 / 24%), rgb(15 23 42 / 14%));
+      border-color: rgb(148 163 184 / 12%);
+    }
   }
 
   .factor-chips {
@@ -549,14 +562,20 @@
     align-items: flex-start;
     min-width: 148px;
     padding: 10px 12px;
-    color: var(--art-gray-800);
-    background: rgb(15 23 42 / 8%);
-    border: 1px solid rgb(255 255 255 / 10%);
+    color: var(--art-gray-700);
+    background: rgb(248 250 252 / 80%);
+    border: 1px solid rgb(148 163 184 / 16%);
     border-radius: var(--radius-lg);
     transition:
       transform 0.2s ease,
       border-color 0.2s ease,
       box-shadow 0.2s ease,
+
+    html.dark & {
+      color: var(--art-gray-300);
+      background: rgb(15 23 42 / 8%);
+      border-color: rgb(255 255 255 / 10%);
+    }
       background 0.2s ease;
   }
 

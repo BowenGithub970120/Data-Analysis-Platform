@@ -512,15 +512,24 @@
     color: inherit;
     text-align: left;
     cursor: pointer;
-    background: rgb(255 255 255 / 2%);
-    border: 1px solid rgb(255 255 255 / 6%);
+    background: var(--bg-panel, rgb(248 250 252 / 60%));
+    border: 1px solid rgb(148 163 184 / 14%);
+
+    html.dark & {
+      background: rgb(255 255 255 / 2%);
+      border-color: rgb(255 255 255 / 6%);
+    }
     border-radius: var(--radius-lg);
     transition: all 0.2s ease;
   }
 
   .filter-trigger-btn:hover {
-    background: rgb(255 255 255 / 4%);
+    background: var(--bg-panel, rgb(241 245 249 / 80%));
     border-color: color-mix(in srgb, var(--el-color-primary) 30%, transparent);
+
+    html.dark & {
+      background: rgb(255 255 255 / 4%);
+    }
   }
 
   .filter-trigger-btn__icon {
@@ -554,7 +563,7 @@
     max-width: 1400px;
     height: 88vh;
     overflow: hidden;
-    background: var(--bg-panel, #141428);
+    background: var(--bg-panel, var(--default-box-color, #fff));
     border: 1px solid rgb(255 255 255 / 8%);
     border-radius: var(--radius-xl);
     box-shadow: var(--shadow-xl);

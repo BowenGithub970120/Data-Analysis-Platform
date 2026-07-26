@@ -65,7 +65,7 @@
   const treeData = ref<any[]>([])
 
   // 用 reactive 包裹 form，保证嵌套属性 parentId 变化时 formItems computed 始终响应
-  const form = reactive({
+  let form = reactive({
     data: cloneDeep(dataDefault) as Partial<Department>,
     rules: {
       deptName: [{ required: true, message: '部门名称不能为空', trigger: 'change' }]

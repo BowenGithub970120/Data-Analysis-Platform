@@ -42,7 +42,7 @@
 
   const artTableRef = ref()
 
-  const form = ref({
+  let form = ref({
     user_email: '',
     status: ''
   })

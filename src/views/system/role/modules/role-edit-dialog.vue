@@ -119,7 +119,7 @@
   /**
    * 表单数据
    */
-  const form = reactive<RoleListItem>({
+  let form = reactive<RoleListItem>({
     roleName: '',
     roleCode: '',
     roleType: 'user', // 默认为普通用户类型，新增的自定义角色都是 user 类型

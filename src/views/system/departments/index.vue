@@ -51,7 +51,7 @@
   const deptDialogRef = ref()
   const expandAll = ref(true)
 
-  const form = ref({
+  let form = ref({
     deptName: '',
     status: ''
   })

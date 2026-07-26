@@ -53,7 +53,7 @@
     background: var(--art-gray-300);
 
     html.dark & {
-      background: #2d3748;
+      background: var(--art-gray-700, #2d3748);
     }
   }
 }
@@ -177,7 +177,7 @@
   }
 
   html.dark & {
-    background: rgb(71 85 105 / 30%);
+    background: var(--art-gray-600, rgb(71 85 105 / 30%));
   }
 }
 

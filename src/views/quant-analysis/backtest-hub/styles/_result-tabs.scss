@@ -589,6 +589,11 @@ html.dark .bh-results-tab:focus-visible,
   background: rgb(254 242 242 / 90%);
   border: 1px solid rgb(239 68 68 / 22%);
   border-radius: var(--radius-lg);
+
+  html.dark & {
+    background: rgb(239 68 68 / 12%);
+    border-color: rgb(239 68 68 / 25%);
+  }
 }
 
 .bh-task-overview__error-title {
@@ -607,8 +612,13 @@ html.dark .bh-results-tab:focus-visible,
 }
 
 .bh-results__empty--warning {
-  background: linear-gradient(135deg, rgb(245 158 11 / 8%), rgb(15 23 42 / 3%));
+  background: linear-gradient(135deg, rgb(245 158 11 / 8%), rgb(241 245 249 / 60%));
   border-color: rgb(245 158 11 / 20%);
+
+  html.dark & {
+    background: linear-gradient(135deg, rgb(245 158 11 / 8%), rgb(15 23 42 / 3%));
+    border-color: rgb(245 158 11 / 20%);
+  }
 }
 
 .bh-sensitivity-bar {

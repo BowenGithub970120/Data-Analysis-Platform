@@ -3,10 +3,13 @@ import dayjs from 'dayjs'
 import { getMarketPrices, type MarketPriceRecord } from '@/api/market/market-price'
 import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
 import { normalizePartName as normalizePart, extractOptions } from './usePartNameMap'
+import { applyForwardFill, type ForwardFillInput } from './useForwardFill'
 
 export interface MergedRecord {
   dataSource: string
   origin: string
+  supplyType: string
+  feedingMode: string
   part: string
   factoryCode: string
   price: number
@@ -34,16 +37,19 @@ export function usePartSpreadArbitrage() {
   const error = ref<string | null>(null)
   const allRecords = shallowRef<MergedRecord[]>([])
 
-  // 筛选状态 —— 按用户 2026-07-03 最新要求
-  //   - 移除 供货类型（此图固定只看"现货"）
-  //   - 部位仍单选（图的本质是看一个部位的厂号价差）
+  // 筛选状态
+  //   数据来源(多选) → 产地(多选) → 供货类型(多选) → 饲养方式(单选) → 部位(单选)
   const dataSources = ref<string[]>([])
   const origins = ref<string[]>([])
+  const supplyTypes = ref<string[]>([])
+  const feedingMode = ref<string>('') // 单选：草饲/谷饲/空=全部
   const part = ref<string>('') // 单选
 
   // 所有可选值
   const allDataSources = ref<string[]>([])
   const allOrigins = ref<string[]>([])
+  const allSupplyTypes = ref<string[]>([])
+  const allFeedingModes = ref<string[]>([])
   const allParts = ref<string[]>([])
 
   // 动态提取的厂号列表（用于图例和表格列）
@@ -84,12 +90,13 @@ export function usePartSpreadArbitrage() {
       const records: MergedRecord[] = (allData as MarketPriceRecord[])
         .filter((r: MarketPriceRecord) => {
           const cat = String(r.product_category ?? '')
-          const supply = String(r.supply_type ?? '')
-          return (cat === '牛产品' || !cat || cat.includes('牛')) && supply === '现货'
+          return cat === '牛产品' || !cat || cat.includes('牛')
         })
         .map((r: MarketPriceRecord) => ({
           dataSource: String(r.data_source ?? ''),
           origin: String(r.origin ?? ''),
+          supplyType: String(r.supply_type ?? ''),
+          feedingMode: String(r.feeding_mode ?? ''),
           part: normalizePart(String(r.product_name ?? '')),
           factoryCode: String(r.factory_code ?? '').trim() || '随机', // 空值处理为随机
           price: Number(r.price ?? 0),
@@ -103,6 +110,8 @@ export function usePartSpreadArbitrage() {
       // （后者的 distinct-all 会混入猪/羊产品的 data_source / origin 等）
       allDataSources.value = extractOptions(records, 'dataSource')
       allOrigins.value = extractOptions(records, 'origin')
+      allSupplyTypes.value = extractOptions(records, 'supplyType')
+      allFeedingModes.value = extractOptions(records, 'feedingMode')
       allParts.value = extractOptions(records, 'part')
 
       // 设置默认值
@@ -119,6 +128,8 @@ export function usePartSpreadArbitrage() {
         const defaultOrigin = allOrigins.value.find((o) => o.includes('巴西'))
         if (defaultOrigin) origins.value = [defaultOrigin]
       }
+      // 供货类型：初始不预选，显示全部
+      // 饲养方式：初始不预选，显示全部
       // 部位：让用户从级联后的下拉里挑，初始不预选
       if (part.value && !allParts.value.includes(part.value)) {
         part.value = ''
@@ -148,7 +159,7 @@ export function usePartSpreadArbitrage() {
 
   /**
    * 按"数据来源 + 产地"过滤后的记录
-   * —— 部位下拉的源头
+   * —— 供货类型下拉的源头
    */
   const recordsByDataSourceAndOrigin = computed<MergedRecord[]>(() => {
     const ds = recordsByDataSource.value
@@ -157,16 +168,51 @@ export function usePartSpreadArbitrage() {
   })
 
   /**
-   * 部位下拉：按"数据来源 + 产地"过滤
-   * —— 部位是最后一级（图的维度是 部位 × 日期 × 厂号）
+   * 供货类型下拉：按"数据来源 + 产地"过滤
    */
-  const availableParts = computed(() => extractOptions(recordsByDataSourceAndOrigin.value, 'part'))
+  const availableSupplyTypes = computed(() =>
+    extractOptions(recordsByDataSourceAndOrigin.value, 'supplyType')
+  )
 
   /**
-   * 最终筛选记录：recordsByDataSourceAndOrigin 再按部位过滤
+   * 按"数据来源 + 产地 + 供货类型"过滤后的记录
+   * —— 饲养方式下拉的源头
+   */
+  const recordsByDataSourceOriginSupply = computed<MergedRecord[]>(() => {
+    const base = recordsByDataSourceAndOrigin.value
+    if (!supplyTypes.value.length) return base
+    return base.filter((r) => supplyTypes.value.includes(r.supplyType))
+  })
+
+  /**
+   * 饲养方式下拉：按"数据来源 + 产地 + 供货类型"过滤
+   */
+  const availableFeedingModes = computed(() =>
+    extractOptions(recordsByDataSourceOriginSupply.value, 'feedingMode')
+  )
+
+  /**
+   * 按"数据来源 + 产地 + 供货类型 + 饲养方式"过滤后的记录
+   * —— 部位下拉的源头
+   */
+  const recordsByDataSourceOriginSupplyFeeding = computed<MergedRecord[]>(() => {
+    const base = recordsByDataSourceOriginSupply.value
+    if (!feedingMode.value) return base
+    return base.filter((r) => r.feedingMode === feedingMode.value)
+  })
+
+  /**
+   * 部位下拉：按"数据来源 + 产地 + 供货类型 + 饲养方式"过滤
+   */
+  const availableParts = computed(() =>
+    extractOptions(recordsByDataSourceOriginSupplyFeeding.value, 'part')
+  )
+
+  /**
+   * 最终筛选记录：再按部位过滤
    */
   const filteredRecords = computed<MergedRecord[]>(() => {
-    const base = recordsByDataSourceAndOrigin.value
+    const base = recordsByDataSourceOriginSupplyFeeding.value
     if (!part.value) return []
     return base.filter((r) => r.part === part.value)
   })
@@ -178,61 +224,13 @@ export function usePartSpreadArbitrage() {
       return []
     }
 
-    // 1. 收集所有出现的日期和厂号
-    const dateSet = new Set<string>()
-    const factorySet = new Set<string>()
+    const inputs: ForwardFillInput[] = records.map((r) => ({
+      date: r.date,
+      dimension: r.factoryCode,
+      price: r.price
+    }))
 
-    // 临时存储：{ date: { factoryCode: [price1, price2] } }
-    const tempMap = new Map<string, Map<string, number[]>>()
-
-    for (const r of records) {
-      dateSet.add(r.date)
-      factorySet.add(r.factoryCode)
-
-      if (!tempMap.has(r.date)) tempMap.set(r.date, new Map())
-      const dateMap = tempMap.get(r.date)!
-
-      if (!dateMap.has(r.factoryCode)) dateMap.set(r.factoryCode, [])
-      dateMap.get(r.factoryCode)!.push(r.price)
-    }
-
-    const sortedDates = Array.from(dateSet).sort()
-    const factories = Array.from(factorySet).sort()
-    activeFactoryCodes.value = factories
-
-    // 2. 计算每天每个厂号的均值
-    const dailyAverages = new Map<string, Map<string, number>>()
-    for (const [date, dateMap] of tempMap.entries()) {
-      const avgMap = new Map<string, number>()
-      for (const [fc, prices] of dateMap.entries()) {
-        const sum = prices.reduce((a, b) => a + b, 0)
-        avgMap.set(fc, Number((sum / prices.length / 1000).toFixed(2))) // 转换为元/公斤
-      }
-      dailyAverages.set(date, avgMap)
-    }
-
-    // 3. 组装结果并进行前向填充 (Forward Fill)
-    const result: PartSpreadItem[] = []
-    const lastSeenPrices = new Map<string, number>()
-
-    for (const date of sortedDates) {
-      const item: PartSpreadItem = { date }
-      const avgMap = dailyAverages.get(date)
-
-      for (const fc of factories) {
-        if (avgMap && avgMap.has(fc)) {
-          const price = avgMap.get(fc)!
-          item[fc] = price
-          lastSeenPrices.set(fc, price) // 更新最后看到的价格
-        } else if (lastSeenPrices.has(fc)) {
-          // 前向填充
-          item[fc] = lastSeenPrices.get(fc)!
-        }
-      }
-      result.push(item)
-    }
-
-    return result
+    return applyForwardFill<PartSpreadItem>(inputs, activeFactoryCodes)
   })
 
   const isFilterReady = computed(() => !!part.value)
@@ -258,11 +256,17 @@ export function usePartSpreadArbitrage() {
     isFilterReady,
     allDataSources,
     allOrigins,
+    allSupplyTypes,
+    allFeedingModes,
     allParts,
     availableOrigins,
+    availableSupplyTypes,
+    availableFeedingModes,
     availableParts,
     dataSources,
     origins,
+    supplyTypes,
+    feedingMode,
     part,
     setPart: (p: string) => {
       part.value = p

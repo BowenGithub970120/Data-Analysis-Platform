@@ -4,7 +4,7 @@
     linear-gradient(180deg, rgb(248 250 252 / 96%) 0%, rgb(241 245 249 / 94%) 100%);
   --qa-panel: rgb(255 255 255 / 84%);
   --qa-border: rgb(148 163 184 / 22%);
-  --qa-text: #0f172a;
+  --qa-text: var(--art-gray-900, #0f172a);
   --qa-text-sub: var(--art-gray-700);
 
   min-height: 100%;

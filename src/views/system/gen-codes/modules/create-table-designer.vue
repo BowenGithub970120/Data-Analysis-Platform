@@ -137,7 +137,7 @@
   const formRef = ref<FormInstance>()
   const loading = ref(false)
 
-  const form = reactive({
+  let form = reactive({
     tableName: '',
     tableComment: '',
     columns: [

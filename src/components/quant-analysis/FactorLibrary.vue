@@ -500,11 +500,11 @@
     }
 
     .fl-factor-item__name strong {
-      color: var(--art-gray-100, var(--art-gray-100));
+      color: var(--art-gray-100, #f1f5f9);
     }
 
     .fl-factor-item__desc {
-      color: var(--art-gray-300, var(--art-gray-800));
+      color: var(--art-gray-300, #cbd5e1);
     }
 
     .fl-factor-item__code {

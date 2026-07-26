@@ -11,6 +11,17 @@
     <div class="imported-part-spread-section">
       <PartSpreadArbitrageChart />
     </div>
+
+    <div class="imported-same-factory-section">
+      <Suspense>
+        <SameFactoryPartChart />
+        <template #fallback>
+          <div class="imported-beef-loading">
+            <ElSkeleton :rows="6" animated />
+          </div>
+        </template>
+      </Suspense>
+    </div>
   </div>
 </template>
 
@@ -22,6 +33,9 @@
   const BeefSetArbitrageChart = defineAsyncComponent(() => import('./BeefSetArbitrageChart.vue'))
   const PartSpreadArbitrageChart = defineAsyncComponent(
     () => import('./PartSpreadArbitrageChart.vue')
+  )
+  const SameFactoryPartChart = defineAsyncComponent(
+    () => import('./SameFactoryPartChart.vue')
   )
 </script>
 
@@ -52,6 +66,17 @@
 
     .imported-part-spread-section {
       margin-top: 16px;
+    }
+
+    .imported-same-factory-section {
+      margin-top: 16px;
+    }
+
+    .imported-beef-loading {
+      padding: 16px;
+      background: var(--el-bg-color, #fff);
+      border: 1px solid var(--el-border-color-lighter, #ebeef5);
+      border-radius: var(--radius-lg);
     }
   }
 </style>

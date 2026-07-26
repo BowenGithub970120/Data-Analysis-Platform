@@ -13,7 +13,7 @@
           检测到开发者工具已打开<br />
           为了系统安全，请关闭开发者工具后继续使用
         </p>
-        <div class="mt-7.5 text-sm text-gray-400">Security Lock Activated</div>
+        <div class="mt-7.5 text-sm text-gray-300">Security Lock Activated</div>
       </div>
     </div>
 

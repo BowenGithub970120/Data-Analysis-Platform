@@ -73,7 +73,7 @@ const emit = defineEmits<Emits>()
 const formRef = ref<FormInstance>()
 const submitting = ref<boolean>(false)
 
-const form = reactive({
+let form = reactive({
   newStrategyName: ''
 })
 

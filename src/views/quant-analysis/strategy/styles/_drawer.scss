@@ -30,8 +30,7 @@
 
   .el-drawer__body {
     padding: 20px;
-    // 注：rgba(#f8fafc, 0.7) 无直接映射的设计令牌，保留原值
-    background: rgb(248 250 252 / 70%);
+    background: var(--default-box-color, rgb(248 250 252 / 70%));
   }
 }
 
@@ -40,7 +39,7 @@
 :global(html.dark) {
   .sr-params-drawer-modal {
     .el-drawer {
-      background: rgb(15 23 42 / 85%) !important;
+      background: var(--qa-panel, rgb(15 23 42 / 85%)) !important;
       border-color: rgb(255 255 255 / 8%);
     }
 
@@ -55,7 +54,7 @@
     }
 
     .el-drawer__body {
-      background: rgb(30 41 59 / 60%);
+      background: var(--default-box-color, rgb(30 41 59 / 60%));
     }
   }
 }

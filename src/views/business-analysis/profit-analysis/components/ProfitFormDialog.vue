@@ -208,7 +208,7 @@
     props.isEdit ? '编辑业务' : `新建业务 - ${steps[currentStep.value]}`
   )
 
-  const form = reactive<ProfitFormData>(createDefaultForm())
+  let form = reactive<ProfitFormData>(createDefaultForm())
   const rules = formRules
 
   // --- 计算属性 ---
@@ -466,9 +466,10 @@
   .progress-indicator {
     padding: 20px;
     margin-bottom: 30px;
-    background: linear-gradient(135deg, var(--art-primary) 0%, var(--chart-4) 100%);
+    background: var(--el-bg-color);
+    border: 1px solid var(--el-border-color);
     border-radius: 12px;
-    box-shadow: 0 4px 12px var(--art-primary);
+    box-shadow: var(--shadow-sm);
   }
 
   .progress-steps {
@@ -485,7 +486,7 @@
       z-index: 0;
       height: 2px;
       content: '';
-      background: rgb(255 255 255 / 30%);
+      background: var(--el-border-color);
     }
   }
 
@@ -512,8 +513,9 @@
       height: 40px;
       font-size: 16px;
       font-weight: 600;
-      color: white;
-      background: rgb(255 255 255 / 20%);
+      color: var(--el-text-color-secondary);
+      background: var(--el-fill-color-light);
+      border: 2px solid var(--el-border-color);
       border-radius: 50%;
       transition: all 0.3s ease;
     }
@@ -521,32 +523,38 @@
     .step-label {
       font-size: 13px;
       font-weight: 500;
-      color: rgb(255 255 255 / 70%);
+      color: var(--el-text-color-secondary);
       transition: all 0.3s ease;
     }
 
     &.active {
       .step-number {
-        color: var(--art-primary);
-        background: var(--el-bg-color);
-        box-shadow: 0 4px 12px var(--default-box-color);
+        color: #fff;
+        background: var(--art-primary);
+        border-color: var(--art-primary);
+        box-shadow: 0 4px 12px rgb(from var(--art-primary) r g b / 35%);
         transform: scale(1.1);
       }
 
       .step-label {
         font-weight: 600;
-        color: white;
+        color: var(--art-primary);
       }
     }
 
     &.completed {
       .step-number {
-        color: white;
-        background: rgb(76 217 100 / 90%);
+        color: #fff;
+        background: var(--el-color-success);
+        border-color: var(--el-color-success);
 
         &::after {
           content: '✓';
         }
+      }
+
+      .step-label {
+        color: var(--el-text-color-primary);
       }
     }
   }

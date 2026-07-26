@@ -24,6 +24,11 @@ $fa-card-gap: 16px;
   backdrop-filter: blur(4px);
   border: 1px solid rgb(255 255 255 / 8%);
   border-radius: var(--radius-lg);
+
+  html.dark & {
+    background: linear-gradient(180deg, rgb(30 41 59 / 50%), rgb(30 41 59 / 40%));
+    border-color: rgb(255 255 255 / 10%);
+  }
 }
 
 // ── 章节卡片（统一 padding/gap）─────────────────────────────
@@ -287,11 +292,6 @@ html.dark {
     &--tear {
       border-color: rgb(99 102 241 / 30%);
     }
-  }
-
-  .glass-card {
-    background: rgb(30 41 59 / 50%);
-    border-color: rgb(255 255 255 / 10%);
   }
 
   .fa-section-subtitle {

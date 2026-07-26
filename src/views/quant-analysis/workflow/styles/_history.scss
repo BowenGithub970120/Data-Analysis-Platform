@@ -131,6 +131,10 @@
   white-space: pre-wrap;
   background: rgb(0 0 0 / 4%);
   border-radius: 6px;
+
+  html.dark & {
+    background: rgb(255 255 255 / 6%);
+  }
 }
 
 .wf-history__runs {
@@ -185,6 +189,10 @@
   font-size: 12px;
   background: rgb(0 0 0 / 4%);
   border-radius: 6px;
+
+  html.dark & {
+    background: rgb(255 255 255 / 6%);
+  }
 }
 
 .wf-history__log-item {

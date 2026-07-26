@@ -653,6 +653,10 @@ watch(
       font-size: 12px;
       overflow-x: auto;
       margin: 8px 0;
+
+      html.dark & {
+        background: rgba(255, 255, 255, 0.08);
+      }
     }
     :deep(code) {
       font-family: 'Fira Code', 'Cascadia Code', monospace;

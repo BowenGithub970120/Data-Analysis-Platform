@@ -66,8 +66,14 @@
     max-height: 60vh;
     padding: 16px;
     overflow: auto;
-    background: #1e1e1e;
+    background: var(--bg-code-block, #f5f5f5);
+    border: 1px solid var(--art-border-color, rgb(226 232 240 / 60%));
     border-radius: 8px;
+
+    html.dark & {
+      background: #1e1e1e;
+      border-color: rgb(255 255 255 / 6%);
+    }
   }
 
   .sr-code-preview-loading {
@@ -84,9 +90,13 @@
     font-family: var(--quant-font-mono);
     font-size: 13px;
     line-height: 1.6;
-    color: #d4d4d4;
+    color: var(--text-code, #374151);
     word-break: break-all;
     white-space: pre-wrap;
+
+    html.dark & {
+      color: #d4d4d4;
+    }
 
     code {
       display: block;

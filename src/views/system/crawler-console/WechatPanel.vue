@@ -351,7 +351,7 @@
   const saving = ref(false)
   const testing = ref(false)
   const testResult = ref<{ valid: boolean; msg: string } | null>(null)
-  const form = reactive({ cookie: '', token: '' })
+  let form = reactive({ cookie: '', token: '' })
 
   async function handleSave() {
     if (!form.cookie.trim() || !form.token.trim()) {

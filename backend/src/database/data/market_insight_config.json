@@ -1,5 +1,5 @@
 {
-  "excel_path": "C:/Users/Scarcity/Desktop/Data-analysis/backend/database/data/market_insight_uploads/beef_import_source.xlsx",
+  "excel_path": "C:/Users/Scarcity/Desktop/Data-analysis/database/data/market_insight_uploads/beef_import_source.xlsx",
   "runtime_config": {
     "min_train_size": 12,
     "seasonal_period": 12,

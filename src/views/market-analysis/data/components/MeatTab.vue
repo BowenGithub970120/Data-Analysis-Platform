@@ -583,6 +583,16 @@
       :deep(.el-form-item__label) {
         color: #e5e7eb;
       }
+
+      :deep(.el-select-v2__wrapper),
+      :deep(.el-input__wrapper) {
+        background: rgb(15 23 42 / 75%);
+        border-color: rgb(148 163 184 / 18%);
+      }
+    }
+
+    .filter-actions-bar {
+      border-top-color: rgb(255 255 255 / 6%);
     }
   }
 </style>

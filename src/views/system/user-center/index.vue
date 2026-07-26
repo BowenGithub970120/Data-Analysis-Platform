@@ -224,7 +224,7 @@
   /**
    * 用户信息表单（从 store 初始化，保存时同步到后端与 store）
    */
-  const form = reactive<{
+  let form = reactive<{
     realName: string
     nikeName: string
     email: string

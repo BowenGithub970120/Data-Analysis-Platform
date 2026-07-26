@@ -388,7 +388,7 @@
           .price-value {
             font-size: 42px;
             font-weight: 700;
-            text-shadow: var(--shadow-md);
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
             letter-spacing: 1px;
           }
         }
@@ -533,7 +533,7 @@
               }
 
               &.service-fee {
-                background: #3b82f6;
+                background: var(--art-primary, #3b82f6);
               }
 
               &.warehouse {

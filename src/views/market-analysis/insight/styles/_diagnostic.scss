@@ -17,7 +17,7 @@
 
   .country-contribution-item {
     padding: 10px 12px;
-    background: var(--el-fill-color-light, #f5f7fa);
+    background: var(--el-fill-color-light, var(--default-box-color, #f5f7fa));
     border: 1px solid var(--el-border-color-lighter, #ebeef5);
     border-radius: var(--radius-lg);
   }
@@ -66,7 +66,7 @@
     flex-direction: column;
     gap: 6px;
     padding: 14px 16px;
-    background: var(--el-fill-color-light, #f5f7fa);
+    background: var(--el-fill-color-light, var(--default-box-color, #f5f7fa));
     border: 1px solid var(--el-border-color-lighter, #ebeef5);
     border-radius: var(--radius-lg);
   }

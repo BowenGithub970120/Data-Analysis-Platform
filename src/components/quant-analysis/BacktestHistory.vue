@@ -381,9 +381,14 @@
 
   .history-item {
     padding: 16px;
-    background: linear-gradient(180deg, rgb(255 255 255 / 4%), rgb(15 23 42 / 3%));
-    border: 1px solid rgb(255 255 255 / 8%);
+    background: linear-gradient(180deg, rgb(248 250 252 / 80%), rgb(241 245 249 / 60%));
+    border: 1px solid rgb(148 163 184 / 14%);
     border-radius: var(--radius-xl);
+
+    html.dark & {
+      background: linear-gradient(180deg, rgb(255 255 255 / 4%), rgb(15 23 42 / 3%));
+      border-color: rgb(255 255 255 / 8%);
+    }
   }
 
   .item-header,
@@ -409,8 +414,12 @@
   .metric {
     min-width: 96px;
     padding: 10px 12px;
-    background: rgb(15 23 42 / 8%);
+    background: rgb(241 245 249 / 60%);
     border-radius: 12px;
+
+    html.dark & {
+      background: rgb(15 23 42 / 8%);
+    }
   }
 
   .metric-label {

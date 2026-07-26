@@ -498,7 +498,7 @@
     width: 520px;
     max-height: 80vh;
     overflow: hidden;
-    background: var(--bg-panel, #141428);
+    background: var(--bg-panel, var(--default-box-color, #fff));
     border: 1px solid rgb(255 255 255 / 8%);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-xl);
