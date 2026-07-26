@@ -69,6 +69,8 @@ export const SETTING_DEFAULT_CONFIG = {
   uniqueOpened: true,
   /** 是否色弱模式 */
   colorWeak: false,
+  /** 是否灰度模式 */
+  grayMode: false,
   /** 是否刷新 */
   refresh: false,
   /** 是否加载节日烟花 */

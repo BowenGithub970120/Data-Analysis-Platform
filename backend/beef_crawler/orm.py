@@ -195,6 +195,7 @@ class WechatConfig(Base):
     token = Column(String, default="")
     appmsg_token = Column(String, default="")
     fakeid = Column(String, default="")
+    note = Column(Text, default="")
     updated_at = Column(String, default=lambda: datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
 
 
@@ -209,21 +210,39 @@ class MonitorEnterprise(Base):
     __tablename__ = "monitor_enterprises"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    name = Column(String, nullable=False)
-    status = Column(String, default="active")
+    source = Column(String, nullable=False)
+    enterprise_name = Column(String, nullable=False)
+    register_no = Column(String, default="")
+    country = Column(String, default="")
+    region = Column(String, default="")
+    product_category = Column(String, default="")
+    product_types = Column(Text, default="")
+    status = Column(String, default="")
+    note = Column(Text, default="")
+    url = Column(String, default="")
+    publish_time = Column(String, default="")
+    crawl_time = Column(String, default="")
     created_at = Column(String, default=lambda: datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
 
 
 class MonitorEnterpriseNew(Base):
-    """监控企业（新版）"""
+    """监控企业（新版，init_monitor_db 迁移旧表时用此结构）"""
 
     __tablename__ = "monitor_enterprises_new"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    name = Column(String, nullable=False)
+    source = Column(String, nullable=False)
+    enterprise_name = Column(String, nullable=False)
+    register_no = Column(String, default="")
+    country = Column(String, default="")
+    region = Column(String, default="")
+    product_category = Column(String, default="")
+    product_types = Column(Text, default="")
+    status = Column(String, default="")
+    note = Column(Text, default="")
     url = Column(String, default="")
-    status = Column(String, default="active")
-    last_checked = Column(String, default="")
+    publish_time = Column(String, default="")
+    crawl_time = Column(String, default="")
     created_at = Column(String, default=lambda: datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
 
 
@@ -233,36 +252,60 @@ class MonitorChangeRecord(Base):
     __tablename__ = "monitor_change_records"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    enterprise_id = Column(Integer, nullable=False)
-    change_type = Column(String, default="")
-    old_value = Column(Text, default="")
-    new_value = Column(Text, default="")
+    source = Column(String, nullable=False)
+    enterprise_name = Column(String, nullable=False)
+    register_no = Column(String, default="")
+    change_type = Column(String, nullable=False)
+    old_status = Column(String, default="")
+    new_status = Column(String, default="")
     detected_at = Column(String, default=lambda: datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
 
 
 class MonitorScheduleConfig(Base):
-    """监控定时配置（单行表，id=1）"""
+    """监控定时配置（单行表，id=1）
+    
+    支持 3 个独立数据源的独立调度配置：cifer / meat / suspended
+    """
 
     __tablename__ = "monitor_schedule_config"
 
     id = Column(Integer, primary_key=True)
-    enabled = Column(Integer, default=0)
-    interval_hours = Column(Integer, default=24)
+    enabled = Column(Integer, default=1)
+    interval_hours = Column(String, default="24")  # REAL in SQL, stored as string
+    cifer_interval_hours = Column(String, default="24")
+    meat_interval_hours = Column(String, default="24")
+    suspended_interval_hours = Column(String, default="24")
+    cifer_enabled = Column(Integer, default=1)
+    meat_enabled = Column(Integer, default=1)
+    suspended_enabled = Column(Integer, default=1)
+    cifer_categories = Column(Text, default='["0101"]')
     updated_at = Column(String, default=lambda: datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
 
 
 class MonitorProgress(Base):
-    """监控进度（单行表，id=1）"""
+    """监控进度（单行表，id=1）
+    
+    支持 3 个独立爬虫的进度追踪：cifer / meat / suspended
+    """
 
     __tablename__ = "monitor_progress"
 
     id = Column(Integer, primary_key=True)
-    running = Column(Integer, default=0)
-    current_enterprise = Column(String, default="")
-    total_enterprises = Column(Integer, default=0)
-    completed_enterprises = Column(Integer, default=0)
-    progress_data = Column(Text, default="{}")
-    start_time = Column(String, default="")
+    # ── cifer 爬虫进度 ──
+    cifer_running = Column(Integer, default=0)
+    cifer_progress = Column(String, default="0")  # REAL in SQLite, but SQLAlchemy Float maps oddly
+    cifer_current_page = Column(Integer, default=0)
+    cifer_total_pages = Column(Integer, default=0)
+    # ── meat 爬虫进度 ──
+    meat_running = Column(Integer, default=0)
+    meat_progress = Column(String, default="0")
+    meat_current_page = Column(Integer, default=0)
+    meat_total_pages = Column(Integer, default=0)
+    # ── suspended 爬虫进度 ──
+    suspended_running = Column(Integer, default=0)
+    suspended_progress = Column(String, default="0")
+    suspended_current_page = Column(Integer, default=0)
+    suspended_total_pages = Column(Integer, default=0)
     updated_at = Column(String, default=lambda: datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
 
 
@@ -278,9 +321,11 @@ class SpiderFilterConfig(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     spider_name = Column(String, unique=True, nullable=False)
-    keywords_include = Column(Text, default="")
-    keywords_exclude = Column(Text, default="")
+    spider_title = Column(String, default="")
     enabled = Column(Integer, default=1)
+    min_score = Column(Integer, default=1)
+    group_ids = Column(Text, default="[]")
+    created_at = Column(String, default=lambda: datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
     updated_at = Column(String, default=lambda: datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
 
 
@@ -290,8 +335,12 @@ class KeywordGroup(Base):
     __tablename__ = "keyword_groups"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    group_name = Column(String, nullable=False)
+    name = Column(String, nullable=False)
+    description = Column(Text, default="")
     keywords = Column(Text, default="")
+    weight = Column(Integer, default=1)
+    is_exclude = Column(Integer, default=0)
+    enabled = Column(Integer, default=1)
     created_at = Column(String, default=lambda: datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
 
 

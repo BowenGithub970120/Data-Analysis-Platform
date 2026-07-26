@@ -1,4 +1,3 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * useAuth - 权限验证管理
  *
@@ -47,7 +46,8 @@ export const useAuth = () => {
    * @returns 是否为管理员
    */
   const isAdmin = (): boolean => {
-    const roles = info.value?.roles || []
+    const userInfo = info!.value
+    const roles: string[] = (userInfo?.roles as string[]) || []
     return roles.includes('R_SUPER') || roles.includes('R_ADMIN')
   }
 
@@ -58,25 +58,29 @@ export const useAuth = () => {
    */
   const hasAuth = (auth: string): boolean => {
     // 超级管理员自动拥有所有权限
-    const isSuperAdmin = info.value?.roles?.includes('R_SUPER')
+    const userInfo = info!.value
+    const roles = (userInfo?.roles as string[] | undefined) ?? []
+    const isSuperAdmin = roles.includes('R_SUPER')
     if (isSuperAdmin) {
       return true
     }
 
     // 优先使用新的按钮权限系统
-    if (buttonPermissions.value && buttonPermissions.value.length > 0) {
-      return buttonPermissions.value.includes(auth)
+    const perms = buttonPermissions!.value ?? []
+    if (perms.length > 0) {
+      return perms.includes(auth)
     }
 
     // 前端模式 - 降级到旧系统
     if (isFrontendMode.value) {
-      const frontendAuthList: string[] = (info.value as { buttons?: string[] })?.buttons ?? []
+      const frontendAuthList: string[] = (userInfo as { buttons?: string[] })?.buttons ?? []
       return frontendAuthList.includes(auth)
     }
 
     // 后端模式 - 降级到旧系统
-    const backendAuthList: AppRouteRecord[] = Array.isArray(buttonList.value)
-      ? (buttonList.value as AppRouteRecord[])
+    const list = buttonList!.value
+    const backendAuthList: AppRouteRecord[] = Array.isArray(list)
+      ? (list as AppRouteRecord[])
       : []
     return backendAuthList.some((item) => item?.name === auth)
   }

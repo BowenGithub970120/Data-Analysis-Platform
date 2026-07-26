@@ -199,7 +199,7 @@
   .payment-block {
     padding: 16px;
     margin-bottom: 20px;
-    background: white;
+    background: var(--el-bg-color);
     border: 1px solid var(--el-border-color);
     border-radius: 6px;
 

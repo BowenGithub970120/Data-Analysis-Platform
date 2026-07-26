@@ -819,27 +819,6 @@ class TestMooketDataRouter:
 
         return _make_app(router, mock_user, prefix=_MOOKET_PREFIX)
 
-    @pytest.mark.skip(reason="mooket_data_router 已重构，_get_conn/build_multi_value_condition 已移至 service 层")
-    def test_get_products(self):
-        mock_bmv.return_value = (None, [])
-        conn, cur = _make_mock_conn()
-        cur.fetchone.return_value = (0,)
-        cur.fetchall.return_value = []
-        mock_conn.return_value = conn
-        r = app.get(f"{_MOOKET_PREFIX}/products")
-        assert r.status_code == 200
-        assert r.json()["total"] == 0
-
-    @pytest.mark.skip(reason="mooket_data_router 已重构，_get_conn/build_multi_value_condition 已移至 service 层")
-    def test_get_products_with_keyword(self):
-        mock_bmv.return_value = (None, [])
-        conn, cur = _make_mock_conn()
-        cur.fetchone.return_value = (1,)
-        cur.fetchall.return_value = [_row_dict(id=1, sku_code="SKU001")]
-        mock_conn.return_value = conn
-        r = app.get(f"{_MOOKET_PREFIX}/products?keyword=beef")
-        assert r.json()["total"] == 1
-
     @pytest.mark.skip(
         reason="mooket_data_router 已重构，_get_conn/_has_column/build_multi_value_condition 已移至 service 层"
     )
@@ -852,20 +831,6 @@ class TestMooketDataRouter:
         mock_conn.return_value = conn
         r = app.get(f"{_MOOKET_PREFIX}/prices")
         assert r.status_code == 200
-
-    @pytest.mark.skip(reason="mooket_data_router 已重构，_get_conn 已移至 service 层")
-    def test_batch_delete_prices(self):
-        conn, cur = _make_mock_conn()
-        mock_conn.return_value = conn
-        r = app.post(f"{_MOOKET_PREFIX}/prices/batch-delete", json={"ids": [1, 2, 3]})
-        assert r.json()["message"] == "批量删除成功"
-
-    @pytest.mark.skip(reason="mooket_data_router 已重构，_get_conn 已移至 service 层")
-    def test_delete_price(self):
-        conn, cur = _make_mock_conn()
-        mock_conn.return_value = conn
-        r = app.delete(f"{_MOOKET_PREFIX}/prices/1")
-        assert r.json()["message"] == "删除成功"
 
     @patch("backend.routers.market.mooket_data_router.safe_api_call")
     @patch("backend.routers.market.mooket_data_router.MooketMacroSyncService")
@@ -883,40 +848,9 @@ class TestMooketDataRouter:
             r = app.post(f"{_MOOKET_PREFIX}/macro-data/sync")
             assert r.status_code == 401
 
-    @pytest.mark.skip(reason="mooket_data_router 已重构，_get_conn 已移至 service 层")
-    def test_delete_all_macro(self):
-        conn, cur = _make_mock_conn()
-        mock_conn.return_value = conn
-        r = app.delete(f"{_MOOKET_PREFIX}/macro-data?confirm=YES")
-        assert r.json()["message"] == "All macro data cleared"
-
     def test_delete_all_macro_no_confirm(self, app):
         r = app.delete(f"{_MOOKET_PREFIX}/macro-data?confirm=NO")
         assert r.status_code == 400
-
-    @pytest.mark.skip(reason="mooket_data_router 已重构，_get_conn 已移至 service 层")
-    def test_delete_macro(self):
-        conn, cur = _make_mock_conn()
-        mock_conn.return_value = conn
-        r = app.delete(f"{_MOOKET_PREFIX}/macro-data/1")
-        assert r.json()["message"] == "Deleted"
-
-    @pytest.mark.skip(reason="mooket_data_router 已重构，_get_conn/ensure_macro_table 已移至 service 层")
-    def test_batch_delete_macro(self):
-        conn, cur = _make_mock_conn()
-        mock_conn.return_value = conn
-        r = app.post(f"{_MOOKET_PREFIX}/macro-data/batch-delete", json={"ids": [1, 2]})
-        assert "Batch deleted" in r.json()["message"]
-
-    @pytest.mark.skip(reason="mooket_data_router 已重构，_get_conn/_has_column/ensure_macro_table 已移至 service 层")
-    def test_get_distinct_all(self):
-        mock_hc.return_value = False
-        conn, cur = _make_mock_conn()
-        cur.fetchall.return_value = []
-        mock_conn.return_value = conn
-        r = app.get(f"{_MOOKET_PREFIX}/distinct-all")
-        assert r.status_code == 200
-        assert "supply_type" in r.json()
 
     @pytest.mark.skip(
         reason="mooket_data_router 已重构，_get_conn/build_multi_value_condition/ensure_macro_table 已移至 service 层"
@@ -1175,3 +1109,4 @@ class TestMonitorClearAndDelete:
         from backend.routers.beef.cifer_monitor import _db_batch_delete_monitor_enterprises
 
         assert _db_batch_delete_monitor_enterprises([]) == 0
+

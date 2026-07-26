@@ -6,7 +6,7 @@
  */
 
 import { supabase } from '@/plugins/supabase'
-import { getUser as getAuthUser } from '@/services/auth/authService'
+import { getUser as getAuthUser } from '@/services/auth/auth-service'
 import { logger } from '@/utils/logger'
 import { RoleCode } from '@/config/supabase.config'
 import { ErrorHandler } from '@/utils/error-handler'

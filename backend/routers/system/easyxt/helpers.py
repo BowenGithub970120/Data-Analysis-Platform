@@ -18,11 +18,7 @@ _easyxt_client = None
 
 
 def _preferred_python_executable() -> str:
-    # FIXME: 建议改用 sys.executable 替代硬编码路径，当前保留降级逻辑兼容旧环境
-    venv_python = "C:/ML/.venv/Scripts/python.exe"
-    if os.path.exists(venv_python):
-        return venv_python
-    return os.getenv("EASYXT_PYTHON", sys.executable if "sys" in globals() else "python")
+    return os.getenv("EASYXT_PYTHON", sys.executable)
 
 
 def get_easyxt_client(prefer_data_source: str | None = None):
@@ -37,7 +33,7 @@ def get_easyxt_client(prefer_data_source: str | None = None):
     global _easyxt_client
     normalized_source = normalize_quant_source(prefer_data_source)
     if _easyxt_client is None or getattr(_easyxt_client, "_prefer_data_source", None) != normalized_source:
-        from backend.easyxt_core.api import EasyXT
+        from backend.src.apps.market_data.infrastructure.easyxt.core.api import EasyXT
 
         # 降级尝试链
         fallback_chain = [normalized_source]
@@ -87,7 +83,7 @@ def _detect_xtquant_runtime_info() -> dict[str, Any]:
         "venv_python": _preferred_python_executable(),
     }
     try:
-        from backend.easyxt_core.data_api import _ensure_xtquant_loaded, _xtdata
+        from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import _ensure_xtquant_loaded, _xtdata
 
         if not _ensure_xtquant_loaded():
             return info

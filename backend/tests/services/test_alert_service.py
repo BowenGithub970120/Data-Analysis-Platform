@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from backend.services.alert_service import _VALID_OPERATORS, AlertService, get_alert_service
+from backend.src.apps.monitor.infrastructure.alert_service import _VALID_OPERATORS, AlertService, get_alert_service
 
 
 @pytest.fixture()
@@ -147,7 +147,7 @@ class TestTestRule:
             "backend.repositories.alert_repository.normalize_rule",
             return_value={"id": "r1", "metric": "price", "operator": ">", "threshold": 500.0, "name": "test"},
         ):
-            with patch("backend.services.alert_service.RuleEvaluator.evaluate", return_value=False):
+            with patch("backend.src.apps.monitor.infrastructure.alert_service.RuleEvaluator.evaluate", return_value=False):
                 result = svc.test_rule("u1", "r1", {"current_value": 10.0})
         assert result["ok"] is True
         assert result["triggered"] is False
@@ -207,19 +207,19 @@ class TestTestChannelSettings:
 
 class TestGetAlertService:
     def test_returns_instance(self):
-        import backend.services.alert_service as mod
+        import backend.src.apps.monitor.infrastructure.alert_service as mod
 
         mod._alert_service = None
-        with patch("backend.services.alert_service.AlertRepository"):
+        with patch("backend.src.apps.monitor.infrastructure.alert_service.AlertRepository"):
             s = get_alert_service()
             assert isinstance(s, AlertService)
         mod._alert_service = None
 
     def test_singleton(self):
-        import backend.services.alert_service as mod
+        import backend.src.apps.monitor.infrastructure.alert_service as mod
 
         mod._alert_service = None
-        with patch("backend.services.alert_service.AlertRepository"):
+        with patch("backend.src.apps.monitor.infrastructure.alert_service.AlertRepository"):
             s1 = get_alert_service()
             s2 = get_alert_service()
             assert s1 is s2

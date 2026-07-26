@@ -24,7 +24,7 @@
   defineOptions({ name: 'ArtWatermark' })
 
   const settingStore = useSettingStore()
-  const { watermarkVisible } = storeToRefs(settingStore)
+  const { watermarkVisible, isDark } = storeToRefs(settingStore)
 
   interface WatermarkProps {
     /** 水印内容 */
@@ -33,7 +33,7 @@
     visible?: boolean
     /** 水印字体大小 */
     fontSize?: number
-    /** 水印字体颜色 */
+    /** 水印字体颜色（支持传入，不传则根据主题自动适配） */
     fontColor?: string
     /** 水印旋转角度 */
     rotate?: number
@@ -49,16 +49,23 @@
     zIndex?: number
   }
 
-  withDefaults(defineProps<WatermarkProps>(), {
+  const props = withDefaults(defineProps<WatermarkProps>(), {
     content: AppConfig.systemInfo.name,
     visible: false,
     fontSize: 16,
-    fontColor: 'rgba(128, 128, 128, 0.2)',
     rotate: -22,
     gapX: 100,
     gapY: 100,
     offsetX: 50,
     offsetY: 50,
     zIndex: 3100
+  })
+
+  // 暗色模式下自动使用更亮的颜色确保水印可见
+  const fontColor = computed(() => {
+    if (props.fontColor) return props.fontColor
+    return isDark?.value
+      ? 'rgba(200, 200, 200, 0.12)'
+      : 'rgba(128, 128, 128, 0.2)'
   })
 </script>

@@ -721,9 +721,9 @@
           const item = items[idx]
           if (!item) return ''
           const lines: string[] = [`<strong>${item.date}</strong>`]
-          lines.push(`最高价: <span style="color:#3b82f6">${item.high.toFixed(2)}</span>`)
-          lines.push(`最低价: <span style="color:#3b82f6">${item.low.toFixed(2)}</span>`)
-          lines.push(`中位数: <span style="color:#f59e0b">${item.median.toFixed(2)}</span>`)
+          lines.push(`最高价: <span style="color:var(--el-color-primary)">${item.high.toFixed(2)}</span>`)
+          lines.push(`最低价: <span style="color:var(--el-color-primary)">${item.low.toFixed(2)}</span>`)
+          lines.push(`中位数: <span style="color:var(--el-color-warning)">${item.median.toFixed(2)}</span>`)
           lines.push(`平均数: <span style="color:#8b5cf6">${item.average.toFixed(2)}</span>`)
           // 各指标值
           if (indicatorHook.config.ma.enabled && indicatorHook.indicators.value.ma) {
@@ -1007,10 +1007,10 @@
       width: 28px;
       height: 28px;
       padding: 0;
-      color: #606266;
+      color: var(--el-text-color-regular);
       cursor: pointer;
-      background: rgb(255 255 255 / 90%);
-      border: 1px solid #dcdfe6;
+      background: var(--el-bg-color-overlay);
+      border: 1px solid var(--el-border-color);
       border-radius: 6px;
       opacity: 0.5;
       transition: opacity 0.2s;

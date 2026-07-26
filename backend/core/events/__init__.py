@@ -1,3 +1,6 @@
+import logging
+logger = logging.getLogger(__name__)
+
 """
 领域事件模块
 
@@ -21,7 +24,7 @@
 
     # 订阅事件
     def on_backtest_completed(event: DomainEvent):
-        print(f"回测完成: {event.aggregate_id}")
+        logger.info(f"回测完成: {event.aggregate_id}")
 
     event_bus.subscribe(EventType.BACKTEST_COMPLETED, on_backtest_completed)
 """

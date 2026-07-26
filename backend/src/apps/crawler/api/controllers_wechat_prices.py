@@ -23,7 +23,9 @@ from ._import_utils import (
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1/crawler", tags=["爬虫管理"])
+from backend.src.apps import ROUTER_PREFIX
+
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/crawler", tags=["爬虫管理"])
 
 
 def _ensure_wechat_price_table(conn: sqlite3.Connection) -> None:

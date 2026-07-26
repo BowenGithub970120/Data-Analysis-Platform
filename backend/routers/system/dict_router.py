@@ -17,7 +17,7 @@ from backend.models.logs import (
     DictTypeCreate,
     DictTypeUpdate,
 )
-from backend.services.dict_service import DictService, get_dict_service
+from backend.src.apps.market_data.infrastructure.dict_service import DictService, get_dict_service
 
 router = APIRouter(prefix="/api/v1/dict", tags=["dict"], dependencies=[Depends(get_current_user)])
 

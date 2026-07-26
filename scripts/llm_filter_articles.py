@@ -51,7 +51,7 @@ if _PROJECT_ROOT not in sys.path:
 
 # ── 数据库路径 ──────────────────────────────────
 _DEFAULT_DB_PATH: str = os.path.join(
-    _PROJECT_ROOT, "database", "data", "beef_cattle_articles.db"
+    _PROJECT_ROOT, "data", "crawler", "beef_cattle_articles.db"
 )
 
 # ── 日志配置 ────────────────────────────────────

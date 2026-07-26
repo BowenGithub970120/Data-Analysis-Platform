@@ -1,17 +1,20 @@
 """添加回测模块数据库索引
 
 Revision ID: a1b2c3d4e5f6
-Revises:
+Revises: fc60ce8cc6b0
 Create Date: 2025-01-01
 
 按要求为 quant_backtests, quant_backtest_orders, quant_backtest_positions 表添加索引。
+
+注意：本迁移的 down_revision 已从 None 修正为 alembic 主线最新迁移 fc60ce8cc6b0，
+     以消除独立迁移链，统一到 alembic/versions/ 管理的主线中。
 """
 
 from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = "a1b2c3d4e5f6"
-down_revision = None
+down_revision = "fc60ce8cc6b0"
 branch_labels = None
 depends_on = None
 

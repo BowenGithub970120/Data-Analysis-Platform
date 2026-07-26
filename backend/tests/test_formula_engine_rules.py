@@ -1,5 +1,5 @@
-"""
-测试 backend.modules.factor_engine.generate.formula_engine — 编辑规则增强
+﻿"""
+测试 backend.src.apps.strategies.infrastructure.factor_engine.generate.formula_engine — 编辑规则增强
 覆盖：
   - NameError 时推荐相似算子
   - TypeError 提示参数类型
@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from backend.modules.factor_engine.generate.formula_engine import FormulaEngine
+from backend.src.apps.strategies.infrastructure.factor_engine.generate.formula_engine import FormulaEngine
 
 
 @pytest.fixture

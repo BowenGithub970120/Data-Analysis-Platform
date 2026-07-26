@@ -93,6 +93,14 @@ export function useSettingsHandlers() {
       }
     ),
 
+    // 灰度模式
+    grayMode: createToggleHandler(
+      () => settingStore.setGrayMode(),
+      () => {
+        domOperations.setHtmlClass('gray-mode', settingStore.grayMode)
+      }
+    ),
+
     // 水印显示
     watermark: createToggleHandler(() =>
       settingStore.setWatermarkVisible(!settingStore.watermarkVisible)
@@ -140,10 +148,9 @@ export function useSettingsHandlers() {
 
   // 颜色设置处理器
   const colorHandlers = {
-    // 选择主题色
+    // 选择主题色（仅更新CSS变量，无需reload）
     selectColor: (theme: string) => {
       settingStore.setElementTheme(theme)
-      settingStore.reload()
     }
   }
 

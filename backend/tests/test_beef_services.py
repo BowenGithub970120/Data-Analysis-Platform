@@ -12,7 +12,7 @@ from unittest.mock import patch
 import pytest
 
 from backend.models.break_even import CalculationParams
-from backend.services.break_even_service import (
+from backend.src.apps.backtest.infrastructure.break_even_service import (
     BreakEvenService,
     get_break_even_service,
     init_db,
@@ -175,7 +175,7 @@ class TestBreakEvenServiceSingleton:
 
     def test_singleton_returns_same_instance(self):
         """多次调用返回同一实例。"""
-        import backend.services.break_even_service as mod
+        import backend.src.apps.backtest.infrastructure.break_even_service as mod
 
         # Reset singleton
         mod._break_even_service = None
@@ -188,6 +188,6 @@ class TestBreakEvenServiceSingleton:
 
     def test_init_db_standalone(self):
         """init_db() 独立函数正常调用。"""
-        with patch("backend.services.break_even_service.BreakEvenRepository") as MockRepo:
+        with patch("backend.src.apps.backtest.infrastructure.break_even_service.BreakEvenRepository") as MockRepo:
             init_db()
             MockRepo.return_value.init_db.assert_called_once()

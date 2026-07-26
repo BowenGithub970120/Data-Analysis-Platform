@@ -83,8 +83,8 @@
 
 <script setup lang="ts">
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
-  import { useWasdeData } from '../../composables/useWasdeData'
-  import { WASDE_COMMODITY_LABELS, WASDE_METRIC_LABELS } from '@/utils/cattle-global/wasdeData'
+  import { useWasdeData } from '../../composables/use-wasde-data'
+  import { WASDE_COMMODITY_LABELS, WASDE_METRIC_LABELS } from '@/utils/cattle-global/wasde-data'
 
   defineOptions({ name: 'WasdeSection' })
 

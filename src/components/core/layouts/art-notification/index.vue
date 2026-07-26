@@ -554,6 +554,6 @@
   }
 
   .dark .scrollbar-thin::-webkit-scrollbar-thumb {
-    background-color: #222 !important;
+    background-color: var(--art-gray-300) !important;
   }
 </style>

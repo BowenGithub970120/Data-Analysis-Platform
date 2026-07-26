@@ -10,7 +10,7 @@ const { supabase, responseHandle } = useSupabase()
 
 // 日志服务已合并到 Python 统一后端（端口 8002）
 import { logsGet, logsRequest } from '@/utils/http/logs-client'
-import { getAccessToken } from '@/services/auth/authService'
+import { getAccessToken } from '@/services/auth/auth-service'
 
 // ─── 类型定义 ─────────────────────────────────────────────────────────────────
 // NOTE: 字段同时保留 snake_case（后端 DB 列名）和 camelCase（前端惯例）两套命名，

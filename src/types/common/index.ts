@@ -29,6 +29,9 @@
 // 导出响应类型
 export * from './response'
 
+// 导出通用常量
+export * from './constants'
+
 // 状态类型
 export type Status = 0 | 1 // 0: 禁用, 1: 启用
 

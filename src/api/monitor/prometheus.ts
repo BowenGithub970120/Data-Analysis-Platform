@@ -4,6 +4,7 @@
  */
 
 import { createApi } from '@/utils/http/api-base'
+import type { ApiResponse } from '@/types/api'
 
 // API 客户端 - 连接后端监控模块
 const api = createApi('/api/v1/monitor')

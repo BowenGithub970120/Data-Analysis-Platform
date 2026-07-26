@@ -3,12 +3,12 @@
 
 class TestMarketDataAdapterModule:
     def test_module_importable(self):
-        from backend.services import market_data_adapter
+        from backend.src.apps.market_data.infrastructure import market_data_adapter
 
         assert market_data_adapter is not None
 
     def test_supported_sources(self):
-        from backend.services.market_data_adapter import _SUPPORTED_SOURCES
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _SUPPORTED_SOURCES
 
         assert isinstance(_SUPPORTED_SOURCES, set)
         assert "demo" in _SUPPORTED_SOURCES

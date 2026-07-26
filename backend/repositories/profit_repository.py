@@ -112,9 +112,9 @@ class ProfitRepository:
                 params.append(user_id)
             w = ("WHERE " + " AND ".join(where)) if where else ""
             offset = (page - 1) * page_size
-            total = conn.execute(f"SELECT COUNT(*) FROM profit_business {w}", params).fetchone()[0]
+            total = conn.execute("SELECT COUNT(*) FROM profit_business " + w, params).fetchone()[0]
             rows = conn.execute(
-                f"SELECT * FROM profit_business {w} ORDER BY create_time DESC LIMIT ? OFFSET ?",
+                "SELECT * FROM profit_business " + w + " ORDER BY create_time DESC LIMIT ? OFFSET ?",
                 params + [page_size, offset],
             ).fetchall()
             return [_row_to_record(r) for r in rows], total

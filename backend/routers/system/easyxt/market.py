@@ -46,7 +46,7 @@ async def get_sources_status():
       - chain: 当前默认降级链（过滤不可用源后的顺序）
       - default_chain: 完整默认链（含不可用源，标注可用性）
     """
-    from backend.easyxt_core.data_api import _DEFAULT_CHAIN, _SOURCE_AVAILABLE
+    from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import _DEFAULT_CHAIN, _SOURCE_AVAILABLE
 
     sources = []
     for src in _DEFAULT_CHAIN:

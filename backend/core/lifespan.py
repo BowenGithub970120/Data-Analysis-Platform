@@ -58,7 +58,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     # ── Insight 模型注册器预加载（避免首请求卡在 statsmodels 导入）───────
     try:
-        from backend.services.market_insight.registry import insight_registry
+        from backend.src.apps.market_insight.domain.registry import insight_registry
 
         insight_registry.autodiscover()
         logger.info("Insight 模型注册器预加载完成：%d 个模型", len(insight_registry.list_models()))

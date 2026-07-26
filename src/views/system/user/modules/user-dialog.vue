@@ -83,7 +83,7 @@
                 label: 'deptName',
                 value: 'id',
                 children: 'children'
-              }"
+              } as Record<string, string>"
             />
           </ElFormItem>
         </ElCol>

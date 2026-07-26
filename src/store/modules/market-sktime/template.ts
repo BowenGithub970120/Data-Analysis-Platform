@@ -6,7 +6,7 @@ import type {
   SktimeTemplateRecord,
   SktimeWorkbenchTemplatePayload
 } from '@/api/market/market-sktime'
-import { mapWorkbenchPayloadToRecord, mapRecordToWorkbenchPayload } from '@/utils/typeMapper'
+import { mapWorkbenchPayloadToRecord, mapRecordToWorkbenchPayload } from '@/utils/type-mapper'
 import { useMarketSktimeDataStore } from './data'
 import { useMarketSktimeModelStore } from './model'
 import { useMarketSktimeExecutionStore } from './execution'
@@ -197,18 +197,18 @@ export const useMarketSktimeTemplateStore = defineStore('marketSktimeTemplate', 
     })
     if (result.data) {
       const cleanedRows = result.data.points
-        .filter((item) => item.value !== null && item.value !== undefined)
-        .map((item) => ({ timestamp: item.timestamp, value: Number(item.value) }))
+        .filter((item: { timestamp: string; value: number | null }) => item.value !== null && item.value !== undefined)
+        .map((item: { timestamp: string; value: number | null }) => ({ timestamp: item.timestamp, value: Number(item.value) }))
       const exogenousRows = Array.isArray(result.data.exogenous_points)
         ? result.data.exogenous_points
             .filter(
               (row): row is { timestamp: string; [key: string]: string | number | null } =>
                 !!row && typeof row.timestamp === 'string'
             )
-            .map((row) => ({ ...row }))
+            .map((row) => ({ ...row }) as { timestamp: string; [key: string]: string | number | null })
         : []
       const exogenousColumns = Array.isArray(result.data.exogenous_fields)
-        ? result.data.exogenous_fields.filter(Boolean)
+        ? result.data.exogenous_fields.filter((f): f is string => Boolean(f))
         : []
       dataStore.importRows(cleanedRows)
       dataStore.setProjectSeriesBundle({

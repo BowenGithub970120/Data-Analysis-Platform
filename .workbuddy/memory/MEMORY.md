@@ -79,6 +79,16 @@
 - **采集器/适配器**: `infrastructure/adapters/` 含 40+ 数据源(py:气候climate/pasture_*/us_drought/grace/gee_ndvi/mars/usda_psd/wasde/nass_*/ers_*/cftc_cot/grain_futures/cepea/comtrade/eurostat_*/各国牛业)
 - 注: SECEX仅是"贸易出口"一环；上下游(养殖/屠宰/存栏/价格/饲料/期货)+气候(NDVI/SPEI/PDSI/干旱/遥相关)数据已全部落库，规模远大于SECEX。前端Climate/Pasture Dashboard已存在，其余牛业表多在后端的DB层(待确认前端集成度)
 
+## 阿根廷 MAG 数据（2026-07-25 补齐）
+- **DB**: `data/cattle_global/cattle_argentina.db` | **总行数**: ~420K | **28表**
+- **MAG 11表** (Mercado Agroganadero, `mag_%`): 6表完整(2022-2026), 5表部分
+  - ✅ 完整: `mag_analitico_precios`(346K), `mag_precios_ruca`(24K), `mag_precios_categoria`(21K), `mag_entrada_provincia`(9.5K), `mag_movimientos`(4K)
+  - ⚠️ 部分: `mag_arrendamientos`/`mag_igmag`/`mag_totales_cabezas`/`mag_entrada_consignatario` 含Totales汇总行(已保留); `mag_novillitos_401` 2023-12-18才上线
+  - ❌ **已知限制: `mag_resumen_precios`(4.8K) 全是当天数据** — MAG端点 `haciinfo000225` 不支持按日期回溯，仅返回当日数据。历史数据无法获取，非脚本bug。
+- **MAGYP 6表** (`magyp_%`): 从 `Data-analysis (1)` 备份恢复 1,002行
+- **IPCVA 6表** (`ipcva_%`): 完好
+- **采集脚本**: `scripts/collect_mag_full.py` v3 (断点续传+容错) | Adapter: `backend/.../adapters/argentina_mag.py`
+
 ## 巴西SECEX数据采集
 - 2026-07-18: 修复API 403 (commit 35134f5, 8ee2b14) — 改用POST /general新版格式, 10s间隔
 - 2026-07-19: 分批采集进行中 — 2018(14388)/2019(10989)/2020(4279)完成, 2021跑中(task rdGsCA), 剩余2022-2025

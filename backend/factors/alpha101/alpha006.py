@@ -1,4 +1,4 @@
-# name: alpha006
+﻿# name: alpha006
 # label: Alpha#6 - 价量相关
 # category: 量价
 # description: 价格与成交量的滚动相关性
@@ -10,7 +10,7 @@
 
 import pandas as pd
 
-from backend.modules.factor_engine.generate import FactorBase
+from backend.src.apps.strategies.infrastructure.factor_engine.generate import FactorBase
 
 
 class Alpha006Factor(FactorBase):

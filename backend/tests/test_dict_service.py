@@ -4,12 +4,12 @@ from unittest.mock import patch
 
 import pytest
 
-from backend.services.dict_service import DictService
+from backend.src.apps.market_data.infrastructure.dict_service import DictService
 
 
 @pytest.fixture
 def svc():
-    with patch("backend.services.dict_service.DictRepository") as MockRepo:
+    with patch("backend.src.apps.market_data.infrastructure.dict_service.DictRepository") as MockRepo:
         mock_repo = MockRepo.return_value
         svc = DictService()
         svc._repo = mock_repo

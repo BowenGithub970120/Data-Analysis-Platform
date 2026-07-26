@@ -1,5 +1,12 @@
 """
 Comprehensive tests for backtrader_engine, repositories, utils, db, and quant_bridge modules.
+
+# ============================================================================
+# TODO(P2): 此文件超过 1000 行，建议拆分为多个独立测试文件
+#   拆分建议：按 TestClass 或功能模块拆分为独立文件
+#   例如：test_xxx_part1.py, test_xxx_part2.py 或 test_xxx_feature_a.py
+#   拆分后删除此注释。
+# ============================================================================
 """
 
 import asyncio

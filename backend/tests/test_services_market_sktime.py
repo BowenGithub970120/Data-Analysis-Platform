@@ -10,7 +10,7 @@ class TestMarketSktimeService:
 
     def test_init(self):
         """Test service initialization"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         assert service._catalog is None
@@ -28,11 +28,11 @@ class TestMarketSktimeService:
 
     def test_delayed_load_catalog(self):
         """Test lazy loading of catalog property"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
 
-        with patch("backend.services.market_sktime_service.get_catalog_service") as mock_get:
+        with patch("backend.src.apps.market_data.infrastructure.market_sktime_service.get_catalog_service") as mock_get:
             mock_catalog = MagicMock()
             mock_catalog.get_model_catalog.return_value = [{"name": "ARIMA"}]
             mock_get.return_value = mock_catalog
@@ -43,11 +43,11 @@ class TestMarketSktimeService:
 
     def test_delayed_load_data(self):
         """Test lazy loading of data property"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
 
-        with patch("backend.services.market_sktime_service.get_data_service") as mock_get:
+        with patch("backend.src.apps.market_data.infrastructure.market_sktime_service.get_data_service") as mock_get:
             mock_data = MagicMock()
             mock_data.get_market_data.return_value = {"data": []}
             mock_get.return_value = mock_data
@@ -58,11 +58,11 @@ class TestMarketSktimeService:
 
     def test_delayed_load_forecast(self):
         """Test lazy loading of forecast property"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
 
-        with patch("backend.services.market_sktime_service.get_forecast_service") as mock_get:
+        with patch("backend.src.apps.market_data.infrastructure.market_sktime_service.get_forecast_service") as mock_get:
             mock_forecast = MagicMock()
             mock_forecast.train_model.return_value = {"model_id": "test"}
             mock_get.return_value = mock_forecast
@@ -73,11 +73,11 @@ class TestMarketSktimeService:
 
     def test_delayed_load_impulse(self):
         """Test lazy loading of impulse property"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
 
-        with patch("backend.services.market_sktime_service.get_impulse_service") as mock_get:
+        with patch("backend.src.apps.market_data.infrastructure.market_sktime_service.get_impulse_service") as mock_get:
             mock_impulse = MagicMock()
             mock_impulse.impulse_analysis.return_value = {"result": {}}
             mock_get.return_value = mock_impulse
@@ -88,11 +88,11 @@ class TestMarketSktimeService:
 
     def test_delayed_load_result(self):
         """Test lazy loading of result property"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
 
-        with patch("backend.services.market_sktime_service.get_result_service") as mock_get:
+        with patch("backend.src.apps.market_data.infrastructure.market_sktime_service.get_result_service") as mock_get:
             mock_result = MagicMock()
             mock_result.get_result.return_value = {"id": "123"}
             mock_get.return_value = mock_result
@@ -103,11 +103,11 @@ class TestMarketSktimeService:
 
     def test_delayed_load_task(self):
         """Test lazy loading of task property"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
 
-        with patch("backend.services.market_sktime_service.get_task_service") as mock_get:
+        with patch("backend.src.apps.market_data.infrastructure.market_sktime_service.get_task_service") as mock_get:
             mock_task = MagicMock()
             mock_task.get_task.return_value = {"task_id": "456"}
             mock_get.return_value = mock_task
@@ -118,11 +118,11 @@ class TestMarketSktimeService:
 
     def test_delayed_load_template(self):
         """Test lazy loading of template property"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
 
-        with patch("backend.services.market_sktime_service.get_template_service") as mock_get:
+        with patch("backend.src.apps.market_data.infrastructure.market_sktime_service.get_template_service") as mock_get:
             mock_template = MagicMock()
             mock_template.list_templates.return_value = []
             mock_get.return_value = mock_template
@@ -133,11 +133,11 @@ class TestMarketSktimeService:
 
     def test_delayed_load_recommend(self):
         """Test lazy loading of recommend property"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
 
-        with patch("backend.services.market_sktime_service.get_recommend_service") as mock_get:
+        with patch("backend.src.apps.market_data.infrastructure.market_sktime_service.get_recommend_service") as mock_get:
             mock_recommend = MagicMock()
             mock_recommend.get_overview.return_value = {"overview": {}}
             mock_get.return_value = mock_recommend
@@ -148,11 +148,11 @@ class TestMarketSktimeService:
 
     def test_delayed_load_export(self):
         """Test lazy loading of export property"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
 
-        with patch("backend.services.market_sktime_service.get_export_service") as mock_get:
+        with patch("backend.src.apps.market_data.infrastructure.market_sktime_service.get_export_service") as mock_get:
             mock_export = MagicMock()
             mock_export.export_result_artifact.return_value = {"path": "/test"}
             mock_get.return_value = mock_export
@@ -163,11 +163,11 @@ class TestMarketSktimeService:
 
     def test_delayed_load_backtest(self):
         """Test lazy loading of backtest property"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
 
-        with patch("backend.services.market_sktime_service.get_backtest_service") as mock_get:
+        with patch("backend.src.apps.market_data.infrastructure.market_sktime_service.get_backtest_service") as mock_get:
             mock_backtest = MagicMock()
             mock_backtest.run_backtest.return_value = {"result": {}}
             mock_get.return_value = mock_backtest
@@ -180,7 +180,7 @@ class TestMarketSktimeService:
 
     def test_get_model_catalog(self):
         """Test get_model_catalog proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_catalog = MagicMock()
@@ -192,7 +192,7 @@ class TestMarketSktimeService:
 
     def test_get_model_list(self):
         """Test get_model_list proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_catalog = MagicMock()
@@ -204,7 +204,7 @@ class TestMarketSktimeService:
 
     def test_get_model_schema(self):
         """Test get_model_schema proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_catalog = MagicMock()
@@ -216,7 +216,7 @@ class TestMarketSktimeService:
 
     def test_get_health_status(self):
         """Test get_health_status proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_catalog = MagicMock()
@@ -230,7 +230,7 @@ class TestMarketSktimeService:
 
     def test_get_market_data(self):
         """Test get_market_data proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_data = MagicMock()
@@ -242,7 +242,7 @@ class TestMarketSktimeService:
 
     def test_get_project_series(self):
         """Test get_project_series proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_data = MagicMock()
@@ -254,7 +254,7 @@ class TestMarketSktimeService:
 
     def test_preview_project_series(self):
         """Test preview_project_series proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_data = MagicMock()
@@ -266,7 +266,7 @@ class TestMarketSktimeService:
 
     def test_test_project_source(self):
         """Test test_project_source proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_data = MagicMock()
@@ -280,10 +280,10 @@ class TestMarketSktimeService:
 
     def test_submit_analyze_task(self):
         """Test submit_analyze_task proxy with lazy init"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
-        with patch("backend.services.market_sktime_service.get_analyze_service") as mock_get:
+        with patch("backend.src.apps.market_data.infrastructure.market_sktime_service.get_analyze_service") as mock_get:
             mock_analyze = MagicMock()
             mock_analyze.submit_analyze_task.return_value = {"task_id": "123"}
             mock_get.return_value = mock_analyze
@@ -294,7 +294,7 @@ class TestMarketSktimeService:
 
     def test_submit_analyze_task_cached(self):
         """Test submit_analyze_task uses cached analyze service"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_analyze = MagicMock()
@@ -306,7 +306,7 @@ class TestMarketSktimeService:
 
     def test_preprocess_series(self):
         """Test preprocess_series proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_analyze = MagicMock()
@@ -318,7 +318,7 @@ class TestMarketSktimeService:
 
     def test_analyze(self):
         """Test analyze proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_analyze = MagicMock()
@@ -332,7 +332,7 @@ class TestMarketSktimeService:
 
     def test_train_model(self):
         """Test train_model proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_forecast = MagicMock()
@@ -344,7 +344,7 @@ class TestMarketSktimeService:
 
     def test_predict(self):
         """Test predict proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_forecast = MagicMock()
@@ -356,7 +356,7 @@ class TestMarketSktimeService:
 
     def test_build_forecast_interval_payload(self):
         """Test build_forecast_interval_payload proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_forecast = MagicMock()
@@ -368,7 +368,7 @@ class TestMarketSktimeService:
 
     def test_build_default_scenarios(self):
         """Test build_default_scenarios proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_forecast = MagicMock()
@@ -382,7 +382,7 @@ class TestMarketSktimeService:
 
     def test_impulse_analysis(self):
         """Test impulse_analysis proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_impulse = MagicMock()
@@ -396,7 +396,7 @@ class TestMarketSktimeService:
 
     def test_get_result(self):
         """Test get_result proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_result = MagicMock()
@@ -408,7 +408,7 @@ class TestMarketSktimeService:
 
     def test_build_chart_payload(self):
         """Test build_chart_payload proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_result = MagicMock()
@@ -420,7 +420,7 @@ class TestMarketSktimeService:
 
     def test_export_result_artifact(self):
         """Test export_result_artifact proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_export = MagicMock()
@@ -432,7 +432,7 @@ class TestMarketSktimeService:
 
     def test_build_version_payloads(self):
         """Test build_version_payloads proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_result = MagicMock()
@@ -444,7 +444,7 @@ class TestMarketSktimeService:
 
     def test_list_versions(self):
         """Test list_versions proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_result = MagicMock()
@@ -456,7 +456,7 @@ class TestMarketSktimeService:
 
     def test_update_version(self):
         """Test update_version proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_result = MagicMock()
@@ -468,7 +468,7 @@ class TestMarketSktimeService:
 
     def test_build_bias_reviews(self):
         """Test build_bias_reviews proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_result = MagicMock()
@@ -480,7 +480,7 @@ class TestMarketSktimeService:
 
     def test_list_bias_reviews(self):
         """Test list_bias_reviews proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_result = MagicMock()
@@ -492,7 +492,7 @@ class TestMarketSktimeService:
 
     def test_update_bias_review(self):
         """Test update_bias_review proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_result = MagicMock()
@@ -506,7 +506,7 @@ class TestMarketSktimeService:
 
     def test_get_task(self):
         """Test get_task proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_task = MagicMock()
@@ -520,7 +520,7 @@ class TestMarketSktimeService:
 
     def test_list_templates(self):
         """Test list_templates proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_template = MagicMock()
@@ -532,7 +532,7 @@ class TestMarketSktimeService:
 
     def test_list_templates_with_context(self):
         """Test list_templates with request_context"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_template = MagicMock()
@@ -544,7 +544,7 @@ class TestMarketSktimeService:
 
     def test_list_impulse_scenarios(self):
         """Test list_impulse_scenarios proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_template = MagicMock()
@@ -556,7 +556,7 @@ class TestMarketSktimeService:
 
     def test_save_impulse_scenario(self):
         """Test save_impulse_scenario proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_template = MagicMock()
@@ -568,7 +568,7 @@ class TestMarketSktimeService:
 
     def test_save_template(self):
         """Test save_template proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_template = MagicMock()
@@ -582,7 +582,7 @@ class TestMarketSktimeService:
 
     def test_get_overview(self):
         """Test get_overview proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_recommend = MagicMock()
@@ -594,7 +594,7 @@ class TestMarketSktimeService:
 
     def test_recommend_models_by_scenario(self):
         """Test recommend_models_by_scenario proxy"""
-        from backend.services.market_sktime_service import MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService
 
         service = MarketSktimeService()
         mock_recommend = MagicMock()
@@ -608,12 +608,12 @@ class TestMarketSktimeService:
 
     def test_market_sktime_facade_alias(self):
         """Test MarketSktimeFacade is alias for MarketSktimeService"""
-        from backend.services.market_sktime_service import MarketSktimeFacade, MarketSktimeService
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeFacade, MarketSktimeService
 
         assert MarketSktimeFacade is MarketSktimeService
 
     def test_market_sktime_service_singleton(self):
         """Test market_sktime_service singleton instance"""
-        from backend.services.market_sktime_service import MarketSktimeService, market_sktime_service
+        from backend.src.apps.market_data.infrastructure.market_sktime_service import MarketSktimeService, market_sktime_service
 
         assert isinstance(market_sktime_service, MarketSktimeService)

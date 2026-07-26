@@ -21,22 +21,22 @@ easy_xt_adapter 包
 import threading
 from typing import Optional
 
-from backend.easyxt_core.easy_xt_adapter._financial import (
+from backend.src.apps.market_data.infrastructure.easyxt.core.easy_xt_adapter._financial import (
     get_financial_data,
     get_trading_dates,
 )
-from backend.easyxt_core.easy_xt_adapter._futures import (
+from backend.src.apps.market_data.infrastructure.easyxt.core.easy_xt_adapter._futures import (
     get_futures_kline,
     get_futures_list,
     get_futures_quote,
 )
-from backend.easyxt_core.easy_xt_adapter._options import (
+from backend.src.apps.market_data.infrastructure.easyxt.core.easy_xt_adapter._options import (
     get_option_kline,
     get_option_list,
     get_option_quote,
     get_option_underlying_list,
 )
-from backend.easyxt_core.easy_xt_adapter._stock import (
+from backend.src.apps.market_data.infrastructure.easyxt.core.easy_xt_adapter._stock import (
     download_history_batch,
     get_kline,
     get_price_robust,
@@ -44,7 +44,7 @@ from backend.easyxt_core.easy_xt_adapter._stock import (
     get_realtime_quotes,
     get_stock_list,
 )
-from backend.easyxt_core.easy_xt_adapter._types import is_available
+from backend.src.apps.market_data.infrastructure.easyxt.core.easy_xt_adapter._types import is_available
 
 __all__ = [
     "EasyXTAdapter",

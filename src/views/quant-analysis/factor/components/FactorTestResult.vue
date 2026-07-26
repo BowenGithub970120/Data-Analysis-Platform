@@ -103,11 +103,11 @@
 
   .ic-ok,
   .icir-ok {
-    color: #eab308;
+    color: var(--art-warning);
   }
 
   .ic-weak,
   .icir-weak {
-    color: #94a3b8;
+    color: var(--text-muted);
   }
 </style>

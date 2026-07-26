@@ -41,7 +41,7 @@
   import ErrorBoundary from '@/components/core/feedback/ErrorBoundary.vue'
 
   const MonacoEditorAsync = defineAsyncComponent(() => import('@guolao/vue-monaco-editor'))
-  const monacoSetupPromise = import('@/utils/monacoSqlSetup')
+  const monacoSetupPromise = import('@/utils/monaco-sql-setup')
 
   const props = withDefaults(
     defineProps<{

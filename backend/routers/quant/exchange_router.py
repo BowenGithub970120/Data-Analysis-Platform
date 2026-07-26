@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, Request
 
 from backend.core.auth import get_current_user
 from backend.core.helpers import extract_user_id as _user_id
-from backend.services.exchange_service import ExchangeService
+from backend.src.apps.trading.infrastructure.exchange_service import ExchangeService
 
 logger = logging.getLogger(__name__)
 

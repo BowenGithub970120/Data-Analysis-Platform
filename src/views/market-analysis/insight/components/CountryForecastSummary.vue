@@ -209,23 +209,28 @@
     align-items: center;
     justify-content: space-between;
     padding: 4px 8px;
-    background: #f9fafb;
+    background: var(--el-fill-color-lighter);
     border-radius: 4px;
   }
 
   .summary-row--reconciled {
-    background: #eff6ff;
-    border: 1px solid #bfdbfe;
+    background: var(--el-color-primary-light-9);
+    border: 1px solid var(--el-color-primary-light-5);
+
+    html.dark & {
+      background: rgb(59 130 246 / 12%);
+      border-color: rgb(59 130 246 / 25%);
+    }
   }
 
   .summary-label {
     font-weight: 500;
-    color: #6b7280;
+    color: var(--el-text-color-secondary);
   }
 
   .summary-value {
     font-weight: 600;
-    color: #111827;
+    color: var(--el-text-color-primary);
   }
 
   /* MAPE 置信度分级徽章 */
@@ -241,20 +246,36 @@
   .mape-badge--excellent {
     color: #16a34a;
     background: #dcfce7;
+
+    html.dark & {
+      background: rgb(22 163 74 / 18%);
+    }
   }
 
   .mape-badge--good {
     color: #2563eb;
     background: #dbeafe;
+
+    html.dark & {
+      background: rgb(37 99 235 / 18%);
+    }
   }
 
   .mape-badge--fair {
     color: #ca8a04;
     background: #fef9c3;
+
+    html.dark & {
+      background: rgb(202 138 4 / 18%);
+    }
   }
 
   .mape-badge--poor {
     color: #dc2626;
     background: #fee2e2;
+
+    html.dark & {
+      background: rgb(220 38 38 / 18%);
+    }
   }
 </style>

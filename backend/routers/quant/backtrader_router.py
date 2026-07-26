@@ -32,7 +32,7 @@ from backend.models.backtest import (
     BatchBacktestRequest,
     OptimizeBacktestRequest,
 )
-from backend.services.backtest_service import BacktestService, get_backtest_service
+from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService, get_backtest_service
 from backend.utils.sse import (
     SSEStreamManager,
     create_sse_stream_response,

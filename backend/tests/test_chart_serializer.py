@@ -1,5 +1,5 @@
-"""
-测试 backend.modules.factor_engine.analysis.chart_serializer — 图表序列化器
+﻿"""
+测试 backend.src.apps.strategies.infrastructure.factor_engine.analysis.chart_serializer — 图表序列化器
 """
 
 from __future__ import annotations
@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from backend.modules.factor_engine.analysis.chart_serializer import (
+from backend.src.apps.strategies.infrastructure.factor_engine.analysis.chart_serializer import (
     _date_to_str,
     serialize_group_return,
     serialize_ic_autocorr,

@@ -1,5 +1,5 @@
-"""
-测试 backend.modules.factor_engine.preprocess.pipeline — 管线中性化路径
+﻿"""
+测试 backend.src.apps.strategies.infrastructure.factor_engine.preprocess.pipeline — 管线中性化路径
 """
 
 from __future__ import annotations
@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from backend.modules.factor_engine.preprocess.pipeline import PreprocessPipeline
+from backend.src.apps.strategies.infrastructure.factor_engine.preprocess.pipeline import PreprocessPipeline
 
 
 @pytest.fixture

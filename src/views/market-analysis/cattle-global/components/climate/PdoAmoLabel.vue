@@ -107,8 +107,8 @@ function formatValue(v: number): string {
 .pdo-amo-label {
   margin-bottom: 8px;
   border-radius: 8px;
-  background: var(--card-bg, rgba(255, 255, 255, 0.03));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.05));
+  background: var(--card-bg, var(--el-bg-color));
+  border: 1px solid var(--border-color, var(--el-border-color-lighter));
 }
 
 :deep(.el-card__body) {
@@ -123,7 +123,7 @@ function formatValue(v: number): string {
   font-size: 1.05rem;
   font-weight: 700;
   letter-spacing: 0.02em;
-  color: var(--text-primary, #f1f5f9);
+  color: var(--text-primary, var(--el-text-color-primary));
 }
 
 /* ── 指标区：grid 2列 ── */
@@ -140,13 +140,13 @@ function formatValue(v: number): string {
   gap: 4px;
   padding: 8px 6px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.05));
+  background: var(--card-bg-metric, var(--el-fill-color-lighter));
+  border: 1px solid var(--border-color, var(--el-border-color-lighter));
 }
 .pdo-amo-label__metric-label {
   font-size: 0.68rem;
   font-weight: 600;
-  color: var(--text-muted, #9ca3af);
+  color: var(--text-muted, var(--el-text-color-placeholder));
 }
 .pdo-amo-label__metric-value {
   font-size: 1.1rem;
@@ -209,7 +209,7 @@ function formatValue(v: number): string {
   margin: 0 0 4px;
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--text-primary, #f1f5f9);
+  color: var(--text-primary, var(--el-text-color-primary));
 }
 .pdo-amo-label__knowledge p {
   margin: 0 0 3px;
@@ -221,6 +221,6 @@ function formatValue(v: number): string {
   border-left: 3px solid rgba(139, 92, 246, 0.4);
   font-size: 0.78rem;
   line-height: 1.5;
-  color: var(--text-primary, #f1f5f9);
+  color: var(--text-primary, var(--el-text-color-primary));
 }
 </style>

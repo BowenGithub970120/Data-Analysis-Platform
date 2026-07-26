@@ -68,4 +68,4 @@ export { useButtonPermission } from './core/useButtonPermission'
 
 // 字段权限
 export { useFieldPerm } from './core/useFieldPerm'
-export { useFormFieldPerm } from './core/formFieldPerm'
+export { useFormFieldPerm } from './core/use-field-perm'

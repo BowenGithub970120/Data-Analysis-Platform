@@ -183,11 +183,11 @@
   .provider-avatar {
     display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; font-size: 18px;
     color: var(--text-secondary, #606266); background: var(--art-bg-light, #f5f7fa); border-radius: var(--radius-sm, 6px);
-    &.openai, &.openai_compat { color: #10a37f; background: #f0f7ff; }
-    &.ollama { color: #0055d4; background: #f0f7ff; }
-    &.anthropic { color: #d97757; background: #fdf0f0; }
-    &.google { color: #4285f4; background: #f0f7f0; }
-    &.azure { color: #0078d4; background: #f0f0f7; }
+    &.openai, &.openai_compat { color: #10a37f; background: var(--el-color-primary-light-9); }
+    &.ollama { color: #0055d4; background: var(--el-color-primary-light-9); }
+    &.anthropic { color: #d97757; background: var(--el-color-danger-light-9); }
+    &.google { color: #4285f4; background: var(--el-color-success-light-9); }
+    &.azure { color: #0078d4; background: var(--el-color-primary-light-9); }
   }
   .provider-meta { display: flex; flex-direction: column; gap: 1px; }
   .provider-name { font-size: 14px; font-weight: 600; line-height: 1.4; color: var(--text-primary, #1d2129); }

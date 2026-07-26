@@ -1,21 +1,25 @@
 # Data-analysis
 
-Modern data analysis platform built with Vue 3, TypeScript, Element Plus, FastAPI, Supabase, SQLite/PostgreSQL, and quant/crawler services.
+Modern data analysis platform built with Vue 3 + TypeScript + Element Plus + Pinia, FastAPI + Flask 双后端, Supabase, SQLite/PostgreSQL, and quant/crawler services.
 
 ## 项目概述
 
 这是一个现代化的数据量化分析平台，包含以下核心功能：
 
-- **量化分析**：因子分析、策略回测、模拟交易、Alphalens 集成
-- **市场数据**：实时行情、历史数据、因子指标计算
-- **牛肉信息系统**：文章管理、数据爬取、翻译服务
-- **系统管理**：认证鉴权、缓存管理、日志监控
+- **量化分析**：因子分析（builtin / alpha101 / alpha191 / custom）、策略回测、模拟交易、Alphalens 集成
+- **市场数据**：实时行情、历史数据、因子指标计算、市场洞察
+- **牛肉信息系统**：文章管理、数据爬取、翻译服务、全球牛肉数据
+- **宏观分析**：宏观经济指标分析
+- **期货升贴水**：期货升贴水分析
+- **LLM 集成**：Ollama 本地大模型 + LLM 配置管理
+- **系统管理**：认证鉴权（IAM）、缓存管理、日志监控、任务调度（APScheduler）
 
 **技术架构**：
-- **混合后端架构**：FastAPI (Python) + Supabase BaaS
-- **前端**：Vue 3 + TypeScript + Element Plus
-- **数据库**：SQLite (开发) / PostgreSQL (生产)
+- **混合后端架构**：FastAPI (8002) + Flask (5000) + Supabase BaaS
+- **前端**：Vue 3 + TypeScript + Element Plus + Pinia
+- **数据库**：SQLite (开发) / PostgreSQL (生产) — 统一 DB `database/data/unified.db` + 21 个业务 DB
 - **量化引擎**：Backtrader + Alphalens + EasyXT
+- **架构模式**：Legacy + DDD 双轨制
 
 ---
 
@@ -51,8 +55,9 @@ pnpm dev:portable
 
 **访问地址**：
 - 前端：http://localhost:5173
-- 后端 API：http://localhost:8002
-- 后端文档：http://localhost:8002/docs
+- 后端 API (FastAPI)：http://localhost:8002
+- 后端 API (Flask)：http://localhost:5000
+- 后端文档 (FastAPI)：http://localhost:8002/docs
 
 **说明**：
 - `pnpm dev` 脚本保留用于原始的本地 Windows 虚拟环境路径
@@ -142,7 +147,8 @@ pnpm dev:python:portable  # 便携版后端
 
 | 技术 | 说明 |
 |------|------|
-| FastAPI | Web 框架 |
+| FastAPI | 主 Web 框架 (8002) |
+| Flask | 辅助 Web 框架 (5000) |
 | SQLAlchemy | ORM |
 | Pydantic Settings | 配置管理 |
 | python-dotenv | 环境变量加载 |
@@ -150,6 +156,7 @@ pnpm dev:python:portable  # 便携版后端
 | cryptography | 加密 |
 | pandas | 数据分析 |
 | numpy | 数值计算 |
+| APScheduler | 任务调度 |
 
 ### 量化相关
 
@@ -177,25 +184,25 @@ pnpm dev:python:portable  # 便携版后端
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│                    前端层 (Vue 3)                        │
+│                    前端层 (Vue 3 + Pinia)               │
 └─────────────────────────────────────────────────────────┘
                            │
-        ┌──────────────────┴──────────────────┐
-        │                                     │
-        ▼                                     ▼
-┌─────────────────────────┐         ┌───────────────────┐
-│   FastAPI (Python)      │         │   Supabase API    │
-│  - 核心业务逻辑         │         │  - Auth           │
-│  - 量化引擎             │         │  - Realtime       │
-│  - 爬虫服务             │         │  - Storage        │
-│  - REST API             │         └───────────────────┘
-└─────────────────────────┘
+        ┌──────────────────┼──────────────────┐
+        │                  │                  │
+        ▼                  ▼                  ▼
+┌───────────────────┐ ┌──────────────┐ ┌───────────────┐
+│  FastAPI (8002)   │ │  Flask (5000)│ │  Supabase API │
+│  - 核心业务逻辑   │ │ - 辅助服务   │ │  - Auth       │
+│  - 量化引擎       │ │ - 爬虫辅助   │ │  - Realtime   │
+│  - REST API       │ │              │ │  - Storage    │
+└───────────────────┘ └──────────────┘ └───────────────┘
         │
         ▼
 ┌─────────────────────────┐
 │   数据存储层            │
-│  - SQLite (开发)        │
+│  - SQLite (开发/业务)   │
 │  - PostgreSQL (生产)    │
+│  - Redis/Valkey (缓存)  │
 └─────────────────────────┘
 ```
 
@@ -206,57 +213,95 @@ backend/
 ├── core/                  # 核心模块
 │   ├── errors/           # 异常处理
 │   ├── middleware/       # 中间件
-│   ├── tasks/            # 任务队列
 │   ├── auth.py           # 认证模块
 │   ├── config.py         # 配置管理
 │   ├── app_factory.py    # 应用工厂
-│   └── router_registry.py  # 路由注册
+│   ├── router_registry.py  # 统一路由注册（Legacy + DDD 双轨制）
+│   ├── cache.py          # 多级缓存（L1 内存 + L2 Redis）
+│   ├── circuit_breaker.py  # 熔断器
+│   └── sse_stream.py     # SSE 流式端点
 ├── db/                   # 数据库
 │   ├── models/           # ORM 模型
 │   ├── engine.py         # 数据库引擎
 │   └── async_engine.py   # 异步引擎
-├── services/             # 业务服务
-│   ├── alert_service.py
+├── services/             # 业务服务（Legacy Service 层）
 │   ├── factor_service.py
+│   ├── market_data_adapter.py
 │   └── ...
-├── easyxt_core/          # EasyXT 行情接口
-├── modules/              # 量化模块
-│   ├── alphalens_engine.py
+├── modules/              # 量化引擎模块
+│   ├── alert_engine/     # 告警引擎
+│   ├── easyxt/           # EasyXT 行情接口
+│   ├── factor_engine/    # 因子引擎
+│   ├── paper_trade_engine/  # 模拟交易引擎
+│   ├── live_trading/     # 实盘交易
+│   ├── workflow_engine/  # 工作流引擎
 │   └── ...
-├── routers/              # Legacy 路由
-│   ├── beef/
-│   ├── quant/
-│   └── ...
-├── src/apps/             # DDD 应用
-│   ├── article/
-│   ├── backtest/
-│   ├── business/
-│   └── ...
+├── factors/              # 因子分析（builtin / alpha101 / alpha191 / custom）
+├── routers/              # Legacy 路由（已冻结 ADR-002）
+│   ├── beef/             # 牛肉域（59 端点，永久保留）
+│   ├── quant/            # 量化域
+│   ├── market/           # 市场域
+│   ├── performance/      # 绩效域
+│   ├── monitoring/       # 监控域
+│   ├── gateway/          # 网关域
+│   ├── sktime/           # 时序域（21 端点，永久保留）
+│   └── system/           # 系统域
+├── src/apps/             # DDD 应用（活跃开发）
+│   ├── article/          # 文章管理
+│   ├── backtest/         # 回测
+│   ├── business/         # 业务
+│   ├── code_generator/   # 代码生成器
+│   ├── crawler/          # 爬虫（含 cattle_global 子模块）
+│   ├── crm/              # 客户管理
+│   ├── dashboard/        # 仪表盘
+│   ├── datacenter/       # 数据中心
+│   ├── futures_discount/ # 期货升贴水
+│   ├── iam/              # 身份与访问管理
+│   ├── llm_settings/     # LLM 配置
+│   ├── macro_analysis/   # 宏观分析
+│   ├── market_data/      # 市场数据
+│   ├── monitor/          # 监控
+│   ├── ollama/           # Ollama 本地大模型
+│   ├── scheduler/        # 任务调度（service-only 模式）
+│   ├── strategies/       # 策略管理
+│   └── trading/          # 交易
 ├── crawlers/             # 爬虫服务
 ├── beef_crawler/         # 牛肉信息爬虫
 ├── utils/                # 工具函数
 ├── tests/                # 测试
-├── main.py               # 应用入口
+├── main.py               # FastAPI 应用入口
+├── start_flask.py        # Flask 应用入口
 └── pyproject.toml        # Python 依赖
 ```
+
+> **架构模式**：Legacy + DDD 双轨制。Legacy 路由（`backend/routers/`）已冻结，禁止新增端点。所有新功能必须在 DDD 应用（`backend/src/apps/`）中实现。DDD 模块采用四层架构（api → application → domain → infrastructure）+ CQRS 模式（13 个 standard + 1 个 service-only）。
 
 ### 前端目录结构
 
 ```
 src/
-├── api/                  # API 调用
+├── api/                  # API 调用（按业务域组织）
 │   ├── auth/
 │   ├── quant/
 │   ├── market/
 │   └── ...
+├── assets/               # 静态资源（样式核心: assets/styles/core/tailwind.css）
 ├── components/           # 组件
-├── hooks/                # 组合式函数
+├── composables/          # 组合式函数（按业务域组织）
+├── hooks/                # 框架/基础能力 hook
 │   └── core/
-├── store/                # Pinia 状态
+├── store/                # Pinia 状态（使用安全版 storeToRefs）
+│   └── modules/
 ├── router/               # 路由
 ├── config/               # 配置
 ├── directives/           # 自定义指令
 ├── plugins/              # 插件
+├── types/                # TypeScript 类型定义
+├── utils/                # 工具函数
+├── views/                # 页面级容器
+├── repositories/         # 前端仓储模式
+├── services/             # 前端服务层
+├── strategies/           # 策略相关
 ├── __tests__/            # 测试
 ├── App.vue
 └── main.ts
@@ -289,9 +334,23 @@ src/
 ### 4. 系统管理
 
 - **用户认证**：Supabase Auth，JWT 验证
-- **权限管理**：角色权限，字段权限
+- **权限管理**：IAM（身份与访问管理），角色权限，字段权限
 - **系统监控**：Prometheus 指标，慢请求检测
 - **日志管理**：结构化日志，请求追踪
+
+### 5. 宏观分析
+
+- **宏观经济指标**：宏观经济数据分析
+- **全球牛肉数据**：cattle_global 多源数据集成
+
+### 6. 期货升贴水
+
+- **升贴水分析**：期货升贴水计算与监控
+
+### 7. LLM 集成
+
+- **Ollama 本地大模型**：本地部署大语言模型
+- **LLM 配置管理**：多模型配置与切换
 
 ---
 
@@ -362,6 +421,25 @@ docker compose -f docker-compose.monitoring.yml up -d
 - **故障排查**：[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)
 
 ---
+## 数据库路径规范
+
+项目使用 22 个 SQLite 数据库，按用途分布在不同路径下：
+
+| 路径 | 用途 |
+|------|------|
+| `database/data/` | 主业务数据库（unified.db, market_prices.db, mooket_products.db 等） |
+| `data/app/` | 应用数据 |
+| `data/crawler/` | 爬虫数据 |
+| `data/cattle_global/` | 全球牛肉数据 |
+| `data/scheduler/` | 调度器数据 |
+| `data/training_locks/` | 训练锁文件 |
+| `data/ers_downloads/` | ERS 下载文件 |
+
+核心数据库清单见 [docs/db-inventory.md](docs/db-inventory.md)。
+
+> 禁止将 `.db`、`.db-wal`、`.db-shm` 文件提交到版本控制。
+
+---
 
 ## 验证清单（按本文档操作能否跑通）
 
@@ -386,3 +464,7 @@ docker compose -f docker-compose.monitoring.yml up -d
 ## 许可证
 
 Private project.
+
+---
+
+> 最后更新: 2026-07-25

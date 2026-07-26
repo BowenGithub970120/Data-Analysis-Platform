@@ -132,20 +132,20 @@
 
   // ━━━ 计算属性 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  const hasData = computed(() => (response.value?.data?.length ?? 0) > 0)
+  const hasData = computed(() => (response.value?.data?.data?.length ?? 0) > 0)
 
   const years = computed<number[]>(() => {
-    const allYears = response.value?.years ?? []
+    const allYears = response.value?.data?.years ?? []
     if (props.filteredYears && props.filteredYears.length > 0) {
       const filteredSet = new Set(props.filteredYears.map(Number))
-      return allYears.filter((y) => filteredSet.has(y))
+      return allYears.filter((y: number) => filteredSet.has(y))
     }
     return allYears
   })
 
   /** 分类列表（按配置顺序） */
   const categoryList = computed(() => {
-    const cats = response.value?.categories
+    const cats = response.value?.data?.categories
     if (!cats) return []
     // 按预定义顺序排列
     const order = ['costSummary', 'materialCost', 'laborCost']
@@ -161,7 +161,7 @@
   /** 快速查找: `${category}::${indicator}::${year}` → value */
   const dataMap = computed(() => {
     const map: Record<string, number | null> = {}
-    for (const item of response.value?.data ?? []) {
+    for (const item of response.value?.data?.data ?? []) {
       const key = `${item.category}::${item.indicator}::${item.year}`
       map[key] = item.value
     }

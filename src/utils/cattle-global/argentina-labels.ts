@@ -199,3 +199,40 @@ export const CONSUMER_LABELS: Record<string, string> = {
   bondiola: '猪颈肉',
   costillita_de_cerdo: '猪小排'
 }
+
+/** MAG 6大品类翻译 */
+export const MAG_CATEGORIA_LABELS: Record<string, string> = {
+  'NOVILLOS': '阉牛',
+  'NOVILLITOS': '小阉牛',
+  'VAQUILLONAS': '小母牛',
+  'VACAS': '母牛',
+  'TOROS': '公牛',
+  'MEJ': 'MEJ',
+}
+
+/** MAG 省份翻译 */
+export const MAG_PROVINCIA_LABELS: Record<string, string> = {
+  'BUENOS AIRES': '布宜诺斯艾利斯',
+  'CATAMARCA': '卡塔马卡',
+  'CHACO': '查科',
+  'CHUBUT': '丘布特',
+  'CORDOBA': '科尔多瓦',
+  'CORRIENTES': '科连特斯',
+  'ENTRE RIOS': '恩特雷里奥斯',
+  'FORMOSA': '福尔摩沙',
+  'JUJUY': '胡胡伊',
+  'LA PAMPA': '拉潘帕',
+  'LA RIOJA': '拉里奥哈',
+  'MENDOZA': '门多萨',
+  'MISIONES': '米西奥内斯',
+  'NEUQUEN': '内乌肯',
+  'RIO NEGRO': '里奥内格罗',
+  'SALTA': '萨尔塔',
+  'SAN JUAN': '圣胡安',
+  'SAN LUIS': '圣路易斯',
+  'SANTA CRUZ': '圣克鲁斯',
+  'SANTA FE': '圣达菲',
+  'SANTIAGO DEL ESTERO': '圣地亚哥-德尔埃斯特罗',
+  'TIERRA DEL FUEGO': '火地岛',
+  'TUCUMAN': '图库曼',
+}

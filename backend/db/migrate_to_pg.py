@@ -27,6 +27,9 @@ SQLite → PostgreSQL 数据迁移工具
     - 策略：unified.db → public schema，其他 DB → 独立 schema
     - 数据类型映射：TEXT → TEXT/VARCHAR, INTEGER → INTEGER/BIGINT, REAL → DOUBLE PRECISION
 """
+import logging
+logger = logging.getLogger(__name__)
+
 
 import argparse
 import logging
@@ -62,7 +65,7 @@ DB_SCHEMA_MAP = {
     "beeftochina_prices.db": "beeftochina",
     "mooket_products.db": "mooket",
     "roujiaosuo_products.db": "roujiaosuo",
-    "beef_cattle.db": "beef_cattle",
+    "beef_cattle_articles.db": "beef_cattle",
     "customer_management.db": "customer",
     "market_insight.db": "market_insight",
     "base_data.db": "base_data",
@@ -156,9 +159,13 @@ def migrate_sqlite_to_pg(sqlite_path: Path, pg_url: str, schema: str, dry_run: b
         tables = [row[0] for row in sqlite_cur.fetchall()]
 
         for table_name in tables:
+            # 安全：表名来自 sqlite_master 查询，额外加白名单格式校验
+            if not table_name or not table_name.replace("_", "").isalnum():
+                logger.warning("跳过非标准表名: %s", table_name)
+                continue
             try:
                 # 获取表结构
-                sqlite_cur.execute(f"PRAGMA table_info({table_name})")
+                sqlite_cur.execute(f'PRAGMA table_info("{table_name}")')
                 columns = sqlite_cur.fetchall()
 
                 # 构建 CREATE TABLE
@@ -178,7 +185,7 @@ def migrate_sqlite_to_pg(sqlite_path: Path, pg_url: str, schema: str, dry_run: b
 
                 dq = '"'
                 # 主键
-                sqlite_cur.execute(f"PRAGMA table_info({table_name})")
+                sqlite_cur.execute(f'PRAGMA table_info("{table_name}")')
                 pk_cols = [col[1] for col in sqlite_cur.fetchall() if col[5] > 0]
                 if pk_cols:
                     col_defs.append(f"PRIMARY KEY ({', '.join(f'{dq}{c}{dq}' for c in pk_cols)})")
@@ -194,11 +201,11 @@ def migrate_sqlite_to_pg(sqlite_path: Path, pg_url: str, schema: str, dry_run: b
                 stats["tables"] += 1
 
                 # 迁移数据
-                sqlite_cur.execute(f"SELECT COUNT(*) FROM {table_name}")
+                sqlite_cur.execute(f'SELECT COUNT(*) FROM "{table_name}"')
                 row_count = sqlite_cur.fetchone()[0]
 
                 if row_count > 0 and not dry_run:
-                    sqlite_cur.execute(f"SELECT * FROM {table_name}")
+                    sqlite_cur.execute(f'SELECT * FROM "{table_name}"')
                     rows = sqlite_cur.fetchall()
                     col_names = [desc[0] for desc in sqlite_cur.description]
 
@@ -264,8 +271,12 @@ def verify_migration(sqlite_path: Path, pg_url: str, schema: str) -> dict:
         tables = [row[0] for row in sqlite_cur.fetchall()]
 
         for table_name in tables:
+            # 安全：表名来自 sqlite_master 查询，额外加白名单格式校验
+            if not table_name or not table_name.replace("_", "").isalnum():
+                results["errors"].append(f"跳过非标准表名: {table_name}")
+                continue
             # SQLite 行数
-            sqlite_cur.execute(f"SELECT COUNT(*) FROM {table_name}")
+            sqlite_cur.execute(f'SELECT COUNT(*) FROM "{table_name}"')
             sqlite_count = sqlite_cur.fetchone()[0]
 
             # PostgreSQL 行数
@@ -312,19 +323,19 @@ def main():
     if args.check:
         results = check_prerequisites(pg_url)
         if results["ready"]:
-            print("[OK] 迁移前置条件检查通过")
+            logger.info("[OK] 迁移前置条件检查通过")
         else:
-            print("[FAIL] 迁移前置条件检查失败：")
+            logger.warning("[FAIL] 迁移前置条件检查失败：")
             for e in results["errors"]:
-                print(f"  - {e}")
+                logger.info(f"  - {e}")
         for w in results.get("warnings", []):
-            print(f"[WARN]  {w}")
+            logger.info(f"[WARN]  {w}")
         if "sqlite_files" in results:
-            print(f"[PKG] 发现 {len(results['sqlite_files'])} 个 SQLite 文件")
+            logger.info(f"[PKG] 发现 {len(results['sqlite_files'])} 个 SQLite 文件")
         return
 
     if not pg_url:
-        print("[FAIL] 请设置 PG_DATABASE_URL 环境变量或使用 --pg-url 参数")
+        logger.warning("[FAIL] 请设置 PG_DATABASE_URL 环境变量或使用 --pg-url 参数")
         sys.exit(1)
 
     from backend.core.config import settings
@@ -337,7 +348,7 @@ def main():
 
         for db_file in db_dir.glob("*.db"):
             schema = DB_SCHEMA_MAP.get(db_file.name, db_file.stem)
-            print(f"\n{'[DRY-RUN] ' if dry_run else ''}迁移: {db_file.name} → schema: {schema}")
+            logger.info(f"\n{'[DRY-RUN] ' if dry_run else ''}迁移: {db_file.name} → schema: {schema}")
 
             stats = migrate_sqlite_to_pg(db_file, pg_url, schema, dry_run)
             total_stats["databases"] += 1
@@ -345,36 +356,36 @@ def main():
             total_stats["rows"] += stats["rows"]
             total_stats["errors"].extend(stats["errors"])
 
-            print(f"  表: {stats['tables']}, 行: {stats['rows']}")
+            logger.info(f"  表: {stats['tables']}, 行: {stats['rows']}")
             if stats["errors"]:
                 for e in stats["errors"]:
-                    print(f"  [FAIL] {e}")
+                    logger.warning(f"  [FAIL] {e}")
 
-        print(f"\n{'[DRY-RUN] ' if dry_run else ''}迁移统计:")
-        print(f"  数据库: {total_stats['databases']}")
-        print(f"  表: {total_stats['tables']}")
-        print(f"  行: {total_stats['rows']}")
+        logger.info(f"\n{'[DRY-RUN] ' if dry_run else ''}迁移统计:")
+        logger.info(f"  数据库: {total_stats['databases']}")
+        logger.info(f"  表: {total_stats['tables']}")
+        logger.info(f"  行: {total_stats['rows']}")
         if total_stats["errors"]:
-            print(f"  错误: {len(total_stats['errors'])}")
+            logger.warning(f"  错误: {len(total_stats['errors'])}")
 
     elif args.verify:
         for db_file in db_dir.glob("*.db"):
             schema = DB_SCHEMA_MAP.get(db_file.name, db_file.stem)
-            print(f"\n验证: {db_file.name} → schema: {schema}")
+            logger.info(f"\n验证: {db_file.name} → schema: {schema}")
 
             results = verify_migration(db_file, pg_url, schema)
             for table_name, table_result in results["tables"].items():
                 if "error" in table_result:
-                    print(f"  [FAIL] {table_name}: {table_result['error']}")
+                    logger.warning(f"  [FAIL] {table_name}: {table_result['error']}")
                 elif table_result["match"]:
-                    print(f"  [OK] {table_name}: {table_result['sqlite_rows']} 行")
+                    logger.info(f"  [OK] {table_name}: {table_result['sqlite_rows']} 行")
                 else:
-                    print(f"  [FAIL] {table_name}: SQLite {table_result['sqlite_rows']} ≠ PG {table_result['pg_rows']}")
+                    logger.warning(f"  [FAIL] {table_name}: SQLite {table_result['sqlite_rows']} ≠ PG {table_result['pg_rows']}")
 
             if results["verified"]:
-                print("  [OK] 数据验证通过")
+                logger.info("  [OK] 数据验证通过")
             else:
-                print("  [FAIL] 数据验证失败")
+                logger.warning("  [FAIL] 数据验证失败")
 
     else:
         parser.print_help()

@@ -1,13 +1,19 @@
 /**
- * sys/error-handle.ts 补充测试
- * 覆盖 scriptErrorHandler 的 ResizeObserver 过滤和 Event 消息类型
+ * sys/error-handle.ts 完整测试
+ * 覆盖: vueErrorHandler, scriptErrorHandler, registerPromiseErrorHandler,
+ *       registerResourceErrorHandler, setupErrorHandle
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
-// type-only import, 不影响运行时
-import { scriptErrorHandler, vueErrorHandler } from '@/utils/sys/error-handle'
+import {
+  vueErrorHandler,
+  scriptErrorHandler,
+  registerPromiseErrorHandler,
+  registerResourceErrorHandler,
+  setupErrorHandle
+} from '@/utils/sys/error-handle'
 
-describe('utils/sys/error-handle — scriptErrorHandler', () => {
+describe('utils/sys/error-handle', () => {
   beforeEach(() => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -17,72 +23,225 @@ describe('utils/sys/error-handle — scriptErrorHandler', () => {
     vi.restoreAllMocks()
   })
 
-  it('should filter ResizeObserver "loop completed with undelivered" message', () => {
-    const result = scriptErrorHandler(
-      'ResizeObserver loop completed with undelivered notifications'
-    )
-    expect(result).toBe(true)
-    expect(console.error).not.toHaveBeenCalled()
-  })
+  // ═══════════════════════════════════════
+  // vueErrorHandler
+  // ═══════════════════════════════════════
+  describe('vueErrorHandler', () => {
+    it('should log Vue errors to console.error', () => {
+      const err = new Error('Vue test error')
+      const instance = { $options: { name: 'TestCmp' } }
 
-  it('should filter ResizeObserver "loop limit exceeded" message', () => {
-    const result = scriptErrorHandler('ResizeObserver loop limit exceeded')
-    expect(result).toBe(true)
-    expect(console.error).not.toHaveBeenCalled()
-  })
+      vueErrorHandler(err, instance, 'mounted hook')
 
-  it('should handle Event object as message parameter', () => {
-    const event = new Event('error')
-    const result = scriptErrorHandler(event)
-    expect(result).toBe(true)
-    // Event 对象不是 string，不会被 ResizeObserver 过滤
-    expect(console.error).toHaveBeenCalledWith(
-      '[ScriptError]',
-      expect.objectContaining({ message: event })
-    )
-  })
+      expect(console.error).toHaveBeenCalledWith('[VueError]', err, 'mounted hook', instance)
+    })
 
-  it('should log non-ResizeObserver script errors with all params', () => {
-    const err = new Error('test script error')
-    const result = scriptErrorHandler('Something broke', 'app.js', 42, 10, err)
-    expect(result).toBe(true)
-    expect(console.error).toHaveBeenCalledWith('[ScriptError]', {
-      message: 'Something broke',
-      source: 'app.js',
-      lineno: 42,
-      colno: 10,
-      error: err
+    it('should handle string error', () => {
+      vueErrorHandler('string error', null, 'setup')
+
+      expect(console.error).toHaveBeenCalledWith('[VueError]', 'string error', 'setup', null)
+    })
+
+    it('should handle null instance', () => {
+      vueErrorHandler('string error', null, 'render')
+      expect(console.error).toHaveBeenCalledWith('[VueError]', 'string error', 'render', null)
     })
   })
 
-  it('should handle undefined optional params', () => {
-    const result = scriptErrorHandler('minimal error')
-    expect(result).toBe(true)
-    expect(console.error).toHaveBeenCalledWith(
-      '[ScriptError]',
-      expect.objectContaining({ message: 'minimal error' })
-    )
-  })
-})
+  // ═══════════════════════════════════════
+  // scriptErrorHandler
+  // ═══════════════════════════════════════
+  describe('scriptErrorHandler', () => {
+    it('should log script errors with all params', () => {
+      const err = new Error('test script error')
+      const result = scriptErrorHandler('Something broke', 'app.js', 42, 10, err)
+      expect(result).toBe(true)
+      expect(console.error).toHaveBeenCalledWith('[ScriptError]', {
+        message: 'Something broke',
+        source: 'app.js',
+        lineno: 42,
+        colno: 10,
+        error: err
+      })
+    })
 
-describe('utils/sys/error-handle — vueErrorHandler', () => {
-  beforeEach(() => {
-    vi.spyOn(console, 'error').mockImplementation(() => {})
+    it('should filter ResizeObserver "loop completed with undelivered" message', () => {
+      const result = scriptErrorHandler(
+        'ResizeObserver loop completed with undelivered notifications'
+      )
+      expect(result).toBe(true)
+      expect(console.error).not.toHaveBeenCalled()
+    })
+
+    it('should filter ResizeObserver "loop limit exceeded" message', () => {
+      const result = scriptErrorHandler('ResizeObserver loop limit exceeded')
+      expect(result).toBe(true)
+      expect(console.error).not.toHaveBeenCalled()
+    })
+
+    it('should handle Event object as message parameter', () => {
+      const event = new Event('error')
+      const result = scriptErrorHandler(event)
+      expect(result).toBe(true)
+      // Event 对象不是 string，不会被 ResizeObserver 过滤
+      expect(console.error).toHaveBeenCalledWith(
+        '[ScriptError]',
+        expect.objectContaining({ message: event })
+      )
+    })
+
+    it('should handle undefined optional params', () => {
+      const result = scriptErrorHandler('minimal error')
+      expect(result).toBe(true)
+      expect(console.error).toHaveBeenCalledWith(
+        '[ScriptError]',
+        expect.objectContaining({ message: 'minimal error' })
+      )
+    })
   })
 
-  afterEach(() => {
-    vi.restoreAllMocks()
+  // ═══════════════════════════════════════
+  // registerPromiseErrorHandler
+  // ═══════════════════════════════════════
+  describe('registerPromiseErrorHandler', () => {
+    let capturedHandler: ((ev: any) => void) | null = null
+
+    beforeEach(() => {
+      capturedHandler = null
+      vi.spyOn(window, 'addEventListener').mockImplementation((_event, handler) => {
+        if (_event === 'unhandledrejection') {
+          capturedHandler = handler as any
+        }
+      })
+    })
+
+    it('should attach unhandledrejection listener', () => {
+      const addEventListenerSpy = vi.spyOn(window, 'addEventListener')
+
+      registerPromiseErrorHandler()
+
+      expect(addEventListenerSpy).toHaveBeenCalledWith('unhandledrejection', expect.any(Function))
+      addEventListenerSpy.mockRestore()
+    })
+
+    it('should log unhandledrejection reason (Error)', () => {
+      registerPromiseErrorHandler()
+      expect(capturedHandler).toBeInstanceOf(Function)
+
+      capturedHandler!({
+        reason: new Error('async fail')
+      } as any)
+
+      expect(console.error).toHaveBeenCalledWith('[PromiseError]', expect.any(Error))
+    })
+
+    it('should log string reason', () => {
+      registerPromiseErrorHandler()
+      capturedHandler!({ reason: 'string reason' } as any)
+      expect(console.error).toHaveBeenCalledWith('[PromiseError]', 'string reason')
+    })
   })
 
-  it('should call console.error with Vue error format', () => {
-    const err = new Error('component error')
-    const instance = { $options: { name: 'TestCmp' } }
-    vueErrorHandler(err, instance, 'mounted hook')
-    expect(console.error).toHaveBeenCalledWith('[VueError]', err, 'mounted hook', instance)
+  // ═══════════════════════════════════════
+  // registerResourceErrorHandler
+  // ═══════════════════════════════════════
+  describe('registerResourceErrorHandler', () => {
+    let capturedHandler: ((ev: Event) => void) | null = null
+
+    beforeEach(() => {
+      capturedHandler = null
+      vi.spyOn(window, 'addEventListener').mockImplementation((_event, handler) => {
+        if (_event === 'error') {
+          capturedHandler = handler as any
+        }
+      })
+    })
+
+    function makeTarget(tagName: string, srcOrHref: string): HTMLElement {
+      const el = document.createElement(tagName.toLowerCase()) as any
+      if (tagName === 'IMG') el.src = srcOrHref
+      if (tagName === 'SCRIPT') el.src = srcOrHref
+      if (tagName === 'LINK') el.href = srcOrHref
+      return el
+    }
+
+    it('should attach error listener with capture=true', () => {
+      const addEventListenerSpy = vi.spyOn(window, 'addEventListener')
+
+      registerResourceErrorHandler()
+
+      expect(addEventListenerSpy).toHaveBeenCalledWith('error', expect.any(Function), true)
+      addEventListenerSpy.mockRestore()
+    })
+
+    it('should log IMG resource error', () => {
+      registerResourceErrorHandler()
+      const target = makeTarget('IMG', 'https://example.com/x.png')
+      const event = new Event('error', { cancelable: true }) as any
+      Object.defineProperty(event, 'target', { value: target })
+      capturedHandler!(event)
+      expect(console.error).toHaveBeenCalledWith(
+        '[ResourceError]',
+        expect.objectContaining({ tagName: 'IMG' })
+      )
+    })
+
+    it('should log SCRIPT resource error', () => {
+      registerResourceErrorHandler()
+      const target = makeTarget('SCRIPT', 'https://cdn.example.com/app.js')
+      const event = new Event('error', { cancelable: true }) as any
+      Object.defineProperty(event, 'target', { value: target })
+      capturedHandler!(event)
+      expect(console.error).toHaveBeenCalledWith(
+        '[ResourceError]',
+        expect.objectContaining({ tagName: 'SCRIPT' })
+      )
+    })
+
+    it('should log LINK resource error', () => {
+      registerResourceErrorHandler()
+      const target = makeTarget('LINK', 'https://cdn.example.com/style.css')
+      const event = new Event('error', { cancelable: true }) as any
+      Object.defineProperty(event, 'target', { value: target })
+      capturedHandler!(event)
+      expect(console.error).toHaveBeenCalledWith(
+        '[ResourceError]',
+        expect.objectContaining({ tagName: 'LINK' })
+      )
+    })
+
+    it('should warn and skip Monaco CDN errors', () => {
+      registerResourceErrorHandler()
+      const target = makeTarget(
+        'SCRIPT',
+        'https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js'
+      )
+      const event = new Event('error', { cancelable: true }) as any
+      Object.defineProperty(event, 'target', { value: target })
+      capturedHandler!(event)
+      expect(console.warn).toHaveBeenCalledWith(
+        '[ResourceWarn] Monaco CDN load skipped:',
+        expect.objectContaining({ tagName: 'SCRIPT' })
+      )
+      expect(console.error).not.toHaveBeenCalledWith('[ResourceError]', expect.anything())
+    })
   })
 
-  it('should handle null instance', () => {
-    vueErrorHandler('string error', null, 'render')
-    expect(console.error).toHaveBeenCalledWith('[VueError]', 'string error', 'render', null)
+  // ═══════════════════════════════════════
+  // setupErrorHandle
+  // ═══════════════════════════════════════
+  describe('setupErrorHandle', () => {
+    it('should assign all handlers on app', () => {
+      const mockApp: any = { config: { errorHandler: null } }
+      const originalOnerror = window.onerror
+      window.onerror = null
+
+      setupErrorHandle(mockApp)
+
+      expect(mockApp.config.errorHandler).toBeInstanceOf(Function)
+      expect(window.onerror).toBeInstanceOf(Function)
+
+      window.onerror = originalOnerror
+    })
   })
 })

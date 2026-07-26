@@ -285,7 +285,7 @@
     type ColumnItem,
     type TableSelectItem,
     type GenCodeSelects
-  } from '@/api/backend/develop/genCodes'
+  } from '@/api/backend/develop/gen-codes'
 
   interface RelationFieldConfig {
     field: string

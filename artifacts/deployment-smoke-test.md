@@ -118,9 +118,9 @@ docker compose logs -f
 ## 五、相关文档
 
 - [README.md](../README.md) - 项目说明
-- [OPS_MONITORING_GUIDE.md](./OPS_MONITORING_GUIDE.md) - 运维监控指南
-- [SECURITY_HARDENING_GUIDE.md](./SECURITY_HARDENING_GUIDE.md) - 安全加固指南
-- [PERFORMANCE_OPTIMIZATION_GUIDE.md](./PERFORMANCE_OPTIMIZATION_GUIDE.md) - 性能优化指南
+- [ops-monitoring-guide.md](./ops-monitoring-guide.md) - 运维监控指南
+- [security-hardening-guide.md](./security-hardening-guide.md) - 安全加固指南
+- [performance-optimization-guide.md](./performance-optimization-guide.md) - 性能优化指南
 - [CODE_WIKI.md](../CODE_WIKI.md) - 完整项目文档
 
 ---

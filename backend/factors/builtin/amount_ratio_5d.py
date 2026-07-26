@@ -1,4 +1,4 @@
-# name: amount_ratio_5d
+﻿# name: amount_ratio_5d
 # label: 5日成交额比
 # category: volume
 # description: 当日成交额与5日均值之比，反映资金活跃度
@@ -10,7 +10,7 @@
 
 import pandas as pd
 
-from backend.modules.factor_engine.generate import FactorBase
+from backend.src.apps.strategies.infrastructure.factor_engine.generate import FactorBase
 
 
 class AmountRatioFactor(FactorBase):

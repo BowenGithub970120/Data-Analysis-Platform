@@ -38,6 +38,8 @@ from typing import Any
 
 import aiohttp
 
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
+
 logger = logging.getLogger(__name__)
 
 # ━━━ MARS API 配置 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -263,15 +265,16 @@ async def fetch_mars(source_db_path: str, full_refresh: bool = False) -> dict[st
     total_errors: int = 0
 
     # 连接源 DB
-    conn = sqlite3.connect(str(db_path))
-    conn.execute("PRAGMA journal_mode=WAL")
+    conn = connect(str(db_path))
+    conn.execute("PRAGMA foreign_keys=ON")
     conn.row_factory = sqlite3.Row
 
     # full_refresh: 清空所有 MARS 表，强制重新写入
     if full_refresh:
-        for tbl in ("mars_boxed_beef", "mars_feeder_cattle", "mars_weekly_slaughter",
-                     "mars_feedlot_cost", "mars_direct_slaughter", "mars_daily_summary"):
-            conn.execute(f"DELETE FROM {tbl}")
+        _MARS_TABLES = ("mars_boxed_beef", "mars_feeder_cattle", "mars_weekly_slaughter",
+                        "mars_feedlot_cost", "mars_direct_slaughter", "mars_daily_summary")
+        for tbl in _MARS_TABLES:
+            conn.execute(f"DELETE FROM {tbl}")  # nosec: tbl from hardcoded whitelist
         conn.commit()
         logger.info("MARS: full_refresh enabled, cleared all tables")
 

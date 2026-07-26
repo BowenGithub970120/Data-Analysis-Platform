@@ -119,10 +119,10 @@ class TestStrategyRegistry:
     def test_auto_discover_with_invalid_path(self):
         """测试自动发现处理无效路径"""
         registry = StrategyRegistry(scan_paths=["nonexistent.module.path"])
-        # 应该捕获 ImportError 并继续
+        # 应该捕获 ImportError 并继续，不抛异常
         registry.auto_discover()
-        # 不应抛出异常
-        assert True
+        # 注册表应为空（路径无效，无策略被发现）
+        assert registry._strategies == {}
 
     def test_auto_discover_with_empty_paths(self):
         """测试自动发现空路径列表"""
@@ -135,7 +135,8 @@ class TestStrategyRegistry:
         with patch("importlib.import_module", side_effect=ImportError("Mock error")):
             registry = StrategyRegistry(scan_paths=["some.module"])
             registry.auto_discover()  # 应该静默处理
-            assert True
+            # 即使导入失败也不抛异常，注册表保持空
+            assert registry._strategies == {}
 
     # ── _scan_strategy_dir ─────────────────────────────────────────
 
@@ -143,8 +144,8 @@ class TestStrategyRegistry:
         """测试扫描目录处理无效模块"""
         # 创建一个空的临时目录
         registry._scan_strategy_dir(tmp_path, "fake.base.path")
-        # 应该静默处理
-        assert True
+        # 应该静默处理，不抛异常，注册表保持空
+        assert registry._strategies == {}
 
     # ── get_strategy_registry (单例) ─────────────────────────────
 

@@ -151,7 +151,7 @@ app_users            (auth_user_id, role_id[])       ← 用户↔角色
 | 4.2 | 端到端：超级管理员绕过所有按钮鉴权 | Rex |
 | 4.3 | 回归：现有 6327 个 pytest 不能挂 | Tessa |
 | 4.4 | 新增测试：每个 require_perm 装饰器至少 1 个正向 + 1 个反向用例 | Tessa |
-| 4.5 | 文档：更新 `docs/PERMISSIONS.md`（架构、装饰器用法、新接口接入 SOP） | Docu |
+| 4.5 | 文档：更新 `docs/permissions.md`（架构、装饰器用法、新接口接入 SOP） | Docu |
 | 4.6 | 文档：操作手册《角色管理使用指南》（截图级别，分配菜单/按钮/用户三步走） | Docu |
 
 ---
@@ -221,7 +221,7 @@ app_users            (auth_user_id, role_id[])       ← 用户↔角色
 - [ ] 超管 `r_super` 跳过所有按钮鉴权
 - [ ] pytest 6327 个用例 **全部通过**
 - [ ] vitest 1095 个用例 **全部通过**
-- [ ] `docs/PERMISSIONS.md` + `docs/ROLE_MANAGEMENT_USER_GUIDE.md` 文档上线
+- [ ] `docs/permissions.md` + `docs/ROLE_MANAGEMENT_USER_GUIDE.md` 文档上线
 - [ ] 联调报告（阶段 4.1-4.2）有截图佐证
 
 ---

@@ -59,7 +59,9 @@ def _get_business_repos():
 
 # ── 业务记录路由 ──────────────────────────────────────────────────────────────
 
-router = APIRouter(prefix="/api/v1/business/profit", tags=["利润分析"])
+from backend.src.apps import ROUTER_PREFIX
+
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/business/profit", tags=["利润分析"])
 
 
 @router.get("/records")

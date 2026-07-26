@@ -1,4 +1,0 @@
-  File "<string>", line 43
-    new_lines.append(f'{indent}  console.error([{module}-
-                     ^
-SyntaxError: unterminated string literal (detected at line 43)

@@ -1,4 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+// ── xlsx mock (hoisted) ──────────────────────────────────────────────────────
+const { mockXlsxUtils } = vi.hoisted(() => ({
+  mockXlsxUtils: {
+    json_to_sheet: vi.fn(() => ({}) as any),
+    book_new: vi.fn(() => ({}) as any),
+    book_append_sheet: vi.fn()
+  }
+}))
+
+vi.mock('xlsx', () => ({
+  utils: mockXlsxUtils,
+  writeFile: vi.fn()
+}))
+
 import { exportToCSV, exportToExcel, exportMultiSheetExcel } from '@/utils/export'
 
 // Mock document methods
@@ -21,7 +36,8 @@ const mockDocument = {
 
 Object.defineProperty(global, 'document', {
   value: mockDocument,
-  writable: true
+  writable: true,
+  configurable: true
 })
 
 // Mock URL methods
@@ -31,14 +47,16 @@ const mockURL = {
 }
 Object.defineProperty(global, 'URL', {
   value: mockURL,
-  writable: true
+  writable: true,
+  configurable: true
 })
 
 // Mock window
 const mockWindow = { URL: mockURL }
 Object.defineProperty(global, 'window', {
   value: mockWindow,
-  writable: true
+  writable: true,
+  configurable: true
 })
 
 describe('export', () => {
@@ -140,12 +158,81 @@ describe('export', () => {
       await expect(exportToExcel([], 'test')).rejects.toThrow('没有数据可导出')
       await expect(exportToExcel(null as any, 'test')).rejects.toThrow('没有数据可导出')
     })
+
+    it('should create workbook and write file', async () => {
+      let mockWriteFile: ReturnType<typeof vi.fn>
+      const xlsx = await import('xlsx')
+      mockWriteFile = xlsx.writeFile as any
+
+      const data = [{ name: 'Alice', score: 95 }]
+      await exportToExcel(data, 'results')
+
+      expect(mockXlsxUtils.json_to_sheet).toHaveBeenCalledWith(data)
+      expect(mockXlsxUtils.book_new).toHaveBeenCalled()
+      expect(mockXlsxUtils.book_append_sheet).toHaveBeenCalledWith(
+        expect.any(Object),
+        expect.any(Object),
+        'Sheet1'
+      )
+      expect(mockWriteFile).toHaveBeenCalledWith(expect.any(Object), 'results.xlsx')
+    })
   })
 
   describe('exportMultiSheetExcel', () => {
     it('should throw error for empty sheets', async () => {
       await expect(exportMultiSheetExcel([], 'test')).rejects.toThrow('没有数据可导出')
       await expect(exportMultiSheetExcel(null as any, 'test')).rejects.toThrow('没有数据可导出')
+    })
+
+    it('should create workbook with multiple sheets', async () => {
+      let mockWriteFile: ReturnType<typeof vi.fn>
+      const xlsx = await import('xlsx')
+      mockWriteFile = xlsx.writeFile as any
+
+      const sheets = [
+        { name: 'Sheet1', data: [{ id: 1 }] },
+        { name: 'Sheet2', data: [{ id: 2 }] }
+      ]
+      await exportMultiSheetExcel(sheets, 'multi')
+
+      expect(mockXlsxUtils.json_to_sheet).toHaveBeenCalledTimes(2)
+      expect(mockXlsxUtils.book_append_sheet).toHaveBeenCalledTimes(2)
+      expect(mockWriteFile).toHaveBeenCalledWith(expect.any(Object), 'multi.xlsx')
+    })
+
+    it('should skip sheets with empty data array', async () => {
+      let mockWriteFile: ReturnType<typeof vi.fn>
+      const xlsx = await import('xlsx')
+      mockWriteFile = xlsx.writeFile as any
+
+      const sheets = [
+        { name: 'Empty', data: [] },
+        { name: 'Full', data: [{ id: 99 }] }
+      ]
+      await exportMultiSheetExcel(sheets, 'filtered')
+
+      expect(mockXlsxUtils.json_to_sheet).toHaveBeenCalledTimes(1)
+      expect(mockXlsxUtils.book_append_sheet).toHaveBeenCalledTimes(1)
+      expect(mockXlsxUtils.book_append_sheet).toHaveBeenCalledWith(
+        expect.any(Object),
+        expect.any(Object),
+        'Full'
+      )
+    })
+
+    it('should skip null/undefined data in sheets', async () => {
+      let mockWriteFile: ReturnType<typeof vi.fn>
+      const xlsx = await import('xlsx')
+      mockWriteFile = xlsx.writeFile as any
+
+      const sheets = [
+        { name: 'NullData', data: null as any },
+        { name: 'Good', data: [{ x: 1 }] }
+      ]
+      await exportMultiSheetExcel(sheets, 'mixed')
+
+      expect(mockXlsxUtils.json_to_sheet).toHaveBeenCalledTimes(1)
+      expect(mockWriteFile).toHaveBeenCalledWith(expect.any(Object), 'mixed.xlsx')
     })
   })
 })

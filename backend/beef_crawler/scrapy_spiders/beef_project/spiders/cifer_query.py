@@ -1,3 +1,6 @@
+import logging
+logger = logging.getLogger(__name__)
+
 """
 海关总署 CIFER 企业查询爬虫
 
@@ -1131,10 +1134,10 @@ def run_crawler(max_pages: int = 5, categories: list[str] | None = None) -> list
 if __name__ == "__main__":
     # 测试运行,只爬 3 页，爬取牛肉+猪肉
     data = run_crawler(max_pages=3, categories=["0101", "0102"])
-    print("\n=== 爬取完成 ===")
-    print(f"共 {len(data)} 条数据")
+    logger.info("\n=== 爬取完成 ===")
+    logger.info(f"共 {len(data)} 条数据")
     for i, item in enumerate(data[:5], start=1):
-        print(f"\n{i}. {item['enterprise_name']}")
-        print(f"   国家: {item['country']}")
-        print(f"   编号: {item['register_no']}")
-        print(f"   类别: {item['product_category']}")
+        logger.info(f"\n{i}. {item['enterprise_name']}")
+        logger.info(f"   国家: {item['country']}")
+        logger.info(f"   编号: {item['register_no']}")
+        logger.info(f"   类别: {item['product_category']}")

@@ -1,12 +1,12 @@
-"""
-测试 backend.modules.factor_engine.generate.ast_sandbox — AST 安全沙箱
+﻿"""
+测试 backend.src.apps.strategies.infrastructure.factor_engine.generate.ast_sandbox — AST 安全沙箱
 """
 
 from __future__ import annotations
 
 import pytest
 
-from backend.modules.factor_engine.generate.ast_sandbox import (
+from backend.src.apps.strategies.infrastructure.factor_engine.generate.ast_sandbox import (
     ASTSandboxError,
     check_class_code,
     check_formula,

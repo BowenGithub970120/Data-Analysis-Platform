@@ -4,7 +4,7 @@
 import { ElMessage } from '@/utils/element'
 import { logger } from '@/utils/logger'
 import { useSupabase } from '@/hooks'
-import { getUser as getAuthUser } from '@/services/auth/authService'
+import { getUser as getAuthUser } from '@/services/auth/auth-service'
 import { routeModules } from '@/router/modules'
 import {
   getUnifiedButtonPermissionRoleMap,

@@ -4,6 +4,7 @@ const SQLITE_API_URL = import.meta.env.VITE_BEEFO_DATA_API_URL || '/api/v1/beeft
 import { logger } from '@/utils/logger'
 import { getErrorMessage } from '@/utils/error'
 import { createRawApi } from '@/utils/http/api-base'
+import type { ApiResponse } from '@/types/api'
 
 const _raw = createRawApi(`${SQLITE_API_URL}`)
 
@@ -39,8 +40,7 @@ export interface BeefoChinaProductQueryParams {
   sortOrder?: 'asc' | 'desc'
 }
 
-export interface BeefoChinaProductListResponse {
-  data: BeefoChinaProductData[]
+export interface BeefoChinaProductListResponse extends ApiResponse<BeefoChinaProductData[]> {
   total: number
   page: number
   pageSize: number

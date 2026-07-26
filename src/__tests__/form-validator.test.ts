@@ -1,4 +1,3 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // Mock API dependency to avoid import chain issues
@@ -293,7 +292,7 @@ describe('utils/form/validator', () => {
     })
 
     it('should call callback() immediately when value is empty', async () => {
-      const validator = uniqueValidator({ table: 'users', field: 'email' })
+      const validator = uniqueValidator({ table: 'users', field: 'email' })!
       const callback = vi.fn()
       validator({}, '', callback, {}, {})
       expect(callback).toHaveBeenCalledWith() // no error
@@ -302,7 +301,7 @@ describe('utils/form/validator', () => {
 
     it('should call callback() when checkUnique returns true', async () => {
       ;(checkUnique as any).mockResolvedValueOnce(true)
-      const validator = uniqueValidator({ table: 'users', field: 'email' })
+      const validator = uniqueValidator({ table: 'users', field: 'email' })!
       const callback = vi.fn()
       await validator({}, 'test@example.com', callback, {}, {})
       expect(checkUnique).toHaveBeenCalledWith({
@@ -316,7 +315,7 @@ describe('utils/form/validator', () => {
 
     it('should call callback(Error) when checkUnique returns false', async () => {
       ;(checkUnique as any).mockResolvedValueOnce(false)
-      const validator = uniqueValidator({ table: 'users', field: 'email', message: '已存在' })
+      const validator = uniqueValidator({ table: 'users', field: 'email', message: '已存在' })!
       const callback = vi.fn()
       await validator({}, 'test@example.com', callback, {}, {})
       expect(callback).toHaveBeenCalledWith(expect.any(Error))
@@ -325,7 +324,7 @@ describe('utils/form/validator', () => {
 
     it('should call callback(Error) when checkUnique throws', async () => {
       ;(checkUnique as any).mockRejectedValueOnce(new Error('Network error'))
-      const validator = uniqueValidator({ table: 'users', field: 'email' })
+      const validator = uniqueValidator({ table: 'users', field: 'email' })!
       const callback = vi.fn()
       await validator({}, 'test@example.com', callback, {}, {})
       expect(callback).toHaveBeenCalledWith(expect.any(Error))
@@ -334,7 +333,7 @@ describe('utils/form/validator', () => {
 
     it('should handle non-Error thrown value', async () => {
       ;(checkUnique as any).mockRejectedValueOnce('string error')
-      const validator = uniqueValidator({ table: 'users', field: 'email' })
+      const validator = uniqueValidator({ table: 'users', field: 'email' })!
       const callback = vi.fn()
       await validator({}, 'test@example.com', callback, {}, {})
       expect(callback).toHaveBeenCalledWith(expect.any(Error))
@@ -347,9 +346,9 @@ describe('utils/form/validator', () => {
         table: 'users',
         field: 'email',
         getExcludeId: () => '123'
-      })
+      })!
       const callback = vi.fn()
-      await validator({}, 'test@example.com', callback)
+      await validator({}, 'test@example.com', callback, {}, {})
       expect(checkUnique).toHaveBeenCalledWith({
         table: 'users',
         field: 'email',

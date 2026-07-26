@@ -184,7 +184,7 @@
   import { ElMessageBox } from '@/utils/element'
   import { deleteResource, fetchGetResourceList } from '@/api/other/data-center'
   import useResourceStore from '@/store/modules/resource'
-  import { pageInfoHandler } from '@utils/table/tableUtils'
+  import { pageInfoHandler } from '@utils/table/table-utils'
   import { useImageViewer } from '@/hooks'
 
   defineOptions({ name: 'ArtSourcePanel' })
@@ -662,7 +662,7 @@
 
       /* dark-bg-dark-9 */
       :root.dark & {
-        background-color: #1f2937;
+        background-color: var(--art-gray-200);
       }
 
       .res-app-container {
@@ -703,7 +703,7 @@
 
         /* dark-bg-dark-4 dark-shadow-dark-9 */
         :root.dark & {
-          background-color: #374151;
+          background-color: var(--art-gray-300);
           box-shadow:
             inset 0 1px 2px var(--text-primary),
             0 4px 6px var(--text-primary);
@@ -718,12 +718,12 @@
         height: 55px;
         font-size: 1.5rem !important;
         line-height: 2rem !important;
-        color: #111827;
+        color: var(--art-gray-900);
         cursor: pointer;
         transition: all 0.3s;
 
         :root.dark & {
-          color: #e5e7eb;
+          color: var(--art-gray-100);
         }
       }
 
@@ -774,12 +774,12 @@
     min-width: var(--resource-item-size);
     padding-bottom: 100%;
     overflow: hidden;
-    background-color: #f9fafb;
+    background-color: var(--art-gray-100);
     border-radius: 4px;
     animation: fadeIn 0.38s ease-out forwards;
 
     :root.dark & {
-      background-color: #1f2937;
+      background-color: var(--art-gray-200);
     }
   }
 

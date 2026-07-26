@@ -36,8 +36,10 @@ from .schemas import (
 
 logger = logging.getLogger(__name__)
 
+from backend.src.apps import ROUTER_PREFIX
+
 router = APIRouter(
-    prefix="/api/v1/macro-analysis",
+    prefix=f"{ROUTER_PREFIX}/macro-analysis",
     tags=["macro-analysis"],
     dependencies=[Depends(get_current_user)],
 )

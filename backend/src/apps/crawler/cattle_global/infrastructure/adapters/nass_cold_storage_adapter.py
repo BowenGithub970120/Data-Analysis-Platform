@@ -115,6 +115,7 @@ async def fetch_cold_storage(source_db_path: str) -> dict[str, int]:
 
     # 连接源 DB
     conn = sqlite3.connect(str(db_path))
+    conn.execute("PRAGMA foreign_keys=ON")
     conn.execute("PRAGMA journal_mode=WAL")
     conn.row_factory = sqlite3.Row
 

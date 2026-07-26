@@ -21,10 +21,11 @@ from __future__ import annotations
 
 import logging
 import re
-import sqlite3
 from typing import Any
 
 import aiohttp
+
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
 
@@ -285,9 +286,8 @@ async def fetch_climate(source_db_path: str, full_refresh: bool = False) -> dict
     total_skipped = 0
     total_errors = 0
 
-    conn = sqlite3.connect(source_db_path)
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA synchronous=OFF")
+    conn = connect(source_db_path)
+    conn.execute("PRAGMA foreign_keys=ON")
 
     # 确保元数据表
     conn.execute("""

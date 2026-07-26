@@ -276,19 +276,19 @@
     margin-bottom: 10px;
     font-size: 12px;
     font-weight: 600;
-    color: #606266;
+    color: var(--el-text-color-regular);
     text-transform: uppercase;
     letter-spacing: 0.8px;
-    border-bottom: 1px solid #ebeef5;
+    border-bottom: 1px solid var(--el-border-color-light);
 
     &__icon {
       font-size: 8px;
-      color: #409eff;
+      color: var(--el-color-primary);
     }
 
     &--muted {
-      color: #c0c4cc;
-      border-bottom-color: #f0f0f0;
+      color: var(--el-text-color-placeholder);
+      border-bottom-color: var(--el-border-color-lighter);
     }
   }
 
@@ -337,7 +337,7 @@
     min-width: 56px;
     font-size: 14px;
     font-weight: 800;
-    color: #1a1a2e;
+    color: var(--el-text-color-primary);
     letter-spacing: 0.3px;
   }
 
@@ -345,7 +345,7 @@
     margin: 0 2px 0 1px;
     font-size: 14px;
     font-weight: 600;
-    color: #c0c4cc;
+    color: var(--el-text-color-placeholder);
   }
 
   .card-value {
@@ -353,9 +353,9 @@
     font-family: var(--font-mono);
     font-size: 14px;
     font-weight: 700;
-    color: #303133;
-    background: #e8ecf1;
-    border: 1px solid #d0d5dd;
+    color: var(--el-text-color-primary);
+    background: var(--el-fill-color-light);
+    border: 1px solid var(--el-border-color);
     border-radius: 6px;
   }
 
@@ -381,7 +381,11 @@
 
     &--neutral {
       color: $flat;
-      background: #e4e7ed;
+      background: var(--el-fill-color);
+
+      html.dark & {
+        background: rgb(107 114 128 / 20%);
+      }
     }
 
     &__icon {
@@ -395,13 +399,13 @@
     margin-bottom: 6px;
     font-size: 13px;
     line-height: 1.7;
-    color: #606266;
+    color: var(--el-text-color-regular);
   }
 
   .card-params {
     padding-left: 2px;
     font-size: 11px;
-    color: #b0b3bb;
+    color: var(--el-text-color-placeholder);
   }
 
   // ── Disabled tags ──

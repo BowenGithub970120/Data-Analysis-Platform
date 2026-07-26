@@ -33,7 +33,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger("secex_collect")
 
-SOURCE_DB = str(PROJECT_ROOT / "database" / "data" / "cattle_brazil.db")
+SOURCE_DB = str(PROJECT_ROOT / "data" / "cattle_global" / "cattle_brazil.db")
 
 # 正常延迟范围（秒）
 DELAY_MIN = 90

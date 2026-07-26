@@ -6,14 +6,20 @@
 
 重构说明
 ────────────
-原文件直接 import 并调用 backend.services.market_insight_service / market_insight_factor_service 中的独立函数。
+原文件直接 import 并调用 backend.src.apps.market_data.infrastructure.market_insight_service / market_insight_factor_service 中的独立函数。
 现统一通过 FastAPI Depends(get_market_insight_service) 注入 Service 实例。
 """
 
 from __future__ import annotations
 
+try:
+    import fcntl
+except ImportError:
+    fcntl = None  # type: ignore[assignment]
 import json
 import logging
+import os
+import threading
 import time as _time
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -29,7 +35,7 @@ from backend.core.auth import (
     get_current_user as _get_current_user,  # noqa: E402,F401  # 用于 /report 等需要"原样 dict"传递的端点
 )
 from backend.core.middleware.rate_limit import rate_limit_dependency
-from backend.services.market_insight_service import (
+from backend.src.apps.market_data.infrastructure.market_insight_service import (
     MarketInsightService,
     get_market_insight_service,
 )
@@ -67,7 +73,7 @@ class UpdateTargetConfigPayload(BaseModel):
 @router.get("/models", summary="获取 Insight 模型目录")
 async def get_market_insight_models(user=Depends(get_current_user)):
     """返回所有可用的 Insight 模型及其元数据。"""
-    from backend.services.market_insight.registry import insight_registry
+    from backend.src.apps.market_insight.domain.registry import insight_registry
 
     insight_registry.autodiscover()
     models = insight_registry.list_models()
@@ -97,7 +103,7 @@ async def get_market_insight_models(user=Depends(get_current_user)):
 @router.get("/models/{model_key}/schema", summary="获取 Insight 模型参数 Schema")
 async def get_market_insight_model_schema(model_key: str, user=Depends(get_current_user)):
     """返回指定 Insight 模型的参数定义。"""
-    from backend.services.market_insight.registry import insight_registry
+    from backend.src.apps.market_insight.domain.registry import insight_registry
 
     insight_registry.autodiscover()
     try:
@@ -166,7 +172,7 @@ async def upload_market_insight_source(
     service: MarketInsightService = Depends(get_market_insight_service),
 ):
     """上传 Excel 数据源。自定义模式仅保存文件，预置模式同步到 SQLite。"""
-    from backend.services.market_insight.config import get_market_insight_config
+    from backend.src.apps.market_insight.domain.config import get_market_insight_config
 
     suffix = Path(file.filename or "").suffix.lower()
     if suffix not in {".xlsx", ".xls"}:
@@ -189,12 +195,12 @@ async def upload_market_insight_source(
             from uuid import uuid4
 
             safe_filename = f"custom_upload_{uuid4().hex}{suffix}"
-            data_dir = Path("backend/services/market_insight/data")
+            data_dir = Path("backend/src/apps/market_insight/data")
             data_dir.mkdir(parents=True, exist_ok=True)
             save_path = data_dir / safe_filename
             with open(save_path, "wb") as f:
                 f.write(content)
-            from ..services.market_insight.config import set_market_insight_source_config
+            from backend.src.apps.market_insight.domain.config import set_market_insight_source_config
 
             set_market_insight_source_config(
                 excel_path=str(save_path),
@@ -644,11 +650,22 @@ def get_market_insight_report(
         if user_id:
             _clear_training_lock(user_id)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except HTTPException:
+        if user_id:
+            _clear_training_lock(user_id)
+        raise
     except Exception as e:
         if user_id:
             _clear_training_lock(user_id)
-        logger.error("操作异常: %s", e, exc_info=True)
-        raise HTTPException(status_code=500, detail="行情洞察计算失败")  # noqa: B904
+        logger.error("行情洞察计算异常: %s", e, exc_info=True)
+        # 提供更友好的错误信息，包含异常类型
+        error_type = type(e).__name__
+        friendly_msg = f"行情洞察计算失败（{error_type}）"
+        if "no such table" in str(e).lower():
+            friendly_msg = "行情洞察计算失败：历史数据表不存在，请先在「数据」菜单上传数据源"
+        elif "cannot connect" in str(e).lower():
+            friendly_msg = "行情洞察计算失败：数据库连接异常，请稍后重试"
+        raise HTTPException(status_code=500, detail=friendly_msg) from e
 
 
 # ── 因子分析端点 ──────────────────────────────────────────────────
@@ -756,12 +773,19 @@ from backend.core.cache import CacheManager
 _TRAINING_LOCK_DIR = Path(__file__).resolve().parent.parent.parent.parent / "data" / "training_locks"
 _TRAINING_LOCK_TTL_SEC = 600  # 10 分钟无心跳即视为僵尸锁，自动清理
 
+# ── 训练锁：进程级 + 文件级双层互斥 ──
+# 线程/协程锁（同一进程内互斥，避免 asyncio 协程交错导致 TOCTOU）
+_training_lock_map: dict[str, threading.Lock] = {}
+_training_lock_map_lock = threading.Lock()  # 保护 _training_lock_map 自身
+
 # 初始化专门用于用户状态的 CacheManager 实例
 # 默认 TTL 设为 7 天 (604800 秒)，可根据需要调整
 _state_cache = CacheManager(config={"cache": {"enable_cache": True, "ttl": 604800, "key_prefix": "insight_state:"}})
 
 # ── JSON 文件持久化（兜底内存缓存在后端重启后丢失）──────────────────────
 _STATE_FILE = Path(__file__).resolve().parent.parent.parent / "data" / "market_insight_user_states.json"
+# 状态文件写锁（进程内互斥 read-modify-write）
+_state_file_lock = threading.Lock()
 
 
 def _load_state_from_disk(user_id: str) -> dict | None:
@@ -769,7 +793,8 @@ def _load_state_from_disk(user_id: str) -> dict | None:
     try:
         if not _STATE_FILE.exists():
             return None
-        all_states = json.loads(_STATE_FILE.read_text(encoding="utf-8"))
+        with _state_file_lock:
+            all_states = json.loads(_STATE_FILE.read_text(encoding="utf-8"))
         return all_states.get(user_id)
     except Exception:
         logger.exception("Unexpected error in market_insight_router")
@@ -778,14 +803,18 @@ def _load_state_from_disk(user_id: str) -> dict | None:
 
 
 def _save_state_to_disk(user_id: str, state: dict) -> None:
-    """将用户状态写入 JSON 文件（内存缓存 set 时同步落盘）。"""
+    """将用户状态写入 JSON 文件（原子写：临时文件 + os.replace）。"""
     try:
         _STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
-        all_states: dict = {}
-        if _STATE_FILE.exists():
-            all_states = json.loads(_STATE_FILE.read_text(encoding="utf-8"))
-        all_states[user_id] = state
-        _STATE_FILE.write_text(json.dumps(all_states, ensure_ascii=False, default=str), encoding="utf-8")
+        with _state_file_lock:
+            all_states: dict = {}
+            if _STATE_FILE.exists():
+                all_states = json.loads(_STATE_FILE.read_text(encoding="utf-8"))
+            all_states[user_id] = state
+            # 原子写入：先写临时文件，再 os.replace 原子重命名
+            tmp_path = _STATE_FILE.with_suffix(".tmp")
+            tmp_path.write_text(json.dumps(all_states, ensure_ascii=False, default=str), encoding="utf-8")
+            os.replace(tmp_path, _STATE_FILE)
     except Exception:
         logger.exception("Unexpected error in market_insight_router")
 
@@ -808,6 +837,14 @@ def _write_all_states(states: dict) -> None:
     pass
 
 
+def _get_training_lock(user_id: str) -> threading.Lock:
+    """获取或创建用户专属的进程内互斥锁。"""
+    with _training_lock_map_lock:
+        if user_id not in _training_lock_map:
+            _training_lock_map[user_id] = threading.Lock()
+        return _training_lock_map[user_id]
+
+
 def _training_lock_path(user_id: str) -> Path:
     """每个用户一个锁文件，文件名 URL 化避免特殊字符问题。"""
     safe = "".join(c if c.isalnum() or c in ("-", "_") else "_" for c in str(user_id))
@@ -815,37 +852,91 @@ def _training_lock_path(user_id: str) -> Path:
 
 
 def _read_training_lock(user_id: str) -> dict | None:
-    """读取锁；若过期（>TTL）则自动清理返回 None。"""
+    """原子读取训练锁（fcntl.flock 共享锁 + 进程内互斥锁）。"""
     path = _training_lock_path(user_id)
     if not path.exists():
         return None
-    try:
-        lock = json.loads(path.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, OSError):
+
+    lock = _get_training_lock(user_id)
+    with lock:
+        if fcntl is None:
+            # Windows: 无 fcntl，直接读取（仅进程内互斥锁保护）
+            try:
+                raw = path.read_bytes()
+                payload = json.loads(raw.decode("utf-8")) if raw else None
+            except (json.JSONDecodeError, OSError, FileNotFoundError):
+                return None
+        else:
+            try:
+                fd = os.open(path, os.O_RDONLY)
+                fcntl.flock(fd, fcntl.LOCK_SH)  # 共享锁（允许并发读，阻止写）
+                try:
+                    raw = os.read(fd, 4096 * 16)  # 最多 64KB
+                    payload = json.loads(raw.decode("utf-8")) if raw else None
+                finally:
+                    fcntl.flock(fd, fcntl.LOCK_UN)
+                    os.close(fd)
+            except (json.JSONDecodeError, OSError, FileNotFoundError):
+                return None
+
+    if payload is None:
         return None
-    started_at = float(lock.get("started_at") or 0)
+
+    started_at = float(payload.get("started_at") or 0)
     if started_at and (_time.time() - started_at) > _TRAINING_LOCK_TTL_SEC:
         # 僵尸锁（用户关闭浏览器、训练被卡死等），自动清理
-        try:
-            path.unlink(missing_ok=True)
-        except OSError:
-            pass
+        _clear_training_lock(user_id)
         return None
-    return lock
+    return payload
 
 
 def _write_training_lock(user_id: str, payload: dict) -> None:
+    """原子写入训练锁（fcntl.flock 排他锁 + 进程内互斥锁）。"""
     _TRAINING_LOCK_DIR.mkdir(parents=True, exist_ok=True)
     path = _training_lock_path(user_id)
-    path.write_text(json.dumps(payload, ensure_ascii=False, default=str), encoding="utf-8")
+
+    lock = _get_training_lock(user_id)
+    with lock:
+        if fcntl is None:
+            # Windows: 无 fcntl，直接写入（仅进程内互斥锁保护）
+            raw = json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")
+            path.write_bytes(raw)
+        else:
+            fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o644)
+            fcntl.flock(fd, fcntl.LOCK_EX)  # 排他锁（阻止其他读/写）
+            try:
+                raw = json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")
+                os.ftruncate(fd, 0)
+                os.write(fd, raw)
+            finally:
+                fcntl.flock(fd, fcntl.LOCK_UN)
+                os.close(fd)
 
 
 def _clear_training_lock(user_id: str) -> None:
+    """原子清理训练锁（fcntl.flock 排他锁 + 进程内互斥锁）。"""
     path = _training_lock_path(user_id)
-    try:
-        path.unlink(missing_ok=True)
-    except OSError:
-        pass
+
+    lock = _get_training_lock(user_id)
+    with lock:
+        if fcntl is None:
+            # Windows: 无 fcntl，直接删除文件
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                pass
+        else:
+            try:
+                fd = os.open(path, os.O_RDWR)
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                try:
+                    os.ftruncate(fd, 0)
+                    os.unlink(path)
+                finally:
+                    fcntl.flock(fd, fcntl.LOCK_UN)
+                    os.close(fd)
+            except (OSError, FileNotFoundError):
+                pass
 
 
 @router.get("/training-status")
@@ -960,16 +1051,19 @@ def clear_user_state(current_user=Depends(_get_current_user)):
     # 从内存缓存中删除
     _state_cache.delete(str(user_id))
 
-    # 从磁盘文件中删除该用户条目
+    # 从磁盘文件中删除该用户条目（原子：临时文件 + os.replace）
     try:
-        if _STATE_FILE.exists():
-            all_states: dict = json.loads(_STATE_FILE.read_text(encoding="utf-8"))
-            if str(user_id) in all_states:
-                del all_states[str(user_id)]
-                _STATE_FILE.write_text(
-                    json.dumps(all_states, ensure_ascii=False, default=str),
-                    encoding="utf-8",
-                )
+        with _state_file_lock:
+            if _STATE_FILE.exists():
+                all_states: dict = json.loads(_STATE_FILE.read_text(encoding="utf-8"))
+                if str(user_id) in all_states:
+                    del all_states[str(user_id)]
+                    tmp_path = _STATE_FILE.with_suffix(".tmp")
+                    tmp_path.write_text(
+                        json.dumps(all_states, ensure_ascii=False, default=str),
+                        encoding="utf-8",
+                    )
+                    os.replace(tmp_path, _STATE_FILE)
     except Exception:
         logger.exception("Unexpected error in market_insight_router")
 
@@ -979,7 +1073,7 @@ def clear_user_state(current_user=Depends(_get_current_user)):
 @router.get("/brazil-export-chart")
 def get_brazil_export_chart(current_user=Depends(_get_current_user)):
     """返回巴西牛肉出口时间序列（出口数量 + 出口单价），供海外市场分析双轴折线图使用。"""
-    from backend.services.market_insight.history_table import get_brazil_export_timeseries
+    from backend.src.apps.market_insight.infrastructure.data_sources.history_table import get_brazil_export_timeseries
 
     try:
         data = get_brazil_export_timeseries()
@@ -1009,8 +1103,8 @@ def get_diagnostics_bootstrap(
     前置条件：用户已完成至少一次模型训练且 /user-state 中含有
     modelDiagnostics（含 residuals + prediction_*）。
     """
-    from backend.services.analysis_engine.diagnostics import bootstrap_residuals as _bootstrap
-    from backend.services.market_insight.constants import _json_safe
+    from backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics import bootstrap_residuals as _bootstrap
+    from backend.src.apps.market_insight.domain.constants import _json_safe
 
     user_id = current_user.get("sub") or current_user.get("user_id") or current_user.get("id")
     if not user_id:
@@ -1063,7 +1157,7 @@ def get_diagnostics_bootstrap(
     # ── 调用 Bootstrap ──────────────────────────────────────────────
     try:
         if recursive:
-            from backend.services.analysis_engine.diagnostics import bootstrap_residuals_ar1 as _bootstrap_ar1
+            from backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics import bootstrap_residuals_ar1 as _bootstrap_ar1
 
             result = _bootstrap_ar1(
                 residuals=residuals,

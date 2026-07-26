@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, Query, Request
 
 from backend.core.auth import get_current_user
 from backend.core.helpers import extract_user_id as _user_id
-from backend.services.notification_service import NotificationService
+from backend.src.apps.monitor.infrastructure.notification_service import NotificationService
 
 logger = logging.getLogger(__name__)
 

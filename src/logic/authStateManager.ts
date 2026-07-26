@@ -15,7 +15,7 @@ import { logger } from '@/utils/logger'
 import { fetchGetUserInfo } from '@/api/auth'
 import { API_PREFIX } from '@/config/app.config'
 import { getCurrentUserButtonPermissions } from '@/api/system/system-manage'
-import { getAccessToken } from '@/services/auth/authService'
+import { getAccessToken } from '@/services/auth/auth-service'
 
 // ── 响应式数据类型 ────────────────────────────────────────────────────────────
 

@@ -3,6 +3,7 @@ import { authFetch } from '@/utils/http/auth-fetch'
 import { createApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
 import { logger } from '@/utils/logger'
+import type { ApiResponse } from '@/types/api'
 
 /** market-insight 模块统一 API 客户端 */
 const _api = createApi(API_PREFIX.MARKET_INSIGHT)

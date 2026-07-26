@@ -1,4 +1,4 @@
-"""
+﻿"""
 DB 自定义因子 → 文件迁移工具
 =============================
 将 SQLite factor_definitions 表中的用户自定义因子导出为
@@ -17,7 +17,15 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
+logger = logging.getLogger(__name__)
+
 FACTORS_CUSTOM_DIR = Path(__file__).resolve().parent / "custom"
+
+# ---------------------------------------------------------------------------
+# 因子引擎导入路径（迁移过渡期常量）
+# P4 迁移 factor_engine 到 src/apps/strategies/infrastructure/ 后只需修改此处
+# ---------------------------------------------------------------------------
+_FACTOR_ENGINE_IMPORT_PATH = "backend.src.apps.strategies.infrastructure.factor_engine"
 
 
 def migrate_db_factors(dry_run: bool = False) -> list[str]:
@@ -28,7 +36,7 @@ def migrate_db_factors(dry_run: bool = False) -> list[str]:
     """
     try:
         from backend.db.engine import get_sync_session
-        from backend.modules.factor_engine.models.factor_definition import FactorDefinition
+        from backend.src.apps.strategies.infrastructure.factor_engine.models.factor_definition import FactorDefinition
     except ImportError:
         logger.error("[migrate_db_factors] 无法导入 DB 模块")
         return []
@@ -81,7 +89,7 @@ def migrate_db_factors(dry_run: bool = False) -> list[str]:
                     f"# implemented: true\n"
                     f"# source: DB迁移 (id={row.id})\n\n"
                     f'"""\n自定义因子: {name}\n分类: {category}\n描述: {description}\n"""\n'
-                    f"from backend.modules.factor_engine.generate import FactorBase\n"
+                    f"from {_FACTOR_ENGINE_IMPORT_PATH}.generate import FactorBase\n"
                     f"import pandas as pd\n\n\n"
                     f"class {safe_name.title().replace('_', '')}Factor(FactorBase):\n"
                     f'    """{description}"""\n'
@@ -89,7 +97,7 @@ def migrate_db_factors(dry_run: bool = False) -> list[str]:
                     f'    description = "{description}"\n'
                     f'    category = "{category}"\n\n'
                     f"    def compute(self, df: pd.DataFrame) -> pd.Series:\n"
-                    f"        from backend.modules.factor_engine.generate.formula_engine import FormulaEngine\n"
+                    f"        from {_FACTOR_ENGINE_IMPORT_PATH}.generate.formula_engine import FormulaEngine\n"
                     f"        engine = FormulaEngine()\n"
                     f'        return engine.eval(df, """{code}""")\n'
                 )
@@ -114,9 +122,9 @@ def main() -> None:
     result = migrate_db_factors(dry_run=args.dry_run)
 
     if args.dry_run:
-        print(f"[dry-run] 将迁移 {len(result)} 个因子")
+        logger.info(f"[dry-run] 将迁移 {len(result)} 个因子")
     else:
-        print(f"已迁移 {len(result)} 个因子到 {FACTORS_CUSTOM_DIR}")
+        logger.info(f"已迁移 {len(result)} 个因子到 {FACTORS_CUSTOM_DIR}")
 
 
 if __name__ == "__main__":

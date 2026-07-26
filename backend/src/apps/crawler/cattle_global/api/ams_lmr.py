@@ -81,19 +81,21 @@ async def get_cattle_prices(
 
     try:
         conn = _get_conn()
-        cur = conn.cursor()
-        sql = f"""
-            SELECT report_date, report_slug, category,
-                   quality_grade, weight_range, trade_type, price_type,
-                   price_dollars_per_cwt, head_count,
-                   avg_weight_lbs, avg_dress_pct
-            FROM ams_lmr_cattle_prices
-            WHERE {where_sql}
-            ORDER BY report_date DESC, category, quality_grade
-        """
-        cur.execute(sql, params)
-        rows: list[dict[str, Any]] = [dict(r) for r in cur.fetchall()]
-        conn.close()
+        try:
+            cur = conn.cursor()
+            sql = f"""
+                SELECT report_date, report_slug, category,
+                       quality_grade, weight_range, trade_type, price_type,
+                       price_dollars_per_cwt, head_count,
+                       avg_weight_lbs, avg_dress_pct
+                FROM ams_lmr_cattle_prices
+                WHERE {where_sql}
+                ORDER BY report_date DESC, category, quality_grade
+            """
+            cur.execute(sql, params)
+            rows: list[dict[str, Any]] = [dict(r) for r in cur.fetchall()]
+        finally:
+            conn.close()
 
         # 按 quality_grade 分组系列
         series_map: dict[str, list[dict[str, Any]]] = {}
@@ -155,18 +157,20 @@ async def get_boxed_beef(
 
     try:
         conn = _get_conn()
-        cur = conn.cursor()
-        sql = f"""
-            SELECT report_date, cutout_name, quality_grade, cut_type,
-                   price_type, price_dollars_per_cwt, load_count,
-                   change_prev_week, change_prev_year
-            FROM ams_lmr_boxed_beef
-            WHERE {where_sql}
-            ORDER BY report_date DESC, cutout_name, quality_grade
-        """
-        cur.execute(sql, params)
-        rows: list[dict[str, Any]] = [dict(r) for r in cur.fetchall()]
-        conn.close()
+        try:
+            cur = conn.cursor()
+            sql = f"""
+                SELECT report_date, cutout_name, quality_grade, cut_type,
+                       price_type, price_dollars_per_cwt, load_count,
+                       change_prev_week, change_prev_year
+                FROM ams_lmr_boxed_beef
+                WHERE {where_sql}
+                ORDER BY report_date DESC, cutout_name, quality_grade
+            """
+            cur.execute(sql, params)
+            rows: list[dict[str, Any]] = [dict(r) for r in cur.fetchall()]
+        finally:
+            conn.close()
 
         # 按 cutout_name 分组系列
         series_map: dict[str, list[dict[str, Any]]] = {}

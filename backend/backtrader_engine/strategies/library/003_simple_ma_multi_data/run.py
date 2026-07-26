@@ -15,46 +15,12 @@ from strategy_simple_ma_multi_data import ExtendPandasFeed, SimpleMAMultiDataStr
 BASE_DIR = Path(__file__).resolve().parent
 
 
-def load_config():
-    """Load configuration from config.yaml"""
-    config_path = BASE_DIR / "config.yaml"
-    with open(config_path, 'r', encoding='utf-8') as f:
-        return yaml.safe_load(f)
 
+import sys
 
-def resolve_data_path(filename: str) -> Path:
-    """Locate data file path"""
-    search_paths = []
-
-    # 1. Current directory
-    search_paths.append(BASE_DIR / filename)
-
-    # 2. tests directory and project root directory
-    search_paths.append(BASE_DIR.parent / filename)
-    repo_root = BASE_DIR.parent.parent
-    search_paths.append(repo_root / filename)
-
-    # 3. Common data directories
-    search_paths.append(repo_root / "datas" / filename)
-    search_paths.append(repo_root / "examples" / filename)
-    search_paths.append(repo_root / "tests" / "datas" / filename)
-
-    # 4. Directory specified by environment variable
-    data_dir = os.environ.get("BACKTRADER_DATA_DIR")
-    if data_dir:
-        search_paths.append(Path(data_dir) / filename)
-
-    for candidate in search_paths:
-        if candidate.exists():
-            return candidate
-
-    fallback = Path(filename)
-    if fallback.exists():
-        return fallback
-
-    searched = " , ".join(str(path) for path in search_paths + [fallback.resolve()])
-    raise FileNotFoundError(f"Data file not found: {filename}. Tried paths: {searched}")
-
+# Shared utilities (replaces ~100 lines of boilerplate)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from _shared import load_config, resolve_data_path, add_standard_analyzers, add_trade_logger, run_and_report
 
 def load_index_data(csv_file):
     """Load index data"""
@@ -140,67 +106,19 @@ def run(max_bonds=30):
     cerebro.broker.setcash(bt_config.get('initial_cash', 10000000.0))
     cerebro.broker.setcommission(commission=bt_config.get('commission', 0.0002), stocklike=True)
 
-    # Add analyzers
-    cerebro.addanalyzer(bt.analyzers.TotalValue, _name="total_value")
-    cerebro.addanalyzer(bt.analyzers.SharpeRatio, _name="sharpe")
-    cerebro.addanalyzer(bt.analyzers.Returns, _name="returns")
-    cerebro.addanalyzer(bt.analyzers.DrawDown, _name="drawdown")
-    cerebro.addanalyzer(bt.analyzers.TradeAnalyzer, _name="trades")
-    # Logging configuration
-    log_dir = os.path.join(os.path.dirname(__file__), 'logs')
-    cerebro.addobserver(
-        bt.observers.TradeLogger,
-        log_orders=True,
-        log_trades=True,
-        log_positions=True,
-        log_data=True,
-        log_indicators=True,       # Include strategy indicators in data log
-        log_dir=log_dir,
-        log_file_enabled=True,
-        file_format='log',         # Default log (tab-separated), 'csv' also available
-        # MySQL disabled by default - uncomment to enable
-        # mysql_enabled=True,
-        # mysql_host='localhost',
-        # mysql_port=3306,
-        # mysql_user='root',
-        # mysql_password='your_password',
-        # mysql_database='backtrder_web',
-        # mysql_table_prefix='bt',
-    )
+    add_standard_analyzers(cerebro, prefix="", add_total_value=True)
+    add_trade_logger(cerebro)
 
     # Run backtest
-    print("Starting backtest...")
-    results = cerebro.run()
-    strat = results[0]
 
-    # Get results
-    final_value = cerebro.broker.getvalue()
-    sharpe_analysis = strat.analyzers.sharpe.get_analysis()
-    returns_analysis = strat.analyzers.returns.get_analysis()
-    drawdown_analysis = strat.analyzers.drawdown.get_analysis()
-    trades_analysis = strat.analyzers.trades.get_analysis()
-
-    total_trades = trades_analysis.get("total", {}).get("total", 0)
-    sharpe_ratio = sharpe_analysis.get("sharperatio")
-    annual_return = returns_analysis.get("rnorm")
-    max_drawdown = (
-        drawdown_analysis["max"]["drawdown"] if drawdown_analysis["max"]["drawdown"] else 0
-    )
-
-    # Print results
-    print("\n" + "=" * 60)
-    print("Backtest Results:")
-    print(f"  Bonds loaded: {len(bond_data_dict)}")
-    print(f"  bar_num: {strat.bar_num}")
-    print(f"  buy_count: {strat.buy_count}")
-    print(f"  sell_count: {strat.sell_count}")
-    print(f"  total_trades: {total_trades}")
-    print(f"  final_value: {final_value:.2f}")
-    print(f"  sharpe_ratio: {sharpe_ratio}")
-    print(f"  annual_return: {annual_return}")
-    print(f"  max_drawdown: {max_drawdown:.4f}%")
-    print("=" * 60)
-
+    # Run backtest and get results
+    results = run_and_report(cerebro, prefix="", rnorm_key="rnorm")
+    strat = results["strat"]
+    sharpe_ratio = results["sharpe_ratio"]
+    annual_return = results["annual_return"]
+    max_drawdown = results["max_drawdown"]
+    total_trades = results["total_trades"]
+    final_value = results["final_value"]
     # **Critical**: Identical assertions from original test file
     assert len(bond_data_dict) == 30, f"Expected bonds_loaded=30, got {len(bond_data_dict)}"
     assert strat.bar_num == 4434, f"Expected bar_num=4434, got {strat.bar_num}"

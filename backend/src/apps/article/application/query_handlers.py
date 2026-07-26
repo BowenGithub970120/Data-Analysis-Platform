@@ -42,6 +42,9 @@ class ArticleQueryHandler:
         )
 
         return {
+            "success": True,
+            "code": 200,
+            "message": "获取成功",
             "data": [article.to_dict() for article in articles],
             "total": total,
             "page": query.page,
@@ -52,10 +55,12 @@ class ArticleQueryHandler:
         """处理根据ID获取文章查询"""
         article = self._article_repo.get_by_id(query.article_id)
         if not article:
-            return {"success": False, "code": 400, "error": "文章不存在"}
+            return {"success": False, "code": 400, "message": "文章不存在", "error": "文章不存在"}
 
         return {
             "success": True,
+            "code": 200,
+            "message": "获取成功",
             "data": article.to_dict(),
         }
 
@@ -70,6 +75,9 @@ class ArticleQueryHandler:
         )
 
         return {
+            "success": True,
+            "code": 200,
+            "message": "搜索成功",
             "data": [article.to_dict() for article in articles],
             "total": total,
             "page": query.page,
@@ -88,6 +96,8 @@ class ArticleVersionQueryHandler:
         versions = self._version_repo.get_by_article_id(query.article_id)
         return {
             "success": True,
+            "code": 200,
+            "message": "获取成功",
             "data": [version.to_dict() for version in versions],
         }
 
@@ -95,10 +105,12 @@ class ArticleVersionQueryHandler:
         """处理获取文章最新版本查询"""
         version = self._version_repo.get_latest_version(query.article_id)
         if not version:
-            return {"success": False, "code": 400, "error": "版本不存在"}
+            return {"success": False, "code": 400, "message": "版本不存在", "error": "版本不存在"}
 
         return {
             "success": True,
+            "code": 200,
+            "message": "获取成功",
             "data": version.to_dict(),
         }
 
@@ -114,6 +126,8 @@ class CategoryQueryHandler:
         categories = self._category_repo.get_all(enabled_only=query.enabled_only)
         return {
             "success": True,
+            "code": 200,
+            "message": "获取成功",
             "data": [category.to_dict() for category in categories],
         }
 
@@ -121,10 +135,12 @@ class CategoryQueryHandler:
         """处理根据ID获取分类查询"""
         category = self._category_repo.get_by_id(query.category_id)
         if not category:
-            return {"success": False, "code": 400, "error": "分类不存在"}
+            return {"success": False, "code": 400, "message": "分类不存在", "error": "分类不存在"}
 
         return {
             "success": True,
+            "code": 200,
+            "message": "获取成功",
             "data": category.to_dict(),
         }
 
@@ -133,5 +149,7 @@ class CategoryQueryHandler:
         children = self._category_repo.get_children(query.parent_id)
         return {
             "success": True,
+            "code": 200,
+            "message": "获取成功",
             "data": [category.to_dict() for category in children],
         }

@@ -1,4 +1,4 @@
-"""
+﻿"""
 EasyXT 分析接口：风险分析、因子计算
 """
 
@@ -39,7 +39,7 @@ class FactorComputeRequest(BaseModel):
 async def analyze_risk(request: RiskAnalysisRequest):
     """执行风险分析"""
     try:
-        from backend.easyxt_core.risk_analysis import get_analyzer
+        from backend.src.apps.market_data.infrastructure.easyxt.core.risk_analysis import get_analyzer
 
         analyzer = get_analyzer(_resolve_source(request.source))
         result = analyzer.analyze(
@@ -59,8 +59,8 @@ async def analyze_risk(request: RiskAnalysisRequest):
 async def compute_factor(request: FactorComputeRequest):
     """计算因子值及IC分析"""
     try:
-        from backend.easyxt_core import DataAPI
-        from backend.modules.alphalens_engine import compute_builtin_factor
+        from backend.src.apps.market_data.infrastructure.easyxt.core import DataAPI
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import compute_builtin_factor
 
         # ── CSV 路径优先：直接读取本地 CSV 文件 ──────────────────────
         if request.csv_path:

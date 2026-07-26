@@ -20,6 +20,46 @@ import { sampleAustraliaMlaSaleyard } from '@/api/market/cattle-global'
 
 // ── 类型 ──
 
+/** MLA 表原始行（宽表，字段随表结构变化） */
+export interface MlaTableRow {
+  [column: string]: string | number | null | undefined
+  // 通用时间字段
+  date?: string
+  calendar_date?: string
+  report_date?: string
+  result_date?: string
+  indicator_date?: string
+  // Report 1: 出口
+  country_desc?: string
+  meat_type_group_desc?: string
+  weight_amt?: number
+  // Report 3: 屠宰产量
+  report_type?: string
+  category?: string
+  location_id?: string
+  unit_of_measure?: string
+  value_amt?: number
+  // Report 4: 拍卖场
+  category_desc?: string
+  state_id?: string
+  saleyard_id?: string
+  head_count?: number
+  // Report 5: 活牛指标
+  indicator_desc?: string
+  indicator?: string
+  indicator_value?: number
+  // Report 7: 全球牛价
+  indicator_units?: string
+  country_code?: string
+  species_id?: string
+  currency_code?: string
+  // Report 8/9: US 市场/进口
+  indicator_name?: string
+  // Report 10: NLRS 屠宰
+  contributor_state_id?: string
+  slaughter_count?: number
+}
+
 export interface AustraliaDashboardData {
   /** 活牛价格指标，按 indicator_desc 分组的 PricePoint[] */
   liveCattleIndicators: Record<string, PricePoint[]>
@@ -69,11 +109,11 @@ export interface AustraliaYardingRow {
 
 /** 客户端日期过滤：保留 dateField 值在 [dateStart, dateEnd] 范围内的行 */
 const filterByDate = (
-  rows: any[],
+  rows: MlaTableRow[],
   dateStart?: string | null,
   dateEnd?: string | null,
   dateField = 'calendar_date'
-): any[] => {
+): MlaTableRow[] => {
   if (!dateStart && !dateEnd) return rows
   return rows.filter((row) => {
     const d = String(row[dateField] || row.date || '')
@@ -94,7 +134,7 @@ const filterByDate = (
  * - category 是牛种类别（如 Cattle, Calves 等）
  * - location_id 是州
  */
-function extractMlaSlaughterProd(raw: any[]): {
+function extractMlaSlaughterProd(raw: MlaTableRow[]): {
   slaughter: ProductionStackItem[]
   production: ProductionStackItem[]
 } {
@@ -168,7 +208,7 @@ function extractMlaSlaughterProd(raw: any[]): {
  * 字段: indicator_date, species_id, country_code, indicator_desc,
  *       indicator_units, indicator_value, currency_code
  */
-function extractMlaGlobalCattle(raw: any[]): {
+function extractMlaGlobalCattle(raw: MlaTableRow[]): {
   series: PriceSeries[]
   indicator: string
   unit: string
@@ -243,7 +283,7 @@ function extractMlaGlobalCattle(raw: any[]): {
  *
  * 字段: result_date, contributor_state_id, species_id, slaughter_count
  */
-function extractMlaNlrsSlaughter(raw: any[]): ProductionStackItem[] {
+function extractMlaNlrsSlaughter(raw: MlaTableRow[]): ProductionStackItem[] {
   // 按 (result_date, contributor_state_id) 聚合 → { species_id → slaughter_count }
   const byDateState = new Map<string, Map<string, Record<string, number>>>()
 
@@ -294,7 +334,7 @@ function extractMlaNlrsSlaughter(raw: any[]): ProductionStackItem[] {
  * 字段: indicator_name, indicator_date, indicator_units, indicator_value
  * 按 indicator_name 分组，每个 indicator 一条 PriceSeries 折线
  */
-function extractMlaUsImport(raw: any[]): PriceSeries[] {
+function extractMlaUsImport(raw: MlaTableRow[]): PriceSeries[] {
   if (!raw || !raw.length) return []
 
   // 按 indicator_name 分组
@@ -345,7 +385,7 @@ function extractMlaUsImport(raw: any[]): PriceSeries[] {
  * 字段: indicator_name, indicator_date, indicator_units, indicator_value
  * 按 indicator_name 分组
  */
-function extractMlaUsDomestic(raw: any[]): PriceSeries[] {
+function extractMlaUsDomestic(raw: MlaTableRow[]): PriceSeries[] {
   if (!raw || !raw.length) return []
 
   const byIndicator = new Map<string, PricePoint[]>()
@@ -394,13 +434,13 @@ export async function loadAustraliaDashboardData(
   // 1. 调用 fetchCountryTables('australia')
   //    这会自动加载 cattle_australia.db + cattle_mla.db（通过 mla__ 前缀机制）
   const result = await fetchCountryTables('australia')
-  const data: Record<string, any[]> = result.data || {}
+  const data: Record<string, MlaTableRow[]> = result.data || {}
 
   // 2. 从 result 中取 MLA 表数据
   //    key 格式: mla__mla_report1_exports, mla__mla_report4_yardings, mla__mla_report5_indicators_by_indicator
-  let report1Raw: any[] = data['mla__mla_report1_exports'] || []
-  let report4Raw: any[] = data['mla__mla_report4_yardings'] || []
-  let report5Raw: any[] = data['mla__mla_report5_indicators_by_indicator'] || []
+  let report1Raw: MlaTableRow[] = data['mla__mla_report1_exports'] || []
+  let report4Raw: MlaTableRow[] = data['mla__mla_report4_yardings'] || []
+  let report5Raw: MlaTableRow[] = data['mla__mla_report5_indicators_by_indicator'] || []
 
   // 对 report1/report4/report5 应用日期过滤
   report1Raw = filterByDate(report1Raw, dateStart, dateEnd, 'result_date')
@@ -446,7 +486,7 @@ export async function loadAustraliaDashboardData(
   const saleyardPrices: Record<string, PricePoint[]> = {}
   try {
     const saleyardData = await sampleAustraliaMlaSaleyard({ topN: 500, indicator: 'EYCI' })
-    const rows: any[] = saleyardData.data || saleyardData || []
+    const rows: MlaTableRow[] = saleyardData.data || saleyardData || []
     for (const row of rows) {
       const saleyardId: string = String(row.saleyard_id || '')
       const indicatorDesc: string = String(row.indicator_desc || '')
@@ -471,7 +511,7 @@ export async function loadAustraliaDashboardData(
   }
 
   // 5. 处理 mla_report1_exports: 出口流向
-  const exportsByCountry: AustraliaExportRow[] = report1Raw.map((row: any) => ({
+  const exportsByCountry: AustraliaExportRow[] = report1Raw.map((row: MlaTableRow) => ({
     date: String(row.result_date || row.date || ''),
     country: String(row.country_desc || ''),
     meatType: String(row.meat_type_group_desc || ''),
@@ -479,7 +519,7 @@ export async function loadAustraliaDashboardData(
   }))
 
   // 6. 处理 mla_report4_yardings: 拍卖场交易量
-  const yardings: AustraliaYardingRow[] = report4Raw.map((row: any) => ({
+  const yardings: AustraliaYardingRow[] = report4Raw.map((row: MlaTableRow) => ({
     date: String(row.report_date || row.date || ''),
     category: String(row.category_desc || ''),
     state: String(row.state_id || ''),
@@ -488,23 +528,23 @@ export async function loadAustraliaDashboardData(
   }))
 
   // 7. 处理 mla_report3_slaughter_prod: 屠宰与产量
-  const report3Raw: any[] = data['mla__mla_report3_slaughter_prod'] || []
+  const report3Raw: MlaTableRow[] = data['mla__mla_report3_slaughter_prod'] || []
   const slaughterProd = extractMlaSlaughterProd(report3Raw)
 
   // 8. 处理 mla_report7_global_cattle: 全球牛价对比
-  const report7Raw: any[] = data['mla__mla_report7_global_cattle'] || []
+  const report7Raw: MlaTableRow[] = data['mla__mla_report7_global_cattle'] || []
   const globalCattle = extractMlaGlobalCattle(report7Raw)
 
   // 9. 处理 mla_report10_nlrs_slaughter: NLRS 屠宰
-  const report10Raw: any[] = data['mla__mla_report10_nlrs_slaughter'] || []
+  const report10Raw: MlaTableRow[] = data['mla__mla_report10_nlrs_slaughter'] || []
   const nlrsSlaughter = extractMlaNlrsSlaughter(report10Raw)
 
   // 10. 处理 mla_report9_us_import: US 进口流向价格
-  const report9Raw: any[] = data['mla__mla_report9_us_import'] || []
+  const report9Raw: MlaTableRow[] = data['mla__mla_report9_us_import'] || []
   const usImportSeries = extractMlaUsImport(report9Raw)
 
   // 11. 处理 mla_report8_us_domestic: US 国内市场
-  const report8Raw: any[] = data['mla__mla_report8_us_domestic'] || []
+  const report8Raw: MlaTableRow[] = data['mla__mla_report8_us_domestic'] || []
   const usDomesticSeries = extractMlaUsDomestic(report8Raw)
 
   return {

@@ -1,6 +1,13 @@
 """
 Comprehensive tests for backend/core/ and backend/modules/ modules.
 
+# ============================================================================
+# TODO(P2): 此文件超过 1000 行，建议拆分为多个独立测试文件
+#   拆分建议：按 TestClass 或功能模块拆分为独立文件
+#   例如：test_xxx_part1.py, test_xxx_part2.py 或 test_xxx_feature_a.py
+#   拆分后删除此注释。
+# ============================================================================
+
 Covers: cache, circuit_breaker, safe_http, exceptions, responses, helpers,
 event_bus, metrics, router_registry, logs, and more.
 """

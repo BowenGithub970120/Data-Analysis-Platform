@@ -1,3 +1,6 @@
+import logging
+logger = logging.getLogger(__name__)
+
 """格兰杰因果检验模块"""
 
 import logging
@@ -75,9 +78,9 @@ def granger_filter(
     food_passed = _test_vars("food_ring", list(food_base_vars))
     nonfood_passed = _test_vars("non_food_ring", list(nonfood_base_vars))
 
-    print(f"\n格兰杰因果预筛选（alpha={alpha}）：")
-    print(f"   食品候选变量通过: {sorted(food_passed) if food_passed else '(无)'}")
-    print(f"   非食品候选变量通过: {sorted(nonfood_passed) if nonfood_passed else '(无)'}")
+    logger.info(f"\n格兰杰因果预筛选（alpha={alpha}）：")
+    logger.info(f"   食品候选变量通过: {sorted(food_passed) if food_passed else '(无)'}")
+    logger.info(f"   非食品候选变量通过: {sorted(nonfood_passed) if nonfood_passed else '(无)'}")
 
     return food_passed, nonfood_passed
 

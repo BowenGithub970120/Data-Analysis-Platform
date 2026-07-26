@@ -42,6 +42,29 @@ DEFAULT_DELAY = 2.0
 MAX_RATE_LIMIT_RETRIES = 5
 
 
+def _get_conflict_columns(conn: sqlite3.Connection, table_name: str) -> list[str] | None:
+    """动态发现表的 UNIQUE 约束列，用于 ON CONFLICT 目标。
+
+    Args:
+        conn: SQLite 连接
+        table_name: 目标表名
+
+    Returns:
+        UNIQUE 约束列名列表，无约束时返回 None
+    """
+    cur = conn.execute(f'PRAGMA index_list("{table_name}")')
+    for row in cur.fetchall():
+        idx_name = row[1]
+        is_unique = row[2]
+        if not is_unique:
+            continue
+        cur2 = conn.execute(f'PRAGMA index_info("{idx_name}")')
+        cols = [r[2] for r in cur2.fetchall()]
+        if cols:
+            return cols
+    return None
+
+
 class AgridataAdapter:
     """Agridata API 适配器 —— HTTP 调用 + 数据清洗 + 写入 SQLite。
 
@@ -197,6 +220,7 @@ class AgridataAdapter:
 
         # 连接数据库，确保表存在
         conn: sqlite3.Connection = sqlite3.connect(db_path)
+        conn.execute("PRAGMA foreign_keys=ON")
         try:
             self._ensure_table(conn, table_name)
 
@@ -705,9 +729,10 @@ class AgridataAdapter:
         table_name: str,
         rows: list[dict[str, Any]],
     ) -> int:
-        """批量 INSERT OR REPLACE 写入。
+        """批量 UPSERT 写入（使用 ON CONFLICT 避免 INSERT OR REPLACE 副作用）。
 
-        使用 INSERT OR REPLACE 处理 UNIQUE 约束冲突，自动更新已有记录。
+        使用 INSERT ... ON CONFLICT DO UPDATE 替代 INSERT OR REPLACE，
+        避免 REPLACE 删除行导致的自增 ID 重置和外键级联问题。
 
         Args:
             conn: SQLite 连接
@@ -720,12 +745,30 @@ class AgridataAdapter:
         if not rows:
             return 0
 
+        # 动态发现 UNIQUE 约束列（用于 ON CONFLICT 目标）
+        conflict_cols = _get_conflict_columns(conn, table_name)
+
         # 收集所有列名（以第一行的 keys 为准）
         columns: list[str] = list(rows[0].keys())
         col_names: str = ", ".join(f'"{c}"' for c in columns)
         placeholders: str = ", ".join("?" for _ in columns)
 
-        sql: str = f'INSERT OR REPLACE INTO "{table_name}" ({col_names}) VALUES ({placeholders})'
+        if conflict_cols:
+            # 使用 ON CONFLICT DO UPDATE，保留未提供的列
+            set_cols = [c for c in columns if c not in conflict_cols]
+            if set_cols:
+                set_clause = ", ".join(f'"{c}" = excluded."{c}"' for c in set_cols)
+                conflict_target = ", ".join(f'"{c}"' for c in conflict_cols)
+                sql = (
+                    f'INSERT INTO "{table_name}" ({col_names}) VALUES ({placeholders}) '
+                    f"ON CONFLICT({conflict_target}) DO UPDATE SET {set_clause}"
+                )
+            else:
+                # 所有列都是冲突键，退化为 INSERT OR IGNORE
+                sql = f'INSERT OR IGNORE INTO "{table_name}" ({col_names}) VALUES ({placeholders})'
+        else:
+            # 无唯一约束：使用 INSERT OR REPLACE（保留向后兼容）
+            sql = f'INSERT OR REPLACE INTO "{table_name}" ({col_names}) VALUES ({placeholders})'
 
         inserted: int = 0
         try:

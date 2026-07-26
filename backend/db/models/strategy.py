@@ -1,7 +1,7 @@
 """
 量化策略 ORM Models
 ===================
-对应原表 quant_strategies + quant_strategy_versions（database/data/quant_strategy.db）
+对应原表 quant_strategies + quant_strategy_versions（已迁移至 data/app/unified.db）
 """
 
 from sqlalchemy import (

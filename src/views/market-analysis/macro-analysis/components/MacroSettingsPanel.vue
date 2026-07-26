@@ -61,12 +61,12 @@
           </div>
           <!-- 预测逻辑切换：长期 vs 短期 -->
           <div class="macro-param-group" style="margin-top: 16px">
-            <h5 style="margin-bottom: 4px; border-left-color: #e6a23c">预测逻辑</h5>
+            <h5 style="margin-bottom: 4px; border-left-color: var(--el-color-warning)">预测逻辑</h5>
             <ElRadioGroup v-model="store.forecastType" class="mb-3">
               <ElRadio value="long">长期预测</ElRadio>
               <ElRadio value="short">短期预测</ElRadio>
             </ElRadioGroup>
-            <div class="macro-hint" style="background: #fdf6ec">
+            <div class="macro-hint" style="background: var(--el-color-warning-light-9)">
               <template v-if="store.forecastType === 'long'">
                 长期预测使用 SARIMAX 多步前瞻，适合年度 CPI 同比预测和趋势判断。d=1, D=0
                 参数确保远期收敛。
@@ -80,12 +80,12 @@
 
           <!-- 食品子项建模方式 -->
           <div class="macro-param-group" style="margin-top: 16px">
-            <h5 style="margin-bottom: 4px; border-left-color: #e6a23c">食品子项建模方式</h5>
+            <h5 style="margin-bottom: 4px; border-left-color: var(--el-color-warning)">食品子项建模方式</h5>
             <ElRadioGroup v-model="store.foodSubMode" size="small" class="mb-3">
               <ElRadio value="sub_synthesis">方案A：子项加权合成</ElRadio>
               <ElRadio value="sub_exog">方案B：子项作为外生变量</ElRadio>
             </ElRadioGroup>
-            <div class="macro-hint" style="background: #fdf6ec">
+            <div class="macro-hint" style="background: var(--el-color-warning-light-9)">
               <template v-if="store.foodSubMode === 'sub_synthesis'">
                 方案A：食品CPI由子项（猪肉、蔬菜、鸡蛋等）按权重加权合成，各子项分别用SARIMAX建模预测后汇总，适合子项数据完整且权重稳定的场景。
               </template>
@@ -317,8 +317,8 @@
       margin-bottom: 8px;
       font-size: 13px;
       font-weight: 600;
-      color: #606266;
-      border-left: 3px solid #409eff;
+      color: var(--el-text-color-regular);
+      border-left: 3px solid var(--el-color-primary);
     }
   }
 
@@ -331,7 +331,7 @@
     .macro-order-label {
       min-width: 130px;
       font-size: 12px;
-      color: #909399;
+      color: var(--el-text-color-secondary);
     }
   }
 
@@ -348,23 +348,27 @@
 
     label {
       font-size: 12px;
-      color: #909399;
+      color: var(--el-text-color-secondary);
     }
   }
 
   .macro-form-hint {
     margin-top: 2px;
     font-size: 11px;
-    color: #c0c4cc;
+    color: var(--el-text-color-placeholder);
   }
 
   .macro-hint {
     padding: 8px 12px;
     margin-top: 8px;
     font-size: 12px;
-    color: #909399;
-    background: #f0f5ff;
+    color: var(--el-text-color-secondary);
+    background: var(--el-color-primary-light-9);
     border-radius: 4px;
+
+    html.dark & {
+      background: rgb(59 130 246 / 12%);
+    }
   }
 
   .macro-source-info {
@@ -401,7 +405,7 @@
   .settings-section__title {
     font-size: 14px;
     font-weight: 600;
-    color: #303133;
+    color: var(--el-text-color-primary);
   }
 
   .settings-section__badge {
@@ -412,7 +416,7 @@
     font-size: 12px;
     font-weight: 500;
     line-height: 1.2;
-    color: #409eff;
+    color: var(--el-color-primary);
     background: rgb(64 158 255 / 10%);
     border-radius: var(--radius-lg);
   }

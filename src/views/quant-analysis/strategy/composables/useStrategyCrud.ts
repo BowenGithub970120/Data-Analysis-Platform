@@ -29,7 +29,7 @@ import {
 } from '../utils/strategyTransformers'
 import { strategyApi, type QuantStrategy } from '@/api/quant/strategy'
 import { backtraderApi, type LibraryStrategy } from '@/api/quant/backtrader'
-import type { EngineStrategyMeta } from '@/constants/engineStrategies'
+import type { EngineStrategyMeta } from '@/constants/engine-strategies'
 import { safeRandomId } from '@/utils'
 import { isLocalOnlyStrategyId, emptyDraft } from './useDraftSync'
 

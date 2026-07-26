@@ -12,7 +12,7 @@
   import { toRef } from 'vue'
   import { useUserStore } from './store/modules/user'
   import { onlineUserTracker } from './services/auth'
-  import { getSession } from '@/services/auth/authService'
+  import { getSession } from '@/services/auth/auth-service'
   import zh from 'element-plus/es/locale/lang/zh-cn'
   import en from 'element-plus/es/locale/lang/en'
   import { systemUpgrade } from './utils/sys'

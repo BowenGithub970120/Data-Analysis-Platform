@@ -316,7 +316,8 @@ class TestRequestTimingMiddleware:
                 for sample in metric.samples:
                     metrics_text += f"{sample.name}{sample.labels} = {sample.value}\n"
 
-        assert True  # 至少不报错
+        # 验证至少收集到了指标（不检查具体值，确保指标基础设施正常工作）
+        assert "app_request_count_total" in metrics_text
 
 
 # ══════════════════════════════════════════════════════════════════════════════

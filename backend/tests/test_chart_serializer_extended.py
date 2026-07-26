@@ -1,4 +1,4 @@
-"""
+﻿"""
 测试 chart_serializer — serialize_ic_density scipy 回退路径和边缘情况
 """
 
@@ -10,7 +10,7 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 
-from backend.modules.factor_engine.analysis.chart_serializer import (
+from backend.src.apps.strategies.infrastructure.factor_engine.analysis.chart_serializer import (
     serialize_ic_density,
     serialize_ic_sequential,
 )

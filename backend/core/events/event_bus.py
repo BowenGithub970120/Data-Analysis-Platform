@@ -1,3 +1,6 @@
+import logging
+logger = logging.getLogger(__name__)
+
 """
 进程内事件总线
 
@@ -15,7 +18,7 @@
 
     # 同步 handler
     def on_event(event: DomainEvent):
-        print(event)
+        logger.info(event)
 
     # 异步 handler
     async def on_event_async(event: DomainEvent):

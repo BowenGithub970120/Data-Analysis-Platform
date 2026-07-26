@@ -116,7 +116,7 @@ def client(mock_repo):
 class TestBacktestControllers:
     """回测控制器测试"""
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_create_backtest_success(self, client, mock_repo):
         """测试创建回测成功"""
         response = client.post(
@@ -138,7 +138,7 @@ class TestBacktestControllers:
         assert data["status"] == "pending"
         assert data["initial_capital"] == 1000000.0
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_create_backtest_minimal_fields(self, client, mock_repo):
         """测试创建最小字段的回测"""
         response = client.post(
@@ -157,7 +157,7 @@ class TestBacktestControllers:
         assert data["initial_capital"] == 1000000.0  # 默认值
         assert data["commission"] == 0.0003  # 默认值
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_create_backtest_with_custom_capital(self, client, mock_repo):
         """测试创建自定义资金的回测"""
         response = client.post(
@@ -177,7 +177,7 @@ class TestBacktestControllers:
         assert data["initial_capital"] == 5000000.0
         assert data["commission"] == 0.001
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_list_backtests_empty(self, client, mock_repo):
         """测试获取回测列表 - 空"""
         response = client.get("/api/v1/backtest/")
@@ -189,7 +189,7 @@ class TestBacktestControllers:
         assert data["page"] == 1
         assert data["page_size"] == 20
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_list_backtests_with_data(self, client, mock_repo):
         """测试获取回测列表 - 有数据"""
         # 先创建回测
@@ -219,7 +219,7 @@ class TestBacktestControllers:
         assert len(data["items"]) == 2
         assert data["total"] == 2
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_list_backtests_pagination(self, client, mock_repo):
         """测试回测列表分页"""
         # 创建3个回测
@@ -252,7 +252,7 @@ class TestBacktestControllers:
         assert len(data["items"]) == 1
         assert data["page"] == 2
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_list_backtests_filter_by_strategy_id(self, client, mock_repo):
         """测试按策略ID过滤"""
         # 创建不同策略的回测
@@ -274,7 +274,7 @@ class TestBacktestControllers:
         assert len(data["items"]) == 2
         assert all(item["strategy_id"] == 1 for item in data["items"])
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_list_backtests_filter_by_status(self, client, mock_repo):
         """测试按状态过滤"""
         # 创建回测（默认pending状态）
@@ -294,7 +294,7 @@ class TestBacktestControllers:
         data = response.json()
         assert all(item["status"] == "pending" for item in data["items"])
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_list_backtests_invalid_status(self, client, mock_repo):
         """测试无效状态过滤"""
         response = client.get("/api/v1/backtest/?status=invalid_status")
@@ -302,7 +302,7 @@ class TestBacktestControllers:
         assert response.status_code == 400
         assert "无效的状态" in response.json()["detail"]
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_get_backtest_detail(self, client, mock_repo):
         """测试获取回测详情"""
         # 先创建
@@ -324,7 +324,7 @@ class TestBacktestControllers:
         assert data["id"] == backtest_id
         assert data["name"] == "Detail Test"
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_get_backtest_not_found(self, client, mock_repo):
         """测试获取不存在的回测"""
         response = client.get("/api/v1/backtest/999")
@@ -332,7 +332,7 @@ class TestBacktestControllers:
         assert response.status_code == 404
         assert "回测不存在" in response.json()["detail"]
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_delete_backtest_success(self, client, mock_repo):
         """测试删除回测成功"""
         # 先创建
@@ -356,14 +356,14 @@ class TestBacktestControllers:
         get_resp = client.get(f"/api/v1/backtest/{backtest_id}")
         assert get_resp.status_code == 404
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_delete_backtest_not_found(self, client, mock_repo):
         """测试删除不存在的回测"""
         response = client.delete("/api/v1/backtest/999")
 
         assert response.status_code == 404
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_cancel_backtest_success(self, client, mock_repo):
         """测试取消回测成功"""
         # 先创建
@@ -383,21 +383,21 @@ class TestBacktestControllers:
         assert response.status_code == 200
         assert response.json()["status"] == "cancelled"
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_cancel_backtest_not_found(self, client, mock_repo):
         """测试取消不存在的回测"""
         response = client.post("/api/v1/backtest/999/cancel")
 
         assert response.status_code == 404
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_run_backtest_not_found(self, client, mock_repo):
         """测试运行不存在的回测"""
         response = client.post("/api/v1/backtest/999/run")
 
         assert response.status_code == 404
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_backtest_response_schema_fields(self, client, mock_repo):
         """测试回测响应schema包含所有必需字段"""
         response = client.post(
@@ -429,7 +429,7 @@ class TestBacktestControllers:
         assert "total_trades" in data
         assert "created_at" in data
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_create_backtest_validation_missing_name(self, client, mock_repo):
         """测试创建回测验证 - 缺少名称"""
         response = client.post(
@@ -442,7 +442,7 @@ class TestBacktestControllers:
         )
         assert response.status_code == 422
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_create_backtest_validation_missing_strategy_id(self, client, mock_repo):
         """测试创建回测验证 - 缺少策略ID"""
         response = client.post(
@@ -455,7 +455,7 @@ class TestBacktestControllers:
         )
         assert response.status_code == 422
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_create_backtest_validation_invalid_date_format(self, client, mock_repo):
         """测试创建回测验证 - 日期格式错误"""
         # 由于controller中直接使用datetime.strptime，
@@ -489,7 +489,7 @@ class TestBacktestControllers:
         assert response.start_date == "2024-01-01"
         assert response.end_date == "2024-12-31"
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_list_backtests_page_validation(self, client, mock_repo):
         """测试分页参数验证"""
         # page必须>=1

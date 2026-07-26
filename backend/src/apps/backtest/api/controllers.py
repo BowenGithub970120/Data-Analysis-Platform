@@ -25,7 +25,9 @@ from .schemas import (
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1/backtest", tags=["回测管理（DDD）"], dependencies=[Depends(get_current_user)])
+from backend.src.apps import ROUTER_PREFIX
+
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/backtest", tags=["回测管理（DDD）"], dependencies=[Depends(get_current_user)])
 
 # 领域服务（单例）
 _backtest_service = BacktestService()

@@ -93,7 +93,7 @@ async def download_history_data(req: DownloadRequest, source: str = Query(None))
 async def compute_easy_factor(req: EasyFactorRequest):
     """计算因子值（支持 50+ 因子类型）"""
     try:
-        from backend.easyxt_core.easy_xt_adapter import get_adapter
+        from backend.src.apps.market_data.infrastructure.easyxt.core.easy_xt_adapter import get_adapter
 
         result = get_adapter().compute_easy_factor(
             codes=req.codes,

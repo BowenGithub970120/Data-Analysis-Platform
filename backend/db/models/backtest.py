@@ -1,7 +1,7 @@
 """
 回测历史 ORM Model
 ==================
-对应原表 backtest_history（database/data/backtest_history.db）
+对应原表 backtest_history（已迁移至 data/app/unified.db）
 """
 
 from datetime import datetime

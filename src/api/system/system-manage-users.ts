@@ -6,7 +6,7 @@ import { logger } from '@/utils/logger'
 import { useSupabase } from '@/hooks'
 import { getErrorMessage } from '@/utils/error'
 import { authEventBus } from '@/logic/authEventManager'
-import { getAccessToken, signUp as authSignUp } from '@/services/auth/authService'
+import { getAccessToken, signUp as authSignUp } from '@/services/auth/auth-service'
 const { supabase, keysToSnakeDeep, responseHandle } = useSupabase()
 
 /** 用户数据库行 — 字段多为可选（DB 查询结果不保证字段完整性） */

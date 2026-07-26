@@ -513,7 +513,7 @@
 
   // 暗色主题
   .dark .login-left-view {
-    background-color: color-mix(in srgb, $primary-light-9 60%, #070707);
+    background-color: color-mix(in srgb, $primary-light-9 60%, var(--default-bg-color));
 
     @media only screen and (width <= 1180px) {
       background: transparent;

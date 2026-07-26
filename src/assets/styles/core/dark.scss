@@ -13,13 +13,13 @@ html.dark {
 
   // 富文本编辑器
   // 工具栏背景颜色
-  --w-e-toolbar-bg-color: #18191c;
+  --w-e-toolbar-bg-color: var(--art-gray-200);
   // 输入区域背景颜色
   --w-e-textarea-bg-color: var(--art-gray-900);
   // 工具栏文字颜色
   --w-e-toolbar-color: var(--art-gray-600);
   // 选中菜单颜色
-  --w-e-toolbar-active-bg-color: #25262b;
+  --w-e-toolbar-active-bg-color: var(--art-gray-300);
   // 弹窗边框颜色
   --w-e-toolbar-border-color: var(--default-border-dashed);
   // 分割线颜色
@@ -71,7 +71,7 @@ html.dark {
 
   /* 代码块 */
   .w-e-text-container [data-slate-editor] pre > code {
-    background-color: #25262b !important;
+    background-color: var(--art-gray-900) !important;
     text-shadow: none !important;
   }
 

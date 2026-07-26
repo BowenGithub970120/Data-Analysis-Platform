@@ -47,7 +47,7 @@ new_accounts = [
 print("\n\n=== 检查与插入 ===")
 import sqlite3
 
-db_path = _project_root / "database" / "data" / "beef_cattle.db"
+db_path = _project_root / "data" / "crawler" / "beef_cattle_articles.db"
 conn = sqlite3.connect(str(db_path))
 conn.row_factory = sqlite3.Row
 cursor = conn.cursor()

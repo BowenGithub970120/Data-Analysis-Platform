@@ -129,6 +129,9 @@ export interface ComputedIndicators {
   kdj: KdjResult | null
 }
 
+/** Alias for ComputedIndicators — used by chart option builder */
+export type IndicatorResults = ComputedIndicators
+
 export function useKlineIndicators(klineData: () => KlineItem[]) {
   const config = reactive<IndicatorConfig>({ ...defaultConfig } as IndicatorConfig)
 

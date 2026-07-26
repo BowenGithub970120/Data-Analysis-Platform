@@ -13,7 +13,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from backend.services.market_insight.constants import (
+from backend.src.apps.market_insight.constants import (
     DEFAULT_RUNTIME_CONFIG,
     ModelResult,
     SeriesDiagnostics,
@@ -53,7 +53,7 @@ def _default_runtime():
 
 class TestCalcCountryShares(unittest.TestCase):
     def test_basic(self):
-        from backend.services.market_insight.result_builder import calc_country_shares
+        from backend.src.apps.market_insight.result_builder import calc_country_shares
 
         df = _make_monthly_df(36)
         config = _default_runtime()
@@ -62,7 +62,7 @@ class TestCalcCountryShares(unittest.TestCase):
         self.assertAlmostEqual(shares.sum(), 1.0, places=5)
 
     def test_empty_df(self):
-        from backend.services.market_insight.result_builder import calc_country_shares
+        from backend.src.apps.market_insight.result_builder import calc_country_shares
 
         df = pd.DataFrame()
         config = _default_runtime()
@@ -72,7 +72,7 @@ class TestCalcCountryShares(unittest.TestCase):
 
 class TestAllocateCountryForecast(unittest.TestCase):
     def test_basic(self):
-        from backend.services.market_insight.result_builder import allocate_country_forecast
+        from backend.src.apps.market_insight.result_builder import allocate_country_forecast
 
         shares = pd.Series(
             {
@@ -90,20 +90,20 @@ class TestAllocateCountryForecast(unittest.TestCase):
         self.assertAlmostEqual(result.sum(), 1000.0, places=0)
 
     def test_empty_shares(self):
-        from backend.services.market_insight.result_builder import allocate_country_forecast
+        from backend.src.apps.market_insight.result_builder import allocate_country_forecast
 
         result = allocate_country_forecast(1000.0, pd.Series(dtype=float))
         self.assertTrue(result.empty)
 
     def test_nan_forecast(self):
-        from backend.services.market_insight.result_builder import allocate_country_forecast
+        from backend.src.apps.market_insight.result_builder import allocate_country_forecast
 
         shares = pd.Series({"brazil": 0.5})
         result = allocate_country_forecast(float("nan"), shares)
         self.assertTrue(result.empty)
 
     def test_sorted(self):
-        from backend.services.market_insight.result_builder import allocate_country_forecast
+        from backend.src.apps.market_insight.result_builder import allocate_country_forecast
 
         shares = pd.Series({"brazil": 0.2, "argentina": 0.8})
         result = allocate_country_forecast(100.0, shares)
@@ -113,7 +113,7 @@ class TestAllocateCountryForecast(unittest.TestCase):
 
 class TestBuildBacktestTable(unittest.TestCase):
     def test_basic(self):
-        from backend.services.market_insight.result_builder import build_backtest_table
+        from backend.src.apps.market_insight.result_builder import build_backtest_table
 
         dates = pd.date_range("2024-01-01", periods=12, freq="MS")
         actual = pd.Series(range(12), index=dates)
@@ -126,7 +126,7 @@ class TestBuildBacktestTable(unittest.TestCase):
 
 class TestBuildHistoryTable(unittest.TestCase):
     def test_basic(self):
-        from backend.services.market_insight.result_builder import build_history_table
+        from backend.src.apps.market_insight.result_builder import build_history_table
 
         df = _make_monthly_df(36)
         rows = build_history_table(df, 6)
@@ -136,7 +136,7 @@ class TestBuildHistoryTable(unittest.TestCase):
         self.assertIn("values", rows[0])
 
     def test_with_various_columns(self):
-        from backend.services.market_insight.result_builder import build_history_table
+        from backend.src.apps.market_insight.result_builder import build_history_table
 
         df = _make_monthly_df(36)
         rows = build_history_table(df, 3)
@@ -146,43 +146,43 @@ class TestBuildHistoryTable(unittest.TestCase):
 
 class TestInferDynamicFieldGroup(unittest.TestCase):
     def test_shipment(self):
-        from backend.services.market_insight.result_builder import infer_dynamic_field_group
+        from backend.src.apps.market_insight.result_builder import infer_dynamic_field_group
 
         group_key, label = infer_dynamic_field_group("装船数量:合计")
         self.assertEqual(group_key, "shipment")
 
     def test_arrival_next_phase(self):
-        from backend.services.market_insight.result_builder import infer_dynamic_field_group
+        from backend.src.apps.market_insight.result_builder import infer_dynamic_field_group
 
         group_key, label = infer_dynamic_field_group("到港数量:下期预报")
         self.assertEqual(group_key, "arrival_next_phase_forecast")
 
     def test_arrival_next_month(self):
-        from backend.services.market_insight.result_builder import infer_dynamic_field_group
+        from backend.src.apps.market_insight.result_builder import infer_dynamic_field_group
 
         group_key, label = infer_dynamic_field_group("到港数量:下月预报")
         self.assertEqual(group_key, "arrival_next_month_forecast")
 
     def test_arrival_current(self):
-        from backend.services.market_insight.result_builder import infer_dynamic_field_group
+        from backend.src.apps.market_insight.result_builder import infer_dynamic_field_group
 
         group_key, label = infer_dynamic_field_group("到港数量:当月值")
         self.assertEqual(group_key, "arrival_current_forecast")
 
     def test_arrival_plain(self):
-        from backend.services.market_insight.result_builder import infer_dynamic_field_group
+        from backend.src.apps.market_insight.result_builder import infer_dynamic_field_group
 
         group_key, label = infer_dynamic_field_group("到港数量:当期值")
         self.assertEqual(group_key, "arrival")
 
     def test_import(self):
-        from backend.services.market_insight.result_builder import infer_dynamic_field_group
+        from backend.src.apps.market_insight.result_builder import infer_dynamic_field_group
 
         group_key, label = infer_dynamic_field_group("进口数量:合计")
         self.assertEqual(group_key, "import")
 
     def test_other(self):
-        from backend.services.market_insight.result_builder import infer_dynamic_field_group
+        from backend.src.apps.market_insight.result_builder import infer_dynamic_field_group
 
         group_key, label = infer_dynamic_field_group("一些其他字段")
         self.assertEqual(group_key, "other")
@@ -190,7 +190,7 @@ class TestInferDynamicFieldGroup(unittest.TestCase):
 
 class TestBuildDynamicFieldPayload(unittest.TestCase):
     def test_basic(self):
-        from backend.services.market_insight.result_builder import build_dynamic_field_payload
+        from backend.src.apps.market_insight.result_builder import build_dynamic_field_payload
 
         df = _make_monthly_df(12)
         mapping = {"total_import": "总进口量", "brazil": "巴西进口数量"}
@@ -201,7 +201,7 @@ class TestBuildDynamicFieldPayload(unittest.TestCase):
 
 class TestBuildForecastBreakdownRows(unittest.TestCase):
     def test_basic(self):
-        from backend.services.market_insight.result_builder import build_forecast_breakdown_rows
+        from backend.src.apps.market_insight.result_builder import build_forecast_breakdown_rows
 
         df = _make_monthly_df(24)
         country_fc = pd.Series({"brazil": 300.0, "argentina": 200.0})
@@ -214,7 +214,7 @@ class TestBuildForecastBreakdownRows(unittest.TestCase):
 
 class TestBuildForecastTimeline(unittest.TestCase):
     def test_basic(self):
-        from backend.services.market_insight.result_builder import build_forecast_timeline
+        from backend.src.apps.market_insight.result_builder import build_forecast_timeline
 
         shares = pd.Series({"brazil": 0.3, "argentina": 0.2})
         rows = build_forecast_timeline("2024-01", [1000.0, 1050.0], shares)
@@ -225,7 +225,7 @@ class TestBuildForecastTimeline(unittest.TestCase):
 
 class TestBuildTotalLineRows(unittest.TestCase):
     def test_basic(self):
-        from backend.services.market_insight.result_builder import build_total_line_rows
+        from backend.src.apps.market_insight.result_builder import build_total_line_rows
 
         df = _make_monthly_df(24)
         timeline = [{"month": "2024-01", "country": "total_import", "forecast_value": 1000.0}]
@@ -237,7 +237,7 @@ class TestBuildTotalLineRows(unittest.TestCase):
 
 class TestBuildCountryLineRows(unittest.TestCase):
     def test_basic(self):
-        from backend.services.market_insight.result_builder import build_country_line_rows
+        from backend.src.apps.market_insight.result_builder import build_country_line_rows
 
         df = _make_monthly_df(24)
         timeline = [{"month": "2024-01", "country": "brazil", "forecast_value": 300.0}]
@@ -245,7 +245,7 @@ class TestBuildCountryLineRows(unittest.TestCase):
         self.assertTrue(len(rows) > 0)
 
     def test_empty_timeline(self):
-        from backend.services.market_insight.result_builder import build_country_line_rows
+        from backend.src.apps.market_insight.result_builder import build_country_line_rows
 
         df = _make_monthly_df(12)
         rows = build_country_line_rows(df, 6, [])
@@ -254,7 +254,7 @@ class TestBuildCountryLineRows(unittest.TestCase):
 
 class TestSeasonalDecomposeSeries(unittest.TestCase):
     def test_additive(self):
-        from backend.services.market_insight.result_builder import seasonal_decompose_series
+        from backend.src.apps.market_insight.result_builder import seasonal_decompose_series
 
         dates = pd.date_range("2022-01-01", periods=48, freq="MS")
         series = pd.Series([100 + 10 * np.sin(i * 2 * np.pi / 12) for i in range(48)], index=dates)
@@ -267,7 +267,7 @@ class TestSeasonalDecomposeSeries(unittest.TestCase):
         self.assertTrue(len(result["trend"]) > 0)
 
     def test_multiplicative(self):
-        from backend.services.market_insight.result_builder import seasonal_decompose_series
+        from backend.src.apps.market_insight.result_builder import seasonal_decompose_series
 
         dates = pd.date_range("2022-01-01", periods=48, freq="MS")
         series = pd.Series([100 + 10 * np.sin(i * 2 * np.pi / 12) + np.random.randn() for i in range(48)], index=dates)
@@ -277,7 +277,7 @@ class TestSeasonalDecomposeSeries(unittest.TestCase):
         self.assertTrue(len(result["trend"]) > 0)
 
     def test_short_series(self):
-        from backend.services.market_insight.result_builder import seasonal_decompose_series
+        from backend.src.apps.market_insight.result_builder import seasonal_decompose_series
 
         dates = pd.date_range("2024-01-01", periods=5, freq="MS")
         series = pd.Series(range(5), index=dates)
@@ -288,7 +288,7 @@ class TestSeasonalDecomposeSeries(unittest.TestCase):
 
 class TestBuildDefaultBackcastTargets(unittest.TestCase):
     def test_basic(self):
-        from backend.services.market_insight.result_builder import build_default_backcast_targets
+        from backend.src.apps.market_insight.result_builder import build_default_backcast_targets
 
         df = _make_monthly_df(24)
         config = _default_runtime()
@@ -297,7 +297,7 @@ class TestBuildDefaultBackcastTargets(unittest.TestCase):
         self.assertTrue(len(targets) > 0)
 
     def test_single_month(self):
-        from backend.services.market_insight.result_builder import build_default_backcast_targets
+        from backend.src.apps.market_insight.result_builder import build_default_backcast_targets
 
         dates = pd.date_range("2024-01-01", periods=1, freq="MS")
         df = pd.DataFrame({"date": dates, "total_import": [100]})
@@ -308,7 +308,7 @@ class TestBuildDefaultBackcastTargets(unittest.TestCase):
 
 class TestRunBackcastForTarget(unittest.TestCase):
     def test_missing_month(self):
-        from backend.services.market_insight.result_builder import run_backcast_for_target
+        from backend.src.apps.market_insight.result_builder import run_backcast_for_target
 
         df = _make_monthly_df(36)
         config = _default_runtime()
@@ -316,7 +316,7 @@ class TestRunBackcastForTarget(unittest.TestCase):
         self.assertEqual(result["status"], "missing")
 
     def test_insufficient_history(self):
-        from backend.services.market_insight.result_builder import run_backcast_for_target
+        from backend.src.apps.market_insight.result_builder import run_backcast_for_target
 
         dates = pd.date_range("2024-01-01", periods=25, freq="MS")
         df = pd.DataFrame({"date": dates, "total_import": range(25)})
@@ -327,19 +327,19 @@ class TestRunBackcastForTarget(unittest.TestCase):
 
 class TestCalcConfidenceLevel(unittest.TestCase):
     def test_high(self):
-        from backend.services.market_insight.result_builder import calc_confidence_level
+        from backend.src.apps.market_insight.result_builder import calc_confidence_level
 
         model = _make_model_result(mape=3.0, diagnostics={"white_noise_pass": 1.0})
         self.assertEqual(calc_confidence_level(model), "高可信")
 
     def test_medium(self):
-        from backend.services.market_insight.result_builder import calc_confidence_level
+        from backend.src.apps.market_insight.result_builder import calc_confidence_level
 
         model = _make_model_result(mape=7.0, diagnostics={"white_noise_pass": 0.0})
         self.assertEqual(calc_confidence_level(model), "中可信")
 
     def test_low(self):
-        from backend.services.market_insight.result_builder import calc_confidence_level
+        from backend.src.apps.market_insight.result_builder import calc_confidence_level
 
         model = _make_model_result(mape=15.0, diagnostics={"white_noise_pass": 0.0})
         self.assertEqual(calc_confidence_level(model), "低可信")
@@ -347,7 +347,7 @@ class TestCalcConfidenceLevel(unittest.TestCase):
 
 class TestBuildForecastInterval(unittest.TestCase):
     def test_basic(self):
-        from backend.services.market_insight.result_builder import build_forecast_interval
+        from backend.src.apps.market_insight.result_builder import build_forecast_interval
 
         model = _make_model_result(rmse=5.0, diagnostics={"white_noise_pass": 1.0})
         config = _default_runtime()
@@ -358,7 +358,7 @@ class TestBuildForecastInterval(unittest.TestCase):
         self.assertGreater(result["upper_bound"], result["lower_bound"])
 
     def test_uncertainty_levels(self):
-        from backend.services.market_insight.result_builder import build_forecast_interval
+        from backend.src.apps.market_insight.result_builder import build_forecast_interval
 
         model = _make_model_result(rmse=1.0, diagnostics={"white_noise_pass": 1.0})
         config = _default_runtime()
@@ -368,7 +368,7 @@ class TestBuildForecastInterval(unittest.TestCase):
 
 class TestBuildForecastScenarios(unittest.TestCase):
     def test_basic(self):
-        from backend.services.market_insight.result_builder import build_forecast_scenarios
+        from backend.src.apps.market_insight.result_builder import build_forecast_scenarios
 
         interval = {"lower_bound": 90.0, "upper_bound": 110.0}
         config = _default_runtime()
@@ -382,7 +382,7 @@ class TestBuildForecastScenarios(unittest.TestCase):
 
 class TestBuildForecastVersion(unittest.TestCase):
     def test_basic(self):
-        from backend.services.market_insight.result_builder import build_forecast_scenarios, build_forecast_version
+        from backend.src.apps.market_insight.result_builder import build_forecast_scenarios, build_forecast_version
 
         model = _make_model_result()
         interval = {"lower_bound": 90.0, "upper_bound": 110.0}
@@ -396,11 +396,11 @@ class TestBuildForecastVersion(unittest.TestCase):
 
 class TestBuildSavedVersionList(unittest.TestCase):
     def test_basic(self):
-        from backend.services.market_insight.result_builder import build_saved_version_list
+        from backend.src.apps.market_insight.result_builder import build_saved_version_list
 
         version = {"version_id": "v1", "version_label": "v1"}
         config = _default_runtime()
-        with patch("backend.services.market_insight.result_builder.load_forecast_versions") as mock:
+        with patch("backend.src.apps.market_insight.result_builder.load_forecast_versions") as mock:
             mock.return_value = [{"version_id": "v0", "version_label": "v0"}]
             result = build_saved_version_list(version, config)
             self.assertEqual(result[0]["version_id"], "v1")
@@ -408,7 +408,7 @@ class TestBuildSavedVersionList(unittest.TestCase):
 
 class TestBuildBiasReviewPreview(unittest.TestCase):
     def test_basic(self):
-        from backend.services.market_insight.result_builder import build_bias_review_preview
+        from backend.src.apps.market_insight.result_builder import build_bias_review_preview
 
         backcast_rows = [
             {
@@ -429,7 +429,7 @@ class TestBuildBiasReviewPreview(unittest.TestCase):
         self.assertEqual(result[0]["direction"], "over")
 
     def test_under(self):
-        from backend.services.market_insight.result_builder import build_bias_review_preview
+        from backend.src.apps.market_insight.result_builder import build_bias_review_preview
 
         backcast_rows = [
             {
@@ -449,7 +449,7 @@ class TestBuildBiasReviewPreview(unittest.TestCase):
         self.assertEqual(result[0]["direction"], "under")
 
     def test_skips_non_ok(self):
-        from backend.services.market_insight.result_builder import build_bias_review_preview
+        from backend.src.apps.market_insight.result_builder import build_bias_review_preview
 
         backcast_rows = [{"status": "missing", "target_month": "2024-01"}]
         config = _default_runtime()
@@ -459,7 +459,7 @@ class TestBuildBiasReviewPreview(unittest.TestCase):
 
 class TestBuildSelectedModelInterpretation(unittest.TestCase):
     def test_basic(self):
-        from backend.services.market_insight.result_builder import build_selected_model_interpretation
+        from backend.src.apps.market_insight.result_builder import build_selected_model_interpretation
 
         model = _make_model_result(
             mape=5.0,
@@ -475,7 +475,7 @@ class TestBuildSelectedModelInterpretation(unittest.TestCase):
 
 class TestBuildResearchSummaryText(unittest.TestCase):
     def test_basic(self):
-        from backend.services.market_insight.result_builder import build_research_summary_text
+        from backend.src.apps.market_insight.result_builder import build_research_summary_text
 
         model = _make_model_result(forecast=1000.0, mape=5.0, mae=3.0, rmse=4.0)
         country_fc = pd.Series({"brazil": 300.0, "argentina": 200.0})
@@ -489,7 +489,7 @@ class TestBuildResearchSummaryText(unittest.TestCase):
 
 class TestBuildSafeDynamicMapping(unittest.TestCase):
     def test_basic(self):
-        from backend.services.market_insight.result_builder import _build_safe_dynamic_mapping
+        from backend.src.apps.market_insight.result_builder import _build_safe_dynamic_mapping
 
         df = _make_monthly_df(12)
         mapping = {"total_import": "总进口量", "brazil": "巴西", "nonexistent": "不存在"}

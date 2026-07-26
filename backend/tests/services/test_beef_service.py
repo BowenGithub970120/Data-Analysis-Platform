@@ -10,7 +10,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from backend.services.beef_service import BeefService
+from backend.src.apps.market_data.infrastructure.beef_service import BeefService
 
 
 @pytest.fixture

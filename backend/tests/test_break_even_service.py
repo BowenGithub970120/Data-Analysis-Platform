@@ -11,7 +11,7 @@ from unittest.mock import MagicMock, patch
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from backend.models.break_even import CalculationParams
-from backend.services.break_even_service import BreakEvenService
+from backend.src.apps.backtest.infrastructure.break_even_service import BreakEvenService
 
 
 class TestBreakEvenService(unittest.TestCase):
@@ -20,7 +20,7 @@ class TestBreakEvenService(unittest.TestCase):
     def setUp(self):
         """Mock Repository 注入"""
         self.mock_repo = MagicMock()
-        with patch("backend.services.break_even_service.BreakEvenRepository", return_value=self.mock_repo):
+        with patch("backend.src.apps.backtest.infrastructure.break_even_service.BreakEvenRepository", return_value=self.mock_repo):
             self.service = BreakEvenService()
 
     def test_calculate_basic(self):

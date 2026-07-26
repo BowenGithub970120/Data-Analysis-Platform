@@ -26,7 +26,7 @@ import type {
   SyncTaskListParams as ApiSyncTaskListParams,
   SyncTaskCreatePayload as ApiSyncTaskCreatePayload
 } from '@/api/datacenter'
-import { mapToDcDataSources, mapToDcDataTables, mapToDcSyncTasks } from '@/utils/typeMapper'
+import { mapToDcDataSources, mapToDcDataTables, mapToDcSyncTasks } from '@/utils/type-mapper'
 
 // ─── Repository 层参数类型（供 Store 使用，避免 Store 引用 API 类型）────────
 

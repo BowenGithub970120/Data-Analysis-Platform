@@ -64,7 +64,7 @@ class TestAlertEngine:
     def test_rule_evaluator_exists(self):
         """规则评估器可导入"""
         try:
-            from backend.modules.alert_engine.rule_evaluator import RuleEvaluator
+            from backend.src.apps.monitor.infrastructure.alert_engine.rule_evaluator import RuleEvaluator
 
             assert RuleEvaluator is not None
         except ImportError:
@@ -73,7 +73,7 @@ class TestAlertEngine:
     def test_notifier_exists(self):
         """通知器可导入"""
         try:
-            from backend.modules.alert_engine.notifier import Notifier
+            from backend.src.apps.monitor.infrastructure.alert_engine.notifier import Notifier
 
             assert Notifier is not None
         except ImportError:
@@ -86,7 +86,7 @@ class TestPaperTradeEngine:
     def test_matching_engine_exists(self):
         """撮合引擎可导入"""
         try:
-            from backend.modules.paper_trade_engine.matching_engine import MatchingEngine
+            from backend.src.apps.trading.infrastructure.paper_trade_engine.matching_engine import MatchingEngine
 
             assert MatchingEngine is not None
         except ImportError:
@@ -95,7 +95,7 @@ class TestPaperTradeEngine:
     def test_order_manager_exists(self):
         """订单管理器可导入"""
         try:
-            from backend.modules.paper_trade_engine.order_manager import OrderManager
+            from backend.src.apps.trading.infrastructure.paper_trade_engine.order_manager import OrderManager
 
             assert OrderManager is not None
         except ImportError:
@@ -104,7 +104,7 @@ class TestPaperTradeEngine:
     def test_portfolio_manager_exists(self):
         """持仓管理器可导入"""
         try:
-            from backend.modules.paper_trade_engine.portfolio_manager import PortfolioManager
+            from backend.src.apps.trading.infrastructure.paper_trade_engine.portfolio_manager import PortfolioManager
 
             assert PortfolioManager is not None
         except ImportError:

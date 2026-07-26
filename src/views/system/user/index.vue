@@ -58,7 +58,7 @@
   import defaultAvatar from '@imgs/user/avatar.webp'
 
   import { formatWithDayjs } from '@/utils/time'
-  import { pageInfoHandler } from '@/utils/table/tableUtils'
+  import { pageInfoHandler } from '@/utils/table/table-utils'
   import { useUserStore } from '@/store/modules/user'
   import { deleteUser, fetchGetUserList, resetUser } from '@/api/system/system-manage'
   import ArtButtonMore, {

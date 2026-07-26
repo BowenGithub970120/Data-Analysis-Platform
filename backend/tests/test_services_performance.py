@@ -22,7 +22,7 @@ class TestPerformanceServiceHelpers:
 
     def test_equity_to_returns_empty(self):
         """Test _equity_to_returns with empty list"""
-        from backend.services.performance_service import _equity_to_returns
+        from backend.src.apps.backtest.infrastructure.performance_service import _equity_to_returns
 
         result = _equity_to_returns([], 100000)
         assert isinstance(result, pd.Series)
@@ -30,7 +30,7 @@ class TestPerformanceServiceHelpers:
 
     def test_equity_to_returns_nav_mode(self):
         """Test _equity_to_returns with NAV values (< 10)"""
-        from backend.services.performance_service import _equity_to_returns
+        from backend.src.apps.backtest.infrastructure.performance_service import _equity_to_returns
 
         equity_points = [
             EquityPoint(date="2024-01-01", value=1.0),
@@ -43,7 +43,7 @@ class TestPerformanceServiceHelpers:
 
     def test_equity_to_returns_amount_mode(self):
         """Test _equity_to_returns with amount values (> 10)"""
-        from backend.services.performance_service import _equity_to_returns
+        from backend.src.apps.backtest.infrastructure.performance_service import _equity_to_returns
 
         equity_points = [
             EquityPoint(date="2024-01-01", value=100000.0),
@@ -56,21 +56,21 @@ class TestPerformanceServiceHelpers:
 
     def test_trades_to_df_none(self):
         """Test _trades_to_df with None"""
-        from backend.services.performance_service import _trades_to_df
+        from backend.src.apps.backtest.infrastructure.performance_service import _trades_to_df
 
         result = _trades_to_df(None)
         assert result is None
 
     def test_trades_to_df_empty(self):
         """Test _trades_to_df with empty list"""
-        from backend.services.performance_service import _trades_to_df
+        from backend.src.apps.backtest.infrastructure.performance_service import _trades_to_df
 
         result = _trades_to_df([])
         assert result is None
 
     def test_trades_to_df_with_trades(self):
         """Test _trades_to_df with valid trades"""
-        from backend.services.performance_service import _trades_to_df
+        from backend.src.apps.backtest.infrastructure.performance_service import _trades_to_df
 
         trades = [
             TradeRecord(
@@ -89,7 +89,7 @@ class TestPerformanceServiceHelpers:
 
     def test_params_hash(self):
         """Test _params_hash function"""
-        from backend.services.performance_service import _params_hash
+        from backend.src.apps.backtest.infrastructure.performance_service import _params_hash
 
         hash1 = _params_hash({"a": 1, "b": 2})
         hash2 = _params_hash({"b": 2, "a": 1})  # Same keys, different order
@@ -104,7 +104,7 @@ class TestPerformanceServiceMethods:
 
     def test_compute_report_empty_equity(self):
         """Test compute_report with empty equity curve"""
-        from backend.services.performance_service import PerformanceService
+        from backend.src.apps.backtest.infrastructure.performance_service import PerformanceService
 
         service = PerformanceService()
         body = PerformanceRequest(
@@ -117,7 +117,7 @@ class TestPerformanceServiceMethods:
 
     def test_compute_report_with_benchmark(self):
         """Test compute_report with benchmark data"""
-        from backend.services.performance_service import PerformanceService
+        from backend.src.apps.backtest.infrastructure.performance_service import PerformanceService
 
         service = PerformanceService()
         body = PerformanceRequest(
@@ -134,14 +134,14 @@ class TestPerformanceServiceMethods:
             ],
         )
 
-        with patch("backend.modules.pyfolio_integration.compute_performance_report") as mock_report:
+        with patch("backend.src.apps.backtest.infrastructure.pyfolio_integration.compute_performance_report") as mock_report:
             mock_report.return_value = {"summary": {"total_return": 0.02}}
             result = service.compute_report(body)
             assert "summary" in result
 
     def test_compute_rolling_empty_equity(self):
         """Test compute_rolling with empty equity curve"""
-        from backend.services.performance_service import PerformanceService
+        from backend.src.apps.backtest.infrastructure.performance_service import PerformanceService
 
         service = PerformanceService()
         body = RollingMetricsRequest(
@@ -154,7 +154,7 @@ class TestPerformanceServiceMethods:
 
     def test_compute_rolling_success(self):
         """Test compute_rolling with valid data"""
-        from backend.services.performance_service import PerformanceService
+        from backend.src.apps.backtest.infrastructure.performance_service import PerformanceService
 
         service = PerformanceService()
         body = RollingMetricsRequest(
@@ -167,14 +167,14 @@ class TestPerformanceServiceMethods:
             window=20,
         )
 
-        with patch("backend.modules.pyfolio_integration.compute_rolling_metrics") as mock_metrics:
+        with patch("backend.src.apps.backtest.infrastructure.pyfolio_integration.compute_rolling_metrics") as mock_metrics:
             mock_metrics.return_value = {"rolling_sharpe": 1.5}
             result = service.compute_rolling(body)
             assert "rolling_sharpe" in result
 
     def test_compute_factor_exposure_empty(self):
         """Test compute_factor_exposure with empty equity"""
-        from backend.services.performance_service import PerformanceService
+        from backend.src.apps.backtest.infrastructure.performance_service import PerformanceService
 
         service = PerformanceService()
         body = FactorExposureRequest(
@@ -187,7 +187,7 @@ class TestPerformanceServiceMethods:
 
     def test_compute_factor_exposure_success(self):
         """Test compute_factor_exposure with valid data"""
-        from backend.services.performance_service import PerformanceService
+        from backend.src.apps.backtest.infrastructure.performance_service import PerformanceService
 
         service = PerformanceService()
         body = FactorExposureRequest(
@@ -200,14 +200,14 @@ class TestPerformanceServiceMethods:
             rolling_window=20,
         )
 
-        with patch("backend.modules.pyfolio_integration.compute_factor_exposure") as mock_exposure:
+        with patch("backend.src.apps.backtest.infrastructure.pyfolio_integration.compute_factor_exposure") as mock_exposure:
             mock_exposure.return_value = {"factor_exposures": {}}
             result = service.compute_factor_exposure(body)
             assert "factor_exposures" in result or isinstance(result, dict)
 
     def test_compute_capacity_success(self):
         """Test compute_capacity with valid data"""
-        from backend.services.performance_service import PerformanceService
+        from backend.src.apps.backtest.infrastructure.performance_service import PerformanceService
 
         service = PerformanceService()
         body = AdvancedAttributionRequest(
@@ -218,7 +218,7 @@ class TestPerformanceServiceMethods:
             initial_capital=100000.0,
         )
 
-        with patch("backend.modules.pyfolio_integration.compute_capacity_analysis") as mock_capacity:
+        with patch("backend.src.apps.backtest.infrastructure.pyfolio_integration.compute_capacity_analysis") as mock_capacity:
             mock_capacity.return_value = {"capacity": 1000000, "absorption": 0.8}
             result = service.compute_capacity(body)
             assert "capacity" in result
@@ -226,7 +226,7 @@ class TestPerformanceServiceMethods:
 
     def test_compute_round_trip_success(self):
         """Test compute_round_trip with valid data"""
-        from backend.services.performance_service import PerformanceService
+        from backend.src.apps.backtest.infrastructure.performance_service import PerformanceService
 
         service = PerformanceService()
         body = AdvancedAttributionRequest(
@@ -247,14 +247,14 @@ class TestPerformanceServiceMethods:
             ],
         )
 
-        with patch("backend.modules.pyfolio_integration.compute_round_trip_analysis") as mock_round_trip:
+        with patch("backend.src.apps.backtest.infrastructure.pyfolio_integration.compute_round_trip_analysis") as mock_round_trip:
             mock_round_trip.return_value = {"round_trips": []}
             result = service.compute_round_trip(body)
             assert "round_trips" in result or isinstance(result, dict)
 
     def test_compute_attribution_empty_equity(self):
         """Test compute_attribution with empty equity"""
-        from backend.services.performance_service import PerformanceService
+        from backend.src.apps.backtest.infrastructure.performance_service import PerformanceService
 
         service = PerformanceService()
         body = AdvancedAttributionRequest(
@@ -267,7 +267,7 @@ class TestPerformanceServiceMethods:
 
     def test_compute_attribution_success(self):
         """Test compute_attribution with valid data"""
-        from backend.services.performance_service import PerformanceService
+        from backend.src.apps.backtest.infrastructure.performance_service import PerformanceService
 
         service = PerformanceService()
         body = AdvancedAttributionRequest(
@@ -279,14 +279,14 @@ class TestPerformanceServiceMethods:
             initial_capital=100000.0,
         )
 
-        with patch("backend.modules.pyfolio_integration.compute_attribution_analysis") as mock_attr:
+        with patch("backend.src.apps.backtest.infrastructure.pyfolio_integration.compute_attribution_analysis") as mock_attr:
             mock_attr.return_value = {"attribution": {}}
             result = service.compute_attribution(body)
             assert "attribution" in result or isinstance(result, dict)
 
     def test_compute_metrics_only_empty(self):
         """Test compute_metrics_only with empty equity"""
-        from backend.services.performance_service import PerformanceService
+        from backend.src.apps.backtest.infrastructure.performance_service import PerformanceService
 
         service = PerformanceService()
         body = RollingMetricsRequest(
@@ -299,7 +299,7 @@ class TestPerformanceServiceMethods:
 
     def test_compute_metrics_only_success(self):
         """Test compute_metrics_only with valid data"""
-        from backend.services.performance_service import PerformanceService
+        from backend.src.apps.backtest.infrastructure.performance_service import PerformanceService
 
         service = PerformanceService()
         body = RollingMetricsRequest(
@@ -311,7 +311,7 @@ class TestPerformanceServiceMethods:
             initial_capital=100000.0,
         )
 
-        with patch("backend.modules.pyfolio_integration.compute_perf_stats") as mock_stats:
+        with patch("backend.src.apps.backtest.infrastructure.pyfolio_integration.compute_perf_stats") as mock_stats:
             mock_stats.return_value = {"total_return": 0.02, "sharpe": 1.5}
             result = service.compute_metrics_only(body)
             assert "total_return" in result or "sharpe" in result
@@ -319,8 +319,8 @@ class TestPerformanceServiceMethods:
     def test_get_performance_service_singleton(self):
         """Test get_performance_service returns singleton"""
         # Reset singleton
-        import backend.services.performance_service as module
-        from backend.services.performance_service import (
+        import backend.src.apps.backtest.infrastructure.performance_service as module
+        from backend.src.apps.backtest.infrastructure.performance_service import (
             get_performance_service,
         )
 

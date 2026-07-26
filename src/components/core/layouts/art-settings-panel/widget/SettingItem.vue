@@ -12,7 +12,7 @@
     <!-- 数字输入类型 -->
     <ElInputNumber
       v-else-if="config.type === 'input-number'"
-      :model-value="modelValue"
+      :model-value="(modelValue as number | null | undefined) ?? undefined"
       :min="config.min"
       :max="config.max"
       :step="config.step"
@@ -61,6 +61,9 @@
     config: SettingItemConfig
 
     modelValue: string | number | boolean | null | undefined
+
+    /** 数字类型专用值 */
+    modelNumberValue?: number | null
   }
 
   interface Emits {

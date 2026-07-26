@@ -14,14 +14,17 @@
 
 from __future__ import annotations
 
+import logging
 import sqlite3
 import sys
 from pathlib import Path
 
+logger = logging.getLogger(__name__)
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from backend.services.market_insight.history_table import (  # noqa: E402
+from backend.src.apps.market_insight.infrastructure.data_sources.history_table import (  # noqa: E402
     _LONG_TABLE_DDL,
     _get_market_insight_db_path,
     get_market_insight_source_config_public,
@@ -32,23 +35,23 @@ from backend.services.market_insight.history_table import (  # noqa: E402
 def main() -> int:
     db_path = _get_market_insight_db_path()
     if not db_path.exists():
-        print(f"[ERR] DB 不存在: {db_path}")
+        logger.info(f"[ERR] DB 不存在: {db_path}")
         return 1
-    print(f"[INFO] DB: {db_path}")
+    logger.info(f"[INFO] DB: {db_path}")
 
     src = get_market_insight_source_config_public()
     excel_path = src.get("excel_path") or ""
     if not excel_path or not Path(excel_path).exists():
-        print(f"[ERR] Excel 路径无效: {excel_path!r}")
+        logger.info(f"[ERR] Excel 路径无效: {excel_path!r}")
         return 1
-    print(f"[INFO] Excel: {excel_path}")
+    logger.info(f"[INFO] Excel: {excel_path}")
 
     # 1. 重建表：保留 mofcom/huiyi，丢掉 customs（按 4 段结构重写）
     with sqlite3.connect(db_path, timeout=30) as conn:
         # 检查旧表结构是否有 trade_mode 列
         cols = {row[1] for row in conn.execute("PRAGMA table_info(market_import_monthly)").fetchall()}
         has_trade_mode = "trade_mode" in cols
-        print(f"[INFO] 旧表是否含 trade_mode 列: {has_trade_mode}")
+        logger.info(f"[INFO] 旧表是否含 trade_mode 列: {has_trade_mode}")
 
         # 备份 mofcom/huiyi 行
         keep_sources = ("mofcom", "huiyi")
@@ -68,12 +71,12 @@ def main() -> int:
                    FROM market_import_monthly WHERE source IN (?, ?)""",
                 keep_sources,
             ).fetchall()
-        print(f"[STEP] 保留 mofcom/huiyi 行: {len(kept_rows)}")
+        logger.info(f"[STEP] 保留 mofcom/huiyi 行: {len(kept_rows)}")
 
         # Drop 旧表 + 用新 DDL 重建
         conn.execute("DROP TABLE IF EXISTS market_import_monthly")
         conn.executescript(_LONG_TABLE_DDL)
-        print("[STEP] 已 DROP + 重建 market_import_monthly (含 trade_mode 字段)")
+        logger.info("[STEP] 已 DROP + 重建 market_import_monthly (含 trade_mode 字段)")
 
         # 写回 mofcom/huiyi
         if kept_rows:
@@ -85,16 +88,16 @@ def main() -> int:
                 kept_rows,
             )
         conn.commit()
-        print(f"[STEP] 已写回 mofcom/huiyi: {len(kept_rows)} 行")
+        logger.info(f"[STEP] 已写回 mofcom/huiyi: {len(kept_rows)} 行")
 
     # 2. 重新同步（customs 用新解析逻辑）
-    print("[STEP] 重新 sync …")
+    logger.info("[STEP] 重新 sync …")
     result = sync_market_insight_excel_to_sqlite(Path(excel_path))
-    print(f"[STEP] 同步完成: {result.get('synced_rows', {})}")
+    logger.info(f"[STEP] 同步完成: {result.get('synced_rows', {})}")
 
     # 3. 验证：按 4 类维度统计
     with sqlite3.connect(db_path, timeout=30) as conn:
-        print("\n[VERIFY] customs region_scope × metric 分布:")
+        logger.info("\n[VERIFY] customs region_scope × metric 分布:")
         for row in conn.execute(
             """
             SELECT region_scope, metric_name, COUNT(*) AS n
@@ -104,9 +107,9 @@ def main() -> int:
             ORDER BY region_scope, metric_name
             """
         ).fetchall():
-            print(f"  {row[0]:<10} {row[1]:<6} {row[2]} 行")
+            logger.info(f"  {row[0]:<10} {row[1]:<6} {row[2]} 行")
 
-        print("\n[VERIFY] 8 位 HS × 贸易方式 组合（4 段 trade_mode）:")
+        logger.info("\n[VERIFY] 8 位 HS × 贸易方式 组合（4 段 trade_mode）:")
         for row in conn.execute(
             """
             SELECT product_category, trade_mode, metric_name, COUNT(*) AS n
@@ -116,9 +119,9 @@ def main() -> int:
             ORDER BY product_category, trade_mode
             """
         ).fetchall()[:30]:
-            print(f"  {row[0]} | {row[1]:<22} {row[2]:<6} {row[3]} 行")
+            logger.info(f"  {row[0]} | {row[1]:<22} {row[2]:<6} {row[3]} 行")
 
-        print("\n[VERIFY] 分省份（鲜或冷的去骨牛肉, 进口数量, 2024-12）:")
+        logger.info("\n[VERIFY] 分省份（鲜或冷的去骨牛肉, 进口数量, 2024-12）:")
         for row in conn.execute(
             """
             SELECT date, region_name, value, unit
@@ -131,14 +134,14 @@ def main() -> int:
             ORDER BY value DESC
             """
         ).fetchall():
-            print(f"  {row[0]} | {row[1]:<10} {row[2]:>15.2f} {row[3]}")
+            logger.info(f"  {row[0]} | {row[1]:<10} {row[2]:>15.2f} {row[3]}")
 
-    print("\n[DONE] customs 4 段重同步完成")
+    logger.info("\n[DONE] customs 4 段重同步完成")
 
     # 4. 导出每类样本行供后续对照
     import csv
 
-    # ROOT 指向 backend/，sample 写到 project root 的 database/data/market_insight_samples/
+    # ROOT 指向 backend/，sample 写到 project root 的 database/data/market_insight_samples/（运行时目录，非数据库）
     project_root = ROOT.parent
     samples_dir = project_root / "database" / "data" / "market_insight_samples"
     samples_dir.mkdir(parents=True, exist_ok=True)
@@ -197,7 +200,7 @@ def main() -> int:
                 """
             ).fetchall():
                 w.writerow(row)
-    print(f"[STEP] 样本已导出到 {samples_dir}")
+    logger.info(f"[STEP] 样本已导出到 {samples_dir}")
 
     return 0
 

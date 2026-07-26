@@ -1,5 +1,6 @@
 import { createRawApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
+import type { ApiResponse } from '@/types/api'
 
 const api = createRawApi(API_PREFIX.CATTLE_GLOBAL)
 
@@ -11,11 +12,11 @@ export interface USDAMarketPriceItem {
   price_yuan_per_kg: number
 }
 
-export interface USDAMarketPriceResponse {
+export interface USDAMarketPriceResponse extends ApiResponse<{
   year_range: { start: number; end: number }
   prices: USDAMarketPriceItem[]
   report_types: string[]
-}
+}> {}
 
 export function fetchUSDAMarketYears() {
   return api.get<number[]>('/usda-market-price/years')

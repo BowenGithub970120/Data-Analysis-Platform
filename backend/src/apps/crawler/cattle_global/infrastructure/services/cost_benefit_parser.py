@@ -17,6 +17,8 @@ import logging
 from dataclasses import dataclass, field
 from pathlib import Path
 
+logger = logging.getLogger(__name__)
+
 from backend.src.apps.crawler.cattle_global.infrastructure.services.cost_benefit_config import (
     get_indicator_by_col,
 )
@@ -65,7 +67,7 @@ class CostBenefitParser:
         parser = CostBenefitParser()
         result = parser.parse(Path("data.xlsx"))
         for row in result.rows:
-            print(row.indicator_name, row.year, row.value)
+            logger.info(row.indicator_name, row.year, row.value)
     """
 
     def parse(self, file_path: Path) -> ParseResult:

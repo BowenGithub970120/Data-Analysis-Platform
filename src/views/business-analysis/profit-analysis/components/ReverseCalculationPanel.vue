@@ -135,7 +135,7 @@
                       <div>• 银行费用（电汇费、手续费等）</div>
                       <div>• 清关费用（报关费、商检费等）</div>
                       <div>• 滞纳金（如有）</div>
-                      <div style="margin-top: 8px; color: #909399">
+                      <div style="margin-top: 8px; color: var(--el-text-color-secondary)">
                         收益 = 客户其他费用 - 实际成本
                       </div>
                     </div>
@@ -283,9 +283,9 @@
                       <div>• 银行费用：电汇费、手续费等</div>
                       <div>• 清关费用：报关费、商检费等</div>
                       <div>• 滞纳金：如有延期产生的费用</div>
-                      <div style="padding-top: 8px; margin-top: 8px; border-top: 1px solid #eee">
+                      <div style="padding-top: 8px; margin-top: 8px; border-top: 1px solid var(--el-border-color-lighter)">
                         <div style="color: var(--art-success)">收益计算：</div>
-                        <div style="font-size: 12px; color: #909399">
+                        <div style="font-size: 12px; color: var(--el-text-color-secondary)">
                           客户其他费用 - (银行费用成本 + 清关费用成本)
                         </div>
                       </div>
@@ -534,7 +534,7 @@
 
       .variable-item {
         padding: 16px;
-        background: white;
+        background: var(--el-bg-color);
         border: 2px solid var(--el-border-color);
         border-radius: 8px;
         transition: all 0.3s;

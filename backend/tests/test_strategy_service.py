@@ -2,7 +2,7 @@
 
 from unittest.mock import MagicMock
 
-from backend.services.strategy_service import StrategyService
+from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
 
 
 class TestStrategyService:

@@ -41,10 +41,10 @@
             ><span class="legend-dot" style="background: var(--art-error)"></span> VaR / CVaR</div
           >
           <div class="legend-item"
-            ><span class="legend-dot" style="background: #f59e0b"></span> 波动率</div
+            ><span class="legend-dot" style="background: var(--art-warning)"></span> 波动率</div
           >
           <div class="legend-item"
-            ><span class="legend-dot" style="background: #8b5cf6"></span> Beta</div
+            ><span class="legend-dot" style="background: var(--art-purple, #8b5cf6)"></span> Beta</div
           >
         </div>
       </aside>
@@ -119,7 +119,7 @@
                 class="factor-fill"
                 :style="{
                   width: Math.min(100, riskMetrics.volatility * 500) + '%',
-                  background: '#f59e0b'
+                  background: 'var(--art-warning)'
                 }"
               ></div>
             </div>
@@ -145,7 +145,7 @@
                 class="factor-fill"
                 :style="{
                   width: Math.min(100, riskMetrics.tailRatio * 50) + '%',
-                  background: '#8b5cf6'
+                  background: 'var(--art-purple, #8b5cf6)'
                 }"
               ></div>
             </div>
@@ -162,7 +162,7 @@
         <div class="advice-header">
           <i class="ri-links-line"></i>
           <span>基准对比解读</span>
-          <span class="advice-hint" style="margin-left: auto; font-size: 11px; color: #94a3b8"
+          <span class="advice-hint" style="margin-left: auto; font-size: 11px; color: var(--text-muted)"
             >Alpha = 年化超额收益 · Beta = 市场敏感度</span
           >
         </div>

@@ -124,8 +124,6 @@ class CattleGlobalDomainService:
             try:
                 cb(source_name, status, message)
             except Exception:
-                logger.exception("Unexpected error in services")
-
                 logger.warning("Progress callback failed for %s", source_name, exc_info=True)
 
     # ━━━ 并发控制 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -388,7 +386,7 @@ class CattleGlobalDomainService:
                     try:
                         progress_callback(name, "running", f"Starting {name}")
                     except Exception:
-                        pass
+                        logger.warning("Progress callback (running) failed for %s", name, exc_info=True)
                 task = await self.fetch_source(name, full_refresh=full_refresh)
                 if progress_callback:
                     status = "completed" if task.status == FetchStatus.COMPLETED else "failed"
@@ -396,7 +394,7 @@ class CattleGlobalDomainService:
                     try:
                         progress_callback(name, status, msg)
                     except Exception:
-                        pass
+                        logger.warning("Progress callback (status) failed for %s", name, exc_info=True)
                 return task
 
         # 并行执行，但不使用 asyncio.gather 直接 await（允许部分失败）
@@ -414,7 +412,7 @@ class CattleGlobalDomainService:
                     try:
                         progress_callback(name, "failed", str(exc))
                     except Exception:
-                        pass
+                        logger.warning("Progress callback (failed) failed for %s", name, exc_info=True)
                 # 创建一个失败的 FetchTask
                 failed_task = FetchTask(
                     task_id=f"{name}:error:{uuid.uuid4().hex[:8]}",

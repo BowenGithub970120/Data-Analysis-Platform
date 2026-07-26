@@ -12,15 +12,15 @@
 
 import pytest
 
-from backend.modules.paper_trade_engine.matching_engine import MatchingEngine
-from backend.modules.paper_trade_engine.order_manager import (
+from backend.src.apps.trading.infrastructure.paper_trade_engine.matching_engine import MatchingEngine
+from backend.src.apps.trading.infrastructure.paper_trade_engine.order_manager import (
     Order,
     OrderManager,
     OrderSide,
     OrderStatus,
     OrderType,
 )
-from backend.modules.paper_trade_engine.portfolio_manager import (
+from backend.src.apps.trading.infrastructure.paper_trade_engine.portfolio_manager import (
     PortfolioManager,
     Position,
 )
@@ -424,7 +424,7 @@ class TestMatchingEngine:
 
     @pytest.mark.skip(reason="Mock对象与比较运算符不兼容")
     def test_estimate_prev_close(self, matching_engine):
-        from backend.modules.paper_trade_engine.order_manager import Order
+        from backend.src.apps.trading.infrastructure.paper_trade_engine.order_manager import Order
 
         order = Order(
             symbol="000001.SZ",
@@ -436,7 +436,7 @@ class TestMatchingEngine:
         assert result == 10.0
 
     def test_is_price_limit_blocked_non_a_share(self, matching_engine):
-        from backend.modules.paper_trade_engine.order_manager import Order
+        from backend.src.apps.trading.infrastructure.paper_trade_engine.order_manager import Order
 
         order = Order(
             symbol="AAPL",
@@ -448,7 +448,7 @@ class TestMatchingEngine:
 
     @pytest.mark.skip(reason="Mock对象与比较运算符不兼容")
     def test_is_price_limit_blocked_a_share_upper(self, matching_engine):
-        from backend.modules.paper_trade_engine.order_manager import Order
+        from backend.src.apps.trading.infrastructure.paper_trade_engine.order_manager import Order
 
         order = Order(
             symbol="000001.SZ",
@@ -460,7 +460,7 @@ class TestMatchingEngine:
         assert matching_engine._is_price_limit_blocked(order, 11.0, 13.0) is True
 
     def test_is_price_limit_blocked_a_share_normal(self, matching_engine):
-        from backend.modules.paper_trade_engine.order_manager import Order
+        from backend.src.apps.trading.infrastructure.paper_trade_engine.order_manager import Order
 
         order = Order(
             symbol="000001.SZ",

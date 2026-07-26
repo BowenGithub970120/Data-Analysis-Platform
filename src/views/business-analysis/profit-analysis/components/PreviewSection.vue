@@ -484,7 +484,7 @@
 
   .preview-card {
     padding: 20px;
-    background: white;
+    background: var(--el-bg-color);
     border-radius: 8px;
     box-shadow: var(--shadow-sm);
     transition: all 0.3s ease;

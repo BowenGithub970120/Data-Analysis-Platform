@@ -20,47 +20,12 @@ from strategy_double_sevens import DoubleSevensStrategy
 BASE_DIR = Path(__file__).resolve().parent
 
 
-def load_config():
-    """Load configuration from config.yaml.
 
-    Returns:
-        dict: Configuration dictionary containing strategy parameters
-            and backtest settings.
-    """
-    config_path = BASE_DIR / 'config.yaml'
-    with open(config_path, 'r', encoding='utf-8') as f:
-        return yaml.safe_load(f)
+import sys
 
-
-def resolve_data_path(filename: str) -> Path:
-    """Locate data files based on the script's directory.
-
-    This function searches for data files in multiple common locations relative
-    to the script's directory, including the script directory, parent directory,
-    and 'datas' subdirectories.
-
-    Args:
-        filename: Name of the data file to locate (e.g., 'orcl-1995-2014.txt').
-
-    Returns:
-        Path object pointing to the located data file.
-
-    Raises:
-        FileNotFoundError: If the data file cannot be found in any of the
-            search paths. The error message includes the filename being searched for.
-    """
-    search_paths = [
-        BASE_DIR / filename,
-        BASE_DIR.parent / filename,
-        BASE_DIR / "datas" / filename,
-        BASE_DIR.parent / "datas" / filename,
-    BASE_DIR.parent.parent / "datas" / filename,  # Add repository root datas folder
-    ]
-    for p in search_paths:
-        if p.exists():
-            return p
-    raise FileNotFoundError(f"Cannot find data file: {filename}")
-
+# Shared utilities (replaces ~100 lines of boilerplate)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from _shared import load_config, resolve_data_path, add_standard_analyzers, add_trade_logger, run_and_report
 
 def run():
     """Run the Double Sevens strategy backtest.
@@ -111,58 +76,19 @@ def run():
     cerebro.broker.setcash(config['backtest']['initial_cash'])
     cerebro.broker.setcommission(commission=config['backtest']['commission'])
 
-    # Add analyzers
-    cerebro.addanalyzer(bt.analyzers.SharpeRatio, _name='sharpe', riskfreerate=0.0)
-    cerebro.addanalyzer(bt.analyzers.Returns, _name='returns')
-    cerebro.addanalyzer(bt.analyzers.DrawDown, _name='drawdown')
-    cerebro.addanalyzer(bt.analyzers.TradeAnalyzer, _name='trades')
+    add_standard_analyzers(cerebro, prefix="", add_total_value=False)
 
-    # Logging configuration
-    log_dir = os.path.join(os.path.dirname(__file__), 'logs')
-    cerebro.addobserver(
-        bt.observers.TradeLogger,
-        log_orders=True,
-        log_trades=True,
-        log_positions=True,
-        log_data=True,
-        log_indicators=True,       # Include strategy indicators in data log
-        log_dir=log_dir,
-        log_file_enabled=True,
-        file_format='log',         # Default log (tab-separated), 'csv' also available
-        # MySQL disabled by default - uncomment to enable
-        # mysql_enabled=True,
-        # mysql_host='localhost',
-        # mysql_port=3306,
-        # mysql_user='root',
-        # mysql_password='your_password',
-        # mysql_database='backtrder_web',
-        # mysql_table_prefix='bt',
-    )
+    add_trade_logger(cerebro)
 
-    results = cerebro.run()
-    strat = results[0]
 
-    # Get analysis results
-    sharpe_ratio = strat.analyzers.sharpe.get_analysis().get('sharperatio', None)
-    annual_return = strat.analyzers.returns.get_analysis().get('rnorm', 0)
-    max_drawdown = strat.analyzers.drawdown.get_analysis().get('max', {}).get('drawdown', 0)
-    trade_analysis = strat.analyzers.trades.get_analysis()
-    total_trades = trade_analysis.get('total', {}).get('total', 0)
-    final_value = cerebro.broker.getvalue()
-
-    print("=" * 50)
-    print("Double Sevens Strategy Backtest Results:")
-    print(f"  bar_num: {strat.bar_num}")
-    print(f"  buy_count: {strat.buy_count}")
-    print(f"  sell_count: {strat.sell_count}")
-    print(f"  sharpe_ratio: {sharpe_ratio}")
-    print(f"  annual_return: {annual_return}")
-    print(f"  max_drawdown: {max_drawdown}")
-    print(f"  total_trades: {total_trades}")
-    print(f"  final_value: {final_value:.2f}")
-    print("=" * 50)
-
-    # final_value tolerance: 0.01, other metrics tolerance: 1e-6
+    # Run backtest and get results
+    results = run_and_report(cerebro, prefix="", rnorm_key="rnorm")
+    strat = results["strat"]
+    sharpe_ratio = results["sharpe_ratio"]
+    annual_return = results["annual_return"]
+    max_drawdown = results["max_drawdown"]
+    total_trades = results["total_trades"]
+    final_value = results["final_value"]
     assert strat.bar_num == 2317, f"Expected bar_num=2317, got {strat.bar_num}"
     assert abs(final_value - 100090.36) < 0.01, f"Expected final_value=100090.36, got {final_value}"
     assert abs(sharpe_ratio - (0.19450685966492476)) < 1e-6, f"Expected sharpe_ratio=0.0, got {sharpe_ratio}"

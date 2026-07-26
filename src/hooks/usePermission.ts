@@ -8,7 +8,7 @@
 import { computed } from 'vue'
 import type { DirectiveBinding } from 'vue'
 import { useSupabase } from '@/hooks/core/useSupabase'
-import { getSession as getAuthSession } from '@/services/auth/authService'
+import { getSession as getAuthSession } from '@/services/auth/auth-service'
 import { RoleCode, isSuperAdmin, isAdmin, hasRole, hasPermission } from '@/config/supabase.config'
 import type { AppUser, Role, Menu } from '@/types/supabase'
 

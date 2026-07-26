@@ -108,9 +108,10 @@ class TestFactorStrategyBridge:
             factor_name="VOLATILITY",
             stock_codes=["000001.SZ"],
         )
-        # 不应抛出异常
-        bridge.handle_factor_calculated(event)
-        assert True  # 验证无异常
+        # 不应抛出异常，且 bridge 实例完好
+        result = bridge.handle_factor_calculated(event)
+        # 无策略时结果应为空
+        assert result is None or result == []
 
     def test_no_candidates_for_live_strategies(self, strategy_repo, bridge):
         """测试实盘中的策略不接收新因子"""

@@ -92,7 +92,7 @@
 
 <script setup lang="ts">
   import { computed } from 'vue'
-  import type { EngineStrategyMeta } from '@/constants/engineStrategies'
+  import type { EngineStrategyMeta } from '@/constants/engine-strategies'
   import type { EngineLibraryEntry } from '../composables/useStrategyLibrary'
   import type { useStrategyLibrary } from '../composables/useStrategyLibrary'
 

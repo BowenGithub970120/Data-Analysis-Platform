@@ -9,6 +9,7 @@ import { authFetch } from '@/utils/http/auth-fetch'
 import { createSSEStream, type SSEStreamController } from '@/utils/sse-stream'
 import { API_PREFIX } from '@/config/app.config'
 import type { Trade } from '@/types/quant-trade'
+import type { ApiResponse } from '@/types/api'
 
 export interface Strategy {
   id: string
@@ -169,6 +170,23 @@ export interface StrategySpecificParams {
 
   /** 执行模式 */
   execution_mode?: 'default' | 'cheat_on_open' | 'cheat_on_close'
+
+  /** 手续费模板相关数值参数（el-input-number v-model 需要显式 number 类型） */
+  stamp_duty?: number
+  min_commission?: number
+  futures_fee_mode?: 'value' | 'fixed'
+  futures_fee_per_lot?: number
+  commission_template?: 'stock_a_share' | 'futures_value' | 'futures_fixed' | 'custom'
+
+  /** 期货/期权参数 */
+  margin_ratio?: number
+  contract_multiplier?: number
+  option_type?: 'call' | 'put'
+  expiry_date?: string
+  strike_price?: number
+  risk_free_rate?: number
+  obs_window?: number
+  noon_obs_window?: number
 
   /** 允许额外参数传递 */
   [key: string]: string | number | boolean | undefined

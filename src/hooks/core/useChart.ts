@@ -1,4 +1,3 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * useChart - ECharts 图表管理
  *
@@ -88,6 +87,9 @@ export function useChart(options: UseChartOptions = {}) {
   const settingStore = useSettingStore()
   const { isDark, menuOpen, menuType } = storeToRefs(settingStore)
 
+  // 安全获取 isDark 值（storeToRefs 返回值可能为 undefined）
+  const isDarkValue = (): boolean => isDark?.value ?? false
+
   const chartRef = ref<HTMLElement>()
   let chart: echarts.ECharts | null = null
   let intersectionObserver: IntersectionObserver | null = null
@@ -147,8 +149,9 @@ export function useChart(options: UseChartOptions = {}) {
   let menuTypeStopHandle: (() => void) | null = null
 
   const setupMenuWatchers = () => {
-    menuOpenStopHandle = watch(menuOpen, () => multiDelayResize(RESIZE_DELAYS))
-    menuTypeStopHandle = watch(menuType, () => {
+    if (!menuOpen || !menuType) return
+    menuOpenStopHandle = watch(menuOpen as ReturnType<typeof ref>, () => multiDelayResize(RESIZE_DELAYS))
+    menuTypeStopHandle = watch(menuType as ReturnType<typeof ref>, () => {
       nextTick(requestAnimationResize)
       setTimeout(() => multiDelayResize(MENU_RESIZE_DELAYS), 0)
     })
@@ -165,8 +168,8 @@ export function useChart(options: UseChartOptions = {}) {
   let themeStopHandle: (() => void) | null = null
 
   const setupThemeWatcher = () => {
-    if (autoTheme) {
-      themeStopHandle = watch(isDark, () => {
+    if (autoTheme && isDark) {
+      themeStopHandle = watch(isDark as ReturnType<typeof ref>, () => {
         // 更新空状态样式
         emptyStateManager.updateStyle()
 
@@ -207,25 +210,25 @@ export function useChart(options: UseChartOptions = {}) {
     axisLine: null,
     splitLine: null,
     axisLabel: null,
-    lastDarkValue: isDark.value
+    lastDarkValue: isDarkValue()
   }
 
   const clearStyleCache = () => {
     styleCache.axisLine = null
     styleCache.splitLine = null
     styleCache.axisLabel = null
-    styleCache.lastDarkValue = isDark.value
+    styleCache.lastDarkValue = isDarkValue()
   }
 
   // 坐标轴线样式
   const getAxisLineStyle = (show: boolean = true) => {
-    if (styleCache.lastDarkValue !== isDark.value) {
+    if (styleCache.lastDarkValue !== isDarkValue()) {
       clearStyleCache()
     }
     if (!styleCache.axisLine) {
       styleCache.axisLine = {
         show,
-        lineStyle: createLineStyle(isDark.value ? '#444' : '#EDEDED')
+        lineStyle: createLineStyle(isDarkValue() ? '#444' : '#EDEDED')
       }
     }
     return styleCache.axisLine
@@ -233,13 +236,13 @@ export function useChart(options: UseChartOptions = {}) {
 
   // 分割线样式
   const getSplitLineStyle = (show: boolean = true) => {
-    if (styleCache.lastDarkValue !== isDark.value) {
+    if (styleCache.lastDarkValue !== isDarkValue()) {
       clearStyleCache()
     }
     if (!styleCache.splitLine) {
       styleCache.splitLine = {
         show,
-        lineStyle: createLineStyle(isDark.value ? '#444' : '#EDEDED', 1, 'dashed')
+        lineStyle: createLineStyle(isDarkValue() ? '#444' : '#EDEDED', 1, 'dashed')
       }
     }
     return styleCache.splitLine
@@ -247,7 +250,7 @@ export function useChart(options: UseChartOptions = {}) {
 
   // 坐标轴标签样式
   const getAxisLabelStyle = (show: boolean = true) => {
-    if (styleCache.lastDarkValue !== isDark.value) {
+    if (styleCache.lastDarkValue !== isDarkValue()) {
       clearStyleCache()
     }
     if (!styleCache.axisLabel) {
@@ -279,11 +282,11 @@ export function useChart(options: UseChartOptions = {}) {
     customOptions: Record<string, unknown> = {}
   ) => ({
     trigger,
-    backgroundColor: isDark.value ? 'rgba(0, 0, 0, 0.8)' : 'rgba(255, 255, 255, 0.9)',
-    borderColor: isDark.value ? '#333' : '#ddd',
+    backgroundColor: isDarkValue() ? 'rgba(0, 0, 0, 0.8)' : 'rgba(255, 255, 255, 0.9)',
+    borderColor: isDarkValue() ? '#333' : '#ddd',
     borderWidth: 1,
     textStyle: {
-      color: isDark.value ? '#fff' : '#333'
+      color: isDarkValue() ? '#fff' : '#333'
     },
     ...customOptions
   })
@@ -295,7 +298,7 @@ export function useChart(options: UseChartOptions = {}) {
   ) => {
     const baseConfig = {
       textStyle: {
-        color: isDark.value ? '#fff' : '#333'
+        color: isDarkValue() ? '#fff' : '#333'
       },
       itemWidth: 12,
       itemHeight: 12,
@@ -496,7 +499,7 @@ export function useChart(options: UseChartOptions = {}) {
         align-items: center;
         justify-content: center;
         font-size: 12px;
-        color: ${isDark.value ? '#555555' : '#B3B2B2'};
+        color: ${isDarkValue() ? '#555555' : '#B3B2B2'};
         background: transparent;
         z-index: 10;
       `
@@ -522,7 +525,7 @@ export function useChart(options: UseChartOptions = {}) {
 
     updateStyle: () => {
       if (emptyStateDiv) {
-        emptyStateDiv.style.color = isDark.value ? '#666' : '#999'
+        emptyStateDiv.style.color = isDarkValue() ? '#666' : '#999'
       }
     }
   }
@@ -750,7 +753,7 @@ export function useChartComponent<T extends BaseChartProps>(options: UseChartCom
     }
 
     // 监听主题变化
-    const themeStopHandle = watch(isDark, () => {
+    const themeStopHandle = watch(isDark as ReturnType<typeof ref>, () => {
       emptyStateManager.updateStyle()
       updateChart()
     })

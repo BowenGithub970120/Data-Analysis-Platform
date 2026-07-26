@@ -19,7 +19,7 @@ from backend.models.profit import (
     PerformanceRequest,
     RollingMetricsRequest,
 )
-from backend.services.performance_service import PerformanceService, get_performance_service
+from backend.src.apps.backtest.infrastructure.performance_service import PerformanceService, get_performance_service
 
 logger = logging.getLogger(__name__)
 

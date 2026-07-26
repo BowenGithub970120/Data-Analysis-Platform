@@ -1,4 +1,5 @@
 import { authFetch } from '@/utils/http/auth-fetch'
+import type { ApiResponse } from '@/types/api'
 import type {
   CGDDDTableStatus,
   CGDDDSourceStatus,
@@ -79,10 +80,10 @@ export async function fetchCGDDDJSON<T>(path: string, options?: RequestInit): Pr
       detail = await res.text().catch(() => '')
     }
     const err = new Error(`[cg-ddd-api] ${res.status} ${path}: ${detail}`) as Error & {
-      response: { data: Record<string, unknown> }
+      response: ApiResponse<Record<string, unknown>>
       status: number
     }
-    err.response = { data }
+    err.response = { code: res.status, message: detail, data }
     err.status = res.status
     throw err
   }
@@ -185,17 +186,17 @@ export function createCGProgressWS(
         onProgress(msg as CGDDDWSMessage)
       }
     } catch (e) {
-      console.error('[CG WS] 消息解析失败:', e)
+      if (import.meta.env.DEV) console.error('[CG WS] 消息解析失败:', e)
     }
   }
 
   ws.onerror = (event: Event) => {
-    console.error('[CG WS] 连接错误:', event)
+    if (import.meta.env.DEV) console.error('[CG WS] 连接错误:', event)
     onError?.(event)
   }
 
   ws.onclose = (event: CloseEvent) => {
-    console.log('[CG WS] 连接关闭:', event.code, event.reason)
+    if (import.meta.env.DEV) console.log('[CG WS] 连接关闭:', event.code, event.reason)
     onClose?.(event)
   }
 

@@ -1,7 +1,7 @@
 import sqlite3
 from pathlib import Path
 
-DB = Path(__file__).resolve().parent.parent.parent / "database/data/market_insight.db"
+DB = Path(__file__).resolve().parent.parent.parent / "data/app/market_insight.db"
 conn = sqlite3.connect(DB)
 cur = conn.cursor()
 cur.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")

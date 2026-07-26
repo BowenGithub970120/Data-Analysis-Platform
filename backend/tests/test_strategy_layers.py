@@ -19,7 +19,7 @@ from backend.repositories.strategy_repository import (
     StrategyVersionRepository,
     _normalize_asset_class,
 )
-from backend.services.strategy_service import StrategyService
+from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
 
 
 class TestStrategyModels:
@@ -200,7 +200,7 @@ class TestStrategyServiceCRUD:
         strategy_repo.list_strategies.return_value = ([], 0)
         service = StrategyService(strategy_repo, version_repo)
 
-        with patch("backend.services.strategy_service.SessionLocal") as mock_session:
+        with patch("backend.src.apps.strategies.infrastructure.strategy_service.SessionLocal") as mock_session:
             mock_db = MagicMock()
             mock_session.return_value.__enter__.return_value = mock_db
 
@@ -216,7 +216,7 @@ class TestStrategyServiceCRUD:
         strategy_repo.get_by_id.return_value = None
         service = StrategyService(strategy_repo, version_repo)
 
-        with patch("backend.services.strategy_service.SessionLocal") as mock_session:
+        with patch("backend.src.apps.strategies.infrastructure.strategy_service.SessionLocal") as mock_session:
             mock_db = MagicMock()
             mock_session.return_value.__enter__.return_value = mock_db
 

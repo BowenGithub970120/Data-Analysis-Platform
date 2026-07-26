@@ -195,7 +195,7 @@
     &__title {
       font-size: 13px;
       font-weight: 600;
-      color: #303133;
+      color: var(--el-text-color-primary);
       white-space: nowrap;
     }
 
@@ -244,14 +244,14 @@
     .param-label {
       width: 80px;
       font-size: 13px;
-      color: #606266;
+      color: var(--el-text-color-regular);
       white-space: nowrap;
     }
 
     .param-hint {
       margin-left: 8px;
       font-size: 12px;
-      color: #909399;
+      color: var(--el-text-color-secondary);
     }
   }
 </style>

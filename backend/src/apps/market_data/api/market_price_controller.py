@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
 from backend.core.auth import get_current_user
-from backend.services.market.market_price_service import (
+from backend.src.apps.market_data.infrastructure.market.market_price_service import (
     batch_delete_prices,
     delete_price,
     get_distinct_all,
@@ -27,8 +27,10 @@ from backend.services.market.market_price_service import (
 
 logger = logging.getLogger(__name__)
 
+from backend.src.apps import ROUTER_PREFIX
+
 market_price_router = APIRouter(
-    prefix="/api/v1/market-data/prices", tags=["综合价格数据"], dependencies=[Depends(get_current_user)]
+    prefix=f"{ROUTER_PREFIX}/market-data/prices", tags=["综合价格数据"], dependencies=[Depends(get_current_user)]
 )
 
 

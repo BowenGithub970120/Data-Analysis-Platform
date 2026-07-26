@@ -36,7 +36,7 @@ class APSchedulerEngine:
             timezone="Asia/Shanghai",
             job_defaults={
                 "coalesce": True,  # 合并错过的执行
-                "max_instances": 3,
+                "max_instances": 1,
                 "misfire_grace_time": 300,  # 5分钟容忍
             },
         )
@@ -359,6 +359,16 @@ def cleanup_old_data() -> str:
     except Exception as e:
         errors.append(f"pycache清理: {e}")
 
+    # 3. 清理旧日志
+    try:
+        from backend.core.logs import clean_old_logs
+
+        log_result = clean_old_logs(days=30)
+        deleted += log_result.get("system_deleted", 0) + log_result.get("api_deleted", 0) + log_result.get("audit_deleted", 0)
+        logger.info(f"日志清理完成: {log_result}")
+    except Exception as e:
+        errors.append(f"日志清理: {e}")
+
     msg = f"清理完成: 删除 {deleted} 条/目录"
     if errors:
         msg += f", 错误: {'; '.join(errors[:3])}"
@@ -411,21 +421,8 @@ def sync_external_data() -> str:
     logger.info("执行: 同步外部数据")
     results = []
 
-    try:
-        from backend.services.beef_data_service import BeefDataService
-
-        BeefDataService()
-        results.append("行情数据同步: OK")
-    except Exception as e:
-        results.append(f"行情数据同步: {e}")
-
-    try:
-        from backend.services.market_data_v2.service import MarketDataService
-
-        MarketDataService()
-        results.append("市场数据同步: OK")
-    except Exception as e:
-        results.append(f"市场数据同步: {e}")
+    # NOTE: beef_data_service 和 market_data_v2 模块已移除（2025-07-26）
+    # 对应的数据同步任务已迁移到 DDD 域内的 collector/scheduler
 
     logger.info(f"同步结果: {'; '.join(results)}")
     return "同步完成: " + "; ".join(results)
@@ -436,23 +433,34 @@ def backup_database() -> str:
     logger.info("执行: 数据库备份")
 
     try:
+        from backend.core.config import settings
+
         project_root = _get_project_root()
-        data_dir = project_root / "backend" / "db"
         backup_dir = project_root / "database" / "backups"
         backup_dir.mkdir(exist_ok=True)
 
         today = datetime.now().strftime("%Y%m%d")
         backups = []
 
-        for db_name in ["unified.db", "scheduler.db"]:
-            db_path = data_dir / db_name
-            if db_path.exists():
-                gz_path = backup_dir / f"{db_name.replace('.db', '')}_{today}.db.gz"
-                with open(db_path, "rb") as f_in:
-                    with gzip.open(gz_path, "wb", compresslevel=6) as f_out:
-                        shutil.copyfileobj(f_in, f_out)
-                backups.append(gz_path.name)
-                logger.info(f"已备份: {gz_path.name}")
+        # scheduler.db 在 DB_DIR_SCHEDULER 下
+        scheduler_db = settings.DB_DIR_SCHEDULER / "scheduler.db"
+        if scheduler_db.exists():
+            gz_path = backup_dir / f"scheduler_{today}.db.gz"
+            with open(scheduler_db, "rb") as f_in:
+                with gzip.open(gz_path, "wb", compresslevel=6) as f_out:
+                    shutil.copyfileobj(f_in, f_out)
+            backups.append(gz_path.name)
+            logger.info(f"已备份: {gz_path.name}")
+
+        # unified.db 在 DB_DIR_APP 下
+        unified_db = settings.DB_DIR_APP / "unified.db"
+        if unified_db.exists():
+            gz_path = backup_dir / f"unified_{today}.db.gz"
+            with open(unified_db, "rb") as f_in:
+                with gzip.open(gz_path, "wb", compresslevel=6) as f_out:
+                    shutil.copyfileobj(f_in, f_out)
+            backups.append(gz_path.name)
+            logger.info(f"已备份: {gz_path.name}")
 
         return f"备份完成: {len(backups)} 个数据库已压缩备份"
 

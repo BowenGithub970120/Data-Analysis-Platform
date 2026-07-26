@@ -2,8 +2,10 @@
 import os
 import sqlite3
 from datetime import datetime, timedelta
+from pathlib import Path
 
-DB_DIR = r"C:\Users\Scarcity\Desktop\Data-analysis\data\cattle_global"
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DB_DIR = PROJECT_ROOT / "data" / "cattle_global"
 NOW = datetime.now()
 ONE_YEAR_AGO = NOW - timedelta(days=365)
 TWO_YEARS_AGO = NOW - timedelta(days=730)

@@ -1,5 +1,5 @@
-"""
-测试 backend.modules.workflow_engine.base_node — 工作节点基类
+﻿"""
+测试 backend.src.apps.workflow.infrastructure.engine.base_node — 工作节点基类
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from unittest.mock import MagicMock
 import pytest
 from pydantic import BaseModel
 
-from backend.modules.workflow_engine.base_node import BaseWorkNode, NodeTimeoutError
+from backend.src.apps.workflow.infrastructure.engine.base_node import BaseWorkNode, NodeTimeoutError
 
 LoggerWrapper = BaseWorkNode.LoggerWrapper
 

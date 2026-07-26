@@ -20,7 +20,7 @@ from backend.models.logs import (
     OperationLogCreate,
     SystemLogCreate,
 )
-from backend.services.logs_service import LogsService, get_logs_service
+from backend.src.apps.monitor.infrastructure.logs_service import LogsService, get_logs_service
 
 logger = logging.getLogger(__name__)
 

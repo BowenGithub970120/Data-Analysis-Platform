@@ -108,6 +108,7 @@ async def fetch_nass_crop_progress(source_db_path: str) -> dict:
 
     conn = sqlite3.connect(source_db_path)
     conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA foreign_keys=ON")
 
     # 建表
     conn.execute("""
@@ -251,6 +252,7 @@ async def fetch_nass_pasture_condition(source_db_path: str) -> dict:
 
     conn = sqlite3.connect(source_db_path)
     conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA foreign_keys=ON")
 
     # 建表（幂等）
     conn.execute("""

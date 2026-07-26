@@ -62,11 +62,12 @@
     // 从 URL query 参数提取 uuid 和 token
     uuid.value = (route.query.uuid as string) || ''
 
-    // ⭐ Mooket APP 通过 URL 参数传递 token，存入 localStorage
+    // ⭐ Mooket APP 通过 URL 参数传递 token，存入 sessionStorage（避免 XSS 持久化泄露）
     const urlToken = (route.query.token as string) || ''
     if (urlToken) {
       token.value = urlToken
-      localStorage.setItem('MUJI_access_token', urlToken)
+      // 使用 sessionStorage 替代 localStorage：会话级别存储，页面关闭后自动清除
+      sessionStorage.setItem('MUJI_access_token', urlToken)
     }
 
     // 模拟处理延迟，然后显示成功
@@ -95,7 +96,7 @@
     max-width: 420px;
     padding: 48px 40px;
     text-align: center;
-    background: white;
+    background: var(--el-bg-color);
     border-radius: 16px;
     box-shadow: var(--shadow-xl);
   }
@@ -105,7 +106,7 @@
   }
 
   .status-icon.loading {
-    color: #409eff;
+    color: var(--el-color-primary);
   }
 
   .status-icon.success {
@@ -113,20 +114,20 @@
   }
 
   .status-icon.info {
-    color: #909399;
+    color: var(--el-text-color-secondary);
   }
 
   .title {
     margin: 0 0 12px;
     font-size: 24px;
     font-weight: 600;
-    color: #303133;
+    color: var(--el-text-color-primary);
   }
 
   .subtitle {
     margin: 0 0 24px;
     font-size: 14px;
-    color: #909399;
+    color: var(--el-text-color-secondary);
   }
 
   .uuid-info,
@@ -137,20 +138,24 @@
     padding: 10px 16px;
     margin-bottom: 12px;
     font-size: 13px;
-    background: #f5f7fa;
+    background: var(--art-gray-100);
     border-radius: 8px;
+
+    html.dark & {
+      background: var(--art-gray-300);
+    }
   }
 
   .label {
     flex-shrink: 0;
     font-weight: 500;
-    color: #909399;
+    color: var(--el-text-color-secondary);
   }
 
   .value {
     overflow: hidden;
     font-family: var(--font-mono);
-    color: #409eff;
+    color: var(--el-color-primary);
     text-overflow: ellipsis;
     word-break: break-all;
   }

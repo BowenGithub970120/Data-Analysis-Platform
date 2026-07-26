@@ -9,10 +9,20 @@ export function useSettingsState() {
 
   // 色弱模式初始化
   const initColorWeak = () => {
+    const el = document.getElementsByTagName('html')[0]
     if (settingStore.colorWeak) {
-      const el = document.getElementsByTagName('html')[0]
       setTimeout(() => {
         el.classList.add('color-weak')
+      }, 100)
+    }
+  }
+
+  // 灰度模式初始化
+  const initGrayMode = () => {
+    const el = document.getElementsByTagName('html')[0]
+    if (settingStore.grayMode) {
+      setTimeout(() => {
+        el.classList.add('gray-mode')
       }, 100)
     }
   }
@@ -32,6 +42,7 @@ export function useSettingsState() {
   return {
     // 方法
     initColorWeak,
+    initGrayMode,
     switchMenuLayouts
   }
 }

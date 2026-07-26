@@ -3,7 +3,7 @@ paper_trade_router.py
 =====================
 模拟交易 REST API 路由（薄层编排）。
 
-业务逻辑全部在 backend.services.paper_trade_service。
+业务逻辑全部在 backend.src.apps.trading.infrastructure.paper_trade_service。
 本文件仅负责：参数校验 → 调 Service → 返回结果。
 """
 
@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 
 from backend.core.auth import get_current_user
 from backend.core.helpers import extract_user_id as _user_id
-from backend.services import paper_trade_service as svc
+from backend.src.apps.trading.infrastructure import paper_trade_service as svc
 
 logger = logging.getLogger(__name__)
 

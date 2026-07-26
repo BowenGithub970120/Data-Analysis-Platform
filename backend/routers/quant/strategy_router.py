@@ -21,7 +21,7 @@ from backend.models.strategy import (
     VersionRollbackRequest,
     VersionSaveRequest,
 )
-from backend.services.strategy_service import StrategyService, get_strategy_service
+from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService, get_strategy_service
 
 logger = logging.getLogger(__name__)
 

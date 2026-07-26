@@ -23,7 +23,7 @@ import type { AppRouteRecord } from '@/types'
 
 import { nextTick } from 'vue'
 import NProgress from 'nprogress'
-import { getSession as getAuthSession } from '@/services/auth/authService'
+import { getSession as getAuthSession } from '@/services/auth/auth-service'
 import { useSettingStore } from '@/store/modules/setting'
 import { useUserStore } from '@/store/modules/user'
 import { useMenuStore } from '@/store/modules/menu'

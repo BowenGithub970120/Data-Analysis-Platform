@@ -13,42 +13,12 @@ from strategy_pair_trade_bollinger import PairTradeBollingerStrategy, load_confi
 BASE_DIR = Path(__file__).resolve().parent
 
 
-def resolve_data_path(filename: str) -> Path:
-    """Resolve the path to a data file by searching in common directories.
 
-    This function searches for a data file in multiple possible locations
-    relative to the current test file directory. This allows tests to find
-    their data files regardless of whether they are run from the tests/
-    directory or the project root.
+import sys
 
-    Args:
-        filename: The name of the data file to locate.
-
-    Returns:
-        Path: The absolute path to the first matching data file found.
-
-    Raises:
-        FileNotFoundError: If the data file cannot be found in any of the
-            searched directories.
-
-    Search Order:
-        1. Current test directory (tests/strategies/)
-        2. Parent test directory (tests/)
-        3. Current test directory/datas/
-        4. Parent test directory/datas/
-    """
-    search_paths = [
-        BASE_DIR / filename,
-        BASE_DIR.parent / filename,
-        BASE_DIR / "datas" / filename,
-        BASE_DIR.parent / "datas" / filename,
-    BASE_DIR.parent.parent / "datas" / filename,  # Add repository root datas folder
-    ]
-    for p in search_paths:
-        if p.exists():
-            return p
-    raise FileNotFoundError(f"Cannot find data file: {filename}")
-
+# Shared utilities (replaces ~100 lines of boilerplate)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from _shared import resolve_data_path, add_standard_analyzers, add_trade_logger, run_and_report
 
 def run():
     """Run a backtest of the Pair Trade Bollinger strategy.
@@ -117,46 +87,16 @@ def run():
     cerebro.addanalyzer(bt.analyzers.SharpeRatio, _name='sharpe', riskfreerate=0.0)
     cerebro.addanalyzer(bt.analyzers.Returns, _name='returns')
     cerebro.addanalyzer(bt.analyzers.DrawDown, _name='drawdown')
-    # Logging configuration
-    log_dir = os.path.join(os.path.dirname(__file__), 'logs')
-    cerebro.addobserver(
-        bt.observers.TradeLogger,
-        log_orders=True,
-        log_trades=True,
-        log_positions=True,
-        log_data=True,
-        log_indicators=True,       # Include strategy indicators in data log
-        log_dir=log_dir,
-        log_file_enabled=True,
-        file_format='log',         # Default log (tab-separated), 'csv' also available
-        # MySQL disabled by default - uncomment to enable
-        # mysql_enabled=True,
-        # mysql_host='localhost',
-        # mysql_port=3306,
-        # mysql_user='root',
-        # mysql_password='your_password',
-        # mysql_database='backtrder_web',
-        # mysql_table_prefix='bt',
-    )
+    add_trade_logger(cerebro)
 
-    results = cerebro.run()
-    strat = results[0]
-    sharpe_ratio = strat.analyzers.sharpe.get_analysis().get('sharperatio', None)
-    annual_return = strat.analyzers.returns.get_analysis().get('rnorm', 0)
-    max_drawdown = strat.analyzers.drawdown.get_analysis().get('max', {}).get('drawdown', 0)
-    final_value = cerebro.broker.getvalue()
 
-    print("=" * 50)
-    print("Pair Trade Bollinger Strategy Backtest Results:")
-    print(f"  bar_num: {strat.bar_num}")
-    print(f"  buy_count: {strat.buy_count}")
-    print(f"  sell_count: {strat.sell_count}")
-    print(f"  sharpe_ratio: {sharpe_ratio}")
-    print(f"  annual_return: {annual_return}")
-    print(f"  max_drawdown: {max_drawdown}")
-    print(f"  final_value: {final_value:.2f}")
-    print("=" * 50)
-
+    # Run backtest and get results
+    results = run_and_report(cerebro, prefix="", rnorm_key="rnorm")
+    strat = results["strat"]
+    sharpe_ratio = results["sharpe_ratio"]
+    annual_return = results["annual_return"]
+    max_drawdown = results["max_drawdown"]
+    final_value = results["final_value"]
     assert strat.bar_num == 1257, f"Expected bar_num=1257, got {strat.bar_num}"
     # final_value tolerance: 0.01, other metrics tolerance: 1e-6
     assert abs(final_value - 99877.16) < 0.01, f"Expected final_value=99877.16, got {final_value}"

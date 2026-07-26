@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import logging
 
-from backend.services.backtest_service import get_backtest_service
-from backend.services.notification_service import NotificationService
-from backend.services.paper_trade_service import list_accounts as list_paper_accounts
-from backend.services.strategy_service import get_strategy_service
+from backend.src.apps.backtest.infrastructure.backtest_service import get_backtest_service
+from backend.src.apps.monitor.infrastructure.notification_service import NotificationService
+from backend.src.apps.trading.infrastructure.paper_trade_service import list_accounts as list_paper_accounts
+from backend.src.apps.strategies.infrastructure.strategy_service import get_strategy_service
 
 logger = logging.getLogger(__name__)
 

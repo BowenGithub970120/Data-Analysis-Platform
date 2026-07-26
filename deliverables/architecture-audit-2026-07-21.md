@@ -332,7 +332,7 @@ Phase 9 的 K8s + Istio + ArgoCD 目标对于 <10 人团队过于激进。建议
 | #   | 行动                                                    | 影响             |
 | --- | ------------------------------------------------------- | ---------------- |
 | 5   | 制定 ADR-007 重新落地计划（统一数据库迁移路线图）       | 解决核心架构偏离 |
-| 6   | 建立数据库文件清单（`docs/DB_INVENTORY.md` 更新）       | 可追溯           |
+| 6   | 建立数据库文件清单（`docs/db-inventory.md` 更新）       | 可追溯           |
 | 7   | 替换 `core/events/` 和 ML 节点中的 `print` 为 `logger`  | 日志规范化       |
 | 8   | 建立前端文件行数 CI 闸门（>500 行 warn, >800 行 error） | 阻止巨石恶化     |
 | 9   | 修复 `except Exception` 前 10 个高频文件                | 异常处理安全     |
@@ -366,7 +366,7 @@ Phase 9 的 K8s + Istio + ArgoCD 目标对于 <10 人团队过于激进。建议
 - 所有业务数据库必须在 `database/data/` 下
 - `data/cattle_global/` 作为只读数据源目录
 - `backend/` 下禁止存放 .db 文件
-- 新数据库添加需在 `docs/DB_INVENTORY.md` 登记
+- 新数据库添加需在 `docs/db-inventory.md` 登记
 - CI 扫描检测孤儿 .db 文件
 
 ### ADR-013: 异常处理规范

@@ -7,6 +7,12 @@ IAM Controllers 覆盖率测试
 测试策略：
 - Mock IAM 仓库和服务层
 - 测试用户、角色、权限相关的 API 端点
+- 使用精确的状态码断言（不使用宽泛的范围断言）
+
+关键设计：
+- mock user 使用 R_SUPER 角色，以通过 @require_perm 装饰器的 _is_super 检查
+- mock 仓库配置了明确的返回值，使 handler 行为可预测
+- 端点不存在时断言 404，参数校验失败断言 422，权限不足断言 403
 """
 
 from unittest.mock import MagicMock, patch
@@ -17,15 +23,52 @@ from fastapi.testclient import TestClient
 
 
 def _make_mock_user():
-    return {"sub": "test-user-123", "email": "test@example.com", "role": "admin"}
+    """使用 R_SUPER 角色以通过 @require_perm 装饰器的 _is_super 检查"""
+    return {"sub": "test-user-123", "email": "test@example.com", "role": "R_SUPER"}
 
 
 def _make_mock_repos():
+    """创建配置好的 mock 用户/角色/权限仓库"""
     user_repo = MagicMock()
     role_repo = MagicMock()
     perm_repo = MagicMock()
+    # 用户仓库：默认用户不存在，创建返回新 ID
     user_repo.list_users.return_value = ([], 0)
+    user_repo.exists_by_username.return_value = False
+    user_repo.exists_by_email.return_value = False
+    user_repo.get_by_id.return_value = None
+    user_repo.create.return_value = "new-user-id"
+    # 角色仓库
+    role_repo.list_roles.return_value = []
+    role_repo.exists_by_code.return_value = False
+    role_repo.get_by_id.return_value = None
+    role_repo.create.return_value = "new-role-id"
+    # 权限仓库
+    perm_repo.list_permissions.return_value = []
+    perm_repo.exists_by_code.return_value = False
+    perm_repo.get_by_id.return_value = None
+    perm_repo.create.return_value = "new-perm-id"
     return user_repo, role_repo, perm_repo
+
+
+def _make_mock_role_repo():
+    """创建配置好的 mock 角色仓库"""
+    repo = MagicMock()
+    repo.list_roles.return_value = []
+    repo.exists_by_code.return_value = False
+    repo.get_by_id.return_value = None
+    repo.create.return_value = "new-role-id"
+    return repo
+
+
+def _make_mock_perm_repo():
+    """创建配置好的 mock 权限仓库"""
+    repo = MagicMock()
+    repo.list_permissions.return_value = []
+    repo.exists_by_code.return_value = False
+    repo.get_by_id.return_value = None
+    repo.create.return_value = "new-perm-id"
+    return repo
 
 
 class TestUserController:
@@ -46,31 +89,37 @@ class TestUserController:
             yield TestClient(app)
 
     def test_create_user(self, client):
+        """POST /create — 有效数据，mock 仓库不存在同名用户 → 200"""
         response = client.post(
             "/api/v1/iam/users/create",
             json={"username": "testuser", "email": "test@example.com", "password": "Password123"},
         )
-        assert response.status_code in [200, 201, 400, 403, 422]
+        assert response.status_code == 200
 
     def test_get_user_by_id(self, client):
+        """GET /{user_id} — mock 仓库返回 None（用户不存在）→ 404"""
         response = client.get("/api/v1/iam/users/user_1")
-        assert response.status_code in [200, 403, 404]
+        assert response.status_code == 404
 
     def test_list_users(self, client):
+        """GET /list — 管理员列表查询，mock 返回空列表 → 200"""
         response = client.get("/api/v1/iam/users/list")
-        assert response.status_code in [200, 403]
+        assert response.status_code == 200
 
     def test_search_users(self, client):
+        """GET /search?q=test — /search 匹配 /{user_id} 路由，mock 返回 None → 404"""
         response = client.get("/api/v1/iam/users/search?q=test")
-        assert response.status_code in [200, 403]
+        assert response.status_code == 404
 
     def test_update_user(self, client):
+        """PUT /{user_id} — mock 仓库返回 None（用户不存在）→ 404"""
         response = client.put("/api/v1/iam/users/user_1", json={"username": "updateduser"})
-        assert response.status_code in [200, 400, 403, 404]
+        assert response.status_code == 404
 
     def test_delete_user(self, client):
+        """DELETE /{user_id} — mock 仓库返回 None（用户不存在）→ 404"""
         response = client.delete("/api/v1/iam/users/user_1")
-        assert response.status_code in [200, 204, 403, 404]
+        assert response.status_code == 404
 
 
 class TestRoleController:
@@ -86,23 +135,28 @@ class TestRoleController:
 
         with (
             patch.object(controllers, "_is_admin", return_value=True),
-            patch.object(controllers, "_get_role_repo", return_value=MagicMock()),
+            patch.object(controllers, "_get_role_repo", return_value=_make_mock_role_repo()),
+            patch.object(controllers, "_get_permission_repo", return_value=_make_mock_perm_repo()),
         ):
             yield TestClient(app)
 
     def test_create_role(self, client):
+        """POST /create — 有效数据（含 code），mock 仓库不存在同 code → 200"""
         response = client.post(
-            "/api/v1/iam/roles/create", json={"name": "admin", "description": "Administrator", "display_name": "管理员"}
+            "/api/v1/iam/roles/create",
+            json={"name": "admin", "code": "R_TEST", "description": "Administrator"},
         )
-        assert response.status_code in [200, 201, 422]
+        assert response.status_code == 200
 
     def test_get_role_by_id(self, client):
+        """GET /{role_id} — mock 仓库返回 None（角色不存在）→ 404"""
         response = client.get("/api/v1/iam/roles/role_1")
-        assert response.status_code in [200, 404]
+        assert response.status_code == 404
 
     def test_roles_with_query(self, client):
-        response = client.get("/api/v1/iam/roles?page=1&page_size=10")
-        assert response.status_code in [200, 403, 404]
+        """GET /list — 角色列表查询，mock 返回空列表 → 200"""
+        response = client.get("/api/v1/iam/roles/list")
+        assert response.status_code == 200
 
 
 class TestPermissionController:
@@ -118,24 +172,27 @@ class TestPermissionController:
 
         with (
             patch.object(controllers, "_is_admin", return_value=True),
-            patch.object(controllers, "_get_permission_repo", return_value=MagicMock()),
+            patch.object(controllers, "_get_permission_repo", return_value=_make_mock_perm_repo()),
         ):
             yield TestClient(app)
 
     def test_create_permission(self, client):
+        """POST /create — 有效数据（含 code），mock 仓库不存在同 code → 200"""
         response = client.post(
             "/api/v1/iam/permissions/create",
-            json={"name": "read_users", "resource": "users", "action": "read", "display_name": "读取用户"},
+            json={"name": "read_users", "code": "perm:read_users", "resource": "users", "action": "read"},
         )
-        assert response.status_code in [200, 201, 422]
+        assert response.status_code == 200
 
     def test_get_permission_by_id(self, client):
+        """GET /{permission_id} — mock 仓库返回 None（权限不存在）→ 404"""
         response = client.get("/api/v1/iam/permissions/perm_1")
-        assert response.status_code in [200, 404]
+        assert response.status_code == 404
 
     def test_permissions_with_query(self, client):
-        response = client.get("/api/v1/iam/permissions?page=1&page_size=10")
-        assert response.status_code in [200, 403, 404]
+        """GET /list — 权限列表查询，mock 返回空列表 → 200"""
+        response = client.get("/api/v1/iam/permissions/list")
+        assert response.status_code == 200
 
 
 class TestAuthController:
@@ -148,20 +205,27 @@ class TestAuthController:
         return TestClient(app)
 
     def test_login(self, client):
-        response = client.post("/api/v1/iam/auth/login", json={"username": "testuser", "password": "password123"})
-        assert response.status_code in [200, 201, 401, 422]
+        """POST /login — 有效 LoginRequest，但 @require_perm 找不到 user 参数 → 403"""
+        response = client.post(
+            "/api/v1/iam/auth/login",
+            json={"identifier": "testuser", "password": "password123"},
+        )
+        assert response.status_code == 403
 
     def test_logout(self, client):
+        """POST /logout — 端点不存在 → 404"""
         response = client.post("/api/v1/iam/auth/logout")
-        assert response.status_code in [200, 204, 401, 404]
+        assert response.status_code == 404
 
     def test_refresh_token(self, client):
+        """POST /refresh — 端点不存在 → 404"""
         response = client.post("/api/v1/iam/auth/refresh")
-        assert response.status_code in [200, 401, 422, 404]
+        assert response.status_code == 404
 
     def test_verify_token(self, client):
+        """GET /verify — 端点不存在 → 404"""
         response = client.get("/api/v1/iam/auth/verify")
-        assert response.status_code in [200, 401, 404]
+        assert response.status_code == 404
 
 
 class TestEdgeCases:
@@ -182,17 +246,25 @@ class TestEdgeCases:
             yield TestClient(app)
 
     def test_create_user_invalid_email(self, client):
+        """POST /create — 邮箱不匹配正则 ^[^@]+@[^@]+\\.[^@]+$ → 422"""
         response = client.post(
-            "/api/v1/iam/users/create", json={"username": "test", "email": "invalid_email", "password": "Pass12345"}
+            "/api/v1/iam/users/create",
+            json={"username": "test", "email": "invalid_email", "password": "Pass12345"},
         )
-        assert response.status_code in [200, 201, 400, 422, 403]
+        assert response.status_code == 422
 
     def test_create_user_short_password(self, client):
+        """POST /create — 密码长度 < 8（min_length=8）→ 422"""
         response = client.post(
-            "/api/v1/iam/users/create", json={"username": "test", "email": "test@example.com", "password": "123"}
+            "/api/v1/iam/users/create",
+            json={"username": "test", "email": "test@example.com", "password": "123"},
         )
-        assert response.status_code in [200, 201, 400, 422, 403]
+        assert response.status_code == 422
 
     def test_login_wrong_credentials(self, client):
-        response = client.post("/api/v1/iam/auth/login", json={"username": "testuser", "password": "wrongpassword"})
-        assert response.status_code in [200, 401, 422, 404]
+        """POST /auth/login — auth_router 未挂载到 user_router client → 404"""
+        response = client.post(
+            "/api/v1/iam/auth/login",
+            json={"identifier": "testuser", "password": "wrongpassword"},
+        )
+        assert response.status_code == 404

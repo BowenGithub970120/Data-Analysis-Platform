@@ -13,10 +13,10 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import sqlite3
 from datetime import date as date_type
 
 import httpx
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 from bs4 import BeautifulSoup
 
 logger = logging.getLogger(__name__)
@@ -317,9 +317,7 @@ def _parse_text_fallback(html: str) -> list[dict]:
 
 def _write_to_db(db_path: str, records: list[dict]) -> dict[str, int]:
     """将解析后的运价记录写入 shipping_freight.db。"""
-    conn = sqlite3.connect(db_path)
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA synchronous=OFF")
+    conn = connect(db_path)
 
     inserted = 0
     skipped = 0

@@ -19,7 +19,7 @@ from backend.models.alert import (
     AlertRuleCreate,
     AlertRuleUpdate,
 )
-from backend.services.alert_service import AlertService, get_alert_service
+from backend.src.apps.monitor.infrastructure.alert_service import AlertService, get_alert_service
 
 router = APIRouter(prefix="/api/v1/alerts", tags=["量化监控告警"], dependencies=[Depends(get_current_user)])
 

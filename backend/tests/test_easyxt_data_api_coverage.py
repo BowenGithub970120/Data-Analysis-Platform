@@ -10,12 +10,11 @@ EasyXT Data API 覆盖率测试
 
 import pytest
 
-from backend.easyxt_core.data_api import (
+from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import (
     _format_external_data_error,
     _is_proxy_error,
     _proxy_env_summary,
 )
-
 
 class TestDataApiBase:
     def test_is_proxy_error_recognizes_proxy_keywords(self):
@@ -35,52 +34,3 @@ class TestDataApiBase:
         assert "XTData" in msg
         assert "获取分时数据" in msg
 
-
-@pytest.mark.skip(reason="DataAPI 模块已重构为类架构，原有独立函数 get_tick_data 等已移入 DataAPI 类")
-class TestGetTickData:
-    pass
-
-
-@pytest.mark.skip(reason="DataAPI 模块已重构为类架构")
-class TestGetDailyBar:
-    pass
-
-
-@pytest.mark.skip(reason="DataAPI 模块已重构为类架构")
-class TestGetMinuteBar:
-    pass
-
-
-@pytest.mark.skip(reason="DataAPI 模块已重构为类架构")
-class TestGetFinancialData:
-    pass
-
-
-@pytest.mark.skip(reason="DataAPI 模块已重构为类架构")
-class TestGetRealtimeData:
-    pass
-
-
-@pytest.mark.skip(reason="DataAPI 模块已重构为类架构")
-class TestGetSectorList:
-    pass
-
-
-@pytest.mark.skip(reason="DataAPI 模块已重构为类架构")
-class TestGetSectorStocks:
-    pass
-
-
-@pytest.mark.skip(reason="DataAPI 模块已重构为类架构")
-class TestGetStockInfo:
-    pass
-
-
-@pytest.mark.skip(reason="DataAPI 模块已重构为类架构")
-class TestGetIndexData:
-    pass
-
-
-@pytest.mark.skip(reason="DataAPI 模块已重构为类架构")
-class TestEdgeCases:
-    pass

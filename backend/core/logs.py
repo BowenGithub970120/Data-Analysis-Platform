@@ -640,6 +640,7 @@ def save_login_log(data: dict[str, Any]) -> str:
     """保存登录日志（自动记录，登录成功/失败均记录）
 
     委托给 LogsRepository.create_login_log()，消除与 services/logs_service.py 的 SQL 重复。
+    user_email 在 repository 层自动 SHA-256 哈希存储（不可逆）。
 
     Args:
         data: {user_email, ip_address, user_agent, login_status, fail_reason, login_time}

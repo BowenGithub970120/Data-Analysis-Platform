@@ -3,6 +3,7 @@ import { authFetch } from '@/utils/http/auth-fetch'
 import { createApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
 import { logger } from '@/utils/logger'
+import type { ApiResponse } from '@/types/api'
 
 const _api = createApi(API_PREFIX.MACRO_ANALYSIS)
 

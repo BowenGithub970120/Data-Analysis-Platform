@@ -1,9 +1,28 @@
 """经营分析上下文 - 仓储实现"""
 
+import ast
 import sqlite3
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+
+
+def _safe_deserialize(value: str | None) -> dict:
+    """安全反序列化存储的 dict 字符串（Python repr 格式）。
+
+    优先尝试 ast.literal_eval（安全解析 Python 字面量），
+    失败时回退到 json.loads 兼容 JSON 格式。
+    """
+    if not value:
+        return {}
+    try:
+        return ast.literal_eval(value)
+    except (ValueError, SyntaxError):
+        import json as _json
+        try:
+            return _json.loads(value)
+        except (_json.JSONDecodeError, TypeError):
+            return {}
 
 
 def _safe_fromisoformat(value: str | None) -> datetime | None:
@@ -98,7 +117,7 @@ class SQLiteBusinessRecordRepository(BusinessRecordRepository):
                     user_id=row["userId"],
                     user_email=row["userEmail"] or "",
                     user_name=row["userName"] or "",
-                    business_data=eval(row["businessData"]) if row["businessData"] else {},
+                    business_data=_safe_deserialize(row["businessData"]),
                     create_time=_safe_fromisoformat(row["createTime"]),
                     update_time=_safe_fromisoformat(row["updateTime"]),
                 )
@@ -120,7 +139,7 @@ class SQLiteBusinessRecordRepository(BusinessRecordRepository):
             user_id=row["userId"],
             user_email=row["userEmail"] or "",
             user_name=row["userName"] or "",
-            business_data=eval(row["businessData"]) if row["businessData"] else {},
+            business_data=_safe_deserialize(row["businessData"]),
             create_time=_safe_fromisoformat(row["createTime"]),
             update_time=_safe_fromisoformat(row["updateTime"]),
         )
@@ -196,7 +215,7 @@ class SQLiteDraftRepository(DraftRepository):
         return Draft(
             user_id=row["userId"],
             email=row["email"] or "",
-            draft_data=eval(row["draftData"]) if row["draftData"] else {},
+            draft_data=_safe_deserialize(row["draftData"]),
             current_step=row["currentStep"],
             update_time=_safe_fromisoformat(row["updateTime"]),
         )
@@ -265,8 +284,8 @@ class SQLiteBreakEvenScenarioRepository(BreakEvenScenarioRepository):
                     id=row["id"],
                     user_id=row["userId"],
                     name=row["name"] or "",
-                    params=eval(row["params"]) if row["params"] else {},
-                    results=eval(row["results"]) if row["results"] else {},
+                    params=_safe_deserialize(row["params"]),
+                    results=_safe_deserialize(row["results"]),
                     created_at=_safe_fromisoformat(row["createdAt"]),
                     updated_at=_safe_fromisoformat(row["updatedAt"]),
                 )
@@ -290,8 +309,8 @@ class SQLiteBreakEvenScenarioRepository(BreakEvenScenarioRepository):
             id=row["id"],
             user_id=row["userId"],
             name=row["name"] or "",
-            params=eval(row["params"]) if row["params"] else {},
-            results=eval(row["results"]) if row["results"] else {},
+            params=_safe_deserialize(row["params"]),
+            results=_safe_deserialize(row["results"]),
             created_at=_safe_fromisoformat(row["createdAt"]),
             updated_at=_safe_fromisoformat(row["updatedAt"]),
         )

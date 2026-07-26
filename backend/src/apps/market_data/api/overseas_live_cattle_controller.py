@@ -5,12 +5,14 @@ import xlrd
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 
 from backend.core.auth import get_current_user
-from backend.services.market import overseas_live_cattle_service
+from backend.src.apps.market_data.infrastructure.market import overseas_live_cattle_service
 
 logger = logging.getLogger(__name__)
 
+from backend.src.apps import ROUTER_PREFIX
+
 router = APIRouter(
-    prefix="/api/v1/market-data/overseas/cepea", tags=["overseas-market-data"], dependencies=[Depends(get_current_user)]
+    prefix=f"{ROUTER_PREFIX}/market-data/overseas/cepea", tags=["overseas-market-data"], dependencies=[Depends(get_current_user)]
 )
 
 

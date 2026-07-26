@@ -284,7 +284,56 @@ def rate_limited(
     return error(code=429, message=message, status=ResponseStatus.RATE_LIMITED.value, trace_id=trace_id)
 
 
-# ── FastAPI 响应模型 ───────────────────────────────────────────────────────────
+# ── FastAPI / Pydantic 响应模型 ────────────────────────────────────────────────
+
+
+from pydantic import BaseModel, Field
+
+
+class APIResponse(BaseModel):
+    """统一成功响应 Pydantic 模型
+
+    用于 FastAPI response_model 声明，提供 OpenAPI 文档生成。
+    与 dataclass ApiResponse 的 dict 输出保持字段对齐。
+
+    Fields:
+        code: 业务状态码，200=成功
+        data: 响应数据（泛型，由调用方指定具体类型）
+        message: 用户友好的消息
+        trace_id: 请求追踪 ID
+        timestamp: Unix 时间戳
+    """
+
+    code: int = Field(default=200, description="业务状态码")
+    data: object | None = Field(default=None, description="响应数据")
+    message: str = Field(default="请求成功", description="用户友好的消息")
+    trace_id: str | None = Field(default=None, description="请求追踪 ID")
+    timestamp: int | None = Field(default=None, description="Unix 时间戳")
+
+    model_config = {"extra": "allow"}  # 允许额外字段，兼容 success 等旧字段
+
+
+class APIErrorResponse(BaseModel):
+    """统一错误响应 Pydantic 模型
+
+    与 error() / bad_request() / not_found() 等工厂函数的 dict 输出对齐。
+    额外保留 success=False 字段用于向后兼容。
+
+    Fields:
+        code: 业务错误码
+        message: 错误描述
+        detail: 详细错误信息（可选）
+        trace_id: 请求追踪 ID
+        timestamp: Unix 时间戳
+    """
+
+    code: int = Field(default=500, description="业务错误码")
+    message: str = Field(default="服务器内部错误", description="错误描述")
+    detail: str | None = Field(default=None, description="详细错误信息")
+    trace_id: str | None = Field(default=None, description="请求追踪 ID")
+    timestamp: int | None = Field(default=None, description="Unix 时间戳")
+
+    model_config = {"extra": "allow"}  # 允许额外字段，兼容 success/error 等旧字段
 
 
 def get_response_model(data_model: type):

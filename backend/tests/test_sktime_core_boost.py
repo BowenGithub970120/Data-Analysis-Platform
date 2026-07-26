@@ -127,7 +127,7 @@ def _make_train_result(**overrides):
 class TestSktimeExportService(unittest.TestCase):
     def setUp(self):
         self.mock_result_service = MagicMock()
-        from backend.services.market_sktime.export import SktimeExportService
+        from backend.src.apps.market_data.infrastructure.market_sktime.export import SktimeExportService
 
         self.service = SktimeExportService(result_service=self.mock_result_service)
 
@@ -277,17 +277,17 @@ class TestSktimeTemplateService(unittest.TestCase):
         """Helper to create SktimeTemplateService within an active store patch."""
         mock_store.list_templates.return_value = []
         mock_store.list_impulse_scenarios.return_value = []
-        from backend.services.market_sktime.template import SktimeTemplateService
+        from backend.src.apps.market_data.infrastructure.market_sktime.template import SktimeTemplateService
 
         return SktimeTemplateService()
 
-    @patch("backend.services.market_sktime.template.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.template.store")
     def test_list_templates_no_context(self, mock_store):
         svc = self._make_template_svc(mock_store)
         svc.list_templates(None)
         mock_store.list_templates.assert_called_once()
 
-    @patch("backend.services.market_sktime.template.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.template.store")
     def test_list_templates_with_context_filters_public(self, mock_store):
         svc = self._make_template_svc(mock_store)
         tmpl = {"id": "t1", "visibility": "public", "user_id": "u1", "tenant_id": None}
@@ -297,7 +297,7 @@ class TestSktimeTemplateService(unittest.TestCase):
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0]["id"], "t1")
 
-    @patch("backend.services.market_sktime.template.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.template.store")
     def test_list_templates_own_private_visible(self, mock_store):
         svc = self._make_template_svc(mock_store)
         tmpl = {"id": "t1", "visibility": "private", "user_id": "u1", "tenant_id": "t1"}
@@ -305,14 +305,14 @@ class TestSktimeTemplateService(unittest.TestCase):
         result = svc.list_templates({"user_id": "u1"})
         self.assertEqual(len(result), 1)
 
-    @patch("backend.services.market_sktime.template.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.template.store")
     def test_list_impulse_scenarios_no_context(self, mock_store):
         svc = self._make_template_svc(mock_store)
         svc.list_impulse_scenarios(None)
         mock_store.list_impulse_scenarios.assert_called_once()
 
-    @patch("backend.services.market_sktime.template.store")
-    @patch("backend.services.market_sktime.template.sktime_registry")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.template.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.template.sktime_registry")
     def test_save_impulse_scenario_returns_payload(self, mock_reg, mock_store):
         svc = self._make_template_svc(mock_store)
         payload = svc.save_impulse_scenario(name="test scenario", model_key="arima", visibility="public", params={})
@@ -320,8 +320,8 @@ class TestSktimeTemplateService(unittest.TestCase):
         self.assertEqual(payload["name"], "test scenario")
         mock_store.put_impulse_scenario.assert_called_once()
 
-    @patch("backend.services.market_sktime.template.store")
-    @patch("backend.services.market_sktime.template.sktime_registry")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.template.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.template.sktime_registry")
     def test_save_template_returns_payload(self, mock_reg, mock_store):
         svc = self._make_template_svc(mock_store)
         payload = svc.save_template(name="my tpl", model_key="arima", params={"order": (1, 0, 1)})
@@ -360,12 +360,12 @@ class TestSktimeCatalogService(unittest.TestCase):
         mock_reg.autodiscover.return_value = None
         mock_reg.get_schema.return_value = {"type": "object"}
 
-        from backend.services.market_sktime.catalog import SktimeCatalogService
+        from backend.src.apps.market_data.infrastructure.market_sktime.catalog import SktimeCatalogService
 
         return SktimeCatalogService()
 
-    @patch("backend.services.market_sktime.catalog.ParamSchemaParser")
-    @patch("backend.services.market_sktime.catalog.sktime_registry")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.catalog.ParamSchemaParser")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.catalog.sktime_registry")
     def test_get_model_catalog_returns_list(self, reg, pp_cls):
         pp_instance = MagicMock()
         pp_instance.build_defaults.return_value = {"order": (1, 0, 1)}
@@ -377,8 +377,8 @@ class TestSktimeCatalogService(unittest.TestCase):
         self.assertEqual(len(catalog), 1)
         self.assertEqual(catalog[0]["key"], "arima")
 
-    @patch("backend.services.market_sktime.catalog.ParamSchemaParser")
-    @patch("backend.services.market_sktime.catalog.sktime_registry")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.catalog.ParamSchemaParser")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.catalog.sktime_registry")
     def test_get_model_list_alias(self, reg, pp_cls):
         pp_instance = MagicMock()
         pp_instance.build_defaults.return_value = {"order": (1, 0, 1)}
@@ -387,8 +387,8 @@ class TestSktimeCatalogService(unittest.TestCase):
         svc = self._make_catalog_svc(reg)
         self.assertEqual(svc.get_model_catalog(), svc.get_model_list())
 
-    @patch("backend.services.market_sktime.catalog.ParamSchemaParser")
-    @patch("backend.services.market_sktime.catalog.sktime_registry")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.catalog.ParamSchemaParser")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.catalog.sktime_registry")
     def test_get_model_schema(self, reg, pp_cls):
         pp_instance = MagicMock()
         pp_instance.build_defaults.return_value = {"order": (1, 0, 1)}
@@ -400,8 +400,8 @@ class TestSktimeCatalogService(unittest.TestCase):
         self.assertIn("schema", schema)
         self.assertIn("defaults", schema)
 
-    @patch("backend.services.market_sktime.catalog.ParamSchemaParser")
-    @patch("backend.services.market_sktime.catalog.sktime_registry")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.catalog.ParamSchemaParser")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.catalog.sktime_registry")
     def test_get_health_status(self, reg, pp_cls):
         pp_instance = MagicMock()
         pp_instance.build_defaults.return_value = {"order": (1, 0, 1)}
@@ -421,51 +421,51 @@ class TestSktimeCatalogService(unittest.TestCase):
 class TestSktimeDataService(unittest.TestCase):
     """
     Data service imports functions at module level FROM market_data_adapter:
-      from backend.services.market_data_adapter import get_market_series, ...
+      from backend.src.apps.market_data.infrastructure.market_data_adapter import get_market_series, ...
     These become local names in data.py's namespace. We must patch at
-    backend.services.market_sktime.data.<func_name> (where they are LOOKED UP),
+    backend.src.apps.market_data.infrastructure.market_sktime.data.<func_name> (where they are LOOKED UP),
     NOT at the source module path.
     """
 
     def setUp(self):
-        from backend.services.market_sktime.data import SktimeDataService
+        from backend.src.apps.market_data.infrastructure.market_sktime.data import SktimeDataService
 
         self.SktimeDataService = SktimeDataService
 
-    @patch("backend.services.market_sktime.data.test_project_source")
-    @patch("backend.services.market_sktime.data.preview_project_series")
-    @patch("backend.services.market_sktime.data.get_project_series")
-    @patch("backend.services.market_sktime.data.get_market_series")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.data.test_project_source")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.data.preview_project_series")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.data.get_project_series")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.data.get_market_series")
     def test_get_market_data_delegates(self, gm, gp, gpp, gts):
         gm.return_value = {}
         svc = self.SktimeDataService()
         svc.get_market_data("source", "SYM", "2025-01", "2025-12", "M")
         gm.assert_called_once_with("source", "SYM", "2025-01", "2025-12", "M")
 
-    @patch("backend.services.market_sktime.data.test_project_source")
-    @patch("backend.services.market_sktime.data.preview_project_series")
-    @patch("backend.services.market_sktime.data.get_project_series")
-    @patch("backend.services.market_sktime.data.get_market_series")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.data.test_project_source")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.data.preview_project_series")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.data.get_project_series")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.data.get_market_series")
     def test_get_project_series_delegates(self, gm, gp, gpp, gts):
         gp.return_value = {}
         svc = self.SktimeDataService()
         svc.get_project_series("sk", "close", None, None, None, None, "D")
         gp.assert_called_once_with("sk", "close", None, None, None, None, "D")
 
-    @patch("backend.services.market_sktime.data.test_project_source")
-    @patch("backend.services.market_sktime.data.preview_project_series")
-    @patch("backend.services.market_sktime.data.get_project_series")
-    @patch("backend.services.market_sktime.data.get_market_series")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.data.test_project_source")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.data.preview_project_series")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.data.get_project_series")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.data.get_market_series")
     def test_preview_project_series_delegates(self, gm, gp, gpp, gts):
         gpp.return_value = {}
         svc = self.SktimeDataService()
         svc.preview_project_series("sk", "close", None, None, None, None, "D")
         gpp.assert_called_once()
 
-    @patch("backend.services.market_sktime.data.test_project_source")
-    @patch("backend.services.market_sktime.data.preview_project_series")
-    @patch("backend.services.market_sktime.data.get_project_series")
-    @patch("backend.services.market_sktime.data.get_market_series")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.data.test_project_source")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.data.preview_project_series")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.data.get_project_series")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.data.get_market_series")
     def test_test_project_source_delegates(self, gm, gp, gpp, gts):
         gts.return_value = {}
         svc = self.SktimeDataService()
@@ -479,18 +479,18 @@ class TestSktimeDataService(unittest.TestCase):
 
 
 class TestSktimeAnalyzeService(unittest.TestCase):
-    @patch("backend.services.market_sktime.analyze.TASK_EXECUTOR")
-    @patch("backend.services.market_sktime.analyze.TASK_REGISTRY", {})
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.analyze.TASK_EXECUTOR")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.analyze.TASK_REGISTRY", {})
     def setUp(self, executor_mock):
         executor_mock.submit = MagicMock(return_value=MagicMock())
-        from backend.services.market_sktime.analyze import SktimeAnalyzeService
+        from backend.src.apps.market_data.infrastructure.market_sktime.analyze import SktimeAnalyzeService
 
         self.SktimeAnalyzeService = SktimeAnalyzeService
         self.service = SktimeAnalyzeService(forecast_service=None, audit_service=None, utils_service=None)
 
     def test_submit_creates_task_entry(self):
         ctx = {"user_id": "u1", "tenant_id": "t1"}
-        with patch("backend.services.market_sktime.analyze.TASK_REGISTRY", {}) as reg:
+        with patch("backend.src.apps.market_data.infrastructure.market_sktime.analyze.TASK_REGISTRY", {}) as reg:
             result = self.service.submit_analyze_task(
                 dataset_name="ds",
                 series_name="sr",
@@ -513,15 +513,15 @@ class TestSktimeAnalyzeService(unittest.TestCase):
 
     def test_set_task_state_updates_existing(self):
         fake_task = {"task_id": "tk1", "status": "running", "progress": 50, "result": None, "error": None}
-        with patch("backend.services.market_sktime.analyze.TASK_REGISTRY", {"tk1": dict(fake_task)}):
+        with patch("backend.src.apps.market_data.infrastructure.market_sktime.analyze.TASK_REGISTRY", {"tk1": dict(fake_task)}):
             self.service._set_task_state("tk1", status="success", progress=100, result={"ok": True})
-            from backend.services.market_sktime.analyze import TASK_REGISTRY
+            from backend.src.apps.market_data.infrastructure.market_sktime.analyze import TASK_REGISTRY
 
             self.assertEqual(TASK_REGISTRY["tk1"]["status"], "success")
             self.assertEqual(TASK_REGISTRY["tk1"]["progress"], 100)
 
     def test_set_task_state_missing_key_no_error(self):
-        with patch("backend.services.market_sktime.analyze.TASK_REGISTRY", {}):
+        with patch("backend.src.apps.market_data.infrastructure.market_sktime.analyze.TASK_REGISTRY", {}):
             self.service._set_task_state("nonexistent", status="failed", progress=100)
 
     def test_preprocess_series_raises_without_utils(self):
@@ -622,7 +622,7 @@ class TestSktimeAnalyzeService(unittest.TestCase):
 class TestSktimeDiagnosticsService(unittest.TestCase):
     def setUp(self):
         mock_utils = MagicMock()
-        from backend.services.market_sktime.diagnostics import SktimeDiagnosticsService
+        from backend.src.apps.market_data.infrastructure.market_sktime.diagnostics import SktimeDiagnosticsService
 
         self.service = SktimeDiagnosticsService(mock_utils)
 
@@ -669,9 +669,9 @@ class TestSktimeDiagnosticsService(unittest.TestCase):
         result = self.service.build_diagnostics_summary(train, ["2025-01"], [100.0])
         self.assertIn(result["status"], ("insufficient", "healthy", "warning"))
 
-    @patch("backend.services.analysis_engine.seasonal.decompose_series")
+    @patch("backend.src.apps.market_insight.infrastructure.analysis_engine.seasonal.decompose_series")
     def test_build_seasonal_decomposition_delegates(self, mock_decompose):
-        # The lazy import is: from backend.services.analysis_engine.seasonal import decompose_series
+        # The lazy import is: from backend.src.apps.market_insight.infrastructure.analysis_engine.seasonal import decompose_series
         # Patch at the actual import path, NOT nested under diagnostics.
         mock_format = MagicMock(return_value={"result": "decomp"})
         type(mock_decompose.return_value).to_sktime_format = mock_format
@@ -688,7 +688,7 @@ class TestSktimeForecastService(unittest.TestCase):
     def setUp(self):
         mock_registry = MagicMock()
         mock_utils = MagicMock()
-        from backend.services.market_sktime.forecast import SktimeForecastService
+        from backend.src.apps.market_data.infrastructure.market_sktime.forecast import SktimeForecastService
 
         self.service = SktimeForecastService(registry_service=mock_registry, utils_service=mock_utils)
 
@@ -784,7 +784,7 @@ class TestSktimeResultService(unittest.TestCase):
     Key challenge: PREDICTION_REGISTRY is a @property on SktimeStore, so we can't
     use patch.object(store, 'PREDICTION_REGISTRY', ...).
 
-    Strategy: Patch `backend.services.market_sktime.result.store` as a full MagicMock
+    Strategy: Patch `backend.src.apps.market_data.infrastructure.market_sktime.result.store` as a full MagicMock
     so all store.xxx calls go through our mock. Each test method gets its own
     patch context since we can't rely on setUp patches persisting.
     """
@@ -798,38 +798,38 @@ class TestSktimeResultService(unittest.TestCase):
         """
         mock_fcst = MagicMock()
         mock_task = MagicMock()
-        from backend.services.market_sktime.result import SktimeResultService
+        from backend.src.apps.market_data.infrastructure.market_sktime.result import SktimeResultService
 
         return SktimeResultService(forecast_service=mock_fcst, task_service=mock_task)
 
     # -- get_result --
 
-    @patch("backend.services.market_sktime.result.TASK_REGISTRY", {"r1": {"result": {"key": "val"}}})
-    @patch("backend.services.market_sktime.result.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.TASK_REGISTRY", {"r1": {"result": {"key": "val"}}})
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.store")
     def test_get_result_from_task_registry(self, mock_store):
         svc = self._make_svc(mock_store)
         result = svc.get_result("r1")
         self.assertEqual(result["key"], "val")
         self.assertEqual(result["task_id"], "r1")
 
-    @patch("backend.services.market_sktime.result.TASK_REGISTRY", {})
-    @patch("backend.services.market_sktime.result.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.TASK_REGISTRY", {})
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.store")
     def test_get_result_from_prediction_registry(self, mock_store):
         mock_store.PREDICTION_REGISTRY = {"p1": {"row": {"pid": "p1"}}}
         svc = self._make_svc(mock_store)
         result = svc.get_result("p1")
         self.assertEqual(result["pid"], "p1")
 
-    @patch("backend.services.market_sktime.result.TASK_REGISTRY", {})
-    @patch("backend.services.market_sktime.result.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.TASK_REGISTRY", {})
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.store")
     def test_get_result_not_found_raises(self, mock_store):
         mock_store.PREDICTION_REGISTRY = {}
         svc = self._make_svc(mock_store)
         with self.assertRaises(ValueError):
             svc.get_result("nonexistent")
 
-    @patch("backend.services.market_sktime.result.TASK_REGISTRY", {"r1": {"error": "fail"}})
-    @patch("backend.services.market_sktime.result.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.TASK_REGISTRY", {"r1": {"error": "fail"}})
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.store")
     def test_get_result_task_without_result_skips(self, mock_store):
         mock_store.PREDICTION_REGISTRY = {}
         svc = self._make_svc(mock_store)
@@ -838,7 +838,7 @@ class TestSktimeResultService(unittest.TestCase):
 
     # -- build_chart_payload --
 
-    @patch("backend.services.market_sktime.result.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.store")
     def test_build_chart_payload_success(self, mock_store):
         mock_store.PREDICTION_REGISTRY = {
             "pred1": {
@@ -854,7 +854,7 @@ class TestSktimeResultService(unittest.TestCase):
         self.assertIn("forecast", result["chart"])
         self.assertIn("hqchart", result["chart"])
 
-    @patch("backend.services.market_sktime.result.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.store")
     def test_build_chart_payload_not_found_raises(self, mock_store):
         mock_store.PREDICTION_REGISTRY = {}
         svc = self._make_svc(mock_store)
@@ -863,7 +863,7 @@ class TestSktimeResultService(unittest.TestCase):
 
     # -- build_version_payloads --
 
-    @patch("backend.services.market_sktime.result.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.store")
     def test_build_version_payloads(self, mock_store):
         tr = _make_train_result()
         pr = {
@@ -882,7 +882,7 @@ class TestSktimeResultService(unittest.TestCase):
         mock_store.add_version.assert_called_once()
         self.assertEqual(versions, [{"v": "data"}])
 
-    @patch("backend.services.market_sktime.result.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.store")
     def test_build_version_payloads_empty_points(self, mock_store):
         tr = _make_train_result()
         pr = {"prediction_id": "p1", "horizon": 6, "prediction_points": [], "confidence_interval": []}
@@ -893,7 +893,7 @@ class TestSktimeResultService(unittest.TestCase):
 
     # -- list_versions --
 
-    @patch("backend.services.market_sktime.result.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.store")
     def test_list_versions_delegates(self, mock_store):
         mock_store.get_versions.return_value = [{"vid": "v1"}]
         svc = self._make_svc(mock_store)
@@ -902,7 +902,7 @@ class TestSktimeResultService(unittest.TestCase):
 
     # -- update_version --
 
-    @patch("backend.services.market_sktime.result.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.store")
     def test_update_version_label(self, mock_store):
         ver = {"version_id": "v1", "version_label": "old", "adopted": True, "note": ""}
         mock_store.get_versions.return_value = [ver]
@@ -911,7 +911,7 @@ class TestSktimeResultService(unittest.TestCase):
         updated = svc.update_version("r1", "v1", {"version_label": "new-label"})
         self.assertEqual(updated["version_label"], "new-label")
 
-    @patch("backend.services.market_sktime.result.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.store")
     def test_update_version_adopted_sets_others_false(self, mock_store):
         v1 = {"version_id": "v1", "version_label": "a", "adopted": True, "note": ""}
         v2 = {"version_id": "v2", "version_label": "b", "adopted": True, "note": ""}
@@ -922,7 +922,7 @@ class TestSktimeResultService(unittest.TestCase):
         self.assertFalse(v1["adopted"])
         self.assertFalse(v2["adopted"])
 
-    @patch("backend.services.market_sktime.result.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.store")
     def test_update_version_note(self, mock_store):
         ver = {"version_id": "v1", "version_label": "a", "adopted": True, "note": ""}
         mock_store.get_versions.return_value = [ver]
@@ -931,14 +931,14 @@ class TestSktimeResultService(unittest.TestCase):
         updated = svc.update_version("r1", "v1", {"note": "test note"})
         self.assertEqual(updated["note"], "test note")
 
-    @patch("backend.services.market_sktime.result.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.store")
     def test_update_version_not_found_raises(self, mock_store):
         mock_store.get_versions.return_value = []
         svc = self._make_svc(mock_store)
         with self.assertRaises(ValueError):
             svc.update_version("r1", "vx", {"note": "x"})
 
-    @patch("backend.services.market_sktime.result.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.store")
     def test_update_version_empty_label_skipped(self, mock_store):
         ver = {"version_id": "v1", "version_label": "old", "adopted": True, "note": ""}
         mock_store.get_versions.return_value = [ver]
@@ -949,7 +949,7 @@ class TestSktimeResultService(unittest.TestCase):
 
     # -- build_bias_reviews --
 
-    @patch("backend.services.market_sktime.result.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.store")
     def test_build_bias_reviews_normal(self, mock_store):
         tr = _make_train_result(model_label="ARIMA")
         pr = {"prediction_points": [{"timestamp": "2026-01", "value": 150.0}]}
@@ -961,7 +961,7 @@ class TestSktimeResultService(unittest.TestCase):
         self.assertAlmostEqual(reviews[0]["predicted_value"], 150.0)
         self.assertEqual(reviews[0]["direction"], "flat")
 
-    @patch("backend.services.market_sktime.result.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.store")
     def test_build_bias_reviews_empty_points(self, mock_store):
         tr = _make_train_result()
         pr = {"prediction_points": []}
@@ -971,14 +971,14 @@ class TestSktimeResultService(unittest.TestCase):
 
     # -- list_bias_reviews --
 
-    @patch("backend.services.market_sktime.result.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.store")
     def test_list_bias_reviews_no_versions(self, mock_store):
         mock_store.get_versions.return_value = []
         svc = self._make_svc(mock_store)
         result = svc.list_bias_reviews("r1")
         self.assertEqual(result, [])
 
-    @patch("backend.services.market_sktime.result.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.store")
     def test_list_bias_reviews_with_versions(self, mock_store):
         mock_store.get_versions.return_value = [{"version_id": "v1"}, {"version_id": "v2"}]
         mock_store.list_bias_reviews_by_version_ids.return_value = [{"review_id": "br1"}]
@@ -988,7 +988,7 @@ class TestSktimeResultService(unittest.TestCase):
 
     # -- update_bias_review --
 
-    @patch("backend.services.market_sktime.result.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.store")
     def test_update_bias_review_actual_value(self, mock_store):
         review = {
             "review_id": "br1",
@@ -1013,7 +1013,7 @@ class TestSktimeResultService(unittest.TestCase):
         self.assertAlmostEqual(updated["ape"], 4.761904761904762, places=5)
         self.assertEqual(updated["direction"], "over")
 
-    @patch("backend.services.market_sktime.result.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.store")
     def test_update_bias_review_under_direction(self, mock_store):
         review = {
             "review_id": "br1",
@@ -1034,7 +1034,7 @@ class TestSktimeResultService(unittest.TestCase):
         updated = svc.update_bias_review("br1", {"actual_value": 110.0})
         self.assertEqual(updated["direction"], "under")
 
-    @patch("backend.services.market_sktime.result.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.store")
     def test_update_bias_review_flat_direction(self, mock_store):
         # Use exactly equal values so abs_error == 0.0 -> flat direction
         review = {
@@ -1056,7 +1056,7 @@ class TestSktimeResultService(unittest.TestCase):
         updated = svc.update_bias_review("br1", {"actual_value": 100.0})
         self.assertEqual(updated["direction"], "flat")
 
-    @patch("backend.services.market_sktime.result.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.store")
     def test_update_bias_review_zero_actual(self, mock_store):
         review = {
             "review_id": "br1",
@@ -1077,7 +1077,7 @@ class TestSktimeResultService(unittest.TestCase):
         updated = svc.update_bias_review("br1", {"actual_value": 0.0})
         self.assertIsNone(updated["ape"])
 
-    @patch("backend.services.market_sktime.result.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.store")
     def test_update_bias_review_root_causes_and_notes(self, mock_store):
         review = {
             "review_id": "br1",
@@ -1107,7 +1107,7 @@ class TestSktimeResultService(unittest.TestCase):
         self.assertEqual(updated["notes"], "checked")
         self.assertEqual(updated["improvement_actions"], ["retrain"])
 
-    @patch("backend.services.market_sktime.result.store")
+    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.store")
     def test_update_bias_review_not_found_raises(self, mock_store):
         mock_store.get_bias_review.return_value = None
         svc = self._make_svc(mock_store)
@@ -1123,7 +1123,7 @@ class TestSktimeResultService(unittest.TestCase):
 class TestSktimeBacktestService(unittest.TestCase):
     def setUp(self):
         self.mock_forecast = MagicMock()
-        from backend.services.market_sktime.backtest import SktimeBacktestService
+        from backend.src.apps.market_data.infrastructure.market_sktime.backtest import SktimeBacktestService
 
         self.service = SktimeBacktestService(forecast_service=self.mock_forecast)
 

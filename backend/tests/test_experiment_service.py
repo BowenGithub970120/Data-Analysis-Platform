@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from backend.services.experiment_service import ExperimentService
+from backend.src.apps.backtest.infrastructure.experiment_service import ExperimentService
 
 
 @pytest.fixture
@@ -22,7 +22,7 @@ class TestExperimentService:
         assert hasattr(svc, "run_ai_pipeline_streaming")
 
     async def test_list_experiments(self, svc):
-        with patch("backend.services.experiment_service.get_sync_session") as mock_session:
+        with patch("backend.src.apps.backtest.infrastructure.experiment_service.get_sync_session") as mock_session:
             mock_db = MagicMock()
             mock_session.return_value.__enter__ = MagicMock(return_value=mock_db)
             mock_session.return_value.__exit__ = MagicMock(return_value=False)

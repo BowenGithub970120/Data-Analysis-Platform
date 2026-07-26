@@ -24,6 +24,8 @@ import sqlite3
 from datetime import date
 from typing import Any
 
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
+
 import httpx
 
 logger = logging.getLogger(__name__)
@@ -100,9 +102,7 @@ async def fetch_wci(db_path: str) -> dict[str, int]:
     """
     logger.info("[WCI] 开始采集 Drewry WCI 运价数据...")
 
-    conn = sqlite3.connect(db_path)
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA synchronous=OFF")
+    conn = connect(db_path)
 
     total_inserted = 0
     total_skipped = 0
@@ -290,7 +290,7 @@ async def _fetch_investing_com_wci() -> list[dict[str, Any]]:
                             "change_pct": None,
                         })
                     except ValueError:
-                        pass
+                        logger.debug("[WCI] Investing.com 解析 index_value 失败: %r", index_str)
     except Exception as exc:
         logger.warning("[WCI] Investing.com 降级失败: %s", exc)
 

@@ -285,7 +285,7 @@ ON CONFLICT (role_id, button_key) DO NOTHING;
 -- 设计纠正（基于事实审计）：
 --   任务原文："app_users.roles ↔ sys_role_button_permissions 双向同步"
 --   事实：app_users 只有 role_id（单数，关联 roles.id），没有 roles 数组字段
---   （见 src/api/system/system-manage-users.ts:259 与 docs/PERMISSIONS.md §2.3）
+--   （见 src/api/system/system-manage-users.ts:259 与 docs/permissions.md §2.3）
 --   决策：新增中间表 sys_user_button_permissions(user_id, button_key) 作为"用户级权限快照"，
 --   供查询优化使用。源真值仍是 roles → role_id → sys_role_button_permissions。
 -- ---------------------------------------------------------------------

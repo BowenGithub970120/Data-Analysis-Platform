@@ -23,6 +23,7 @@
 import { createRawApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
 import type { CountryBalanceSheet, ChinaBeefTableData, ChinaBeefKpi } from '@/types/cattle-global'
+import type { ApiResponse as SharedApiResponse } from '@/types/api'
 
 const api = createRawApi(API_PREFIX.CATTLE_GLOBAL)
 
@@ -36,7 +37,7 @@ const api = createRawApi(API_PREFIX.CATTLE_GLOBAL)
  *
  * @throws {Error} 响应格式异常、success !== true 或 data 为 null/undefined 时抛出
  */
-interface ApiResponse<T> {
+interface LegacyApiResponse<T> {
   success: boolean
   data: T
   error?: string
@@ -46,7 +47,7 @@ function unwrapApiResponse<T>(res: unknown): T {
   if (!res || typeof res !== 'object') {
     throw new Error('Invalid API response: expected an object')
   }
-  const r = res as ApiResponse<T>
+  const r = res as LegacyApiResponse<T>
   if (r.success !== true) {
     throw new Error(r.error || 'API request failed: success !== true')
   }

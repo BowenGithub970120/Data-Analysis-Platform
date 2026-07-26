@@ -7,31 +7,23 @@
 #   - Redis：本地或容器
 #
 # 用法:
-#   docker compose -f docker-compose.dev.yml up
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 # ─────────────────────────────────────────────────────────────────────────────
 
 services:
   redis:
-    image: redis:7-alpine
     container_name: art-redis-dev
-    restart: unless-stopped
     ports:
       - '6379:6379'
     volumes:
       - redis_data_dev:/data
     command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-art_dev_redis_2025}
-    healthcheck:
-      test: ['CMD', 'redis-cli', 'ping']
-      interval: 10s
-      timeout: 5s
-      retries: 3
 
   backend:
     build:
       context: .
       dockerfile: docker/backend/Dockerfile.dev
     container_name: art-backend-dev
-    restart: unless-stopped
     ports:
       - '8002:8002'
     environment:
@@ -41,18 +33,12 @@ services:
       - REDIS_URL=redis://:${REDIS_PASSWORD:-art_dev_redis_2025}@redis:6379/0
       - CACHE_ENABLE=true
       - CACHE_TTL=300
-    # Security: isolate backend on internal Docker network in production.
-    # In dev mode, binding to 0.0.0.0 is intentional for local access.
-    networks:
-      - default
     volumes:
       # 源代码卷挂载（开发热重载）
       - ./backend:/app/backend
-      - ./database:/app/database
+      - ./data:/app/data
       - ./library:/app/library
       - ./supabase:/app/supabase
-      # 数据库文件持久化
-      - ./database/data:/app/database/data
     depends_on:
       redis:
         condition: service_healthy
@@ -62,7 +48,6 @@ services:
     image: node:20-slim
     container_name: art-frontend-dev
     working_dir: /app
-    restart: unless-stopped
     ports:
       - '5173:5173'
     environment:

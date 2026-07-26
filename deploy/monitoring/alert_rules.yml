@@ -22,9 +22,9 @@ groups:
 
       - alert: HighErrorRate
         expr: |
-          sum(rate(http_requests_total{status=~"5.."}[5m]))
+          sum(rate(app_request_count_total{status_code=~"5.."}[5m]))
           /
-          sum(rate(http_requests_total[5m]))
+          sum(rate(app_request_count_total[5m]))
           > 0.05
         for: 5m
         labels:
@@ -33,20 +33,22 @@ groups:
           summary: "5xx 错误率超过 5%"
           description: "最近 5 分钟 5xx 错误率 {{ $value | humanizePercentage }}"
 
-      - alert: HealthCheckDegraded
-        expr: health_check_status{status="warning"} == 1
-        for: 5m
-        labels:
-          severity: warning
-        annotations:
-          summary: "健康检查降级"
-          description: "服务健康状态为 warning，请检查 CPU/内存/磁盘"
+      # OBS-P1-4: health_check_status 指标不存在，注释掉。
+      # 如需健康检查告警，请使用 up{job="art-backend"} == 0 (ServiceDown) 替代。
+      # - alert: HealthCheckDegraded
+      #   expr: health_check_status{status="warning"} == 1
+      #   for: 5m
+      #   labels:
+      #     severity: warning
+      #   annotations:
+      #     summary: "健康检查降级"
+      #     description: "服务健康状态为 warning，请检查 CPU/内存/磁盘"
 
   # ━━━ 资源使用 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   - name: resource_usage
     rules:
       - alert: HighCPUUsage
-        expr: process_cpu_seconds_total{job="art-backend"} > 0.9
+        expr: rate(process_cpu_seconds_total{job="art-backend"}[5m]) > 0.9
         for: 10m
         labels:
           severity: warning
@@ -86,7 +88,7 @@ groups:
       - alert: SlowAPIResponse
         expr: |
           histogram_quantile(0.95,
-            rate(http_request_duration_seconds_bucket{job="art-backend"}[5m])
+            rate(app_request_latency_seconds_bucket{job="art-backend"}[5m])
           ) > 5
         for: 10m
         labels:
@@ -96,21 +98,23 @@ groups:
           description: "P95 延迟为 {{ $value }}s"
 
       - alert: CircuitBreakerOpen
-        expr: circuit_breaker_state{state="open"} == 1
+        expr: circuit_breaker_state{name="open"} == 1
         for: 1m
         labels:
           severity: critical
         annotations:
           summary: "熔断器已打开"
-          description: "服务 {{ $labels.service }} 熔断器处于 open 状态"
+          description: "服务 {{ $labels.name }} 熔断器处于 open 状态"
 
-      - alert: TooManyFailedLogins
-        expr: |
-          sum(rate(login_attempts_total{success="false"}[10m]))
-          > 10
-        for: 5m
-        labels:
-          severity: warning
-        annotations:
-          summary: "登录失败频率异常"
-          description: "最近 10 分钟登录失败速率 {{ $value }}/s，可能有暴力破解"
+      # OBS-P1-4: login_attempts_total 指标不存在，注释掉。
+      # 如需登录失败告警，请在认证模块中实现 login_attempts_total Counter 指标后取消注释。
+      # - alert: TooManyFailedLogins
+      #   expr: |
+      #     sum(rate(login_attempts_total{success="false"}[10m]))
+      #     > 10
+      #   for: 5m
+      #   labels:
+      #     severity: warning
+      #   annotations:
+      #     summary: "登录失败频率异常"
+      #     description: "最近 10 分钟登录失败速率 {{ $value }}/s，可能有暴力破解"

@@ -18,8 +18,8 @@
 
 | 文档 | 说明 |
 |------|------|
-| [ADR-001-混合架构模式.md](./ADR-001-混合架构模式.md) | FastAPI + Supabase 混合架构决策 |
-| [ADR-002-双轨制路由架构.md](./ADR-002-双轨制路由架构.md) | Legacy + DDD 双轨制路由决策 |
+| [ADR-001-hybrid-architecture.md](./ADR-001-hybrid-architecture.md) | FastAPI + Supabase 混合架构决策 |
+| [ADR-002-dual-track-routing.md](./ADR-002-dual-track-routing.md) | Legacy + DDD 双轨制路由决策 |
 
 ---
 
@@ -28,7 +28,7 @@
 | 文档 | 说明 |
 |------|------|
 | [deployment-smoke-test.md](./deployment-smoke-test.md) | 部署冒烟测试检查清单 |
-| [OPS_MONITORING_GUIDE.md](./OPS_MONITORING_GUIDE.md) | 运维监控指南 |
+| [ops-monitoring-guide.md](./ops-monitoring-guide.md) | 运维监控指南 |
 | [architecture-audit-2026-05-21.md](./architecture-audit-2026-05-21.md) | 架构审计报告（2026-05-21） |
 
 ---
@@ -37,8 +37,8 @@
 
 | 文档 | 说明 |
 |------|------|
-| [SECURITY_HARDENING_GUIDE.md](./SECURITY_HARDENING_GUIDE.md) | 安全加固指南 |
-| [PERFORMANCE_OPTIMIZATION_GUIDE.md](./PERFORMANCE_OPTIMIZATION_GUIDE.md) | 性能优化指南 |
+| [security-hardening-guide.md](./security-hardening-guide.md) | 安全加固指南 |
+| [performance-optimization-guide.md](./performance-optimization-guide.md) | 性能优化指南 |
 
 ---
 

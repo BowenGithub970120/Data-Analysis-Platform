@@ -20,7 +20,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 
 from beef_crawler.translator import translate_to_zh
 
-DB_PATH = r"C:\Users\Scarcity\Desktop\Data-analysis\database\data\beef_cattle_articles.db"
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DB_PATH = PROJECT_ROOT / "data" / "crawler" / "beef_cattle_articles.db"
 BATCH_SIZE = 10  # 每批提交一次
 DRY_RUN = "--dry-run" in sys.argv
 

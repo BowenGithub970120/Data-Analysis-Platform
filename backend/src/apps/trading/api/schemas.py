@@ -1,6 +1,7 @@
 """交易上下文 - API schemas"""
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -8,11 +9,11 @@ from pydantic import BaseModel, Field
 class OrderCreate(BaseModel):
     """创建订单请求"""
 
-    symbol: str = Field(..., description="标的代码")
-    side: str = Field(..., description="买卖方向: buy/sell")
+    symbol: str = Field(..., min_length=1, max_length=20, description="标的代码")
+    side: Literal["buy", "sell"] = Field(..., description="买卖方向")
     order_type: str = Field(default="market", description="订单类型: market/limit/stop")
-    quantity: int = Field(..., description="数量")
-    price: float = Field(default=0, description="价格")
+    quantity: int = Field(..., gt=0, description="数量")
+    price: float = Field(default=0, ge=0, description="价格")
 
 
 class OrderResponse(BaseModel):

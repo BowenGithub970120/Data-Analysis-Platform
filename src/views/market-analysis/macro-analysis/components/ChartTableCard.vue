@@ -300,7 +300,7 @@
 
   .ctc-cell--date {
     font-weight: 600;
-    color: #303133;
+    color: var(--el-text-color-primary);
     white-space: nowrap;
   }
 
@@ -308,19 +308,19 @@
     display: inline-flex;
     gap: 4px;
     align-items: center;
-    color: #409eff;
+    color: var(--el-color-primary);
     text-decoration: underline dotted;
     text-underline-offset: 2px;
     cursor: pointer;
 
     &:hover {
-      color: #66b1ff;
+      color: var(--el-color-primary-light-3);
     }
   }
 
   .ctc-cell__icon {
     font-size: 13px;
-    color: #909399;
+    color: var(--el-text-color-placeholder);
   }
 
   .ctc-expand-list {
@@ -338,19 +338,23 @@
     align-items: center;
     padding: 6px 8px;
     font-size: 13px;
-    background: #fafbfc;
+    background: var(--art-gray-100);
     border-radius: 6px;
+
+    html.dark & {
+      background: rgb(31 41 55 / 60%);
+    }
   }
 
   .ctc-expand-rank {
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    color: #909399;
+    color: var(--el-text-color-placeholder);
   }
 
   .ctc-expand-name {
     overflow: hidden;
-    color: #303133;
+    color: var(--el-text-color-primary);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -358,7 +362,7 @@
   .ctc-expand-value {
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    color: #303133;
+    color: var(--el-text-color-primary);
     text-align: right;
   }
 </style>

@@ -5,7 +5,7 @@
  * =============================================================================
  */
 
-import { signUp } from '@/services/auth/authService'
+import { signUp } from '@/services/auth/auth-service'
 import { logger } from '@/utils/logger'
 import { ErrorHandler } from '@/utils/error-handler'
 import type { RegisterParams, RegisterResult } from '@/types/auth'

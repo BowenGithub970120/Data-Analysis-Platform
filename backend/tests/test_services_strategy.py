@@ -29,7 +29,7 @@ class TestStrategyServiceWithMocks:
 
     def test_get_strategy_registry_success(self, mock_strategies_repo, mock_versions_repo):
         """Test get_strategy_registry success"""
-        from backend.services.strategy_service import StrategyService
+        from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
 
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
@@ -48,7 +48,7 @@ class TestStrategyServiceWithMocks:
 
     def test_get_strategy_registry_filter_category(self, mock_strategies_repo, mock_versions_repo):
         """Test get_strategy_registry with category filter"""
-        from backend.services.strategy_service import StrategyService
+        from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
 
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
@@ -69,7 +69,7 @@ class TestStrategyServiceWithMocks:
 
     def test_get_strategy_registry_filter_source(self, mock_strategies_repo, mock_versions_repo):
         """Test get_strategy_registry with source filter"""
-        from backend.services.strategy_service import StrategyService
+        from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
 
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
@@ -86,7 +86,7 @@ class TestStrategyServiceWithMocks:
 
     def test_get_strategy_registry_filter_keyword(self, mock_strategies_repo, mock_versions_repo):
         """Test get_strategy_registry with keyword filter"""
-        from backend.services.strategy_service import StrategyService
+        from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
 
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
@@ -107,7 +107,7 @@ class TestStrategyServiceWithMocks:
 
     def test_get_strategy_registry_error(self, mock_strategies_repo, mock_versions_repo):
         """Test get_strategy_registry handles error"""
-        from backend.services.strategy_service import StrategyService
+        from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
 
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
@@ -121,7 +121,7 @@ class TestStrategyServiceWithMocks:
 
     def test_get_bridge_library_strategies_success(self, mock_strategies_repo, mock_versions_repo):
         """Test get_bridge_library_strategies success"""
-        from backend.services.strategy_service import StrategyService
+        from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
 
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
@@ -134,7 +134,7 @@ class TestStrategyServiceWithMocks:
 
     def test_get_bridge_library_strategies_error(self, mock_strategies_repo, mock_versions_repo):
         """Test get_bridge_library_strategies handles error"""
-        from backend.services.strategy_service import StrategyService
+        from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
 
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
@@ -148,7 +148,7 @@ class TestStrategyServiceWithMocks:
 
     def test_get_bridge_library_strategy_found(self, mock_strategies_repo, mock_versions_repo):
         """Test get_bridge_library_strategy found"""
-        from backend.services.strategy_service import StrategyService
+        from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
 
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
@@ -161,7 +161,7 @@ class TestStrategyServiceWithMocks:
 
     def test_get_bridge_library_strategy_not_found(self, mock_strategies_repo, mock_versions_repo):
         """Test get_bridge_library_strategy not found"""
-        from backend.services.strategy_service import StrategyService
+        from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
 
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
@@ -175,12 +175,12 @@ class TestStrategyServiceWithMocks:
 
     def test_list_strategies(self, mock_strategies_repo, mock_versions_repo):
         """Test list_strategies"""
-        from backend.services.strategy_service import StrategyService
+        from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
 
         mock_strategies_repo.list_strategies.return_value = ([MagicMock(id="1", name="S1")], 1)
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
-        with patch("backend.services.strategy_service.SessionLocal"):
+        with patch("backend.src.apps.strategies.infrastructure.strategy_service.SessionLocal"):
             result = service.list_strategies("user-1")
 
             assert "data" in result
@@ -188,36 +188,36 @@ class TestStrategyServiceWithMocks:
 
     def test_list_strategies_with_filters(self, mock_strategies_repo, mock_versions_repo):
         """Test list_strategies with filters"""
-        from backend.services.strategy_service import StrategyService
+        from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
 
         mock_strategies_repo.list_strategies.return_value = ([], 0)
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
-        with patch("backend.services.strategy_service.SessionLocal"):
+        with patch("backend.src.apps.strategies.infrastructure.strategy_service.SessionLocal"):
             _result = service.list_strategies("user-1", status="active", asset_class="stock", limit=20, offset=10)
 
             mock_strategies_repo.list_strategies.assert_called_once()
 
     def test_get_strategy_found(self, mock_strategies_repo, mock_versions_repo):
         """Test get_strategy found"""
-        from backend.services.strategy_service import StrategyService
+        from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
 
         mock_strategies_repo.get_by_id.return_value = MagicMock(id="123")
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
-        with patch("backend.services.strategy_service.SessionLocal"):
+        with patch("backend.src.apps.strategies.infrastructure.strategy_service.SessionLocal"):
             result = service.get_strategy("123", "user-1")
 
             assert "data" in result
 
     def test_get_strategy_not_found(self, mock_strategies_repo, mock_versions_repo):
         """Test get_strategy not found"""
-        from backend.services.strategy_service import StrategyService
+        from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
 
         mock_strategies_repo.get_by_id.return_value = None
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
-        with patch("backend.services.strategy_service.SessionLocal"):
+        with patch("backend.src.apps.strategies.infrastructure.strategy_service.SessionLocal"):
             with pytest.raises(HTTPException) as exc_info:
                 service.get_strategy("nonexistent", "user-1")
 
@@ -229,11 +229,11 @@ class TestStrategyServiceSingleton:
 
     def test_get_strategy_service(self):
         """Test get_strategy_service returns instance"""
-        from backend.services.strategy_service import get_strategy_service
+        from backend.src.apps.strategies.infrastructure.strategy_service import get_strategy_service
 
         with (
-            patch("backend.services.strategy_service.get_strategy_repository") as mock_get_repo,
-            patch("backend.services.strategy_service.get_strategy_version_repository") as mock_get_ver,
+            patch("backend.src.apps.strategies.infrastructure.strategy_service.get_strategy_repository") as mock_get_repo,
+            patch("backend.src.apps.strategies.infrastructure.strategy_service.get_strategy_version_repository") as mock_get_ver,
         ):
             mock_get_repo.return_value = MagicMock()
             mock_get_ver.return_value = MagicMock()

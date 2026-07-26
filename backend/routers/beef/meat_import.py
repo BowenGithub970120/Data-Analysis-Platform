@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, Request
 
 from backend.core.auth import get_current_user
 from backend.core.responses import bad_request, success
-from backend.services.beef_service import beef_service
+from backend.src.apps.market_data.infrastructure.beef_service import beef_service
 
 logger = logging.getLogger(__name__)
 

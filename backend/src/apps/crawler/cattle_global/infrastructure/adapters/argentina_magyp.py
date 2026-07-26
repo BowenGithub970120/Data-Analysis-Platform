@@ -3,8 +3,13 @@
 数据来源：MAGyP 畜牧业 Excel 报告。
 下载方式：直接 HTTP 下载 .xlsx/.xls 文件 → 解析 → 写入源 DB。
 
-仅 1 个 Excel 数据源可用（其余 6 个返回 404）：
-1. industry_indicators — 牛只月度指标仪表盘 (1990起)
+共 6 个数据源（4 活跃 + 2 停更）：
+1. industry_indicators — 牛只月度指标仪表盘 (1990起，活跃)
+2. cattle_slaughter  — 屠宰数据 (同源Excel子Sheet，活跃)
+3. cattle_price      — 价格数据 (同源Excel子Sheet，活跃)
+4. monthly_summary   — 月度摘要/IGMAG指数 (2016起，活跃)
+5. mercosur_price    — 南共市价格对比 (源数据停更，至2025-12)
+6. international_price — 国际价格对比 (源数据停更，至2025-12)
 
 迁移自 cattle_global/src/argentina/magyp/ (8 文件 ~2,300 行)。
 """
@@ -14,10 +19,11 @@ from __future__ import annotations
 import hashlib
 import logging
 import re
-import sqlite3
 import tempfile
 from pathlib import Path
 from typing import Any
+
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 import aiohttp
 import pandas as pd
@@ -27,7 +33,7 @@ logger = logging.getLogger(__name__)
 SOURCE = "argentina_magyp"
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# 1 个 Excel 数据源配置（URL 已更新至 MAGyP 最新路径）
+# 6 个 MAGyP Excel 数据源配置（URL 已更新至 MAGyP 最新路径）
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 DATA_SOURCES = [
@@ -35,12 +41,41 @@ DATA_SOURCES = [
         "key": "industry_indicators",
         "table": "industry_indicators",
         "url": "https://www.magyp.gob.ar/sitio/areas/ss_ganaderia/archivos/Planilla_indicadores_bovinos_desde_1990_MENSUAL.xlsx",
-        "cn_name": "行业指标仪表盘（牛只月度指标1990起）",
+        "cn_name": "MAGyP 牛只月度指标仪表盘 (活跃, 1990-2026)",
+    },
+    {
+        "key": "cattle_slaughter",
+        "table": "cattle_slaughter",
+        "url": "https://www.magyp.gob.ar/sitio/areas/ss_ganaderia/archivos/Planilla_indicadores_bovinos_desde_1990_MENSUAL.xlsx",
+        "cn_name": "MAGyP 屠宰数据 (活跃, 同源Excel子Sheet)",
+    },
+    {
+        "key": "cattle_price",
+        "table": "cattle_price",
+        "url": "https://www.magyp.gob.ar/sitio/areas/ss_ganaderia/archivos/Planilla_indicadores_bovinos_desde_1990_MENSUAL.xlsx",
+        "cn_name": "MAGyP 价格数据 (活跃, 同源Excel子Sheet)",
+    },
+    {
+        "key": "monthly_summary",
+        "table": "monthly_summary",
+        "url": "https://www.magyp.gob.ar/sitio/areas/ss_ganaderia/archivos/Planilla_indicadores_bovinos_desde_1990_MENSUAL.xlsx",
+        "cn_name": "MAGyP 月度摘要/IGMAG指数 (活跃, 2016-2026)",
+    },
+    {
+        "key": "mercosur_price",
+        "table": "mercosur_price",
+        "url": "",
+        "cn_name": "MAGyP 南共市价格对比 (源数据停更, 至2025-12)",
+    },
+    {
+        "key": "international_price",
+        "table": "international_price",
+        "url": "",
+        "cn_name": "MAGyP 国际价格对比 (源数据停更, 至2025-12)",
     },
 ]
-# NOTE: 其余 6 个数据源 (cattle_slaughter, cattle_price, monthly_summary,
-# mercosur_price, international_price, cattle_indicators) 已从 MAGyP 网站移除
-# (HTTP 404)，对应的 magyp_* 表也已从 DB 中删除。
+# NOTE: mercosur_price 和 international_price 源数据已于 2025-12 停更，
+# 对应的 magyp_* 表保留为静态快照，不再采集。其余 4 个数据源正常更新中。
 
 # HTTP 配置
 HTTP_TIMEOUT = 60
@@ -68,9 +103,8 @@ async def fetch_argentina_magyp(source_db_path: str, full_refresh: bool = False)
     total_inserted = 0
     total_errors = 0
 
-    conn = sqlite3.connect(source_db_path)
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA synchronous=OFF")
+    conn = connect(source_db_path)
+    conn.execute("PRAGMA foreign_keys=ON")
 
     # 确保元数据表
     conn.execute("""
@@ -99,6 +133,7 @@ async def fetch_argentina_magyp(source_db_path: str, full_refresh: bool = False)
     timeout = aiohttp.ClientTimeout(total=HTTP_TIMEOUT)
 
     try:
+        conn.execute("BEGIN")
         async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
             for src in DATA_SOURCES:
                 key = src["key"]
@@ -115,8 +150,13 @@ async def fetch_argentina_magyp(source_db_path: str, full_refresh: bool = False)
                         logger.debug("MAGyP %s: already fetched, skip", key)
                         continue
 
-                logger.info("MAGyP: downloading %s (%s)", key, src["cn_name"])
                 url = src["url"]
+                # 跳过已停更的数据源（空 URL）
+                if not url:
+                    logger.info("MAGyP %s: source data discontinued, skip download (%s)", key, src["cn_name"])
+                    continue
+
+                logger.info("MAGyP: downloading %s (%s)", key, src["cn_name"])
 
                 try:
                     # 下载 Excel
@@ -158,26 +198,30 @@ async def fetch_argentina_magyp(source_db_path: str, full_refresh: bool = False)
                             "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,0,datetime('now'))",
                             (SOURCE, key, "latest"),
                         )
-                        conn.commit()
                         continue
 
                     # 确保表存在
                     _ensure_table_dynamic(conn, table_name, rows[0])
 
                     # 写入数据
-                    count = _insert_rows(conn, table_name, rows)
+                    success, errors = _insert_rows(conn, table_name, rows)
                     conn.execute(
                         "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,?,datetime('now'))",
-                        (SOURCE, key, "latest", count),
+                        (SOURCE, key, "latest", success),
                     )
-                    conn.commit()
-                    total_inserted += count
-                    logger.info("MAGyP %s: done, %d rows", key, count)
+                    total_inserted += success
+                    total_errors += errors
+                    logger.info("MAGyP %s: done, %d rows (inserted=%d, errors=%d)", key, len(rows), success, errors)
 
                 except Exception as exc:
                     logger.warning("MAGyP %s: %s", key, exc)
                     total_errors += 1
 
+        conn.commit()
+
+    except Exception:
+        conn.rollback()
+        raise
     finally:
         conn.close()
 
@@ -407,31 +451,77 @@ def _ensure_table_dynamic(conn: sqlite3.Connection, table_name: str, sample: dic
     col_defs.append('"row_hash" TEXT PRIMARY KEY')
     create_sql = f'CREATE TABLE IF NOT EXISTS "{table_name}" ({", ".join(col_defs)})'
     conn.execute(create_sql)
-    conn.commit()
 
 
-def _insert_rows(conn: sqlite3.Connection, table: str, rows: list[dict]) -> int:
-    """批量插入行（含 row_hash 去重）。"""
-    count = 0
+def _insert_rows(conn: sqlite3.Connection, table: str, rows: list[dict]) -> tuple[int, int]:
+    """批量插入行（含 row_hash 去重 + 字段校验）。
+
+    注意：不在此函数内 commit，由外层事务统一管理。
+
+    Args:
+        conn: SQLite 连接
+        table: 目标表名
+        rows: 待写入的数据行列表
+
+    Returns:
+        (success_count, error_count) 元组
+    """
+    REQUIRED_FIELDS = {"year", "month"}  # 行业指标仪表盘至少需要年月
+    # 数值字段的合理范围
+    NUMERIC_RANGES: dict[str, tuple[float, float]] = {
+        "year": (1990, 2100),
+        "month": (1, 12),
+    }
+
+    success_count = 0
+    error_count = 0
+
     for row in rows:
-        # 计算 row_hash
-        stable = str(sorted(row.items()))
-        rh = hashlib.md5(stable.encode("utf-8")).hexdigest()
-        row["row_hash"] = rh
+        # ── 字段校验 ──
+        # 1. 跳过无数据的行
+        if not row or all(v is None for v in row.values()):
+            continue
 
-        cols = [c for c in row.keys() if c not in ("index", "level_0")]
-        quoted = ", ".join(f'"{c}"' for c in cols)
-        placeholders = ", ".join("?" for _ in cols)
-        values = tuple(row.get(c) for c in cols)
+        # 2. 检查必填字段
+        row_keys = set(str(k).lower() for k in row.keys())
+        if not REQUIRED_FIELDS.issubset(row_keys):
+            logger.debug("MAGyP insert: row missing required fields, skipping")
+            error_count += 1
+            continue
 
+        # 3. 数值范围校验
+        valid = True
+        for col, (lo, hi) in NUMERIC_RANGES.items():
+            val = row.get(col)
+            if val is not None and isinstance(val, (int, float)):
+                if val < lo or val > hi:
+                    logger.error(
+                        "MAGyP insert: field '%s' value %s out of range [%s, %s]",
+                        col, val, lo, hi,
+                    )
+                    valid = False
+        if not valid:
+            error_count += 1
+            continue
+
+        # ── 计算 row_hash 并插入 ──
         try:
+            stable = str(sorted(row.items()))
+            rh = hashlib.md5(stable.encode("utf-8")).hexdigest()
+            row["row_hash"] = rh
+
+            cols = [c for c in row.keys() if c not in ("index", "level_0")]
+            quoted = ", ".join(f'"{c}"' for c in cols)
+            placeholders = ", ".join("?" for _ in cols)
+            values = tuple(row.get(c) for c in cols)
+
             conn.execute(
                 f'INSERT OR IGNORE INTO "{table}" ({quoted}) VALUES ({placeholders})',
                 values,
             )
-            count += 1
+            success_count += 1
         except Exception as exc:
-            logger.debug("MAGyP insert error: %s", exc)
+            logger.error("MAGyP insert error: %s", exc)
+            error_count += 1
 
-    conn.commit()
-    return count
+    return success_count, error_count

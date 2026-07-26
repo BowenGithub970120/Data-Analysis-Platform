@@ -1,5 +1,5 @@
-"""
-测试 backend.modules.factor_engine.operators.level1_apply — Level 1 应用算子
+﻿"""
+测试 backend.src.apps.strategies.infrastructure.factor_engine.operators.level1_apply — Level 1 应用算子
 """
 
 from __future__ import annotations
@@ -7,7 +7,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from backend.modules.factor_engine.operators.level1_apply import (
+from backend.src.apps.strategies.infrastructure.factor_engine.operators.level1_apply import (
     ADV,
     CAP,
     CORRELATION,

@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import pytest
 
-from backend.services.profit_service import (
+from backend.src.apps.backtest.infrastructure.profit_service import (
     ProfitService,
     get_profit_service,
     init_profit_db,
@@ -125,7 +125,7 @@ class TestProfitServiceSingleton:
 
     def test_singleton(self):
         """多次调用返回同一实例。"""
-        import backend.services.profit_service as mod
+        import backend.src.apps.backtest.infrastructure.profit_service as mod
 
         mod._profit_service = None
         try:
@@ -137,6 +137,6 @@ class TestProfitServiceSingleton:
 
     def test_init_db_standalone(self):
         """init_profit_db 独立函数。"""
-        with patch("backend.services.profit_service.ProfitRepository") as MockRepo:
+        with patch("backend.src.apps.backtest.infrastructure.profit_service.ProfitRepository") as MockRepo:
             init_profit_db()
             MockRepo.return_value.init_db.assert_called_once()

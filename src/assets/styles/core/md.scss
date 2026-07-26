@@ -683,7 +683,7 @@ $font-color: var(--art-gray-800);
 }
 
 .markdown-body hr {
-  border-bottom-color: #eee;
+  border-bottom-color: var(--art-gray-300);
 }
 
 .markdown-body kbd {
@@ -1033,4 +1033,82 @@ $font-color: var(--art-gray-800);
 .markdown-body .task-list-item input {
   margin: 0 0.2em 0.25em -1.6em;
   vertical-align: middle;
+}
+
+// 暗色模式 - 语法高亮适配
+.dark .markdown-body {
+  .pl-e,
+  .pl-en {
+    color: #b392f0;
+  }
+
+  .pl-ent {
+    color: #85e89d;
+  }
+
+  .pl-k {
+    color: #f97583;
+  }
+
+  .pl-pds,
+  .pl-s,
+  .pl-s .pl-pse .pl-s1,
+  .pl-sr,
+  .pl-sr .pl-cce,
+  .pl-sr .pl-sra,
+  .pl-sr .pl-sre {
+    color: #9ecbff;
+  }
+
+  .pl-smw,
+  .pl-v {
+    color: #ffab70;
+  }
+
+  .pl-bu {
+    color: #f97583;
+  }
+
+  .pl-sr .pl-cce {
+    color: #85e89d;
+  }
+
+  .pl-ml {
+    color: #dbab09;
+  }
+
+  .pl-md {
+    color: #f97583;
+    background-color: #2d1217;
+  }
+
+  .pl-mi1 {
+    color: #85e89d;
+    background-color: #0d2b18;
+  }
+
+  .pl-mc {
+    color: #ffab70;
+    background-color: #2b1a0d;
+  }
+
+  .pl-mdr {
+    color: #b392f0;
+  }
+
+  .pl-ba {
+    color: #8b949e;
+  }
+
+  .pl-sg {
+    color: #484f58;
+  }
+
+  .pl-corl {
+    color: #9ecbff;
+  }
+
+  .pl-c {
+    color: #8b949e;
+  }
 }

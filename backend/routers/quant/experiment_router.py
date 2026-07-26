@@ -15,7 +15,7 @@ from fastapi.responses import StreamingResponse
 
 from backend.core.auth import get_current_user
 from backend.core.helpers import extract_user_id as _user_id
-from backend.services.experiment_service import ExperimentService
+from backend.src.apps.backtest.infrastructure.experiment_service import ExperimentService
 
 logger = logging.getLogger(__name__)
 

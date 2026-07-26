@@ -1,0 +1,833 @@
+"""阿根廷 MAG (Mercado Agro Ganadero) 数据获取适配器。
+
+数据来源：MAG 网站 (http://www.mercadoagroganadero.com.ar)
+下载方式：HTTP GET HTML 页面 → BeautifulSoup 解析表格 → 写入源 DB。
+
+共 11 个数据源：
+1.  mag_precios_categoria   — 6大品类价格 (hacienda1/haciinfo000502)
+2.  mag_precios_ruca        — Ruca分类价格 (hacienda1/haciinfo000002)
+3.  mag_movimientos         — 日度牛只流动 (hacienda1/haciinfo000005)
+4.  mag_totales_cabezas     — 日度总头数/金额/INMAG (hacienda2/haciinfo000011)
+5.  mag_igmag               — IGMAG指数 (hacienda2/haciinfo000014)
+6.  mag_arrendamientos      — 牧场租赁指数 (hacienda2/haciinfo000013)
+7.  mag_entrada_provincia   — 按省份入场 (hacienda1/haciinfo000003)
+8.  mag_entrada_consignatario — 按委托商入场 (hacienda1/haciinfo000006)
+9.  mag_analitico_precios   — 逐笔交易明细 (hacienda6/haciinfo000224)
+10. mag_resumen_precios     — 按品类+种族+体重段汇总 (hacienda6/haciinfo000225)
+11. mag_novillitos_401      — 小阉牛401-420kg专项价格 (hacienda6/haciinfo000307)
+"""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import logging
+import re
+from datetime import datetime
+from typing import Any
+
+import aiohttp
+from bs4 import BeautifulSoup
+
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
+
+logger = logging.getLogger(__name__)
+
+SOURCE = "argentina_mag"
+
+MAG_BASE_URL = "http://www.mercadoagroganadero.com.ar"
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 11 个 MAG 数据源配置
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+DATA_SOURCES: list[dict[str, Any]] = [
+    # 端点1: 6大品类价格（使用 txtFechaIni/txtFechaFin）
+    {
+        "key": "mag_precios_categoria",
+        "table": "mag_precios_categoria",
+        "dll": "hacienda1.dll",
+        "endpoint": "haciinfo000502",
+        "date_params": "txtFechaIni_txtFechaFin",
+        "cn_name": "MAG 6大品类价格",
+    },
+    # 端点2: Ruca分类价格（使用 txtFechaIni/txtFechaFin）
+    {
+        "key": "mag_precios_ruca",
+        "table": "mag_precios_ruca",
+        "dll": "hacienda1.dll",
+        "endpoint": "haciinfo000002",
+        "date_params": "txtFechaIni_txtFechaFin",
+        "cn_name": "MAG Ruca分类价格",
+    },
+    # 端点3: 日度牛只流动（使用 txtFecha）
+    {
+        "key": "mag_movimientos",
+        "table": "mag_movimientos",
+        "dll": "hacienda1.dll",
+        "endpoint": "haciinfo000005",
+        "date_params": "txtFecha",
+        "cn_name": "MAG 日度牛只流动",
+    },
+    # 端点4: 日度总头数/金额/INMAG（使用 txtFechaIni/txtFechaFin）
+    {
+        "key": "mag_totales_cabezas",
+        "table": "mag_totales_cabezas",
+        "dll": "hacienda2.dll",
+        "endpoint": "haciinfo000011",
+        "date_params": "txtFechaIni_txtFechaFin",
+        "cn_name": "MAG 日度总头数/INMAG",
+    },
+    # 端点5: IGMAG指数（使用 txtFechaIni/txtFechaFin）
+    {
+        "key": "mag_igmag",
+        "table": "mag_igmag",
+        "dll": "hacienda2.dll",
+        "endpoint": "haciinfo000014",
+        "date_params": "txtFechaIni_txtFechaFin",
+        "cn_name": "MAG IGMAG指数",
+    },
+    # 端点6: 牧场租赁指数（使用 txtFechaIni/txtFechaFin）
+    {
+        "key": "mag_arrendamientos",
+        "table": "mag_arrendamientos",
+        "dll": "hacienda2.dll",
+        "endpoint": "haciinfo000013",
+        "date_params": "txtFechaIni_txtFechaFin",
+        "cn_name": "MAG 牧场租赁指数",
+    },
+    # 端点7: 按省份入场（使用 txtFecha）
+    {
+        "key": "mag_entrada_provincia",
+        "table": "mag_entrada_provincia",
+        "dll": "hacienda1.dll",
+        "endpoint": "haciinfo000003",
+        "date_params": "txtFecha",
+        "cn_name": "MAG 按省份入场",
+    },
+    # 端点8: 按委托商入场（使用 txtFecha，需 consignatario 参数）
+    {
+        "key": "mag_entrada_consignatario",
+        "table": "mag_entrada_consignatario",
+        "dll": "hacienda1.dll",
+        "endpoint": "haciinfo000006",
+        "date_params": "txtFecha",
+        "cn_name": "MAG 按委托商入场",
+    },
+    # 端点9: 逐笔交易明细（使用 txtFechaIni/txtFechaFin）
+    {
+        "key": "mag_analitico_precios",
+        "table": "mag_analitico_precios",
+        "dll": "hacienda6.dll",
+        "endpoint": "haciinfo000224",
+        "date_params": "txtFechaIni_txtFechaFin",
+        "cn_name": "MAG 逐笔交易明细",
+    },
+    # 端点10: 按品类+种族+体重段汇总（使用 txtFechaIni/txtFechaFin）
+    {
+        "key": "mag_resumen_precios",
+        "table": "mag_resumen_precios",
+        "dll": "hacienda6.dll",
+        "endpoint": "haciinfo000225",
+        "date_params": "txtFechaIni_txtFechaFin",
+        "cn_name": "MAG 价格汇总",
+    },
+    # 端点11: 小阉牛401-420kg专项价格（使用 txtFechaIni/txtFechaFin）
+    {
+        "key": "mag_novillitos_401",
+        "table": "mag_novillitos_401",
+        "dll": "hacienda6.dll",
+        "endpoint": "haciinfo000307",
+        "date_params": "txtFechaIni_txtFechaFin",
+        "cn_name": "MAG 小阉牛401-420kg价格",
+    },
+]
+
+HTTP_TIMEOUT = 30
+HTTP_RETRIES = 3
+HTTP_DELAY = 2
+
+
+async def fetch_argentina_mag(source_db_path: str, full_refresh: bool = False) -> dict:
+    """从 MAG 网站解析 HTML 表格数据并写入源 DB。
+
+    逐端点下载 HTML → 用 BeautifulSoup 解析表格 → 写入 SQLite。
+    增量模式：通过 fetch_state 表跳过已完成的端点。
+
+    Args:
+        source_db_path: 源 DB 路径（cattle_argentina.db）
+        full_refresh: 是否全量刷新
+
+    Returns:
+        {"inserted": int, "skipped": int, "errors": int}
+    """
+    total_inserted = 0
+    total_skipped = 0
+    total_errors = 0
+
+    conn = connect(source_db_path)
+    conn.execute("PRAGMA foreign_keys=ON")
+
+    # 确保元数据表（与 IPCVA/MAGyP 共用）
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS fetch_state (
+            source TEXT, dataset TEXT, slice_key TEXT,
+            completed INTEGER DEFAULT 0, row_count INTEGER DEFAULT 0,
+            updated_at TEXT, last_data_date TEXT DEFAULT '',
+            PRIMARY KEY (source, dataset, slice_key)
+        )
+    """)
+    conn.commit()
+
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/120.0.0.0 Safari/537.36"
+        ),
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "es-AR,es;q=0.9,en;q=0.8,zh;q=0.7",
+    }
+
+    timeout = aiohttp.ClientTimeout(total=HTTP_TIMEOUT)
+
+    # 默认采集日期：今天
+    today_str = datetime.now().strftime("%d/%m/%Y")
+
+    try:
+        async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
+            for src in DATA_SOURCES:
+                key = src["key"]
+                table_name = src["table"]
+
+                # 检查增量
+                if not full_refresh:
+                    cur = conn.execute(
+                        "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
+                        (SOURCE, key, "latest"),
+                    )
+                    row = cur.fetchone()
+                    if row and row[0]:
+                        logger.debug("MAG %s: already fetched, skip", key)
+                        total_skipped += 1
+                        continue
+
+                logger.info("MAG: fetching %s (%s)", key, src["cn_name"])
+
+                try:
+                    # 构建 URL 和查询参数
+                    url, params = _build_url_params(src, today_str)
+
+                    # 下载 HTML
+                    html_text = await _fetch_page(session, url, params, key)
+
+                    # 解析表格
+                    rows = _parse_mag_html(html_text, key, today_str)
+
+                    if not rows:
+                        logger.warning("MAG %s: no data rows parsed", key)
+                        conn.execute(
+                            "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,0,datetime('now'),'')",
+                            (SOURCE, key, "latest"),
+                        )
+                        conn.commit()
+                        total_skipped += 1
+                        continue
+
+                    # 确保表存在
+                    _ensure_table_dynamic(conn, table_name, rows[0])
+
+                    # 写入数据
+                    count = _insert_rows(conn, table_name, rows)
+
+                    # 提取最新数据的日期
+                    last_date = _extract_last_date(rows)
+                    conn.execute(
+                        "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,?,datetime('now'),?)",
+                        (SOURCE, key, "latest", count, last_date or ""),
+                    )
+                    conn.commit()
+                    total_inserted += count
+                    logger.info("MAG %s: done, %d rows", key, count)
+
+                except Exception as exc:
+                    logger.warning("MAG %s: %s", key, exc)
+                    total_errors += 1
+
+    finally:
+        conn.close()
+
+    logger.info(
+        "MAG fetch complete: inserted=%d, skipped=%d, errors=%d",
+        total_inserted,
+        total_skipped,
+        total_errors,
+    )
+    return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# URL 构建
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def _build_url_params(src: dict, today_str: str) -> tuple[str, dict[str, str]]:
+    """根据数据源配置构建 URL 和查询参数。
+
+    Args:
+        src: 数据源配置 dict
+        today_str: 今天日期 DD/MM/YYYY
+
+    Returns:
+        (url, params) 元组
+    """
+    dll = src["dll"]
+    endpoint = src["endpoint"]
+    date_mode = src["date_params"]
+
+    url = f"{MAG_BASE_URL}/dll/{dll}/{endpoint}"
+
+    params: dict[str, str] = {}
+    if date_mode == "txtFechaIni_txtFechaFin":
+        params["txtFechaIni"] = today_str
+        params["txtFechaFin"] = today_str
+    elif date_mode == "txtFecha":
+        params["txtFecha"] = today_str
+
+    return url, params
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 页面下载
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+async def _fetch_page(
+    session: aiohttp.ClientSession,
+    url: str,
+    params: dict[str, str],
+    table_name: str,
+) -> str:
+    """下载页面 HTML（含重试）。
+
+    MAG 网站使用 Latin-1 (ISO-8859-1) 编码，需手动解码。
+
+    Args:
+        session: aiohttp session
+        url: 目标 URL
+        params: 查询参数
+        table_name: 表名（用于日志）
+
+    Returns:
+        HTML 文本 (UTF-8)
+
+    Raises:
+        RuntimeError: 全部重试失败
+    """
+    for attempt in range(HTTP_RETRIES):
+        try:
+            async with session.get(url, params=params) as resp:
+                if resp.status == 404:
+                    logger.warning(
+                        "MAG %s: HTTP 404, URL may have changed: %s",
+                        table_name,
+                        url,
+                    )
+                    raise RuntimeError(f"HTTP 404 for {url}")
+                if resp.status != 200:
+                    raise RuntimeError(f"HTTP {resp.status}")
+                # MAG 网站使用 Latin-1 编码
+                raw_bytes = await resp.read()
+                html_text = raw_bytes.decode("latin-1")
+            return html_text
+        except Exception as exc:
+            if attempt == HTTP_RETRIES - 1:
+                raise
+            logger.warning(
+                "MAG %s: retry %d/%d: %s",
+                table_name,
+                attempt + 1,
+                HTTP_RETRIES,
+                exc,
+            )
+            await asyncio.sleep(HTTP_DELAY)
+
+    raise RuntimeError(f"Failed to fetch {url} after {HTTP_RETRIES} retries")
+
+
+def _parse_mag_html(html_text: str, key: str, date_str: str = "") -> list[dict[str, Any]]:
+    """解析 MAG HTML 页面中的表格数据。
+
+    MAG 表格结构：2 行表头（类别 + 子类别合并单元格），数据行含小计行。
+    示例表头：
+      Row 0: ['Categoría', 'Precios', 'Totales', 'Prom.']
+      Row 1: ['', 'Mínimo', 'Máximo', 'Promedio', 'Mediana', 'Cabezas', 'Importe', 'Kgs', 'Kgs']
+
+    Args:
+        html_text: 原始 HTML 文本
+        key: 数据源 key（用于日志）
+        date_str: 请求日期 DD/MM/YYYY，用于注入 fecha（当 HTML 表格中无日期列时使用）
+
+    Returns:
+        数据行列表（每行为 dict），已过滤 subtotal 行
+    """
+    soup = BeautifulSoup(html_text, "html.parser")
+    all_rows: list[dict[str, Any]] = []
+
+    tables = soup.find_all("table")
+    if not tables:
+        logger.warning("MAG %s: no <table> elements found in HTML", key)
+        return all_rows
+
+    for table in tables:
+        trs = table.find_all("tr")
+        if len(trs) < 3:
+            continue
+
+        # MAG 表格通常有 2-3 行表头（合并单元格）
+        # 找到真正的表头起始行：第一行全部由 <th> 或包含类别关键词的行
+        header_start = -1
+        for i, tr in enumerate(trs):
+            ths = tr.find_all("th")
+            if ths:
+                # 有 <th> 标签的行是表头 — 但需要检查是否混入了数据行
+                # (novillitos_401 的表头行混入了数据值)
+                header_start = i
+                break
+
+        if header_start < 0:
+            # 回退：查找包含类别关键词的行
+            for i, tr in enumerate(trs):
+                cells = tr.find_all(["td", "th"])
+                cell_text = " ".join(c.get_text(strip=True) for c in cells)
+                if any(kw in cell_text for kw in ("Categor", "Fecha", "Período", "Provincia", "Consignatario")):
+                    # 确保该行主要是文本而非数据（数据行通常有很多数字）
+                    numeric_count = sum(1 for c in cells if _try_parse_number_ar(c.get_text(strip=True)) is not None)
+                    if numeric_count < len(cells) * 0.5:  # 数字少于一半
+                        header_start = i
+                        break
+
+        if header_start < 0:
+            continue
+
+        # 预处理：检测 header row 是否混入了数据（如 novillitos_401）
+        # 如果是，调整 header_start 到下一个有效的子表头行
+        header_start = _split_mixed_header_data(trs, header_start)
+
+        # 收集表头（可能跨 2 行，使用第二行作为最终列名）
+        headers = _extract_mag_headers(trs, header_start)
+
+        if not headers:
+            continue
+
+        # 数据行从表头后开始
+        # 计算实际表头行数：header_start + subheader rows
+        data_start = header_start + 1
+        while data_start < len(trs) and _is_subheader_row(trs[data_start]):
+            data_start += 1
+
+        for tr in trs[data_start:]:
+            cells = tr.find_all(["td", "th"])
+            if not cells:
+                continue
+
+            # 检查是否全空行
+            cell_texts = [c.get_text(strip=True) for c in cells]
+            if not any(t for t in cell_texts):
+                continue
+
+            row: dict[str, Any] = {}
+            es_subtotal = False
+
+            for idx, cell in enumerate(cells):
+                val = cell.get_text(strip=True)
+
+                # 跳过空值和占位符
+                if val in ("-", "", ".", "N/A", "n/a", "s/d", "S/D", "&nbsp;", "\xa0"):
+                    continue
+
+                # 检测小计行（含 ------- 或 Totales/Total 等关键词）
+                if "---" in val:
+                    es_subtotal = True
+                if val.lower() in ("totales", "total", "totals"):
+                    es_subtotal = True
+
+                # 确定列名
+                if idx < len(headers):
+                    col_name = headers[idx]
+                else:
+                    col_name = f"col_{idx}"
+
+                # 尝试转为数值
+                num_val = _try_parse_number_ar(val)
+                if num_val is not None:
+                    row[col_name] = num_val
+                else:
+                    row[col_name] = val
+
+            if row:
+                if es_subtotal:
+                    # 跳过小计行（Totales），不纳入数据
+                    continue
+                # 添加 fecha 列
+                _inject_fecha(row, key, date_str)
+                all_rows.append(row)
+
+    logger.info("MAG %s: parsed %d rows from %d tables", key, len(all_rows), len(tables))
+    return all_rows
+
+
+def _is_subheader_row(tr) -> bool:
+    """检查是否是子表头行。
+
+    判断标准：
+    1. 包含 <th> 标签
+    2. 或包含子列名关键词（Mínimo, Máximo, Promedio, Cabezas 等）
+    3. 或数字少于一半（表头行主要是文本）
+    """
+    cells = tr.find_all(["td", "th"])
+    if not cells:
+        return False
+
+    # 如果有 <th>，很可能是表头
+    if tr.find("th"):
+        return True
+
+    cell_texts = [c.get_text(strip=True).lower() for c in cells]
+    combined = " ".join(cell_texts)
+    subheader_keywords = [
+        "mínimo", "maximo", "máximo", "promedio", "mediana",
+        "cabezas", "importe", "kgs", "precios", "totales",
+        "categoría", "categoria", "raza", "cotas", "provincia",
+        "p r e c i o s", "mín", "máx", "prom", "med",
+    ]
+    if any(kw in combined for kw in subheader_keywords):
+        # 确保不是数据行（表头行的数字少于一半）
+        numeric_count = sum(1 for t in cell_texts if t and _try_parse_number_ar(t) is not None)
+        if numeric_count < len(cell_texts) * 0.3:
+            return True
+
+    return False
+
+
+def _split_mixed_header_data(trs, header_start: int) -> int:
+    """检测表头行是否混入了数据，如果是则调整 header_start。
+
+    某些端点（如 novillitos_401）的表头行同时包含列名和数据值，
+    且数据行的 <td> 与表头行的 <td> 共享 DOM 对象（修改一个会影响另一个）。
+
+    策略：如果检测到 header_start 行有大量数值单元格，
+    跳过该行，返回下一个有效的 header 起始行。
+
+    Returns:
+        调整后的 header_start（可能不变）
+    """
+    tr = trs[header_start]
+    cells = tr.find_all(["td", "th"])
+    if not cells:
+        return header_start
+
+    cell_texts = [c.get_text(strip=True) for c in cells]
+    numeric_count = sum(1 for t in cell_texts if _try_parse_number_ar(t) is not None)
+
+    # 如果超过 25% 的单元格是数值，认为是混合行，跳过
+    if numeric_count >= max(len(cell_texts) * 0.25, 3):
+        # 查找下一个有效的表头行
+        for i in range(header_start + 1, min(header_start + 4, len(trs))):
+            if _is_subheader_row(trs[i]):
+                return i
+        # 如果找不到子表头行，返回原 header_start
+        return header_start
+
+    return header_start
+
+
+def _extract_mag_headers(trs, header_start: int) -> list[str]:
+    """从 MAG 表格提取最终列名。
+
+    MAG 表格有 2-3 行表头（合并单元格）。
+    策略：收集所有表头行直到数据行，取最后一行的列名。
+    如果前面行有 colspan > 1，则展开后合并到最终列名中。
+
+    过滤规则：跳过只包含日期筛选控件标签的行
+    （如 "Fecha Inicial" / "Fecha Final" / "Tipo" 选择器行）。
+    """
+    # 找到所有表头行
+    header_rows: list[list[tuple[str, int]]] = []
+    idx = header_start
+    while idx < len(trs):
+        if idx > header_start and not _is_subheader_row(trs[idx]):
+            break
+        cells = trs[idx].find_all(["td", "th"])
+        row_data: list[tuple[str, int]] = []
+        for c in cells:
+            name = c.get_text(strip=True)
+            colspan = int(c.get("colspan", 1))
+            row_data.append((name, colspan))
+
+        # 跳过元数据/筛选器行：只包含 "Fecha Inicial", "Fecha Final", "Tipo" 等
+        combined = " ".join(name for name, _ in row_data)
+        metadata_keywords = ("Fecha Inicial", "Fecha Final", "Tipo TODOS")
+        if any(kw in combined for kw in metadata_keywords) and len(row_data) <= 4:
+            idx += 1
+            continue
+
+        header_rows.append(row_data)
+        idx += 1
+
+    if not header_rows:
+        return []
+
+    # 确定数据行的实际列数：使用最后一行表头的列数（按 colspan 展开）
+    last_row = header_rows[-1]
+    total_cols = sum(colspan for _, colspan in last_row)
+
+    # 从最后一行的列名开始
+    final_headers: list[str] = []
+    for name, colspan in last_row:
+        for _ in range(colspan):
+            final_headers.append(name)
+
+    # 如果有父表头行，向上合并
+    for parent_row in reversed(header_rows[:-1]):
+        # 展开 parent
+        expanded: list[str] = []
+        for name, colspan in parent_row:
+            for _ in range(colspan):
+                expanded.append(name)
+        # 填充到总列数
+        while len(expanded) < total_cols:
+            expanded.append(expanded[-1] if expanded else "")
+
+        # 合并
+        for i in range(min(len(final_headers), len(expanded))):
+            parent = expanded[i]
+            child = final_headers[i]
+            # 跳过重复的父表头（如 parent="Fecha", child="Fecha"）
+            if parent and child and parent.lower() != child.lower():
+                # 也跳过 parent 是 child 一部分的情况（如 parent="P r e c i o s", child="Precios_Máximo"）
+                parent_clean = parent.lower().replace(" ", "_")
+                child_clean = child.lower().replace(" ", "_")
+                if parent_clean != child_clean and parent_clean not in child_clean:
+                    final_headers[i] = f"{parent}_{child}"
+                else:
+                    final_headers[i] = child
+            elif child:
+                final_headers[i] = child
+            elif parent:
+                final_headers[i] = parent
+
+    return [_clean_col_name(h) for h in final_headers]
+
+
+def _inject_fecha(row: dict[str, Any], key: str, date_str: str = "") -> None:
+    """为数据行注入 fecha 字段（从页面数据推断日期）。
+
+    优先查找 fecha/periodo 列，若无则使用 date_str（请求参数中的日期）。
+
+    Args:
+        row: 数据行 dict
+        key: 数据源 key
+        date_str: 请求日期 DD/MM/YYYY（从 URL 参数传入）
+    """
+    # 如果已有 fecha 列，先检查是否是有效日期
+    if "fecha" in row:
+        normalized = _normalize_date(str(row["fecha"]))
+        # 检测非日期文本（如 "Totales", "Consignatario" 等）
+        if re.match(r"^\d{4}-\d{2}-\d{2}$", normalized):
+            row["fecha"] = normalized
+            return
+        # fecha 列的值不是有效日期，用 date_str 覆盖
+        if date_str:
+            row["fecha"] = _normalize_date(date_str)
+            return
+        row["fecha"] = datetime.now().strftime("%Y-%m-%d")
+        return
+
+    # 尝试从 periodo 推断
+    if "periodo" in row:
+        normalized = _normalize_date(str(row["periodo"]))
+        if re.match(r"^\d{4}-\d{2}-\d{2}$", normalized):
+            row["fecha"] = normalized
+            return
+
+    # 尝试从其他日期列推断
+    for date_col in ("fecha_", "date", "dia"):
+        if date_col in row:
+            normalized = _normalize_date(str(row[date_col]))
+            if re.match(r"^\d{4}-\d{2}-\d{2}$", normalized):
+                row["fecha"] = normalized
+                return
+
+    # 使用请求参数中的日期
+    if date_str:
+        row["fecha"] = _normalize_date(date_str)
+        return
+
+    # 最后回退：用当天日期
+    row["fecha"] = datetime.now().strftime("%Y-%m-%d")
+
+
+def _extract_last_date(rows: list[dict[str, Any]]) -> str | None:
+    """从解析后的数据行中提取最新日期。"""
+    if not rows:
+        return None
+    for date_col in ("fecha", "period", "date", "periodo", "mes", "ano"):
+        if date_col in rows[-1]:
+            val = rows[-1][date_col]
+            return str(val) if val is not None else None
+    return None
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 数值清洗
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def _try_parse_number_ar(val: str) -> float | None:
+    """尝试将阿根廷格式的字符串转为浮点数。
+
+    处理格式：
+      - $9.222.323.950,00 → 9222323950.00
+      - 1.234,56 → 1234.56
+      - -1.234,56 → -1234.56
+      - 12,5% → 12.5
+
+    注意：MAG 网站的数值可能包含 $ 前缀。
+    """
+    if not val or not isinstance(val, str):
+        return None
+
+    cleaned = val.strip()
+
+    # 去除 $ 符号
+    if cleaned.startswith("$"):
+        cleaned = cleaned[1:].strip()
+
+    # 处理百分比
+    if cleaned.endswith("%"):
+        cleaned = cleaned[:-1].strip()
+        try:
+            return float(cleaned.replace(".", "").replace(",", "."))
+        except ValueError:
+            return None
+
+    # 阿根廷格式：千分位用 . ，小数点用 ,
+    # 匹配模式：可选的负号 + 数字(可能有千分位点) + 可选的小数部分(逗号+数字)
+    if re.match(r"^-?\d{1,3}(\.\d{3})*(,\d+)?$", cleaned):
+        cleaned = cleaned.replace(".", "").replace(",", ".")
+        try:
+            return float(cleaned)
+        except ValueError:
+            return None
+
+    # 纯数字（无千分位）
+    try:
+        return float(cleaned.replace(",", "."))
+    except ValueError:
+        return None
+
+
+def _clean_col_name(name: str) -> str:
+    """清理列名：去除特殊字符、空白，转为小写 snake_case。"""
+    name = name.strip()
+    # 替换特殊字符为下划线
+    name = re.sub(r"[^\w\u4e00-\u9fff]+", "_", name)
+    # 合并连续下划线
+    name = re.sub(r"_+", "_", name)
+    name = name.strip("_")
+    # 转小写
+    name = name.lower()
+    return name or "col"
+
+
+def _normalize_date(date_str: str) -> str:
+    """将各种日期格式统一为 YYYY-MM-DD。
+
+    支持格式：
+      - DD/MM/YYYY (阿根廷格式)
+      - YYYY-MM-DD
+      - YYYYMMDD
+      - Vi DD/MM/YYYY (西班牙语星期前缀)
+    """
+    date_str = date_str.strip()
+    # 去除非断空格
+    date_str = date_str.replace("\xa0", " ")
+
+    # 已经是 YYYY-MM-DD
+    if re.match(r"^\d{4}-\d{2}-\d{2}$", date_str):
+        return date_str
+
+    # 带星期前缀：Vi 24/07/2026 → 去掉前缀
+    date_str = re.sub(r"^[A-Za-z]{2,3}\s+", "", date_str)
+
+    # DD/MM/YYYY
+    m = re.match(r"^(\d{1,2})/(\d{1,2})/(\d{4})$", date_str)
+    if m:
+        day, month, year = m.group(1), m.group(2), m.group(3)
+        return f"{year}-{month.zfill(2)}-{day.zfill(2)}"
+
+    # YYYYMMDD
+    m = re.match(r"^(\d{4})(\d{2})(\d{2})$", date_str)
+    if m:
+        return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+
+    # 无法识别，原样返回
+    return date_str
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 数据库操作
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def _ensure_table_dynamic(conn, table_name: str, sample: dict) -> None:
+    """基于样本数据动态建表。"""
+    cursor = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+        (table_name,),
+    )
+    if cursor.fetchone():
+        return
+
+    col_defs = []
+    for key, val in sample.items():
+        col_name = _clean_col_name(key)
+        if col_name in ("index", "level_0"):
+            continue
+        if isinstance(val, (int, float)):
+            col_defs.append(f'"{col_name}" REAL')
+        else:
+            col_defs.append(f'"{col_name}" TEXT')
+
+    # 添加 row_hash 主键
+    col_defs.append('"row_hash" TEXT PRIMARY KEY')
+    create_sql = f'CREATE TABLE IF NOT EXISTS "{table_name}" ({", ".join(col_defs)})'
+    conn.execute(create_sql)
+    conn.commit()
+
+
+def _insert_rows(conn, table: str, rows: list[dict]) -> int:
+    """批量插入行（含 row_hash 去重）。"""
+    count = 0
+    for row in rows:
+        stable = str(sorted(row.items()))
+        rh = hashlib.md5(stable.encode("utf-8")).hexdigest()
+        row["row_hash"] = rh
+
+        cols = [c for c in row.keys() if c not in ("index", "level_0")]
+        quoted = ", ".join(f'"{c}"' for c in cols)
+        placeholders = ", ".join("?" for _ in cols)
+        values = tuple(row.get(c) for c in cols)
+
+        try:
+            conn.execute(
+                f'INSERT OR IGNORE INTO "{table}" ({quoted}) VALUES ({placeholders})',
+                values,
+            )
+            count += 1
+        except Exception as exc:
+            logger.debug("MAG insert error: %s", exc)
+
+    conn.commit()
+    return count

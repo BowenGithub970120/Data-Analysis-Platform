@@ -224,11 +224,11 @@
       gap: 20px;
       margin-bottom: 14px;
       font-size: 13px;
-      color: #909399;
+      color: var(--el-text-color-secondary);
 
       strong {
         margin-left: 3px;
-        color: #303133;
+        color: var(--el-text-color-primary);
       }
     }
 
@@ -246,7 +246,7 @@
     .minerva-dialog-label {
       width: 72px;
       font-size: 13px;
-      color: #606266;
+      color: var(--el-text-color-regular);
       text-align: right;
       white-space: nowrap;
     }
@@ -254,7 +254,7 @@
     .minerva-dialog-hint {
       margin-left: 4px;
       font-size: 11px;
-      color: #c0c4cc;
+      color: var(--el-text-color-placeholder);
     }
 
     .minerva-dialog-actions {
@@ -270,12 +270,20 @@
 
       &.success {
         color: var(--art-success);
-        background: #f0f9eb;
+        background: var(--el-color-success-light-9);
+
+        html.dark & {
+          background: rgb(34 197 94 / 15%);
+        }
       }
 
       &.error {
         color: var(--art-error);
-        background: #fef0f0;
+        background: var(--el-color-error-light-9);
+
+        html.dark & {
+          background: rgb(239 68 68 / 15%);
+        }
       }
     }
 
@@ -288,12 +296,12 @@
         justify-content: flex-end;
         padding: 2px 0;
         font-size: 12px;
-        color: #909399;
+        color: var(--el-text-color-secondary);
         cursor: pointer;
         user-select: none;
 
         &:hover {
-          color: #409eff;
+          color: var(--el-color-primary);
         }
       }
 
@@ -302,7 +310,7 @@
         margin-top: 6px;
         font-size: 11px;
         line-height: 1.8;
-        color: #606266;
+        color: var(--el-text-color-regular);
         background: var(--bg-panel);
         border: 1px solid var(--default-border);
         border-radius: 4px;
@@ -313,8 +321,8 @@
         margin: 0 0 6px;
         font-size: 11px;
         font-style: italic;
-        color: #409eff;
-        border-bottom: 1px dashed #d9ecff;
+        color: var(--el-color-primary);
+        border-bottom: 1px dashed var(--el-color-primary-light-7);
       }
 
       .notes-section {
@@ -328,11 +336,11 @@
       .notes-title {
         margin-bottom: 2px;
         font-weight: 600;
-        color: #303133;
+        color: var(--el-text-color-primary);
       }
 
       .notes-text {
-        color: #606266;
+        color: var(--el-text-color-regular);
       }
     }
   }

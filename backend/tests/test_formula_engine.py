@@ -1,5 +1,5 @@
-"""
-测试 backend.modules.factor_engine.generate.formula_engine — 因子公式引擎
+﻿"""
+测试 backend.src.apps.strategies.infrastructure.factor_engine.generate.formula_engine — 因子公式引擎
 """
 
 from __future__ import annotations
@@ -7,8 +7,8 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from backend.modules.factor_engine.generate.ast_sandbox import ASTSandboxError
-from backend.modules.factor_engine.generate.formula_engine import FormulaEngine
+from backend.src.apps.strategies.infrastructure.factor_engine.generate.ast_sandbox import ASTSandboxError
+from backend.src.apps.strategies.infrastructure.factor_engine.generate.formula_engine import FormulaEngine
 
 
 @pytest.fixture

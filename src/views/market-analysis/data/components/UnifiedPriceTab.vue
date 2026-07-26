@@ -841,7 +841,7 @@
     border-top: 1px solid var(--el-border-color-lighter);
   }
 
-  .dark-filter-theme {
+  html.dark & {
     .filter-section {
       background: linear-gradient(135deg, #1f2937 0%, #111827 100%);
       border-color: var(--default-border);

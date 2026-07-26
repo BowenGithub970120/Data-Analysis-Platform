@@ -3,7 +3,7 @@
 
 class TestScoringService:
     def test_init(self):
-        from backend.services.scoring_service import ScoringService
+        from backend.src.apps.backtest.infrastructure.scoring_service import ScoringService
 
         svc = ScoringService()
         assert svc is not None

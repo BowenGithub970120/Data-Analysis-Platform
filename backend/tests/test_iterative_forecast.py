@@ -13,9 +13,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from backend.services.market_insight.constants import ModelResult
-from backend.services.market_insight.models import _iterative_forecast_v1, iterative_forecast
-from backend.services.market_insight.registry import insight_registry
+from backend.src.apps.market_insight.domain.constants import ModelResult
+from backend.src.apps.market_insight.domain.models import _iterative_forecast_v1, iterative_forecast
+from backend.src.apps.market_insight.domain.registry import insight_registry
 
 # ── 测试 fixtures ──────────────────────────────────────────────────────────────
 

@@ -20,8 +20,10 @@ from .schemas import (
 
 logger = logging.getLogger(__name__)
 
+from backend.src.apps import ROUTER_PREFIX
+
 router = APIRouter(
-    prefix="/api/v1/futures-discount",
+    prefix=f"{ROUTER_PREFIX}/futures-discount",
     tags=["futures-discount"],
     dependencies=[Depends(get_current_user)],
 )

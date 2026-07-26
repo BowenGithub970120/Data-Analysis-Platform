@@ -18,7 +18,7 @@ from backend.utils.db_path import get_db_path
 
 logger = logging.getLogger(__name__)
 
-# 认证文件存储在 database/data/ 目录（与 DB 同目录，便于持久化）
+# 认证文件存储在 data/crawler/ 目录（与 DB 同目录，便于持久化）
 _AUTH_FILE: Path = Path(get_db_path("mooket_auth.json"))
 
 

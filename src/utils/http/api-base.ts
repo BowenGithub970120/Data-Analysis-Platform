@@ -14,6 +14,8 @@
  */
 
 import { authFetch } from './auth-fetch'
+import { SUCCESS_CODE } from '@/types/common/constants'
+import { $t } from '@/locales'
 
 export interface ApiClientConfig {
   /** API 基础路径，如 '/api/easyxt' 或 '/api/factor' */
@@ -119,16 +121,16 @@ async function parseResponse<T>(
     const looksLikeHtml = /<!doctype|<html/i.test(text)
     throw new Error(
       looksLikeHtml
-        ? '接口返回了 HTML 页面，请检查前端代理配置或后端路由是否存在'
-        : '接口返回了非 JSON 内容，请检查代理或路由配置'
+        ? extractError(result ?? {}, res.status) || '接口返回了 HTML 页面，请检查前端代理配置或后端路由是否存在'
+        : extractError(result ?? {}, res.status) || '接口返回了非 JSON 内容，请检查代理或路由配置'
     )
   }
   if (result && typeof result === 'object') {
     if ('error' in result && result.error) {
       throw new Error(String(result.error))
     }
-    if ('data' in result && result.data === null && result.message !== 'success') {
-      throw new Error((result.message as string) || '后端返回空数据')
+    if ('data' in result && result.data === null && result.message !== SUCCESS_CODE) {
+      throw new Error((result.message as string) || extractError(result, res.status) || $t('httpMsg.emptyData'))
     }
     if ('data' in result) {
       return result.data as T

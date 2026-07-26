@@ -336,8 +336,8 @@
     return lowerUrl.endsWith('.pdf') || lowerUrl.includes('filetype=pdf')
   }
 
-  function handleSelectionChange(rows: Array<{ id: number }>) {
-    selectedIds.value = rows.map((r) => r.id)
+  function handleSelectionChange(rows: Array<{ id?: number }>) {
+    selectedIds.value = rows.map((r) => r.id!).filter((id): id is number => id !== undefined)
   }
 
   async function handleBatchDelete() {
@@ -384,13 +384,13 @@
     color: 'var(--text-muted)',
     fontSize: '12px',
     fontWeight: '500',
-    borderBottom: '1px solid rgba(255,255,255,0.05)',
+    borderBottom: '1px solid var(--el-border-color-darker)',
     padding: '12px 0'
   })
 
   const cellStyle = () => ({
     background: 'transparent',
-    borderBottom: '1px solid rgba(255,255,255,0.04)',
+    borderBottom: '1px solid var(--el-border-color)',
     padding: '14px 0'
   })
 
@@ -513,7 +513,7 @@
     store.fetchArticles()
   }
 
-  function handleSortChange({ prop, order }: { prop?: string; order?: string }) {
+  function handleSortChange({ prop, order }: { prop?: string | null; order?: string | null }) {
     if (prop) store.filters.sort_by = prop
     store.filters.order = order === 'ascending' ? 'asc' : 'desc'
     store.fetchArticles()

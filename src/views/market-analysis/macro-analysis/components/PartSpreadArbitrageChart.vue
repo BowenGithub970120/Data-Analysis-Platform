@@ -479,10 +479,10 @@
       width: 28px;
       height: 28px;
       padding: 0;
-      color: #606266;
+      color: var(--el-text-color-regular);
       cursor: pointer;
-      background: rgb(255 255 255 / 90%);
-      border: 1px solid #dcdfe6;
+      background: var(--el-bg-color-overlay);
+      border: 1px solid var(--el-border-color);
       border-radius: 6px;
       opacity: 0.5;
       transition: opacity 0.2s;

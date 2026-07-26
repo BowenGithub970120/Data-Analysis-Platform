@@ -174,11 +174,11 @@
     }
 
     &.is-unavailable {
-      background: #9ca3af;
+      background: var(--art-gray-500);
     }
 
     &.is-unchecked {
-      background: #eab308;
+      background: var(--art-warning);
     }
   }
 

@@ -1,5 +1,5 @@
 """
-测试 backend.services.factor_service — 因子编辑器增强
+测试 backend.src.apps.strategies.infrastructure.factor_service — 因子编辑器增强
 覆盖：
   - _exec_python_factor 安全执行
   - _sync_factor_to_file 文件同步
@@ -19,7 +19,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from backend.services.factor_service import (
+from backend.src.apps.strategies.infrastructure.factor_service import (
     FactorService,
     _exec_python_factor,
 )
@@ -68,7 +68,7 @@ class TestExecPythonFactor:
     def test_valid_code_returns_series(self, sample_df):
         """合法 Python 因子代码应返回 Series"""
         code = """
-from backend.modules.factor_engine.generate import FactorBase
+from backend.src.apps.strategies.infrastructure.factor_engine.generate import FactorBase
 import pandas as pd
 import numpy as np
 
@@ -89,7 +89,7 @@ class TestMomentum(FactorBase):
     def test_compute_returns_non_series_raises_type_error(self, sample_df):
         """compute() 返回非 Series 应报 TypeError"""
         code = """
-from backend.modules.factor_engine.generate import FactorBase
+from backend.src.apps.strategies.infrastructure.factor_engine.generate import FactorBase
 
 class BadFactor(FactorBase):
     name = "bad"
@@ -105,7 +105,7 @@ class BadFactor(FactorBase):
     def test_compute_returns_wrong_length_raises_value_error(self, sample_df):
         """compute() 返回长度不匹配应报 ValueError"""
         code = """
-from backend.modules.factor_engine.generate import FactorBase
+from backend.src.apps.strategies.infrastructure.factor_engine.generate import FactorBase
 import pandas as pd
 
 class ShortFactor(FactorBase):
@@ -122,7 +122,7 @@ class ShortFactor(FactorBase):
     def test_forbidden_builtins_blocked(self, sample_df):
         """exec/eval/open 应被禁止"""
         code = """
-from backend.modules.factor_engine.generate import FactorBase
+from backend.src.apps.strategies.infrastructure.factor_engine.generate import FactorBase
 
 class EvilFactor(FactorBase):
     name = "evil"
@@ -139,7 +139,7 @@ class EvilFactor(FactorBase):
     def test_result_is_float_dtype(self, sample_df):
         """结果应为 float 类型"""
         code = """
-from backend.modules.factor_engine.generate import FactorBase
+from backend.src.apps.strategies.infrastructure.factor_engine.generate import FactorBase
 import pandas as pd
 import numpy as np
 
@@ -159,7 +159,7 @@ class TestMomentum(FactorBase):
     def test_factorbase_import_now_allowed(self, sample_df):
         """验证 FactorBase 导入现在被允许（BUG 已修复）"""
         code = """
-from backend.modules.factor_engine.generate import FactorBase
+from backend.src.apps.strategies.infrastructure.factor_engine.generate import FactorBase
 import pandas as pd
 
 class TestFactor(FactorBase):
@@ -190,7 +190,7 @@ class TestSyncFactorToFile:
             content = '''"""
 自定义因子: test_formula
 """
-from backend.modules.factor_engine.generate import FactorBase
+from backend.src.apps.strategies.infrastructure.factor_engine.generate import FactorBase
 import pandas as pd
 
 class TestFormulafactor(FactorBase):
@@ -228,17 +228,17 @@ class TestRegisterCustomFactor:
 
     def test_formula_mode_registers_to_registry(self):
         """公式模式应注册到 BUILTIN_FACTOR_REGISTRY"""
-        from backend.services import factor_service as fs_module
+        from backend.src.apps.strategies.infrastructure import factor_service as fs_module
 
-        with patch("backend.modules.factor_engine.generate.BUILTIN_FACTOR_REGISTRY", {}) as mock_registry:
+        with patch("backend.src.apps.strategies.infrastructure.factor_engine.generate.BUILTIN_FACTOR_REGISTRY", {}) as mock_registry:
             fs_module._register_custom_factor("test_formula_reg", "CLOSE - OPEN", "公式")
             assert "test_formula_reg" in mock_registry
 
     def test_registered_class_is_callable(self):
         """注册的类应可实例化并调用 compute"""
-        from backend.services import factor_service as fs_module
+        from backend.src.apps.strategies.infrastructure import factor_service as fs_module
 
-        with patch("backend.modules.factor_engine.generate.BUILTIN_FACTOR_REGISTRY", {}) as mock_registry:
+        with patch("backend.src.apps.strategies.infrastructure.factor_engine.generate.BUILTIN_FACTOR_REGISTRY", {}) as mock_registry:
             fs_module._register_custom_factor("callable_factor", "CLOSE + 1", "公式")
             cls = mock_registry["callable_factor"]
             instance = cls()
@@ -247,7 +247,7 @@ class TestRegisterCustomFactor:
     def test_python_mode_registers_if_valid(self):
         """Python 模式有效代码应注册"""
         code = """
-from backend.modules.factor_engine.generate import FactorBase
+from backend.src.apps.strategies.infrastructure.factor_engine.generate import FactorBase
 import pandas as pd
 
 class RegTestFactor(FactorBase):
@@ -258,17 +258,17 @@ class RegTestFactor(FactorBase):
     def compute(self, df):
         return df["close"]
 """
-        from backend.services import factor_service as fs_module
+        from backend.src.apps.strategies.infrastructure import factor_service as fs_module
 
-        with patch("backend.modules.factor_engine.generate.BUILTIN_FACTOR_REGISTRY", {}) as mock_registry:
+        with patch("backend.src.apps.strategies.infrastructure.factor_engine.generate.BUILTIN_FACTOR_REGISTRY", {}) as mock_registry:
             fs_module._register_custom_factor("reg_python_factor", code, "Python")
             assert "reg_python_factor" in mock_registry
 
     def test_python_mode_invalid_code_skips_registration(self):
         """Python 模式无效代码应跳过注册"""
-        from backend.services import factor_service as fs_module
+        from backend.src.apps.strategies.infrastructure import factor_service as fs_module
 
-        with patch("backend.modules.factor_engine.generate.BUILTIN_FACTOR_REGISTRY", {}) as mock_registry:
+        with patch("backend.src.apps.strategies.infrastructure.factor_engine.generate.BUILTIN_FACTOR_REGISTRY", {}) as mock_registry:
             fs_module._register_custom_factor("invalid_factor", "bad code {{{", "Python")
             assert "invalid_factor" not in mock_registry
 
@@ -404,7 +404,7 @@ class TestTestFormula:
     def test_python_mode_returns_result(self, service):
         """Python 模式应返回测试结果"""
         code = """
-from backend.modules.factor_engine.generate import FactorBase
+from backend.src.apps.strategies.infrastructure.factor_engine.generate import FactorBase
 import pandas as pd
 
 class SimpleFactor(FactorBase):
@@ -494,7 +494,7 @@ class TestExecPythonFactorPublic:
 
     def test_delegates_to_private(self, service, sample_df):
         code = """
-from backend.modules.factor_engine.generate import FactorBase
+from backend.src.apps.strategies.infrastructure.factor_engine.generate import FactorBase
 import pandas as pd
 
 class PubTestFactor(FactorBase):

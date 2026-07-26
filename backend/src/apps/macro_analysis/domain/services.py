@@ -5,6 +5,7 @@
 # L106: _auto_spring() 延迟导入 generate_spring_factors
 # 计划在 MacroAnalysisService 构造函数中通过 IMacroForecastEngine 端口注入
 
+import ast
 import logging
 from pathlib import Path
 
@@ -220,9 +221,9 @@ class MacroAnalysisService:
                         )
                     )
                 best_row = ranking_df.iloc[0]
-                best_selected = eval(best_row["食品变量"])
+                best_selected = ast.literal_eval(best_row["食品变量"])
                 engine.best_long_exog["food"] = best_selected
-                engine.best_long_exog["nonfood"] = eval(best_row["非食品变量"])
+                engine.best_long_exog["nonfood"] = ast.literal_eval(best_row["非食品变量"])
                 best_long_exog = best_selected
             else:
                 # 候选评估失败，回退到默认外生变量

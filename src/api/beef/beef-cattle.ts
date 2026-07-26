@@ -6,25 +6,20 @@
  * 使用 createApi 统一 HTTP 封装，自定义 extractError 适配 Flask { code, msg } 返回格式。
  */
 import { authFetch } from '@/utils/http/auth-fetch'
+import type { ApiResponse } from '@/types/api'
 
 /**
  * 从环境变量或默认值获取后端地址。
  * 开发环境：留空则走 Vite 代理 /api-beef → http://127.0.0.1:5000，避免跨域。
  * 生产环境：通过 VITE_BEEF_API_URL 指定完整地址。
  */
-/** beef-cattle 后端统一响应格式 */
-interface BeefResponse<T = unknown> {
-  code: number
-  data?: T
-  msg?: string
-}
 
 const BASE_URL: string =
   (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_BEEF_API_URL ?? '/api'
 
-/** beef-cattle 后端返回格式为 { code, data?, msg? }，自定义错误提取 */
-function extractBeefError(result: BeefResponse, _status: number): string {
-  return result?.msg || result?.msg || ''
+/** beef-cattle 后端返回格式为 { code, data?, message? }，自定义错误提取 */
+function extractBeefError(result: ApiResponse, _status: number): string {
+  return result?.message || ''
 }
 
 async function post<T = unknown>(path: string, body?: unknown): Promise<T> {
@@ -38,7 +33,7 @@ async function post<T = unknown>(path: string, body?: unknown): Promise<T> {
     let detail = ''
     try {
       const errBody = await res.json()
-      detail = errBody?.msg ? `: ${errBody.msg}` : ''
+      detail = errBody?.message ? `: ${errBody.message}` : ''
     } catch (error) {
       console.error('[beef-cattle->errBody] request failed:', error)
       /* ignore parse error */
@@ -55,7 +50,7 @@ async function get<T = unknown>(path: string): Promise<T> {
     let detail = ''
     try {
       const errBody = await res.json()
-      detail = errBody?.msg ? `: ${errBody.msg}` : ''
+      detail = errBody?.message ? `: ${errBody.message}` : ''
     } catch (error) {
       console.error('[beef-cattle->errBody] request failed:', error)
       /* ignore parse error */
@@ -147,34 +142,34 @@ export interface WechatAccount {
 
 /** 获取微信账号列表 → GET /api/wechat/accounts */
 export async function fetchWechatAccounts(): Promise<WechatAccount[]> {
-  const res = await get<BeefResponse<WechatAccount[]>>('/wechat/accounts')
+  const res = await get<ApiResponse<WechatAccount[]>>('/wechat/accounts')
   return res.data ?? (res as unknown as WechatAccount[])
 }
 
 /** 获取微信凭据配置 → GET /api/wechat/config */
-export async function getWechatConfig(): Promise<BeefResponse<Record<string, unknown>>> {
+export async function getWechatConfig(): Promise<ApiResponse<Record<string, unknown>>> {
   try {
-    return await get<BeefResponse<Record<string, unknown>>>('/wechat/config')
+    return await get<ApiResponse<Record<string, unknown>>>('/wechat/config')
   } catch (error) {
-    return { code: -1, data: undefined }
+    return { code: -1, message: '', data: {} as Record<string, unknown> }
   }
 }
 
 /** 保存微信凭据配置 → POST /api/wechat/config */
-export async function saveWechatConfig(cookie: string, token: string): Promise<BeefResponse> {
+export async function saveWechatConfig(cookie: string, token: string): Promise<ApiResponse> {
   try {
-    return await post<BeefResponse>('/wechat/config', { cookie, token })
+    return await post<ApiResponse>('/wechat/config', { cookie, token })
   } catch (error) {
-    return { code: -1 }
+    return { code: -1, message: '', data: undefined }
   }
 }
 
 /** 测试微信凭据 → POST /api/wechat/test */
-export async function testWechatConfig(): Promise<BeefResponse> {
+export async function testWechatConfig(): Promise<ApiResponse> {
   try {
-    return await post<BeefResponse>('/wechat/test')
+    return await post<ApiResponse>('/wechat/test')
   } catch (error) {
-    return { code: -1 }
+    return { code: -1, message: '', data: undefined }
   }
 }
 
@@ -184,7 +179,7 @@ export async function addWechatAccount(
   gh_id: string
 ): Promise<{ code: number; data?: WechatAccount; msg?: string }> {
   try {
-    return await post<BeefResponse<WechatAccount>>('/wechat/accounts', { name, gh_id })
+    return await post<ApiResponse<WechatAccount>>('/wechat/accounts', { name, gh_id })
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : '添加失败'
     return { code: -1, msg }
@@ -208,7 +203,7 @@ export async function deleteWechatAccount(id: string | number): Promise<{ code: 
 /** 切换微信账号启用状态 → POST /api/v1/wechat/accounts/:id/toggle */
 export async function toggleWechatAccount(id: number, enabled: boolean): Promise<{ code: number }> {
   try {
-    return await post<BeefResponse>(`/wechat/accounts/${id}/toggle`, { enabled })
+    return await post<ApiResponse>(`/wechat/accounts/${id}/toggle`, { enabled })
   } catch (error) {
     return { code: -1 }
   }
@@ -232,7 +227,7 @@ export async function fetchFilterConfigs(): Promise<FilterConfig[]> {
 /** 获取关键词组列表（别名，兼容 api.getFilterGroups 调用）*/
 export async function getFilterGroups(): Promise<{ code: number; data: FilterConfig[] }> {
   try {
-    const res = await get<BeefResponse<FilterConfig[]>>('/filter/groups')
+    const res = await get<ApiResponse<FilterConfig[]>>('/filter/groups')
     return { code: res.code, data: res.data ?? [] }
   } catch (error) {
     return { code: -1, data: [] }
@@ -240,20 +235,20 @@ export async function getFilterGroups(): Promise<{ code: number; data: FilterCon
 }
 
 /** 获取爬虫过滤配置（含规则详情）→ GET /api/filter/spiders */
-export async function getFilterRules(): Promise<BeefResponse<Record<string, unknown>>> {
+export async function getFilterRules(): Promise<ApiResponse<Record<string, unknown>>> {
   try {
-    return await get<BeefResponse<Record<string, unknown>>>('/filter/spiders')
+    return await get<ApiResponse<Record<string, unknown>>>('/filter/spiders')
   } catch (error) {
-    return { code: -1, data: { configs: [], all_groups: [] } as unknown as Record<string, unknown> }
+    return { code: -1, message: '', data: { configs: [], all_groups: [] } as unknown as Record<string, unknown> }
   }
 }
 
 /** 新建关键词组 → POST /api/filter/groups */
-export async function createFilterGroup(data: Record<string, unknown>): Promise<BeefResponse> {
+export async function createFilterGroup(data: Record<string, unknown>): Promise<ApiResponse> {
   try {
-    return await post<BeefResponse>('/filter/groups', data)
+    return await post<ApiResponse>('/filter/groups', data)
   } catch (error) {
-    return { code: -1 }
+    return { code: -1, message: '', data: undefined }
   }
 }
 
@@ -290,7 +285,7 @@ export async function deleteFilterGroup(id: number): Promise<{ code: number }> {
 export async function updateSpiderFilterConfig(
   spiderName: string,
   data: Record<string, unknown>
-): Promise<BeefResponse> {
+): Promise<ApiResponse> {
   try {
     const res = await authFetch(`${BASE_URL}/filter/spiders/${encodeURIComponent(spiderName)}`, {
       method: 'PUT',
@@ -300,49 +295,49 @@ export async function updateSpiderFilterConfig(
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     return res.json()
   } catch (error) {
-    return { code: -1 }
+    return { code: -1, message: '', data: undefined }
   }
 }
 
 /** 预览过滤结果 → POST /api/filter/preview */
-export async function previewFilter(title: string, spiderName?: string): Promise<BeefResponse> {
+export async function previewFilter(title: string, spiderName?: string): Promise<ApiResponse> {
   try {
-    return await post<BeefResponse>('/filter/preview', { title, spider_name: spiderName ?? '' })
+    return await post<ApiResponse>('/filter/preview', { title, spider_name: spiderName ?? '' })
   } catch (error) {
-    return { code: -1 }
+    return { code: -1, message: '', data: undefined }
   }
 }
 
 /** 获取 AI 分类器状态 → GET /api/filter/ai/status */
-export async function getAiClassifierStatus(): Promise<BeefResponse> {
+export async function getAiClassifierStatus(): Promise<ApiResponse> {
   try {
-    return await get<BeefResponse>('/filter/ai/status')
+    return await get<ApiResponse>('/filter/ai/status')
   } catch (error) {
-    return { code: -1, data: undefined }
+    return { code: -1, message: '', data: undefined }
   }
 }
 
 /** 保存 AI 分类配置 → POST /api/filter/ai/config */
-export async function saveAiConfig(config: Record<string, unknown>): Promise<BeefResponse> {
+export async function saveAiConfig(config: Record<string, unknown>): Promise<ApiResponse> {
   try {
-    return await post<BeefResponse>('/filter/ai/config', config)
+    return await post<ApiResponse>('/filter/ai/config', config)
   } catch (error) {
-    return { code: -1 }
+    return { code: -1, message: '', data: undefined }
   }
 }
 
 /** 测试 AI 分类器 → POST /api/filter/ai/test */
-export async function testAiClassifier(title: string): Promise<BeefResponse> {
+export async function testAiClassifier(title: string): Promise<ApiResponse> {
   try {
-    return await post<BeefResponse>('/filter/ai/test', { title })
+    return await post<ApiResponse>('/filter/ai/test', { title })
   } catch (error) {
-    return { code: -1 }
+    return { code: -1, message: '', data: undefined }
   }
 }
 
 /** 保存关键词组 → POST /api/filter/groups */
 export async function saveFilterConfig(config: FilterConfig): Promise<FilterConfig> {
-  const res = await post<BeefResponse<FilterConfig>>('/filter/groups', config)
+  const res = await post<ApiResponse<FilterConfig>>('/filter/groups', config)
   return res.data ?? (res as unknown as FilterConfig)
 }
 
@@ -393,7 +388,7 @@ export async function fetchBeefArticles(params?: {
   if (p.date_from) qs.set('date_from', p.date_from)
   if (p.date_to) qs.set('date_to', p.date_to)
   const query = qs.toString() ? `?${qs.toString()}` : ''
-  const res = await get<BeefResponse<{ items: BeefArticle[]; total: number }>>(
+  const res = await get<ApiResponse<{ items: BeefArticle[]; total: number }>>(
     `/beef/articles${query}`
   )
   const d = res.data
@@ -460,111 +455,111 @@ export interface MonitorChangeRecord {
 }
 
 /** 获取所有监听企业数据及统计 → GET /api/v1/cifer-monitor/enterprises */
-export async function getMonitorEnterprises(): Promise<BeefResponse<MonitorSpiderStatus[]>> {
-  return get<BeefResponse<MonitorSpiderStatus[]>>('/cifer-monitor/enterprises')
+export async function getMonitorEnterprises(): Promise<ApiResponse<MonitorSpiderStatus[]>> {
+  return get<ApiResponse<MonitorSpiderStatus[]>>('/cifer-monitor/enterprises')
 }
 
 /** 获取各爬虫运行状态 → GET /api/v1/cifer-monitor/status */
 export async function getMonitorStatus(): Promise<
-  BeefResponse<Record<string, MonitorSpiderStatus>>
+  ApiResponse<Record<string, MonitorSpiderStatus>>
 > {
-  return get<BeefResponse<Record<string, MonitorSpiderStatus>>>('/cifer-monitor/status')
+  return get<ApiResponse<Record<string, MonitorSpiderStatus>>>('/cifer-monitor/status')
 }
 
 /** 获取定时配置 → GET /api/v1/cifer-monitor/schedule/config */
-export async function getMonitorScheduleConfig(): Promise<BeefResponse<MonitorScheduleConfig>> {
-  return get<BeefResponse<MonitorScheduleConfig>>('/cifer-monitor/schedule/config')
+export async function getMonitorScheduleConfig(): Promise<ApiResponse<MonitorScheduleConfig>> {
+  return get<ApiResponse<MonitorScheduleConfig>>('/cifer-monitor/schedule/config')
 }
 
 /** 保存定时配置 → POST /api/v1/cifer-monitor/schedule/config */
 export async function saveMonitorScheduleConfig(
   config: Record<string, unknown>
-): Promise<BeefResponse> {
-  return post<BeefResponse>('/cifer-monitor/schedule/config', config)
+): Promise<ApiResponse> {
+  return post<ApiResponse>('/cifer-monitor/schedule/config', config)
 }
 
 /** 手动触发指定爬虫 → POST /api/v1/cifer-monitor/crawl */
-export async function triggerMonitor(spiderName?: string): Promise<BeefResponse> {
-  return post<BeefResponse>('/cifer-monitor/crawl', spiderName ? { spider: spiderName } : {})
+export async function triggerMonitor(spiderName?: string): Promise<ApiResponse> {
+  return post<ApiResponse>('/cifer-monitor/crawl', spiderName ? { spider: spiderName } : {})
 }
 
 /** 取消正在运行的爬虫 → POST /api/v1/cifer-monitor/cancel */
-export async function cancelMonitor(spiderName?: string): Promise<BeefResponse> {
-  return post<BeefResponse>('/cifer-monitor/cancel', spiderName ? { spider: spiderName } : {})
+export async function cancelMonitor(spiderName?: string): Promise<ApiResponse> {
+  return post<ApiResponse>('/cifer-monitor/cancel', spiderName ? { spider: spiderName } : {})
 }
 
 /** 获取全库筛选选项 → GET /api/v1/cifer-monitor/filter-options */
-export async function getMonitorFilterOptions(): Promise<BeefResponse<Record<string, string[]>>> {
-  return get<BeefResponse<Record<string, string[]>>>('/cifer-monitor/filter-options')
+export async function getMonitorFilterOptions(): Promise<ApiResponse<Record<string, string[]>>> {
+  return get<ApiResponse<Record<string, string[]>>>('/cifer-monitor/filter-options')
 }
 
 /** 批量删除监听企业记录 → POST /api/v1/cifer-monitor/enterprises/batch-delete */
-export async function deleteMonitorEnterprises(ids: (string | number)[]): Promise<BeefResponse> {
-  return post<BeefResponse>('/cifer-monitor/enterprises/batch-delete', { ids })
+export async function deleteMonitorEnterprises(ids: (string | number)[]): Promise<ApiResponse> {
+  return post<ApiResponse>('/cifer-monitor/enterprises/batch-delete', { ids })
 }
 
 /** 清空变化记录 tab 数据 → POST /api/v1/cifer-monitor/change-records/clear */
-export async function clearMonitorChangeRecords(source?: string): Promise<BeefResponse> {
-  return post<BeefResponse>('/cifer-monitor/change-records/clear', source ? { source } : {})
+export async function clearMonitorChangeRecords(source?: string): Promise<ApiResponse> {
+  return post<ApiResponse>('/cifer-monitor/change-records/clear', source ? { source } : {})
 }
 
 // ─── 输华肉类（meat-import）─────────────────────────────────────────────
 
 /** 获取输华肉类企业数据及统计 → GET /api/v1/meat-import/enterprises */
-export async function getMeatMonitorEnterprises(): Promise<BeefResponse> {
-  return get<BeefResponse>('/meat-import/enterprises')
+export async function getMeatMonitorEnterprises(): Promise<ApiResponse> {
+  return get<ApiResponse>('/meat-import/enterprises')
 }
 
 /** 获取输华肉类爬虫运行状态 → GET /api/v1/meat-import/status */
-export async function getMeatMonitorStatus(): Promise<BeefResponse> {
-  return get<BeefResponse>('/meat-import/status')
+export async function getMeatMonitorStatus(): Promise<ApiResponse> {
+  return get<ApiResponse>('/meat-import/status')
 }
 
 /** 手动触发输华肉类爬取 → POST /api/v1/meat-import/crawl */
-export async function triggerMeatMonitor(): Promise<BeefResponse> {
-  return post<BeefResponse>('/meat-import/crawl')
+export async function triggerMeatMonitor(): Promise<ApiResponse> {
+  return post<ApiResponse>('/meat-import/crawl')
 }
 
 /** 取消输华肉类爬取 → POST /api/v1/meat-import/cancel */
-export async function cancelMeatMonitor(): Promise<BeefResponse> {
-  return post<BeefResponse>('/meat-import/cancel')
+export async function cancelMeatMonitor(): Promise<ApiResponse> {
+  return post<ApiResponse>('/meat-import/cancel')
 }
 
 /** 获取输华肉类筛选选项 → GET /api/v1/meat-import/filter-options */
 export async function getMeatMonitorFilterOptions(): Promise<
-  BeefResponse<Record<string, string[]>>
+  ApiResponse<Record<string, string[]>>
 > {
-  return get<BeefResponse<Record<string, string[]>>>('/meat-import/filter-options')
+  return get<ApiResponse<Record<string, string[]>>>('/meat-import/filter-options')
 }
 
 /** 获取输华肉类定时配置 → GET /api/v1/meat-import/schedule/config */
-export async function getMeatScheduleConfig(): Promise<BeefResponse> {
-  return get<BeefResponse>('/meat-import/schedule/config')
+export async function getMeatScheduleConfig(): Promise<ApiResponse> {
+  return get<ApiResponse>('/meat-import/schedule/config')
 }
 
 /** 保存输华肉类定时配置 → POST /api/v1/meat-import/schedule/config */
 export async function saveMeatScheduleConfig(
   config: Record<string, unknown>
-): Promise<BeefResponse> {
-  return post<BeefResponse>('/meat-import/schedule/config', config)
+): Promise<ApiResponse> {
+  return post<ApiResponse>('/meat-import/schedule/config', config)
 }
 
 /** 批量删除输华肉类记录 → POST /api/v1/meat-import/enterprises/batch-delete */
 export async function deleteMeatMonitorEnterprises(
   ids: (string | number)[]
-): Promise<BeefResponse> {
-  return post<BeefResponse>('/meat-import/enterprises/batch-delete', { ids })
+): Promise<ApiResponse> {
+  return post<ApiResponse>('/meat-import/enterprises/batch-delete', { ids })
 }
 
 /** 清空输华肉类变化记录 → POST /api/v1/meat-import/change-records/clear */
-export async function clearMeatMonitorChangeRecords(): Promise<BeefResponse> {
-  return post<BeefResponse>('/meat-import/change-records/clear')
+export async function clearMeatMonitorChangeRecords(): Promise<ApiResponse> {
+  return post<ApiResponse>('/meat-import/change-records/clear')
 }
 
 /** 获取爬虫定时配置列表 → GET /api/v1/article-crawler/schedule/spiders */
 export async function getSpiderSchedules(): Promise<{ code: number; data: SpiderConfig[] }> {
   try {
-    const res = await get<BeefResponse<SpiderConfig[]>>('/article-crawler/schedule/spiders')
+    const res = await get<ApiResponse<SpiderConfig[]>>('/article-crawler/schedule/spiders')
     return { code: res.code, data: res.data ?? [] }
   } catch (error) {
     return { code: -1, data: [] }
@@ -578,7 +573,7 @@ export async function updateSpiderSchedule(
   intervalHours: number
 ): Promise<{ code: number }> {
   try {
-    return await post<BeefResponse>(`/article-crawler/schedule/spiders/${spiderName}`, {
+    return await post<ApiResponse>(`/article-crawler/schedule/spiders/${spiderName}`, {
       enabled,
       interval_hours: intervalHours
     })
@@ -590,7 +585,7 @@ export async function updateSpiderSchedule(
 /** 初始化所有爬虫定时配置 → POST /api/v1/article-crawler/schedule/spiders/init */
 export async function initSpiderSchedules(defaultHours = 6): Promise<{ code: number }> {
   try {
-    return await post<BeefResponse>('/article-crawler/schedule/spiders/init', {
+    return await post<ApiResponse>('/article-crawler/schedule/spiders/init', {
       default_interval_hours: defaultHours
     })
   } catch (error) {
@@ -604,7 +599,7 @@ export async function getTranslateStatus(): Promise<{
   data?: { configured: boolean; baidu: boolean; tencent: boolean }
 }> {
   try {
-    return await get<BeefResponse<{ configured: boolean; baidu: boolean; tencent: boolean }>>(
+    return await get<ApiResponse<{ configured: boolean; baidu: boolean; tencent: boolean }>>(
       '/translate/status'
     )
   } catch (error) {
@@ -625,7 +620,7 @@ export async function getTranslateConfig(): Promise<{
 }> {
   try {
     return await get<
-      BeefResponse<{
+      ApiResponse<{
         engine: string
         baidu_app_id: string
         baidu_secret: string
@@ -641,11 +636,11 @@ export async function getTranslateConfig(): Promise<{
 /** 保存翻译密钥配置 → POST /api/v1/translate/config */
 export async function saveTranslateConfig(
   data: Record<string, unknown>
-): Promise<BeefResponse & { msg?: string }> {
+): Promise<ApiResponse & { msg?: string }> {
   try {
-    return await post<BeefResponse>('/translate/config', data)
+    return await post<ApiResponse>('/translate/config', data)
   } catch (error) {
-    return { code: -1, msg: '保存失败' }
+    return { code: -1, message: '保存失败', msg: '保存失败', data: undefined }
   }
 }
 

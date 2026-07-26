@@ -222,7 +222,7 @@
   import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue'
   import FieldPropertyPanel from './field-property-panel.vue'
   import RelationFieldTable from './relation-field-table.vue'
-  import { fetchGenCodesColumnList } from '@/api/backend/develop/genCodes'
+  import { fetchGenCodesColumnList } from '@/api/backend/develop/gen-codes'
   import {
     commonFields,
     baseFields,
@@ -234,8 +234,8 @@
     type PresetField
   } from './field-library'
 
-  import type { ColumnConfig, ColumnItem } from '@/api/backend/develop/genCodes'
-  import type { GenCodeSelects } from '@/api/backend/develop/genCodes'
+  import type { ColumnConfig, ColumnItem } from '@/api/backend/develop/gen-codes'
+  import type { GenCodeSelects } from '@/api/backend/develop/gen-codes'
 
   const props = defineProps<{
     modelValue: ColumnConfig[]

@@ -552,7 +552,7 @@
   }
 
   // 暗色模式 - 更深邃优雅
-  :deep(.dark) .profile-gradient {
+  html.dark & .profile-gradient {
     background: linear-gradient(
       160deg,
       color-mix(in srgb, var(--el-color-primary) 45%, black) 0%,

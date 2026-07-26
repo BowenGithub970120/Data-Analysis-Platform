@@ -6,9 +6,14 @@
 
 import os
 import sqlite3
+import sys
+from pathlib import Path
 
-# 数据库文件路径
-DB_PATH = os.path.join(os.path.dirname(__file__), "profit_analysis.db")
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from backend.core.config import settings
+
+# 数据库文件路径（统一从中央配置获取，写入 data/app/profit_analysis.db）
+DB_PATH = str(settings.DB_DIR_APP / "profit_analysis.db")
 
 
 def _column_exists(cursor, table: str, column: str) -> bool:

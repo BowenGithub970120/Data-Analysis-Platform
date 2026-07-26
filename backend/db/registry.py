@@ -9,8 +9,8 @@
     from backend.db.registry import registry
 
     # 注册数据库
-    registry.register("unified", Path("database/data/unified.db"))
-    registry.register("logs", Path("database/data/logs.db"))
+    registry.register("unified", Path("data/app/unified.db"))
+    registry.register("logs", Path("data/app/logs.db"))
 
     # 获取会话
     with registry.get_session("unified") as session:

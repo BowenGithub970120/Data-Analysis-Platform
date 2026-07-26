@@ -363,7 +363,7 @@ async def set_risk_params(
 async def get_dragon_tiger_list(date: str | None = Query(None, description="日期 YYYY-MM-DD")):
     """获取每日龙虎榜"""
     try:
-        from backend.easyxt_core.dragon_tiger import get_dragon_tiger
+        from backend.src.apps.market_data.infrastructure.easyxt.core.dragon_tiger import get_dragon_tiger
 
         dt = get_dragon_tiger()
         data = dt.get_daily_list(date)
@@ -382,7 +382,7 @@ async def get_stock_dragon_tiger_history(
 ):
     """获取个股历史龙虎榜"""
     try:
-        from backend.easyxt_core.dragon_tiger import get_dragon_tiger
+        from backend.src.apps.market_data.infrastructure.easyxt.core.dragon_tiger import get_dragon_tiger
 
         dt = get_dragon_tiger()
         data = dt.get_stock_history(symbol, start_date, end_date, count)
@@ -399,7 +399,7 @@ async def get_institutional_rank(
 ):
     """获取机构席位龙虎榜排行"""
     try:
-        from backend.easyxt_core.dragon_tiger import get_dragon_tiger
+        from backend.src.apps.market_data.infrastructure.easyxt.core.dragon_tiger import get_dragon_tiger
 
         dt = get_dragon_tiger()
         data = dt.get_institutional_rank(date, top_n)
@@ -416,7 +416,7 @@ async def get_broker_rank(
 ):
     """获取营业部席位龙虎榜排行"""
     try:
-        from backend.easyxt_core.dragon_tiger import get_dragon_tiger
+        from backend.src.apps.market_data.infrastructure.easyxt.core.dragon_tiger import get_dragon_tiger
 
         dt = get_dragon_tiger()
         data = dt.get_broker_rank(date, top_n)
@@ -435,7 +435,7 @@ async def get_broker_rank(
 async def get_stock_money_flow(symbol: str = Query(..., description="股票代码")):
     """获取个股资金流向"""
     try:
-        from backend.easyxt_core.money_flow import get_money_flow
+        from backend.src.apps.market_data.infrastructure.easyxt.core.money_flow import get_money_flow
 
         mf = get_money_flow()
         data = mf.get_stock_money_flow(symbol)
@@ -449,7 +449,7 @@ async def get_stock_money_flow(symbol: str = Query(..., description="股票代�
 async def get_market_money_flow():
     """获取市场资金流向"""
     try:
-        from backend.easyxt_core.money_flow import get_money_flow
+        from backend.src.apps.market_data.infrastructure.easyxt.core.money_flow import get_money_flow
 
         mf = get_money_flow()
         data = mf.get_market_money_flow()
@@ -463,7 +463,7 @@ async def get_market_money_flow():
 async def get_main_force_rank(top_n: int = Query(10)):
     """获取主力资金净流入排行"""
     try:
-        from backend.easyxt_core.money_flow import get_money_flow
+        from backend.src.apps.market_data.infrastructure.easyxt.core.money_flow import get_money_flow
 
         mf = get_money_flow()
         data = mf.get_main_force_flow(top_n)
@@ -482,7 +482,7 @@ async def get_main_force_rank(top_n: int = Query(10)):
 async def get_all_sectors(sector_type: str = Query("all", description="板块类型: concept, industry, all")):
     """获取所有板块列表"""
     try:
-        from backend.easyxt_core.sector_data import get_sector_data
+        from backend.src.apps.market_data.infrastructure.easyxt.core.sector_data import get_sector_data
 
         sd = get_sector_data()
         data = sd.get_all_sectors(sector_type)
@@ -496,7 +496,7 @@ async def get_all_sectors(sector_type: str = Query("all", description="板块类
 async def get_sector_stocks(sector_name: str = Query(..., description="板块名称")):
     """获取板块成分股"""
     try:
-        from backend.easyxt_core.sector_data import get_sector_data
+        from backend.src.apps.market_data.infrastructure.easyxt.core.sector_data import get_sector_data
 
         sd = get_sector_data()
         data = sd.get_sector_stocks(sector_name)
@@ -510,7 +510,7 @@ async def get_sector_stocks(sector_name: str = Query(..., description="板块名
 async def get_hot_sectors(top_n: int = Query(10)):
     """获取热门板块排行"""
     try:
-        from backend.easyxt_core.sector_data import get_sector_data
+        from backend.src.apps.market_data.infrastructure.easyxt.core.sector_data import get_sector_data
 
         sd = get_sector_data()
         data = sd.get_hot_sectors(top_n)
@@ -524,7 +524,7 @@ async def get_hot_sectors(top_n: int = Query(10)):
 async def get_industry_rank(top_n: int = Query(20)):
     """获取行业涨跌幅排行"""
     try:
-        from backend.easyxt_core.sector_data import get_sector_data
+        from backend.src.apps.market_data.infrastructure.easyxt.core.sector_data import get_sector_data
 
         sd = get_sector_data()
         data = sd.get_industry_change_rank(top_n)

@@ -21,6 +21,7 @@ from datetime import datetime
 import pandas as pd
 
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
 
@@ -111,8 +112,6 @@ async def fetch_brazil_secex(
     Returns:
         {"inserted": int, "skipped": int, "errors": int}
     """
-    import sqlite3
-
     if end_year is None:
         end_year = datetime.now().year
 
@@ -126,9 +125,8 @@ async def fetch_brazil_secex(
             "Origin": "https://comexstat.mdic.gov.br",
         },
     )
-    conn = sqlite3.connect(source_db_path)
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA synchronous=OFF")
+    conn = connect(source_db_path)
+    conn.execute("PRAGMA foreign_keys=ON")
 
     # 确保 fetch_state 表存在
     conn.execute("""

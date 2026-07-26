@@ -1,4 +1,4 @@
-"""
+﻿"""
 测试 standardize — z_score 无日期分组路径
 """
 
@@ -7,7 +7,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from backend.modules.factor_engine.preprocess.standardize import z_score
+from backend.src.apps.strategies.infrastructure.factor_engine.preprocess.standardize import z_score
 
 
 class TestZScoreNoDateGroup:

@@ -37,6 +37,7 @@ export interface SeriesItem {
   symbolSize?: number
   connectNulls?: boolean
   legendHoverLink?: boolean
+  showInLegend?: boolean
   tooltip?: { show: boolean }
   lineStyle?: { width?: number; color?: string; type?: string; opacity?: number }
   itemStyle?: { color: string }

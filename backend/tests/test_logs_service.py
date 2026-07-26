@@ -17,8 +17,8 @@ class TestLogsService(unittest.TestCase):
     def setUp(self):
         """Mock LogsRepository"""
         self.mock_repo = MagicMock()
-        with patch("backend.services.logs_service.LogsRepository", return_value=self.mock_repo):
-            from backend.services.logs_service import LogsService
+        with patch("backend.src.apps.monitor.infrastructure.logs_service.LogsRepository", return_value=self.mock_repo):
+            from backend.src.apps.monitor.infrastructure.logs_service import LogsService
 
             self.service = LogsService()
 

@@ -1,13 +1,13 @@
-"""
-测试 backend.modules.workflow_engine.work_node_registry — 工作节点注册装饰器
+﻿"""
+测试 backend.src.apps.workflow.infrastructure.engine.work_node_registry — 工作节点注册装饰器
 """
 
 from __future__ import annotations
 
 import pytest
 
-from backend.modules.workflow_engine.base_node import BaseWorkNode
-from backend.modules.workflow_engine.work_node_registry import ALL_WORK_NODES, work_node
+from backend.src.apps.workflow.infrastructure.engine.base_node import BaseWorkNode
+from backend.src.apps.workflow.infrastructure.engine.work_node_registry import ALL_WORK_NODES, work_node
 
 
 class TestWorkNodeDecorator:

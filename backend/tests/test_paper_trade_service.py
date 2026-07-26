@@ -15,7 +15,7 @@ class TestPaperTradeService:
     def test_service_initialization(self):
         """服务初始化"""
         try:
-            from backend.services.paper_trade_service import PaperTradeService
+            from backend.src.apps.trading.infrastructure.paper_trade_service import PaperTradeService
 
             service = PaperTradeService()
             assert service is not None
@@ -25,7 +25,7 @@ class TestPaperTradeService:
     def test_service_has_required_methods(self):
         """服务包含必要方法"""
         try:
-            from backend.services.paper_trade_service import PaperTradeService
+            from backend.src.apps.trading.infrastructure.paper_trade_service import PaperTradeService
 
             service = PaperTradeService()
             required_methods = [

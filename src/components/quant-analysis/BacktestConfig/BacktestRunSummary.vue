@@ -314,7 +314,7 @@
     width: 10px;
     height: 10px;
     margin-top: 4px;
-    background: #94a3b8;
+    background: var(--art-gray-500);
     border-radius: 999px;
   }
 

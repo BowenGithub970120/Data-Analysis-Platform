@@ -150,6 +150,10 @@ jobs:
               echo "✅ Migration completed"
             else
               echo "⚠️ Migration failed, rolling back..."
+              # 先回滚数据库迁移到上一个版本
+              echo "↩️ Downgrading database migration..."
+              docker compose $COMPOSE_FILES run --rm --no-deps backend python -m alembic downgrade -1 2>/dev/null || true
+              # 再回滚 Docker 镜像
               if [ -f .previous-version ]; then
                 PREV=$(cat .previous-version)
                 export IMAGE_TAG="$PREV"
@@ -173,6 +177,10 @@ jobs:
               if [ "$i" -eq 30 ]; then
                 echo "❌ Backend health check failed after 30s"
                 echo "🔄 Rolling back to previous version..."
+                # 先回滚数据库迁移（如果本次部署执行了迁移）
+                echo "↩️ Downgrading database migration..."
+                docker compose $COMPOSE_FILES run --rm --no-deps backend python -m alembic downgrade -1 2>/dev/null || true
+                # 再回滚 Docker 镜像
                 if [ -f .previous-version ]; then
                   PREV=$(cat .previous-version)
                   export IMAGE_TAG="$PREV"

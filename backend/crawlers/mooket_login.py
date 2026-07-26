@@ -13,10 +13,15 @@
 
 注意：
     - 短信验证码与扫码过程都需用户手动完成
-    - 认证文件保存在 database/data/mooket_auth.json
+    - 认证文件保存在 data/crawler/mooket_auth.json
 """
+import logging
+logger = logging.getLogger(__name__)
+
 
 import logging
+
+from backend.core.masking import mask_phone
 
 logger = logging.getLogger(__name__)
 
@@ -74,7 +79,7 @@ async def _safe_click(page, selectors: list[str], label: str) -> bool:
             locator = page.locator(selector).first
             if await locator.count() > 0 and await locator.is_visible(timeout=1500):
                 await locator.click(timeout=2000)
-                print(f"[INFO] 已点击{label}: {selector}")
+                logger.info(f"[INFO] 已点击{label}: {selector}")
                 await page.wait_for_timeout(1200)
                 return True
         except Exception as _exc:
@@ -115,7 +120,7 @@ def start_qrcode_background(uuid: str):
             loop.run_until_complete(_poll_and_capture(uuid))
             loop.close()
         except Exception as e:
-            print(f"[ERROR] 后台扫码轮询异常: {e}", file=sys.stderr)
+            logger.warning(f"[ERROR] 后台扫码轮询异常: {e}", file=sys.stderr)
 
     t = threading.Thread(target=_run, daemon=True, name=f"mooket-qr-bg-{uuid[:8]}")
     t.start()
@@ -163,7 +168,7 @@ async def _poll_and_capture(uuid: str):
                     3: "二维码已过期，请重新获取",
                 }
                 msg = messages.get(status, f"未知状态: {status}")
-                print(f"[INFO] 扫码状态 {status}: {msg}")
+                logger.info(f"[INFO] 扫码状态 {status}: {msg}")
                 if status == 1:
                     _update_qrcode_status("scanned", msg, uuid)
                 elif status == 2:
@@ -174,7 +179,7 @@ async def _poll_and_capture(uuid: str):
                 last_status = status
 
             if status == 2:
-                print("[INFO] [OK] 扫码已确认，开始捕获认证数据...")
+                logger.info("[INFO] [OK] 扫码已确认，开始捕获认证数据...")
 
                 # ── Step 1: 调用 confirm API ──────────────────────────
                 confirm_result = {}
@@ -186,9 +191,17 @@ async def _poll_and_capture(uuid: str):
                             headers=API_HEADERS,
                         )
                         confirm_result = r.json()
-                        print(f"[INFO] confirm 响应: {str(confirm_result)[:200]}")
+                        # 脱敏输出：截断 + 替换疑似 token 字段
+                        _safe = str(confirm_result)
+                        for _k in ("accessToken", "access_token", "token", "MUJI_access_token"):
+                            if _k in _safe:
+                                _safe = _safe[:200] + "..."
+                                break
+                        else:
+                            _safe = _safe[:200]
+                        logger.info(f"[INFO] confirm 响应: {_safe}")
                 except Exception as e:
-                    print(f"[WARNING] 调用 confirm API 失败（继续尝试后续策略）: {e}")
+                    logger.warning(f"[WARNING] 调用 confirm API 失败（继续尝试后续策略）: {e}")
 
                 # 从 confirm 结果中提取 token（某些版本直接返回 accessToken）
                 direct_token = None
@@ -198,7 +211,7 @@ async def _poll_and_capture(uuid: str):
                         v = result_data.get(k) if isinstance(result_data, dict) else None
                         if v and len(str(v)) > 10:
                             direct_token = str(v)
-                            print(f"[TOKEN] [OK] confirm API 直接返回 token ({k}): {direct_token[:40]}...")
+                            logger.info(f"[TOKEN] [OK] confirm API 直接返回 token ({k}): {direct_token[:8]}****...")
                             break
 
                 # ── Step 2: 用 Playwright 访问牧集详情页捕获 localStorage ──
@@ -221,7 +234,7 @@ async def _poll_and_capture(uuid: str):
                         page = await ctx.new_page()
 
                         # 先访问登录页（用户确认地址 /login），然后注入 confirm 直接返回的 token
-                        print(f"[INFO] Playwright 访问牧集登录页: {LOGIN_PAGE}")
+                        logger.info(f"[INFO] Playwright 访问牧集登录页: {LOGIN_PAGE}")
                         with contextlib.suppress(Exception):
                             await page.goto(LOGIN_PAGE, wait_until="domcontentloaded", timeout=20000)
                         await page.wait_for_timeout(1000)
@@ -234,16 +247,16 @@ async def _poll_and_capture(uuid: str):
                                     localStorage.setItem('access_token', '{direct_token}');
                                 }}"""
                             )
-                            print("[INFO] 已将 confirm token 注入 localStorage")
+                            logger.info("[INFO] 已将 confirm token 注入 localStorage")
 
                         # 跳转到详情页（如果未登录会被重定向到登录页）
-                        print("[INFO] 访问牧集详情页...")
+                        logger.info("[INFO] 访问牧集详情页...")
                         with contextlib.suppress(Exception):
                             await page.goto(DETAILS_URL, wait_until="networkidle", timeout=30000)
                         await page.wait_for_timeout(3000)
 
                         current_url = page.url
-                        print(f"[INFO] 当前 URL: {current_url}")
+                        logger.info(f"[INFO] 当前 URL: {current_url}")
 
                         # 捕获 localStorage
                         ls = await page.evaluate("""() => {
@@ -258,8 +271,8 @@ async def _poll_and_capture(uuid: str):
                         # 捕获 cookies
                         cookies_raw = await ctx.cookies()
 
-                        print(f"[INFO] localStorage keys: {list(ls.keys())}")
-                        print(f"[INFO] cookies count: {len(cookies_raw)}")
+                        logger.info(f"[INFO] localStorage keys: {list(ls.keys())}")
+                        logger.info(f"[INFO] cookies count: {len(cookies_raw)}")
 
                         # 检查是否真的登录成功
                         has_token = any(
@@ -267,7 +280,7 @@ async def _poll_and_capture(uuid: str):
                             for k in ("MUJI_access_token", "access_token", "Mooket_access_token")
                         )
                         "/login" not in current_url and (has_token or len(cookies_raw) > 2)
-                        print(f"[INFO] 登录状态检测: has_token={has_token}, url_ok={'/login' not in current_url}")
+                        logger.info(f"[INFO] 登录状态检测: has_token={has_token}, url_ok={'/login' not in current_url}")
 
                         # 构建最终 localStorage（合并 confirm token + Playwright 捕获）
                         final_ls = {}
@@ -314,10 +327,10 @@ async def _poll_and_capture(uuid: str):
                             _update_qrcode_status("completed", "登录成功！认证已保存", uuid)
                             return
                         else:
-                            print("[WARNING] 未能从 Playwright 捕获到认证数据")
+                            logger.info("[WARNING] 未能从 Playwright 捕获到认证数据")
 
                 except Exception as e:
-                    print(f"[WARNING] Playwright 捕获认证异常: {e}")
+                    logger.warning(f"[WARNING] Playwright 捕获认证异常: {e}")
                     import traceback  # noqa: E402
 
                     traceback.print_exc()
@@ -341,17 +354,17 @@ async def _poll_and_capture(uuid: str):
                         json.dumps(final_auth, ensure_ascii=False, indent=2),
                         encoding="utf-8",
                     )
-                    print("[INFO] [OK] 兜底：已用 confirm token 保存认证数据")
+                    logger.info("[INFO] [OK] 兜底：已用 confirm token 保存认证数据")
                     _update_qrcode_status("completed", "登录成功！认证已保存", uuid)
                     return
 
                 # 所有策略都失败
-                print("[ERROR] 所有认证捕获策略均失败")
+                logger.warning("[ERROR] 所有认证捕获策略均失败")
                 _update_qrcode_status("error", "认证捕获失败，请重试", uuid)
                 return
 
         except Exception as e:
-            print(f"[WARNING] 查询扫码状态失败: {e}")
+            logger.warning(f"[WARNING] 查询扫码状态失败: {e}")
 
         await asyncio.sleep(2)
 
@@ -562,7 +575,7 @@ def _update_qrcode_status(status: str, message: str = "", uuid: str = ""):
     try:
         QRCODE_STATUS_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     except Exception as e:
-        print(f"[WARNING] 更新状态文件失败: {e}")
+        logger.warning(f"[WARNING] 更新状态文件失败: {e}")
 
 
 async def _wait_for_qrcode_scan(uuid: str, timeout_seconds: int = 300) -> int:
@@ -585,7 +598,7 @@ async def _wait_for_qrcode_scan(uuid: str, timeout_seconds: int = 300) -> int:
                     3: "二维码已过期",
                 }
                 msg = messages.get(status, f"未知状态: {status}")
-                print(f"[INFO] 扫码状态: {msg}")
+                logger.info(f"[INFO] 扫码状态: {msg}")
                 # 更新状态文件
                 if status == 1:
                     _update_qrcode_status("scanned", msg, uuid)
@@ -599,7 +612,7 @@ async def _wait_for_qrcode_scan(uuid: str, timeout_seconds: int = 300) -> int:
             if status == 3:
                 return 3
         except Exception as e:
-            print(f"[WARNING] 查询扫码状态失败: {e}")
+            logger.warning(f"[WARNING] 查询扫码状态失败: {e}")
         await asyncio.sleep(1)
     return last_status
 
@@ -607,7 +620,7 @@ async def _wait_for_qrcode_scan(uuid: str, timeout_seconds: int = 300) -> int:
 async def _goto_login_surface(page):
     for url in LOGIN_PAGE_CANDIDATES:
         try:
-            print(f"[INFO] 正在访问: {url}")
+            logger.info(f"[INFO] 正在访问: {url}")
             await page.goto(url, wait_until="domcontentloaded", timeout=20000)
             await page.wait_for_timeout(1800)
         except Exception as _exc:
@@ -616,7 +629,7 @@ async def _goto_login_surface(page):
 
         phone_input = page.locator('input[placeholder*="手机号"], input[type="tel"]').first
         if await phone_input.count() > 0:
-            print("[INFO] 已定位到登录表单")
+            logger.info("[INFO] 已定位到登录表单")
             return
 
         await _safe_click(
@@ -636,10 +649,10 @@ async def _goto_login_surface(page):
 
         phone_input = page.locator('input[placeholder*="手机号"], input[type="tel"]').first
         if await phone_input.count() > 0:
-            print("[INFO] 点击登录入口后已出现登录表单")
+            logger.info("[INFO] 点击登录入口后已出现登录表单")
             return
 
-    print("[WARNING] 未自动定位到登录表单，可能需要手动点击页面右上角「登录」")
+    logger.info("[WARNING] 未自动定位到登录表单，可能需要手动点击页面右上角「登录」")
 
 
 async def _switch_to_qrcode_mode(page):
@@ -660,9 +673,9 @@ async def _switch_to_qrcode_mode(page):
         "扫码登录入口",
     )
     if clicked:
-        print("[INFO] 已尝试切换到扫码登录")
+        logger.info("[INFO] 已尝试切换到扫码登录")
     else:
-        print("[WARNING] 未自动切换到扫码登录，请在浏览器中手动切换到扫码登录页")
+        logger.info("[WARNING] 未自动切换到扫码登录，请在浏览器中手动切换到扫码登录页")
 
 
 async def _switch_to_sms_mode(page):
@@ -683,7 +696,7 @@ async def _switch_to_sms_mode(page):
 
 
 async def _wait_for_login_success(page, timeout_ms: int = 180000) -> bool:
-    print("[INFO] 正在等待登录完成并自动识别登录态...")
+    logger.info("[INFO] 正在等待登录完成并自动识别登录态...")
     start = asyncio.get_event_loop().time()
     deadline = start + timeout_ms / 1000
 
@@ -696,7 +709,7 @@ async def _wait_for_login_success(page, timeout_ms: int = 180000) -> bool:
 
         try:
             if await page.locator(".detail-left .arco-tree").count() > 0:
-                print("[INFO] 检测到产品树，判定为已登录")
+                logger.info("[INFO] 检测到产品树，判定为已登录")
                 return True
         except Exception as _exc:
             logger.exception("Suppressed error in mooket_login")
@@ -706,7 +719,7 @@ async def _wait_for_login_success(page, timeout_ms: int = 180000) -> bool:
             if "/marketTrends/" in current_url and "login" not in current_url:
                 table_count = await page.locator(".market-table, .detail-left, .arco-tree-node").count()
                 if table_count > 0:
-                    print(f"[INFO] 检测到行情页内容，当前 URL: {current_url}")
+                    logger.info(f"[INFO] 检测到行情页内容，当前 URL: {current_url}")
                     return True
         except Exception as _exc:
             logger.exception("Suppressed error in mooket_login")
@@ -719,7 +732,7 @@ async def _wait_for_login_success(page, timeout_ms: int = 180000) -> bool:
             if login_form_count == 0 and "login" not in current_url:
                 cookie_count = len(await page.context.cookies())
                 if cookie_count > 0:
-                    print(f"[INFO] 登录表单已消失，且已存在 {cookie_count} 个 cookies，判定为已登录")
+                    logger.info(f"[INFO] 登录表单已消失，且已存在 {cookie_count} 个 cookies，判定为已登录")
                     return True
         except Exception as _exc:
             logger.exception("Suppressed error in mooket_login")
@@ -728,10 +741,10 @@ async def _wait_for_login_success(page, timeout_ms: int = 180000) -> bool:
         try:
             await page.wait_for_timeout(1500)
         except TargetClosedError:
-            print("[WARNING] 浏览器页面已关闭，停止等待登录")
+            logger.info("[WARNING] 浏览器页面已关闭，停止等待登录")
             return False
 
-    print("[WARNING] 在等待时限内未自动识别到稳定登录态")
+    logger.info("[WARNING] 在等待时限内未自动识别到稳定登录态")
     return False
 
 
@@ -799,9 +812,9 @@ async def _save_auth(context, phone: str = "") -> dict:
 
 
 async def manual_login(phone: str = "", mode: str = "sms"):
-    print("=" * 60)
-    print("牧集手动登录工具")
-    print("=" * 60)
+    logger.info("=" * 60)
+    logger.info("牧集手动登录工具")
+    logger.info("=" * 60)
 
     mode = (mode or "sms").strip().lower()
     if mode not in {"sms", "qrcode"}:
@@ -810,13 +823,13 @@ async def manual_login(phone: str = "", mode: str = "sms"):
     if mode == "sms" and not phone:
         phone = input("请输入手机号: ").strip()
     if mode == "sms" and not phone:
-        print("[ERROR] 手机号不能为空")
+        logger.info("[ERROR] 手机号不能为空")
         return False
 
     from playwright.async_api import async_playwright  # noqa: E402
 
     async with async_playwright() as pw:
-        print("\n正在启动浏览器...")
+        logger.info("\n正在启动浏览器...")
         browser = await pw.chromium.launch(
             headless=False,
             args=[
@@ -835,7 +848,7 @@ async def manual_login(phone: str = "", mode: str = "sms"):
         )
         page = await context.new_page()
 
-        print("正在访问牧集登录页并尝试定位登录入口...")
+        logger.info("正在访问牧集登录页并尝试定位登录入口...")
         await _goto_login_surface(page)
 
         if mode == "sms":
@@ -845,12 +858,12 @@ async def manual_login(phone: str = "", mode: str = "sms"):
             if await phone_input.count() > 0:
                 try:
                     await phone_input.fill(phone)
-                    print(f"已填入手机号: {phone}")
+                    logger.info(f"已填入手机号: {mask_phone(phone)}")
                 except Exception as _exc:
                     logger.exception("Suppressed error in mooket_login")
-                    print("[WARNING] 已找到手机号输入框，但自动填充失败，请手动填写")
+                    logger.warning("[WARNING] 已找到手机号输入框，但自动填充失败，请手动填写")
             else:
-                print("[WARNING] 未找到手机号输入框，请手动填写")
+                logger.info("[WARNING] 未找到手机号输入框，请手动填写")
 
             sms_btn_sel = [
                 'button:has-text("获取验证码")',
@@ -859,11 +872,11 @@ async def manual_login(phone: str = "", mode: str = "sms"):
                 '.arco-btn:has-text("发送验证码")',
             ]
             if await _safe_click(page, sms_btn_sel, "获取验证码按钮"):
-                print('已点击"获取验证码"，请查收手机短信')
+                logger.info('已点击"获取验证码"，请查收手机短信')
             else:
-                print('[INFO] 未找到"获取验证码"按钮，请手动点击')
+                logger.info('[INFO] 未找到"获取验证码"按钮，请手动点击')
 
-            print("\n" + "=" * 40)
+            logger.info("\n" + "=" * 40)
             sms_code = input("请输入收到的验证码（直接回车跳过，使用浏览器手动操作）: ").strip()
 
             if sms_code:
@@ -872,12 +885,12 @@ async def manual_login(phone: str = "", mode: str = "sms"):
                 if await code_input.count() > 0:
                     try:
                         await code_input.fill(sms_code)
-                        print(f"已填入验证码: {sms_code}")
+                        logger.info(f"已填入验证码: {sms_code}")
                     except Exception as _exc:
                         logger.exception("Suppressed error in mooket_login")
-                        print("[WARNING] 已找到验证码输入框，但自动填充失败，请手动填写")
+                        logger.warning("[WARNING] 已找到验证码输入框，但自动填充失败，请手动填写")
                 else:
-                    print("[WARNING] 未找到验证码输入框，请手动填写")
+                    logger.info("[WARNING] 未找到验证码输入框，请手动填写")
 
                 login_btn_sel = [
                     'button:has-text("登录")',
@@ -885,13 +898,13 @@ async def manual_login(phone: str = "", mode: str = "sms"):
                     "text=登录",
                 ]
                 if await _safe_click(page, login_btn_sel, "登录按钮"):
-                    print("已点击登录按钮，等待登录结果...")
+                    logger.info("已点击登录按钮，等待登录结果...")
                     await page.wait_for_timeout(3000)
                 else:
-                    print("[WARNING] 未找到登录按钮，请手动点击")
+                    logger.info("[WARNING] 未找到登录按钮，请手动点击")
         else:
             # 扫码登录模式：生成二维码，直接在浏览器中显示，供用户用牧集APP扫码
-            print("\n正在创建扫码会话...")
+            logger.info("\n正在创建扫码会话...")
             try:
                 qrcode_result = await _api_qrcode_create()
                 # API 返回格式: {"code":200,"result":{"uuid":"...","link":"..."}}
@@ -899,7 +912,7 @@ async def manual_login(phone: str = "", mode: str = "sms"):
                 link = qrcode_result.get("result", {}).get("link", "") or ""
                 if not uuid:
                     raise Exception(f"创建扫码会话失败，未获取到uuid: {qrcode_result}")
-                print(f"[INFO] 已获取扫码会话 (uuid={uuid})")
+                logger.info(f"[INFO] 已获取扫码会话 (uuid={uuid})")
                 # 优先使用 API 返回的 link，否则用微信 H5 页面（牧集APP也能扫）
                 scan_url = link or f"{MOOKET_SCAN_URL}?uuid={uuid}"
                 # 生成二维码 base64 图片
@@ -907,54 +920,54 @@ async def manual_login(phone: str = "", mode: str = "sms"):
                 qr_html = _build_qr_page_html(qr_b64, uuid)
                 # 在浏览器中显示二维码页面
                 await page.set_content(qr_html, wait_until="domcontentloaded")
-                print("[INFO] 二维码已显示在浏览器中")
-                print("[INFO] 请使用牧集APP扫码登录（打开牧集APP → 首页右上角扫一扫）")
-                print("[INFO] 扫码后请在APP内点「确认登录」")
-                print("[INFO] 正在监控扫码状态（轮询中）...")
+                logger.info("[INFO] 二维码已显示在浏览器中")
+                logger.info("[INFO] 请使用牧集APP扫码登录（打开牧集APP → 首页右上角扫一扫）")
+                logger.info("[INFO] 扫码后请在APP内点「确认登录」")
+                logger.info("[INFO] 正在监控扫码状态（轮询中）...")
                 _update_qrcode_status("waiting", "等待扫码，请用牧集APP扫码", uuid)
                 # 轮询扫码状态
                 final_status = await _wait_for_qrcode_scan(uuid, timeout_seconds=300)
                 if final_status == 2:
-                    print("[INFO] 扫码登录成功！正在确认...")
+                    logger.info("[INFO] 扫码登录成功！正在确认...")
                     try:
                         confirm_result = await _api_qrcode_confirm(uuid)
-                        print(f"[INFO] 确认结果: {confirm_result}")
+                        logger.info(f"[INFO] 确认结果: {confirm_result}")
                     except Exception as e:
-                        print(f"[WARNING] 确认登录失败: {e}")
+                        logger.warning(f"[WARNING] 确认登录失败: {e}")
                     # 登录确认后，访问牧集详情页，触发认证 cookie 写入
                     try:
                         await page.goto(DETAILS_URL, wait_until="networkidle", timeout=30000)
                         await asyncio.sleep(2)
                     except Exception as e:
-                        print(f"[WARNING] 跳转详情页失败: {e}")
+                        logger.warning(f"[WARNING] 跳转详情页失败: {e}")
                     auto_detected = True
                 elif final_status == 3:
-                    print("[ERROR] 二维码已过期，请重新运行此脚本")
+                    logger.info("[ERROR] 二维码已过期，请重新运行此脚本")
                     _update_qrcode_status("timeout", "二维码已过期", uuid)
                     await browser.close()
                     return False
                 else:
-                    print("[WARNING] 扫码超时，请确认是否已完成扫码和确认操作")
-                    print("\n请确认浏览器中已成功登录，如已登录请按回车继续保存认证数据。")
+                    logger.info("[WARNING] 扫码超时，请确认是否已完成扫码和确认操作")
+                    logger.info("\n请确认浏览器中已成功登录，如已登录请按回车继续保存认证数据。")
                     input("确认登录成功后，按 Enter 继续保存认证数据... ")
                     auto_detected = False
             except Exception as e:
-                print(f"[ERROR] 扫码登录初始化失败: {e}")
-                print("[INFO] 将使用备用方式：等待手动确认")
+                logger.warning(f"[ERROR] 扫码登录初始化失败: {e}")
+                logger.info("[INFO] 将使用备用方式：等待手动确认")
                 await _switch_to_qrcode_mode(page)
-                print("\n已切换为扫码登录模式。")
-                print("如果页面仍未显示扫码区域，请手动点击右上角「登录」或切换到「扫码登录/二维码登录」标签。")
-                print("请在打开的浏览器中完成扫码登录。")
+                logger.info("\n已切换为扫码登录模式。")
+                logger.info("如果页面仍未显示扫码区域，请手动点击右上角「登录」或切换到「扫码登录/二维码登录」标签。")
+                logger.info("请在打开的浏览器中完成扫码登录。")
                 auto_detected = await _wait_for_login_success(page)
                 if not auto_detected:
-                    print("\n请确认浏览器中已成功登录，如已登录请按回车继续保存认证数据。")
+                    logger.info("\n请确认浏览器中已成功登录，如已登录请按回车继续保存认证数据。")
                     input("确认登录成功后，按 Enter 继续保存认证数据... ")
 
         if not auto_detected:
-            print("\n请确认浏览器中已成功登录，如已登录请按回车继续保存认证数据。")
+            logger.info("\n请确认浏览器中已成功登录，如已登录请按回车继续保存认证数据。")
             input("确认登录成功后，按 Enter 继续保存认证数据... ")
         else:
-            print("[INFO] 已自动检测到登录成功，准备保存认证数据")
+            logger.info("[INFO] 已自动检测到登录成功，准备保存认证数据")
 
         # 如果不是通过 API 方式直接成功，需要额外跳转
         if not auto_detected:
@@ -965,28 +978,28 @@ async def manual_login(phone: str = "", mode: str = "sms"):
                 logger.exception("Suppressed error in mooket_login")
                 pass
 
-        print("\n正在提取认证数据...")
+        logger.info("\n正在提取认证数据...")
         auth_data = await _save_auth(context, phone=phone)
 
         local_storage = auth_data.get("localStorage") or {}
         session_storage = auth_data.get("sessionStorage") or {}
         http_cookies = auth_data.get("cookies") or []
 
-        print(f"localStorage keys: {list(local_storage.keys())}")
-        print(f"sessionStorage keys: {list(session_storage.keys())}")
-        print(f"cookies count: {len(http_cookies)}")
-        print(f"\n认证数据已保存到: {AUTH_FILE}")
+        logger.info(f"localStorage keys: {list(local_storage.keys())}")
+        logger.info(f"sessionStorage keys: {list(session_storage.keys())}")
+        logger.info(f"cookies count: {len(http_cookies)}")
+        logger.info(f"\n认证数据已保存到: {AUTH_FILE}")
 
         tree_count = 0
         with contextlib.suppress(Exception):
             tree_count = await page.locator(".detail-left .arco-tree").count()
 
         if tree_count > 0:
-            print("[OK] 登录验证成功（检测到产品树）")
+            logger.info("[OK] 登录验证成功（检测到产品树）")
         elif local_storage or session_storage or http_cookies:
-            print("[OK] 已捕获到认证数据，即使当前页未显示产品树，也可用于后续注入登录态")
+            logger.info("[OK] 已捕获到认证数据，即使当前页未显示产品树，也可用于后续注入登录态")
         else:
-            print("[WARNING] 未捕获到有效认证数据，可能登录未真正完成")
+            logger.info("[WARNING] 未捕获到有效认证数据，可能登录未真正完成")
 
         # 更新状态为完成
         _update_qrcode_status("completed", "认证数据已保存", "")

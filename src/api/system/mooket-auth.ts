@@ -1,5 +1,6 @@
 import { authFetch } from '@/utils/http/auth-fetch'
 import { fetchJSON, BASE } from './crawler-core'
+import type { ApiResponse } from '@/types/api'
 
 export interface MooketAuthStatus {
   has_auth: boolean
@@ -41,13 +42,12 @@ export async function getMooketQrcodeStatus(): Promise<MooketQrcodeStatus> {
   return fetchJSON<MooketQrcodeStatus>('/mooket/qrcode-status')
 }
 
-export interface MooketSmsResponse {
+export interface MooketSmsResponse extends ApiResponse<{
   success: boolean
-  message: string
   session_id: string
   expires_at?: number | null
   ttl_seconds?: number
-}
+}> {}
 
 export async function requestMooketSms(phone: string): Promise<MooketSmsResponse> {
   return fetchJSON<MooketSmsResponse>('/mooket/request-sms', {

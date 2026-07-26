@@ -12,7 +12,7 @@ class TestProductServiceResultClasses:
 
     def test_create_product_result_success(self):
         """Test CreateProductResult success case"""
-        from backend.services.market.product_service import CreateProductResult
+        from backend.src.apps.market_data.infrastructure.market.product_service import CreateProductResult
 
         result = CreateProductResult(success=True, product_id=123, data={"id": 123, "name": "Test"})
 
@@ -23,7 +23,7 @@ class TestProductServiceResultClasses:
 
     def test_create_product_result_failure(self):
         """Test CreateProductResult failure case"""
-        from backend.services.market.product_service import CreateProductResult
+        from backend.src.apps.market_data.infrastructure.market.product_service import CreateProductResult
 
         result = CreateProductResult(success=False, product_id=None, error="Creation failed")
 
@@ -33,7 +33,7 @@ class TestProductServiceResultClasses:
 
     def test_update_product_result_not_found(self):
         """Test UpdateProductResult not found case"""
-        from backend.services.market.product_service import UpdateProductResult
+        from backend.src.apps.market_data.infrastructure.market.product_service import UpdateProductResult
 
         result = UpdateProductResult(success=False, product_id=123, not_found=True)
 
@@ -42,7 +42,7 @@ class TestProductServiceResultClasses:
 
     def test_delete_product_result(self):
         """Test DeleteProductResult"""
-        from backend.services.market.product_service import DeleteProductResult
+        from backend.src.apps.market_data.infrastructure.market.product_service import DeleteProductResult
 
         result = DeleteProductResult(success=True, product_id=123)
 
@@ -61,7 +61,7 @@ class TestProductServiceWithMockedRepository:
     def test_create_product_success(self, mock_repository):
         """Test create_product success"""
         from backend.models.market import ProductCreate
-        from backend.services.market.product_service import ProductService
+        from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
 
         mock_repository.create.return_value = {"id": 123, "name": "Test Product"}
         service = ProductService(repository=mock_repository)
@@ -74,7 +74,7 @@ class TestProductServiceWithMockedRepository:
     def test_create_product_error(self, mock_repository):
         """Test create_product handles error"""
         from backend.models.market import ProductCreate
-        from backend.services.market.product_service import ProductService
+        from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
 
         mock_repository.create.side_effect = Exception("DB error")
         service = ProductService(repository=mock_repository)
@@ -86,7 +86,7 @@ class TestProductServiceWithMockedRepository:
 
     def test_get_product_found(self, mock_repository):
         """Test get_product returns product"""
-        from backend.services.market.product_service import ProductService
+        from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
 
         mock_repository.get_by_id.return_value = {"id": 123, "name": "Test"}
         service = ProductService(repository=mock_repository)
@@ -97,7 +97,7 @@ class TestProductServiceWithMockedRepository:
 
     def test_get_product_not_found(self, mock_repository):
         """Test get_product returns None when not found"""
-        from backend.services.market.product_service import ProductService
+        from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
 
         mock_repository.get_by_id.return_value = None
         service = ProductService(repository=mock_repository)
@@ -109,7 +109,7 @@ class TestProductServiceWithMockedRepository:
     def test_update_product_success(self, mock_repository):
         """Test update_product success"""
         from backend.models.market import ProductUpdate
-        from backend.services.market.product_service import ProductService
+        from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
 
         mock_repository.update.return_value = {"id": 123, "name": "Updated"}
         service = ProductService(repository=mock_repository)
@@ -122,7 +122,7 @@ class TestProductServiceWithMockedRepository:
     def test_update_product_not_found(self, mock_repository):
         """Test update_product handles not found"""
         from backend.models.market import ProductUpdate
-        from backend.services.market.product_service import ProductService
+        from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
 
         mock_repository.update.return_value = None
         service = ProductService(repository=mock_repository)
@@ -135,7 +135,7 @@ class TestProductServiceWithMockedRepository:
     def test_update_product_error(self, mock_repository):
         """Test update_product handles error"""
         from backend.models.market import ProductUpdate
-        from backend.services.market.product_service import ProductService
+        from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
 
         mock_repository.update.side_effect = Exception("Update failed")
         service = ProductService(repository=mock_repository)
@@ -147,7 +147,7 @@ class TestProductServiceWithMockedRepository:
 
     def test_delete_product_success(self, mock_repository):
         """Test delete_product success"""
-        from backend.services.market.product_service import ProductService
+        from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
 
         mock_repository.get_by_id.return_value = {"id": 123}
         mock_repository.delete.return_value = True
@@ -159,7 +159,7 @@ class TestProductServiceWithMockedRepository:
 
     def test_delete_product_not_found(self, mock_repository):
         """Test delete_product handles not found"""
-        from backend.services.market.product_service import ProductService
+        from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
 
         mock_repository.get_by_id.return_value = None
         service = ProductService(repository=mock_repository)
@@ -171,7 +171,7 @@ class TestProductServiceWithMockedRepository:
 
     def test_delete_product_error(self, mock_repository):
         """Test delete_product handles error"""
-        from backend.services.market.product_service import ProductService
+        from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
 
         mock_repository.get_by_id.return_value = {"id": 123}
         mock_repository.delete.side_effect = Exception("Delete failed")
@@ -183,7 +183,7 @@ class TestProductServiceWithMockedRepository:
 
     def test_batch_delete_products_success(self, mock_repository):
         """Test batch_delete_products success"""
-        from backend.services.market.product_service import ProductService
+        from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
 
         mock_repository.batch_delete.return_value = 3
         service = ProductService(repository=mock_repository)
@@ -195,7 +195,7 @@ class TestProductServiceWithMockedRepository:
 
     def test_batch_delete_products_error(self, mock_repository):
         """Test batch_delete_products handles error"""
-        from backend.services.market.product_service import ProductService
+        from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
 
         mock_repository.batch_delete.side_effect = Exception("Batch delete failed")
         service = ProductService(repository=mock_repository)
@@ -209,7 +209,7 @@ class TestProductServiceWithMockedRepository:
         """Test list_products success"""
 
         from backend.models.market import ProductQuery
-        from backend.services.market.product_service import ProductService
+        from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
 
         mock_result = MagicMock()
         mock_result.items = [{"id": 1}, {"id": 2}]
@@ -230,7 +230,7 @@ class TestProductServiceWithMockedRepository:
     def test_list_products_error(self, mock_repository):
         """Test list_products handles error"""
         from backend.models.market import ProductQuery
-        from backend.services.market.product_service import ProductService
+        from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
 
         mock_repository.find_paginated.side_effect = Exception("Query failed")
         service = ProductService(repository=mock_repository)
@@ -242,7 +242,7 @@ class TestProductServiceWithMockedRepository:
 
     def test_get_distinct_options_success(self, mock_repository):
         """Test get_distinct_options success"""
-        from backend.services.market.product_service import ProductService
+        from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
 
         mock_repository.get_distinct_values.return_value = {"categories": ["A", "B"], "factories": ["Factory1"]}
         service = ProductService(repository=mock_repository)
@@ -254,7 +254,7 @@ class TestProductServiceWithMockedRepository:
 
     def test_get_distinct_options_error(self, mock_repository):
         """Test get_distinct_options handles error"""
-        from backend.services.market.product_service import ProductService
+        from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
 
         mock_repository.get_distinct_values.side_effect = Exception("Query failed")
         service = ProductService(repository=mock_repository)
@@ -265,7 +265,7 @@ class TestProductServiceWithMockedRepository:
 
     def test_get_statistics_success(self, mock_repository):
         """Test get_statistics success"""
-        from backend.services.market.product_service import ProductService
+        from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
 
         mock_stats = MagicMock()
         mock_stats.model_dump.return_value = {"total": 100, "active": 80}
@@ -279,7 +279,7 @@ class TestProductServiceWithMockedRepository:
 
     def test_get_statistics_error(self, mock_repository):
         """Test get_statistics handles error"""
-        from backend.services.market.product_service import ProductService
+        from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
 
         mock_repository.get_statistics.side_effect = Exception("Stats failed")
         service = ProductService(repository=mock_repository)
@@ -291,7 +291,7 @@ class TestProductServiceWithMockedRepository:
     def test_get_aggregated_data_success(self, mock_repository):
         """Test get_aggregated_data success"""
         from backend.models.market import ProductQuery
-        from backend.services.market.product_service import ProductService
+        from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
 
         mock_result = MagicMock()
         mock_result.data = [{"date": "2024-01", "value": 100}]
@@ -310,7 +310,7 @@ class TestProductServiceWithMockedRepository:
     def test_get_aggregated_data_error(self, mock_repository):
         """Test get_aggregated_data handles error"""
         from backend.models.market import ProductQuery
-        from backend.services.market.product_service import ProductService
+        from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
 
         mock_repository.get_aggregated.side_effect = Exception("Aggregation failed")
         service = ProductService(repository=mock_repository)
@@ -322,7 +322,7 @@ class TestProductServiceWithMockedRepository:
     def test_export_products(self, mock_repository):
         """Test export_products returns generator"""
         from backend.models.market import ProductQuery
-        from backend.services.market.product_service import ProductService
+        from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
 
         mock_repository.get_record_count.return_value = 100
         mock_repository.get_export_filename.return_value = "export.csv"
@@ -341,7 +341,7 @@ class TestProductServiceInit:
 
     def test_init_with_repository(self):
         """Test init with provided repository"""
-        from backend.services.market.product_service import ProductService
+        from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
 
         mock_repo = MagicMock()
         service = ProductService(repository=mock_repo)
@@ -350,9 +350,9 @@ class TestProductServiceInit:
 
     def test_init_without_repository_creates_default(self):
         """Test init without repository creates default"""
-        from backend.services.market.product_service import ProductService
+        from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
 
-        with patch("backend.services.market.product_service.ProductRepository") as mock_cls:
+        with patch("backend.src.apps.market_data.infrastructure.market.product_service.ProductRepository") as mock_cls:
             mock_cls.return_value = MagicMock()
             _service = ProductService()
 

@@ -46,4 +46,4 @@ from backend.routers.quant.factor_router_editor import (  # noqa: E402, F401
     get_editing_rules,
     test_formula,
 )
-from backend.services.factor_service import get_factor_service  # noqa: E402, F401
+from backend.src.apps.strategies.infrastructure.factor.service import get_factor_service  # noqa: E402, F401

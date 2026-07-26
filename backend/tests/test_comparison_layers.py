@@ -193,7 +193,7 @@ class TestExtractSubParams:
     def test_extract_macross_params(self):
         """从 strategy_params 提取 MACross 参数到扁平字典"""
         from backend.models.backtest import MACrossParams
-        from backend.services.backtest_execution import _collect_strategy_params
+        from backend.src.apps.backtest.infrastructure.backtest_execution import _collect_strategy_params
 
         sp = StrategyParams(macross=MACrossParams(fast_period=10, slow_period=30))
         req = BacktestRequest(
@@ -209,7 +209,7 @@ class TestExtractSubParams:
 
     def test_extract_grid_params(self):
         """从 strategy_params 提取 Grid 参数到扁平字典"""
-        from backend.services.backtest_execution import _collect_strategy_params
+        from backend.src.apps.backtest.infrastructure.backtest_execution import _collect_strategy_params
 
         sp = StrategyParams(grid=GridParams(grid_size=0.02, grid_count=10, upper_price=15.0, lower_price=10.0))
         req = BacktestRequest(
@@ -227,7 +227,7 @@ class TestExtractSubParams:
 
     def test_extract_none_params(self):
         """strategy_params 子模型全为空时不抛异常"""
-        from backend.services.backtest_execution import _collect_strategy_params
+        from backend.src.apps.backtest.infrastructure.backtest_execution import _collect_strategy_params
 
         sp = StrategyParams()
         req = BacktestRequest(
@@ -243,7 +243,7 @@ class TestExtractSubParams:
     def test_extract_multiple_sub_models(self):
         """同时提取多个子模型参数"""
         from backend.models.backtest import MACrossParams, RiskParams
-        from backend.services.backtest_execution import _collect_strategy_params
+        from backend.src.apps.backtest.infrastructure.backtest_execution import _collect_strategy_params
 
         sp = StrategyParams(
             macross=MACrossParams(fast_period=5, slow_period=20),

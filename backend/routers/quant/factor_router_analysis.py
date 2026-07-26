@@ -26,7 +26,7 @@ from backend.models.factor import (
     SingleTearSheetRequest,
     TearSheetRequest,
 )
-from backend.services.factor_service import FactorService, get_factor_service
+from backend.src.apps.strategies.infrastructure.factor.service import FactorService, get_factor_service
 
 logger = logging.getLogger(__name__)
 

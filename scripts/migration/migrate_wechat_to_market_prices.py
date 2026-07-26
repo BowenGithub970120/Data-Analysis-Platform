@@ -2,9 +2,11 @@ import hashlib
 import os
 import sqlite3
 from datetime import datetime
+from pathlib import Path
 
-MARKET_DB_PATH = os.path.join("database", "data", "market_prices.db")
-WECHAT_DB_PATH = os.path.join("database", "data", "wechat_miniapp.db")
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+MARKET_DB_PATH = str(PROJECT_ROOT / "data" / "app" / "market_prices.db")
+WECHAT_DB_PATH = str(PROJECT_ROOT / "data" / "crawler" / "wechat_miniapp.db")
 
 
 def migrate_data():

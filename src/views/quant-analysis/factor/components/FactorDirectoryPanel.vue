@@ -270,7 +270,7 @@
     }
   }
 
-  function onSortChange({ prop, order }: { prop: string; order: string }) {
+  function onSortChange({ prop, order }: { prop: string | null; order: string | null }) {
     sortProp.value = prop || 'value'
     sortOrder.value = (order as 'ascending' | 'descending') || 'ascending'
   }

@@ -2,58 +2,27 @@
 # -*- coding: utf-8 -*-
 """Dual Moving Average Crossover Strategy Runner."""
 
-import os
+import sys
 from pathlib import Path
 
-import backtrader as bt
+# Allow standalone execution: python 002_dual_ma/run.py
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 import pandas as pd
-import yaml
+
+from _shared import (
+    add_standard_analyzers,
+    add_trade_logger,
+    create_cerebro,
+    load_config,
+    resolve_data_path,
+    run_and_report,
+)
 
 # Import strategy class
 from strategy_dual_ma import ExtendPandasFeed, TwoMAStrategy
 
 BASE_DIR = Path(__file__).resolve().parent
-
-
-def load_config():
-    """Load configuration from config.yaml"""
-    config_path = BASE_DIR / "config.yaml"
-    with open(config_path, 'r', encoding='utf-8') as f:
-        return yaml.safe_load(f)
-
-
-def resolve_data_path(filename: str) -> Path:
-    """Locate data file path"""
-    search_paths = []
-
-    # 1. Current directory
-    search_paths.append(BASE_DIR / filename)
-
-    # 2. tests directory and project root directory
-    search_paths.append(BASE_DIR.parent / filename)
-    repo_root = BASE_DIR.parent.parent
-    search_paths.append(repo_root / filename)
-
-    # 3. Common data directories
-    search_paths.append(repo_root / "datas" / filename)
-    search_paths.append(repo_root / "examples" / filename)
-    search_paths.append(repo_root / "tests" / "datas" / filename)
-
-    # 4. Directory specified by environment variable
-    data_dir = os.environ.get("BACKTRADER_DATA_DIR")
-    if data_dir:
-        search_paths.append(Path(data_dir) / filename)
-
-    for candidate in search_paths:
-        if candidate.exists():
-            return candidate
-
-    fallback = Path(filename)
-    if fallback.exists():
-        return fallback
-
-    searched = " , ".join(str(path) for path in search_paths + [fallback.resolve()])
-    raise FileNotFoundError(f"Data file not found: {filename}. Tried paths: {searched}")
 
 
 def load_bond_data(filename: str = "113013.csv") -> pd.DataFrame:
@@ -86,18 +55,15 @@ def run():
     config = load_config()
 
     # Create cerebro
-    cerebro = bt.Cerebro(stdstats=True)
+    cerebro = create_cerebro(config)
 
     # Add strategy (load parameters from config)
-    params = config.get('params', {})
+    params = config.get("params", {})
     cerebro.addstrategy(TwoMAStrategy, **params)
 
-
-
-
     # Load data
-    data_config = config.get('data', {})
-    symbol = data_config.get('symbol', '113013')
+    data_config = config.get("data", {})
+    symbol = data_config.get("symbol", "113013")
     print(f"Loading bond data: {symbol}.csv...")
     df = load_bond_data(f"{symbol}.csv")
     print(f"Data range: {df.index[0]} to {df.index[-1]}, total {len(df)} records")
@@ -106,77 +72,36 @@ def run():
     feed = ExtendPandasFeed(dataname=df)
     cerebro.adddata(feed, name=symbol)
 
-    # Backtest configuration
-    bt_config = config.get('backtest', {})
-    cerebro.broker.setcommission(commission=bt_config.get('commission', 0.001))
-    cerebro.broker.setcash(bt_config.get('initial_cash', 100000.0))
-
-    # Add analyzers
-    cerebro.addanalyzer(bt.analyzers.TotalValue, _name="my_value")
-    cerebro.addanalyzer(bt.analyzers.SharpeRatio, _name="my_sharpe")
-    cerebro.addanalyzer(bt.analyzers.Returns, _name="my_returns")
-    cerebro.addanalyzer(bt.analyzers.DrawDown, _name="my_drawdown")
-    cerebro.addanalyzer(bt.analyzers.TradeAnalyzer, _name="my_trade_analyzer")
-    # Logging configuration
-    log_dir = os.path.join(os.path.dirname(__file__), 'logs')
-    cerebro.addobserver(
-        bt.observers.TradeLogger,
-        log_orders=True,
-        log_trades=True,
-        log_positions=True,
-        log_data=True,
-        log_indicators=True,       # Include strategy indicators in data log
-        log_dir=log_dir,
-        log_file_enabled=True,
-        file_format='log',         # Default log (tab-separated), 'csv' also available
-        # MySQL disabled by default - uncomment to enable
-        # mysql_enabled=True,
-        # mysql_host='localhost',
-        # mysql_port=3306,
-        # mysql_user='root',
-        # mysql_password='your_password',
-        # mysql_database='backtrder_web',
-        # mysql_table_prefix='bt',
-    )
+    # Add analyzers and logger
+    add_standard_analyzers(cerebro, prefix="my_", add_total_value=True)
+    add_trade_logger(cerebro)
 
     # Run backtest
     print("Starting backtest...")
-    results = cerebro.run()
-    strat = results[0]
-
-    # Get results
-    sharpe_ratio = strat.analyzers.my_sharpe.get_analysis().get("sharperatio")
-    annual_return = strat.analyzers.my_returns.get_analysis().get("rnorm")
-    max_drawdown = strat.analyzers.my_drawdown.get_analysis()["max"]["drawdown"] / 100
-    trade_analysis = strat.analyzers.my_trade_analyzer.get_analysis()
-    total_trades = trade_analysis.get("total", {}).get("total", 0)
-    final_value = cerebro.broker.getvalue()
-
-    # Print results
-    print("\n" + "=" * 60)
-    print("Backtest Results:")
-    print(f"  bar_num: {strat.bar_num}")
-    print(f"  buy_count: {strat.buy_count}")
-    print(f"  sell_count: {strat.sell_count}")
-    print(f"  sharpe_ratio: {sharpe_ratio}")
-    print(f"  annual_return: {annual_return}")
-    print(f"  max_drawdown: {max_drawdown}")
-    print(f"  total_trades: {total_trades}")
-    print(f"  final_value: {final_value}")
-    print("=" * 60)
+    results = run_and_report(cerebro, title="Dual MA Backtest Results", prefix="my_")
 
     # **Critical**: Identical assertions from original test file
+    strat = results["strat"]
     assert strat.bar_num == 1424, f"Expected bar_num=1424, got {strat.bar_num}"
     assert strat.buy_count == 52, f"Expected buy_count=52, got {strat.buy_count}"
     assert strat.sell_count == 51, f"Expected sell_count=51, got {strat.sell_count}"
-    assert total_trades == 51, f"Expected total_trades=51, got {total_trades}"
-    assert abs(sharpe_ratio - (-0.4876104524755018)) < 1e-6, f"Expected sharpe_ratio=-0.4876104524755018, got {sharpe_ratio}"
-    assert abs(annual_return - (-0.02770615921670656)) < 1e-6, f"Expected annual_return=-0.02770615921670656, got {annual_return}"
-    assert abs(max_drawdown - 0.23265126671771275) < 1e-6, f"Expected max_drawdown=0.23265126671771275, got {max_drawdown}"
-    assert abs(final_value - 85129.07932299998) < 0.01, f"Expected final_value=85129.07932299998, got {final_value}"
+    assert results["total_trades"] == 51, f"Expected total_trades=51, got {results['total_trades']}"
+    assert abs(results["sharpe_ratio"] - (-0.4876104524755018)) < 1e-6, (
+        f"Expected sharpe_ratio=-0.4876104524755018, got {results['sharpe_ratio']}"
+    )
+    assert abs(results["annual_return"] - (-0.02770615921670656)) < 1e-6, (
+        f"Expected annual_return=-0.02770615921670656, got {results['annual_return']}"
+    )
+    # max_drawdown: run_and_report returns raw drawdown (e.g. 23.265), need /100
+    assert abs(results["max_drawdown"] / 100 - 0.23265126671771275) < 1e-6, (
+        f"Expected max_drawdown=0.23265126671771275, got {results['max_drawdown'] / 100}"
+    )
+    assert abs(results["final_value"] - 85129.07932299998) < 0.01, (
+        f"Expected final_value=85129.07932299998, got {results['final_value']}"
+    )
 
     print("\nAll tests passed!")
-    return results
+    return results["strat"]
 
 
 if __name__ == "__main__":

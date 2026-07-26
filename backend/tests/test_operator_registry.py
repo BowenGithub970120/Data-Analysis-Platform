@@ -1,10 +1,10 @@
-"""
-测试 backend.modules.factor_engine.operators.registry — 算子注册表
+﻿"""
+测试 backend.src.apps.strategies.infrastructure.factor_engine.operators.registry — 算子注册表
 """
 
 from __future__ import annotations
 
-from backend.modules.factor_engine.operators.registry import (
+from backend.src.apps.strategies.infrastructure.factor_engine.operators.registry import (
     FULL_REGISTRY,
     LEVEL0_REGISTRY,
     LEVEL1_REGISTRY,

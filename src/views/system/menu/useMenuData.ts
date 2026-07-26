@@ -15,7 +15,7 @@ import {
 } from '@/api/system/system-manage'
 import { routeModules } from '@/router/modules'
 import { useMenuStore } from '@/store/modules/menu'
-import { compareFrontendAndBackend } from '@/utils/syncRoutes'
+import { compareFrontendAndBackend } from '@/utils/sync-routes'
 
 /**
  * 将前端路由配置转为菜单列表（与后台 menus 表结构兼容：id、parentId、path、meta、type、sort）

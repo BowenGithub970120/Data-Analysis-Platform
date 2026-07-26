@@ -1,3 +1,6 @@
+import logging
+logger = logging.getLogger(__name__)
+
 """
 批量爬取验证脚本 v5 — 强制全量采集（清除增量状态），逐个执行所有资讯爬虫。
 每个爬虫不限文章数量。结果实时写入 JSON 文件 + 详细日志文件。
@@ -52,7 +55,7 @@ def clear_crawl_state(spider_name: str):
             return True
         return False
     except Exception as e:
-        print(f"  [WARN] 清除增量状态失败: {e}")
+        logger.warning(f"  [WARN] 清除增量状态失败: {e}")
         return False
 
 
@@ -63,12 +66,12 @@ def main():
 
     force_full = not args.dry_run
 
-    print("=== 批量爬取验证 v5 ===")
-    print(f"总计 {len(SPIDERS)} 个资讯爬虫（已排除 wechat_mp）")
-    print(f"每个爬虫超时: {PER_SPIDER_TIMEOUT}s")
-    print(f"强制全量: {'是' if force_full else '否（保留增量状态）'}")
-    print(f"开始时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
-    print(f"日志文件: {LOG_FILE}")
+    logger.info("=== 批量爬取验证 v5 ===")
+    logger.info(f"总计 {len(SPIDERS)} 个资讯爬虫（已排除 wechat_mp）")
+    logger.info(f"每个爬虫超时: {PER_SPIDER_TIMEOUT}s")
+    logger.info(f"强制全量: {'是' if force_full else '否（保留增量状态）'}")
+    logger.info(f"开始时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    logger.info(f"日志文件: {LOG_FILE}")
 
     results = {}
     ok_count = 0
@@ -84,11 +87,11 @@ def main():
         if force_full:
             cleared = clear_crawl_state(spider_name)
             if cleared:
-                print(f"[{i:2d}/{len(SPIDERS)}] {spider_name} [增量状态已清除] ...", end=" ", flush=True)
+                logger.info(f"[{i:2d}/{len(SPIDERS)}] {spider_name} [增量状态已清除] ...", end=" ", flush=True)
             else:
-                print(f"[{i:2d}/{len(SPIDERS)}] {spider_name} ...", end=" ", flush=True)
+                logger.info(f"[{i:2d}/{len(SPIDERS)}] {spider_name} ...", end=" ", flush=True)
         else:
-            print(f"[{i:2d}/{len(SPIDERS)}] {spider_name} ...", end=" ", flush=True)
+            logger.info(f"[{i:2d}/{len(SPIDERS)}] {spider_name} ...", end=" ", flush=True)
 
         try:
             result = run_spider(spider_name)
@@ -115,7 +118,7 @@ def main():
             fail_count += 1
             status_icon = "FAIL"
 
-        print(f"[{status_icon}] {article_count}篇 ({elapsed}s)")
+        logger.info(f"[{status_icon}] {article_count}篇 ({elapsed}s)")
 
         results[spider_name] = {
             "status": status,
@@ -147,17 +150,17 @@ def main():
             json.dump(summary, f, ensure_ascii=False, indent=2)
 
     # 汇总
-    print("\n=== 完成 ===")
-    print(f"成功: {ok_count}/{len(SPIDERS)}")
-    print(f"失败: {fail_count}/{len(SPIDERS)}")
-    print(f"总文章数: {total_articles}")
-    print(f"结束时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    logger.info("\n=== 完成 ===")
+    logger.info(f"成功: {ok_count}/{len(SPIDERS)}")
+    logger.warning(f"失败: {fail_count}/{len(SPIDERS)}")
+    logger.info(f"总文章数: {total_articles}")
+    logger.info(f"结束时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
 
     if fail_count > 0:
-        print("\n=== 失败列表 ===")
+        logger.warning("\n=== 失败列表 ===")
         for name, r in results.items():
             if r["status"] != "ok":
-                print(f"  {name}: {r['error'][:200]}")
+                logger.warning(f"  {name}: {r['error'][:200]}")
 
     log_lines.append(f"=== 完成 === 成功:{ok_count} 失败:{fail_count} 总文章:{total_articles}")
     with open(LOG_FILE, "w", encoding="utf-8") as f:

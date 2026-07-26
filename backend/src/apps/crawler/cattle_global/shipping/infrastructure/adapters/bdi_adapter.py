@@ -21,6 +21,7 @@ from datetime import datetime
 from typing import Any
 
 import httpx
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 from bs4 import BeautifulSoup
 
 logger = logging.getLogger(__name__)
@@ -49,9 +50,7 @@ async def fetch_bdi(db_path: str) -> dict[str, int]:
     """
     logger.info("[BDI] 开始采集运价数据...")
 
-    conn = sqlite3.connect(db_path)
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA synchronous=OFF")
+    conn = connect(db_path)
 
     total_inserted = 0
     total_skipped = 0
@@ -151,7 +150,7 @@ def _parse_stockq_table(html: str) -> list[dict[str, Any]]:
                         try:
                             change_pct = float(change_str.replace("%", ""))
                         except ValueError:
-                            pass
+                            logger.debug("[BDI] 无法解析涨跌幅: %r", change_str)
 
                     results.append({
                         "price_date": price_date,

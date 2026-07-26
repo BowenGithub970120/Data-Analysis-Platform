@@ -207,7 +207,7 @@ class TestAlertService:
     @pytest.fixture
     def service(self):
         """创建 AlertService（mock repository）。"""
-        from backend.services.alert_service import AlertService
+        from backend.src.apps.monitor.infrastructure.alert_service import AlertService
 
         svc = AlertService()
         svc._repo = MagicMock()
@@ -291,7 +291,7 @@ class TestAlertService:
 
     def test_get_supported_metrics(self, service):
         """get_supported_metrics 返回指标列表。"""
-        with patch("backend.services.alert_service.RuleEvaluator") as mock_evaluator:
+        with patch("backend.src.apps.monitor.infrastructure.alert_service.RuleEvaluator") as mock_evaluator:
             mock_evaluator.get_supported_metrics.return_value = [
                 {"key": "sharpe_ratio", "label": "夏普比率"},
             ]

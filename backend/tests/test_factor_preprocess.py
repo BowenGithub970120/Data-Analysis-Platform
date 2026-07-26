@@ -1,5 +1,5 @@
-"""
-测试 backend.modules.factor_engine.preprocess — 因子预处理（去极值/标准化/管线）
+﻿"""
+测试 backend.src.apps.strategies.infrastructure.factor_engine.preprocess — 因子预处理（去极值/标准化/管线）
 """
 
 from __future__ import annotations
@@ -8,16 +8,16 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from backend.modules.factor_engine.preprocess.outlier import (
+from backend.src.apps.strategies.infrastructure.factor_engine.preprocess.outlier import (
     ext_out_3std,
     ext_out_3std_list,
     ext_out_mad,
 )
-from backend.modules.factor_engine.preprocess.pipeline import (
+from backend.src.apps.strategies.infrastructure.factor_engine.preprocess.pipeline import (
     PreprocessPipeline,
     quick_preprocess,
 )
-from backend.modules.factor_engine.preprocess.standardize import z_score
+from backend.src.apps.strategies.infrastructure.factor_engine.preprocess.standardize import z_score
 
 
 @pytest.fixture

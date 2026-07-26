@@ -247,9 +247,9 @@ export interface PaginatedResponse<T> {
 }
 
 /**
- * API 响应
+ * Supabase 查询响应（与 types/api.ts 中的 ApiResponse 不同，此为 Supabase SDK 返回格式）
  */
-export interface ApiResponse<T = unknown> {
+export interface SupabaseApiResponse<T = unknown> {
   data: T | null
   error: unknown | null
   total?: number

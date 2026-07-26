@@ -41,11 +41,13 @@ class ArticleCommandHandler:
 
         valid, error = ArticleService.validate_article(article)
         if not valid:
-            return {"success": False, "code": 400, "error": error}
+            return {"success": False, "code": 400, "message": error, "error": error}
 
         saved_article = self._article_repo.save(article)
         return {
             "success": True,
+            "code": 200,
+            "message": "创建成功",
             "data": saved_article.to_dict(),
         }
 
@@ -53,7 +55,7 @@ class ArticleCommandHandler:
         """处理更新文章命令"""
         article = self._article_repo.get_by_id(command.article_id)
         if not article:
-            return {"success": False, "code": 400, "error": "文章不存在"}
+            return {"success": False, "code": 400, "message": "文章不存在", "error": "文章不存在"}
 
         # 创建版本记录
         if self._version_repo and command.content is not None:
@@ -80,11 +82,13 @@ class ArticleCommandHandler:
 
         valid, error = ArticleService.validate_article(article)
         if not valid:
-            return {"success": False, "code": 400, "error": error}
+            return {"success": False, "code": 400, "message": error, "error": error}
 
         saved_article = self._article_repo.save(article)
         return {
             "success": True,
+            "code": 200,
+            "message": "更新成功",
             "data": saved_article.to_dict(),
         }
 
@@ -92,16 +96,18 @@ class ArticleCommandHandler:
         """处理发布文章命令"""
         article = self._article_repo.get_by_id(command.article_id)
         if not article:
-            return {"success": False, "code": 400, "error": "文章不存在"}
+            return {"success": False, "code": 400, "message": "文章不存在", "error": "文章不存在"}
 
         can_publish, reason = ArticleService.can_publish(article)
         if not can_publish:
-            return {"success": False, "code": 400, "error": reason}
+            return {"success": False, "code": 400, "message": reason, "error": reason}
 
         article.publish()
         saved_article = self._article_repo.save(article)
         return {
             "success": True,
+            "code": 200,
+            "message": "发布成功",
             "data": saved_article.to_dict(),
         }
 
@@ -109,12 +115,14 @@ class ArticleCommandHandler:
         """处理归档文章命令"""
         article = self._article_repo.get_by_id(command.article_id)
         if not article:
-            return {"success": False, "code": 400, "error": "文章不存在"}
+            return {"success": False, "code": 400, "message": "文章不存在", "error": "文章不存在"}
 
         article.archive()
         saved_article = self._article_repo.save(article)
         return {
             "success": True,
+            "code": 200,
+            "message": "归档成功",
             "data": saved_article.to_dict(),
         }
 
@@ -125,7 +133,7 @@ class ArticleCommandHandler:
             self._version_repo.delete_by_article_id(command.article_id)
 
         deleted = self._article_repo.delete(command.article_id)
-        return {"success": deleted}
+        return {"success": deleted, "code": 200 if deleted else 400, "message": "删除成功" if deleted else "删除失败"}
 
 
 class CategoryCommandHandler:
@@ -139,7 +147,7 @@ class CategoryCommandHandler:
         # 检查名称是否已存在
         existing = self._category_repo.get_by_name(command.name)
         if existing:
-            return {"success": False, "code": 400, "error": "分类名称已存在"}
+            return {"success": False, "code": 400, "message": "分类名称已存在", "error": "分类名称已存在"}
 
         category = ArticleCategory(
             name=command.name,
@@ -150,11 +158,13 @@ class CategoryCommandHandler:
 
         valid, error = ArticleCategoryService.validate_category(category)
         if not valid:
-            return {"success": False, "code": 400, "error": error}
+            return {"success": False, "code": 400, "message": error, "error": error}
 
         saved_category = self._category_repo.save(category)
         return {
             "success": True,
+            "code": 200,
+            "message": "创建成功",
             "data": saved_category.to_dict(),
         }
 
@@ -162,13 +172,13 @@ class CategoryCommandHandler:
         """处理更新分类命令"""
         category = self._category_repo.get_by_id(command.category_id)
         if not category:
-            return {"success": False, "code": 400, "error": "分类不存在"}
+            return {"success": False, "code": 400, "message": "分类不存在", "error": "分类不存在"}
 
         if command.name is not None:
             # 检查新名称是否与其他分类冲突
             existing = self._category_repo.get_by_name(command.name)
             if existing and existing.id != command.category_id:
-                return {"success": False, "code": 400, "error": "分类名称已存在"}
+                return {"success": False, "code": 400, "message": "分类名称已存在", "error": "分类名称已存在"}
             category.name = command.name
 
         if command.description is not None:
@@ -185,11 +195,13 @@ class CategoryCommandHandler:
 
         valid, error = ArticleCategoryService.validate_category(category)
         if not valid:
-            return {"success": False, "code": 400, "error": error}
+            return {"success": False, "code": 400, "message": error, "error": error}
 
         saved_category = self._category_repo.save(category)
         return {
             "success": True,
+            "code": 200,
+            "message": "更新成功",
             "data": saved_category.to_dict(),
         }
 
@@ -197,25 +209,27 @@ class CategoryCommandHandler:
         """处理删除分类命令"""
         category = self._category_repo.get_by_id(command.category_id)
         if not category:
-            return {"success": False, "code": 400, "error": "分类不存在"}
+            return {"success": False, "code": 400, "message": "分类不存在", "error": "分类不存在"}
 
         can_delete, reason = ArticleCategoryService.can_delete(category)
         if not can_delete:
-            return {"success": False, "code": 400, "error": reason}
+            return {"success": False, "code": 400, "message": reason, "error": reason}
 
         deleted = self._category_repo.delete(command.category_id)
-        return {"success": deleted}
+        return {"success": deleted, "code": 200 if deleted else 400, "message": "删除成功" if deleted else "删除失败"}
 
     def handle_enable(self, command: EnableCategoryCommand) -> dict[str, Any]:
         """处理启用分类命令"""
         category = self._category_repo.get_by_id(command.category_id)
         if not category:
-            return {"success": False, "code": 400, "error": "分类不存在"}
+            return {"success": False, "code": 400, "message": "分类不存在", "error": "分类不存在"}
 
         category.enable()
         saved_category = self._category_repo.save(category)
         return {
             "success": True,
+            "code": 200,
+            "message": "启用成功",
             "data": saved_category.to_dict(),
         }
 
@@ -223,11 +237,13 @@ class CategoryCommandHandler:
         """处理禁用分类命令"""
         category = self._category_repo.get_by_id(command.category_id)
         if not category:
-            return {"success": False, "code": 400, "error": "分类不存在"}
+            return {"success": False, "code": 400, "message": "分类不存在", "error": "分类不存在"}
 
         category.disable()
         saved_category = self._category_repo.save(category)
         return {
             "success": True,
+            "code": 200,
+            "message": "禁用成功",
             "data": saved_category.to_dict(),
         }

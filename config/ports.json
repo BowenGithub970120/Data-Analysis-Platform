@@ -28,8 +28,8 @@
     "beef_crawler": {
       "port": null,
       "env_var": "BEEF_PORT",
-      "description": "牛源爬虫服务 (Python Flask, 端口 5000) - 通过独立 /api/* 路由代理",
-      "start_cmd": "python backend/beef_crawler_server.py",
+      "description": "已合并到 FastAPI 8002（原 Flask 5000 独立服务已弃用）",
+      "start_cmd": null,
       "proxy_paths": [
         "/api/crawl",
         "/api/stats",

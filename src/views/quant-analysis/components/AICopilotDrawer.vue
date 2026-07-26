@@ -41,10 +41,10 @@
 
     <div class="copilot-body">
       <!-- ── 快速操作按钮组 ── -->
-      <div v-if="quickActions.length > 0 && messages.length === 0" class="copilot-quick-actions">
+      <div v-if="(quickActions ?? []).length > 0 && messages.length === 0" class="copilot-quick-actions">
         <p class="copilot-quick-actions__hint">试试问我：</p>
         <button
-          v-for="(qa, idx) in quickActions"
+          v-for="(qa, idx) in (quickActions ?? [])"
           :key="idx"
           class="copilot-quick-btn"
           @click="sendQuickAction(qa)"
@@ -130,6 +130,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, onMounted } from 'vue'
+import DOMPurify from 'dompurify'
 import { ElMessage } from '@/utils/element'
 import {
   fetchAllUnifiedModels,
@@ -318,7 +319,7 @@ async function sendMessage() {
     messages.value[assistantIdx] = {
       role: 'assistant',
       content: finalContent,
-      html: simpleMarkdownToHtml(finalContent),
+      html: DOMPurify.sanitize(simpleMarkdownToHtml(finalContent)),
       isStreaming: false,
       action: parsedAction,
     }
@@ -327,7 +328,7 @@ async function sendMessage() {
     messages.value[assistantIdx] = {
       role: 'assistant',
       content: `❌ 抱歉，请求出错了：${errorMsg}`,
-      html: `<p>❌ 抱歉，请求出错了：${errorMsg}</p>`,
+      html: DOMPurify.sanitize(`<p>❌ 抱歉，请求出错了：${errorMsg}</p>`),
       isStreaming: false,
     }
   } finally {

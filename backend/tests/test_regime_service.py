@@ -3,7 +3,7 @@
 
 class TestRegimeService:
     def test_init(self):
-        from backend.services.regime_service import RegimeService
+        from backend.src.apps.backtest.infrastructure.regime_service import RegimeService
 
         svc = RegimeService()
         assert svc is not None

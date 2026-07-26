@@ -118,7 +118,7 @@ backend/src/apps/
 
 ### 4.3 是否需要在文档中更新描述？
 
-当前 `docs/ARCHITECTURE_RULES.md` 和 `docs/ARCHITECTURE_DESIGN.md` 中对微服务的描述已经包含了「模块化单体 + 独立部署」的说明（上轮审计后已更新）。**本轮无需再次修改微服务相关描述**。
+当前 `docs/architecture-rules.md` 和 `docs/architecture-design.md` 中对微服务的描述已经包含了「模块化单体 + 独立部署」的说明（上轮审计后已更新）。**本轮无需再次修改微服务相关描述**。
 
 ---
 
@@ -188,7 +188,7 @@ __architecture_pattern__ = "service-only"  # 非标准 CQRS，使用 service 类
 
 #### A3：更新文档中的过时数值
 
-`docs/ARCHITECTURE_RULES.md` 第 1.2 节「测试」中仍写有：
+`docs/architecture-rules.md` 第 1.2 节「测试」中仍写有：
 ```
 - pytest 2480+ passed (后端测试)
 ```
@@ -233,13 +233,13 @@ def start_schedulers():
 
 #### C1：明确「模块化单体」定性，统一文档用语
 
-当前文档中混用了「微服务」「模块化单体」「独立部署」等术语。建议在 `docs/ARCHITECTURE_DESIGN.md` 中统一定性：
+当前文档中混用了「微服务」「模块化单体」「独立部署」等术语。建议在 `docs/architecture-design.md` 中统一定性：
 
 > 本系统采用 **模块化单体（Modular Monolith）架构**，通过 Docker Compose 支持多进程独立部署。各模块通过 `router_registry` 统一注册路由，共享代码库但支持独立扩缩容。
 
 #### C2：Legacy 路由迁移评估
 
-`docs/API_CONVENTIONS.md` 中列出 Legacy 路由（Beef/Sktime/Backtrader/Performance），标注为「永久保留，不迁移 DDD」。
+`docs/api-conventions.md` 中列出 Legacy 路由（Beef/Sktime/Backtrader/Performance），标注为「永久保留，不迁移 DDD」。
 
 建议：对 Performance 域进行评估，如果逻辑复杂且仍在迭代，考虑迁移至 DDD；如果稳定不再迭代，保持 Legacy 不变。
 
@@ -262,9 +262,9 @@ def start_schedulers():
 
 | 文档路径 | 修改内容 | 优先级 |
 |---------|---------|-------|
-| `docs/ARCHITECTURE_RULES.md` 第 1.2 节 | pytest 数值更新：2480+ → 593 passed / 0 failed / 1 skipped | 🔴 立即 |
-| `docs/ARCHITECTURE_RULES.md` 第 1.2 节 | ruff 描述确认：当前 0 errors ✅（已正确） | — |
-| `docs/ARCHITECTURE_DESIGN.md` | 如 C1 方案执行，统一微服务/模块化单体用语 | 🟢 下阶段 |
+| `docs/architecture-rules.md` 第 1.2 节 | pytest 数值更新：2480+ → 593 passed / 0 failed / 1 skipped | 🔴 立即 |
+| `docs/architecture-rules.md` 第 1.2 节 | ruff 描述确认：当前 0 errors ✅（已正确） | — |
+| `docs/architecture-design.md` | 如 C1 方案执行，统一微服务/模块化单体用语 | 🟢 下阶段 |
 | `scripts/architecture_check.py` | 支持 `__architecture_pattern__` 变量，消除 scheduler 误报 | 🔴 立即 |
 
 ---

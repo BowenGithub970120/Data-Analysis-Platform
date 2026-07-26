@@ -6,6 +6,9 @@ SQLite 数据库定期备份脚本
   # 手动备份
   python scripts/backup_sqlite.py
 
+  # 备份所有 .db 文件
+  python scripts/backup_sqlite.py --all
+
   # 定时备份（配合 cron / APScheduler）
   python scripts/backup_sqlite.py --schedule
 
@@ -13,6 +16,13 @@ SQLite 数据库定期备份脚本
   - 每日增量备份核心 .db 文件到 backup/ 目录
   - 保留最近 7 天备份，自动清理过期文件
   - 使用 SQLite .backup API 确保一致性
+
+恢复说明（从备份恢复数据库）：
+  1. 找到目标备份文件：ls database/backups/<subdir>/<db_name>/<db_name>_YYYYMMDD_HHMMSS.db
+  2. 停止应用进程（确保无写入）：pkill -f "backend/start_simple.py"
+  3. 复制备份覆盖原库：cp database/backups/app/unified/unified_20250101_120000.db data/app/unified.db
+  4. 重启应用：pnpm dev
+  5. 恢复后立即执行一次健康检查确认数据完整性
 """
 
 import argparse
@@ -26,11 +36,15 @@ log = logging.getLogger(__name__)
 
 # 项目根目录
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DB_DIR = PROJECT_ROOT / "database" / "data"
+DATA_ROOT = PROJECT_ROOT / "data"
 BACKUP_DIR = PROJECT_ROOT / "database" / "backups"
 
-# 核心数据库（必须备份）
-CORE_DBS = ["unified.db"]
+# 要扫描的数据库子目录（相对于 data/）
+DB_SUBDIRS = ["app", "crawler", "cattle_global", "scheduler"]
+
+# 默认自动发现 data/ 下所有子目录的 .db 文件
+# 如需只备份指定文件，可通过命令行参数传入或修改此列表
+CORE_DBS: list[str] | None = None
 
 # 保留天数
 RETENTION_DAYS = 7
@@ -80,33 +94,62 @@ def cleanup_old_backups(backup_dir: Path, retention_days: int = RETENTION_DAYS) 
     return removed
 
 
+def discover_all_databases() -> list[Path]:
+    """递归扫描 data/ 下所有子目录，发现所有 .db 文件"""
+    all_dbs = []
+    for subdir in DB_SUBDIRS:
+        subdir_path = DATA_ROOT / subdir
+        if subdir_path.exists():
+            for db_file in subdir_path.glob("*.db"):
+                all_dbs.append(db_file)
+        else:
+            log.warning(f"子目录不存在，跳过: {subdir_path}")
+    return all_dbs
+
+
 def run_backup(dbs: list[str] | None = None) -> dict:
-    """执行备份流程"""
-    target_dbs = dbs or CORE_DBS
+    """执行备份流程
+
+    Args:
+        dbs: 指定数据库文件名列表。None 时自动发现 data/ 下所有子目录的 .db 文件。
+    """
     results = {"success": [], "failed": []}
 
-    # 也扫描 DB_DIR 下的其他 .db 文件
-    all_db_files = []
-    for name in target_dbs:
-        db_path = DB_DIR / name
-        if db_path.exists():
-            all_db_files.append(db_path)
-
-    # 备份 DB_DIR 下所有 .db 文件（如果指定了 --all）
-    if dbs is None:
-        for db_path in DB_DIR.glob("*.db"):
-            if db_path not in all_db_files:
-                all_db_files.append(db_path)
+    # 收集所有待备份的 .db 文件
+    if dbs is not None:
+        # 用户指定了文件列表，在各子目录中查找
+        all_db_files = []
+        for name in dbs:
+            found = False
+            for subdir in DB_SUBDIRS:
+                db_path = DATA_ROOT / subdir / name
+                if db_path.exists():
+                    all_db_files.append(db_path)
+                    found = True
+                    break
+            if not found:
+                log.warning(f"数据库文件不存在，跳过: {name}")
+    else:
+        all_db_files = discover_all_databases()
 
     for db_path in all_db_files:
-        backup_subdir = BACKUP_DIR / db_path.stem
+        # 备份到 database/backups/<db_name>/ 下，用相对路径前缀区分不同子目录
+        # 找到 db_path 相对于 data/ 的父目录名
+        relative_parent = db_path.parent.name  # e.g., "app", "crawler", etc.
+        backup_subdir = BACKUP_DIR / relative_parent / db_path.stem
         if backup_database(db_path, backup_subdir):
-            results["success"].append(db_path.name)
+            results["success"].append(f"{relative_parent}/{db_path.name}")
         else:
-            results["failed"].append(db_path.name)
+            results["failed"].append(f"{relative_parent}/{db_path.name}")
 
-    # 清理过期备份
-    removed = cleanup_old_backups(BACKUP_DIR)
+    # 清理过期备份（递归扫描所有备份子目录）
+    removed = 0
+    if BACKUP_DIR.exists():
+        for backup_subdir in BACKUP_DIR.iterdir():
+            if backup_subdir.is_dir():
+                for db_backup_dir in backup_subdir.iterdir():
+                    if db_backup_dir.is_dir():
+                        removed += cleanup_old_backups(db_backup_dir)
     results["cleaned"] = removed
 
     log.info(f"备份完成: {len(results['success'])} 成功, {len(results['failed'])} 失败, {removed} 过期清理")
@@ -114,6 +157,7 @@ def run_backup(dbs: list[str] | None = None) -> dict:
 
 
 def main():
+    global RETENTION_DAYS
     parser = argparse.ArgumentParser(description="SQLite 数据库定期备份")
     parser.add_argument("--all", action="store_true", help="备份所有 .db 文件（不只是核心库）")
     parser.add_argument("--dry-run", action="store_true", help="只显示将要备份的文件")
@@ -121,16 +165,15 @@ def main():
     args = parser.parse_args()
 
     if args.dry_run:
-        dbs = list(DB_DIR.glob("*.db")) if args.all else [DB_DIR / d for d in CORE_DBS]
+        dbs = discover_all_databases()
         print("将备份以下数据库:")
         for db in dbs:
             size_mb = db.stat().st_size / 1024 / 1024 if db.exists() else 0
-            print(f"  {db.name} ({size_mb:.1f} MB)")
+            print(f"  {db.parent.name}/{db.name} ({size_mb:.1f} MB)")
         return
 
-    dbs = None if args.all else CORE_DBS
-    global RETENTION_DAYS
     RETENTION_DAYS = args.retention
+    dbs = CORE_DBS if not args.all else None
     run_backup(dbs)
 
 

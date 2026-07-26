@@ -108,11 +108,10 @@ async def refresh_inventory(db: Session = Depends(get_db)) -> ApiResponse[dict[s
         if not cleaned:
             return ApiResponse(success=False, data=None, error="无法解析任何 NASS 行")
 
-        # 写清理表
-        db.execute(text("DROP TABLE IF EXISTS usda_cattle_inventory_clean"))
+        # 使用临时表 + 原子切换模式写入清理表
         db.execute(
             text(
-                "CREATE TABLE usda_cattle_inventory_clean ("
+                "CREATE TABLE IF NOT EXISTS usda_cattle_inventory_clean_new ("
                 "  id INTEGER PRIMARY KEY AUTOINCREMENT,"
                 "  category TEXT NOT NULL,"
                 "  year INTEGER NOT NULL,"
@@ -121,14 +120,19 @@ async def refresh_inventory(db: Session = Depends(get_db)) -> ApiResponse[dict[s
                 ")"
             )
         )
+        # 清空新表（如果之前存在残留数据）
+        db.execute(text("DELETE FROM usda_cattle_inventory_clean_new"))
         for r in cleaned:
             db.execute(
                 text(
-                    "INSERT INTO usda_cattle_inventory_clean (category, year, head_count, unit) "
+                    "INSERT INTO usda_cattle_inventory_clean_new (category, year, head_count, unit) "
                     "VALUES (:category, :year, :head_count, :unit)"
                 ),
                 r,
             )
+        # 原子切换：删除旧表，重命名新表
+        db.execute(text("DROP TABLE IF EXISTS usda_cattle_inventory_clean"))
+        db.execute(text("ALTER TABLE usda_cattle_inventory_clean_new RENAME TO usda_cattle_inventory_clean"))
         db.commit()
         logger.info("Refreshed usda_cattle_inventory_clean with %d rows", len(cleaned))
         return ApiResponse(

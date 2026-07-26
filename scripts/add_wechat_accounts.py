@@ -13,7 +13,7 @@ accounts = [
     ("冻师傅牧和-徐帅", "gh_cfa58a7f017b"),
     ("冻师傅-查理", "DSF-CL"),
     ("蔡金素 牧和牛羊肉", "gh_f2ba7d14a644"),
-    ("乔东强-牧伦食心食意18538070277", "gh_f567fa93cf8c"),
+    ("乔先生-某食品公司", "gh_f567fa93cf8c"),
 ]
 
 for name, gh_id in accounts:

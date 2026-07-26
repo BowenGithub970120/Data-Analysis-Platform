@@ -18,6 +18,9 @@ DDD架构位置：backend/src/apps/crawler/infrastructure/wechat_price_crawler.p
 运行方式：
   cd backend && python -m src.apps.crawler.infrastructure.wechat_price_crawler
 """
+import logging
+logger = logging.getLogger(__name__)
+
 
 import argparse
 import json
@@ -87,7 +90,7 @@ def save_crawled_urls(state_file: Path, urls: set):
                 indent=2,
             )
     except Exception as e:
-        print(f"  警告: 保存状态文件失败 ({e})")
+        logger.warning(f"  警告: 保存状态文件失败 ({e})")
 
 
 # ============================================================
@@ -169,7 +172,7 @@ def search_fakeid(gh_id, token, headers, name=""):
             resp = requests.get(url, params=params, headers=headers, timeout=20)
             data = resp.json()
         except Exception as e:
-            print(f"    searchbiz '{q}' exception: {e}")
+            logger.info(f"    searchbiz '{q}' exception: {e}")
             continue
         if data.get("base_resp", {}).get("ret") != 0:
             continue
@@ -183,11 +186,11 @@ def search_fakeid(gh_id, token, headers, name=""):
                 or (gh_id and item.get("gh_id") == gh_id)
                 or (name and (item.get("nickname") == name or item.get("alias") == name))
             ):
-                print(f"    精确匹配: {item.get('nickname')} (alias={item.get('alias')}, gh_id={item.get('gh_id')})")
+                logger.info(f"    精确匹配: {item.get('nickname')} (alias={item.get('alias')}, gh_id={item.get('gh_id')})")
                 return item.get("fakeid")
         # 回退第一个结果
         first = biz_list[0]
-        print(f"    近似匹配: {first.get('nickname')} (alias={first.get('alias')}, gh_id={first.get('gh_id')})")
+        logger.info(f"    近似匹配: {first.get('nickname')} (alias={first.get('alias')}, gh_id={first.get('gh_id')})")
         return first.get("fakeid")
     return None
 
@@ -224,10 +227,10 @@ def fetch_articles(fakeid, token, headers, max_articles=DEFAULT_MAX_ARTICLES, af
         except Exception as e:
             retries += 1
             if retries <= max_retries:
-                print(f"    网络异常 ({retries}/{max_retries})，{e}；{random.uniform(1.0, 3.0):.1f}s 后重试…")
+                logger.warning(f"    网络异常 ({retries}/{max_retries})，{e}；{random.uniform(1.0, 3.0):.1f}s 后重试…")
                 time.sleep(random.uniform(1.0, 3.0))
                 continue
-            print(f"    超过最大重试次数，停止本公众号 ({e})")
+            logger.info(f"    超过最大重试次数，停止本公众号 ({e})")
             break
 
         if data.get("base_resp", {}).get("ret") != 0:
@@ -295,9 +298,9 @@ if __name__ == "__main__":
     if args.after:
         try:
             after_date = datetime.strptime(args.after, "%Y-%m-%d").date()
-            print(f"日期过滤: 仅爬取 {args.after} 之后的文章")
+            logger.info(f"日期过滤: 仅爬取 {args.after} 之后的文章")
         except ValueError:
-            print(f"警告: 日期格式错误 ({args.after})，将爬取所有文章")
+            logger.warning(f"警告: 日期格式错误 ({args.after})，将爬取所有文章")
 
     # 解析输出目录
     if args.output:
@@ -307,14 +310,14 @@ if __name__ == "__main__":
         output_dir = Path.home() / "Desktop" / "公众号报价爬虫"
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    print(f"输出目录: {output_dir}")
+    logger.info(f"输出目录: {output_dir}")
 
     # 增量模式：加载已爬取的文章链接
     state_file = output_dir / STATE_FILENAME
     crawled_urls = set()
     if args.incremental:
         crawled_urls = load_crawled_urls(state_file)
-        print(f"增量模式: 已爬取 {len(crawled_urls)} 篇文章，将跳过")
+        logger.info(f"增量模式: 已爬取 {len(crawled_urls)} 篇文章，将跳过")
 
     # CLI 参数处理
     _max_articles = args.max
@@ -324,7 +327,7 @@ if __name__ == "__main__":
         _names = [n.strip() for n in args.accounts.split(",") if n.strip()]
 
     if not _names:
-        print("错误: 未配置公众号名单，请在前端「公众号价格爬虫配置」中设置")
+        logger.warning("错误: 未配置公众号名单，请在前端「公众号价格爬虫配置」中设置")
         sys.exit(1)
 
     # 支持两种格式：纯名称，或 "名称:gh_id"（gh_id 以 gh_ 开头）
@@ -340,34 +343,34 @@ if __name__ == "__main__":
     if args.keywords:
         _keywords = [k.strip() for k in args.keywords.split(",") if k.strip()]
 
-    print("=" * 70)
-    print("公众号报价爬虫 (WeChat Price Crawler)")
-    print(f"关键词: {_keywords}")
-    print(f"公众号: {len(_accounts)} 个")
-    print(f"日期过滤: {args.after if after_date else '无'}")
-    print(f"增量模式: {'是' if args.incremental else '否'}")
-    print(f"运行时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
-    print("=" * 70)
+    logger.info("=" * 70)
+    logger.info("公众号报价爬虫 (WeChat Price Crawler)")
+    logger.info(f"关键词: {_keywords}")
+    logger.info(f"公众号: {len(_accounts)} 个")
+    logger.info(f"日期过滤: {args.after if after_date else '无'}")
+    logger.info(f"增量模式: {'是' if args.incremental else '否'}")
+    logger.info(f"运行时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    logger.info("=" * 70)
 
     token, headers = load_token_and_headers()
-    print("\n[1/3] Token 加载完成")
+    logger.info("\n[1/3] Token 加载完成")
 
     all_matched = []
     account_stats = []
 
-    print(f"\n[2/3] 共 {len(_accounts)} 个公众号:")
+    logger.info(f"\n[2/3] 共 {len(_accounts)} 个公众号:")
     for name, gh_id in _accounts:
-        print(f"  - {name} ({gh_id or '(名称搜索)'})")
+        logger.info(f"  - {name} ({gh_id or '(名称搜索)'})")
 
-    print(f"\n[3/3] 开始检索（翻页到底，上限 {_max_articles} 篇/账号）...")
-    print("-" * 70)
+    logger.info(f"\n[3/3] 开始检索（翻页到底，上限 {_max_articles} 篇/账号）...")
+    logger.info("-" * 70)
 
     for i, (name, gh_id) in enumerate(_accounts):
-        print(f"\n[{i + 1}/{len(_accounts)}] {name} ({gh_id or '名称搜索'})")
+        logger.info(f"\n[{i + 1}/{len(_accounts)}] {name} ({gh_id or '名称搜索'})")
 
         fakeid = search_fakeid(gh_id, token, headers, name)
         if not fakeid:
-            print("  fakeid not found, skip")
+            logger.info("  fakeid not found, skip")
             account_stats.append({"公众号": name, "gh_id": gh_id, "检索文章数": 0, "命中数": 0, "状态": "fakeid未找到"})
             continue
         time.sleep(0.8)
@@ -384,7 +387,7 @@ if __name__ == "__main__":
             articles = [a for a in articles if a["url"] not in crawled_urls]
             skipped = before_filter - len(articles)
             if skipped > 0:
-                print(f"  增量过滤: 跳过 {skipped} 篇已爬取文章")
+                logger.info(f"  增量过滤: 跳过 {skipped} 篇已爬取文章")
 
         seen_urls = set()
         dedup = []
@@ -393,10 +396,10 @@ if __name__ == "__main__":
                 seen_urls.add(art["url"])
                 dedup.append(art)
         articles = dedup
-        print(f"  共获取 {len(articles)} 篇文章 (已去重)")
+        logger.info(f"  共获取 {len(articles)} 篇文章 (已去重)")
 
         matched = [a for a in articles if keywords_match(a["title"], a["digest"], _keywords)]
-        print(f"  关键词命中: {len(matched)} 篇")
+        logger.info(f"  关键词命中: {len(matched)} 篇")
 
         for art in matched:
             all_matched.append(
@@ -429,7 +432,7 @@ if __name__ == "__main__":
         existing_files = sorted(output_dir.glob("公众号报价爬虫_*.xlsx"), reverse=True)
         if existing_files:
             output_path = existing_files[0]  # 追加到最新的文件
-            print(f"\n增量模式: 追加到已有文件 {output_path.name}")
+            logger.info(f"\n增量模式: 追加到已有文件 {output_path.name}")
         else:
             output_path = output_dir / f"公众号报价爬虫_{timestamp}.xlsx"
     else:
@@ -453,7 +456,7 @@ if __name__ == "__main__":
             existing_stats = pd.read_excel(output_path, sheet_name="账号统计")
             df_stats = pd.concat([existing_stats, df_stats], ignore_index=True)
         except Exception as e:
-            print(f"  警告: 读取已有文件失败 ({e})，将创建新文件")
+            logger.warning(f"  警告: 读取已有文件失败 ({e})，将创建新文件")
 
     with pd.ExcelWriter(output_path, engine="openpyxl") as writer:
         df_matched.to_excel(writer, sheet_name="命中文章", index=False)
@@ -486,21 +489,21 @@ if __name__ == "__main__":
         new_urls = set(all_matched["文章链接"] for _ in [all_matched] if all_matched)
         new_urls = {m["文章链接"] for m in all_matched}
         save_crawled_urls(state_file, new_urls)
-        print(f"  状态已保存: {state_file}")
+        logger.info(f"  状态已保存: {state_file}")
 
-    print("\n" + "=" * 70)
-    print(f"完成! 共检索 {len(_accounts)} 个公众号, 命中 {len(all_matched)} 篇文章")
-    print(f"已保存至: {output_path}")
+    logger.info("\n" + "=" * 70)
+    logger.info(f"完成! 共检索 {len(_accounts)} 个公众号, 命中 {len(all_matched)} 篇文章")
+    logger.info(f"已保存至: {output_path}")
 
     if all_matched:
-        print("\n=== 命中文章速览 (前20条) ===")
+        logger.info("\n=== 命中文章速览 (前20条) ===")
         for i, m in enumerate(all_matched[:20]):
-            print(f"  [{i + 1}] {m['公众号']} | {m['发布日期']} | {m['文章标题'][:50]}")
+            logger.info(f"  [{i + 1}] {m['公众号']} | {m['发布日期']} | {m['文章标题'][:50]}")
         if len(all_matched) > 20:
-            print(f"  ... 剩余 {len(all_matched) - 20} 条详见 Excel")
+            logger.info(f"  ... 剩余 {len(all_matched) - 20} 条详见 Excel")
 
-    print("\n=== 账号统计 ===")
+    logger.info("\n=== 账号统计 ===")
     for s in account_stats:
         max_hit = max(x["命中数"] for x in account_stats) or 1
         bar = "█" * min(int(s["命中数"] / max_hit * 20), 20)
-        print(f"  {s['公众号']:<22} 检索{s['检索文章数']:>4}篇  命中{s['命中数']:>4}篇  {bar}")
+        logger.info(f"  {s['公众号']:<22} 检索{s['检索文章数']:>4}篇  命中{s['命中数']:>4}篇  {bar}")

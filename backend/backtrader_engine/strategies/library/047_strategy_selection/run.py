@@ -17,34 +17,12 @@ from strategy_selection import StrategyA, StrategyB, load_config
 BASE_DIR = Path(__file__).resolve().parent
 
 
-def resolve_data_path(filename: str) -> Path:
-    """Resolve the path to a data file by searching in common locations.
 
-    This function searches for a data file in several standard locations
-    relative to the strategy directory.
+import sys
 
-    Args:
-        filename: The name of the data file to locate.
-
-    Returns:
-        The resolved Path object pointing to the data file.
-
-    Raises:
-        FileNotFoundError: If the data file cannot be found in any of
-            the search paths.
-    """
-    search_paths = [
-        BASE_DIR / filename,
-        BASE_DIR.parent / filename,
-        BASE_DIR / "datas" / filename,
-        BASE_DIR.parent / "datas" / filename,
-    BASE_DIR.parent.parent / "datas" / filename,  # Add repository root datas folder
-    ]
-    for p in search_paths:
-        if p.exists():
-            return p
-    raise FileNotFoundError(f"Cannot find data file: {filename}")
-
+# Shared utilities (replaces ~100 lines of boilerplate)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from _shared import resolve_data_path, add_standard_analyzers, add_trade_logger, run_and_report
 
 def run_strategy_with_analyzer(strategy_class, data_path, strategy_params=None):
     """Run a single strategy with analyzers and return results.

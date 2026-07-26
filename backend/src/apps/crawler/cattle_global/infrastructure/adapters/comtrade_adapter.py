@@ -336,6 +336,7 @@ async def fetch_comtrade(source_db_path: str) -> dict:
     conn = sqlite3.connect(source_db_path)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=OFF")
+    conn.execute("PRAGMA foreign_keys=ON")
 
     conn.execute("""
         CREATE TABLE IF NOT EXISTS fetch_state (
@@ -429,6 +430,7 @@ async def fetch_comtrade_by_partner(source_db_path: str, year: int = 2024) -> di
     conn = sqlite3.connect(source_db_path)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=OFF")
+    conn.execute("PRAGMA foreign_keys=ON")
 
     conn.execute("""
         CREATE TABLE IF NOT EXISTS fetch_state (

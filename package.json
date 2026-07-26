@@ -15,7 +15,6 @@
     "dev:frontend": "vite --host 0.0.0.0 --port 5173 --open",
     "dev:portable": "concurrently -n \"frontend,Python\" -c \"cyan,magenta\" --kill-others-on-fail --raw \"vite --host 0.0.0.0 --port 5173 --logLevel error\" \"python -m uvicorn backend.main:app --reload --port 8002 --log-level warning --no-access-log\"",
     "dev:open:portable": "concurrently -n \"frontend,Python\" -c \"cyan,magenta\" --kill-others-on-fail --raw \"vite --host 0.0.0.0 --port 5173 --open --logLevel error\" \"python -m uvicorn backend.main:app --reload --port 8002 --log-level warning --no-access-log\"",
-    "dev:python": "C:/ML/.venv/Scripts/python.exe -m uvicorn backend.main:app --reload --port 8002",
     "dev:python:portable": "python -m uvicorn backend.main:app --reload --port 8002",
     "kill-ports": "node scripts/kill-ports.cjs",
     "dataease:up": "node scripts/dataease.cjs up",
@@ -36,7 +35,7 @@
     "commit": "git-cz",
     "clean:dev": "tsx scripts/clean-dev.ts",
     "type-check": "vue-tsc --noEmit",
-    "validate:proxy": "python scripts/validate-vite-proxy.py",
+    "validate:proxy": "python scripts/validate_vite_proxy.py",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
@@ -93,7 +92,7 @@
     "decimal.js": "^10.6.0",
     "dompurify": "^3.4.7",
     "echarts": "^6.0.0",
-    "element-plus": "2.11.2",
+    "element-plus": "^2.14.3",
     "file-saver": "^2.0.5",
     "highlight.js": "^11.10.0",
     "html2canvas": "^1.4.1",
@@ -107,7 +106,6 @@
     "ohash": "^2.0.11",
     "pinia": "^3.0.3",
     "pinia-plugin-persistedstate": "^4.3.0",
-    "qrcode.vue": "^3.6.0",
     "remixicon": "^4.9.1",
     "sql-formatter": "^15.7.0",
     "tailwindcss": "^4.1.14",
@@ -115,8 +113,7 @@
     "vue-draggable-plus": "^0.6.0",
     "vue-i18n": "^9.14.0",
     "vue-router": "^4.5.1",
-    "xgplayer": "^3.0.20",
-    "xlsx": "^0.18.5"
+    "xlsx": "npm:@e965/xlsx@0.20.3"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.4.1",
@@ -160,7 +157,7 @@
     "stylelint-config-standard": "^36.0.1",
     "terser": "^5.36.0",
     "tsx": "^4.20.3",
-    "typescript": "~5.6.3",
+    "typescript": "~5.7.0",
     "typescript-eslint": "^8.9.0",
     "unplugin-auto-import": "^20.2.0",
     "unplugin-element-plus": "^0.10.0",
@@ -172,7 +169,7 @@
     "vitest": "^2.0.0",
     "vue-demi": "^0.14.9",
     "vue-img-cutter": "^3.0.5",
-    "vue-tsc": "~2.1.6"
+    "vue-tsc": "~2.2.0"
   },
   "description": "基于 Vue 3、TypeScript、Element Plus 和 Supabase 构建的现代化数据分析平台，提供完善的权限控制和系统管理功能。",
   "keywords": [

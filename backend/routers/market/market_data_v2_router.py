@@ -26,7 +26,7 @@ from backend.models.market import (
     ProductCreate,
     ProductUpdate,
 )
-from backend.services.market import ProductService
+from backend.src.apps.market_data.infrastructure.market import ProductService
 from backend.utils.computation_cache import get_cache_manager
 
 logger = logging.getLogger(__name__)
@@ -190,6 +190,9 @@ async def get_distinct_all(
     return result["data"]
 
 
+_ALLOWED_DISTINCT_FIELDS = {"厂号", "产品名称", "产品分类", "供货类型", "产地", "仓库"}
+
+
 @market_product_router.get("/distinct/{field}", response_model=list[str])
 @cache_manager.async_cached(ttl=300)
 async def get_distinct_field(
@@ -198,12 +201,22 @@ async def get_distinct_field(
     _service: ProductService = Depends(get_product_service),
 ):
     """获取指定字段的去重值"""
-    result = _service.get_distinct_field(field)
+    if field not in _ALLOWED_DISTINCT_FIELDS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"不支持的字段 '{field}'，允许的字段: {', '.join(sorted(_ALLOWED_DISTINCT_FIELDS))}",
+        )
 
-    if not result["success"]:
-        raise HTTPException(status_code=500, detail=result.get("error"))
+    try:
+        result = _service.get_distinct_field(field)
+    except Exception as e:
+        logger.error(f"获取去重字段 '{field}' 失败: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"查询去重字段 '{field}' 失败: {e}") from e
 
-    return result["data"]
+    if not result.get("success"):
+        raise HTTPException(status_code=500, detail=result.get("error", "查询去重字段失败"))
+
+    return result.get("data", [])
 
 
 @market_product_router.get("/statistics", response_model=dict)
@@ -245,6 +258,14 @@ def get_aggregated_data(
     """
     from backend.models.market import ProductQuery
 
+    # 校验 group_by 参数
+    _VALID_GROUP_BY = {"date", "factory", "product", "all"}
+    if group_by not in _VALID_GROUP_BY:
+        raise HTTPException(
+            status_code=422,
+            detail=f"不支持的 group_by 值 '{group_by}'，允许的值: {', '.join(sorted(_VALID_GROUP_BY))}",
+        )
+
     query = ProductQuery(
         start_date=start_date,
         end_date=end_date,
@@ -256,16 +277,24 @@ def get_aggregated_data(
         warehouse=warehouse,
     )
 
-    result = _service.get_aggregated_data(query, group_by)
+    try:
+        result = _service.get_aggregated_data(query, group_by)
+    except Exception as e:
+        logger.error(f"获取聚合数据失败: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail="获取聚合数据失败，请检查数据源配置") from e
 
     if not result["success"]:
-        raise HTTPException(status_code=500, detail=result.get("error"))
+        error_msg = result.get("error", "未知错误")
+        # 数据源文件不存在 → 503
+        if "文件不存在" in str(error_msg):
+            raise HTTPException(status_code=503, detail=error_msg)
+        raise HTTPException(status_code=500, detail=error_msg)
 
     return {
-        "data": result["data"],
-        "total_series": result["total_series"],
-        "total_points": result["total_points"],
-        "filters_applied": result["filters_applied"],
+        "data": result.get("data", []),
+        "total_series": result.get("total_series", 0),
+        "total_points": result.get("total_points", 0),
+        "filters_applied": result.get("filters_applied", {}),
     }
 
 

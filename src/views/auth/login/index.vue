@@ -180,7 +180,7 @@
     username: [{ required: true, message: t('login.placeholder.username'), trigger: 'blur' }],
     email: [
       { required: true, message: t('login.placeholder.email') || '请输入邮箱', trigger: 'blur' },
-      { type: 'email', message: '请输入有效的邮箱地址', trigger: ['blur', 'change'] }
+      { type: 'email', message: t('login.error.invalidEmail'), trigger: ['blur', 'change'] }
     ],
     password: [{ required: true, message: t('login.placeholder.password'), trigger: 'blur' }]
   }))
@@ -221,7 +221,7 @@
       // 检查响应数据（auth.ts login() 直接返回 { user, session }）
       if (!result || !result.session) {
         console.error('[Login] 登录失败，无效的响应数据:', result)
-        throw new Error('登录失败，请检查账号密码')
+        throw new Error(t('login.error.invalidCredentials'))
       }
 
       // Supabase Session 使用下划线命名
@@ -229,7 +229,7 @@
 
       // 验证token
       if (!access_token) {
-        throw new Error('登录失败 - 未获取到访问令牌')
+        throw new Error(t('login.error.noAccessToken'))
       }
 
       // 存储登录状态
@@ -255,10 +255,10 @@
     } catch (error: unknown) {
       // 处理 HttpError（来自 Axios 拦截器）
       if (error instanceof HttpError) {
-        ElMessage.error(error.message || '登录失败，请稍后重试')
+        ElMessage.error(error.message || t('login.error.loginFailed'))
       } else if (isNetworkError(error)) {
         // 网络不可用：清晰提示，不打印 stack trace
-        ElMessage.error('网络连接失败，请检查网络后重试')
+        ElMessage.error(t('login.error.networkError'))
         console.warn('[Login] 网络不可用，无法连接到认证服务')
       } else {
         // 其他错误：展示友好消息

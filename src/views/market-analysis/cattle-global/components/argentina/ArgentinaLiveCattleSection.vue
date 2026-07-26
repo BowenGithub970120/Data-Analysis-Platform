@@ -143,6 +143,47 @@
       :option="c6Option"
       height="380px"
     />
+
+    <!-- ═══ MAG 专区 ═══ -->
+    <!-- MAG-1: KPI 卡片行：当日总头数/总金额/INMAG/IGMAG -->
+    <div v-if="magKpiCards.length" class="mag-kpi-row">
+      <div
+        v-for="kpi in magKpiCards"
+        :key="kpi.label"
+        class="mag-kpi-card"
+      >
+        <div class="mag-kpi-card__label">{{ kpi.label }}</div>
+        <div class="mag-kpi-card__value">{{ kpi.value }}</div>
+        <div v-if="kpi.sub" class="mag-kpi-card__sub">{{ kpi.sub }}</div>
+      </div>
+    </div>
+
+    <!-- MAG-2: 6大品类均价柱状图 -->
+    <ChartTableCard
+      v-if="magCategoriaOption"
+      title="MAG 6大品类均价 (ARS/kg)"
+      :meta="{ frequency: '日度', source: 'MAG', unit: 'ARS/kg' }"
+      :option="magCategoriaOption"
+      height="380px"
+    />
+
+    <!-- MAG-3: 牛只流动堆积柱状图 -->
+    <ChartTableCard
+      v-if="magMovimientosOption"
+      title="MAG 牛只日度流动"
+      :meta="{ frequency: '日度', source: 'MAG', unit: '头' }"
+      :option="magMovimientosOption"
+      height="380px"
+    />
+
+    <!-- MAG-4: 省份入场分布饼图 -->
+    <ChartTableCard
+      v-if="magProvinciaOption"
+      title="MAG 省份入场分布"
+      :meta="{ frequency: '日度', source: 'MAG', unit: '头' }"
+      :option="magProvinciaOption"
+      height="380px"
+    />
   </ChainSection>
 </template>
 
@@ -180,8 +221,54 @@
     b8aIgmagOption,
     c5Option,
     c6Option,
+    magKpiCards,
+    magCategoriaOption,
+    magMovimientosOption,
+    magProvinciaOption,
     chartCount,
     PIE_LABELS,
     GANCHO_LABELS
   } = useArgentinaLiveCattleCharts(() => props.data)
 </script>
+
+<style scoped>
+.mag-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  grid-column: 1 / -1;
+  margin-bottom: 4px;
+}
+
+.mag-kpi-card {
+  padding: 16px;
+  background: var(--glass-card-bg, rgb(255 255 255 / 6%));
+  border: 1px solid var(--glass-card-border, rgb(255 255 255 / 10%));
+  border-radius: 8px;
+  text-align: center;
+}
+
+.mag-kpi-card__label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.mag-kpi-card__value {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.mag-kpi-card__sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+@media (width <= 1023.98px) {
+  .mag-kpi-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+</style>

@@ -186,34 +186,32 @@ class UnifiedFactorRegistry:
         return FactorMeta(**meta_kwargs)
 
     def _import_alpha_metadata(self) -> None:
-        """从 alpha_factors/factor_metadata.py 导入 Alpha101/191 元数据（不加载实现）。"""
+        """从 alpha_factors 元数据包导入 Alpha101/191 因子公式描述。
+
+        使用 importlib.import_module 正确加载包（处理相对导入），
+        而非直接加载 .py 文件（会因为相对导入失败）。
+        当 alpha011-101 / alpha102-191 的 .py 文件不存在时，
+        这些因子通过元数据注册，由 FormulaEngine 按公式计算。
+        """
         try:
-            meta_path = Path(__file__).resolve().parent.parent / "easyxt_core" / "alpha_factors" / "factor_metadata.py"
-            if not meta_path.exists():
-                return
+            from backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors.metadata import ALL_FACTORS_METADATA
 
-            spec = importlib.util.spec_from_file_location("factor_metadata_lazy", str(meta_path))
-            if spec is None or spec.loader is None:
-                return
-            mod = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(mod)
-
-            all_meta: dict[str, dict] = getattr(mod, "ALL_FACTORS_METADATA", {})
+            all_meta: dict[str, dict] = ALL_FACTORS_METADATA
             for key, info in all_meta.items():
                 if key in self._meta:
-                    continue  # 已有实现文件的优先
+                    continue  # 已有实现文件（手写 alpha001-010）优先
+                formula = info.get("formula", "")
+                if not formula:
+                    continue  # 无公式的不注册
                 num = int(key.replace("alpha", "")) if key.startswith("alpha") else 0
-                # 所有 Alpha 因子均有 .py 实现（走 FactorBase+FormulaEngine），标记为可用
-                # 注意：此处为兜底逻辑，实际 alpha001-191 已有 .py 文件，会被 _scan_directory 先注册
-                implemented = True
                 self._meta[key] = FactorMeta(
                     name=key,
                     label=info.get("name", key),
                     description=info.get("description", info.get("logic", "")),
                     category=info.get("category", "mixed"),
                     source="Alpha191" if num > 101 else "Alpha101",
-                    implemented=implemented,
-                    formula=info.get("formula", ""),
+                    implemented=True,
+                    formula=formula,
                     code_type="公式",
                 )
         except Exception as e:
@@ -266,7 +264,7 @@ class UnifiedFactorRegistry:
         # ② 公式模式（FormulaEngine）
         if meta.formula and meta.code_type == "公式":
             try:
-                from backend.modules.factor_engine.generate.formula_engine import FormulaEngine
+                from backend.src.apps.strategies.infrastructure.factor_engine.generate.formula_engine import FormulaEngine
 
                 engine = FormulaEngine()
                 result = engine.eval(df, meta.formula)
@@ -291,7 +289,7 @@ class UnifiedFactorRegistry:
             spec.loader.exec_module(mod)
 
             # 查找 FactorBase 子类
-            from backend.modules.factor_engine.generate import FactorBase
+            from backend.src.apps.strategies.infrastructure.factor_engine.generate import FactorBase
 
             for attr_name in dir(mod):
                 obj = getattr(mod, attr_name)
@@ -309,7 +307,7 @@ class UnifiedFactorRegistry:
 
         # ① factor_engine BUILTIN_FACTOR_REGISTRY
         try:
-            from backend.modules.factor_engine.generate import BUILTIN_FACTOR_REGISTRY
+            from backend.src.apps.strategies.infrastructure.factor_engine.generate import BUILTIN_FACTOR_REGISTRY
 
             if name in BUILTIN_FACTOR_REGISTRY:
                 cls = BUILTIN_FACTOR_REGISTRY[name]
@@ -322,7 +320,7 @@ class UnifiedFactorRegistry:
 
         # ② alphalens 内置
         try:
-            from backend.modules.alphalens_engine import compute_builtin_factor
+            from backend.src.apps.backtest.infrastructure.alphalens_engine import compute_builtin_factor
 
             result = compute_builtin_factor(df, factor_name)
             if isinstance(result, pd.Series):
@@ -333,7 +331,7 @@ class UnifiedFactorRegistry:
         # ③ 用户自定义（DB）
         try:
             from backend.db.engine import get_sync_session
-            from backend.modules.factor_engine.models.factor_definition import FactorDefinition
+            from backend.src.apps.strategies.infrastructure.factor_engine.models.factor_definition import FactorDefinition
 
             with get_sync_session() as session:
                 row = session.query(FactorDefinition).filter(FactorDefinition.name == factor_name).first()
@@ -341,14 +339,14 @@ class UnifiedFactorRegistry:
                     code = row.code or ""
                     code_type = row.code_type or "公式"
                     if code_type == "公式" and code:
-                        from backend.modules.factor_engine.generate.formula_engine import FormulaEngine
+                        from backend.src.apps.strategies.infrastructure.factor_engine.generate.formula_engine import FormulaEngine
 
                         engine = FormulaEngine()
                         result = engine.eval(df, code)
                         if isinstance(result, pd.Series):
                             return result.astype(float)
                     elif code_type == "Python" and code:
-                        from backend.services.factor_service import _exec_python_factor
+                        from backend.src.apps.strategies.infrastructure.factor_service import _exec_python_factor
 
                         result = _exec_python_factor(code, df)
                         if isinstance(result, pd.Series):

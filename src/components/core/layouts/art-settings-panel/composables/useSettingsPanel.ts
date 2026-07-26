@@ -20,7 +20,7 @@ export function useSettingsPanel() {
   // Composables
   const { openFestival, cleanup } = useCeremony()
   const { setSystemTheme, setSystemAutoTheme } = useTheme()
-  const { initColorWeak } = useSettingsState()
+  const { initColorWeak, initGrayMode } = useSettingsState()
   const { domOperations } = useSettingsHandlers()
 
   // 响应式状态
@@ -172,6 +172,7 @@ export function useSettingsPanel() {
       themeHandlers.initSystemColor()
       themeCleanup = themeHandlers.listenerSystemTheme()
       initColorWeak()
+      initGrayMode()
 
       // 设置盒子模式
       const boxMode = settingStore.boxBorderMode ? 'border-mode' : 'shadow-mode'

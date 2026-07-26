@@ -655,7 +655,7 @@
           padding: 16px;
           margin: 20px 0;
           overflow-x: auto;
-          background: #1e1e2e;
+          background: var(--code-bg-color);
           border-radius: 8px;
 
           code {

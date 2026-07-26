@@ -111,7 +111,7 @@
   // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { ref, reactive, onMounted, onUnmounted, watch, nextTick, computed } from 'vue'
   import { ElMessage } from '@/utils/element'
-  import { getAccessToken } from '@/services/auth/authService'
+  import { getAccessToken } from '@/services/auth/auth-service'
   import CrawlerCard from './components/CrawlerCard.vue'
   import MooketCrawlerCard from './components/MooketCrawlerCard.vue'
   import MooketLoginDialog from './components/MooketLoginDialog.vue'

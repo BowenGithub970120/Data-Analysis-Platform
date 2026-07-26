@@ -1,5 +1,5 @@
 """
-FastAPI 全局异常处理器
+FastAPI 全局异常处理器 — 统一异常处理入口
 
 注册到 FastAPI 应用，自动捕获异常并返回结构化 ErrorResponse。
 
@@ -8,14 +8,20 @@ FastAPI 全局异常处理器
     register_error_handlers(app)
 
 异常处理策略：
-    BizError → ErrorResponse(code, message, detail, request_id)
+    AppException (旧 exceptions.py) → ErrorResponse（向后兼容）
+    BizError (新 errors/exceptions.py) → ErrorResponse(code, message, detail, request_id)
     HTTPException → ErrorResponse（保持 FastAPI 兼容）
     RequestValidationError → ErrorResponse(VALIDATION_ERROR)
+    PydanticValidationError → ErrorResponse(INTERNAL_ERROR)
     CircuitOpenError → ErrorResponse(SERVICE_UNAVAILABLE)
     Exception → ErrorResponse(INTERNAL_ERROR)（不泄露内部错误）
+
+注意：此模块统一了旧 exceptions.py 和新 errors/ 的异常处理，
+      app_factory.py 只需调用 register_error_handlers() 一次。
 """
 
 import logging
+import traceback
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -119,13 +125,55 @@ def register_error_handlers(app: FastAPI) -> None:
     except ImportError:
         pass
 
+    # AppException（旧 exceptions.py 的业务异常类，向后兼容）
+    try:
+        from backend.core.exceptions import AppException
+
+        @app.exception_handler(AppException)
+        async def app_exception_handler(request: Request, exc: AppException) -> JSONResponse:
+            """旧版 AppException 处理器（向后兼容，迁移到 BizError 后可移除）。"""
+            request_id = _get_request_id(request)
+            logger.warning(
+                f"[AppException] code={exc.code}, message={exc.message}, "
+                f"path={request.url.path}, request_id={request_id}"
+            )
+            return _build_response(
+                request_id=request_id,
+                code=exc.code,
+                message=exc.message,
+                status_code=exc.status_code,
+                detail=exc.details,
+            )
+    except ImportError:
+        pass
+
+    # HTTPException（FastAPI 内置异常，由旧 exceptions.py 处理，现合并到此）
+    try:
+        from fastapi import HTTPException
+
+        @app.exception_handler(HTTPException)
+        async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
+            """FastAPI HTTPException 处理器。"""
+            request_id = _get_request_id(request)
+            logger.warning(
+                f"[HTTPException] status={exc.status_code}, detail={exc.detail}, path={request.url.path}"
+            )
+            return _build_response(
+                request_id=request_id,
+                code=f"HTTP_{exc.status_code}",
+                message=str(exc.detail) if exc.detail else "请求失败",
+                status_code=exc.status_code,
+            )
+    except ImportError:
+        pass
+
     # 通用兜底（所有未捕获的异常）
     @app.exception_handler(Exception)
     async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
         """未处理异常兜底（不泄露内部错误信息）。"""
         request_id = _get_request_id(request)
 
-        # BizError 和 HTTPException 已被上面的处理器捕获，不应到达这里
+        # BizError / AppException / HTTPException 已被上面的处理器捕获，不应到达这里
         if isinstance(exc, BizError):
             return _build_response(
                 request_id=request_id,
@@ -133,6 +181,20 @@ def register_error_handlers(app: FastAPI) -> None:
                 message=exc.message,
                 status_code=exc.status_code,
             )
+
+        # 兼容旧 AppException 直接到达兜底的情况
+        try:
+            from backend.core.exceptions import AppException
+            if isinstance(exc, AppException):
+                return _build_response(
+                    request_id=request_id,
+                    code=exc.code,
+                    message=exc.message,
+                    status_code=exc.status_code,
+                    detail=exc.details,
+                )
+        except ImportError:
+            pass
 
         logger.error(
             f"[UnhandledError] {type(exc).__name__}: {exc} | "

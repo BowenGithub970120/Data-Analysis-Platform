@@ -460,7 +460,7 @@
         status[type].running = true
         startPolling()
       } else {
-        ElMessage.warning(res.msg || '启动失败')
+        ElMessage.warning(res.message || '启动失败')
       }
     } catch (error: unknown) {
       console.error('[CustomsCrawlerPanel->res] error:', error)
@@ -475,7 +475,7 @@
         ElMessage.success('已发送停止信号')
         status[type].running = false
       } else {
-        ElMessage.warning(res.msg || '取消失败')
+        ElMessage.warning(res.message || '取消失败')
       }
     } catch (error: unknown) {
       console.error('[CustomsCrawlerPanel->res] error:', error)
@@ -513,7 +513,7 @@
         ElMessage.success('CIFER配置已保存')
         ciferConfigVisible.value = false
       } else {
-        ElMessage.warning(res.msg || '保存失败')
+        ElMessage.warning(res.message || '保存失败')
       }
     } catch (error: unknown) {
       console.error('[CustomsCrawlerPanel->res] error:', error)
@@ -551,7 +551,7 @@
         ElMessage.success('输华肉类配置已保存')
         meatConfigVisible.value = false
       } else {
-        ElMessage.warning(res.msg || '保存失败')
+        ElMessage.warning(res.message || '保存失败')
       }
     } catch (error: unknown) {
       console.error('[CustomsCrawlerPanel->res] error:', error)

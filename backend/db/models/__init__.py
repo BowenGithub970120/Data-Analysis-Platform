@@ -1,4 +1,4 @@
-"""
+﻿"""
 backend.db.models — DB 层 SQLAlchemy ORM 模型
 ==============================================
 
@@ -64,4 +64,4 @@ from backend.db.models.reconciliation import ForecastReconciliation  # noqa: F40
 from backend.db.models.strategy import Strategy, StrategyVersion  # noqa: F401
 from backend.db.models.workflow import WorkflowNodeOutputORM, WorkflowORM, WorkflowRunORM  # noqa: F401
 from backend.db.models.workflow_log import WorkflowLogORM  # noqa: F401
-from backend.modules.factor_engine.models.factor_definition import FactorDefinition  # noqa: F401
+from backend.src.apps.strategies.infrastructure.factor_engine.models.factor_definition import FactorDefinition  # noqa: F401

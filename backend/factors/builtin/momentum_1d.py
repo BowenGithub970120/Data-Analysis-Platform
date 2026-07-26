@@ -1,4 +1,4 @@
-# name: momentum_1d
+﻿# name: momentum_1d
 # label: 1日动量
 # category: momentum
 # description: 1日价格动量因子，反映短期价格变化趋势
@@ -10,7 +10,7 @@
 
 import pandas as pd
 
-from backend.modules.factor_engine.generate import FactorBase
+from backend.src.apps.strategies.infrastructure.factor_engine.generate import FactorBase
 
 
 class Momentum1dFactor(FactorBase):

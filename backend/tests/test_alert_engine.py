@@ -36,8 +36,8 @@ class TestNotifier:
         def mock_getenv(key, default=""):
             return defaults.get(key, default)
 
-        with patch("backend.modules.alert_engine.notifier.os.getenv", side_effect=mock_getenv):
-            from backend.modules.alert_engine.notifier import Notifier
+        with patch("backend.src.apps.monitor.infrastructure.alert_engine.notifier.os.getenv", side_effect=mock_getenv):
+            from backend.src.apps.monitor.infrastructure.alert_engine.notifier import Notifier
 
             return Notifier()
 
@@ -70,7 +70,7 @@ class TestNotifier:
             return ""
 
         with patch("os.getenv", side_effect=mock_getenv):
-            with patch("backend.modules.alert_engine.notifier.os.getenv", side_effect=mock_getenv):
+            with patch("backend.src.apps.monitor.infrastructure.alert_engine.notifier.os.getenv", side_effect=mock_getenv):
                 # Just test the SMS path directly
                 result = await notifier._send_sms("test message")
         # SMS is a placeholder, should return ok
@@ -79,7 +79,7 @@ class TestNotifier:
     @pytest.mark.asyncio
     async def test_send_email_success(self):
         notifier = self._make_notifier()
-        with patch("backend.modules.alert_engine.notifier.smtplib.SMTP") as mock_smtp:
+        with patch("backend.src.apps.monitor.infrastructure.alert_engine.notifier.smtplib.SMTP") as mock_smtp:
             mock_server = MagicMock()
             mock_smtp.return_value.__enter__ = MagicMock(return_value=mock_server)
             mock_smtp.return_value.__exit__ = MagicMock(return_value=False)
@@ -93,7 +93,7 @@ class TestNotifier:
     @pytest.mark.asyncio
     async def test_send_email_failure(self):
         notifier = self._make_notifier()
-        with patch("backend.modules.alert_engine.notifier.smtplib.SMTP") as mock_smtp:
+        with patch("backend.src.apps.monitor.infrastructure.alert_engine.notifier.smtplib.SMTP") as mock_smtp:
             mock_smtp.side_effect = Exception("connection refused")
 
             results = await notifier.send(["email"], "body")
@@ -106,7 +106,7 @@ class TestNotifier:
         mock_response = MagicMock()
         mock_response.json.return_value = {"errcode": 0, "errmsg": "ok"}
 
-        with patch("backend.modules.alert_engine.notifier.httpx.AsyncClient") as mock_client:
+        with patch("backend.src.apps.monitor.infrastructure.alert_engine.notifier.httpx.AsyncClient") as mock_client:
             mock_client.return_value.__aenter__ = AsyncMock(
                 return_value=MagicMock(post=AsyncMock(return_value=mock_response))
             )
@@ -122,7 +122,7 @@ class TestNotifier:
         mock_response = MagicMock()
         mock_response.json.return_value = {"errcode": 1, "errmsg": "invalid webhook"}
 
-        with patch("backend.modules.alert_engine.notifier.httpx.AsyncClient") as mock_client:
+        with patch("backend.src.apps.monitor.infrastructure.alert_engine.notifier.httpx.AsyncClient") as mock_client:
             mock_client.return_value.__aenter__ = AsyncMock(
                 return_value=MagicMock(post=AsyncMock(return_value=mock_response))
             )
@@ -136,7 +136,7 @@ class TestNotifier:
     async def test_send_wechat_exception(self):
         notifier = self._make_notifier()
 
-        with patch("backend.modules.alert_engine.notifier.httpx.AsyncClient") as mock_client:
+        with patch("backend.src.apps.monitor.infrastructure.alert_engine.notifier.httpx.AsyncClient") as mock_client:
             mock_client.return_value.__aenter__ = AsyncMock(side_effect=Exception("network error"))
             mock_client.return_value.__aexit__ = AsyncMock(return_value=False)
 
@@ -159,8 +159,8 @@ class TestNotifier:
         def mock_getenv(key, default=""):
             return defaults.get(key, default)
 
-        with patch("backend.modules.alert_engine.notifier.os.getenv", side_effect=mock_getenv):
-            from backend.modules.alert_engine.notifier import Notifier
+        with patch("backend.src.apps.monitor.infrastructure.alert_engine.notifier.os.getenv", side_effect=mock_getenv):
+            from backend.src.apps.monitor.infrastructure.alert_engine.notifier import Notifier
 
             n = Notifier()
             assert n.smtp_host == "smtp.qq.com"

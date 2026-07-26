@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from backend.services.dict_service import DictService, get_dict_service, init_dict_db
+from backend.src.apps.market_data.infrastructure.dict_service import DictService, get_dict_service, init_dict_db
 
 
 @pytest.fixture()
@@ -156,15 +156,15 @@ class TestInitDb:
 
 class TestGetDictService:
     def test_returns_instance(self):
-        with patch("backend.services.dict_service.DictRepository"):
+        with patch("backend.src.apps.market_data.infrastructure.dict_service.DictRepository"):
             svc = get_dict_service()
             assert isinstance(svc, DictService)
 
     def test_singleton_same_instance(self):
-        import backend.services.dict_service as mod
+        import backend.src.apps.market_data.infrastructure.dict_service as mod
 
         mod._dict_service = None  # reset
-        with patch("backend.services.dict_service.DictRepository"):
+        with patch("backend.src.apps.market_data.infrastructure.dict_service.DictRepository"):
             s1 = get_dict_service()
             s2 = get_dict_service()
             assert s1 is s2
@@ -176,6 +176,6 @@ class TestGetDictService:
 
 class TestInitDictDb:
     def test_calls_without_error(self):
-        with patch("backend.services.dict_service.DictRepository") as MockRepo:
+        with patch("backend.src.apps.market_data.infrastructure.dict_service.DictRepository") as MockRepo:
             init_dict_db()
             MockRepo.return_value.init_db.assert_called_once()

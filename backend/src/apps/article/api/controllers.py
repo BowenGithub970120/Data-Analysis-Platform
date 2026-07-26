@@ -64,9 +64,42 @@ _category_handler = CategoryCommandHandler(_category_repo)
 _category_query_handler = CategoryQueryHandler(_category_repo)
 
 
+# ── 响应格式包装器（向后兼容）──
+
+def _wrap_response(result: dict) -> dict:
+    """将 handler 返回的 {success, data/error} 格式统一包装为 {code, message, data, success}
+
+    保持向后兼容：保留 success 字段，同时添加 code/message 标准字段。
+    """
+    if result.get("success") is True:
+        return {
+            "code": 200,
+            "message": "success",
+            "data": result.get("data"),
+            "success": True,
+        }
+    elif result.get("success") is False:
+        return {
+            "code": result.get("code", 400),
+            "message": result.get("error", "unknown error"),
+            "data": result.get("data"),
+            "success": False,
+        }
+    else:
+        # 无 success 字段（如列表查询），保持原样但补充 code/message
+        return {
+            "code": 200,
+            "message": "success",
+            "data": result,
+            "success": True,
+        }
+
+
 # ==================== 文章 CRUD 路由 ====================
 
-article_crud_router = APIRouter(prefix="/api/articles", tags=["文章"], dependencies=[Depends(get_current_user)])
+from backend.src.apps import ROUTER_PREFIX
+
+article_crud_router = APIRouter(prefix=f"{ROUTER_PREFIX}/articles", tags=["文章"], dependencies=[Depends(get_current_user)])
 
 
 @article_crud_router.get("", response_model=ArticleListResponse)
@@ -85,7 +118,7 @@ async def get_articles(
         page=page,
         page_size=page_size,
     )
-    return _article_query_handler.handle_get_articles(query)
+    return _wrap_response(_article_query_handler.handle_get_articles(query))
 
 
 @article_crud_router.get("/{article_id}", response_model=dict)
@@ -95,7 +128,7 @@ async def get_article(article_id: str):
     result = _article_query_handler.handle_get_by_id(query)
     if not result.get("success"):
         raise HTTPException(status_code=404, detail=result.get("error", "文章不存在"))
-    return result
+    return _wrap_response(result)
 
 
 @article_crud_router.post("")
@@ -115,7 +148,7 @@ async def create_article(request: ArticleCreateRequest):
     result = _article_handler.handle_create(command)
     if not result.get("success"):
         raise HTTPException(status_code=400, detail=result.get("error"))
-    return result
+    return _wrap_response(result)
 
 
 @article_crud_router.put("/{article_id}")
@@ -136,7 +169,7 @@ async def update_article(article_id: str, request: ArticleUpdateRequest):
     result = _article_handler.handle_update(command)
     if not result.get("success"):
         raise HTTPException(status_code=400, detail=result.get("error"))
-    return result
+    return _wrap_response(result)
 
 
 @article_crud_router.post("/{article_id}/publish")
@@ -147,7 +180,7 @@ async def publish_article(article_id: str):
     result = _article_handler.handle_publish(command)
     if not result.get("success"):
         raise HTTPException(status_code=400, detail=result.get("error"))
-    return result
+    return _wrap_response(result)
 
 
 @article_crud_router.post("/{article_id}/archive")
@@ -158,7 +191,7 @@ async def archive_article(article_id: str):
     result = _article_handler.handle_archive(command)
     if not result.get("success"):
         raise HTTPException(status_code=400, detail=result.get("error"))
-    return result
+    return _wrap_response(result)
 
 
 @article_crud_router.delete("/{article_id}")
@@ -167,7 +200,7 @@ async def delete_article(article_id: str):
     """删除文章"""
     command = DeleteArticleCommand(article_id=article_id)
     result = _article_handler.handle_delete(command)
-    return {"success": result.get("success", False)}
+    return _wrap_response(result)
 
 
 @article_crud_router.get("/search", response_model=ArticleListResponse)
@@ -178,19 +211,19 @@ async def search_articles(keyword: str, page: int = 1, page_size: int = 10):
         page=page,
         page_size=page_size,
     )
-    return await _article_query_handler.handle_search(query)
+    return _wrap_response(_article_query_handler.handle_search(query))
 
 
 # ==================== 分类路由 ====================
 
-category_router = APIRouter(prefix="/api/articles/categories", tags=["分类"], dependencies=[Depends(get_current_user)])
+category_router = APIRouter(prefix=f"{ROUTER_PREFIX}/articles/categories", tags=["分类"], dependencies=[Depends(get_current_user)])
 
 
 @category_router.get("", response_model=CategoryListResponse)
 async def get_categories(enabled_only: bool = False):
     """获取分类列表"""
     query = GetCategoriesQuery(enabled_only=enabled_only)
-    return _category_query_handler.handle_get_categories(query)
+    return _wrap_response(_category_query_handler.handle_get_categories(query))
 
 
 @category_router.get("/{category_id}", response_model=dict)
@@ -200,14 +233,14 @@ async def get_category(category_id: int):
     result = _category_query_handler.handle_get_by_id(query)
     if not result.get("success"):
         raise HTTPException(status_code=404, detail=result.get("error", "分类不存在"))
-    return result
+    return _wrap_response(result)
 
 
 @category_router.get("/{parent_id}/children", response_model=CategoryListResponse)
 async def get_category_children(parent_id: int):
     """获取子分类"""
     query = GetCategoryChildrenQuery(parent_id=parent_id)
-    return _category_query_handler.handle_get_children(query)
+    return _wrap_response(_category_query_handler.handle_get_children(query))
 
 
 @category_router.post("")
@@ -223,7 +256,7 @@ async def create_category(request: CategoryCreateRequest):
     result = _category_handler.handle_create(command)
     if not result.get("success"):
         raise HTTPException(status_code=400, detail=result.get("error"))
-    return result
+    return _wrap_response(result)
 
 
 @category_router.put("/{category_id}")
@@ -241,7 +274,7 @@ async def update_category(category_id: int, request: CategoryUpdateRequest):
     result = _category_handler.handle_update(command)
     if not result.get("success"):
         raise HTTPException(status_code=400, detail=result.get("error"))
-    return result
+    return _wrap_response(result)
 
 
 @category_router.delete("/{category_id}")
@@ -252,7 +285,7 @@ async def delete_category(category_id: int):
     result = _category_handler.handle_delete(command)
     if not result.get("success"):
         raise HTTPException(status_code=400, detail=result.get("error"))
-    return {"success": True}
+    return _wrap_response(result)
 
 
 @category_router.post("/{category_id}/enable")
@@ -263,7 +296,7 @@ async def enable_category(category_id: int):
     result = _category_handler.handle_enable(command)
     if not result.get("success"):
         raise HTTPException(status_code=400, detail=result.get("error"))
-    return result
+    return _wrap_response(result)
 
 
 @category_router.post("/{category_id}/disable")
@@ -274,4 +307,4 @@ async def disable_category(category_id: int):
     result = _category_handler.handle_disable(command)
     if not result.get("success"):
         raise HTTPException(status_code=400, detail=result.get("error"))
-    return result
+    return _wrap_response(result)

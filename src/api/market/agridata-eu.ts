@@ -13,6 +13,7 @@
 
 import { createRawApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
+import type { ApiResponse as SharedApiResponse } from '@/types/api'
 import type {
   AgridataBeefPrice,
   AgridataCerealPrice,
@@ -49,7 +50,7 @@ interface PaginatedData<T> {
 }
 
 /** 后端统一 API 响应格式 */
-interface ApiResponse<T> {
+interface LegacyApiResponse<T> {
   success: boolean
   data: T | null
   error?: string
@@ -132,7 +133,7 @@ export async function getAgridataBeefPrices(
   if (params.begin_date) queryParams.begin_date = params.begin_date
   if (params.end_date) queryParams.end_date = params.end_date
 
-  const res = await api.get<ApiResponse<PaginatedData<AgridataBeefPrice>>>(
+  const res = await api.get<LegacyApiResponse<PaginatedData<AgridataBeefPrice>>>(
     API.BEEF_PRICES,
     buildQuery(queryParams)
   )
@@ -168,7 +169,7 @@ export async function getAgridataCerealPrices(
   if (params.begin_date) queryParams.begin_date = params.begin_date
   if (params.end_date) queryParams.end_date = params.end_date
 
-  const res = await api.get<ApiResponse<PaginatedData<AgridataCerealPrice>>>(
+  const res = await api.get<LegacyApiResponse<PaginatedData<AgridataCerealPrice>>>(
     API.CEREALS_PRICES,
     buildQuery(queryParams)
   )
@@ -256,7 +257,7 @@ export async function getDairyPricesAll(maxPages: number = 4): Promise<AgridataD
   const pageSize = 5000
 
   for (let page = 0; page < maxPages; page++) {
-    const res = await api.get<ApiResponse<DairyApiResponse>>(API.DAIRY_PRICES, {
+    const res = await api.get<LegacyApiResponse<DairyApiResponse>>(API.DAIRY_PRICES, {
       limit: pageSize,
       offset: page * pageSize
     })
@@ -279,7 +280,7 @@ export async function getRawMilkPricesAll(maxPages: number = 4): Promise<Agridat
   const pageSize = 5000
 
   for (let page = 0; page < maxPages; page++) {
-    const res = await api.get<ApiResponse<DairyApiResponse>>(API.RAW_MILK_PRICES, {
+    const res = await api.get<LegacyApiResponse<DairyApiResponse>>(API.RAW_MILK_PRICES, {
       limit: pageSize,
       offset: page * pageSize
     })

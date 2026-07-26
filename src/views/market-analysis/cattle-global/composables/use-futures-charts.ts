@@ -16,7 +16,7 @@ import {
   DEFAULT_SYMBOL,
   SYMBOL_GROUPS,
   getSymbolName,
-} from '@/utils/cattle-global/futuresFormatter'
+} from '@/utils/cattle-global/futures-formatter'
 
 export function useFuturesCharts() {
   // ── 状态 ──

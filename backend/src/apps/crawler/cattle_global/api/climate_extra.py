@@ -170,7 +170,7 @@ def _migrate_cftc_cot_schema(db_path: str) -> None:
         for col_name, col_def in migrations:
             if col_name not in existing_cols:
                 try:
-                    conn.execute(f"ALTER TABLE cftc_cot ADD COLUMN {col_name} {col_def}")
+                    conn.execute(f"ALTER TABLE cftc_cot ADD COLUMN {col_name} {col_def}")  # nosec: col_name/col_def from hardcoded list
                     logger.info("CFTC COT migration: added column %s", col_name)
                 except Exception as exc:
                     logger.warning("CFTC COT migration: failed to add column %s: %s", col_name, exc)

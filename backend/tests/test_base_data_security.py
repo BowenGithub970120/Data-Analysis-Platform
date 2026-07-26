@@ -1,5 +1,5 @@
 """
-backend.services.base_data_service._safe_table_name 安全测试
+backend.src.apps.market_data.infrastructure.system.base_data_service._safe_table_name 安全测试
 ==========================================================
 验证 SQL 注入防护和表名白名单机制。
 """
@@ -7,7 +7,7 @@ backend.services.base_data_service._safe_table_name 安全测试
 import pytest
 from fastapi import HTTPException
 
-from backend.services.system.base_data_service import safe_table_name as _safe_table_name
+from backend.src.apps.market_data.infrastructure.system.base_data_service import safe_table_name as _safe_table_name
 
 
 class TestSafeTableName:

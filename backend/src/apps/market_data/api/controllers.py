@@ -27,8 +27,10 @@ from .schemas import (
     MarketDataResponse,
 )
 
+from backend.src.apps import ROUTER_PREFIX
+
 market_data_router = APIRouter(
-    prefix="/api/v1/market-data/data", tags=["市场数据"], dependencies=[Depends(get_current_user)]
+    prefix=f"{ROUTER_PREFIX}/market-data/data", tags=["市场数据"], dependencies=[Depends(get_current_user)]
 )
 
 

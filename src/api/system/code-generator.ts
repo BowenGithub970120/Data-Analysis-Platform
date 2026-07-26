@@ -2,6 +2,7 @@
  * 代码生成器 API
  */
 import { authFetch } from '@/utils/http/auth-fetch'
+import type { ApiResponse } from '@/types/api'
 
 const BASE_URL = ''
 
@@ -70,13 +71,6 @@ export interface BuildResult {
 }
 
 // ==================== 内部辅助函数 ====================
-
-interface ApiResponse<T = unknown> {
-  code: number
-  data?: T | null
-  msg?: string
-  message?: string
-}
 
 async function get<T = unknown>(path: string, params?: Record<string, unknown>): Promise<T> {
   const url = params

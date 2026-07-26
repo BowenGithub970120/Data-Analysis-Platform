@@ -16,32 +16,12 @@ import backtrader as bt
 from strategy_stoptrail import StopTrailStrategy, load_config
 
 
-def resolve_data_path(filename: str) -> Path:
-    """Resolve the full path to a data file by searching common directories.
 
-    Args:
-        filename: Name of the data file to locate.
+import sys
 
-    Returns:
-        Path object pointing to the found data file.
-
-    Raises:
-        FileNotFoundError: If the data file cannot be found in any of the
-            search paths.
-    """
-    BASE_DIR = Path(__file__).resolve().parent
-    search_paths = [
-        BASE_DIR / filename,
-        BASE_DIR.parent / filename,
-        BASE_DIR / "datas" / filename,
-        BASE_DIR.parent / "datas" / filename,
-    BASE_DIR.parent.parent / "datas" / filename,  # Add repository root datas folder
-    ]
-    for p in search_paths:
-        if p.exists():
-            return p
-    raise FileNotFoundError(f"Cannot find data file: {filename}")
-
+# Shared utilities (replaces ~100 lines of boilerplate)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from _shared import resolve_data_path, add_standard_analyzers, add_trade_logger, run_and_report
 
 def run():
     """Run the StopTrail Strategy backtest.
@@ -83,61 +63,19 @@ def run():
 
     cerebro.addsizer(bt.sizers.FixedSize, stake=10)
 
-    # Attach performance analyzers
-    cerebro.addanalyzer(bt.analyzers.SharpeRatio, _name="my_sharpe")
-    cerebro.addanalyzer(bt.analyzers.Returns, _name="my_returns")
-    cerebro.addanalyzer(bt.analyzers.DrawDown, _name="my_drawdown")
-    cerebro.addanalyzer(bt.analyzers.TradeAnalyzer, _name="my_trade")
-    # Logging configuration
-    log_dir = os.path.join(os.path.dirname(__file__), 'logs')
-    cerebro.addobserver(
-        bt.observers.TradeLogger,
-        log_orders=True,
-        log_trades=True,
-        log_positions=True,
-        log_data=True,
-        log_indicators=True,       # Include strategy indicators in data log
-        log_dir=log_dir,
-        log_file_enabled=True,
-        file_format='log',         # Default log (tab-separated), 'csv' also available
-        # MySQL disabled by default - uncomment to enable
-        # mysql_enabled=True,
-        # mysql_host='localhost',
-        # mysql_port=3306,
-        # mysql_user='root',
-        # mysql_password='your_password',
-        # mysql_database='backtrder_web',
-        # mysql_table_prefix='bt',
-    )
+    add_standard_analyzers(cerebro, prefix="my_", add_total_value=False)
+    add_trade_logger(cerebro)
 
     # Run backtest
-    print("Starting backtest...")
-    results = cerebro.run()
-    strat = results[0]
 
-    # Extract performance metrics
-    sharpe_ratio = strat.analyzers.my_sharpe.get_analysis().get('sharperatio', None)
-    returns = strat.analyzers.my_returns.get_analysis()
-    annual_return = returns.get('rnorm', 0)
-    drawdown = strat.analyzers.my_drawdown.get_analysis()
-    max_drawdown = drawdown.get('max', {}).get('drawdown', 0)
-    trade_analysis = strat.analyzers.my_trade.get_analysis()
-    total_trades = trade_analysis.get('total', {}).get('total', 0)
-    final_value = cerebro.broker.getvalue()
-
-    # Display results
-    print("=" * 50)
-    print("StopTrail Trailing Stop Strategy Backtest Results:")
-    print(f"  bar_num: {strat.bar_num}")
-    print(f"  buy_count: {strat.buy_count}")
-    print(f"  sell_count: {strat.sell_count}")
-    print(f"  sharpe_ratio: {sharpe_ratio}")
-    print(f"  annual_return: {annual_return}")
-    print(f"  max_drawdown: {max_drawdown}")
-    print(f"  total_trades: {total_trades}")
-    print(f"  final_value: {final_value:.2f}")
-    print("=" * 50)
-
+    # Run backtest and get results
+    results = run_and_report(cerebro, prefix="my_", rnorm_key="rnorm")
+    strat = results["strat"]
+    sharpe_ratio = results["sharpe_ratio"]
+    annual_return = results["annual_return"]
+    max_drawdown = results["max_drawdown"]
+    total_trades = results["total_trades"]
+    final_value = results["final_value"]
     # Assert results match expected values
     # Tolerance for final_value: 0.01, tolerance for other metrics: 1e-6
     assert strat.bar_num == 492, f"Expected bar_num=492, got {strat.bar_num}"

@@ -1,4 +1,3 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * useTable - 企业级表格数据管理方案
  *
@@ -26,7 +25,7 @@ import {
   TableCache,
   CacheInvalidationStrategy,
   type ApiResponse
-} from '../../utils/table/tableCache'
+} from '../../utils/table/table-cache'
 import {
   type TableError,
   defaultResponseAdapter,
@@ -34,10 +33,10 @@ import {
   updatePaginationFromResponse,
   createSmartDebounce,
   createErrorHandler
-} from '../../utils/table/tableUtils'
-import { tableConfig } from '../../utils/table/tableConfig'
-import { useFieldPermStore } from '@/store/modules/fieldPerm'
-import type { PermType } from '@/api/iam/fieldPerm'
+} from '../../utils/table/table-utils'
+import { tableConfig } from '../../utils/table/table-config'
+import { useFieldPermStore } from '@/store/modules/field-perm'
+import type { PermType } from '@/api/iam/field-perm'
 
 /**
  * 从 API 函数签名推导请求参数类型
@@ -606,7 +605,10 @@ function useTableImpl<TApiFn extends (params: Record<string, unknown>) => Promis
   }
 
   // 智能防抖搜索函数
-  const debouncedGetDataByPage = createSmartDebounce(getDataByPage, debounceTime)
+  const debouncedGetDataByPage = createSmartDebounce(
+    getDataByPage as (...args: unknown[]) => Promise<unknown>,
+    debounceTime
+  )
 
   // 重置搜索参数
   const resetSearchParams = async (): Promise<void> => {
@@ -917,6 +919,6 @@ function useTableImpl<TApiFn extends (params: Record<string, unknown>) => Promis
 }
 
 // 重新导出类型和枚举，方便使用
-export { CacheInvalidationStrategy } from '../../utils/table/tableCache'
-export type { ApiResponse, CacheItem } from '../../utils/table/tableCache'
-export type { BaseRequestParams, TableError } from '../../utils/table/tableUtils'
+export { CacheInvalidationStrategy } from '../../utils/table/table-cache'
+export type { ApiResponse, CacheItem } from '../../utils/table/table-cache'
+export type { BaseRequestParams, TableError } from '../../utils/table/table-utils'

@@ -54,7 +54,8 @@
         <ElFormItem v-for="col in editableColumns" :key="col.prop" :label="col.label">
           <ElInputNumber
             v-if="col.type === 'number'"
-            v-model="formData[col.prop]"
+            :model-value="formData[col.prop] as number | null | undefined"
+            @update:model-value="(v: number | null | undefined) => formData[col.prop] = v"
             :precision="col.precision ?? 2"
             :controls="true"
             style="width: 100%"

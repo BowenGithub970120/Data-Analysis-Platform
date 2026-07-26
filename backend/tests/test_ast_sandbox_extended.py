@@ -1,4 +1,4 @@
-"""
+﻿"""
 测试 ast_sandbox — ClassCodeVisitor 和 check_formula exec 模式
 """
 
@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pytest
 
-from backend.modules.factor_engine.generate.ast_sandbox import (
+from backend.src.apps.strategies.infrastructure.factor_engine.generate.ast_sandbox import (
     ASTSandboxError,
     check_class_code,
     check_formula,

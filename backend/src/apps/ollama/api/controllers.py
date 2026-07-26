@@ -14,7 +14,9 @@ from .schemas import ChatRequest, ChatResponse, ModelActionRequest, ModelInfo, M
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1/ollama", tags=["Ollama"])
+from backend.src.apps import ROUTER_PREFIX
+
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/ollama", tags=["Ollama"])
 
 OLLAMA_BASE = "http://127.0.0.1:11434"
 OLLAMA_TIMEOUT = httpx.Timeout(10.0, read=120.0)

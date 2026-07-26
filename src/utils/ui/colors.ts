@@ -254,6 +254,85 @@ export function handleElementThemeColor(theme: string, isDark: boolean = false):
 }
 
 /**
+ * 将 Hex 颜色转换为 HSL 对象
+ * @param hex hex颜色值
+ * @returns { h: 色相(0-360), s: 饱和度(0-100), l: 亮度(0-100) }
+ */
+export function hexToHsl(hex: string): { h: number; s: number; l: number } {
+  const [r, g, b] = hexToRgb(hex)
+  const rNorm = r / 255
+  const gNorm = g / 255
+  const bNorm = b / 255
+  const max = Math.max(rNorm, gNorm, bNorm)
+  const min = Math.min(rNorm, gNorm, bNorm)
+  const delta = max - min
+  let h = 0
+  let s = 0
+  const l = (max + min) / 2
+
+  if (delta !== 0) {
+    s = l > 0.5 ? delta / (2 - max - min) : delta / (max + min)
+    if (max === rNorm) {
+      h = ((gNorm - bNorm) / delta + (gNorm < bNorm ? 6 : 0)) * 60
+    } else if (max === gNorm) {
+      h = ((bNorm - rNorm) / delta + 2) * 60
+    } else {
+      h = ((rNorm - gNorm) / delta + 4) * 60
+    }
+  }
+
+  return { h: Math.round(h), s: Math.round(s * 100), l: Math.round(l * 100) }
+}
+
+/**
+ * 将 HSL 转换为 Hex 颜色
+ */
+export function hslToHex(h: number, s: number, l: number): string {
+  const sNorm = s / 100
+  const lNorm = l / 100
+  const a = sNorm * Math.min(lNorm, 1 - lNorm)
+  const f = (n: number) => {
+    const k = (n + h / 30) % 12
+    const color = lNorm - a * Math.max(Math.min(k - 3, 9 - k, 1), -1)
+    return Math.round(255 * color)
+      .toString(16)
+      .padStart(2, '0')
+  }
+  return `#${f(0)}${f(8)}${f(4)}`
+}
+
+/**
+ * 根据主色色相自动推导语义色，确保整体配色协调
+ * @param primaryHex 主色Hex值
+ * @returns { success, warning, danger, info } 四组语义色
+ */
+function deriveSemanticColors(primaryHex: string): {
+  success: string
+  warning: string
+  danger: string
+  info: string
+} {
+  const { h } = hexToHsl(primaryHex)
+
+  // 基于主色色相偏移生成协调的语义色
+  // success: 绿色域 120-150°, 偏移到绿
+  const successHue = (h + 140) % 360
+  // warning: 橙黄域 30-50°
+  const warningHue = (h + 60) % 360
+  // danger: 红色域 0-15°
+  const dangerHue = (h + 180) % 360
+  // info: 与主色接近但偏蓝
+  const infoHue = (h + 15) % 360
+
+  return {
+    success: hslToHex(successHue, 65, 45),
+    warning: hslToHex(warningHue, 75, 48),
+    danger: hslToHex(dangerHue, 70, 45),
+    info: hslToHex(infoHue, 60, 48)
+  }
+}
+
+/**
  * 设置 Element Plus 主题颜色
  * @param color 主题颜色
  */
@@ -269,4 +348,24 @@ export function setElementThemeColor(color: string): void {
     const itemColor = colourBlend(color, mixColor, i / 16)
     elStyle.setProperty(`--el-color-primary-custom-${i}`, itemColor)
   }
+
+  // 语义色联动：根据主色自动推导协调的 success/warning/danger/info
+  const semantic = deriveSemanticColors(color)
+  const semanticColors: Record<string, string> = {
+    '--el-color-success': semantic.success,
+    '--el-color-warning': semantic.warning,
+    '--el-color-danger': semantic.danger,
+    '--el-color-info': semantic.info
+  }
+
+  Object.entries(semanticColors).forEach(([key, value]) => {
+    elStyle.setProperty(key, value)
+    // 为每个语义色生成 9 级变体
+    for (let i = 1; i <= 9; i++) {
+      elStyle.setProperty(
+        `${key}-light-${i}`,
+        getLightColor(value, i / 10, useSettingStore().isDark)
+      )
+    }
+  })
 }

@@ -1,3 +1,6 @@
+import logging
+logger = logging.getLogger(__name__)
+
 """
 Scrapy Runner — 单爬虫子进程启动器
 
@@ -38,7 +41,7 @@ import sys, os, json, logging, traceback as _tb
 
 # ── 参数校验（防止 argv 异常导致崩溃）──────────────────────────────────
 if len(sys.argv) < 4:
-    print(json.dumps({"status": "error", "error": "参数不足，需要: <project_root> <spider_key> <registry_json> [categories_json]"}))
+    logger.warning(json.dumps({"status": "error", "error": "参数不足，需要: <project_root> <spider_key> <registry_json> [categories_json]"}))
     sys.exit(1)
 
 project_root = sys.argv[1]
@@ -78,7 +81,7 @@ def _load_class(path):
 try:
     cls_path = _SPIDER_REGISTRY.get(spider_key)
     if cls_path is None:
-        print(json.dumps({"status": "error", "error": f"未知爬虫: {spider_key}"}))
+        logger.warning(json.dumps({"status": "error", "error": f"未知爬虫: {spider_key}"}))
         sys.exit(1)
 
     # 特殊处理: cifer_query 使用独立 Playwright 模式，不通过 Scrapy
@@ -207,7 +210,7 @@ try:
             else:
                 logger.info("[CIFER] 首次爬取，跳过变化检测")
 
-            print(json.dumps({
+            logger.info(json.dumps({
                 "status": "ok",
                 "items": len(data),
                 "message": f"成功爬取 {len(data)} 条数据 (类别: {categories_ok})",
@@ -216,7 +219,7 @@ try:
                 "categories_fail": categories_fail,
             }))
         else:
-            print(json.dumps({"status": "error", "error": "未获取到任何数据"}))
+            logger.warning(json.dumps({"status": "error", "error": "未获取到任何数据"}))
 
     else:
         # 普通 Scrapy 爬虫
@@ -232,12 +235,12 @@ try:
         # 从 process.crawlers 获取 stats
         # 注意: Scrapy 2.x 中 stop_after_crawl=True 后 crawlers 可能被清空
         # 回退到默认输出
-        print(json.dumps({"status": "ok"}))
+        logger.info(json.dumps({"status": "ok"}))
 
 except Exception as e:
     logger.error(f"[ScrapySingle] 异常: {e}")
     logger.error(_tb.format_exc())
-    print(json.dumps({"status": "error", "error": str(e), "traceback": _tb.format_exc()}))
+    logger.warning(json.dumps({"status": "error", "error": str(e), "traceback": _tb.format_exc()}))
     sys.exit(1)
 """
 

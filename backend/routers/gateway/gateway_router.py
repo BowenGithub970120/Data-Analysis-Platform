@@ -20,7 +20,7 @@ from backend.models.gateway import (
     OrderRequest,
     StopOrderRequest,
 )
-from backend.services.gateway_service import GatewayService, get_gateway_service
+from backend.src.apps.trading.infrastructure.gateway_service import GatewayService, get_gateway_service
 
 logger = logging.getLogger(__name__)
 

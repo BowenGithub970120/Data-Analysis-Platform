@@ -16,35 +16,12 @@ from strategy_writer import WriterTestStrategy, load_config
 BASE_DIR = Path(__file__).resolve().parent
 
 
-def resolve_data_path(filename: str) -> Path:
-    """Resolve the path to a data file by searching common locations.
 
-    This function searches for a data file in several standard locations
-    relative to the test directory, including the current directory,
-    parent directory, and 'datas' subdirectories.
+import sys
 
-    Args:
-        filename: Name of the data file to locate.
-
-    Returns:
-        Path object pointing to the found data file.
-
-    Raises:
-        FileNotFoundError: If the data file cannot be found in any of the
-            search locations.
-    """
-    search_paths = [
-        BASE_DIR / filename,
-        BASE_DIR.parent / filename,
-        BASE_DIR / "datas" / filename,
-        BASE_DIR.parent / "datas" / filename,
-    BASE_DIR.parent.parent / "datas" / filename,  # Add repository root datas folder
-    ]
-    for p in search_paths:
-        if p.exists():
-            return p
-    raise FileNotFoundError(f"Cannot find data file: {filename}")
-
+# Shared utilities (replaces ~100 lines of boilerplate)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from _shared import resolve_data_path, add_standard_analyzers, add_trade_logger, run_and_report
 
 def run():
     """Run the Writer output test strategy backtest.
@@ -92,57 +69,17 @@ def run():
     cerebro.addanalyzer(bt.analyzers.DrawDown, _name="drawdown")
     cerebro.addanalyzer(bt.analyzers.TradeAnalyzer, _name="trades")
 
-    # Logging configuration
-    log_dir = os.path.join(os.path.dirname(__file__), 'logs')
-    cerebro.addobserver(
-        bt.observers.TradeLogger,
-        log_orders=True,
-        log_trades=True,
-        log_positions=True,
-        log_data=True,
-        log_indicators=True,       # Include strategy indicators in data log
-        log_dir=log_dir,
-        log_file_enabled=True,
-        file_format='log',         # Default log (tab-separated), 'csv' also available
-        # MySQL disabled by default - uncomment to enable
-        # mysql_enabled=True,
-        # mysql_host='localhost',
-        # mysql_port=3306,
-        # mysql_user='root',
-        # mysql_password='your_password',
-        # mysql_database='backtrder_web',
-        # mysql_table_prefix='bt',
-    )
+    add_trade_logger(cerebro)
 
-    print("Starting backtest...")
-    results = cerebro.run()
-    strat = results[0]
 
-    # Get analysis results
-    sharpe = strat.analyzers.sharpe.get_analysis()
-    ret = strat.analyzers.returns.get_analysis()
-    drawdown = strat.analyzers.drawdown.get_analysis()
-    trades = strat.analyzers.trades.get_analysis()
-
-    sharpe_ratio = sharpe.get('sharperatio', None)
-    annual_return = ret.get('rnorm', 0)
-    max_drawdown = drawdown.get('max', {}).get('drawdown', 0)
-    total_trades = trades.get('total', {}).get('total', 0)
-    final_value = cerebro.broker.getvalue()
-
-    # Print results in standard format
-    print("\n" + "=" * 50)
-    print("Writer Output Functionality Backtest Results:")
-    print(f"  bar_num: {strat.bar_num}")
-    print(f"  buy_count: {strat.buy_count}")
-    print(f"  sell_count: {strat.sell_count}")
-    print(f"  total_trades: {total_trades}")
-    print(f"  sharpe_ratio: {sharpe_ratio}")
-    print(f"  annual_return: {annual_return}")
-    print(f"  max_drawdown: {max_drawdown}")
-    print(f"  final_value: {final_value:.2f}")
-    print("=" * 50)
-
+    # Run backtest and get results
+    results = run_and_report(cerebro, prefix="", rnorm_key="rnorm")
+    strat = results["strat"]
+    sharpe_ratio = results["sharpe_ratio"]
+    annual_return = results["annual_return"]
+    max_drawdown = results["max_drawdown"]
+    total_trades = results["total_trades"]
+    final_value = results["final_value"]
     # Assert test results
     assert strat.bar_num == 240, f"Expected bar_num=240, got {strat.bar_num}"
     assert abs(final_value - 102841.00) < 0.01, f"Expected final_value=102841.00, got {final_value}"

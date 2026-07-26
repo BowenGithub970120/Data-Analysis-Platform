@@ -26,6 +26,8 @@ from typing import Any
 import aiohttp
 import openpyxl
 
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
+
 logger = logging.getLogger(__name__)
 
 # ━━━ ERS 数据源 URL ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -80,8 +82,8 @@ async def fetch_ers(source_db_path: str) -> dict[str, int]:
     db_path.parent.mkdir(parents=True, exist_ok=True)
 
     # 连接源 DB
-    conn = sqlite3.connect(str(db_path))
-    conn.execute("PRAGMA journal_mode=WAL")
+    conn = connect(str(db_path))
+    conn.execute("PRAGMA foreign_keys=ON")
     conn.row_factory = sqlite3.Row
 
     try:

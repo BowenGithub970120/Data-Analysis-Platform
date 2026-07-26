@@ -115,11 +115,11 @@
       gap: 20px;
       margin-bottom: 14px;
       font-size: 13px;
-      color: #909399;
+      color: var(--el-text-color-secondary);
 
       strong {
         margin-left: 3px;
-        color: #303133;
+        color: var(--el-text-color-primary);
       }
     }
 
@@ -137,12 +137,12 @@
         justify-content: flex-end;
         padding: 2px 0;
         font-size: 12px;
-        color: #909399;
+        color: var(--el-text-color-secondary);
         cursor: pointer;
         user-select: none;
 
         &:hover {
-          color: #409eff;
+          color: var(--el-color-primary);
         }
       }
 
@@ -151,7 +151,7 @@
         margin-top: 6px;
         font-size: 11px;
         line-height: 1.8;
-        color: #606266;
+        color: var(--el-text-color-regular);
         background: var(--bg-panel);
         border: 1px solid var(--default-border);
         border-radius: 4px;
@@ -162,8 +162,8 @@
         margin: 0 0 6px;
         font-size: 11px;
         font-style: italic;
-        color: #409eff;
-        border-bottom: 1px dashed #d9ecff;
+        color: var(--el-color-primary);
+        border-bottom: 1px dashed var(--el-color-primary-light-7);
       }
 
       .notes-section {
@@ -177,11 +177,11 @@
       .notes-title {
         margin-bottom: 2px;
         font-weight: 600;
-        color: #303133;
+        color: var(--el-text-color-primary);
       }
 
       .notes-text {
-        color: #606266;
+        color: var(--el-text-color-regular);
       }
     }
   }

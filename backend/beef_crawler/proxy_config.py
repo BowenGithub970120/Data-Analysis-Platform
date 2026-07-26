@@ -43,10 +43,12 @@ REQUIRE_PROXY_SPIDERS: set[str] = {
     "usda_fas",
 }
 
+# Clash 端口探测结果缓存 TTL（秒），避免每次请求都做 TCP 探测
+_PROBE_CACHE_TTL: float = 60.0
+
 # Clash 端口探测结果缓存（TTL = 60 秒，避免每次请求都做 TCP 探测）
 _probe_cache: dict | None = None
 _probe_cache_time: float = 0.0
-_PROBE_CACHE_TTL = 60.0  # 秒
 
 
 # ── 公开接口 ─────────────────────────────────────────────────────────

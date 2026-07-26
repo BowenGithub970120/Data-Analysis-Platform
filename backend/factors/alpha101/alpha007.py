@@ -1,4 +1,4 @@
-# name: alpha007
+﻿# name: alpha007
 # label: Alpha#7 - 波动率
 # category: 风险
 # description: 历史收益率滚动标准差的年化结果
@@ -11,7 +11,7 @@
 import numpy as np
 import pandas as pd
 
-from backend.modules.factor_engine.generate import FactorBase
+from backend.src.apps.strategies.infrastructure.factor_engine.generate import FactorBase
 
 
 class Alpha007Factor(FactorBase):

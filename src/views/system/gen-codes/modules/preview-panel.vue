@@ -65,7 +65,7 @@
     fetchGenCodesBuild,
     fetchGenCodesEdit,
     fetchGenCodesPublishFrontend
-  } from '@/api/backend/develop/genCodes'
+  } from '@/api/backend/develop/gen-codes'
 
   const props = defineProps<{ formData: Record<string, unknown> }>()
   const emit = defineEmits<{ (e: 'generated'): void }>()

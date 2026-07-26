@@ -22,7 +22,7 @@ import {
   defaultStrategyMap,
   normalizeStrategyParams,
   dedupeResearchStrategies
-} from '@/utils/quant/strategyNormalization'
+} from '@/utils/quant/strategy-normalization'
 
 // ── 常量映射 ──────────────────────────────────────────────────────────────────
 
@@ -290,5 +290,5 @@ export {
   sanitizeResearchStrategies,
   normalizeResearchStrategy,
   normalizeLibraryStrategyToResearchStrategy
-} from '@/utils/quant/strategyNormalization'
-export { dedupeResearchStrategies } from '@/utils/quant/strategyNormalization'
+} from '@/utils/quant/strategy-normalization'
+export { dedupeResearchStrategies } from '@/utils/quant/strategy-normalization'

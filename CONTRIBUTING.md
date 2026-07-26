@@ -82,18 +82,43 @@ Data-analysis/
 │   ├── router/              # 路由配置
 │   ├── assets/styles/       # 全局样式（SCSS 设计令牌）
 │   └── utils/               # 工具函数
-├── backend/                 # 后端源码（FastAPI）
-│   ├── routers/             # 路由层
-│   ├── modules/services/    # 服务层
+├── backend/                 # 后端源码（FastAPI :8002 + Flask :5000）
+│   ├── src/apps/            # DDD 应用模块（核心业务逻辑）
+│   │   ├── backtest/        #   回测管理 (api/application/domain/infrastructure)
+│   │   ├── market_data/     #   行情数据
+│   │   ├── trading/         #   交易管理
+│   │   ├── monitor/         #   监控告警
+│   │   ├── strategies/      #   策略管理
+│   │   ├── crawler/         #   爬虫模块
+│   │   │   ├── cattle_global/   #   全球牛肉数据（25+子路由）
+│   │   │   └── infrastructure/  #   公众号价格爬虫等
+│   │   ├── macro_analysis/  #   宏观分析（CPI SARIMAX预测）
+│   │   ├── iam/             #   身份认证与权限
+│   │   ├── dashboard/       #   仪表盘
+│   │   ├── scheduler/       #   调度管理
+│   │   ├── article/         #   文章管理
+│   │   ├── crm/             #   客户管理
+│   │   ├── datacenter/      #   数据中心
+│   │   ├── business/        #   利润分析
+│   │   ├── llm_settings/    #   LLM 配置
+│   │   └── code_generator/  #   代码生成器
+│   ├── routers/             # 路由注册层（router_registry.py 自动发现）
+│   ├── core/                # 基础设施（中间件、认证、权限）
+│   ├── db/                  # 数据库（ORM模型、引擎、迁移）
+│   ├── crawlers/            # 爬虫调度器（APScheduler）
 │   ├── engine/              # 量化引擎
-│   ├── core/                # 基础设施（中间件、认证等）
-│   ├── db/models/           # ORM 模型
 │   └── tests/               # 后端测试
-├── database/data/           # SQLite 数据库文件
+├── data/                    # SQLite 数据库文件
+│   ├── app/                 #   应用数据库（unified.db, shipping_freight.db 等）
+│   ├── cattle_global/       #   Cattle Global 各国数据库（18个）
+│   └── crawler/             #   爬虫数据库
 ├── docs/                    # 项目文档
-│   ├── CODE_REVIEW_STANDARDS.md  # 代码审查标准 (v4.1.0)
-│   ├── FRONTEND_CONVENTIONS.md   # 前端架构约定
-│   └── API_CONVENTIONS.md        # API 设计约定
+│   ├── api/                 #   API 文档（macro-analysis, shipping-freight, cattle-global）
+│   ├── database/            #   DB Schema 文档（unified, shipping_freight, cattle_global, global_psd）
+│   ├── runbooks/            #   爬虫 Runbook（wechat_price, secex, shipping）
+│   ├── code-review-standards.md  # 代码审查标准 (v4.1.0)
+│   ├── frontend-conventions.md   # 前端架构约定
+│   └── api-conventions.md        # API 设计约定
 ├── scripts/                 # 工具脚本
 │   ├── pr_review.py         # 🔍 代码审查自动化检查
 ├── .husky/                  # Git hooks
@@ -113,9 +138,9 @@ Data-analysis/
 
 | 文档 | 何时阅读 |
 |------|---------|
-| `docs/FRONTEND_CONVENTIONS.md` | 修改任何前端代码前 |
-| `docs/API_CONVENTIONS.md` | 新增或修改 API 接口时 |
-| `docs/CODE_REVIEW_STANDARDS.md` | 提交 PR 或审查代码时 |
+| `docs/frontend-conventions.md` | 修改任何前端代码前 |
+| `docs/api-conventions.md` | 新增或修改 API 接口时 |
+| `docs/code-review-standards.md` | 提交 PR 或审查代码时 |
 
 ### 关键规则速查
 
@@ -128,12 +153,36 @@ Data-analysis/
 - Element Plus 组件通过 AutoImport 全局注入，禁止 `await import('element-plus')`
 - 红涨绿跌，¥ 货币符号
 
-**后端（Python 3.10 + FastAPI）**
+**后端（Python 3.10 + FastAPI :8002 + Flask :5000）**
 
 - `ruff` 必须 **0 错误**（py310, line-length 120）
 - 排除目录：`library/`、`alembic/versions/`
-- API 路由注册通过 `router_registry.py`
+- API 路由注册通过 `router_registry.py` 自动发现（当前约 87 个路由）
 - 前端 API 路径必须精确匹配后端路由前缀，禁止依赖兜底 rewrite
+
+**DDD 架构规范**
+
+后端采用领域驱动设计（DDD）四层架构，新增模块必须遵循：
+
+```
+backend/src/apps/<domain>/
+├── api/              # 接口层（路由、schemas、依赖注入）
+│   ├── controllers.py
+│   └── schemas.py
+├── application/      # 应用层（commands、queries、handlers、dependencies）
+│   ├── commands.py
+│   ├── queries.py
+│   ├── handlers.py
+│   └── dependencies.py
+├── domain/           # 领域层（entities、value objects、services）
+│   ├── entities.py
+│   └── services.py
+└── infrastructure/   # 基础设施层（repositories、adapters、collectors）
+    ├── repositories.py
+    └── adapters.py
+```
+
+**已有 DDD 模块**: backtest, market_data, trading, monitor, strategies, crawler, macro_analysis, iam, dashboard, scheduler, article, crm, datacenter, business, llm_settings, code_generator
 
 ### 本地检查
 
@@ -217,8 +266,8 @@ pnpm commit    # 等同于 git-cz
 ### 1. 创建分支
 
 ```bash
-git checkout main
-git pull origin main
+git checkout develop
+git pull origin develop
 git checkout -b feat/your-feature
 ```
 
@@ -227,6 +276,11 @@ git checkout -b feat/your-feature
 - `feat/add-user-export`
 - `fix/wechat-cookie-parsing`
 - `refactor/simplify-auth-middleware`
+
+**分支策略**:
+- `main`: 生产就绪代码，仅通过 PR 从 `develop` 合并
+- `develop`: 开发主分支，所有功能分支从此创建
+- `<type>/<description>`: 功能/修复分支，合并到 `develop`
 
 ### 2. 开发与测试
 
@@ -245,7 +299,7 @@ PR 描述请使用[模板](.github/PULL_REQUEST_TEMPLATE.md)，必须包含：
 ### 4. 审查与合并
 
 - CI 自动运行：ESLint、vue-tsc、Prettier、Ruff、Bandit、测试
-- 审查者按 `docs/CODE_REVIEW_STANDARDS.md` 标准审查
+- 审查者按 `docs/code-review-standards.md` 标准审查
 - PR 自动按变更量标记 size（S/M/L/XL）
 - 覆盖率下降超过 5% 将阻止合并
 
@@ -253,7 +307,7 @@ PR 描述请使用[模板](.github/PULL_REQUEST_TEMPLATE.md)，必须包含：
 
 ## 代码审查标准
 
-详见 [`docs/CODE_REVIEW_STANDARDS.md`](docs/CODE_REVIEW_STANDARDS.md)。
+详见 [`docs/code-review-standards.md`](docs/code-review-standards.md)。
 
 **优先级速查：**
 
@@ -285,7 +339,7 @@ grep -rn "v-html" src/ --include="*.vue" --include="*.ts"
 grep -rnP "(secret|password|token|api_key)\s*=\s*['\"]" backend/ src/ --include="*.py" --include="*.ts" --include="*.vue"
 ```
 
-如果脚本输出 Blocker 级别问题（🔴），必须修复后再提交。详见 `scripts/pr_review.py` 和 `docs/CODE_REVIEW_STANDARDS.md` §13。
+如果脚本输出 Blocker 级别问题（🔴），必须修复后再提交。详见 `scripts/pr_review.py` 和 `docs/code-review-standards.md` §13。
 
 ### 安全相关变更
 
@@ -295,7 +349,7 @@ grep -rnP "(secret|password|token|api_key)\s*=\s*['\"]" backend/ src/ --include=
 - 修改文件上传/下载功能
 - 引入新的外部依赖
 
-详见 `docs/CODE_REVIEW_STANDARDS.md` 第 2 节。
+详见 `docs/code-review-standards.md` 第 2 节。
 
 ---
 
@@ -335,10 +389,38 @@ pnpm commit
 
 ### Q: 如何添加新的 API 接口？
 
-1. 后端在 `backend/routers/` 下定义路由（注意 prefix）
-2. 通过 `router_registry.py` 注册
+1. 在后端创建 DDD 模块：`backend/src/apps/<domain>/api/controllers.py`
+2. 通过 `router_registry.py` 注册（自动发现，无需手动注册）
 3. 前端在 `src/api/` 下调用，路径必须精确匹配后端路由前缀
 4. 禁止依赖 Vite proxy 兜底 rewrite
+
+### Q: 数据库在哪里？如何查询？
+
+项目使用 SQLite 多库架构：
+
+| 类别 | 路径 | 说明 |
+|------|------|------|
+| 应用库 | `data/app/` | unified.db, shipping_freight.db, global_psd.db 等 |
+| 产区库 | `data/cattle_global/` | 18 个国家级数据库 |
+| 爬虫库 | `data/crawler/` | market_prices.db, beeftochina_prices.db 等 |
+
+```bash
+# 查询示例
+sqlite3 data/app/shipping_freight.db "SELECT COUNT(*) FROM shipping_prices"
+sqlite3 data/cattle_global/cattle_brazil.db ".tables"
+```
+
+### Q: 爬虫如何管理？
+
+项目包含 6 个爬虫，通过 `backend/crawlers/scheduler.py` 统一调度：
+- **肉交所** (roujiaosuo): 牛肉价格行情
+- **必孚** (beeftochina): 进口牛肉数据
+- **牧集** (mooket): 冻品价格 + 宏观数据
+- **公众号价格** (wechat_price): 13 个牛肉行业公众号报价
+- **Cattle Global**: 25+ 数据源全球采集（SECEX/USDA/FAO 等）
+- **海运运价** (shipping): CICFI/SCFI/CCFI/BDI/BDTI 五大指数
+
+详见 `docs/runbooks/` 目录下的各爬虫 Runbook。
 
 ### Q: `python scripts/pr_review.py` 报了误报怎么办？
 

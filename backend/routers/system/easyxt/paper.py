@@ -28,7 +28,7 @@ async def get_paper_trading_status():
     推荐使用 /api/paper/* 系列接口，支持 SQLite 持久化、多账户等完整功能。
     """
     try:
-        from backend.easyxt_core.paper_trading import get_engine
+        from backend.src.apps.market_data.infrastructure.easyxt.core.paper_trading import get_engine
 
         engine = get_engine()
         return {"data": engine.get_status(), "error": None, "message": "success"}
@@ -46,7 +46,7 @@ async def place_paper_order(request: PaperOrderRequest):
     推荐使用 /api/paper/* 系列接口，支持 SQLite 持久化、多账户等完整功能。
     """
     try:
-        from backend.easyxt_core.paper_trading import get_engine
+        from backend.src.apps.market_data.infrastructure.easyxt.core.paper_trading import get_engine
 
         engine = get_engine()
         result = engine.place_order(request.symbol, request.side, request.volume, request.price)
@@ -65,7 +65,7 @@ async def start_paper_trading():
     推荐使用 /api/paper/* 系列接口，支持 SQLite 持久化、多账户等完整功能。
     """
     try:
-        from backend.easyxt_core.paper_trading import get_engine
+        from backend.src.apps.market_data.infrastructure.easyxt.core.paper_trading import get_engine
 
         engine = get_engine()
         engine.start()
@@ -84,7 +84,7 @@ async def stop_paper_trading():
     推荐使用 /api/paper/* 系列接口，支持 SQLite 持久化、多账户等完整功能。
     """
     try:
-        from backend.easyxt_core.paper_trading import get_engine
+        from backend.src.apps.market_data.infrastructure.easyxt.core.paper_trading import get_engine
 
         engine = get_engine()
         engine.stop()
@@ -103,7 +103,7 @@ async def reset_paper_trading():
     推荐使用 /api/paper/* 系列接口，支持 SQLite 持久化、多账户等完整功能。
     """
     try:
-        from backend.easyxt_core.paper_trading import get_engine
+        from backend.src.apps.market_data.infrastructure.easyxt.core.paper_trading import get_engine
 
         engine = get_engine()
         engine.reset()

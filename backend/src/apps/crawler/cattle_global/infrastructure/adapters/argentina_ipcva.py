@@ -6,12 +6,12 @@
 旧版 ipcva.com.ar 已停止服务（全部 404），数据已迁移至 ipcva.agrositio.com。
 
 6 个数据表：
-1. ipcva_avg_weights     — 平均重量
-2. ipcva_consumer_prices — 消费者价格
-3. ipcva_consumption     — 消费量
-4. ipcva_precios_gancho  — 钩价
-5. ipcva_precios_pie     — 活牛价格
-6. ipcva_production      — 产量
+1. ipcva_avg_weights       — 平均重量
+2. ipcva_consumer_prices   — 消费者价格
+3. ipcva_consumption       — 消费量
+4. ipcva_precios_gancho    — 钩价
+5. ipcva_precios_pie       — 活牛价格
+6. ipcva_production        — 产量
 """
 
 from __future__ import annotations
@@ -19,11 +19,12 @@ from __future__ import annotations
 import hashlib
 import logging
 import re
-import sqlite3
 from typing import Any
 
 import aiohttp
 from bs4 import BeautifulSoup
+
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
 
@@ -65,16 +66,15 @@ async def fetch_argentina_ipcva(source_db_path: str, full_refresh: bool = False)
     total_skipped = 0
     total_errors = 0
 
-    conn = sqlite3.connect(source_db_path)
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA synchronous=OFF")
+    conn = connect(source_db_path)
+    conn.execute("PRAGMA foreign_keys=ON")
 
     # 确保元数据表
     conn.execute("""
         CREATE TABLE IF NOT EXISTS fetch_state (
             source TEXT, dataset TEXT, slice_key TEXT,
             completed INTEGER DEFAULT 0, row_count INTEGER DEFAULT 0,
-            updated_at TEXT,
+            updated_at TEXT, last_data_date TEXT DEFAULT '',
             PRIMARY KEY (source, dataset, slice_key)
         )
     """)
@@ -111,34 +111,7 @@ async def fetch_argentina_ipcva(source_db_path: str, full_refresh: bool = False)
                 logger.info("IPCVA: fetching %s from %s", table_name, url)
 
                 try:
-                    # 下载 HTML（含重试）
-                    for attempt in range(HTTP_RETRIES):
-                        try:
-                            async with session.get(url) as resp:
-                                if resp.status == 404:
-                                    logger.warning(
-                                        "IPCVA %s: HTTP 404, URL may have changed: %s",
-                                        table_name,
-                                        url,
-                                    )
-                                    raise RuntimeError(f"HTTP 404 for {url}")
-                                if resp.status != 200:
-                                    raise RuntimeError(f"HTTP {resp.status}")
-                                html_text = await resp.text()
-                            break
-                        except Exception as exc:
-                            if attempt == HTTP_RETRIES - 1:
-                                raise
-                            logger.warning(
-                                "IPCVA %s: retry %d/%d: %s",
-                                table_name,
-                                attempt + 1,
-                                HTTP_RETRIES,
-                                exc,
-                            )
-                            import asyncio
-
-                            await asyncio.sleep(HTTP_DELAY)
+                    html_text = await _fetch_page(session, url, table_name)
 
                     # 解析 HTML 表格
                     rows = _parse_html_tables(html_text, table_name)
@@ -146,7 +119,7 @@ async def fetch_argentina_ipcva(source_db_path: str, full_refresh: bool = False)
                     if not rows:
                         logger.warning("IPCVA %s: no data rows parsed", table_name)
                         conn.execute(
-                            "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,0,datetime('now'))",
+                            "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,0,datetime('now'),'')",
                             (SOURCE, table_name, "latest"),
                         )
                         conn.commit()
@@ -158,9 +131,12 @@ async def fetch_argentina_ipcva(source_db_path: str, full_refresh: bool = False)
 
                     # 写入数据
                     count = _insert_rows(conn, table_name, rows)
+
+                    # 提取最新数据的日期作为 last_data_date
+                    last_date = _extract_last_date(rows)
                     conn.execute(
-                        "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,?,datetime('now'))",
-                        (SOURCE, table_name, "latest", count),
+                        "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,?,datetime('now'),?)",
+                        (SOURCE, table_name, "latest", count, last_date or ""),
                     )
                     conn.commit()
                     total_inserted += count
@@ -180,6 +156,85 @@ async def fetch_argentina_ipcva(source_db_path: str, full_refresh: bool = False)
         total_errors,
     )
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 辅助函数
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def _extract_last_date(rows: list[dict[str, Any]]) -> str | None:
+    """从解析后的数据行中提取最新日期。
+
+    优先查找 'period' 或 'date' 列，取最后一行（按时间升序）的值。
+    注意：此函数假设数据行按时间升序排列（即 rows[-1] 为最新记录）。
+
+    Args:
+        rows: 解析后的数据行列表
+
+    Returns:
+        最新日期字符串，或 None
+    """
+    if not rows:
+        return None
+    # 尝试常见日期列名
+    for date_col in ("period", "date", "fecha", "mes", "ano"):
+        if date_col in rows[-1]:
+            val = rows[-1][date_col]
+            return str(val) if val is not None else None
+    return None
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 页面下载
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+async def _fetch_page(
+    session: aiohttp.ClientSession,
+    url: str,
+    table_name: str,
+) -> str:
+    """下载页面 HTML（含重试）。
+
+    Args:
+        session: aiohttp session
+        url: 目标 URL
+        table_name: 表名（用于日志）
+
+    Returns:
+        HTML 文本
+
+    Raises:
+        RuntimeError: 全部重试失败
+    """
+    for attempt in range(HTTP_RETRIES):
+        try:
+            async with session.get(url) as resp:
+                if resp.status == 404:
+                    logger.warning(
+                        "IPCVA %s: HTTP 404, URL may have changed: %s",
+                        table_name,
+                        url,
+                    )
+                    raise RuntimeError(f"HTTP 404 for {url}")
+                if resp.status != 200:
+                    raise RuntimeError(f"HTTP {resp.status}")
+                html_text = await resp.text()
+            return html_text
+        except Exception as exc:
+            if attempt == HTTP_RETRIES - 1:
+                raise
+            logger.warning(
+                "IPCVA %s: retry %d/%d: %s",
+                table_name,
+                attempt + 1,
+                HTTP_RETRIES,
+                exc,
+            )
+            await asyncio.sleep(HTTP_DELAY)
+
+    # 不应到达此处
+    raise RuntimeError(f"Failed to fetch {url} after {HTTP_RETRIES} retries")
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

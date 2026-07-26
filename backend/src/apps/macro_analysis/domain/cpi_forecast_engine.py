@@ -10,7 +10,6 @@ import pandas as pd
 from pandas.tseries.offsets import MonthEnd
 from statsmodels.tsa.statespace.sarimax import SARIMAX
 from statsmodels.tsa.stattools import adfuller, grangercausalitytests
-
 logger = logging.getLogger(__name__)
 
 warnings.filterwarnings("ignore")
@@ -193,8 +192,8 @@ class CPICpiForecast:
     def load_data(self, df: pd.DataFrame, weight_df: pd.DataFrame = None):
         self.data = df.sort_index().copy()
         self.data_raw = self.data.copy()
-        print(f"数据加载完成 | 区间: {self.data.index.min().date()} ~ {self.data.index.max().date()}")
-        print(f"   观测值数量: {len(self.data)} 个月")
+        logger.info(f"数据加载完成 | 区间: {self.data.index.min().date()} ~ {self.data.index.max().date()}")
+        logger.info(f"   观测值数量: {len(self.data)} 个月")
 
         # ---- 生成春节三连续因子（替换原二元 spring + spring_post） ----
         self.data["spring_pre"] = 0.0
@@ -233,31 +232,31 @@ class CPICpiForecast:
                 self.data[f"{base_col}_l{lag}"] = self.data[base_col].shift(lag)
 
     def _check_stationarity(self, alpha=0.05):
-        print("\nADF单位根检验结果：")
+        logger.info("\nADF单位根检验结果：")
         for col in self.data.columns:
             if col in ["spring_pre", "spring_dur", "spring_post"]:
                 self.stationarity[col] = True
-                print(f"   变量{col}: 平稳（虚拟变量）")
+                logger.info(f"   变量{col}: 平稳（虚拟变量）")
                 continue
 
             ser = self.data[col].dropna()
             if len(ser) < 30:
                 self.stationarity[col] = True
-                print(f"   变量{col}: 平稳（样本量不足）")
+                logger.info(f"   变量{col}: 平稳（样本量不足）")
                 continue
 
             adf_p = adfuller(ser)[1]
             self.stationarity[col] = adf_p < alpha
-            print(f"   变量{col}: {'平稳' if self.stationarity[col] else '非平稳'} (p={adf_p:.4f})")
+            logger.info(f"   变量{col}: {'平稳' if self.stationarity[col] else '非平稳'} (p={adf_p:.4f})")
 
     def _apply_differencing(self):
-        print("\n差分处理（外生变量）：")
+        logger.info("\n差分处理（外生变量）：")
         endog_vars = {"food_ring", "non_food_ring", "cpi_ring", "spring_pre", "spring_dur", "spring_post"}
         for col in self.data.columns:
             if col in endog_vars:
                 continue
             if col in self.stationarity and not self.stationarity[col]:
-                print(f"   对非平稳变量{col}进行一阶差分")
+                logger.info(f"   对非平稳变量{col}进行一阶差分")
                 self.data[col] = self.data[col].diff()
 
     # ═══════════════════════════════════════════════════════════════
@@ -320,9 +319,9 @@ class CPICpiForecast:
         food_passed = _test_vars("food_ring", list(food_base_vars))
         nonfood_passed = _test_vars("non_food_ring", list(nonfood_base_vars))
 
-        print(f"\n格兰杰因果预筛选（alpha={alpha}）：")
-        print(f"   食品候选变量通过: {sorted(food_passed) if food_passed else '(无)'}")
-        print(f"   非食品候选变量通过: {sorted(nonfood_passed) if nonfood_passed else '(无)'}")
+        logger.info(f"\n格兰杰因果预筛选（alpha={alpha}）：")
+        logger.info(f"   食品候选变量通过: {sorted(food_passed) if food_passed else '(无)'}")
+        logger.info(f"   非食品候选变量通过: {sorted(nonfood_passed) if nonfood_passed else '(无)'}")
 
         return food_passed, nonfood_passed
 
@@ -383,7 +382,7 @@ class CPICpiForecast:
                 enforce_invertibility=True,
             ).fit(disp=False, maxiter=2000)
         except Exception as e:
-            print(f"   模型训练失败: {e}")
+            logger.warning(f"   模型训练失败: {e}")
             return None
 
     # ═══════════════════════════════════════════════════════════════
@@ -438,7 +437,7 @@ class CPICpiForecast:
             nonfood_filtered.append(combo)
 
         if not food_filtered or not nonfood_filtered:
-            print("   警告：所有候选组合均被过滤，无法评估")
+            logger.warning("   警告：所有候选组合均被过滤，无法评估")
             return pd.DataFrame(columns=["综合排名", "食品变量", "非食品变量", "RMSE均值", "RMSE标准差", "方向胜率"])
 
         for food_ex in food_filtered:
@@ -633,7 +632,7 @@ class CPICpiForecast:
             )
 
         if len(total_res) == 0:
-            print("   警告：无有效候选模型（可能因差分/滞后导致有效样本不足）")
+            logger.warning("   警告：无有效候选模型（可能因差分/滞后导致有效样本不足）")
             return pd.DataFrame(columns=["综合排名", "食品变量", "非食品变量", "RMSE均值", "RMSE标准差", "方向胜率"])
 
         df = pd.DataFrame(total_res)
@@ -643,7 +642,7 @@ class CPICpiForecast:
         df["综合排名"] = (df["rank_rmse"] + df["rank_std"] + df["rank_dir"]).rank(ascending=True)
         df = df.sort_values("综合排名").reset_index(drop=True)
 
-        print("\n候选模型综合排名结果：")
+        logger.info("\n候选模型综合排名结果：")
         print(
             df[["综合排名", "食品变量", "非食品变量", "RMSE均值", "RMSE标准差", "方向胜率"]]
             .round(4)
@@ -664,7 +663,7 @@ class CPICpiForecast:
         else:
             train_dt = self.data.loc[:end_date]
 
-        print("\n训练长期预测模型")
+        logger.info("\n训练长期预测模型")
         print(
             f"   训练数据范围：{train_dt.index.min().date()} 至 {train_dt.index.max().date()}（共 {len(train_dt)} 个月）"
         )
@@ -680,7 +679,7 @@ class CPICpiForecast:
             train_dt, self.best_long_exog["nonfood"], self.long_params["nonfood"], False
         )
 
-        print("\n长期模型训练完成")
+        logger.info("\n长期模型训练完成")
         self._print_model_coefficients(self.model_food_long, "食品CPI模型")
         self._print_model_coefficients(self.model_nonfood_long, "非食品CPI模型")
 
@@ -701,13 +700,13 @@ class CPICpiForecast:
         return result
 
     def _print_model_coefficients(self, model, model_name):
-        print(f"\n{model_name}系数：")
+        logger.info(f"\n{model_name}系数：")
         coef_df = pd.DataFrame({"系数值": model.params, "标准差": model.bse, "P值": model.pvalues})
         coef_df["显著性"] = ""
         coef_df.loc[coef_df["P值"] < 0.001, "显著性"] = "***"
         coef_df.loc[(coef_df["P值"] >= 0.001) & (coef_df["P值"] < 0.01), "显著性"] = "**"
         coef_df.loc[(coef_df["P值"] >= 0.01) & (coef_df["P值"] < 0.05), "显著性"] = "*"
-        print(coef_df.round(4).to_string())
+        logger.info(coef_df.round(4).to_string())
 
     # ═══════════════════════════════════════════════════════════════
     #  外生变量未来值预测
@@ -743,17 +742,17 @@ class CPICpiForecast:
         # ---- 检查已发布的未来数据（从 data_raw 中提取） ----
         # 自动从 EXOG_META 获取所有非 spring 的外生变量
         all_exog_cols = [k for k, v in self.EXOG_META.items() if v["category"] not in ("spring", "endog")]
-        print("\n检查已发布的未来数据：")
+        logger.info("\n检查已发布的未来数据：")
         for col in all_exog_cols:
             if col in self.data_raw.columns:
                 future_with_data = self.data_raw[self.data_raw.index > last_actual_date].index
                 for date in future_with_data:
                     if date in fut_raw.index:
                         fut_raw.loc[date, col] = self.data_raw.loc[date, col]
-                        print(f"   变量{col}已发布{date.date()}的数据：{self.data_raw.loc[date, col]:.2f}")
+                        logger.info(f"   变量{col}已发布{date.date()}的数据：{self.data_raw.loc[date, col]:.2f}")
 
         # ---- 预测缺失的外生变量 ----
-        print("\n外生变量预测：")
+        logger.info("\n外生变量预测：")
         for col in all_exog_cols:
             if col not in self.data_raw.columns:
                 continue
@@ -764,10 +763,10 @@ class CPICpiForecast:
             else:
                 missing_dates = fut_raw[fut_raw[col].isna()].index
             if len(missing_dates) == 0:
-                print(f"   变量{col}：全部数据已发布，无需预测")
+                logger.info(f"   变量{col}：全部数据已发布，无需预测")
                 continue
 
-            print(f"   预测{col}（{len(missing_dates)}个月）...")
+            logger.info(f"   预测{col}（{len(missing_dates)}个月）...")
 
             # 训练集：若设置窗口，仅用最近 N 个月
             series_full = self.data_raw[col].dropna()
@@ -845,7 +844,7 @@ class CPICpiForecast:
                         vals[i] = hist.iloc[-(gap_size - i)]
                 fut_df[lag_col] = vals
 
-        print("外生变量预测完成")
+        logger.info("外生变量预测完成")
 
         # ── NaN/Inf 清洗：statsmodels get_forecast() 不接受含 NaN/Inf 的 exog ──
         # 策略：对每一列，先用历史数据末值 forward-fill，仍有 NaN 则用列均值，最后兜底 0
@@ -867,7 +866,7 @@ class CPICpiForecast:
                     fut_df[col] = fut_df[col].fillna(col_mean)
                 # 最终兜底：0
                 fut_df[col] = fut_df[col].fillna(0.0)
-                print(f"   ⚠ 外生变量 {col} 含 NaN/Inf，已自动填充")
+                logger.info(f"   ⚠ 外生变量 {col} 含 NaN/Inf，已自动填充")
 
         self._save_exog_cache(fut_df, last_actual_date, steps)
         return fut_df
@@ -941,10 +940,10 @@ class CPICpiForecast:
 
         total_growth = (np.prod(1 + res["cpi_ring"] / 100) - 1) * 100
 
-        print("\n长期预测完成")
-        print(f"   预测期：{res.index.min().date()} 至 {res.index.max().date()}")
-        print(f"   全年CPI环比连乘累计涨幅：{total_growth:.2f}%")
-        print(f"   年末CPI同比预测：{res['cpi_yoy'].iloc[-1]:.2f}%")
+        logger.info("\n长期预测完成")
+        logger.info(f"   预测期：{res.index.min().date()} 至 {res.index.max().date()}")
+        logger.info(f"   全年CPI环比连乘累计涨幅：{total_growth:.2f}%")
+        logger.info(f"   年末CPI同比预测：{res['cpi_yoy'].iloc[-1]:.2f}%")
 
         return res
 
@@ -1008,7 +1007,7 @@ class CPICpiForecast:
             "nonfood_nobs": self.model_nonfood_long.nobs if self.model_nonfood_long else 0,
         }
         (cache_path / f"{cache_key}_meta.json").write_text(json.dumps(meta))
-        print(f"模型缓存已保存: {cache_path} / {cache_key}")
+        logger.info(f"模型缓存已保存: {cache_path} / {cache_key}")
 
     def load_model_cache(self, cache_dir: str, cache_key: str) -> bool:
         """从磁盘加载已训练的模型，成功返回 True"""
@@ -1030,11 +1029,11 @@ class CPICpiForecast:
             meta = json.loads(meta_file.read_text())
             if meta.get("train_end_date"):
                 self.train_end_date = pd.Timestamp(meta["train_end_date"])
-            print(f"模型缓存命中: {cache_key}")
-            print(f"  食品模型 nobs={meta.get('food_nobs')}, 非食品模型 nobs={meta.get('nonfood_nobs')}")
+            logger.info(f"模型缓存命中: {cache_key}")
+            logger.info(f"  食品模型 nobs={meta.get('food_nobs')}, 非食品模型 nobs={meta.get('nonfood_nobs')}")
             return True
         except Exception as e:
-            print(f"模型缓存加载失败: {e}")
+            logger.warning(f"模型缓存加载失败: {e}")
             return False
 
     def _exog_cache_key(self, last_actual_date: pd.Timestamp, steps: int) -> str:
@@ -1062,9 +1061,9 @@ class CPICpiForecast:
             with open(cache_file, "rb") as f:
                 result = pickle.load(f)
             if len(result) < steps:
-                print(f"外生缓存步数不足: 缓存 {len(result)} 行 < 需要 {steps} 步，视为未命中")
+                logger.info(f"外生缓存步数不足: 缓存 {len(result)} 行 < 需要 {steps} 步，视为未命中")
                 return None
-            print(f"外生变量缓存命中: {cache_key[:8]}...")
+            logger.info(f"外生变量缓存命中: {cache_key[:8]}...")
             return result
         except Exception as _exc:
             logger.exception("Suppressed error in cpi_forecast_engine")
@@ -1080,4 +1079,4 @@ class CPICpiForecast:
         cache_file = cache_dir / f"{cache_key}.pkl"
         with open(cache_file, "wb") as f:
             pickle.dump(fut_df, f)
-        print(f"外生变量缓存已保存: {cache_key[:8]}...")
+        logger.info(f"外生变量缓存已保存: {cache_key[:8]}...")

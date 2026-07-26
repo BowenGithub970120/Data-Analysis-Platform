@@ -697,21 +697,37 @@
     &--excellent {
       color: #16a34a;
       background: #dcfce7;
+
+      html.dark & {
+        background: rgb(22 163 74 / 18%);
+      }
     }
 
     &--good {
       color: #2563eb;
       background: #dbeafe;
+
+      html.dark & {
+        background: rgb(37 99 235 / 18%);
+      }
     }
 
     &--fair {
       color: #ca8a04;
       background: #fef9c3;
+
+      html.dark & {
+        background: rgb(202 138 4 / 18%);
+      }
     }
 
     &--poor {
       color: #dc2626;
       background: #fee2e2;
+
+      html.dark & {
+        background: rgb(220 38 38 / 18%);
+      }
     }
   }
 

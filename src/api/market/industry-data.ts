@@ -12,6 +12,7 @@
 
 import { createRawApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
+import type { ApiResponse } from '@/types/api'
 
 const api = createRawApi(API_PREFIX.CATTLE_GLOBAL)
 
@@ -51,9 +52,7 @@ export interface IndustrySourceInfo {
 }
 
 /** 数据源列表响应 */
-interface SourcesResponse {
-  success: boolean
-  data: Array<{
+interface SourcesResponse extends ApiResponse<Array<{
     source: string
     country: string
     sourceType: string
@@ -64,7 +63,8 @@ interface SourcesResponse {
     status: string
     tables: Array<{ table: string; rows: number; lastFetched: string | null }>
     error: string | null
-  }>
+  }>> {
+  success: boolean
   total: number
   error?: string | null
 }

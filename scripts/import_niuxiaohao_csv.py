@@ -24,7 +24,7 @@ if sys.platform == "win32":
 
 # ── 路径配置 ─────────────────────────────────────────────
 CSV_PATH = Path(r"C:\Users\Scarcity\Desktop\cokuai-crawler\data\all.csv")
-DB_PATH = Path(r"C:\Users\Scarcity\Desktop\Data-analysis\database\data\market_prices.db")
+DB_PATH = Path(__file__).resolve().parent.parent / "data" / "app" / "market_prices.db"
 DATA_SOURCE = "牛小号"
 YEAR = 2026
 

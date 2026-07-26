@@ -15,6 +15,27 @@ from backend.core.structured_logging import get_logger
 
 logger = get_logger(__name__)
 
+
+def _resolve_user_id(request: Request) -> str:
+    """从 JWT 认证状态解析 user_id，不可伪造。
+
+    优先级：
+    1. AuthMiddleware 注入的 request.state.user_id（JWT sub claim）
+    2. request.state.current_user["sub"]（兼容旧格式）
+    3. fallback → "anonymous"（未认证请求）
+    """
+    # AuthMiddleware 在 request.state 上注入 user_id 和 current_user
+    if hasattr(request.state, "user_id") and request.state.user_id:
+        return str(request.state.user_id)
+    if hasattr(request.state, "current_user") and isinstance(request.state.current_user, dict):
+        sub = request.state.current_user.get("sub")
+        if sub:
+            return str(sub)
+    # 未认证请求：使用 IP 作为标识，避免 "anonymous" 完全无区分度
+    if request.client and request.client.host:
+        return f"anon:{request.client.host}"
+    return "anonymous"
+
 # 导入日志管理器
 try:
     from backend.core.logs import save_api_access_log, save_error_log, save_operation_log
@@ -206,7 +227,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
                             "error_type": type(e).__name__,
                             "error_message": str(e),
                             "request_path": path,
-                            "user_id": request.headers.get("X-User-ID"),
+                            "user_id": _resolve_user_id(request),
                         }
                     )
                 except Exception as log_error:
@@ -220,8 +241,8 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         # 记录 API 访问日志
         if should_log:
             try:
-                # 获取用户信息（从请求头）
-                user_id = request.headers.get("X-User-ID")
+                # 获取用户信息（从 JWT 认证状态）
+                user_id = _resolve_user_id(request)
                 ip_address = request.client.host if request.client else None
                 user_agent = request.headers.get("User-Agent")
 
@@ -252,7 +273,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         if should_log_op and status_code < 400:  # 只记录成功的写操作
             try:
                 operation_module, operation_desc = self._infer_operation_info(path, method)
-                user_id = request.headers.get("X-User-ID")
+                user_id = _resolve_user_id(request)
                 ip_address = request.client.host if request.client else None
 
                 save_operation_log(

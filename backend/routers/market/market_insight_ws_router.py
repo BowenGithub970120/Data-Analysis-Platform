@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(tags=["market-insight-ws"])
 
 # 延迟导入，避免循环依赖
-from backend.core.auth import extract_ws_bearer_token  # noqa: E402
+from backend.core.auth import extract_ws_bearer_token, validate_websocket_token_or_raise  # noqa: E402
 
 
 @router.websocket("/api/v1/market-insight/ws/training-progress")
@@ -31,12 +31,17 @@ async def ws_training_progress(websocket: WebSocket):
     user_id = None
     try:
         token = extract_ws_bearer_token(websocket)
-        await websocket.accept()
         if not token:
+            await websocket.accept()
             await websocket.close(code=4001, reason="Missing bearer token")
             return
+        if not await validate_websocket_token_or_raise(websocket, token):
+            await websocket.accept()
+            await websocket.close(code=4001, reason="Invalid token")
+            return
+        await websocket.accept()
 
-        from backend.services.market_insight_service import get_market_insight_service
+        from backend.src.apps.market_data.infrastructure.market_insight_service import get_market_insight_service
 
         service = get_market_insight_service()
         since_id = 0

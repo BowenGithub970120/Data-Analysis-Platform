@@ -8,13 +8,15 @@ import sqlite3
 import sys
 import time
 from datetime import datetime
+from pathlib import Path
 
 import aiohttp
 
 # 强制无缓冲输出
 sys.stdout.reconfigure(line_buffering=True) if hasattr(sys.stdout, 'reconfigure') else None
 
-DB_PATH = "C:/Users/Scarcity/Desktop/Data-analysis/data/cattle_global/cattle_europe.db"
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DB_PATH = str(PROJECT_ROOT / "data" / "cattle_global" / "cattle_europe.db")
 BASE_URL = "https://api.tech.ec.europa.eu/agrifood"
 YEARS = list(range(2010, 2027))
 

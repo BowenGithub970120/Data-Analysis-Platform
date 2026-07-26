@@ -23,15 +23,25 @@ COPY . .
 # 构建（排除 node_modules）
 RUN pnpm run build
 
+# ── 运行时环境变量占位文件 ─────────────────────────────────────────────────
+# 生成 env.template.js 作为占位符，运行时由 entrypoint 替换
+RUN echo 'window.__ENV__ = { \
+    VITE_SUPABASE_KEY: "${VITE_SUPABASE_KEY}" \
+};' > /app/dist/assets/env.template.js
+
 # ── 服务镜像 ─────────────────────────────────────────────────────────────────
 FROM nginx:1.25-alpine AS runner
 
 # 复制构建产物（含 vite-plugin-compression 生成的 .gz / .br 预压缩文件）
 COPY --from=builder /app/dist /usr/share/nginx/html
 
-# nginx 配置：SPA 路由 + API 反向代理 + gzip/brotli 压缩
+# 确保 nginx 用户对静态资源目录有读取权限
+RUN chown -R nginx:nginx /usr/share/nginx/html && \
+    chown -R nginx:nginx /var/cache/nginx
+
+# nginx 配置：SPA 路由 + API 反向代理 + gzip/brotli 压缩（非特权端口 8080）
 RUN echo 'server { \
-    listen 80; \
+    listen 8080; \
     server_name _; \
     root /usr/share/nginx/html; \
     index index.html; \
@@ -51,6 +61,11 @@ RUN echo 'server { \
     # SPA 路由 fallback \
     location / { \
         try_files $uri $uri/ /index.html; \
+    } \
+    # 运行时环境变量注入（env.js） \
+    location = /assets/env.js { \
+        alias /usr/share/nginx/html/assets/env.js; \
+        default_type application/javascript; \
     } \
     # API 反向代理到后端（保留原始路径 /api/xxx） \
     location /api/ { \
@@ -83,5 +98,12 @@ RUN echo 'server { \
     add_header Referrer-Policy "strict-origin-when-cross-origin" always; \
 }' > /etc/nginx/conf.d/default.conf
 
-EXPOSE 80
+# 以 nginx 用户运行（非 root）
+USER nginx
+
+EXPOSE 8080
+
+# entrypoint：运行时替换环境变量占位符
+COPY docker/frontend/entrypoint.sh /entrypoint.sh
+ENTRYPOINT ["/bin/sh", "/entrypoint.sh"]
 CMD ["nginx", "-g", "daemon off;"]

@@ -263,11 +263,19 @@ class DelayScheduler:
 class AccountPool:
     """账号池管理器。
 
+    凭据通过环境变量注入，禁止在代码中硬编码：
+      - ANTI_CRAWL_PHONE_1 / ANTI_CRAWL_PASSWORD_1
+      - ANTI_CRAWL_PHONE_2 / ANTI_CRAWL_PASSWORD_2
+
     Usage:
-        pool = AccountPool([
-            {"phone": "18800000000", "password": "123456"},
-            {"phone": "13900000001", "password": "123456"},
-        ])
+        import os
+        accounts = []
+        for i in (1, 2):
+            phone = os.environ.get(f"ANTI_CRAWL_PHONE_{i}", "")
+            password = os.environ.get(f"ANTI_CRAWL_PASSWORD_{i}", "")
+            if phone and password:
+                accounts.append({"phone": phone, "password": password})
+        pool = AccountPool(accounts)
         for acc in pool.cycle():
             if login(acc):
                 break

@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, Request
 
 from backend.core.auth import get_current_user
 from backend.core.helpers import extract_user_id as _user_id
-from backend.services.scoring_service import ScoringService
+from backend.src.apps.backtest.infrastructure.scoring_service import ScoringService
 
 logger = logging.getLogger(__name__)
 

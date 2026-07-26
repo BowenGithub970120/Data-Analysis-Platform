@@ -23,26 +23,29 @@ def init_wechat_db():
             id         INTEGER PRIMARY KEY CHECK (id = 1),
             cookie     TEXT DEFAULT '',
             token      TEXT DEFAULT '',
-            updated_at TEXT DEFAULT (datetime('now','localtime')),
-            note       TEXT DEFAULT ''
+            appmsg_token TEXT DEFAULT '',
+            fakeid     TEXT DEFAULT '',
+            note       TEXT DEFAULT '',
+            updated_at TEXT DEFAULT (datetime('now','localtime'))
         );
         INSERT OR IGNORE INTO wechat_config(id, cookie, token, note)
             VALUES(1, '', '', '登录 https://mp.weixin.qq.com 后获取 Cookie 和 Token');
 
         CREATE TABLE IF NOT EXISTS wechat_accounts (
-            id         INTEGER PRIMARY KEY AUTOINCREMENT,
-            name       TEXT NOT NULL,
-            gh_id      TEXT NOT NULL UNIQUE,
-            enabled    INTEGER DEFAULT 1,
-            created_at TEXT DEFAULT (datetime('now','localtime'))
+            id              INTEGER PRIMARY KEY AUTOINCREMENT,
+            account_name    TEXT NOT NULL,
+            account_id      TEXT NOT NULL UNIQUE,
+            enabled         INTEGER DEFAULT 1,
+            last_crawl_time TEXT DEFAULT '',
+            created_at      TEXT DEFAULT (datetime('now','localtime'))
         );
     """)
 
     # 写入内置账号（仅当表为空时插入，避免覆盖用户自定义配置）
     count = c.execute("SELECT COUNT(*) FROM wechat_accounts").fetchone()[0]
     if count == 0:
-        c.execute("INSERT OR IGNORE INTO wechat_accounts(name, gh_id) VALUES(?, ?)", ("领鲜云冻品", "gh_370c168b9fae"))
-        c.execute("INSERT OR IGNORE INTO wechat_accounts(name, gh_id) VALUES(?, ?)", ("鸿鹏供应链", "gh_931181052074"))
+        c.execute("INSERT OR IGNORE INTO wechat_accounts(account_name, account_id) VALUES(?, ?)", ("领鲜云冻品", "gh_370c168b9fae"))
+        c.execute("INSERT OR IGNORE INTO wechat_accounts(account_name, account_id) VALUES(?, ?)", ("鸿鹏供应链", "gh_931181052074"))
 
     conn.commit()
     conn.close()

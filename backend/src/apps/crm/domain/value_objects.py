@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from typing import Any
 
+from backend.core.masking import mask_email, mask_phone
+
 
 @dataclass(frozen=True)
 class ContactInfo:
@@ -32,12 +34,12 @@ class ContactInfo:
         }
 
     def __str__(self) -> str:
-        """字符串表示"""
+        """字符串表示（脱敏输出，防止 PII 泄露到日志）"""
         parts = []
         if self.phone:
-            parts.append(f"Phone: {self.phone}")
+            parts.append(f"Phone: {mask_phone(self.phone)}")
         if self.email:
-            parts.append(f"Email: {self.email}")
+            parts.append(f"Email: {mask_email(self.email)}")
         return ", ".join(parts) if parts else "No contact info"
 
 

@@ -12,7 +12,7 @@ from backend.core.gateway_maturity import (
     StrategyMaturityError,
     get_maturity_validator,
 )
-from backend.easyxt_core.api import EasyXT
+from backend.src.apps.market_data.infrastructure.easyxt.core.api import EasyXT
 
 logger = logging.getLogger(__name__)
 

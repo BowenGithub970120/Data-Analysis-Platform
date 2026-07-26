@@ -11,7 +11,7 @@ import logging
 from fastapi import APIRouter, Depends
 
 from backend.core.auth import get_current_user
-from backend.services.workflow_service import WorkflowService
+from backend.src.apps.workflow.infrastructure.workflow_service import WorkflowService
 
 logger = logging.getLogger(__name__)
 

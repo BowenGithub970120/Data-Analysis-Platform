@@ -148,8 +148,25 @@ class WasdeCollector(BaseCollector):
                     INSERT OR IGNORE INTO wasde_data_v2 (id, date, commodity, region, metric, value, unit)
                     SELECT id, date, commodity, 'World', metric, value, unit FROM wasde_data
                 """)
-                conn.execute("DROP TABLE wasde_data")
-                conn.execute("ALTER TABLE wasde_data_v2 RENAME TO wasde_data")
+                # 安全三步切换：备份 → 重命名 → 清理备份
+                try:
+                    conn.execute("ALTER TABLE wasde_data RENAME TO wasde_data_backup")
+                except Exception:
+                    pass  # wasde_data 可能已被删除或不存在
+                try:
+                    conn.execute("ALTER TABLE wasde_data_v2 RENAME TO wasde_data")
+                except Exception as exc_inner:
+                    # 回滚：尝试恢复备份
+                    logger.error("WASDE: rename v2→wasde_data failed, attempting rollback: %s", exc_inner)
+                    try:
+                        conn.execute("ALTER TABLE wasde_data_backup RENAME TO wasde_data")
+                    except Exception:
+                        pass
+                    raise
+                try:
+                    conn.execute("DROP TABLE IF EXISTS wasde_data_backup")
+                except Exception:
+                    pass
                 conn.commit()
                 logger.info("WASDE: migration complete")
             except Exception as exc:

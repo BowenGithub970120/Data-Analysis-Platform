@@ -12,7 +12,9 @@ from ..domain.services import StrategyService
 from ..infrastructure.repositories import InMemoryStrategyRepository
 from .schemas import StrategyCreate, StrategyListResponse, StrategyPromote, StrategyResponse, StrategyUpdate
 
-router = APIRouter(prefix="/api/v1/strategies", tags=["策略管理"], dependencies=[Depends(get_current_user)])
+from backend.src.apps import ROUTER_PREFIX
+
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/strategies", tags=["策略管理"], dependencies=[Depends(get_current_user)])
 
 # 依赖注入（InMemoryStrategyRepository 使用同步方法，无需 await）
 strategy_service = StrategyService()

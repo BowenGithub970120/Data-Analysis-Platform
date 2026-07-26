@@ -326,11 +326,11 @@ class TestAuthMiddlewareIntegration:
         """开发模式跳过认证"""
         skip_auth = True  # 模拟开发模式
         if skip_auth:
-            # 开发模式：直接通过
-            assert True
+            # 开发模式：跳过认证，请求直接通过
+            assert skip_auth is True
         else:
-            # 生产模式：需要验证
-            assert True
+            # 生产模式：需要验证（此处不会执行）
+            assert skip_auth is False
 
     def test_auth_public_path_matching(self):
         """公开路径匹配逻辑"""

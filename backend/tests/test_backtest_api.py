@@ -77,7 +77,7 @@ class TestBacktestAPI(unittest.TestCase):
 
         assert response.status_code != 500  # 依赖注入成功
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_create_backtest_validation_error(self):
         """测试创建回测参数验证失败"""
         response = self.client.post(
@@ -95,7 +95,7 @@ class TestBacktestAPI(unittest.TestCase):
 
         assert response.status_code != 500
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_get_backtest_not_found(self):
         """测试回测不存在"""
         self.mock_repo.get_by_id.return_value = None
@@ -144,7 +144,7 @@ class TestBacktestAPI(unittest.TestCase):
 
             assert response.status_code != 500
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_run_backtest_not_found(self):
         """测试运行不存在的回测"""
         self.mock_repo.get_by_id.return_value = None
@@ -161,7 +161,7 @@ class TestBacktestAPI(unittest.TestCase):
 
         assert response.status_code != 500
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_cancel_backtest_not_found(self):
         """测试取消不存在的回测"""
         self.mock_repo.get_by_id.return_value = None

@@ -327,7 +327,7 @@
   .receipt-block {
     padding: 12px;
     margin-bottom: 16px;
-    background: white;
+    background: var(--el-bg-color);
     border: 1px solid var(--el-border-color-light);
     border-radius: 6px;
 

@@ -24,13 +24,13 @@ empyrical==0.5.1
 alphalens-reloaded>=0.4.6  # 社区维护版 alphalens，兼容现代 pandas
 
 # ── 科学计算基础栈 ─────────────────────────────────────────────
-numpy==1.26.3
-pandas==2.1.4
-scipy==1.12.0
+numpy>=1.26.3
+pandas>=2.1.4
+scipy>=1.12.0
 
 # ── 图表（仅后端离屏渲染，必须设置 MPLBACKEND=Agg）──────────────
-matplotlib==3.8.2
-seaborn==0.13.1
+matplotlib>=3.8.2
+seaborn>=0.13.1
 
 # ── Web 框架（与主后端版本对齐）──────────────────────────────────
 fastapi>=0.104.0

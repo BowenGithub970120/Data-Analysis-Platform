@@ -7,6 +7,6 @@
 - jq2qmt: 聚宽策略迁移到 QMT
 """
 
-from backend.easyxt_strategies.adapters.jq2qmt_adapter import JQ2QMTAdapter
+from backend.src.apps.market_data.infrastructure.easyxt.strategies.adapters.jq2qmt_adapter import JQ2QMTAdapter
 
 __all__ = ["JQ2QMTAdapter"]

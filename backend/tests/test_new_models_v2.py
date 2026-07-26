@@ -20,9 +20,9 @@ logger = __import__("logging").getLogger(__name__)
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from backend.services.market_insight.constants import DEFAULT_RUNTIME_CONFIG, ModelResult
-from backend.services.market_insight.registry import insight_registry
-from backend.services.sktime_integration.registry import sktime_registry
+from backend.src.apps.market_insight.constants import DEFAULT_RUNTIME_CONFIG, ModelResult
+from backend.src.apps.market_insight.registry import insight_registry
+from backend.src.apps.market_data.infrastructure.sktime_integration.registry import sktime_registry
 
 
 def _tbats_available() -> bool:

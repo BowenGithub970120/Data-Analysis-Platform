@@ -1,4 +1,3 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * useHeaderBar - 顶部栏功能管理
  *
@@ -18,7 +17,7 @@
 import { computed } from 'vue'
 import { storeToRefs } from '@/store'
 import { useSettingStore } from '@/store/modules/setting'
-import { headerBarConfig } from '@/config/modules/headerBar'
+import { headerBarConfig } from '@/config/modules/header-bar'
 import { type HeaderBarFeatureConfig } from '@/types'
 
 /**
@@ -55,22 +54,22 @@ export function useHeaderBar() {
 
   // 检查菜单按钮是否显示
   const shouldShowMenuButton = computed(() => {
-    return isFeatureEnabled('menuButton') && showMenuButton.value
+    return isFeatureEnabled('menuButton') && (showMenuButton?.value ?? false)
   })
 
   // 检查刷新按钮是否显示
   const shouldShowRefreshButton = computed(() => {
-    return isFeatureEnabled('refreshButton') && showRefreshButton.value
+    return isFeatureEnabled('refreshButton') && (showRefreshButton?.value ?? false)
   })
 
   // 检查快速入口是否显示
   const shouldShowFastEnter = computed(() => {
-    return isFeatureEnabled('fastEnter') && showFastEnter.value
+    return isFeatureEnabled('fastEnter') && (showFastEnter?.value ?? false)
   })
 
   // 检查面包屑是否显示
   const shouldShowBreadcrumb = computed(() => {
-    return isFeatureEnabled('breadcrumb') && showCrumbs.value
+    return isFeatureEnabled('breadcrumb') && (showCrumbs?.value ?? false)
   })
 
   // 检查全局搜索是否显示
@@ -95,7 +94,7 @@ export function useHeaderBar() {
 
   // 检查语言切换是否显示
   const shouldShowLanguage = computed(() => {
-    return isFeatureEnabled('language') && showLanguage.value
+    return isFeatureEnabled('language') && (showLanguage?.value ?? false)
   })
 
   // 检查设置面板是否显示

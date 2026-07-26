@@ -219,7 +219,7 @@
             total += v
             html += `<div style="margin:2px 0">${p.marker} ${p.seriesName}: <strong>${v.toFixed(2)}M</strong></div>`
           }
-          html += `<div style="margin-top:4px;border-top:1px solid #eee;padding-top:2px">合计: <strong>${total.toFixed(2)}M头</strong></div>`
+          html += `<div style="margin-top:4px;border-top:1px solid var(--el-border-color-lighter);padding-top:2px">合计: <strong>${total.toFixed(2)}M头</strong></div>`
           return html
         }
       },

@@ -66,9 +66,14 @@
   .training-progress-bar {
     padding: 12px 16px;
     margin: 12px 0;
-    background: #f0f9ff;
-    border: 1px solid #bae6fd;
+    background: var(--el-color-primary-light-9);
+    border: 1px solid var(--el-color-primary-light-5);
     border-radius: 8px;
+
+    html.dark & {
+      background: rgb(59 130 246 / 12%);
+      border-color: rgb(59 130 246 / 25%);
+    }
   }
 
   .progress-header {
@@ -81,13 +86,21 @@
   .progress-title {
     font-size: 13px;
     font-weight: 500;
-    color: #0369a1;
+    color: var(--el-color-primary-dark-2);
+
+    html.dark & {
+      color: var(--el-color-primary-light-3);
+    }
   }
 
   .progress-count {
     font-size: 12px;
     font-variant-numeric: tabular-nums;
-    color: #0891b2;
+    color: var(--el-color-primary);
+
+    html.dark & {
+      color: var(--el-color-primary-light-3);
+    }
   }
 
   .progress-detail {

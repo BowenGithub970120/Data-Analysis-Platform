@@ -16,6 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from backend.core.auth import get_current_user
 from backend.core.logs import save_login_log
+from backend.core.masking import hash_email, mask_email
 from backend.core.middleware.rate_limit import login_rate_limit_dependency
 from backend.core.permissions import require_perm
 
@@ -137,7 +138,9 @@ def _get_permission_repo():
 
 # ── 认证路由 ────────────────────────────────────────────────────────────
 
-auth_router = APIRouter(prefix="/api/v1/iam/auth", tags=["IAM认证"])
+from backend.src.apps import ROUTER_PREFIX
+
+auth_router = APIRouter(prefix=f"{ROUTER_PREFIX}/iam/auth", tags=["IAM认证"])
 
 
 @auth_router.post("/login", response_model=LoginResponse)
@@ -195,7 +198,7 @@ def login(
     if ":" not in user.password_hash:
         user.set_password(credentials.password)
         user_repo.update(user.id, {"password_hash": user.password_hash, "salt": user.salt})
-        logger.info("IAM 用户 %s 密码已自动升级至 v2 (600k iterations)", user.email)
+        logger.info("IAM 用户 %s 密码已自动升级至 v2 (600k iterations)", mask_email(user.email))
 
     # 更新最后登录时间
     user.update_last_login()
@@ -253,7 +256,7 @@ def refresh_perms(
 
 # ── 用户管理路由 ─────────────────────────────────────────────────────────
 
-user_router = APIRouter(prefix="/api/v1/iam/users", tags=["IAM用户管理"])
+user_router = APIRouter(prefix=f"{ROUTER_PREFIX}/iam/users", tags=["IAM用户管理"])
 
 
 @user_router.get("/list", response_model=UserListResponse)
@@ -431,7 +434,7 @@ def get_user_permissions(
 
 # ── 角色管理路由 ─────────────────────────────────────────────────────────
 
-role_router = APIRouter(prefix="/api/v1/iam/roles", tags=["IAM角色管理"])
+role_router = APIRouter(prefix=f"{ROUTER_PREFIX}/iam/roles", tags=["IAM角色管理"])
 
 
 @role_router.get("/list", response_model=RoleListResponse)
@@ -577,7 +580,7 @@ def assign_permission_to_role(
 
 # ── 权限管理路由 ─────────────────────────────────────────────────────────
 
-permission_router = APIRouter(prefix="/api/v1/iam/permissions", tags=["IAM权限管理"])
+permission_router = APIRouter(prefix=f"{ROUTER_PREFIX}/iam/permissions", tags=["IAM权限管理"])
 
 
 @permission_router.get("/list", response_model=PermissionListResponse)
@@ -695,7 +698,7 @@ def delete_permission(
 
 # ── 字段权限管理路由 ─────────────────────────────────────────────────────────
 
-field_perm_router = APIRouter(prefix="/api/v1/iam/field-perms", tags=["IAM字段权限管理"])
+field_perm_router = APIRouter(prefix=f"{ROUTER_PREFIX}/iam/field-perms", tags=["IAM字段权限管理"])
 
 
 def _get_field_perm_repo():

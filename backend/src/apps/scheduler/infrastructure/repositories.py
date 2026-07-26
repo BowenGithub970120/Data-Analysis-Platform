@@ -21,15 +21,18 @@ class SQLiteTaskRepository(TaskRepository):
 
     def __init__(self, db_path: str | None = None):
         if db_path is None:
-            db_path = Path(__file__).parent.parent.parent.parent.parent / "db" / "scheduler.db"
+            from backend.core.config import settings
+            db_path = settings.DB_DIR_SCHEDULER / "scheduler.db"
         self.db_path = str(db_path)
         self._init_db()
 
     def _get_connection(self) -> sqlite3.Connection:
-        """获取数据库连接"""
+        """获取数据库连接（线程安全：WAL + busy_timeout）。"""
         Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
         conn = sqlite3.connect(self.db_path)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA busy_timeout=30000")
         return conn
 
     def _init_db(self) -> None:

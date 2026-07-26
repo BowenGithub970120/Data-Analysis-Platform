@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, Request
 
 from backend.core.auth import get_current_user
 from backend.core.helpers import extract_user_id as _user_id
-from backend.services.regime_service import RegimeService
+from backend.src.apps.backtest.infrastructure.regime_service import RegimeService
 
 logger = logging.getLogger(__name__)
 

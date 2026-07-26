@@ -13,6 +13,7 @@
 
 import { createRawApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
+import type { ApiResponse as SharedApiResponse } from '@/types/api'
 import {
   COUNTRY_IDS,
   CLIMATE_SOURCES,
@@ -75,7 +76,7 @@ const API = {
 // ── 类型定义 ────────────────────────────────────────────────────────────────────
 
 /** 统一 API 响应格式（P1-1） */
-interface ApiResponse<T> {
+interface LegacyApiResponse<T> {
   success: boolean
   data: T | null
   error?: string
@@ -238,11 +239,11 @@ export async function getTableData(
   }
   const [schemaRes, dataRes] = await Promise.all([
     api.get<SchemaResponse>(API.TABLE_SCHEMA(source, table)),
-    api.get<ApiResponse<PaginatedData>>(API.TABLE_DATA(source, table), queryParams)
+    api.get<LegacyApiResponse<PaginatedData>>(API.TABLE_DATA(source, table), queryParams)
   ])
 
   // P1-1: 解包统一 API 响应格式 {success, data: PaginatedData, error?}
-  const apiResp = dataRes as ApiResponse<PaginatedData>
+  const apiResp = dataRes as LegacyApiResponse<PaginatedData>
   if (!apiResp.success || apiResp.error) {
     throw new Error(apiResp.error || '数据查询失败')
   }
@@ -268,17 +269,14 @@ export async function getTableData(
 // ── Phase 1: 气候额外数据 API ──
 
 /** 气候额外数据通用响应 */
-export interface ClimateExtraResponse<T = any> {
+export interface ClimateExtraResponse<T = any> extends SharedApiResponse<T> {
   success: boolean
-  data: T
 }
 
 // ── T03: Cold Storage 冻肉库存 API ──
 
 /** Cold Storage API 响应 */
-export interface ColdStorageResponse {
-  success: boolean
-  data: Array<{
+export interface ColdStorageResponse extends SharedApiResponse<Array<{
     year: number
     period_type: string
     period_desc: string
@@ -290,7 +288,8 @@ export interface ColdStorageResponse {
     state_name: string
     state_alpha: string
     reference_period_desc: string
-  }>
+  }>> {
+  success: boolean
   series: Record<string, Array<{ date: string; value: number; unit: string }>>
   commodities: string[]
   total: number
@@ -362,8 +361,7 @@ export async function getNdvi(
 // ── CP2 T04: 4 个采样接口（架构 §4.2 + 7.1） ────────────────────────────────
 
 /** 通用采样响应（架构 §4.2） */
-export interface SampleResponse {
-  data: Array<Record<string, any>>
+export interface SampleResponse extends SharedApiResponse<Array<Record<string, any>>> {
   total: number
   sampleNote: string
   aggregated?: Record<string, any>
@@ -426,9 +424,7 @@ export function sampleUruguayWeeklyDressing(
 // ── P2: ERS Feed Grains + ERS Livestock Outlook + NASS Cattle Inventory ──
 
 /** ERS Feed Grains API 响应 */
-export interface ErsFeedGrainsResponse {
-  success: boolean
-  data: Array<{
+export interface ErsFeedGrainsResponse extends SharedApiResponse<Array<{
     id: number
     commodity: string
     metric: string
@@ -437,7 +433,8 @@ export interface ErsFeedGrainsResponse {
     value: number
     source_url: string
     fetched_at: string
-  }>
+  }>> {
+  success: boolean
   series: Record<string, Array<{ year: number; value: number; unit: string }>>
   commodities: string[]
   metrics: string[]
@@ -445,9 +442,7 @@ export interface ErsFeedGrainsResponse {
 }
 
 /** ERS Livestock Outlook API 响应 */
-export interface ErsLivestockOutlookResponse {
-  success: boolean
-  data: Array<{
+export interface ErsLivestockOutlookResponse extends SharedApiResponse<Array<{
     id: number
     category: string
     metric: string
@@ -458,7 +453,8 @@ export interface ErsLivestockOutlookResponse {
     is_forecast: boolean
     source_url: string
     fetched_at: string
-  }>
+  }>> {
+  success: boolean
   series: Record<
     string,
     Array<{
@@ -475,9 +471,7 @@ export interface ErsLivestockOutlookResponse {
 }
 
 /** NASS Cattle Inventory API 响应 */
-export interface NassCattleInventoryResponse {
-  success: boolean
-  data: Array<{
+export interface NassCattleInventoryResponse extends SharedApiResponse<Array<{
     id: number
     year: number
     period_type: string
@@ -491,7 +485,8 @@ export interface NassCattleInventoryResponse {
     state_alpha: string
     reference_period_desc: string
     inserted_at: string
-  }>
+  }>> {
+  success: boolean
   series: Record<string, Array<{ year: number; value: number; unit: string }>>
   total: number
 }
@@ -570,9 +565,8 @@ export async function fetchOecdData(): Promise<{
 import type { FaoSupplyDemandPoint } from '@/types/cattle-global'
 
 /** FAO 供需平衡 API 响应 */
-interface FaoSupplyDemandResponse {
+interface FaoSupplyDemandResponse extends LegacyApiResponse<FaoSupplyDemandPoint[]> {
   success: boolean
-  data: FaoSupplyDemandPoint[]
 }
 
 /**
@@ -691,9 +685,7 @@ export interface SecexTradeRow {
 }
 
 /** SECEX trade-summary API 响应 */
-export interface SecexTradeSummaryResponse {
-  data: SecexTradeRow[]
-}
+export interface SecexTradeSummaryResponse extends SharedApiResponse<SecexTradeRow[]> {}
 
 /**
  * 获取 SECEX 巴西月度贸易汇总数据
@@ -702,7 +694,7 @@ export interface SecexTradeSummaryResponse {
 export async function getSecexTradeSummary(
   params: { country?: string; date_start?: string; date_end?: string } = {}
 ): Promise<SecexTradeRow[]> {
-  const res = await api.get<ApiResponse<SecexTradeSummaryResponse>>(
+  const res = await api.get<LegacyApiResponse<SecexTradeSummaryResponse>>(
     API.SECEX_TRADE_SUMMARY,
     buildQuery(params as Record<string, unknown>)
   )
@@ -762,7 +754,7 @@ export interface SecexTradeDetailResponse {
 export async function getSecexTradeDetail(
   params: SecexTradeDetailParams = {}
 ): Promise<SecexTradeDetailResponse> {
-  const res = await api.get<ApiResponse<SecexTradeDetailResponse>>(
+  const res = await api.get<LegacyApiResponse<SecexTradeDetailResponse>>(
     API.SECEX_TRADE_DETAIL,
     buildQuery(params as Record<string, unknown>)
   )
@@ -803,7 +795,7 @@ const DROUGHT = {
 export async function getDroughtMonitor(
   params: { start_date?: string; end_date?: string } = {}
 ): Promise<DroughtMonitorRow[]> {
-  const res = await api.get<ApiResponse<DroughtMonitorRow[]>>(
+  const res = await api.get<LegacyApiResponse<DroughtMonitorRow[]>>(
     DROUGHT.MONITOR,
     buildQuery(params as Record<string, unknown>)
   )
@@ -854,7 +846,7 @@ const AMS_LMR = {
 export async function getAmsLmrCattlePrices(
   params: { start_date?: string; end_date?: string } = {}
 ): Promise<AmsLmrCattlePriceRow[]> {
-  const res = await api.get<ApiResponse<AmsLmrCattlePriceRow[]>>(
+  const res = await api.get<LegacyApiResponse<AmsLmrCattlePriceRow[]>>(
     AMS_LMR.CATTLE_PRICES,
     buildQuery(params as Record<string, unknown>)
   )
@@ -872,7 +864,7 @@ export async function getAmsLmrCattlePrices(
 export async function getAmsLmrBoxedBeef(
   params: { start_date?: string; end_date?: string } = {}
 ): Promise<AmsLmrBoxedBeefRow[]> {
-  const res = await api.get<ApiResponse<AmsLmrBoxedBeefRow[]>>(
+  const res = await api.get<LegacyApiResponse<AmsLmrBoxedBeefRow[]>>(
     AMS_LMR.BOXED_BEEF,
     buildQuery(params as Record<string, unknown>)
   )

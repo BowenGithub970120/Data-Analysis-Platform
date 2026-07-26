@@ -54,7 +54,9 @@ from .schemas import (
 )
 
 # 创建路由器
-router = APIRouter(prefix="/api/v1/crm", tags=["CRM 客户管理"])
+from backend.src.apps import ROUTER_PREFIX
+
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/crm", tags=["CRM 客户管理"])
 
 
 # ── 依赖注入 ──────────────────────────────────────────────────────

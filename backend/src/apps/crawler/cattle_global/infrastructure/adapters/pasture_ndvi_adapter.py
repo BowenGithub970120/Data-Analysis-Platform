@@ -70,6 +70,7 @@ async def fetch_pasture_ndvi(source_db_path: str, full_refresh: bool = False) ->
     conn = sqlite3.connect(source_db_path)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=OFF")
+    conn.execute("PRAGMA foreign_keys=ON")
 
     conn.execute("""
         CREATE TABLE IF NOT EXISTS pasture_ndvi (

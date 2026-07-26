@@ -1,0 +1,37 @@
+{
+  "excel_path": "C:/Users/Scarcity/Desktop/Data-analysis/backend/database/data/market_insight_uploads/beef_import_source.xlsx",
+  "runtime_config": {
+    "min_train_size": 12,
+    "seasonal_period": 12,
+    "residual_correction_enabled": true,
+    "ensemble_max_models": 4,
+    "version_retention_limit": 50,
+    "version_list_limit": 10,
+    "bias_preview_limit": 6,
+    "default_backcast_count": 2,
+    "available_horizons": [
+      1,
+      2,
+      3,
+      6,
+      12,
+      18,
+      24
+    ],
+    "available_history_windows": [
+      12,
+      18,
+      24,
+      36
+    ],
+    "available_seasonal_periods": [
+      3,
+      6,
+      12
+    ],
+    "chart_focus": "total",
+    "chart_metric_mode": "level",
+    "chart_show_fitted_lines": true,
+    "chart_show_country_share": true
+  }
+}

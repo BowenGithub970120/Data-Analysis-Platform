@@ -21,7 +21,7 @@ from backend.models.backtest import (
     RSIParams,
     StrategyParams,
 )
-from backend.services.backtest_service import BacktestService, get_backtest_service
+from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService, get_backtest_service
 
 # ── Model 层测试 ─────────────────────────────────────────────────────────────
 

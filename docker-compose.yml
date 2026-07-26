@@ -2,14 +2,20 @@
 # Docker Compose — 微服务部署
 #
 # 用法:
-#   单体模式（保持向后兼容）:
-#     docker compose up --build
+#   开发模式:
+#     docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 #
-#   微服务模式:
-#     docker compose -f docker-compose.yml -f docker-compose.microservices.yml up --build
+#   生产模式（含 DB 自动备份）:
+#     export IMAGE_TAG=v1.2.3
+#     docker compose --profile production pull
+#     docker compose --profile production up -d
 #
-#   仅启动基础设施（Redis）:
+#   仅启动基础设施（Redis / TimescaleDB）:
 #     docker compose up -d redis
+#     docker compose up -d timescaledb
+#
+#   监控栈（独立部署）:
+#     docker compose -f docker-compose.monitoring.yml up -d
 # ─────────────────────────────────────────────────────────────────────────────
 
 services:
@@ -23,6 +29,16 @@ services:
     volumes:
       - redis_data:/data
     command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 512M
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -87,8 +103,8 @@ services:
       - DEBUG=${DEBUG:-false}
       - ENABLE_MOCK_REALTIME=${ENABLE_MOCK_REALTIME:-false}
     volumes:
-      # 持久化数据库文件
-      - ./database/data:/app/database/data
+      # 持久化数据库文件（统一 data/ 目录）
+      - ./data:/app/data
     depends_on:
       redis:
         condition: service_healthy
@@ -100,6 +116,11 @@ services:
         reservations:
           cpus: "0.5"
           memory: 512M
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
       interval: 30s
@@ -130,6 +151,35 @@ services:
         reservations:
           cpus: "0.1"
           memory: 64M
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
+
+  # ━━━ DB 自动备份（生产模式，每天 03:00 UTC）━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  db-backup:
+    image: ghcr.io/${GITHUB_REPOSITORY:-scarcity/art-platform}/backend:${IMAGE_TAG:-latest}
+    container_name: art-db-backup
+    restart: unless-stopped
+    user: appuser
+    profiles:
+      - production
+    entrypoint: |
+      sh -c '
+      echo "0 3 * * * cd /app && python scripts/backup_sqlite.py --all >> /var/log/backup.log 2>&1" > /tmp/crontab
+      crontab /tmp/crontab
+      echo "DB backup cron scheduled (daily 03:00 UTC)"
+      crond -f -l 2
+      '
+    volumes:
+      - ./data:/app/data:rw
+      - backup_logs:/var/log
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 # ━━━ 网络与存储 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 networks:
@@ -141,3 +191,5 @@ volumes:
     name: art-redis-data
   timescaledb_data:
     name: art-timescaledb-data
+  backup_logs:
+    name: art-backup-logs

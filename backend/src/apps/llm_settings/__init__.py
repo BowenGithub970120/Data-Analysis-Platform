@@ -7,7 +7,8 @@ layers:
   infrastructure/ — SQLAlchemy 仓储实现
 """
 
-from .api.controllers import router
+# router 已拆分为子模块，通过 controllers.py 聚合 export 发现
+from .api.controllers import provider_router as router  # 向后兼容：provider_router 作为主路由
 from .domain import (
     BUILTIN_PROVIDER_TYPES,
     LLMUsageRepository,

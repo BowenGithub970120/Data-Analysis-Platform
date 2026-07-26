@@ -6,7 +6,7 @@
     usda_psd_puller.py        USDA FAS PS&D API → DB 拉取器
 
 设计:
-    - 独立 SQLite DB (backend/database/data/global_psd.db)
+    - 独立 SQLite DB (data/app/global_psd.db)
     - 4 张表:psd_countries / psd_commodities / psd_raw / psd_pull_log
     - 后端只保存 + 返回原始数据,派生指标由前端实时计算
 """

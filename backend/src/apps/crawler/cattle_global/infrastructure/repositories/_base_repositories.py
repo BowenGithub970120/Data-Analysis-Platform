@@ -327,14 +327,48 @@ class SqlDataSourceRepository(DataSourceRepository):
     async def get_all(self) -> list[DataSource]:
         """获取所有已注册数据源。
 
+        使用单次 GROUP BY 查询批量获取所有 checkpoint 数据，
+        避免循环中 43 次独立 DB 查询（N+1 问题）。
+
         Returns:
             DataSource 实体列表
         """
+        # 单次查询所有 checkpoint 的聚合数据
+        checkpoint_map: dict[str, tuple[datetime | None, int]] = {}
+        try:
+            names = tuple(_SOURCE_META.keys())
+            if not names:
+                result = []
+            else:
+                placeholders = ",".join([f":n_{i}" for i in range(len(names))])
+                params = {f"n_{i}": name for i, name in enumerate(names)}
+                result = self._session.execute(
+                    text(
+                        "SELECT source_name, MAX(last_fetched) as last_fetched, COUNT(*) as cnt "
+                        "FROM crawl_checkpoint "
+                        f"WHERE source_name IN ({placeholders}) "
+                        "GROUP BY source_name"
+                    ),
+                    params,
+                ).mappings().all()
+            for row in result:
+                checkpoint_map[row["source_name"]] = (row.get("last_fetched"), row.get("cnt", 0) or 0)
+        except Exception:
+            logger.exception("Unexpected error in _base_repositories.get_all")
+
         results: list[DataSource] = []
-        for name in _SOURCE_META:
-            ds = await self.get_by_name(name)
-            if ds is not None:
-                results.append(ds)
+        for name, meta in _SOURCE_META.items():
+            last_fetched, table_count = checkpoint_map.get(name, (None, 0))
+            results.append(
+                DataSource(
+                    name=name,
+                    country=meta["country"],
+                    source_type=meta["source_type"],
+                    enabled=True,
+                    last_fetched=last_fetched,
+                    table_count=table_count,
+                )
+            )
         return results
 
     async def save(self, source: DataSource) -> None:

@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from backend.easyxt_core.alpha_factors import (
+from backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors import (
     _FACTOR_CLASS_CACHE,
     _FACTOR_REGISTRY,
     compute_alpha_factor,
@@ -17,20 +17,20 @@ from backend.easyxt_core.alpha_factors import (
     list_available_factors,
     register_factor,
 )
-from backend.easyxt_core.alpha_factors.base import AlphaFactorBase, SimpleAlphaFactor
-from backend.easyxt_core.alpha_factors.calculator import (
+from backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors.base import AlphaFactorBase, SimpleAlphaFactor
+from backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors.calculator import (
     FactorCalculator,
     calculate_factor,
     calculate_factors,
 )
-from backend.easyxt_core.alpha_factors.factor_metadata import (
+from backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors.factor_metadata import (
     ALL_FACTORS_METADATA,
     ALPHA101_METADATA,
     ALPHA191_METADATA,
     get_factor_info,
     list_all_factors,
 )
-from backend.easyxt_core.alpha_factors.operators import (
+from backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors.operators import (
     abs_func,
     correlation,
     count,
@@ -392,14 +392,12 @@ class TestAlpha191Operators:
         result = log_func(positive)
         assert result.shape == df_3col.shape
 
-    @pytest.mark.skip(reason="DataFrame.minimum not available in this pandas version")
     def test_minimum(self, df_3col):
         other = df_3col + 10
         result = minimum(df_3col, other)
         assert isinstance(result, pd.DataFrame)
         assert result.shape == df_3col.shape
 
-    @pytest.mark.skip(reason="DataFrame.maximum not available in this pandas version")
     def test_maximum(self, df_3col):
         other = df_3col + 10
         result = maximum(df_3col, other)
@@ -423,7 +421,6 @@ class TestAlpha191Operators:
         result = sma_ema(df_3col, 10, 5)
         assert result.shape == df_3col.shape
 
-    @pytest.mark.skip(reason="ts_prod uses .replace on raw numpy array - pre-existing bug")
     def test_ts_prod(self, df_3col):
         positive = df_3col.abs() + 10  # ensure all positive
         result = ts_prod(positive, 3)
@@ -707,7 +704,7 @@ class TestAlphaFactorComputation:
 
 class TestAlphaNeutralization:
     def test_import_class(self):
-        from backend.easyxt_core.alpha_factors.neutralization import FactorNeutralizer
+        from backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors.neutralization import FactorNeutralizer
 
         assert FactorNeutralizer is not None
 
@@ -719,6 +716,6 @@ class TestAlphaNeutralization:
 
 class TestSpecificVolatility:
     def test_module_exists(self):
-        import backend.easyxt_core.alpha_factors.specific_volatility as mod
+        import backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors.specific_volatility as mod
 
         assert hasattr(mod, "STATSMODELS_AVAILABLE")

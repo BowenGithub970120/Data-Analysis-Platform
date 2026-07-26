@@ -220,7 +220,7 @@
               <ElTreeSelect
                 v-model="options.menu.pid"
                 :data="menuTreeData"
-                :props="{ label: 'title', value: 'id', children: 'children' }"
+                :props="{ label: 'title', value: 'id', children: 'children' } as Record<string, string>"
                 placeholder="选择上级菜单（留空为顶级）"
                 clearable
                 check-strictly
@@ -342,13 +342,13 @@
     TableSelectItem,
     GenCodeSelects,
     GenCodeConfig
-  } from '@/api/backend/develop/genCodes'
+  } from '@/api/backend/develop/gen-codes'
   import {
     fetchGenCodesSelects,
     fetchGenCodesTableSelect,
     fetchGenCodesColumnList,
     fetchGetMenuTree
-  } from '@/api/backend/develop/genCodes'
+  } from '@/api/backend/develop/gen-codes'
 
   defineOptions({ name: 'GenCodes' })
 

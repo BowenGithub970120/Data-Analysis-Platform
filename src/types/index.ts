@@ -25,3 +25,6 @@ export * from './supabase'
 
 /** 认证相关类型 */
 export * from './auth'
+
+/** 统一 API 响应类型（对齐后端 responses.py） */
+export * from './api'

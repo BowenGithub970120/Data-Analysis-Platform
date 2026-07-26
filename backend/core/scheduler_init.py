@@ -99,6 +99,30 @@ def _start_monitor_scheduler() -> None:
         # 启动前清理残留的 running 状态（后端重启后旧进程已死，但 DB 里 running 仍为 1）
         with contextlib.suppress(Exception):
             from beef_crawler.db_modules.monitor_db import reset_monitor_progress
+            from beef_crawler.db_modules import get_conn
+
+            # 确保 monitor_progress 表存在（ORM init_all_tables 可能尚未执行）
+            with get_conn() as conn:
+                conn.execute("""
+                    CREATE TABLE IF NOT EXISTS monitor_progress (
+                        id              INTEGER PRIMARY KEY CHECK (id = 1),
+                        cifer_running   INTEGER DEFAULT 0,
+                        cifer_progress  REAL DEFAULT 0,
+                        cifer_current_page INTEGER DEFAULT 0,
+                        cifer_total_pages INTEGER DEFAULT 0,
+                        meat_running    INTEGER DEFAULT 0,
+                        meat_progress   REAL DEFAULT 0,
+                        meat_current_page INTEGER DEFAULT 0,
+                        meat_total_pages INTEGER DEFAULT 0,
+                        suspended_running INTEGER DEFAULT 0,
+                        suspended_progress REAL DEFAULT 0,
+                        suspended_current_page INTEGER DEFAULT 0,
+                        suspended_total_pages INTEGER DEFAULT 0,
+                        updated_at      TEXT DEFAULT (datetime('now','localtime'))
+                    )
+                """)
+                conn.execute("INSERT OR IGNORE INTO monitor_progress(id) VALUES(1)")
+                conn.commit()
 
             for _key in ("cifer", "meat", "suspended"):
                 reset_monitor_progress(_key)

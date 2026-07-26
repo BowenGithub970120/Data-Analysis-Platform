@@ -1,4 +1,3 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * useFieldPerm - 字段权限控制 Composable
  *
@@ -24,8 +23,8 @@
  */
 import { computed, ref, watch } from 'vue'
 import { storeToRefs } from '@/store'
-import { useFieldPermStore } from '@/store/modules/fieldPerm'
-import type { PermType } from '@/api/iam/fieldPerm'
+import { useFieldPermStore } from '@/store/modules/field-perm'
+import type { PermType } from '@/api/iam/field-perm'
 
 export interface UseFieldPermOptions {
   /** 资源标识（可选，默认从路由获取） */
@@ -54,7 +53,7 @@ export function useFieldPerm(options: UseFieldPermOptions = {}) {
   // 权限数据
   const permData = computed(() => {
     const res = currentResource.value
-    if (!res) return null
+    if (!res || !cache?.value) return null
     return cache.value[res] || null
   })
 
@@ -175,7 +174,7 @@ export function useFieldPerm(options: UseFieldPermOptions = {}) {
     watch(
       currentResource,
       async (newResource) => {
-        if (newResource && !cache.value[newResource]) {
+        if (newResource && !cache?.value?.[newResource]) {
           await loadPermissions(newResource)
         }
       },

@@ -20,7 +20,9 @@ from ..application.query_handlers import CrawlTaskQueryHandler
 from . import controllers as _ctrl
 from .schemas import CrawlTaskCreateRequest, CrawlTaskListResponse, CrawlTaskStatusUpdateRequest
 
-router = APIRouter(prefix="/api/v1/crawler", tags=["爬虫管理"])
+from backend.src.apps import ROUTER_PREFIX
+
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/crawler", tags=["爬虫管理"])
 
 
 @router.get("/tasks", response_model=CrawlTaskListResponse)

@@ -90,7 +90,7 @@
 <script setup lang="ts">
   import { ref, watch } from 'vue'
   import { ElMessage } from '@/utils/element'
-  import { getAccessToken } from '@/services/auth/authService'
+  import { getAccessToken } from '@/services/auth/auth-service'
   import { saveBaseData } from '@/api/other/data-center'
   import { API_PREFIX } from '@/config/app.config'
 

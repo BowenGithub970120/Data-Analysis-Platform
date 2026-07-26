@@ -82,27 +82,39 @@ class TestConfigSettings:
         assert s.ENABLE_MOCK_REALTIME is False
 
     def test_ensure_db_dir(self, tmp_path):
-        """ensure_db_dir 创建目录"""
+        """ensure_db_dir 创建目录（通过设置 DB_DIR_APP）。"""
         from backend.core.config import _Settings
 
         s = _Settings()
-        s.DB_DIR = tmp_path / "new_db_dir"
+        s.DB_DIR_APP = tmp_path / "new_db_dir"
+        s.DB_DIR_CRAWLER = tmp_path / "new_db_dir_crawler"
+        s.DB_DIR_CATTLE_GLOBAL = tmp_path / "new_db_dir_cattle"
+        s.DB_DIR_SCHEDULER = tmp_path / "new_db_dir_scheduler"
         s.ensure_db_dir()
-        assert s.DB_DIR.exists()
+        assert s.DB_DIR_APP.exists()
 
     def test_all_db_paths_are_under_db_dir(self):
-        """所有数据库路径都在 DB_DIR 下"""
+        """所有业务数据库路径都在 DB_DIR 下（爬虫数据库在 DB_DIR_CRAWLER 下）"""
         from backend.core.config import settings
 
         db_paths = [
             settings.DB_PATH_LOGS,
             settings.DB_PATH_ARTICLE,
             settings.DB_PATH_PROFIT,
+        ]
+        for p in db_paths:
+            assert str(p).startswith(str(settings.DB_DIR)), f"{p} 不在 {settings.DB_DIR} 下"
+
+    def test_crawler_db_paths_are_under_crawler_dir(self):
+        """爬虫数据库路径都在 DB_DIR_CRAWLER 下"""
+        from backend.core.config import settings
+
+        db_paths = [
             settings.DB_PATH_BEEFTOCHINA,
             settings.DB_PATH_MOOKET,
         ]
         for p in db_paths:
-            assert str(p).startswith(str(settings.DB_DIR)), f"{p} 不在 {settings.DB_DIR} 下"
+            assert str(p).startswith(str(settings.DB_DIR_CRAWLER)), f"{p} 不在 {settings.DB_DIR_CRAWLER} 下"
 
 
 class TestDbPathUtil:

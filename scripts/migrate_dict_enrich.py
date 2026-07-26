@@ -15,13 +15,12 @@ import time
 import uuid
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_DIR = os.path.join(BASE, "database", "data")
 
-UNIFIED_DB = os.path.join(DATA_DIR, "unified.db")
-LOGS_DB = os.path.join(DATA_DIR, "logs.db")
-BASE_DATA_DB = os.path.join(DATA_DIR, "base_data.db")
-BEEF_CATTLE_DB = os.path.join(DATA_DIR, "beef_cattle.db")
-IAM_DB = os.path.join(DATA_DIR, "iam.db")
+UNIFIED_DB = os.path.join(BASE, "data", "app", "unified.db")
+LOGS_DB = os.path.join(BASE, "data", "app", "logs.db")
+BASE_DATA_DB = os.path.join(BASE, "data", "app", "base_data.db")
+BEEF_CATTLE_DB = os.path.join(BASE, "data", "crawler", "beef_cattle_articles.db")
+IAM_DB = os.path.join(BASE, "data", "app", "iam.db")
 
 
 def gen_id() -> str:

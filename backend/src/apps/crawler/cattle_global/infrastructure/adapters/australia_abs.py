@@ -27,6 +27,7 @@ from __future__ import annotations
 import logging
 
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
 
@@ -75,12 +76,9 @@ async def fetch_australia_abs(source_db_path: str) -> dict:
     Returns:
         {"inserted": int, "skipped": int, "errors": int}
     """
-    import sqlite3
-
     client = HttpClient(delay=1.0, max_retries=5, timeout=120)
-    conn = sqlite3.connect(source_db_path)
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA synchronous=OFF")
+    conn = connect(source_db_path)
+    conn.execute("PRAGMA foreign_keys=ON")
 
     conn.execute("""
         CREATE TABLE IF NOT EXISTS fetch_state (

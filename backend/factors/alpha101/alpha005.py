@@ -1,4 +1,4 @@
-# name: alpha005
+﻿# name: alpha005
 # label: Alpha#5 - 开收比
 # category: 日内
 # description: 开盘到收盘的日内收益率
@@ -10,7 +10,7 @@
 
 import pandas as pd
 
-from backend.modules.factor_engine.generate import FactorBase
+from backend.src.apps.strategies.infrastructure.factor_engine.generate import FactorBase
 
 
 class Alpha005Factor(FactorBase):

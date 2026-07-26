@@ -4,9 +4,9 @@
 #   在 PR / push 时自动收集后端（pytest --cov）与前端（vitest --coverage）覆盖率，
 #   当总覆盖率跌破基线 5% 容差后失败。后续测试债偿还时逐步收紧阈值。
 #
-# 阈值（首版，2026-07-05 基线）：
-#   - 后端：fail_under = 10  （基线 17.17%，给下降留 5pp 容差）
-#   - 前端：fail_under = 5   （基线  9.63%，给下降留 5pp 容差）
+# 阈值（第二批修复收紧）：
+#   - 后端：fail_under = 60
+#   - 前端：fail_under = 50
 #
 # 触发条件：
 #   - push 到 main / develop
@@ -51,7 +51,7 @@ jobs:
           # 最小集：只装测试必需
           pip install pytest pytest-cov pytest-asyncio httpx
           # 装主依赖（覆盖率会执行到核心模块 import）
-          pip install -r backend/requirements.txt || echo "::warning::主依赖部分安装失败，部分模块将 0% 覆盖"
+          pip install -r backend/requirements.txt || echo "::error::主依赖部分安装失败，部分模块将 0% 覆盖"
 
       - name: Run pytest with coverage
         working-directory: ./
@@ -65,7 +65,7 @@ jobs:
             --cov-report=term-missing:skip-covered \
             --no-header -q --timeout=60 \
             -o addopts="" \
-            || echo "::warning::pytest 有失败用例（不阻塞覆盖率门禁，但请关注）"
+            || echo "::error::pytest 有失败用例（不阻塞覆盖率门禁，但请关注）"
 
       - name: Enforce backend coverage gate
         working-directory: ./
@@ -84,7 +84,7 @@ jobs:
           pct = t.get("percent_covered", 0.0)
           # 阈值：主理人要求 15%，但当前基线 17.17%（新跑）/ 5.75%（旧 source 配置）
           # 为"不激进"，首版阈值 = 10% = max(基线-5pp, 5%) 取整
-          THRESHOLD = 10.0
+          THRESHOLD = 60.0
           print(f"📊 Backend coverage: {pct:.2f}% ({covered}/{total} statements)")
           print(f"🎯 Threshold:        {THRESHOLD:.2f}%")
           if pct < THRESHOLD:
@@ -130,7 +130,7 @@ jobs:
             --coverage.reporter=text \
             --coverage.reporter=json-summary \
             --coverage.reporter=cobertura \
-            || echo "::warning::vitest 有失败用例（不阻塞门禁）"
+            || echo "::error::vitest 有失败用例（不阻塞门禁）"
 
       - name: Enforce frontend coverage gate
         run: |
@@ -146,7 +146,7 @@ jobs:
           const pct = total.lines.pct || 0;
           // vitest 报告的是 lines%，主理人要求的"15% 覆盖"指的就是 lines
           // 基线 9.63%，首版阈值 = 5%（基线 - 5pp 容差）
-          const THRESHOLD = 5.0;
+          const THRESHOLD = 50.0;
           console.log(`📊 Frontend coverage: lines=${pct.toFixed(2)}%`);
           console.log(`   statements=${total.statements.pct.toFixed(2)}%`);
           console.log(`   branches=${total.branches.pct.toFixed(2)}%`);
@@ -183,7 +183,7 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| Domain | Threshold | Baseline (2026-07-05) |" >> $GITHUB_STEP_SUMMARY
           echo "|---|---|---|" >> $GITHUB_STEP_SUMMARY
-          echo "| Backend  | 10% | 17.17% (new run) / 5.75% (old source) |" >> $GITHUB_STEP_SUMMARY
-          echo "| Frontend | 5%  | 9.63% |" >> $GITHUB_STEP_SUMMARY
+          echo "| Backend  | 60% |" >> $GITHUB_STEP_SUMMARY
+          echo "| Frontend | 50% |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**注**：基线 +5pp 收紧计划在第二批修复中执行" >> $GITHUB_STEP_SUMMARY
+          echo "**注**：阈值已在第二批修复中收紧至后端 60%、前端 50%" >> $GITHUB_STEP_SUMMARY

@@ -170,7 +170,7 @@
       }
       // 附加 report_type / source_report
       if (items[0]?.data?.report_type || items[0]?.data?.source_report) {
-        html += `<div style="margin-top:4px;font-size:11px;color:#999">`
+        html += `<div style="margin-top:4px;font-size:11px;color:var(--el-text-color-placeholder)">`
         if (items[0].data.report_type) html += `类型: ${items[0].data.report_type} `
         if (items[0].data.source_report) html += `| 来源: ${items[0].data.source_report}`
         html += `</div>`
@@ -227,7 +227,7 @@
           if (idx != null && points[idx]) {
             const pt = points[idx]
             if (pt.report_type || pt.source_report) {
-              html += `<div style="margin-top:4px;font-size:11px;color:#999">`
+              html += `<div style="margin-top:4px;font-size:11px;color:var(--el-text-color-placeholder)">`
               if (pt.report_type) html += `报告类型: ${pt.report_type} `
               if (pt.source_report) html += `| 来源: ${pt.source_report}`
               html += `</div>`
@@ -334,7 +334,7 @@
           if (idx != null && points[idx]) {
             const pt = points[idx]
             if (pt.report_type || pt.source_report) {
-              html += `<div style="margin-top:4px;font-size:11px;color:#999">`
+              html += `<div style="margin-top:4px;font-size:11px;color:var(--el-text-color-placeholder)">`
               if (pt.report_type) html += `报告类型: ${pt.report_type} `
               if (pt.source_report) html += `| 来源: ${pt.source_report}`
               html += `</div>`

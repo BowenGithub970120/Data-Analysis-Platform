@@ -44,7 +44,9 @@ from .schemas import (
     SyncFieldsRequest,
 )
 
-code_gen_router = APIRouter(prefix="/api/v1/code-gen", tags=["代码生成器"], dependencies=[Depends(get_current_user)])
+from backend.src.apps import ROUTER_PREFIX
+
+code_gen_router = APIRouter(prefix=f"{ROUTER_PREFIX}/code-gen", tags=["代码生成器"], dependencies=[Depends(get_current_user)])
 
 
 def _get_handlers():

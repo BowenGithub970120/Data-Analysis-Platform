@@ -67,6 +67,8 @@ export const autoClose = ref(SETTING_DEFAULT_CONFIG.autoClose)
 export const uniqueOpened = ref(SETTING_DEFAULT_CONFIG.uniqueOpened)
 /** 是否色弱模式 */
 export const colorWeak = ref(SETTING_DEFAULT_CONFIG.colorWeak)
+/** 是否灰度模式 */
+export const grayMode = ref(SETTING_DEFAULT_CONFIG.grayMode)
 /** 是否刷新 */
 export const refresh = ref(SETTING_DEFAULT_CONFIG.refresh)
 /** 是否加载节日烟花 */
@@ -260,6 +262,13 @@ export const setNprogress = () => {
  */
 export const setColorWeak = () => {
   colorWeak.value = !colorWeak.value
+}
+
+/**
+ * 切换灰度模式
+ */
+export const setGrayMode = () => {
+  grayMode.value = !grayMode.value
 }
 
 /**

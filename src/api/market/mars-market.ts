@@ -14,6 +14,7 @@
 
 import { createRawApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
+import type { ApiResponse } from '@/types/api'
 
 const api = createRawApi(API_PREFIX.CATTLE_GLOBAL)
 
@@ -40,9 +41,8 @@ export interface BoxedBeefSeriesPoint {
 }
 
 /** Boxed Beef Cutout API 响应 */
-export interface BoxedBeefCutoutResponse {
+export interface BoxedBeefCutoutResponse extends ApiResponse<BoxedBeefCutoutItem[]> {
   success: boolean
-  data: BoxedBeefCutoutItem[]
   series: Record<string, BoxedBeefSeriesPoint[]>
   cutout_names: string[]
   total: number
@@ -70,9 +70,8 @@ export interface FeederCattleSeriesPoint {
 }
 
 /** Feeder Cattle Prices API 响应 */
-export interface FeederCattlePricesResponse {
+export interface FeederCattlePricesResponse extends ApiResponse<FeederCattlePriceItem[]> {
   success: boolean
-  data: FeederCattlePriceItem[]
   series: Record<string, FeederCattleSeriesPoint[]>
   weight_classes: string[]
   total: number
@@ -96,9 +95,8 @@ export interface WeeklySlaughterSeriesPoint {
 }
 
 /** Weekly Slaughter API 响应 */
-export interface WeeklySlaughterResponse {
+export interface WeeklySlaughterResponse extends ApiResponse<WeeklySlaughterItem[]> {
   success: boolean
-  data: WeeklySlaughterItem[]
   series: Record<string, WeeklySlaughterSeriesPoint[]>
   categories: string[]
   total: number
@@ -124,9 +122,8 @@ export interface FeedlotCostSeriesPoint {
 }
 
 /** Feedlot Cost API 响应 */
-export interface FeedlotCostResponse {
+export interface FeedlotCostResponse extends ApiResponse<FeedlotCostItem[]> {
   success: boolean
-  data: FeedlotCostItem[]
   series: Record<string, FeedlotCostSeriesPoint[]>
   cost_types: string[]
   total: number
@@ -199,9 +196,8 @@ export interface DirectSlaughterRow {
 }
 
 /** Direct Slaughter API 响应 */
-export interface DirectSlaughterResponse {
+export interface DirectSlaughterResponse extends ApiResponse<DirectSlaughterRow[]> {
   success: boolean
-  data: DirectSlaughterRow[]
   total: number
 }
 
@@ -216,9 +212,8 @@ export interface DailySummaryRow {
 }
 
 /** Daily Summary API 响应 */
-export interface DailySummaryResponse {
+export interface DailySummaryResponse extends ApiResponse<DailySummaryRow[]> {
   success: boolean
-  data: DailySummaryRow[]
   total: number
 }
 

@@ -155,10 +155,21 @@ class USDAMarketPriceDB:
             )
             rows = cur.fetchall()
 
+            # 批量预加载汇率到字典，避免循环内 N+1 查询
+            year_rates: dict[int, float] = {}
+            try:
+                rate_cur = conn.cursor()
+                rate_cur.execute("SELECT year, rate FROM exchange_rate")
+                for rate_row in rate_cur.fetchall():
+                    if rate_row["year"] is not None:
+                        year_rates[int(rate_row["year"])] = float(rate_row["rate"] or 6.5)
+            except sqlite3.OperationalError:
+                pass  # 表可能不存在，使用默认值
+
             results: list[dict[str, Any]] = []
             for row in rows:
                 year = int(row["report_year"])
-                rate = _get_exchange_rate(conn, year)
+                rate = year_rates.get(year, 6.5)  # 从字典查汇率，默认 6.5
                 dollars = float(row["price_dollars_per_cwt"] or 0)
                 yuan_per_kg = round(_convert_to_yuan_per_kg(dollars, rate), 4)
 

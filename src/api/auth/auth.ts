@@ -15,7 +15,7 @@ import {
   refreshSession as authRefreshSession,
   resetPasswordForEmail as authResetPassword,
   updateUser as authUpdateUser
-} from '@/services/auth/authService'
+} from '@/services/auth/auth-service'
 
 const { supabase } = useSupabase()
 

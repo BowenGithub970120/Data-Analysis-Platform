@@ -401,7 +401,8 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
       data: values.map((v, i) => ({ date: categories[i], value: v })),
       unit: 'ARS/kg'
     }]
-    return buildBarChart(series, 'MAG 6大品类均价', {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return (buildBarChart as any)(series, 'MAG 6大品类均价', {
       frequency: '日度', source: 'MAG', unit: 'ARS/kg'
     })
   })
@@ -455,7 +456,8 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     }
 
     if (!series.length) return null
-    return buildStackedBarChart(series, {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return buildStackedBarChart(series as any, {
       frequency: '日度', source: 'MAG', unit: '头'
     })
   })

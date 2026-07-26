@@ -130,6 +130,7 @@ async def fetch_pasture_pdsi(source_db_path: str) -> dict:
     conn = sqlite3.connect(source_db_path)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=OFF")
+    conn.execute("PRAGMA foreign_keys=ON")
 
     conn.execute("""
         CREATE TABLE IF NOT EXISTS us_pdsi_state (

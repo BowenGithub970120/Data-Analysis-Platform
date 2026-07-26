@@ -6,8 +6,10 @@
 import asyncio
 import sys
 import time
+from pathlib import Path
 
-sys.path.insert(0, "C:/Users/Scarcity/Desktop/Data-analysis")
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT_ROOT))
 
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.agridata_adapter import AgridataAdapter
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
@@ -84,7 +86,7 @@ async def fetch_year(adapter: AgridataAdapter, db_path: str, year: int, endpoint
 async def main():
     client = HttpClient(delay=1.0, max_retries=1, timeout=120)
     adapter = AgridataAdapter(client)
-    db_path = "data/cattle_global/cattle_europe.db"
+    db_path = str(PROJECT_ROOT / "data" / "cattle_global" / "cattle_europe.db")
 
     # 清空表
     import sqlite3

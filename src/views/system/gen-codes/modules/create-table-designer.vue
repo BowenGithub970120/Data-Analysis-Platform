@@ -129,7 +129,7 @@
 
 <script setup lang="ts">
   import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue'
-  import { fetchGenCodesCreateTable } from '@/api/backend/develop/genCodes'
+  import { fetchGenCodesCreateTable } from '@/api/backend/develop/gen-codes'
   import type { FormInstance, FormRules } from '@/utils/element'
 
   const emit = defineEmits<{ (e: 'created', tableName: string): void }>()

@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 
-from backend.services.exchange_service import CredentialCrypto, ExchangeService
+from backend.src.apps.trading.infrastructure.exchange_service import CredentialCrypto, ExchangeService
 
 # 有效的 Fernet key（32 url-safe base64-encoded bytes）
 VALID_FERNET_KEY = "IlVfdD88kV_MzI_orZayHinOPTebcNlVxbpVt-SAEZo="
@@ -43,7 +43,7 @@ class TestCredentialCrypto:
 
 class TestExchangeService:
     def test_encrypt_decrypt_roundtrip_via_service(self):
-        from backend.services.exchange_service import _crypto
+        from backend.src.apps.trading.infrastructure.exchange_service import _crypto
 
         _crypto._key = VALID_FERNET_KEY.encode()
         plaintext = "sk-test-12345"

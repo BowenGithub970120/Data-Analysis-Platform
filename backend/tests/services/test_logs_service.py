@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from backend.services.logs_service import LogsService, get_logs_service, init_logs_db
+from backend.src.apps.monitor.infrastructure.logs_service import LogsService, get_logs_service, init_logs_db
 
 
 @pytest.fixture()
@@ -210,19 +210,19 @@ class TestInitDb:
 
 class TestGetLogsService:
     def test_returns_instance(self):
-        import backend.services.logs_service as mod
+        import backend.src.apps.monitor.infrastructure.logs_service as mod
 
         mod._logs_service = None
-        with patch("backend.services.logs_service.LogsRepository"):
+        with patch("backend.src.apps.monitor.infrastructure.logs_service.LogsRepository"):
             s = get_logs_service()
             assert isinstance(s, LogsService)
         mod._logs_service = None
 
     def test_singleton(self):
-        import backend.services.logs_service as mod
+        import backend.src.apps.monitor.infrastructure.logs_service as mod
 
         mod._logs_service = None
-        with patch("backend.services.logs_service.LogsRepository"):
+        with patch("backend.src.apps.monitor.infrastructure.logs_service.LogsRepository"):
             s1 = get_logs_service()
             s2 = get_logs_service()
             assert s1 is s2
@@ -231,6 +231,6 @@ class TestGetLogsService:
 
 class TestInitLogsDb:
     def test_calls_without_error(self):
-        with patch("backend.services.logs_service.LogsRepository") as MockRepo:
+        with patch("backend.src.apps.monitor.infrastructure.logs_service.LogsRepository") as MockRepo:
             init_logs_db()
             MockRepo.return_value.init_db.assert_called_once()

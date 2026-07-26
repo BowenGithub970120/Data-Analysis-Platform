@@ -453,6 +453,7 @@
   import { ref, watch, onMounted, onBeforeUnmount, computed, nextTick } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { useBeefSetArbitrage, type SetConfig } from '../composables/useBeefSetArbitrage'
+  import { useBeefSetArbitrageChartOption } from '../composables/useBeefSetArbitrageChartOption'
   import { normalizePartName } from '../composables/usePartNameMap'
   import { ElMessage, ElMessageBox, type TabPaneName } from '@/utils/element'
 
@@ -463,6 +464,8 @@
     const config = arbitrage.setConfigs.value.find((c) => c.id === arbitrage.activeSetId.value)
     return config ? config.name : ''
   })
+
+  const { getChartOption } = useBeefSetArbitrageChartOption(chartData, activeSetName)
 
   const viewMode = ref<'chart' | 'table'>('chart')
   const tableData = computed(() => {
@@ -482,116 +485,7 @@
     updateChart()
   }
 
-  function getChartOption() {
-    const dates = chartData.value.map((d) => d.date)
-    const setPrices = chartData.value.map((d) => d.setPrice)
-    const synthPrices = chartData.value.map((d) => d.synthPrice)
-    const spreads = chartData.value.map((d) => d.spread)
-
-    return {
-      title: {
-        text: `件套套利图 - ${activeSetName.value}`,
-        left: 'center',
-        top: 0,
-        textStyle: { fontSize: 16, fontWeight: 'normal', color: '#333' }
-      },
-      tooltip: {
-        trigger: 'axis',
-        axisPointer: { type: 'cross' },
-        formatter: function (params: any) {
-          if (!params || !params.length) return ''
-          const dataIndex = params[0].dataIndex
-          const dataItem = chartData.value[dataIndex]
-          let html = `<div style="margin-bottom:4px;font-weight:bold;">${params[0].axisValue}</div>`
-
-          params.forEach((p: any) => {
-            let val = p.value !== null && p.value !== undefined ? Number(p.value).toFixed(2) : '-'
-            let suffix = ''
-            if (p.seriesName === '件套成品价格' && dataItem.isSetFilled) {
-              suffix = ' <span style="color:#e6a23c;font-size:12px">(前向填充)</span>'
-            }
-            if (p.seriesName === '散件合成价格' && dataItem.isSynthFilled) {
-              suffix = ' <span style="color:#e6a23c;font-size:12px">(前向填充)</span>'
-            }
-            html += `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
-              <span>${p.marker} ${p.seriesName}:</span>
-              <span><b>${val}</b>${suffix}</span>
-            </div>`
-          })
-          return html
-        }
-      },
-      legend: {
-        data: ['件套成品价格', '散件合成价格', '价差(合成-成品)'],
-        top: 30,
-        left: 'center'
-      },
-      grid: {
-        top: 80,
-        left: '3%',
-        right: '4%',
-        bottom: '15%',
-        containLabel: true
-      },
-      dataZoom: [
-        { type: 'slider', start: 0, end: 100, bottom: 10, height: 20 },
-        { type: 'inside', start: 0, end: 100 }
-      ],
-      xAxis: {
-        type: 'category',
-        boundaryGap: true,
-        data: dates,
-        axisLine: { lineStyle: { color: '#dcdfe6' } }
-      },
-      yAxis: [
-        {
-          type: 'value',
-          name: '价格(元/公斤)',
-          scale: true,
-          splitLine: { lineStyle: { type: 'dashed', color: '#ebeef5' } }
-        },
-        {
-          type: 'value',
-          name: '价差',
-          splitLine: { show: false },
-          axisLabel: { formatter: '{value}' }
-        }
-      ],
-      series: [
-        {
-          name: '价差(合成-成品)',
-          type: 'bar',
-          yAxisIndex: 1,
-          data: spreads,
-          barMaxWidth: 20,
-          itemStyle: {
-            color: (params: any) => (params.value >= 0 ? '#67c23a' : '#f56c6c'),
-            opacity: 0.6
-          }
-        },
-        {
-          name: '件套成品价格',
-          type: 'line',
-          data: setPrices,
-          smooth: true,
-          symbol: 'none',
-          lineStyle: { width: 2, color: '#3b82f6' },
-          itemStyle: { color: '#3b82f6' },
-          connectNulls: true
-        },
-        {
-          name: '散件合成价格',
-          type: 'line',
-          data: synthPrices,
-          smooth: true,
-          symbol: 'none',
-          lineStyle: { width: 2, color: '#f59e0b' },
-          itemStyle: { color: '#f59e0b' },
-          connectNulls: true
-        }
-      ]
-    }
-  }
+  // getChartOption is now provided by useBeefSetArbitrageChartOption composable
 
   function updateChart() {
     if (!chartInstance || !chartData.value.length) return
@@ -872,9 +766,9 @@
     align-items: center;
     padding: 6px 12px;
     font-size: 13px;
-    color: #606266;
-    background: rgb(255 255 255 / 95%);
-    border: 1px solid #e4e7ed;
+    color: var(--el-text-color-regular);
+    background: var(--el-bg-color-overlay);
+    border: 1px solid var(--el-border-color-light);
     border-radius: 6px;
     box-shadow: var(--shadow-sm);
 
@@ -943,10 +837,10 @@
     width: 28px;
     height: 28px;
     padding: 0;
-    color: #606266;
+    color: var(--el-text-color-regular);
     cursor: pointer;
-    background: rgb(255 255 255 / 90%);
-    border: 1px solid #dcdfe6;
+    background: var(--el-bg-color-overlay);
+    border: 1px solid var(--el-border-color);
     border-radius: 6px;
     opacity: 0.5;
     transition: opacity 0.2s;

@@ -1,5 +1,5 @@
 <template>
-  <ElCard class="art-table-card" shadow="never">
+  <ElCard class="art-table-card" shadow="never" :class="{ 'dark-filter-theme': isDark }">
     <!-- 高级筛选 -->
     <div v-show="showFilters" class="filter-section">
       <div class="filter-section__header">
@@ -559,6 +559,30 @@
 
     :deep(.art-table) {
       height: 100%;
+    }
+  }
+
+  // 暗色模式 - 筛选区域
+  html.dark & {
+    .filter-section {
+      background: linear-gradient(135deg, #1f2937 0%, #111827 100%);
+      border-color: var(--default-border);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .filter-section__header {
+      background: linear-gradient(135deg, rgb(96 165 250 / 8%) 0%, rgb(96 165 250 / 2%) 100%);
+      border-bottom-color: rgb(148 163 184 / 12%);
+    }
+
+    .filter-section__title {
+      color: #e5e7eb;
+    }
+
+    .filter-form {
+      :deep(.el-form-item__label) {
+        color: #e5e7eb;
+      }
     }
   }
 </style>

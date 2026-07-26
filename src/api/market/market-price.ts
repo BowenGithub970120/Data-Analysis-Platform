@@ -1,4 +1,5 @@
 import { createRawApi } from '@/utils/http/api-base'
+import type { ApiResponse } from '@/types/api'
 
 const _raw = createRawApi('/api/v1/market-data/prices')
 
@@ -24,8 +25,7 @@ export interface MarketPriceRecord {
   updated_at?: string
 }
 
-export interface MarketPriceResponse {
-  data: MarketPriceRecord[]
+export interface MarketPriceResponse extends ApiResponse<MarketPriceRecord[]> {
   total: number
   page: number
   pageSize: number

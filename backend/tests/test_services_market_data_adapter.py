@@ -30,40 +30,40 @@ class TestMapFrequencyToPeriod:
 
     def test_map_daily(self):
         """测试日频率映射"""
-        from backend.services.market_data_adapter import _map_frequency_to_period
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _map_frequency_to_period
 
         assert _map_frequency_to_period("D") == "1d"
         assert _map_frequency_to_period("d") == "1d"
 
     def test_map_weekly(self):
         """测试周频率映射"""
-        from backend.services.market_data_adapter import _map_frequency_to_period
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _map_frequency_to_period
 
         assert _map_frequency_to_period("W") == "1w"
         assert _map_frequency_to_period("w") == "1w"
 
     def test_map_monthly(self):
         """测试月频率映射"""
-        from backend.services.market_data_adapter import _map_frequency_to_period
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _map_frequency_to_period
 
         assert _map_frequency_to_period("M") == "1mon"
         assert _map_frequency_to_period("m") == "1mon"
 
     def test_map_quarterly(self):
         """测试季度频率映射"""
-        from backend.services.market_data_adapter import _map_frequency_to_period
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _map_frequency_to_period
 
         assert _map_frequency_to_period("Q") == "1q"
 
     def test_map_yearly(self):
         """测试年频率映射"""
-        from backend.services.market_data_adapter import _map_frequency_to_period
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _map_frequency_to_period
 
         assert _map_frequency_to_period("Y") == "1y"
 
     def test_map_unknown_returns_default(self):
         """测试未知频率返回默认值"""
-        from backend.services.market_data_adapter import _map_frequency_to_period
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _map_frequency_to_period
 
         assert _map_frequency_to_period("unknown") == "1d"
         assert _map_frequency_to_period("") == "1d"
@@ -75,7 +75,7 @@ class TestNormalizeProjectPoints:
 
     def test_normalize_basic(self):
         """测试基本归一化"""
-        from backend.services.market_data_adapter import _normalize_project_points
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _normalize_project_points
 
         points = [
             {"month": "2024-01", "total_import": 100.5},
@@ -91,14 +91,14 @@ class TestNormalizeProjectPoints:
 
     def test_normalize_empty_input(self):
         """测试空输入"""
-        from backend.services.market_data_adapter import _normalize_project_points
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _normalize_project_points
 
         result = _normalize_project_points([], "total_import")
         assert result == []
 
     def test_normalize_with_timestamp_field(self):
         """测试使用 timestamp 字段"""
-        from backend.services.market_data_adapter import _normalize_project_points
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _normalize_project_points
 
         points = [
             {"timestamp": "2024-01-15", "price": 50.0},
@@ -112,7 +112,7 @@ class TestNormalizeProjectPoints:
 
     def test_normalize_skips_invalid_values(self):
         """测试跳过无效值"""
-        from backend.services.market_data_adapter import _normalize_project_points
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _normalize_project_points
 
         points = [
             {"month": "2024-01", "total_import": 100.0},
@@ -130,7 +130,7 @@ class TestCollapsePointsByFrequency:
 
     def test_collapse_monthly(self):
         """测试月度聚合"""
-        from backend.services.market_data_adapter import _collapse_points_by_frequency
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _collapse_points_by_frequency
 
         points = [
             {"timestamp": "2024-01-01", "value": 100.0},
@@ -147,14 +147,14 @@ class TestCollapsePointsByFrequency:
 
     def test_collapse_empty_input(self):
         """测试空输入"""
-        from backend.services.market_data_adapter import _collapse_points_by_frequency
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _collapse_points_by_frequency
 
         result = _collapse_points_by_frequency([], "M")
         assert result == []
 
     def test_collapse_invalid_dataframe(self):
         """测试无效 DataFrame"""
-        from backend.services.market_data_adapter import _collapse_points_by_frequency
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _collapse_points_by_frequency
 
         result = _collapse_points_by_frequency([{"no_timestamp": "x"}], "D")
         assert result == []
@@ -165,7 +165,7 @@ class TestBuildExogenousRows:
 
     def test_build_basic(self):
         """测试基本构建"""
-        from backend.services.market_data_adapter import _build_exogenous_rows
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _build_exogenous_rows
 
         points = [
             {"timestamp": "2024-01", "price": 100.0, "volume": 1000.0},
@@ -181,7 +181,7 @@ class TestBuildExogenousRows:
 
     def test_build_skips_target_field(self):
         """测试跳过目标字段"""
-        from backend.services.market_data_adapter import _build_exogenous_rows
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _build_exogenous_rows
 
         points = [
             {"timestamp": "2024-01", "price": 100.0, "volume": 1000.0},
@@ -193,7 +193,7 @@ class TestBuildExogenousRows:
 
     def test_build_empty_input(self):
         """测试空输入"""
-        from backend.services.market_data_adapter import _build_exogenous_rows
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _build_exogenous_rows
 
         result = _build_exogenous_rows([], "price", ["volume"])
         assert result == []
@@ -204,7 +204,7 @@ class TestSanitizeExogenousFields:
 
     def test_sanitize_roujiaosuo(self):
         """测试肉交所字段清理"""
-        from backend.services.market_data_adapter import _sanitize_exogenous_fields
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _sanitize_exogenous_fields
 
         result = _sanitize_exogenous_fields(
             "market-data:roujiaosuo",
@@ -218,7 +218,7 @@ class TestSanitizeExogenousFields:
 
     def test_sanitize_quant_akshare(self):
         """测试量化数据字段清理"""
-        from backend.services.market_data_adapter import _sanitize_exogenous_fields
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _sanitize_exogenous_fields
 
         result = _sanitize_exogenous_fields(
             "quant:akshare",
@@ -234,7 +234,7 @@ class TestSanitizeExogenousFields:
 
     def test_sanitize_skips_target(self):
         """测试跳过目标字段"""
-        from backend.services.market_data_adapter import _sanitize_exogenous_fields
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _sanitize_exogenous_fields
 
         result = _sanitize_exogenous_fields(
             "market-data:roujiaosuo",
@@ -246,7 +246,7 @@ class TestSanitizeExogenousFields:
 
     def test_sanitize_empty(self):
         """测试空输入"""
-        from backend.services.market_data_adapter import _sanitize_exogenous_fields
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _sanitize_exogenous_fields
 
         result = _sanitize_exogenous_fields("quant:akshare", "close", [])
         assert result == []
@@ -260,7 +260,7 @@ class TestValidateTimeSeriesPreview:
 
     def test_validate_empty_input(self):
         """测试空输入"""
-        from backend.services.market_data_adapter import _validate_time_series_preview
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _validate_time_series_preview
 
         result = _validate_time_series_preview([], "D")
 
@@ -271,7 +271,7 @@ class TestValidateTimeSeriesPreview:
 
     def test_validate_valid_input(self):
         """测试有效输入"""
-        from backend.services.market_data_adapter import _validate_time_series_preview
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _validate_time_series_preview
 
         points = [
             {"timestamp": "2024-01-01", "value": 100.0},
@@ -290,7 +290,7 @@ class TestValidateTimeSeriesPreview:
 
     def test_validate_with_duplicates(self):
         """测试有重复时间点"""
-        from backend.services.market_data_adapter import _validate_time_series_preview
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _validate_time_series_preview
 
         points = [
             {"timestamp": "2024-01-01", "value": 100.0},
@@ -309,7 +309,7 @@ class TestValidateTimeSeriesPreview:
 
     def test_validate_with_invalid_times(self):
         """测试有无效时间"""
-        from backend.services.market_data_adapter import _validate_time_series_preview
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _validate_time_series_preview
 
         points = [
             {"timestamp": "invalid-date", "value": 100.0},
@@ -326,7 +326,7 @@ class TestValidateTimeSeriesPreview:
 
     def test_validate_with_invalid_values(self):
         """测试有无效数值"""
-        from backend.services.market_data_adapter import _validate_time_series_preview
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _validate_time_series_preview
 
         points = [
             {"timestamp": "2024-01-01", "value": "invalid"},
@@ -347,7 +347,7 @@ class TestBuildQuantSourceSnapshot:
 
     def test_build_connected(self):
         """测试连接状态"""
-        from backend.services.market_data_adapter import _build_quant_source_snapshot
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _build_quant_source_snapshot
 
         result = _build_quant_source_snapshot(
             symbol="000001.SZ",
@@ -363,7 +363,7 @@ class TestBuildQuantSourceSnapshot:
 
     def test_build_disconnected(self):
         """测试断开状态"""
-        from backend.services.market_data_adapter import _build_quant_source_snapshot
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _build_quant_source_snapshot
 
         result = _build_quant_source_snapshot(
             symbol="000001.SZ",
@@ -377,7 +377,7 @@ class TestBuildQuantSourceSnapshot:
 
     def test_build_with_warnings(self):
         """测试带警告信息"""
-        from backend.services.market_data_adapter import _build_quant_source_snapshot
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _build_quant_source_snapshot
 
         result = _build_quant_source_snapshot(
             symbol="",
@@ -394,7 +394,7 @@ class TestBuildQuantSourceSnapshot:
 
     def test_build_empty_symbol(self):
         """测试空标的代码"""
-        from backend.services.market_data_adapter import _build_quant_source_snapshot
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _build_quant_source_snapshot
 
         result = _build_quant_source_snapshot(
             symbol="",
@@ -411,7 +411,7 @@ class TestNormalizeKlinePoints:
 
     def test_normalize_basic(self):
         """测试基本归一化"""
-        from backend.services.market_data_adapter import _normalize_kline_points
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _normalize_kline_points
 
         rows = [
             {"date": "2024-01-01", "open": 100.0, "high": 105.0, "low": 98.0, "close": 103.0, "volume": 1000000},
@@ -429,7 +429,7 @@ class TestNormalizeKlinePoints:
 
     def test_normalize_with_timestamp(self):
         """测试使用 timestamp 字段"""
-        from backend.services.market_data_adapter import _normalize_kline_points
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _normalize_kline_points
 
         rows = [
             {"timestamp": "2024-01-01 10:00:00", "close": 100.0},
@@ -441,7 +441,7 @@ class TestNormalizeKlinePoints:
 
     def test_normalize_skips_empty(self):
         """测试跳过空数据"""
-        from backend.services.market_data_adapter import _normalize_kline_points
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _normalize_kline_points
 
         rows = [
             {"date": "", "close": 100.0},
@@ -452,7 +452,7 @@ class TestNormalizeKlinePoints:
 
     def test_normalize_handles_invalid_numbers(self):
         """测试处理无效数字"""
-        from backend.services.market_data_adapter import _normalize_kline_points
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _normalize_kline_points
 
         rows = [
             {"date": "2024-01-01", "open": "invalid", "close": 100.0},
@@ -471,7 +471,7 @@ class TestValidateSktimePoints:
 
     def test_validate_success(self):
         """测试验证成功"""
-        from backend.services.market_data_adapter import _validate_sktime_points
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _validate_sktime_points
 
         points = [
             {"timestamp": "2024-01-01", "value": 100.0},
@@ -488,7 +488,7 @@ class TestValidateSktimePoints:
 
     def test_validate_insufficient_rows(self):
         """测试行数不足"""
-        from backend.services.market_data_adapter import _validate_sktime_points
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _validate_sktime_points
 
         points = [
             {"timestamp": "2024-01-01", "value": 100.0},
@@ -503,7 +503,7 @@ class TestBuildPreviewPayload:
 
     def test_build_success(self):
         """测试构建预览数据成功"""
-        from backend.services.market_data_adapter import _build_preview_payload
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _build_preview_payload
 
         points = [
             {"timestamp": "2024-01-01", "value": 100.0},
@@ -524,14 +524,14 @@ class TestBuildPreviewPayload:
 
     def test_build_insufficient_rows(self):
         """测试行数不足"""
-        from backend.services.market_data_adapter import _build_preview_payload
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _build_preview_payload
 
         with pytest.raises(ValueError, match="至少需要"):
             _build_preview_payload([{"timestamp": "2024-01-01", "value": 100.0}], "D", min_rows=6)
 
     def test_build_empty_input(self):
         """测试空输入"""
-        from backend.services.market_data_adapter import _build_preview_payload
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _build_preview_payload
 
         with pytest.raises(ValueError, match="至少需要"):
             _build_preview_payload([], "D", min_rows=6)
@@ -544,7 +544,7 @@ class TestLoadMooketSeries:
         """测试 mooket 数据加载返回列表（mock DB）"""
         from unittest.mock import patch
 
-        from backend.services.market_data_adapter import _load_mooket_series
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _load_mooket_series
 
         # mock pd.read_sql_query 避免真实 DB 访问和 SQLAlchemy 版本兼容问题
         fake_df = pd.DataFrame(
@@ -553,7 +553,7 @@ class TestLoadMooketSeries:
                 {"timestamp": "2024-01-02", "value": 101.0},
             ]
         )
-        with patch("backend.services.market_data_adapter.pd.read_sql_query", return_value=fake_df):
+        with patch("backend.src.apps.market_data.infrastructure.market_data_adapter.pd.read_sql_query", return_value=fake_df):
             result = _load_mooket_series("price", None, None)
 
         assert isinstance(result, list)
@@ -561,7 +561,7 @@ class TestLoadMooketSeries:
 
     def test_load_mooket_invalid_field(self):
         """测试 mooket 非价格字段报错"""
-        from backend.services.market_data_adapter import _load_mooket_series
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _load_mooket_series
 
         with pytest.raises(ValueError, match="仅支持价格字段"):
             _load_mooket_series("volume", None, None)
@@ -575,9 +575,9 @@ class TestPreviewProjectSeries:
 
     def test_preview_roujiaosuo(self):
         """测试预览肉交所数据"""
-        from backend.services.market_data_adapter import preview_project_series
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import preview_project_series
 
-        with patch("backend.services.market_data_adapter._load_roujiaosuo_series") as mock_load:
+        with patch("backend.src.apps.market_data.infrastructure.market_data_adapter._load_roujiaosuo_series") as mock_load:
             mock_load.return_value = [
                 {"timestamp": "2024-01-01", "value": 100.0},
                 {"timestamp": "2024-01-02", "value": 101.0},
@@ -599,9 +599,9 @@ class TestPreviewProjectSeries:
 
     def test_preview_quant_akshare(self):
         """测试预览量化数据"""
-        from backend.services.market_data_adapter import preview_project_series
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import preview_project_series
 
-        with patch("backend.services.market_data_adapter._load_quant_series") as mock_load:
+        with patch("backend.src.apps.market_data.infrastructure.market_data_adapter._load_quant_series") as mock_load:
             mock_load.return_value = {
                 "points": [
                     {"timestamp": "2024-01-01", "close": 100.0, "value": 100.0},
@@ -630,7 +630,7 @@ class TestPreviewProjectSeries:
 
     def test_preview_unsupported_source(self):
         """测试不支持的数据源"""
-        from backend.services.market_data_adapter import preview_project_series
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import preview_project_series
 
         with pytest.raises(ValueError, match="不支持的项目数据源预检查"):
             preview_project_series(
@@ -644,9 +644,9 @@ class TestTestProjectSource:
 
     def test_test_xtquant_unavailable(self):
         """测试 xtquant 不可用"""
-        from backend.services.market_data_adapter import test_project_source
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import test_project_source
 
-        with patch("backend.services.market_data_adapter._probe_xtquant_status") as mock_probe:
+        with patch("backend.src.apps.market_data.infrastructure.market_data_adapter._probe_xtquant_status") as mock_probe:
             mock_probe.return_value = {
                 "symbol": "000001.SZ",
                 "connected": False,
@@ -660,9 +660,9 @@ class TestTestProjectSource:
 
     def test_test_akshare_success(self):
         """测试 akshare 连接成功"""
-        from backend.services.market_data_adapter import test_project_source
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import test_project_source
 
-        with patch("backend.services.market_data_adapter.DataAPI") as MockDataAPI:
+        with patch("backend.src.apps.market_data.infrastructure.market_data_adapter.DataAPI") as MockDataAPI:
             mock_api = MagicMock()
             mock_api.get_kline.return_value = [{"close": 100.0}]
             MockDataAPI.return_value = mock_api
@@ -674,7 +674,7 @@ class TestTestProjectSource:
 
     def test_test_unsupported_source(self):
         """测试不支持的数据源"""
-        from backend.services.market_data_adapter import test_project_source
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import test_project_source
 
         with pytest.raises(ValueError, match="当前来源不支持单独测试连接"):
             test_project_source("unsupported:source")
@@ -685,9 +685,9 @@ class TestGetProjectSeries:
 
     def test_get_roujiaosuo_series(self):
         """测试获取肉交所数据"""
-        from backend.services.market_data_adapter import get_project_series
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import get_project_series
 
-        with patch("backend.services.market_data_adapter._load_roujiaosuo_series") as mock_load:
+        with patch("backend.src.apps.market_data.infrastructure.market_data_adapter._load_roujiaosuo_series") as mock_load:
             mock_load.return_value = [
                 {"timestamp": "2024-01-01", "value": 100.0},
                 {"timestamp": "2024-01-02", "value": 101.0},
@@ -707,7 +707,7 @@ class TestGetProjectSeries:
 
     def test_get_unsupported_source(self):
         """测试不支持的数据源"""
-        from backend.services.market_data_adapter import get_project_series
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import get_project_series
 
         with pytest.raises(ValueError, match="不支持的项目数据源"):
             get_project_series(
@@ -717,7 +717,7 @@ class TestGetProjectSeries:
 
     def test_get_empty_field(self):
         """测试空字段"""
-        from backend.services.market_data_adapter import get_project_series
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import get_project_series
 
         with pytest.raises(ValueError, match="项目数据字段不能为空"):
             get_project_series(
@@ -731,7 +731,7 @@ class TestGetMarketSeries:
 
     def test_get_market_series_demo(self):
         """测试获取示例市场数据"""
-        from backend.services.market_data_adapter import get_market_series
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import get_market_series
 
         result = get_market_series(
             source="demo",
@@ -748,7 +748,7 @@ class TestGetMarketSeries:
 
     def test_get_market_series_unsupported_source(self):
         """测试不支持的数据源"""
-        from backend.services.market_data_adapter import get_market_series
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import get_market_series
 
         with pytest.raises(ValueError, match="不支持的行情源"):
             get_market_series(
@@ -761,7 +761,7 @@ class TestGetMarketSeries:
 
     def test_get_market_series_empty_range(self):
         """测试空时间范围"""
-        from backend.services.market_data_adapter import get_market_series
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import get_market_series
 
         # demo 源总是返回数据，即使日期范围为空也会生成示例数据
         result = get_market_series(
@@ -784,7 +784,7 @@ class TestConstants:
 
     def test_supported_sources(self):
         """测试支持的行情源"""
-        from backend.services.market_data_adapter import _SUPPORTED_SOURCES
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _SUPPORTED_SOURCES
 
         assert "demo" in _SUPPORTED_SOURCES
         assert "akshare" in _SUPPORTED_SOURCES
@@ -792,7 +792,7 @@ class TestConstants:
 
     def test_project_source_labels(self):
         """测试项目源标签"""
-        from backend.services.market_data_adapter import _PROJECT_SOURCE_LABELS
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _PROJECT_SOURCE_LABELS
 
         assert "market-data:roujiaosuo" in _PROJECT_SOURCE_LABELS
         assert "market-data:beefo" in _PROJECT_SOURCE_LABELS
@@ -800,20 +800,20 @@ class TestConstants:
 
     def test_quant_source_alias(self):
         """测试量化源别名"""
-        from backend.services.market_data_adapter import _QUANT_SOURCE_ALIAS
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _QUANT_SOURCE_ALIAS
 
         assert _QUANT_SOURCE_ALIAS["quant:akshare"] == "akshare"
         assert _QUANT_SOURCE_ALIAS["quant:xtquant"] == "xtquant"
 
     def test_quant_default_symbols(self):
         """测试量化默认标的"""
-        from backend.services.market_data_adapter import _QUANT_DEFAULT_SYMBOLS
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _QUANT_DEFAULT_SYMBOLS
 
         assert "000001.SZ" in _QUANT_DEFAULT_SYMBOLS.values()
 
     def test_project_field_labels(self):
         """测试项目字段标签"""
-        from backend.services.market_data_adapter import _PROJECT_FIELD_LABELS
+        from backend.src.apps.market_data.infrastructure.market_data_adapter import _PROJECT_FIELD_LABELS
 
         assert _PROJECT_FIELD_LABELS["close"] == "收盘价"
         assert _PROJECT_FIELD_LABELS["volume"] == "成交量"

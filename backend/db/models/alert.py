@@ -2,7 +2,7 @@
 量化告警 ORM Models
 ===================
 对应原表 quant_alert_rules + quant_alert_events + quant_alert_channel_settings
-（database/data/quant_alerts.db → unified.db）
+（已迁移至 data/app/unified.db）
 """
 
 from sqlalchemy import (

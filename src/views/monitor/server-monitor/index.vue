@@ -671,7 +671,7 @@
 
             &.upload {
               color: var(--art-primary);
-              background: #e6f7ff;
+              background: var(--el-color-primary-light-9);
             }
 
             &.download {

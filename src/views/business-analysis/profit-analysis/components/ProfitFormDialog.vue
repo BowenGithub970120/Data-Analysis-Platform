@@ -528,7 +528,7 @@
     &.active {
       .step-number {
         color: var(--art-primary);
-        background: white;
+        background: var(--el-bg-color);
         box-shadow: 0 4px 12px var(--default-box-color);
         transform: scale(1.1);
       }
@@ -645,7 +645,7 @@
 
     :deep(.el-date-editor) {
       .el-input__wrapper {
-        background: white;
+        background: var(--el-bg-color);
         box-shadow: var(--shadow-md);
       }
     }

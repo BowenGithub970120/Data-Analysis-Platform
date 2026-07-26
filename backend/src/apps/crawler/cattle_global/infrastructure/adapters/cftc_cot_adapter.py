@@ -70,6 +70,7 @@ async def fetch_cftc_cot(source_db_path: str, full_refresh: bool = False) -> dic
     conn = sqlite3.connect(source_db_path)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=OFF")
+    conn.execute("PRAGMA foreign_keys=ON")
 
     # full_refresh: 清空表，强制重新写入
     if full_refresh:
@@ -351,7 +352,7 @@ def _migrate_cftc_cot_schema(conn: sqlite3.Connection) -> None:
     for col_name, col_def in migrations:
         if col_name not in existing_cols:
             try:
-                conn.execute(f"ALTER TABLE cftc_cot ADD COLUMN {col_name} {col_def}")
+                conn.execute(f"ALTER TABLE cftc_cot ADD COLUMN {col_name} {col_def}")  # nosec: col_name/col_def from hardcoded list
                 logger.info("CFTC COT migration: added column %s", col_name)
             except Exception as exc:
                 logger.warning("CFTC COT migration: failed to add column %s: %s", col_name, exc)

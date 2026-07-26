@@ -120,6 +120,7 @@ async def fetch_canada(source_db_path: str, full_refresh: bool = False) -> dict:
     conn = sqlite3.connect(source_db_path)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=OFF")
+    conn.execute("PRAGMA foreign_keys=ON")
 
     # 确保 fetch_state 元数据表
     conn.execute("""
@@ -292,6 +293,7 @@ async def fetch_aafc_supply_glance(source_db_path: str, full_refresh: bool = Fal
     conn = sqlite3.connect(source_db_path)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=OFF")
+    conn.execute("PRAGMA foreign_keys=ON")
 
     # 确保表存在
     conn.execute("""

@@ -1,7 +1,22 @@
 """数据中心上下文 - 仓储实现"""
 
+import ast
 import sqlite3
 from datetime import datetime
+
+
+def _safe_deserialize(value: str | None):
+    """安全反序列化存储的字符串（Python repr / JSON 兼容）。"""
+    if not value:
+        return {} if isinstance(value, str) or value is None else []
+    try:
+        return ast.literal_eval(value)
+    except (ValueError, SyntaxError):
+        import json as _json
+        try:
+            return _json.loads(value)
+        except (_json.JSONDecodeError, TypeError):
+            return {} if isinstance(value, str) else []
 
 
 def _safe_fromisoformat(value):
@@ -65,7 +80,7 @@ class SQLiteDataSourceRepository(DataSourceRepository):
             id=row["id"],
             name=row["name"],
             type=row["type"],
-            config=eval(row["config"]) if row["config"] else {},
+            config=_safe_deserialize(row["config"]),
             description=row["description"] or "",
             owner_id=row["ownerId"],
             is_active=bool(row["isActive"]),
@@ -244,7 +259,7 @@ class SQLiteDataTableRepository(DataTableRepository):
             source_id=row["sourceId"],
             name=row["name"],
             schema_name=row["schemaName"] or "",
-            columns=eval(row["columns"]) if row["columns"] else [],
+            columns=_safe_deserialize(row["columns"]),
             row_count=row["rowCount"],
             size_bytes=row["sizeBytes"],
             status=row["status"],
@@ -413,7 +428,7 @@ class SQLiteDataSyncTaskRepository(DataSyncTaskRepository):
             id=row["id"],
             source_id=row["sourceId"],
             table_name=row["tableName"],
-            sync_config=eval(row["syncConfig"]) if row["syncConfig"] else {},
+            sync_config=_safe_deserialize(row["syncConfig"]),
             status=row["status"],
             records_synced=row["recordsSynced"],
             error_message=row["errorMessage"] or "",

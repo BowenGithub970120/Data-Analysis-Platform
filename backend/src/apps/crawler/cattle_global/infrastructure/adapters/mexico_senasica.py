@@ -95,6 +95,7 @@ async def fetch_mexico(source_db_path: str) -> dict[str, int]:
     db_path.parent.mkdir(parents=True, exist_ok=True)
 
     conn = sqlite3.connect(str(db_path))
+    conn.execute("PRAGMA foreign_keys=ON")
     conn.execute("PRAGMA journal_mode=WAL")
 
     total_inserted: int = 0

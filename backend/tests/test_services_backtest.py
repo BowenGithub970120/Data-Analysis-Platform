@@ -11,7 +11,7 @@ class TestBacktestServiceStrategies:
 
     def test_get_strategies_success(self):
         """Test get_strategies returns strategy list"""
-        from backend.services.backtest_service import BacktestService
+        from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
         service = BacktestService()
 
@@ -28,7 +28,7 @@ class TestBacktestServiceStrategies:
 
     def test_get_strategies_error(self):
         """Test get_strategies handles error"""
-        from backend.services.backtest_service import BacktestService
+        from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
         service = BacktestService()
 
@@ -43,7 +43,7 @@ class TestBacktestServiceStrategies:
 
     def test_get_library_strategies_success(self):
         """Test get_library_strategies returns list"""
-        from backend.services.backtest_service import BacktestService
+        from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
         service = BacktestService()
 
@@ -63,7 +63,7 @@ class TestBacktestServiceStrategies:
 
     def test_get_library_strategies_filter_category(self):
         """Test get_library_strategies filters by category"""
-        from backend.services.backtest_service import BacktestService
+        from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
         service = BacktestService()
 
@@ -82,7 +82,7 @@ class TestBacktestServiceStrategies:
 
     def test_get_library_strategies_filter_keyword(self):
         """Test get_library_strategies filters by keyword"""
-        from backend.services.backtest_service import BacktestService
+        from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
         service = BacktestService()
 
@@ -141,7 +141,7 @@ class TestBacktestServiceStrategies:
 
     def test_get_library_strategies_error(self):
         """Test get_library_strategies handles error"""
-        from backend.services.backtest_service import BacktestService
+        from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
         service = BacktestService()
 
@@ -156,7 +156,7 @@ class TestBacktestServiceStrategies:
 
     def test_get_library_strategy_code_found(self):
         """Test get_library_strategy_code returns code"""
-        from backend.services.backtest_service import BacktestService
+        from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
         service = BacktestService()
 
@@ -178,7 +178,7 @@ class TestBacktestServiceStrategies:
 
     def test_get_library_strategy_code_not_found(self):
         """Test get_library_strategy_code returns error for nonexistent"""
-        from backend.services.backtest_service import BacktestService
+        from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
         service = BacktestService()
 
@@ -200,7 +200,7 @@ class TestBacktestServiceIndicators:
 
     def test_get_indicators_success(self):
         """Test get_indicators returns list"""
-        from backend.services.backtest_service import BacktestService
+        from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
         service = BacktestService()
 
@@ -213,7 +213,7 @@ class TestBacktestServiceIndicators:
 
     def test_get_indicators_error(self):
         """Test get_indicators handles error"""
-        from backend.services.backtest_service import BacktestService
+        from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
         service = BacktestService()
 
@@ -231,7 +231,7 @@ class TestBacktestServiceHistory:
 
     def test_get_backtest_history_success(self):
         """Test get_backtest_history returns data"""
-        from backend.services.backtest_service import BacktestService
+        from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
         service = BacktestService()
 
@@ -245,7 +245,7 @@ class TestBacktestServiceHistory:
 
     def test_get_backtest_history_with_filters(self):
         """Test get_backtest_history with filters"""
-        from backend.services.backtest_service import BacktestService
+        from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
         service = BacktestService()
 
@@ -258,7 +258,7 @@ class TestBacktestServiceHistory:
 
     def test_get_backtest_history_error(self):
         """Test get_backtest_history handles error"""
-        from backend.services.backtest_service import BacktestService
+        from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
         service = BacktestService()
 
@@ -274,7 +274,7 @@ class TestBacktestServiceHistory:
         """Test save_backtest_history returns data"""
         from pydantic import BaseModel
 
-        from backend.services.backtest_service import BacktestService
+        from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
         service = BacktestService()
         mock_record = MagicMock(spec=BaseModel)
@@ -292,7 +292,7 @@ class TestBacktestServiceHistory:
         """Test save_backtest_history handles error"""
         from pydantic import BaseModel
 
-        from backend.services.backtest_service import BacktestService
+        from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
         service = BacktestService()
         mock_record = MagicMock(spec=BaseModel)
@@ -308,7 +308,7 @@ class TestBacktestServiceHistory:
 
     def test_delete_backtest_history_success(self):
         """Test delete_backtest_history returns success"""
-        from backend.services.backtest_service import BacktestService
+        from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
         service = BacktestService()
 
@@ -321,7 +321,7 @@ class TestBacktestServiceHistory:
 
     def test_delete_backtest_history_error(self):
         """Test delete_backtest_history handles error"""
-        from backend.services.backtest_service import BacktestService
+        from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
         service = BacktestService()
 
@@ -338,7 +338,7 @@ class TestBacktestServiceCSVUpload:
 
     def test_upload_csv_invalid_suffix(self):
         """Test upload_csv rejects non-CSV files"""
-        from backend.services.backtest_service import BacktestService
+        from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
         service = BacktestService()
 
@@ -350,7 +350,7 @@ class TestBacktestServiceCSVUpload:
 
     def test_upload_csv_file_too_large(self):
         """Test upload_csv rejects large files"""
-        from backend.services.backtest_service import BacktestService
+        from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
         service = BacktestService()
 
@@ -365,13 +365,13 @@ class TestBacktestServiceCSVUpload:
 
     def test_upload_csv_success(self):
         """Test upload_csv processes valid CSV"""
-        from backend.services.backtest_service import BacktestService
+        from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
         service = BacktestService()
 
         csv_content = b"date,open,high,low,close,volume\n2024-01-01,10,11,9,10.5,1000\n"
 
-        with patch("backend.services.backtest_service.tempfile.gettempdir", return_value=tempfile.gettempdir()):
+        with patch("backend.src.apps.backtest.infrastructure.backtest_service.tempfile.gettempdir", return_value=tempfile.gettempdir()):
             result = service.upload_csv("test.csv", csv_content)
 
         assert result[0] is not None
@@ -383,11 +383,11 @@ class TestBacktestServiceCSVUpload:
 
     def test_upload_csv_empty_file(self):
         """Test upload_csv rejects empty CSV"""
-        from backend.services.backtest_service import BacktestService
+        from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
         service = BacktestService()
 
-        with patch("backend.services.backtest_service.tempfile.gettempdir", return_value=tempfile.gettempdir()):
+        with patch("backend.src.apps.backtest.infrastructure.backtest_service.tempfile.gettempdir", return_value=tempfile.gettempdir()):
             result = service.upload_csv("empty.csv", b"date,close\n")
 
         assert result[0] is None
@@ -400,8 +400,8 @@ class TestBacktestServiceSingleton:
     def test_get_backtest_service(self):
         """Test get_backtest_service returns singleton"""
         # Reset singleton
-        import backend.services.backtest_service as module
-        from backend.services.backtest_service import get_backtest_service
+        import backend.src.apps.backtest.infrastructure.backtest_service as module
+        from backend.src.apps.backtest.infrastructure.backtest_service import get_backtest_service
 
         module._backtest_service_instance = None
 

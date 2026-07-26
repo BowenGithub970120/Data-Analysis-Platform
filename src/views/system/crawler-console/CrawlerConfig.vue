@@ -636,6 +636,7 @@
   defineOptions({ name: 'CrawlerConfig' })
 
   // 公众号价格爬虫默认配置（首次打开弹窗时预填）
+  // 注意：此列表仅包含公司/品牌名称，不包含个人身份信息 (PII)
   const DEFAULT_WECHAT_ACCOUNTS = [
     '国际冷链',
     '临鋆国际',
@@ -649,7 +650,7 @@
     '冻师傅牧和-徐帅',
     '冻师傅-查理',
     '蔡金素牧和牛羊肉',
-    '乔东强-牧伦食心食意18538070277'
+    '牧伦食心食意'
   ]
   const DEFAULT_WECHAT_KEYWORDS = [
     '期货',

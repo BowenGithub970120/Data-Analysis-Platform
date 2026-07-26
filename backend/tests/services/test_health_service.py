@@ -12,7 +12,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from backend.services.health_service import HealthService
+from backend.src.apps.monitor.infrastructure.health_service import HealthService
 
 
 @pytest.fixture

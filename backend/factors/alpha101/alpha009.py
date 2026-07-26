@@ -1,4 +1,4 @@
-# name: alpha009
+﻿# name: alpha009
 # label: Alpha#9 - MACD信号
 # category: 趋势
 # description: MACD 与 signal 的差值序列
@@ -10,7 +10,7 @@
 
 import pandas as pd
 
-from backend.modules.factor_engine.generate import FactorBase
+from backend.src.apps.strategies.infrastructure.factor_engine.generate import FactorBase
 
 
 class Alpha009Factor(FactorBase):

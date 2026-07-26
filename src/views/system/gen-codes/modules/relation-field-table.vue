@@ -86,7 +86,7 @@
     fetchGenCodesColumnList,
     type ColumnConfig,
     type ColumnItem
-  } from '@/api/backend/develop/genCodes'
+  } from '@/api/backend/develop/gen-codes'
 
   interface RelFieldConfig {
     field: string

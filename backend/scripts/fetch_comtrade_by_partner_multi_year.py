@@ -12,9 +12,12 @@ Before running, clears fetch_state entries with row_count=0 so they are retried.
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 import sqlite3
 import sys
+
+logger = logging.getLogger(__name__)
 from pathlib import Path
 
 # Ensure backend is importable
@@ -43,31 +46,31 @@ async def main():
     years = [int(y.strip()) for y in years_str.split(",")]
 
     source_db = str(ROOT / "data" / "cattle_global" / "cattle_comtrade.db")
-    print(f"DB: {source_db}")
-    print(f"Years: {years}")
+    logger.info(f"DB: {source_db}")
+    logger.info(f"Years: {years}")
 
     # Clear empty slices so they can be retried
     deleted = clear_empty_slices(source_db)
-    print(f"Cleared {deleted} empty fetch_state entries")
+    logger.info(f"Cleared {deleted} empty fetch_state entries")
 
     grand_total = {"inserted": 0, "skipped": 0, "errors": 0}
 
     for year in years:
-        print(f"\n{'=' * 60}")
-        print(f"  Fetching year {year}...")
-        print(f"{'=' * 60}")
+        logger.info(f"\n{'=' * 60}")
+        logger.info(f"  Fetching year {year}...")
+        logger.info(f"{'=' * 60}")
         result = await fetch_comtrade_by_partner(source_db, year=year)
-        print(f"  Year {year}: inserted={result['inserted']}, skipped={result['skipped']}, errors={result['errors']}")
+        logger.warning(f"  Year {year}: inserted={result['inserted']}, skipped={result['skipped']}, errors={result['errors']}")
         grand_total["inserted"] += result["inserted"]
         grand_total["skipped"] += result["skipped"]
         grand_total["errors"] += result["errors"]
 
-    print(f"\n{'=' * 60}")
-    print("  ALL DONE")
+    logger.info(f"\n{'=' * 60}")
+    logger.info("  ALL DONE")
     print(
         f"  Total: inserted={grand_total['inserted']}, skipped={grand_total['skipped']}, errors={grand_total['errors']}"
     )
-    print(f"{'=' * 60}")
+    logger.info(f"{'=' * 60}")
 
 
 if __name__ == "__main__":

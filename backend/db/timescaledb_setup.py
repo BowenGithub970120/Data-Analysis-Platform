@@ -1,3 +1,6 @@
+import logging
+logger = logging.getLogger(__name__)
+
 """
 TimescaleDB 时序数据配置
 ========================
@@ -323,30 +326,30 @@ def main():
     pg_url = args.pg_url or os.environ.get("PG_DATABASE_URL")
 
     if not pg_url:
-        print("[FAIL] 请设置 PG_DATABASE_URL 环境变量或使用 --pg-url 参数")
+        logger.warning("[FAIL] 请设置 PG_DATABASE_URL 环境变量或使用 --pg-url 参数")
         sys.exit(1)
 
     if args.init:
         results = init_timescaledb(pg_url, dry_run=args.dry_run)
         if results["hypertables"]:
-            print("\n[OK] TimescaleDB 初始化完成：")
+            logger.info("\n[OK] TimescaleDB 初始化完成：")
             for ht in results["hypertables"]:
                 print(
                     f"  - {ht['name']}: chunk={ht['chunk_interval']}, compress={ht['compression_after']}, retain={ht['retention_days']}d"
                 )
         for e in results["errors"]:
-            print(f"[FAIL] {e}")
+            logger.warning(f"[FAIL] {e}")
 
     elif args.status:
         results = get_status(pg_url)
         if results["hypertables"]:
-            print("\n📊 TimescaleDB 状态：")
+            logger.info("\n📊 TimescaleDB 状态：")
             for ht in results["hypertables"]:
-                print(f"  - {ht['name']}: chunks={ht['num_chunks']}, compressed={ht['compression_enabled']}")
+                logger.info(f"  - {ht['name']}: chunks={ht['num_chunks']}, compressed={ht['compression_enabled']}")
         elif not results["errors"]:
-            print("[WARN]  未发现 hypertable")
+            logger.info("[WARN]  未发现 hypertable")
         for e in results["errors"]:
-            print(f"[FAIL] {e}")
+            logger.warning(f"[FAIL] {e}")
 
     else:
         parser.print_help()

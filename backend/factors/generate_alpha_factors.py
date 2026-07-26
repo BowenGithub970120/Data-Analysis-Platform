@@ -1,3 +1,6 @@
+﻿import logging
+logger = logging.getLogger(__name__)
+
 """
 批量生成 Alpha101/191 因子 .py 文件
 
@@ -17,7 +20,7 @@ import sys
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, PROJECT_ROOT)
 
-from backend.easyxt_core.alpha_factors.factor_metadata import ALL_FACTORS_METADATA
+from backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors.factor_metadata import ALL_FACTORS_METADATA
 
 # ── 已有 .py 文件的因子（alpha001-010），不覆盖 ──
 EXISTING = {
@@ -272,8 +275,8 @@ def generate_factor_file(factor_name: str, info: dict, dest_dir: str) -> str:
 import numpy as np
 import pandas as pd
 
-from backend.modules.factor_engine.generate import FactorBase
-from backend.modules.factor_engine.generate.formula_engine import FormulaEngine
+from backend.src.apps.strategies.infrastructure.factor_engine.generate import FactorBase
+from backend.src.apps.strategies.infrastructure.factor_engine.generate.formula_engine import FormulaEngine
 
 
 class {class_name}(FactorBase):
@@ -327,14 +330,14 @@ def main():
         except Exception as e:
             errors.append(f"{factor_name}: {e}")
 
-    print(f"生成: {generated} 个")
-    print(f"跳过(已有): {skipped} 个")
-    print(f"错误: {len(errors)} 个")
+    logger.info(f"生成: {generated} 个")
+    logger.info(f"跳过(已有): {skipped} 个")
+    logger.warning(f"错误: {len(errors)} 个")
     for err in errors:
-        print(f"  {err}")
+        logger.info(f"  {err}")
 
     # 验证：检查含三元/|| 的因子转换结果
-    print("\n=== 验证三元/|| 转换 ===")
+    logger.info("\n=== 验证三元/|| 转换 ===")
     ternary_factors = [
         "alpha001",
         "alpha007",
@@ -368,9 +371,9 @@ def main():
             has_pipe = "||" in converted
             status = "[FAIL]" if (has_ternary or has_pipe) else "[OK]"
             if has_ternary or has_pipe:
-                print(f"  {status} {fn}: still has {'?' if has_ternary else '||'} → {converted[:80]}")
+                logger.info(f"  {status} {fn}: still has {'?' if has_ternary else '||'} → {converted[:80]}")
             else:
-                print(f"  {status} {fn}: OK")
+                logger.info(f"  {status} {fn}: OK")
 
 
 if __name__ == "__main__":

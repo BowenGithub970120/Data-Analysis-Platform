@@ -1,7 +1,7 @@
 """
 基础数据 API — 仅保留参数校验 → 调用 service → 返回结果
 
-业务逻辑已移至 backend.services.system.base_data_service
+业务逻辑已移至 backend.src.apps.market_data.infrastructure.system.base_data_service
 """
 
 import logging
@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from backend.core.auth import get_current_user
-from backend.services.system.base_data_service import (
+from backend.src.apps.market_data.infrastructure.system.base_data_service import (
     GENERIC_TABLE_CONFIG,
     build_generic_records,
     get_bank_fee_info,
@@ -18,6 +18,7 @@ from backend.services.system.base_data_service import (
     get_customer_penalty_rate,
     get_db_connection,
     get_stats,
+    get_table_columns,
     safe_table_name,
     table_exists,
 )
@@ -83,6 +84,18 @@ async def save_base_data_item(request: SaveItemRequest):
         if not table_exists(cursor, table_name):
             raise HTTPException(status_code=404, detail=f"基础数据表不存在: {table_name}")
         data = request.data
+
+        # 列名白名单校验：只允许表中实际存在的列名
+        valid_columns = set(get_table_columns(cursor, table_name))
+        data_columns = set(data.keys())
+        invalid_columns = data_columns - valid_columns
+        if invalid_columns:
+            raise HTTPException(
+                status_code=400,
+                detail=f"无效的列名: {', '.join(sorted(invalid_columns))}。"
+                       f"允许的列名: {', '.join(sorted(valid_columns))}",
+            )
+
         if "id" in data and data["id"]:
             # 更新
             set_clause = ", ".join([f'"{k}" = ?' for k in data.keys() if k != "id"])

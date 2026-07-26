@@ -11,7 +11,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from backend.services.finance_metrics import (
+from backend.src.apps.backtest.infrastructure.finance_metrics import (
     calculate_finance_metrics,
     calculate_max_drawdown,
     calculate_profit_loss_ratio,

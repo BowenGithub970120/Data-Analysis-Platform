@@ -1,5 +1,12 @@
 """
 test_routers_boost.py — 综合路由覆盖率提升测试
+
+# ============================================================================
+# TODO(P2): 此文件超过 1000 行，建议拆分为多个独立测试文件
+#   拆分建议：按 TestClass 或功能模块拆分为独立文件
+#   例如：test_xxx_part1.py, test_xxx_part2.py 或 test_xxx_feature_a.py
+#   拆分后删除此注释。
+# ============================================================================
 ===============================================
 覆盖模块:
   - backend/routers/quant/   (comparison, paper_trade, backtrader, strategy, factor, strategy_version)
@@ -516,7 +523,7 @@ class TestStrategyRouter:
     @pytest.fixture
     def client(self, mock_user):
         from backend.routers.quant.strategy_router import router
-        from backend.services.strategy_service import get_strategy_service
+        from backend.src.apps.strategies.infrastructure.strategy_service import get_strategy_service
 
         mock_instance = MagicMock()
         app, c = _make_app(router, mock_user)
@@ -645,7 +652,7 @@ class TestFactorRouter:
     @pytest.fixture
     def client(self, mock_user):
         from backend.routers.quant.factor_router import router
-        from backend.services.factor_service import get_factor_service
+        from backend.src.apps.strategies.infrastructure.factor_service import get_factor_service
 
         mock_instance = MagicMock()
         app, c = _make_app(router, mock_user)
@@ -876,7 +883,7 @@ class TestBacktraderRouter:
     @pytest.fixture
     def client(self, mock_user):
         from backend.routers.quant.backtrader_router import router
-        from backend.services.backtest_service import get_backtest_service
+        from backend.src.apps.backtest.infrastructure.backtest_service import get_backtest_service
 
         mock_instance = MagicMock()
         app, c = _make_app(router, mock_user)
@@ -1338,7 +1345,7 @@ class TestMarketInsightRouter:
     @pytest.fixture
     def client(self, mock_user):
         from backend.routers.market.market_insight_router import router
-        from backend.services.market_insight_service import get_market_insight_service
+        from backend.src.apps.market_data.infrastructure.market_insight_service import get_market_insight_service
 
         mock_instance = MagicMock()
         app, c = _make_app(router, mock_user)
@@ -1347,7 +1354,7 @@ class TestMarketInsightRouter:
 
     def test_get_models(self, client):
         c, svc = client
-        with patch("backend.services.market_insight.registry.insight_registry") as reg:
+        with patch("backend.src.apps.market_insight.registry.insight_registry") as reg:
             reg.autodiscover = MagicMock()
             reg.list_models.return_value = []
             resp = c.get("/api/v1/market-insight/models")
@@ -1356,7 +1363,7 @@ class TestMarketInsightRouter:
 
     def test_get_model_schema(self, client):
         c, svc = client
-        with patch("backend.services.market_insight.registry.insight_registry") as reg:
+        with patch("backend.src.apps.market_insight.registry.insight_registry") as reg:
             reg.autodiscover = MagicMock()
             reg.get_schema.return_value = {"params": []}
             resp = c.get("/api/v1/market-insight/models/prophet/schema")
@@ -1364,7 +1371,7 @@ class TestMarketInsightRouter:
 
     def test_get_model_schema_not_found(self, client):
         c, svc = client
-        with patch("backend.services.market_insight.registry.insight_registry") as reg:
+        with patch("backend.src.apps.market_insight.registry.insight_registry") as reg:
             reg.autodiscover = MagicMock()
             reg.get_schema.side_effect = KeyError("not found")
             resp = c.get("/api/v1/market-insight/models/nonexistent/schema")
@@ -1588,16 +1595,6 @@ class TestArticleCrawlerRouter:
             resp = client.get("/api/v1/article-crawler/schedule/spiders")
             assert resp.status_code == 200
             assert resp.json()["code"] == 0
-
-    @pytest.mark.skip(reason="translate status moved to translate.py router")
-    def test_translate_status(self, client):
-        pass
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# beef crawl_router 测试 (mock DB)
-# ═══════════════════════════════════════════════════════════════════════════════
-
 
 @pytest.mark.skip(reason="beef 路由模块已重构，私有函数移至服务层")
 class TestBeefCrawlRouter:
@@ -2140,3 +2137,4 @@ class TestSafeApiHelper:
 
         with pytest.raises(CustomError):
             safe_api_call(raise_custom, reraise=(CustomError,))
+

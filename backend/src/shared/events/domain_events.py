@@ -1,3 +1,6 @@
+import logging
+logger = logging.getLogger(__name__)
+
 """跨上下文领域事件基类和事件总线"""
 
 from collections.abc import Callable
@@ -80,7 +83,7 @@ class EventBus:
                 handler(event)
             except Exception as e:
                 # 日志记录错误，但不中断其他处理器
-                print(f"Error handling event {type_name}: {e}")
+                logger.warning(f"Error handling event {type_name}: {e}")
 
     def publish_many(self, events: list[DomainEvent]) -> None:
         """批量发布事件"""

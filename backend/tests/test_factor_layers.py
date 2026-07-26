@@ -24,7 +24,7 @@ from backend.models.factor import (
     TearSheetRequest,
     UnifiedAnalysisRequest,
 )
-from backend.services.factor_service import FactorService, get_factor_service
+from backend.src.apps.strategies.infrastructure.factor_service import FactorService, get_factor_service
 
 # ── Model 层测试 ─────────────────────────────────────────────────────────────
 
@@ -194,12 +194,12 @@ class TestFactorService:
         """测试引擎状态（可用）"""
         service = FactorService()
 
-        with patch("backend.modules.alphalens_engine.AlphalensEngine") as mock_cls:
+        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine.AlphalensEngine") as mock_cls:
             mock_inst = MagicMock()
             mock_inst.available = True
             mock_cls.return_value = mock_inst
 
-            with patch("backend.modules.alphalens_engine._alphalens_available", True):
+            with patch("backend.src.apps.backtest.infrastructure.alphalens_engine._alphalens_available", True):
                 result = service.get_engine_status()
                 assert result["data"]["available"] is True
 
@@ -207,12 +207,12 @@ class TestFactorService:
         """测试引擎状态（不可用）"""
         service = FactorService()
 
-        with patch("backend.modules.alphalens_engine.AlphalensEngine") as mock_cls:
+        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine.AlphalensEngine") as mock_cls:
             mock_inst = MagicMock()
             mock_inst.available = False
             mock_cls.return_value = mock_inst
 
-            with patch("backend.modules.alphalens_engine._alphalens_available", False):
+            with patch("backend.src.apps.backtest.infrastructure.alphalens_engine._alphalens_available", False):
                 result = service.get_engine_status()
                 assert result["data"]["available"] is False
 
@@ -220,7 +220,7 @@ class TestFactorService:
         """测试生成演示数据"""
         service = FactorService()
 
-        with patch("backend.modules.alphalens_engine.get_alphalens_engine") as mock_get:
+        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine.get_alphalens_engine") as mock_get:
             mock_engine = MagicMock()
             mock_engine.available = True
             mock_engine.generate_demo_data.return_value = (
@@ -237,7 +237,7 @@ class TestFactorService:
         """测试演示数据生成（库不可用）"""
         service = FactorService()
 
-        with patch("backend.modules.alphalens_engine.get_alphalens_engine") as mock_get:
+        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine.get_alphalens_engine") as mock_get:
             mock_engine = MagicMock()
             mock_engine.available = False
             mock_get.return_value = mock_engine
@@ -249,7 +249,7 @@ class TestFactorService:
         """测试运行真实因子序列"""
         service = FactorService()
 
-        with patch("backend.services.factor_service.run_real_factor_series") as mock_run:
+        with patch.object(service, "run_real_factor_series") as mock_run:
             mock_run.return_value = {
                 "symbols": ["000001.SZ", "000002.SZ"],
                 "factor_name": "alpha001",
@@ -263,7 +263,7 @@ class TestFactorService:
         """测试运行 Tear Sheet"""
         service = FactorService()
 
-        with patch("backend.modules.alphalens_engine.get_alphalens_engine") as mock_get:
+        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine.get_alphalens_engine") as mock_get:
             mock_engine = MagicMock()
             mock_engine.run_full_tear_sheet.return_value = {"ic_summary": {}}
             mock_get.return_value = mock_engine
@@ -278,7 +278,7 @@ class TestFactorService:
         """测试运行单标的 Tear Sheet"""
         service = FactorService()
 
-        with patch("backend.services.factor_service.run_single_tear_sheet") as mock_run:
+        with patch.object(service, "run_single_tear_sheet") as mock_run:
             mock_run.return_value = {"symbol": "000001.SZ", "n_peers": 29}
             result = service.run_single_tear_sheet("000001.SZ", "1d", 250, "alpha001", 5, 5, [1, 5, 10], "akshare", 30)
             assert result["symbol"] == "000001.SZ"
@@ -287,7 +287,7 @@ class TestFactorService:
         """测试多因子组合分析"""
         service = FactorService()
 
-        with patch("backend.services.factor_service.run_multi_factor_analysis") as mock_run:
+        with patch.object(service, "run_multi_factor_analysis") as mock_run:
             mock_run.return_value = {"method": "equal", "factor_count": 2}
             result = service.run_multi_factor_analysis([], [], "equal", 5, [1, 5, 10], True, False, False)
             assert result["method"] == "equal"
@@ -296,7 +296,7 @@ class TestFactorService:
         """测试因子相关性分析"""
         service = FactorService()
 
-        with patch("backend.services.factor_service.run_correlation_analysis") as mock_run:
+        with patch.object(service, "run_correlation_analysis") as mock_run:
             mock_run.return_value = {"factor_ids": ["alpha001", "momentum"], "sample_size": 100}
             result = service.run_correlation_analysis([], "spearman")
             assert result["sample_size"] == 100
@@ -305,7 +305,7 @@ class TestFactorService:
         """测试 PDF 导出"""
         service = FactorService()
 
-        with patch("backend.services.factor_service.export_factor_pdf") as mock_export:
+        with patch.object(service, "export_factor_pdf") as mock_export:
             mock_export.return_value = {"pdf_base64": "abc123", "filename": "report.pdf"}
             result = service.export_factor_pdf("alpha001", "000001.SZ", "1d")
             assert result["filename"] == "report.pdf"

@@ -1,3 +1,6 @@
+import logging
+logger = logging.getLogger(__name__)
+
 """
 Alpha 因子注册表与动态加载器
 ============================
@@ -103,7 +106,7 @@ def get_factor_class(factor_name: str) -> type[AlphaFactorBase] | None:
     module_name, class_name = module_path.rsplit(".", 1)
 
     try:
-        full_module_path = f"backend.easyxt_core.alpha_factors.{module_name}"
+        full_module_path = f"backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors.{module_name}"
         module = __import__(full_module_path, fromlist=[class_name])
 
         factor_class = getattr(module, class_name)
@@ -335,35 +338,35 @@ __all__ = [
 # ==================== 测试代码 ====================
 
 if __name__ == "__main__":
-    print("=== Alpha 因子注册表测试 ===\n")
+    logger.info("=== Alpha 因子注册表测试 ===\n")
 
     # 1. 列出所有可用因子
-    print("可用因子列表:")
+    logger.info("可用因子列表:")
     factors = list_available_factors()
-    print(f"  共 {len(factors)} 个因子: {factors}\n")
+    logger.info(f"  共 {len(factors)} 个因子: {factors}\n")
 
     # 2. 检查因子可用性
-    print("检查因子可用性:")
-    print(f"  alpha001 可用: {is_factor_available('alpha001')}")
-    print(f"  alpha999 可用: {is_factor_available('alpha999')}\n")
+    logger.info("检查因子可用性:")
+    logger.info(f"  alpha001 可用: {is_factor_available('alpha001')}")
+    logger.info(f"  alpha999 可用: {is_factor_available('alpha999')}\n")
 
     # 3. 获取因子元数据
-    print("获取因子元数据:")
+    logger.info("获取因子元数据:")
     metadata = get_factor_metadata("alpha001")
     if metadata:
-        print(f"  {metadata}\n")
+        logger.info(f"  {metadata}\n")
 
     # 4. 获取所有因子元数据
-    print("获取所有因子元数据:")
+    logger.info("获取所有因子元数据:")
     all_metadata = get_all_factors_metadata()
-    print(f"  共 {len(all_metadata)} 个因子的元数据\n")
+    logger.info(f"  共 {len(all_metadata)} 个因子的元数据\n")
 
     # 5. 注册新因子
-    print("注册新因子:")
+    logger.info("注册新因子:")
     register_factor("test_alpha", "momentum.TestAlpha")
-    print(f"  注册后可用因子数: {len(list_available_factors())}\n")
+    logger.info(f"  注册后可用因子数: {len(list_available_factors())}\n")
 
-    print("=== 测试完成 ===")
+    logger.info("=== 测试完成 ===")
 
 
 # ==================== 动态注册 Alpha001-191 ====================

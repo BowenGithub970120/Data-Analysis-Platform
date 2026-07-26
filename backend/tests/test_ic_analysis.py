@@ -1,5 +1,5 @@
-"""
-测试 backend.modules.factor_engine.analysis — IC 分析器
+﻿"""
+测试 backend.src.apps.strategies.infrastructure.factor_engine.analysis — IC 分析器
 """
 
 from __future__ import annotations
@@ -8,9 +8,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from backend.modules.factor_engine.analysis.ic_analyzer import calc_ic_series, calc_ic_summary
-from backend.modules.factor_engine.analysis.ic_autocorr import _simple_acf, calc_ic_autocorrelation
-from backend.modules.factor_engine.analysis.ic_decay import calc_ic_decay, calc_pct_lag
+from backend.src.apps.strategies.infrastructure.factor_engine.analysis.ic_analyzer import calc_ic_series, calc_ic_summary
+from backend.src.apps.strategies.infrastructure.factor_engine.analysis.ic_autocorr import _simple_acf, calc_ic_autocorrelation
+from backend.src.apps.strategies.infrastructure.factor_engine.analysis.ic_decay import calc_ic_decay, calc_pct_lag
 
 
 @pytest.fixture

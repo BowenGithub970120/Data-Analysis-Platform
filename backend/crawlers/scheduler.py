@@ -39,7 +39,7 @@ _DEFAULT_WECHAT_ACCOUNTS = [
     "冻师傅牧和-徐帅",
     "冻师傅-查理",
     "蔡金素牧和牛羊肉",
-    "乔东强-牧伦食心食意18538070277",
+    "乔东强-牧伦食心食意185****0277",
 ]
 _DEFAULT_WECHAT_KEYWORDS = [
     "期货",
@@ -575,14 +575,17 @@ class CrawlerScheduler:
             macro_page_size = int(mm_cfg.get("page_size", 20) or 20)
             macro_category = mm_cfg.get("category") or [1, 2, 3, 4, 5, 6, 7, 8]
             for t in mm_cfg.get("schedule", ["09:30", "12:30", "15:30", "18:30"]):
-                schedule.every().day.at(t).do(
+                hour = int(t.split(":")[0])
+                random_minute = random.randint(0, 59)
+                random_time = f"{hour:02d}:{random_minute:02d}"
+                schedule.every().day.at(random_time).do(
                     self.start_mooket_macro_sync,
                     keyword=macro_keyword,
                     limit=macro_limit,
                     page_size=macro_page_size,
                     category=macro_category,
                 )
-                logger.info(f"牧集宏观数据定时任务: {t}")
+                logger.info(f"牧集宏观数据定时任务: {random_time}（原计划 {t}）")
 
     def start_schedule_thread(self):
         """启动定时任务后台线程"""

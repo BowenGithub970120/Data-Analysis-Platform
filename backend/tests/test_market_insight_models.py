@@ -13,8 +13,8 @@ import pandas as pd
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from backend.services.market_insight.constants import DEFAULT_RUNTIME_CONFIG, ModelResult
-from backend.services.market_insight.registry import insight_registry
+from backend.src.apps.market_insight.constants import DEFAULT_RUNTIME_CONFIG, ModelResult
+from backend.src.apps.market_insight.registry import insight_registry
 
 
 def _make_monthly_df(n: int = 48, base: float = 100.0) -> pd.DataFrame:
@@ -45,7 +45,7 @@ def _default_runtime() -> dict:
 
 class TestSafeLinearFit(unittest.TestCase):
     def test_basic_fit(self):
-        from backend.services.market_insight.models import _safe_linear_fit
+        from backend.src.apps.market_insight.models import _safe_linear_fit
 
         x = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
         y = np.array([2.0, 4.0, 6.0, 8.0, 10.0])
@@ -54,7 +54,7 @@ class TestSafeLinearFit(unittest.TestCase):
         self.assertAlmostEqual(coeffs[0], 0.0, places=5)
 
     def test_with_intercept(self):
-        from backend.services.market_insight.models import _safe_linear_fit
+        from backend.src.apps.market_insight.models import _safe_linear_fit
 
         x = np.array([1.0, 2.0, 3.0])
         y = np.array([3.0, 5.0, 7.0])
@@ -65,7 +65,7 @@ class TestSafeLinearFit(unittest.TestCase):
 
 class TestBuildFeatureDesign(unittest.TestCase):
     def test_basic(self):
-        from backend.services.market_insight.models import _build_feature_design
+        from backend.src.apps.market_insight.models import _build_feature_design
 
         df = _make_monthly_df(36)
         config = _default_runtime()
@@ -78,7 +78,7 @@ class TestBuildFeatureDesign(unittest.TestCase):
         self.assertIn("lag_1", feature_cols)
 
     def test_exclude_target_col(self):
-        from backend.services.market_insight.models import _build_feature_design
+        from backend.src.apps.market_insight.models import _build_feature_design
 
         df = _make_monthly_df(36)
         config = _default_runtime()
@@ -87,7 +87,7 @@ class TestBuildFeatureDesign(unittest.TestCase):
         self.assertNotIn("date", feature_cols)
 
     def test_with_arrive_column(self):
-        from backend.services.market_insight.models import _build_feature_design
+        from backend.src.apps.market_insight.models import _build_feature_design
 
         df = _make_monthly_df_with_arrive(36)
         config = _default_runtime()
@@ -95,7 +95,7 @@ class TestBuildFeatureDesign(unittest.TestCase):
         self.assertIn("arrive_lag_1", design_df.columns)
 
     def test_custom_lags_and_windows(self):
-        from backend.services.market_insight.models import _build_feature_design
+        from backend.src.apps.market_insight.models import _build_feature_design
 
         df = _make_monthly_df(36)
         config = _default_runtime()
@@ -108,7 +108,7 @@ class TestBuildFeatureDesign(unittest.TestCase):
         self.assertIn("rolling_mean_5", design_df.columns)
 
     def test_calendar_disabled(self):
-        from backend.services.market_insight.models import _build_feature_design
+        from backend.src.apps.market_insight.models import _build_feature_design
 
         df = _make_monthly_df(36)
         config = _default_runtime()
@@ -120,7 +120,7 @@ class TestBuildFeatureDesign(unittest.TestCase):
 
 class TestPredictWithCoeffs(unittest.TestCase):
     def test_basic(self):
-        from backend.services.market_insight.models import _predict_with_coeffs
+        from backend.src.apps.market_insight.models import _predict_with_coeffs
 
         coeffs = np.array([1.0, 2.0])
         row = pd.Series({"feature_a": 3.0})
@@ -128,7 +128,7 @@ class TestPredictWithCoeffs(unittest.TestCase):
         self.assertAlmostEqual(result, 7.0, places=5)
 
     def test_missing_feature_defaults_zero(self):
-        from backend.services.market_insight.models import _predict_with_coeffs
+        from backend.src.apps.market_insight.models import _predict_with_coeffs
 
         coeffs = np.array([1.0, 2.0])
         row = pd.Series({})
@@ -138,7 +138,7 @@ class TestPredictWithCoeffs(unittest.TestCase):
 
 class TestMakeNextFeatureRow(unittest.TestCase):
     def test_basic(self):
-        from backend.services.market_insight.models import _build_feature_design, _make_next_feature_row
+        from backend.src.apps.market_insight.models import _build_feature_design, _make_next_feature_row
 
         df = _make_monthly_df(36)
         config = _default_runtime()
@@ -200,7 +200,7 @@ class TestRegistryModelsBacktest(unittest.TestCase):
         self.assertTrue(result.diagnostics.get("uses_autoregression"))
 
     def test_autoregressive_lag(self):
-        from backend.services.market_insight.insight_models.autoregressive import AutoregressiveModel
+        from backend.src.apps.market_insight.insight_models.autoregressive import AutoregressiveModel
 
         df = _make_monthly_df(36)
         config = _default_runtime()
@@ -273,7 +273,7 @@ class TestHybridEnsembleBacktest(unittest.TestCase):
 
 class TestChooseCandidateModels(unittest.TestCase):
     def test_basic(self):
-        from backend.services.market_insight.models import choose_candidate_models
+        from backend.src.apps.market_insight.models import choose_candidate_models
 
         df = _make_monthly_df(36)
         config = _default_runtime()
@@ -282,7 +282,7 @@ class TestChooseCandidateModels(unittest.TestCase):
         self.assertIn("seasonal_naive", result)
 
     def test_with_enough_data(self):
-        from backend.services.market_insight.models import choose_candidate_models
+        from backend.src.apps.market_insight.models import choose_candidate_models
 
         df = _make_monthly_df(48)
         config = _default_runtime()
@@ -290,7 +290,7 @@ class TestChooseCandidateModels(unittest.TestCase):
         self.assertIn("feature_regression", result)
 
     def test_insufficient_data(self):
-        from backend.services.market_insight.models import choose_candidate_models
+        from backend.src.apps.market_insight.models import choose_candidate_models
 
         df = _make_monthly_df(10)
         config = _default_runtime()
@@ -301,7 +301,7 @@ class TestChooseCandidateModels(unittest.TestCase):
 
 class TestBuildModelRecommendations(unittest.TestCase):
     def test_basic(self):
-        from backend.services.market_insight.models import (
+        from backend.src.apps.market_insight.models import (
             build_model_recommendations,
             choose_candidate_models,
         )
@@ -316,7 +316,7 @@ class TestBuildModelRecommendations(unittest.TestCase):
         self.assertIn("priority", recs[0])
 
     def test_empty_series(self):
-        from backend.services.market_insight.models import build_model_recommendations
+        from backend.src.apps.market_insight.models import build_model_recommendations
 
         dates = pd.date_range("2024-01-01", periods=10, freq="MS")
         df = pd.DataFrame({"date": dates, "total_import": [np.nan] * 10})
@@ -325,7 +325,7 @@ class TestBuildModelRecommendations(unittest.TestCase):
         self.assertEqual(len(recs), 0)
 
     def test_sorted_by_priority(self):
-        from backend.services.market_insight.models import (
+        from backend.src.apps.market_insight.models import (
             build_model_recommendations,
             choose_candidate_models,
         )
@@ -340,7 +340,7 @@ class TestBuildModelRecommendations(unittest.TestCase):
 
 class TestChooseTotalModel(unittest.TestCase):
     def test_auto_mode(self):
-        from backend.services.market_insight.models import choose_total_model
+        from backend.src.apps.market_insight.models import choose_total_model
 
         df = _make_monthly_df(36)
         config = _default_runtime()
@@ -348,7 +348,7 @@ class TestChooseTotalModel(unittest.TestCase):
         self.assertIsInstance(selected, ModelResult)
 
     def test_specific_model(self):
-        from backend.services.market_insight.models import choose_total_model
+        from backend.src.apps.market_insight.models import choose_total_model
 
         df = _make_monthly_df(36)
         config = _default_runtime()
@@ -356,7 +356,7 @@ class TestChooseTotalModel(unittest.TestCase):
         self.assertEqual(selected.model_name, "季节性朴素")
 
     def test_recommended_mode(self):
-        from backend.services.market_insight.models import choose_total_model
+        from backend.src.apps.market_insight.models import choose_total_model
 
         df = _make_monthly_df(36)
         config = _default_runtime()
@@ -364,7 +364,7 @@ class TestChooseTotalModel(unittest.TestCase):
         self.assertEqual(recommended, recs[0]["value"])
 
     def test_invalid_model_raises(self):
-        from backend.services.market_insight.models import choose_total_model
+        from backend.src.apps.market_insight.models import choose_total_model
 
         df = _make_monthly_df(36)
         config = _default_runtime()
@@ -374,7 +374,7 @@ class TestChooseTotalModel(unittest.TestCase):
 
 class TestIterativeForecast(unittest.TestCase):
     def _run_forecast(self, model_key, horizon=3):
-        from backend.services.market_insight.models import (
+        from backend.src.apps.market_insight.models import (
             choose_candidate_models,
             iterative_forecast,
         )
@@ -400,7 +400,7 @@ class TestIterativeForecast(unittest.TestCase):
         self.assertEqual(len(forecasts), 1)
 
     def test_unknown_model_fallback(self):
-        from backend.services.market_insight.models import ModelResult, iterative_forecast
+        from backend.src.apps.market_insight.models import ModelResult, iterative_forecast
 
         df = _make_monthly_df(36)
         config = _default_runtime()

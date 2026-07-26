@@ -1,5 +1,5 @@
-"""
-测试 backend.modules.factor_engine.preprocess.neutralize — 因子中性化
+﻿"""
+测试 backend.src.apps.strategies.infrastructure.factor_engine.preprocess.neutralize — 因子中性化
 """
 
 from __future__ import annotations
@@ -27,14 +27,14 @@ def factor_df():
 
 class TestMarketValueNeutralization:
     def test_missing_date_column(self, factor_df):
-        from backend.modules.factor_engine.preprocess.neutralize import market_value_neutralization
+        from backend.src.apps.strategies.infrastructure.factor_engine.preprocess.neutralize import market_value_neutralization
 
         df_no_date = factor_df.drop(columns=["date"])
         result = market_value_neutralization(df_no_date, ["factor_x"])
         pd.testing.assert_frame_equal(result, df_no_date)
 
     def test_missing_market_cap_column(self, factor_df):
-        from backend.modules.factor_engine.preprocess.neutralize import market_value_neutralization
+        from backend.src.apps.strategies.infrastructure.factor_engine.preprocess.neutralize import market_value_neutralization
 
         df_no_mv = factor_df.drop(columns=["total_mv"])
         result = market_value_neutralization(df_no_mv, ["factor_x"])
@@ -43,14 +43,14 @@ class TestMarketValueNeutralization:
 
 class TestIndustryNeutralization:
     def test_missing_industry_column(self, factor_df):
-        from backend.modules.factor_engine.preprocess.neutralize import industry_neutralization
+        from backend.src.apps.strategies.infrastructure.factor_engine.preprocess.neutralize import industry_neutralization
 
         df_no_ind = factor_df.drop(columns=["industry"])
         result = industry_neutralization(df_no_ind, ["factor_x"])
         pd.testing.assert_frame_equal(result, df_no_ind)
 
     def test_missing_date_column(self, factor_df):
-        from backend.modules.factor_engine.preprocess.neutralize import industry_neutralization
+        from backend.src.apps.strategies.infrastructure.factor_engine.preprocess.neutralize import industry_neutralization
 
         df_no_date = factor_df.drop(columns=["date"])
         result = industry_neutralization(df_no_date, ["factor_x"])
@@ -59,19 +59,19 @@ class TestIndustryNeutralization:
 
 class TestBarraNeutralization:
     def test_empty_barra_factors_returns_df(self, factor_df):
-        from backend.modules.factor_engine.preprocess.neutralize import barra_neutralization
+        from backend.src.apps.strategies.infrastructure.factor_engine.preprocess.neutralize import barra_neutralization
 
         result = barra_neutralization(factor_df, ["factor_x"], barra_factor_cols=[])
         pd.testing.assert_frame_equal(result, factor_df)
 
     def test_none_barra_factors_returns_df(self, factor_df):
-        from backend.modules.factor_engine.preprocess.neutralize import barra_neutralization
+        from backend.src.apps.strategies.infrastructure.factor_engine.preprocess.neutralize import barra_neutralization
 
         result = barra_neutralization(factor_df, ["factor_x"])
         pd.testing.assert_frame_equal(result, factor_df)
 
     def test_missing_date_column(self, factor_df):
-        from backend.modules.factor_engine.preprocess.neutralize import barra_neutralization
+        from backend.src.apps.strategies.infrastructure.factor_engine.preprocess.neutralize import barra_neutralization
 
         df_no_date = factor_df.drop(columns=["date"])
         result = barra_neutralization(df_no_date, ["factor_x"], barra_factor_cols=["total_mv"])

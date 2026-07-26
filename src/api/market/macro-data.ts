@@ -1,4 +1,5 @@
 import { createRawApi } from '@/utils/http/api-base'
+import type { ApiResponse } from '@/types/api'
 
 const _raw = createRawApi('/api/v1/market-data/macro')
 
@@ -18,8 +19,7 @@ export interface MacroDataRecord {
   updated_at: string
 }
 
-export interface MacroDataResponse {
-  data: MacroDataRecord[]
+export interface MacroDataResponse extends ApiResponse<MacroDataRecord[]> {
   total: number
   page: number
   pageSize: number

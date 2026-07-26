@@ -5,7 +5,7 @@
 import { useSupabase } from '@/hooks'
 import { SUPABASE_CONFIG } from '@/config/supabase.config'
 import { createRawApi } from '@/utils/http/api-base'
-import { getAccessToken } from '@/services/auth/authService'
+import { getAccessToken } from '@/services/auth/auth-service'
 import { API_PREFIX } from '@/config/app.config'
 
 const { supabase, responseHandle } = useSupabase()

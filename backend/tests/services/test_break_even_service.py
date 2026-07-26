@@ -12,7 +12,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from backend.models.break_even import CalculationParams
-from backend.services.break_even_service import BreakEvenService, get_break_even_service
+from backend.src.apps.backtest.infrastructure.break_even_service import BreakEvenService, get_break_even_service
 
 # ── Fixtures ─────────────────────────────────────────────────────────────
 
@@ -197,19 +197,19 @@ class TestInitDb:
 
 class TestGetBreakEvenService:
     def test_returns_instance(self):
-        import backend.services.break_even_service as mod
+        import backend.src.apps.backtest.infrastructure.break_even_service as mod
 
         mod._break_even_service = None
-        with patch("backend.services.break_even_service.BreakEvenRepository"):
+        with patch("backend.src.apps.backtest.infrastructure.break_even_service.BreakEvenRepository"):
             s = get_break_even_service()
             assert isinstance(s, BreakEvenService)
         mod._break_even_service = None
 
     def test_singleton(self):
-        import backend.services.break_even_service as mod
+        import backend.src.apps.backtest.infrastructure.break_even_service as mod
 
         mod._break_even_service = None
-        with patch("backend.services.break_even_service.BreakEvenRepository"):
+        with patch("backend.src.apps.backtest.infrastructure.break_even_service.BreakEvenRepository"):
             s1 = get_break_even_service()
             s2 = get_break_even_service()
             assert s1 is s2

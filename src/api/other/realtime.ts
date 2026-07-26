@@ -5,6 +5,7 @@
  * 融合来源：backtrader_web-master realtime_data.py
  */
 import { authFetch } from '@/utils/http/auth-fetch'
+import type { ApiResponse } from '@/types/api'
 
 export interface TickData {
   symbol: string
@@ -28,12 +29,13 @@ export interface KlineTick {
   volume: number
 }
 
-export interface HistoricalDataResponse {
+export interface HistoricalDataResponse extends ApiResponse<{
   symbol: string
   frequency: string
   start_date: string
   end_date: string
   ticks: KlineTick[]
+}> {
   total: number
 }
 

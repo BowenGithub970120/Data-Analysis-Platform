@@ -112,11 +112,5 @@
 
   defineProps<Props>()
 
-  defineEmits<{
-    'open-create-dialog': []
-    'toggle-rule': [row: AlertRule]
-    'open-edit-dialog': [row: AlertRule]
-    'open-test-dialog': [row: AlertRule]
-    'delete-rule': [id: string]
-  }>()
+  defineEmits(['open-create-dialog', 'toggle-rule', 'open-edit-dialog', 'open-test-dialog', 'delete-rule'])
 </script>

@@ -1,7 +1,7 @@
 """USDA FAS PS&D 独立数据库模块。
 
 存储全球供需平衡表原始数据,前端实时计算派生指标。
-路径: backend/database/data/global_psd.db (通过 settings.DB_PATH_GLOBAL_PSD 配置)
+路径: data/app/global_psd.db (通过 settings.DB_PATH_GLOBAL_PSD 配置)
 
 表结构:
 - psd_countries: 11 国元数据(iso_code / name_zh / name_en / region / is_eu / psd_code)

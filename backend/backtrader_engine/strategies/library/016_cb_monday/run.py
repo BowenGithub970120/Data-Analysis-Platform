@@ -20,43 +20,12 @@ from strategy_cb_monday import ConvertibleBondFridayRotationStrategy, ExtendPand
 BASE_DIR = Path(__file__).resolve().parent
 
 
-def load_config(config_file: str = "config.yaml") -> dict[str, Any]:
-    """Load strategy configuration from YAML file.
 
-    Args:
-        config_file: Path to the configuration file.
+import sys
 
-    Returns:
-        Dictionary containing configuration parameters.
-    """
-    config_path = BASE_DIR / config_file
-    with open(config_path, 'r', encoding='utf-8') as f:
-        config = yaml.safe_load(f)
-    return config
-
-
-def resolve_data_path(filename: str) -> Path:
-    """Locate data files based on the script directory to avoid relative path failures."""
-    search_paths = [
-        BASE_DIR / "datas" / filename,
-        BASE_DIR.parent / "datas" / filename,
-        BASE_DIR.parent.parent / "datas" / filename,  # Project root directorydatas
-        BASE_DIR.parent.parent / "tests" / "datas" / filename,
-        BASE_DIR / filename,
-        BASE_DIR.parent / filename,
-        BASE_DIR.parent.parent / filename,
-    ]
-
-    data_dir = os.environ.get("BACKTRADER_DATA_DIR")
-    if data_dir:
-        search_paths.append(Path(data_dir) / filename)
-
-    for candidate in search_paths:
-        if candidate.exists():
-            return candidate
-
-    raise FileNotFoundError(f"Data file not found: {filename}")
-
+# Shared utilities (replaces ~100 lines of boilerplate)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from _shared import load_config, resolve_data_path, add_standard_analyzers, add_trade_logger, run_and_report
 
 def clean_bond_data_with_premium():
     """Clean convertible bond data and return a dictionary of DataFrames with premium rates."""
@@ -133,60 +102,19 @@ def run():
 
                        hold_num=params.get('hold_num', 3))
 
-    # Add analyzers
-    cerebro.addanalyzer(bt.analyzers.TotalValue, _name="my_value")
-    cerebro.addanalyzer(bt.analyzers.SharpeRatio, _name="my_sharpe")
-    cerebro.addanalyzer(bt.analyzers.Returns, _name="my_returns")
-    cerebro.addanalyzer(bt.analyzers.DrawDown, _name="my_drawdown")
-    cerebro.addanalyzer(bt.analyzers.TradeAnalyzer, _name="my_trade_analyzer")
-    # Logging configuration
-    log_dir = os.path.join(os.path.dirname(__file__), 'logs')
-    cerebro.addobserver(
-        bt.observers.TradeLogger,
-        log_orders=True,
-        log_trades=True,
-        log_positions=True,
-        log_data=True,
-        log_indicators=True,       # Include strategy indicators in data log
-        log_dir=log_dir,
-        log_file_enabled=True,
-        file_format='log',         # Default log (tab-separated), 'csv' also available
-        # MySQL disabled by default - uncomment to enable
-        # mysql_enabled=True,
-        # mysql_host='localhost',
-        # mysql_port=3306,
-        # mysql_user='root',
-        # mysql_password='your_password',
-        # mysql_database='backtrder_web',
-        # mysql_table_prefix='bt',
-    )
+    add_standard_analyzers(cerebro, prefix="my_", add_total_value=True)
+    add_trade_logger(cerebro)
 
     # Run backtest
-    print("\nStarting backtest...")
-    results = cerebro.run()
 
-    # Get results
-    strat = results[0]
-    sharpe_ratio = strat.analyzers.my_sharpe.get_analysis().get("sharperatio")
-    annual_return = strat.analyzers.my_returns.get_analysis().get("rnorm")
-    max_drawdown = strat.analyzers.my_drawdown.get_analysis()["max"]["drawdown"] / 100
-    trade_analysis = strat.analyzers.my_trade_analyzer.get_analysis()
-    total_trades = trade_analysis.get("total", {}).get("total", 0)
-    final_value = cerebro.broker.getvalue()
-
-    # Print results
-    print("\n" + "=" * 50)
-    print("Convertible Bond Friday Rotation Strategy Backtest Results:")
-    print(f"  bar_num: {strat.bar_num}")
-    print(f"  buy_count: {strat.buy_count}")
-    print(f"  sell_count: {strat.sell_count}")
-    print(f"  sharpe_ratio: {sharpe_ratio}")
-    print(f"  annual_return: {annual_return}")
-    print(f"  max_drawdown: {max_drawdown}")
-    print(f"  total_trades: {total_trades}")
-    print(f"  final_value: {final_value}")
-    print("=" * 50)
-
+    # Run backtest and get results
+    results = run_and_report(cerebro, prefix="my_", rnorm_key="rnorm")
+    strat = results["strat"]
+    sharpe_ratio = results["sharpe_ratio"]
+    annual_return = results["annual_return"]
+    max_drawdown = results["max_drawdown"]
+    total_trades = results["total_trades"]
+    final_value = results["final_value"]
     # Assert test results (exact values from original test)
     assert strat.bar_num == 1885, f"Expected bar_num=1885, got {strat.bar_num}"
     assert strat.buy_count == 1119, f"Expected buy_count=1119, got {strat.buy_count}"

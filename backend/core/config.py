@@ -27,7 +27,15 @@ from sqlalchemy.engine import URL
 # ═══════════════════════════════════════════════════════════════════════════════
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]
-_DATABASE_DIR = _PROJECT_ROOT / "database" / "data"
+
+# 数据库目录分层（阶段三：物理重组完成）
+_DATABASE_DIR_APP = _PROJECT_ROOT / "data" / "app"                     # 应用业务数据库
+_DATABASE_DIR_CRAWLER = _PROJECT_ROOT / "data" / "crawler"             # 爬虫原始数据
+_DATABASE_DIR_CATTLE_GLOBAL = _PROJECT_ROOT / "data" / "cattle_global"  # 全球活牛数据源
+_DATABASE_DIR_SCHEDULER = _PROJECT_ROOT / "data" / "scheduler"         # 调度器数据
+
+# 向后兼容别名（阶段二过渡期使用）
+_DATABASE_DIR = _DATABASE_DIR_APP
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # CORS 默认值
@@ -195,9 +203,28 @@ class _Settings(BaseSettings):
     DATABASE_POOL_RECYCLE: int = Field(default=3600, ge=60, description="连接复用超时（秒）")
 
     # ━━━ 数据库路径 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    # 分层数据库目录（阶段二新增，阶段三物理重组时修改 default_factory 即可）
+    DB_DIR_APP: Path = Field(
+        default_factory=lambda: _DATABASE_DIR_APP,
+        description="应用业务数据库目录",
+    )
+    DB_DIR_CRAWLER: Path = Field(
+        default_factory=lambda: _DATABASE_DIR_CRAWLER,
+        description="爬虫原始数据目录",
+    )
+    DB_DIR_CATTLE_GLOBAL: Path = Field(
+        default_factory=lambda: _DATABASE_DIR_CATTLE_GLOBAL,
+        description="全球活牛数据源目录",
+    )
+    DB_DIR_SCHEDULER: Path = Field(
+        default_factory=lambda: _DATABASE_DIR_SCHEDULER,
+        description="调度器数据目录",
+    )
+
+    # 向后兼容别名（阶段二过渡期，指向 DB_DIR_APP）
     DB_DIR: Path = Field(
-        default_factory=lambda: _DATABASE_DIR,
-        description="数据库文件目录",
+        default_factory=lambda: _DATABASE_DIR_APP,
+        description="数据库文件目录（向后兼容，等同于 DB_DIR_APP）",
     )
 
     # 旧数据库路径属性（向后兼容，供迁移模块使用）
@@ -223,11 +250,19 @@ class _Settings(BaseSettings):
 
     @property
     def DB_PATH_ROUJIAOSUO(self) -> Path:
-        return self.DB_DIR / "roujiaosuo_products.db"
+        return self.DB_DIR_CRAWLER / "roujiaosuo_products.db"
 
     @property
     def DB_PATH_BEEF_CATTLE(self) -> Path:
-        return self.DB_DIR / "beef_cattle.db"
+        return self.DB_DIR_CRAWLER / "beef_cattle_articles.db"
+
+    @property
+    def DB_PATH_BEEFTOCHINA(self) -> Path:
+        return self.DB_DIR_CRAWLER / "beeftochina_prices.db"
+
+    @property
+    def DB_PATH_MOOKET(self) -> Path:
+        return self.DB_DIR_CRAWLER / "mooket_products.db"
 
     @property
     def DB_PATH_CUSTOMER(self) -> Path:
@@ -249,13 +284,13 @@ class _Settings(BaseSettings):
     @property
     def DB_PATH_CATTLE_GLOBAL(self) -> Path:
         """Cattle Global 统一数据库（DDD 重构后的主 DB）。"""
-        return self.DB_DIR / "cattle_global.db"
+        return self.DB_DIR_CATTLE_GLOBAL / "cattle_global.db"
 
     @property
     def DB_PATH_GLOBAL_PSD(self) -> Path:
         """全球供需平衡表独立数据库（USDA FAS PS&D 原始数据 2026-07-11）。
 
-        路径: backend/database/data/global_psd.db
+        路径: data/app/global_psd.db
         表: psd_countries / psd_commodities / psd_raw / psd_pull_log
         设计原则: 仅保存原始数据,所有派生指标(自给率/YoY/校验)由前端实时计算。
         """
@@ -265,7 +300,7 @@ class _Settings(BaseSettings):
     def DB_PATH_SHIPPING_FREIGHT(self) -> Path:
         """海运运价模块独立数据库。
 
-        路径: backend/database/data/shipping_freight.db
+        路径: data/app/shipping_freight.db
         表: shipping_routes / shipping_prices / shipping_crawl_logs
         存储全球海运运价指数数据（CICFI/XSIC/FBX/WCI/SEARATES/BDI）。
         """
@@ -273,8 +308,11 @@ class _Settings(BaseSettings):
 
     @property
     def CATTLE_GLOBAL_SOURCE_DIR(self) -> Path:
-        """14 个源 SQLite 数据库所在目录（迁移/反射时读取）。"""
-        return _PROJECT_ROOT / "data" / "cattle_global"
+        """14 个源 SQLite 数据库所在目录（迁移/反射时读取）。
+
+        等同于 DB_DIR_CATTLE_GLOBAL，保留此属性以兼容旧代码。
+        """
+        return self.DB_DIR_CATTLE_GLOBAL
 
     # 各数据源的独立 DB 路径（反射/迁移用）
     @property
@@ -506,8 +544,11 @@ class _Settings(BaseSettings):
         return self.DB_DIR / filename
 
     def ensure_db_dir(self) -> None:
-        """确保数据库目录存在。"""
-        self.DB_DIR.mkdir(parents=True, exist_ok=True)
+        """确保所有数据库目录存在。"""
+        self.DB_DIR_APP.mkdir(parents=True, exist_ok=True)
+        self.DB_DIR_CRAWLER.mkdir(parents=True, exist_ok=True)
+        self.DB_DIR_CATTLE_GLOBAL.mkdir(parents=True, exist_ok=True)
+        self.DB_DIR_SCHEDULER.mkdir(parents=True, exist_ok=True)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

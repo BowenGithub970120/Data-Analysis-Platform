@@ -2,7 +2,7 @@
 模拟交易 ORM Models
 ===================
 对应原表 quant_paper_accounts / quant_paper_orders / quant_paper_positions
-（database/data/quant_paper.db）
+（已迁移至 data/app/unified.db）
 """
 
 from sqlalchemy import (

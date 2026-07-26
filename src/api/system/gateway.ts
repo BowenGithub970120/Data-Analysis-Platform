@@ -5,6 +5,7 @@
  */
 
 import { authFetch } from '@/utils/http/auth-fetch'
+import type { ApiResponse } from '@/types/api'
 
 const GATEWAY_ENGINE_UNAVAILABLE_MESSAGE = '服务端明确提示引擎不可用'
 
@@ -29,7 +30,7 @@ export interface GatewayHealthInfo {
   recent_errors?: Array<{ source?: string; message: string }>
 }
 
-export interface GatewayHealthResponse {
+export interface GatewayHealthResponse extends ApiResponse<GatewayHealthInfo[]> {
   gateways: GatewayHealthInfo[]
 }
 
@@ -74,9 +75,7 @@ export interface RiskParams {
   daily_pnl_date?: string
 }
 
-export interface RiskParamsResponse {
-  data: RiskParams
-}
+export interface RiskParamsResponse extends ApiResponse<RiskParams> {}
 
 function normalizeGatewayErrorMessage(message: string, status: number) {
   if (status === 503) {

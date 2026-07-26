@@ -5,30 +5,30 @@ repos:
   - repo: local
     hooks:
       - id: architecture-check
-        name: "Architecture Compliance Check"
-        description: "Check DDD architecture compliance"
+        name: 'Architecture Compliance Check'
+        description: 'Check DDD architecture compliance'
         entry: python scripts/architecture_check.py --all
         language: system
         pass_filenames: false
         always_run: true
-        
+
       - id: ruff-check
-        name: "Ruff Linter"
-        description: "Run ruff linter"
+        name: 'Ruff Linter'
+        description: 'Run ruff linter'
         entry: python -m ruff check .
         language: system
         pass_filenames: false
 
       - id: ruff-format
-        name: "Ruff Formatter"
-        description: "Check code formatting"
+        name: 'Ruff Formatter'
+        description: 'Check code formatting'
         entry: python -m ruff format --check .
         language: system
         pass_filenames: false
 
       - id: pytest
-        name: "Pytest (mapped files)"
-        description: "Run pytest on files mapped from staged changes"
+        name: 'Pytest (mapped files)'
+        description: 'Run pytest on files mapped from staged changes'
         entry: python backend/scripts/precommit_test_mapper.py
         language: system
         pass_filenames: false
@@ -37,16 +37,16 @@ repos:
       # ── 安全扫描钩子 ──────────────────────────────────────────────
       # 防止硬编码私钥、API Key、Token 等凭据提交到仓库
       - id: detect-private-key
-        name: "Detect Private Keys"
-        description: "Scan staged files for hardcoded private keys (RSA/DSA/EC/SSH/PGP)"
+        name: 'Detect Private Keys'
+        description: 'Scan staged files for hardcoded private keys (RSA/DSA/EC/SSH/PGP)'
         entry: python scripts/detect_private_keys.py
         language: system
         pass_filenames: true
 
       # 防止提交超大文件（>5MB），避免仓库膨胀
       - id: check-added-large-files
-        name: "Check Added Large Files"
-        description: "Prevent files larger than 5MB from being committed"
+        name: 'Check Added Large Files'
+        description: 'Prevent files larger than 5MB from being committed'
         entry: python scripts/check_large_files.py
         language: system
         pass_filenames: true

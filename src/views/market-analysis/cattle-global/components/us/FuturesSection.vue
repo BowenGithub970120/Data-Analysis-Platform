@@ -52,7 +52,7 @@
 <script setup lang="ts">
   import { onMounted } from 'vue'
   import { useFuturesCharts } from '@/views/market-analysis/cattle-global/composables/use-futures-charts'
-  import { getSymbolName } from '@/utils/cattle-global/futuresFormatter'
+  import { getSymbolName } from '@/utils/cattle-global/futures-formatter'
   import FuturesKlineChart from './FuturesKlineChart.vue'
   import FuturesSpreadChart from './FuturesSpreadChart.vue'
 

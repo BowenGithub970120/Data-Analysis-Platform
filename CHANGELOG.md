@@ -58,7 +58,7 @@ All notable changes to the ART Data Analysis Platform.
 **后端 / 工程化**
 - Alembic 初始迁移 9ab62dacebdb（31 表）— 见 `docs/PHASE_8_SUMMARY`（commit 历史反映）
 - TimescaleDB hypertable + 压缩 + 保留策略 + `docker-compose.yml`（`timescaledb_setup.py`）
-- Prometheus 指标（`doc(TROUBLESHOOTING)` 中引用 `alertmanager.yml` / `locustfile.py`）
+- Prometheus 指标（`docs/troubleshooting.md` 中引用 `alertmanager.yml` / `locustfile.py`）
 - Dependabot + `deploy.yml` 持续部署流水线
 - Pre-commit hook 调整：pytest `-x -q` 快速失败 (`bef263c`)
 
@@ -211,7 +211,7 @@ All notable changes to the ART Data Analysis Platform.
 ### Documentation
 
 - 架构评审设计文档（2026-07-03）(`3f1bacf`)
-- `docs/TROUBLESHOOTING.md`（本次新增）
+- `docs/troubleshooting.md`（本次新增）
 - README 安装步骤 3 处致命错误修正（本次）
 - CHANGELOG 8 个月冻结恢复（本次）
 

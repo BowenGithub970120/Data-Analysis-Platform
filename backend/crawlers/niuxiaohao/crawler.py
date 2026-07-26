@@ -6,11 +6,17 @@
 爬取模式: 游客模式（手机号 18800000000 / 密码 123456）
 厂号清洗: 按产地对照 CIFER 注册表规范化，自动提取品牌，多厂号拆行
 """
+import logging
+logger = logging.getLogger(__name__)
+
 
 import hashlib
 import json
 import logging
+import os
 import re
+
+from backend.core.masking import mask_phone
 import sqlite3
 import sys
 from datetime import datetime
@@ -37,9 +43,11 @@ MAX_NIUXIAOHAO_REQUESTS = 60
 BASE_URL = "https://mini.cokuai.com/api"
 WECHAT_APP_ID = "wx4b773f859b1e84ad"
 
+from backend.core.config import settings
+
 # 项目根目录（backend/crawlers/niuxiaohao/ → backend/crawlers/ → backend/ → 项目根）
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent
-DATA_DIR = _PROJECT_ROOT / "database" / "data"
+DATA_DIR = settings.DB_DIR_APP
 LOG_DIR = Path(__file__).resolve().parent / "logs"
 CHECKPOINT_DIR = Path(__file__).resolve().parent / "checkpoints"
 
@@ -49,11 +57,19 @@ DB_PATH = DATA_DIR / "market_prices.db"
 WECHAT_OA_DB = DATA_DIR / "wechat_oa.db"
 
 # 账号池（游客账号列表 — 按需添加/禁用）
+# 凭据从环境变量读取，禁止硬编码到源码
+_NIUXIAOHAO_PHONE = os.environ.get("NIUXIAOHAO_PHONE", "")
+_NIUXIAOHAO_PASSWORD = os.environ.get("NIUXIAOHAO_PASSWORD", "")
+
+if not _NIUXIAOHAO_PHONE or not _NIUXIAOHAO_PASSWORD:
+    logger.warning("环境变量 NIUXIAOHAO_PHONE 或 NIUXIAOHAO_PASSWORD 未设置，牛小号爬虫将无可用账号")
+
 _ACCOUNT_POOL = AccountPool(
     [
-        {"phone": "18800000000", "password": "123456"},  # 主号（当前被封禁）
-        # 新增账号格式: {"phone": "139XXXXXXXX", "password": "123456"}
+        {"phone": _NIUXIAOHAO_PHONE, "password": _NIUXIAOHAO_PASSWORD},
     ]
+    if _NIUXIAOHAO_PHONE and _NIUXIAOHAO_PASSWORD
+    else []
 )
 
 PAGE_SIZE = 20
@@ -300,21 +316,21 @@ class NiuxiaohaoCrawler:
         for attempt in range(max_attempts):
             acc = _ACCOUNT_POOL.next()
             if acc is None:
-                print("[FATAL] 账号池无可用账号")
+                logger.info("[FATAL] 账号池无可用账号")
                 return False
-            print(f"  尝试账号: {acc['phone']} (第 {attempt + 1}/{max_attempts} 次)")
+            logger.info(f"  尝试账号: {mask_phone(acc['phone'])} (第 {attempt + 1}/{max_attempts} 次)")
             ok, result = self._anti_sess.login_guest(BASE_URL, acc["phone"], acc["password"])
             if ok:
                 self.token = result  # token
                 self._current_account = acc
-                print(f"[OK] 游客登录成功 ({acc['phone']})")
+                logger.info(f"[OK] 游客登录成功 ({mask_phone(acc['phone'])})")
                 return True
             # 判断是封禁还是其他错误
             if "封禁" in str(result):
                 _ACCOUNT_POOL.mark_banned(acc)
-                print(f"  账号 {acc['phone']} 已封禁，标记跳过")
+                logger.info(f"  账号 {mask_phone(acc['phone'])} 已封禁，标记跳过")
             else:
-                print(f"  登录失败: {result}")
+                logger.warning(f"  登录失败: {result}")
         return False
 
     # ---- API 请求 ----
@@ -326,11 +342,11 @@ class NiuxiaohaoCrawler:
             return None
         # 预算耗尽哨兵
         if resp is _BUDGET_EXHAUSTED:
-            print("  [BUDGET] 请求预算已耗尽，提前返回")
+            logger.info("  [BUDGET] 请求预算已耗尽，提前返回")
             return None
         if resp.status_code in (401, 403, 423):
             code_or_status = resp.status_code
-            print(f"  {code_or_status} 未授权/被拒绝")
+            logger.info(f"  {code_or_status} 未授权/被拒绝")
             if resp.status_code == 401:
                 # Token 过期 → 尝试换号重登
                 if self._current_account:
@@ -381,7 +397,7 @@ class NiuxiaohaoCrawler:
                 all_subcats.append(sub)
         if not all_subcats:
             return self._fetch_offers_paginated(category="", max_records=max_records)
-        print(f"  共 {len(self.categories)} 个一级分类，{len(all_subcats)} 个子分类")
+        logger.info(f"  共 {len(self.categories)} 个一级分类，{len(all_subcats)} 个子分类")
 
         checkpoint_file = CHECKPOINT_DIR / "checkpoint.json"
         seen_ids = set()
@@ -393,25 +409,25 @@ class NiuxiaohaoCrawler:
                 seen_ids = set(ck.get("ids", []))
                 all_items = ck.get("items", [])
                 start_idx = ck.get("idx", 0)
-                print(f"  从断点恢复: 已有 {len(all_items)} 条，从第 {start_idx + 1} 个分类继续")
+                logger.info(f"  从断点恢复: 已有 {len(all_items)} 条，从第 {start_idx + 1} 个分类继续")
             except Exception as e:
-                print(f"  断点加载失败: {e}")
+                logger.warning(f"  断点加载失败: {e}")
 
         # 预算提示（单爬虫已配 MAX_NIUXIAOHAO_REQUESTS 时不影响此打印）
         if RequestBudget.total() > 0:
-            print(f"  任务总预算: {RequestBudget.total()}（本次任务）")
+            logger.info(f"  任务总预算: {RequestBudget.total()}（本次任务）")
 
         for i in range(start_idx, len(all_subcats)):
             if self.stop_flag:
-                print("[INFO] 收到停止信号，中断爬取...")
+                logger.info("[INFO] 收到停止信号，中断爬取...")
                 break
             if max_records > 0 and len(all_items) >= max_records:
-                print(f"  [INFO] 已达到最大记录数 {max_records}，停止遍历子分类")
+                logger.info(f"  [INFO] 已达到最大记录数 {max_records}，停止遍历子分类")
                 all_items = all_items[:max_records]
                 break
             # === 任务级预算检查 ===
             if RequestBudget.total() > 0 and RequestBudget.remaining() <= 0:
-                print(f"  [BUDGET] 请求预算已耗尽 ({RequestBudget.used()}/{RequestBudget.total()})，停止遍历")
+                logger.info(f"  [BUDGET] 请求预算已耗尽 ({RequestBudget.used()}/{RequestBudget.total()})，停止遍历")
                 break
             subcat = all_subcats[i]
             cat_items = self._fetch_offers_paginated(
@@ -435,7 +451,7 @@ class NiuxiaohaoCrawler:
             used = RequestBudget.used()
             total = RequestBudget.total()
             budget_tag = f" | 预算 {used}/{total}" if total > 0 else ""
-            print(f"  [{i + 1}/{len(all_subcats)}] {subcat}: +{new_count} 新 → 累计 {len(all_items)}{eta}{budget_tag}")
+            logger.info(f"  [{i + 1}/{len(all_subcats)}] {subcat}: +{new_count} 新 → 累计 {len(all_items)}{eta}{budget_tag}")
             checkpoint_file.write_text(
                 json.dumps({"ids": list(seen_ids), "items": all_items, "idx": i + 1}, ensure_ascii=False),
                 encoding="utf-8",
@@ -447,7 +463,7 @@ class NiuxiaohaoCrawler:
 
         if checkpoint_file.exists():
             checkpoint_file.unlink()
-        print(f"[OK] 遍历 {len(all_subcats)} 个子分类，共获取 {len(all_items)} 条（去重后）")
+        logger.info(f"[OK] 遍历 {len(all_subcats)} 个子分类，共获取 {len(all_items)} 条（去重后）")
         return all_items
 
     def _fetch_offers_paginated(
@@ -466,7 +482,7 @@ class NiuxiaohaoCrawler:
             # === 单分类翻页上限（防风控） ===
             if max_pages > 0 and page > max_pages:
                 if not quiet:
-                    print(f"  [LIMIT] 子分类 {category} 已达 max_pages={max_pages}")
+                    logger.info(f"  [LIMIT] 子分类 {category} 已达 max_pages={max_pages}")
                 break
             data = self.fetch_offers(page=page, size=PAGE_SIZE, category=category)
             if data is None:
@@ -680,7 +696,7 @@ class NiuxiaohaoCrawler:
                 continue
             filtered.append(item)
         if dropped_unparseable:
-            print(f"  日期过滤: 丢弃 {dropped_unparseable} 条无法解析日期的记录")
+            logger.info(f"  日期过滤: 丢弃 {dropped_unparseable} 条无法解析日期的记录")
         return filtered
 
     def process_offers(self, offers: list[dict]) -> tuple[list[dict], list[dict]]:
@@ -696,7 +712,7 @@ class NiuxiaohaoCrawler:
 
         for item in offers:
             if self.stop_flag:
-                print("[INFO] 收到停止信号，中断解析...")
+                logger.info("[INFO] 收到停止信号，中断解析...")
                 break
             try:
                 rows = self.parse_offer(item)
@@ -725,16 +741,16 @@ class NiuxiaohaoCrawler:
 
                     market_rows.append(row)
             except Exception as e:
-                print(f"  [WARN] 解析失败: {e}")
+                logger.warning(f"  [WARN] 解析失败: {e}")
 
         if sk_drop:
-            print(f"  已丢弃 {sk_drop} 条 (price=0)")
+            logger.info(f"  已丢弃 {sk_drop} 条 (price=0)")
         if sk_fn:
-            print(f"  已过滤 {sk_fn} 条厂号为空/0")
+            logger.info(f"  已过滤 {sk_fn} 条厂号为空/0")
         if sk_country:
-            print(f"  已过滤 {sk_country} 条产地为空")
+            logger.info(f"  已过滤 {sk_country} 条产地为空")
         if wechat_rows:
-            print(f"  已路由 {len(wechat_rows)} 条 → wechat_oa (匹配标准厂号失败)")
+            logger.warning(f"  已路由 {len(wechat_rows)} 条 → wechat_oa (匹配标准厂号失败)")
 
         return market_rows, wechat_rows
 
@@ -742,7 +758,7 @@ class NiuxiaohaoCrawler:
     @staticmethod
     def _log(msg: str):
         logger.info(msg)
-        print(msg)
+        logger.info(msg)
 
     def _init_db(self):
         """确保 market_prices.db 中的 products 和 prices 表存在（幂等）"""
@@ -1052,32 +1068,32 @@ class NiuxiaohaoCrawler:
         return inserted
 
     def run(self) -> dict:
-        print("=" * 60)
-        print("牛小号 牛肉报盘爬虫 (小程序API)")
-        print(f"启动: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
-        print(f"数据来源: {DATA_SOURCE}")
-        print("=" * 60)
+        logger.info("=" * 60)
+        logger.info("牛小号 牛肉报盘爬虫 (小程序API)")
+        logger.info(f"启动: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+        logger.info(f"数据来源: {DATA_SOURCE}")
+        logger.info("=" * 60)
         if self.stop_flag:
-            print("[INFO] 启动前收到停止信号，取消运行")
+            logger.info("[INFO] 启动前收到停止信号，取消运行")
             return {"success": True, "total": 0, "stopped": True}
-        print("[1/4] 游客登录...")
+        logger.info("[1/4] 游客登录...")
         sys.stdout.flush()
         if not self.login_as_guest():
             msg = "[FATAL] 无法登录"
-            print(msg)
+            logger.info(msg)
             sys.stdout.flush()
             return {"success": False, "error": msg}
-        print("[2/4] 获取分类...")
+        logger.info("[2/4] 获取分类...")
         sys.stdout.flush()
         self.fetch_categories()
-        print(f"  分类数: {len(self.categories)}")
+        logger.info(f"  分类数: {len(self.categories)}")
         sys.stdout.flush()
-        print(f"[3/4] 获取报盘 (max_records={self.max_records or '不限制'})...")
+        logger.info(f"[3/4] 获取报盘 (max_records={self.max_records or '不限制'})...")
         sys.stdout.flush()
         offers = self.fetch_all_offers(max_records=self.max_records)
         if not offers:
             msg = "[WARN] 无数据"
-            print(msg)
+            logger.info(msg)
             sys.stdout.flush()
             return {"success": True, "total": 0}
 
@@ -1085,33 +1101,33 @@ class NiuxiaohaoCrawler:
         if self.start_date or self.end_date:
             before_count = len(offers)
             offers = self._filter_by_date_range(offers)
-            print(f"  日期过滤: {before_count} → {len(offers)} 条")
+            logger.info(f"  日期过滤: {before_count} → {len(offers)} 条")
             sys.stdout.flush()
 
         # 最终 max_records 截断（日期过滤后，确保输出数量精确受控）
         if self.max_records > 0 and len(offers) > self.max_records:
-            print(f"  max_records 截断: {len(offers)} → {self.max_records} 条")
+            logger.info(f"  max_records 截断: {len(offers)} → {self.max_records} 条")
             offers = offers[: self.max_records]
             sys.stdout.flush()
 
-        print("[4/4] 解析入库...")
+        logger.info("[4/4] 解析入库...")
         sys.stdout.flush()
         market_rows, wechat_rows = self.process_offers(offers)
-        print(f"  解析: {len(market_rows)} 条 → market_prices | {len(wechat_rows)} 条 → wechat_oa")
+        logger.info(f"  解析: {len(market_rows)} 条 → market_prices | {len(wechat_rows)} 条 → wechat_oa")
 
         # 写入 market_prices.db
         result = self.save_to_db(market_rows)
-        print(f"  market_prices: {result['prices']} 条价格 | 去重移除 {result['duplicates_removed']} 条")
+        logger.info(f"  market_prices: {result['prices']} 条价格 | 去重移除 {result['duplicates_removed']} 条")
 
         # 写入 wechat_oa.db
         oa_count = self._save_to_wechat_oa(wechat_rows)
         if oa_count:
-            print(f"  wechat_oa: {oa_count} 条 (匹配标准厂号失败)")
+            logger.warning(f"  wechat_oa: {oa_count} 条 (匹配标准厂号失败)")
 
         total = len(market_rows) + len(wechat_rows)
-        print("\n" + "=" * 60)
-        print(f"完成！总计 {total} 条 (market_prices: {result['prices']} | wechat_oa: {oa_count})")
-        print("=" * 60)
+        logger.info("\n" + "=" * 60)
+        logger.info(f"完成！总计 {total} 条 (market_prices: {result['prices']} | wechat_oa: {oa_count})")
+        logger.info("=" * 60)
         return {"success": True, "total": total, "market_prices": result["prices"], "wechat_oa": oa_count, **result}
 
 
@@ -1122,9 +1138,9 @@ def main():
         if not result.get("success"):
             sys.exit(1)
     except KeyboardInterrupt:
-        print("\n[INFO] 用户中断")
+        logger.info("\n[INFO] 用户中断")
     except Exception as e:
-        print(f"\n[FATAL] {e}")
+        logger.info(f"\n[FATAL] {e}")
         import traceback
 
         traceback.print_exc()

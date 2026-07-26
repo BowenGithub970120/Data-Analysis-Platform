@@ -1,7 +1,28 @@
 """爬虫领域 - 仓储实现"""
 
+import ast
+import logging
+import os
 import sqlite3
 from datetime import datetime
+
+from backend.core.config import settings
+
+logger = logging.getLogger(__name__)
+
+
+def _safe_deserialize(value: str | None) -> dict:
+    """安全反序列化存储的 dict 字符串（Python repr 格式）。"""
+    if not value:
+        return {}
+    try:
+        return ast.literal_eval(value)
+    except (ValueError, SyntaxError):
+        import json as _json
+        try:
+            return _json.loads(value)
+        except (_json.JSONDecodeError, TypeError):
+            return {}
 
 
 def _safe_fromisoformat(value):
@@ -25,8 +46,18 @@ from ..domain.repositories import ArticleRepository, CrawlTaskRepository, DataSo
 class SQLiteArticleRepository(ArticleRepository):
     """文章 SQLite 仓储实现"""
 
-    def __init__(self, db_path: str = "backend/database/beef.db"):
-        self._db_path = db_path
+    def __init__(self, db_path: str = ""):
+        if db_path:
+            self._db_path = db_path
+        else:
+            _default = settings.DB_DIR_APP / "beef.db"
+            if not _default.exists():
+                logger.warning(
+                    "SQLiteArticleRepository: 默认数据库文件不存在: %s。"
+                    "请确认 beef.db 已正确放置在 data/app/ 目录下。",
+                    _default,
+                )
+            self._db_path = str(_default)
 
     def _get_connection(self):
         """获取数据库连接"""
@@ -229,15 +260,25 @@ class SQLiteArticleRepository(ArticleRepository):
             category=row.get("category", ""),
             product_type=row.get("product_type", ""),
             crawled_at=_safe_fromisoformat(row["crawled_at"]) if row.get("crawled_at") else datetime.now(),
-            metadata=eval(row["metadata"]) if row.get("metadata") else {},
+            metadata=_safe_deserialize(row["metadata"]),
         )
 
 
 class SQLiteCrawlTaskRepository(CrawlTaskRepository):
     """爬取任务 SQLite 仓储实现"""
 
-    def __init__(self, db_path: str = "backend/database/crawl_tasks.db"):
-        self._db_path = db_path
+    def __init__(self, db_path: str = ""):
+        if db_path:
+            self._db_path = db_path
+        else:
+            _default = settings.DB_DIR_APP / "crawl_tasks.db"
+            if not _default.exists():
+                logger.warning(
+                    "SQLiteCrawlTaskRepository: 默认数据库文件不存在: %s。"
+                    "请确认 crawl_tasks.db 已正确放置在 data/app/ 目录下。",
+                    _default,
+                )
+            self._db_path = str(_default)
 
     def _get_connection(self):
         """获取数据库连接"""
@@ -329,7 +370,7 @@ class SQLiteCrawlTaskRepository(CrawlTaskRepository):
             name=row["name"],
             source=row["source"],
             status=row["status"],
-            config=eval(row["config"]) if row.get("config") else {},
+            config=_safe_deserialize(row["config"]),
             created_at=_safe_fromisoformat(row["created_at"]) if row.get("created_at") else datetime.now(),
             updated_at=_safe_fromisoformat(row["updated_at"]) if row.get("updated_at") else datetime.now(),
         )
@@ -338,8 +379,18 @@ class SQLiteCrawlTaskRepository(CrawlTaskRepository):
 class SQLiteDataSourceRepository(DataSourceRepository):
     """数据源 SQLite 仓储实现"""
 
-    def __init__(self, db_path: str = "backend/database/data_sources.db"):
-        self._db_path = db_path
+    def __init__(self, db_path: str = ""):
+        if db_path:
+            self._db_path = db_path
+        else:
+            _default = settings.DB_DIR_APP / "data_sources.db"
+            if not _default.exists():
+                logger.warning(
+                    "SQLiteDataSourceRepository: 默认数据库文件不存在: %s。"
+                    "请确认 data_sources.db 已正确放置在 data/app/ 目录下。",
+                    _default,
+                )
+            self._db_path = str(_default)
 
     def _get_connection(self):
         """获取数据库连接"""

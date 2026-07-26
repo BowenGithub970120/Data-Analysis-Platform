@@ -19,7 +19,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from backend.core.auth import get_current_user
 from backend.core.safe_api import safe_api_call
-from backend.services.factor_service import FactorService, get_factor_service
+from backend.src.apps.strategies.infrastructure.factor.service import FactorService, get_factor_service
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +44,7 @@ async def get_industry_classification():
     """
     from functools import lru_cache
 
-    from backend.easyxt_core.sector_data import SectorData
+    from backend.src.apps.market_data.infrastructure.easyxt.core.sector_data import SectorData
 
     @lru_cache(maxsize=1)
     def _load_sectors():

@@ -34,29 +34,27 @@ class TestArticleFilterService:
 
         assert len(result) == 2
 
-    @pytest.mark.skip(reason="FilterCriteria.sources 已从源码移除，改用 categories")
-    def test_filter_articles_by_source(self):
-        """测试按来源过滤"""
+    def test_filter_articles_by_category(self):
+        """测试按分类过滤"""
         from backend.src.apps.crawler.domain.entities import Article
+        from backend.src.apps.crawler.domain.services import ArticleFilterService
         from backend.src.apps.crawler.domain.value_objects import FilterCriteria
 
         articles = [
-            Article(url="http://example.com/1", title="文章1", content="内容", source="source1"),
-            Article(url="http://example.com/2", title="文章2", content="内容", source="source2"),
-            Article(url="http://example.com/3", title="文章3", content="内容", source="source1"),
+            Article(url="http://example.com/1", title="文章1", content="内容", category="cat1"),
+            Article(url="http://example.com/2", title="文章2", content="内容", category="cat2"),
+            Article(url="http://example.com/3", title="文章3", content="内容", category="cat1"),
         ]
 
-        criteria = FilterCriteria(sources=["source1"])
+        criteria = FilterCriteria(categories=["cat1"])
         result = ArticleFilterService.filter_articles(articles, criteria)
 
         assert len(result) == 2
 
-    @pytest.mark.skip(
-        reason="FilterCriteria 参数 start_date/end_date 已改为 date_from/date_to，Article.published_at 已改为 publish_time"
-    )
     def test_filter_articles_by_date_range(self):
         """测试按日期范围过滤"""
         from backend.src.apps.crawler.domain.entities import Article
+        from backend.src.apps.crawler.domain.services import ArticleFilterService
         from backend.src.apps.crawler.domain.value_objects import FilterCriteria
 
         now = datetime.now()
@@ -142,9 +140,8 @@ class TestDeduplicateArticles:
         assert result[0].url == "http://example.com/1"
         assert result[0].title == "文章1"
 
-    @pytest.mark.skip(reason="实际行为：空URL文章不被加入结果（url为falsy值被跳过），只保留1条；与测试预期3条不一致")
     def test_deduplicate_empty_url(self):
-        """测试空 URL 处理"""
+        """测试空 URL 处理 — 空URL文章被跳过（url为falsy值），只保留有效URL文章"""
         from backend.src.apps.crawler.domain.entities import Article
         from backend.src.apps.crawler.domain.services import ArticleFilterService
 
@@ -157,6 +154,7 @@ class TestDeduplicateArticles:
         result = ArticleFilterService.deduplicate_articles(articles)
 
         assert len(result) == 1
+        assert result[0].url == "http://example.com/1"
 
     def test_deduplicate_empty_list(self):
         """测试空列表"""
@@ -365,7 +363,6 @@ class TestCrawlerProcessService:
 
         assert isinstance(result, dict)
 
-    @pytest.mark.skip(reason="CrawlerProcessService.get_process_status 已改为 get_status")
     def test_get_process_status(self):
         """测试获取进程状态"""
         from backend.src.apps.crawler.domain.services import CrawlerProcessService
@@ -374,7 +371,6 @@ class TestCrawlerProcessService:
 
         assert isinstance(result, dict)
 
-    @pytest.mark.skip(reason="CrawlerProcessService.start_process 已改为 start_crawler")
     def test_start_process(self):
         """测试启动进程"""
         from backend.src.apps.crawler.domain.services import CrawlerProcessService
@@ -384,7 +380,6 @@ class TestCrawlerProcessService:
         assert isinstance(result, tuple)
         assert isinstance(result[0], bool)
 
-    @pytest.mark.skip(reason="CrawlerProcessService.stop_process 已改为 stop_crawler")
     def test_stop_process(self):
         """测试停止进程"""
         from backend.src.apps.crawler.domain.services import CrawlerProcessService
@@ -397,7 +392,6 @@ class TestCrawlerProcessService:
 class TestEdgeCases:
     """边界条件测试"""
 
-    @pytest.mark.skip(reason="当 article.title 为 None 时 'kw in article.title' 会抛出 TypeError")
     def test_filter_with_none_article_fields(self):
         """测试过滤包含 None 字段的文章"""
         from backend.src.apps.crawler.domain.entities import Article

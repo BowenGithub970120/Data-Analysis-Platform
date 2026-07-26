@@ -1,5 +1,5 @@
-"""
-测试 backend.modules.factor_engine.operators.level2_indicator — 技术指标算子
+﻿"""
+测试 backend.src.apps.strategies.infrastructure.factor_engine.operators.level2_indicator — 技术指标算子
 """
 
 from __future__ import annotations
@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from backend.modules.factor_engine.operators.level2_indicator import (
+from backend.src.apps.strategies.infrastructure.factor_engine.operators.level2_indicator import (
     ASI,
     ATR,
     BBI,

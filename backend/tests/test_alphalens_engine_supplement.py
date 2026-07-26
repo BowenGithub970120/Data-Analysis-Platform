@@ -1,4 +1,4 @@
-"""
+﻿"""
 单元测试: backend/modules/alphalens_engine.py (补充测试)
 
 覆盖要点：
@@ -43,7 +43,7 @@ class TestBuiltinFactors:
         )
 
     def test_alpha001_momentum(self):
-        from backend.modules.alphalens_engine import _alpha001
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import _alpha001
 
         df = self._make_df(30)
         result = _alpha001(df)
@@ -53,21 +53,21 @@ class TestBuiltinFactors:
         assert result.iloc[:20].isna().all()
 
     def test_alpha002_ma_deviation(self):
-        from backend.modules.alphalens_engine import _alpha002
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import _alpha002
 
         df = self._make_df(20)
         result = _alpha002(df)
         assert isinstance(result, pd.Series)
 
     def test_alpha003_volume_ratio(self):
-        from backend.modules.alphalens_engine import _alpha003
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import _alpha003
 
         df = self._make_df(20)
         result = _alpha003(df)
         assert isinstance(result, pd.Series)
 
     def test_alpha004_amplitude(self):
-        from backend.modules.alphalens_engine import _alpha004
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import _alpha004
 
         df = self._make_df(20)
         result = _alpha004(df)
@@ -75,21 +75,21 @@ class TestBuiltinFactors:
         assert (result >= 0).all()  # amplitude should be positive
 
     def test_alpha005_open_close_return(self):
-        from backend.modules.alphalens_engine import _alpha005
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import _alpha005
 
         df = self._make_df(20)
         result = _alpha005(df)
         assert isinstance(result, pd.Series)
 
     def test_alpha006_price_volume_corr(self):
-        from backend.modules.alphalens_engine import _alpha006
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import _alpha006
 
         df = self._make_df(30)
         result = _alpha006(df)
         assert isinstance(result, pd.Series)
 
     def test_alpha007_volatility(self):
-        from backend.modules.alphalens_engine import _alpha007
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import _alpha007
 
         df = self._make_df(30)
         result = _alpha007(df)
@@ -98,21 +98,21 @@ class TestBuiltinFactors:
         assert result.dropna().ge(0).all()
 
     def test_alpha008_rsi(self):
-        from backend.modules.alphalens_engine import _alpha008
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import _alpha008
 
         df = self._make_df(30)
         result = _alpha008(df)
         assert isinstance(result, pd.Series)
 
     def test_alpha009_macd_signal(self):
-        from backend.modules.alphalens_engine import _alpha009
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import _alpha009
 
         df = self._make_df(30)
         result = _alpha009(df)
         assert isinstance(result, pd.Series)
 
     def test_alpha010_bollinger_position(self):
-        from backend.modules.alphalens_engine import _alpha010
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import _alpha010
 
         df = self._make_df(30)
         result = _alpha010(df)
@@ -121,7 +121,7 @@ class TestBuiltinFactors:
 
 class TestComputeBuiltinFactor:
     def test_valid_factor(self):
-        from backend.modules.alphalens_engine import compute_builtin_factor
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import compute_builtin_factor
 
         np.random.seed(42)
         n = 30
@@ -138,7 +138,7 @@ class TestComputeBuiltinFactor:
         assert isinstance(result, pd.Series)
 
     def test_unknown_factor_fallback(self):
-        from backend.modules.alphalens_engine import compute_builtin_factor
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import compute_builtin_factor
 
         np.random.seed(42)
         n = 30
@@ -161,42 +161,42 @@ class TestComputeBuiltinFactor:
 
 class TestNormalizeDates:
     def test_iso_string_dates(self):
-        from backend.modules.alphalens_engine import _normalize_dates
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import _normalize_dates
 
         df = pd.DataFrame({"date": ["2024-01-01", "2024-01-02", "2024-01-03"]})
         result = _normalize_dates(df)
         assert result["date"].dtype.name.startswith("datetime")
 
     def test_timestamp_seconds(self):
-        from backend.modules.alphalens_engine import _normalize_dates
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import _normalize_dates
 
         df = pd.DataFrame({"date": [1704067200, 1704153600]})
         result = _normalize_dates(df)
         assert result["date"].isna().sum() == 0
 
     def test_timestamp_millis(self):
-        from backend.modules.alphalens_engine import _normalize_dates
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import _normalize_dates
 
         df = pd.DataFrame({"date": [1704067200000, 1704153600000]})
         result = _normalize_dates(df)
         assert result["date"].isna().sum() == 0
 
     def test_missing_field(self):
-        from backend.modules.alphalens_engine import AlphalensError, _normalize_dates
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensError, _normalize_dates
 
         df = pd.DataFrame({"other": [1, 2, 3]})
         with pytest.raises(AlphalensError, match="缺少必要字段"):
             _normalize_dates(df)
 
     def test_invalid_dates(self):
-        from backend.modules.alphalens_engine import AlphalensError, _normalize_dates
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensError, _normalize_dates
 
         df = pd.DataFrame({"date": ["not-a-date", "also-bad"]})
         with pytest.raises(AlphalensError, match="日期解析失败"):
             _normalize_dates(df)
 
     def test_empty_dataframe(self):
-        from backend.modules.alphalens_engine import _normalize_dates
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import _normalize_dates
 
         df = pd.DataFrame({"date": []})
         result = _normalize_dates(df)
@@ -216,7 +216,7 @@ class TestPreparePricesWide:
         return data
 
     def test_valid_prices(self):
-        from backend.modules.alphalens_engine import _prepare_prices_wide
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import _prepare_prices_wide
 
         prices = self._make_prices()
         result = _prepare_prices_wide(prices)
@@ -225,19 +225,19 @@ class TestPreparePricesWide:
         assert result.shape[1] == 3
 
     def test_empty_prices(self):
-        from backend.modules.alphalens_engine import AlphalensError, _prepare_prices_wide
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensError, _prepare_prices_wide
 
         with pytest.raises(AlphalensError):
             _prepare_prices_wide([])
 
     def test_missing_columns(self):
-        from backend.modules.alphalens_engine import AlphalensError, _prepare_prices_wide
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensError, _prepare_prices_wide
 
         with pytest.raises(AlphalensError, match="缺少必要字段"):
             _prepare_prices_wide([{"date": "2024-01-01", "asset": "000001.SZ"}])
 
     def test_single_asset(self):
-        from backend.modules.alphalens_engine import _prepare_prices_wide
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import _prepare_prices_wide
 
         prices = [{"date": "2024-01-01", "asset": "000001.SZ", "close": 10.0}]
         result = _prepare_prices_wide(prices)
@@ -249,7 +249,7 @@ class TestPreparePricesWide:
 
 class TestPrepareFactorSeries:
     def test_valid_factors(self):
-        from backend.modules.alphalens_engine import _prepare_factor_series
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import _prepare_factor_series
 
         data = [
             {"date": "2024-01-01", "asset": "000001.SZ", "factor": 0.5},
@@ -261,13 +261,13 @@ class TestPrepareFactorSeries:
         assert len(result) == 3
 
     def test_empty_factors(self):
-        from backend.modules.alphalens_engine import AlphalensError, _prepare_factor_series
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensError, _prepare_factor_series
 
         with pytest.raises(AlphalensError):
             _prepare_factor_series([])
 
     def test_missing_columns(self):
-        from backend.modules.alphalens_engine import AlphalensError, _prepare_factor_series
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensError, _prepare_factor_series
 
         with pytest.raises(AlphalensError, match="缺少必要字段"):
             _prepare_factor_series([{"date": "2024-01-01", "asset": "000001.SZ"}])
@@ -278,7 +278,7 @@ class TestPrepareFactorSeries:
 
 class TestCleanAlphalensInputs:
     def test_valid_inputs(self):
-        from backend.modules.alphalens_engine import _clean_alphalens_inputs
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import _clean_alphalens_inputs
 
         assets = ["000001.SZ", "600036.SH"]
         data = []
@@ -296,7 +296,7 @@ class TestCleanAlphalensInputs:
         assert isinstance(factor_series, pd.Series)
 
     def test_fewer_than_2_common_assets(self):
-        from backend.modules.alphalens_engine import AlphalensError, _clean_alphalens_inputs
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensError, _clean_alphalens_inputs
 
         prices = [{"date": "2024-01-01", "asset": "000001.SZ", "close": 10.0}]
         factors = [{"date": "2024-01-01", "asset": "000001.SZ", "factor": 0.5}]
@@ -310,7 +310,7 @@ class TestCleanAlphalensInputs:
 
 class TestAlphalensEngine:
     def test_init_defaults(self):
-        from backend.modules.alphalens_engine import AlphalensEngine
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensEngine
 
         engine = AlphalensEngine()
         assert engine.quantiles == 5
@@ -318,7 +318,7 @@ class TestAlphalensEngine:
         assert engine.max_loss == 0.35
 
     def test_init_custom(self):
-        from backend.modules.alphalens_engine import AlphalensEngine
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensEngine
 
         engine = AlphalensEngine(quantiles=3, periods=(1, 5), max_loss=0.5)
         assert engine.quantiles == 3
@@ -326,49 +326,49 @@ class TestAlphalensEngine:
         assert engine.max_loss == 0.5
 
     def test_available_property(self):
-        from backend.modules.alphalens_engine import AlphalensEngine
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensEngine
 
         engine = AlphalensEngine()
         # May or may not be available depending on installation
         assert isinstance(engine.available, bool)
 
     def test_prepare_raises_when_unavailable(self):
-        from backend.modules.alphalens_engine import AlphalensEngine, AlphalensError
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensEngine, AlphalensError
 
         engine = AlphalensEngine()
-        with patch("backend.modules.alphalens_engine._alphalens_available", False):
+        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine._alphalens_available", False):
             with pytest.raises(AlphalensError, match="未正确安装"):
                 engine.prepare([], [])
 
     def test_analyze_ic_raises_when_unavailable(self):
-        from backend.modules.alphalens_engine import AlphalensEngine, AlphalensError
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensEngine, AlphalensError
 
         engine = AlphalensEngine()
-        with patch("backend.modules.alphalens_engine._alphalens_available", False):
+        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine._alphalens_available", False):
             with pytest.raises(AlphalensError, match="未正确安装"):
                 engine.analyze_ic([], [])
 
     def test_analyze_returns_raises_when_unavailable(self):
-        from backend.modules.alphalens_engine import AlphalensEngine, AlphalensError
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensEngine, AlphalensError
 
         engine = AlphalensEngine()
-        with patch("backend.modules.alphalens_engine._alphalens_available", False):
+        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine._alphalens_available", False):
             with pytest.raises(AlphalensError, match="未正确安装"):
                 engine.analyze_returns([], [])
 
     def test_analyze_turnover_raises_when_unavailable(self):
-        from backend.modules.alphalens_engine import AlphalensEngine, AlphalensError
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensEngine, AlphalensError
 
         engine = AlphalensEngine()
-        with patch("backend.modules.alphalens_engine._alphalens_available", False):
+        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine._alphalens_available", False):
             with pytest.raises(AlphalensError, match="未正确安装"):
                 engine.analyze_turnover([], [])
 
     def test_run_full_tear_sheet_raises_when_unavailable(self):
-        from backend.modules.alphalens_engine import AlphalensEngine, AlphalensError
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensEngine, AlphalensError
 
         engine = AlphalensEngine()
-        with patch("backend.modules.alphalens_engine._alphalens_available", False):
+        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine._alphalens_available", False):
             with pytest.raises(AlphalensError, match="未正确安装"):
                 engine.run_full_tear_sheet([], [])
 
@@ -378,7 +378,7 @@ class TestAlphalensEngine:
 
 class TestGenerateDemoData:
     def test_returns_tuples(self):
-        from backend.modules.alphalens_engine import AlphalensEngine
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensEngine
 
         prices, factors = AlphalensEngine.generate_demo_data(n_assets=3, n_dates=10)
         assert isinstance(prices, list)
@@ -387,7 +387,7 @@ class TestGenerateDemoData:
         assert len(factors) > 0
 
     def test_prices_structure(self):
-        from backend.modules.alphalens_engine import AlphalensEngine
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensEngine
 
         prices, _ = AlphalensEngine.generate_demo_data(n_assets=2, n_dates=5)
         for p in prices:
@@ -397,7 +397,7 @@ class TestGenerateDemoData:
             assert p["close"] > 0
 
     def test_factors_structure(self):
-        from backend.modules.alphalens_engine import AlphalensEngine
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensEngine
 
         _, factors = AlphalensEngine.generate_demo_data(n_assets=2, n_dates=5)
         for f in factors:
@@ -412,13 +412,13 @@ class TestGenerateDemoData:
 
 class TestGetAlphalensEngine:
     def test_returns_instance(self):
-        from backend.modules.alphalens_engine import AlphalensEngine, get_alphalens_engine
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensEngine, get_alphalens_engine
 
         engine = get_alphalens_engine()
         assert isinstance(engine, AlphalensEngine)
 
     def test_singleton(self):
-        from backend.modules.alphalens_engine import get_alphalens_engine
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import get_alphalens_engine
 
         e1 = get_alphalens_engine()
         e2 = get_alphalens_engine()
@@ -430,7 +430,7 @@ class TestGetAlphalensEngine:
 
 class TestAlphalensError:
     def test_is_exception(self):
-        from backend.modules.alphalens_engine import AlphalensError
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensError
 
         err = AlphalensError("test")
         assert isinstance(err, Exception)
@@ -442,7 +442,7 @@ class TestAlphalensError:
 
 class TestResolveAlphalensDir:
     def test_returns_string_or_none(self):
-        from backend.modules.alphalens_engine import _resolve_alphalens_dir
+        from backend.src.apps.backtest.infrastructure.alphalens_engine import _resolve_alphalens_dir
 
         result = _resolve_alphalens_dir()
         assert result is None or isinstance(result, str)

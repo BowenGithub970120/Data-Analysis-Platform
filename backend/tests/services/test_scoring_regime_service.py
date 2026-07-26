@@ -18,14 +18,14 @@ import pytest
 
 
 class TestScoringService:
-    """Tests for backend.services.scoring_service.ScoringService."""
+    """Tests for backend.src.apps.backtest.infrastructure.scoring_service.ScoringService."""
 
     @pytest.fixture()
     def svc(self):
-        with patch("backend.services.scoring_service.StrategyScoringService") as MockScorer:
+        with patch("backend.src.apps.backtest.infrastructure.scoring_service.StrategyScoringService") as MockScorer:
             MockScorer.return_value.score_result.return_value = {"score": 0.85}
             MockScorer.return_value.rank_results.return_value = [{"rank": 1}]
-            from backend.services.scoring_service import ScoringService
+            from backend.src.apps.backtest.infrastructure.scoring_service import ScoringService
 
             service = ScoringService()
             return service, MockScorer
@@ -33,7 +33,7 @@ class TestScoringService:
     @pytest.mark.asyncio
     async def test_score_result_success(self, svc):
         service, _ = svc
-        with patch("backend.services.scoring_service._scoring_service") as mock_global:
+        with patch("backend.src.apps.backtest.infrastructure.scoring_service._scoring_service") as mock_global:
             mock_global.score_result.return_value = {"score": 0.9}
             result = await service.score_result("u1", {"backtestResult": {"sharpe": 1.5}})
         assert result["code"] == 0
@@ -52,7 +52,7 @@ class TestScoringService:
     @pytest.mark.asyncio
     async def test_score_result_exception_returns_error(self, svc):
         service, _ = svc
-        with patch("backend.services.scoring_service._scoring_service") as mock_global:
+        with patch("backend.src.apps.backtest.infrastructure.scoring_service._scoring_service") as mock_global:
             mock_global.score_result.side_effect = ValueError("bad input")
             result = await service.score_result("u1", {})
         assert result["code"] == 1
@@ -61,7 +61,7 @@ class TestScoringService:
     @pytest.mark.asyncio
     async def test_rank_results_success(self, svc):
         service, _ = svc
-        with patch("backend.services.scoring_service._scoring_service") as mock_global:
+        with patch("backend.src.apps.backtest.infrastructure.scoring_service._scoring_service") as mock_global:
             mock_global.rank_results.return_value = [{"rank": 1}, {"rank": 2}]
             result = await service.rank_results("u1", {"items": [{}, {}]})
         assert result["code"] == 0
@@ -70,7 +70,7 @@ class TestScoringService:
     @pytest.mark.asyncio
     async def test_rank_results_empty_items(self, svc):
         service, _ = svc
-        with patch("backend.services.scoring_service._scoring_service") as mock_global:
+        with patch("backend.src.apps.backtest.infrastructure.scoring_service._scoring_service") as mock_global:
             mock_global.rank_results.return_value = []
             result = await service.rank_results("u1", {})
         assert result["code"] == 0
@@ -79,7 +79,7 @@ class TestScoringService:
     @pytest.mark.asyncio
     async def test_rank_results_exception(self, svc):
         service, _ = svc
-        with patch("backend.services.scoring_service._scoring_service") as mock_global:
+        with patch("backend.src.apps.backtest.infrastructure.scoring_service._scoring_service") as mock_global:
             mock_global.rank_results.side_effect = RuntimeError("crash")
             result = await service.rank_results("u1", {"items": []})
         assert result["code"] == 1
@@ -109,11 +109,11 @@ def _make_ohlcv_df(n: int = 60) -> pd.DataFrame:
 
 
 class TestRegimeService:
-    """Tests for backend.services.regime_service.RegimeService."""
+    """Tests for backend.src.apps.backtest.infrastructure.regime_service.RegimeService."""
 
     @pytest.fixture()
     def svc(self):
-        with patch("backend.services.regime_service.MarketRegimeService") as MockRegime:
+        with patch("backend.src.apps.backtest.infrastructure.regime_service.MarketRegimeService") as MockRegime:
             mock_instance = MockRegime.return_value
             mock_instance.detect.return_value = {
                 "regime": "bull_trend",
@@ -134,7 +134,7 @@ class TestRegimeService:
                     }
                 ],
             }
-            from backend.services.regime_service import RegimeService
+            from backend.src.apps.backtest.infrastructure.regime_service import RegimeService
 
             service = RegimeService()
             return service, mock_instance
@@ -160,8 +160,8 @@ class TestRegimeService:
             ],
         }
         with (
-            patch("backend.services.regime_service._fetch_ohlcv_df", return_value=mock_df),
-            patch("backend.services.regime_service._regime_service") as mock_rs,
+            patch("backend.src.apps.backtest.infrastructure.regime_service._fetch_ohlcv_df", return_value=mock_df),
+            patch("backend.src.apps.backtest.infrastructure.regime_service._regime_service") as mock_rs,
         ):
             mock_rs.detect.return_value = mock_detect_result
             result = await service.detect_regime(
@@ -190,7 +190,7 @@ class TestRegimeService:
     async def test_detect_regime_empty_df_returns_error(self, svc):
         """数据源无数据时返回 code=1。"""
         service, _ = svc
-        with patch("backend.services.regime_service._fetch_ohlcv_df", return_value=pd.DataFrame()):
+        with patch("backend.src.apps.backtest.infrastructure.regime_service._fetch_ohlcv_df", return_value=pd.DataFrame()):
             result = await service.detect_regime("u1", {"symbol": "999999.SZ"})
         assert result["code"] == 1
 
@@ -198,7 +198,7 @@ class TestRegimeService:
     async def test_detect_regime_exception_returns_error(self, svc):
         """数据拉取异常时返回 code=1。"""
         service, _ = svc
-        with patch("backend.services.regime_service._fetch_ohlcv_df", side_effect=RuntimeError("fetch failed")):
+        with patch("backend.src.apps.backtest.infrastructure.regime_service._fetch_ohlcv_df", side_effect=RuntimeError("fetch failed")):
             result = await service.detect_regime("u1", {"symbol": "000001.SZ"})
         assert result["code"] == 1
 
@@ -223,8 +223,8 @@ class TestRegimeService:
             ],
         }
         with (
-            patch("backend.services.regime_service._fetch_ohlcv_df", return_value=mock_df),
-            patch("backend.services.regime_service._regime_service") as mock_rs,
+            patch("backend.src.apps.backtest.infrastructure.regime_service._fetch_ohlcv_df", return_value=mock_df),
+            patch("backend.src.apps.backtest.infrastructure.regime_service._regime_service") as mock_rs,
         ):
             mock_rs.detect.return_value = mock_detect_result
             result = await service.get_regime_history("u1", "000001.SZ", "1d")
@@ -237,7 +237,7 @@ class TestRegimeService:
     async def test_get_regime_history_empty_df(self, svc):
         """数据源无数据时返回空列表。"""
         service, _ = svc
-        with patch("backend.services.regime_service._fetch_ohlcv_df", return_value=pd.DataFrame()):
+        with patch("backend.src.apps.backtest.infrastructure.regime_service._fetch_ohlcv_df", return_value=pd.DataFrame()):
             result = await service.get_regime_history("u1", "ETH/USDT")
         assert result["code"] == 0
         assert result["data"] == []
@@ -246,14 +246,14 @@ class TestRegimeService:
     async def test_get_regime_history_exception(self, svc):
         """数据拉取异常时返回 code=1。"""
         service, _ = svc
-        with patch("backend.services.regime_service._fetch_ohlcv_df", side_effect=RuntimeError("crash")):
+        with patch("backend.src.apps.backtest.infrastructure.regime_service._fetch_ohlcv_df", side_effect=RuntimeError("crash")):
             result = await service.get_regime_history("u1", "BTC/USDT")
         assert result["code"] == 1
 
     @pytest.mark.asyncio
     async def test_infer_market_a_share(self, svc):
         """A 股代码格式自动推断。"""
-        from backend.services.regime_service import _infer_market
+        from backend.src.apps.backtest.infrastructure.regime_service import _infer_market
 
         assert _infer_market("000001.SZ") == "A股"
         assert _infer_market("600519.SH") == "A股"
@@ -261,7 +261,7 @@ class TestRegimeService:
     @pytest.mark.asyncio
     async def test_infer_market_crypto(self, svc):
         """Crypto 代码格式自动推断。"""
-        from backend.services.regime_service import _infer_market
+        from backend.src.apps.backtest.infrastructure.regime_service import _infer_market
 
         assert _infer_market("BTC/USDT") == "Crypto"
 
@@ -270,7 +270,7 @@ class TestRegimeService:
         """前端发 start_date 或 startDate 均可兼容。"""
         service, _ = svc
         mock_df = _make_ohlcv_df()
-        with patch("backend.services.regime_service._fetch_ohlcv_df", return_value=mock_df):
+        with patch("backend.src.apps.backtest.infrastructure.regime_service._fetch_ohlcv_df", return_value=mock_df):
             result1 = await service.detect_regime(
                 "u1",
                 {

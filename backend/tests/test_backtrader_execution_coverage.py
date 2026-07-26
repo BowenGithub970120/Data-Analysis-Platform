@@ -30,7 +30,7 @@ class TestBacktraderExecutionInit:
     @pytest.fixture
     def mock_backtrader(self):
         """Mock Backtrader"""
-        with patch("backend.services.backtest_execution.backtrader") as mock:
+        with patch("backend.src.apps.backtest.infrastructure.backtest_execution.backtrader") as mock:
             yield mock
 
     def test_init_strategy(self, mock_backtrader):
@@ -63,7 +63,7 @@ class TestBacktraderDataFeed:
     @pytest.fixture
     def mock_backtrader(self):
         """Mock Backtrader"""
-        with patch("backend.services.backtest_execution.backtrader") as mock:
+        with patch("backend.src.apps.backtest.infrastructure.backtest_execution.backtrader") as mock:
             yield mock
 
     def test_add_data_feed(self, mock_backtrader):
@@ -96,7 +96,7 @@ class TestBacktraderBroker:
     @pytest.fixture
     def mock_backtrader(self):
         """Mock Backtrader"""
-        with patch("backend.services.backtest_execution.backtrader") as mock:
+        with patch("backend.src.apps.backtest.infrastructure.backtest_execution.backtrader") as mock:
             yield mock
 
     def test_set_broker(self, mock_backtrader):
@@ -128,7 +128,7 @@ class TestBacktraderAnalyzers:
     @pytest.fixture
     def mock_backtrader(self):
         """Mock Backtrader"""
-        with patch("backend.services.backtest_execution.backtrader") as mock:
+        with patch("backend.src.apps.backtest.infrastructure.backtest_execution.backtrader") as mock:
             yield mock
 
     def test_add_sharpe_ratio_analyzer(self, mock_backtrader):
@@ -178,7 +178,7 @@ class TestBacktraderExecution:
     @pytest.fixture
     def mock_backtrader(self):
         """Mock Backtrader"""
-        with patch("backend.services.backtest_execution.backtrader") as mock:
+        with patch("backend.src.apps.backtest.infrastructure.backtest_execution.backtrader") as mock:
             yield mock
 
     def test_run_backtest(self, mock_backtrader):
@@ -363,7 +363,7 @@ class TestEdgeCases:
         """测试负资金"""
         from backend.routers.quant.backtrader_execution import set_broker
 
-        with patch("backend.services.backtest_execution.backtrader") as mock:
+        with patch("backend.src.apps.backtest.infrastructure.backtest_execution.backtrader") as mock:
             mock_engine = MagicMock()
             mock_broker = MagicMock()
             mock.Broker.return_value = mock_broker

@@ -1,6 +1,6 @@
 """
 牧集宏观数据融合模块（基于现有登录态与数据库，不修改原有牧集爬虫）
-- 复用 database/data/mooket_auth.json 认证文件
+- 复用 data/crawler/mooket_auth.json 认证文件
 - 复用 market_prices.db 数据库文件
 - 通过牧集 factorData API 同步“宏观数据”到新表 mooket_macro_data
 """
@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import random
 import sqlite3
 import time
 from datetime import datetime
@@ -17,6 +18,7 @@ from typing import Any
 from urllib import error as urllib_error
 from urllib import request
 
+from backend.crawlers.stealth_utils import random_ua
 from backend.utils.db_path import get_db_path
 
 logger = logging.getLogger(__name__)
@@ -170,7 +172,12 @@ class MooketMacroClient:
             "Content-Type": "application/json;charset=UTF-8",
             "Referer": _WEB_URL,
             "Accept": "application/json, text/plain, */*",
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+            "User-Agent": random_ua(),
+            "Sec-Ch-Ua": '"Chromium";v="126", "Google Chrome";v="126", "Not?A_Brand";v="99"',
+            "Sec-Ch-Ua-Mobile": "?0",
+            "Sec-Ch-Ua-Platform": '"Windows"',
+            "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+            "Origin": "https://web.mooket.com",
         }
         if extra:
             headers.update(extra)
@@ -593,6 +600,8 @@ class MooketMacroSyncService:
                 if self.stop_flag:
                     self._log(f"收到停止信号，已处理 {factor_id}")
                     break
+                # 因子间随机间隔，模拟用户浏览行为
+                time.sleep(random.uniform(1.5, 4.0))
             conn.commit()
             return {
                 "success": True,

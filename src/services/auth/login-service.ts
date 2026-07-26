@@ -9,7 +9,7 @@ import {
   signInWithPassword as authSignIn,
   getSession as getAuthSession,
   signOut as authSignOut
-} from '@/services/auth/authService'
+} from '@/services/auth/auth-service'
 import { LoginLogger } from './login-logger'
 import { IPWhitelistService } from './ip-whitelist-service'
 import { UserInfoService } from './user-info-service'

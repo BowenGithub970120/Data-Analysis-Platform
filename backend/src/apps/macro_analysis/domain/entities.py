@@ -149,3 +149,26 @@ class ForecastReport:
     annual_growth: float | None = None
     sub_item_forecasts: list[SubItemForecastPoint] = field(default_factory=list)
     sub_item_metrics: list[SubItemMetrics] | None = None
+
+    def to_dict(self) -> dict:
+        """序列化为纯字典，用于 JSON 持久化"""
+        from dataclasses import asdict
+
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "ForecastReport":
+        """从字典反序列化 ForecastReport"""
+        return cls(
+            forecast=[ForecastPoint(**p) for p in d.get("forecast", [])],
+            cpi_yoy=[YoYPoint(**p) for p in d.get("cpi_yoy", [])],
+            metrics=ModelMetrics(**d["metrics"]) if d.get("metrics") else None,
+            candidate_rankings=[CandidateRanking(**r) for r in d.get("candidate_rankings") or []],
+            best_long_exog=d.get("best_long_exog"),
+            best_short_exog=d.get("best_short_exog"),
+            food_model_coefficients=[CoefficientRow(**r) for r in d.get("food_model_coefficients", [])],
+            nonfood_model_coefficients=[CoefficientRow(**r) for r in d.get("nonfood_model_coefficients", [])],
+            annual_growth=d.get("annual_growth"),
+            sub_item_forecasts=[SubItemForecastPoint(**p) for p in d.get("sub_item_forecasts", [])],
+            sub_item_metrics=[SubItemMetrics(**m) for m in d.get("sub_item_metrics") or []],
+        )

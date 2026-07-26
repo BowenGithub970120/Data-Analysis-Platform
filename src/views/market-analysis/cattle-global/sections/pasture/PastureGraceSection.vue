@@ -46,7 +46,7 @@
 <script setup lang="ts">
   import { computed, onMounted } from 'vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
-  import { usePastureHealth } from '../../composables/usePastureHealth'
+  import { usePastureHealth } from '../../composables/use-pasture-health'
 
   defineOptions({ name: 'PastureGraceSection' })
 

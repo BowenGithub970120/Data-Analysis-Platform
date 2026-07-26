@@ -69,7 +69,7 @@ def app_client(mock_user, mock_service):
 
     app.dependency_overrides[get_current_user] = fake_user
 
-    from backend.services.market_insight_service import get_market_insight_service
+    from backend.src.apps.market_data.infrastructure.market_insight_service import get_market_insight_service
 
     def fake_service():
         return mock_service

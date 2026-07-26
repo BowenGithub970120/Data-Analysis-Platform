@@ -8,9 +8,9 @@ from pydantic import BaseModel, Field
 class UserCreate(BaseModel):
     """创建用户请求"""
 
-    username: str = Field(..., description="用户名")
-    email: str = Field(..., description="邮箱")
-    password: str = Field(..., description="密码")
+    username: str = Field(..., min_length=3, max_length=50, description="用户名")
+    email: str = Field(..., min_length=5, max_length=255, pattern=r'^[^@]+@[^@]+\.[^@]+$', description="邮箱")
+    password: str = Field(..., min_length=8, max_length=128, description="密码")
     is_active: bool = Field(default=True, description="是否激活")
     is_superuser: bool = Field(default=False, description="是否超级用户")
     roles: list[str] | None = Field(default=None, description="角色ID列表")
@@ -142,8 +142,8 @@ class PermissionListResponse(BaseModel):
 class LoginRequest(BaseModel):
     """登录请求"""
 
-    identifier: str = Field(..., description="用户名或邮箱")
-    password: str = Field(..., description="密码")
+    identifier: str = Field(..., min_length=1, max_length=255, description="用户名或邮箱")
+    password: str = Field(..., min_length=1, max_length=128, description="密码")
 
 
 class LoginResponse(BaseModel):

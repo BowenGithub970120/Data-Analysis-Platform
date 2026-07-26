@@ -547,12 +547,20 @@
     margin-top: 12px;
     font-size: 13px;
     color: var(--art-success);
-    background: #f0f9eb;
+    background: var(--el-color-success-light-9);
     border-radius: 4px;
+
+    html.dark & {
+      background: rgb(34 197 94 / 15%);
+    }
 
     &.is-error {
       color: var(--art-error);
-      background: #fef0f0;
+      background: var(--el-color-error-light-9);
+
+      html.dark & {
+        background: rgb(239 68 68 / 15%);
+      }
     }
   }
 

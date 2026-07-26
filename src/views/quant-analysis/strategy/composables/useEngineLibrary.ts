@@ -12,7 +12,7 @@ import { ref } from 'vue'
 import { ElMessage } from '@/utils/element'
 import { backtraderApi, type LibraryStrategy } from '@/api/quant/backtrader'
 import { strategyApi } from '@/api/quant/strategy'
-import { type EngineStrategyMeta } from '@/constants/engineStrategies'
+import { type EngineStrategyMeta } from '@/constants/engine-strategies'
 import {
   normalizeStrategyParamField,
   normalizeStrategyParamFields,

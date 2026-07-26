@@ -145,6 +145,7 @@ async def fetch_nass_cattle_inventory(source_db_path: str) -> dict[str, int]:
     total_errors: int = 0
 
     conn = sqlite3.connect(str(db_path))
+    conn.execute("PRAGMA foreign_keys=ON")
     conn.execute("PRAGMA journal_mode=WAL")
     conn.row_factory = sqlite3.Row
 

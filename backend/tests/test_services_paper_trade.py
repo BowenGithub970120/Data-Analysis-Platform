@@ -155,13 +155,13 @@ class TestRepairText:
 
     def test_repair_text_none(self):
         """测试 None 输入"""
-        from backend.services.paper_trade_service import _repair_text
+        from backend.src.apps.trading.infrastructure.paper_trade_service import _repair_text
 
         assert _repair_text(None) is None
 
     def test_repair_text_non_string(self):
         """测试非字符串输入 - 返回原值"""
-        from backend.services.paper_trade_service import _repair_text
+        from backend.src.apps.trading.infrastructure.paper_trade_service import _repair_text
 
         # 非字符串但非None时返回原值
         assert _repair_text(123) == 123
@@ -169,35 +169,35 @@ class TestRepairText:
 
     def test_repair_text_empty(self):
         """测试空字符串"""
-        from backend.services.paper_trade_service import _repair_text
+        from backend.src.apps.trading.infrastructure.paper_trade_service import _repair_text
 
         result = _repair_text("")
         assert result == ""
 
     def test_repair_text_whitespace(self):
         """测试纯空白字符串 - 返回空字符串"""
-        from backend.services.paper_trade_service import _repair_text
+        from backend.src.apps.trading.infrastructure.paper_trade_service import _repair_text
 
         result = _repair_text("   ")
         assert result == ""  # strip() 后为空
 
     def test_repair_text_null_bytes(self):
         """测试包含空字节的字符串"""
-        from backend.services.paper_trade_service import _repair_text
+        from backend.src.apps.trading.infrastructure.paper_trade_service import _repair_text
 
         result = _repair_text("test\x00string")
         assert "\x00" not in result
 
     def test_repair_text_normal(self):
         """测试正常字符串"""
-        from backend.services.paper_trade_service import _repair_text
+        from backend.src.apps.trading.infrastructure.paper_trade_service import _repair_text
 
         result = _repair_text("正常字符串")
         assert result == "正常字符串"
 
     def test_repair_text_with_chinese_latin1_to_gbk(self):
         """测试 latin1 编码的中文字符串修复"""
-        from backend.services.paper_trade_service import _repair_text
+        from backend.src.apps.trading.infrastructure.paper_trade_service import _repair_text
 
         # 模拟编码问题的字符串
         result = _repair_text("测试数据")
@@ -210,28 +210,28 @@ class TestNormalizeAccountName:
 
     def test_normalize_account_name_normal(self):
         """测试正常账户名"""
-        from backend.services.paper_trade_service import _normalize_account_name
+        from backend.src.apps.trading.infrastructure.paper_trade_service import _normalize_account_name
 
         result = _normalize_account_name("我的账户")
         assert result == "我的账户"
 
     def test_normalize_account_name_empty(self):
         """测试空字符串返回默认值"""
-        from backend.services.paper_trade_service import _normalize_account_name
+        from backend.src.apps.trading.infrastructure.paper_trade_service import _normalize_account_name
 
         result = _normalize_account_name("")
         assert result == "模拟账户"
 
     def test_normalize_account_name_none(self):
         """测试 None 返回默认值"""
-        from backend.services.paper_trade_service import _normalize_account_name
+        from backend.src.apps.trading.infrastructure.paper_trade_service import _normalize_account_name
 
         result = _normalize_account_name(None)
         assert result == "模拟账户"
 
     def test_normalize_account_name_whitespace(self):
         """测试纯空白字符串返回默认值"""
-        from backend.services.paper_trade_service import _normalize_account_name
+        from backend.src.apps.trading.infrastructure.paper_trade_service import _normalize_account_name
 
         result = _normalize_account_name("   ")
         assert result == "模拟账户"
@@ -245,7 +245,7 @@ class TestSerializeAccount:
 
     def test_serialize_account_basic(self, sample_paper_account):
         """测试基本序列化"""
-        from backend.services.paper_trade_service import _serialize_account
+        from backend.src.apps.trading.infrastructure.paper_trade_service import _serialize_account
 
         result = _serialize_account(sample_paper_account)
 
@@ -260,7 +260,7 @@ class TestSerializeAccount:
     def test_serialize_account_null_cash(self):
         """测试空现金值"""
         from backend.db.models.paper_trade import PaperAccount
-        from backend.services.paper_trade_service import _serialize_account
+        from backend.src.apps.trading.infrastructure.paper_trade_service import _serialize_account
 
         account = PaperAccount(
             id="acc-002",
@@ -278,7 +278,7 @@ class TestSerializeAccount:
 
     def test_serialize_account_strategy_params(self, sample_paper_account):
         """测试策略参数解析"""
-        from backend.services.paper_trade_service import _serialize_account
+        from backend.src.apps.trading.infrastructure.paper_trade_service import _serialize_account
 
         result = _serialize_account(sample_paper_account)
         assert result["strategy_params"] == {"period": 20}
@@ -289,7 +289,7 @@ class TestSerializeOrder:
 
     def test_serialize_order_basic(self, sample_paper_order):
         """测试基本序列化"""
-        from backend.services.paper_trade_service import _serialize_order
+        from backend.src.apps.trading.infrastructure.paper_trade_service import _serialize_order
 
         result = _serialize_order(sample_paper_order)
 
@@ -308,7 +308,7 @@ class TestSerializeOrder:
     def test_serialize_order_null_price(self):
         """测试空价格值"""
         from backend.db.models.paper_trade import PaperOrder
-        from backend.services.paper_trade_service import _serialize_order
+        from backend.src.apps.trading.infrastructure.paper_trade_service import _serialize_order
 
         order = PaperOrder(
             id="order-002",
@@ -338,7 +338,7 @@ class TestGetAccount:
     def test_get_account_found(self, mock_db_session, sample_paper_account):
         """测试找到账户"""
         from backend.db.models.paper_trade import PaperAccount
-        from backend.services.paper_trade_service import _get_account
+        from backend.src.apps.trading.infrastructure.paper_trade_service import _get_account
 
         mock_db_session.query.return_value.filter.return_value.first.return_value = sample_paper_account
 
@@ -349,7 +349,7 @@ class TestGetAccount:
 
     def test_get_account_not_found(self, mock_db_session):
         """测试未找到账户"""
-        from backend.services.paper_trade_service import _get_account
+        from backend.src.apps.trading.infrastructure.paper_trade_service import _get_account
 
         mock_db_session.query.return_value.filter.return_value.first.return_value = None
 
@@ -366,9 +366,9 @@ class TestListAccounts:
 
     def test_list_accounts_empty(self):
         """测试空账户列表"""
-        from backend.services.paper_trade_service import list_accounts
+        from backend.src.apps.trading.infrastructure.paper_trade_service import list_accounts
 
-        with patch("backend.services.paper_trade_service.SessionLocal") as mock_session_local:
+        with patch("backend.src.apps.trading.infrastructure.paper_trade_service.SessionLocal") as mock_session_local:
             mock_session = MagicMock()
             mock_session.__enter__ = MagicMock(return_value=mock_session)
             mock_session.__exit__ = MagicMock(return_value=None)
@@ -381,9 +381,9 @@ class TestListAccounts:
 
     def test_list_accounts_with_accounts(self, sample_paper_account):
         """测试有账户的情况"""
-        from backend.services.paper_trade_service import list_accounts
+        from backend.src.apps.trading.infrastructure.paper_trade_service import list_accounts
 
-        with patch("backend.services.paper_trade_service.SessionLocal") as mock_session_local:
+        with patch("backend.src.apps.trading.infrastructure.paper_trade_service.SessionLocal") as mock_session_local:
             mock_session = MagicMock()
             mock_session.__enter__ = MagicMock(return_value=mock_session)
             mock_session.__exit__ = MagicMock(return_value=None)
@@ -403,17 +403,17 @@ class TestCreateAccount:
 
     def test_create_account_success(self):
         """测试成功创建账户"""
-        from backend.services.paper_trade_service import create_account
+        from backend.src.apps.trading.infrastructure.paper_trade_service import create_account
 
-        with patch("backend.services.paper_trade_service.SessionLocal") as mock_session_local:
+        with patch("backend.src.apps.trading.infrastructure.paper_trade_service.SessionLocal") as mock_session_local:
             mock_session = MagicMock()
             mock_session.__enter__ = MagicMock(return_value=mock_session)
             mock_session.__exit__ = MagicMock(return_value=None)
             mock_session_local.return_value = mock_session
 
-            with patch("backend.services.paper_trade_service._get_or_create_engine"):
-                with patch("backend.services.paper_trade_service.uuid4", return_value=MagicMock(hex="test-uuid")):
-                    with patch("backend.services.paper_trade_service._utc_now", return_value="2024-01-01T10:00:00"):
+            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_or_create_engine"):
+                with patch("backend.src.apps.trading.infrastructure.paper_trade_service.uuid4", return_value=MagicMock(hex="test-uuid")):
+                    with patch("backend.src.apps.trading.infrastructure.paper_trade_service._utc_now", return_value="2024-01-01T10:00:00"):
                         result = create_account(
                             user_id="user-001",
                             name="新账户",
@@ -428,17 +428,17 @@ class TestCreateAccount:
 
     def test_create_account_with_strategy(self):
         """测试带策略参数创建账户"""
-        from backend.services.paper_trade_service import create_account
+        from backend.src.apps.trading.infrastructure.paper_trade_service import create_account
 
-        with patch("backend.services.paper_trade_service.SessionLocal") as mock_session_local:
+        with patch("backend.src.apps.trading.infrastructure.paper_trade_service.SessionLocal") as mock_session_local:
             mock_session = MagicMock()
             mock_session.__enter__ = MagicMock(return_value=mock_session)
             mock_session.__exit__ = MagicMock(return_value=None)
             mock_session_local.return_value = mock_session
 
-            with patch("backend.services.paper_trade_service._get_or_create_engine"):
-                with patch("backend.services.paper_trade_service.uuid4", return_value=MagicMock(hex="test-uuid")):
-                    with patch("backend.services.paper_trade_service._utc_now", return_value="2024-01-01T10:00:00"):
+            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_or_create_engine"):
+                with patch("backend.src.apps.trading.infrastructure.paper_trade_service.uuid4", return_value=MagicMock(hex="test-uuid")):
+                    with patch("backend.src.apps.trading.infrastructure.paper_trade_service._utc_now", return_value="2024-01-01T10:00:00"):
                         result = create_account(
                             user_id="user-001",
                             name="策略账户",
@@ -457,18 +457,18 @@ class TestDeleteAccount:
 
     def test_delete_account_success(self, sample_paper_account):
         """测试成功删除账户"""
-        from backend.services.paper_trade_service import delete_account
+        from backend.src.apps.trading.infrastructure.paper_trade_service import delete_account
 
-        with patch("backend.services.paper_trade_service.SessionLocal") as mock_session_local:
+        with patch("backend.src.apps.trading.infrastructure.paper_trade_service.SessionLocal") as mock_session_local:
             mock_session = MagicMock()
             mock_session.__enter__ = MagicMock(return_value=mock_session)
             mock_session.__exit__ = MagicMock(return_value=None)
             mock_session_local.return_value = mock_session
 
             # Mock _get_account
-            with patch("backend.services.paper_trade_service._get_account", return_value=sample_paper_account):
+            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_account", return_value=sample_paper_account):
                 with patch.dict(
-                    "backend.services.paper_trade_service._engines",
+                    "backend.src.apps.trading.infrastructure.paper_trade_service._engines",
                     {"test-account-001": (MagicMock(), MagicMock(), MagicMock())},
                 ):
                     result = delete_account("user-001", "test-account-001")
@@ -479,15 +479,15 @@ class TestDeleteAccount:
 
     def test_delete_account_not_found(self):
         """测试删除不存在的账户"""
-        from backend.services.paper_trade_service import delete_account
+        from backend.src.apps.trading.infrastructure.paper_trade_service import delete_account
 
-        with patch("backend.services.paper_trade_service.SessionLocal") as mock_session_local:
+        with patch("backend.src.apps.trading.infrastructure.paper_trade_service.SessionLocal") as mock_session_local:
             mock_session = MagicMock()
             mock_session.__enter__ = MagicMock(return_value=mock_session)
             mock_session.__exit__ = MagicMock(return_value=None)
             mock_session_local.return_value = mock_session
 
-            with patch("backend.services.paper_trade_service._get_account", return_value=None):
+            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_account", return_value=None):
                 with pytest.raises(ValueError, match="账户不存在"):
                     delete_account("user-001", "nonexistent-id")
 
@@ -497,16 +497,16 @@ class TestGetAccountDetail:
 
     def test_get_account_detail_success(self, sample_paper_account):
         """测试获取账户详情"""
-        from backend.services.paper_trade_service import get_account_detail
+        from backend.src.apps.trading.infrastructure.paper_trade_service import get_account_detail
 
-        with patch("backend.services.paper_trade_service.SessionLocal") as mock_session_local:
+        with patch("backend.src.apps.trading.infrastructure.paper_trade_service.SessionLocal") as mock_session_local:
             mock_session = MagicMock()
             mock_session.__enter__ = MagicMock(return_value=mock_session)
             mock_session.__exit__ = MagicMock(return_value=None)
             mock_session_local.return_value = mock_session
 
-            with patch("backend.services.paper_trade_service._get_account", return_value=sample_paper_account):
-                with patch("backend.services.paper_trade_service._get_or_create_engine") as mock_get_engine:
+            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_account", return_value=sample_paper_account):
+                with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_or_create_engine") as mock_get_engine:
                     mock_engine = MagicMock()
                     mock_om = MagicMock()
                     mock_pm = MagicMock()
@@ -514,7 +514,7 @@ class TestGetAccountDetail:
                     mock_get_engine.return_value = (mock_engine, mock_om, mock_pm)
 
                     with patch.dict(
-                        "backend.services.paper_trade_service._engines",
+                        "backend.src.apps.trading.infrastructure.paper_trade_service._engines",
                         {"test-account-001": (mock_engine, mock_om, mock_pm)},
                     ):
                         result = get_account_detail("user-001", "test-account-001")
@@ -525,15 +525,15 @@ class TestGetAccountDetail:
 
     def test_get_account_detail_not_found(self):
         """测试获取不存在的账户详情"""
-        from backend.services.paper_trade_service import get_account_detail
+        from backend.src.apps.trading.infrastructure.paper_trade_service import get_account_detail
 
-        with patch("backend.services.paper_trade_service.SessionLocal") as mock_session_local:
+        with patch("backend.src.apps.trading.infrastructure.paper_trade_service.SessionLocal") as mock_session_local:
             mock_session = MagicMock()
             mock_session.__enter__ = MagicMock(return_value=mock_session)
             mock_session.__exit__ = MagicMock(return_value=None)
             mock_session_local.return_value = mock_session
 
-            with patch("backend.services.paper_trade_service._get_account", return_value=None):
+            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_account", return_value=None):
                 with pytest.raises(ValueError, match="账户不存在"):
                     get_account_detail("user-001", "nonexistent-id")
 
@@ -543,16 +543,16 @@ class TestSubmitOrder:
 
     def test_submit_order_success(self, sample_paper_account):
         """测试成功提交订单"""
-        from backend.services.paper_trade_service import submit_order
+        from backend.src.apps.trading.infrastructure.paper_trade_service import submit_order
 
-        with patch("backend.services.paper_trade_service.SessionLocal") as mock_session_local:
+        with patch("backend.src.apps.trading.infrastructure.paper_trade_service.SessionLocal") as mock_session_local:
             mock_session = MagicMock()
             mock_session.__enter__ = MagicMock(return_value=mock_session)
             mock_session.__exit__ = MagicMock(return_value=None)
             mock_session_local.return_value = mock_session
 
-            with patch("backend.services.paper_trade_service._get_account", return_value=sample_paper_account):
-                with patch("backend.services.paper_trade_service._get_or_create_engine") as mock_get_engine:
+            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_account", return_value=sample_paper_account):
+                with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_or_create_engine") as mock_get_engine:
                     mock_engine = MagicMock()
                     mock_om = MagicMock()
                     mock_pm = MagicMock()
@@ -562,11 +562,11 @@ class TestSubmitOrder:
                     )
                     mock_get_engine.return_value = (mock_engine, mock_om, mock_pm)
 
-                    with patch("backend.services.paper_trade_service._persist_order_to_db"):
-                        with patch("backend.services.paper_trade_service._sync_account_cash"):
-                            with patch("backend.services.paper_trade_service._sync_positions"):
+                    with patch("backend.src.apps.trading.infrastructure.paper_trade_service._persist_order_to_db"):
+                        with patch("backend.src.apps.trading.infrastructure.paper_trade_service._sync_account_cash"):
+                            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._sync_positions"):
                                 with patch.dict(
-                                    "backend.services.paper_trade_service._engines",
+                                    "backend.src.apps.trading.infrastructure.paper_trade_service._engines",
                                     {"test-account-001": (mock_engine, mock_om, mock_pm)},
                                 ):
                                     result = submit_order(
@@ -583,15 +583,15 @@ class TestSubmitOrder:
 
     def test_submit_order_account_not_found(self):
         """测试账户不存在时提交订单"""
-        from backend.services.paper_trade_service import submit_order
+        from backend.src.apps.trading.infrastructure.paper_trade_service import submit_order
 
-        with patch("backend.services.paper_trade_service.SessionLocal") as mock_session_local:
+        with patch("backend.src.apps.trading.infrastructure.paper_trade_service.SessionLocal") as mock_session_local:
             mock_session = MagicMock()
             mock_session.__enter__ = MagicMock(return_value=mock_session)
             mock_session.__exit__ = MagicMock(return_value=None)
             mock_session_local.return_value = mock_session
 
-            with patch("backend.services.paper_trade_service._get_account", return_value=None):
+            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_account", return_value=None):
                 with pytest.raises(ValueError, match="账户不存在"):
                     submit_order(
                         user_id="user-001",
@@ -608,15 +608,15 @@ class TestListOrders:
 
     def test_list_orders_with_engine(self, sample_paper_account):
         """测试从引擎获取订单列表"""
-        from backend.services.paper_trade_service import list_orders
+        from backend.src.apps.trading.infrastructure.paper_trade_service import list_orders
 
-        with patch("backend.services.paper_trade_service.SessionLocal") as mock_session_local:
+        with patch("backend.src.apps.trading.infrastructure.paper_trade_service.SessionLocal") as mock_session_local:
             mock_session = MagicMock()
             mock_session.__enter__ = MagicMock(return_value=mock_session)
             mock_session.__exit__ = MagicMock(return_value=None)
             mock_session_local.return_value = mock_session
 
-            with patch("backend.services.paper_trade_service._get_account", return_value=sample_paper_account):
+            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_account", return_value=sample_paper_account):
                 mock_engine = MagicMock()
                 mock_om = MagicMock()
                 mock_pm = MagicMock()
@@ -626,11 +626,11 @@ class TestListOrders:
                 mock_om.list_orders.return_value = [mock_order]
 
                 with patch.dict(
-                    "backend.services.paper_trade_service._engines",
+                    "backend.src.apps.trading.infrastructure.paper_trade_service._engines",
                     {"test-account-001": (mock_engine, mock_om, mock_pm)},
                 ):
-                    with patch("backend.services.paper_trade_service._persist_order_to_db"):
-                        with patch("backend.services.paper_trade_service._sync_account_cash"):
+                    with patch("backend.src.apps.trading.infrastructure.paper_trade_service._persist_order_to_db"):
+                        with patch("backend.src.apps.trading.infrastructure.paper_trade_service._sync_account_cash"):
                             result = list_orders("user-001", "test-account-001")
 
             assert len(result) == 1
@@ -638,16 +638,16 @@ class TestListOrders:
 
     def test_list_orders_from_db(self, sample_paper_account, sample_paper_order):
         """测试从数据库获取订单列表（引擎未加载）"""
-        from backend.services.paper_trade_service import list_orders
+        from backend.src.apps.trading.infrastructure.paper_trade_service import list_orders
 
-        with patch("backend.services.paper_trade_service.SessionLocal") as mock_session_local:
+        with patch("backend.src.apps.trading.infrastructure.paper_trade_service.SessionLocal") as mock_session_local:
             mock_session = MagicMock()
             mock_session.__enter__ = MagicMock(return_value=mock_session)
             mock_session.__exit__ = MagicMock(return_value=None)
             mock_session_local.return_value = mock_session
 
-            with patch("backend.services.paper_trade_service._get_account", return_value=sample_paper_account):
-                with patch.dict("backend.services.paper_trade_service._engines", {}, clear=True):
+            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_account", return_value=sample_paper_account):
+                with patch.dict("backend.src.apps.trading.infrastructure.paper_trade_service._engines", {}, clear=True):
                     mock_query = MagicMock()
                     mock_query.filter.return_value = mock_query
                     mock_query.order_by.return_value.limit.return_value.all.return_value = [sample_paper_order]
@@ -664,15 +664,15 @@ class TestCancelOrder:
 
     def test_cancel_order_success(self, sample_paper_account):
         """测试成功撤单"""
-        from backend.services.paper_trade_service import cancel_order
+        from backend.src.apps.trading.infrastructure.paper_trade_service import cancel_order
 
-        with patch("backend.services.paper_trade_service.SessionLocal") as mock_session_local:
+        with patch("backend.src.apps.trading.infrastructure.paper_trade_service.SessionLocal") as mock_session_local:
             mock_session = MagicMock()
             mock_session.__enter__ = MagicMock(return_value=mock_session)
             mock_session.__exit__ = MagicMock(return_value=None)
             mock_session_local.return_value = mock_session
 
-            with patch("backend.services.paper_trade_service._get_account", return_value=sample_paper_account):
+            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_account", return_value=sample_paper_account):
                 mock_engine = MagicMock()
                 mock_om = MagicMock()
                 mock_pm = MagicMock()
@@ -682,32 +682,32 @@ class TestCancelOrder:
                 mock_om.cancel_order.return_value = mock_order
 
                 with patch.dict(
-                    "backend.services.paper_trade_service._engines",
+                    "backend.src.apps.trading.infrastructure.paper_trade_service._engines",
                     {"test-account-001": (mock_engine, mock_om, mock_pm)},
                 ):
-                    with patch("backend.services.paper_trade_service._persist_order_to_db"):
+                    with patch("backend.src.apps.trading.infrastructure.paper_trade_service._persist_order_to_db"):
                         result = cancel_order("user-001", "test-account-001", "order-001")
 
             assert result["status"] == "canceled"
 
     def test_cancel_order_not_found(self, sample_paper_account):
         """测试撤单订单不存在"""
-        from backend.services.paper_trade_service import cancel_order
+        from backend.src.apps.trading.infrastructure.paper_trade_service import cancel_order
 
-        with patch("backend.services.paper_trade_service.SessionLocal") as mock_session_local:
+        with patch("backend.src.apps.trading.infrastructure.paper_trade_service.SessionLocal") as mock_session_local:
             mock_session = MagicMock()
             mock_session.__enter__ = MagicMock(return_value=mock_session)
             mock_session.__exit__ = MagicMock(return_value=None)
             mock_session_local.return_value = mock_session
 
-            with patch("backend.services.paper_trade_service._get_account", return_value=sample_paper_account):
+            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_account", return_value=sample_paper_account):
                 mock_engine = MagicMock()
                 mock_om = MagicMock()
                 mock_pm = MagicMock()
                 mock_om.cancel_order.return_value = None
 
                 with patch.dict(
-                    "backend.services.paper_trade_service._engines",
+                    "backend.src.apps.trading.infrastructure.paper_trade_service._engines",
                     {"test-account-001": (mock_engine, mock_om, mock_pm)},
                 ):
                     with pytest.raises(ValueError, match="订单不存在"):
@@ -719,15 +719,15 @@ class TestUpdatePrices:
 
     def test_update_prices_success(self, sample_paper_account):
         """测试成功更新价格"""
-        from backend.services.paper_trade_service import update_prices
+        from backend.src.apps.trading.infrastructure.paper_trade_service import update_prices
 
-        with patch("backend.services.paper_trade_service.SessionLocal") as mock_session_local:
+        with patch("backend.src.apps.trading.infrastructure.paper_trade_service.SessionLocal") as mock_session_local:
             mock_session = MagicMock()
             mock_session.__enter__ = MagicMock(return_value=mock_session)
             mock_session.__exit__ = MagicMock(return_value=None)
             mock_session_local.return_value = mock_session
 
-            with patch("backend.services.paper_trade_service._get_account", return_value=sample_paper_account):
+            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_account", return_value=sample_paper_account):
                 mock_engine = MagicMock()
                 mock_om = MagicMock()
                 mock_om.list_orders.return_value = []
@@ -735,12 +735,12 @@ class TestUpdatePrices:
                 mock_pm.snapshot.return_value = {"total_equity": 101000.0}
 
                 with patch.dict(
-                    "backend.services.paper_trade_service._engines",
+                    "backend.src.apps.trading.infrastructure.paper_trade_service._engines",
                     {"test-account-001": (mock_engine, mock_om, mock_pm)},
                 ):
-                    with patch("backend.services.paper_trade_service._persist_order_to_db"):
-                        with patch("backend.services.paper_trade_service._sync_account_cash"):
-                            with patch("backend.services.paper_trade_service._sync_positions"):
+                    with patch("backend.src.apps.trading.infrastructure.paper_trade_service._persist_order_to_db"):
+                        with patch("backend.src.apps.trading.infrastructure.paper_trade_service._sync_account_cash"):
+                            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._sync_positions"):
                                 result = update_prices("user-001", "test-account-001", {"000001.SZ": 11.5})
 
             assert result["total_equity"] == 101000.0
@@ -752,16 +752,16 @@ class TestGetPositions:
 
     def test_get_positions_success(self, sample_paper_account):
         """测试获取持仓"""
-        from backend.services.paper_trade_service import get_positions
+        from backend.src.apps.trading.infrastructure.paper_trade_service import get_positions
 
-        with patch("backend.services.paper_trade_service.SessionLocal") as mock_session_local:
+        with patch("backend.src.apps.trading.infrastructure.paper_trade_service.SessionLocal") as mock_session_local:
             mock_session = MagicMock()
             mock_session.__enter__ = MagicMock(return_value=mock_session)
             mock_session.__exit__ = MagicMock(return_value=None)
             mock_session_local.return_value = mock_session
 
-            with patch("backend.services.paper_trade_service._get_account", return_value=sample_paper_account):
-                with patch("backend.services.paper_trade_service._get_or_create_engine") as mock_get_engine:
+            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_account", return_value=sample_paper_account):
+                with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_or_create_engine") as mock_get_engine:
                     mock_engine = MagicMock()
                     mock_om = MagicMock()
                     mock_pm = MagicMock()
@@ -769,7 +769,7 @@ class TestGetPositions:
                     mock_get_engine.return_value = (mock_engine, mock_om, mock_pm)
 
                     with patch.dict(
-                        "backend.services.paper_trade_service._engines",
+                        "backend.src.apps.trading.infrastructure.paper_trade_service._engines",
                         {"test-account-001": (mock_engine, mock_om, mock_pm)},
                     ):
                         result = get_positions("user-001", "test-account-001")
@@ -786,7 +786,7 @@ class TestBuildEquityAndTradeStats:
 
     def test_build_equity_with_no_orders(self):
         """测试无订单情况"""
-        from backend.services.paper_trade_service import _build_equity_and_trade_stats
+        from backend.src.apps.trading.infrastructure.paper_trade_service import _build_equity_and_trade_stats
 
         equity_curve, drawdown_curve, metrics = _build_equity_and_trade_stats(
             account_id="test-account-001",
@@ -803,7 +803,7 @@ class TestBuildEquityAndTradeStats:
 
     def test_build_equity_with_orders(self):
         """测试有订单情况"""
-        from backend.services.paper_trade_service import _build_equity_and_trade_stats
+        from backend.src.apps.trading.infrastructure.paper_trade_service import _build_equity_and_trade_stats
 
         mock_order1 = MagicMock()
         mock_order1.symbol = "000001.SZ"
@@ -852,14 +852,14 @@ class TestGetOrCreateEngine:
 
     def test_get_existing_engine(self):
         """测试获取已存在的引擎"""
-        from backend.services.paper_trade_service import _get_or_create_engine
+        from backend.src.apps.trading.infrastructure.paper_trade_service import _get_or_create_engine
 
-        with patch.dict("backend.services.paper_trade_service._engines", {}):
+        with patch.dict("backend.src.apps.trading.infrastructure.paper_trade_service._engines", {}):
             # 清理后重新测试
             pass
 
         # 模拟已有引擎的情况
-        from backend.services.paper_trade_service import _engines
+        from backend.src.apps.trading.infrastructure.paper_trade_service import _engines
 
         _engines.clear()
 
@@ -868,8 +868,8 @@ class TestGetOrCreateEngine:
         mock_pm = MagicMock()
         _engines["test-account-001"] = (mock_engine, mock_om, mock_pm)
 
-        with patch("backend.services.paper_trade_service.SessionLocal"):
-            with patch("backend.services.paper_trade_service._restore_engine_from_db") as mock_restore:
+        with patch("backend.src.apps.trading.infrastructure.paper_trade_service.SessionLocal"):
+            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._restore_engine_from_db") as mock_restore:
                 _result = _get_or_create_engine("test-account-001", 100000.0)
 
         # 应该返回已存在的引擎，不调用 _restore_engine_from_db
@@ -880,14 +880,14 @@ class TestGetOrCreateEngine:
 
     def test_create_new_engine(self):
         """测试创建新引擎"""
-        from backend.services.paper_trade_service import _engines, _get_or_create_engine
+        from backend.src.apps.trading.infrastructure.paper_trade_service import _engines, _get_or_create_engine
 
         _engines.clear()
 
         # 确保测试开始时没有引擎
         assert "new-account" not in _engines
 
-        with patch("backend.services.paper_trade_service.SessionLocal") as mock_session_local:
+        with patch("backend.src.apps.trading.infrastructure.paper_trade_service.SessionLocal") as mock_session_local:
             mock_session = MagicMock()
             mock_session.__enter__ = MagicMock(return_value=mock_session)
             mock_session.__exit__ = MagicMock(return_value=None)
@@ -895,9 +895,9 @@ class TestGetOrCreateEngine:
             mock_session.get.return_value = None
 
             # 引擎组件在函数内部导入，需要 patch 实际模块
-            with patch("backend.modules.paper_trade_engine.MatchingEngine") as MockMatchingEngine:
-                with patch("backend.modules.paper_trade_engine.OrderManager") as MockOrderManager:
-                    with patch("backend.modules.paper_trade_engine.PortfolioManager") as MockPortfolioManager:
+            with patch("backend.src.apps.trading.infrastructure.paper_trade_engine.MatchingEngine") as MockMatchingEngine:
+                with patch("backend.src.apps.trading.infrastructure.paper_trade_engine.OrderManager") as MockOrderManager:
+                    with patch("backend.src.apps.trading.infrastructure.paper_trade_engine.PortfolioManager") as MockPortfolioManager:
                         mock_pm_instance = MagicMock()
                         mock_om_instance = MagicMock()
                         mock_engine_instance = MagicMock()
@@ -919,11 +919,11 @@ class TestGetAllEngineMetrics:
 
     def test_get_all_engine_metrics_empty(self):
         """测试空引擎列表"""
-        from backend.services.paper_trade_service import _engines
+        from backend.src.apps.trading.infrastructure.paper_trade_service import _engines
 
         _engines.clear()
 
-        from backend.services.paper_trade_service import get_all_engine_metrics
+        from backend.src.apps.trading.infrastructure.paper_trade_service import get_all_engine_metrics
 
         result = get_all_engine_metrics()
 
@@ -931,8 +931,8 @@ class TestGetAllEngineMetrics:
 
     def test_get_all_engine_metrics_with_engines(self):
         """测试有引擎的情况"""
-        from backend.modules.paper_trade_engine import PortfolioManager
-        from backend.services.paper_trade_service import _engines
+        from backend.src.apps.trading.infrastructure.paper_trade_engine import PortfolioManager
+        from backend.src.apps.trading.infrastructure.paper_trade_service import _engines
 
         _engines.clear()
 
@@ -946,7 +946,7 @@ class TestGetAllEngineMetrics:
 
         _engines["acc-001"] = (mock_engine, mock_om, mock_pm)
 
-        from backend.services.paper_trade_service import get_all_engine_metrics
+        from backend.src.apps.trading.infrastructure.paper_trade_service import get_all_engine_metrics
 
         result = get_all_engine_metrics()
 
@@ -965,9 +965,9 @@ class TestGetMetric:
 
     def test_get_metric_from_existing(self):
         """测试从已存在的指标获取"""
-        from backend.services.paper_trade_service import get_metric
+        from backend.src.apps.trading.infrastructure.paper_trade_service import get_metric
 
-        with patch("backend.services.paper_trade_service.get_all_engine_metrics") as mock_get_all:
+        with patch("backend.src.apps.trading.infrastructure.paper_trade_service.get_all_engine_metrics") as mock_get_all:
             mock_get_all.return_value = {
                 "total_return": 0.05,
                 "max_drawdown": 0.1,
@@ -979,9 +979,9 @@ class TestGetMetric:
 
     def test_get_metric_not_found(self):
         """测试获取不存在的指标"""
-        from backend.services.paper_trade_service import get_metric
+        from backend.src.apps.trading.infrastructure.paper_trade_service import get_metric
 
-        with patch("backend.services.paper_trade_service.get_all_engine_metrics") as mock_get_all:
+        with patch("backend.src.apps.trading.infrastructure.paper_trade_service.get_all_engine_metrics") as mock_get_all:
             mock_get_all.return_value = {"total_return": 0.05}
 
             result = get_metric("nonexistent_metric")
@@ -990,7 +990,7 @@ class TestGetMetric:
 
     def test_get_metric_from_map(self):
         """测试从指定映射获取"""
-        from backend.services.paper_trade_service import get_metric
+        from backend.src.apps.trading.infrastructure.paper_trade_service import get_metric
 
         result = get_metric("custom_metric", {"custom_metric": 42.5})
 
@@ -1002,7 +1002,7 @@ class TestPersistOrderToDb:
 
     def test_persist_new_order(self, mock_db_session):
         """测试持久化新订单"""
-        from backend.services.paper_trade_service import _persist_order_to_db
+        from backend.src.apps.trading.infrastructure.paper_trade_service import _persist_order_to_db
 
         mock_order = MagicMock()
         mock_order.id = "new-order-001"
@@ -1031,7 +1031,7 @@ class TestPersistOrderToDb:
 
     def test_persist_existing_order(self, mock_db_session, sample_paper_order):
         """测试更新已存在的订单"""
-        from backend.services.paper_trade_service import _persist_order_to_db
+        from backend.src.apps.trading.infrastructure.paper_trade_service import _persist_order_to_db
 
         mock_order = MagicMock()
         mock_order.id = "order-001"

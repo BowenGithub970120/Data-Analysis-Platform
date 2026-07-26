@@ -1,4 +1,4 @@
-# name: alpha004
+﻿# name: alpha004
 # label: Alpha#4 - 振幅
 # category: 波动
 # description: 高低价振幅相对收盘价的比例
@@ -10,7 +10,7 @@
 
 import pandas as pd
 
-from backend.modules.factor_engine.generate import FactorBase
+from backend.src.apps.strategies.infrastructure.factor_engine.generate import FactorBase
 
 
 class Alpha004Factor(FactorBase):

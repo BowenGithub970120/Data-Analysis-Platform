@@ -179,7 +179,7 @@ def app_client(mock_user, db_factory):
     app.dependency_overrides[_gcu] = fake_user
 
     with patch(
-        "backend.services.system.base_data_service.get_db_connection",
+        "backend.src.apps.market_data.infrastructure.system.base_data_service.get_db_connection",
         side_effect=lambda: _make_base_db(),
     ):
         client = TestClient(app)

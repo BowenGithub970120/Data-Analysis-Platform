@@ -170,7 +170,7 @@
   }
 
   /** 排序变化 */
-  function handleSortChange(sort: { prop: string; order: 'ascending' | 'descending' | null }): void {
+  function handleSortChange(sort: { prop: string | null; order: 'ascending' | 'descending' | null }): void {
     if (sort.prop && sort.order) {
       sortState.value = { prop: sort.prop, order: sort.order }
     }

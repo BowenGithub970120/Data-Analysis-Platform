@@ -10,7 +10,7 @@ import { useQuantStrategyStore } from '@/store/modules/quant-strategy'
 import { backtraderApi, type LibraryStrategy } from '@/api/quant/backtrader'
 import { strategyApi } from '@/api/quant/strategy'
 import { evaluateStrategy } from '@/api/quant/scoring'
-import { type EngineStrategyMeta } from '@/constants/engineStrategies'
+import { type EngineStrategyMeta } from '@/constants/engine-strategies'
 import { normalizeStrategyParamFields, type ResearchStrategy } from '@/strategies'
 import {
   getStrategyCategoryLabel,

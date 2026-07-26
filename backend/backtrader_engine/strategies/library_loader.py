@@ -424,6 +424,9 @@ def discover_library_strategies() -> dict[str, dict[str, Any]]:
     for subdir in sorted(_LIB_DIR.iterdir()):
         if not subdir.is_dir():
             continue
+        # 跳过内部工具目录（_shared 等）
+        if subdir.name.startswith("_"):
+            continue
 
         # 读 config.yaml（首选元数据来源）
         config = _parse_simple_yaml(subdir / "config.yaml")

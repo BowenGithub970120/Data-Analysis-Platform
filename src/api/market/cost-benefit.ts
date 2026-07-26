@@ -1,5 +1,6 @@
 import { createRawApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
+import type { ApiResponse } from '@/types/api'
 
 const api = createRawApi(API_PREFIX.CATTLE_GLOBAL)
 
@@ -19,11 +20,11 @@ export interface CostBenefitCategoryInfo {
 }
 
 /** API 返回的完整数据 */
-export interface CostBenefitResponse {
+export interface CostBenefitResponse extends ApiResponse<{
   years: number[]
   categories: Record<string, CostBenefitCategoryInfo>
   data: CostBenefitDataItem[]
-}
+}> {}
 
 /**
  * 获取国内散养肉牛成本收益完整数据

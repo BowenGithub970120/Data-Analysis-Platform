@@ -149,11 +149,13 @@ async def get_trade_data(
 
     sqlite_table = TABLE_NAMES[table]
 
-    # 先确保表存在
+    # 先确保表存在（参数化查询防 SQL 注入）
     conn = sqlite3.connect(db_path)
     try:
-        # 探测表结构，自动适配
-        cur = conn.execute(f"SELECT name FROM sqlite_master WHERE type='table' AND name='{sqlite_table}'")
+        cur = conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name = ?",
+            (sqlite_table,),
+        )
         if not cur.fetchone():
             logger.warning("Table '%s' not found in %s", sqlite_table, db_path)
             return ApiResponse(success=True, data={"data": [], "total": 0})

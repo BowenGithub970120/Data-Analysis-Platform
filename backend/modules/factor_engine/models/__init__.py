@@ -1,15 +1,3 @@
-"""
-factor_engine.models — 因子引擎数据模型
-
-提供两个 ORM 模型：
-  - FactorDefinition: 因子定义（公式/类代码），供保存复用
-  - FactorAnalysisResult: 因子分析结果，供历史回溯对比
-"""
-
-from backend.modules.factor_engine.models.analysis_result import FactorAnalysisResult
-from backend.modules.factor_engine.models.factor_definition import FactorDefinition
-
-__all__ = [
-    "FactorDefinition",
-    "FactorAnalysisResult",
-]
+﻿"""⚠️  DEPRECATED: migrated to backend.src.apps.strategies.infrastructure.factor_engine.models"""
+import warnings; warnings.warn("backend.modules.factor_engine is deprecated", DeprecationWarning, stacklevel=2)
+from backend.src.apps.strategies.infrastructure.factor_engine.models.__init__ import *  # noqa: F401, F403

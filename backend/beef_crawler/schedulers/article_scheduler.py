@@ -1,3 +1,6 @@
+import logging
+logger = logging.getLogger(__name__)
+
 """
 文章爬虫调度器
 
@@ -210,7 +213,7 @@ try:
 
     process.crawl(crawler, custom_settings={{"CLOSESPIDER_TIMEOUT": SPIDER_TIMEOUT}})
     process.start(stop_after_crawl=True)
-    print(json.dumps(result, ensure_ascii=False))
+    logger.info(json.dumps(result, ensure_ascii=False))
 
 except Exception as e:
     logger.error("[SingleSpider] 异常: " + str(e))
@@ -221,7 +224,7 @@ except Exception as e:
     except Exception as _exc:
         logger.exception("Suppressed error in article_scheduler")
         pass
-    print(json.dumps({{
+    logger.info(json.dumps({{
         "spider": SPIDER_NAME,
         "status": "error",
         "error": str(e),

@@ -213,7 +213,7 @@
     getCrawlerConfig,
     updateCrawlerConfig
   } from '@/api/system/crawler-manage'
-  import { getAccessToken } from '@/services/auth/authService'
+  import { getAccessToken } from '@/services/auth/auth-service'
 
   defineOptions({ name: 'MiniProgramCrawlerPanel' })
 

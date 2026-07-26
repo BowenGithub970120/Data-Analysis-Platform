@@ -49,12 +49,9 @@ def create_app() -> FastAPI:
         **_api_doc_kwargs,
     )
 
-    # ── 异常处理器注册（优先于中间件）──────────────────────────────────────
-    from backend.core.exceptions import register_exception_handlers
-
-    register_exception_handlers(app)
-
-    # 新增：结构化业务错误处理器（BizError/ValidationError/CircuitOpenError）
+    # ── 异常处理器注册（统一入口：errors/handlers.py）────────────────────
+    # 包含：AppException, BizError, HTTPException, RequestValidationError,
+    #       PydanticValidationError, CircuitOpenError, Exception（兜底）
     try:
         from backend.core.errors.handlers import register_error_handlers
 
@@ -65,14 +62,14 @@ def create_app() -> FastAPI:
     # ── 中间件配置 ──────────────────────────────────────────────────────────
     # 注意：后注册先执行，顺序与注册顺序相反
 
-    # Prometheus 指标中间件（记录请求指标）
-    try:
-        from backend.core.metrics import metrics_middleware
-
-        app.middleware("http")(metrics_middleware)
-        logger.info("[Metrics] Prometheus metrics middleware enabled")
-    except ImportError:
-        logger.warning("[Metrics] prometheus-client not installed, metrics disabled")
+    # Prometheus 指标中间件已由 RequestTimingMiddleware 统一覆盖（app_ 前缀指标），
+    # 旧的 metrics_middleware（http_ 前缀指标）不再注册以避免语义重复。
+    # 如需 http_ 前缀指标兼容旧 Grafana 面板，请临时取消下方注释并同步更新 alert_rules.yml。
+    # try:
+    #     from backend.core.metrics import metrics_middleware
+    #     app.middleware("http")(metrics_middleware)
+    # except ImportError:
+    #     pass
 
     # CORS（最外层）
     app.add_middleware(

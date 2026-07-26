@@ -42,6 +42,22 @@ from backend.src.apps.crawler.cattle_global.infrastructure.repositories import (
 logger = logging.getLogger(__name__)
 
 
+def _fire_and_forget(coro, name: str = "") -> None:
+    """安全 fire-and-forget：保存 task 引用 + 异常回调防止静默失败"""
+    task = asyncio.create_task(coro, name=name or "fire_and_forget")
+    task.add_done_callback(_log_task_exception)
+
+
+def _log_task_exception(task: asyncio.Task) -> None:
+    """asyncio task 异常回调"""
+    try:
+        task.result()
+    except asyncio.CancelledError:
+        pass
+    except Exception:
+        logger.exception("fire_and_forget task failed: %s", task.get_name())
+
+
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 工厂函数：构建领域服务(封装 infrastructure 依赖注入)
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -90,14 +106,16 @@ def build_service(
                 msg_type = "error"
             else:
                 msg_type = "progress"
-            ws_broadcast_fn(
-                {
-                    "type": msg_type,
-                    "sourceName": source_name,
-                    "status": status,
-                    "message": message,
-                    "timestamp": datetime.now(timezone.utc).isoformat(),
-                }
+            asyncio.get_event_loop().create_task(
+                ws_broadcast_fn(
+                    {
+                        "type": msg_type,
+                        "sourceName": source_name,
+                        "status": status,
+                        "message": message,
+                        "timestamp": datetime.now(timezone.utc).isoformat(),
+                    }
+                )
             )
 
         service.on_progress(_ws_progress)
@@ -305,14 +323,14 @@ class FetchAllHandler:
                 if total == 0:
                     await jm.mark_completed(job_id, 0, 0)
                     if ws_broadcast_fn:
-                        ws_broadcast_fn({
+                        _fire_and_forget(ws_broadcast_fn({
                             "type": "all_completed",
                             "jobId": job_id,
                             "succeeded": 0,
                             "failed": 0,
                             "total": 0,
                             "timestamp": datetime.now(timezone.utc).isoformat(),
-                        })
+                        }), name=f"ws_broadcast_empty_{job_id}")
                     return
 
                 # Step 4: 执行实际采集
@@ -328,14 +346,14 @@ class FetchAllHandler:
                 # Step 5: WebSocket 推送 all_completed
                 if ws_broadcast_fn:
                     try:
-                        ws_broadcast_fn({
+                        _fire_and_forget(ws_broadcast_fn({
                             "type": "all_completed",
                             "jobId": job_id,
                             "succeeded": succeeded,
                             "failed": failed,
                             "total": total,
                             "timestamp": datetime.now(timezone.utc).isoformat(),
-                        })
+                        }), name=f"ws_broadcast_success_{job_id}")
                     except Exception:
                         logger.exception("Failed to broadcast all_completed")
             except Exception as exc:
@@ -343,7 +361,7 @@ class FetchAllHandler:
                 await jm.mark_completed(job_id, 0, job.total)
                 if ws_broadcast_fn:
                     try:
-                        ws_broadcast_fn({
+                        _fire_and_forget(ws_broadcast_fn({
                             "type": "all_completed",
                             "jobId": job_id,
                             "succeeded": 0,
@@ -351,7 +369,7 @@ class FetchAllHandler:
                             "total": job.total,
                             "timestamp": datetime.now(timezone.utc).isoformat(),
                             "error": str(exc),
-                        })
+                        }), name=f"ws_broadcast_error_{job_id}")
                     except Exception:
                         pass
             finally:

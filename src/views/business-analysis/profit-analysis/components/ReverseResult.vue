@@ -421,7 +421,7 @@
             display: flex;
             gap: 12px;
             padding: 16px;
-            background: white;
+            background: var(--el-bg-color);
             border: 2px solid var(--el-border-color-light);
             border-radius: var(--radius-lg);
             transition: all 0.3s;
@@ -481,7 +481,7 @@
 
       .revenue-details {
         padding: 24px;
-        background: #fafbfc;
+        background: var(--art-gray-100);
         border-top: 1px solid var(--el-border-color-lighter);
 
         .details-header {
@@ -508,7 +508,7 @@
             flex-direction: column;
             align-items: center;
             padding: 16px;
-            background: white;
+            background: var(--el-bg-color);
             border: 1px solid var(--el-border-color-light);
             border-radius: 8px;
             transition: all 0.3s;
@@ -650,13 +650,17 @@
           gap: 8px;
           padding: 12px 16px;
           margin-bottom: 8px;
-          background: #fafbfc;
+          background: var(--art-gray-100);
           border: 1px solid var(--el-border-color-light);
           border-radius: 8px;
 
           &.optima-recommended {
-            background: #fef3c7;
-            border-color: #fbbf24;
+            background: var(--el-color-warning-light-9);
+            border-color: var(--el-color-warning);
+
+            html.dark & {
+              background: rgb(245 158 11 / 15%);
+            }
           }
 
           .optima-badge {
@@ -719,7 +723,7 @@
         gap: 12px;
         justify-content: center;
         padding: 20px;
-        background: #fafbfc;
+        background: var(--art-gray-100);
         border-top: 1px solid var(--el-border-color-lighter);
       }
     }
@@ -736,7 +740,11 @@
         padding: 16px 20px;
         font-weight: 600;
         color: var(--el-color-danger);
-        background: #fef2f2;
+        background: var(--el-color-danger-light-9);
+
+        html.dark & {
+          background: rgb(239 68 68 / 12%);
+        }
 
         i {
           font-size: 24px;
@@ -766,7 +774,7 @@
         gap: 12px;
         justify-content: center;
         padding: 16px;
-        background: #fafbfc;
+        background: var(--art-gray-100);
       }
     }
   }

@@ -6,7 +6,7 @@
 #
 # 访问:
 #   Prometheus:    http://localhost:9090
-#   Grafana:       http://localhost:3000 (admin/admin)
+#   Grafana:       http://localhost:3000 (admin / $GRAFANA_ADMIN_PASSWORD)
 #   AlertManager:  http://localhost:9093
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -26,7 +26,7 @@ services:
       - '--config.file=/etc/prometheus/prometheus.yml'
       - '--storage.tsdb.path=/prometheus'
       - '--storage.tsdb.retention.time=30d'
-      - '--web.enable-lifecycle'
+      - '--web.console.templates=/etc/prometheus/consoles'
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/-/healthy"]
       interval: 30s
@@ -64,7 +64,7 @@ services:
       - "${GRAFANA_PORT:-3000}:3000"
     environment:
       - GF_SECURITY_ADMIN_USER=${GRAFANA_USER:-admin}
-      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD must be set}
       - GF_INSTALL_PLUGINS=grafana-clock-panel,grafana-simple-json-datasource
       - GF_SERVER_ROOT_URL=%(protocol)s://%(domain)s:%(http_port)d/
     volumes:

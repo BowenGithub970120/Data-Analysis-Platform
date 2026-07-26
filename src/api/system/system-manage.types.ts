@@ -6,6 +6,7 @@
 /** 角色信息（数据库行） */
 export interface RoleItem {
   id?: string
+  role_id?: string
   role_name?: string
   roleName?: string
   role_code?: string

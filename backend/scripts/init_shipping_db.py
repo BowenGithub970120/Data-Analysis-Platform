@@ -9,6 +9,9 @@
 用法：
     python backend/scripts/init_shipping_db.py
 """
+import logging
+logger = logging.getLogger(__name__)
+
 
 import json
 import sys
@@ -411,7 +414,7 @@ def ensure_db_dir(db_path: Path) -> None:
     db_dir = db_path.parent
     if not db_dir.exists():
         db_dir.mkdir(parents=True, exist_ok=True)
-        print(f"[INFO] 已创建目录: {db_dir}")
+        logger.info(f"[INFO] 已创建目录: {db_dir}")
 
 
 def create_tables(engine) -> int:
@@ -431,11 +434,11 @@ def create_tables(engine) -> int:
     post_tables = set(inspector.get_table_names())
     newly_created = post_tables - pre_existing
 
-    print(f"[INFO] 数据库中的表: {sorted(post_tables)}")
+    logger.info(f"[INFO] 数据库中的表: {sorted(post_tables)}")
     if newly_created:
-        print(f"[INFO] 新创建的表: {sorted(newly_created)}")
+        logger.info(f"[INFO] 新创建的表: {sorted(newly_created)}")
     else:
-        print("[INFO] 所有表已存在，无需新建")
+        logger.info("[INFO] 所有表已存在，无需新建")
 
     return len(post_tables)
 
@@ -489,11 +492,11 @@ def run() -> None:
     """执行数据库初始化主流程。"""
     db_path = settings.DB_PATH_SHIPPING_FREIGHT
 
-    print("=" * 60)
-    print("  海运运价模块数据库初始化")
-    print("=" * 60)
-    print(f"  数据库路径: {db_path}")
-    print()
+    logger.info("=" * 60)
+    logger.info("  海运运价模块数据库初始化")
+    logger.info("=" * 60)
+    logger.info(f"  数据库路径: {db_path}")
+    logger.info()
 
     # 1. 确保目录存在
     ensure_db_dir(db_path)
@@ -502,38 +505,38 @@ def run() -> None:
     engine = create_engine(f"sqlite:///{db_path}", echo=False)
 
     # 3. 创建所有表
-    print("[STEP 1] 创建数据库表...")
+    logger.info("[STEP 1] 创建数据库表...")
     table_count = create_tables(engine)
-    print(f"  → 共 {table_count} 张表")
-    print()
+    logger.info(f"  → 共 {table_count} 张表")
+    logger.info()
 
     # 4. 插入航线数据
-    print("[STEP 2] 插入初始航线数据...")
+    logger.info("[STEP 2] 插入初始航线数据...")
     inserted, skipped = insert_routes(engine)
-    print(f"  → 新插入: {inserted} 条")
-    print(f"  → 已跳过（重复）: {skipped} 条")
-    print()
+    logger.info(f"  → 新插入: {inserted} 条")
+    logger.info(f"  → 已跳过（重复）: {skipped} 条")
+    logger.info()
 
     # 5. 验证
-    print("[STEP 3] 验证数据完整性...")
+    logger.info("[STEP 3] 验证数据完整性...")
     with engine.connect() as conn:
         total = conn.execute(text("SELECT COUNT(*) FROM shipping_routes")).scalar()
         by_source = conn.execute(
             text("SELECT source, COUNT(*) FROM shipping_routes GROUP BY source ORDER BY source")
         ).fetchall()
 
-    print(f"  → shipping_routes 总记录数: {total}")
+    logger.info(f"  → shipping_routes 总记录数: {total}")
     for source, count in by_source:
-        print(f"     - {source}: {count} 条")
-    print()
+        logger.info(f"     - {source}: {count} 条")
+    logger.info()
 
     # 6. 摘要
-    print("=" * 60)
-    print("  初始化完成！")
-    print(f"  数据库: {db_path}")
-    print(f"  表数量: {table_count}")
-    print(f"  航线记录: {total} 条（本次新插入 {inserted} 条）")
-    print("=" * 60)
+    logger.info("=" * 60)
+    logger.info("  初始化完成！")
+    logger.info(f"  数据库: {db_path}")
+    logger.info(f"  表数量: {table_count}")
+    logger.info(f"  航线记录: {total} 条（本次新插入 {inserted} 条）")
+    logger.info("=" * 60)
 
     engine.dispose()
 

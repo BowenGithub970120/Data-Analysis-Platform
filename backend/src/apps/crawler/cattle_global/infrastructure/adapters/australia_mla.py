@@ -16,12 +16,13 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import sqlite3
 from collections.abc import AsyncIterator
 from datetime import date, datetime, timedelta
 from typing import Any
 
 import aiohttp
+
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
 
@@ -141,9 +142,8 @@ async def fetch_australia_mla(source_db_path: str) -> dict:
     total_inserted = 0
     total_errors = 0
 
-    conn = sqlite3.connect(source_db_path)
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA synchronous=OFF")
+    conn = connect(source_db_path)
+    conn.execute("PRAGMA foreign_keys=ON")
 
     _migrate_fetch_state(conn)
     _ensure_mla_tables(conn)
@@ -573,7 +573,7 @@ async def _fetch_metadata(
                     if data:
                         # 对于 indicators/saleyards，使用 INSERT OR REPLACE
                         # 先清空再插入（简单策略）
-                        conn.execute(f"DELETE FROM \"{table}\"")
+                        conn.execute(f"DELETE FROM \"{table}\"")  # nosec: table from hardcoded endpoint map
                         _insert_report_data(conn, table, data)
                         conn.commit()
                         logger.info("MLA v2 metadata %s: %d rows", table, len(data))

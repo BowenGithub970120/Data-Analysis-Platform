@@ -18,7 +18,7 @@ from backend.routers.sktime.sktime_schema import (
     SktimeTrainRequest,
     SktimeVersionUpdateRequest,
 )
-from backend.services.market_sktime_service import market_sktime_service
+from backend.src.apps.market_data.infrastructure.market_sktime_service import market_sktime_service
 
 router = APIRouter(prefix="/api/v1/market-sktime", tags=["market-sktime"], dependencies=[Depends(get_current_user)])
 

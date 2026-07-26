@@ -42,7 +42,7 @@ class TestGatewayService(unittest.TestCase):
         ]
         for p in self.patches:
             p.start()
-        from backend.services.gateway_service import GatewayService
+        from backend.src.apps.trading.infrastructure.gateway_service import GatewayService
 
         self.service = GatewayService()
 

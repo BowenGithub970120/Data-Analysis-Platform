@@ -1,5 +1,5 @@
-"""
-测试 backend.modules.factor_engine.generate.factor_generator — 因子生成器
+﻿"""
+测试 backend.src.apps.strategies.infrastructure.factor_engine.generate.factor_generator — 因子生成器
 """
 
 from __future__ import annotations
@@ -7,7 +7,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from backend.modules.factor_engine.generate.factor_generator import (
+from backend.src.apps.strategies.infrastructure.factor_engine.generate.factor_generator import (
     BUILTIN_FACTOR_REGISTRY,
     AmountRatioFactor,
     FactorBase,

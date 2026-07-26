@@ -715,7 +715,7 @@ Copy-Item "src\store\modules\cattle-global*" $dest
 
 ## 十四、参考
 
-- 现有架构相关 ADR: `artifacts/ADR-005-前端数据访问标准化.md`
+- 现有架构相关 ADR: `artifacts/ADR-005-frontend-data-access-standard.md`
 - cattle-global 类型: `src/types/cattle-global.ts`
 - 现有 store: `src/store/modules/cattle-global.ts`
 - 现有 aggregator: `src/utils/cattle-global/country-aggregator.ts`

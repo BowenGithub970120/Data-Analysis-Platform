@@ -36,6 +36,18 @@ class ArgentinaCollector(BaseCollector):
         "magyp_international_price",
         "magyp_mercosur_price",
         "magyp_monthly_summary",
+        # MAG 11 tables
+        "mag_precios_categoria",
+        "mag_precios_ruca",
+        "mag_movimientos",
+        "mag_totales_cabezas",
+        "mag_igmag",
+        "mag_arrendamientos",
+        "mag_entrada_provincia",
+        "mag_entrada_consignatario",
+        "mag_analitico_precios",
+        "mag_resumen_precios",
+        "mag_novillitos_401",
     ]
     # NOTE: Dropped tables (MAGyP URLs 404 or data source unavailable):
     # ipcva_consumption, magyp_beef_prod_kt, magyp_faena_total, magyp_leche_cruda,
@@ -77,6 +89,19 @@ class ArgentinaCollector(BaseCollector):
             total_errors += result["errors"]
         except Exception as e:
             logger.exception("IPCVA fetch failed: %s", e)
+            total_errors += 1
+
+        # MAG (Mercado Agro Ganadero)
+        try:
+            from backend.src.apps.crawler.cattle_global.infrastructure.adapters.argentina_mag import (
+                fetch_argentina_mag,
+            )
+            result = await fetch_argentina_mag(self._source_db_path, full_refresh=full_refresh)
+            total_inserted += result["inserted"]
+            total_skipped += result["skipped"]
+            total_errors += result["errors"]
+        except Exception as e:
+            logger.exception("MAG fetch failed: %s", e)
             total_errors += 1
 
         return FetchResult(

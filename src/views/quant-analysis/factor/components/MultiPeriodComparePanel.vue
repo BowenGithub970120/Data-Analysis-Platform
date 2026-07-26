@@ -49,7 +49,7 @@
             <el-table-column prop="forwardDays" label="预测天数" width="100" />
             <el-table-column prop="icMean" label="IC 均值" width="120">
               <template #default="{ row }">
-                <span :style="{ color: row.icMean > 0 ? '#22c55e' : '#ef4444', fontWeight: 700 }">
+                <span :style="{ color: row.icMean > 0 ? 'var(--art-error)' : 'var(--art-success)', fontWeight: 700 }">
                   {{ row.icMean.toFixed(4) }}
                 </span>
               </template>
@@ -129,7 +129,7 @@
 
         <!-- 结论 -->
         <div v-if="bestPeriod" class="fa-mp-conclusion glass-card p-4 mt-4">
-          <i class="ri-lightbulb-line" style="color: #eab308"></i>
+          <i class="ri-lightbulb-line" style="color: var(--el-color-warning)"></i>
           <span>
             最佳预测窗口：<b>{{ bestPeriod.forwardDays }} 天</b> （IC={{
               bestPeriod.icMean.toFixed(4)

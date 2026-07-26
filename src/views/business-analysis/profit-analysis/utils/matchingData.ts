@@ -10,7 +10,7 @@ import {
   getVatRateByCategory as apiGetVatRateByCategory,
   getCustomers as apiGetCustomers,
   getCustomerPenaltyRate as apiGetCustomerPenaltyRate
-} from '@/api/market/baseData'
+} from '@/api/market/base-data'
 import type { BankFeeInfo } from './types'
 
 // 加载国别列表

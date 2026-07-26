@@ -1,3 +1,6 @@
+import logging
+logger = logging.getLogger(__name__)
+
 """
 牧集（Mooket）数据爬虫 - 主协调器
 - 模块1：产品树爬取（SKU / 产地 / 饲养方式 / 产品名称）
@@ -358,7 +361,7 @@ class MooketCrawler(MooketPageCrawlerMixin):
 
             with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
                 future = pool.submit(self._run_with_proactor_loop, self._run_async())
-                return future.result(timeout=3600)
+                return future.result(timeout=3600)  # 全量采集超时: 1h
         except RuntimeError:
             return self._run_with_proactor_loop(self._run_async())
 
@@ -623,7 +626,7 @@ class MooketCrawler(MooketPageCrawlerMixin):
             import concurrent.futures
 
             with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-                return pool.submit(self._run_with_proactor_loop, _do()).result(timeout=300)
+                return pool.submit(self._run_with_proactor_loop, _do()).result(timeout=300)  # 单次API超时: 5min
         except RuntimeError:
             return self._run_with_proactor_loop(_do())
         except MooketReloginRequired:
@@ -758,4 +761,4 @@ if __name__ == "__main__":
 
     crawler = MooketCrawler()
     result = crawler.run()
-    print(result)
+    logger.info(result)

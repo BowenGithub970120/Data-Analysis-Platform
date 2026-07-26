@@ -22,7 +22,9 @@ from ..application.query_handlers import DataSourceQueryHandler
 from . import controllers as _ctrl
 from .schemas import DataSourceCreateRequest, DataSourceListResponse, DataSourceUpdateRequest
 
-router = APIRouter(prefix="/api/v1/crawler", tags=["爬虫管理"])
+from backend.src.apps import ROUTER_PREFIX
+
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/crawler", tags=["爬虫管理"])
 
 
 @router.get("/sources", response_model=DataSourceListResponse)

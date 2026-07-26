@@ -4,11 +4,10 @@ import sqlite3
 
 # 路径配置
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DB_DIR = os.path.join(ROOT_DIR, "database", "data")
 
-MOOKET_DB = os.path.join(DB_DIR, "mooket_products.db")
-BEEFO_DB = os.path.join(DB_DIR, "beeftochina_prices.db")
-NEW_DB = os.path.join(DB_DIR, "market_prices.db")
+MOOKET_DB = os.path.join(ROOT_DIR, "data", "crawler", "mooket_products.db")
+BEEFO_DB = os.path.join(ROOT_DIR, "data", "crawler", "beeftochina_prices.db")
+NEW_DB = os.path.join(ROOT_DIR, "data", "app", "market_prices.db")
 
 
 def create_new_db():

@@ -337,9 +337,9 @@ class DictRepository:
                 params.append(status)
             w = ("WHERE " + " AND ".join(where)) if where else ""
             offset = (page - 1) * page_size
-            total = conn.execute(f"SELECT COUNT(*) FROM dict_types {w}", params).fetchone()[0]
+            total = conn.execute("SELECT COUNT(*) FROM dict_types " + w, params).fetchone()[0]
             rows = conn.execute(
-                f"SELECT * FROM dict_types {w} ORDER BY created_at DESC LIMIT ? OFFSET ?",
+                "SELECT * FROM dict_types " + w + " ORDER BY created_at DESC LIMIT ? OFFSET ?",
                 params + [page_size, offset],
             ).fetchall()
             return [_row_to_dict(r) for r in rows], total
@@ -427,9 +427,9 @@ class DictRepository:
                 params.append(status)
             w = ("WHERE " + " AND ".join(where)) if where else ""
             offset = (page - 1) * page_size
-            total = conn.execute(f"SELECT COUNT(*) FROM dict_items {w}", params).fetchone()[0]
+            total = conn.execute("SELECT COUNT(*) FROM dict_items " + w, params).fetchone()[0]
             rows = conn.execute(
-                f"SELECT * FROM dict_items {w} ORDER BY sort ASC LIMIT ? OFFSET ?",
+                "SELECT * FROM dict_items " + w + " ORDER BY sort ASC LIMIT ? OFFSET ?",
                 params + [page_size, offset],
             ).fetchall()
             return [_row_to_dict(r) for r in rows], total
@@ -506,7 +506,7 @@ class DictRepository:
         conn = _db_conn()
         try:
             placeholders = ",".join(["?"] * len(ids))
-            cur = conn.execute(f"DELETE FROM dict_items WHERE id IN ({placeholders})", ids)
+            cur = conn.execute("DELETE FROM dict_items WHERE id IN (" + placeholders + ")", ids)
             conn.commit()
             return cur.rowcount
         finally:

@@ -77,7 +77,7 @@
     fetchGenCodesDelete,
     fetchGenCodesView,
     type GenCodeConfig
-  } from '@/api/backend/develop/genCodes'
+  } from '@/api/backend/develop/gen-codes'
 
   const emit = defineEmits<{
     (e: 'select', record: GenCodeConfig): void

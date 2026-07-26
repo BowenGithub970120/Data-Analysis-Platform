@@ -1,4 +1,4 @@
-# name: alpha008
+﻿# name: alpha008
 # label: Alpha#8 - RSI
 # category: 震荡
 # description: 基于 14 日窗口的 RSI 强弱指标
@@ -11,7 +11,7 @@
 import numpy as np
 import pandas as pd
 
-from backend.modules.factor_engine.generate import FactorBase
+from backend.src.apps.strategies.infrastructure.factor_engine.generate import FactorBase
 
 
 class Alpha008Factor(FactorBase):

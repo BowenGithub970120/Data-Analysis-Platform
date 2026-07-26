@@ -89,7 +89,7 @@ $box-radius: var(--radius-md);
   .w-e-bar-divider {
     height: 20px;
     margin-top: 10px;
-    background-color: #ccc;
+    background-color: var(--art-gray-400);
   }
 
   /* 工具栏菜单 */
@@ -121,7 +121,7 @@ $box-radius: var(--radius-md);
   }
 
   a {
-    color: #318ef4;
+    color: var(--art-primary);
   }
 
   .w-e-text-container {
@@ -142,7 +142,7 @@ $box-radius: var(--radius-md);
   }
 
   .w-e-text-container [data-slate-editor] .table-container th:last-of-type {
-    border-right: 1px solid #ccc !important;
+    border-right: 1px solid var(--art-gray-400) !important;
   }
 
   /* 引用 */
@@ -175,15 +175,15 @@ $box-radius: var(--radius-md);
       transition: border 0.3s;
 
       &:hover {
-        border: 1px solid #318ef4 !important;
+        border: 1px solid var(--art-primary) !important;
       }
     }
 
     .w-e-image-dragger {
       width: 12px;
       height: 12px;
-      background-color: #318ef4;
-      border: 2px solid #fff;
+      background-color: var(--art-primary);
+      border: 2px solid var(--art-color);
       border-radius: $box-radius;
     }
 

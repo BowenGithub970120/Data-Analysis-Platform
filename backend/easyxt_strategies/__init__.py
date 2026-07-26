@@ -1,41 +1,33 @@
 """
-EasyXT 实盘策略模块
-===================
-提供实盘可用的交易策略实现。
+EasyXT 策略模块 (已迁移至 DDD: market_data/infrastructure/easyxt/strategies)
 
-包含：
-- base: 策略基类和信号定义
-- grid_trading: 网格交易策略
-- conditional_order: 条件单管理
-- trend_following: 趋势跟随策略（双均线/布林带）
-- adapters: 第三方策略迁移适配器
+本文件为向后兼容 shim，所有导入自动重定向到新位置。
 """
 
-from backend.easyxt_strategies.base import BaseStrategy, StrategySignal, StrategyStatus
+import warnings
 
-# 导入条件单管理
-from backend.easyxt_strategies.conditional_order import ConditionalOrderManager
+warnings.warn(
+    "backend.easyxt_strategies 已迁移至 backend.src.apps.market_data.infrastructure.easyxt.strategies，"
+    "请更新导入路径。旧路径将在未来版本中移除。",
+    DeprecationWarning,
+    stacklevel=2,
+)
 
-# 导入网格交易策略
-from backend.easyxt_strategies.grid_trading import GridTradingStrategy
-
-# 导入趋势跟随策略
-from backend.easyxt_strategies.trend_following import (
+from backend.src.apps.market_data.infrastructure.easyxt.strategies.base import BaseStrategy, StrategySignal, StrategyStatus
+from backend.src.apps.market_data.infrastructure.easyxt.strategies.conditional_order import ConditionalOrderManager
+from backend.src.apps.market_data.infrastructure.easyxt.strategies.grid_trading import GridTradingStrategy
+from backend.src.apps.market_data.infrastructure.easyxt.strategies.trend_following import (
     BollingerBandsStrategy,
     DualMAStrategy,
     TrendLineStrategy,
 )
 
 __all__ = [
-    # 基础类
     "BaseStrategy",
     "StrategyStatus",
     "StrategySignal",
-    # 网格交易
     "GridTradingStrategy",
-    # 条件单
     "ConditionalOrderManager",
-    # 趋势跟随
     "DualMAStrategy",
     "BollingerBandsStrategy",
     "TrendLineStrategy",

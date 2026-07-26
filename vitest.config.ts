@@ -11,8 +11,21 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
-      include: ['src/views/**/*.ts', 'src/utils/**/*.ts', 'src/api/**/*.ts', 'src/stores/**/*.ts'],
-      exclude: ['**/__tests__/**', '**/*.d.ts', '**/types.ts']
+      include: [
+        'src/views/**/*.{ts,vue}',
+        'src/utils/**/*.{ts,vue}',
+        'src/api/**/*.ts',
+        'src/stores/**/*.ts',
+        'src/components/**/*.vue',
+        'src/hooks/**/*.ts',
+        'src/composables/**/*.ts'
+      ],
+      exclude: ['**/__tests__/**', '**/*.d.ts', '**/types.ts', '**/index.ts'],
+      thresholds: {
+        lines: 15,
+        functions: 15,
+        perFile: false
+      }
     }
   },
   resolve: {

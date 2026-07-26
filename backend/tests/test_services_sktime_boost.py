@@ -23,7 +23,7 @@ class TestSktimeUtilsService:
     """utils.py"""
 
     def setup_method(self):
-        from backend.services.market_sktime.utils import SktimeUtilsService
+        from backend.src.apps.market_data.infrastructure.market_sktime.utils import SktimeUtilsService
 
         self.svc = SktimeUtilsService()
 
@@ -183,7 +183,7 @@ class TestSktimeStore:
     """registry.py: ModelRecord, SktimeStore CRUD"""
 
     def test_model_record_dataclass(self):
-        from backend.services.market_sktime.registry import ModelRecord
+        from backend.src.apps.market_data.infrastructure.market_sktime.registry import ModelRecord
 
         record = ModelRecord(
             model_id="test_model",
@@ -207,14 +207,14 @@ class TestSktimeStore:
         assert record.finance_metrics["sharpe"] == 1.2
 
     def test_model_record_all_fields_required(self):
-        from backend.services.market_sktime.registry import ModelRecord
+        from backend.src.apps.market_data.infrastructure.market_sktime.registry import ModelRecord
 
         # 缺少必填字段应抛出 TypeError
         with pytest.raises(TypeError):
             ModelRecord(model_id="x")
 
     def test_sktime_store_put_and_get_model(self):
-        from backend.services.market_sktime.registry import ModelRecord, SktimeStore
+        from backend.src.apps.market_data.infrastructure.market_sktime.registry import ModelRecord, SktimeStore
 
         store = SktimeStore()
         with patch.object(store, "_ensure_loaded"):
@@ -241,14 +241,14 @@ class TestSktimeStore:
                 assert store.get_model("test_put").model_name == "TestPut"
 
     def test_get_model_not_found(self):
-        from backend.services.market_sktime.registry import SktimeStore
+        from backend.src.apps.market_data.infrastructure.market_sktime.registry import SktimeStore
 
         store = SktimeStore()
         with patch.object(store, "_ensure_loaded"):
             assert store.get_model("nonexistent") is None
 
     def test_put_and_get_prediction(self):
-        from backend.services.market_sktime.registry import SktimeStore
+        from backend.src.apps.market_data.infrastructure.market_sktime.registry import SktimeStore
 
         store = SktimeStore()
         with patch.object(store, "_ensure_loaded"):
@@ -258,7 +258,7 @@ class TestSktimeStore:
                 assert store.get_prediction("pred_1")["model_key"] == "test"
 
     def test_add_and_get_versions(self):
-        from backend.services.market_sktime.registry import SktimeStore
+        from backend.src.apps.market_data.infrastructure.market_sktime.registry import SktimeStore
 
         store = SktimeStore()
         with patch.object(store, "_ensure_loaded"):
@@ -268,7 +268,7 @@ class TestSktimeStore:
                 assert len(versions) == 1
 
     def test_put_and_get_bias_review(self):
-        from backend.services.market_sktime.registry import SktimeStore
+        from backend.src.apps.market_data.infrastructure.market_sktime.registry import SktimeStore
 
         store = SktimeStore()
         with patch.object(store, "_ensure_loaded"):
@@ -278,7 +278,7 @@ class TestSktimeStore:
                 assert store.get_bias_review("br_1")["forecast_value"] == 100.0
 
     def test_put_template(self):
-        from backend.services.market_sktime.registry import SktimeStore
+        from backend.src.apps.market_data.infrastructure.market_sktime.registry import SktimeStore
 
         store = SktimeStore()
         with patch.object(store, "_ensure_loaded"):
@@ -288,7 +288,7 @@ class TestSktimeStore:
                 assert store.get_bias_review("tmpl_1") is None
 
     def test_list_templates(self):
-        from backend.services.market_sktime.registry import SktimeStore
+        from backend.src.apps.market_data.infrastructure.market_sktime.registry import SktimeStore
 
         store = SktimeStore()
         with patch.object(store, "_ensure_loaded"):
@@ -296,7 +296,7 @@ class TestSktimeStore:
             assert isinstance(result, list)
 
     def test_update_bias_review(self):
-        from backend.services.market_sktime.registry import SktimeStore
+        from backend.src.apps.market_data.infrastructure.market_sktime.registry import SktimeStore
 
         store = SktimeStore()
         with patch.object(store, "_ensure_loaded"):
@@ -304,7 +304,7 @@ class TestSktimeStore:
                 store.update_bias_review("br_1", {"actual_value": 105.0})
 
     def test_update_version(self):
-        from backend.services.market_sktime.registry import SktimeStore
+        from backend.src.apps.market_data.infrastructure.market_sktime.registry import SktimeStore
 
         store = SktimeStore()
         with patch.object(store, "_ensure_loaded"):
@@ -312,7 +312,7 @@ class TestSktimeStore:
                 store.update_version("res_1", "ver_1", {"adopted": True})
 
     def test_list_impulse_scenarios(self):
-        from backend.services.market_sktime.registry import SktimeStore
+        from backend.src.apps.market_data.infrastructure.market_sktime.registry import SktimeStore
 
         store = SktimeStore()
         with patch.object(store, "_ensure_loaded"):
@@ -320,7 +320,7 @@ class TestSktimeStore:
             assert isinstance(result, list)
 
     def test_module_level_registries(self):
-        from backend.services.market_sktime.registry import (
+        from backend.src.apps.market_data.infrastructure.market_sktime.registry import (
             BIAS_REVIEW_REGISTRY,
             MODEL_REGISTRY,
             PREDICTION_REGISTRY,
@@ -335,7 +335,7 @@ class TestSktimeStore:
         assert isinstance(TEMPLATE_REGISTRY, dict)
 
     def test_put_impulse_scenario(self):
-        from backend.services.market_sktime.registry import SktimeStore
+        from backend.src.apps.market_data.infrastructure.market_sktime.registry import SktimeStore
 
         store = SktimeStore()
         with patch.object(store, "_ensure_loaded"):
@@ -350,8 +350,8 @@ class TestSktimeRecommendService:
     """recommend.py"""
 
     def setup_method(self):
-        from backend.services.market_sktime.recommend import SktimeRecommendService
-        from backend.services.market_sktime.utils import SktimeUtilsService
+        from backend.src.apps.market_data.infrastructure.market_sktime.recommend import SktimeRecommendService
+        from backend.src.apps.market_data.infrastructure.market_sktime.utils import SktimeUtilsService
 
         self.utils = SktimeUtilsService()
         self.svc = SktimeRecommendService(self.utils)
@@ -401,8 +401,8 @@ class TestSktimeAnalyzeService:
     """analyze.py"""
 
     def setup_method(self):
-        from backend.services.market_sktime.analyze import SktimeAnalyzeService
-        from backend.services.market_sktime.utils import SktimeUtilsService
+        from backend.src.apps.market_data.infrastructure.market_sktime.analyze import SktimeAnalyzeService
+        from backend.src.apps.market_data.infrastructure.market_sktime.utils import SktimeUtilsService
 
         self.utils = SktimeUtilsService()
         self.svc = SktimeAnalyzeService(utils_service=self.utils)
@@ -482,7 +482,7 @@ class TestSktimeResultService:
     """result.py"""
 
     def setup_method(self):
-        from backend.services.market_sktime.result import SktimeResultService
+        from backend.src.apps.market_data.infrastructure.market_sktime.result import SktimeResultService
 
         self.mock_forecast = MagicMock()
         self.mock_task = MagicMock()
@@ -570,8 +570,8 @@ class TestSktimeExportService:
     """export.py"""
 
     def setup_method(self):
-        from backend.services.market_sktime.export import SktimeExportService
-        from backend.services.market_sktime.result import SktimeResultService
+        from backend.src.apps.market_data.infrastructure.market_sktime.export import SktimeExportService
+        from backend.src.apps.market_data.infrastructure.market_sktime.result import SktimeResultService
 
         mock_forecast = MagicMock()
         mock_task = MagicMock()
@@ -610,7 +610,7 @@ class TestSktimeBacktestService:
     """backtest.py"""
 
     def setup_method(self):
-        from backend.services.market_sktime.backtest import SktimeBacktestService
+        from backend.src.apps.market_data.infrastructure.market_sktime.backtest import SktimeBacktestService
 
         self.mock_forecast = MagicMock()
         self.svc = SktimeBacktestService(forecast_service=self.mock_forecast)
@@ -715,7 +715,7 @@ class TestSktimeForecastService:
     """forecast.py"""
 
     def setup_method(self):
-        from backend.services.market_sktime.forecast import SktimeForecastService
+        from backend.src.apps.market_data.infrastructure.market_sktime.forecast import SktimeForecastService
 
         self.mock_registry = MagicMock()
         self.mock_utils = MagicMock()
@@ -812,7 +812,7 @@ class TestSktimeImpulseService:
     """impulse.py"""
 
     def setup_method(self):
-        from backend.services.market_sktime.impulse import SktimeImpulseService
+        from backend.src.apps.market_data.infrastructure.market_sktime.impulse import SktimeImpulseService
 
         self.mock_forecast = MagicMock()
         self.svc = SktimeImpulseService(forecast_service=self.mock_forecast)
@@ -886,7 +886,7 @@ class TestSktimeUtilsServiceExtended:
     """utils.py - extended edge case tests"""
 
     def setup_method(self):
-        from backend.services.market_sktime.utils import SktimeUtilsService
+        from backend.src.apps.market_data.infrastructure.market_sktime.utils import SktimeUtilsService
 
         self.svc = SktimeUtilsService()
 
@@ -973,7 +973,7 @@ class TestSktimeStoreExtended:
     """registry.py - store properties, singleton, edge cases"""
 
     def setup_method(self):
-        from backend.services.market_sktime.registry import ModelRecord, SktimeStore
+        from backend.src.apps.market_data.infrastructure.market_sktime.registry import ModelRecord, SktimeStore
 
         self.ModelRecord = ModelRecord
         self.store = SktimeStore()
@@ -1049,7 +1049,7 @@ class TestSktimeStoreExtended:
         assert isinstance(self.store.IMPULSE_SCENARIO_REGISTRY, dict)
 
     def test_store_singleton_exists(self):
-        from backend.services.market_sktime.registry import store
+        from backend.src.apps.market_data.infrastructure.market_sktime.registry import store
 
         assert store is not None
 
@@ -1061,7 +1061,7 @@ class TestSktimeBacktestServiceExtended:
     """backtest.py - scoring, aggregation, edge cases"""
 
     def setup_method(self):
-        from backend.services.market_sktime.backtest import SktimeBacktestService
+        from backend.src.apps.market_data.infrastructure.market_sktime.backtest import SktimeBacktestService
 
         self.mock_forecast = MagicMock()
         self.svc = SktimeBacktestService(forecast_service=self.mock_forecast)
@@ -1130,7 +1130,7 @@ class TestSktimeForecastServiceExtended:
     """forecast.py - artifact security, interval edge cases"""
 
     def setup_method(self):
-        from backend.services.market_sktime.forecast import SktimeForecastService
+        from backend.src.apps.market_data.infrastructure.market_sktime.forecast import SktimeForecastService
 
         self.mock_registry = MagicMock()
         self.mock_utils = MagicMock()
@@ -1158,14 +1158,14 @@ class TestSktimeForecastServiceExtended:
             self.svc._load_artifacts("/tmp/evil.pkl")
 
     def test_load_artifacts_missing_file_raises(self):
-        from backend.services.market_sktime.forecast import ARTIFACT_DIR
+        from backend.src.apps.market_data.infrastructure.market_sktime.forecast import ARTIFACT_DIR
 
         fake_path = str(ARTIFACT_DIR / "__nonexistent_for_test__.pkl")
         with pytest.raises(FileNotFoundError):
             self.svc._load_artifacts(fake_path)
 
     def test_predict_model_not_found(self):
-        import backend.services.market_sktime.registry as reg_module
+        import backend.src.apps.market_data.infrastructure.market_sktime.registry as reg_module
 
         with patch.dict(reg_module.MODEL_REGISTRY, {}, clear=True):
             with pytest.raises(ValueError):
@@ -1179,8 +1179,8 @@ class TestSktimeRecommendServiceExtended:
     """recommend.py - internal detection methods"""
 
     def setup_method(self):
-        from backend.services.market_sktime.recommend import SktimeRecommendService
-        from backend.services.market_sktime.utils import SktimeUtilsService
+        from backend.src.apps.market_data.infrastructure.market_sktime.recommend import SktimeRecommendService
+        from backend.src.apps.market_data.infrastructure.market_sktime.utils import SktimeUtilsService
 
         self.utils = SktimeUtilsService()
         self.svc = SktimeRecommendService(self.utils)
@@ -1289,8 +1289,8 @@ class TestSktimeAnalyzeServiceExtended:
     """analyze.py - model selection, leaderboard, task state"""
 
     def setup_method(self):
-        from backend.services.market_sktime.analyze import SktimeAnalyzeService
-        from backend.services.market_sktime.utils import SktimeUtilsService
+        from backend.src.apps.market_data.infrastructure.market_sktime.analyze import SktimeAnalyzeService
+        from backend.src.apps.market_data.infrastructure.market_sktime.utils import SktimeUtilsService
 
         self.utils = SktimeUtilsService()
         self.svc = SktimeAnalyzeService(utils_service=self.utils)
@@ -1388,7 +1388,7 @@ class TestSktimeAnalyzeServiceExtended:
         assert result["supabase_row"]["user_id"] == "u1"
 
     def test_set_task_state_patched(self):
-        import backend.services.market_sktime.analyze as analyze_module
+        import backend.src.apps.market_data.infrastructure.market_sktime.analyze as analyze_module
 
         task_id = "task_test_state"
         initial = {"status": "running", "progress": 50, "result": None, "error": None}
@@ -1405,7 +1405,7 @@ class TestSktimeResultServiceExtended:
     """result.py - edge cases and error paths"""
 
     def setup_method(self):
-        from backend.services.market_sktime.result import SktimeResultService
+        from backend.src.apps.market_data.infrastructure.market_sktime.result import SktimeResultService
 
         self.mock_forecast = MagicMock()
         self.mock_task = MagicMock()
@@ -1413,7 +1413,7 @@ class TestSktimeResultServiceExtended:
 
     @unittest.skip("PREDICTION_REGISTRY property cannot be patched")
     def test_get_result_not_found_raises(self):
-        import backend.services.market_sktime.result as result_module
+        import backend.src.apps.market_data.infrastructure.market_sktime.result as result_module
 
         with patch.dict(result_module.TASK_REGISTRY, {}, clear=True):
             with patch.object(result_module.store, "PREDICTION_REGISTRY", {}):
@@ -1421,7 +1421,7 @@ class TestSktimeResultServiceExtended:
                     self.svc.get_result("nonexistent")
 
     def test_get_result_from_task(self):
-        import backend.services.market_sktime.result as result_module
+        import backend.src.apps.market_data.infrastructure.market_sktime.result as result_module
 
         task_data = {"task_id": "t1", "status": "success", "result": {"key": "value"}}
         with patch.dict(result_module.TASK_REGISTRY, {"t1": task_data}):
@@ -1430,28 +1430,28 @@ class TestSktimeResultServiceExtended:
 
     @unittest.skip("PREDICTION_REGISTRY property cannot be patched")
     def test_build_chart_payload_not_found_raises(self):
-        import backend.services.market_sktime.result as result_module
+        import backend.src.apps.market_data.infrastructure.market_sktime.result as result_module
 
         with patch.object(result_module.store, "PREDICTION_REGISTRY", {}):
             with pytest.raises(ValueError):
                 self.svc.build_chart_payload("nonexistent_pred")
 
     def test_update_version_not_found_raises(self):
-        import backend.services.market_sktime.result as result_module
+        import backend.src.apps.market_data.infrastructure.market_sktime.result as result_module
 
         with patch.object(result_module.store, "get_versions", return_value=[]):
             with pytest.raises(ValueError):
                 self.svc.update_version("res_1", "ver_1", {"version_label": "new"})
 
     def test_update_bias_review_not_found_raises(self):
-        import backend.services.market_sktime.result as result_module
+        import backend.src.apps.market_data.infrastructure.market_sktime.result as result_module
 
         with patch.object(result_module.store, "get_bias_review", return_value=None):
             with pytest.raises(ValueError):
                 self.svc.update_bias_review("br_nonexistent", {"actual_value": 100.0})
 
     def test_build_version_payloads_with_scenarios(self):
-        import backend.services.market_sktime.result as result_module
+        import backend.src.apps.market_data.infrastructure.market_sktime.result as result_module
 
         with patch.object(result_module.store, "add_version"):
             with patch.object(result_module.store, "get_versions", return_value=[{"version_id": "v1"}]):
@@ -1469,7 +1469,7 @@ class TestSktimeResultServiceExtended:
                 assert len(result) >= 1
 
     def test_build_bias_reviews_empty_points(self):
-        import backend.services.market_sktime.result as result_module
+        import backend.src.apps.market_data.infrastructure.market_sktime.result as result_module
 
         with patch.object(result_module.store, "put_bias_review"):
             result = self.svc.build_bias_reviews(
@@ -1480,7 +1480,7 @@ class TestSktimeResultServiceExtended:
             assert result == []
 
     def test_list_bias_reviews_with_versions(self):
-        import backend.services.market_sktime.result as result_module
+        import backend.src.apps.market_data.infrastructure.market_sktime.result as result_module
 
         versions = [{"version_id": "v1"}]
         with patch.object(result_module.store, "get_versions", return_value=versions):
@@ -1498,7 +1498,7 @@ class TestSktimeExportServiceExtended:
     """export.py - internal methods, edge cases"""
 
     def setup_method(self):
-        from backend.services.market_sktime.export import SktimeExportService
+        from backend.src.apps.market_data.infrastructure.market_sktime.export import SktimeExportService
 
         self.mock_result_svc = MagicMock()
         self.svc = SktimeExportService(result_service=self.mock_result_svc)
@@ -1577,7 +1577,7 @@ class TestSktimeImpulseServiceExtended:
     """impulse.py - internal application logic"""
 
     def setup_method(self):
-        from backend.services.market_sktime.impulse import SktimeImpulseService
+        from backend.src.apps.market_data.infrastructure.market_sktime.impulse import SktimeImpulseService
 
         self.mock_forecast = MagicMock()
         self.svc = SktimeImpulseService(forecast_service=self.mock_forecast)

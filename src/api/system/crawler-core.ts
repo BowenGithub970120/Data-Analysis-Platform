@@ -6,6 +6,7 @@
  */
 import { authFetch } from '@/utils/http/auth-fetch'
 import { getBalanceSheetStatus } from '@/api/market/global-balance'
+import type { ApiResponse } from '@/types/api'
 
 export type CrawlerName =
   | 'roujiaosuo'
@@ -151,10 +152,10 @@ export async function fetchJSON<T>(path: string, options?: RequestInit): Promise
     }
     // 给 Error 扩展 HTTP 响应字段
     const err = new Error(`[crawler-api] ${res.status} ${path}: ${detail}`) as Error & {
-      response: { data: Record<string, unknown> }
+      response: ApiResponse<Record<string, unknown>>
       status: number
     }
-    err.response = { data }
+    err.response = { code: res.status, message: detail, data }
     err.status = res.status
     throw err
   }
@@ -236,17 +237,17 @@ export async function stopCrawler(
 }
 
 export async function getAllCrawlerStatus(): Promise<Record<string, CrawlerStatus>> {
-  const res = await fetchJSON<{ data: Record<string, CrawlerStatus> }>('/status')
+  const res = await fetchJSON<ApiResponse<Record<string, CrawlerStatus>>>('/status')
   return res.data
 }
 
 export async function getCrawlerStatus(name: CrawlerName): Promise<CrawlerStatus> {
-  const res = await fetchJSON<{ data: CrawlerStatus }>(`/status/${name}`)
+  const res = await fetchJSON<ApiResponse<CrawlerStatus>>(`/status/${name}`)
   return res.data
 }
 
 export async function getCrawlerLogs(name: CrawlerName, limit = 200): Promise<string[]> {
-  const res = await fetchJSON<{ data: string[] }>(`/logs/${name}?limit=${limit}`)
+  const res = await fetchJSON<ApiResponse<string[]>>(`/logs/${name}?limit=${limit}`)
   return res.data
 }
 
@@ -343,7 +344,7 @@ export async function getAggregateCrawlerStats(): Promise<AggregateCrawlerStats>
 // ─── WebSocket ───
 
 export async function getCrawlerStats(name: CrawlerName): Promise<CrawlerStats> {
-  const res = await fetchJSON<{ data: CrawlerStats }>(`/stats/${name}`)
+  const res = await fetchJSON<ApiResponse<CrawlerStats>>(`/stats/${name}`)
   return res.data
 }
 

@@ -119,7 +119,7 @@
   import { nextTick, ref } from 'vue'
   import { ElMessage } from '@/utils/element'
   import type { ResearchStrategy } from '@/strategies'
-  import type { EngineStrategyMeta } from '@/constants/engineStrategies'
+  import type { EngineStrategyMeta } from '@/constants/engine-strategies'
   import type { useStrategyLibrary } from '../composables/useStrategyLibrary'
   import { useStrategyShare } from '../composables/useStrategyShare'
   import MyStrategyCard from './MyStrategyCard.vue'

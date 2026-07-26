@@ -1,4 +1,4 @@
-# name: volatility_20d
+﻿# name: volatility_20d
 # label: 20日波动率
 # category: volatility
 # description: 20日收益率标准差，衡量价格波动幅度
@@ -10,7 +10,7 @@
 
 import pandas as pd
 
-from backend.modules.factor_engine.generate import FactorBase
+from backend.src.apps.strategies.infrastructure.factor_engine.generate import FactorBase
 
 
 class Volatility20dFactor(FactorBase):

@@ -17,8 +17,8 @@
 | 文档 | 说明 |
 |------|------|
 | [ARCHITECTURE_OVERVIEW.md](./ARCHITECTURE_OVERVIEW.md) | 架构总览 |
-| [ADR-001-混合架构模式.md](./ADR-001-混合架构模式.md) | 混合架构决策 |
-| [ADR-002-双轨制路由架构.md](./ADR-002-双轨制路由架构.md) | 双轨制路由决策 |
+| [ADR-001-hybrid-architecture.md](./ADR-001-hybrid-architecture.md) | 混合架构决策 |
+| [ADR-002-dual-track-routing.md](./ADR-002-dual-track-routing.md) | 双轨制路由决策 |
 | [architecture-audit-2026-05-21.md](./architecture-audit-2026-05-21.md) | 架构审计报告 |
 | [overview.md](./overview.md) | 项目概览 |
 | [fusion-plan-v1.md](./fusion-plan-v1.md) | 融合计划 v1 |
@@ -43,8 +43,8 @@
 
 | 文档 | 说明 |
 |------|------|
-| [DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md) | 部署指南 |
-| [OPS_MONITORING_GUIDE.md](./OPS_MONITORING_GUIDE.md) | 运维监控指南 |
+| [deployment-guide.md](./deployment-guide.md) | 部署指南 |
+| [ops-monitoring-guide.md](./ops-monitoring-guide.md) | 运维监控指南 |
 | [deployment-smoke-test.md](./deployment-smoke-test.md) | 部署冒烟测试清单 |
 
 ---
@@ -53,8 +53,8 @@
 
 | 文档 | 说明 |
 |------|------|
-| [SECURITY_HARDENING_GUIDE.md](./SECURITY_HARDENING_GUIDE.md) | 安全加固指南 |
-| [PERFORMANCE_OPTIMIZATION_GUIDE.md](./PERFORMANCE_OPTIMIZATION_GUIDE.md) | 性能优化指南 |
+| [security-hardening-guide.md](./security-hardening-guide.md) | 安全加固指南 |
+| [performance-optimization-guide.md](./performance-optimization-guide.md) | 性能优化指南 |
 
 ---
 
@@ -83,14 +83,14 @@
 
 ### 部署运维（运维用）
 
-7. [DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md) - 部署
-8. [OPS_MONITORING_GUIDE.md](./OPS_MONITORING_GUIDE.md) - 监控
+7. [deployment-guide.md](./deployment-guide.md) - 部署
+8. [ops-monitoring-guide.md](./ops-monitoring-guide.md) - 监控
 9. [deployment-smoke-test.md](./deployment-smoke-test.md) - 冒烟测试
 
 ### 安全性能（生产用）
 
-10. [SECURITY_HARDENING_GUIDE.md](./SECURITY_HARDENING_GUIDE.md) - 安全
-11. [PERFORMANCE_OPTIMIZATION_GUIDE.md](./PERFORMANCE_OPTIMIZATION_GUIDE.md) - 性能
+10. [security-hardening-guide.md](./security-hardening-guide.md) - 安全
+11. [performance-optimization-guide.md](./performance-optimization-guide.md) - 性能
 
 ### 历史文档（参考用）
 

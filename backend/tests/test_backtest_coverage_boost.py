@@ -8,6 +8,7 @@
 """
 
 import json
+import sqlite3
 from datetime import date
 from unittest.mock import MagicMock, patch
 
@@ -16,12 +17,31 @@ import pytest
 from backend.src.apps.backtest.domain.entities import Backtest, BacktestStatus
 
 # ============================================================
+# 共享 fixtures — 使用真实 SQLite 替代 mock_db
+# ============================================================
+
+
+@pytest.fixture
+def tmp_db():
+    """创建一个内存 SQLite 数据库连接，用于需要真实 DB 的测试。"""
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys=ON")
+    yield conn
+    conn.close()
+
+
+# ============================================================
 # controllers.py helpers
 # ============================================================
 
 
 class TestGetSymbolsFromStrategy:
-    """测试 _get_symbols_from_strategy 辅助函数"""
+    """测试 _get_symbols_from_strategy 辅助函数
+
+    注意：该函数使用 SQLAlchemy ORM (db.query(StrategyModel))，需要 mock ORM 层。
+    由于 StrategyModel 的 __table__ 绑定到真实数据库引擎，无法轻易用纯 SQLite 替代。
+    """
 
     def test_strategy_not_found(self):
         """策略不存在时返回空列表"""
@@ -152,7 +172,7 @@ class TestGetStrategyClass:
                 "strategy_params": {"period": 20},
             }
         )
-        mock_strategy.code = "class MyCodeStrategy:\n    pass\n"
+        mock_strategy.code = "import backtrader as bt\nclass MyCodeStrategy(bt.Strategy):\n    pass\n"
         mock_db.query.return_value.filter.return_value.first.return_value = mock_strategy
 
         # Make the default strategy importable via sys.modules
@@ -261,7 +281,8 @@ class TestImportStrategyClass:
         from backend.src.apps.backtest.api.controllers import _import_strategy_class
 
         code = """
-class MyDynamicStrategy:
+import backtrader as bt
+class MyDynamicStrategy(bt.Strategy):
     pass
 """
         result = _import_strategy_class("MyDynamicStrategy", code)
@@ -328,7 +349,7 @@ class TestEntityToResponse:
 class TestRunBacktestEndpoint:
     """补充 run_backtest 端点测试"""
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_run_backtest_already_running(self):
         """测试回测正在运行时返回 400"""
         from fastapi import FastAPI
@@ -357,7 +378,7 @@ class TestRunBacktestEndpoint:
         assert response.status_code == 400
         assert "执行中" in response.json()["detail"]
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_run_backtest_success_single_symbol(self):
         """测试单股票回测成功执行"""
         from fastapi import FastAPI
@@ -416,7 +437,7 @@ class TestRunBacktestEndpoint:
                         data = response.json()
                         assert data["status"] == "completed"
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_run_backtest_no_symbols_raises_error(self):
         """测试策略无股票代码时标记失败"""
         from fastapi import FastAPI
@@ -461,7 +482,7 @@ class TestRunBacktestEndpoint:
             # Let's test with empty symbols specifically
             assert data["id"] == 1
 
-    @pytest.mark.skip(reason="需要认证，API端点返回401")
+    @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_run_backtest_failure_sets_status(self):
         """测试回测执行失败时标记为 failed"""
         from fastapi import FastAPI

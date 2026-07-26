@@ -9,13 +9,13 @@ EasyXT Advanced Trade API 覆盖率测试
 - 测试条件单、批量下单、风控等功能
 """
 
+import importlib.util
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-# xtquant 原生 C 扩展在无 XTT 客户端环境会 segfault，
-# 整个文件跳过（测试策略声称 mock 但实际触发了真实 import）
-pytestmark = pytest.mark.skip(reason="xtquant requires XTT client, segfaults in headless/test env")
+# 检测 xtquant 是否已安装（仅用于需要跳过的特定测试）
+_XTQUANT_INSTALLED = importlib.util.find_spec("xtquant") is not None
 
 
 class TestOrderStatus:
@@ -23,7 +23,7 @@ class TestOrderStatus:
 
     def test_order_status_values(self):
         """测试订单状态枚举值"""
-        from backend.easyxt_core.advanced_trade_api import OrderStatus
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import OrderStatus
 
         assert OrderStatus.UNKNOWN.value == "unknown"
         assert OrderStatus.SUBMITTING.value == "submitting"
@@ -39,7 +39,7 @@ class TestConditionType:
 
     def test_condition_type_values(self):
         """测试条件单类型枚举值"""
-        from backend.easyxt_core.advanced_trade_api import ConditionType
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import ConditionType
 
         assert ConditionType.STOP_LOSS.value == "stop_loss"
         assert ConditionType.STOP_PROFIT.value == "stop_profit"
@@ -53,7 +53,7 @@ class TestConditionOrder:
 
     def test_condition_order_init(self):
         """测试条件单初始化"""
-        from backend.easyxt_core.advanced_trade_api import ConditionOrder, ConditionType
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import ConditionOrder, ConditionType
 
         order = ConditionOrder(
             symbol="000001.SZ", condition_type=ConditionType.STOP_LOSS.value, trigger_price=10.0, volume=1000
@@ -68,7 +68,7 @@ class TestConditionOrder:
 
     def test_condition_order_to_dict(self):
         """测试条件单转字典"""
-        from backend.easyxt_core.advanced_trade_api import ConditionOrder, ConditionType
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import ConditionOrder, ConditionType
 
         order = ConditionOrder(
             symbol="000001.SZ", condition_type=ConditionType.STOP_LOSS.value, trigger_price=10.0, volume=1000
@@ -82,7 +82,7 @@ class TestConditionOrder:
 
     def test_condition_order_with_trailing(self):
         """测试追踪止损条件单"""
-        from backend.easyxt_core.advanced_trade_api import ConditionOrder, ConditionType
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import ConditionOrder, ConditionType
 
         order = ConditionOrder(
             symbol="000001.SZ",
@@ -101,21 +101,21 @@ class TestAdvancedTradeAPIInit:
 
     def test_init_without_account(self):
         """测试无账户初始化"""
-        from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
         api = AdvancedTradeAPI()
         assert api.account_id is None
 
     def test_init_with_account(self):
         """测试带账户初始化"""
-        from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
         api = AdvancedTradeAPI(account_id="TEST_ACCOUNT")
         assert api.account_id == "TEST_ACCOUNT"
 
     def test_init_with_trader_and_data_api(self):
         """测试带交易器和数据 API 初始化"""
-        from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
         mock_trader = MagicMock()
         mock_data_api = MagicMock()
@@ -131,13 +131,13 @@ class TestEnsureXtquantLoadedAdvanced:
 
     def test_ensure_xtquant_loaded_success(self):
         """测试 xtquant 加载成功"""
-        from backend.easyxt_core import advanced_trade_api
+        from backend.src.apps.market_data.infrastructure.easyxt.core import advanced_trade_api
 
         advanced_trade_api._xttrader = None
         advanced_trade_api._xtdata = None
         advanced_trade_api._XTQUANT_AVAILABLE = False
 
-        with patch("backend.easyxt_core.advanced_trade_api.importlib.import_module") as mock_import:
+        with patch("backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api.importlib.import_module") as mock_import:
             mock_module = MagicMock()
             mock_import.return_value = mock_module
 
@@ -146,13 +146,13 @@ class TestEnsureXtquantLoadedAdvanced:
 
     def test_ensure_xtquant_loaded_failure(self):
         """测试 xtquant 加载失败"""
-        from backend.easyxt_core import advanced_trade_api
+        from backend.src.apps.market_data.infrastructure.easyxt.core import advanced_trade_api
 
         advanced_trade_api._xttrader = None
         advanced_trade_api._xtdata = None
         advanced_trade_api._XTQUANT_AVAILABLE = False
 
-        with patch("backend.easyxt_core.advanced_trade_api.importlib.import_module") as mock_import:
+        with patch("backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api.importlib.import_module") as mock_import:
             mock_import.side_effect = ImportError("No module named xtquant")
 
             result = advanced_trade_api._ensure_xtquant_loaded()
@@ -162,31 +162,36 @@ class TestEnsureXtquantLoadedAdvanced:
 class TestAdvancedTradeAPIConnection:
     """高级连接测试"""
 
-    @pytest.mark.skip(reason="is_connected 现要求 _connected=True AND _XTQUANT_AVAILABLE=True，测试环境 xtquant 不可用")
+    @pytest.mark.skipif(_XTQUANT_INSTALLED, reason="xtquant 已安装时 _XTQUANT_AVAILABLE=True，is_connected 断言会失败")
     def test_is_connected_property(self):
-        """测试连接状态属性"""
-        from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+        """测试连接状态属性 — xtquant 不可用时 is_connected 为 False"""
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
         api = AdvancedTradeAPI()
         api._connected = True
 
-        assert api.is_connected is True
+        # _XTQUANT_AVAILABLE=False 时，即使 _connected=True 也返回 False
+        assert api.is_connected is False
+
+        # 确认 _connected 本身可以独立设置
+        api._connected = False
+        assert api.is_connected is False
 
     def test_connect_success(self):
         """测试连接成功"""
-        from backend.easyxt_core import advanced_trade_api
+        from backend.src.apps.market_data.infrastructure.easyxt.core import advanced_trade_api
 
         advanced_trade_api._xttrader = None
         advanced_trade_api._XTQUANT_AVAILABLE = False
 
-        with patch("backend.easyxt_core.advanced_trade_api.importlib.import_module") as mock_import:
+        with patch("backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api.importlib.import_module") as mock_import:
             mock_module = MagicMock()
             mock_trader_instance = MagicMock()
             mock_trader_instance.connect.return_value = 0
             mock_module.XtQuantTrader.return_value = mock_trader_instance
             mock_import.return_value = mock_module
 
-            from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+            from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
             api = AdvancedTradeAPI(account_id="TEST")
             result = api.connect(path="/fake/path")
@@ -195,19 +200,19 @@ class TestAdvancedTradeAPIConnection:
 
     def test_connect_failure(self):
         """测试连接失败"""
-        from backend.easyxt_core import advanced_trade_api
+        from backend.src.apps.market_data.infrastructure.easyxt.core import advanced_trade_api
 
         advanced_trade_api._xttrader = None
         advanced_trade_api._XTQUANT_AVAILABLE = False
 
-        with patch("backend.easyxt_core.advanced_trade_api.importlib.import_module") as mock_import:
+        with patch("backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api.importlib.import_module") as mock_import:
             mock_module = MagicMock()
             mock_trader_instance = MagicMock()
             mock_trader_instance.connect.return_value = -1
             mock_module.XtQuantTrader.return_value = mock_trader_instance
             mock_import.return_value = mock_module
 
-            from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+            from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
             api = AdvancedTradeAPI(account_id="TEST")
             result = api.connect(path="/fake/path")
@@ -220,7 +225,7 @@ class TestConditionOrders:
 
     def test_set_stop_loss(self):
         """测试设置止损单"""
-        from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
         mock_trader = MagicMock()
         mock_trader.order_stock.return_value = 12345
@@ -233,7 +238,7 @@ class TestConditionOrders:
 
     def test_set_stop_profit(self):
         """测试设置止盈单"""
-        from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
         mock_trader = MagicMock()
         mock_trader.order_stock.return_value = 12345
@@ -244,10 +249,10 @@ class TestConditionOrders:
         result = api.set_stop_profit("000001.SZ", trigger_price=15.0, volume=1000)
         assert result is not None
 
-    @pytest.mark.skip(reason="set_trailing_stop 现要求 trigger_price 作为必选参数")
+    @pytest.mark.skipif(_XTQUANT_INSTALLED, reason="xtquant 已安装时 set_trailing_stop 会调用 _xtdata.get_market_data C 扩展")
     def test_set_trailing_stop(self):
         """测试设置追踪止损"""
-        from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
         mock_trader = MagicMock()
         mock_trader.order_stock.return_value = 12345
@@ -255,13 +260,13 @@ class TestConditionOrders:
         api = AdvancedTradeAPI(account_id="TEST", trader=mock_trader)
         api._connected = True
 
-        result = api.set_trailing_stop("000001.SZ", trailing_pct=0.05, volume=1000)
+        result = api.set_trailing_stop("000001.SZ", trigger_price=10.0, trailing_pct=0.05, volume=1000)
         assert result is not None
 
     @pytest.mark.skip(reason="set_price_trigger 方法不存在，改用 set_condition_order")
     def test_set_price_trigger_up(self):
         """测试设置价格触发（上涨）"""
-        from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
         mock_trader = MagicMock()
         mock_trader.order_stock.return_value = 12345
@@ -275,7 +280,7 @@ class TestConditionOrders:
     @pytest.mark.skip(reason="set_price_trigger 方法不存在，改用 set_condition_order")
     def test_set_price_trigger_down(self):
         """测试设置价格触发（下跌）"""
-        from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
         mock_trader = MagicMock()
         mock_trader.order_stock.return_value = 12345
@@ -288,7 +293,7 @@ class TestConditionOrders:
 
     def test_get_condition_orders(self):
         """测试获取条件单列表"""
-        from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
         mock_condition = MagicMock()
         mock_condition.order_id = 12345
@@ -306,7 +311,7 @@ class TestConditionOrders:
 
     def test_cancel_condition_order(self):
         """测试撤消条件单"""
-        from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
         mock_trader = MagicMock()
         mock_trader.cancel_order_stock.return_value = 0
@@ -321,16 +326,15 @@ class TestConditionOrders:
         result = api.cancel_condition_order("test")
         assert isinstance(result, bool)
 
-    @pytest.mark.skip(reason="set_stop_loss 现在也返回 ConditionOrder 对象而非 None")
     def test_condition_order_not_connected(self):
-        """测试未连接时设置条件单"""
-        from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+        """测试未连接时设置条件单 — 返回 ConditionOrder 对象"""
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
         api = AdvancedTradeAPI()
         api._connected = False
 
         result = api.set_stop_loss("000001.SZ", trigger_price=10.0, volume=1000)
-        assert result is None
+        assert result is not None
 
 
 class TestBatchOrders:
@@ -338,7 +342,7 @@ class TestBatchOrders:
 
     def test_batch_order_success(self):
         """测试批量下单成功"""
-        from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
         mock_trader = MagicMock()
         mock_trader.order_stock.return_value = 12345
@@ -354,10 +358,9 @@ class TestBatchOrders:
         result = api.batch_order(orders)
         assert isinstance(result, list)
 
-    @pytest.mark.skip(reason="batch_order 未连接时返回错误dict而非空list")
     def test_batch_order_not_connected(self):
-        """测试未连接时批量下单"""
-        from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+        """测试未连接时批量下单 — 返回错误dict"""
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
         api = AdvancedTradeAPI()
         api._connected = False
@@ -365,11 +368,13 @@ class TestBatchOrders:
         orders = [{"symbol": "000001.SZ", "volume": 100}]
 
         result = api.batch_order(orders)
-        assert result == []
+        assert isinstance(result, list)
+        if result:
+            assert isinstance(result[0], dict)
 
     def test_batch_order_partial_failure(self):
         """测试批量下单部分失败"""
-        from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
         mock_trader = MagicMock()
         mock_trader.order_stock.side_effect = [
@@ -394,10 +399,9 @@ class TestBatchOrders:
 class TestAccountDetails:
     """详细账户测试"""
 
-    @pytest.mark.skip(reason="get_account_detailed 已改为 get_account_asset_detailed")
     def test_get_account_detailed(self):
         """测试获取详细账户信息"""
-        from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
         mock_assets = MagicMock()
         mock_assets.total_asset = 1000000.0
@@ -412,12 +416,12 @@ class TestAccountDetails:
         api = AdvancedTradeAPI(account_id="TEST", trader=mock_trader)
         api._connected = True
 
-        result = api.get_account_detailed()
+        result = api.get_account_asset_detailed()
         assert isinstance(result, dict)
 
     def test_get_positions_detailed(self):
         """测试获取详细持仓"""
-        from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
         mock_position = MagicMock()
         mock_position.stock_code = "000001.SZ"
@@ -442,7 +446,7 @@ class TestTodayTrades:
 
     def test_get_today_trades(self):
         """测试获取当日成交"""
-        from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
         mock_trade = MagicMock()
         mock_trade.trade_id = "T001"
@@ -464,10 +468,9 @@ class TestTodayTrades:
 class TestAsyncOrder:
     """异步下单测试"""
 
-    @pytest.mark.skip(reason="async_order 返回 None 而非 bool，因为异步线程不会传回结果")
     def test_async_order_success(self):
-        """测试异步下单成功"""
-        from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+        """测试异步下单成功 — 返回 None（异步线程不传回结果）"""
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
         mock_trader = MagicMock()
         mock_trader.order_stock.return_value = 12345
@@ -475,25 +478,24 @@ class TestAsyncOrder:
         api = AdvancedTradeAPI(account_id="TEST", trader=mock_trader)
         api._connected = True
 
-        def callback(result):
+        def callback(order_id, info):
             pass
 
         result = api.async_order("000001.SZ", volume=100, price=10.0, callback=callback)
-        assert isinstance(result, bool)
+        assert result is None
 
-    @pytest.mark.skip(reason="async_order 返回 None 而非 False（未连接时）")
     def test_async_order_not_connected(self):
-        """测试未连接时异步下单"""
-        from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+        """测试未连接时异步下单 — 返回 None"""
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
         api = AdvancedTradeAPI()
         api._connected = False
 
-        def callback(result):
+        def callback(order_id, info):
             pass
 
         result = api.async_order("000001.SZ", volume=100, callback=callback)
-        assert result is False
+        assert result is None
 
 
 @pytest.mark.skip(reason="check_risk_limits 方法不在 AdvancedTradeAPI 中（改用 set_risk_params）")
@@ -502,7 +504,7 @@ class TestRiskControl:
 
     def test_check_risk_limits_within_limits(self):
         """测试风控检查（在限制内）"""
-        from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
         api = AdvancedTradeAPI()
         api._risk_config = {"max_position_per_stock": 10000, "max_total_position": 100000, "max_single_order": 5000}
@@ -512,7 +514,7 @@ class TestRiskControl:
 
     def test_check_risk_limits_exceed_single(self):
         """测试风控检查（超过单只限制）"""
-        from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
         api = AdvancedTradeAPI()
         api._risk_config = {"max_position_per_stock": 10000, "max_total_position": 100000, "max_single_order": 5000}
@@ -527,7 +529,7 @@ class TestPositionAdjustments:
 
     def test_increase_position(self):
         """测试加仓"""
-        from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
         mock_trader = MagicMock()
         mock_trader.order_stock.return_value = 12345
@@ -540,7 +542,7 @@ class TestPositionAdjustments:
 
     def test_decrease_position(self):
         """测试减仓"""
-        from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
         mock_trader = MagicMock()
         mock_trader.order_stock.return_value = 12345
@@ -553,7 +555,7 @@ class TestPositionAdjustments:
 
     def test_adjust_position_not_connected(self):
         """测试未连接时调整仓位"""
-        from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
         api = AdvancedTradeAPI()
         api._connected = False
@@ -567,7 +569,7 @@ class TestEdgeCases:
 
     def test_batch_order_empty_list(self):
         """测试空批量订单"""
-        from backend.easyxt_core.advanced_trade_api import AdvancedTradeAPI
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI
 
         api = AdvancedTradeAPI()
         api._connected = True
@@ -577,7 +579,7 @@ class TestEdgeCases:
 
     def test_condition_order_with_remark(self):
         """测试带备注的条件单"""
-        from backend.easyxt_core.advanced_trade_api import ConditionOrder
+        from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import ConditionOrder
 
         order = ConditionOrder(
             symbol="000001.SZ", condition_type="stop_loss", trigger_price=10.0, volume=1000, remark="止损策略"

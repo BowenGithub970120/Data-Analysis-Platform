@@ -57,7 +57,7 @@ html {
   }
 }
 
-// body 相关样式
+// body 背景色：view-transition 动画颜色优先，回退到 Element Plus 背景色
 body {
-  background-color: var(--bg-animation-color);
+  background-color: var(--bg-animation-color, var(--el-bg-color));
 }

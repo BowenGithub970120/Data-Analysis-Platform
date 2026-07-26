@@ -413,8 +413,8 @@
   .dark .layout-search {
     .el-input {
       :deep(.el-input__wrapper) {
-        background-color: #333;
-        border: 1px solid #4c4d50;
+        background-color: var(--art-gray-300);
+        border: 1px solid var(--art-gray-400);
       }
     }
 
@@ -424,7 +424,7 @@
     }
 
     :deep(.el-dialog) {
-      background-color: #252526;
+      background-color: var(--art-gray-200);
     }
   }
 </style>

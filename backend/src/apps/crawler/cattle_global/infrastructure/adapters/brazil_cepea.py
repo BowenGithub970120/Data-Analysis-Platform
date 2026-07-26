@@ -15,13 +15,14 @@ from __future__ import annotations
 
 import logging
 import re
-import sqlite3
 import tempfile
 from pathlib import Path
 from typing import Any
 
 import aiohttp
 import pandas as pd
+
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
 
@@ -74,9 +75,8 @@ async def fetch_brazil_cepea(source_db_path: str) -> dict:
     total_inserted = 0
     total_errors = 0
 
-    conn = sqlite3.connect(source_db_path)
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA synchronous=OFF")
+    conn = connect(source_db_path)
+    conn.execute("PRAGMA foreign_keys=ON")
 
     # 确保统一的 cepea_precos 表
     conn.execute("""
@@ -259,7 +259,7 @@ def _parse_cepea_xls(data: bytes, source_key: str, product: str = "", category: 
                 if len(parts) == 3 and len(parts[2]) == 4:
                     date_str = f"{parts[2]}-{parts[1].zfill(2)}-{parts[0].zfill(2)}"
         except Exception:
-            pass
+            pass  # 日期格式不标准时保持原始格式
 
         for vc in value_cols:
             val = row_data[vc]
@@ -296,7 +296,7 @@ def _insert_cepea_precos(conn: sqlite3.Connection, rows: list[dict]) -> int:
             )
             count += 1
         except Exception:
-            pass
+            logger.debug("CEPEA insert skipped for row: %s", row, exc_info=True)
     conn.commit()
     return count
 
@@ -345,11 +345,8 @@ async def fetch_brazil_b3_futures(source_db_path: str) -> dict:
     Returns:
         {"inserted": int, "skipped": int, "errors": int}
     """
-    import sqlite3 as _sqlite3
-
-    conn = _sqlite3.connect(source_db_path)
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA synchronous=OFF")
+    conn = connect(source_db_path)
+    conn.execute("PRAGMA foreign_keys=ON")
 
     conn.execute("""
         CREATE TABLE IF NOT EXISTS b3_bgi_futures (
@@ -399,10 +396,7 @@ async def fetch_brazil_b3_futures(source_db_path: str) -> dict:
                 )
                 count += 1
             except Exception:
-                pass
-
-        conn.commit()
-        logger.info("B3 BGI: %d rows from yfinance", count)
+                logger.debug("B3 BGI insert skipped for date: %s", date_str, exc_info=True)
 
     except ImportError:
         logger.warning("B3 BGI: yfinance not installed, skipping")

@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from backend.services.health_service import HealthService
+from backend.src.apps.monitor.infrastructure.health_service import HealthService
 
 
 @pytest.fixture
@@ -14,13 +14,13 @@ def svc():
 
 class TestCheckDatabase:
     def test_ok_when_all_healthy(self, svc):
-        with patch("backend.services.health_service.HealthService.check_database") as mock:
+        with patch("backend.src.apps.monitor.infrastructure.health_service.HealthService.check_database") as mock:
             mock.return_value = {"status": "ok", "total_databases": 3, "unhealthy": []}
             result = svc.check_database()
             assert result["status"] == "ok"
 
     def test_degraded_when_unhealthy(self, svc):
-        with patch("backend.services.health_service.HealthService.check_database") as mock:
+        with patch("backend.src.apps.monitor.infrastructure.health_service.HealthService.check_database") as mock:
             mock.return_value = {"status": "degraded", "total_databases": 3, "unhealthy": ["db_x"]}
             result = svc.check_database()
             assert result["status"] == "degraded"
@@ -59,13 +59,13 @@ class TestCheckCache:
 
 class TestCheckCircuitBreakers:
     def test_no_circuits(self, svc):
-        with patch("backend.services.health_service.HealthService.check_circuit_breakers") as mock:
+        with patch("backend.src.apps.monitor.infrastructure.health_service.HealthService.check_circuit_breakers") as mock:
             mock.return_value = {"status": "ok", "circuits": {}, "message": "No circuits registered"}
             result = svc.check_circuit_breakers()
             assert result["status"] == "ok"
 
     def test_open_circuit_degraded(self, svc):
-        with patch("backend.services.health_service.HealthService.check_circuit_breakers") as mock:
+        with patch("backend.src.apps.monitor.infrastructure.health_service.HealthService.check_circuit_breakers") as mock:
             mock.return_value = {
                 "status": "degraded",
                 "circuits": {"cb1": {"state": "OPEN"}},

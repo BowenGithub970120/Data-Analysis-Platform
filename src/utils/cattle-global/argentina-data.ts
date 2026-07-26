@@ -16,6 +16,35 @@ import { normDate } from './helpers'
 
 // ── 类型 ──
 
+/** 表格原始行（爬虫入库的宽表行） */
+export interface TableRow {
+  [column: string]: string | number | null | undefined
+  id?: string | number
+  row_hash?: string
+  period?: string
+  year?: string | number
+  month?: string | number
+  crawled_at?: string
+  date?: string
+  crawled_time?: string
+  Periodo?: string
+  /** FAO 相关字段 */
+  element?: string
+  item?: string
+  item_name?: string
+  value?: number | null
+  /** Comtrade 相关字段 */
+  hs_name?: string
+  hs_code?: string
+  value_usd?: number
+  flow?: string
+  /** IPCVA 相关字段 */
+  peso_promedio?: number | null
+}
+
+/** 表数据字典（表名 → 行数组） */
+export type TableData = Record<string, TableRow[]>
+
 export interface ArgentinaDashboardData {
   // 上游
   faoPriceUsd: PriceSeries[]
@@ -27,23 +56,30 @@ export interface ArgentinaDashboardData {
   comtradeImport: PriceSeries[]
   comtradeNetTrade: { name: string; data: { date: string; value: number }[] }[]
   // 中游
-  industryIndicators: Record<string, any[]>
-  slaughterData: Record<string, any[]>
+  industryIndicators: Record<string, number[]>
+  slaughterData: Record<string, number[]>
   avgWeightData: { date: string; value: number }[]
-  monthlySummaryData: Record<string, any[]>
+  monthlySummaryData: Record<string, number[]>
   // 下游
-  ipcvaGanchoData: Record<string, any[]>
-  ipcvaPieData: Record<string, any[]>
-  ipcvaConsumerData: Record<string, any[]>
-  ipcvaProductionData: Record<string, any[]>
-  mercosurPriceData: Record<string, any[]>
-  intlPriceData: Record<string, any[]>
+  ipcvaGanchoData: Record<string, number[]>
+  ipcvaPieData: Record<string, number[]>
+  ipcvaConsumerData: Record<string, number[]>
+  ipcvaProductionData: Record<string, number[]>
+  mercosurPriceData: Record<string, number[]>
+  intlPriceData: Record<string, number[]>
+  // MAG data
+  magCategoriaData: Record<string, number[]>
+  magMovimientosData: Record<string, number[]>
+  magTotalesCabezasData: Record<string, number[]>
+  magIgmagData: Record<string, number[]>
+  magEntradaProvinciaData: Record<string, number[]>
+  magResumenPreciosData: Record<string, number[]>
 }
 
 // ── 辅助函数 ──
 
 /** 将行数组转为 { period: { col1: [v1,v2,...], col2: [...] } } 结构 */
-export function rowsToRecord(rows: any[], timeKey: string): Record<string, any[]> {
+export function rowsToRecord(rows: TableRow[], timeKey: string): Record<string, number[]> {
   const result: Record<string, number[]> = {}
   // 元数据列：不要转成 series（id/索引/时间戳/类别名等）
   // 注意：total_ton / pct / acum_pct 都是业务数值列（参与累计等计算），不放入 metaCols
@@ -76,7 +112,7 @@ export function rowsToRecord(rows: any[], timeKey: string): Record<string, any[]
     result[key] = arr
   }
   // 也存储时间列
-  ;(result as any)[timeKey] = rows.map((r) => String(r[timeKey] || ''))
+  result[timeKey] = rows.map((r) => String(r[timeKey] || '')) as unknown as number[]
   return result
 }
 
@@ -87,8 +123,8 @@ export function buildPriceSeries(
   seriesKeys: string[],
   labelMap?: Record<string, string>
 ): PriceSeries[] {
-  const timeArrRaw: any[] = data[timeKey] || []
-  const timeArr: string[] = timeArrRaw.map((t: any) => String(t || ''))
+  const timeArrRaw: unknown[] = data[timeKey] || []
+  const timeArr: string[] = timeArrRaw.map((t: unknown) => String(t || ''))
   return seriesKeys
     .filter((key) => data[key] !== undefined)
     .map((key) => ({
@@ -106,11 +142,11 @@ export function buildPriceSeries(
 /** 构建FAO价格序列（不过滤，保留所有品种）
  *  v2: 添加归一化匹配 —— 当精确匹配无结果时，尝试去除空格、括号等差异后匹配
  */
-function buildFaoPriceSeriesRaw(rows: any[], element: string): PriceSeries[] {
+function buildFaoPriceSeriesRaw(rows: TableRow[], element: string): PriceSeries[] {
   // 归一化比较函数：去除多余空格、统一括号
   const norm = (s: string) => s.replace(/\s+/g, ' ').replace(/（/g, '(').replace(/）/g, ')').trim()
   const normElement = norm(element)
-  const filtered = rows.filter((r: any) => {
+  const filtered = rows.filter((r: TableRow) => {
     if (r.element === element) return true
     // 回退：归一化后匹配（处理空格/括号差异）
     return norm(String(r.element || '')) === normElement
@@ -134,8 +170,8 @@ function buildFaoPriceSeriesRaw(rows: any[], element: string): PriceSeries[] {
     .filter((s) => s.data.length > 0)
 }
 
-export function buildFaoPriceSeries(rows: any[], element: string): PriceSeries[] {
-  const filtered = rows.filter((r: any) => r.element === element)
+export function buildFaoPriceSeries(rows: TableRow[], element: string): PriceSeries[] {
+  const filtered = rows.filter((r: TableRow) => r.element === element)
   const itemMap = new Map<string, { date: string; value: number }[]>()
   for (const r of filtered) {
     if (r.value === null || r.value === undefined) continue
@@ -159,7 +195,7 @@ export function buildFaoPriceSeries(rows: any[], element: string): PriceSeries[]
   )
 }
 
-export function buildComtradeSeries(rows: any[]): {
+export function buildComtradeSeries(rows: TableRow[]): {
   exp: PriceSeries[]
   imp: PriceSeries[]
   net: { name: string; data: { date: string; value: number }[] }[]
@@ -225,7 +261,13 @@ export async function loadArgentinaDataViaAggregator(
     ipcvaConsumerData: {},
     ipcvaProductionData: {},
     mercosurPriceData: {},
-    intlPriceData: {}
+    intlPriceData: {},
+    magCategoriaData: {},
+    magMovimientosData: {},
+    magTotalesCabezasData: {},
+    magIgmagData: {},
+    magEntradaProvinciaData: {},
+    magResumenPreciosData: {},
   }
 
   // 并行拉取本国表 + 跨国表
@@ -235,7 +277,7 @@ export async function loadArgentinaDataViaAggregator(
   ])
 
   // 合并所有表数据
-  const allTables: Record<string, any[]> = {
+  const allTables: TableData = {
     ...countryResult.data,
     ...crossResult.data
   }
@@ -259,8 +301,8 @@ export async function loadArgentinaDataViaAggregator(
   const avgWeightRows = allTables['ipcva_avg_weights']
   if (avgWeightRows?.length) {
     data.avgWeightData = avgWeightRows
-      .filter((r: any) => r.peso_promedio !== null && r.peso_promedio !== undefined)
-      .map((r: any) => ({ date: String(r.period || ''), value: Number(r.peso_promedio) }))
+      .filter((r: TableRow) => r.peso_promedio !== null && r.peso_promedio !== undefined)
+      .map((r: TableRow) => ({ date: String(r.period || ''), value: Number(r.peso_promedio) }))
   }
 
   const ganchoRows = allTables['ipcva_precios_gancho']
@@ -275,6 +317,25 @@ export async function loadArgentinaDataViaAggregator(
   const productionRows = allTables['ipcva_production']
   if (productionRows?.length) data.ipcvaProductionData = rowsToRecord(productionRows, 'period')
 
+  // ── MAG 表映射 ──
+  const magCategoriaRows = allTables['mag_precios_categoria']
+  if (magCategoriaRows?.length) data.magCategoriaData = rowsToRecord(magCategoriaRows, 'fecha')
+
+  const magMovRows = allTables['mag_movimientos']
+  if (magMovRows?.length) data.magMovimientosData = rowsToRecord(magMovRows, 'fecha')
+
+  const magTotalesRows = allTables['mag_totales_cabezas']
+  if (magTotalesRows?.length) data.magTotalesCabezasData = rowsToRecord(magTotalesRows, 'fecha')
+
+  const magIgmagRows = allTables['mag_igmag']
+  if (magIgmagRows?.length) data.magIgmagData = rowsToRecord(magIgmagRows, 'fecha')
+
+  const magProvRows = allTables['mag_entrada_provincia']
+  if (magProvRows?.length) data.magEntradaProvinciaData = rowsToRecord(magProvRows, 'fecha')
+
+  const magResumenRows = allTables['mag_resumen_precios']
+  if (magResumenRows?.length) data.magResumenPreciosData = rowsToRecord(magResumenRows, 'fecha')
+
   // ── 跨国表映射 ──
   // fetchCrossSourceData 的 key 格式：cattle_{sourceDb}__{tableName}
   // Argentina 的跨国过滤配置：fao/fao_prices, comtrade/comtrade_trade, comtrade/comtrade_trade_by_partner
@@ -286,13 +347,13 @@ export async function loadArgentinaDataViaAggregator(
 
     // ── 饲料原料价格（玉米/大豆/小麦/大麦/燕麦/高粱）──
     const FORAGE_ITEMS = ['Maize (corn)', 'Soya beans', 'Wheat', 'Barley', 'Oats', 'Sorghum']
-    const forageRows = faoRows.filter((r: any) => FORAGE_ITEMS.includes(r.item))
+    const forageRows = faoRows.filter((r: TableRow) => FORAGE_ITEMS.includes(r.item as string))
 
     // 诊断：当阿根廷FAO饲料价格数据为空时，打印实际可用的item名称
     if (forageRows.length === 0) {
       console.warn(
         '[Argentina Feed] No FAO forage price data for Argentina. Available items:',
-        faoRows.map((r: any) => r.item || r.item_name)
+        faoRows.map((r: TableRow) => r.item || r.item_name)
       )
     }
     data.foragePriceUsd = buildFaoPriceSeriesRaw(forageRows, 'Producer Price (USD/tonne)')
@@ -377,6 +438,13 @@ export async function loadArgentinaDataViaAggregator(
     dateEnd,
     'period'
   )
+  // MAG data filtering
+  data.magCategoriaData = filterRecordByDateRange(data.magCategoriaData, dateStart, dateEnd, 'fecha')
+  data.magMovimientosData = filterRecordByDateRange(data.magMovimientosData, dateStart, dateEnd, 'fecha')
+  data.magTotalesCabezasData = filterRecordByDateRange(data.magTotalesCabezasData, dateStart, dateEnd, 'fecha')
+  data.magIgmagData = filterRecordByDateRange(data.magIgmagData, dateStart, dateEnd, 'fecha')
+  data.magEntradaProvinciaData = filterRecordByDateRange(data.magEntradaProvinciaData, dateStart, dateEnd, 'fecha')
+  data.magResumenPreciosData = filterRecordByDateRange(data.magResumenPreciosData, dateStart, dateEnd, 'fecha')
 
   return data
 }

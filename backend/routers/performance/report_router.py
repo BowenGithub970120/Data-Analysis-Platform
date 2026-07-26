@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 from typing import Any
 
@@ -7,7 +7,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from backend.core.auth import get_current_user
-from backend.modules.report_exporter import (
+from backend.src.apps.backtest.infrastructure.report_exporter import (
     generate_excel_report,
     generate_html_report,
     generate_pdf_report,

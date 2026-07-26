@@ -6,6 +6,7 @@
  */
 import { createRawApi } from '@/utils/http/api-base'
 import type { RoleItem, RoleMenuRow } from './system-manage.types'
+import type { ApiResponse } from '@/types/api'
 
 const { get, post, put, req } = createRawApi('/api/v1/iam/roles')
 
@@ -23,24 +24,19 @@ interface IamRoleResponse {
   updatedAt: string
 }
 
-/** 后端角色列表响应 */
-interface IamRoleListResponse {
-  data: IamRoleResponse[]
+/** 后端角色列表响应（扩展自统一 ApiResponse） */
+interface IamRoleListResponse extends ApiResponse<IamRoleResponse[]> {
   success: boolean
 }
 
-/** 后端通用操作响应 */
-interface IamGenericResponse {
+/** 后端通用操作响应（扩展自统一 ApiResponse） */
+interface IamGenericResponse extends ApiResponse<unknown> {
   success: boolean
-  message?: string
   error?: string
-  code?: number
-  data?: unknown
 }
 
-/** 后端单个角色响应 */
-interface IamRoleDetailResponse {
-  data: IamRoleResponse
+/** 后端单个角色响应（扩展自统一 ApiResponse） */
+interface IamRoleDetailResponse extends ApiResponse<IamRoleResponse> {
   success: boolean
 }
 

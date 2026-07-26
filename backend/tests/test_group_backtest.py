@@ -1,5 +1,5 @@
-"""
-测试 backend.modules.factor_engine.analysis.group_backtest — 分组回测
+﻿"""
+测试 backend.src.apps.strategies.infrastructure.factor_engine.analysis.group_backtest — 分组回测
 """
 
 from __future__ import annotations
@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from backend.modules.factor_engine.analysis.group_backtest import (
+from backend.src.apps.strategies.infrastructure.factor_engine.analysis.group_backtest import (
     _calc_single_stats,
     calc_group_pnl,
     calc_group_stats,

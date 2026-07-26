@@ -86,7 +86,9 @@ def _get_task_repos():
 
 # ── 数据源路由 ──────────────────────────────────────────────────────────────
 
-router = APIRouter(prefix="/api/v1/datacenter", tags=["数据中心"])
+from backend.src.apps import ROUTER_PREFIX
+
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/datacenter", tags=["数据中心"])
 
 
 @router.get("/sources")

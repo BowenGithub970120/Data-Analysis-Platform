@@ -1,3 +1,6 @@
+import logging
+logger = logging.getLogger(__name__)
+
 """候选外生变量组合评估模块。
 
 包含：格兰杰预筛选、互斥约束、缺失列过滤、三维排名、基准模型评估。
@@ -106,7 +109,7 @@ def evaluate_all_candidates(
         nonfood_filtered.append(combo)
 
     if not food_filtered or not nonfood_filtered:
-        print("   警告：所有候选组合均被过滤，无法评估")
+        logger.warning("   警告：所有候选组合均被过滤，无法评估")
         return pd.DataFrame(columns=["综合排名", "食品变量", "非食品变量", "RMSE均值", "RMSE标准差", "方向胜率"])
 
     for food_ex in food_filtered:
@@ -297,7 +300,7 @@ def evaluate_all_candidates(
         )
 
     if len(total_res) == 0:
-        print("   警告：无有效候选模型（可能因差分/滞后导致有效样本不足）")
+        logger.warning("   警告：无有效候选模型（可能因差分/滞后导致有效样本不足）")
         return pd.DataFrame(columns=["综合排名", "食品变量", "非食品变量", "RMSE均值", "RMSE标准差", "方向胜率"])
 
     df = pd.DataFrame(total_res)
@@ -307,7 +310,7 @@ def evaluate_all_candidates(
     df["综合排名"] = (df["rank_rmse"] + df["rank_std"] + df["rank_dir"]).rank(ascending=True)
     df = df.sort_values("综合排名").reset_index(drop=True)
 
-    print("\n候选模型综合排名结果：")
+    logger.info("\n候选模型综合排名结果：")
     print(
         df[["综合排名", "食品变量", "非食品变量", "RMSE均值", "RMSE标准差", "方向胜率"]].round(4).to_string(index=False)
     )
@@ -354,29 +357,29 @@ def evaluate_sub_items(
     test_idx = data.loc[start:end].index
     results = []
 
-    print("\n食品子项回溯评估：")
-    print("-" * 60)
+    logger.info("\n食品子项回溯评估：")
+    logger.info("-" * 60)
 
     for endog_col, exog_col in sub_endog_map.items():
         if endog_col not in data.columns:
-            print(f"  跳过 {endog_col}: 数据列缺失")
+            logger.info(f"  跳过 {endog_col}: 数据列缺失")
             continue
         # 外生变量列名回退（如 veg28 → veg）
         resolved_exog = exog_col
         if exog_col not in data.columns:
             fallback = SUB_EXOG_FALLBACK.get(exog_col)
             if fallback and fallback in data.columns:
-                print(f"  外生变量 {exog_col} 不存在，回退至 {fallback}")
+                logger.info(f"  外生变量 {exog_col} 不存在，回退至 {fallback}")
                 resolved_exog = fallback
             else:
-                print(f"  跳过 {endog_col}: 外生变量 {exog_col} 不存在")
+                logger.info(f"  跳过 {endog_col}: 外生变量 {exog_col} 不存在")
                 continue
 
         order_info = sub_orders.get(endog_col, {})
         order = order_info.get("order")
         seasonal_order = order_info.get("seasonal_order")
         if not order or not seasonal_order:
-            print(f"  跳过 {endog_col}: 无有效 order 参数")
+            logger.info(f"  跳过 {endog_col}: 无有效 order 参数")
             continue
 
         exog_cols = [c for c in spring_cols + [resolved_exog] if c in data.columns]
@@ -413,7 +416,7 @@ def evaluate_sub_items(
                     act_list.append(actual)
 
         if not pred_list:
-            print(f"  {endog_col:20s} | 无有效预测")
+            logger.info(f"  {endog_col:20s} | 无有效预测")
             continue
 
         rmse = np.sqrt(np.mean((np.array(pred_list) - np.array(act_list)) ** 2))
@@ -426,11 +429,11 @@ def evaluate_sub_items(
                 "有效预测数": len(pred_list),
             }
         )
-        print(f"  {endog_col:20s} | RMSE={rmse:.4f} | 方向胜率={dir_acc:.2%} | N={len(pred_list)}")
+        logger.info(f"  {endog_col:20s} | RMSE={rmse:.4f} | 方向胜率={dir_acc:.2%} | N={len(pred_list)}")
 
     df = pd.DataFrame(results)
     if not df.empty:
-        print("\n子项评估汇总：")
-        print(df.to_string(index=False))
+        logger.info("\n子项评估汇总：")
+        logger.info(df.to_string(index=False))
 
     return df

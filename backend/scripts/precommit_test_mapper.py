@@ -1,3 +1,6 @@
+import logging
+logger = logging.getLogger(__name__)
+
 #!/usr/bin/env python3
 """
 pre-commit 测试映射脚本
@@ -87,12 +90,12 @@ def map_to_test_files(src_file: str) -> list[str]:
 def main():
     staged = get_staged_py_files()
     if not staged:
-        print("[pre-commit-test] 没有 staged .py 文件，跳过测试")
+        logger.info("[pre-commit-test] 没有 staged .py 文件，跳过测试")
         sys.exit(0)
 
-    print(f"[pre-commit-test] Staged {len(staged)} 个 .py 文件:")
+    logger.info(f"[pre-commit-test] Staged {len(staged)} 个 .py 文件:")
     for f in staged:
-        print(f"  - {f}")
+        logger.info(f"  - {f}")
 
     # 映射
     test_files = set()
@@ -107,21 +110,21 @@ def main():
         if mapped:
             test_files.update(mapped)
         else:
-            print(f"  [WARN] 无法映射测试文件: {src}")
+            logger.info(f"  [WARN] 无法映射测试文件: {src}")
 
     if not test_files:
-        print("[pre-commit-test] 没有找到对应测试文件，跳过")
+        logger.info("[pre-commit-test] 没有找到对应测试文件，跳过")
         sys.exit(0)
 
     # core 文件变更时，警告并跑全量测试（影响面广）
     has_core_change = any(f.startswith("core/") or f.startswith("db/") for f in staged)
     if has_core_change:
-        print("[pre-commit-test] 检测到 core/ 变更，跑全量测试（影响面广）")
+        logger.info("[pre-commit-test] 检测到 core/ 变更，跑全量测试（影响面广）")
         test_files = [str(TESTS_DIR / "test_infrastructure.py"), str(TESTS_DIR / "test_async_db.py")]
 
-    print(f"\n[pre-commit-test] 将运行 {len(test_files)} 个测试文件:")
+    logger.info(f"\n[pre-commit-test] 将运行 {len(test_files)} 个测试文件:")
     for tf in sorted(test_files):
-        print(f"  - {tf}")
+        logger.info(f"  - {tf}")
 
     # 运行 pytest
     cmd = [
@@ -133,7 +136,7 @@ def main():
         "--tb=short",
         "-q",
     ]
-    print(f"\n[pre-commit-test] 运行: {' '.join(cmd)}\n")
+    logger.info(f"\n[pre-commit-test] 运行: {' '.join(cmd)}\n")
     result = subprocess.run(cmd, cwd=BACKEND_DIR)
     sys.exit(result.returncode)
 

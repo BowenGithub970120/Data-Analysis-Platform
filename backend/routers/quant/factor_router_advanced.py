@@ -47,7 +47,7 @@ from backend.routers.quant._factor_models import (
     ScoreRequest,
     SuitabilityRequest,
 )
-from backend.services.factor_service import FactorService, get_factor_service
+from backend.src.apps.strategies.infrastructure.factor.service import FactorService, get_factor_service
 
 logger = logging.getLogger(__name__)
 
@@ -66,7 +66,7 @@ async def check_suitability(
     service: FactorService = Depends(get_factor_service),
 ):
     """Bartlett 球形检验 + KMO 取样充分性检验，判断因子数据是否适合进行因子分析。"""
-    from backend.services import factor_service as fs
+    from backend.src.apps.strategies.infrastructure import factor_service as fs
 
     def _check():
         try:
@@ -97,7 +97,7 @@ async def get_factor_loadings(
     service: FactorService = Depends(get_factor_service),
 ):
     """计算因子载荷矩阵（PCA 或 EFA），返回各标的在公因子上的载荷。"""
-    from backend.services import factor_service as fs
+    from backend.src.apps.strategies.infrastructure import factor_service as fs
 
     def _get():
         try:
@@ -131,7 +131,7 @@ async def calc_factor_score(
     service: FactorService = Depends(get_factor_service),
 ):
     """计算各标的因子综合评分，返回排名表（可基于方差贡献加权 / 等权 / IC 加权）。"""
-    from backend.services import factor_service as fs
+    from backend.src.apps.strategies.infrastructure import factor_service as fs
 
     def _calc():
         try:
@@ -170,7 +170,7 @@ async def analyze_cost(
     - 调仓频率优化建议
     - 成本敏感性矩阵
     """
-    from backend.services.factor_engine.analysis.cost_analysis import run_cost_analysis
+    from backend.src.apps.strategies.infrastructure.factor_engine.analysis.cost_analysis import run_cost_analysis
 
     def _analyze():
         try:
@@ -243,7 +243,7 @@ async def batch_scan_factors(
         else:
             targets = [f for f in items if f.get("implemented")]
 
-        from backend.services.factor_service import _compute_quality_score, _score_to_grade
+        from backend.src.apps.strategies.infrastructure.factor.service import _compute_quality_score, _score_to_grade
 
         async def _scan_one(factor_info):
             fname = factor_info.get("value", "")
@@ -350,7 +350,7 @@ async def batch_scan_factors(
 
 def _get_factor_and_price(source: str, symbol: str, period: str, count: int, factor_name: str):
     """获取因子序列和价格序列的通用辅助函数。"""
-    from backend.services.factor_service import _get_factor_engine_and_api
+    from backend.src.apps.strategies.infrastructure.factor.service import _get_factor_engine_and_api
 
     factor_engine = _get_factor_engine_and_api(source or "akshare")
     main_df = factor_engine.get_kline_data(symbol, period, count)
@@ -379,7 +379,7 @@ async def analyze_robustness(
     - 市值/行业分组 IC
     - 参数敏感性热力图（窗口 × 预测期）
     """
-    from backend.services.factor_engine.analysis.robustness import run_robustness_analysis
+    from backend.src.apps.strategies.infrastructure.factor_engine.analysis.robustness import run_robustness_analysis
 
     def _analyze():
         factor_series, price_series = _get_factor_and_price(
@@ -403,7 +403,7 @@ async def analyze_clustering(
     基于载荷矩阵对标的做层次聚类，返回树状图数据和聚类标签。
     需要先调用 /loadings 获取载荷矩阵，再传入此端点。
     """
-    from backend.services.factor_engine.analysis.clustering import run_factor_clustering
+    from backend.src.apps.strategies.infrastructure.factor_engine.analysis.clustering import run_factor_clustering
 
     def _analyze():
         if not req.loadings or len(req.loadings) < 2:
@@ -431,7 +431,7 @@ async def analyze_attribution(
     """
     基于载荷矩阵和评分，计算各公因子对综合评分的贡献度（方差分解）。
     """
-    from backend.services.factor_engine.analysis.attribution import run_factor_attribution
+    from backend.src.apps.strategies.infrastructure.factor_engine.analysis.attribution import run_factor_attribution
 
     def _analyze():
         if not req.loadings or not req.explained_variance:
@@ -465,7 +465,7 @@ async def analyze_lifecycle(
     - PELT 变点检测（因子结构变化）
     - 生命周期统计（stable / declining / recovering）
     """
-    from backend.services.factor_engine.analysis.lifecycle import run_lifecycle_analysis
+    from backend.src.apps.strategies.infrastructure.factor_engine.analysis.lifecycle import run_lifecycle_analysis
 
     def _analyze():
         factor_series, price_series = _get_factor_and_price(
@@ -491,7 +491,7 @@ async def analyze_bootstrap(
     - 双侧 p-value
     - 95% 置信区间
     """
-    from backend.services.factor_engine.analysis.bootstrap import run_bootstrap_analysis
+    from backend.src.apps.strategies.infrastructure.factor_engine.analysis.bootstrap import run_bootstrap_analysis
 
     def _analyze():
         factor_series, price_series = _get_factor_and_price(
@@ -541,7 +541,7 @@ async def analyze_event_study(
     - 事件前后收益统计
     - 事件窗口收益曲线
     """
-    from backend.services.factor_engine.analysis.event_study import run_event_study
+    from backend.src.apps.strategies.infrastructure.factor_engine.analysis.event_study import run_event_study
 
     def _analyze():
         factor_series, price_series = _get_factor_and_price(

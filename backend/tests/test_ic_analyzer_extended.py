@@ -1,4 +1,4 @@
-"""
+﻿"""
 测试 ic_analyzer — t-test 手动回退路径和边缘情况
 """
 
@@ -7,7 +7,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from backend.modules.factor_engine.analysis.ic_analyzer import (
+from backend.src.apps.strategies.infrastructure.factor_engine.analysis.ic_analyzer import (
     calc_ic_summary,
 )
 

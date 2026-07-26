@@ -31,6 +31,6 @@ jobs:
         uses: treosh/lighthouse-ci-action@v12
         with:
           configPath: .lighthouserc.json
-          budgetPath: .lighthousebudget.json
+          # budgetPath: .lighthousebudget.json  # 文件不存在，已注释
           uploadArtifacts: true
           temporaryPublicStorage: true

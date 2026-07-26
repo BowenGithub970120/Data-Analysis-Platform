@@ -116,12 +116,12 @@ const mjoPhaseTableData = [
 .mjo-phase-card {
   margin-bottom: 8px;
   border-radius: 8px;
-  background: var(--card-bg, rgba(255, 255, 255, 0.04));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.06));
+  background: var(--card-bg, var(--el-bg-color));
+  border: 1px solid var(--border-color, var(--el-border-color-lighter));
 }
 .mjo-phase-card--active {
   border-color: rgba(147, 51, 234, 0.25);
-  background: linear-gradient(135deg, rgba(147, 51, 234, 0.06) 0%, rgba(147, 51, 234, 0.01) 50%, var(--card-bg, rgba(255, 255, 255, 0.04)) 100%);
+  background: linear-gradient(135deg, rgba(147, 51, 234, 0.06) 0%, rgba(147, 51, 234, 0.01) 50%, var(--card-bg, var(--el-bg-color)) 100%);
 }
 
 :deep(.el-card__body) {
@@ -139,7 +139,7 @@ const mjoPhaseTableData = [
   font-size: 1.05rem;
   font-weight: 700;
   letter-spacing: 0.02em;
-  color: var(--text-primary, #f1f5f9);
+  color: var(--text-primary, var(--el-text-color-primary));
 }
 .mjo-phase-card--active .mjo-phase-card__phase-label { color: #c084fc; }
 
@@ -157,13 +157,13 @@ const mjoPhaseTableData = [
   gap: 2px;
   padding: 8px 6px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.05));
+  background: var(--card-bg-metric, var(--el-fill-color-lighter));
+  border: 1px solid var(--border-color, var(--el-border-color-lighter));
 }
 .mjo-phase-card__metric-label {
   font-size: 0.68rem;
   font-weight: 600;
-  color: var(--text-muted, #9ca3af);
+  color: var(--text-muted, var(--el-text-color-placeholder));
 }
 .mjo-phase-card__metric-value {
   font-size: 1.1rem;
@@ -177,22 +177,22 @@ const mjoPhaseTableData = [
 }
 .mjo-phase-card__metric-sub {
   font-size: 0.65rem;
-  color: var(--text-muted, #9ca3af);
+  color: var(--text-muted, var(--el-text-color-placeholder));
 }
 
 /* ── 诊断摘要 ── */
 .mjo-phase-card__summary {
   font-size: 0.78rem;
   line-height: 1.4;
-  color: var(--text-secondary, #cbd5e1);
+  color: var(--text-secondary, var(--el-text-color-secondary));
   padding-top: 8px;
-  border-top: 1px solid var(--border-color, rgba(255, 255, 255, 0.06));
+  border-top: 1px solid var(--border-color, var(--el-border-color-lighter));
   margin-bottom: 8px;
 }
 
 .mjo-phase-card__empty {
   text-align: center;
-  color: var(--text-muted, #9ca3af);
+  color: var(--text-muted, var(--el-text-color-placeholder));
   font-size: 0.8rem;
 }
 

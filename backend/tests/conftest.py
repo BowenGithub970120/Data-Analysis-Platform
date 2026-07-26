@@ -167,3 +167,28 @@ def tmp_db(tmp_path):
     db.close()
 
     return db_path
+
+
+# ── 认证测试 Fixture ──────────────────────────────────────────────────────────
+
+
+@pytest.fixture
+def auth_headers():
+    """为需要认证的 API 测试提供模拟的 Bearer token 请求头。
+
+    在测试环境中，Supabase JWT 验证不可用（无 JWKS 端点）。
+    此 fixture 提供模拟 token，配合测试中的 dependency_overrides
+    来绕过 get_current_user 依赖。
+    """
+    return {"Authorization": "Bearer test-mock-token-for-testing"}
+
+
+@pytest.fixture
+def auth_user_payload():
+    """返回模拟的认证用户 payload，用于 dependency_overrides。"""
+    return {
+        "sub": "test-user-id",
+        "email": "test@example.com",
+        "role": "authenticated",
+        "app_metadata": {},
+    }

@@ -289,26 +289,46 @@ function getTagClass(colKey: string): string {
   &--mooket {
     color: #67c23a;
     background: #f0f9eb;
+
+    html.dark & {
+      background: rgb(103 194 58 / 15%);
+    }
   }
 
   &--cattle {
     color: #e6a23c;
     background: #fdf6ec;
+
+    html.dark & {
+      background: rgb(230 162 60 / 15%);
+    }
   }
 
   &--huiyi {
     color: #409eff;
     background: #ecf5ff;
+
+    html.dark & {
+      background: rgb(64 158 255 / 15%);
+    }
   }
 
   &--mofcom {
     color: #f56c6c;
     background: #fef0f0;
+
+    html.dark & {
+      background: rgb(245 108 108 / 15%);
+    }
   }
 
   &--customs {
     color: #909399;
     background: #f4f4f5;
+
+    html.dark & {
+      background: rgb(144 147 153 / 15%);
+    }
   }
 }
 

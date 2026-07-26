@@ -97,6 +97,7 @@ async def fetch_wb_pink_sheet(source_db_path: str) -> dict[str, int]:
     total_errors: int = 0
 
     conn = sqlite3.connect(str(db_path))
+    conn.execute("PRAGMA foreign_keys=ON")
     conn.execute("PRAGMA journal_mode=WAL")
 
     try:

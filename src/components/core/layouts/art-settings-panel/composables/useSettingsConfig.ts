@@ -2,7 +2,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ContainerWidthEnum } from '@/enums/appEnum'
 import AppConfig from '@/config'
-import { headerBarConfig } from '@/config/modules/headerBar'
+import { headerBarConfig } from '@/config/modules/header-bar'
 
 /**
  * 设置项配置选项管理
@@ -165,6 +165,13 @@ export function useSettingsConfig() {
         label: t('setting.basics.list.weakMode'),
         type: 'switch' as const,
         handler: 'colorWeak',
+        headerBarKey: null // 不依赖headerBar配置
+      },
+      {
+        key: 'grayMode',
+        label: t('setting.basics.list.grayMode'),
+        type: 'switch' as const,
+        handler: 'grayMode',
         headerBarKey: null // 不依赖headerBar配置
       },
       {

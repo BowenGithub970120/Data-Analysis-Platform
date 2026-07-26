@@ -9,7 +9,7 @@ import { supabase } from '@/plugins/supabase'
 import {
   getSession as getAuthSession,
   updateUser as authUpdateUser
-} from '@/services/auth/authService'
+} from '@/services/auth/auth-service'
 import { logger } from '@/utils/logger'
 import { ErrorHandler } from '@/utils/error-handler'
 import { toSnakeCase } from '@/utils/string'

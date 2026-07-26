@@ -6,7 +6,7 @@
 
 import pytest
 
-from backend.services.market_data_adapter import (
+from backend.src.apps.market_data.infrastructure.market_data_adapter import (
     _PROJECT_FIELD_LABELS,
     _PROJECT_SOURCE_LABELS,
     _QUANT_SOURCE_ALIAS,

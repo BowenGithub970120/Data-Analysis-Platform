@@ -23,15 +23,14 @@ logger = logging.getLogger(__name__)
 _DIR = os.path.dirname(os.path.abspath(__file__))
 CONFIG_FILE = os.path.join(_DIR, "config.json")
 
-# 数据库路径（与现有项目保持一致）
-# _DIR = backend/crawlers/，上溯2层到项目根目录
-_ROOT = os.path.dirname(os.path.dirname(_DIR))
-DB_DIR = os.getenv("DATABASE_DIR", os.path.join(_ROOT, "database", "data"))
+# 数据库路径（统一从中央配置获取）
+from backend.core.config import settings
 
-ROUJIAOSUO_DB = os.path.join(DB_DIR, "roujiaosuo_products.db")
-MARKET_PRICES_DB = os.path.join(DB_DIR, "market_prices.db")
-WECHAT_MINIAPP_DB = os.path.join(DB_DIR, "wechat_miniapp.db")
-WECHAT_OA_DB = os.path.join(DB_DIR, "wechat_oa.db")
+DB_DIR = str(settings.DB_DIR_CRAWLER)
+ROUJIAOSUO_DB = str(settings.DB_DIR_CRAWLER / "roujiaosuo_products.db")
+MARKET_PRICES_DB = str(settings.DB_DIR_APP / "market_prices.db")
+WECHAT_MINIAPP_DB = str(settings.DB_DIR_CRAWLER / "wechat_miniapp.db")
+WECHAT_OA_DB = str(settings.DB_DIR_CRAWLER / "wechat_oa.db")
 
 DEFAULT_CONFIG: dict[str, Any] = {
     "roujiaosuo": {
@@ -95,7 +94,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
             "冻师傅牧和-徐帅",
             "冻师傅-查理",
             "蔡金素牧和牛羊肉",
-            "乔东强-牧伦食心食意18538070277",
+            "乔东强-牧伦食心食意185****0277",
         ],
         "keywords": [
             "期货",

@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, Request
 
 from backend.core.app_state import get_cache_manager
 from backend.core.cache import CacheManager
-from backend.services.health_service import health_service
+from backend.src.apps.monitor.infrastructure.health_service import health_service
 
 router = APIRouter(tags=["health"])
 

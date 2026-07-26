@@ -9,6 +9,7 @@
  * - CattleGlobalScriptKey → DDD sourceName 通过 SCRIPT_KEY_TO_SOURCE 映射。
  */
 import { authFetch } from '@/utils/http/auth-fetch'
+import type { ApiResponse } from '@/types/api'
 import { getBalanceSheetStatus } from '@/api/market/global-balance'
 import {
   startCGDDDFetchAll,
@@ -94,10 +95,10 @@ function mapScriptKeyToSource(scriptKey: string): string | null {
 /** 旧 wrapper：构造与老 fetchCGJSON 兼容的 Error 对象。 */
 function makeApiError(prefix: string, status: number, path: string, detail: string): Error {
   const err = new Error(`${prefix} ${status} ${path}: ${detail}`) as Error & {
-    response: { data: Record<string, unknown> }
+    response: ApiResponse<Record<string, unknown>>
     status: number
   }
-  err.response = { data: { detail } }
+  err.response = { code: status, message: detail, data: { detail } }
   err.status = status
   return err
 }

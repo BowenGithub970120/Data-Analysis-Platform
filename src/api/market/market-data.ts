@@ -6,6 +6,7 @@ import { logger } from '@/utils/logger'
 import { getErrorMessage } from '@/utils/error'
 import { authFetch } from '@/utils/http/auth-fetch'
 import { createRawApi } from '@/utils/http/api-base'
+import type { ApiResponse } from '@/types/api'
 import dayjs from 'dayjs'
 
 const _raw = createRawApi(`${SQLITE_API_URL}/market-data`)
@@ -49,8 +50,7 @@ export interface ProductQueryParams {
   sortOrder?: 'asc' | 'desc'
 }
 
-export interface ProductListResponse {
-  data: ProductData[]
+export interface ProductListResponse extends ApiResponse<ProductData[]> {
   total: number
   page: number
   pageSize: number
@@ -271,8 +271,7 @@ export interface AggregatedSeries {
   points: AggregatedPoint[]
 }
 
-export interface AggregatedDataResponse {
-  data: Record<string, AggregatedPoint[]>
+export interface AggregatedDataResponse extends ApiResponse<Record<string, AggregatedPoint[]>> {
   total_series: number
   total_points: number
   filters_applied: {

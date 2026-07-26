@@ -2,6 +2,7 @@ import { getErrorMessage } from '@/utils/error'
 import { authFetch } from '@/utils/http/auth-fetch'
 import { createRawApi } from '@/utils/http/api-base'
 import { logger } from '@/utils/logger'
+import type { ApiResponse } from '@/types/api'
 
 export interface CepeaPriceRecord {
   date: string
@@ -18,9 +19,9 @@ export interface CmePriceRecord {
 const _cepea = createRawApi('/api/v1/market-data/overseas/cepea')
 const _cme = createRawApi('/api/v1/market-data/overseas/cepea/cme')
 
-export interface UploadResponse {
+export interface UploadResponse extends ApiResponse<{
   rowCount: number
-}
+}> {}
 
 /**
  * 上传 CEPEA 巴西活牛价格 Excel 文件

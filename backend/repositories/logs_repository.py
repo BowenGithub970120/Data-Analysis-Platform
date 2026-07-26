@@ -8,6 +8,7 @@ Logs 业务域的数据访问层。
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -22,6 +23,16 @@ from backend.core.helpers import utc_now_iso
 from backend.utils.db_path import get_db_path
 
 DB_PATH = get_db_path("logs.db")
+
+# SHA-256 固定 salt — 与 backend/core/masking.py 中的 hash_email() 保持一致
+_EMAIL_HASH_SALT = "audit-log-email-salt-v1"
+
+
+def _hash_email(email: str) -> str:
+    """对邮箱做 SHA-256 哈希（固定 salt），用于 login_logs 存储。"""
+    if not email:
+        return ""
+    return hashlib.sha256((email.strip().lower() + _EMAIL_HASH_SALT).encode()).hexdigest()
 
 
 def _db_conn() -> sqlite3.Connection:
@@ -202,9 +213,9 @@ class LogsRepository:
                 params.append(end_time)
             w = ("WHERE " + " AND ".join(where)) if where else ""
             offset = (page - 1) * page_size
-            total = conn.execute(f"SELECT COUNT(*) FROM operation_logs {w}", params).fetchone()[0]
+            total = conn.execute("SELECT COUNT(*) FROM operation_logs " + w, params).fetchone()[0]
             rows = conn.execute(
-                f"SELECT * FROM operation_logs {w} ORDER BY created_at DESC LIMIT ? OFFSET ?",
+                "SELECT * FROM operation_logs " + w + " ORDER BY created_at DESC LIMIT ? OFFSET ?",
                 params + [page_size, offset],
             ).fetchall()
             return [_op_row_to_dict(r) for r in rows], total
@@ -295,9 +306,9 @@ class LogsRepository:
                 params.append(end_time)
             w = ("WHERE " + " AND ".join(where)) if where else ""
             offset = (page - 1) * page_size
-            total = conn.execute(f"SELECT COUNT(*) FROM system_logs {w}", params).fetchone()[0]
+            total = conn.execute("SELECT COUNT(*) FROM system_logs " + w, params).fetchone()[0]
             rows = conn.execute(
-                f"SELECT * FROM system_logs {w} ORDER BY created_at DESC LIMIT ? OFFSET ?",
+                "SELECT * FROM system_logs " + w + " ORDER BY created_at DESC LIMIT ? OFFSET ?",
                 params + [page_size, offset],
             ).fetchall()
             return [_row_to_dict(r) for r in rows], total
@@ -356,13 +367,13 @@ class LogsRepository:
         page: int = 1,
         page_size: int = 20,
     ) -> tuple[list[dict], int]:
-        """获取登录日志列表。"""
+        """获取登录日志列表。user_email 查询参数自动哈希匹配。"""
         conn = _db_conn()
         try:
             where, params = [], []
             if user_email:
-                where.append("user_email LIKE ?")
-                params.append(f"%{user_email}%")
+                where.append("user_email = ?")
+                params.append(_hash_email(user_email))
             if ip_address:
                 where.append("ip_address LIKE ?")
                 params.append(f"%{ip_address}%")
@@ -377,9 +388,9 @@ class LogsRepository:
                 params.append(end_time)
             w = ("WHERE " + " AND ".join(where)) if where else ""
             offset = (page - 1) * page_size
-            total = conn.execute(f"SELECT COUNT(*) FROM login_logs {w}", params).fetchone()[0]
+            total = conn.execute("SELECT COUNT(*) FROM login_logs " + w, params).fetchone()[0]
             rows = conn.execute(
-                f"SELECT * FROM login_logs {w} ORDER BY login_time DESC LIMIT ? OFFSET ?",
+                "SELECT * FROM login_logs " + w + " ORDER BY login_time DESC LIMIT ? OFFSET ?",
                 params + [page_size, offset],
             ).fetchall()
             return [_row_to_dict(r) for r in rows], total
@@ -387,7 +398,7 @@ class LogsRepository:
             conn.close()
 
     def create_login_log(self, data: dict) -> str:
-        """创建登录日志。"""
+        """创建登录日志。user_email 以 SHA-256 哈希存储（不可逆）。"""
         log_id = _gen_id()
         now = utc_now_iso()
         conn = _db_conn()
@@ -398,7 +409,7 @@ class LogsRepository:
                 VALUES (?,?,?,?,?,?,?,?)""",
                 [
                     log_id,
-                    data.get("user_email"),
+                    _hash_email(data.get("user_email")),
                     data.get("ip_address"),
                     data.get("user_agent"),
                     data.get("login_status"),
@@ -443,16 +454,16 @@ class LogsRepository:
                 params.append(status)
             w = ("WHERE " + " AND ".join(where)) if where else ""
 
-            subquery = f"""SELECT id FROM online_users
-                WHERE id IN (SELECT id FROM online_users {w} ORDER BY last_active_time DESC)
-                GROUP BY user_email"""
+            subquery = ("SELECT id FROM online_users "
+                "WHERE id IN (SELECT id FROM online_users " + w + " ORDER BY last_active_time DESC) "
+                "GROUP BY user_email")
 
-            count_sql = f"SELECT COUNT(*) FROM ({subquery}) AS unique_users"
+            count_sql = "SELECT COUNT(*) FROM (" + subquery + ") AS unique_users"
             total = conn.execute(count_sql, params).fetchone()[0]
             offset = (page - 1) * page_size
             rows = conn.execute(
-                f"""SELECT * FROM online_users WHERE id IN ({subquery})
-                ORDER BY last_active_time DESC LIMIT ? OFFSET ?""",
+                "SELECT * FROM online_users WHERE id IN (" + subquery + ") "
+                "ORDER BY last_active_time DESC LIMIT ? OFFSET ?",
                 params + [page_size, offset],
             ).fetchall()
             return [_row_to_dict(r) for r in rows], total

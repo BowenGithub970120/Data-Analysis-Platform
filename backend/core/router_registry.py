@@ -233,19 +233,9 @@ _ROUTER_OVERRIDES: dict[tuple[str, str], dict[str, str]] = {
     ("backend.routers.system.metrics_router", "router"): {
         "domain": "System",
     },
-    # beeftochina_data: 无 prefix (inline paths)
-    ("backend.routers.market.beeftochina_data_router", "router"): {
-        "prefix": "/api/v1/beeftochina-data",
-        "domain": "Market",
-    },
     # minerva_price: 无 prefix (inline paths)
     ("backend.routers.market.minerva_router", "router"): {
         "prefix": "/api/v1/minerva-price",
-        "domain": "Market",
-    },
-    # mooket_data: 无 prefix (inline paths)
-    ("backend.routers.market.mooket_data_router", "router"): {
-        "prefix": "/api/v1/mooket-data",
         "domain": "Market",
     },
     # logs_router.logs_protected_router: 已有 prefix /api/v1

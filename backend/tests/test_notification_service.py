@@ -1,6 +1,6 @@
 """NotificationService 单元测试"""
 
-from backend.services.notification_service import NotificationService
+from backend.src.apps.monitor.infrastructure.notification_service import NotificationService
 
 
 class TestNotificationService:

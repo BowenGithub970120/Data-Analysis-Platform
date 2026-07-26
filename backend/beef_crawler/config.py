@@ -10,11 +10,7 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-# 尝试加载中央配置（可能因导入顺序不可用，降级到 os.environ）
-try:
-    from backend.core.config import settings as _central  # noqa: E402
-except ImportError:
-    _central = None  # type: ignore[assignment]
+from backend.core.config import settings as _central  # noqa: E402
 
 # 加载 .env 文件，按优先级覆盖：backend/.env → backend/.env.local → 项目根/.env.local
 # 项目根目录的 .env.local 包含百度翻译密钥等全局配置
@@ -40,9 +36,8 @@ _CRAWLER_DIR = os.path.dirname(os.path.abspath(__file__))
 # 项目根目录（Data-analysis）= beef_crawler 往上两级
 BASE_DIR = os.path.dirname(os.path.dirname(_CRAWLER_DIR))
 
-# 数据库路径：与 backend/utils/db_path.py 保持一致，使用绝对路径
-_DATABASE_DIR = os.getenv("DATABASE_DIR", os.path.join(BASE_DIR, "database", "data"))
-DB_PATH = os.path.join(_DATABASE_DIR, "beef_cattle_articles.db")
+# 数据库路径：统一从中央配置获取
+DB_PATH = str(_central.DB_DIR_CRAWLER / "beef_cattle_articles.db")
 
 # Flask 配置（可通过环境变量覆盖：BEEF_HOST / BEEF_PORT）
 # BEEF_CRAWLER_PORT 已在 settings 中定义，此处兼容旧代码路径

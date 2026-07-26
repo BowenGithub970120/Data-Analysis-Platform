@@ -16,7 +16,7 @@ from typing import Any
 import backtrader as bt
 import pandas as pd
 
-from backend.easyxt_core.data_api import DataAPI
+from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import DataAPI
 
 logger = logging.getLogger(__name__)
 

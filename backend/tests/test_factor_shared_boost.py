@@ -1,5 +1,12 @@
 """
 综合测试: 覆盖面被遗漏/不足的共享模块
+
+# ============================================================================
+# TODO(P2): 此文件超过 1000 行，建议拆分为多个独立测试文件
+#   拆分建议：按 TestClass 或功能模块拆分为独立文件
+#   例如：test_xxx_part1.py, test_xxx_part2.py 或 test_xxx_feature_a.py
+#   拆分后删除此注释。
+# ============================================================================
 ===========================================
 
 覆盖模块:
@@ -1778,9 +1785,9 @@ class TestFactorServiceExtended:
     """FactorService 补充测试"""
 
     def test_run_real_factor_series_no_prices_factors(self):
-        from backend.services.factor_service import run_real_factor_series
+        from backend.src.apps.strategies.infrastructure.factor.analysis import run_real_factor_series
 
-        with patch("backend.services.factor_service._get_factor_engine_and_api") as mock_engine:
+        with patch("backend.src.apps.strategies.infrastructure.factor.analysis.get_factor_engine_and_api") as mock_engine:
             engine = MagicMock()
             engine.get_kline_data.return_value = pd.DataFrame()
             mock_engine.return_value = engine
@@ -1789,9 +1796,9 @@ class TestFactorServiceExtended:
                 run_real_factor_series(["000001.SZ", "000002.SZ"], "1d", 100, "test_factor")
 
     def test_run_real_factor_series_empty_prices_after_processing(self):
-        from backend.services.factor_service import run_real_factor_series
+        from backend.src.apps.strategies.infrastructure.factor.analysis import run_real_factor_series
 
-        with patch("backend.services.factor_service._get_factor_engine_and_api") as mock_engine:
+        with patch("backend.src.apps.strategies.infrastructure.factor.analysis.get_factor_engine_and_api") as mock_engine:
             engine = MagicMock()
             # Return data with empty close values
             engine.get_kline_data.return_value = pd.DataFrame({"date": ["2024-01-01"], "close": [None]})
@@ -1802,9 +1809,9 @@ class TestFactorServiceExtended:
                 run_real_factor_series(["000001.SZ", "000002.SZ"], "1d", 100, "test_factor")
 
     def test_run_real_factor_series_with_success(self):
-        from backend.services.factor_service import run_real_factor_series
+        from backend.src.apps.strategies.infrastructure.factor.analysis import run_real_factor_series
 
-        with patch("backend.services.factor_service._get_factor_engine_and_api") as mock_engine:
+        with patch("backend.src.apps.strategies.infrastructure.factor.analysis.get_factor_engine_and_api") as mock_engine:
             engine = MagicMock()
             df = pd.DataFrame({"date": ["2024-01-01", "2024-01-02"], "close": [10.0, 11.0]})
             engine.get_kline_data.return_value = df
@@ -1818,9 +1825,9 @@ class TestFactorServiceExtended:
             assert len(result["symbols"]) == 2
 
     def test_run_real_factor_series_strips_spaces(self):
-        from backend.services.factor_service import run_real_factor_series
+        from backend.src.apps.strategies.infrastructure.factor.analysis import run_real_factor_series
 
-        with patch("backend.services.factor_service._get_factor_engine_and_api") as mock_engine:
+        with patch("backend.src.apps.strategies.infrastructure.factor.analysis.get_factor_engine_and_api") as mock_engine:
             engine = MagicMock()
             df = pd.DataFrame({"date": ["2024-01-01", "2024-01-02"], "close": [10.0, 11.0]})
             engine.get_kline_data.return_value = df
@@ -1831,11 +1838,11 @@ class TestFactorServiceExtended:
             assert len(result["symbols"]) == 2
 
     def test_factor_service_get_demo_data(self):
-        from backend.services.factor_service import FactorService
+        from backend.src.apps.strategies.infrastructure.factor_service import FactorService
 
         service = FactorService()
 
-        with patch("backend.modules.alphalens_engine.get_alphalens_engine") as mock_engine:
+        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine.get_alphalens_engine") as mock_engine:
             engine = MagicMock()
             engine.available = True
             engine.generate_demo_data.return_value = (
@@ -1850,11 +1857,11 @@ class TestFactorServiceExtended:
             assert result["n_prices"] == 1
 
     def test_factor_service_run_tear_sheet(self):
-        from backend.services.factor_service import FactorService
+        from backend.src.apps.strategies.infrastructure.factor_service import FactorService
 
         service = FactorService()
 
-        with patch("backend.modules.alphalens_engine.get_alphalens_engine") as mock_engine:
+        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine.get_alphalens_engine") as mock_engine:
             engine = MagicMock()
             engine.run_full_tear_sheet.return_value = {"ic_summary": {}}
             mock_engine.return_value = engine
@@ -1866,7 +1873,7 @@ class TestFactorServiceExtended:
             assert "ic_summary" in result
 
     def test_build_prices_and_factors_with_nan_factor(self):
-        from backend.services.factor_service import _build_prices_and_factors
+        from backend.src.apps.strategies.infrastructure.factor_service import _build_prices_and_factors
 
         mock_engine = MagicMock()
         mock_engine.get_kline_data.return_value = pd.DataFrame(
@@ -1881,7 +1888,7 @@ class TestFactorServiceExtended:
         assert "000001.SZ" in valid_symbols
 
     def test_build_prices_and_factors_handles_exception(self):
-        from backend.services.factor_service import _build_prices_and_factors
+        from backend.src.apps.strategies.infrastructure.factor_service import _build_prices_and_factors
 
         mock_engine = MagicMock()
         mock_engine.get_kline_data.side_effect = Exception("Data fetch error")

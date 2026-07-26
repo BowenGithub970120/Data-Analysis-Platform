@@ -46,6 +46,12 @@
   -webkit-filter: invert(80%);
 }
 
+// 灰度模式
+.gray-mode {
+  filter: grayscale(100%);
+  -webkit-filter: grayscale(100%);
+}
+
 #noop {
   display: none;
 }

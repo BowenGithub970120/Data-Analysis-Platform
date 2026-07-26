@@ -31,7 +31,9 @@ from .schemas import (
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1/monitor", tags=["监控"], dependencies=[Depends(get_current_user)])
+from backend.src.apps import ROUTER_PREFIX
+
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/monitor", tags=["监控"], dependencies=[Depends(get_current_user)])
 
 
 # 单例持久化仓储（进程级共享，跨请求数据可见）

@@ -36,7 +36,7 @@ HEADERS = {
 }
 
 FAKEID = "MzYzMzg3MTE3Ng=="
-ACCOUNT_NAME = "乔东强-牧伦食心食意18538070277"
+ACCOUNT_NAME = "乔先生-某食品公司"
 
 
 def get_articles(fakeid, query="", max_pages=20):
@@ -139,7 +139,7 @@ for it in unique:
     )
 
 df = pd.DataFrame(rows)
-out_path = OUTPUT_ROOT / "乔东强-牧伦食心食意_全量文章.xlsx"
+out_path = OUTPUT_ROOT / "乔先生-某食品公司_全量文章.xlsx"
 df.to_excel(out_path, index=False)
 
 print(f"\n已保存: {out_path}")

@@ -65,7 +65,9 @@ class FilterCriteria:
     def matches(self, article: Any) -> bool:
         """检查文章是否匹配过滤条件"""
         # 检查关键词
-        if self.keywords and not any(kw in article.title or kw in article.content for kw in self.keywords):
+        if self.keywords and not any(
+            kw in (article.title or "") or kw in (article.content or "") for kw in self.keywords
+        ):
             return False
 
         # 检查日期范围

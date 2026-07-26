@@ -1,3 +1,6 @@
+import logging
+logger = logging.getLogger(__name__)
+
 """
 Backtrader 网格交易策略
 =======================
@@ -119,7 +122,7 @@ class GridStrategy(BaseStrategy):
     def log(self, txt, dt=None):
         """日志输出"""
         dt = dt or self.datas[0].datetime.date(0)
-        print(f"[{dt.isoformat()}] GridStrategy: {txt}")
+        logger.info(f"[{dt.isoformat()}] GridStrategy: {txt}")
 
     # ── 生命周期 ─────────────────────────────────────────────────────────────
 
