@@ -74,6 +74,12 @@ export interface ArgentinaDashboardData {
   magIgmagData: Record<string, number[]>
   magEntradaProvinciaData: Record<string, number[]>
   magResumenPreciosData: Record<string, number[]>
+  // MAG 新增 5 表
+  magPreciosRucaRows: TableRow[] // mag_precios_ruca: 按品类分组的原始行
+  magAnaliticoPreciosRows: TableRow[] // mag_analitico_precios: 逐笔交易明细原始行
+  magArrendamientosData: Record<string, number[]> // mag_arrendamientos
+  magNovillitos401Data: Record<string, number[]> // mag_novillitos_401
+  magResumenSnapshotRows: TableRow[] // mag_resumen_precios: 当日快照原始行
 }
 
 // ── 辅助函数 ──
@@ -268,6 +274,11 @@ export async function loadArgentinaDataViaAggregator(
     magIgmagData: {},
     magEntradaProvinciaData: {},
     magResumenPreciosData: {},
+    magPreciosRucaRows: [],
+    magAnaliticoPreciosRows: [],
+    magArrendamientosData: {},
+    magNovillitos401Data: {},
+    magResumenSnapshotRows: []
   }
 
   // 并行拉取本国表 + 跨国表
@@ -335,6 +346,27 @@ export async function loadArgentinaDataViaAggregator(
 
   const magResumenRows = allTables['mag_resumen_precios']
   if (magResumenRows?.length) data.magResumenPreciosData = rowsToRecord(magResumenRows, 'fecha')
+
+  // ── MAG 新增 5 表映射 ──
+  // P0: mag_precios_ruca — 保留原始行，前端按 categoria 分组
+  const magRucaRows = allTables['mag_precios_ruca']
+  if (magRucaRows?.length) data.magPreciosRucaRows = magRucaRows
+
+  // P0: mag_analitico_precios — 保留原始行，前端聚合（37万行，不转 Record）
+  const magAnaliticoRows = allTables['mag_analitico_precios']
+  if (magAnaliticoRows?.length) data.magAnaliticoPreciosRows = magAnaliticoRows
+
+  // P1: mag_arrendamientos — 标准 rowsToRecord
+  const magArrenRows = allTables['mag_arrendamientos']
+  if (magArrenRows?.length) data.magArrendamientosData = rowsToRecord(magArrenRows, 'fecha')
+
+  // P1: mag_novillitos_401 — 标准 rowsToRecord
+  const magNov401Rows = allTables['mag_novillitos_401']
+  if (magNov401Rows?.length) data.magNovillitos401Data = rowsToRecord(magNov401Rows, 'fecha')
+
+  // P2: mag_resumen_precios — 保留原始行做当日快照
+  const magResumenSnapshotRows = allTables['mag_resumen_precios']
+  if (magResumenSnapshotRows?.length) data.magResumenSnapshotRows = magResumenSnapshotRows
 
   // ── 跨国表映射 ──
   // fetchCrossSourceData 的 key 格式：cattle_{sourceDb}__{tableName}
@@ -439,12 +471,72 @@ export async function loadArgentinaDataViaAggregator(
     'period'
   )
   // MAG data filtering
-  data.magCategoriaData = filterRecordByDateRange(data.magCategoriaData, dateStart, dateEnd, 'fecha')
-  data.magMovimientosData = filterRecordByDateRange(data.magMovimientosData, dateStart, dateEnd, 'fecha')
-  data.magTotalesCabezasData = filterRecordByDateRange(data.magTotalesCabezasData, dateStart, dateEnd, 'fecha')
+  data.magCategoriaData = filterRecordByDateRange(
+    data.magCategoriaData,
+    dateStart,
+    dateEnd,
+    'fecha'
+  )
+  data.magMovimientosData = filterRecordByDateRange(
+    data.magMovimientosData,
+    dateStart,
+    dateEnd,
+    'fecha'
+  )
+  data.magTotalesCabezasData = filterRecordByDateRange(
+    data.magTotalesCabezasData,
+    dateStart,
+    dateEnd,
+    'fecha'
+  )
   data.magIgmagData = filterRecordByDateRange(data.magIgmagData, dateStart, dateEnd, 'fecha')
-  data.magEntradaProvinciaData = filterRecordByDateRange(data.magEntradaProvinciaData, dateStart, dateEnd, 'fecha')
-  data.magResumenPreciosData = filterRecordByDateRange(data.magResumenPreciosData, dateStart, dateEnd, 'fecha')
+  data.magEntradaProvinciaData = filterRecordByDateRange(
+    data.magEntradaProvinciaData,
+    dateStart,
+    dateEnd,
+    'fecha'
+  )
+  data.magResumenPreciosData = filterRecordByDateRange(
+    data.magResumenPreciosData,
+    dateStart,
+    dateEnd,
+    'fecha'
+  )
+
+  // MAG 新增 5 表日期过滤
+  data.magPreciosRucaRows = data.magPreciosRucaRows.filter((r) => {
+    const d = String(r.fecha || '')
+    if (!d) return true
+    if (dateStart && d < dateStart) return false
+    if (dateEnd && d > dateEnd) return false
+    return true
+  })
+  data.magAnaliticoPreciosRows = data.magAnaliticoPreciosRows.filter((r) => {
+    const d = String(r.fecha || '')
+    if (!d) return true
+    if (dateStart && d < dateStart) return false
+    if (dateEnd && d > dateEnd) return false
+    return true
+  })
+  data.magArrendamientosData = filterRecordByDateRange(
+    data.magArrendamientosData,
+    dateStart,
+    dateEnd,
+    'fecha'
+  )
+  data.magNovillitos401Data = filterRecordByDateRange(
+    data.magNovillitos401Data,
+    dateStart,
+    dateEnd,
+    'fecha'
+  )
+  data.magResumenSnapshotRows = data.magResumenSnapshotRows.filter((r) => {
+    const d = String(r.fecha || '')
+    if (!d) return true
+    if (dateStart && d < dateStart) return false
+    if (dateEnd && d > dateEnd) return false
+    return true
+  })
 
   return data
 }
@@ -456,4 +548,139 @@ export function buildSingleSeries(
 ): PriceSeries[] {
   if (!data.length) return []
   return [{ name, data, unit: '' }]
+}
+
+/**
+ * 将含 categoria 列的行数组按品类分组，构建 PriceSeries 数组。
+ *
+ * 适用场景：mag_precios_ruca、mag_analitico_precios 等
+ * 表结构为 {fecha, categoria, precio_promedio, total_cabezas, ...} 的表格。
+ *
+ * @param rows - 原始行数组（已含 fecha 列）
+ * @param valueCol - 要提取的数值列名（如 'precio_promedio', 'total_cabezas'）
+ * @param labelMap - 品类翻译映射（可选）
+ * @returns PriceSeries 数组，每个品类一条线
+ */
+export function buildCategorySeries(
+  rows: TableRow[],
+  valueCol: string,
+  labelMap?: Record<string, string>
+): PriceSeries[] {
+  const categoryMap = new Map<string, { date: string; value: number }[]>()
+
+  for (const r of rows) {
+    const fecha = String(r.fecha || r.date || '')
+    const categoria = String(r.categoria || r.categoría || r['categoria_'] || '')
+    const val = Number(r[valueCol])
+    if (!fecha || !categoria || isNaN(val)) continue
+
+    if (!categoryMap.has(categoria)) {
+      categoryMap.set(categoria, [])
+    }
+    categoryMap.get(categoria)!.push({ date: fecha, value: val })
+  }
+
+  return Array.from(categoryMap.entries())
+    .map(([name, data]) => ({
+      name: labelMap?.[name] || name,
+      data: data.sort((a, b) => a.date.localeCompare(b.date)),
+      unit: ''
+    }))
+    .filter((s) => s.data.length > 0)
+}
+
+/**
+ * 对 mag_analitico_precios 逐笔交易数据进行日度加权均价聚合。
+ *
+ * 按 (fecha, categoría) 分组，用 kgs 加权 precio，
+ * 返回加权均价 PriceSeries。
+ *
+ * @param rows - 原始交易明细行
+ * @param labelMap - 品类翻译映射（可选）
+ * @returns 加权均价 PriceSeries 数组
+ */
+export function buildWeightedDailyAvgSeries(
+  rows: TableRow[],
+  labelMap?: Record<string, string>
+): PriceSeries[] {
+  // key: "fecha|categoria" → {sumPriceKgs, sumKgs}
+  const aggMap = new Map<string, { sumPriceKgs: number; sumKgs: number }>()
+
+  for (const r of rows) {
+    const fecha = String(r.fecha || '')
+    const categoria = String(r.categoria || r.categoría || '')
+    const precio = Number(r.precio)
+    const kgs = Number(r.kgs)
+    if (!fecha || !categoria || isNaN(precio) || isNaN(kgs) || kgs <= 0) continue
+
+    const key = `${fecha}|${categoria}`
+    const prev = aggMap.get(key)
+    if (prev) {
+      prev.sumPriceKgs += precio * kgs
+      prev.sumKgs += kgs
+    } else {
+      aggMap.set(key, { sumPriceKgs: precio * kgs, sumKgs: kgs })
+    }
+  }
+
+  // 按品类分组
+  const categoryMap = new Map<string, { date: string; value: number }[]>()
+  for (const [key, agg] of aggMap.entries()) {
+    const [fecha, categoria] = key.split('|')
+    const weightedAvg = agg.sumKgs > 0 ? agg.sumPriceKgs / agg.sumKgs : NaN
+    if (isNaN(weightedAvg)) continue
+
+    if (!categoryMap.has(categoria)) {
+      categoryMap.set(categoria, [])
+    }
+    categoryMap.get(categoria)!.push({ date: fecha, value: Math.round(weightedAvg * 100) / 100 })
+  }
+
+  return Array.from(categoryMap.entries())
+    .map(([name, data]) => ({
+      name: labelMap?.[name] || name,
+      data: data.sort((a, b) => a.date.localeCompare(b.date)),
+      unit: 'ARS/kg'
+    }))
+    .filter((s) => s.data.length > 0)
+}
+
+/**
+ * 对 mag_analitico_precios 逐笔交易数据进行日度总成交量聚合。
+ *
+ * 按 (fecha, categoría) 分组，汇总 cabezas，
+ * 返回各品类日度总头数 PriceSeries。
+ */
+export function buildDailyVolumeSeries(
+  rows: TableRow[],
+  labelMap?: Record<string, string>
+): PriceSeries[] {
+  const aggMap = new Map<string, number>() // "fecha|categoria" → sumCabezas
+
+  for (const r of rows) {
+    const fecha = String(r.fecha || '')
+    const categoria = String(r.categoria || r.categoría || '')
+    const cabezas = Number(r.cabezas)
+    if (!fecha || !categoria || isNaN(cabezas)) continue
+
+    const key = `${fecha}|${categoria}`
+    aggMap.set(key, (aggMap.get(key) || 0) + cabezas)
+  }
+
+  const categoryMap = new Map<string, { date: string; value: number }[]>()
+  for (const [key, sum] of aggMap.entries()) {
+    const [fecha, categoria] = key.split('|')
+    if (!categoryMap.has(categoria)) {
+      categoryMap.set(categoria, [])
+    }
+    categoryMap.get(categoria)!.push({ date: fecha, value: sum })
+  }
+
+  return Array.from(categoryMap.entries())
+    .map(([name, data]) => ({
+      name: labelMap?.[name] || name,
+      data: data.sort((a, b) => a.date.localeCompare(b.date)),
+      unit: '头'
+    }))
+    .filter((s) => s.data.length > 0)
 }

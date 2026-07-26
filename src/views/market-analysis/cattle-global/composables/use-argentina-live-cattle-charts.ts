@@ -6,8 +6,18 @@
 import { ref, computed, watch } from 'vue'
 import type { PriceSeries } from '@/types/cattle-global'
 import type { ArgentinaDashboardData } from '@/utils/cattle-global/argentina-data'
-import { buildPriceSeries } from '@/utils/cattle-global/argentina-data'
-import { GANCHO_LABELS, PIE_LABELS, MAG_CATEGORIA_LABELS, MAG_PROVINCIA_LABELS } from '@/utils/cattle-global/argentina-labels'
+import {
+  buildPriceSeries,
+  buildCategorySeries,
+  buildWeightedDailyAvgSeries,
+  buildDailyVolumeSeries
+} from '@/utils/cattle-global/argentina-data'
+import {
+  GANCHO_LABELS,
+  PIE_LABELS,
+  MAG_CATEGORIA_LABELS,
+  MAG_PROVINCIA_LABELS
+} from '@/utils/cattle-global/argentina-labels'
 import {
   buildMultiLineChart,
   buildDualAxisLineChart,
@@ -20,7 +30,11 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
   // ── 响应式状态 ──
   const cantoFilter = ref<[string, string] | null>(null)
   const c2SelectedSeries = ref<string[]>([
-    'novillo', 'vaca', 'vaquillona', 'exportacion_manufactura_480kg', 'consumo_420_440kg'
+    'novillo',
+    'vaca',
+    'vaquillona',
+    'exportacion_manufactura_480kg',
+    'consumo_420_440kg'
   ])
   const c2AvailableSeries = ref<string[]>([])
   const c2ViewMode = ref<'all' | 'top10' | 'custom'>('all')
@@ -83,10 +97,14 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
       .filter((p) => !isNaN(p.value))
 
     return buildDualAxisLineChart(
-      arsPoints, usdPoints,
-      'ARS/kg', 'USD/kg',
-      undefined, undefined,
-      'ARS/kg', 'USD/kg',
+      arsPoints,
+      usdPoints,
+      'ARS/kg',
+      'USD/kg',
+      undefined,
+      undefined,
+      'ARS/kg',
+      'USD/kg',
       { frequency: '月度', source: 'MAGyP', unit: 'ARS/kg / USD/kg' }
     )
   })
@@ -107,7 +125,9 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     })
     if (!series.length) return null
     return buildMultiLineChart(series, '分品类活牛价格', {
-      frequency: '月度', source: 'MAGyP', unit: 'ARS/kg'
+      frequency: '月度',
+      source: 'MAGyP',
+      unit: 'ARS/kg'
     })
   })
 
@@ -136,7 +156,10 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
         const arr = pd[k] || []
         let lastVal = NaN
         for (let i = arr.length - 1; i >= 0; i--) {
-          if (!isNaN(arr[i])) { lastVal = arr[i]; break }
+          if (!isNaN(arr[i])) {
+            lastVal = arr[i]
+            break
+          }
         }
         return { key: k, value: lastVal }
       })
@@ -165,9 +188,15 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
 
     let baseKeys: string[]
     switch (c3Tab.value) {
-      case 'weight': baseKeys = weightKeys.length ? weightKeys : allKeys; break
-      case 'origin': baseKeys = originKeys.length ? originKeys : allKeys; break
-      case 'intl': baseKeys = intlKeys.length ? intlKeys : allKeys.slice(13, 18); break
+      case 'weight':
+        baseKeys = weightKeys.length ? weightKeys : allKeys
+        break
+      case 'origin':
+        baseKeys = originKeys.length ? originKeys : allKeys
+        break
+      case 'intl':
+        baseKeys = intlKeys.length ? intlKeys : allKeys.slice(13, 18)
+        break
     }
 
     const keys =
@@ -184,27 +213,37 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
       const usdSeriesList = series.filter((s) => !isArgSeries(s))
       if (arsSeries && usdSeriesList.length > 0) {
         return buildDualAxisLineChart(
-          arsSeries.data, usdSeriesList[0].data,
-          arsSeries.name, usdSeriesList[0].name,
-          undefined, undefined,
-          'ARS/kg', 'USD/kg',
+          arsSeries.data,
+          usdSeriesList[0].data,
+          arsSeries.name,
+          usdSeriesList[0].name,
+          undefined,
+          undefined,
+          'ARS/kg',
+          'USD/kg',
           { frequency: '日度', source: 'IPCVA', unit: 'ARS/kg / USD/kg' }
         )
       }
       if (arsSeries && usdSeriesList.length === 0) {
         return buildMultiLineChart([arsSeries], c3Title.value, {
-          frequency: '日度', source: 'IPCVA', unit: 'ARS/kg (活体)'
+          frequency: '日度',
+          source: 'IPCVA',
+          unit: 'ARS/kg (活体)'
         })
       }
       if (!arsSeries && usdSeriesList.length > 0) {
         return buildMultiLineChart(usdSeriesList, c3Title.value, {
-          frequency: '日度', source: 'IPCVA', unit: 'USD/kg (活体)'
+          frequency: '日度',
+          source: 'IPCVA',
+          unit: 'USD/kg (活体)'
         })
       }
     }
 
     return buildMultiLineChart(series, c3Title.value, {
-      frequency: '日度', source: 'IPCVA', unit: 'ARS/kg (活重)'
+      frequency: '日度',
+      source: 'IPCVA',
+      unit: 'ARS/kg (活重)'
     })
   })
 
@@ -226,7 +265,10 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
         const arr = gd[k] || []
         let lastVal = NaN
         for (let i = arr.length - 1; i >= 0; i--) {
-          if (!isNaN(arr[i])) { lastVal = arr[i]; break }
+          if (!isNaN(arr[i])) {
+            lastVal = arr[i]
+            break
+          }
         }
         return { key: k, value: lastVal }
       })
@@ -241,7 +283,9 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     const series = buildPriceSeries(gd, 'date', keys, GANCHO_LABELS)
     if (!series.length) return null
     return buildMultiLineChart(series, '屠钩价格', {
-      frequency: '日度', source: 'IPCVA', unit: 'ARS/kg (活重参考)'
+      frequency: '日度',
+      source: 'IPCVA',
+      unit: 'ARS/kg (活重参考)'
     })
   })
 
@@ -254,7 +298,9 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     const series = buildPriceSeries(ms, 'Periodo', keys, { IGMAG: 'MAG价格指数' })
     if (!series.length) return null
     return buildMultiLineChart(series, 'MAG价格指数（IGMAG）', {
-      frequency: '月度', source: 'MAGyP', unit: '指数'
+      frequency: '月度',
+      source: 'MAGyP',
+      unit: '指数'
     })
   })
 
@@ -265,8 +311,11 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     const mp = d.mercosurPriceData
     const keys = Object.keys(mp).filter(
       (k) =>
-        k !== 'period' && !k.startsWith('id') && !k.startsWith('row_') &&
-        !k.startsWith('crawled') && !k.startsWith('normalized_')
+        k !== 'period' &&
+        !k.startsWith('id') &&
+        !k.startsWith('row_') &&
+        !k.startsWith('crawled') &&
+        !k.startsWith('normalized_')
     )
     const series = buildPriceSeries(mp, 'period', keys, {
       Argentina: '阿根廷',
@@ -278,7 +327,9 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     })
     if (!series.length) return null
     return buildMultiLineChart(series, '南共市牛价对比', {
-      frequency: '月度', source: 'MAGyP', unit: 'USD/kg'
+      frequency: '月度',
+      source: 'MAGyP',
+      unit: 'USD/kg'
     })
   })
 
@@ -289,8 +340,11 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     const ip = d.intlPriceData
     const keys = Object.keys(ip).filter(
       (k) =>
-        k !== 'period' && !k.startsWith('id') && !k.startsWith('row_') &&
-        !k.startsWith('crawled') && !k.startsWith('normalized_')
+        k !== 'period' &&
+        !k.startsWith('id') &&
+        !k.startsWith('row_') &&
+        !k.startsWith('crawled') &&
+        !k.startsWith('normalized_')
     )
     const series = buildPriceSeries(ip, 'period', keys, {
       'EE.UU / Novillo Choice': '美国阉公牛(Choice)',
@@ -302,7 +356,9 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     })
     if (!series.length) return null
     return buildMultiLineChart(series, '国际牛价对比', {
-      frequency: '月度', source: 'MAGyP', unit: 'USD/kg'
+      frequency: '月度',
+      source: 'MAGyP',
+      unit: 'USD/kg'
     })
   })
 
@@ -396,14 +452,18 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
 
     if (!categories.length) return null
 
-    const series = [{
-      name: '均价',
-      data: values.map((v, i) => ({ date: categories[i], value: v })),
-      unit: 'ARS/kg'
-    }]
+    const series = [
+      {
+        name: '均价',
+        data: values.map((v, i) => ({ date: categories[i], value: v })),
+        unit: 'ARS/kg'
+      }
+    ]
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return (buildBarChart as any)(series, 'MAG 6大品类均价', {
-      frequency: '日度', source: 'MAG', unit: 'ARS/kg'
+      frequency: '日度',
+      source: 'MAG',
+      unit: 'ARS/kg'
     })
   })
 
@@ -426,9 +486,9 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     const series: { name: string; data: { date: string; value: number }[]; unit: string }[] = []
 
     const flowMap: Record<string, string> = {
-      'entrada': '入场',
-      'faena': '屠宰',
-      'invernada': '育肥',
+      entrada: '入场',
+      faena: '屠宰',
+      invernada: '育肥'
     }
 
     for (let i = 0; i < labelArr.length; i++) {
@@ -458,7 +518,9 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     if (!series.length) return null
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return buildStackedBarChart(series as any, {
-      frequency: '日度', source: 'MAG', unit: '头'
+      frequency: '日度',
+      source: 'MAG',
+      unit: '头'
     })
   })
 
@@ -473,7 +535,8 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     )
 
     // 尝试使用 total 或 en_pie 列
-    const valKey = provKeys.find((k) => k.includes('total') && !k.includes('porcentaje')) || provKeys[0]
+    const valKey =
+      provKeys.find((k) => k.includes('total') && !k.includes('porcentaje')) || provKeys[0]
     const provKey = provKeys.find((k) => k.includes('provincia')) || 'provincia'
 
     const provArr = (pd[provKey] || []) as unknown as string[]
@@ -501,19 +564,181 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
         bottom: 20,
         textStyle: { color: '#94a3b8', fontSize: 11 }
       },
-      series: [{
-        type: 'pie',
-        radius: ['40%', '70%'],
-        center: ['35%', '55%'],
-        avoidLabelOverlap: false,
-        itemStyle: { borderRadius: 4, borderColor: 'transparent', borderWidth: 2 },
-        label: { show: false },
-        emphasis: {
-          label: { show: true, fontSize: 14, fontWeight: 'bold' }
-        },
-        data: pieData
-      }]
+      series: [
+        {
+          type: 'pie',
+          radius: ['40%', '70%'],
+          center: ['35%', '55%'],
+          avoidLabelOverlap: false,
+          itemStyle: { borderRadius: 4, borderColor: 'transparent', borderWidth: 2 },
+          label: { show: false },
+          emphasis: {
+            label: { show: true, fontSize: 14, fontWeight: 'bold' }
+          },
+          data: pieData
+        }
+      ]
     }
+  })
+
+  // ── MAG-5: mag_precios_ruca 各品类日均价趋势（多线折线图）──
+  const magRucaOption = computed(() => {
+    const d = data()
+    if (!d || !d.magPreciosRucaRows.length) return null
+
+    const ruCategories = [
+      'NOVILLOS',
+      'VACAS',
+      'TOROS',
+      'TERNEROS',
+      'TERNERAS',
+      'VAQUILLONAS',
+      'NOVILLITOS',
+      'MEJ'
+    ]
+    const labelMap: Record<string, string> = {
+      NOVILLOS: '阉牛',
+      VACAS: '母牛',
+      TOROS: '公牛',
+      TERNEROS: '犊牛(公)',
+      TERNERAS: '犊牛(母)',
+      VAQUILLONAS: '小母牛',
+      NOVILLITOS: '小阉牛',
+      MEJ: 'MEJ'
+    }
+    const series = buildCategorySeries(d.magPreciosRucaRows, 'precios_promedio', labelMap)
+    if (!series.length) return null
+    return buildMultiLineChart(series, 'MAG RUCA 各品类日均价', {
+      frequency: '日度',
+      source: 'MAG',
+      unit: 'ARS/kg'
+    })
+  })
+
+  // ── MAG-6: mag_analitico_precios 加权均价 + 成交量 ──
+  const magAnaliticoPriceOption = computed(() => {
+    const d = data()
+    if (!d || !d.magAnaliticoPreciosRows.length) return null
+    const series = buildWeightedDailyAvgSeries(d.magAnaliticoPreciosRows, MAG_CATEGORIA_LABELS)
+    if (!series.length) return null
+    return buildMultiLineChart(series, 'MAG 逐笔加权均价', {
+      frequency: '日度',
+      source: 'MAG',
+      unit: 'ARS/kg'
+    })
+  })
+
+  const magAnaliticoVolumeOption = computed(() => {
+    const d = data()
+    if (!d || !d.magAnaliticoPreciosRows.length) return null
+    const series = buildDailyVolumeSeries(d.magAnaliticoPreciosRows, MAG_CATEGORIA_LABELS)
+    if (!series.length) return null
+    return buildMultiLineChart(series, 'MAG 逐笔日成交量', {
+      frequency: '日度',
+      source: 'MAG',
+      unit: '头'
+    })
+  })
+
+  // ── MAG-7: mag_arrendamientos 牧场租赁指数 ──
+  const magArrendamientosOption = computed(() => {
+    const d = data()
+    if (!d) return null
+    const ad = d.magArrendamientosData
+    const allKeys = Object.keys(ad).filter(
+      (k) =>
+        k !== 'fecha' && !k.startsWith('id') && !k.startsWith('row_') && !k.startsWith('crawled')
+    )
+    if (!allKeys.length) return null
+
+    // 取租赁指数列（índice_arrendamiento），而非字母序第一个列（cab_ingresadas）
+    const valKey =
+      allKeys.find((k) => k === 'índice_arrendamiento' || k.includes('arrendamiento')) ||
+      allKeys[allKeys.length - 1]
+    const timeArr = (ad['fecha'] as unknown as string[]) || []
+    const valArr = ad[valKey] as number[] | undefined
+    if (!timeArr.length || !valArr) return null
+
+    const points = timeArr
+      .map((t, i) => ({ date: t, value: valArr[i] }))
+      .filter((p) => !isNaN(p.value))
+    if (!points.length) return null
+
+    return buildSimpleLineChart(points, 'MAG 牧场租赁指数', {
+      frequency: '日度',
+      source: 'MAG',
+      unit: '指数'
+    })
+  })
+
+  // ── MAG-8: mag_novillitos_401 小阉牛日均价 ──
+  const magNovillitos401Option = computed(() => {
+    const d = data()
+    if (!d) return null
+    const nd = d.magNovillitos401Data
+    const allKeys = Object.keys(nd).filter(
+      (k) =>
+        k !== 'fecha' && !k.startsWith('id') && !k.startsWith('row_') && !k.startsWith('crawled')
+    )
+    if (!allKeys.length) return null
+
+    // 取均价列：列名是 p_r_e_c_i_o_s_p_r_e_c_i_o_s_prom（带下划线变体），匹配包含 'prom' 的列
+    const valKey = allKeys.find((k) => k.includes('prom')) || allKeys[0]
+    const timeArr = (nd['fecha'] as unknown as string[]) || []
+    const valArr = nd[valKey] as number[] | undefined
+    if (!timeArr.length || !valArr) return null
+
+    const points = timeArr
+      .map((t, i) => ({ date: t, value: valArr[i] }))
+      .filter((p) => !isNaN(p.value))
+    if (!points.length) return null
+
+    return buildSimpleLineChart(points, 'MAG 小阉牛 401-420kg 日均价', {
+      frequency: '日度',
+      source: 'MAG',
+      unit: 'ARS/kg'
+    })
+  })
+
+  // ── MAG-9: mag_resumen_precios 当日快照 KPI ──
+  const magResumenSnapshotKpis = computed(() => {
+    const d = data()
+    if (!d || !d.magResumenSnapshotRows.length) return []
+
+    const rows = d.magResumenSnapshotRows
+    const kpis: {
+      categoria: string
+      raza: string
+      cotas: string
+      precio: number
+      cabezas: number
+      kgs: number
+      importe: number
+    }[] = []
+
+    for (const r of rows) {
+      const categoria = String(r.categoria || r.categoría || '')
+      const raza = String(r.categoría_raza || r.categoria_raza || '')
+      const cotas = String(r.raza_cotas || r['cotas'] || '')
+      const precio = Number(r['p_r_e_c_i_o_s_p_r_e_c_i_o_s_prom'] || r.precio_promedio || NaN)
+      const cabezas = Number(r['p_r_e_c_i_o_s_total_cabezas'] || r.total_cabezas || NaN)
+      const kgs = Number(r['total_total_kgs'] || r.total_kgs || NaN)
+      const importe = Number(r['kgs_total_importe'] || r.total_importe || NaN)
+
+      if (categoria) {
+        kpis.push({
+          categoria: MAG_CATEGORIA_LABELS[categoria] || categoria,
+          raza,
+          cotas,
+          precio: Math.round(precio * 100) / 100,
+          cabezas,
+          kgs: Math.round(kgs),
+          importe
+        })
+      }
+    }
+
+    return kpis
   })
 
   // ── 辅助函数 ──
@@ -526,9 +751,11 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
   }
 
   function _fmtInt(n: number): string {
-    return n >= 1e6 ? (n / 1e6).toFixed(1) + 'M'
-      : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K'
-      : n.toLocaleString('en-US')
+    return n >= 1e6
+      ? (n / 1e6).toFixed(1) + 'M'
+      : n >= 1e3
+        ? (n / 1e3).toFixed(1) + 'K'
+        : n.toLocaleString('en-US')
   }
 
   function _fmtCurrency(n: number): string {
@@ -551,6 +778,12 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     if (magCategoriaOption.value) n++
     if (magMovimientosOption.value) n++
     if (magProvinciaOption.value) n++
+    if (magRucaOption.value) n++
+    if (magAnaliticoPriceOption.value) n++
+    if (magAnaliticoVolumeOption.value) n++
+    if (magArrendamientosOption.value) n++
+    if (magNovillitos401Option.value) n++
+    if (magResumenSnapshotKpis.value.length) n++
     return n
   })
 
@@ -575,6 +808,12 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     magCategoriaOption,
     magMovimientosOption,
     magProvinciaOption,
+    magRucaOption,
+    magAnaliticoPriceOption,
+    magAnaliticoVolumeOption,
+    magArrendamientosOption,
+    magNovillitos401Option,
+    magResumenSnapshotKpis,
     chartCount,
     PIE_LABELS,
     GANCHO_LABELS

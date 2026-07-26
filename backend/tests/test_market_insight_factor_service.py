@@ -1,4 +1,4 @@
-"""测试 market_insight_factor_service.py 因子分析服务
+﻿"""测试 market_insight_factor_service.py 因子分析服务
 
 覆盖 PCA/FAMD 分析、数据加载、诊断等所有公开函数。
 """
@@ -23,13 +23,13 @@ _original_mi = dict(vars(_mi_pkg))
 # We need to handle the circular import by patching the service-level re-exports.
 # The factor service imports: _read_history_table_from_sqlite, _parse_huiyi_field,
 # _parse_mofcom_field, METRIC_KEYWORDS from backend.src.apps.market_data.infrastructure.market_insight_service.
-# These are re-exported from backend.src.apps.market_insight.history_table.
+# These are re-exported from backend.src.apps.market_insight.infrastructure.data_sources.history_table.
 # Instead of mocking, we'll just ensure the module can load by pre-importing the needed pieces.
 
 # Pre-import the chain to avoid circular issues
 # Now ensure the service-level facade has these available
 import backend.src.apps.market_data.infrastructure.market_insight_service as _mi_svc  # noqa: E402
-from backend.src.apps.market_insight.history_table import (  # noqa: E402
+from backend.src.apps.market_insight.infrastructure.data_sources.history_table import (  # noqa: E402
     METRIC_KEYWORDS,
     _parse_huiyi_field,
     _parse_mofcom_field,
