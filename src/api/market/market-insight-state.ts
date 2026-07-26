@@ -60,7 +60,7 @@ export async function getTrainingStatus(): Promise<TrainingStatus> {
  * 主动清理训练锁（用于"上次训练卡死"等异常场景，前端兜底调用）。
  */
 export async function clearUserState(): Promise<{ ok: boolean; deleted: boolean }> {
-  const data = (await _raw.del('/user-state')) as { ok: boolean; deleted: boolean }
+  const data = (await _raw.del('/user-state')) as unknown as { ok: boolean; deleted: boolean }
   return data ?? { ok: false, deleted: false }
 }
 
