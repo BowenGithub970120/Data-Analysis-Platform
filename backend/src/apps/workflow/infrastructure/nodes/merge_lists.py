@@ -1,4 +1,4 @@
-﻿from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field
 
 from backend.src.apps.workflow.infrastructure.engine.base_node import BaseWorkNode
 from backend.src.apps.workflow.infrastructure.engine.ui_control import ui

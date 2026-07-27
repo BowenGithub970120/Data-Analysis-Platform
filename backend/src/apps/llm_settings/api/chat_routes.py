@@ -86,7 +86,10 @@ async def unified_chat_stream(req: UnifiedChatRequest):
 async def _ollama_stream(base: str, req: UnifiedChatRequest):
     """直接调 Ollama"""
     payload = {
-        "model": req.model, "messages": req.messages, "stream": True, "keep_alive": "0m",
+        "model": req.model,
+        "messages": req.messages,
+        "stream": True,
+        "keep_alive": "0m",
         "options": {"temperature": req.temperature, "num_predict": req.max_tokens},
     }
     if req.think is not None:
@@ -142,8 +145,11 @@ async def _openai_compat_stream(base: str, req: UnifiedChatRequest, api_key: str
             pass
 
     payload = {
-        "model": req.model, "messages": req.messages, "stream": True,
-        "temperature": req.temperature, "max_tokens": req.max_tokens,
+        "model": req.model,
+        "messages": req.messages,
+        "stream": True,
+        "temperature": req.temperature,
+        "max_tokens": req.max_tokens,
     }
     endpoint_url = _api_url(base, "chat/completions")
 
@@ -152,7 +158,9 @@ async def _openai_compat_stream(base: str, req: UnifiedChatRequest, api_key: str
             async with httpx.AsyncClient(timeout=httpx.Timeout(15.0, read=120.0)) as client:
                 async with client.stream("POST", endpoint_url, json=payload, headers=headers) as resp:
                     if resp.status_code != 200:
-                        detail = f"API 返回 {resp.status_code}，请求地址: {endpoint_url}，model='{req.model}'，base='{base}'"
+                        detail = (
+                            f"API 返回 {resp.status_code}，请求地址: {endpoint_url}，model='{req.model}'，base='{base}'"
+                        )
                         if resp.status_code == 404:
                             detail += "（可能 Base URL 或模型路径不正确；火山引擎 Ark 需使用 Endpoint ID 而非模型名）"
                         yield f"data: {_json.dumps({'error': detail})}\n\n"
@@ -209,7 +217,10 @@ async def unified_chat(req: UnifiedChatRequest):
 
     if p.provider_type == "ollama":
         payload = {
-            "model": req.model, "messages": req.messages, "stream": False, "keep_alive": "0m",
+            "model": req.model,
+            "messages": req.messages,
+            "stream": False,
+            "keep_alive": "0m",
             "options": {"temperature": req.temperature, "num_predict": req.max_tokens},
         }
         async with httpx.AsyncClient(timeout=httpx.Timeout(10.0, read=120.0)) as client:
@@ -218,7 +229,8 @@ async def unified_chat(req: UnifiedChatRequest):
             data = resp.json()
         content = data.get("message", {}).get("content", "") or data.get("message", {}).get("thinking", "")
         return {
-            "content": content, "model": req.model,
+            "content": content,
+            "model": req.model,
             "promptTokens": data.get("prompt_eval_count", 0),
             "completionTokens": data.get("eval_count", 0),
         }
@@ -226,8 +238,11 @@ async def unified_chat(req: UnifiedChatRequest):
     # OpenAI 兼容
     headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
     payload = {
-        "model": req.model, "messages": req.messages, "stream": False,
-        "temperature": req.temperature, "max_tokens": req.max_tokens,
+        "model": req.model,
+        "messages": req.messages,
+        "stream": False,
+        "temperature": req.temperature,
+        "max_tokens": req.max_tokens,
     }
     endpoint_url = _api_url(base, "chat/completions")
     async with httpx.AsyncClient(timeout=httpx.Timeout(15.0, read=120.0)) as client:
@@ -245,7 +260,8 @@ async def unified_chat(req: UnifiedChatRequest):
     content = data["choices"][0]["message"]["content"]
     usage = data.get("usage", {})
     return {
-        "content": content, "model": req.model,
+        "content": content,
+        "model": req.model,
         "promptTokens": usage.get("prompt_tokens", 0),
         "completionTokens": usage.get("completion_tokens", 0),
     }

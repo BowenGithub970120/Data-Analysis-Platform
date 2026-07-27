@@ -547,8 +547,7 @@ class TestRegression:
             or "food_sub_mode in ('staged'" in source
         )
         assert staged_branch_found, (
-            "services.py 缺少 staged 分支检测: "
-            "'food_sub_mode == \"staged\"' 或等价的 in (\"staged\" ...) 写法"
+            'services.py 缺少 staged 分支检测: \'food_sub_mode == "staged"\' 或等价的 in ("staged" ...) 写法'
         )
 
         # 其余必须命中的字面量

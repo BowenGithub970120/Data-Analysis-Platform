@@ -66,6 +66,7 @@ _category_query_handler = CategoryQueryHandler(_category_repo)
 
 # ── 响应格式包装器（向后兼容）──
 
+
 def _wrap_response(result: dict) -> dict:
     """将 handler 返回的 {success, data/error} 格式统一包装为 {code, message, data, success}
 
@@ -99,7 +100,9 @@ def _wrap_response(result: dict) -> dict:
 
 from backend.src.apps import ROUTER_PREFIX
 
-article_crud_router = APIRouter(prefix=f"{ROUTER_PREFIX}/articles", tags=["文章"], dependencies=[Depends(get_current_user)])
+article_crud_router = APIRouter(
+    prefix=f"{ROUTER_PREFIX}/articles", tags=["文章"], dependencies=[Depends(get_current_user)]
+)
 
 
 @article_crud_router.get("", response_model=ArticleListResponse)
@@ -216,7 +219,9 @@ async def search_articles(keyword: str, page: int = 1, page_size: int = 10):
 
 # ==================== 分类路由 ====================
 
-category_router = APIRouter(prefix=f"{ROUTER_PREFIX}/articles/categories", tags=["分类"], dependencies=[Depends(get_current_user)])
+category_router = APIRouter(
+    prefix=f"{ROUTER_PREFIX}/articles/categories", tags=["分类"], dependencies=[Depends(get_current_user)]
+)
 
 
 @category_router.get("", response_model=CategoryListResponse)

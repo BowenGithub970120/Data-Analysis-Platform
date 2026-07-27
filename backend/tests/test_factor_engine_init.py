@@ -1,4 +1,4 @@
-﻿"""
+"""
 测试 backend.src.apps.strategies.infrastructure.factor_engine.__init__ — 因子引擎模块根
 """
 

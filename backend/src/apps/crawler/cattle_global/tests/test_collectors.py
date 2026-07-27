@@ -155,4 +155,3 @@ class TestCheckpointManagement:
         cp = await collector.get_checkpoint("acc_table")
         assert cp is not None
         assert cp.total_rows == 30
-

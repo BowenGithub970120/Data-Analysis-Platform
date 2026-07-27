@@ -1,4 +1,4 @@
-﻿"""
+"""
 测试 backend.src.apps.strategies.infrastructure.factor_engine.preprocess.pipeline — 管线中性化路径
 """
 

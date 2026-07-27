@@ -274,8 +274,12 @@ def get_stats():
         c = conn.cursor()
         total = c.execute("SELECT COUNT(*) FROM articles WHERE is_junk = 0").fetchone()[0]
         today = datetime.now().strftime("%Y-%m-%d")
-        today_new = c.execute("SELECT COUNT(*) FROM articles WHERE crawl_time LIKE ? AND is_junk = 0", (f"{today}%",)).fetchone()[0]
-        sources = c.execute("SELECT source, COUNT(*) AS cnt FROM articles WHERE is_junk = 0 GROUP BY source ORDER BY cnt DESC").fetchall()
+        today_new = c.execute(
+            "SELECT COUNT(*) FROM articles WHERE crawl_time LIKE ? AND is_junk = 0", (f"{today}%",)
+        ).fetchone()[0]
+        sources = c.execute(
+            "SELECT source, COUNT(*) AS cnt FROM articles WHERE is_junk = 0 GROUP BY source ORDER BY cnt DESC"
+        ).fetchall()
         categories = c.execute(
             "SELECT category, COUNT(*) AS cnt FROM articles WHERE is_junk = 0 GROUP BY category ORDER BY cnt DESC"
         ).fetchall()

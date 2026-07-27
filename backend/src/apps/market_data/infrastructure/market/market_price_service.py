@@ -259,7 +259,8 @@ def query_prices(
             pr.data_source, pr.product_category, pr.origin, pr.feeding_mode, pr.product_name
         """
         rows = conn.execute(
-            "SELECT " + select_cols + " " + join_sql + " " + w + " " + order + " LIMIT ? OFFSET ?", params + [page_size, offset]
+            "SELECT " + select_cols + " " + join_sql + " " + w + " " + order + " LIMIT ? OFFSET ?",
+            params + [page_size, offset],
         ).fetchall()
 
         return {
@@ -416,7 +417,9 @@ def get_distinct_all() -> dict:
 
         # Prices
         for col in ["factory_code", "supply_type", "price_type", "currency_type", "grade"]:
-            rows = conn.execute("SELECT DISTINCT " + col + " FROM prices WHERE " + col + " IS NOT NULL AND " + col + " != ''").fetchall()
+            rows = conn.execute(
+                "SELECT DISTINCT " + col + " FROM prices WHERE " + col + " IS NOT NULL AND " + col + " != ''"
+            ).fetchall()
             res[col] = [r[0] for r in rows]
 
         # Macro

@@ -343,15 +343,16 @@ class ScotConsultoriaScrapySpider(BeefBaseMixin, scrapy.Spider):
     @staticmethod
     def _ensure_text(response) -> str:
         """确保响应体被解码为文本（处理 gzip 压缩 / 二进制响应）"""
-        if hasattr(response, 'text'):
+        if hasattr(response, "text"):
             return response.text
         import gzip as _gzip
+
         body = response.body or b""
         try:
             body = _gzip.decompress(body)
         except Exception:
             pass
-        return body.decode('utf-8', errors='replace')
+        return body.decode("utf-8", errors="replace")
 
     def closed(self, reason):
         """爬虫关闭时的日志记录"""

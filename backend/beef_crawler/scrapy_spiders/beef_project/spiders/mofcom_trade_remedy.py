@@ -75,7 +75,7 @@ class MofcomTradeRemedySpider(BeefBaseMixin, scrapy.Spider):
 
     def _request_next_api_page(self):
         """请求下一页 API（串行：每页完成后才请求下一页）
-        
+
         API 分页通过 paramJson 参数实现（而非 pageNo URL 参数）:
           paramJson = '{"pageNo": 2, "pageSize": 15}'
         """
@@ -110,7 +110,9 @@ class MofcomTradeRemedySpider(BeefBaseMixin, scrapy.Spider):
 
         page = response.meta.get("page", 1)
         if not data.get("success"):
-            logger.warning(f"[{self.name}] API 第{page}页返回失败: message={data.get('message')}, code={data.get('code')}")
+            logger.warning(
+                f"[{self.name}] API 第{page}页返回失败: message={data.get('message')}, code={data.get('code')}"
+            )
             return
 
         html = data.get("data", {}).get("html", "")
@@ -147,11 +149,13 @@ class MofcomTradeRemedySpider(BeefBaseMixin, scrapy.Spider):
                     if dt:
                         publish_time = dt
 
-            candidates.append({
-                "title": title,
-                "url": full_url,
-                "publish_time": publish_time,
-            })
+            candidates.append(
+                {
+                    "title": title,
+                    "url": full_url,
+                    "publish_time": publish_time,
+                }
+            )
 
         picked = 0
         for candidate in candidates:
@@ -172,7 +176,9 @@ class MofcomTradeRemedySpider(BeefBaseMixin, scrapy.Spider):
             )
 
         page = response.meta.get("page", 1)
-        logger.info(f"[{self.name}] API 第{page}页提取候选 {len(candidates)}，调度详情 {picked} (累计 {self._scheduled_count}/{self._get_max_articles()})")
+        logger.info(
+            f"[{self.name}] API 第{page}页提取候选 {len(candidates)}，调度详情 {picked} (累计 {self._scheduled_count}/{self._get_max_articles()})"
+        )
 
         # 如果本页有数据，继续请求下一页（串行模式）
         if len(candidates) > 0 and self._scheduled_count < self._get_max_articles():

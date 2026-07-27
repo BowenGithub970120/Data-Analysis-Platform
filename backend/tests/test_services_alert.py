@@ -244,7 +244,10 @@ class TestAlertServiceWithMockedRepository:
 
         with (
             patch("backend.repositories.alert_repository.normalize_rule") as mock_normalize,
-            patch("backend.src.apps.monitor.infrastructure.alert_engine.rule_evaluator.RuleEvaluator.evaluate", return_value=True),
+            patch(
+                "backend.src.apps.monitor.infrastructure.alert_engine.rule_evaluator.RuleEvaluator.evaluate",
+                return_value=True,
+            ),
             patch(
                 "backend.src.apps.monitor.infrastructure.alert_engine.rule_evaluator.RuleEvaluator.build_alert_message",
                 return_value="Alert triggered",
@@ -271,7 +274,10 @@ class TestAlertServiceWithMockedRepository:
 
         with (
             patch("backend.repositories.alert_repository.normalize_rule") as mock_normalize,
-            patch("backend.src.apps.monitor.infrastructure.alert_engine.rule_evaluator.RuleEvaluator.evaluate", return_value=False),
+            patch(
+                "backend.src.apps.monitor.infrastructure.alert_engine.rule_evaluator.RuleEvaluator.evaluate",
+                return_value=False,
+            ),
         ):
             mock_normalize.return_value = {"name": "Test"}
 

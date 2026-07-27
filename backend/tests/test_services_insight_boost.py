@@ -1,4 +1,4 @@
-﻿"""
+"""
 test_services_insight_boost.py — 市场洞察服务 + 因子服务 全面单元测试
 覆盖率目标：factor_service, config, result_builder, history_table,
             excel_parser, available_columns, performance_logger, registry
@@ -92,7 +92,10 @@ class TestFactorServiceGetEngineStatus:
             assert result["data"]["available"] is False
 
     def test_engine_init_exception(self):
-        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine.AlphalensEngine", side_effect=RuntimeError("fail")):
+        with patch(
+            "backend.src.apps.backtest.infrastructure.alphalens_engine.AlphalensEngine",
+            side_effect=RuntimeError("fail"),
+        ):
             from backend.src.apps.strategies.infrastructure.factor_service import FactorService
 
             svc = FactorService()
@@ -109,7 +112,9 @@ class TestFactorServiceGetDemoData:
             [{"date": "2024-01", "asset": "A", "close": 10.0}],
             [{"date": "2024-01", "asset": "A", "factor": 0.5}],
         )
-        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine.get_alphalens_engine", return_value=mock_engine):
+        with patch(
+            "backend.src.apps.backtest.infrastructure.alphalens_engine.get_alphalens_engine", return_value=mock_engine
+        ):
             from backend.src.apps.strategies.infrastructure.factor_service import FactorService
 
             svc = FactorService()
@@ -120,7 +125,9 @@ class TestFactorServiceGetDemoData:
     def test_raises_when_engine_unavailable(self):
         mock_engine = MagicMock()
         mock_engine.available = False
-        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine.get_alphalens_engine", return_value=mock_engine):
+        with patch(
+            "backend.src.apps.backtest.infrastructure.alphalens_engine.get_alphalens_engine", return_value=mock_engine
+        ):
             from backend.src.apps.strategies.infrastructure.factor_service import FactorService
 
             svc = FactorService()
@@ -131,7 +138,9 @@ class TestFactorServiceGetDemoData:
 class TestFactorServiceRunRealFactorSeries:
     def test_delegates_to_module_function(self):
         fake_result = {"prices": [], "factors": [], "symbols": []}
-        with patch("backend.src.apps.strategies.infrastructure.factor.service.run_real_factor_series", return_value=fake_result) as mock_fn:
+        with patch(
+            "backend.src.apps.strategies.infrastructure.factor.service.run_real_factor_series", return_value=fake_result
+        ) as mock_fn:
             from backend.src.apps.strategies.infrastructure.factor_service import FactorService
 
             svc = FactorService()
@@ -145,7 +154,9 @@ class TestFactorServiceRunTearSheet:
         fake_result = {"ic": 0.05}
         mock_engine = MagicMock()
         mock_engine.run_full_tear_sheet.return_value = fake_result
-        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine.get_alphalens_engine", return_value=mock_engine):
+        with patch(
+            "backend.src.apps.backtest.infrastructure.alphalens_engine.get_alphalens_engine", return_value=mock_engine
+        ):
             from backend.src.apps.strategies.infrastructure.factor_service import FactorService
 
             svc = FactorService()
@@ -156,7 +167,9 @@ class TestFactorServiceRunTearSheet:
 class TestFactorServiceRunSingleTearSheet:
     def test_delegates_to_module_function(self):
         fake_result = {"ic_stats": {}}
-        with patch("backend.src.apps.strategies.infrastructure.factor.service.run_single_tear_sheet", return_value=fake_result) as mock_fn:
+        with patch(
+            "backend.src.apps.strategies.infrastructure.factor.service.run_single_tear_sheet", return_value=fake_result
+        ) as mock_fn:
             from backend.src.apps.strategies.infrastructure.factor_service import FactorService
 
             svc = FactorService()
@@ -167,7 +180,10 @@ class TestFactorServiceRunSingleTearSheet:
 class TestFactorServiceRunMultiFactorAnalysis:
     def test_delegates_to_module_function(self):
         fake_result = {"correlation_matrix": []}
-        with patch("backend.src.apps.strategies.infrastructure.factor.service.run_multi_factor_analysis", return_value=fake_result) as mock_fn:
+        with patch(
+            "backend.src.apps.strategies.infrastructure.factor.service.run_multi_factor_analysis",
+            return_value=fake_result,
+        ) as mock_fn:
             from backend.src.apps.strategies.infrastructure.factor_service import FactorService
 
             svc = FactorService()
@@ -178,7 +194,10 @@ class TestFactorServiceRunMultiFactorAnalysis:
 class TestFactorServiceRunCorrelationAnalysis:
     def test_delegates_to_module_function(self):
         fake_result = {"matrix": [[1.0]]}
-        with patch("backend.src.apps.strategies.infrastructure.factor.service.run_correlation_analysis", return_value=fake_result) as mock_fn:
+        with patch(
+            "backend.src.apps.strategies.infrastructure.factor.service.run_correlation_analysis",
+            return_value=fake_result,
+        ) as mock_fn:
             from backend.src.apps.strategies.infrastructure.factor_service import FactorService
 
             svc = FactorService()
@@ -190,7 +209,9 @@ class TestFactorServiceRunCorrelationAnalysis:
 class TestFactorServiceExportFactorPdf:
     def test_delegates_to_module_function(self):
         fake_result = {"pdf_base64": "abc=", "filename": "report.pdf"}
-        with patch("backend.src.apps.strategies.infrastructure.factor.service.export_factor_pdf", return_value=fake_result) as mock_fn:
+        with patch(
+            "backend.src.apps.strategies.infrastructure.factor.service.export_factor_pdf", return_value=fake_result
+        ) as mock_fn:
             from backend.src.apps.strategies.infrastructure.factor_service import FactorService
 
             svc = FactorService()
@@ -225,7 +246,10 @@ class TestRunRealFactorSeriesStandalone:
     def test_fewer_than_2_valid_assets_raises(self):
         mock_engine = MagicMock()
         mock_engine.get_kline_data.return_value = pd.DataFrame()
-        with patch("backend.src.apps.strategies.infrastructure.factor.analysis.get_factor_engine_and_api", return_value=mock_engine):
+        with patch(
+            "backend.src.apps.strategies.infrastructure.factor.analysis.get_factor_engine_and_api",
+            return_value=mock_engine,
+        ):
             from backend.src.apps.strategies.infrastructure.factor.analysis import run_real_factor_series
 
             with pytest.raises(ValueError, match="有效标的不足"):
@@ -236,7 +260,10 @@ class TestRunRealFactorSeriesStandalone:
         df = pd.DataFrame({"date": ["2024-01"], "close": [10.0]})
         mock_engine.get_kline_data.return_value = df
         mock_engine.compute_factor.return_value = pd.Series([np.nan])
-        with patch("backend.src.apps.strategies.infrastructure.factor.analysis.get_factor_engine_and_api", return_value=mock_engine):
+        with patch(
+            "backend.src.apps.strategies.infrastructure.factor.analysis.get_factor_engine_and_api",
+            return_value=mock_engine,
+        ):
             from backend.src.apps.strategies.infrastructure.factor.analysis import run_real_factor_series
 
             with pytest.raises(ValueError, match="未生成有效因子"):
@@ -247,7 +274,10 @@ class TestRunRealFactorSeriesStandalone:
         df = pd.DataFrame({"date": ["2024-01", "2024-02"], "close": [10.0, 11.0]})
         mock_engine.get_kline_data.return_value = df
         mock_engine.compute_factor.return_value = pd.Series([0.1, 0.2])
-        with patch("backend.src.apps.strategies.infrastructure.factor.analysis.get_factor_engine_and_api", return_value=mock_engine):
+        with patch(
+            "backend.src.apps.strategies.infrastructure.factor.analysis.get_factor_engine_and_api",
+            return_value=mock_engine,
+        ):
             from backend.src.apps.strategies.infrastructure.factor.analysis import run_real_factor_series
 
             result = run_real_factor_series(["A", "B"], "D", 10, "mom")
@@ -824,7 +854,9 @@ class TestBuildForecastInterval:
         assert result["uncertainty_level"] in ("low", "medium", "high")
 
 
-@pytest.mark.skip(reason="函数已移除：result_builder 重构后 build_forecast_scenarios 已内联至 _result_assembler，无独立函数")
+@pytest.mark.skip(
+    reason="函数已移除：result_builder 重构后 build_forecast_scenarios 已内联至 _result_assembler，无独立函数"
+)
 class TestBuildForecastScenarios:
     def test_returns_three_scenarios(self):
         from backend.src.apps.market_insight.application.services.result_builder import build_forecast_scenarios
@@ -1480,7 +1512,9 @@ class TestLogModelPerformance:
         mock_cursor = MagicMock()
         mock_conn.execute.return_value = mock_cursor
         mock_conn.__enter__.return_value = mock_conn  # _get_conn 用作上下文管理器
-        with patch("backend.src.apps.market_insight.infrastructure.performance_logger._get_conn", return_value=mock_conn):
+        with patch(
+            "backend.src.apps.market_insight.infrastructure.performance_logger._get_conn", return_value=mock_conn
+        ):
             m = ModelResult(
                 model_name="test_model",
                 forecast=100.0,
@@ -1508,7 +1542,9 @@ class TestLogModelPerformance:
 
         mock_conn = MagicMock()
         mock_conn.__enter__.return_value = mock_conn  # _get_conn 用作上下文管理器
-        with patch("backend.src.apps.market_insight.infrastructure.performance_logger._get_conn", return_value=mock_conn):
+        with patch(
+            "backend.src.apps.market_insight.infrastructure.performance_logger._get_conn", return_value=mock_conn
+        ):
             m = ModelResult(
                 model_name="test",
                 forecast=100.0,
@@ -1535,7 +1571,10 @@ class TestLogModelPerformance:
         from backend.src.apps.market_insight.domain.constants import ModelResult
         from backend.src.apps.market_insight.infrastructure.performance_logger import log_model_performance
 
-        with patch("backend.src.apps.market_insight.infrastructure.performance_logger._get_conn", side_effect=Exception("db fail")):
+        with patch(
+            "backend.src.apps.market_insight.infrastructure.performance_logger._get_conn",
+            side_effect=Exception("db fail"),
+        ):
             m = ModelResult(
                 model_name="test",
                 forecast=100.0,
@@ -1837,7 +1876,10 @@ class TestBuildSavedVersionList:
         from backend.src.apps.market_insight.domain.constants import DEFAULT_RUNTIME_CONFIG
 
         current = {"version_id": "v1"}
-        with patch("backend.src.apps.market_insight.infrastructure.builders.version_builder.load_forecast_versions", return_value=[]):
+        with patch(
+            "backend.src.apps.market_insight.infrastructure.builders.version_builder.load_forecast_versions",
+            return_value=[],
+        ):
             result = build_saved_version_list(current, DEFAULT_RUNTIME_CONFIG)
             assert result[0]["version_id"] == "v1"
 

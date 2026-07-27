@@ -18,6 +18,7 @@ DDD架构位置：backend/src/apps/crawler/infrastructure/wechat_price_crawler.p
 运行方式：
   cd backend && python -m src.apps.crawler.infrastructure.wechat_price_crawler
 """
+
 import logging
 
 logger = logging.getLogger(__name__)
@@ -130,6 +131,7 @@ def load_token_and_headers():
     import base64
 
     from beef_crawler.db_modules.wechat_db import get_wechat_config
+
     from services.exchange_service import ExchangeService
 
     config = get_wechat_config()
@@ -186,7 +188,9 @@ def search_fakeid(gh_id, token, headers, name=""):
                 or (gh_id and item.get("gh_id") == gh_id)
                 or (name and (item.get("nickname") == name or item.get("alias") == name))
             ):
-                logger.info(f"    精确匹配: {item.get('nickname')} (alias={item.get('alias')}, gh_id={item.get('gh_id')})")
+                logger.info(
+                    f"    精确匹配: {item.get('nickname')} (alias={item.get('alias')}, gh_id={item.get('gh_id')})"
+                )
                 return item.get("fakeid")
         # 回退第一个结果
         first = biz_list[0]

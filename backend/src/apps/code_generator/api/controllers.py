@@ -45,7 +45,9 @@ from .schemas import (
     SyncFieldsRequest,
 )
 
-code_gen_router = APIRouter(prefix=f"{ROUTER_PREFIX}/code-gen", tags=["代码生成器"], dependencies=[Depends(get_current_user)])
+code_gen_router = APIRouter(
+    prefix=f"{ROUTER_PREFIX}/code-gen", tags=["代码生成器"], dependencies=[Depends(get_current_user)]
+)
 
 
 def _get_handlers():

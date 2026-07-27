@@ -278,7 +278,9 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
                 # collector 读取 adapter 已过滤后的输出。
                 logger.debug(
                     "%s: incremental mode for table '%s', last_key=%s",
-                    self.source_name, table_name, checkpoint.last_key,
+                    self.source_name,
+                    table_name,
+                    checkpoint.last_key,
                 )
 
         # 连接源 DB 并验证表存在 + 读取最新数据

@@ -1,4 +1,4 @@
-﻿"""Tests for datacenter domain services (DataSourceValidationService, DataSourceService, DataTableService, SyncTaskService)."""
+"""Tests for datacenter domain services (DataSourceValidationService, DataSourceService, DataTableService, SyncTaskService)."""
 
 import base64
 import contextlib

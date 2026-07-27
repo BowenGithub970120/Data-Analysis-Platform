@@ -263,7 +263,7 @@ class MonitorChangeRecord(Base):
 
 class MonitorScheduleConfig(Base):
     """监控定时配置（单行表，id=1）
-    
+
     支持 3 个独立数据源的独立调度配置：cifer / meat / suspended
     """
 
@@ -284,7 +284,7 @@ class MonitorScheduleConfig(Base):
 
 class MonitorProgress(Base):
     """监控进度（单行表，id=1）
-    
+
     支持 3 个独立爬虫的进度追踪：cifer / meat / suspended
     """
 

@@ -1,4 +1,4 @@
-﻿# name: alpha002
+# name: alpha002
 # label: Alpha#2 - 均线偏离
 # category: 趋势
 # description: 收盘价相对 5 日均线的偏离度

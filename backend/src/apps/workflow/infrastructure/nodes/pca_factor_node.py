@@ -1,4 +1,4 @@
-﻿"""
+"""
 PCA因子降维节点
 
 移植自 panda_plugins.internal.pca_factor_build_node.py

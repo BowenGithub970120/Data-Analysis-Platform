@@ -137,7 +137,8 @@ class TestComputeReport:
 
         req = PerformanceRequest(equity_curve=_make_equity(10), initial_capital=100_000.0)
         with patch(
-            "backend.src.apps.backtest.infrastructure.pyfolio_integration.compute_performance_report", return_value={"sharpe": 1.2}
+            "backend.src.apps.backtest.infrastructure.pyfolio_integration.compute_performance_report",
+            return_value={"sharpe": 1.2},
         ) as mock_fn:
             result = svc.compute_report(req)
         mock_fn.assert_called_once()
@@ -157,7 +158,8 @@ class TestComputeRolling:
 
         req = RollingMetricsRequest(equity_curve=_make_equity(10), initial_capital=100_000.0, window=21)
         with patch(
-            "backend.src.apps.backtest.infrastructure.pyfolio_integration.compute_rolling_metrics", return_value={"rolling_sharpe": []}
+            "backend.src.apps.backtest.infrastructure.pyfolio_integration.compute_rolling_metrics",
+            return_value={"rolling_sharpe": []},
         ) as mock_fn:
             result = svc.compute_rolling(req)  # noqa: F841
         mock_fn.assert_called_once()
@@ -176,7 +178,8 @@ class TestComputeMetricsOnly:
 
         req = RollingMetricsRequest(equity_curve=_make_equity(10), initial_capital=100_000.0)
         with patch(
-            "backend.src.apps.backtest.infrastructure.pyfolio_integration.compute_perf_stats", return_value={"annual_return": 0.15}
+            "backend.src.apps.backtest.infrastructure.pyfolio_integration.compute_perf_stats",
+            return_value={"annual_return": 0.15},
         ) as mock_fn:  # noqa: F841
             result = svc.compute_metrics_only(req)
         assert result["annual_return"] == 0.15
@@ -195,7 +198,8 @@ class TestComputeFactorExposure:
 
         req = FactorExposureRequest(equity_curve=_make_equity(10), initial_capital=100_000.0)
         with patch(
-            "backend.src.apps.backtest.infrastructure.pyfolio_integration.compute_factor_exposure", return_value={"betas": {}}
+            "backend.src.apps.backtest.infrastructure.pyfolio_integration.compute_factor_exposure",
+            return_value={"betas": {}},
         ) as mock_fn:
             result = svc.compute_factor_exposure(req)  # noqa: F841
         mock_fn.assert_called_once()

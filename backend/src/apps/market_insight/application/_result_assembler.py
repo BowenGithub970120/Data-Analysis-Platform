@@ -516,9 +516,7 @@ def _build_reconciliation(
             td_history=td_history,
             history_months=history_months if history_months else None,
         )
-        return {
-            algo: _json_safe(asdict(r)) for algo, r in reconciliation_results.items()
-        }
+        return {algo: _json_safe(asdict(r)) for algo, r in reconciliation_results.items()}
     except Exception as e:
         logger.warning("层次调和失败（不影响主流程）: %s", e)
         return None

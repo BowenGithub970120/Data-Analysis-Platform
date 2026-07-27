@@ -1,4 +1,4 @@
-﻿"""
+"""
 测试 backend.src.apps.strategies.infrastructure.factor_engine.generate.ast_sandbox — 编辑规则增强
 覆盖：
   - 禁止名称检查 + 建议提示（_SUGGESTION_MAP）
@@ -330,7 +330,9 @@ class TestFormulaNameWithSuggestion:
         """未知名称应产生 warning 日志含模糊建议"""
         import logging
 
-        with caplog.at_level(logging.WARNING, logger="backend.src.apps.strategies.infrastructure.factor_engine.generate.ast_sandbox"):
+        with caplog.at_level(
+            logging.WARNING, logger="backend.src.apps.strategies.infrastructure.factor_engine.generate.ast_sandbox"
+        ):
             check_formula("CLOZE", allowed_names={"CLOSE"})
         assert "CLOZE" in caplog.text or "CLOSE" in caplog.text
 

@@ -17,8 +17,9 @@ export class ComponentLoader {
   }
 
   /**
-   * 路径安全校验白名单 — 仅允许 views/ 目录下的合法组件路径
-   * 禁止 ../ 路径遍历、禁止绝对路径、禁止空路径
+   * 路径安全校验 — 禁止路径遍历、禁止空路径
+   * 注意：以 / 开头的路径（如 /index/index, /dashboard/console）是合法的业务路径，
+   * normalizePath 会统一处理规范化，此处不做拦截。
    */
   private validatePath(path: string): void {
     if (!path || !path.trim()) {
@@ -28,9 +29,9 @@ export class ComponentLoader {
     if (/\.\./.test(path)) {
       throw new Error(`[ComponentLoader] 禁止路径遍历: ${path}`)
     }
-    // 禁止绝对路径
-    if (/^[a-zA-Z]:[/\\]/.test(path) || path.startsWith('/')) {
-      throw new Error(`[ComponentLoader] 禁止绝对路径: ${path}`)
+    // 禁止 Windows 绝对路径 (C:\..., D:\...)
+    if (/^[a-zA-Z]:[/\\]/.test(path)) {
+      throw new Error(`[ComponentLoader] 禁止 Windows 绝对路径: ${path}`)
     }
   }
 

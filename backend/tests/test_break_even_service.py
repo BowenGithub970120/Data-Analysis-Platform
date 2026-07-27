@@ -20,7 +20,10 @@ class TestBreakEvenService(unittest.TestCase):
     def setUp(self):
         """Mock Repository 注入"""
         self.mock_repo = MagicMock()
-        with patch("backend.src.apps.backtest.infrastructure.break_even_service.BreakEvenRepository", return_value=self.mock_repo):
+        with patch(
+            "backend.src.apps.backtest.infrastructure.break_even_service.BreakEvenRepository",
+            return_value=self.mock_repo,
+        ):
             self.service = BreakEvenService()
 
     def test_calculate_basic(self):

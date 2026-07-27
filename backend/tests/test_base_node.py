@@ -1,4 +1,4 @@
-﻿"""
+"""
 测试 backend.src.apps.workflow.infrastructure.engine.base_node — 工作节点基类
 """
 

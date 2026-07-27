@@ -412,8 +412,14 @@ class TestCreateAccount:
             mock_session_local.return_value = mock_session
 
             with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_or_create_engine"):
-                with patch("backend.src.apps.trading.infrastructure.paper_trade_service.uuid4", return_value=MagicMock(hex="test-uuid")):
-                    with patch("backend.src.apps.trading.infrastructure.paper_trade_service._utc_now", return_value="2024-01-01T10:00:00"):
+                with patch(
+                    "backend.src.apps.trading.infrastructure.paper_trade_service.uuid4",
+                    return_value=MagicMock(hex="test-uuid"),
+                ):
+                    with patch(
+                        "backend.src.apps.trading.infrastructure.paper_trade_service._utc_now",
+                        return_value="2024-01-01T10:00:00",
+                    ):
                         result = create_account(
                             user_id="user-001",
                             name="新账户",
@@ -437,8 +443,14 @@ class TestCreateAccount:
             mock_session_local.return_value = mock_session
 
             with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_or_create_engine"):
-                with patch("backend.src.apps.trading.infrastructure.paper_trade_service.uuid4", return_value=MagicMock(hex="test-uuid")):
-                    with patch("backend.src.apps.trading.infrastructure.paper_trade_service._utc_now", return_value="2024-01-01T10:00:00"):
+                with patch(
+                    "backend.src.apps.trading.infrastructure.paper_trade_service.uuid4",
+                    return_value=MagicMock(hex="test-uuid"),
+                ):
+                    with patch(
+                        "backend.src.apps.trading.infrastructure.paper_trade_service._utc_now",
+                        return_value="2024-01-01T10:00:00",
+                    ):
                         result = create_account(
                             user_id="user-001",
                             name="策略账户",
@@ -466,7 +478,10 @@ class TestDeleteAccount:
             mock_session_local.return_value = mock_session
 
             # Mock _get_account
-            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_account", return_value=sample_paper_account):
+            with patch(
+                "backend.src.apps.trading.infrastructure.paper_trade_service._get_account",
+                return_value=sample_paper_account,
+            ):
                 with patch.dict(
                     "backend.src.apps.trading.infrastructure.paper_trade_service._engines",
                     {"test-account-001": (MagicMock(), MagicMock(), MagicMock())},
@@ -505,8 +520,13 @@ class TestGetAccountDetail:
             mock_session.__exit__ = MagicMock(return_value=None)
             mock_session_local.return_value = mock_session
 
-            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_account", return_value=sample_paper_account):
-                with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_or_create_engine") as mock_get_engine:
+            with patch(
+                "backend.src.apps.trading.infrastructure.paper_trade_service._get_account",
+                return_value=sample_paper_account,
+            ):
+                with patch(
+                    "backend.src.apps.trading.infrastructure.paper_trade_service._get_or_create_engine"
+                ) as mock_get_engine:
                     mock_engine = MagicMock()
                     mock_om = MagicMock()
                     mock_pm = MagicMock()
@@ -551,8 +571,13 @@ class TestSubmitOrder:
             mock_session.__exit__ = MagicMock(return_value=None)
             mock_session_local.return_value = mock_session
 
-            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_account", return_value=sample_paper_account):
-                with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_or_create_engine") as mock_get_engine:
+            with patch(
+                "backend.src.apps.trading.infrastructure.paper_trade_service._get_account",
+                return_value=sample_paper_account,
+            ):
+                with patch(
+                    "backend.src.apps.trading.infrastructure.paper_trade_service._get_or_create_engine"
+                ) as mock_get_engine:
                     mock_engine = MagicMock()
                     mock_om = MagicMock()
                     mock_pm = MagicMock()
@@ -616,7 +641,10 @@ class TestListOrders:
             mock_session.__exit__ = MagicMock(return_value=None)
             mock_session_local.return_value = mock_session
 
-            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_account", return_value=sample_paper_account):
+            with patch(
+                "backend.src.apps.trading.infrastructure.paper_trade_service._get_account",
+                return_value=sample_paper_account,
+            ):
                 mock_engine = MagicMock()
                 mock_om = MagicMock()
                 mock_pm = MagicMock()
@@ -646,7 +674,10 @@ class TestListOrders:
             mock_session.__exit__ = MagicMock(return_value=None)
             mock_session_local.return_value = mock_session
 
-            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_account", return_value=sample_paper_account):
+            with patch(
+                "backend.src.apps.trading.infrastructure.paper_trade_service._get_account",
+                return_value=sample_paper_account,
+            ):
                 with patch.dict("backend.src.apps.trading.infrastructure.paper_trade_service._engines", {}, clear=True):
                     mock_query = MagicMock()
                     mock_query.filter.return_value = mock_query
@@ -672,7 +703,10 @@ class TestCancelOrder:
             mock_session.__exit__ = MagicMock(return_value=None)
             mock_session_local.return_value = mock_session
 
-            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_account", return_value=sample_paper_account):
+            with patch(
+                "backend.src.apps.trading.infrastructure.paper_trade_service._get_account",
+                return_value=sample_paper_account,
+            ):
                 mock_engine = MagicMock()
                 mock_om = MagicMock()
                 mock_pm = MagicMock()
@@ -700,7 +734,10 @@ class TestCancelOrder:
             mock_session.__exit__ = MagicMock(return_value=None)
             mock_session_local.return_value = mock_session
 
-            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_account", return_value=sample_paper_account):
+            with patch(
+                "backend.src.apps.trading.infrastructure.paper_trade_service._get_account",
+                return_value=sample_paper_account,
+            ):
                 mock_engine = MagicMock()
                 mock_om = MagicMock()
                 mock_pm = MagicMock()
@@ -727,7 +764,10 @@ class TestUpdatePrices:
             mock_session.__exit__ = MagicMock(return_value=None)
             mock_session_local.return_value = mock_session
 
-            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_account", return_value=sample_paper_account):
+            with patch(
+                "backend.src.apps.trading.infrastructure.paper_trade_service._get_account",
+                return_value=sample_paper_account,
+            ):
                 mock_engine = MagicMock()
                 mock_om = MagicMock()
                 mock_om.list_orders.return_value = []
@@ -760,8 +800,13 @@ class TestGetPositions:
             mock_session.__exit__ = MagicMock(return_value=None)
             mock_session_local.return_value = mock_session
 
-            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_account", return_value=sample_paper_account):
-                with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_or_create_engine") as mock_get_engine:
+            with patch(
+                "backend.src.apps.trading.infrastructure.paper_trade_service._get_account",
+                return_value=sample_paper_account,
+            ):
+                with patch(
+                    "backend.src.apps.trading.infrastructure.paper_trade_service._get_or_create_engine"
+                ) as mock_get_engine:
                     mock_engine = MagicMock()
                     mock_om = MagicMock()
                     mock_pm = MagicMock()
@@ -869,7 +914,9 @@ class TestGetOrCreateEngine:
         _engines["test-account-001"] = (mock_engine, mock_om, mock_pm)
 
         with patch("backend.src.apps.trading.infrastructure.paper_trade_service.SessionLocal"):
-            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._restore_engine_from_db") as mock_restore:
+            with patch(
+                "backend.src.apps.trading.infrastructure.paper_trade_service._restore_engine_from_db"
+            ) as mock_restore:
                 _result = _get_or_create_engine("test-account-001", 100000.0)
 
         # 应该返回已存在的引擎，不调用 _restore_engine_from_db
@@ -895,9 +942,15 @@ class TestGetOrCreateEngine:
             mock_session.get.return_value = None
 
             # 引擎组件在函数内部导入，需要 patch 实际模块
-            with patch("backend.src.apps.trading.infrastructure.paper_trade_engine.MatchingEngine") as MockMatchingEngine:
-                with patch("backend.src.apps.trading.infrastructure.paper_trade_engine.OrderManager") as MockOrderManager:
-                    with patch("backend.src.apps.trading.infrastructure.paper_trade_engine.PortfolioManager") as MockPortfolioManager:
+            with patch(
+                "backend.src.apps.trading.infrastructure.paper_trade_engine.MatchingEngine"
+            ) as MockMatchingEngine:
+                with patch(
+                    "backend.src.apps.trading.infrastructure.paper_trade_engine.OrderManager"
+                ) as MockOrderManager:
+                    with patch(
+                        "backend.src.apps.trading.infrastructure.paper_trade_engine.PortfolioManager"
+                    ) as MockPortfolioManager:
                         mock_pm_instance = MagicMock()
                         mock_om_instance = MagicMock()
                         mock_engine_instance = MagicMock()
@@ -967,7 +1020,9 @@ class TestGetMetric:
         """测试从已存在的指标获取"""
         from backend.src.apps.trading.infrastructure.paper_trade_service import get_metric
 
-        with patch("backend.src.apps.trading.infrastructure.paper_trade_service.get_all_engine_metrics") as mock_get_all:
+        with patch(
+            "backend.src.apps.trading.infrastructure.paper_trade_service.get_all_engine_metrics"
+        ) as mock_get_all:
             mock_get_all.return_value = {
                 "total_return": 0.05,
                 "max_drawdown": 0.1,
@@ -981,7 +1036,9 @@ class TestGetMetric:
         """测试获取不存在的指标"""
         from backend.src.apps.trading.infrastructure.paper_trade_service import get_metric
 
-        with patch("backend.src.apps.trading.infrastructure.paper_trade_service.get_all_engine_metrics") as mock_get_all:
+        with patch(
+            "backend.src.apps.trading.infrastructure.paper_trade_service.get_all_engine_metrics"
+        ) as mock_get_all:
             mock_get_all.return_value = {"total_return": 0.05}
 
             result = get_metric("nonexistent_metric")

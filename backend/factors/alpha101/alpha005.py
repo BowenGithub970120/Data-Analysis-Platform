@@ -1,4 +1,4 @@
-﻿# name: alpha005
+# name: alpha005
 # label: Alpha#5 - 开收比
 # category: 日内
 # description: 开盘到收盘的日内收益率

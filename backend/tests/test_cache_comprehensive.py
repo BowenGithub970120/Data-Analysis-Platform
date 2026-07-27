@@ -965,7 +965,9 @@ class TestCacheManagerConfig:
 
     def test_custom_redis_ttl(self):
         """自定义 Redis TTL"""
-        cm = CacheManager(config={"cache": {"enable_cache": True, "redis_url": "redis://localhost:6379", "redis_ttl": 7200}})
+        cm = CacheManager(
+            config={"cache": {"enable_cache": True, "redis_url": "redis://localhost:6379", "redis_ttl": 7200}}
+        )
         assert cm._l2.default_ttl == 7200
 
     def test_default_config(self):
@@ -987,9 +989,7 @@ class TestCacheManagerConfig:
 
     def test_redis_url_with_password(self):
         """带密码的 Redis URL"""
-        cm = CacheManager(
-            config={"cache": {"enable_cache": True, "redis_url": "redis://:password@localhost:6379"}}
-        )
+        cm = CacheManager(config={"cache": {"enable_cache": True, "redis_url": "redis://:password@localhost:6379"}})
         assert cm._l2 is not None
 
     def test_redis_url_empty_string(self):

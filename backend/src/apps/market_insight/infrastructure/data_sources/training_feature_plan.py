@@ -587,11 +587,7 @@ def _register_huiyi_rules(
     selected_countries = []
     seen_countries: set[str] = set()
     for country in [*_FORCED_HUIYI_COUNTRIES, *ranked_countries]:
-        if (
-            country in country_means
-            and country not in seen_countries
-            and country in _HUIYI_EXPORT_COUNTRY_WHITELIST
-        ):
+        if country in country_means and country not in seen_countries and country in _HUIYI_EXPORT_COUNTRY_WHITELIST:
             seen_countries.add(country)
             selected_countries.append(country)
             if len(selected_countries) >= 10:

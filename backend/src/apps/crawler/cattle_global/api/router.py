@@ -180,7 +180,9 @@ logger = logging.getLogger(__name__)
 
 from backend.src.apps import ROUTER_PREFIX
 
-router = APIRouter(prefix=f"{ROUTER_PREFIX}/cattle-global", tags=["Cattle Global 数据采集"], dependencies=[Depends(get_current_user)])
+router = APIRouter(
+    prefix=f"{ROUTER_PREFIX}/cattle-global", tags=["Cattle Global 数据采集"], dependencies=[Depends(get_current_user)]
+)
 
 # 注册 CP2 4 个采样路由（架构 §4.2 + 7.1）
 router.include_router(sample_usa_nass_router)

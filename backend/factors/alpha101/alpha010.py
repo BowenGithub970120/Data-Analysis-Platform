@@ -1,4 +1,4 @@
-﻿# name: alpha010
+# name: alpha010
 # label: Alpha#10 - 布林带位置
 # category: 波动
 # description: 价格在布林带上下轨之间的位置

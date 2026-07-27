@@ -1,4 +1,4 @@
-﻿"""
+"""
 因子构建Pro节点
 
 调用 factor_engine.generate.FactorGenerator 构建因子数据。

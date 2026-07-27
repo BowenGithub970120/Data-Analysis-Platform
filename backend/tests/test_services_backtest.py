@@ -371,7 +371,10 @@ class TestBacktestServiceCSVUpload:
 
         csv_content = b"date,open,high,low,close,volume\n2024-01-01,10,11,9,10.5,1000\n"
 
-        with patch("backend.src.apps.backtest.infrastructure.backtest_service.tempfile.gettempdir", return_value=tempfile.gettempdir()):
+        with patch(
+            "backend.src.apps.backtest.infrastructure.backtest_service.tempfile.gettempdir",
+            return_value=tempfile.gettempdir(),
+        ):
             result = service.upload_csv("test.csv", csv_content)
 
         assert result[0] is not None
@@ -387,7 +390,10 @@ class TestBacktestServiceCSVUpload:
 
         service = BacktestService()
 
-        with patch("backend.src.apps.backtest.infrastructure.backtest_service.tempfile.gettempdir", return_value=tempfile.gettempdir()):
+        with patch(
+            "backend.src.apps.backtest.infrastructure.backtest_service.tempfile.gettempdir",
+            return_value=tempfile.gettempdir(),
+        ):
             result = service.upload_csv("empty.csv", b"date,close\n")
 
         assert result[0] is None

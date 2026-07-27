@@ -1,4 +1,4 @@
-﻿"""
+"""
 测试 backend.src.apps.strategies.infrastructure.factor_engine.generate.formula_engine — 编辑规则增强
 覆盖：
   - NameError 时推荐相似算子

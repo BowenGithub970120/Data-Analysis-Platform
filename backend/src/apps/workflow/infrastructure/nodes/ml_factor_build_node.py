@@ -1,4 +1,4 @@
-﻿"""
+"""
 ML因子构建节点
 
 移植自 panda_plugins.internal.ml_factor_build_node.py

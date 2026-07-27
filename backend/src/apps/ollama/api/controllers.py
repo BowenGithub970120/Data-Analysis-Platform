@@ -462,7 +462,6 @@ async def _web_search(query: str) -> str:
         return "\n".join(parts)
 
     except Exception:
-
         logger.exception("Unexpected error in controllers")
 
         return ""  # 搜索失败时静默回退

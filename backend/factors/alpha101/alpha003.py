@@ -1,4 +1,4 @@
-﻿# name: alpha003
+# name: alpha003
 # label: Alpha#3 - 量比
 # category: 量价
 # description: 成交量相对短期均量的放大比例

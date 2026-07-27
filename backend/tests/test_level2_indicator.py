@@ -1,4 +1,4 @@
-﻿"""
+"""
 测试 backend.src.apps.strategies.infrastructure.factor_engine.operators.level2_indicator — 技术指标算子
 """
 

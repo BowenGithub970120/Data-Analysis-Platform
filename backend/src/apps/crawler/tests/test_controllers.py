@@ -129,9 +129,12 @@ class TestArticleEndpoints:
             url="https://example.com",
         )
 
-        with patch.object(ctrl, "_article_repo", mock_repo), patch(
-            "backend.core.permissions.check_perm_or_raise_async",
-            new_callable=AsyncMock,
+        with (
+            patch.object(ctrl, "_article_repo", mock_repo),
+            patch(
+                "backend.core.permissions.check_perm_or_raise_async",
+                new_callable=AsyncMock,
+            ),
         ):
             result = await ctrl.create_article(request)
 
@@ -148,9 +151,12 @@ class TestArticleEndpoints:
         mock_cache = MagicMock()
         request = ArticleUpdateRequest(title="新标题")
 
-        with patch.object(ctrl, "_article_repo", mock_repo), patch(
-            "backend.core.permissions.check_perm_or_raise_async",
-            new_callable=AsyncMock,
+        with (
+            patch.object(ctrl, "_article_repo", mock_repo),
+            patch(
+                "backend.core.permissions.check_perm_or_raise_async",
+                new_callable=AsyncMock,
+            ),
         ):
             result = await ctrl.update_article(
                 article_id=1,
@@ -174,9 +180,12 @@ class TestArticleEndpoints:
         mock_cache = MagicMock()
         request = ArticleUpdateRequest(title="新标题")
 
-        with patch.object(ctrl, "_article_repo", mock_repo), patch(
-            "backend.core.permissions.check_perm_or_raise_async",
-            new_callable=AsyncMock,
+        with (
+            patch.object(ctrl, "_article_repo", mock_repo),
+            patch(
+                "backend.core.permissions.check_perm_or_raise_async",
+                new_callable=AsyncMock,
+            ),
         ):
             with pytest.raises(HTTPException) as exc_info:
                 await ctrl.update_article(
@@ -192,9 +201,12 @@ class TestArticleEndpoints:
         mock_repo = MagicMock()
         mock_repo.delete.return_value = True
 
-        with patch.object(ctrl, "_article_repo", mock_repo), patch(
-            "backend.core.permissions.check_perm_or_raise_async",
-            new_callable=AsyncMock,
+        with (
+            patch.object(ctrl, "_article_repo", mock_repo),
+            patch(
+                "backend.core.permissions.check_perm_or_raise_async",
+                new_callable=AsyncMock,
+            ),
         ):
             result = await ctrl.delete_article(article_id=1)
 
@@ -207,9 +219,12 @@ class TestArticleEndpoints:
 
         request = ArticleBatchDeleteRequest(ids=[1, 2, 3])
 
-        with patch.object(ctrl, "_article_repo", mock_repo), patch(
-            "backend.core.permissions.check_perm_or_raise_async",
-            new_callable=AsyncMock,
+        with (
+            patch.object(ctrl, "_article_repo", mock_repo),
+            patch(
+                "backend.core.permissions.check_perm_or_raise_async",
+                new_callable=AsyncMock,
+            ),
         ):
             result = await ctrl.batch_delete_articles(request)
 
@@ -257,9 +272,12 @@ class TestDataSourceEndpoints:
             url="https://example.com",
         )
 
-        with patch.object(ctrl, "_source_repo", mock_repo), patch(
-            "backend.core.permissions.check_perm_or_raise_async",
-            new_callable=AsyncMock,
+        with (
+            patch.object(ctrl, "_source_repo", mock_repo),
+            patch(
+                "backend.core.permissions.check_perm_or_raise_async",
+                new_callable=AsyncMock,
+            ),
         ):
             result = await controllers_sources.create_source(request)
 
@@ -274,9 +292,12 @@ class TestDataSourceEndpoints:
 
         request = DataSourceUpdateRequest(name="新名")
 
-        with patch.object(ctrl, "_source_repo", mock_repo), patch(
-            "backend.core.permissions.check_perm_or_raise_async",
-            new_callable=AsyncMock,
+        with (
+            patch.object(ctrl, "_source_repo", mock_repo),
+            patch(
+                "backend.core.permissions.check_perm_or_raise_async",
+                new_callable=AsyncMock,
+            ),
         ):
             result = await controllers_sources.update_source(source_id=1, request=request)
 
@@ -291,9 +312,12 @@ class TestDataSourceEndpoints:
 
         request = DataSourceUpdateRequest(name="新名")
 
-        with patch.object(ctrl, "_source_repo", mock_repo), patch(
-            "backend.core.permissions.check_perm_or_raise_async",
-            new_callable=AsyncMock,
+        with (
+            patch.object(ctrl, "_source_repo", mock_repo),
+            patch(
+                "backend.core.permissions.check_perm_or_raise_async",
+                new_callable=AsyncMock,
+            ),
         ):
             with pytest.raises(HTTPException) as exc_info:
                 await controllers_sources.update_source(source_id=999, request=request)
@@ -305,9 +329,12 @@ class TestDataSourceEndpoints:
         mock_repo = MagicMock()
         mock_repo.delete.return_value = True
 
-        with patch.object(ctrl, "_source_repo", mock_repo), patch(
-            "backend.core.permissions.check_perm_or_raise_async",
-            new_callable=AsyncMock,
+        with (
+            patch.object(ctrl, "_source_repo", mock_repo),
+            patch(
+                "backend.core.permissions.check_perm_or_raise_async",
+                new_callable=AsyncMock,
+            ),
         ):
             result = await controllers_sources.delete_source(source_id=1)
 
@@ -320,9 +347,12 @@ class TestDataSourceEndpoints:
         mock_repo.get_by_id.return_value = existing
         mock_repo.save.return_value = existing
 
-        with patch.object(ctrl, "_source_repo", mock_repo), patch(
-            "backend.core.permissions.check_perm_or_raise_async",
-            new_callable=AsyncMock,
+        with (
+            patch.object(ctrl, "_source_repo", mock_repo),
+            patch(
+                "backend.core.permissions.check_perm_or_raise_async",
+                new_callable=AsyncMock,
+            ),
         ):
             result = await controllers_sources.enable_source(source_id=1)
 
@@ -336,9 +366,12 @@ class TestDataSourceEndpoints:
         mock_repo = MagicMock()
         mock_repo.get_by_id.return_value = None
 
-        with patch.object(ctrl, "_source_repo", mock_repo), patch(
-            "backend.core.permissions.check_perm_or_raise_async",
-            new_callable=AsyncMock,
+        with (
+            patch.object(ctrl, "_source_repo", mock_repo),
+            patch(
+                "backend.core.permissions.check_perm_or_raise_async",
+                new_callable=AsyncMock,
+            ),
         ):
             with pytest.raises(HTTPException) as exc_info:
                 await controllers_sources.enable_source(source_id=999)
@@ -352,9 +385,12 @@ class TestDataSourceEndpoints:
         mock_repo.get_by_id.return_value = existing
         mock_repo.save.return_value = existing
 
-        with patch.object(ctrl, "_source_repo", mock_repo), patch(
-            "backend.core.permissions.check_perm_or_raise_async",
-            new_callable=AsyncMock,
+        with (
+            patch.object(ctrl, "_source_repo", mock_repo),
+            patch(
+                "backend.core.permissions.check_perm_or_raise_async",
+                new_callable=AsyncMock,
+            ),
         ):
             result = await controllers_sources.disable_source(source_id=1)
 
@@ -399,9 +435,12 @@ class TestCrawlTaskEndpoints:
 
         request = CrawlTaskCreateRequest(name="新任务", source="来源")
 
-        with patch.object(ctrl, "_task_repo", mock_repo), patch(
-            "backend.core.permissions.check_perm_or_raise_async",
-            new_callable=AsyncMock,
+        with (
+            patch.object(ctrl, "_task_repo", mock_repo),
+            patch(
+                "backend.core.permissions.check_perm_or_raise_async",
+                new_callable=AsyncMock,
+            ),
         ):
             result = await controllers_tasks.create_task(request)
 
@@ -413,9 +452,12 @@ class TestCrawlTaskEndpoints:
 
         request = CrawlTaskCreateRequest(name="", source="")
 
-        with patch.object(ctrl, "_task_repo", mock_repo), patch(
-            "backend.core.permissions.check_perm_or_raise_async",
-            new_callable=AsyncMock,
+        with (
+            patch.object(ctrl, "_task_repo", mock_repo),
+            patch(
+                "backend.core.permissions.check_perm_or_raise_async",
+                new_callable=AsyncMock,
+            ),
         ):
             result = await controllers_tasks.create_task(request)
 
@@ -431,9 +473,12 @@ class TestCrawlTaskEndpoints:
 
         request = CrawlTaskStatusUpdateRequest(status="running")
 
-        with patch.object(ctrl, "_task_repo", mock_repo), patch(
-            "backend.core.permissions.check_perm_or_raise_async",
-            new_callable=AsyncMock,
+        with (
+            patch.object(ctrl, "_task_repo", mock_repo),
+            patch(
+                "backend.core.permissions.check_perm_or_raise_async",
+                new_callable=AsyncMock,
+            ),
         ):
             result = await controllers_tasks.update_task_status(task_id=1, request=request)
 
@@ -448,9 +493,12 @@ class TestCrawlTaskEndpoints:
 
         request = CrawlTaskStatusUpdateRequest(status="running")
 
-        with patch.object(ctrl, "_task_repo", mock_repo), patch(
-            "backend.core.permissions.check_perm_or_raise_async",
-            new_callable=AsyncMock,
+        with (
+            patch.object(ctrl, "_task_repo", mock_repo),
+            patch(
+                "backend.core.permissions.check_perm_or_raise_async",
+                new_callable=AsyncMock,
+            ),
         ):
             with pytest.raises(HTTPException) as exc_info:
                 await controllers_tasks.update_task_status(task_id=999, request=request)
@@ -462,9 +510,12 @@ class TestCrawlTaskEndpoints:
         mock_repo = MagicMock()
         mock_repo.delete.return_value = True
 
-        with patch.object(ctrl, "_task_repo", mock_repo), patch(
-            "backend.core.permissions.check_perm_or_raise_async",
-            new_callable=AsyncMock,
+        with (
+            patch.object(ctrl, "_task_repo", mock_repo),
+            patch(
+                "backend.core.permissions.check_perm_or_raise_async",
+                new_callable=AsyncMock,
+            ),
         ):
             result = await controllers_tasks.delete_task(task_id=1)
 

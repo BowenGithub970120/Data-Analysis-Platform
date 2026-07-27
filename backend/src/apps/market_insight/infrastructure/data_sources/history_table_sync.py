@@ -233,7 +233,16 @@ def _sync_sheet_to_long_table(conn: sqlite3.Connection, excel_path: Path, sheet_
                         "date=%s, source=%s, product=%s, metric=%s, "
                         "caliber=%s, trade_mode=%r, region_name=%r, "
                         "value=%s; error: %s",
-                        r[10], r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[8], inner_exc,
+                        r[10],
+                        r[0],
+                        r[1],
+                        r[2],
+                        r[3],
+                        r[4],
+                        r[5],
+                        r[6],
+                        r[8],
+                        inner_exc,
                     )
             if conflict_count == len(rows_to_insert):
                 raise RuntimeError(

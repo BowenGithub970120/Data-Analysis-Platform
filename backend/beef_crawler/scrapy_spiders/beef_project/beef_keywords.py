@@ -347,7 +347,12 @@ def is_beef_related(text: str, skip_filter: bool = True) -> bool:
     """
     if skip_filter:
         return True
-    return is_beef_related_zh(text, skip_filter=False) or is_beef_related_en(text, skip_filter=False) or is_beef_related_pt(text, skip_filter=False) or is_beef_related_es(text, skip_filter=False)
+    return (
+        is_beef_related_zh(text, skip_filter=False)
+        or is_beef_related_en(text, skip_filter=False)
+        or is_beef_related_pt(text, skip_filter=False)
+        or is_beef_related_es(text, skip_filter=False)
+    )
 
 
 _INVALID_URL_PATTERNS = (

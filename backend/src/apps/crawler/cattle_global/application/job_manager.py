@@ -118,9 +118,7 @@ class JobManager:
         async with self._lock:
             return self._jobs.get(job_id)
 
-    async def update_source(
-        self, job_id: str, source_name: str, status: str, message: str = ""
-    ) -> None:
+    async def update_source(self, job_id: str, source_name: str, status: str, message: str = "") -> None:
         """更新单个 source 的采集进度。
 
         status 为 "completed" 或 "failed" 时自动累加计数。
@@ -149,9 +147,7 @@ class JobManager:
                 job.failed += 1
                 job.completed += 1
 
-    async def mark_completed(
-        self, job_id: str, succeeded: int, failed: int
-    ) -> None:
+    async def mark_completed(self, job_id: str, succeeded: int, failed: int) -> None:
         """标记 job 为已完成。
 
         Args:

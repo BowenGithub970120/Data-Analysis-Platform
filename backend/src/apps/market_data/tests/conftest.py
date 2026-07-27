@@ -17,6 +17,7 @@ import pytest
 # 在无 QMT 环境下 xtquant 不存在，虽然代码有 try/except 兜底，
 # 但显式注入 mock 模块可让测试完全控制 xtquant 行为（如 get_full_tick / get_market_data）。
 
+
 def _install_mock_xtquant() -> None:
     """向 sys.modules 注入 mock xtquant 包及其 xtdata 子模块。"""
     if "xtquant" in sys.modules:

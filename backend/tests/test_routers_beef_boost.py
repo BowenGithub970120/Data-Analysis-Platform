@@ -1109,4 +1109,3 @@ class TestMonitorClearAndDelete:
         from backend.routers.beef.cifer_monitor import _db_batch_delete_monitor_enterprises
 
         assert _db_batch_delete_monitor_enterprises([]) == 0
-

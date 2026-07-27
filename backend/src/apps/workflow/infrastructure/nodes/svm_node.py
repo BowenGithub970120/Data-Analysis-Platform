@@ -1,4 +1,4 @@
-﻿"""
+"""
 SVM回归预测节点
 
 移植自 panda_plugins.internal.svm_node.py

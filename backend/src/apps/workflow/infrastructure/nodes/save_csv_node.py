@@ -1,4 +1,4 @@
-﻿import pandas as pd
+import pandas as pd
 from pydantic import BaseModel, Field
 
 from backend.src.apps.workflow.infrastructure.engine.base_node import BaseWorkNode

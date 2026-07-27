@@ -41,9 +41,7 @@ class TestCollectorRegistry:
         """所有注册的 shipping 采集器应是 BaseCollector 的子类。"""
         for name in ["cicfi", "scfi", "ccfi", "bdi", "bdti", "wci"]:
             collector_cls = COLLECTOR_REGISTRY[name]
-            assert issubclass(collector_cls, BaseCollector), (
-                f"{name} collector is not a BaseCollector subclass"
-            )
+            assert issubclass(collector_cls, BaseCollector), f"{name} collector is not a BaseCollector subclass"
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

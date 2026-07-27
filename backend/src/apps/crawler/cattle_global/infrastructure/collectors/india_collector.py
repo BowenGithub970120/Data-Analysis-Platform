@@ -22,9 +22,12 @@ class IndiaCollector(BaseCollector):
         try:
             result = await fetch_india(self._source_db_path, full_refresh=full_refresh)
             return FetchResult(
-                source_name=self.source_name, table_name="external",
-                rows_inserted=result["inserted"], rows_skipped=result["skipped"],
-                rows_errors=result["errors"], success=(result["errors"] == 0),
+                source_name=self.source_name,
+                table_name="external",
+                rows_inserted=result["inserted"],
+                rows_skipped=result["skipped"],
+                rows_errors=result["errors"],
+                success=(result["errors"] == 0),
             )
         except Exception as e:
             logger.exception("India fetch failed: %s", e)

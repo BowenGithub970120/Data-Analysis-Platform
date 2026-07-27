@@ -29,10 +29,10 @@ from sqlalchemy.engine import URL
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 # 数据库目录分层（阶段三：物理重组完成）
-_DATABASE_DIR_APP = _PROJECT_ROOT / "data" / "app"                     # 应用业务数据库
-_DATABASE_DIR_CRAWLER = _PROJECT_ROOT / "data" / "crawler"             # 爬虫原始数据
+_DATABASE_DIR_APP = _PROJECT_ROOT / "data" / "app"  # 应用业务数据库
+_DATABASE_DIR_CRAWLER = _PROJECT_ROOT / "data" / "crawler"  # 爬虫原始数据
 _DATABASE_DIR_CATTLE_GLOBAL = _PROJECT_ROOT / "data" / "cattle_global"  # 全球活牛数据源
-_DATABASE_DIR_SCHEDULER = _PROJECT_ROOT / "data" / "scheduler"         # 调度器数据
+_DATABASE_DIR_SCHEDULER = _PROJECT_ROOT / "data" / "scheduler"  # 调度器数据
 
 # 向后兼容别名（阶段二过渡期使用）
 _DATABASE_DIR = _DATABASE_DIR_APP

@@ -178,9 +178,18 @@ def _build_history_filter_options_long(
                 params.extend(selected_values)
 
         query = (
-            "SELECT DISTINCT " + target_field + " FROM market_import_monthly "
-            + "WHERE " + base_where + " AND " + target_field + " IS NOT NULL AND " + target_field + " != '' "
-            + "ORDER BY " + target_field
+            "SELECT DISTINCT "
+            + target_field
+            + " FROM market_import_monthly "
+            + "WHERE "
+            + base_where
+            + " AND "
+            + target_field
+            + " IS NOT NULL AND "
+            + target_field
+            + " != '' "
+            + "ORDER BY "
+            + target_field
         )
         rows = conn.execute(query, params).fetchall()
         options = [row[0] for row in rows]
@@ -266,7 +275,8 @@ def _build_history_sheet_payload(
         meta_query = (
             "SELECT DISTINCT product_category, metric_name, caliber, region_name, "
             + "region_scope, unit, field_name, trade_mode "
-            + "FROM market_import_monthly WHERE " + where_clause
+            + "FROM market_import_monthly WHERE "
+            + where_clause
         )
         meta_rows = conn.execute(meta_query, params[:]).fetchall()
         parsed_meta: list[dict[str, str]] = []
@@ -290,9 +300,18 @@ def _build_history_sheet_payload(
 
         pivot_dimension, pivot_dimension_label = _get_pivot_dimension(target_sheet, filters)
         pivot_col_query = (
-            "SELECT DISTINCT " + pivot_dimension + " FROM market_import_monthly "
-            + "WHERE " + where_clause + " AND " + pivot_dimension + " IS NOT NULL AND " + pivot_dimension + " != '' "
-            + "ORDER BY " + pivot_dimension
+            "SELECT DISTINCT "
+            + pivot_dimension
+            + " FROM market_import_monthly "
+            + "WHERE "
+            + where_clause
+            + " AND "
+            + pivot_dimension
+            + " IS NOT NULL AND "
+            + pivot_dimension
+            + " != '' "
+            + "ORDER BY "
+            + pivot_dimension
         )
         pivot_col_rows = conn.execute(pivot_col_query, params[:]).fetchall()
         pivot_columns: list[dict[str, str]] = [
@@ -309,13 +328,24 @@ def _build_history_sheet_payload(
         if limit is not None:
             date_query = (
                 "SELECT DISTINCT date FROM market_import_monthly "
-                + "WHERE " + where_clause + " ORDER BY " + sort_expr + " " + date_order + " LIMIT ? OFFSET ?"
+                + "WHERE "
+                + where_clause
+                + " ORDER BY "
+                + sort_expr
+                + " "
+                + date_order
+                + " LIMIT ? OFFSET ?"
             )
             date_rows = conn.execute(date_query, params[:] + [limit, offset]).fetchall()
         else:
             date_query = (
                 "SELECT DISTINCT date FROM market_import_monthly "
-                + "WHERE " + where_clause + " ORDER BY " + sort_expr + " " + date_order
+                + "WHERE "
+                + where_clause
+                + " ORDER BY "
+                + sort_expr
+                + " "
+                + date_order
             )
             date_rows = conn.execute(date_query, params[:]).fetchall()
         dates = [row[0] for row in date_rows]
@@ -324,11 +354,20 @@ def _build_history_sheet_payload(
         if dates:
             date_placeholders = ",".join("?" for _ in dates)
             pivot_query = (
-                "SELECT date, " + pivot_dimension + ", SUM(value) as value "
+                "SELECT date, "
+                + pivot_dimension
+                + ", SUM(value) as value "
                 + "FROM market_import_monthly "
-                + "WHERE " + where_clause + " AND date IN (" + date_placeholders + ") "
-                + "GROUP BY date, " + pivot_dimension + " "
-                + "ORDER BY date " + date_order
+                + "WHERE "
+                + where_clause
+                + " AND date IN ("
+                + date_placeholders
+                + ") "
+                + "GROUP BY date, "
+                + pivot_dimension
+                + " "
+                + "ORDER BY date "
+                + date_order
             )
             pivot_data = conn.execute(pivot_query, params[:] + dates).fetchall()
 

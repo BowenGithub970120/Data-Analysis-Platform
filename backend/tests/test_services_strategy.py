@@ -232,8 +232,12 @@ class TestStrategyServiceSingleton:
         from backend.src.apps.strategies.infrastructure.strategy_service import get_strategy_service
 
         with (
-            patch("backend.src.apps.strategies.infrastructure.strategy_service.get_strategy_repository") as mock_get_repo,
-            patch("backend.src.apps.strategies.infrastructure.strategy_service.get_strategy_version_repository") as mock_get_ver,
+            patch(
+                "backend.src.apps.strategies.infrastructure.strategy_service.get_strategy_repository"
+            ) as mock_get_repo,
+            patch(
+                "backend.src.apps.strategies.infrastructure.strategy_service.get_strategy_version_repository"
+            ) as mock_get_ver,
         ):
             mock_get_repo.return_value = MagicMock()
             mock_get_ver.return_value = MagicMock()

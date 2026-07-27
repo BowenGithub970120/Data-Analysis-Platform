@@ -82,6 +82,7 @@ class BlsScrapySpider(scrapy.Spider):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         from beef_crawler.proxy_config import get_proxy_for_spider
+
         proxy = get_proxy_for_spider(self.name)
         self._proxy_url = proxy.get("https") or proxy.get("http") if proxy else None
 

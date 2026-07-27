@@ -1,4 +1,4 @@
-﻿"""
+"""
 Tests for iam domain entities (ApiPerm, FieldPerm, Field, Permission)
 that were missing from the original test_entities.py.
 

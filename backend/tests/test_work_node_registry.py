@@ -1,4 +1,4 @@
-﻿"""
+"""
 测试 backend.src.apps.workflow.infrastructure.engine.work_node_registry — 工作节点注册装饰器
 """
 

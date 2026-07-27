@@ -17,27 +17,32 @@ from typing import Literal
 from backend.core.config import settings
 
 # 已知存放在 data/crawler/ 下的数据库文件名白名单
-_CRAWLER_DB_NAMES: frozenset[str] = frozenset({
-    "roujiaosuo_products.db",
-    "beeftochina_prices.db",
-    "mooket_products.db",
-    "wechat_miniapp.db",
-    "wechat_oa.db",
-    "beef_cattle_articles.db",
-})
+_CRAWLER_DB_NAMES: frozenset[str] = frozenset(
+    {
+        "roujiaosuo_products.db",
+        "beeftochina_prices.db",
+        "mooket_products.db",
+        "wechat_miniapp.db",
+        "wechat_oa.db",
+        "beef_cattle_articles.db",
+    }
+)
 
 # 已知存放在 data/crawler/ 下的非数据库文件名白名单
-_CRAWLER_FILE_NAMES: frozenset[str] = frozenset({
-    "mooket_auth.json",
-    "mooket_qrcode_status.json",
-})
+_CRAWLER_FILE_NAMES: frozenset[str] = frozenset(
+    {
+        "mooket_auth.json",
+        "mooket_qrcode_status.json",
+    }
+)
 
 # 已知存放在 database/data/ 下的文件白名单（已废弃，过渡期保留空集）
-_DATABASE_DATA_NAMES: frozenset[str] = frozenset({
-})
+_DATABASE_DATA_NAMES: frozenset[str] = frozenset({})
 
 
-def get_db_path(db_filename: str, is_cache: bool = False, db_dir: Literal["app", "crawler", "database", "auto"] = "auto") -> str:
+def get_db_path(
+    db_filename: str, is_cache: bool = False, db_dir: Literal["app", "crawler", "database", "auto"] = "auto"
+) -> str:
     """
     获取数据库文件的统一路径（绝对路径）。
 

@@ -1,4 +1,4 @@
-﻿"""
+"""
 Alphalens 因子分析引擎（融合层）
 ================================
 将 Quantopian Alphalens 库封装为 JSON-in-JSON-out 服务。

@@ -1,4 +1,4 @@
-﻿"""
+"""
 因子分析节点
 
 调用 factor_engine.analysis.FactorAnalyzer 执行完整因子分析:

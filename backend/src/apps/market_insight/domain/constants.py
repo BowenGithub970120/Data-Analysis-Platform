@@ -16,12 +16,12 @@ import pandas as pd
 # ── 国家配置（唯一真相来源，所有模块从这里引用）──
 # 新增国家只需在这里加一行，所有下游模块自动生效。
 COUNTRY_CONFIG: dict[str, dict[str, str]] = {
-    "brazil":       {"label": "巴西",       "label_en": "Brazil"},
-    "argentina":    {"label": "阿根廷",     "label_en": "Argentina"},
-    "uruguay":      {"label": "乌拉圭",     "label_en": "Uruguay"},
-    "australia":    {"label": "澳大利亚",   "label_en": "Australia"},
-    "new_zealand":  {"label": "新西兰",     "label_en": "New Zealand"},
-    "usa":          {"label": "美国",       "label_en": "USA"},
+    "brazil": {"label": "巴西", "label_en": "Brazil"},
+    "argentina": {"label": "阿根廷", "label_en": "Argentina"},
+    "uruguay": {"label": "乌拉圭", "label_en": "Uruguay"},
+    "australia": {"label": "澳大利亚", "label_en": "Australia"},
+    "new_zealand": {"label": "新西兰", "label_en": "New Zealand"},
+    "usa": {"label": "美国", "label_en": "USA"},
     "other_countries": {"label": "其他国家", "label_en": "Other Countries"},
 }
 # 仅含实体国家（不含 other_countries），用于6国求和等场景

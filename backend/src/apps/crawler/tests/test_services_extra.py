@@ -1,4 +1,4 @@
-﻿"""Tests for crawler domain services (ArticleFilterService, CrawlTaskService, DataSourceService only)."""
+"""Tests for crawler domain services (ArticleFilterService, CrawlTaskService, DataSourceService only)."""
 
 import base64
 import contextlib

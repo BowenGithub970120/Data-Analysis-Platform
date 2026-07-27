@@ -1,4 +1,4 @@
-﻿"""
+"""
 BacktraderAdapter — BacktestRunner 适配器
 ==========================================
 

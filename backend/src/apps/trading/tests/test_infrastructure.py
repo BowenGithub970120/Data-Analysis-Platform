@@ -1094,9 +1094,7 @@ class TestGetPositions:
         mock_db.query.return_value = mock_query
 
         mock_pm = MagicMock()
-        mock_pm.list_positions.return_value = [
-            {"symbol": "000001.SZ", "quantity": 100, "avg_cost": 10.0}
-        ]
+        mock_pm.list_positions.return_value = [{"symbol": "000001.SZ", "quantity": 100, "avg_cost": 10.0}]
 
         engine_tuple = (MagicMock(), MagicMock(), mock_pm)
 

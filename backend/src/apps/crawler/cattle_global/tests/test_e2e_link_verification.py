@@ -831,6 +831,7 @@ class TestIntegrationLink:
         finally:
             # 手动清理临时目录，忽略 WAL/SHM 文件锁定导致的清理失败
             import gc
+
             gc.collect()  # 确保所有 sqlite 连接句柄被释放
             try:
                 shutil.rmtree(tmpdir, ignore_errors=True)

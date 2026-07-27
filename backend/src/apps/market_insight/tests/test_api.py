@@ -110,8 +110,10 @@ class TestTransformSheetAnalysis:
         }
         # 需要 Path.exists 返回 True 才能跳过提前返回，
         # 然后让 pd.read_excel 抛异常使控制流到达 segments 转换逻辑
-        with patch("backend.routers.market.market_insight_router.Path") as mock_path, \
-             patch("backend.routers.market.market_insight_router.pd.read_excel", side_effect=Exception("mock error")):
+        with (
+            patch("backend.routers.market.market_insight_router.Path") as mock_path,
+            patch("backend.routers.market.market_insight_router.pd.read_excel", side_effect=Exception("mock error")),
+        ):
             mock_path.return_value.exists.return_value = True
             result = _transform_sheet_analysis(analysis, mock_service, excel_path="/mock/path.xlsx")
         assert result["segments"] == []

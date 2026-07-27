@@ -1,4 +1,4 @@
-﻿"""
+"""
 测试 backend.src.apps.strategies.infrastructure.factor_engine.operators.level1_apply — Level 1 应用算子
 """
 

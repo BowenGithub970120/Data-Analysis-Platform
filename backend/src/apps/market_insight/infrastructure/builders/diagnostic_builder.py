@@ -296,7 +296,7 @@ def build_model_diagnostics(
             bootstrap_upper = [float(v) for v in (_bs.get("upper_band") or [])]
             bootstrap_confidence = float(_bs.get("confidence_level") or 0.95)
             bootstrap_n_iterations = int(_bs.get("n_iterations") or 100)
-    except Exception:# Bootstrap 失败不阻塞整体诊断；返回空数组，图表层 isEmpty 检测后显示占位
+    except Exception:  # Bootstrap 失败不阻塞整体诊断；返回空数组，图表层 isEmpty 检测后显示占位
         logger.exception("Unexpected error in diagnostic_builder")
 
         logger.exception("build_model_diagnostics: bootstrap 失败 model=%s", total_model.model_name)

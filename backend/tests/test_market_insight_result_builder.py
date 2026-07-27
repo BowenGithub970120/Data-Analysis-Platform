@@ -1,4 +1,4 @@
-﻿"""测试 market_insight/result_builder.py
+"""测试 market_insight/result_builder.py
 
 覆盖结果构建、格式转换、预测区间/情景/版本等所有公开函数。
 """
@@ -349,7 +349,9 @@ class TestCalcConfidenceLevel(unittest.TestCase):
         self.assertEqual(calc_confidence_level(model), "低可信")
 
 
-@pytest.mark.skip(reason="函数 build_forecast_interval 已重构为 _result_assembler._build_forecast_interval（内部函数，签名不兼容）")
+@pytest.mark.skip(
+    reason="函数 build_forecast_interval 已重构为 _result_assembler._build_forecast_interval（内部函数，签名不兼容）"
+)
 class TestBuildForecastInterval(unittest.TestCase):
     def test_basic(self):
         from backend.src.apps.market_insight.application.services.result_builder import build_forecast_interval
@@ -410,7 +412,9 @@ class TestBuildSavedVersionList(unittest.TestCase):
 
         version = {"version_id": "v1", "version_label": "v1"}
         config = _default_runtime()
-        with patch("backend.src.apps.market_insight.infrastructure.builders.version_builder.load_forecast_versions") as mock:
+        with patch(
+            "backend.src.apps.market_insight.infrastructure.builders.version_builder.load_forecast_versions"
+        ) as mock:
             mock.return_value = [{"version_id": "v0", "version_label": "v0"}]
             result = build_saved_version_list(version, config)
             self.assertEqual(result[0]["version_id"], "v1")

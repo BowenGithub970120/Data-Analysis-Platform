@@ -1,4 +1,4 @@
-﻿"""
+"""
 测试 backend.src.apps.strategies.infrastructure.factor_engine.generate.ast_sandbox — AST 安全沙箱
 """
 

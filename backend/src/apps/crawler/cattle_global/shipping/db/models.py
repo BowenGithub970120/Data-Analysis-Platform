@@ -34,27 +34,15 @@ class ShippingRouteORM(Base):
     route_code: Mapped[str] = mapped_column(
         String(50), unique=True, index=True, nullable=False, comment="航线编码（唯一标识）"
     )
-    route_name: Mapped[str] = mapped_column(
-        String(100), nullable=False, comment="航线名称"
-    )
+    route_name: Mapped[str] = mapped_column(String(100), nullable=False, comment="航线名称")
     source: Mapped[str] = mapped_column(
         String(20), index=True, nullable=False, comment="数据来源: CICFI/XSIC/FBX/WCI/SEARATES/BDI"
     )
-    origin_region: Mapped[str] = mapped_column(
-        String(50), nullable=False, comment="起运地区"
-    )
-    origin_countries: Mapped[str] = mapped_column(
-        String(500), nullable=False, comment="起运国家列表（JSON数组字符串）"
-    )
-    destination: Mapped[str] = mapped_column(
-        String(50), nullable=False, comment="目的港/目的地"
-    )
-    unit: Mapped[str] = mapped_column(
-        String(30), nullable=False, comment="运价单位（如 USD/FEU, USD/tonne）"
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False, comment="创建时间"
-    )
+    origin_region: Mapped[str] = mapped_column(String(50), nullable=False, comment="起运地区")
+    origin_countries: Mapped[str] = mapped_column(String(500), nullable=False, comment="起运国家列表（JSON数组字符串）")
+    destination: Mapped[str] = mapped_column(String(50), nullable=False, comment="目的港/目的地")
+    unit: Mapped[str] = mapped_column(String(30), nullable=False, comment="运价单位（如 USD/FEU, USD/tonne）")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False, comment="创建时间")
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False, comment="更新时间"
     )
@@ -96,9 +84,7 @@ class ShippingPriceORM(Base):
 
     __tablename__ = "shipping_prices"
 
-    __table_args__ = (
-        UniqueConstraint("route_id", "price_date", name="uq_route_price_date"),
-    )
+    __table_args__ = (UniqueConstraint("route_id", "price_date", name="uq_route_price_date"),)
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True, comment="主键ID")
     route_id: Mapped[int] = mapped_column(
@@ -107,21 +93,11 @@ class ShippingPriceORM(Base):
         nullable=False,
         comment="关联航线ID",
     )
-    price_date: Mapped[date] = mapped_column(
-        Date, index=True, nullable=False, comment="运价日期"
-    )
-    index_value: Mapped[float] = mapped_column(
-        Float, nullable=False, comment="运价指数值"
-    )
-    prev_value: Mapped[float | None] = mapped_column(
-        Float, nullable=True, comment="前一期运价指数值"
-    )
-    change_pct: Mapped[float | None] = mapped_column(
-        Float, nullable=True, comment="变化百分比（如 2.5 表示 +2.5%）"
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False, comment="创建时间"
-    )
+    price_date: Mapped[date] = mapped_column(Date, index=True, nullable=False, comment="运价日期")
+    index_value: Mapped[float] = mapped_column(Float, nullable=False, comment="运价指数值")
+    prev_value: Mapped[float | None] = mapped_column(Float, nullable=True, comment="前一期运价指数值")
+    change_pct: Mapped[float | None] = mapped_column(Float, nullable=True, comment="变化百分比（如 2.5 表示 +2.5%）")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False, comment="创建时间")
 
     def to_dict(self) -> dict:
         """将 ORM 模型转换为字典，供 API 响应使用。"""
@@ -159,18 +135,10 @@ class ShippingCrawlLogORM(Base):
     source: Mapped[str] = mapped_column(
         String(20), index=True, nullable=False, comment="采集来源: CICFI/XSIC/FBX/WCI/SEARATES/BDI"
     )
-    status: Mapped[str] = mapped_column(
-        String(20), nullable=False, comment="采集状态: SUCCESS/PARTIAL/FAILED"
-    )
-    records_count: Mapped[int] = mapped_column(
-        Integer, default=0, nullable=False, comment="采集记录数"
-    )
-    error_message: Mapped[str | None] = mapped_column(
-        Text, nullable=True, comment="错误信息（失败时填充）"
-    )
-    crawled_at: Mapped[datetime] = mapped_column(
-        DateTime, nullable=False, comment="采集执行时间"
-    )
+    status: Mapped[str] = mapped_column(String(20), nullable=False, comment="采集状态: SUCCESS/PARTIAL/FAILED")
+    records_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False, comment="采集记录数")
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True, comment="错误信息（失败时填充）")
+    crawled_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, comment="采集执行时间")
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=datetime.utcnow, nullable=False, comment="记录创建时间"
     )
@@ -211,41 +179,21 @@ class ScfisFuturesORM(Base):
 
     __tablename__ = "scfis_futures"
 
-    __table_args__ = (
-        UniqueConstraint("trade_date", "contract_type", name="uq_scfis_date_type"),
-    )
+    __table_args__ = (UniqueConstraint("trade_date", "contract_type", name="uq_scfis_date_type"),)
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True, comment="主键ID")
-    trade_date: Mapped[date] = mapped_column(
-        Date, index=True, nullable=False, comment="交易日期"
-    )
-    open: Mapped[float] = mapped_column(
-        Float, nullable=False, default=0.0, comment="开盘价"
-    )
-    high: Mapped[float] = mapped_column(
-        Float, nullable=False, default=0.0, comment="最高价"
-    )
-    low: Mapped[float] = mapped_column(
-        Float, nullable=False, default=0.0, comment="最低价"
-    )
-    close: Mapped[float] = mapped_column(
-        Float, nullable=False, comment="收盘价"
-    )
-    settle: Mapped[float | None] = mapped_column(
-        Float, nullable=True, comment="结算价"
-    )
-    volume: Mapped[int] = mapped_column(
-        Integer, default=0, nullable=False, comment="成交量（手）"
-    )
-    open_interest: Mapped[int] = mapped_column(
-        Integer, default=0, nullable=False, comment="持仓量（手）"
-    )
+    trade_date: Mapped[date] = mapped_column(Date, index=True, nullable=False, comment="交易日期")
+    open: Mapped[float] = mapped_column(Float, nullable=False, default=0.0, comment="开盘价")
+    high: Mapped[float] = mapped_column(Float, nullable=False, default=0.0, comment="最高价")
+    low: Mapped[float] = mapped_column(Float, nullable=False, default=0.0, comment="最低价")
+    close: Mapped[float] = mapped_column(Float, nullable=False, comment="收盘价")
+    settle: Mapped[float | None] = mapped_column(Float, nullable=True, comment="结算价")
+    volume: Mapped[int] = mapped_column(Integer, default=0, nullable=False, comment="成交量（手）")
+    open_interest: Mapped[int] = mapped_column(Integer, default=0, nullable=False, comment="持仓量（手）")
     contract_type: Mapped[str] = mapped_column(
         String(20), default="active", nullable=False, comment="合约类型: active(活跃)/continuous(连续)"
     )
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False, comment="创建时间"
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False, comment="创建时间")
 
     def to_dict(self) -> dict:
         """将 ORM 模型转换为字典，供 API 响应使用。"""

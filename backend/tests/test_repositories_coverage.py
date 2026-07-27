@@ -401,16 +401,31 @@ class TestBreakEvenRepository:
         from backend.repositories.break_even_repository import BreakEvenRepository
 
         mock_row = {
-            "id": "s1", "name": "方案A", "description": "测试", "user_id": "u1",
-            "advance_payment_days": 270, "final_payment_days": 180, "tax_days": 160,
-            "storage_days": 180, "customs_storage_profit": 0, "dividend_ratio": 0.3,
-            "joint_venture_rate": 0.045, "entrusted_rate": 0.035,
-            "joint_margin_ratio": 0.1, "entrusted_margin_ratio": 0.2,
-            "supplier_advance_ratio": 0.6, "tax_rate": 0.2208,
-            "unit_price": 50000, "quantity": 28, "storage_unit_cost": 2.1,
-            "customs_fee": 5500, "other_fees": 0, "daily_interest_rate": 0.000164,
+            "id": "s1",
+            "name": "方案A",
+            "description": "测试",
+            "user_id": "u1",
+            "advance_payment_days": 270,
+            "final_payment_days": 180,
+            "tax_days": 160,
+            "storage_days": 180,
+            "customs_storage_profit": 0,
+            "dividend_ratio": 0.3,
+            "joint_venture_rate": 0.045,
+            "entrusted_rate": 0.035,
+            "joint_margin_ratio": 0.1,
+            "entrusted_margin_ratio": 0.2,
+            "supplier_advance_ratio": 0.6,
+            "tax_rate": 0.2208,
+            "unit_price": 50000,
+            "quantity": 28,
+            "storage_unit_cost": 2.1,
+            "customs_fee": 5500,
+            "other_fees": 0,
+            "daily_interest_rate": 0.000164,
             "calculated_results": json.dumps({"profit": 1000}),
-            "created_at": "2024-01-01", "updated_at": "2024-01-01",
+            "created_at": "2024-01-01",
+            "updated_at": "2024-01-01",
         }
         mock_conn, mock_cursor = _make_mock_sqlite_conn()
         mock_cursor.fetchall.return_value = [mock_row]
@@ -449,16 +464,31 @@ class TestBreakEvenRepository:
         # create_scenario 使用 cursor = conn.cursor() 模式，然后 cursor.execute()
         # get_scenario 回读时也使用 cursor.execute() + cursor.fetchone()
         mock_row = {
-            "id": "s1", "name": "新方案", "description": "", "user_id": "u1",
-            "advance_payment_days": 270, "final_payment_days": 180, "tax_days": 160,
-            "storage_days": 180, "customs_storage_profit": 0, "dividend_ratio": 0.3,
-            "joint_venture_rate": 0.045, "entrusted_rate": 0.035,
-            "joint_margin_ratio": 0.1, "entrusted_margin_ratio": 0.2,
-            "supplier_advance_ratio": 0.6, "tax_rate": 0.2208,
-            "unit_price": 50000, "quantity": 28, "storage_unit_cost": 2.1,
-            "customs_fee": 5500, "other_fees": 0, "daily_interest_rate": 0.000164,
+            "id": "s1",
+            "name": "新方案",
+            "description": "",
+            "user_id": "u1",
+            "advance_payment_days": 270,
+            "final_payment_days": 180,
+            "tax_days": 160,
+            "storage_days": 180,
+            "customs_storage_profit": 0,
+            "dividend_ratio": 0.3,
+            "joint_venture_rate": 0.045,
+            "entrusted_rate": 0.035,
+            "joint_margin_ratio": 0.1,
+            "entrusted_margin_ratio": 0.2,
+            "supplier_advance_ratio": 0.6,
+            "tax_rate": 0.2208,
+            "unit_price": 50000,
+            "quantity": 28,
+            "storage_unit_cost": 2.1,
+            "customs_fee": 5500,
+            "other_fees": 0,
+            "daily_interest_rate": 0.000164,
             "calculated_results": json.dumps({"profit": 500}),
-            "created_at": "2024-01-01", "updated_at": "2024-01-01",
+            "created_at": "2024-01-01",
+            "updated_at": "2024-01-01",
         }
         # get_scenario 回读时 fetchone 返回 mock_row
         mock_cursor.fetchone.return_value = mock_row
@@ -531,9 +561,13 @@ class TestLogsRepository:
         from backend.repositories.logs_repository import LogsRepository
 
         mock_row = {
-            "id": "log-1", "user_email": "test@test.com", "user_name": "测试",
-            "operation_module": "user", "operation_type": "create",
-            "operation_desc": "创建用户", "created_at": "2024-01-01",
+            "id": "log-1",
+            "user_email": "test@test.com",
+            "user_name": "测试",
+            "operation_module": "user",
+            "operation_type": "create",
+            "operation_desc": "创建用户",
+            "created_at": "2024-01-01",
         }
         mock_conn, mock_cursor = _make_mock_sqlite_conn()
         mock_cursor.fetchone.return_value = [5]
@@ -557,13 +591,15 @@ class TestLogsRepository:
         mock_db_conn.return_value = mock_conn
 
         repo = LogsRepository()
-        result = repo.create_operation_log({
-            "user_email": "test@test.com",
-            "user_name": "测试",
-            "module": "user",
-            "operation_type": "create",
-            "operation_desc": "创建用户",
-        })
+        result = repo.create_operation_log(
+            {
+                "user_email": "test@test.com",
+                "user_name": "测试",
+                "module": "user",
+                "operation_type": "create",
+                "operation_desc": "创建用户",
+            }
+        )
 
         assert isinstance(result, str)
         assert len(result) > 0
@@ -597,12 +633,14 @@ class TestLogsRepository:
         mock_db_conn.return_value = mock_conn
 
         repo = LogsRepository()
-        result = repo.create_system_log({
-            "log_level": "ERROR",
-            "log_type": "system",
-            "module": "auth",
-            "message": "登录失败",
-        })
+        result = repo.create_system_log(
+            {
+                "log_level": "ERROR",
+                "log_type": "system",
+                "module": "auth",
+                "message": "登录失败",
+            }
+        )
 
         assert isinstance(result, str)
         sql_arg = mock_conn.execute.call_args[0][0]
@@ -675,9 +713,13 @@ class TestProfitRepository:
         from backend.repositories.profit_repository import ProfitRepository
 
         mock_row = {
-            "id": 1, "user_id": "u1", "user_email": "test@test.com",
-            "user_name": "测试", "business_data": json.dumps({"revenue": 10000}),
-            "create_time": "2024-01-01", "update_time": "2024-01-01",
+            "id": 1,
+            "user_id": "u1",
+            "user_email": "test@test.com",
+            "user_name": "测试",
+            "business_data": json.dumps({"revenue": 10000}),
+            "create_time": "2024-01-01",
+            "update_time": "2024-01-01",
         }
         mock_conn, mock_cursor = _make_mock_sqlite_conn()
         mock_cursor.fetchone.return_value = [3]
@@ -859,8 +901,13 @@ class TestStrategyRepository:
 
         repo = StrategyRepository()
         result = repo.create_strategy(
-            mock_db, "u1", "均线策略", description="测试", code="ma_cross",
-            params={"fast": 5, "slow": 20}, asset_class="stock",
+            mock_db,
+            "u1",
+            "均线策略",
+            description="测试",
+            code="ma_cross",
+            params={"fast": 5, "slow": 20},
+            asset_class="stock",
         )
 
         assert result.name == "均线策略"
@@ -881,7 +928,10 @@ class TestStrategyRepository:
 
         repo = StrategyRepository()
         result = repo.update_strategy(
-            mock_db, mock_strategy, name="新名称", status="active",
+            mock_db,
+            mock_strategy,
+            name="新名称",
+            status="active",
         )
 
         assert result is mock_strategy

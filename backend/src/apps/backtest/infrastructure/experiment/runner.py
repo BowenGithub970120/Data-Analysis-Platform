@@ -1,4 +1,4 @@
-﻿"""
+"""
 Experiment runner service.
 
 Adapted from QuantDinger — import paths changed, user_id is str UUID,

@@ -1787,7 +1787,9 @@ class TestFactorServiceExtended:
     def test_run_real_factor_series_no_prices_factors(self):
         from backend.src.apps.strategies.infrastructure.factor.analysis import run_real_factor_series
 
-        with patch("backend.src.apps.strategies.infrastructure.factor.analysis.get_factor_engine_and_api") as mock_engine:
+        with patch(
+            "backend.src.apps.strategies.infrastructure.factor.analysis.get_factor_engine_and_api"
+        ) as mock_engine:
             engine = MagicMock()
             engine.get_kline_data.return_value = pd.DataFrame()
             mock_engine.return_value = engine
@@ -1798,7 +1800,9 @@ class TestFactorServiceExtended:
     def test_run_real_factor_series_empty_prices_after_processing(self):
         from backend.src.apps.strategies.infrastructure.factor.analysis import run_real_factor_series
 
-        with patch("backend.src.apps.strategies.infrastructure.factor.analysis.get_factor_engine_and_api") as mock_engine:
+        with patch(
+            "backend.src.apps.strategies.infrastructure.factor.analysis.get_factor_engine_and_api"
+        ) as mock_engine:
             engine = MagicMock()
             # Return data with empty close values
             engine.get_kline_data.return_value = pd.DataFrame({"date": ["2024-01-01"], "close": [None]})
@@ -1811,7 +1815,9 @@ class TestFactorServiceExtended:
     def test_run_real_factor_series_with_success(self):
         from backend.src.apps.strategies.infrastructure.factor.analysis import run_real_factor_series
 
-        with patch("backend.src.apps.strategies.infrastructure.factor.analysis.get_factor_engine_and_api") as mock_engine:
+        with patch(
+            "backend.src.apps.strategies.infrastructure.factor.analysis.get_factor_engine_and_api"
+        ) as mock_engine:
             engine = MagicMock()
             df = pd.DataFrame({"date": ["2024-01-01", "2024-01-02"], "close": [10.0, 11.0]})
             engine.get_kline_data.return_value = df
@@ -1827,7 +1833,9 @@ class TestFactorServiceExtended:
     def test_run_real_factor_series_strips_spaces(self):
         from backend.src.apps.strategies.infrastructure.factor.analysis import run_real_factor_series
 
-        with patch("backend.src.apps.strategies.infrastructure.factor.analysis.get_factor_engine_and_api") as mock_engine:
+        with patch(
+            "backend.src.apps.strategies.infrastructure.factor.analysis.get_factor_engine_and_api"
+        ) as mock_engine:
             engine = MagicMock()
             df = pd.DataFrame({"date": ["2024-01-01", "2024-01-02"], "close": [10.0, 11.0]})
             engine.get_kline_data.return_value = df

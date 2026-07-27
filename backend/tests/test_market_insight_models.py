@@ -1,4 +1,4 @@
-﻿"""测试 market_insight 模型注册器 + 桥接层
+"""测试 market_insight 模型注册器 + 桥接层
 
 所有模型实现已迁移到 insight_models/ 目录，由 InsightRegistry 管理。
 本测试通过注册器构造模型实例并验证 backtest / forecast 行为。

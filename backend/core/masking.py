@@ -84,9 +84,7 @@ def mask_name(name: str) -> str:
     # 英文名处理
     if re.match(r"^[A-Za-z\s]+$", name):
         parts = name.split()
-        masked_parts = [
-            (p[0] + "***") if len(p) > 1 else p for p in parts
-        ]
+        masked_parts = [(p[0] + "***") if len(p) > 1 else p for p in parts]
         return " ".join(masked_parts)
 
     # 中文名处理
@@ -147,6 +145,4 @@ def hash_email(email: str) -> str:
     """
     if not email:
         return ""
-    return hashlib.sha256(
-        (email.strip().lower() + _EMAIL_HASH_SALT).encode()
-    ).hexdigest()
+    return hashlib.sha256((email.strip().lower() + _EMAIL_HASH_SALT).encode()).hexdigest()

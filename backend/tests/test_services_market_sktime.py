@@ -62,7 +62,9 @@ class TestMarketSktimeService:
 
         service = MarketSktimeService()
 
-        with patch("backend.src.apps.market_data.infrastructure.market_sktime_service.get_forecast_service") as mock_get:
+        with patch(
+            "backend.src.apps.market_data.infrastructure.market_sktime_service.get_forecast_service"
+        ) as mock_get:
             mock_forecast = MagicMock()
             mock_forecast.train_model.return_value = {"model_id": "test"}
             mock_get.return_value = mock_forecast
@@ -122,7 +124,9 @@ class TestMarketSktimeService:
 
         service = MarketSktimeService()
 
-        with patch("backend.src.apps.market_data.infrastructure.market_sktime_service.get_template_service") as mock_get:
+        with patch(
+            "backend.src.apps.market_data.infrastructure.market_sktime_service.get_template_service"
+        ) as mock_get:
             mock_template = MagicMock()
             mock_template.list_templates.return_value = []
             mock_get.return_value = mock_template
@@ -137,7 +141,9 @@ class TestMarketSktimeService:
 
         service = MarketSktimeService()
 
-        with patch("backend.src.apps.market_data.infrastructure.market_sktime_service.get_recommend_service") as mock_get:
+        with patch(
+            "backend.src.apps.market_data.infrastructure.market_sktime_service.get_recommend_service"
+        ) as mock_get:
             mock_recommend = MagicMock()
             mock_recommend.get_overview.return_value = {"overview": {}}
             mock_get.return_value = mock_recommend
@@ -167,7 +173,9 @@ class TestMarketSktimeService:
 
         service = MarketSktimeService()
 
-        with patch("backend.src.apps.market_data.infrastructure.market_sktime_service.get_backtest_service") as mock_get:
+        with patch(
+            "backend.src.apps.market_data.infrastructure.market_sktime_service.get_backtest_service"
+        ) as mock_get:
             mock_backtest = MagicMock()
             mock_backtest.run_backtest.return_value = {"result": {}}
             mock_get.return_value = mock_backtest

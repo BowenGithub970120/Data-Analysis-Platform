@@ -1,4 +1,4 @@
-﻿"""
+"""
 测试 chart_serializer — serialize_ic_density scipy 回退路径和边缘情况
 """
 

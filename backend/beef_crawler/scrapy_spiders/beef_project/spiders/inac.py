@@ -129,7 +129,10 @@ class InacScrapySpider(BeefBaseMixin, scrapy.Spider):
             full_url = href if href.startswith("http") else urljoin(BASE_URL, href)
             text = a.get_text(strip=True).lower()
             # 匹配月份页面：文本含月份名+年份
-            if re.search(r"(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\s+\d{4}", text):
+            if re.search(
+                r"(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\s+\d{4}",
+                text,
+            ):
                 month_links.append((full_url, category))
         if not month_links:
             return
@@ -169,7 +172,11 @@ class InacScrapySpider(BeefBaseMixin, scrapy.Spider):
                 continue
 
             # 跳过非文章链接（年份/月份/存档页）
-            if re.search(r"^\d{4}$", title) or re.search(r"(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\s+\d{4}", title, re.I):
+            if re.search(r"^\d{4}$", title) or re.search(
+                r"(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\s+\d{4}",
+                title,
+                re.I,
+            ):
                 continue
             if "archivo" in title.lower():
                 continue

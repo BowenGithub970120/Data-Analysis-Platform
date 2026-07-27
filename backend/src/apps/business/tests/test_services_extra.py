@@ -1,4 +1,4 @@
-﻿"""Tests for business domain services (BreakEvenCalculationService)."""
+"""Tests for business domain services (BreakEvenCalculationService)."""
 
 import base64
 import contextlib

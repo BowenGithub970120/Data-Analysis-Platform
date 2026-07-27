@@ -134,7 +134,9 @@ class TestPerformanceServiceMethods:
             ],
         )
 
-        with patch("backend.src.apps.backtest.infrastructure.pyfolio_integration.compute_performance_report") as mock_report:
+        with patch(
+            "backend.src.apps.backtest.infrastructure.pyfolio_integration.compute_performance_report"
+        ) as mock_report:
             mock_report.return_value = {"summary": {"total_return": 0.02}}
             result = service.compute_report(body)
             assert "summary" in result
@@ -167,7 +169,9 @@ class TestPerformanceServiceMethods:
             window=20,
         )
 
-        with patch("backend.src.apps.backtest.infrastructure.pyfolio_integration.compute_rolling_metrics") as mock_metrics:
+        with patch(
+            "backend.src.apps.backtest.infrastructure.pyfolio_integration.compute_rolling_metrics"
+        ) as mock_metrics:
             mock_metrics.return_value = {"rolling_sharpe": 1.5}
             result = service.compute_rolling(body)
             assert "rolling_sharpe" in result
@@ -200,7 +204,9 @@ class TestPerformanceServiceMethods:
             rolling_window=20,
         )
 
-        with patch("backend.src.apps.backtest.infrastructure.pyfolio_integration.compute_factor_exposure") as mock_exposure:
+        with patch(
+            "backend.src.apps.backtest.infrastructure.pyfolio_integration.compute_factor_exposure"
+        ) as mock_exposure:
             mock_exposure.return_value = {"factor_exposures": {}}
             result = service.compute_factor_exposure(body)
             assert "factor_exposures" in result or isinstance(result, dict)
@@ -218,7 +224,9 @@ class TestPerformanceServiceMethods:
             initial_capital=100000.0,
         )
 
-        with patch("backend.src.apps.backtest.infrastructure.pyfolio_integration.compute_capacity_analysis") as mock_capacity:
+        with patch(
+            "backend.src.apps.backtest.infrastructure.pyfolio_integration.compute_capacity_analysis"
+        ) as mock_capacity:
             mock_capacity.return_value = {"capacity": 1000000, "absorption": 0.8}
             result = service.compute_capacity(body)
             assert "capacity" in result
@@ -247,7 +255,9 @@ class TestPerformanceServiceMethods:
             ],
         )
 
-        with patch("backend.src.apps.backtest.infrastructure.pyfolio_integration.compute_round_trip_analysis") as mock_round_trip:
+        with patch(
+            "backend.src.apps.backtest.infrastructure.pyfolio_integration.compute_round_trip_analysis"
+        ) as mock_round_trip:
             mock_round_trip.return_value = {"round_trips": []}
             result = service.compute_round_trip(body)
             assert "round_trips" in result or isinstance(result, dict)
@@ -279,7 +289,9 @@ class TestPerformanceServiceMethods:
             initial_capital=100000.0,
         )
 
-        with patch("backend.src.apps.backtest.infrastructure.pyfolio_integration.compute_attribution_analysis") as mock_attr:
+        with patch(
+            "backend.src.apps.backtest.infrastructure.pyfolio_integration.compute_attribution_analysis"
+        ) as mock_attr:
             mock_attr.return_value = {"attribution": {}}
             result = service.compute_attribution(body)
             assert "attribution" in result or isinstance(result, dict)

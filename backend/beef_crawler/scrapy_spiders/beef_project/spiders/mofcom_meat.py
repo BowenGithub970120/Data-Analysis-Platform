@@ -72,6 +72,7 @@ class MofcomMeatScrapySpider(BeefBaseMixin, scrapy.Spider):
     def start_requests(self):
         # 构建首请求 URL（带查询参数）
         from urllib.parse import urlencode
+
         first_url = f"{API_URL}?{urlencode(API_PARAMS)}"
         yield scrapy.Request(
             first_url,

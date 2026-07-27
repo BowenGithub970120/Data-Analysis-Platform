@@ -1,4 +1,4 @@
-﻿# name: alpha004
+# name: alpha004
 # label: Alpha#4 - 振幅
 # category: 波动
 # description: 高低价振幅相对收盘价的比例

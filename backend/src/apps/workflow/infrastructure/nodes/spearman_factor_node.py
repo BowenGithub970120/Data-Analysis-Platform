@@ -1,4 +1,4 @@
-﻿"""
+"""
 Spearman因子构建节点
 
 移植自 panda_plugins/internal/spearman_factor_build_node.py

@@ -1,4 +1,4 @@
-﻿# name: momentum_5d
+# name: momentum_5d
 # label: 5日动量
 # category: momentum
 # description: 5日价格动量因子，反映中期价格变化趋势

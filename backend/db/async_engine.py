@@ -248,6 +248,7 @@ async def get_async_db(db_name: str = "") -> AsyncGenerator[AsyncSession, None]:
 
         # 确保路径是 Path 对象
         from pathlib import Path as _Path
+
         db_path_str = str(db_path) if isinstance(db_path, _Path) else db_path
         db_path_obj = _Path(db_path_str)
         db_path_obj.parent.mkdir(parents=True, exist_ok=True)

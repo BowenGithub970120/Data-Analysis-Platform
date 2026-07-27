@@ -513,7 +513,9 @@ class TestSktimeAnalyzeService(unittest.TestCase):
 
     def test_set_task_state_updates_existing(self):
         fake_task = {"task_id": "tk1", "status": "running", "progress": 50, "result": None, "error": None}
-        with patch("backend.src.apps.market_data.infrastructure.market_sktime.analyze.TASK_REGISTRY", {"tk1": dict(fake_task)}):
+        with patch(
+            "backend.src.apps.market_data.infrastructure.market_sktime.analyze.TASK_REGISTRY", {"tk1": dict(fake_task)}
+        ):
             self.service._set_task_state("tk1", status="success", progress=100, result={"ok": True})
             from backend.src.apps.market_data.infrastructure.market_sktime.analyze import TASK_REGISTRY
 
@@ -804,7 +806,10 @@ class TestSktimeResultService(unittest.TestCase):
 
     # -- get_result --
 
-    @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.TASK_REGISTRY", {"r1": {"result": {"key": "val"}}})
+    @patch(
+        "backend.src.apps.market_data.infrastructure.market_sktime.result.TASK_REGISTRY",
+        {"r1": {"result": {"key": "val"}}},
+    )
     @patch("backend.src.apps.market_data.infrastructure.market_sktime.result.store")
     def test_get_result_from_task_registry(self, mock_store):
         svc = self._make_svc(mock_store)

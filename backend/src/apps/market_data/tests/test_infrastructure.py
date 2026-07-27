@@ -332,15 +332,31 @@ class TestProxyErrorDetection:
 
     def test_proxy_env_summary_no_env(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """无代理环境变量。"""
-        for key in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
-                     "http_proxy", "https_proxy", "all_proxy", "no_proxy"):
+        for key in (
+            "HTTP_PROXY",
+            "HTTPS_PROXY",
+            "ALL_PROXY",
+            "NO_PROXY",
+            "http_proxy",
+            "https_proxy",
+            "all_proxy",
+            "no_proxy",
+        ):
             monkeypatch.delenv(key, raising=False)
         assert _proxy_env_summary() == "no-proxy-env"
 
     def test_proxy_env_summary_with_env(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """有代理环境变量。"""
-        for key in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
-                     "http_proxy", "https_proxy", "all_proxy", "no_proxy"):
+        for key in (
+            "HTTP_PROXY",
+            "HTTPS_PROXY",
+            "ALL_PROXY",
+            "NO_PROXY",
+            "http_proxy",
+            "https_proxy",
+            "all_proxy",
+            "no_proxy",
+        ):
             monkeypatch.delenv(key, raising=False)
         monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:8080")
         result = _proxy_env_summary()
@@ -355,11 +371,18 @@ class TestProxyErrorDetection:
 
     def test_format_error_proxy(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """格式化代理错误（含代理环境信息）。"""
-        for key in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
-                     "http_proxy", "https_proxy", "all_proxy", "no_proxy"):
+        for key in (
+            "HTTP_PROXY",
+            "HTTPS_PROXY",
+            "ALL_PROXY",
+            "NO_PROXY",
+            "http_proxy",
+            "https_proxy",
+            "all_proxy",
+            "no_proxy",
+        ):
             monkeypatch.delenv(key, raising=False)
-        msg = _format_external_data_error("akshare", "获取数据",
-                                          ConnectionError("ProxyError: refused"))
+        msg = _format_external_data_error("akshare", "获取数据", ConnectionError("ProxyError: refused"))
         assert "代理" in msg or "proxy" in msg.lower()
 
 
@@ -454,11 +477,14 @@ class TestDataAPIChain:
         """prefer_source 排在链首。"""
         from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import _SOURCE_AVAILABLE, _build_chain
 
-        with patch.dict(_SOURCE_AVAILABLE, {
-            "easy_xt": lambda: True,
-            "xtquant": lambda: True,
-            "akshare": lambda: True,
-        }):
+        with patch.dict(
+            _SOURCE_AVAILABLE,
+            {
+                "easy_xt": lambda: True,
+                "xtquant": lambda: True,
+                "akshare": lambda: True,
+            },
+        ):
             chain = _build_chain(prefer_source="akshare")
             assert chain[0] == "akshare"
 
@@ -466,11 +492,14 @@ class TestDataAPIChain:
         """prefer_source 不可用时回退到默认链。"""
         from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import _SOURCE_AVAILABLE, _build_chain
 
-        with patch.dict(_SOURCE_AVAILABLE, {
-            "easy_xt": lambda: False,
-            "xtquant": lambda: True,
-            "akshare": lambda: True,
-        }):
+        with patch.dict(
+            _SOURCE_AVAILABLE,
+            {
+                "easy_xt": lambda: False,
+                "xtquant": lambda: True,
+                "akshare": lambda: True,
+            },
+        ):
             chain = _build_chain(prefer_source="easy_xt")
             # easy_xt 不可用，应被过滤掉
             assert "easy_xt" not in chain
@@ -486,10 +515,13 @@ class TestDataAPIChain:
         """DataAPI 指定 prefer_source。"""
         from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import _SOURCE_AVAILABLE, DataAPI
 
-        with patch.dict(_SOURCE_AVAILABLE, {
-            "xtquant": lambda: True,
-            "akshare": lambda: True,
-        }):
+        with patch.dict(
+            _SOURCE_AVAILABLE,
+            {
+                "xtquant": lambda: True,
+                "akshare": lambda: True,
+            },
+        ):
             api = DataAPI(prefer_source="akshare")
             assert api.source == "akshare"
 
@@ -623,14 +655,16 @@ class TestDataAPIRealtimeQuote:
 
         api = DataAPI()
         api._chain = ["xtquant"]
-        api._xtquant_realtime = MagicMock(return_value={
-            "price": 10.5,
-            "open": 10.0,
-            "high": 11.0,
-            "low": 9.5,
-            "close": 10.5,
-            "volume": 1000000,
-        })
+        api._xtquant_realtime = MagicMock(
+            return_value={
+                "price": 10.5,
+                "open": 10.0,
+                "high": 11.0,
+                "low": 9.5,
+                "close": 10.5,
+                "volume": 1000000,
+            }
+        )
 
         result = api.get_realtime_quote("000001.SZ")
         assert isinstance(result, dict)
@@ -657,10 +691,12 @@ class TestDataAPIKline:
 
         api = DataAPI()
         api._chain = ["xtquant"]
-        api._xtquant_kline = MagicMock(return_value=[
-            {"date": "2026-01-15", "open": 10.0, "high": 11.0, "low": 9.5, "close": 10.5, "volume": 1000},
-            {"date": "2026-01-16", "open": 10.5, "high": 11.5, "low": 10.0, "close": 11.0, "volume": 2000},
-        ])
+        api._xtquant_kline = MagicMock(
+            return_value=[
+                {"date": "2026-01-15", "open": 10.0, "high": 11.0, "low": 9.5, "close": 10.5, "volume": 1000},
+                {"date": "2026-01-16", "open": 10.5, "high": 11.5, "low": 10.0, "close": 11.0, "volume": 2000},
+            ]
+        )
 
         result = api.get_kline("000001.SZ", period="1d", count=2)
         assert len(result) == 2
@@ -722,15 +758,17 @@ class TestDataAPIParseXtquantKline:
         from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import DataAPI
 
         api = DataAPI()
-        df = pd.DataFrame({
-            "time": ["2026-01-15", "2026-01-16"],
-            "open": [10.0, 10.5],
-            "high": [11.0, 11.5],
-            "low": [9.5, 10.0],
-            "close": [10.5, 11.0],
-            "volume": [1000, 2000],
-            "amount": [10500, 22000],
-        })
+        df = pd.DataFrame(
+            {
+                "time": ["2026-01-15", "2026-01-16"],
+                "open": [10.0, 10.5],
+                "high": [11.0, 11.5],
+                "low": [9.5, 10.0],
+                "close": [10.5, 11.0],
+                "volume": [1000, 2000],
+                "amount": [10500, 22000],
+            }
+        )
         raw = {"000001.SZ": df}
 
         result = api._parse_xtquant_kline(raw, "000001.SZ", 100)
@@ -762,15 +800,17 @@ class TestDataAPIParseXtquantKline:
         from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import DataAPI
 
         api = DataAPI()
-        df = pd.DataFrame({
-            "time": ["2026-01-1" + str(i) for i in range(5)],
-            "open": [10.0 + i for i in range(5)],
-            "high": [11.0 + i for i in range(5)],
-            "low": [9.5 + i for i in range(5)],
-            "close": [10.5 + i for i in range(5)],
-            "volume": [1000 * (i + 1) for i in range(5)],
-            "amount": [10500 * (i + 1) for i in range(5)],
-        })
+        df = pd.DataFrame(
+            {
+                "time": ["2026-01-1" + str(i) for i in range(5)],
+                "open": [10.0 + i for i in range(5)],
+                "high": [11.0 + i for i in range(5)],
+                "low": [9.5 + i for i in range(5)],
+                "close": [10.5 + i for i in range(5)],
+                "volume": [1000 * (i + 1) for i in range(5)],
+                "amount": [10500 * (i + 1) for i in range(5)],
+            }
+        )
         raw = {"000001.SZ": df}
 
         result = api._parse_xtquant_kline(raw, "000001.SZ", 3)
@@ -979,11 +1019,13 @@ class TestInMemoryMarketDataRepository:
         """list_by_symbol 受 limit 限制。"""
         repo = InMemoryMarketDataRepository()
         for i in range(5):
-            repo.save(MarketData(
-                symbol="000001.SZ",
-                trade_date=date(2026, 1, i + 1),
-                close=float(i),
-            ))
+            repo.save(
+                MarketData(
+                    symbol="000001.SZ",
+                    trade_date=date(2026, 1, i + 1),
+                    close=float(i),
+                )
+            )
 
         result = repo.list_by_symbol("000001.SZ", date(2026, 1, 1), date(2026, 1, 31), limit=3)
         assert len(result) == 3
@@ -1016,7 +1058,8 @@ class TestInMemoryMarketDataRepository:
         repo.save(MarketData(symbol="600036.SH", trade_date=date(2026, 1, 15), close=35.0))
 
         result = repo.list_by_date_range(
-            date(2026, 1, 1), date(2026, 1, 31),
+            date(2026, 1, 1),
+            date(2026, 1, 31),
             symbols=["000001.SZ"],
         )
         assert len(result) == 1

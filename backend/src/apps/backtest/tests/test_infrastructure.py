@@ -562,8 +562,19 @@ class TestExtractSubParams:
         """所有子模型为 None 时不报错"""
         strategy_params = {}
         sp = MagicMock()
-        for attr in ["macross", "sma", "rumi", "intraday", "bollinger", "rsi",
-                      "momentum", "donchian", "risk", "signal", "grid"]:
+        for attr in [
+            "macross",
+            "sma",
+            "rumi",
+            "intraday",
+            "bollinger",
+            "rsi",
+            "momentum",
+            "donchian",
+            "risk",
+            "signal",
+            "grid",
+        ]:
             setattr(sp, attr, None)
         _extract_sub_params(strategy_params, sp)
         assert strategy_params == {}
@@ -575,8 +586,7 @@ class TestExtractSubParams:
         sub_model = MagicMock()
         sub_model.model_dump = MagicMock(return_value={"fast_period": 10, "slow_period": 20})
         sp.macross = sub_model
-        for attr in ["sma", "rumi", "intraday", "bollinger", "rsi",
-                      "momentum", "donchian", "risk", "signal", "grid"]:
+        for attr in ["sma", "rumi", "intraday", "bollinger", "rsi", "momentum", "donchian", "risk", "signal", "grid"]:
             setattr(sp, attr, None)
         _extract_sub_params(strategy_params, sp)
         assert strategy_params["fast_period"] == 10

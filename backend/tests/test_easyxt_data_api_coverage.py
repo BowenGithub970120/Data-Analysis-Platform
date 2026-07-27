@@ -8,7 +8,6 @@ EasyXT Data API 覆盖率测试
 其余 API 端点测试需配合 Supabase 集成测试环境运行。
 """
 
-
 from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import (
     _format_external_data_error,
     _is_proxy_error,
@@ -33,4 +32,3 @@ class TestDataApiBase:
         assert isinstance(msg, str)
         assert "XTData" in msg
         assert "获取分时数据" in msg
-

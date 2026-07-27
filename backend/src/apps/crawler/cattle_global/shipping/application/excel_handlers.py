@@ -139,7 +139,9 @@ class ExcelUploadHandler:
                     route_name=route_code.replace(":", " "),
                     source=meta_for_route.source,
                     origin_region=meta_for_route.origin_region,
-                    origin_countries='["China"]' if meta_for_route.origin_region == "China" else f'["{meta_for_route.origin_region}"]',
+                    origin_countries='["China"]'
+                    if meta_for_route.origin_region == "China"
+                    else f'["{meta_for_route.origin_region}"]',
                     destination=meta_for_route.destination,
                     unit=meta_for_route.unit,
                 )
@@ -259,16 +261,18 @@ class ExcelUploadHandler:
         for (dt, contract_type), fields in sorted(grouped.items()):
             close_val = fields["close"]
             # open/high/low 均填 close（Excel 只有收盘价）
-            result.append({
-                "trade_date": dt,
-                "open": close_val,
-                "high": close_val,
-                "low": close_val,
-                "close": close_val,
-                "settle": fields.get("settle") or None,
-                "volume": int(fields.get("volume", 0)),
-                "open_interest": int(fields.get("open_interest", 0)),
-                "contract_type": contract_type,
-            })
+            result.append(
+                {
+                    "trade_date": dt,
+                    "open": close_val,
+                    "high": close_val,
+                    "low": close_val,
+                    "close": close_val,
+                    "settle": fields.get("settle") or None,
+                    "volume": int(fields.get("volume", 0)),
+                    "open_interest": int(fields.get("open_interest", 0)),
+                    "contract_type": contract_type,
+                }
+            )
 
         return result

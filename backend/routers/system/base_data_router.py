@@ -93,7 +93,7 @@ async def save_base_data_item(request: SaveItemRequest):
             raise HTTPException(
                 status_code=400,
                 detail=f"无效的列名: {', '.join(sorted(invalid_columns))}。"
-                       f"允许的列名: {', '.join(sorted(valid_columns))}",
+                f"允许的列名: {', '.join(sorted(valid_columns))}",
             )
 
         if "id" in data and data["id"]:

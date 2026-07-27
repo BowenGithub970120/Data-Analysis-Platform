@@ -1,4 +1,4 @@
-﻿"""
+"""
 测试 backend.src.apps.strategies.infrastructure.factor_engine.analysis.chart_serializer — 图表序列化器
 """
 

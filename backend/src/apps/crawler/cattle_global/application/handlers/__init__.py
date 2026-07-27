@@ -323,14 +323,19 @@ class FetchAllHandler:
                 if total == 0:
                     await jm.mark_completed(job_id, 0, 0)
                     if ws_broadcast_fn:
-                        _fire_and_forget(ws_broadcast_fn({
-                            "type": "all_completed",
-                            "jobId": job_id,
-                            "succeeded": 0,
-                            "failed": 0,
-                            "total": 0,
-                            "timestamp": datetime.now(timezone.utc).isoformat(),
-                        }), name=f"ws_broadcast_empty_{job_id}")
+                        _fire_and_forget(
+                            ws_broadcast_fn(
+                                {
+                                    "type": "all_completed",
+                                    "jobId": job_id,
+                                    "succeeded": 0,
+                                    "failed": 0,
+                                    "total": 0,
+                                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                                }
+                            ),
+                            name=f"ws_broadcast_empty_{job_id}",
+                        )
                     return
 
                 # Step 4: 执行实际采集
@@ -346,14 +351,19 @@ class FetchAllHandler:
                 # Step 5: WebSocket 推送 all_completed
                 if ws_broadcast_fn:
                     try:
-                        _fire_and_forget(ws_broadcast_fn({
-                            "type": "all_completed",
-                            "jobId": job_id,
-                            "succeeded": succeeded,
-                            "failed": failed,
-                            "total": total,
-                            "timestamp": datetime.now(timezone.utc).isoformat(),
-                        }), name=f"ws_broadcast_success_{job_id}")
+                        _fire_and_forget(
+                            ws_broadcast_fn(
+                                {
+                                    "type": "all_completed",
+                                    "jobId": job_id,
+                                    "succeeded": succeeded,
+                                    "failed": failed,
+                                    "total": total,
+                                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                                }
+                            ),
+                            name=f"ws_broadcast_success_{job_id}",
+                        )
                     except Exception:
                         logger.exception("Failed to broadcast all_completed")
             except Exception as exc:
@@ -361,15 +371,20 @@ class FetchAllHandler:
                 await jm.mark_completed(job_id, 0, job.total)
                 if ws_broadcast_fn:
                     try:
-                        _fire_and_forget(ws_broadcast_fn({
-                            "type": "all_completed",
-                            "jobId": job_id,
-                            "succeeded": 0,
-                            "failed": job.total,
-                            "total": job.total,
-                            "timestamp": datetime.now(timezone.utc).isoformat(),
-                            "error": str(exc),
-                        }), name=f"ws_broadcast_error_{job_id}")
+                        _fire_and_forget(
+                            ws_broadcast_fn(
+                                {
+                                    "type": "all_completed",
+                                    "jobId": job_id,
+                                    "succeeded": 0,
+                                    "failed": job.total,
+                                    "total": job.total,
+                                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                                    "error": str(exc),
+                                }
+                            ),
+                            name=f"ws_broadcast_error_{job_id}",
+                        )
                     except Exception:
                         pass
             finally:

@@ -342,15 +342,19 @@ class SqlDataSourceRepository(DataSourceRepository):
             else:
                 placeholders = ",".join([f":n_{i}" for i in range(len(names))])
                 params = {f"n_{i}": name for i, name in enumerate(names)}
-                result = self._session.execute(
-                    text(
-                        "SELECT source_name, MAX(last_fetched) as last_fetched, COUNT(*) as cnt "
-                        "FROM crawl_checkpoint "
-                        f"WHERE source_name IN ({placeholders}) "
-                        "GROUP BY source_name"
-                    ),
-                    params,
-                ).mappings().all()
+                result = (
+                    self._session.execute(
+                        text(
+                            "SELECT source_name, MAX(last_fetched) as last_fetched, COUNT(*) as cnt "
+                            "FROM crawl_checkpoint "
+                            f"WHERE source_name IN ({placeholders}) "
+                            "GROUP BY source_name"
+                        ),
+                        params,
+                    )
+                    .mappings()
+                    .all()
+                )
             for row in result:
                 checkpoint_map[row["source_name"]] = (row.get("last_fetched"), row.get("cnt", 0) or 0)
         except Exception:

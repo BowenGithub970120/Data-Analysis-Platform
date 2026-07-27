@@ -1,4 +1,4 @@
-﻿"""Tests for article domain services (ArticleService, ArticleVersionService, ArticleCategoryService)."""
+"""Tests for article domain services (ArticleService, ArticleVersionService, ArticleCategoryService)."""
 
 import base64
 import contextlib

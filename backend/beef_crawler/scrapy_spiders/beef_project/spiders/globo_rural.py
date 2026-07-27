@@ -179,10 +179,7 @@ class GloboRuralScrapySpider(BeefBaseMixin, scrapy.Spider):
                 continue
 
             title_lower = title.lower()
-            is_cattle = (
-                is_beef_related_pt(title_lower)
-                or is_beef_related_es(title_lower)
-            )
+            is_cattle = is_beef_related_pt(title_lower) or is_beef_related_es(title_lower)
             if not is_cattle:
                 continue
 

@@ -1,4 +1,4 @@
-﻿"""Tests for crm domain services (CustomerValidationService, CustomerDomainService)."""
+"""Tests for crm domain services (CustomerValidationService, CustomerDomainService)."""
 
 import base64
 import contextlib

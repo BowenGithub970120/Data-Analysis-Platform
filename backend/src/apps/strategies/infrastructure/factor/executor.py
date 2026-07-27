@@ -1,4 +1,4 @@
-﻿"""
+"""
 因子服务 — 因子执行器 + 同步 + 注册
 ====================================
 从 factor_service.py 提取的 _exec_python_factor / _sync_factor_to_file / _register_custom_factor。

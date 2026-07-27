@@ -454,9 +454,11 @@ class LogsRepository:
                 params.append(status)
             w = ("WHERE " + " AND ".join(where)) if where else ""
 
-            subquery = ("SELECT id FROM online_users "
+            subquery = (
+                "SELECT id FROM online_users "
                 "WHERE id IN (SELECT id FROM online_users " + w + " ORDER BY last_active_time DESC) "
-                "GROUP BY user_email")
+                "GROUP BY user_email"
+            )
 
             count_sql = "SELECT COUNT(*) FROM (" + subquery + ") AS unique_users"
             total = conn.execute(count_sql, params).fetchone()[0]

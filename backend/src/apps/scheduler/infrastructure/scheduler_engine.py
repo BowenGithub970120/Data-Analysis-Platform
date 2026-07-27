@@ -364,7 +364,9 @@ def cleanup_old_data() -> str:
         from backend.core.logs import clean_old_logs
 
         log_result = clean_old_logs(days=30)
-        deleted += log_result.get("system_deleted", 0) + log_result.get("api_deleted", 0) + log_result.get("audit_deleted", 0)
+        deleted += (
+            log_result.get("system_deleted", 0) + log_result.get("api_deleted", 0) + log_result.get("audit_deleted", 0)
+        )
         logger.info(f"日志清理完成: {log_result}")
     except Exception as e:
         errors.append(f"日志清理: {e}")

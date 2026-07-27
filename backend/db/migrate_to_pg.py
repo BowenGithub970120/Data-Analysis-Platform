@@ -27,6 +27,7 @@ SQLite → PostgreSQL 数据迁移工具
     - 策略：unified.db → public schema，其他 DB → 独立 schema
     - 数据类型映射：TEXT → TEXT/VARCHAR, INTEGER → INTEGER/BIGINT, REAL → DOUBLE PRECISION
 """
+
 import logging
 
 logger = logging.getLogger(__name__)
@@ -381,7 +382,9 @@ def main():
                 elif table_result["match"]:
                     logger.info(f"  [OK] {table_name}: {table_result['sqlite_rows']} 行")
                 else:
-                    logger.warning(f"  [FAIL] {table_name}: SQLite {table_result['sqlite_rows']} ≠ PG {table_result['pg_rows']}")
+                    logger.warning(
+                        f"  [FAIL] {table_name}: SQLite {table_result['sqlite_rows']} ≠ PG {table_result['pg_rows']}"
+                    )
 
             if results["verified"]:
                 logger.info("  [OK] 数据验证通过")

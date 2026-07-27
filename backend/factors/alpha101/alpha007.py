@@ -1,4 +1,4 @@
-﻿# name: alpha007
+# name: alpha007
 # label: Alpha#7 - 波动率
 # category: 风险
 # description: 历史收益率滚动标准差的年化结果

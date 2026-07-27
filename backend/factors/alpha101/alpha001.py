@@ -1,4 +1,4 @@
-﻿# name: alpha001
+# name: alpha001
 # label: Alpha#1 - 动量
 # category: 价格动量
 # description: 基于过去 20 个交易日收益率的动量强度

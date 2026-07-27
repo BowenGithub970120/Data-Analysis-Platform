@@ -403,9 +403,7 @@ class TestBacktestQueryHandler:
         bt.result = {"trades": trades}
         mock_repo.get_by_id = MagicMock(return_value=bt)
 
-        result = handler.handle_get_backtest_trades(
-            GetBacktestTradesQuery(backtest_id=1, page=10, page_size=50)
-        )
+        result = handler.handle_get_backtest_trades(GetBacktestTradesQuery(backtest_id=1, page=10, page_size=50))
         assert result == []
 
     # ── handle_get_backtest_equity_curve ───────────────────────

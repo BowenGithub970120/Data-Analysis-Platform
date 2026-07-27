@@ -13,6 +13,7 @@ def _safe_deserialize(value: str | None):
         return ast.literal_eval(value)
     except (ValueError, SyntaxError):
         import json as _json
+
         try:
             return _json.loads(value)
         except (_json.JSONDecodeError, TypeError):

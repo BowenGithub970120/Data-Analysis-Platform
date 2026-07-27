@@ -44,8 +44,14 @@ def init_wechat_db():
     # 写入内置账号（仅当表为空时插入，避免覆盖用户自定义配置）
     count = c.execute("SELECT COUNT(*) FROM wechat_accounts").fetchone()[0]
     if count == 0:
-        c.execute("INSERT OR IGNORE INTO wechat_accounts(account_name, account_id) VALUES(?, ?)", ("领鲜云冻品", "gh_370c168b9fae"))
-        c.execute("INSERT OR IGNORE INTO wechat_accounts(account_name, account_id) VALUES(?, ?)", ("鸿鹏供应链", "gh_931181052074"))
+        c.execute(
+            "INSERT OR IGNORE INTO wechat_accounts(account_name, account_id) VALUES(?, ?)",
+            ("领鲜云冻品", "gh_370c168b9fae"),
+        )
+        c.execute(
+            "INSERT OR IGNORE INTO wechat_accounts(account_name, account_id) VALUES(?, ?)",
+            ("鸿鹏供应链", "gh_931181052074"),
+        )
 
     conn.commit()
     conn.close()

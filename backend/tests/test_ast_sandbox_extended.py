@@ -1,4 +1,4 @@
-﻿"""
+"""
 测试 ast_sandbox — ClassCodeVisitor 和 check_formula exec 模式
 """
 

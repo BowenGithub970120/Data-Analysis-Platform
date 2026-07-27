@@ -55,6 +55,7 @@ def get_collector(source: str, repository=None):
     # collector 通过 adapter 自行写入 DB，不需要 repository/db_session
     return collector_cls()
 
+
 __all__ = [
     "CicfiCollector",
     "ScfiCollector",

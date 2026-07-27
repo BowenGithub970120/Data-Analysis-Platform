@@ -96,6 +96,7 @@ class ArgentinaCollector(BaseCollector):
             from backend.src.apps.crawler.cattle_global.infrastructure.adapters.argentina_mag import (
                 fetch_argentina_mag,
             )
+
             result = await fetch_argentina_mag(self._source_db_path, full_refresh=full_refresh)
             total_inserted += result["inserted"]
             total_skipped += result["skipped"]

@@ -36,6 +36,7 @@ def _resolve_user_id(request: Request) -> str:
         return f"anon:{request.client.host}"
     return "anonymous"
 
+
 # 导入日志管理器
 try:
     from backend.core.logs import save_api_access_log, save_error_log, save_operation_log

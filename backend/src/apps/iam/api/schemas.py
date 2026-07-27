@@ -9,7 +9,7 @@ class UserCreate(BaseModel):
     """创建用户请求"""
 
     username: str = Field(..., min_length=3, max_length=50, description="用户名")
-    email: str = Field(..., min_length=5, max_length=255, pattern=r'^[^@]+@[^@]+\.[^@]+$', description="邮箱")
+    email: str = Field(..., min_length=5, max_length=255, pattern=r"^[^@]+@[^@]+\.[^@]+$", description="邮箱")
     password: str = Field(..., min_length=8, max_length=128, description="密码")
     is_active: bool = Field(default=True, description="是否激活")
     is_superuser: bool = Field(default=False, description="是否超级用户")

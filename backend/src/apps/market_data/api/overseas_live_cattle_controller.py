@@ -12,7 +12,9 @@ logger = logging.getLogger(__name__)
 from backend.src.apps import ROUTER_PREFIX
 
 router = APIRouter(
-    prefix=f"{ROUTER_PREFIX}/market-data/overseas/cepea", tags=["overseas-market-data"], dependencies=[Depends(get_current_user)]
+    prefix=f"{ROUTER_PREFIX}/market-data/overseas/cepea",
+    tags=["overseas-market-data"],
+    dependencies=[Depends(get_current_user)],
 )
 
 

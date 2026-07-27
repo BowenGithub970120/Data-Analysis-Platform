@@ -1,4 +1,4 @@
-﻿"""
+"""
 测试 backend.src.apps.strategies.infrastructure.factor_engine.preprocess — 因子预处理（去极值/标准化/管线）
 """
 

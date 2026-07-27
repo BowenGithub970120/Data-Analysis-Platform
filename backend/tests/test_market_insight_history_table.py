@@ -1,4 +1,4 @@
-﻿"""测试 market_insight/history_table.py
+"""测试 market_insight/history_table.py
 
 覆盖 SQLite 读写、Excel 结构分析、字段解析、透视、分页查询等功能。
 """
@@ -672,7 +672,8 @@ class TestBuildPivotRows(unittest.TestCase):
 
             with (
                 patch(
-                    "backend.src.apps.market_insight.infrastructure.data_sources.history_table._get_market_insight_db_path", return_value=db_path
+                    "backend.src.apps.market_insight.infrastructure.data_sources.history_table._get_market_insight_db_path",
+                    return_value=db_path,
                 ),
                 patch(
                     "backend.src.apps.market_insight.infrastructure.data_sources.history_table._get_available_history_sheets",
@@ -704,7 +705,9 @@ class TestAnalyzeExcelStructure(unittest.TestCase):
     def test_empty_raw(self):
         from backend.src.apps.market_insight.infrastructure.data_sources.history_table import analyze_excel_structure
 
-        with patch("backend.src.apps.market_insight.infrastructure.data_sources.history_table._read_sheet_raw") as mock_read:
+        with patch(
+            "backend.src.apps.market_insight.infrastructure.data_sources.history_table._read_sheet_raw"
+        ) as mock_read:
             mock_read.return_value = pd.DataFrame()
             result = analyze_excel_structure("dummy.xlsx", "Sheet1")
             self.assertEqual(result["row_count"], 0)
@@ -720,9 +723,13 @@ class TestAnalyzeExcelStructure(unittest.TestCase):
             ["2024-02-01", "120", "60"],
         ]
         mock_df = pd.DataFrame(data)
-        with patch("backend.src.apps.market_insight.infrastructure.data_sources.history_table._read_sheet_raw") as mock_read:
+        with patch(
+            "backend.src.apps.market_insight.infrastructure.data_sources.history_table._read_sheet_raw"
+        ) as mock_read:
             mock_read.return_value = mock_df
-            with patch("backend.src.apps.market_insight.infrastructure.data_sources.history_table._normalize_series_dates") as mock_norm:
+            with patch(
+                "backend.src.apps.market_insight.infrastructure.data_sources.history_table._normalize_series_dates"
+            ) as mock_norm:
                 mock_norm.return_value = pd.Series(pd.to_datetime(["2024-01-01", "2024-02-01"]))
                 result = analyze_excel_structure("dummy.xlsx", "Sheet1")
                 self.assertEqual(result["sheet_name"], "Sheet1")
@@ -736,7 +743,9 @@ class TestGetMarketInsightSourceConfigPublic(unittest.TestCase):
             get_market_insight_source_config_public,
         )
 
-        with patch("backend.src.apps.market_insight.infrastructure.data_sources.history_table.get_market_insight_source_config") as mock_cfg:
+        with patch(
+            "backend.src.apps.market_insight.infrastructure.data_sources.history_table.get_market_insight_source_config"
+        ) as mock_cfg:
             mock_cfg.return_value = {"excel_path": "/some/path.xlsx"}
             result = get_market_insight_source_config_public()
             self.assertEqual(result["excel_path"], "/some/path.xlsx")
@@ -746,7 +755,9 @@ class TestGetMarketInsightSourceConfigPublic(unittest.TestCase):
             get_market_insight_source_config_public,
         )
 
-        with patch("backend.src.apps.market_insight.infrastructure.data_sources.history_table.get_market_insight_source_config") as mock_cfg:
+        with patch(
+            "backend.src.apps.market_insight.infrastructure.data_sources.history_table.get_market_insight_source_config"
+        ) as mock_cfg:
             mock_cfg.return_value = {"excel_path": ""}
             result = get_market_insight_source_config_public()
             self.assertEqual(result["excel_path"], "")
@@ -761,7 +772,9 @@ class TestSyncSheetToSqlite(unittest.TestCase):
         from backend.src.apps.market_insight.infrastructure.data_sources.history_table import _ensure_long_table
 
         _ensure_long_table(conn)
-        with patch("backend.src.apps.market_insight.infrastructure.data_sources.history_table_sync._read_sheet_raw") as mock_read:
+        with patch(
+            "backend.src.apps.market_insight.infrastructure.data_sources.history_table_sync._read_sheet_raw"
+        ) as mock_read:
             mock_read.return_value = pd.DataFrame()
             count = _sync_sheet_to_long_table(conn, Path("dummy.xlsx"), "商务部")
             self.assertEqual(count, 0)
@@ -778,7 +791,9 @@ class TestBuildHistorySheetPayload(unittest.TestCase):
             _build_history_sheet_payload,
         )
 
-        with patch("backend.src.apps.market_insight.infrastructure.data_sources.history_table_pivot._get_available_history_sheets") as mock:
+        with patch(
+            "backend.src.apps.market_insight.infrastructure.data_sources.history_table_pivot._get_available_history_sheets"
+        ) as mock:
             mock.return_value = []
             result = _build_history_sheet_payload()
             self.assertEqual(result[0], [])
@@ -837,7 +852,8 @@ class TestBuildHistorySheetPayload(unittest.TestCase):
 
             with (
                 patch(
-                    "backend.src.apps.market_insight.infrastructure.data_sources.history_table._get_market_insight_db_path", return_value=db_path
+                    "backend.src.apps.market_insight.infrastructure.data_sources.history_table._get_market_insight_db_path",
+                    return_value=db_path,
                 ),
                 patch(
                     "backend.src.apps.market_insight.infrastructure.data_sources.history_table._get_available_history_sheets",
@@ -907,7 +923,8 @@ class TestBuildHistorySheetPayload(unittest.TestCase):
 
             with (
                 patch(
-                    "backend.src.apps.market_insight.infrastructure.data_sources.history_table._get_market_insight_db_path", return_value=db_path
+                    "backend.src.apps.market_insight.infrastructure.data_sources.history_table._get_market_insight_db_path",
+                    return_value=db_path,
                 ),
                 patch(
                     "backend.src.apps.market_insight.infrastructure.data_sources.history_table._get_available_history_sheets",
@@ -930,7 +947,9 @@ class TestGetMarketInsightHistoryTable(unittest.TestCase):
             get_market_insight_history_table,
         )
 
-        with patch("backend.src.apps.market_insight.infrastructure.data_sources.history_table_pivot._get_available_history_sheets") as mock:
+        with patch(
+            "backend.src.apps.market_insight.infrastructure.data_sources.history_table_pivot._get_available_history_sheets"
+        ) as mock:
             mock.return_value = []
             with self.assertRaises(FileNotFoundError):
                 get_market_insight_history_table()
@@ -970,7 +989,8 @@ class TestGetMarketInsightHistoryTable(unittest.TestCase):
 
             with (
                 patch(
-                    "backend.src.apps.market_insight.infrastructure.data_sources.history_table_sync._get_market_insight_db_path", return_value=db_path
+                    "backend.src.apps.market_insight.infrastructure.data_sources.history_table_sync._get_market_insight_db_path",
+                    return_value=db_path,
                 ),
                 patch(
                     "backend.src.apps.market_insight.infrastructure.data_sources.history_table_pivot._get_available_history_sheets",
@@ -995,7 +1015,9 @@ class TestGetAvailableHistorySheets(unittest.TestCase):
             _get_available_history_sheets,
         )
 
-        with patch("backend.src.apps.market_insight.infrastructure.data_sources.history_table_sync._get_market_insight_db_path") as mock_path:
+        with patch(
+            "backend.src.apps.market_insight.infrastructure.data_sources.history_table_sync._get_market_insight_db_path"
+        ) as mock_path:
             mock_path.return_value = Path("/nonexistent.db")
             result = _get_available_history_sheets()
             self.assertEqual(result, [])
@@ -1023,7 +1045,9 @@ class TestGetAvailableHistorySheets(unittest.TestCase):
             )
             conn.commit()
             conn.close()
-            with patch("backend.src.apps.market_insight.infrastructure.data_sources.history_table._get_market_insight_db_path") as mock_path:
+            with patch(
+                "backend.src.apps.market_insight.infrastructure.data_sources.history_table._get_market_insight_db_path"
+            ) as mock_path:
                 mock_path.return_value = Path(db_path)
                 result = _get_available_history_sheets()
                 self.assertIn("商务部", result)
@@ -1041,7 +1065,9 @@ class TestReadHistoryTableFromSqlite(unittest.TestCase):
             _read_history_table_from_sqlite,
         )
 
-        with patch("backend.src.apps.market_insight.infrastructure.data_sources.history_table._get_market_insight_db_path") as mock_path:
+        with patch(
+            "backend.src.apps.market_insight.infrastructure.data_sources.history_table._get_market_insight_db_path"
+        ) as mock_path:
             mock_path.return_value = Path("/nonexistent.db")
             with self.assertRaises(FileNotFoundError):
                 _read_history_table_from_sqlite("商务部")

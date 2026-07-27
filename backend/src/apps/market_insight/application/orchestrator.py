@@ -364,4 +364,3 @@ def calculate_market_insight(
         model_params=model_params,
         progress_callback=progress_callback,
     )
-

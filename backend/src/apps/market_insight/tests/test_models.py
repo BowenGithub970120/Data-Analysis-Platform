@@ -297,11 +297,9 @@ class TestBaseInsightModel:
             label = "Dummy"
             auto_register = False
 
-            def backtest(self, monthly_df, target_col, runtime_config):
-                ...
+            def backtest(self, monthly_df, target_col, runtime_config): ...
 
-            def forecast_step(self, values, model_result, runtime_config, monthly_df):
-                ...
+            def forecast_step(self, values, model_result, runtime_config, monthly_df): ...
 
         assert _DummyModel.model_key == "dummy"
         assert _DummyModel.label == "Dummy"
@@ -317,11 +315,9 @@ class TestBaseInsightModel:
             description = "test desc"
             auto_register = False
 
-            def backtest(self, monthly_df, target_col, runtime_config):
-                ...
+            def backtest(self, monthly_df, target_col, runtime_config): ...
 
-            def forecast_step(self, values, model_result, runtime_config, monthly_df):
-                ...
+            def forecast_step(self, values, model_result, runtime_config, monthly_df): ...
 
         info = _InfoModel.get_model_info()
         assert info["key"] == "info_test"
@@ -334,11 +330,9 @@ class TestBaseInsightModel:
             model_key = "schema_test"
             auto_register = False
 
-            def backtest(self, monthly_df, target_col, runtime_config):
-                ...
+            def backtest(self, monthly_df, target_col, runtime_config): ...
 
-            def forecast_step(self, values, model_result, runtime_config, monthly_df):
-                ...
+            def forecast_step(self, values, model_result, runtime_config, monthly_df): ...
 
         schema = _SchemaModel.get_param_schema()
         assert schema == {"groups": []}
@@ -348,11 +342,9 @@ class TestBaseInsightModel:
             model_key = "elig_test"
             auto_register = False
 
-            def backtest(self, monthly_df, target_col, runtime_config):
-                ...
+            def backtest(self, monthly_df, target_col, runtime_config): ...
 
-            def forecast_step(self, values, model_result, runtime_config, monthly_df):
-                ...
+            def forecast_step(self, values, model_result, runtime_config, monthly_df): ...
 
         instance = _EligibleModel()
         assert instance.is_eligible(pd.DataFrame(), "col", {}) is True
@@ -364,8 +356,7 @@ class TestBaseInsightModel:
             model_key = "rec_test"
             auto_register = False
 
-            def backtest(self, monthly_df, target_col, runtime_config):
-                ...
+            def backtest(self, monthly_df, target_col, runtime_config): ...
 
             def forecast_step(self, values, model_result, runtime_config, monthly_df):
                 return float(len(values))
@@ -385,7 +376,9 @@ class TestInsightRegistry:
 
     def test_registered_insight_model_dataclass(self):
         """RegisteredInsightModel dataclass 应有默认值。"""
-        entry = RegisteredInsightModel(key="k", label="l", category="c", description="d", uses_autoregression=False, requires_exogenous="")
+        entry = RegisteredInsightModel(
+            key="k", label="l", category="c", description="d", uses_autoregression=False, requires_exogenous=""
+        )
         assert entry.auto_register is True
         assert entry.lifecycle == "stable"
         assert entry.scenario_tags == []
@@ -400,11 +393,9 @@ class TestInsightRegistry:
             label = "Test Reg Model"
             auto_register = True
 
-            def backtest(self, monthly_df, target_col, runtime_config):
-                ...
+            def backtest(self, monthly_df, target_col, runtime_config): ...
 
-            def forecast_step(self, values, model_result, runtime_config, monthly_df):
-                ...
+            def forecast_step(self, values, model_result, runtime_config, monthly_df): ...
 
         registry.register(_TestModel)
         entry = registry.get("test_reg_model")
@@ -425,11 +416,9 @@ class TestInsightRegistry:
             label = "Build Test"
             auto_register = True
 
-            def backtest(self, monthly_df, target_col, runtime_config):
-                ...
+            def backtest(self, monthly_df, target_col, runtime_config): ...
 
-            def forecast_step(self, values, model_result, runtime_config, monthly_df):
-                ...
+            def forecast_step(self, values, model_result, runtime_config, monthly_df): ...
 
         registry.register(_BuildModel)
         instance = registry.build("build_test")
@@ -443,11 +432,9 @@ class TestInsightRegistry:
             label = "Name Test"
             auto_register = True
 
-            def backtest(self, monthly_df, target_col, runtime_config):
-                ...
+            def backtest(self, monthly_df, target_col, runtime_config): ...
 
-            def forecast_step(self, values, model_result, runtime_config, monthly_df):
-                ...
+            def forecast_step(self, values, model_result, runtime_config, monthly_df): ...
 
         registry.register(_NameModel)
         name_map = registry.get_name_map()
@@ -471,11 +458,9 @@ class TestInsightRegistry:
             label = "Schema Reg"
             auto_register = True
 
-            def backtest(self, monthly_df, target_col, runtime_config):
-                ...
+            def backtest(self, monthly_df, target_col, runtime_config): ...
 
-            def forecast_step(self, values, model_result, runtime_config, monthly_df):
-                ...
+            def forecast_step(self, values, model_result, runtime_config, monthly_df): ...
 
         registry.register(_SchemaModel)
         schema = registry.get_schema("schema_reg")
@@ -490,11 +475,9 @@ class TestInsightRegistry:
             label = "Elig 1"
             auto_register = True
 
-            def backtest(self, monthly_df, target_col, runtime_config):
-                ...
+            def backtest(self, monthly_df, target_col, runtime_config): ...
 
-            def forecast_step(self, values, model_result, runtime_config, monthly_df):
-                ...
+            def forecast_step(self, values, model_result, runtime_config, monthly_df): ...
 
         registry.register(_EligModel1)
         # 提供包含 target_col 的 DataFrame，避免其他已注册模型的 is_eligible 抛出 KeyError

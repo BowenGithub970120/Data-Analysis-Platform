@@ -283,8 +283,7 @@ class TestWorkNodeRegistry:
 
     def test_known_nodes_registered(self):
         """已知节点应已注册到 ALL_WORK_NODES。"""
-        for node_name in ("MergeLists", "MergeToList", "FormulaControl", "CodeControl",
-                          "ReadCSVNode", "SaveCSVNode"):
+        for node_name in ("MergeLists", "MergeToList", "FormulaControl", "CodeControl", "ReadCSVNode", "SaveCSVNode"):
             assert node_name in ALL_WORK_NODES, f"{node_name} 未注册"
 
 
@@ -429,9 +428,7 @@ class TestReadCSVNode:
 
         assert isinstance(result, ReadCSVOutput)
         assert result.data is expected_df
-        mock_read_csv.assert_called_once_with(
-            "/tmp/test.csv", encoding="utf-8", sep=",", header=0
-        )
+        mock_read_csv.assert_called_once_with("/tmp/test.csv", encoding="utf-8", sep=",", header=0)
 
     @patch("backend.src.apps.workflow.infrastructure.nodes.read_csv_node.pd.read_csv")
     def test_run_custom_options(self, mock_read_csv):
@@ -441,9 +438,7 @@ class TestReadCSVNode:
         inp = ReadCSVInput(file_path="/tmp/data.csv", encoding="gbk", sep=";", header=None)
         node.run(inp)
 
-        mock_read_csv.assert_called_once_with(
-            "/tmp/data.csv", encoding="gbk", sep=";", header=None
-        )
+        mock_read_csv.assert_called_once_with("/tmp/data.csv", encoding="gbk", sep=";", header=None)
 
     @patch("backend.src.apps.workflow.infrastructure.nodes.read_csv_node.pd.read_csv")
     def test_run_file_not_found_raises(self, mock_read_csv):
@@ -784,11 +779,12 @@ class TestWorkflowExecutorValidate:
     def test_validate_workflow_not_found(self):
         """工作流不存在时应返回 valid=False。"""
         executor = WorkflowExecutor()
-        with patch(
-            "backend.src.apps.workflow.infrastructure.engine.executor.get_sync_session",
-            self._mock_session_context(None),
-        ), patch(
-            "backend.src.apps.workflow.infrastructure.engine.executor.load_all_nodes"
+        with (
+            patch(
+                "backend.src.apps.workflow.infrastructure.engine.executor.get_sync_session",
+                self._mock_session_context(None),
+            ),
+            patch("backend.src.apps.workflow.infrastructure.engine.executor.load_all_nodes"),
         ):
             result = executor.validate_workflow("nonexistent", "user-001")
 
@@ -801,11 +797,12 @@ class TestWorkflowExecutorValidate:
         workflow_orm.graph_json = "{invalid json"
 
         executor = WorkflowExecutor()
-        with patch(
-            "backend.src.apps.workflow.infrastructure.engine.executor.get_sync_session",
-            self._mock_session_context(workflow_orm),
-        ), patch(
-            "backend.src.apps.workflow.infrastructure.engine.executor.load_all_nodes"
+        with (
+            patch(
+                "backend.src.apps.workflow.infrastructure.engine.executor.get_sync_session",
+                self._mock_session_context(workflow_orm),
+            ),
+            patch("backend.src.apps.workflow.infrastructure.engine.executor.load_all_nodes"),
         ):
             result = executor.validate_workflow("wf-001", "user-001")
 
@@ -818,11 +815,12 @@ class TestWorkflowExecutorValidate:
         workflow_orm.graph_json = json.dumps({"nodes": [], "edges": []})
 
         executor = WorkflowExecutor()
-        with patch(
-            "backend.src.apps.workflow.infrastructure.engine.executor.get_sync_session",
-            self._mock_session_context(workflow_orm),
-        ), patch(
-            "backend.src.apps.workflow.infrastructure.engine.executor.load_all_nodes"
+        with (
+            patch(
+                "backend.src.apps.workflow.infrastructure.engine.executor.get_sync_session",
+                self._mock_session_context(workflow_orm),
+            ),
+            patch("backend.src.apps.workflow.infrastructure.engine.executor.load_all_nodes"),
         ):
             result = executor.validate_workflow("wf-001", "user-001")
 
@@ -832,23 +830,26 @@ class TestWorkflowExecutorValidate:
     def test_validate_cycle_detected(self):
         """存在环路的工作流应报错。"""
         workflow_orm = MagicMock()
-        workflow_orm.graph_json = json.dumps({
-            "nodes": [
-                {"id": "n1", "type": "CodeControl", "data": {}},
-                {"id": "n2", "type": "CodeControl", "data": {}},
-            ],
-            "edges": [
-                {"source": "n1", "target": "n2"},
-                {"source": "n2", "target": "n1"},
-            ],
-        })
+        workflow_orm.graph_json = json.dumps(
+            {
+                "nodes": [
+                    {"id": "n1", "type": "CodeControl", "data": {}},
+                    {"id": "n2", "type": "CodeControl", "data": {}},
+                ],
+                "edges": [
+                    {"source": "n1", "target": "n2"},
+                    {"source": "n2", "target": "n1"},
+                ],
+            }
+        )
 
         executor = WorkflowExecutor()
-        with patch(
-            "backend.src.apps.workflow.infrastructure.engine.executor.get_sync_session",
-            self._mock_session_context(workflow_orm),
-        ), patch(
-            "backend.src.apps.workflow.infrastructure.engine.executor.load_all_nodes"
+        with (
+            patch(
+                "backend.src.apps.workflow.infrastructure.engine.executor.get_sync_session",
+                self._mock_session_context(workflow_orm),
+            ),
+            patch("backend.src.apps.workflow.infrastructure.engine.executor.load_all_nodes"),
         ):
             result = executor.validate_workflow("wf-001", "user-001")
 
@@ -858,19 +859,22 @@ class TestWorkflowExecutorValidate:
     def test_validate_valid_workflow(self):
         """合法的工作流应返回 valid=True。"""
         workflow_orm = MagicMock()
-        workflow_orm.graph_json = json.dumps({
-            "nodes": [
-                {"id": "n1", "type": "CodeControl", "data": {"code": "print(1)"}},
-            ],
-            "edges": [],
-        })
+        workflow_orm.graph_json = json.dumps(
+            {
+                "nodes": [
+                    {"id": "n1", "type": "CodeControl", "data": {"code": "print(1)"}},
+                ],
+                "edges": [],
+            }
+        )
 
         executor = WorkflowExecutor()
-        with patch(
-            "backend.src.apps.workflow.infrastructure.engine.executor.get_sync_session",
-            self._mock_session_context(workflow_orm),
-        ), patch(
-            "backend.src.apps.workflow.infrastructure.engine.executor.load_all_nodes"
+        with (
+            patch(
+                "backend.src.apps.workflow.infrastructure.engine.executor.get_sync_session",
+                self._mock_session_context(workflow_orm),
+            ),
+            patch("backend.src.apps.workflow.infrastructure.engine.executor.load_all_nodes"),
         ):
             result = executor.validate_workflow("wf-001", "user-001")
 
@@ -880,19 +884,22 @@ class TestWorkflowExecutorValidate:
     def test_validate_unknown_node_type(self):
         """未知节点类型应报错。"""
         workflow_orm = MagicMock()
-        workflow_orm.graph_json = json.dumps({
-            "nodes": [
-                {"id": "n1", "type": "NonExistentNodeType", "data": {}},
-            ],
-            "edges": [],
-        })
+        workflow_orm.graph_json = json.dumps(
+            {
+                "nodes": [
+                    {"id": "n1", "type": "NonExistentNodeType", "data": {}},
+                ],
+                "edges": [],
+            }
+        )
 
         executor = WorkflowExecutor()
-        with patch(
-            "backend.src.apps.workflow.infrastructure.engine.executor.get_sync_session",
-            self._mock_session_context(workflow_orm),
-        ), patch(
-            "backend.src.apps.workflow.infrastructure.engine.executor.load_all_nodes"
+        with (
+            patch(
+                "backend.src.apps.workflow.infrastructure.engine.executor.get_sync_session",
+                self._mock_session_context(workflow_orm),
+            ),
+            patch("backend.src.apps.workflow.infrastructure.engine.executor.load_all_nodes"),
         ):
             result = executor.validate_workflow("wf-001", "user-001")
 
@@ -905,11 +912,12 @@ class TestWorkflowExecutorValidate:
         workflow_orm.graph_json = {"nodes": [], "edges": []}
 
         executor = WorkflowExecutor()
-        with patch(
-            "backend.src.apps.workflow.infrastructure.engine.executor.get_sync_session",
-            self._mock_session_context(workflow_orm),
-        ), patch(
-            "backend.src.apps.workflow.infrastructure.engine.executor.load_all_nodes"
+        with (
+            patch(
+                "backend.src.apps.workflow.infrastructure.engine.executor.get_sync_session",
+                self._mock_session_context(workflow_orm),
+            ),
+            patch("backend.src.apps.workflow.infrastructure.engine.executor.load_all_nodes"),
         ):
             result = executor.validate_workflow("wf-001", "user-001")
 
@@ -922,11 +930,12 @@ class TestWorkflowExecutorValidate:
         workflow_orm.graph_json = json.dumps([1, 2, 3])  # list 而非 dict
 
         executor = WorkflowExecutor()
-        with patch(
-            "backend.src.apps.workflow.infrastructure.engine.executor.get_sync_session",
-            self._mock_session_context(workflow_orm),
-        ), patch(
-            "backend.src.apps.workflow.infrastructure.engine.executor.load_all_nodes"
+        with (
+            patch(
+                "backend.src.apps.workflow.infrastructure.engine.executor.get_sync_session",
+                self._mock_session_context(workflow_orm),
+            ),
+            patch("backend.src.apps.workflow.infrastructure.engine.executor.load_all_nodes"),
         ):
             result = executor.validate_workflow("wf-001", "user-001")
 
@@ -936,20 +945,23 @@ class TestWorkflowExecutorValidate:
     def test_validate_isolated_node_warning(self):
         """孤立节点应产生警告（而非错误）。"""
         workflow_orm = MagicMock()
-        workflow_orm.graph_json = json.dumps({
-            "nodes": [
-                {"id": "n1", "type": "CodeControl", "data": {"code": "1"}},
-                {"id": "n2", "type": "CodeControl", "data": {"code": "2"}},
-            ],
-            "edges": [],
-        })
+        workflow_orm.graph_json = json.dumps(
+            {
+                "nodes": [
+                    {"id": "n1", "type": "CodeControl", "data": {"code": "1"}},
+                    {"id": "n2", "type": "CodeControl", "data": {"code": "2"}},
+                ],
+                "edges": [],
+            }
+        )
 
         executor = WorkflowExecutor()
-        with patch(
-            "backend.src.apps.workflow.infrastructure.engine.executor.get_sync_session",
-            self._mock_session_context(workflow_orm),
-        ), patch(
-            "backend.src.apps.workflow.infrastructure.engine.executor.load_all_nodes"
+        with (
+            patch(
+                "backend.src.apps.workflow.infrastructure.engine.executor.get_sync_session",
+                self._mock_session_context(workflow_orm),
+            ),
+            patch("backend.src.apps.workflow.infrastructure.engine.executor.load_all_nodes"),
         ):
             result = executor.validate_workflow("wf-001", "user-001")
 
@@ -960,19 +972,22 @@ class TestWorkflowExecutorValidate:
         """缺少必填参数（无入边连接）应报错。"""
         workflow_orm = MagicMock()
         # ReadCSVInput 的 file_path 是必填字段
-        workflow_orm.graph_json = json.dumps({
-            "nodes": [
-                {"id": "n1", "type": "ReadCSVNode", "data": {}},
-            ],
-            "edges": [],
-        })
+        workflow_orm.graph_json = json.dumps(
+            {
+                "nodes": [
+                    {"id": "n1", "type": "ReadCSVNode", "data": {}},
+                ],
+                "edges": [],
+            }
+        )
 
         executor = WorkflowExecutor()
-        with patch(
-            "backend.src.apps.workflow.infrastructure.engine.executor.get_sync_session",
-            self._mock_session_context(workflow_orm),
-        ), patch(
-            "backend.src.apps.workflow.infrastructure.engine.executor.load_all_nodes"
+        with (
+            patch(
+                "backend.src.apps.workflow.infrastructure.engine.executor.get_sync_session",
+                self._mock_session_context(workflow_orm),
+            ),
+            patch("backend.src.apps.workflow.infrastructure.engine.executor.load_all_nodes"),
         ):
             result = executor.validate_workflow("wf-001", "user-001")
 
@@ -982,22 +997,25 @@ class TestWorkflowExecutorValidate:
     def test_validate_required_field_satisfied_by_incoming_edge(self):
         """必填字段由入边连接提供时不应报错。"""
         workflow_orm = MagicMock()
-        workflow_orm.graph_json = json.dumps({
-            "nodes": [
-                {"id": "n1", "type": "CodeControl", "data": {"code": "x"}},
-                {"id": "n2", "type": "ReadCSVNode", "data": {}},
-            ],
-            "edges": [
-                {"source": "n1", "target": "n2", "sourcePort": "code", "targetPort": "file_path"},
-            ],
-        })
+        workflow_orm.graph_json = json.dumps(
+            {
+                "nodes": [
+                    {"id": "n1", "type": "CodeControl", "data": {"code": "x"}},
+                    {"id": "n2", "type": "ReadCSVNode", "data": {}},
+                ],
+                "edges": [
+                    {"source": "n1", "target": "n2", "sourcePort": "code", "targetPort": "file_path"},
+                ],
+            }
+        )
 
         executor = WorkflowExecutor()
-        with patch(
-            "backend.src.apps.workflow.infrastructure.engine.executor.get_sync_session",
-            self._mock_session_context(workflow_orm),
-        ), patch(
-            "backend.src.apps.workflow.infrastructure.engine.executor.load_all_nodes"
+        with (
+            patch(
+                "backend.src.apps.workflow.infrastructure.engine.executor.get_sync_session",
+                self._mock_session_context(workflow_orm),
+            ),
+            patch("backend.src.apps.workflow.infrastructure.engine.executor.load_all_nodes"),
         ):
             result = executor.validate_workflow("wf-001", "user-001")
 
@@ -1072,8 +1090,7 @@ class TestNodeIntegration:
 
     def test_node_can_be_instantiated(self):
         """所有已注册的简单节点应可被实例化。"""
-        for node_name in ("MergeLists", "MergeToList", "FormulaControl",
-                          "CodeControl", "ReadCSVNode", "SaveCSVNode"):
+        for node_name in ("MergeLists", "MergeToList", "FormulaControl", "CodeControl", "ReadCSVNode", "SaveCSVNode"):
             node_cls = ALL_WORK_NODES[node_name]
             instance = node_cls()
             assert isinstance(instance, BaseWorkNode)

@@ -147,7 +147,9 @@ class TestTestRule:
             "backend.repositories.alert_repository.normalize_rule",
             return_value={"id": "r1", "metric": "price", "operator": ">", "threshold": 500.0, "name": "test"},
         ):
-            with patch("backend.src.apps.monitor.infrastructure.alert_service.RuleEvaluator.evaluate", return_value=False):
+            with patch(
+                "backend.src.apps.monitor.infrastructure.alert_service.RuleEvaluator.evaluate", return_value=False
+            ):
                 result = svc.test_rule("u1", "r1", {"current_value": 10.0})
         assert result["ok"] is True
         assert result["triggered"] is False

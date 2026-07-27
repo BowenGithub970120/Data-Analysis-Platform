@@ -1,4 +1,4 @@
-﻿# name: alpha008
+# name: alpha008
 # label: Alpha#8 - RSI
 # category: 震荡
 # description: 基于 14 日窗口的 RSI 强弱指标

@@ -349,7 +349,9 @@ class TestHybridEnsembleModel:
 
 
 class TestInsightRegistry:
-    @pytest.mark.skip(reason="registry autodiscover 查找 domain/insight_models 目录，但模型已迁移至 infrastructure/models")
+    @pytest.mark.skip(
+        reason="registry autodiscover 查找 domain/insight_models 目录，但模型已迁移至 infrastructure/models"
+    )
     def test_all_models_registered(self):
         from backend.src.apps.market_insight.domain.registry import insight_registry
 
@@ -372,7 +374,9 @@ class TestInsightRegistry:
                 assert instance is not None
                 break
 
-    @pytest.mark.skip(reason="registry autodiscover 查找 domain/insight_models 目录，但模型已迁移至 infrastructure/models")
+    @pytest.mark.skip(
+        reason="registry autodiscover 查找 domain/insight_models 目录，但模型已迁移至 infrastructure/models"
+    )
     def test_get_eligible_models(self):
         from backend.src.apps.market_insight.domain.registry import insight_registry
 

@@ -146,7 +146,9 @@ class TestEnsureXtquantLoadedAdvanced:
         advanced_trade_api._xtdata = None
         advanced_trade_api._XTQUANT_AVAILABLE = False
 
-        with patch("backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api.importlib.import_module") as mock_import:
+        with patch(
+            "backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api.importlib.import_module"
+        ) as mock_import:
             mock_module = MagicMock()
             mock_import.return_value = mock_module
 
@@ -161,7 +163,9 @@ class TestEnsureXtquantLoadedAdvanced:
         advanced_trade_api._xtdata = None
         advanced_trade_api._XTQUANT_AVAILABLE = False
 
-        with patch("backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api.importlib.import_module") as mock_import:
+        with patch(
+            "backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api.importlib.import_module"
+        ) as mock_import:
             mock_import.side_effect = ImportError("No module named xtquant")
 
             result = advanced_trade_api._ensure_xtquant_loaded()
@@ -193,7 +197,9 @@ class TestAdvancedTradeAPIConnection:
         advanced_trade_api._xttrader = None
         advanced_trade_api._XTQUANT_AVAILABLE = False
 
-        with patch("backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api.importlib.import_module") as mock_import:
+        with patch(
+            "backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api.importlib.import_module"
+        ) as mock_import:
             mock_module = MagicMock()
             mock_trader_instance = MagicMock()
             mock_trader_instance.connect.return_value = 0
@@ -214,7 +220,9 @@ class TestAdvancedTradeAPIConnection:
         advanced_trade_api._xttrader = None
         advanced_trade_api._XTQUANT_AVAILABLE = False
 
-        with patch("backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api.importlib.import_module") as mock_import:
+        with patch(
+            "backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api.importlib.import_module"
+        ) as mock_import:
             mock_module = MagicMock()
             mock_trader_instance = MagicMock()
             mock_trader_instance.connect.return_value = -1
@@ -258,7 +266,9 @@ class TestConditionOrders:
         result = api.set_stop_profit("000001.SZ", trigger_price=15.0, volume=1000)
         assert result is not None
 
-    @pytest.mark.skipif(_XTQUANT_INSTALLED, reason="xtquant 已安装时 set_trailing_stop 会调用 _xtdata.get_market_data C 扩展")
+    @pytest.mark.skipif(
+        _XTQUANT_INSTALLED, reason="xtquant 已安装时 set_trailing_stop 会调用 _xtdata.get_market_data C 扩展"
+    )
     def test_set_trailing_stop(self):
         """测试设置追踪止损"""
         from backend.src.apps.market_data.infrastructure.easyxt.core.advanced_trade_api import AdvancedTradeAPI

@@ -735,15 +735,14 @@ def _run_llm_filter_post_crawl() -> None:
 
     _stats = _llm_run_filter(
         db_path=DB_PATH,
-        days=1,          # 只处理今天入库的
-        limit=None,      # 不限制数量
+        days=1,  # 只处理今天入库的
+        limit=None,  # 不限制数量
         process_all=False,
         dry_run=False,
     )
 
     logger.info(
-        "[ArticleScheduler] LLM 智能过滤完成: "
-        "total=%d, relevant=%d, junk=%d, errors=%d, marked=%d",
+        "[ArticleScheduler] LLM 智能过滤完成: total=%d, relevant=%d, junk=%d, errors=%d, marked=%d",
         _stats["total"],
         _stats["relevant"],
         _stats["junk"],

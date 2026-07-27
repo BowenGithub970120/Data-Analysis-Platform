@@ -70,7 +70,9 @@ class TestNotifier:
             return ""
 
         with patch("os.getenv", side_effect=mock_getenv):
-            with patch("backend.src.apps.monitor.infrastructure.alert_engine.notifier.os.getenv", side_effect=mock_getenv):
+            with patch(
+                "backend.src.apps.monitor.infrastructure.alert_engine.notifier.os.getenv", side_effect=mock_getenv
+            ):
                 # Just test the SMS path directly
                 result = await notifier._send_sms("test message")
         # SMS is a placeholder, should return ok

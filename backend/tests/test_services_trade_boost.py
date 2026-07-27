@@ -318,7 +318,9 @@ class TestPersistOrderToDB:
         mock_order.updated_at = "2024-01-15T10:00:00"
         mock_order.filled_at = None
 
-        with patch("backend.src.apps.trading.infrastructure.paper_trade_service._utc_now", return_value="2024-01-15T10:00:00Z"):
+        with patch(
+            "backend.src.apps.trading.infrastructure.paper_trade_service._utc_now", return_value="2024-01-15T10:00:00Z"
+        ):
             _persist_order_to_db(mock_db, mock_order)
         mock_db.add.assert_called_once()
 
@@ -351,7 +353,9 @@ class TestPersistOrderToDB:
         mock_order.filled_at = MagicMock()
         mock_order.filled_at.isoformat.return_value = "2024-01-15T11:00:00"
 
-        with patch("backend.src.apps.trading.infrastructure.paper_trade_service._utc_now", return_value="2024-01-15T11:00:00Z"):
+        with patch(
+            "backend.src.apps.trading.infrastructure.paper_trade_service._utc_now", return_value="2024-01-15T11:00:00Z"
+        ):
             _persist_order_to_db(mock_db, mock_order)
         assert existing.symbol == "000001.SZ"
         mock_db.add.assert_not_called()
@@ -382,7 +386,9 @@ class TestSyncAccountCash:
         mock_db = MagicMock()
         mock_db.get.return_value = mock_acct
 
-        with patch("backend.src.apps.trading.infrastructure.paper_trade_service._utc_now", return_value="2024-01-15T12:00:00Z"):
+        with patch(
+            "backend.src.apps.trading.infrastructure.paper_trade_service._utc_now", return_value="2024-01-15T12:00:00Z"
+        ):
             _sync_account_cash(mock_db, "acct-001")
         assert mock_acct.current_cash == 95000.0
         assert mock_acct.updated_at == "2024-01-15T12:00:00Z"
@@ -422,7 +428,9 @@ class TestSyncPositions:
         mock_db.query.return_value.filter.return_value = mock_filter
         mock_filter.first.return_value = None
 
-        with patch("backend.src.apps.trading.infrastructure.paper_trade_service._utc_now", return_value="2024-01-15T12:00:00Z"):
+        with patch(
+            "backend.src.apps.trading.infrastructure.paper_trade_service._utc_now", return_value="2024-01-15T12:00:00Z"
+        ):
             _sync_positions(mock_db, "acct-001")
         mock_db.add.assert_called_once()
 
@@ -448,7 +456,9 @@ class TestSyncPositions:
         mock_db.query.return_value.filter.return_value = mock_filter
         mock_filter.first.return_value = existing_pos
 
-        with patch("backend.src.apps.trading.infrastructure.paper_trade_service._utc_now", return_value="2024-01-15T12:00:00Z"):
+        with patch(
+            "backend.src.apps.trading.infrastructure.paper_trade_service._utc_now", return_value="2024-01-15T12:00:00Z"
+        ):
             _sync_positions(mock_db, "acct-001")
         assert existing_pos.quantity == 150.0
         assert existing_pos.avg_cost == 52.0
@@ -647,8 +657,12 @@ class TestSubmitOrder:
         paper_trade_service._engines["acct-001"] = (mock_engine, MagicMock(), mock_pm)
 
         with patch("backend.src.apps.trading.infrastructure.paper_trade_service._get_account", return_value=mock_acct):
-            with patch("backend.src.apps.trading.infrastructure.paper_trade_service._persist_order_to_db") as mock_persist:
-                with patch("backend.src.apps.trading.infrastructure.paper_trade_service._sync_account_cash") as mock_sync_cash:
+            with patch(
+                "backend.src.apps.trading.infrastructure.paper_trade_service._persist_order_to_db"
+            ) as mock_persist:
+                with patch(
+                    "backend.src.apps.trading.infrastructure.paper_trade_service._sync_account_cash"
+                ) as mock_sync_cash:
                     with patch("backend.src.apps.trading.infrastructure.paper_trade_service._sync_positions"):
                         result = submit_order("user-001", "acct-001", "000001.SZ", "buy", "limit", 100, price=50.0)
 
@@ -1508,7 +1522,10 @@ class TestProbeXtquantStatus:
         from backend.src.apps.market_data.infrastructure.market_data_adapter import _probe_xtquant_status
 
         mock_ensure.return_value = True
-        with patch("backend.src.apps.market_data.infrastructure.market_data_adapter.DataAPI", side_effect=RuntimeError("Connection failed")):
+        with patch(
+            "backend.src.apps.market_data.infrastructure.market_data_adapter.DataAPI",
+            side_effect=RuntimeError("Connection failed"),
+        ):
             result = _probe_xtquant_status("000001.SZ")
         assert result["status"] == "error"
 

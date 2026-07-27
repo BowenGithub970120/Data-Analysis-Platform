@@ -1,4 +1,4 @@
-﻿"""
+"""
 因子IC计算节点
 
 调用 factor_engine.analysis 执行 IC 分析:

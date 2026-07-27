@@ -113,7 +113,9 @@ def parse_excel(file_content: bytes) -> ParsedExcelData:
 
     logger.info(
         "Excel 解析完成: %d 个日期, %d 个指标, 共 %d 条数据",
-        len(dates), len(indicator_names), len(dates) * len(indicator_names),
+        len(dates),
+        len(indicator_names),
+        len(dates) * len(indicator_names),
     )
 
     return ParsedExcelData(dates=dates, indicators=indicators, units=units)

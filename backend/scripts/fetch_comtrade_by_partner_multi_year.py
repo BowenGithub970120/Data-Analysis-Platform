@@ -60,7 +60,9 @@ async def main():
         logger.info(f"  Fetching year {year}...")
         logger.info(f"{'=' * 60}")
         result = await fetch_comtrade_by_partner(source_db, year=year)
-        logger.warning(f"  Year {year}: inserted={result['inserted']}, skipped={result['skipped']}, errors={result['errors']}")
+        logger.warning(
+            f"  Year {year}: inserted={result['inserted']}, skipped={result['skipped']}, errors={result['errors']}"
+        )
         grand_total["inserted"] += result["inserted"]
         grand_total["skipped"] += result["skipped"]
         grand_total["errors"] += result["errors"]

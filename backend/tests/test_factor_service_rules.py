@@ -230,7 +230,9 @@ class TestRegisterCustomFactor:
         """公式模式应注册到 BUILTIN_FACTOR_REGISTRY"""
         from backend.src.apps.strategies.infrastructure import factor_service as fs_module
 
-        with patch("backend.src.apps.strategies.infrastructure.factor_engine.generate.BUILTIN_FACTOR_REGISTRY", {}) as mock_registry:
+        with patch(
+            "backend.src.apps.strategies.infrastructure.factor_engine.generate.BUILTIN_FACTOR_REGISTRY", {}
+        ) as mock_registry:
             fs_module._register_custom_factor("test_formula_reg", "CLOSE - OPEN", "公式")
             assert "test_formula_reg" in mock_registry
 
@@ -238,7 +240,9 @@ class TestRegisterCustomFactor:
         """注册的类应可实例化并调用 compute"""
         from backend.src.apps.strategies.infrastructure import factor_service as fs_module
 
-        with patch("backend.src.apps.strategies.infrastructure.factor_engine.generate.BUILTIN_FACTOR_REGISTRY", {}) as mock_registry:
+        with patch(
+            "backend.src.apps.strategies.infrastructure.factor_engine.generate.BUILTIN_FACTOR_REGISTRY", {}
+        ) as mock_registry:
             fs_module._register_custom_factor("callable_factor", "CLOSE + 1", "公式")
             cls = mock_registry["callable_factor"]
             instance = cls()
@@ -260,7 +264,9 @@ class RegTestFactor(FactorBase):
 """
         from backend.src.apps.strategies.infrastructure import factor_service as fs_module
 
-        with patch("backend.src.apps.strategies.infrastructure.factor_engine.generate.BUILTIN_FACTOR_REGISTRY", {}) as mock_registry:
+        with patch(
+            "backend.src.apps.strategies.infrastructure.factor_engine.generate.BUILTIN_FACTOR_REGISTRY", {}
+        ) as mock_registry:
             fs_module._register_custom_factor("reg_python_factor", code, "Python")
             assert "reg_python_factor" in mock_registry
 
@@ -268,7 +274,9 @@ class RegTestFactor(FactorBase):
         """Python 模式无效代码应跳过注册"""
         from backend.src.apps.strategies.infrastructure import factor_service as fs_module
 
-        with patch("backend.src.apps.strategies.infrastructure.factor_engine.generate.BUILTIN_FACTOR_REGISTRY", {}) as mock_registry:
+        with patch(
+            "backend.src.apps.strategies.infrastructure.factor_engine.generate.BUILTIN_FACTOR_REGISTRY", {}
+        ) as mock_registry:
             fs_module._register_custom_factor("invalid_factor", "bad code {{{", "Python")
             assert "invalid_factor" not in mock_registry
 

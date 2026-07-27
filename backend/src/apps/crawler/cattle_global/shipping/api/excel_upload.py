@@ -156,10 +156,7 @@ async def init_shipping_data(
 
     if target_ws.max_row < 5 or target_ws.max_column < 2:
         workbook.close()
-        error_msg = (
-            f"Sheet '{_INIT_SHEET_NAME}' 数据不足："
-            f"行={target_ws.max_row}，列={target_ws.max_column}"
-        )
+        error_msg = f"Sheet '{_INIT_SHEET_NAME}' 数据不足：行={target_ws.max_row}，列={target_ws.max_column}"
         logger.error("[ShippingInit] %s", error_msg)
         return ApiResponse(success=False, data=None, error=error_msg)
 

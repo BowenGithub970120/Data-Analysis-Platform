@@ -553,7 +553,9 @@ class TestLoadMooketSeries:
                 {"timestamp": "2024-01-02", "value": 101.0},
             ]
         )
-        with patch("backend.src.apps.market_data.infrastructure.market_data_adapter.pd.read_sql_query", return_value=fake_df):
+        with patch(
+            "backend.src.apps.market_data.infrastructure.market_data_adapter.pd.read_sql_query", return_value=fake_df
+        ):
             result = _load_mooket_series("price", None, None)
 
         assert isinstance(result, list)
@@ -577,7 +579,9 @@ class TestPreviewProjectSeries:
         """测试预览肉交所数据"""
         from backend.src.apps.market_data.infrastructure.market_data_adapter import preview_project_series
 
-        with patch("backend.src.apps.market_data.infrastructure.market_data_adapter._load_roujiaosuo_series") as mock_load:
+        with patch(
+            "backend.src.apps.market_data.infrastructure.market_data_adapter._load_roujiaosuo_series"
+        ) as mock_load:
             mock_load.return_value = [
                 {"timestamp": "2024-01-01", "value": 100.0},
                 {"timestamp": "2024-01-02", "value": 101.0},
@@ -646,7 +650,9 @@ class TestTestProjectSource:
         """测试 xtquant 不可用"""
         from backend.src.apps.market_data.infrastructure.market_data_adapter import test_project_source
 
-        with patch("backend.src.apps.market_data.infrastructure.market_data_adapter._probe_xtquant_status") as mock_probe:
+        with patch(
+            "backend.src.apps.market_data.infrastructure.market_data_adapter._probe_xtquant_status"
+        ) as mock_probe:
             mock_probe.return_value = {
                 "symbol": "000001.SZ",
                 "connected": False,
@@ -687,7 +693,9 @@ class TestGetProjectSeries:
         """测试获取肉交所数据"""
         from backend.src.apps.market_data.infrastructure.market_data_adapter import get_project_series
 
-        with patch("backend.src.apps.market_data.infrastructure.market_data_adapter._load_roujiaosuo_series") as mock_load:
+        with patch(
+            "backend.src.apps.market_data.infrastructure.market_data_adapter._load_roujiaosuo_series"
+        ) as mock_load:
             mock_load.return_value = [
                 {"timestamp": "2024-01-01", "value": 100.0},
                 {"timestamp": "2024-01-02", "value": 101.0},

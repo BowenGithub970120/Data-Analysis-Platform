@@ -84,6 +84,7 @@ class ChinaBeefHandler:
             "supplyDemand": _build_supply_demand(inputs, calc),
         }
 
+
 def _build_theoretical_cycle(inputs: dict[str, Any], calc: dict[str, Any]) -> list[dict[str, Any]]:
     """Segment 1: 理论产能循环 (21项指标)。"""
     return [

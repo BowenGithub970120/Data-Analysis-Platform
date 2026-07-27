@@ -1,4 +1,4 @@
-﻿"""Missing tests for iam domain services (FieldPermDomainService, AuthService).
+"""Missing tests for iam domain services (FieldPermDomainService, AuthService).
 
 Strategy: stub sys.modules → base64-encode source → exec in subprocess.
 Avoids all relative-import / package-resolution issues.

@@ -22,6 +22,7 @@ class SQLiteTaskRepository(TaskRepository):
     def __init__(self, db_path: str | None = None):
         if db_path is None:
             from backend.core.config import settings
+
             db_path = settings.DB_DIR_SCHEDULER / "scheduler.db"
         self.db_path = str(db_path)
         self._init_db()

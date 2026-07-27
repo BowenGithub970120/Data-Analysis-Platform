@@ -243,15 +243,19 @@ class TestCalculateMarketInsightValidation:
     @pytest.fixture(autouse=True)
     def _mock_config(self):
         """mock 掉配置读取，避免文件 I/O 和数据源依赖。"""
-        with patch(
-            "backend.src.apps.market_insight.application.orchestrator.get_market_insight_source_config",
-            return_value={"data_source_mode": "preset", "selected_feature_columns": []},
-        ), patch(
-            "backend.src.apps.market_insight.application.orchestrator.get_market_insight_runtime_config",
-            return_value={"target_col": "total_import", "target_label": "总计"},
-        ), patch(
-            "backend.src.apps.market_insight.application.orchestrator.get_insight_name_map",
-            return_value={},
+        with (
+            patch(
+                "backend.src.apps.market_insight.application.orchestrator.get_market_insight_source_config",
+                return_value={"data_source_mode": "preset", "selected_feature_columns": []},
+            ),
+            patch(
+                "backend.src.apps.market_insight.application.orchestrator.get_market_insight_runtime_config",
+                return_value={"target_col": "total_import", "target_label": "总计"},
+            ),
+            patch(
+                "backend.src.apps.market_insight.application.orchestrator.get_insight_name_map",
+                return_value={},
+            ),
         ):
             yield
 

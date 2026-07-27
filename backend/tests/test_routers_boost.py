@@ -1596,6 +1596,7 @@ class TestArticleCrawlerRouter:
             assert resp.status_code == 200
             assert resp.json()["code"] == 0
 
+
 @pytest.mark.skip(reason="beef 路由模块已重构，私有函数移至服务层")
 class TestBeefCrawlRouter:
     """爬虫控制 API"""
@@ -2137,4 +2138,3 @@ class TestSafeApiHelper:
 
         with pytest.raises(CustomError):
             safe_api_call(raise_custom, reraise=(CustomError,))
-

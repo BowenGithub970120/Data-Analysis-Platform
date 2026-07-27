@@ -190,7 +190,9 @@ class TestRegimeService:
     async def test_detect_regime_empty_df_returns_error(self, svc):
         """数据源无数据时返回 code=1。"""
         service, _ = svc
-        with patch("backend.src.apps.backtest.infrastructure.regime_service._fetch_ohlcv_df", return_value=pd.DataFrame()):
+        with patch(
+            "backend.src.apps.backtest.infrastructure.regime_service._fetch_ohlcv_df", return_value=pd.DataFrame()
+        ):
             result = await service.detect_regime("u1", {"symbol": "999999.SZ"})
         assert result["code"] == 1
 
@@ -198,7 +200,10 @@ class TestRegimeService:
     async def test_detect_regime_exception_returns_error(self, svc):
         """数据拉取异常时返回 code=1。"""
         service, _ = svc
-        with patch("backend.src.apps.backtest.infrastructure.regime_service._fetch_ohlcv_df", side_effect=RuntimeError("fetch failed")):
+        with patch(
+            "backend.src.apps.backtest.infrastructure.regime_service._fetch_ohlcv_df",
+            side_effect=RuntimeError("fetch failed"),
+        ):
             result = await service.detect_regime("u1", {"symbol": "000001.SZ"})
         assert result["code"] == 1
 
@@ -237,7 +242,9 @@ class TestRegimeService:
     async def test_get_regime_history_empty_df(self, svc):
         """数据源无数据时返回空列表。"""
         service, _ = svc
-        with patch("backend.src.apps.backtest.infrastructure.regime_service._fetch_ohlcv_df", return_value=pd.DataFrame()):
+        with patch(
+            "backend.src.apps.backtest.infrastructure.regime_service._fetch_ohlcv_df", return_value=pd.DataFrame()
+        ):
             result = await service.get_regime_history("u1", "ETH/USDT")
         assert result["code"] == 0
         assert result["data"] == []
@@ -246,7 +253,9 @@ class TestRegimeService:
     async def test_get_regime_history_exception(self, svc):
         """数据拉取异常时返回 code=1。"""
         service, _ = svc
-        with patch("backend.src.apps.backtest.infrastructure.regime_service._fetch_ohlcv_df", side_effect=RuntimeError("crash")):
+        with patch(
+            "backend.src.apps.backtest.infrastructure.regime_service._fetch_ohlcv_df", side_effect=RuntimeError("crash")
+        ):
             result = await service.get_regime_history("u1", "BTC/USDT")
         assert result["code"] == 1
 

@@ -1,4 +1,4 @@
-﻿"""测试 market_insight_factor_service.py 因子分析服务
+"""测试 market_insight_factor_service.py 因子分析服务
 
 覆盖 PCA/FAMD 分析、数据加载、诊断等所有公开函数。
 """
@@ -128,7 +128,9 @@ class TestGetAvailableIndicators(unittest.TestCase):
                 "牛肉:到港数量:当期值:合计": range(15, 39),
             }
         )
-        with patch("backend.src.apps.market_insight.infrastructure.market_insight_factor_service._read_history_table_from_sqlite") as mock_read:
+        with patch(
+            "backend.src.apps.market_insight.infrastructure.market_insight_factor_service._read_history_table_from_sqlite"
+        ) as mock_read:
 
             def side_effect(sheet):
                 if sheet == "汇易网":
@@ -143,7 +145,9 @@ class TestGetAvailableIndicators(unittest.TestCase):
             self.assertIn("冻牛肉:进口数量:合计:当月值", values)
 
     def test_exception_handling(self):
-        with patch("backend.src.apps.market_insight.infrastructure.market_insight_factor_service._read_history_table_from_sqlite") as mock_read:
+        with patch(
+            "backend.src.apps.market_insight.infrastructure.market_insight_factor_service._read_history_table_from_sqlite"
+        ) as mock_read:
             mock_read.side_effect = Exception("DB error")
             result = get_available_indicators()
             self.assertEqual(result, [])
@@ -166,7 +170,9 @@ class TestGetAvailableIndicators(unittest.TestCase):
             patch.object(
                 sys.modules["backend.src.apps.market_insight.infrastructure.market_insight_factor_service"],
                 "_parse_history_field_name",
-                wraps=sys.modules["backend.src.apps.market_insight.infrastructure.market_insight_factor_service"]._parse_history_field_name,
+                wraps=sys.modules[
+                    "backend.src.apps.market_insight.infrastructure.market_insight_factor_service"
+                ]._parse_history_field_name,
             ) as mock_parse,
         ):
             result = get_available_indicators()
@@ -186,7 +192,9 @@ class TestLoadAnalysisData(unittest.TestCase):
                 "冻牛肉:进口数量:合计:当月值": range(24),
             }
         )
-        with patch("backend.src.apps.market_insight.infrastructure.market_insight_factor_service._read_history_table_from_sqlite") as mock_read:
+        with patch(
+            "backend.src.apps.market_insight.infrastructure.market_insight_factor_service._read_history_table_from_sqlite"
+        ) as mock_read:
             mock_read.return_value = huiyi_df
             result = load_analysis_data(["冻牛肉:进口数量:合计:当月值"], history_window=24)
             self.assertIn("date", result.columns)
@@ -194,7 +202,9 @@ class TestLoadAnalysisData(unittest.TestCase):
             self.assertEqual(len(result), 24)
 
     def test_empty_columns(self):
-        with patch("backend.src.apps.market_insight.infrastructure.market_insight_factor_service._read_history_table_from_sqlite") as mock_read:
+        with patch(
+            "backend.src.apps.market_insight.infrastructure.market_insight_factor_service._read_history_table_from_sqlite"
+        ) as mock_read:
             mock_read.return_value = pd.DataFrame()
             result = load_analysis_data([], history_window=24)
             self.assertTrue(result.empty)
@@ -213,7 +223,9 @@ class TestLoadAnalysisData(unittest.TestCase):
                 "牛肉:到港数量:当期值:合计": range(15, 39),
             }
         )
-        with patch("backend.src.apps.market_insight.infrastructure.market_insight_factor_service._read_history_table_from_sqlite") as mock_read:
+        with patch(
+            "backend.src.apps.market_insight.infrastructure.market_insight_factor_service._read_history_table_from_sqlite"
+        ) as mock_read:
 
             def side_effect(sheet):
                 return huiyi_df if sheet == "汇易网" else mofcom_df
@@ -333,8 +345,12 @@ class TestDiagnoseFactorData(unittest.TestCase):
             }
         )
         with (
-            patch("backend.src.apps.market_insight.infrastructure.market_insight_factor_service._load_raw_data_for_diagnosis") as mock_load,
-            patch("backend.src.apps.market_insight.infrastructure.market_insight_factor_service.get_available_indicators") as mock_indicators,
+            patch(
+                "backend.src.apps.market_insight.infrastructure.market_insight_factor_service._load_raw_data_for_diagnosis"
+            ) as mock_load,
+            patch(
+                "backend.src.apps.market_insight.infrastructure.market_insight_factor_service.get_available_indicators"
+            ) as mock_indicators,
         ):
             mock_load.return_value = df
             mock_indicators.return_value = [{"value": "冻牛肉:进口数量:合计:当月值", "label": "进口量"}]
@@ -352,8 +368,12 @@ class TestDiagnoseFactorData(unittest.TestCase):
             }
         )
         with (
-            patch("backend.src.apps.market_insight.infrastructure.market_insight_factor_service._load_raw_data_for_diagnosis") as mock_load,
-            patch("backend.src.apps.market_insight.infrastructure.market_insight_factor_service.get_available_indicators") as mock_indicators,
+            patch(
+                "backend.src.apps.market_insight.infrastructure.market_insight_factor_service._load_raw_data_for_diagnosis"
+            ) as mock_load,
+            patch(
+                "backend.src.apps.market_insight.infrastructure.market_insight_factor_service.get_available_indicators"
+            ) as mock_indicators,
         ):
             mock_load.return_value = df
             mock_indicators.return_value = [{"value": "冻牛肉:进口数量:合计:当月值", "label": "进口量"}]
@@ -363,8 +383,12 @@ class TestDiagnoseFactorData(unittest.TestCase):
 
     def test_empty_df(self):
         with (
-            patch("backend.src.apps.market_insight.infrastructure.market_insight_factor_service._load_raw_data_for_diagnosis") as mock_load,
-            patch("backend.src.apps.market_insight.infrastructure.market_insight_factor_service.get_available_indicators") as mock_indicators,
+            patch(
+                "backend.src.apps.market_insight.infrastructure.market_insight_factor_service._load_raw_data_for_diagnosis"
+            ) as mock_load,
+            patch(
+                "backend.src.apps.market_insight.infrastructure.market_insight_factor_service.get_available_indicators"
+            ) as mock_indicators,
         ):
             mock_load.return_value = pd.DataFrame()
             mock_indicators.return_value = [{"value": "col_a", "label": "Col A"}]
@@ -382,13 +406,17 @@ class TestLoadRawDataForDiagnosis(unittest.TestCase):
                 "冻牛肉:进口数量:合计:当月值": range(24),
             }
         )
-        with patch("backend.src.apps.market_insight.infrastructure.market_insight_factor_service._read_history_table_from_sqlite") as mock_read:
+        with patch(
+            "backend.src.apps.market_insight.infrastructure.market_insight_factor_service._read_history_table_from_sqlite"
+        ) as mock_read:
             mock_read.return_value = huiyi_df
             result = _load_raw_data_for_diagnosis(["冻牛肉:进口数量:合计:当月值"], history_window=24)
             self.assertIn("date", result.columns)
 
     def test_exception_handling(self):
-        with patch("backend.src.apps.market_insight.infrastructure.market_insight_factor_service._read_history_table_from_sqlite") as mock_read:
+        with patch(
+            "backend.src.apps.market_insight.infrastructure.market_insight_factor_service._read_history_table_from_sqlite"
+        ) as mock_read:
             mock_read.side_effect = Exception("DB error")
             result = _load_raw_data_for_diagnosis(["some_col"], history_window=24)
             self.assertTrue(result.empty)
@@ -404,7 +432,9 @@ class TestCalculateFactorAnalysis(unittest.TestCase):
                 "冻牛肉:进口数量:合计:当月值": range(24),
             }
         )
-        with patch("backend.src.apps.market_insight.infrastructure.market_insight_factor_service.load_analysis_data") as mock_load:
+        with patch(
+            "backend.src.apps.market_insight.infrastructure.market_insight_factor_service.load_analysis_data"
+        ) as mock_load:
             mock_load.return_value = df
 
             mock_pca = MagicMock()

@@ -28,6 +28,7 @@ try:
     from beef_crawler.config import SILICONFLOW_API_KEY as _API_KEY
 except ImportError:
     import os
+
     _API_KEY: str = os.getenv("SILICONFLOW_API_KEY", "")
 if not _API_KEY:
     raise RuntimeError("SILICONFLOW_API_KEY 未配置，请检查环境变量或 backend/.env.local")
@@ -154,9 +155,7 @@ def classify_article(
                 return parsed
             # JSON 解析失败，重试
             last_error = f"JSON 解析失败 (attempt {attempt})"
-            logger.warning(
-                "[LLM分类] %s, raw=%s", last_error, raw_text[:200]
-            )
+            logger.warning("[LLM分类] %s, raw=%s", last_error, raw_text[:200])
         except Exception as e:
             last_error = str(e)
             logger.warning("[LLM分类] API 调用失败 (attempt %d): %s", attempt, e)
@@ -195,9 +194,7 @@ def _call_api(messages: list[dict[str, str]]) -> str:
     try:
         import requests
     except ImportError:
-        raise ImportError(
-            "requests 库未安装。请执行: pip install requests"
-        )
+        raise ImportError("requests 库未安装。请执行: pip install requests")
 
     payload: dict[str, Any] = {
         "model": _MODEL,
@@ -227,9 +224,7 @@ def _call_api(messages: list[dict[str, str]]) -> str:
 
     if not resp.ok:
         detail = resp.text[:300]
-        raise RuntimeError(
-            f"API 返回 HTTP {resp.status_code}: {detail}"
-        )
+        raise RuntimeError(f"API 返回 HTTP {resp.status_code}: {detail}")
 
     try:
         data: dict[str, Any] = resp.json()
@@ -312,7 +307,7 @@ def _parse_response(text: str) -> dict[str, Any] | None:
 
         # 极端情况：{"relevant", " ... → 没有布尔值，尝试从上下文推断
         # 如果 reason 中提到牛肉相关内容，保守判为相关
-        if re.search(r'牛肉|活牛|肉牛|牛养殖|牛价|牛贸易|口蹄疫', json_str):
+        if re.search(r"牛肉|活牛|肉牛|牛养殖|牛价|牛贸易|口蹄疫", json_str):
             logger.warning("[LLM分类] 截断输出含牛肉关键词，兜底判定相关")
             return _build_result({"relevant": True, "reason": "（截断兜底）含牛肉关键词"})
 
@@ -389,13 +384,13 @@ def _clean_reason(reason: str) -> str:
     import re
 
     # 移除重复的 "on on on on" 模式
-    reason = re.sub(r'\b(on\s+){2,}on\b', '', reason, flags=re.IGNORECASE)
+    reason = re.sub(r"\b(on\s+){2,}on\b", "", reason, flags=re.IGNORECASE)
     # 移除 "nâ" 重复
-    reason = re.sub(r'(nâ\s*)+', '', reason)
+    reason = re.sub(r"(nâ\s*)+", "", reason)
     # 移除尾部连续的不可读字符
-    reason = re.sub(r'[\x00-\x1f\x7f-\x9f]+', '', reason)
+    reason = re.sub(r"[\x00-\x1f\x7f-\x9f]+", "", reason)
     # 合并多余空格
-    reason = re.sub(r'\s{2,}', ' ', reason)
+    reason = re.sub(r"\s{2,}", " ", reason)
 
     return reason.strip()
 
@@ -421,7 +416,7 @@ def _parse_bare_output(text: str) -> dict[str, Any] | None:
         return _build_result({"relevant": relevant, "reason": reason})
 
     # 模式: 以 true/false 开头，后面是自由文本
-    m = re.match(r'(true|false)\s+(.+)$', text, re.IGNORECASE)
+    m = re.match(r"(true|false)\s+(.+)$", text, re.IGNORECASE)
     if m:
         relevant = m.group(1).lower() == "true"
         reason = _clean_reason(m.group(2)[:100])
@@ -511,25 +506,25 @@ def _fix_malformed_json(json_str: str) -> str:
     # 13. 移除行尾乱码：在最后一个 "} 之后的内容全部丢弃
     last_quote_brace = fixed.rfind('"}')
     if last_quote_brace != -1:
-        after_end = fixed[last_quote_brace + 2:]
+        after_end = fixed[last_quote_brace + 2 :]
         if len(after_end.strip()) > 5:
             fixed = fixed[: last_quote_brace + 2]
 
     # 14. 移除连续的 "on on on" 无限循环（Qwen 常见 bug）
-    fixed = re.sub(r'(\s*on\s*){3,}.*$', '', fixed, flags=re.IGNORECASE)
+    fixed = re.sub(r"(\s*on\s*){3,}.*$", "", fixed, flags=re.IGNORECASE)
 
     # 15. 清理不可打印字符和零宽字符
     fixed = re.sub(
-        r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202f\ufffd]',
-        '',
+        r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202f\ufffd]",
+        "",
         fixed,
     )
 
     # 16. 确保 JSON 以 } 结尾（截断乱码后可能丢失）
     fixed = fixed.rstrip()
-    if fixed and not fixed.endswith('}'):
+    if fixed and not fixed.endswith("}"):
         # 尝试找到最后一个合理的 }
-        last_brace = fixed.rfind('}')
+        last_brace = fixed.rfind("}")
         if last_brace != -1:
             fixed = fixed[: last_brace + 1]
 

@@ -19,8 +19,8 @@ import time
 from datetime import datetime
 
 # 修复 Windows GBK 编码问题
-sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
-sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8')
+sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
+sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8")
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -44,14 +44,16 @@ def clear_crawl_state(spider_name: str):
     """清除指定爬虫的增量状态，强制全量采集"""
     try:
         from beef_crawler.db_modules.system_db import get_spider_crawl_state
+
         state = get_spider_crawl_state(spider_name)
         if state and state.get("last_article_date"):
             # 将 last_article_date 设为空字符串来重置增量状态
             from beef_crawler.db_modules.system_db import get_conn
+
             with get_conn() as conn:
                 conn.execute(
                     "UPDATE spider_crawl_state SET last_article_date='', new_articles=0, updated_at=datetime('now','localtime') WHERE spider_name=?",
-                    (spider_name,)
+                    (spider_name,),
                 )
             return True
         return False
@@ -113,7 +115,7 @@ def main():
 
         if status == "ok":
             ok_count += 1
-            total_articles += (article_count or 0)
+            total_articles += article_count or 0
             status_icon = "OK"
         else:
             fail_count += 1

@@ -1,4 +1,4 @@
-﻿"""
+"""
 测试 LLM Settings Crypto 模块（Bug Fix #1: API Key 刷新丢失）
 
 验证 _get_or_generate_key 的延迟加载逻辑：

@@ -1,4 +1,4 @@
-﻿"""
+"""
 Alphalens Engine 单元测试
 =========================
 覆盖 backend/modules/alphalens_engine.py 的核心逻辑。

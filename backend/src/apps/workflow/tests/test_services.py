@@ -24,9 +24,7 @@ def mock_workflow_session():
         mock_session: MagicMock 数据库会话
     """
     session = MagicMock()
-    with patch(
-        "backend.src.apps.workflow.infrastructure.workflow_service.get_sync_session"
-    ) as mock_get:
+    with patch("backend.src.apps.workflow.infrastructure.workflow_service.get_sync_session") as mock_get:
         mock_get.return_value.__enter__.return_value = session
         mock_get.return_value.__exit__.return_value = False
         yield session
@@ -47,9 +45,10 @@ class TestCreateWorkflow:
 
     async def test_create_success(self):
         service = WorkflowService()
-        with mock_workflow_session() as session, patch(
-            "backend.src.apps.workflow.infrastructure.workflow_service.WorkflowORM"
-        ) as mock_orm_cls:
+        with (
+            mock_workflow_session() as session,
+            patch("backend.src.apps.workflow.infrastructure.workflow_service.WorkflowORM") as mock_orm_cls,
+        ):
             mock_orm = _make_orm({"id": "wf-001", "name": "测试工作流"})
             mock_orm_cls.return_value = mock_orm
 
@@ -63,9 +62,10 @@ class TestCreateWorkflow:
     async def test_create_default_name(self):
         """未提供 name 时应使用默认值。"""
         service = WorkflowService()
-        with mock_workflow_session(), patch(
-            "backend.src.apps.workflow.infrastructure.workflow_service.WorkflowORM"
-        ) as mock_orm_cls:
+        with (
+            mock_workflow_session(),
+            patch("backend.src.apps.workflow.infrastructure.workflow_service.WorkflowORM") as mock_orm_cls,
+        ):
             mock_orm = _make_orm({"name": "未命名工作流"})
             mock_orm_cls.return_value = mock_orm
 
@@ -118,9 +118,7 @@ class TestUpdateWorkflow:
             mock_orm.to_dict.return_value = {"id": "wf-001", "version": 2}
             session.query.return_value.filter.return_value.first.return_value = mock_orm
 
-            result = await service.update_workflow(
-                "user-001", "wf-001", {"name": "新名称", "graph_json": "{}"}
-            )
+            result = await service.update_workflow("user-001", "wf-001", {"name": "新名称", "graph_json": "{}"})
 
         assert result["code"] == 0
         assert result["message"] == "updated"
@@ -207,9 +205,10 @@ class TestCopyWorkflow:
 
     async def test_copy_found(self):
         service = WorkflowService()
-        with mock_workflow_session() as session, patch(
-            "backend.src.apps.workflow.infrastructure.workflow_service.WorkflowORM"
-        ) as mock_orm_cls:
+        with (
+            mock_workflow_session() as session,
+            patch("backend.src.apps.workflow.infrastructure.workflow_service.WorkflowORM") as mock_orm_cls,
+        ):
             original = MagicMock()
             original.name = "原工作流"
             original.description = "desc"
@@ -237,9 +236,10 @@ class TestCopyWorkflow:
 
     async def test_copy_with_custom_name(self):
         service = WorkflowService()
-        with mock_workflow_session() as session, patch(
-            "backend.src.apps.workflow.infrastructure.workflow_service.WorkflowORM"
-        ) as mock_orm_cls:
+        with (
+            mock_workflow_session() as session,
+            patch("backend.src.apps.workflow.infrastructure.workflow_service.WorkflowORM") as mock_orm_cls,
+        ):
             original = MagicMock()
             original.name = "原工作流"
             session.query.return_value.filter.return_value.first.return_value = original
@@ -259,9 +259,10 @@ class TestSaveAsTemplate:
 
     async def test_save_as_template_success(self):
         service = WorkflowService()
-        with mock_workflow_session() as session, patch(
-            "backend.src.apps.workflow.infrastructure.workflow_service.WorkflowORM"
-        ) as mock_orm_cls:
+        with (
+            mock_workflow_session() as session,
+            patch("backend.src.apps.workflow.infrastructure.workflow_service.WorkflowORM") as mock_orm_cls,
+        ):
             original = MagicMock()
             original.name = "工作流"
             original.description = "desc"
@@ -319,9 +320,10 @@ class TestValidateWorkflow:
     async def test_validate_found_calls_executor(self):
         """工作流存在时应调用 executor.validate_workflow。"""
         service = WorkflowService()
-        with mock_workflow_session() as session, patch(
-            "backend.src.apps.workflow.infrastructure.workflow_service._executor"
-        ) as mock_executor:
+        with (
+            mock_workflow_session() as session,
+            patch("backend.src.apps.workflow.infrastructure.workflow_service._executor") as mock_executor,
+        ):
             session.query.return_value.filter.return_value.first.return_value = MagicMock()
             mock_executor.validate_workflow.return_value = {"valid": True, "errors": [], "warnings": []}
 
@@ -360,9 +362,10 @@ class TestCancelWorkflowRun:
 
     async def test_cancel_running(self):
         service = WorkflowService()
-        with mock_workflow_session() as session, patch(
-            "backend.src.apps.workflow.infrastructure.workflow_service.WorkflowExecutor"
-        ) as mock_executor_cls:
+        with (
+            mock_workflow_session() as session,
+            patch("backend.src.apps.workflow.infrastructure.workflow_service.WorkflowExecutor") as mock_executor_cls,
+        ):
             mock_run = MagicMock()
             mock_run.status = "running"
             session.query.return_value.filter.return_value.first.return_value = mock_run
@@ -520,11 +523,12 @@ class TestListRegisteredNodes:
 
     async def test_list_nodes(self):
         service = WorkflowService()
-        with patch(
-            "backend.src.apps.workflow.infrastructure.workflow_service.load_all_nodes"
-        ), patch(
-            "backend.src.apps.workflow.infrastructure.workflow_service.ALL_WORK_NODES",
-            {},
+        with (
+            patch("backend.src.apps.workflow.infrastructure.workflow_service.load_all_nodes"),
+            patch(
+                "backend.src.apps.workflow.infrastructure.workflow_service.ALL_WORK_NODES",
+                {},
+            ),
         ):
             result = await service.list_registered_nodes()
 
@@ -540,11 +544,12 @@ class TestGetNodeSchema:
 
     async def test_node_not_found(self):
         service = WorkflowService()
-        with patch(
-            "backend.src.apps.workflow.infrastructure.workflow_service.load_all_nodes"
-        ), patch(
-            "backend.src.apps.workflow.infrastructure.workflow_service.ALL_WORK_NODES",
-            {},
+        with (
+            patch("backend.src.apps.workflow.infrastructure.workflow_service.load_all_nodes"),
+            patch(
+                "backend.src.apps.workflow.infrastructure.workflow_service.ALL_WORK_NODES",
+                {},
+            ),
         ):
             result = await service.get_node_schema("NonExistentNode")
 

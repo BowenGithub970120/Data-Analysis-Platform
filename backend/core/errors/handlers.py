@@ -154,9 +154,7 @@ def register_error_handlers(app: FastAPI) -> None:
         async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
             """FastAPI HTTPException 处理器。"""
             request_id = _get_request_id(request)
-            logger.warning(
-                f"[HTTPException] status={exc.status_code}, detail={exc.detail}, path={request.url.path}"
-            )
+            logger.warning(f"[HTTPException] status={exc.status_code}, detail={exc.detail}, path={request.url.path}")
             return _build_response(
                 request_id=request_id,
                 code=f"HTTP_{exc.status_code}",
@@ -184,6 +182,7 @@ def register_error_handlers(app: FastAPI) -> None:
         # 兼容旧 AppException 直接到达兜底的情况
         try:
             from backend.core.exceptions import AppException
+
             if isinstance(exc, AppException):
                 return _build_response(
                     request_id=request_id,

@@ -1,4 +1,4 @@
-﻿"""
+"""
 XGBoost回归预测节点
 
 移植自 panda_plugins.internal.xgboost_node.py

@@ -1,4 +1,4 @@
-﻿"""
+"""
 测试 backend.src.apps.strategies.infrastructure.factor_engine.analysis.factor_analyzer — 因子分析编排器
 """
 

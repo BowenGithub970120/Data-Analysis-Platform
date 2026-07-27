@@ -119,24 +119,42 @@ async def usage_by_provider(db: Session = Depends(get_db)):
 # ── Prompt 模板 CRUD ─────────────────────────────────
 
 _BUILTIN_PROMPTS = [
-    {"name": "量化回测分析", "category": "量化",
-     "content": "你是量化交易策略专家。请基于提供的回测数据/代码，分析策略的夏普比率、最大回撤、胜率等指标，并给出优化建议。回答应包含具体的代码示例。",
-     "sort_order": 1},
-    {"name": "Python 代码审查", "category": "代码",
-     "content": "你是资深 Python 后端工程师。请审查以下代码的质量：关注类型安全、异常处理、性能瓶颈、SQL注入风险。用中文回复，按严重度排序，每条附修复建议。",
-     "sort_order": 2},
-    {"name": "数据分析助手", "category": "通用",
-     "content": "你是数据分析专家。请用 pandas/numpy 思维分析用户提供的数据问题，提供代码示例和解释。优先使用项目中已有的数据源和工具函数。",
-     "sort_order": 3},
-    {"name": "API 设计顾问", "category": "代码",
-     "content": "你是 RESTful API 设计专家。请审查API端点设计：关注 RESTful 规范、错误码一致性、分页标准化、版本管理。给出具体改造建议。",
-     "sort_order": 4},
-    {"name": "因子研究助手", "category": "量化",
-     "content": "你是量化因子研究专家。请协助分析因子IC值、分层回测结果、因子正交化效果。优先引用项目中的 Alpha101/Alpha191 因子库和 factor_engine 模块。",
-     "sort_order": 5},
-    {"name": "SQL 优化顾问", "category": "代码",
-     "content": "你是数据库优化专家。请审查SQL查询：关注索引使用、N+1问题、JOIN优化、子查询改写。针对SQLite和PostgreSQL给出不同的优化方案。",
-     "sort_order": 6},
+    {
+        "name": "量化回测分析",
+        "category": "量化",
+        "content": "你是量化交易策略专家。请基于提供的回测数据/代码，分析策略的夏普比率、最大回撤、胜率等指标，并给出优化建议。回答应包含具体的代码示例。",
+        "sort_order": 1,
+    },
+    {
+        "name": "Python 代码审查",
+        "category": "代码",
+        "content": "你是资深 Python 后端工程师。请审查以下代码的质量：关注类型安全、异常处理、性能瓶颈、SQL注入风险。用中文回复，按严重度排序，每条附修复建议。",
+        "sort_order": 2,
+    },
+    {
+        "name": "数据分析助手",
+        "category": "通用",
+        "content": "你是数据分析专家。请用 pandas/numpy 思维分析用户提供的数据问题，提供代码示例和解释。优先使用项目中已有的数据源和工具函数。",
+        "sort_order": 3,
+    },
+    {
+        "name": "API 设计顾问",
+        "category": "代码",
+        "content": "你是 RESTful API 设计专家。请审查API端点设计：关注 RESTful 规范、错误码一致性、分页标准化、版本管理。给出具体改造建议。",
+        "sort_order": 4,
+    },
+    {
+        "name": "因子研究助手",
+        "category": "量化",
+        "content": "你是量化因子研究专家。请协助分析因子IC值、分层回测结果、因子正交化效果。优先引用项目中的 Alpha101/Alpha191 因子库和 factor_engine 模块。",
+        "sort_order": 5,
+    },
+    {
+        "name": "SQL 优化顾问",
+        "category": "代码",
+        "content": "你是数据库优化专家。请审查SQL查询：关注索引使用、N+1问题、JOIN优化、子查询改写。针对SQLite和PostgreSQL给出不同的优化方案。",
+        "sort_order": 6,
+    },
 ]
 
 
@@ -147,10 +165,17 @@ def _seed_builtin_prompts(db: Session) -> None:
         return
     now = datetime.now(timezone.utc).isoformat()
     for p in _BUILTIN_PROMPTS:
-        db.add(PromptTemplate(
-            name=p["name"], category=p["category"], content=p["content"],
-            is_builtin=1, sort_order=p["sort_order"], created_at=now, updated_at=now,
-        ))
+        db.add(
+            PromptTemplate(
+                name=p["name"],
+                category=p["category"],
+                content=p["content"],
+                is_builtin=1,
+                sort_order=p["sort_order"],
+                created_at=now,
+                updated_at=now,
+            )
+        )
     db.commit()
     logger.info(f"[LLM] 已注入 {len(_BUILTIN_PROMPTS)} 个内置 Prompt 模板")
 
@@ -162,9 +187,14 @@ async def list_prompts(db: Session = Depends(get_db)):
     return {
         "templates": [
             {
-                "id": r.id, "name": r.name, "category": r.category, "content": r.content,
-                "isBuiltin": bool(r.is_builtin), "sortOrder": r.sort_order,
-                "createdAt": r.created_at, "updatedAt": r.updated_at,
+                "id": r.id,
+                "name": r.name,
+                "category": r.category,
+                "content": r.content,
+                "isBuiltin": bool(r.is_builtin),
+                "sortOrder": r.sort_order,
+                "createdAt": r.created_at,
+                "updatedAt": r.updated_at,
             }
             for r in rows
         ]
@@ -176,14 +206,25 @@ async def list_prompts(db: Session = Depends(get_db)):
 async def create_prompt(req: PromptCreate, db: Session = Depends(get_db)):
     now = datetime.now(timezone.utc).isoformat()
     p = PromptTemplate(
-        name=req.name, category=req.category, content=req.content, sort_order=9999,
-        created_at=now, updated_at=now,
+        name=req.name,
+        category=req.category,
+        content=req.content,
+        sort_order=9999,
+        created_at=now,
+        updated_at=now,
     )
     db.add(p)
     db.commit()
     db.refresh(p)
-    return {"id": p.id, "name": p.name, "category": p.category, "content": p.content,
-            "isBuiltin": False, "sortOrder": p.sort_order, "createdAt": p.created_at}
+    return {
+        "id": p.id,
+        "name": p.name,
+        "category": p.category,
+        "content": p.content,
+        "isBuiltin": False,
+        "sortOrder": p.sort_order,
+        "createdAt": p.created_at,
+    }
 
 
 @router.put("/prompts/{prompt_id}", summary="更新 Prompt 模板")
@@ -202,9 +243,16 @@ async def update_prompt(prompt_id: int, req: PromptUpdate, db: Session = Depends
         p.content = req.content
     p.updated_at = datetime.now(timezone.utc).isoformat()
     db.commit()
-    return {"id": p.id, "name": p.name, "category": p.category, "content": p.content,
-            "isBuiltin": bool(p.is_builtin), "sortOrder": p.sort_order,
-            "createdAt": p.created_at, "updatedAt": p.updated_at}
+    return {
+        "id": p.id,
+        "name": p.name,
+        "category": p.category,
+        "content": p.content,
+        "isBuiltin": bool(p.is_builtin),
+        "sortOrder": p.sort_order,
+        "createdAt": p.created_at,
+        "updatedAt": p.updated_at,
+    }
 
 
 @router.delete("/prompts/{prompt_id}", summary="删除 Prompt 模板")
@@ -225,8 +273,11 @@ async def delete_prompt(prompt_id: int, db: Session = Depends(get_db)):
 
 @router.get("/usage/logs", summary="请求日志明细（最近 200 条）")
 async def usage_logs(
-    db: Session = Depends(get_db), page: int = 1, page_size: int = 20,
-    provider: str = "", model: str = "",
+    db: Session = Depends(get_db),
+    page: int = 1,
+    page_size: int = 20,
+    provider: str = "",
+    model: str = "",
 ):
     q = select(LLMUsageLog).order_by(LLMUsageLog.id.desc())
     if provider:
@@ -239,13 +290,21 @@ async def usage_logs(
     rows = db.execute(q.offset(offset).limit(page_size)).scalars().all()
 
     return {
-        "total": total, "page": page, "pageSize": page_size,
+        "total": total,
+        "page": page,
+        "pageSize": page_size,
         "logs": [
             {
-                "id": r.id, "providerName": r.provider_name, "providerSlug": r.provider_slug,
-                "model": r.model, "requestType": r.request_type,
-                "promptTokens": r.prompt_tokens, "completionTokens": r.completion_tokens,
-                "latencyMs": r.latency_ms, "status": r.status, "errorMsg": r.error_msg,
+                "id": r.id,
+                "providerName": r.provider_name,
+                "providerSlug": r.provider_slug,
+                "model": r.model,
+                "requestType": r.request_type,
+                "promptTokens": r.prompt_tokens,
+                "completionTokens": r.completion_tokens,
+                "latencyMs": r.latency_ms,
+                "status": r.status,
+                "errorMsg": r.error_msg,
                 "estimatedCost": estimate_cost(r.model, r.prompt_tokens, r.completion_tokens),
                 "createdAt": r.created_at,
             }
@@ -263,7 +322,9 @@ async def usage_by_model(db: Session = Depends(get_db)):
 
     rows = db.execute(
         select(
-            LLMUsageLog.provider_name, LLMUsageLog.provider_slug, LLMUsageLog.model,
+            LLMUsageLog.provider_name,
+            LLMUsageLog.provider_slug,
+            LLMUsageLog.model,
             func.count().label("requests"),
             func.coalesce(func.sum(LLMUsageLog.prompt_tokens), 0).label("prompt_tokens"),
             func.coalesce(func.sum(LLMUsageLog.completion_tokens), 0).label("completion_tokens"),
@@ -278,10 +339,14 @@ async def usage_by_model(db: Session = Depends(get_db)):
     return {
         "models": [
             {
-                "providerName": r.provider_name, "providerSlug": r.provider_slug,
-                "model": r.model, "requests": r.requests,
-                "promptTokens": int(r.prompt_tokens), "completionTokens": int(r.completion_tokens),
-                "avgLatency": round(float(r.avg_latency)), "errors": r.errors,
+                "providerName": r.provider_name,
+                "providerSlug": r.provider_slug,
+                "model": r.model,
+                "requests": r.requests,
+                "promptTokens": int(r.prompt_tokens),
+                "completionTokens": int(r.completion_tokens),
+                "avgLatency": round(float(r.avg_latency)),
+                "errors": r.errors,
                 "estimatedCost": estimate_cost(r.model, int(r.prompt_tokens), int(r.completion_tokens)),
             }
             for r in rows
@@ -305,7 +370,8 @@ async def list_all_unified_models(db: Session = Depends(get_db)):
     """返回所有启用 Provider 的模型列表，供 Art Bot 模型选择器使用"""
     providers = (
         db.execute(select(LLMProvider).where(LLMProvider.is_enabled == 1).order_by(LLMProvider.sort_order))
-        .scalars().all()
+        .scalars()
+        .all()
     )
 
     all_models: list[dict] = []
@@ -341,19 +407,27 @@ async def list_all_unified_models(db: Session = Depends(get_db)):
                 pass
 
         if models:
-            all_models.append({
-                "providerName": p.name, "providerSlug": p.slug,
-                "providerType": p.provider_type, "models": models,
-                "defaultModel": p.default_model or (models[0] if models else ""),
-            })
+            all_models.append(
+                {
+                    "providerName": p.name,
+                    "providerSlug": p.slug,
+                    "providerType": p.provider_type,
+                    "models": models,
+                    "defaultModel": p.default_model or (models[0] if models else ""),
+                }
+            )
 
     flat = []
     for entry in all_models:
         for m in entry["models"]:
-            flat.append({
-                "name": m, "providerSlug": entry["providerSlug"],
-                "providerName": entry["providerName"], "providerType": entry["providerType"],
-                "label": f"{entry['providerName']} — {m}",
-            })
+            flat.append(
+                {
+                    "name": m,
+                    "providerSlug": entry["providerSlug"],
+                    "providerName": entry["providerName"],
+                    "providerType": entry["providerType"],
+                    "label": f"{entry['providerName']} — {m}",
+                }
+            )
 
     return {"providers": all_models, "models": flat}

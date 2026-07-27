@@ -363,12 +363,14 @@ async def get_section_prices(
             change_pct: float | None = None
             if prev_value is not None and prev_value != 0:
                 change_pct = round((cur_value - prev_value) / prev_value * 100, 2)
-            series_map[rc]["data"].append({
-                "date": p["price_date"],
-                "value": cur_value,
-                "prev_value": prev_value,
-                "change_pct": change_pct,
-            })
+            series_map[rc]["data"].append(
+                {
+                    "date": p["price_date"],
+                    "value": cur_value,
+                    "prev_value": prev_value,
+                    "change_pct": change_pct,
+                }
+            )
 
         series_list = list(series_map.values())
 

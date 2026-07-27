@@ -18,6 +18,7 @@ def _safe_deserialize(value: str | None) -> dict:
         return ast.literal_eval(value)
     except (ValueError, SyntaxError):
         import json as _json
+
         try:
             return _json.loads(value)
         except (_json.JSONDecodeError, TypeError):
@@ -52,8 +53,7 @@ class SQLiteArticleRepository(ArticleRepository):
             _default = settings.DB_DIR_APP / "beef.db"
             if not _default.exists():
                 logger.warning(
-                    "SQLiteArticleRepository: 默认数据库文件不存在: %s。"
-                    "请确认 beef.db 已正确放置在 data/app/ 目录下。",
+                    "SQLiteArticleRepository: 默认数据库文件不存在: %s。请确认 beef.db 已正确放置在 data/app/ 目录下。",
                     _default,
                 )
             self._db_path = str(_default)
