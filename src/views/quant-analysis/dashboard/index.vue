@@ -104,7 +104,7 @@ const { overview, loading, error, fetchOverview } = useDashboard()
 </script>
 
 <style lang="scss" scoped>
-@use '../../quant-common' as *;
+@use '../quant-common' as *;
 
 .dash-page {
   padding: 18px;

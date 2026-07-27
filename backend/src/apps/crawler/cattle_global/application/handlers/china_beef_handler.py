@@ -84,6 +84,74 @@ class ChinaBeefHandler:
             "supplyDemand": _build_supply_demand(inputs, calc),
         }
 
+    # ── public handler methods ────────────────────────────────────────────
+
+    def handle_years(self) -> dict[str, Any]:
+        """Return China balance-sheet year list (2021-2029, 9 years)."""
+        return {"success": True, "data": {"years": CHINA_YEARS}}
+
+    def handle_table_data(self) -> dict[str, Any]:
+        """Return China 4-segment formula table (for frontend BalanceTable)."""
+        return {"success": True, "data": self._build_china_table_data()}
+
+    def handle_kpi(self) -> dict[str, Any]:
+        """Return China latest-year KPI card data (2029)."""
+        inputs = get_inputs_with_usda_overrides()
+        calc = china_calculate_all(inputs)
+        latest = CHINA_YEARS[-1]
+        c = calc[latest]
+        inp = inputs[latest]
+        return {
+            "success": True,
+            "data": {
+                "latestYear": latest,
+                "实际期末存栏": c.实际期末存栏,
+                "实际总屠宰量": c.实际总屠宰量,
+                "牛肉总产量": c.牛肉总产量,
+                "进口量": inp.进口量,
+                "总供给": c.总供给,
+                "供需缺口": c.供需缺口,
+            },
+        }
+
+    def handle_get_config(self) -> dict[str, Any]:
+        """Return all configurable parameters (hot-reloadable)."""
+        from backend.src.apps.crawler.cattle_global.infrastructure.services.china_beef_config import (
+            CARCASS_WEIGHTS,
+            FORECAST_GROWTH_RATES,
+            THEORETICAL_CULL_RATES,
+        )
+
+        return {
+            "success": True,
+            "data": {
+                "theoreticalCullRates": THEORETICAL_CULL_RATES,
+                "forecastGrowthRates": FORECAST_GROWTH_RATES,
+                "carcassWeights": CARCASS_WEIGHTS,
+            },
+        }
+
+    def handle_update_config(self, update: ChinaBeefConfigUpdate) -> dict[str, Any]:
+        """Hot-reload China balance-sheet config (in-memory, not persisted).
+
+        Only updates fields that are provided; others remain unchanged.
+        Takes effect immediately — the next /china/table-data call uses new params.
+        """
+        from backend.src.apps.crawler.cattle_global.infrastructure.services import china_beef_config as cfg
+
+        updated: list[str] = []
+        if update.theoretical_cull_rates is not None:
+            cfg.THEORETICAL_CULL_RATES.update(update.theoretical_cull_rates)
+            updated.append("theoreticalCullRates")
+        if update.forecast_growth_rates is not None:
+            cfg.FORECAST_GROWTH_RATES.update(update.forecast_growth_rates)
+            updated.append("forecastGrowthRates")
+        if update.carcass_weights is not None:
+            cfg.CARCASS_WEIGHTS.update(update.carcass_weights)
+            updated.append("carcassWeights")
+
+        logger.info("china config updated: %s", updated)
+        return {"success": True, "data": {"status": "ok", "updated": updated}}
 
 def _build_theoretical_cycle(inputs: dict[str, Any], calc: dict[str, Any]) -> list[dict[str, Any]]:
     """Segment 1: 理论产能循环 (21项指标)。"""
@@ -556,71 +624,3 @@ def _build_supply_demand(inputs: dict[str, Any], calc: dict[str, Any]) -> list[d
         },
     ]
 
-    # ── public handler methods ────────────────────────────────────────────
-
-    def handle_years(self) -> dict[str, Any]:
-        """Return China balance-sheet year list (2021-2029, 9 years)."""
-        return {"success": True, "data": {"years": CHINA_YEARS}}
-
-    def handle_table_data(self) -> dict[str, Any]:
-        """Return China 4-segment formula table (for frontend BalanceTable)."""
-        return {"success": True, "data": self._build_china_table_data()}
-
-    def handle_kpi(self) -> dict[str, Any]:
-        """Return China latest-year KPI card data (2029)."""
-        inputs = get_inputs_with_usda_overrides()
-        calc = china_calculate_all(inputs)
-        latest = CHINA_YEARS[-1]
-        c = calc[latest]
-        inp = inputs[latest]
-        return {
-            "success": True,
-            "data": {
-                "latestYear": latest,
-                "实际期末存栏": c.实际期末存栏,
-                "实际总屠宰量": c.实际总屠宰量,
-                "牛肉总产量": c.牛肉总产量,
-                "进口量": inp.进口量,
-                "总供给": c.总供给,
-                "供需缺口": c.供需缺口,
-            },
-        }
-
-    def handle_get_config(self) -> dict[str, Any]:
-        """Return all configurable parameters (hot-reloadable)."""
-        from backend.src.apps.crawler.cattle_global.infrastructure.services.china_beef_config import (
-            CARCASS_WEIGHTS,
-            FORECAST_GROWTH_RATES,
-            THEORETICAL_CULL_RATES,
-        )
-
-        return {
-            "success": True,
-            "data": {
-                "theoreticalCullRates": THEORETICAL_CULL_RATES,
-                "forecastGrowthRates": FORECAST_GROWTH_RATES,
-                "carcassWeights": CARCASS_WEIGHTS,
-            },
-        }
-
-    def handle_update_config(self, update: ChinaBeefConfigUpdate) -> dict[str, Any]:
-        """Hot-reload China balance-sheet config (in-memory, not persisted).
-
-        Only updates fields that are provided; others remain unchanged.
-        Takes effect immediately — the next /china/table-data call uses new params.
-        """
-        from backend.src.apps.crawler.cattle_global.infrastructure.services import china_beef_config as cfg
-
-        updated: list[str] = []
-        if update.theoretical_cull_rates is not None:
-            cfg.THEORETICAL_CULL_RATES.update(update.theoretical_cull_rates)
-            updated.append("theoreticalCullRates")
-        if update.forecast_growth_rates is not None:
-            cfg.FORECAST_GROWTH_RATES.update(update.forecast_growth_rates)
-            updated.append("forecastGrowthRates")
-        if update.carcass_weights is not None:
-            cfg.CARCASS_WEIGHTS.update(update.carcass_weights)
-            updated.append("carcassWeights")
-
-        logger.info("china config updated: %s", updated)
-        return {"success": True, "data": {"status": "ok", "updated": updated}}

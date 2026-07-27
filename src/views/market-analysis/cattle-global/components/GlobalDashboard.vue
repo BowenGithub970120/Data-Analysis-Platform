@@ -18,7 +18,6 @@
   import ChainNavBar from './dashboard/ChainNavBar.vue'
   import BalanceSheetSection from './global/BalanceSheetSection.vue'
   import ChinaBeefSection from './global/ChinaBeefSection.vue'
-  import WasdeSection from '../sections/global/WasdeSection.vue'
   import MacroSection from '../sections/global/MacroSection.vue'
   import OecdMeatConsumptionChart from './global/OecdMeatConsumptionChart.vue'
   import { GLOBAL_CHAIN_SECTIONS } from './dashboard/chain-sections'
@@ -29,8 +28,6 @@
   import type { GlobalAggregatedData } from '@/types/cattle-global'
   // T05: 全球贸易流向 Section
   import ComtradeSection from '../sections/global/ComtradeSection.vue'
-  // T05: FAO 供需平衡 Section
-  import FaoSection from '../sections/global/FaoSection.vue'
 
   defineOptions({ name: 'GlobalDashboard' })
 
@@ -107,11 +104,6 @@
         />
       </template>
 
-      <!-- P0: WASDE 月度供需报告 -->
-      <template #section-wasde="{ open, updateOpen }">
-        <WasdeSection />
-      </template>
-
       <!-- 宏观经济 -->
       <template #section-macro="{ open, updateOpen }">
         <MacroSection />
@@ -121,17 +113,6 @@
       <template #section-comtrade="{ open, updateOpen }">
         <ComtradeSection
           :data="data?.extended?.comtradeFlows ?? null"
-          :loading="loading"
-          :error="error"
-          :open="open"
-          @update:open="updateOpen"
-        />
-      </template>
-
-      <!-- T05: FAO 供需平衡 -->
-      <template #section-fao-supply="{ open, updateOpen }">
-        <FaoSection
-          :data="data?.extended?.faoSupplyDemand ?? null"
           :loading="loading"
           :error="error"
           :open="open"

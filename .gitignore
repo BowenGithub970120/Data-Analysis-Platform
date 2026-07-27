@@ -161,6 +161,12 @@ backend/data/cache/**/*
 backend/data/market_insight_user_states.json
 data/training_locks/
 
+# Runtime data directory (generated DB files, not source)
+/data/
+
+# IDE temp
+.trae-html-share-packages/
+
 # Root-level temp/one-off scripts
 /dump_argentina.py
 /search_owid.py

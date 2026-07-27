@@ -63,7 +63,17 @@ export function loadInsightCache(
           'residualCorrectionEnabled',
           'ensembleMaxModels',
           'enabledModels',
-          'selectedSeasonalSeries'
+          'selectedSeasonalSeries',
+          'countryModelDetailMap',
+          'countryDiagnosticsMap',
+          'bottomUpTotalForecast',
+          'bottomUpTotalTimeline',
+          'topDownTotalForecast',
+          'topDownTotalTimeline',
+          'topDownModelDetail',
+          'reconciliationResults',
+          'reconciliationAlgorithm',
+          'countryAllModelsMap'
         ]
         const isFieldShallowEmpty = (v: unknown) =>
           v === undefined ||

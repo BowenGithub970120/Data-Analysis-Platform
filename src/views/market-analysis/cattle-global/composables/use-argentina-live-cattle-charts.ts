@@ -22,7 +22,7 @@ import {
   buildMultiLineChart,
   buildDualAxisLineChart,
   buildSimpleLineChart,
-  buildStackedBarChart,
+  buildStackedLineChart,
   buildBarChart
 } from '@/utils/cattle-global/echarts-builder'
 
@@ -362,50 +362,188 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     })
   })
 
-  // ── 8. MAG KPI 卡片 ──
-  const magKpiCards = computed(() => {
+  // ── 8. MAG-1a: 入场头数 + 总交易额 双轴折线图 ──
+  const mag1aOption = computed(() => {
     const d = data()
-    if (!d) return []
+    if (!d) return null
+    const td = d.magTotalesCabezasData
+
+    const fechaArr = (td['fecha'] as unknown as string[]) || []
+    const cabArr = (td['cab_ingresadas'] || td['cabezas_ingresadas'] || []) as number[]
+    const impArr = (td['importe'] || []) as number[]
+
+    if (!fechaArr.length) return null
+
+    const cabPoints: { date: string; value: number }[] = []
+    const impPoints: { date: string; value: number }[] = []
+
+    for (let i = 0; i < fechaArr.length; i++) {
+      const fecha = String(fechaArr[i] || '')
+      if (!fecha || fecha.toLowerCase() === 'totales') continue
+      if (!isNaN(cabArr[i])) cabPoints.push({ date: fecha, value: cabArr[i] })
+      if (!isNaN(impArr[i])) impPoints.push({ date: fecha, value: impArr[i] })
+    }
+
+    if (!cabPoints.length && !impPoints.length) return null
+
+    return buildDualAxisLineChart(
+      cabPoints,
+      impPoints,
+      '入场头数',
+      '总交易额',
+      undefined,
+      undefined,
+      '头',
+      'ARS',
+      { frequency: '日度', source: 'MAG', unit: '头 / ARS' }
+    )
+  })
+
+  // ── 9. MAG-1b: INMAG vs IGMAG 双线折线图 ──
+  const mag1bOption = computed(() => {
+    const d = data()
+    if (!d) return null
     const td = d.magTotalesCabezasData
     const igd = d.magIgmagData
 
-    const cards: { label: string; value: string; sub?: string }[] = []
+    const fechaArr = (td['fecha'] as unknown as string[]) || []
+    const inmagArr = (td['i_n_m_a_g'] || td['inmag'] || []) as number[]
 
-    // 总头数
-    const cabArr = td['cab_ingresadas'] || td['cabezas_ingresadas'] || []
-    const lastCab = _lastValid(cabArr)
-    if (lastCab !== null) {
-      cards.push({ label: '当日入场头数', value: _fmtInt(lastCab), sub: '头' })
+    const igFechaArr = (igd['fecha'] as unknown as string[]) || []
+    const igmagArr = (igd['i_g_m_a_g'] || igd['igmag'] || []) as number[]
+
+    // 构建 INMAG 点（来自 mag_totales_cabezas）
+    const inmagPoints: { date: string; value: number }[] = []
+    for (let i = 0; i < fechaArr.length; i++) {
+      const fecha = String(fechaArr[i] || '')
+      if (!fecha || fecha.toLowerCase() === 'totales') continue
+      if (!isNaN(inmagArr[i])) inmagPoints.push({ date: fecha, value: inmagArr[i] })
     }
 
-    // 总金额
-    const impArr = td['importe'] || []
-    const lastImp = _lastValid(impArr)
-    if (lastImp !== null) {
-      cards.push({ label: '当日总金额', value: _fmtCurrency(lastImp), sub: 'ARS' })
+    // 构建 IGMAG 点（来自 mag_igmag）
+    const igmagPoints: { date: string; value: number }[] = []
+    for (let i = 0; i < igFechaArr.length; i++) {
+      const fecha = String(igFechaArr[i] || '')
+      if (!fecha || fecha.toLowerCase() === 'totales') continue
+      if (!isNaN(igmagArr[i])) igmagPoints.push({ date: fecha, value: igmagArr[i] })
     }
 
-    // INMAG
-    const inmagArr = td['i_n_m_a_g'] || td['inmag'] || []
-    const lastInmag = _lastValid(inmagArr)
-    if (lastInmag !== null) {
-      cards.push({ label: 'INMAG 指数', value: lastInmag.toFixed(2) })
-    }
+    if (!inmagPoints.length && !igmagPoints.length) return null
 
-    // IGMAG
-    const igmagArr = igd['i_g_m_a_g'] || igd['igmag'] || []
-    const lastIgmag = _lastValid(igmagArr)
-    if (lastIgmag !== null) {
-      const variacionArr = igd['variacion'] || []
-      const variacionIdx = igmagArr.length - 1
-      cards.push({
-        label: 'IGMAG 指数',
-        value: lastIgmag.toFixed(2),
-        sub: variacionArr[variacionIdx] ? `变动: ${variacionArr[variacionIdx]}` : undefined
-      })
-    }
+    // 按 fecha 合并两个数据源，构建统一的 x 轴
+    const allDatesSet = new Set<string>()
+    for (const p of inmagPoints) allDatesSet.add(p.date)
+    for (const p of igmagPoints) allDatesSet.add(p.date)
+    const allDates = [...allDatesSet].sort()
 
-    return cards
+    const inmagMap = new Map(inmagPoints.map((p) => [p.date, p.value]))
+    const igmagMap = new Map(igmagPoints.map((p) => [p.date, p.value]))
+
+    const inmagData = allDates.map((d) => inmagMap.get(d) ?? null)
+    const igmagData = allDates.map((d) => igmagMap.get(d) ?? null)
+
+    const isMultiYear = allDates.length > 24
+
+    return {
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'cross' },
+        formatter: (params: any) => {
+          if (!Array.isArray(params) || !params.length) return ''
+          const rawDate = params[0].axisValue ?? ''
+          const lines = [`<strong>${rawDate}</strong>`]
+          for (const p of params) {
+            if (p.value == null || isNaN(Number(p.value))) continue
+            const formatted =
+              typeof p.value === 'number' && Math.abs(p.value) < 10
+                ? p.value.toFixed(4)
+                : typeof p.value === 'number'
+                  ? p.value.toLocaleString('en-US', { maximumFractionDigits: 2 })
+                  : String(p.value)
+            lines.push(`${p.marker} ${p.seriesName}: <strong>${formatted}</strong>`)
+          }
+          return lines.join('<br/>')
+        }
+      },
+      legend: {
+        data: ['INMAG', 'IGMAG'],
+        bottom: 0,
+        type: 'scroll',
+        textStyle: { fontSize: 11, color: '#94a3b8' }
+      },
+      xAxis: {
+        type: 'category',
+        data: allDates,
+        axisLabel: {
+          rotate: allDates.length > 30 ? 45 : 0,
+          formatter: (value: string) => {
+            if (!value) return ''
+            // 只显示年份，减少密集标签
+            if (allDates.length > 180) {
+              const parts = value.split('-')
+              return parts.length >= 3 && parts[2] === '01' && parts[1] === '01'
+                ? parts[0]
+                : parts.length >= 3 && parts[2] === '01'
+                  ? `${parts[1]}月`
+                  : ''
+            }
+            if (allDates.length > 60) {
+              const parts = value.split('-')
+              return parts.length >= 3 && parts[2] === '01' ? `${parts[0]}-${parts[1]}` : ''
+            }
+            return value
+          }
+        }
+      },
+      yAxis: {
+        type: 'value',
+        scale: true,
+        name: '指数',
+        nameTextStyle: { fontSize: 11, color: '#888' },
+        axisLabel: {
+          formatter: (v: number) => {
+            if (Math.abs(v) >= 1e6) return (v / 1e6).toFixed(1) + 'M'
+            if (Math.abs(v) >= 1e3) return (v / 1e3).toFixed(1) + 'K'
+            return v.toFixed(2)
+          }
+        }
+      },
+      series: [
+        {
+          name: 'INMAG',
+          type: 'line',
+          data: inmagData,
+          smooth: true,
+          connectNulls: true,
+          symbol: 'none',
+          lineStyle: { width: 2, color: '#5B8DEF' },
+          itemStyle: { color: '#5B8DEF' },
+          emphasis: { focus: 'series' }
+        },
+        {
+          name: 'IGMAG',
+          type: 'line',
+          data: igmagData,
+          smooth: true,
+          connectNulls: true,
+          symbol: 'none',
+          lineStyle: { width: 2, color: '#ef4444' },
+          itemStyle: { color: '#ef4444' },
+          emphasis: { focus: 'series' }
+        }
+      ],
+      grid: isMultiYear
+        ? { left: 70, right: 30, top: 20, bottom: 60, containLabel: true }
+        : { left: 60, right: 20, top: 20, bottom: 60, containLabel: true },
+      ...(isMultiYear
+        ? {
+            dataZoom: [
+              { type: 'inside', xAxisIndex: 0 },
+              { type: 'slider', xAxisIndex: 0, bottom: 28, height: 20 }
+            ]
+          }
+        : {})
+    }
   })
 
   // ── MAG-2: 6大品类均价柱状图 ──
@@ -459,15 +597,14 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
         unit: 'ARS/kg'
       }
     ]
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (buildBarChart as any)(series, 'MAG 6大品类均价', {
+    return buildMultiLineChart(series, 'MAG 6大品类均价', {
       frequency: '日度',
       source: 'MAG',
       unit: 'ARS/kg'
     })
   })
 
-  // ── MAG-3: 牛只流动堆积柱状图 ──
+  // ── MAG-3: 牛只流动堆积折线图 ──
   const magMovimientosOption = computed(() => {
     const d = data()
     if (!d) return null
@@ -516,8 +653,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     }
 
     if (!series.length) return null
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return buildStackedBarChart(series as any, {
+    return buildStackedLineChart(series, 'MAG 牛只流动', {
       frequency: '日度',
       source: 'MAG',
       unit: '头'
@@ -604,7 +740,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
       TERNERAS: '犊牛(母)',
       VAQUILLONAS: '小母牛',
       NOVILLITOS: '小阉牛',
-      MEJ: 'MEJ'
+      MEJ: '肉用幼牛'
     }
     const series = buildCategorySeries(d.magPreciosRucaRows, 'precios_promedio', labelMap)
     if (!series.length) return null
@@ -633,7 +769,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     if (!d || !d.magAnaliticoPreciosRows.length) return null
     const series = buildDailyVolumeSeries(d.magAnaliticoPreciosRows, MAG_CATEGORIA_LABELS)
     if (!series.length) return null
-    return buildMultiLineChart(series, 'MAG 逐笔日成交量', {
+    return buildStackedLineChart(series, 'MAG 逐笔日成交量', {
       frequency: '日度',
       source: 'MAG',
       unit: '头'
@@ -693,76 +829,14 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
       .filter((p) => !isNaN(p.value))
     if (!points.length) return null
 
-    return buildSimpleLineChart(points, 'MAG 小阉牛 401-420kg 日均价', {
+    return buildSimpleLineChart(points, 'MAG 小阉牛(401-420kg)日均价', {
       frequency: '日度',
       source: 'MAG',
       unit: 'ARS/kg'
     })
   })
 
-  // ── MAG-9: mag_resumen_precios 当日快照 KPI ──
-  const magResumenSnapshotKpis = computed(() => {
-    const d = data()
-    if (!d || !d.magResumenSnapshotRows.length) return []
-
-    const rows = d.magResumenSnapshotRows
-    const kpis: {
-      categoria: string
-      raza: string
-      cotas: string
-      precio: number
-      cabezas: number
-      kgs: number
-      importe: number
-    }[] = []
-
-    for (const r of rows) {
-      const categoria = String(r.categoria || r.categoría || '')
-      const raza = String(r.categoría_raza || r.categoria_raza || '')
-      const cotas = String(r.raza_cotas || r['cotas'] || '')
-      const precio = Number(r['p_r_e_c_i_o_s_p_r_e_c_i_o_s_prom'] || r.precio_promedio || NaN)
-      const cabezas = Number(r['p_r_e_c_i_o_s_total_cabezas'] || r.total_cabezas || NaN)
-      const kgs = Number(r['total_total_kgs'] || r.total_kgs || NaN)
-      const importe = Number(r['kgs_total_importe'] || r.total_importe || NaN)
-
-      if (categoria) {
-        kpis.push({
-          categoria: MAG_CATEGORIA_LABELS[categoria] || categoria,
-          raza,
-          cotas,
-          precio: Math.round(precio * 100) / 100,
-          cabezas,
-          kgs: Math.round(kgs),
-          importe
-        })
-      }
-    }
-
-    return kpis
-  })
-
   // ── 辅助函数 ──
-  function _lastValid(arr: number[] | undefined): number | null {
-    if (!arr || !arr.length) return null
-    for (let i = arr.length - 1; i >= 0; i--) {
-      if (!isNaN(arr[i]) && arr[i] !== null && arr[i] !== undefined) return arr[i]
-    }
-    return null
-  }
-
-  function _fmtInt(n: number): string {
-    return n >= 1e6
-      ? (n / 1e6).toFixed(1) + 'M'
-      : n >= 1e3
-        ? (n / 1e3).toFixed(1) + 'K'
-        : n.toLocaleString('en-US')
-  }
-
-  function _fmtCurrency(n: number): string {
-    if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B'
-    if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M'
-    return n.toLocaleString('en-US', { maximumFractionDigits: 0 })
-  }
 
   // ── 图表数量 ──
   const chartCount = computed(() => {
@@ -774,7 +848,8 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     if (b8aIgmagOption.value) n++
     if (c5Option.value) n++
     if (c6Option.value) n++
-    if (magKpiCards.value.length) n++
+    if (mag1aOption.value) n++
+    if (mag1bOption.value) n++
     if (magCategoriaOption.value) n++
     if (magMovimientosOption.value) n++
     if (magProvinciaOption.value) n++
@@ -783,7 +858,6 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     if (magAnaliticoVolumeOption.value) n++
     if (magArrendamientosOption.value) n++
     if (magNovillitos401Option.value) n++
-    if (magResumenSnapshotKpis.value.length) n++
     return n
   })
 
@@ -804,7 +878,8 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     b8aIgmagOption,
     c5Option,
     c6Option,
-    magKpiCards,
+    mag1aOption,
+    mag1bOption,
     magCategoriaOption,
     magMovimientosOption,
     magProvinciaOption,
@@ -813,7 +888,6 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     magAnaliticoVolumeOption,
     magArrendamientosOption,
     magNovillitos401Option,
-    magResumenSnapshotKpis,
     chartCount,
     PIE_LABELS,
     GANCHO_LABELS

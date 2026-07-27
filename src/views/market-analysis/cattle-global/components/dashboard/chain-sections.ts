@@ -71,9 +71,6 @@ const AnalogSection = defineAsyncComponent(() => import('../climate/AnalogSectio
 import BalanceSheetSection from '../global/BalanceSheetSection.vue'
 import ChinaBeefSection from '../global/ChinaBeefSection.vue'
 
-// ── P0: WASDE 供需报告 section (2026-07-17 新增) ──
-import WasdeSection from '../../sections/global/WasdeSection.vue'
-
 // ── 宏观经济 section (2026-07-23 新增) ──
 import MacroSection from '../../sections/global/MacroSection.vue'
 
@@ -91,9 +88,6 @@ import NdviSection from '../../sections/global/NdviSection.vue'
 
 // ── T05: 全球贸易流向 section 组件 ──
 import ComtradeSection from '../../sections/global/ComtradeSection.vue'
-
-// ── T05: FAO 供需平衡 section 组件 ──
-import FaoSection from '../../sections/global/FaoSection.vue'
 
 // ── USA 5段 Composite 组件（lazy-load）──
 const USAFeedComposite = defineAsyncComponent(() => import('../us/USAFeedComposite.vue'))
@@ -446,25 +440,6 @@ export const EUROPE_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCountryS
 )
 
 /**
- * 工厂函数：生成仅含贸易流向 section 的最小化链段配置
- *
- * 适用于只有 Comtrade 贸易数据的新增国家（Mexico / Paraguay / India / Japan / Korea / South Africa）。
- * 与 createGenericCountrySections 不同，该函数不包含饲料/养殖/屠宰/消费段。
- */
-function createTradeOnlyCountrySections(countryId: string): ChainSectionConfig[] {
-  return markRaw([
-    {
-      key: 'trade-flow',
-      chain: 'trade-flow' as ChainType,
-      title: 'S5 出口',
-      defaultOpen: true,
-      component: CountryTradeSection,
-      props: { countryId, chainTitle: 'S5 出口' }
-    }
-  ])
-}
-
-/**
  * Mexico 5 段（v3 升级：从 trade-only → 完整 5 段，本国表数据填充 S2-S4）
  */
 export const MEXICO_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCountrySections(
@@ -657,15 +632,6 @@ export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
           component: BalanceSheetSection
         }) satisfies ChainSectionConfig
     ),
-  // P0: WASDE 月度供需报告
-  {
-    key: 'wasde',
-    chain: 'balance-sheet' as ChainType,
-    title: 'USDA WASDE 月度供需报告',
-    navLabel: 'WASDE',
-    defaultOpen: false,
-    component: WasdeSection
-  },
   // 宏观经济（世界银行大宗商品 + IMF GDP + FAS 贸易流）
   {
     key: 'macro',
@@ -684,15 +650,6 @@ export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     defaultOpen: true,
     component: ComtradeSection
   },
-  // T05: FAO 供需平衡
-  {
-    key: 'fao-supply',
-    chain: 'fao-supply',
-    title: 'FAO 供需平衡',
-    navLabel: 'FAO供需',
-    defaultOpen: false,
-    component: FaoSection
-  }
 ])
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

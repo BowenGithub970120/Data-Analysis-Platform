@@ -423,7 +423,7 @@ watch(
 </script>
 
 <style lang="scss" scoped>
-@use '@/views/quant-analysis/styles/quant-common' as *;
+@use '../quant-common' as *;
 
 .ai-copilot-drawer {
   :deep(.el-drawer__header) {

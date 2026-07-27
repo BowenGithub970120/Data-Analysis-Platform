@@ -73,13 +73,11 @@ export interface ArgentinaDashboardData {
   magTotalesCabezasData: Record<string, number[]>
   magIgmagData: Record<string, number[]>
   magEntradaProvinciaData: Record<string, number[]>
-  magResumenPreciosData: Record<string, number[]>
   // MAG 新增 5 表
   magPreciosRucaRows: TableRow[] // mag_precios_ruca: 按品类分组的原始行
   magAnaliticoPreciosRows: TableRow[] // mag_analitico_precios: 逐笔交易明细原始行
   magArrendamientosData: Record<string, number[]> // mag_arrendamientos
   magNovillitos401Data: Record<string, number[]> // mag_novillitos_401
-  magResumenSnapshotRows: TableRow[] // mag_resumen_precios: 当日快照原始行
 }
 
 // ── 辅助函数 ──
@@ -273,12 +271,10 @@ export async function loadArgentinaDataViaAggregator(
     magTotalesCabezasData: {},
     magIgmagData: {},
     magEntradaProvinciaData: {},
-    magResumenPreciosData: {},
     magPreciosRucaRows: [],
     magAnaliticoPreciosRows: [],
     magArrendamientosData: {},
     magNovillitos401Data: {},
-    magResumenSnapshotRows: []
   }
 
   // 并行拉取本国表 + 跨国表
@@ -336,16 +332,25 @@ export async function loadArgentinaDataViaAggregator(
   if (magMovRows?.length) data.magMovimientosData = rowsToRecord(magMovRows, 'fecha')
 
   const magTotalesRows = allTables['mag_totales_cabezas']
-  if (magTotalesRows?.length) data.magTotalesCabezasData = rowsToRecord(magTotalesRows, 'fecha')
+  if (magTotalesRows?.length) {
+    // 排除 fecha="Totales" 的汇总行
+    const cleanRows = magTotalesRows.filter(
+      (r: TableRow) => String(r.fecha || '').toLowerCase() !== 'totales'
+    )
+    data.magTotalesCabezasData = rowsToRecord(cleanRows, 'fecha')
+  }
 
   const magIgmagRows = allTables['mag_igmag']
-  if (magIgmagRows?.length) data.magIgmagData = rowsToRecord(magIgmagRows, 'fecha')
+  if (magIgmagRows?.length) {
+    // 排除 fecha="Totales" 的汇总行
+    const cleanRows = magIgmagRows.filter(
+      (r: TableRow) => String(r.fecha || '').toLowerCase() !== 'totales'
+    )
+    data.magIgmagData = rowsToRecord(cleanRows, 'fecha')
+  }
 
   const magProvRows = allTables['mag_entrada_provincia']
   if (magProvRows?.length) data.magEntradaProvinciaData = rowsToRecord(magProvRows, 'fecha')
-
-  const magResumenRows = allTables['mag_resumen_precios']
-  if (magResumenRows?.length) data.magResumenPreciosData = rowsToRecord(magResumenRows, 'fecha')
 
   // ── MAG 新增 5 表映射 ──
   // P0: mag_precios_ruca — 保留原始行，前端按 categoria 分组
@@ -363,10 +368,6 @@ export async function loadArgentinaDataViaAggregator(
   // P1: mag_novillitos_401 — 标准 rowsToRecord
   const magNov401Rows = allTables['mag_novillitos_401']
   if (magNov401Rows?.length) data.magNovillitos401Data = rowsToRecord(magNov401Rows, 'fecha')
-
-  // P2: mag_resumen_precios — 保留原始行做当日快照
-  const magResumenSnapshotRows = allTables['mag_resumen_precios']
-  if (magResumenSnapshotRows?.length) data.magResumenSnapshotRows = magResumenSnapshotRows
 
   // ── 跨国表映射 ──
   // fetchCrossSourceData 的 key 格式：cattle_{sourceDb}__{tableName}
@@ -496,12 +497,6 @@ export async function loadArgentinaDataViaAggregator(
     dateEnd,
     'fecha'
   )
-  data.magResumenPreciosData = filterRecordByDateRange(
-    data.magResumenPreciosData,
-    dateStart,
-    dateEnd,
-    'fecha'
-  )
 
   // MAG 新增 5 表日期过滤
   data.magPreciosRucaRows = data.magPreciosRucaRows.filter((r) => {
@@ -530,13 +525,6 @@ export async function loadArgentinaDataViaAggregator(
     dateEnd,
     'fecha'
   )
-  data.magResumenSnapshotRows = data.magResumenSnapshotRows.filter((r) => {
-    const d = String(r.fecha || '')
-    if (!d) return true
-    if (dateStart && d < dateStart) return false
-    if (dateEnd && d > dateEnd) return false
-    return true
-  })
 
   return data
 }

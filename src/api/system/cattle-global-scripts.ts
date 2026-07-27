@@ -80,7 +80,19 @@ export const SCRIPT_KEY_TO_SOURCE: Readonly<Record<string, string>> = Object.fre
   nass_pasture_condition: 'nass_pasture_condition',
   usa: 'usa',
   brazil: 'brazil',
-  uruguay: 'uruguay'
+  uruguay: 'uruguay',
+  // ── 海运运价映射 (2026-07-22) ──
+  scfi: 'shipping',
+  ccfi: 'shipping',
+  cicfi: 'shipping',
+  xsi_c: 'shipping',
+  fbx: 'shipping',
+  signal_ocean: 'shipping',
+  compass_maritime: 'shipping',
+  new_contex: 'shipping',
+  harpex: 'shipping',
+  bdi: 'shipping',
+  bdti: 'shipping'
 })
 
 /** 聚合类脚本（run_all / acquire_all），调用 fetch-all 端点。 */
@@ -107,6 +119,12 @@ function makeApiError(prefix: string, status: number, path: string, detail: stri
 export async function startCattleGlobalScript(
   scriptKey: string
 ): Promise<{ success: boolean; message: string }> {
+  // usda_psd 走独立触发路径（global-balance API），不走 DDD fetch 端点
+  if (scriptKey === 'usda_psd') {
+    const { triggerUsdaPsdPull } = await import('@/api/market/global-balance')
+    const result = await triggerUsdaPsdPull('crawler-console', null)
+    return { success: result.success, message: result.message || '已触发 USDA PS&D 拉取' }
+  }
   if (AGGREGATE_SCRIPT_KEYS.has(scriptKey)) {
     const r = await startCGDDDFetchAll()
     return {

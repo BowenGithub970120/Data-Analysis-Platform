@@ -268,19 +268,7 @@ export const useMarketInsightStore = defineStore(
       }
       // 立即把 summary 同步到后端 user-state，避免 2s debounce 期间刷新导致旧 summary 回退
       // (watch 仍会再触发一次冗余保存，但这是无害的；关键是即时落盘)
-      saveUserState({
-        summary: summary.value,
-        modelDetailMap: modelDetailMap.value,
-        modelResults: modelResults.value,
-        forecastInterval: forecastInterval.value,
-        forecastTimelineRows: forecastTimelineRows.value,
-        totalSeriesRows: totalSeriesRows.value,
-        countryStructureRows: countryStructureRows.value,
-        modelDiagnostics: modelDiagnostics.value,
-        reconciliationAlgorithm: reconciliationAlgorithm.value
-      } as unknown as Record<string, unknown>).catch(() => {
-        /* 后端不可用时静默忽略 */
-      })
+      _doSyncToBackend()
     }
 
     // ── P2: 异步加载 Bootstrap 置信区间 ──────────────────────────
@@ -370,26 +358,43 @@ export const useMarketInsightStore = defineStore(
       () => {
         if (_syncTimer) clearTimeout(_syncTimer)
         _syncTimer = setTimeout(() => {
-          saveUserState({
-            summary,
-            backcastRows,
-            forecastTimelineRows,
-            totalSeriesRows,
-            countryStructureRows,
-            seasonalDecompositionMap,
-            forecastInterval,
-            biasReviewPreview,
-            modelResults,
-            modelDetailMap,
-            modelDiagnostics,
-            insightControls,
-            availableModels,
-            reconciliationAlgorithm
-          } as unknown as Record<string, unknown>).catch(() => {})
+          _doSyncToBackend()
         }, 2000)
       },
       { deep: true }
     )
+
+    // ── 后端同步：训练结果自动保存（替代 localStorage）─────────────
+    const _doSyncToBackend = () => {
+      const payload: Record<string, unknown> = {
+        summary: summary.value,
+        backcastRows: backcastRows.value,
+        forecastTimelineRows: forecastTimelineRows.value,
+        totalSeriesRows: totalSeriesRows.value,
+        countryStructureRows: countryStructureRows.value,
+        seasonalDecompositionMap: seasonalDecompositionMap.value,
+        forecastInterval: forecastInterval.value,
+        biasReviewPreview: biasReviewPreview.value,
+        modelResults: modelResults.value,
+        modelDetailMap: modelDetailMap.value,
+        modelDiagnostics: modelDiagnostics.value,
+        insightControls: insightControls.value,
+        availableModels: availableModels.value,
+        countryModelDetailMap: countryModelDetailMap.value,
+        countryDiagnosticsMap: countryDiagnosticsMap.value,
+        countryAllModelsMap: countryAllModelsMap.value,
+        bottomUpTotalForecast: bottomUpTotalForecast.value,
+        bottomUpTotalTimeline: bottomUpTotalTimeline.value,
+        topDownTotalForecast: topDownTotalForecast.value,
+        topDownTotalTimeline: topDownTotalTimeline.value,
+        topDownModelDetail: topDownModelDetail.value,
+        reconciliationResults: reconciliationResults.value,
+        reconciliationAlgorithm: reconciliationAlgorithm.value
+      }
+      saveUserState(payload).catch(() => {
+        /* 后端不可用时静默忽略 */
+      })
+    }
 
     return {
       // UI
@@ -481,40 +486,6 @@ export const useMarketInsightStore = defineStore(
       switchDisplayedModel,
       // 标志位辅助
 
-      // ── 后端同步：训练结果自动保存（替代 localStorage）─────────────
-      syncToBackend() {
-        const payload: Record<string, unknown> = {}
-        const RESULT_FIELDS = [
-          'summary',
-          'backcastRows',
-          'forecastTimelineRows',
-          'totalSeriesRows',
-          'countryStructureRows',
-          'seasonalDecompositionMap',
-          'forecastInterval',
-          'biasReviewPreview',
-          'modelResults',
-          'modelDetailMap',
-          'modelDiagnostics',
-          'insightControls',
-          'availableModels',
-          'countryModelDetailMap',
-          'countryDiagnosticsMap',
-          'bottomUpTotalForecast',
-          'bottomUpTotalTimeline',
-          'topDownTotalForecast',
-          'topDownTotalTimeline',
-          'topDownModelDetail',
-          'reconciliationResults',
-          'reconciliationAlgorithm'
-        ]
-        for (const key of RESULT_FIELDS) {
-          payload[key] = (this as any)[key]
-        }
-        saveUserState(payload).catch(() => {
-          /* 后端不可用时静默忽略 */
-        })
-      },
       getSuppressFlag,
       setSuppressFlag
     }

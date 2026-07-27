@@ -49,7 +49,7 @@
 </script>
 
 <style lang="scss" scoped>
-  @use '../../factor-common';
+  @use '../factor-common';
 
   .fe-result-card {
     padding: 14px 16px;

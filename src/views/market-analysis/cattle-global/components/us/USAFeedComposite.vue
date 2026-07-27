@@ -1,7 +1,8 @@
 <!--
   USAFeedComposite — 美国 S1 饲料段 Composite
-  合并6个子图：ForageSection
+  合并7个子图：ForageSection
   + DroughtMonitorChart + NassCropProgressSection + FeedlotCostChart + ErsFeedGrainsSection + GrainFuturesSection
+  + CornWasdeSection
   外层包裹1个 ChainSection("饲料与投入品")，对齐 NavBar。
 -->
 <template>
@@ -54,9 +55,12 @@
     <!-- 谷物期货 — 玉米/小麦/大豆 -->
     <GrainFuturesSection
       v-if="data?.usaExtended?.grainFutures?.length"
-      :data="{ grainFutures: data.usaExtended.grainFutures } as any"
+      :data="({ grainFutures: data.usaExtended.grainFutures } as unknown as ClimateData)"
       :open="true"
     />
+
+    <!-- USDA WASDE 玉米供需预估 + 库存消费比 -->
+    <CornWasdeSection />
   </ChainSection>
 </template>
 
@@ -69,7 +73,9 @@
   import FeedlotCostChart from '../../sections/us/FeedlotCostChart.vue'
   import ErsFeedGrainsSection from '../../sections/us/ErsFeedGrainsSection.vue'
   import GrainFuturesSection from '../climate/GrainFuturesSection.vue'
+  import CornWasdeSection from '../../sections/us/CornWasdeSection.vue'
   import type {
+    ClimateData,
     CountryAggregatedData,
     USAExtendedData,
     DroughtMonitorPoint,

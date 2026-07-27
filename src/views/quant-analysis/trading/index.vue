@@ -284,7 +284,7 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-@use '../../quant-common' as *;
+@use '../quant-common' as *;
 
 .trading-page {
   padding: 18px;

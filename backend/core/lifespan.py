@@ -146,6 +146,11 @@ def _register_legacy_tasks(engine: "APSchedulerEngine") -> None:
     engine.register_task_func("run_health_check", _health_check_task)
     logger.info("已注册旧版调度任务到 APScheduler")
 
+    # 注册 Cattle Global 每日定时采集
+    from backend.core.scheduler_init import init_cattle_global_scheduler
+
+    init_cattle_global_scheduler(engine)
+
 
 async def _crawler_scheduler_task() -> str:
     """爬虫调度任务（包装旧版实现）"""

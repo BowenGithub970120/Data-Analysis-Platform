@@ -36,5 +36,5 @@
 </script>
 
 <style lang="scss" scoped>
-  @use '@/views/market-analysis/insight/styles/diagnostic-charts' as *;
+  @use '../styles/diagnostic-charts' as *;
 </style>

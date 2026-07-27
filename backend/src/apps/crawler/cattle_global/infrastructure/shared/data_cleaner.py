@@ -707,6 +707,10 @@ CLEANING_RULES: list[tuple[str, str, callable]] = [
     ("europe", "euro_meat_prod", clean_euro_annual_to_date),
     ("europe", "euro_milk", clean_euro_annual_to_date),
     ("europe", "euro_cattle_herds_v2", clean_euro_annual_to_date),
+    # P1 修复：补注册 euro_cattle_herds_v2 的 fix_euro_cattle_herds 规则
+    ("europe", "euro_cattle_herds_v2", fix_euro_cattle_herds),
+    # P1 修复：补注册 inac_weekly_dressing_dcp3_bdd 的 clean_inac_weekly_dressing 规则
+    ("uruguay", "inac_weekly_dressing_dcp3_bdd", clean_inac_weekly_dressing),
 ]
 
 

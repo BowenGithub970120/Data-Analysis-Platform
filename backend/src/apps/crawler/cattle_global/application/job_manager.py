@@ -1,17 +1,24 @@
-"""Job 状态管理器 —— fire-and-forget 模式的内存任务状态跟踪。
+"""Job 状态管理器 —— fire-and-forget 模式的任务状态跟踪（内存 + SQLite 持久化）。
 
 为"一键采集全部"端点提供异步任务的生命周期管理：
 - 创建 job → 实时更新各 source 进度 → 标记完成
 - 线程安全：asyncio.Lock 保护所有字典操作
+- 持久化：SQLite 存储 job 状态，服务重启后可恢复
 - 单例：get_job_manager() 提供全局唯一实例
 """
 
 from __future__ import annotations
 
 import asyncio
+import json
+import logging
+import sqlite3
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 数据类
@@ -80,6 +87,106 @@ class JobManager:
     def __init__(self) -> None:
         self._jobs: dict[str, JobState] = {}
         self._lock = asyncio.Lock()
+        # SQLite 持久化路径: data/cattle_global_jobs.db（相对于项目根目录）
+        _project_root = Path(__file__).resolve().parents[5]
+        _data_dir = _project_root / "data"
+        _data_dir.mkdir(parents=True, exist_ok=True)
+        self._db_path = str(_data_dir / "cattle_global_jobs.db")
+        # 同步初始化：SQLite 建表 + 加载已有 jobs
+        self._init_db()
+        self._load_jobs()
+
+    # ── SQLite 持久化 ──────────────────────────────────────────────────────
+
+    def _init_db(self) -> None:
+        """创建 jobs 表（同步调用，仅在 __init__ 中使用）。"""
+        with sqlite3.connect(self._db_path) as conn:
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS jobs (
+                    job_id TEXT PRIMARY KEY,
+                    status TEXT NOT NULL DEFAULT 'running',
+                    total INTEGER NOT NULL DEFAULT 0,
+                    succeeded INTEGER NOT NULL DEFAULT 0,
+                    failed INTEGER NOT NULL DEFAULT 0,
+                    completed INTEGER NOT NULL DEFAULT 0,
+                    started_at TEXT,
+                    completed_at TEXT,
+                    sources_json TEXT DEFAULT '{}'
+                )
+            """)
+            conn.commit()
+
+    def _load_jobs(self) -> None:
+        """从 SQLite 恢复所有 jobs 到内存（同步调用，仅在 __init__ 中使用）。"""
+        try:
+            with sqlite3.connect(self._db_path) as conn:
+                conn.row_factory = sqlite3.Row
+                rows = conn.execute("SELECT * FROM jobs").fetchall()
+            for row in rows:
+                job_id = row["job_id"]
+                sources_raw = json.loads(row["sources_json"] or "{}")
+                sources: dict[str, SourceProgress] = {}
+                for sn, sd in sources_raw.items():
+                    sources[sn] = SourceProgress(
+                        source_name=sd.get("source_name", sn),
+                        status=sd.get("status", "running"),
+                        message=sd.get("message", ""),
+                        timestamp=sd.get("timestamp", ""),
+                    )
+                job = JobState(
+                    job_id=job_id,
+                    status=row["status"],
+                    total=row["total"],
+                    succeeded=row["succeeded"],
+                    failed=row["failed"],
+                    completed=row["completed"],
+                    started_at=row["started_at"] or "",
+                    completed_at=row["completed_at"] or "",
+                    sources=sources,
+                )
+                self._jobs[job_id] = job
+            if self._jobs:
+                logger.info("Loaded %d jobs from %s", len(self._jobs), self._db_path)
+        except Exception:
+            logger.exception("Failed to load jobs from %s", self._db_path)
+
+    async def _save_job(self, job: JobState) -> None:
+        """将 job 状态持久化到 SQLite（用 asyncio.to_thread 包装同步 I/O）。"""
+
+        def _do_save() -> None:
+            sources_dict: dict[str, dict[str, str]] = {}
+            for sn, sp in job.sources.items():
+                sources_dict[sn] = {
+                    "source_name": sp.source_name,
+                    "status": sp.status,
+                    "message": sp.message,
+                    "timestamp": sp.timestamp,
+                }
+            with sqlite3.connect(self._db_path) as conn:
+                conn.execute(
+                    """
+                    INSERT OR REPLACE INTO jobs
+                        (job_id, status, total, succeeded, failed, completed,
+                         started_at, completed_at, sources_json)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        job.job_id,
+                        job.status,
+                        job.total,
+                        job.succeeded,
+                        job.failed,
+                        job.completed,
+                        job.started_at,
+                        job.completed_at,
+                        json.dumps(sources_dict, ensure_ascii=False),
+                    ),
+                )
+                conn.commit()
+
+        await asyncio.to_thread(_do_save)
+
+    # ── 公共 API ────────────────────────────────────────────────────────────
 
     async def create_job(self, total: int) -> JobState:
         """创建新 job 并返回 JobState。
@@ -104,7 +211,9 @@ class JobManager:
                 started_at=now,
             )
             self._jobs[job_id] = job
-            return job
+        # 持久化放在锁外，避免阻塞其他并发操作
+        await self._save_job(job)
+        return job
 
     async def get_job(self, job_id: str) -> JobState | None:
         """按 job_id 查询 job 状态。
@@ -146,6 +255,8 @@ class JobManager:
             elif status == "failed":
                 job.failed += 1
                 job.completed += 1
+        # 持久化放在锁外，避免阻塞其他并发操作
+        await self._save_job(job)
 
     async def mark_completed(self, job_id: str, succeeded: int, failed: int) -> None:
         """标记 job 为已完成。
@@ -164,6 +275,8 @@ class JobManager:
             job.failed = failed
             job.completed = succeeded + failed
             job.completed_at = datetime.now(timezone.utc).isoformat()
+        # 持久化放在锁外，避免阻塞其他并发操作
+        await self._save_job(job)
 
     async def is_any_running(self) -> tuple[bool, str | None]:
         """检查是否有正在运行的 job。
@@ -176,6 +289,27 @@ class JobManager:
                 if job.status == "running":
                     return True, jid
             return False, None
+
+    async def stop_all(self) -> int:
+        """停止所有运行中的 jobs，返回停止的数量。
+
+        将所有 status 为 'running' 或 'pending' 的 job 标记为 'stopped'，
+        记录完成时间并持久化到 SQLite。
+
+        Returns:
+            实际停止的 job 数量
+        """
+        stopped = 0
+        async with self._lock:
+            for _job_id, job in list(self._jobs.items()):
+                if job.status in ("running", "pending"):
+                    job.status = "stopped"
+                    job.completed_at = datetime.now(timezone.utc).isoformat()
+                    await self._save_job(job)
+                    stopped += 1
+        if stopped:
+            logger.info("Stopped %d running/pending jobs", stopped)
+        return stopped
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

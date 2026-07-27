@@ -136,3 +136,61 @@ def _start_monitor_scheduler() -> None:
         logger.warning("[OK] 牛肉海关监听调度器已启动")
     except Exception as e:
         logger.warning(f"牛肉海关监听调度器启动失败（可跳过）: {e}")
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# Cattle Global 定时调度 (APScheduler)
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def init_cattle_global_scheduler(scheduler) -> None:
+    """注册 cattle_global 全量采集定时调度到 APScheduler。
+
+    每天凌晨 2:00 触发一次全量采集（fire-and-forget 模式），
+    不等待结果，与 fetch-all 端点的模式一致。
+
+    Args:
+        scheduler: APSchedulerEngine 实例
+    """
+    import asyncio
+
+    from apscheduler.triggers.cron import CronTrigger
+
+    async def _cattle_global_daily_fetch() -> None:
+        """Cattle Global 每日全量采集任务（fire-and-forget）。"""
+        try:
+            from backend.db.engine import SessionLocal
+            from backend.src.apps.crawler.cattle_global.application.handlers import (
+                FetchAllHandler,
+                build_service,
+            )
+
+            db = SessionLocal()
+            try:
+                service = build_service(db)
+                handler = FetchAllHandler(service)
+                job_id, total = await handler.handle_async(
+                    ws_broadcast_fn=None,
+                    full_refresh=False,
+                )
+                logger.info(
+                    "Cattle Global 每日定时采集已触发 (job_id=%s, total_sources=%d)",
+                    job_id,
+                    total,
+                )
+            finally:
+                db.close()
+        except Exception:
+            logger.exception("Cattle Global 每日定时采集任务执行失败")
+
+    try:
+        scheduler._scheduler.add_job(  # noqa: SLF001
+            _cattle_global_daily_fetch,
+            trigger=CronTrigger(hour=2, minute=0),
+            id="cattle_global_daily_fetch",
+            name="Cattle Global 每日全量采集",
+            replace_existing=True,
+        )
+        logger.info("[OK] Cattle Global 每日定时采集已注册 (每天 02:00)")
+    except Exception:
+        logger.exception("Cattle Global 定时调度注册失败")

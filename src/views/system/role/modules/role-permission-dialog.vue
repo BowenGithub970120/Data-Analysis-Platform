@@ -78,6 +78,7 @@
   import { fetchGetEnableMenuList, saveRoleMenuList } from '@/api/system/system-manage-menus'
   import { getCurrentRoleMenus } from '@/api/system/system-manage-roles'
   import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue'
+  import { formatMenuTitle } from '@/utils/router'
 
   interface MenuNode {
     id: string
@@ -161,7 +162,7 @@
     list.forEach((m) => {
       map.set(m.id, {
         id: m.id,
-        title: m.name || m.title || m.path,
+        title: formatMenuTitle(m.name || m.meta?.title || m.path || ''),
         path: m.path || '',
         type: (m.parent_id ? 'menu' : 'folder') as 'menu' | 'folder',
         parent_id: m.parent_id || null,

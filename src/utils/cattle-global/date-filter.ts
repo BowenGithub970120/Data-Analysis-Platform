@@ -4,8 +4,8 @@
  * 供 country-aggregator.ts、brazil-aggregator.ts、argentina-data.ts 共用。
  *
  * 日期格式约定：
- *   - dateStart / dateEnd 为 YYYY-MM 格式（来自顶部"数据周期"选择器）
- *   - 数据中的日期字段取前 7 位（YYYY-MM）进行比较
+ *   - dateStart / dateEnd 为 YYYY-MM-DD 格式（来自顶部"数据周期"选择器）
+ *   - 数据中的日期字段取前 10 位（YYYY-MM-DD）进行比较
  */
 
 /**
@@ -14,8 +14,8 @@
  * 用于 aggregator 中对 API 返回数据做最终裁剪。
  *
  * @param items 时间序列数组，每个元素需包含指定的日期字段
- * @param dateStart YYYY-MM 格式起始日期，null/undefined 表示不限制
- * @param dateEnd YYYY-MM 格式结束日期，null/undefined 表示不限制
+ * @param dateStart YYYY-MM-DD 格式起始日期，null/undefined 表示不限制
+ * @param dateEnd YYYY-MM-DD 格式结束日期，null/undefined 表示不限制
  * @param dateField 日期字段名，默认 'date'
  * @returns 过滤后的数组（新数组，不修改原数组）
  */
@@ -29,7 +29,7 @@ export function filterByDateRange<T extends Record<string, any>>(
   return items.filter((item) => {
     const d = item[dateField]
     if (!d) return true
-    const dateStr = String(d).substring(0, 7) // YYYY-MM
+    const dateStr = String(d).substring(0, 10) // YYYY-MM-DD
     if (dateStart && dateStr < dateStart) return false
     if (dateEnd && dateStr > dateEnd) return false
     return true
@@ -46,8 +46,8 @@ export function filterByDateRange<T extends Record<string, any>>(
  * 过滤逻辑：只保留 period 在 [dateStart, dateEnd] 范围内的索引位置的值。
  *
  * @param record rowsToRecord 返回值 { timeKey: string[], col: number[], ... }
- * @param dateStart YYYY-MM 格式起始日期
- * @param dateEnd YYYY-MM 格式结束日期
+ * @param dateStart YYYY-MM-DD 格式起始日期
+ * @param dateEnd YYYY-MM-DD 格式结束日期
  * @param timeKey 时间列的 key 名，默认 'period'
  * @returns 过滤后的 Record（新对象，不修改原对象）
  */
@@ -64,7 +64,7 @@ export function filterRecordByDateRange<T extends Record<string, any[]>>(
   // 找出符合条件的索引
   const validIndices: number[] = []
   for (let i = 0; i < timeArr.length; i++) {
-    const dateStr = String(timeArr[i] || '').substring(0, 7)
+    const dateStr = String(timeArr[i] || '').substring(0, 10)
     if (!dateStr) {
       validIndices.push(i) // 无日期保留
       continue

@@ -15,7 +15,7 @@
     />
     <ChartTableCard
       v-if="b1bOption"
-      title="全国产量 + 同比变化率"
+      title="全国产量"
       :meta="{ frequency: '月度', source: 'MAGyP', unit: '千吨 / %' }"
       :option="b1bOption"
       height="400px"

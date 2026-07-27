@@ -243,6 +243,49 @@ def _build_service(session: Session):
     return build_service(session, ws_broadcast_fn=_broadcast_ws)
 
 
+async def _fetch_single_background(
+    source_name: str,
+    full_refresh: bool,
+    service,
+    job_id: str,
+) -> None:
+    """后台执行单个数据源采集（fire-and-forget）。
+
+    在 asyncio.create_task 中运行，不阻塞 HTTP 响应。
+    采集完成后自动更新 JobManager 状态并通过 WebSocket 广播。
+
+    Args:
+        source_name: 数据源名称
+        full_refresh: 是否全量刷新
+        service: 领域服务实例
+        job_id: 关联的 job ID（用于状态跟踪）
+    """
+    jm = get_job_manager()
+    try:
+        await jm.update_source(job_id, source_name, "running", "")
+        handler = FetchSourceHandler(service)
+        result = await handler.handle(
+            FetchSourceCommand(source_name=source_name, full_refresh=full_refresh)
+        )
+        if result.get("success"):
+            await jm.update_source(
+                job_id, source_name, "completed",
+                f"Fetched {result.get('rowsFetched', 0)} rows",
+            )
+        else:
+            await jm.update_source(
+                job_id, source_name, "failed",
+                result.get("error", "Fetch failed"),
+            )
+    except Exception:
+        logger.exception("Single fetch background task failed for %s", source_name)
+        await jm.update_source(job_id, source_name, "failed", "Background task exception")
+    finally:
+        job = await jm.get_job(job_id)
+        if job:
+            await jm.mark_completed(job_id, succeeded=job.succeeded, failed=job.failed)
+
+
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 数据源状态
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -285,14 +328,15 @@ async def get_source_status(
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
-@router.post("/fetch/{source_name}", response_model=FetchSourceResponse)
+@router.post("/fetch/{source_name}", status_code=202)
 async def fetch_source(
     source_name: str,
     request: FetchSourceRequest | None = None,
     db: Session = Depends(get_db),
-) -> FetchSourceResponse:
-    """采集单个数据源。
+) -> dict[str, Any]:
+    """采集单个数据源（fire-and-forget 模式）。
 
+    立即返回 jobId，采集在后台执行。
     对指定数据源执行数据采集（从源 DB 读取数据写入 cattle_global.db）。
 
     Args:
@@ -301,13 +345,20 @@ async def fetch_source(
     """
     full_refresh = request.fullRefresh if request else False
     service = _build_service(db)
-    handler = FetchSourceHandler(service)
-    result = await handler.handle(FetchSourceCommand(source_name=source_name, full_refresh=full_refresh))
 
-    if not result["success"]:
-        raise HTTPException(status_code=400, detail=result.get("error", "Fetch failed"))
+    # 创建 job 用于状态跟踪
+    jm = get_job_manager()
+    job = await jm.create_job(total=1)
 
-    return FetchSourceResponse(**result)
+    # fire-and-forget: 后台执行采集
+    asyncio.create_task(_fetch_single_background(source_name, full_refresh, service, job.job_id))
+
+    return {
+        "status": "started",
+        "jobId": job.job_id,
+        "sourceName": source_name,
+        "message": f"已启动 {source_name} 采集 (job_id={job.job_id})，进度请通过 WebSocket 监听",
+    }
 
 
 @router.post("/fetch-all", response_model=FetchAllStartResponse, status_code=202)
