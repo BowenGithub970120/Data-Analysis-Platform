@@ -274,12 +274,13 @@ export async function loadArgentinaDataViaAggregator(
     magPreciosRucaRows: [],
     magAnaliticoPreciosRows: [],
     magArrendamientosData: {},
-    magNovillitos401Data: {},
+    magNovillitos401Data: {}
   }
 
   // 并行拉取本国表 + 跨国表
+  const dateRange = dateStart && dateEnd ? { start: dateStart, end: dateEnd } : undefined
   const [countryResult, crossResult] = await Promise.all([
-    fetchCountryTables('argentina'),
+    fetchCountryTables('argentina', dateRange),
     fetchCrossSourceData('argentina')
   ])
 
@@ -414,14 +415,8 @@ export async function loadArgentinaDataViaAggregator(
     ...s,
     data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
   }))
-  data.foragePriceUsd = data.foragePriceUsd.map((s) => ({
-    ...s,
-    data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
-  }))
-  data.foragePricePpi = data.foragePricePpi.map((s) => ({
-    ...s,
-    data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
-  }))
+  // 注意：foragePriceUsd / foragePricePpi 不进行日期过滤
+  // FAO 饲料数据只到 2014 年，默认日期范围从 2020 起会过滤掉所有数据导致空数组
   data.comtradeExport = data.comtradeExport.map((s) => ({
     ...s,
     data: filterByDateRange(s.data, dateStart, dateEnd, 'date')

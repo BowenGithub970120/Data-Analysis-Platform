@@ -61,6 +61,7 @@
   import type { EChartsCoreOption } from 'echarts/core'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { CountryAggregatedData } from '@/types/cattle-global'
+  import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
 
   defineOptions({ name: 'UsdaSlaughterSection' })
 
@@ -84,7 +85,7 @@
   })
 
   const hasSlaughter = computed(() => {
-    return slaughterData.value.length > 0
+    return slaughterData.value.some((d) => d.slaughter > 0)
   })
 
   const hasProduction = computed(() => {
@@ -103,39 +104,32 @@
     const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date))
     const dates = sorted.map((i) => i.date)
     const values = sorted.map((i) => i.slaughter / 1e6) // 转为百万头
+    const isMultiYearSl = dates.length > 24
 
     return {
       tooltip: {
         trigger: 'axis',
-        backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--art-gray-300, #e6eaeb)',
-        textStyle: { color: 'var(--text-primary, #323251)' },
         formatter: (params: any) => {
           const p = Array.isArray(params) ? params[0] : params
           return `<div style="font-weight:bold;margin-bottom:4px">${p.axisValue}</div>
                   <div>${p.marker} 屠宰量: <strong>${p.value?.toFixed(2)} 百万头</strong></div>`
         }
       },
-      grid: { left: 60, right: 24, top: 48, bottom: 80 },
+      grid: isMultiYearSl
+        ? ZOOM_GRID
+        : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
-        data: dates,
-        axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        data: dates
       },
       yAxis: {
         type: 'value',
         name: '百万头',
-        nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
         axisLabel: {
-          fontSize: 11,
-          color: 'var(--text-secondary, #7987a1)',
           formatter: (val: number) => val.toFixed(1)
-        },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { lineStyle: { color: 'var(--art-gray-100, #f0f0f0)', type: 'dashed' } }
+        }
       },
+      dataZoom: isMultiYearSl ? createDataZoom(dates) : undefined,
       series: [
         {
           name: '屠宰量',
@@ -144,13 +138,13 @@
           smooth: true,
           symbol: 'circle',
           symbolSize: 6,
-          lineStyle: { width: 2, color: '#ee6666' },
-          itemStyle: { color: '#ee6666' },
-          areaStyle: { color: 'rgba(238,102,102,0.1)' },
+          lineStyle: { width: 2, color: PALETTE[15] },
+          itemStyle: { color: PALETTE[15] },
+          areaStyle: { color: PALETTE[15] + '1a' },
           markLine: {
             silent: true,
             data: [{ type: 'average', name: '均值' }],
-            lineStyle: { color: '#5470c6', type: 'dashed' }
+            lineStyle: { color: PALETTE[0], type: 'dashed' }
           }
         }
       ]
@@ -171,9 +165,10 @@
     if (weightSeries.length === 0) return {} as EChartsCoreOption
 
     // 收集所有日期
-    const allDates = Array.from(new Set(weightSeries.flatMap((s) => s.data.map((p) => p.date)))).sort()
-
-    const colors = ['#5470c6', '#ee6666', '#91cc75', '#fac858']
+    const allDates = Array.from(
+      new Set(weightSeries.flatMap((s) => s.data.map((p) => p.date)))
+    ).sort()
+    const isMultiYearWt = allDates.length > 24
 
     const lineSeries = weightSeries.map((s, idx) => {
       const dateMap = new Map(s.data.map((p) => [p.date, p.value]))
@@ -184,43 +179,32 @@
         data,
         smooth: true,
         symbol: 'none',
-        lineStyle: { width: 2, color: colors[idx % colors.length] },
-        itemStyle: { color: colors[idx % colors.length] }
+        lineStyle: { width: 2, color: PALETTE[idx % PALETTE.length] },
+        itemStyle: { color: PALETTE[idx % PALETTE.length] }
       }
     })
 
     return {
       tooltip: {
-        trigger: 'axis',
-        backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--art-gray-300, #e6eaeb)',
-        textStyle: { color: 'var(--text-primary, #323251)' }
+        trigger: 'axis'
       },
       legend: {
-        bottom: 40,
-        type: 'plain',
-        icon: 'circle',
-        itemWidth: 8,
-        itemHeight: 8,
-        itemGap: 14,
-        textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
+        bottom: 0,
+        type: 'scroll',
+        textStyle: { fontSize: 11 }
       },
-      grid: { left: 60, right: 24, top: 48, bottom: 80 },
+      grid: isMultiYearWt
+        ? ZOOM_GRID
+        : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
-        data: allDates,
-        axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        data: allDates
       },
       yAxis: {
         type: 'value',
-        name: '磅',
-        nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { lineStyle: { color: 'var(--art-gray-100, #f0f0f0)', type: 'dashed' } }
+        name: '磅'
       },
+      dataZoom: isMultiYearWt ? createDataZoom(allDates) : undefined,
       series: lineSeries
     } as EChartsCoreOption
   })
@@ -233,39 +217,32 @@
     const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date))
     const dates = sorted.map((i) => i.date)
     const values = sorted.map((i) => i.production / 1e9) // 转为十亿磅
+    const isMultiYearPr = dates.length > 24
 
     return {
       tooltip: {
         trigger: 'axis',
-        backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--art-gray-300, #e6eaeb)',
-        textStyle: { color: 'var(--text-primary, #323251)' },
         formatter: (params: any) => {
           const p = Array.isArray(params) ? params[0] : params
           return `<div style="font-weight:bold;margin-bottom:4px">${p.axisValue}</div>
                   <div>${p.marker} 红肉产量: <strong>${p.value?.toFixed(2)} 十亿磅</strong></div>`
         }
       },
-      grid: { left: 60, right: 24, top: 48, bottom: 80 },
+      grid: isMultiYearPr
+        ? ZOOM_GRID
+        : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
-        data: dates,
-        axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        data: dates
       },
       yAxis: {
         type: 'value',
         name: '十亿磅',
-        nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
         axisLabel: {
-          fontSize: 11,
-          color: 'var(--text-secondary, #7987a1)',
           formatter: (val: number) => val.toFixed(2)
-        },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { lineStyle: { color: 'var(--art-gray-100, #f0f0f0)', type: 'dashed' } }
+        }
       },
+      dataZoom: isMultiYearPr ? createDataZoom(dates) : undefined,
       series: [
         {
           name: '红肉产量',
@@ -274,13 +251,13 @@
           smooth: true,
           symbol: 'circle',
           symbolSize: 6,
-          lineStyle: { width: 2, color: '#3ba272' },
-          itemStyle: { color: '#3ba272' },
-          areaStyle: { color: 'rgba(59,162,114,0.15)' },
+          lineStyle: { width: 2, color: PALETTE[12] },
+          itemStyle: { color: PALETTE[12] },
+          areaStyle: { color: PALETTE[12] + '26' },
           markLine: {
             silent: true,
             data: [{ type: 'average', name: '均值' }],
-            lineStyle: { color: '#ee6666', type: 'dashed' }
+            lineStyle: { color: PALETTE[15], type: 'dashed' }
           }
         }
       ]

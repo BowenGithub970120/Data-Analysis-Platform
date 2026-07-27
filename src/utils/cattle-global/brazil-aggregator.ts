@@ -486,7 +486,8 @@ export async function aggregateBrazilData(
   const warnings: string[] = []
 
   // ── 1. 拉取巴西本国全部表 ──
-  const { data: brTables, warnings: brWarnings } = await fetchCountryTables('brazil')
+  const dateRange = dateStart && dateEnd ? { start: dateStart, end: dateEnd } : undefined
+  const { data: brTables, warnings: brWarnings } = await fetchCountryTables('brazil', dateRange)
   warnings.push(...brWarnings)
 
   // ── 2. 拉取跨国源（FAO + Comtrade）──
@@ -834,10 +835,7 @@ export async function aggregateBrazilData(
   const b3ContinuousByMonth = buildB3ContinuousByMonth(b3ContractGroups)
 
   // ── 10. SECEX 月度贸易数据 ──
-  const { secexExport, secexImport, secexNetTrade } = await aggregateSecexData(
-    dateStart,
-    dateEnd
-  )
+  const { secexExport, secexImport, secexNetTrade } = await aggregateSecexData(dateStart, dateEnd)
 
   return {
     warnings,

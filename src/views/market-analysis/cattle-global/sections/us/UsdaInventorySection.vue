@@ -51,6 +51,7 @@
   import type { EChartsCoreOption } from 'echarts/core'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { CountryAggregatedData } from '@/types/cattle-global'
+  import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
 
   defineOptions({ name: 'UsdaInventorySection' })
 
@@ -80,13 +81,13 @@
   /** 存栏类别中文映射 */
   const CATEGORY_CN: Record<string, string> = {
     'ALL CLASSES': '全部牛只',
-    'COWS': '母牛',
+    COWS: '母牛',
     'COWS BEEF': '肉用母牛',
     'COWS MILK': '奶用母牛',
-    'HEIFERS': '后备母牛',
-    'STEERS': '阉牛',
-    'CALVES': '犊牛',
-    'BULLS': '公牛',
+    HEIFERS: '后备母牛',
+    STEERS: '阉牛',
+    CALVES: '犊牛',
+    BULLS: '公牛',
     'BEEF COWS': '肉用母牛',
     'MILK COWS': '奶用母牛',
     'ALL HEIFERS': '全部后备母牛',
@@ -109,38 +110,33 @@
     const dates = sorted.map((i) => i.date)
     const values = sorted.map((i) => i.inventory / 1e6) // 转为百万头
 
+    const isMultiYearTotal = dates.length > 24
+
     return {
       tooltip: {
         trigger: 'axis',
-        backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--art-gray-300, #e6eaeb)',
-        textStyle: { color: 'var(--text-primary, #323251)' },
         formatter: (params: any) => {
           const p = Array.isArray(params) ? params[0] : params
           return `<div style="font-weight:bold;margin-bottom:4px">${p.axisValue}</div>
                   <div>${p.marker} 存栏量: <strong>${p.value?.toFixed(2)} 百万头</strong></div>`
         }
       },
-      grid: { left: 60, right: 24, top: 48, bottom: 80 },
+      grid: isMultiYearTotal
+        ? { ...ZOOM_GRID }
+        : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
-        data: dates,
-        axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        data: dates
       },
       yAxis: {
         type: 'value',
         name: '百万头',
-        nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
+        nameTextStyle: { fontSize: 11, color: '#888' },
         axisLabel: {
-          fontSize: 11,
-          color: 'var(--text-secondary, #7987a1)',
           formatter: (val: number) => val.toFixed(1)
-        },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { lineStyle: { color: 'var(--art-gray-100, #f0f0f0)', type: 'dashed' } }
+        }
       },
+      ...(isMultiYearTotal ? { dataZoom: createDataZoom(dates) } : {}),
       series: [
         {
           name: '存栏总量',
@@ -149,13 +145,13 @@
           smooth: true,
           symbol: 'circle',
           symbolSize: 6,
-          lineStyle: { width: 2, color: '#5470c6' },
-          itemStyle: { color: '#5470c6' },
-          areaStyle: { color: 'rgba(84,112,198,0.1)' },
+          lineStyle: { width: 2, color: PALETTE[0] },
+          itemStyle: { color: PALETTE[0] },
+          areaStyle: { color: PALETTE[0] + '1a' },
           markLine: {
             silent: true,
             data: [{ type: 'average', name: '均值' }],
-            lineStyle: { color: '#ee6666', type: 'dashed' }
+            lineStyle: { color: PALETTE[7], type: 'dashed' }
           }
         }
       ]
@@ -176,16 +172,12 @@
     }
 
     const allDates = Array.from(byDate.keys()).sort()
+    const isMultiYearCat = allDates.length > 24
     const allCategories = new Set<string>()
     for (const dateMap of byDate.values()) {
       for (const cat of dateMap.keys()) allCategories.add(cat)
     }
     const sortedCategories = Array.from(allCategories).sort()
-
-    const colors = [
-      '#5470c6', '#91cc75', '#fac858', '#ee6666', '#73c0de',
-      '#3ba272', '#fc8452', '#9a60b4', '#ea7ccc', '#c1232b'
-    ]
 
     const series = sortedCategories.map((cat, idx) => {
       const data = allDates.map((d) => {
@@ -198,7 +190,7 @@
         data,
         stack: 'total',
         emphasis: { focus: 'series' },
-        itemStyle: { color: colors[idx % colors.length] },
+        itemStyle: { color: PALETTE[idx % PALETTE.length] },
         barMaxWidth: 40
       }
     })
@@ -206,9 +198,6 @@
     return {
       tooltip: {
         trigger: 'axis',
-        backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--art-gray-300, #e6eaeb)',
-        textStyle: { color: 'var(--text-primary, #323251)' },
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
@@ -224,38 +213,26 @@
         }
       },
       legend: {
-        bottom: 40,
-        type: 'plain',
-        icon: 'circle',
-        itemWidth: 8,
-        itemHeight: 8,
-        itemGap: 14,
-        textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
+        bottom: 0,
+        type: 'scroll',
+        textStyle: { fontSize: 11 }
       },
-      grid: { left: 60, right: 24, top: 48, bottom: 80 },
+      grid: isMultiYearCat
+        ? { ...ZOOM_GRID }
+        : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
-        data: allDates,
-        axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        data: allDates
       },
       yAxis: {
         type: 'value',
         name: '百万头',
-        nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
+        nameTextStyle: { fontSize: 11, color: '#888' },
         axisLabel: {
-          fontSize: 11,
-          color: 'var(--text-secondary, #7987a1)',
           formatter: (val: number) => val.toFixed(1)
-        },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { lineStyle: { color: 'var(--art-gray-100, #f0f0f0)', type: 'dashed' } }
+        }
       },
-      dataZoom: [
-        { type: 'slider', start: 0, end: 100, bottom: 4, height: 16 },
-        { type: 'inside', start: 0, end: 100 }
-      ],
+      ...(isMultiYearCat ? { dataZoom: createDataZoom(allDates) } : {}),
       series
     } as EChartsCoreOption
   })

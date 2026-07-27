@@ -6,7 +6,7 @@
  * - Canada 专属 PPI 肉牛图表
  * - USA 专属 extended 数据字段（奶业 + 肉类产量）
  */
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { CountrySectionProps } from '@/views/market-analysis/cattle-global/components/sections/country-section-types'
 import type { PriceSeries } from '@/types/cattle-global'
 import { buildMultiLineChart, buildStackedBarChart } from '@/utils/cattle-global/echarts-builder'
@@ -121,9 +121,12 @@ export function useCountryDownstreamCharts(
     if (cad) {
       const dataMap = new Map(cad.data.map((d) => [d.date, d.value]))
       series.push({
-        name: 'CAD/吨', type: 'line',
+        name: 'CAD/吨',
+        type: 'line',
         data: xData.map((d) => dataMap.get(d) ?? null),
-        smooth: true, symbol: 'none', yAxisIndex: 0
+        smooth: true,
+        symbol: 'none',
+        yAxisIndex: 0
       })
       yAxis.push({ type: 'value', name: 'CAD/吨', nameTextStyle: { fontSize: 12 } })
     }
@@ -131,9 +134,11 @@ export function useCountryDownstreamCharts(
     if (usd) {
       const dataMap = new Map(usd.data.map((d) => [d.date, d.value]))
       series.push({
-        name: 'USD/吨', type: 'line',
+        name: 'USD/吨',
+        type: 'line',
         data: xData.map((d) => dataMap.get(d) ?? null),
-        smooth: true, symbol: 'none',
+        smooth: true,
+        symbol: 'none',
         yAxisIndex: cad ? 1 : 0
       })
       yAxis.push({ type: 'value', name: 'USD/吨', nameTextStyle: { fontSize: 12 } })
@@ -143,11 +148,16 @@ export function useCountryDownstreamCharts(
       tooltip: { trigger: 'axis', formatter: makeTooltipFormatter(xData) },
       legend: { top: 10, data: series.map((s) => s.name) },
       grid: {
-        left: '3%', right: cad && usd ? '8%' : '3%',
-        bottom: '3%', top: 60, containLabel: true
+        left: '3%',
+        right: cad && usd ? '8%' : '3%',
+        bottom: '3%',
+        top: 60,
+        containLabel: true
       },
       xAxis: {
-        type: 'category', data: xData, boundaryGap: false,
+        type: 'category',
+        data: xData,
+        boundaryGap: false,
         axisLabel: { formatter: (value: string) => formatXAxisDate(value, xData) }
       },
       yAxis,
@@ -166,10 +176,14 @@ export function useCountryDownstreamCharts(
   const usaDairyMeta = { frequency: '年度', source: 'USDA', unit: '' }
   const usaMeatMeta = { frequency: '年度', source: 'USDA', unit: '吨' }
 
+  /** 当前选中的奶业图表 key */
+  const currentDairyChart = ref<string>('')
+
   // ── D1：奶业年度多指标 — 按 unit 分组 ──
   const usaDairyAnnualGroups = computed(() => {
     const items = data().extended?.dairyAnnual
-    if (!items?.length) return {} as Record<string, { name: string; data: { date: string; value: number }[] }[]>
+    if (!items?.length)
+      return {} as Record<string, { name: string; data: { date: string; value: number }[] }[]>
     const groups = new Map<string, Map<string, { date: string; value: number }[]>>()
     for (const r of items) {
       const rawUnit = (r as any).unit || '未知单位'
@@ -262,6 +276,71 @@ export function useCountryDownstreamCharts(
     )
   })
 
+  // ═══════════════════════════════════════════════════════════════
+  // 奶业合并层：将 D1/D2/D3 统一为一个 option map，通过下拉切换
+  // ═══════════════════════════════════════════════════════════════
+
+  interface DairyChartEntry {
+    key: string
+    label: string
+    option: any
+    meta: { frequency: string; source: string; unit: string }
+  }
+
+  const usaDairyOptionMap = computed<Map<string, DairyChartEntry>>(() => {
+    const map = new Map<string, DairyChartEntry>()
+
+    // D1: 奶业年度 — 按 unit 分组（每 unit 一个选项）
+    for (const [unit, option] of usaDairyAnnualGroupOptions.value) {
+      const title = usaDairyAnnualTitles.value.get(unit) || `USA 奶业 — ${unit}`
+      map.set(`dairy-annual:${unit}`, {
+        key: `dairy-annual:${unit}`,
+        label: title,
+        option,
+        meta: { ...usaDairyMeta, unit }
+      })
+    }
+
+    // D2: 50 州奶用母牛
+    if (data().extended?.dairyByState?.length) {
+      map.set('dairy-by-state', {
+        key: 'dairy-by-state',
+        label: '关联市场：奶业 — 50 州奶用母牛存栏（按州堆叠）',
+        option: usaDairyByStateOption.value,
+        meta: { frequency: '年度', source: 'USDA', unit: '千头' }
+      })
+    }
+
+    // D3: 奶品供给多指标
+    if (data().extended?.dairySupply?.length) {
+      map.set('dairy-supply', {
+        key: 'dairy-supply',
+        label: '关联市场：奶业 — 奶品供给多指标',
+        option: usaDairySupplyOption.value,
+        meta: { ...usaDairyMeta, unit: '' }
+      })
+    }
+
+    // 默认选中第一个
+    if (map.size > 0 && !currentDairyChart.value) {
+      currentDairyChart.value = [...map.keys()][0]
+    }
+
+    return map
+  })
+
+  const usaDairySelectOptions = computed(() =>
+    [...usaDairyOptionMap.value.entries()].map(([key, entry]) => ({
+      value: key,
+      label: entry.label
+    }))
+  )
+
+  const currentDairyEntry = computed(() => {
+    if (!currentDairyChart.value) return null
+    return usaDairyOptionMap.value.get(currentDairyChart.value) || null
+  })
+
   // ── D6：各州肉类产量 ──
   const usaStateMeatProdOption = computed(() => {
     const items = data().extended?.stateMeatProd
@@ -282,18 +361,10 @@ export function useCountryDownstreamCharts(
     let n = 0
     if (countryId() === 'canada' && ppiIndexSeries.value) n++
     if (countryId() === 'canada' && cadUsdDualOption.value) n++
-    if (
-      countryId() !== 'canada' &&
-      countryId() !== 'new_zealand' &&
-      countryId() !== 'europe'
-    ) {
+    if (countryId() !== 'canada' && countryId() !== 'new_zealand' && countryId() !== 'europe') {
       n += Object.values(multiLineUnitGroups.value).filter((g) => g.length > 0).length
     }
-    if (data().extended?.dairyAnnual?.length && Object.keys(usaDairyAnnualGroups.value).length > 0) {
-      n += Object.keys(usaDairyAnnualGroups.value).length
-    }
-    if (data().extended?.dairyByState?.length) n++
-    if (data().extended?.dairySupply?.length) n++
+    if (usaDairyOptionMap.value.size > 0) n++
     if (data().extended?.stateMeatProd?.length) n++
     return n
   })
@@ -308,11 +379,10 @@ export function useCountryDownstreamCharts(
     cadUsdDualOption,
     usaDairyMeta,
     usaMeatMeta,
-    usaDairyAnnualGroups,
-    usaDairyAnnualTitles,
-    usaDairyAnnualGroupOptions,
-    usaDairyByStateOption,
-    usaDairySupplyOption,
+    currentDairyChart,
+    usaDairyOptionMap,
+    usaDairySelectOptions,
+    currentDairyEntry,
     usaStateMeatProdOption,
     chartCount
   }

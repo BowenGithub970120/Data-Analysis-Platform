@@ -44,6 +44,7 @@
   import type { EChartsCoreOption } from 'echarts/core'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { ErsLivestockOutlookPoint } from '@/types/cattle-global'
+  import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
 
   defineOptions({ name: 'ErsLivestockOutlookSection' })
 
@@ -89,23 +90,11 @@
 
     const categories = Array.from(groups.keys()).sort()
     const allYears = Array.from(new Set(props.data.map((p) => p.year))).sort()
-    const colors = [
-      '#5470c6',
-      '#91cc75',
-      '#fac858',
-      '#ee6666',
-      '#73c0de',
-      '#3ba272',
-      '#fc8452',
-      '#9a60b4',
-      '#ea7ccc',
-      '#c1232b'
-    ]
 
     const series: any[] = []
     categories.forEach((cat, idx) => {
       const points = groups.get(cat)!
-      const color = colors[idx % colors.length]
+      const color = PALETTE[idx % PALETTE.length]
       // 实际值系列（实线）
       const actualData = allYears.map((yr) => {
         const pt = points.find((p) => p.year === yr && !p.isForecast)
@@ -145,9 +134,6 @@
     return {
       tooltip: {
         trigger: 'axis',
-        backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--art-gray-300, #e6eaeb)',
-        textStyle: { color: 'var(--text-primary, #323251)' },
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
@@ -169,33 +155,19 @@
         }
       },
       legend: {
-        bottom: 34,
-        type: 'plain',
-        icon: 'circle',
-        itemWidth: 8,
-        itemHeight: 8,
-        itemGap: 14,
-        textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
+        bottom: 0,
+        type: 'scroll',
+        textStyle: { fontSize: 11 }
       },
-      grid: { left: 48, right: 24, top: 48, bottom: 68 },
+      grid: { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
-        data: allYears.map(String),
-        axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        data: allYears.map(String)
       },
       yAxis: {
         type: 'value',
-        nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        nameTextStyle: { fontSize: 11, color: '#888' }
       },
-      dataZoom: [
-        { type: 'slider', start: 0, end: 100, bottom: 4, height: 16 },
-        { type: 'inside', start: 0, end: 100 }
-      ],
       series
     } as EChartsCoreOption
   })

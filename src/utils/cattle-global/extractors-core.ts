@@ -413,15 +413,39 @@ export function extractSlaughterProduction(
       break
     }
     case 'usa': {
+      // 屠宰头数：nass_cattle_data SLAUGHTERED + HEAD + NATIONAL + CATTLE
+      // 采样包含 SLAUGHTERED 类别（country-aggregator-midstream.ts 双采样）
+      const sl = tbl(tables, 'nass_cattle_data').filter(
+        (r) =>
+          r.commodity_desc === 'CATTLE' &&
+          r.statisticcat_desc === 'SLAUGHTERED' &&
+          r.agg_level_desc === 'NATIONAL' &&
+          r.unit_desc === 'HEAD' &&
+          r.util_practice_desc === 'SLAUGHTER, COMMERCIAL, FI' &&
+          r.class_desc === 'GE 500 LBS' &&
+          r.freq_desc === 'ANNUAL'
+      )
+      const slByYear: Record<string, number> = {}
+      for (const r of sl) {
+        const yr = String(r.year || '').padStart(4, '0')
+        if (!yr) continue
+        const v = num(String(r.Value).replace(/,/g, ''))
+        slByYear[yr] = (slByYear[yr] || 0) + v
+      }
+
+      // 牛肉产量：usda_meat_supply（commodity_desc='Beef', attribute_desc='Commercial Production'）
       const t = tbl(tables, 'usda_meat_supply').filter(
         (r) => r.commodity_desc === 'Beef' && r.attribute_desc === 'Commercial Production'
       )
-      const byYear: Record<string, number> = {}
-      for (const r of t) byYear[r.year_id] = (byYear[r.year_id] || 0) + num(r.amount)
-      raw = Object.entries(byYear).map(([year, val]) => ({
+      const prodByYear: Record<string, number> = {}
+      for (const r of t) prodByYear[r.year_id] = (prodByYear[r.year_id] || 0) + num(r.amount)
+
+      // 合并屠宰头数和牛肉产量
+      const allYears = new Set([...Object.keys(slByYear), ...Object.keys(prodByYear)])
+      raw = Array.from(allYears).map((year) => ({
         date: normDate(year),
-        slaughter: 0,
-        production: val,
+        slaughter: slByYear[year] || 0,
+        production: prodByYear[year] || 0,
         inventory: 0
       }))
       break
@@ -1203,21 +1227,7 @@ export function extractStackedSlaughter(
       }))
       break
     }
-    case 'usa': {
-      const t = tbl(tables, 'usda_meat_supply').filter((r) => r.commodity_desc === 'Beef')
-      const byYear = new Map<string, Record<string, number>>()
-      for (const r of t) {
-        const key = r.year_id
-        if (!byYear.has(key)) byYear.set(key, {})
-        const cat = r.attribute_desc || 'Other'
-        byYear.get(key)![cat] = (byYear.get(key)![cat] || 0) + num(r.amount)
-      }
-      raw = Array.from(byYear.entries()).map(([year, categories]) => ({
-        date: normDate(year),
-        categories
-      }))
-      break
-    }
+    // USA 已移除：牛肉供需分类（产量/消费/库存）与全球供需平衡表数据重复
     case 'canada': {
       // 加拿大"供给与需求"汇总（Total supply of cattle / Total disposition of cattle）
       // 14 GEO × 2 类别 × 2 Survey_date = 1456 行

@@ -241,16 +241,6 @@ export const MIDSTREAM_LABELS: Record<string, string> = {
   'Calves under 500 pounds': '500 磅以下犊牛',
   'Calf crop: Jan-June': '1-6月 产犊',
   'Calf crop: July-Dec': '7-12月 产犊',
-  // USA usda_meat_supply beef attribute_desc（11 项；Imports/Exports 已在第 44 行；新增 9 项）
-  'Commercial Production': '商品产量',
-  'Disappearance Per Capita': '人均消费',
-  'Farm Production': '农场产量',
-  'Beginning Stocks': '期初库存',
-  'Ending Stocks': '期末库存',
-  'Total Disappearance': '总消费',
-  'Total Production': '总产量',
-  'Total Supply': '总供应',
-  'U.S. Population': '美国人口',
   // 加拿大中游
   'Total supply of cattle': '牛总供给',
   'Total disposition of cattle': '牛总处置量'

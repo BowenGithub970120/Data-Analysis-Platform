@@ -6,6 +6,7 @@
 
 import type { WasdeDataPoint, WasdeStockToUsePoint } from '@/types/cattle-global/wasde'
 import type { EChartsCoreOption } from 'echarts/core'
+import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
 
 // ── 品种标签 ────────────────────────────────────────────────────────────────
 
@@ -65,13 +66,6 @@ export const WASDE_COLORS: Record<string, string> = {
   Wheat: '#ef4444'
 }
 
-/** 指标默认色盘（按顺序循环） */
-const METRIC_COLOR_PALETTE = [
-  '#3b82f6', '#f59e0b', '#10b981', '#ef4444',
-  '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16',
-  '#f97316', '#14b8a6', '#a855f7', '#e11d48'
-]
-
 // ── 格式化 ───────────────────────────────────────────────────────────────────
 
 /** 格式化 WASDE 数值（百万→B, 千→K, 百分比保留1位） */
@@ -99,7 +93,7 @@ export function buildWasdeChartOption(
   const dates = [...new Set(sorted.map((d) => d.date))]
 
   const series = selectedMetrics.map((metric, idx) => {
-    const color = METRIC_COLOR_PALETTE[idx % METRIC_COLOR_PALETTE.length]
+    const color = PALETTE[idx % PALETTE.length]
     const values = dates.map((date) => {
       const pt = sorted.find((d) => d.date === date && d.metric === metric)
       return pt?.value ?? null
@@ -117,12 +111,11 @@ export function buildWasdeChartOption(
     }
   })
 
+  const isMultiYear = dates.length > 24
+
   return {
     tooltip: {
       trigger: 'axis',
-      backgroundColor: 'var(--default-box-color, #fff)',
-      borderColor: 'var(--art-gray-300, #e6eaeb)',
-      textStyle: { color: 'var(--text-primary, #323251)', fontSize: 12 },
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
         const raw = params[0].axisValue
@@ -136,49 +129,31 @@ export function buildWasdeChartOption(
         return html
       }
     },
-    legend: {
-      bottom: 34,
-      type: 'scroll',
-      icon: 'roundRect',
-      itemWidth: 12,
-      itemHeight: 8,
-      itemGap: 12,
-      textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
-    },
-    grid: { left: 60, right: 24, top: 32, bottom: 72 },
+    legend: { bottom: 0, type: 'scroll', textStyle: { fontSize: 11 } },
+    grid: isMultiYear
+      ? ZOOM_GRID
+      : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
     xAxis: {
       type: 'category',
       data: dates,
-      boundaryGap: false,
       axisLabel: {
-        fontSize: 10,
-        color: 'var(--text-secondary, #7987a1)',
         rotate: dates.length > 30 ? 45 : 0,
         interval: Math.max(1, Math.floor(dates.length / 16)),
         formatter: (value: string) => {
           const parts = value.split('-')
           return parts.length === 3 ? `${parts[0].slice(2)}-${parts[1]}` : value
         }
-      },
-      axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-      splitLine: { show: false }
+      }
     },
     yAxis: {
       type: 'value',
       name: WASDE_METRIC_UNITS[selectedMetrics[0]] ?? '',
-      nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
+      scale: true,
       axisLabel: {
-        fontSize: 11,
-        color: 'var(--text-secondary, #7987a1)',
         formatter: (value: number) => formatWasdeValue(value, selectedMetrics[0])
-      },
-      axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-      splitLine: { lineStyle: { color: 'var(--art-gray-100, #f0f2f5)', type: 'dashed' } }
+      }
     },
-    dataZoom: [
-      { type: 'slider', start: 0, end: 100, bottom: 4, height: 16 },
-      { type: 'inside', start: 0, end: 100 }
-    ],
+    ...(isMultiYear ? { dataZoom: createDataZoom(dates) } : {}),
     series
   } as EChartsCoreOption
 }
@@ -197,14 +172,12 @@ export function buildStockToUseOption(
   const sorted = [...data].sort((a, b) => a.date.localeCompare(b.date))
   const dates = sorted.map((d) => d.date)
   const ratios = sorted.map((d) => d.ratio)
-  const color = WASDE_COLORS[commodity] ?? '#3b82f6'
+  const color = PALETTE[0]
+  const isMultiYear = dates.length > 24
 
   return {
     tooltip: {
       trigger: 'axis',
-      backgroundColor: 'var(--default-box-color, #fff)',
-      borderColor: 'var(--art-gray-300, #e6eaeb)',
-      textStyle: { color: 'var(--text-primary, #323251)', fontSize: 12 },
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
         const raw = params[0].axisValue
@@ -212,41 +185,38 @@ export function buildStockToUseOption(
         const label = parts.length === 3 ? `${parts[0]}年${parts[1]}月` : raw
         const ratio = params[0].value
         const ratioStr = ratio != null ? `${ratio.toFixed(1)}%` : '-'
-        const status = ratio != null && ratio < 10 ? '⚠️ 供应紧张' : ratio != null && ratio < 15 ? '⚡ 偏紧' : '✅ 宽松'
+        const status =
+          ratio != null && ratio < 10
+            ? '⚠️ 供应紧张'
+            : ratio != null && ratio < 15
+              ? '⚡ 偏紧'
+              : '✅ 宽松'
         return `<strong>${label}</strong><br/>库存消费比: ${ratioStr} ${status}`
       }
     },
-    legend: { bottom: 34, icon: 'roundRect', itemWidth: 12, itemHeight: 8, textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' } },
-    grid: { left: 60, right: 24, top: 32, bottom: 72 },
+    legend: { bottom: 0, type: 'scroll', textStyle: { fontSize: 11 } },
+    grid: isMultiYear
+      ? ZOOM_GRID
+      : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
     xAxis: {
       type: 'category',
       data: dates,
-      boundaryGap: false,
       axisLabel: {
-        fontSize: 10,
-        color: 'var(--text-secondary, #7987a1)',
         rotate: dates.length > 30 ? 45 : 0,
         interval: Math.max(1, Math.floor(dates.length / 16)),
         formatter: (value: string) => {
           const parts = value.split('-')
           return parts.length === 3 ? `${parts[0].slice(2)}-${parts[1]}` : value
         }
-      },
-      axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-      splitLine: { show: false }
+      }
     },
     yAxis: {
       type: 'value',
       name: '%',
-      nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-      axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)', formatter: '{value}%' },
-      axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-      splitLine: { lineStyle: { color: 'var(--art-gray-100, #f0f2f5)', type: 'dashed' } }
+      scale: true,
+      axisLabel: { formatter: '{value}%' }
     },
-    dataZoom: [
-      { type: 'slider', start: 0, end: 100, bottom: 4, height: 16 },
-      { type: 'inside', start: 0, end: 100 }
-    ],
+    ...(isMultiYear ? { dataZoom: createDataZoom(dates) } : {}),
     series: [
       {
         name: '库存消费比',
@@ -260,7 +230,10 @@ export function buildStockToUseOption(
         areaStyle: {
           color: {
             type: 'linear',
-            x: 0, y: 0, x2: 0, y2: 1,
+            x: 0,
+            y: 0,
+            x2: 0,
+            y2: 1,
             colorStops: [
               { offset: 0, color: `${color}33` },
               { offset: 1, color: `${color}05` }

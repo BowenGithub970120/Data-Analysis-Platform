@@ -77,6 +77,11 @@
       </div>
     </div>
 
+    <!-- 控件工具栏（slot）：渲染于标题栏与图表之间，使筛选控件内嵌于卡片 -->
+    <div v-if="$slots.controls" class="mac-chart-card__controls">
+      <slot name="controls" />
+    </div>
+
     <!-- 加载骨架 -->
     <div v-if="loading" class="mac-chart-card__skeleton" :style="{ height: computedHeight }">
       <ElSkeleton animated>
@@ -96,9 +101,9 @@
       @action="emit('retry')"
     />
 
-    <!-- 图表（即使 isEmpty 也渲染空骨架） -->
+    <!-- 图表（即使 isEmpty 也渲染空骨架；提供 emptyText 时由空态占位） -->
     <div
-      v-show="viewMode === 'chart' && !loading && !error"
+      v-show="viewMode === 'chart' && !loading && !error && !(isEmpty && emptyText)"
       class="mac-chart-card__body"
       :style="{ height: computedHeight }"
     >
@@ -109,6 +114,16 @@
         :lazy="false"
         :table-data="{ rows: tableRows, cols: tableCols }"
       />
+    </div>
+
+    <!-- 空态占位（仅当提供 emptyText 且无图表数据时） -->
+    <div
+      v-if="!loading && !error && isEmpty && emptyText"
+      v-show="viewMode === 'chart'"
+      class="mac-chart-card__empty"
+      :style="{ height: computedHeight }"
+    >
+      <span class="mac-chart-card__empty-text">{{ emptyText }}</span>
     </div>
 
     <!-- 指标解读（可折叠） -->
@@ -273,6 +288,8 @@
       hideInterpretation?: boolean
       /** 显式指定页面 authMark（用于跨页面复用组件时的权限控制） */
       pageAuthMark?: string
+      /** 空数据占位文案（提供后，option 为空时显示该文案而非空白图表） */
+      emptyText?: string
     }>(),
     {
       loading: false,
@@ -282,7 +299,8 @@
       badge: '',
       chartEvents: undefined,
       latestValue: null,
-      hideInterpretation: false
+      hideInterpretation: false,
+      emptyText: ''
     }
   )
 
@@ -606,14 +624,33 @@
 
   .mac-chart-card__skeleton,
   .mac-chart-card__body,
-  .mac-chart-card__table {
+  .mac-chart-card__table,
+  .mac-chart-card__empty {
     flex-shrink: 0;
     width: 100%;
+  }
+
+  .mac-chart-card__controls {
+    flex-shrink: 0;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px dashed var(--default-border, #ebeef5);
   }
 
   .mac-chart-card__body {
     /* 确保 ECharts 实例与上方标题区域有足够间距 */
     padding-top: var(--space-1, 4px);
+  }
+
+  .mac-chart-card__empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mac-chart-card__empty-text {
+    font-size: 14px;
+    color: var(--text-muted, #999);
   }
 
   .mac-chart-card__modal-body {

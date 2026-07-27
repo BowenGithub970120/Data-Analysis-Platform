@@ -38,6 +38,7 @@
   import type { EChartsCoreOption } from 'echarts/core'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { CountryAggregatedData } from '@/types/cattle-global'
+  import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
 
   defineOptions({ name: 'AmsPriceSection' })
 
@@ -74,51 +75,38 @@
         data,
         smooth: true,
         symbol: 'none',
-        lineStyle: { width: 2, color: colors[idx % colors.length] },
-        itemStyle: { color: colors[idx % colors.length] }
+        lineStyle: { width: 2, color: PALETTE[idx % PALETTE.length] },
+        itemStyle: { color: PALETTE[idx % PALETTE.length] }
       }
     })
 
+    const isMultiYear = allDates.length > 24
+
     return {
       tooltip: {
-        trigger: 'axis',
-        backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--art-gray-300, #e6eaeb)',
-        textStyle: { color: 'var(--text-primary, #323251)' }
+        trigger: 'axis'
       },
       legend: {
-        bottom: 40,
-        type: 'plain',
-        icon: 'circle',
-        itemWidth: 8,
-        itemHeight: 8,
-        itemGap: 14,
-        textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
+        bottom: 0,
+        type: 'scroll',
+        textStyle: { fontSize: 11 }
       },
-      grid: { left: 60, right: 24, top: 48, bottom: 80 },
+      grid: isMultiYear
+        ? { ...ZOOM_GRID }
+        : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
         data: allDates,
         axisLabel: {
-          fontSize: 11,
-          color: 'var(--text-secondary, #7987a1)',
           rotate: allDates.length > 30 ? 45 : 0
-        },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        }
       },
       yAxis: {
         type: 'value',
         name: '美元',
-        nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { lineStyle: { color: 'var(--art-gray-100, #f0f0f0)', type: 'dashed' } }
+        nameTextStyle: { fontSize: 11, color: '#888' }
       },
-      dataZoom: [
-        { type: 'slider', start: 0, end: 100, bottom: 4, height: 16 },
-        { type: 'inside', start: 0, end: 100 }
-      ],
+      ...(isMultiYear ? { dataZoom: createDataZoom(allDates) } : {}),
       series: lineSeries
     } as EChartsCoreOption
   })

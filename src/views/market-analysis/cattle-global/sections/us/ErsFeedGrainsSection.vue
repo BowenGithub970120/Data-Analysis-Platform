@@ -26,7 +26,11 @@
     <ChartTableCard
       v-else
       title="饲料谷物年度用量（按品种）"
-      :meta="{ frequency: '年度', source: 'USDA ERS Feed Grains Yearbook', unit: '百万蒲式耳' }"
+      :meta="{
+        frequency: '年度（历史数据，不含预测值）',
+        source: 'USDA ERS Feed Grains Yearbook',
+        unit: '百万蒲式耳'
+      }"
       :option="chartOption"
       height="380px"
       :hide-interpretation="true"
@@ -39,16 +43,17 @@
   import type { EChartsCoreOption } from 'echarts/core'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { ErsFeedGrainPoint } from '@/types/cattle-global'
+  import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
 
   defineOptions({ name: 'ErsFeedGrainsSection' })
 
   const COMMODITY_CN: Record<string, string> = {
-    'Corn': '玉米',
-    'Sorghum': '高粱',
-    'Barley': '大麦',
-    'Oats': '燕麦',
-    'Wheat': '小麦',
-    'Soybeans': '大豆',
+    Corn: '玉米',
+    Sorghum: '高粱',
+    Barley: '大麦',
+    Oats: '燕麦',
+    Wheat: '小麦',
+    Soybeans: '大豆'
   }
 
   const props = defineProps<{
@@ -64,19 +69,6 @@
 
   const chartOption = computed<EChartsCoreOption>(() => {
     if (!props.data || props.data.length === 0) return {} as EChartsCoreOption
-
-    const colors = [
-      '#5470c6',
-      '#91cc75',
-      '#fac858',
-      '#ee6666',
-      '#73c0de',
-      '#3ba272',
-      '#fc8452',
-      '#9a60b4',
-      '#ea7ccc',
-      '#c1232b'
-    ]
 
     // 过滤出 "Feed and residual use" 指标，按 commodity 分组
     const feedData = props.data.filter((p) => p.metric.includes('Feed'))
@@ -94,16 +86,13 @@
           name: COMMODITY_CN[comm] || comm,
           type: 'bar' as const,
           data,
-          itemStyle: { color: colors[idx % colors.length], borderRadius: [4, 4, 0, 0] }
+          itemStyle: { color: PALETTE[idx % PALETTE.length], borderRadius: [4, 4, 0, 0] }
         }
       })
 
       return {
         tooltip: {
           trigger: 'axis',
-          backgroundColor: 'var(--default-box-color, #fff)',
-          borderColor: 'var(--art-gray-300, #e6eaeb)',
-          textStyle: { color: 'var(--text-primary, #323251)', fontSize: 12 },
           formatter: (params: any) => {
             const items = Array.isArray(params) ? params : [params]
             if (items.length === 0) return ''
@@ -115,34 +104,20 @@
           }
         },
         legend: {
-          bottom: 34,
-          type: 'plain',
-          icon: 'circle',
-          itemWidth: 8,
-          itemHeight: 8,
-          itemGap: 14,
-          textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
+          bottom: 0,
+          type: 'scroll',
+          textStyle: { fontSize: 11 }
         },
-        grid: { left: 48, right: 24, top: 48, bottom: 68 },
+        grid: { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
         xAxis: {
           type: 'category',
-          data: allYears.map(String),
-          axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-          axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-          splitLine: { show: false }
+          data: allYears.map(String)
         },
         yAxis: {
           type: 'value',
           name: '百万蒲式耳',
-          nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-          axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-          axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-          splitLine: { show: false }
+          nameTextStyle: { fontSize: 11, color: '#888' }
         },
-        dataZoom: [
-          { type: 'slider', start: 0, end: 100, bottom: 4, height: 16 },
-          { type: 'inside', start: 0, end: 100 }
-        ],
         series
       } as EChartsCoreOption
     }
@@ -166,16 +141,13 @@
         name: COMMODITY_CN[comm] || comm,
         type: 'bar' as const,
         data,
-        itemStyle: { color: colors[idx % colors.length], borderRadius: [4, 4, 0, 0] }
+        itemStyle: { color: PALETTE[idx % PALETTE.length], borderRadius: [4, 4, 0, 0] }
       }
     })
 
     return {
       tooltip: {
         trigger: 'axis',
-        backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--art-gray-300, #e6eaeb)',
-        textStyle: { color: 'var(--text-primary, #323251)', fontSize: 12 },
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
@@ -187,34 +159,20 @@
         }
       },
       legend: {
-        bottom: 34,
-        type: 'plain',
-        icon: 'circle',
-        itemWidth: 8,
-        itemHeight: 8,
-        itemGap: 14,
-        textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
+        bottom: 0,
+        type: 'scroll',
+        textStyle: { fontSize: 11 }
       },
-      grid: { left: 48, right: 24, top: 48, bottom: 68 },
+      grid: { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
-        data: years.map(String),
-        axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        data: years.map(String)
       },
       yAxis: {
         type: 'value',
         name: '百万蒲式耳',
-        nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        nameTextStyle: { fontSize: 11, color: '#888' }
       },
-      dataZoom: [
-        { type: 'slider', start: 0, end: 100, bottom: 4, height: 16 },
-        { type: 'inside', start: 0, end: 100 }
-      ],
       series
     } as EChartsCoreOption
   })

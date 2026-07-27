@@ -5,19 +5,29 @@
  * - 数据过滤与默认值初始化
  * - 按州对比图表 option 计算
  * - 按阶段趋势图表 option 计算
+ *
+ * 标准化方案（对齐 PPI buildMultiLineChart）：
+ * - 颜色用 PALETTE，不手写色板
+ * - grid 用 containLabel: true，不手写 splitLine/axisLine/axisLabel 自定义样式
+ * - dataZoom 用 ZOOM_GRID + createDataZoom
+ * - legend/tooltip 中文化
+ * - 默认年份选中当前年份
  */
 import { ref, computed, watch } from 'vue'
 import type { EChartsCoreOption } from 'echarts/core'
 import type { NassCropProgressPoint } from '@/types/cattle-global'
-import { formatXAxisDate } from '@/utils/cattle-global/date-format'
+import { formatXAxisDate, formatTooltipDate } from '@/utils/cattle-global/date-format'
+import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
 import {
   STAGE_LABELS,
   COMMODITY_LABELS,
-  STAGE_COLORS,
   MAIN_STAGES,
   STAGE_ORDER,
   US_STATE_LABELS
 } from '@/views/market-analysis/cattle-global/sections/us/crop-progress-labels'
+
+/** 当前年份 */
+const CURRENT_YEAR = new Date().getFullYear()
 
 export function useNassCropData(data: () => NassCropProgressPoint[] | null | undefined) {
   // ============ 模式 ============
@@ -25,7 +35,7 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
 
   // ============ 共享筛选器 ============
   const selectedCommodity = ref<string>('Corn')
-  const selectedYear = ref<number | ''>('')
+  const selectedYear = ref<number | ''>(CURRENT_YEAR)
 
   // ============ 按州对比模式专用 ============
   const selectedStage = ref<string>('Planted')
@@ -137,8 +147,13 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
     if (availableStages.value.length > 0 && !availableStages.value.includes(selectedStage.value)) {
       selectedStage.value = availableStages.value[0]
     }
-    if (selectedYear.value && !availableYears.value.includes(selectedYear.value as number)) {
-      selectedYear.value = ''
+    // 默认选中当前年份；若数据中无当前年份则选最新
+    if (selectedYear.value) {
+      if (!availableYears.value.includes(selectedYear.value as number)) {
+        selectedYear.value = availableYears.value.length > 0 ? availableYears.value[0] : ''
+      }
+    } else {
+      selectedYear.value = availableYears.value.length > 0 ? availableYears.value[0] : ''
     }
     if (selectedStages.value.length === 0 && stageOptions.value.length > 0) {
       const mainAvailable = MAIN_STAGES.filter((s) => stageOptions.value.includes(s))
@@ -156,13 +171,16 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
     { immediate: true }
   )
 
-  // ============ 按州对比图表 ============
+  // ============ 按州对比图表标题（中文化） ============
   const byStateChartTitle = computed(() => {
-    const parts = [selectedCommodity.value, selectedStage.value]
+    const commodityLabel = COMMODITY_LABELS[selectedCommodity.value] || selectedCommodity.value
+    const stageLabel = STAGE_LABELS[selectedStage.value] || selectedStage.value
+    const parts = [commodityLabel, stageLabel]
     if (selectedYear.value) parts.push(String(selectedYear.value))
     return parts.join(' · ')
   })
 
+  // ============ 按州对比图表 ============
   const byStateChartOption = computed<EChartsCoreOption | null>(() => {
     const d = data()
     if (!d || d.length === 0) return null
@@ -193,21 +211,20 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
       .sort((a, b) => b[1].size - a[1].size)
       .slice(0, 15)
 
-    const palette = [
-      '#5470c6', '#91cc75', '#fac858', '#ee6666', '#73c0de',
-      '#3ba272', '#fc8452', '#9a60b4', '#ea7ccc', '#c1232b',
-      '#8b5cf6', '#ec4899', '#06b6d4', '#f97316', '#84cc16'
-    ]
+    const isMultiYear = weeks.length > 52
 
     const series = stateEntries.map(([stateName, weekMap], idx) => {
       const chartData = weeks.map((w) => weekMap.get(w) ?? null)
+      // 中文化 series name: "TX (Texas)" → "德克萨斯州"
+      const stateEnglishName = stateName.replace(/^[A-Z]{2}\s\(/, '').replace(/\)$/, '')
+      const cnName = US_STATE_LABELS[stateEnglishName] || stateName
       return {
-        name: stateName,
-        type: 'line',
+        name: cnName,
+        type: 'line' as const,
         data: chartData,
         smooth: false,
         symbol: 'none',
-        lineStyle: { width: 2, color: palette[idx % palette.length] },
+        lineStyle: { width: 2, color: PALETTE[idx % PALETTE.length] },
         connectNulls: false
       }
     })
@@ -215,13 +232,10 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
     return {
       tooltip: {
         trigger: 'axis',
-        backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--art-gray-300, #e6eaeb)',
-        textStyle: { color: 'var(--text-primary, #323251)', fontSize: 12 },
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
-          const dateLabel = formatXAxisDate(items[0].axisValue, weeks)
+          const dateLabel = formatTooltipDate(items[0].axisValue)
           let html = `<div style="font-weight:bold;margin-bottom:4px">${dateLabel}</div>`
           for (const p of items) {
             html += `<div style="margin:2px 0">${p.marker} ${p.seriesName}: <strong>${p.value != null ? p.value.toFixed(1) + '%' : '-'}</strong></div>`
@@ -231,26 +245,24 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
       },
       legend: {
         type: 'scroll',
-        bottom: 34,
+        bottom: 0,
         icon: 'circle',
         itemWidth: 8,
         itemHeight: 8,
         itemGap: 14,
         textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
       },
-      grid: { left: 48, right: 24, top: 48, bottom: 68 },
+      grid: isMultiYear
+        ? { ...ZOOM_GRID, bottom: 80, top: 20 }
+        : { left: 48, right: 24, top: 20, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
         data: weeks,
         axisLabel: {
-          fontSize: 10,
-          color: 'var(--text-secondary, #7987a1)',
           rotate: weeks.length > 30 ? 45 : 0,
           interval: Math.max(1, Math.floor(weeks.length / 20)),
           formatter: (value: string) => formatXAxisDate(value, weeks)
-        },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        }
       },
       yAxis: {
         type: 'value',
@@ -259,17 +271,10 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
         max: 100,
         nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
         axisLabel: {
-          fontSize: 11,
-          color: 'var(--text-secondary, #7987a1)',
           formatter: '{value}%'
-        },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        }
       },
-      dataZoom: [
-        { type: 'slider', start: 0, end: 100, bottom: 4, height: 16 },
-        { type: 'inside', start: 0, end: 100 }
-      ],
+      ...(isMultiYear ? { dataZoom: createDataZoom(weeks) } : {}),
       series
     } as EChartsCoreOption
   })
@@ -331,34 +336,31 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
     const dates = Array.from(allDates).sort()
     const isMultiYear = dates.length > 52
 
-    const series = targetStages.map((stage) => {
+    const series = targetStages.map((stage, idx) => {
       const dateMap = stageDateMap.get(stage)
       const chartData = dates.map((d) => {
         const vals = dateMap?.get(d)
         if (!vals || vals.length === 0) return null
         return vals.reduce((a, b) => a + b, 0) / vals.length
       })
-      const color = STAGE_COLORS[stage] || '#94a3b8'
       return {
         name: STAGE_LABELS[stage] || stage,
-        type: 'line',
+        type: 'line' as const,
         data: chartData,
         smooth: true,
         symbol: 'none',
-        lineStyle: { width: 1.5, color }
+        lineStyle: { width: 1.5, color: PALETTE[idx % PALETTE.length] }
       }
     })
 
     return {
       tooltip: {
         trigger: 'axis',
-        backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--art-gray-300, #e6eaeb)',
-        textStyle: { color: 'var(--text-primary, #323251)', fontSize: 12 },
         formatter: (params: any) => {
           if (!Array.isArray(params) || params.length === 0) return ''
           const date = params[0].axisValue
-          let html = `<div style="font-weight:600;margin-bottom:4px">${date}</div>`
+          const dateLabel = formatTooltipDate(date)
+          let html = `<div style="font-weight:600;margin-bottom:4px">${dateLabel}</div>`
           for (const item of params) {
             const val = typeof item.data === 'number' ? item.data.toFixed(1) : '--'
             html += `<div style="margin-top:2px">${item.marker} ${item.seriesName}：${val}%</div>`
@@ -368,7 +370,7 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
       },
       legend: {
         type: 'scroll',
-        bottom: 34,
+        bottom: 0,
         icon: 'circle',
         itemWidth: 8,
         itemHeight: 8,
@@ -376,23 +378,17 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
         textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
       },
       grid: isMultiYear
-        ? { left: 48, right: 24, bottom: 80, top: 48 }
-        : { left: 48, right: 24, bottom: 68, top: 48 },
-      ...(isMultiYear
-        ? { dataZoom: [{ type: 'slider', bottom: 30, height: 16 }, { type: 'inside' }] }
-        : {}),
+        ? { ...ZOOM_GRID, bottom: 80, top: 20 }
+        : { left: 48, right: 24, bottom: 60, top: 20, containLabel: true },
+      ...(isMultiYear ? { dataZoom: createDataZoom(dates) } : {}),
       xAxis: {
         type: 'category',
         data: dates,
         axisLabel: {
-          fontSize: 10,
-          color: 'var(--text-secondary, #7987a1)',
           rotate: dates.length > 40 ? 45 : 0,
           interval: Math.max(1, Math.floor(dates.length / 20)),
           formatter: (value: string) => formatXAxisDate(value, dates)
-        },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        }
       },
       yAxis: {
         type: 'value',
@@ -401,12 +397,8 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
         max: 100,
         nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
         axisLabel: {
-          fontSize: 11,
-          color: 'var(--text-secondary, #7987a1)',
           formatter: (v: number) => v + '%'
-        },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        }
       },
       series
     } as EChartsCoreOption

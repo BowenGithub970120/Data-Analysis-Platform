@@ -431,9 +431,10 @@ export async function loadAustraliaDashboardData(
   dateStart?: string | null,
   dateEnd?: string | null
 ): Promise<AustraliaDashboardData> {
-  // 1. 调用 fetchCountryTables('australia')
+  // 1. 调用 fetchCountryTables('australia')，传 dateRange 给后端 SQL 过滤
   //    这会自动加载 cattle_australia.db + cattle_mla.db（通过 mla__ 前缀机制）
-  const result = await fetchCountryTables('australia')
+  const dateRange = dateStart && dateEnd ? { start: dateStart, end: dateEnd } : undefined
+  const result = await fetchCountryTables('australia', dateRange)
   const data: Record<string, MlaTableRow[]> = result.data || {}
 
   // 2. 从 result 中取 MLA 表数据
@@ -528,23 +529,28 @@ export async function loadAustraliaDashboardData(
   }))
 
   // 7. 处理 mla_report3_slaughter_prod: 屠宰与产量
-  const report3Raw: MlaTableRow[] = data['mla__mla_report3_slaughter_prod'] || []
+  let report3Raw: MlaTableRow[] = data['mla__mla_report3_slaughter_prod'] || []
+  report3Raw = filterByDate(report3Raw, dateStart, dateEnd, 'report_date')
   const slaughterProd = extractMlaSlaughterProd(report3Raw)
 
   // 8. 处理 mla_report7_global_cattle: 全球牛价对比
-  const report7Raw: MlaTableRow[] = data['mla__mla_report7_global_cattle'] || []
+  let report7Raw: MlaTableRow[] = data['mla__mla_report7_global_cattle'] || []
+  report7Raw = filterByDate(report7Raw, dateStart, dateEnd, 'indicator_date')
   const globalCattle = extractMlaGlobalCattle(report7Raw)
 
   // 9. 处理 mla_report10_nlrs_slaughter: NLRS 屠宰
-  const report10Raw: MlaTableRow[] = data['mla__mla_report10_nlrs_slaughter'] || []
+  let report10Raw: MlaTableRow[] = data['mla__mla_report10_nlrs_slaughter'] || []
+  report10Raw = filterByDate(report10Raw, dateStart, dateEnd, 'result_date')
   const nlrsSlaughter = extractMlaNlrsSlaughter(report10Raw)
 
   // 10. 处理 mla_report9_us_import: US 进口流向价格
-  const report9Raw: MlaTableRow[] = data['mla__mla_report9_us_import'] || []
+  let report9Raw: MlaTableRow[] = data['mla__mla_report9_us_import'] || []
+  report9Raw = filterByDate(report9Raw, dateStart, dateEnd, 'indicator_date')
   const usImportSeries = extractMlaUsImport(report9Raw)
 
   // 11. 处理 mla_report8_us_domestic: US 国内市场
-  const report8Raw: MlaTableRow[] = data['mla__mla_report8_us_domestic'] || []
+  let report8Raw: MlaTableRow[] = data['mla__mla_report8_us_domestic'] || []
+  report8Raw = filterByDate(report8Raw, dateStart, dateEnd, 'indicator_date')
   const usDomesticSeries = extractMlaUsDomestic(report8Raw)
 
   return {

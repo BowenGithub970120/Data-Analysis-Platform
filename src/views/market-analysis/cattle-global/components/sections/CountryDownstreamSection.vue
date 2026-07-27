@@ -49,40 +49,31 @@
     <!-- USA 专属：extended 数据字段图表（下游：奶业 + 肉类产量） -->
     <!-- ═══════════════════════════════════════════════════════════════ -->
 
-    <!-- USA D1：奶业年度多指标（usda_dairy_annual）— 按 unit 分组 -->
-    <template
-      v-if="data?.extended?.dairyAnnual?.length && Object.keys(usaDairyAnnualGroups).length > 0"
-    >
-      <ChartTableCard
-        v-for="(group, unit) in usaDairyAnnualGroups"
-        :key="unit"
-        :title="usaDairyAnnualTitles.get(unit) || `USA 奶业年度指标`"
-        :option="usaDairyAnnualGroupOptions.get(unit)"
-        :meta="usaDairyMeta"
-        :loading="loading"
-        height="360px"
-      />
-    </template>
-
-    <!-- USA D2：50 州奶用母牛（usda_dairy_cows_state）堆叠柱状图 (关联市场标注) -->
+    <!-- USA 奶业合并图：下拉切换 8 合 1 -->
     <ChartTableCard
-      v-if="data?.extended?.dairyByState?.length"
-      title="关联市场：奶业 — 50 州奶用母牛存栏（按州堆叠）"
-      :option="usaDairyByStateOption"
-      :meta="usaDairyMeta"
-      :loading="loading"
-      height="400px"
-    />
-
-    <!-- USA D3：奶品供给多线（usda_dairy_milk_supply + usda_dairy_product_supply） (关联市场标注) -->
-    <ChartTableCard
-      v-if="data?.extended?.dairySupply?.length"
-      title="关联市场：奶业 — 奶品供给多指标"
-      :option="usaDairySupplyOption"
-      :meta="usaDairyMeta"
+      v-if="usaDairySelectOptions.length > 0"
+      :title="currentDairyEntry?.label || '关联市场：奶业'"
+      :option="currentDairyEntry?.option || {}"
+      :meta="currentDairyEntry?.meta || usaDairyMeta"
       :loading="loading"
       height="360px"
-    />
+    >
+      <template #title-extra>
+        <el-select
+          v-model="currentDairyChart"
+          size="small"
+          style="width: 200px"
+          placeholder="选择奶业图表"
+        >
+          <el-option
+            v-for="opt in usaDairySelectOptions"
+            :key="opt.value"
+            :label="opt.label"
+            :value="opt.value"
+          />
+        </el-select>
+      </template>
+    </ChartTableCard>
 
     <!-- USA D4/D5 已删除：与中游 A5(USA 奶业生产) 和 A6(USA 奶业状况) 重复 -->
 
@@ -154,40 +145,31 @@
       <!-- USA 专属：extended 数据字段图表（下游：奶业 + 肉类产量） -->
       <!-- ═══════════════════════════════════════════════════════════════ -->
 
-      <!-- USA D1：奶业年度多指标（usda_dairy_annual）— 按 unit 分组 -->
-      <template
-        v-if="data?.extended?.dairyAnnual?.length && Object.keys(usaDairyAnnualGroups).length > 0"
-      >
-        <ChartTableCard
-          v-for="(group, unit) in usaDairyAnnualGroups"
-          :key="unit"
-          :title="usaDairyAnnualTitles.get(unit) || `USA 奶业年度指标`"
-          :option="usaDairyAnnualGroupOptions.get(unit)"
-          :meta="usaDairyMeta"
-          :loading="loading"
-          height="360px"
-        />
-      </template>
-
-      <!-- USA D2：50 州奶用母牛（usda_dairy_cows_state）堆叠柱状图 (关联市场标注) -->
+      <!-- USA 奶业合并图：下拉切换 8 合 1 -->
       <ChartTableCard
-        v-if="data?.extended?.dairyByState?.length"
-        title="关联市场：奶业 — 50 州奶用母牛存栏（按州堆叠）"
-        :option="usaDairyByStateOption"
-        :meta="usaDairyMeta"
-        :loading="loading"
-        height="400px"
-      />
-
-      <!-- USA D3：奶品供给多线（usda_dairy_milk_supply + usda_dairy_product_supply） (关联市场标注) -->
-      <ChartTableCard
-        v-if="data?.extended?.dairySupply?.length"
-        title="关联市场：奶业 — 奶品供给多指标"
-        :option="usaDairySupplyOption"
-        :meta="usaDairyMeta"
+        v-if="usaDairySelectOptions.length > 0"
+        :title="currentDairyEntry?.label || '关联市场：奶业'"
+        :option="currentDairyEntry?.option || {}"
+        :meta="currentDairyEntry?.meta || usaDairyMeta"
         :loading="loading"
         height="360px"
-      />
+      >
+        <template #title-extra>
+          <el-select
+            v-model="currentDairyChart"
+            size="small"
+            style="width: 200px"
+            placeholder="选择奶业图表"
+          >
+            <el-option
+              v-for="opt in usaDairySelectOptions"
+              :key="opt.value"
+              :label="opt.label"
+              :value="opt.value"
+            />
+          </el-select>
+        </template>
+      </ChartTableCard>
 
       <!-- USA D4/D5 已删除：与中游 A5(USA 奶业生产) 和 A6(USA 奶业状况) 重复 -->
 
@@ -215,7 +197,6 @@
    */
   defineOptions({ name: 'CountryDownstreamSection' })
 
-  import { computed } from 'vue'
   import type { CountrySectionProps } from './country-section-types'
   import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
@@ -240,11 +221,9 @@
     cadUsdDualOption,
     usaDairyMeta,
     usaMeatMeta,
-    usaDairyAnnualGroups,
-    usaDairyAnnualTitles,
-    usaDairyAnnualGroupOptions,
-    usaDairyByStateOption,
-    usaDairySupplyOption,
+    currentDairyChart,
+    usaDairySelectOptions,
+    currentDairyEntry,
     usaStateMeatProdOption,
     chartCount
   } = useCountryDownstreamCharts(

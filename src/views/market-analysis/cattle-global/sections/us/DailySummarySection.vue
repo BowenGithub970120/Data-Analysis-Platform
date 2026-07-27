@@ -63,10 +63,20 @@
   import type { EChartsCoreOption } from 'echarts/core'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import { getDailySummary } from '@/api/market/mars-market'
-  import type { DailySummaryRow } from '@/api/market/mars-market'
   import { formatTooltipDate, formatXAxisDate } from '@/utils/cattle-global/date-format'
+  import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
 
   defineOptions({ name: 'DailySummarySection' })
+
+  /** 图表内部使用的长表行结构（从后端 DailySummaryItem 宽表展开） */
+  interface DailySummaryRow {
+    date: string
+    category: string
+    metric: string
+    value: number
+    unit: string
+    region: string
+  }
 
   const loading = ref(true)
   const error = ref<string | null>(null)
@@ -74,14 +84,44 @@
 
   const hasData = computed(() => rawData.value.length > 0)
 
-  /** 获取每日汇总数据 */
+  /** 获取每日汇总数据（后端宽表 → 前端长表） */
   async function fetchData(): Promise<void> {
     loading.value = true
     error.value = null
     try {
       const res = await getDailySummary()
-      if (res.success && res.data) {
-        rawData.value = res.data
+      if (res.success && res.data?.items) {
+        const rows: DailySummaryRow[] = []
+        for (const item of res.data.items) {
+          const date = item.report_date
+          const category = item.category || 'Unknown'
+          const region = item.state || ''
+          rows.push({
+            date,
+            category,
+            metric: 'avg_price',
+            value: Number(item.avg_price_dollars_per_cwt) || 0,
+            unit: '$/cwt',
+            region
+          })
+          rows.push({
+            date,
+            category,
+            metric: 'head_count',
+            value: Number(item.head_count) || 0,
+            unit: '头',
+            region
+          })
+          rows.push({
+            date,
+            category,
+            metric: 'avg_weight',
+            value: Number(item.avg_weight_lbs) || 0,
+            unit: 'lbs',
+            region
+          })
+        }
+        rawData.value = rows
       } else {
         rawData.value = []
       }
@@ -96,19 +136,6 @@
   onMounted(() => {
     fetchData()
   })
-
-  const COLORS = [
-    '#5470c6',
-    '#91cc75',
-    '#fac858',
-    '#ee6666',
-    '#73c0de',
-    '#3ba272',
-    '#fc8452',
-    '#9a60b4',
-    '#ea7ccc',
-    '#c1232b'
-  ]
 
   /** 按 metric 过滤并分组数据 */
   function filterByMetric(data: DailySummaryRow[], metric: string): DailySummaryRow[] {
@@ -164,9 +191,6 @@
 
     return {
       tooltip: {
-        backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--art-gray-300, #e6eaeb)',
-        textStyle: { color: 'var(--text-primary, #323251)' },
         formatter: (params: any) => {
           const p = Array.isArray(params) ? params[0] : params
           if (!p || p.data == null) return ''
@@ -179,25 +203,18 @@
                   <div>${regionLabel}: <strong>$${Number(val).toFixed(2)}</strong></div>`
         }
       },
-      grid: { left: 100, right: 48, top: 48, bottom: 60 },
+      grid: { left: 100, right: 48, top: 40, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
         data: dates,
         axisLabel: {
-          fontSize: 10,
-          color: 'var(--text-secondary, #7987a1)',
           rotate: dates.length > 30 ? 45 : 0,
           formatter: (value: string) => formatXAxisDate(value, dates)
-        },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        }
       },
       yAxis: {
         type: 'category',
-        data: regions,
-        axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        data: regions
       },
       visualMap: {
         min: minVal,
@@ -263,18 +280,17 @@
         data,
         stack: 'total',
         barMaxWidth: 24,
-        itemStyle: { color: COLORS[idx % COLORS.length] },
+        itemStyle: { color: PALETTE[idx % PALETTE.length] },
         emphasis: { focus: 'series' as const }
       }
     })
+
+    const isMultiYearBar = dates.length > 24
 
     return {
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
-        backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--art-gray-300, #e6eaeb)',
-        textStyle: { color: 'var(--text-primary, #323251)' },
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
@@ -290,47 +306,34 @@
         }
       },
       legend: {
-        bottom: 40,
-        type: 'plain',
-        icon: 'circle',
-        itemWidth: 8,
-        itemHeight: 8,
-        itemGap: 14,
-        textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
+        bottom: 0,
+        type: 'scroll',
+        textStyle: { fontSize: 11 }
       },
-      grid: { left: 48, right: 24, top: 48, bottom: 80 },
+      grid: isMultiYearBar
+        ? { ...ZOOM_GRID }
+        : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
         data: dates,
         axisLabel: {
-          fontSize: 10,
-          color: 'var(--text-secondary, #7987a1)',
           rotate: dates.length > 30 ? 45 : 0,
           formatter: (value: string) => formatXAxisDate(value, dates)
-        },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        }
       },
       yAxis: {
         type: 'value',
         name: '头',
-        nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
+        nameTextStyle: { fontSize: 11, color: '#888' },
         axisLabel: {
-          fontSize: 11,
-          color: 'var(--text-secondary, #7987a1)',
           formatter: (val: number) => {
             if (val >= 1e6) return (val / 1e6).toFixed(1) + 'M'
             if (val >= 1e3) return (val / 1e3).toFixed(1) + 'K'
             return val.toString()
           }
-        },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        }
       },
-      dataZoom: [
-        { type: 'slider', start: 0, end: 100, bottom: 4, height: 16 },
-        { type: 'inside', start: 0, end: 100 }
-      ],
+      ...(isMultiYearBar ? { dataZoom: createDataZoom(dates) } : {}),
       series
     } as EChartsCoreOption
   })
@@ -370,17 +373,16 @@
         data,
         smooth: true,
         symbol: 'none' as const,
-        lineStyle: { width: 2, color: COLORS[idx % COLORS.length] },
-        itemStyle: { color: COLORS[idx % COLORS.length] }
+        lineStyle: { width: 2, color: PALETTE[idx % PALETTE.length] },
+        itemStyle: { color: PALETTE[idx % PALETTE.length] }
       }
     })
+
+    const isMultiYearWeight = dates.length > 24
 
     return {
       tooltip: {
         trigger: 'axis',
-        backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--art-gray-300, #e6eaeb)',
-        textStyle: { color: 'var(--text-primary, #323251)' },
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
@@ -396,39 +398,27 @@
         }
       },
       legend: {
-        bottom: 40,
-        type: 'plain',
-        icon: 'circle',
-        itemWidth: 8,
-        itemHeight: 8,
-        itemGap: 14,
-        textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
+        bottom: 0,
+        type: 'scroll',
+        textStyle: { fontSize: 11 }
       },
-      grid: { left: 48, right: 24, top: 48, bottom: 80 },
+      grid: isMultiYearWeight
+        ? { ...ZOOM_GRID }
+        : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
         data: dates,
         axisLabel: {
-          fontSize: 11,
-          color: 'var(--text-secondary, #7987a1)',
           rotate: dates.length > 30 ? 45 : 0,
           formatter: (value: string) => formatXAxisDate(value, dates)
-        },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        }
       },
       yAxis: {
         type: 'value',
         name: 'lbs',
-        nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        nameTextStyle: { fontSize: 11, color: '#888' }
       },
-      dataZoom: [
-        { type: 'slider', start: 0, end: 100, bottom: 4, height: 16 },
-        { type: 'inside', start: 0, end: 100 }
-      ],
+      ...(isMultiYearWeight ? { dataZoom: createDataZoom(dates) } : {}),
       series
     } as EChartsCoreOption
   })

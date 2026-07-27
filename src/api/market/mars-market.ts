@@ -8,8 +8,8 @@
  *   GET /feeder-cattle/prices         → getFeederCattlePrices(params)
  *   GET /weekly-slaughter             → getWeeklySlaughter(params)
  *   GET /feedlot-cost                 → getFeedlotCost(params)
- *   GET /mars-market/direct-slaughter → getDirectSlaughter(params)
- *   GET /mars-market/daily-summary    → getDailySummary(params)
+ *   GET /direct-slaughter             → getDirectSlaughter(params)
+ *   GET /daily-summary                → getDailySummary(params)
  */
 
 import { createRawApi } from '@/utils/http/api-base'
@@ -184,61 +184,82 @@ export async function getFeedlotCost(
   return api.get<FeedlotCostResponse>('/feedlot-cost', query)
 }
 
-/** 单条 Direct Slaughter 直销屠宰数据点 */
-export interface DirectSlaughterRow {
-  date: string
-  region: string
-  cattle_type: string
+/** Direct Slaughter 后端实际返回的行数据 */
+export interface DirectSlaughterItem {
+  report_date: string
+  category: string
+  price_type: string
+  price_dollars_per_cwt: number
   head_count: number
   avg_weight_lbs: number
-  avg_price_cwt: number
-  quality_grade: string
+  change_prev_week: number | null
+  change_prev_year: number | null
+}
+
+/** Direct Slaughter 后端实际返回的数据容器 */
+export interface DirectSlaughterData {
+  items: DirectSlaughterItem[]
+  series: Record<string, unknown[]>
+  categories: string[]
+  total: number
 }
 
 /** Direct Slaughter API 响应 */
-export interface DirectSlaughterResponse extends ApiResponse<DirectSlaughterRow[]> {
+export interface DirectSlaughterResponse {
   success: boolean
-  total: number
+  data: DirectSlaughterData
+  error: string | null
 }
 
-/** 单条 Daily Summary 每日汇总数据点 */
-export interface DailySummaryRow {
-  date: string
+/** Daily Summary 后端实际返回的行数据 */
+export interface DailySummaryItem {
+  report_date: string
   category: string
-  metric: string
-  value: number
-  unit: string
-  region: string
+  state: string
+  head_count: number
+  avg_price_dollars_per_cwt: number
+  avg_weight_lbs: number
+}
+
+/** Daily Summary 后端实际返回的数据容器 */
+export interface DailySummaryData {
+  items: DailySummaryItem[]
+  series: Record<string, unknown[]>
+  states: string[]
+  total: number
 }
 
 /** Daily Summary API 响应 */
-export interface DailySummaryResponse extends ApiResponse<DailySummaryRow[]> {
+export interface DailySummaryResponse {
   success: boolean
-  total: number
+  data: DailySummaryData
+  error: string | null
 }
 
 /**
  * 获取 USDA MARS Direct Slaughter 直销屠宰数据
- * GET /api/v1/cattle-global/mars-market/direct-slaughter
+ * GET /api/v1/cattle-global/direct-slaughter
  */
 export async function getDirectSlaughter(
-  params: { start_date?: string; end_date?: string } = {}
+  params: { start?: string; end?: string; category?: string } = {}
 ): Promise<DirectSlaughterResponse> {
   const query: Record<string, string> = {}
-  if (params.start_date) query.start_date = params.start_date
-  if (params.end_date) query.end_date = params.end_date
-  return api.get<DirectSlaughterResponse>('/mars-market/direct-slaughter', query)
+  if (params.start) query.start = params.start
+  if (params.end) query.end = params.end
+  if (params.category) query.category = params.category
+  return api.get<DirectSlaughterResponse>('/direct-slaughter', query)
 }
 
 /**
  * 获取 USDA MARS Daily Summary 每日汇总数据
- * GET /api/v1/cattle-global/mars-market/daily-summary
+ * GET /api/v1/cattle-global/daily-summary
  */
 export async function getDailySummary(
-  params: { start_date?: string; end_date?: string } = {}
+  params: { start?: string; end?: string; state?: string } = {}
 ): Promise<DailySummaryResponse> {
   const query: Record<string, string> = {}
-  if (params.start_date) query.start_date = params.start_date
-  if (params.end_date) query.end_date = params.end_date
-  return api.get<DailySummaryResponse>('/mars-market/daily-summary', query)
+  if (params.start) query.start = params.start
+  if (params.end) query.end = params.end
+  if (params.state) query.state = params.state
+  return api.get<DailySummaryResponse>('/daily-summary', query)
 }

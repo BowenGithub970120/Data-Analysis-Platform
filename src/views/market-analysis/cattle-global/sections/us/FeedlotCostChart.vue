@@ -26,7 +26,7 @@
     <!-- 数据态 -->
     <ChartTableCard
       v-else
-      title="育肥成本（$/cwt + $/head）"
+      title="育肥成本"
       :meta="{ frequency: '周度', source: 'USDA AMS MARS', unit: '$/cwt + $/head' }"
       :option="chartOption"
       height="380px"
@@ -41,6 +41,44 @@
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { FeedlotCostPoint } from '@/types/cattle-global'
   import { formatTooltipDate, formatXAxisDate } from '@/utils/cattle-global/date-format'
+  import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
+
+  /** USDA MARS 育肥成本类型 → 中文标签 */
+  const FEEDLOT_COST_LABELS: Record<string, string> = {
+    'Total Cost of Gain': '总增重成本',
+    'Feed Cost': '饲料成本',
+    Interest: '利息',
+    Yardage: '场地费',
+    Veterinary: '兽医费',
+    'Death Loss': '死淘损失',
+    'Other Costs': '其他成本',
+    'Total Feed & Yardage': '饲料与场地费合计',
+    'Total Non-Feed': '非饲料成本合计',
+    'Total All Costs': '全部成本合计',
+    Unknown: '未知'
+  }
+
+  /** USDA MARS 成本类别 → 中文标签 */
+  const COST_CATEGORY_LABELS: Record<string, string> = {
+    Feed: '饲料',
+    'Non-Feed': '非饲料',
+    Total: '合计',
+    Interest: '利息',
+    Yardage: '场地费',
+    Veterinary: '兽医费',
+    'Death Loss': '死淘损失',
+    Other: '其他'
+  }
+
+  /** 翻译成本类型，无匹配时返回原文 */
+  function translateCostType(ct: string): string {
+    return FEEDLOT_COST_LABELS[ct] ?? ct
+  }
+
+  /** 翻译成本类别，无匹配时返回原文 */
+  function translateCostCategory(cc: string): string {
+    return COST_CATEGORY_LABELS[cc] ?? cc
+  }
 
   defineOptions({ name: 'FeedlotCostChart' })
 
@@ -92,18 +130,6 @@
 
     const allDates = Array.from(new Set(props.data.map((p) => p.report_date))).sort()
     const costTypes = Array.from(groups.keys()).sort()
-    const colors = [
-      '#5470c6',
-      '#91cc75',
-      '#fac858',
-      '#ee6666',
-      '#73c0de',
-      '#3ba272',
-      '#fc8452',
-      '#9a60b4',
-      '#ea7ccc',
-      '#c1232b'
-    ]
 
     // 主 Y 轴：$/cwt 折线
     const series = costTypes.map((ct, idx) => {
@@ -121,12 +147,12 @@
           : null
       })
       return {
-        name: ct + ' ($/cwt)',
+        name: translateCostType(ct) + ' ($/cwt)',
         type: 'line' as const,
         data,
         smooth: true,
         symbol: 'none' as const,
-        lineStyle: { width: 2, color: colors[idx % colors.length] },
+        lineStyle: { width: 2, color: PALETTE[idx % PALETTE.length] },
         yAxisIndex: 0
       }
     })
@@ -147,22 +173,21 @@
           : null
       })
       return {
-        name: ct + ' ($/head)',
+        name: translateCostType(ct) + ' ($/head)',
         type: 'line' as const,
         data,
         smooth: true,
         symbol: 'none' as const,
-        lineStyle: { width: 1.5, color: colors[idx % colors.length], type: 'dashed' as const },
+        lineStyle: { width: 1.5, color: PALETTE[idx % PALETTE.length], type: 'dashed' as const },
         yAxisIndex: 1
       }
     })
 
+    const isMultiYear = allDates.length > 24
+
     return {
       tooltip: {
         trigger: 'axis',
-        backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--art-gray-300, #e6eaeb)',
-        textStyle: { color: 'var(--text-primary, #323251)' },
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
@@ -180,7 +205,7 @@
               const pt = p.value && typeof p.value === 'object' ? p.value : null
               if (pt) {
                 if (pt.costCategory) {
-                  html += `<div style="margin-left:14px;font-size:11px;color:var(--text-secondary,#7987a1)">类别: ${pt.costCategory}</div>`
+                  html += `<div style="margin-left:14px;font-size:11px;color:var(--text-secondary,#7987a1)">类别: ${translateCostCategory(pt.costCategory)}</div>`
                 }
                 if (pt.changePrevWeek != null) {
                   const sign = pt.changePrevWeek >= 0 ? '+' : ''
@@ -199,49 +224,34 @@
         }
       },
       legend: {
-        bottom: 34,
-        type: 'plain',
-        icon: 'circle',
-        itemWidth: 8,
-        itemHeight: 8,
-        itemGap: 14,
-        textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
+        bottom: 0,
+        type: 'scroll',
+        textStyle: { fontSize: 11 }
       },
-      grid: { left: 48, right: 60, top: 48, bottom: 68 },
+      grid: isMultiYear
+        ? { ...ZOOM_GRID, right: 60 }
+        : { left: 60, right: 60, top: 40, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
         data: allDates,
         axisLabel: {
-          fontSize: 11,
-          color: 'var(--text-secondary, #7987a1)',
           rotate: allDates.length > 30 ? 45 : 0,
           formatter: (value: string) => formatXAxisDate(value, allDates)
-        },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        }
       },
       yAxis: [
         {
           type: 'value',
           name: '$/cwt',
-          nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-          axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-          axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-          splitLine: { show: false }
+          scale: true
         },
         {
           type: 'value',
           name: '$/head',
-          nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-          axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-          axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-          splitLine: { show: false }
+          scale: true
         }
       ],
-      dataZoom: [
-        { type: 'slider', start: 0, end: 100, bottom: 4, height: 16 },
-        { type: 'inside', start: 0, end: 100 }
-      ],
+      ...(isMultiYear ? { dataZoom: createDataZoom(allDates) } : {}),
       series: [...series, ...headSeries]
     } as EChartsCoreOption
   })

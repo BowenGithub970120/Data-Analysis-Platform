@@ -50,7 +50,7 @@
     { label: '近20年', value: '20y' }
   ]
 
-  const selectedPeriod = ref<PeriodOption>('all')
+  const selectedPeriod = ref<PeriodOption>('5y')
 
   const filteredYears = computed<string[]>(() => {
     if (selectedPeriod.value === 'all') return []

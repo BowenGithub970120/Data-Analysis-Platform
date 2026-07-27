@@ -44,8 +44,8 @@ const API = {
   PRICES_RANKING: '/prices/ranking',
   PRICES_SECTION: '/prices/section',
   SCFIS_FUTURES: '/scfis-futures',
-  UPLOAD: '/upload',
-  INIT: '/init',
+  UPLOAD: '/excel/upload',
+  INIT: '/excel/init',
   CRAWL: (source: string) => `/crawl/${source}`,
   CRAWL_LOGS: '/crawl/logs',
   STATS: '/stats'

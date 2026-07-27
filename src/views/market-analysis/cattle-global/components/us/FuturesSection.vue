@@ -1,68 +1,99 @@
 <!--
   FuturesSection — 美国期货市场子页
 
-  K线图（品种选择器）+ 价差分析（双品种对比）。
-  约 80 行，通过 composable 提供数据和图表 option。
+  拆为两个独立图表：
+  - K线图（品种选择器 + candlestick + 成交量）
+  - 价差分析（双品种对比折线 + 价差柱状图）
+  通过 composable 提供数据和图表 option。
 -->
 <template>
-  <div class="futures-section glass-card">
+  <div class="futures-section-content" style="display: contents">
     <!-- 加载/错误状态 -->
-    <div v-if="loading" class="loading-state">
+    <div v-if="loading" class="section-loading">
       <el-skeleton :rows="6" animated />
     </div>
-    <div v-else-if="error" class="error-state">
+    <div v-else-if="error" class="section-error">
       <el-alert :title="error" type="error" show-icon :closable="false" />
       <el-button type="primary" size="small" @click="fetchFuturesData">重试</el-button>
     </div>
 
     <template v-else>
-      <!-- 品种选择器 -->
-      <div class="selector-row">
-        <span class="label">品种：</span>
-        <el-select v-model="selectedSymbol" size="small" style="width: 180px">
-          <el-option
-            v-for="sym in availableSymbols"
-            :key="sym"
-            :label="getSymbolName(sym)"
-            :value="sym"
-          />
-        </el-select>
-      </div>
+      <!-- 图1：K线图（品种选择器） -->
+      <ChartTableCard
+        title="期货 K 线图"
+        :meta="{ frequency: '日度', source: 'Yahoo Finance / Grain Futures', unit: 'USD' }"
+        :option="klineOption"
+        height="480px"
+        :hide-interpretation="true"
+      >
+        <template #title-extra>
+          <div class="selector-inline">
+            <span class="selector-label">品种：</span>
+            <el-select v-model="selectedSymbol" size="small" style="width: 160px">
+              <el-option
+                v-for="sym in availableSymbols"
+                :key="sym"
+                :label="getSymbolName(sym)"
+                :value="sym"
+              />
+            </el-select>
+          </div>
+        </template>
+      </ChartTableCard>
 
-      <!-- K线图 -->
-      <FuturesKlineChart :option="klineOption" :loading="loading" />
-
-      <!-- 价差分析 -->
-      <div class="spread-header">
-        <span class="label">价差分析：</span>
-        <el-select v-model="spreadSymbol1" size="small" style="width: 140px">
-          <el-option v-for="sym in availableSymbols" :key="sym" :label="getSymbolName(sym)" :value="sym" />
-        </el-select>
-        <span class="vs">-</span>
-        <el-select v-model="spreadSymbol2" size="small" style="width: 140px">
-          <el-option v-for="sym in availableSymbols" :key="sym" :label="getSymbolName(sym)" :value="sym" />
-        </el-select>
-      </div>
-
-      <FuturesSpreadChart :option="spreadOption" />
+      <!-- 图2：价差分析（双品种对比） -->
+      <ChartTableCard
+        title="期货价差分析"
+        :meta="{ frequency: '日度', source: 'Yahoo Finance / Grain Futures', unit: 'USD' }"
+        :option="spreadOption"
+        height="420px"
+        :hide-interpretation="true"
+      >
+        <template #title-extra>
+          <div class="selector-inline">
+            <span class="selector-label">价差分析：</span>
+            <el-select v-model="spreadSymbol1" size="small" style="width: 140px">
+              <el-option
+                v-for="sym in availableSymbols"
+                :key="sym"
+                :label="getSymbolName(sym)"
+                :value="sym"
+              />
+            </el-select>
+            <span class="vs-sep">-</span>
+            <el-select v-model="spreadSymbol2" size="small" style="width: 140px">
+              <el-option
+                v-for="sym in availableSymbols"
+                :key="sym"
+                :label="getSymbolName(sym)"
+                :value="sym"
+              />
+            </el-select>
+          </div>
+        </template>
+      </ChartTableCard>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
   import { onMounted } from 'vue'
+  import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import { useFuturesCharts } from '@/views/market-analysis/cattle-global/composables/use-futures-charts'
   import { getSymbolName } from '@/utils/cattle-global/futures-formatter'
-  import FuturesKlineChart from './FuturesKlineChart.vue'
-  import FuturesSpreadChart from './FuturesSpreadChart.vue'
 
   defineOptions({ name: 'FuturesSection' })
 
   const {
-    loading, error,
-    selectedSymbol, spreadSymbol1, spreadSymbol2,
-    availableSymbols, klineOption, spreadOption,
-    fetchFuturesData,
+    loading,
+    error,
+    selectedSymbol,
+    spreadSymbol1,
+    spreadSymbol2,
+    availableSymbols,
+    klineOption,
+    spreadOption,
+    fetchFuturesData
   } = useFuturesCharts()
 
   onMounted(() => {
@@ -71,47 +102,34 @@
 </script>
 
 <style scoped lang="scss">
-  .futures-section {
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .selector-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .spread-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 8px;
-
-    .vs {
-      color: var(--art-text-secondary);
-      font-weight: 600;
-    }
-  }
-
-  .label {
-    font-size: 13px;
-    color: var(--art-text-secondary);
-    white-space: nowrap;
-  }
-
-  .loading-state,
-  .error-state {
+  .section-loading,
+  .section-error {
     padding: 24px;
     text-align: center;
   }
 
-  .error-state {
+  .section-error {
     display: flex;
     flex-direction: column;
-    align-items: center;
     gap: 12px;
+    align-items: center;
+  }
+
+  .selector-inline {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .selector-label {
+    font-size: 12px;
+    color: var(--text-secondary, #7987a1);
+    white-space: nowrap;
+  }
+
+  .vs-sep {
+    margin: 0 2px;
+    font-weight: 600;
+    color: var(--text-secondary, #7987a1);
   }
 </style>

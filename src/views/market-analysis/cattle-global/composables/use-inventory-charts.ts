@@ -64,22 +64,26 @@ export function useInventoryCards(
       })
     })
 
-    // b3: 分类屠宰量 / 牛肉供需分类
-    o.push({
-      k: 'b3',
-      has: d.production.stacked.length > 0,
-      t: countryId === 'usa' ? '牛肉供需分类（产量/消费/库存）' : '分类屠宰量',
-      m: d.production.stackedMeta,
-      h: '360px',
-      o: computed(() =>
-        buildStackedBarChart(
-          d.production.stacked.map((r) => ({
-            date: r.date,
-            categories: Object.fromEntries(Object.entries(r.categories).map(([k, v]) => [t(k), v]))
-          }))
+    // b3: 分类屠宰量（USA 已移除，数据与全球供需平衡表重复）
+    if (countryId !== 'usa') {
+      o.push({
+        k: 'b3',
+        has: d.production.stacked.length > 0,
+        t: '分类屠宰量',
+        m: d.production.stackedMeta,
+        h: '360px',
+        o: computed(() =>
+          buildStackedBarChart(
+            d.production.stacked.map((r) => ({
+              date: r.date,
+              categories: Object.fromEntries(
+                Object.entries(r.categories).map(([k, v]) => [t(k), v])
+              )
+            }))
+          )
         )
-      )
-    })
+      })
+    }
 
     // a4: 年初牛只存栏
     o.push({

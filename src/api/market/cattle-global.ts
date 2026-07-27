@@ -386,7 +386,14 @@ function buildQuery(params: Record<string, unknown>): Record<string, string | nu
  * GET /api/v1/cattle-global/usa/nass-cattle-data/sample
  */
 export function sampleUsaNassCattleData(
-  params: { select?: string[]; region?: string; category?: string; topN?: number } = {}
+  params: {
+    select?: string[]
+    region?: string
+    category?: string
+    agg_level?: string
+    commodity?: string
+    topN?: number
+  } = {}
 ): Promise<SampleResponse> {
   const q = { ...buildQuery(params as Record<string, unknown>) }
   if (params.select?.length) q.select = params.select.join(',')

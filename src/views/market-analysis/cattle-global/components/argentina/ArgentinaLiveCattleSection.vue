@@ -133,7 +133,11 @@
       :meta="{ frequency: '月度', source: 'MAGyP', unit: 'USD/kg' }"
       :option="c5Option"
       height="380px"
-    />
+    >
+      <template #title-extra>
+        <span class="data-stale-badge">⚠️ 数据源已停更（截至 2025-12）</span>
+      </template>
+    </ChartTableCard>
 
     <!-- 7. C6: 国际牛价对比 -->
     <ChartTableCard
@@ -142,7 +146,11 @@
       :meta="{ frequency: '月度', source: 'MAGyP', unit: 'USD/kg' }"
       :option="c6Option"
       height="380px"
-    />
+    >
+      <template #title-extra>
+        <span class="data-stale-badge">⚠️ 数据源已停更（截至 2025-12）</span>
+      </template>
+    </ChartTableCard>
 
     <!-- ═══ MAG 专区 ═══ -->
     <!-- MAG-1a: 入场头数 + 总交易额 双轴折线图 -->
@@ -235,7 +243,6 @@
       :option="magNovillitos401Option"
       height="380px"
     />
-
   </ChainSection>
 </template>
 
@@ -289,3 +296,21 @@
   } = useArgentinaLiveCattleCharts(() => props.data)
 </script>
 
+<style>
+  /* ── 数据停更标注 ── */
+  .data-stale-badge {
+    display: inline-flex;
+    gap: 3px;
+    align-items: center;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.5;
+    color: #b06d0f;
+    white-space: nowrap;
+    user-select: none;
+    background: rgb(245 184 35 / 14%);
+    border: 1px solid rgb(245 184 35 / 35%);
+    border-radius: 4px;
+  }
+</style>

@@ -49,8 +49,30 @@ export const LARGE_TABLE_SAMPLE: Record<string, LargeTableSampleConfig> = {
   nass_cattle_data: {
     countryId: 'usa',
     table: 'nass_cattle_data',
-    defaultTopN: 200,
-    fetch: (p) => sampleUsaNassCattleData({ topN: p.topN })
+    // 双采样：INVENTORY（161 行，覆盖 extractInventory + extractInventoryByCategory）
+    // + SLAUGHTERED（覆盖 extractSlaughterProduction 屠宰头数）
+    defaultTopN: 500,
+    fetch: async (p) => {
+      const [invRes, slRes] = await Promise.all([
+        sampleUsaNassCattleData({
+          topN: p.topN,
+          category: 'INVENTORY',
+          agg_level: 'NATIONAL',
+          commodity: 'CATTLE'
+        }),
+        sampleUsaNassCattleData({
+          topN: 2000,
+          category: 'SLAUGHTERED',
+          agg_level: 'NATIONAL',
+          commodity: 'CATTLE'
+        })
+      ])
+      return {
+        data: [...(invRes.data || []), ...(slRes.data || [])],
+        total: (invRes.total || 0) + (slRes.total || 0),
+        sampleNote: 'INVENTORY + SLAUGHTERED 双采样'
+      }
+    }
   },
   euro_meat_prod: {
     countryId: 'europe',

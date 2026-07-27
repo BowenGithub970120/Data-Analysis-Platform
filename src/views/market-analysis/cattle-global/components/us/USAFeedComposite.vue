@@ -52,13 +52,6 @@
       :open="true"
     />
 
-    <!-- 谷物期货 — 玉米/小麦/大豆 -->
-    <GrainFuturesSection
-      v-if="data?.usaExtended?.grainFutures?.length"
-      :data="({ grainFutures: data.usaExtended.grainFutures } as unknown as ClimateData)"
-      :open="true"
-    />
-
     <!-- USDA WASDE 玉米供需预估 + 库存消费比 -->
     <CornWasdeSection />
   </ChainSection>
@@ -72,21 +65,17 @@
   import NassCropProgressSection from '../../sections/us/NassCropProgressSection.vue'
   import FeedlotCostChart from '../../sections/us/FeedlotCostChart.vue'
   import ErsFeedGrainsSection from '../../sections/us/ErsFeedGrainsSection.vue'
-  import GrainFuturesSection from '../climate/GrainFuturesSection.vue'
   import CornWasdeSection from '../../sections/us/CornWasdeSection.vue'
   import type {
-    ClimateData,
     CountryAggregatedData,
     USAExtendedData,
-    DroughtMonitorPoint,
-    GrainFuturesSeries
+    DroughtMonitorPoint
   } from '@/types/cattle-global'
 
-  /** USA 饲料段数据：通用聚合 + USA 扩展（含动态注入的 drought/grainFutures） */
+  /** USA 饲料段数据：通用聚合 + USA 扩展（含动态注入的 drought） */
   type USAFeedData = CountryAggregatedData & {
     usaExtended?: USAExtendedData & {
       drought?: DroughtMonitorPoint[]
-      grainFutures?: GrainFuturesSeries[]
     }
   }
 
@@ -107,7 +96,7 @@
     if (ext?.nassCropProgress?.length) count++
     if (ext?.marketDepth?.feedlotCost !== undefined) count++
     if (ext?.ersFeedGrains?.length) count++
-    if (ext?.grainFutures?.length) count++
+    count++ // CornWasdeSection（自取数据，始终展示）
     return count
   })
 </script>

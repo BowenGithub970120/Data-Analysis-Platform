@@ -61,13 +61,13 @@
         height="280px"
         :hide-interpretation="true"
       />
-      <!-- Live Cattle 集中度饼图 -->
+      <!-- Live Cattle 集中度折线图 -->
       <ChartTableCard
         v-if="liveCattleConcOption"
-        title="Live Cattle 持仓集中度（最新一期）"
+        title="Live Cattle 持仓集中度（前4大多/空头占比）"
         :meta="{ frequency: '周度', source: 'CFTC', unit: '%' }"
         :option="liveCattleConcOption"
-        height="320px"
+        height="400px"
         :hide-interpretation="true"
       />
       <!-- Feeder Cattle 净多持仓图（含 Spread） -->
@@ -97,13 +97,13 @@
         height="280px"
         :hide-interpretation="true"
       />
-      <!-- Feeder Cattle 集中度饼图 -->
+      <!-- Feeder Cattle 集中度折线图 -->
       <ChartTableCard
         v-if="feederCattleConcOption"
-        title="Feeder Cattle 持仓集中度（最新一期）"
+        title="Feeder Cattle 持仓集中度（前4大多/空头占比）"
         :meta="{ frequency: '周度', source: 'CFTC', unit: '%' }"
         :option="feederCattleConcOption"
-        height="320px"
+        height="400px"
         :hide-interpretation="true"
       />
     </template>
@@ -116,6 +116,7 @@
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { CftcCotPoint } from '@/types/cattle-global'
   import { formatTooltipDate, formatXAxisDate } from '@/utils/cattle-global/date-format'
+  import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
 
   defineOptions({ name: 'CftcCotSection' })
 
@@ -139,44 +140,6 @@
     if (abs >= 1e6) return `${(v / 1e6).toFixed(1)}M张`
     if (abs >= 1e3) return `${(v / 1e3).toFixed(1)}K张`
     return `${v}张`
-  }
-
-  const colors = [
-    '#5470c6',
-    '#91cc75',
-    '#fac858',
-    '#ee6666',
-    '#73c0de',
-    '#3ba272',
-    '#fc8452',
-    '#9a60b4',
-    '#ea7ccc',
-    '#c1232b'
-  ]
-
-  /** 构建增强 tooltip formatter（含 report_type / source_report） */
-  function buildTooltipFormatter(): (params: any) => string {
-    return (params: any) => {
-      const items = Array.isArray(params) ? params : [params]
-      if (items.length === 0) return ''
-      const dateLabel = formatTooltipDate(items[0].axisValue)
-      let html = `<div style="font-weight:bold;margin-bottom:4px">${dateLabel}</div>`
-      for (const p of items) {
-        const marker = p.marker || ''
-        const name = p.seriesName || ''
-        const val = p.value != null ? p.value : ''
-        const displayVal = typeof val === 'number' ? formatContracts(val) : val
-        html += `<div style="margin:2px 0">${marker} ${name}: <strong>${displayVal}</strong></div>`
-      }
-      // 附加 report_type / source_report
-      if (items[0]?.data?.report_type || items[0]?.data?.source_report) {
-        html += `<div style="margin-top:4px;font-size:11px;color:var(--el-text-color-placeholder)">`
-        if (items[0].data.report_type) html += `类型: ${items[0].data.report_type} `
-        if (items[0].data.source_report) html += `| 来源: ${items[0].data.source_report}`
-        html += `</div>`
-      }
-      return html
-    }
   }
 
   /** 构建净多持仓 + Spread 折线图 */
@@ -204,12 +167,11 @@
       spread: spreadData[i]
     }))
 
+    const isMultiYear = dates.length > 24
+
     return {
       tooltip: {
         trigger: 'axis',
-        backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--art-gray-300, #e6eaeb)',
-        textStyle: { color: 'var(--text-primary, #323251)' },
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
@@ -237,39 +199,27 @@
         }
       },
       legend: {
-        bottom: 34,
-        type: 'plain',
-        icon: 'circle',
-        itemWidth: 8,
-        itemHeight: 8,
-        itemGap: 14,
-        textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
+        bottom: 0,
+        type: 'scroll',
+        textStyle: { fontSize: 11 }
       },
-      grid: { left: 48, right: 24, top: 48, bottom: 68 },
+      grid: isMultiYear
+        ? { ...ZOOM_GRID }
+        : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
         data: dates,
         axisLabel: {
-          fontSize: 11,
-          color: 'var(--text-secondary, #7987a1)',
           rotate: dates.length > 30 ? 45 : 0,
           formatter: (value: string) => formatXAxisDate(value, dates)
-        },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        }
       },
       yAxis: {
         type: 'value',
         name: '净多持仓（合约张数）',
-        nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        nameTextStyle: { fontSize: 11, color: '#888' }
       },
-      dataZoom: [
-        { type: 'slider', start: 0, end: 100, bottom: 4, height: 16 },
-        { type: 'inside', start: 0, end: 100 }
-      ],
+      ...(isMultiYear ? { dataZoom: createDataZoom(dates) } : {}),
       series: [
         {
           name: '生产/贸易商净多',
@@ -277,8 +227,8 @@
           data: prodMercNet,
           smooth: true,
           symbol: 'none',
-          lineStyle: { width: 2, color: colors[0] },
-          areaStyle: { color: colors[0] + '14' }
+          lineStyle: { width: 2, color: PALETTE[0] },
+          areaStyle: { color: PALETTE[0] + '14' }
         },
         {
           name: '管理基金净多',
@@ -286,7 +236,7 @@
           data: managedMoneyNet,
           smooth: true,
           symbol: 'none',
-          lineStyle: { width: 2, color: colors[1] }
+          lineStyle: { width: 2, color: PALETTE[1] }
         },
         {
           name: '其他报告净多',
@@ -294,7 +244,7 @@
           data: otherReptNet,
           smooth: true,
           symbol: 'none',
-          lineStyle: { width: 2, color: colors[2], type: 'dashed' }
+          lineStyle: { width: 2, color: PALETTE[2], type: 'dashed' }
         },
         {
           name: '管理基金 Spread',
@@ -302,7 +252,7 @@
           data: spreadData,
           smooth: true,
           symbol: 'none',
-          lineStyle: { width: 1.5, color: colors[3], type: 'dotted' },
+          lineStyle: { width: 1.5, color: PALETTE[3], type: 'dotted' },
           connectNulls: true
         }
       ]
@@ -315,12 +265,11 @@
     const dates = points.map((p) => p.report_date)
     const oiData = points.map((p) => p.open_interest ?? null)
 
+    const isMultiYear = dates.length > 24
+
     return {
       tooltip: {
         trigger: 'axis',
-        backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--art-gray-300, #e6eaeb)',
-        textStyle: { color: 'var(--text-primary, #323251)' },
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
@@ -344,38 +293,27 @@
         }
       },
       legend: {
-        bottom: 34,
-        type: 'plain',
-        icon: 'circle',
-        itemWidth: 8,
-        itemHeight: 8,
-        textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
+        bottom: 0,
+        type: 'scroll',
+        textStyle: { fontSize: 11 }
       },
-      grid: { left: 48, right: 24, top: 48, bottom: 68 },
+      grid: isMultiYear
+        ? { ...ZOOM_GRID }
+        : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
         data: dates,
         axisLabel: {
-          fontSize: 11,
-          color: 'var(--text-secondary, #7987a1)',
           rotate: dates.length > 30 ? 45 : 0,
           formatter: (value: string) => formatXAxisDate(value, dates)
-        },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        }
       },
       yAxis: {
         type: 'value',
         name: '持仓量（合约张数）',
-        nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        nameTextStyle: { fontSize: 11, color: '#888' }
       },
-      dataZoom: [
-        { type: 'slider', start: 0, end: 100, bottom: 4, height: 16 },
-        { type: 'inside', start: 0, end: 100 }
-      ],
+      ...(isMultiYear ? { dataZoom: createDataZoom(dates) } : {}),
       series: [
         {
           name: 'Open Interest',
@@ -384,7 +322,7 @@
           smooth: true,
           symbol: 'none',
           connectNulls: true,
-          lineStyle: { width: 2, color: colors[4] },
+          lineStyle: { width: 2, color: PALETTE[4] },
           areaStyle: {
             color: {
               type: 'linear',
@@ -393,8 +331,8 @@
               x2: 0,
               y2: 1,
               colorStops: [
-                { offset: 0, color: colors[4] + '40' },
-                { offset: 1, color: colors[4] + '05' }
+                { offset: 0, color: PALETTE[4] + '40' },
+                { offset: 1, color: PALETTE[4] + '05' }
               ]
             }
           }
@@ -409,12 +347,11 @@
     const dates = points.map((p) => p.report_date)
     const changeData = points.map((p) => p.change_oi ?? 0)
 
+    const isMultiYear = dates.length > 24
+
     return {
       tooltip: {
         trigger: 'axis',
-        backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--art-gray-300, #e6eaeb)',
-        textStyle: { color: 'var(--text-primary, #323251)' },
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
@@ -428,31 +365,23 @@
         }
       },
       legend: { show: false },
-      grid: { left: 48, right: 24, top: 24, bottom: 68 },
+      grid: isMultiYear
+        ? { ...ZOOM_GRID }
+        : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
         data: dates,
         axisLabel: {
-          fontSize: 11,
-          color: 'var(--text-secondary, #7987a1)',
           rotate: dates.length > 30 ? 45 : 0,
           formatter: (value: string) => formatXAxisDate(value, dates)
-        },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        }
       },
       yAxis: {
         type: 'value',
         name: 'OI变化（合约张数）',
-        nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        nameTextStyle: { fontSize: 11, color: '#888' }
       },
-      dataZoom: [
-        { type: 'slider', start: 0, end: 100, bottom: 4, height: 16 },
-        { type: 'inside', start: 0, end: 100 }
-      ],
+      ...(isMultiYear ? { dataZoom: createDataZoom(dates) } : {}),
       series: [
         {
           name: 'OI变化',
@@ -461,7 +390,7 @@
           itemStyle: {
             color: (params: any) => {
               const v = changeData[params.dataIndex]
-              return v >= 0 ? '#ee6666' : '#91cc75'
+              return v >= 0 ? PALETTE[7] : PALETTE[3]
             }
           }
         }
@@ -469,65 +398,76 @@
     } as EChartsCoreOption
   }
 
-  /** 构建集中度饼图（最新一期数据） */
-  function buildConcentrationPieOption(
+  /** 构建集中度折线图（全部历史数据，前4大多头/空头占比趋势） */
+  function buildConcentrationLineOption(
     points: CftcCotPoint[],
-    title: string
+    _title: string
   ): EChartsCoreOption | null {
     if (!points || points.length === 0) return null
-    // 取最新一期
-    const latest = points[points.length - 1]
-    const le4Long = latest.conc_gross_le4_long ?? 0
-    const se4Short = latest.conc_gross_se4_short ?? 0
-    const other = 100 - le4Long - se4Short
 
-    if (le4Long === 0 && se4Short === 0 && other === 100) return null
+    // 过滤有集中度数据的点
+    const valid = points.filter(
+      (p) => (p.conc_gross_le4_long ?? 0) > 0 || (p.conc_gross_se4_short ?? 0) > 0
+    )
+    if (valid.length === 0) return null
 
-    const reportInfo =
-      [latest.report_type, latest.source_report].filter(Boolean).join(' | ') || latest.report_date
+    const dates = valid.map((p) => p.report_date)
+    const isMultiYear = dates.length > 52
+
+    const longData = valid.map((p) => p.conc_gross_le4_long ?? 0)
+    const shortData = valid.map((p) => p.conc_gross_se4_short ?? 0)
 
     return {
-      title: {
-        text: `报告日期: ${latest.report_date}`,
-        subtext: reportInfo,
-        left: 'center',
-        top: 8,
-        textStyle: { fontSize: 13, color: 'var(--text-primary, #323251)' },
-        subtextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
-      },
       tooltip: {
-        trigger: 'item',
-        formatter: '{b}: {c}% ({d}%)'
+        trigger: 'axis',
+        formatter: (params: any[]) => {
+          if (!params || params.length === 0) return ''
+          const date = params[0].axisValue
+          let html = `<div style="font-weight:600;margin-bottom:4px">${date}</div>`
+          for (const p of params) {
+            html += `<div style="display:flex;align-items:center;gap:6px">
+              <span style="width:8px;height:8px;border-radius:50%;background:${p.color};display:inline-block"></span>
+              ${p.seriesName}: ${p.value}%</div>`
+          }
+          return html
+        }
       },
-      legend: {
-        bottom: 10,
-        type: 'plain',
-        textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
+      legend: { bottom: 0, type: 'scroll' },
+      grid: isMultiYear
+        ? { ...ZOOM_GRID }
+        : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
+      ...(isMultiYear ? { dataZoom: createDataZoom(dates) } : {}),
+      xAxis: {
+        type: 'category',
+        data: dates,
+        axisLabel: {
+          rotate: isMultiYear ? 0 : 30,
+          interval: isMultiYear ? 'auto' : Math.max(1, Math.floor(dates.length / 12))
+        },
+        boundaryGap: false
+      },
+      yAxis: {
+        type: 'value',
+        name: '%',
+        min: 0,
+        max: 100
       },
       series: [
         {
-          name: '集中度',
-          type: 'pie',
-          radius: ['40%', '70%'],
-          center: ['50%', '50%'],
-          avoidLabelOverlap: true,
-          itemStyle: {
-            borderRadius: 4,
-            borderColor: '#fff',
-            borderWidth: 2
-          },
-          label: {
-            show: true,
-            formatter: '{b}: {d}%'
-          },
-          emphasis: {
-            label: { show: true, fontSize: 14, fontWeight: 'bold' }
-          },
-          data: [
-            { name: '前4大多头', value: le4Long, itemStyle: { color: colors[0] } },
-            { name: '前4大空头', value: se4Short, itemStyle: { color: colors[3] } },
-            { name: '其他', value: Math.max(0, other), itemStyle: { color: colors[2] } }
-          ]
+          name: '前4大多头占比',
+          type: 'line',
+          data: longData,
+          symbol: 'none',
+          lineStyle: { width: 1.5, color: PALETTE[0] },
+          areaStyle: { color: PALETTE[0] + '14' }
+        },
+        {
+          name: '前4大空头占比',
+          type: 'line',
+          data: shortData,
+          symbol: 'none',
+          lineStyle: { width: 1.5, color: PALETTE[3] },
+          areaStyle: { color: PALETTE[3] + '14' }
         }
       ]
     } as EChartsCoreOption
@@ -556,7 +496,7 @@
 
   const liveCattleConcOption = computed(() => {
     if (!props.data?.liveCattle) return null
-    return buildConcentrationPieOption(props.data.liveCattle, 'Live Cattle')
+    return buildConcentrationLineOption(props.data.liveCattle, 'Live Cattle')
   })
 
   // ── Feeder Cattle Options ──
@@ -582,7 +522,7 @@
 
   const feederCattleConcOption = computed(() => {
     if (!props.data?.feederCattle) return null
-    return buildConcentrationPieOption(props.data.feederCattle, 'Feeder Cattle')
+    return buildConcentrationLineOption(props.data.feederCattle, 'Feeder Cattle')
   })
 </script>
 

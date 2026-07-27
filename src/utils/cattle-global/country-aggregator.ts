@@ -129,8 +129,11 @@ export async function aggregateCountryData(
   dateStart?: string | null,
   dateEnd?: string | null
 ): Promise<CountryAggregatedData> {
+  // 构建 dateRange 传给后端 SQL 过滤，避免全量拉取后 pageSize 截断
+  const dateRange = dateStart && dateEnd ? { start: dateStart, end: dateEnd } : undefined
+
   const [countryResult, crossResult] = await Promise.all([
-    fetchCountryTables(countryId),
+    fetchCountryTables(countryId, dateRange),
     fetchCrossSourceData(countryId)
   ])
 
@@ -160,14 +163,14 @@ export async function aggregateCountryData(
         extractSlaughterProduction(countryId, allTables),
         dateStart,
         dateEnd,
-        'period'
+        'date'
       ),
       slaughterProductionMeta: meta.slaughter,
       inventory: filterByDateRange(
         extractInventory(countryId, allTables),
         dateStart,
         dateEnd,
-        'period'
+        'date'
       ),
       inventoryMeta: meta.inventory
     },
@@ -253,7 +256,12 @@ export async function aggregateCountryData(
       cattleFeeding: extractCattleFeeding(countryId, allTables),
       heifersHerd: extractHeifersHerd(countryId, allTables),
       stateMeatProd: extractStateMeatProd(countryId, allTables),
-      ausExportPriceIdx: extractAusExportPriceIdx(countryId, allTables),
+      ausExportPriceIdx: filterByDateRange(
+        extractAusExportPriceIdx(countryId, allTables),
+        dateStart,
+        dateEnd,
+        'date'
+      ),
       nzSlaughterByType: extractNzSlaughterByType(countryId, allTables),
       euroMeatProd: extractEuroMeatProd(countryId, allTables),
       euroMilk: extractEuroMilk(countryId, allTables),
@@ -270,10 +278,27 @@ export async function aggregateCountryData(
       dairySituation: extractDairySituation(countryId, allTables),
       feederSupply: extractFeederSupply(countryId, allTables),
       usaSlaughterByYear: extractUsaSlaughterByYear(countryId, allTables),
-      ausSlaughterVsMeat: extractAusSlaughterVsMeat(countryId, allTables),
+      ausSlaughterVsMeat: (() => {
+        const raw = extractAusSlaughterVsMeat(countryId, allTables)
+        return {
+          slaughter: {
+            ...raw.slaughter,
+            data: filterByDateRange(raw.slaughter.data, dateStart, dateEnd, 'date')
+          },
+          production: {
+            ...raw.production,
+            data: filterByDateRange(raw.production.data, dateStart, dateEnd, 'date')
+          }
+        }
+      })(),
       nzSlaughterByTypeAndArea: extractNzSlaughterByTypeAndArea(countryId, allTables),
       euroCattleHerdsV1: extractEuroCattleHerdsV1(countryId, allTables),
-      ausExportByHsCode: extractAusExportByHsCode(countryId, allTables),
+      ausExportByHsCode: filterByDateRange(
+        extractAusExportByHsCode(countryId, allTables),
+        dateStart,
+        dateEnd,
+        'date'
+      ),
       foragePriceUsd:
         countryId === 'europe'
           ? filterByDateRange(

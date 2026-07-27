@@ -30,6 +30,18 @@
       >
         更新数据
       </AuthButton>
+      <AuthButton
+        v-if="activeTab === TAB_KEYS.SHIPPING"
+        :icon="Upload"
+        :loading="isUploading"
+        size="small"
+        type="default"
+        class="cgv2-init-btn"
+        action="update"
+        @click="handleUploadExcel"
+      >
+        上传 Excel
+      </AuthButton>
       <el-dropdown
         trigger="click"
         :disabled="isExporting"
@@ -94,7 +106,7 @@
   const activeTab = ref<OuterTabName>(TAB_KEYS.BRAZIL)
   const lastUpdated = computed(() => cattleStore.dashboardTimestamp[activeTab.value] ?? null)
 
-  const DEFAULT_START = dayjs().subtract(3, 'year').startOf('month').format('YYYY-MM')
+  const DEFAULT_START = dayjs().subtract(5, 'year').startOf('month').format('YYYY-MM')
   const DEFAULT_END = dayjs().endOf('month').format('YYYY-MM')
 
   const dateRange = ref<[string, string] | null>(null)
@@ -112,72 +124,6 @@
     }
   }
 
-  /** 从已加载的 tab 数据中提取实际日期范围并更新 dateRange */
-  const _isSyncingDateRange = ref(false)
-
-  function syncDateRangeFromData(): void {
-    _isSyncingDateRange.value = true
-    const data = cattleStore.dashboardData[activeTab.value] as Record<string, any> | undefined
-    if (!data) {
-      _isSyncingDateRange.value = false
-      return
-    }
-
-    // 尝试从通用数据结构中提取日期范围
-    let minDate: string | null = null
-    let maxDate: string | null = null
-
-    // ── 海运Tab特殊处理：从 sections 中提取各 series 的日期 ──
-    if (activeTab.value === TAB_KEYS.SHIPPING && data?.sections) {
-      const sections = data.sections as Record<
-        string,
-        { series?: Array<{ data?: Array<{ date: string }> }> }
-      >
-      for (const secKey of Object.keys(sections)) {
-        const sec = sections[secKey]
-        if (!sec?.series) continue
-        for (const s of sec.series) {
-          if (!s?.data?.length) continue
-          for (const pt of s.data) {
-            const d = pt?.date
-            if (!d) continue
-            if (!minDate || d < minDate) minDate = d
-            if (!maxDate || d > maxDate) maxDate = d
-          }
-        }
-      }
-    }
-
-    // 遍历 overview.priceTrend 等常见日期字段（非海运Tab）
-    if (!minDate) {
-      const dateFields = [data?.overview?.priceTrend, data?.price?.prices, data?.production?.area]
-      for (const arr of dateFields) {
-        if (!Array.isArray(arr) || arr.length === 0) continue
-        for (const item of arr) {
-          const d = item?.date || item?.report_date || item?.year
-          if (!d) continue
-          const dateStr = typeof d === 'number' ? String(d) : d
-          if (!minDate || dateStr < minDate) minDate = dateStr
-          if (!maxDate || dateStr > maxDate) maxDate = dateStr
-        }
-      }
-    }
-
-    if (minDate && maxDate) {
-      // 将提取的日期格式化为 YYYY-MM
-      const fmtMin = dayjs(minDate).startOf('month').format('YYYY-MM')
-      const fmtMax = dayjs(maxDate).endOf('month').format('YYYY-MM')
-      const current = dateRange.value
-      if (!current || current[0] !== fmtMin || current[1] !== fmtMax) {
-        dateRange.value = [fmtMin, fmtMax]
-        // 同步到 store（跳过 watch 的 force reload，因为数据刚加载完）
-        cattleStore.displayDateStart = dayjs(fmtMin).startOf('month').format('YYYY-MM-DD')
-        cattleStore.displayDateEnd = dayjs(fmtMax).endOf('month').format('YYYY-MM-DD')
-        _isSyncingDateRange.value = false
-      }
-    }
-  }
-
   function onDateRangeChange(val: [string, string] | null): void {
     if (val && val.length === 2) {
       cattleStore.displayDateStart = dayjs(val[0]).startOf('month').format('YYYY-MM-DD')
@@ -191,7 +137,6 @@
   watch(
     () => [cattleStore.displayDateStart, cattleStore.displayDateEnd],
     () => {
-      if (_isSyncingDateRange.value) return
       cattleStore.loadTabData(activeTab.value, { force: true })
     }
   )
@@ -224,6 +169,8 @@
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
   const isInitializing = ref(false)
+  const isUploading = ref(false)
+  const fileInput = ref<HTMLInputElement | null>(null)
 
   async function handleInitShipping(): Promise<void> {
     isInitializing.value = true
@@ -231,11 +178,53 @@
       const { initShippingData } = await import('@/api/market/shipping')
       await initShippingData()
       ElMessage.success('海运数据更新成功')
+      await refreshCurrentTab()
     } catch (error: any) {
       const msg = error?.message || '海运数据更新失败'
       ElMessage.error(msg)
     } finally {
       isInitializing.value = false
+    }
+  }
+
+  function handleUploadExcel(): void {
+    // 创建隐藏的 file input 触发文件选择
+    if (!fileInput.value) {
+      const input = document.createElement('input')
+      input.type = 'file'
+      input.accept = '.xlsx,.xls'
+      input.style.display = 'none'
+      input.addEventListener('change', onFileSelected)
+      document.body.appendChild(input)
+      fileInput.value = input
+    }
+    fileInput.value.click()
+  }
+
+  async function onFileSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement
+    const file = input.files?.[0]
+    if (!file) return
+
+    isUploading.value = true
+    try {
+      const { uploadShippingExcel } = await import('@/api/market/shipping')
+      const result = await uploadShippingExcel(file)
+      if (result.success) {
+        ElMessage.success(
+          `上传成功：航线 ${result.routes_created} 条，运价 ${result.records_inserted} 条，期货 ${result.scfis_inserted} 条`
+        )
+        await refreshCurrentTab()
+      } else {
+        ElMessage.error(result.errors?.join('; ') || '上传失败')
+      }
+    } catch (error: any) {
+      const msg = error?.message || 'Excel 上传失败'
+      ElMessage.error(msg)
+    } finally {
+      isUploading.value = false
+      // 重置 input，允许重复上传同一文件
+      input.value = ''
     }
   }
 
@@ -256,14 +245,6 @@
   watch(dateRange, (newVal) => {
     onDateRangeChange(newVal)
   })
-
-  // 数据加载后同步日期范围到选择器
-  watch(
-    () => cattleStore.dashboardData[activeTab.value],
-    () => {
-      syncDateRangeFromData()
-    }
-  )
 </script>
 
 <style scoped lang="scss">

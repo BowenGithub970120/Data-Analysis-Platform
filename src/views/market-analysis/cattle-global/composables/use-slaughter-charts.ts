@@ -169,7 +169,7 @@ export function useSlaughterCards(
     o.push({
       k: 'u9',
       has: c('weeklySlaughterBovinos'),
-      t: '周度屠宰（牛，按5类：育肥阉牛/母牛/育成母牛/犊牛/公牛）',
+      t: '活牛周度屠宰',
       m: M.UY,
       h: '360px',
       o: computed(() => {
@@ -193,7 +193,7 @@ export function useSlaughterCards(
     o.push({
       k: 'u11',
       has: c('annualSlaughterByDept'),
-      t: '年度屠宰按部门（牛，19 省 Top10）',
+      t: '活牛年度屠宰按部门（19 省 Top10）',
       m: M.UY,
       h: '360px',
       o: computed(() => {

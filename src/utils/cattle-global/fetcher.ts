@@ -376,7 +376,7 @@ export async function fetchAllPages(
   const effectiveMaxPages = filter
     ? 1
     : pageSizeOverride != null && pageSizeOverride >= 50000
-      ? 8  // 对齐后端 MAX_PAGE=8，避免请求第 9 页被拒
+      ? 8 // 对齐后端 MAX_PAGE=8，避免请求第 9 页被拒
       : maxPages
 
   do {
@@ -395,7 +395,12 @@ export async function fetchAllPages(
 // CP2 T05: 4 个大表走 /sample 顶层接口，避免 4 页分页 OOM
 
 export async function fetchCountryTables(
-  countryId: CountryId
+  countryId: CountryId,
+  /**
+   * 日期范围过滤（YYYY-MM-DD）。传给后端 SQL WHERE date >= ? AND date <= ?，
+   * 避免全量拉取后 pageSize 截断导致丢失最新数据。
+   */
+  dateRange?: { start: string; end: string }
 ): Promise<{ data: Record<string, any[]>; warnings: string[] }> {
   const dbName = COUNTRY_DB_MAP[countryId]
   const tables = await getSourceTables(dbName)
@@ -444,13 +449,15 @@ export async function fetchCountryTables(
       // CP2 T05: 4 个大表已走采样，跳过分页
       if (LARGE_TABLE_SAMPLE[table]) continue
       // 本国大表（cepea_precos 35k / b3_bgi_futures 11k）走 pageSize=50000 单页拉全
-      // pageSizeOverride=50000 同时触发 effectiveMaxPages=1
+      // pageSizeOverride=50000 同时触发 effectiveMaxPages=8（对齐后端 MAX_PAGE=8）
+      // dateRange 传给后端 SQL 过滤，避免大表截断丢失最新数据
       const { columns, rows, truncated, totalExpected } = await fetchAllPages(
         dbName,
         table,
         4,
         undefined,
-        50000
+        50000,
+        dateRange
       )
       if (truncated) {
         warnings.push(`表 ${table} 数据已截断，仅显示 ${rows.length}/${totalExpected} 行`)
@@ -482,7 +489,8 @@ export async function fetchCountryTables(
             table,
             4,
             undefined,
-            50000
+            50000,
+            dateRange
           )
           if (truncated) {
             warnings.push(`MLA 表 ${table} 数据已截断，仅显示 ${rows.length}/${totalExpected} 行`)

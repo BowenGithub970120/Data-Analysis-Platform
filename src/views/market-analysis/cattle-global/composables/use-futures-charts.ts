@@ -15,8 +15,16 @@ import {
   calcSpread,
   DEFAULT_SYMBOL,
   SYMBOL_GROUPS,
-  getSymbolName,
+  getSymbolName
 } from '@/utils/cattle-global/futures-formatter'
+import {
+  PALETTE,
+  ZOOM_GRID,
+  createDataZoom,
+  formatAxisValue,
+  formatTooltipValue,
+  climateXAxisFormatter
+} from '@/utils/cattle-global/echarts/common'
 
 export function useFuturesCharts() {
   // ── 状态 ──
@@ -70,70 +78,81 @@ export function useFuturesCharts() {
   // ── K线图 ECharts option ──
   const klineOption = computed<EChartsCoreOption>(() => {
     const symbolName = getSymbolName(selectedSymbol.value)
+    const allDates = klineDates.value
+
     return {
-      title: { text: `${symbolName} K线图`, left: 'center', textStyle: { fontSize: 14 } },
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'cross' },
+        formatter: (params: any) => {
+          if (!Array.isArray(params) || !params.length) return ''
+          const rawDate = params[0].axisValue ?? ''
+          const lines = [`<strong>${rawDate}</strong>`]
+          for (const p of params) {
+            if (p.seriesType === 'candlestick') {
+              const d = p.data
+              lines.push(
+                `开盘: ${d[1] != null ? formatTooltipValue(d[1]) : '--'} | 收盘: ${d[2] != null ? formatTooltipValue(d[2]) : '--'}`
+              )
+              lines.push(
+                `最低: ${d[3] != null ? formatTooltipValue(d[3]) : '--'} | 最高: ${d[4] != null ? formatTooltipValue(d[4]) : '--'}`
+              )
+            } else {
+              lines.push(
+                `${p.marker} ${p.seriesName}: <strong>${formatTooltipValue(p.value)}</strong>`
+              )
+            }
+          }
+          return lines.join('<br/>')
+        }
       },
-      grid: [
-        { left: '8%', right: '8%', top: '15%', height: '55%' },
-        { left: '8%', right: '8%', top: '75%', height: '15%' },
-      ],
-      xAxis: [
-        {
-          type: 'category',
-          data: klineDates.value,
-          gridIndex: 0,
-          axisLabel: { rotate: 45 },
-        },
-        {
-          type: 'category',
-          data: klineDates.value,
-          gridIndex: 1,
-          axisLabel: { show: false },
-        },
-      ],
+      grid: ZOOM_GRID,
+      xAxis: {
+        type: 'category',
+        data: allDates,
+        axisLabel: {
+          rotate: allDates.length > 30 ? 45 : 0,
+          formatter: climateXAxisFormatter
+        }
+      },
       yAxis: [
         {
           type: 'value',
-          gridIndex: 0,
-          name: '价格',
           scale: true,
+          name: '价格',
+          nameTextStyle: { fontSize: 11 },
+          axisLabel: { formatter: (v: number) => formatAxisValue(v) }
         },
         {
           type: 'value',
-          gridIndex: 1,
+          scale: true,
           name: '成交量',
-        },
+          nameTextStyle: { fontSize: 11 },
+          axisLabel: { formatter: (v: number) => formatAxisValue(v) }
+        }
       ],
       series: [
         {
           type: 'candlestick',
           name: symbolName,
           data: klineOhlc.value,
-          xAxisIndex: 0,
           yAxisIndex: 0,
           itemStyle: {
             color: '#ef5350',
             color0: '#26a69a',
             borderColor: '#ef5350',
-            borderColor0: '#26a69a',
-          },
+            borderColor0: '#26a69a'
+          }
         },
         {
           type: 'bar',
           name: '成交量',
           data: klineVolumes.value,
-          xAxisIndex: 1,
           yAxisIndex: 1,
-          itemStyle: { color: 'rgba(128,128,128,0.3)' },
-        },
+          itemStyle: { color: 'rgba(128,128,128,0.25)' }
+        }
       ],
-      dataZoom: [
-        { type: 'inside', xAxisIndex: [0, 1] },
-        { type: 'slider', xAxisIndex: [0, 1], bottom: 0 },
-      ],
+      dataZoom: createDataZoom(allDates)
     }
   })
 
@@ -141,23 +160,49 @@ export function useFuturesCharts() {
   const spreadOption = computed<EChartsCoreOption>(() => {
     const name1 = getSymbolName(spreadSymbol1.value)
     const name2 = getSymbolName(spreadSymbol2.value)
+
     return {
-      title: {
-        text: `${name1} - ${name2} 价差`,
-        left: 'center',
-        textStyle: { fontSize: 14 },
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'cross' },
+        formatter: (params: any) => {
+          if (!Array.isArray(params) || !params.length) return ''
+          const rawDate = params[0].axisValue ?? ''
+          const lines = [`<strong>${rawDate}</strong>`]
+          for (const p of params) {
+            if (p.value == null || isNaN(Number(p.value))) continue
+            lines.push(
+              `${p.marker} ${p.seriesName}: <strong>${formatTooltipValue(p.value)}</strong>`
+            )
+          }
+          return lines.join('<br/>')
+        }
       },
-      tooltip: { trigger: 'axis' },
-      legend: { data: [name1, name2, '价差'], bottom: 0 },
-      grid: { left: '8%', right: '8%', top: '15%', bottom: '12%' },
+      legend: {
+        data: [name1, name2, '价差'],
+        bottom: 0,
+        textStyle: { fontSize: 11 }
+      },
+      grid: { ...ZOOM_GRID, right: 60 },
       xAxis: {
         type: 'category',
         data: spreadDates.value,
-        axisLabel: { rotate: 45 },
+        axisLabel: {
+          rotate: spreadDates.value.length > 30 ? 45 : 0,
+          formatter: climateXAxisFormatter
+        }
       },
       yAxis: [
-        { type: 'value', name: '价格' },
-        { type: 'value', name: '价差' },
+        {
+          type: 'value',
+          scale: true,
+          axisLabel: { formatter: (v: number) => formatAxisValue(v) }
+        },
+        {
+          type: 'value',
+          scale: true,
+          axisLabel: { formatter: (v: number) => formatAxisValue(v) }
+        }
       ],
       series: [
         {
@@ -166,7 +211,10 @@ export function useFuturesCharts() {
           data: spreadPrice1.value,
           yAxisIndex: 0,
           smooth: true,
-          lineStyle: { color: '#ef5350' },
+          connectNulls: true,
+          symbol: 'none',
+          lineStyle: { width: 1.5, color: PALETTE[0] },
+          itemStyle: { color: PALETTE[0] }
         },
         {
           type: 'line',
@@ -174,7 +222,10 @@ export function useFuturesCharts() {
           data: spreadPrice2.value,
           yAxisIndex: 0,
           smooth: true,
-          lineStyle: { color: '#42a5f5' },
+          connectNulls: true,
+          symbol: 'none',
+          lineStyle: { width: 1.5, color: PALETTE[3] },
+          itemStyle: { color: PALETTE[3] }
         },
         {
           type: 'bar',
@@ -182,11 +233,11 @@ export function useFuturesCharts() {
           data: spreadValues.value,
           yAxisIndex: 1,
           itemStyle: {
-            color: (params: any) => (params.value >= 0 ? '#ef5350' : '#26a69a'),
-          },
-        },
+            color: (params: any) => (params.value >= 0 ? '#ef5350' : '#26a69a')
+          }
+        }
       ],
-      dataZoom: [{ type: 'inside' }, { type: 'slider' }],
+      dataZoom: createDataZoom(spreadDates.value)
     }
   })
 
@@ -204,7 +255,7 @@ export function useFuturesCharts() {
         high: row[result.columns.findIndex((c: any) => c.name === 'high')],
         low: row[result.columns.findIndex((c: any) => c.name === 'low')],
         close: row[result.columns.findIndex((c: any) => c.name === 'close')],
-        volume: row[result.columns.findIndex((c: any) => c.name === 'volume')],
+        volume: row[result.columns.findIndex((c: any) => c.name === 'volume')]
       }))
     } catch (e: unknown) {
       error.value = e instanceof Error ? e.message : '获取期货数据失败'
@@ -227,6 +278,6 @@ export function useFuturesCharts() {
     klineOption,
     spreadOption,
     // 方法
-    fetchFuturesData,
+    fetchFuturesData
   }
 }

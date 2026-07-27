@@ -73,17 +73,23 @@ usa_router = APIRouter(prefix="/usa", tags=["USA 采样"])
 @usa_router.get("/nass-cattle-data/sample", response_model=SampleResponse)
 async def sample_nass_cattle_data(
     region: str | None = Query(None, description="州代码 (e.g. TX)"),
-    category: str | None = Query(None, description="类别 (e.g. beef_cows)"),
+    category: str | None = Query(None, description="统计类别 (e.g. INVENTORY)"),
+    agg_level: str | None = Query(None, description="聚合层级 (e.g. NATIONAL, STATE)"),
+    commodity: str | None = Query(None, description="品种 (e.g. CATTLE)"),
     topN: int = Query(default=200, le=SAMPLE_TOP_N_LIMIT),
     db: Session = Depends(get_db),
 ) -> SampleResponse:
-    """NASS 牛数据采样：按 region/category 切片，TopN 默认 200。"""
+    """NASS 牛数据采样：按 region/category/agg_level/commodity 切片，TopN 默认 200。"""
     filters: dict[str, Any] = {}
     if region:
         filters["state_alpha"] = region
     if category:
         filters["statisticcat_desc"] = category
-    note = f"按 region={region or '*'}, category={category or '*'} 切片 Top{topN}"
+    if agg_level:
+        filters["agg_level_desc"] = agg_level
+    if commodity:
+        filters["commodity_desc"] = commodity
+    note = f"按 region={region or '*'}, category={category or '*'}, agg_level={agg_level or '*'}, commodity={commodity or '*'} 切片 Top{topN}"
     return await _query_sample(
         db,
         source_name="usa",

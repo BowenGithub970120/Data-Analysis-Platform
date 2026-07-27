@@ -32,7 +32,7 @@
     <!-- 数据态 -->
     <template v-else>
       <ChartTableCard
-        title="美国干旱面积百分比（D0-D4 六级堆叠）"
+        title="美国干旱面积百分比"
         :meta="{ frequency: '周度', source: 'U.S. Drought Monitor', unit: '% 面积' }"
         :option="chartOption || {}"
         height="420px"
@@ -47,6 +47,7 @@
   import type { EChartsCoreOption } from 'echarts/core'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { DroughtMonitorPoint } from '@/types/cattle-global'
+  import { ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
 
   defineOptions({ name: 'DroughtMonitorChart' })
 
@@ -102,12 +103,11 @@
       }
     })
 
+    const isMultiYear = dates.length > 24
+
     return {
       tooltip: {
         trigger: 'axis',
-        backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--art-gray-300, #e6eaeb)',
-        textStyle: { color: 'var(--text-primary, #323251)', fontSize: 12 },
         formatter: (params: any) => {
           if (!Array.isArray(params) || params.length === 0) return ''
           const rawDate = params[0].axisValue
@@ -135,49 +135,36 @@
         }
       },
       legend: {
-        bottom: 34,
-        type: 'plain',
-        icon: 'circle',
-        itemWidth: 8,
-        itemHeight: 8,
-        itemGap: 14,
-        textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
+        bottom: 0,
+        type: 'scroll',
+        textStyle: { fontSize: 11 }
       },
-      grid: { left: 48, right: 24, top: 48, bottom: 68 },
+      grid: isMultiYear
+        ? { ...ZOOM_GRID }
+        : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
         data: dates,
         boundaryGap: false,
         axisLabel: {
-          fontSize: 10,
-          color: 'var(--text-secondary, #7987a1)',
           rotate: dates.length > 40 ? 45 : 0,
           interval: Math.max(1, Math.floor(dates.length / 20)),
           formatter: (value: string) => {
             const parts = value.split('-')
             return parts.length === 3 ? `${parts[1]}-${parts[2]}` : value
           }
-        },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        }
       },
       yAxis: {
         type: 'value',
         name: '%',
         max: 100,
-        nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
+        nameTextStyle: { fontSize: 11, color: '#888' },
         axisLabel: {
-          fontSize: 11,
-          color: 'var(--text-secondary, #7987a1)',
           formatter: '{value}%'
-        },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
+        }
       },
-      dataZoom: [
-        { type: 'slider', start: 0, end: 100, bottom: 4, height: 16 },
-        { type: 'inside', start: 0, end: 100 }
-      ],
+      ...(isMultiYear ? { dataZoom: createDataZoom(dates) } : {}),
       series
     } as EChartsCoreOption
   })
