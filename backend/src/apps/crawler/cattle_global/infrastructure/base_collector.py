@@ -92,7 +92,7 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
 
     # ━━━ 外部数据获取钩子（子类可覆盖）━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-    async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
+    async def _fetch_external(self, full_refresh: bool = False, stop_event: asyncio.Event | None = None) -> FetchResult:
         """从外部 API/链接拉取最新数据并写入源 DB。
 
         子类覆盖此方法以实现：
@@ -104,6 +104,7 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
 
         Args:
             full_refresh: 是否全量刷新（忽略增量 checkpoint）
+            stop_event: 停止信号，子类应在 HTTP 请求循环中检查并提前退出
 
         Returns:
             FetchResult（通常返回 rows_inserted=0 表示跳过）
@@ -149,7 +150,7 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         # 阶段 1：从外部拉取数据 → 写入源 DB（600s 超时保护）
         try:
             external_result = await asyncio.wait_for(
-                self._fetch_external(full_refresh=full_refresh),
+                self._fetch_external(full_refresh=full_refresh, stop_event=stop_event),
                 timeout=600.0,
             )
         except asyncio.TimeoutError:
@@ -257,7 +258,6 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
             FetchResult（rows_inserted 反映 _fetch_external 写入的行数）
         """
         src_db = self._source_db_path
-        import os as _os
 
         # 检查源 DB 是否存在
         if not _os.path.exists(src_db):
@@ -344,8 +344,6 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
 
             # 读取最新数据以确定增量位置
             # 安全验证：inc_col 必须是合法标识符，table_name 需净化
-            import re as _re
-
             _ident_re = _re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*$")
             safe_inc_col = inc_col if _ident_re.match(inc_col) else "date"
             safe_table = table_name.replace('"', "").replace(";", "").replace("'", "")
