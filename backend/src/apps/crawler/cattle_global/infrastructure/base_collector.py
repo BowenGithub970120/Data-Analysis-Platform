@@ -349,10 +349,8 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
                 )
 
             # 读取最新数据以确定增量位置
-            # 安全验证：inc_col 必须是合法标识符，table_name 需净化
-            _ident_re = _re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*$")
-            safe_inc_col = inc_col if _ident_re.match(inc_col) else "date"
-            safe_table = table_name.replace('"', "").replace(";", "").replace("'", "")
+            safe_inc_col = self._safe_identifier(inc_col, fallback="date")
+            safe_table = self._safe_table_name(table_name)
             if safe_inc_col != inc_col:
                 logger.warning(
                     "%s: inc_col '%s' failed identifier validation, falling back to 'date'",
@@ -396,6 +394,41 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
             rows_inserted=rows_added,
             success=True,
         )
+
+    # ━━━ 安全工具方法 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    @staticmethod
+    def _safe_table_name(table_name: str) -> str:
+        """净化表名，移除 SQL 注入字符并通过白名单验证。
+
+        Args:
+            table_name: 原始表名
+
+        Returns:
+            清理后的表名
+
+        Raises:
+            ValueError: 表名不合法
+        """
+        cleaned = table_name.replace('"', "").replace(";", "").replace("'", "")
+        if not _re.match(r"^[a-zA-Z_][a-zA-Z0-9_]*$", cleaned):
+            raise ValueError(f"Invalid table name: {table_name!r}")
+        return cleaned
+
+    @staticmethod
+    def _safe_identifier(identifier: str, *, fallback: str = "date") -> str:
+        """验证标识符是否为合法 SQL 标识符，不合法时返回回退值。
+
+        Args:
+            identifier: 要验证的标识符（列名等）
+            fallback: 验证失败时的回退值
+
+        Returns:
+            合法标识符或回退值
+        """
+        if _re.match(r"^[a-zA-Z_][a-zA-Z0-9_]*$", identifier):
+            return identifier
+        return fallback
 
     # ━━━ 数据清洗（P1-5：从前端 data-cleaner.ts 迁移）━━━━━━━━━━━━━━━━━━━━━━━━━━
 
