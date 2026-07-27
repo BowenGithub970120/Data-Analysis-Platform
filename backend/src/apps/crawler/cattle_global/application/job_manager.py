@@ -211,8 +211,7 @@ class JobManager:
                 started_at=now,
             )
             self._jobs[job_id] = job
-        # 持久化放在锁外，避免阻塞其他并发操作
-        await self._save_job(job)
+            await self._save_job(job)
         return job
 
     async def get_job(self, job_id: str) -> JobState | None:
@@ -255,8 +254,8 @@ class JobManager:
             elif status == "failed":
                 job.failed += 1
                 job.completed += 1
-        # 持久化放在锁外，避免阻塞其他并发操作
-        await self._save_job(job)
+            # 持久化也在锁内执行，防止 json.dumps 遍历时被其他协程修改
+            await self._save_job(job)
 
     async def mark_completed(self, job_id: str, succeeded: int, failed: int) -> None:
         """标记 job 为已完成。
@@ -275,8 +274,8 @@ class JobManager:
             job.failed = failed
             job.completed = succeeded + failed
             job.completed_at = datetime.now(timezone.utc).isoformat()
-        # 持久化放在锁外，避免阻塞其他并发操作
-        await self._save_job(job)
+            # 持久化在锁内执行，防止竞态
+            await self._save_job(job)
 
     async def is_any_running(self) -> tuple[bool, str | None]:
         """检查是否有正在运行的 job。
