@@ -596,6 +596,13 @@ class SqlDataQueryRepository(DataQueryRepository):
             raise ValueError(f"Source '{source_name}' not found in settings.DB_PATHS")
         return str(db_path)
 
+    def get_db_path(self, source_name: str) -> str:
+        """获取数据源对应的 SQLite 数据库文件路径（公开接口）。
+
+        委托给 _get_source_db_path 实现。
+        """
+        return self._get_source_db_path(source_name)
+
     @staticmethod
     def _safe_table_name(table_name: str) -> str:
         """返回安全的表名（直接返回，不带 source 前缀）。

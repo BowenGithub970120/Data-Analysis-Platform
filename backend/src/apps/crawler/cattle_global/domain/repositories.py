@@ -183,3 +183,18 @@ class DataQueryRepository(ABC):
              "last_updated": str | None}
         """
         ...
+
+    @abstractmethod
+    def get_db_path(self, source_name: str) -> str:
+        """获取数据源对应的 SQLite 数据库文件路径。
+
+        Args:
+            source_name: 数据源名称
+
+        Returns:
+            数据库文件的绝对路径
+
+        Raises:
+            ValueError: 数据源不存在或未配置路径
+        """
+        ...

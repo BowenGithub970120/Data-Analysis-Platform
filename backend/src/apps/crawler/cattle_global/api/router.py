@@ -230,6 +230,7 @@ router.include_router(shipping_excel_router, prefix="/shipping/excel")
 
 # WebSocket 连接管理
 _active_ws_connections: set[WebSocket] = set()
+_ws_lock = asyncio.Lock()
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -672,7 +673,8 @@ async def ws_progress(websocket: WebSocket) -> None:
         await websocket.close(code=4001, reason="Invalid token")
         return
     await websocket.accept()
-    _active_ws_connections.add(websocket)
+    async with _ws_lock:
+        _active_ws_connections.add(websocket)
 
     try:
         # 发送欢迎消息
@@ -714,7 +716,7 @@ async def ws_progress(websocket: WebSocket) -> None:
                         }
                     )
                 except Exception:
-                    logger.exception("Unexpected error in router")
+                    logger.exception("WebSocket heartbeat error (client=%s)", id(websocket))
 
                     break
 
@@ -723,27 +725,31 @@ async def ws_progress(websocket: WebSocket) -> None:
     except Exception as exc:
         logger.warning("WebSocket error: %s", exc)
     finally:
-        _active_ws_connections.discard(websocket)
+        async with _ws_lock:
+            _active_ws_connections.discard(websocket)
 
 
 async def _broadcast_ws(message: dict[str, Any]) -> None:
     """向所有已连接的 WebSocket 客户端广播消息。
 
-    使用 asyncio.gather 等待所有发送完成后统一清理断连，
-    避免 create_task + difference_update 的时序缺陷导致死连接累积。
+    使用 asyncio.Lock 保护 _active_ws_connections 的读写操作，
+    避免并发 add/discard 导致的数据竞争。
 
     Args:
         message: 要发送的消息字典
     """
     disconnected: set[WebSocket] = set()
+    async with _ws_lock:
+        connections = list(_active_ws_connections)
     tasks = []
-    for ws in list(_active_ws_connections):
+    for ws in connections:
         tasks.append(_ws_send(ws, message, disconnected))
 
     if tasks:
         await asyncio.gather(*tasks, return_exceptions=True)
 
-    _active_ws_connections.difference_update(disconnected)
+    async with _ws_lock:
+        _active_ws_connections.difference_update(disconnected)
 
 
 async def _ws_send(

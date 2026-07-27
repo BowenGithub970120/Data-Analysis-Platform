@@ -145,6 +145,7 @@ class FetchResult:
     rows_errors: int = 0
     duration_seconds: float = 0.0
     success: bool = True
+    error_message: str | None = None
 
     @property
     def rows_total(self) -> int:
