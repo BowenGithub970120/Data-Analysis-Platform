@@ -540,9 +540,24 @@ def clean_fao_element(rows: list[dict]) -> list[dict]:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
-def clean_inac_exportacion_evolucion(rows: list[dict]) -> list[dict]:
-    """过滤乌拉圭 inac_exportacion_evolucion 中的未来月份占位行。"""
-    now = datetime.now()
+def clean_inac_exportacion_evolucion(rows: list[dict], now: datetime | None = None) -> list[dict]:
+    """过滤乌拉圭 inac_exportacion_evolucion 中的未来月份占位行。
+
+    Args:
+        rows: 待清洗的行列表
+        now: 可选的时间参考点（用于测试和幂等性），默认使用数据中的最大日期
+    """
+    if now is None:
+        # 使用数据中的最大年份月份作为参考点，确保幂等性
+        max_year = 0
+        max_month = 0
+        for row in rows:
+            y = int(row.get("ano", 0) or 0)
+            m = int(row.get("mes", 0) or 0)
+            if y > max_year or (y == max_year and m > max_month):
+                max_year = y
+                max_month = m
+        now = datetime(max_year, max_month, 1) if max_year > 0 else datetime.utcnow()
     current_year = now.year
     current_month = now.month
     return [
