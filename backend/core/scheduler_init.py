@@ -152,7 +152,6 @@ def init_cattle_global_scheduler(scheduler) -> None:
     Args:
         scheduler: APSchedulerEngine 实例
     """
-    import asyncio
 
     from apscheduler.triggers.cron import CronTrigger
 

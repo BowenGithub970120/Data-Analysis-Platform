@@ -8,7 +8,7 @@ export const dashboardRoutes: AppRouteRecord = {
     title: 'menus.dashboard.title',
     icon: 'ri:pie-chart-line',
     order: 1,
-    roles: ['R_SUPER', 'R_ADMIN']
+    roles: ['R_SUPER', 'R_ADMIN', 'R_USER']
   },
   children: [
     {

@@ -276,7 +276,8 @@ export interface ClimateExtraResponse<T = any> extends SharedApiResponse<T> {
 // ── T03: Cold Storage 冻肉库存 API ──
 
 /** Cold Storage API 响应 */
-export interface ColdStorageResponse extends SharedApiResponse<Array<{
+export interface ColdStorageResponse extends SharedApiResponse<
+  Array<{
     year: number
     period_type: string
     period_desc: string
@@ -288,7 +289,8 @@ export interface ColdStorageResponse extends SharedApiResponse<Array<{
     state_name: string
     state_alpha: string
     reference_period_desc: string
-  }>> {
+  }>
+> {
   success: boolean
   series: Record<string, Array<{ date: string; value: number; unit: string }>>
   commodities: string[]
@@ -424,7 +426,8 @@ export function sampleUruguayWeeklyDressing(
 // ── P2: ERS Feed Grains + ERS Livestock Outlook + NASS Cattle Inventory ──
 
 /** ERS Feed Grains API 响应 */
-export interface ErsFeedGrainsResponse extends SharedApiResponse<Array<{
+export interface ErsFeedGrainsResponse extends SharedApiResponse<
+  Array<{
     id: number
     commodity: string
     metric: string
@@ -433,7 +436,8 @@ export interface ErsFeedGrainsResponse extends SharedApiResponse<Array<{
     value: number
     source_url: string
     fetched_at: string
-  }>> {
+  }>
+> {
   success: boolean
   series: Record<string, Array<{ year: number; value: number; unit: string }>>
   commodities: string[]
@@ -442,7 +446,8 @@ export interface ErsFeedGrainsResponse extends SharedApiResponse<Array<{
 }
 
 /** ERS Livestock Outlook API 响应 */
-export interface ErsLivestockOutlookResponse extends SharedApiResponse<Array<{
+export interface ErsLivestockOutlookResponse extends SharedApiResponse<
+  Array<{
     id: number
     category: string
     metric: string
@@ -453,7 +458,8 @@ export interface ErsLivestockOutlookResponse extends SharedApiResponse<Array<{
     is_forecast: boolean
     source_url: string
     fetched_at: string
-  }>> {
+  }>
+> {
   success: boolean
   series: Record<
     string,
@@ -471,7 +477,8 @@ export interface ErsLivestockOutlookResponse extends SharedApiResponse<Array<{
 }
 
 /** NASS Cattle Inventory API 响应 */
-export interface NassCattleInventoryResponse extends SharedApiResponse<Array<{
+export interface NassCattleInventoryResponse extends SharedApiResponse<
+  Array<{
     id: number
     year: number
     period_type: string
@@ -485,7 +492,8 @@ export interface NassCattleInventoryResponse extends SharedApiResponse<Array<{
     state_alpha: string
     reference_period_desc: string
     inserted_at: string
-  }>> {
+  }>
+> {
   success: boolean
   series: Record<string, Array<{ year: number; value: number; unit: string }>>
   total: number
@@ -739,12 +747,10 @@ export interface SecexTradeDetailRow {
   insurance_usd: number
 }
 
-/** SECEX trade-detail API 分页响应 */
+/** SECEX trade-detail API 分页响应（后端返回 data 字段） */
 export interface SecexTradeDetailResponse {
-  rows: SecexTradeDetailRow[]
+  data: SecexTradeDetailRow[]
   total: number
-  page: number
-  page_size: number
 }
 
 /**
@@ -754,12 +760,19 @@ export interface SecexTradeDetailResponse {
 export async function getSecexTradeDetail(
   params: SecexTradeDetailParams = {}
 ): Promise<SecexTradeDetailResponse> {
+  // 前端 page/page_size → 后端 limit/offset
+  const page = params.page ?? 1
+  const pageSize = params.page_size ?? 20
+  const backendParams: Record<string, unknown> = {
+    limit: pageSize,
+    offset: (page - 1) * pageSize
+  }
   const res = await api.get<LegacyApiResponse<SecexTradeDetailResponse>>(
     API.SECEX_TRADE_DETAIL,
-    buildQuery(params as Record<string, unknown>)
+    buildQuery(backendParams)
   )
   if (!res.success || !res.data) {
-    return { rows: [], total: 0, page: params.page ?? 1, page_size: params.page_size ?? 20 }
+    return { data: [], total: 0 }
   }
   return res.data
 }

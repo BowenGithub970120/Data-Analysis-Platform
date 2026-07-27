@@ -446,10 +446,10 @@ export async function editMenu(params: AppRouteRecord) {
 
 /*获取当前用户的菜单权限*/
 export async function fetchCurrentUserMenu() {
-  return await responseHandle<MenuItem[]>(
+  const result = await responseHandle<{ flat: MenuItem[]; tree: MenuItem[] }>(
     () =>
       supabase.rpc('get_menus_for_current_user') as unknown as Promise<{
-        data: MenuItem[] | null
+        data: { flat: MenuItem[]; tree: MenuItem[] } | null
         error: { message: string } | null
         count: number | null
       }>,
@@ -458,6 +458,18 @@ export async function fetchCurrentUserMenu() {
       ignoreCheck: true
     }
   )
+
+  // RPC 返回 { flat: [...], tree: [...] }，需要取 flat 数组
+  if (result.data && !Array.isArray(result.data)) {
+    const obj = result.data as unknown as { flat?: MenuItem[]; tree?: MenuItem[] }
+    return { data: (obj.flat as MenuItem[]) || [], error: null, total: 0 }
+  }
+
+  return {
+    data: (result.data as unknown as MenuItem[]) || [],
+    error: result.error,
+    total: result.total
+  }
 }
 
 /*获取角色的按钮权限*/

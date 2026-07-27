@@ -249,7 +249,7 @@
     detailError.value = null
     try {
       const res = await getSecexTradeDetail({ page: 1, page_size: 5000 })
-      detailRows.value = res.rows ?? []
+      detailRows.value = res.data ?? []
     } catch (e: unknown) {
       detailError.value = e instanceof Error ? e.message : '获取贸易明细失败'
       detailRows.value = []

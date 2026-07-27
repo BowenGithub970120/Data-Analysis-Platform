@@ -67,6 +67,7 @@ from ..infrastructure.repositories import (
     SQLitePermissionRepository,
     SQLiteRoleRepository,
     SQLiteUserRepository,
+    SupabaseRoleRepository,
 )
 from .schemas import (
     AssignPermissionRequest,
@@ -104,7 +105,7 @@ def _is_admin(user: dict[str, Any]) -> bool:
 
 # Module-level lazy singletons for repository instances (避免每次请求重建)
 _user_repo_singleton: SQLiteUserRepository | None = None
-_role_repo_singleton: SQLiteRoleRepository | None = None
+_role_repo_singleton: SQLiteRoleRepository | SupabaseRoleRepository | None = None
 _permission_repo_singleton: SQLitePermissionRepository | None = None
 
 
@@ -114,17 +115,17 @@ def _get_user_repos():
     if _user_repo_singleton is None:
         _user_repo_singleton = SQLiteUserRepository()
     if _role_repo_singleton is None:
-        _role_repo_singleton = SQLiteRoleRepository()
+        _role_repo_singleton = SupabaseRoleRepository()
     if _permission_repo_singleton is None:
         _permission_repo_singleton = SQLitePermissionRepository()
     return _user_repo_singleton, _role_repo_singleton, _permission_repo_singleton
 
 
 def _get_role_repo():
-    """获取角色仓储"""
+    """获取角色仓储（Supabase public.roles，替代 SQLite iam_roles）"""
     global _role_repo_singleton
     if _role_repo_singleton is None:
-        _role_repo_singleton = SQLiteRoleRepository()
+        _role_repo_singleton = SupabaseRoleRepository()
     return _role_repo_singleton
 
 
@@ -152,7 +153,7 @@ def login(
 ):
     """用户登录 (rate-limited: 5req/5min per IP)"""
     user_repo = SQLiteUserRepository()
-    role_repo = SQLiteRoleRepository()
+    role_repo = SupabaseRoleRepository()
     permission_repo = SQLitePermissionRepository()
 
     # 提取客户端信息

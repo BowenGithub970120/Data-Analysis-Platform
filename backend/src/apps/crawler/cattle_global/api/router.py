@@ -120,7 +120,6 @@ from backend.src.apps.crawler.cattle_global.api.schemas import (
     FetchAllRequest,
     FetchAllStartResponse,
     FetchSourceRequest,
-    FetchSourceResponse,
     JobStatusResponse,
     ListTablesResponse,
     PaginatedData,
@@ -264,17 +263,19 @@ async def _fetch_single_background(
     try:
         await jm.update_source(job_id, source_name, "running", "")
         handler = FetchSourceHandler(service)
-        result = await handler.handle(
-            FetchSourceCommand(source_name=source_name, full_refresh=full_refresh)
-        )
+        result = await handler.handle(FetchSourceCommand(source_name=source_name, full_refresh=full_refresh))
         if result.get("success"):
             await jm.update_source(
-                job_id, source_name, "completed",
+                job_id,
+                source_name,
+                "completed",
                 f"Fetched {result.get('rowsFetched', 0)} rows",
             )
         else:
             await jm.update_source(
-                job_id, source_name, "failed",
+                job_id,
+                source_name,
+                "failed",
                 result.get("error", "Fetch failed"),
             )
     except Exception:

@@ -5,8 +5,9 @@
  * =============================================================================
  */
 
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { DirectiveBinding } from 'vue'
+import { fetchCurrentUserMenu } from '@/api/system/system-manage-menus'
 import { useSupabase } from '@/hooks/core/useSupabase'
 import { getSession as getAuthSession } from '@/services/auth/auth-service'
 import { RoleCode, isSuperAdmin, isAdmin, hasRole, hasPermission } from '@/config/supabase.config'
@@ -39,9 +40,10 @@ export function usePermission() {
         return
       }
 
+      // 先查 app_users
       const { data, error } = await supabase
         .from('app_users')
-        .select('*, roles(*)')
+        .select('*')
         .eq('auth_user_id', uid)
         .single()
 
@@ -51,14 +53,29 @@ export function usePermission() {
       }
 
       currentUser.value = data as unknown as AppUser
-      currentRole.value = data.roles as unknown as Role
+
+      // 通过 sys_role_user 多对多表查询角色（不再使用已废弃的 app_users.role_id）
+      if (data?.id) {
+        const { data: roleData } = await supabase
+          .from('sys_role_user')
+          .select('roles:role_id (*)')
+          .eq('user_id', data.id)
+        const rolesArr =
+          roleData && Array.isArray(roleData)
+            ? roleData.map((r: any) => r.roles).filter((r: any) => r !== null)
+            : []
+        // 取第一个角色作为 currentRole（兼容旧逻辑）
+        currentRole.value = (rolesArr[0] as unknown as Role) || null
+      } else {
+        currentRole.value = null
+      }
 
       // 设置权限
-      if (data.roles?.role_code === RoleCode.SUPER) {
+      if (currentRole.value?.role_code === RoleCode.SUPER) {
         userPermissions.value = ['*']
       } else {
         // 根据角色获取权限（可以从配置或数据库获取）
-        userPermissions.value = getRolePermissions(data.roles?.role_code)
+        userPermissions.value = getRolePermissions(currentRole.value?.role_code)
       }
     } catch (error) {
       console.error('获取用户信息异常:', error)
@@ -70,14 +87,14 @@ export function usePermission() {
    */
   const fetchUserMenus = async () => {
     try {
-      const { data, error } = await supabase.rpc('get_menus_for_current_user')
+      const { data, error } = await fetchCurrentUserMenu()
 
       if (error) {
         console.error('获取用户菜单失败:', error)
         return
       }
 
-      userMenus.value = data as unknown as Menu[]
+      userMenus.value = (data as unknown as Menu[]) || []
     } catch (error) {
       console.error('获取用户菜单异常:', error)
     }

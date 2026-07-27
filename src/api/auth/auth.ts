@@ -121,26 +121,30 @@ export async function fetchGetUserInfo() {
   if (error) throw error
   if (!user) return { data: null }
 
-  // 同时查询 app_users 获取扩展字段（address/des/tags/user_phone 等），并关联 roles 表获取角色编码
+  // 查询 app_users 获取扩展字段（address/des/tags/user_phone 等）
   const { data: appUser } = await supabase
     .from('app_users')
-    .select(
-      `
-      *,
-      roles:role_id (
-        id,
-        role_name,
-        role_code
-      )
-    `
-    )
+    .select('*')
     .eq('auth_user_id', user.id)
     .single()
 
-  // 合并 auth user 与 app_users 数据，auth user 的 id 优先保留
+  // 通过 sys_role_user 多对多表查询角色（不再使用已废弃的 app_users.role_id）
+  let roles: Array<{ id: string; role_name: string; role_code: string }> | null = null
+  if (appUser?.id) {
+    const { data: roleData } = await supabase
+      .from('sys_role_user')
+      .select('roles:role_id (id, role_name, role_code)')
+      .eq('user_id', appUser.id)
+    if (roleData && Array.isArray(roleData)) {
+      roles = roleData
+        .map((r: any) => r.roles)
+        .filter((r): r is { id: string; role_name: string; role_code: string } => r !== null)
+    }
+  }
 
+  // 合并 auth user 与 app_users 数据，auth user 的 id 优先保留
   const { id: _appUsersId, ...appUserRest } = appUser ?? {}
-  const merged = { ...user, ...appUserRest, auth_user_id: user.id }
+  const merged = { ...user, ...appUserRest, roles, auth_user_id: user.id }
   return { data: merged }
 }
 

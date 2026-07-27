@@ -55,7 +55,9 @@ def _repair_text(value: str | None) -> str | None:
     ]
     for src_encoding, dst_encoding in repair_candidates:
         try:
-            repaired = cleaned.encode(src_encoding).decode(dst_encoding)
+            # Use errors='replace' to handle characters that can't be encoded
+            # by the source encoding (e.g. Chinese chars in latin-1/cp1252)
+            repaired = cleaned.encode(src_encoding, errors="replace").decode(dst_encoding)
         except Exception as _exc:
             logger.exception("Suppressed error in paper_trade_service")
             continue

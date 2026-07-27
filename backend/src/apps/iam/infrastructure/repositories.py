@@ -842,3 +842,115 @@ class SQLiteFieldRepository(FieldRepository):
         """删除字段"""
         self._conn.execute("DELETE FROM iam_fields WHERE id = ?", (field_id,))
         self._conn.commit()
+
+
+# ── Supabase Role Repository ─────────────────────────────────────────────
+
+
+class SupabaseRoleRepository(RoleRepository):
+    """角色 Supabase 仓储实现 — 直连 public.roles 表
+
+    替代 SQLiteRoleRepository，读写统一的 public.roles 表，
+    确保与 sys_role_menu / sys_role_user 的外键一致性。
+    """
+
+    def __init__(self) -> None:
+        self._client = None  # 懒加载
+
+    @property
+    def _supabase(self):
+        """懒加载 Supabase client（避免循环导入）"""
+        if self._client is None:
+            from backend.core.helpers import get_supabase
+
+            self._client = get_supabase()
+        return self._client
+
+    # ── 行 → 实体映射 ──────────────────────────────────────────────
+
+    @staticmethod
+    def _row_to_role(row: dict) -> Role:
+        """Supabase 行 → Role 实体
+
+        public.roles 字段映射:
+            role_name  → name
+            role_code  → code
+            role_type  → is_system (super_admin/admin 视为系统角色)
+        """
+        role_type = row.get("role_type", "")
+        return Role(
+            id=row["id"],
+            name=row.get("role_name", ""),
+            code=row.get("role_code", ""),
+            description=row.get("description") or "",
+            permissions=[],  # public.roles 无 permissions 列
+            is_system=role_type in ("super_admin", "admin"),
+            created_at=_safe_fromisoformat(row.get("created_at")),
+            updated_at=_safe_fromisoformat(row.get("updated_at")),
+        )
+
+    # ── 查询 ───────────────────────────────────────────────────────
+
+    def get_by_id(self, role_id: str) -> Role | None:
+        result = self._supabase.table("roles").select("*").eq("id", role_id).maybe_single().execute()
+        if not result.data:
+            return None
+        return self._row_to_role(result.data)
+
+    def get_by_code(self, code: str) -> Role | None:
+        result = self._supabase.table("roles").select("*").eq("role_code", code).maybe_single().execute()
+        if not result.data:
+            return None
+        return self._row_to_role(result.data)
+
+    def list_roles(self, keyword: str | None = None) -> list[Role]:
+        query = self._supabase.table("roles").select("*").order("created_at", desc=True)
+        if keyword:
+            query = query.or_(f"role_name.ilike.%{keyword}%,role_code.ilike.%{keyword}%")
+        result = query.execute()
+        return [self._row_to_role(r) for r in (result.data or [])]
+
+    def exists_by_code(self, code: str) -> bool:
+        result = self._supabase.table("roles").select("id", count="exact").eq("role_code", code).execute()
+        return (result.count or 0) > 0
+
+    # ── 写操作 ─────────────────────────────────────────────────────
+
+    def create(self, role: Role) -> str:
+        import uuid as _uuid
+
+        if not role.id:
+            role.id = str(_uuid.uuid4())
+
+        payload = {
+            "id": role.id,
+            "role_name": role.name,
+            "role_code": role.code,
+            "description": role.description,
+            "role_type": "custom",
+            "enabled": True,
+        }
+        result = self._supabase.table("roles").insert(payload).execute()
+        if not result.data:
+            raise RuntimeError(f"创建角色失败: {role.code}")
+        return role.id
+
+    def update(self, role_id: str, data: dict[str, Any]) -> None:
+        payload: dict[str, Any] = {"updated_at": datetime.now(timezone.utc).isoformat()}
+
+        field_mapping = {
+            "name": "role_name",
+            "description": "description",
+        }
+        for py_key, db_key in field_mapping.items():
+            if py_key in data:
+                payload[db_key] = data[py_key]
+
+        # permissions 在 public.roles 中无对应列，忽略
+        if not payload:
+            return
+
+        self._supabase.table("roles").update(payload).eq("id", role_id).execute()
+
+    def delete(self, role_id: str) -> None:
+        self._supabase.table("roles").delete().eq("id", role_id).execute()

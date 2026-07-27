@@ -153,6 +153,7 @@ class ChinaBeefHandler:
         logger.info("china config updated: %s", updated)
         return {"success": True, "data": {"status": "ok", "updated": updated}}
 
+
 def _build_theoretical_cycle(inputs: dict[str, Any], calc: dict[str, Any]) -> list[dict[str, Any]]:
     """Segment 1: 理论产能循环 (21项指标)。"""
     return [
@@ -623,4 +624,3 @@ def _build_supply_demand(inputs: dict[str, Any], calc: dict[str, Any]) -> list[d
             "formula": "= (本年 - 上年) / 上年",
         },
     ]
-

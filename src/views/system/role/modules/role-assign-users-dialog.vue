@@ -164,7 +164,7 @@
       // 1. 加载全量用户列表（复用现有 fetchGetUserList）
       const res = await fetchGetUserList({ from: 0, to: 499 } as any)
       const raw = (res.data || []) as any[]
-      const userIds: string[] = raw.map((u: any) => u.authUserId || u.auth_user_id).filter(Boolean)
+      const userIds: string[] = raw.map((u: any) => u.id).filter(Boolean)
 
       // 2. 批量查询 sys_role_user 获取所有用户的角色关联
 
@@ -191,7 +191,7 @@
 
       // 3. 组装 UserItem
       allUsers.value = raw.map((u: any) => {
-        const uid = u.authUserId || u.auth_user_id
+        const uid = u.id
         const roleInfo = userRoleMap.get(uid)
         return {
           auth_user_id: uid,
@@ -246,8 +246,8 @@
       if (toAdd.length > 0) {
         const addInserts: { user_id: string; role_id: string }[] = []
         for (const u of toAdd) {
-          if (!u.current_role_ids?.has(props.roleId)) {
-            addInserts.push({ user_id: u.auth_user_id, role_id: props.roleId })
+          if (!u.current_role_ids?.has(props.roleId!)) {
+            addInserts.push({ user_id: u.auth_user_id, role_id: props.roleId! })
           }
         }
         if (addInserts.length > 0) {

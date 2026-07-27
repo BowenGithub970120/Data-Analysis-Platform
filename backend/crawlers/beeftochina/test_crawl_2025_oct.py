@@ -14,4 +14,4 @@ DB_PATH = os.path.join(
 DB_PATH = os.path.abspath(DB_PATH)
 
 crawler = BeefToChinaCrawler(db_path=DB_PATH)
-crawler._run_sync(start_date="2025-10-23", end_date="2025-10-31")
+crawler._run_sync(start_date="2025-09-01", end_date="2025-09-30")

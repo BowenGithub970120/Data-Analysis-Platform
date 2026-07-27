@@ -59,10 +59,17 @@ async def get_dashboard_overview(user_id: str) -> dict:
     try:
         bt_svc = get_backtest_service()
         bt_result = bt_svc.get_backtest_history(limit=10)
-        bt_data = bt_result.get("data", []) if isinstance(bt_result, dict) else []
+        bt_data_raw = bt_result.get("data", []) if isinstance(bt_result, dict) else []
+        # bt_data_raw is a dict like {"list": [...], "total": N, ...} from get_history()
+        if isinstance(bt_data_raw, dict):
+            bt_list = bt_data_raw.get("list", [])
+        elif isinstance(bt_data_raw, list):
+            bt_list = bt_data_raw
+        else:
+            bt_list = []
         overview["backtest"] = {
-            "total_runs": len(bt_data),
-            "recent": _summarize_backtests(bt_data[:5]),
+            "total_runs": len(bt_list),
+            "recent": _summarize_backtests(bt_list[:5]),
         }
     except Exception:
         logger.exception("Unexpected error in query_handlers")

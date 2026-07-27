@@ -4,9 +4,12 @@ FastAPI 应用工厂模块
 """
 
 import logging
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from backend.core.config import settings
 from backend.core.lifespan import lifespan
@@ -111,5 +114,40 @@ def create_app() -> FastAPI:
 
     # ── 路由注册 ───────────────────────────────────────────────────────────
     register_routers(app)
+
+    # ── 前端静态文件（生产模式）─────────────────────────────────────────────
+    _FRONTEND_DIST = Path(__file__).resolve().parents[2] / "dist"
+    _index_file = _FRONTEND_DIST / "index.html"
+    if _FRONTEND_DIST.is_dir() and _index_file.exists():
+        # 挂载 dist/assets 等静态资源
+        assets_dir = _FRONTEND_DIST / "assets"
+        if assets_dir.is_dir():
+            app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="frontend_assets")
+        icons_dir = _FRONTEND_DIST / "icons"
+        if icons_dir.is_dir():
+            app.mount("/icons", StaticFiles(directory=str(icons_dir)), name="frontend_icons")
+
+        # favicon
+        @app.get("/favicon.ico", include_in_schema=False)
+        async def _favicon():
+            return FileResponse(str(_FRONTEND_DIST / "favicon.ico"))
+
+        # SPA fallback 中间件（在所有路由匹配失败后兜底）
+        @app.middleware("http")
+        async def _spa_middleware(request, call_next):
+            from starlette.responses import Response as StarletteResponse
+
+            response = await call_next(request)
+            # 只对 404 且非 API 路径做 SPA fallback
+            if response.status_code == 404 and not request.url.path.startswith("/api/"):
+                # 排除静态资源路径
+                if not any(request.url.path.startswith(p) for p in ("/assets/", "/icons/", "/favicon.ico")):
+                    html = _index_file.read_text(encoding="utf-8")
+                    return StarletteResponse(html, media_type="text/html", status_code=200)
+            return response
+
+        logger.info("[AppFactory] 前端静态文件已挂载 (SPA fallback): %s", _FRONTEND_DIST)
+    else:
+        logger.info("[AppFactory] 未找到前端构建产物 (%s)，跳过静态文件挂载", _FRONTEND_DIST)
 
     return app
