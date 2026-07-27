@@ -601,14 +601,23 @@ class SqlDataQueryRepository(DataQueryRepository):
         """返回安全的表名（直接返回，不带 source 前缀）。
 
         表名在源 DB 中不携带前缀，仅做基本注入清理。
+        通过正则白名单验证表名格式。
 
         Args:
             table_name: 原始表名
 
         Returns:
             清理后的表名
+
+        Raises:
+            ValueError: 表名不合法
         """
-        return table_name.replace('"', "").replace(";", "").replace("'", "")
+        cleaned = table_name.replace('"', "").replace(";", "").replace("'", "")
+        import re as _re
+
+        if not _re.match(r"^[a-zA-Z_][a-zA-Z0-9_]*$", cleaned):
+            raise ValueError(f"Invalid table name: {table_name!r}")
+        return cleaned
 
     @staticmethod
     def _safe_column_name(columns: list[str], column: str) -> str:

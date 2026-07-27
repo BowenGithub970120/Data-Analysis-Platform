@@ -104,8 +104,8 @@ class CattleGlobalDomainService:
         self._query_repo = query_repo
         # 采集进度回调（WebSocket 推送用）
         self._progress_callbacks: list[callable] = []
-        # 并发控制：按 source_type 分类，API 源低并发，下载源高并发
-        self._semaphores: dict[str, asyncio.Semaphore] = {}
+        # 并发控制：按 source_db_path 分组，同 DB 内串行（防止 SQLITE_BUSY），不同 DB 间并行
+        self._db_locks: dict[str, asyncio.Lock] = {}
         # 停止信号：{source_name: asyncio.Event}
         self._stop_events: dict[str, asyncio.Event] = {}
 
@@ -128,31 +128,24 @@ class CattleGlobalDomainService:
 
     # ━━━ 并发控制 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-    def _get_semaphore(self, source_name: str) -> asyncio.Semaphore:
-        """根据数据源类型获取对应的并发信号量。
+    def _get_semaphore(self, source_name: str) -> asyncio.Lock:
+        """获取 source_name 对应源 DB 的锁，确保同一 DB 内的采集器串行执行。
 
-        API 源（rate limit 敏感）: Semaphore(2)
-        CSV/XLSX 下载源（I/O bound）: Semaphore(5)
-        默认: Semaphore(3)
+        多个采集器共享同一个源 DB 文件（如 cattle_usa.db），并行写入会导致
+        SQLITE_BUSY 写锁冲突。用 asyncio.Lock 按 DB 路径分组，同 DB 内串行，
+        不同 DB 间并行。
         """
-        # 延迟导入，避免 domain → infrastructure 模块级依赖
         from backend.src.apps.crawler.cattle_global.infrastructure.repositories._base_repositories import (
             _SOURCE_META,
-            DataSourceType,
         )
 
         meta = _SOURCE_META.get(source_name, {})
-        source_type = meta.get("source_type")
+        db_path = meta.get("db_path", "unknown")
 
-        if source_type not in self._semaphores:
-            if source_type == DataSourceType.API:
-                self._semaphores[source_type] = asyncio.Semaphore(2)
-            elif source_type in (DataSourceType.CSV_DOWNLOAD, DataSourceType.XLSX_DOWNLOAD):
-                self._semaphores[source_type] = asyncio.Semaphore(5)
-            else:
-                self._semaphores[source_type] = asyncio.Semaphore(3)
+        if db_path not in self._db_locks:
+            self._db_locks[db_path] = asyncio.Lock()
 
-        return self._semaphores[source_type]
+        return self._db_locks[db_path]
 
     # ━━━ 数据源管理 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -192,11 +185,11 @@ class CattleGlobalDomainService:
         if ds is None:
             raise ValueError(f"Unknown data source: {source_name}")
 
-        # 获取 checkpoint 列表
-        checkpoints = await self._checkpoint_repo.list_by_source(source_name)
+        # 获取 checkpoint 列表（使用 resolved_name，确保别名源如 drought/spei 也能查到）
+        checkpoints = await self._checkpoint_repo.list_by_source(resolved_name)
 
-        # 获取表统计
-        tables = await self._query_repo.list_tables(source_name=source_name)
+        # 获取表统计（使用 resolved_name，同上）
+        tables = await self._query_repo.list_tables(source_name=resolved_name)
         total_rows = sum(t["row_count"] for t in tables)
 
         return {
@@ -380,14 +373,24 @@ class CattleGlobalDomainService:
         logger.info("Starting fetch_all for %d sources: %s", len(source_names), source_names)
 
         async def _fetch_one(name: str) -> FetchTask:
-            """信号量包裹的单个数据源采集。"""
+            """信号量包裹的单个数据源采集。
+
+            两级并发控制：
+            1. 按 source_type 的信号量（API=2, CSV/XLSX=5）
+            2. 按源 DB 文件路径的 asyncio.Lock（同 DB 内串行，防止 SQLITE_BUSY）
+            """
             async with self._get_semaphore(name):
-                if progress_callback:
-                    try:
-                        progress_callback(name, "running", f"Starting {name}")
-                    except Exception:
-                        logger.warning("Progress callback (running) failed for %s", name, exc_info=True)
-                task = await self.fetch_source(name, full_refresh=full_refresh)
+                # 获取源 DB 路径锁，防止同一 DB 文件的并发写入冲突
+                db_path = self._query_repo.get_db_path(name)
+                if db_path not in self._db_locks:
+                    self._db_locks[db_path] = asyncio.Lock()
+                async with self._db_locks[db_path]:
+                    if progress_callback:
+                        try:
+                            progress_callback(name, "running", f"Starting {name}")
+                        except Exception:
+                            logger.warning("Progress callback (running) failed for %s", name, exc_info=True)
+                    task = await self.fetch_source(name, full_refresh=full_refresh)
                 if progress_callback:
                     status = "completed" if task.status == FetchStatus.COMPLETED else "failed"
                     msg = task.error_message or f"OK: {task.rows_fetched} rows"

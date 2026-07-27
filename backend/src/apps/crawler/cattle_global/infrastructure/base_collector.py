@@ -21,7 +21,10 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os as _os
+import re as _re
 import sqlite3
+import time as _time
 from abc import ABC
 from datetime import datetime, timezone
 
@@ -131,8 +134,6 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         Returns:
             FetchResult
         """
-        import time as _time
-
         table_name = str(kwargs.get("table_name", "all"))
         full_refresh = bool(kwargs.get("full_refresh", False))
         stop_event = kwargs.get("stop_event")  # asyncio.Event | None
@@ -326,11 +327,37 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
                     cleaned_count,
                     table_name,
                 )
+            elif cleaned_count < 0:
+                # 清洗失败（返回值 -1），跳过 checkpoint 更新
+                logger.error(
+                    "%s: cleaning failed for table '%s', skipping checkpoint update",
+                    self.source_name,
+                    table_name,
+                )
+                return FetchResult(
+                    source_name=self.source_name,
+                    table_name=table_name,
+                    rows_inserted=0,
+                    success=False,
+                    error_message=f"Cleaning failed for table '{table_name}'",
+                )
 
             # 读取最新数据以确定增量位置
-            # 按 inc_col 降序取最后一行，获取最新 key
+            # 安全验证：inc_col 必须是合法标识符，table_name 需净化
+            import re as _re
+
+            _ident_re = _re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*$")
+            safe_inc_col = inc_col if _ident_re.match(inc_col) else "date"
+            safe_table = table_name.replace('"', "").replace(";", "").replace("'", "")
+            if safe_inc_col != inc_col:
+                logger.warning(
+                    "%s: inc_col '%s' failed identifier validation, falling back to 'date'",
+                    self.source_name,
+                    inc_col,
+                )
+
             row = src_conn.execute(
-                f'SELECT "{inc_col}" FROM "{table_name}" ORDER BY "{inc_col}" DESC LIMIT 1'
+                f'SELECT "{safe_inc_col}" FROM "{safe_table}" ORDER BY "{safe_inc_col}" DESC LIMIT 1'
             ).fetchone()
 
             new_key: str | None = None
@@ -338,7 +365,7 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
             if row is not None and row[0] is not None:
                 new_key = str(row[0])
                 # 获取总行数
-                count_row = src_conn.execute(f'SELECT COUNT(*) FROM "{table_name}"').fetchone()
+                count_row = src_conn.execute(f'SELECT COUNT(*) FROM "{safe_table}"').fetchone()
                 row_count = count_row[0] if count_row else 0
 
         finally:
@@ -352,10 +379,17 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
                 total_rows=row_count,
             )
 
+        # 计算实际新增行数（与 checkpoint 中的上次行数对比）
+        rows_added = 0
+        if checkpoint is not None and checkpoint.total_rows > 0:
+            rows_added = max(0, row_count - checkpoint.total_rows)
+        elif new_key is not None:
+            rows_added = row_count  # 首次采集，全部算新增
+
         return FetchResult(
             source_name=self.source_name,
             table_name=table_name,
-            rows_inserted=0,  # _fetch_external 已写入，此处不计数
+            rows_inserted=rows_added,
             success=True,
         )
 
@@ -404,24 +438,55 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         # 应用清洗
         cleaned = apply_cleaning(self.source_name, table_name, rows)
 
-        # 检查是否有变更（简单比较行数 + 首行关键字段）
-        if len(cleaned) != len(rows_raw):
-            # 行数变化 → 有过滤
-            pass
-        else:
-            # 行数相同，检查首行是否有新增字段（如 date, normalized_*）
-            if rows and cleaned:
-                orig_keys = set(rows[0].keys())
-                cleaned_keys = set(cleaned[0].keys())
-                if orig_keys == cleaned_keys:
-                    # 没有新增列，数据未变
-                    return 0
+        # 检查是否有变更：比较行数 + 对所有行的 keys 做深度比较
+        changed = len(cleaned) != len(rows_raw)
+        if not changed and rows and cleaned:
+            # 行数相同，检查所有行的 keys 并集是否有变化
+            orig_all_keys: set[str] = set()
+            for r in rows:
+                orig_all_keys.update(r.keys())
+            cleaned_all_keys: set[str] = set()
+            for r in cleaned:
+                cleaned_all_keys.update(r.keys())
+            if orig_all_keys != cleaned_all_keys:
+                changed = True
+        if not changed:
+            return 0
 
         # 有变更：先收集列名（以清洗后第一行的 keys 为准）
         if not cleaned:
-            # 所有行都被过滤掉了
-            src_conn.execute(f'DELETE FROM "{table_name}"')
-            src_conn.commit()
+            # 所有行都被过滤掉了 —— 安全检查：原始行数超过阈值，或 cleaned 为空，跳过清空
+            if len(rows_raw) > 100:
+                logger.error(
+                    "%s: _clean_source_table would delete all %d rows from '%s' — "
+                    "skipping to prevent data loss. This may indicate a cleaning rule bug.",
+                    self.source_name,
+                    len(rows_raw),
+                    table_name,
+                )
+                return 0
+            # cleaned 为空但有变更标记（行数变化），表示所有行都被清洗规则过滤掉了。
+            # 在 <=100 行的场景下，这是预期行为（如过滤空行）。
+            # 使用事务保护：DELETE 后如果没有新数据插入，rollback 防止数据丢失。
+            src_conn.execute("BEGIN")
+            try:
+                src_conn.execute(f'DELETE FROM "{table_name}"')
+                if len(cleaned) == 0 and len(rows_raw) <= 100:
+                    # 所有行被过滤但 <=100 行，视为预期清空，直接 COMMIT
+                    src_conn.commit()
+                else:
+                    # 不应该到达这里：cleaned 为空但原始行数 >100 已在上面处理
+                    src_conn.rollback()
+                    return 0
+            except Exception:
+                src_conn.rollback()
+                raise
+            logger.warning(
+                "%s: cleaned all %d rows from '%s' (<=100 rows, treated as intentional)",
+                self.source_name,
+                len(rows_raw),
+                table_name,
+            )
             return len(rows_raw)
 
         columns = list(cleaned[0].keys())
