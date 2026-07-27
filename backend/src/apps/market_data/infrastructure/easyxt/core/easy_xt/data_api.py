@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """
 数据API封装模块
 简化xtquant数据接口的调用
