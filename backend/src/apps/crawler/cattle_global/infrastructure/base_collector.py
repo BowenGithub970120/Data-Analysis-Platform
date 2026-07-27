@@ -201,6 +201,12 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         total.duration_seconds += external_result.duration_seconds
 
         for tbl in self._TABLES:
+            if stop_event and stop_event.is_set():
+                logger.warning(
+                    "Collector [%s]: stop requested, skipping remaining tables",
+                    self.source_name,
+                )
+                break
             r = await self._collect_table(tbl, full_refresh=full_refresh, stop_event=stop_event)
             total.rows_inserted += r.rows_inserted
             total.rows_skipped += r.rows_skipped
