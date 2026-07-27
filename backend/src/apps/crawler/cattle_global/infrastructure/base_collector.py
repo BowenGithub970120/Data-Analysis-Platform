@@ -325,28 +325,37 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
             # ━━━ 数据清洗（P1-5：从 data-cleaner.ts 迁移到后端）━━━━
             # 在 adapter 写入源 DB 后、更新 checkpoint 前执行清洗。
             # 清洗规则定义在 infrastructure/shared/data_cleaner.py。
-            cleaned_count = self._clean_source_table(src_conn, table_name)
-            if cleaned_count > 0:
-                logger.debug(
-                    "%s: cleaned %d rows in table '%s'",
-                    self.source_name,
-                    cleaned_count,
-                    table_name,
-                )
-            elif cleaned_count < 0:
-                # 清洗失败（返回值 -1），跳过 checkpoint 更新
-                logger.error(
-                    "%s: cleaning failed for table '%s', skipping checkpoint update",
-                    self.source_name,
-                    table_name,
-                )
-                return FetchResult(
-                    source_name=self.source_name,
-                    table_name=table_name,
-                    rows_inserted=0,
-                    success=False,
-                    error_message=f"Cleaning failed for table '{table_name}'",
-                )
+            # 清洗在事务中执行，与 checkpoint 更新保持原子性。
+            src_conn.execute("BEGIN")
+            try:
+                cleaned_count = self._clean_source_table(src_conn, table_name)
+                if cleaned_count < 0:
+                    # 清洗失败（返回值 -1），回滚事务并跳过 checkpoint 更新
+                    src_conn.rollback()
+                    logger.error(
+                        "%s: cleaning failed for table '%s', skipping checkpoint update",
+                        self.source_name,
+                        table_name,
+                    )
+                    return FetchResult(
+                        source_name=self.source_name,
+                        table_name=table_name,
+                        rows_inserted=0,
+                        success=False,
+                        error_message=f"Cleaning failed for table '{table_name}'",
+                    )
+                if cleaned_count > 0:
+                    logger.debug(
+                        "%s: cleaned %d rows in table '%s'",
+                        self.source_name,
+                        cleaned_count,
+                        table_name,
+                    )
+                # 清洗成功 → 提交清洗事务，确保 checkpoint 更新前数据已持久化
+                src_conn.commit()
+            except Exception:
+                src_conn.rollback()
+                raise
 
             # 读取最新数据以确定增量位置
             safe_inc_col = self._safe_identifier(inc_col, fallback="date")
@@ -443,8 +452,11 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         2. 应用 apply_cleaning()
         3. 如果有变更，删除旧行并重新写入
 
+        注意：调用者负责管理事务。此方法不自行 COMMIT/ROLLBACK，
+        由 _collect_table 统一控制清洗 + checkpoint 更新的原子性。
+
         Args:
-            src_conn: 源 DB 的 sqlite3 连接
+            src_conn: 源 DB 的 sqlite3 连接（调用者已开启事务）
             table_name: 表名
 
         Returns:
@@ -504,20 +516,8 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
                 return 0
             # cleaned 为空但有变更标记（行数变化），表示所有行都被清洗规则过滤掉了。
             # 在 <=100 行的场景下，这是预期行为（如过滤空行）。
-            # 使用事务保护：DELETE 后如果没有新数据插入，rollback 防止数据丢失。
-            src_conn.execute("BEGIN")
-            try:
-                src_conn.execute(f'DELETE FROM "{table_name}"')
-                if len(cleaned) == 0 and len(rows_raw) <= 100:
-                    # 所有行被过滤但 <=100 行，视为预期清空，直接 COMMIT
-                    src_conn.commit()
-                else:
-                    # 不应该到达这里：cleaned 为空但原始行数 >100 已在上面处理
-                    src_conn.rollback()
-                    return 0
-            except Exception:
-                src_conn.rollback()
-                raise
+            # 事务由调用者管理，此处直接执行 DELETE。
+            src_conn.execute(f'DELETE FROM "{table_name}"')
             logger.warning(
                 "%s: cleaned all %d rows from '%s' (<=100 rows, treated as intentional)",
                 self.source_name,
@@ -530,22 +530,14 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         col_names = ", ".join(f'"{c}"' for c in columns)
         placeholders = ", ".join("?" for _ in columns)
 
-        # 在事务中替换
-        src_conn.execute("BEGIN")
-        try:
-            src_conn.execute(f'DELETE FROM "{table_name}"')
-            for row in cleaned:
-                values = [row.get(c) for c in columns]
-                src_conn.execute(
-                    f'INSERT INTO "{table_name}" ({col_names}) VALUES ({placeholders})',
-                    values,
-                )
-            src_conn.commit()
-        except Exception:
-            logger.exception("Unexpected error in base_collector")
-
-            src_conn.rollback()
-            raise
+        # 在调用者管理的事务中替换
+        src_conn.execute(f'DELETE FROM "{table_name}"')
+        for row in cleaned:
+            values = [row.get(c) for c in columns]
+            src_conn.execute(
+                f'INSERT INTO "{table_name}" ({col_names}) VALUES ({placeholders})',
+                values,
+            )
 
         logger.info(
             "%s: cleaned %d rows in table '%s'",
