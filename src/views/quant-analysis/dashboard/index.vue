@@ -30,31 +30,31 @@
         <StatCard
           icon="ri-flashlight-line"
           label="策略总数"
-          :value="overview.strategies.total"
-          :sub="`${overview.strategies.active} 运行中`"
+          :value="overview.strategies?.total ?? 0"
+          :sub="`${overview.strategies?.active ?? 0} 运行中`"
           tone="default"
         />
         <StatCard
           icon="ri-exchange-dollar-line"
           label="模拟账户"
-          :value="overview.paper_trading.account_count"
-          :sub="`${overview.paper_trading.active_accounts} 活跃`"
+          :value="overview.paper_trading?.account_count ?? 0"
+          :sub="`${overview.paper_trading?.active_accounts ?? 0} 活跃`"
           tone="success"
-          :trend="overview.paper_trading.total_pnl_percent * 100"
+          :trend="(overview.paper_trading?.total_pnl_percent ?? 0) * 100"
         />
         <StatCard
           icon="ri-bar-chart-grouped-line"
           label="回测总数"
-          :value="overview.backtest.total_runs"
-          :sub="`夏普均值 ${overview.backtest.avg_sharpe?.toFixed(2) || '-'}`"
+          :value="overview.backtest?.total_runs ?? 0"
+          :sub="`夏普均值 ${overview.backtest?.avg_sharpe?.toFixed(2) || '-'}`"
           tone="default"
         />
         <StatCard
           icon="ri-alarm-warning-line"
           label="告警规则"
-          :value="`${overview.alerts.enabled_rules}/${overview.alerts.total_rules}`"
-          :sub="`今日 ${overview.alerts.today_alerts} 次`"
-          :tone="overview.alerts.today_alerts > 0 ? 'warning' : 'default'"
+          :value="`${overview.alerts?.enabled_rules ?? 0}/${overview.alerts?.total_rules ?? 0}`"
+          :sub="`今日 ${overview.alerts?.today_alerts ?? 0} 次`"
+          :tone="(overview.alerts?.today_alerts ?? 0) > 0 ? 'warning' : 'default'"
         />
       </div>
 
@@ -70,9 +70,7 @@
 
       <!-- 第三行：快捷操作栏 -->
       <div class="dash-actions-bar glass-card">
-        <span class="dash-actions-bar__label">
-          <i class="ri-rocket-line"></i> 快捷操作
-        </span>
+        <span class="dash-actions-bar__label"> <i class="ri-rocket-line"></i> 快捷操作 </span>
         <el-button size="small" @click="$router.push('/quant-analysis/strategy')">
           <i class="ri-flashlight-line"></i> 策略研究
         </el-button>
@@ -91,68 +89,69 @@
 </template>
 
 <script setup lang="ts">
-import PageHeader from '../components/PageHeader.vue'
-import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
-import StatCard from './components/StatCard.vue'
-import StrategyTable from './components/StrategyTable.vue'
-import AlertList from './components/AlertList.vue'
-import { useDashboard } from './composables/useDashboard'
+  import PageHeader from '../components/PageHeader.vue'
+  import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
+  import StatCard from './components/StatCard.vue'
+  import StrategyTable from './components/StrategyTable.vue'
+  import AlertList from './components/AlertList.vue'
+  import { useDashboard } from './composables/useDashboard'
 
-defineOptions({ name: 'QuantDashboard' })
+  defineOptions({ name: 'QuantDashboard' })
 
-const { overview, loading, error, fetchOverview } = useDashboard()
+  const { overview, loading, error, fetchOverview } = useDashboard()
 </script>
 
 <style lang="scss" scoped>
-@use '../quant-common' as *;
+  @use '../quant-common' as *;
 
-.dash-page {
-  padding: 18px;
-}
-
-.dash-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-.dash-content-row {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-.dash-panel {
-  padding: 16px;
-  border-radius: var(--radius-lg);
-}
-
-.dash-actions-bar {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 12px 16px;
-  border-radius: var(--radius-lg);
-
-  &__label {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-    margin-right: 8px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text-secondary);
+  .dash-page {
+    padding: 18px;
   }
-}
 
-@media (max-width: 960px) {
   .dash-stats-grid {
-    grid-template-columns: repeat(2, 1fr);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 16px;
   }
+
   .dash-content-row {
-    grid-template-columns: 1fr;
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
   }
-}
+
+  .dash-panel {
+    padding: 16px;
+    border-radius: var(--radius-lg);
+  }
+
+  .dash-actions-bar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 12px 16px;
+    border-radius: var(--radius-lg);
+
+    &__label {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-right: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+  }
+
+  @media (width <= 960px) {
+    .dash-stats-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .dash-content-row {
+      grid-template-columns: 1fr;
+    }
+  }
 </style>

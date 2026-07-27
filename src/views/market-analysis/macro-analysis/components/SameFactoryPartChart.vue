@@ -2,12 +2,15 @@
   <div class="same-factory-chart">
     <!-- 标题栏 -->
     <div class="chart-header">
-      <span class="chart-title">{{ SAME_FACTORY_PART_CHART_TITLE }}{{ factoryCode ? ' - ' + factoryCode : '' }}</span>
+      <span class="chart-title"
+        >{{ SAME_FACTORY_PART_CHART_TITLE }}{{ factoryCode ? ' - ' + factoryCode : '' }}</span
+      >
     </div>
 
     <!-- 筛选区 -->
     <div class="chart-filters" style="flex-wrap: wrap; gap: 12px">
-      <div class="filter-item">
+      <!-- 数据来源已固定为必孚数据/牧集数据/阿巴圭，隐藏筛选项 -->
+      <!-- <div class="filter-item">
         <span class="filter-label">数据来源</span>
         <ElSelect
           v-model="dataSources"
@@ -21,7 +24,7 @@
         >
           <ElOption v-for="s in allDataSources" :key="s" :label="s" :value="s" />
         </ElSelect>
-      </div>
+      </div> -->
 
       <div class="filter-item">
         <span class="filter-label">产地</span>
@@ -51,12 +54,7 @@
           clearable
           style="width: 140px"
         >
-          <ElOption
-            v-for="s in availableSupplyTypes"
-            :key="s"
-            :label="s || '未标注'"
-            :value="s"
-          />
+          <ElOption v-for="s in availableSupplyTypes" :key="s" :label="s || '未标注'" :value="s" />
         </ElSelect>
       </div>
 
@@ -287,7 +285,9 @@
   const { chartOption } = useSameFactoryPartChartOptions(
     chartData,
     activeParts,
-    computed(() => SAME_FACTORY_PART_CHART_TITLE + (factoryCode.value ? ' - ' + factoryCode.value : '')),
+    computed(
+      () => SAME_FACTORY_PART_CHART_TITLE + (factoryCode.value ? ' - ' + factoryCode.value : '')
+    ),
     viewMode
   )
 

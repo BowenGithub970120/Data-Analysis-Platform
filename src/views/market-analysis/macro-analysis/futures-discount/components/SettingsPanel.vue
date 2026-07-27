@@ -12,7 +12,8 @@
           <!-- 期货数据选择 -->
           <ElCollapseItem name="futures" title="期货数据选择">
             <div class="fd-form-grid">
-              <div class="fd-form-item">
+              <!-- 数据来源已固定为必孚数据/牧集数据/阿巴圭，隐藏筛选项 -->
+              <!-- <div class="fd-form-item">
                 <label>数据来源</label>
                 <ElSelect
                   v-model="store.futuresDataSources"
@@ -26,7 +27,7 @@
                 >
                   <ElOption v-for="s in futuresDataSources" :key="s" :label="s" :value="s" />
                 </ElSelect>
-              </div>
+              </div> -->
               <div class="fd-form-item">
                 <label>产地</label>
                 <ElSelect
@@ -75,7 +76,8 @@
           <!-- 现货数据选择 -->
           <ElCollapseItem name="spot" title="现货数据选择">
             <div class="fd-form-grid">
-              <div class="fd-form-item">
+              <!-- 数据来源已固定为必孚数据/牧集数据/阿巴圭，隐藏筛选项 -->
+              <!-- <div class="fd-form-item">
                 <label>数据来源</label>
                 <ElSelect
                   v-model="store.spotDataSources"
@@ -89,7 +91,7 @@
                 >
                   <ElOption v-for="s in spotDataSources" :key="s" :label="s" :value="s" />
                 </ElSelect>
-              </div>
+              </div> -->
               <div class="fd-form-item">
                 <label>产地</label>
                 <ElSelect

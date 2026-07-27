@@ -40,7 +40,8 @@ export function useSameFactoryPart() {
 
   // 筛选状态
   //   数据来源(多选) → 产地(多选) → 供货类型(多选) → 饲养方式(多选) → 厂号(单选)
-  const dataSources = ref<string[]>([])
+  // 数据来源已固定为必孚数据、牧集数据、阿巴圭
+  const dataSources = ref<string[]>(['必孚数据', '牧集数据', '阿巴圭'])
   const origins = ref<string[]>([])
   const supplyTypes = ref<string[]>([])
   const feedingModes = ref<string[]>([])
@@ -120,16 +121,7 @@ export function useSameFactoryPart() {
       allFeedingModes.value = extractOptions(records, 'feedingMode')
       allFactoryCodes.value = extractOptions(records, 'factoryCode')
 
-      // 设置默认值
-      if (
-        !dataSources.value.length ||
-        !dataSources.value.every((d) => allDataSources.value.includes(d))
-      ) {
-        const defaultSources = allDataSources.value.filter(
-          (s) => s === '牧集数据' || s === '必孚数据'
-        )
-        dataSources.value = defaultSources.length > 0 ? defaultSources : []
-      }
+      // 数据来源固定为必孚数据、牧集数据、阿巴圭（已在初始化时设定，此处保持）
       if (!origins.value.length || !origins.value.every((o) => allOrigins.value.includes(o))) {
         const defaultOrigin = allOrigins.value.find((o) => o.includes('巴西'))
         if (defaultOrigin) origins.value = [defaultOrigin]

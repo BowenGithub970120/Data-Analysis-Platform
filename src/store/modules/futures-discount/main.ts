@@ -9,14 +9,15 @@ export const useFuturesDiscountStore = defineStore(
     const loading = ref(false)
     const settingsPanelVisible = ref(false)
 
+    // 数据来源已固定 — 期货仅必孚数据，现货为必孚数据/牧集数据/阿巴圭
     // 数据筛选 — 期货
-    const futuresDataSources = ref<string[]>([])
+    const futuresDataSources = ref<string[]>(['必孚数据'])
     const futuresOrigin = ref('')
     const futuresPart = ref('')
     const futuresPercentile = ref(DEFAULT_PARAMS.futuresPercentile)
 
     // 数据筛选 — 现货
-    const spotDataSources = ref<string[]>([])
+    const spotDataSources = ref<string[]>(['必孚数据', '牧集数据', '阿巴圭'])
     const spotOrigin = ref('')
     const spotPart = ref('')
     const spotFactoryCode = ref('') // 按 2026-07-03 用户要求新增：现货数据按 数据来源+产地+部位 过滤后的厂号

@@ -7,7 +7,8 @@
 
     <!-- 筛选区 -->
     <div class="chart-filters" style="flex-wrap: wrap; gap: 12px">
-      <div class="filter-item">
+      <!-- 数据来源已固定为必孚数据/牧集数据/阿巴圭，隐藏筛选项 -->
+      <!-- <div class="filter-item">
         <span class="filter-label">数据来源</span>
         <ElSelect
           v-model="dataSources"
@@ -21,7 +22,7 @@
         >
           <ElOption v-for="s in allDataSources" :key="s" :label="s" :value="s" />
         </ElSelect>
-      </div>
+      </div> -->
 
       <div class="filter-item">
         <span class="filter-label">产地</span>
@@ -51,12 +52,7 @@
           clearable
           style="width: 140px"
         >
-          <ElOption
-            v-for="s in availableSupplyTypes"
-            :key="s"
-            :label="s || '未标注'"
-            :value="s"
-          />
+          <ElOption v-for="s in availableSupplyTypes" :key="s" :label="s || '未标注'" :value="s" />
         </ElSelect>
       </div>
 
@@ -69,12 +65,7 @@
           clearable
           style="width: 130px"
         >
-          <ElOption
-            v-for="f in availableFeedingModes"
-            :key="f"
-            :label="f || '未标注'"
-            :value="f"
-          />
+          <ElOption v-for="f in availableFeedingModes" :key="f" :label="f || '未标注'" :value="f" />
         </ElSelect>
       </div>
 

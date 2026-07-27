@@ -227,7 +227,8 @@
         <div class="config-section">
           <div class="config-section-title">共用筛选 (数据源/产地)</div>
           <div class="kline-filters">
-            <div class="kline-filter-item">
+            <!-- 数据来源已固定为必孚数据/牧集数据/阿巴圭，隐藏筛选项 -->
+            <!-- <div class="kline-filter-item">
               <span class="kline-filter-label">数据来源</span>
               <ElSelect
                 v-model="arbitrage.dataSources.value"
@@ -246,7 +247,7 @@
                   :value="s"
                 />
               </ElSelect>
-            </div>
+            </div> -->
             <div class="kline-filter-item">
               <span class="kline-filter-label">产地</span>
               <ElSelect

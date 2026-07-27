@@ -89,9 +89,8 @@ export function useBeefSetArbitrage() {
   // 使用 shallowRef 避免 Vue 对大量数据进行深度代理，极大提升性能
   const allRecords = shallowRef<any[]>([])
 
-  // 共用筛选状态
-  const savedDataSources = localStorage.getItem('beefSetArbitrageDataSources')
-  const dataSources = ref<string[]>(savedDataSources ? JSON.parse(savedDataSources) : [])
+  // 数据来源已固定为必孚数据、牧集数据、阿巴圭
+  const dataSources = ref<string[]>(['必孚数据', '牧集数据', '阿巴圭'])
 
   const savedOrigins = localStorage.getItem('beefSetArbitrageOrigins')
   const origins = ref<string[]>(savedOrigins ? JSON.parse(savedOrigins) : [])
@@ -203,21 +202,7 @@ export function useBeefSetArbitrage() {
       allFactoryCodes.value = extractOptions(records, 'factoryCode')
       allParts.value = extractOptions(records, 'part')
 
-      // 设置默认筛选值：dataSources 默选牧集+必孚，origins 默选巴西
-      // —— 部位和厂号由用户从级联下拉里挑，不预选（避免选了全量里独有的值）
-      if (
-        !dataSources.value.length ||
-        !dataSources.value.every((d) => allDataSources.value.includes(d))
-      ) {
-        const defaultSources = allDataSources.value.filter(
-          (s) => s === '牧集数据' || s === '必孚数据'
-        )
-        if (defaultSources.length > 0) {
-          dataSources.value = defaultSources
-        } else {
-          dataSources.value = []
-        }
-      }
+      // 数据来源固定为必孚数据、牧集数据、阿巴圭（已在初始化时设定，此处保持）
 
       if (!origins.value.length || !origins.value.every((o) => allOrigins.value.includes(o))) {
         const defaultOrigin = allOrigins.value.find((o) => o.includes('巴西'))

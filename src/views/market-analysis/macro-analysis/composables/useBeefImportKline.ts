@@ -63,7 +63,8 @@ export function useBeefImportKline() {
   // 筛选状态（多选）
   // 注意：按用户最新要求，此图不显示"供货类型"下拉，固定只看现货
   // —— 移除 supplyTypes 筛选状态
-  const dataSources = ref<string[]>([])
+  // 数据来源已固定为必孚数据、牧集数据、阿巴圭
+  const dataSources = ref<string[]>(['必孚数据', '牧集数据', '阿巴圭'])
   const origins = ref<string[]>([])
   const parts = ref<string[]>([])
   const factoryCodes = ref<string[]>([])
@@ -147,20 +148,7 @@ export function useBeefImportKline() {
       allParts.value = extractOptions(merged, 'part')
       allFactoryCodes.value = extractOptions(merged, 'factoryCode')
 
-      // 数据来源默认选中牧集数据和必孚数据
-      if (
-        !dataSources.value.length ||
-        !dataSources.value.every((d) => allDataSources.value.includes(d))
-      ) {
-        const defaultSources = allDataSources.value.filter(
-          (s) => s === '牧集数据' || s === '必孚数据'
-        )
-        if (defaultSources.length > 0) {
-          dataSources.value = defaultSources
-        } else {
-          dataSources.value = []
-        }
-      }
+      // 数据来源固定为必孚数据、牧集数据、阿巴圭（已在初始化时设定，此处保持）
 
       // 产地默认选中巴西
       if (!origins.value.length || !origins.value.every((o) => allOrigins.value.includes(o))) {
