@@ -220,6 +220,7 @@ const AUTH_MARK_META: Record<
   'market-analysis:macro-analysis': {
     extraActions: {
       config: { label: '参数配置', icon: 'ri:settings-3-line' },
+      'view-config': { label: '查看参数配置', icon: 'ri:settings-3-line' },
       upload: { label: '上传Excel', icon: 'ri:upload-line' },
       download: { label: '下载模板', icon: 'ri:download-line' },
       train: { label: '训练模型', icon: 'ri:play-circle-line' }
