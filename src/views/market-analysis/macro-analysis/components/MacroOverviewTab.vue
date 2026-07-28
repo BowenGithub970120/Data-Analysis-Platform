@@ -25,6 +25,7 @@
           <i class="ri:bar-chart-box-line" style="margin-right: 4px" />评估详情
         </ElButton>
         <ElButton
+          v-auth="'market-analysis:macro-analysis:config'"
           class="panel-config-btn"
           size="small"
           type="primary"

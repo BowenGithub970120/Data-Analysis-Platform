@@ -86,7 +86,7 @@ DROP TABLE IF EXISTS nass_cold_storage;
 # ━━━ 主函数 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
-async def fetch_cold_storage(source_db_path: str) -> dict[str, int]:
+async def fetch_cold_storage(source_db_path: str, full_refresh: bool = False) -> dict[str, int]:
     """从 USDA NASS Quick Stats API 拉取 Cold Storage 数据并写入源 DB。
 
     Args:

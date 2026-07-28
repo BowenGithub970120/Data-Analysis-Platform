@@ -43,9 +43,14 @@ _DATABASE_DIR = _DATABASE_DIR_APP
 
 _CORS_DEFAULTS = [
     "http://localhost:5173",
-    "http://localhost:4173",
+    "http://localhost:8200",
     "http://127.0.0.1:5173",
-    "http://127.0.0.1:4173",
+    "http://127.0.0.1:8200",
+    # 局域网开发（非 localhost 访问时浏览器 origin 为局域网 IP）
+    "http://192.168.5.35:8200",
+    "http://192.168.5.35:5173",
+    "http://172.20.80.1:8200",
+    "http://172.20.80.1:5173",
 ]
 
 

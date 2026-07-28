@@ -169,7 +169,7 @@ PASTURE_125_POINTS: list[dict] = [
 API_URL = "https://archive-api.open-meteo.com/v1/era5"
 
 
-async def fetch_pasture_weather_125(source_db_path: str) -> dict:
+async def fetch_pasture_weather_125(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 Open-Meteo 下载 125 点牧场气象数据并写入源 DB。
 
     分批次调用（每批 25 点，间隔 2 秒），避免 API 限流。

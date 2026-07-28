@@ -17,9 +17,14 @@
               >分国走势对比 + 国别份额，时间轴联动，Bottom-Up 预测视图</span
             >
           </div>
-          <button class="settings-trigger" type="button" @click="store.settingsPanelVisible = true"
-            >调整预测设置</button
+          <button
+            v-auth="'market-analysis:insight:config'"
+            class="settings-trigger"
+            type="button"
+            @click="store.settingsPanelVisible = true"
           >
+            调整预测设置
+          </button>
         </div>
       </template>
       <div class="dual-chart-layout">

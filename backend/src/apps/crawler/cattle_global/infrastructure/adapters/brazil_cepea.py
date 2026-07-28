@@ -63,7 +63,7 @@ HTTP_TIMEOUT = 30
 HTTP_RETRIES = 3
 
 
-async def fetch_brazil_cepea(source_db_path: str) -> dict:
+async def fetch_brazil_cepea(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 CEPEA 下载活牛价格 XLS 数据并写入源 DB。
 
     Args:
@@ -333,7 +333,7 @@ def _migrate_cepea_precos(conn: sqlite3.Connection) -> None:
 # ━━━ B3 活牛期货采集 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
-async def fetch_brazil_b3_futures(source_db_path: str) -> dict:
+async def fetch_brazil_b3_futures(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 Yahoo Finance 采集 B3 活牛期货 (BGI=F) 日度 OHLC 数据。
 
     写入表：cattle_brazil.db / b3_bgi_futures

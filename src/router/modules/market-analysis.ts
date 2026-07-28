@@ -8,7 +8,7 @@ export const marketAnalysisRoutes: AppRouteRecord = {
     title: 'menus.marketAnalysis.title',
     icon: 'ri:line-chart-line',
     order: 5,
-    roles: ['R_SUPER', 'R_ADMIN']
+    roles: ['R_SUPER', 'R_ADMIN', 'R_USER']
   },
   children: [
     {
@@ -92,7 +92,7 @@ export const marketAnalysisRoutes: AppRouteRecord = {
         icon: 'ri:file-list-3-line',
         order: 6,
         keepAlive: true,
-        roles: ['R_SUPER', 'R_ADMIN'],
+        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
         pageWrapperClass: 'is-full-width',
         authMark: 'market-analysis:beef-articles'
       }

@@ -87,7 +87,7 @@ PASTURE_STATES: dict[str, str] = {
 # 各州的FIPS代码（主要牧牛州优先）
 
 
-async def fetch_nass_crop_progress(source_db_path: str) -> dict:
+async def fetch_nass_crop_progress(source_db_path: str, full_refresh: bool = False) -> dict:
     """从Quick Stats拉取作物进度数据。
 
     Returns:
@@ -228,7 +228,7 @@ async def _fetch_crop_progress(
 # ━━━ 牧草状况采集 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
-async def fetch_nass_pasture_condition(source_db_path: str) -> dict:
+async def fetch_nass_pasture_condition(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 USDA NASS Quick Stats API 拉取牧草状况数据。
 
     commodity_desc=PASTURELAND, statisticcat_desc=CONDITION,

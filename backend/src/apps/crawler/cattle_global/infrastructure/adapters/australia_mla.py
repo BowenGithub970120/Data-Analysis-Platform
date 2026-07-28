@@ -128,7 +128,7 @@ REPORTS_V2 = [
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
-async def fetch_australia_mla(source_db_path: str) -> dict:
+async def fetch_australia_mla(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 MLA Statistics API v2 拉取全部数据并写入源 DB。
 
     按日期范围查询并分页获取，增量模式通过 fetch_state_v2 表跳过已完成窗口。

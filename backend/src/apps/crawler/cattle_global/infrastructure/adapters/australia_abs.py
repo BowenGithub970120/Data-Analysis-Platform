@@ -67,7 +67,7 @@ def _sfloat(val) -> float | None:
         return None
 
 
-async def fetch_australia_abs(source_db_path: str) -> dict:
+async def fetch_australia_abs(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 ABS SDMX API 拉取澳大利亚畜牧数据并写入源 DB。
 
     Args:

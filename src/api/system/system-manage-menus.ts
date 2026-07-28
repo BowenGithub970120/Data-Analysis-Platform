@@ -8,7 +8,8 @@ import { getUser as getAuthUser } from '@/services/auth/auth-service'
 import { routeModules } from '@/router/modules'
 import {
   getUnifiedButtonPermissionRoleMap,
-  getAllUnifiedButtonPermissionKeys
+  getAllUnifiedButtonPermissionKeys,
+  R_USER_DENY_PATTERNS
 } from '@/config/modules/button-permissions'
 import type { AppRouteRecord } from '@/types/router'
 import type {
@@ -142,7 +143,8 @@ function buildFrontendMenuList(
         roles: route.meta?.roles || [],
         fixedTab: route.meta?.fixedTab || false,
         isAuthButton: route.meta?.isAuthButton || false,
-        authMark: route.meta?.authMark || ''
+        authMark: route.meta?.authMark || '',
+        group: route.meta?.group || ''
       }
     })
 
@@ -317,7 +319,14 @@ export async function syncFrontendRoutePermissions(options?: {
     ? Array.from(buttonPermissionMap.entries()).flatMap(([roleCode, buttonKeys]) => {
         const roleId = roleCodeToId.get(roleCode)
         if (!roleId) return []
-        return Array.from(buttonKeys).map((buttonKey) => ({
+        let filteredKeys = Array.from(buttonKeys)
+        // R_USER 角色过滤掉导出/导入/上传类按钮权限
+        if (roleCode === 'R_USER') {
+          filteredKeys = filteredKeys.filter(
+            (key) => !R_USER_DENY_PATTERNS.some((pattern) => pattern.test(key))
+          )
+        }
+        return filteredKeys.map((buttonKey) => ({
           role_id: roleId,
           button_key: buttonKey
         }))

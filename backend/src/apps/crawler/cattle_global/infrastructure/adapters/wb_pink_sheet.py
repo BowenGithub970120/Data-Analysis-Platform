@@ -80,7 +80,7 @@ CREATE TABLE IF NOT EXISTS wb_pink_sheet (
 # ━━━ 主函数 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
-async def fetch_wb_pink_sheet(source_db_path: str) -> dict[str, int]:
+async def fetch_wb_pink_sheet(source_db_path: str, full_refresh: bool = False) -> dict[str, int]:
     """从 World Bank Pink Sheet 下载 XLSX 并写入源 DB。
 
     Args:

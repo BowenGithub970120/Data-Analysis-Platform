@@ -46,7 +46,7 @@ PASTURE_REGIONS = [
 API_URL = "https://archive-api.open-meteo.com/v1/era5"
 
 
-async def fetch_pasture_weather(source_db_path: str) -> dict:
+async def fetch_pasture_weather(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 Open-Meteo 下载牧区气象数据并写入源 DB。
 
     Args:

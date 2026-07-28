@@ -119,7 +119,7 @@ CREATE TABLE IF NOT EXISTS fas_gats_beef_trade (
 # ━━━ 主函数 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
-async def fetch_fas_gats(source_db_path: str) -> dict[str, int]:
+async def fetch_fas_gats(source_db_path: str, full_refresh: bool = False) -> dict[str, int]:
     """从 USDA FAS GATS 或 UN Comtrade 拉取牛肉贸易数据并写入源 DB。
 
     策略：

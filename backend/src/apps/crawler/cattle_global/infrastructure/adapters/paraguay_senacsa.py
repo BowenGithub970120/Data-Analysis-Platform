@@ -60,7 +60,7 @@ _ISO2_TO_M49: dict[str, int] = {
 }
 
 
-async def fetch_paraguay(source_db_path: str) -> dict[str, int]:
+async def fetch_paraguay(source_db_path: str, full_refresh: bool = False) -> dict[str, int]:
     from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import _load_env
 
     _load_env()

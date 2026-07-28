@@ -24,6 +24,7 @@
           <div class="macro-source-actions">
             <ElUpload
               v-if="store.dataSourceMode === 'upload'"
+              v-auth="'market-analysis:macro-analysis:upload'"
               :auto-upload="false"
               :limit="1"
               accept=".xlsx,.xls"
@@ -35,7 +36,11 @@
               </ElButton>
             </ElUpload>
 
-            <ElButton size="small" @click="handleDownloadTemplate">
+            <ElButton
+              v-auth="'market-analysis:macro-analysis:download'"
+              size="small"
+              @click="handleDownloadTemplate"
+            >
               <i class="ri:download-line" style="margin-right: 4px" />下载模板
             </ElButton>
           </div>
@@ -80,7 +85,9 @@
 
           <!-- 食品子项建模方式 -->
           <div class="macro-param-group" style="margin-top: 16px">
-            <h5 style="margin-bottom: 4px; border-left-color: var(--el-color-warning)">食品子项建模方式</h5>
+            <h5 style="margin-bottom: 4px; border-left-color: var(--el-color-warning)"
+              >食品子项建模方式</h5
+            >
             <ElRadioGroup v-model="store.foodSubMode" size="small" class="mb-3">
               <ElRadio value="sub_synthesis">方案A：子项加权合成</ElRadio>
               <ElRadio value="sub_exog">方案B：子项作为外生变量</ElRadio>
@@ -223,6 +230,7 @@
       <div class="macro-settings-footer">
         <ElButton @click="handleClose">取消</ElButton>
         <ElButton
+          v-auth="'market-analysis:macro-analysis:train'"
           type="primary"
           :loading="store.savingConfig || store.loading"
           @click="handleTrain"

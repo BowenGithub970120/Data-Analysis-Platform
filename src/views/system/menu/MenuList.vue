@@ -78,6 +78,19 @@
         <AuthButton v-ripple type="primary" plain action="add" @click="$emit('addMenu')">
           添加菜单
         </AuthButton>
+        <AuthButton
+          v-ripple
+          type="warning"
+          plain
+          perm="iam:menu:sync"
+          :loading="syncing"
+          @click="$emit('syncButtonPermissions')"
+        >
+          <template #icon>
+            <ArtSvgIcon icon="ri:shield-keyhole-line" />
+          </template>
+          同步按钮权限
+        </AuthButton>
         <ElButton v-ripple @click="$emit('toggleExpand')">
           {{ isExpanded ? '收起' : '展开' }}
         </ElButton>
@@ -259,6 +272,7 @@
     addAuth: [row: AppRouteRecord]
     deleteMenu: [row: AppRouteRecord]
     syncAfterCheck: []
+    syncButtonPermissions: []
   }>()
 
   const tableRef = ref()

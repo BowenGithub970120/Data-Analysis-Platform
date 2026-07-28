@@ -6,10 +6,16 @@
         <div class="hero-one-liner">
           <span>{{ executiveSummary }}</span>
           <div class="hero-action-chips">
-            <button class="settings-trigger" type="button" @click="store.exogDialogVisible = true">
+            <button
+              v-auth="'market-analysis:insight:exog'"
+              class="settings-trigger"
+              type="button"
+              @click="store.exogDialogVisible = true"
+            >
               查看外部变量
             </button>
             <button
+              v-auth="'market-analysis:insight:config'"
               class="settings-trigger"
               type="button"
               @click="store.settingsPanelVisible = true"
@@ -17,6 +23,7 @@
               统一设置
             </button>
             <button
+              v-auth="'market-analysis:insight:version'"
               class="settings-trigger"
               type="button"
               @click="store.versionDialogVisible = true"

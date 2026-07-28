@@ -126,6 +126,12 @@
 
   async function initCrypto() {
     if (cryptoReady) return
+    // 非 Secure Context 下 crypto.subtle 不可用，锁屏功能降级为跳过加密
+    if (!crypto.subtle) {
+      console.warn('[ArtScreenLock] crypto.subtle 不可用（非 Secure Context），锁屏加密已降级')
+      cryptoReady = true
+      return
+    }
     const storageKey = 'art-lock-salt-v2'
     let salt = localStorage.getItem(storageKey)
     if (!salt) {
@@ -154,7 +160,7 @@
    * 旧锁屏密码将失效，用户可通过「回到登录」重新认证。
    */
   async function webEncrypt(plainText: string): Promise<string> {
-    if (!ENCRYPT_KEY.value) throw new Error('Crypto not initialized')
+    if (!crypto.subtle || !ENCRYPT_KEY.value) throw new Error('Crypto not initialized')
     const iv = crypto.getRandomValues(new Uint8Array(16))
     const data = new TextEncoder().encode(plainText)
     const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-CBC', iv }, ENCRYPT_KEY.value, data)
@@ -165,7 +171,7 @@
   }
 
   async function webDecrypt(cipherBase64: string): Promise<string> {
-    if (!ENCRYPT_KEY.value) throw new Error('Crypto not initialized')
+    if (!crypto.subtle || !ENCRYPT_KEY.value) throw new Error('Crypto not initialized')
     const combined = Uint8Array.from(atob(cipherBase64), (c) => c.charCodeAt(0))
     const iv = combined.slice(0, 16)
     const cipherText = combined.slice(16)

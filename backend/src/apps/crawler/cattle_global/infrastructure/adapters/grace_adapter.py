@@ -52,7 +52,7 @@ _GRACE_CSV = os.path.join(
 )
 
 
-async def fetch_grace_tws(source_db_path: str) -> dict:
+async def fetch_grace_tws(source_db_path: str, full_refresh: bool = False) -> dict:
     """从本地 CSV 或模拟数据获取 GRACE TWS 异常并写入源 DB。
 
     Args:

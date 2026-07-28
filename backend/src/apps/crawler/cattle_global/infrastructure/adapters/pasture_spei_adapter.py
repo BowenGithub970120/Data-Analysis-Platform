@@ -39,7 +39,7 @@ REGION_LAT = {
 }
 
 
-async def fetch_pasture_spei(source_db_path: str) -> dict:
+async def fetch_pasture_spei(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 pasture_weather_monthly 计算 SPEI-01 并写入源 DB。
 
     Args:

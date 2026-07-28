@@ -103,7 +103,7 @@ CREATE TABLE IF NOT EXISTS ams_lmr_boxed_beef (
 # ━━━ 主函数 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
-async def fetch_ams_lmr(source_db_path: str) -> dict[str, int]:
+async def fetch_ams_lmr(source_db_path: str, full_refresh: bool = False) -> dict[str, int]:
     """从 USDA AMS LMR API 拉取牛价数据并写入源 DB。
 
     Args:

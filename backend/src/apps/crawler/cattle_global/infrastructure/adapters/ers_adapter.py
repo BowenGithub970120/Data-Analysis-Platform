@@ -58,7 +58,7 @@ ERS_FILES: list[dict[str, str]] = [
 # ━━━ 主函数 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
-async def fetch_ers(source_db_path: str) -> dict[str, int]:
+async def fetch_ers(source_db_path: str, full_refresh: bool = False) -> dict[str, int]:
     """从 USDA ERS 下载 XLSX 数据并写入源 DB 的 mars_* 表。
 
     仅处理 ERS 有数据的表：mars_boxed_beef, mars_feeder_cattle,

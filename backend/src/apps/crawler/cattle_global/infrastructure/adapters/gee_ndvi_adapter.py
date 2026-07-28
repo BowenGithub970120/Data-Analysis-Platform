@@ -52,7 +52,7 @@ def _ensure_cache_dir() -> str:
     return CACHE_DIR
 
 
-async def fetch_gee_ndvi(source_db_path: str) -> dict:
+async def fetch_gee_ndvi(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 NASA POWER API 获取植被代理数据（GWETPROF 土壤湿度 + 蒸散发）
     并写入源 DB。
 

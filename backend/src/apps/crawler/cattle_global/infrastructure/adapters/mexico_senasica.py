@@ -73,7 +73,7 @@ _ISO2_TO_M49: dict[str, int] = {
 _MEXICO_EXPORT_PARTNERS: list[str] = ["USA", "JPN", "KOR", "CHN", "CAN"]
 
 
-async def fetch_mexico(source_db_path: str) -> dict[str, int]:
+async def fetch_mexico(source_db_path: str, full_refresh: bool = False) -> dict[str, int]:
     """从墨西哥公开数据源拉取牛产业数据。
 
     策略:

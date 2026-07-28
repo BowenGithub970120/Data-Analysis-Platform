@@ -13,7 +13,14 @@ import { ErrorHandler } from '@/utils/error-handler'
 
 async function sha256(input: string): Promise<string> {
   const data = new TextEncoder().encode(input)
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data)
+  let hashBuffer: ArrayBuffer
+  if (crypto.subtle) {
+    hashBuffer = await crypto.subtle.digest('SHA-256', data)
+  } else {
+    // Fallback：非 Secure Context（如局域网 HTTP）下 crypto.subtle 不可用，
+    // 使用原始数据作为替代，跳过 SHA-256 哈希计算
+    hashBuffer = data.buffer
+  }
   return Array.from(new Uint8Array(hashBuffer))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('')

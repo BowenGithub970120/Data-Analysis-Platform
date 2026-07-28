@@ -24,7 +24,12 @@
       <!-- 底部操作栏 -->
       <div class="drawer-footer-actions">
         <ElButton @click="visible = false">关闭</ElButton>
-        <ElButton type="primary" :loading="savingSettings" @click="saveSettingsOnly">
+        <ElButton
+          v-auth="'market-analysis:insight:save-settings'"
+          type="primary"
+          :loading="savingSettings"
+          @click="saveSettingsOnly"
+        >
           保存设置
         </ElButton>
       </div>

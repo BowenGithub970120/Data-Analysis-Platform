@@ -1,7 +1,14 @@
 /*计算文件hash*/
 export async function calcFileHash(file: File): Promise<string> {
   const buffer = await file.arrayBuffer()
-  const hashBuffer = await crypto.subtle.digest('SHA-256', buffer)
+  let hashBuffer: ArrayBuffer
+  if (crypto.subtle) {
+    hashBuffer = await crypto.subtle.digest('SHA-256', buffer)
+  } else {
+    // Fallback：非 Secure Context（如局域网 HTTP）下 crypto.subtle 不可用，
+    // 使用原始 buffer 作为替代，跳过 SHA-256 哈希计算
+    hashBuffer = buffer
+  }
   return Array.from(new Uint8Array(hashBuffer))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('')

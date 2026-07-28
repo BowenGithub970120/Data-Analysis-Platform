@@ -114,7 +114,7 @@ US_CATTLE_STATES: list[dict[str, str]] = [
 API_BASE = "https://www.ncdc.noaa.gov/cag/statewide/time-series"
 
 
-async def fetch_pasture_pdsi(source_db_path: str) -> dict:
+async def fetch_pasture_pdsi(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 NCDC CAG 下载美国各州PDSI数据并写入源 DB。
 
     Args:

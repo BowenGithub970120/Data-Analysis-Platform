@@ -3,7 +3,14 @@
     <ChartTableCard :option="chartOption ?? {}" :height="300" />
 
     <div class="cme-chart-actions">
-      <ElButton size="small" text type="primary" title="设置" @click="settingsVisible = true">
+      <ElButton
+        v-auth="'market-analysis:macro-analysis:config'"
+        size="small"
+        text
+        type="primary"
+        title="设置"
+        @click="settingsVisible = true"
+      >
         <ElIcon :size="14"><Setting /></ElIcon>
       </ElButton>
     </div>
@@ -29,6 +36,7 @@
             >一键刷新数据</ElButton
           >
           <ElUpload
+            v-auth="'market-analysis:macro-analysis:upload'"
             :auto-upload="false"
             :show-file-list="false"
             accept=".xlsx,.xls"

@@ -509,6 +509,29 @@ export function useMenuData() {
     }
   }
 
+  /**
+   * 同步按钮权限：将前端按钮权限码写入 Supabase，并自动过滤 R_USER 敏感权限
+   */
+  const handleSyncButtonPermissions = async (): Promise<void> => {
+    try {
+      syncing.value = true
+      const { error } = await syncFrontendRoutePermissions({
+        replace: true,
+        syncRolePermissions: false,
+        syncButtonPermissions: true
+      })
+      if (error) {
+        throw error
+      }
+      ElMessage.success('按钮权限同步成功！R_USER 角色的敏感权限已被自动过滤')
+    } catch (error) {
+      console.error('按钮权限同步失败:', error)
+      ElMessage.error('按钮权限同步失败，请确认 Supabase 连接正常')
+    } finally {
+      syncing.value = false
+    }
+  }
+
   return {
     // State
     loading,
@@ -534,6 +557,7 @@ export function useMenuData() {
     handleLoadFromDatabase,
     handleCheckAndSync,
     handleSyncAfterCheck,
+    handleSyncButtonPermissions,
     handleSubmit,
     handleDeleteMenu,
     handleReset,

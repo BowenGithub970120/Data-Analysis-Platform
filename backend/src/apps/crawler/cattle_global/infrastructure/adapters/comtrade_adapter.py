@@ -321,7 +321,7 @@ PARTNER_CN = {
 }
 
 
-async def fetch_comtrade(source_db_path: str) -> dict:
+async def fetch_comtrade(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 UN Comtrade API 拉取巴西+EU27 贸易数据并写入源 DB。
 
     Args:

@@ -82,7 +82,7 @@ CREATE TABLE IF NOT EXISTS imf_weo (
 # ━━━ 主函数 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
-async def fetch_imf_weo(source_db_path: str) -> dict[str, int]:
+async def fetch_imf_weo(source_db_path: str, full_refresh: bool = False) -> dict[str, int]:
     """从 IMF WEO API 拉取宏观指标数据并写入源 DB。
 
     Args:

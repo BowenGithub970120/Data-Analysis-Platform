@@ -79,6 +79,8 @@ export default ({ mode }: { mode: string }) => {
     },
 
     // ── 3. /api/* 复杂 rewrite ──
+    // /api/articles 必须在 /api/beef 前，否则 /api/beef/articles 会被 /api/beef 先匹配
+    // 导致缺少尾部斜杠 → FastAPI 307 → CORS
     '/api/articles': {
       target: pythonApiTarget,
       changeOrigin: true,
@@ -88,8 +90,32 @@ export default ({ mode }: { mode: string }) => {
         const qi = p.indexOf('?')
         const raw = qi >= 0 ? p.slice(0, qi) : p
         const qs = qi >= 0 ? p.slice(qi) : ''
-        const base = raw.replace(/^\/api\/articles/, '/api/v1/beef/articles')
-        return qs ? `${base}/?${qs.slice(1)}` : base
+        let base = raw.replace(/^\/api\/articles/, '/api/v1/beef/articles')
+        // 确保以 / 结尾（FastAPI router 要求），且避免出现 /api/v1/?
+        if (!base.endsWith('/')) base += '/'
+        return qs ? `${base}?${qs.slice(1)}` : base
+      }
+    },
+    // /api/beef 域（cifer-monitor、meat-import、filter、wechat 等）
+    // 放在 /api/articles 之后，避免抢走 /api/beef/articles 的匹配
+    // 尾部斜杠策略：只对"根路径"（路径末尾为 router prefix 本身）加斜杠
+    // 例如 /api/beef/articles?page=1 → 需要斜杠（router @get("/") 要求）
+    // 但 /api/beef/articles/filter-options → 不需要（@get("/filter-options") 要求无斜杠）
+    '/api/beef': {
+      target: pythonApiTarget,
+      changeOrigin: true,
+      rewrite: (p: string) => {
+        const qi = p.indexOf('?')
+        const raw = qi >= 0 ? p.slice(0, qi) : p
+        const qs = qi >= 0 ? p.slice(qi) : ''
+        let base = raw.replace(/^\/api\/beef/, '/api/v1/beef')
+        // 路径以 router prefix 本身结尾（如 /api/v1/beef/articles、/api/v1/beef/cifer-monitor）
+        // 说明是 @get("/") 根路由，需要尾部斜杠
+        // 否则是子路由（如 filter-options），不需要斜杠
+        if (!base.endsWith('/') && !raw.match(/\/api\/beef\/[^/]+\/[^/]+$/)) {
+          base += '/'
+        }
+        return qs ? `${base}?${qs.slice(1)}` : base
       }
     },
     '/api/backtrader': {
@@ -121,7 +147,17 @@ export default ({ mode }: { mode: string }) => {
     '/api': {
       target: pythonApiTarget,
       changeOrigin: true,
-      rewrite: (p: string) => p.replace(/^\/api\//, '/api/v1/')
+      // FastAPI router 要求尾部斜杠，不加会 302 重定向导致 CORS
+      // 在 proxy 层直接补齐尾部斜杠，避免浏览器直连后端
+      rewrite: (p: string) => {
+        const qi = p.indexOf('?')
+        const raw = qi >= 0 ? p.slice(0, qi) : p
+        const qs = qi >= 0 ? p.slice(qi) : ''
+        let base = raw.replace(/^\/api\//, '/api/v1/')
+        // 确保以 / 结尾（FastAPI router 要求），且避免出现 /api/v1/?
+        if (!base.endsWith('/')) base += '/'
+        return qs ? `${base}?${qs.slice(1)}` : base
+      }
     }
   }
 
@@ -167,6 +203,15 @@ export default ({ mode }: { mode: string }) => {
           './src/router/index.ts',
           './src/store/index.ts'
         ]
+      }
+    },
+    // ── vite preview 代理配置（pnpm run serve）────────────────────────────
+    // 复用 dev server 的代理规则，确保 preview 模式下 /api/* 请求也能转发到后端
+    preview: {
+      port: 8200,
+      host: true,
+      proxy: {
+        ...pythonProxy
       }
     },
     // 路径别名

@@ -49,6 +49,7 @@
         </span>
       </div>
       <ElButton
+        v-auth="'market-analysis:macro-analysis:config'"
         class="panel-config-btn"
         size="small"
         type="primary"

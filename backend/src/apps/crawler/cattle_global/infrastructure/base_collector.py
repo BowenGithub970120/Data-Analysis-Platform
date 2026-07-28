@@ -148,9 +148,11 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         )
 
         # 阶段 1：从外部拉取数据 → 写入源 DB（600s 超时保护）
+        # 注意：不向 _fetch_external 传递 stop_event，因为子类签名不统一。
+        # stop_event 仍传给 _collect_table 用于优雅中断。
         try:
             external_result = await asyncio.wait_for(
-                self._fetch_external(full_refresh=full_refresh, stop_event=stop_event),
+                self._fetch_external(full_refresh=full_refresh),
                 timeout=600.0,
             )
         except asyncio.TimeoutError:

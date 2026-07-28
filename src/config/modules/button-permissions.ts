@@ -216,6 +216,22 @@ const AUTH_MARK_META: Record<
     extraActions: {
       operation: { label: '操作列', icon: 'ri:menu-line' }
     }
+  },
+  'market-analysis:macro-analysis': {
+    extraActions: {
+      config: { label: '参数配置', icon: 'ri:settings-3-line' },
+      upload: { label: '上传Excel', icon: 'ri:upload-line' },
+      download: { label: '下载模板', icon: 'ri:download-line' },
+      train: { label: '训练模型', icon: 'ri:play-circle-line' }
+    }
+  },
+  'market-analysis:insight': {
+    extraActions: {
+      config: { label: '统一设置', icon: 'ri:settings-3-line' },
+      'save-settings': { label: '保存设置', icon: 'ri:save-line' },
+      exog: { label: '外部变量', icon: 'ri:eye-line' },
+      version: { label: '版本管理', icon: 'ri:git-commit-line' }
+    }
   }
 }
 
@@ -928,6 +944,22 @@ const BUTTON_PERMISSION_ROLE_MAPPINGS: UnifiedButtonPermissionRoleMapping[] = [
   { moduleKey: 'quant-analysis', roles: ['R_SUPER', 'R_ADMIN'] }
 ]
 
+/**
+ * R_USER 角色禁止获得的按钮权限码匹配模式。
+ * 匹配包含 :export、:import、:upload 的权限码，确保普通用户无法获得导出/导入/上传类按钮权限。
+ */
+export const R_USER_DENY_PATTERNS: RegExp[] = [
+  /:export/,
+  /:import/,
+  /:upload/,
+  /:download/,
+  /:train/,
+  /:config/,
+  /:save-settings/,
+  /:exog/,
+  /:version/
+]
+
 function inferRolesFromRoutePath(pathKey: string): string[] {
   const normalizedKey = pathKey.replace(/^\//, '')
 
@@ -1227,6 +1259,19 @@ export function getUnifiedButtonPermissionRoleMap(): Map<string, Set<string>> {
       })
     })
   })
+
+  // 对 R_USER 角色过滤掉禁止的权限码（导出/导入/上传）
+  const rUserPermissions = roleMap.get('R_USER')
+  if (rUserPermissions) {
+    const filtered = new Set<string>()
+    for (const perm of rUserPermissions) {
+      const isDenied = R_USER_DENY_PATTERNS.some((pattern) => pattern.test(perm))
+      if (!isDenied) {
+        filtered.add(perm)
+      }
+    }
+    roleMap.set('R_USER', filtered)
+  }
 
   return roleMap
 }

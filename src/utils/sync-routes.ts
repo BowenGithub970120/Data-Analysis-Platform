@@ -101,7 +101,8 @@ export function routesToMenuList(
         isIframe: route.meta?.isIframe || false,
         link: route.meta?.link || '',
         roles: route.meta?.roles || [],
-        fixedTab: route.meta?.fixedTab || false
+        fixedTab: route.meta?.fixedTab || false,
+        group: route.meta?.group || ''
       }
     }
 
