@@ -1199,7 +1199,56 @@ function mergeButtonPermissionModules(
 }
 
 function getMergedButtonPermissionConfig(): UnifiedButtonPermissionModule[] {
-  return mergeButtonPermissionModules(buildAutoButtonPermissionModules(), BUTTON_PERMISSION_CONFIG)
+  const merged = mergeButtonPermissionModules(
+    buildAutoButtonPermissionModules(),
+    BUTTON_PERMISSION_CONFIG
+  )
+
+  // 注入 AUTH_MARK_META 中声明的 extraActions，确保 view-config 等特殊按钮
+  // 不会被 buildAutoButtonPermissionModules（仅从路由 meta.authActions 推导）遗漏
+  for (const [authMark, meta] of Object.entries(AUTH_MARK_META)) {
+    if (!meta.extraActions) continue
+
+    const segments = authMark.split(':')
+    const moduleKey = segments.length >= 2 ? segments.slice(0, 2).join(':') : segments[0]
+    const groupKey = authMark
+
+    // 查找或创建目标 module
+    let module = merged.find((m) => m.key === moduleKey)
+    if (!module) {
+      module = {
+        key: moduleKey,
+        label: inferDisplayLabel(moduleKey, moduleKey),
+        groups: []
+      }
+      merged.push(module)
+    }
+
+    // 查找或创建目标 group
+    let group = module.groups.find((g) => g.key === groupKey)
+    if (!group) {
+      group = {
+        key: groupKey,
+        label: inferDisplayLabel(groupKey, groupKey),
+        buttons: []
+      }
+      module.groups.push(group)
+    }
+
+    // 将 extraActions 作为 button items 注入（已存在的不重复添加）
+    for (const [actionKey, actionMeta] of Object.entries(meta.extraActions)) {
+      const buttonKey = `${authMark}:${actionKey}`
+      if (!group.buttons.some((b) => b.key === buttonKey)) {
+        group.buttons.push({
+          key: buttonKey,
+          label: actionMeta.label,
+          icon: actionMeta.icon
+        })
+      }
+    }
+  }
+
+  return merged
 }
 
 export function getAutoDiscoveredButtonPermissions(): string[] {
