@@ -955,7 +955,7 @@ export const R_USER_DENY_PATTERNS: RegExp[] = [
   /:upload/,
   /:download/,
   /:train/,
-  /:config/,
+  /:config$/,
   /:save-settings/,
   /:exog/,
   /:version/
