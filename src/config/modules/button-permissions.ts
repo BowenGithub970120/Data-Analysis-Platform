@@ -939,7 +939,7 @@ const BUTTON_PERMISSION_ROLE_MAPPINGS: UnifiedButtonPermissionRoleMapping[] = [
   { moduleKey: 'system', roles: ['R_SUPER', 'R_ADMIN'] },
   { moduleKey: 'data', roles: ['R_SUPER', 'R_ADMIN'] },
   { moduleKey: 'monitor', roles: ['R_SUPER', 'R_ADMIN'] },
-  { moduleKey: 'market-analysis', roles: ['R_SUPER', 'R_ADMIN'] },
+  { moduleKey: 'market-analysis', roles: ['R_SUPER', 'R_ADMIN', 'R_USER'] },
   { moduleKey: 'business-analysis', roles: ['R_SUPER', 'R_ADMIN'] },
   { moduleKey: 'customer-analysis', roles: ['R_SUPER', 'R_ADMIN'] },
   { moduleKey: 'quant-analysis', roles: ['R_SUPER', 'R_ADMIN'] }
