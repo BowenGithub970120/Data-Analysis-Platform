@@ -1069,7 +1069,14 @@ class BeefToChinaCrawler:
             self._log(f'      [DEBUG-TAB-{i}] 文本="{txt}"')
             if txt == name:
                 driver.execute_script("arguments[0].click();", t)
-                self.human.sleep(2.0)  # 等待tab切换完成，避免连续操作触发反爬
+                # 等待数据表格重新渲染（最大15秒，历史数据加载慢）
+                try:
+                    WebDriverWait(driver, 15).until(
+                        EC.presence_of_element_located((By.CSS_SELECTOR, "div.table-item"))
+                    )
+                    self.human.sleep(0.5)  # 额外缓冲，确保数据完全渲染
+                except Exception:
+                    self._log(f"[WARN] Tab {name} 切换后数据表格未出现（15s超时）")
                 self._log(f"Tab {name} 切换完成")
                 return True
         self._log("Operation completed.")  # encoding fix
@@ -1104,8 +1111,14 @@ class BeefToChinaCrawler:
             self._log("Operation completed.")  # encoding fix
             return False
         driver.execute_script("arguments[0].click();", matched[0])
-        self._log("Operation completed.")  # encoding fix
-        self.human.sleep(3)  # 增加等待时间,确保数据重新加载
+        # 等待数据表格重新渲染（最大15秒），而非固定sleep(3)
+        try:
+            WebDriverWait(driver, 15).until(
+                EC.presence_of_element_located((By.CSS_SELECTOR, "div.table-item"))
+            )
+            self.human.sleep(0.5)  # 额外缓冲
+        except Exception:
+            self._log(f"[WARN] 饲养方式 {feeding} 切换后数据表格未出现（15s超时）")
         self._log(f"饲养方式 {feeding} 切换完成")
         return True
 
@@ -1463,6 +1476,14 @@ class BeefToChinaCrawler:
                     self.human.sleep(3)
                     if "login" not in driver.current_url.lower():
                         self._log("[AUTH] Cookie重新注入成功")
+                        # 等待数据页表格渲染（避免后续操作遇到未就绪DOM）
+                        try:
+                            WebDriverWait(driver, 15).until(
+                                EC.presence_of_element_located((By.CSS_SELECTOR, "div.table-item"))
+                            )
+                            self._log("[AUTH] 数据表格已就绪")
+                        except Exception:
+                            self._log("[AUTH] 数据表格渲染超时（15s），继续尝试")
                         return True
             self._log("[AUTH] Cookie重新注入失败")
             return False
@@ -1518,6 +1539,15 @@ class BeefToChinaCrawler:
                 if not self._ensure_logged_in(driver):
                     self._log("[FAIL] Cookie认证失效且无法恢复，终止爬取")
                     return self.get_stats()
+
+            # 确保数据页表格已渲染（历史数据可能加载较慢）
+            try:
+                WebDriverWait(driver, 15).until(
+                    EC.presence_of_element_located((By.CSS_SELECTOR, "div.table-item"))
+                )
+                self._log("[OK] 数据表格已渲染，开始爬取")
+            except Exception:
+                self._log("[WARN] 数据表格渲染超时（15s），尝试继续")
 
             all_records: list[dict] = []
             for date in dates:
@@ -1629,7 +1659,20 @@ class BeefToChinaCrawler:
                     except Exception as reset_err:
                         self._log(f"[WARN] 切回现货-草饲失败: {reset_err}，刷新页面恢复")
                         driver.get(self.DATA_URL)
-                        self.human.sleep(2.0)
+                        # 等待页面完全加载后再继续
+                        try:
+                            WebDriverWait(driver, 15).until(
+                                EC.presence_of_element_located((By.CSS_SELECTOR, "div.table-item"))
+                            )
+                            self.human.sleep(1.0)
+                            # 确保登录态还在
+                            if self._ensure_logged_in(driver):
+                                self._log("  页面恢复成功，登录态正常")
+                            else:
+                                self._log("[FAIL] 页面恢复后登录态丢失，终止爬取")
+                                return self.get_stats()
+                        except Exception:
+                            self._log("[WARN] 刷新后页面加载超时，尝试继续下一天")
 
                 except Exception as e:
                     self._log(f"[ERROR] 日期 {date} 爬取异常: {e}")
