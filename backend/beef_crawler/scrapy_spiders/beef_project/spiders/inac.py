@@ -316,6 +316,9 @@ class InacScrapySpider(BeefBaseMixin, scrapy.Spider):
         if not summary:
             summary = "INAC 乌拉圭肉类市场资讯，详情请点击原文。"
 
+        if not self._is_within_date_range(pub_time):
+            return
+
         item = ArticleItem(
             title=title,
             url=response.url,

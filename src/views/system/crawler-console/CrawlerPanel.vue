@@ -59,6 +59,24 @@
           </div>
         </div>
 
+        <!-- 日期范围选择器（独立于设置弹窗） -->
+        <div class="mb-3">
+          <el-date-picker
+            v-model="crawlDateRange"
+            type="daterange"
+            range-separator="至"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            value-format="YYYY-MM-DD"
+            size="small"
+            :clearable="true"
+            class="w-full"
+          />
+          <div class="text-xs text-text-muted mt-1"
+            >留空则爬取最新资讯；选择范围后仅收录该时段文章</div
+          >
+        </div>
+
         <div class="flex gap-2 mb-3">
           <button
             v-if="store.crawlStatus.running"
@@ -210,6 +228,7 @@
   const settingsVisible = ref(false)
   const detailProgressRef = ref<HTMLElement | null>(null)
   const autoOpenedDetail = ref(false)
+  const crawlDateRange = ref<string[] | null>(null)
 
   // ========= 轮询（先调用，拿到 spiderTimers / initWaitSeconds refs） =========
   async function onPollTick() {
@@ -349,7 +368,12 @@
       return
     }
 
-    const res = (await store.triggerCrawl()) as CrawlActionResult
+    const params: Record<string, unknown> = {}
+    if (crawlDateRange.value?.length === 2) {
+      params.start_date = crawlDateRange.value[0]
+      params.end_date = crawlDateRange.value[1]
+    }
+    const res = (await store.triggerCrawl(params)) as CrawlActionResult
     if (res.code === 200) {
       if (res.data?.triggered) {
         ElMessage.success('爬取任务已启动')

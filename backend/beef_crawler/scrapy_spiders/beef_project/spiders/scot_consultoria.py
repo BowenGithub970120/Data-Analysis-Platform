@@ -314,6 +314,9 @@ class ScotConsultoriaScrapySpider(BeefBaseMixin, scrapy.Spider):
                     # 只有相对时间
                     pub_time = _parse_relative_time(time_text)
 
+                if not self._is_within_date_range(pub_time):
+                    continue
+
                 # 创建新闻项
                 item_data = ArticleItem(
                     title=title,

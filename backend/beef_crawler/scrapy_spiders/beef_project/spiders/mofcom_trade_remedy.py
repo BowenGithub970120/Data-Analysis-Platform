@@ -209,6 +209,9 @@ class MofcomTradeRemedySpider(BeefBaseMixin, scrapy.Spider):
         if not summary:
             summary = "商务部贸易救济调查相关资讯，详情请点击原文。"
 
+        if not self._is_within_date_range(publish_time):
+            return
+
         yield ArticleItem(
             title=title,
             url=response.url,

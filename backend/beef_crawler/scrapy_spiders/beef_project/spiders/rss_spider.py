@@ -510,6 +510,23 @@ class RssBeefSpider(scrapy.Spider):
         self._completed_sources: int = 0
         # 跟踪每个源是否有待处理的翻页请求
         self._pending_pages: dict[str, bool] = {}
+        # 日期范围过滤（由调度器子进程注入）
+        self._start_date: str = ""
+        self._end_date: str = ""
+
+    def _is_within_date_range(self, pub_date: str) -> bool:
+        """判断文章日期是否在设定的日期范围内（与 BeefBaseMixin 同逻辑）。"""
+        _start = self._start_date or ""
+        _end = self._end_date or ""
+        if not _start and not _end:
+            return True
+        if not pub_date:
+            return False
+        if _start and pub_date < _start:
+            return False
+        if _end and pub_date > _end:
+            return False
+        return True
 
     def _get_source_max_items(self, cfg: dict) -> int:
         """
@@ -653,6 +670,11 @@ class RssBeefSpider(scrapy.Spider):
                         logger.debug(f"[{src_name}] 排除非详情页链接: {url}")
                         continue
 
+                    # 日期范围过滤
+                    if not self._is_within_date_range(pub_time):
+                        logger.debug(f"[{src_name}] 日期 {pub_time!r} 不在范围内，跳过")
+                        continue
+
                     self._counts[src_name] += 1
                     found += 1
 
@@ -764,8 +786,8 @@ class RssBeefSpider(scrapy.Spider):
                     if date_el:
                         raw = date_el.get("datetime", "") or date_el.get_text(strip=True)
                         pub_time = RssBeefSpider._parse_date(raw)
-                    if not pub_time:
-                        pub_time = datetime.now().strftime("%Y-%m-%d")
+                    # 不 fallback 为今天 — 由 _is_within_date_range() 统一处理空日期：
+                    # 有日期范围时跳过，无日期范围时通过
 
                 except Exception as e:
                     logger.warning(f"[rss_beef] {src_name}: 处理卡片异常: {e}")
@@ -774,6 +796,11 @@ class RssBeefSpider(scrapy.Spider):
                 # 摘要
                 summ_el = card.select_one(cfg.get("summary_sel", "p"))
                 summary = summ_el.get_text(strip=True)[:300] if summ_el else ""
+
+                # 日期范围过滤
+                if not self._is_within_date_range(pub_time):
+                    logger.debug(f"[{src_name}] 日期 {pub_time!r} 不在范围内，跳过")
+                    continue
 
                 self._counts[src_name] += 1
                 found += 1
@@ -882,6 +909,10 @@ class RssBeefSpider(scrapy.Spider):
                 if len(text) > 50:
                     summary = text[:400]
                     break
+
+        # 日期范围过滤（pub_time 在 fetch_detail 入口已解析，见 parse_feed）
+        if not self._is_within_date_range(pub_time):
+            return
 
         item = self._make_item(cfg, title, response.url, pub_time, summary or summary_fallback)
         yield item

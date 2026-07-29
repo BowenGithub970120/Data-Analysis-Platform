@@ -172,6 +172,9 @@ class LaNacionScrapySpider(BeefBaseMixin, scrapy.Spider):
         if not summary:
             summary = "La Nación campo 农业资讯，详情请点击原文。"
 
+        if not self._is_within_date_range(pub_time):
+            return
+
         yield ArticleItem(
             title=title,
             url=response.url,

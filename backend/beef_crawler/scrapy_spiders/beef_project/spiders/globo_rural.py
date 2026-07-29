@@ -211,6 +211,9 @@ class GloboRuralScrapySpider(BeefBaseMixin, scrapy.Spider):
             summary_el = card.select_one("p, span[class*='summary'], div[class*='summary']")
             summary_pt = summary_el.get_text(strip=True)[:200] if summary_el else ""
 
+            if not self._is_within_date_range(pub_time):
+                continue
+
             item = ArticleItem(
                 title=title,
                 url=url,

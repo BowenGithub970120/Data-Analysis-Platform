@@ -167,6 +167,8 @@ class PfscAnalysisReportSpider(BeefBaseMixin, scrapy.Spider):
                 continue
 
             self._seen_urls.add(item["url"])
+            if not self._is_within_date_range(item["publish_time"]):
+                continue
             self._counts[key] += 1
             added += 1
             yield item

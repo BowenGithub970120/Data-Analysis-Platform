@@ -82,6 +82,8 @@ class BlsScrapySpider(scrapy.Spider):
         super().__init__(*args, **kwargs)
         from beef_crawler.proxy_config import get_proxy_for_spider
 
+        self._start_date = kwargs.get("start_date", "")
+        self._end_date = kwargs.get("end_date", "")
         proxy = get_proxy_for_spider(self.name)
         self._proxy_url = proxy.get("https") or proxy.get("http") if proxy else None
 
@@ -234,7 +236,21 @@ class BlsScrapySpider(scrapy.Spider):
             pass
         # summary 是纯英文，交给 TranslatePipeline 统一处理
         item["_needs_translate"] = True
+        if not self._is_within_date_range(pub_time):
+            return
         yield item
+
+    def _is_within_date_range(self, pub_date: str) -> bool:
+        """日期范围过滤。有范围时未知日期跳过；无范围时全通过。"""
+        if not self._start_date and not self._end_date:
+            return True
+        if not pub_date:
+            return False
+        if self._start_date and pub_date < self._start_date:
+            return False
+        if self._end_date and pub_date > self._end_date:
+            return False
+        return True
 
     @staticmethod
     def _parse_bls_date(raw: str) -> str:

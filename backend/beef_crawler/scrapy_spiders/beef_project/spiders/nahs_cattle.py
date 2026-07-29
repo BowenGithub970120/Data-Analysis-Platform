@@ -138,6 +138,9 @@ class NahsCattleScrapySpider(BeefBaseMixin, scrapy.Spider):
                 if dm2:
                     publish_time = f"{dm2.group(1)}-{dm2.group(2)}-{dm2.group(3)}"
 
+            if not self._is_within_date_range(publish_time):
+                continue
+
             item = ArticleItem(
                 title=title,
                 url=full_url,

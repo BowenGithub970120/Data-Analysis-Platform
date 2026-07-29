@@ -136,3 +136,29 @@ class BeefBaseMixin:
             logger.info(f"[{self.name}] 爬取状态已保存: 最新日期={last_date}, 新文章={new_count}")
         except Exception as e:
             logger.warning(f"[{self.name}] 保存爬取状态失败: {e}")
+
+    # ── _is_within_date_range ─────────────────────────────────────
+
+    def _is_within_date_range(self, pub_date: str) -> bool:
+        """判断文章日期是否在设定的日期范围内。
+
+        规则:
+        - start_date 和 end_date 都为空 → 全部通过（默认行为，向下兼容）
+        - pub_date 为空（解析失败）且无日期限制 → 通过
+        - pub_date 为空（解析失败）且有日期限制 → 拒绝（保守策略）
+        - pub_date 在 [start_date, end_date] 范围内 → 通过
+        - 否则 → 拒绝
+
+        子类无需覆盖此方法，只需在 yield 前调用即可。
+        """
+        _start = getattr(self, "_start_date", "") or ""
+        _end = getattr(self, "_end_date", "") or ""
+        if not _start and not _end:
+            return True  # 无日期限制，全部通过
+        if not pub_date:
+            return False  # 有日期限制但日期未知，保守拒绝
+        if _start and pub_date < _start:
+            return False
+        if _end and pub_date > _end:
+            return False
+        return True

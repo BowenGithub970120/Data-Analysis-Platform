@@ -114,6 +114,8 @@ class InfobaeScrapySpider(BeefBaseMixin, scrapy.Spider):
                         pub_time = f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
 
                     if title and self._is_relevant(title + " " + response.url):
+                        if not self._is_within_date_range(pub_time):
+                            return
                         summary = description or article_body[:300]
                         if len(summary) > 300:
                             summary = summary[:300] + "……"
@@ -155,6 +157,9 @@ class InfobaeScrapySpider(BeefBaseMixin, scrapy.Spider):
                 summary = text[:300]
         if not summary:
             summary = "Infobae campo 农业资讯，详情请点击原文。"
+
+        if not self._is_within_date_range(pub_time):
+            return
 
         yield ArticleItem(
             title=title,

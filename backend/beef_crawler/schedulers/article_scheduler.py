@@ -138,6 +138,8 @@ SPIDER_CLASS_PATH = {spider_class_path}
 GLOBAL_LIMIT = {global_limit}
 PER_SPIDER_LIMITS = {per_spider_limits}
 SPIDER_TIMEOUT = {spider_timeout}
+START_DATE = {start_date}
+END_DATE = {end_date}
 
 try:
     from scrapy.crawler import CrawlerProcess
@@ -169,6 +171,8 @@ try:
     def _on_spider_opened(spider):
         spider._per_spider_limits = PER_SPIDER_LIMITS
         spider._global_limit = GLOBAL_LIMIT
+        spider._start_date = START_DATE
+        spider._end_date = END_DATE
         update_crawl_progress_start_spider(SPIDER_NAME)
         logger.info("[SingleSpider] spider_opened: %s" % SPIDER_NAME)
         try:
@@ -214,7 +218,7 @@ try:
     crawler.signals.connect(_on_spider_closed, signal=spider_closed)
     crawler.signals.connect(_on_item_scraped, signal=item_scraped)
 
-    process.crawl(crawler, custom_settings={{"CLOSESPIDER_TIMEOUT": SPIDER_TIMEOUT}})
+    process.crawl(crawler, custom_settings={{"CLOSESPIDER_TIMEOUT": SPIDER_TIMEOUT}}, start_date=START_DATE, end_date=END_DATE)
     process.start(stop_after_crawl=True)
     logger.info(json.dumps(result, ensure_ascii=False))
 
@@ -267,6 +271,8 @@ def _run_single_spider_subprocess(
     per_spider_limits: dict,
     spider_timeout: int,
     overall_timeout: int,
+    start_date: str = "",
+    end_date: str = "",
 ) -> dict:
     import tempfile
     import time as _time_module
@@ -293,6 +299,8 @@ def _run_single_spider_subprocess(
         global_limit=global_limit,
         per_spider_limits=json.dumps(per_spider_limits, ensure_ascii=False),
         spider_timeout=spider_timeout,
+        start_date=json.dumps(start_date, ensure_ascii=False),
+        end_date=json.dumps(end_date, ensure_ascii=False),
     )
 
     with tempfile.NamedTemporaryFile(
@@ -383,7 +391,7 @@ def _run_single_spider_subprocess(
             os.unlink(tmp_path)
 
 
-def _run_scrapy_subprocess(timeout: int = 1200) -> dict:
+def _run_scrapy_subprocess(timeout: int = 1200, start_date: str = "", end_date: str = "") -> dict:
     import time as _time_module
 
     from beef_crawler import database as db
@@ -433,6 +441,8 @@ def _run_scrapy_subprocess(timeout: int = 1200) -> dict:
             per_spider_limits=per_spider_limits,
             spider_timeout=spider_timeout,
             overall_timeout=overall_timeout,
+            start_date=start_date,
+            end_date=end_date,
         )
         results[spider_name] = result
         total_new += int(result.get("items", 0) or 0)
@@ -479,8 +489,13 @@ def _run_scrapy_subprocess(timeout: int = 1200) -> dict:
 # ── 手动触发（HTTP API 调用）─────────────────────────────────────────
 
 
-def trigger_manual():
-    """异步触发爬取，立即返回"""
+def trigger_manual(start_date: str = "", end_date: str = ""):
+    """异步触发爬取，立即返回。
+
+    Args:
+        start_date: 开始日期 (YYYY-MM-DD)，空字符串表示不限制
+        end_date: 结束日期 (YYYY-MM-DD)，空字符串表示不限制
+    """
     global _last_trigger_time
     import time
 
@@ -518,7 +533,7 @@ def trigger_manual():
 
         try:
             db.init_crawl_progress(ARTICLE_SPIDER_NAMES)
-            result = _run_scrapy_subprocess(timeout=1200)
+            result = _run_scrapy_subprocess(timeout=1200, start_date=start_date, end_date=end_date)
 
             ended_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             detail = result.get("detail", {})

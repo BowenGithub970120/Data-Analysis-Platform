@@ -158,11 +158,25 @@ async def update_spider_schedule(spider_name: str, request: Request):
 
 
 @router.post("/crawl")
-def trigger_article_crawl():
-    """手动触发资讯爬虫 — 启动全部文章 spider（USDA/MLA/微信...）"""
+async def trigger_article_crawl(request: Request = None):
+    """手动触发资讯爬虫 — 启动全部文章 spider（USDA/MLA/微信...）
+
+    可选参数（JSON body）:
+        start_date: 开始日期 (YYYY-MM-DD)
+        end_date: 结束日期 (YYYY-MM-DD)
+    """
     from beef_crawler.schedulers import article_scheduler as sched
 
-    result = sched.trigger_manual()
+    body = {}
+    if request:
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+    start_date = str(body.get("start_date", "")).strip()
+    end_date = str(body.get("end_date", "")).strip()
+
+    result = sched.trigger_manual(start_date=start_date, end_date=end_date)
     if result.get("triggered"):
         return success(data=result)
     else:

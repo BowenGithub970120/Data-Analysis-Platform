@@ -263,6 +263,9 @@ class MofcomMeatScrapySpider(BeefBaseMixin, scrapy.Spider):
         if final_pub_time > self._last_article_date:
             self._last_article_date = final_pub_time
 
+        if not self._is_within_date_range(final_pub_time):
+            return
+
         self._new_article_count += 1
         yield ArticleItem(
             title=title,

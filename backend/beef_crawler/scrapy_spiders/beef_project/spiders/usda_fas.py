@@ -202,6 +202,9 @@ class UsdaFasScrapySpider(BeefBaseMixin, scrapy.Spider):
             if pub_time > self._last_article_date:
                 self._last_article_date = pub_time
 
+            if not self._is_within_date_range(pub_time):
+                return
+
             item = ArticleItem(
                 title=item_data.get("title_en", ""),  # 待翻译
                 url=report_url,

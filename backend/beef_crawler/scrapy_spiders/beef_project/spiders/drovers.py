@@ -248,6 +248,9 @@ class DroversScrapySpider(BeefBaseMixin, scrapy.Spider):
                         ):
                             return
 
+                        if not self._is_within_date_range(pub_time):
+                            return
+
                         item = ArticleItem(
                             title=title,
                             url=response.url,
@@ -314,6 +317,9 @@ class DroversScrapySpider(BeefBaseMixin, scrapy.Spider):
         # 全量爬取模式：记录最新日期但不跳过
         if pub_time and (not self._last_article_date or pub_time > self._last_article_date):
             self._last_article_date = pub_time
+
+        if not self._is_within_date_range(pub_time):
+            return
 
         item = ArticleItem(
             title=title,

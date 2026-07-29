@@ -111,6 +111,9 @@ class MoaDataScrapySpider(BeefBaseMixin, scrapy.Spider):
             self._count += 1
             added += 1
 
+            if not self._is_within_date_range(date):
+                continue
+
             yield ArticleItem(
                 title=title,
                 url=link,

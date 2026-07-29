@@ -204,6 +204,9 @@ class MlaScrapySpider(BeefBaseMixin, scrapy.Spider):
                 else:
                     pdf_urls.append(urljoin(BASE_URL, href))
 
+        if not self._is_within_date_range(pub_time):
+            return
+
         item = ArticleItem(
             title=title_en,
             url=response.url,

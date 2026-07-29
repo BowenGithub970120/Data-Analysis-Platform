@@ -195,6 +195,9 @@ class FegasacruzScrapySpider(BeefBaseMixin, scrapy.Spider):
         if not summary:
             summary = summary_fb
 
+        if not self._is_within_date_range(pub_time):
+            return
+
         item = ArticleItem(
             title=title,
             url=response.url,
