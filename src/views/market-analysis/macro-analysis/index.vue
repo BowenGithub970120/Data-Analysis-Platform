@@ -123,6 +123,7 @@
 
 <script setup lang="ts">
   import { ref, onMounted, shallowRef, nextTick, defineAsyncComponent, watch } from 'vue'
+  import { useRoute } from 'vue-router'
   import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
   import { useMacroAnalysis } from './composables/useMacroAnalysis'
   import type { EChartsCoreOption } from 'echarts'
@@ -154,6 +155,7 @@
 
   defineOptions({ name: 'MacroAnalysis' })
 
+  const route = useRoute()
   const cpiStore = useMacroAnalysisStore()
   const { checkStatusOnMount } = useMacroAnalysis()
 
@@ -455,10 +457,19 @@
   }
 
   // ═══ 页面挂载：仅检查状态（不拉数据），首 Tab 由 tab-change 触发 ═══
+  // 支持从大屏 / 外部链接通过 ?tab=xxx 直接跳转到指定 Tab
+  const VALID_TABS = ['cpi', 'beef-market', 'beef-import', 'imported-beef']
+
   onMounted(async () => {
     await checkStatusOnMount()
-    // 首屏激活 CPI Tab
-    initCpiTab()
+    const queryTab = route.query.tab as string | undefined
+    if (queryTab && VALID_TABS.includes(queryTab)) {
+      activeTab.value = queryTab
+      onTabChange(queryTab as TabPaneName)
+    } else {
+      // 首屏激活 CPI Tab
+      initCpiTab()
+    }
   })
 </script>
 

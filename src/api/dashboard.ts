@@ -311,6 +311,36 @@ function formatUptime(seconds: number): string {
   return `${m}分钟`
 }
 
+// ─── Console 大屏摘要 API ─────────────────────────────────────────────────
+
+import type { ConsoleSummary } from '@/views/dashboard/console/types'
+import { emptySummary } from '@/views/dashboard/console/types'
+
+const consoleApi = createRawApi('/api/v1/dashboard')
+
+/**
+ * 获取 Console 大屏摘要数据
+ * 聚合 KPI 指标 + 地图气泡数据
+ * 失败时返回空结构，确保前端不白屏
+ */
+export async function fetchConsoleSummary(): Promise<ConsoleSummary> {
+  try {
+    const json = await consoleApi.get<{ data?: ConsoleSummary; code?: number }>(
+      '/console-summary'
+    )
+    if (json?.data) {
+      return json.data
+    }
+    // 兼容直接返回的情况
+    if (json && 'kpi' in json) {
+      return json as unknown as ConsoleSummary
+    }
+    return emptySummary()
+  } catch {
+    return emptySummary()
+  }
+}
+
 // ─── 便捷导出 ───────────────────────────────────────────────────────────────
 
 /** 获取熔断器状态列表 */

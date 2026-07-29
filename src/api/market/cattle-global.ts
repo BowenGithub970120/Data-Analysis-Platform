@@ -66,6 +66,9 @@ const API = {
   // SECEX 月度贸易数据
   SECEX_TRADE_SUMMARY: '/secex/trade-summary',
   SECEX_TRADE_DETAIL: '/secex/trade-detail',
+  SECEX_TRADE_BY_TRANSPORT: '/secex/trade-by-transport',
+  SECEX_TRADE_BY_CUSTOMS: '/secex/trade-by-customs',
+  SECEX_TRADE_FREIGHT_TREND: '/secex/trade-freight-trend',
   // 采样端点
   SAMPLE_USA_NASS: '/usa/nass-cattle-data/sample',
   SAMPLE_EUROPE_MEAT: '/europe/meat-prod/sample',
@@ -742,7 +745,7 @@ export interface SecexTradeDetailRow {
   period: string
   hs6: string
   ncm: string
-  flow_es: string
+  flow: string
   flow_zh: string
   state_es: string
   transport_es: string
@@ -774,6 +777,9 @@ export async function getSecexTradeDetail(
     limit: pageSize,
     offset: (page - 1) * pageSize
   }
+  // 转发日期参数（前端 start_date/end_date → 后端 date_start/date_end）
+  if (params.start_date) backendParams.date_start = params.start_date
+  if (params.end_date) backendParams.date_end = params.end_date
   const res = await api.get<LegacyApiResponse<SecexTradeDetailResponse>>(
     API.SECEX_TRADE_DETAIL,
     buildQuery(backendParams)
@@ -782,6 +788,79 @@ export async function getSecexTradeDetail(
     return { data: [], total: 0 }
   }
   return res.data
+}
+
+// ── SECEX 运输方式×流向 聚合 ──────────────────────────────────────────────────
+
+/** SECEX trade-by-transport 响应中的单行数据 */
+export interface SecexTransportRow {
+  period: string
+  transport: string
+  flow: string
+  total_usd: number
+}
+
+/**
+ * 获取 SECEX 按运输方式×流向×月度聚合的贸易额
+ * GET /api/v1/cattle-global/secex/trade-by-transport
+ */
+export async function getSecexTradeByTransport(
+  params: { country?: string; date_start?: string; date_end?: string } = {}
+): Promise<SecexTransportRow[]> {
+  const res = await api.get<LegacyApiResponse<{ data: SecexTransportRow[] }>>(
+    API.SECEX_TRADE_BY_TRANSPORT,
+    buildQuery(params as Record<string, unknown>)
+  )
+  if (!res.success || !res.data) return []
+  return res.data.data ?? []
+}
+
+// ── SECEX 海关口岸 Top 10 聚合 ────────────────────────────────────────────────
+
+/** SECEX trade-by-customs 响应中的单行数据 */
+export interface SecexCustomsRow {
+  period: string
+  customs_office: string
+  total_usd: number
+}
+
+/**
+ * 获取 SECEX 按海关口岸×月度聚合的贸易额（Top 10 + Other）
+ * GET /api/v1/cattle-global/secex/trade-by-customs
+ */
+export async function getSecexTradeByCustoms(
+  params: { country?: string; date_start?: string; date_end?: string } = {}
+): Promise<SecexCustomsRow[]> {
+  const res = await api.get<LegacyApiResponse<{ data: SecexCustomsRow[] }>>(
+    API.SECEX_TRADE_BY_CUSTOMS,
+    buildQuery(params as Record<string, unknown>)
+  )
+  if (!res.success || !res.data) return []
+  return res.data.data ?? []
+}
+
+// ── SECEX 运费 & 保险费趋势 ───────────────────────────────────────────────────
+
+/** SECEX trade-freight-trend 响应中的单行数据 */
+export interface SecexFreightTrendRow {
+  period: string
+  total_freight_usd: number
+  total_insurance_usd: number
+}
+
+/**
+ * 获取 SECEX 运费 & 保险费月度趋势
+ * GET /api/v1/cattle-global/secex/trade-freight-trend
+ */
+export async function getSecexTradeFreightTrend(
+  params: { country?: string; date_start?: string; date_end?: string } = {}
+): Promise<SecexFreightTrendRow[]> {
+  const res = await api.get<LegacyApiResponse<{ data: SecexFreightTrendRow[] }>>(
+    API.SECEX_TRADE_FREIGHT_TREND,
+    buildQuery(params as Record<string, unknown>)
+  )
+  if (!res.success || !res.data) return []
+  return res.data.data ?? []
 }
 
 // ── US Drought Monitor ───────────────────────────────────────────────────────────

@@ -156,7 +156,8 @@
     const o = opt as Record<string, any>
     const series = Array.isArray(o.series) ? o.series : []
     const firstType = series[0]?.type ?? ''
-    return `${series.length}|${firstType}`
+    const firstEmphasisFocus = series[0]?.emphasis?.focus ?? ''
+    return `${series.length}|${firstType}|${firstEmphasisFocus}`
   }
 
   function disposeChart() {

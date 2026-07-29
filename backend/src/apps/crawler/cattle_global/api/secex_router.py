@@ -4,7 +4,11 @@
 从 data/cattle_global/cattle_brazil.db 的 secex_trade 表读取数据。
 
 端点:
-  GET /api/v1/cattle-global/secex/trade-summary — 按 period, hs6, flow 聚合的贸易汇总
+  GET /api/v1/cattle-global/secex/trade-summary       — 按 period, hs6, flow 聚合的贸易汇总
+  GET /api/v1/cattle-global/secex/trade-detail         — 贸易明细分页查询
+  GET /api/v1/cattle-global/secex/trade-by-transport   — 按运输方式×流向×月度聚合
+  GET /api/v1/cattle-global/secex/trade-by-customs     — 按海关口岸×月度聚合（Top 10 + Other）
+  GET /api/v1/cattle-global/secex/trade-freight-trend  — 运费 & 保险费月度趋势
 """
 
 from __future__ import annotations
@@ -187,3 +191,225 @@ async def secex_trade_detail(
     except Exception as exc:
         logger.exception("SECEX trade-detail 查询失败")
         return ApiResponse(success=False, data={"data": [], "total": 0}, error=str(exc))
+
+
+@router.get("/trade-by-transport")
+async def secex_trade_by_transport(
+    country: str = Query("brazil", description="国家标识（目前仅支持 brazil）"),
+    date_start: str | None = Query(None, description="起始月份（YYYY-MM）"),
+    date_end: str | None = Query(None, description="结束月份（YYYY-MM）"),
+) -> ApiResponse[dict[str, Any]]:
+    """按运输方式×流向×月度聚合贸易额（用于堆积折线图）。
+
+    按 period, transport_es, flow_es 三维 GROUP BY，SUM(value_usd)。
+    flow_es 值映射为中文（export→出口, import→进口）。
+
+    Returns:
+        { success: true, data: { data: [{ period, transport, flow, total_usd }, ...] } }
+    """
+    if country != "brazil":
+        return ApiResponse(
+            success=False,
+            data={"data": []},
+            error=f"不支持的国家: {country}，目前仅支持 brazil",
+        )
+
+    try:
+        db_path = _get_db_path()
+    except FileNotFoundError as e:
+        return ApiResponse(success=False, data={"data": []}, error=str(e))
+
+    try:
+        conn = sqlite3.connect(db_path)
+        conn.row_factory = sqlite3.Row
+        cur = conn.cursor()
+
+        sql = """
+            SELECT period,
+                   transport_es AS transport,
+                   CASE flow_es
+                       WHEN 'export' THEN '出口'
+                       WHEN 'import' THEN '进口'
+                       ELSE flow_es
+                   END AS flow,
+                   SUM(value_usd) AS total_usd
+            FROM secex_trade
+            WHERE 1=1
+        """
+        params: list[str] = []
+
+        if date_start:
+            sql += " AND period >= ?"
+            params.append(date_start)
+        if date_end:
+            sql += " AND period <= ?"
+            params.append(date_end)
+
+        sql += " GROUP BY period, transport_es, flow_es ORDER BY period, transport_es"
+
+        cur.execute(sql, params)
+        rows: list[dict[str, Any]] = [dict(r) for r in cur.fetchall()]
+        conn.close()
+
+        return ApiResponse(success=True, data={"data": rows})
+
+    except Exception as exc:
+        logger.exception("SECEX trade-by-transport 查询失败")
+        return ApiResponse(success=False, data={"data": []}, error=str(exc))
+
+
+@router.get("/trade-by-customs")
+async def secex_trade_by_customs(
+    country: str = Query("brazil", description="国家标识（目前仅支持 brazil）"),
+    date_start: str | None = Query(None, description="起始月份（YYYY-MM）"),
+    date_end: str | None = Query(None, description="结束月份（YYYY-MM）"),
+) -> ApiResponse[dict[str, Any]]:
+    """按海关口岸×月度聚合贸易额（Top 10 + Other，用于堆积折线图）。
+
+    先查全时段 Top 10 口岸（SUM(value_usd) GROUP BY customs_office_es ORDER BY SUM DESC LIMIT 10），
+    再按 period, customs_office_es GROUP BY，非 Top 10 的归为 "Other"。
+
+    Returns:
+        { success: true, data: { data: [{ period, customs_office, total_usd }, ...] } }
+    """
+    if country != "brazil":
+        return ApiResponse(
+            success=False,
+            data={"data": []},
+            error=f"不支持的国家: {country}，目前仅支持 brazil",
+        )
+
+    try:
+        db_path = _get_db_path()
+    except FileNotFoundError as e:
+        return ApiResponse(success=False, data={"data": []}, error=str(e))
+
+    try:
+        conn = sqlite3.connect(db_path)
+        conn.row_factory = sqlite3.Row
+        cur = conn.cursor()
+
+        # Step 1: 查 Top 10 口岸（全时段）
+        top_sql = """
+            SELECT customs_office_es, SUM(value_usd) AS total
+            FROM secex_trade
+            GROUP BY customs_office_es
+            ORDER BY total DESC
+            LIMIT 10
+        """
+        cur.execute(top_sql)
+        top_offices = set(r["customs_office_es"] for r in cur.fetchall())
+
+        # Step 2: 按 period, customs_office_es 聚合
+        sql = """
+            SELECT period,
+                   customs_office_es,
+                   SUM(value_usd) AS total_usd
+            FROM secex_trade
+            WHERE 1=1
+        """
+        params: list[str] = []
+
+        if date_start:
+            sql += " AND period >= ?"
+            params.append(date_start)
+        if date_end:
+            sql += " AND period <= ?"
+            params.append(date_end)
+
+        sql += " GROUP BY period, customs_office_es ORDER BY period, customs_office_es"
+
+        cur.execute(sql, params)
+        raw_rows: list[dict[str, Any]] = [dict(r) for r in cur.fetchall()]
+        conn.close()
+
+        # Step 3: 非 Top 10 归为 "Other"，重新聚合
+        other_map: dict[str, float] = {}
+        result_rows: list[dict[str, Any]] = []
+        for row in raw_rows:
+            office = row["customs_office_es"]
+            period = row["period"]
+            usd = row["total_usd"] or 0.0
+            if office in top_offices:
+                result_rows.append({
+                    "period": period,
+                    "customs_office": office,
+                    "total_usd": usd,
+                })
+            else:
+                other_map[period] = other_map.get(period, 0.0) + usd
+
+        for period, usd in other_map.items():
+            result_rows.append({
+                "period": period,
+                "customs_office": "Other",
+                "total_usd": usd,
+            })
+
+        # 排序
+        result_rows.sort(key=lambda r: (r["period"], r["customs_office"]))
+
+        return ApiResponse(success=True, data={"data": result_rows})
+
+    except Exception as exc:
+        logger.exception("SECEX trade-by-customs 查询失败")
+        return ApiResponse(success=False, data={"data": []}, error=str(exc))
+
+
+@router.get("/trade-freight-trend")
+async def secex_trade_freight_trend(
+    country: str = Query("brazil", description="国家标识（目前仅支持 brazil）"),
+    date_start: str | None = Query(None, description="起始月份（YYYY-MM）"),
+    date_end: str | None = Query(None, description="结束月份（YYYY-MM）"),
+) -> ApiResponse[dict[str, Any]]:
+    """按月聚合运费 & 保险费趋势（用于堆积折线图）。
+
+    按 period GROUP BY，SUM(freight_usd), SUM(insurance_usd)。
+
+    Returns:
+        { success: true, data: { data: [{ period, total_freight_usd, total_insurance_usd }, ...] } }
+    """
+    if country != "brazil":
+        return ApiResponse(
+            success=False,
+            data={"data": []},
+            error=f"不支持的国家: {country}，目前仅支持 brazil",
+        )
+
+    try:
+        db_path = _get_db_path()
+    except FileNotFoundError as e:
+        return ApiResponse(success=False, data={"data": []}, error=str(e))
+
+    try:
+        conn = sqlite3.connect(db_path)
+        conn.row_factory = sqlite3.Row
+        cur = conn.cursor()
+
+        sql = """
+            SELECT period,
+                   SUM(freight_usd) AS total_freight_usd,
+                   SUM(insurance_usd) AS total_insurance_usd
+            FROM secex_trade
+            WHERE 1=1
+        """
+        params: list[str] = []
+
+        if date_start:
+            sql += " AND period >= ?"
+            params.append(date_start)
+        if date_end:
+            sql += " AND period <= ?"
+            params.append(date_end)
+
+        sql += " GROUP BY period ORDER BY period"
+
+        cur.execute(sql, params)
+        rows: list[dict[str, Any]] = [dict(r) for r in cur.fetchall()]
+        conn.close()
+
+        return ApiResponse(success=True, data={"data": rows})
+
+    except Exception as exc:
+        logger.exception("SECEX trade-freight-trend 查询失败")
+        return ApiResponse(success=False, data={"data": []}, error=str(exc))

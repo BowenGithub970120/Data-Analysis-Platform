@@ -1,6 +1,6 @@
 <!--
   BrazilLiveCattleSection — 巴西上游活牛与原材料段
-  从原 BrazilDownstream 移入：D1(CEPEA活牛价+IPEA双轴)/D2(CEPEA BRL多指标)/D3(CEPEA USD多指标)/D6(B3活牛期货)
+  从原 BrazilDownstream 移入：D1(CEPEA活牛价+IPEA双轴)/D2(CEPEA多指标,BRL/USD切换)/D6(B3活牛期货)
 -->
 <template>
   <ChainSection
@@ -18,22 +18,22 @@
       :meta="{ frequency: '日度/月度', source: 'CEPEA / IPEA', unit: 'BRL/arroba + 指数' }"
       height="360px"
     />
-    <!-- D2：CEPEA BRL 多指标 -->
+    <!-- D2：CEPEA 多指标（BRL/USD 切换） -->
     <ChartTableCard
-      v-if="cepeaPrecosBrlOption"
+      v-if="cepeaPriceOption"
       title="CEPEA 活牛价格"
-      :option="cepeaPrecosBrlOption"
-      :meta="{ frequency: '日度', source: 'CEPEA', unit: 'BRL/arroba' }"
+      :option="cepeaPriceOption"
+      :meta="{ frequency: '日度', source: 'CEPEA', unit: cepeaUnit === 'BRL' ? 'BRL/arroba' : cepeaUnit === 'USD' ? 'USD/arroba' : 'BRL/arroba + USD/arroba' }"
       height="360px"
-    />
-    <!-- D3：CEPEA USD 多指标 -->
-    <ChartTableCard
-      v-if="cepeaPrecosUsdOption"
-      title="CEPEA 活牛价格"
-      :option="cepeaPrecosUsdOption"
-      :meta="{ frequency: '日度', source: 'CEPEA', unit: 'USD/arroba' }"
-      height="360px"
-    />
+    >
+      <template #actions>
+        <el-radio-group v-model="cepeaUnit" size="small">
+          <el-radio-button value="BRL">BRL</el-radio-button>
+          <el-radio-button value="USD">USD</el-radio-button>
+          <el-radio-button value="both">双单位</el-radio-button>
+        </el-radio-group>
+      </template>
+    </ChartTableCard>
     <!-- D6：B3 活牛期货 -->
     <ChartTableCard
       v-if="chart8Option"
@@ -85,7 +85,16 @@
     'update:open': [v: boolean]
   }>()
 
+  // CEPEA 指标名 → 中文名称映射（模块级常量）
+  const ZH_NAMES: Record<string, string> = {
+    'Boi Gordo CEPEA/ESALQ': '育肥牛价格（CEPEA/ESALQ）',
+    'Boi Gordo SP A Prazo': '育肥牛远期价（圣保罗州）',
+    'Bezerro MS Preço': '犊牛价格（南马托格罗索州）',
+    'Bezerro SP': '犊牛价格（圣保罗州）'
+  }
+
   const b3SelectedMonth = ref<string>('')
+  const cepeaUnit = ref<'BRL' | 'USD' | 'both'>('BRL')
 
   const b3MonthOptions = computed(() => {
     const d = props.data
@@ -188,25 +197,113 @@
     }
   })
 
-  // D2：CEPEA BRL 多指标
-  const cepeaPrecosBrlOption = computed(() => {
+  // D2：CEPEA 多指标（BRL/USD/Both 按 cepeaUnit 切换）
+  const cepeaPriceOption = computed(() => {
     const d = props.data
-    if (!d || !d.cepeaMultiPriceBrl.length) return null
-    return buildMultiLineChart(d.cepeaMultiPriceBrl, 'CEPEA 活牛价格（BRL/arroba）', {
-      frequency: '日度',
-      source: 'CEPEA',
-      unit: 'BRL/arroba'
-    })
-  })
+    if (!d) return null
 
-  // D3：CEPEA USD 多指标
-  const cepeaPrecosUsdOption = computed(() => {
-    const d = props.data
-    if (!d || !d.cepeaMultiPriceUsd.length) return null
-    return buildMultiLineChart(d.cepeaMultiPriceUsd, 'CEPEA 活牛价格（USD/arroba）', {
+    if (cepeaUnit.value === 'both') {
+      const brlSeries = d.cepeaMultiPriceBrl
+      const usdSeries = d.cepeaMultiPriceUsd
+      if (!brlSeries.length || !usdSeries.length) return null
+
+      // 以 BRL 第一个指标的日期为主轴
+      const brlData0 = brlSeries[0]?.data ?? []
+      if (!brlData0.length) return null
+      const allDates = brlData0.map((p: any) => p.date)
+
+      // 构建 series：遍历四个指标，每个指标 BRL+USD 两条线，同名（共享图例项）
+      const legendData: string[] = []
+      const seriesList: any[] = []
+
+      for (let i = 0; i < brlSeries.length; i++) {
+        const brlItem = brlSeries[i]
+        const usdItem = usdSeries[i]
+        if (!brlItem || !usdItem) continue
+        const zhName = ZH_NAMES[brlItem.name] || brlItem.name
+        legendData.push(zhName)
+
+        // BRL 线
+        const brlMap = new Map(brlItem.data.map((p: any) => [p.date, p.value]))
+        const brlData = allDates.map((dt: string) => brlMap.get(dt) ?? null)
+        seriesList.push({
+          name: zhName,
+          type: 'line',
+          data: brlData,
+          smooth: true,
+          connectNulls: true,
+          symbol: 'none',
+          yAxisIndex: 0,
+          lineStyle: { width: 2, color: '#5B8FF9' },
+          areaStyle: { opacity: 0.05, color: '#5B8FF9' }
+        })
+
+        // USD 线（同名，共享图例）
+        const usdMap = new Map(usdItem.data.map((p: any) => [p.date, p.value]))
+        const usdData = allDates.map((dt: string) => usdMap.get(dt) ?? null)
+        seriesList.push({
+          name: zhName,
+          type: 'line',
+          data: usdData,
+          smooth: true,
+          connectNulls: true,
+          symbol: 'none',
+          yAxisIndex: 1,
+          lineStyle: { width: 2, color: '#F6903D', type: 'dashed' }
+        })
+      }
+
+      return {
+        tooltip: {
+          trigger: 'axis',
+          axisPointer: { type: 'cross' }
+        },
+        legend: {
+          data: legendData,
+          bottom: 0,
+          type: 'scroll',
+          textStyle: { fontSize: 11 }
+        },
+        xAxis: {
+          type: 'category',
+          data: allDates,
+          axisLabel: {
+            rotate: allDates.length > 30 ? 45 : 0,
+            formatter: (value: string) => formatXAxisDate(value, allDates)
+          }
+        },
+        yAxis: [
+          {
+            type: 'value',
+            name: 'BRL/arroba',
+            axisLabel: {
+              formatter: (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 0 })
+            }
+          },
+          {
+            type: 'value',
+            name: 'USD/arroba',
+            axisLabel: {
+              formatter: (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 2 })
+            }
+          }
+        ],
+        series: seriesList,
+        grid: { top: 40, right: 80, bottom: 60, left: 60, containLabel: true },
+        dataZoom: [
+          { type: 'slider', start: 0, end: 100, bottom: 30, height: 16 },
+          { type: 'inside', start: 0, end: 100 }
+        ]
+      }
+    }
+
+    const dataSource = cepeaUnit.value === 'BRL' ? d.cepeaMultiPriceBrl : d.cepeaMultiPriceUsd
+    if (!dataSource.length) return null
+    const unitLabel = cepeaUnit.value === 'BRL' ? 'BRL/arroba' : 'USD/arroba'
+    return buildMultiLineChart(dataSource, `CEPEA 活牛价格（${unitLabel}）`, {
       frequency: '日度',
       source: 'CEPEA',
-      unit: 'USD/arroba'
+      unit: unitLabel
     })
   })
 
@@ -243,8 +340,7 @@
   const chartCount = computed(() => {
     let n = 0
     if (chart6DualOption.value) n++
-    if (cepeaPrecosBrlOption.value) n++
-    if (cepeaPrecosUsdOption.value) n++
+    if (cepeaPriceOption.value) n++
     if (chart8Option.value) n++
     return n
   })

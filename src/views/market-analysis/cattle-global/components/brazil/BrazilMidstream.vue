@@ -15,20 +15,25 @@
       height="360px"
     />
 
-    <!-- 图2：各州屠宰头数（宏观→微观分层，先各州再分类） -->
+    <!-- 图2：各州屠宰量/胴体总重量/均重（合并，头/吨/吨每头三模式切换） -->
     <ChartTableCard
-      v-if="chart1QuantityOption"
-      :title="chart1Title"
-      :option="chart1QuantityOption"
-      :meta="chart1Meta"
+      v-if="stateChartOption"
+      :title="stateChartTitle"
+      :option="stateChartOption"
+      :meta="stateChartMeta"
       height="360px"
     >
       <template #actions>
-        <el-radio-group v-model="slaughterMode.quantity" size="small">
+        <el-radio-group v-model="stateChartUnit" size="small">
+          <el-radio-button value="head">头</el-radio-button>
+          <el-radio-button value="ton">吨</el-radio-button>
+          <el-radio-button value="tonPerHead">吨/头</el-radio-button>
+        </el-radio-group>
+        <el-radio-group v-model="slaughterMode.state" size="small" style="margin-left: 8px">
           <el-radio-button value="absolute">绝对值</el-radio-button>
           <el-radio-button value="share">占比</el-radio-button>
         </el-radio-group>
-        <el-radio-group v-model="slaughterFrequency.quantity" size="small" style="margin-left: 8px">
+        <el-radio-group v-model="slaughterFrequency.state" size="small" style="margin-left: 8px">
           <el-radio-button value="quarterly">季度</el-radio-button>
           <el-radio-button value="halfYear">半年</el-radio-button>
           <el-radio-button value="yearly">年度</el-radio-button>
@@ -36,28 +41,7 @@
       </template>
     </ChartTableCard>
 
-    <!-- 图3：各州胴体总重量 -->
-    <ChartTableCard
-      v-if="chart1WeightOption"
-      :title="chart1WeightTitle"
-      :option="chart1WeightOption"
-      :meta="chart1WeightMeta"
-      height="360px"
-    >
-      <template #actions>
-        <el-radio-group v-model="slaughterMode.weight" size="small">
-          <el-radio-button value="absolute">绝对值</el-radio-button>
-          <el-radio-button value="share">占比</el-radio-button>
-        </el-radio-group>
-        <el-radio-group v-model="slaughterFrequency.weight" size="small" style="margin-left: 8px">
-          <el-radio-button value="quarterly">季度</el-radio-button>
-          <el-radio-button value="halfYear">半年</el-radio-button>
-          <el-radio-button value="yearly">年度</el-radio-button>
-        </el-radio-group>
-      </template>
-    </ChartTableCard>
-
-    <!-- 图4：各州屠宰场数 -->
+    <!-- 图3：各州屠宰场数 -->
     <ChartTableCard
       v-if="chart1UnitsOption"
       :title="chart1UnitsTitle"
@@ -78,7 +62,7 @@
       </template>
     </ChartTableCard>
 
-    <!-- 图5：全国胴体均重趋势 -->
+    <!-- 图4：全国胴体均重趋势 -->
     <ChartTableCard
       v-if="chart6AvgWeightOption"
       title="全国胴体均重趋势"
@@ -87,32 +71,22 @@
       height="360px"
     />
 
-    <!-- 图6：各品类屠宰头数 -->
+    <!-- 各品类屠宰量（合并：吨/头/吨头比） -->
     <ChartTableCard
-      v-if="chart2Option"
-      title="各品类屠宰头数"
-      :option="chart2Option"
-      :meta="{ frequency: '日度', source: 'IPEA', unit: '千头' }"
+      v-if="categoryOption"
+      :title="categoryTitle"
+      :option="categoryOption"
+      :meta="categoryMeta"
       height="360px"
-    />
-
-    <!-- 图7：各品类屠宰重量 -->
-    <ChartTableCard
-      v-if="chart3Option"
-      title="各品类屠宰重量"
-      :option="chart3Option"
-      :meta="{ frequency: '日度', source: 'IPEA', unit: '千吨' }"
-      height="360px"
-    />
-
-    <!-- 图8：各品类屠宰均重 -->
-    <ChartTableCard
-      v-if="chart4Option"
-      title="各品类屠宰均重"
-      :option="chart4Option"
-      :meta="{ frequency: '日度', source: 'IPEA', unit: 'kg/头' }"
-      height="360px"
-    />
+    >
+      <template #actions>
+        <el-radio-group v-model="categoryUnit" size="small">
+          <el-radio-button value="ton">吨</el-radio-button>
+          <el-radio-button value="head">头</el-radio-button>
+          <el-radio-button value="tonPerHead">吨/头</el-radio-button>
+        </el-radio-group>
+      </template>
+    </ChartTableCard>
 
     <!-- 图9：犊牛 MS 体重（从下游移入，属于育肥阶段生产指标） -->
     <ChartTableCard
@@ -145,18 +119,17 @@
   const {
     slaughterMode,
     slaughterFrequency,
-    chart1Title,
-    chart1Meta,
-    chart1QuantityOption,
-    chart1WeightTitle,
-    chart1WeightMeta,
-    chart1WeightOption,
+    stateChartUnit,
+    stateChartTitle,
+    stateChartMeta,
+    stateChartOption,
     chart1UnitsTitle,
     chart1UnitsMeta,
     chart1UnitsOption,
-    chart2Option,
-    chart3Option,
-    chart4Option,
+    categoryUnit,
+    categoryTitle,
+    categoryMeta,
+    categoryOption,
     chart5NationalDualOption,
     chart6AvgWeightOption,
     cepeaBezerroPesoOption,

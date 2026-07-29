@@ -1,7 +1,7 @@
 <!--
   BrazilTradeSection — 巴西出口快照段
   原属 BrazilUpstream 的 A3/A4/A5 图表：出口金额/进口金额/净贸易差额
-  + SECEX 贸易明细（NCM 8位 × 运输方式 × 海关口岸）子区域
+  + SECEX 运输方式/海关口岸/运费趋势堆积折线图
 -->
 <template>
   <ChainSection
@@ -11,141 +11,107 @@
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"
   >
-    <!-- 巴西牛肉相关品类出口金额 堆积面积图 -->
+    <!-- 巴西牛肉相关品类进出口金额 堆积面积图（合并出口+进口，支持按钮切换） -->
     <ChartTableCard
-      v-if="comtradeBeefExportOption"
-      title="巴西牛肉相关品类出口金额"
+      v-if="comtradeBeefCombinedOption"
+      title="巴西牛肉相关品类进出口金额"
       :meta="{ frequency: '年度', source: 'UN Comtrade', unit: 'USD' }"
-      :option="comtradeBeefExportOption"
+      :option="comtradeBeefCombinedOption"
       height="360px"
-    />
-    <!-- 巴西牛肉相关品类进口金额 堆积面积图 -->
-    <ChartTableCard
-      v-if="comtradeBeefImportOption"
-      title="巴西牛肉相关品类进口金额"
-      :meta="{ frequency: '年度', source: 'UN Comtrade', unit: 'USD' }"
-      :option="comtradeBeefImportOption"
-      height="360px"
-    />
-    <!-- 巴西牛肉贸易差额 (净出口) 面积折线图 -->
-    <ChartTableCard
-      v-if="comtradeBeefNetTradeOption"
-      title="巴西牛肉贸易差额"
-      :meta="{ frequency: '年度', source: 'UN Comtrade', unit: 'USD' }"
-      :option="comtradeBeefNetTradeOption"
-      height="360px"
-    />
-    <!-- SECEX 月度出口额 堆叠面积图 -->
-    <ChartTableCard
-      v-if="secexExportOption"
-      title="巴西牛肉月度出口额"
-      :meta="{ frequency: '月度', source: 'SECEX', unit: 'USD' }"
-      :option="secexExportOption"
-      height="360px"
-    />
-    <!-- SECEX 月度进口额 堆叠面积图 -->
-    <ChartTableCard
-      v-if="secexImportOption"
-      title="巴西牛肉月度进口额"
-      :meta="{ frequency: '月度', source: 'SECEX', unit: 'USD' }"
-      :option="secexImportOption"
-      height="360px"
-    />
-    <!-- SECEX 月度净出口 面积折线图 -->
-    <ChartTableCard
-      v-if="secexNetTradeOption"
-      title="巴西牛肉月度净出口"
-      :meta="{ frequency: '月度', source: 'SECEX', unit: 'USD' }"
-      :option="secexNetTradeOption"
-      height="360px"
-    />
-
-    <!-- SECEX 贸易明细子区域（可折叠） -->
-    <div class="trade-detail-section glass-card">
-      <div
-        class="trade-detail-header"
-        :class="{ collapsed: detailCollapsed }"
-        @click="detailCollapsed = !detailCollapsed"
-      >
-        <span class="trade-detail-title"> 贸易明细（NCM 8位 × 运输方式 × 海关口岸） </span>
-        <span class="trade-detail-toggle">{{ detailCollapsed ? '▶ 展开' : '▼ 收起' }}</span>
-      </div>
-
-      <template v-if="!detailCollapsed">
-        <!-- 加载态 -->
-        <div v-if="detailLoading" class="section-loading">
-          <el-skeleton :rows="4" animated />
-        </div>
-
-        <!-- 错误态 -->
-        <div v-else-if="detailError" class="section-error">
-          <span class="error-text">贸易明细加载失败: {{ detailError }}</span>
-        </div>
-
-        <!-- 空态 -->
-        <div v-else-if="!hasDetailData" class="section-empty">
-          <span class="empty-text">暂无贸易明细数据</span>
-        </div>
-
-        <!-- 数据态 -->
-        <template v-else>
-          <!-- 运输方式分布饼图 -->
-          <ChartTableCard
-            v-if="transportPieOption"
-            title="运输方式分布（按贸易额）"
-            :meta="{ frequency: '累计', source: 'SECEX', unit: 'USD' }"
-            :option="transportPieOption"
-            height="360px"
-            :hide-interpretation="true"
-          />
-
-          <!-- 海关口岸排行横向柱状图 -->
-          <ChartTableCard
-            v-if="customsBarOption"
-            title="海关口岸排行 Top 10"
-            :meta="{ frequency: '累计', source: 'SECEX', unit: 'USD' }"
-            :option="customsBarOption"
-            height="380px"
-            :hide-interpretation="true"
-          />
-
-          <!-- 重量 vs 金额散点图 -->
-          <ChartTableCard
-            v-if="scatterOption"
-            title="重量 vs 金额散点图（按流向）"
-            :meta="{ frequency: '逐笔', source: 'SECEX', unit: 'kg / USD' }"
-            :option="scatterOption"
-            height="380px"
-            :hide-interpretation="true"
-          />
-
-          <!-- 运费+保险费趋势折线图 -->
-          <ChartTableCard
-            v-if="freightTrendOption"
-            title="运费 & 保险费趋势"
-            :meta="{ frequency: '月度', source: 'SECEX', unit: 'USD' }"
-            :option="freightTrendOption"
-            height="380px"
-            :hide-interpretation="true"
-          />
-        </template>
+    >
+      <template #actions>
+        <el-radio-group v-model="comtradeFlowFilter" size="small">
+          <el-radio-button value="all">全部</el-radio-button>
+          <el-radio-button value="export">出口</el-radio-button>
+          <el-radio-button value="import">进口</el-radio-button>
+        </el-radio-group>
       </template>
-    </div>
+    </ChartTableCard>
+
+    <!-- SECEX 月度出口额 vs 进口额 堆积面积图（合并出口+进口） -->
+    <ChartTableCard
+      v-if="secexStackedOption"
+      title="巴西牛肉月度出口额 vs 进口额"
+      :meta="{ frequency: '月度', source: 'SECEX', unit: 'USD' }"
+      :option="secexStackedOption"
+      height="360px"
+    >
+      <template #actions>
+        <el-radio-group v-model="secexFlowFilter" size="small">
+          <el-radio-button value="export">出口</el-radio-button>
+          <el-radio-button value="import">进口</el-radio-button>
+        </el-radio-group>
+        <el-radio-group v-model="secexStackedHsLevel" size="small" style="margin-left: 8px">
+          <el-radio-button value="hs6">HS6</el-radio-button>
+          <el-radio-button value="hs8">HS8</el-radio-button>
+        </el-radio-group>
+      </template>
+    </ChartTableCard>
+
+    <!-- SECEX 月度进出口额（净额）合并多线图 -->
+    <ChartTableCard
+      v-if="secexNetExportOption"
+      title="巴西牛肉月度进出口额（净额）"
+      :meta="{ frequency: '月度', source: 'SECEX', unit: 'USD' }"
+      :option="secexNetExportOption"
+      :chart-events="secexChartEvents"
+      height="360px"
+    >
+      <template #actions>
+        <el-radio-group v-model="secexNetExportHsLevel" size="small">
+          <el-radio-button value="hs6">HS6</el-radio-button>
+          <el-radio-button value="hs8">HS8</el-radio-button>
+        </el-radio-group>
+      </template>
+    </ChartTableCard>
+
+    <!-- SECEX 运输方式分布（按贸易额）堆积折线图（支持进出口切换） -->
+    <ChartTableCard
+      v-if="secexTransportStackedOption"
+      title="运输方式分布（按贸易额）"
+      :meta="{ frequency: '月度', source: 'SECEX', unit: 'USD' }"
+      :option="secexTransportStackedOption"
+      height="360px"
+    >
+      <template #actions>
+        <el-radio-group v-model="transportFlowFilter" size="small">
+          <el-radio-button value="export">出口</el-radio-button>
+          <el-radio-button value="import">进口</el-radio-button>
+        </el-radio-group>
+      </template>
+    </ChartTableCard>
+
+    <!-- SECEX 海关口岸排行 Top 10 堆积折线图 -->
+    <ChartTableCard
+      v-if="secexCustomsStackedOption"
+      title="海关口岸排行 Top 10"
+      :meta="{ frequency: '月度', source: 'SECEX', unit: 'USD' }"
+      :option="secexCustomsStackedOption"
+      height="380px"
+    />
+
+    <!-- SECEX 运费 & 保险费趋势 堆积折线图 -->
+    <ChartTableCard
+      v-if="secexFreightTrendOption"
+      title="运费 & 保险费趋势"
+      :meta="{ frequency: '月度', source: 'SECEX', unit: 'USD' }"
+      :option="secexFreightTrendOption"
+      height="380px"
+    />
   </ChainSection>
 </template>
 
 <script setup lang="ts">
   defineOptions({ name: 'BrazilTradeSection' })
 
-  import { computed, onMounted, ref } from 'vue'
+  import { computed, ref } from 'vue'
+  import { nextTick } from 'vue'
   import type { EChartsCoreOption } from 'echarts/core'
-  import type { BrazilAggregatedData } from '@/types/cattle-global'
+  import type { BrazilAggregatedData, PriceSeries } from '@/types/cattle-global'
   import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
-  import { buildStackedLineChart, buildAreaChart } from '@/utils/cattle-global/echarts-builder'
-  import { getSecexTradeDetail } from '@/api/market/cattle-global'
-  import type { SecexTradeDetailRow } from '@/api/market/cattle-global'
-  import { formatTooltipDate, formatXAxisDate } from '@/utils/cattle-global/date-format'
+  import { buildMultiLineChart, buildStackedLineChart } from '@/utils/cattle-global/echarts-builder'
+  import { PALETTE } from '@/utils/cattle-global/echarts/common'
 
   const props = defineProps<{
     data: BrazilAggregatedData
@@ -156,499 +122,426 @@
     'update:open': [v: boolean]
   }>()
 
-  const comtradeBeefExportOption = computed(() => {
+  // ═══════════════════════════════════════════════════
+  // 图3：Comtrade 品类出口+进口合并堆积面积图（支持按钮切换）
+  // ═══════════════════════════════════════════════════
+  const comtradeFlowFilter = ref<'all' | 'export' | 'import'>('all')
+
+  const comtradeBeefCombinedOption = computed(() => {
     const d = props.data
-    if (!d || !d.comtradeBeefExport?.length) return null
-    return buildStackedLineChart(d.comtradeBeefExport, '', {
+    if (!d) return null
+    const exp = d.comtradeBeefExport || []
+    const imp = d.comtradeBeefImport || []
+    // 按 flow 过滤
+    const filter = comtradeFlowFilter.value
+    const filtered: PriceSeries[] = []
+    if (filter === 'all' || filter === 'export') {
+      filtered.push(...exp.map((s) => ({ ...s, name: `${s.name}-出口` })))
+    }
+    if (filter === 'all' || filter === 'import') {
+      filtered.push(...imp.map((s) => ({ ...s, name: `${s.name}-进口` })))
+    }
+    if (!filtered.length) return null
+    return buildStackedLineChart(filtered, '', {
       frequency: '年度',
       source: 'UN Comtrade',
       unit: 'USD'
     })
   })
 
-  const comtradeBeefImportOption = computed(() => {
-    const d = props.data
-    if (!d || !d.comtradeBeefImport?.length) return null
-    return buildStackedLineChart(d.comtradeBeefImport, '', {
-      frequency: '年度',
-      source: 'UN Comtrade',
-      unit: 'USD'
-    })
-  })
+  // ═══════════════════════════════════════════════════
+  // 图1：SECEX 出口+进口合并堆积面积图 + 按钮切换
+  //   图类型与品类图（comtradeBeefCombined）一致：buildStackedLineChart
+  //   默认展示出口，支持切换进口，去掉"-出口"/"-进口"后缀
+  // ═══════════════════════════════════════════════════
+  const secexFlowFilter = ref<'export' | 'import'>('export')
+  const secexStackedHsLevel = ref<'hs6' | 'hs8'>('hs6')
 
-  const comtradeBeefNetTradeOption = computed(() => {
+  const secexStackedOption = computed(() => {
     const d = props.data
-    if (!d || !d.comtradeBeefNetTrade?.length) return null
-    const series = d.comtradeBeefNetTrade[0]
-    if (!series?.data?.length) return null
-    return buildAreaChart(series.data, '', undefined, {
-      frequency: '年度',
-      source: 'UN Comtrade',
-      unit: 'USD'
-    })
-  })
+    if (!d) return null
+    const hs8Source = d.secexCombinedHs8
+    const hs6Source = d.secexCombined
+    const source: PriceSeries[] =
+      secexStackedHsLevel.value === 'hs8' && hs8Source?.length
+        ? hs8Source
+        : hs6Source
+    if (!source?.length) return null
 
-  const secexExportOption = computed(() => {
-    const d = props.data
-    if (!d || !d.secexExport?.length) return null
-    return buildStackedLineChart(d.secexExport, '', {
+    // 按 flow 过滤，去掉 -出口/-进口 后缀
+    const filter = secexFlowFilter.value
+    const filtered: PriceSeries[] = []
+    for (const s of source) {
+      if (filter === 'export' && s.name.endsWith('-出口')) {
+        filtered.push({ ...s, name: s.name.slice(0, -3) })
+      } else if (filter === 'import' && s.name.endsWith('-进口')) {
+        filtered.push({ ...s, name: s.name.slice(0, -3) })
+      }
+    }
+    if (!filtered.length) return null
+
+    return buildStackedLineChart(filtered, '', {
       frequency: '月度',
       source: 'SECEX',
       unit: 'USD'
     })
   })
 
-  const secexImportOption = computed(() => {
+  /**
+   * SECEX 图例联动（仅图2：净出口图）：
+   *   图例名是 baseName（如"活牛"），series name 是 "活牛-出口"/"活牛-进口"。
+   *   点击图例 baseName 时，按 _secexGroup 同时切换出口+进口线的显隐。
+   *
+   *   使用 computed 确保每个图表有独立的事件处理器实例，
+   *   避免共享对象引用导致的跨图干扰。
+   */
+  const secexChartEvents = computed(() => ({
+    legendselectchanged: (params: any, chartInstance: any) => {
+      if (!chartInstance) return
+      const { name, selected } = params
+      if (name == null || selected == null) return
+
+      const isVisible = selected[name] === true
+      const currentOption = chartInstance.getOption()
+      const seriesArr = currentOption?.series ?? []
+
+      // 防御：检查 chartInstance 是否包含 _secexGroup 元数据，
+      // 如果不包含（说明不是净出口图），直接跳过
+      const hasSecexGroup = seriesArr.some((s: any) => s._secexGroup != null)
+      if (!hasSecexGroup) return
+
+      // 遍历所有 series，找到 _secexGroup === name 的项联动显隐
+      for (const s of seriesArr) {
+        if (s._secexGroup === name) {
+          if (isVisible) {
+            chartInstance.dispatchAction({ type: 'legendSelect', name: s.name })
+          } else {
+            chartInstance.dispatchAction({ type: 'legendUnSelect', name: s.name })
+          }
+        }
+      }
+    }
+  }))
+
+  // ═══════════════════════════════════════════════════
+  // 图2：SECEX 净出口图
+  //   图例只显示编码名（如"活牛"），不显示-出口/-进口
+  //   tooltip 按编码分组显示：出口值、进口值、净额（出口-进口）
+  //   图例联动：点击编码名同时控制出口+进口两条线
+  // ═══════════════════════════════════════════════════
+  const secexNetExportHsLevel = ref<'hs6' | 'hs8'>('hs6')
+
+  const secexNetExportOption = computed(() => {
     const d = props.data
-    if (!d || !d.secexImport?.length) return null
-    return buildStackedLineChart(d.secexImport, '', {
+    if (!d) return null
+    const hs8Source = d.secexCombinedHs8
+    const hs6Source = d.secexCombined
+
+    // 确定数据源：如果用户选了 HS8 但数据为空，自动降级到 HS6
+    let source: PriceSeries[]
+    if (secexNetExportHsLevel.value === 'hs8') {
+      if (hs8Source?.length) {
+        source = hs8Source
+      } else {
+        // HS8 无数据：自动 fallback 到 HS6，同时异步重置 ref 保持 UI 一致
+        source = hs6Source
+        nextTick(() => {
+          secexNetExportHsLevel.value = 'hs6'
+        })
+      }
+    } else {
+      source = hs6Source
+    }
+    if (!source?.length) return null
+
+    // 收集所有日期
+    const allDatesRaw = Array.from(
+      new Set(source.flatMap((s) => s.data.map((p) => p.date)))
+    ).sort()
+
+    // 按编码名分组：同编码的出口+进口一对
+    const groupMap = new Map<string, { exp?: PriceSeries; imp?: PriceSeries }>()
+    for (const s of source) {
+      const isExport = s.name.endsWith('-出口')
+      const isImport = s.name.endsWith('-进口')
+      const baseName = isExport ? s.name.slice(0, -3) : isImport ? s.name.slice(0, -3) : s.name
+      if (!groupMap.has(baseName)) groupMap.set(baseName, {})
+      const entry = groupMap.get(baseName)!
+      if (isExport) entry.exp = s
+      else if (isImport) entry.imp = s
+    }
+
+    const chartSeries: any[] = []
+    const legendNames: string[] = [] // 图例只放编码名
+    let colorIdx = 0
+    for (const [baseName, { exp, imp }] of groupMap) {
+      if (!exp || !imp) continue // 必须同时有出口和进口
+      const color = PALETTE[colorIdx % PALETTE.length]
+      legendNames.push(baseName)
+
+      // 占位 series：让图例有颜色标记（name=baseName 匹配 legend.data）
+      // silent: true 让它不参与 tooltip，避免干扰
+      chartSeries.push({
+        name: baseName,
+        type: 'line',
+        data: [],
+        silent: true,
+        lineStyle: { color },
+        itemStyle: { color }
+      })
+
+      // 出口线 — 不显示在图例中
+      const expValueMap = new Map(exp.data.map((p) => [p.date, p.value]))
+      chartSeries.push({
+        name: `${baseName}-出口`,
+        type: 'line',
+        data: allDatesRaw.map((d) => expValueMap.get(d) ?? null),
+        smooth: true,
+        connectNulls: true,
+        symbol: 'none',
+        lineStyle: { width: 1.5, color, type: 'solid' as const },
+        itemStyle: { color },
+        emphasis: { focus: 'none' },
+        _secexGroup: baseName,
+        _secexFlow: 'export',
+        legendHoverLink: false,
+        showInLegend: false
+      })
+
+      // 进口线 — 不显示在图例中
+      const impValueMap = new Map(imp.data.map((p) => [p.date, p.value]))
+      chartSeries.push({
+        name: `${baseName}-进口`,
+        type: 'line',
+        data: allDatesRaw.map((d) => impValueMap.get(d) ?? null),
+        smooth: true,
+        connectNulls: true,
+        symbol: 'none',
+        lineStyle: { width: 1.5, color, type: 'dashed' as const },
+        itemStyle: { color },
+        emphasis: { focus: 'none' },
+        _secexGroup: baseName,
+        _secexFlow: 'import',
+        legendHoverLink: false,
+        showInLegend: false
+      })
+      colorIdx++
+    }
+
+    const isMultiYear = allDatesRaw.length > 24
+
+    return {
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'cross' },
+        formatter: (params: any) => {
+          if (!Array.isArray(params) || !params.length) return ''
+          const rawDate = params[0].axisValue ?? ''
+          const lines = [`<strong>${rawDate}</strong>`]
+
+          // 按 seriesName 去后缀后分组：从 "活牛-出口"/"活牛-进口" 提取 "活牛"
+          // 不再依赖 _secexGroup/_secexFlow 自定义属性（ECharts tooltip params 可能不保留）
+          const groups = new Map<string, { exp?: number; imp?: number; color?: string }>()
+          for (const p of params) {
+            const sn = p.seriesName || ''
+            // 跳过占位 series（没有 -出口/-进口 后缀）
+            if (!sn.endsWith('-出口') && !sn.endsWith('-进口')) continue
+            const val = Number(p.value)
+            if (val == null || isNaN(val)) continue
+
+            const isExport = sn.endsWith('-出口')
+            const groupName = isExport ? sn.slice(0, -3) : sn.slice(0, -3)
+
+            if (!groups.has(groupName)) groups.set(groupName, {})
+            const entry = groups.get(groupName)!
+            if (isExport) {
+              entry.exp = val
+              entry.color = p.color
+            } else {
+              entry.imp = val
+              entry.color = p.color
+            }
+          }
+
+          if (groups.size === 0) {
+            return `<strong>${rawDate}</strong><br/>无数据`
+          }
+
+          for (const [groupName, { exp, imp, color }] of groups) {
+            const ev = exp != null ? exp.toLocaleString() : '-'
+            const iv = imp != null ? imp.toLocaleString() : '-'
+            const netVal =
+              exp != null && imp != null ? (exp - imp).toLocaleString() : '-'
+            const marker = color
+              ? `<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${color};margin-right:4px;vertical-align:middle"></span>`
+              : ''
+            lines.push(
+              `${marker} <strong>${groupName}</strong>`
+            )
+            lines.push(`&nbsp;&nbsp;出口: <strong>${ev}</strong>`)
+            lines.push(`&nbsp;&nbsp;进口: <strong>${iv}</strong>`)
+            lines.push(`&nbsp;&nbsp;出口-进口: <strong>${netVal}</strong>`)
+          }
+          return lines.join('<br/>')
+        }
+      },
+      legend: {
+        bottom: 0,
+        type: 'scroll',
+        textStyle: { fontSize: 11 },
+        // 图例只显示编码名
+        data: legendNames
+      },
+      xAxis: {
+        type: 'category',
+        data: allDatesRaw,
+        axisLabel: { rotate: allDatesRaw.length > 30 ? 45 : 0 }
+      },
+      yAxis: { type: 'value', scale: true },
+      series: chartSeries,
+      grid: isMultiYear
+        ? { left: 60, right: 20, top: 40, bottom: 60, containLabel: true }
+        : { right: 20, top: 40, bottom: 60, containLabel: true },
+      ...(isMultiYear
+        ? { dataZoom: [{ type: 'slider', start: 0, end: 100, bottom: 20 }, { type: 'inside' }] }
+        : {})
+    } as EChartsCoreOption
+  })
+
+  // ═══ SECEX 运输方式堆积折线图（支持进出口切换） ═══
+  const transportFlowFilter = ref<'export' | 'import'>('export')
+
+  const secexTransportStackedOption = computed(() => {
+    const d = props.data
+    if (!d || !d.secexTransportByFlow?.length) return null
+    // 按进出口过滤
+    const suffix = transportFlowFilter.value === 'export' ? '-出口' : '-进口'
+    const filtered = d.secexTransportByFlow
+      .filter((s) => s.name.endsWith(suffix))
+      .map((s) => ({ ...s, name: s.name.replace(suffix, '') }))
+    if (!filtered.length) return null
+    return buildStackedLineChart(filtered, '', {
       frequency: '月度',
       source: 'SECEX',
       unit: 'USD'
     })
   })
 
-  const secexNetTradeOption = computed(() => {
+  // ═══ SECEX 海关口岸堆积折线图 ═══
+  const secexCustomsStackedOption = computed(() => {
     const d = props.data
-    if (!d || !d.secexNetTrade?.length) return null
-    const series = d.secexNetTrade[0]
-    if (!series?.data?.length) return null
-    return buildAreaChart(series.data, '', undefined, {
+    if (!d || !d.secexCustomsTop?.length) return null
+    return buildStackedLineChart(d.secexCustomsTop, '', {
       frequency: '月度',
       source: 'SECEX',
       unit: 'USD'
     })
+  })
+
+  // ═══ SECEX 运费 & 保险费趋势 — 普通折线图 + 双Y轴 ═══
+  const secexFreightTrendOption = computed(() => {
+    const d = props.data
+    if (!d || !d.secexFreightTrend?.length) return null
+
+    const series = d.secexFreightTrend // [{name:'运费(Freight)', data:[...]}, {name:'保险费(Insurance)', data:[...]}]
+    const allDatesRaw = Array.from(
+      new Set(series.flatMap((s) => s.data.map((p) => p.date)))
+    ).sort()
+    const isMultiYear = allDatesRaw.length > 24
+
+    const chartSeries = series.map((s, i) => {
+      const valueMap = new Map(s.data.map((p) => [p.date, p.value]))
+      return {
+        name: s.name,
+        type: 'line' as const,
+        data: allDatesRaw.map((date) => valueMap.get(date) ?? null),
+        smooth: true,
+        connectNulls: true,
+        symbol: 'none',
+        yAxisIndex: i, // 运费用左轴(0)，保险费用右轴(1)
+        lineStyle: { width: 2, color: PALETTE[i] },
+        itemStyle: { color: PALETTE[i] }
+      }
+    })
+
+    return {
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'cross' },
+        formatter: (params: any) => {
+          if (!Array.isArray(params) || !params.length) return ''
+          const rawDate = params[0].axisValue ?? ''
+          const lines = [`<strong>${rawDate}</strong>`]
+          for (const p of params) {
+            if (p.value == null || isNaN(Number(p.value))) continue
+            lines.push(
+              `${p.marker} ${p.seriesName}: <strong>${Number(p.value).toLocaleString()}</strong>`
+            )
+          }
+          return lines.join('<br/>')
+        }
+      },
+      legend: {
+        data: series.map((s) => s.name),
+        bottom: 0,
+        type: 'scroll',
+        textStyle: { fontSize: 11 }
+      },
+      xAxis: {
+        type: 'category',
+        data: allDatesRaw,
+        axisLabel: { rotate: allDatesRaw.length > 30 ? 45 : 0 }
+      },
+      yAxis: [
+        {
+          type: 'value',
+          scale: true,
+          name: '运费',
+          nameTextStyle: { fontSize: 11, color: PALETTE[0] },
+          axisLabel: {
+            formatter: (v: number) => {
+              if (v >= 1e6) return (v / 1e6).toFixed(1) + 'M'
+              if (v >= 1e3) return (v / 1e3).toFixed(0) + 'K'
+              return String(v)
+            }
+          }
+        },
+        {
+          type: 'value',
+          scale: true,
+          name: '保险费',
+          nameTextStyle: { fontSize: 11, color: PALETTE[1] },
+          axisLabel: {
+            formatter: (v: number) => {
+              if (v >= 1e6) return (v / 1e6).toFixed(1) + 'M'
+              if (v >= 1e3) return (v / 1e3).toFixed(0) + 'K'
+              return String(v)
+            }
+          }
+        }
+      ],
+      series: chartSeries,
+      grid: {
+        left: 80,
+        right: 80,
+        top: 40,
+        bottom: 90,
+        containLabel: true
+      },
+      ...(isMultiYear
+        ? { dataZoom: [{ type: 'slider', start: 0, end: 100, bottom: 28 }, { type: 'inside' }] }
+        : {})
+    } as EChartsCoreOption
   })
 
   const chartCount = computed(() => {
     let n = 0
-    if (comtradeBeefExportOption.value) n++
-    if (comtradeBeefImportOption.value) n++
-    if (comtradeBeefNetTradeOption.value) n++
-    if (secexExportOption.value) n++
-    if (secexImportOption.value) n++
-    if (secexNetTradeOption.value) n++
-    // 贸易明细子区域计入（如果有数据则 +1，否则不计）
-    if (hasDetailData.value) n++
+    if (comtradeBeefCombinedOption.value) n++
+    if (secexStackedOption.value) n++
+    if (secexNetExportOption.value) n++
+    if (secexTransportStackedOption.value) n++
+    if (secexCustomsStackedOption.value) n++
+    if (secexFreightTrendOption.value) n++
     return n
   })
-
-  // ── SECEX 贸易明细（自取数据） ──────────────────────────────────────────────
-
-  const detailCollapsed = ref(true) // 默认折叠
-  const detailLoading = ref(false)
-  const detailError = ref<string | null>(null)
-  const detailRows = ref<SecexTradeDetailRow[]>([])
-
-  const hasDetailData = computed(() => detailRows.value.length > 0)
-
-  /** 获取 SECEX 贸易明细数据 */
-  async function fetchDetailData(): Promise<void> {
-    if (detailRows.value.length > 0) return // 已加载则不重复
-    detailLoading.value = true
-    detailError.value = null
-    try {
-      const res = await getSecexTradeDetail({ page: 1, page_size: 5000 })
-      detailRows.value = res.data ?? []
-    } catch (e: unknown) {
-      detailError.value = e instanceof Error ? e.message : '获取贸易明细失败'
-      detailRows.value = []
-    } finally {
-      detailLoading.value = false
-    }
-  }
-
-  // 首次展开时加载数据
-  onMounted(() => {
-    // 预加载（用户展开时无需等待），不阻塞主渲染
-    fetchDetailData()
-  })
-
-  const COLORS = [
-    '#5470c6',
-    '#91cc75',
-    '#fac858',
-    '#ee6666',
-    '#73c0de',
-    '#3ba272',
-    '#fc8452',
-    '#9a60b4',
-    '#ea7ccc',
-    '#c1232b'
-  ]
-
-  /** 运输方式分布饼图：按 transport_es 分组统计 trade value */
-  const transportPieOption = computed<EChartsCoreOption | null>(() => {
-    if (!hasDetailData.value) return null
-    const agg = new Map<string, number>()
-    for (const row of detailRows.value) {
-      const key = row.transport_es || 'Unknown'
-      agg.set(key, (agg.get(key) || 0) + (row.value_usd || 0))
-    }
-    const entries = Array.from(agg.entries()).sort((a, b) => b[1] - a[1])
-    if (entries.length === 0) return null
-
-    return {
-      tooltip: {
-        trigger: 'item',
-        backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--art-gray-300, #e6eaeb)',
-        textStyle: { color: 'var(--text-primary, #323251)' },
-        formatter: (params: any) => {
-          return `<strong>${params.name}</strong><br/>贸易额: $${Number(params.value).toLocaleString()}<br/>占比: ${params.percent}%`
-        }
-      },
-      legend: {
-        bottom: 8,
-        type: 'plain',
-        icon: 'circle',
-        itemWidth: 8,
-        itemHeight: 8,
-        itemGap: 14,
-        textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
-      },
-      series: [
-        {
-          name: '运输方式',
-          type: 'pie',
-          radius: ['40%', '70%'],
-          center: ['50%', '48%'],
-          avoidLabelOverlap: false,
-          itemStyle: { borderRadius: 4, borderColor: '#fff', borderWidth: 2 },
-          label: { show: true, fontSize: 11, formatter: '{b}: {d}%' },
-          emphasis: {
-            label: { show: true, fontSize: 14, fontWeight: 'bold' },
-            scaleSize: 8
-          },
-          data: entries.map(([name, value], idx) => ({
-            name,
-            value,
-            itemStyle: { color: COLORS[idx % COLORS.length] }
-          }))
-        }
-      ]
-    } as EChartsCoreOption
-  })
-
-  /** 海关口岸排行横向柱状图 Top 10 */
-  const customsBarOption = computed<EChartsCoreOption | null>(() => {
-    if (!hasDetailData.value) return null
-    const agg = new Map<string, number>()
-    for (const row of detailRows.value) {
-      const key = row.customs_office_es || 'Unknown'
-      agg.set(key, (agg.get(key) || 0) + (row.value_usd || 0))
-    }
-    const entries = Array.from(agg.entries())
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 10)
-    if (entries.length === 0) return null
-
-    const names = entries.map((e) => e[0]).reverse()
-    const values = entries.map((e) => e[1]).reverse()
-
-    return {
-      tooltip: {
-        trigger: 'axis',
-        axisPointer: { type: 'shadow' },
-        backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--art-gray-300, #e6eaeb)',
-        textStyle: { color: 'var(--text-primary, #323251)' },
-        formatter: (params: any) => {
-          const p = Array.isArray(params) ? params[0] : params
-          if (!p) return ''
-          return `<strong>${p.name}</strong><br/>贸易额: $${Number(p.value).toLocaleString()}`
-        }
-      },
-      grid: { left: 140, right: 48, top: 24, bottom: 32 },
-      xAxis: {
-        type: 'value',
-        name: 'USD',
-        nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLabel: {
-          fontSize: 11,
-          color: 'var(--text-secondary, #7987a1)',
-          formatter: (val: number) => {
-            if (val >= 1e9) return (val / 1e9).toFixed(1) + 'B'
-            if (val >= 1e6) return (val / 1e6).toFixed(1) + 'M'
-            if (val >= 1e3) return (val / 1e3).toFixed(1) + 'K'
-            return val.toString()
-          }
-        },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
-      },
-      yAxis: {
-        type: 'category',
-        data: names,
-        axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
-      },
-      series: [
-        {
-          name: '贸易额',
-          type: 'bar',
-          data: values.map((v, idx) => ({
-            value: v,
-            itemStyle: { color: COLORS[idx % COLORS.length] }
-          })),
-          barMaxWidth: 24
-        }
-      ]
-    } as EChartsCoreOption
-  })
-
-  /** 重量 vs 金额散点图：x=weight_kg, y=value_usd，按 flow 着色 */
-  const scatterOption = computed<EChartsCoreOption | null>(() => {
-    if (!hasDetailData.value) return null
-    // 按 flow 分组
-    const flowMap = new Map<string, { weights: number[]; values: number[] }>()
-    for (const row of detailRows.value) {
-      const flow = row.flow_zh || row.flow_es || 'Unknown'
-      if (!flowMap.has(flow)) {
-        flowMap.set(flow, { weights: [], values: [] })
-      }
-      const entry = flowMap.get(flow)!
-      entry.weights.push(row.weight_kg || 0)
-      entry.values.push(row.value_usd || 0)
-    }
-
-    const flows = Array.from(flowMap.keys()).sort()
-    const series = flows.map((flow, idx) => {
-      const entry = flowMap.get(flow)!
-      const data = entry.weights.map((w, i) => [w, entry.values[i]])
-      return {
-        name: flow,
-        type: 'scatter' as const,
-        data,
-        symbolSize: 6,
-        itemStyle: { color: COLORS[idx % COLORS.length], opacity: 0.6 },
-        emphasis: { focus: 'series' as const, scale: 1.5 }
-      }
-    })
-
-    return {
-      tooltip: {
-        trigger: 'item',
-        backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--art-gray-300, #e6eaeb)',
-        textStyle: { color: 'var(--text-primary, #323251)' },
-        formatter: (params: any) => {
-          const d = params.data
-          return `<strong>${params.seriesName}</strong><br/>
-                  重量: ${Number(d[0]).toLocaleString()} kg<br/>
-                  金额: $${Number(d[1]).toLocaleString()}`
-        }
-      },
-      legend: {
-        bottom: 8,
-        type: 'plain',
-        icon: 'circle',
-        itemWidth: 8,
-        itemHeight: 8,
-        itemGap: 14,
-        textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
-      },
-      grid: { left: 64, right: 32, top: 48, bottom: 56 },
-      xAxis: {
-        type: 'value',
-        name: '重量 (kg)',
-        nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLabel: {
-          fontSize: 11,
-          color: 'var(--text-secondary, #7987a1)',
-          formatter: (val: number) => {
-            if (val >= 1e6) return (val / 1e6).toFixed(1) + 'M'
-            if (val >= 1e3) return (val / 1e3).toFixed(1) + 'K'
-            return val.toString()
-          }
-        },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
-      },
-      yAxis: {
-        type: 'value',
-        name: '金额 (USD)',
-        nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLabel: {
-          fontSize: 11,
-          color: 'var(--text-secondary, #7987a1)',
-          formatter: (val: number) => {
-            if (val >= 1e6) return (val / 1e6).toFixed(1) + 'M'
-            if (val >= 1e3) return (val / 1e3).toFixed(1) + 'K'
-            return val.toString()
-          }
-        },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
-      },
-      series
-    } as EChartsCoreOption
-  })
-
-  /** 运费+保险费趋势折线图：freight_usd 和 insurance_usd 按月聚合 */
-  const freightTrendOption = computed<EChartsCoreOption | null>(() => {
-    if (!hasDetailData.value) return null
-    // 按月聚合
-    const monthMap = new Map<string, { freight: number; insurance: number; count: number }>()
-    for (const row of detailRows.value) {
-      const month = (row.period || '').slice(0, 7) // YYYY-MM
-      if (!month) continue
-      if (!monthMap.has(month)) {
-        monthMap.set(month, { freight: 0, insurance: 0, count: 0 })
-      }
-      const entry = monthMap.get(month)!
-      entry.freight += row.freight_usd || 0
-      entry.insurance += row.insurance_usd || 0
-      entry.count += 1
-    }
-
-    const months = Array.from(monthMap.keys()).sort()
-    if (months.length === 0) return null
-
-    const freightData = months.map((m) => monthMap.get(m)!.freight)
-    const insuranceData = months.map((m) => monthMap.get(m)!.insurance)
-
-    return {
-      tooltip: {
-        trigger: 'axis',
-        backgroundColor: 'var(--default-box-color, #fff)',
-        borderColor: 'var(--art-gray-300, #e6eaeb)',
-        textStyle: { color: 'var(--text-primary, #323251)' },
-        formatter: (params: any) => {
-          const items = Array.isArray(params) ? params : [params]
-          if (items.length === 0) return ''
-          const dateLabel = formatTooltipDate(items[0].axisValue)
-          let html = `<div style="font-weight:bold;margin-bottom:4px">${dateLabel}</div>`
-          for (const p of items) {
-            const marker = p.marker || ''
-            const name = p.seriesName || ''
-            const val =
-              p.value != null
-                ? '$' + Number(p.value).toLocaleString(undefined, { maximumFractionDigits: 0 })
-                : '-'
-            html += `<div style="margin:2px 0">${marker} ${name}: <strong>${val}</strong></div>`
-          }
-          return html
-        }
-      },
-      legend: {
-        bottom: 34,
-        type: 'plain',
-        icon: 'circle',
-        itemWidth: 8,
-        itemHeight: 8,
-        itemGap: 14,
-        textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
-      },
-      grid: { left: 56, right: 24, top: 48, bottom: 68 },
-      xAxis: {
-        type: 'category',
-        data: months,
-        axisLabel: {
-          fontSize: 11,
-          color: 'var(--text-secondary, #7987a1)',
-          rotate: months.length > 30 ? 45 : 0,
-          formatter: (value: string) => formatXAxisDate(value, months)
-        },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
-      },
-      yAxis: {
-        type: 'value',
-        name: 'USD',
-        nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
-        axisLabel: {
-          fontSize: 11,
-          color: 'var(--text-secondary, #7987a1)',
-          formatter: (val: number) => {
-            if (val >= 1e6) return (val / 1e6).toFixed(1) + 'M'
-            if (val >= 1e3) return (val / 1e3).toFixed(1) + 'K'
-            return val.toString()
-          }
-        },
-        axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },
-        splitLine: { show: false }
-      },
-      dataZoom: [
-        { type: 'slider', start: 0, end: 100, bottom: 4, height: 16 },
-        { type: 'inside', start: 0, end: 100 }
-      ],
-      series: [
-        {
-          name: '运费 (Freight)',
-          type: 'line',
-          data: freightData,
-          smooth: true,
-          symbol: 'none',
-          lineStyle: { width: 2, color: '#5470c6' },
-          itemStyle: { color: '#5470c6' }
-        },
-        {
-          name: '保险费 (Insurance)',
-          type: 'line',
-          data: insuranceData,
-          smooth: true,
-          symbol: 'none',
-          lineStyle: { width: 2, color: '#ee6666' },
-          itemStyle: { color: '#ee6666' }
-        }
-      ]
-    } as EChartsCoreOption
-  })
 </script>
-
-<style scoped lang="scss">
-  .trade-detail-section {
-    margin-top: 8px;
-    overflow: hidden;
-    border: 1px solid var(--art-gray-200, #e6eaeb);
-    border-radius: 8px;
-  }
-
-  .trade-detail-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 16px;
-    cursor: pointer;
-    user-select: none;
-    background: var(--art-bg-secondary, #f8f9fb);
-    transition: background 0.2s;
-
-    &:hover {
-      background: var(--art-gray-100, #f0f2f5);
-    }
-  }
-
-  .trade-detail-title {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--text-primary, #323251);
-  }
-
-  .trade-detail-toggle {
-    font-size: 12px;
-    color: var(--text-secondary, #7987a1);
-  }
-
-  .section-loading,
-  .section-error,
-  .section-empty {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 160px;
-    padding: 24px;
-  }
-
-  .error-text {
-    font-size: 14px;
-    color: var(--el-color-danger, #f56c6c);
-  }
-
-  .empty-text {
-    font-size: 14px;
-    color: var(--text-muted, #999);
-  }
-</style>

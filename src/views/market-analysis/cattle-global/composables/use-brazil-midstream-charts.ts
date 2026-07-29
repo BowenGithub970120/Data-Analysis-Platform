@@ -1,10 +1,10 @@
 /**
  * useBrazilMidstreamCharts — 巴西中游屠宰图表 option 计算
  *
- * 从 BrazilMidstream.vue 提取所有 9 张图表的 ECharts option 计算逻辑。
+ * 从 BrazilMidstream.vue 提取所有图表的 ECharts option 计算逻辑。
  */
-import { reactive, computed } from 'vue'
-import type { BrazilAggregatedData, ChartMeta, PriceSeries } from '@/types/cattle-global'
+import { reactive, ref, computed } from 'vue'
+import type { BrazilAggregatedData, ChartMeta, PricePoint, PriceSeries } from '@/types/cattle-global'
 import {
   buildMultiLineChart,
   buildStackedLineChart,
@@ -23,93 +23,210 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
   const slaughterMode = reactive({
     quantity: 'absolute' as 'absolute' | 'share',
     weight: 'absolute' as 'absolute' | 'share',
-    units: 'absolute' as 'absolute' | 'share'
+    units: 'absolute' as 'absolute' | 'share',
+    /** 合并后各州图的共享模式 */
+    state: 'absolute' as 'absolute' | 'share'
   })
 
   const slaughterFrequency = reactive({
     quantity: 'quarterly' as 'quarterly' | 'halfYear' | 'yearly',
     weight: 'quarterly' as 'quarterly' | 'halfYear' | 'yearly',
-    units: 'quarterly' as 'quarterly' | 'halfYear' | 'yearly'
+    units: 'quarterly' as 'quarterly' | 'halfYear' | 'yearly',
+    /** 合并后各州图的共享频率 */
+    state: 'quarterly' as 'quarterly' | 'halfYear' | 'yearly'
   })
 
-  // ── 图1a+1d：各州屠宰头数 ──
-  const chart1Title = computed(() => {
-    const freqLabel = FREQUENCY_LABELS[slaughterFrequency.quantity]
-    const modeLabel = slaughterMode.quantity === 'share' ? '占比' : ''
-    return `各州屠宰量${modeLabel}`
+  // ── 合并后的各州图：头/吨/吨每头 三模式切换 ──
+  const stateChartUnit = ref<'head' | 'ton' | 'tonPerHead'>('head')
+
+  const stateChartTitle = computed(() => {
+    const freqLabel = FREQUENCY_LABELS[slaughterFrequency.state]
+    const modeLabel = slaughterMode.state === 'share' ? '占比' : ''
+    switch (stateChartUnit.value) {
+      case 'head':
+        return `各州屠宰量${modeLabel}`
+      case 'ton':
+        return `各州胴体总重量${modeLabel}`
+      case 'tonPerHead':
+        return '各州屠宰均重'
+    }
   })
 
-  const chart1Meta = computed(() => ({
-    frequency: FREQUENCY_LABELS[slaughterFrequency.quantity],
-    source: 'IBGE',
-    unit: slaughterMode.quantity === 'share' ? '%' : '头'
-  }))
+  const stateChartMeta = computed((): ChartMeta => {
+    const freqLabel = FREQUENCY_LABELS[slaughterFrequency.state]
+    const isShare = slaughterMode.state === 'share'
+    switch (stateChartUnit.value) {
+      case 'head':
+        return {
+          frequency: freqLabel,
+          source: 'IBGE',
+          unit: isShare ? '%' : '头'
+        }
+      case 'ton':
+        return {
+          frequency: freqLabel,
+          source: 'IBGE',
+          unit: isShare ? '%' : '吨'
+        }
+      case 'tonPerHead':
+        return {
+          frequency: freqLabel,
+          source: 'IBGE',
+          unit: '吨/头'
+        }
+    }
+  })
 
-  const chart1QuantityOption = computed(() => {
+  /**
+   * 根据 mode 和 freq 获取 stateSlaughterQuantity 系列的辅助函数。
+   */
+  function getQuantitySeries(
+    d: BrazilAggregatedData,
+    isShare: boolean,
+    freq: 'quarterly' | 'halfYear' | 'yearly'
+  ): PriceSeries[] {
+    if (isShare) {
+      if (freq === 'halfYear') return d.stateSlaughterQuantityHalfYearShare || []
+      if (freq === 'yearly') return d.stateSlaughterQuantityYearShare || []
+      return d.stateSlaughterQuantityShare || []
+    }
+    if (freq === 'halfYear') return d.stateSlaughterQuantityHalfYear || []
+    if (freq === 'yearly') return d.stateSlaughterQuantityYear || []
+    return d.stateSlaughterQuantity || []
+  }
+
+  /**
+   * 根据 mode 和 freq 获取 stateSlaughterWeight 系列的辅助函数。
+   */
+  function getWeightSeries(
+    d: BrazilAggregatedData,
+    isShare: boolean,
+    freq: 'quarterly' | 'halfYear' | 'yearly'
+  ): PriceSeries[] {
+    if (isShare) {
+      if (freq === 'halfYear') return d.stateSlaughterWeightHalfYearShare || []
+      if (freq === 'yearly') return d.stateSlaughterWeightYearShare || []
+      return d.stateSlaughterWeightShare || []
+    }
+    if (freq === 'halfYear') return d.stateSlaughterWeightHalfYear || []
+    if (freq === 'yearly') return d.stateSlaughterWeightYear || []
+    return d.stateSlaughterWeight || []
+  }
+
+  /**
+   * 将多个 PriceSeries 的日期对齐到统一的时间轴。
+   *
+   * buildStackedLineChart 内部使用 series[0].data 的日期作为 X 轴，
+   * 并按索引位置映射各 series 的值（而非按日期对齐）。
+   * 当不同 series 的日期范围不一致时（切换数据源可能发生），
+   * 会导致数据点错位、堆叠计算错误。
+   *
+   * 此函数确保所有 series 拥有相同日期集合（并集），缺失日期填 null。
+   */
+  function normalizeSeriesDates(seriesList: PriceSeries[]): PriceSeries[] {
+    if (seriesList.length === 0) return []
+
+    // 收集所有日期并集，保持排序
+    const allDatesSet = new Set<string>()
+    for (const s of seriesList) {
+      for (const p of s.data) allDatesSet.add(p.date)
+    }
+    const allDates = Array.from(allDatesSet).sort()
+
+    return seriesList.map((s) => {
+      const valueMap = new Map(s.data.map((p) => [p.date, p.value]))
+      return {
+        ...s,
+        data: allDates.map((date) => ({
+          date,
+          value: valueMap.get(date) ?? null
+        })) as PricePoint[]
+      }
+    })
+  }
+
+  const stateChartOption = computed(() => {
     const d = data()
     if (!d) return null
-    const isShare = slaughterMode.quantity === 'share'
-    const freq = slaughterFrequency.quantity
 
-    let series: PriceSeries[] = []
-    if (isShare) {
-      if (freq === 'halfYear') series = d.stateSlaughterQuantityHalfYearShare || []
-      else if (freq === 'yearly') series = d.stateSlaughterQuantityYearShare || []
-      else series = d.stateSlaughterQuantityShare || []
-    } else {
-      if (freq === 'halfYear') series = d.stateSlaughterQuantityHalfYear || []
-      else if (freq === 'yearly') series = d.stateSlaughterQuantityYear || []
-      else series = d.stateSlaughterQuantity || []
+    const isShare = slaughterMode.state === 'share'
+    const freq = slaughterFrequency.state
+
+    // ── 头模式 ──
+    if (stateChartUnit.value === 'head') {
+      const series = getQuantitySeries(d, isShare, freq)
+      if (!series.length) return null
+      const normalized = normalizeSeriesDates(series)
+      if (isShare) return buildStackedLineChart(normalized, stateChartTitle.value, stateChartMeta.value, 0, 100)
+      return buildStackedLineChart(normalized, stateChartTitle.value, stateChartMeta.value)
     }
 
-    if (!series.length) return null
-    const meta: ChartMeta = {
-      frequency: FREQUENCY_LABELS[freq],
-      source: 'IBGE',
-      unit: isShare ? '%' : '头'
-    }
-    if (isShare) return buildStackedLineChart(series, chart1Title.value, meta, 0, 100)
-    return buildStackedLineChart(series, chart1Title.value, meta)
-  })
-
-  // ── 图1b+1e：各州胴体总重量 ──
-  const chart1WeightTitle = computed(() => {
-    const freqLabel = FREQUENCY_LABELS[slaughterFrequency.weight]
-    const modeLabel = slaughterMode.weight === 'share' ? '占比' : ''
-    return `各州胴体总重量${modeLabel}`
-  })
-
-  const chart1WeightMeta = computed(() => ({
-    frequency: FREQUENCY_LABELS[slaughterFrequency.weight],
-    source: 'IBGE',
-    unit: slaughterMode.weight === 'share' ? '%' : 'kg'
-  }))
-
-  const chart1WeightOption = computed(() => {
-    const d = data()
-    if (!d) return null
-    const isShare = slaughterMode.weight === 'share'
-    const freq = slaughterFrequency.weight
-
-    let series: PriceSeries[] = []
-    if (isShare) {
-      if (freq === 'halfYear') series = d.stateSlaughterWeightHalfYearShare || []
-      else if (freq === 'yearly') series = d.stateSlaughterWeightYearShare || []
-      else series = d.stateSlaughterWeightShare || []
-    } else {
-      if (freq === 'halfYear') series = d.stateSlaughterWeightHalfYear || []
-      else if (freq === 'yearly') series = d.stateSlaughterWeightYear || []
-      else series = d.stateSlaughterWeight || []
+    // ── 吨模式（kg → 吨，÷1000） ──
+    if (stateChartUnit.value === 'ton') {
+      const rawSeries = getWeightSeries(d, isShare, freq)
+      if (!rawSeries.length) return null
+      const series: PriceSeries[] = rawSeries.map((s) => ({
+        ...s,
+        unit: '吨',
+        data: s.data.map((p) => ({ date: p.date, value: p.value / 1000 }))
+      }))
+      const normalized = normalizeSeriesDates(series)
+      if (isShare) return buildStackedLineChart(normalized, stateChartTitle.value, stateChartMeta.value, 0, 100)
+      return buildStackedLineChart(normalized, stateChartTitle.value, stateChartMeta.value)
     }
 
-    if (!series.length) return null
-    const meta: ChartMeta = {
-      frequency: FREQUENCY_LABELS[freq],
-      source: 'IBGE',
-      unit: isShare ? '%' : 'kg'
+    // ── 吨/头模式 ──
+    if (stateChartUnit.value === 'tonPerHead') {
+      // 占比模式下吨/头无意义，返回空图表而非 null，
+      // 避免 ChartTableCard 因 v-if 切换导致 ECharts 实例销毁重建
+      if (isShare) {
+        return {
+          title: {
+            text: stateChartTitle.value,
+            subtext: '吨/头模式下不支持占比视图，请切换到绝对值模式',
+            left: 'center',
+            top: 'center',
+            textStyle: { fontSize: 14, color: '#999' },
+            subtextStyle: { fontSize: 12, color: '#bbb' }
+          }
+        } as any
+      }
+
+      const qtySeries = getQuantitySeries(d, false, freq)
+      const wtSeries = getWeightSeries(d, false, freq)
+      if (!qtySeries.length || !wtSeries.length) return null
+
+      // 构建 weight 的 name → date → value 映射
+      const weightMap = new Map<string, Map<string, number>>()
+      for (const s of wtSeries) {
+        const m = new Map<string, number>()
+        for (const p of s.data) m.set(p.date, p.value)
+        weightMap.set(s.name, m)
+      }
+
+      const series: PriceSeries[] = qtySeries.map((qtyS) => {
+        const wtMap = weightMap.get(qtyS.name)
+        if (!wtMap) {
+          return { name: qtyS.name, data: [], unit: '吨/头' }
+        }
+
+        const data: PricePoint[] = []
+        for (const p of qtyS.data) {
+          const wt = wtMap.get(p.date)
+          if (wt == null || p.value === 0) continue // 取交集，排除头数为0的异常数据
+          // weight(kg) ÷ 1000 = 吨, quantity(头) 不变
+          // 吨/头 = (kg ÷ 1000) / 头
+          data.push({ date: p.date, value: (wt / 1000) / p.value })
+        }
+
+        return { name: qtyS.name, data, unit: '吨/头' }
+      })
+
+      if (!series.some((s) => s.data.length > 0)) return null
+      return buildMultiLineChart(series, stateChartTitle.value, stateChartMeta.value)
     }
-    if (isShare) return buildStackedLineChart(series, chart1WeightTitle.value, meta, 0, 100)
-    return buildStackedLineChart(series, chart1WeightTitle.value, meta)
+
+    return null
   })
 
   // ── 图1c+1f：各州屠宰场数 ──
@@ -143,46 +260,93 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
     }
 
     if (!series.length) return null
+    const normalized = normalizeSeriesDates(series)
     const meta: ChartMeta = {
       frequency: FREQUENCY_LABELS[freq],
       source: 'IBGE',
       unit: isShare ? '%' : '家'
     }
-    if (isShare) return buildStackedLineChart(series, chart1UnitsTitle.value, meta, 0, 100)
-    return buildStackedLineChart(series, chart1UnitsTitle.value, meta)
+    if (isShare) return buildStackedLineChart(normalized, chart1UnitsTitle.value, meta, 0, 100)
+    return buildStackedLineChart(normalized, chart1UnitsTitle.value, meta)
   })
 
-  // ── 图2：各品类屠宰头数 ──
-  const chart2Option = computed(() => {
-    const d = data()
-    if (!d || !d.categoryQuantity.length) return null
-    return buildMultiLineChart(d.categoryQuantity, '各品类屠宰头数', {
-      frequency: '日度',
-      source: 'IPEA',
-      unit: '千头'
-    })
+  // ── 各品类屠宰量（合并图6+7+8） ──
+  const categoryUnit = ref<'ton' | 'head' | 'tonPerHead'>('ton')
+
+  const categoryTitle = computed(() => '各品类屠宰量')
+
+  const categoryMeta = computed((): ChartMeta => {
+    switch (categoryUnit.value) {
+      case 'ton':
+        return { frequency: '日度', source: 'IPEA', unit: '吨' }
+      case 'head':
+        return { frequency: '日度', source: 'IPEA', unit: '头' }
+      case 'tonPerHead':
+        return { frequency: '日度', source: 'IPEA', unit: '吨/头' }
+    }
   })
 
-  // ── 图3：各品类屠宰重量 ──
-  const chart3Option = computed(() => {
+  const categoryOption = computed(() => {
     const d = data()
-    if (!d || !d.categoryWeight.length) return null
-    return buildMultiLineChart(d.categoryWeight, '各品类屠宰重量', {
-      frequency: '日度',
-      source: 'IPEA',
-      unit: '千吨'
-    })
-  })
+    if (!d) return null
 
-  // ── 图4：各品类屠宰均重 ──
-  const chart4Option = computed(() => {
-    const d = data()
-    if (!d || !d.categoryAvgWeight.length) return null
-    return buildMultiLineChart(d.categoryAvgWeight, '各品类屠宰均重', {
-      frequency: '日度',
-      source: 'IPEA',
-      unit: 'kg/头'
-    })
+    // 吨模式：categoryWeight，千吨 → 吨（×1000）
+    if (categoryUnit.value === 'ton') {
+      if (!d.categoryWeight.length) return null
+      const series: PriceSeries[] = d.categoryWeight.map((s) => ({
+        ...s,
+        unit: '吨',
+        data: s.data.map((p) => ({ date: p.date, value: p.value * 1000 }))
+      }))
+      return buildMultiLineChart(series, categoryTitle.value, categoryMeta.value)
+    }
+
+    // 头模式：categoryQuantity，千头 → 头（×1000）
+    if (categoryUnit.value === 'head') {
+      if (!d.categoryQuantity.length) return null
+      const series: PriceSeries[] = d.categoryQuantity.map((s) => ({
+        ...s,
+        unit: '头',
+        data: s.data.map((p) => ({ date: p.date, value: p.value * 1000 }))
+      }))
+      return buildMultiLineChart(series, categoryTitle.value, categoryMeta.value)
+    }
+
+    // 吨/头模式：按日期取交集计算 categoryWeight / categoryQuantity
+    if (categoryUnit.value === 'tonPerHead') {
+      if (!d.categoryQuantity.length || !d.categoryWeight.length) return null
+
+      // 构建 categoryWeight 的 name→date→value 映射
+      const weightMap = new Map<string, Map<string, number>>()
+      for (const s of d.categoryWeight) {
+        const m = new Map<string, number>()
+        for (const p of s.data) m.set(p.date, p.value)
+        weightMap.set(s.name, m)
+      }
+
+      const series: PriceSeries[] = d.categoryQuantity.map((qtySeries) => {
+        const wtMap = weightMap.get(qtySeries.name)
+        if (!wtMap) {
+          // 如果 weight 中没有对应品类，返回空 data
+          return { name: qtySeries.name, data: [], unit: '吨/头' }
+        }
+
+        const data: PricePoint[] = []
+        for (const p of qtySeries.data) {
+          const wt = wtMap.get(p.date)
+          if (wt == null) continue // 取交集：两边都有值的日期才计算
+          // 千吨÷千头 = 吨/头（千抵消，值不变）
+          data.push({ date: p.date, value: wt / p.value })
+        }
+
+        return { name: qtySeries.name, data, unit: '吨/头' }
+      })
+
+      if (!series.some((s) => s.data.length > 0)) return null
+      return buildMultiLineChart(series, categoryTitle.value, categoryMeta.value)
+    }
+
+    return null
   })
 
   // ── 图5：全国屠宰总量 + 胴体总重量双轴折线图 ──
@@ -393,12 +557,9 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
   // ── 图表数量 ──
   const chartCount = computed(() => {
     let n = 0
-    if (chart1QuantityOption.value) n++
-    if (chart1WeightOption.value) n++
+    if (stateChartOption.value) n++
     if (chart1UnitsOption.value) n++
-    if (chart2Option.value) n++
-    if (chart3Option.value) n++
-    if (chart4Option.value) n++
+    if (categoryOption.value) n++
     if (chart5NationalDualOption.value) n++
     if (chart6AvgWeightOption.value) n++
     if (cepeaBezerroPesoOption.value) n++
@@ -408,18 +569,17 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
   return {
     slaughterMode,
     slaughterFrequency,
-    chart1Title,
-    chart1Meta,
-    chart1QuantityOption,
-    chart1WeightTitle,
-    chart1WeightMeta,
-    chart1WeightOption,
+    stateChartUnit,
+    stateChartTitle,
+    stateChartMeta,
+    stateChartOption,
     chart1UnitsTitle,
     chart1UnitsMeta,
     chart1UnitsOption,
-    chart2Option,
-    chart3Option,
-    chart4Option,
+    categoryUnit,
+    categoryTitle,
+    categoryMeta,
+    categoryOption,
     chart5NationalDualOption,
     chart6AvgWeightOption,
     cepeaBezerroPesoOption,

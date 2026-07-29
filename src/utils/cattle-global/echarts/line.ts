@@ -61,7 +61,7 @@ export function buildAreaChart(
       scale: true,
       axisLabel: { formatter: (v: number) => formatAxisValue(v) }
     },
-    series: injectEmphasis([
+    series: [
       {
         name: title || '',
         type: 'line',
@@ -70,10 +70,11 @@ export function buildAreaChart(
         smooth: true,
         connectNulls: true,
         symbol: 'none',
+        emphasis: { focus: 'none' },
         lineStyle: { width: 2, color: clr },
         itemStyle: { color: clr }
       }
-    ]),
+    ],
     grid: isMultiYear
       ? { ...ZOOM_GRID }
       : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
@@ -189,6 +190,9 @@ export function buildMultiLineChart(
         smooth: true,
         connectNulls: true,
         symbol: 'none',
+        // 显式清除 stack/areaStyle，防止从堆积图切换时 ECharts 增量合并残留
+        stack: undefined as any,
+        areaStyle: undefined as any,
         lineStyle: { width: 1.5, color: PALETTE[i % PALETTE.length] },
         itemStyle: { color: PALETTE[i % PALETTE.length] }
       }))
@@ -284,6 +288,9 @@ export function buildStackedLineChart(
 ): EChartsCoreOption {
   const firstData = series[0]?.data || []
   const isMultiYear = firstData.length > 24
+  // 占比模式：yMin 和 yMax 均传入时（如 0, 100），启用堆叠面积图
+  const isPercentMode = yMin !== undefined && yMax !== undefined
+
   return {
     title: buildTitle(title, meta),
     tooltip: {
@@ -309,8 +316,13 @@ export function buildStackedLineChart(
           total += v
           lines.push(`${p.marker} ${p.seriesName}: <strong>${formatTooltipValue(v)}</strong>`)
         }
-        lines.push('<hr style="margin:4px 0; border-color:var(--default-border)"/>')
-        lines.push(`<span style="font-weight:600">合计: ${formatTooltipValue(total)}</span>`)
+        // 显示合计行
+        lines.push(
+          '<hr style="margin:4px 0; border-color:var(--default-border)"/>'
+        )
+        lines.push(
+          `<span style="font-weight:600">合计: ${formatTooltipValue(total)}${isPercentMode ? '%' : ''}</span>`
+        )
         return lines.join('<br/>')
       }
     },
@@ -328,25 +340,37 @@ export function buildStackedLineChart(
         formatter: climateXAxisFormatter
       }
     },
-    yAxis: {
-      type: 'value',
-      min: yMin,
-      max: yMax,
-      axisLabel: { formatter: (v: number) => formatAxisValue(v) }
-    },
+    yAxis: isPercentMode
+      ? {
+          type: 'value',
+          min: yMin,
+          max: yMax,
+          axisLabel: { formatter: (v: number) => formatAxisValue(v) }
+        }
+      : {
+          type: 'value',
+          scale: true,
+          min: undefined as any,
+          max: undefined as any,
+          axisLabel: { formatter: (v: number) => formatAxisValue(v) }
+        },
     series: injectEmphasis(
-      series.map((s, i) => ({
-        name: s.name,
-        type: 'line' as const,
-        stack: 'total',
-        smooth: true,
-        connectNulls: true,
-        symbol: 'none',
-        areaStyle: { opacity: 0.5, color: PALETTE[i % PALETTE.length] },
-        lineStyle: { width: 1.5, color: PALETTE[i % PALETTE.length] },
-        itemStyle: { color: PALETTE[i % PALETTE.length] },
-        data: s.data.map((d) => d.value)
-      }))
+      series.map((s, i) => {
+        const base: any = {
+          name: s.name,
+          type: 'line' as const,
+          smooth: true,
+          connectNulls: true,
+          symbol: 'none',
+          lineStyle: { width: 1.5, color: PALETTE[i % PALETTE.length] },
+          itemStyle: { color: PALETTE[i % PALETTE.length] },
+          data: s.data.map((d) => d.value)
+        }
+        // 堆叠：所有模式共用 stack，面积填充根据模式调整透明度
+        base.stack = 'total'
+        base.areaStyle = { opacity: isPercentMode ? 0.3 : 0.5, color: PALETTE[i % PALETTE.length] }
+        return base
+      })
     ),
     grid: isMultiYear
       ? { ...ZOOM_GRID }

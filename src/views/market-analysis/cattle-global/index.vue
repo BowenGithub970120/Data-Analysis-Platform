@@ -87,6 +87,7 @@
   defineOptions({ name: 'CattleGlobalChartsOverview' })
 
   import { ref, computed, onMounted, watch } from 'vue'
+  import { useRoute } from 'vue-router'
   import dayjs from 'dayjs'
   import { Download, Upload, PictureFilled, Document, Memo } from '@element-plus/icons-vue'
   import { ElMessage } from 'element-plus'
@@ -101,9 +102,20 @@
   import './components/dashboard/dashboard-loaders'
   import { useExport } from './composables/use-export'
 
+  const route = useRoute()
   const cattleStore = useCattleGlobalStore()
 
-  const activeTab = ref<OuterTabName>(TAB_KEYS.BRAZIL)
+  // 支持从大屏 / 外部链接通过 ?tab=xxx 直接跳转到指定 Tab
+  function resolveInitialTab(): OuterTabName {
+    const queryTab = route.query.tab as string | undefined
+    if (queryTab) {
+      const validTab = outerTabs.find((t) => t.name === queryTab)
+      if (validTab) return validTab.name as OuterTabName
+    }
+    return TAB_KEYS.BRAZIL
+  }
+
+  const activeTab = ref<OuterTabName>(resolveInitialTab())
   const lastUpdated = computed(() => cattleStore.dashboardTimestamp[activeTab.value] ?? null)
 
   const DEFAULT_START = dayjs().subtract(5, 'year').startOf('month').format('YYYY-MM')

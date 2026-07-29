@@ -52,8 +52,24 @@ export interface BrazilAggregatedData {
   secexExport: PriceSeries[]
   /** SECEX 按 HS6 分类的月度进口额 */
   secexImport: PriceSeries[]
-  /** SECEX 月度净出口（export - import） */
-  secexNetTrade: PriceSeries[]
+  /** SECEX 月度净出口（出口-进口），HS6 编码聚合 */
+  secexNetExport: PriceSeries[]
+  /** SECEX 按 NCM 8位编码分类的月度出口额 */
+  secexExportHs8: PriceSeries[]
+  /** SECEX 按 NCM 8位编码分类的月度进口额 */
+  secexImportHs8: PriceSeries[]
+  /** SECEX 月度净出口（出口-进口），HS8 编码聚合 */
+  secexNetExportHs8: PriceSeries[]
+  /** SECEX 月度进出口合并数据（HS6）：同一编码的出口和进口线在同一张图上 */
+  secexCombined: PriceSeries[]
+  /** SECEX 月度进出口合并数据（HS8/NCM）：同一编码的出口和进口线在同一张图上 */
+  secexCombinedHs8: PriceSeries[]
+  /** SECEX 按运输方式×流向聚合的月度贸易额（堆积折线图） */
+  secexTransportByFlow: PriceSeries[]
+  /** SECEX 按海关口岸聚合的月度贸易额 Top 10 + Other（堆积折线图） */
+  secexCustomsTop: PriceSeries[]
+  /** SECEX 运费 & 保险费月度趋势（堆积折线图） */
+  secexFreightTrend: PriceSeries[]
   // ── 上游：饲草与饲料 ──
   /** FAO 饲料原料价格（玉米/大豆/小麦等，USD/tonne） */
   foragePriceUsd: PriceSeries[]
