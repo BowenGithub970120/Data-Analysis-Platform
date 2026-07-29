@@ -11,9 +11,8 @@ import re
 from datetime import datetime
 
 import scrapy
-from bs4 import BeautifulSoup
-
 from beef_crawler.scrapy_spiders.beef_project.items import ArticleItem
+from bs4 import BeautifulSoup
 
 logger = logging.getLogger(__name__)
 

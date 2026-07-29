@@ -21,13 +21,12 @@ from datetime import datetime, timedelta
 from urllib.parse import urljoin
 
 import scrapy
-from bs4 import BeautifulSoup
-from scrapy import signals
-
 from beef_crawler.proxy_config import get_proxy_for_spider
 from beef_crawler.scrapy_spiders.beef_project.beef_keywords import is_beef_related_es, is_beef_related_pt
 from beef_crawler.scrapy_spiders.beef_project.items import ArticleItem
 from beef_crawler.scrapy_spiders.beef_project.spiders._base import BeefBaseMixin
+from bs4 import BeautifulSoup
+from scrapy import signals
 
 logger = logging.getLogger(__name__)
 

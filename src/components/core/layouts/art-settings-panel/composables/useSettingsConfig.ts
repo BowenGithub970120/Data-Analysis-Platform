@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { ContainerWidthEnum } from '@/enums/appEnum'
 import AppConfig from '@/config'
 import { headerBarConfig } from '@/config/modules/header-bar'
+import { useUserStore } from '@/store/modules/user'
 
 /**
  * 设置项配置选项管理
@@ -179,7 +180,12 @@ export function useSettingsConfig() {
         label: t('setting.basics.list.watermark'),
         type: 'switch' as const,
         handler: 'watermark',
-        headerBarKey: null // 不依赖headerBar配置
+        headerBarKey: null, // 不依赖headerBar配置
+        disabled: () => {
+          const userStore = useUserStore()
+          const roles = userStore.info?.roles
+          return Array.isArray(roles) && roles.includes('R_USER')
+        }
       },
       {
         key: 'menuOpenWidth',

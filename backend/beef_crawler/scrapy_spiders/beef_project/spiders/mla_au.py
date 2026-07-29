@@ -14,8 +14,6 @@ from datetime import datetime
 from urllib.parse import urljoin
 
 import scrapy
-from bs4 import BeautifulSoup
-
 from beef_crawler.scrapy_spiders.beef_project.beef_keywords import (
     extract_text_trafilatura,
     is_valid_article_url,
@@ -23,6 +21,7 @@ from beef_crawler.scrapy_spiders.beef_project.beef_keywords import (
 from beef_crawler.scrapy_spiders.beef_project.items import ArticleItem
 from beef_crawler.scrapy_spiders.beef_project.spiders._base import BeefBaseMixin
 from beef_crawler.scrapy_spiders.beef_project.utils import normalize_date
+from bs4 import BeautifulSoup
 
 logger = logging.getLogger(__name__)
 

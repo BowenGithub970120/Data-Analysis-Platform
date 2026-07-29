@@ -17,7 +17,6 @@ from datetime import datetime
 
 import requests
 import scrapy
-
 from beef_crawler.database import get_enabled_wechat_accounts, get_wechat_config
 from beef_crawler.scrapy_spiders.beef_project.beef_keywords import is_beef_related_zh
 from beef_crawler.scrapy_spiders.beef_project.items import ArticleItem

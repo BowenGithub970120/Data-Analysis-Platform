@@ -63,8 +63,6 @@ from email.utils import parsedate_to_datetime  # RFC-2822 解析
 from urllib.parse import urljoin
 
 import scrapy
-from bs4 import BeautifulSoup
-
 from beef_crawler.scrapy_spiders.beef_project.beef_keywords import (
     is_beef_related,
     is_beef_related_en,
@@ -73,6 +71,7 @@ from beef_crawler.scrapy_spiders.beef_project.beef_keywords import (
     is_valid_article_url,
 )
 from beef_crawler.scrapy_spiders.beef_project.items import ArticleItem
+from bs4 import BeautifulSoup
 
 logger = logging.getLogger(__name__)
 

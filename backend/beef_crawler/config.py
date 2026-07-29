@@ -10,7 +10,25 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-from backend.core.config import settings as _central  # noqa: E402
+# 延迟导入：兼容 Scrapy 子进程（PYTHONPATH 可能不含项目根）
+# 主进程（Flask/FastAPI）中正常导入；子进程中降级为 None，由 _cfg() 走 os.environ 兜底
+_central = None
+
+
+def _get_central():
+    """延迟导入中央配置，兼容 Scrapy 子进程"""
+    global _central
+    if _central is not None:
+        return _central
+    try:
+        from backend.core.config import settings as _s  # noqa: E402
+
+        _central = _s
+        return _s
+    except (ImportError, ModuleNotFoundError):
+        logger.warning("backend.core.config 不可用（可能运行在 Scrapy 子进程），使用 os.environ 降级模式")
+        return None
+
 
 # 加载 .env 文件，按优先级覆盖：backend/.env → backend/.env.local → 项目根/.env.local
 # 项目根目录的 .env.local 包含百度翻译密钥等全局配置
@@ -36,8 +54,17 @@ _CRAWLER_DIR = os.path.dirname(os.path.abspath(__file__))
 # 项目根目录（Data-analysis）= beef_crawler 往上两级
 BASE_DIR = os.path.dirname(os.path.dirname(_CRAWLER_DIR))
 
-# 数据库路径：统一从中央配置获取
-DB_PATH = str(_central.DB_DIR_CRAWLER / "beef_cattle_articles.db")
+
+# 数据库路径：中央配置优先，子进程降级到 BASE_DIR 本地路径
+def _get_db_path() -> str:
+    central = _get_central()
+    if central and hasattr(central, "DB_DIR_CRAWLER"):
+        return str(central.DB_DIR_CRAWLER / "beef_cattle_articles.db")
+    # Scrapy 子进程 fallback：使用 BASE_DIR（项目根 Data-analysis/）下的默认路径
+    return os.path.join(BASE_DIR, "data", "crawler", "beef_cattle_articles.db")
+
+
+DB_PATH = _get_db_path()
 
 # Flask 配置（可通过环境变量覆盖：BEEF_HOST / BEEF_PORT）
 # BEEF_CRAWLER_PORT 已在 settings 中定义，此处兼容旧代码路径
@@ -156,8 +183,9 @@ _json_trans = _load_translation_from_json()
 # ─── 翻译配置：中央 settings 优先，env 兜底 ───
 def _cfg(key: str, fallback: str = "") -> str:
     """读取配置：中央 settings > os.environ > 兜底值"""
-    if _central and hasattr(_central, key):
-        val = getattr(_central, key, "")
+    central = _get_central()
+    if central and hasattr(central, key):
+        val = getattr(central, key, "")
         if val:
             return val
     return os.getenv(key, fallback)

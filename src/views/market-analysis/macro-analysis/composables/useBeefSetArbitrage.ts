@@ -243,7 +243,7 @@ export function useBeefSetArbitrage() {
 
   /**
    * 按"数据来源 + 产地"过滤后的记录
-   * —— 部位下拉的源头
+   * —— 厂号下拉的源头
    */
   const recordsByDataSourceAndOrigin = computed<any[]>(() => {
     const ds = recordsByDataSource.value
@@ -252,38 +252,38 @@ export function useBeefSetArbitrage() {
   })
 
   /**
-   * 部位下拉：按"数据来源 + 产地"过滤
-   * —— 部位影响厂号
+   * 厂号下拉：按"数据来源 + 产地"过滤
+   * —— 厂号影响部位
    */
-  const availableSetParts = computed(() =>
-    extractOptions(recordsByDataSourceAndOrigin.value, 'part')
+  const availableSetFactoryCodes = computed(() =>
+    extractOptions(recordsByDataSourceAndOrigin.value, 'factoryCode')
   )
 
   /**
-   * 按"数据来源 + 产地 + 部位"过滤后的记录
-   * —— 厂号下拉的源头
+   * 按"数据来源 + 产地 + 厂号"过滤后的记录
+   * —— 部位下拉的源头
    */
-  const recordsByAllPartLevel = computed<any[]>(() => {
+  const recordsByDataSourceOriginAndFactory = computed<any[]>(() => {
     const dso = recordsByDataSourceAndOrigin.value
-    if (!setParts.value.length) return dso
-    return dso.filter((r) => setParts.value.includes(r.part))
+    if (!setFactoryCodes.value.length) return dso
+    return dso.filter((r) => setFactoryCodes.value.includes(r.factoryCode))
   })
 
   /**
-   * 厂号下拉：按"数据来源 + 产地 + 部位"过滤
+   * 部位下拉：按"数据来源 + 产地 + 厂号"过滤
    */
-  const availableSetFactoryCodes = computed(() =>
-    extractOptions(recordsByAllPartLevel.value, 'factoryCode')
+  const availableSetParts = computed(() =>
+    extractOptions(recordsByDataSourceOriginAndFactory.value, 'part')
   )
 
   /**
-   * 共用筛选后剩余的记录（应用数据来源、产地、部位、厂号四级）
+   * 共用筛选后剩余的记录（应用数据来源、产地、厂号、部位四级）
    * —— chartData 的源头
    */
   const sharedFilteredRecords = computed<any[]>(() => {
-    const base = recordsByAllPartLevel.value
-    if (!setFactoryCodes.value.length) return base
-    return base.filter((r) => setFactoryCodes.value.includes(r.factoryCode))
+    const base = recordsByDataSourceOriginAndFactory.value
+    if (!setParts.value.length) return base
+    return base.filter((r) => setParts.value.includes(r.part))
   })
 
   const chartData = computed<ArbitrageChartData[]>(() => {

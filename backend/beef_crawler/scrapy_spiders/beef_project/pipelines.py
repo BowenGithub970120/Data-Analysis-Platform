@@ -10,9 +10,8 @@ import re
 import threading
 import time
 
-from itemadapter import ItemAdapter
-
 from beef_crawler.database import insert_article
+from itemadapter import ItemAdapter
 
 logger = logging.getLogger(__name__)
 

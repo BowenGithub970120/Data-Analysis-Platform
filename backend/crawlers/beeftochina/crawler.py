@@ -15,6 +15,13 @@ from datetime import datetime, timedelta
 from typing import Any
 
 try:
+    from chinese_calendar import is_workday
+
+    _HAS_CHINESE_CALENDAR = True
+except ImportError:
+    _HAS_CHINESE_CALENDAR = False
+
+try:
     from selenium import webdriver
     from selenium.common.exceptions import TimeoutException
     from selenium.webdriver.chrome.options import Options
@@ -1561,10 +1568,25 @@ class BeefToChinaCrawler:
                     else:
                         self._log(f"现货-草饲日期不匹配({spot_date}!={date})，跳过")
 
-                    # 现货-谷饲
-                    if not self._click_feeding(driver, "谷饲"):
-                        self._log(f"[WARN] 谷饲tab切换失败，跳过谷饲 (date={date})")
-                    else:
+                    # 现货-谷饲（带刷新重试）
+                    grain_fed_ok = self._click_feeding(driver, "谷饲")
+                    if not grain_fed_ok:
+                        self._log(f"[WARN] 谷饲tab切换失败，刷新页面重试 (date={date})")
+                        try:
+                            driver.get(self.DATA_URL)
+                            self.human.sleep(3.0)
+                            if self._ensure_logged_in(driver):
+                                self._click_tab(driver, "现货")
+                                self._set_date(driver, date)
+                                grain_fed_ok = self._click_feeding(driver, "谷饲")
+                                if grain_fed_ok:
+                                    self._log("  刷新后谷饲tab切换成功")
+                                else:
+                                    self._log(f"[WARN] 刷新后谷饲tab仍失败，跳过谷饲 (date={date})")
+                        except Exception as refresh_err:
+                            self._log(f"谷饲刷新异常: {refresh_err}，跳过谷饲")
+
+                    if grain_fed_ok:
                         feeding_date = self._read_page_date(driver, date)
                         if feeding_date != date:
                             adjusted = self._set_date(driver, date)
@@ -1600,13 +1622,37 @@ class BeefToChinaCrawler:
                     else:
                         self._log(f"期货数据获取失败，跳过 (date={date})")
 
-                    # 切回现货-草饲（为下一天准备）
-                    self._click_tab(driver, "现货")
-                    self._click_feeding(driver, "草饲")
+                    # 切回现货-草饲（为下一天准备，带保护防止连锁崩溃）
+                    try:
+                        self._click_tab(driver, "现货")
+                        self._click_feeding(driver, "草饲")
+                    except Exception as reset_err:
+                        self._log(f"[WARN] 切回现货-草饲失败: {reset_err}，刷新页面恢复")
+                        driver.get(self.DATA_URL)
+                        self.human.sleep(2.0)
 
                 except Exception as e:
                     self._log(f"[ERROR] 日期 {date} 爬取异常: {e}")
                     logger.exception(f"爬取日期 {date} 异常")
+                    # 尝试恢复driver状态，避免后续日期全部崩溃
+                    try:
+                        driver.get(self.DATA_URL)
+                        self.human.sleep(3.0)
+                        if self._ensure_logged_in(driver):
+                            self._log("  异常后页面恢复成功，继续下一天")
+                        else:
+                            self._log("[FAIL] 异常后登录态丢失，尝试重新登录...")
+                            if self._login(driver):
+                                self._save_cookies(driver)
+                                driver.get(self.DATA_URL)
+                                self.human.sleep(3.0)
+                                self._log("  重新登录成功")
+                            else:
+                                self._log("[FAIL] 重新登录失败，终止爬取")
+                                return self.get_stats()
+                    except Exception as recover_err:
+                        self._log(f"[FATAL] 异常恢复失败: {recover_err}，终止爬取")
+                        return self.get_stats()
 
                 # 每天增量保存（即使异常也保存当天已爬到的数据）
                 if day_records:
@@ -1634,7 +1680,14 @@ class BeefToChinaCrawler:
         dates = []
         cur = s
         while cur <= e:
-            dates.append(cur.strftime("%Y-%m-%d"))
+            if _HAS_CHINESE_CALENDAR:
+                # 用 chinese_calendar 判断工作日（自动处理法定节假日+调休）
+                if is_workday(cur.date()):
+                    dates.append(cur.strftime("%Y-%m-%d"))
+            else:
+                # 回退：仅跳过周末
+                if cur.weekday() < 5:
+                    dates.append(cur.strftime("%Y-%m-%d"))
             cur += timedelta(days=1)
         return dates
 

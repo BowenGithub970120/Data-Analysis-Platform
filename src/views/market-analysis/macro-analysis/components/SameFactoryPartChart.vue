@@ -27,22 +27,6 @@
       </div> -->
 
       <div class="filter-item">
-        <span class="filter-label">产地</span>
-        <ElSelect
-          v-model="origins"
-          placeholder="全部"
-          size="small"
-          multiple
-          collapse-tags
-          collapse-tags-tooltip
-          clearable
-          style="width: 160px"
-        >
-          <ElOption v-for="o in availableOrigins" :key="o" :label="o" :value="o" />
-        </ElSelect>
-      </div>
-
-      <div class="filter-item">
         <span class="filter-label">供货类型</span>
         <ElSelect
           v-model="supplyTypes"
@@ -71,6 +55,22 @@
           style="width: 160px"
         >
           <ElOption v-for="f in availableFeedingModes" :key="f" :label="f" :value="f" />
+        </ElSelect>
+      </div>
+
+      <div class="filter-item">
+        <span class="filter-label">产地</span>
+        <ElSelect
+          v-model="origins"
+          placeholder="全部"
+          size="small"
+          multiple
+          collapse-tags
+          collapse-tags-tooltip
+          clearable
+          style="width: 160px"
+        >
+          <ElOption v-for="o in availableOrigins" :key="o" :label="o" :value="o" />
         </ElSelect>
       </div>
 

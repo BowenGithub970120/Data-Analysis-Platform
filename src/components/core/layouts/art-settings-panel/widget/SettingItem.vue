@@ -6,6 +6,7 @@
     <ElSwitch
       v-if="config.type === 'switch'"
       :model-value="modelValue ?? undefined"
+      :disabled="config.disabled?.() ?? false"
       @change="handleChange"
     />
 
@@ -52,6 +53,7 @@
     step?: number
     style?: Record<string, string>
     controlsPosition?: '' | 'right'
+    disabled?: () => boolean
     options?:
       | Array<{ value: string | number | boolean; label: string }>
       | ComputedRef<Array<{ value: string | number | boolean; label: string }>>

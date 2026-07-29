@@ -144,6 +144,7 @@ export function useSameFactoryPart() {
   }
 
   // ==================== 筛选（级联） ====================
+  // 新链：数据来源 → 供货类型 → 饲养方式 → 产地 → 厂号
 
   /** 按当前"数据来源"过滤后的记录 */
   const recordsByDataSource = computed<MergedRecord[]>(() => {
@@ -151,48 +152,50 @@ export function useSameFactoryPart() {
     return allRecords.value.filter((r) => dataSources.value.includes(r.dataSource))
   })
 
-  /** 产地下拉：按"数据来源"过滤 */
-  const availableOrigins = computed(() => extractOptions(recordsByDataSource.value, 'origin'))
-
-  /** 按"数据来源 + 产地"过滤后的记录 */
-  const recordsByDataSourceAndOrigin = computed<MergedRecord[]>(() => {
-    const ds = recordsByDataSource.value
-    if (!origins.value.length) return ds
-    return ds.filter((r) => origins.value.includes(r.origin))
-  })
-
-  /** 供货类型下拉：按"数据来源 + 产地"过滤 */
+  /** 供货类型下拉：按"数据来源"过滤 */
   const availableSupplyTypes = computed(() =>
-    extractOptions(recordsByDataSourceAndOrigin.value, 'supplyType')
+    extractOptions(recordsByDataSource.value, 'supplyType')
   )
 
-  /** 按"数据来源 + 产地 + 供货类型"过滤后的记录 */
-  const recordsByDataSourceOriginSupply = computed<MergedRecord[]>(() => {
-    const base = recordsByDataSourceAndOrigin.value
-    if (!supplyTypes.value.length) return base
-    return base.filter((r) => supplyTypes.value.includes(r.supplyType))
+  /** 按"数据来源 + 供货类型"过滤后的记录 */
+  const recordsByDataSourceAndSupplyType = computed<MergedRecord[]>(() => {
+    const ds = recordsByDataSource.value
+    if (!supplyTypes.value.length) return ds
+    return ds.filter((r) => supplyTypes.value.includes(r.supplyType))
   })
 
-  /** 饲养方式下拉：按"数据来源 + 产地 + 供货类型"过滤 */
+  /** 饲养方式下拉：按"数据来源 + 供货类型"过滤 */
   const availableFeedingModes = computed(() =>
-    extractOptions(recordsByDataSourceOriginSupply.value, 'feedingMode')
+    extractOptions(recordsByDataSourceAndSupplyType.value, 'feedingMode')
   )
 
-  /** 按"数据来源 + 产地 + 供货类型 + 饲养方式"过滤后的记录 */
-  const recordsByDataSourceOriginSupplyFeeding = computed<MergedRecord[]>(() => {
-    const base = recordsByDataSourceOriginSupply.value
+  /** 按"数据来源 + 供货类型 + 饲养方式"过滤后的记录 */
+  const recordsByDataSourceSupplyTypeFeeding = computed<MergedRecord[]>(() => {
+    const base = recordsByDataSourceAndSupplyType.value
     if (!feedingModes.value.length) return base
     return base.filter((r) => feedingModes.value.includes(r.feedingMode))
   })
 
-  /** 厂号下拉：按"数据来源 + 产地 + 供货类型 + 饲养方式"过滤 */
+  /** 产地下拉：按"数据来源 + 供货类型 + 饲养方式"过滤 */
+  const availableOrigins = computed(() =>
+    extractOptions(recordsByDataSourceSupplyTypeFeeding.value, 'origin')
+  )
+
+  /** 按"数据来源 + 供货类型 + 饲养方式 + 产地"过滤后的记录 */
+  const recordsByDataSourceSupplyTypeFeedingOrigin = computed<MergedRecord[]>(() => {
+    const base = recordsByDataSourceSupplyTypeFeeding.value
+    if (!origins.value.length) return base
+    return base.filter((r) => origins.value.includes(r.origin))
+  })
+
+  /** 厂号下拉：按"数据来源 + 供货类型 + 饲养方式 + 产地"过滤 */
   const availableFactoryCodes = computed(() =>
-    extractOptions(recordsByDataSourceOriginSupplyFeeding.value, 'factoryCode')
+    extractOptions(recordsByDataSourceSupplyTypeFeedingOrigin.value, 'factoryCode')
   )
 
   /** 最终筛选记录：再按厂号过滤 */
   const filteredRecords = computed<MergedRecord[]>(() => {
-    const base = recordsByDataSourceOriginSupplyFeeding.value
+    const base = recordsByDataSourceSupplyTypeFeedingOrigin.value
     if (!factoryCode.value) return []
     return base.filter((r) => r.factoryCode === factoryCode.value)
   })

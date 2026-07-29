@@ -13,7 +13,6 @@ import random
 from datetime import datetime
 
 import scrapy
-
 from beef_crawler.config import USER_AGENTS
 from beef_crawler.scrapy_spiders.beef_project.items import ArticleItem
 from beef_crawler.scrapy_spiders.beef_project.spiders._base import BeefBaseMixin

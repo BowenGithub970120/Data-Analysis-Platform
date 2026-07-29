@@ -9,9 +9,9 @@ from crawler import BeefToChinaCrawler
 
 DB_PATH = os.path.join(
     os.path.dirname(os.path.abspath(__file__)),
-    '..', '..', '..', 'database', 'data', 'market_prices.db'
+    '..', '..', '..', 'data', 'app', 'market_prices.db'
 )
 DB_PATH = os.path.abspath(DB_PATH)
 
 crawler = BeefToChinaCrawler(db_path=DB_PATH)
-crawler._run_sync(start_date="2025-09-01", end_date="2025-09-30")
+crawler._run_sync(start_date="2025-09-04", end_date="2025-09-05")

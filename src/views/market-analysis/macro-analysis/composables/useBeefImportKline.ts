@@ -66,8 +66,8 @@ export function useBeefImportKline() {
   // 数据来源已固定为必孚数据、牧集数据、阿巴圭
   const dataSources = ref<string[]>(['必孚数据', '牧集数据', '阿巴圭'])
   const origins = ref<string[]>([])
-  const parts = ref<string[]>([])
   const factoryCodes = ref<string[]>([])
+  const parts = ref<string[]>([])
 
   // 粒度
   const granularity = ref<Granularity>('day')
@@ -75,10 +75,53 @@ export function useBeefImportKline() {
   // 所有可选值（按已过滤的牛产品 records 提取，详见 fetchAllRecords）
   const allDataSources = ref<string[]>([])
   const allOrigins = ref<string[]>([])
-  const allParts = ref<string[]>([])
   const allFactoryCodes = ref<string[]>([])
+  const allParts = ref<string[]>([])
 
   // ==================== 数据拉取 ====================
+
+  /**
+   * 将原始 API 记录映射并过滤为 MergedRecord
+   */
+  function transformRecords(allData: MarketPriceRecord[]): MergedRecord[] {
+    const records = allData
+      .filter((r: MarketPriceRecord) => {
+        const cat = String(r.product_category ?? '')
+        const supply = String(r.supply_type ?? '')
+        return (cat === '牛产品' || !cat || cat.includes('牛')) && supply === '现货'
+      })
+      .map((r: MarketPriceRecord) => ({
+        dataSource: String(r.data_source ?? ''),
+        origin: String(r.origin ?? ''),
+        part: normalizePart(String(r.product_name ?? '')),
+        factoryCode: String(r.factory_code ?? ''),
+        price: Number(r.price ?? 0),
+        date: extractDate(String(r.date ?? '')),
+        updatedAt: String(r.created_at ?? r.date ?? '')
+      }))
+    return mergeRecords(records)
+  }
+
+  /**
+   * 从已合并的 records 刷新所有下拉筛选项
+   */
+  function refreshFilterOptions(merged: MergedRecord[]) {
+    allDataSources.value = extractOptions(merged, 'dataSource')
+    allOrigins.value = extractOptions(merged, 'origin')
+    allFactoryCodes.value = extractOptions(merged, 'factoryCode')
+    allParts.value = extractOptions(merged, 'part')
+
+    // 产地/厂号/部位暂不预选（让用户从级联后的下拉里挑，避免选到全量里独有的值）
+    if (!origins.value.every((o) => allOrigins.value.includes(o))) {
+      origins.value = []
+    }
+    if (!factoryCodes.value.every((f) => allFactoryCodes.value.includes(f))) {
+      factoryCodes.value = []
+    }
+    if (!parts.value.every((p) => allParts.value.includes(p))) {
+      parts.value = []
+    }
+  }
 
   async function fetchAllRecords(startDate?: string, endDate?: string) {
     loading.value = true
@@ -93,75 +136,57 @@ export function useBeefImportKline() {
       // 明确指定只拉取牛产品数据，避免拉取过多无关数据
       params.productCategory = '牛产品'
 
-      const res = await getMarketPrices(params)
+      // ===== 第1页：首屏优先 =====
+      const firstPage = await getMarketPrices(params)
 
-      if (!res || !res.data) {
+      if (!firstPage || !firstPage.data) {
         throw new Error('获取综合价格数据失败')
       }
 
-      const allData = res.data || []
-      const totalCount = res.total || 0
+      const firstPageData: MarketPriceRecord[] = firstPage.data || []
+      const totalCount = firstPage.total || 0
       const totalPages = Math.ceil(totalCount / pageSize)
 
+      // 首屏数据立即处理，让筛选项秒出
+      const firstMerged = transformRecords(firstPageData)
+      allRecords.value = firstMerged
+      refreshFilterOptions(firstMerged)
+
+      // ===== 后续页：并发分页拉取 =====
       if (totalPages > 1) {
-        // 改为顺序请求，避免并发请求过多导致后端超时或数据库锁定
-        for (let page = 2; page <= totalPages; page++) {
-          try {
-            const result = await getMarketPrices({ ...params, page })
-            if (result && result.data) {
-              for (const item of result.data) {
-                allData.push(item)
-              }
+        const CONCURRENCY = 5
+        // 收集后续页的原始数据，用于最终全量更新
+        const subsequentData: MarketPriceRecord[] = []
+
+        for (let batch = 2; batch <= totalPages; batch += CONCURRENCY) {
+          const batchEnd = Math.min(batch + CONCURRENCY - 1, totalPages)
+          const promises: Promise<{ data?: MarketPriceRecord[]; total?: number }>[] = []
+
+          for (let page = batch; page <= batchEnd; page++) {
+            promises.push(getMarketPrices({ ...params, page }))
+          }
+
+          const results = await Promise.allSettled(promises)
+          for (const r of results) {
+            if (r.status === 'fulfilled' && r.value?.data?.length) {
+              subsequentData.push(...r.value.data)
+            } else if (r.status === 'rejected') {
+              console.warn('Failed to fetch a page batch:', r.reason)
             }
-          } catch (err) {
-            console.warn(`Failed to fetch page ${page}:`, err)
-            // 继续加载其他页，尽量展示已有数据
+          }
+
+          // 渐进渲染：每批数据追加到图表
+          if (subsequentData.length) {
+            const batchMerged = transformRecords(subsequentData)
+            // 与首屏合并（mergeRecords 已在 transformRecords 中调用，此处直接拼接）
+            const combined = [...firstMerged, ...batchMerged]
+            allRecords.value = combined
           }
         }
-      }
 
-      // 过滤掉猪产品、羊产品等，只保留牛产品相关
-      // —— 按用户 2026-07-03 进一步要求：本图固定只看"现货"
-      const records = allData
-        .filter((r: MarketPriceRecord) => {
-          const cat = String(r.product_category ?? '')
-          const supply = String(r.supply_type ?? '')
-          return (cat === '牛产品' || !cat || cat.includes('牛')) && supply === '现货'
-        })
-        .map((r: MarketPriceRecord) => ({
-          dataSource: String(r.data_source ?? ''),
-          origin: String(r.origin ?? ''),
-          part: normalizePart(String(r.product_name ?? '')),
-          factoryCode: String(r.factory_code ?? ''),
-          price: Number(r.price ?? 0),
-          date: extractDate(String(r.date ?? '')),
-          updatedAt: String(r.created_at ?? r.date ?? '')
-        }))
-
-      const merged = mergeRecords(records)
-      allRecords.value = merged
-
-      // 提取可选项 — 仅基于已过滤的牛产品 records，不再调用 getMarketPriceDistinct
-      // （后者的 distinct-all 会混入猪/羊产品的 data_source / origin 等）
-      allDataSources.value = extractOptions(merged, 'dataSource')
-      allOrigins.value = extractOptions(merged, 'origin')
-      allParts.value = extractOptions(merged, 'part')
-      allFactoryCodes.value = extractOptions(merged, 'factoryCode')
-
-      // 数据来源固定为必孚数据、牧集数据、阿巴圭（已在初始化时设定，此处保持）
-
-      // 产地默认选中巴西
-      if (!origins.value.length || !origins.value.every((o) => allOrigins.value.includes(o))) {
-        const defaultOrigin = allOrigins.value.find((o) => o.includes('巴西'))
-        if (defaultOrigin) origins.value = [defaultOrigin]
-      }
-
-      // 部位和厂号暂不预选（让用户从级联后的下拉里挑，避免选到全量里独有的值）
-      if (!parts.value.every((p) => allParts.value.includes(p))) {
-        parts.value = []
-      }
-      if (!factoryCodes.value.every((f) => allFactoryCodes.value.includes(f))) {
-        factoryCodes.value = []
+        // 全量数据到位后刷新筛选项（后续页可能有新的产地/厂号/部位）
+        const allMerged = transformRecords([...firstPageData, ...subsequentData])
+        refreshFilterOptions(allMerged)
       }
     } catch (e: unknown) {
       error.value = e instanceof Error ? e.message : '数据加载失败'
@@ -193,7 +218,7 @@ export function useBeefImportKline() {
 
   /**
    * 按当前"数据来源"过滤后的记录
-   * —— 是产地 / 部位 / 厂号 三个下拉的级联源头
+   * —— 是产地下拉的级联源头
    */
   const recordsByDataSource = computed<MergedRecord[]>(() => {
     if (!dataSources.value.length) return allRecords.value
@@ -202,13 +227,13 @@ export function useBeefImportKline() {
 
   /**
    * 产地下拉：按"数据来源"过滤
-   * —— 产地是中间级，影响部位/厂号
+   * —— 产地影响厂号
    */
   const availableOrigins = computed(() => extractOptions(recordsByDataSource.value, 'origin'))
 
   /**
    * 按"数据来源 + 产地"过滤后的记录
-   * —— 是部位下拉的源头
+   * —— 是厂号下拉的级联源头
    */
   const recordsByDataSourceAndOrigin = computed<MergedRecord[]>(() => {
     const ds = recordsByDataSource.value
@@ -217,36 +242,38 @@ export function useBeefImportKline() {
   })
 
   /**
-   * 部位下拉：按"数据来源 + 产地"过滤
-   * —— 部位影响厂号
-   */
-  const availableParts = computed(() => extractOptions(recordsByDataSourceAndOrigin.value, 'part'))
-
-  /**
-   * 按"数据来源 + 产地 + 部位"过滤后的记录
-   * —— 是厂号下拉的源头
-   */
-  const recordsByAllPartLevel = computed<MergedRecord[]>(() => {
-    const dso = recordsByDataSourceAndOrigin.value
-    if (!parts.value.length) return dso
-    return dso.filter((r) => parts.value.includes(r.part))
-  })
-
-  /**
-   * 厂号下拉：按"数据来源 + 产地 + 部位"过滤
-   * —— 厂号是最后一级
+   * 厂号下拉：按"数据来源 + 产地"过滤
+   * —— 厂号影响部位
    */
   const availableFactoryCodes = computed(() =>
-    extractOptions(recordsByAllPartLevel.value, 'factoryCode')
+    extractOptions(recordsByDataSourceAndOrigin.value, 'factoryCode')
   )
 
   /**
-   * 最终筛选记录：还要在 recordsByAllPartLevel 基础上应用厂号
+   * 按"数据来源 + 产地 + 厂号"过滤后的记录
+   * —— 是部位下拉的级联源头
    */
-  const filteredRecords = computed<MergedRecord[]>(() => {
-    const base = recordsByAllPartLevel.value
+  const recordsByDataSourceOriginAndFactory = computed<MergedRecord[]>(() => {
+    const base = recordsByDataSourceAndOrigin.value
     if (!factoryCodes.value.length) return base
     return base.filter((r) => factoryCodes.value.includes(r.factoryCode))
+  })
+
+  /**
+   * 部位下拉：按"数据来源 + 产地 + 厂号"过滤
+   * —— 部位是最后一级
+   */
+  const availableParts = computed(() =>
+    extractOptions(recordsByDataSourceOriginAndFactory.value, 'part')
+  )
+
+  /**
+   * 最终筛选记录：在 recordsByDataSourceOriginAndFactory 基础上应用部位
+   */
+  const filteredRecords = computed<MergedRecord[]>(() => {
+    const base = recordsByDataSourceOriginAndFactory.value
+    if (!parts.value.length) return base
+    return base.filter((r) => parts.value.includes(r.part))
   })
 
   function setOrigins(val: string[]) {

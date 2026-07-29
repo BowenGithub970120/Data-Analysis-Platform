@@ -10,10 +10,9 @@ import hashlib
 import logging
 from contextlib import contextmanager
 
+from beef_crawler.session import get_session as _get_session
 from sqlalchemy import text
 from sqlalchemy.engine import CursorResult
-
-from beef_crawler.session import get_session as _get_session
 
 logger = logging.getLogger(__name__)
 

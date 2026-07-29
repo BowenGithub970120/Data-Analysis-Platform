@@ -49,6 +49,8 @@ _proc_lock = threading.Lock()
 
 # 项目根目录（schedulers/ → backend/ → 项目根）
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# 项目根目录 Data-analysis/（用于子进程 PYTHONPATH，使 from backend 可解析）
+_PROJECT_PARENT = os.path.dirname(_PROJECT_ROOT)
 
 # ── WebSocket 广播（静默降级）─────────────────────────────────────────
 
@@ -273,7 +275,7 @@ def _run_single_spider_subprocess(
     backend_dir = _PROJECT_ROOT
     env = os.environ.copy()
     pythonpath = env.get("PYTHONPATH", "")
-    env["PYTHONPATH"] = f"{_PROJECT_ROOT}{os.pathsep}{pythonpath}" if pythonpath else _PROJECT_ROOT
+    env["PYTHONPATH"] = f"{_PROJECT_PARENT}{os.pathsep}{pythonpath}" if pythonpath else _PROJECT_PARENT
 
     cls_path = SPIDER_CLASS_PATHS.get(spider_name)
     if not cls_path:
@@ -727,9 +729,8 @@ def _run_llm_filter_post_crawl() -> None:
     if _script_dir not in _sys.path:
         _sys.path.insert(0, _script_dir)
 
-    from llm_filter_articles import run_filter as _llm_run_filter
-
     from beef_crawler.config import DB_PATH
+    from llm_filter_articles import run_filter as _llm_run_filter
 
     logger.info("[ArticleScheduler] LLM 智能过滤开始, db=%s", DB_PATH)
 

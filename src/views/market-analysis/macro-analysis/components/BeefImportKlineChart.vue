@@ -8,22 +8,6 @@
     <!-- 筛选区 -->
     <div class="kline-filters" style="flex-wrap: wrap; gap: 12px">
       <!-- 数据来源已固定为必孚数据/牧集数据/阿巴圭，隐藏筛选项 -->
-      <!-- <div class="kline-filter-item">
-        <span class="kline-filter-label">数据来源</span>
-        <ElSelect
-          :model-value="kline.dataSources.value"
-          placeholder="全部"
-          size="small"
-          multiple
-          collapse-tags
-          collapse-tags-tooltip
-          clearable
-          style="width: 160px"
-          @update:model-value="kline.setDataSources($event)"
-        >
-          <ElOption v-for="s in kline.allDataSources.value" :key="s" :label="s" :value="s" />
-        </ElSelect>
-      </div> -->
 
       <div class="kline-filter-item">
         <span class="kline-filter-label">产地</span>
@@ -43,23 +27,6 @@
       </div>
 
       <div class="kline-filter-item">
-        <span class="kline-filter-label">部位</span>
-        <ElSelect
-          :model-value="kline.parts.value"
-          placeholder="全部"
-          size="small"
-          multiple
-          collapse-tags
-          collapse-tags-tooltip
-          clearable
-          style="width: 160px"
-          @update:model-value="kline.setParts($event)"
-        >
-          <ElOption v-for="p in kline.availableParts.value" :key="p" :label="p" :value="p" />
-        </ElSelect>
-      </div>
-
-      <div class="kline-filter-item">
         <span class="kline-filter-label">厂号</span>
         <ElSelect
           :model-value="kline.factoryCodes.value"
@@ -73,6 +40,23 @@
           @update:model-value="kline.setFactoryCodes($event)"
         >
           <ElOption v-for="f in kline.availableFactoryCodes.value" :key="f" :label="f" :value="f" />
+        </ElSelect>
+      </div>
+
+      <div class="kline-filter-item">
+        <span class="kline-filter-label">部位</span>
+        <ElSelect
+          :model-value="kline.parts.value"
+          placeholder="全部"
+          size="small"
+          multiple
+          collapse-tags
+          collapse-tags-tooltip
+          clearable
+          style="width: 160px"
+          @update:model-value="kline.setParts($event)"
+        >
+          <ElOption v-for="p in kline.availableParts.value" :key="p" :label="p" :value="p" />
         </ElSelect>
       </div>
 

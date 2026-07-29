@@ -112,15 +112,28 @@
                 </ElSelect>
               </div>
               <div class="fd-form-item">
-                <label>部位 / 品名</label>
+                <label>厂号</label>
                 <ElSelect
-                  v-model="store.spotPart"
+                  v-model="store.spotFactoryCode"
                   placeholder="请先选产地"
                   size="small"
                   filterable
                   clearable
                   :disabled="!store.spotOrigin"
-                  @change="onSpotPartChange"
+                  @change="onSpotFactoryCodeChange"
+                >
+                  <ElOption v-for="fc in spotFactoryCodes" :key="fc" :label="fc" :value="fc" />
+                </ElSelect>
+              </div>
+              <div class="fd-form-item">
+                <label>部位 / 品名</label>
+                <ElSelect
+                  v-model="store.spotPart"
+                  placeholder="请先选厂号"
+                  size="small"
+                  filterable
+                  clearable
+                  :disabled="!store.spotFactoryCode"
                 >
                   <ElOption
                     v-for="g in spotPartGroups"
@@ -128,19 +141,6 @@
                     :label="g.standard"
                     :value="g.standard"
                   />
-                </ElSelect>
-              </div>
-              <div class="fd-form-item">
-                <label>厂号</label>
-                <ElSelect
-                  v-model="store.spotFactoryCode"
-                  placeholder="请先选部位"
-                  size="small"
-                  filterable
-                  clearable
-                  :disabled="!store.spotPart"
-                >
-                  <ElOption v-for="fc in spotFactoryCodes" :key="fc" :label="fc" :value="fc" />
                 </ElSelect>
               </div>
               <div class="fd-form-item">
@@ -434,25 +434,29 @@
   })
 
   async function onSpotOriginChange(origin: string) {
-    store.spotPart = ''
     store.spotFactoryCode = ''
-    spotParts.value = []
+    store.spotPart = ''
     spotFactoryCodes.value = []
+    spotParts.value = []
     if (origin) {
       const ds = store.spotDataSources.join(',')
-      const res = await getParts('现货', origin, ds)
+      const res = await getFactoryCodes('现货', origin, '', ds)
+      spotFactoryCodes.value = res.data?.factoryCodes ?? []
+    }
+  }
+
+  async function onSpotFactoryCodeChange(factoryCode: string) {
+    store.spotPart = ''
+    spotParts.value = []
+    if (factoryCode && store.spotOrigin) {
+      const ds = store.spotDataSources.join(',')
+      const res = await getParts('现货', store.spotOrigin, ds)
       spotParts.value = res.data?.parts ?? []
     }
   }
 
   async function onSpotPartChange(part: string) {
-    store.spotFactoryCode = ''
-    spotFactoryCodes.value = []
-    if (part && store.spotOrigin) {
-      const ds = store.spotDataSources.join(',')
-      const res = await getFactoryCodes('现货', store.spotOrigin, part, ds)
-      spotFactoryCodes.value = res.data?.factoryCodes ?? []
-    }
+    // 保留此函数以保持向后兼容，但厂号不再由部位触发
   }
 
   // 恢复已选值时联动加载部位 / 厂号
@@ -467,14 +471,14 @@
   async function restoreSpotParts() {
     if (store.spotOrigin) {
       const ds = store.spotDataSources.join(',')
+      const res = await getFactoryCodes('现货', store.spotOrigin, '', ds)
+      spotFactoryCodes.value = res.data?.factoryCodes ?? []
+    }
+    // 恢复厂号后再恢复部位
+    if (store.spotFactoryCode) {
+      const ds = store.spotDataSources.join(',')
       const res = await getParts('现货', store.spotOrigin, ds)
       spotParts.value = res.data?.parts ?? []
-    }
-    // 恢复部位后再恢复厂号
-    if (store.spotPart) {
-      const ds = store.spotDataSources.join(',')
-      const res = await getFactoryCodes('现货', store.spotOrigin, store.spotPart, ds)
-      spotFactoryCodes.value = res.data?.factoryCodes ?? []
     }
   }
 
