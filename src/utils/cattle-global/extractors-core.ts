@@ -28,10 +28,7 @@ import type {
   TradePartnerItem,
   NetTradeItem,
   KpiItem,
-  ChartMeta,
-  GradePriceSeries,
-  RegionalBreakdownItem,
-  CategoryBreakdownItem
+  ChartMeta
 } from '@/types/cattle-global'
 import { tbl, num, sortByDate, normDate, yoy } from './helpers'
 
@@ -316,31 +313,28 @@ export function extractPriceTrend(
       // 欧盟无价格数据源（无 euro_prices 表）→ 接受 EmptyState
       break
     }
-    // ── 5 国 + UK: 无价格数据，返回空 ──
+    // ── 6 国 + UK: 无价格数据，返回空 ──
     case 'mexico':
     case 'paraguay':
+    case 'india':
     case 'japan':
     case 'korea':
     case 'south_africa':
       break
     case 'uk': {
-      // UK 胴体价格 (uk_deadweight_prices)，按 head_count 加权均价
-      // weightedAvg = Σ(price_p_per_kg × head_count) / Σ(head_count)，按月聚合
+      // UK 胴体价格 (uk_deadweight_prices)，取总体平均价格
       const t = tbl(tables, 'uk_deadweight_prices')
-      const byDate: Record<string, { sumWeighted: number; sumHeads: number }> = {}
+      const byDate: Record<string, { sum: number; count: number }> = {}
       for (const r of t) {
         const d = String(r.date || '').slice(0, 7)
         if (!d) continue
-        if (!byDate[d]) byDate[d] = { sumWeighted: 0, sumHeads: 0 }
-        const price = num(r.price_p_per_kg)
-        const heads = num(r.head_count)
-        if (heads <= 0) continue
-        byDate[d].sumWeighted += price * heads
-        byDate[d].sumHeads += heads
+        if (!byDate[d]) byDate[d] = { sum: 0, count: 0 }
+        byDate[d].sum += num(r.price_p_per_kg)
+        byDate[d].count += 1
       }
       raw = Object.entries(byDate).map(([date, vals]) => ({
         date: normDate(date),
-        value: vals.sumHeads > 0 ? vals.sumWeighted / vals.sumHeads : 0
+        value: vals.count > 0 ? vals.sum / vals.count : 0
       }))
       break
     }
@@ -566,7 +560,7 @@ export function extractSlaughterProduction(
       }))
       break
     }
-    // ── 5 国 (mexico/paraguay/japan/korea/south_africa) ──
+    // ── 6 国 (mexico/paraguay/india/japan/korea/south_africa) ──
     // 每个国家有 2 张本国采集表（96 行/表），结构各异
     case 'mexico': {
       const t = tbl(tables, 'mexico_slaughter')
@@ -588,27 +582,24 @@ export function extractSlaughterProduction(
       }))
       break
     }
+    case 'india': {
+      const t = tbl(tables, 'india_production')
+      raw = t.map((r) => ({
+        date: normDate(String(r.date || '').slice(0, 7)),
+        slaughter: num(r.head_count),
+        production: num(r.production_kg) / 1000,
+        inventory: 0
+      }))
+      break
+    }
     case 'japan': {
-      // 优先使用 e-Stat API 数据，降级使用 MAFF 页面数据
-      const estat = tbl(tables, 'japan_estat_slaughter')
-      if (estat.length) {
-        raw = estat
-          .filter((r) => r.area === '全国' || !r.area)
-          .map((r) => ({
-            date: normDate(String(r.date || '').slice(0, 7)),
-            slaughter: num(r.head_count),
-            production: num(r.carcass_weight_kg) / 1000,
-            inventory: 0
-          }))
-      } else {
-        const t = tbl(tables, 'japan_production')
-        raw = t.map((r) => ({
-          date: normDate(String(r.date || '').slice(0, 7)),
-          slaughter: num(r.head_count),
-          production: num(r.carcass_weight_kg) / 1000,
-          inventory: 0
-        }))
-      }
+      const t = tbl(tables, 'japan_production')
+      raw = t.map((r) => ({
+        date: normDate(String(r.date || '').slice(0, 7)),
+        slaughter: num(r.head_count),
+        production: num(r.carcass_weight_kg) / 1000,
+        inventory: 0
+      }))
       break
     }
     case 'korea': {
@@ -808,27 +799,24 @@ export function extractInventory(
         }))
       )
     }
-    case 'japan': {
-      // 优先使用 e-Stat 存栏数据
-      const estatInv = tbl(tables, 'japan_estat_inventory')
-      if (estatInv.length) {
-        const byYear: Record<string, number> = {}
-        for (const r of estatInv) {
-          if (r.area !== '全国' && r.area) continue
-          const yr = String(r.date || '').slice(0, 4)
-          if (!yr) continue
-          byYear[yr] = (byYear[yr] || 0) + num(r.head_count)
-        }
-        return sortByDate(
-          Object.entries(byYear).map(([year, inv]) => ({
-            date: normDate(`${year}-01-01`),
-            slaughter: 0,
-            production: 0,
-            inventory: inv
-          }))
-        )
+    case 'india': {
+      const t = tbl(tables, 'india_production')
+      const byYear: Record<string, number> = {}
+      for (const r of t) {
+        const yr = String(r.date || '').slice(0, 4)
+        if (!yr) continue
+        byYear[yr] = (byYear[yr] || 0) + num(r.head_count)
       }
-      // 降级：MAFF 数据
+      return sortByDate(
+        Object.entries(byYear).map(([year, inv]) => ({
+          date: normDate(`${year}-01-01`),
+          slaughter: 0,
+          production: 0,
+          inventory: inv
+        }))
+      )
+    }
+    case 'japan': {
       const t = tbl(tables, 'japan_production')
       const byYear: Record<string, number> = {}
       for (const r of t) {
@@ -1409,19 +1397,6 @@ export function extractTradePartners(
       return _extractComtradePartnersForReporter(tables, '新西兰')
     case 'europe':
       return _extractComtradePartnersForReporter(tables, 'EU27')
-    // ── 6 国：按 reporter_name 走 UN Comtrade by_partner ──
-    case 'mexico':
-      return _extractComtradePartnersForReporter(tables, '墨西哥')
-    case 'paraguay':
-      return _extractComtradePartnersForReporter(tables, '巴拉圭')
-    case 'japan':
-      return _extractComtradePartnersForReporter(tables, '日本')
-    case 'korea':
-      return _extractComtradePartnersForReporter(tables, '韩国')
-    case 'south_africa':
-      return _extractComtradePartnersForReporter(tables, '南非')
-    case 'uk':
-      return _extractComtradePartnersForReporter(tables, '英国')
   }
 
   return []
@@ -1624,8 +1599,18 @@ export function extractInventoryByCountry(
       }
       break
     }
-    // 乌拉圭无“按省/州存栏”数据：inac_faena_establecimiento 是屠宰按场（已在
-    // extractors-extended.ts 的 URU 屠宰按场卡中正确呈现），不可当作存栏分布，故略过。
+    case 'uruguay': {
+      // inac_faena_establecimiento_establecimiento
+      const t = tbl(tables, 'inac_faena_establecimiento')
+      for (const r of t) {
+        result.push({
+          date: normDate(`${r.year}-${String(r.month).padStart(2, '0')}`),
+          geo: r.establecimiento || 'Unknown',
+          head: num(r.total)
+        })
+      }
+      break
+    }
     case 'australia': {
       // aus_slaughter_v2 state 维度（排除 Australia 全国总计行，避免与各州数据重复）
       const t = tbl(tables, 'aus_slaughter_v2').filter(
@@ -1728,415 +1713,4 @@ export function extractUruguayWeeklyDressing(tables: Record<string, any[]>) {
     }))
     .sort((a, b) => a.date.localeCompare(b.date))
   return out
-}
-
-// ════════════════════════════════════════════════════════════════
-//  6 国补全 extractor（MX/PY/IN/JP/KR/ZA）
-// ════════════════════════════════════════════════════════════════
-
-// ── 15. extractCountryPriceSeries —— JP/KR 本国价格多线 ──
-
-export function extractCountryPriceSeries(
-  countryId: CountryId,
-  tables: Record<string, any[]>
-): PriceSeries[] {
-  const series: PriceSeries[] = []
-  switch (countryId) {
-    case 'japan': {
-      // 优先使用 e-Stat 价格数据
-      const estatPrice = tbl(tables, 'japan_estat_price')
-      if (estatPrice.length) {
-        const byCategory = new Map<string, { date: string; value: number }[]>()
-        for (const r of estatPrice) {
-          if (r.area !== '全国' && r.area) continue
-          const cat = r.category || '和牛枝肉'
-          if (!byCategory.has(cat)) byCategory.set(cat, [])
-          const v = num(r.price_jpy_per_kg)
-          if (v > 0) byCategory.get(cat)!.push({ date: normDate(r.date), value: v })
-        }
-        for (const [name, data] of byCategory) {
-          data.sort((a, b) => a.date.localeCompare(b.date))
-          series.push({ name, data, unit: 'JPY/kg', frequency: '月度', source: 'e-Stat/MAFF' })
-        }
-        break
-      }
-      // 降级：MAFF 数据
-      const t = tbl(tables, 'japan_production')
-      if (!t.length) return []
-      // 按 category 分组（如 "Wagyu"），每条一个系列
-      const byCategory = new Map<string, { date: string; value: number }[]>()
-      for (const r of t) {
-        const cat = r.category || '和牛'
-        if (!byCategory.has(cat)) byCategory.set(cat, [])
-        const v = num(r.price_jpy_per_kg)
-        if (v > 0) byCategory.get(cat)!.push({ date: normDate(r.date), value: v })
-      }
-      for (const [name, data] of byCategory) {
-        data.sort((a, b) => a.date.localeCompare(b.date))
-        series.push({ name, data, unit: 'JPY/kg', frequency: '月度', source: 'MAFF' })
-      }
-      break
-    }
-    case 'korea': {
-      const t = tbl(tables, 'korea_hanwoo')
-      if (!t.length) return []
-      const byCategory = new Map<string, { date: string; value: number }[]>()
-      for (const r of t) {
-        const cat = r.category || '韩牛'
-        if (!byCategory.has(cat)) byCategory.set(cat, [])
-        const v = num(r.price_krw_per_kg)
-        if (v > 0) byCategory.get(cat)!.push({ date: normDate(r.date), value: v })
-      }
-      for (const [name, data] of byCategory) {
-        data.sort((a, b) => a.date.localeCompare(b.date))
-        series.push({ name, data, unit: 'KRW/kg', frequency: '月度', source: 'KREI' })
-      }
-      break
-    }
-  }
-  return series
-}
-
-// ── 16. extractGradePrices —— KR 韩牛等级分解 ──
-
-export function extractGradePrices(
-  countryId: CountryId,
-  tables: Record<string, any[]>
-): GradePriceSeries[] {
-  if (countryId !== 'korea') return []
-  const t = tbl(tables, 'korea_hanwoo')
-  if (!t.length) return []
-
-  const byGrade = new Map<string, { date: string; value: number }[]>()
-  for (const r of t) {
-    const grade = r.grade
-    if (!grade) continue // 跳过无等级行
-    if (!byGrade.has(grade)) byGrade.set(grade, [])
-    const v = num(r.price_krw_per_kg)
-    if (v > 0) byGrade.get(grade)!.push({ date: normDate(r.date), value: v })
-  }
-
-  const result: GradePriceSeries[] = []
-  // 韩牛等级排序：1++ > 1+ > 1 > 2 > 3
-  const gradeOrder = ['1++', '1+', '1', '2', '3']
-  for (const grade of gradeOrder) {
-    const data = byGrade.get(grade)
-    if (!data?.length) continue
-    data.sort((a, b) => a.date.localeCompare(b.date))
-    result.push({ grade, data, unit: 'KRW/kg' })
-  }
-  // 追加不在预设排序中的等级
-  for (const [grade, data] of byGrade) {
-    if (!gradeOrder.includes(grade) && data.length) {
-      data.sort((a, b) => a.date.localeCompare(b.date))
-      result.push({ grade, data, unit: 'KRW/kg' })
-    }
-  }
-  return result
-}
-
-// ── 17. extractRegionalBreakdown —— MX/IN/ZA 按地区分解 ──
-
-export function extractRegionalBreakdown(
-  countryId: CountryId,
-  tables: Record<string, any[]>
-): RegionalBreakdownItem[] {
-  const result: RegionalBreakdownItem[] = []
-  switch (countryId) {
-    case 'mexico': {
-      const t = tbl(tables, 'mexico_slaughter')
-      for (const r of t) {
-        const region = r.state
-        if (!region) continue
-        result.push({ date: normDate(r.date), region, head: num(r.head_count) })
-      }
-      break
-    }
-    case 'south_africa': {
-      const t = tbl(tables, 'south_africa_slaughter')
-      for (const r of t) {
-        const region = r.province
-        if (!region) continue
-        result.push({ date: normDate(r.date), region, head: num(r.head_count) })
-      }
-      break
-    }
-  }
-  return result
-}
-
-// ── 18. extractCategoryBreakdown —— 6 国按品类分解 ──
-
-export function extractCategoryBreakdown(
-  countryId: CountryId,
-  tables: Record<string, any[]>
-): CategoryBreakdownItem[] {
-  const result: CategoryBreakdownItem[] = []
-  switch (countryId) {
-    case 'mexico': {
-      const t = tbl(tables, 'mexico_slaughter')
-      for (const r of t) {
-        const cat = r.category || r.species || '未分类'
-        result.push({ date: normDate(r.date), category: cat, head: num(r.head_count) })
-      }
-      break
-    }
-    case 'paraguay': {
-      const t = tbl(tables, 'paraguay_slaughter')
-      for (const r of t) {
-        const cat = r.category || r.species || '未分类'
-        result.push({ date: normDate(r.date), category: cat, head: num(r.head_count) })
-      }
-      break
-    }
-    case 'japan': {
-      const t = tbl(tables, 'japan_production')
-      for (const r of t) {
-        const cat = r.category || '和牛'
-        result.push({ date: normDate(r.date), category: cat, head: num(r.head_count) })
-      }
-      break
-    }
-    case 'korea': {
-      const t = tbl(tables, 'korea_hanwoo')
-      for (const r of t) {
-        const cat = r.category || '韩牛'
-        result.push({ date: normDate(r.date), category: cat, head: num(r.head_count) })
-      }
-      break
-    }
-    case 'south_africa': {
-      const t = tbl(tables, 'south_africa_slaughter')
-      for (const r of t) {
-        const cat = r.category || r.species || '未分类'
-        result.push({ date: normDate(r.date), category: cat, head: num(r.head_count) })
-      }
-      break
-    }
-  }
-  return result
-}
-
-
-// ════════════════════════════════════════════════════════════════
-//  UK 专属 extractors（uk_retail_prices / uk_deadweight_prices / uk_slaughterings）
-// ════════════════════════════════════════════════════════════════
-
-/**
- * extractUKRetailPrices — 从 uk_retail_prices 表按 cut_name 分组，
- * 按月聚合 price_gbp_per_kg（简单平均），返回 PriceSeries[]。
- * 每个 cut_name 对应一条折线。
- */
-export function extractUKRetailPrices(tables: Record<string, any[]>): PriceSeries[] {
-  const t = tbl(tables, 'uk_retail_prices')
-  if (!t.length) return []
-
-  // 按 (cut_name, month) 聚合
-  const byCutMonth: Record<string, Record<string, { sum: number; count: number }>> = {}
-  for (const r of t) {
-    const cut = String(r.cut_name || '').trim()
-    const d = String(r.date || '').slice(0, 7)
-    if (!cut || !d) continue
-    if (!byCutMonth[cut]) byCutMonth[cut] = {}
-    if (!byCutMonth[cut][d]) byCutMonth[cut][d] = { sum: 0, count: 0 }
-    byCutMonth[cut][d].sum += num(r.price_gbp_per_kg)
-    byCutMonth[cut][d].count += 1
-  }
-
-  const series: PriceSeries[] = []
-  for (const [cut, byMonth] of Object.entries(byCutMonth)) {
-    const data: PricePoint[] = Object.entries(byMonth).map(([date, vals]) => ({
-      date: normDate(date),
-      value: vals.count > 0 ? vals.sum / vals.count : 0
-    }))
-    if (data.length > 0) {
-      series.push({
-        name: cut,
-        data: sortByDate(data),
-        unit: 'GBP/kg',
-        frequency: '月度',
-        source: 'AHDB/ONS'
-      })
-    }
-  }
-  return series
-}
-
-/**
- * extractUKDeadweightByDimension — 从 uk_deadweight_prices 表按指定维度
- * （europ_grade 或 region）分组，按月聚合均价（简单平均 price_p_per_kg），
- * 返回 PriceSeries[]。
- */
-export function extractUKDeadweightByDimension(
-  tables: Record<string, any[]>,
-  dimension: 'europ_grade' | 'region'
-): PriceSeries[] {
-  const t = tbl(tables, 'uk_deadweight_prices')
-  if (!t.length) return []
-
-  // 按 (dimension_value, month) 聚合
-  const byDimMonth: Record<string, Record<string, { sum: number; count: number }>> = {}
-  for (const r of t) {
-    const dimVal = String((r as any)[dimension] || '').trim()
-    const d = String(r.date || '').slice(0, 7)
-    if (!dimVal || !d) continue
-    if (!byDimMonth[dimVal]) byDimMonth[dimVal] = {}
-    if (!byDimMonth[dimVal][d]) byDimMonth[dimVal][d] = { sum: 0, count: 0 }
-    byDimMonth[dimVal][d].sum += num(r.price_p_per_kg)
-    byDimMonth[dimVal][d].count += 1
-  }
-
-  const series: PriceSeries[] = []
-  for (const [dimVal, byMonth] of Object.entries(byDimMonth)) {
-    const data: PricePoint[] = Object.entries(byMonth).map(([date, vals]) => ({
-      date: normDate(date),
-      value: vals.count > 0 ? vals.sum / vals.count : 0
-    }))
-    if (data.length > 0) {
-      series.push({
-        name: dimVal,
-        data: sortByDate(data),
-        unit: 'GBP/kg',
-        frequency: '月度',
-        source: 'AHDB'
-      })
-    }
-  }
-  return series
-}
-
-/**
- * extractUKSlaughterByDimension — 从 uk_slaughterings 表按指定维度
- * （category 或 region）分组，按月聚合 head_count（求和），
- * 返回 PriceSeries[]（name 为分组值，value 为头数）。
- */
-export function extractUKSlaughterByDimension(
-  tables: Record<string, any[]>,
-  dimension: 'category' | 'region'
-): PriceSeries[] {
-  const t = tbl(tables, 'uk_slaughterings')
-  if (!t.length) return []
-
-  // 按 (dimension_value, month) 聚合 head_count
-  const byDimMonth: Record<string, Record<string, number>> = {}
-  for (const r of t) {
-    const dimVal = String((r as any)[dimension] || '').trim()
-    const d = String(r.date || '').slice(0, 7)
-    if (!dimVal || !d) continue
-    if (!byDimMonth[dimVal]) byDimMonth[dimVal] = {}
-    byDimMonth[dimVal][d] = (byDimMonth[dimVal][d] || 0) + num(r.head_count)
-  }
-
-  const series: PriceSeries[] = []
-  for (const [dimVal, byMonth] of Object.entries(byDimMonth)) {
-    const data: PricePoint[] = Object.entries(byMonth).map(([date, total]) => ({
-      date: normDate(date),
-      value: total
-    }))
-    if (data.length > 0) {
-      series.push({
-        name: dimVal,
-        data: sortByDate(data),
-        unit: '头',
-        frequency: '月度',
-        source: 'Defra/AHDB'
-      })
-    }
-  }
-  return series
-}
-
-// ── GAP3：六国贸易维度抽取（按 destination/origin/product 聚合贸易额+量）──
-
-import type { TradeDimension, TradeByDimensionSeries } from '@/types/cattle-global/country'
-import { PER_COUNTRY_TRADE_META, DIMENSION_LABELS } from './trade-dimension-meta'
-
-/**
- * 对六国（mexico/paraguay/korea/japan/south_africa）贸易明细表
- * 按指定维度聚合贸易额（本地币种百万）和贸易量（吨），
- * 输出按维度值分组的堆叠序列。
- */
-export function extractTradeByDimension(
-  countryId: CountryId,
-  tables: Record<string, any[]>
-): TradeByDimensionSeries[] {
-  const meta = PER_COUNTRY_TRADE_META[countryId]
-  if (!meta) return []
-
-  const t = tbl(tables, meta.table)
-  if (!t.length) return []
-
-  const result: TradeByDimensionSeries[] = []
-
-  for (const [dim, colName] of Object.entries(meta.dimensionColumns) as [TradeDimension, string][]) {
-    // 按 (date × dim_value) 聚合额+量
-    const byDateDim: Record<string, Record<string, { value: number; volume: number }>> = {}
-
-    for (const r of t) {
-      const dimVal = String((r as any)[colName] || '').trim()
-      if (!dimVal || dimVal === 'null' || dimVal === 'undefined') continue
-      const d = String(r.date || '').slice(0, 7)
-      if (!d) continue
-
-      if (!byDateDim[d]) byDateDim[d] = {}
-
-      // 额：根据币种列名读取
-      let value = 0
-      if (meta.currency === 'USD') {
-        value = num(r.value_usd) / 1_000_000
-      } else if (meta.currency === 'JPY') {
-        value = num(r.price_jpy_per_kg || r.value_jpy) / 1_000_000
-      } else if (meta.currency === 'ZAR') {
-        value = num(r.value_zar) / 1_000_000
-      }
-
-      // 量：吨
-      const volume = num(r.weight_kg || r.net_weight_kg || r.quantity_kg) / 1000
-
-      if (!byDateDim[d][dimVal]) byDateDim[d][dimVal] = { value: 0, volume: 0 }
-      byDateDim[d][dimVal].value += value
-      byDateDim[d][dimVal].volume += volume
-    }
-
-    // 按 dimVal 聚合为 PricePoint[]
-    const byDimValue: Record<string, PricePoint[]> = {}
-    const byDimVolume: Record<string, PricePoint[]> = {}
-    for (const [date, dimMap] of Object.entries(byDateDim)) {
-      for (const [dimVal, v] of Object.entries(dimMap)) {
-        if (!byDimValue[dimVal]) byDimValue[dimVal] = []
-        if (!byDimVolume[dimVal]) byDimVolume[dimVal] = []
-        byDimValue[dimVal].push({ date: normDate(date), value: v.value })
-        byDimVolume[dimVal].push({ date: normDate(date), value: v.volume })
-      }
-    }
-
-    const byValue: PriceSeries[] = []
-    const byVolume: PriceSeries[] = []
-    for (const [dimVal, data] of Object.entries(byDimValue)) {
-      if (data.length > 0) {
-        byValue.push({
-          name: dimVal,
-          data: sortByDate(data),
-          unit: meta.unitLabel,
-          frequency: '月度',
-          source: meta.source
-        })
-      }
-    }
-    for (const [dimVal, data] of Object.entries(byDimVolume)) {
-      if (data.length > 0) {
-        byVolume.push({
-          name: dimVal,
-          data: sortByDate(data),
-          unit: '吨',
-          frequency: '月度',
-          source: meta.source
-        })
-      }
-    }
-
-    result.push({ dimension: dim, byValue, byVolume })
-  }
-
-  return result
 }

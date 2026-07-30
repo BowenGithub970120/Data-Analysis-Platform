@@ -16,7 +16,6 @@ import type {
 } from '@/types/cattle-global'
 import { tbl, num, sortByDate, normDate } from './helpers'
 import { fetchCountryTables, fetchCrossSourceData } from './fetcher'
-import { extractSecexVolumeByHs } from './secex-volume-extractor'
 import { resolveFaoItemName } from './fao-item-dict'
 import { filterByDateRange } from './date-filter'
 import { getSecexTradeSummary, getSecexTradeDetail, getSecexTradeByTransport, getSecexTradeByCustoms, getSecexTradeFreightTrend } from '@/api/market/cattle-global'
@@ -1156,9 +1155,6 @@ export async function aggregateBrazilData(
     { secexTransportByFlow, secexCustomsTop, secexFreightTrend }
   ] = await Promise.all([secexPromise, secexExtraPromise])
 
-  // ── GAP1：巴西牛肉出口量（吨，按 HS 编码）内存抽取（secex_trade 全量在 allTables 中）──
-  const secexVolume = extractSecexVolumeByHs(allTables, dateStart, dateEnd)
-
   return {
     warnings,
     faoPriceUsd: faoPriceUsd.map((s) => ({
@@ -1200,9 +1196,6 @@ export async function aggregateBrazilData(
     secexTransportByFlow,
     secexCustomsTop,
     secexFreightTrend,
-    // ── GAP1：巴西牛肉出口量（吨，按 HS 编码）──
-    secexVolumeByHs: secexVolume.hs6,
-    secexVolumeByHs8: secexVolume.hs8,
     stateSlaughterQuantity: stateSlaughterQuantity.map((s) => ({
       ...s,
       data: filterByDateRange(s.data, dateStart, dateEnd, 'date')

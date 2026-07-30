@@ -65,26 +65,6 @@
       </template>
     </ChartTableCard>
 
-    <!-- GAP1：SECEX 月度出口量(吨) 堆积面积图（合并出口+进口，HS6/HS8 切换） -->
-    <ChartTableCard
-      v-if="secexVolumeOption"
-      title="巴西牛肉出口量(吨, 按HS编码)"
-      :meta="{ frequency: '月度', source: 'SECEX', unit: '吨' }"
-      :option="secexVolumeOption"
-      height="360px"
-    >
-      <template #actions>
-        <el-radio-group v-model="secexFlowFilter" size="small">
-          <el-radio-button value="export">出口</el-radio-button>
-          <el-radio-button value="import">进口</el-radio-button>
-        </el-radio-group>
-        <el-radio-group v-model="secexStackedHsLevel" size="small" style="margin-left: 8px">
-          <el-radio-button value="hs6">HS6</el-radio-button>
-          <el-radio-button value="hs8">HS8</el-radio-button>
-        </el-radio-group>
-      </template>
-    </ChartTableCard>
-
     <!-- SECEX 运输方式分布（按贸易额）堆积折线图（支持进出口切换） -->
     <ChartTableCard
       v-if="secexTransportStackedOption"
@@ -204,38 +184,6 @@
       frequency: '月度',
       source: 'SECEX',
       unit: 'USD'
-    })
-  })
-
-  // ═══════════════════════════════════════════════════
-  // GAP1：SECEX 出口量(吨) 堆积面积图（复用出口/进口 + HS6/HS8 控件）
-  //   逻辑与 secexStackedOption 一致，仅数据源换成 secexVolumeByHs/Hs8，
-  //   单位改为吨，去掉"-出口"/"-进口"后缀。
-  // ═══════════════════════════════════════════════════
-  const secexVolumeOption = computed(() => {
-    const d = props.data
-    if (!d) return null
-    const hs8Source = d.secexVolumeByHs8
-    const hs6Source = d.secexVolumeByHs
-    const source: PriceSeries[] =
-      secexStackedHsLevel.value === 'hs8' && hs8Source?.length ? hs8Source : hs6Source
-    if (!source?.length) return null
-
-    const filter = secexFlowFilter.value
-    const filtered: PriceSeries[] = []
-    for (const s of source) {
-      if (filter === 'export' && s.name.endsWith('-出口')) {
-        filtered.push({ ...s, name: s.name.slice(0, -3) })
-      } else if (filter === 'import' && s.name.endsWith('-进口')) {
-        filtered.push({ ...s, name: s.name.slice(0, -3) })
-      }
-    }
-    if (!filtered.length) return null
-
-    return buildStackedLineChart(filtered, '', {
-      frequency: '月度',
-      source: 'SECEX',
-      unit: '吨'
     })
   })
 
@@ -590,7 +538,6 @@
     let n = 0
     if (comtradeBeefCombinedOption.value) n++
     if (secexStackedOption.value) n++
-    if (secexVolumeOption.value) n++
     if (secexNetExportOption.value) n++
     if (secexTransportStackedOption.value) n++
     if (secexCustomsStackedOption.value) n++

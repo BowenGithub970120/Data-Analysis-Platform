@@ -24,15 +24,6 @@
         :loading="loading"
         height="360px"
       />
-      <!-- EU 专属：Eurostat 农产品价格指数 -->
-      <ChartTableCard
-        v-if="countryId === 'europe' && hasEuroPriceIndex"
-        title="EU 农产品价格指数 (Eurostat)"
-        :option="euroPriceIndexOption"
-        :meta="euroPriceIndexMeta"
-        :loading="loading"
-        height="360px"
-      />
       <CountryEmptyState
         v-else-if="countryId === 'new_zealand'"
         :variant="priceTrendEmptyVariant"
@@ -86,24 +77,6 @@
         :loading="loading"
         height="360px"
       />
-      <!-- 牧区面积趋势（production.area） -->
-      <ChartTableCard
-        v-if="hasProductionArea"
-        title="牧区面积趋势"
-        :option="productionAreaOption"
-        :meta="data.production.areaMeta"
-        :loading="loading"
-        height="360px"
-      />
-      <!-- 地区分解屠宰/产量（MX/IN/ZA state/province） -->
-      <ChartTableCard
-        v-if="hasRegionalBreakdown"
-        :title="regionalBreakdownTitle"
-        :option="regionalBreakdownOption"
-        :meta="regionalBreakdownMeta"
-        :loading="loading"
-        height="360px"
-      />
     </div>
   </ChainSection>
 </template>
@@ -123,8 +96,7 @@
   import {
     buildAreaChart,
     buildDivergingBarChart,
-    buildMultiLineChart,
-    buildTreemapChart
+    buildMultiLineChart
   } from '@/utils/cattle-global/echarts-builder'
 
   const props = defineProps<CountrySectionProps & { open: boolean; chainTitle?: string }>()
@@ -190,29 +162,6 @@
   )
   const agridataLivePricesMeta = { frequency: '周度', source: 'Agridata EU', unit: '€/100Kg' }
 
-  // ── EU Tab 补全：Eurostat 价格指数 ──
-  const hasEuroPriceIndex = computed(
-    () => (props.data.extended?.euroPriceIndex?.length ?? 0) > 0
-  )
-  const euroPriceIndexOption = computed((): any => {
-    const items = props.data.extended?.euroPriceIndex
-    if (!items?.length) return null
-    const periods = [...new Set(items.map((d: any) => d.period))].sort()
-    const categories = [...new Set(items.map((d: any) => d.item))]
-    const series = categories.map((cat) => ({
-      name: cat,
-      data: periods
-        .map((p) => {
-          const item = items.find((i: any) => i.period === p && i.item === cat)
-          return item ? { date: p, value: item.value } : { date: p, value: 0 }
-        })
-        .filter((d) => d.value !== 0 || periods.indexOf(d.date) === periods.length - 1),
-      unit: 'Index'
-    }))
-    return buildMultiLineChart(series, 'EU 农产品价格指数 (Eurostat)')
-  })
-  const euroPriceIndexMeta = { frequency: '月度', source: 'Eurostat apri_pi20_outa', unit: 'Index (2015=100)' }
-
   // 图2/3：贸易流（无过滤条数，series 拼接）
   const hasTrade = computed(() => props.data.trade.mixed.length > 0)
   const tradeMixedOption = computed(() =>
@@ -253,13 +202,6 @@
   )
   const canadaUpstreamMeta = { frequency: '年度/月度', source: 'StatCan', unit: '英亩/吨' }
 
-  // ── 牧区面积趋势（production.area）──
-  const hasProductionArea = computed(() => (props.data.production.area?.length ?? 0) > 0)
-  const productionAreaOption = computed<ReturnType<typeof buildAreaChart>>(() => {
-    const area = props.data.production.area ?? []
-    return buildAreaChart(area, '牧区面积趋势')
-  })
-
   // 图表数量（与模板 v-if 条件保持一致：hasXxx + countryId 过滤）
   const chartCount = computed(() => {
     let n = 0
@@ -293,42 +235,8 @@
     if (hasCropAcreage.value) n++
     // 图5：油籽压榨 — Canada only
     if (hasSeedCrush.value) n++
-    // EU Tab 补全：Eurostat 价格指数
-    if (props.countryId === 'europe' && hasEuroPriceIndex.value) n++
-    // 图7：牧区面积 — 所有国家
-    if (hasProductionArea.value) n++
-    // 图8：地区分解屠宰/产量 — MX/IN/ZA
-    if (hasRegionalBreakdown.value) n++
     return n
   })
-
-  // ── 6 国补全：地区分解屠宰/产量 ──
-  const hasRegionalBreakdown = computed(
-    () => (props.data.extended?.regionalBreakdown?.length ?? 0) > 0
-  )
-  const regionalBreakdownTitle = computed(() => {
-    if (props.countryId === 'mexico') return '墨西哥各州屠宰量'
-    if (props.countryId === 'south_africa') return '南非各省屠宰量'
-    return '地区分解'
-  })
-  const regionalBreakdownOption = computed<ReturnType<typeof buildTreemapChart>>(() => {
-    const items = props.data.extended?.regionalBreakdown ?? []
-    // 按 region 分组，聚合 head
-    const regionMap = new Map<string, number>()
-    for (const item of items) {
-      regionMap.set(item.region, (regionMap.get(item.region) || 0) + item.head)
-    }
-    const data = [...regionMap.entries()]
-      .map(([name, value]) => ({ name, value: Math.round(value / 1000) }))
-      .sort((a, b) => b.value - a.value)
-    return buildTreemapChart(data, regionalBreakdownTitle.value)
-  })
-  const regionalBreakdownMeta = computed(() => ({
-    frequency: '累计',
-    source: props.countryId === 'mexico' ? 'SENASICA' :
-            props.countryId === 'south_africa' ? 'DAFF' : '本国统计',
-    unit: '千头'
-  }))
 </script>
 
 <style scoped lang="scss">

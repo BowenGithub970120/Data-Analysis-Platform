@@ -25,15 +25,6 @@
       :open="true"
     />
 
-    <!-- PDSI 各州干旱指数（补充图表） -->
-    <UsaPdsiSection
-      v-if="data?.extended?.usaPdsi?.length"
-      :data="data.extended.usaPdsi"
-      :loading="loading"
-      :error="error"
-      :open="true"
-    />
-
     <!-- NASS 作物进度（玉米/大豆种植进度） -->
     <NassCropProgressSection
       v-if="data?.usaExtended?.nassCropProgress?.length"
@@ -71,7 +62,6 @@
   import ChainSection from '../charts/ChainSection.vue'
   import ForageSection from '../forage/ForageSection.vue'
   import DroughtMonitorChart from '../../sections/us/DroughtMonitorChart.vue'
-  import UsaPdsiSection from '../../sections/us/UsaPdsiSection.vue'
   import NassCropProgressSection from '../../sections/us/NassCropProgressSection.vue'
   import FeedlotCostChart from '../../sections/us/FeedlotCostChart.vue'
   import ErsFeedGrainsSection from '../../sections/us/ErsFeedGrainsSection.vue'
@@ -103,7 +93,6 @@
     const ext = props.data?.usaExtended
     if (props.data) count++ // ForageSection
     if (ext?.drought?.length) count++
-    if (props.data?.extended?.usaPdsi?.length) count++
     if (ext?.nassCropProgress?.length) count++
     if (ext?.marketDepth?.feedlotCost !== undefined) count++
     if (ext?.ersFeedGrains?.length) count++

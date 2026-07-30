@@ -216,6 +216,11 @@ _SOURCE_META: dict[str, dict[str, Any]] = {
         "source_type": DataSourceType.CSV_DOWNLOAD,
         "source_dir": "paraguay",
     },
+    "india": {
+        "country": "India",
+        "source_type": DataSourceType.CSV_DOWNLOAD,
+        "source_dir": "india",
+    },
     "japan": {
         "country": "Japan",
         "source_type": DataSourceType.CSV_DOWNLOAD,

@@ -10,7 +10,7 @@
         <DictSearch v-model="form" @search="getData" />
 
         <ElCard class="flex flex-col flex-1 min-h-0 art-table-card" shadow="never">
-          <ArtTableHeader v-model:columns="(columnChecks as ColumnOption<any>[])" :loading="loading" @refresh="refreshData">
+          <ArtTableHeader v-model:columns="columnChecks" :loading="loading" @refresh="refreshData">
             <template #left>
               <ElSpace wrap>
                 <ElButton v-ripple v-auth="'data:dict:add'" type="primary" plain @click="handleAdd"

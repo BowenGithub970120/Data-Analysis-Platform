@@ -27,7 +27,7 @@
   <ChainSection
     v-else
     chain="midstream"
-    :title="chainTitle || fallbackChainTitle"
+    :title="chainTitle || '中游 · 屠宰 / 产量 / 存栏'"
     :count="chartCount"
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"
@@ -73,8 +73,7 @@
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import CountryEmptyState from '../empty/CountryEmptyState.vue'
   import { useMidstreamCards } from '../../composables/use-midstream-cards'
-  import { buildMultiLineChart, buildStackedBarChart } from '@/utils/cattle-global/echarts-builder'
-  import type { EChartsCoreOption } from 'echarts/core'
+  import { buildMultiLineChart } from '@/utils/cattle-global/echarts-builder'
 
   const props = defineProps<
     CountrySectionProps & { open: boolean; chainTitle?: string; embedded?: boolean }
@@ -116,82 +115,6 @@
     o: agridataCarcassPricesOption
   }))
 
-  // ── EU Tab 补全：USDA PSD 牛肉供需平衡表 ──
-  const hasUsdaPsd = computed(() => !!(props.data.extended?.usdaPsdBalanceSheet?.beef?.length))
-  const usdaBeefOption = computed<EChartsCoreOption | null>(() => {
-    const sheet = props.data.extended?.usdaPsdBalanceSheet
-    if (!sheet?.beef?.length) return null
-    return buildMultiLineChart(
-      [
-        { name: '产量', data: sheet.beef.map((d: any) => ({ date: String(d.year), value: d.production })), unit: '千吨 CWE' },
-        { name: '国内消费', data: sheet.beef.map((d: any) => ({ date: String(d.year), value: d.domesticConsumption })), unit: '千吨 CWE' },
-        { name: '出口', data: sheet.beef.map((d: any) => ({ date: String(d.year), value: d.exports })), unit: '千吨 CWE' },
-        { name: '进口', data: sheet.beef.map((d: any) => ({ date: String(d.year), value: d.imports })), unit: '千吨 CWE' }
-      ],
-      'EU 牛肉供需平衡表 (USDA)'
-    )
-  })
-  const usdaBeefCard = computed(() => ({
-    k: 'eu_usda_beef',
-    has: props.countryId === 'europe' && hasUsdaPsd.value,
-    t: 'EU 牛肉供需平衡表 (USDA)',
-    m: { frequency: '年度', source: 'USDA FAS PSD', unit: '千吨 CWE' },
-    o: usdaBeefOption
-  }))
-
-  // ── EU Tab 补全：USDA PSD 活牛供需平衡表 ──
-  const usdaCattleOption = computed<EChartsCoreOption | null>(() => {
-    const sheet = props.data.extended?.usdaPsdBalanceSheet
-    if (!sheet?.cattle?.length) return null
-    return buildMultiLineChart(
-      [
-        { name: '期初库存', data: sheet.cattle.map((d: any) => ({ date: String(d.year), value: d.beginningStocks })), unit: '千头' },
-        { name: '产量', data: sheet.cattle.map((d: any) => ({ date: String(d.year), value: d.production })), unit: '千头' },
-        { name: '进口', data: sheet.cattle.map((d: any) => ({ date: String(d.year), value: d.imports })), unit: '千头' },
-        { name: '出口', data: sheet.cattle.map((d: any) => ({ date: String(d.year), value: d.exports })), unit: '千头' }
-      ],
-      'EU 活牛供需平衡表 (USDA)'
-    )
-  })
-  const usdaCattleCard = computed(() => ({
-    k: 'eu_usda_cattle',
-    has: props.countryId === 'europe' && hasUsdaPsd.value,
-    t: 'EU 活牛供需平衡表 (USDA)',
-    m: { frequency: '年度', source: 'USDA FAS PSD', unit: '千头' },
-    o: usdaCattleOption
-  }))
-
-  // ── EU Tab 补全：Eurostat 屠宰年龄/性别细分 ──
-  const hasEuroSlaughterByAge = computed(
-    () => (props.data.extended?.euroSlaughterByAge?.length ?? 0) > 0
-  )
-  const euroSlaughterByAgeOption = computed<EChartsCoreOption | null>(() => {
-    const items = props.data.extended?.euroSlaughterByAge
-    if (!items?.length) return null
-    const years = [...new Set(items.map((d: any) => d.date))].sort()
-    const data = years.map((y) => {
-      const categories: Record<string, number> = {}
-      items
-        .filter((i: any) => i.date === y)
-        .forEach((i: any) => {
-          categories[i.category] = (categories[i.category] || 0) + i.head / 1000
-        })
-      return { date: String(y), categories }
-    })
-    return buildStackedBarChart(data, {
-      frequency: '年度',
-      source: 'Eurostat apro_mt_lscatl',
-      unit: '千头'
-    } as any)
-  })
-  const euroSlaughterByAgeCard = computed(() => ({
-    k: 'eu_slaughter_age',
-    has: props.countryId === 'europe' && hasEuroSlaughterByAge.value,
-    t: 'EU 屠宰结构（按年龄/性别）',
-    m: { frequency: '年度', source: 'Eurostat apro_mt_lscatl', unit: '千头' },
-    o: euroSlaughterByAgeOption
-  }))
-
   /** 在 eu1 之后插入 Agridata 胴体价格卡片的最终 cards 数组 */
   const allCards = computed(() => {
     const base = cards.value
@@ -199,112 +122,8 @@
     if (idx === -1) return base
     const result = [...base]
     result.splice(idx + 1, 0, agridataCarcassCard.value as any)
-    // EU Tab 补全：在 eu3 之后插入 USDA PSD 和 Eurostat 屠宰卡片
-    const eu3Idx = result.findIndex((c) => c.k === 'eu3')
-    if (eu3Idx !== -1 && props.countryId === 'europe') {
-      result.splice(eu3Idx + 1, 0, usdaBeefCard.value as any, usdaCattleCard.value as any, euroSlaughterByAgeCard.value as any)
-    }
-    // 6 国补全：品类分解卡片（MX/PY/IN/JP/KR/ZA）
-    if (hasCategoryBreakdown.value) {
-      result.push(categoryBreakdownCard.value as any)
-    }
-    // GAP2：日本产量趋势卡片
-    if (hasJapanProduction.value) {
-      result.push(japanProductionCard.value as any)
-    }
     return result
   })
-
-  // ── 6 国补全：品类分解 ──
-  const hasCategoryBreakdown = computed(
-    () => (props.data.extended?.categoryBreakdown?.length ?? 0) > 0
-  )
-  const categoryBreakdownTitle = computed(() => {
-    if (props.countryId === 'mexico') return '墨西哥屠宰品类分布'
-    if (props.countryId === 'paraguay') return '巴拉圭屠宰品类分布'
-    if (props.countryId === 'japan') return '日本和牛品类分布'
-    if (props.countryId === 'korea') return '韩国韩牛品类分布'
-    if (props.countryId === 'south_africa') return '南非屠宰品类分布'
-    return '屠宰品类分布'
-  })
-  const categoryBreakdownOption = computed<EChartsCoreOption | null>(() => {
-    const items = props.data.extended?.categoryBreakdown ?? []
-    if (!items.length) return null
-    // 按 (date, category) 聚合
-    const dateMap = new Map<string, Map<string, number>>()
-    for (const item of items) {
-      const d = item.date.substring(0, 7) // 按月聚合
-      if (!dateMap.has(d)) dateMap.set(d, new Map())
-      const catMap = dateMap.get(d)!
-      catMap.set(item.category, (catMap.get(item.category) || 0) + item.head)
-    }
-    const dates = [...dateMap.keys()].sort()
-    const allCategories = new Set<string>()
-    for (const [, catMap] of dateMap) {
-      for (const cat of catMap.keys()) allCategories.add(cat)
-    }
-    const data = dates.map((d) => {
-      const catMap = dateMap.get(d)!
-      const categories: Record<string, number> = {}
-      for (const cat of allCategories) {
-        categories[cat] = Math.round((catMap.get(cat) || 0) / 1000)
-      }
-      return { date: d, categories }
-    })
-    return buildStackedBarChart(data, {
-      frequency: '月度',
-      source: props.countryId === 'mexico' ? 'SENASICA' :
-              props.countryId === 'paraguay' ? 'SENACSA' :
-              props.countryId === 'japan' ? 'MAFF' :
-              props.countryId === 'korea' ? 'KREI' :
-              props.countryId === 'south_africa' ? 'DAFF' : '本国统计',
-      unit: '千头'
-    } as any)
-  })
-  const categoryBreakdownCard = computed(() => ({
-    k: 'category_breakdown',
-    has: hasCategoryBreakdown.value,
-    t: categoryBreakdownTitle.value,
-    m: { frequency: '月度', source: '本国统计', unit: '千头' },
-    o: categoryBreakdownOption
-  }))
-
-  // ── GAP2：日本牛肉产量趋势（japan_estat_production → japan_production 回退） ──
-  const hasJapanProduction = computed(
-    () => props.countryId === 'japan' && (props.data.extended?.japanEstatProduction?.length ?? 0) > 0
-  )
-  const japanProductionOption = computed<EChartsCoreOption | null>(() => {
-    const items = props.data.extended?.japanEstatProduction ?? []
-    if (!items.length) return null
-    return buildMultiLineChart(
-      [
-        {
-          name: '产量',
-          data: items.map((d: any) => ({ date: d.date, value: d.production })),
-          unit: '吨'
-        },
-        {
-          name: '屠宰',
-          data: items.map((d: any) => ({ date: d.date, value: d.slaughter })),
-          unit: '头'
-        }
-      ],
-      '日本牛肉产量与屠宰趋势'
-    )
-  })
-  const japanProductionCard = computed(() => ({
-    k: 'japan_production',
-    has: hasJapanProduction.value,
-    t: '日本牛肉产量与屠宰趋势',
-    m: { frequency: '月度', source: 'MAFF e-Stat', unit: '吨 / 头' },
-    o: japanProductionOption,
-    h: '360px'
-  }))
-
-  // 默认链标题（仅当父组件未传 chainTitle 时生效）。乌拉圭无存栏数据，去掉"存栏"。
-  const fallbackChainTitle = computed(() =>
-    props.countryId === 'uruguay' ? '中游 · 屠宰 / 产量' : '中游 · 屠宰 / 产量 / 存栏'
-  )
 
   const chartCount = computed(() => allCards.value.filter((c) => c.has).length)
 </script>

@@ -321,11 +321,10 @@ function createLegendSelectChangedHandler() {
 // 测试套件 1: 三张图结构验证
 // ═══════════════════════════════════════════════════════════════════════
 
-describe('BrazilTradeSection — 核心图表结构', () => {
+describe('BrazilTradeSection — 三张图结构', () => {
   /**
-   * 辅助：读取模板区域
-   * 组件经重构后实为 7 张图（comtrade 合并 / secex 堆叠 / secex 量 / secex 净额 / 运输 / 海关 / 运费），
-   * 此处仅验证最关键的几张真实存在的图表与标题，避免脆弱的旧字符串快照。
+   * 辅助：读取文件指定区域
+   * 注意：模板中有嵌套 <template #actions>，需用更精确的方式提取
    */
   function readTemplateContent(): string {
     const fs = require('fs')
@@ -340,29 +339,29 @@ describe('BrazilTradeSection — 核心图表结构', () => {
     return content.slice(startIdx, scriptIdx)
   }
 
-  it('模板中存在 SECEX 出口额 vs 进口额图（secexStackedOption / secexStackedHsLevel）', () => {
+  it('模板中存在 SECEX 出口图（secexExportOption / secexExportHs8）', () => {
     const templateContent = readTemplateContent()
 
-    // 合并出口+进口的堆积面积图（支持 export/import 切换 + HS6/HS8 切换）
-    expect(templateContent).toContain('secexStackedOption')
-    expect(templateContent).toContain('secexStackedHsLevel')
-    expect(templateContent).toContain('巴西牛肉月度出口额 vs 进口额')
+    // 应包含出口图（独立 HS6/HS8 切换）
+    expect(templateContent).toContain('secexExportOption')
+    expect(templateContent).toContain('secexExportHsLevel')
+    expect(templateContent).toContain('巴西牛肉月度出口额')
   })
 
-  it('模板中存在 SECEX 进出口额（净额）图（secexNetExportOption / secexNetExportHsLevel）', () => {
+  it('模板中存在 SECEX 进口图（secexImportOption / secexImportHs8）', () => {
     const templateContent = readTemplateContent()
 
-    // 净出口合并多线图（支持 HS6/HS8 切换）
-    expect(templateContent).toContain('secexNetExportOption')
-    expect(templateContent).toContain('secexNetExportHsLevel')
-    expect(templateContent).toContain('巴西牛肉月度进出口额（净额）')
+    // 应包含进口图（独立 HS6/HS8 切换）
+    expect(templateContent).toContain('secexImportOption')
+    expect(templateContent).toContain('secexImportHsLevel')
+    expect(templateContent).toContain('巴西牛肉月度进口额')
   })
 
-  it('模板中存在 Comtrade 合并图（comtradeBeefCombinedOption）', () => {
+  it('模板中存在 SECEX 合并图（secexCombinedOption）', () => {
     const templateContent = readTemplateContent()
 
-    expect(templateContent).toContain('comtradeBeefCombinedOption')
-    expect(templateContent).toContain('巴西牛肉相关品类进出口金额')
+    expect(templateContent).toContain('secexCombinedOption')
+    expect(templateContent).toContain('巴西牛肉月度进出口额')
   })
 })
 
@@ -558,7 +557,7 @@ describe('secexChartEvents.legendselectchanged — _secexGroup 联动', () => {
 // 测试套件 5: 三个独立的 HS6/HS8 ref
 // ═══════════════════════════════════════════════════════════════════════
 
-describe('BrazilTradeSection — 独立的 HS6/HS8 ref', () => {
+describe('BrazilTradeSection — 三个独立的 HS6/HS8 ref', () => {
   function readScriptContent(): string {
     const fs = require('fs')
     const content: string = fs.readFileSync(
@@ -572,22 +571,31 @@ describe('BrazilTradeSection — 独立的 HS6/HS8 ref', () => {
     return content.slice(startIdx, endIdx)
   }
 
-  it('script 中有两个独立的 HS6/HS8 level ref', () => {
+  it('script 中有三个独立的 HS6/HS8 ref', () => {
     const scriptContent = readScriptContent()
 
-    // 组件重构后 HS 级别切换实际只有 2 个独立 ref（堆叠图 + 净额图）
-    const hasStackedHs = /secexStackedHsLevel\s*=\s*ref/.test(scriptContent)
-    const hasNetExportHs = /secexNetExportHsLevel\s*=\s*ref/.test(scriptContent)
+    // 检查三个独立的 hs6|hs8 ref 声明
+    const hasExportHs = /secexExportHsLevel\s*=\s*ref/.test(scriptContent)
+    const hasImportHs = /secexImportHsLevel\s*=\s*ref/.test(scriptContent)
+    const hasTradeHs = /secexTradeHsLevel\s*=\s*ref/.test(scriptContent)
 
-    expect(hasStackedHs).toBe(true)
-    expect(hasNetExportHs).toBe(true)
+    expect(hasExportHs).toBe(true)
+    expect(hasImportHs).toBe(true)
+    expect(hasTradeHs).toBe(true)
   })
 
-  it('两个 HS level ref 命名独立（不共享同一个 ref）', () => {
+  it('三个 HS 切换 ref 命名独立（不共享同一个 ref）', () => {
     const scriptContent = readScriptContent()
 
-    expect(scriptContent).toContain('secexStackedHsLevel')
-    expect(scriptContent).toContain('secexNetExportHsLevel')
+    // 检查是否有独立的 export/import/combined HS level ref
+    const hasExportHsLevel = /secexExportHsLevel/.test(scriptContent)
+    const hasImportHsLevel = /secexImportHsLevel/.test(scriptContent)
+    const hasTradeHsLevel = /secexTradeHsLevel/.test(scriptContent)
+
+    // 三个 ref 都应存在
+    expect(hasExportHsLevel).toBe(true)
+    expect(hasImportHsLevel).toBe(true)
+    expect(hasTradeHsLevel).toBe(true)
   })
 })
 
@@ -691,17 +699,16 @@ describe('BrazilTradeSection — chartCount', () => {
     return content.slice(startIdx, endIdx)
   }
 
-  it('chartCount 应计数所有图表（comtrade合并 + secex堆叠 + secex量 + secex净额 + 运输 + 海关 + 运费 = 7 个图表变量）', () => {
+  it('chartCount 应计数所有图表（出口+进口+合并+运输+海关+运费 = 至少 6 个图表变量）', () => {
     const scriptContent = readScriptContent()
 
-    // chartCount computed 应包含所有 7 个图表的计数（组件重构后的真实结构）
-    expect(scriptContent).toContain('comtradeBeefCombinedOption')
-    expect(scriptContent).toContain('secexStackedOption')
-    expect(scriptContent).toContain('secexVolumeOption')
-    expect(scriptContent).toContain('secexNetExportOption')
-    expect(scriptContent).toContain('secexTransportStackedOption')
-    expect(scriptContent).toContain('secexCustomsStackedOption')
-    expect(scriptContent).toContain('secexFreightTrendOption')
+    // chartCount computed 应包含所有图表的计数
+    expect(scriptContent).toContain('secexExportOption')
+    expect(scriptContent).toContain('secexImportOption')
+    expect(scriptContent).toContain('secexCombinedOption')
+    expect(scriptContent).toContain('secexTransport')
+    expect(scriptContent).toContain('secexCustoms')
+    expect(scriptContent).toContain('secexFreight')
   })
 })
 

@@ -369,6 +369,10 @@ class _Settings(BaseSettings):
         return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_paraguay.db"
 
     @property
+    def DB_PATH_INDIA(self) -> Path:
+        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_india.db"
+
+    @property
     def DB_PATH_JAPAN(self) -> Path:
         return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_japan.db"
 
@@ -460,8 +464,8 @@ class _Settings(BaseSettings):
             # Phase 3: 6 个新国家独立 DB
             "mexico": self.DB_PATH_MEXICO,
             "paraguay": self.DB_PATH_PARAGUAY,
+            "india": self.DB_PATH_INDIA,
             "japan": self.DB_PATH_JAPAN,
-            "japan_estat": self.DB_PATH_JAPAN,
             "korea": self.DB_PATH_KOREA,
             "south_africa": self.DB_PATH_SOUTH_AFRICA,
         }

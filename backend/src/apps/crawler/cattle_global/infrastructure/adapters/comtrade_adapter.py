@@ -339,20 +339,6 @@ async def fetch_comtrade(source_db_path: str, full_refresh: bool = False) -> dic
     conn.execute("PRAGMA foreign_keys=ON")
 
     conn.execute("""
-        CREATE TABLE IF NOT EXISTS comtrade_trade (
-            reporter_code INTEGER,
-            reporter_name TEXT,
-            year INTEGER,
-            hs_code TEXT,
-            hs_name TEXT,
-            flow TEXT,
-            qty_kg REAL,
-            value_usd REAL,
-            row_hash TEXT,
-            PRIMARY KEY (reporter_code, year, hs_code, flow)
-        )
-    """)
-    conn.execute("""
         CREATE TABLE IF NOT EXISTS fetch_state (
             source TEXT, dataset TEXT, slice_key TEXT,
             completed INTEGER DEFAULT 0, row_count INTEGER DEFAULT 0,
@@ -366,13 +352,6 @@ async def fetch_comtrade(source_db_path: str, full_refresh: bool = False) -> dic
     total_inserted = 0
     total_skipped = 0
     total_errors = 0
-
-    # full_refresh: 清空 fetch_state 和 comtrade_trade，强制重新拉取全量数据
-    if full_refresh:
-        conn.execute("DELETE FROM comtrade_trade")
-        conn.execute("DELETE FROM fetch_state WHERE source=?", (SOURCE,))
-        conn.commit()
-        logger.info("Comtrade: full_refresh enabled, cleared tables")
 
     for code, name in TARGETS:
         for year in range(2000, 2026):

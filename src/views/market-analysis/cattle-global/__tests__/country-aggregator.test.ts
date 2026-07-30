@@ -65,14 +65,7 @@ vi.mock('@/utils/cattle-global/extractors-core', () => ({
   extractInventoryByCategory: vi.fn(() => []),
   extractInventoryByCountry: vi.fn(() => []),
   extractAusExportByHsCode: vi.fn(() => []),
-  extractUruguayWeeklyDressing: vi.fn(() => []),
-  extractCountryPriceSeries: vi.fn(() => []),
-  extractGradePrices: vi.fn(() => []),
-  extractRegionalBreakdown: vi.fn(() => []),
-  extractCategoryBreakdown: vi.fn(() => []),
-  extractUKRetailPrices: vi.fn(() => []),
-  extractUKDeadweightByDimension: vi.fn(() => []),
-  extractUKSlaughterByDimension: vi.fn(() => [])
+  extractUruguayWeeklyDressing: vi.fn(() => [])
 }))
 
 vi.mock('@/utils/cattle-global/extractors-extended', () => ({
@@ -105,7 +98,6 @@ vi.mock('@/utils/cattle-global/extractors-extended', () => ({
   extractSlaughterSerieFaena: vi.fn(() => []),
   extractMonthlyWeightsBovinos: vi.fn(() => []),
   extractWeeklySlaughterBovinos: vi.fn(() => []),
-  extractWeeklySlaughterOvinos: vi.fn(() => []),
   extractWeeklyDressingGrafico: vi.fn(() => []),
   extractAnnualSlaughterByDept: vi.fn(() => []),
   extractSlaughterByDeptPivot: vi.fn(() => []),
@@ -113,15 +105,12 @@ vi.mock('@/utils/cattle-global/extractors-extended', () => ({
   extractDairySituation: vi.fn(() => []),
   extractFeederSupply: vi.fn(() => []),
   extractUsaSlaughterByYear: vi.fn(() => []),
-  extractAusSlaughterVsMeat: vi.fn(() => ({ slaughter: { data: [] }, production: { data: [] } })),
+  extractAusSlaughterVsMeat: vi.fn(() => []),
   extractNzSlaughterByTypeAndArea: vi.fn(() => []),
   extractEuroCattleHerdsV1: vi.fn(() => []),
   extractForagePriceUsd: vi.fn(() => []),
   extractForagePricePpi: vi.fn(() => []),
-  extractUsaPdsi: vi.fn(() => []),
-  extractComextTrade: vi.fn(() => []),
-  extractEuroSlaughterByAge: vi.fn(() => []),
-  extractEuroPriceIndex: vi.fn(() => [])
+  extractUsaPdsi: vi.fn(() => [])
 }))
 
 vi.mock('@/utils/cattle-global/country-aggregator-midstream', () => ({
@@ -178,7 +167,7 @@ describe('aggregateCountryData', () => {
     await aggregateCountryData('brazil')
 
     expect(fetchCountryTables).toHaveBeenCalledTimes(1)
-    expect(fetchCountryTables).toHaveBeenCalledWith('brazil', undefined)
+    expect(fetchCountryTables).toHaveBeenCalledWith('brazil')
     expect(fetchCrossSourceData).toHaveBeenCalledTimes(1)
     expect(fetchCrossSourceData).toHaveBeenCalledWith('brazil')
   })
@@ -263,7 +252,7 @@ describe('aggregateCountryData', () => {
   it('should accept dateStart and dateEnd parameters', async () => {
     await aggregateCountryData('brazil', '2024-01-01', '2024-12-31')
 
-    expect(fetchCountryTables).toHaveBeenCalledWith('brazil', expect.anything())
+    expect(fetchCountryTables).toHaveBeenCalledWith('brazil')
     expect(fetchCrossSourceData).toHaveBeenCalledWith('brazil')
   })
 

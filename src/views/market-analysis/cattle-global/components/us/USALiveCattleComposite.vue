@@ -9,15 +9,6 @@
     <!-- USDA 存栏结构综合图（基于 nass_cattle_data） -->
     <UsdaInventorySection v-if="data" :data="data" :loading="loading" :error="error" :open="true" />
 
-    <!-- NASS 牛只存栏（补充图表） -->
-    <NassInventorySection
-      v-if="data?.usaExtended?.nassCattleInventory?.length"
-      :data="data.usaExtended.nassCattleInventory"
-      :loading="loading"
-      :error="error"
-      :open="true"
-    />
-
     <!-- 育肥牛拍卖 -->
     <FeederCattleSection
       v-if="data?.usaExtended?.feederCattleMkt"
@@ -69,7 +60,6 @@
   import { computed } from 'vue'
   import ChainSection from '../charts/ChainSection.vue'
   import UsdaInventorySection from '../../sections/us/UsdaInventorySection.vue'
-  import NassInventorySection from '../../sections/us/NassInventorySection.vue'
   import FeederCattleSection from '../../sections/us/FeederCattleSection.vue'
   import CftcCotSection from '../../sections/us/CftcCotSection.vue'
   import ErsLivestockOutlookSection from '../../sections/us/ErsLivestockOutlookSection.vue'
@@ -92,7 +82,6 @@
     let count = 0
     if (props.data) count++ // UsdaInventorySection
     const ext = props.data?.usaExtended
-    if (ext?.nassCattleInventory?.length) count++ // NassInventorySection
     if (ext?.feederCattleMkt) count++
     if (ext?.cftcCot !== undefined) count++
     if (ext?.ersLivestockOutlook?.length) count++

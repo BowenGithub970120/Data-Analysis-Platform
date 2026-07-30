@@ -272,7 +272,7 @@ vi.mock('element-plus', () => {
 // ── 全局 stubs：用于模板中 auto-import 的 Element Plus 组件 ─────────────────────
 // art-form / art-search-bar 在模板中使用 ElForm、ElRow 等组件（未显式 import），
 // 需要全局注册 stub 才能在测试中解析
-const elGlobalStubs: Record<string, any> = {}
+const elGlobalStubs: Record<string, unknown> = {}
 {
   const allSlots =
     '<slot /><slot name="default" /><slot name="label" /><slot name="prefix" />' +

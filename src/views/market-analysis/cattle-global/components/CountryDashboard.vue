@@ -8,18 +8,6 @@
 <template>
   <div class="country-dashboard">
     <ChainNavBar :sections="countrySections" />
-    <!-- KPI 统计卡片行（所有国家通用，数据来自 overview.kpis） -->
-    <div v-if="kpiItems.length > 0" class="country-kpi-row">
-      <KpiCard
-        v-for="(kpi, idx) in kpiItems"
-        :key="idx"
-        :label="kpi.label"
-        :value="kpi.value"
-        :unit="kpi.unit"
-        :yoy="kpi.yoy"
-        :trend="kpi.trend"
-      />
-    </div>
     <BaseDashboard
       :data="data"
       :loading="loading"
@@ -44,7 +32,6 @@
   import { computed } from 'vue'
   import BaseDashboard from './dashboard/BaseDashboard.vue'
   import ChainNavBar from './dashboard/ChainNavBar.vue'
-  import KpiCard from '@/views/market-analysis/_shared/KpiCard.vue'
   import {
     URUGUAY_CHAIN_SECTIONS,
     CANADA_CHAIN_SECTIONS,
@@ -53,10 +40,10 @@
     EUROPE_CHAIN_SECTIONS,
     MEXICO_CHAIN_SECTIONS,
     PARAGUAY_CHAIN_SECTIONS,
+    INDIA_CHAIN_SECTIONS,
     JAPAN_CHAIN_SECTIONS,
     KOREA_CHAIN_SECTIONS,
-    SOUTH_AFRICA_CHAIN_SECTIONS,
-    UK_CHAIN_SECTIONS
+    SOUTH_AFRICA_CHAIN_SECTIONS
   } from './dashboard/chain-sections'
   import type { ChainSectionConfig } from './dashboard/chain-sections'
   import type { CountryAggregatedData } from '@/types/cattle-global'
@@ -84,10 +71,10 @@
       europe: EUROPE_CHAIN_SECTIONS,
       mexico: MEXICO_CHAIN_SECTIONS,
       paraguay: PARAGUAY_CHAIN_SECTIONS,
+      india: INDIA_CHAIN_SECTIONS,
       japan: JAPAN_CHAIN_SECTIONS,
       korea: KOREA_CHAIN_SECTIONS,
-      south_africa: SOUTH_AFRICA_CHAIN_SECTIONS,
-      uk: UK_CHAIN_SECTIONS
+      south_africa: SOUTH_AFRICA_CHAIN_SECTIONS
     }
     return map[props.countryId] || URUGUAY_CHAIN_SECTIONS
   })
@@ -102,30 +89,12 @@
       europe: '欧盟暂无数据',
       mexico: '墨西哥暂无数据',
       paraguay: '巴拉圭暂无数据',
+      india: '印度暂无数据',
       japan: '日本暂无数据',
       korea: '韩国暂无数据',
-      south_africa: '南非暂无数据',
-      uk: '英国暂无数据'
+      south_africa: '南非暂无数据'
     }
     return map[props.countryId] || '暂无数据'
   })
   const emptyDescription = computed(() => '该国产业数据暂不可用')
-
-  // KPI 统计卡片（所有国家通用）
-  const kpiItems = computed(() => props.data?.overview?.kpis ?? [])
 </script>
-
-<style scoped lang="scss">
-  .country-dashboard {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .country-kpi-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding: 0 4px;
-  }
-</style>

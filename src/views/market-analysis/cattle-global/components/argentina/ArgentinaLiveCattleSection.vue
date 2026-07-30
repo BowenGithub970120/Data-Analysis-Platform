@@ -39,24 +39,6 @@
       height="380px"
     />
 
-    <!-- 2b. magyp_cattle_price: 犊牛+轻型牛价格 -->
-    <ChartTableCard
-      v-if="cattlePriceOption"
-      title="犊牛与轻型牛活重价格"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: 'ARS/kg' }"
-      :option="cattlePriceOption"
-      height="380px"
-    />
-
-    <!-- MAG-9: mag_resumen_precios 日度品类价格汇总 -->
-    <ChartTableCard
-      v-if="resumenPreciosOption"
-      title="MAG 日度品类价格汇总"
-      :meta="{ frequency: '日度', source: 'MAG', unit: 'ARS/kg' }"
-      :option="resumenPreciosOption"
-      height="380px"
-    />
-
     <!-- 3. C3: 活体价格 — 按重量/产地/国际参照 三种视图 -->
     <ChartTableCard
       v-if="c3Option"
@@ -216,15 +198,6 @@
       height="380px"
     />
 
-    <!-- MAG-4b: 按委托商入场（头数占比饼图） -->
-    <ChartTableCard
-      v-if="magConsignatarioOption"
-      title="MAG 按委托商入场分布"
-      :meta="{ frequency: '日度', source: 'MAG', unit: '头' }"
-      :option="magConsignatarioOption"
-      height="420px"
-    />
-
     <!-- ═══ MAG 新增 5 图表 ═══ -->
     <!-- MAG-5: mag_precios_ruca 各品类日均价 -->
     <ChartTableCard
@@ -301,8 +274,6 @@
     c3AvailableSeries,
     c1Option,
     b8bCattlePriceOption,
-    cattlePriceOption,
-    resumenPreciosOption,
     c3Title,
     c3Option,
     c2Option,
@@ -314,7 +285,6 @@
     magCategoriaOption,
     magMovimientosOption,
     magProvinciaOption,
-    magConsignatarioOption,
     magRucaOption,
     magAnaliticoPriceOption,
     magAnaliticoVolumeOption,

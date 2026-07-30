@@ -172,37 +172,6 @@ export function useProductionCards(
       )
     })
 
-    // ca2: 周度产量（production.weekly）
-    o.push({
-      k: 'ca2',
-      has: d.production.weekly.length > 0,
-      t: '周度产量（屠宰/产肉/存栏）',
-      m: (d.production as any).weeklyMeta ?? { frequency: '周度', source: '', unit: '头/吨' },
-      h: '360px',
-      o: computed(() =>
-        buildMultiLineChart(
-          [
-            {
-              name: '屠宰量',
-              data: d.production.weekly.map((r) => ({ date: r.date, value: r.slaughter })),
-              unit: '头'
-            },
-            {
-              name: '产量',
-              data: d.production.weekly.map((r) => ({ date: r.date, value: r.production })),
-              unit: '吨'
-            },
-            {
-              name: '存栏量',
-              data: d.production.weekly.map((r) => ({ date: r.date, value: r.inventory })),
-              unit: '头'
-            }
-          ].filter((s) => s.data.some((d) => d.value > 0)),
-          '周度产量'
-        )
-      )
-    })
-
     // au1: 州肉品产量
     o.push({
       k: 'au1',

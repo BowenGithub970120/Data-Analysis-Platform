@@ -82,6 +82,13 @@ export const outerTabs: OuterTabConfig[] = [
     hasSubTabs: true
   },
   {
+    name: TAB_KEYS.INDIA,
+    label: '印度',
+    shortLabel: '印度',
+    countryId: TAB_KEYS.INDIA,
+    hasSubTabs: true
+  },
+  {
     name: TAB_KEYS.JAPAN,
     label: '日本',
     shortLabel: '日本',
@@ -157,6 +164,7 @@ export const countryFlagMap: Record<CountryId, string> = {
   [TAB_KEYS.EUROPE]: '🇪🇺',
   [TAB_KEYS.MEXICO]: '🇲🇽',
   [TAB_KEYS.PARAGUAY]: '🇵🇾',
+  [TAB_KEYS.INDIA]: '🇮🇳',
   [TAB_KEYS.JAPAN]: '🇯🇵',
   [TAB_KEYS.KOREA]: '🇰🇷',
   [TAB_KEYS.SOUTH_AFRICA]: '🇿🇦',

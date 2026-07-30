@@ -33,15 +33,7 @@ import {
   extractInventoryByCountry,
   extractNetTrade,
   extractAusExportByHsCode,
-  extractUruguayWeeklyDressing,
-  extractCountryPriceSeries,
-  extractGradePrices,
-  extractRegionalBreakdown,
-  extractCategoryBreakdown,
-  extractUKRetailPrices,
-  extractUKDeadweightByDimension,
-  extractUKSlaughterByDimension,
-  extractTradeByDimension
+  extractUruguayWeeklyDressing
 } from './extractors-core'
 import {
   extractSlaughterByAge,
@@ -73,7 +65,6 @@ import {
   extractSlaughterSerieFaena,
   extractMonthlyWeightsBovinos,
   extractWeeklySlaughterBovinos,
-  extractWeeklySlaughterOvinos,
   extractWeeklyDressingGrafico,
   extractAnnualSlaughterByDept,
   extractSlaughterByDeptPivot,
@@ -86,10 +77,7 @@ import {
   extractEuroCattleHerdsV1,
   extractForagePriceUsd,
   extractForagePricePpi,
-  extractUsaPdsi,
-  extractComextTrade,
-  extractEuroSlaughterByAge,
-  extractEuroPriceIndex
+  extractUsaPdsi
 } from './extractors-extended'
 import {
   extractSlaughterDetail,
@@ -102,14 +90,6 @@ import {
   extractAgridataCarcassPricesFromTables,
   extractAgridataCerealsFromTables
 } from '@/views/market-analysis/cattle-global/utils/extractors-agridata'
-
-// ── EU Tab 补全：外部 API ──
-import { getCountryBalanceSheet } from '@/api/market/global-balance'
-import { getOecdMeatConsumption } from '@/api/market/cattle-global'
-import type { UsdaPsdBalanceSheetData } from '@/types/cattle-global/country'
-
-// ── GAP2：日本产量提取 ──
-import { extractEstatProduction } from './japan-estat-extractor'
 
 // ── Re-export ──
 
@@ -167,62 +147,6 @@ export async function aggregateCountryData(
   const meta = COUNTRY_META_MAP[countryId]
 
   // 构建聚合数据
-
-  // ── EU Tab 补全：USDA PSD EU-27 供需平衡表 ──
-  let usdaPsdBalanceSheet: UsdaPsdBalanceSheetData | undefined
-  if (countryId === 'europe') {
-    try {
-      const balanceRes = await getCountryBalanceSheet('EU')
-      if (balanceRes && balanceRes.beef) {
-        usdaPsdBalanceSheet = {
-          years: balanceRes.years || [],
-          beef: balanceRes.beef.map((d) => ({
-            year: d.year,
-            production: d.production,
-            domesticConsumption: d.domestic_consumption,
-            exports: d.exports,
-            imports: d.imports,
-            is_forecast: d.is_forecast
-          })),
-          cattle: (balanceRes.cattle || []).map((d) => ({
-            year: d.year,
-            beginningStocks: d.beginning_stocks,
-            production: d.production,
-            imports: d.imports,
-            totalSupply: d.total_supply,
-            exports: d.exports,
-            totalConsumption: d.total_distribution,
-            endingStocks: d.ending_stocks,
-            is_forecast: d.is_forecast
-          })),
-          source: balanceRes.source || 'USDA FAS PSD'
-        }
-      }
-    } catch {
-      // USDA PSD 失败不阻塞
-    }
-  }
-
-  // ── EU Tab 补全：OECD EU-27 人均牛肉消费量 ──
-  let oecdMeatConsumption: Array<{ year: number; value: number; is_forecast: boolean }> | undefined
-  if (countryId === 'europe') {
-    try {
-      const oecdRes = await getOecdMeatConsumption()
-      if (oecdRes?.data?.records?.length) {
-        oecdMeatConsumption = oecdRes.data.records
-          .filter((d) => d.country_code === 'EU27' || d.country_code === 'EU')
-          .map((d) => ({
-            year: d.year,
-            value: d.value,
-            is_forecast: d.is_forecast
-          }))
-          .sort((a, b) => a.year - b.year)
-      }
-    } catch {
-      // OECD 失败不阻塞
-    }
-  }
-
   const result: CountryAggregatedData = {
     countryId,
     warnings,
@@ -347,7 +271,6 @@ export async function aggregateCountryData(
       slaughterSerieFaena: extractSlaughterSerieFaena(countryId, allTables),
       monthlyWeightsBovinos: extractMonthlyWeightsBovinos(countryId, allTables),
       weeklySlaughterBovinos: extractWeeklySlaughterBovinos(countryId, allTables),
-      weeklySlaughterOvinos: extractWeeklySlaughterOvinos(countryId, allTables),
       weeklyDressingGrafico: extractWeeklyDressingGrafico(countryId, allTables),
       annualSlaughterByDept: extractAnnualSlaughterByDept(countryId, allTables),
       slaughterByDeptPivot: extractSlaughterByDeptPivot(countryId, allTables),
@@ -414,49 +337,7 @@ export async function aggregateCountryData(
               dateEnd,
               'date'
             )
-          : ([] as PriceSeries[]),
-
-      // ── EU Tab 补全 ──
-      usdaPsdBalanceSheet,
-      oecdMeatConsumption,
-      comextTrade: extractComextTrade(countryId, allTables),
-      euroSlaughterByAge: extractEuroSlaughterByAge(countryId, allTables),
-      euroPriceIndex: extractEuroPriceIndex(countryId, allTables),
-
-      // ── 6 国补全 ──
-      countryPrices: extractCountryPriceSeries(countryId, allTables),
-      gradePrices: extractGradePrices(countryId, allTables),
-      regionalBreakdown: extractRegionalBreakdown(countryId, allTables),
-      categoryBreakdown: extractCategoryBreakdown(countryId, allTables)
-    }
-  }
-
-  // ── UK: 注入专属扩展数据（零售价格 + 胴体价格分维度 + 屠宰分维度） ──
-  if (countryId === 'uk') {
-    result.extended = {
-      ...result.extended,
-      ukRetailPrices: extractUKRetailPrices(allTables),
-      ukDeadweightByEurop: extractUKDeadweightByDimension(allTables, 'europ_grade'),
-      ukDeadweightByRegion: extractUKDeadweightByDimension(allTables, 'region'),
-      ukSlaughterByCategory: extractUKSlaughterByDimension(allTables, 'category'),
-      ukSlaughterByRegion: extractUKSlaughterByDimension(allTables, 'region')
-    }
-  }
-
-  // ── GAP2：日本产量趋势（japan_estat_production → japan_production 回退） ──
-  if (countryId === 'japan') {
-    result.extended = {
-      ...result.extended,
-      japanEstatProduction: extractEstatProduction(allTables)
-    }
-  }
-
-  // ── GAP3：六国贸易维度（mexico/paraguay/korea/japan/south_africa） ──
-  const GAP3_COUNTRIES: CountryId[] = ['mexico', 'paraguay', 'korea', 'japan', 'south_africa']
-  if (GAP3_COUNTRIES.includes(countryId)) {
-    result.extended = {
-      ...result.extended,
-      tradeByDimension: extractTradeByDimension(countryId, allTables)
+          : ([] as PriceSeries[])
     }
   }
 

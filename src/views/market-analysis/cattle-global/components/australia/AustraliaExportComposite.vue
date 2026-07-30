@@ -48,15 +48,6 @@
         height="400px"
       />
 
-      <!-- ABS 数据：出口价格指数（1989-至今，季度） -->
-      <ChartTableCard
-        v-if="exportPriceIdxOption"
-        title="出口价格指数（ABS, 1989-至今）"
-        :option="exportPriceIdxOption"
-        :meta="EXPORT_PRICE_IDX_META"
-        height="400px"
-      />
-
       <!-- MLA 部分：出口目的国 × 肉种类别 + 肉种类别出口趋势 -->
       <AustraliaExportsSection v-if="mlaData" :data="mlaData" />
 
@@ -91,7 +82,6 @@
     buildDivergingBarChart,
     buildStackedBarChart
   } from '@/utils/cattle-global/echarts-builder'
-  import type { AusPriceIdxItem, PriceSeries, PricePoint } from '@/types/cattle-global'
 
   const COUNTRY_NAME_MAP: Record<string, string> = {
     ALEMANIA: '德国',
@@ -137,7 +127,6 @@
   const tCountry = (n: string) => COUNTRY_NAME_MAP[n] || n
 
   const AUS_META = { frequency: '年度', source: 'UN Comtrade', unit: 'USD' }
-  const EXPORT_PRICE_IDX_META = { frequency: '季度', source: 'ABS', unit: '指数' }
   const US_IMPORT_META = { frequency: '周度', source: 'MLA', unit: 'US c/lb' }
 
   const props = defineProps<{
@@ -191,24 +180,6 @@
     return buildStackedBarChart(d, AUS_META)
   })
 
-  // ── ABS 数据：出口价格指数（多折线图，1989-至今季度）──
-  const exportPriceIdxOption = computed(() => {
-    const rows = props.data?.extended?.ausExportPriceIdx as AusPriceIdxItem[] | undefined
-    if (!rows?.length) return null
-    const seriesMap = new Map<string, PricePoint[]>()
-    for (const r of rows) {
-      const idx = String(r.index || 'Unknown')
-      if (!seriesMap.has(idx)) seriesMap.set(idx, [])
-      seriesMap.get(idx)!.push({ date: String(r.date), value: Number(r.value) || 0 })
-    }
-    const series: PriceSeries[] = [...seriesMap.entries()].map(([name, data]) => ({
-      name,
-      data: data.sort((a, b) => a.date.localeCompare(b.date)),
-      unit: '指数'
-    }))
-    return buildMultiLineChart(series, '出口价格指数（ABS）', EXPORT_PRICE_IDX_META)
-  })
-
   // ── MLA 数据 ──
   const mlaData = computed<AustraliaDashboardData | null>(() => props.data?.mlaData ?? null)
 
@@ -229,7 +200,6 @@
     if (props.data?.trade?.partners?.length > 0) n++
     if (props.data?.trade?.netTrade?.length > 0) n++
     if (props.data?.extended?.ausExportByHsCode?.length > 0) n++
-    if (exportPriceIdxOption.value) n++
     if (mlaData.value) n += 5 // exports(2) + yardings(3)
     if (mlaData.value?.usImportSeries?.length) n++
     return n

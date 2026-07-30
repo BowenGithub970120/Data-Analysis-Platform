@@ -139,11 +139,6 @@
     }
   }
 
-  function onOpen(): void {
-    // ElDialog @open 事件桥接，无参时使用空 id（不预选）
-    handleOpen({})
-  }
-
   const handleClose = () => {
     handleResetFields()
     dialog.value.visible = false

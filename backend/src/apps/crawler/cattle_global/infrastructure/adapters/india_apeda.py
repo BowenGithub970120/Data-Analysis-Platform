@@ -1,0 +1,181 @@
+"""印度 APEDA 数据下载适配器。
+
+数据来源：
+- 主: APEDA (Agricultural and Processed Food Products Export Development Authority)
+  - https://apeda.gov.in/ (水牛肉出口数据)
+- 降级: UN Comtrade
+
+写入 cattle_india.db。
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import os as _os
+import sqlite3
+from datetime import datetime as _datetime
+from pathlib import Path
+from typing import Any
+
+import aiohttp
+
+logger = logging.getLogger(__name__)
+
+_INDIA_EXPORTS_DDL: str = """
+CREATE TABLE IF NOT EXISTS india_exports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    destination TEXT NOT NULL,
+    product TEXT NOT NULL DEFAULT 'Buffalo Meat',
+    value_usd REAL,
+    quantity_kg REAL,
+    inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(date, destination, product)
+)
+"""
+
+_INDIA_PRODUCTION_DDL: str = """
+CREATE TABLE IF NOT EXISTS india_production (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    state TEXT NOT NULL DEFAULT '',
+    category TEXT NOT NULL DEFAULT '',
+    head_count INTEGER DEFAULT 0,
+    production_kg REAL,
+    inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(date, state, category)
+)
+"""
+
+_COMTRADE_BASE: str = "https://comtradeapi.un.org/public/v1/preview"
+_INDIA_PARTNERS: list[str] = ["VNM", "MYS", "EGY", "IDN", "SAU", "ARE"]
+
+# ISO2 → UN M49
+_ISO2_TO_M49: dict[str, int] = {
+    "USA": 842, "JPN": 392, "KOR": 410, "CHN": 156, "CAN": 124,
+    "MEX": 484, "BRA": 76, "ARG": 32, "AUS": 36, "NZL": 554,
+    "PRY": 600, "IND": 356, "ZAF": 710, "RUS": 643, "CHL": 152,
+    "ISR": 376, "VNM": 704, "MYS": 458, "EGY": 818, "IDN": 360,
+    "SAU": 682, "ARE": 784, "KWT": 414, "QAT": 634, "EUU": 918,
+}
+
+
+async def fetch_india(source_db_path: str, full_refresh: bool = False) -> dict[str, int]:
+    from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import _load_env
+
+    _load_env()
+    proxy_url: str | None = _os.environ.get("PROXY_HTTP") or _os.environ.get("HTTP_PROXY") or None
+
+    db_path = Path(source_db_path)
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(db_path))
+    conn.execute("PRAGMA foreign_keys=ON")
+    conn.execute("PRAGMA journal_mode=WAL")
+
+    total_inserted, total_skipped, total_errors = 0, 0, 0
+
+    try:
+        conn.execute(_INDIA_EXPORTS_DDL)
+        conn.execute(_INDIA_PRODUCTION_DDL)
+        conn.commit()
+
+        # full_refresh: 清空表，强制重新写入
+        if full_refresh:
+            conn.execute("DELETE FROM india_exports")
+            conn.execute("DELETE FROM india_production")
+            conn.commit()
+            logger.info("India: full_refresh enabled, cleared tables")
+
+        timeout = aiohttp.ClientTimeout(total=60)
+        headers = {"User-Agent": "cattle-global/1.0", "Accept": "application/json"}
+
+        async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
+            # APEDA 页面可达性
+            try:
+                async with session.get("https://apeda.gov.in/", proxy=proxy_url) as resp:
+                    if resp.status == 200:
+                        logger.info("India APEDA: page accessible")
+                    else:
+                        total_errors += 1
+            except aiohttp.ClientError as exc:
+                logger.debug("India APEDA: %s", exc)
+                total_errors += 1
+
+            # UN Comtrade (India 主要出口水牛肉 HS 0202)
+            for partner in _INDIA_PARTNERS:
+                for hs_code, hs_desc in [("0202", "Buffalo Meat Frozen"), ("0201", "Beef Fresh/Chilled")]:
+                    try:
+                        ins, skp, err = await _fetch_comtrade(
+                            session, "IND", partner, hs_code, hs_desc,
+                            conn, "india_exports", proxy_url,
+                        )
+                        total_inserted += ins; total_skipped += skp; total_errors += err
+                    except Exception as exc:
+                        logger.debug("India Comtrade IND→%s: %s", partner, exc)
+                        total_errors += 1
+
+    finally:
+        conn.close()
+
+    logger.info("India fetch complete: inserted=%d, skipped=%d, errors=%d",
+                total_inserted, total_skipped, total_errors)
+    return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
+
+
+async def _fetch_comtrade(
+    session: aiohttp.ClientSession,
+    reporter: str, partner: str, hs_code: str, hs_desc: str,
+    conn: sqlite3.Connection, table: str, proxy_url: str | None = None,
+) -> tuple[int, int, int]:
+    reporter_m49 = _ISO2_TO_M49.get(reporter)
+    partner_m49 = _ISO2_TO_M49.get(partner)
+    if not reporter_m49 or not partner_m49:
+        return 0, 0, 1
+
+    url = f"{_COMTRADE_BASE}/C/A/HS"
+    params = {
+        "reporterCode": str(reporter_m49),
+        "partnerCode": str(partner_m49),
+        "cmdCode": hs_code,
+        "flowCode": "X",
+        "period": str(_datetime.now().year),
+    }
+
+    async with session.get(url, params=params, proxy=proxy_url) as resp:
+        if resp.status == 429:
+            import asyncio
+            await asyncio.sleep(3)
+            return 0, 0, 1
+        if resp.status != 200:
+            return 0, 0, 1
+        raw_text = await resp.text()
+        data = json.loads(raw_text)
+
+    inserted, skipped, errors = 0, 0, 0
+    for record in data.get("data", []) or []:
+        year = record.get("period", "")
+        if not year: continue
+        try:
+            conn.execute(
+                f"INSERT INTO {table} (date, destination, product, value_usd, quantity_kg) "
+                "VALUES (?, ?, ?, ?, ?) "
+                "ON CONFLICT(date, destination, product) DO UPDATE SET "
+                "value_usd=excluded.value_usd, quantity_kg=excluded.quantity_kg",
+                (f"{year}-01-01", partner, hs_desc,
+                 _sfloat(record.get("primaryValue")), _sfloat(record.get("netWgt"))),
+            )
+            inserted += 1
+        except sqlite3.IntegrityError:
+            skipped += 1
+        except Exception as exc:
+            logger.debug("Comtrade insert: %s", exc)
+            errors += 1
+
+    conn.commit()
+    return inserted, skipped, errors
+
+
+def _sfloat(val: Any) -> float | None:
+    try: return float(val) if val is not None else None
+    except (TypeError, ValueError): return None

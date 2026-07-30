@@ -12,6 +12,7 @@ export const COUNTRY_IDS = [
   'europe',
   'mexico',
   'paraguay',
+  'india',
   'japan',
   'korea',
   'south_africa',

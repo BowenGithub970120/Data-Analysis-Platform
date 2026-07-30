@@ -152,7 +152,7 @@ const allSlots =
   '<slot name="prepend" /><slot name="append" /><slot name="placeholder" />' +
   '<slot name="error" /><slot name="loading" />'
 
-const elGlobalStubs: Record<string, any> = {
+const elGlobalStubs: Record<string, unknown> = {
   ElProgress: {
     name: 'ElProgress',
     template: `<div class="el-progress">${allSlots}</div>`,

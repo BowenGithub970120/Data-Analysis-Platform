@@ -39,7 +39,7 @@ const {
   mockGetAccessToken: vi.fn(),
   mockLogsGet: vi.fn(),
   mockLogsRequest: vi.fn(),
-  mockSupabaseResult: { data: null as any, error: null as any, count: null as any },
+  mockSupabaseResult: { data: null, error: null, count: null },
   mockFunctionsInvoke: vi.fn(),
   mockAuthGetSession: vi.fn(),
   mockResponseHandle: vi.fn()
@@ -288,7 +288,7 @@ describe('api/auth 模块', () => {
     it('成功刷新返回 data', async () => {
       mockAuthRefreshSession.mockResolvedValueOnce({ data: { session: { access_token: 'new' } }, error: null })
       const result = await refreshSession()
-      expect(result!.session).toEqual({ access_token: 'new' })
+      expect(result.session).toEqual({ access_token: 'new' })
     })
 
     it('网络错误时静默返回 null', async () => {

@@ -11,10 +11,7 @@ export const SLAUGHTER_LABELS: Record<string, string> = {
   MEJ: '肉用幼牛',
   Novillitos: '小阉公牛',
   Novillos: '阉公牛',
-  Toros: '公牛',
-  Terneros: '犊牛(公)',
-  Terneras: '犊牛(母)',
-  Sin_Clasificar: '未分类'
+  Toros: '公牛'
 }
 
 /** IPCVA 屠钩价格翻译 */

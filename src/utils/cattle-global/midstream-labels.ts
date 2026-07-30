@@ -16,11 +16,6 @@ export const MIDSTREAM_LABELS: Record<string, string> = {
   Calves: '犊牛',
   Todas: '所有物种',
   Bovinos: '牛',
-  Borregos: '公羔羊',
-  Capones: '阉羊',
-  Carneros: '公羊',
-  Corderos: '羔羊',
-  Ovejas: '母羊',
   'New South Wales': '新南威尔士州',
   'Western Australia': '西澳大利亚州',
   Queensland: '昆士兰州',
@@ -317,7 +312,6 @@ export const DAIRY_SUPPLY_LABELS: Record<string, string> = {
 /** 元数据：频率/数据源/单位映射 */
 export const MIDSTREAM_META = {
   UY: { frequency: '月度', source: 'INAC', unit: '头' },
-  UY_OVINO: { frequency: '周度', source: 'INAC', unit: '头' },
   UYW: { frequency: '月度', source: 'INAC', unit: 'kg/%' },
   USAW: { frequency: '月度', source: 'USDA', unit: 'USD/cwt' },
   USAM: { frequency: '月度', source: 'USDA', unit: '百万磅' },

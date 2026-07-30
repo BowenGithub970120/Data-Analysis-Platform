@@ -23,9 +23,9 @@ vi.stubGlobal('nextTick', nextTick)
 vi.stubGlobal('storeToRefs', () => ({}))
 
 // ── Mock composables/useDashboard ─────────────────────────────────────────────
-const mockOverview = ref<any>(null)
+const mockOverview = ref(null)
 const mockLoading = ref(false)
-const mockError = ref<any>(null)
+const mockError = ref(null)
 const mockFetchOverview = vi.fn()
 
 vi.mock('@/views/quant-analysis/dashboard/composables/useDashboard', () => ({

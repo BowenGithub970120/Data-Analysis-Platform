@@ -70,10 +70,6 @@ export interface BrazilAggregatedData {
   secexCustomsTop: PriceSeries[]
   /** SECEX 运费 & 保险费月度趋势（堆积折线图） */
   secexFreightTrend: PriceSeries[]
-  /** GAP1：巴西牛肉出口量(吨) 按 HS6 分组（名称带 -出口/-进口 后缀） */
-  secexVolumeByHs: PriceSeries[]
-  /** GAP1：巴西牛肉出口量(吨) 按 HS8(NCM) 分组 */
-  secexVolumeByHs8: PriceSeries[]
   // ── 上游：饲草与饲料 ──
   /** FAO 饲料原料价格（玉米/大豆/小麦等，USD/tonne） */
   foragePriceUsd: PriceSeries[]

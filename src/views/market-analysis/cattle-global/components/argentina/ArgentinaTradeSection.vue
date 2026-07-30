@@ -34,20 +34,6 @@
       :option="b7bOption"
       height="400px"
     />
-    <ChartTableCard
-      v-if="exportValueOption"
-      title="牛肉出口额"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: '千USD' }"
-      :option="exportValueOption"
-      height="360px"
-    />
-    <ChartTableCard
-      v-if="exportUnitPriceOption"
-      title="牛肉出口均价"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: 'USD/吨带骨' }"
-      :option="exportUnitPriceOption"
-      height="360px"
-    />
   </ChainSection>
 </template>
 
@@ -62,8 +48,7 @@
   import {
     buildMultiLineChart,
     buildAreaChart,
-    buildDualAxisLineChart,
-    buildSimpleLineChart
+    buildDualAxisLineChart
   } from '@/utils/cattle-global/echarts-builder'
 
   const props = defineProps<{
@@ -148,70 +133,12 @@
     )
   })
 
-  // 牛肉出口额 (千USD)
-  const exportValueOption = computed(() => {
-    const d = props.data
-    if (!d) return null
-    const ind = d.industryIndicators
-    const timeArrRaw: unknown[] = ind['period'] || []
-    const timeArr: string[] = timeArrRaw.map((t: unknown) => String(t ?? ''))
-    if (!timeArr.length) return null
-
-    const exportValKey = Object.keys(ind).find((k) => k.includes('Valor'))
-    if (!exportValKey) return null
-    const vals = ind[exportValKey] || []
-
-    const validIdx = timeArr.map((_, i) => i).filter((i) => !isNaN(vals[i]))
-    if (!validIdx.length) return null
-    const data: PricePoint[] = validIdx
-      .map((i) => ({ date: timeArr[i], value: vals[i] }))
-      .filter((p) => !isNaN(p.value))
-    if (!data.length) return null
-
-    return buildSimpleLineChart(data, '出口额', {
-      frequency: '月度',
-      source: 'MAGyP',
-      unit: '千USD'
-    })
-  })
-
-  // 牛肉出口均价 (USD/吨带骨)
-  const exportUnitPriceOption = computed(() => {
-    const d = props.data
-    if (!d) return null
-    const ind = d.industryIndicators
-    const timeArrRaw: unknown[] = ind['period'] || []
-    const timeArr: string[] = timeArrRaw.map((t: unknown) => String(t ?? ''))
-    if (!timeArr.length) return null
-
-    const precioKey = Object.keys(ind).find(
-      (k) => k.includes('Precio') && k.includes('USD/toneladas')
-    )
-    if (!precioKey) return null
-    const vals = ind[precioKey] || []
-
-    const validIdx = timeArr.map((_, i) => i).filter((i) => !isNaN(vals[i]))
-    if (!validIdx.length) return null
-    const data: PricePoint[] = validIdx
-      .map((i) => ({ date: timeArr[i], value: vals[i] }))
-      .filter((p) => !isNaN(p.value))
-    if (!data.length) return null
-
-    return buildSimpleLineChart(data, '出口均价', {
-      frequency: '月度',
-      source: 'MAGyP',
-      unit: 'USD/吨带骨'
-    })
-  })
-
   const chartCount = computed(() => {
     let n = 0
     if (comtradeExportOption.value) n++
     if (comtradeImportOption.value) n++
     if (comtradeNetTradeOption.value) n++
     if (b7bOption.value) n++
-    if (exportValueOption.value) n++
-    if (exportUnitPriceOption.value) n++
     return n
   })
 </script>

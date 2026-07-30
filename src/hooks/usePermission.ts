@@ -56,7 +56,7 @@ export function usePermission() {
 
       // 通过 sys_role_user 多对多表查询角色（不再使用已废弃的 app_users.role_id）
       if (data?.id) {
-        const { data: roleData } = await (supabase as any)
+        const { data: roleData } = await supabase
           .from('sys_role_user')
           .select('roles:role_id (*)')
           .eq('user_id', data.id)
@@ -71,11 +71,11 @@ export function usePermission() {
       }
 
       // 设置权限
-      if (currentRole.value?.roleCode === RoleCode.SUPER) {
+      if (currentRole.value?.role_code === RoleCode.SUPER) {
         userPermissions.value = ['*']
       } else {
         // 根据角色获取权限（可以从配置或数据库获取）
-        userPermissions.value = getRolePermissions(currentRole.value?.roleCode)
+        userPermissions.value = getRolePermissions(currentRole.value?.role_code)
       }
     } catch (error) {
       console.error('获取用户信息异常:', error)

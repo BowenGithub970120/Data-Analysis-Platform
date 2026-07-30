@@ -132,7 +132,7 @@ vi.mock('@/components/core/base/art-svg-icon/index.vue', () => ({
 import ArtWatermark from '../art-watermark/index.vue'
 
 // ── 全局 stubs ───────────────────────────────────────────────────────────────
-const elGlobalStubs: Record<string, any> = {
+const elGlobalStubs: Record<string, unknown> = {
   ElWatermark: {
     name: 'ElWatermark',
     template: '<div class="el-watermark"><slot /></div>',

@@ -20,21 +20,3 @@
 
 ### 报告位置
 `deliverables/engineering-assurance/file-audit-unused-files-2026-07-29.md`
-
-## 数据源修复 Round 2（2026-07-30）
-
-### 验证结论
-- Comtrade.db 4MB/14,359 行，断点续传正常
-- 5 国（Mexico/Paraguay/Korea/Japan/South Africa）全部有数据，最新 2025-12
-- India 空库：UN Comtrade preview API 无 India HS 级别数据（非代码 bug），需替代数据源
-- 0 字节旧文件 `data/cattle_global/comtrade.db` 已被 `cattle_comtrade.db` 替代，可清理
-
-### Japan e-Stat 全链路
-- 6 阶段完成：Adapter → Collector → 注册 → 前端类型 → 提取器 → 聚合器
-- 新增 4 文件：japan_estat.py / japan_estat_collector.py / japan-estat.ts / japan-estat-extractor.ts
-- 修改 5 文件：collectors/__init__.py / config.py / cattle-global.ts / fetcher.ts / extractors-core.ts
-- 5 张表：slaughter / production / price / inventory / trade（共享 cattle_japan.db）
-- 待实测：需申请 e-Stat appId（https://www.e-stat.go.jp/api/）
-
-### 报告位置
-`deliverables/engineering-assurance/data-source-fix-round2-2026-07-30.md`

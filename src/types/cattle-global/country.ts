@@ -239,17 +239,6 @@ export interface WeeklySlaughterBovinoItem {
   total: number
 }
 
-/** 乌拉圭周度屠宰（inac_weekly_slaughter_ovinos — 周度 5 品种）*/
-export interface WeeklySlaughterOvinoItem {
-  date: string
-  borregos: number
-  capones: number
-  carneros: number
-  corderos: number
-  ovejas: number
-  total: number
-}
-
 /** 乌拉圭周度出肉率（inac_weekly_dressing_grafico — 2013 至今 60+ 周）*/
 export interface WeeklyDressingGraficoItem {
   date: string
@@ -323,8 +312,7 @@ export interface CountryAggregatedData {
     slaughterProduction: ProductionItem[]
     slaughterProductionMeta: ChartMeta
     inventory: ProductionItem[]
-    /** 存栏元数据；乌拉圭无存栏数据时为 undefined（由 fetcher 的 inventory 可选键决定） */
-    inventoryMeta?: ChartMeta
+    inventoryMeta: ChartMeta
   }
   price: {
     multiLine: PriceSeries[]
@@ -445,8 +433,6 @@ export interface CountryAggregatedData {
     monthlyWeightsBovinos: MonthlyWeightsBovinosItem[]
     /** URU 周度屠宰（inac_weekly_slaughter_bovinos）*/
     weeklySlaughterBovinos: WeeklySlaughterBovinoItem[]
-    /** URU 羊肉周度屠宰（inac_weekly_slaughter_ovinos）*/
-    weeklySlaughterOvinos: WeeklySlaughterOvinoItem[]
     /** URU 周度出肉率（inac_weekly_dressing_grafico）*/
     weeklyDressingGrafico: WeeklyDressingGraficoItem[]
     /** URU 年度屠宰按部门（3 表合一 1991-至今）*/
@@ -486,82 +472,7 @@ export interface CountryAggregatedData {
     amsLmrCattlePrices?: AmsLmrCattlePricePoint[]
     /** AMS LMR 盒装牛肉价格（仅 USA 有值） */
     amsLmrBoxedBeef?: AmsLmrBoxedBeefPoint[]
-    // ── EU Tab 补全：后端有但前端没做图 ──
-    /** USDA PSD 供需平衡表（仅 europe 有值） */
-    usdaPsdBalanceSheet?: UsdaPsdBalanceSheetData
-    /** OECD 肉类消费量（仅 europe 有值） */
-    oecdMeatConsumption?: Array<{ year: number; value: number; is_forecast: boolean }>
-    /** Eurostat Comext HS6 牛肉贸易明细（仅 europe 有值） */
-    comextTrade?: ComextTradeItem[]
-    /** Eurostat 屠宰按年龄/性别细分（仅 europe 有值） */
-    euroSlaughterByAge?: SlaughterByAgeItem[]
-    /** Eurostat 价格指数（仅 europe 有值） */
-    euroPriceIndex?: PriceIndexItem[]
-    /** 6 国本国价格多线（JP 和牛 / KR 韩牛 等本地采集表） */
-    countryPrices?: PriceSeries[]
-    /** KR 韩牛等级分解（1++/1+/1/2/3） */
-    gradePrices?: GradePriceSeries[]
-    /** MX/IN/ZA 按地区分解的屠宰/产量 */
-    regionalBreakdown?: RegionalBreakdownItem[]
-    /** 6 国按品类（category/species）分解的屠宰/产量 */
-    categoryBreakdown?: CategoryBreakdownItem[]
-    /** GAP2：日本牛肉产量趋势（production=吨, slaughter=头）；非日本或表缺失时为 [] */
-    japanEstatProduction?: ProductionItem[]
-    /** GAP3：六国贸易明细按维度聚合（destination/origin/product）；非目标国为 [] */
-    tradeByDimension?: TradeByDimensionSeries[]
-    // ── UK 专属扩展字段 ──
-    /** UK 零售价格（按 cut_name 分组，8 种部位） */
-    ukRetailPrices?: PriceSeries[]
-    /** UK 胴体价格按 EUROP 等级分组 */
-    ukDeadweightByEurop?: PriceSeries[]
-    /** UK 胴体价格按地区分组 */
-    ukDeadweightByRegion?: PriceSeries[]
-    /** UK 屠宰按类别分组 */
-    ukSlaughterByCategory?: PriceSeries[]
-    /** UK 屠宰按地区分组 */
-    ukSlaughterByRegion?: PriceSeries[]
   }
-}
-
-// ── 6 国补全：新增类型 ──
-
-/** KR 韩牛等级价格序列 */
-export interface GradePriceSeries {
-  grade: string
-  data: PricePoint[]
-  unit: string
-}
-
-/** 按地区（州/邦/省）分解的屠宰/产量 */
-export interface RegionalBreakdownItem {
-  date: string
-  region: string
-  head: number
-}
-
-/** 按品类（category/species）分解的屠宰/产量 */
-export interface CategoryBreakdownItem {
-  date: string
-  category: string
-  head: number
-}
-
-// ── GAP3 贸易维度（destination / origin / product） ──
-
-/** 贸易维度键（实测仅有 destination/origin/product 三列） */
-export type TradeDimension = 'destination' | 'origin' | 'product'
-
-/**
- * GAP3：某维度的贸易额/量堆叠序列（供堆叠面积图）。
- * byValue 为本地币种百万口径，byVolume 为吨。
- */
-export interface TradeByDimensionSeries {
-  /** 维度键（destination / origin / product） */
-  dimension: TradeDimension
-  /** 贸易额堆叠：每个维度值一条 PriceSeries（本地币种，单位已在 meta 标注） */
-  byValue: PriceSeries[]
-  /** 贸易量堆叠：每个维度值一条 PriceSeries（吨） */
-  byVolume: PriceSeries[]
 }
 
 // ── Phase 1 新增类型 ──
@@ -864,51 +775,4 @@ export interface CountryTradeRecord {
   quantity_kg?: number
   currency?: string
   flow?: string
-}
-
-// ── EU Tab 补全：后端有但前端没做图 ──
-
-/** USDA PSD 供需平衡表数据 */
-export interface UsdaPsdBalanceSheetData {
-  years: number[]
-  beef: Array<{
-    year: number
-    production: number
-    domesticConsumption: number
-    exports: number
-    imports: number
-    is_forecast: boolean
-  }>
-  cattle: Array<{
-    year: number
-    beginningStocks: number
-    production: number
-    imports: number
-    totalSupply: number
-    exports: number
-    totalConsumption: number
-    endingStocks: number
-    is_forecast: boolean
-  }>
-  source: string
-}
-
-/** Eurostat Comext HS6 牛肉贸易明细 */
-export interface ComextTradeItem {
-  product: string
-  productName: string
-  flow: 'import' | 'export'
-  time: string
-  value: number
-  unit: string
-}
-
-/** Eurostat 价格指数 */
-export interface PriceIndexItem {
-  year: number
-  month: number
-  period: string
-  item: string
-  value: number
-  unit: string
 }

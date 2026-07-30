@@ -112,17 +112,6 @@ const AustraliaExportComposite = defineAsyncComponent(
   () => import('../australia/AustraliaExportComposite.vue')
 )
 
-// ── UK 专属 section 组件（lazy-load）──
-const UKLiveCattleSection = defineAsyncComponent(
-  () => import('../uk/UKLiveCattleSection.vue')
-)
-const UKSlaughterSection = defineAsyncComponent(
-  () => import('../uk/UKSlaughterSection.vue')
-)
-const UKBeefPriceSection = defineAsyncComponent(
-  () => import('../uk/UKBeefPriceSection.vue')
-)
-
 /** 7 国 PS&D deep dive 国家清单(与后端 usda_psd.TARGET_COUNTRIES 保持一致) */
 import { TARGET_COUNTRIES_PSD } from '@/utils/cattle-global/global-target-countries'
 
@@ -465,6 +454,13 @@ export const PARAGUAY_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCountr
 )
 
 /**
+ * India 5 段（v3 升级：从 trade-only → 完整 5 段）
+ */
+export const INDIA_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCountrySections(
+  TAB_KEYS.INDIA
+)
+
+/**
  * Japan 5 段（v3 升级：从 trade-only → 完整 5 段）
  */
 export const JAPAN_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCountrySections(
@@ -486,47 +482,9 @@ export const SOUTH_AFRICA_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCo
 )
 
 /**
- * UK 5 段（v3 新增：cattle_uk.db 3 张表 — 使用 UK 专属 Section 组件）
+ * UK 5 段（v3 新增：cattle_uk.db 3 张表）
  */
-export const UK_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
-  {
-    key: SECTION_KEYS.FEED,
-    chain: CHAIN_TYPES.FEED,
-    title: 'S1 饲料',
-    defaultOpen: true,
-    component: ForageSection,
-    props: { countryId: TAB_KEYS.UK }
-  },
-  {
-    key: SECTION_KEYS.LIVE_CATTLE,
-    chain: CHAIN_TYPES.LIVE_CATTLE,
-    title: 'S2 养殖',
-    defaultOpen: true,
-    component: UKLiveCattleSection
-  },
-  {
-    key: SECTION_KEYS.SLAUGHTER,
-    chain: CHAIN_TYPES.SLAUGHTER,
-    title: 'S3 屠宰',
-    defaultOpen: true,
-    component: UKSlaughterSection
-  },
-  {
-    key: SECTION_KEYS.BEEF_PRICE,
-    chain: CHAIN_TYPES.BEEF_PRICE,
-    title: 'S4 消费',
-    defaultOpen: false,
-    component: UKBeefPriceSection
-  },
-  {
-    key: SECTION_KEYS.EXPORT,
-    chain: CHAIN_TYPES.EXPORT,
-    title: 'S5 出口',
-    defaultOpen: true,
-    component: CountryTradeSection,
-    props: { countryId: TAB_KEYS.UK, chainTitle: 'S5 出口' }
-  }
-])
+export const UK_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCountrySections(TAB_KEYS.UK)
 
 /**
  * 气候 6 段（v2.0 重组：概览 → 热带信号 → 年代际背景 → 遥相关 → 高频监测 → 历史类比）

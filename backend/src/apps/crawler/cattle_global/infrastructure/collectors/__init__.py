@@ -31,10 +31,8 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.grain_futu
     GrainFuturesCollector,
 )
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.imf_weo_collector import IMFWEOCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.india_collector import IndiaCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.japan_collector import JapanCollector
-from backend.src.apps.crawler.cattle_global.infrastructure.collectors.japan_estat_collector import (
-    JapanEstatCollector,
-)
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.korea_collector import KoreaCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.mars_collector import MARSCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.mexico_collector import MexicoCollector
@@ -64,6 +62,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_we
     PastureWeatherCollector,
 )
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.south_africa_collector import SouthAfricaCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.uk_collector import UKCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.uruguay_collector import UruguayCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.us_drought_collector import (
     USDroughtCollector,
@@ -85,6 +84,7 @@ COLLECTOR_REGISTRY: dict[str, type] = {
     "canada": CanadaCollector,
     "europe": EuropeCollector,
     "new_zealand": NewZealandCollector,
+    "uk": UKCollector,
     "uruguay": UruguayCollector,
     "climate": ClimateCollector,
     "comtrade": ComtradeCollector,
@@ -96,8 +96,8 @@ COLLECTOR_REGISTRY: dict[str, type] = {
     "mexico": MexicoCollector,
     "grain_futures": GrainFuturesCollector,
     "imf_weo": IMFWEOCollector,
+    "india": IndiaCollector,
     "japan": JapanCollector,
-    "japan_estat": JapanEstatCollector,
     "korea": KoreaCollector,
     "pasture_weather": PastureWeatherCollector,
     "pasture_pdsi": PasturePDSCollector,
@@ -142,8 +142,8 @@ __all__ = [
     "FASPSDCollector",
     "GrainFuturesCollector",
     "IMFWEOCollector",
+    "IndiaCollector",
     "JapanCollector",
-    "JapanEstatCollector",
     "KoreaCollector",
     "MexicoCollector",
     "MLACollector",
@@ -160,6 +160,7 @@ __all__ = [
     "PastureSPEICollector",
     "PastureWeatherCollector",
     "SouthAfricaCollector",
+    "UKCollector",
     "UruguayCollector",
     "USDroughtCollector",
     "USACollector",
