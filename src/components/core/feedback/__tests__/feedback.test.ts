@@ -113,7 +113,7 @@ vi.mock('@/components/core/base/art-svg-icon/index.vue', () => ({
 const allSlots =
   '<slot /><slot name="default" /><slot name="prefix" /><slot name="suffix" />'
 
-const elGlobalStubs: Record<string, unknown> = {
+const elGlobalStubs: Record<string, any> = {
   // el-icon / el-button 在 ErrorBoundary 和 FeedbackFab 中为 lowercase 自动注册
   ElIcon: {
     name: 'ElIcon',
@@ -203,7 +203,7 @@ describe('feedback - 反馈组件', () => {
       })
       // 手动触发 onErrorCaptured
       const error = new Error('测试错误')
-      wrapper.vm.$options.setup.toString() // 确保组件已挂载
+      wrapper.vm.$options.setup!.toString() // 确保组件已挂载
       // 模拟错误捕获：通过 vm 触发
       // ErrorBoundary 使用 onErrorCaptured，需要子组件抛出错误
       // 这里验证默认降级 UI 存在（fallback div）

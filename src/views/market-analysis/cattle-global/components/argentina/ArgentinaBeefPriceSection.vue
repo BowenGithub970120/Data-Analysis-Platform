@@ -27,6 +27,20 @@
       :option="b6Option"
       height="380px"
     />
+    <ChartTableCard
+      v-if="retailPriceOption"
+      title="零售综合4部位价格 (INDEC)"
+      :meta="{ frequency: '月度', source: 'MAGyP', unit: 'ARS/kg' }"
+      :option="retailPriceOption"
+      height="360px"
+    />
+    <ChartTableCard
+      v-if="perCapitaMAOption"
+      title="人均消费量移动平均"
+      :meta="{ frequency: '月度', source: 'MAGyP', unit: 'kg/人/年' }"
+      :option="perCapitaMAOption"
+      height="360px"
+    />
     <!-- C4：零售部位价格（从 ArgentinaDownstream 移入，唯一真正的下游成品价格） -->
     <ChartTableCard
       v-if="c4Option"
@@ -54,6 +68,13 @@
         </el-select>
       </template>
     </ChartTableCard>
+    <ChartTableCard
+      v-if="perCapitaConsumptionOption"
+      title="人均牛肉消费量 (kg/人/年)"
+      :meta="{ frequency: '年度', source: 'IPCVA', unit: 'kg/人/年' }"
+      :option="perCapitaConsumptionOption"
+      height="360px"
+    />
   </ChainSection>
 </template>
 
@@ -69,7 +90,8 @@
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
   import {
     buildMultiLineChart,
-    buildDualAxisLineChart
+    buildDualAxisLineChart,
+    buildSimpleLineChart
   } from '@/utils/cattle-global/echarts-builder'
 
   const props = defineProps<{
@@ -172,6 +194,48 @@
     )
   })
 
+  // 零售综合4部位价格 (INDEC)
+  const retailPriceOption = computed(() => {
+    const d = props.data?.industryIndicators
+    if (!d) return null
+    const timeKey = 'period'
+    const keys = Object.keys(d).filter(k => k !== timeKey && k !== 'year' && k !== 'month')
+    const retailKey = keys.find(k => k.includes('MINORISTA') && k.includes('INDEC'))
+    if (!retailKey) return null
+    const times = d[timeKey] || []
+    const vals = d[retailKey] || []
+    const points = times
+      .map((t, i) => ({ date: String(t), value: Number(vals[i]) }))
+      .filter(p => !isNaN(p.value))
+    if (points.length === 0) return null
+    return buildSimpleLineChart(
+      points,
+      '零售综合4部位价格 (INDEC)',
+      { frequency: '月度', source: 'MAGyP', unit: 'ARS/kg' }
+    )
+  })
+
+  // 人均消费移动平均
+  const perCapitaMAOption = computed(() => {
+    const d = props.data?.industryIndicators
+    if (!d) return null
+    const timeKey = 'period'
+    const keys = Object.keys(d).filter(k => k !== timeKey && k !== 'year' && k !== 'month')
+    const maKey = keys.find(k => k.includes('PER CAPITA') && k.includes('PROMEDIO MOVIL'))
+    if (!maKey) return null
+    const times = d[timeKey] || []
+    const vals = d[maKey] || []
+    const points = times
+      .map((t, i) => ({ date: String(t), value: Number(vals[i]) }))
+      .filter(p => !isNaN(p.value))
+    if (points.length === 0) return null
+    return buildSimpleLineChart(
+      points,
+      '人均消费量移动平均',
+      { frequency: '月度', source: 'MAGyP', unit: 'kg/人/年' }
+    )
+  })
+
   // C4: 零售部位价格
   const c4Option = computed(() => {
     const d = props.data
@@ -199,11 +263,40 @@
     })
   })
 
+  // 年度人均牛肉消费量
+  const perCapitaConsumptionOption = computed(() => {
+    const d = props.data
+    if (!d) return null
+    const cons = d.ipcvaConsumptionData
+    const timeArrRaw: unknown[] = cons['Año'] || []
+    const timeArr: string[] = timeArrRaw.map((t: unknown) => String(t ?? ''))
+    if (!timeArr.length) return null
+
+    // 优先用 Promedio（年均值）
+    let vals: number[] = []
+    const promedioKey = Object.keys(cons).find(k => k === 'Promedio')
+    if (promedioKey) {
+      vals = cons[promedioKey] || []
+    }
+
+    const validIdx = timeArr.map((_, i) => i).filter((i) => !isNaN(vals[i]) && vals[i] > 0)
+    if (!validIdx.length) return null
+    const data: PricePoint[] = validIdx
+      .map((i) => ({ date: timeArr[i], value: vals[i] }))
+      .filter((p) => !isNaN(p.value))
+
+    if (!data.length) return null
+    return buildSimpleLineChart(data, '人均消费量', { frequency: '年度', source: 'IPCVA', unit: 'kg/人/年' })
+  })
+
   const chartCount = computed(() => {
     let n = 0
     if (faoPriceUsdOption.value) n++
     if (faoPricePpiOption.value) n++
     if (b6Option.value) n++
+    if (retailPriceOption.value) n++
+    if (perCapitaMAOption.value) n++
+    if (perCapitaConsumptionOption.value) n++
     if (c4Option.value) n++
     return n
   })

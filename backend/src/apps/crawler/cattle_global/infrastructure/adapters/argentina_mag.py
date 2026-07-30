@@ -35,7 +35,7 @@ logger = logging.getLogger(__name__)
 
 SOURCE = "argentina_mag"
 
-MAG_BASE_URL = "http://www.mercadoagroganadero.com.ar"
+MAG_BASE_URL = "https://www.mercadoagroganadero.com.ar"
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 11 个 MAG 数据源配置
@@ -143,6 +143,57 @@ DATA_SOURCES: list[dict[str, Any]] = [
     },
 ]
 
+# 端点8 (haciinfo000006 ENTRADA POR CONSIGNATARIO) 的委托商清单。
+# 来自页面 <select name="LisConsignatario"> 的选项值（编码）。
+# 注意：表单字段名是 LisConsignatario（不是 consignatario），GET 通道，
+# 每个委托商返回一份报表。值 "0"=Sin especificar 返回空报告，不采集。
+CONSIGNATARIOS: list[tuple[str, str]] = [
+    ("445", "A. J. MENDIZABAL Y CIA. S.A."),
+    ("32", "AGUIRRE URRETA JORGE S.A."),
+    ("15", "ALZAGA UNZUE Y CIA. S.A."),
+    ("50", "ASOC. DE COOP. ARGENTINAS C.L."),
+    ("57", "BALCARCE Y CIA. S.R.L."),
+    ("101", "BRANDEMANN CONSIGNATARIA S.R.L"),
+    ("93", "BRAZZOLA Y CIA. S.R.L."),
+    ("110", "CAMPOS Y GANADOS S.A."),
+    ("118", "CASA MASSOLA S.A."),
+    ("82", "CASA USANDIZAGA S.A."),
+    ("18", "COLOMBO Y COLOMBO S.A."),
+    ("165", "COLOMBO Y MAGLIANO SA A.G.Y C."),
+    ("72", "CONSIGNATARIA BLANES S.R.L."),
+    ("176", "CONSIGNATARIA MELICURA S.A."),
+    ("62", "CONSIGNATARIA NIEVA Y CIA. S.A"),
+    ("200", "CRESPO Y RODRIGUEZ S.A."),
+    ("24", "DANIEL BLANCO Y CIA. S.A."),
+    ("218", "DOTRAS - GANLY S.R.L."),
+    ("381", "ENRIQUE IRIARTE VILLANUEVA SA"),
+    ("257", "FERIAS AGROAZUL S.A."),
+    ("285", "GAHAN Y CIA. S.A."),
+    ("290", "GANADERA SALLIQUELO S.A."),
+    ("520", "GANANOR PUJOL S.A."),
+    ("235", "GOENAGA BIAUS S.R.L."),
+    ("320", "GOGORZA Y CIA. S.R.L."),
+    ("71", "GREGORIO ABERASTURI S.R.L."),
+    ("597", "H. NIEVA Y ASOCIADOS S.R.L."),
+    ("335", "HARRINGTON Y LAFUENTE S.A.C.A."),
+    ("340", "HEGUY HNOS. Y CIA. S.A.C y A."),
+    ("38", "HOURCADE ALBELO Y Cia. S.A."),
+    ("599", "IREY IZCURDIA Y CIA. S.A."),
+    ("92", "JAUREGUI LORDA S.R.L."),
+    ("52", "LANUSSE-SANTILLAN Y CIA. S.A."),
+    ("68", "LARTIRIGOYEN & OROMI S.A."),
+    ("425", "LLORENTE - DURANDONA S.A."),
+    ("430", "MADELAN S.A."),
+    ("389", "MARTIN G. LALOR S.A."),
+    ("465", "MONASTERIO TATTERSALL S.A."),
+    ("310", "PEDRO GENTA Y CIA. S.A."),
+    ("414", "S.L. LEDESMA Y CIA. S.A."),
+    ("538", "SAENZ VALIENTE, BULLRICH Y CIA"),
+    ("545", "SANTAMARINA E HIJOS S.A."),
+    ("48", "UMC S.A."),
+    ("596", "WALLACE HERMANOS S.A."),
+]
+
 HTTP_TIMEOUT = 30
 HTTP_RETRIES = 3
 HTTP_DELAY = 2
@@ -215,14 +266,18 @@ async def fetch_argentina_mag(source_db_path: str, full_refresh: bool = False) -
                 logger.info("MAG: fetching %s (%s)", key, src["cn_name"])
 
                 try:
-                    # 构建 URL 和查询参数
-                    url, params = _build_url_params(src, today_str)
+                    # 端点8（按委托商入场）需按 LisConsignatario 循环采集
+                    if key == "mag_entrada_consignatario":
+                        rows = await _collect_consignatario(session, src, today_str)
+                    else:
+                        # 构建 URL 和查询参数
+                        url, params = _build_url_params(src, today_str)
 
-                    # 下载 HTML
-                    html_text = await _fetch_page(session, url, params, key)
+                        # 下载 HTML
+                        html_text = await _fetch_page(session, url, params, key)
 
-                    # 解析表格
-                    rows = _parse_mag_html(html_text, key, today_str)
+                        # 解析表格
+                        rows = _parse_mag_html(html_text, key, today_str)
 
                     if not rows:
                         logger.warning("MAG %s: no data rows parsed", key)
@@ -475,6 +530,79 @@ def _parse_mag_html(html_text: str, key: str, date_str: str = "") -> list[dict[s
 
     logger.info("MAG %s: parsed %d rows from %d tables", key, len(all_rows), len(tables))
     return all_rows
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 端点8 专用解析：按委托商入场（haciinfo000006）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+async def _collect_consignatario(
+    session: aiohttp.ClientSession,
+    src: dict,
+    date_str: str,
+) -> list[dict[str, Any]]:
+    """按委托商循环采集 haciinfo000006（ENTRADA POR CONSIGNATARIO）。
+
+    该端点需 LisConsignatario 参数（下拉框字段名，非 consignatario），
+    每个委托商返回一份报表，取 Totales 汇总行作为该委托商当日入场头数。
+    """
+    url = f"{MAG_BASE_URL}/dll/{src['dll']}/{src['endpoint']}"
+    rows: list[dict[str, Any]] = []
+    for code, name in CONSIGNATARIOS:
+        params = {"txtFecha": date_str, "LisConsignatario": str(code)}
+        try:
+            html_text = await _fetch_page(session, url, params, f"{src['key']}:{code}")
+        except Exception as exc:
+            logger.warning("MAG consignatario %s/%s: %s", code, name, exc)
+            continue
+        parsed = _parse_consignatario_totales(html_text, date_str, code, name)
+        if parsed:
+            rows.append(parsed)
+        else:
+            logger.warning("MAG consignatario %s/%s: no data parsed", code, name)
+    logger.info("MAG %s: collected %d consignatario rows", src["key"], len(rows))
+    return rows
+
+
+def _parse_consignatario_totales(
+    html_text: str,
+    date_str: str,
+    code: str,
+    name: str,
+) -> dict[str, Any] | None:
+    """解析单个委托商的"按委托商入场"报表，提取 Totales 汇总行。
+
+    报表表格列：Remitente / Localidad / Prv. / En Pie / Muertos / Caidos / Total。
+    每个委托商报表末尾有 Totales 行，汇总该委托商当日入场头数。
+    """
+    soup = BeautifulSoup(html_text, "html.parser")
+    for table in soup.find_all("table"):
+        trs = table.find_all("tr")
+        if not trs:
+            continue
+        head = [c.get_text(strip=True) for c in trs[0].find_all(["td", "th"])]
+        if "Remitente" in head and "En Pie" in head:
+            for tr in trs:
+                cells = [c.get_text(strip=True) for c in tr.find_all(["td", "th"])]
+                if cells and cells[0].strip().lower().startswith("totales"):
+
+                    def _num(i: int) -> float:
+                        v = cells[i] if i < len(cells) else ""
+                        return _try_parse_number_ar(v) or 0.0
+
+                    return {
+                        "fecha": _normalize_date(date_str),
+                        "consignatario_code": str(code),
+                        "consignatario_name": name,
+                        "en_pie": _num(3),
+                        "muertos": _num(4),
+                        "caidos": _num(5),
+                        "total": _num(6),
+                    }
+            # 有数据表但无 Totales 行（理论上不应发生）
+            return None
+    return None
 
 
 def _is_subheader_row(tr) -> bool:

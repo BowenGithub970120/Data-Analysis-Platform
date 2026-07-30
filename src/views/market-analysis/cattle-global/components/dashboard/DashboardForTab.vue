@@ -61,7 +61,6 @@
     [TAB_KEYS.EUROPE]: CountryDashboard,
     [TAB_KEYS.MEXICO]: CountryDashboard,
     [TAB_KEYS.PARAGUAY]: CountryDashboard,
-    [TAB_KEYS.INDIA]: CountryDashboard,
     [TAB_KEYS.JAPAN]: CountryDashboard,
     [TAB_KEYS.KOREA]: CountryDashboard,
     [TAB_KEYS.SOUTH_AFRICA]: CountryDashboard,

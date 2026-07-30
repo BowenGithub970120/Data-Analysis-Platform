@@ -56,8 +56,8 @@ def client():
 
     app = FastAPI()
     app.include_router(router)
-    app.dependency_overrides[__import__("backend.core.auth", fromlist=["get_current_user"]).get_current_user] = (
-        lambda: (_MOCK_USER)
+    app.dependency_overrides[__import__("backend.core.auth", fromlist=["get_current_user"]).get_current_user] = lambda: (
+        _MOCK_USER
     )
     return TestClient(app)
 

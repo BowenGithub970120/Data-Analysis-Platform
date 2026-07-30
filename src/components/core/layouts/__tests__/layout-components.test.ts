@@ -297,7 +297,7 @@ vi.mock('../../others/art-menu-right/index.vue', () => ({
 const allSlots =
   '<slot /><slot name="default" /><slot name="prefix" /><slot name="suffix" /><slot name="reference" /><slot name="footer" />'
 
-const elGlobalStubs: Record<string, unknown> = {
+const elGlobalStubs: Record<string, any> = {
   ElDialog: {
     name: 'ElDialog',
     template: `<div class="el-dialog" v-show="modelValue">${allSlots}</div>`,

@@ -1,9 +1,8 @@
 """D4 通用贸易端点
 
-为前端 GlobalTradeSection 提供 6 国贸易数据查询端点。
+为前端 GlobalTradeSection 提供 5 国贸易数据查询端点。
 
 支持的 table_name：
-  - india_exports → DB: cattle_india.db
   - japan_imports → DB: cattle_japan.db
   - korea_imports → DB: cattle_korea.db
   - mexico_exports → DB: cattle_mexico.db
@@ -35,7 +34,6 @@ router = APIRouter(prefix="/trade", tags=["Cattle Global 通用贸易"])
 
 # 表名 → 数据库文件映射
 DB_PATHS: dict[str, str] = {
-    "india_exports": "cattle_india.db",
     "japan_imports": "cattle_japan.db",
     "korea_imports": "cattle_korea.db",
     "mexico_exports": "cattle_mexico.db",
@@ -45,7 +43,6 @@ DB_PATHS: dict[str, str] = {
 
 # 每个表对应的实际 SQLite 表名
 TABLE_NAMES: dict[str, str] = {
-    "india_exports": "india_exports",
     "japan_imports": "japan_imports",
     "korea_imports": "korea_imports",
     "mexico_exports": "mexico_exports",
@@ -61,9 +58,8 @@ def _build_alias_mapping(sqlite_table: str) -> str:
     """
     # 通用别名规则（按表名适配）
     _ = sqlite3  # ensure sqlite3 imported (used by caller)
-    date_col = "date"  # 所有6国表都用 date
+    date_col = "date"  # 所有5国表都用 date
     partner_cols = {
-        "india_exports": "destination",
         "japan_imports": "origin",
         "korea_imports": "origin",
         "mexico_exports": "destination",
@@ -71,7 +67,6 @@ def _build_alias_mapping(sqlite_table: str) -> str:
         "south_africa_exports": "destination",
     }
     value_cols = {
-        "india_exports": "value_usd",
         "japan_imports": "value_jpy",
         "korea_imports": "value_usd",
         "mexico_exports": "value_usd",
@@ -116,7 +111,7 @@ def _resolve_db_path(table_name: str) -> str:
 async def get_trade_data(
     table: str = Query(
         ...,
-        description="表名: india_exports | japan_imports | korea_imports | mexico_exports | paraguay_exports | south_africa_exports",
+        description="表名: japan_imports | korea_imports | mexico_exports | paraguay_exports | south_africa_exports",
     ),
     start: str | None = Query(None, description="起始日期 YYYY-MM-DD"),
     end: str | None = Query(None, description="结束日期 YYYY-MM-DD"),

@@ -85,6 +85,28 @@ export function useInventoryCards(
       })
     }
 
+    // ca3: 各省/州存栏（midstream.inventoryByCountry）
+    const invByCty = d.midstream.inventoryByCountry
+    if (invByCty && invByCty.length > 0) {
+      o.push({
+        k: 'ca3',
+        has: true,
+        t: '各省存栏分布',
+        m: { frequency: '年度', source: '', unit: '头' },
+        h: '360px',
+        o: computed(() => {
+          const m: Record<string, Record<string, number>> = {}
+          for (const r of invByCty) {
+            m[r.date] ||= {}
+            m[r.date][r.geo] = (m[r.date][r.geo] || 0) + r.head
+          }
+          return buildStackedBarChart(
+            Object.entries(m).map(([date, categories]) => ({ date, categories }))
+          )
+        })
+      })
+    }
+
     // a4: 年初牛只存栏
     o.push({
       k: 'a4',

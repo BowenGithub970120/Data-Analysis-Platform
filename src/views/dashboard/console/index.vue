@@ -141,8 +141,3 @@
     }
   }
 </style>
-<template>
-  <div class="<template>
-  <div class="console-screen">
-    <!-- 页面标题区 -->
-    <header class="console-screen__header">

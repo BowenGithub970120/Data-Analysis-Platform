@@ -43,6 +43,8 @@ const ORIGINAL_ORDER = [
   'a6',
   'a7',
   'ca1',
+  'ca2',
+  'ca3',
   'au1',
   'au2',
   'nz1',

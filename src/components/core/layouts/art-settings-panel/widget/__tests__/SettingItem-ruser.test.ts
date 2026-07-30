@@ -72,7 +72,7 @@ vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
 import SettingItem from '../SettingItem.vue'
 
 // ── 全局 stubs ───────────────────────────────────────────────────────────────
-const elGlobalStubs: Record<string, unknown> = {
+const elGlobalStubs: Record<string, any> = {
   ElSwitch: {
     name: 'ElSwitch',
     template:

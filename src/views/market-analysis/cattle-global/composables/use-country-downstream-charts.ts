@@ -5,11 +5,14 @@
  * - 基础价格多线（按 unit 分组）
  * - Canada 专属 PPI 肉牛图表
  * - USA 专属 extended 数据字段（奶业 + 肉类产量）
+ * - price.prices / price.ohlc / price.calendarHeatmap（通用下游图表）
  */
 import { computed, ref } from 'vue'
 import type { CountrySectionProps } from '@/views/market-analysis/cattle-global/components/sections/country-section-types'
 import type { PriceSeries } from '@/types/cattle-global'
+import type { EChartsCoreOption } from 'echarts/core'
 import { buildMultiLineChart, buildStackedBarChart } from '@/utils/cattle-global/echarts-builder'
+import { buildCandlestickChart, buildCalendarHeatmap } from '@/utils/cattle-global/echarts'
 import { makeTooltipFormatter, formatXAxisDate } from '@/utils/cattle-global/date-format'
 import {
   MIDSTREAM_LABELS,
@@ -356,6 +359,58 @@ export function useCountryDownstreamCharts(
     )
   })
 
+  // ── EU Tab 补全：OECD EU-27 人均牛肉消费量 ──
+  const oecdConsumptionOption = computed(() => {
+    const items = data().extended?.oecdMeatConsumption
+    if (!items?.length) return null
+    return {
+      xAxis: { type: 'category', data: items.map((d: any) => d.year + (d.is_forecast ? 'E' : '')) },
+      yAxis: { type: 'value', name: 'KG/人' },
+      series: [
+        {
+          type: 'line',
+          name: '人均消费量',
+          data: items.map((d: any) => d.value),
+          smooth: true,
+          areaStyle: { opacity: 0.2 },
+          itemStyle: { color: '#fc8452' }
+        }
+      ],
+      tooltip: { trigger: 'axis' },
+      grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true }
+    } as EChartsCoreOption
+  })
+
+  // ── 下游价格趋势（price.prices）──
+  const hasPricePrices = computed(
+    () => (data().price.prices?.length ?? 0) > 0
+  )
+  const pricePricesOption = computed(() => {
+    const prices = data().price.prices
+    if (!prices?.length) return null
+    return buildMultiLineChart(
+      [{ name: '牛肉价格', data: prices, unit: (data().price as any).pricesMeta?.unit || '' }],
+      '下游牛肉价格趋势'
+    )
+  })
+  const pricePricesMeta = computed(() => (data().price as any).pricesMeta ?? { frequency: '月度', source: '', unit: '' })
+
+  // ── K线图（price.ohlc）──
+  const hasOHLC = computed(() => (data().price.ohlc?.length ?? 0) > 0)
+  const ohlcOption = computed(() => {
+    const ohlc = data().price.ohlc
+    if (!ohlc?.length) return null
+    return buildCandlestickChart(ohlc, undefined, data().price.ohlcMeta)
+  })
+
+  // ── 日历热力图（price.calendarHeatmap）──
+  const hasCalendarHeatmap = computed(() => (data().price.calendarHeatmap?.length ?? 0) > 0)
+  const calendarHeatmapOption = computed(() => {
+    const heatmap = data().price.calendarHeatmap
+    if (!heatmap?.length) return null
+    return buildCalendarHeatmap(heatmap, '牛肉价格日历热力图', data().price.calendarHeatmapMeta)
+  })
+
   // ── 图表数量 ──
   const chartCount = computed(() => {
     let n = 0
@@ -366,6 +421,11 @@ export function useCountryDownstreamCharts(
     }
     if (usaDairyOptionMap.value.size > 0) n++
     if (data().extended?.stateMeatProd?.length) n++
+    if (oecdConsumptionOption.value) n++
+    if ((data().extended?.countryPrices?.length ?? 0) > 0) n++
+    if (hasPricePrices.value) n++
+    if (hasOHLC.value) n++
+    if (hasCalendarHeatmap.value) n++
     return n
   })
 
@@ -384,6 +444,14 @@ export function useCountryDownstreamCharts(
     usaDairySelectOptions,
     currentDairyEntry,
     usaStateMeatProdOption,
+    oecdConsumptionOption,
+    hasPricePrices,
+    pricePricesOption,
+    pricePricesMeta,
+    hasOHLC,
+    ohlcOption,
+    hasCalendarHeatmap,
+    calendarHeatmapOption,
     chartCount
   }
 }

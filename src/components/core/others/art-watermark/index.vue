@@ -37,7 +37,7 @@
   })
 
   /** R_USER 时强制显示水印，否则跟随用户设置 */
-  const effectiveVisible = computed(() => isRUser.value || watermarkVisible.value)
+  const effectiveVisible = computed(() => isRUser.value || ((watermarkVisible as any)?.value ?? false))
 
   /** R_USER 时强制水印内容 */
   const effectiveContent = computed(() =>

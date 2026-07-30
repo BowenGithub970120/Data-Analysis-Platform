@@ -70,6 +70,41 @@
       :loading="loading"
       height="400px"
     />
+    <!-- EU 专属：Eurostat Comext HS6 牛肉出口 -->
+    <ChartTableCard
+      v-if="countryId === 'europe' && comextExportByProductOption"
+      title="EU 牛肉出口按 HS6 产品 (Comext)"
+      :option="comextExportByProductOption"
+      :meta="comextMeta"
+      :loading="loading"
+      height="400px"
+    />
+    <!-- GAP3：六国贸易维度切换（目的国/来源国/产品） -->
+    <template v-if="tradeByDimensionCard.has">
+      <ChartTableCard
+        :title="tradeByDimensionCard.t"
+        :option="tradeByDimensionCard.o.value ?? {}"
+        :meta="tradeByDimensionCard.m"
+        :loading="loading"
+        :height="tradeByDimensionCard.h"
+      >
+        <template #actions>
+          <el-radio-group v-model="tradeDimension" size="small">
+            <el-radio-button
+              v-for="dim in availableDimensions"
+              :key="dim"
+              :value="dim"
+            >
+              {{ DIM_LABEL_MAP[dim] || dim }}
+            </el-radio-button>
+          </el-radio-group>
+          <el-radio-group v-model="tradeMetric" size="small" style="margin-left:8px">
+            <el-radio-button value="value">贸易额</el-radio-button>
+            <el-radio-button value="volume">贸易量</el-radio-button>
+          </el-radio-group>
+        </template>
+      </ChartTableCard>
+    </template>
   </div>
   <ChainSection
     v-else
@@ -150,6 +185,41 @@
         :loading="loading"
         height="400px"
       />
+      <!-- EU 专属：Eurostat Comext HS6 牛肉出口 -->
+      <ChartTableCard
+        v-if="countryId === 'europe' && comextExportByProductOption"
+        title="EU 牛肉出口按 HS6 产品 (Comext)"
+        :option="comextExportByProductOption"
+        :meta="comextMeta"
+        :loading="loading"
+        height="400px"
+      />
+      <!-- GAP3：六国贸易维度切换（目的国/来源国/产品） -->
+      <template v-if="tradeByDimensionCard.has">
+        <ChartTableCard
+          :title="tradeByDimensionCard.t"
+          :option="tradeByDimensionCard.o.value ?? {}"
+          :meta="tradeByDimensionCard.m"
+          :loading="loading"
+          :height="tradeByDimensionCard.h"
+        >
+          <template #actions>
+            <el-radio-group v-model="tradeDimension" size="small">
+              <el-radio-button
+                v-for="dim in availableDimensions"
+                :key="dim"
+                :value="dim"
+              >
+                {{ DIM_LABEL_MAP[dim] || dim }}
+              </el-radio-button>
+            </el-radio-group>
+            <el-radio-group v-model="tradeMetric" size="small" style="margin-left:8px">
+              <el-radio-button value="value">贸易额</el-radio-button>
+              <el-radio-button value="volume">贸易量</el-radio-button>
+            </el-radio-group>
+          </template>
+        </ChartTableCard>
+      </template>
     </div>
   </ChainSection>
 </template>
@@ -162,8 +232,10 @@
    */
   defineOptions({ name: 'CountryTradeSection' })
 
-  import { computed } from 'vue'
+  import { computed, ref, watch } from 'vue'
+  import type { EChartsCoreOption } from 'echarts/core'
   import type { CountrySectionProps } from './country-section-types'
+  import type { TradeDimension, TradeByDimensionSeries } from '@/types/cattle-global/country'
   import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import {
@@ -401,6 +473,96 @@
     return buildStackedBarChart(data, AUS_META)
   })
 
+  // ── EU Tab 补全：Eurostat Comext HS6 牛肉出口按产品 ──
+  const comextExportByProductOption = computed(() => {
+    const items = (props.data.extended?.comextTrade ?? []).filter(
+      (d: any) => d.flow === 'export' && d.unit === 'EUR'
+    )
+    if (!items.length) return null
+
+    const times = [...new Set(items.map((d: any) => d.time))].sort()
+    const data = times.map((t) => {
+      const categories: Record<string, number> = {}
+      items
+        .filter((d: any) => d.time === t)
+        .forEach((d: any) => {
+          categories[d.productName] = (categories[d.productName] || 0) + d.value / 1_000_000
+        })
+      return { date: t, categories }
+    })
+    return buildStackedBarChart(data, {
+      frequency: '年度',
+      source: 'Eurostat Comext DS-045409',
+      unit: '百万 EUR'
+    } as any)
+  })
+  const comextMeta = { frequency: '年度', source: 'Eurostat Comext DS-045409', unit: '百万 EUR' }
+
+  // ── GAP3：六国贸易维度切换（destination/origin/product） ──
+  import { DIMENSION_LABELS } from '@/utils/cattle-global/trade-dimension-meta'
+
+  const GAP3_COUNTRIES = new Set<string>(['mexico', 'paraguay', 'korea', 'japan', 'south_africa'])
+
+  const DIM_LABEL_MAP: Record<string, string> = DIMENSION_LABELS as Record<string, string>
+
+  const hasTradeByDimension = computed(
+    () => GAP3_COUNTRIES.has(props.countryId) && (props.data.extended?.tradeByDimension?.length ?? 0) > 0
+  )
+
+  const tradeSeries = computed<TradeByDimensionSeries[]>(
+    () => props.data.extended?.tradeByDimension ?? []
+  )
+
+  const availableDimensions = computed<TradeDimension[]>(
+    () => tradeSeries.value.map((s) => s.dimension)
+  )
+
+  const tradeDimension = ref<TradeDimension>(
+    availableDimensions.value[0] || 'destination'
+  )
+  const tradeMetric = ref<'value' | 'volume'>('value')
+
+  // 当 countryId 变化时重置到第一个可用维度
+  watch(
+    () => props.countryId,
+    () => {
+      tradeDimension.value = availableDimensions.value[0] || 'destination'
+      tradeMetric.value = 'value'
+    }
+  )
+
+  const currentTradeSeries = computed(() =>
+    tradeSeries.value.find((s) => s.dimension === tradeDimension.value)
+  )
+
+  const tradeByDimensionOption = computed<EChartsCoreOption>(() => {
+    const s = currentTradeSeries.value
+    const series = s ? (tradeMetric.value === 'value' ? s.byValue : s.byVolume) : []
+    return buildMultiLineChart(series, '')
+  })
+
+  const tradeByDimensionMeta = computed(() => {
+    const s = currentTradeSeries.value
+    if (!s || !s.byValue.length) return { frequency: '月度', source: '本国统计', unit: '' }
+    const unit = tradeMetric.value === 'value' ? s.byValue[0]?.unit || '' : '吨'
+    return { frequency: s.byValue[0]?.frequency || '月度', source: s.byValue[0]?.source || '本国统计', unit }
+  })
+
+  const tradeByDimensionTitle = computed(() => {
+    const dimLabel = DIM_LABEL_MAP[tradeDimension.value] || tradeDimension.value
+    const metricLabel = tradeMetric.value === 'value' ? '贸易额' : '贸易量'
+    return `按${dimLabel} — ${metricLabel}`
+  })
+
+  const tradeByDimensionCard = computed(() => ({
+    k: 'trade_dimension',
+    has: hasTradeByDimension.value,
+    t: tradeByDimensionTitle.value,
+    m: tradeByDimensionMeta.value,
+    o: tradeByDimensionOption,
+    h: '400px'
+  }))
+
   // 图表数量
   const chartCount = computed(() => {
     let n = 0
@@ -412,6 +574,8 @@
     if (props.data.extended.exportByProducto.length > 0) n++
     if (props.data.extended.exportByExporter.length > 0) n++
     if (props.data.extended.ausExportByHsCode.length > 0) n++
+    if (comextExportByProductOption.value) n++
+    if (tradeByDimensionCard.value.has) n++
     return n
   })
 </script>

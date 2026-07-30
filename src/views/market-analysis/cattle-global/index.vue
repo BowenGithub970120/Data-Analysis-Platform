@@ -224,7 +224,7 @@
       const result = await uploadShippingExcel(file)
       if (result.success) {
         ElMessage.success(
-          `上传成功：航线 ${result.routes_created} 条，运价 ${result.records_inserted} 条，期货 ${result.scfis_inserted} 条`
+          `上传成功：航线 ${result.routesCreated} 条，运价 ${result.recordsInserted} 条，期货 ${result.scfisInserted} 条`
         )
         await refreshCurrentTab()
       } else {
