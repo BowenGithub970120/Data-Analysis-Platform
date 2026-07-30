@@ -48,10 +48,10 @@
         </el-radio-group>
       </template>
     </ChartTableCard>
-    <!-- B8: MAGyP 月度摘要 — 牛类别价格趋势（月度, ARS/kg） -->
+    <!-- B8: 牛各类别价格趋势（月度, ARS/kg） -->
     <ChartTableCard
       v-if="b8MonthlySummaryOption"
-      title="MAGyP 月度摘要 — 牛类别价格趋势"
+      title="牛各类别价格趋势"
       :meta="{ frequency: '月度', source: 'MAGyP', unit: 'ARS/kg' }"
       :option="b8MonthlySummaryOption"
       height="400px"
@@ -429,7 +429,7 @@
 
   // B7b 已移入 ArgentinaTradeSection
 
-  // B8: MAGyP 月度摘要 — 牛类别价格趋势
+  // B8: 牛各类别价格趋势
   const MONTHLY_CATEGORY_LABELS: Record<string, string> = {
     IGMAG: '综合价格指数',
     Novillos: '公牛',

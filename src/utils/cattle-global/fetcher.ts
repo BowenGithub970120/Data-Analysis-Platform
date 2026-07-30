@@ -248,10 +248,10 @@ export const COUNTRY_META_MAP: Record<CountryId, CountryMetaSet> = {
   },
   australia: {
     price: { frequency: '月度', source: 'ABS', unit: '指数' },
-    slaughter: { frequency: '季度', source: 'MLA', unit: '头' },
+    slaughter: { frequency: '季度', source: 'ABS', unit: '头' },
     futures: { frequency: '日度', source: 'B3交易所', unit: 'BRL/arroba' },
-    inventory: { frequency: '年度', source: 'MLA', unit: '头' },
-    production: { frequency: '年度', source: 'MLA', unit: '吨' },
+    inventory: { frequency: '季度', source: 'ABS', unit: '头' },
+    production: { frequency: '季度', source: 'ABS', unit: '吨' },
     trade: { frequency: '年度', source: 'UN Comtrade', unit: 'USD' }
   },
   new_zealand: {

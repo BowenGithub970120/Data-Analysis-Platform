@@ -35,9 +35,9 @@
 
       <!-- 图2: 屠宰体重分布 -->
       <ChartTableCard
-        v-if="hasMeatStats"
+        v-if="hasWeightStats"
         title="USDA 屠宰体重趋势"
-        :meta="{ frequency: '年度', source: 'USDA NASS', unit: '磅' }"
+        :meta="{ frequency: '月度', source: 'USDA NASS', unit: '磅' }"
         :option="weightTrendOption"
         height="380px"
         :hide-interpretation="true"
@@ -96,6 +96,37 @@
     return meatStats.value.length > 0
   })
 
+  const hasWeightStats = computed(() => {
+    const weightKeywords = ['weight', 'live', 'dressed', 'carcass']
+    return meatStats.value.some((s) =>
+      weightKeywords.some((kw) => s.name.toLowerCase().includes(kw))
+    )
+  })
+
+  /** 肉类统计指标中文映射（用于屠宰体重趋势图系列名翻译） */
+  const MEAT_STATS_CN: Record<string, string> = {
+    'Beef / Cold storage': '牛肉 / 冷库',
+    'Beef / Commercial production': '牛肉 / 商业产量',
+    'Beef / Average live weight': '牛肉 / 平均活重',
+    'Beef / Average dressed weight': '牛肉 / 平均胴体重',
+    'Veal / Cold storage': '小牛肉 / 冷库',
+    'Veal / Commercial production': '小牛肉 / 商业产量',
+    'Cattle / Commercial average live weight': '牛 / 商业平均活重',
+    'Cattle / Federally inspected average live weight': '牛 / 联邦检验平均活重',
+    'Cattle / Federally inspected average dressed weight': '牛 / 联邦检验平均胴体重',
+    'Steers / Federally inspected average dressed weight': '阉牛 / 联邦检验平均胴体重',
+    'Heifers / Federally inspected average dressed weight': '后备母牛 / 联邦检验平均胴体重',
+    'Bulls and stags / Federally inspected average dressed weight': '公牛 / 联邦检验平均胴体重',
+    'Cows / Federally inspected average dressed weight': '母牛 / 联邦检验平均胴体重',
+    'Calves / Commercial average live weight': '犊牛 / 商业平均活重',
+    'Calves / Federally inspected average live weight': '犊牛 / 联邦检验平均活重',
+    'Calves / Federally inspected average dressed weight': '犊牛 / 联邦检验平均胴体重'
+  }
+
+  function translateMeatStats(name: string): string {
+    return MEAT_STATS_CN[name] || name
+  }
+
   /** 屠宰量趋势折线图 */
   const slaughterTrendOption = computed<EChartsCoreOption>(() => {
     const items = slaughterData.value
@@ -111,7 +142,7 @@
         trigger: 'axis',
         formatter: (params: any) => {
           const p = Array.isArray(params) ? params[0] : params
-          return `<div style="font-weight:bold;margin-bottom:4px">${p.axisValue}</div>
+          return `<div style="font-weight:bold;margin-bottom:4px">${p.axisValue.slice(0, 4)}年</div>
                   <div>${p.marker} 屠宰量: <strong>${p.value?.toFixed(2)} 百万头</strong></div>`
         }
       },
@@ -120,7 +151,10 @@
         : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
-        data: dates
+        data: dates,
+        axisLabel: {
+          formatter: (value: string) => value.slice(0, 4)
+        }
       },
       yAxis: {
         type: 'value',
@@ -174,7 +208,7 @@
       const dateMap = new Map(s.data.map((p) => [p.date, p.value]))
       const data = allDates.map((d) => dateMap.get(d) ?? null)
       return {
-        name: s.name,
+        name: translateMeatStats(s.name),
         type: 'line' as const,
         data,
         smooth: true,
@@ -186,7 +220,21 @@
 
     return {
       tooltip: {
-        trigger: 'axis'
+        trigger: 'axis',
+        formatter: (params: any) => {
+          const items = Array.isArray(params) ? params : [params]
+          if (items.length === 0) return ''
+          const rawDate = items[0].axisValue || ''
+          const parts = rawDate.split('-')
+          const dateLabel = parts.length >= 2 ? `${parts[0]}年${parts[1]}月` : rawDate
+          let html = `<div style="font-weight:bold;margin-bottom:4px">${dateLabel}</div>`
+          for (const p of items) {
+            const marker = p.marker || ''
+            const val = p.value != null ? `${Number(p.value).toFixed(1)} 磅` : '-'
+            html += `<div style="margin:2px 0">${marker} ${p.seriesName}: <strong>${val}</strong></div>`
+          }
+          return html
+        }
       },
       legend: {
         bottom: 0,
@@ -198,7 +246,15 @@
         : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
-        data: allDates
+        data: allDates,
+        axisLabel: {
+          rotate: allDates.length > 30 ? 45 : 0,
+          interval: Math.max(1, Math.floor(allDates.length / 16)),
+          formatter: (value: string) => {
+            const parts = value.split('-')
+            return parts.length >= 2 ? `${parts[0]}-${parts[1]}` : value
+          }
+        }
       },
       yAxis: {
         type: 'value',
@@ -224,7 +280,7 @@
         trigger: 'axis',
         formatter: (params: any) => {
           const p = Array.isArray(params) ? params[0] : params
-          return `<div style="font-weight:bold;margin-bottom:4px">${p.axisValue}</div>
+          return `<div style="font-weight:bold;margin-bottom:4px">${p.axisValue.slice(0, 4)}年</div>
                   <div>${p.marker} 红肉产量: <strong>${p.value?.toFixed(2)} 十亿磅</strong></div>`
         }
       },
@@ -233,7 +289,10 @@
         : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
-        data: dates
+        data: dates,
+        axisLabel: {
+          formatter: (value: string) => value.slice(0, 4)
+        }
       },
       yAxis: {
         type: 'value',

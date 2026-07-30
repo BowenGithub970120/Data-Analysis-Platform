@@ -125,25 +125,9 @@ export function extractKpis(countryId: CountryId, tables: Record<string, any[]>)
   }
 
   // ── 6 国专属月度 KPI（替代 comtrade 年度单值，体现周期性）──
-  // URU: 月度屠宰量 | BR: 月度 CEPEA 价格 | AR: 月度 MAGYP 屠宰量
+  // BR: 月度 CEPEA 价格 | AR: 月度 MAGYP 屠宰量
   // 全量 60+ 月，足够画出长期趋势 + 季节性
-  const uyFaenaSpark = extractKpiSparkline(countryId, tables, 'slaughter')
-  if (countryId === 'uruguay' && uyFaenaSpark.length >= 2) {
-    const curr = uyFaenaSpark[uyFaenaSpark.length - 1].value
-    // 同比最早点
-    const yoyTarget = uyFaenaSpark[0]
-    const { yoy: y, trend } = yoy(curr, yoyTarget.value)
-    kpis.push({
-      label: '月度屠宰量',
-      value: curr,
-      unit: '头',
-      yoy: y,
-      yoyLabel: `vs ${yoyTarget.date}`,
-      trend,
-      sparkline: uyFaenaSpark,
-      source: 'INAC'
-    })
-  } else if (countryId === 'brazil') {
+  if (countryId === 'brazil') {
     const spark = extractKpiSparkline(countryId, tables, 'price')
     if (spark.length >= 2) {
       const curr = spark[spark.length - 1].value
@@ -440,8 +424,12 @@ export function extractSlaughterProduction(
       }
 
       // 牛肉产量：usda_meat_supply（commodity_desc='Beef', attribute_desc='Commercial Production'）
+      // 仅取年度数据（timeperiod_desc='Yr Jan-Dec'），避免季度+年度重复求和
       const t = tbl(tables, 'usda_meat_supply').filter(
-        (r) => r.commodity_desc === 'Beef' && r.attribute_desc === 'Commercial Production'
+        (r) =>
+          r.commodity_desc === 'Beef' &&
+          r.attribute_desc === 'Commercial Production' &&
+          (r.timeperiod_desc === 'Yr Jan-Dec' || r.timeperiod_id === 17)
       )
       const prodByYear: Record<string, number> = {}
       for (const r of t) prodByYear[r.year_id] = (prodByYear[r.year_id] || 0) + num(r.amount)
@@ -1016,7 +1004,7 @@ export function extractMultiLinePrices(
           series.push({
             name,
             data: sortByDate(data),
-            unit: 'Index',
+            unit: '指数',
             frequency: meta.frequency,
             source: meta.source
           })

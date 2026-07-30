@@ -176,16 +176,26 @@
   })
 
   // ── 图4（加拿大专属）：玉米/大豆播种面积 ──
+  const CROP_NAME_MAP: Record<string, string> = {
+    Barley: '大麦',
+    'Canola (including rapeseed)': '油菜籽（含菜籽）',
+    'Corn for grain': '籽粒玉米',
+    Soybeans: '大豆'
+  }
   const canadaCropAcreageOption = computed(() => {
     if (props.countryId !== 'canada') return null
     const series = props.data?.extended?.canadaCropAcreage ?? []
     if (!series.length) return null
-    // 转为多折线图（按作物分线）
-    return buildMultiLineChart(series, '饲料作物播种面积', {
-      frequency: '年度',
-      source: 'StatCan',
-      unit: '英亩'
-    })
+    // 转为多折线图（按作物分线，翻译作物名）
+    return buildMultiLineChart(
+      series.map((s: PriceSeries) => ({ ...s, name: CROP_NAME_MAP[s.name] || s.name })),
+      '饲料作物播种面积',
+      {
+        frequency: '年度',
+        source: 'StatCan',
+        unit: '英亩'
+      }
+    )
   })
 
   // ── 图5（EU专属）：Agridata 谷物价格 ──

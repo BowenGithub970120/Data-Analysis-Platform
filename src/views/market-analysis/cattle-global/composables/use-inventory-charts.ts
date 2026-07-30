@@ -92,13 +92,16 @@ export function useInventoryCards(
         k: 'ca3',
         has: true,
         t: '各省存栏分布',
-        m: { frequency: '年度', source: '', unit: '头' },
+        m:
+          countryId === 'australia'
+            ? { frequency: '季度', source: 'ABS', unit: '头' }
+            : { frequency: '年度', source: 'StatCan', unit: '头' },
         h: '360px',
         o: computed(() => {
           const m: Record<string, Record<string, number>> = {}
           for (const r of invByCty) {
             m[r.date] ||= {}
-            m[r.date][r.geo] = (m[r.date][r.geo] || 0) + r.head
+            m[r.date][t(r.geo)] = (m[r.date][t(r.geo)] || 0) + r.head
           }
           return buildStackedBarChart(
             Object.entries(m).map(([date, categories]) => ({ date, categories }))

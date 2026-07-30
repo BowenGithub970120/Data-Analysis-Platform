@@ -66,6 +66,23 @@
   import { formatTooltipDate, formatXAxisDate } from '@/utils/cattle-global/date-format'
   import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
 
+  /** 牛只类别英文 → 中文映射 */
+  const CATTLE_TYPE_CN: Record<string, string> = {
+    Steers: '阉牛',
+    Heifers: '母犊牛',
+    Cows: '母牛',
+    Bulls: '公牛',
+    'Total Cattle': '总计',
+    Calves: '犊牛',
+    'Beef Cows': '肉用母牛',
+    'Dairy Cows': '奶用母牛',
+    Unknown: '未知'
+  }
+
+  function translateCattleType(ct: string): string {
+    return CATTLE_TYPE_CN[ct] || ct
+  }
+
   defineOptions({ name: 'DirectSlaughterSection' })
 
   /** 图表内部使用的行结构（从后端 DirectSlaughterItem 映射而来） */
@@ -154,7 +171,7 @@
       const dateMap = typeMap.get(ct)!
       const data = dates.map((d) => dateMap.get(d) ?? null)
       return {
-        name: ct,
+        name: translateCattleType(ct),
         type: 'line' as const,
         data,
         smooth: true,
@@ -219,7 +236,7 @@
       const dateMap = typeMap.get(ct)!
       const data = dates.map((d) => dateMap.get(d) ?? null)
       return {
-        name: ct,
+        name: translateCattleType(ct),
         type: 'line' as const,
         data,
         smooth: true,
@@ -284,7 +301,7 @@
       const dateMap = typeMap.get(ct)!
       const data = dates.map((d) => dateMap.get(d) ?? null)
       return {
-        name: ct,
+        name: translateCattleType(ct),
         type: 'line' as const,
         data,
         smooth: true,

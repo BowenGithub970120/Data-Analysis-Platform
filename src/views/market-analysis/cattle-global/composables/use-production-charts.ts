@@ -8,6 +8,40 @@ import { computed, type ComputedRef } from 'vue'
 import type { CountryAggregatedData, CountryId } from '@/types/cattle-global'
 import { buildMultiLineChart, buildStackedBarChart } from '@/utils/cattle-global/echarts-builder'
 import { type MidstreamCard, t, M, groupBy } from './use-midstream-shared'
+import { ABS_PRICE_IDX_LABELS } from '@/utils/cattle-global/australia-labels'
+
+/** USDA cattle_feeding 育肥成本系列名中文翻译 */
+const CATTLE_FEEDING_LABELS: Record<string, string> = {
+  'Cost per 100 pounds gain: Feed costs / High Plains': '每百磅增重饲料成本 / 高原地区',
+  'Cost per 100 pounds gain: Total costs / High Plains': '每百磅增重总成本 / 高原地区',
+  'Cost per 100 pounds gain: Variable cost less interest / High Plains':
+    '每百磅增重可变成本(除利息) / 高原地区',
+  'Expenses: 750 pound feeder steer / High Plains': '750磅架子牛费用 / 高原地区',
+  'Expenses: Death loss (1 percent of purchase) / High Plains': '死淘损失(购入价1%) / 高原地区',
+  'Expenses: Interest on feeder and 1/2 feed / High Plains': '架子牛及半数饲料利息 / 高原地区',
+  'Expenses: Total expenses / High Plains': '总费用 / 高原地区',
+  'Expenses: Total feed, handling, and management charge / High Plains':
+    '饲料管理与操作费合计 / 高原地区',
+  'Marketing / High Plains': '营销费 / 高原地区',
+  'Prices: Alfalfa hay / High Plains': '苜蓿干草价格 / 高原地区',
+  'Prices: Choice feeder steer 750-800 pounds / OK City':
+    '特级架子牛(750-800磅)价格 / 俄克拉荷马城',
+  'Prices: Cottonseed meal (41 percent) / High Plains': '棉籽粕(41%)价格 / 高原地区',
+  'Prices: Feed, Prices, High Plains Corn / High Plains': '玉米价格 / 高原地区',
+  'Prices: Feed, Prices, High Plains Milo / High Plains': '高粱价格 / 高原地区',
+  'Prices: Feed, Prices, High Plains Wheat / High Plains': '小麦价格 / 高原地区',
+  'Prices: Interest, annual rate / High Plains': '年利率 / 高原地区',
+  'Selling price required to cover: All costs / High Plains': '覆盖全部成本所需售价 / 高原地区',
+  'Selling price required to cover: Feed and feeder cost / High Plains':
+    '覆盖饲料与架子牛成本所需售价 / 高原地区',
+  'Selling price required to cover: Net margin / High Plains': '覆盖净利润所需售价 / 高原地区',
+  'Selling price required to cover: Selling price / High Plains': '覆盖售价所需售价 / 高原地区'
+}
+
+/** 翻译育肥成本系列名 */
+function translateFeedingName(name: string): string {
+  return CATTLE_FEEDING_LABELS[name] || t(name)
+}
 
 export function useProductionCards(
   countryId: CountryId,
@@ -85,7 +119,11 @@ export function useProductionCards(
       h: '360px',
       o: computed(() =>
         buildMultiLineChart(
-          d.extended.cattleFeeding.map((s) => ({ name: t(s.name), data: s.data, unit: s.unit })),
+          d.extended.cattleFeeding.map((s) => ({
+            name: translateFeedingName(s.name),
+            data: s.data,
+            unit: s.unit
+          })),
           '育肥成本（High Plains）'
         )
       )
@@ -177,7 +215,7 @@ export function useProductionCards(
       k: 'ca2',
       has: d.production.weekly.length > 0,
       t: '周度产量（屠宰/产肉/存栏）',
-      m: (d.production as any).weeklyMeta ?? { frequency: '周度', source: '', unit: '头/吨' },
+      m: { frequency: '周度', source: 'USDA AMS MARS (SJ_LS712)', unit: '头 / 百万磅' },
       h: '360px',
       o: computed(() =>
         buildMultiLineChart(
@@ -188,14 +226,9 @@ export function useProductionCards(
               unit: '头'
             },
             {
-              name: '产量',
+              name: '牛肉产量',
               data: d.production.weekly.map((r) => ({ date: r.date, value: r.production })),
-              unit: '吨'
-            },
-            {
-              name: '存栏量',
-              data: d.production.weekly.map((r) => ({ date: r.date, value: r.inventory })),
-              unit: '头'
+              unit: '百万磅'
             }
           ].filter((s) => s.data.some((d) => d.value > 0)),
           '周度产量'
@@ -233,7 +266,7 @@ export function useProductionCards(
       o: computed(() => {
         const m = groupBy(
           d.extended.ausExportPriceIdx,
-          (r) => t(r.index),
+          (r) => ABS_PRICE_IDX_LABELS[r.index] || t(r.index),
           (r) => ({ date: r.date, value: r.value })
         )
         const s = []

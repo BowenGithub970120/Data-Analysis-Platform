@@ -333,6 +333,8 @@ export interface CountryAggregatedData {
     ohlcMeta: ChartMeta
     calendarHeatmap: CalendarHeatmapPoint[]
     calendarHeatmapMeta: ChartMeta
+    /** 下游价格元数据 */
+    pricesMeta: ChartMeta
     /** 下游价格（EU/NZ = null，其他 = PricePoint[]） */
     prices: PricePoint[] | null
   }

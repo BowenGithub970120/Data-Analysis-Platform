@@ -69,12 +69,12 @@
         :loading="loading"
         height="360px"
       />
-      <!-- 加拿大上游：饲料作物 + 种子压榨（仅 Canada 显示） -->
+      <!-- 加拿大上游：饲料作物播种面积 + 种子压榨 -->
       <ChartTableCard
         v-if="hasCropAcreage"
         title="饲料作物播种面积"
         :option="cropAcreageOption"
-        :meta="canadaUpstreamMeta"
+        :meta="{ frequency: '年度', source: 'StatCan', unit: '英亩' }"
         :loading="loading"
         height="360px"
       />
@@ -126,6 +126,10 @@
     buildMultiLineChart,
     buildTreemapChart
   } from '@/utils/cattle-global/echarts-builder'
+  import { MIDSTREAM_LABELS } from '@/utils/cattle-global/midstream-labels'
+
+  /** 翻译 helper —— 6 国地区分解等本地图表标签 */
+  const t = (s: string): string => MIDSTREAM_LABELS[s] || s
 
   const props = defineProps<CountrySectionProps & { open: boolean; chainTitle?: string }>()
 
@@ -133,34 +137,8 @@
     'update:open': [v: boolean]
   }>()
 
-  // 上游价格系列名翻译映射（DB 原文 → 中文）
-  const PRICE_LABEL_MAP: Record<string, string> = {
-    'Boi Gordo CEPEA/ESALQ': '育肥牛 CEPEA/ESALQ',
-    Bezerro: '犊牛',
-    Novilho: '小公牛',
-    Vaca: '母牛',
-    // INAC Uruguay
-    'Novillos gordos': '育肥公牛',
-    'Vaca Media Res': '母牛半胴',
-    'Vacas gordas': '育肥母牛',
-    Corderos: '羊羔',
-    Equinos: '马',
-    Cuero: '牛皮',
-    // USDA 牛肉
-    'Steers 35-65 percent Choice': '公牛 35-65% Choice 级',
-    'Steers 65-80 percent Choice': '公牛 65-80% Choice 级',
-    'Heifers: medium and large #1 450-500 pounds': '母牛 中大号 #1 450-500 磅',
-    'Heifers: medium and large #1 700-750 pounds': '母牛 中大号 #1 700-750 磅',
-    // 加拿大饲料作物
-    Barley: '大麦',
-    'Canola (including rapeseed)': '油菜籽（含菜籽）',
-    'Corn for grain': '籽粒玉米',
-    Soybeans: '大豆'
-  }
-
-  function tPrice(s: string): string {
-    return PRICE_LABEL_MAP[s] || s
-  }
+  // 上游价格系列名翻译映射（DB 原文 → 中文）— 已迁移至各专属 extractor
+  // 保留 PRICE_LABEL_MAP 供 seed crush 等系列名翻译使用
 
   // 图1：FAO 价格趋势（面积折线）— EU/NZ 等无本地价格表的国家返回空数组
   const hasPriceTrend = computed(() => props.data.overview.priceTrend.length > 0)
@@ -238,22 +216,28 @@
   const hasNet = computed(() => props.data.trade.netTrade.length > 0)
   const netTradeOption = computed(() => buildDivergingBarChart(props.data.trade.netTrade))
 
-  // 加拿大上游：饲料作物 + 种子压榨（只有 canada 数据时才有值）
+  // 加拿大上游：饲料作物播种面积 + 种子压榨
+  const CROP_NAME_MAP: Record<string, string> = {
+    Barley: '大麦',
+    'Canola (including rapeseed)': '油菜籽（含菜籽）',
+    'Corn for grain': '籽粒玉米',
+    Soybeans: '大豆'
+  }
   const hasCropAcreage = computed(() => (props.data.extended?.canadaCropAcreage?.length ?? 0) > 0)
   const cropAcreageOption = computed(() =>
     buildMultiLineChart(
-      (props.data.extended?.canadaCropAcreage ?? []).map((s) => ({
+      (props.data.extended?.canadaCropAcreage ?? []).map((s: any) => ({
         ...s,
-        name: tPrice(s.name)
+        name: CROP_NAME_MAP[s.name] || s.name
       })),
-      '饲料作物种植面积'
+      '饲料作物播种面积'
     )
   )
   const hasSeedCrush = computed(() => (props.data.extended?.canadaSeedCrush?.length ?? 0) > 0)
   const seedCrushOption = computed(() =>
     buildMultiLineChart(props.data.extended?.canadaSeedCrush ?? [], '种子压榨量')
   )
-  const canadaUpstreamMeta = { frequency: '年度/月度', source: 'StatCan', unit: '英亩/吨' }
+  const canadaUpstreamMeta = { frequency: '月度', source: 'StatCan', unit: '吨' }
 
   // ── 牧区面积趋势（production.area）──
   const hasProductionArea = computed(() => (props.data.production.area?.length ?? 0) > 0)
@@ -291,7 +275,7 @@
       props.countryId !== 'europe'
     )
       n++
-    // 图4：饲料作物 — Canada only
+    // 图4：饲料作物播种面积 — Canada only
     if (hasCropAcreage.value) n++
     // 图5：油籽压榨 — Canada only
     if (hasSeedCrush.value) n++
@@ -321,7 +305,7 @@
       regionMap.set(item.region, (regionMap.get(item.region) || 0) + item.head)
     }
     const data = [...regionMap.entries()]
-      .map(([name, value]) => ({ name, value: Math.round(value / 1000) }))
+      .map(([name, value]) => ({ name: t(name), value: Math.round(value / 1000) }))
       .sort((a, b) => b.value - a.value)
     return buildTreemapChart(data, regionalBreakdownTitle.value)
   })

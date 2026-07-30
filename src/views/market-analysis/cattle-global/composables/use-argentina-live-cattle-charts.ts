@@ -17,7 +17,8 @@ import {
   PIE_LABELS,
   MAG_CATEGORIA_LABELS,
   MAG_PROVINCIA_LABELS,
-  SLAUGHTER_LABELS
+  SLAUGHTER_LABELS,
+  resolveConsignatarioLabel
 } from '@/utils/cattle-global/argentina-labels'
 import {
   buildMultiLineChart,
@@ -43,6 +44,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
   const c3ViewMode = ref<'all' | 'top10' | 'custom'>('all')
   const c3SelectedSeries = ref<string[]>([])
   const c3AvailableSeries = ref<string[]>([])
+  const consignatarioMode = ref<'absolute' | 'share'>('absolute')
 
   // 同步可用系列列表
   watch(
@@ -126,7 +128,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     })
     if (!series.length) return null
     return buildMultiLineChart(series, '分品类活牛价格', {
-      frequency: '月度',
+      frequency: '年度',
       source: 'MAGyP',
       unit: 'ARS/kg'
     })
@@ -326,8 +328,8 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     const keys = ['IGMAG']
     const series = buildPriceSeries(ms, 'Periodo', keys, { IGMAG: 'MAG价格指数' })
     if (!series.length) return null
-    return buildMultiLineChart(series, 'MAG价格指数（IGMAG）', {
-      frequency: '月度',
+    return buildMultiLineChart(series, '价格指数（IGMAG）', {
+      frequency: '年度',
       source: 'MAGyP',
       unit: '指数'
     })
@@ -495,7 +497,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
         }
       },
       legend: {
-        data: ['INMAG', 'IGMAG'],
+        data: ['INMAG 指数', 'IGMAG 指数'],
         bottom: 0,
         type: 'scroll',
         textStyle: { fontSize: 11, color: '#94a3b8' }
@@ -539,7 +541,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
       },
       series: [
         {
-          name: 'INMAG',
+          name: 'INMAG 指数',
           type: 'line',
           data: inmagData,
           smooth: true,
@@ -550,7 +552,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
           emphasis: { focus: 'series' }
         },
         {
-          name: 'IGMAG',
+          name: 'IGMAG 指数',
           type: 'line',
           data: igmagData,
           smooth: true,
@@ -626,7 +628,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
         unit: 'ARS/kg'
       }
     ]
-    return buildMultiLineChart(series, 'MAG 6大品类均价', {
+    return buildMultiLineChart(series, '6大品类均价', {
       frequency: '日度',
       source: 'MAG',
       unit: 'ARS/kg'
@@ -682,7 +684,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     }
 
     if (!series.length) return null
-    return buildStackedLineChart(series, 'MAG 牛只流动', {
+    return buildStackedLineChart(series, '牛只流动', {
       frequency: '日度',
       source: 'MAG',
       unit: '头'
@@ -746,48 +748,75 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     }
   })
 
-  // ── MAG-6: mag_entrada_consignatario 按委托商入场（头数占比饼图）──
+  // ── MAG-6: mag_entrada_consignatario 按委托商入场趋势（堆积时间序列，支持绝对值/占比切换）──
   const magConsignatarioOption = computed(() => {
     const d = data()
     if (!d || !d.magEntradaConsignatarioRows.length) return null
 
-    // 按委托商聚合 total 头数（跨所选日期范围求和）
-    const byConsig = new Map<string, number>()
+    // 构建每日每委托商头数：Map<consignatario_name, Map<fecha, total>>
+    const consigData = new Map<string, Map<string, number>>()
+    const allDatesSet = new Set<string>()
     for (const r of d.magEntradaConsignatarioRows) {
       const name = String(r.consignatario_name || r.consignatario_code || '?')
+      const fecha = String(r.fecha || '')
       const total = Number(r.total || 0)
-      byConsig.set(name, (byConsig.get(name) || 0) + total)
+      if (!fecha || !name) continue
+      allDatesSet.add(fecha)
+      if (!consigData.has(name)) consigData.set(name, new Map())
+      consigData.get(name)!.set(fecha, (consigData.get(name)!.get(fecha) || 0) + total)
     }
-    const pieData = Array.from(byConsig.entries())
-      .map(([name, value]) => ({ name, value }))
-      .filter((p) => p.value > 0)
-      .sort((a, b) => b.value - a.value)
+    if (!allDatesSet.size || !consigData.size) return null
 
-    if (!pieData.length) return null
+    const allDates = [...allDatesSet].sort()
 
-    return {
-      tooltip: { trigger: 'item', formatter: '{b}: {c} 头 ({d}%)' },
-      legend: {
-        type: 'scroll',
-        orient: 'vertical',
-        right: 10,
-        top: 40,
-        bottom: 20,
-        textStyle: { color: '#94a3b8', fontSize: 11 }
-      },
-      series: [
-        {
-          type: 'pie',
-          radius: ['40%', '70%'],
-          center: ['35%', '55%'],
-          avoidLabelOverlap: false,
-          itemStyle: { borderRadius: 4, borderColor: 'transparent', borderWidth: 2 },
-          label: { show: false },
-          emphasis: { label: { show: true, fontSize: 14, fontWeight: 'bold' } },
-          data: pieData
+    // Top-10 委托商（按总量降序），其余归入"其他"
+    const TOP_N = 10
+    const consigTotals = Array.from(consigData.entries())
+      .map(([name, dm]) => ({ name, total: Array.from(dm.values()).reduce((a, b) => a + b, 0) }))
+      .sort((a, b) => b.total - a.total)
+    const topNames = consigTotals.slice(0, TOP_N).map((t) => t.name)
+    const otherNames = consigTotals.slice(TOP_N).map((t) => t.name)
+
+    const isShare = consignatarioMode.value === 'share'
+
+    // 构建 series：Top-N 委托商 + "其他"（名称翻译为中文）
+    const series: PriceSeries[] = topNames.map((name) => ({
+      name: resolveConsignatarioLabel(name),
+      data: allDates.map((date) => ({ date, value: consigData.get(name)!.get(date) || 0 })),
+      unit: isShare ? '%' : '头'
+    }))
+    if (otherNames.length > 0) {
+      series.push({
+        name: '其他',
+        data: allDates.map((date) => {
+          let sum = 0
+          for (const name of otherNames) sum += consigData.get(name)!.get(date) || 0
+          return { date, value: sum }
+        }),
+        unit: isShare ? '%' : '头'
+      })
+    }
+
+    // 占比模式：按每日总和归一化为 %
+    if (isShare) {
+      for (let i = 0; i < allDates.length; i++) {
+        const dailyTotal = series.reduce((sum, s) => sum + (s.data[i]?.value || 0), 0)
+        for (const s of series) {
+          s.data[i].value =
+            dailyTotal > 0 ? Math.round((s.data[i].value / dailyTotal) * 1000) / 10 : 0
         }
-      ]
+      }
     }
+
+    const title = isShare ? '按委托商入场分布占比' : '按委托商入场分布'
+    const meta: { frequency: string; source: string; unit: string } = {
+      frequency: '日度',
+      source: 'MAG',
+      unit: isShare ? '%' : '头'
+    }
+    return isShare
+      ? buildStackedLineChart(series, title, meta, 0, 100)
+      : buildStackedLineChart(series, title, meta)
   })
 
   // ── MAG-5: mag_precios_ruca 各品类日均价趋势（多线折线图）──
@@ -817,7 +846,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     }
     const series = buildCategorySeries(d.magPreciosRucaRows, 'precios_promedio', labelMap)
     if (!series.length) return null
-    return buildMultiLineChart(series, 'MAG RUCA 各品类日均价', {
+    return buildMultiLineChart(series, 'RUCA 各品类日均价', {
       frequency: '日度',
       source: 'MAG',
       unit: 'ARS/kg'
@@ -830,7 +859,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     if (!d || !d.magAnaliticoPreciosRows.length) return null
     const series = buildWeightedDailyAvgSeries(d.magAnaliticoPreciosRows, MAG_CATEGORIA_LABELS)
     if (!series.length) return null
-    return buildMultiLineChart(series, 'MAG 逐笔加权均价', {
+    return buildMultiLineChart(series, '逐笔加权均价', {
       frequency: '日度',
       source: 'MAG',
       unit: 'ARS/kg'
@@ -842,7 +871,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     if (!d || !d.magAnaliticoPreciosRows.length) return null
     const series = buildDailyVolumeSeries(d.magAnaliticoPreciosRows, MAG_CATEGORIA_LABELS)
     if (!series.length) return null
-    return buildStackedLineChart(series, 'MAG 逐笔日成交量', {
+    return buildStackedLineChart(series, '逐笔日成交量', {
       frequency: '日度',
       source: 'MAG',
       unit: '头'
@@ -873,7 +902,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
       .filter((p) => !isNaN(p.value))
     if (!points.length) return null
 
-    return buildSimpleLineChart(points, 'MAG 牧场租赁指数', {
+    return buildSimpleLineChart(points, '牧场租赁指数', {
       frequency: '日度',
       source: 'MAG',
       unit: '指数'
@@ -902,7 +931,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
       .filter((p) => !isNaN(p.value))
     if (!points.length) return null
 
-    return buildSimpleLineChart(points, 'MAG 小阉牛(401-420kg)日均价', {
+    return buildSimpleLineChart(points, '小阉牛(401-420kg)日均价', {
       frequency: '日度',
       source: 'MAG',
       unit: 'ARS/kg'
@@ -911,21 +940,25 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
 
   // ── 辅助函数 ──
 
-  // ── MAG-9: mag_resumen_precios 按品类分组的多线图（取平均价）──
+  // ── MAG-9: mag_precios_categoria 按 6 大品类分组的日度多线图（取平均价）──
   const resumenPreciosOption = computed(() => {
-    const rows = data()?.magResumenPreciosRows
+    const rows = data()?.magCategoriaRows
     if (!rows?.length) return null
 
+    // mag_precios_categoria 原始行：categoría / precios_promedio / fecha
+    const mainCategories = ['NOVILLOS', 'NOVILLITOS', 'VAQUILLONAS', 'VACAS', 'TOROS', 'MEJ']
     const categoryMap: Record<string, { date: string; value: number }[]> = {}
     for (const r of rows) {
-      const cat = String(r['categoría'] || '')
+      const rawCat = String(r['categoría'] || r['categoria'] || '')
+        .trim()
+        .toUpperCase()
       const date = String(r['fecha'] || '')
-      const avgPrice = Number(
-        r['p_r_e_c_i_o_s_p_r_e_c_i_o_s_prom'] ?? r['p_r_e_c_i_o_s promedio'] ?? NaN
-      )
-      if (!cat || cat === 'Totales' || !date || isNaN(avgPrice)) continue
-      if (!categoryMap[cat]) categoryMap[cat] = []
-      categoryMap[cat].push({ date, value: avgPrice })
+      const val = Number(r['precios_promedio'] ?? r['promedio'] ?? NaN)
+      if (!date || isNaN(val)) continue
+      const mc = mainCategories.find((m) => rawCat.startsWith(m))
+      if (!mc || rawCat.includes('---')) continue
+      if (!categoryMap[mc]) categoryMap[mc] = []
+      categoryMap[mc].push({ date, value: val })
     }
 
     // SLAUGHTER_LABELS 的 key 是 Title Case（如 Novillos），而数据中是 UPPERCASE（如 NOVILLOS）
@@ -935,14 +968,14 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
       upperLabelMap[key.toUpperCase()] = label
     }
 
-    const series: PriceSeries[] = Object.entries(categoryMap).map(([cat, points]) => ({
-      name: upperLabelMap[cat.toUpperCase()] || cat,
-      data: points.sort((a, b) => a.date.localeCompare(b.date)),
+    const series: PriceSeries[] = Object.keys(categoryMap).map((mc) => ({
+      name: upperLabelMap[mc] || mc,
+      data: categoryMap[mc].sort((a, b) => a.date.localeCompare(b.date)),
       unit: 'ARS/kg'
     }))
 
     if (series.length === 0) return null
-    return buildMultiLineChart(series, 'MAG 日度品类价格汇总', {
+    return buildMultiLineChart(series, '日度品类价格汇总', {
       frequency: '日度',
       source: 'MAG',
       unit: 'ARS/kg'
@@ -984,6 +1017,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     c3ViewMode,
     c3SelectedSeries,
     c3AvailableSeries,
+    consignatarioMode,
     c1Option,
     b8bCattlePriceOption,
     cattlePriceOption,

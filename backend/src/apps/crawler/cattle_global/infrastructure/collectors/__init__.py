@@ -3,7 +3,7 @@
 每个采集器继承 BaseCollector，封装数据源特定的采集逻辑。
 统一接口：collect(**kwargs) → FetchResult。
 
-包含 43 个数据源采集器。
+包含 44 个数据源采集器（含 uk）。
 """
 
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.agridata_collector import AgridataCollector
@@ -64,6 +64,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_we
     PastureWeatherCollector,
 )
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.south_africa_collector import SouthAfricaCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.uk_collector import UKCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.uruguay_collector import UruguayCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.us_drought_collector import (
     USDroughtCollector,
@@ -86,6 +87,7 @@ COLLECTOR_REGISTRY: dict[str, type] = {
     "europe": EuropeCollector,
     "new_zealand": NewZealandCollector,
     "uruguay": UruguayCollector,
+    "uk": UKCollector,
     "climate": ClimateCollector,
     "comtrade": ComtradeCollector,
     "fao": FAOCollector,
@@ -161,6 +163,7 @@ __all__ = [
     "PastureWeatherCollector",
     "SouthAfricaCollector",
     "UruguayCollector",
+    "UKCollector",
     "USDroughtCollector",
     "USACollector",
     "WasdeCollector",

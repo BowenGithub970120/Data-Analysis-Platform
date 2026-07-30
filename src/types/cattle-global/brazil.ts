@@ -44,9 +44,11 @@ export interface BrazilAggregatedData {
   // ── 上游：国际基准与贸易 ──
   faoPriceUsd: PriceSeries[]
   faoPricePpi: PriceSeries[]
-  comtradeBeefExport: PriceSeries[]
-  comtradeBeefImport: PriceSeries[]
+  /** Comtrade 巴西牛肉相关品类进出口金额（出口+进口合并，不区分流向，series 名只用品类名） */
+  comtradeBeefCategory: PriceSeries[]
   comtradeBeefNetTrade: PriceSeries[]
+  /** Comtrade 巴西品类数据缺失/过旧时的空态提示（正常为 null） */
+  comtradeDataNote?: string | null
   // ── SECEX 月度贸易数据 ──
   /** SECEX 按 HS6 分类的月度出口额 */
   secexExport: PriceSeries[]

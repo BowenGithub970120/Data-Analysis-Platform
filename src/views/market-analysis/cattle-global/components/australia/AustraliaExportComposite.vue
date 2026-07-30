@@ -51,7 +51,7 @@
       <!-- ABS 数据：出口价格指数（1989-至今，季度） -->
       <ChartTableCard
         v-if="exportPriceIdxOption"
-        title="出口价格指数（ABS, 1989-至今）"
+        title="出口价格指数（1989-至今）"
         :option="exportPriceIdxOption"
         :meta="EXPORT_PRICE_IDX_META"
         height="400px"
@@ -63,7 +63,7 @@
       <!-- MLA 部分：US 进口流向价格 -->
       <ChartTableCard
         v-if="usImportOption"
-        title="MLA 美国进口流向价格"
+        title="美国进口流向价格"
         :option="usImportOption"
         :meta="US_IMPORT_META"
         height="360px"
@@ -92,6 +92,11 @@
     buildStackedBarChart
   } from '@/utils/cattle-global/echarts-builder'
   import type { AusPriceIdxItem, PriceSeries, PricePoint } from '@/types/cattle-global'
+  import {
+    MLA_US_IMPORT_LABELS,
+    ABS_PRICE_IDX_LABELS,
+    COMTRADE_PARTNER_EN_LABELS
+  } from '@/utils/cattle-global/australia-labels'
 
   const COUNTRY_NAME_MAP: Record<string, string> = {
     ALEMANIA: '德国',
@@ -134,7 +139,7 @@
     URUGUAY: '乌拉圭',
     VIETNAM: '越南'
   }
-  const tCountry = (n: string) => COUNTRY_NAME_MAP[n] || n
+  const tCountry = (n: string) => COUNTRY_NAME_MAP[n] || COMTRADE_PARTNER_EN_LABELS[n] || n
 
   const AUS_META = { frequency: '年度', source: 'UN Comtrade', unit: 'USD' }
   const EXPORT_PRICE_IDX_META = { frequency: '季度', source: 'ABS', unit: '指数' }
@@ -202,11 +207,11 @@
       seriesMap.get(idx)!.push({ date: String(r.date), value: Number(r.value) || 0 })
     }
     const series: PriceSeries[] = [...seriesMap.entries()].map(([name, data]) => ({
-      name,
+      name: ABS_PRICE_IDX_LABELS[name] || name,
       data: data.sort((a, b) => a.date.localeCompare(b.date)),
       unit: '指数'
     }))
-    return buildMultiLineChart(series, '出口价格指数（ABS）', EXPORT_PRICE_IDX_META)
+    return buildMultiLineChart(series, '出口价格指数', EXPORT_PRICE_IDX_META)
   })
 
   // ── MLA 数据 ──
@@ -217,8 +222,12 @@
     const series = mlaData.value?.usImportSeries
     if (!series?.length) return null
     return buildMultiLineChart(
-      series.map((s) => ({ name: s.name, data: s.data, unit: s.unit })),
-      'MLA 美国进口流向价格'
+      series.map((s) => ({
+        name: MLA_US_IMPORT_LABELS[s.name] || s.name,
+        data: s.data,
+        unit: s.unit
+      })),
+      '美国进口流向价格'
     )
   })
 

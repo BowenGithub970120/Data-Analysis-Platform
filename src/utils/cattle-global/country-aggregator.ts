@@ -265,6 +265,7 @@ export async function aggregateCountryData(
         'date'
       ),
       calendarHeatmapMeta: meta.price,
+      pricesMeta: meta.price,
       prices:
         countryId === 'europe' || countryId === 'new_zealand'
           ? null

@@ -78,23 +78,40 @@
     return categoryData.value.length > 0
   })
 
-  /** 存栏类别中文映射 */
+  /** 存栏类别中文映射（键匹配 nass_cattle_data.class_desc 实际值） */
   const CATEGORY_CN: Record<string, string> = {
     'ALL CLASSES': '全部牛只',
     COWS: '母牛',
+    'COWS, BEEF': '肉用母牛',
+    'COWS, MILK': '奶用母牛',
+    'HEIFERS, GE 500 LBS': '后备母牛(500磅+)',
+    'HEIFERS, GE 500 LBS, BEEF REPLACEMENT': '肉用后备母牛(500磅+)',
+    'HEIFERS, GE 500 LBS, MILK REPLACEMENT': '奶用后备母牛(500磅+)',
+    'HEIFERS, GE 500 LBS, (EXCL REPLACEMENT)': '后备母牛(500磅+,非替代)',
+    'HEIFERS & HEIFER CALVES': '后备母牛及犊牛',
+    'STEERS, GE 500 LBS': '阉牛(500磅+)',
+    'STEERS & STEER CALVES': '阉牛及犊牛',
+    'BULLS, GE 500 LBS': '公牛(500磅+)',
+    'BULLS & STEERS, INCL BULL & STEER CALVES, GE 1 YEAR': '公牛与阉牛(含犊牛,1岁以上)',
+    CALVES: '犊牛',
+    'CALVES, LT 1 YEAR': '犊牛(不足1岁)',
+    'CALVES & OTHER HEIFERS & STEERS': '犊牛与其他后备母牛及阉牛',
+    'INCL CALVES': '含犊牛',
+    'INCL CALVES, (EXCL MILK COWS)': '含犊牛(不含奶用母牛)',
+    '(EXCL COWS)': '不含母牛',
+    // 兼容旧格式
     'COWS BEEF': '肉用母牛',
     'COWS MILK': '奶用母牛',
-    HEIFERS: '后备母牛',
-    STEERS: '阉牛',
-    CALVES: '犊牛',
-    BULLS: '公牛',
     'BEEF COWS': '肉用母牛',
     'MILK COWS': '奶用母牛',
     'ALL HEIFERS': '全部后备母牛',
     'STEERS 500+': '阉牛(500磅+)',
     'BULLS 500+': '公牛(500磅+)',
     'CALVES <500': '犊牛(<500磅)',
-    'CATTLE ON FEED': '育肥牛'
+    'CATTLE ON FEED': '育肥牛',
+    HEIFERS: '后备母牛',
+    STEERS: '阉牛',
+    BULLS: '公牛'
   }
 
   function translateCategory(cat: string): string {
@@ -117,7 +134,7 @@
         trigger: 'axis',
         formatter: (params: any) => {
           const p = Array.isArray(params) ? params[0] : params
-          return `<div style="font-weight:bold;margin-bottom:4px">${p.axisValue}</div>
+          return `<div style="font-weight:bold;margin-bottom:4px">${p.axisValue.slice(0, 4)}年</div>
                   <div>${p.marker} 存栏量: <strong>${p.value?.toFixed(2)} 百万头</strong></div>`
         }
       },
@@ -126,7 +143,10 @@
         : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
-        data: dates
+        data: dates,
+        axisLabel: {
+          formatter: (value: string) => value.slice(0, 4)
+        }
       },
       yAxis: {
         type: 'value',
@@ -201,7 +221,7 @@
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
-          let html = `<div style="font-weight:bold;margin-bottom:4px">${items[0].axisValue}</div>`
+          let html = `<div style="font-weight:bold;margin-bottom:4px">${items[0].axisValue.slice(0, 4)}年</div>`
           let total = 0
           for (const p of items) {
             const v = p.value ?? 0
@@ -222,7 +242,10 @@
         : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
-        data: allDates
+        data: allDates,
+        axisLabel: {
+          formatter: (value: string) => value.slice(0, 4)
+        }
       },
       yAxis: {
         type: 'value',

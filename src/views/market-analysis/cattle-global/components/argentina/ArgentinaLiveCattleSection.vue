@@ -34,7 +34,7 @@
     <ChartTableCard
       v-if="b8bCattlePriceOption"
       title="分品类活牛价格"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: 'ARS/kg' }"
+      :meta="{ frequency: '年度', source: 'MAGyP', unit: 'ARS/kg' }"
       :option="b8bCattlePriceOption"
       height="380px"
     />
@@ -51,7 +51,7 @@
     <!-- MAG-9: mag_resumen_precios 日度品类价格汇总 -->
     <ChartTableCard
       v-if="resumenPreciosOption"
-      title="MAG 日度品类价格汇总"
+      title="日度品类价格汇总"
       :meta="{ frequency: '日度', source: 'MAG', unit: 'ARS/kg' }"
       :option="resumenPreciosOption"
       height="380px"
@@ -152,9 +152,6 @@
       :option="c5Option"
       height="380px"
     >
-      <template #title-extra>
-        <span class="data-stale-badge">⚠️ 数据源已停更（截至 2025-12）</span>
-      </template>
     </ChartTableCard>
 
     <!-- 7. C6: 国际牛价对比 -->
@@ -165,16 +162,13 @@
       :option="c6Option"
       height="380px"
     >
-      <template #title-extra>
-        <span class="data-stale-badge">⚠️ 数据源已停更（截至 2025-12）</span>
-      </template>
     </ChartTableCard>
 
     <!-- ═══ MAG 专区 ═══ -->
     <!-- MAG-1a: 入场头数 + 总交易额 双轴折线图 -->
     <ChartTableCard
       v-if="mag1aOption"
-      title="MAG 入场头数 + 总交易额"
+      title="入场头数 + 总交易额"
       :meta="{ frequency: '日度', source: 'MAG', unit: '头 / ARS' }"
       :option="mag1aOption"
       height="380px"
@@ -183,7 +177,7 @@
     <!-- MAG-1b: INMAG vs IGMAG 双线折线图 -->
     <ChartTableCard
       v-if="mag1bOption"
-      title="MAG INMAG vs IGMAG 指数"
+      title="INMAG vs IGMAG 指数"
       :meta="{ frequency: '日度', source: 'MAG', unit: '指数' }"
       :option="mag1bOption"
       height="380px"
@@ -192,7 +186,7 @@
     <!-- MAG-2: 6大品类均价柱状图 -->
     <ChartTableCard
       v-if="magCategoriaOption"
-      title="MAG 6大品类均价 (ARS/kg)"
+      title="6大品类均价 (ARS/kg)"
       :meta="{ frequency: '日度', source: 'MAG', unit: 'ARS/kg' }"
       :option="magCategoriaOption"
       height="380px"
@@ -201,7 +195,7 @@
     <!-- MAG-3: 牛只流动堆积柱状图 -->
     <ChartTableCard
       v-if="magMovimientosOption"
-      title="MAG 牛只日度流动"
+      title="牛只日度流动"
       :meta="{ frequency: '日度', source: 'MAG', unit: '头' }"
       :option="magMovimientosOption"
       height="380px"
@@ -210,26 +204,33 @@
     <!-- MAG-4: 省份入场分布饼图 -->
     <ChartTableCard
       v-if="magProvinciaOption"
-      title="MAG 省份入场分布"
+      title="省份入场分布"
       :meta="{ frequency: '日度', source: 'MAG', unit: '头' }"
       :option="magProvinciaOption"
       height="380px"
     />
 
-    <!-- MAG-4b: 按委托商入场（头数占比饼图） -->
+    <!-- MAG-4b: 按委托商入场趋势（堆积时间序列，支持绝对值/占比切换） -->
     <ChartTableCard
       v-if="magConsignatarioOption"
-      title="MAG 按委托商入场分布"
-      :meta="{ frequency: '日度', source: 'MAG', unit: '头' }"
+      :title="consignatarioMode === 'share' ? '按委托商入场分布占比' : '按委托商入场分布'"
+      :meta="{ frequency: '日度', source: 'MAG', unit: consignatarioMode === 'share' ? '%' : '头' }"
       :option="magConsignatarioOption"
       height="420px"
-    />
+    >
+      <template #actions>
+        <el-radio-group v-model="consignatarioMode" size="small">
+          <el-radio-button value="absolute">绝对值</el-radio-button>
+          <el-radio-button value="share">占比</el-radio-button>
+        </el-radio-group>
+      </template>
+    </ChartTableCard>
 
     <!-- ═══ MAG 新增 5 图表 ═══ -->
     <!-- MAG-5: mag_precios_ruca 各品类日均价 -->
     <ChartTableCard
       v-if="magRucaOption"
-      title="MAG RUCA 各品类日均价"
+      title="RUCA 各品类日均价"
       :meta="{ frequency: '日度', source: 'MAG', unit: 'ARS/kg' }"
       :option="magRucaOption"
       height="420px"
@@ -238,7 +239,7 @@
     <!-- MAG-6a: mag_analitico_precios 加权均价 -->
     <ChartTableCard
       v-if="magAnaliticoPriceOption"
-      title="MAG 逐笔加权均价（按 kgs 加权）"
+      title="逐笔加权均价（按 kgs 加权）"
       :meta="{ frequency: '日度', source: 'MAG', unit: 'ARS/kg' }"
       :option="magAnaliticoPriceOption"
       height="420px"
@@ -247,7 +248,7 @@
     <!-- MAG-6b: mag_analitico_precios 日成交量 -->
     <ChartTableCard
       v-if="magAnaliticoVolumeOption"
-      title="MAG 逐笔日成交量（按品类）"
+      title="逐笔日成交量（按品类）"
       :meta="{ frequency: '日度', source: 'MAG', unit: '头' }"
       :option="magAnaliticoVolumeOption"
       height="420px"
@@ -256,7 +257,7 @@
     <!-- MAG-7: mag_arrendamientos 牧场租赁指数 -->
     <ChartTableCard
       v-if="magArrendamientosOption"
-      title="MAG 牧场租赁指数"
+      title="牧场租赁指数"
       :meta="{ frequency: '日度', source: 'MAG', unit: '指数' }"
       :option="magArrendamientosOption"
       height="380px"
@@ -265,7 +266,7 @@
     <!-- MAG-8: mag_novillitos_401 小阉牛日均价 -->
     <ChartTableCard
       v-if="magNovillitos401Option"
-      title="MAG 小阉牛 401-420kg 日均价"
+      title="小阉牛 401-420kg 日均价"
       :meta="{ frequency: '日度', source: 'MAG', unit: 'ARS/kg' }"
       :option="magNovillitos401Option"
       height="380px"
@@ -299,6 +300,7 @@
     c3ViewMode,
     c3SelectedSeries,
     c3AvailableSeries,
+    consignatarioMode,
     c1Option,
     b8bCattlePriceOption,
     cattlePriceOption,

@@ -74,7 +74,11 @@
   import CountryEmptyState from '../empty/CountryEmptyState.vue'
   import { useMidstreamCards } from '../../composables/use-midstream-cards'
   import { buildMultiLineChart, buildStackedBarChart } from '@/utils/cattle-global/echarts-builder'
+  import { MIDSTREAM_LABELS } from '@/utils/cattle-global/midstream-labels'
   import type { EChartsCoreOption } from 'echarts/core'
+
+  /** 翻译 helper —— 6 国品类分解等本地图表标签 */
+  const t = (s: string): string => MIDSTREAM_LABELS[s] || s
 
   const props = defineProps<
     CountrySectionProps & { open: boolean; chainTitle?: string; embedded?: boolean }
@@ -285,7 +289,7 @@
       const catMap = dateMap.get(d)!
       const categories: Record<string, number> = {}
       for (const cat of allCategories) {
-        categories[cat] = Math.round((catMap.get(cat) || 0) / 1000)
+        categories[t(cat)] = Math.round((catMap.get(cat) || 0) / 1000)
       }
       return { date: d, categories }
     })

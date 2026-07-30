@@ -231,6 +231,11 @@ _SOURCE_META: dict[str, dict[str, Any]] = {
         "source_type": DataSourceType.CSV_DOWNLOAD,
         "source_dir": "south_africa",
     },
+    "uk": {
+        "country": "United Kingdom",
+        "source_type": DataSourceType.CSV_DOWNLOAD,
+        "source_dir": "uk",
+    },
     # ━━━ 之前遗漏的采集器（COLLECTOR_REGISTRY 中存在但 _SOURCE_META 缺失）━━━
     "wasde": {
         "country": "United States",

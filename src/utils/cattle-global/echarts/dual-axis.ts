@@ -36,10 +36,17 @@ export function buildDualAxisChart(
 ): EChartsCoreOption {
   const sortedBar = [...barData].sort((a, b) => a.date.localeCompare(b.date))
   const sortedLine = [...lineData].sort((a, b) => a.date.localeCompare(b.date))
-  const isMultiYear = sortedBar.length > 24
   const allDates = Array.from(
     new Set([...sortedBar.map((d) => d.date), ...sortedLine.map((d) => d.date)])
-  )
+  ).sort()
+
+  // 用 Map 按日期查找值，缺失日期填 null，确保柱状和折线按日期正确对齐
+  const barValueMap = new Map(sortedBar.map((d) => [d.date, d.value]))
+  const lineValueMap = new Map(sortedLine.map((d) => [d.date, d.value]))
+  const barValues = allDates.map((d) => barValueMap.get(d) ?? null)
+  const lineValues = allDates.map((d) => lineValueMap.get(d) ?? null)
+
+  const isMultiYear = allDates.length > 24
 
   const barAxisName = barUnit ? `${barName}（${barUnit}）` : barName
   const lineAxisName = lineUnit ? `${lineName}（${lineUnit}）` : lineName
@@ -69,9 +76,9 @@ export function buildDualAxisChart(
     },
     xAxis: {
       type: 'category',
-      data: formatXAxisLabels(sortedBar.map((d) => d.date)),
+      data: formatXAxisLabels(allDates),
       axisLabel: {
-        rotate: sortedBar.length > 30 ? 45 : 0,
+        rotate: allDates.length > 30 ? 45 : 0,
         formatter: climateXAxisFormatter
       }
     },
@@ -93,14 +100,14 @@ export function buildDualAxisChart(
       {
         name: barName,
         type: 'bar',
-        data: sortedBar.map((d) => d.value),
+        data: barValues,
         itemStyle: { color: barColor || cssVar('--art-primary-light', '#93c5fd') }
       },
       {
         name: lineName,
         type: 'line',
         yAxisIndex: 1,
-        data: sortedLine.map((d) => d.value),
+        data: lineValues,
         smooth: true,
         connectNulls: true,
         symbol: 'none',
@@ -130,7 +137,20 @@ export function buildDualAxisLineChart(
 ): EChartsCoreOption {
   const sortedLeft = [...leftData].sort((a, b) => a.date.localeCompare(b.date))
   const sortedRight = [...rightData].sort((a, b) => a.date.localeCompare(b.date))
-  const isMultiYear = sortedLeft.length > 24
+
+  // 创建统一日期轴，确保左右系列按日期正确对齐（而非按索引错位）
+  const allDatesSet = new Set<string>()
+  for (const d of sortedLeft) allDatesSet.add(d.date)
+  for (const d of sortedRight) allDatesSet.add(d.date)
+  const allDates = [...allDatesSet].sort()
+
+  // 用 Map 按日期查找值，缺失日期填 null
+  const leftValueMap = new Map(sortedLeft.map((d) => [d.date, d.value]))
+  const rightValueMap = new Map(sortedRight.map((d) => [d.date, d.value]))
+  const leftValues = allDates.map((d) => leftValueMap.get(d) ?? null)
+  const rightValues = allDates.map((d) => rightValueMap.get(d) ?? null)
+
+  const isMultiYear = allDates.length > 24
 
   const leftAxisName = leftUnit ? `${leftName}（${leftUnit}）` : leftName
   const rightAxisName = rightUnit ? `${rightName}（${rightUnit}）` : rightName
@@ -142,10 +162,7 @@ export function buildDualAxisLineChart(
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
         const rawDate = params[0].axisValue ?? ''
-        const tooltipDate = formatTooltipDate(
-          rawDate,
-          sortedLeft.map((d: any) => d.date)
-        )
+        const tooltipDate = formatTooltipDate(rawDate, allDates)
         const lines = [`<strong>${tooltipDate}</strong>`]
         for (const p of params) {
           if (p.value == null || isNaN(Number(p.value))) continue
@@ -162,9 +179,9 @@ export function buildDualAxisLineChart(
     },
     xAxis: {
       type: 'category',
-      data: sortedLeft.map((d) => d.date),
+      data: allDates,
       axisLabel: {
-        rotate: sortedLeft.length > 30 ? 45 : 0,
+        rotate: allDates.length > 30 ? 45 : 0,
         formatter: makeFrequencyLabelFormatter(meta?.frequency)
       }
     },
@@ -186,7 +203,7 @@ export function buildDualAxisLineChart(
       {
         name: leftName,
         type: 'line',
-        data: sortedLeft.map((d) => d.value),
+        data: leftValues,
         smooth: true,
         connectNulls: true,
         symbol: 'none',
@@ -197,7 +214,7 @@ export function buildDualAxisLineChart(
         name: rightName,
         type: 'line',
         yAxisIndex: 1,
-        data: sortedRight.map((d) => d.value),
+        data: rightValues,
         smooth: true,
         connectNulls: true,
         symbol: 'none',
@@ -208,7 +225,7 @@ export function buildDualAxisLineChart(
     grid: isMultiYear
       ? { ...ZOOM_GRID }
       : { left: 60, right: 60, top: 20, bottom: 60, containLabel: true },
-    ...(isMultiYear ? { dataZoom: createDataZoom(sortedLeft.map((d) => d.date)) } : {})
+    ...(isMultiYear ? { dataZoom: createDataZoom(allDates) } : {})
   }
 }
 

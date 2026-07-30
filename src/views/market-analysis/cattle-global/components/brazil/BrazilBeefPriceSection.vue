@@ -32,7 +32,7 @@
       v-if="beefCattleRatioOption"
       title="牛肉/活牛价比（PR 州）"
       :option="beefCattleRatioOption"
-      :meta="{ frequency: '日度', source: 'IPEA / DERAL', unit: '指数' }"
+      :meta="{ frequency: '月度', source: 'IPEA / DERAL', unit: '指数' }"
       height="360px"
     />
   </ChainSection>
@@ -77,7 +77,7 @@
     if (!d || !d.beefCattleRatio.length || !d.beefCattleRatio[0]?.data.length) return null
     const series = d.beefCattleRatio[0]
     return buildAreaChart(series.data, series.name || 'IPEA 牛肉/活牛价比（PR 州）', undefined, {
-      frequency: series.frequency || '日度',
+      frequency: series.frequency || '月度',
       source: series.source || 'IPEA / DERAL',
       unit: series.unit || '指数'
     })

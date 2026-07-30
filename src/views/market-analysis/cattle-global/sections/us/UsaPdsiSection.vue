@@ -78,6 +78,29 @@
     'NM'
   ]
 
+  /** 美国州名缩写 → 中文映射 */
+  const STATE_CN: Record<string, string> = {
+    TX: '德克萨斯州',
+    KS: '堪萨斯州',
+    NE: '内布拉斯加州',
+    IA: '艾奥瓦州',
+    CO: '科罗拉多州',
+    OK: '俄克拉何马州',
+    SD: '南达科他州',
+    MO: '密苏里州',
+    MT: '蒙大拿州',
+    CA: '加利福尼亚州',
+    ND: '北达科他州',
+    MN: '明尼苏达州',
+    WI: '威斯康星州',
+    WY: '怀俄明州',
+    NM: '新墨西哥州'
+  }
+
+  function translateState(state: string): string {
+    return STATE_CN[state] || state
+  }
+
   /** 美国各州 PDSI 多线折线图 */
   const chartOption = computed<EChartsCoreOption | null>(() => {
     if (!props.data || props.data.length === 0) return null
@@ -116,7 +139,7 @@
       const data = dates.map((d) => dateMap.get(d) ?? null)
 
       const seriesItem: any = {
-        name: state,
+        name: translateState(state),
         type: 'line',
         data,
         smooth: true,
@@ -190,7 +213,7 @@
           if (!Array.isArray(params) || params.length === 0) return ''
           const rawDate = params[0].axisValue
           const parts = (rawDate || '').split('-')
-          const dateLabel = parts.length === 2 ? `${parts[0]}年${parts[1]}月` : rawDate
+          const dateLabel = parts.length >= 2 ? `${parts[0]}年${parts[1]}月` : rawDate
           let html = `<strong>${dateLabel}</strong><br/>`
           // 按 value 降序排列（湿润在上）
           const sorted = [...params].sort(

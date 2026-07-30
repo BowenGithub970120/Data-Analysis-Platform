@@ -30,7 +30,7 @@
       <!-- MLA 部分：US 国内市场 -->
       <ChartTableCard
         v-if="usDomesticOption"
-        title="MLA 美国国内市场"
+        title="美国国内市场"
         :option="usDomesticOption"
         :meta="US_DOMESTIC_META"
         height="360px"
@@ -49,6 +49,7 @@
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
   import AustraliaGlobalCattleSection from './AustraliaGlobalCattleSection.vue'
   import { buildMultiLineChart } from '@/utils/cattle-global/echarts-builder'
+  import { MLA_US_DOMESTIC_LABELS } from '@/utils/cattle-global/australia-labels'
 
   const MULTILINE_LABEL_MAP: Record<string, string> = {
     'Boi Gordo CEPEA/ESALQ': '育肥牛 CEPEA/ESALQ',
@@ -131,8 +132,12 @@
     const series = mlaData.value?.usDomesticSeries
     if (!series?.length) return null
     return buildMultiLineChart(
-      series.map((s) => ({ name: s.name, data: s.data, unit: s.unit })),
-      'MLA 美国国内市场'
+      series.map((s) => ({
+        name: MLA_US_DOMESTIC_LABELS[s.name] || s.name,
+        data: s.data,
+        unit: s.unit
+      })),
+      '美国国内市场'
     )
   })
 

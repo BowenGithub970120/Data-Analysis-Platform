@@ -66,6 +66,82 @@
   import { formatTooltipDate, formatXAxisDate } from '@/utils/cattle-global/date-format'
   import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
 
+  /** 牛只类别英文 → 中文映射 */
+  const CATTLE_TYPE_CN: Record<string, string> = {
+    Steers: '阉牛',
+    Heifers: '母犊牛',
+    Cows: '母牛',
+    Bulls: '公牛',
+    'Total Cattle': '总计',
+    Calves: '犊牛',
+    'Beef Cows': '肉用母牛',
+    'Dairy Cows': '奶用母牛',
+    Unknown: '未知'
+  }
+
+  function translateCattleType(ct: string): string {
+    return CATTLE_TYPE_CN[ct] || ct
+  }
+
+  /** 美国州名缩写 → 中文映射 */
+  const STATE_CN: Record<string, string> = {
+    TX: '德克萨斯州',
+    KS: '堪萨斯州',
+    NE: '内布拉斯加州',
+    IA: '艾奥瓦州',
+    CO: '科罗拉多州',
+    OK: '俄克拉何马州',
+    SD: '南达科他州',
+    MO: '密苏里州',
+    MT: '蒙大拿州',
+    CA: '加利福尼亚州',
+    ND: '北达科他州',
+    MN: '明尼苏达州',
+    WI: '威斯康星州',
+    WY: '怀俄明州',
+    NM: '新墨西哥州',
+    ID: '爱达荷州',
+    OR: '俄勒冈州',
+    WA: '华盛顿州',
+    AR: '阿肯色州',
+    KY: '肯塔基州',
+    TN: '田纳西州',
+    VA: '弗吉尼亚州',
+    PA: '宾夕法尼亚州',
+    NY: '纽约州',
+    OH: '俄亥俄州',
+    MI: '密歇根州',
+    IL: '伊利诺伊州',
+    IN: '印第安纳州',
+    GA: '佐治亚州',
+    FL: '佛罗里达州',
+    AL: '亚拉巴马州',
+    MS: '密西西比州',
+    LA: '路易斯安那州',
+    NC: '北卡罗来纳州',
+    SC: '南卡罗来纳州',
+    WV: '西弗吉尼亚州',
+    MD: '马里兰州',
+    DE: '特拉华州',
+    NJ: '新泽西州',
+    CT: '康涅狄格州',
+    MA: '马萨诸塞州',
+    VT: '佛蒙特州',
+    NH: '新罕布什尔州',
+    ME: '缅因州',
+    RI: '罗得岛州',
+    AZ: '亚利桑那州',
+    UT: '犹他州',
+    NV: '内华达州',
+    AK: '阿拉斯加州',
+    HI: '夏威夷州',
+    DC: '哥伦比亚特区'
+  }
+
+  function translateState(state: string): string {
+    return STATE_CN[state] || state
+  }
+
   defineOptions({ name: 'DailySummarySection' })
 
   /** 图表内部使用的长表行结构（从后端 DailySummaryItem 宽表展开） */
@@ -198,7 +274,7 @@
           const ri = p.data[1]
           const val = p.data[2]
           const dateLabel = dates[di] || ''
-          const regionLabel = regions[ri] || ''
+          const regionLabel = translateState(regions[ri] || '')
           return `<div style="font-weight:bold;margin-bottom:4px">${dateLabel}</div>
                   <div>${regionLabel}: <strong>$${Number(val).toFixed(2)}</strong></div>`
         }
@@ -214,7 +290,7 @@
       },
       yAxis: {
         type: 'category',
-        data: regions
+        data: regions.map((r) => translateState(r))
       },
       visualMap: {
         min: minVal,
@@ -275,7 +351,7 @@
     const series = categories.map((cat, idx) => {
       const data = dates.map((d) => cellMap.get(`${d}||${cat}`) ?? 0)
       return {
-        name: cat,
+        name: translateCattleType(cat),
         type: 'bar' as const,
         data,
         stack: 'total',
@@ -368,7 +444,7 @@
     const series = categories.map((cat, idx) => {
       const data = dates.map((d) => cellMap.get(`${d}||${cat}`) ?? null)
       return {
-        name: cat,
+        name: translateCattleType(cat),
         type: 'line' as const,
         data,
         smooth: true,

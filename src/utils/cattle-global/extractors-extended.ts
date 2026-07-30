@@ -20,26 +20,38 @@ import { tbl, num, sortByDate, normDate } from './helpers'
 // 严格原则：每张图严格用本国本地表，无则返回 [] / null，绝不混用跨源兜底
 // ═══════════════════════════════════════════════════════════════════════════
 
-/** 16. 屠宰按牛只类型（乌拉圭: Novillos/... · 澳大利亚: Cattle/Calves/Bulls/Cows/Heifers）*/
+/** 16. 屠宰按牛只类型（乌拉圭: Novillos/Vacas/Terneros/Toros/Vaquillonas · 澳大利亚: Cattle/Calves/Bulls/Cows/Heifers）
+ *
+ * 修复（2026-07-30）：原版用 inac_faena_edad 表，但该表 categoria 列只有 "Novillos"（实际是 Novillos 按牙龄细分）。
+ * 改用 inac_monthly_slaughter_serie_faena 表，该表有 novillos/vaquillona/vacas/terneros/toros 5列，
+ * 按月聚合所有屠宰场得到全国月度5类牛屠宰量。
+ */
 export function extractSlaughterByAge(
   countryId: import('@/types/cattle-global').CountryId,
   tables: Record<string, any[]>
 ): import('@/types/cattle-global').SlaughterByAgeItem[] {
   const out: import('@/types/cattle-global').SlaughterByAgeItem[] = []
   if (countryId === 'uruguay') {
-    // 全 5 类（Novillos/Vacas/Terneros/Toros/Vaquillonas）—— 不是仅 Novillos
-    const t = tbl(tables, 'inac_faena_edad')
+    // inac_monthly_slaughter_serie_faena: 按屠宰场×月，含5列牛种
+    // 按月聚合所有屠宰场得到全国月度5类牛屠宰量
+    const t = tbl(tables, 'inac_monthly_slaughter_serie_faena')
+    const byMonth: Record<string, Record<string, number>> = {}
     for (const r of t) {
-      const cat = r.categoria
-      if (!cat) continue
-      const yr = num(r.year)
-      const mo = num(r.month)
-      if (!yr || !mo) continue
-      out.push({
-        date: normDate(`${yr}-${String(mo).padStart(2, '0')}`),
-        category: String(cat),
-        head: num(r.subtotal)
-      })
+      const yr = String(r.year || '').replace('.0', '')
+      const mo = String(r.month || '').replace('.0', '')
+      if (!yr.match(/^\d{4}$/) || !mo.match(/^\d{1,2}$/)) continue
+      const dk = normDate(`${yr}-${mo.padStart(2, '0')}`)
+      if (!byMonth[dk]) byMonth[dk] = {}
+      byMonth[dk]['Novillos'] = (byMonth[dk]['Novillos'] || 0) + num(r.novillos)
+      byMonth[dk]['Vacas'] = (byMonth[dk]['Vacas'] || 0) + num(r.vacas)
+      byMonth[dk]['Vaquillonas'] = (byMonth[dk]['Vaquillonas'] || 0) + num(r.vaquillona)
+      byMonth[dk]['Terneros'] = (byMonth[dk]['Terneros'] || 0) + num(r.terneros)
+      byMonth[dk]['Toros'] = (byMonth[dk]['Toros'] || 0) + num(r.toros)
+    }
+    for (const [date, cats] of Object.entries(byMonth)) {
+      for (const [category, head] of Object.entries(cats)) {
+        if (head > 0) out.push({ date, category, head })
+      }
     }
   } else if (countryId === 'australia') {
     // aus_slaughter_v2 4 牛类 × state='Australia'（不要猪/羊/鸡）
@@ -208,11 +220,16 @@ export function extractExportEvolucion(
     const yr = num(r.ano)
     const mo = num(r.mes)
     if (!yr || !mo) continue
+    const bovinos = num(r.bovinos_usd_mil)
+    const ovinos = num(r.ovinos_usd_mil)
+    const otros = num(r.otros_usd_mil)
+    // 跳过三类全为 0 的未来占位月份
+    if (!bovinos && !ovinos && !otros) continue
     out.push({
       date: normDate(`${yr}-${String(mo).padStart(2, '0')}`),
-      bovinos: num(r.bovinos_usd_mil),
-      ovinos: num(r.ovinos_usd_mil),
-      otros: num(r.otros_usd_mil),
+      bovinos,
+      ovinos,
+      otros,
       total: num(r.total_usd_mil)
     })
   }
@@ -463,8 +480,20 @@ export function extractMeatStats(
   tables: Record<string, any[]>
 ): import('@/types/cattle-global').MeatStatSeries[] {
   if (countryId !== 'usa') return []
+  // 提取牛肉相关指标：冷库库存 + 平均活重/胴体重
+  // 仅取月度数据（timeperiod_id 1-12），排除季度/年度汇总
   const t = tbl(tables, 'usda_meat_stats').filter(
-    (r) => r.commodity_desc === 'Beef' && r.attribute_desc === 'Cold storage'
+    (r) =>
+      Number(r.timeperiod_id) >= 1 &&
+      Number(r.timeperiod_id) <= 12 &&
+      ((r.commodity_desc === 'Beef' && r.attribute_desc === 'Cold storage') ||
+        ((r.commodity_desc === 'Cattle' ||
+          r.commodity_desc === 'Steers' ||
+          r.commodity_desc === 'Heifers' ||
+          r.commodity_desc === 'Bulls and stags' ||
+          r.commodity_desc === 'Cows' ||
+          r.commodity_desc === 'Calves') &&
+          (r.attribute_desc.includes('weight') || r.attribute_desc.includes('Weight'))))
   )
   const byKey = new Map<string, { date: string; value: number }[]>()
   for (const r of t) {
@@ -485,7 +514,7 @@ export function extractMeatStats(
       })
     }
   }
-  return series.slice(0, 4)
+  return series.slice(0, 8)
 }
 
 /** 30. USA 育肥成本（usda_cattle_feeding 切 'Prices:' 开头 attribute）*/
@@ -929,38 +958,31 @@ export function extractAnnualSlaughterByDept(
   return out.sort((a, b) => a.date.localeCompare(b.date))
 }
 
-/** 44b. URU 年度屠宰按省份 pivot（inac_annual_slaughter_tabla_din_mica_1）*/
+/** 44b. URU 年度屠宰按省份（3 表合一 1991-至今，按年份×省份堆叠）
+ *
+ * 修复（2026-07-30）：原版用 inac_annual_slaughter_tabla_din_mica_1 透视表，
+ * 但该表只有 1991-2000 年数据。改用 3 表合一（与 extractAnnualSlaughterByDept 同源），
+ * 覆盖 1991-至今完整年份范围，按年份×省份聚合为 ProductionStackItem 格式。
+ */
 export function extractSlaughterByDeptPivot(
   countryId: import('@/types/cattle-global').CountryId,
   tables: Record<string, any[]>
 ): import('@/types/cattle-global').ProductionStackItem[] {
   if (countryId !== 'uruguay') return []
-  const t = tbl(tables, 'inac_annual_slaughter_tabla_din_mica_1')
-  // 跳过 header rows（id <= 6），row 7 是列头
-  const dataRows = t.filter((r) => {
-    const col = String(r.col || '')
-    return col !== 'Depto' && col !== 'Total general' && col !== ''
-  })
-  if (!dataRows.length) return []
-  // 从 row 7 读取年份列头
-  const headerRow = t.find((r) => String(r.col || '') === 'Depto')
-  if (!headerRow) return []
-  const years: string[] = []
-  for (let i = 1; i <= 24; i++) {
-    const yr = String(headerRow[`col_${i}`] || '').replace('.0', '')
-    if (yr.match(/^\d{4}$/)) years.push(yr)
-  }
-  // 按年份构建堆叠数据
   const byYear = new Map<string, Record<string, number>>()
-  for (const row of dataRows) {
-    const dept = String(row.col || '').trim()
-    if (!dept) continue
-    for (let i = 1; i <= years.length; i++) {
-      const yr = years[i - 1]
-      const val = num(row[`col_${i}`])
-      if (!val) continue
+  for (const tname of [
+    'inac_annual_slaughter_faenaxdpto_1991_al_2000',
+    'inac_annual_slaughter_faenaxdpto_2001',
+    'inac_annual_slaughter_faenaxdpto_2002_en_adelante'
+  ]) {
+    const t = tbl(tables, tname)
+    for (const r of t) {
+      const yr = String(r.year || '').replace('.0', '')
+      if (!yr.match(/^\d{4}$/)) continue
+      const dept = String(r.department || '').trim()
+      if (!dept || dept === 'Total general') continue
       if (!byYear.has(yr)) byYear.set(yr, {})
-      byYear.get(yr)![dept] = (byYear.get(yr)![dept] || 0) + val
+      byYear.get(yr)![dept] = (byYear.get(yr)![dept] || 0) + num(r.head_count)
     }
   }
   const out: import('@/types/cattle-global').ProductionStackItem[] = []

@@ -5,6 +5,7 @@
  */
 
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
+import type { EChartsCoreOption } from 'echarts/core'
 import type { CountryAggregatedData, CountryId } from '@/types/cattle-global'
 import {
   buildDualAxisChart,
@@ -12,6 +13,17 @@ import {
   buildMultiLineChart,
   buildStackedBarChart
 } from '@/utils/cattle-global/echarts-builder'
+import {
+  cssVar,
+  formatAxisValue,
+  formatTooltipValue,
+  formatTooltipDate,
+  injectEmphasis,
+  PALETTE,
+  buildTitle,
+  ZOOM_GRID,
+  createDataZoom
+} from '@/utils/cattle-global/echarts/common'
 import { type MidstreamCard, t, M, groupBy, groupStack } from './use-midstream-shared'
 
 export function useSlaughterCards(
@@ -65,7 +77,7 @@ export function useSlaughterCards(
       k: 'u1',
       has: c('slaughterByAge'),
       t: '屠宰按牛只类型（育肥阉牛/母牛/犊牛/公牛/育成母牛）',
-      m: M.UY,
+      m: countryId === 'australia' ? { frequency: '季度', source: 'ABS', unit: '头' } : M.UY,
       h: '360px',
       o: computed(() => {
         const m = groupBy(
@@ -126,7 +138,7 @@ export function useSlaughterCards(
       })
     })
 
-    // u6: 屠宰按重量（活重 + 胴体重 + 出肉率）
+    // u6: 屠宰按重量（活重 + 胴体重 + 出肉率）—— 双Y轴：左轴重量(kg)，右轴出肉率(%)
     o.push({
       k: 'u6',
       has: c('pesoEspecie'),
@@ -136,14 +148,94 @@ export function useSlaughterCards(
       o: computed(() => {
         const data = d.extended.pesoEspecie
         if (!data.length) return {}
-        const series = [
-          {
-            name: '活重 (kg)',
-            data: data.map((r) => ({ date: r.date, value: r.kgPie })).filter((p) => p.value > 0),
-            unit: 'kg'
-          }
-        ]
-        return buildMultiLineChart(series, '屠宰按重量（活重 kg）')
+        const sorted = [...data].sort((a, b) => a.date.localeCompare(b.date))
+        const allDates = sorted.map((r) => r.date)
+        const isMultiYear = allDates.length > 24
+        return {
+          title: buildTitle('屠宰按重量（活重 + 胴体重 + 出肉率）', M.UYW),
+          tooltip: {
+            trigger: 'axis',
+            axisPointer: { type: 'cross' },
+            formatter: (params: any) => {
+              if (!Array.isArray(params) || !params.length) return ''
+              const rawDate = params[0].axisValue ?? ''
+              const tooltipDate = formatTooltipDate(rawDate, allDates)
+              const lines = [`<strong>${tooltipDate}</strong>`]
+              for (const p of params) {
+                if (p.value == null || isNaN(Number(p.value))) continue
+                const unit = p.seriesName === '出肉率' ? '%' : 'kg'
+                lines.push(
+                  `${p.marker} ${p.seriesName}: <strong>${formatTooltipValue(p.value)} ${unit}</strong>`
+                )
+              }
+              return lines.join('<br/>')
+            }
+          },
+          legend: {
+            data: ['活重', '胴体重', '出肉率'],
+            bottom: 0,
+            type: 'scroll',
+            textStyle: { fontSize: 11, color: cssVar('--el-text-color-primary', '#303133') }
+          },
+          xAxis: {
+            type: 'category',
+            data: allDates,
+            axisLabel: { rotate: allDates.length > 30 ? 45 : 0 }
+          },
+          yAxis: [
+            {
+              type: 'value',
+              name: '重量（kg）',
+              alignTicks: true,
+              axisLabel: { formatter: (v: number) => formatAxisValue(v) }
+            },
+            {
+              type: 'value',
+              name: '出肉率（%）',
+              alignTicks: true,
+              axisLabel: { formatter: (v: number) => `${v}%` }
+            }
+          ],
+          series: injectEmphasis([
+            {
+              name: '活重',
+              type: 'line',
+              yAxisIndex: 0,
+              data: sorted.map((r) => r.kgPie || null),
+              smooth: true,
+              connectNulls: true,
+              symbol: 'none',
+              lineStyle: { width: 2, color: PALETTE[0] },
+              itemStyle: { color: PALETTE[0] }
+            },
+            {
+              name: '胴体重',
+              type: 'line',
+              yAxisIndex: 0,
+              data: sorted.map((r) => r.kg4ta || null),
+              smooth: true,
+              connectNulls: true,
+              symbol: 'none',
+              lineStyle: { width: 2, color: PALETTE[1] },
+              itemStyle: { color: PALETTE[1] }
+            },
+            {
+              name: '出肉率',
+              type: 'line',
+              yAxisIndex: 1,
+              data: sorted.map((r) => r.yield || null),
+              smooth: true,
+              connectNulls: true,
+              symbol: 'none',
+              lineStyle: { width: 2, color: cssVar('--art-error', '#ef4444') },
+              itemStyle: { color: cssVar('--art-error', '#ef4444') }
+            }
+          ]),
+          grid: isMultiYear
+            ? { ...ZOOM_GRID }
+            : { left: 60, right: 60, top: 20, bottom: 60, containLabel: true },
+          ...(isMultiYear ? { dataZoom: createDataZoom(allDates) } : {})
+        } as EChartsCoreOption
       })
     })
 
@@ -218,7 +310,7 @@ export function useSlaughterCards(
       k: 'u11',
       has: c('annualSlaughterByDept'),
       t: '活牛年度屠宰按部门（19 省 Top10）',
-      m: M.UY,
+      m: M.UY_ANNUAL,
       h: '360px',
       o: computed(() => {
         const dep: Record<string, number> = {}
@@ -235,19 +327,28 @@ export function useSlaughterCards(
           m[r.date][t(r.department)] = (m[r.date][t(r.department)] || 0) + r.head
         }
         return buildStackedBarChart(
-          Object.entries(m).map(([date, cats]) => ({ date, categories: cats }))
+          Object.entries(m).map(([date, cats]) => ({ date, categories: cats })),
+          M.UY_ANNUAL
         )
       })
     })
 
-    // u12: 年度屠宰按省份 pivot（inac_annual_slaughter_tabla_din_mica_1）
+    // u12: 年度屠宰按省份（3表合一，1991-至今，按年份×省份堆叠）
     o.push({
       k: 'u12',
       has: c('slaughterByDeptPivot'),
       t: '年度屠宰按省份分布（牛）',
-      m: M.UY,
+      m: M.UY_ANNUAL,
       h: '360px',
-      o: computed(() => buildStackedBarChart(d.extended.slaughterByDeptPivot, M.UY))
+      o: computed(() =>
+        buildStackedBarChart(
+          d.extended.slaughterByDeptPivot.map((r) => ({
+            date: r.date,
+            categories: Object.fromEntries(Object.entries(r.categories).map(([k, v]) => [t(k), v]))
+          })),
+          M.UY_ANNUAL
+        )
+      )
     })
 
     // a8: USA 屠宰按年
@@ -327,7 +428,7 @@ export function useSlaughterCards(
       k: 'au4',
       has: c('slaughterByAge') && d.extended.slaughterByAge.length > 0 && countryId === 'australia',
       t: 'AUS 屠宰按牛只类型',
-      m: M.AUSM,
+      m: { frequency: '季度', source: 'ABS', unit: '头' },
       h: '360px',
       o: computed(() => {
         const m = groupBy(
@@ -346,7 +447,7 @@ export function useSlaughterCards(
       k: 'au5',
       has: (d.midstream.inventoryByCountry?.length ?? 0) > 0 && countryId === 'australia',
       t: '澳大利亚屠宰按州（不含犊牛）',
-      m: M.AUSM,
+      m: { frequency: '季度', source: 'ABS', unit: '头' },
       h: '400px',
       o: computed(() => {
         const m: Record<string, Record<string, number>> = {}
@@ -357,7 +458,7 @@ export function useSlaughterCards(
         }
         return buildStackedBarChart(
           Object.entries(m).map(([date, cats]) => ({ date, categories: cats })),
-          { frequency: '月度', source: 'MLA', unit: '头' }
+          { frequency: '季度', source: 'ABS', unit: '头' }
         )
       })
     })

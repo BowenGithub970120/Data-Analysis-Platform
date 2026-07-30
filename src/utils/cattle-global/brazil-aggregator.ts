@@ -934,32 +934,36 @@ export async function aggregateBrazilData(
     ctByCatYear.get(key)!.categories[ck] =
       (ctByCatYear.get(key)!.categories[ck] || 0) + num(r.value_usd)
   }
-  // 转 PriceSeries（多类别）— 按 (flow, cat) 分组，series name 只用 cat
-  const ctByCategory = new Map<
-    string,
-    { name: string; flow: string; data: { date: string; value: number }[] }
-  >()
+  // 转 PriceSeries（多类别）— 按品类名聚合（不区分出口/进口流向，合并金额）
+  const ctByCategory = new Map<string, { name: string; data: { date: string; value: number }[] }>()
   for (const entry of ctByCatYear.values()) {
+    // 先按品类名把出口+进口求和，使每个 (年份, 品类) 仅产生一条数据点
+    const yearSumByCat = new Map<string, number>()
     for (const [ck, val] of Object.entries(entry.categories)) {
-      const [flow, cat] = ck.split('::')
-      const mapKey = `${flow}::${cat}`
-      if (!ctByCategory.has(mapKey)) ctByCategory.set(mapKey, { name: cat, flow, data: [] })
-      ctByCategory.get(mapKey)!.data.push({ date: entry.date, value: val })
+      const cat = ck.split('::')[1] // 去掉 flow 前缀，按品类名合并出口+进口
+      yearSumByCat.set(cat, (yearSumByCat.get(cat) || 0) + val)
+    }
+    for (const [cat, sum] of yearSumByCat) {
+      if (!ctByCategory.has(cat)) ctByCategory.set(cat, { name: cat, data: [] })
+      ctByCategory.get(cat)!.data.push({ date: entry.date, value: sum })
     }
   }
-  const comtradeBeefExport: PriceSeries[] = []
-  const comtradeBeefImport: PriceSeries[] = []
+  const comtradeBeefCategory: PriceSeries[] = []
   for (const [, item] of ctByCategory) {
     if (item.data.length < 2) continue
-    const series: PriceSeries = {
-      name: item.name, // 只用品类名，不带 (export)/(import)
+    comtradeBeefCategory.push({
+      name: item.name, // 只用品类名，合并出口+进口，不标 出口/进口
       data: sortByDate(item.data),
       unit: 'USD',
       frequency: '年度',
       source: 'UN Comtrade'
-    }
-    if (item.flow === 'export') comtradeBeefExport.push(series)
-    else if (item.flow === 'import') comtradeBeefImport.push(series)
+    })
+  }
+  let comtradeDataNote: string | null = null
+  if (!comtradeBeefCategory.length) {
+    comtradeDataNote =
+      '巴西 Comtrade 品类数据缺失（仅 2000-2004 或为空），"巴西牛肉相关品类进出口金额"图暂无可显示数据。需后端重跑 Comtrade 爬虫补全 2005+ 年份。'
+    warnings.push(comtradeDataNote)
   }
   // 净出口
   const comtradeBeefNetTrade: PriceSeries[] = []
@@ -1143,7 +1147,7 @@ export async function aggregateBrazilData(
           name: 'IPEA 牛肉/活牛价比（PR 州）',
           data: ratioData,
           unit: '指数',
-          frequency: '日度',
+          frequency: '月度',
           source: 'IPEA / DERAL'
         }
       ]
@@ -1195,11 +1199,7 @@ export async function aggregateBrazilData(
       ...s,
       data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
     })),
-    comtradeBeefExport: comtradeBeefExport.map((s) => ({
-      ...s,
-      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
-    })),
-    comtradeBeefImport: comtradeBeefImport.map((s) => ({
+    comtradeBeefCategory: comtradeBeefCategory.map((s) => ({
       ...s,
       data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
     })),
@@ -1207,6 +1207,7 @@ export async function aggregateBrazilData(
       ...s,
       data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
     })),
+    comtradeDataNote,
     secexExport,
     secexImport,
     secexNetExport,

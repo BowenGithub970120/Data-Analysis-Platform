@@ -11,22 +11,22 @@
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"
   >
-    <!-- 巴西牛肉相关品类进出口金额 堆积面积图（合并出口+进口，支持按钮切换） -->
+    <!-- 巴西牛肉相关品类进出口金额 堆积面积图（出口+进口合并，不区分流向） -->
     <ChartTableCard
       v-if="comtradeBeefCombinedOption"
       title="巴西牛肉相关品类进出口金额"
       :meta="{ frequency: '年度', source: 'UN Comtrade', unit: 'USD' }"
       :option="comtradeBeefCombinedOption"
       height="360px"
-    >
-      <template #actions>
-        <el-radio-group v-model="comtradeFlowFilter" size="small">
-          <el-radio-button value="all">全部</el-radio-button>
-          <el-radio-button value="export">出口</el-radio-button>
-          <el-radio-button value="import">进口</el-radio-button>
-        </el-radio-group>
-      </template>
-    </ChartTableCard>
+    />
+    <el-alert
+      v-else-if="comtradeBeefNote"
+      type="warning"
+      :closable="false"
+      show-icon
+      :title="'巴西牛肉相关品类进出口金额'"
+      :description="comtradeBeefNote"
+    />
 
     <!-- SECEX 月度出口额 vs 进口额 堆积面积图（合并出口+进口） -->
     <ChartTableCard
@@ -143,30 +143,24 @@
   }>()
 
   // ═══════════════════════════════════════════════════
-  // 图3：Comtrade 品类出口+进口合并堆积面积图（支持按钮切换）
+  // 图3：Comtrade 品类进出口金额合并堆积面积图（出口+进口合并，不区分流向）
   // ═══════════════════════════════════════════════════
-  const comtradeFlowFilter = ref<'all' | 'export' | 'import'>('all')
-
   const comtradeBeefCombinedOption = computed(() => {
     const d = props.data
     if (!d) return null
-    const exp = d.comtradeBeefExport || []
-    const imp = d.comtradeBeefImport || []
-    // 按 flow 过滤
-    const filter = comtradeFlowFilter.value
-    const filtered: PriceSeries[] = []
-    if (filter === 'all' || filter === 'export') {
-      filtered.push(...exp.map((s) => ({ ...s, name: `${s.name}-出口` })))
-    }
-    if (filter === 'all' || filter === 'import') {
-      filtered.push(...imp.map((s) => ({ ...s, name: `${s.name}-进口` })))
-    }
-    if (!filtered.length) return null
-    return buildStackedLineChart(filtered, '', {
+    const series = d.comtradeBeefCategory || []
+    if (!series.length) return null
+    return buildStackedLineChart(series, '', {
       frequency: '年度',
       source: 'UN Comtrade',
       unit: 'USD'
     })
+  })
+
+  // 空态提示：Comtrade 品类数据缺失时显示（数据层回归，需重跑爬虫）
+  const comtradeBeefNote = computed(() => {
+    const d = props.data
+    return d?.comtradeDataNote ?? null
   })
 
   // ═══════════════════════════════════════════════════

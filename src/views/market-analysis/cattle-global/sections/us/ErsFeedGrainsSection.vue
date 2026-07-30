@@ -32,7 +32,7 @@
         unit: '百万蒲式耳'
       }"
       :option="chartOption"
-      height="380px"
+      height="420px"
       :hide-interpretation="true"
     />
   </div>

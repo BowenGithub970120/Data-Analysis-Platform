@@ -13,6 +13,7 @@ import { resolveFaoItemName } from '@/utils/cattle-global/fao-item-dict'
 import { resolveComtradeItemName } from '@/utils/cattle-global/comtrade-item-dict'
 import { filterByDateRange, filterRecordByDateRange } from './date-filter'
 import { normDate } from './helpers'
+import { resolveMagCategoryLabel } from './argentina-labels'
 
 // ── 类型 ──
 
@@ -71,6 +72,7 @@ export interface ArgentinaDashboardData {
   // MAG data
   cattlePriceData: Record<string, number[]>
   magCategoriaData: Record<string, number[]>
+  magCategoriaRows: TableRow[] // mag_precios_categoria: 原始行（含 fecha/categoría/precios_promedio，用于日度时间序列）
   magMovimientosData: Record<string, number[]>
   magTotalesCabezasData: Record<string, number[]>
   magIgmagData: Record<string, number[]>
@@ -274,6 +276,7 @@ export async function loadArgentinaDataViaAggregator(
     intlPriceData: {},
     cattlePriceData: {},
     magCategoriaData: {},
+    magCategoriaRows: [],
     magMovimientosData: {},
     magTotalesCabezasData: {},
     magIgmagData: {},
@@ -344,7 +347,10 @@ export async function loadArgentinaDataViaAggregator(
   if (cattlePriceRows?.length) data.cattlePriceData = rowsToRecord(cattlePriceRows, 'period')
 
   const magCategoriaRows = allTables['mag_precios_categoria']
-  if (magCategoriaRows?.length) data.magCategoriaData = rowsToRecord(magCategoriaRows, 'fecha')
+  if (magCategoriaRows?.length) {
+    data.magCategoriaData = rowsToRecord(magCategoriaRows, 'fecha')
+    data.magCategoriaRows = magCategoriaRows
+  }
 
   const magMovRows = allTables['mag_movimientos']
   if (magMovRows?.length) data.magMovimientosData = rowsToRecord(magMovRows, 'fecha')
@@ -507,6 +513,13 @@ export async function loadArgentinaDataViaAggregator(
     dateEnd,
     'fecha'
   )
+  data.magCategoriaRows = data.magCategoriaRows.filter((r) => {
+    const d = String(r.fecha || '')
+    if (!d) return true
+    if (dateStart && d < dateStart) return false
+    if (dateEnd && d > dateEnd) return false
+    return true
+  })
   data.magMovimientosData = filterRecordByDateRange(
     data.magMovimientosData,
     dateStart,
@@ -600,8 +613,8 @@ export function buildSingleSeries(
  * 表结构为 {fecha, categoria, precio_promedio, total_cabezas, ...} 的表格。
  *
  * @param rows - 原始行数组（已含 fecha 列）
- * @param valueCol - 要提取的数值列名（如 'precio_promedio', 'total_cabezas'）
- * @param labelMap - 品类翻译映射（可选）
+ * @param valueCol - 要提取的数值列名（如 'precio_promedio', 'total_cabezas')
+ * @param labelMap - 品类翻译映射（可选，精确匹配优先）
  * @returns PriceSeries 数组，每个品类一条线
  */
 export function buildCategorySeries(
@@ -625,7 +638,7 @@ export function buildCategorySeries(
 
   return Array.from(categoryMap.entries())
     .map(([name, data]) => ({
-      name: labelMap?.[name] || name,
+      name: labelMap?.[name] || resolveMagCategoryLabel(name),
       data: data.sort((a, b) => a.date.localeCompare(b.date)),
       unit: ''
     }))
@@ -681,7 +694,7 @@ export function buildWeightedDailyAvgSeries(
 
   return Array.from(categoryMap.entries())
     .map(([name, data]) => ({
-      name: labelMap?.[name] || name,
+      name: labelMap?.[name] || resolveMagCategoryLabel(name),
       data: data.sort((a, b) => a.date.localeCompare(b.date)),
       unit: 'ARS/kg'
     }))
@@ -721,7 +734,7 @@ export function buildDailyVolumeSeries(
 
   return Array.from(categoryMap.entries())
     .map(([name, data]) => ({
-      name: labelMap?.[name] || name,
+      name: labelMap?.[name] || resolveMagCategoryLabel(name),
       data: data.sort((a, b) => a.date.localeCompare(b.date)),
       unit: '头'
     }))

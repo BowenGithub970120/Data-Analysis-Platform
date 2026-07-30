@@ -57,6 +57,8 @@
   import AustraliaLiveCattlePricesSection from './AustraliaLiveCattlePricesSection.vue'
   import { buildAreaChart, buildStackedBarChart } from '@/utils/cattle-global/echarts-builder'
   import type { ProductionStackItem } from '@/types/cattle-global'
+  import { MIDSTREAM_LABELS } from '@/utils/cattle-global/midstream-labels'
+  import { ABS_STATE_FULL_LABELS } from '@/utils/cattle-global/australia-labels'
 
   const props = defineProps<{
     data: CountryAggregatedData & { mlaData?: AustraliaDashboardData | null }
@@ -84,7 +86,7 @@
   const inventoryByCategoryOption = computed(() => {
     const rows = props.data?.midstream?.inventoryByCategory as any[] | undefined
     if (!rows?.length) return null
-    const stacked = buildProductionStack(rows, 'category')
+    const stacked = buildProductionStack(rows, 'category', (k) => MIDSTREAM_LABELS[k] || k)
     return buildStackedBarChart(stacked, INVENTORY_CATEGORY_META)
   })
 
@@ -93,7 +95,7 @@
   const inventoryByCountryOption = computed(() => {
     const rows = props.data?.midstream?.inventoryByCountry as any[] | undefined
     if (!rows?.length) return null
-    const stacked = buildProductionStack(rows, 'geo')
+    const stacked = buildProductionStack(rows, 'geo', (k) => ABS_STATE_FULL_LABELS[k] || k)
     return buildStackedBarChart(stacked, INVENTORY_COUNTRY_META)
   })
 
@@ -113,12 +115,14 @@
   // ── 辅助函数：{date, <key>, head/value}[] → ProductionStackItem[] ──
   function buildProductionStack(
     rows: { date: string; [key: string]: any }[],
-    keyField: string
+    keyField: string,
+    translate?: (k: string) => string
   ): ProductionStackItem[] {
     const map = new Map<string, Record<string, number>>()
     for (const r of rows) {
       const d = String(r.date || '')
-      const k = String(r[keyField] || r.category || r.geo || 'Unknown')
+      const rawKey = String(r[keyField] || r.category || r.geo || 'Unknown')
+      const k = translate ? translate(rawKey) : rawKey
       const v = Number(r.head ?? r.value) || 0
       if (!map.has(d)) map.set(d, {})
       map.get(d)![k] = (map.get(d)![k] || 0) + v

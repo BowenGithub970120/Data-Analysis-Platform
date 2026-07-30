@@ -39,7 +39,7 @@ const defaultMeta: ChartMeta = {
 describe('extractKpis', () => {
   it('should return comtrade export KPI for any country with comtrade data', () => {
     const tables = makeTables({
-      'cattle_comtrade__comtrade_trade': [
+      cattle_comtrade__comtrade_trade: [
         { year: '2024', flow: 'X', value_usd: '5000000' },
         { year: '2023', flow: 'X', value_usd: '4000000' },
         { year: '2024', flow: 'M', value_usd: '1000000' }
@@ -84,7 +84,7 @@ describe('extractKpis', () => {
     expect(kpis.length).toBeGreaterThanOrEqual(2)
   })
 
-  it('should return Uruguay slaughter sparkline KPI', () => {
+  it('should not return Uruguay slaughter KPI (removed)', () => {
     const currentYear = new Date().getFullYear()
     const tables = makeTables({
       inac_faena_bovinos_mensual: [
@@ -94,13 +94,12 @@ describe('extractKpis', () => {
     })
     const kpis = extractKpis('uruguay', tables)
     const slaughterKpi = kpis.find((k) => k.label === '月度屠宰量')
-    expect(slaughterKpi).toBeDefined()
-    expect(slaughterKpi!.value).toBe(200000)
+    expect(slaughterKpi).toBeUndefined()
   })
 
   it('should cap at 6 KPIs', () => {
     const tables = makeTables({
-      'cattle_comtrade__comtrade_trade': [
+      cattle_comtrade__comtrade_trade: [
         { year: '2024', flow: 'X', value_usd: '5000000' },
         { year: '2023', flow: 'X', value_usd: '4000000' }
       ],
@@ -196,7 +195,13 @@ describe('extractPriceTrend', () => {
   it('should extract Uruguay INAC price trend (Novillos gordos, En pie)', () => {
     const tables = makeTables({
       inac_precios: [
-        { year: 2024, month: 1, categoria: 'Novillos gordos', tipo_precio: 'En pie', value: '3.85' },
+        {
+          year: 2024,
+          month: 1,
+          categoria: 'Novillos gordos',
+          tipo_precio: 'En pie',
+          value: '3.85'
+        },
         { year: 2024, month: 1, categoria: 'Vacas gordas', tipo_precio: 'En pie', value: '3.20' }
       ]
     })
@@ -208,8 +213,20 @@ describe('extractPriceTrend', () => {
   it('should extract USA USDA livestock price trend', () => {
     const tables = makeTables({
       usda_livestock_prices: [
-        { year_id: '2024', month_id: '1', commodity_desc: 'Cattle', attribute_desc: 'Steers, Medium & Large #1', amount: '175.50' },
-        { year_id: '2024', month_id: '2', commodity_desc: 'Cattle', attribute_desc: 'Steers, Medium & Large #1', amount: '180.25' }
+        {
+          year_id: '2024',
+          month_id: '1',
+          commodity_desc: 'Cattle',
+          attribute_desc: 'Steers, Medium & Large #1',
+          amount: '175.50'
+        },
+        {
+          year_id: '2024',
+          month_id: '2',
+          commodity_desc: 'Cattle',
+          attribute_desc: 'Steers, Medium & Large #1',
+          amount: '180.25'
+        }
       ]
     })
     const trend = extractPriceTrend('usa', tables)
@@ -276,7 +293,12 @@ describe('extractSlaughterProduction', () => {
   it('should extract USA meat supply production', () => {
     const tables = makeTables({
       usda_meat_supply: [
-        { year_id: '2024', commodity_desc: 'Beef', attribute_desc: 'Commercial Production', amount: '27000' }
+        {
+          year_id: '2024',
+          commodity_desc: 'Beef',
+          attribute_desc: 'Commercial Production',
+          amount: '27000'
+        }
       ]
     })
     const result = extractSlaughterProduction('usa', tables)
@@ -287,8 +309,18 @@ describe('extractSlaughterProduction', () => {
   it('should extract Canada slaughter (via supply/disposition)', () => {
     const tables = makeTables({
       statcan_cattle_supply_disp: [
-        { REF_DATE: '2024', GEO: 'Canada', Supply_and_disposition_of_cattle: 'Total disposition of cattle', value: '3200000' },
-        { REF_DATE: '2024', GEO: 'Canada', Supply_and_disposition_of_cattle: 'Total supply of cattle', value: '15000000' }
+        {
+          REF_DATE: '2024',
+          GEO: 'Canada',
+          Supply_and_disposition_of_cattle: 'Total disposition of cattle',
+          value: '3200000'
+        },
+        {
+          REF_DATE: '2024',
+          GEO: 'Canada',
+          Supply_and_disposition_of_cattle: 'Total supply of cattle',
+          value: '15000000'
+        }
       ]
     })
     const result = extractSlaughterProduction('canada', tables)
@@ -299,12 +331,8 @@ describe('extractSlaughterProduction', () => {
 
   it('should extract Uruguay slaughter with production (derived)', () => {
     const tables = makeTables({
-      inac_faena_bovinos_mensual: [
-        { year: 2024, month: 1, total: '200000' }
-      ],
-      inac_faena_peso_especie: [
-        { year: 2024, month: 1, especie: 'Bovinos', kg_4ta: '250' }
-      ]
+      inac_faena_bovinos_mensual: [{ year: 2024, month: 1, total: '200000' }],
+      inac_faena_peso_especie: [{ year: 2024, month: 1, especie: 'Bovinos', kg_4ta: '250' }]
     })
     const result = extractSlaughterProduction('uruguay', tables)
     expect(result).toHaveLength(1)
@@ -422,9 +450,7 @@ describe('extractCalendarHeatmap', () => {
 
   it('should fall back to price trend for non-Brazil countries', () => {
     const tables = makeTables({
-      magyp_cattle_price: [
-        { period: '2024-01', 'NOVILLOS / Precio (KgVivo en Pesos)': '1800' }
-      ]
+      magyp_cattle_price: [{ period: '2024-01', 'NOVILLOS / Precio (KgVivo en Pesos)': '1800' }]
     })
     const result = extractCalendarHeatmap('argentina', tables)
     // Falls back to extractPriceTrend which converts -01 to -15
@@ -459,7 +485,14 @@ describe('extractStackedSlaughter', () => {
   it('should extract Uruguay stacked slaughter', () => {
     const tables = makeTables({
       inac_faena_bovinos_mensual: [
-        { year: 2024, month: 1, novillos: '100000', vacas: '60000', terneros: '20000', toros: '5000' }
+        {
+          year: 2024,
+          month: 1,
+          novillos: '100000',
+          vacas: '60000',
+          terneros: '20000',
+          toros: '5000'
+        }
       ]
     })
     const result = extractStackedSlaughter('uruguay', tables)
@@ -470,8 +503,18 @@ describe('extractStackedSlaughter', () => {
   it('should extract Canada supply/disposition stacked', () => {
     const tables = makeTables({
       statcan_cattle_supply_disp: [
-        { REF_DATE: '2024', GEO: 'Canada', Supply_and_disposition_of_cattle: 'Total supply of cattle', value: '15000000' },
-        { REF_DATE: '2024', GEO: 'Canada', Supply_and_disposition_of_cattle: 'Total disposition of cattle', value: '3200000' }
+        {
+          REF_DATE: '2024',
+          GEO: 'Canada',
+          Supply_and_disposition_of_cattle: 'Total supply of cattle',
+          value: '15000000'
+        },
+        {
+          REF_DATE: '2024',
+          GEO: 'Canada',
+          Supply_and_disposition_of_cattle: 'Total disposition of cattle',
+          value: '3200000'
+        }
       ]
     })
     const result = extractStackedSlaughter('canada', tables)
@@ -499,12 +542,22 @@ describe('extractDualLine', () => {
   it('should include inventory for USA', () => {
     const tables = makeTables({
       usda_meat_supply: [
-        { year_id: '2024', commodity_desc: 'Beef', attribute_desc: 'Commercial Production', amount: '27000' }
+        {
+          year_id: '2024',
+          commodity_desc: 'Beef',
+          attribute_desc: 'Commercial Production',
+          amount: '27000'
+        }
       ],
       nass_cattle_data: [
         {
-          year: '2024', commodity_desc: 'CATTLE', statisticcat_desc: 'INVENTORY',
-          agg_level_desc: 'NATIONAL', class_desc: 'ALL CLASSES', unit_desc: 'HEAD', Value: '86,662,000'
+          year: '2024',
+          commodity_desc: 'CATTLE',
+          statisticcat_desc: 'INVENTORY',
+          agg_level_desc: 'NATIONAL',
+          class_desc: 'ALL CLASSES',
+          unit_desc: 'HEAD',
+          Value: '86,662,000'
         }
       ]
     })
@@ -533,7 +586,7 @@ describe('extractDualLine', () => {
 describe('extractTradeFlow', () => {
   it('should extract trade flow from comtrade', () => {
     const tables = makeTables({
-      'cattle_comtrade__comtrade_trade': [
+      cattle_comtrade__comtrade_trade: [
         { year: '2024', flow: 'X', value_usd: '5000000', qty_kg: '1000000' },
         { year: '2024', flow: 'M', value_usd: '1000000', qty_kg: '200000' },
         { year: '2023', flow: 'X', value_usd: '4000000', qty_kg: '800000' }
@@ -566,7 +619,7 @@ describe('_extractComtradePartnersForReporter', () => {
       hs_code: '0201',
       value_usd: `${(20 - i) * 1000000}`
     }))
-    const tables = makeTables({ 'cattle_comtrade__comtrade_trade_by_partner': partners })
+    const tables = makeTables({ cattle_comtrade__comtrade_trade_by_partner: partners })
     const result = _extractComtradePartnersForReporter(tables, '巴西')
     expect(result.length).toBeLessThanOrEqual(15)
     expect(result[0].value).toBeGreaterThan(result[1].value)
@@ -574,10 +627,28 @@ describe('_extractComtradePartnersForReporter', () => {
 
   it('should filter by reporter_name and flow X only', () => {
     const tables = makeTables({
-      'cattle_comtrade__comtrade_trade_by_partner': [
-        { flow: 'X', reporter_name: '巴西', partner_name_cn: '中国', hs_code: '0201', value_usd: '5000000' },
-        { flow: 'M', reporter_name: '巴西', partner_name_cn: '阿根廷', hs_code: '0201', value_usd: '1000000' },
-        { flow: 'X', reporter_name: '阿根廷', partner_name_cn: '中国', hs_code: '0201', value_usd: '3000000' }
+      cattle_comtrade__comtrade_trade_by_partner: [
+        {
+          flow: 'X',
+          reporter_name: '巴西',
+          partner_name_cn: '中国',
+          hs_code: '0201',
+          value_usd: '5000000'
+        },
+        {
+          flow: 'M',
+          reporter_name: '巴西',
+          partner_name_cn: '阿根廷',
+          hs_code: '0201',
+          value_usd: '1000000'
+        },
+        {
+          flow: 'X',
+          reporter_name: '阿根廷',
+          partner_name_cn: '中国',
+          hs_code: '0201',
+          value_usd: '3000000'
+        }
       ]
     })
     const result = _extractComtradePartnersForReporter(tables, '巴西')
@@ -596,7 +667,7 @@ describe('_extractComtradePartnersForReporter', () => {
 describe('extractNetTrade', () => {
   it('should calculate net export (export - import)', () => {
     const tables = makeTables({
-      'cattle_comtrade__comtrade_trade': [
+      cattle_comtrade__comtrade_trade: [
         { year: '2024', flow: 'X', value_usd: '5000000', qty_kg: '1000000' },
         { year: '2024', flow: 'M', value_usd: '1000000', qty_kg: '200000' }
       ]
@@ -612,9 +683,23 @@ describe('extractNetTrade', () => {
 describe('extractAusExportByHsCode', () => {
   it('should extract Australia HS code breakdown', () => {
     const tables = makeTables({
-      'cattle_comtrade__comtrade_trade': [
-        { year: '2024', reporter_name: '澳大利亚', flow: 'X', hs_code: '0201', hs_name: 'Fresh beef', value_usd: '3000000' },
-        { year: '2024', reporter_name: '澳大利亚', flow: 'X', hs_code: '0202', hs_name: 'Frozen beef', value_usd: '2000000' }
+      cattle_comtrade__comtrade_trade: [
+        {
+          year: '2024',
+          reporter_name: '澳大利亚',
+          flow: 'X',
+          hs_code: '0201',
+          hs_name: 'Fresh beef',
+          value_usd: '3000000'
+        },
+        {
+          year: '2024',
+          reporter_name: '澳大利亚',
+          flow: 'X',
+          hs_code: '0202',
+          hs_name: 'Frozen beef',
+          value_usd: '2000000'
+        }
       ]
     })
     const result = extractAusExportByHsCode('australia', tables)
@@ -635,9 +720,30 @@ describe('extractUruguayWeeklyDressing', () => {
   it('should extract weekly dressing data', () => {
     const tables = makeTables({
       inac_weekly_dressing_dcp3_bdd: [
-        { year: 2024, month: 1, category: 'Novillos', head_count: '1000', yield_4th: '54.5', yield_3rd: '52.0' },
-        { year: 2024, month: 1, category: 'Novillos', head_count: '1200', yield_4th: '55.0', yield_3rd: '52.5' },
-        { year: 2024, month: 1, category: 'Vacas', head_count: '800', yield_4th: '50.0', yield_3rd: '48.0' }
+        {
+          year: 2024,
+          month: 1,
+          category: 'Novillos',
+          head_count: '1000',
+          yield_4th: '54.5',
+          yield_3rd: '52.0'
+        },
+        {
+          year: 2024,
+          month: 1,
+          category: 'Novillos',
+          head_count: '1200',
+          yield_4th: '55.0',
+          yield_3rd: '52.5'
+        },
+        {
+          year: 2024,
+          month: 1,
+          category: 'Vacas',
+          head_count: '800',
+          yield_4th: '50.0',
+          yield_3rd: '48.0'
+        }
       ]
     })
     const result = extractUruguayWeeklyDressing(tables)
@@ -650,7 +756,14 @@ describe('extractUruguayWeeklyDressing', () => {
   it('should filter out zero head_count rows', () => {
     const tables = makeTables({
       inac_weekly_dressing_dcp3_bdd: [
-        { year: 2024, month: 1, category: 'Novillos', head_count: '0', yield_4th: '54.5', yield_3rd: '52.0' }
+        {
+          year: 2024,
+          month: 1,
+          category: 'Novillos',
+          head_count: '0',
+          yield_4th: '54.5',
+          yield_3rd: '52.0'
+        }
       ]
     })
     const result = extractUruguayWeeklyDressing(tables)
@@ -660,7 +773,14 @@ describe('extractUruguayWeeklyDressing', () => {
   it('should skip invalid year/month', () => {
     const tables = makeTables({
       inac_weekly_dressing_dcp3_bdd: [
-        { year: '0000', month: '00', category: 'Novillos', head_count: '1000', yield_4th: '54.5', yield_3rd: '52.0' }
+        {
+          year: '0000',
+          month: '00',
+          category: 'Novillos',
+          head_count: '1000',
+          yield_4th: '54.5',
+          yield_3rd: '52.0'
+        }
       ]
     })
     const result = extractUruguayWeeklyDressing(tables)

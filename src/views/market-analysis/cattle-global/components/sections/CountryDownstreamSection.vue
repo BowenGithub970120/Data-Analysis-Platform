@@ -14,7 +14,7 @@
       v-if="countryId === 'canada' && cadUsdDualOption"
       title="PPI 肉牛价格"
       :option="cadUsdDualOption"
-      :meta="{ frequency: '月度', source: 'StatCan', unit: '' }"
+      :meta="{ frequency: '年度', source: 'FAO', unit: 'CAD/吨' }"
       :loading="loading"
       height="360px"
     />
@@ -80,14 +80,14 @@
       :loading="loading"
       height="400px"
     />
-    <!-- 日历热力图（price.calendarHeatmap） -->
+    <!-- 牛肉价格趋势（原月度热力图，改为折线趋势图） -->
     <ChartTableCard
       v-if="hasCalendarHeatmap"
-      title="牛肉价格日历热力图"
+      title="牛肉价格趋势"
       :option="calendarHeatmapOption ?? {}"
       :meta="data.price.calendarHeatmapMeta"
       :loading="loading"
-      height="400px"
+      height="360px"
     />
 
     <!-- ═══════════════════════════════════════════════════════════════ -->
@@ -164,7 +164,7 @@
         v-if="countryId === 'canada' && cadUsdDualOption"
         title="PPI 肉牛价格"
         :option="cadUsdDualOption"
-        :meta="{ frequency: '月度', source: 'StatCan', unit: '' }"
+        :meta="{ frequency: '年度', source: 'FAO', unit: 'CAD/吨' }"
         :loading="loading"
         height="360px"
       />
@@ -230,14 +230,14 @@
         :loading="loading"
         height="400px"
       />
-      <!-- 日历热力图（price.calendarHeatmap） -->
+      <!-- 牛肉价格趋势（原月度热力图，改为折线趋势图） -->
       <ChartTableCard
         v-if="hasCalendarHeatmap"
-        title="牛肉价格日历热力图"
+        title="牛肉价格趋势"
         :option="calendarHeatmapOption ?? {}"
         :meta="data.price.calendarHeatmapMeta"
         :loading="loading"
-        height="400px"
+        height="360px"
       />
 
       <!-- ═══════════════════════════════════════════════════════════════ -->
@@ -313,6 +313,20 @@
   import CountryEmptyState from '../empty/CountryEmptyState.vue'
   import { useCountryDownstreamCharts } from '@/views/market-analysis/cattle-global/composables/use-country-downstream-charts'
   import { buildMultiLineChart } from '@/utils/cattle-global/echarts-builder'
+  import { MIDSTREAM_LABELS } from '@/utils/cattle-global/midstream-labels'
+
+  /** 翻译 helper —— JP/KR 本国价格系列名等标签 */
+  const t = (s: string): string => MIDSTREAM_LABELS[s] || s
+
+  /** KR 韩牛等级翻译 */
+  const GRADE_LABELS: Record<string, string> = {
+    '1++': '1++ 级',
+    '1+': '1+ 级',
+    '1': '1 级',
+    '2': '2 级',
+    '3': '3 级'
+  }
+  const tGrade = (s: string): string => GRADE_LABELS[s] || s
 
   const props = defineProps<
     CountrySectionProps & { open: boolean; chainTitle?: string; embedded?: boolean }
@@ -358,7 +372,10 @@
     return '本国价格趋势'
   })
   const countryPricesOption = computed(() =>
-    buildMultiLineChart(props.data.extended?.countryPrices ?? [], countryPricesTitle.value)
+    buildMultiLineChart(
+      (props.data.extended?.countryPrices ?? []).map((s) => ({ ...s, name: t(s.name) })),
+      countryPricesTitle.value
+    )
   )
   const countryPricesMeta = computed(() => {
     const series = props.data.extended?.countryPrices?.[0]
@@ -375,7 +392,7 @@
     const grades = props.data.extended?.gradePrices ?? []
     if (!grades.length) return null
     const series = grades.map((g) => ({
-      name: g.grade,
+      name: tGrade(g.grade),
       data: g.data,
       unit: g.unit
     }))

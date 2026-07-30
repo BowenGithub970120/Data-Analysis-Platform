@@ -21,7 +21,7 @@
       <!-- ABS 数据：屠宰量 vs 肉产量（双轴图） -->
       <ChartTableCard
         v-if="slaughterVsMeatOption"
-        title="屠宰量 vs 肉产量（ABS）"
+        title="屠宰量 vs 肉产量"
         :option="slaughterVsMeatOption"
         :meta="SLAUGHTER_VS_MEAT_META"
         height="400px"
@@ -69,7 +69,7 @@
   )
 
   // ── ABS 数据：屠宰量 vs 肉产量（双轴图）──
-  const SLAUGHTER_VS_MEAT_META = { frequency: '年度', source: 'ABS', unit: '头 / 吨' }
+  const SLAUGHTER_VS_MEAT_META = { frequency: '季度', source: 'ABS', unit: '头 / 吨' }
   const slaughterVsMeatOption = computed(() => {
     const d = props.data?.extended?.ausSlaughterVsMeat as AusSlaughterVsMeatSeries | undefined
     if (!d?.slaughter?.data?.length || !d?.production?.data?.length) return null

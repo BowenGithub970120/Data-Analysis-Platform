@@ -237,6 +237,7 @@
     buildStackedBarChart,
     buildGlobalBarOption
   } from '@/utils/cattle-global/echarts-builder'
+  import { MIDSTREAM_LABELS } from '@/utils/cattle-global/midstream-labels'
 
   const props = defineProps<
     CountrySectionProps & { open: boolean; topN?: number; chainTitle?: string; embedded?: boolean }
@@ -334,7 +335,8 @@
     Despojos: '杂碎',
     Otros: '其他'
   }
-  const tCountry = (n: string) => COUNTRY_NAME_MAP[n] || SENASA_RUBRO_MAP[n] || PRODUCTO_MAP[n] || n
+  const tCountry = (n: string) =>
+    COUNTRY_NAME_MAP[n] || SENASA_RUBRO_MAP[n] || PRODUCTO_MAP[n] || MIDSTREAM_LABELS[n] || n
   const tMercado = (n: string) => MERCADO_MAP[n] || n
 
   // 乌拉圭元数据
@@ -454,9 +456,11 @@
       byDate[r.date]['羊'] += r.ovinos
       byDate[r.date]['其他'] += r.otros
     }
-    return buildStackedBarChart(
-      Object.entries(byDate).map(([date, categories]) => ({ date, categories }))
-    )
+    // 过滤掉三类全为 0 的占位月份
+    const filtered = Object.entries(byDate)
+      .filter(([, cats]) => cats['牛'] > 0 || cats['羊'] > 0 || cats['其他'] > 0)
+      .map(([date, categories]) => ({ date, categories }))
+    return buildStackedBarChart(filtered, UY_EVO_META)
   })
   // 图8：AUS 出口按 HS 码（年度堆叠，11 类 × 26 年）
   const ausExportByHsCodeOption = computed(() => {
@@ -530,7 +534,10 @@
   const tradeByDimensionOption = computed<EChartsCoreOption>(() => {
     const s = currentTradeSeries.value
     const series = s ? (tradeMetric.value === 'value' ? s.byValue : s.byVolume) : []
-    return buildMultiLineChart(series, '')
+    return buildMultiLineChart(
+      series.map((s) => ({ ...s, name: tCountry(s.name) })),
+      ''
+    )
   })
 
   const tradeByDimensionMeta = computed(() => {

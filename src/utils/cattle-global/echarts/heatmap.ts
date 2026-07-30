@@ -6,10 +6,7 @@
 
 import type { EChartsCoreOption } from 'echarts/core'
 import type { ChartMeta, CalendarHeatmapPoint } from '@/types/cattle-global'
-import {
-  formatTooltipValue,
-  buildTitle
-} from './common'
+import { formatTooltipValue, buildTitle } from './common'
 
 // ── 1. 日历热力图 ──
 
@@ -20,17 +17,25 @@ export function buildCalendarHeatmap(
 ): EChartsCoreOption {
   const years = [...new Set(data.map((d) => d.date.substring(0, 4)))].sort()
   const heatData = data.map((d) => [d.date, d.value])
+  const unit = meta?.unit || ''
 
   return {
     title: buildTitle(title, meta),
-    tooltip: { formatter: '{b}: {c}' },
+    tooltip: {
+      formatter: (params: any) => {
+        if (!params || !params.data) return ''
+        const [date, value] = params.data
+        return `<strong>${date}</strong><br/>价格: <strong>${formatTooltipValue(value)}${unit ? ' ' + unit : ''}</strong>`
+      }
+    },
     visualMap: {
       min: Math.min(...data.map((d) => d.value)),
       max: Math.max(...data.map((d) => d.value)),
       orient: 'horizontal',
       left: 'center',
       bottom: 0,
-      calculable: true
+      calculable: true,
+      inRange: { color: ['#93c5fd', '#fbbf24', '#ef4444'] }
     },
     calendar: {
       range: years.length > 0 ? [years[0], years[years.length - 1]] : ['2000', '2030'],
@@ -67,8 +72,18 @@ export function buildMonthlyHeatmap(
 
   const years = [...new Set(data.map((d) => d.date.substring(0, 4)))].sort()
   const months = [
-    '1月', '2月', '3月', '4月', '5月', '6月',
-    '7月', '8月', '9月', '10月', '11月', '12月'
+    '1月',
+    '2月',
+    '3月',
+    '4月',
+    '5月',
+    '6月',
+    '7月',
+    '8月',
+    '9月',
+    '10月',
+    '11月',
+    '12月'
   ]
 
   const heatData: [number, number, number][] = []

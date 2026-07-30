@@ -154,13 +154,107 @@ export function extractSlaughterDetail(
   }
 }
 
-/** 周度产量（US 0 行时 [] → insufficient-data） */
+/** 月份缩写 → 数字映射 */
+const MONTH_ABBR: Record<string, string> = {
+  Jan: '01',
+  Feb: '02',
+  Mar: '03',
+  Apr: '04',
+  May: '05',
+  Jun: '06',
+  Jul: '07',
+  Aug: '08',
+  Sep: '09',
+  Oct: '10',
+  Nov: '11',
+  Dec: '12'
+}
+
+/** 解析 "27-Jun-26" → "2026-06-27" */
+function parseWeeklyDate(dateStr: string): string {
+  const m = dateStr.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{2})$/)
+  if (!m) return dateStr
+  const day = m[1].padStart(2, '0')
+  const month = MONTH_ABBR[m[2]] || '01'
+  const year = '20' + m[3]
+  return `${year}-${month}-${day}`
+}
+
+/**
+ * 周度产量 — 专用于 usda_weekly_meat_production 表。
+ *
+ * 该表通常只有 1 行（最新一期报告），但 raw_report 字段包含 3 周数据
+ * （当周、上周、去年同期）。解析 raw_report 提取所有可用数据点：
+ *   - 肉品产量表：Beef/Calf/Veal/Pork/Lamb/Totals（百万磅）
+ *   - 屠宰头数表：Cattle/Calves/Hogs/Sheep（头）
+ *
+ * ProductionItem 映射：
+ *   - date: 周末日期（YYYY-MM-DD）
+ *   - slaughter: 牛屠宰头数（头）
+ *   - production: 牛肉产量（百万磅）
+ *   - inventory: 0（周度报告无存栏数据）
+ */
 export function extractWeekly(
   countryId: CountryId,
   tables: Record<string, any[]>
 ): ProductionItem[] {
   if (countryId !== 'usa') return []
-  return tableToProductionItems(tables, 'usda_weekly_meat_production')
+  const rows = tbl(tables, 'usda_weekly_meat_production')
+  if (rows.length === 0) return []
+
+  const items: ProductionItem[] = []
+  // 用 date 去重（同一日期取最后一条）
+  const seen = new Map<string, ProductionItem>()
+
+  for (const row of rows) {
+    const rawReport = String(row.raw_report || '')
+
+    // 解析肉品产量行: "27-Jun-26  477.6  1.2  516.3  2.0  997.1"
+    // 5 个浮点数：Beef, Calf/Veal, Pork, Lamb/Mutton, Totals
+    const prodRegex =
+      /(\d{1,2}-[A-Za-z]{3}-\d{2})\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/g
+
+    // 解析屠宰头数行: "27-Jun-26  537,000  5,000  2,371,000  35,000"
+    // 4 个逗号分隔整数：Cattle, Calves, Hogs, Sheep
+    const slaughterRegex =
+      /(\d{1,2}-[A-Za-z]{3}-\d{2})\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)/g
+
+    const prodMap = new Map<string, { beef: number; total: number }>()
+    const slaughterMap = new Map<string, number>()
+
+    let m: RegExpExecArray | null
+    while ((m = prodRegex.exec(rawReport)) !== null) {
+      const dateStr = parseWeeklyDate(m[1])
+      prodMap.set(dateStr, {
+        beef: parseFloat(m[2]),
+        total: parseFloat(m[6])
+      })
+    }
+
+    while ((m = slaughterRegex.exec(rawReport)) !== null) {
+      const dateStr = parseWeeklyDate(m[1])
+      slaughterMap.set(dateStr, parseInt(m[2].replace(/,/g, ''), 10))
+    }
+
+    // 合并产量和屠宰数据
+    for (const [date, prod] of prodMap) {
+      seen.set(date, {
+        date,
+        slaughter: slaughterMap.get(date) || 0,
+        production: prod.beef,
+        inventory: 0
+      })
+    }
+    // 补充仅有屠宰头数但无产量数据的日期
+    for (const [date, cattle] of slaughterMap) {
+      if (!seen.has(date)) {
+        seen.set(date, { date, slaughter: cattle, production: 0, inventory: 0 })
+      }
+    }
+  }
+
+  for (const item of seen.values()) items.push(item)
+  return items.sort((a, b) => a.date.localeCompare(b.date))
 }
 
 /**

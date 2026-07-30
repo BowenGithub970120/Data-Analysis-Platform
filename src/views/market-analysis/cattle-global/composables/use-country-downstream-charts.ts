@@ -12,8 +12,8 @@ import type { CountrySectionProps } from '@/views/market-analysis/cattle-global/
 import type { PriceSeries } from '@/types/cattle-global'
 import type { EChartsCoreOption } from 'echarts/core'
 import { buildMultiLineChart, buildStackedBarChart } from '@/utils/cattle-global/echarts-builder'
-import { buildCandlestickChart, buildCalendarHeatmap } from '@/utils/cattle-global/echarts'
-import { makeTooltipFormatter, formatXAxisDate } from '@/utils/cattle-global/date-format'
+import { buildCandlestickChart } from '@/utils/cattle-global/echarts'
+import { makeTooltipFormatter } from '@/utils/cattle-global/date-format'
 import {
   MIDSTREAM_LABELS,
   DAIRY_ANNUAL_LABELS,
@@ -161,7 +161,7 @@ export function useCountryDownstreamCharts(
         type: 'category',
         data: xData,
         boundaryGap: false,
-        axisLabel: { formatter: (value: string) => formatXAxisDate(value, xData) }
+        axisLabel: { formatter: (value: string) => String(value).slice(0, 4) }
       },
       yAxis,
       series
@@ -387,12 +387,12 @@ export function useCountryDownstreamCharts(
     const prices = data().price.prices
     if (!prices?.length) return null
     return buildMultiLineChart(
-      [{ name: '牛肉价格', data: prices, unit: (data().price as any).pricesMeta?.unit || '' }],
+      [{ name: '牛肉价格', data: prices, unit: data().price.pricesMeta?.unit || '' }],
       '下游牛肉价格趋势'
     )
   })
   const pricePricesMeta = computed(
-    () => (data().price as any).pricesMeta ?? { frequency: '月度', source: '', unit: '' }
+    () => data().price.pricesMeta ?? { frequency: '月度', source: '', unit: '' }
   )
 
   // ── K线图（price.ohlc）──
@@ -403,12 +403,16 @@ export function useCountryDownstreamCharts(
     return buildCandlestickChart(ohlc, undefined, data().price.ohlcMeta)
   })
 
-  // ── 日历热力图（price.calendarHeatmap）──
+  // ── 月度趋势图（原 calendarHeatmap，改为折线趋势图更直观）──
   const hasCalendarHeatmap = computed(() => (data().price.calendarHeatmap?.length ?? 0) > 0)
   const calendarHeatmapOption = computed(() => {
     const heatmap = data().price.calendarHeatmap
     if (!heatmap?.length) return null
-    return buildCalendarHeatmap(heatmap, '牛肉价格日历热力图', data().price.calendarHeatmapMeta)
+    return buildMultiLineChart(
+      [{ name: '牛肉价格', data: heatmap, unit: data().price.calendarHeatmapMeta?.unit || '' }],
+      '牛肉价格趋势',
+      data().price.calendarHeatmapMeta
+    )
   })
 
   // ── 图表数量 ──

@@ -210,7 +210,35 @@ export const MAG_CATEGORIA_LABELS: Record<string, string> = {
   VAQUILLONAS: '小母牛',
   VACAS: '母牛',
   TOROS: '公牛',
-  MEJ: 'MEJ'
+  MEJ: '肉用幼牛'
+}
+
+/**
+ * MAG 品类前缀匹配解析器。
+ *
+ * 数据中品类字段是带后缀的全名（如 "NOVILLOS Esp.Joven + 430"、
+ * "VAQUILLONAS Plazo 1"、"MEJ ..."），而 MAG_CATEGORIA_LABELS 只有
+ * bare-code key（NOVILLOS 等）。此函数用前缀匹配将全名映射到中文。
+ *
+ * @param name - 原始品类全名（大小写不敏感）
+ * @returns 中文标签；未匹配则返回原 name
+ */
+export function resolveMagCategoryLabel(name: string): string {
+  const upper = name.trim().toUpperCase()
+  const entries: [string, string][] = [
+    ['NOVILLOS', '阉牛'],
+    ['NOVILLITOS', '小阉牛'],
+    ['VAQUILLONAS', '小母牛'],
+    ['VACAS', '母牛'],
+    ['TOROS', '公牛'],
+    ['MEJ', '肉用幼牛'],
+    ['TERNEROS', '犊牛(公)'],
+    ['TERNERAS', '犊牛(母)']
+  ]
+  for (const [prefix, label] of entries) {
+    if (upper.startsWith(prefix)) return label
+  }
+  return name
 }
 
 /** MAG 省份翻译 */
@@ -238,4 +266,60 @@ export const MAG_PROVINCIA_LABELS: Record<string, string> = {
   'SANTIAGO DEL ESTERO': '圣地亚哥-德尔埃斯特罗',
   'TIERRA DEL FUEGO': '火地岛',
   TUCUMAN: '图库曼'
+}
+
+/** MAG 委托商（consignatario）名称翻译 — 阿根廷活牛拍卖委托商 */
+export const CONSIGNATARIO_LABELS: Record<string, string> = {
+  'A. J. MENDIZABAL Y CIA. S.A.': '门迪萨瓦尔',
+  'AGUIRRE URRETA JORGE S.A.': '阿吉雷·乌雷塔',
+  'ALZAGA UNZUE Y CIA. S.A.': '阿尔萨加·温苏埃',
+  'ASOC. DE COOP. ARGENTINAS C.L.': '阿根廷合作社协会',
+  'BALCARCE Y CIA. S.R.L.': '巴尔卡塞',
+  'BRANDEMANN CONSIGNATARIA S.R.L': '布兰德曼委托',
+  'BRAZZOLA Y CIA. S.R.L.': '布拉索拉',
+  'CAMPOS Y GANADOS S.A.': '田野畜牧',
+  'CASA MASSOLA S.A.': '马索拉商行',
+  'CASA USANDIZAGA S.A.': '乌桑迪萨加商行',
+  'COLOMBO Y COLOMBO S.A.': '科隆博兄弟',
+  'COLOMBO Y MAGLIANO SA A.G.Y C.': '科隆博·马利亚诺',
+  'CONSIGNATARIA BLANES S.R.L.': '布拉内斯委托',
+  'CONSIGNATARIA MELICURA S.A.': '梅利库拉委托',
+  'CONSIGNATARIA NIEVA Y CIA. S.A': '涅瓦委托',
+  'CRESPO Y RODRIGUEZ S.A.': '克雷斯波·罗德里格斯',
+  'DANIEL BLANCO Y CIA. S.A.': '丹尼尔·布兰科',
+  'DOTRAS - GANLY S.R.L.': '多特拉斯·甘利',
+  'ENRIQUE IRIARTE VILLANUEVA SA': '伊里亚特·比亚努埃瓦',
+  'FERIAS AGROAZUL S.A.': '农业蓝展会',
+  'GAHAN Y CIA. S.A.': '加汉',
+  'GANADERA SALLIQUELO S.A.': '萨利克罗畜牧',
+  'GANANOR PUJOL S.A.': '加纳诺尔·普霍尔',
+  'GOENAGA BIAUS S.R.L.': '戈纳加·比奥斯',
+  'GOGORZA Y CIA. S.R.L.': '戈戈尔萨',
+  'GREGORIO ABERASTURI S.R.L.': '阿贝拉斯图里',
+  'H. NIEVA Y ASOCIADOS S.R.L.': '涅瓦及合伙人',
+  'HARRINGTON Y LAFUENTE S.A.C.A.': '哈灵顿·拉富恩特',
+  'HEGUY HNOS. Y CIA. S.A.C y A.': '赫吉兄弟',
+  'HOURCADE ALBELO Y Cia. S.A.': '乌尔卡德·阿尔贝洛',
+  'IREY IZCURDIA Y CIA. S.A.': '艾雷·伊斯库尔迪亚',
+  'JAUREGUI LORDA S.R.L.': '豪雷吉·洛尔达',
+  'LANUSSE-SANTILLAN Y CIA. S.A.': '拉努塞·桑蒂良',
+  'LARTIRIGOYEN & OROMI S.A.': '拉蒂里戈延·奥罗米',
+  'LLORENTE - DURANDONA S.A.': '洛伦特·杜兰多纳',
+  'MADELAN S.A.': '马德兰',
+  'MARTIN G. LALOR S.A.': '马丁·拉洛尔',
+  'MONASTERIO TATTERSALL S.A.': '修道院拍卖行',
+  'PEDRO GENTA Y CIA. S.A.': '佩德罗·亨塔',
+  'S.L. LEDESMA Y CIA. S.A.': '莱德斯马',
+  'SAENZ VALIENTE, BULLRICH Y CIA': '萨恩斯·巴连特·布里奇',
+  'SANTAMARINA E HIJOS S.A.': '圣塔马里纳父子',
+  'UMC S.A.': 'UMC',
+  'WALLACE HERMANOS S.A.': '华莱士兄弟'
+}
+
+/**
+ * 将委托商名称翻译为中文。
+ * 优先精确匹配 CONSIGNATARIO_LABELS，未匹配则返回原名。
+ */
+export function resolveConsignatarioLabel(name: string): string {
+  return CONSIGNATARIO_LABELS[name] || name
 }

@@ -8,7 +8,7 @@
 <template>
   <ChartTableCard
     v-if="multiLineOption"
-    :title="`全球牛价对比 — ${globalCattleData.indicator}`"
+    :title="`全球牛价对比 — ${indicatorLabel}`"
     :meta="{ frequency: '月度', source: 'MLA', unit: globalCattleData.unit }"
     :option="multiLineOption"
     height="450px"
@@ -20,7 +20,10 @@
 
   import { computed } from 'vue'
   import type { AustraliaDashboardData } from '@/utils/cattle-global/australia-data'
-  import { ISO_COUNTRY_LABELS } from '@/utils/cattle-global/australia-labels'
+  import {
+    ISO_COUNTRY_LABELS,
+    MLA_GLOBAL_CATTLE_INDICATOR_LABELS
+  } from '@/utils/cattle-global/australia-labels'
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
   import { buildMultiLineChart } from '@/utils/cattle-global/echarts-builder'
 
@@ -32,6 +35,13 @@
     return props.data?.globalCattle ?? { series: [], indicator: '', unit: '' }
   })
 
+  // 指标名称翻译为中文
+  const indicatorLabel = computed(
+    () =>
+      MLA_GLOBAL_CATTLE_INDICATOR_LABELS[globalCattleData.value.indicator] ||
+      globalCattleData.value.indicator
+  )
+
   // ── 多线图：翻译国家码为中文 ──
   const multiLineOption = computed(() => {
     const d = props.data
@@ -42,7 +52,7 @@
       name: ISO_COUNTRY_LABELS[s.name] || s.name
     }))
 
-    return buildMultiLineChart(translatedSeries, `全球牛价对比 — ${d.globalCattle.indicator}`, {
+    return buildMultiLineChart(translatedSeries, `全球牛价对比 — ${indicatorLabel.value}`, {
       frequency: '月度',
       source: 'MLA',
       unit: d.globalCattle.unit

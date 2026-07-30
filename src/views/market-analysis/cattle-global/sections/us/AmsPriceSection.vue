@@ -40,6 +40,27 @@
   import type { CountryAggregatedData } from '@/types/cattle-global'
   import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
 
+  /** USDA 批发价格商品英文 → 中文映射 */
+  const WHOLESALE_PRICE_CN: Record<string, string> = {
+    Beef: '牛肉',
+    Pork: '猪肉',
+    Broiler: '肉鸡',
+    Turkey: '火鸡',
+    Lamb: '羊肉',
+    Veal: '小牛肉',
+    'All Fresh Beef': '鲜牛肉',
+    'Choice Beef': '精选级牛肉',
+    'Select Beef': '优选级牛肉',
+    'All Pork': '猪肉合计',
+    Chicken: '鸡肉',
+    Eggs: '鸡蛋',
+    Dairy: '奶制品'
+  }
+
+  function translatePriceName(name: string): string {
+    return WHOLESALE_PRICE_CN[name] || name
+  }
+
   defineOptions({ name: 'AmsPriceSection' })
 
   const props = defineProps<{
@@ -70,7 +91,7 @@
       const dateMap = new Map(s.data.map((p) => [p.date, p.value]))
       const data = allDates.map((d) => dateMap.get(d) ?? null)
       return {
-        name: s.name,
+        name: translatePriceName(s.name),
         type: 'line' as const,
         data,
         smooth: true,
@@ -84,7 +105,19 @@
 
     return {
       tooltip: {
-        trigger: 'axis'
+        trigger: 'axis',
+        formatter: (params: any) => {
+          const items = Array.isArray(params) ? params : [params]
+          if (items.length === 0) return ''
+          const dateLabel = items[0].axisValue
+          let html = `<div style="font-weight:bold;margin-bottom:4px">${dateLabel}</div>`
+          for (const p of items) {
+            const marker = p.marker || ''
+            const val = p.value != null ? `$${Number(p.value).toFixed(2)}` : '-'
+            html += `<div style="margin:2px 0">${marker} ${p.seriesName}: <strong>${val}</strong></div>`
+          }
+          return html
+        }
       },
       legend: {
         bottom: 0,

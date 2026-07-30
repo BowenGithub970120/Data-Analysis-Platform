@@ -12,7 +12,7 @@
   <ChartTableCard
     v-if="slaughterOption"
     title="屠宰量（按牛种类别）"
-    :meta="{ frequency: '月度', source: 'MLA', unit: '头' }"
+    :meta="{ frequency: '季度', source: 'MLA', unit: '头' }"
     :option="slaughterOption"
     height="400px"
   />
@@ -21,7 +21,7 @@
   <ChartTableCard
     v-if="productionOption"
     title="牛产量"
-    :meta="{ frequency: '月度', source: 'MLA', unit: '吨' }"
+    :meta="{ frequency: '季度', source: 'MLA', unit: '吨' }"
     :option="productionOption"
     height="400px"
   />
@@ -59,7 +59,7 @@
     if (!d || !d.slaughterProd?.slaughter?.length) return null
     const translated = translateCategories(d.slaughterProd.slaughter)
     return buildStackedBarChart(translated, {
-      frequency: '月度',
+      frequency: '季度',
       source: 'MLA',
       unit: '头'
     })
@@ -71,7 +71,7 @@
     if (!d || !d.slaughterProd?.production?.length) return null
     const translated = translateCategories(d.slaughterProd.production)
     return buildStackedBarChart(translated, {
-      frequency: '月度',
+      frequency: '季度',
       source: 'MLA',
       unit: '吨'
     })

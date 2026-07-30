@@ -141,7 +141,7 @@ export function buildWasdeChartOption(
         interval: Math.max(1, Math.floor(dates.length / 16)),
         formatter: (value: string) => {
           const parts = value.split('-')
-          return parts.length === 3 ? `${parts[0].slice(2)}-${parts[1]}` : value
+          return parts.length === 3 ? `${parts[0]}-${parts[1]}` : value
         }
       }
     },
@@ -206,7 +206,7 @@ export function buildStockToUseOption(
         interval: Math.max(1, Math.floor(dates.length / 16)),
         formatter: (value: string) => {
           const parts = value.split('-')
-          return parts.length === 3 ? `${parts[0].slice(2)}-${parts[1]}` : value
+          return parts.length === 3 ? `${parts[0]}-${parts[1]}` : value
         }
       }
     },
