@@ -45,7 +45,17 @@ def register_routes(app: Flask):
 
     @app.route("/api/wechat/test", methods=["POST"])
     def test_wechat_config():
-        """测试微信 Cookie/Token 是否有效"""
+        """测试微信 Cookie/Token 是否有效（含真实文章列表接口探测）
+
+        旧版只探测 searchbiz（账号搜索），会误报“有效”；
+        真正取文章用的是 appmsg list_ex，必须携带 appmsg_token，
+        缺漏时返回 200013。本接口同时探测两者，给出真实结论。
+        """
+        import json
+        import re
+
+        import requests as req_lib
+
         try:
             body = request.get_json(force=True, silent=True) or {}
         except Exception as _exc:
@@ -60,37 +70,142 @@ def register_routes(app: Flask):
         if not cookie or not token:
             return app.err("Cookie 或 Token 未配置")
 
-        import requests as req_lib
-
         headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/122.0.0.0 Safari/537.36",
             "Cookie": cookie,
             "Referer": "https://mp.weixin.qq.com/",
             "Accept": "application/json, */*",
         }
-        url = "https://mp.weixin.qq.com/cgi-bin/searchbiz"
-        params = {
-            "action": "search_biz",
-            "begin": "0",
-            "count": "1",
-            "query": "领鲜云冻品",
-            "token": token,
-            "lang": "zh_CN",
-            "f": "json",
-            "ajax": "1",
-        }
+        base = "https://mp.weixin.qq.com/cgi-bin"
+
+        # 1) searchbiz —— 仅验证账号搜索能力
+        search_ok = False
+        search_msg = ""
+        fakeid = ""
         try:
-            r = req_lib.get(url, params=params, headers=headers, timeout=15)
+            r = req_lib.get(
+                f"{base}/searchbiz",
+                params={
+                    "action": "search_biz",
+                    "begin": "0",
+                    "count": "5",
+                    "query": "领鲜云冻品",
+                    "token": token,
+                    "lang": "zh_CN",
+                    "f": "json",
+                    "ajax": "1",
+                },
+                headers=headers,
+                timeout=15,
+            )
             data = r.json()
             ret = data.get("base_resp", {}).get("ret", -1)
             if ret == 0:
-                return app.ok({"valid": True, "msg": "Cookie 和 Token 有效！"})
+                search_ok = True
+                search_msg = "账号搜索正常"
+                fakeid = (data.get("list") or [{}])[0].get("fakeid", "")
             elif ret == 200003:
-                return app.ok({"valid": False, "msg": "Cookie 或 Token 已失效，请重新登录微信公众平台并更新"})
+                search_msg = "Cookie/Token 已失效（ret=200003）"
             else:
-                return app.ok({"valid": False, "msg": f"验证失败，返回码：{ret}"})
+                search_msg = f"账号搜索返回码 {ret}"
         except Exception as e:
-            return app.err(f"测试请求失败：{str(e)}")
+            search_msg = f"账号搜索请求失败：{str(e)}"
+
+        # 2) 真实文章列表接口探测 —— 与爬虫实际使用的新端点 appmsgpublish 一致
+        #    旧版用 list_ex + appmsg_token 已被微信降权，会返回 200013 freq control；
+        #    现代接口 appmsgpublish?sub=list 需要 ticket（从图文素材页 HTML 提取）。
+        article_ok = False
+        article_msg = ""
+        try:
+            # 2a) 从图文素材页提取 ticket（与 spider._get_ticket 逻辑一致）
+            ticket = ""
+            page_headers = {
+                **headers,
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            }
+            # 浏览 HTML 页面时去掉 X-Requested-With，否则微信会返回非页面内容
+            page_headers.pop("X-Requested-With", None)
+            pr = req_lib.get(
+                f"{base}/appmsg",
+                params={
+                    "t": "media/appmsg_list",
+                    "action": "list_card",
+                    "lang": "zh_CN",
+                    "token": token,
+                },
+                headers=page_headers,
+                timeout=15,
+            )
+            html = pr.text
+            # 真正的登录页 <title> 含"登录"且 body 极短
+            _title_m = re.search(r"<title>(.*?)</title>", html, re.IGNORECASE | re.DOTALL)
+            _title = _title_m.group(1).strip() if _title_m else ""
+            if "登录" in _title or len(html) < 5000:
+                article_msg = "图文素材页疑似登录页，Cookie 无法访问图文素材（需重新登录）"
+            else:
+                for _pat in [
+                    r'data\s*:\s*\{[^}]*?ticket\s*:\s*["\']([0-9a-zA-Z_]{8,})["\']',
+                    r'["\']?ticket["\']?\s*[:=]\s*["\']([0-9a-zA-Z_]{8,})["\']',
+                ]:
+                    m = re.search(_pat, html, re.DOTALL)
+                    if m:
+                        ticket = m.group(1)
+                        break
+
+            # 2b) 调用 appmsgpublish?sub=list 探测文章列表
+            article_params = {
+                "sub": "list",
+                "begin": "0",
+                "count": "5",
+                "type": "9",
+                "query": "",
+                "token": token,
+                "lang": "zh_CN",
+                "f": "json",
+                "ajax": "1",
+            }
+            if fakeid:
+                article_params["fakeid"] = fakeid
+            if ticket:
+                article_params["ticket"] = ticket
+            r2 = req_lib.get(f"{base}/appmsgpublish", params=article_params, headers=headers, timeout=15)
+            d2 = r2.json()
+            ret2 = d2.get("base_resp", {}).get("ret")
+            if ret2 == 0:
+                # publish_page 是 JSON 字符串，解析后取 publish_list
+                pp = d2.get("publish_page", "")
+                n = 0
+                if pp:
+                    try:
+                        n = len(json.loads(pp).get("publish_list", []))
+                    except Exception:
+                        pass
+                article_ok = True
+                article_msg = f"文章列表接口正常，返回 {n} 篇"
+            elif ret2 == 200013:
+                article_msg = "文章列表接口返回 200013（频率控制，请等待 5-10 分钟后重试）"
+            elif ret2 == 200003:
+                article_msg = "Cookie/Token 已失效（ret=200003）"
+            else:
+                article_msg = f"文章列表接口返回码 {ret2}"
+        except Exception as e:
+            article_msg = f"文章列表探测失败：{str(e)}"
+
+        valid = bool(search_ok and article_ok)
+        if valid:
+            msg = "Cookie 和 Token 有效，可正常获取文章！"
+        else:
+            msg = f"账号搜索：{search_msg}；文章列表：{article_msg}"
+        return app.ok(
+            {
+                "valid": valid,
+                "search_ok": search_ok,
+                "search_msg": search_msg,
+                "article_ok": article_ok,
+                "article_msg": article_msg,
+                "msg": msg,
+            }
+        )
 
     @app.route("/api/wechat/accounts", methods=["GET"])
     def get_wechat_accounts():

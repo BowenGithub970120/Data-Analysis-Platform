@@ -78,7 +78,7 @@ def _broadcast_status():
 # 稳定化：爬虫超时配置（秒）
 _DEFAULT_SPIDER_TIMEOUT = 120
 _PER_SPIDER_TIMEOUTS = {
-    "wechat_mp": 90,
+    "wechat_mp": 240,
     "yuhu_baiying": 120,
     "la_nacion": 120,
     "globo_rural": 120,
@@ -193,7 +193,12 @@ try:
             db_new = 0
         scraped_total = spider_items["count"]
         total_new = db_new if db_new >= 0 else scraped_total
-        error = "" if reason == "finished" else str(reason)
+        if reason == "finished":
+            error = ""
+        elif "cookie" in str(reason) or "auth" in str(reason) or "wechat" in str(reason):
+            error = "微信 Cookie/Token 已失效，请重新登录微信公众平台并更新凭据"
+        else:
+            error = str(reason)
         update_crawl_progress_finish_spider(SPIDER_NAME, total_new, error)
         result.update({{
             "status": "ok" if reason == "finished" else "error",

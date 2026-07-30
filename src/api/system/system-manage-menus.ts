@@ -83,7 +83,20 @@ export async function fetchGetMenuList(params: AppRouteRecord) {
 }
 
 function normalizeRouteComponent(component: AppRouteRecord['component']): string {
-  if (!component || typeof component !== 'string') return ''
+  if (!component) return ''
+  // 函数式组件（懒加载）：() => import('@/views/...') → 提取 @/ 后的路径，格式与字符串 component 对齐
+  if (typeof component !== 'string') {
+    const m = String(component).match(/['"]@\/([^'"]+)['"]/)
+    if (m) {
+      let p = m[1]
+        .replace(/\/index\.vue$/, '')
+        .replace(/\.vue$/, '')
+        .replace(/^views\//, '') // 剥离 views/ 前缀，与字符串 component 格式对齐
+      if (p !== '/index/index') p = p.replace(/\/index$/, '')
+      return p.startsWith('/') ? p : `/${p}`
+    }
+    return ''
+  }
   if (component === '/index/index' || component === 'Layout') return '/index/index'
 
   let normalized = component.replace(/\/index\.vue$/, '')
