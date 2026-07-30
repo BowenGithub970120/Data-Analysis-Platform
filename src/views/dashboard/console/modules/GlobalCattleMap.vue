@@ -86,7 +86,7 @@
     const maxProd = productions.length ? Math.max(...productions) : 1
 
     // 计算排名映射
-    const sortedByProd = [...scatterData].sort((a, b) => b.production - a.production)
+    const sortedByProd = [...scatterData].sort((a, b) => (b.production ?? 0) - (a.production ?? 0))
     const rankMap = new Map<string, number>()
     sortedByProd.forEach((d, i) => rankMap.set(d.name, i + 1))
 

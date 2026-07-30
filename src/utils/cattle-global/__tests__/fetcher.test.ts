@@ -24,6 +24,7 @@ import {
   fetchCountryTables,
   fetchCrossSourceData
 } from '@/utils/cattle-global/fetcher'
+import type { ChartMeta } from '@/types/cattle-global/common'
 
 // ── COUNTRY_DB_MAP ────────────────────────────────────────────────────────────
 
@@ -85,11 +86,15 @@ describe('COUNTRY_META_MAP', () => {
 
   it('should have all 6 chart types per country', () => {
     const required = ['price', 'slaughter', 'futures', 'inventory', 'production', 'trade']
+    // 乌拉圭无存栏数据源，inventory 为可选键（不虚假宣称有 INAC 存栏）
+    const optionalFor: Record<string, string[]> = { uruguay: ['inventory'] }
     for (const [country, meta] of Object.entries(COUNTRY_META_MAP)) {
       for (const key of required) {
-        expect(meta[key as keyof typeof meta]).toBeDefined()
-        expect(meta[key as keyof typeof meta].frequency).toBeTruthy()
-        expect(meta[key as keyof typeof meta].source).toBeTruthy()
+        if (optionalFor[country]?.includes(key)) continue
+        const val = meta[key as keyof typeof meta] as ChartMeta
+        expect(val).toBeDefined()
+        expect(val.frequency).toBeTruthy()
+        expect(val.source).toBeTruthy()
       }
     }
   })

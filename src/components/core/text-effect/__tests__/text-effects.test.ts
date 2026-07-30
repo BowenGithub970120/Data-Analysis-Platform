@@ -75,13 +75,13 @@ vi.mock('@vueuse/core', () => {
       // 返回一个跟随 source 的 ref
       const result = ref(source.value)
       watch(source, (val) => {
-        result.value = val
+        result.value = val.value
       })
       if (options?.onStarted) {
-        setTimeout(options.onStarted, 0)
+        setTimeout(options.onStarted as () => void, 0)
       }
       if (options?.onFinished) {
-        setTimeout(options.onFinished, 10)
+        setTimeout(options.onFinished as () => void, 10)
       }
       return result
     },
@@ -158,7 +158,7 @@ import ArtTextScroll from '../art-text-scroll/index.vue'
 import ArtFestivalTextScroll from '../art-festival-text-scroll/index.vue'
 
 // ── 全局 stubs ──────────────────────────────────────────────────────────────────
-const elGlobalStubs: Record<string, unknown> = {
+const elGlobalStubs: Record<string, any> = {
   ArtSvgIcon: {
     name: 'ArtSvgIcon',
     template: '<i class="art-svg-icon" />',

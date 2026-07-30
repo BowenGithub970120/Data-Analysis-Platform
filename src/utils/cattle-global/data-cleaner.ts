@@ -555,8 +555,6 @@ export const CLEANING_RULES: CleaningRule[] = ENABLE_CLEANING
       { sourceDb: 'argentina', tableName: 'magyp_industry_indicators', cleaner: _cleanArgMagypColumns },
       { sourceDb: 'argentina', tableName: 'magyp_cattle_price', cleaner: _cleanArgMagypColumns },
       { sourceDb: 'argentina', tableName: 'magyp_monthly_summary', cleaner: _cleanArgMagypColumns },
-      { sourceDb: 'argentina', tableName: 'magyp_mercosur_price', cleaner: _cleanArgMagypColumns },
-      { sourceDb: 'argentina', tableName: 'magyp_international_price', cleaner: _cleanArgMagypColumns },
       { sourceDb: 'argentina', tableName: 'magyp_cattle_slaughter', cleaner: _cleanArgMagypColumns },
     ]
   : []

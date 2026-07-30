@@ -180,12 +180,10 @@ COLUMN_MAPPINGS: dict[str, list[str]] = {
     ],
     # 动态表格 mica —— 这些是透视表，列名是年份，无法预定义
     # 保持 col_X 但在注释中说明结构
-    "inac_annual_slaughter_tabla_din_mica_1": [],  # 透视表: row_label, year_1, year_2, ...
-    "inac_annual_slaughter_tabla_din_mica_2": [],  # 透视表: 同上
-    "inac_monthly_slaughter_tabla_din_mica_1": [],  # 透视表: month, year_1, year_2, ...
-    "inac_monthly_slaughter_tabla_din_mica_2": [],  # 透视表: establishment, year_1, year_2, ...
-    "inac_monthly_weights_tabla_din_mica": [],  # 透视表: month, metric_1, metric_2, ...
-    "inac_weekly_dressing_grafico": [],  # 透视表: year/date, rend_4th, rend_3rd, ...
+    # 注意：当前 fetch_uruguay 仅爬 EXPO/FAENA 面板，以下两张透视表不再被重采，
+    #       其数据来自历史快照，但前端仍在使用，故保留映射：
+    "inac_annual_slaughter_tabla_din_mica_1": [],  # 透视表: row_label, year_1, year_2, ...（前端 u12 在用）
+    "inac_weekly_dressing_grafico": [],  # 透视表: year/date, rend_4th, rend_3rd, ...（前端 u8 在用）
 }
 
 # panel_key → inac_* 表名映射

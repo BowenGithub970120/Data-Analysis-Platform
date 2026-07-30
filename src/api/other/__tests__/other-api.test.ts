@@ -50,14 +50,14 @@ const { mockClient, mockAuthFetch, mockSupabase, mockResponseHandle, mockGetAcce
   const mockSupabase = {
     from: mockFrom,
     functions: {
-      invoke: vi.fn(() => Promise.resolve({ data: null, error: null }))
+      invoke: vi.fn((): Promise<any> => Promise.resolve({ data: null, error: null }))
     },
     auth: {
       getSession: vi.fn(() => Promise.resolve({ data: { session: null } }))
     }
   }
   const mockResponseHandle = vi.fn((fn: () => Promise<unknown>) => fn())
-  const mockGetAccessToken = vi.fn(() => Promise.resolve('mock-token'))
+  const mockGetAccessToken = vi.fn(() => Promise.resolve('mock-token' as string | null))
   const mockFetch = vi.fn()
   return { mockClient, mockAuthFetch, mockSupabase, mockResponseHandle, mockGetAccessToken, mockFetch }
 })
@@ -113,6 +113,7 @@ vi.stubGlobal('fetch', mockFetch)
 // ── 导入被测模块 ──────────────────────────────────────────────────────────────
 import * as aiChat from '../ai-chat'
 import * as alertsApiModule from '../alerts'
+import type { AlertRuleCreate } from '../alerts'
 import * as dataCenter from '../data-center'
 import * as realtime from '../realtime'
 
@@ -378,7 +379,7 @@ describe('alerts.ts', () => {
 
   describe('createRule', () => {
     it('调用 POST /rules', async () => {
-      const body = { name: 'rule1', metric: 'price', operator: '>', threshold: 100, frequency: 'realtime', channels: ['email'], enabled: true }
+      const body: AlertRuleCreate = { name: 'rule1', metric: 'price', operator: '>', threshold: 100, frequency: 'realtime', channels: ['email'], enabled: true }
       mockClient.req.mockResolvedValueOnce({ id: '1', ...body })
       await alertsApi.createRule(body)
       expect(mockClient.req).toHaveBeenCalledWith('/rules', { method: 'POST', body })
@@ -681,7 +682,7 @@ describe('data-center.ts - 字典项', () => {
   describe('addDict', () => {
     it('调用 POST /items', async () => {
       mockClient.post.mockResolvedValueOnce({ id: '1' })
-      await dataCenter.addDict({ label: '项1', value: 'val1', typeId: '1' })
+      await dataCenter.addDict({ label: '项1', value: 'val1', typeId: '1' } as any)
       expect(mockClient.post).toHaveBeenCalledWith('/items', { label: '项1', value: 'val1', typeId: '1' })
     })
   })
@@ -720,12 +721,12 @@ describe('data-center.ts - SQL 控制台', () => {
     it('调用 supabase.functions.invoke execute-sql', async () => {
       mockGetAccessToken.mockResolvedValueOnce('token-123')
       mockSupabase.functions.invoke.mockResolvedValueOnce({ data: { columns: [], rows: [] }, error: null })
-      const result = await dataCenter.executeSql({ sql: 'SELECT 1' })
+      const result = await dataCenter.executeSql({ query: 'SELECT 1' })
       expect(mockGetAccessToken).toHaveBeenCalled()
       expect(mockSupabase.functions.invoke).toHaveBeenCalledWith(
         'execute-sql',
         expect.objectContaining({
-          body: { sql: 'SELECT 1' },
+          body: { query: 'SELECT 1' },
           headers: { Authorization: 'Bearer token-123' }
         })
       )
@@ -736,11 +737,11 @@ describe('data-center.ts - SQL 控制台', () => {
     it('token 为 null 时使用 anonKey', async () => {
       mockGetAccessToken.mockResolvedValueOnce(null)
       mockSupabase.functions.invoke.mockResolvedValueOnce({ data: null, error: null })
-      await dataCenter.executeSql({ sql: 'SELECT 1' })
+      await dataCenter.executeSql({ query: 'SELECT 1' })
       expect(mockSupabase.functions.invoke).toHaveBeenCalledWith(
         'execute-sql',
         expect.objectContaining({
-          body: { sql: 'SELECT 1' },
+          body: { query: 'SELECT 1' },
           headers: { Authorization: expect.stringContaining('Bearer ') }
         })
       )
@@ -748,7 +749,7 @@ describe('data-center.ts - SQL 控制台', () => {
 
     it('异常时返回 data: null + error', async () => {
       mockSupabase.functions.invoke.mockRejectedValueOnce(new Error('invoke failed'))
-      const result = await dataCenter.executeSql({ sql: 'SELECT 1' })
+      const result = await dataCenter.executeSql({ query: 'SELECT 1' })
       expect(result.data).toBeNull()
       expect(result.error).toBeDefined()
     })

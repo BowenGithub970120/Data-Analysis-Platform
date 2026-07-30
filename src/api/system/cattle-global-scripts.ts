@@ -72,7 +72,6 @@ export const SCRIPT_KEY_TO_SOURCE: Readonly<Record<string, string>> = Object.fre
   fas_psd: 'fas_psd',
   mexico: 'mexico',
   paraguay: 'paraguay',
-  india: 'india',
   japan: 'japan',
   korea: 'korea',
   south_africa: 'south_africa',
@@ -123,7 +122,7 @@ export async function startCattleGlobalScript(
   if (scriptKey === 'usda_psd') {
     const { triggerUsdaPsdPull } = await import('@/api/market/global-balance')
     const result = await triggerUsdaPsdPull('crawler-console', null)
-    return { success: result.success, message: result.message || '已触发 USDA PS&D 拉取' }
+    return { success: result.status !== 'failed', message: result.error_message || '已触发 USDA PS&D 拉取' }
   }
   if (AGGREGATE_SCRIPT_KEYS.has(scriptKey)) {
     const r = await startCGDDDFetchAll()
@@ -282,7 +281,6 @@ export type CattleGlobalScriptKey =
   | 'fas_psd'
   | 'mexico'
   | 'paraguay'
-  | 'india'
   | 'japan'
   | 'korea'
   | 'south_africa'
@@ -899,17 +897,6 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     disabled: false,
     badges: ['UN Comtrade'],
     order: 51
-  },
-  {
-    key: 'india',
-    displayName: '🇮🇳 印度 (Comtrade)',
-    scriptName: 'india_apeda.py',
-    targetDb: 'cattle_global.db',
-    estimatedDuration: '2-5min',
-    group: 'core',
-    disabled: false,
-    badges: ['UN Comtrade'],
-    order: 52
   },
   {
     key: 'japan',

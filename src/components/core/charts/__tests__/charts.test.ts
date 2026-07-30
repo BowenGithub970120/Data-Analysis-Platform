@@ -236,7 +236,7 @@ describe('charts - 图表组件', () => {
     })
 
     it('应用 height 到根元素 style', () => {
-      const wrapper = mount(ArtBarChart, { props: { height: '200px' } })
+      const wrapper = mount(ArtBarChart, { props: { height: '200px' } as any })
       expect(wrapper.find('div').attributes('style')).toContain('height: 200px')
     })
 

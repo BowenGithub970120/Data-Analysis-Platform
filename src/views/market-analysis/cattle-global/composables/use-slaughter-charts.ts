@@ -189,6 +189,30 @@ export function useSlaughterCards(
       })
     })
 
+    // u13: 活羊周度屠宰（ovinos，按 5 品种）
+    o.push({
+      k: 'u13',
+      has: c('weeklySlaughterOvinos'),
+      t: '活羊周度屠宰',
+      m: M.UY_OVINO,
+      h: '360px',
+      o: computed(() => {
+        const k: {
+          [k: string]: { name: string; data: { date: string; value: number }[]; unit: string }
+        } = {
+          borregos: { name: t('Borregos'), data: [], unit: '头' },
+          capones: { name: t('Capones'), data: [], unit: '头' },
+          carneros: { name: t('Carneros'), data: [], unit: '头' },
+          corderos: { name: t('Corderos'), data: [], unit: '头' },
+          ovejas: { name: t('Ovejas'), data: [], unit: '头' }
+        }
+        for (const r of d.extended.weeklySlaughterOvinos) {
+          for (const kk of Object.keys(k)) k[kk].data.push({ date: r.date, value: (r as any)[kk] })
+        }
+        return buildMultiLineChart(Object.values(k), '活羊周度屠宰（按 5 品种）')
+      })
+    })
+
     // u11: 年度屠宰按部门
     o.push({
       k: 'u11',

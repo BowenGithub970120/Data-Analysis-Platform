@@ -44,6 +44,51 @@
         :meta="{ country: countryId, section: 'downstream', field: 'price.multiLine' }"
       />
     </div>
+    <!-- JP/KR 本国价格趋势 -->
+    <ChartTableCard
+      v-if="hasCountryPrices"
+      :title="countryPricesTitle"
+      :option="countryPricesOption"
+      :meta="countryPricesMeta"
+      :loading="loading"
+      height="360px"
+    />
+    <!-- KR 韩牛等级分解（gradePrices） -->
+    <ChartTableCard
+      v-if="hasGradePrices"
+      title="韩牛等级价格趋势（KREI）"
+      :option="gradePricesOption ?? {}"
+      :meta="gradePricesMeta"
+      :loading="loading"
+      height="360px"
+    />
+    <!-- 下游牛肉价格趋势（price.prices） -->
+    <ChartTableCard
+      v-if="hasPricePrices"
+      title="下游牛肉价格趋势"
+      :option="pricePricesOption ?? {}"
+      :meta="pricePricesMeta"
+      :loading="loading"
+      height="360px"
+    />
+    <!-- K线图（price.ohlc） -->
+    <ChartTableCard
+      v-if="hasOHLC"
+      title="牛肉价格 K 线图"
+      :option="ohlcOption ?? {}"
+      :meta="data.price.ohlcMeta"
+      :loading="loading"
+      height="400px"
+    />
+    <!-- 日历热力图（price.calendarHeatmap） -->
+    <ChartTableCard
+      v-if="hasCalendarHeatmap"
+      title="牛肉价格日历热力图"
+      :option="calendarHeatmapOption ?? {}"
+      :meta="data.price.calendarHeatmapMeta"
+      :loading="loading"
+      height="400px"
+    />
 
     <!-- ═══════════════════════════════════════════════════════════════ -->
     <!-- USA 专属：extended 数据字段图表（下游：奶业 + 肉类产量） -->
@@ -83,6 +128,15 @@
       title="USA 各州肉类产量（按州堆叠）"
       :option="usaStateMeatProdOption"
       :meta="usaMeatMeta"
+      :loading="loading"
+      height="400px"
+    />
+    <!-- EU 专属：OECD EU-27 人均消费量 -->
+    <ChartTableCard
+      v-if="countryId === 'europe' && oecdConsumptionOption"
+      title="EU-27 人均牛肉消费量 (OECD-FAO)"
+      :option="oecdConsumptionOption"
+      :meta="{ frequency: '年度', source: 'OECD-FAO Agricultural Outlook', unit: 'KG/人' }"
       :loading="loading"
       height="400px"
     />
@@ -140,6 +194,51 @@
           :meta="{ country: countryId, section: 'downstream', field: 'price.multiLine' }"
         />
       </div>
+      <!-- JP/KR 本国价格趋势 -->
+      <ChartTableCard
+        v-if="hasCountryPrices"
+        :title="countryPricesTitle"
+        :option="countryPricesOption"
+        :meta="countryPricesMeta"
+        :loading="loading"
+        height="360px"
+      />
+      <!-- KR 韩牛等级分解（gradePrices） -->
+      <ChartTableCard
+        v-if="hasGradePrices"
+        title="韩牛等级价格趋势（KREI）"
+        :option="gradePricesOption ?? {}"
+        :meta="gradePricesMeta"
+        :loading="loading"
+        height="360px"
+      />
+      <!-- 下游牛肉价格趋势（price.prices） -->
+      <ChartTableCard
+        v-if="hasPricePrices"
+        title="下游牛肉价格趋势"
+        :option="pricePricesOption ?? {}"
+        :meta="pricePricesMeta"
+        :loading="loading"
+        height="360px"
+      />
+      <!-- K线图（price.ohlc） -->
+      <ChartTableCard
+        v-if="hasOHLC"
+        title="牛肉价格 K 线图"
+        :option="ohlcOption ?? {}"
+        :meta="data.price.ohlcMeta"
+        :loading="loading"
+        height="400px"
+      />
+      <!-- 日历热力图（price.calendarHeatmap） -->
+      <ChartTableCard
+        v-if="hasCalendarHeatmap"
+        title="牛肉价格日历热力图"
+        :option="calendarHeatmapOption ?? {}"
+        :meta="data.price.calendarHeatmapMeta"
+        :loading="loading"
+        height="400px"
+      />
 
       <!-- ═══════════════════════════════════════════════════════════════ -->
       <!-- USA 专属：extended 数据字段图表（下游：奶业 + 肉类产量） -->
@@ -182,6 +281,15 @@
         :loading="loading"
         height="400px"
       />
+      <!-- EU 专属：OECD EU-27 人均消费量 -->
+      <ChartTableCard
+        v-if="countryId === 'europe' && oecdConsumptionOption"
+        title="EU-27 人均牛肉消费量 (OECD-FAO)"
+        :option="oecdConsumptionOption"
+        :meta="{ frequency: '年度', source: 'OECD-FAO Agricultural Outlook', unit: 'KG/人' }"
+        :loading="loading"
+        height="400px"
+      />
     </div>
   </ChainSection>
 </template>
@@ -191,17 +299,20 @@
    * CountryDownstreamSection — 下游段（价格与期货）
    * 基础图（价格多线）
    * + Canada 专属：FAO PPI 肉牛 — 3 张独立折线图（指数 / 本币 / 美元）
+   * + price.prices / price.ohlc / price.calendarHeatmap（通用下游图表）
    * 改动：删除"分类按头价值（多指标）"重复图（4 条线全画在一起，重复且难读）
    * 改动：删除"双轴对比图"（CAD 与 USD 单位差 1.4 倍，没必要双轴）
    * 改动：每张图独立一个指标 → 清晰可读
    */
   defineOptions({ name: 'CountryDownstreamSection' })
 
+  import { computed } from 'vue'
   import type { CountrySectionProps } from './country-section-types'
   import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import CountryEmptyState from '../empty/CountryEmptyState.vue'
   import { useCountryDownstreamCharts } from '@/views/market-analysis/cattle-global/composables/use-country-downstream-charts'
+  import { buildMultiLineChart } from '@/utils/cattle-global/echarts-builder'
 
   const props = defineProps<
     CountrySectionProps & { open: boolean; chainTitle?: string; embedded?: boolean }
@@ -225,11 +336,67 @@
     usaDairySelectOptions,
     currentDairyEntry,
     usaStateMeatProdOption,
+    oecdConsumptionOption,
+    hasPricePrices,
+    pricePricesOption,
+    pricePricesMeta,
+    hasOHLC,
+    ohlcOption,
+    hasCalendarHeatmap,
+    calendarHeatmapOption,
     chartCount
   } = useCountryDownstreamCharts(
     () => props.data,
     () => props.countryId
   )
+
+  // ── JP/KR 本国价格趋势 ──
+  const hasCountryPrices = computed(
+    () => (props.data.extended?.countryPrices?.length ?? 0) > 0
+  )
+  const countryPricesTitle = computed(() => {
+    if (props.countryId === 'japan') return '和牛胴体价格趋势（MAFF）'
+    if (props.countryId === 'korea') return '韩牛价格趋势（KREI）'
+    return '本国价格趋势'
+  })
+  const countryPricesOption = computed(() =>
+    buildMultiLineChart(
+      props.data.extended?.countryPrices ?? [],
+      countryPricesTitle.value
+    )
+  )
+  const countryPricesMeta = computed(() => {
+    const series = props.data.extended?.countryPrices?.[0]
+    return {
+      frequency: series?.frequency || '月度',
+      source: series?.source || '本国统计',
+      unit: series?.unit || ''
+    }
+  })
+
+  // ── KR 韩牛等级分解 ──
+  const hasGradePrices = computed(
+    () => (props.data.extended?.gradePrices?.length ?? 0) > 0
+  )
+  const gradePricesOption = computed(() => {
+    const grades = props.data.extended?.gradePrices ?? []
+    if (!grades.length) return null
+    const series = grades.map((g) => ({
+      name: g.grade,
+      data: g.data,
+      unit: g.unit
+    }))
+    return buildMultiLineChart(series, '韩牛等级价格趋势（KREI）')
+  })
+  const gradePricesMeta = computed(() => {
+    const grades = props.data.extended?.gradePrices
+    if (!grades?.length) return { frequency: '月度', source: 'KREI', unit: 'KRW/kg' }
+    return {
+      frequency: '月度',
+      source: 'KREI',
+      unit: grades[0].unit || 'KRW/kg'
+    }
+  })
 </script>
 
 <style scoped lang="scss">

@@ -83,6 +83,34 @@ DATA_SOURCES = [
             "由 scripts/rebuild_arg_mercosur_v2.py 独立写入, 不接入 collector 调度。"
         ),
     },
+    {
+        # v2 临时工作表：用公开替代源重建 international_price（不接入自动 collector 调度）。
+        # 主 fetch 循环会跳过本条目（skip_auto_fetch=True），避免把 JSON/CSV API 当 Excel 下载。
+        "key": "international_price_v2",
+        "table": "magyp_international_price_v2",
+        "url": "https://mpr.datamart.ams.usda.gov/services/v1.1/reports",  # 主入口(USDA LMR)，真实 API
+        "skip_auto_fetch": True,
+        "cn_name": (
+            "MAGyP 国际活牛价格对比(重建V2, 替代源)。"
+            "美国=USDA LMR 5-Area Weekly Weighted Avg Direct Slaughter Cattle(Live, Steer/Heifer);"
+            "加拿大=StatsCan 32-10-0077-01 Cattle for slaughter(Alberta 代理, C$/cwt 活重);"
+            "澳大利亚=MLA NLRS National Heavy Steer / Feeder Steer 指标(c/kg lwt)。"
+            "由 scripts/rebuild_arg_international_v2.py 独立写入, 不接入 collector 调度。"
+        ),
+        "api_endpoints": {
+            "us": "https://mpr.datamart.ams.usda.gov/services/v1.1/reports/2477/History",
+            "canada": "https://www150.statcan.gc.ca/n1/tbl/csv/32100077-eng.zip",
+            "australia": "https://api-mlastatistics.mla.com.au/report/5",
+        },
+        "contract_columns": [
+            "EE.UU / Novillo Choice",
+            "EE.UU / Vaquillona Choice",
+            "Canadá / Novillo",
+            "Canadá / Vaquillona",
+            "Australia / Novillo (1)",
+            "Australia / Novillo (2)",
+        ],
+    },
 ]
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -105,6 +133,49 @@ _AR_GENTINA_RAW_COLS = (
     "Precio_Kg_Vivo_en_Dólares",
     "Precio_Kg_Vivo_en_Dolares",
 )
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# magyp_international_price_v2 合同列（前端契约名，逐字一致，含空格/重音/括号）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+INTERNATIONAL_V2_CONTRACT_COLUMNS = [
+    "EE.UU / Novillo Choice",
+    "EE.UU / Vaquillona Choice",
+    "Canadá / Novillo",
+    "Canadá / Vaquillona",
+    "Australia / Novillo (1)",
+    "Australia / Novillo (2)",
+]
+
+# 源 canonical 字段名 -> 契约列名 映射
+# 独立脚本拉取三源后，先用这些 canonical 键组装行，再经 _remap_comparison_columns
+# 重命名为契约名，从而保证列名逐字等于前端契约（不被 _clean_col_name 破坏）。
+INTERNATIONAL_V2_FIELD_MAP = {
+    "us_steer_live": "EE.UU / Novillo Choice",
+    "us_heifer_live": "EE.UU / Vaquillona Choice",
+    "ca_steer_slaughter": "Canadá / Novillo",
+    "ca_heifer_slaughter": "Canadá / Vaquillona",
+    "au_heavy_steer": "Australia / Novillo (1)",
+    "au_feeder_steer": "Australia / Novillo (2)",
+}
+
+
+def _ensure_comparison_table(conn, table_name: str) -> None:
+    """为对比价表建立保留契约列名的表。
+
+    不使用 _ensure_table_dynamic，因为它会用 _clean_col_name 改写列名、破坏前端契约。
+    这里显式用契约列名建表，价格列用 REAL（USD/kg，数值便于 diff/合并）。
+    """
+    if conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name=?", (table_name,)
+    ).fetchone():
+        return
+    cols = ['"id" INTEGER PRIMARY KEY AUTOINCREMENT', '"row_hash" TEXT UNIQUE']
+    cols += ['"period" TEXT', '"year" INTEGER', '"month" INTEGER', '"crawled_at" TEXT', '"Mes y año" TEXT']
+    for c in INTERNATIONAL_V2_CONTRACT_COLUMNS:
+        cols.append(f'"{c}" REAL')
+    conn.execute(f'CREATE TABLE IF NOT EXISTS "{table_name}" ({", ".join(cols)})')
+
 
 # HTTP 配置
 HTTP_TIMEOUT = 60

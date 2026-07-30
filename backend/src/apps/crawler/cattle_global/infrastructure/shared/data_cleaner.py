@@ -696,8 +696,11 @@ CLEANING_RULES: list[tuple[str, str, callable]] = [
     ("argentina", "magyp_industry_indicators", clean_arg_magyp_columns),
     ("argentina", "magyp_cattle_price", clean_arg_magyp_columns),
     ("argentina", "magyp_monthly_summary", clean_arg_magyp_columns),
-    ("argentina", "magyp_mercosur_price", clean_arg_magyp_columns),
-    ("argentina", "magyp_international_price", clean_arg_magyp_columns),
+    # NOTE: magyp_mercosur_price / magyp_international_price are FROZEN snapshots
+    # (source Excel 404-deleted on MAGyP site revamp, data stops at 2025-12).
+    # Intentionally NOT registered for cleaning: clean_arg_magyp_columns would add
+    # duplicate normalized_* columns that the frontend renders as extra series.
+    # Restored to _TABLES on 2026-07-30; left uncleaned by design.
     # Uruguay
     ("uruguay", "inac_weekly_slaughter_bovinos", clean_inac_weekly_slaughter),
     ("uruguay", "inac_weekly_slaughter_ovinos", clean_inac_weekly_slaughter),

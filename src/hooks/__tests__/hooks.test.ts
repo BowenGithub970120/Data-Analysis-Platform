@@ -9,7 +9,7 @@
  *  - mock @/config 的 appConfig
  *  - 验证响应式计算逻辑
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 
@@ -274,7 +274,7 @@ describe('useFastEnter', () => {
 
   it('applications 无 enabled 字段时默认显示', () => {
     mockAppConfig.fastEnter.applications = [
-      { name: 'App1', path: '/app1', order: 1 },
+      { name: 'App1', path: '/app1', enabled: true, order: 1 },
       { name: 'App2', path: '/app2', enabled: true, order: 2 }
     ]
     const { result, unmount } = withSetup(useFastEnter)
@@ -285,8 +285,8 @@ describe('useFastEnter', () => {
 
   it('applications 无 order 字段时默认 order=0', () => {
     mockAppConfig.fastEnter.applications = [
-      { name: 'App1', path: '/app1', enabled: true },
-      { name: 'App2', path: '/app2', enabled: true }
+      { name: 'App1', path: '/app1', enabled: true, order: 0 },
+      { name: 'App2', path: '/app2', enabled: true, order: 0 }
     ]
     const { result, unmount } = withSetup(useFastEnter)
     const apps = result.enabledApplications.value

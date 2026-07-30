@@ -18,6 +18,15 @@
         <ChartTableCard v-if="c.has" :title="c.t" :option="c.o.value" :meta="c.m" :height="c.h" />
       </template>
 
+      <!-- ABS 数据：屠宰量 vs 肉产量（双轴图） -->
+      <ChartTableCard
+        v-if="slaughterVsMeatOption"
+        title="屠宰量 vs 肉产量（ABS）"
+        :option="slaughterVsMeatOption"
+        :meta="SLAUGHTER_VS_MEAT_META"
+        height="400px"
+      />
+
       <!-- MLA 部分：屠宰量与产量 -->
       <AustraliaSlaughterProdSection v-if="mlaData" :data="mlaData" />
 
@@ -38,6 +47,8 @@
   import AustraliaSlaughterProdSection from './AustraliaSlaughterProdSection.vue'
   import AustraliaNlrsSlaughterSection from './AustraliaNlrsSlaughterSection.vue'
   import { useMidstreamCards } from '../../composables/use-midstream-cards'
+  import { buildDualAxisChart } from '@/utils/cattle-global/echarts-builder'
+  import type { AusSlaughterVsMeatSeries } from '@/types/cattle-global'
 
   const props = defineProps<{
     data: CountryAggregatedData & { mlaData?: AustraliaDashboardData | null }
@@ -57,12 +68,31 @@
     props.loading || false
   )
 
+  // ── ABS 数据：屠宰量 vs 肉产量（双轴图）──
+  const SLAUGHTER_VS_MEAT_META = { frequency: '年度', source: 'ABS', unit: '头 / 吨' }
+  const slaughterVsMeatOption = computed(() => {
+    const d = props.data?.extended?.ausSlaughterVsMeat as AusSlaughterVsMeatSeries | undefined
+    if (!d?.slaughter?.data?.length || !d?.production?.data?.length) return null
+    return buildDualAxisChart(
+      d.slaughter.data,
+      d.production.data,
+      d.slaughter.name || '屠宰量（头）',
+      d.production.name || '肉产量（吨）',
+      '#e74c3c',
+      '#2980b9',
+      '头',
+      '吨',
+      SLAUGHTER_VS_MEAT_META
+    )
+  })
+
   // ── MLA 数据 ──
   const mlaData = computed<AustraliaDashboardData | null>(() => props.data?.mlaData ?? null)
 
   // ── 图表计数 ──
   const chartCount = computed(() => {
     let n = midstreamCards.value.filter((c: any) => c.has).length
+    if (slaughterVsMeatOption.value) n++
     if (mlaData.value) n += 4 // slaughterProd(2) + nlrs(2)
     return n
   })
