@@ -93,11 +93,12 @@ class ArgentinaCollector(BaseCollector):
             total_errors += 1
 
         # 跨国对比价格表增量续更（原始 Excel 404，用替代源）
+        # 设计：续更是非关键路径，失败（error 返回或异常）均不计入 total_errors，
+        # 以免阻塞主 MAGyP/IPCVA/MAG 数据流（Archi 审查 #5 / Cody 审查 #5）
         try:
             cmp_result = await update_comparison_tables(self._source_db_path)
             if "error" in cmp_result:
-                logger.warning("Comparison table update failed: %s", cmp_result["error"])
-                total_errors += 1
+                logger.warning("Comparison table update failed (non-fatal): %s", cmp_result["error"])
             else:
                 cmp_inserted = cmp_result.get("mercosur_inserted", 0) + cmp_result.get("intl_inserted", 0)
                 total_inserted += cmp_inserted
@@ -109,7 +110,6 @@ class ArgentinaCollector(BaseCollector):
                     )
         except Exception as e:
             logger.warning("Comparison table update error (non-fatal): %s", e)
-            # 不计入 total_errors — 续更失败不应阻塞主 MAGyP 数据流
 
         # IPCVA (Agrositio)
         try:

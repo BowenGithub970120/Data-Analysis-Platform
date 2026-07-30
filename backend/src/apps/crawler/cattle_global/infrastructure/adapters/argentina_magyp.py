@@ -16,7 +16,9 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import os
 import re
+import sqlite3
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -178,9 +180,7 @@ def _ensure_comparison_table(conn, table_name: str) -> None:
     不使用 _ensure_table_dynamic，因为它会用 _clean_col_name 改写列名、破坏前端契约。
     这里显式用契约列名建表，价格列用 REAL（USD/kg，数值便于 diff/合并）。
     """
-    if conn.execute(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name=?", (table_name,)
-    ).fetchone():
+    if conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name=?", (table_name,)).fetchone():
         return
     cols = ['"id" INTEGER PRIMARY KEY AUTOINCREMENT', '"row_hash" TEXT UNIQUE']
     cols += ['"period" TEXT', '"year" INTEGER', '"month" INTEGER', '"crawled_at" TEXT', '"Mes y año" TEXT']
@@ -372,8 +372,10 @@ async def update_comparison_tables(source_db_path: str) -> dict:
     import asyncio
     import sys as _sys
 
-    _project_root = Path(__file__).resolve().parents[7]
-    _scripts_dir = str(_project_root / "scripts")
+    # 路径解析加固（Cody 审查 #1）：优先环境变量，回退到 __file__ 推导，
+    # 避免打包/容器化/目录重构后 parents[7] 指向错误目录
+    _project_root = Path(os.environ.get("PROJECT_ROOT") or str(Path(__file__).resolve().parents[7]))
+    _scripts_dir = os.environ.get("SCRIPTS_DIR") or str(_project_root / "scripts")
     if _scripts_dir not in _sys.path:
         _sys.path.insert(0, _scripts_dir)
 
@@ -384,9 +386,7 @@ async def update_comparison_tables(source_db_path: str) -> dict:
         return {"error": str(e), "mercosur_new": 0, "intl_new": 0}
 
     loop = asyncio.get_running_loop()
-    result = await loop.run_in_executor(
-        None, run_update, source_db_path, True, True
-    )
+    result = await loop.run_in_executor(None, run_update, source_db_path, True, True)
     logger.info("update_comparison_tables result: %s", result)
     return result
 
@@ -766,7 +766,10 @@ def _insert_rows(conn: sqlite3.Connection, table: str, rows: list[dict]) -> tupl
                 if val < lo or val > hi:
                     logger.error(
                         "MAGyP insert: field '%s' value %s out of range [%s, %s]",
-                        col, val, lo, hi,
+                        col,
+                        val,
+                        lo,
+                        hi,
                     )
                     valid = False
         if not valid:

@@ -26,9 +26,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import io
-import json
 import logging
-import os
 import sqlite3
 import sys
 import time
@@ -41,9 +39,7 @@ from typing import Any
 import pandas as pd
 import requests
 
-logging.basicConfig(
-    level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S"
-)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S")
 logger = logging.getLogger("update_arg_comparison")
 
 # ── 路径 ──
@@ -77,8 +73,7 @@ INTERNATIONAL_COLS = [
 
 # ── 源 URL ──
 MAGYP_URL = (
-    "https://www.magyp.gob.ar/sitio/areas/ss_ganaderia/archivos/"
-    "Planilla_indicadores_bovinos_desde_1990_MENSUAL.xlsx"
+    "https://www.magyp.gob.ar/sitio/areas/ss_ganaderia/archivos/Planilla_indicadores_bovinos_desde_1990_MENSUAL.xlsx"
 )
 USDA_URL = "https://mpr.datamart.ams.usda.gov/services/v1.1/reports/2477/History"
 STATSCAN_URL = "https://www150.statcan.gc.ca/n1/tbl/csv/32100077-eng.zip"
@@ -98,10 +93,47 @@ HEADERS = {
     )
 }
 
+# ── 表名白名单（防 SQL 注入：SQLite 不支持标识符参数化）──
+_ALLOWED_TABLES = frozenset({TABLE_M, TABLE_I})
+
+
+def _validate_table(table: str) -> None:
+    """白名单校验表名，防止 SQL 注入（标识符无法用 ? 参数化）。"""
+    if table not in _ALLOWED_TABLES:
+        raise ValueError(f"Invalid table name (not whitelisted): {table!r}")
+
+
+def _connect(db_path: Any) -> sqlite3.Connection:
+    """打开带超时与 WAL 的连接，避免并发写入时 SQLITE_BUSY 死锁。
+
+    与 backend connection_factory 的 WAL 设置保持一致，确保多进程/多线程
+    同时访问 cattle_argentina.db 时不会无限阻塞。
+    """
+    conn = sqlite3.connect(str(db_path), timeout=30)
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA busy_timeout=30000")
+    conn.execute("PRAGMA foreign_keys=OFF")
+    return conn
+
+
+def _ensure_columns(conn: sqlite3.Connection, table: str) -> None:
+    """确保对比表含 run_update 写入所需的 row_hash / crawled_at 列。
+
+    原始表若由 _ensure_table_dynamic 创建（仅含 row_hash，无 crawled_at），
+    此处补齐以防 INSERT OR REPLACE 因缺列而失败。
+    """
+    _validate_table(table)
+    existing = {r[1] for r in conn.execute(f'PRAGMA table_info("{table}")')}
+    for col in ("row_hash", "crawled_at"):
+        if col not in existing:
+            conn.execute(f'ALTER TABLE "{table}" ADD COLUMN "{col}" TEXT')
+            logger.info("补齐列 %s.%s", table, col)
+
 
 # ═════════════════════════════════════════════════════════════════════════
 # 工具函数
 # ═════════════════════════════════════════════════════════════════════════
+
 
 def _num(x: Any) -> float | None:
     if x is None:
@@ -130,6 +162,7 @@ def http_get(url: str, **kwargs: Any) -> requests.Response:
 
 def get_max_period(conn: sqlite3.Connection, table: str) -> str:
     """返回表中最大 period，若表为空则返回 '2014-12'。"""
+    _validate_table(table)
     try:
         row = conn.execute(
             f'SELECT period FROM "{table}" WHERE period IS NOT NULL ORDER BY period DESC LIMIT 1'
@@ -148,6 +181,7 @@ def compute_row_hash(row: dict[str, Any]) -> str:
 # 源 1：Argentina (MAGyP 主工作簿)
 # ═════════════════════════════════════════════════════════════════════════
 
+
 def fetch_argentina(after_period: str) -> dict[str, float]:
     """返回 {period: USD/kg} for periods > after_period。"""
     logger.info("[Argentina] 下载 MAGyP 工作簿...")
@@ -165,8 +199,9 @@ def fetch_argentina(after_period: str) -> dict[str, float]:
         logger.warning("[Argentina] 找不到价格表头，跳过")
         return {}
 
-    df = pd.read_excel(io.BytesIO(r.content), engine="openpyxl", header=header_row)
-    df.columns = [str(c) for c in df.columns]
+    # 复用已解析的 raw，避免二次下载/解析（Cody 审查 #7）
+    df = raw.iloc[header_row + 1 :].reset_index(drop=True)
+    df.columns = [str(c) for c in raw.iloc[header_row]]
 
     mes_col = next(
         (c for c in df.columns if "mes" in c.lower() and ("año" in c.lower() or "ano" in c.lower())),
@@ -195,10 +230,12 @@ def fetch_argentina(after_period: str) -> dict[str, float]:
         if period > after_period:
             out[period] = float(val)
 
-    logger.info("[Argentina] 新行数: %d (范围 %s..%s)",
-                len(out),
-                min(out.keys()) if out else "N/A",
-                max(out.keys()) if out else "N/A")
+    logger.info(
+        "[Argentina] 新行数: %d (范围 %s..%s)",
+        len(out),
+        min(out.keys()) if out else "N/A",
+        max(out.keys()) if out else "N/A",
+    )
     return out
 
 
@@ -206,30 +243,36 @@ def fetch_argentina(after_period: str) -> dict[str, float]:
 # 源 2：Brasil - SP (CEPEA cattle_brazil.db)
 # ═════════════════════════════════════════════════════════════════════════
 
+
 def fetch_brazil_sp(after_period: str) -> dict[str, float]:
     """返回 {period: USD/kg} for periods > after_period。"""
     logger.info("[Brazil-SP] 读取 CEPEA boi gordo (cattle_brazil.db)...")
     if not BRAZIL_DB.exists():
         logger.warning("[Brazil-SP] cattle_brazil.db 不存在")
         return {}
-    conn = sqlite3.connect(str(BRAZIL_DB))
+    conn = _connect(BRAZIL_DB)
     try:
-        cur = conn.execute("""
+        cur = conn.execute(
+            """
             SELECT substr(data, 1, 7) AS ym, AVG(usd_arroba) AS avg_usd
             FROM cepea_precos
             WHERE indicador = 'Boi Gordo CEPEA/ESALQ'
               AND usd_arroba IS NOT NULL
               AND substr(data, 1, 7) > ?
             GROUP BY ym
-        """, (after_period,))
+        """,
+            (after_period,),
+        )
         out: dict[str, float] = {}
         for ym, avg_usd in cur.fetchall():
             if ym and avg_usd is not None:
                 out[ym] = round(float(avg_usd) / 15.0, 6)
-        logger.info("[Brazil-SP] 新行数: %d (范围 %s..%s)",
-                    len(out),
-                    min(out.keys()) if out else "N/A",
-                    max(out.keys()) if out else "N/A")
+        logger.info(
+            "[Brazil-SP] 新行数: %d (范围 %s..%s)",
+            len(out),
+            min(out.keys()) if out else "N/A",
+            max(out.keys()) if out else "N/A",
+        )
         return out
     finally:
         conn.close()
@@ -238,6 +281,7 @@ def fetch_brazil_sp(after_period: str) -> dict[str, float]:
 # ═════════════════════════════════════════════════════════════════════════
 # 源 3：美国 USDA LMR
 # ═════════════════════════════════════════════════════════════════════════
+
 
 def fetch_us(after_period: str) -> dict[str, dict[str, float]]:
     """返回 {period: {'EE.UU / Novillo Choice': kg, 'EE.UU / Vaquillona Choice': kg}}。"""
@@ -249,9 +293,7 @@ def fetch_us(after_period: str) -> dict[str, dict[str, float]]:
         return {}
 
     data = r.json().get("results", [])
-    monthly: dict[str, dict[str, list[float]]] = defaultdict(
-        lambda: {"Steer": [0.0, 0.0], "Heifer": [0.0, 0.0]}
-    )
+    monthly: dict[str, dict[str, list[float]]] = defaultdict(lambda: {"Steer": [0.0, 0.0], "Heifer": [0.0, 0.0]})
     for rec in data:
         basis = str(rec.get("selling_basis_desc") or "").lower()
         if not basis.startswith("live"):
@@ -278,25 +320,21 @@ def fetch_us(after_period: str) -> dict[str, dict[str, float]]:
     for period, clsmap in monthly.items():
         rec2: dict[str, float] = {}
         if clsmap["Steer"][1]:
-            rec2["EE.UU / Novillo Choice"] = round(
-                (clsmap["Steer"][0] / clsmap["Steer"][1]) * KG_PER_CWT, 6
-            )
+            rec2["EE.UU / Novillo Choice"] = round((clsmap["Steer"][0] / clsmap["Steer"][1]) * KG_PER_CWT, 6)
         if clsmap["Heifer"][1]:
-            rec2["EE.UU / Vaquillona Choice"] = round(
-                (clsmap["Heifer"][0] / clsmap["Heifer"][1]) * KG_PER_CWT, 6
-            )
+            rec2["EE.UU / Vaquillona Choice"] = round((clsmap["Heifer"][0] / clsmap["Heifer"][1]) * KG_PER_CWT, 6)
         if rec2:
             out[period] = rec2
-    logger.info("[US] 新行数: %d (范围 %s..%s)",
-                len(out),
-                min(out.keys()) if out else "N/A",
-                max(out.keys()) if out else "N/A")
+    logger.info(
+        "[US] 新行数: %d (范围 %s..%s)", len(out), min(out.keys()) if out else "N/A", max(out.keys()) if out else "N/A"
+    )
     return out
 
 
 # ═════════════════════════════════════════════════════════════════════════
 # 源 4：加拿大 StatsCan
 # ═════════════════════════════════════════════════════════════════════════
+
 
 def fetch_fred_rates(series: str, after: str) -> dict[str, float] | None:
     try:
@@ -328,6 +366,7 @@ def fetch_canada(after_period: str, cad_rates: dict[str, float] | None) -> dict[
         return {}
 
     import csv
+
     z = zipfile.ZipFile(io.BytesIO(r.content))
     csv_name = [n for n in z.namelist() if n.endswith(".csv")][0]
     rows = list(csv.DictReader(z.read(csv_name).decode("utf-8-sig").splitlines()))
@@ -355,16 +394,19 @@ def fetch_canada(after_period: str, cad_rates: dict[str, float] | None) -> dict[
             rec2["Canadá / Vaquillona"] = round(heifer_raw[period] * KG_PER_CWT * rate, 6)
         if rec2:
             out[period] = rec2
-    logger.info("[Canada] 新行数: %d (范围 %s..%s)",
-                len(out),
-                min(out.keys()) if out else "N/A",
-                max(out.keys()) if out else "N/A")
+    logger.info(
+        "[Canada] 新行数: %d (范围 %s..%s)",
+        len(out),
+        min(out.keys()) if out else "N/A",
+        max(out.keys()) if out else "N/A",
+    )
     return out
 
 
 # ═════════════════════════════════════════════════════════════════════════
 # 源 5：澳大利亚 MLA
 # ═════════════════════════════════════════════════════════════════════════
+
 
 def fetch_au_indicator(indicator_id: int, from_date: str) -> dict[str, float]:
     monthly: dict[str, list[float]] = defaultdict(lambda: [0.0, 0.0])
@@ -392,9 +434,7 @@ def fetch_au_indicator(indicator_id: int, from_date: str) -> dict[str, float]:
     return {p: s / w for p, (s, w) in monthly.items() if w}
 
 
-def fetch_australia(
-    after_period: str, aud_rates: dict[str, float] | None
-) -> dict[str, dict[str, float]]:
+def fetch_australia(after_period: str, aud_rates: dict[str, float] | None) -> dict[str, dict[str, float]]:
     """返回 {period: {'Australia / Novillo (1)': kg, 'Australia / Novillo (2)': kg}}。"""
     logger.info("[Australia] 拉取 MLA NLRS...")
 
@@ -423,10 +463,12 @@ def fetch_australia(
             rec2["Australia / Novillo (2)"] = round((feeder[period] / 100.0) * rate, 6)
         if rec2:
             out[period] = rec2
-    logger.info("[Australia] 新行数: %d (范围 %s..%s)",
-                len(out),
-                min(out.keys()) if out else "N/A",
-                max(out.keys()) if out else "N/A")
+    logger.info(
+        "[Australia] 新行数: %d (范围 %s..%s)",
+        len(out),
+        min(out.keys()) if out else "N/A",
+        max(out.keys()) if out else "N/A",
+    )
     return out
 
 
@@ -434,8 +476,10 @@ def fetch_australia(
 # 写入
 # ═════════════════════════════════════════════════════════════════════════
 
+
 def insert_rows(conn: sqlite3.Connection, table: str, rows: list[dict[str, Any]]) -> int:
     """INSERT OR REPLACE by row_hash。返回成功行数。"""
+    _validate_table(table)
     success = 0
     for row in rows:
         row["crawled_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -458,6 +502,7 @@ def insert_rows(conn: sqlite3.Connection, table: str, rows: list[dict[str, Any]]
 # ═════════════════════════════════════════════════════════════════════════
 # 程序化入口（供 collector 通过 asyncio.to_thread 调用）
 # ═════════════════════════════════════════════════════════════════════════
+
 
 def run_update(
     db_path: str | None = None,
@@ -483,10 +528,13 @@ def run_update(
         logger.error("未找到数据库: %s", db)
         return {"error": f"DB not found: {db}", "mercosur_new": 0, "intl_new": 0}
 
-    conn = sqlite3.connect(str(db))
-    conn.execute("PRAGMA foreign_keys=OFF")
+    conn = _connect(db)
 
     try:
+        # 确保所需列存在（防御性，避免缺 crawled_at 导致写入失败 — Cody 审查 #3）
+        _ensure_columns(conn, TABLE_M)
+        _ensure_columns(conn, TABLE_I)
+
         # ── 1. 读取当前最大 period ──
         max_m = get_max_period(conn, TABLE_M)
         max_i = get_max_period(conn, TABLE_I)
@@ -497,8 +545,14 @@ def run_update(
         if max_m >= current_ym and max_i >= current_ym:
             if log:
                 logger.info("数据已是最新，无需续更")
-            return {"mercosur_new": 0, "intl_new": 0, "up_to_date": True,
-                    "mercosur_max": max_m, "intl_max": max_i, "committed": False}
+            return {
+                "mercosur_new": 0,
+                "intl_new": 0,
+                "up_to_date": True,
+                "mercosur_max": max_m,
+                "intl_max": max_i,
+                "committed": False,
+            }
 
         # ── 2. 拉取新数据 ──
         ar_data = fetch_argentina(max_m)
@@ -517,22 +571,25 @@ def run_update(
         mercosur_rows: list[dict[str, Any]] = []
         for p in mercosur_periods:
             y, m = p.split("-")
-            mercosur_rows.append({
-                "period": p, "year": int(y), "month": int(m),
-                "Mes y año": f"{p}-01 00:00:00",
-                "Argentina": ar_data.get(p),
-                "Brasil - SP (San Pablo)": br_sp_data.get(p),
-                "Brasil - MT (Rondonópolis)": None,
-                "Brasil - MS (Três Lagoas)": None,
-                "Uruguay": None,
-                "Paraguay": None,
-            })
+            mercosur_rows.append(
+                {
+                    "period": p,
+                    "year": int(y),
+                    "month": int(m),
+                    "Mes y año": f"{p}-01 00:00:00",
+                    "Argentina": ar_data.get(p),
+                    "Brasil - SP (San Pablo)": br_sp_data.get(p),
+                    "Brasil - MT (Rondonópolis)": None,
+                    "Brasil - MS (Três Lagoas)": None,
+                    "Uruguay": None,
+                    "Paraguay": None,
+                }
+            )
 
         intl_rows: list[dict[str, Any]] = []
         for p in intl_periods:
             y, m = p.split("-")
-            row: dict[str, Any] = {"period": p, "year": int(y), "month": int(m),
-                                   "Mes y año": f"{p}-01 00:00:00"}
+            row: dict[str, Any] = {"period": p, "year": int(y), "month": int(m), "Mes y año": f"{p}-01 00:00:00"}
             for src in [us_data, ca_data, au_data]:
                 for col, val in src.get(p, {}).items():
                     row[col] = val
@@ -558,16 +615,17 @@ def run_update(
 
             new_max_m = get_max_period(conn, TABLE_M)
             new_max_i = get_max_period(conn, TABLE_I)
-            result.update({
-                "mercosur_inserted": n_m,
-                "intl_inserted": n_i,
-                "mercosur_max": new_max_m,
-                "intl_max": new_max_i,
-                "committed": True,
-            })
+            result.update(
+                {
+                    "mercosur_inserted": n_m,
+                    "intl_inserted": n_i,
+                    "mercosur_max": new_max_m,
+                    "intl_max": new_max_i,
+                    "committed": True,
+                }
+            )
             if log:
-                logger.info("续更完成: %s +%d→%s, %s +%d→%s",
-                            TABLE_M, n_m, new_max_m, TABLE_I, n_i, new_max_i)
+                logger.info("续更完成: %s +%d→%s, %s +%d→%s", TABLE_M, n_m, new_max_m, TABLE_I, n_i, new_max_i)
         except Exception:
             conn.rollback()
             raise
@@ -581,6 +639,7 @@ def run_update(
 # CLI 主流程
 # ═════════════════════════════════════════════════════════════════════════
 
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="续更阿根廷跨国对比价格表")
     parser.add_argument("--commit", action="store_true", help="实际写入 DB（默认 dry-run 仅预览）")
@@ -590,8 +649,7 @@ def main() -> int:
         logger.error("未找到数据库: %s", ARG_DB)
         return 1
 
-    conn = sqlite3.connect(str(ARG_DB))
-    conn.execute("PRAGMA foreign_keys=OFF")
+    conn = _connect(ARG_DB)
 
     # ── 1. 读取当前最大 period ──
     max_mercosur = get_max_period(conn, TABLE_M)
@@ -668,7 +726,7 @@ def main() -> int:
 
     # ── 5. 写入 ──
     if not args.commit:
-        print(f"\n  [dry-run] 跳过写入。加 --commit 执行实际写入。")
+        print("\n  [dry-run] 跳过写入。加 --commit 执行实际写入。")
         conn.close()
         return 0
 
