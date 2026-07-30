@@ -118,9 +118,7 @@ def _null_kpi(source: str) -> dict[str, Any]:
     }
 
 
-def _query_psd_raw(
-    attribute_label: str, country_code: str | None = None
-) -> list[dict[str, Any]]:
+def _query_psd_raw(attribute_label: str, country_code: str | None = None) -> list[dict[str, Any]]:
     """从 psd_raw 表查询数据。
 
     Args:
@@ -162,6 +160,7 @@ def _query_psd_raw(
 async def _get_global_production() -> dict[str, Any] | None:
     """从 USDA PS&D 获取全球牛肉产量（汇总所有国家）"""
     try:
+
         def _query():
             rows = _query_psd_raw(_PSD_PRODUCTION)
             if not rows:
@@ -191,6 +190,7 @@ async def _get_global_production() -> dict[str, Any] | None:
 async def _get_global_trade() -> dict[str, Any] | None:
     """从 USDA PS&D 获取全球牛肉出口量（汇总所有国家）"""
     try:
+
         def _query():
             rows = _query_psd_raw(_PSD_EXPORTS)
             if not rows:
@@ -377,10 +377,22 @@ def _build_map_data() -> list[dict[str, Any]]:
 
     # 近似值 fallback（USDA PS&D 公开数据）
     approx_production: dict[str, float] = {
-        "brazil": 10.5, "usa": 12.8, "europe": 7.5, "china": 7.2,
-        "argentina": 3.1, "india": 4.2, "australia": 2.4, "mexico": 2.1,
-        "canada": 1.5, "new_zealand": 0.7, "uruguay": 0.6, "paraguay": 0.6,
-        "uk": 0.9, "japan": 0.5, "korea": 0.3, "south_africa": 1.1,
+        "brazil": 10.5,
+        "usa": 12.8,
+        "europe": 7.5,
+        "china": 7.2,
+        "argentina": 3.1,
+        "india": 4.2,
+        "australia": 2.4,
+        "mexico": 2.1,
+        "canada": 1.5,
+        "new_zealand": 0.7,
+        "uruguay": 0.6,
+        "paraguay": 0.6,
+        "uk": 0.9,
+        "japan": 0.5,
+        "korea": 0.3,
+        "south_africa": 1.1,
     }
 
     map_data = []
@@ -390,15 +402,17 @@ def _build_map_data() -> list[dict[str, Any]]:
         if prod_val is None:
             prod_val = approx_production.get(country_id)
 
-        map_data.append({
-            "country": info["en"],
-            "country_id": country_id,
-            "country_cn": info["cn"],
-            "iso_code": info["iso"],
-            "production": prod_val,
-            "production_unit": "百万吨",
-            "lat": coords[0],
-            "lng": coords[1],
-        })
+        map_data.append(
+            {
+                "country": info["en"],
+                "country_id": country_id,
+                "country_cn": info["cn"],
+                "iso_code": info["iso"],
+                "production": prod_val,
+                "production_unit": "百万吨",
+                "lat": coords[0],
+                "lng": coords[1],
+            }
+        )
 
     return map_data

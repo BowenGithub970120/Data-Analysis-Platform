@@ -331,20 +331,24 @@ async def secex_trade_by_customs(
             period = row["period"]
             usd = row["total_usd"] or 0.0
             if office in top_offices:
-                result_rows.append({
-                    "period": period,
-                    "customs_office": office,
-                    "total_usd": usd,
-                })
+                result_rows.append(
+                    {
+                        "period": period,
+                        "customs_office": office,
+                        "total_usd": usd,
+                    }
+                )
             else:
                 other_map[period] = other_map.get(period, 0.0) + usd
 
         for period, usd in other_map.items():
-            result_rows.append({
-                "period": period,
-                "customs_office": "Other",
-                "total_usd": usd,
-            })
+            result_rows.append(
+                {
+                    "period": period,
+                    "customs_office": "Other",
+                    "total_usd": usd,
+                }
+            )
 
         # 排序
         result_rows.sort(key=lambda r: (r["period"], r["customs_office"]))
