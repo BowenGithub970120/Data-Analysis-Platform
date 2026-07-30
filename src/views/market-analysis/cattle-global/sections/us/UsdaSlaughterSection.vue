@@ -272,7 +272,7 @@
 
     const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date))
     const dates = sorted.map((i) => i.date)
-    const values = sorted.map((i) => i.production / 1e9) // 转为十亿磅
+    const values = sorted.map((i) => i.production / 1000) // 百万磅 → 十亿磅
     const isMultiYearPr = dates.length > 24
 
     return {
