@@ -30,12 +30,14 @@ class ArgentinaCollector(BaseCollector):
         "ipcva_precios_gancho",
         "ipcva_precios_pie",
         "ipcva_production",
+        "ipcva_consumption",
         "magyp_industry_indicators",
         "magyp_cattle_price",
         "magyp_cattle_slaughter",
-        "magyp_international_price",
-        "magyp_mercosur_price",
         "magyp_monthly_summary",
+        "magyp_mercosur_price",
+        "magyp_mercosur_price_v2",
+        "magyp_international_price",
         # MAG 11 tables
         "mag_precios_categoria",
         "mag_precios_ruca",
@@ -50,15 +52,18 @@ class ArgentinaCollector(BaseCollector):
         "mag_novillitos_401",
     ]
     # NOTE: Dropped tables (MAGyP URLs 404 or data source unavailable):
-    # ipcva_consumption, magyp_beef_prod_kt, magyp_faena_total, magyp_leche_cruda,
+    # ipcva_consumption 已移回 _TABLES（它是 IPCVA 数据，非 MAGyP）
+    # magyp_beef_prod_kt, magyp_faena_total, magyp_leche_cruda,
     # magyp_meat_export_kt, magyp_novillos_precio, magyp_slaughter_khs, magyp_steer_price
     # NOTE: SENASA tables removed (2013-2018 static snapshots, superseded by magyp_industry_indicators):
     # senasa_carne_pais, senasa_carne_rubro_mes, senasa_crns_operacion_por_especie,
     # senasa_crns_pais_por_operacion, senasa_lacteos_pais
     # NOTE: Legacy tables re-added to _TABLES for aggregator/Dashboard migration
     # (data may be static snapshots; used by ArgentinaDashboard and extractors-core):
-    # magyp_cattle_price, magyp_cattle_slaughter, magyp_international_price,
-    # magyp_mercosur_price, magyp_monthly_summary
+    # magyp_cattle_price, magyp_cattle_slaughter, magyp_monthly_summary
+    # NOTE: Restored to _TABLES on 2026-07-30. MAGyP comparison-price files
+    # (Precios_Mercosur_MENSUAL.xlsx / Precios_internacionales_MENSUAL.xlsx) are 404/deleted,
+    # so data is frozen at 2025-12. Historical rows (2015-2025, 132 each) preserved for frontend display.
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
         """从 MAGyP + IPCVA 下载数据文件。"""

@@ -3,13 +3,11 @@
 数据来源：MAGyP 畜牧业 Excel 报告。
 下载方式：直接 HTTP 下载 .xlsx/.xls 文件 → 解析 → 写入源 DB。
 
-共 6 个数据源（4 活跃 + 2 停更）：
+共 4 个活跃数据源：
 1. industry_indicators — 牛只月度指标仪表盘 (1990起，活跃)
 2. cattle_slaughter  — 屠宰数据 (同源Excel子Sheet，活跃)
 3. cattle_price      — 价格数据 (同源Excel子Sheet，活跃)
 4. monthly_summary   — 月度摘要/IGMAG指数 (2016起，活跃)
-5. mercosur_price    — 南共市价格对比 (源数据停更，至2025-12)
-6. international_price — 国际价格对比 (源数据停更，至2025-12)
 
 迁移自 cattle_global/src/argentina/magyp/ (8 文件 ~2,300 行)。
 """
@@ -33,7 +31,7 @@ logger = logging.getLogger(__name__)
 SOURCE = "argentina_magyp"
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# 6 个 MAGyP Excel 数据源配置（URL 已更新至 MAGyP 最新路径）
+# 4 个 MAGyP Excel 数据源配置（URL 已更新至 MAGyP 最新路径）
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 DATA_SOURCES = [
@@ -63,19 +61,50 @@ DATA_SOURCES = [
     },
     {
         "key": "mercosur_price",
-        "table": "mercosur_price",
+        "table": "magyp_mercosur_price",
         "url": "",
-        "cn_name": "MAGyP 南共市价格对比 (源数据停更, 至2025-12)",
+        "cn_name": "MAGyP 南共市活牛价格对比 (源文件已404, 数据冻结2025-12, 历史保留)",
     },
     {
         "key": "international_price",
-        "table": "international_price",
+        "table": "magyp_international_price",
         "url": "",
-        "cn_name": "MAGyP 国际价格对比 (源数据停更, 至2025-12)",
+        "cn_name": "MAGyP 国际活牛价格对比 (源文件已404, 数据冻结2025-12, 历史保留)",
+    },
+    {
+        "key": "mercosur_price_v2",
+        "table": "magyp_mercosur_price_v2",
+        "url": "https://www.magyp.gob.ar/sitio/areas/ss_ganaderia/archivos/Planilla_indicadores_bovinos_desde_1990_MENSUAL.xlsx",
+        "cn_name": (
+            "MAGyP 南共市活牛价格对比(重建V2, 替代源)。"
+            "阿根廷=主工作簿 Precio(Kg Vivo en Dólares);"
+            "巴西 SP=CEPEA boi gordo(usd_arroba/15, 取自 cattle_brazil.db cepea_precos);"
+            "MT/MS/Uruguay/Paraguay 暂无可达源→留缺口。"
+            "由 scripts/rebuild_arg_mercosur_v2.py 独立写入, 不接入 collector 调度。"
+        ),
     },
 ]
-# NOTE: mercosur_price 和 international_price 源数据已于 2025-12 停更，
-# 对应的 magyp_* 表保留为静态快照，不再采集。其余 4 个数据源正常更新中。
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# magyp_mercosur_price_v2 合同列（前端契约名，逐字一致，含空格/重音/括号）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+MERCOSUR_V2_CONTRACT_COLUMNS = [
+    "Argentina",
+    "Brasil - SP (San Pablo)",
+    "Brasil - MT (Rondonópolis)",
+    "Brasil - MS (Três Lagoas)",
+    "Uruguay",
+    "Paraguay",
+]
+
+# 阿根廷列在原工作簿中的原始列名（用于源列名→契约名列映射）
+_AR_GENTINA_RAW_COLS = (
+    "Precio (Kg Vivo en Dólares)",
+    "Precio (Kg Vivo en Dolares)",
+    "Precio_Kg_Vivo_en_Dólares",
+    "Precio_Kg_Vivo_en_Dolares",
+)
 
 # HTTP 配置
 HTTP_TIMEOUT = 60
@@ -138,6 +167,15 @@ async def fetch_argentina_magyp(source_db_path: str, full_refresh: bool = False)
             for src in DATA_SOURCES:
                 key = src["key"]
                 table_name = src["table"]
+
+                # v2 对比表由独立脚本 scripts/rebuild_arg_mercosur_v2.py 重建，
+                # 不走正式 collector 调度，避免误触发其他表/生产流程。
+                if key.endswith("_v2"):
+                    logger.info(
+                        "MAGyP %s: rebuilt out-of-band by scripts/rebuild_arg_mercosur_v2.py, skip in collector",
+                        key,
+                    )
+                    continue
 
                 # 检查增量（full_refresh 时跳过）
                 if not full_refresh:
@@ -422,6 +460,113 @@ def _translate_time_value(val: str) -> str:
     }
     val_lower = val.lower().strip()
     return es_month_map.get(val_lower, val)
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# magyp_mercosur_price_v2 专用解析分支（独立分支，不复用 _parse_excel 的列名清理）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def _remap_comparison_columns(
+    src_rows: list[dict[str, Any]],
+    col_map: dict[str, str],
+    time_col: str,
+) -> list[dict[str, Any]]:
+    """源列名 → 前端契约名列 映射 + 合成 period(YYYY-MM)/year/month/Mes y año。
+
+    用于 magyp_mercosur_price_v2 对比表：把各替代源解析出的原始列名
+    rename 成契约名（逐字一致，含空格/重音/括号），并把时间列合成
+    `period`(YYYY-MM) 作为透视键。缺口列（col_map 中未命中或值为 None）
+    不会被写入，由调用方在合并阶段统一置 NULL。
+
+    Args:
+        src_rows: 替代源解析出的原始行（含 time_col 与若干数值列）
+        col_map: {原始列名: 契约名}
+        time_col: 原始时间列名
+
+    Returns:
+        契约化行列表，每行含 period/year/month/Mes y año 与命中到的契约列
+    """
+    out: list[dict[str, Any]] = []
+    for r in src_rows:
+        nr: dict[str, Any] = {}
+        for raw, contract in col_map.items():
+            v = r.get(raw)
+            if v is None or (isinstance(v, float) and pd.isna(v)):
+                continue
+            nr[contract] = float(v) if isinstance(v, (int, float)) else v
+        t = r.get(time_col)
+        if t is None:
+            continue
+        try:
+            dt = pd.to_datetime(t)
+        except Exception:
+            continue
+        if pd.isna(dt):
+            continue
+        nr["period"] = dt.strftime("%Y-%m")
+        nr["year"] = int(dt.year)
+        nr["month"] = int(dt.month)
+        nr["Mes y año"] = dt.strftime("%Y-%m-01 00:00:00")
+        out.append(nr)
+    return out
+
+
+def _extract_argentina_comparison(path: str) -> list[dict[str, Any]]:
+    """从 MAGyP 主工作簿提取阿根廷活牛价（USD/kg 活重）对比行。
+
+    独立解析分支：直接定位含 `Mes/Año` 与 `Precio (Kg Vivo en Dólares)` 的表头，
+    避免 _parse_excel 的 _clean_col_name 破坏重音/空格契约名。
+
+    Args:
+        path: 下载的 MAGyP 工作簿路径
+
+    Returns:
+        契约化行列表（含 period/year/month/Mes y año/Argentina）
+    """
+    ext = Path(path).suffix.lower()
+    engine = "xlrd" if ext == ".xls" else "openpyxl"
+
+    raw = pd.read_excel(path, engine=engine, header=None)
+
+    # 定位表头行（含 Mes 与 Dólares）
+    header_row = None
+    for i in range(min(15, len(raw))):
+        row = raw.iloc[i]
+        joined = " ".join(str(v) for v in row if isinstance(v, str))
+        if "Mes" in joined and ("Dólares" in joined or "Dolares" in joined):
+            header_row = i
+            break
+    if header_row is None:
+        logger.warning("mercosur_v2: no Argentina price header detected in workbook")
+        return []
+
+    df = pd.read_excel(path, engine=engine, header=header_row)
+    df.columns = [str(c) for c in df.columns]
+
+    mes_col = next((c for c in df.columns if "mes" in c.lower() and ("año" in c.lower() or "ano" in c.lower())), None)
+    if mes_col is None:
+        for c in df.columns:
+            if "año" in c.lower() or "ano" in c.lower() or "mes" in c.lower():
+                mes_col = c
+                break
+    price_col = next((c for c in df.columns if "dólares" in c.lower() or "dolares" in c.lower()), None)
+
+    if mes_col is None or price_col is None:
+        logger.warning("mercosur_v2: missing Mes/price column (mes=%s, price=%s)", mes_col, price_col)
+        return []
+
+    src_rows = []
+    for _, row in df.iterrows():
+        dt = row[mes_col]
+        val = row[price_col]
+        if pd.isna(dt) or pd.isna(val):
+            continue
+        src_rows.append({mes_col: dt, price_col: val})
+
+    rows = _remap_comparison_columns(src_rows, {price_col: "Argentina"}, mes_col)
+    logger.info("mercosur_v2: extracted %d Argentina comparison rows", len(rows))
+    return rows
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
