@@ -62,16 +62,21 @@ class ArgentinaCollector(BaseCollector):
     # NOTE: Legacy tables re-added to _TABLES for aggregator/Dashboard migration
     # (data may be static snapshots; used by ArgentinaDashboard and extractors-core):
     # magyp_cattle_price, magyp_cattle_slaughter, magyp_monthly_summary
-    # NOTE: Restored to _TABLES on 2026-07-30. MAGyP comparison-price files
+    # NOTE: Restored to _TABLES on 2026-07-30. Original MAGyP comparison-price files
     # (Precios_Mercosur_MENSUAL.xlsx / Precios_internacionales_MENSUAL.xlsx) are 404/deleted,
-    # so data is frozen at 2025-12. Historical rows (2015-2025, 132 each) preserved for frontend display.
+    # but data is now incrementally updated via update_comparison_tables() using alternative
+    # sources (Argentina workbook / CEPEA / USDA LMR / StatsCan / MLA).
+    # Historical rows (2015-2025, 132 each) preserved; new rows appended incrementally.
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
         """从 MAGyP + IPCVA 下载数据文件。"""
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.argentina_ipcva import (
             fetch_argentina_ipcva,
         )
-        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.argentina_magyp import fetch_argentina_magyp
+        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.argentina_magyp import (
+            fetch_argentina_magyp,
+            update_comparison_tables,
+        )
 
         total_inserted = 0
         total_skipped = 0
@@ -86,6 +91,25 @@ class ArgentinaCollector(BaseCollector):
         except Exception as e:
             logger.exception("MAGyP fetch failed: %s", e)
             total_errors += 1
+
+        # 跨国对比价格表增量续更（原始 Excel 404，用替代源）
+        try:
+            cmp_result = await update_comparison_tables(self._source_db_path)
+            if "error" in cmp_result:
+                logger.warning("Comparison table update failed: %s", cmp_result["error"])
+                total_errors += 1
+            else:
+                cmp_inserted = cmp_result.get("mercosur_inserted", 0) + cmp_result.get("intl_inserted", 0)
+                total_inserted += cmp_inserted
+                if cmp_inserted:
+                    logger.info(
+                        "Comparison tables updated: mercosur=%s, intl=%s",
+                        cmp_result.get("mercosur_max"),
+                        cmp_result.get("intl_max"),
+                    )
+        except Exception as e:
+            logger.warning("Comparison table update error (non-fatal): %s", e)
+            # 不计入 total_errors — 续更失败不应阻塞主 MAGyP 数据流
 
         # IPCVA (Agrositio)
         try:

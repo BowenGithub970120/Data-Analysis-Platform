@@ -456,7 +456,129 @@ def insert_rows(conn: sqlite3.Connection, table: str, rows: list[dict[str, Any]]
 
 
 # ═════════════════════════════════════════════════════════════════════════
-# 主流程
+# 程序化入口（供 collector 通过 asyncio.to_thread 调用）
+# ═════════════════════════════════════════════════════════════════════════
+
+def run_update(
+    db_path: str | None = None,
+    commit: bool = True,
+    log: bool = True,
+) -> dict[str, Any]:
+    """增量续更跨国对比价格表 — 程序化调用入口。
+
+    供 ArgentinaCollector._fetch_external() 通过 asyncio.to_thread() 调用。
+    与 main() 共享辅助函数，但不做 argparse / dry-run 预览输出。
+
+    Args:
+        db_path:  可选覆盖 DB 路径（默认使用模块常量 ARG_DB）
+        commit:   是否实际写入 DB（False=仅返回统计，不写盘）
+        log:      是否输出 INFO 日志
+
+    Returns:
+        {"mercosur_new": int, "intl_new": int,
+         "mercosur_max": str, "intl_max": str, "committed": bool}
+    """
+    db = Path(db_path) if db_path else ARG_DB
+    if not db.exists():
+        logger.error("未找到数据库: %s", db)
+        return {"error": f"DB not found: {db}", "mercosur_new": 0, "intl_new": 0}
+
+    conn = sqlite3.connect(str(db))
+    conn.execute("PRAGMA foreign_keys=OFF")
+
+    try:
+        # ── 1. 读取当前最大 period ──
+        max_m = get_max_period(conn, TABLE_M)
+        max_i = get_max_period(conn, TABLE_I)
+        if log:
+            logger.info("当前状态: %s max=%s, %s max=%s", TABLE_M, max_m, TABLE_I, max_i)
+
+        current_ym = datetime.now().strftime("%Y-%m")
+        if max_m >= current_ym and max_i >= current_ym:
+            if log:
+                logger.info("数据已是最新，无需续更")
+            return {"mercosur_new": 0, "intl_new": 0, "up_to_date": True,
+                    "mercosur_max": max_m, "intl_max": max_i, "committed": False}
+
+        # ── 2. 拉取新数据 ──
+        ar_data = fetch_argentina(max_m)
+        br_sp_data = fetch_brazil_sp(max_m)
+
+        cad_rates = fetch_fred_rates("DEXCAUS", max_i)
+        aud_rates = fetch_fred_rates("DEXUSAL", max_i)
+        us_data = fetch_us(max_i)
+        ca_data = fetch_canada(max_i, cad_rates)
+        au_data = fetch_australia(max_i, aud_rates)
+
+        # ── 3. 组装行 ──
+        mercosur_periods = sorted(set(list(ar_data.keys()) + list(br_sp_data.keys())))
+        intl_periods = sorted(set().union(*(set(d.keys()) for d in [us_data, ca_data, au_data] if d)))
+
+        mercosur_rows: list[dict[str, Any]] = []
+        for p in mercosur_periods:
+            y, m = p.split("-")
+            mercosur_rows.append({
+                "period": p, "year": int(y), "month": int(m),
+                "Mes y año": f"{p}-01 00:00:00",
+                "Argentina": ar_data.get(p),
+                "Brasil - SP (San Pablo)": br_sp_data.get(p),
+                "Brasil - MT (Rondonópolis)": None,
+                "Brasil - MS (Três Lagoas)": None,
+                "Uruguay": None,
+                "Paraguay": None,
+            })
+
+        intl_rows: list[dict[str, Any]] = []
+        for p in intl_periods:
+            y, m = p.split("-")
+            row: dict[str, Any] = {"period": p, "year": int(y), "month": int(m),
+                                   "Mes y año": f"{p}-01 00:00:00"}
+            for src in [us_data, ca_data, au_data]:
+                for col, val in src.get(p, {}).items():
+                    row[col] = val
+            intl_rows.append(row)
+
+        result: dict[str, Any] = {
+            "mercosur_new": len(mercosur_rows),
+            "intl_new": len(intl_rows),
+            "mercosur_max_before": max_m,
+            "intl_max_before": max_i,
+        }
+
+        # ── 4. 写入 ──
+        if not commit:
+            result["committed"] = False
+            return result
+
+        conn.execute("BEGIN")
+        try:
+            n_m = insert_rows(conn, TABLE_M, mercosur_rows) if mercosur_rows else 0
+            n_i = insert_rows(conn, TABLE_I, intl_rows) if intl_rows else 0
+            conn.commit()
+
+            new_max_m = get_max_period(conn, TABLE_M)
+            new_max_i = get_max_period(conn, TABLE_I)
+            result.update({
+                "mercosur_inserted": n_m,
+                "intl_inserted": n_i,
+                "mercosur_max": new_max_m,
+                "intl_max": new_max_i,
+                "committed": True,
+            })
+            if log:
+                logger.info("续更完成: %s +%d→%s, %s +%d→%s",
+                            TABLE_M, n_m, new_max_m, TABLE_I, n_i, new_max_i)
+        except Exception:
+            conn.rollback()
+            raise
+
+        return result
+    finally:
+        conn.close()
+
+
+# ═════════════════════════════════════════════════════════════════════════
+# CLI 主流程
 # ═════════════════════════════════════════════════════════════════════════
 
 def main() -> int:

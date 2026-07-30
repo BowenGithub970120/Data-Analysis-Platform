@@ -63,13 +63,25 @@ DATA_SOURCES = [
         "key": "mercosur_price",
         "table": "magyp_mercosur_price",
         "url": "",
-        "cn_name": "MAGyP 南共市活牛价格对比 (源文件已404, 数据冻结2025-12, 历史保留)",
+        "skip_auto_fetch": True,
+        "cn_name": (
+            "MAGyP 南共市活牛价格对比。原始 Excel 已 404，现由 update_comparison_tables() "
+            "增量续更：Argentina=MAGyP 主工作簿 Precio(Kg Vivo en Dólares) USD/kg；"
+            "Brasil-SP=CEPEA boi gordo usd_arroba/15 (cattle_brazil.db)；"
+            "Brasil-MT/MS/Uruguay/Paraguay 暂无可达源→留 NULL（与原冻结表一致）。"
+        ),
     },
     {
         "key": "international_price",
         "table": "magyp_international_price",
         "url": "",
-        "cn_name": "MAGyP 国际活牛价格对比 (源文件已404, 数据冻结2025-12, 历史保留)",
+        "skip_auto_fetch": True,
+        "cn_name": (
+            "MAGyP 国际活牛价格对比。原始 Excel 已 404，现由 update_comparison_tables() "
+            "增量续更：EE.UU=USDA LMR 2477 Live Steer/Heifer 加权均价 US$/cwt→US$/kg；"
+            "Canadá=StatsCan 32100077 Alberta Steer/Heifer C$/cwt→US$/kg (FRED DEXCAUS 汇率)；"
+            "Australia=MLA NLRS report/5 Heavy Steer(ind4)/Feeder Steer(ind3) c/kg→US$/kg (FRED DEXUSAL 汇率)。"
+        ),
     },
     {
         "key": "mercosur_price_v2",
@@ -260,6 +272,10 @@ async def fetch_argentina_magyp(source_db_path: str, full_refresh: bool = False)
                         continue
 
                 url = src["url"]
+                # 跳过标记为 skip_auto_fetch 的数据源（由 update_comparison_tables 单独处理）
+                if src.get("skip_auto_fetch"):
+                    logger.debug("MAGyP %s: skip_auto_fetch=True, handled elsewhere", key)
+                    continue
                 # 跳过已停更的数据源（空 URL）
                 if not url:
                     logger.info("MAGyP %s: source data discontinued, skip download (%s)", key, src["cn_name"])
@@ -336,6 +352,43 @@ async def fetch_argentina_magyp(source_db_path: str, full_refresh: bool = False)
 
     logger.info("MAGyP fetch complete: inserted=%d, errors=%d", total_inserted, total_errors)
     return {"inserted": total_inserted, "skipped": 0, "errors": total_errors}
+
+
+async def update_comparison_tables(source_db_path: str) -> dict:
+    """增量续更 magyp_mercosur_price 和 magyp_international_price 表。
+
+    原始 MAGyP 跨国对比 Excel 文件已 404，本函数用替代源
+    （Argentina 主工作簿 / CEPEA / USDA LMR / StatsCan / MLA）
+    在后台线程中增量拉取新月份数据，保证两表不再冻结。
+
+    由 ArgentinaCollector._fetch_external() 调用，不影响主 MAGyP fetch 流程。
+
+    Args:
+        source_db_path: 源 DB 路径（cattle_argentina.db）
+
+    Returns:
+        {"mercosur_new": int, "intl_new": int, ...} 或 {"error": str}
+    """
+    import asyncio
+    import sys as _sys
+
+    _project_root = Path(__file__).resolve().parents[7]
+    _scripts_dir = str(_project_root / "scripts")
+    if _scripts_dir not in _sys.path:
+        _sys.path.insert(0, _scripts_dir)
+
+    try:
+        from update_arg_comparison import run_update
+    except ImportError as e:
+        logger.warning("update_comparison_tables: 无法导入 run_update: %s", e)
+        return {"error": str(e), "mercosur_new": 0, "intl_new": 0}
+
+    loop = asyncio.get_running_loop()
+    result = await loop.run_in_executor(
+        None, run_update, source_db_path, True, True
+    )
+    logger.info("update_comparison_tables result: %s", result)
+    return result
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
