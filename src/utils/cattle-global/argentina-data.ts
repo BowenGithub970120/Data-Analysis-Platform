@@ -8,7 +8,7 @@
  */
 
 import type { PriceSeries } from '@/types/cattle-global'
-import { fetchCountryTables, fetchCrossSourceData } from './fetcher'
+import { fetchCountryTables, fetchCrossSourceData, fetchComparisonTable } from './fetcher'
 import { resolveFaoItemName } from '@/utils/cattle-global/fao-item-dict'
 import { resolveComtradeItemName } from '@/utils/cattle-global/comtrade-item-dict'
 import { filterByDateRange, filterRecordByDateRange } from './date-filter'
@@ -65,9 +65,11 @@ export interface ArgentinaDashboardData {
   ipcvaPieData: Record<string, number[]>
   ipcvaConsumerData: Record<string, number[]>
   ipcvaProductionData: Record<string, number[]>
+  ipcvaProductionFull: Record<string, number[]>
   mercosurPriceData: Record<string, number[]>
   intlPriceData: Record<string, number[]>
   // MAG data
+  cattlePriceData: Record<string, number[]>
   magCategoriaData: Record<string, number[]>
   magMovimientosData: Record<string, number[]>
   magTotalesCabezasData: Record<string, number[]>
@@ -78,6 +80,9 @@ export interface ArgentinaDashboardData {
   magAnaliticoPreciosRows: TableRow[] // mag_analitico_precios: 逐笔交易明细原始行
   magArrendamientosData: Record<string, number[]> // mag_arrendamientos
   magNovillitos401Data: Record<string, number[]> // mag_novillitos_401
+  magResumenPreciosRows: TableRow[] // mag_resumen_precios: 品类×种族×体重段日度价格
+  magEntradaConsignatarioRows: TableRow[] // mag_entrada_consignatario: 按委托商入场头数
+  ipcvaConsumptionData: Record<string, number[]>
 }
 
 // ── 辅助函数 ──
@@ -118,6 +123,27 @@ export function rowsToRecord(rows: TableRow[], timeKey: string): Record<string, 
   // 也存储时间列
   result[timeKey] = rows.map((r) => String(r[timeKey] || '')) as unknown as number[]
   return result
+}
+
+/** 按 period 左连接多张对比表（每张只含本国列），合并成完整列集合 */
+function mergeComparisonRows(sources: (TableRow[] | undefined)[]): TableRow[] {
+  const byPeriod = new Map<string, TableRow>()
+  for (const rows of sources) {
+    if (!rows) continue
+    for (const row of rows) {
+      const p = (row as any).period
+      if (p == null) continue
+      const merged = byPeriod.get(String(p)) ?? { period: p }
+      for (const [k, v] of Object.entries(row)) {
+        if (k === 'period') continue
+        if (v !== null && v !== undefined) (merged as any)[k] = v
+      }
+      byPeriod.set(String(p), merged)
+    }
+  }
+  return Array.from(byPeriod.values()).sort((a, b) =>
+    String((a as any).period).localeCompare(String((b as any).period))
+  )
 }
 
 /** 从 Record 构建 PriceSeries 数组（按时间列过滤非NaN，支持翻译映射） */
@@ -264,8 +290,10 @@ export async function loadArgentinaDataViaAggregator(
     ipcvaPieData: {},
     ipcvaConsumerData: {},
     ipcvaProductionData: {},
+    ipcvaProductionFull: {},
     mercosurPriceData: {},
     intlPriceData: {},
+    cattlePriceData: {},
     magCategoriaData: {},
     magMovimientosData: {},
     magTotalesCabezasData: {},
@@ -274,7 +302,10 @@ export async function loadArgentinaDataViaAggregator(
     magPreciosRucaRows: [],
     magAnaliticoPreciosRows: [],
     magArrendamientosData: {},
-    magNovillitos401Data: {}
+    magNovillitos401Data: {},
+    magResumenPreciosRows: [],
+    magEntradaConsignatarioRows: [],
+    ipcvaConsumptionData: {}
   }
 
   // 并行拉取本国表 + 跨国表
@@ -300,11 +331,27 @@ export async function loadArgentinaDataViaAggregator(
   const monthlyRows = allTables['magyp_monthly_summary']
   if (monthlyRows?.length) data.monthlySummaryData = rowsToRecord(monthlyRows, 'Periodo')
 
-  const mercosurRows = allTables['magyp_mercosur_price']
-  if (mercosurRows?.length) data.mercosurPriceData = rowsToRecord(mercosurRows, 'period')
+  // ── 跨国对比表：各国数据分散在各自 DB，跨库拼接（阿根廷库只存 Argentina 列）──
+  const [brazilMercosur, uruguayMercosur, paraguayMercosur] = await Promise.all([
+    fetchComparisonTable('brazil', 'magyp_mercosur_price', dateRange),
+    fetchComparisonTable('uruguay', 'magyp_mercosur_price', dateRange),
+    fetchComparisonTable('paraguay', 'magyp_mercosur_price', dateRange)
+  ])
+  const mercosurRows = mergeComparisonRows([
+    allTables['magyp_mercosur_price'], // 阿根廷库：Argentina 列
+    brazilMercosur,
+    uruguayMercosur,
+    paraguayMercosur
+  ])
+  if (mercosurRows.length) data.mercosurPriceData = rowsToRecord(mercosurRows, 'period')
 
-  const intlRows = allTables['magyp_international_price']
-  if (intlRows?.length) data.intlPriceData = rowsToRecord(intlRows, 'period')
+  const [usaIntl, canadaIntl, mlaIntl] = await Promise.all([
+    fetchComparisonTable('usa', 'magyp_international_price', dateRange),
+    fetchComparisonTable('canada', 'magyp_international_price', dateRange),
+    fetchComparisonTable('mla', 'magyp_international_price', dateRange)
+  ])
+  const intlRows = mergeComparisonRows([usaIntl, canadaIntl, mlaIntl])
+  if (intlRows.length) data.intlPriceData = rowsToRecord(intlRows, 'period')
 
   const avgWeightRows = allTables['ipcva_avg_weights']
   if (avgWeightRows?.length) {
@@ -323,9 +370,15 @@ export async function loadArgentinaDataViaAggregator(
   if (consumerRows?.length) data.ipcvaConsumerData = rowsToRecord(consumerRows, 'period')
 
   const productionRows = allTables['ipcva_production']
-  if (productionRows?.length) data.ipcvaProductionData = rowsToRecord(productionRows, 'period')
+  if (productionRows?.length) {
+    data.ipcvaProductionData = rowsToRecord(productionRows, 'period')
+    data.ipcvaProductionFull = rowsToRecord(productionRows, 'period')
+  }
 
   // ── MAG 表映射 ──
+  const cattlePriceRows = allTables['magyp_cattle_price']
+  if (cattlePriceRows?.length) data.cattlePriceData = rowsToRecord(cattlePriceRows, 'period')
+
   const magCategoriaRows = allTables['mag_precios_categoria']
   if (magCategoriaRows?.length) data.magCategoriaData = rowsToRecord(magCategoriaRows, 'fecha')
 
@@ -369,6 +422,17 @@ export async function loadArgentinaDataViaAggregator(
   // P1: mag_novillitos_401 — 标准 rowsToRecord
   const magNov401Rows = allTables['mag_novillitos_401']
   if (magNov401Rows?.length) data.magNovillitos401Data = rowsToRecord(magNov401Rows, 'fecha')
+
+  // P2: mag_resumen_precios — 保留原始行，前端按 categoría 聚合
+  const magResumenRows = allTables['mag_resumen_precios']
+  if (magResumenRows?.length) data.magResumenPreciosRows = magResumenRows
+
+  const magConsignatarioRows = allTables['mag_entrada_consignatario']
+  if (magConsignatarioRows?.length) data.magEntradaConsignatarioRows = magConsignatarioRows
+
+  // P2: ipcva_consumption — 年度人均消费量
+  const consumptionRows = allTables['ipcva_consumption']
+  if (consumptionRows?.length) data.ipcvaConsumptionData = rowsToRecord(consumptionRows, 'Año')
 
   // ── 跨国表映射 ──
   // fetchCrossSourceData 的 key 格式：cattle_{sourceDb}__{tableName}
@@ -466,6 +530,12 @@ export async function loadArgentinaDataViaAggregator(
     dateEnd,
     'period'
   )
+  data.ipcvaProductionFull = filterRecordByDateRange(
+    data.ipcvaProductionFull,
+    dateStart,
+    dateEnd,
+    'period'
+  )
   // MAG data filtering
   data.magCategoriaData = filterRecordByDateRange(
     data.magCategoriaData,
@@ -519,6 +589,32 @@ export async function loadArgentinaDataViaAggregator(
     dateStart,
     dateEnd,
     'fecha'
+  )
+
+  // P2: mag_resumen_precios 日期过滤
+  data.magResumenPreciosRows = data.magResumenPreciosRows.filter((r) => {
+    const d = String(r.fecha || '')
+    if (!d) return true
+    if (dateStart && d < dateStart) return false
+    if (dateEnd && d > dateEnd) return false
+    return true
+  })
+
+  // P3: mag_entrada_consignatario 日期过滤
+  data.magEntradaConsignatarioRows = data.magEntradaConsignatarioRows.filter((r) => {
+    const d = String(r.fecha || '')
+    if (!d) return true
+    if (dateStart && d < dateStart) return false
+    if (dateEnd && d > dateEnd) return false
+    return true
+  })
+
+  // P2: ipcva_consumption 日期过滤
+  data.ipcvaConsumptionData = filterRecordByDateRange(
+    data.ipcvaConsumptionData,
+    dateStart,
+    dateEnd,
+    'Año'
   )
 
   return data

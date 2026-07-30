@@ -25,7 +25,6 @@ export const COUNTRY_DB_MAP: Record<CountryId, string> = {
   europe: 'europe',
   mexico: 'mexico',
   paraguay: 'paraguay',
-  india: 'india',
   japan: 'japan',
   korea: 'korea',
   south_africa: 'south_africa',
@@ -151,15 +150,6 @@ export const CROSS_SOURCE_FILTERS: Record<CountryId, CrossSourceFilter[]> = {
       value: '巴拉圭'
     }
   ],
-  india: [
-    { sourceDb: 'comtrade', tableName: 'comtrade_trade', column: 'reporter_name', value: '印度' },
-    {
-      sourceDb: 'comtrade',
-      tableName: 'comtrade_trade_by_partner',
-      column: 'reporter_name',
-      value: '印度'
-    }
-  ],
   japan: [
     { sourceDb: 'comtrade', tableName: 'comtrade_trade', column: 'reporter_name', value: '日本' },
     {
@@ -167,7 +157,13 @@ export const CROSS_SOURCE_FILTERS: Record<CountryId, CrossSourceFilter[]> = {
       tableName: 'comtrade_trade_by_partner',
       column: 'reporter_name',
       value: '日本'
-    }
+    },
+    // e-Stat 本国采集表（japan_estat_* 表在 cattle_japan.db 中）
+    { sourceDb: 'japan', tableName: 'japan_estat_slaughter', column: 'area', value: '全国' },
+    { sourceDb: 'japan', tableName: 'japan_estat_production', column: 'area', value: '全国' },
+    { sourceDb: 'japan', tableName: 'japan_estat_price', column: 'area', value: '全国' },
+    { sourceDb: 'japan', tableName: 'japan_estat_inventory', column: 'area', value: '全国' },
+    { sourceDb: 'japan', tableName: 'japan_estat_trade', column: 'flow', value: 'import' }
   ],
   korea: [
     { sourceDb: 'comtrade', tableName: 'comtrade_trade', column: 'reporter_name', value: '韩国' },
@@ -204,7 +200,8 @@ export interface CountryMetaSet {
   price: ChartMeta
   slaughter: ChartMeta
   futures: ChartMeta
-  inventory: ChartMeta
+  /** 存栏元数据。乌拉圭无存栏数据源，故为可选键（不虚假宣称有 INAC 存栏） */
+  inventory?: ChartMeta
   production: ChartMeta
   trade: ChartMeta
 }
@@ -230,7 +227,6 @@ export const COUNTRY_META_MAP: Record<CountryId, CountryMetaSet> = {
     price: { frequency: '月度', source: 'INAC', unit: 'USD/kg' },
     slaughter: { frequency: '月度', source: 'INAC', unit: '头' },
     futures: { frequency: '日度', source: 'B3交易所', unit: 'BRL/arroba' },
-    inventory: { frequency: '年度', source: 'INAC', unit: '头' },
     production: { frequency: '年度', source: 'INAC', unit: '吨' },
     trade: { frequency: '年度', source: 'UN Comtrade', unit: 'USD' }
   },
@@ -290,21 +286,13 @@ export const COUNTRY_META_MAP: Record<CountryId, CountryMetaSet> = {
     production: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
     trade: { frequency: '月度', source: 'COMTRADE', unit: '吨' }
   },
-  india: {
-    price: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
-    slaughter: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
-    futures: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
-    inventory: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
-    production: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
-    trade: { frequency: '月度', source: 'COMTRADE', unit: '吨' }
-  },
   japan: {
-    price: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
-    slaughter: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    price: { frequency: '月度', source: 'MAFF/e-Stat', unit: 'JPY/kg' },
+    slaughter: { frequency: '月度', source: 'MAFF/e-Stat', unit: '头' },
     futures: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
-    inventory: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
-    production: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
-    trade: { frequency: '月度', source: 'COMTRADE', unit: '吨' }
+    inventory: { frequency: '年度', source: 'MAFF/e-Stat', unit: '头' },
+    production: { frequency: '月度', source: 'MAFF/e-Stat', unit: '吨' },
+    trade: { frequency: '月度', source: 'COMTRADE/e-Stat', unit: '吨' }
   },
   korea: {
     price: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
@@ -508,6 +496,26 @@ export async function fetchCountryTables(
   }
 
   return { data: result, warnings }
+}
+
+/**
+ * 跨库精确拉取单张对比表（用于阿根廷 tab 跨国对比：各国数据分散在各自 DB）。
+ * 复用同文件已有的 getSourceTables / fetchAllPages / rowsToRecords / applyCleaning。
+ */
+export async function fetchComparisonTable(
+  dbName: string,
+  tableName: string,
+  dateRange?: { start: string; end: string }
+): Promise<any[]> {
+  try {
+    const tables = await getSourceTables(dbName)
+    if (!tables.includes(tableName)) return []
+    const { columns, rows } = await fetchAllPages(dbName, tableName, 4, undefined, 50000, dateRange)
+    const records = rowsToRecords(columns, rows)
+    return applyCleaning(dbName, tableName, records)
+  } catch {
+    return []
+  }
 }
 
 // ── 获取跨国数据源中属于该国的数据 ──
