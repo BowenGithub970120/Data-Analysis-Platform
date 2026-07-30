@@ -19,7 +19,13 @@ import { fetchCountryTables, fetchCrossSourceData } from './fetcher'
 import { extractSecexVolumeByHs } from './secex-volume-extractor'
 import { resolveFaoItemName } from './fao-item-dict'
 import { filterByDateRange } from './date-filter'
-import { getSecexTradeSummary, getSecexTradeDetail, getSecexTradeByTransport, getSecexTradeByCustoms, getSecexTradeFreightTrend } from '@/api/market/cattle-global'
+import {
+  getSecexTradeSummary,
+  getSecexTradeDetail,
+  getSecexTradeByTransport,
+  getSecexTradeByCustoms,
+  getSecexTradeFreightTrend
+} from '@/api/market/cattle-global'
 
 /** 巴西州名缩写 → 中文翻译 */
 const BRAZIL_STATE_NAMES_ZH: Record<string, string> = {
@@ -508,9 +514,7 @@ async function aggregateSecexData(
       }
 
       // 转成 PriceSeries[]
-      const toPriceSeries = (
-        map: Map<string, Map<string, number>>
-      ): PriceSeries[] => {
+      const toPriceSeries = (map: Map<string, Map<string, number>>): PriceSeries[] => {
         const result: PriceSeries[] = []
         for (const [name, monthMap] of map) {
           const data: PricePoint[] = []
@@ -570,7 +574,10 @@ async function aggregateSecexData(
     }
 
     // ── 计算净出口（HS6 和 HS8） ──
-    const calcNetExport = (exportSeries: PriceSeries[], importSeries: PriceSeries[]): PriceSeries[] => {
+    const calcNetExport = (
+      exportSeries: PriceSeries[],
+      importSeries: PriceSeries[]
+    ): PriceSeries[] => {
       // 按月聚合：exp 总和 - imp 总和
       const netByMonth = new Map<string, number>()
       for (const s of exportSeries) {
@@ -586,13 +593,15 @@ async function aggregateSecexData(
       const data: PricePoint[] = []
       for (const [date, value] of netByMonth) data.push({ date, value })
       if (!data.length) return []
-      return [{
-        name: '净出口',
-        data: sortByDate(data),
-        unit: 'USD',
-        frequency: '月度',
-        source: 'SECEX'
-      }]
+      return [
+        {
+          name: '净出口',
+          data: sortByDate(data),
+          unit: 'USD',
+          frequency: '月度',
+          source: 'SECEX'
+        }
+      ]
     }
 
     const secexNetExport = calcNetExport(secexExport, secexImport)
@@ -666,17 +675,17 @@ async function aggregateSecexTransportCustomsFreight(
 
     // ── 运输方式×流向 → PriceSeries[] ──
     const TRANSPORT_MAP: Record<string, string> = {
-      'MARITIMA': '海运',
-      'RODOVIARIA': '公路',
-      'AEREA': '空运',
-      'FERROVIARIA': '铁路',
+      MARITIMA: '海运',
+      RODOVIARIA: '公路',
+      AEREA: '空运',
+      FERROVIARIA: '铁路',
       'CONDUTO/REDE DE TRANSMISSAO': '管道',
-      'DUTOS': '管道',
+      DUTOS: '管道',
       'EM MAOS': '随身携带',
-      'LACUSTRE': '湖运',
+      LACUSTRE: '湖运',
       'MEIOS PROPRIOS': '自有运输',
       'POR REBOQUE': '拖运',
-      'VIA NAO DECLARADA': '未申报',
+      'VIA NAO DECLARADA': '未申报'
     }
     const transportByFlow = new Map<string, PricePoint[]>()
     for (const row of transportRows) {
@@ -702,7 +711,7 @@ async function aggregateSecexTransportCustomsFreight(
     /** 巴西主要海关口岸英文/葡语名 → 中文映射 */
     const CUSTOMS_NAME_MAP: Record<string, string> = {
       'PORTO DE SANTOS': '桑托斯港',
-      'ITAJAI': '伊塔雅伊港',
+      ITAJAI: '伊塔雅伊港',
       'PORTO DE PARANAGUA': '巴拉那瓜港',
       'PORTO DE RIO GRANDE': '里奥格兰德港',
       'PORTO DE SALVADOR': '萨尔瓦多港',
@@ -1152,7 +1161,16 @@ export async function aggregateBrazilData(
   const secexPromise = aggregateSecexData(dateStart, dateEnd)
   const secexExtraPromise = aggregateSecexTransportCustomsFreight(dateStart, dateEnd)
   const [
-    { secexExport, secexImport, secexCombined, secexExportHs8, secexImportHs8, secexCombinedHs8, secexNetExport, secexNetExportHs8 },
+    {
+      secexExport,
+      secexImport,
+      secexCombined,
+      secexExportHs8,
+      secexImportHs8,
+      secexCombinedHs8,
+      secexNetExport,
+      secexNetExportHs8
+    },
     { secexTransportByFlow, secexCustomsTop, secexFreightTrend }
   ] = await Promise.all([secexPromise, secexExtraPromise])
 

@@ -64,9 +64,7 @@
   /** 年度存栏总量数据（INVENTORY + Annual） */
   const annualInventoryData = computed(() => {
     const raw = props.data ?? []
-    return raw.filter(
-      (p) => p.statisticcat_desc === 'INVENTORY' && p.period_type === 'Annual'
-    )
+    return raw.filter((p) => p.statisticcat_desc === 'INVENTORY' && p.period_type === 'Annual')
   })
 
   const hasData = computed(() => annualInventoryData.value.length > 0)
@@ -120,14 +118,10 @@
     }))
 
     // 按最新一年存栏量降序，取 TOP 10
-    const top10 = statesWithLatest
-      .sort((a, b) => b.latestValue - a.latestValue)
-      .slice(0, 10)
+    const top10 = statesWithLatest.sort((a, b) => b.latestValue - a.latestValue).slice(0, 10)
 
     // 获取全量年份序列
-    const allYears = Array.from(
-      new Set(items.map((p) => p.year))
-    ).sort((a, b) => a - b)
+    const allYears = Array.from(new Set(items.map((p) => p.year))).sort((a, b) => a - b)
 
     return top10.map(({ state, yearMap }) => ({
       state,

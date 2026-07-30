@@ -136,9 +136,9 @@ vi.mock('@/utils/element', () => ({
 
 // ── Mock @/api/system/common ──────────────────────────────────────────────────
 vi.mock('@/api/system/common', () => ({
-  uploadAttachment: vi.fn().mockResolvedValue([
-    { id: '1', origin_name: 'test.jpg', url: '/test.jpg' }
-  ])
+  uploadAttachment: vi
+    .fn()
+    .mockResolvedValue([{ id: '1', origin_name: 'test.jpg', url: '/test.jpg' }])
 }))
 
 // ── Mock @iconify/vue ──────────────────────────────────────────────────────────
@@ -221,31 +221,121 @@ vi.mock('element-plus', () => {
     '<slot name="template" /><slot name="content" />'
 
   const propList = [
-    'modelValue', 'value', 'label', 'disabled', 'placeholder', 'options',
-    'clearable', 'size', 'type', 'width', 'prop', 'gutter', 'span',
-    'xs', 'sm', 'md', 'lg', 'xl', 'labelWidth', 'labelPosition',
-    'readonly', 'title', 'closeOnClickModal', 'appendToBody',
-    'destroyOnClose', 'alignCenter', 'footer', 'height', 'maxHeight',
-    'block', 'layout', 'total', 'currentPage', 'pageSize', 'pagerCount',
-    'background', 'imageSize', 'description', 'loading', 'multiple',
-    'limit', 'accept', 'fileType', 'fileSize', 'beforeUpload',
-    'httpRequest', 'onSuccess', 'onExceed', 'onError', 'fileList',
-    'src', 'fit', 'zoomRate', 'maxScale', 'minScale', 'previewSrcList',
-    'initialIndex', 'content', 'placement', 'showAfter', 'offset',
-    'showArrow', 'animated', 'variant', 'fillRatio', 'fill', 'wrap',
-    'defaultFileType', 'fileTypes', 'showAction', 'dbClickConfirm',
-    'pageSize', 'page', 'suffix', 'prefix', 'icon'
+    'modelValue',
+    'value',
+    'label',
+    'disabled',
+    'placeholder',
+    'options',
+    'clearable',
+    'size',
+    'type',
+    'width',
+    'prop',
+    'gutter',
+    'span',
+    'xs',
+    'sm',
+    'md',
+    'lg',
+    'xl',
+    'labelWidth',
+    'labelPosition',
+    'readonly',
+    'title',
+    'closeOnClickModal',
+    'appendToBody',
+    'destroyOnClose',
+    'alignCenter',
+    'footer',
+    'height',
+    'maxHeight',
+    'block',
+    'layout',
+    'total',
+    'currentPage',
+    'pageSize',
+    'pagerCount',
+    'background',
+    'imageSize',
+    'description',
+    'loading',
+    'multiple',
+    'limit',
+    'accept',
+    'fileType',
+    'fileSize',
+    'beforeUpload',
+    'httpRequest',
+    'onSuccess',
+    'onExceed',
+    'onError',
+    'fileList',
+    'src',
+    'fit',
+    'zoomRate',
+    'maxScale',
+    'minScale',
+    'previewSrcList',
+    'initialIndex',
+    'content',
+    'placement',
+    'showAfter',
+    'offset',
+    'showArrow',
+    'animated',
+    'variant',
+    'fillRatio',
+    'fill',
+    'wrap',
+    'defaultFileType',
+    'fileTypes',
+    'showAction',
+    'dbClickConfirm',
+    'pageSize',
+    'page',
+    'suffix',
+    'prefix',
+    'icon'
   ]
 
   const names = [
-    'ElForm', 'ElRow', 'ElCol', 'ElFormItem', 'ElButton', 'ElInput',
-    'ElInputTag', 'ElInputNumber', 'ElSelect', 'ElOption', 'ElSwitch',
-    'ElCheckbox', 'ElCheckboxGroup', 'ElRadioGroup', 'ElRadio',
-    'ElDatePicker', 'ElRate', 'ElSlider', 'ElCascader',
-    'ElTimePicker', 'ElTimeSelect', 'ElTreeSelect', 'ElDialog',
-    'ElRadioButton', 'ElScrollbar', 'ElEmpty', 'ElPagination',
-    'ElIcon', 'ElTag', 'ElImage', 'ElUpload', 'ElTooltip',
-    'ElSkeleton', 'ElSkeletonItem', 'ElSpace', 'ElSegmented'
+    'ElForm',
+    'ElRow',
+    'ElCol',
+    'ElFormItem',
+    'ElButton',
+    'ElInput',
+    'ElInputTag',
+    'ElInputNumber',
+    'ElSelect',
+    'ElOption',
+    'ElSwitch',
+    'ElCheckbox',
+    'ElCheckboxGroup',
+    'ElRadioGroup',
+    'ElRadio',
+    'ElDatePicker',
+    'ElRate',
+    'ElSlider',
+    'ElCascader',
+    'ElTimePicker',
+    'ElTimeSelect',
+    'ElTreeSelect',
+    'ElDialog',
+    'ElRadioButton',
+    'ElScrollbar',
+    'ElEmpty',
+    'ElPagination',
+    'ElIcon',
+    'ElTag',
+    'ElImage',
+    'ElUpload',
+    'ElTooltip',
+    'ElSkeleton',
+    'ElSkeletonItem',
+    'ElSpace',
+    'ElSegmented'
   ]
 
   const stubs: Record<string, unknown> = {}
@@ -255,9 +345,21 @@ vi.mock('element-plus', () => {
       template: `<div class="${name}">${allSlots}</div>`,
       props: propList,
       emits: [
-        'update:modelValue', 'update:visible', 'update:file-list',
-        'change', 'click', 'input', 'blur', 'focus', 'clear',
-        'confirm', 'cancel', 'select', 'success', 'error', 'exceed'
+        'update:modelValue',
+        'update:visible',
+        'update:file-list',
+        'change',
+        'click',
+        'input',
+        'blur',
+        'focus',
+        'clear',
+        'confirm',
+        'cancel',
+        'select',
+        'success',
+        'error',
+        'exceed'
       ]
     }
   }
@@ -282,25 +384,96 @@ const elGlobalStubs: Record<string, any> = {}
     '<slot name="dropdown" /><slot name="actions" /><slot name="error" />' +
     '<slot name="template" /><slot name="content" />'
   const propList = [
-    'modelValue', 'value', 'label', 'disabled', 'placeholder', 'options',
-    'clearable', 'size', 'type', 'width', 'prop', 'gutter', 'span',
-    'xs', 'sm', 'md', 'lg', 'xl', 'labelWidth', 'labelPosition',
-    'readonly', 'title', 'closeOnClickModal', 'appendToBody',
-    'destroyOnClose', 'alignCenter', 'footer', 'height', 'maxHeight',
-    'block', 'layout', 'total', 'currentPage', 'pageSize', 'pagerCount',
-    'background', 'imageSize', 'description', 'loading', 'multiple',
-    'limit', 'accept', 'fileType', 'fileSize', 'fileList', 'src',
-    'fit', 'zoomRate', 'maxScale', 'minScale', 'previewSrcList',
-    'initialIndex', 'content', 'placement', 'showAfter', 'offset',
-    'showArrow', 'animated', 'variant', 'fillRatio', 'fill', 'wrap',
-    'icon', 'suffix', 'prefix'
+    'modelValue',
+    'value',
+    'label',
+    'disabled',
+    'placeholder',
+    'options',
+    'clearable',
+    'size',
+    'type',
+    'width',
+    'prop',
+    'gutter',
+    'span',
+    'xs',
+    'sm',
+    'md',
+    'lg',
+    'xl',
+    'labelWidth',
+    'labelPosition',
+    'readonly',
+    'title',
+    'closeOnClickModal',
+    'appendToBody',
+    'destroyOnClose',
+    'alignCenter',
+    'footer',
+    'height',
+    'maxHeight',
+    'block',
+    'layout',
+    'total',
+    'currentPage',
+    'pageSize',
+    'pagerCount',
+    'background',
+    'imageSize',
+    'description',
+    'loading',
+    'multiple',
+    'limit',
+    'accept',
+    'fileType',
+    'fileSize',
+    'fileList',
+    'src',
+    'fit',
+    'zoomRate',
+    'maxScale',
+    'minScale',
+    'previewSrcList',
+    'initialIndex',
+    'content',
+    'placement',
+    'showAfter',
+    'offset',
+    'showArrow',
+    'animated',
+    'variant',
+    'fillRatio',
+    'fill',
+    'wrap',
+    'icon',
+    'suffix',
+    'prefix'
   ]
   const names = [
-    'ElForm', 'ElRow', 'ElCol', 'ElFormItem', 'ElButton', 'ElOption',
-    'ElRadio', 'ElIcon', 'ElDialog', 'ElInput', 'ElRadioGroup',
-    'ElRadioButton', 'ElScrollbar', 'ElEmpty', 'ElPagination', 'ElTag',
-    'ElImage', 'ElUpload', 'ElTooltip', 'ElSkeleton', 'ElSkeletonItem',
-    'ElSpace', 'ElSegmented'
+    'ElForm',
+    'ElRow',
+    'ElCol',
+    'ElFormItem',
+    'ElButton',
+    'ElOption',
+    'ElRadio',
+    'ElIcon',
+    'ElDialog',
+    'ElInput',
+    'ElRadioGroup',
+    'ElRadioButton',
+    'ElScrollbar',
+    'ElEmpty',
+    'ElPagination',
+    'ElTag',
+    'ElImage',
+    'ElUpload',
+    'ElTooltip',
+    'ElSkeleton',
+    'ElSkeletonItem',
+    'ElSpace',
+    'ElSegmented'
   ]
   for (const name of names) {
     elGlobalStubs[name] = {
@@ -308,9 +481,21 @@ const elGlobalStubs: Record<string, any> = {}
       template: `<div class="${name}">${allSlots}</div>`,
       props: propList,
       emits: [
-        'update:modelValue', 'update:visible', 'update:file-list',
-        'change', 'click', 'input', 'blur', 'focus', 'clear',
-        'confirm', 'cancel', 'select', 'success', 'error', 'exceed'
+        'update:modelValue',
+        'update:visible',
+        'update:file-list',
+        'change',
+        'click',
+        'input',
+        'blur',
+        'focus',
+        'clear',
+        'confirm',
+        'cancel',
+        'select',
+        'success',
+        'error',
+        'exceed'
       ]
     }
   }
@@ -330,10 +515,21 @@ elGlobalStubs.ElForm = {
   name: 'ElForm',
   template: '<form class="el-form"><slot /></form>',
   props: [
-    'model', 'labelPosition', 'labelWidth', 'labelSuffix', 'inline',
-    'inlineMessage', 'statusIcon', 'showMessage', 'size', 'disabled',
-    'validateOnRuleChange', 'hideRequiredAsterisk', 'scrollToError',
-    'scrollToFirstError', 'scrollIntoViewOptions'
+    'model',
+    'labelPosition',
+    'labelWidth',
+    'labelSuffix',
+    'inline',
+    'inlineMessage',
+    'statusIcon',
+    'showMessage',
+    'size',
+    'disabled',
+    'validateOnRuleChange',
+    'hideRequiredAsterisk',
+    'scrollToError',
+    'scrollToFirstError',
+    'scrollIntoViewOptions'
   ],
   setup() {
     return {
@@ -835,7 +1031,10 @@ describe('forms - 表单组件', () => {
         global: makeGlobal()
       })
       expect(wrapper.exists()).toBe(true)
-      expect(wrapper.find('.art-icon-selector, [class*="resource"]').exists() || wrapper.html().length > 0).toBe(true)
+      expect(
+        wrapper.find('.art-icon-selector, [class*="resource"]').exists() ||
+          wrapper.html().length > 0
+      ).toBe(true)
     })
 
     it('接收 visible props（v-model:visible）', () => {

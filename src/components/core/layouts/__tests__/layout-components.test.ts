@@ -187,11 +187,15 @@ vi.mock('@/hooks', () => ({
   useCommon: () => ({ scrollToTop: vi.fn() }),
   useFastEnter: () => ({
     enabledApplications: ref([
-      { name: '应用1', description: '描述1', icon: 'ri:app1', iconColor: '#409EFF', routeName: 'app1' }
+      {
+        name: '应用1',
+        description: '描述1',
+        icon: 'ri:app1',
+        iconColor: '#409EFF',
+        routeName: 'app1'
+      }
     ]),
-    enabledQuickLinks: ref([
-      { name: '链接1', routeName: 'link1' }
-    ])
+    enabledQuickLinks: ref([{ name: '链接1', routeName: 'link1' }])
   }),
   useSupabase: () => ({ supabase: {} }),
   useCeremony: () => ({
@@ -306,7 +310,15 @@ const elGlobalStubs: Record<string, any> = {
   ElInput: {
     name: 'ElInput',
     template: `<input class="el-input" :value="modelValue" @input="$emit('update:modelValue', $event.target.value)" @blur="$emit('blur')" />${allSlots}`,
-    props: ['modelValue', 'placeholder', 'prefixIcon', 'suffixIcon', 'showPassword', 'type', 'autocomplete'],
+    props: [
+      'modelValue',
+      'placeholder',
+      'prefixIcon',
+      'suffixIcon',
+      'showPassword',
+      'type',
+      'autocomplete'
+    ],
     emits: ['update:modelValue', 'blur', 'input', 'keyup', 'focus'],
     methods: {
       focus: () => {},

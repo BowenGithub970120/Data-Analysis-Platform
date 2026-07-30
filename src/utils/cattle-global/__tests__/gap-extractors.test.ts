@@ -53,8 +53,7 @@ function topNByValue(
     .slice(0, n)
 }
 
-const sumValues = (data: { value?: number }[]) =>
-  data.reduce((a, p) => a + (p.value || 0), 0)
+const sumValues = (data: { value?: number }[]) => data.reduce((a, p) => a + (p.value || 0), 0)
 
 // ── 汇总报告（供主理人查看抽样数据） ──
 const report: Record<string, any> = {}
@@ -153,61 +152,64 @@ const GAP3_COUNTRIES: { country: string; db: string }[] = [
   { country: 'south_africa', db: 'cattle_south_africa.db' }
 ]
 
-describe.each(GAP3_COUNTRIES)('GAP3 - extractTradeByDimension [%s] (real data)', ({ country, db }) => {
-  const meta = PER_COUNTRY_TRADE_META[country as keyof typeof PER_COUNTRY_TRADE_META]!
-  let series: ReturnType<typeof extractTradeByDimension>
+describe.each(GAP3_COUNTRIES)(
+  'GAP3 - extractTradeByDimension [%s] (real data)',
+  ({ country, db }) => {
+    const meta = PER_COUNTRY_TRADE_META[country as keyof typeof PER_COUNTRY_TRADE_META]!
+    let series: ReturnType<typeof extractTradeByDimension>
 
-  beforeAll(() => {
-    const rows = readTable(db, meta.table)
-    series = extractTradeByDimension(country as any, { [meta.table]: rows })
+    beforeAll(() => {
+      const rows = readTable(db, meta.table)
+      series = extractTradeByDimension(country as any, { [meta.table]: rows })
 
-    const dims = series.map((s) => s.dimension)
-    const destKey = (Object.keys(meta.dimensionColumns) as string[]).find(
-      (d) => d === 'destination' || d === 'origin'
-    )
-    const partnerSeries = destKey ? series.find((s) => s.dimension === destKey) : undefined
+      const dims = series.map((s) => s.dimension)
+      const destKey = (Object.keys(meta.dimensionColumns) as string[]).find(
+        (d) => d === 'destination' || d === 'origin'
+      )
+      const partnerSeries = destKey ? series.find((s) => s.dimension === destKey) : undefined
 
-    report[`gap3_${country}`] = {
-      table: meta.table,
-      currency: meta.currency,
-      rowsFed: rows.length,
-      dimensions: dims,
-      expectedDimensions: Object.keys(meta.dimensionColumns),
-      byValueSeriesCount: series.reduce((a, s) => a + s.byValue.length, 0),
-      byVolumeSeriesCount: series.reduce((a, s) => a + s.byVolume.length, 0),
-      // 抽样：partner（destination/origin）维度 top3 国家及其额合计（百万）
-      topPartners: partnerSeries ? topNByValue(partnerSeries.byValue, 3) : []
-    }
-  })
+      report[`gap3_${country}`] = {
+        table: meta.table,
+        currency: meta.currency,
+        rowsFed: rows.length,
+        dimensions: dims,
+        expectedDimensions: Object.keys(meta.dimensionColumns),
+        byValueSeriesCount: series.reduce((a, s) => a + s.byValue.length, 0),
+        byVolumeSeriesCount: series.reduce((a, s) => a + s.byVolume.length, 0),
+        // 抽样：partner（destination/origin）维度 top3 国家及其额合计（百万）
+        topPartners: partnerSeries ? topNByValue(partnerSeries.byValue, 3) : []
+      }
+    })
 
-  it('返回非空维度序列', () => {
-    expect(series.length).toBeGreaterThan(0)
-  })
+    it('返回非空维度序列', () => {
+      expect(series.length).toBeGreaterThan(0)
+    })
 
-  it('dimension 集合覆盖 meta 中配置的全部维度', () => {
-    const dims = series.map((s) => s.dimension)
-    const expected = Object.keys(meta.dimensionColumns)
-    for (const d of expected) {
-      expect(dims).toContain(d)
-    }
-  })
+    it('dimension 集合覆盖 meta 中配置的全部维度', () => {
+      const dims = series.map((s) => s.dimension)
+      const expected = Object.keys(meta.dimensionColumns)
+      for (const d of expected) {
+        expect(dims).toContain(d)
+      }
+    })
 
-  it('每个维度的 byValue 与 byVolume 均非空', () => {
-    for (const s of series) {
-      expect(s.byValue.length).toBeGreaterThan(0)
-      expect(s.byVolume.length).toBeGreaterThan(0)
-    }
-  })
+    it('每个维度的 byValue 与 byVolume 均非空', () => {
+      for (const s of series) {
+        expect(s.byValue.length).toBeGreaterThan(0)
+        expect(s.byVolume.length).toBeGreaterThan(0)
+      }
+    })
 
-  it('抽样：byValue 至少一条 series 的 value 合计 > 0', () => {
-    const sums = series.flatMap((s) => s.byValue.map((ps) => sumValues(ps.data)))
-    expect(Math.max(...sums)).toBeGreaterThan(0)
-  })
-})
+    it('抽样：byValue 至少一条 series 的 value 合计 > 0', () => {
+      const sums = series.flatMap((s) => s.byValue.map((ps) => sumValues(ps.data)))
+      expect(Math.max(...sums)).toBeGreaterThan(0)
+    })
+  }
+)
 
 afterAll(() => {
   // 结构化输出抽样数据，供主理人报告使用
-  console.log('\n=== GAP EXTRACTOR SAMPLE REPORT ===')
-  console.log(JSON.stringify(report, null, 2))
-  console.log('=== END GAP EXTRACTOR SAMPLE REPORT ===\n')
+  console.warn('\n=== GAP EXTRACTOR SAMPLE REPORT ===')
+  console.warn(JSON.stringify(report, null, 2))
+  console.warn('=== END GAP EXTRACTOR SAMPLE REPORT ===\n')
 })

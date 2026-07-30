@@ -191,9 +191,7 @@
   const agridataLivePricesMeta = { frequency: '周度', source: 'Agridata EU', unit: '€/100Kg' }
 
   // ── EU Tab 补全：Eurostat 价格指数 ──
-  const hasEuroPriceIndex = computed(
-    () => (props.data.extended?.euroPriceIndex?.length ?? 0) > 0
-  )
+  const hasEuroPriceIndex = computed(() => (props.data.extended?.euroPriceIndex?.length ?? 0) > 0)
   const euroPriceIndexOption = computed((): any => {
     const items = props.data.extended?.euroPriceIndex
     if (!items?.length) return null
@@ -211,7 +209,11 @@
     }))
     return buildMultiLineChart(series, 'EU 农产品价格指数 (Eurostat)')
   })
-  const euroPriceIndexMeta = { frequency: '月度', source: 'Eurostat apri_pi20_outa', unit: 'Index (2015=100)' }
+  const euroPriceIndexMeta = {
+    frequency: '月度',
+    source: 'Eurostat apri_pi20_outa',
+    unit: 'Index (2015=100)'
+  }
 
   // 图2/3：贸易流（无过滤条数，series 拼接）
   const hasTrade = computed(() => props.data.trade.mixed.length > 0)
@@ -325,8 +327,12 @@
   })
   const regionalBreakdownMeta = computed(() => ({
     frequency: '累计',
-    source: props.countryId === 'mexico' ? 'SENASICA' :
-            props.countryId === 'south_africa' ? 'DAFF' : '本国统计',
+    source:
+      props.countryId === 'mexico'
+        ? 'SENASICA'
+        : props.countryId === 'south_africa'
+          ? 'DAFF'
+          : '本国统计',
     unit: '千头'
   }))
 </script>

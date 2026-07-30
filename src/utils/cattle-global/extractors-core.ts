@@ -1917,7 +1917,6 @@ export function extractCategoryBreakdown(
   return result
 }
 
-
 // ════════════════════════════════════════════════════════════════
 //  UK 专属 extractors（uk_retail_prices / uk_deadweight_prices / uk_slaughterings）
 // ════════════════════════════════════════════════════════════════
@@ -2068,7 +2067,10 @@ export function extractTradeByDimension(
 
   const result: TradeByDimensionSeries[] = []
 
-  for (const [dim, colName] of Object.entries(meta.dimensionColumns) as [TradeDimension, string][]) {
+  for (const [dim, colName] of Object.entries(meta.dimensionColumns) as [
+    TradeDimension,
+    string
+  ][]) {
     // 按 (date × dim_value) 聚合额+量
     const byDateDim: Record<string, Record<string, { value: number; volume: number }>> = {}
 

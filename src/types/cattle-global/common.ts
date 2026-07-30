@@ -33,11 +33,7 @@ export const ORG_SOURCES = ['comtrade', 'fao', 'mla', 'oecd'] as const
  * 扩展国家数据源：非 CountryId 但后端 COLLECTOR_REGISTRY 中作为数据源存在的国家/地区。
  * 这些不在 8 个核心目标国家之列，但后端有独立的采集器。
  */
-export const EXTENDED_COUNTRY_SOURCES = [
-  'bolivia',
-  'chile',
-  'china'
-] as const
+export const EXTENDED_COUNTRY_SOURCES = ['bolivia', 'chile', 'china'] as const
 
 /** 所有 cattle-global 数据源标识的并集 */
 export const ALL_CATTLE_SOURCES = [

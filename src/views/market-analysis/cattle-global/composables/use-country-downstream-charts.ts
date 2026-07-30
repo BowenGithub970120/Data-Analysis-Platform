@@ -382,9 +382,7 @@ export function useCountryDownstreamCharts(
   })
 
   // ── 下游价格趋势（price.prices）──
-  const hasPricePrices = computed(
-    () => (data().price.prices?.length ?? 0) > 0
-  )
+  const hasPricePrices = computed(() => (data().price.prices?.length ?? 0) > 0)
   const pricePricesOption = computed(() => {
     const prices = data().price.prices
     if (!prices?.length) return null
@@ -393,7 +391,9 @@ export function useCountryDownstreamCharts(
       '下游牛肉价格趋势'
     )
   })
-  const pricePricesMeta = computed(() => (data().price as any).pricesMeta ?? { frequency: '月度', source: '', unit: '' })
+  const pricePricesMeta = computed(
+    () => (data().price as any).pricesMeta ?? { frequency: '月度', source: '', unit: '' }
+  )
 
   // ── K线图（price.ohlc）──
   const hasOHLC = computed(() => (data().price.ohlc?.length ?? 0) > 0)

@@ -138,9 +138,15 @@ describe('api/auth 模块', () => {
     mockSupabaseResult.error = null
     mockSupabaseResult.count = null
     // auth-service 默认返回
-    mockAuthSignIn.mockResolvedValue({ data: { user: { id: 'u1' }, session: { access_token: 't' } }, error: null })
+    mockAuthSignIn.mockResolvedValue({
+      data: { user: { id: 'u1' }, session: { access_token: 't' } },
+      error: null
+    })
     mockAuthSignUp.mockResolvedValue({ data: { user: { id: 'u1' } }, error: null })
-    mockAuthGetUser.mockResolvedValue({ data: { user: { id: 'u1', email: 'test@test.com' } }, error: null })
+    mockAuthGetUser.mockResolvedValue({
+      data: { user: { id: 'u1', email: 'test@test.com' } },
+      error: null
+    })
     mockAuthSignOut.mockResolvedValue({ error: null })
     mockAuthRefreshSession.mockResolvedValue({ data: { session: null }, error: null })
     mockAuthResetPassword.mockResolvedValue({ error: null })
@@ -180,7 +186,9 @@ describe('api/auth 模块', () => {
 
   describe('getAuthErrorMessage', () => {
     it('网络错误返回友好提示', () => {
-      expect(getAuthErrorMessage(new Error('Failed to fetch'))).toBe('网络连接失败，请检查网络后重试')
+      expect(getAuthErrorMessage(new Error('Failed to fetch'))).toBe(
+        '网络连接失败，请检查网络后重试'
+      )
     })
 
     it('Invalid login credentials 映射为中文', () => {
@@ -188,7 +196,9 @@ describe('api/auth 模块', () => {
     })
 
     it('Email not confirmed 映射为中文', () => {
-      expect(getAuthErrorMessage(new Error('Email not confirmed'))).toBe('邮箱尚未验证，请查收验证邮件')
+      expect(getAuthErrorMessage(new Error('Email not confirmed'))).toBe(
+        '邮箱尚未验证，请查收验证邮件'
+      )
     })
 
     it('未知错误返回原始 message', () => {
@@ -209,8 +219,13 @@ describe('api/auth 模块', () => {
     })
 
     it('authSignIn 返回 error 时抛出原始错误', async () => {
-      mockAuthSignIn.mockResolvedValueOnce({ data: null, error: new Error('Invalid login credentials') })
-      await expect(login({ email: 't@t.com', password: 'p' })).rejects.toThrow('Invalid login credentials')
+      mockAuthSignIn.mockResolvedValueOnce({
+        data: null,
+        error: new Error('Invalid login credentials')
+      })
+      await expect(login({ email: 't@t.com', password: 'p' })).rejects.toThrow(
+        'Invalid login credentials'
+      )
     })
 
     it('网络错误时抛出带 isNetworkError 标记的 Error', async () => {
@@ -243,8 +258,13 @@ describe('api/auth 模块', () => {
     })
 
     it('authSignUp 返回 error 时抛出', async () => {
-      mockAuthSignUp.mockResolvedValueOnce({ data: null, error: new Error('User already registered') })
-      await expect(register({ email: 't@t.com', password: 'p' })).rejects.toThrow('User already registered')
+      mockAuthSignUp.mockResolvedValueOnce({
+        data: null,
+        error: new Error('User already registered')
+      })
+      await expect(register({ email: 't@t.com', password: 'p' })).rejects.toThrow(
+        'User already registered'
+      )
     })
   })
 
@@ -286,7 +306,10 @@ describe('api/auth 模块', () => {
 
   describe('auth.ts - refreshSession', () => {
     it('成功刷新返回 data', async () => {
-      mockAuthRefreshSession.mockResolvedValueOnce({ data: { session: { access_token: 'new' } }, error: null })
+      mockAuthRefreshSession.mockResolvedValueOnce({
+        data: { session: { access_token: 'new' } },
+        error: null
+      })
       const result = await refreshSession()
       expect(result!.session).toEqual({ access_token: 'new' })
     })
@@ -298,7 +321,10 @@ describe('api/auth 模块', () => {
     })
 
     it('非网络错误时抛出', async () => {
-      mockAuthRefreshSession.mockResolvedValueOnce({ data: null, error: new Error('invalid grant') })
+      mockAuthRefreshSession.mockResolvedValueOnce({
+        data: null,
+        error: new Error('invalid grant')
+      })
       await expect(refreshSession()).rejects.toThrow('invalid grant')
     })
   })
@@ -306,10 +332,9 @@ describe('api/auth 模块', () => {
   describe('auth.ts - sendPasswordResetEmail', () => {
     it('调用 authResetPassword', async () => {
       await sendPasswordResetEmail('test@test.com')
-      expect(mockAuthResetPassword).toHaveBeenCalledWith(
-        'test@test.com',
-        { redirectTo: expect.stringContaining('/auth/reset-password') }
-      )
+      expect(mockAuthResetPassword).toHaveBeenCalledWith('test@test.com', {
+        redirectTo: expect.stringContaining('/auth/reset-password')
+      })
     })
 
     it('返回 error 时抛出', async () => {
@@ -404,9 +429,12 @@ describe('api/auth 模块', () => {
     it('调用 logsGet /login-logs', async () => {
       mockLogsGet.mockResolvedValueOnce({ records: [{ id: 'l1' }], total: 1, current: 1, size: 20 })
       const result = await fetchLoginLogsList({ user_email: 'admin@test.com' })
-      expect(mockLogsGet).toHaveBeenCalledWith('/login-logs', expect.objectContaining({
-        user_email: 'admin@test.com'
-      }))
+      expect(mockLogsGet).toHaveBeenCalledWith(
+        '/login-logs',
+        expect.objectContaining({
+          user_email: 'admin@test.com'
+        })
+      )
       expect(result.records).toHaveLength(1)
     })
 
@@ -483,7 +511,15 @@ describe('api/auth 模块', () => {
 
     it('supabase 有数据时返回配置策略', async () => {
       mockSupabaseResult.data = {
-        config_value: { minLength: 12, requireUppercase: true, requireLowercase: true, requireNumber: true, requireSpecialChar: true, maxLoginAttempts: 3, lockoutDuration: 60 }
+        config_value: {
+          minLength: 12,
+          requireUppercase: true,
+          requireLowercase: true,
+          requireNumber: true,
+          requireSpecialChar: true,
+          maxLoginAttempts: 3,
+          lockoutDuration: 60
+        }
       }
       mockSupabaseResult.error = null
       const result = await fetchPasswordPolicy()

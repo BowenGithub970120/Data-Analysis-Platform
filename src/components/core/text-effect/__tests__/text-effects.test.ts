@@ -318,7 +318,9 @@ describe('text-effect - 文字效果组件', () => {
         global: makeGlobal()
       })
       expect(wrapper.exists()).toBe(true)
-      expect(wrapper.find('.relative.overflow-hidden').exists() || wrapper.find('div').exists()).toBe(true)
+      expect(
+        wrapper.find('.relative.overflow-hidden').exists() || wrapper.find('div').exists()
+      ).toBe(true)
     })
 
     it('接收 text props', () => {

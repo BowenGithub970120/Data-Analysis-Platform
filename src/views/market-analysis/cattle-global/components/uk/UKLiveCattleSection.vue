@@ -59,6 +59,7 @@
     'update:open': [v: boolean]
   }>()
 
-  const { weightedPriceOption, dimensionMode, dimensionOption, chartCount } =
-    useUKUpstreamCharts(toRef(() => props.data))
+  const { weightedPriceOption, dimensionMode, dimensionOption, chartCount } = useUKUpstreamCharts(
+    toRef(() => props.data)
+  )
 </script>

@@ -61,7 +61,7 @@
         name: d.country_cn,
         value: [d.lng, d.lat, d.production],
         country_id: d.country_id,
-        production: d.production,
+        production: d.production
       }))
   }
 
@@ -79,9 +79,7 @@
     const tooltipText = getCssVar('--text-primary', isDark ? '#e3e3e8' : '#303133')
 
     // 计算产量范围，用于 visualMap 配色
-    const productions = scatterData
-      .map((d) => d.production)
-      .filter((v) => v != null) as number[]
+    const productions = scatterData.map((d) => d.production).filter((v) => v != null) as number[]
     const minProd = productions.length ? Math.min(...productions) : 0
     const maxProd = productions.length ? Math.max(...productions) : 1
 
@@ -103,8 +101,7 @@
         borderWidth: 1,
         padding: [10, 14],
         textStyle: { color: tooltipText, fontSize: 12 },
-        extraCssText:
-          'box-shadow: 0 4px 16px rgba(0,0,0,0.12); border-radius: 8px;',
+        extraCssText: 'box-shadow: 0 4px 16px rgba(0,0,0,0.12); border-radius: 8px;',
         formatter: (params: any) => {
           const d = params.data
           if (!d) return params.name
@@ -120,7 +117,7 @@
               <span style="font-weight:600;color:${primaryColor};">第 ${rank} 位</span>
             </div>
           `
-        },
+        }
       },
       visualMap: {
         type: 'continuous',
@@ -134,7 +131,7 @@
         itemWidth: 12,
         itemHeight: 70,
         left: 10,
-        bottom: 10,
+        bottom: 10
       },
       geo: {
         map: 'world',
@@ -145,12 +142,12 @@
         itemStyle: {
           areaColor,
           borderColor,
-          borderWidth: 0.5,
+          borderWidth: 0.5
         },
         emphasis: {
           itemStyle: { areaColor: isDark ? '#283447' : '#dbeafe' },
-          label: { show: false },
-        },
+          label: { show: false }
+        }
       },
       series: [
         {
@@ -162,7 +159,7 @@
           rippleEffect: {
             brushType: 'stroke',
             scale: 3.5,
-            period: 4,
+            period: 4
           },
           showEffectOn: 'render',
           itemStyle: {
@@ -170,15 +167,15 @@
             borderColor: '#fff',
             borderWidth: 1.5,
             shadowBlur: 10,
-            shadowColor: 'rgba(59,130,246,0.4)',
+            shadowColor: 'rgba(59,130,246,0.4)'
           },
           emphasis: {
             scale: 1.4,
-            itemStyle: { opacity: 1, shadowBlur: 20 },
+            itemStyle: { opacity: 1, shadowBlur: 20 }
           },
-          zlevel: 2,
-        },
-      ],
+          zlevel: 2
+        }
+      ]
     }
   }
 
@@ -191,7 +188,7 @@
       if (params.data?.country_id) {
         router.push({
           path: '/market-analysis/cattle-global',
-          query: { tab: params.data.country_id },
+          query: { tab: params.data.country_id }
         })
       }
     })
@@ -229,8 +226,8 @@
 
     &__chart {
       flex: 1;
-      min-height: 220px;
       width: 100%;
+      min-height: 220px;
     }
 
     &__fallback {

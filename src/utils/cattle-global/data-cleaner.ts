@@ -119,7 +119,9 @@ function _cleanUsdaDairyPeriod(rows: Record<string, any>[]): Record<string, any>
   return rows.map((row) => {
     const cleaned: Record<string, any> = { ...row }
     const year = String(cleaned.year_id || '').trim()
-    const period = String(cleaned.period || '').trim().toUpperCase()
+    const period = String(cleaned.period || '')
+      .trim()
+      .toUpperCase()
     const timeperiodId = String(cleaned.timeperiod_id || '').trim()
     if (cleaned.date || cleaned.period_date) return cleaned
     if (!year) return cleaned
@@ -161,7 +163,9 @@ function _cleanStatcanSurveyDate(rows: Record<string, any>[]): Record<string, an
     const cleaned: Record<string, any> = { ...row }
     if (cleaned.date) return cleaned
     const refDate = String(cleaned.REF_DATE || cleaned.ref_date || '').trim()
-    const surveyDate = String(cleaned.Survey_date || cleaned.survey_date || '').trim().toLowerCase()
+    const surveyDate = String(cleaned.Survey_date || cleaned.survey_date || '')
+      .trim()
+      .toLowerCase()
     if (!refDate) return cleaned
     const year = refDate.match(/^\d{4}/)?.[0]
     if (!year) return cleaned
@@ -262,7 +266,13 @@ function _cleanInacPrecios(rows: Record<string, any>[]): Record<string, any>[] {
       const s = cleaned.variacion.replace(/[%\s]/g, '').replace(',', '.')
       cleaned.variacion = Number(s) || 0
     }
-    for (const key of ['precio_actual', 'precio_anterior', 'value', 'usd_mensual', 'usd_acumulado']) {
+    for (const key of [
+      'precio_actual',
+      'precio_anterior',
+      'value',
+      'usd_mensual',
+      'usd_acumulado'
+    ]) {
       if (typeof cleaned[key] === 'string') {
         const n = Number(cleaned[key].replace(/,/g, ''))
         if (!isNaN(n)) cleaned[key] = n
@@ -273,14 +283,26 @@ function _cleanInacPrecios(rows: Record<string, any>[]): Record<string, any>[] {
 }
 
 const _EURO_MONTH_PERIOD: Record<string, number> = {
-  january: 1, february: 2, march: 3, april: 4, may: 5, june: 6,
-  july: 7, august: 8, september: 9, october: 10, november: 11, december: 12
+  january: 1,
+  february: 2,
+  march: 3,
+  april: 4,
+  may: 5,
+  june: 6,
+  july: 7,
+  august: 8,
+  september: 9,
+  october: 10,
+  november: 11,
+  december: 12
 }
 function _cleanEuroMonthPeriod(rows: Record<string, any>[]): Record<string, any>[] {
   return rows.map((row) => {
     const cleaned: Record<string, any> = { ...row }
     if (cleaned.date) return cleaned
-    const mp = String(cleaned.month_period || '').trim().toLowerCase()
+    const mp = String(cleaned.month_period || '')
+      .trim()
+      .toLowerCase()
     const year = cleaned.year
     if (!mp || !year) return cleaned
     const firstMonth = mp.split(/[-\s]/, 1)[0]
@@ -308,15 +330,36 @@ function _cleanEuroAnnualToDate(rows: Record<string, any>[]): Record<string, any
 }
 
 const _NASS_MONTH_MAP: Record<string, number> = {
-  JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6,
-  JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12
+  JAN: 1,
+  FEB: 2,
+  MAR: 3,
+  APR: 4,
+  MAY: 5,
+  JUN: 6,
+  JUL: 7,
+  AUG: 8,
+  SEP: 9,
+  OCT: 10,
+  NOV: 11,
+  DEC: 12
 }
 const _NASS_QUARTER_MAP: Record<string, number> = {
-  'FIRST OF JAN': 1, 'FIRST OF FEB': 2, 'FIRST OF MAR': 3,
-  'FIRST OF APR': 4, 'FIRST OF MAY': 5, 'FIRST OF JUN': 6,
-  'FIRST OF JUL': 7, 'FIRST OF AUG': 8, 'FIRST OF SEP': 9,
-  'FIRST OF OCT': 10, 'FIRST OF NOV': 11, 'FIRST OF DEC': 12,
-  'END OF DEC': 12, 'END OF JUN': 6, 'END OF MAR': 3, 'END OF SEP': 9
+  'FIRST OF JAN': 1,
+  'FIRST OF FEB': 2,
+  'FIRST OF MAR': 3,
+  'FIRST OF APR': 4,
+  'FIRST OF MAY': 5,
+  'FIRST OF JUN': 6,
+  'FIRST OF JUL': 7,
+  'FIRST OF AUG': 8,
+  'FIRST OF SEP': 9,
+  'FIRST OF OCT': 10,
+  'FIRST OF NOV': 11,
+  'FIRST OF DEC': 12,
+  'END OF DEC': 12,
+  'END OF JUN': 6,
+  'END OF MAR': 3,
+  'END OF SEP': 9
 }
 function _cleanNassValue(rows: Record<string, any>[]): Record<string, any>[] {
   return rows.map((row) => {
@@ -330,8 +373,12 @@ function _cleanNassValue(rows: Record<string, any>[]): Record<string, any>[] {
     }
     const year = String(cleaned.year || '').trim()
     if (!cleaned.date && year) {
-      const freq = String(cleaned.freq_desc || '').trim().toUpperCase()
-      const ref = String(cleaned.reference_period_desc || '').trim().toUpperCase()
+      const freq = String(cleaned.freq_desc || '')
+        .trim()
+        .toUpperCase()
+      const ref = String(cleaned.reference_period_desc || '')
+        .trim()
+        .toUpperCase()
       if (freq === 'ANNUAL' || ref === 'YEAR' || ref === 'MARKETING YEAR') {
         cleaned.date = `${year}-01-01`
       } else if (freq === 'MONTHLY' && _NASS_MONTH_MAP[ref]) {
@@ -409,12 +456,16 @@ const _ARG_MAGYP_COLUMN_MAP: Record<string, string> = {
   'NOVILLOS / Precio (KgVivo en Pesos)': 'novillos_precio_pesos',
   'NOVILLOS / Precio (Kg Vivo en Dólares)': 'novillos_precio_usd',
   'MINORISTA / Precio integrado 4 cortes INDEC [$/Kg]': 'minorista_precio_indec',
-  'MERCADO INTERNO / Consumo Aparente (en miles de toneladas res  c/hueso)': 'consumo_aparente_miles_ton',
+  'MERCADO INTERNO / Consumo Aparente (en miles de toneladas res  c/hueso)':
+    'consumo_aparente_miles_ton',
   'MERCADO INTERNO / Consumo per Capita (Kg./Hab.)': 'consumo_per_capita',
   'MERCADO INTERNO / PER CAPITA - PROMEDIO MOVIL\n[kg./hab./año]': 'consumo_per_capita_movil',
-  'EXPORTACION DE CARNE VACUNA / Volumen                 (en toneladas equivalentes  res con hueso)': 'export_volumen_ton',
-  'EXPORTACION DE CARNE VACUNA / Volumen (en toneladas equivalentes  res con hueso)': 'export_volumen_ton',
-  'EXPORTACION DE CARNE VACUNA / Valor                        (en Miles de USD)': 'export_valor_miles_usd',
+  'EXPORTACION DE CARNE VACUNA / Volumen                 (en toneladas equivalentes  res con hueso)':
+    'export_volumen_ton',
+  'EXPORTACION DE CARNE VACUNA / Volumen (en toneladas equivalentes  res con hueso)':
+    'export_volumen_ton',
+  'EXPORTACION DE CARNE VACUNA / Valor                        (en Miles de USD)':
+    'export_valor_miles_usd',
   'EXPORTACION DE CARNE VACUNA / Valor (en Miles de USD)': 'export_valor_miles_usd',
   'EXPORTACION DE CARNE VACUNA / Precio (USD/toneladas res c/hueso)': 'export_precio_usd_ton',
   'Mes/Año': 'mes_anio',
@@ -436,7 +487,18 @@ function _cleanArgMagypColumns(rows: Record<string, any>[]): Record<string, any>
     for (const [esName, enName] of Object.entries(_ARG_MAGYP_COLUMN_MAP)) {
       if (esName in cleaned) {
         cleaned[`normalized_${enName}`] = cleaned[esName]
-        if (!['period', 'row_hash', 'crawled_at', 'year', 'month', 'mes_anio', 'periodo', 'periodo_es'].includes(enName)) {
+        if (
+          ![
+            'period',
+            'row_hash',
+            'crawled_at',
+            'year',
+            'month',
+            'mes_anio',
+            'periodo',
+            'periodo_es'
+          ].includes(enName)
+        ) {
           const v = cleaned[esName]
           if (v !== null && v !== undefined) {
             const n = Number(String(v).replace(/,/g, ''))
@@ -465,7 +527,9 @@ export const cleanInacWeeklyDressing = ENABLE_CLEANING ? _cleanInacWeeklyDressin
 export const cleanBrazilIbgePeriod = ENABLE_CLEANING ? _cleanBrazilIbgePeriod : _noop
 export const cleanNzLivestockYear = ENABLE_CLEANING ? _cleanNzLivestockYear : _noop
 export const cleanUsdaDairyPeriod = ENABLE_CLEANING ? _cleanUsdaDairyPeriod : _noop
-export const cleanUsdaSlaughterHtmlResidue = ENABLE_CLEANING ? _cleanUsdaSlaughterHtmlResidue : _noop
+export const cleanUsdaSlaughterHtmlResidue = ENABLE_CLEANING
+  ? _cleanUsdaSlaughterHtmlResidue
+  : _noop
 export const cleanStatcanSurveyDate = ENABLE_CLEANING ? _cleanStatcanSurveyDate : _noop
 export const castMagypValues = ENABLE_CLEANING ? _castArgSlaughterValues : _noop
 export const cleanUsdaDairyCowsState = ENABLE_CLEANING ? _cleanUsdaDairyCowsState : _noop
@@ -476,7 +540,9 @@ export const cleanEuroMonthPeriod = ENABLE_CLEANING ? _cleanEuroMonthPeriod : _n
 export const cleanEuroAnnualToDate = ENABLE_CLEANING ? _cleanEuroAnnualToDate : _noop
 export const cleanNassValue = ENABLE_CLEANING ? _cleanNassValue : _noop
 export const cleanFaoElement = ENABLE_CLEANING ? _cleanFaoElement : _noop
-export const cleanInacExportacionEvolucion = ENABLE_CLEANING ? _cleanInacExportacionEvolucion : _noop
+export const cleanInacExportacionEvolucion = ENABLE_CLEANING
+  ? _cleanInacExportacionEvolucion
+  : _noop
 export const cleanArgMagypColumns = ENABLE_CLEANING ? _cleanArgMagypColumns : _noop
 export const ARG_MAGYP_COLUMNS: Record<string, string> = _ARG_MAGYP_COLUMN_MAP
 
@@ -493,12 +559,32 @@ export interface CleaningRule {
 export const CLEANING_RULES: CleaningRule[] = ENABLE_CLEANING
   ? [
       { sourceDb: 'usa', tableName: 'usda_livestock_slaughter', cleaner: _cleanUsdaSlaughter },
-      { sourceDb: 'new_zealand', tableName: 'nz_weekly_slaughter', cleaner: _castNzSlaughterValues },
+      {
+        sourceDb: 'new_zealand',
+        tableName: 'nz_weekly_slaughter',
+        cleaner: _castNzSlaughterValues
+      },
       { sourceDb: 'fao', tableName: 'fao_prices', cleaner: _castFaoPriceValue },
-      { sourceDb: 'argentina', tableName: 'magyp_cattle_slaughter', cleaner: _castArgSlaughterValues },
-      { sourceDb: 'uruguay', tableName: 'inac_weekly_slaughter_bovinos', cleaner: _cleanInacWeeklySlaughter },
-      { sourceDb: 'uruguay', tableName: 'inac_weekly_slaughter_ovinos', cleaner: _cleanInacWeeklySlaughter },
-      { sourceDb: 'uruguay', tableName: 'inac_weekly_dressing_dcp3_bdd', cleaner: _cleanInacWeeklyDressing },
+      {
+        sourceDb: 'argentina',
+        tableName: 'magyp_cattle_slaughter',
+        cleaner: _castArgSlaughterValues
+      },
+      {
+        sourceDb: 'uruguay',
+        tableName: 'inac_weekly_slaughter_bovinos',
+        cleaner: _cleanInacWeeklySlaughter
+      },
+      {
+        sourceDb: 'uruguay',
+        tableName: 'inac_weekly_slaughter_ovinos',
+        cleaner: _cleanInacWeeklySlaughter
+      },
+      {
+        sourceDb: 'uruguay',
+        tableName: 'inac_weekly_dressing_dcp3_bdd',
+        cleaner: _cleanInacWeeklyDressing
+      },
       { sourceDb: 'brazil', tableName: 'ibge_slaughter_monthly', cleaner: _cleanBrazilIbgePeriod },
       { sourceDb: 'brazil', tableName: 'ibge_slaughter_state', cleaner: _cleanBrazilIbgePeriod },
       { sourceDb: 'new_zealand', tableName: 'nz_livestock', cleaner: _cleanNzLivestockYear },
@@ -511,33 +597,129 @@ export const CLEANING_RULES: CleaningRule[] = ENABLE_CLEANING
       { sourceDb: 'usa', tableName: 'usda_meat_supply', cleaner: _cleanUsdaDairyPeriod },
       { sourceDb: 'usa', tableName: 'usda_livestock_prices', cleaner: _cleanUsdaDairyPeriod },
       { sourceDb: 'usa', tableName: 'usda_wholesale_prices', cleaner: _cleanUsdaDairyPeriod },
-      { sourceDb: 'usa', tableName: 'usda_slaughter_cattle_commercial', cleaner: _cleanUsdaSlaughterHtmlResidue },
-      { sourceDb: 'usa', tableName: 'usda_slaughter_cattle_fi', cleaner: _cleanUsdaSlaughterHtmlResidue },
-      { sourceDb: 'usa', tableName: 'usda_slaughter_calves_commercial', cleaner: _cleanUsdaSlaughterHtmlResidue },
-      { sourceDb: 'usa', tableName: 'usda_slaughter_avg_dressed_weight', cleaner: _cleanUsdaSlaughterHtmlResidue },
-      { sourceDb: 'usa', tableName: 'usda_slaughter_avg_live_weight', cleaner: _cleanUsdaSlaughterHtmlResidue },
-      { sourceDb: 'usa', tableName: 'usda_slaughter_pct_change', cleaner: _cleanUsdaSlaughterHtmlResidue },
-      { sourceDb: 'usa', tableName: 'usda_slaughter_red_meat_comm', cleaner: _cleanUsdaSlaughterHtmlResidue },
-      { sourceDb: 'usa', tableName: 'usda_slaughter_red_meat_prod', cleaner: _cleanUsdaSlaughterHtmlResidue },
-      { sourceDb: 'usa', tableName: 'usda_slaughter_red_meat_prod_state', cleaner: _cleanUsdaSlaughterHtmlResidue },
-      { sourceDb: 'usa', tableName: 'usda_slaughter_hogs_fi', cleaner: _cleanUsdaSlaughterHtmlResidue },
-      { sourceDb: 'usa', tableName: 'usda_slaughter_sheep_fi', cleaner: _cleanUsdaSlaughterHtmlResidue },
-      { sourceDb: 'usa', tableName: 'usda_cattle_all_inventory', cleaner: _cleanUsdaSlaughterHtmlResidue },
-      { sourceDb: 'usa', tableName: 'usda_cattle_calf_crop', cleaner: _cleanUsdaSlaughterHtmlResidue },
+      {
+        sourceDb: 'usa',
+        tableName: 'usda_slaughter_cattle_commercial',
+        cleaner: _cleanUsdaSlaughterHtmlResidue
+      },
+      {
+        sourceDb: 'usa',
+        tableName: 'usda_slaughter_cattle_fi',
+        cleaner: _cleanUsdaSlaughterHtmlResidue
+      },
+      {
+        sourceDb: 'usa',
+        tableName: 'usda_slaughter_calves_commercial',
+        cleaner: _cleanUsdaSlaughterHtmlResidue
+      },
+      {
+        sourceDb: 'usa',
+        tableName: 'usda_slaughter_avg_dressed_weight',
+        cleaner: _cleanUsdaSlaughterHtmlResidue
+      },
+      {
+        sourceDb: 'usa',
+        tableName: 'usda_slaughter_avg_live_weight',
+        cleaner: _cleanUsdaSlaughterHtmlResidue
+      },
+      {
+        sourceDb: 'usa',
+        tableName: 'usda_slaughter_pct_change',
+        cleaner: _cleanUsdaSlaughterHtmlResidue
+      },
+      {
+        sourceDb: 'usa',
+        tableName: 'usda_slaughter_red_meat_comm',
+        cleaner: _cleanUsdaSlaughterHtmlResidue
+      },
+      {
+        sourceDb: 'usa',
+        tableName: 'usda_slaughter_red_meat_prod',
+        cleaner: _cleanUsdaSlaughterHtmlResidue
+      },
+      {
+        sourceDb: 'usa',
+        tableName: 'usda_slaughter_red_meat_prod_state',
+        cleaner: _cleanUsdaSlaughterHtmlResidue
+      },
+      {
+        sourceDb: 'usa',
+        tableName: 'usda_slaughter_hogs_fi',
+        cleaner: _cleanUsdaSlaughterHtmlResidue
+      },
+      {
+        sourceDb: 'usa',
+        tableName: 'usda_slaughter_sheep_fi',
+        cleaner: _cleanUsdaSlaughterHtmlResidue
+      },
+      {
+        sourceDb: 'usa',
+        tableName: 'usda_cattle_all_inventory',
+        cleaner: _cleanUsdaSlaughterHtmlResidue
+      },
+      {
+        sourceDb: 'usa',
+        tableName: 'usda_cattle_calf_crop',
+        cleaner: _cleanUsdaSlaughterHtmlResidue
+      },
       { sourceDb: 'usa', tableName: 'usda_cattle_cows', cleaner: _cleanUsdaSlaughterHtmlResidue },
-      { sourceDb: 'usa', tableName: 'usda_cattle_heifers', cleaner: _cleanUsdaSlaughterHtmlResidue },
-      { sourceDb: 'usa', tableName: 'usda_cattle_inshipments', cleaner: _cleanUsdaSlaughterHtmlResidue },
-      { sourceDb: 'usa', tableName: 'usda_cattle_inventory', cleaner: _cleanUsdaSlaughterHtmlResidue },
-      { sourceDb: 'usa', tableName: 'usda_cattle_marketings', cleaner: _cleanUsdaSlaughterHtmlResidue },
-      { sourceDb: 'usa', tableName: 'usda_cattle_operations', cleaner: _cleanUsdaSlaughterHtmlResidue },
+      {
+        sourceDb: 'usa',
+        tableName: 'usda_cattle_heifers',
+        cleaner: _cleanUsdaSlaughterHtmlResidue
+      },
+      {
+        sourceDb: 'usa',
+        tableName: 'usda_cattle_inshipments',
+        cleaner: _cleanUsdaSlaughterHtmlResidue
+      },
+      {
+        sourceDb: 'usa',
+        tableName: 'usda_cattle_inventory',
+        cleaner: _cleanUsdaSlaughterHtmlResidue
+      },
+      {
+        sourceDb: 'usa',
+        tableName: 'usda_cattle_marketings',
+        cleaner: _cleanUsdaSlaughterHtmlResidue
+      },
+      {
+        sourceDb: 'usa',
+        tableName: 'usda_cattle_operations',
+        cleaner: _cleanUsdaSlaughterHtmlResidue
+      },
       { sourceDb: 'usa', tableName: 'usda_cattle_steers', cleaner: _cleanUsdaSlaughterHtmlResidue },
-      { sourceDb: 'canada', tableName: 'statcan_cattle_inventory', cleaner: _cleanStatcanSurveyDate },
-      { sourceDb: 'canada', tableName: 'statcan_cattle_supply_disp', cleaner: _cleanStatcanSurveyDate },
-      { sourceDb: 'canada', tableName: 'statcan_livestock_value_per_head', cleaner: _cleanStatcanSurveyDate },
-      { sourceDb: 'canada', tableName: 'statcan_hog_carcass_grades', cleaner: _cleanStatcanSurveyDate },
-      { sourceDb: 'canada', tableName: 'statcan_sheep_supply_disp', cleaner: _cleanStatcanSurveyDate },
+      {
+        sourceDb: 'canada',
+        tableName: 'statcan_cattle_inventory',
+        cleaner: _cleanStatcanSurveyDate
+      },
+      {
+        sourceDb: 'canada',
+        tableName: 'statcan_cattle_supply_disp',
+        cleaner: _cleanStatcanSurveyDate
+      },
+      {
+        sourceDb: 'canada',
+        tableName: 'statcan_livestock_value_per_head',
+        cleaner: _cleanStatcanSurveyDate
+      },
+      {
+        sourceDb: 'canada',
+        tableName: 'statcan_hog_carcass_grades',
+        cleaner: _cleanStatcanSurveyDate
+      },
+      {
+        sourceDb: 'canada',
+        tableName: 'statcan_sheep_supply_disp',
+        cleaner: _cleanStatcanSurveyDate
+      },
       { sourceDb: 'canada', tableName: 'statcan_hog_stats', cleaner: _cleanStatcanSurveyDate },
-      { sourceDb: 'canada', tableName: 'statcan_farm_product_prices', cleaner: _cleanStatcanSurveyDate },
+      {
+        sourceDb: 'canada',
+        tableName: 'statcan_farm_product_prices',
+        cleaner: _cleanStatcanSurveyDate
+      },
       { sourceDb: 'canada', tableName: 'statcan_crop_acreage', cleaner: _cleanStatcanSurveyDate },
       { sourceDb: 'canada', tableName: 'statcan_seed_crush', cleaner: _cleanStatcanSurveyDate },
       { sourceDb: 'usa', tableName: 'usda_dairy_cows_state', cleaner: _cleanUsdaDairyCowsState },
@@ -551,11 +733,19 @@ export const CLEANING_RULES: CleaningRule[] = ENABLE_CLEANING
       { sourceDb: 'europe', tableName: 'euro_cattle_herds_v2', cleaner: _cleanEuroAnnualToDate },
       { sourceDb: 'usa', tableName: 'nass_cattle_data', cleaner: _cleanNassValue },
       { sourceDb: 'fao', tableName: 'fao_prices', cleaner: _cleanFaoElement },
-      { sourceDb: 'uruguay', tableName: 'inac_exportacion_evolucion', cleaner: _cleanInacExportacionEvolucion },
-      { sourceDb: 'argentina', tableName: 'magyp_industry_indicators', cleaner: _cleanArgMagypColumns },
+      {
+        sourceDb: 'uruguay',
+        tableName: 'inac_exportacion_evolucion',
+        cleaner: _cleanInacExportacionEvolucion
+      },
+      {
+        sourceDb: 'argentina',
+        tableName: 'magyp_industry_indicators',
+        cleaner: _cleanArgMagypColumns
+      },
       { sourceDb: 'argentina', tableName: 'magyp_cattle_price', cleaner: _cleanArgMagypColumns },
       { sourceDb: 'argentina', tableName: 'magyp_monthly_summary', cleaner: _cleanArgMagypColumns },
-      { sourceDb: 'argentina', tableName: 'magyp_cattle_slaughter', cleaner: _cleanArgMagypColumns },
+      { sourceDb: 'argentina', tableName: 'magyp_cattle_slaughter', cleaner: _cleanArgMagypColumns }
     ]
   : []
 

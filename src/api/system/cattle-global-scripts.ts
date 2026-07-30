@@ -122,7 +122,10 @@ export async function startCattleGlobalScript(
   if (scriptKey === 'usda_psd') {
     const { triggerUsdaPsdPull } = await import('@/api/market/global-balance')
     const result = await triggerUsdaPsdPull('crawler-console', null)
-    return { success: result.status !== 'failed', message: result.error_message || '已触发 USDA PS&D 拉取' }
+    return {
+      success: result.status !== 'failed',
+      message: result.error_message || '已触发 USDA PS&D 拉取'
+    }
   }
   if (AGGREGATE_SCRIPT_KEYS.has(scriptKey)) {
     const r = await startCGDDDFetchAll()
@@ -829,7 +832,7 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     badges: [],
     order: 43
   },
-// Agridata 欧盟价格采集（P0）
+  // Agridata 欧盟价格采集（P0）
   {
     key: 'agridata',
     displayName: '🇪🇺 Agridata 欧盟价格',

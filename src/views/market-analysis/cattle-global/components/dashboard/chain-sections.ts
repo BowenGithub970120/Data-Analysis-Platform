@@ -113,15 +113,9 @@ const AustraliaExportComposite = defineAsyncComponent(
 )
 
 // ── UK 专属 section 组件（lazy-load）──
-const UKLiveCattleSection = defineAsyncComponent(
-  () => import('../uk/UKLiveCattleSection.vue')
-)
-const UKSlaughterSection = defineAsyncComponent(
-  () => import('../uk/UKSlaughterSection.vue')
-)
-const UKBeefPriceSection = defineAsyncComponent(
-  () => import('../uk/UKBeefPriceSection.vue')
-)
+const UKLiveCattleSection = defineAsyncComponent(() => import('../uk/UKLiveCattleSection.vue'))
+const UKSlaughterSection = defineAsyncComponent(() => import('../uk/UKSlaughterSection.vue'))
+const UKBeefPriceSection = defineAsyncComponent(() => import('../uk/UKBeefPriceSection.vue'))
 
 /** 7 国 PS&D deep dive 国家清单(与后端 usda_psd.TARGET_COUNTRIES 保持一致) */
 import { TARGET_COUNTRIES_PSD } from '@/utils/cattle-global/global-target-countries'
@@ -691,7 +685,7 @@ export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     navLabel: '贸易流向',
     defaultOpen: true,
     component: ComtradeSection
-  },
+  }
 ])
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

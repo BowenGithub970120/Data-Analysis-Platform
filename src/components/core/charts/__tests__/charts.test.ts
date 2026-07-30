@@ -92,7 +92,6 @@ vi.stubGlobal('onScopeDispose', onScopeDispose)
 // ── Mock @/hooks：图表抽象 hook ────────────────────────────────────────────────
 // 使用 vi.hoisted 确保 mock 变量在 vi.mock 提升之前被初始化
 const { mockChartRef, mockIsDark } = vi.hoisted(() => {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { ref } = require('vue') as typeof import('vue')
   return {
     mockChartRef: ref<HTMLElement | null>(null),
@@ -400,10 +399,7 @@ describe('charts - 图表组件', () => {
     it('接收散点图 props', () => {
       const wrapper = mount(ArtScatterChart, {
         props: {
-          data: [
-            { value: [10, 20] },
-            { value: [30, 40] }
-          ],
+          data: [{ value: [10, 20] }, { value: [30, 40] }],
           symbolSize: 20,
           showAxisLabel: false,
           showSplitLine: false

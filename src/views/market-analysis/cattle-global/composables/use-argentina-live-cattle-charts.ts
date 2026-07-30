@@ -141,7 +141,8 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
 
     const timeKey = 'period'
     const allKeys = Object.keys(cp).filter(
-      k => k !== timeKey && !k.startsWith('id') && !k.startsWith('row_') && !k.startsWith('crawled')
+      (k) =>
+        k !== timeKey && !k.startsWith('id') && !k.startsWith('row_') && !k.startsWith('crawled')
     )
     if (!allKeys.length) return null
 

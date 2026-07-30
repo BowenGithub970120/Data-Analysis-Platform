@@ -238,9 +238,7 @@ describe('others - 其他组件', () => {
     })
 
     it('禁用项不触发 select 事件', async () => {
-      const disabledItems = [
-        { key: 'disabled', label: '禁用项', disabled: true }
-      ]
+      const disabledItems = [{ key: 'disabled', label: '禁用项', disabled: true }]
       const wrapper = mount(ArtMenuRight, {
         props: { menuItems: disabledItems },
         global: makeGlobal()

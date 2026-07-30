@@ -15,7 +15,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // ── 共享 mock 客户端（必须用 vi.hoisted 提升，避免 vi.mock 工厂引用未初始化变量）──
-const { mockClient, mockAuthFetch, mockSupabase, mockResponseHandle, mockGetAccessToken, mockFetch } = vi.hoisted(() => {
+const {
+  mockClient,
+  mockAuthFetch,
+  mockSupabase,
+  mockResponseHandle,
+  mockGetAccessToken,
+  mockFetch
+} = vi.hoisted(() => {
   const mockClient = {
     get: vi.fn(),
     post: vi.fn(),
@@ -59,7 +66,14 @@ const { mockClient, mockAuthFetch, mockSupabase, mockResponseHandle, mockGetAcce
   const mockResponseHandle = vi.fn((fn: () => Promise<unknown>) => fn())
   const mockGetAccessToken = vi.fn(() => Promise.resolve('mock-token' as string | null))
   const mockFetch = vi.fn()
-  return { mockClient, mockAuthFetch, mockSupabase, mockResponseHandle, mockGetAccessToken, mockFetch }
+  return {
+    mockClient,
+    mockAuthFetch,
+    mockSupabase,
+    mockResponseHandle,
+    mockGetAccessToken,
+    mockFetch
+  }
 })
 
 vi.mock('@/utils/http/api-base', () => ({
@@ -68,7 +82,10 @@ vi.mock('@/utils/http/api-base', () => ({
 }))
 
 // ── mock authFetch ─────────────────────────────────────────────────────────────
-function makeResponse(body: unknown, init: { ok?: boolean; status?: number; statusText?: string } = {}) {
+function makeResponse(
+  body: unknown,
+  init: { ok?: boolean; status?: number; statusText?: string } = {}
+) {
   const ok = init.ok ?? true
   const status = init.status ?? 200
   const statusText = init.statusText ?? 'OK'
@@ -77,8 +94,7 @@ function makeResponse(body: unknown, init: { ok?: boolean; status?: number; stat
     status,
     statusText,
     headers: {
-      get: (name: string) =>
-        name.toLowerCase() === 'content-type' ? 'application/json' : null
+      get: (name: string) => (name.toLowerCase() === 'content-type' ? 'application/json' : null)
     },
     json: async () => body,
     text: async () => (typeof body === 'string' ? body : JSON.stringify(body)),
@@ -129,8 +145,24 @@ describe('ai-chat.ts', () => {
   describe('fetchAllUnifiedModels', () => {
     it('调用 GET /all-models (llmApi)', async () => {
       const data = {
-        providers: [{ providerName: 'Ollama', providerSlug: 'ollama', providerType: 'ollama', models: ['llama3'], defaultModel: 'llama3' }],
-        models: [{ name: 'llama3', providerSlug: 'ollama', providerName: 'Ollama', providerType: 'ollama', label: 'llama3' }]
+        providers: [
+          {
+            providerName: 'Ollama',
+            providerSlug: 'ollama',
+            providerType: 'ollama',
+            models: ['llama3'],
+            defaultModel: 'llama3'
+          }
+        ],
+        models: [
+          {
+            name: 'llama3',
+            providerSlug: 'ollama',
+            providerName: 'Ollama',
+            providerType: 'ollama',
+            label: 'llama3'
+          }
+        ]
       }
       mockClient.get.mockResolvedValueOnce(data)
       const result = await aiChat.fetchAllUnifiedModels()
@@ -149,19 +181,26 @@ describe('ai-chat.ts', () => {
         model: 'llama3',
         providerSlug: 'ollama'
       })
-      expect(mockClient.post).toHaveBeenCalledWith('/chat', expect.objectContaining({
-        messages: [{ role: 'user', content: 'hi' }],
-        model: 'llama3',
-        stream: false,
-        provider_slug: 'ollama'
-      }))
+      expect(mockClient.post).toHaveBeenCalledWith(
+        '/chat',
+        expect.objectContaining({
+          messages: [{ role: 'user', content: 'hi' }],
+          model: 'llama3',
+          stream: false,
+          provider_slug: 'ollama'
+        })
+      )
       expect(result.content).toBe('hello')
     })
   })
 
   describe('sendUnifiedChatStream', () => {
     it('调用全局 fetch 并返回 body stream', async () => {
-      const mockStream = new ReadableStream({ start(c) { c.close() } })
+      const mockStream = new ReadableStream({
+        start(c) {
+          c.close()
+        }
+      })
       mockFetch.mockResolvedValueOnce({ ok: true, status: 200, body: mockStream })
       const result = await aiChat.sendUnifiedChatStream({
         messages: [{ role: 'user', content: 'hi' }],
@@ -281,7 +320,11 @@ describe('ai-chat.ts', () => {
 
   describe('sendChatMessageStream', () => {
     it('有 providerSlug 时委托给 sendUnifiedChatStream', async () => {
-      const mockStream = new ReadableStream({ start(c) { c.close() } })
+      const mockStream = new ReadableStream({
+        start(c) {
+          c.close()
+        }
+      })
       mockFetch.mockResolvedValueOnce({ ok: true, status: 200, body: mockStream })
       const result = await aiChat.sendChatMessageStream({
         messages: [{ role: 'user', content: 'hi' }],
@@ -292,7 +335,11 @@ describe('ai-chat.ts', () => {
     })
 
     it('无 providerSlug、provider=ollama 时调用 fetch SSE', async () => {
-      const mockStream = new ReadableStream({ start(c) { c.close() } })
+      const mockStream = new ReadableStream({
+        start(c) {
+          c.close()
+        }
+      })
       mockFetch.mockResolvedValueOnce({ ok: true, status: 200, body: mockStream })
       const result = await aiChat.sendChatMessageStream({
         messages: [{ role: 'user', content: 'hi' }],
@@ -305,7 +352,11 @@ describe('ai-chat.ts', () => {
     })
 
     it('无 providerSlug、provider=openai 时走 /openai/chat/stream', async () => {
-      const mockStream = new ReadableStream({ start(c) { c.close() } })
+      const mockStream = new ReadableStream({
+        start(c) {
+          c.close()
+        }
+      })
       mockFetch.mockResolvedValueOnce({ ok: true, status: 200, body: mockStream })
       await aiChat.sendChatMessageStream({
         messages: [{ role: 'user', content: 'hi' }],
@@ -316,7 +367,11 @@ describe('ai-chat.ts', () => {
     })
 
     it('enableRag + ollama 时走 /chat/rag/stream', async () => {
-      const mockStream = new ReadableStream({ start(c) { c.close() } })
+      const mockStream = new ReadableStream({
+        start(c) {
+          c.close()
+        }
+      })
       mockFetch.mockResolvedValueOnce({ ok: true, status: 200, body: mockStream })
       await aiChat.sendChatMessageStream({
         messages: [{ role: 'user', content: 'hi' }],
@@ -379,7 +434,15 @@ describe('alerts.ts', () => {
 
   describe('createRule', () => {
     it('调用 POST /rules', async () => {
-      const body: AlertRuleCreate = { name: 'rule1', metric: 'price', operator: '>', threshold: 100, frequency: 'realtime', channels: ['email'], enabled: true }
+      const body: AlertRuleCreate = {
+        name: 'rule1',
+        metric: 'price',
+        operator: '>',
+        threshold: 100,
+        frequency: 'realtime',
+        channels: ['email'],
+        enabled: true
+      }
       mockClient.req.mockResolvedValueOnce({ id: '1', ...body })
       await alertsApi.createRule(body)
       expect(mockClient.req).toHaveBeenCalledWith('/rules', { method: 'POST', body })
@@ -415,7 +478,12 @@ describe('alerts.ts', () => {
 
   describe('testRule', () => {
     it('调用 POST /rules/:id/test', async () => {
-      mockClient.req.mockResolvedValueOnce({ ok: true, triggered: true, current_value: 150, message: 'triggered' })
+      mockClient.req.mockResolvedValueOnce({
+        ok: true,
+        triggered: true,
+        current_value: 150,
+        message: 'triggered'
+      })
       const result = await alertsApi.testRule('1', 150)
       expect(mockClient.req).toHaveBeenCalledWith('/rules/1/test', {
         method: 'POST',
@@ -562,7 +630,13 @@ describe('realtime.ts', () => {
       mockAuthFetch.mockResolvedValueOnce(
         makeResponse({
           code: 200,
-          data: { symbol: 'BTC', frequency: '1d', start_date: '2024-01-01', end_date: '2024-06-01', ticks: [] },
+          data: {
+            symbol: 'BTC',
+            frequency: '1d',
+            start_date: '2024-01-01',
+            end_date: '2024-06-01',
+            ticks: []
+          },
           total: 0
         })
       )
@@ -683,7 +757,11 @@ describe('data-center.ts - 字典项', () => {
     it('调用 POST /items', async () => {
       mockClient.post.mockResolvedValueOnce({ id: '1' })
       await dataCenter.addDict({ label: '项1', value: 'val1', typeId: '1' } as any)
-      expect(mockClient.post).toHaveBeenCalledWith('/items', { label: '项1', value: 'val1', typeId: '1' })
+      expect(mockClient.post).toHaveBeenCalledWith('/items', {
+        label: '项1',
+        value: 'val1',
+        typeId: '1'
+      })
     })
   })
 
@@ -707,7 +785,10 @@ describe('data-center.ts - 字典项', () => {
     it('调用 DELETE /items/batch', async () => {
       mockClient.req.mockResolvedValueOnce({})
       await dataCenter.deleteDictBatch(['1', '2'])
-      expect(mockClient.req).toHaveBeenCalledWith('/items/batch', { method: 'DELETE', body: { ids: ['1', '2'] } })
+      expect(mockClient.req).toHaveBeenCalledWith('/items/batch', {
+        method: 'DELETE',
+        body: { ids: ['1', '2'] }
+      })
     })
   })
 })
@@ -720,7 +801,10 @@ describe('data-center.ts - SQL 控制台', () => {
   describe('executeSql', () => {
     it('调用 supabase.functions.invoke execute-sql', async () => {
       mockGetAccessToken.mockResolvedValueOnce('token-123')
-      mockSupabase.functions.invoke.mockResolvedValueOnce({ data: { columns: [], rows: [] }, error: null })
+      mockSupabase.functions.invoke.mockResolvedValueOnce({
+        data: { columns: [], rows: [] },
+        error: null
+      })
       const result = await dataCenter.executeSql({ query: 'SELECT 1' })
       expect(mockGetAccessToken).toHaveBeenCalled()
       expect(mockSupabase.functions.invoke).toHaveBeenCalledWith(
@@ -802,7 +886,10 @@ describe('data-center.ts - 基础数据', () => {
     it('调用 POST /save-item', async () => {
       mockClient.post.mockResolvedValueOnce({ id: '1' })
       await dataCenter.saveBaseData({ dataKey: 'countries', dataValue: '巴西' })
-      expect(mockClient.post).toHaveBeenCalledWith('/save-item', { dataKey: 'countries', dataValue: '巴西' })
+      expect(mockClient.post).toHaveBeenCalledWith('/save-item', {
+        dataKey: 'countries',
+        dataValue: '巴西'
+      })
     })
   })
 })

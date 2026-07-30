@@ -1417,10 +1417,7 @@ export function extractEuroSlaughterByAge(
   return table
     .filter(
       (r: any) =>
-        r.geo_es === 'EU27_2020' &&
-        r.value !== null &&
-        r.animals_zh &&
-        r.animals_zh !== '活牛总计'
+        r.geo_es === 'EU27_2020' && r.value !== null && r.animals_zh && r.animals_zh !== '活牛总计'
     )
     .map((r: any) => ({
       date: String(r.year),

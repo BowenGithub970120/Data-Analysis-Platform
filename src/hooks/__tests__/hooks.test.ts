@@ -297,4 +297,3 @@ describe('useFastEnter', () => {
     unmount()
   })
 })
-

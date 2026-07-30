@@ -351,19 +351,14 @@
   )
 
   // ── JP/KR 本国价格趋势 ──
-  const hasCountryPrices = computed(
-    () => (props.data.extended?.countryPrices?.length ?? 0) > 0
-  )
+  const hasCountryPrices = computed(() => (props.data.extended?.countryPrices?.length ?? 0) > 0)
   const countryPricesTitle = computed(() => {
     if (props.countryId === 'japan') return '和牛胴体价格趋势（MAFF）'
     if (props.countryId === 'korea') return '韩牛价格趋势（KREI）'
     return '本国价格趋势'
   })
   const countryPricesOption = computed(() =>
-    buildMultiLineChart(
-      props.data.extended?.countryPrices ?? [],
-      countryPricesTitle.value
-    )
+    buildMultiLineChart(props.data.extended?.countryPrices ?? [], countryPricesTitle.value)
   )
   const countryPricesMeta = computed(() => {
     const series = props.data.extended?.countryPrices?.[0]
@@ -375,9 +370,7 @@
   })
 
   // ── KR 韩牛等级分解 ──
-  const hasGradePrices = computed(
-    () => (props.data.extended?.gradePrices?.length ?? 0) > 0
-  )
+  const hasGradePrices = computed(() => (props.data.extended?.gradePrices?.length ?? 0) > 0)
   const gradePricesOption = computed(() => {
     const grades = props.data.extended?.gradePrices ?? []
     if (!grades.length) return null

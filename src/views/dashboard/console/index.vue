@@ -15,10 +15,7 @@
       <!-- Row 2: 主视觉区 -->
       <div class="console-screen__main">
         <PriceTrendChart class="console-screen__main--left" />
-        <GlobalCattleMap
-          class="console-screen__main--center"
-          :map-data="summary.map_data"
-        />
+        <GlobalCattleMap class="console-screen__main--center" :map-data="summary.map_data" />
         <MacroIndicatorPanel class="console-screen__main--right" />
       </div>
 
@@ -52,8 +49,8 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-    padding: 16px;
     min-height: calc(100vh - 60px);
+    padding: 16px;
 
     &__skeleton-row {
       display: flex;
@@ -104,12 +101,14 @@
     display: flex;
     flex-direction: column;
     padding: 16px;
+    overflow: hidden;
     background: var(--default-box-color);
     border: 1px solid var(--default-border);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-xs);
-    overflow: hidden;
-    transition: border-color 0.2s, box-shadow 0.2s;
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s;
 
     &--clickable {
       cursor: pointer;
@@ -130,14 +129,14 @@
     &__title {
       font-size: 14px;
       font-weight: 600;
-      color: var(--text-primary);
       line-height: 22px;
+      color: var(--text-primary);
     }
 
     &__desc {
       font-size: 12px;
-      color: var(--text-muted);
       line-height: 18px;
+      color: var(--text-muted);
     }
   }
 </style>

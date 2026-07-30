@@ -90,15 +90,11 @@
       >
         <template #actions>
           <el-radio-group v-model="tradeDimension" size="small">
-            <el-radio-button
-              v-for="dim in availableDimensions"
-              :key="dim"
-              :value="dim"
-            >
+            <el-radio-button v-for="dim in availableDimensions" :key="dim" :value="dim">
               {{ DIM_LABEL_MAP[dim] || dim }}
             </el-radio-button>
           </el-radio-group>
-          <el-radio-group v-model="tradeMetric" size="small" style="margin-left:8px">
+          <el-radio-group v-model="tradeMetric" size="small" style="margin-left: 8px">
             <el-radio-button value="value">贸易额</el-radio-button>
             <el-radio-button value="volume">贸易量</el-radio-button>
           </el-radio-group>
@@ -205,15 +201,11 @@
         >
           <template #actions>
             <el-radio-group v-model="tradeDimension" size="small">
-              <el-radio-button
-                v-for="dim in availableDimensions"
-                :key="dim"
-                :value="dim"
-              >
+              <el-radio-button v-for="dim in availableDimensions" :key="dim" :value="dim">
                 {{ DIM_LABEL_MAP[dim] || dim }}
               </el-radio-button>
             </el-radio-group>
-            <el-radio-group v-model="tradeMetric" size="small" style="margin-left:8px">
+            <el-radio-group v-model="tradeMetric" size="small" style="margin-left: 8px">
               <el-radio-button value="value">贸易额</el-radio-button>
               <el-radio-button value="volume">贸易量</el-radio-button>
             </el-radio-group>
@@ -506,20 +498,20 @@
   const DIM_LABEL_MAP: Record<string, string> = DIMENSION_LABELS as Record<string, string>
 
   const hasTradeByDimension = computed(
-    () => GAP3_COUNTRIES.has(props.countryId) && (props.data.extended?.tradeByDimension?.length ?? 0) > 0
+    () =>
+      GAP3_COUNTRIES.has(props.countryId) &&
+      (props.data.extended?.tradeByDimension?.length ?? 0) > 0
   )
 
   const tradeSeries = computed<TradeByDimensionSeries[]>(
     () => props.data.extended?.tradeByDimension ?? []
   )
 
-  const availableDimensions = computed<TradeDimension[]>(
-    () => tradeSeries.value.map((s) => s.dimension)
+  const availableDimensions = computed<TradeDimension[]>(() =>
+    tradeSeries.value.map((s) => s.dimension)
   )
 
-  const tradeDimension = ref<TradeDimension>(
-    availableDimensions.value[0] || 'destination'
-  )
+  const tradeDimension = ref<TradeDimension>(availableDimensions.value[0] || 'destination')
   const tradeMetric = ref<'value' | 'volume'>('value')
 
   // 当 countryId 变化时重置到第一个可用维度
@@ -545,7 +537,11 @@
     const s = currentTradeSeries.value
     if (!s || !s.byValue.length) return { frequency: '月度', source: '本国统计', unit: '' }
     const unit = tradeMetric.value === 'value' ? s.byValue[0]?.unit || '' : '吨'
-    return { frequency: s.byValue[0]?.frequency || '月度', source: s.byValue[0]?.source || '本国统计', unit }
+    return {
+      frequency: s.byValue[0]?.frequency || '月度',
+      source: s.byValue[0]?.source || '本国统计',
+      unit
+    }
   })
 
   const tradeByDimensionTitle = computed(() => {

@@ -203,10 +203,7 @@ import { PALETTE } from '@/utils/cattle-global/echarts/common'
  *   - legend 无 data 字段（ECharts 自动生成）
  *   - 每条 series 有 _secexGroup: baseName
  */
-function buildSecexCombinedOption(
-  source: PriceSeries[],
-  allDatesRawOverride?: string[]
-): any {
+function buildSecexCombinedOption(source: PriceSeries[], allDatesRawOverride?: string[]): any {
   if (!source?.length) return null
 
   // 按编码名分组
@@ -214,11 +211,7 @@ function buildSecexCombinedOption(
   for (const s of source) {
     const isExport = s.name.endsWith('-出口')
     const isImport = s.name.endsWith('-进口')
-    const baseName = isExport
-      ? s.name.slice(0, -3)
-      : isImport
-        ? s.name.slice(0, -3)
-        : s.name
+    const baseName = isExport ? s.name.slice(0, -3) : isImport ? s.name.slice(0, -3) : s.name
     if (!groupMap.has(baseName)) groupMap.set(baseName, {})
     const entry = groupMap.get(baseName)!
     if (isExport) entry.exp = s
@@ -226,9 +219,9 @@ function buildSecexCombinedOption(
   }
 
   // 收集所有日期
-  const allDatesRaw = allDatesRawOverride ?? Array.from(
-    new Set(source.flatMap((s) => s.data.map((p) => p.date)))
-  ).sort()
+  const allDatesRaw =
+    allDatesRawOverride ??
+    Array.from(new Set(source.flatMap((s) => s.data.map((p) => p.date)))).sort()
 
   // 构建 series：只渲染同时有出口和进口的编码
   const chartSeries: any[] = []
@@ -406,8 +399,8 @@ describe('secexCombinedOption — 同编码过滤', () => {
   it('混合数据：只渲染同时有进出口的编码，跳过仅有出口的编码', () => {
     // 活牛同时有进出口，冷冻牛肉仅有出口
     const data: PriceSeries[] = [
-      ...makeSecexCombinedData().filter(s => s.name.startsWith('活牛')),
-      ...makeExportOnlyData().filter(s => s.name !== '活牛-出口')
+      ...makeSecexCombinedData().filter((s) => s.name.startsWith('活牛')),
+      ...makeExportOnlyData().filter((s) => s.name !== '活牛-出口')
     ]
 
     const option = buildSecexCombinedOption(data)
@@ -489,10 +482,7 @@ describe('secexChartEvents.legendselectchanged — _secexGroup 联动', () => {
 
     const chartInstance = { dispatchAction, getOption }
 
-    handler(
-      { name: '活牛', selected: { '活牛': true } },
-      chartInstance
-    )
+    handler({ name: '活牛', selected: { 活牛: true } }, chartInstance)
 
     expect(dispatchAction).toHaveBeenCalledTimes(2)
     expect(dispatchAction).toHaveBeenCalledWith({ type: 'legendSelect', name: '活牛-出口' })
@@ -515,10 +505,7 @@ describe('secexChartEvents.legendselectchanged — _secexGroup 联动', () => {
 
     const chartInstance = { dispatchAction, getOption }
 
-    handler(
-      { name: '冷冻牛肉', selected: { '冷冻牛肉': false } },
-      chartInstance
-    )
+    handler({ name: '冷冻牛肉', selected: { 冷冻牛肉: false } }, chartInstance)
 
     expect(dispatchAction).toHaveBeenCalledTimes(2)
     expect(dispatchAction).toHaveBeenCalledWith({ type: 'legendUnSelect', name: '冷冻牛肉-出口' })
@@ -538,10 +525,7 @@ describe('secexChartEvents.legendselectchanged — _secexGroup 联动', () => {
 
     const chartInstance = { dispatchAction, getOption }
 
-    handler(
-      { name: '活牛', selected: { '活牛': true } },
-      chartInstance
-    )
+    handler({ name: '活牛', selected: { 活牛: true } }, chartInstance)
 
     expect(dispatchAction).not.toHaveBeenCalled()
   })
@@ -549,7 +533,7 @@ describe('secexChartEvents.legendselectchanged — _secexGroup 联动', () => {
   it('chartInstance 为 null 时不执行（安全兜底）', () => {
     const handler = createLegendSelectChangedHandler()
     expect(() => {
-      handler({ name: '活牛', selected: { '活牛': true } }, null)
+      handler({ name: '活牛', selected: { 活牛: true } }, null)
     }).not.toThrow()
   })
 })

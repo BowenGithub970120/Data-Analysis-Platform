@@ -183,9 +183,7 @@
     const hs8Source = d.secexCombinedHs8
     const hs6Source = d.secexCombined
     const source: PriceSeries[] =
-      secexStackedHsLevel.value === 'hs8' && hs8Source?.length
-        ? hs8Source
-        : hs6Source
+      secexStackedHsLevel.value === 'hs8' && hs8Source?.length ? hs8Source : hs6Source
     if (!source?.length) return null
 
     // 按 flow 过滤，去掉 -出口/-进口 后缀
@@ -307,9 +305,7 @@
     if (!source?.length) return null
 
     // 收集所有日期
-    const allDatesRaw = Array.from(
-      new Set(source.flatMap((s) => s.data.map((p) => p.date)))
-    ).sort()
+    const allDatesRaw = Array.from(new Set(source.flatMap((s) => s.data.map((p) => p.date)))).sort()
 
     // 按编码名分组：同编码的出口+进口一对
     const groupMap = new Map<string, { exp?: PriceSeries; imp?: PriceSeries }>()
@@ -422,14 +418,11 @@
           for (const [groupName, { exp, imp, color }] of groups) {
             const ev = exp != null ? exp.toLocaleString() : '-'
             const iv = imp != null ? imp.toLocaleString() : '-'
-            const netVal =
-              exp != null && imp != null ? (exp - imp).toLocaleString() : '-'
+            const netVal = exp != null && imp != null ? (exp - imp).toLocaleString() : '-'
             const marker = color
               ? `<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${color};margin-right:4px;vertical-align:middle"></span>`
               : ''
-            lines.push(
-              `${marker} <strong>${groupName}</strong>`
-            )
+            lines.push(`${marker} <strong>${groupName}</strong>`)
             lines.push(`&nbsp;&nbsp;出口: <strong>${ev}</strong>`)
             lines.push(`&nbsp;&nbsp;进口: <strong>${iv}</strong>`)
             lines.push(`&nbsp;&nbsp;出口-进口: <strong>${netVal}</strong>`)
@@ -496,9 +489,7 @@
     if (!d || !d.secexFreightTrend?.length) return null
 
     const series = d.secexFreightTrend // [{name:'运费(Freight)', data:[...]}, {name:'保险费(Insurance)', data:[...]}]
-    const allDatesRaw = Array.from(
-      new Set(series.flatMap((s) => s.data.map((p) => p.date)))
-    ).sort()
+    const allDatesRaw = Array.from(new Set(series.flatMap((s) => s.data.map((p) => p.date)))).sort()
     const isMultiYear = allDatesRaw.length > 24
 
     const chartSeries = series.map((s, i) => {

@@ -51,7 +51,16 @@ describe('COUNTRY_DB_MAP', () => {
 
 describe('CROSS_SOURCE_FILTERS', () => {
   it('should have filters for all 8 countries', () => {
-    const countries = ['brazil', 'argentina', 'uruguay', 'usa', 'canada', 'australia', 'new_zealand', 'europe'] as const
+    const countries = [
+      'brazil',
+      'argentina',
+      'uruguay',
+      'usa',
+      'canada',
+      'australia',
+      'new_zealand',
+      'europe'
+    ] as const
     for (const c of countries) {
       expect(CROSS_SOURCE_FILTERS[c]).toBeDefined()
       expect(Array.isArray(CROSS_SOURCE_FILTERS[c])).toBe(true)
@@ -66,7 +75,15 @@ describe('CROSS_SOURCE_FILTERS', () => {
   })
 
   it('should have fao_prices filter for brazil/argentina/uruguay/usa/canada/australia/nz', () => {
-    const faoCountries = ['brazil', 'argentina', 'uruguay', 'usa', 'canada', 'australia', 'new_zealand'] as const
+    const faoCountries = [
+      'brazil',
+      'argentina',
+      'uruguay',
+      'usa',
+      'canada',
+      'australia',
+      'new_zealand'
+    ] as const
     for (const c of faoCountries) {
       const hasFao = CROSS_SOURCE_FILTERS[c].some((f) => f.sourceDb === 'fao')
       expect(hasFao).toBe(true)
@@ -78,7 +95,16 @@ describe('CROSS_SOURCE_FILTERS', () => {
 
 describe('COUNTRY_META_MAP', () => {
   it('should have meta for all 8 countries', () => {
-    const countries = ['brazil', 'argentina', 'uruguay', 'usa', 'canada', 'australia', 'new_zealand', 'europe'] as const
+    const countries = [
+      'brazil',
+      'argentina',
+      'uruguay',
+      'usa',
+      'canada',
+      'australia',
+      'new_zealand',
+      'europe'
+    ] as const
     for (const c of countries) {
       expect(COUNTRY_META_MAP[c]).toBeDefined()
     }
@@ -177,7 +203,10 @@ describe('fetchAllPages', () => {
     expect(mockGetTableData).toHaveBeenCalledTimes(1)
     // Should use pageSize=10000 when filter provided
     expect(mockGetTableData).toHaveBeenCalledWith(
-      'fao', 'fao_prices', 1, 10000,
+      'fao',
+      'fao_prices',
+      1,
+      10000,
       { column: 'area', value: 'Brazil' },
       undefined
     )
@@ -192,7 +221,12 @@ describe('fetchAllPages', () => {
 
     await fetchAllPages('brazil', 'cepea_precos', 4, undefined, 50000)
     expect(mockGetTableData).toHaveBeenCalledWith(
-      'brazil', 'cepea_precos', 1, 50000, undefined, undefined
+      'brazil',
+      'cepea_precos',
+      1,
+      50000,
+      undefined,
+      undefined
     )
   })
 
@@ -206,7 +240,12 @@ describe('fetchAllPages', () => {
     const dateRange = { start: '2024-01-01', end: '2024-12-31' }
     await fetchAllPages('brazil', 'cepea_precos', 4, undefined, undefined, dateRange)
     expect(mockGetTableData).toHaveBeenCalledWith(
-      'brazil', 'cepea_precos', 1, 500, undefined, dateRange
+      'brazil',
+      'cepea_precos',
+      1,
+      500,
+      undefined,
+      dateRange
     )
   })
 
@@ -235,12 +274,18 @@ describe('fetchCountryTables', () => {
     mockGetSourceTables.mockResolvedValueOnce(['cepea_precos', 'ipea_abate12_abqubo12'])
     mockGetTableData
       .mockResolvedValueOnce({
-        columns: [{ name: 'data', type: 'TEXT' }, { name: 'brl_arroba', type: 'REAL' }],
+        columns: [
+          { name: 'data', type: 'TEXT' },
+          { name: 'brl_arroba', type: 'REAL' }
+        ],
         rows: [['2024-01-15', 320]],
         total: 1
       })
       .mockResolvedValueOnce({
-        columns: [{ name: 'refdate', type: 'TEXT' }, { name: 'value', type: 'REAL' }],
+        columns: [
+          { name: 'refdate', type: 'TEXT' },
+          { name: 'value', type: 'REAL' }
+        ],
         rows: [['2024-01', 1500000]],
         total: 1
       })
@@ -253,7 +298,13 @@ describe('fetchCountryTables', () => {
   })
 
   it('should skip meta/internal tables', async () => {
-    mockGetSourceTables.mockResolvedValueOnce(['_meta_source', 'fetch_state', 'import_log', 'sqlite_sequence', 'cepea_precos'])
+    mockGetSourceTables.mockResolvedValueOnce([
+      '_meta_source',
+      'fetch_state',
+      'import_log',
+      'sqlite_sequence',
+      'cepea_precos'
+    ])
     mockGetTableData.mockResolvedValueOnce({
       columns: [{ name: 'data', type: 'TEXT' }],
       rows: [['2024-01-15']],
@@ -267,7 +318,11 @@ describe('fetchCountryTables', () => {
   })
 
   it('should skip euro_cattle_herds and euro_pig_herds tables', async () => {
-    mockGetSourceTables.mockResolvedValueOnce(['euro_cattle_herds', 'euro_pig_herds', 'euro_slaughter'])
+    mockGetSourceTables.mockResolvedValueOnce([
+      'euro_cattle_herds',
+      'euro_pig_herds',
+      'euro_slaughter'
+    ])
     mockGetTableData.mockResolvedValueOnce({
       columns: [{ name: 'year', type: 'INTEGER' }],
       rows: [['2024']],
@@ -309,7 +364,7 @@ describe('fetchCountryTables', () => {
     mockGetTableData.mockResolvedValueOnce({
       columns: [{ name: 'data', type: 'TEXT' }],
       rows: Array.from({ length: 500 }, (_, i) => [String(i)]),
-      total: 10000  // more data exists but limited by page size
+      total: 10000 // more data exists but limited by page size
     })
 
     const result = await fetchCountryTables('brazil')

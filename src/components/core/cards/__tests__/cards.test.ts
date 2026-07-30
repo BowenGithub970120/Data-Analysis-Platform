@@ -156,12 +156,32 @@ const elGlobalStubs: Record<string, any> = {
   ElProgress: {
     name: 'ElProgress',
     template: `<div class="el-progress">${allSlots}</div>`,
-    props: ['percentage', 'strokeWidth', 'showText', 'color', 'status', 'indeterminate', 'duration', 'width']
+    props: [
+      'percentage',
+      'strokeWidth',
+      'showText',
+      'color',
+      'status',
+      'indeterminate',
+      'duration',
+      'width'
+    ]
   },
   ElScrollbar: {
     name: 'ElScrollbar',
     template: `<div class="el-scrollbar">${allSlots}</div>`,
-    props: ['height', 'maxHeight', 'native', 'wrapStyle', 'wrapClass', 'viewClass', 'noresize', 'tag', 'always', 'minSize']
+    props: [
+      'height',
+      'maxHeight',
+      'native',
+      'wrapStyle',
+      'wrapClass',
+      'viewClass',
+      'noresize',
+      'tag',
+      'always',
+      'minSize'
+    ]
   },
   ElButton: {
     name: 'ElButton',
@@ -172,7 +192,15 @@ const elGlobalStubs: Record<string, any> = {
   ElImage: {
     name: 'ElImage',
     template: `<div class="el-image">${allSlots}</div>`,
-    props: ['src', 'fit', 'lazy', 'scrollContainer', 'previewSrcList', 'zIndex', 'previewTeleported']
+    props: [
+      'src',
+      'fit',
+      'lazy',
+      'scrollContainer',
+      'previewSrcList',
+      'zIndex',
+      'previewTeleported'
+    ]
   },
   ElIcon: {
     name: 'ElIcon',
@@ -450,8 +478,20 @@ describe('cards - 卡片组件', () => {
   // ── ArtDataListCard ─────────────────────────────────────────────────────────
   describe('ArtDataListCard', () => {
     const sampleList = [
-      { title: '订单完成', status: '已完成', time: '10:00', class: 'bg-green-500', icon: 'ri:check-line' },
-      { title: '新用户注册', status: '待审核', time: '11:00', class: 'bg-blue-500', icon: 'ri:user-line' }
+      {
+        title: '订单完成',
+        status: '已完成',
+        time: '10:00',
+        class: 'bg-green-500',
+        icon: 'ri:check-line'
+      },
+      {
+        title: '新用户注册',
+        status: '待审核',
+        time: '11:00',
+        class: 'bg-blue-500',
+        icon: 'ri:user-line'
+      }
     ]
 
     it('可挂载且根元素存在', () => {

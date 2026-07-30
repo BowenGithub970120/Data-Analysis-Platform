@@ -199,20 +199,20 @@
     const d = props.data?.industryIndicators
     if (!d) return null
     const timeKey = 'period'
-    const keys = Object.keys(d).filter(k => k !== timeKey && k !== 'year' && k !== 'month')
-    const retailKey = keys.find(k => k.includes('MINORISTA') && k.includes('INDEC'))
+    const keys = Object.keys(d).filter((k) => k !== timeKey && k !== 'year' && k !== 'month')
+    const retailKey = keys.find((k) => k.includes('MINORISTA') && k.includes('INDEC'))
     if (!retailKey) return null
     const times = d[timeKey] || []
     const vals = d[retailKey] || []
     const points = times
       .map((t, i) => ({ date: String(t), value: Number(vals[i]) }))
-      .filter(p => !isNaN(p.value))
+      .filter((p) => !isNaN(p.value))
     if (points.length === 0) return null
-    return buildSimpleLineChart(
-      points,
-      '零售综合4部位价格 (INDEC)',
-      { frequency: '月度', source: 'MAGyP', unit: 'ARS/kg' }
-    )
+    return buildSimpleLineChart(points, '零售综合4部位价格 (INDEC)', {
+      frequency: '月度',
+      source: 'MAGyP',
+      unit: 'ARS/kg'
+    })
   })
 
   // 人均消费移动平均
@@ -220,20 +220,20 @@
     const d = props.data?.industryIndicators
     if (!d) return null
     const timeKey = 'period'
-    const keys = Object.keys(d).filter(k => k !== timeKey && k !== 'year' && k !== 'month')
-    const maKey = keys.find(k => k.includes('PER CAPITA') && k.includes('PROMEDIO MOVIL'))
+    const keys = Object.keys(d).filter((k) => k !== timeKey && k !== 'year' && k !== 'month')
+    const maKey = keys.find((k) => k.includes('PER CAPITA') && k.includes('PROMEDIO MOVIL'))
     if (!maKey) return null
     const times = d[timeKey] || []
     const vals = d[maKey] || []
     const points = times
       .map((t, i) => ({ date: String(t), value: Number(vals[i]) }))
-      .filter(p => !isNaN(p.value))
+      .filter((p) => !isNaN(p.value))
     if (points.length === 0) return null
-    return buildSimpleLineChart(
-      points,
-      '人均消费量移动平均',
-      { frequency: '月度', source: 'MAGyP', unit: 'kg/人/年' }
-    )
+    return buildSimpleLineChart(points, '人均消费量移动平均', {
+      frequency: '月度',
+      source: 'MAGyP',
+      unit: 'kg/人/年'
+    })
   })
 
   // C4: 零售部位价格
@@ -274,7 +274,7 @@
 
     // 优先用 Promedio（年均值）
     let vals: number[] = []
-    const promedioKey = Object.keys(cons).find(k => k === 'Promedio')
+    const promedioKey = Object.keys(cons).find((k) => k === 'Promedio')
     if (promedioKey) {
       vals = cons[promedioKey] || []
     }
@@ -286,7 +286,11 @@
       .filter((p) => !isNaN(p.value))
 
     if (!data.length) return null
-    return buildSimpleLineChart(data, '人均消费量', { frequency: '年度', source: 'IPCVA', unit: 'kg/人/年' })
+    return buildSimpleLineChart(data, '人均消费量', {
+      frequency: '年度',
+      source: 'IPCVA',
+      unit: 'kg/人/年'
+    })
   })
 
   const chartCount = computed(() => {

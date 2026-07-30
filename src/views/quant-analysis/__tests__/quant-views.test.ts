@@ -337,7 +337,10 @@ describe('QuantDashboard 视图', () => {
       template: '<div class="quant-empty"><slot /></div>',
       props: ['type', 'title', 'description', 'icon', 'primaryAction']
     },
-    StatCard: { template: '<div class="stat-card"></div>', props: ['icon', 'label', 'value', 'sub', 'tone', 'trend'] },
+    StatCard: {
+      template: '<div class="stat-card"></div>',
+      props: ['icon', 'label', 'value', 'sub', 'tone', 'trend']
+    },
     StrategyTable: { template: '<div class="strategy-table"></div>', props: ['strategies'] },
     AlertList: { template: '<div class="alert-list"></div>', props: ['alerts'] },
     'el-button': { template: '<button><slot /></button>', props: ['size', 'loading', 'type'] }

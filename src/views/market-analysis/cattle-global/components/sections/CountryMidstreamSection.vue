@@ -95,10 +95,7 @@
     () => (props.data.extended?.agridataCarcassPrices?.length ?? 0) > 0
   )
   const agridataCarcassPricesOption = computed(() =>
-    buildMultiLineChart(
-      props.data.extended?.agridataCarcassPrices ?? [],
-      'EU 胴体价格（Agridata）'
-    )
+    buildMultiLineChart(props.data.extended?.agridataCarcassPrices ?? [], 'EU 胴体价格（Agridata）')
   )
   const agridataCarcassPricesMeta = {
     frequency: '周度',
@@ -117,16 +114,35 @@
   }))
 
   // ── EU Tab 补全：USDA PSD 牛肉供需平衡表 ──
-  const hasUsdaPsd = computed(() => !!(props.data.extended?.usdaPsdBalanceSheet?.beef?.length))
+  const hasUsdaPsd = computed(() => !!props.data.extended?.usdaPsdBalanceSheet?.beef?.length)
   const usdaBeefOption = computed<EChartsCoreOption | null>(() => {
     const sheet = props.data.extended?.usdaPsdBalanceSheet
     if (!sheet?.beef?.length) return null
     return buildMultiLineChart(
       [
-        { name: '产量', data: sheet.beef.map((d: any) => ({ date: String(d.year), value: d.production })), unit: '千吨 CWE' },
-        { name: '国内消费', data: sheet.beef.map((d: any) => ({ date: String(d.year), value: d.domesticConsumption })), unit: '千吨 CWE' },
-        { name: '出口', data: sheet.beef.map((d: any) => ({ date: String(d.year), value: d.exports })), unit: '千吨 CWE' },
-        { name: '进口', data: sheet.beef.map((d: any) => ({ date: String(d.year), value: d.imports })), unit: '千吨 CWE' }
+        {
+          name: '产量',
+          data: sheet.beef.map((d: any) => ({ date: String(d.year), value: d.production })),
+          unit: '千吨 CWE'
+        },
+        {
+          name: '国内消费',
+          data: sheet.beef.map((d: any) => ({
+            date: String(d.year),
+            value: d.domesticConsumption
+          })),
+          unit: '千吨 CWE'
+        },
+        {
+          name: '出口',
+          data: sheet.beef.map((d: any) => ({ date: String(d.year), value: d.exports })),
+          unit: '千吨 CWE'
+        },
+        {
+          name: '进口',
+          data: sheet.beef.map((d: any) => ({ date: String(d.year), value: d.imports })),
+          unit: '千吨 CWE'
+        }
       ],
       'EU 牛肉供需平衡表 (USDA)'
     )
@@ -145,10 +161,26 @@
     if (!sheet?.cattle?.length) return null
     return buildMultiLineChart(
       [
-        { name: '期初库存', data: sheet.cattle.map((d: any) => ({ date: String(d.year), value: d.beginningStocks })), unit: '千头' },
-        { name: '产量', data: sheet.cattle.map((d: any) => ({ date: String(d.year), value: d.production })), unit: '千头' },
-        { name: '进口', data: sheet.cattle.map((d: any) => ({ date: String(d.year), value: d.imports })), unit: '千头' },
-        { name: '出口', data: sheet.cattle.map((d: any) => ({ date: String(d.year), value: d.exports })), unit: '千头' }
+        {
+          name: '期初库存',
+          data: sheet.cattle.map((d: any) => ({ date: String(d.year), value: d.beginningStocks })),
+          unit: '千头'
+        },
+        {
+          name: '产量',
+          data: sheet.cattle.map((d: any) => ({ date: String(d.year), value: d.production })),
+          unit: '千头'
+        },
+        {
+          name: '进口',
+          data: sheet.cattle.map((d: any) => ({ date: String(d.year), value: d.imports })),
+          unit: '千头'
+        },
+        {
+          name: '出口',
+          data: sheet.cattle.map((d: any) => ({ date: String(d.year), value: d.exports })),
+          unit: '千头'
+        }
       ],
       'EU 活牛供需平衡表 (USDA)'
     )
@@ -202,7 +234,13 @@
     // EU Tab 补全：在 eu3 之后插入 USDA PSD 和 Eurostat 屠宰卡片
     const eu3Idx = result.findIndex((c) => c.k === 'eu3')
     if (eu3Idx !== -1 && props.countryId === 'europe') {
-      result.splice(eu3Idx + 1, 0, usdaBeefCard.value as any, usdaCattleCard.value as any, euroSlaughterByAgeCard.value as any)
+      result.splice(
+        eu3Idx + 1,
+        0,
+        usdaBeefCard.value as any,
+        usdaCattleCard.value as any,
+        euroSlaughterByAgeCard.value as any
+      )
     }
     // 6 国补全：品类分解卡片（MX/PY/IN/JP/KR/ZA）
     if (hasCategoryBreakdown.value) {
@@ -253,11 +291,18 @@
     })
     return buildStackedBarChart(data, {
       frequency: '月度',
-      source: props.countryId === 'mexico' ? 'SENASICA' :
-              props.countryId === 'paraguay' ? 'SENACSA' :
-              props.countryId === 'japan' ? 'MAFF' :
-              props.countryId === 'korea' ? 'KREI' :
-              props.countryId === 'south_africa' ? 'DAFF' : '本国统计',
+      source:
+        props.countryId === 'mexico'
+          ? 'SENASICA'
+          : props.countryId === 'paraguay'
+            ? 'SENACSA'
+            : props.countryId === 'japan'
+              ? 'MAFF'
+              : props.countryId === 'korea'
+                ? 'KREI'
+                : props.countryId === 'south_africa'
+                  ? 'DAFF'
+                  : '本国统计',
       unit: '千头'
     } as any)
   })
@@ -271,7 +316,8 @@
 
   // ── GAP2：日本牛肉产量趋势（japan_estat_production → japan_production 回退） ──
   const hasJapanProduction = computed(
-    () => props.countryId === 'japan' && (props.data.extended?.japanEstatProduction?.length ?? 0) > 0
+    () =>
+      props.countryId === 'japan' && (props.data.extended?.japanEstatProduction?.length ?? 0) > 0
   )
   const japanProductionOption = computed<EChartsCoreOption | null>(() => {
     const items = props.data.extended?.japanEstatProduction ?? []

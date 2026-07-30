@@ -110,8 +110,7 @@ vi.mock('@/components/core/base/art-svg-icon/index.vue', () => ({
 }))
 
 // ── 全局 stubs ──────────────────────────────────────────────────────────────────
-const allSlots =
-  '<slot /><slot name="default" /><slot name="prefix" /><slot name="suffix" />'
+const allSlots = '<slot /><slot name="default" /><slot name="prefix" /><slot name="suffix" />'
 
 const elGlobalStubs: Record<string, any> = {
   // el-icon / el-button 在 ErrorBoundary 和 FeedbackFab 中为 lowercase 自动注册

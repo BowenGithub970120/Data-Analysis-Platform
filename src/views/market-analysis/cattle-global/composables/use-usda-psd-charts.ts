@@ -27,38 +27,50 @@ export function useUsdaBeefBalanceChart(
     const series: PriceSeries[] = [
       {
         name: '产量',
-        data: sheet.beef.map((d) => ({ date: `${d.year}${d.is_forecast ? 'E' : ''}`, value: d.production })),
+        data: sheet.beef.map((d) => ({
+          date: `${d.year}${d.is_forecast ? 'E' : ''}`,
+          value: d.production
+        })),
         unit: '千吨 CWE',
         frequency: '年度',
-        source: 'USDA FAS PS&D',
+        source: 'USDA FAS PS&D'
       },
       {
         name: '国内消费',
-        data: sheet.beef.map((d) => ({ date: `${d.year}${d.is_forecast ? 'E' : ''}`, value: d.domesticConsumption })),
+        data: sheet.beef.map((d) => ({
+          date: `${d.year}${d.is_forecast ? 'E' : ''}`,
+          value: d.domesticConsumption
+        })),
         unit: '千吨 CWE',
         frequency: '年度',
-        source: 'USDA FAS PS&D',
+        source: 'USDA FAS PS&D'
       },
       {
         name: '出口',
-        data: sheet.beef.map((d) => ({ date: `${d.year}${d.is_forecast ? 'E' : ''}`, value: d.exports })),
+        data: sheet.beef.map((d) => ({
+          date: `${d.year}${d.is_forecast ? 'E' : ''}`,
+          value: d.exports
+        })),
         unit: '千吨 CWE',
         frequency: '年度',
-        source: 'USDA FAS PS&D',
+        source: 'USDA FAS PS&D'
       },
       {
         name: '进口',
-        data: sheet.beef.map((d) => ({ date: `${d.year}${d.is_forecast ? 'E' : ''}`, value: d.imports })),
+        data: sheet.beef.map((d) => ({
+          date: `${d.year}${d.is_forecast ? 'E' : ''}`,
+          value: d.imports
+        })),
         unit: '千吨 CWE',
         frequency: '年度',
-        source: 'USDA FAS PS&D',
-      },
+        source: 'USDA FAS PS&D'
+      }
     ]
 
     return buildMultiLineChart(series, undefined, {
       frequency: '年度',
       source: 'USDA FAS PS&D',
-      unit: '千吨 CWE',
+      unit: '千吨 CWE'
     })
   })
 
@@ -66,7 +78,7 @@ export function useUsdaBeefBalanceChart(
     chartOption,
     has: computed(() => !!data.value?.extended?.usdaPsdBalanceSheet?.beef?.length),
     loading,
-    meta: computed(() => ({ frequency: '年度', source: 'USDA FAS PS&D', unit: '千吨 CWE' })),
+    meta: computed(() => ({ frequency: '年度', source: 'USDA FAS PS&D', unit: '千吨 CWE' }))
   }
 }
 
@@ -83,25 +95,34 @@ export function useUsdaCattleBalanceChart(
     const series: PriceSeries[] = [
       {
         name: '期初存栏',
-        data: sheet.cattle.map((d) => ({ date: `${d.year}${d.is_forecast ? 'E' : ''}`, value: d.beginningStocks })),
+        data: sheet.cattle.map((d) => ({
+          date: `${d.year}${d.is_forecast ? 'E' : ''}`,
+          value: d.beginningStocks
+        })),
         unit: '千头',
         frequency: '年度',
-        source: 'USDA FAS PS&D',
+        source: 'USDA FAS PS&D'
       },
       {
         name: '期末存栏',
-        data: sheet.cattle.map((d) => ({ date: `${d.year}${d.is_forecast ? 'E' : ''}`, value: d.endingStocks })),
+        data: sheet.cattle.map((d) => ({
+          date: `${d.year}${d.is_forecast ? 'E' : ''}`,
+          value: d.endingStocks
+        })),
         unit: '千头',
         frequency: '年度',
-        source: 'USDA FAS PS&D',
+        source: 'USDA FAS PS&D'
       },
       {
         name: '新生牛犊',
-        data: sheet.cattle.map((d) => ({ date: `${d.year}${d.is_forecast ? 'E' : ''}`, value: d.production })),
+        data: sheet.cattle.map((d) => ({
+          date: `${d.year}${d.is_forecast ? 'E' : ''}`,
+          value: d.production
+        })),
         unit: '千头',
         frequency: '年度',
-        source: 'USDA FAS PS&D',
-      },
+        source: 'USDA FAS PS&D'
+      }
       // TODO: slaughter_total 字段待后端补充，暂时移除屠宰合计序列
       // {
       //   name: '屠宰合计',
@@ -115,7 +136,7 @@ export function useUsdaCattleBalanceChart(
     return buildMultiLineChart(series, undefined, {
       frequency: '年度',
       source: 'USDA FAS PS&D',
-      unit: '千头',
+      unit: '千头'
     })
   })
 
@@ -123,6 +144,6 @@ export function useUsdaCattleBalanceChart(
     chartOption,
     has: computed(() => !!data.value?.extended?.usdaPsdBalanceSheet?.cattle?.length),
     loading,
-    meta: computed(() => ({ frequency: '年度', source: 'USDA FAS PS&D', unit: '千头' })),
+    meta: computed(() => ({ frequency: '年度', source: 'USDA FAS PS&D', unit: '千头' }))
   }
 }
