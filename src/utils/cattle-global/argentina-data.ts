@@ -8,7 +8,7 @@
  */
 
 import type { PriceSeries } from '@/types/cattle-global'
-import { fetchCountryTables, fetchCrossSourceData, fetchComparisonTable } from './fetcher'
+import { fetchCountryTables, fetchCrossSourceData } from './fetcher'
 import { resolveFaoItemName } from '@/utils/cattle-global/fao-item-dict'
 import { resolveComtradeItemName } from '@/utils/cattle-global/comtrade-item-dict'
 import { filterByDateRange, filterRecordByDateRange } from './date-filter'
@@ -123,27 +123,6 @@ export function rowsToRecord(rows: TableRow[], timeKey: string): Record<string, 
   // 也存储时间列
   result[timeKey] = rows.map((r) => String(r[timeKey] || '')) as unknown as number[]
   return result
-}
-
-/** 按 period 左连接多张对比表（每张只含本国列），合并成完整列集合 */
-function mergeComparisonRows(sources: (TableRow[] | undefined)[]): TableRow[] {
-  const byPeriod = new Map<string, TableRow>()
-  for (const rows of sources) {
-    if (!rows) continue
-    for (const row of rows) {
-      const p = (row as any).period
-      if (p == null) continue
-      const merged = byPeriod.get(String(p)) ?? { period: p }
-      for (const [k, v] of Object.entries(row)) {
-        if (k === 'period') continue
-        if (v !== null && v !== undefined) (merged as any)[k] = v
-      }
-      byPeriod.set(String(p), merged)
-    }
-  }
-  return Array.from(byPeriod.values()).sort((a, b) =>
-    String((a as any).period).localeCompare(String((b as any).period))
-  )
 }
 
 /** 从 Record 构建 PriceSeries 数组（按时间列过滤非NaN，支持翻译映射） */
@@ -331,27 +310,12 @@ export async function loadArgentinaDataViaAggregator(
   const monthlyRows = allTables['magyp_monthly_summary']
   if (monthlyRows?.length) data.monthlySummaryData = rowsToRecord(monthlyRows, 'Periodo')
 
-  // ── 跨国对比表：各国数据分散在各自 DB，跨库拼接（阿根廷库只存 Argentina 列）──
-  const [brazilMercosur, uruguayMercosur, paraguayMercosur] = await Promise.all([
-    fetchComparisonTable('brazil', 'magyp_mercosur_price', dateRange),
-    fetchComparisonTable('uruguay', 'magyp_mercosur_price', dateRange),
-    fetchComparisonTable('paraguay', 'magyp_mercosur_price', dateRange)
-  ])
-  const mercosurRows = mergeComparisonRows([
-    allTables['magyp_mercosur_price'], // 阿根廷库：Argentina 列
-    brazilMercosur,
-    uruguayMercosur,
-    paraguayMercosur
-  ])
-  if (mercosurRows.length) data.mercosurPriceData = rowsToRecord(mercosurRows, 'period')
+  // ── 跨国对比表：单库直读 cattle_argentina.db（原始方案：MAGyP 工作簿全列表入库）──
+  const mercosurRows = allTables['magyp_mercosur_price']
+  if (mercosurRows?.length) data.mercosurPriceData = rowsToRecord(mercosurRows, 'period')
 
-  const [usaIntl, canadaIntl, mlaIntl] = await Promise.all([
-    fetchComparisonTable('usa', 'magyp_international_price', dateRange),
-    fetchComparisonTable('canada', 'magyp_international_price', dateRange),
-    fetchComparisonTable('mla', 'magyp_international_price', dateRange)
-  ])
-  const intlRows = mergeComparisonRows([usaIntl, canadaIntl, mlaIntl])
-  if (intlRows.length) data.intlPriceData = rowsToRecord(intlRows, 'period')
+  const intlRows = allTables['magyp_international_price']
+  if (intlRows?.length) data.intlPriceData = rowsToRecord(intlRows, 'period')
 
   const avgWeightRows = allTables['ipcva_avg_weights']
   if (avgWeightRows?.length) {

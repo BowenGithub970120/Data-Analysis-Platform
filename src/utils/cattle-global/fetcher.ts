@@ -498,26 +498,6 @@ export async function fetchCountryTables(
   return { data: result, warnings }
 }
 
-/**
- * 跨库精确拉取单张对比表（用于阿根廷 tab 跨国对比：各国数据分散在各自 DB）。
- * 复用同文件已有的 getSourceTables / fetchAllPages / rowsToRecords / applyCleaning。
- */
-export async function fetchComparisonTable(
-  dbName: string,
-  tableName: string,
-  dateRange?: { start: string; end: string }
-): Promise<any[]> {
-  try {
-    const tables = await getSourceTables(dbName)
-    if (!tables.includes(tableName)) return []
-    const { columns, rows } = await fetchAllPages(dbName, tableName, 4, undefined, 50000, dateRange)
-    const records = rowsToRecords(columns, rows)
-    return applyCleaning(dbName, tableName, records)
-  } catch {
-    return []
-  }
-}
-
 // ── 获取跨国数据源中属于该国的数据 ──
 // D3 修复：使用 Promise.allSettled 替代逐个 try-catch，返回 errors 数组
 
