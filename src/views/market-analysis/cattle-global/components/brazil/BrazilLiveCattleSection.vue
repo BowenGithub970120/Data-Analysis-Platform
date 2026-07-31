@@ -256,7 +256,8 @@
       return {
         tooltip: {
           trigger: 'axis',
-          axisPointer: { type: 'cross' }
+          axisPointer: { type: 'cross' },
+          formatter: makeTooltipFormatter(allDates)
         },
         legend: {
           data: legendData,

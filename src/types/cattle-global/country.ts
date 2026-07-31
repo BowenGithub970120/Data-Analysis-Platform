@@ -468,8 +468,6 @@ export interface CountryAggregatedData {
     ausSlaughterVsMeat: AusSlaughterVsMeatSeries
     /** NZL 周度屠宰（按类型：牛） */
     nzSlaughterByTypeAndArea: ProductionStackItem[]
-    /** EU 牛存栏 v1（euro_cattle_herds）—— 与 B2 herds_v2 重复但保留 v1 作为对比 */
-    euroCattleHerdsV1: ProductionStackItem[]
     /** AUS 出口按品类（HS 码 × 26 年，UN Comtrade）*/
     ausExportByHsCode: ProductionStackItem[]
     /** FAO 饲料原料价格（玉米/大豆/小麦/大麦/燕麦/高粱，USD/tonne） */
@@ -507,10 +505,28 @@ export interface CountryAggregatedData {
     regionalBreakdown?: RegionalBreakdownItem[]
     /** 6 国按品类（category/species）分解的屠宰/产量 */
     categoryBreakdown?: CategoryBreakdownItem[]
+    /** USA 育肥牛存栏（nass_cattle_on_feed 表） */
+    nassCattleOnFeed?: NassCattleOnFeedItem[]
     /** GAP2：日本牛肉产量趋势（production=吨, slaughter=头）；非日本或表缺失时为 [] */
     japanEstatProduction?: ProductionItem[]
     /** GAP3：六国贸易明细按维度聚合（destination/origin/product）；非目标国为 [] */
     tradeByDimension?: TradeByDimensionSeries[]
+    // ── 补全：EU 新增表可视化 ──
+    /** EU 乳脂肪/蛋白含量（euro_fatprop，EU27_2020 汇总） */
+    euroFatprot?: EuroMilkItem[]
+    /** EU 原料奶收购价格（euro_milk_price，主要成员国多线） */
+    euroMilkPrice?: PriceSeries[]
+    /** EU 农作物价格指数（euro_crop_price，主要成员国多线） */
+    euroCropPrice?: PriceSeries[]
+    // ── 补全：日本 e-Stat 新增表可视化 ──
+    /** 日本 e-Stat 屠宰量趋势（japan_estat_slaughter） */
+    japanEstatSlaughter?: ProductionItem[]
+    /** 日本 e-Stat 价格趋势（japan_estat_price） */
+    japanEstatPricePoints?: PricePoint[]
+    /** 日本 e-Stat 存栏量趋势（japan_estat_inventory） */
+    japanEstatInventory?: ProductionItem[]
+    /** 日本 e-Stat 贸易流（japan_estat_trade） */
+    japanEstatTrade?: TradeFlowItem[]
     // ── UK 专属扩展字段 ──
     /** UK 零售价格（按 cut_name 分组，8 种部位） */
     ukRetailPrices?: PriceSeries[]
@@ -794,6 +810,17 @@ export interface NassCattleInventoryPoint {
   state_alpha: string
   reference_period_desc: string
   inserted_at: string
+}
+
+/** NASS 育肥牛存栏（on feed）数据点 */
+export interface NassCattleOnFeedItem {
+  year: number
+  /** 统计类别：INVENTORY（存栏）/ OPERATIONS（养殖场数） */
+  category: string
+  /** 数值（存栏=头，养殖场=个） */
+  value: number
+  /** 州名 */
+  state: string
 }
 
 /** USA Tab 聚合数据扩展 */

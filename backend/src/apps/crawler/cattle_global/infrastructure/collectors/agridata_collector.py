@@ -7,9 +7,9 @@ P0 阶段：
 - fetch_beef_prices() → agridata_beef_prices
 - fetch_cereal_prices() → agridata_cereal_prices
 
-P1 预留（_TABLES 已注册，_fetch_external 暂不调用）：
-- agridata_pigmeat_prices
-- agridata_sheep_prices
+P1 阶段（已激活）：
+- fetch_pigmeat_prices() → agridata_pigmeat_prices
+- fetch_sheep_prices() → agridata_sheep_prices
 """
 
 from __future__ import annotations
@@ -104,25 +104,39 @@ class AgridataCollector(BaseCollector):
                 logger.exception("AgridataCollector: cereal prices fetch failed: %s", e)
                 total_errors += 1
 
-            # ━━━ P1 预留：猪肉价格（暂不调用）━━━
-            # try:
-            #     result = await adapter.fetch_pigmeat_prices(db_path, full_refresh=full_refresh)
-            #     total_inserted += result["inserted"]
-            #     total_skipped += result["skipped"]
-            #     total_errors += result["errors"]
-            # except Exception as e:
-            #     logger.exception("AgridataCollector: pigmeat prices fetch failed: %s", e)
-            #     total_errors += 1
+            # ━━━ P1: 猪肉价格 ━━━
+            logger.info("AgridataCollector: fetching pigmeat prices...")
+            try:
+                result = await adapter.fetch_pigmeat_prices(db_path, full_refresh=full_refresh)
+                total_inserted += result["inserted"]
+                total_skipped += result["skipped"]
+                total_errors += result["errors"]
+                logger.info(
+                    "AgridataCollector: pigmeat prices done — inserted=%d, skipped=%d, errors=%d",
+                    result["inserted"],
+                    result["skipped"],
+                    result["errors"],
+                )
+            except Exception as e:
+                logger.exception("AgridataCollector: pigmeat prices fetch failed: %s", e)
+                total_errors += 1
 
-            # ━━━ P1 预留：羊肉价格（暂不调用）━━━
-            # try:
-            #     result = await adapter.fetch_sheep_prices(db_path, full_refresh=full_refresh)
-            #     total_inserted += result["inserted"]
-            #     total_skipped += result["skipped"]
-            #     total_errors += result["errors"]
-            # except Exception as e:
-            #     logger.exception("AgridataCollector: sheep prices fetch failed: %s", e)
-            #     total_errors += 1
+            # ━━━ P1: 羊肉价格 ━━━
+            logger.info("AgridataCollector: fetching sheep prices...")
+            try:
+                result = await adapter.fetch_sheep_prices(db_path, full_refresh=full_refresh)
+                total_inserted += result["inserted"]
+                total_skipped += result["skipped"]
+                total_errors += result["errors"]
+                logger.info(
+                    "AgridataCollector: sheep prices done — inserted=%d, skipped=%d, errors=%d",
+                    result["inserted"],
+                    result["skipped"],
+                    result["errors"],
+                )
+            except Exception as e:
+                logger.exception("AgridataCollector: sheep prices fetch failed: %s", e)
+                total_errors += 1
 
         finally:
             await client.close()

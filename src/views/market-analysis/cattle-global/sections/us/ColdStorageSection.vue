@@ -42,6 +42,7 @@
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { ColdStoragePoint } from '@/types/cattle-global'
   import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
+  import { formatTooltipDate, formatXAxisDate } from '@/utils/cattle-global/date-format'
 
   defineOptions({ name: 'ColdStorageSection' })
 
@@ -150,10 +151,8 @@
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
-          // YYYY-MM → YYYY年MM月
           const raw = items[0].axisValue || ''
-          const mm = raw.match(/^(\d{4})-(\d{2})$/)
-          const dateLabel = mm ? `${mm[1]}年${mm[2]}月` : raw
+          const dateLabel = formatTooltipDate(raw, allDates)
           let html = `<div style="font-weight:bold;margin-bottom:4px">${dateLabel}</div>`
           for (const p of items) {
             const marker = p.marker || ''
@@ -177,7 +176,8 @@
         type: 'category',
         data: allDates,
         axisLabel: {
-          rotate: allDates.length > 30 ? 45 : 0
+          rotate: allDates.length > 30 ? 45 : 0,
+          formatter: (value: string) => formatXAxisDate(value, allDates)
         }
       },
       yAxis: {

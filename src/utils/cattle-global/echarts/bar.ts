@@ -216,6 +216,7 @@ export function buildSignedBarChart(
   } = options ?? {}
   const sorted = [...data].sort((a, b) => a.date.localeCompare(b.date))
   const isMultiYear = sorted.length > 24
+  const allDates = sorted.map((d) => d.date)
   const markLines: Record<string, unknown>[] = []
   if (threshold != null && threshold > 0) {
     markLines.push({
@@ -237,12 +238,12 @@ export function buildSignedBarChart(
       formatter: (params: any) => {
         const p = Array.isArray(params) ? params[0] : params
         if (!p) return ''
-        return `<strong>${p.axisValue}</strong><br/>${p.marker} 数值: <strong>${formatTooltipValue(p.value)}</strong>`
+        return `<strong>${formatTooltipDate(p.axisValue ?? '', allDates)}</strong><br/>${p.marker} 数值: <strong>${formatTooltipValue(p.value)}</strong>`
       }
     },
     xAxis: {
       type: 'category',
-      data: sorted.map((d) => d.date),
+      data: formatXAxisLabels(allDates),
       axisLabel: {
         rotate: sorted.length > 30 ? 45 : 0,
         formatter: climateXAxisFormatter

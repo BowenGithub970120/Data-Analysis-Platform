@@ -132,21 +132,6 @@ export function useInventoryCards(
       })
     })
 
-    // eu3: EU 牛存栏 v1
-    o.push({
-      k: 'eu3',
-      has: data.extended.euroCattleHerdsV1?.length > 0,
-      t: 'EU 牛存栏 v1（25 国 · 按年）',
-      m: M.EUM,
-      h: '400px',
-      o: computed(() =>
-        buildStackedBarChart(
-          d.extended.euroCattleHerdsV1.map((r) => ({ date: r.date, categories: r.categories })),
-          { frequency: '年度', source: 'Eurostat', unit: '头' }
-        )
-      )
-    })
-
     return o
   })
 

@@ -17,8 +17,7 @@ import {
   formatXAxisLabels,
   formatTooltipDate,
   buildTitle,
-  climateXAxisFormatter,
-  makeFrequencyLabelFormatter
+  climateXAxisFormatter
 } from './common'
 
 // ── 1. 双Y轴混合图（柱状+折线） ──
@@ -179,10 +178,10 @@ export function buildDualAxisLineChart(
     },
     xAxis: {
       type: 'category',
-      data: allDates,
+      data: formatXAxisLabels(allDates),
       axisLabel: {
         rotate: allDates.length > 30 ? 45 : 0,
-        formatter: makeFrequencyLabelFormatter(meta?.frequency)
+        formatter: climateXAxisFormatter
       }
     },
     yAxis: [
@@ -244,7 +243,6 @@ export function buildDualAxisMultiLineChart(
     for (const d of s.data) allDatesSet.add(d.date)
   }
   const allDates = [...allDatesSet].sort()
-  const freq = meta?.frequency
   const isMultiYear = allDates.length > 24
 
   const leftChartSeries = leftSeries.map((s, i) => {
@@ -314,10 +312,10 @@ export function buildDualAxisMultiLineChart(
     },
     xAxis: {
       type: 'category',
-      data: allDates,
+      data: formatXAxisLabels(allDates),
       axisLabel: {
         rotate: allDates.length > 30 ? 45 : 0,
-        formatter: makeFrequencyLabelFormatter(freq)
+        formatter: climateXAxisFormatter
       }
     },
     yAxis: [

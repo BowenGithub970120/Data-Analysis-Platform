@@ -31,10 +31,11 @@ class EuropeCollector(BaseCollector):
         "euro_price_idx",
         "euro_crop_price",
         "euro_meat_balance",
+        "euro_cattle_herds_v2",  # v2 对齐前端 extractors + data-cleaner
     ]
     # NOTE: v2.1 新增表: euro_price_idx (牛肉价格指数), euro_crop_price (饲料原料价格)
     # NOTE: Dropped tables (dimension tables not needed, stale data, or adapter not implemented):
-    # euro_animal_dim, euro_cattle_herds, euro_dairy_dim, euro_fatprot,
+    # euro_animal_dim, euro_cattle_herds (v1, 已被 v2 取代并从数据库删除), euro_dairy_dim, euro_fatprot,
     # euro_geo_dim, euro_meat_dim, euro_milk_price, euro_pig_herds
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:

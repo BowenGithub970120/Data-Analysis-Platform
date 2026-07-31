@@ -259,7 +259,7 @@ export function extractWeekly(
 
 /**
  * 中游段存栏（与 overview.inventory 复用同源）。
- *   - 欧盟: null（euro_cattle_herds 已移除）
+ *   - 欧盟: null（euro_cattle_herds v1 已从数据库删除，v2 由 extractors-core 直接消费）
  *   - 其他国家: 调用主文件 extractInventory
  */
 export function extractMidstreamInventory(

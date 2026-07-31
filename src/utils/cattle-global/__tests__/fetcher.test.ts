@@ -317,9 +317,8 @@ describe('fetchCountryTables', () => {
     expect(Object.keys(result.data)).toHaveLength(1)
   })
 
-  it('should skip euro_cattle_herds and euro_pig_herds tables', async () => {
+  it('should skip euro_pig_herds table (v1 legacy in SKIP_TABLES)', async () => {
     mockGetSourceTables.mockResolvedValueOnce([
-      'euro_cattle_herds',
       'euro_pig_herds',
       'euro_slaughter'
     ])
@@ -333,7 +332,6 @@ describe('fetchCountryTables', () => {
     expect(mockGetTableData).toHaveBeenCalledTimes(1)
     // Only euro_slaughter should be fetched
     const keys = Object.keys(result.data)
-    expect(keys).not.toContain('euro_cattle_herds')
     expect(keys).not.toContain('euro_pig_herds')
   })
 

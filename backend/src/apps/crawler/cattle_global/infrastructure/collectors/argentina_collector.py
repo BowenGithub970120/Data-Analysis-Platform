@@ -36,9 +36,7 @@ class ArgentinaCollector(BaseCollector):
         "magyp_cattle_slaughter",
         "magyp_monthly_summary",
         "magyp_mercosur_price",
-        "magyp_mercosur_price_v2",
         "magyp_international_price",
-        "magyp_international_price_v2",
         # MAG 11 tables
         "mag_precios_categoria",
         "mag_precios_ruca",

@@ -101,6 +101,7 @@ class AgridataAdapter:
             db_path=db_path,
             table_name="agridata_beef_prices",
             full_refresh=full_refresh,
+            extra_params_fn=self._beef_extra_params,
         )
 
     async def fetch_cereal_prices(self, db_path: str, full_refresh: bool = False) -> dict[str, int]:

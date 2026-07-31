@@ -243,7 +243,8 @@
         0,
         usdaBeefCard.value as any,
         usdaCattleCard.value as any,
-        euroSlaughterByAgeCard.value as any
+        euroSlaughterByAgeCard.value as any,
+        euroFatprotCard.value as any
       )
     }
     // 6 国补全：品类分解卡片（MX/PY/IN/JP/KR/ZA）
@@ -253,6 +254,13 @@
     // GAP2：日本产量趋势卡片
     if (hasJapanProduction.value) {
       result.push(japanProductionCard.value as any)
+    }
+    // 日本 e-Stat 屠宰量 + 存栏量
+    if (hasJapanSlaughter.value) {
+      result.push(japanSlaughterCard.value as any)
+    }
+    if (hasJapanInventory.value) {
+      result.push(japanInventoryCard.value as any)
     }
     return result
   })
@@ -348,6 +356,90 @@
     t: '日本牛肉产量与屠宰趋势',
     m: { frequency: '月度', source: 'MAFF e-Stat', unit: '吨 / 头' },
     o: japanProductionOption,
+    h: '360px'
+  }))
+
+  // ── 日本 e-Stat 屠宰量趋势（japan_estat_slaughter）──
+  const hasJapanSlaughter = computed(
+    () =>
+      props.countryId === 'japan' && (props.data.extended?.japanEstatSlaughter?.length ?? 0) > 0
+  )
+  const japanSlaughterOption = computed<EChartsCoreOption | null>(() => {
+    const items = props.data.extended?.japanEstatSlaughter ?? []
+    if (!items.length) return null
+    return buildMultiLineChart(
+      [
+        {
+          name: '屠宰量',
+          data: items.map((d: any) => ({ date: d.date, value: d.slaughter })),
+          unit: '头'
+        }
+      ],
+      '日本牛屠宰量趋势'
+    )
+  })
+  const japanSlaughterCard = computed(() => ({
+    k: 'japan_slaughter',
+    has: hasJapanSlaughter.value,
+    t: '日本牛屠宰量趋势',
+    m: { frequency: '月度', source: 'e-Stat 畜産物流通調査', unit: '头' },
+    o: japanSlaughterOption,
+    h: '360px'
+  }))
+
+  // ── 日本 e-Stat 存栏量趋势（japan_estat_inventory）──
+  const hasJapanInventory = computed(
+    () =>
+      props.countryId === 'japan' && (props.data.extended?.japanEstatInventory?.length ?? 0) > 0
+  )
+  const japanInventoryOption = computed<EChartsCoreOption | null>(() => {
+    const items = props.data.extended?.japanEstatInventory ?? []
+    if (!items.length) return null
+    return buildMultiLineChart(
+      [
+        {
+          name: '存栏量',
+          data: items.map((d: any) => ({ date: d.date, value: d.inventory })),
+          unit: '头'
+        }
+      ],
+      '日本牛存栏量趋势'
+    )
+  })
+  const japanInventoryCard = computed(() => ({
+    k: 'japan_inventory',
+    has: hasJapanInventory.value,
+    t: '日本牛存栏量趋势',
+    m: { frequency: '年度', source: 'e-Stat 畜産統計', unit: '头' },
+    o: japanInventoryOption,
+    h: '360px'
+  }))
+
+  // ── EU 乳脂肪/蛋白含量趋势（euro_fatprot）──
+  const hasEuroFatprot = computed(
+    () => props.countryId === 'europe' && (props.data.extended?.euroFatprot?.length ?? 0) > 0
+  )
+  const euroFatprotOption = computed<EChartsCoreOption | null>(() => {
+    const items = props.data.extended?.euroFatprot ?? []
+    if (!items.length) return null
+    const byProduct = new Map<string, { date: string; value: number }[]>()
+    for (const item of items) {
+      if (!byProduct.has(item.product)) byProduct.set(item.product, [])
+      byProduct.get(item.product)!.push({ date: item.date, value: item.value })
+    }
+    const series = [...byProduct.entries()].map(([name, data]) => ({
+      name,
+      data: data.sort((a, b) => a.date.localeCompare(b.date)),
+      unit: '%'
+    }))
+    return buildMultiLineChart(series, 'EU 乳脂肪/蛋白含量趋势')
+  })
+  const euroFatprotCard = computed(() => ({
+    k: 'euro_fatprot',
+    has: hasEuroFatprot.value,
+    t: 'EU 乳脂肪/蛋白含量趋势',
+    m: { frequency: '年度', source: 'Eurostat apro_mk_fatprot', unit: '%' },
+    o: euroFatprotOption,
     h: '360px'
   }))
 

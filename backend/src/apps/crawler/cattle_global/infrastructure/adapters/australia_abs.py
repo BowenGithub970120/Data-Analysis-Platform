@@ -22,9 +22,12 @@ logger = logging.getLogger(__name__)
 ABS_BASE = "https://data.api.abs.gov.au/rest"
 
 # 关键数据流
+# 表名带 _v2 后缀对齐 collector _TABLES 声明和前端 extractors 引用
+# v1 表（aus_slaughter / aus_meat_prod）从未成功抓取（API 返回 0 行），
+# v1 fetch_state 残留已清理，fetch_state_v1_backup 已导出至桌面备份
 CATTLE_FLOWS = [
-    ("LSTOCK_SLAUGHT", "aus_slaughter", "牲畜屠宰"),
-    ("LSTOCK_MEAT", "aus_meat_prod", "肉类产量"),
+    ("LSTOCK_SLAUGHT", "aus_slaughter_v2", "牲畜屠宰"),
+    ("LSTOCK_MEAT", "aus_meat_prod_v2", "肉类产量"),
 ]
 
 

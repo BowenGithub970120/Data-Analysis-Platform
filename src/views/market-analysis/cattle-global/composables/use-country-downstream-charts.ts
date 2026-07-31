@@ -427,6 +427,7 @@ export function useCountryDownstreamCharts(
     if (data().extended?.stateMeatProd?.length) n++
     if (oecdConsumptionOption.value) n++
     if ((data().extended?.countryPrices?.length ?? 0) > 0) n++
+    if (countryId() === 'japan' && (data().extended?.japanEstatPricePoints?.length ?? 0) > 0) n++
     if (hasPricePrices.value) n++
     if (hasOHLC.value) n++
     if (hasCalendarHeatmap.value) n++

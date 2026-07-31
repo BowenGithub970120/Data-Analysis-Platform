@@ -57,20 +57,44 @@ CATTLE_INVENTORY_QUERIES: list[dict[str, str]] = [
 ]
 
 # v2.2 新增: Cattle on Feed 查询
+# NASS Cattle on Feed 报告使用三个 statisticat_desc：
+# - INVENTORY: 育肥牛存栏（月初/月末）
+# - PLACED ON FEED: 投放育肥（本月新进入育肥场的牛）
+# - MARKETINGS: 出栏销售（从育肥场售出屠宰的牛）
+# 原先仅查 INVENTORY 导致 32 行全为抑制码 (D)/(Z)/(NA)，value=NULL
 CATTLE_ON_FEED_QUERIES: list[dict[str, str]] = [
     {
         "commodity_desc": "CATTLE",
         "statisticcat_desc": "INVENTORY",
         "filter_keywords": "CATTLE, ON FEED",
-        "label": "育肥牛存栏 (Cattle on Feed)",
+        "label": "育肥牛存栏 (Cattle on Feed Inventory)",
     },
     {
         "commodity_desc": "CATTLE",
-        "statisticcat_desc": "INVENTORY",
-        "filter_keywords": "CATTLE, (EXCL CALVES) ON FEED",
-        "label": "育肥牛存栏-不含犊牛 (Cattle excl Calves on Feed)",
+        "statisticcat_desc": "PLACED ON FEED",
+        "filter_keywords": "CATTLE",
+        "label": "育肥牛投放 (Cattle Placed on Feed)",
+    },
+    {
+        "commodity_desc": "CATTLE",
+        "statisticcat_desc": "MARKETINGS",
+        "filter_keywords": "CATTLE, ON FEED",
+        "label": "育肥牛出栏 (Cattle on Feed Marketings)",
     },
 ]
+
+# NASS 抑制码集合 — 这些值表示数据被隐藏/不可用，不应写入 DB
+# (D) = Withheld to avoid disclosing data for individual operations
+# (Z) = Less than half the rounding unit
+# (NA) = Not available
+# (H) = Coefficient of variation >= 10% and < 15%
+# (S) = Coefficient of variation >= 5% and < 10%
+# (F) = Few reports, coefficient of variation >= 15%
+NASS_SUPPRESSION_CODES: frozenset[str] = frozenset({
+    "(D)", "(Z)", "(NA)", "(H)", "(S)", "(F)",
+    "(D) ", "(Z) ", "(NA) ", "(H) ", "(S) ", "(F) ",
+    "D", "Z", "NA", "H", "S", "F",
+})
 
 # ━━━ DDL ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -357,7 +381,24 @@ async def _fetch_cattle_on_feed_query(
             len(results), len(filtered), filter_keywords,
         )
 
+        # 过滤 NASS 抑制码记录（(D)/(Z)/(NA)/(H) 等 → value=NULL 无意义）
+        clean: list[dict[str, Any]] = []
+        suppressed: int = 0
         for item in filtered:
+            raw_value = str(item.get("Value", "")).strip()
+            if raw_value in NASS_SUPPRESSION_CODES:
+                suppressed += 1
+                continue
+            clean.append(item)
+
+        if suppressed > 0:
+            logger.warning(
+                "NASS Cattle on Feed: %d records suppressed (NASS codes: D/Z/NA/H/S/F), "
+                "%d records with valid values",
+                suppressed, len(clean),
+            )
+
+        for item in clean:
             try:
                 _insert_cattle_on_feed(conn, item)
                 inserted += 1

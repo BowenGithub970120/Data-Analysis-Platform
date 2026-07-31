@@ -175,7 +175,7 @@
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
-          const dateLabel = formatTooltipDate(items[0].axisValue)
+          const dateLabel = formatTooltipDate(items[0].axisValue, dates)
           let html = `<div style="font-weight:bold;margin-bottom:4px">${dateLabel}</div>`
           for (const p of items) {
             const marker = p.marker || ''
@@ -273,7 +273,7 @@
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
-          const dateLabel = formatTooltipDate(items[0].axisValue)
+          const dateLabel = formatTooltipDate(items[0].axisValue, dates)
           let html = `<div style="font-weight:bold;margin-bottom:4px">${dateLabel}</div>`
           for (const p of items) {
             const val = typeof p.value === 'number' ? formatContracts(p.value) : p.value
@@ -355,7 +355,7 @@
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
-          const dateLabel = formatTooltipDate(items[0].axisValue)
+          const dateLabel = formatTooltipDate(items[0].axisValue, dates)
           let html = `<div style="font-weight:bold;margin-bottom:4px">${dateLabel}</div>`
           for (const p of items) {
             const val = typeof p.value === 'number' ? formatContracts(p.value) : p.value
@@ -422,7 +422,7 @@
         trigger: 'axis',
         formatter: (params: any[]) => {
           if (!params || params.length === 0) return ''
-          const date = params[0].axisValue
+          const date = formatTooltipDate(String(params[0].axisValue ?? ''), dates)
           let html = `<div style="font-weight:600;margin-bottom:4px">${date}</div>`
           for (const p of params) {
             html += `<div style="display:flex;align-items:center;gap:6px">
@@ -442,7 +442,8 @@
         data: dates,
         axisLabel: {
           rotate: isMultiYear ? 0 : 30,
-          interval: isMultiYear ? 'auto' : Math.max(1, Math.floor(dates.length / 12))
+          interval: isMultiYear ? 'auto' : Math.max(1, Math.floor(dates.length / 12)),
+          formatter: (value: string) => formatXAxisDate(value, dates)
         },
         boundaryGap: false
       },

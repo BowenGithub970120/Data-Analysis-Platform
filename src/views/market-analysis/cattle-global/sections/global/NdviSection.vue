@@ -97,6 +97,7 @@
   import ChainSection from '../../components/charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { NdviPoint } from '@/types/cattle-global'
+  import { formatXAxisDate, formatTooltipDate } from '@/utils/cattle-global/date-format'
 
   defineOptions({ name: 'NdviSection' })
 
@@ -227,11 +228,19 @@
         backgroundColor: 'var(--default-box-color, #fff)',
         borderColor: 'var(--border-color, #e0e0e0)',
         textStyle: { color: 'var(--text-primary, #333)', fontSize: 12 },
-        valueFormatter: (value: any) => {
-          if (typeof value === 'number') {
-            return value.toFixed(3) + ' ' + config.unit
+        formatter: (params: any) => {
+          const items = Array.isArray(params) ? params : [params]
+          if (items.length === 0) return ''
+          const dateLabel = formatTooltipDate(String(items[0].axisValue), dates)
+          let html = `<div style="font-weight:600;margin-bottom:4px">${dateLabel}</div>`
+          for (const item of items) {
+            const val =
+              typeof item.data === 'number'
+                ? item.data.toFixed(3) + ' ' + config.unit
+                : '--'
+            html += `<div style="margin-top:2px">${item.marker} ${item.seriesName}：${val}</div>`
           }
-          return String(value)
+          return html
         }
       },
       legend: {
@@ -253,7 +262,8 @@
           color: 'var(--text-secondary, #666)',
           fontSize: 10,
           rotate: dates.length > 40 ? 45 : 0,
-          interval: Math.max(1, Math.floor(dates.length / 20))
+          interval: Math.max(1, Math.floor(dates.length / 20)),
+          formatter: (value: string) => formatXAxisDate(value, dates)
         },
         axisLine: { lineStyle: { color: 'var(--border-color, #e0e0e0)' } }
       },

@@ -6,7 +6,8 @@
 
 import type { EChartsCoreOption } from 'echarts/core'
 import type { ChartMeta, CalendarHeatmapPoint } from '@/types/cattle-global'
-import { formatTooltipValue, buildTitle } from './common'
+import { formatTooltipValue, buildTitle, climateXAxisFormatter } from './common'
+import { formatTooltipDate as formatTooltipDateZh } from '../date-format'
 
 // ── 1. 日历热力图 ──
 
@@ -25,7 +26,7 @@ export function buildCalendarHeatmap(
       formatter: (params: any) => {
         if (!params || !params.data) return ''
         const [date, value] = params.data
-        return `<strong>${date}</strong><br/>价格: <strong>${formatTooltipValue(value)}${unit ? ' ' + unit : ''}</strong>`
+        return `<strong>${formatTooltipDateZh(String(date))}</strong><br/>价格: <strong>${formatTooltipValue(value)}${unit ? ' ' + unit : ''}</strong>`
       }
     },
     visualMap: {
@@ -187,7 +188,7 @@ export function buildLongitudeTimeHeatmap(
       formatter: (params: any) => {
         if (!params || !params.data) return ''
         const [xi, yi, v] = params.data
-        return `<strong>${dates[xi]} · ${axes[yi]}</strong><br/>速度势: <strong>${formatTooltipValue(v)}</strong>`
+        return `<strong>${formatTooltipDateZh(dates[xi])} · ${axes[yi]}</strong><br/>速度势: <strong>${formatTooltipValue(v)}</strong>`
       }
     },
     grid: { top: 50, right: 20, bottom: 80, left: 70, containLabel: true },
@@ -196,7 +197,8 @@ export function buildLongitudeTimeHeatmap(
       data: dates,
       axisLabel: {
         rotate: dates.length > 30 ? 45 : 0,
-        interval: Math.max(0, Math.floor(dates.length / 12) - 1)
+        interval: Math.max(0, Math.floor(dates.length / 12) - 1),
+        formatter: climateXAxisFormatter
       },
       splitArea: { show: true }
     },

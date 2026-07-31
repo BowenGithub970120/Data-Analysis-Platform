@@ -77,6 +77,7 @@
   } from '@/utils/cattle-global/echarts-builder'
   import { CLIMATE_META } from '@/utils/cattle-global/country-aggregator'
   import { computePdoAmoDiagnosis } from '@/utils/cattle-global/climate-aggregator'
+  import { formatTooltipDate, formatXAxisDate } from '@/utils/cattle-global/date-format'
   import type { PdoAmoDiagnosis } from '@/utils/cattle-global/climate-aggregator'
   import ChainSection from './../charts/ChainSection.vue'
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
@@ -160,7 +161,7 @@
             (p: any) =>
               `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${p.color};margin-right:6px;"></span>${p.seriesName}: ${p.value?.toFixed(2)}℃`
           )
-          return `<strong>${year}年</strong><br/>${lines.join('<br/>')}`
+          return `<strong>${formatTooltipDate(String(year), years)}</strong><br/>${lines.join('<br/>')}`
         }
       },
       legend: { data: ['Jones 方法', 'DN 方法'], bottom: 30, textStyle: { fontSize: 11 } },
@@ -169,7 +170,8 @@
         data: years,
         axisLabel: {
           rotate: years.length > 30 ? 45 : 0,
-          interval: (index: number) => Number(years[index]) % 10 === 0
+          interval: (index: number) => Number(years[index]) % 10 === 0,
+          formatter: (value: string) => formatXAxisDate(value, years)
         }
       },
       yAxis: { type: 'value', name: '℃' },

@@ -73,6 +73,7 @@ export const SCRIPT_KEY_TO_SOURCE: Readonly<Record<string, string>> = Object.fre
   mexico: 'mexico',
   paraguay: 'paraguay',
   japan: 'japan',
+  japan_estat: 'japan_estat',
   korea: 'korea',
   south_africa: 'south_africa',
   mla: 'mla',
@@ -285,6 +286,7 @@ export type CattleGlobalScriptKey =
   | 'mexico'
   | 'paraguay'
   | 'japan'
+  | 'japan_estat'
   | 'korea'
   | 'south_africa'
   | 'mla'
@@ -615,7 +617,7 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     key: 'uk',
     displayName: '🇬🇧 英国',
     scriptName: 'uk/fetch.py',
-    targetDb: 'cattle_global.db',
+    targetDb: 'cattle_uk.db',
     estimatedDuration: '2-5min',
     group: 'core',
     disabled: false,
@@ -883,7 +885,7 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     key: 'mexico',
     displayName: '🇲🇽 墨西哥 (Comtrade)',
     scriptName: 'mexico_senasica.py',
-    targetDb: 'cattle_global.db',
+    targetDb: 'cattle_mexico.db',
     estimatedDuration: '2-5min',
     group: 'core',
     disabled: false,
@@ -894,7 +896,7 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     key: 'paraguay',
     displayName: '🇵🇾 巴拉圭 (Comtrade)',
     scriptName: 'paraguay_senacsa.py',
-    targetDb: 'cattle_global.db',
+    targetDb: 'cattle_paraguay.db',
     estimatedDuration: '2-5min',
     group: 'core',
     disabled: false,
@@ -905,7 +907,7 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     key: 'japan',
     displayName: '🇯🇵 日本 (Comtrade)',
     scriptName: 'japan_maff.py',
-    targetDb: 'cattle_global.db',
+    targetDb: 'cattle_japan.db',
     estimatedDuration: '2-5min',
     group: 'core',
     disabled: false,
@@ -913,10 +915,21 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     order: 53
   },
   {
+    key: 'japan_estat',
+    displayName: '🇯🇵 日本 e-Stat (官方统计)',
+    scriptName: 'japan_estat_collector.py',
+    targetDb: 'cattle_japan.db',
+    estimatedDuration: '3-8min',
+    group: 'core',
+    disabled: false,
+    badges: ['e-Stat API', '需API Key'],
+    order: 53.5
+  },
+  {
     key: 'korea',
     displayName: '🇰🇷 韩国 (Comtrade)',
     scriptName: 'korea_krei.py',
-    targetDb: 'cattle_global.db',
+    targetDb: 'cattle_korea.db',
     estimatedDuration: '2-5min',
     group: 'core',
     disabled: false,
@@ -927,7 +940,7 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     key: 'south_africa',
     displayName: '🇿🇦 南非 (Comtrade)',
     scriptName: 'south_africa_daff.py',
-    targetDb: 'cattle_global.db',
+    targetDb: 'cattle_south_africa.db',
     estimatedDuration: '2-5min',
     group: 'core',
     disabled: false,
@@ -994,7 +1007,7 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     key: 'mla',
     displayName: '🐂 MLA 澳大利亚活牛指标',
     scriptName: 'mla_collector.py',
-    targetDb: 'cattle_australia.db',
+    targetDb: 'cattle_mla.db',
     estimatedDuration: '2-5min',
     group: 'core',
     disabled: false,

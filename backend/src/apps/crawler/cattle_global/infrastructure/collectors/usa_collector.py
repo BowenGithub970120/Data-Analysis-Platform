@@ -62,6 +62,7 @@ class USACollector(BaseCollector):
         "usda_slaughter_sheep_fi",
         "usda_weekly_meat_production",
         "usda_wholesale_prices",
+        "exchange_rate",  # 由 exchange_rate_sync.py 从 market_prices.db 同步
     ]
     # NOTE: Dropped stale tables:
     # usda_dairy_cheese_per_capita (1995-2024), usda_dairy_fat_allocation (2000-2024),
@@ -74,6 +75,19 @@ class USACollector(BaseCollector):
 
         try:
             result = await fetch_usa(self._source_db_path, full_refresh=full_refresh)
+
+            # 同步汇率：从 market_prices.db 同步 USD/CNY 年度汇率到 cattle_usa.db
+            # 解决 usda_market_price_db.py 价格转换兜底 6.5 的问题
+            try:
+                from backend.src.apps.crawler.cattle_global.infrastructure.adapters.exchange_rate_sync import (
+                    sync_exchange_rates,
+                )
+                rate_result = sync_exchange_rates(self._source_db_path)
+                if rate_result["synced"] > 0:
+                    logger.info("Exchange rate sync: %d years synced", rate_result["synced"])
+            except Exception as rate_exc:
+                logger.warning("Exchange rate sync failed (non-blocking): %s", rate_exc)
+
             return FetchResult(
                 source_name=self.source_name,
                 table_name="external",

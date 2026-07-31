@@ -157,14 +157,15 @@ export function formatDateLabel(d: string, freq: DateFrequency): string {
     return m ? m[1] : s
   }
   if (freq === 'quarter') {
-    const m = s.match(/^(\d{4})-(\d{2})-\d{2}$/)
-    if (!m) {
-      const m2 = s.match(/^(\d{4})-Q?([1-4])$/)
-      return m2 ? `${m2[1]}-Q${m2[2]}` : s
+    // 季度统一用 yyyy-mm（季度末月：Q1→03, Q2→06, Q3→09, Q4→12）
+    const m = s.match(/^(\d{4})-(\d{2})/)
+    if (m) return `${m[1]}-${m[2]}`
+    const m2 = s.match(/^(\d{4})-Q?([1-4])$/)
+    if (m2) {
+      const quarterEndMonth = String(parseInt(m2[2]) * 3).padStart(2, '0')
+      return `${m2[1]}-${quarterEndMonth}`
     }
-    const month = parseInt(m[2])
-    const q = Math.ceil(month / 3)
-    return `${m[1]}-Q${q}`
+    return s
   }
   if (freq === 'month') {
     const m = s.match(/^(\d{4})-(\d{2})/)

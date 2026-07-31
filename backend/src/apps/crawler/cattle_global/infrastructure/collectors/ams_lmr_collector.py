@@ -28,6 +28,7 @@ class AMSLMRCollector(BaseCollector):
     _TABLES: list[str] = [
         "ams_lmr_cattle_prices",
         "ams_lmr_boxed_beef",
+        "usda_lmprs_prices",  # 映射表，供 usda_market_price_db.py 查询层使用
     ]
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:

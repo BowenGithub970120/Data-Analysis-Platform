@@ -62,6 +62,15 @@
       :loading="loading"
       height="360px"
     />
+    <!-- 日本 e-Stat 价格趋势 -->
+    <ChartTableCard
+      v-if="hasJapanEstatPrice"
+      title="日本和牛枝肉价格趋势（e-Stat）"
+      :option="japanEstatPriceOption"
+      :meta="japanEstatPriceMeta"
+      :loading="loading"
+      height="360px"
+    />
     <!-- 下游牛肉价格趋势（price.prices） -->
     <ChartTableCard
       v-if="hasPricePrices"
@@ -209,6 +218,15 @@
         title="韩牛等级价格趋势（KREI）"
         :option="gradePricesOption ?? {}"
         :meta="gradePricesMeta"
+        :loading="loading"
+        height="360px"
+      />
+      <!-- 日本 e-Stat 价格趋势 -->
+      <ChartTableCard
+        v-if="hasJapanEstatPrice"
+        title="日本和牛枝肉价格趋势（e-Stat）"
+        :option="japanEstatPriceOption"
+        :meta="japanEstatPriceMeta"
         :loading="loading"
         height="360px"
       />
@@ -407,6 +425,29 @@
       unit: grades[0].unit || 'KRW/kg'
     }
   })
+
+  // ── 日本 e-Stat 价格趋势（japan_estat_price）──
+  const hasJapanEstatPrice = computed(
+    () =>
+      props.countryId === 'japan' && (props.data.extended?.japanEstatPricePoints?.length ?? 0) > 0
+  )
+  const japanEstatPriceOption = computed(() =>
+    buildMultiLineChart(
+      [
+        {
+          name: '和牛枝肉价格',
+          data: props.data.extended?.japanEstatPricePoints ?? [],
+          unit: 'JPY/kg'
+        }
+      ],
+      '日本和牛枝肉价格趋势（e-Stat）'
+    )
+  )
+  const japanEstatPriceMeta = {
+    frequency: '月度',
+    source: 'e-Stat 畜産物流通調査',
+    unit: 'JPY/kg'
+  }
 </script>
 
 <style scoped lang="scss">

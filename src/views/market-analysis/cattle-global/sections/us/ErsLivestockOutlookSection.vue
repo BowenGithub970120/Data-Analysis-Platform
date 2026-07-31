@@ -45,6 +45,7 @@
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { ErsLivestockOutlookPoint } from '@/types/cattle-global'
   import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
+  import { formatTooltipDate, formatXAxisDate } from '@/utils/cattle-global/date-format'
 
   defineOptions({ name: 'ErsLivestockOutlookSection' })
 
@@ -137,7 +138,7 @@
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
-          const dateLabel = `${items[0].axisValue}年`
+          const dateLabel = formatTooltipDate(items[0].axisValue, allYears.map(String))
           let html = `<div style="font-weight:bold;margin-bottom:4px">${dateLabel}</div>`
           for (const p of items) {
             const marker = p.marker || ''
@@ -162,7 +163,10 @@
       grid: { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
-        data: allYears.map(String)
+        data: allYears.map(String),
+        axisLabel: {
+          formatter: (value: string) => formatXAxisDate(value, allYears.map(String))
+        }
       },
       yAxis: {
         type: 'value',

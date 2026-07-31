@@ -80,6 +80,7 @@
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { PastureNdviPoint } from '@/types/cattle-global'
   import { REGION_NAME_MAP } from '@/utils/cattle-global/constants'
+  import { formatXAxisDate, formatTooltipDate } from '@/utils/cattle-global/date-format'
 
   defineOptions({ name: 'PastureNdviSection' })
 
@@ -202,7 +203,7 @@
         formatter: (params: any) => {
           if (!Array.isArray(params) || params.length === 0) return ''
           const date = params[0].axisValue
-          let html = `<div style="font-weight:600;margin-bottom:4px">${date}</div>`
+          let html = `<div style="font-weight:600;margin-bottom:4px">${formatTooltipDate(String(date), dates)}</div>`
           for (const item of params) {
             const val = typeof item.data === 'number' ? item.data.toFixed(3) : '--'
             html += `<div style="margin-top:2px">${item.marker} ${item.seriesName}：${val} ${config.unit}</div>`
@@ -227,7 +228,8 @@
         type: 'category',
         data: dates,
         axisLabel: {
-          rotate: dates.length > 40 ? 45 : 0
+          rotate: dates.length > 40 ? 45 : 0,
+          formatter: (value: string) => formatXAxisDate(value, dates)
         }
       },
       yAxis: {

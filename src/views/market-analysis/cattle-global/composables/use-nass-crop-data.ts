@@ -235,7 +235,7 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
-          const dateLabel = formatTooltipDate(items[0].axisValue)
+          const dateLabel = formatTooltipDate(items[0].axisValue, weeks)
           let html = `<div style="font-weight:bold;margin-bottom:4px">${dateLabel}</div>`
           for (const p of items) {
             html += `<div style="margin:2px 0">${p.marker} ${p.seriesName}: <strong>${p.value != null ? p.value.toFixed(1) + '%' : '-'}</strong></div>`
@@ -359,7 +359,7 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
         formatter: (params: any) => {
           if (!Array.isArray(params) || params.length === 0) return ''
           const date = params[0].axisValue
-          const dateLabel = formatTooltipDate(date)
+          const dateLabel = formatTooltipDate(date, dates)
           let html = `<div style="font-weight:600;margin-bottom:4px">${dateLabel}</div>`
           for (const item of params) {
             const val = typeof item.data === 'number' ? item.data.toFixed(1) : '--'

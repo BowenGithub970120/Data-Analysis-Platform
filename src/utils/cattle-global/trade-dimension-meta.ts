@@ -38,8 +38,8 @@ export interface CountryTradeDimensionMeta {
 
 /**
  * 各国贸易维度元数据。
- * 注意：japan 原设计表 japan_estat_trade 在当前 DB 中不存在，
- * 实测回退到 japan_imports（列 origin / product），故 table 直接指向 japan_imports。
+ * 注意：japan_estat_trade 已存在且有数据(6行)，部分 e-Stat 表有数据时优先使用；
+ * 若 e-Stat 表为空/不存在则回退 japan_imports（列 origin / product）。
  */
 export const PER_COUNTRY_TRADE_META: Partial<Record<CountryId, CountryTradeDimensionMeta>> = {
   mexico: {

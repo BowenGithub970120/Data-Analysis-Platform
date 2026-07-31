@@ -17,13 +17,13 @@ import {
   cssVar,
   formatAxisValue,
   formatTooltipValue,
-  formatTooltipDate,
   injectEmphasis,
   PALETTE,
   buildTitle,
   ZOOM_GRID,
   createDataZoom
 } from '@/utils/cattle-global/echarts/common'
+import { formatXAxisDate, formatTooltipDate } from '@/utils/cattle-global/date-format'
 import { type MidstreamCard, t, M, groupBy, groupStack } from './use-midstream-shared'
 
 export function useSlaughterCards(
@@ -180,7 +180,10 @@ export function useSlaughterCards(
           xAxis: {
             type: 'category',
             data: allDates,
-            axisLabel: { rotate: allDates.length > 30 ? 45 : 0 }
+            axisLabel: {
+              rotate: allDates.length > 30 ? 45 : 0,
+              formatter: (value: string) => formatXAxisDate(value, allDates)
+            }
           },
           yAxis: [
             {

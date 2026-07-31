@@ -35,6 +35,15 @@
         </el-radio-group>
       </template>
     </ChartTableCard>
+
+    <!-- 胴体价格按品种 -->
+    <ChartTableCard
+      v-if="breedOption"
+      title="胴体价格按品种"
+      :option="breedOption"
+      :meta="{ frequency: '月度', source: 'AHDB', unit: 'GBP/kg' }"
+      height="360px"
+    />
   </ChainSection>
 </template>
 
@@ -59,7 +68,7 @@
     'update:open': [v: boolean]
   }>()
 
-  const { weightedPriceOption, dimensionMode, dimensionOption, chartCount } = useUKUpstreamCharts(
+  const { weightedPriceOption, dimensionMode, dimensionOption, breedOption, chartCount } = useUKUpstreamCharts(
     toRef(() => props.data)
   )
 </script>

@@ -17,6 +17,7 @@ import {
   getGraceTrend
 } from '@/api/market/cattle-global'
 import { useCattleGlobalStore } from '@/store/modules/cattle-global'
+import { formatTooltipDate, formatXAxisDate } from '@/utils/cattle-global/date-format'
 
 // 牧区中文标签
 const REGION_LABELS: Record<string, string> = {
@@ -119,7 +120,18 @@ export function usePastureHealth(): PastureHealthReturn {
     }))
 
     return {
-      tooltip: { trigger: 'axis' },
+      tooltip: {
+        trigger: 'axis',
+        formatter: (params: any) => {
+          if (!Array.isArray(params) || params.length === 0) return ''
+          let html = `<strong>${formatTooltipDate(params[0].axisValue, dates)}</strong><br/>`
+          for (const item of params) {
+            const val = item.value != null ? item.value : '--'
+            html += `${item.marker} ${item.seriesName}: ${val}<br/>`
+          }
+          return html
+        }
+      },
       legend: { bottom: 0, type: 'scroll', textStyle: { fontSize: 11 } },
       grid: isMultiYear
         ? { left: '3%', right: '4%', bottom: 80, top: 40, containLabel: true }
@@ -127,7 +139,7 @@ export function usePastureHealth(): PastureHealthReturn {
       ...(isMultiYear
         ? { dataZoom: [{ type: 'slider', bottom: 30, height: 16 }, { type: 'inside' }] }
         : {}),
-      xAxis: { type: 'category', data: dates, axisLabel: { rotate: 45, fontSize: 10 } },
+      xAxis: { type: 'category', data: dates, axisLabel: { rotate: 45, fontSize: 10, formatter: (value: string) => formatXAxisDate(value, dates) } },
       yAxis: {
         type: 'value',
         name: `${meta.label} (${meta.unit})`,
@@ -152,7 +164,7 @@ export function usePastureHealth(): PastureHealthReturn {
           if (!Array.isArray(params) || params.length === 0) return ''
           const item = params[0]
           const rawDate = item.axisValue
-          let html = `<strong>${rawDate}</strong><br/>`
+          let html = `<strong>${formatTooltipDate(rawDate, dates)}</strong><br/>`
           html += `TWS 异常: ${item.value != null ? item.value.toFixed(2) + ' cm' : '-'}<br/>`
           // 不确定性
           const rawRow = twsData.value[item.dataIndex]
@@ -176,7 +188,7 @@ export function usePastureHealth(): PastureHealthReturn {
       ...(isMultiYear
         ? { dataZoom: [{ type: 'slider', bottom: 30, height: 16 }, { type: 'inside' }] }
         : {}),
-      xAxis: { type: 'category', data: dates, axisLabel: { rotate: 45, fontSize: 10 } },
+      xAxis: { type: 'category', data: dates, axisLabel: { rotate: 45, fontSize: 10, formatter: (value: string) => formatXAxisDate(value, dates) } },
       yAxis: { type: 'value', name: 'TWS 异常 (cm)' },
       series: [
         {

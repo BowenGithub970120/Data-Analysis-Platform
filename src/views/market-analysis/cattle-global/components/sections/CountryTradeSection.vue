@@ -9,6 +9,15 @@
       :loading="loading"
       height="360px"
     />
+    <!-- 日本 e-Stat 贸易流 -->
+    <ChartTableCard
+      v-if="hasJapanEstatTrade"
+      title="日本牛肉进出口贸易流（e-Stat）"
+      :option="japanEstatTradeOption"
+      :meta="japanEstatTradeMeta"
+      :loading="loading"
+      height="360px"
+    />
     <!-- 卡片 2：出口目的地分布（仅在有本地贸易伙伴表的国家显示；无数据不显示空状态） -->
     <ChartTableCard
       v-if="data.trade.partners.length > 0"
@@ -117,6 +126,15 @@
         title="进出口贸易流"
         :option="mixedOption"
         :meta="tradeMixedMetaNz"
+        :loading="loading"
+        height="360px"
+      />
+      <!-- 日本 e-Stat 贸易流 -->
+      <ChartTableCard
+        v-if="hasJapanEstatTrade"
+        title="日本牛肉进出口贸易流（e-Stat）"
+        :option="japanEstatTradeOption"
+        :meta="japanEstatTradeMeta"
         :loading="loading"
         height="360px"
       />
@@ -494,6 +512,39 @@
   })
   const comextMeta = { frequency: '年度', source: 'Eurostat Comext DS-045409', unit: '百万 EUR' }
 
+  // ── 日本 e-Stat 贸易流（japan_estat_trade）──
+  const hasJapanEstatTrade = computed(
+    () => props.countryId === 'japan' && (props.data.extended?.japanEstatTrade?.length ?? 0) > 0
+  )
+  const japanEstatTradeOption = computed(() =>
+    buildMultiLineChart(
+      [
+        {
+          name: '进口量',
+          data: (props.data.extended?.japanEstatTrade ?? []).map((r) => ({
+            date: r.date,
+            value: r.importVolume
+          })),
+          unit: '吨'
+        },
+        {
+          name: '出口量',
+          data: (props.data.extended?.japanEstatTrade ?? []).map((r) => ({
+            date: r.date,
+            value: r.exportVolume
+          })),
+          unit: '吨'
+        }
+      ],
+      '日本牛肉进出口贸易流（e-Stat）'
+    )
+  )
+  const japanEstatTradeMeta = {
+    frequency: '月度',
+    source: 'e-Stat 貿易統計',
+    unit: '吨'
+  }
+
   // ── GAP3：六国贸易维度切换（destination/origin/product） ──
   import { DIMENSION_LABELS } from '@/utils/cattle-global/trade-dimension-meta'
 
@@ -578,6 +629,7 @@
     if (props.data.extended.exportByExporter.length > 0) n++
     if (props.data.extended.ausExportByHsCode.length > 0) n++
     if (comextExportByProductOption.value) n++
+    if (hasJapanEstatTrade.value) n++
     if (tradeByDimensionCard.value.has) n++
     return n
   })

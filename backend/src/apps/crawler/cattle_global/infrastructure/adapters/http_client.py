@@ -173,4 +173,7 @@ class HttpClient:
         if r.status == 429:
             # Rate limited — raise with hint to wait longer
             raise TransientError(f"HTTP 429 (rate limited) for {url}")
-        r.raise_for_status()
+        if r.status >= 400:
+            # 4xx (except 429) — 不可恢复的永久错误，不重试
+            # 抛出 ValueError 而非 ClientResponseError，避免被重试逻辑捕获
+            raise ValueError(f"HTTP {r.status} for {url}")

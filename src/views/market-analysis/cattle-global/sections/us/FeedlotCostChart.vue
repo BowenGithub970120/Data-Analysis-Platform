@@ -191,7 +191,7 @@
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
-          const dateLabel = formatTooltipDate(items[0].axisValue)
+          const dateLabel = formatTooltipDate(items[0].axisValue, allDates)
           let html = `<div style="font-weight:bold;margin-bottom:4px">${dateLabel}</div>`
           for (const p of items) {
             const marker = p.marker || ''

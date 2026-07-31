@@ -139,7 +139,7 @@
     <ChartTableCard
       v-if="b8aIgmagOption"
       title="价格指数（IGMAG）"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: '指数' }"
+      :meta="{ frequency: '年度', source: 'MAGyP', unit: '指数' }"
       :option="b8aIgmagOption"
       height="380px"
     />
@@ -196,7 +196,7 @@
     <ChartTableCard
       v-if="magMovimientosOption"
       title="牛只日度流动"
-      :meta="{ frequency: '日度', source: 'MAG', unit: '头' }"
+      :meta="{ frequency: '快照', source: 'MAG', unit: '头' }"
       :option="magMovimientosOption"
       height="380px"
     />

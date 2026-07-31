@@ -38,6 +38,7 @@
   import type { EChartsCoreOption } from 'echarts/core'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { CountryAggregatedData } from '@/types/cattle-global'
+  import { formatTooltipDate, formatXAxisDate } from '@/utils/cattle-global/date-format'
   import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
 
   /** USDA 批发价格商品英文 → 中文映射 */
@@ -109,7 +110,7 @@
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
-          const dateLabel = items[0].axisValue
+          const dateLabel = formatTooltipDate(String(items[0].axisValue ?? ''), allDates)
           let html = `<div style="font-weight:bold;margin-bottom:4px">${dateLabel}</div>`
           for (const p of items) {
             const marker = p.marker || ''
@@ -131,7 +132,8 @@
         type: 'category',
         data: allDates,
         axisLabel: {
-          rotate: allDates.length > 30 ? 45 : 0
+          rotate: allDates.length > 30 ? 45 : 0,
+          formatter: (value: string) => formatXAxisDate(value, allDates)
         }
       },
       yAxis: {

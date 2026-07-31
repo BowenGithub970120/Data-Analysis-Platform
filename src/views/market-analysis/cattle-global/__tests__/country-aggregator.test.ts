@@ -115,13 +115,16 @@ vi.mock('@/utils/cattle-global/extractors-extended', () => ({
   extractUsaSlaughterByYear: vi.fn(() => []),
   extractAusSlaughterVsMeat: vi.fn(() => ({ slaughter: { data: [] }, production: { data: [] } })),
   extractNzSlaughterByTypeAndArea: vi.fn(() => []),
-  extractEuroCattleHerdsV1: vi.fn(() => []),
   extractForagePriceUsd: vi.fn(() => []),
   extractForagePricePpi: vi.fn(() => []),
   extractUsaPdsi: vi.fn(() => []),
   extractComextTrade: vi.fn(() => []),
+  extractNassCattleOnFeed: vi.fn(() => []),
   extractEuroSlaughterByAge: vi.fn(() => []),
-  extractEuroPriceIndex: vi.fn(() => [])
+  extractEuroPriceIndex: vi.fn(() => []),
+  extractEuroFatprot: vi.fn(() => []),
+  extractEuroMilkPrice: vi.fn(() => []),
+  extractEuroCropPrice: vi.fn(() => [])
 }))
 
 vi.mock('@/utils/cattle-global/country-aggregator-midstream', () => ({

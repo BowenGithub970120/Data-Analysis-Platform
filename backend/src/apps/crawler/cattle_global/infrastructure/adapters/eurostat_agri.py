@@ -124,9 +124,13 @@ async def fetch_eurostat_agri(source_db_path: str, full_refresh: bool = False) -
     Returns:
         {"inserted": int, "skipped": int, "errors": int}
     """
+    import asyncio as _asyncio
     import sqlite3
 
-    client = HttpClient(delay=1.0, max_retries=3, timeout=600)
+    # 部分数据集（如 apri_pi_outa）维度组合大，响应体可达数 MB，
+    # Eurostat 服务端计算 + 跨国传输耗时可能超过默认 600s。
+    # 提升至 900s 提高成功率，同时保留 max_retries=3 应对瞬时网络波动。
+    client = HttpClient(delay=1.0, max_retries=3, timeout=900)
     conn = sqlite3.connect(source_db_path)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=OFF")
@@ -147,26 +151,70 @@ async def fetch_eurostat_agri(source_db_path: str, full_refresh: bool = False) -
     total_skipped = 0
 
     datasets = [
-        ("apro_mt_pwgtm", "euro_meat_prod"),
-        ("apro_mt_lscatl", "euro_slaughter"),
-        ("apro_mk_cola", "euro_milk"),
-        ("apro_mk_fatprot", "euro_fatprot"),
-        ("agr_r_milkpr", "euro_milk_price"),
-        # v2.1 新增: 价格指数
-        ("apri_pi20_outa", "euro_price_idx"),  # 农产品价格指数 (含牛肉/饲料)
-        ("apri_ap_crpouta", "euro_crop_price"),  # 农作物价格 (玉米/小麦/大豆等饲料原料)
-        # v2.2 新增: 肉类供需平衡表
-        ("apro_mt_pann", "euro_meat_balance"),  # 肉类供需平衡 (产量+国内使用+自给率)
+        ("apro_mt_pwgtm", "euro_meat_prod", 30),
+        ("apro_mt_lscatl", "euro_slaughter", 30),
+        ("apro_mk_cola", "euro_milk", 30),
+        ("apro_mk_fatprot", "euro_fatprot", 30),
+        ("agr_r_milkpr", "euro_milk_price", 30),
+        # v2.1 新增: 价格指数 — am_item(118)×p_adj(2)×unit(10) 维度组合大，需极小 lastTimePeriod 避免 HTTP 413
+        ("apri_pi_outa", "euro_price_idx", 3),  # 农产品价格指数 (含牛肉/饲料，am_item 维度)
+        ("apri_ap_crpouta", "euro_crop_price", 30),  # 农作物价格 (玉米/小麦/大豆等饲料原料)
+        # v2.2 新增: 肉类供需平衡表 — meat/meatitem 维度多，需减少 lastTimePeriod 避免 HTTP 413
+        ("apro_mt_pann", "euro_meat_balance", 5),  # 肉类供需平衡 (产量+国内使用+自给率)
     ]
 
-    for ds, table in datasets:
+    for ds, table, ltp in datasets:
         if not full_refresh and _slice_done(conn, SOURCE, ds, ds):
             logger.debug("eurostat %s: skip", ds)
             total_skipped += 1
             continue
 
+        # full_refresh: 清除该数据集的增量状态，避免「0 行中毒」永久阻塞
+        if full_refresh:
+            conn.execute(
+                "DELETE FROM fetch_state WHERE source=? AND dataset=?",
+                (SOURCE, ds),
+            )
+            conn.commit()
+
         try:
-            data = await client.get_json(f"{EUROSTAT_API}/{ds}?format=JSON&lang=en")
+            # 对维度组合大的数据集（ltp 较小），API 响应可能超时。
+            # 若超时则用更小的 lastTimePeriod 重试一次，牺牲数据覆盖度换取采集成功。
+            _ltp = ltp
+            _max_ltp_retries = 2
+            data = None
+            for _ltp_attempt in range(_max_ltp_retries):
+                try:
+                    data = await client.get_json(
+                        f"{EUROSTAT_API}/{ds}?format=JSON&lang=en&lastTimePeriod={_ltp}"
+                    )
+                    break
+                except (_asyncio.TimeoutError, RuntimeError):
+                    # HttpClient 内部捕获 TimeoutError 并重试，耗尽后抛 RuntimeError；
+                    # 此处兜底：减小 lastTimePeriod 重试一次
+                    if _ltp_attempt < _max_ltp_retries - 1 and _ltp > 1:
+                        _ltp = max(1, _ltp // 2)
+                        logger.warning(
+                            "eurostat %s: timeout with ltp=%d, retrying with ltp=%d",
+                            ds, ltp if _ltp_attempt == 0 else _ltp * 2, _ltp,
+                        )
+                        # 重建 client 以避免共享 session 状态残留
+                        await client.close()
+                        client = HttpClient(delay=1.0, max_retries=3, timeout=900)
+                    else:
+                        raise
+
+            if data is None:
+                raise RuntimeError(f"eurostat {ds}: failed after {_max_ltp_retries} attempts")
+
+            # 检查 Eurostat 错误响应（有时 HTTP 200 但 body 含 error 字段）
+            if isinstance(data, dict) and "error" in data and "dimension" not in data:
+                err_msg = data.get("error", "")
+                if isinstance(err_msg, list):
+                    err_msg = err_msg[0].get("label", str(err_msg)) if err_msg else ""
+                logger.warning("eurostat %s: API error — %s, skipping", ds, err_msg)
+                continue
+
             order, codes, labels, sizes = _parse_dims(data)
 
             n = 0
@@ -256,9 +304,11 @@ async def fetch_eurostat_agri(source_db_path: str, full_refresh: bool = False) -
                         "value": _sfloat(v),
                     }
 
-                # v2.1 新增: 农产品价格指数 (apri_pi20_outa)
-                elif ds == "apri_pi20_outa":
-                    price_item = _code(idxs, codes, "price") if "price" in codes else _code(idxs, codes, "pricind")
+                # v2.1 新增: 农产品价格指数 (apri_pi_outa)
+                # 维度: freq, am_item(118类农产品), p_adj(NI=名义/RI=实际), unit(基期), geo, time
+                elif ds == "apri_pi_outa":
+                    price_item = _code(idxs, codes, "am_item")
+                    p_adj = _code(idxs, codes, "p_adj")  # NI=名义指数, RI=实际指数
                     ts = _label(idxs, labels, "time")
                     year = month = 0
                     if "M" in ts:
@@ -269,6 +319,7 @@ async def fetch_eurostat_agri(source_db_path: str, full_refresh: bool = False) -
                         year = int(ts)
                     record = {
                         "price_item_es": price_item,
+                        "price_adj": p_adj,
                         "unit": _code(idxs, codes, "unit"),
                         "geo_es": geo,
                         "year": year,
@@ -299,18 +350,19 @@ async def fetch_eurostat_agri(source_db_path: str, full_refresh: bool = False) -
                     }
 
                 # v2.2 新增: 肉类供需平衡 (apro_mt_pann)
+                # 维度: freq, meatitem(SLAUGHT/IMP/EXP等8类), meat(B1000/B1100等29类), unit, geo, time
                 elif ds == "apro_mt_pann":
-                    meat_item = _code(idxs, codes, "meatitem") if "meatitem" in codes else _code(idxs, codes, "meat")
+                    meat_code = _code(idxs, codes, "meat")  # B1000/B1100 等
                     # 仅关注牛肉相关
-                    if "bovine" not in meat_item.lower() and "beef" not in meat_item.lower() and "B1000" not in meat_item:
+                    if meat_code not in BEEF_MEATS:
                         continue
-                    balance_item = _code(idxs, codes, "indic_ag") if "indic_ag" in codes else ""
+                    balance_item = _code(idxs, codes, "meatitem")  # SLAUGHT/IMP/EXP 等
                     ts = _label(idxs, labels, "time")
                     year = int(ts) if ts.isdigit() else 0
                     if year < 2000 or year > 2026:
                         continue
                     record = {
-                        "meat_item_es": meat_item,
+                        "meat_item_es": meat_code,
                         "balance_item_es": balance_item,
                         "unit": _code(idxs, codes, "unit"),
                         "geo_es": geo,
@@ -319,16 +371,34 @@ async def fetch_eurostat_agri(source_db_path: str, full_refresh: bool = False) -
                         "value": _sfloat(v),
                     }
 
+                # 首行时自动建表（避免 INSERT 到不存在的表）
+                if n == 0:
+                    _ensure_eurostat_table(conn, table, record)
+
                 _upsert_row(conn, table, record)
                 n += 1
 
-            _mark_slice(conn, SOURCE, ds, ds, n)
+            # 仅当实际写入数据时才标记 completed=1，避免「0 行中毒」永久阻塞
+            if n > 0:
+                _mark_slice(conn, SOURCE, ds, ds, n)
+            else:
+                logger.warning("eurostat %s: 0 rows fetched, NOT marking as completed", ds)
             total_inserted += n
             logger.info("eurostat %s: %d rows", ds, n)
 
+        except (_asyncio.TimeoutError, RuntimeError):
+            logger.error(
+                "eurostat %s: timeout after all retries (dataset may be too large), skipping",
+                ds,
+            )
+            # 不标记 completed，允许下次重试
         except Exception as e:
-            logger.exception("eurostat %s failed: %s", ds, e)
-            _mark_slice(conn, SOURCE, ds, ds, 0)
+            err_str = str(e)
+            if "404" in err_str or "HTTP 4" in err_str:
+                logger.warning("eurostat %s: HTTP error — %s, skipping dataset", ds, e)
+            else:
+                logger.exception("eurostat %s failed: %s", ds, e)
+            # 不标记 completed，允许下次重试（404 的数据集会被跳过但不阻塞其他数据集）
 
     conn.close()
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": 0}
@@ -353,6 +423,36 @@ def _mark_slice(conn, source: str, dataset: str, slice_key: str, row_count: int)
     conn.commit()
 
 
+def _ensure_eurostat_table(conn, table: str, sample_row: dict) -> None:
+    """根据首行记录的列自动创建表（如果不存在）。
+
+    所有列按类型推断：year/month → INTEGER，value → REAL，其余 → TEXT。
+    额外添加 row_hash TEXT UNIQUE 列用于去重。
+    """
+    cur = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name=?", (table,)
+    )
+    if cur.fetchone():
+        return
+
+    int_cols = {"year", "month"}
+    real_cols = {"value"}
+    col_defs = []
+    for key in sample_row.keys():
+        if key in int_cols:
+            col_defs.append(f'"{key}" INTEGER')
+        elif key in real_cols:
+            col_defs.append(f'"{key}" REAL')
+        else:
+            col_defs.append(f'"{key}" TEXT')
+    col_defs.append('"row_hash" TEXT UNIQUE')
+
+    create_sql = f'CREATE TABLE IF NOT EXISTS "{table}" ({", ".join(col_defs)})'
+    conn.execute(create_sql)
+    conn.commit()
+    logger.info("Created table %s with %d columns", table, len(col_defs))
+
+
 def _upsert_row(conn, table: str, row: dict) -> None:
     import hashlib
 
@@ -361,7 +461,6 @@ def _upsert_row(conn, table: str, row: dict) -> None:
     ).hexdigest()
     keys = list(row.keys())
     placeholders = ",".join("?" * len(keys))
-    ",".join(f'"{k}=excluded."{k}"' for k in keys if k != "row_hash")
     cols = ",".join(f'"{k}"' for k in keys)
     conn.execute(
         f'INSERT OR IGNORE INTO "{table}" ({cols}, row_hash) VALUES ({placeholders}, ?)',

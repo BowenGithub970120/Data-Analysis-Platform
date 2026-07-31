@@ -52,6 +52,7 @@
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { CountryAggregatedData } from '@/types/cattle-global'
   import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
+  import { formatTooltipDate, formatXAxisDate } from '@/utils/cattle-global/date-format'
 
   defineOptions({ name: 'UsdaInventorySection' })
 
@@ -134,7 +135,7 @@
         trigger: 'axis',
         formatter: (params: any) => {
           const p = Array.isArray(params) ? params[0] : params
-          return `<div style="font-weight:bold;margin-bottom:4px">${p.axisValue.slice(0, 4)}年</div>
+          return `<div style="font-weight:bold;margin-bottom:4px">${formatTooltipDate(p.axisValue, dates)}</div>
                   <div>${p.marker} 存栏量: <strong>${p.value?.toFixed(2)} 百万头</strong></div>`
         }
       },
@@ -145,7 +146,7 @@
         type: 'category',
         data: dates,
         axisLabel: {
-          formatter: (value: string) => value.slice(0, 4)
+          formatter: (value: string) => formatXAxisDate(value, dates)
         }
       },
       yAxis: {
@@ -221,7 +222,7 @@
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
-          let html = `<div style="font-weight:bold;margin-bottom:4px">${items[0].axisValue.slice(0, 4)}年</div>`
+          let html = `<div style="font-weight:bold;margin-bottom:4px">${formatTooltipDate(items[0].axisValue, allDates)}</div>`
           let total = 0
           for (const p of items) {
             const v = p.value ?? 0
@@ -244,7 +245,7 @@
         type: 'category',
         data: allDates,
         axisLabel: {
-          formatter: (value: string) => value.slice(0, 4)
+          formatter: (value: string) => formatXAxisDate(value, allDates)
         }
       },
       yAxis: {

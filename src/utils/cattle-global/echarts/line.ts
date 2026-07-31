@@ -151,12 +151,7 @@ export function buildMultiLineChart(
         if (!Array.isArray(params) || !params.length) return ''
         const rawDate = params[0].axisValue ?? ''
         const tooltipDate = formatTooltipDate(rawDate, allDatesRaw)
-        // 从第一个 series 读取频率信息（若存在则追加到日期后）
-        const freq = seriesWithFullData[0]?.frequency || ''
-        const dateLine = freq
-          ? `<strong>${tooltipDate}（${freq}）</strong>`
-          : `<strong>${tooltipDate}</strong>`
-        const lines = [dateLine]
+        const lines = [`<strong>${tooltipDate}</strong>`]
         for (const p of params) {
           if (p.value == null || isNaN(Number(p.value))) continue
           lines.push(`${p.marker} ${p.seriesName}: <strong>${formatTooltipValue(p.value)}</strong>`)
@@ -303,12 +298,7 @@ export function buildStackedLineChart(
           rawDate,
           firstData.map((d: any) => d.date)
         )
-        // 从第一个 series 读取频率信息（若存在则追加到日期后）
-        const freq = series[0]?.frequency || ''
-        const dateLine = freq
-          ? `<strong>${tooltipDate}（${freq}）</strong>`
-          : `<strong>${tooltipDate}</strong>`
-        const lines = [dateLine]
+        const lines = [`<strong>${tooltipDate}</strong>`]
         let total = 0
         for (const p of params) {
           if (p.value == null || isNaN(Number(p.value))) continue
@@ -442,7 +432,7 @@ export function buildCumulativeLineChart(
     },
     xAxis: {
       type: 'category',
-      data: allDates,
+      data: formatXAxisLabels(allDates),
       axisLabel: {
         rotate: allDates.length > 30 ? 45 : 0,
         formatter: climateXAxisFormatter
@@ -501,7 +491,7 @@ export function buildSimpleLineChart(
     },
     xAxis: {
       type: 'category',
-      data: dates,
+      data: formatXAxisLabels(dates),
       axisLabel: {
         rotate: dates.length > 30 ? 45 : 0,
         formatter: climateXAxisFormatter

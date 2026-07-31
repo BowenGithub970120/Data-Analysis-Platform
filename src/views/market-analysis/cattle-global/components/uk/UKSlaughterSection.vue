@@ -25,6 +25,14 @@
         </el-radio-group>
       </template>
     </ChartTableCard>
+
+    <ChartTableCard
+      v-if="productionOption"
+      title="产量趋势"
+      :option="productionOption"
+      :meta="{ frequency: '月度', source: 'Defra/AHDB', unit: '吨' }"
+      height="360px"
+    />
   </ChainSection>
 </template>
 
@@ -49,7 +57,7 @@
     'update:open': [v: boolean]
   }>()
 
-  const { dimensionMode, dimensionOption, chartCount } = useUKMidstreamCharts(
+  const { dimensionMode, dimensionOption, productionOption, chartCount } = useUKMidstreamCharts(
     toRef(() => props.data)
   )
 </script>

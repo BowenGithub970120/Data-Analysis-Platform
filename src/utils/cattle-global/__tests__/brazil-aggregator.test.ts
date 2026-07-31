@@ -95,7 +95,7 @@ describe('aggregateBrazilData — comtradeBeefCategory x 轴年份去重回归',
       errors: []
     })
     vi.mocked(secexApi.getSecexTradeSummary).mockResolvedValue([])
-    vi.mocked(secexApi.getSecexTradeDetail).mockResolvedValue({ data: [] })
+    vi.mocked(secexApi.getSecexTradeDetail).mockResolvedValue({ data: [], total: 0 })
     vi.mocked(secexApi.getSecexTradeByTransport).mockResolvedValue([])
     vi.mocked(secexApi.getSecexTradeByCustoms).mockResolvedValue([])
     vi.mocked(secexApi.getSecexTradeFreightTrend).mockResolvedValue([])

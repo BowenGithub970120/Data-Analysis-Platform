@@ -180,7 +180,7 @@ export function formatXAxisLabels(dates: string[]): string[] {
   return dates.map((d) => formatDateLabel(d, freq))
 }
 
-/** tooltip 显示的日期标签 */
+/** tooltip 显示的日期标签（纯日期格式，不含年/月/日中文字符） */
 export function formatTooltipDate(d: string, dates: string[]): string {
   if (!d) return ''
   const freq = detectFrequency(dates)
@@ -322,12 +322,9 @@ export function climateXAxisFormatter(value: string): string {
 export function makeFrequencyLabelFormatter(frequency?: string): (value: string) => string {
   return (value: string) => {
     if (frequency === '年度') return value.slice(0, 4)
-    if (frequency === '季度') {
-      const m = parseInt(value.slice(5, 7)) || 1
-      return `${value.slice(0, 4)}Q${Math.ceil(m / 3)}`
-    }
+    if (frequency === '季度') return value.slice(0, 7)
     if (frequency === '月度') return value.slice(0, 7)
-    if (frequency === '日度') return value.slice(5, 10)
+    if (frequency === '日度') return value.slice(0, 10)
     return value
   }
 }

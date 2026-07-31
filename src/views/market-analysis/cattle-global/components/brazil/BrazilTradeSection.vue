@@ -132,6 +132,7 @@
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
   import { buildMultiLineChart, buildStackedLineChart } from '@/utils/cattle-global/echarts-builder'
   import { PALETTE } from '@/utils/cattle-global/echarts/common'
+  import { formatXAxisDate, formatTooltipDate } from '@/utils/cattle-global/date-format'
 
   const props = defineProps<{
     data: BrazilAggregatedData
@@ -378,7 +379,7 @@
         axisPointer: { type: 'cross' },
         formatter: (params: any) => {
           if (!Array.isArray(params) || !params.length) return ''
-          const rawDate = params[0].axisValue ?? ''
+          const rawDate = formatTooltipDate(String(params[0].axisValue ?? ''), allDatesRaw)
           const lines = [`<strong>${rawDate}</strong>`]
 
           // 按 seriesName 去后缀后分组：从 "活牛-出口"/"活牛-进口" 提取 "活牛"
@@ -434,7 +435,10 @@
       xAxis: {
         type: 'category',
         data: allDatesRaw,
-        axisLabel: { rotate: allDatesRaw.length > 30 ? 45 : 0 }
+        axisLabel: {
+          rotate: allDatesRaw.length > 30 ? 45 : 0,
+          formatter: (value: string) => formatXAxisDate(value, allDatesRaw)
+        }
       },
       yAxis: { type: 'value', scale: true },
       series: chartSeries,
@@ -507,7 +511,7 @@
         axisPointer: { type: 'cross' },
         formatter: (params: any) => {
           if (!Array.isArray(params) || !params.length) return ''
-          const rawDate = params[0].axisValue ?? ''
+          const rawDate = formatTooltipDate(String(params[0].axisValue ?? ''), allDatesRaw)
           const lines = [`<strong>${rawDate}</strong>`]
           for (const p of params) {
             if (p.value == null || isNaN(Number(p.value))) continue
@@ -527,7 +531,10 @@
       xAxis: {
         type: 'category',
         data: allDatesRaw,
-        axisLabel: { rotate: allDatesRaw.length > 30 ? 45 : 0 }
+        axisLabel: {
+          rotate: allDatesRaw.length > 30 ? 45 : 0,
+          formatter: (value: string) => formatXAxisDate(value, allDatesRaw)
+        }
       },
       yAxis: [
         {

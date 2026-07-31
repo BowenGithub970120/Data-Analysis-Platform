@@ -273,7 +273,7 @@
           const di = p.data[0]
           const ri = p.data[1]
           const val = p.data[2]
-          const dateLabel = dates[di] || ''
+          const dateLabel = formatTooltipDate(String(dates[di] || ''), dates)
           const regionLabel = translateState(regions[ri] || '')
           return `<div style="font-weight:bold;margin-bottom:4px">${dateLabel}</div>
                   <div>${regionLabel}: <strong>$${Number(val).toFixed(2)}</strong></div>`
@@ -370,7 +370,7 @@
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
-          const dateLabel = formatTooltipDate(items[0].axisValue)
+          const dateLabel = formatTooltipDate(items[0].axisValue, dates)
           let html = `<div style="font-weight:bold;margin-bottom:4px">${dateLabel}</div>`
           for (const p of items) {
             const marker = p.marker || ''
@@ -462,7 +462,7 @@
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
-          const dateLabel = formatTooltipDate(items[0].axisValue)
+          const dateLabel = formatTooltipDate(items[0].axisValue, dates)
           let html = `<div style="font-weight:bold;margin-bottom:4px">${dateLabel}</div>`
           for (const p of items) {
             const marker = p.marker || ''

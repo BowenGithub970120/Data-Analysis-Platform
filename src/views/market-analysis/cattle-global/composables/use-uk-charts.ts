@@ -49,14 +49,28 @@ export function useUKUpstreamCharts(data: Ref<CountryAggregatedData | null>) {
     return buildMultiLineChart(series, '', { frequency: '月度', source: 'AHDB', unit: 'GBP/kg' })
   })
 
+  /** 按品种价格多线（数据来自 price.multiLine，由 extractMultiLinePrices case 'uk' 按月分组提取） */
+  const breedOption = computed(() => {
+    const d = data.value
+    if (!d) return null
+    const series = d.price.multiLine
+    if (!series.length) return null
+    return buildMultiLineChart(series, '', {
+      frequency: '月度',
+      source: 'AHDB',
+      unit: 'GBP/kg'
+    })
+  })
+
   const chartCount = computed(() => {
     let n = 0
     if (weightedPriceOption.value) n++
     if (dimensionOption.value) n++
+    if (breedOption.value) n++
     return n
   })
 
-  return { weightedPriceOption, dimensionMode, dimensionOption, chartCount }
+  return { weightedPriceOption, dimensionMode, dimensionOption, breedOption, chartCount }
 }
 
 // ── S3 屠宰：useUKMidstreamCharts ──
@@ -86,11 +100,30 @@ export function useUKMidstreamCharts(data: Ref<CountryAggregatedData | null>) {
     return buildMultiLineChart(series, '', { frequency: '月度', source: 'Defra/AHDB', unit: '头' })
   })
 
-  const chartCount = computed(() => {
-    return dimensionOption.value ? 1 : 0
+  /** 产量吨趋势（单线） */
+  const productionOption = computed(() => {
+    const d = data.value
+    if (!d) return null
+    const pts: PricePoint[] = d.overview.slaughterProduction.map((p) => ({
+      date: p.date,
+      value: p.production
+    }))
+    if (!pts.length) return null
+    return buildMultiLineChart(wrapAsSeries(pts, '产量', '吨'), '', {
+      frequency: '月度',
+      source: 'Defra/AHDB',
+      unit: '吨'
+    })
   })
 
-  return { dimensionMode, dimensionOption, chartCount }
+  const chartCount = computed(() => {
+    let n = 0
+    if (dimensionOption.value) n++
+    if (productionOption.value) n++
+    return n
+  })
+
+  return { dimensionMode, dimensionOption, productionOption, chartCount }
 }
 
 // ── S4 消费：useUKDownstreamCharts ──

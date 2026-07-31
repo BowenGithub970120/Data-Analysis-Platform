@@ -10,6 +10,7 @@ import {
   buildStackedLineChart,
   buildAreaChart
 } from '@/utils/cattle-global/echarts-builder'
+import { formatXAxisDate, formatTooltipDate } from '@/utils/cattle-global/date-format'
 
 /** 频率标签映射 */
 const FREQUENCY_LABELS: Record<string, string> = {
@@ -373,7 +374,7 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
         axisPointer: { type: 'cross' },
         formatter: (params: any) => {
           if (!Array.isArray(params) || !params.length) return ''
-          const date = params[0].axisValue ?? ''
+          const date = formatTooltipDate(String(params[0].axisValue ?? ''), allDates)
           const lines = [`<strong>${date}</strong>`]
           for (const p of params) {
             if (p.value == null || isNaN(Number(p.value))) continue
@@ -394,7 +395,10 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
       xAxis: {
         type: 'category',
         data: allDates,
-        axisLabel: { rotate: allDates.length > 30 ? 45 : 0 }
+        axisLabel: {
+          rotate: allDates.length > 30 ? 45 : 0,
+          formatter: (value: string) => formatXAxisDate(value, allDates)
+        }
       },
       yAxis: [
         {
@@ -490,14 +494,17 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
           const p = Array.isArray(params) ? params[0] : params
           if (!p || p.value == null) return ''
           const v = Number(p.value)
-          return `<strong>${p.axisValue}</strong><br/>${p.marker} 胴体均重: <strong>${v.toFixed(1)} kg/头</strong>`
+          return `<strong>${formatTooltipDate(String(p.axisValue ?? ''), allDates)}</strong><br/>${p.marker} 胴体均重: <strong>${v.toFixed(1)} kg/头</strong>`
         }
       },
       legend: { data: ['胴体均重'], bottom: 0, textStyle: { fontSize: 11 } },
       xAxis: {
         type: 'category',
         data: allDates,
-        axisLabel: { rotate: allDates.length > 30 ? 45 : 0 }
+        axisLabel: {
+          rotate: allDates.length > 30 ? 45 : 0,
+          formatter: (value: string) => formatXAxisDate(value, allDates)
+        }
       },
       yAxis: {
         type: 'value',

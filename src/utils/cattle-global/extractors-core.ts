@@ -619,10 +619,10 @@ export function extractSlaughterProduction(
       }))
       break
     }
-    // ── UK: uk_slaughterings 表 ──
+    // ── UK: uk_slaughterings 表（head_count 为当年累计值，需转为当月值）──
     case 'uk': {
       const t = tbl(tables, 'uk_slaughterings').filter(
-        (r) => r.data_type === 'slaughter' || !r.data_type
+        (r) => (r.data_type === 'slaughter' || r.data_type === 'production' || !r.data_type) && r.region === 'UK'
       )
       const byDate: Record<string, { slaughter: number; production: number }> = {}
       for (const r of t) {
@@ -630,14 +630,27 @@ export function extractSlaughterProduction(
         if (!d) continue
         if (!byDate[d]) byDate[d] = { slaughter: 0, production: 0 }
         byDate[d].slaughter += num(r.head_count)
-        byDate[d].production += num(r.production_kt) * 1000 // kt → 吨
+        byDate[d].production += num(r.production_kt) * 1000 // kt → 吨（当月值，非累计）
       }
-      raw = Object.entries(byDate).map(([date, vals]) => ({
-        date: normDate(date),
-        slaughter: vals.slaughter,
-        production: vals.production,
-        inventory: 0
-      }))
+      // head_count 为当年累计 → 逐月差分转当月值（每年1月视为当月）
+      const sorted = Object.keys(byDate).sort()
+      let prevSlaughter = 0
+      let prevYear = ''
+      const processed = sorted.map((date) => {
+        const vals = byDate[date]
+        const year = date.slice(0, 4)
+        const monthlySlaughter =
+          year !== prevYear ? vals.slaughter : vals.slaughter - prevSlaughter
+        prevSlaughter = vals.slaughter
+        prevYear = year
+        return {
+          date: normDate(date),
+          slaughter: monthlySlaughter,
+          production: vals.production,
+          inventory: 0
+        }
+      })
+      raw = processed
       break
     }
   }
@@ -869,7 +882,7 @@ export function extractInventory(
     }
     // ── UK: 无独立存栏表，用 uk_slaughterings head_count 年度聚合近似 ──
     case 'uk': {
-      const t = tbl(tables, 'uk_slaughterings')
+      const t = tbl(tables, 'uk_slaughterings').filter((r) => r.region === 'UK')
       const byYear: Record<string, number> = {}
       for (const r of t) {
         const yr = String(r.date || '').slice(0, 4)
@@ -1307,6 +1320,26 @@ export function extractTradeFlow(
   tables: Record<string, any[]>
 ): TradeFlowItem[] {
   const comtrade = tbl(tables, 'cattle_comtrade__comtrade_trade')
+
+  // Japan 回退：comtrade 无数据时使用 japan_imports（月度进口，quantity_kg → 吨）
+  if (!comtrade.length && countryId === 'japan') {
+    const imports = tbl(tables, 'japan_imports')
+    if (!imports.length) return []
+
+    const byDate: Record<string, { importVolume: number; exportVolume: number; importValue: number; exportValue: number }> = {}
+    for (const r of imports) {
+      const d = normDate(String(r.date || '').slice(0, 7))
+      if (!d) continue
+      if (!byDate[d]) byDate[d] = { importVolume: 0, exportVolume: 0, importValue: 0, exportValue: 0 }
+      byDate[d].importVolume += num(r.quantity_kg) / 1000 // kg → 吨
+      byDate[d].importValue += num(r.value_jpy)
+    }
+
+    return Object.entries(byDate)
+      .map(([date, v]) => ({ date, ...v }))
+      .sort((a, b) => a.date.localeCompare(b.date))
+  }
+
   if (!comtrade.length) return []
 
   const byYear: Record<
@@ -1914,6 +1947,18 @@ export function extractCategoryBreakdown(
  * 按月聚合 price_gbp_per_kg（简单平均），返回 PriceSeries[]。
  * 每个 cut_name 对应一条折线。
  */
+/** cut_name → 中文名映射表 */
+const CUT_NAME_CN: Record<string, string> = {
+  'Beef braising steak': '牛腩（炖）',
+  'Beef diced': '牛肉丁',
+  'Beef fillet steak': '菲力牛排',
+  'Beef lean mince': '瘦牛肉馅',
+  'Beef roasting joint': '烤牛肉块',
+  'Beef rump steak': '臀肉牛排',
+  'Beef sirloin steak': '西冷牛排',
+  'Beef standard mince': '标准牛肉馅',
+}
+
 export function extractUKRetailPrices(tables: Record<string, any[]>): PriceSeries[] {
   const t = tbl(tables, 'uk_retail_prices')
   if (!t.length) return []
@@ -1938,7 +1983,7 @@ export function extractUKRetailPrices(tables: Record<string, any[]>): PriceSerie
     }))
     if (data.length > 0) {
       series.push({
-        name: cut,
+        name: CUT_NAME_CN[cut] || cut,
         data: sortByDate(data),
         unit: 'GBP/kg',
         frequency: '月度',
@@ -2001,8 +2046,11 @@ export function extractUKSlaughterByDimension(
   tables: Record<string, any[]>,
   dimension: 'category' | 'region'
 ): PriceSeries[] {
-  const t = tbl(tables, 'uk_slaughterings')
-  if (!t.length) return []
+  const tAll = tbl(tables, 'uk_slaughterings')
+  if (!tAll.length) return []
+  // 按类别时仅取 UK 顶层数据，避免 GB/EW/SCT/NI 子区域重复求和
+  const t =
+    dimension === 'category' ? tAll.filter((r: any) => r.region === 'UK') : tAll
 
   // 按 (dimension_value, month) 聚合 head_count
   const byDimMonth: Record<string, Record<string, number>> = {}

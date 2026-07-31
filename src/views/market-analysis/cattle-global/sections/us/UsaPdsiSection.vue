@@ -45,6 +45,7 @@
   import type { EChartsCoreOption } from 'echarts/core'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
+  import { formatTooltipDate, formatXAxisDate } from '@/utils/cattle-global/date-format'
 
   defineOptions({ name: 'UsaPdsiSection' })
 
@@ -212,8 +213,7 @@
         formatter: (params: any) => {
           if (!Array.isArray(params) || params.length === 0) return ''
           const rawDate = params[0].axisValue
-          const parts = (rawDate || '').split('-')
-          const dateLabel = parts.length >= 2 ? `${parts[0]}年${parts[1]}月` : rawDate
+          const dateLabel = formatTooltipDate(rawDate, dates)
           let html = `<strong>${dateLabel}</strong><br/>`
           // 按 value 降序排列（湿润在上）
           const sorted = [...params].sort(
@@ -242,10 +242,7 @@
         axisLabel: {
           rotate: dates.length > 40 ? 45 : 0,
           interval: Math.max(1, Math.floor(dates.length / 20)),
-          formatter: (value: string) => {
-            const parts = value.split('-')
-            return parts.length === 2 ? `${parts[0]}-${parts[1]}` : value
-          }
+          formatter: (value: string) => formatXAxisDate(value, dates)
         }
       },
       yAxis: {

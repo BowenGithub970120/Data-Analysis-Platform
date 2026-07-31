@@ -74,6 +74,7 @@
   import ChainSection from '../../components/charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { PastureWeather125Point } from '@/types/cattle-global'
+  import { formatXAxisDate, formatTooltipDate } from '@/utils/cattle-global/date-format'
 
   defineOptions({ name: 'PastureWeather125Section' })
 
@@ -192,7 +193,7 @@
         formatter: (params: any) => {
           if (!Array.isArray(params) || params.length === 0) return ''
           const date = params[0].axisValue
-          let html = `<div style="font-weight:600;margin-bottom:4px">${date}</div>`
+          let html = `<div style="font-weight:600;margin-bottom:4px">${formatTooltipDate(String(date), dates)}</div>`
           for (const item of params) {
             const val = typeof item.data === 'number' ? item.data.toFixed(2) : '--'
             html += `<div style="margin-top:2px">${item.marker} ${item.seriesName}：${val} ${unit}</div>`
@@ -218,7 +219,7 @@
         data: dates,
         axisLabel: {
           rotate: dates.length > 180 ? 45 : 0,
-          formatter: (v: string) => (isMultiYear ? v.slice(0, 7) : v)
+          formatter: (value: string) => formatXAxisDate(value, dates)
         }
       },
       yAxis: {

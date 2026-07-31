@@ -50,6 +50,7 @@
   import type { EChartsCoreOption } from 'echarts/core'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { NassCattleInventoryPoint } from '@/types/cattle-global'
+  import { formatTooltipDate } from '@/utils/cattle-global/date-format'
   import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
 
   defineOptions({ name: 'NassInventorySection' })
@@ -149,7 +150,7 @@
         trigger: 'axis',
         formatter: (params: any) => {
           const p = Array.isArray(params) ? params[0] : params
-          return `<div style="font-weight:bold;margin-bottom:4px">${p.axisValue}</div>
+          return `<div style="font-weight:bold;margin-bottom:4px">${formatTooltipDate(String(p.axisValue ?? ''), years)}</div>
                   <div>${p.marker} 存栏量: <strong>${p.value?.toFixed(2)} 百万头</strong></div>`
         }
       },
@@ -236,7 +237,7 @@
           if (items.length === 0) return ''
           // 按值降序排列
           const sorted = [...items].sort((a, b) => (b.value ?? 0) - (a.value ?? 0))
-          let html = `<div style="font-weight:bold;margin-bottom:4px">${sorted[0].axisValue}</div>`
+          let html = `<div style="font-weight:bold;margin-bottom:4px">${formatTooltipDate(String(sorted[0].axisValue ?? ''), yearLabels)}</div>`
           for (const p of sorted) {
             html += `<div style="margin:2px 0">${p.marker} ${p.seriesName}: <strong>${(p.value ?? 0).toFixed(2)}M</strong></div>`
           }

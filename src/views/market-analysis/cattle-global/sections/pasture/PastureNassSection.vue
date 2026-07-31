@@ -60,6 +60,7 @@
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { NassPastureConditionPoint } from '@/types/cattle-global'
   import { US_CATTLE_STATE_NAMES as STATE_NAMES } from '@/utils/cattle-global/constants'
+  import { formatTooltipDate, formatXAxisDate } from '@/utils/cattle-global/date-format'
 
   defineOptions({ name: 'PastureNassSection' })
 
@@ -153,7 +154,7 @@
         formatter: (params: any) => {
           if (!Array.isArray(params) || params.length === 0) return ''
           const date = params[0].axisValue
-          let html = `<div style="font-weight:600;margin-bottom:4px">${date}</div>`
+          let html = `<div style="font-weight:600;margin-bottom:4px">${formatTooltipDate(date, dates)}</div>`
           for (const item of params) {
             const val = typeof item.data === 'number' ? item.data.toFixed(1) : '--'
             html += `<div style="margin-top:2px">${item.marker} ${item.seriesName}：${val}%</div>`
@@ -178,7 +179,8 @@
         type: 'category',
         data: dates,
         axisLabel: {
-          rotate: dates.length > 52 ? 45 : 0
+          rotate: dates.length > 52 ? 45 : 0,
+          formatter: (value: string) => formatXAxisDate(value, dates)
         }
       },
       yAxis: {

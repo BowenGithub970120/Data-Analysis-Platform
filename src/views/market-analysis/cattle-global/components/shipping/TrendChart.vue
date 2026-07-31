@@ -28,6 +28,7 @@
   import { CanvasRenderer } from 'echarts/renderers'
   import type { EChartsCoreOption } from 'echarts/core'
   import type { ShippingPrice, ShippingRoute } from '@/types/shipping'
+  import { formatXAxisDate, makeTooltipFormatter } from '@/utils/cattle-global/date-format'
 
   echarts.use([
     LineChart,
@@ -107,7 +108,8 @@
         trigger: 'axis',
         backgroundColor: 'var(--default-box-color, #fff)',
         borderColor: 'var(--default-border, #ebeef5)',
-        textStyle: { color: 'var(--text-primary, #303133)', fontSize: 12 }
+        textStyle: { color: 'var(--text-primary, #303133)', fontSize: 12 },
+        formatter: makeTooltipFormatter(dates)
       },
       legend: {
         type: 'scroll',
@@ -118,7 +120,11 @@
       xAxis: {
         type: 'category',
         data: dates,
-        axisLabel: { color: 'var(--text-muted, #909399)', fontSize: 11 },
+        axisLabel: {
+          color: 'var(--text-muted, #909399)',
+          fontSize: 11,
+          formatter: (value: string) => formatXAxisDate(value, dates)
+        },
         axisLine: { lineStyle: { color: 'var(--default-border, #ebeef5)' } }
       },
       yAxis: {

@@ -24,7 +24,7 @@ API_BASE = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data"
 
 DATASETS = {
     "apro_mt_lscatl": {
-        "name": "euro_cattle_herds",
+        "name": "euro_cattle_herds_v2",  # v2 对齐前端 extractors + data-cleaner 引用
         "desc": "牛存栏量",
         "dim_cols": ["freq", "unit", "animals", "month", "geo"],
     },

@@ -14,6 +14,7 @@
 写入 cattle_usa.db 的：
 - ams_lmr_cattle_prices: 活牛价格（直接交易、远期合同）
 - ams_lmr_boxed_beef: 箱装牛肉切块价格
+- usda_lmprs_prices: 活牛价格映射表（供 usda_market_price_db.py 查询层使用）
 """
 
 from __future__ import annotations
@@ -99,6 +100,20 @@ CREATE TABLE IF NOT EXISTS ams_lmr_boxed_beef (
 )
 """
 
+# usda_lmprs_prices 表 DDL — 供 usda_market_price_db.py 查询层使用
+# AMS LMR 活牛价格数据映射到此表，解决「幽灵表」问题
+_LMR_PRICES_DDL: str = """
+CREATE TABLE IF NOT EXISTS usda_lmprs_prices (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    report_type TEXT NOT NULL,
+    report_begin_date TEXT NOT NULL,
+    report_end_date TEXT,
+    price_dollars_per_cwt REAL,
+    inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(report_type, report_begin_date)
+)
+"""
+
 
 # ━━━ 主函数 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -128,6 +143,7 @@ async def fetch_ams_lmr(source_db_path: str, full_refresh: bool = False) -> dict
         # 确保表存在
         conn.execute(_LMR_CATTLE_PRICES_DDL)
         conn.execute(_LMR_BOXED_BEEF_DDL)
+        conn.execute(_LMR_PRICES_DDL)
         conn.commit()
 
         # 获取代理配置（中国大陆需代理访问 USDA API）
@@ -273,6 +289,37 @@ def _insert_cattle_price(
             category, quality_grade, weight_range, trade_type, price_type,
             price, head_count, avg_weight, avg_dress,
         ),
+    )
+
+    # 同步映射到 usda_lmprs_prices 表（供 usda_market_price_db.py 查询层使用）
+    if price is not None:
+        # 构建 report_type：category + quality_grade + weight_range + trade_type
+        parts = [p for p in (category, quality_grade, weight_range, trade_type) if p]
+        report_type = " ".join(parts) if parts else slug
+        _insert_lmprs_price(conn, report_type, report_date, report_end_date, price)
+
+
+def _insert_lmprs_price(
+    conn: sqlite3.Connection,
+    report_type: str,
+    report_begin_date: str,
+    report_end_date: str,
+    price_dollars_per_cwt: float,
+) -> None:
+    """将活牛价格映射写入 usda_lmprs_prices 表。
+
+    此表是 usda_market_price_db.py 查询层所期望的表，
+    之前因无人写入而成为「幽灵表」。
+    """
+    conn.execute(
+        """
+        INSERT INTO usda_lmprs_prices (report_type, report_begin_date, report_end_date, price_dollars_per_cwt)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(report_type, report_begin_date) DO UPDATE SET
+            report_end_date = excluded.report_end_date,
+            price_dollars_per_cwt = excluded.price_dollars_per_cwt
+        """,
+        (report_type, report_begin_date, report_end_date, price_dollars_per_cwt),
     )
 
 

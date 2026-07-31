@@ -12,6 +12,80 @@ import { getSourceTables, getTableData, DEPRECATED_SOURCES } from '@/api/market/
 import { LARGE_TABLE_SAMPLE, MLA_PENDING_CROSS_SOURCE } from './country-aggregator-midstream'
 import { rowsToRecords } from './helpers'
 
+// ── 全局跳过名单 ──
+//
+// 以下表无有效数值数据，拉取后不会被任何 extractor 使用，仅为浪费带宽和内存：
+//   1. USDA 原始标签表 (table_id/row_type/value/row_hash schema) — 仅含 HTML 行列标签文本，无数值
+//   2. 空表 (0 行或全 NULL)
+//   3. 字典/查找表 (indicator_id→indicator_desc 映射，非时间序列)
+//   4. 遗留重复表 (已被 mla_report* 系列取代的旧 report* 表)
+//   5. 非 cattle 数据表 (如羊类屠宰)
+//   6. 系统/备份表 (_downloaded_files, fetch_state_v1_backup 等)
+
+export const SKIP_TABLES: ReadonlySet<string> = new Set([
+  // ── USA: USDA 原始标签表（仅含 HTML 行列标签，无数值数据）──
+  'usda_cattle_all_inventory',
+  'usda_cattle_calf_crop',
+  'usda_cattle_cows',
+  'usda_cattle_heifers',
+  'usda_cattle_inshipments',
+  'usda_cattle_inventory',
+  'usda_cattle_marketings',
+  'usda_cattle_operations',
+  'usda_cattle_steers',
+  'usda_slaughter_avg_dressed_weight',
+  'usda_slaughter_avg_live_weight',
+  'usda_slaughter_cattle_commercial',
+  'usda_slaughter_cattle_fi',
+  'usda_slaughter_red_meat_prod',
+  'usda_slaughter_red_meat_prod_state',
+  // ── USA: 空表 / 系统表 ──
+  'fas_gats_beef_trade',       // 0 行
+  '_downloaded_files',         // 系统下载记录
+
+  // ── Canada: 空表 ──
+  'aafc_supply_glance',        // 0 行
+
+  // ── Europe: 空表 / v1 遗留表（已被 v2 取代，v1 表已从数据库删除）──
+  'agridata_dairy_prices',     // 0 行（P2 预留，未激活）
+  'agridata_raw_milk_prices',  // 0 行（P2 预留，未激活）
+  'euro_pig_herds',            // v1: schema 损坏（同上），猪类非牛类
+
+  // ── MLA: 字典 / 空 / 遗留重复表 ──
+  'mla_indicators',            // 19 行字典 (indicator_id→indicator_desc)
+  'mla_saleyard_prices',       // 0 行
+  'mla_saleyards',             // 107 行字典 (saleyard_id→name)
+  'mla_reports_index',         // 13 行字典
+  'indicators',                // 0 行 (旧字典)
+  'reports_index',             // 0 行 (旧字典)
+  'saleyards',                 // 0 行 (旧字典)
+  'fetch_state_v1_backup',     // 5300 行系统备份
+  'fetch_state_v2',            // 19 行系统状态
+  'report1_exports',           // 遗留：已被 mla_report1_exports 取代
+  'report2_herd',              // 遗留：含羊/猪/奶牛混合数据
+  'report3_slaughter_prod',    // 遗留：已被 mla_report3_slaughter_prod 取代
+  'report4_saleyard_arrivals', // 遗留：已被 mla_report4_yardings 取代
+  'report7_global_prices',     // 遗留：已被 mla_report7_global_cattle 取代
+  'report8_us_domestic',       // 遗留：已被 mla_report8_us_domestic 取代
+  'report9_us_import',         // 遗留：已被 mla_report9_us_import 取代
+
+  // ── Argentina: 空表（旧 schema，已被 magyp_* 系列取代）──
+  'cattle_price',
+  'cattle_slaughter',
+  'industry_indicators',
+  'monthly_summary',
+
+  // ── Uruguay: 标签表 / 元数据 / 非牛类 ──
+  'inac_annual_slaughter_tabla_din_mica_1',   // col/col_1..col_24 标签
+  'inac_annual_slaughter_tabla_din_mica_2',   // col/col_1..col_14 标签
+  'inac_monthly_slaughter_tabla_din_mica_1',  // col/col_1..col_15 标签
+  'inac_monthly_slaughter_tabla_din_mica_2',  // col/col_1..col_15 标签
+  'inac_monthly_weights_tabla_din_mica',      // col/col_1..col_3 标签
+  'inac_weekly_dressing_grafico',             // row_label/value_1..value_5 标签
+  'inac_precios_meta',                        // 1 行元数据
+  'inac_weekly_slaughter_ovinos',             // 羊类屠宰（非牛）
+])
+
 // ── 国家到后端 source_name 的映射（不含 cattle_ 前缀）──
 
 export const COUNTRY_DB_MAP: Record<CountryId, string> = {
@@ -157,13 +231,10 @@ export const CROSS_SOURCE_FILTERS: Record<CountryId, CrossSourceFilter[]> = {
       tableName: 'comtrade_trade_by_partner',
       column: 'reporter_name',
       value: '日本'
-    },
-    // e-Stat 本国采集表（japan_estat_* 表在 cattle_japan.db 中）
-    { sourceDb: 'japan', tableName: 'japan_estat_slaughter', column: 'area', value: '全国' },
-    { sourceDb: 'japan', tableName: 'japan_estat_production', column: 'area', value: '全国' },
-    { sourceDb: 'japan', tableName: 'japan_estat_price', column: 'area', value: '全国' },
-    { sourceDb: 'japan', tableName: 'japan_estat_inventory', column: 'area', value: '全国' },
-    { sourceDb: 'japan', tableName: 'japan_estat_trade', column: 'flow', value: 'import' }
+    }
+    // 注意：japan_estat_* 表在 cattle_japan.db 中不存在（e-Stat API 未配置有效 appId），
+    // 本国数据由 fetchCountryTables 统一拉取 japan_production / japan_imports 表，
+    // 无需在 CROSS_SOURCE_FILTERS 中重复配置。
   ],
   korea: [
     { sourceDb: 'comtrade', tableName: 'comtrade_trade', column: 'reporter_name', value: '韩国' },
@@ -429,11 +500,8 @@ export async function fetchCountryTables(
       ) {
         continue
       }
-      // 跳过 schema 异常表：euro_cattle_herds (unit/animals/month/geo 100% NULL)
-      // 数据是 euro_cattle_herds_v2 的旧备份，已被 v2 取代
-      if (table === 'euro_cattle_herds' || table === 'euro_pig_herds') {
-        continue
-      }
+      // 跳过标签表 / 空表 / 字典表 / 遗留重复表 / 非牛类表 / v1 遗留表
+      if (SKIP_TABLES.has(table)) continue
       // CP2 T05: 4 个大表已走采样，跳过分页
       if (LARGE_TABLE_SAMPLE[table]) continue
       // 本国大表（cepea_precos 35k / b3_bgi_futures 11k）走 pageSize=50000 单页拉全
@@ -472,6 +540,8 @@ export async function fetchCountryTables(
           ) {
             continue
           }
+          // 跳过 MLA 字典 / 空 / 遗留重复表
+          if (SKIP_TABLES.has(table)) continue
           const { columns, rows, truncated, totalExpected } = await fetchAllPages(
             'mla',
             table,

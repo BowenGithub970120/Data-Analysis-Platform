@@ -27,6 +27,7 @@ import {
   buildStackedLineChart,
   buildBarChart
 } from '@/utils/cattle-global/echarts-builder'
+import { formatTooltipDate, formatXAxisDate } from '@/utils/cattle-global/date-format'
 
 export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData) {
   // ── 响应式状态 ──
@@ -481,7 +482,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
         axisPointer: { type: 'cross' },
         formatter: (params: any) => {
           if (!Array.isArray(params) || !params.length) return ''
-          const rawDate = params[0].axisValue ?? ''
+          const rawDate = formatTooltipDate(String(params[0].axisValue ?? ''), allDates)
           const lines = [`<strong>${rawDate}</strong>`]
           for (const p of params) {
             if (p.value == null || isNaN(Number(p.value))) continue
@@ -507,23 +508,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
         data: allDates,
         axisLabel: {
           rotate: allDates.length > 30 ? 45 : 0,
-          formatter: (value: string) => {
-            if (!value) return ''
-            // 只显示年份，减少密集标签
-            if (allDates.length > 180) {
-              const parts = value.split('-')
-              return parts.length >= 3 && parts[2] === '01' && parts[1] === '01'
-                ? parts[0]
-                : parts.length >= 3 && parts[2] === '01'
-                  ? `${parts[1]}月`
-                  : ''
-            }
-            if (allDates.length > 60) {
-              const parts = value.split('-')
-              return parts.length >= 3 && parts[2] === '01' ? `${parts[0]}-${parts[1]}` : ''
-            }
-            return value
-          }
+          formatter: (value: string) => formatXAxisDate(value, allDates)
         }
       },
       yAxis: {

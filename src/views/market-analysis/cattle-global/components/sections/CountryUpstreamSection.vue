@@ -33,6 +33,24 @@
         :loading="loading"
         height="360px"
       />
+      <!-- EU 专属：原料奶收购价格（按成员国多线） -->
+      <ChartTableCard
+        v-if="countryId === 'europe' && hasEuroMilkPrice"
+        title="EU 原料奶收购价格（按成员国）"
+        :option="euroMilkPriceOption"
+        :meta="euroMilkPriceMeta"
+        :loading="loading"
+        height="360px"
+      />
+      <!-- EU 专属：农作物价格指数（按成员国多线） -->
+      <ChartTableCard
+        v-if="countryId === 'europe' && hasEuroCropPrice"
+        title="EU 农作物价格指数（按成员国）"
+        :option="euroCropPriceOption"
+        :meta="euroCropPriceMeta"
+        :loading="loading"
+        height="360px"
+      />
       <CountryEmptyState
         v-else-if="countryId === 'new_zealand'"
         :variant="priceTrendEmptyVariant"
@@ -193,6 +211,38 @@
     unit: 'Index (2015=100)'
   }
 
+  // ── EU 补全：原料奶收购价格（按成员国多线）──
+  const hasEuroMilkPrice = computed(
+    () => (props.data.extended?.euroMilkPrice?.length ?? 0) > 0
+  )
+  const euroMilkPriceOption = computed(() =>
+    buildMultiLineChart(
+      props.data.extended?.euroMilkPrice ?? [],
+      'EU 原料奶收购价格（按成员国）'
+    )
+  )
+  const euroMilkPriceMeta = {
+    frequency: '年度',
+    source: 'Eurostat agr_r_milkpr',
+    unit: 'EUR/吨'
+  }
+
+  // ── EU 补全：农作物价格指数（按成员国多线）──
+  const hasEuroCropPrice = computed(
+    () => (props.data.extended?.euroCropPrice?.length ?? 0) > 0
+  )
+  const euroCropPriceOption = computed(() =>
+    buildMultiLineChart(
+      props.data.extended?.euroCropPrice ?? [],
+      'EU 农作物价格指数（按成员国）'
+    )
+  )
+  const euroCropPriceMeta = {
+    frequency: '年度',
+    source: 'Eurostat apri_ap_crpouta',
+    unit: 'Index (2015=100)'
+  }
+
   // 图2/3：贸易流（无过滤条数，series 拼接）
   const hasTrade = computed(() => props.data.trade.mixed.length > 0)
   const tradeMixedOption = computed(() =>
@@ -281,6 +331,10 @@
     if (hasSeedCrush.value) n++
     // EU Tab 补全：Eurostat 价格指数
     if (props.countryId === 'europe' && hasEuroPriceIndex.value) n++
+    // EU 补全：原料奶收购价格
+    if (props.countryId === 'europe' && hasEuroMilkPrice.value) n++
+    // EU 补全：农作物价格指数
+    if (props.countryId === 'europe' && hasEuroCropPrice.value) n++
     // 图7：牧区面积 — 所有国家
     if (hasProductionArea.value) n++
     // 图8：地区分解屠宰/产量 — MX/IN/ZA

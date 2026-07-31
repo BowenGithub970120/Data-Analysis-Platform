@@ -39,22 +39,110 @@ _STATS_FIELD: str = "04"
 # 00500 = 农林水产省
 _STATS_CODE: str = "00500"
 
-# ── 牛肉相关统计表 ID（MAFF 畜产统计）─────────────────────────────────
-# 这些 ID 需要实际调用 getStatsList 确认后填入。
-# 以下为 e-Stat 中 MAFF 畜产领域常见的统计表 ID 示例格式：
-# 格式: 10位数字，如 "0003065345"
+# ── 日本年号 → 西历转换 ──────────────────────────────────────────────
+import re as _re
+
+_ERA_PATTERNS: list[tuple[str, int]] = [
+    (r"令和(\d+)年?", 2018),
+    (r"平成(\d+)年?", 1988),
+    (r"昭和(\d+)年?", 1925),
+    (r"大正(\d+)年?", 1911),
+    (r"明治(\d+)年?", 1867),
+]
+
+
+def _normalize_fullwidth(s: str) -> str:
+    """全角数字 → 半角。"""
+    return s.translate(str.maketrans("０１２３４５６７８９", "0123456789"))
+
+
+def _parse_japanese_era(name: str) -> str:
+    """日本年号名称 → 西历年字符串。
+
+    支持: "令和５年" → "2023", "昭和35年" → "1960",
+          "昭.60(1985)" → "1985", "平.元(1989)" → "1989",
+          "2017年" → "2017", "2020" → "2020",
+          "令和元年" → "2019", "平成元年" → "1989"
+    """
+    if not name:
+        return ""
+    name = _normalize_fullwidth(name)
+    # 先尝试 "昭.60(1985)" 格式（括号内已有西历）
+    m = _re.search(r"\((\d{4})\)", name)
+    if m:
+        return m.group(1)
+    # "元" 年 = 第 1 年
+    for pattern, base_year in _ERA_PATTERNS:
+        m = _re.search(pattern.replace(r"(\d+)", r"(\d+|元)"), name)
+        if m:
+            year_num = 1 if m.group(1) == "元" else int(m.group(1))
+            return str(base_year + year_num)
+    # 最后尝试纯数字年份
+    m = _re.match(r"(\d{4})", name)
+    if m:
+        return m.group(1)
+    return ""
+
+
+def _parse_year_from_title(title: str) -> str:
+    """从统计表标题中提取年份。
+
+    例: "畜産物流通調査 確報 令和２年畜産物流通統計" → "2020"
+        "畜産統計調査 確報 平成28年畜産統計" → "2016"
+    """
+    return _parse_japanese_era(title)
+
+
+# ── 牛肉相关统计表 ID（e-Stat API，2026-07-31 确认）─────────────────────
+# 搜索方法：使用 getStatsList API 搜索关键词 "と畜"、"食肉卸売"、"畜産 統計"
+# 验证方法：getStatsData API 确认维度结构和数据内容
+#
+# 维度结构说明:
+# - type="time_area_cat01": 有 time/area/cat01 三维度（長期累年と畜統計）
+# - type="cat01_cat02": 有 cat01/cat02 两维度（確報/長期累年，无 time/area）
 _ESTAT_STATS_IDS: list[dict[str, str]] = [
+    # と畜統計 長期累年 — 牛合計/成牛_計/和牛/乳牛 等と畜頭数（1985-2017）
+    # 维度: cat01(と畜種類 35类) × area(都道府県 48类) × time(年次 33类)
+    # 数据量: 55,440 行
     {
-        "id": "0003065345",
-        "name": "Cattle Slaughter Statistics",
-        "name_ja": "牛と畜統計",
+        "id": "0003368795",
+        "name": "Cattle Slaughter Statistics (Long-term)",
+        "name_ja": "畜産物流通調査 長期累年",
         "category": "slaughter",
-        "desc": "肉牛屠宰头数、胴体重量统计（月度/年度）",
+        "dim_type": "time_area_cat01",
+        "desc": "と畜種類別と畜頭数及びと畜場数 1985-2017（牛合計/成牛/和牛/乳牛等）",
     },
-    # 以下为需要进一步确认的候选 ID，可通过 getStatsList 搜索确认：
-    # {"id": "0003XXXXXX", "name": "Livestock Production", "category": "production"},
-    # {"id": "0003XXXXXX", "name": "Beef Price Statistics", "category": "price"},
-    # {"id": "0003XXXXXX", "name": "Cattle Inventory", "category": "inventory"},
+    # 牛肉生产量 = と畜頭数 × 胴体重量（同表，cat01=牛合計用于生产量推算）
+    {
+        "id": "0003368795",
+        "name": "Beef Production Statistics",
+        "name_ja": "畜産物流通調査 長期累年（生産量推算）",
+        "category": "production",
+        "dim_type": "time_area_cat01",
+        "desc": "牛肉生産量推算 1985-2017（と畜頭数 × 胴体重量）",
+    },
+    # 食肉卸売市場調査 確報 令和２年 — 牛肉卸売価格（月度）
+    # 维度: cat01(食肉卸売市場 448类) × cat02(年計・月次 13类)
+    # 数据量: 5,824 行
+    {
+        "id": "0001899469",
+        "name": "Beef Wholesale Price Statistics",
+        "name_ja": "畜産物流通調査 確報 令和２年",
+        "category": "price",
+        "dim_type": "cat01_cat02",
+        "desc": "食肉卸売市場別月別規格別価格 令和２年（2020年）",
+    },
+    # 畜産統計調査 確報 令和５年 — 肉用牛飼養戸数・頭数 累年統計
+    # 维度: cat01(年次 65类 昭和35~令和5) × cat02(飼養戸数・頭数 31类)
+    # 数据量: 2,015 行
+    {
+        "id": "0002115803",
+        "name": "Cattle Inventory Statistics",
+        "name_ja": "畜産統計調査 確報 令和５年",
+        "category": "inventory",
+        "dim_type": "cat01_cat02",
+        "desc": "肉用牛 飼養戸数・頭数（全国）昭和35年～令和５年（1960-2023）",
+    },
 ]
 
 # ── 牛肉相关搜索关键词（用于 getStatsList 搜索）───────────────────────
@@ -323,6 +411,7 @@ async def _fetch_estat_stats_data(
 
     stats_id: str = stats_info["id"]
     category: str = stats_info.get("category", "unknown")
+    dim_type: str = stats_info.get("dim_type", "time_area_cat01")
 
     # 确定目标表
     table_map: dict[str, str] = {
@@ -337,6 +426,7 @@ async def _fetch_estat_stats_data(
     inserted, skipped, errors = 0, 0, 0
     start_position = 1
     max_pages = 50  # 防止无限循环
+    table_title: str = ""  # 从 API 响应中提取，用于推算年份
 
     for _page in range(max_pages):
         try:
@@ -366,12 +456,19 @@ async def _fetch_estat_stats_data(
                 class_inf = stat_data.get("CLASS_INF", {})
                 data_inf = stat_data.get("DATA_INF", {})
 
+                # 提取表标题（用于从年号推算西历年份）
+                if not table_title:
+                    table_title = table_inf.get("STATISTICS_NAME", "")
+
                 # 解析 VALUE 数组
                 values = _parse_estat_values(data_inf, class_inf)
 
                 for row in values:
                     try:
-                        _upsert_estat_row(conn, table_name, category, row)
+                        _upsert_estat_row(
+                            conn, table_name, category, row,
+                            dim_type=dim_type, table_title=table_title,
+                        )
                         inserted += 1
                     except sqlite3.IntegrityError:
                         skipped += 1
@@ -471,59 +568,133 @@ def _upsert_estat_row(
     table_name: str,
     category: str,
     row: dict[str, Any],
+    dim_type: str = "time_area_cat01",
+    table_title: str = "",
 ) -> None:
     """将 e-Stat 数据行写入对应的表中。
 
-    根据 category 不同，写入的表和字段也不同。
+    根据 dim_type 不同，使用不同的字段提取策略:
+    - time_area_cat01: time→date, area→area, cat01_name→category（と畜長期累年）
+    - cat01_cat02: cat01_name→date(year), cat02_name→category（確報/累年）
     """
-    # 从 e-Stat 数据中提取通用字段
-    time_code = row.get("time", "")
-    area = row.get("area_name", row.get("area", "全国"))
-    tab_name = row.get("tab_name", row.get("tab", ""))
-    cat01_name = row.get("cat01_name", row.get("cat01", ""))
     value_str = row.get("value", "")
+    unit = row.get("unit", "")
 
-    # 格式化日期：e-Stat 时间格式 "2023000000" → "2023-01-01"
-    date = _format_estat_time(time_code)
-
+    # 跳过缺失值（"…" / "-" 等非数值标记）
+    if value_str in ("…", "...", "-", "", "－", None):
+        return
     try:
-        val = float(value_str) if value_str else 0.0
+        val = float(value_str)
     except (ValueError, TypeError):
-        val = 0.0
+        return
+    if val == 0:
+        return  # 跳过 0 值
 
-    if category == "slaughter":
-        conn.execute(
-            f"""INSERT INTO {table_name} (date, area, category, head_count, carcass_weight_kg)
-                VALUES (?, ?, ?, ?, ?)
-                ON CONFLICT(date, area, category) DO UPDATE SET
-                head_count=excluded.head_count,
-                carcass_weight_kg=excluded.carcass_weight_kg""",
-            (date, area, tab_name or cat01_name, int(val), val),
-        )
-    elif category == "production":
-        conn.execute(
-            f"""INSERT INTO {table_name} (date, area, category, production_kg)
-                VALUES (?, ?, ?, ?)
-                ON CONFLICT(date, area, category) DO UPDATE SET
-                production_kg=excluded.production_kg""",
-            (date, area, tab_name or cat01_name, val),
-        )
-    elif category == "price":
-        conn.execute(
-            f"""INSERT INTO {table_name} (date, area, category, price_jpy_per_kg)
-                VALUES (?, ?, ?, ?)
-                ON CONFLICT(date, area, category) DO UPDATE SET
-                price_jpy_per_kg=excluded.price_jpy_per_kg""",
-            (date, area, tab_name or cat01_name, val),
-        )
-    elif category == "inventory":
-        conn.execute(
-            f"""INSERT INTO {table_name} (date, area, category, head_count)
-                VALUES (?, ?, ?, ?)
-                ON CONFLICT(date, area, category) DO UPDATE SET
-                head_count=excluded.head_count""",
-            (date, area, tab_name or cat01_name, int(val)),
-        )
+    # ── dim_type = time_area_cat01: と畜長期累年（1985-2017） ──
+    if dim_type == "time_area_cat01":
+        time_code = row.get("time", "")
+        date = _format_estat_time(time_code)
+        if not date:
+            return
+        area = row.get("area_name", row.get("area", "全国"))
+        cat_name = row.get("cat01_name", row.get("cat01", ""))
+
+        # 过滤: 只保留牛相关（跳过豚/羊/馬/やぎ/めん羊）
+        skip_keywords = ["豚", "羊", "馬", "やぎ", "めん羊"]
+        if any(k in cat_name for k in skip_keywords):
+            return
+        if "牛" not in cat_name and "と畜場数" not in cat_name:
+            return
+
+        if category == "slaughter":
+            # 屠宰头数（unit="頭"）; 跳过と畜場数 (unit="場")
+            if unit == "場":
+                return
+            conn.execute(
+                f"""INSERT INTO {table_name} (date, area, category, head_count)
+                    VALUES (?, ?, ?, ?)
+                    ON CONFLICT(date, area, category) DO UPDATE SET
+                    head_count=excluded.head_count""",
+                (date, area, cat_name, int(val)),
+            )
+        elif category == "production":
+            # 生产量推算: head_count × 平均胴体重量(400kg)
+            if unit == "場":
+                return
+            conn.execute(
+                f"""INSERT INTO {table_name} (date, area, category, production_kg, head_count)
+                    VALUES (?, ?, ?, ?, ?)
+                    ON CONFLICT(date, area, category) DO UPDATE SET
+                    production_kg=excluded.production_kg, head_count=excluded.head_count""",
+                (date, area, cat_name, val * 400, int(val)),
+            )
+
+    # ── dim_type = cat01_cat02: 確報/累年（无 time/area 维度） ──
+    elif dim_type == "cat01_cat02":
+        cat01_name = row.get("cat01_name", row.get("cat01", ""))
+        cat02_name = row.get("cat02_name", row.get("cat02", ""))
+
+        if category == "price":
+            # 価格表: cat01=食肉卸売市場(448类), cat02=年計・月次(13类)
+            # 年份从表标题提取
+            market_name = cat01_name
+            period_name = cat02_name
+
+            # 只保留 "合計"（全国汇总）
+            if market_name != "合計":
+                return
+
+            # 解析月份
+            month = 0
+            if period_name == "年計":
+                month = 0
+            else:
+                m = _re.search(r"(\d+)月", _normalize_fullwidth(period_name))
+                if m:
+                    month = int(m.group(1))
+
+            year = _parse_year_from_title(table_title)
+            if not year:
+                return
+
+            date = f"{year}-{month:02d}-01" if month > 0 else f"{year}-01-01"
+            cat_label = f"全国合計_{'年計' if month == 0 else f'{month}月'}"
+
+            conn.execute(
+                f"""INSERT INTO {table_name} (date, area, category, price_jpy_per_kg)
+                    VALUES (?, ?, ?, ?)
+                    ON CONFLICT(date, area, category) DO UPDATE SET
+                    price_jpy_per_kg=excluded.price_jpy_per_kg""",
+                (date, "全国", cat_label, val),
+            )
+
+        elif category == "inventory":
+            # 在庫表: cat01=年次(65类 昭和35~令和5), cat02=飼養戸数・頭数(31类)
+            year_name = cat01_name
+            category_name = cat02_name
+
+            # 解析年份
+            year = _parse_japanese_era(year_name)
+            if not year:
+                return
+            date = f"{year}-01-01"
+
+            # 只保留飼養頭数（跳过戸数、対前年比）
+            if "頭数" not in category_name:
+                return
+            if "対前年比" in category_name:
+                return
+            # 只保留合計/肉用種/乳用種
+            if not any(k in category_name for k in ["合計", "肉用種", "乳用種"]):
+                return
+
+            conn.execute(
+                f"""INSERT INTO {table_name} (date, area, category, head_count)
+                    VALUES (?, ?, ?, ?)
+                    ON CONFLICT(date, area, category) DO UPDATE SET
+                    head_count=excluded.head_count""",
+                (date, "全国", category_name, int(val)),
+            )
 
 
 def _format_estat_time(time_code: str) -> str:

@@ -1174,28 +1174,6 @@ export function extractNzSlaughterByTypeAndArea(
 
 /** 53. EU 猪存栏（euro_pig_herds）— 不用（用户要求"不要猪羊"）*/
 
-/** 54. EU 牛存栏（euro_cattle_herds v1 — 老版本，留给对比）*/
-export function extractEuroCattleHerdsV1(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): ProductionStackItem[] {
-  if (countryId !== 'europe') return []
-  // v1 字段结构：geo_label / bovines / cattle_total
-  const t = tbl(tables, 'euro_cattle_herds').filter(
-    (r) => r.bovines === 'Live bovine animals' || /bovine|cattle/i.test(r.bovines || '')
-  )
-  const byDate: Record<string, Record<string, number>> = {}
-  for (const r of t) {
-    const yr = num(r.year)
-    if (!yr) continue
-    const dk = normDate(String(yr))
-    if (!byDate[dk]) byDate[dk] = {}
-    const cat = r.geo_label || 'Unknown'
-    byDate[dk][cat] = (byDate[dk][cat] || 0) + num(r.value) * 1000
-  }
-  return sortByDate(Object.entries(byDate).map(([date, categories]) => ({ date, categories })))
-}
-
 // ═══════════════════════════════════════════════════════════════════════════
 // 55. FAO 饲料原料价格（玉米/大豆/小麦/大麦/燕麦/高粱）
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1390,7 +1368,7 @@ export function extractComextTrade(
 ): import('@/types/cattle-global/country').ComextTradeItem[] {
   if (countryId !== 'europe') return []
 
-  const table = allTables['comext_trade']
+  const table = allTables['comext_beef_trade']
   if (!table?.length) return []
 
   const hs6NameMap: Record<string, string> = {
@@ -1425,7 +1403,36 @@ export function extractComextTrade(
 }
 
 /**
- * 60. Eurostat 屠宰年龄/性别细分提取器
+ * 60. NASS 育肥牛存栏（on feed）提取器
+ *
+ * 数据源：nass_cattle_on_feed 表（cattle_usa.db）
+ * 维度：year × statisticcat_desc（INVENTORY / OPERATIONS）× state_name
+ * 仅 USA 有值，其他国家返回 []。
+ */
+export function extractNassCattleOnFeed(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global/country').NassCattleOnFeedItem[] {
+  if (countryId !== 'usa') return []
+  const t = tbl(tables, 'nass_cattle_on_feed')
+  const out: import('@/types/cattle-global/country').NassCattleOnFeedItem[] = []
+  for (const r of t) {
+    const val = num(r.value)
+    if (val === 0) continue // 跳过 NULL / 抑制码
+    const yr = num(r.year)
+    if (!yr) continue
+    out.push({
+      year: yr,
+      category: String(r.statisticcat_desc || 'INVENTORY'),
+      value: val,
+      state: String(r.state_name || 'US TOTAL')
+    })
+  }
+  return out.sort((a, b) => a.year - b.year)
+}
+
+/**
+ * 61. Eurostat 屠宰年龄/性别细分提取器
  */
 export function extractEuroSlaughterByAge(
   countryId: string,
@@ -1470,4 +1477,131 @@ export function extractEuroPriceIndex(
       value: Number(r.value),
       unit: r.unit || 'Index'
     }))
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 补全：EU 新增表 extractor（euro_fatprot / euro_milk_price / euro_crop_price）
+// ═══════════════════════════════════════════════════════════════════════════
+
+/** EU 主要成员国 ISO 代码 → 中文名称 */
+const EU_COUNTRY_ZH: Record<string, string> = {
+  DE: '德国', FR: '法国', IT: '意大利', ES: '西班牙', NL: '荷兰',
+  PL: '波兰', IE: '爱尔兰', BE: '比利时', AT: '奥地利', DK: '丹麦',
+  SE: '瑞典', FI: '芬兰', PT: '葡萄牙', CZ: '捷克', HU: '匈牙利',
+  RO: '罗马尼亚', BG: '保加利亚', HR: '克罗地亚', SK: '斯洛伐克', SI: '斯洛文尼亚',
+  LT: '立陶宛', LV: '拉脱维亚', EE: '爱沙尼亚', LU: '卢森堡', MT: '马耳他',
+  CY: '塞浦路斯', EL: '希腊'
+}
+
+/** 乳脂肪/蛋白指标代码 → 中文 */
+const MILKITEM_ZH: Record<string, string> = {
+  FCA: '脂肪含量', PCA: '蛋白含量', FAT: '脂肪含量', PRO: '蛋白含量'
+}
+
+/**
+ * 62. EU 乳脂肪/蛋白含量（euro_fatprot，EU27_2020 汇总）
+ * 返回 EuroMilkItem[]，按 milkitem 分组为多线图。
+ */
+export function extractEuroFatprot(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').EuroMilkItem[] {
+  if (countryId !== 'europe') return []
+  const t = tbl(tables, 'euro_fatprot').filter(
+    (r) => r.geo_es === 'EU27_2020' && r.value !== null && r.value !== undefined
+  )
+  const out: import('@/types/cattle-global').EuroMilkItem[] = []
+  for (const r of t) {
+    const yr = num(r.year)
+    if (!yr) continue
+    out.push({
+      date: normDate(String(yr)),
+      product: MILKITEM_ZH[r.milkitem_es] || r.milkitem_es || '未知',
+      value: num(r.value),
+      unit: '%'
+    })
+  }
+  return sortByDate(out)
+}
+
+/**
+ * 63. EU 原料奶收购价格（euro_milk_price，主要成员国多线）
+ * 每个 2 字母国家代码为一条 PriceSeries，值为年度收购价格（EUR/吨）。
+ */
+export function extractEuroMilkPrice(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): PriceSeries[] {
+  if (countryId !== 'europe') return []
+  const t = tbl(tables, 'euro_milk_price')
+  // 仅保留 2 字母国家代码（排除 NUTS 子区域如 AL01, AT11 等）
+  const countryRows = t.filter((r) => {
+    const geo = String(r.geo_es || '')
+    return geo.length === 2 && EU_COUNTRY_ZH[geo] && r.value !== null && r.value !== undefined
+  })
+
+  // 按国家分组
+  const byCountry = new Map<string, { date: string; value: number }[]>()
+  for (const r of countryRows) {
+    const geo = r.geo_es
+    if (!byCountry.has(geo)) byCountry.set(geo, [])
+    byCountry.get(geo)!.push({
+      date: normDate(String(r.period || r.year || '')),
+      value: num(r.value)
+    })
+  }
+
+  const series: PriceSeries[] = []
+  for (const [geo, data] of byCountry) {
+    data.sort((a, b) => a.date.localeCompare(b.date))
+    series.push({
+      name: EU_COUNTRY_ZH[geo] || geo,
+      data,
+      unit: 'EUR/吨',
+      frequency: '年度',
+      source: 'Eurostat agr_r_milkpr'
+    })
+  }
+  return series
+}
+
+/**
+ * 64. EU 农作物价格指数（euro_crop_price，主要成员国多线）
+ * 每个 2 字母国家代码为一条 PriceSeries，值为年度价格指数。
+ */
+export function extractEuroCropPrice(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): PriceSeries[] {
+  if (countryId !== 'europe') return []
+  const t = tbl(tables, 'euro_crop_price')
+  // 仅保留有中文名的 2 字母国家代码
+  const countryRows = t.filter((r) => {
+    const geo = String(r.geo_es || '')
+    return geo.length === 2 && EU_COUNTRY_ZH[geo] && r.value !== null && r.value !== undefined
+  })
+
+  // 按国家分组
+  const byCountry = new Map<string, { date: string; value: number }[]>()
+  for (const r of countryRows) {
+    const geo = r.geo_es
+    if (!byCountry.has(geo)) byCountry.set(geo, [])
+    byCountry.get(geo)!.push({
+      date: normDate(String(r.period || r.year || '')),
+      value: num(r.value)
+    })
+  }
+
+  const series: PriceSeries[] = []
+  for (const [geo, data] of byCountry) {
+    data.sort((a, b) => a.date.localeCompare(b.date))
+    series.push({
+      name: EU_COUNTRY_ZH[geo] || geo,
+      data,
+      unit: 'Index (2015=100)',
+      frequency: '年度',
+      source: 'Eurostat apri_ap_crpouta'
+    })
+  }
+  return series
 }

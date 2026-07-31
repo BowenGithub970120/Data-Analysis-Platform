@@ -25,6 +25,7 @@ import {
   formatTooltipValue,
   climateXAxisFormatter
 } from '@/utils/cattle-global/echarts/common'
+import { formatTooltipDate } from '@/utils/cattle-global/date-format'
 
 export function useFuturesCharts() {
   // ── 状态 ──
@@ -87,7 +88,7 @@ export function useFuturesCharts() {
         formatter: (params: any) => {
           if (!Array.isArray(params) || !params.length) return ''
           const rawDate = params[0].axisValue ?? ''
-          const lines = [`<strong>${rawDate}</strong>`]
+          const lines = [`<strong>${formatTooltipDate(String(rawDate), allDates)}</strong>`]
           for (const p of params) {
             if (p.seriesType === 'candlestick') {
               const d = p.data
@@ -168,7 +169,7 @@ export function useFuturesCharts() {
         formatter: (params: any) => {
           if (!Array.isArray(params) || !params.length) return ''
           const rawDate = params[0].axisValue ?? ''
-          const lines = [`<strong>${rawDate}</strong>`]
+          const lines = [`<strong>${formatTooltipDate(String(rawDate), spreadDates.value)}</strong>`]
           for (const p of params) {
             if (p.value == null || isNaN(Number(p.value))) continue
             lines.push(

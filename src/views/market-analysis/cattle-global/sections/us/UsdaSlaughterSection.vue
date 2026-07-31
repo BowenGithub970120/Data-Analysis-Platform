@@ -61,6 +61,7 @@
   import type { EChartsCoreOption } from 'echarts/core'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { CountryAggregatedData } from '@/types/cattle-global'
+  import { formatTooltipDate, formatXAxisDate } from '@/utils/cattle-global/date-format'
   import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
 
   defineOptions({ name: 'UsdaSlaughterSection' })
@@ -142,7 +143,7 @@
         trigger: 'axis',
         formatter: (params: any) => {
           const p = Array.isArray(params) ? params[0] : params
-          return `<div style="font-weight:bold;margin-bottom:4px">${p.axisValue.slice(0, 4)}年</div>
+          return `<div style="font-weight:bold;margin-bottom:4px">${formatTooltipDate(p.axisValue, dates)}</div>
                   <div>${p.marker} 屠宰量: <strong>${p.value?.toFixed(2)} 百万头</strong></div>`
         }
       },
@@ -153,7 +154,7 @@
         type: 'category',
         data: dates,
         axisLabel: {
-          formatter: (value: string) => value.slice(0, 4)
+          formatter: (value: string) => formatXAxisDate(value, dates)
         }
       },
       yAxis: {
@@ -225,8 +226,7 @@
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
           const rawDate = items[0].axisValue || ''
-          const parts = rawDate.split('-')
-          const dateLabel = parts.length >= 2 ? `${parts[0]}年${parts[1]}月` : rawDate
+          const dateLabel = formatTooltipDate(rawDate, allDates)
           let html = `<div style="font-weight:bold;margin-bottom:4px">${dateLabel}</div>`
           for (const p of items) {
             const marker = p.marker || ''
@@ -250,10 +250,7 @@
         axisLabel: {
           rotate: allDates.length > 30 ? 45 : 0,
           interval: Math.max(1, Math.floor(allDates.length / 16)),
-          formatter: (value: string) => {
-            const parts = value.split('-')
-            return parts.length >= 2 ? `${parts[0]}-${parts[1]}` : value
-          }
+          formatter: (value: string) => formatXAxisDate(value, allDates)
         }
       },
       yAxis: {
@@ -280,7 +277,7 @@
         trigger: 'axis',
         formatter: (params: any) => {
           const p = Array.isArray(params) ? params[0] : params
-          return `<div style="font-weight:bold;margin-bottom:4px">${p.axisValue.slice(0, 4)}年</div>
+          return `<div style="font-weight:bold;margin-bottom:4px">${formatTooltipDate(p.axisValue, dates)}</div>
                   <div>${p.marker} 红肉产量: <strong>${p.value?.toFixed(2)} 十亿磅</strong></div>`
         }
       },
@@ -291,7 +288,7 @@
         type: 'category',
         data: dates,
         axisLabel: {
-          formatter: (value: string) => value.slice(0, 4)
+          formatter: (value: string) => formatXAxisDate(value, dates)
         }
       },
       yAxis: {

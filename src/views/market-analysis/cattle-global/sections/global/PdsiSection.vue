@@ -90,6 +90,7 @@
   import ChainSection from '../../components/charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { PdsiPoint } from '@/types/cattle-global'
+  import { formatXAxisDate, makeTooltipFormatter } from '@/utils/cattle-global/date-format'
 
   defineOptions({ name: 'PdsiSection' })
 
@@ -316,7 +317,8 @@
         trigger: 'axis',
         backgroundColor: 'var(--default-box-color, #fff)',
         borderColor: 'var(--border-color, #e0e0e0)',
-        textStyle: { color: 'var(--text-primary, #333)', fontSize: 12 }
+        textStyle: { color: 'var(--text-primary, #333)', fontSize: 12 },
+        formatter: makeTooltipFormatter(dates)
       },
       legend: {
         type: 'scroll',
@@ -337,7 +339,8 @@
           color: 'var(--text-secondary, #666)',
           fontSize: 10,
           rotate: dates.length > 40 ? 45 : 0,
-          interval: Math.max(1, Math.floor(dates.length / 20))
+          interval: Math.max(1, Math.floor(dates.length / 20)),
+          formatter: (value: string) => formatXAxisDate(value, dates)
         },
         axisLine: { lineStyle: { color: 'var(--border-color, #e0e0e0)' } }
       },

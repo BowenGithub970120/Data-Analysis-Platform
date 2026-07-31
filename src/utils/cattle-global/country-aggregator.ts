@@ -83,13 +83,16 @@ import {
   extractUsaSlaughterByYear,
   extractAusSlaughterVsMeat,
   extractNzSlaughterByTypeAndArea,
-  extractEuroCattleHerdsV1,
   extractForagePriceUsd,
   extractForagePricePpi,
   extractUsaPdsi,
   extractComextTrade,
+  extractNassCattleOnFeed,
   extractEuroSlaughterByAge,
-  extractEuroPriceIndex
+  extractEuroPriceIndex,
+  extractEuroFatprot,
+  extractEuroMilkPrice,
+  extractEuroCropPrice
 } from './extractors-extended'
 import {
   extractSlaughterDetail,
@@ -109,7 +112,13 @@ import { getOecdMeatConsumption } from '@/api/market/cattle-global'
 import type { UsdaPsdBalanceSheetData } from '@/types/cattle-global/country'
 
 // ── GAP2：日本产量提取 ──
-import { extractEstatProduction } from './japan-estat-extractor'
+import {
+  extractEstatProduction,
+  extractEstatSlaughter,
+  extractEstatPricePoints,
+  extractEstatInventory,
+  extractEstatTrade
+} from './japan-estat-extractor'
 
 // ── Re-export ──
 
@@ -370,7 +379,6 @@ export async function aggregateCountryData(
         }
       })(),
       nzSlaughterByTypeAndArea: extractNzSlaughterByTypeAndArea(countryId, allTables),
-      euroCattleHerdsV1: extractEuroCattleHerdsV1(countryId, allTables),
       ausExportByHsCode: filterByDateRange(
         extractAusExportByHsCode(countryId, allTables),
         dateStart,
@@ -421,8 +429,12 @@ export async function aggregateCountryData(
       usdaPsdBalanceSheet,
       oecdMeatConsumption,
       comextTrade: extractComextTrade(countryId, allTables),
+      nassCattleOnFeed: extractNassCattleOnFeed(countryId, allTables),
       euroSlaughterByAge: extractEuroSlaughterByAge(countryId, allTables),
       euroPriceIndex: extractEuroPriceIndex(countryId, allTables),
+      euroFatprot: extractEuroFatprot(countryId, allTables),
+      euroMilkPrice: extractEuroMilkPrice(countryId, allTables),
+      euroCropPrice: extractEuroCropPrice(countryId, allTables),
 
       // ── 6 国补全 ──
       countryPrices: extractCountryPriceSeries(countryId, allTables),
@@ -448,7 +460,11 @@ export async function aggregateCountryData(
   if (countryId === 'japan') {
     result.extended = {
       ...result.extended,
-      japanEstatProduction: extractEstatProduction(allTables)
+      japanEstatProduction: extractEstatProduction(allTables),
+      japanEstatSlaughter: extractEstatSlaughter(allTables),
+      japanEstatPricePoints: extractEstatPricePoints(allTables),
+      japanEstatInventory: extractEstatInventory(allTables),
+      japanEstatTrade: extractEstatTrade(allTables)
     }
   }
 

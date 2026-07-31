@@ -2,12 +2,14 @@
  * 日期格式化工具 — 用于手写 ECharts 图表的 xAxis / tooltip
  *
  * 规则：
- *  年度 (纯数字年份如 2021)         → xAxis: YYYY,   tooltip: YYYY年
- *  季度 (YYYY-QN 如 2021-Q3)       → xAxis: YYYY-QN, tooltip: YYYY年第N季度
- *  月度 (YYYY-MM 如 2021-03)       → xAxis: YYYY-MM, tooltip: YYYY年MM月
- *  日度 (YYYY-MM-DD 如 2021-01-15) → xAxis: 同年→MM-DD, 跨年→YYYY-MM-DD, tooltip: YYYY年MM月DD日
+ *  年度 (纯数字年份如 2021)         → xAxis: YYYY,   tooltip: YYYY
+ *  季度 (YYYY-MM 季度末月)          → xAxis: YYYY-MM, tooltip: YYYY-MM
+ *  月度 (YYYY-MM 如 2021-03)       → xAxis: YYYY-MM, tooltip: YYYY-MM
+ *  日度 (YYYY-MM-DD 如 2021-01-15) → xAxis: 同年→MM-DD, 跨年→YYYY-MM-DD, tooltip: YYYY-MM-DD
  *  周度 (YYYY-MM-DD 周截止日期)     → 同日度
  */
+
+import { detectFrequency } from './helpers'
 
 /** 判断一组日期字符串是否跨了多年 */
 function isMultiYear(dates: string[]): boolean {
@@ -21,22 +23,29 @@ function isMultiYear(dates: string[]): boolean {
 
 /**
  * xAxis axisLabel formatter
- * 根据值格式自动判断类型并格式化
+ * 根据数据频率自动判断类型并格式化
+ *
+ * @param value   当前 xAxis 标签值（原始日期字符串）
+ * @param allDates 该图表所有日期数组，用于频率检测
  */
 export function formatXAxisDate(value: string, allDates: string[]): string {
   if (!value) return ''
   const s = String(value).trim()
 
-  // 纯数字年份 (2021)
-  if (/^\d{4}$/.test(s)) return s
+  // 利用 allDates 做频率检测，确保季度数据正确显示为 yyyy-mm
+  const freq = detectFrequency(allDates)
 
-  // YYYY-QN
-  if (/^\d{4}-Q[1-4]$/.test(s)) return s
+  if (freq === 'year') {
+    const m = s.match(/^(\d{4})/)
+    return m ? m[1] : s
+  }
 
-  // YYYY-MM
-  if (/^\d{4}-\d{2}$/.test(s)) return s
+  if (freq === 'quarter' || freq === 'month') {
+    const m = s.match(/^(\d{4})-(\d{2})/)
+    return m ? `${m[1]}-${m[2]}` : s
+  }
 
-  // YYYY-MM-DD → 同年则 MM-DD，跨年则 YYYY-MM-DD
+  // 日度：同年 → MM-DD，跨年 → YYYY-MM-DD
   if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
     if (allDates.length > 0 && !isMultiYear(allDates)) {
       return s.slice(5, 10) // MM-DD
@@ -44,34 +53,47 @@ export function formatXAxisDate(value: string, allDates: string[]): string {
     return s.slice(0, 10) // YYYY-MM-DD
   }
 
+  // 兜底：已是 yyyy-mm 或 yyyy 格式则原样返回
   return s
 }
 
 /**
  * tooltip 日期 formatter
- * 根据值格式自动判断类型并格式化为中文
+ * 返回纯日期格式（不含年/月/日中文字符，不含数据频率标签）
+ *
+ * @param value    当前 tooltip 日期值（原始日期字符串）
+ * @param allDates 可选，该图表所有日期数组。传入时启用频率检测，
+ *                 确保季度数据按 yyyy-mm 显示。
  */
-export function formatTooltipDate(value: string): string {
+export function formatTooltipDate(value: string, allDates?: string[]): string {
   if (!value) return ''
   const s = String(value).trim()
 
-  // 纯数字年份 (2021) → 2021年
-  if (/^\d{4}$/.test(s)) return `${s}年`
+  // 若提供了 allDates，使用频率检测进行格式化
+  if (allDates && allDates.length > 0) {
+    const freq = detectFrequency(allDates)
 
-  // YYYY-QN → 2021年第1季度
-  const qm = s.match(/^(\d{4})-Q([1-4])$/)
-  if (qm) {
-    const qCn = ['一', '二', '三', '四'][parseInt(qm[2]) - 1]
-    return `${qm[1]}年第${qCn}季度`
+    if (freq === 'year') {
+      const m = s.match(/^(\d{4})/)
+      return m ? m[1] : s
+    }
+
+    if (freq === 'quarter' || freq === 'month') {
+      const m = s.match(/^(\d{4})-(\d{2})/)
+      return m ? `${m[1]}-${m[2]}` : s
+    }
   }
 
-  // YYYY-MM → 2021年03月
-  const mm = s.match(/^(\d{4})-(\d{2})$/)
-  if (mm) return `${mm[1]}年${mm[2]}月`
+  // 纯数字年份 (2021)
+  if (/^\d{4}$/.test(s)) return s
 
-  // YYYY-MM-DD → 2021年01月15日
+  // YYYY-MM
+  const mm = s.match(/^(\d{4})-(\d{2})$/)
+  if (mm) return `${mm[1]}-${mm[2]}`
+
+  // YYYY-MM-DD → tooltip 始终显示完整日期
   const dd = s.match(/^(\d{4})-(\d{2})-(\d{2})/)
-  if (dd) return `${dd[1]}年${dd[2]}月${dd[3]}日`
+  if (dd) return `${dd[1]}-${dd[2]}-${dd[3]}`
 
   return s
 }
@@ -91,7 +113,7 @@ export function makeTooltipFormatter(allDates: string[]): (params: any) => strin
     const items = Array.isArray(params) ? params : [params]
     if (items.length === 0) return ''
 
-    const dateLabel = formatTooltipDate(items[0].axisValue)
+    const dateLabel = formatTooltipDate(items[0].axisValue, allDates)
     let html = `<div style="font-weight:bold;margin-bottom:4px">${dateLabel}</div>`
 
     for (const p of items) {
