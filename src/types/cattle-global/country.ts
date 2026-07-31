@@ -14,6 +14,19 @@ import type {
 } from './common'
 import type { GrainFuturesSeries } from './climate'
 
+/**
+ * 乳制品按产品分组的系列数据。
+ * 每个产品对应一组按成员国分线的 PriceSeries，用于前端产品选择器 + 多线趋势图。
+ */
+export interface DairyProductGroup {
+  /** 产品原始名称（如 "BUTTER", "Raw milk"） */
+  productName: string
+  /** 产品中文标签（如 "黄油", "原料奶"） */
+  productLabel: string
+  /** 各成员国的价格时序系列 */
+  series: PriceSeries[]
+}
+
 // ── CP5 T08.1: 6 国 tab 补全（DB 有但前端没做可视化）──
 
 /** 屠宰按年龄 / 物种（乌拉圭）—— 堆叠柱 */
